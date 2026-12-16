@@ -20,7 +20,9 @@
     ],
     "exit": 0,
     "output": "kmutate: types.lsrk: 0 possible faults, trying 0; unchanged copy passed in 0 s\nkmutate: types.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED\n",
-    "rows": []
+    "rows": [],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "9d661b9485c46d89dc9304d7b8be3a975253313407b57e36c65a2dc5ca91e242"
   },
   "math.lsrk": {
     "command": [
@@ -111,7 +113,7 @@
         "was": "<=",
         "became": "<",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if gm_abs(speed)<=rest and mass>PC_ZERO and decay>PC_ZERO:"
       },
       {
@@ -121,7 +123,7 @@
         "was": "raw<bound",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if raw<bound:"
       },
       {
@@ -201,7 +203,7 @@
         "was": "gm_abs(g.y)>=gm_abs(g.z)",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if gm_abs(g.y)>=gm_abs(g.z):"
       },
       {
@@ -221,7 +223,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if bucket < -end or bucket>=end: return 6"
       },
       {
@@ -251,7 +253,7 @@
         "was": "pc_check_subnormals(small: pc_f(src:, i: 0), half: pc_f(src:, i: 1))",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if pc_check_subnormals(small: pc_f(src:, i: 0), half: pc_f(src:, i: 1)): return 0"
       },
       {
@@ -281,7 +283,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if op==4: return pc_check_values(src:, edit dst:, count: 4, q_at: 0)"
       },
       {
@@ -301,7 +303,7 @@
         "was": "op==6",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if op==6: return pc_put_q(edit dst:, i: 0, q: pc_orthonormal(pc_quat(src:, i: 0)))"
       },
       {
@@ -311,7 +313,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if op==7: return pc_put_q(edit dst:, i: 0, q: pc_rotation_about_axis(axis: pc_vec(src:, i: 0), angle: pc_f(src:, i: 3)))"
       },
       {
@@ -321,7 +323,7 @@
         "was": "op==10 or op==11 or op==12",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if op==10 or op==11 or op==12:"
       },
       {
@@ -331,7 +333,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if op==10 or op==11 or op==12:"
       },
       {
@@ -381,7 +383,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if op==10:"
       },
       {
@@ -391,7 +393,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if op==13:"
       },
       {
@@ -421,7 +423,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if op==16 or op==17:"
       },
       {
@@ -431,7 +433,7 @@
         "was": "op==17",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if op==17:"
       },
       {
@@ -444,7 +446,9 @@
         "seconds": "1",
         "source": "dst[0]=f32_to_bits(pc_contact_bias(raw: a, cap: b, held: c, mass: d, decay: e, speed: f, rest: g, swept: src[7]!=0))"
       }
-    ]
+    ],
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "ce814950fafb90ca52363b61066902b6c09c561ff76ad9efee9690e86d7f635e"
   },
   "admission.lsrk": {
     "command": [
@@ -869,7 +873,9 @@
         "seconds": "1",
         "source": "if not pc_capacity(required:, limit:): tag=PC_CAPACITY"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "c80a4770c29e5e6f50aebfd6f9dfee15044b71fbb7f3f6d9ffbd1a7eaf2a21b9"
   },
   "lanes.lsrk": {
     "command": [
@@ -1293,7 +1299,9 @@
         "seconds": "1",
         "source": "dst[i]=f32_to_bits(pc_contact_bias(raw: pc_f(src:, i:), cap: pc_f(src:, i: i+4), held: pc_f(src:, i: i+8), mass: pc_f(src:, i: i+12), decay: pc_f(src:, i: i+16), speed: pc_f(src:, i: i+20), rest: pc_f(src:, i: i+24), swept: src[i+28]!=0))"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "eb19c3d2c4caf70ee4ea47b5a8a441a1a1dd7fe40d931877b612139b84264c8b"
   },
   "batches.lsrk": {
     "command": [
@@ -1720,9 +1728,13 @@
         "seconds": "0",
         "source": "if index>=b.count: return 0xffffffffffffffff"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "2abc48b48dc98db24696cb4ecd69ea9d19a43cb64e415f3f4d682c4627a4d9b4"
   },
   "wide.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "78315f67165a0c6508ba2ec2047bf872518c1750ad1b123cd90d48a4a5a3c8c2",
     "command": [
       "kmutate",
       "wide.lsrk",
@@ -1742,7 +1754,7 @@
       "$S/mutation-audit/wide.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: wide.lsrk: 149 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: wide.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED wide.lsrk:100  `(bits&0x7fffffff)==0` -> `false`   if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)\n",
+    "output": "kmutate: wide.lsrk: 149 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: wide.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED wide.lsrk:100  `(bits&0x7fffffff)==0` -> `false`   if (bits&0x7fffffff)==0: return f32_from_bits(0x80000001)\n",
     "rows": [
       {
         "file": "wide.lsrk",
@@ -1821,7 +1833,7 @@
         "was": "<",
         "became": "<=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if b<a or a!=a: return b"
       },
       {
@@ -2032,7 +2044,7 @@
         "was": "upper",
         "became": "true",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if upper: return f32_to_f64(-pc_lower(-x))"
       },
       {
@@ -2571,7 +2583,9 @@
         "seconds": "1",
         "source": "if child+1<h.end:"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "2a5bb22d4d9d13365a2f2a4e93f461a6a4b12187b983cdc154562a3c11c0b849"
   },
   "state.lsrk": {
     "command": [
@@ -2997,7 +3011,9 @@
         "seconds": "1",
         "source": "if pc_impacts(src: words, count:, decoding: true, edit rows:, edit tmp:)!=count:"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "a6b831cb3f331af080cf1718949b89f2efdc1b75370d4a74c5ee45a03bd81f4a"
   },
   "query/mod.lsrk": {
     "command": [
@@ -3231,7 +3247,9 @@
         "seconds": "1",
         "source": "return PcQueryWork(refreshed: 0, movers: 0, candidates: 0, parts: 0, feature_tests: 0)"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "a5b4effdf22cac0948befc5ab8d34da7de8e0208d83d79a5511d0c14d8415b50"
   },
   "query/geometry.lsrk": {
     "command": [
@@ -3656,9 +3674,13 @@
         "seconds": "1",
         "source": "if debug:"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "7371735bd0104ff0ec16e3254398380f5fd1689a7eb4109b72c1ad57171ca798"
   },
   "query/request.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "b9ecabb387566ee8f34613f05092b391baa2fa6bca43b9ae898ccef036a0258c",
     "command": [
       "kmutate",
       "query/request.lsrk",
@@ -3717,7 +3739,7 @@
         "was": "PC_IEEE_ZERO and a==b",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if PC_IEEE_ZERO and a==b: return f64_from_bits(f64_to_bits(a)&f64_to_bits(b))"
       },
       {
@@ -3827,7 +3849,7 @@
         "was": "(bits&z)!=0",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if (bits&z)!=0: p.z=hi.z"
       },
       {
@@ -3907,7 +3929,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if kind==0 or kind==5:"
       },
       {
@@ -4204,9 +4226,13 @@
         "seconds": "0",
         "source": "if debug: return prior"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "46e3e290b5d69275f965b34c1d00a963136799df96d5eef80ddd07c5a2050098"
   },
   "owed.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "d5ad0a5b7c22cbaa3ad070762648c94ca13cde371495bd39c5ba509ec5d68ee1",
     "command": [
       "kmutate",
       "owed.lsrk",
@@ -4225,12 +4251,12 @@
       "--out",
       "$S/mutation-audit/owed.tsv"
     ],
-    "exit": 1,
-    "output": "kmutate: owed.lsrk: 228 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: owed.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED owed.lsrk:18  `r.code!=0` -> `false`   if r.code!=0: r.code=2\n",
+    "exit": 0,
+    "output": "kmutate: owed.lsrk: 246 possible faults, trying 40; unchanged copy passed in 2 s\nkmutate: owed.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
     "rows": [
       {
         "file": "owed.lsrk",
-        "line": "8",
+        "line": "19",
         "class": "1",
         "was": "false",
         "became": "true",
@@ -4240,7 +4266,27 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "17",
+        "line": "22",
+        "class": "1",
+        "was": "saved and src[0]==PC_LAYOUT_MARK",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if saved and src[0]==PC_LAYOUT_MARK:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if saved and src[0]==PC_LAYOUT_MARK:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "28",
         "class": "1",
         "was": "!=",
         "became": "==",
@@ -4250,48 +4296,27 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "18",
+        "line": "30",
         "class": "1",
-        "was": "r.code!=0",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if r.code!=0: r.code=2"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "18",
-        "class": "1",
-        "was": "r.code!=0",
+        "was": "r.code==0",
         "became": "false",
-        "result": "SURVIVED",
-        "seconds": "1",
-        "source": "if r.code!=0: r.code=2",
-        "equivalence": "The nonempty, unmarked branch always has a byte. Invalid boolean bytes already have code 2 from gd_read."
+        "result": "refused",
+        "seconds": "2",
+        "source": "if r.code==0:"
       },
       {
         "file": "owed.lsrk",
-        "line": "22",
+        "line": "32",
         "class": "1",
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "1",
+        "seconds": "2",
         "source": "if r.code==2: r.code=3"
       },
       {
         "file": "owed.lsrk",
-        "line": "22",
-        "class": "1",
-        "was": "r.code==2",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if r.code==2: r.code=3"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "23",
+        "line": "33",
         "class": "1",
         "was": "==",
         "became": "!=",
@@ -4301,7 +4326,7 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "25",
+        "line": "35",
         "class": "1",
         "was": "n>available",
         "became": "false",
@@ -4311,17 +4336,37 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "36",
+        "line": "35",
+        "class": "1",
+        "was": "n>available",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n>available:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "40",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if run==0: result.edited=n"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "46",
         "class": "1",
         "was": "r.code!=0",
-        "became": "false",
+        "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if r.code!=0: return result"
       },
       {
         "file": "owed.lsrk",
-        "line": "38",
+        "line": "48",
         "class": "1",
         "was": "<",
         "became": "<=",
@@ -4331,17 +4376,7 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "41",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "for i in 0..<count:"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "43",
+        "line": "53",
         "class": "1",
         "was": "i>=result.edited",
         "became": "true",
@@ -4351,127 +4386,77 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "49",
+        "line": "59",
         "class": "1",
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
       },
       {
         "file": "owed.lsrk",
-        "line": "49",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "49",
+        "line": "59",
         "class": "1",
         "was": "not fresh and edited.len==0 and targeted.len==0",
-        "became": "false",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "49",
-        "class": "1",
-        "was": "and",
-        "became": "or",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "50",
-        "class": "1",
-        "was": "9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if 9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len): return 0xffffffff"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "50",
-        "class": "1",
-        "was": "9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len)",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if 9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len): return 0xffffffff"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "52",
-        "class": "1",
-        "was": "fresh",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if fresh: dst[0]=1"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "52",
-        "class": "1",
-        "was": "fresh",
         "became": "true",
         "result": "refused",
         "seconds": "2",
-        "source": "if fresh: dst[0]=1"
+        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
       },
       {
         "file": "owed.lsrk",
-        "line": "54",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "for i in 0..<edited.len: at=gd_put(edit dst:, at:, kind: 3, bits: as_u64(edited[i]))"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "56",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "for i in 0..<targeted.len: at=gd_put(edit dst:, at:, kind: 3, bits: as_u64(targeted[i]))"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "63",
+        "line": "59",
         "class": "1",
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
-        "source": "if not fresh and edited==0 and targeted==0: return 0"
+        "seconds": "1",
+        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
       },
       {
         "file": "owed.lsrk",
-        "line": "63",
+        "line": "59",
         "class": "1",
-        "was": "not fresh and edited==0 and targeted==0",
-        "became": "true",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not fresh and edited.len==0 and targeted.len==0: return 0"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "65",
+        "class": "1",
+        "was": "9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len)",
+        "became": "false",
         "result": "refused",
         "seconds": "1",
+        "source": "if 9+%(as_u64(edited.len)+%as_u64(targeted.len))*%4>as_u64(dst.len): return 0xffffffff"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "67",
+        "class": "1",
+        "was": "fresh",
+        "became": "false",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if fresh: dst[0]=1"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "78",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
         "source": "if not fresh and edited==0 and targeted==0: return 0"
       },
       {
         "file": "owed.lsrk",
-        "line": "63",
+        "line": "78",
         "class": "1",
         "was": "and",
         "became": "or",
@@ -4481,33 +4466,23 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "72",
+        "line": "78",
         "class": "1",
-        "was": "false",
-        "became": "true",
+        "was": "not",
+        "became": "(removed)",
         "result": "refused",
         "seconds": "1",
-        "source": "var r=PcBoundary(initialised:, reopened:, invalidate: false, reopen: false, owe: false, clear: false)"
+        "source": "if not fresh and edited==0 and targeted==0: return 0"
       },
       {
         "file": "owed.lsrk",
-        "line": "73",
+        "line": "78",
         "class": "1",
-        "was": "op>=2",
-        "became": "true",
+        "was": "and",
+        "became": "or",
         "result": "refused",
-        "seconds": "0",
-        "source": "if op>=2:"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "73",
-        "class": "1",
-        "was": ">=",
-        "became": ">",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if op>=2:"
+        "seconds": "1",
+        "source": "if not fresh and edited==0 and targeted==0: return 0"
       },
       {
         "file": "owed.lsrk",
@@ -4517,101 +4492,121 @@
         "became": "!=",
         "result": "refused",
         "seconds": "1",
+        "source": "if not fresh and edited==0 and targeted==0: return 0"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "88",
+        "class": "1",
+        "was": "op>=2",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if op>=2:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "88",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if op>=2:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "93",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "2",
         "source": "if op==1:"
       },
       {
         "file": "owed.lsrk",
-        "line": "83",
+        "line": "93",
         "class": "1",
-        "was": "and",
-        "became": "or",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if not initialised and not ready:"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "83",
-        "class": "1",
-        "was": "not initialised and not ready",
+        "was": "op==1",
         "became": "true",
         "result": "refused",
         "seconds": "1",
-        "source": "if not initialised and not ready:"
+        "source": "if op==1:"
       },
       {
         "file": "owed.lsrk",
-        "line": "83",
+        "line": "98",
         "class": "1",
         "was": "not",
         "became": "(removed)",
         "result": "refused",
         "seconds": "1",
         "source": "if not initialised and not ready:"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "89",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "seconds": "1",
-        "source": "r.invalidate=reopened and (fresh or not accepted)"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "89",
-        "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "0",
-        "source": "r.invalidate=reopened and (fresh or not accepted)"
-      },
-      {
-        "file": "owed.lsrk",
-        "line": "99",
-        "class": "1",
-        "was": "pc_initialised(present)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "2",
-        "source": "if pc_initialised(present): return 11"
       },
       {
         "file": "owed.lsrk",
         "line": "101",
         "class": "1",
-        "was": "(present&(1<<i))==0",
+        "was": "true",
         "became": "false",
         "result": "refused",
         "seconds": "1",
-        "source": "if (present&(1<<i))==0: return i"
+        "source": "r.initialised=true"
       },
       {
         "file": "owed.lsrk",
-        "line": "110",
+        "line": "102",
         "class": "1",
-        "was": "and",
-        "became": "or",
+        "was": "false",
+        "became": "true",
         "result": "refused",
-        "seconds": "0",
-        "source": "return ready and reopened and not fresh"
+        "seconds": "1",
+        "source": "r.reopened=false"
       },
       {
         "file": "owed.lsrk",
-        "line": "110",
+        "line": "104",
         "class": "1",
         "was": "and",
         "became": "or",
         "result": "refused",
         "seconds": "1",
+        "source": "r.invalidate=reopened and (fresh or not accepted)"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": "missing",
+        "became": "true",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if missing: return 12"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "125",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "2",
         "source": "return ready and reopened and not fresh"
       },
       {
         "file": "owed.lsrk",
-        "line": "116",
+        "line": "130",
+        "class": "1",
+        "was": "typed",
+        "became": "true",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if typed: return 1"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "131",
         "class": "1",
         "was": "empty",
         "became": "true",
@@ -4621,13 +4616,43 @@
       },
       {
         "file": "owed.lsrk",
-        "line": "116",
+        "line": "138",
         "class": "1",
-        "was": "empty",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return plan and (not saved or (src.len>0 and src[0]!=PC_LAYOUT_MARK))"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "145",
+        "class": "1",
+        "was": "changes.len!=edited.len or targets.len!=targeted.len",
         "became": "false",
         "result": "refused",
+        "seconds": "2",
+        "source": "if changes.len!=edited.len or targets.len!=targeted.len:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "145",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if changes.len!=edited.len or targets.len!=targeted.len:"
+      },
+      {
+        "file": "owed.lsrk",
+        "line": "145",
+        "class": "1",
+        "was": "changes.len!=edited.len or targets.len!=targeted.len",
+        "became": "true",
+        "result": "refused",
         "seconds": "1",
-        "source": "if empty: return 0"
+        "source": "if changes.len!=edited.len or targets.len!=targeted.len:"
       }
     ]
   },
@@ -5053,7 +5078,9 @@
         "seconds": "1",
         "source": "return remaining>0"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "d0267c1001fcf49de7a276d58a3d579c6819dfb2cc00043f9ce9ec29c0c219ac"
   },
   "tier_sweep_paths.lsrk": {
     "command": [
@@ -5477,7 +5504,9 @@
         "seconds": "1",
         "source": "if a==b: r.tag=PC_INVALID"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "e979d7d868f880e7ae446e9cb6c3daef8d469a2277332dff1cd92e63e43c1da2"
   },
   "tier_query.lsrk": {
     "command": [
@@ -5902,7 +5931,9 @@
         "seconds": "1",
         "source": "return count+%amount"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "45df0c0b336b6648bab60d81c67b86638975685b715d573c0d68e35b9462d3d0"
   },
   "schema.lsrk": {
     "command": [
@@ -6326,9 +6357,13 @@
         "seconds": "1",
         "source": "if i>=x.len or i>=y.len: return false"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "a132ab2540fdbb56fd981d964edba2b08d3e54ff0ec58e0a24906216e58e63c5"
   },
   "tier_inputs.lsrk": {
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "388606ad15f508de891fa40b92773be1f6bb83efd44d265a1b5e8b082416d741",
     "command": [
       "kmutate",
       "tier_inputs.lsrk",
@@ -6348,7 +6383,7 @@
       "$S/mutation-audit/tier_inputs.tsv"
     ],
     "exit": 0,
-    "output": "kmutate: tier_inputs.lsrk: 115 possible faults, trying 40; unchanged copy passed in 0 s\nkmutate: tier_inputs.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
+    "output": "kmutate: tier_inputs.lsrk: 115 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: tier_inputs.lsrk: 40 seeded, 40 refused, 0 timed out, 0 SURVIVED\n",
     "rows": [
       {
         "file": "tier_inputs.lsrk",
@@ -6367,7 +6402,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not root: return present==read and (not present or gm_pose_eq(a: now, b: raw))"
       },
       {
@@ -6377,7 +6412,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not root: return present==read and (not present or gm_pose_eq(a: now, b: raw))"
       },
       {
@@ -6397,7 +6432,7 @@
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not present: return false"
       },
       {
@@ -6407,7 +6442,7 @@
         "was": "true",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if gm_pose_eq(a: now, b: placed): return true"
       },
       {
@@ -6417,7 +6452,7 @@
         "was": "gm_pose_eq(a: now, b: placed)",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if gm_pose_eq(a: now, b: placed): return true"
       },
       {
@@ -6437,7 +6472,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not gm_finite3(raw.t) or not gm_finite3(raw.s): return false"
       },
       {
@@ -6447,7 +6482,7 @@
         "was": "not gm_finite3(raw.t) or not gm_finite3(raw.s)",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not gm_finite3(raw.t) or not gm_finite3(raw.s): return false"
       },
       {
@@ -6457,7 +6492,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
       },
       {
@@ -6467,7 +6502,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
       },
       {
@@ -6477,7 +6512,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
       },
       {
@@ -6487,7 +6522,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not gm_finite(q.x) or not gm_finite(q.y) or not gm_finite(q.z) or not gm_finite(q.w): return false"
       },
       {
@@ -6497,7 +6532,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "let mass=row==PC_ROW_MASSPROPS2D or row==PC_ROW_MASSPROPS3D"
       },
       {
@@ -6507,7 +6542,7 @@
         "was": ">=",
         "became": ">",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not root and row>=PC_ROW_RIGIDBODY2D and row<=PC_ROW_MASSPROPS3D: return false"
       },
       {
@@ -6517,7 +6552,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "2",
         "source": "if not root and row>=PC_ROW_RIGIDBODY2D and row<=PC_ROW_MASSPROPS3D: return false"
       },
       {
@@ -6527,7 +6562,7 @@
         "was": "<=",
         "became": "<",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not root and row>=PC_ROW_RIGIDBODY2D and row<=PC_ROW_MASSPROPS3D: return false"
       },
       {
@@ -6537,7 +6572,7 @@
         "was": "mass or row==PC_ROW_SHAPEREF",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if mass or row==PC_ROW_SHAPEREF:"
       },
       {
@@ -6547,7 +6582,7 @@
         "was": "==",
         "became": "!=",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if mass or row==PC_ROW_SHAPEREF:"
       },
       {
@@ -6567,7 +6602,7 @@
         "was": "now.len!=0",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if now.len!=0: return pc_row_equal(row:, x: now, y: prior)"
       },
       {
@@ -6577,7 +6612,7 @@
         "was": "rigid",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if rigid: defaults[4]=1065353216"
       },
       {
@@ -6597,7 +6632,7 @@
         "was": "at==0",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if at==0: return 0x80000001"
       },
       {
@@ -6627,7 +6662,7 @@
         "was": "not present or not stored",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not present or not stored: return present==stored"
       },
       {
@@ -6647,7 +6682,7 @@
         "was": "not",
         "became": "(removed)",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if not present or not stored: return present==stored"
       },
       {
@@ -6657,7 +6692,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
       },
       {
@@ -6667,7 +6702,7 @@
         "was": "!=",
         "became": "==",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
       },
       {
@@ -6677,7 +6712,7 @@
         "was": "a.kind!=b.kind or a.sensor!=b.sensor",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
       },
       {
@@ -6687,7 +6722,7 @@
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
       },
       {
@@ -6697,7 +6732,7 @@
         "was": "a.kind!=b.kind or a.sensor!=b.sensor",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if a.kind!=b.kind or a.sensor!=b.sensor: return false"
       },
       {
@@ -6707,7 +6742,7 @@
         "was": "false",
         "became": "true",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if a.layers!=b.layers or a.touches!=b.touches: return false"
       },
       {
@@ -6717,7 +6752,7 @@
         "was": "a.layers!=b.layers or a.touches!=b.touches",
         "became": "false",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if a.layers!=b.layers or a.touches!=b.touches: return false"
       },
       {
@@ -6737,7 +6772,7 @@
         "was": "or",
         "became": "and",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "if a.layers!=b.layers or a.touches!=b.touches: return false"
       },
       {
@@ -6747,7 +6782,7 @@
         "was": "and",
         "became": "or",
         "result": "refused",
-        "seconds": "0",
+        "seconds": "1",
         "source": "return gm_v3_eq(a: a.offset, b: b.offset) and gm_v3_eq(a: a.extent, b: b.extent)"
       }
     ]
@@ -7174,7 +7209,9 @@
         "seconds": "0",
         "source": "return PcShape(kind: 3, extent: gm_v3_zero(), table_kind: table, ordinal:)"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "2bb8809e88f333c16e58a17f7f53bb079cf24edc721f1e97ebd0ee7efb5d85f8"
   },
   "tier_authoring.lsrk": {
     "command": [
@@ -7598,7 +7635,9 @@
         "seconds": "0",
         "source": "if force: commands=commands|8"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "185fe240ec59fd571ab5a486d2b4eb5e20caf3035193e9026a0b59a8b1bfa8ac"
   },
   "tier_kinematic.lsrk": {
     "command": [
@@ -8022,7 +8061,9 @@
         "seconds": "1",
         "source": "if cursor<3: return cursor+%1"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "55f3588a8797c7fe9a26a183b234e3b64a03957775fcacc22f97d0c558b8bed5"
   },
   "registration.lsrk": {
     "command": [
@@ -8449,7 +8490,9 @@
         "seconds": "0",
         "source": "if gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2: return 0"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "dc827d63a74651a68f2a266d66fdf3f16cbd786fc7a342f4cd91b32cd049ff65"
   },
   "profile.lsrk": {
     "command": [
@@ -8874,7 +8917,9 @@
         "seconds": "0",
         "source": "if i<=25: return PcPrint(tag: 3, next: p.stages+26, at: 100, a: 105, b: 110)"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "7792dd56788b81717c3ff5c3babd77a7fe5342e6e605a9e83e77e219f7c4b3d0"
   },
   "cold.lsrk": {
     "command": [
@@ -9298,7 +9343,9 @@
         "seconds": "0",
         "source": "if next: return 1"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "0f564ee17ee04cc5647ff89ac28ca2c1d02558cd0fce56f8b3e504c44b685d52"
   },
   "held.lsrk": {
     "command": [
@@ -9722,7 +9769,9 @@
         "seconds": "0",
         "source": "if planes[at]==peer and pc_f(src: planes, i: at+%1)==n.x and pc_f(src: planes, i: at+%2)==n.y and pc_f(src: planes, i: at+%3)==n.z: return used"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "547c6af77a436043ec640565649504219f6377409c48e2698d3c1a25ea26726f"
   },
   "turning.lsrk": {
     "command": [
@@ -10147,6 +10196,8 @@
         "seconds": "0",
         "source": "return ((a|b)&127)==PC_SWEPT"
       }
-    ]
+    ],
+    "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "4e4401dc51b122d9a33c9860a656b03097c9920a089d86822ab6135391dc28e5"
   }
 }

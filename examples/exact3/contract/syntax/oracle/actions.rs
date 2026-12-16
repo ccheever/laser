@@ -22,6 +22,9 @@ fn main() {
     parser_loans();
     let stream = std::fs::read("actions.bin").unwrap();
     let mut input = stream.as_slice();
+    let projections = std::fs::read("leased.bin").unwrap();
+    let mut expected = projections.as_slice();
+    let mut leases = 0;
     let mut seen = 0;
     while !input.is_empty() {
         let n = word(&mut input);
@@ -94,8 +97,28 @@ fn main() {
         compare(&mut input, &events[..size[7] * 4]);
         assert_eq!(take(&mut input, size[14]), &msg[..size[14]]);
         compare(&mut input, &maps[..size[21] * 4]);
+        if r.status == 0 {
+            let count = word(&mut expected) as usize;
+            let mut view = vec![0; count];
+            let used = cs_p_tree_view(
+                r.value,
+                &rows[..size[16] * 4],
+                &cells[..size[17]],
+                &ranges[..size[18] * 2],
+                &kinds[..size[18]],
+                &edges[..size[19]],
+                &buf[..size[20]],
+                &mut view,
+            ).unwrap();
+            assert_eq!(used as usize, count);
+            compare(&mut expected, &view);
+            leases += 1;
+        }
         seen += 1;
     }
+    assert!(expected.is_empty());
+    assert_eq!(leases, 120);
+    println!("{leases} native syntax leases matched");
     assert_eq!(seen, 293);
     println!("{seen} native statement traces matched");
 }

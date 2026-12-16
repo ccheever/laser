@@ -20,6 +20,7 @@ def edge_cases(run,work,src):
 def original_checks(run,work,crate,reference,scratch):
     src=crate/'src'
     try:
+        append(src,'lib.rs','terminal_fixture')
         paths(run,work,src)
         append(src,'lib.rs','charges_probe')
         run('cargo','test','--offline','--locked','-p','exact-core-data','--lib','cd_trace_charge_clone',cwd=work)
@@ -34,6 +35,7 @@ def original_checks(run,work,crate,reference,scratch):
         append(src,'lib.rs','adapter/project')
         append(src,'lib.rs','generated')
         append(src,'lib.rs','wide')
+        append(src,'lib.rs','terminal_times')
         append(src,'pages/projection/tests.rs','generated_pages')
         log=run('cargo','test','--offline','--locked','--release','-p','exact-core-data',
                 '--lib','cd_generated_','--','--nocapture','--test-threads=1',cwd=work)
@@ -45,7 +47,10 @@ def original_checks(run,work,crate,reference,scratch):
                re.findall(r'CD_WIDE (\d+) (\d+) (\d+) (\d+) (\d+)',log)]
         assert [(p['keys'],p['round']) for p in pairs]==[(n,i) for n in [2000,20000] for i in range(9)]
         assert pairs[-1]['bytes']==277781
-        return dict(generated=stats,audit_edges=edges,wide_objects=pairs)
+        terminal=[dict(zip(('round','shipping_ns','direct_ns','k_ns','shipping_header','k_header','sample_header'),map(int,row))) for row in
+                  re.findall(r'CD_REPLACE (\d+) (\d+) (\d+) (\d+) (\d+) (\d+) (\d+)',log)]
+        assert [pair['round'] for pair in terminal]==list(range(1,17))
+        return dict(terminal_replace=terminal,generated=stats,audit_edges=edges,wide_objects=pairs)
     finally:
         (crate/'build.rs').unlink(missing_ok=True)
         shutil.copytree(reference/'src',src,dirs_exist_ok=True)
@@ -60,7 +65,15 @@ def instrument(program,owner=False):
                 f'eprintln!("CD_SKIPPED {name}"); return Err({err}); }}'
                 f' eprintln!("CD_ENTER {name}");')
     pattern=r'(pub fn r#(\w+)\([^\n]+\{)' if owner else r'(pub fn (cd_\w+)\([^\n]+\{)'
-    if not owner:
+    if owner:
+        for name,change in OWNER_ALTER.items():
+            start=program.index('pub fn r#'+name[len('owner_'):]+'(')
+            end=program.index('\n    }',start)
+            at=program.index('status((pair >> 32) as u32)?;',start,end)+len('status((pair >> 32) as u32)?;')
+            fault=(f' let pair = if std::env::var("CD_ALTER_ENTRY").as_deref()==Ok("{name}") {{'
+                   f'eprintln!("CD_ALTERED {name}"); {change} }} else {{pair}};')
+            program=program[:at]+fault+program[at:]
+    else:
         for name,change in ALTER.items():
             start=program.index('pub fn '+name+'(')
             end=program.index('\n}',start)
@@ -94,24 +107,38 @@ ALTER = {
     **{name: 'out_ret = !out_ret;' for name in (
         'cd_account_cache','cd_conclude','cd_fetch_uses_secret','cd_finite','cd_within_steps')},
     'cd_account_seal': "dst[0] = b'!';",
+    'cd_terminal_default': 'dst[10] ^= 1;',
+    'cd_terminal_dispatch': 'out_ret = 0;',
+    'cd_host_shape': 'out_ret = 0;',
     'cd_cell': 'out_ret ^= 1;',
     'cd_work_kind': 'out_ret = 0;',
     'cd_landing': 'out_ret = u64::MAX;',
 }
 
+OWNER_ALTER = {
+    'owner_terminal_contains': 'pair ^ 1',
+    'owner_link_terminal': 'pair ^ 1',
+    'owner_terminal_rows_copy': 'arg_dst[0] ^= 1; pair',
+    'owner_terminal_count': 'pair + 1',
+    'owner_sample_len': 'pair + 1',
+    'owner_read_terminal': 'arg_words[3] ^= 1; pair',
+    'owner_replace_terminal': 'pair ^ 1',
+}
+
 def paths(run,work,src):
-    for file,probe in [('lib.rs','path_book'),('mutations.rs','path_mutations'),
+    for file,probe in [('lib.rs','path_book'),('lib.rs','path_terminal'),('mutations.rs','path_mutations'),
                        ('pages/projection.rs','path_projection')]:
         append(src,file,probe)
     log=run('cargo','test','--offline','--locked','-p','exact-core-data','--lib',
             'cd_path_','--','--nocapture','--test-threads=1',cwd=work)
-    for name in ("book", "projection", "mutations"):
+    for name in ("book", "projection", "mutations", "terminal"):
         assert "cd_path_"+name in log,log[-500:]
     return sorted(set(re.findall(r'CD_ENTER (\w+)',log)))
 
 def check_answers(run,exe,seen):
-    assert ALTER.keys()<=set(seen),ALTER.keys()-set(seen)
-    for name in sorted(ALTER):
+    names=ALTER.keys()|OWNER_ALTER.keys()
+    assert names<=set(seen),names-set(seen)
+    for name in sorted(names):
         log=run('env','CD_ALTER_ENTRY='+name,exe,'cd_path_','--nocapture','--test-threads=1',reject=True)
         assert 'CD_ALTERED '+name in log and 'assertion' in log,(name,log[-500:])
-    return sorted(ALTER)
+    return sorted(names)

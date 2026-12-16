@@ -178,6 +178,17 @@ fn main(){
         check!("routing_decide",&t,folded(adapter::decide(&t,own,"a")),folded(decide(&t,own,"a")));
         let mut boot=format!("{piece}{s}\n{}{}{}", "/*work{*/a/*}else{*/b/*}work*/".repeat(8),"/*args{*/c/*}else{*/d/*}args*/".repeat(2),piece);
         let mut sender=format!("{s}/*request.options*//*request.dispatch*//*request.finish*/{} {piece}/*keep-headers{{*/keep/*}}keep-headers*/{piece}","/*reply{*/a/*}else{*/b/*}reply*/".repeat(4));
+        if i%4096==0 {
+            let reversed=sender.replace("/*keep-headers{*/","@KH@").replace("/*}keep-headers*/","/*keep-headers{*/").replace("@KH@","/*}keep-headers*/");
+            let old=std::panic::take_hook();
+            std::panic::set_hook(Box::new(|_|{}));
+            let expected=std::panic::catch_unwind(||requests::transport_with_headers(&reversed,bit(1),bit(2),bit(4),bit(8)));
+            let actual=std::panic::catch_unwind(||adapter::transport_with_headers(&reversed,bit(1),bit(2),bit(4),bit(8)));
+            std::panic::set_hook(old);
+            assert!(expected.is_err());
+            check!("routing_sender_checked",&reversed,actual.is_err(),expected.is_err());
+            check!("routing_sender_checked",&reversed,k::web_routing_sender_checked(reversed.as_bytes(),f&15,&mut dst).unwrap(),-11);
+        }
         let mut wire=format!("{s}{WIRE}");
         if bit(32) {
             let break_marker=|body:&mut String,markers:&[&str]|{

@@ -48,61 +48,91 @@
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "1cec7fe30e9377ec82cfd4424b8701448c69b3576a58f5d8dd5fceade5d0bba5",
+        "recorded": true
       },
       "captured.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "94da8606120539fb46a11438cceddcac5f9021037cbe980900a615d0bedd081f",
+        "recorded": true
       },
       "worker.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "e3ad5650c0bf64c3bf27ed991bafc930c287a1f9f71813d54e4ea8e03c56f061",
+        "recorded": true
       },
       "worker_carrier.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "3eec6baf290d4ecc7067e07ce0c494d042792d2208c4181653bd03a7c07a71f9",
+        "recorded": true
       },
       "worker_commands.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "6d73c9210a44a10855121c989729f4f1e75e08fae9937901a3e6aecadd14848e",
+        "recorded": true
       },
       "worker_haptics.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "de9ce37049267dee3cad8fe7e74317bdcb0fa0ee6904d8f2e2b8945316282f0e",
+        "recorded": true
       },
       "worker_mac.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "ea9d98a13dd0cc350527975f940279e0e530e50aa8acdd1d32bffa6057904139",
+        "recorded": true
       },
       "worker_modules.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "6a060c29c1e0231e834145d2335b6a3b948171a11e39b926f5ba7ba254999d4d",
+        "recorded": true
       },
       "lifecycle.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "df5b8315dcdc262a2238fe83be424e295ffa8969eb41be551ba87745e2d1f585",
+        "recorded": true
       },
       "worker_lock.lsrk": {
         "tried": 11,
         "refused": 11,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "836fee6ff7328fcbea03ed2a35f488a7aaf0369c0ac53230f970ee39aa18d011",
+        "recorded": true
       },
       "fixture.lsrk": {
         "tried": 40,
@@ -114,7 +144,10 @@
             "was": "n<0",
             "became": "false"
           }
-        ]
+        ],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "c3552608e175c83b96529d68a9d2be960f092907925abfa5b3bb2a707b56bf82",
+        "recorded": true
       },
       "debug.lsrk": {
         "tried": 40,
@@ -131,13 +164,19 @@
             "was": "<",
             "became": "<="
           }
-        ]
+        ],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "8662abde3f06f587d7b591e96df1093d3eb372c039522114fd809aeb4675dd16",
+        "recorded": true
       },
       "location.lsrk": {
         "tried": 10,
         "refused": 10,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "b37377f96e49f31dad32c1985229a3867987fad553118b310abf7bb915f02d8e",
+        "recorded": true
       }
     },
     "linked_rust": 50,
@@ -501,7 +540,6 @@
           "ai_retire",
           "ai_retry",
           "ai_scroll",
-          "ai_wait",
           "ea_scroll"
         ],
         "worker::worker_tests::published_identifiers_come_from_the_taken_worker_revision": [
@@ -743,19 +781,6 @@
       "$LASER build $BUILD/fixture_cases.lsrk --target=wasm32 --lean --release -o $BUILD/fixture.wasm",
       "node oracle/wasm.js $BUILD/fixture.wasm",
       "rustc --version",
-      "kmutate entries.lsrk --root . --run ./check.sh mutant entries.lsrk --seed 1 --out $BUILD/entries.lsrk.tsv",
-      "kmutate captured.lsrk --root . --run ./check.sh mutant captured.lsrk --seed 1 --out $BUILD/captured.lsrk.tsv",
-      "kmutate worker.lsrk --root . --run ./check.sh mutant worker.lsrk --seed 1 --out $BUILD/worker.lsrk.tsv",
-      "kmutate worker_carrier.lsrk --root . --run ./check.sh mutant worker_carrier.lsrk --seed 1 --out $BUILD/worker_carrier.lsrk.tsv",
-      "kmutate worker_commands.lsrk --root . --run ./check.sh mutant worker_commands.lsrk --seed 1 --out $BUILD/worker_commands.lsrk.tsv",
-      "kmutate worker_haptics.lsrk --root . --run ./check.sh mutant worker_haptics.lsrk --seed 1 --out $BUILD/worker_haptics.lsrk.tsv",
-      "kmutate worker_mac.lsrk --root . --run ./check.sh mutant worker_mac.lsrk --seed 1 --out $BUILD/worker_mac.lsrk.tsv",
-      "kmutate worker_modules.lsrk --root . --run ./check.sh mutant worker_modules.lsrk --seed 1 --out $BUILD/worker_modules.lsrk.tsv",
-      "kmutate lifecycle.lsrk --root . --run ./check.sh mutant lifecycle.lsrk --seed 1 --out $BUILD/lifecycle.lsrk.tsv",
-      "kmutate worker_lock.lsrk --root . --run ./check.sh mutant worker_lock.lsrk --seed 1 --out $BUILD/worker_lock.lsrk.tsv",
-      "kmutate fixture.lsrk --root . --run ./check.sh mutant fixture.lsrk --seed 1 --out $BUILD/fixture.lsrk.tsv",
-      "kmutate debug.lsrk --root . --run ./check.sh mutant debug.lsrk --seed 1 --out $BUILD/debug.lsrk.tsv",
-      "kmutate location.lsrk --root . --run ./check.sh mutant location.lsrk --seed 1 --out $BUILD/location.lsrk.tsv",
       "cargo test --offline --locked --no-run --message-format=json -p exact-apple-inputs",
       "rustc --edition=2021 --cfg linked $BUILD/arm.rs --extern exact_apple_inputs=<cargo-artifact> --extern exact_engine_api=<cargo-artifact> -o $BUILD/linked (dependency directories from Cargo JSON)",
       "$BUILD/linked",

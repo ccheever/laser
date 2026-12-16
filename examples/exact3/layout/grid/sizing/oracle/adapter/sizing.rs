@@ -1,5 +1,4 @@
 use crate::{repeat::RepeatPlan, style::ContentAlign, tracks::*};
-use alloc::collections::BTreeMap;
 use core::{cell::RefCell, ops::Range};
 use exact_layout::*;
 use gd_sizing::host::Session;
@@ -108,7 +107,7 @@ impl AxisSizing {
         axis: usize,
         item_count: usize,
         repeat: &RepeatPlan,
-        coverage: Option<&BTreeMap<i64, i64>>,
+        coverage: &crate::placement::Placement,
         #[cfg(debug_assertions)] budget: &mut Budget,
     ) -> Progress {
         let s = self.session.get_mut();
@@ -135,10 +134,7 @@ impl AxisSizing {
             let line = request[0];
             let style = ctx.tree.style(ctx.node);
             let fixed = [&style.grid.columns, &style.grid.rows][axis];
-            delta = coverage
-                .and_then(|m| m.get(&line))
-                .copied()
-                .unwrap_or_default();
+            delta = coverage.covered_line(axis, line).unwrap_or_default();
             let explicit =
                 repeat.track(line, fixed, style.grid_container.auto_repeat[axis].as_ref());
             match Track::new(

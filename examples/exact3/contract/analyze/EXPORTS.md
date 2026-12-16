@@ -26,11 +26,14 @@ The caller supplies the **checked synthesized wrapper**. Synthesis and
 type checking precede this call in the CLI. Use the preorder document
 in [README.md](README.md#abi-and-storage). Each row contains the tag,
 six u32 fields and its UTF-8 text, followed by its children. The
-[tags](tags.lsrk), [producer](oracle/adapter/wire.rs) and the final three
-operation-7 wrapper fixtures in [oracle/vectors](oracle/vectors) give
+[tags](tags.lsrk), [shape tags](members.lsrk), [producer](oracle/adapter/wire.rs) and the three
+operation-7 wrapper fixtures at zero-based indices 1600–1602 in [oracle/vectors](oracle/vectors) give
 the exact row order. In particular use the authored components with
 the synthetic host first, the expanded root, owner and retained rows,
-then component type tables. Span indices refer to the producer's table.
+then component type tables. Append a shape row (116) for each declared
+shape with the shape name as text. Its field rows (117) carry each
+field name and have one TYPE child with the declared type spelling.
+Preserve declaration order. Span indices refer to the producer's table.
 Lend zeroed u32 work words and a disjoint u8 output. Start with twice
 the input length in words and at least 512 output bytes. The caller
 owns all three buffers. Keep the checked document alive for lowering.

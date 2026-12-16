@@ -80,3 +80,25 @@ agreed. Only the libm comparison supplies expected values.
 the joined source, archive and Wasm byte for byte. The repository
 checks passed including 22 issue format cases, 1,840 references
 and 299 LLPs.
+
+## Viewport projection
+
+[observed] Using the private IntrinsicSize::ALL constant first
+failed the stock harness with E0624. Naming MinContent directly
+fixed the harness. The Rust output retained all 1,605 earlier
+records as an exact prefix and added 368 records including all 326
+PropIds. The platform and libm square roots agreed for all 38
+inputs. On compiler 3214567e all 92 focused tests passed on O3,
+ASan with UBSan, Pilot and Node Wasm. Lean discharged 336 sites
+and retained 501 in that Wasm replay. The integrated status and
+coverage promotion await a combined run.
+
+[observed] On 3214567e the initial viewport sweep rejected 39 changes
+and accepted one which evaluated every Percent as Calc. The existing
+percentage projections supplied zero in the unused offset, so the two
+calculations agreed. The separate mutation probe in
+[percent.lsrk](oracle/percent.lsrk) supplies 9 in that field. It
+expects 30 for 25% of 120 and 39 for Calc with that same offset.
+All 93 tests passed in the unmodified probe. The seeded change then
+failed only test_ks_svg_percentage_payload. The 92 tests in the joined
+SVG check remain a separate count.

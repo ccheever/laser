@@ -1,5 +1,58 @@
 # Collection lowering experiment
 
+## Shared services on 335a4d45
+
+Two commits, aa63bb5e89 and fabb3d5d29, adopt the implementations
+in lower/shared. session.lsrk and margin.lsrk borrow syntax ordinals,
+UTF-8 and spans. The class store receives raw, kept and omitted ranges
+for each declaration. The name lookup picks the last bound class,
+then skips kept attributes overridden inline. Function lookup uses
+the paired prefix of declarations and shared expressions. A missing
+pair leaves the margin template intact. The mode width comes from
+the K store. A short tuple uses its default. The former private Rust
+cache of mode tables is gone. Rebuilding the projection per host may
+cost more than retaining one generation.
+
+bodies.lsrk and arguments.lsrk distinguish a complete checked body
+from a fragment. A complete body includes Return. The builder interns
+its bytes before K accepts the resulting offset. A fragment goes
+straight into the current Asm and retains the caller's labels, local
+state and carrier check. Field identity comes from the write's visit. The diagnostic uses the span
+of the expression at the returned ordinal. Each call uses scoped
+handles within fresh private arenas. Sharing a persistent generation
+requires the entry job and the missing checked projector in NOTES.md.
+
+The standalone checks use the lead's staging functions for bindings
+and expression code. The emitter closure excludes unrelated duplicate
+base definitions. The class store comes from styles, with its byte
+helpers and the tags sentinel. No shared record is redefined. The
+ordinary, account and paged Plan writers exist. All need a typed Plan
+from the same job. The hosted overlay adds a byte append method to
+Asm and exposes the builder's existing intern operation for completed
+K bodies. Neither edit touches the reference checkout. The timings
+below predate this change and measure only the port diagnostic.
+
+### Faults with the shared services
+
+The new production files each have 40 samples on compiler 3214567e.
+The initial sweep rejected 151 and left nine. Line 13 in margin.lsrk
+and line 16 in arguments.lsrk both check the first allocation. With
+no identifiers or no arguments, a failed parent allocation would
+otherwise go unobserved. oracle/refused.py changes the occurrence
+provider in scratch to reject that first insertion. The unchanged
+callers pass 2/2 on all arms. Bypassing either guard reduces the
+result to 1/2 with the corresponding named failure. This tests the
+callers under refusal and does not simulate system memory pressure.
+The other seven changes are documented in mutation-survivors.tsv.
+The 261-second session sample includes a scheduling pause after its
+child exited while Cargo occupied two workers.
+
+The historical raw results remain in oracle/mutations.tsv. Across
+520 attempts there are 506 initial refusals, 13 initial survivors
+including the two now caught by the forced failure and one earlier
+timeout. Tests targeting individual mutations from previous runs
+remain in the suite. The input pins stay with the sampled files.
+
 ## Target without a collection port
 
 The first projection uses the foundation byte and diagnostic layout.

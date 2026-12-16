@@ -297,8 +297,8 @@ fn web_pay_test_requests(got, want, bindings: Slice[u32]) -> bool:
 		if got[g]!=want[w] or got[g+1]!=want[w+1] or got[g+3]!=want[w+4] or got[g+4]!=want[w+5]: return false
 		if got[g]==0:
 			let b=got[g+2]
-			if b>=bindings.len/4: return false
-			if bindings[b*4+2]!=want[w+2] or bindings[b*4+3]!=want[w+3]: return false
+			if b>=bindings.len/5: return false
+			if bindings[b*5+2]!=want[w+2] or bindings[b*5+3]!=want[w+3]: return false
 		else:
 			if got[g+2]!=want[w+2] or want[w+3]!=0: return false
 	return true

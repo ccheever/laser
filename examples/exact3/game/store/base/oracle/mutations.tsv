@@ -1,0 +1,6 @@
+registry	register_class	class+codec!=1	class+codec==1
+registry	register_copy	GsTransfer.Bytes: return 1	GsTransfer.Bytes: return 2
+registry	register_clone	GsTransfer.Clone: return 2	GsTransfer.Clone: return 1
+registry	register_layout	alignment: align, offset:, size:, owned:	alignment: align, offset: size, size:, owned:
+registry	register_id	item=GsRegistration(id:, class:, rows:	item=GsRegistration(id: 0, class:, rows:
+registry	register_drops	size:, owned:, drops:, codec:)	size:, owned:, drops: 0, codec:)

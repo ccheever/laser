@@ -40,6 +40,19 @@ fn la_tree_set_fields(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey, be
 	let _=la_tree_touch(edit m:, parent: key.index+1, local:)
 	return w
 
+fn la_tree_freeze_text(edit h: Slice[u64], text: Slice[u8]) -> u32:
+	facets fuel
+	let n=text.len
+	let size=n/8+as_u32(la_tree_bit(n%8!=0))
+	let id=la_tree_alloc(edit h:, words: size)
+	if id==0: return 0
+	for i in 0..<n:
+		let j=id+i/8
+		if i%8==0: h[j]=0
+		let shift=(i%8)*8
+		h[j]=h[j]|(as_u64(text[i])<<shift)
+	return id
+
 fn la_simple_tree_set_text(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKey, text: Slice[u8], edit crossed: Slice[u64], local: bool) -> bool:
 	facets fuel
 	if not la_tree_writable(m:, key:) or not la_tree_room(m:, crossed:, local:): return false
@@ -48,14 +61,8 @@ fn la_simple_tree_set_text(edit m: Slice[u64], edit h: Slice[u64], key: LaNodeKe
 	let r=la_tree_row(key.index)
 	let before=la_tree_before(m:, r:)
 	let n=text.len
-	let size=n/8+as_u32(la_tree_bit(n%8!=0))
-	let id=la_tree_alloc(edit h:, words: size)
+	let id=la_tree_freeze_text(edit h:, text:)
 	if n!=0 and id==0: return false
-	for i in 0..<n:
-		let j=id+i/8
-		if i%8==0: h[j]=0
-		let shift=(i%8)*8
-		h[j]=h[j]|(as_u64(text[i])<<shift)
 	let _=la_tree_drop(edit h:, id: as_u32(m[r+7]))
 	m[r+7]=as_u64(id)
 	m[r+8]=as_u64(n)
