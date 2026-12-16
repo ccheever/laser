@@ -54,7 +54,7 @@ scaffolding and receive no port credit.
 The lead ports spec.rs, help.rs and reference.rs in manual/, and
 parse.rs and ops/mod.rs in [parse/](parse/README.md). [Catalog](catalog/README.md) covers version, help, operation listing, both schemas, diagnostic explanation and table generation.
 [Fix](fix/README.md) projects decided items into rows, counts, artifacts,
-JSON, text, next commands and findings. K bounds the records input, selects findings and producer arguments, decodes typed arrays,
+JSON, text, next commands and findings. K bounds the records input, selects findings and producer arguments, decodes typed arrays, normalizes alternate forms, reports field errors,
 orders nested edits, groups aliases, checks metadata and plans edits.
 K controls sibling creation,
 write progress, the final revision check and cleanup. [Admission](admission/README.md)
@@ -132,10 +132,10 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,611 | 319 |
+| Root | 1,627 | 319 |
 | parse | 1,495 | 350 |
 | catalog | 1,193 | 276 |
-| fix | 3,932 | 1,233 |
+| fix | 4,222 | 1,256 |
 | admission | 5,051 | 1,412 |
 | release | 5,125 | 1,426 |
 | Shared tests and driver | 1,190 | 0 |

@@ -13,7 +13,7 @@ from records import probe
 root = Path(__file__).resolve().parents[1]
 
 
-def groups():
+def groups(root=root):
     with (root / 'GROUPS.tsv').open() as f:
         return list(csv.DictReader(f, delimiter='\t'))
 
@@ -97,6 +97,12 @@ def stitch(work, rows, root=root):
                 else:
                     lines.append(line)
             bodies.append('\n'.join(lines))
+    if any(row['group']=='fix' for row in rows) and not any('fn ms_debug(' in body for body in bodies):
+        from module_schema import select
+        modules,functions=select(schema,debug_only=True)
+        for path in modules:
+            paths[path.resolve()]=None
+        bodies.append(functions)
     for path in [root/'shared.lsrk', *(root/'vendor/base').glob('*.lsrk')]:
         shutil.copy(path, work/path.name)
     for path in sorted((root/'shared').glob('*.lsrk')):

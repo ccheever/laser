@@ -54,7 +54,9 @@ fn parse_records(request: &Request, path: &str, bytes: &[u8]) -> Result<Records,
     assert_ne!(fields.end, 0);
     let producer = match fields.stop {
         0 => None,
-        stop => Some(decode::arguments(&bytes[fields.argv as usize..stop as usize])),
+        stop => Some(decode::arguments(
+            &bytes[fields.argv as usize..stop as usize],
+        )),
     };
     let selected = &bytes[fields.first as usize..fields.end as usize];
     if let Some(records) = decode::records(selected) {
@@ -64,16 +66,37 @@ fn parse_records(request: &Request, path: &str, bytes: &[u8]) -> Result<Records,
             selected: selected.to_vec(),
         });
     }
-    // Rust still handles exact field errors, duplicate keys and alternate
-    // serde representations. Normalize only those inputs for scheduling.
-    let values: Vec<Value> = serde_json::from_slice(selected).unwrap();
-    let mut records = Vec::new();
-    for (i, item) in values.into_iter().enumerate() {
-        let d = serde_json::from_value(item)
-            .map_err(|e| malformed(request, path, 3, i.try_into().unwrap(), &e.to_string(), &[]))?;
-        records.push(d);
+    // The compatibility path runs only for an already valid JSON array.
+    // Keep the source immutable until K has selected the first failure or
+    // published the full normalized input to the diagnostic reader.
+    let mut buf = vec![0; selected.len()];
+    let mut names = vec![0; selected.len()];
+    let mut tape = vec![0; 4 * selected.len() + 4];
+    let mut stack = [0; 640];
+    let mut output = vec![0; 256 + selected.len()];
+    let n = loop {
+        let n = k::xcli_fix_normalize(
+            selected,
+            &mut buf,
+            &mut tape,
+            &mut names,
+            &mut stack,
+            &mut output,
+        )
+        .unwrap();
+        if n != -1 {
+            break usize::try_from(n).unwrap();
+        }
+        output.resize(output.len().checked_mul(2).unwrap(), 0);
+    };
+    let mut packet = Reader(&output[..n]);
+    let index = packet.num() as u32;
+    if index != u32::MAX {
+        let message = std::str::from_utf8(packet.0).unwrap();
+        return Err(malformed(request, path, 3, index, message, &[]));
     }
-    let selected = serde_json::to_vec(&records).unwrap();
+    let selected = packet.0.to_vec();
+    let records = decode::records(&selected).expect("normalized diagnostic array");
     Ok(Records {
         records,
         producer,

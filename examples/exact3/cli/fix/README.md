@@ -102,9 +102,7 @@ every member of that list. A reader-only edit receives its own reason.
 K supplies both the group numbers and skipped details. The host carries
 out the ordered file calls and translates indices back to native fields.
 
-The JSON input boundary
-and the final conversion of a K result to serde_json::Value remain
-partial. Run ./fix/check.sh bench at the CLI root for file and order
+Run ./fix/check.sh bench at the CLI root for file and order
 measurements in addition to the projections.
 
 ## Reading records
@@ -138,9 +136,14 @@ A negative result asks for larger scratch. A positive count is the
 required output length. The adapter constructs native values from
 these fields. For ordinary records the scheduler borrows the selected
 input bytes, including escaped keys. The command does not have to
-serialize the forest again. A zero result still requires the Rust
-compatibility path. This preserves the field error, treats the last
-duplicate key as authoritative and handles serde's alternate forms.
+serialize the forest again. On zero, xcli_fix_normalize walks
+the selected JSON in K. It accepts positional structs and enum maps,
+keeps the last occurrence of each decoded key and checks fields in
+the same order as the Rust Value reader. The response starts with
+a little-endian ordinal. All ones precedes a normalized array for
+xcli_fix_decode. Otherwise the ordinal identifies the first failed
+record and the remaining bytes give its exact error. A short output
+returns −1. Keep all scratch private until the call succeeds.
 No file is scheduled before the entire records input succeeds.
 
 ## File storage
@@ -207,3 +210,13 @@ xcli_fix_decisions and xcli_fix_request choose each file and member
 list. The Rust shim resolves only the requested ordinals and executes
 the individual operations of the file controller. The response count
 prevents reissuing an earlier request.
+
+## Diagnostic compatibility checks
+
+The Rust oracle feeds 1,334 arrays into both serde and K. For success
+it reads the K reply through the actual foreign constructors. For
+refusals it compares both ordinal and message. The first 29 rows in
+oracle/normalize.jsonl also run under laser test and Node. From the
+CLI root, python3 -B fix/oracle/normalize_sample.py isolates the Wasm
+calls for a mutation sweep. Its temporary build retains only reachable
+declarations from the joint source.

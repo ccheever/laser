@@ -1,3 +1,4 @@
+import {checkNormalize} from './normalize.mjs'
 import {checkController} from './controller.mjs'
 import {checkProjection} from './projection.mjs'
 import {checkWritten} from './written.mjs'
@@ -537,4 +538,4 @@ for(const path of ['','-','--','x','-input']){
         assert.equal(read(path,0,0),-2)
     }
 }
-console.log(calls+checkController(k)+checkProjection(k)+checkNames(k)+checkAsked(k)+checkItem(k)+checkOutcome(k)+checkReason(k)+checkWritten(k))
+console.log(calls+checkNormalize(k)+checkController(k)+checkProjection(k)+checkNames(k)+checkAsked(k)+checkItem(k)+checkOutcome(k)+checkReason(k)+checkWritten(k))

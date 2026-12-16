@@ -563,3 +563,49 @@ measurement in bytes. A negative change means a faster batch.
 | handler | 4 | 269.272 | 258.042 | -8.25 [-38.83, +40.81] | +20.83 [-30.91, +60.60] | 8,060,928 / 8,765,440 |
 
 These measurements do not establish parity. Retain Rust.
+
+## Record compatibility
+
+The old exceptional path reparsed the selected array as a Rust Value
+and retried deserialization one root at a time. K now reuses the
+operation reader's four-word tape, replaces dead parent indices
+with unquoted lengths and walks five-word schema frames. A sorted
+scan over decoded names selects the final duplicate. This keeps the
+fast path's existing storage layout. The slower path visits keys in
+quadratic time in the number of distinct fields. The largest known
+record has 13 fields and an unknown name stops the walk. A future
+pass could reuse the first parse and avoid initializing a worst-case
+tape of four u32 words per input byte. The compatibility path also
+reserves two byte buffers of the input length, a 640-word stack and
+a growable reply. The 16 MiB input limit still applies.
+
+An initial monolithic walk failed Lean's cutpoint check. Moving the
+two nested traversals into named functions made the same loop pass.
+A loop span in the diagnostic would help distinguish which guard
+needs attention. No language change was needed. Array lengths inside
+tagged edit actions and exact-size error buffers each exposed an
+incorrect assumption. The directed checks now cover both. The lane
+brief excludes external reviews, so all three review seats stay open.
+
+The timing run measured the version before the early short-buffer
+check was removed. None of the measured rows exercised that check.
+Invalid-record feeds [false], duplicate inserts an earlier non-string
+id before the original id, and handler retains the ordinary multi-file
+request. The reference runs the unchanged handler in both controls.
+Host file effects and adapter allocations count in all three tasks.
+
+The [paired timings](oracle/normalize-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| invalid-record | 32 | 9.977 | 11.572 | +70.29 [+13.51, +190.74] | +40.64 [-32.55, +178.63] | 7,798,784 / 8,241,152 |
+| duplicate | 4 | 280.311 | 171.909 | -7.14 [-33.59, +28.15] | +14.09 [-20.94, +42.24] | 7,962,624 / 8,716,288 |
+| handler | 4 | 217.439 | 215.280 | +9.97 [-7.16, +21.45] | -17.90 [-33.54, -6.96] | 7,962,624 / 8,667,136 |
+
+Invalid-record regressed. Both other comparisons remain unresolved.
+Keep Rust in place. Profile scratch allocation, parsing and file effects
+separately before reconsidering adoption.

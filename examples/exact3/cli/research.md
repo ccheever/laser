@@ -748,3 +748,10 @@ the unchanged base JSON reader and the existing CLI byte writers.
 The model adapter maps constructors and typed loans. The separate
 input controller still relies on Rust for serde compatibility. The
 envelope benchmark regressed. No adoption or language proposal follows.
+
+## Diagnostic compatibility
+
+The [fix comparison](fix/research.md) records the decoded-key scan,
+positional records, error formatting and the cost of the fallback.
+The invalid-record handler regresses. The two other timing intervals
+cross zero. No adoption or performance parity is claimed.
