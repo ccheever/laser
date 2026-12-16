@@ -11,8 +11,8 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead owns index
-and session, 1,770 and 3,563 production K lines respectively.
-The shared modules contain another 575 production lines. All twenty
+and session, 1,770 and 3,616 production K lines respectively.
+The shared modules contain another 894 production lines. All twenty
 other groups can start from the published interfaces and linked slices.
 Nine collaborator directories have landed through e8e8008207. The
 lead answered their notes without changing the shared layout. All
@@ -1438,3 +1438,16 @@ a singleton queue head and a reset bit. Two direct tests passed
 on both targets, with ten more contract calls on wasm32. The
 five overlapping paths span 4,317 lines. Consumer adoption,
 the sweep and joined verification are pending.
+
+### Joined build after PlanRef and ActionIntents
+
+All 53 checks passed on compiler 3214567e. There were 32 direct
+shared tests on each target, including seven timer cases, two
+live-image cases, five PlanRef cases and two action batches.
+The four native owners and the final link passed. Lean approved
+9,311 sites with 6,783 residual checks in the joined source.
+An independent combined run started from a9a390fdb9. It includes
+PlanRef and the new live-time adapter. The action batches and the
+additional live-image refusal tests were written after that freeze.
+The combined run has passed the 40 native and 40 wasm32 index
+cases so far. Overall success remains unconfirmed.

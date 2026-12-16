@@ -401,6 +401,33 @@
       "tests": 2
     },
     {
+      "step": "intents_tests",
+      "command": "$LASER test intents_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2,
+      "test_report_version": 2
+    },
+    {
+      "step": "intents_tests_wasm",
+      "command": "$LASER build intents_tests.lsrk --release --lean --target=wasm32 -o intents_tests.wasm",
+      "exit": 0,
+      "lean_approved": 17,
+      "lean_residual": 4
+    },
+    {
+      "step": "intents_tests_node",
+      "command": "node $BUILD/schema/wasm.js intents_tests.wasm --suite intents_tests.lsrk 2",
+      "exit": 0,
+      "passed": 2,
+      "tests": 2
+    },
+    {
+      "step": "intents_tests_contract",
+      "command": "node intents_contract.js intents_tests.wasm",
+      "exit": 0
+    },
+    {
       "step": "live_tests",
       "command": "$LASER test live_tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
@@ -452,6 +479,33 @@
     {
       "step": "mounted_tests_contract",
       "command": "node mounted_contract.js mounted_tests.wasm",
+      "exit": 0
+    },
+    {
+      "step": "plan_ref_tests",
+      "command": "$LASER test plan_ref_tests.lsrk --json --native-timeout-ms 3600000",
+      "exit": 0,
+      "passed": 5,
+      "tests": 5,
+      "test_report_version": 2
+    },
+    {
+      "step": "plan_ref_tests_wasm",
+      "command": "$LASER build plan_ref_tests.lsrk --release --lean --target=wasm32 -o plan_ref_tests.wasm",
+      "exit": 0,
+      "lean_approved": 39,
+      "lean_residual": 17
+    },
+    {
+      "step": "plan_ref_tests_node",
+      "command": "node $BUILD/schema/wasm.js plan_ref_tests.wasm --suite plan_ref_tests.lsrk 5",
+      "exit": 0,
+      "passed": 5,
+      "tests": 5
+    },
+    {
+      "step": "plan_ref_tests_contract",
+      "command": "node plan_ref_contract.js plan_ref_tests.wasm",
       "exit": 0
     },
     {
@@ -512,8 +566,8 @@
       "step": "timer_tests",
       "command": "$LASER test timer_tests.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
-      "passed": 6,
-      "tests": 6,
+      "passed": 7,
+      "tests": 7,
       "test_report_version": 2
     },
     {
@@ -521,14 +575,14 @@
       "command": "$LASER build timer_tests.lsrk --release --lean --target=wasm32 -o timer_tests.wasm",
       "exit": 0,
       "lean_approved": 105,
-      "lean_residual": 76
+      "lean_residual": 79
     },
     {
       "step": "timer_tests_node",
-      "command": "node $BUILD/schema/wasm.js timer_tests.wasm --suite timer_tests.lsrk 6",
+      "command": "node $BUILD/schema/wasm.js timer_tests.wasm --suite timer_tests.lsrk 7",
       "exit": 0,
-      "passed": 6,
-      "tests": 6
+      "passed": 7,
+      "tests": 7
     },
     {
       "step": "timer_tests_contract",
