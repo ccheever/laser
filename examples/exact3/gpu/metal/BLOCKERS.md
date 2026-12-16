@@ -50,7 +50,7 @@ metal_reference() {
 | validation | Device and manifest | `metal_reference --lib changed_draw_state_refuses_before_publication` | Borrowed live validation transaction, variant access, caches and invalidation |
 | native | Device and Apple host | `metal_reference --lib seeded_two_close_failures_end_the_session_without_repeated_retains` | Retained native callback and encoder objects, binding payloads, native dispatch, build tools, window doubles and installed SDK audits |
 | pacing | native | `metal_reference --lib a_callback_begun_while_paused_is_retired_at_the_resume` | Display-link delegate, callback lock, run-loop detach and join |
-| surfaces | native, pacing | `metal_reference --lib another_host_device_is_refused_before_claiming_its_layer` | Native layer claim, main-thread view and drawable release |
+| surfaces | native, pacing | `metal_reference --lib another_host_device_is_refused_before_claiming_its_layer` | SDK association storage, main-thread view and drawable release |
 | resources | archive, validation, native | `metal_reference --test indexed_indirect steady_indexed_indirect_frames_make_zero_allocations` | Descriptor construction, staged object retains and clamp encoding |
 | passes | resources | `metal_reference --test parity repeated_native_binds_cost_one_pass_state_change` | Typed binding, size and resource loans into the two encoders |
 | transfers | passes, surfaces | `metal_reference --test parity texture_upload_spans_two_staging_runs_with_padding` | Staging and discard maps, readbacks, snapshots and blit execution |

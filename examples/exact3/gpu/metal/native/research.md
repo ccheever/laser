@@ -197,3 +197,48 @@ overlay. The recording block and atomic flag each allocate once on
 both paths. The K path additionally stores the ticket in a mutex and
 makes two checked calls per handler. The measurement does not separate
 those costs. All pairs favored Rust. Keep shipping Rust.
+
+## Layer claim protocol
+
+I used the existing shared gm_layer_claim operation under the SDK
+monitor. The K row starts with a fresh association read. A release
+can remove only its matching live token, and a newly acquired token
+requires an empty slot. A replacement runs both transitions against
+the local row before the single SDK write. The guard protects the
+whole exchange, including an early refusal. Both retained objects
+stay in Rust. No address is converted back to an SDK pointer.
+
+The production overlay and the pinned Rust swap ran all 27 choices of
+current, expected and replacement values over nil and two live tokens.
+The comparison checked success, resulting identity, monitor exit, one
+read and zero or one writes. Three additional probes returned the stock
+answer on a fresh monitor after running the challenged operation. All
+three failed the corresponding swap, claim or release assertion. The
+native group now rejects 21 of 21 stock-result substitutions.
+
+### Claim measurement rule
+
+Use the recording monitor to acquire, refuse a second claim, refuse
+a stale release, replace and release. Verify both identities and all
+read and write counts. Preallocate the two live tokens and repeat the
+five operations 250,000 times after 10,000 warmup cycles. Time the
+whole loop, excluding allocation of the tokens and process startup.
+Compare nine alternating Rust and K pairs, with an extra Rust run per
+pair for noise. Report medians, paired differences and their range,
+absolute Rust repeat differences and maximum resident set size from
+`/usr/bin/time -l`. Use the part of claim_probe.rs before `fn main() {`
+from the native check and append [the timer](oracle/bench_claims.rs).
+Compile once in the group scratch directory with
+`rustc --edition=2024 -Awarnings -O -L . -lstatic=claims_ordinary -lstatic=native_host`
+and pass rust or k to the same executable. The mock measures the host
+boundary and state transition. It excludes actual Objective-C retain
+costs, contention and GPU work.
+
+[The nine pairs](oracle/claims-baseline.csv) gave 4.766 ms for the
+stock swap and 8.134 ms with K. The extra time ranged from 1.654 to
+5.152 ms with a median of 3.227 ms. The median absolute change on the
+Rust repeat was 0.928 ms. Median peak RSS was 1,966,080 bytes for
+both paths. Neither allocates during the loop. The K path lends a
+stack row to the checked ABI on each transition and crosses it twice
+on replacement. All pairs favored Rust. The timings do not isolate
+the ABIs from the different transition logic.

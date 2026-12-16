@@ -1120,3 +1120,46 @@ lines including partial rows. The remaining 28 files cover 10,313
 lines at rung 0. No separate Metal lane or unanswered request was
 present. The [blockers](BLOCKERS.md) and [provider requests](NEEDS.md)
 identify what still prevents complete replacement.
+
+## Clean combined builds on 3214567e
+
+I fetched and merged the local integration branch at aa4e82d684f.
+The published group paths and prerequisites were unchanged. I built
+that branch and the lead branch in separate clean local clones.
+Each build used an empty Laser cache and an empty output directory
+outside the clone. I removed the lane and Rust tree variables, ran
+`./check.sh build` with a 1,200-second timeout and checked for a clean
+checkout before and after. A Python audit hook logged each driver
+subprocess invocation to scratch. The build used nine release builds
+with Lean, one Laser check and one native symbol listing. It invoked
+no Rust compiler, Cargo, Laser tests or Node process.
+
+[The measurements](oracle/clean-builds.csv) cover the complete command
+after cloning. The integration branch took 4.924 s for 34 ABI modules.
+The lane took 5.217 s on ea09b62173 and 4.789 s on 27a75b4049 for
+39 ABI modules. All three included the eleven groups in manifest order.
+After each build, I inspected the wasm32 module's export table without
+instantiating it. Each generated ABI entry appeared once on each target,
+175 on integration and 190 on the lane. The two lane builds produced
+identical wasm32 bytes. These single observations establish successful
+cold builds on this machine. They do not measure worst-case fleet load.
+
+The build now stages both outputs under a newly created graph directory
+and publishes them only after checking the native definitions and the
+wasm32 header and presence of a body. I left a valid pair in the output
+directory and used a scratch compiler wrapper to remove the fresh
+archive, remove the fresh module or truncate it to the eight-byte
+header after an otherwise successful compilation. The build exited
+nonzero in each case and preserved the hashes of both previous files.
+
+```text
+RuntimeError: Joined native build produced no archive
+RuntimeError: Joined wasm32 build produced no module
+RuntimeError: Joined wasm32 build produced an invalid or empty module
+```
+
+The [layer claim comparison](native/research.md#layer-claim-protocol)
+uses the existing shared K owner with the association read inside the
+SDK monitor. No production K or fixed vectors changed. The group keeps
+ffi.rs partial because dispatch, object retention and other callback
+work remain with the host.

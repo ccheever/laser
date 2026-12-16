@@ -93,4 +93,4 @@ nil against the pinned swap. It checks the final identity, read and
 write counts and monitor exit. The swap, claim and release entries
 have independent stock-result controls.
 
-Scaffolding totals 1653 Rust oracle lines, 576 Rust adapter lines, 928 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.
+Scaffolding totals 1684 Rust oracle lines, 576 Rust adapter lines, 928 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.
