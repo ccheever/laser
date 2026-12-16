@@ -26,7 +26,7 @@ def apply(dest):
     forward('space',[
         ('','velocity(','''super::fx::space(1,text).map(|v|Vec2{x:v[0],y:v[1]}).ok_or(
         StyleValueError::WrongKind{style:StyleId::TranslateVelocity,expected:super::fx::ROW[0]})'''),
-        ('impl RotateAxis','grammar(','super::fx::space(3,css).map(|v|Self([v[0],v[1],v[2]]))'),
+        ('impl RotateAxis','grammar(','super::fx::transform(3,css,LINKED.lock().unwrap()[0],cfg!(target_arch="wasm32")).map(|v|Self([v[0],v[1],v[2]]))'),
         ('impl RotateAxis','css(','super::fx::axis(self.0)'),
         ('','translate_parts(','super::fx::space(4,text).map(|v|(Vec2{x:v[0],y:v[1]},Vec2{x:v[2],y:v[3]},v[4]))'),
         ('','perspective(','super::fx::space(5,text).map(|v|v[0])'),

@@ -32,10 +32,8 @@ fn route(publish:bool)->u32 {
         ('impl Default for RotateAxis','default(','''let a=laser_style::ks_fx_initial_axis().unwrap();
         Self([a.xBits,a.yBits,a.zBits].map(f32::from_bits))'''),
         ('impl RotateAxis','is_3d(','laser_style::ks_fx_is_3d(self.0[0],self.0[1]).unwrap()'),
-        ('impl RotateAxis','parse(','''if route(false)==0 {return None}
-        Self::grammar(css)'''),
-        ('','rotate(','''if route(false)==0 {return None}
-    super::fx::space(2,text).map(|v|([v[0],v[1],v[2]],v[3]))'''),
+        ('impl RotateAxis','parse(','''Self::grammar(css)'''),
+        ('','rotate(','''super::fx::transform(2,text,LINKED.lock().unwrap()[0],cfg!(target_arch="wasm32")).map(|v|([v[0],v[1],v[2]],v[3]))'''),
         ('','f32_row(','super::fx::value(style,value,route(false)!=0,super::stroke::parse)')
     ])
     forward('stroke',[('','parse(','''if route(false)==0 {

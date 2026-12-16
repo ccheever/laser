@@ -1,0 +1,24 @@
+@export_abi
+fn test_ks_fx_transform_gate() -> bool:
+	facets fuel
+	var v: FixedArray[u32,5]=fixed_new()
+	if ks_fx_transform(flags: 0,web: true,kind: 2,s: b"12deg",edit dst: v.as_mut_slice()): return false
+	if ks_fx_transform(flags: 0,web: true,kind: 3,s: b"x",edit dst: v.as_mut_slice()): return false
+	if not ks_fx_transform(flags: 8,web: true,kind: 2,s: b"12deg",edit dst: v.as_mut_slice()) or v[3]!=f32_to_bits(12.0): return false
+	if not ks_fx_transform(flags: 8,web: true,kind: 3,s: b"x",edit dst: v.as_mut_slice()) or v[0]!=f32_to_bits(1.0): return false
+	return ks_fx_transform(flags: 0,web: true,kind: 1,s: b"1 0",edit dst: v.as_mut_slice())
+
+fn ks_fx_scalar_replay(w,s: Slice[u8]) -> bool:
+	facets fuel
+	let row=w.read_u32_le(0)
+	let tag=w.read_u32_le(4)
+	let ids=b"\x00\x3e\x9e\x9f\xa4\x9a\xd8"
+	let tags=b"\x03\x00\x02\x01"
+	let id=as_u32(ids[row])
+	let value=KsStyleValue(tag: as_u32(tags[tag]),bits: w.read_u64_le(8),text: 0,xBits: 0,yBits: 0)
+	var error=KsError(domain: 0,tag: 1,row: 0,detail: 0,needed: 0,available: 0)
+	let result=ks_fx_scalar(id:,value:,text: s,ready: true,edit error:)
+	if (result>>32)==2:
+		if error.domain!=3 or error.tag!=0 or error.row!=id or error.detail!=row: return false
+	else if error.domain!=0: return false
+	return result==ks_fx_value(row:,tag:,x: f64_from_bits(value.bits),s:,rotateReady: true)

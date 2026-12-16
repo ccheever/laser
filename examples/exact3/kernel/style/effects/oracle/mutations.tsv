@@ -85,3 +85,6 @@ snapshotScale	env.borderScale=0	env.borderScale=1
 borrowedHalf	wide.len==10: dark=5	wide.len==10: dark=0
 borderIdentity	paint.color=authored	paint.color=source
 borderCap	ks_border_color_publication(paint:,id:)	ks_border_color_publication(paint:,id: 65536)
+scalarStyle	if id==62: row=1	if id==62: row=2
+scalarError	detail: row,needed: 0,available: 0	detail: 0,needed: 0,available: 0
+axisLink	axis: kind==3,css: s	axis: kind==2,css: s

@@ -13,11 +13,11 @@ def replay(unit):
     cases=group.tests()
     kind=unit.stem
     marker='\n// End of focused source.\n'
-    if (group.here/unit.name).exists():
+    if kind!='dispatch' and (group.here/unit.name).exists():
         cases=(group.here/unit.name).read_text()
         # Keep the entire mutated file, including its leading comments.
         return focus(body,joined(unit)+'\n',cases)+'\n'+cases
-    if kind in ('paint' ,'space','border','backdrop'):
+    if kind in ('paint','space','border','backdrop','dispatch'):
         # The dispatcher chooses the relevant Rust records at run time.
         # Drop unrelated paths here so a single mutation needs a smaller build.
         cases=(group.here/'replay.lsrk').read_text()
@@ -36,7 +36,8 @@ def replay(unit):
         else:
             cases=cases[:a]+'''\t\tif not ks_fx_check_style(m:,s:,t:,w:): return false
 '''+cases[b:]
-            modes=[1,2,3,4,5,6,8] if kind=='space' else [7,9]
+            modes=[1,2,3,4,5,6,8] if kind in ('space','dispatch') else [7,9]
+        cases+='\n'+(group.here/'dispatch.lsrk').read_text()
         vectors=[bytes.fromhex(line.split()[1]) for line in (group.here/'vectors.txt').read_text().splitlines()]
         vectors=[row for row in vectors if row[0] in modes]
         for i in range(0,len(vectors),24):
@@ -44,7 +45,7 @@ def replay(unit):
             cases+=f'\n@export_abi\nfn test_ks_effects_{i}() -> bool:\n\tfacets fuel\n\treturn ks_replay_effects(b"{word}")\n'
         # Keep all misuse and boundary tests in the full replay.
         marker='\n// Tests.\n'
-        combined=focus(body+cases+marker,marker,' '.join(re.findall('fn (test_ks_effects_\\d+)',cases))+' '+unit.read_text())
+        combined=focus(body+cases+marker,marker,' '.join(re.findall('fn (test_ks_effects_\\d+)',cases))+' '+unit.read_text()+(' test_ks_fx_transform_gate' if kind=='dispatch' else ''))
         return combined
     return body+'\n'+cases
 

@@ -6,8 +6,11 @@ use exact_kernel_style::{
 use laser_style as k;
 include!("effects_errors.inc");
 pub fn space(kind: u32, s: &str) -> Option<[f32; 5]> {
+    transform(kind,s,0,false)
+}
+pub fn transform(kind:u32, s:&str, flags:u32, web:bool) -> Option<[f32;5]> {
     let mut v = [0; 5];
-    k::ks_fx_space(kind, s.as_bytes(), &mut v)
+    k::ks_fx_transform(flags, web, kind, s.as_bytes(), &mut v)
         .unwrap()
         .then(|| v.map(f32::from_bits))
 }
@@ -30,29 +33,23 @@ pub fn value(
     ready: bool,
     stroke: fn(&str) -> Result<(f32, Option<ColorValue>), &'static str>,
 ) -> Option<Result<f32, StyleValueError>> {
-    use StyleId::*;
-    let row = match style {
-        Rotate => 1,
-        TranslateZ => 2,
-        Perspective => 3,
-        SymbolValue => 4,
-        TextStrokeWidth => 5,
-        FontStretch => 6,
-        _ => 0,
+    let mut raw = k::KsStyleValue::default();
+    let mut s = "";
+    raw.tag = match v {
+        StyleValue::Number(x) => { raw.bits=x.to_bits(); 0 }
+        StyleValue::Text(t) => { s=t; 1 }
+        StyleValue::Percent(x) => { raw.bits=x.to_bits(); 2 }
+        StyleValue::Auto => 3,
+        StyleValue::Vec2(x,y) => { raw.xBits=x.to_bits(); raw.yBits=y.to_bits(); 4 }
     };
-    let (tag, x, s) = match v {
-        StyleValue::Number(x) => (1, *x, ""),
-        StyleValue::Percent(x) => (2, *x, ""),
-        StyleValue::Text(t) => (3, 0., &**t),
-        _ => (0, 0., ""),
-    };
-    let r = k::ks_fx_value(row, tag, x, s.as_bytes(), ready).unwrap();
+    let mut error = k::KsError::default();
+    let r = k::ks_fx_scalar(style as u32, &raw, s.as_bytes(), ready, &mut error).unwrap();
     Some(match r >> 32 {
         0 => return None,
         1 => Ok(f32::from_bits(r as u32)),
         2 => Err(StyleValueError::WrongKind {
             style,
-            expected: ROW[row as usize],
+            expected: ROW[error.detail as usize],
         }),
         3 => stroke(s)
             .map(|e| e.0)
