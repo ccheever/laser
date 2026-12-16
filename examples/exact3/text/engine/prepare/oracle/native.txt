@@ -5,3 +5,5 @@ te_part_end
 te_retained
 te_trim_first
 te_trim_last
+te_prepare_width
+te_prepare_byte

@@ -1,7 +1,7 @@
 from pathlib import Path
 folder=Path(__file__).parent
-probes={"prep":"lines/prepare.rs","filters":"lines/prepared.rs"}
-bypassed=["Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate","Layout and intrinsic break filters, inline trim and trailing place scan"]
+probes={"views":"lines/prepared.rs","prep":"lines/prepare.rs","filters":"lines/prepared.rs"}
+bypassed=["Checked break offset and read-only offer width changes","Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate","Layout and intrinsic break filters, inline trim and trailing place scan"]
 mutations=[]
 def observe(engine):
     path=engine/"lines/prepare.rs"
@@ -37,6 +37,11 @@ def stage(engine):
         nonlocal s
         i=s.index(a,s.index(anchor))
         s=s[:i]+new+s[s.index(b,i):]
+    s=s.replace('u32::try_from(byte).expect','u32::try_from(engine_k::te_prepare_byte(byte as u64).unwrap()).expect')
+    replace("        match filter {", "    }\n}", """        self.settings.width = LayoutUnit::from_raw(
+            engine_k::te_prepare_width(self.settings.width.raw(), filter as u32).unwrap()
+        );
+""", "pub fn set_filter")
     replace("        let cells = &self.flow.cells;","    }\n\n    /// The first cell",(adapter/"place.rs").read_text(),"fn before_ending_places")
     replace("        match filter {","    }\n\n    /// Returns the first break",(adapter/"filter.rs").read_text(),"fn filter_break")
     replace("        while i < cells.len()", "        i\n", """        while i<cells.len(){
@@ -72,6 +77,8 @@ def stage(engine):
     path.write_text(s)
 
 mutations=[
+("byte_limit","byte>0xffffffff","byte>=0xffffffff"),
+("minimum","if filter==2: return 0","if filter==2: return 1"),
 ("forced","if kind==1 or kind==3","if kind==1 or kind==2"),
 ("emergency","if anywhere or break_word","if anywhere and break_word"),
 ("trim_left","if not edges and","if edges and"),

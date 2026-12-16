@@ -1,7 +1,7 @@
 {
   "ok": true,
   "group": "prepare",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
@@ -17,7 +17,7 @@
           "residual": 2
         }
       },
-      "wasm": 4,
+      "wasm": 5,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
@@ -31,23 +31,27 @@
       "commands": [
         "rustc --version",
         "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
-        "$LASER test cases.lsrk --target=native64 --json",
-        "$LASER test forced.lsrk --target=native64 --json",
-        "$LASER test emergency.lsrk --target=native64 --json",
-        "$LASER test trim_left.lsrk --target=native64 --json",
-        "$LASER test trim_right.lsrk --target=native64 --json",
-        "$LASER test place.lsrk --target=native64 --json",
-        "$LASER test last.lsrk --target=native64 --json",
-        "$LASER test lower.lsrk --target=native64 --json",
-        "$LASER test row.lsrk --target=native64 --json",
-        "$LASER test letter.lsrk --target=native64 --json",
-        "$LASER test word.lsrk --target=native64 --json",
-        "$LASER test prefix.lsrk --target=native64 --json",
-        "$LASER test removed.lsrk --target=native64 --json",
-        "$LASER test retained.lsrk --target=native64 --json"
+        "$LASER test cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test byte_limit.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test minimum.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test forced.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test emergency.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test trim_left.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test trim_right.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test place.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test last.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test lower.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test row.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test letter.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test word.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test prefix.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test removed.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test retained.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
-      "passed_per_arm": 4,
+      "passed_per_arm": 5,
       "mutations_refused": {
+        "byte_limit": 1,
+        "minimum": 1,
         "forced": 1,
         "emergency": 1,
         "trim_left": 3,
@@ -63,22 +67,31 @@
         "retained": 1
       },
       "vectors": {
+        "views": 166,
         "prep": 75,
         "filters": 83
       },
       "sha256": {
+        "views": "384b6631389504a5110ca7d0dde98ad9858a8c77edf659ec10698c8d90cbecad",
         "prep": "75930ce6bded47119cfe87940081afda2176a617e68ee9226c31c5aedb543bae",
         "filters": "02fce45fed551e373214c0a2e17f5c77547387d17612d551bcda8a3b4ca1346a"
       }
     },
     "3": {
-      "extra": {},
+      "extra": {
+        "faults": {
+          "stock": "4d424277c3175a53e39f616c7036d561e169a32e92343ed3a0400f7d174fb0e5",
+          "integrated": "4d424277c3175a53e39f616c7036d561e169a32e92343ed3a0400f7d174fb0e5"
+        }
+      },
       "native": {
         "successful": [
           "te_end_place",
           "te_filter_break",
           "te_measure_cell",
           "te_part_end",
+          "te_prepare_byte",
+          "te_prepare_width",
           "te_retained",
           "te_trim_first",
           "te_trim_last"
@@ -88,6 +101,8 @@
           "te_filter_break",
           "te_measure_cell",
           "te_part_end",
+          "te_prepare_byte",
+          "te_prepare_width",
           "te_retained",
           "te_trim_first",
           "te_trim_last"
@@ -100,7 +115,9 @@
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text)",
         "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)"
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --lib te_prepare_trace)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --lib te_prepare_trace)"
       ],
       "tests": {
         "exact-text": {
@@ -113,6 +130,7 @@
         }
       },
       "bypassed": [
+        "Checked break offset and read-only offer width changes",
         "Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate",
         "Layout and intrinsic break filters, inline trim and trailing place scan"
       ]

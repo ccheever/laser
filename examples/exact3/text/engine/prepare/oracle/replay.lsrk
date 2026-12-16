@@ -71,3 +71,9 @@ fn test_te_prepare_limits() -> bool:
 	if te_trim_first(cp: 9, collapses: false, place: true, leading: false, edges: false, i: 1, next: 2)!=1: return false
 	if te_trim_last(cp: 10, trailing: 2, forced: true, empty: false, bare: false, source: false, undecorated: false, edges: true, end: 7, previous: 5)!=7: return false
 	return te_trim_last(cp: 65, trailing: 2, forced: false, empty: true, bare: false, source: true, undecorated: true, edges: true, end: 7, previous: 5)==5
+
+fn te_check_views(row: Slice[u8]) -> bool:
+	if row.read_u32_le(0)==1: return te_prepare_byte(row.read_u64_le(4))==row.read_u64_le(12)
+	let width=as_i32(row.read_u32_le(4))
+	let updated=te_prepare_width(width:, filter: row.read_u32_le(8))
+	return as_u32(updated)==row.read_u32_le(12)
