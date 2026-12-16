@@ -14,3 +14,68 @@ fn web_shapes_declare(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 	web_shapes_field(edit p:, edit d:, e:, t:, i: 1)
 	web_shapes_put(edit p:, edit d:, s: b"}")
 	return p
+
+// ViewFunctions replies. The first byte chooses whether the publication
+// owner must also append the constant to the current route template.
+fn web_shapes_constant(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=2 or e.len!=2: return -3
+	var p: i64=0
+	if a[1]!=0:
+		web_shapes_put(edit p:, edit d:, s: b"TrouteMemberTable")
+	else:
+		web_shapes_put(edit p:, edit d:, s: b"Nj")
+	web_shapes_num(edit p:, edit d:, n: a[0])
+	web_shapes_put(edit p:, edit d:, s: b"\nconst ")
+	if a[1]!=0:
+		web_shapes_put(edit p:, edit d:, s: b"routeMemberTable")
+	else:
+		web_shapes_put(edit p:, edit d:, s: b"j")
+	web_shapes_num(edit p:, edit d:, n: a[0])
+	web_shapes_put(edit p:, edit d:, s: b"=")
+	web_shapes_field(edit p:, edit d:, e:, t:, i: 0)
+	web_shapes_put(edit p:, edit d:, s: b";")
+	return p
+
+fn web_shapes_named(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=0 or e.len!=4: return -3
+	var p: i64=0
+	web_shapes_put(edit p:, edit d:, s: b"function ")
+	web_shapes_field(edit p:, edit d:, e:, t:, i: 0)
+	web_shapes_put(edit p:, edit d:, s: b"(")
+	web_shapes_field(edit p:, edit d:, e:, t:, i: 1)
+	web_shapes_put(edit p:, edit d:, s: b"){")
+	web_shapes_field(edit p:, edit d:, e:, t:, i: 2)
+	web_shapes_put(edit p:, edit d:, s: b"}")
+	return p
+
+fn web_shapes_batch(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=1 or a[0]>2: return -3
+	var p: i64=0
+	if a[0]==0:
+		web_shapes_put(edit p:, edit d:, s: t)
+	else:
+		if e.len!=1: return -3
+		if a[0]==1:
+			web_shapes_put(edit p:, edit d:, s: b"DretainedRegion")
+		else:
+			web_shapes_put(edit p:, edit d:, s: b"HretainedRegion")
+	return p
+
+// The host supplies the current index, if any, of the exact action/body
+// pair. Use the number of unique keys as the next index, independent of
+// lexicographic publication order.
+fn web_shapes_intern(a, e: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=3 or e.len!=1: return -3
+	var p: i64=0
+	if a[1]==0:
+		web_shapes_put(edit p:, edit d:, s: b"Ishape")
+		web_shapes_num(edit p:, edit d:, n: a[0])
+	else:
+		if a[2]>=a[0]: return -3
+		web_shapes_put(edit p:, edit d:, s: b"Hshape")
+		web_shapes_num(edit p:, edit d:, n: a[2])
+	return p

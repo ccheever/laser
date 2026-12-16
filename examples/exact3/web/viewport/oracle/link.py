@@ -35,7 +35,7 @@ def install(work,root,capture):
         bridge=bridge.replace('viewport_reads::{Reads,Constant}', 'viewport_reads::Constant')
         bridge+='\npub mod analysis;\npub use analysis::viewport_reads::Reads;\n'
     shape=Path('oracle/vendor/web/shapes/bridge.rs').read_text()
-    write('src/vp/shape.rs','use super::k::producers as k;\n'+shape[shape.index('pub fn emit'):])
+    write('src/vp/shape.rs','use super::k::producers as k;\n'+shape[shape.index('fn indirect('):])
     bridge+='\npub mod shape;\n'
     if not capture:
         timers=Path('../timers/oracle/adapter')

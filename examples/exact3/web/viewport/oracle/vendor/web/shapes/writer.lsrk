@@ -1,5 +1,5 @@
 from "types.lsrk" import WebSpan
-from "text.lsrk" import base_validate, base_scalar, base_whitespace
+from "text.lsrk" import base_validate, base_scalar, base_whitespace, base_find
 from "number.lsrk" import base_display
 
 // The first failure sticks. Only the caller can publish the completed draft.
@@ -45,6 +45,14 @@ pub fn web_shapes_emit(op: u32, a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8
 		let s=t.take(e[i]).tail(e[i-1])
 		if base_validate(s)!=as_u64(s.len): return -2
 	if op==1: return web_shapes_declare(a:, e:, t:, edit d:)
+	if op==2: return web_shapes_constant(a:, e:, t:, edit d:)
+	if op==3: return web_shapes_named(a:, e:, t:, edit d:)
+	if op==4: return web_shapes_batch(a:, e:, t:, edit d:)
+	if op==5: return web_shapes_intern(a:, e:, edit d:)
+	if op==6: return web_shapes_leaf(a:, e:, edit d:)
+	if op==7: return web_shapes_candidate(a:, e:, edit d:)
+	if op==8: return web_shapes_effects(a:, e:, edit d:)
+	if op==9: return web_shapes_property(a:, e:, t:, edit d:)
 	if op==10: return web_shapes_arms(a:, e:, t:, edit d:)
 	if op==11: return web_shapes_requests(a:, e:, edit d:)
 	if op==20: return web_shapes_style(a:, e:, t:, edit d:)
@@ -66,8 +74,14 @@ pub fn web_shapes_emit(op: u32, a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8
 	if op==42: return web_markup_row(a:, e:, t:, edit d:)
 	if op==43: return web_shapes_refusal(a:, e:, t:, edit d:)
 	if op==44: return web_shapes_tables(a:, e:, t:, edit d:)
+	if op==45: return web_shapes_bake(a:, e:, edit d:)
+	if op==46: return web_shapes_entries(a:, e:, t:, edit d:)
+	if op==47: return web_shapes_defer(a:, e:, t:, edit d:)
+	if op==48: return web_shapes_authored(a:, e:, t:, edit d:)
+	if op==49: return web_shapes_element(a:, e:, edit d:)
 	if op==50: return web_shapes_hooks(e:, t:, edit d:)
-	if op==51: return web_shapes_read(a:, e:, t:, edit d:)
+	if op==51: return web_shapes_read(publish: false, a:, e:, t:, edit d:)
+	if op==62: return web_shapes_read(publish: true, a:, e:, t:, edit d:)
 	if op==52: return web_shapes_runtime(a:, e:, t:, edit d:)
 	if op==53: return web_shapes_environment(a:, e:, t:, edit d:)
 	if op==54: return web_shapes_inputs(a:, e:, t:, edit d:)
@@ -75,5 +89,10 @@ pub fn web_shapes_emit(op: u32, a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8
 	if op==56: return web_shapes_reader(a:, e:, t:, edit d:)
 	if op==57: return web_shapes_action(a:, e:, t:, edit d:)
 	if op==58: return web_shapes_row(a:, e:, t:, edit d:)
+	if op==61: return web_shapes_kept(a:, e:, t:, edit d:)
+	if op==60: return web_shapes_live(a:, e:, edit d:)
+	if op==63: return web_shapes_content_index(e:, t:, before: web_shapes_before, edit d:)
+	if op==65: return web_shapes_fragment(e:, t:, edit d:)
+	if op==64: return web_shapes_relative(e:, t:, edit d:)
 	if op==59: return web_shapes_text(a:, edit d:)
 	return -3

@@ -130,6 +130,8 @@ def main():
     assert r['passed']==len(rows)+1+private.count('pub fn test_')
     stage.update(passed=r['passed'],arms=r['arms'])
     stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'viewport.wasm'))
+    from pointer_guards import check as check_pointer
+    stage['pointer_guards']=check_pointer(work,body)
     if mode=='k':
         from fixture import replay
         print(replay(work,offline=True))

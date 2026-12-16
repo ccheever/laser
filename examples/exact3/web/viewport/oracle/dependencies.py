@@ -4,9 +4,8 @@ from pathlib import Path
 
 def build(work):
     report={}
-    snapshot=json.loads(Path('vendor/inputs.json').read_text())
-    for path,expected in snapshot['sha256'].items():
-        assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==expected,path
+    from snapshot import snapshot as checked_snapshot
+    snapshot=checked_snapshot()
     web=Path('oracle/vendor/web')
     for name in ('analysis','eval','window','producers'):
         folder=Path('vendor')/name

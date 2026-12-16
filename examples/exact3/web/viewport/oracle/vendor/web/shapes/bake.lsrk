@@ -1,0 +1,143 @@
+// The first scan must finish before any removal. On a missing live
+// answer, extract_if has already removed the failing reader.
+fn web_shapes_bake(a, e: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len<2 or (a.len-2)%3!=0 or e.len!=1: return -3
+	let n=(a.len-2)/3
+	var p: i64=0
+	for i in 0..<n:
+		let k=2+3*i
+		if a[k+1]!=0 and a[k+2]!=0:
+			web_shapes_put(edit p:, edit d:, s: b"E")
+			web_shapes_num(edit p:, edit d:, n: a[k])
+			web_shapes_put(edit p:, edit d:, s: b":extended row needs a live resource")
+			return p
+	web_shapes_put(edit p:, edit d:, s: b"N")
+	for i in 0..<n:
+		let k=2+3*i
+		if a[k+2]==0:
+			web_shapes_num(edit p:, edit d:, n: a[k])
+			if a[0]==0 or a[1]!=0:
+				web_shapes_put(edit p:, edit d:, s: b":resource answer is not baked")
+				return p
+			web_shapes_put(edit p:, edit d:, s: b",")
+	return p
+
+fn web_shapes_entries(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=2 or a[0]>2: return -3
+	var p: i64=0
+	if a[0]==0:
+		if e.len%2!=1: return -3
+		web_shapes_put(edit p:, edit d:, s: b"[")
+		for i in 0..<(e.len-1)/2:
+			if i!=0:
+				web_shapes_put(edit p:, edit d:, s: b",")
+			web_shapes_put(edit p:, edit d:, s: b"[")
+			web_shapes_field(edit p:, edit d:, e:, t:, i: 2*i)
+			web_shapes_put(edit p:, edit d:, s: b",")
+			web_shapes_field(edit p:, edit d:, e:, t:, i: 2*i+1)
+			web_shapes_put(edit p:, edit d:, s: b"]")
+		web_shapes_put(edit p:, edit d:, s: b"]")
+	else if a[0]==1:
+		if e.len!=2: return -3
+		web_shapes_put(edit p:, edit d:, s: b"children:")
+		web_shapes_put(edit p:, edit d:, s: t)
+		web_shapes_put(edit p:, edit d:, s: b"[1]")
+	else:
+		if e.len!=1: return -3
+		web_shapes_put(edit p:, edit d:, s: b"rowMarkdown")
+		web_shapes_num(edit p:, edit d:, n: a[1])
+	return p
+
+// live, static pages, in each, then one writable/fixed pair per read slot.
+fn web_shapes_defer(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len<3 or (a.len-3)%2!=0 or e.len!=2: return -3
+	var p: i64=0
+	if a[2]==0 and a[0]!=0 and a[1]==0:
+		web_shapes_put(edit p:, edit d:, s: b"L")
+		return p
+	var deferred=a[1]!=0
+	var dynamic=false
+	for i in 0..<(a.len-3)/2:
+		if a[3+2*i]!=0: deferred=false
+		if a[4+2*i]==0: dynamic=true
+	if deferred:
+		web_shapes_put(edit p:, edit d:, s: b"D")
+	else:
+		web_shapes_put(edit p:, edit d:, s: b"E")
+	let missing=b"text is not a row field path"
+	if a[2]==0 and dynamic and t.len==missing.len and t.eq_at(0, missing):
+		web_shapes_put(edit p:, edit d:, s: b"M")
+	else:
+		web_shapes_put(edit p:, edit d:, s: b"R")
+	return p
+
+// Authored component and node facts cross by value. Ask for the live
+// candidate only when the simple single-node route did not win.
+fn web_shapes_authored(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=9 or e.len!=2: return -3
+	var p: i64=0
+	if a[0]!=0 and a[1]==0:
+		web_shapes_put(edit p:, edit d:, s: b"Elist comes from a component property")
+	else if a[2]!=0:
+		web_shapes_put(edit p:, edit d:, s: b"Elist comes from derive ")
+		web_shapes_put(edit p:, edit d:, s: t)
+	else if a[3]!=0 and a[0]==0 and a[4]==0:
+		web_shapes_put(edit p:, edit d:, s: b"Elist is not a direct resource field path")
+	else if a[5]==0:
+		web_shapes_put(edit p:, edit d:, s: b"Ekey is not a row field path; use a field of the Markdown row as the key")
+	else if a[6]==1 and a[7]!=0:
+		web_shapes_put(edit p:, edit d:, s: b"D")
+	else if a[1]!=0 and a[8]!=0:
+		web_shapes_put(edit p:, edit d:, s: b"L")
+	else if a[6]==1:
+		web_shapes_put(edit p:, edit d:, s: b"D")
+	else:
+		web_shapes_put(edit p:, edit d:, s: b"Erow has a second node; put it outside the Markdown loop")
+	return p
+
+fn web_shapes_element(a, e: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=7 or e.len!=1: return -3
+	var p: i64=0
+	if a[0]==1:
+		web_shapes_put(edit p:, edit d:, s: b"Erow has a guard; put the guard outside the Markdown loop")
+	else if a[0]==2:
+		web_shapes_put(edit p:, edit d:, s: b"Erow has a match; put the match outside the Markdown loop")
+	else if a[0]!=0 or a[1]!=0:
+		web_shapes_put(edit p:, edit d:, s: b"Erow has a second node; put it outside the Markdown loop")
+	else if a[2]==0 or a[3]==0 or a[4]==0 or a[5]==0:
+		web_shapes_put(edit p:, edit d:, s: b"Etext is not a row field path")
+	else if a[6]!=0:
+		web_shapes_put(edit p:, edit d:, s: b"L")
+	else:
+		web_shapes_put(edit p:, edit d:, s: b"B")
+	return p
+
+// Plain siblings are rendered separately. The sole remaining candidate
+// can have a guard only when all alternatives are plain.
+fn web_shapes_live(a, e: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len%4!=0 or e.len!=1: return -3
+	var p: i64=0
+	var selected=a.len
+	for i in 0..<a.len/4:
+		if a[4*i]==0:
+			if selected!=a.len:
+				selected=a.len
+				break
+			selected=4*i
+	if selected!=a.len:
+		if a[selected+1]==0 or a[selected+2]==0:
+			web_shapes_put(edit p:, edit d:, s: b"D")
+			web_shapes_num(edit p:, edit d:, n: selected/4)
+			return p
+		if a[selected+3]==1:
+			web_shapes_put(edit p:, edit d:, s: b"G")
+			web_shapes_num(edit p:, edit d:, n: selected/4)
+			return p
+	web_shapes_put(edit p:, edit d:, s: b"Erow has a second node; put it outside the Markdown loop")
+	return p
