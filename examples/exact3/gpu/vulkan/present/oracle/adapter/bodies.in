@@ -1,0 +1,196 @@
+// METHOD pub(super) fn left(
+    let mut q=[until.saturating_duration_since(Instant::now()).as_nanos() as u64,0,0];
+    match bridge::gv_present_left(&mut q).unwrap() {
+        0=>Ok(q[2]),2=>Err(R::TIMEOUT),_=>unreachable!()
+    }
+// METHOD     fn acquire(
+    let mut q=[0u64;16];
+    q[0]=completed;
+    if let Some((slot,index))=self.pending {
+        q[1]=1;q[2]=slot as u64;q[3]=index as u64;
+    }
+    for (i,s) in self.slots.iter().enumerate() {
+        q[4+i]=s.last;q[7+i]=s.acquired as u64;
+    }
+    let mut failure=None;
+    loop {
+        let op=bridge::gv_present_acquire(&mut q).unwrap();
+        for (i,s) in self.slots.iter_mut().enumerate() {s.acquired=q[7+i]!=0;}
+        let slot=q[2] as usize;
+        match op {
+            0=>{
+                self.pending=Some((slot,q[3] as u32));
+                return Ok((slot,q[3] as u32,q[15]!=0));
+            }
+            4=>panic!("fewer than three frames outstanding"),
+            5=>return Err(failure.unwrap()),
+            _=>()
+        }
+        let s=&mut self.slots[slot];
+        let answer=match op {
+            1=>cx.wait_wsi(s.fence.raw),
+            2=>cx.reset_wsi(s.fence.raw),
+            3=>{
+                let result=self.chain.acquire(&mut s.semaphore,&mut s.fence);
+                #[cfg(all(test,feature="surface-tests"))]
+                cx.received(ffi::Point::Acquire,&result,result.is_ok_and(|(_,s)|s));
+                result.map(|(image,sub)|{q[13]=image as u64;q[14]=sub as u64;})
+            }
+            _=>unreachable!()
+        };
+        failure=answer.err();
+        q[11]=op as u64;q[12]=failure.is_some() as u64;
+    }
+// METHOD     fn finish(
+    use ash::vk::Handle as _;
+    let mut q=vec![0;16];
+    q[0]=2;q[1]=1;
+    q[9]=cfg!(all(test,feature="surface-tests")) as u64;
+    q[14]=self.chain.handle().as_raw();
+    for s in &self.slots {q.push(if s.acquired{s.fence.raw.as_raw()}else{0});}
+    for i in &self.images {q.push(if i.fence_pending{i.fence.as_ref().unwrap().raw.as_raw()}else{0});}
+    q[8]=(q.len()-16) as u64;
+    loop {
+        match bridge::gv_present_effect(&mut q).unwrap() {
+            0=>return Ok(()),
+            2=>return Err(R::from_raw(q[11] as i32)),
+            1=>(),
+            _=>unreachable!()
+        }
+        let answer=match q[3] {
+            2568=>left(until).and_then(|ns|cx.wait_wsi_for(vk::Fence::from_raw(q[7]),ns)),
+            #[cfg(all(test,feature="surface-tests"))]
+            2569=>self.chain.finish_front(until),
+            _=>unreachable!()
+        };
+        q[4]=q[1];q[5]=q[2];q[6]=answer.err().map_or(0,|r|r.as_raw() as u32 as u64);
+    }
+// METHOD     pub fn touched(
+    let mut q=[0u64;26];
+    q[0]=7;
+    q[13]=self.retired.is_some() as u64;
+    if let Some(c)=&self.chain {
+        q[12]=1;q[14]=c.last;q[15]=c.pending.is_some() as u64;
+    }
+    bridge::gv_surface_step(&mut q).unwrap()==1
+// METHOD     fn check_extent(
+    let mut q=[size.width as u64,size.height as u64];
+    match bridge::gv_present_extent(&mut q).unwrap() {
+        1=>Ok(()),
+        0=>Err("invalid Vulkan surface extent; fix: supply a positive width and height".into()),
+        _=>unreachable!()
+    }
+// METHOD     pub(super) fn acquire_surfaces(
+    let mut q=vec![0;6+11*frame.commands.len()];
+    q[0]=(!M::PACED || self.mode.shown()) as u64;
+    q[1]=frame.commands.len() as u64;
+    for (i,c) in frame.commands.iter().enumerate() {
+        let p=6+11*i;
+        q[p]=u64::MAX;
+        if let Command::Present{target:PresentTarget::Surface{surface:id,..}}=c {
+            q[p]=id.0 as u64;
+            q[p+1]=self.offscreen.contains_key(&id.0) as u64;
+            q[p+2]=4;
+        }
+    }
+    let mut plan=q.clone();
+    assert_eq!(bridge::gv_acquire(&mut plan).unwrap(),0);
+    let mut batch=Presentation::default();
+    let mut errors=BTreeMap::new();
+    for j in 0..plan[2] as usize {
+        let id=plan[13+j*11] as u32;
+        let i=plan[16+j*11] as u32;
+        let p=6+i as usize*11;
+        let result=self.picture(id,i);
+        let s=&self.surfaces[&id];
+        q[p+4]=s.status as u64;
+        q[p+6]=s.read.is_some() as u64;
+        match result {
+            Ok(picture)=>{batch.pictures.insert(id,picture);}
+            Err((what,e))=>{
+                q[p+2]=match &e {
+                    ffi::Error::Extent(_)=>0,ffi::Error::Transform(_)=>1,
+                    ffi::Error::Vulkan(r)=>{q[p+3]=r.as_raw() as u32 as u64;2}
+                    ffi::Error::Refused(_)=>3,
+                };
+                errors.insert(i,(what,e));
+            }
+        }
+        let mut applied=q.clone();
+        let code=bridge::gv_acquire(&mut applied).unwrap();
+        let s=self.surfaces.get_mut(&id).unwrap();
+        if applied[p+6]==0 {s.read=None;}
+        s.status=policy_status(applied[p+4]);
+        if code==2 {
+            let failed=applied[5] as u32;
+            return Err(self.stopped(failed,errors.remove(&failed).unwrap().1));
+        }
+        assert_eq!(code,0);
+    }
+    assert_eq!(bridge::gv_acquire(&mut q).unwrap(),0);
+    for j in 0..q[2] as usize {batch.order.push(q[13+j*11] as u32);}
+    for j in 0..q[3] as usize {batch.skipped.push(q[14+j*11] as u32);}
+    for j in 0..q[4] as usize {
+        let i=q[15+j*11] as u32;
+        let (what,e)=errors.remove(&i).unwrap();
+        batch.faults.push((i,fault(what,q[6+11*i as usize] as u32,e)));
+    }
+    Ok(batch)
+// METHOD     pub(super) fn present(
+    use ash::vk::Handle as _;
+    for &id in &batch.order {
+        let pic=&batch.pictures[&id];
+        let s=self.surfaces.get_mut(&id).unwrap();
+        let c=s.chain.as_mut().unwrap();
+        let (slot,_)=c.pending.expect("submitted acquisition");
+        let image=&mut c.images[pic.index as usize];
+        let fence=image.fence.as_ref().map(|f|f.raw);
+        let mut q=[0u64;20];
+        q[0]=self.serial;
+        q[5]=fence.is_some() as u64;
+        q[6]=batch.loss.is_some() as u64;
+        q[7]=batch.loss.map_or(0,|r|r.as_raw() as u32 as u64);
+        q[8]=pic.command as u64;
+        q[9]=c.slots[slot].semaphore.raw.as_raw();
+        q[10]=image.finished.raw.as_raw();
+        q[11]=c.slots[slot].last;q[12]=c.last;q[13]=1;
+        q[14]=image.fence_pending as u64;
+        q[15]=s.status as u64;
+        q[16]=batch.skipped.len() as u64;
+        q[17]=batch.faults.len() as u64;
+        q[18]=batch.faults.last().map_or(0,|v|v.0 as u64);
+        if batch.loss.is_none() {
+            let tag=(M::PACED && self.cx.display_timing()).then(||{
+                let pacing=self.mode.pacing();
+                let timing=pacing.queues.entry(id).or_default();
+                let tag=timing.tag();
+                q[19]=timing.exhausted() as u64;
+                (tag,pacing.native_timing.is_some())
+            });
+            let result=c.chain.present::<M>(pic.index,pic.signal,fence,tag);
+            #[cfg(all(test,feature="surface-tests"))]
+            self.cx.received(ffi::Point::Present,&result,result==Ok(true));
+            match result {
+                Ok(sub)=>q[4]=sub as u64,
+                Err(r)=>{q[2]=1;q[3]=r.as_raw() as u32 as u64;self.cx.observe(r);}
+            }
+        }
+        assert_eq!(bridge::gv_present_step(&mut q).unwrap(),0);
+        c.last=q[12];c.slots[slot].last=q[11];
+        if q[13]==0 {c.pending=None;}
+        if c.slots[slot].semaphore.raw.as_raw()!=q[9] {
+            std::mem::swap(&mut c.slots[slot].semaphore,&mut image.finished);
+        }
+        image.fence_pending=q[14]!=0;
+        s.status=policy_status(q[15]);
+        if q[16]>batch.skipped.len() as u64 {batch.skipped.push(id);}
+        if q[2]!=0 && (q[6]!=0 || q[17]>batch.faults.len() as u64) {
+            let e=R::from_raw(q[3] as i32);
+            batch.faults.truncate(q[17] as usize-1);
+            let reason=if q[6]!=0 && e!=R::ERROR_DEVICE_LOST {
+                format!("Vulkan present on surface {id}: {e:?}, which says nothing of what was queued, so the device is taken as lost; fix: recover and rebuild")
+            }else{fault("present",id,e.into())};
+            batch.faults.push((q[18] as u32,reason));
+        }
+        batch.loss=(q[6]!=0).then(||R::from_raw(q[7] as i32));
+    }

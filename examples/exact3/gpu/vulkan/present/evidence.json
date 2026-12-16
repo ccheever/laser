@@ -141,6 +141,58 @@
       "exit": 101
     },
     {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge -O $S/policy/live.rs -L native=$S/policy -lstatic=policy -o $S/policy/liblive.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --release --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --features surface-tests --message-format=json",
+      "exit": 0
+    },
+    {
+      "command": "GV_HITS=$S/policy/hits $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/385323ee720accd1/out/presentation-385323ee720accd1 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --release --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --features surface-tests --message-format=json -- --extern bridge=$S/policy/liblive.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_HITS=$S/policy/hits $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --release --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --features surface-tests --message-format=json -- --extern bridge=$S/policy/liblive.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_acquire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_present_acquire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_present_effect $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_present_extent $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_present_left $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_present_step $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_surface_step $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
+      "exit": 0
+    },
+    {
       "command": "$LASER test $S/replay.lsrk --json",
       "exit": 0
     },
@@ -250,6 +302,41 @@
         "gv_present_platform": "present::platform_probes",
         "gv_present_receipt": "present::receipts"
       }
+    },
+    "portable": {
+      "stock": [
+        "a_closed_diagnostic_pipe_preserves_the_unfinished_generation",
+        "a_turned_surface_is_refused_by_name_until_the_identity",
+        "a_window_resized_before_loss_can_be_repaired_after_recovery",
+        "another_images_memory_error_keeps_the_previous_fence",
+        "blocking_presentation_sample",
+        "every_three_image_order_closes_each_given_fence",
+        "ffi::idle_alone_cannot_release_a_chain_with_a_given_fence",
+        "seeded_turn_the_executor_cannot_see_is_not_refused - should panic",
+        "timing::tests::a_zero_actual_present_time_is_not_reported",
+        "timing::tests::seeded_unbounded_timing_queue_is_refused - should panic",
+        "timing::tests::seeded_zero_actual_present_time_is_a_shown_time - should panic",
+        "timing::tests::the_eleventh_picture_evicts_the_oldest"
+      ],
+      "adapter_cases": 12,
+      "entries": {
+        "gv_present_left": "left",
+        "gv_present_acquire": "acquire",
+        "gv_present_effect": "finish",
+        "gv_surface_step": "touched",
+        "gv_present_extent": "check_extent",
+        "gv_acquire": "acquire_surfaces",
+        "gv_present_step": "present"
+      },
+      "original_body_bypasses_detected": [
+        "gv_acquire",
+        "gv_present_acquire",
+        "gv_present_effect",
+        "gv_present_extent",
+        "gv_present_left",
+        "gv_present_step",
+        "gv_surface_step"
+      ]
     },
     "platform.lsrk": {
       "vectors": 24,

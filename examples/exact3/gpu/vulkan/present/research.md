@@ -88,3 +88,13 @@ Each of 40,440 schedules is projected onto attachment, eligible presentation
 and detach in the portable driver. Every detach and touched result crosses
 K. This drops object lifetime assertions, seeded defects and named bindings,
 so that file stays partial. No K claim rests on the platform gate.
+
+## Portable overlay
+
+The unmodified presentation target and its original driver ran twice,
+stock and over the policy archive, with surface-tests enabled. All 12
+cases passed in each binary. For each integrated entry a separate run
+restores that one pinned body and requires its entry to disappear from
+the observed calls. This exercises the original scheduler, including
+the closed diagnostic pipe, with real runtime K calls. The overlay
+still uses Rust storage and the scripted WSI. It is not rung 3.

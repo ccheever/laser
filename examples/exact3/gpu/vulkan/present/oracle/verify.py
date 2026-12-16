@@ -179,6 +179,8 @@ def main():
         if previous is not None:
             path.write_bytes(previous)
     policy = dict(lean=build(), native=native())
+    import integrate
+    policy["portable"]=integrate.check(g,extra)
     for filename in modules:
         policy[filename]=replay(filename,old.get(filename,{}))
     if g.mode!="test":
