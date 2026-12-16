@@ -192,5 +192,26 @@ pub fn test_gd_preflight_reserved() -> bool:
 	w[0]=640-10-4
 	if gd_preflight_error(edit w: w.as_mut_slice(), msg: b"error", edit dst: dst.as_mut_slice())!=0: return false
 	if w[45]!=1 or w[16]!=1: return false
+	// A destination exactly as long as the message completes the refusal.
+	var exact: FixedArray[u8, 5]=fixed_new()
 	w[0]=640-10-5
-	return gd_preflight_error(edit w: w.as_mut_slice(), msg: b"error", edit dst: dst.as_mut_slice())==5
+	if gd_preflight_error(edit w: w.as_mut_slice(), msg: b"error", edit dst: exact.as_mut_slice())!=5: return false
+	return w[45]==0 and exact[0]==101 and exact[4]==114
+
+// A compute pass starts its own group map and leaves the last render
+// pass's map (word 39) in place, as Rust keeps render groups until the
+// next BeginRenderPass.
+pub fn test_gd_render_groups_kept() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 2048]=fixed_new()
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	if gd_pass_init(edit w: w.as_mut_slice(), desc: 200, compute: false)!=0: return false
+	let render=w[39]
+	if render==0 or w[26]!=render or w[23]!=200: return false
+	if gd_insert(edit w: w.as_mut_slice(), m: render, kind: 0, key: 0, value: 77, aux: 0)!=0: return false
+	if gd_pass_init(edit w: w.as_mut_slice(), desc: 300, compute: true)!=0: return false
+	if w[39]!=render or w[26]==render or w[24]!=300 or w[23]!=0: return false
+	if gd_lookup(w: w.as_slice(), m: w[39], kind: 0, key: 0)!=77: return false
+	if gd_lookup(w: w.as_slice(), m: w[26], kind: 0, key: 0)!=0: return false
+	if gd_pass_init(edit w: w.as_mut_slice(), desc: 400, compute: false)!=0: return false
+	return w[39]==w[26] and w[39]!=render and gd_lookup(w: w.as_slice(), m: w[39], kind: 0, key: 0)==0

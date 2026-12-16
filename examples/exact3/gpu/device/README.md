@@ -29,6 +29,31 @@ and the reference revision. Cached passing three-arm batches depend on
 the compiler revision and complete generated test source, including the
 inputs and expected answers. Use an empty target directory for a fresh run.
 
+Three stages answer the porting rules directly:
+
+- `oracle/base.py` (R13) compares each file under `vendor/base/` with
+  `../../base/snapshot/*` in the same checkout, prints the snapshots it
+  equals and fails unless it equals the newest one that publishes it.
+  It runs in `./check.sh build` too.
+- `oracle/fuzz.rs` (R11) generates a million seeded inputs for each codec
+  entry point (`decode`, `Frame::decode_live`, `decode_replies`) by
+  editing valid frames, live frames and reply batches (byte overwrites,
+  32- and 64-bit edge values at any offset, truncation, insertion,
+  deletion, splices, trailing bytes, mostly resealed). Rust and K must
+  agree on every result and refusal text, and the first difference is
+  printed. `FUZZ_PER_MODE` lowers the count for a quick run.
+- `oracle/adapter/bypass.py` (R9) builds a canary copy of the K interface
+  in which one K function's result, chosen at run time, is perturbed.
+  For each K function in `oracle/adapter/entries.txt` (exactly the set
+  the generated adapter calls) the adapted crate must change a result:
+  the native traces in `oracle/native.rs` differ from stock Rust, or an
+  integrated test fails. An adapter entry that returned early or
+  answered from Rust fails this stage.
+
+Scalars are raw `u32` bits throughout and the device does no float
+arithmetic, so there is no NaN result to compare by class (R4); every
+value is compared bit for bit.
+
 The 16 validation vectors over 10,000 bytes (37209, 57154–57159,
 57187–57190 and 57202–57206) each run whole, unreduced, as their own
 three-arm `laser test` job (`oracle/arms.py large`), with a word loan
