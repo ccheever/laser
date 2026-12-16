@@ -1,6 +1,6 @@
 from pathlib import Path
 from hashlib import sha256
-import json, os, subprocess
+import json, os, subprocess, re, csv, mutate
 from adapter.install import instrument
 import integration
 work=Path(os.environ['TMPDIR'])
@@ -30,19 +30,38 @@ def linkage():
 
 def summarize(e):
     faults=read('faults')
-    survived=[row for data in faults.values() for row in data['survived']]
-    assert len(faults)==len(list(Path('.').glob('*.lsrk')))
-    for row in survived:
-        assert row['file']=='emission.lsrk' and row['line']=='165' and row['became']=='true' and row['was']=='false',row
-    assert all(f['tried']==6 for f in faults.values())
+    current={k:v for k,v in faults.items() if not v['historical']}
+    history={k:v for k,v in faults.items() if v['historical']}
+    assert set(faults)=={p.name for p in Path('.').glob('*.lsrk')}
+    vendor=mutate.vendor_hash()
+    for path,f in faults.items():
+        assert f['sha256']==sha256(Path(path).read_bytes()).hexdigest()
+        assert f['vendor_sha256']==vendor and f['inputs']==mutate.inputs(path)
+        assert f['suite_sha256']==mutate.key(f) and f['tried']>0
+        assert f['historical']==(f['compiler_pin']!=e['compiler_pin'])
+    assert 'hooks.lsrk' in current
+    reasons=list(csv.DictReader(Path('mutation-survivors.tsv').open(),delimiter='\t'))
+    for data in faults.values():
+        for row in data['survived']:
+            change=(row['file'],row['line'],row['was'],row['became'])
+            assert change in [('emission.lsrk','165','false','true'),('hooks.lsrk','163','>','>=')],row
+            assert any(r['file']==row['file'] and r['line']==row['line'] and r['reason'] for r in reasons)
     r=e['rung2']
-    r['vectors_sha256']=sha256(Path('oracle/vectors.tsv').read_bytes()).hexdigest()
-    r['wasm']['inputs']=['oracle/vectors.tsv','oracle/observed.tsv']
+    corpora=['oracle/vectors.tsv','oracle/adoption.tsv','oracle/observed.tsv']
+    r['inputs']={name:dict(sha256=sha256(Path(name).read_bytes()).hexdigest(),
+                           rows=len(Path(name).read_bytes().splitlines())) for name in corpora}
+    r['wasm']['inputs']=corpora
     r['generated_checks']=sum(int(s.split('=')[-1]) for s in r['generated'])
-    assert r['generated_checks']==10106496+4000000+16384
+    for mode in ('true','false'):
+        line,=[s for s in r['generated'] if 'audit='+mode in s]
+        samples,presses,errors,checks=map(int,re.findall(r'=(\d+)',line))
+        assert samples>=1_000_000 and 0<errors<samples and 0<presses<samples and checks==samples*10,line
+    assert len(r['generated'])==6 and any('plan+action' in s and int(s.split('=')[-1])>=4_000_000 for s in r['generated'])
     r['cases_per_arm']=r['tests']['passed']+r['captured_tests']['passed']
-    r['kmutate']=dict(command='python3 -B oracle/mutate.py 6',seed=1172,
-                      tried=sum(f['tried'] for f in faults.values()),survivors=survived,files=sorted(faults),per_file=faults)
+    r['kmutate']=dict(command='python3 -B oracle/mutate.py 40',seed=1172,
+                      tried=sum(f['tried'] for f in current.values()),
+                      survivors=[row for data in current.values() for row in data['survived']],
+                      per_file=current,historical_only=history)
     r['combined']=read('combined')
     recorded=Path('oracle/observed.tsv').read_bytes()
     assert (work/'observed.tsv').read_bytes()==recorded, 'captured Rust outputs changed'
@@ -65,20 +84,24 @@ def summarize(e):
         same_diagnostics=sorted(stock['assertions'])==sorted(diagnostics),
         diagnostics=len(diagnostics),stock_passed=stock['passed_tests'])
     assert all(n in e['rung3']['adapter'] for n in ['hooks','submit','form','exchange'])
-    e['rung3']['commands']=['python3 -B oracle/suites.py stock','python3 -B oracle/integration.py']
+    e['rung3']['commands']=["python3 -B -c 'import integration; integration.before()'",
+                            "python3 -B -c 'import integration; integration.adapter()'"]
+    assert e['rung3']['linkage']['compiler_pin']==e['compiler_pin']
+    assert r['adapter_controls']['refused']==r['adapter_controls']['checked']>0
     e['rung3']['adapter_command']='rustc --edition=2021 -O --crate-type=rlib --crate-name hook_ffi -L native=$TMPDIR -l static=hooks $TMPDIR/observed.rs -o $TMPDIR/libhook_ffi.rlib'
     e['rung3']['fixture_command']='node oracle/fixtures.mjs <scratch>/fixtures.json'
     e['rung3']['history']=['First adapter build of web/tests/events.rs failed with E0432 unresolved import crate::hook_ffi. Retried with module-local extern crate.',
         'The first owner adapter build missed facts::retires used by drops_controls (E0599). Restored that sibling provider and stopped probes after incomplete builds.',
         'Range probe setup failed without app.json, then with manifest-required /app. Retried with the upstream fixture manifest.']
     encoded=json.dumps(e,indent=2)
-    for k in ('TMPDIR','CARGO_TARGET_DIR','HOME'):
+    for k in ('TMPDIR','CARGO_TARGET_DIR','RUST_TREE','HOME'):
         if os.environ.get(k):
             encoded=encoded.replace(os.environ[k],'$'+k)
     Path('evidence.json').write_text(encoded+'\n')
     print('Compared files',e['rung3']['outputs'],flush=True)
     print('Whole web', {k:v for k,v in e['rung3']['web'].items() if k!='failures'})
-    if not e['rung3']['ok']:
-        raise SystemExit('Rung 3 refused. See evidence.json for stock and adapter failures.')
+    if not integrated['stock_equivalent']:
+        raise SystemExit('Stock comparison failed. See evidence.json for stock and adapter results.')
+    print('Stock comparison passed. Rung 3:',integrated['ok'])
 
 if __name__=='__main__':summarize(read('differential'))

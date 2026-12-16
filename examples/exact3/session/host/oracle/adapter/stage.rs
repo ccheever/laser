@@ -2,7 +2,7 @@ use crate::k;
 
 fn path(dir: &Path, temp: bool) -> PathBuf {
     let name = dir.file_name().unwrap_or_default().to_string_lossy();
-    let mut dst = vec![0; name.len() + 32];
+    let mut dst = vec![0; (name.len() + 32).min(u32::MAX as usize)];
     let n = k::host_stage_path(name.as_bytes(), temp, &mut dst).unwrap();
     dir.with_file_name(std::str::from_utf8(&dst[..n as usize]).unwrap())
 }
@@ -27,7 +27,7 @@ fn drive(op: u32, dir: &Path, name: &str) -> Result<Option<Stage>, String> {
                 None => Err("stage needs a parent directory".to_owned()),
             },
             3 => {
-                let mut dst = vec![0; name.len() * 6 + 96];
+                let mut dst = vec![0; (name.len() * 6 + 96).min(u32::MAX as usize)];
                 let n = k::host_stage_json(name.as_bytes(), clock, &mut dst).unwrap();
                 assert!(n >= 0);
                 fs::write(&own, &dst[..n as usize]).map_err(|e| e.to_string())
@@ -38,7 +38,7 @@ fn drive(op: u32, dir: &Path, name: &str) -> Result<Option<Stage>, String> {
                 let mut time = [0];
                 let n = k::host_stage_read(&src, &mut buf, &mut time).unwrap();
                 if n < 0 {
-                    let mut dst = vec![0; src.len() * 6 + 256];
+                    let mut dst = vec![0; (src.len() * 6 + 256).min(u32::MAX as usize)];
                     let len = k::host_stage_issue(&src, &mut dst).unwrap();
                     dst.truncate(len as usize);
                     return Err(String::from_utf8(dst).unwrap());

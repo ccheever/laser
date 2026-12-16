@@ -31,7 +31,28 @@ def reference(run,work,src,dest,info):
     code+='mod script {'+s[:s.index('pub(crate) fn state_holds')]+'}\n'
     prop=(src/'property.rs').read_text()
     head=prop[prop.index('pub(crate) struct Step'):prop.index('    pub(crate) fn new(lines:')]
-    entries=['new','input','clock','action_of','number','run']
+    import substitute
+    replacements={
+        'new':"""
+            let s=stock::Step::new(lines);
+            let flags=crate::flags(&s);
+            Self{lines,label:s.label,ran:s.ran,config:s.config,omitted:s.omitted,flags}
+        """,
+        'input':'stock::Step::new(self.lines).input()',
+        'clock':"""
+            let prev=previous.map(|s|stock::Step::new(s.lines));
+            stock::Step::new(self.lines).clock(prev.as_ref())
+        """,
+        'action_of':'stock::action_of(line)',
+        'number':'stock::number(value)',
+        'run':"""
+            let orig:Vec<_>=steps.iter().map(|s|stock::Step::new(s.lines)).collect();
+            let mut frames=stock::Frames::default();
+            frames.run(&orig);
+            self.0=frames.0;
+        """,
+    }
+    entries=list(replacements)
     for label in ('stock','adapt'):
         body=head
         methods={k:(o if label=='stock' else a) for k,_,o,a in parts(src)}
@@ -49,9 +70,10 @@ impl Frames {
                 body=body[:at]+f'if skip("{n}"){{return {val};}}'+body[at:]
         code+='mod '+label+' {use super::*;\n'+body+'}\n'
     (work/'rng.rs').write_bytes((src/'rng.rs').read_bytes())
-    (work/'main.rs').write_text(code)
+    (work/'main.rs').write_text(substitute.instrument(code,replacements))
     run('rustc','--edition=2021','-O',work/'main.rs','-L',work,'-l','static=unit','-o',work/'ref')
     for fault in entries: run(work/'ref',fault,reject=b'assertion `left == right` failed')
+    substitute.check(run,work,entries,info)
     data,count=run(work/'ref').rsplit(b'COUNT ',1)
     count=int(count)
     assert count>=1000000

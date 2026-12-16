@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/literal.lsrk	8	1	!=	==	refused	10	if start==4294967295 or start>names.len or origins[at+3]!=property.len: return false
+editing/literal.lsrk	8	1	or	and	SURVIVED	60	if start==4294967295 or start>names.len or origins[at+3]!=property.len: return false
+editing/literal.lsrk	15	1	false	true	refused	11	if start>bytes.len or n>bytes.len-start: return false
+editing/literal.lsrk	17	1	not ses_edit_value(rows: derives,pool: bytes,body: bytes.tail(start).take(n),edit instruction: op.as_mut_slice())	true	refused	15	if not ses_edit_value(rows: derives,pool: bytes,body: bytes.tail(start).take(n),edit instruction: op.as_mut_slice()): return false
+editing/literal.lsrk	17	1	false	true	SURVIVED	74	if not ses_edit_value(rows: derives,pool: bytes,body: bytes.tail(start).take(n),edit instruction: op.as_mut_slice()): return false
+editing/literal.lsrk	18	1	op[1]==0	true	refused	9	if op[1]==0: return true
+editing/literal.lsrk	19	1	!=	==	refused	16	if op[1]!=2: return false
+editing/literal.lsrk	24	1	or	and	refused	17	if s>bytes.len or length>bytes.len-s: return false
+editing/literal.lsrk	24	1	s>bytes.len or length>bytes.len-s	true	refused	10	if s>bytes.len or length>bytes.len-s: return false
+editing/literal.lsrk	52	1	or	and	refused	14	if cli_use_views_new(p:)==0 or fields.len<4 or sites.len%2!=0: return -1
+editing/literal.lsrk	52	1	<	<=	refused	11	if cli_use_views_new(p:)==0 or fields.len<4 or sites.len%2!=0: return -1
+editing/literal.lsrk	52	1	==	!=	refused	9	if cli_use_views_new(p:)==0 or fields.len<4 or sites.len%2!=0: return -1
+editing/literal.lsrk	52	1	cli_use_views_new(p:)==0 or fields.len<4 or sites.len%2!=0	true	refused	9	if cli_use_views_new(p:)==0 or fields.len<4 or sites.len%2!=0: return -1
+editing/literal.lsrk	52	1	or	and	refused	12	if cli_use_views_new(p:)==0 or fields.len<4 or sites.len%2!=0: return -1
+editing/literal.lsrk	53	1	written.len!=cli_use_table(p:,k: 6)	true	refused	7	if written.len!=cli_use_table(p:,k: 6): return -1
+editing/literal.lsrk	53	1	written.len!=cli_use_table(p:,k: 6)	false	refused	12	if written.len!=cli_use_table(p:,k: 6): return -1
+editing/literal.lsrk	56	1	!=	==	refused	8	if origins.len!=sites.len*styles.len*2: return -1
+editing/literal.lsrk	61	1	false	true	refused	10	var found=false
+editing/literal.lsrk	65	1	<	<=	refused	1	for i in 0..<sites.len/2:
+editing/literal.lsrk	67	1	not ses_edit_bound_here(p:,derives:,styles:,origins:,bytes:,theme:,names:,property:,written:,node:,site: i,line: fields[0],col: fields[1])	true	refused	14	if not ses_edit_bound_here(p:,derives:,styles:,origins:,bytes:,theme:,names:,property:,written:,node:,site: i,line: fields[0],col: fields[1]): return 0

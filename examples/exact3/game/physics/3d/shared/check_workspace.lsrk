@@ -1,0 +1,93 @@
+from "workspace.lsrk" import P3Workspace, P3Buffers, P3StepSlot, p3_workspace, p3_buffers, p3_workspace_take, p3_step_reserve, p3_step_set, p3_step_epoch, p3_workspace_return, p3_frontier_mark, p3_frontier_drain
+
+fn used() -> P3StepSlot:
+	return P3StepSlot(awake: 5, visiting: 7, body: 2)
+
+fn clean(row: P3StepSlot) -> bool:
+	return row.awake==0 and row.visiting==0 and row.body==0
+
+pub fn test_workspace_resize() -> bool:
+	facets fuel
+	var slots: Arena[P3StepSlot]=arena_new(0)
+	var tiny: Arena[P3StepSlot]=arena_new(12)
+	if p3_step_reserve(edit slots: tiny, count: 2)!=0xffffffffffffffff or tiny.len!=0: return false
+	if p3_step_reserve(edit slots:, count: 2)!=6 or slots.len!=2: return false
+	if not clean(slots.at(0)) or not clean(slots.at(1)): return false
+	if not p3_step_set(edit slots:, index: 0, row: used()) or not p3_step_set(edit slots:, index: 1, row: used()): return false
+	if p3_step_reserve(edit slots:, count: 2)!=0 or slots.at(1).awake!=5: return false
+	if p3_step_reserve(edit slots:, count: 1)!=0 or slots.len!=1: return false
+	if p3_step_reserve(edit slots:, count: 2)!=3 or slots.at(0).body!=2 or not clean(slots.at(1)): return false
+	return p3_step_reserve(edit slots:, count: 0)==0 and slots.len==0
+
+pub fn test_workspace_attempt() -> bool:
+	facets fuel
+	var slots: Arena[P3StepSlot]=arena_new(0)
+	var b=p3_buffers()
+	var s=p3_workspace(derived: 4, buffers: 3, solver: 2)
+	if s.derived!=4 or s.buffers!=3 or s.solver!=2 or s.busy or s.rolling or s.prior!=0xffffffff: return false
+	if b.retry!=0xffffffff or b.reopened!=0xffffffff or b.epoch!=0 or b.cold_cursor!=0: return false
+	if not slots.push(used()): return false
+	b.retry=7
+	b.reopened=1
+	b.cold_cursor=111
+	if not p3_workspace_take(edit state: s, edit buffers: b, since: 6, rolling: true): return false
+	if p3_workspace_take(edit state: s, edit buffers: b, since: 0, rolling: false): return false
+	if not s.busy or not s.rolling or s.prior!=6 or b.reopened!=0xffffffff: return false
+	if p3_step_epoch(edit buffers: b, edit slots:)!=1 or p3_step_epoch(edit buffers: b, edit slots:)!=2: return false
+	if p3_workspace_return(edit state: s, edit buffers: b, edit slots:, accepted: false): return false
+	if not clean(slots.at(0)) or b.retry!=6 or b.cold_cursor!=0 or b.epoch!=0 or s.busy or s.prior!=0xffffffff: return false
+	if not p3_workspace_take(edit state: s, edit buffers: b, since: 0xffffffff, rolling: false) or s.prior!=6 or s.rolling: return false
+	if not p3_step_set(edit slots:, index: 0, row: used()): return false
+	if not p3_workspace_return(edit state: s, edit buffers: b, edit slots:, accepted: true) or s.busy or slots.at(0).awake!=5: return false
+	b.epoch=0xffffffff
+	return p3_step_epoch(edit buffers: b, edit slots:)==1 and clean(slots.at(0)) and b.retry==0xffffffff
+
+pub fn test_workspace_frontier() -> bool:
+	facets fuel
+	var slots: Arena[P3StepSlot]=arena_new(0)
+	var ids: Arena[u32]=arena_new(0)
+	if not slots.push(used()) or not slots.push(used()) or not slots.push(used()): return false
+	if not ids.push(2) or not ids.push(3): return false
+	if p3_frontier_mark(edit slots:, ids:, epoch: 12) or p3_frontier_drain(edit slots:, edit ids:): return false
+	if slots.at(2).visiting!=7 or ids.len!=2: return false
+	ids.pop()
+	if not ids.push(0) or not ids.push(2): return false
+	if not p3_frontier_mark(edit slots:, ids:, epoch: 1): return false
+	if slots.at(2).visiting!=1 or slots.at(0).visiting!=1 or slots.at(1).visiting!=7: return false
+	if not p3_frontier_drain(edit slots:, edit ids:): return false
+	if slots.at(2).visiting!=0 or slots.at(0).visiting!=0 or slots.at(1).visiting!=7: return false
+	return ids.len==0 and slots.at(0).awake==5 and slots.at(2).body==2
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_workspace_resize(): return 1
+	if not test_workspace_attempt(): return 2
+	if not test_workspace_frontier(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_step_set(n: u32) -> u32:
+	facets fuel
+	var slots: Arena[P3StepSlot]=arena_new(0)
+	if not slots.push(used()): return 1
+	if p3_step_set(edit slots:, index: n, row: used()): return 0
+	return 1
+
+@export_abi
+pub fn p3_guard_step_return(n: u32) -> u32:
+	facets fuel
+	var slots: Arena[P3StepSlot]=arena_new(0)
+	var b=p3_buffers()
+	var s=p3_workspace(derived: 0, buffers: 0, solver: 0)
+	s.busy=n==0
+	if p3_workspace_return(edit state: s, edit buffers: b, edit slots:, accepted: true): return 0
+	return 1
+
+@export_abi
+pub fn p3_guard_frontier(n: u32) -> u32:
+	facets fuel
+	var slots: Arena[P3StepSlot]=arena_new(0)
+	var ids: Arena[u32]=arena_new(0)
+	if p3_frontier_mark(edit slots:, ids:, epoch: 1-n): return 0
+	return 1

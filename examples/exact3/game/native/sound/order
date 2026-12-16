@@ -1,3 +1,8 @@
+publish.lsrk
+block.lsrk
+platform.lsrk
+turns.lsrk
+fifo.lsrk
 vendor/data/text.lsrk
 vendor/data/codec.lsrk
 ring.lsrk
@@ -9,3 +14,8 @@ private.lsrk
 launch.lsrk
 session.lsrk
 worker.lsrk
+fifo_test.lsrk
+turns_test.lsrk
+platform_test.lsrk
+block_test.lsrk
+publish_test.lsrk

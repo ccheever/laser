@@ -1,0 +1,183 @@
+from "data_shape.lsrk" import gd_utf8
+from "mail_ops.lsrk" import GcTick, GcEntity, GcSpan, GcMessage, GcCueKey, GcCue, gc_delivery_message, gc_delivery_cue
+
+// Detached snapshot of Delivery's GcPending. Canonical frames and
+// typed spans share a lifetime. A cut does not change the digest.
+pub record GcOutboxImage:
+	history: u64
+	generation: u64
+	digest: u64
+	messages: u32
+	cues: u32
+	ready: bool
+	readers: u64
+	serial: u64
+	free: u32
+
+pub record GcMailReader:
+	serial: u64
+	next: u32
+
+pub record GcMailLoan:
+	history: u64
+	generation: u64
+	active: bool
+	serial: u64
+	slot: u32
+
+pub record GcMailCut:
+	ready: bool
+	messages: u32
+	cues: u32
+
+pub fn gc_mail_empty(history: u64) -> GcOutboxImage:
+	return GcOutboxImage(history:, generation: 0, digest: 0, messages: 0, cues: 0, ready: false, readers: 0, serial: 0, free: 4294967295)
+
+// Check a transfer image before invoking Delivery's trusted projections.
+// A message stores two byte strings. A cue key has a variable source.
+fn gc_mail_valid(data: Slice[u8], offsets: Slice[u32], cue: bool) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	for i in 0..<offsets.len:
+		if offsets[i]!=at: return false
+		if cue:
+			if data.len-at<25: return false
+			let tag=data[at+16]
+			if tag>1: return false
+			if tag==1:
+				if data.len-at<33: return false
+				at+=8
+			at+=21
+		else:
+			if data.len-at<16: return false
+			let n=data.read_u32_le(at+8)
+			if n>data.len-at-16: return false
+			at+=12
+			if not gd_utf8(src: data.tail(at).take(n)): return false
+			at+=n
+		let bytes=data.read_u32_le(at)
+		at+=4
+		if bytes>data.len-at: return false
+		at+=bytes
+	return at==data.len
+
+fn gc_mail_back(edit dst: Arena[u8], data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<data.len:
+		if i<dst.len: dst[i]=data[i]
+		else if not dst.push(data[i]): return false
+	return true
+
+// The caller acquires both streams under the same Delivery read.
+// Only a vacant image can receive them. A short arena leaves it vacant.
+pub fn gc_mail_capture(edit state: GcOutboxImage, edit messages: Arena[GcMessage], edit cues: Arena[GcCue], edit topics: Arena[u8], edit effects: Arena[u8], history, digest: u64, m, c: Slice[u8], mr, cr: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if state.ready or state.history!=history or state.generation==18446744073709551615: return false
+	if not gc_mail_valid(data: m, offsets: mr, cue: false): return false
+	if not gc_mail_valid(data: c, offsets: cr, cue: true): return false
+	if not gc_mail_back(edit dst: topics, data: m): return false
+	if not gc_mail_back(edit dst: effects, data: c): return false
+	for i in 0..<mr.len:
+		let row=gc_delivery_message(data: m, at: mr[i])
+		if i<messages.len: messages[i]=row
+		else if not messages.push(row): return false
+	for i in 0..<cr.len:
+		let row=gc_delivery_cue(data: c, at: cr[i])
+		if i<cues.len: cues[i]=row
+		else if not cues.push(row): return false
+	state.generation+=1
+	state.digest=digest
+	state.messages=mr.len
+	state.cues=cr.len
+	state.ready=true
+	return true
+
+// Slots recycle in constant time. A copied loan cannot release a
+// second reader or a later use of the same slot in this generation.
+pub fn gc_mail_borrow(edit state: GcOutboxImage, edit tickets: Arena[GcMailReader], history: u64) -> GcMailLoan:
+	var loan=GcMailLoan(history:, generation: state.generation, active: false, serial: 0, slot: 0)
+	if not state.ready or state.history!=history or state.serial==18446744073709551615: return loan
+	let entry=GcMailReader(serial: state.serial+1, next: 4294967295)
+	let at=state.free
+	if at==4294967295:
+		loan.slot=tickets.len
+		if not tickets.push(entry): return loan
+	else:
+		if at>=tickets.len: return loan
+		state.free=tickets.at(at).next
+		tickets[at]=entry
+		loan.slot=at
+	state.serial=entry.serial
+	state.readers+=1
+	loan.serial=entry.serial
+	loan.active=true
+	return loan
+
+fn gc_mail_live(state: GcOutboxImage, edit tickets: Arena[GcMailReader], loan: GcMailLoan) -> bool:
+	if not state.ready or state.readers==0 or not loan.active or loan.history!=state.history or loan.generation!=state.generation: return false
+	if loan.slot>=tickets.len or loan.serial==0: return false
+	return tickets.at(loan.slot).serial==loan.serial
+
+pub fn gc_mail_return(edit state: GcOutboxImage, edit tickets: Arena[GcMailReader], edit loan: GcMailLoan) -> bool:
+	if not gc_mail_live(state:, edit tickets:, loan:) or loan.slot>=tickets.len: return false
+	tickets[loan.slot]=GcMailReader(serial: 0, next: state.free)
+	state.free=loan.slot
+	state.readers-=1
+	loan.active=false
+	return true
+
+pub fn gc_mail_clear(edit state: GcOutboxImage, history: u64) -> bool:
+	if not state.ready or state.history!=history or state.readers!=0: return false
+	state.ready=false
+	state.digest=0
+	state.messages=0
+	state.cues=0
+	return true
+
+// Outbox::confirmed stops each stream at its first non-confirmed row.
+pub fn gc_mail_cut(state: GcOutboxImage, edit tickets: Arena[GcMailReader], loan: GcMailLoan, edit messages: Arena[GcMessage], edit cues: Arena[GcCue], confirmed: u64) -> GcMailCut:
+	facets no_gc, fuel
+	requires state.messages<=messages.len
+	requires state.cues<=cues.len
+	var part=GcMailCut(ready: false, messages: 0, cues: 0)
+	if not gc_mail_live(state:, edit tickets:, loan:): return part
+	for i in 0..<state.messages:
+		if messages.at(i).tick.value>=confirmed: break
+		part.messages+=1
+	for i in 0..<state.cues:
+		if cues.at(i).key.tick.value>=confirmed: break
+		part.cues+=1
+	part.ready=true
+	return part
+
+// Use zero as first and the full count for a checkpoint. Splitting at
+// a cut yields either the confirmed prefix or the remainder for install.
+// The returned byte length and the requested row count bound both loans.
+pub fn gc_mail_read(state: GcOutboxImage, edit tickets: Arena[GcMailReader], loan: GcMailLoan, edit messages: Arena[GcMessage], edit cues: Arena[GcCue], edit topics: Arena[u8], edit effects: Arena[u8], cue: bool, first, count: u32, edit dst: Slice[u8], edit offsets: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	requires state.messages<=messages.len
+	requires state.cues<=cues.len
+	let bad: u64=18446744073709551615
+	if not gc_mail_live(state:, edit tickets:, loan:) or count>offsets.len: return bad
+	var size=state.messages
+	if cue: size=state.cues
+	if first>size or count>size-first: return bad
+	var start: u32=0
+	if first!=0:
+		var prior=GcSpan(first: 0, count: 0)
+		if cue: prior=cues.at(first-1).payload
+		else: prior=messages.at(first-1).payload
+		start=prior.first+prior.count
+	var end=start
+	for i in 0..<count:
+		var span=GcSpan(first: 0, count: 0)
+		if cue: span=cues.at(first+i).payload
+		else: span=messages.at(first+i).payload
+		offsets[i]=end-start
+		end=span.first+span.count
+	let n=end-start
+	if n>dst.len: return bad
+	for i in 0..<n:
+		if cue: dst[i]=effects.at(start+i)
+		else: dst[i]=topics.at(start+i)
+	return as_u64(n)

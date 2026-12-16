@@ -1,0 +1,183 @@
+const SM_EPOCH_ERROR: Slice[u8]=b"the epoch cannot advance"
+
+// Registry directory header: identity, epoch, path length, table length.
+// A directory may move during nested calls. Only its identity survives.
+// Each five-word lease holds token, identity, epoch, mode and pin count.
+fn sm_registry(edit leases: Slice[u64]) -> SmRegistry:
+	facets no_gc, fuel
+	for i in 0..<leases.len:
+		leases[i]=0
+	return SmRegistry(used: 0, serial: 0, durable: false)
+
+fn sm_with_opened_durable(reg: SmRegistry, durable: bool) -> SmRegistry:
+	var r=reg
+	r.durable=durable
+	return r
+
+fn sm_error(status: u32) -> SmHandle:
+	return SmHandle(status:, token: 0, epoch: 0, recorded: 0, phase: 0)
+
+fn sm_write64(edit db: Slice[u8], offset: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	for i in 0..<8:
+		db[offset+i]=as_u8(value>>(i*8))
+	return offset+8
+
+// Unix Path compares components. Preserve root, leading CurDir and
+// ParentDir. Ignore repeated separators and non-leading CurDir components.
+fn sm_part(path: Slice[u8], pos: u32) -> SmPart:
+	facets no_gc, fuel
+	var p=pos
+	while p<path.len:
+		if path[p]==47:
+			if p==0: return SmPart(start: 0, end: 1)
+			p+=1
+			continue
+		let start=p
+		while p<path.len:
+			if path[p]==47: break
+			p+=1
+		if start!=0 and p-start==1 and path[start]==46: continue
+		return SmPart(start:, end: p)
+	return SmPart(start: p, end: p)
+
+fn sm_same(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var j: u32=0
+	while i<a.len or j<b.len:
+		let x=sm_part(path: a, pos: i)
+		let y=sm_part(path: b, pos: j)
+		let n=x.end-x.start
+		if n!=y.end-y.start: return false
+		for k in 0..<n:
+			if a[x.start+k]!=b[y.start+k]: return false
+		i=x.end
+		j=y.end
+	return true
+
+fn sm_start(db: Slice[u8], pos: u32) -> u32:
+	return pos+24+db.read_u32_le(pos+16)
+
+fn sm_after(db: Slice[u8], pos: u32) -> u32:
+	return sm_start(db:, pos:)+db.read_u32_le(pos+20)
+
+fn sm_find(reg: SmRegistry, db, path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<reg.used:
+		let tail=db.tail(pos+24)
+		if sm_same(a: tail.take(db.read_u32_le(pos+16)), b: path): return pos
+		pos=sm_after(db:, pos:)
+	return reg.used
+
+fn sm_location(reg: SmRegistry, db: Slice[u8], id: u64) -> u32:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<reg.used:
+		if db.read_u64_le(pos)==id: return pos
+		pos=sm_after(db:, pos:)
+	return reg.used
+
+fn sm_slot(leases: Slice[u64], token: u64) -> u32:
+	facets no_gc, fuel
+	let count=leases.len/5
+	for i in 0..<count:
+		if leases[i*5]==token: return i*5
+	return leases.len
+
+fn sm_busy(leases: Slice[u64], id: u64, exclusive: bool) -> bool:
+	facets no_gc, fuel
+	let count=leases.len/5
+	for i in 0..<count:
+		let s=i*5
+		if leases[s]!=0 and leases[s+1]==id:
+			if exclusive or leases[s+3]%4!=0 or leases[s+4]!=0: return true
+	return false
+
+fn sm_pinned(leases: Slice[u64], id: u64) -> bool:
+	facets no_gc, fuel
+	let count=leases.len/5
+	for i in 0..<count:
+		let s=i*5
+		if leases[s]!=0 and leases[s+1]==id and leases[s+4]!=0: return true
+	return false
+
+fn sm_destroy(edit reg: SmRegistry, edit db: Slice[u8], leases: Slice[u64], path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let pos=sm_find(reg:, db:, path:)
+	if pos==reg.used: return 0
+	if sm_busy(leases:, id: db.read_u64_le(pos), exclusive: true): return SAPI_BUSY
+	let end=sm_after(db:, pos:)
+	reg.used=sapi_resize(edit data: db, used: reg.used, start: pos, end:, size: 0)
+	return 0
+
+fn sm_close(edit leases: Slice[u64], token: u64) -> u32:
+	facets no_gc, fuel
+	let s=sm_slot(leases:, token:)
+	if token==0 or s==leases.len or leases[s+4]!=0: return SAPI_BUSY
+	leases[s]=0
+	return 0
+
+fn sm_opened_durable(leases: Slice[u64], token: u64) -> bool:
+	facets no_gc, fuel
+	let s=sm_slot(leases:, token:)
+	return token!=0 and s<leases.len and leases[s+3]>=4
+
+fn sm_acquire(edit reg: SmRegistry, edit db: Slice[u8], edit leases: Slice[u64], path: Slice[u8], requested: u64, next, pending: bool) -> SmHandle:
+	facets no_gc, fuel
+	let pos=sm_find(reg:, db:, path:)
+	let fresh=pos==reg.used
+	var epoch: u64=0
+	var id: u64=0
+	if not fresh:
+		id=db.read_u64_le(pos)
+		if sm_busy(leases:, id:, exclusive: next): return sm_error(SAPI_BUSY)
+		epoch=db.read_u64_le(pos+8)
+	var chosen=requested
+	var mode: u64=0
+	if next:
+		if epoch==18446744073709551615: return sm_error(SAPI_RECOVERY)
+		chosen=epoch+1
+		mode=1
+	else:
+		if requested<epoch:
+			return SmHandle(status: SAPI_SUPERSEDED, token: 0, epoch: requested, recorded: epoch, phase: 0)
+	let slot=sm_slot(leases:, token: 0)
+	if slot==leases.len or reg.serial==18446744073709551615: return sm_error(SAPI_FULL)
+	if fresh and as_u64(path.len)+24>as_u64(db.len-pos): return sm_error(SAPI_FULL)
+	reg.serial+=1
+	if fresh:
+		id=reg.serial
+		let a=sm_write64(edit db:, offset: pos, value: id)
+		let b=sm_write64(edit db:, offset: pos+8, value: 0)
+		let c=sapi_word(edit dst: db, pos: pos+16, n: path.len)
+		let d=sapi_word(edit dst: db, pos: pos+20, n: 0)
+		reg.used=sapi_copy(edit dst: db, pos: pos+24, src: path)
+	var phase: u32=0
+	if pending:
+		mode=2
+		phase=2
+	else:
+		let end=sm_write64(edit db:, offset: pos+8, value: chosen)
+	if reg.durable: mode+=4
+	leases[slot]=reg.serial
+	leases[slot+1]=id
+	leases[slot+2]=chosen
+	leases[slot+3]=mode
+	leases[slot+4]=0
+	return SmHandle(status: 0, token: reg.serial, epoch: chosen, recorded: 0, phase:)
+
+fn sm_open(edit reg: SmRegistry, edit db: Slice[u8], edit leases: Slice[u64], path: Slice[u8], epoch: u64) -> SmHandle:
+	facets no_gc, fuel
+	return sm_acquire(edit reg:, edit db:, edit leases:, path:, requested: epoch, next: false, pending: false)
+
+fn sm_open_next(edit reg: SmRegistry, edit db: Slice[u8], edit leases: Slice[u64], path: Slice[u8]) -> SmHandle:
+	facets no_gc, fuel
+	return sm_acquire(edit reg:, edit db:, edit leases:, path:, requested: 0, next: true, pending: false)
+
+fn sm_begin(edit reg: SmRegistry, edit db: Slice[u8], edit leases: Slice[u64], path: Slice[u8]) -> SmHandle:
+	facets no_gc, fuel
+	if sm_find(reg:, db:, path:)==reg.used:
+		return SmHandle(status: 0, token: 0, epoch: 0, recorded: 0, phase: 1)
+	return sm_acquire(edit reg:, edit db:, edit leases:, path:, requested: 0, next: true, pending: true)

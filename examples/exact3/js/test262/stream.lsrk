@@ -1,0 +1,276 @@
+// Cursor for a Rust str loaned in pages. Positions are absolute byte
+// offsets. Only inspect starts before cut, with 16 lookahead bytes for
+// the longest token or the last scalar. A request never splits a scalar.
+pub record T262Reader:
+	pos: u64
+	stop: u64
+	start: u64
+	mode: u32
+	group: u32
+	part: u32
+	phase: u32
+	typed: u32
+	guess: u32
+	lo: u64
+	hi: u64
+	tail: u64
+	phase_lo: u64
+	phase_hi: u64
+	name_lo: u64
+	name_hi: u64
+	seen: u32
+	comment: u32
+
+fn t262_reset_item(edit r: T262Reader) -> unit:
+	r.seen=0
+	r.comment=0
+	r.lo=r.pos
+	r.hi=r.pos
+	r.tail=r.pos
+	return
+
+// Rust trims whitespace, then removes quotes at either end. Whitespace
+// inside the last quote belongs to the result. A flow comma starts a
+// new item even when an earlier item contained a comment.
+fn t262_piece(edit r: T262Reader,s: Slice[u8],c: u32,next: u64) -> unit:
+	if r.comment!=0: return
+	if c==32 and t262_at(s:,p:0,word:b" #"):
+		r.comment=1
+		return
+	let space=base_whitespace(c)
+	let quote=c==34 or c==39
+	if r.seen==0 and space: return
+	if r.seen==0:
+		r.seen=1
+		r.lo=r.pos
+		r.hi=r.pos
+		r.tail=r.pos
+	if r.seen==1 and quote:
+		r.lo=next
+		r.hi=next
+		r.tail=next
+		return
+	r.seen=2
+	if not quote: r.tail=next
+	if not space: r.hi=r.tail
+	return
+
+fn t262_negative_end(edit r: T262Reader) -> i32:
+	r.group=0
+	if r.phase==0: return -3
+	if r.phase==4: return -4
+	if r.typed==0: return -5
+	return 0
+
+fn t262_negative_field(edit r: T262Reader) -> unit:
+	if r.part==2:
+		r.name_lo=r.lo
+		r.name_hi=r.hi
+		r.typed=1
+		return
+	r.phase_lo=r.lo
+	r.phase_hi=r.hi
+	let n=r.hi-r.lo
+	r.phase=4
+	if r.guess==1 and n==5: r.phase=1
+	if r.guess==2 and n==10: r.phase=2
+	if r.guess==3 and n==7: r.phase=3
+	return
+
+// 0 done, 1 refill, 2 publish a list member. Negative answers match
+// t262_parse. Modes 20..22 request the strict-directive scanner, with
+// result 3 for a directive and 0 for all other openings.
+@export_abi
+pub fn t262_page(edit r: T262Reader,s: Slice[u8],cut: u32) -> i32:
+	facets fuel
+	requires cut<=s.len
+	let base=r.pos
+	while true:
+		let i=as_u32(r.pos-base)
+		let eof=r.pos==r.stop
+		if not eof and i>=cut: return 1
+		let rest=s.tail(i)
+		if r.mode==0 or r.mode==1:
+			if eof:
+				if r.mode==0: return -1
+				return -2
+			if r.mode==0 and t262_at(s:rest,p:0,word:b"/*---"):
+				r.mode=1
+				r.pos+=5
+				r.start=r.pos
+				continue
+			if r.mode==1 and t262_at(s:rest,p:0,word:b"---*/"):
+				r.mode=2
+				r.stop=r.pos
+				r.pos=r.start
+				return 1
+			r.pos+=1
+			continue
+		if eof and r.mode>=20: return 0
+		var c: u32=10
+		var next=r.pos
+		if not eof:
+			let x=base_scalar(s:,at:i)
+			c=as_u32(x)
+			next=base+as_u64(x>>32)
+		let space=base_whitespace(c)
+		if r.mode>=20:
+			if r.mode==20:
+				if space:
+					r.pos=next
+					continue
+				if t262_at(s:rest,p:0,word:b"//"): r.mode=21
+				else if t262_at(s:rest,p:0,word:b"/*"): r.mode=22
+				else if t262_at(s:rest,p:0,word:b"'use strict'") or t262_at(s:rest,p:0,word:b"\x22use strict\x22"): return 3
+				else: return 0
+				r.pos+=2
+			else if r.mode==22 and t262_at(s:rest,p:0,word:b"*/"):
+				r.mode=20
+				r.pos+=2
+			else:
+				if r.mode==21 and c==10: r.mode=20
+				r.pos=next
+			continue
+		if r.mode==2:
+			let indent=c==32 or c==9
+			if r.group==4:
+				if not eof and indent:
+					r.mode=9
+					continue
+				let err=t262_negative_end(edit r:)
+				if err!=0: return err
+			if eof: return 0
+			if r.group!=0:
+				r.part=0
+				r.mode=7
+				continue
+			if t262_at(s:rest,p:0,word:b"includes:"):
+				r.group=1
+				r.pos+=9
+			else if t262_at(s:rest,p:0,word:b"flags:"):
+				r.group=2
+				r.pos+=6
+			else if t262_at(s:rest,p:0,word:b"features:"):
+				r.group=3
+				r.pos+=9
+			else:
+				if t262_at(s:rest,p:0,word:b"negative:"):
+					r.group=4
+					r.typed=0
+				r.mode=3
+				continue
+			r.mode=4
+			continue
+		if r.mode==3:
+			if c==10: r.mode=2
+			r.pos=next
+			continue
+		if r.mode==7:
+			if c==10:
+				r.mode=2
+				r.pos=next
+				continue
+			if space:
+				r.pos=next
+				r.part=1
+				continue
+			if t262_at(s:rest,p:0,word:b"- "):
+				r.pos+=2
+				r.mode=8
+				t262_reset_item(edit r:)
+			else:
+				r.group=0
+				r.mode=2
+				if r.part==1: r.mode=3
+			r.part=0
+			continue
+		if r.mode==4:
+			r.part=0
+			if c==10: r.mode=2
+			else if c==91: r.mode=6
+			else if not space:
+				r.mode=5
+				t262_reset_item(edit r:)
+				continue
+			r.pos=next
+			t262_reset_item(edit r:)
+			continue
+		if r.mode>=5 and r.mode<=8:
+			let flow=r.mode==6
+			if c==10 or (flow and (c==44 or c==93)):
+				let block=r.mode==8
+				let publish=(not flow or r.hi>r.lo) and (not block or r.seen!=0 or r.comment!=0)
+				r.pos=next
+				r.part=r.group
+				if flow and c!=93 and not eof:
+					r.mode=12
+				else:
+					if not block or not publish: r.group=0
+					r.mode=2
+					if flow and c==93: r.mode=3
+				if publish: return 2
+				continue
+			t262_piece(edit r:,s:rest,c:,next:)
+			r.pos=next
+			continue
+		if r.mode==12:
+			r.mode=6
+			t262_reset_item(edit r:)
+			continue
+		if c==10:
+			if r.mode==11: t262_negative_field(edit r:)
+			r.mode=2
+			r.pos=next
+			continue
+		if r.mode==9 and not space:
+			if t262_at(s:rest,p:0,word:b"phase"):
+				r.part=1
+				r.pos+=5
+			else if t262_at(s:rest,p:0,word:b"type"):
+				r.part=2
+				r.pos+=4
+			else:
+				r.mode=3
+				continue
+			r.mode=10
+			continue
+		if r.mode==10 and not space:
+			r.mode=3
+			if c==58:
+				r.mode=11
+				r.lo=next
+				r.hi=next
+				r.seen=0
+				r.guess=0
+		else if r.mode==11 and not space:
+			if r.seen==0:
+				r.seen=1
+				r.lo=r.pos
+				if t262_at(s:rest,p:0,word:b"parse"): r.guess=1
+				if t262_at(s:rest,p:0,word:b"resolution"): r.guess=2
+				if t262_at(s:rest,p:0,word:b"runtime"): r.guess=3
+			r.hi=next
+		r.pos=next
+	return 0
+
+// Page a Debug-quoted invalid phase without restarting the quotation.
+@export_abi
+pub fn t262_phase_page(s: Slice[u8],first,last: bool,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	if first: n=t262_put(edit dst:,pos:0,s:b"negative phase Some(\x22")
+	var i: u32=0
+	while i<s.len:
+		let x=base_scalar(s:,at:i)
+		let j=as_u32(x>>32)
+		n=t262_escape_scalar(edit dst:,pos:n,c:as_u32(x),original:s.take(j).tail(i))
+		i=j
+	if last: n=t262_put(edit dst:,pos:n,s:b"\x22)")
+	return n
+
+// 0 mismatch, 1 equal, 2 request the next pair of byte loans.
+@export_abi
+pub fn t262_flag_page(a,b: Slice[u8],a_end,b_end: bool) -> u32:
+	if a_end!=b_end or not t262_flag(a:,b:): return 0
+	if a_end: return 1
+	return 2

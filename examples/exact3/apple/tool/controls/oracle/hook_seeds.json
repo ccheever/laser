@@ -1,0 +1,19 @@
+{
+  "identity": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "inputs_sha256": "96c39e0fc76ce7c3fb3e5c55c5427bd145c324eaff1c5197619949c32f94b08d"
+  },
+  "refused": {
+    "event": 6,
+    "order": 17,
+    "header": 1,
+    "pan": 1,
+    "shown": 6,
+    "direct": 2,
+    "date": 8,
+    "editor": 1,
+    "capacity": 22
+  }
+}

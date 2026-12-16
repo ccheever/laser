@@ -16,7 +16,7 @@ python3 "$src/oracle/base.py" | tee base.log
 python3 "$src/../oracle/join.py" . lex members
 if [[ ${1:-} == sweep ]]; then
     python3 "$src/oracle/replay.py" > replay.lsrk
-    bash "$src/oracle/sweep.sh" tool idioms params test_steps anatomy members payload
+    CS_FRESH=1 bash "$src/oracle/sweep.sh" tool idioms params test_steps anatomy members payload
     exit 0
 fi
 if [[ ${1:-} != build ]]; then
@@ -39,6 +39,7 @@ python3 "$src/oracle/fixtures.py" > "$CS_LAYOUTS"
 python3 "$src/oracle/driver.py" release vectors vectors --cfg trace --extern "members_ffi=$here/libmembers.rlib"
 python3 "$src/oracle/driver.py" release generated generated --extern "members_ffi=$here/libmembers.rlib" -L "$here"
 ./generated | tee generated.log
+source "$src/oracle/stream.sh"
 python3 "$src/oracle/harvest.py" setup
 export CS_CAPTURE="$here/capture.tsv" RUST_TEST_THREADS=2
 (cd work && cargo test --offline --locked -p contract-syntax) >harvest.log 2>&1 || { tail -60 harvest.log; exit 1; }

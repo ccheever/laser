@@ -1,0 +1,214 @@
+from "shared.lsrk" import GmMinimum, GmObject, GmBound, GmPipeline, GmView, GmArchiveEntry
+from "rows.lsrk" import GmPrepared, GmPipelineWork, GmGroupEntries, GmArchiveState, GmComputeState, GmStaged, GmPipelineKey, GmTargetKey
+from "arena_ops.lsrk" import gm_prepared_append, gm_prepared_get, gm_pipeline_work_append, gm_pipeline_work_get, gm_group_append, gm_group_get, gm_bound_append, gm_bound_get, gm_archive_state_append, gm_archive_state_get, gm_entry_append, gm_entry_get, gm_pipeline_append, gm_pipeline_get, gm_staged_append, gm_staged_get, gm_view_append, gm_view_get, gm_compute_state_append, gm_compute_state_get, gm_pipeline_key_append, gm_pipeline_key_get, gm_target_key_append
+from "gm_order.lsrk" import GmOrder, GmOrderedRow, GmPrevious, gm_order_pair, gm_order_edit, gm_order_find
+from "gm_keys.lsrk" import gm_library_key, gm_collection_key
+from "gm_objects.lsrk" import gm_object_read, gm_object_write
+from "gm_resources.lsrk" import gm_resources_borrow, gm_resources_pipeline, gm_resources_bind, gm_resources_bound, gm_resources_view
+from "gm_resource_plan.lsrk" import gm_resources_fallback
+
+// Coalesce repeated declarations across shader stages before validation.
+// Empty declarations do not impose a minimum. Output is ordered by both
+// complete unsigned keys. The caller keeps the initialized prefix.
+@export_abi
+pub fn gm_resources_minima(edit input: Slice[GmMinimum]) -> u32:
+	facets fuel
+	var rows: Arena[GmOrderedRow]=arena_new(0)
+	var table=GmOrder(live: 0,limit: input.len)
+	var old=GmPrevious(slot: 0,found: false,value: 0)
+	for i in 0..<input.len:
+		let entry=input[i]
+		if entry.bytes==0: continue
+		let number=gm_order_pair(major: entry.group,minor: entry.binding)
+		let key=GmOrderedRow(number:,start: 0,count: 0,value: entry.bytes)
+		if gm_order_find(table:,rows:,keys: b"",key:,edit old:) and old.value>entry.bytes: continue
+		if not gm_order_edit(edit table:,edit rows:,keys: b"",key:,erase: false,edit old:): return 0xffffffff
+	for j in 0..<table.live:
+		let row=rows.at(j)
+		input[j]=GmMinimum(group: as_u32(row.number>>32),binding: as_u32(row.number&0xffffffff),bytes: row.value)
+	return table.live
+
+// The device lends registered shader/layout pairs in key order. The
+// last 64 bytes are workspace for the query. The returned index selects
+// the native library loan. A missing key returns the registration count.
+@export_abi
+pub fn gm_resources_library(edit keys: Slice[u8], shader, layout: Slice[u8], compute: bool) -> u32:
+	requires keys.len>=64 and keys.len%64==0
+	facets fuel
+	let count=keys.len/64-1
+	var query: FixedArray[u8,64]=fixed_new()
+	if gm_library_key(shader:,layout:,edit dst: query.as_mut_slice())==0: return count
+	for j in 0..<64: keys[count*64+j]=query[j]
+	var rows: Arena[GmOrderedRow]=arena_new(0)
+	for i in 0..<count:
+		if not rows.push(GmOrderedRow(number: 0,start: i*64,count: 64,value: as_u64(i))): return 0xffffffff
+	let table=GmOrder(live: count,limit: count)
+	var old=GmPrevious(slot: 0,found: false,value: 0)
+	var key=GmOrderedRow(number: 0,start: count*64,count: 64,value: 0)
+	var slot=count
+	if gm_order_find(table:,rows:,keys:,key:,edit old:): slot=old.slot
+	if not gm_resources_fallback(compute:,slot:,count:): return slot
+	key.count=32
+	let exact=gm_order_find(table:,rows:,keys:,key:,edit old:)
+	if old.slot==count: return count
+	for i in 0..<32:
+		if keys[old.slot*64+i]!=shader[i]: return count
+	return old.slot
+
+// Reconstruct an occupied slot before lending its native handle.
+// A retained value is never selected from a displaced object.
+@export_abi
+pub fn gm_resources_object(row: GmObject, key: u64) -> u32:
+	facets fuel
+	var rows: Arena[GmObject]=arena_new(0)
+	if not gm_object_write(edit rows:,at: 0,object: row): return 0xffffffff
+	var found=GmObject(kind: 0,index: 0,native: 0,data: 0)
+	if not gm_object_read(rows:,at: 0,kind: as_u32(key>>32),index: as_u32(key&0xffffffff),edit result: found): return 0xffffffff
+	return gm_resources_borrow(row: found,key:)
+
+// Resolve binding order before any retain. Each native input holds a
+// zero-based device index. Output tokens are one based.
+@export_abi
+pub fn gm_resources_group(edit items: Slice[GmBound], keys: Slice[u32], edit order: Slice[u32]) -> bool:
+	requires items.len==keys.len and keys.len==order.len
+	facets fuel
+	var bindings: Arena[GmBound]=arena_new(0)
+	var groups: Arena[GmGroupEntries]=arena_new(0)
+	if not gm_resources_bind(keys:,edit order:): return false
+	for i in 0..<items.len:
+		let src=items[order[i]]
+		var dst=src
+		let slot=gm_resources_bound(edit item: dst,binding: keys[order[i]],kind: src.kind,index: as_u32(src.native),offset: src.offset,size: src.length)
+		if not gm_bound_append(edit rows: bindings,value: dst): return false
+	if not gm_group_append(edit rows: groups,value: GmGroupEntries(start: 0,count: bindings.len)): return false
+	let group=gm_group_get(rows: groups,at: 0)
+	for j in 0..<group.count:
+		items[j]=gm_bound_get(rows: bindings,at: group.start+j)
+	return true
+
+// Derive the complete archive key, including every target and each
+// optional field. Strings are borrowed from validated Rust strings.
+@export_abi
+pub fn gm_resources_key(seal, vertex, fragment: Slice[u8], has_fragment: bool, samples: u64, has_depth: bool, depth: u64, input: Slice[GmTargetKey], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var targets: Arena[GmTargetKey]=arena_new(0)
+	for i in 0..<input.len:
+		var target=input[i]
+		target.mask=target.mask&15
+		if not gm_target_key_append(edit rows: targets,value: target): return 0
+	var keys: Arena[GmPipelineKey]=arena_new(0)
+	var key=GmPipelineKey(vertex: 0,fragment: 0,samples:,depth:,has_depth: 0,targets: 0)
+	if has_fragment: key.fragment=1
+	if has_depth: key.has_depth=1
+	if not gm_pipeline_key_append(edit rows: keys,value: key): return 0
+	let stored=gm_pipeline_key_get(rows: keys,at: 0)
+	return gm_collection_key(seal:,vertex:,fragment:,has_fragment: stored.fragment!=0,samples: stored.samples,has_depth: stored.has_depth!=0,depth: stored.depth,targets:,edit dst:)
+
+// Select an archive insertion point and refuse duplicate descriptors.
+// The input order is the order previously returned by this owner.
+@export_abi
+pub fn gm_resources_collect(keys: Slice[u8], offsets: Slice[u32]) -> u32:
+	requires offsets.len>=2
+	facets fuel
+	let n=offsets.len-2
+	var rows: Arena[GmOrderedRow]=arena_new(0)
+	var table=GmOrder(live: n,limit: n+1)
+	var old=GmPrevious(slot: 0,found: false,value: 0)
+	for i in 0..<n:
+		let key=GmOrderedRow(number: 0,start: offsets[i],count: offsets[i+1]-offsets[i],value: as_u64(i))
+		if not rows.push(key): return 0xffffffff
+	let candidate=GmOrderedRow(number: 0,start: offsets[n],count: offsets[n+1]-offsets[n],value: as_u64(n))
+	if not gm_order_edit(edit table:,edit rows:,keys:,key: candidate,erase: false,edit old:): return 0xffffffff
+	if old.found: return 0xffffffff
+	return old.slot
+
+// Project a pipeline batch into a queue of typed work rows. Preparation
+// failure truncates the issued prefix. The error keeps its original index.
+// 0 no archive, 1 collecting, 2 loaded.
+@export_abi
+pub fn gm_resources_work(edit jobs: Slice[GmPipelineWork], kind: u32, edit prepared: Slice[GmPrepared]) -> u32:
+	requires jobs.len==prepared.len
+	facets fuel
+	var archives: Arena[GmArchiveState]=arena_new(0)
+	if not gm_archive_state_append(edit rows: archives,value: GmArchiveState(kind:,collection: 0,native: 0,backing: 0,origin: 0,saved: 0)): return 0xffffffff
+	let archive=gm_archive_state_get(rows: archives,at: 0)
+	var work: Arena[GmPipelineWork]=arena_new(0)
+	var ready: Arena[GmPrepared]=arena_new(0)
+	for i in 0..<jobs.len:
+		var row=jobs[i]
+		row.prepared=ready.len
+		if not gm_pipeline_work_append(edit rows: work,value: row): return 0xffffffff
+		if row.error!=0: break
+		var item=prepared[i]
+		item.descriptor=as_u64(i)+1
+		item.desc=row.id
+		item.minimums=row.id
+		item.stages=row.id
+		item.seal=0
+		item.key=0
+		if archive.kind==1:
+			item.seal=i+1
+			item.key=i+1
+		if not gm_prepared_append(edit rows: ready,value: item): return 0xffffffff
+	for i in 0..<work.len: jobs[i]=gm_pipeline_work_get(rows: work,at: i)
+	for i in 0..<ready.len: prepared[i]=gm_prepared_get(rows: ready,at: i)
+	return work.len
+
+// Publication of the pipeline and its optional archive retain are paired.
+@export_abi
+pub fn gm_resources_publish(item: GmPrepared, edit result: GmPipeline, edit entry: GmArchiveEntry) -> bool:
+	facets fuel
+	var pipelines: Arena[GmPipeline]=arena_new(0)
+	var descriptors: Arena[GmArchiveEntry]=arena_new(0)
+	var staged: Arena[GmStaged]=arena_new(0)
+	var row=GmPipeline(state: 0,depth: 0,desc: 0,stages: 0,minimums: 0,workgroup: 0)
+	let collect=gm_resources_pipeline(edit row:,id: item.desc,depth: item.depth!=0,archive: item.key!=0)
+	if not gm_pipeline_append(edit rows: pipelines,value: row): return false
+	if collect:
+		if not gm_entry_append(edit rows: descriptors,value: GmArchiveEntry(seal: item.seal,pipeline_key: item.key,descriptor: item.descriptor)): return false
+	if not gm_staged_append(edit rows: staged,value: GmStaged(objects: 0,archive: descriptors.len)): return false
+	let batch=gm_staged_get(rows: staged,at: 0)
+	let object=gm_pipeline_get(rows: pipelines,at: batch.objects)
+	result.state=object.state
+	result.depth=object.depth
+	result.desc=object.desc
+	result.stages=object.stages
+	result.minimums=object.minimums
+	result.workgroup=object.workgroup
+	entry.descriptor=0
+	if batch.archive!=0:
+		let held=gm_entry_get(rows: descriptors,at: batch.archive-1)
+		entry.seal=held.seal
+		entry.pipeline_key=held.pipeline_key
+		entry.descriptor=held.descriptor
+	return true
+
+@export_abi
+pub fn gm_resources_compute(id, x, y, z: u32, edit output: GmComputeState) -> bool:
+	facets fuel
+	var rows: Arena[GmComputeState]=arena_new(0)
+	if not gm_compute_state_append(edit rows:,value: GmComputeState(state: as_u64(id)+1,slots: id,work_x: x,work_y: y,work_z: z,minimums: id)): return false
+	let state=gm_compute_state_get(rows:,at: 0)
+	output.state=state.state
+	output.slots=state.slots
+	output.work_x=state.work_x
+	output.work_y=state.work_y
+	output.work_z=state.work_z
+	output.minimums=state.minimums
+	return true
+
+@export_abi
+pub fn gm_resources_project_view(edit view: GmView, token: u64, texture, levels, usage, base, count: u32, mip: bool) -> u32:
+	facets fuel
+	var rows: Arena[GmView]=arena_new(0)
+	var row=GmView(native: 0,texture: 0,base_mip: 0,mip_count: 0,transient: 0)
+	let create=gm_resources_view(edit view: row,token:,texture:,levels:,usage:,base:,count:,mip:)
+	if not gm_view_append(edit rows:,value: row): return 2
+	let stored=gm_view_get(rows:,at: 0)
+	view.native=stored.native
+	view.texture=stored.texture
+	view.base_mip=stored.base_mip
+	view.mip_count=stored.mip_count
+	view.transient=stored.transient
+	if create: return 1
+	return 0

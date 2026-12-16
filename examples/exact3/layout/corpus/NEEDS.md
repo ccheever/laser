@@ -54,3 +54,16 @@ The [flex distribution table](../flex/EXPORTS.md), [grid traversal](../grid/EXPO
 are individual parts of those providers. They do not supply registered
 solver callbacks or the resolved lines needed by the corpus. Their
 declarations remain with the owners.
+
+## Provider check at aa4e82d684
+
+The [API exports](../api/EXPORTS.md) include line holds, glyph hashing
+and shape request dispatch. The dispatch takes the caller's shaper
+and returns the result through the session posting table. A live
+corpus job still needs a registered solver, its continuation state and
+the resolved styles and glyph runs. The [API provider list](../api/NEEDS.md)
+identifies the outstanding factory, step and cold calls for block, flex,
+grid and columns. The job and cold rows still borrow Rust providers,
+and the tree adapter still materializes typed styles and grid views.
+The four modules used by the corpus job probe remain byte-identical
+to their published versions.

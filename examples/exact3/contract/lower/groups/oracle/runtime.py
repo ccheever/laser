@@ -1,4 +1,4 @@
-import os,subprocess,shutil,re
+import os,subprocess,shutil,re,json
 from tree import root,stage,work,overlay
 from adapter.install import install,link
 from pathlib import Path
@@ -31,6 +31,12 @@ if __name__=='__main__':
     (work/'cases.tsv').write_text(rows)
 
 def integrate(run=None):
+    # Test the installed functions before the ordinary, hook-free build.
+    # This fails on a discarded answer even if the installation hashes
+    # have been regenerated to include the faulty implementation.
+    from entries import check
+    results=check(run)
+    (work/'entries.json').write_text(json.dumps(results,indent=2)+'\n')
     src=stage()
     install(src)
     # Pin the reviewed production replacements as well as exercising
@@ -87,7 +93,11 @@ def differential(run=None):
 def discard_probe(run):
     # Recreate the auditor's Q1 fault in the disposable test crate. Keep
     # the FFI call intact and return the original Rust value in its place.
-    for module,name in [('cells','sectioned'),('row_look','look'),('disabled_look','styled'),('grouped','row_separator')]:
+    from adapter.install import entries
+    targets=[1,4,5,6,9,22,42,45,46,49]
+    by_id={int(expr):(module,name,kind) for (module,name),(expr,_,_,_,kind) in entries.items() if expr.isdecimal()}
+    for op in targets:
+        module,name,kind=by_id[op]
         rel=Path('contract/lower/src')/(module+'.rs')
         reference=(root/rel).read_text()
         sig=re.compile(r'\bfn '+name+r'\b[^{]*\{')
@@ -95,11 +105,13 @@ def discard_probe(run):
         body=reference[start:reference.index('\n}',start)]
         file=overlay/rel
         source=file.read_text()
-        end=source.index('\n}',sig.search(source).end())
-        assert source[:end].endswith('v==1')
-        file.write_text(source[:end-4]+'let _=v;'+body+source[end:])
+        start=sig.search(source).end()
+        end=source.index('\n}',start)
+        call=f'let v={kind}(op,&w);'
+        cut=source.index(call,start,end)+len(call)
+        file.write_text(source[:cut]+'let _=&v;'+body+source[end:])
     out=run('discard','cargo','test','--offline','--locked','-p','contract-lower','--lib',
             'compare_cases::installed_answers',cwd=overlay,fail=True)
-    assert 'discarded K replies [1, 4, 6, 42]' in out,out[-1400:]
-    print('Refused installed Rust fallbacks after K calls for ops 1, 4, 6, 42',flush=True)
-    return [1,4,6,42]
+    assert f'discarded K replies {targets}' in out,out[-1400:]
+    print('Refused installed Rust fallbacks after K calls for ops',targets,flush=True)
+    return targets

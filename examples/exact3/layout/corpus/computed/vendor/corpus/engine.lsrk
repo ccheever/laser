@@ -1,0 +1,84 @@
+@export_abi
+pub fn lc_engine_browser_pixels(units: i32) -> i32:
+	// Bias into unsigned space to implement div_euclid after wrapping in release.
+	return as_i32((as_u32(units+%32)^0x80000000)/64)-33554432
+
+@export_abi
+pub fn lc_engine_axis_extent(reversed: bool, size, left, right, low, high: i32, present: bool, first, last: i32) -> i32:
+	let edge=size-%right
+	if reversed:
+		var start=left
+		if present and first<start: start=first
+		if start<0: start=0
+		if low<0: start=low
+		return edge-%start
+	var stop=edge
+	if present and last>stop: stop=last
+	if stop>size: stop=size
+	if high>size: stop=high
+	return stop-%left
+
+@export_abi
+pub fn lc_engine_overflow_directions(rtl: bool, x, y, display, direction, wrap: u32) -> u32:
+	var bits: u32=0
+	if rtl: bits=1
+	if (display!=5 and display!=6) or ((x==0 or x==2) and (y==0 or y==2)): return bits
+	let main=direction==1 or direction==3
+	let cross=wrap==2
+	if direction<2:
+		if main: bits=bits^1
+		if cross: bits=bits^2
+	else:
+		if main: bits=bits^2
+		if cross: bits=bits^1
+	return bits
+
+@export_abi
+pub fn lc_engine_line_extent(rows: Slice[i32], edit rect: Slice[i32]) -> i32:
+	facets fuel
+	if rows.len%4!=0: return -2
+	if rows.len==0: return 0
+	if rect.len<4: return -1
+	let n=rows.len/4
+	for i in 0..<n:
+		let p=i*4
+		let bottom=rows[p+1]+%rows[p+3]
+		if i==0 or rows[p]<rect[0]: rect[0]=rows[p]
+		if i==0 or rows[p+1]<rect[1]: rect[1]=rows[p+1]
+		if i==0 or rows[p+2]>rect[2]: rect[2]=rows[p+2]
+		if i==0 or bottom>rect[3]: rect[3]=bottom
+	return 1
+
+// Input events start-ok, yield, needs-shaping, delivered, done, refusal,
+// panic, shaping error and delivery refusal. Actions are poll, shape,
+// done, refused, trapped, exhausted, bad shaping, bad reply, invalid.
+// Slots retain the remaining slices, unanswered tickets and last action.
+@export_abi
+pub fn lc_engine_solve(edit state: Slice[u64], event: u32, value: u64) -> u32:
+	if state.len<3: return 8
+	if event==0:
+		state[0]=value
+		state[1]=0
+	else:
+		if state[2]>=2 or event>8: return 8
+		if event==4 or event==5 or event==6:
+			state[2]=as_u64(event-2)
+			return event-2
+		if event==7 or event==8:
+			state[2]=as_u64(event-1)
+			return event-1
+		if event==3:
+			if state[1]==0: return 8
+			state[1]-=1
+		else:
+			if state[1]!=0: return 8
+			if event==2: state[1]=value
+	if state[1]!=0:
+		state[2]=1
+		return 1
+	if state[0]==0:
+		state[2]=5
+		return 5
+	state[0]-=1
+	state[2]=0
+	return 0

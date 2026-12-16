@@ -57,3 +57,21 @@ pub fn test_la_debug_box_fields() -> bool:
 	field=31
 	let order=la_style_debug_with(tag: 14, edit field:, image: image.as_slice(), context: image.as_slice(), edit dst: dst.as_mut_slice(), render: la_debug_style_scalar)
 	return la_debug_check(actual: dst.as_slice().take(order), expected: b", order: -32")
+
+fn la_debug_box_scalar(field,x: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var words: FixedArray[u64, 1]=fixed_new()
+	words[0]=as_u64(x)
+	var dst: FixedArray[u8, 48]=fixed_new()
+	let n=la_debug_style_scalar(tag: 14, field:, words: words.as_slice(), context: words.as_slice(), edit dst: dst.as_mut_slice())
+	return la_debug_check(actual: dst.as_slice().take(n), expected:)
+
+pub fn test_la_debug_box_scalars() -> bool:
+	facets fuel
+	if not la_debug_box_scalar(field: 14, x: 4, expected: b"InlineEnd"): return false
+	if not la_debug_box_scalar(field: 19, x: 2, expected: b"WrapReverse"): return false
+	if not la_debug_box_scalar(field: 25, x: 8, expected: b"SpaceEvenly"): return false
+	if not la_debug_box_scalar(field: 26, x: 8, expected: b"LastBaseline"): return false
+	if not la_debug_box_scalar(field: 38, x: 255, expected: b"255"): return false
+	if not la_debug_box_scalar(field: 20, x: 0x3fc00000, expected: b""): return false
+	return la_debug_box_scalar(field: 21, x: 0x40000000, expected: b"2.0")

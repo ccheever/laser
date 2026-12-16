@@ -25,7 +25,7 @@ def compile_lib(work,run):
     if out.exists(): shutil.rmtree(out)
     run(os.environ["LASER"],"build",src,"--release","--lean","--emit-abi",out,"--static-lib",out/"libfixture.a")
     os.environ["GF_ABI"]=str(out/"fixture.rs")
-    return ["-Lnative="+str(out),"-lstatic=fixture"]
+    return ["-Coverflow-checks=yes","--cfg","gm_checked","-Lnative="+str(out),"-lstatic=fixture"]
 def reference(ref,work,run):
     gpu,flags=dependencies(ref,work,run)
     src=gpu/"samples.rs"
@@ -49,22 +49,26 @@ def device(gpu,flags,link,work,run):
     def trial(which,extra):
         run("rustc",*flags,src,*extra,"-o",work/which)
         return run(work/which)
+    clocks=clock_trials(gpu,flags,[],work,run)
     before=trial("device_stock",[])
     install(gpu/"measurements")
+    check=clock_trials(gpu,flags,link[3:],work,run)
+    assert clocks==check,(clocks,check)
     after=trial("device_k",link)
     assert before==after,(before,after)
     assert before==Path("oracle/device.tsv").read_text()
     run("rustc",*flags,gpu/"samples.rs",*link,"-o",work/"adapted_samples")
     assert run(work/"adapted_samples")==Path("oracle/samples.lsrk").read_text()
-    return len(before.splitlines())
+    return dict(scripts=len(before.splitlines()),policies=check)
 
 def consumers(gpu,link,run,adapted):
     import sys
-    if sys.platform!="darwin":
-        return {"skipped":"macOS Metal tests"}
     os.environ["CARGO_NET_OFFLINE"]="true"
     results={}
     for pkg,name in (("metal","bars"),("metal","no_translator"),("painter","memory_and_seeds")):
+        if pkg=="metal" and sys.platform!="darwin":
+            results[name]={"skipped":"requires macOS Metal"}
+            continue
         args=["--offline","--locked","--manifest-path",gpu/"Cargo.toml","-p","exact-gpu-"+pkg,"--test",name]
         if adapted:
             messages=run("cargo","rustc",*args,"--message-format=json","--",*link)
@@ -79,7 +83,7 @@ def consumers(gpu,link,run,adapted):
 def examples(gpu,link,run,adapted):
     import sys,hashlib
     if sys.platform!="darwin":
-        return {"skipped":"Metal baking requires macOS"}
+        return {name:{"skipped":"requires the macOS Metal bake"} for name in ("bake_measurements","matched_metal","matched_wgpu")}
     out=gpu/("baked_k" if adapted else "baked_stock")
     out.mkdir(exist_ok=True)
     results={}
@@ -102,4 +106,16 @@ def examples(gpu,link,run,adapted):
             run(exe,out,cwd=gpu/pkg)
             results[name]=dict(exit=0)
     results["wire_sha256"]=hashlib.sha256((out/"wgpu.frame").read_bytes()).hexdigest()
+    return results
+
+def clock_trials(gpu,flags,link,work,run):
+    src=gpu/"clock_trials.rs"
+    head=Path("oracle/device.rs").read_text().split("fn run(name:")[0]
+    src.write_text(head[:head.index("mod ffi")]+Path("oracle/clock_ffi.rs").read_text()+head[head.index("struct Host"):]+Path("oracle/clock.rs").read_text())
+    results={}
+    for setting,debug,policy in [("yes","no",["--cfg","gm_checked"]),("no","yes",[])]:
+        run("rustc",*flags,"-Cdebug-assertions="+debug,"-Coverflow-checks="+setting,*policy,src,*link,"-o",work/"clock")
+        results[setting]=run(work/"clock").splitlines()
+        assert results[setting]
+    assert results["yes"]!=results["no"]
     return results

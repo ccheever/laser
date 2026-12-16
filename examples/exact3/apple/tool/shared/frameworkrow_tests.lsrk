@@ -1,0 +1,29 @@
+from "types.lsrk" import AtSpan
+from "discovery_bytes.lsrk" import AtDiscoveryBytes, at_discovery_bytes_new, at_discovery_bytes_add
+from "sdk_framework.lsrk" import AtSdkFramework, at_sdk_framework_add
+
+@export_abi
+pub fn test_at_sdk_framework() -> bool:
+	facets fuel
+	var rows: Arena[AtSdkFramework]=arena_new(0)
+	var job=at_discovery_bytes_new(generation: 4294967296)
+	var spans: FixedArray[AtSpan,6]=fixed_new()
+	var bytes: FixedArray[u8,6]=fixed_new()
+	var ids: FixedArray[u32,7]=fixed_new()
+	for i in 0..<6:
+		if at_discovery_bytes_add(edit job:, generation: 4294967296, edit rows: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), value: b"X")!=i: return false
+		ids[i]=5-i
+	if at_sdk_framework_add(edit rows:, job:, generation: 0, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(6), fat: false) or at_sdk_framework_add(edit rows:, job:, generation: 4294967296, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(5), fat: false) or at_sdk_framework_add(edit rows:, job:, generation: 4294967296, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(7), fat: false): return false
+	for i in 0..<6:
+		ids[i]=6
+		if at_sdk_framework_add(edit rows:, job:, generation: 4294967296, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(6), fat: false): return false
+		if i!=2:
+			ids[i]=4294967295
+			if at_sdk_framework_add(edit rows:, job:, generation: 4294967296, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(6), fat: false): return false
+		ids[i]=5-i
+	if rows.len!=0 or not at_sdk_framework_add(edit rows:, job:, generation: 4294967296, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(6), fat: false): return false
+	let r=rows.at(0)
+	if r.path!=5 or r.name!=4 or r.version!=3 or r.arch!=2 or r.fat or r.id!=1 or r.dependencies!=0: return false
+	ids[2]=4294967295
+	if not at_sdk_framework_add(edit rows:, job:, generation: 4294967296, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice().take(6), fat: true): return false
+	return rows.len==2 and rows.at(1).version==4294967295 and rows.at(1).fat

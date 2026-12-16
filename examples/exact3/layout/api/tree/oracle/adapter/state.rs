@@ -78,8 +78,8 @@
                 }
                 12=>string(out,n.unwrap().text()),
                 13=>field(out,tag,true,n.unwrap().paragraph_limit.map(|v|(u64::from(v.get()),0))),
-                14=>write!(out,"{:?}",n.unwrap().style).unwrap(),
-                15=>write!(out,"{:?}",n.unwrap().text_style).unwrap(),
+                14=>box_debug(out,&n.unwrap().style),
+                15=>text_debug(out,&n.unwrap().text_style),
                 16=>list(out,tag,self.free_keys().iter().map(|&i|(u64::from(i),0))),
                 _=>unreachable!()
             }

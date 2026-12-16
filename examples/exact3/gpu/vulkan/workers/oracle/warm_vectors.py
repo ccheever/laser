@@ -59,8 +59,9 @@ def render(oracle):
             end,answer=v
             step(6,0,0,10)
             step(7,0,end,answer)
-            if end=="1":
+            if end=="1" and previous=="1":
                 all_cases.append("\treturn true")
+            previous=end
         else: raise ValueError(op)
     for i in range(0,len(opened),12):
         new_test(f"open_{i}")

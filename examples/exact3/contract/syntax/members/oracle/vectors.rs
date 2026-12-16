@@ -383,6 +383,29 @@ fn main() {
     }
     #[cfg(trace)]
     members_ffi::begin_trace();
+    // Supporting ABI operations have no standalone Rust method. Exercise
+    // their loans here and compare the public compositions in limits.rs.
+    #[cfg(adapted)]
+    {
+        assert_eq!(
+            checked("cs_mem_window", || members_ffi::cs_mem_window(
+                1 << 32,
+                0,
+                1
+            )
+            .unwrap()),
+            u32::MAX - 1
+        );
+        assert!(checked("cs_argument_overflows", || {
+            members_ffi::cs_argument_overflows(b"foo", u64::MAX, true).unwrap()
+        }));
+        let escaped = checked("cs_failure_fragment", || {
+            let mut d = [0; 16];
+            let n = members_ffi::cs_failure_fragment(b"\n", 0, &mut d).unwrap();
+            d[..n as usize].to_vec()
+        });
+        assert_eq!(escaped, b"\\n");
+    }
     let mut inputs = std::fs::read_to_string("inputs.tsv")
         .unwrap()
         .lines()

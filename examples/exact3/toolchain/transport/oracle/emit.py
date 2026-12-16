@@ -4,6 +4,9 @@ def lit(value):
 def flag(x):return str(x).lower()
 def check_case(row):
     kind,*args=row
+    if kind=='parent':
+        source,path,op,expected,limit=args
+        return f'return xtc_parent_trial(source: {source},path: {lit(path)},expected: {lit(expected)},op: {op},limit: {limit})'
     if kind=='bad_name':
         k,key,error=args
         code,tag={1:('toolchain.commit-invalid',13),4:('toolchain.trust-invalid',14),6:('toolchain.hash-mismatch',15)}[k]
@@ -63,19 +66,23 @@ def check_case(row):
         return f'return xtc_ca_trial(enable: {flag(enable)},primary: {flag(a!=None)},fallback: {flag(b!=None)},probes: {probes},chosen: {0 if value==None else probes})'
     if kind=='route':
         k,remote,amount,status,op,limit,missing,bounds,exact,tag=args
-        body=f'''var j: FixedArray[u64, 11]=fixed_new()
+        label=['head','','','trust','catalog','record','archive'][k]
+        body=f'''var j: FixedArray[u64, 12]=fixed_new()
+	var label: FixedArray[u8, 8]=fixed_new()
+	label[7]=211
 	var r: FixedArray[u64, 3]=fixed_new()
-	let request=xtc_transport_route(action: 0,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
+	let request=xtc_transport_route(action: 0,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit label: label.as_mut_slice().take_mut(7),edit job: j.as_mut_slice(),reply: r.as_slice())
 	if request!={op} or j[1]!=1: return false
+	if label[7]!=211 or j[11]!={len(label)} or not label.as_slice().eq_at(0,{lit(label)}): return false
 	'''
         for i,n in enumerate((limit,missing,bounds,exact),3):
             if n!=None:body+=f'if j[{i}]!={int(n)}: return false\n\t'
-        return body+f'''let stale=xtc_transport_route(action: 1,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
+        return body+f'''let stale=xtc_transport_route(action: 1,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit label: label.as_mut_slice().take_mut(7),edit job: j.as_mut_slice(),reply: r.as_slice())
 	if stale!=255 or j[0]!={op}: return false
 	r[0]=j[1]
 	r[1]={status}
 	r[2]={3 if status==0 else 0}
-	let last=xtc_transport_route(action: 1,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit job: j.as_mut_slice(),reply: r.as_slice())
+	let last=xtc_transport_route(action: 1,kind: {k},remote: {flag(remote)},exact: {flag(amount!=None)},amount: {amount or 0},edit label: label.as_mut_slice().take_mut(7),edit job: j.as_mut_slice(),reply: r.as_slice())
 	return last==0 and j[2]=={tag}'''
     if kind=='archives':
         usage,parts,at,fault,events,tag,text=args
@@ -146,11 +153,14 @@ def record_case(s,commit,target,answer):
     assert len(s)<=512
     parts=['core','javascript','browser','web-motion','web-bake','ios-host','ios-dev-host','ios-sim-host','android-host','game-engine','managed-rust','debug-symbols']
     call=f'xtc_record_trial(s: {lit(s)},commit: {lit(commit)},target: {lit(target or "")},has_target: {flag(target!=None)},ok: {flag(answer!=None)},edit buf: buf.as_mut_slice(),edit meta: m.as_mut_slice())'
-    lines=['var buf: FixedArray[u8, 513]=fixed_new()','var m: FixedArray[u64, 71]=fixed_new()',f'if not {call}: return false']
+    lines=['var buf: FixedArray[u8, 513]=fixed_new()','var m: FixedArray[u64, 83]=fixed_new()',f'if not {call}: return false']
     def field(at,value):
         lines.append(f'if not xtc_record_matches(buf: buf.as_slice(),meta: m.as_slice(),field: {at},expected: {lit(value)}): return false')
     if answer:
         value,tree,version,host,core,pins=answer
+        lines.append(f'if m[70]!={len(pins)}: return false')
+        for rank,name in enumerate(sorted(pins)):
+            lines.append(f'if m[{71+rank}]!={10+5*parts.index(name)}: return false')
         flags=int(tree!=None)+2*int(version!=None)
         lines.append(f'if m[8]!={flags}: return false')
         for i,text in enumerate([value,tree,version,host]):

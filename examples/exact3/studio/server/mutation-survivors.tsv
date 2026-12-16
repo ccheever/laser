@@ -1,0 +1,5 @@
+file	line	was	became	reason
+state.lsrk	24	<	<=	At equality the grace deadline is already 250000000 ns. Both return that value.
+state.lsrk	46	>	>=	Assigning 1024 to a 1024 byte request leaves the published count unchanged.
+board.lsrk	79	or	and	The document has passed st_valid. The next array item or its closing bracket is in bounds. For the closing bracket st_end returns the same offset and the following comma check rejects it.
+board.lsrk	104	<	<=	base_quote returns a negative failure or at least the two quote bytes. Zero is unreachable.

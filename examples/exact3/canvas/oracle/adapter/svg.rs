@@ -14,7 +14,7 @@ fn svg(text: &str, d: &mut PathData) {
             bytes.truncate(n as usize);
             break;
         }
-        bytes.resize(bytes.len() * 2, 0);
+        bytes.resize({ assert!(bytes.len() < u32::MAX as usize, "output reaches the 2^32-1 element K slice limit"); (bytes.len() * 2).min(u32::MAX as usize) }, 0);
     }
     d.outline = state;
     d.cursor = cursor;

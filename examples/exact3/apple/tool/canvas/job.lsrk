@@ -1,0 +1,76 @@
+// A build lends the same private job through each synchronous child
+// call. No filesystem handle crosses this API. The caller retains the
+// descriptor while the lock is held, then releases it at action 15.
+// Cells are generation, sequence, action, first failure, open, published.
+// 1 shim, 2 private target, 3 products, 4 fallback, 5 mkdir, 6 open,
+// 7 lock, 8 args, 9 device cargo, 10 run, 11 select, 12 copy,
+// 13 app manifest, 14 adopt product, 15 release. Zero terminates.
+@export_abi
+pub fn at_canvas_begin(generation: u64, edit state: Slice[u64]) -> u32:
+	requires state.len==6
+	state[0]=generation
+	state[1]=1
+	state[2]=1
+	state[3]=0
+	state[4]=0
+	state[5]=0
+	return 1
+
+@export_abi
+pub fn at_canvas_complete(generation, sequence, action: u64, ok, present, cancel: bool, edit state: Slice[u64]) -> u32:
+	requires state.len==6
+	if state[0]!=generation or state[1]!=sequence or state[2]!=action or action==0 or action>15: return 0xffffffff
+	if action==6 and ok: state[4]=1
+	if action==15:
+		state[4]=0
+		state[2]=0
+		return 0
+	var next=action+1
+	if not ok or cancel:
+		state[3]=action
+		next=0
+		if state[4]!=0: next=15
+	else if action==2 or action==3:
+		if present: next=5
+	else if action==14:
+		state[5]=1
+	state[1]=sequence+1
+	state[2]=next
+	return as_u32(next)
+
+// The archive lock and copy attach context to host failures. Earlier
+// child diagnostics already own their wording.
+@export_abi
+pub fn at_canvas_failure(action: u32, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var pos: u64=0
+	if action==7: pos=num_bytes(edit dst:, pos:, s: b"lock the Canvas archive: ")
+	if action==12: pos=num_bytes(edit dst:, pos:, s: b"stage the Canvas product archive: ")
+	pos=num_bytes(edit dst:, pos:, s: detail)
+	return at_canvas_size(pos:, cap: dst.len)
+
+@export_abi
+pub fn at_canvas_features(calls: bool, edit dst: Slice[u8]) -> i64:
+	var pos=num_bytes(edit dst:, pos: 0, s: b"canvas-draw")
+	if calls: pos=num_bytes(edit dst:, pos:, s: b" app-calls")
+	return at_canvas_size(pos:, cap: dst.len)
+
+// Only the handles remain in the caller's job. The ABI returns fields
+// in AtCanvasProduct order, starting after the four handles.
+@export_abi
+pub fn at_canvas_fields(id: Slice[u8], bits: u32, edit dst: Slice[u8]) -> u32:
+	requires dst.len==13
+	let product=at_canvas_product(archive: 0, flags: 1, features: 2, drawers: 3, id:, bits:)
+	dst[0]=product.fixture
+	dst[1]=product.images
+	dst[2]=product.clock
+	dst[3]=product.field_events
+	dst[4]=product.secure_field
+	dst[5]=product.field_change
+	dst[6]=product.field_submit
+	dst[7]=product.field_keys
+	dst[8]=product.hover
+	dst[9]=product.accessibility_hidden
+	dst[10]=product.status_announcements
+	dst[11]=product.authored_inert
+	dst[12]=product.prompt_fields
+	return 13

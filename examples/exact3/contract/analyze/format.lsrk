@@ -65,13 +65,13 @@ fn ca_quote(x: Slice[u8], i: u32, edit d: Slice[u8], pos: u32) -> u32:
 fn ca_float(x: Slice[u8], lit: u32, edit d: Slice[u8], pos: u32) -> u32:
 	facets no_gc, fuel
 	var p=pos
-	let i=lit&0x7fffffff
+	let i=ca_literal_row(x:, lit:)
 	var a=i+25
 	let z=ca_start(x:, i:)
 	if a==z: return p
 	let neg=x[a]==45
 	if neg: a+=1
-	if neg!=((lit>>31)!=0):
+	if neg!=(lit!=i):
 		p=ca_text(edit d:, p:, s: b"-")
 	var start=a
 	var point=z
@@ -84,7 +84,7 @@ fn ca_float(x: Slice[u8], lit: u32, edit d: Slice[u8], pos: u32) -> u32:
 			last=j
 		if start==j and (x[j]==48 or x[j]==46): start+=1
 		j+=1
-	if point-a>16 or start>point+4:
+	if point-a>16 or (start>point and start-point>4):
 		p=ca_byte(edit d:, p:, v: x[start])
 		if last>start:
 			p=ca_text(edit d:, p:, s: b".")
@@ -113,10 +113,10 @@ fn ca_refusal(x: Slice[u8], w: Slice[u32], v,test: u32, edit d: Slice[u8], pos: 
 	if v>=5 and w[v]<33:
 		let n=w[v]
 		for j in 0..<n:
-			let lit=w[v+1+j]
+			let lit=ca_value_at(w:, v:, index: j)
 			if not ca_fits_lit(x:, lit:, test:):
 				p=ca_text(edit d:, p:, s: b"value ")
-				let i=lit&0x7fffffff
+				let i=ca_literal_row(x:, lit:)
 				if lit==5:
 					p=ca_text(edit d:, p:, s: b"Bool(false)")
 				else if lit==6:

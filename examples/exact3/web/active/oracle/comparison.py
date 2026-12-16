@@ -1,5 +1,5 @@
-"""Compare every recorded failure with the lead's unmodified Rust controls."""
-import hashlib,json,re,sys
+"""Compare the same packages, commands and tests with and without the adapter."""
+import hashlib,json,re
 from pathlib import Path
 
 def cases(data):
@@ -8,22 +8,55 @@ def cases(data):
 def sites(data):
     return dict(re.findall(r"(?m)^thread '([^']+)' .*?panicked at ([^\n]+):$",data))
 
-def compare(d):
+def verdict(info,log,control,stock):
+    a,b=cases(log),cases(stock)
+    ours,theirs=sites(log),sites(stock)
+    errors=[]
+    for label,item,found,text in [('adapter',info,a,log),('stock',control,b,stock)]:
+        if not item['passed'] or item['failed']!=len(found):
+            errors.append(label+' missing results')
+        if item['exit']!=(101 if found else 0):
+            errors.append(label+' unexpected exit')
+        if re.search(r'(?m)^error: (?:could not|failed to|process didn.t exit)',text):
+            errors.append(label+' infrastructure failure')
+    def ran(text):
+        # A subprocess can print between the test name and its status.
+        # Fixture failures can also print a whole nested libtest transcript.
+        # Count names in the outer listing only, with their Cargo targets.
+        tests=[]
+        for block in re.split(r'(?m)^(?=     Running |   Doc-tests )',text):
+            listing=block.partition('\nfailures:\n')[0]
+            target=re.match(r'\s*(?:Running|Doc-tests) (\S+)',listing)
+            for name,status in re.findall(r'(?m)^test (.+?) \.\.\. (.*)$',listing):
+                tests.append((target[1] if target else '',name,status.startswith('ignored')))
+        # A fixture may launch itself under the same name (dimensions).
+        return sorted(set(tests))
+    active,reference=ran(log),ran(stock)
+    if (info['command']!=control['command'] or active!=reference or
+        len(reference)!=sum(control[k] for k in ('passed','failed','ignored'))):
+        errors.append('test inventory or command differs')
+    if info['ignored']!=control['ignored'] or info['passed']+info['failed']!=control['passed']+control['failed']:
+        errors.append('different suite size')
+    different=sorted(x for x in a&b if x not in ours or ours[x]!=theirs.get(x))
+    if a-b or different: errors.append('adapter-only failure or panic site')
+    return dict(same_name_and_location=sorted((a&b)-set(different)),different_location=different,
+                only_adapter=sorted(a-b),only_control=sorted(b-a),errors=errors,ok=not errors)
+
+def compare(d,full):
+    baseline=json.loads((d/'stock.json').read_text())
+    for key in ('rust_pin','rustc','host'): assert baseline[key]==full[key]
+    assert baseline['suites']['probe']['comparisons']==full['suites']['probe']['comparisons']
+    assert all('failure' not in baseline['suites'][k] for k in ('auth','assigned','probe'))
     result={}
     for key,name in [('dependent','exact-web-routes-check'),('web','exact-static-web')]:
-        log=d/(key+'.log')
-        if not log.exists(): continue
-        path=Path('../oracle/failures/stock-'+name+'.txt')
-        candidate,stock=log.read_text(),path.read_text()
-        a,b=cases(candidate),cases(stock)
-        ours,theirs=sites(candidate),sites(stock)
-        result[name]={'reference':str(path),'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
-                      'same_name_and_location':sorted(x for x in a&b if x in ours and ours[x]==theirs.get(x)),
-                      'different_location':sorted(x for x in a&b if x not in ours or ours[x]!=theirs.get(x)),
-                      'only_adapter':sorted(a-b),'only_control':sorted(b-a)}
+        stock=(d/('stock-'+key+'.log')).read_text()
+        log=(d/(key+'.log')).read_text()
+        info=full['suites'][key]
+        control=baseline['suites'][key]
+        row=verdict(info,log,control,stock)
+        row['stock']={k:v for k,v in control.items() if k!='failure'}
+        row['reference']='same-run stock '+key
+        row['failure_names_sha256']=hashlib.sha256('\n'.join(sorted(cases(stock))).encode()).hexdigest()
+        result[name]=row
     Path('controls.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
-
-if __name__=='__main__':
-    for key,val in compare(Path(sys.argv[1])).items():
-        print(key,len(val['same_name_and_location']),val['different_location'],val['only_adapter'],val['only_control'])

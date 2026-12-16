@@ -110,24 +110,32 @@ the diagnostic and the corresponding K call for each refusal.
 Use a checkout of the Rust reference at the Exact3 pin, with its pinned
 Rust toolchain, LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 K_PIN, EXACT3_PIN and RUST_TREE set. RUST_TREE points at the parent of
-game. On macOS choose an installed developer directory with a working
-Metal compiler. The lane used Xcode 27.1, selected through DEVELOPER_DIR.
+game. Put the target and compiler cache outside the checkout. On macOS
+use a developer directory with a working Metal compiler.
 No install or toolchain download is part of this check.
 
 - `./check.sh` verifies and builds native and wasm32, regenerates Rust
   answers and compares them to the committed text, runs native stress,
   replays with all three arms, seeds individual faults and links the
   pinned crate. It then runs the native, native-sound and guide Rust tests
-  through a private overlay and writes evidence.json. Cargo runs offline
+  through a private overlay. Fresh evidence.json and cases.tsv live in
+  `$CARGO_TARGET_DIR/game-native/`. Cargo runs offline
   with the lockfile. In the private workspace only the native package's
   test profile uses opt-level 0 and debug 0. Assertions, overflow checks
   and dependency profiles are unchanged. Tests run serially within
   each package. All three logs stay in CARGO_TARGET_DIR. The runner
-  returns failure if any package fails, including native-sound.
+  returns failure if any package fails, including native-sound. A
+  nonzero exit also triggers a stock run and a comparison of the
+  failed test names. Use GN_TEST_JOBS=1 to run seeded faults serially.
+- `./check.sh record` regenerates text vectors in the same output
+  directory and compares them with the committed snapshots. The
+  runner never refreshes tracked files. After reviewing fresh results,
+  the recorded evidence and case table can be copied into this crate.
 - [Runtime scope](oracle/scope.tsv) lists the entry points required
   for every integrated source or example. The result for
   native and the guide determines eligibility for those rows. The
-  guide must reach gn_capture inside its end-to-end test. See
+  guide must reach gn_capture inside its end-to-end test. The full
+  reload transaction must call both gn_action and gn_action_text. See
   [observed entries](oracle/cases.tsv) for each named thread.
   oracle/children.py reruns individual tests with their own trace
   directory to separate subprocess and worker calls. The audit checks
@@ -138,8 +146,8 @@ No install or toolchain download is part of this check.
   The main replay checks the version 2 JSON report against every test
   name in the generated file. An entry error or invalidation fails the
   check even if the reported failure count is zero.
-- `./check.sh build` verifies and builds the joined library. RUST_TREE
-  may refer to a missing tree for a build. `./check.sh isolated` also
+- `./check.sh build` verifies and builds the joined library. This mode needs
+  neither RUST_TREE nor EXACT3_BASE and does not invoke rustc. `./check.sh isolated` also
   regenerates the private and portable Rust oracles and runs mutations.
 - `./check.sh bench` prints paired samples for one hundred 256 by 128
   images per batch. The [latest samples](oracle/bench_update7.csv)
@@ -147,16 +155,31 @@ No install or toolchain download is part of this check.
   and [update 4 samples](oracle/bench.csv) remain available.
 - `./oracle/mutate.sh FILE_STEM` samples additional faults. FAULTS controls
   the count per file. The [pin ledger](oracle/mutation-pins.tsv) attributes each sample.
-  Overlapping rollouts are marked explicitly.
+  Overlapping rollouts are marked explicitly. The check never credits a
+  cached sweep as a fresh run. To reproduce a sample key, run
+  `python3 -B oracle/sample_keys.py metrics`. The hash covers the
+  compiler, implementation, vectors, replay program, driver and
+  every vendored K file.
 
 The driver compiles a second, faulty set of bindings with an immediate
 default return in every K wrapper. The same audit requires a trace
 after a successful K call. It rejects this build and checks that each
-required entry would be missed if suppressed individually. The generated
+required entry would be missed if suppressed individually. A separate
+compiled control changes the K return in each generated binding in
+turn and verifies that the caller observes the change. It then restores
+the original answer after calling K and requires the substitution to
+be detected. The in-place entry uses a changed byte. These controls
+exercise result propagation at the ABI. Host behavior is measured by
+the unmodified package tests, trace requirements and comparisons.
+The generated
 Rust comparisons take str inputs where Rust takes str. The name and
 envelope byte decoders also receive invalid bytes. Comparisons preserve
 the sign of zero. NaNs are classified as non-finite where the grammar
-rejects them. Wheel and percentile results are compared by bits, including NaNs.
+rejects them. Generated wheel and percentile comparisons use NaN class
+and compare every non-NaN by bits, including signed zero. The focused K
+regression also checks the integer path for a specific NaN payload.
+The Atlas tick probe varies overflow checks and debug assertions
+independently and compares state after a caught panic.
 
 Generated bindings, static archives and patched sources are build
 outputs. Handwritten scaffolding excludes generated source, fixtures,
@@ -164,9 +187,9 @@ vendored K and ported code. Physical counts are listed below.
 
 | Scaffolding | Lines |
 | --- | ---: |
-| Rust oracle and benchmark | 1,569 |
-| Python runner and oracle | 1,300 |
-| Private K tests | 860 |
-| Rust adapter | 1,226 |
-| Python adapter including inline Rust | 499 |
-| Shell runners | 28 |
+| Rust oracle and benchmark | 1,591 |
+| Python runner and oracle | 1,450 |
+| Private K tests | 891 |
+| Rust adapter | 1,245 |
+| Python adapter including inline Rust | 487 |
+| Shell runners | 25 |

@@ -35,7 +35,7 @@ fn xtc_winwrite_next(edit j: Slice[u64]) -> u32:
 @export_abi
 pub fn xtc_winwrite_step(action: u32, count: u64, name: Slice[u8], size: u64, edit j: Slice[u64], reply: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if j.len<16: return 255
+	if j.len<32: return 255
 	if action==0:
 		if j[1]!=0: return 255
 		j[15]=count
@@ -49,6 +49,15 @@ pub fn xtc_winwrite_step(action: u32, count: u64, name: Slice[u8], size: u64, ed
 			return 8
 		return xtc_winwrite_end(edit j:)
 	if action!=1 or reply.len!=3 or reply[0]!=j[1]: return 255
+	let token=j[3]
+	let generation=j[24]
+	if token!=0 and token==j[26]:
+		var root=XtcFileLease(slot: 3,generation: as_u32(j[27]),role: 1)
+		if generation!=j[27] or not xtc_lease_find(lease: root,slot: 3,generation: as_u32(generation),role: 1): return 255
+		if op==8:
+			if not xtc_lease_release(edit lease: root,slot: 3,generation: as_u32(generation),role: 1): return 255
+			j[26]=0
+	else if not xtc_storage_live(edit j:,token:,generation:,release: op==8): return 255
 	let error=reply[1]
 	let result=reply[2]
 	if op==8:
@@ -80,8 +89,14 @@ pub fn xtc_winwrite_step(action: u32, count: u64, name: Slice[u8], size: u64, ed
 	else:
 		if result==0: return 255
 		if op==1:
+			var root=xtc_lease_new(slot: 3)
+			let gen=xtc_lease_acquire(edit lease: root,role: 1)
+			if gen==0: return 255
+			j[26]=result
+			j[27]=as_u64(gen)
 			j[8]=result
 			return xtc_winwrite_next(edit j:)
+		if result==j[26] or not xtc_storage_acquire(edit j:,token: result,role: as_u32(op)): return 255
 		if op==3:
 			j[9]=result
 			return xtc_winwrite_segment(name:, edit j:)

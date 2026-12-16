@@ -2,12 +2,14 @@ use crate::{
     presentation_mode::{Untracked, Warmth},
     thread_join::ThreadJoin,
 };
+#[cfg(any(target_os = "android", feature = "frame-pacing", test))]
+use std::sync::atomic::AtomicUsize;
 #[cfg(test)]
 use std::sync::atomic::Ordering;
 use std::{
     marker::PhantomData,
     panic::{AssertUnwindSafe, catch_unwind},
-    sync::{Arc, Condvar, Mutex, atomic::AtomicUsize},
+    sync::{Arc, Condvar, Mutex},
     time::Instant,
 };
 pub(crate) type Task = Box<dyn FnOnce() + Send>;
@@ -89,6 +91,7 @@ pub(crate) struct Kept<W: Warmth = Untracked> {
     threads: Vec<ThreadJoin>,
     marker: PhantomData<W>,
 }
+#[cfg(any(target_os = "android", feature = "frame-pacing", test))]
 impl Kept<AtomicUsize> {
     pub fn warming(&self) -> bool {
         self.shared.command(14, 0) != 0

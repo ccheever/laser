@@ -29,7 +29,7 @@ def run(*cmd,cwd=None,fail=False):
 def sources(files=None):
     if files is None: files=P("join.list").read_text().splitlines()
     body=re.sub(r'^from .*$', '', '\n'.join(P(p).read_text() for p in ['../types.lsrk']+files),flags=re.M)+'\n'
-    if "subjects.lsrk" in files:
+    if set(files)&{"subjects.lsrk","loans.lsrk","styles.lsrk"}:
         from providers import providers
         body=providers()+body
     return re.sub(r'^(  )+',lambda m:'\t'*(len(m[0])//2),body,flags=re.M)
@@ -127,13 +127,17 @@ def main():
     # These helpers are now internal to a typed K transaction. Challenge
     # their contributions as well as bypassing the outer ABI in Rust.
     internal=[
+        ('ledger','if turns[i]==index: return as_i64(i)','if turns[i]!=index: return as_i64(i)'),
+        ('loans','ce_walk(opened:engine.session!=0','ce_walk(opened:false'),
+        ('loans','return suffix.first+1','return suffix.first'),
+        ('styles','if token.view!=view: continue','if token.view==view: continue'),
         ('ledger','turns.take_mut(live+1),index:', 'turns.take_mut(live+1),index:0'),
         ('ledger','ce_inspect_mask(native:,secure:,refusal:', 'ce_inspect_mask(native:,secure:false,refusal:'),
         ('ledger','key:input.tail(key.first).take(key.count)', 'key:b""'),
         ('catalog','if index<as_i64(store.count):','if index>as_i64(store.count):'),
         ('walk','ce_scene(readable:row.readable!=0','ce_scene(readable:false'),
         ('walk','if not ce_inspect_push(children:', 'if ce_inspect_push(children:'),
-        ('subjects','active:ce_inspect_active(live:,key:)', 'active:false'),
+        ('subjects','active:ce_inspect_active(edit regions:,key:)', 'active:false'),
         ('subjects','ce_inspect_read(op:as_u8(args[0])','ce_inspect_read(op:0'),
         ('subjects','ce_inspect_paths(text:,ends:,edit rows:order)','ce_inspect_paths(text:b"",ends:,edit rows:order)'),
     ]
@@ -166,8 +170,9 @@ def main():
         selected=[c for c in re.split(r'(?=@export_abi\npub fn test_ce_)',test) if 'fn test_ce_inspect_'+suite in c]
         assert selected
         mutant=work/'mutant.lsrk'
-        modules={'ledger':['runtime','ledger'],'catalog':['publication','catalog'],
-                 'walk':['runtime','walk'],'subjects':['runtime','selection','subjects'],
+        modules={'loans':['runtime','loans'],'styles':['selection','styles'],
+                 'ledger':['runtime','ledger'],'catalog':['publication','catalog'],
+                 'walk':['runtime','walk'],'subjects':['runtime','selection','styles','subjects'],
                  'design':['publication'], 'compile':['publication','compile'],
                  'select':['selection'], 'event':['selection'], 'image':['canonical'],
                  'place':['vendor/base/007/radix','place']}

@@ -1,0 +1,129 @@
+// Compact JSON for the two typed fields that the terminal renderer
+// consumes. The input borrows fields in declaration order. The diagnostic
+// schema supplies the names, enum spellings, optionals and array types.
+fn xr_quote(g: Slice[u8],edit at: u32,edit dst: Slice[u8],edit p: u32) -> i64:
+	facets fuel
+	if g.len-at<4: return -2
+	let size=g.read_u32_le(at)
+	at+=4
+	if size>g.len-at: return -2
+	if p>dst.len: return -1
+	let n=base_quote(s: g.tail(at).take(size),edit dst: dst.tail_mut(p))
+	if n<0: return n
+	at+=size
+	p+=as_u32(n)
+	return 0
+
+fn xr_scalar(g: Slice[u8],code: u32,edit at: u32,edit dst: Slice[u8],edit p: u32) -> i64:
+	facets fuel
+	if p>dst.len: return -1
+	if code==1: return xr_quote(g:,edit at:,edit dst:,edit p:)
+	if code==5: xcli_p_b(edit d: dst,edit p:,s: b"null")
+	else if code==31: xcli_p_b(edit d: dst,edit p:,s: b"false")
+	else if code==32: xcli_p_b(edit d: dst,edit p:,s: b"true")
+	else if code==2 or code==33 or code==34:
+		if g.len-at<8: return -2
+		let bits=xcli_p_wide(g:,i: at)
+		at+=8
+		var n: i64=0
+		if code==34: n=base_display(bits:,single: false,json: true,edit dst: dst.tail_mut(p))
+		else: n=base_digits(bits:,is_signed: code==33,edit dst: dst.tail_mut(p))
+		if n<0: return n
+		p+=as_u32(n)
+	else:
+		if g.len-at<4: return -2
+		let tag=g.read_u32_le(at)
+		at+=4
+		if tag>=as_u32(XCLI_FIELDS[xc_shape(code:)]): return -2
+		xcli_p_b(edit d: dst,edit p:,s: b"\x22")
+		xc_name(at: xc_field(code:,index: tag),edit dst:,edit p:)
+		xcli_p_b(edit d: dst,edit p:,s: b"\x22")
+	return 0
+
+@export_abi
+pub fn xcli_render_field(g: Slice[u8],schema: u32,edit stack: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if schema!=20 and schema!=30: return -2
+	var at: u32=0
+	var sp: u32=0
+	var p: u32=0
+	var code=schema
+	while true:
+		if p>dst.len: return -1
+		if code>=100:
+			if g.len-at<4: return -2
+			let present=g.read_u32_le(at)
+			at+=4
+			if present==0: code=5
+			else if present==1: code-=100
+			else: return -2
+		if code==30:
+			if g.len-at<4: return -2
+			let tag=g.read_u32_le(at)
+			at+=4
+			if tag==0: code=5
+			else if tag==1: code=31
+			else if tag==2: code=32
+			else if tag==3: code=2
+			else if tag==4: code=33
+			else if tag==5: code=34
+			else if tag==6: code=1
+			else if tag==7: code=35
+			else if tag==8: code=36
+			else: return -2
+		if code<10 or (code>=31 and code<=34):
+			let status=xr_scalar(g:,code:,edit at:,edit dst:,edit p:)
+			if status<0: return status
+		else:
+			if stack.len-sp<3: return -1
+			var count: u32=0
+			if code>=20:
+				if g.len-at<4: return -2
+				count=g.read_u32_le(at)
+				at+=4
+				if code==36: xcli_p_b(edit d: dst,edit p:,s: b"{")
+				else: xcli_p_b(edit d: dst,edit p:,s: b"[")
+			else:
+				xcli_p_b(edit d: dst,edit p:,s: b"{")
+				if code==15:
+					if g.len-at<4: return -2
+					let tag=g.read_u32_le(at)
+					at+=4
+					if tag>1: return -2
+					xcli_p_b(edit d: dst,edit p:,s: b"\x22kind\x22:\x22")
+					xc_name(at: xc_field(code:,index: tag),edit dst:,edit p:)
+					xcli_p_b(edit d: dst,edit p:,s: b"\x22,")
+					code=18+tag
+				count=as_u32(XCLI_FIELDS[xc_shape(code:)])
+			stack[sp]=code
+			stack[sp+1]=0
+			stack[sp+2]=count
+			sp+=3
+		while sp!=0 and stack[sp-2]==stack[sp-1]:
+			sp-=3
+			let parent=stack[sp]
+			if parent<20 or parent==36: xcli_p_b(edit d: dst,edit p:,s: b"}")
+			else: xcli_p_b(edit d: dst,edit p:,s: b"]")
+		if sp==0:
+			if at!=g.len: return -2
+			if p>dst.len: return -1
+			return as_i64(p)
+		let parent=stack[sp-3]
+		let index=stack[sp-2]
+		if index!=0: xcli_p_b(edit d: dst,edit p:,s: b",")
+		stack[sp-2]=index+1
+		if parent<20:
+			let field=xc_field(code: parent,index:)
+			xcli_p_b(edit d: dst,edit p:,s: b"\x22")
+			xc_name(at: field,edit dst:,edit p:)
+			xcli_p_b(edit d: dst,edit p:,s: b"\x22:")
+			code=as_u32(XCLI_FIELDS[field])
+		else if parent>=35:
+			if parent==36:
+				let status=xr_quote(g:,edit at:,edit dst:,edit p:)
+				if status<0: return status
+				xcli_p_b(edit d: dst,edit p:,s: b":")
+			code=30
+		else if parent==29: code=1
+		else: code=parent-10
+	return -2

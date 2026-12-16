@@ -27,28 +27,62 @@ impl Scope {
 impl Asm {
     /// Append the branch-free instruction emitted for a checked write argument.
     pub fn collection_append(&mut self,bytes:&[u8]) { self.w.bytes(bytes); }
+
+    /// Consume the unfinished writer without emitting Return or resolving jumps.
+    pub fn collection_parts(self) -> (Vec<u8>,Vec<u64>,Vec<u32>) {
+        let positions=self.labels.into_iter().map(|p| p.map_or(0,|v|u64::from(v)+1)).collect();
+        let patches=self.patches.into_iter().flat_map(|(at,label)|[
+            u32::try_from(at).unwrap(),u32::try_from(label.0).unwrap()
+        ]).collect();
+        (self.w.into_vec(),positions,patches)
+    }
 }
 """)
     builder=lower.parents[2]/'plan/src/builder.rs'
     code=builder.read_text()
-    if 'pub fn collection_body' not in code:
-        assert code.count('        let bytes = asm.finish();')==1
-        builder.write_text(code.replace('        let bytes = asm.finish();','''        self.collection_body(asm.finish())
+    if 'pub fn collection_ranges' not in code:
+        builder.write_text(code+"""
+impl PlanBuilder {
+    /// Borrow the current byte pool, including any resumed prefix.
+    pub fn collection_pool(&self) -> &[u8] { &self.plan.code }
+    /// Project the live spans without looking up the submitted body.
+    pub fn collection_ranges(&self) -> Vec<u32> {
+        self.bodies.values().flat_map(|v| [v.offset,v.len]).collect()
     }
-
-    /// Intern the complete body emitted by the typed collection visitor.
-    pub fn collection_body(&mut self, bytes: Vec<u8>) -> Code {'''))
+    /// Apply the offset returned by the K interner.
+    pub fn collection_install(&mut self, code: Code, bytes: Vec<u8>) {
+        let start=code.offset as usize;
+        assert_eq!(code.len as usize,bytes.len());
+        if start==self.plan.code.len() {
+            self.plan.code.to_mut().extend_from_slice(&bytes);
+            assert!(self.bodies.insert(bytes,code).is_none());
+        } else {
+            assert_eq!(&self.plan.code[start..start+bytes.len()],bytes.as_slice());
+        }
+    }
+}
+""")
     def cut(a,b,value):
         nonlocal s
         start=s.index(a)
         end=s.index(b,start)
         s=s[:start]+value+'\n'+s[end:]
     cut('        let tables = self.window_margin_themes','        let mut modes=', '''        let tables=&self.collection_tables();''')
+    s=s.replace('calc, metrics::Column, relative, scale,', 'calc, relative,')
+    cut('        for (host, column) in scale::COLUMNS', '            let mut first=true;', """        for column in 0..5 {
+            let mut name=[0;8];
+            let Some(host)=collection_column(column,self.profile==super::Profile::Terminal,&mut name) else { continue };""")
+    # Keep f64 checks for numbers before the kernel narrows them. A
+    # negative subnormal can otherwise become a permitted signed zero.
+    s=s.replace('    let row = StyleId::MarginTop;', """    if let Some(px) = collection_style(value) {
+        return nonnegative(f64::from(px));
+    }
+    let row = StyleId::MarginTop;""")
     s=s.replace('self.fns.get(name).copied()', 'self.collection_function(name)')
     s=s.replace('self.typed_code(&attr.value, scope, locals)?','self.collection_code(&attr.value, scope, locals)?')
     s=s.replace('let (code, ty) = self.collection_code','let (code, ty, item) = self.collection_code').replace('let item=list_kind(&ty);','')
     cut('        bindings.push(super::prop_row(', '        Ok(())', '''        let mut out=[0;5];
-        assert_eq!(k::cl_col_publish(item,exact_kernel_style::PropId::KeepMounted as u32,code.offset,code.len,collection_document::written(self.collection_generation,attr),&mut out).unwrap(),1);
+        assert_eq!(k::cl_col_publish(item,exact_kernel_style::PropId::KeepMounted as u32,code.offset,code.len,collection_document::written(self.collection_generation,attr),self.collection_generation,self.b.collection_pool(),&mut out).unwrap(),1);
         assert_eq!(out[0],0);
         bindings.push(exact_plan::BindingsRow{kind:exact_plan::BindingKind::Prop,id:out[1] as u16,
             expr:exact_plan::Code{offset:out[2],len:out[3]},written:out[4]!=0});''')

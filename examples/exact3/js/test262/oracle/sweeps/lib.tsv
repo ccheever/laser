@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	7	1	step==1 and (trapped or retired)	false	refused	10	if step==1 and (trapped or retired): return 0
+lib.lsrk	24	1	==	!=	refused	10	return not empty and (phase==0 or phase==3)
+lib.lsrk	53	1	event==1	false	refused	9	if event==1: return t262_put(edit dst:,pos:0,s:b"run")
+lib.lsrk	63	1	==	!=	refused	13	if n==0: return 0xffffffff
+lib.lsrk	64	1	event>=7 and event<=9	true	refused	11	if event>=7 and event<=9:

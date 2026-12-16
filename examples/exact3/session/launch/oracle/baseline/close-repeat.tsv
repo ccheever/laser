@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+close.lsrk	21	1	finish<=as_u64(dst.len)	true	refused	1	if finish<=as_u64(dst.len):
+close.lsrk	21	1	<=	<	refused	2	if finish<=as_u64(dst.len):
+close.lsrk	21	1	finish<=as_u64(dst.len)	false	refused	1	if finish<=as_u64(dst.len):
+close.lsrk	22	1	<	<=	refused	1	for i in 0..<text.len: dst[as_u32(pos)+i]=text[i]
+close.lsrk	28	1	false	true	refused	2	let size=base_digits(bits:n,is_signed:false,edit dst:digits.as_mut_slice())
+close.lsrk	34	1	n==1	true	refused	2	if n==1: return ses_launch_write(edit dst:,pos:end,text:b" edit")
+close.lsrk	34	1	==	!=	refused	0	if n==1: return ses_launch_write(edit dst:,pos:end,text:b" edit")
+close.lsrk	40	1	join	false	refused	1	if join: start=ses_launch_write(edit dst:,pos:,text:b"; ")
+close.lsrk	40	1	join	true	refused	2	if join: start=ses_launch_write(edit dst:,pos:,text:b"; ")
+close.lsrk	50	1	left.refused!=0	true	refused	1	if left.refused!=0:
+close.lsrk	51	1	false	true	refused	1	p=ses_launch_way(edit dst:,pos:p,n:left.refused,join:false)
+close.lsrk	52	1	left.refused==1	true	refused	2	if left.refused==1:
+close.lsrk	52	1	==	!=	refused	1	if left.refused==1:
+close.lsrk	57	1	!=	==	refused	2	if left.unconfirmed!=0:
+close.lsrk	57	1	left.unconfirmed!=0	false	refused	1	if left.unconfirmed!=0:
+close.lsrk	58	1	!=	==	refused	2	p=ses_launch_way(edit dst:,pos:p,n:left.unconfirmed,join:left.refused!=0)
+close.lsrk	60	1	pending!=0	false	refused	1	if pending!=0:
+close.lsrk	60	1	pending!=0	true	refused	2	if pending!=0:
+close.lsrk	63	1	==	!=	refused	1	if left.within%1000==0:
+close.lsrk	63	1	left.within%1000==0	true	refused	1	if left.within%1000==0:
+close.lsrk	76	1	not run_ok	false	refused	2	if not run_ok:
+close.lsrk	76	1	not run_ok	true	refused	1	if not run_ok:
+close.lsrk	76	1	not	(removed)	refused	2	if not run_ok:
+close.lsrk	79	1	not closed_ok	true	refused	2	if not closed_ok:
+close.lsrk	79	1	not	(removed)	refused	2	if not closed_ok:
+close.lsrk	79	1	not closed_ok	false	refused	1	if not closed_ok:
+close.lsrk	82	1	>	>=	refused	2	if left.refused>left.unsaved or left.unconfirmed>left.unsaved-left.refused:
+close.lsrk	82	1	>	>=	refused	1	if left.refused>left.unsaved or left.unconfirmed>left.unsaved-left.refused:
+close.lsrk	82	1	left.refused>left.unsaved or left.unconfirmed>left.unsaved-left.refused	false	refused	1	if left.refused>left.unsaved or left.unconfirmed>left.unsaved-left.refused:
+close.lsrk	85	1	!=	==	refused	2	if left.unsaved!=0:
+close.lsrk	85	1	left.unsaved!=0	true	refused	1	if left.unsaved!=0:
+close.lsrk	85	1	left.unsaved!=0	false	refused	1	if left.unsaved!=0:
+close.lsrk	90	1	left.replies!=0	false	refused	2	if left.replies!=0:
+close.lsrk	90	1	!=	==	refused	2	if left.replies!=0:
+close.lsrk	90	1	left.replies!=0	true	refused	2	if left.replies!=0:
+close.lsrk	92	1	left.replies==1	true	refused	2	if left.replies==1:
+close.lsrk	92	1	==	!=	refused	2	if left.replies==1:
+close.lsrk	98	1	left.store!=0	true	refused	3	if left.store!=0:
+close.lsrk	98	1	!=	==	refused	1	if left.store!=0:
+close.lsrk	98	1	left.store!=0	false	refused	1	if left.store!=0:

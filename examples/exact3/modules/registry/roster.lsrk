@@ -1,0 +1,68 @@
+// The order here is observable. The sorted manifest retains the original
+// tier and wave by using the source index, even after sorting by id.
+const MR_COUNT: u32=13
+
+fn mr_package(i: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if i==0: return as_i64(wv_schema(edit dst:))
+	if i==1: return nt_schema(edit dst:)
+	if i==2: return as_i64(au_schema(edit dst:))
+	if i==3: return oa_schema(edit dst:)
+	if i==4: return si_schema(edit dst:)
+	if i==5: return as_i64(la_schema(edit dst:))
+	if i==6: return med_schema(edit dst:)
+	if i==7: return ph_schema(edit dst:)
+	if i==8: return as_i64(bg_schema(edit dst:))
+	if i==9: return as_i64(clip_schema(edit dst:))
+	if i==10: return dev_schema(edit dst:)
+	if i==11: return as_i64(ls_schema(edit dst:))
+	return as_i64(kb_schema(edit dst:))
+
+fn mr_tags(i: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var tier: u32=0
+	var wave: u32=0
+	if i==11: tier=1
+	if i==12: wave=1
+	if not ms_integer(tag: 2, value: tier, edit dst:, edit n:): return false
+	return ms_integer(tag: 2, value: wave, edit dst:, edit n:)
+
+fn mr_collect(tags: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var json: FixedArray[u8,16384]=fixed_new()
+	var work: FixedArray[u8,65536]=fixed_new()
+	var n: u32=0
+	if not ms_open(tag: 6, edit dst:, edit n:): return -1
+	json[0]=27
+	for i in 0..<MR_COUNT:
+		let start=n
+		if tags:
+			if not ms_open(tag: 7, edit dst:, edit n:): return -1
+			if not mr_tags(i:, edit dst:, edit n:): return -1
+		let size=mr_package(i:, edit dst: json.as_mut_slice().tail_mut(1))
+		if size<=0 or size>=as_i64(json.len): return -2
+		let count=ms_materialize(s: json.as_slice().take(as_u32(size)+1), edit work: work.as_mut_slice(), edit dst: dst.tail_mut(n))
+		if count<0: return count
+		n+=as_u32(count)
+		if tags:
+			let close=ms_close(edit dst:, start:, n:)
+	let done=ms_close(edit dst:, start: 0, n:)
+	return as_i64(n)
+
+@export_abi
+pub fn mr_roster(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return mr_collect(tags: true, edit dst:)
+
+@export_abi
+pub fn mr_schemas(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return mr_collect(tags: false, edit dst:)
+
+@export_abi
+pub fn mr_support(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var rows: FixedArray[u8,131072]=fixed_new()
+	let size=mr_schemas(edit dst: rows.as_mut_slice())
+	if size<0: return size
+	return ms_host_support_table_generate(s: rows.as_slice().take(as_u32(size)), edit dst:)

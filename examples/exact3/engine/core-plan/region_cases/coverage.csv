@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-plan/src/tests.rs,1072,test,untouched,0,,Pending provider replay
-engine/core-plan/tests/expressions.rs,101,test,untouched,0,,Pending provider replay
-engine/core-plan/tests/fixtures/row_slots.rs,85,test,untouched,0,,Pending provider replay
-engine/core-plan/tests/nan_bits.rs,183,test,untouched,0,,Pending provider replay
-engine/core-plan/tests/regions.rs,1378,test,untouched,0,,Pending provider replay
-engine/core-plan/tests/row_slots.rs,290,test,untouched,0,,Pending provider replay
-engine/core-plan/tests/traps.rs,594,test,untouched,0,,Pending provider replay
+engine/core-plan/src/tests.rs,1072,test,replayed,1,oracle/steps.lsrk,17 native tests including the K catalogue ROLES constant. 14 distinct lowered bodies. Rust inspection and scene checks remain
+engine/core-plan/tests/expressions.rs,101,test,replayed,1,oracle/division.lsrk;oracle/steps.lsrk,4 native tests. 16 distinct lowered bodies and 18 numeric turns. Rust supplies the mounted reader
+engine/core-plan/tests/fixtures/row_slots.rs,85,test,replayed,1,oracle/steps.lsrk,224 fixture programs plus 56 type-edited plans run via row_slots. Rust owns expansion and compilation
+engine/core-plan/tests/nan_bits.rs,183,test,replayed,1,oracle/nan.lsrk;oracle/steps.lsrk,6 native cases including debug assertions. 3 distinct lowered bodies and 256 retained-bit inputs. Rust supplies row and wire inspection
+engine/core-plan/tests/regions.rs,1378,test,replayed,1,oracle/steps.lsrk,34 native tests with 163 admission replies and 41 distinct lowered bodies. Rust still inspects plans and renders
+engine/core-plan/tests/row_slots.rs,290,test,replayed,1,oracle/steps.lsrk,3 native tests with 287 runs including 44 refused mounts and 91 distinct lowered bodies. Rust owns the reference and row orchestration
+engine/core-plan/tests/traps.rs,594,test,replayed,1,oracle/steps.lsrk,9 native tests with 669245 evaluator calls and 117 distinct lowered bodies. Rust supplies Scope loans

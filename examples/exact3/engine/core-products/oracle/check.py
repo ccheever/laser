@@ -61,6 +61,7 @@ def libraries(*pkgs,release=True,extra=()):
 
 def compile_rs(path,libs,names,output='compare',level=2,extra=()):
     flags=[]
+    if any('/release/' in libs[n] for n in names): flags+=['-Cpanic=abort']
     for n in names: flags+=['--extern',n+'='+libs[n]]
     run(level,'rustc','--edition=2021','-O',path,'-L','dependency=deps','-L','native=.',
         '-lstatic=port',*flags,*extra,'-o',output)
@@ -89,6 +90,8 @@ def compare(libs,names,extra=(),path=None,filter_lines=None):
     try: run(2,'./compare','compare',negative=True)
     finally: del env['SKIP_K']
 
+exec((here/'products.py').read_text(),globals())
+
 def main():
     for f in (root/'vendor/base').glob('**/*.lsrk'):
         src=base/'base/snapshot/007'/f.relative_to(root/'vendor/base')
@@ -105,6 +108,9 @@ def main():
     if mode=='k': return
     ev['rustc']=run(2,'rustc','--version',cwd=rust).strip()
     assert ev['rustc'].startswith('rustc 1.100.1 ')
+    if mode=='live':
+        exec((root/'oracle/live.py').read_text(),globals())
+        return
     exec((root/'oracle/run.py').read_text(),globals())
     if mode=='bench': return
     vectors=(root/'oracle/vectors.lsrk').read_text()

@@ -45,10 +45,11 @@
         #[cfg(test)]
         let max_bucket=registry[0] as usize;
         Self {
-            keys,table,links,
+            keys,links,
             cache:vec![0;2*thunks.len()],
             stack:vec![0;4*MAX_SHARED_DEPTH+1],
-            types:Vec::new(),receipts:vec![0;thunks.len()],owners,
+            types:Vec::new(),receipts:vec![0;thunks.len()],
+            published:vec![0;6*thunks.len()],arm_regions:Vec::new(),region_parents:Vec::new(),
             parents:ex.instances.iter().map(|i|i.parent.unwrap_or(u32::MAX)).collect(),
             thunks,
             svg_fold:SvgFold::default(),

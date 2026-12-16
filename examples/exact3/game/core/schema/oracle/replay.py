@@ -111,11 +111,18 @@ def metadata_test(v):
     mode,name,short,declared,unit,value,n,m,content,x,y,z,w,flag,outer,inner=v
     expected=[s.replace('-','') for s in [x,y,z,w]]
     lengths=[len(''.join(expected[:i]))//2 for i in [1,2,3]]
-    return ['var page: FixedArray[u8, 128]=fixed_new()',
-        f'let r=gc_resource_entry_of(mode: {mode}, name: {literal(name)}, short_name: {literal(short)}, declared: {literal(declared)}, units: {literal(unit)}, value: {literal(value)}, has_default: {str(value!="-").lower()}, outer: {n}, inner: {m}, edit page: page.as_mut_slice())',
+    root=0 if declared=='-' else 4
+    return (array('kinds',[root,0,2,2,0],'u32')+array('counts',[2,0,0,0,0],'u32')
+        +array('children',[1,0,3,4,0],'u32')+array('limits',[0,0,n,m,0],'u32')+[
+        'var caps: FixedArray[u32, 2]=fixed_new()',
+        'caps[0]=4294967295','caps[1]=4294967295',
+        'let count=gc_schema_caps(kinds: kinds.as_slice(), limits: limits.as_slice(), children: children.as_slice(), counts: counts.as_slice(), field: 1, edit dst: caps.as_mut_slice())',
+        f'if count!={2 if root else 0}: return false',
+        'var page: FixedArray[u8, 128]=fixed_new()',
+        f'let r=gc_resource_entry_of(mode: {mode}, name: {literal(name)}, short_name: {literal(short)}, declared: {literal(declared)}, units: {literal(unit)}, value: {literal(value)}, has_default: {str(value!="-").lower()}, outer: caps[0], inner: caps[1], edit page: page.as_mut_slice())',
         f'if r.content!={content} or r.defaulted!={flag} or r.outer!={outer} or r.inner!={inner}: return false',
         f'if r.short_end!={lengths[0]} or r.name_end!={lengths[1]} or r.unit_end!={lengths[2]}: return false',
-        f'return gc_schema_bytes(got: page.as_slice(), expected: {literal("".join(expected))}, count: r.end)']
+        f'return gc_schema_bytes(got: page.as_slice(), expected: {literal("".join(expected))}, count: r.end)'])
 
 def path_test(v):
     header,names,a,b,left,right,path,depth=v
@@ -132,7 +139,11 @@ def path_test(v):
         f'if not gc_schema_bytes(got: r.as_slice(), expected: {literal(right)}, count: y.written): return false',
         'let all=keys.as_slice()',
         'let n=gd_path_names(nodes: nodes.as_slice(), names:, path: all.take(depth), edit dst: text.as_mut_slice())',
-        f'return gc_schema_bytes(got: text.as_slice(), expected: {literal(path)}, count: n)']
+        f'if not gc_schema_bytes(got: text.as_slice(), expected: {literal(path)}, count: n): return false',
+        'var graph: FixedArray[u64, 1024]=fixed_new()','var labels: FixedArray[u8, 128]=fixed_new()',
+        'var result: FixedArray[u8, 64]=fixed_new()',
+        f'let written=gc_schema_retained(wire: {literal(header)}, names:, pool: {literal(a+b)}, split: {len(a)//2}, edit words: graph.as_mut_slice(), edit labels: labels.as_mut_slice(), edit dst: result.as_mut_slice())',
+        f'return gc_schema_bytes(got: result.as_slice(), expected: {literal(path)}, count: written)']
 
 def evolve_test(v):
     old,new,src,defaults,code,ty,tag,answer=v

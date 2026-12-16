@@ -28,7 +28,7 @@ big-endian length prefixes. The cases include a block-crossing name and
 partitions whose unframed bytes coincide. The location adapter validates
 UTF-8 and lends a word arena. Store mutations stay with the store.
 
-[observed] The vendor directory records base snapshot 006 (fields, number,
+[observed] The vendor directory records base snapshot 007 (fields, number,
 text, radix, pull, ignore and JSON), the collection remedies, location store and URL,
 manifest string quoting and store/operation SHA-256. The joined build
 normalizes indentation. wire.lsrk, codec.lsrk, drawing.lsrk and
@@ -38,6 +38,64 @@ The adapter forwards serde primitives, keys and enum choices to the
 selected Rust format. Most lib.rs derives still require the caller's
 generic Rust visitor. An arbitrary F or A on Turn can implement its own
 serialization, default and equality outside this crate.
+
+## Compiler updates 6 and 7
+
+[observed] At integration commit 549c1a092f the full pre-change check ran
+on 335a4d45. The baseline passed 460 full and 183 standalone tests per
+execution path. Lean approved 2,923 of 3,923 sites on each API target and
+177 of 219 on the matrix. The adapter refused 75 bypasses across 63
+exports. Snapshot 007 changed the TOML library outside this vendor set.
+The seven checked inputs were byte-identical to 006.
+
+[observed] The compiler advanced during the work. I merged the local
+integration branch again and used a fixed copy of 3214567e and its Lean
+checker on the clean export of 0633b3febc. Shared clock fields and serial
+state, inventory and receiver rows now have one declaration per type.
+The native graph tests passed 2, 13 and 2 cases respectively. The joined
+suite includes these same 17 cases, so totals below count them once.
+Private types and non-sibling vendored code still use the joined build.
+
+[observed] Clock input now crosses the adapter as generic format events.
+K records keys, handles duplicates and chooses the untagged form. The
+clock generator checks the Cartesian product of nine edge inputs before
+randomizing both positions. It compares the ingress complement, pair
+presence and observed bits. The viewport oracle changes each of 48
+float slots independently with nine bit patterns and compares validation,
+projection, region and segment results against Rust. Runtime diagnostics
+use immutable K message storage. Rust cannot evaluate the seven foreign
+calls during constant evaluation. Generic serde outside the clock still
+requires the Rust visitor or serializer.
+
+[observed] Inventory rows and family counts are local numeric arrays
+lent to a K summary function. A mixed family contributes zero sites.
+The 38 real rows have 18 carried, eight interface, zero refused and
+12 absent rows. The original Rust summary reports 128 fully covered
+sites. Twelve synthetic tables test status and prefix boundaries. K
+also compares direct and forwarded receiver names for eight configurations
+and 48 synthetic declaration sets. The discovery of enabled declarations
+still belongs to Rust. Compiler tests also use Rust to resolve dependency
+paths and inspect diagnostics. The little-endian unit fingerprint now
+comes from K and matches the original helper.
+
+[observed] K selects the first absent field in generic drawing and image
+maps and routes oversized store batches. Reply and drawing adapters lend
+a generated counter record for a single checked edit. The image fixture
+tests all 64 combinations of session, revision, generation, taken state,
+operation and host result against the original Rust methods with a
+producer double. K checks the verdict, producer call and remaining
+flight state. Additional fixture cases cover styled measurements and
+the write, release and cancellation predicate on private turns.
+
+[observed] Thirteen changed files were swept on 3214567e. Of 441 edits,
+422 failed tests and 19 were equivalent. The remaining 24 files keep
+920 edits at 91ed8193 with 904 refusals and 16 equivalent edits. The
+combined 37-file result has zero timeouts. The inventory prefix,
+missing stamp, short output, trailing content, invalid key and detail
+tag cases were added after the first sweep. The two additional private
+range tests run with wire and collection mutations. An independent run
+of the 255 direct tests plus those two passed in native optimized,
+checked, Pilot and Wasm builds.
 
 ## Evidence and limits
 
@@ -60,8 +118,8 @@ and scoped batch operations. Stock Rust answers boundary cases.
 The harness checks unmodified test and receiver trees after restoring
 the overlay. The dependent and API tests execute the native K library.
 
-[observed] The issuer requests an exclusive lock, fresh entropy and
-publication or release in order. K uses SipHash-1-3 for the std path,
+[observed] The host synchronizes serial reservation and supplies
+fresh entropy on a new construction. K uses SipHash-1-3 for the std path,
 with separate zero-key hash comparisons. The no_std path uses a salt and
 serial. Generation checks compare range, reuse and freshness across
 10,000 generations and two children. Random outputs cannot be compared
@@ -69,17 +127,18 @@ bit for bit across processes. This sample cannot prove global uniqueness.
 The drawing serial has its own lock and explicit exhaustion refusal.
 
 [observed] Native -O3, ASan/UBSan with forced checks, Pilot and Wasm
-each passed 460 tests. There were 284 frame chunks, 107 direct K checks,
+each passed 608 tests. There were 284 frame chunks, 255 direct K checks,
 68 matrix vectors and one matrix boundary test. The standalone K
-build passed 183 checks with RUST_TREE, LANE_ROOT and KPORT unset.
+build passed 331 checks with RUST_TREE, LANE_ROOT and KPORT unset.
 It replays seven compact sample chunks in place of the full log.
-Lean approved 2,923 of 3,923 sites for each API target, leaving 1,000
-runtime checks. The standalone run produced the same counts. The replay Wasm build approved 3,398 of 4,591 and
-the separate matrix builds approved 177 of 219.
+Lean approved 3,480 of 4,517 sites for each API target, leaving 1,037
+runtime checks. The standalone run produced the same counts. The replay Wasm build approved 3,955 of 5,185 and
+the separate matrix builds approved 178 of 219.
 Native comparisons matched 10,009 readings, 3,072 verdict and access
-count cases and 20,000 viewport cases. The sweep varies six identity
+count cases, two million clock forms, 432 viewport field combinations
+and 20,000 randomized viewport cases. The sweep varies six identity
 and authority faults, three classes, two doors, four outcomes and two
-window sizes. All 82 API mutations and three matrix edits produced a
+window sizes. All 92 API mutations and three matrix edits produced a
 failing K test. The reduced mutation corpus keeps two requests per method,
 six examples of frequent operations and six per issue class and ticket
 equality combination, subject to availability.
@@ -165,7 +224,7 @@ strings. K compares them, with Rust still responsible for constructing
 and formatting the actual scene. The helper tests also cover fixed
 measurement, response bodies and output capacities.
 
-## Independent rerun
+## Earlier independent rerun on 91ed8193
 
 [observed] The pinned compiler is 91ed8193. The reference and the
 scratch overlay both use rustc 1.100.1. The two reported silent
@@ -216,7 +275,29 @@ compiler work. Each changed function and its transitive callers get a
 distinct name. The runner requires an attributed failure and falls
 back to an isolated variant when a batch cannot supply it.
 
-## Integration evidence
+## Integration and repository checks on 3214567e
+
+[observed] The clean export used rustc 1.100.1. File hashes and
+modification times were unchanged by check.sh k, check.sh and the
+benchmark. The harness reported 70 default and 108 selected tests, plus
+41 tests in exact-engine-worker. All 103 collection answers, 28 wire
+answers and 62 image batches matched. Across six modes all 85 skipped
+calls to the 69 production exports were detected. For 81 the output
+or status changed. The missing return marker detected the remaining
+four. Both Cargo profiles also checked eleven native function entries.
+The two independent Cargo bypasses failed as required.
+
+[observed] The repository's combined npm run check timed out during
+the cap tests. Three runs reported 60.05, 60.18 and 60.07 seconds.
+Using an empty template directory for the disposable Git repos also
+timed out after 62.24 seconds. The script reported four failed checks
+including the timeout, with no budget left for issues and references.
+Separate runs passed the seven budget categories, 22 cap cases, issue
+format and 2,288 references in 337 LLP documents across 58,260 files.
+The timed gate remains open. Testing was on Linux x86-64. There is no
+macOS arm64 result.
+
+## Earlier integration evidence on 91ed8193
 
 [observed] The clean Git export ran the default gate and standalone
 K check on Linux x86-64. Crate manifests of file hashes and modification
@@ -238,7 +319,7 @@ work, so those rows stay at rung 2. The nine test replays and the five partial
 test fixtures also stay at rung 2. The compiler probes in borrowing.rs
 and inventory.rs are untouched. No macOS arm64 run was available.
 
-## Repository gate
+## Earlier repository gate on 91ed8193
 
 [observed] npm run check repeatedly timed out on this shared host.
 The final attempt reported "Gate exceeded its 60-second budget" and
@@ -248,7 +329,7 @@ individually passed the budgets, all 22 caps tests, issue format and
 2,089 references in 310 LLP documents across 47,005 files. The timed
 gate remains a failure.
 
-## Authoring friction
+## Earlier authoring friction
 
 [observed] Pin 91ed8193 accepts public records made of fixed-width
 integers. Geometry uses floats. Authority uses private checked records.
@@ -340,13 +421,11 @@ counts, with no measurement of process RSS or compiler stack spills.
 
 ~~~
 arrival_ingress samples_ns elements=1048576 input_bytes=32768 result_bytes=8 heap_bytes_in_loop=0
-pair=0 rust=4352908 k=2859679 rust_repeat=4315108 sum=2899414331082552320
-pair=1 rust=3272185 k=3221430 rust_repeat=3288366 sum=2899414331082552320
-pair=2 rust=3305929 k=1979072 rust_repeat=3203517 sum=2899414331082552320
+pair=0 rust=3759802 k=2344731 rust_repeat=3479626 sum=2899414331082552320
+pair=1 rust=3728343 k=2896849 rust_repeat=3525902 sum=2899414331082552320
+pair=2 rust=3745245 k=2925773 rust_repeat=3630179 sum=2899414331082552320
 ~~~
 
-The paired change in elapsed time for K relative to Rust had
-median -34.3% and range -40.1% to -1.6%. The second Rust traversal relative to
-the first had median -0.9% and range -3.1% to +0.5%. These measurements describe
-one small workload on a shared machine. They do not estimate whole-engine
-performance.
+The median paired time change for K relative to Rust was -22.3% (range -37.6% to -21.9%).
+A second Rust traversal relative to the first gave -5.4% (range -7.5% to -3.1%).
+These results describe one small workload on a shared host.

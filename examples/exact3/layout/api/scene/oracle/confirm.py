@@ -39,11 +39,15 @@ def confirm(file, survivors, env, jobs, timeout):
     found = candidates(file, survivors)
     tmp = Path(tempfile.mkdtemp(prefix="confirm-", dir=env.get("TMPDIR")))
     skip = shutil.ignore_patterns("target", ".git", "laser-cache", "node_modules")
+    # Freeze the tests once, so an edit during a long run cannot change
+    # what later mutants are checked against.
+    frozen = tmp / "frozen"
+    shutil.copytree(".", frozen, symlinks=True, ignore=skip)
 
     def one(item):
         i, (key, text) = item
         d = tmp / f"m{i}"
-        shutil.copytree(".", d, symlinks=True, ignore=skip)
+        shutil.copytree(frozen, d, symlinks=True)
         (d / file).write_text(text)
         p = subprocess.Popen(["python3", "-B", "oracle/fault.py", file.stem], cwd=d,
                              env=dict(env, SCENE_FULL="1"), stdout=subprocess.DEVNULL,
