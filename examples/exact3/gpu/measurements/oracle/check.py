@@ -1,7 +1,7 @@
 """Build committed K independently. Regenerate test inputs only for comparison."""
 import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
-import traces, faults, sweep, fixtures, arms, integration, harvest, lzma
+import controls, generated, provenance, traces, faults, sweep, fixtures, arms, integration, harvest, lzma
 env = os.environ
 target = Path(env["CARGO_TARGET_DIR"]).resolve()
 work = target / "gpu-measurements"
@@ -36,7 +36,8 @@ def run(*args, reject=False, cwd=None, observe=False):
 def join():
     return "".join(re.sub(r"(?m)^from .*\n","",Path(f).read_text()).replace("pub record ","record ")+"\n"
                    for f in Path("order").read_text().split())
-raw = join() + Path("wide.lsrk").read_text()
+pages=Path("pages.lsrk").read_text().replace("pub record ","record ")
+raw = join() + pages + Path("wide.lsrk").read_text() + Path("admit.lsrk").read_text()
 
 def build():
     src.write_text(raw)
@@ -109,7 +110,8 @@ def main():
     if mode==["bench"]:
         bench()
         return
-    run("python3","../../base/refresh.py","vendor/base")
+    report["base"]=run("python3","../../base/refresh.py","vendor/base").strip().replace(str(Path.cwd())+"/","")
+    print(report["base"],flush=True)
     v=json.loads(run(laser,"verify",src,"--lean","--json"))
     assert v["ok"] and v["lean_certify_ok"]
     n=v["lean_approved_sites"]
@@ -130,12 +132,13 @@ def main():
     t=json.loads(run(laser,"test",test,"--json"))
     assert t["ok"] and t["passed"]==data.count("pub fn test_")>0
     assert [e["status"] for e in t["entries"]]==["complete"]
+    assert [x["name"] for x in t["entries"][0]["tests"]]==re.findall(r"^pub fn (test_\w+)\(",data,re.M)
     assert set(t["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     section.update(tests=t["passed"],arms=t["arms"])
     mutant=work/"mutant.lsrk"
     mutant.write_text(raw.replace("pair.native>limit","pair.native>=limit")+data)
     bad=json.loads(run(laser,"test",mutant,"--json",reject=True))
-    assert bad["failed"]>0
+    assert bad["failed"]>0 and [e["status"] for e in bad["entries"]]==["complete"] and bad["fuel_exhausted"]==0
     section["threshold_equality_mutant_failures"]=bad["failed"]
     shutil.copyfile("oracle/wide.rs",work/"wide.rs")
     run("rustc","-Awarnings","--edition=2024","-O",work/"wide.rs","-o",work/"wide")
@@ -146,12 +149,19 @@ def main():
     gpu,flags,samples=fixtures.reference(ref,work,run)
     assert samples==Path("oracle/samples.lsrk").read_text()
     section["samples"]=arms.replay(work/"sample_tests.lsrk",fixture.read_text()+samples,run)
-    section["sessions"]=arms.replay(work/"sessions.lsrk",fixture.read_text()+Path("oracle/session_tests.lsrk").read_text(),run)
+    section["sessions"]=arms.replay(work/"sessions.lsrk",fixture.read_text()+Path("oracle/session_tests.lsrk").read_text()+Path("oracle/overflow.lsrk").read_text(),run)
+    generated.prepare(ref,work,abi)
+    shutil.copyfile("oracle/diagnostics.rs",work/"diagnostics.rs")
+    run("rustc","--edition=2024","-Awarnings","-Coverflow-checks=yes",work/"diagnostics.rs","-o",work/"diagnostics")
+    errors=run(work/"diagnostics")
+    assert errors==Path("oracle/diagnostics.lsrk").read_text()
+    section["admit"]=arms.replay(work/"api.lsrk",join()+pages+Path("oracle/rows.lsrk").read_text()+Path("oracle/pages.lsrk").read_text()+Path("admit.lsrk").read_text()+Path("oracle/api.lsrk").read_text()+errors,run)
     section["scripts"]=traces.check(work,run)
     section["mutations"]={name:faults.suite(work,run,name) for name in ("judge","fixture")}
     env["GM_ABI"]=str(abi/"measure.rs")
     shutil.copyfile("oracle/fuzz.rs",work/"fuzz.rs")
     run("rustc","--edition=2024","-Awarnings","-O",work/"fuzz.rs","-Lnative="+str(abi),"-lstatic=measure","-o",work/"fuzz")
+    section["generated"]=generated.trials(ref,work,abi,run,1000000)
     section["random_records"]=int(run(work/"fuzz"))
     assert section["random_records"]==1000000
     run("rustc",*flags,"-O","oracle/wire.rs",*link,"-o",work/"wire")
@@ -169,12 +179,16 @@ def main():
     assert section["stock_examples"]==section["adapter_examples"]
     section["integration"]=integration.integrate(ref,work,abi,run)
     section["adapter_bypass_failures"]=integration.bypass(ref,work,abi,run)
+    judge_flags=["-Coverflow-checks=yes","--cfg","gm_checked","-Lnative="+str(abi),"-lstatic=measure"]
+    section["entry_controls"]=[
+        controls.checker(ref,work,abi,["--edition=2024","-Awarnings"],judge_flags,run,False),
+        controls.checker(ref,work,abi,flags,link,run,True)]
     section=report["wasm32"]={}
     wasm=work/"measure.wasm"
     run(laser,"build",test,"--target=wasm32","--release","--lean","-o",wasm)
     section["tests"]=int(run("node","oracle/wasm.js",wasm).split()[-1])
     assert section["tests"]==t["passed"]
-    for name,key in [("sample_tests","samples"),("sessions","sessions"),("wide_test","wide"),("edges","boundaries"),("traces","scripts")]:
+    for name,key in [("sample_tests","samples"),("sessions","sessions"),("wide_test","wide"),("edges","boundaries"),("traces","scripts"),("api","admit")]:
         wasm=work/(name+".wasm")
         run(laser,"build",work/(name+".lsrk"),"--target=wasm32","--release","--lean","--wasm-ld-arg=-zstack-size=4194304","-o",wasm)
         section[name]=int(run("node","oracle/wasm.js",wasm).split()[-1])
@@ -184,8 +198,9 @@ def main():
     save(report)
 def save(report):
     data=report["rung2"]
-    data["total_tests"]=data["tests"]+sum(data[key]["tests"] for key in ("samples","sessions","wide","boundaries","scripts","frames","reports"))
+    data["total_tests"]=data["tests"]+sum(data[key]["tests"] for key in ("samples","sessions","wide","boundaries","scripts","frames","reports","admit"))
     data["mutation_refusals"]=1+sum(map(len,data["mutations"].values()))
+    data["sample_provenance"]=provenance.verify(report["compiler_pin"])
     data["sweep"]={"command":"./check.sh sweep","seed":17,"max_per_file":3,"initial_log":"oracle/kmutate.tsv","equivalent":"mutation-survivors.tsv"}
     for key in ("stock_examples","adapter_examples"):
         observed=report["rung3"][key].get("bake_measurements",{})

@@ -42,17 +42,30 @@ the record domain. The final ABI splits both u128 values into high and low
 words. Four base-2^32 limbs suffice for the scaled low product, and the
 carry selects checked overflow. The 41 wide vectors include checked and
 wrapping modes, ties, a zero denominator and the top of the u128 range.
-The host selects checked arithmetic in debug builds. Rust configurations
-that independently override arithmetic checks are outside the comparison.
+The driver follows overflow-checks explicitly. It runs both choices with
+debug assertions set to the opposite value.
 A committed Unicode transition table represents the pinned standard
 library's string Debug escape set. The check regenerates this property for
 every scalar. The K formatter performs the escaping itself.
 
-[observed] gm_readings returns classified errors and the failed byte span.
-The launch parts assertion carries its original line. Some other malformed
-inputs return the failed line through the adapter where Rust reports a
-parse, indexing or assertion diagnostic. Rejection is checked independently
-from the exact payload. This leaves admission partial.
+[observed] gm_readings returns a status and the first failed byte span.
+The new gm_admit entry replays that line in Rust evaluation order. For
+example, an unqualified load can win over an unknown mode, and number
+parsing precedes a triple length error. Thirty Rust-generated panic
+payloads include unwrapped parse failures, range errors, abbreviated
+scientific notation, signed zero, bounds, duplicates and invalid bars.
+The adapter forwards the payload. K also projects the Vulkan pairs,
+combines three reports, computes work and filters threshold batches.
+
+[observed] A second generator calls the six public record functions in
+both trees. It compares panic strings, arrays and named report sections
+separately, preserving the bits of every returned time. The primary run
+uses a million generated records plus six long inputs per entry. Its byte
+mutation pass checks UTF-8 acceptance against str::from_utf8. The three
+float arguments take all combinations of a ten-value domain that includes
+both zeros, the least subnormal, both infinities, NaN and f64::MAX.
+The secondary run reverses the overflow and debug settings. Evidence
+arguments with embedded line breaks run directly through row and work.
 
 ## Recordings and host requests
 
@@ -61,7 +74,8 @@ helpers would otherwise collide. The second join vendors the existing GPU
 device schema, lifecycle, shader and wire helpers, web fixture frame builder,
 manifest reader and record codecs, and base snapshot 007. K constructs
 recordings directly, packs the two sets of fixed registration fields and
-splices in the three caller-controlled fields. The Rust test workspace
+places the caller digest. The ABI moves opaque compiler and library fields
+without concatenating them into a u32 buffer. The Rust test workspace
 exposes the manifest library's private structural reader and writer for
 marshalling. The public validating loader would reject intentionally
 unsealed constructor inputs. Neither registration calls a bake.
@@ -72,7 +86,8 @@ counts exact RGBA values and chooses the timeout boundary. The host owns
 device resources, byte buffers, actual clocks and sleeping. The portable
 tests supply clock values directly. The native host compares panic versus
 success, poll and submit counts, encoded frame hashes and final bytes. It
-does not compare panic strings or require identical wall times. Sorting
+compares arithmetic panic strings and serial values after a caught unwind.
+It compares device errors by outcome and trace, and leaves wall times free. Sorting
 uses a local heap over total-order bit keys. The median arithmetic follows
 K float semantics for NaNs.
 
@@ -113,12 +128,28 @@ The samples are deliberately limited and are not an exhaustive mutation
 audit. The fixed suite seeds one fault per copied call path and demands
 each named case fail. An initial cycle comparison mutation needed an exact
 tie. A short words loan needed a sufficiently large text buffer to isolate
-the refusal. Both controls now fail for the seeded changes. Discarding
-gm_judge's status in a disposable adapter failed two original tests.
+the refusal. Both controls now fail for the seeded changes. The disposable judge
+adapter discards the compact finding list as an additional negative control.
 
-[observed] The 447 three-build cases comprise 74 threshold cases, 134
+[observed] Each public adapter entry has an independent stock substitution
+build. The harness checks ordinary equality, then perturbs a K result or
+supplies an alternative valid K recording and requires a changed result.
+For pure functions the mutant can call through to K and discard its answer.
+For stateful entries it returns through stock directly, avoiding duplicate
+device calls. The control checks compile status separately from refusal.
+Each of the two manifest modules gets its own build.
+
+[observed] The Update 7 sweep touched only admit, pages, evidence and
+sessions. An initial changed conjunction in the debug formatter survived
+until the oracle supplied multi-digit scientific mantissas. An exact-size
+page loan caught the strict capacity mutation. The initial logs were kept.
+The final three samples in each changed file were refused. Archived samples
+are identified by pin and input hashes, separately from fixed controls.
+
+[observed] The 485 three-build cases comprise 74 threshold cases, 134
 frame results, 134 report groups, 41 wide-count cases, 10 boundary tests,
-27 fixture cases, seven private session cases and 20 scripted traces.
+27 fixture cases, eight session cases, 37 API and boundary cases and
+20 scripted traces.
 In the host comparison, the original and replacement receive identical
 poll batches. The portable replay compares success, submissions and polls
 and checks publication tokens. The native replay additionally hashes
@@ -138,7 +169,7 @@ it limbs resolved "expected parameter name; found `out`".
 "stack frame size (262208) exceeds limit (65536) in 'laser_test_pixels'".
 The 256 by 256 RGBA oracle alone holds 262144 bytes. The runner supplies
 `--wasm-ld-arg=-zstack-size=4194304` for the auxiliary Wasm suites.
-All 179 selected Wasm cases passed in Node. The two large record suites
+All 217 selected Wasm cases passed in Node. The two large record suites
 run on the native and Pilot arms. The host harness is native only.
 
 ## Repository gate

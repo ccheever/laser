@@ -1,0 +1,96 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "admission.lsrk": {
+      "log": "oracle/kmutate.tsv",
+      "sha256": "e7412fabe773b4da35e171a6301d01daac6eda0f50a703f5e2077e9fd305eb3c",
+      "results_sha256": "796c187bf7f2bc9392ff08897b07cc56c5ab6700c04642c3be42d32ef5a936ca",
+      "refused": 2,
+      "sampled": 3
+    },
+    "cores.lsrk": {
+      "log": "oracle/kmutate.tsv",
+      "sha256": "42a1d8bcfc5d6c2f05ab94b575a5e8a23538ca490ba6c0328e86ad2131234001",
+      "results_sha256": "c10751881f3eee379b597907648abcfc0a0d836a4e199b9314eaf37e2a5c554a",
+      "refused": 2,
+      "sampled": 3
+    },
+    "evidence.lsrk": {
+      "log": "oracle/kmutate-update7.tsv",
+      "sha256": "064d27fc4dad4a394209ceb2282b1b8b90243189409221914718603babfc4aa1",
+      "results_sha256": "fd411403c96ae1986f3d9f4287a58f51247cb72527682a5c4a621410a701be18",
+      "refused": 3,
+      "sampled": 3
+    },
+    "frame_bar.lsrk": {
+      "log": "oracle/kmutate.tsv",
+      "sha256": "d18ed900ff967903b3a4753a3648926f147fdcc803cb0546c2983f7ec82e34cd",
+      "results_sha256": "5f73140d9cb014531d3903e78264cf1a87db6c5730a82cd74276bc17b7fff47e",
+      "refused": 2,
+      "sampled": 3
+    },
+    "manifests.lsrk": {
+      "log": "oracle/kmutate.tsv",
+      "sha256": "d18bddee1c067ee46b6d178ddb0b31acfffc82259079bcc0a36209136c956b4f",
+      "results_sha256": "96c6225cb153a6b6652f20df761d34225669c677d38fc696abf14ea325212433",
+      "refused": 2,
+      "sampled": 3
+    },
+    "pipelines.lsrk": {
+      "log": "oracle/kmutate.tsv",
+      "sha256": "ce47b6c946b42e06f2f7a8e0031351f119a9afdcc4d6bb072f17db8e456f78f6",
+      "results_sha256": "7a3ea6a34a9832bd5066b1485050a5aa39ffe1d6c6d8f22a916e4aac3fa3536d",
+      "refused": 3,
+      "sampled": 3
+    },
+    "reasons.lsrk": {
+      "log": "oracle/kmutate.tsv",
+      "sha256": "2bfe20286d36831ca19e5adbb498e2cf2e22c6bc737bc8311f78bb27e29ab620",
+      "results_sha256": "be329189a3ac9cf5a2d75606cdf63de0065684b293a260c4db439db5064380f1",
+      "refused": 3,
+      "sampled": 3
+    },
+    "recordings.lsrk": {
+      "log": "oracle/kmutate.tsv",
+      "sha256": "ce5b60ea730edded8913438081e8fbbb5ed44c287d716da81d53f1d0793a145e",
+      "results_sha256": "66cdce10132b4877d7987aa67a2cb5462bcdd61c142d25b3ba3912351b5cf3e2",
+      "refused": 3,
+      "sampled": 3
+    },
+    "sessions.lsrk": {
+      "log": "oracle/kmutate-update7.tsv",
+      "sha256": "c5e932f011ab48089b2b372043c59faf2a8d945387261eab5ef35191a544e716",
+      "results_sha256": "71eb3f0da094be8afb7ca60894b159eccc2a66337bb2743fc76a25f9d42bebc3",
+      "refused": 3,
+      "sampled": 3
+    },
+    "text.lsrk": {
+      "log": "oracle/kmutate-text.tsv",
+      "sha256": "3f37d1a0b80d01cbd9aca9ca6d940824d2b40237e314219834224f746cde11b2",
+      "results_sha256": "0689004d303f547115c56f60146e3c3248b32aa5e4f74f095c71fe1d6e8887e1",
+      "refused": 2,
+      "sampled": 3
+    },
+    "wide.lsrk": {
+      "log": "oracle/kmutate.tsv",
+      "sha256": "b9365c88bd606baeaea97fe059a16d88c84fb3d0a84dc173c9b4e6fc77cb1dd9",
+      "results_sha256": "7d4f8a1010dcbf0de372d6ac077f2e05507da0b08cefed628d39a07a2a6d7f9f",
+      "refused": 3,
+      "sampled": 3
+    },
+    "admit.lsrk": {
+      "log": "oracle/kmutate-update7.tsv",
+      "sha256": "afca3d192e9230e33ddb6a3e9640724a75c6a4265356009dfb7c9df53a1d587e",
+      "results_sha256": "060e7eb394879949f9f405cc3e6019bd23c1693a02a62cf3b42e3c925b889874",
+      "refused": 3,
+      "sampled": 3
+    },
+    "pages.lsrk": {
+      "log": "oracle/kmutate-update7.tsv",
+      "sha256": "569105a0dc6b289c78dd911f0a9ce0b484b15959fc6d99db1a8fbc7194afb72b",
+      "results_sha256": "35f1fe1953f47fd2b8ffe2290bccf7f33be3b913b13514a03aa81c313f542ec8",
+      "refused": 3,
+      "sampled": 3
+    }
+  }
+}

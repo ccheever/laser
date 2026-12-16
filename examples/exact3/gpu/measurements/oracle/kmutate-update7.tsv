@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+admit.lsrk	8	1	<	<=	refused	2	if x==0.0 or (x>=0.0001 and x<1.0e16):
+admit.lsrk	25	1	and	or	refused	1	if i==first+1 or (i==first+2 and point==first+1): p=gm_put(edit d:, p:, t: b".")
+admit.lsrk	154	1	f.status==3	true	refused	1	if f.status==3: break
+sessions.lsrk	23	1	and	or	refused	1	else if job.checked and job.id==0xffffffffffffffff:
+sessions.lsrk	186	1	which==2	false	refused	1	if which==2:
+sessions.lsrk	192	1	!=	==	refused	2	if (bits>>63)!=0: return ~bits
+pages.lsrk	11	1	>=	>	refused	1	requires d.len>=s.len
+pages.lsrk	19	1	false	true	refused	1	var short=false
+pages.lsrk	21	1	k>=s.len-i or s[i+k]==10 or s[i+k]==13	false	refused	1	if k>=s.len-i or s[i+k]==10 or s[i+k]==13: short=true
+evidence.lsrk	3	1	true	false	refused	23	if r.n==t.len: return true
+evidence.lsrk	112	1	==	!=	refused	13	if proc.counters==0: return gm_issue(17)
+evidence.lsrk	134	1	!=	==	refused	14	if words.len<36 or base_validate(s)!=as_u64(s.len): return GM_SHORT

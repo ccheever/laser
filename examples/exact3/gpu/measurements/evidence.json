@@ -10,7 +10,7 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "ab7a0457e284a18750ef18bc8cc842899a8cd34aa014b488292dd7fcfaec2b03",
+  "source_sha256": "4a162fea107abce638f9384999533e9c582d1ba7247fe4621eb48fc54e1f9db1",
   "rung1": {
     "commands": [
       "$LASER build $CARGO_TARGET_DIR/gpu-measurements/measure.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/gpu-measurements/abi --static-lib $CARGO_TARGET_DIR/gpu-measurements/abi/libmeasure.a",
@@ -19,14 +19,15 @@
       "$LASER build $CARGO_TARGET_DIR/gpu-measurements/fixture.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/gpu-measurements/fixture --static-lib $CARGO_TARGET_DIR/gpu-measurements/fixture/libfixture.a",
       "$LASER verify $CARGO_TARGET_DIR/gpu-measurements/fixture.lsrk --lean --json"
     ],
-    "approved": 910,
-    "residual": 504,
+    "approved": 1065,
+    "residual": 575,
     "fixture": {
-      "approved": 622,
-      "residual": 350,
-      "source_sha256": "35e444d9545dd5a27739cf26e6e3b0a63c6edf63bd2c7eb729746dc1eaa08933"
+      "approved": 619,
+      "residual": 352,
+      "source_sha256": "99e5821b085a5e1f30a1650e0aa91ce477b6ffe8f65f1214e10e759665a11a40"
     }
   },
+  "base": "vendor/base/checksum.lsrk\t003,004,005,006,007\nvendor/base/fields.lsrk\t003,004,005,006,007\nvendor/base/number.lsrk\t006,007\nvendor/base/radix.lsrk\t006,007\nvendor/base/text.lsrk\t005,006,007\nvendor/base: 5 files match 007, copied 0",
   "rung2": {
     "commands": [
       "rustc --edition=2024 -O oracle/unicode.rs -o $CARGO_TARGET_DIR/gpu-measurements/unicode",
@@ -37,20 +38,33 @@
       "$LASER test $CARGO_TARGET_DIR/gpu-measurements/mutant.lsrk --json",
       "rustc -Awarnings --edition=2024 -O $CARGO_TARGET_DIR/gpu-measurements/wide.rs -o $CARGO_TARGET_DIR/gpu-measurements/wide",
       "$CARGO_TARGET_DIR/gpu-measurements/wide",
+      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/wide_test.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/edges.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml --message-format=json -pexact-gpu-device -pexact-gpu-manifest -pexact-gpu-web-fixture",
       "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/device-workspace/samples.rs -o $CARGO_TARGET_DIR/gpu-measurements/samples",
       "$CARGO_TARGET_DIR/gpu-measurements/samples",
+      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/sample_tests.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/sessions.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "rustc --edition=2024 -Awarnings -Coverflow-checks=yes $CARGO_TARGET_DIR/gpu-measurements/diagnostics.rs -o $CARGO_TARGET_DIR/gpu-measurements/diagnostics",
+      "$CARGO_TARGET_DIR/gpu-measurements/diagnostics",
+      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/api.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "$LASER test $CARGO_TARGET_DIR/gpu-measurements/traces.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "$LASER test $CARGO_TARGET_DIR/gpu-measurements/faults_judge.lsrk --pilot-fuel 200000000 --json",
       "$LASER test $CARGO_TARGET_DIR/gpu-measurements/faults_fixture.lsrk --pilot-fuel 200000000 --json",
       "rustc --edition=2024 -Awarnings -O $CARGO_TARGET_DIR/gpu-measurements/fuzz.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/fuzz",
+      "rustc -Awarnings --edition=2024 -O -Cdebug-assertions=no -Coverflow-checks=yes --cfg gm_checked $CARGO_TARGET_DIR/gpu-measurements/generated.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/generated",
+      "$CARGO_TARGET_DIR/gpu-measurements/generated 1000000",
+      "rustc -Awarnings --edition=2024 -O -Cdebug-assertions=yes -Coverflow-checks=no $CARGO_TARGET_DIR/gpu-measurements/generated.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/generated",
+      "$CARGO_TARGET_DIR/gpu-measurements/generated 32768",
       "$CARGO_TARGET_DIR/gpu-measurements/fuzz",
-      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug -O oracle/wire.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/wire",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug -O oracle/wire.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/wire",
       "$CARGO_TARGET_DIR/gpu-measurements/wire",
       "rustc --edition=2024 --test $CARGO_TARGET_DIR/gpu-measurements/capture/admission.rs -o $CARGO_TARGET_DIR/gpu-measurements/capture/tests",
       "$CARGO_TARGET_DIR/gpu-measurements/capture/tests --test-threads=1",
       "rustc --edition=2024 -Awarnings -O $CARGO_TARGET_DIR/gpu-measurements/records.rs -o $CARGO_TARGET_DIR/gpu-measurements/records",
-      "records < inputs"
+      "records < inputs",
+      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/frames.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "$LASER test $CARGO_TARGET_DIR/gpu-measurements/reports.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
     ],
     "tests": 74,
     "arms": [
@@ -60,7 +74,7 @@
     ],
     "threshold_equality_mutant_failures": 8,
     "wide": {
-      "cache_key": "b8ed26b50804e10736e1f337a8d691176618bb8b2214bda4d5fe707dbdc95977",
+      "cache_key": "6c6c96644f25b4eb58c9ec3283b46c5584abc9511b53835deff3d9f70ecbeeb9",
       "tests": 41,
       "arms": [
         "native-o3",
@@ -70,7 +84,7 @@
       "command": "$LASER test wide_test.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
     },
     "boundaries": {
-      "cache_key": "911a6d797766ef1a1ba5e9cebd39948ac4f837f63cefbc09320300616668b5f1",
+      "cache_key": "43934d2eebb04a476565e2bd77f09577832c303f971dfdce2dfbaa1be2a05aa8",
       "tests": 10,
       "arms": [
         "native-o3",
@@ -80,7 +94,7 @@
       "command": "$LASER test edges.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
     },
     "samples": {
-      "cache_key": "20f18abecd959baad2136c618e026a22064903cd10768aa50a533e1cb8bf7415",
+      "cache_key": "794e944ff2ae2e9d935fba97ca266377f51cee392840d1aa49c29d7339acbca1",
       "tests": 27,
       "arms": [
         "native-o3",
@@ -90,8 +104,8 @@
       "command": "$LASER test sample_tests.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
     },
     "sessions": {
-      "cache_key": "536eb72bf6bf65b07c1ef30f065def7fb65db55e92d7434fc6cb7dc66b34608e",
-      "tests": 7,
+      "cache_key": "71d7d5f7e4d5e5e98bce330d441b85269374e910574ee934d9352991c7a8a51e",
+      "tests": 8,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -99,8 +113,18 @@
       ],
       "command": "$LASER test sessions.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
     },
+    "admit": {
+      "cache_key": "110bb58499119cfa6d73fd3cdb6d7c5455584249b752af1048d64f9dfba5d003",
+      "tests": 37,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "command": "$LASER test api.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
+    },
     "scripts": {
-      "cache_key": "25ee6ffaca43bdacdbea979f2c136a8e94d6ad5ed34b9ad00776218691d66e14",
+      "cache_key": "2b41ca3f92dea4a2b7f41a25203b9265d28b5d6bc3c9c333376c5c869c379994",
       "tests": 20,
       "arms": [
         "native-o3",
@@ -255,6 +279,84 @@
         ]
       }
     },
+    "generated": {
+      "yes": {
+        "row_boundaries": {
+          "inputs": 5,
+          "refusals": 0
+        },
+        "readings": {
+          "inputs": 1000006,
+          "refusals": 93602
+        },
+        "vulkan_readings": {
+          "inputs": 1000006,
+          "refusals": 93602
+        },
+        "work": {
+          "inputs": 1000006,
+          "refusals": 93602
+        },
+        "launches": {
+          "inputs": 1000006,
+          "refusals": 93602
+        },
+        "findings": {
+          "inputs": 1000006,
+          "refusals": 109227
+        },
+        "vulkan": {
+          "inputs": 1000006,
+          "refusals": 109227
+        },
+        "utf8": {
+          "inputs": 1000000,
+          "refusals": 501207
+        },
+        "float_triples": {
+          "inputs": 1000,
+          "refusals": 0
+        }
+      },
+      "no": {
+        "row_boundaries": {
+          "inputs": 5,
+          "refusals": 0
+        },
+        "readings": {
+          "inputs": 32774,
+          "refusals": 3103
+        },
+        "vulkan_readings": {
+          "inputs": 32774,
+          "refusals": 3103
+        },
+        "work": {
+          "inputs": 32774,
+          "refusals": 3103
+        },
+        "launches": {
+          "inputs": 32774,
+          "refusals": 3103
+        },
+        "findings": {
+          "inputs": 32774,
+          "refusals": 3615
+        },
+        "vulkan": {
+          "inputs": 32774,
+          "refusals": 3615
+        },
+        "utf8": {
+          "inputs": 32768,
+          "refusals": 16450
+        },
+        "float_triples": {
+          "inputs": 1000,
+          "refusals": 0
+        }
+      }
+    },
     "random_records": 1000000,
     "random_frames": {
       "accepted": 405270,
@@ -264,7 +366,7 @@
     "records": 134,
     "records_sha256": "6ef9c1c57857277183a9687c93bb91f3f06ef38646cb0e6dbfad9b5792910ca7",
     "frames": {
-      "cache_key": "6bb3cb309d3a27aec64aced1018c729b5598c563f100844db62b8f0202c2add1",
+      "cache_key": "1c833b79e301a6e1d1abecea1ca285d00d8c64712ef3bec08e2a5fb65ad7e2c1",
       "tests": 134,
       "arms": [
         "native-o3",
@@ -274,7 +376,7 @@
       "command": "$LASER test frames.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
     },
     "reports": {
-      "cache_key": "98d8c2ae50ac6a562b94c99d6a89d3418df08da8cf41150dcf2e8e1fdc1d8c39",
+      "cache_key": "d517b924230a28b551665da4296fb7f2e2d914013f9e3236262e014c017819c1",
       "tests": 134,
       "arms": [
         "native-o3",
@@ -283,8 +385,105 @@
       ],
       "command": "$LASER test reports.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json"
     },
-    "total_tests": 447,
+    "total_tests": 485,
     "mutation_refusals": 29,
+    "sample_provenance": {
+      "current": true,
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "files": {
+        "admission.lsrk": {
+          "log": "oracle/kmutate.tsv",
+          "sha256": "e7412fabe773b4da35e171a6301d01daac6eda0f50a703f5e2077e9fd305eb3c",
+          "results_sha256": "796c187bf7f2bc9392ff08897b07cc56c5ab6700c04642c3be42d32ef5a936ca",
+          "refused": 2,
+          "sampled": 3
+        },
+        "cores.lsrk": {
+          "log": "oracle/kmutate.tsv",
+          "sha256": "42a1d8bcfc5d6c2f05ab94b575a5e8a23538ca490ba6c0328e86ad2131234001",
+          "results_sha256": "c10751881f3eee379b597907648abcfc0a0d836a4e199b9314eaf37e2a5c554a",
+          "refused": 2,
+          "sampled": 3
+        },
+        "evidence.lsrk": {
+          "log": "oracle/kmutate-update7.tsv",
+          "sha256": "064d27fc4dad4a394209ceb2282b1b8b90243189409221914718603babfc4aa1",
+          "results_sha256": "fd411403c96ae1986f3d9f4287a58f51247cb72527682a5c4a621410a701be18",
+          "refused": 3,
+          "sampled": 3
+        },
+        "frame_bar.lsrk": {
+          "log": "oracle/kmutate.tsv",
+          "sha256": "d18ed900ff967903b3a4753a3648926f147fdcc803cb0546c2983f7ec82e34cd",
+          "results_sha256": "5f73140d9cb014531d3903e78264cf1a87db6c5730a82cd74276bc17b7fff47e",
+          "refused": 2,
+          "sampled": 3
+        },
+        "manifests.lsrk": {
+          "log": "oracle/kmutate.tsv",
+          "sha256": "d18bddee1c067ee46b6d178ddb0b31acfffc82259079bcc0a36209136c956b4f",
+          "results_sha256": "96c6225cb153a6b6652f20df761d34225669c677d38fc696abf14ea325212433",
+          "refused": 2,
+          "sampled": 3
+        },
+        "pipelines.lsrk": {
+          "log": "oracle/kmutate.tsv",
+          "sha256": "ce47b6c946b42e06f2f7a8e0031351f119a9afdcc4d6bb072f17db8e456f78f6",
+          "results_sha256": "7a3ea6a34a9832bd5066b1485050a5aa39ffe1d6c6d8f22a916e4aac3fa3536d",
+          "refused": 3,
+          "sampled": 3
+        },
+        "reasons.lsrk": {
+          "log": "oracle/kmutate.tsv",
+          "sha256": "2bfe20286d36831ca19e5adbb498e2cf2e22c6bc737bc8311f78bb27e29ab620",
+          "results_sha256": "be329189a3ac9cf5a2d75606cdf63de0065684b293a260c4db439db5064380f1",
+          "refused": 3,
+          "sampled": 3
+        },
+        "recordings.lsrk": {
+          "log": "oracle/kmutate.tsv",
+          "sha256": "ce5b60ea730edded8913438081e8fbbb5ed44c287d716da81d53f1d0793a145e",
+          "results_sha256": "66cdce10132b4877d7987aa67a2cb5462bcdd61c142d25b3ba3912351b5cf3e2",
+          "refused": 3,
+          "sampled": 3
+        },
+        "sessions.lsrk": {
+          "log": "oracle/kmutate-update7.tsv",
+          "sha256": "c5e932f011ab48089b2b372043c59faf2a8d945387261eab5ef35191a544e716",
+          "results_sha256": "71eb3f0da094be8afb7ca60894b159eccc2a66337bb2743fc76a25f9d42bebc3",
+          "refused": 3,
+          "sampled": 3
+        },
+        "text.lsrk": {
+          "log": "oracle/kmutate-text.tsv",
+          "sha256": "3f37d1a0b80d01cbd9aca9ca6d940824d2b40237e314219834224f746cde11b2",
+          "results_sha256": "0689004d303f547115c56f60146e3c3248b32aa5e4f74f095c71fe1d6e8887e1",
+          "refused": 2,
+          "sampled": 3
+        },
+        "wide.lsrk": {
+          "log": "oracle/kmutate.tsv",
+          "sha256": "b9365c88bd606baeaea97fe059a16d88c84fb3d0a84dc173c9b4e6fc77cb1dd9",
+          "results_sha256": "7d4f8a1010dcbf0de372d6ac077f2e05507da0b08cefed628d39a07a2a6d7f9f",
+          "refused": 3,
+          "sampled": 3
+        },
+        "admit.lsrk": {
+          "log": "oracle/kmutate-update7.tsv",
+          "sha256": "afca3d192e9230e33ddb6a3e9640724a75c6a4265356009dfb7c9df53a1d587e",
+          "results_sha256": "060e7eb394879949f9f405cc3e6019bd23c1693a02a62cf3b42e3c925b889874",
+          "refused": 3,
+          "sampled": 3
+        },
+        "pages.lsrk": {
+          "log": "oracle/kmutate-update7.tsv",
+          "sha256": "569105a0dc6b289c78dd911f0a9ce0b484b15959fc6d99db1a8fbc7194afb72b",
+          "results_sha256": "35f1fe1953f47fd2b8ffe2290bccf7f33be3b913b13514a03aa81c313f542ec8",
+          "refused": 3,
+          "sampled": 3
+        }
+      }
+    },
     "sweep": {
       "command": "./check.sh sweep",
       "seed": 17,
@@ -304,36 +503,242 @@
       "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $CARGO_TARGET_DIR/gpu-measurements/device-workspace/baked_stock",
       "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-metal --example matched_metal --message-format=json",
       "$CARGO_TARGET_DIR/debug/examples/matched_metal $CARGO_TARGET_DIR/gpu-measurements/device-workspace/baked_stock",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Cdebug-assertions=no -Coverflow-checks=yes --cfg gm_checked $CARGO_TARGET_DIR/gpu-measurements/device-workspace/clock_trials.rs -o $CARGO_TARGET_DIR/gpu-measurements/clock",
+      "$CARGO_TARGET_DIR/gpu-measurements/clock",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Cdebug-assertions=yes -Coverflow-checks=no $CARGO_TARGET_DIR/gpu-measurements/device-workspace/clock_trials.rs -o $CARGO_TARGET_DIR/gpu-measurements/clock",
+      "$CARGO_TARGET_DIR/gpu-measurements/clock",
       "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/device-workspace/device_oracle.rs -o $CARGO_TARGET_DIR/gpu-measurements/device_stock",
       "$CARGO_TARGET_DIR/gpu-measurements/device_stock",
-      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/device-workspace/device_oracle.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/device_k",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Cdebug-assertions=no -Coverflow-checks=yes --cfg gm_checked $CARGO_TARGET_DIR/gpu-measurements/device-workspace/clock_trials.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/clock",
+      "$CARGO_TARGET_DIR/gpu-measurements/clock",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Cdebug-assertions=yes -Coverflow-checks=no $CARGO_TARGET_DIR/gpu-measurements/device-workspace/clock_trials.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/clock",
+      "$CARGO_TARGET_DIR/gpu-measurements/clock",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/device-workspace/device_oracle.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/device_k",
       "$CARGO_TARGET_DIR/gpu-measurements/device_k",
-      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/device-workspace/samples.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/adapted_samples",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/device-workspace/samples.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/adapted_samples",
       "$CARGO_TARGET_DIR/gpu-measurements/adapted_samples",
-      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-metal --test bars --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
-      "$CARGO_TARGET_DIR/debug/build/exact-gpu-metal/e50ade9e9bd81a6c/out/bars-e50ade9e9bd81a6c --test-threads=1",
-      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-metal --test no_translator --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
-      "$CARGO_TARGET_DIR/debug/build/exact-gpu-metal/58376542c36c280d/out/no_translator-58376542c36c280d --test-threads=1",
-      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-painter --test memory_and_seeds --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
-      "$CARGO_TARGET_DIR/debug/build/exact-gpu-painter/a480790ac1b3d4f3/out/memory_and_seeds-a480790ac1b3d4f3 --test-threads=1",
-      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-painter --example bake_measurements --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-metal --test bars --message-format=json -- -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
+      "$CARGO_TARGET_DIR/debug/build/exact-gpu-metal/d09bd2304bbf0b95/out/bars-d09bd2304bbf0b95 --test-threads=1",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-metal --test no_translator --message-format=json -- -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
+      "$CARGO_TARGET_DIR/debug/build/exact-gpu-metal/af1ab046fce213a3/out/no_translator-af1ab046fce213a3 --test-threads=1",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-painter --test memory_and_seeds --message-format=json -- -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
+      "$CARGO_TARGET_DIR/debug/build/exact-gpu-painter/503636acc207de6e/out/memory_and_seeds-503636acc207de6e --test-threads=1",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-painter --example bake_measurements --message-format=json -- -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
       "$CARGO_TARGET_DIR/debug/examples/bake_measurements $CARGO_TARGET_DIR/gpu-measurements/device-workspace/baked_k",
-      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-wgpu --example matched_wgpu --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-wgpu --example matched_wgpu --message-format=json -- -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
       "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $CARGO_TARGET_DIR/gpu-measurements/device-workspace/baked_k",
-      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-metal --example matched_metal --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/device-workspace/Cargo.toml -p exact-gpu-metal --example matched_metal --message-format=json -- -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture",
       "$CARGO_TARGET_DIR/debug/examples/matched_metal $CARGO_TARGET_DIR/gpu-measurements/device-workspace/baked_k",
       "rustc --edition=2024 --test $CARGO_TARGET_DIR/gpu-measurements/gpu/measurements/admission.rs -o $CARGO_TARGET_DIR/gpu-measurements/tests_stock",
       "$CARGO_TARGET_DIR/gpu-measurements/tests_stock --test-threads=1",
       "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/gpu/Cargo.toml -p exact-gpu-vulkan --test admission -- --test-threads=1",
       "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/gpu/Cargo.toml -p exact-gpu-metal --test admission -- --test-threads=1",
-      "rustc --edition=2024 --test $CARGO_TARGET_DIR/gpu-measurements/gpu/measurements/admission.rs -o $CARGO_TARGET_DIR/gpu-measurements/tests_adapter -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure",
+      "rustc --edition=2024 --test $CARGO_TARGET_DIR/gpu-measurements/gpu/measurements/admission.rs -o $CARGO_TARGET_DIR/gpu-measurements/tests_adapter -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure",
       "$CARGO_TARGET_DIR/gpu-measurements/tests_adapter --test-threads=1",
-      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/gpu/Cargo.toml -p exact-gpu-vulkan --test admission --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure",
-      "$CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/670bbc72a41957c6/out/admission-670bbc72a41957c6 --test-threads=1",
-      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/gpu/Cargo.toml -p exact-gpu-metal --test admission --message-format=json -- -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure",
-      "$CARGO_TARGET_DIR/debug/build/exact-gpu-metal/4eab9d6b65fc46fa/out/admission-4eab9d6b65fc46fa --test-threads=1",
-      "rustc --edition=2024 --test $CARGO_TARGET_DIR/gpu-measurements/bypass/admission.rs -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/bypass/tests",
-      "$CARGO_TARGET_DIR/gpu-measurements/bypass/tests --test-threads=1"
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/gpu/Cargo.toml -p exact-gpu-vulkan --test admission --message-format=json -- -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure",
+      "$CARGO_TARGET_DIR/debug/build/exact-gpu-vulkan/e6c22de1e3d12c96/out/admission-e6c22de1e3d12c96 --test-threads=1",
+      "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/gpu-measurements/gpu/Cargo.toml -p exact-gpu-metal --test admission --message-format=json -- -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure",
+      "$CARGO_TARGET_DIR/debug/build/exact-gpu-metal/e4016c14eda8d183/out/admission-e4016c14eda8d183 --test-threads=1",
+      "rustc --edition=2024 --test $CARGO_TARGET_DIR/gpu-measurements/bypass/admission.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/bypass/tests",
+      "$CARGO_TARGET_DIR/gpu-measurements/bypass/tests --test-threads=1",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.readings",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.readings",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.readings changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.vulkan_readings",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.vulkan_readings",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.vulkan_readings changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.work",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.work",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.work changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.launches",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.launches",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.launches changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.judge",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.judge",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.judge changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.judge_by",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.judge_by",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.judge_by changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.medians",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.medians",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.medians changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.findings",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.findings",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.findings changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.vulkan",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.vulkan",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.vulkan changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.met",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.met",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.met changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.ratio",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.ratio",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.ratio changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.medians",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.medians",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.medians changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.said",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.said",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.said changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.verdict",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.verdict",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.verdict changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.row",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.row",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.row changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.work",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.work",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.work changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.readings",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.readings",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.readings changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.vulkan_readings",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.vulkan_readings",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.vulkan_readings changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.work",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.work",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.work changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.launches",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.launches",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.launches changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.judge",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.judge",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.judge changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.judge_by",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.judge_by",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.judge_by changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.medians",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.medians",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.medians changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.findings",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.findings",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.findings changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_admission.vulkan",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.vulkan",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check admission.vulkan changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.met",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.met",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.met changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.ratio",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.ratio",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.ratio changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.medians",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.medians",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.medians changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.said",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.said",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.said changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.verdict",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.verdict",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.verdict changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.row",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.row",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.row changed",
+      "rustc --edition=2024 -Awarnings $CARGO_TARGET_DIR/gpu-measurements/r9_admit/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/abi -lstatic=measure -o $CARGO_TARGET_DIR/gpu-measurements/r9_admit/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check stock_frame_bar.work",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.work",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_admit/check frame_bar.work changed",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_canvas.canvas",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check canvas.canvas",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check canvas.canvas changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_canvas.read",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check canvas.read",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check canvas.read changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_pipelines.pipelines",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check pipelines.pipelines",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check pipelines.pipelines changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_recording.quad_frame",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check recording.quad_frame",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check recording.quad_frame changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_blocks.spread",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.spread",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.spread changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_blocks.block",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.block",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.block changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_blocks.drain",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.drain",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.drain changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_blocks.first",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.first",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.first changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_readback.run",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check readback.run",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check readback.run changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_quads.check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check quads.check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check quads.check changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_painter.variant",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check painter.variant",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check painter.variant changed",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_quad.variant",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check quad.variant",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check quad.variant changed",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_canvas.canvas",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check canvas.canvas",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check canvas.canvas changed",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_canvas.read",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check canvas.read",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check canvas.read changed",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_pipelines.pipelines",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check pipelines.pipelines",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check pipelines.pipelines changed",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_recording.quad_frame",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check recording.quad_frame",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check recording.quad_frame changed",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_blocks.spread",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.spread",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.spread changed",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_blocks.block",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.block",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.block changed",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_blocks.drain",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.drain",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.drain changed",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_blocks.first",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.first",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check blocks.first changed",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_readback.run",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check readback.run",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check readback.run changed",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_quads.check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check quads.check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check quads.check changed",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_painter.variant",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check painter.variant",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check painter.variant changed",
+      "rustc --edition=2024 -Awarnings --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_web_fixture=$CARGO_TARGET_DIR/debug/libexact_gpu_web_fixture.rlib -Ldependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_manifest=$CARGO_TARGET_DIR/debug/libexact_gpu_manifest.rlib -Ldependency=$CARGO_TARGET_DIR/debug $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/control.rs -Coverflow-checks=yes --cfg gm_checked -Lnative=$CARGO_TARGET_DIR/gpu-measurements/fixture -lstatic=fixture -o $CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check stock_quad.variant",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check quad.variant",
+      "$CARGO_TARGET_DIR/gpu-measurements/r9_gpu/check quad.variant changed"
     ],
     "stock_consumers": {
       "bars": {
@@ -364,7 +769,39 @@
       },
       "wire_sha256": "aea455d02a562a0a6fe0cb9cc91fcbb293b6ca76de5c84e0db7b19bc5d2d7815"
     },
-    "device_traces": 20,
+    "device_traces": {
+      "scripts": 20,
+      "policies": {
+        "yes": [
+          "0 18446744073709551615 0 [] Err(\"attempt to add with overflow\")",
+          "1 18446744073709551615 0 [] Err(\"attempt to add with overflow\")",
+          "2 18446744073709551615 1 [18446744073709551615] Err(\"attempt to add with overflow\")",
+          "3 0 1 [1] Err(\"attempt to subtract with overflow\")",
+          "4 1 1 [1] Err(\"attempt to subtract with overflow\")",
+          "5 2 2 [1, 2] Err(\"attempt to add with overflow\")",
+          "[] Err(())",
+          "[5e-324] Ok([1, 1, 1])",
+          "[inf, -inf] Ok([9221120237041090560, 18442240474082181120, 9218868437227405312])",
+          "[NaN] Ok([9221120237041090560, 9221120237041090560, 9221120237041090560])",
+          "[-0.0] Ok([9223372036854775808, 9223372036854775808, 9223372036854775808])",
+          "[-0.0, 0.0] Ok([0, 9223372036854775808, 0])"
+        ],
+        "no": [
+          "0 0 1 [0] Ok(0)",
+          "1 0 1 [0] Ok(0)",
+          "2 0 2 [18446744073709551615, 0] Ok(0)",
+          "3 0 2 [1] Err(\"unexpected extra poll\")",
+          "4 2 2 [1, 2] Ok(4845981285441710588)",
+          "5 2 2 [1, 2] Ok(0)",
+          "[] Err(())",
+          "[5e-324] Ok([1, 1, 1])",
+          "[inf, -inf] Ok([9221120237041090560, 18442240474082181120, 9218868437227405312])",
+          "[NaN] Ok([9221120237041090560, 9221120237041090560, 9221120237041090560])",
+          "[-0.0] Ok([9223372036854775808, 9223372036854775808, 9223372036854775808])",
+          "[-0.0, 0.0] Ok([0, 9223372036854775808, 0])"
+        ]
+      }
+    },
     "adapter_samples": 27,
     "adapter_consumers": {
       "bars": {
@@ -421,7 +858,49 @@
         "ignored": 0
       }
     },
-    "adapter_bypass_failures": 2
+    "adapter_bypass_failures": 2,
+    "entry_controls": [
+      {
+        "entries": 16,
+        "refused": 16,
+        "names": [
+          "admission.readings",
+          "admission.vulkan_readings",
+          "admission.work",
+          "admission.launches",
+          "admission.judge",
+          "admission.judge_by",
+          "admission.medians",
+          "admission.findings",
+          "admission.vulkan",
+          "frame_bar.met",
+          "frame_bar.ratio",
+          "frame_bar.medians",
+          "frame_bar.said",
+          "frame_bar.verdict",
+          "frame_bar.row",
+          "frame_bar.work"
+        ]
+      },
+      {
+        "entries": 12,
+        "refused": 12,
+        "names": [
+          "canvas.canvas",
+          "canvas.read",
+          "pipelines.pipelines",
+          "recording.quad_frame",
+          "blocks.spread",
+          "blocks.block",
+          "blocks.drain",
+          "blocks.first",
+          "readback.run",
+          "quads.check",
+          "painter.variant",
+          "quad.variant"
+        ]
+      }
+    ]
   },
   "wasm32": {
     "commands": [
@@ -436,13 +915,16 @@
       "$LASER build $CARGO_TARGET_DIR/gpu-measurements/edges.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=4194304 -o $CARGO_TARGET_DIR/gpu-measurements/edges.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/edges.wasm",
       "$LASER build $CARGO_TARGET_DIR/gpu-measurements/traces.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=4194304 -o $CARGO_TARGET_DIR/gpu-measurements/traces.wasm",
-      "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/traces.wasm"
+      "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/traces.wasm",
+      "$LASER build $CARGO_TARGET_DIR/gpu-measurements/api.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=4194304 -o $CARGO_TARGET_DIR/gpu-measurements/api.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/gpu-measurements/api.wasm"
     ],
     "tests": 74,
     "sample_tests": 27,
-    "sessions": 7,
+    "sessions": 8,
     "wide_test": 41,
     "edges": 10,
-    "traces": 20
+    "traces": 20,
+    "api": 37
   }
 }

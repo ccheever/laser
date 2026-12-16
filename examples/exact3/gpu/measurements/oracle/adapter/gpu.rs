@@ -31,7 +31,9 @@ pub fn quad_frame() -> Frame {
 pub fn spread(values: impl Iterator<Item = f64>) -> [f64; 3] {
     let mut v: Vec<_> = values.map(f64::to_bits).collect();
     let mut r = [0; 3];
-    assert!(gm_spread(&mut v, &mut r).unwrap());
+    if !gm_spread(&mut v, &mut r).unwrap() {
+        panic!("index out of bounds: the len is 0 but the index is 0")
+    }
     r.map(f64::from_bits)
 }
 fn replies(job: &mut GmSession, batch: Vec<Reply>, pixels: &mut Vec<u8>) {
@@ -50,6 +52,9 @@ fn replies(job: &mut GmSession, batch: Vec<Reply>, pixels: &mut Vec<u8>) {
         };
         let token = job.pixels.wrapping_add(1);
         *job = gm_reply(job, r.submission.0, tag, index, generation, token).unwrap();
+        if job.action == 16 {
+            panic!("attempt to subtract with overflow")
+        }
         assert!(job.action < 10, "{r:?}");
         if job.pixels == token {
             if let ReplyBody::Readback { bytes, .. } = r.body {
@@ -86,16 +91,16 @@ fn drive(
             }
             2 => {
                 let batch = d.poll();
-                let delta = if job.mode == 0 { cpu() - t } else { 0 };
+                let finish = if job.mode == 0 { cpu() } else { 0 };
                 let elapsed = || started.unwrap().elapsed().as_nanos() as u64;
-                let block_wall = if job.mode == 0 { elapsed() } else { 0 };
+                if job.mode == 0 {
+                    job = gm_clock(&job, t, finish, elapsed()).unwrap();
+                    if job.action >= 10 {
+                        continue;
+                    }
+                }
                 replies(&mut job, batch, &mut pixels);
-                job = gm_polled(
-                    &job,
-                    delta,
-                    if job.mode == 0 { block_wall } else { elapsed() },
-                )
-                .unwrap();
+                job = gm_polled(&job, 0, if job.mode == 0 { 0 } else { elapsed() }).unwrap();
             }
             3 => {
                 std::thread::yield_now();
@@ -106,6 +111,8 @@ fn drive(
                 job = gm_requested(&job).unwrap();
             }
             5 => return (job, pixels),
+            10 => panic!("attempt to add with overflow"),
+            20 => panic!("attempt to subtract with overflow"),
             19 if job.mode == 1 => panic!("queue did not drain"),
             code => panic!("measurement refused {code}"),
         }
@@ -118,7 +125,13 @@ pub fn timed(
     serial: &mut u64,
     cpu: fn() -> u64,
 ) -> [f64; 3] {
-    let (job, _) = drive(d, f, gm_block(*serial, n).unwrap(), serial, cpu);
+    let (job, _) = drive(
+        d,
+        f,
+        gm_block_policy(*serial, n, cfg!(gm_checked)).unwrap(),
+        serial,
+        cpu,
+    );
     [0, 1, 2].map(|i| gm_average(&job, i).unwrap())
 }
 pub fn first(d: &mut impl Device, f: &Frame) -> Duration {
@@ -126,7 +139,10 @@ pub fn first(d: &mut impl Device, f: &Frame) -> Duration {
 }
 pub fn drain(d: &mut dyn Device, serial: &mut u64) {
     let mut dbytes = [0; 52];
-    let j = gm_drain(*serial, &mut dbytes).unwrap();
+    let j = gm_drain_policy(*serial, cfg!(gm_checked), &mut dbytes).unwrap();
+    if j.action == 10 {
+        panic!("attempt to add with overflow")
+    }
     drive(d, &decode(&dbytes).unwrap(), j, serial, || 0);
 }
 pub fn run(d: &mut impl Device, id: SubmissionId, f: &Frame) -> Vec<u8> {
@@ -138,17 +154,22 @@ pub fn run(d: &mut impl Device, id: SubmissionId, f: &Frame) -> Vec<u8> {
             _ => 0,
         })
         .collect();
-    drive(d, f, gm_run(id.0, &tags).unwrap(), &mut 0, || 0).1
+    let mut job = gm_run(id.0, &tags).unwrap();
+    job.checked = cfg!(gm_checked);
+    drive(d, f, job, &mut 0, || 0).1
 }
 pub fn check(d: &mut impl Device, wire: &[u8]) {
     let mut storage = vec![0; 1024];
-    let j = loop {
+    let mut j = loop {
         let j = gm_decode_quad(wire, &mut storage).unwrap();
         if j.action != 110 {
             break j;
         }
-        storage.resize(storage.len() * 2, 0);
+        let n = storage.len().saturating_mul(2).min(u32::MAX as usize);
+        assert!(n > storage.len());
+        storage.resize(n, 0);
     };
+    j.checked = cfg!(gm_checked);
     assert_eq!(j.action, 1);
     let pixels = drive(d, &decode(wire).unwrap(), j, &mut 0, || 0).1;
     assert_eq!(gm_check(&pixels).unwrap(), 0);
