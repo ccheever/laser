@@ -94,5 +94,21 @@
       "approved": 8,
       "residual": 1
     }
+  },
+  "android_staging_tests": {
+    "tests": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 7,
+      "residual": 1
+    },
+    "wasm32": {
+      "approved": 7,
+      "residual": 1
+    }
   }
 }

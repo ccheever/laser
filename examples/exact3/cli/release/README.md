@@ -191,3 +191,13 @@ path slots and maps completion to a stamp result. The comparison
 replaces only the actual process launch with a recorder. It never
 executes codesign. Run the focused sweep with
 python3 -B release/oracle/sign_sample.py from the CLI root.
+
+## Android staging
+
+android.lsrk requests the app check, toolchain root, script check,
+output directory, private stage, builder, APK read and rename in
+order. K accepts an APK with the same four prefix bytes as the
+shipping handler. This is a signature check on the file format.
+Only a completed rename allows a digest and result. Android tests
+record the effects, including temporary directory release, without
+requiring an installed SDK. The normal adapter invokes the host.

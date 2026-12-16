@@ -50,3 +50,8 @@ For sign_bundle.lsrk use sign_bundle_tests.lsrk. The release/sign.lsrk
 sweep runs python3 -B release/oracle/sign_sample.py. Its C probe lends
 a read-only virtual region and supplies request zero. The operation
 inspects its length without accessing the region's contents.
+
+Run android_staging_tests.lsrk for the shared state. From the
+CLI root use python3 -B release/oracle/android_sample.py for
+the focused client sweep. It borrows the unchanged hash, copy,
+quote and packet functions and executes the optimized Wasm ABI.

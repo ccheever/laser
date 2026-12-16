@@ -1,7 +1,7 @@
 import json,os,shutil,sys
 from pathlib import Path
 sys.path[:0]=['oracle','release/oracle','fix/oracle']
-import run,join,signing,vectors_sign,steps,vectors_step,verify,vectors_verify,updates,vectors_update,why,vectors_why,setups,vectors_setup,builds,vectors_build,host_packs,vectors_host,pushes,vectors_push,vectors_receipt,symbols,vectors_symbols,migrations,vectors_migrate
+import run,join,android,vectors_android,signing,vectors_sign,steps,vectors_step,verify,vectors_verify,updates,vectors_update,why,vectors_why,setups,vectors_setup,builds,vectors_build,host_packs,vectors_host,pushes,vectors_push,vectors_receipt,symbols,vectors_symbols,migrations,vectors_migrate
 
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 assert mode in ('all','k','bench','sample')
@@ -22,7 +22,7 @@ if mode!='sample':
     symbol_tests=vectors_symbols.replay(oracle)
     push_tests=vectors_push.replay(oracle)
     receipt_tests=vectors_receipt.replay(oracle)
-    report['tests']=run.replay(body,tests+vectors_sign.replay()+vectors_step.replay(oracle)+update_tests+why_tests+setup_tests+build_tests+host_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
+    report['tests']=run.replay(body,tests+vectors_android.replay(oracle)+vectors_sign.replay()+vectors_step.replay(oracle)+update_tests+why_tests+setup_tests+build_tests+host_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
     print(report['lean'],report['tests'],flush=True)
 if mode!='bench':
     vectors_verify.wasm(oracle,w)
@@ -33,6 +33,7 @@ if mode!='bench':
     vectors_host.wasm(oracle,w)
     vectors_step.wasm(oracle,w)
     vectors_sign.wasm(w)
+    vectors_android.wasm(oracle,w)
     vectors_migrate.wasm(oracle,w)
     vectors_symbols.wasm(oracle,w)
     vectors_push.wasm(oracle,w)
@@ -42,7 +43,8 @@ if mode!='bench':
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
         '--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
         '--wasm-export','laser_xcli_wait','--wasm-export','laser_xcli_update',
-        '--wasm-export','laser_xcli_sign_choice','--wasm-export','laser_xcli_sign_action',
+        '--wasm-export','laser_xcli_android_begin','--wasm-export','laser_xcli_android_packet',
+        '--wasm-export','laser_xcli_android_reply','--wasm-export','laser_xcli_sign_choice','--wasm-export','laser_xcli_sign_action',
         '--wasm-export','laser_xcli_step_line','--wasm-export','laser_xcli_step_finish',
         '--wasm-export','laser_xcli_revision','--wasm-export','laser_xcli_why',
         '--wasm-export','laser_xcli_why_result','--wasm-export','laser_xcli_setup',
@@ -67,6 +69,8 @@ if mode in ('all','bench'):
     setups.compare(run,oracle,w)
     builds.compare(run,oracle,w)
     builds.probes(run,oracle,w)
+    android.compare(run,oracle,w)
+    if mode=="all": android.controls(run,oracle,w)
     signing.compare(run,oracle,w)
     if mode=="all": signing.controls(run,oracle,w)
     steps.compare(run,oracle,w)
@@ -81,6 +85,7 @@ if mode=='bench':
     from timing import measure
     measure(w,oracle,report)
     measure(w,oracle,report,('webplan','build'),'build-timing.json')
+    measure(w,oracle,report,('android',),'android-timing.json')
     measure(w,oracle,report,('sign',),'sign-timing.json')
     measure(w,oracle,report,('step',),'step-timing.json')
     measure(w,oracle,report,('host',),'host-timing.json')

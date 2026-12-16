@@ -549,3 +549,42 @@ With the native boundary probe in the check, the final client sweep
 rejected 40 of 40 mutations. The shared sweep also rejected 40 of 40.
 The first joined check preceded the new length helper. The retained
 run covers the revised implementation and the Update 7 entry checks.
+
+## Android staging
+
+[observed] On 3214567e, [192 cases](android-comparison.json) matched
+the original build_android result, text, artifacts, errors and host
+effect order through 1,064 packets. They cover all 20 tags. Skipping
+the initial K decision or replacing it with another well-formed
+profile state changed 168 answers and 120 effect traces each.
+The oracle substitutes recorders at the filesystem, environment and
+process operations on both sides. It never builds an actual package.
+
+[correctness] The first draft used out as a parameter. The compiler
+reported LSR0002 and then LSR0013 at out.len. The parameter is now
+destination. A borrowed state at the Rust call gave E0308. The ABI
+copies that record. The first harness omitted optional SDK slots and
+panicked. All request slots now follow the CLI schema. The 312
+distinct requests replay on all three test arms and Wasm.
+
+The first client sweep missed five changes. Additional Wasm checks
+inspect both state bits before publication, the exact 64-byte digest
+region and the other permission value. They run in the focused sweep
+and release check. Each final sweep rejected 39 of 40. Relaxing the
+precondition to admit calls after termination or before step 1
+cannot affect a legal call. See ../mutation-survivors.tsv. The
+combined run used the first Wasm driver. The subsequent release run
+includes all thirteen additional Wasm calls with the same K library.
+
+[ergonomics] Passing a small state by value for rendering leaves the
+mutating completion separate. Two fields represent the private stage
+and the completed rename. Neither status can be inferred solely from
+the existence of a temporary path.
+
+[performance] The [18 rotating triples](oracle/android-timing.json)
+measure batches of 3,072 recorded builds. Median Rust and adapter
+times were 9.112 and 9.427 ms with maximum RSS of 7,634,944 and
+7,536,640 bytes. The median paired change was +32.24% (95% bootstrap
+interval −19.16% to +61.90%). The second Rust run moved −21.02%
+(−45.17% to +18.72%). Real process and filesystem costs are outside
+this comparison. Parity remains unresolved. Retain shipping Rust.

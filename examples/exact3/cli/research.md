@@ -679,3 +679,11 @@ counts and a successful verdict on positive runs. The replay driver
 allows one hour per native suite. Every replay entry in the completed
 Update 7 combined logs was complete. No Lean approval count fell when
 the same session tree was rebuilt.
+
+## Android staging
+
+See [release/research.md](release/research.md) for the packet and
+effect comparisons, request controls, survivor analysis and paired
+timing. The release row stays partial while other providers still
+retain typed data. No Android installation was required to exercise
+the request protocol. The diagnostic tail is a separate seam.

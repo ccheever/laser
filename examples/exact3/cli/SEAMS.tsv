@@ -9,7 +9,7 @@ release::host_pack_selection	payload	cli/src/ops/release.rs	1156	adopted
 release::build_options	payload	cli/src/ops/release.rs	1156	adopted
 release::emit_step_event	callback	cli/src/ops/release.rs	1156	adopted
 release::sign_bundle	callback	cli/src/ops/release.rs	1156	adopted
-release::android_staging	object	cli/src/ops/release.rs	1156	open
+release::android_staging	object	cli/src/ops/release.rs	1156	adopted
 release::builder_stderr	storage	cli/src/ops/release.rs	1156	open
 release::fault_and_archive	payload	cli/src/ops/release.rs	1156	open
 release::migration_files	storage	cli/src/ops/release.rs	1156	open

@@ -181,6 +181,15 @@ On 3214567e the combined check passed 6,706 tests per arm,
 50,245 Wasm calls, 13 layout cases and 22 shared tests.
 Native approved 6,838 checks and retained 3,890.
 Wasm approved 6,838 and retained 3,890.
+Android staging matched 192 cases and 1,064 packets. Skipping or
+replacing K changed 168 answers and 120 host traces each. The two
+sweeps each left a relaxation of requires outside its domain.
+The release Wasm rerun added 13 calls after the combined snapshot.
+The release row still needs its providers. Timing is unresolved.
+On 3214567e the combined check passed 7,018 tests per arm,
+52,745 Wasm calls, 13 layout cases and 25 shared tests.
+Native approved 6,902 checks and retained 3,896.
+Wasm approved 6,902 and retained 3,896.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

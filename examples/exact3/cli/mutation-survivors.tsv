@@ -31,3 +31,5 @@ shared/step_output.lsrk	27	8	7	Every selector accepts 7 and 8. Whether the predi
 shared/step_output.lsrk	31	<	<=	Legal calls stop before field 8. These relaxations only affect out-of-contract inputs.
 shared/step_output.lsrk	31	8	9	Legal calls stop before field 8. These relaxations only affect out-of-contract inputs.
 release/step.lsrk	12	6	7	At most five fields precede the line request. That request always returns from the function by iteration six.
+shared/android_staging.lsrk	22	and	or	Valid completion steps are 1 through 8 inclusive. Both predicates hold on every legal call. The change only weakens requires outside that domain.
+release/android.lsrk	17	and	or	Valid completion steps are 1 through 8 inclusive. Both predicates hold on every legal call. The change only weakens requires outside that domain.

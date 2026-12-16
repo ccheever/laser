@@ -161,3 +161,10 @@ xcli_sign_action for the stamp closure in release.rs (1,156).
 It uses ast_step from the unchanged apple/stamp source. Keep the
 bundle and entitlement paths borrowed as OS strings and feed the
 process status or launch error back before returning to stamp.
+
+Import shared/android_staging.lsrk for release.rs (1,156).
+release/android.lsrk uses xcli_android_begin, xcli_android_packet
+and xcli_android_reply in place of build_android. Keep the OS paths,
+child completion and temporary directory in the host until K asks to
+publish or terminates. No other group needs to select an APK, choose
+builder flags, inspect the package or compute the result digest.

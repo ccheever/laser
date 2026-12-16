@@ -117,3 +117,15 @@ for an I/O error or 3 for a failed child. States are idle (0),
 pending (1), success (2), I/O error (3) and unsuccessful exit (4).
 A repeated request fails. The stamp owner retains its SignBundle
 interface. The CLI owns the command, arguments and error policy.
+
+## shared/android_staging.lsrk
+
+XcliAndroidStaging holds step (u32) and release, custom, direct,
+apple, root, staged and published (bool). xcli_android_stage starts
+step 1 with the four flag decisions. While step is in 1 through 8,
+use xcli_android_advance(edit s:,reply:,bytes:) exactly once per
+host completion. Supply 0 for failure or absence, 1 for success or
+2 for a child exit failure at step 6. An invalid reply returns false
+without changing state. Only step 7 inspects the borrowed bytes via
+xcli_android_package. Keep the staged directory and package alive
+until a terminal step. Step 9 means published, 10 through 20 refuse.

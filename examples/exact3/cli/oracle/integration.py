@@ -130,6 +130,8 @@ def install(oracle, work, dest):
         install_host(release,src/'ops/release.rs')
         from builds import install as install_build
         install_build(release,src/'ops/release.rs')
+        from android import install as install_android
+        install_android(release,src/'ops/release.rs')
         from pushes import install as install_push
         install_push(release,src/'ops/release.rs')
         from symbols import install as install_symbols
