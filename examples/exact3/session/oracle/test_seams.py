@@ -40,8 +40,14 @@ def check():
         assert row["state"] in {"open","published","adopted"}
         paths=row["rows waiting"].split(",")
         assert len(paths)==len(set(paths))
-        assert sum(int(coverage[p]["rust_lines"]) for p in paths)==int(row["lines waiting"]),row
         counts[row["state"]]+=1
+        if row["seam"]=="exact-image-api":
+            # Consumer lines are in the engine inventory, never session credit.
+            assert paths==["engine/core-engine/src/image_sizes.rs"]
+            assert row["kind"]=="payload" and row["lines waiting"]=="0"
+            assert row["seam"] in Path("EXPORTS.md").read_text() or row["state"]=="open"
+            continue
+        assert sum(int(coverage[p]["rust_lines"]) for p in paths)==int(row["lines waiting"]),row
         waiting.update(paths)
     sizes=[int(r["lines waiting"]) for r in seams]
     assert sizes==sorted(sizes,reverse=True)

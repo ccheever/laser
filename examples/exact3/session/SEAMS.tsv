@@ -41,3 +41,4 @@ Line.refused	storage	session/src/client.rs	180	open
 Staged	storage	session/src/edit_stage.rs	133	adopted
 Provenance	callback	session/src/provenance.rs	102	published
 under_session_root.canonical	callback	session/src/directories.rs	72	open
+exact-image-api	payload	engine/core-engine/src/image_sizes.rs	0	open
