@@ -132,3 +132,46 @@ a recording driver with zero through four other cached items, then
 compares each remaining pair. The queue must keep the original loan.
 An extra status check on the internal pool call is defensive. Its only
 refusals have already been excluded by the retirement preconditions.
+
+## Results and limitations
+
+The command group uses the parent snapshots of device and manifest
+and the published core slots implementation. Device geometry replaced
+manual block math. Record imports let the encoder and destination
+retirement checks reuse the published release operations. Slot lookup
+and the two ordered scans stay local to their pass. There is no local
+replacement dependency to promote. Within this group the borrowed fixture creates
+a native target, and that test cannot open a device on this host.
+
+The base compilation approved 20 of 26 sites, with 6 residual. The
+extended unit includes admission and shared providers. It approved
+931 of 1,665 with 734 residual. The 58-source manifest builds each
+approved 3,218 of 4,821 with 1,603 residual. These overlapping units
+are separate measurements. The parent inventory stops before this
+build at the missing workers entries described in NOTES.md. The
+manifest-only build copies the listed files to scratch. It cannot
+certify that the parent inventory is complete.
+
+The base and extended corpora contain 386 and 646 rows respectively.
+Their 41 and 136 checks pass separately on optimized native, instrumented
+native, Pilot and wasm32. The uninstrumented native archive and wasm32
+exports also agree on all 1,032 rows. Eighteen individual bypasses
+are detected including the admission export. All 14 implementation
+files have a 40-change sweep. The seven equivalent survivors are in
+[mutation-survivors.tsv](mutation-survivors.tsv). Sampling 40 changes
+per file leaves many possible changes untested.
+
+The timing baseline covers 500,000 viewport conversions per arm. Median
+elapsed times were 5.851 ms for Rust, 5.444 ms for K and 2.307 ms for
+the control. Peak resident sizes were 2,224 KiB, 2,228 KiB and 2,224 KiB.
+The samples exclude passes, adapters, GPU and frame allocation costs.
+
+The adapter uses the original Rust tests unchanged. Its native Vulkan
+run reached three K exports 2,038 times. Stock and adapter each passed
+168, ignored 16 and failed the ASTC negotiation test with
+`ERROR_LAYER_NOT_PRESENT`. The unmodified Linux dependent exact-gpu-census
+passed 34 and ignored 13 on each side, with no command calls. The four
+ignored borrowed and clear pixel tests, run explicitly on each binary,
+failed on driver creation. The seeded clear panic had the wrong cause.
+The active tests cannot demonstrate submission, driver cleanup, pixels
+or a dependent invoking the replacements. No rung 3 credit is claimed.

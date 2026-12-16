@@ -47,6 +47,9 @@ vectors exercise the additional entry points and K admission.
 - `./check.sh test` reruns just the extended differential and replay.
   `./check.sh record` regenerates its vectors from Rust after a
   deliberate change to the oracle.
+- `./check.sh joined` rebuilds the published graph in scratch and
+  replays the saved words against native64 and wasm32. The default
+  check also executes this replay and records [joined.json](oracle/joined.json).
 - `./check.sh bench` prints raw viewport timings. Linux also reports
   process peak resident size. See [research.md](research.md).
 
@@ -120,6 +123,7 @@ maintained here. See [NOTES.md](NOTES.md) for missing connections.
 
 There are 1,070 production K lines. Scaffolding consists of 1,564 Rust
 oracle template lines, 37 Rust benchmark lines, 226 adapter lines,
-390 K guard lines, 343 Python lines and 22 shell lines. These counts
+390 K guard lines, 378 Python lines, 26 shell lines, 20 Rust archive
+replay lines and 24 JavaScript replay lines. These counts
 exclude generated bindings, extracted Rust, vector data, saved reports
 and the parent harness. None of the scaffolding earns coverage.
