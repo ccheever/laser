@@ -80,23 +80,26 @@ def main():
     if mode=='k-only':
         print(report['rung1'],flush=True)
         return
-    if mode=='initial':
-        Path('portable.json').write_text(json.dumps(report,indent=2).replace(str(session),'$SESSION')+'\n')
+    from refuse import check
+    phase['negative']=check(laser,source,tests,work,complete)
+    if mode=='negative':
+        (target/'selection-portable.json').write_text(json.dumps(report,indent=2)+'\n')
         return
-    from bootstrap import bootstrap
-    assert bootstrap(work,Path(os.environ['RUST_TREE']))==Path('oracle/history.jsonl').read_text()
-    phase['history_vectors']=len(Path('oracle/history.jsonl').read_text().splitlines())
-    phase['reference']='rustc private section extraction'
-    phase['mutations']=[]
-    for i,line in enumerate(Path('oracle/seeds.tsv').read_text().splitlines()):
-        old,new=line.split('\t')
-        assert old in source and old!=new
-        mutant=work/f'mutant{i}.lsrk'
-        mutant.write_text(source.replace(old,new,1)+tests)
-        run(laser,'test',mutant,'--json',reject=True)
-        phase['mutations'].append(line)
-        print('refused',line,flush=True)
+    from verify import reference,sweeps
+    from stock import prepare,probe
+    from linked import linked
+    from integrate import compare
+    tree=target/'pick_rust'
+    prepare(tree,Path(os.environ['RUST_TREE']))
+    probe(tree,work,run)
+    phase['reference']=reference(work)
+    linked(tree,work,work,run)
+    phase['native_adapter']='Matched both complete probe outputs'
+    phase['sweeps']=sweeps()
+    phase=report['rung3']={}
+    compare(tree,work,phase)
     Path('evidence.json').write_text(json.dumps(report,indent=2).replace(str(session),'$SESSION')+'\n')
+    if not phase['passed']: raise SystemExit(1)
 
 with tempfile.TemporaryDirectory(dir=target,prefix='pick_') as tmp:
     work=Path(tmp)

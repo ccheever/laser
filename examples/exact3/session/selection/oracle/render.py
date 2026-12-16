@@ -55,4 +55,4 @@ pub fn test_ses_select_history() -> bool:
 
 
 def replay():
-    return history()+Path("oracle/scan_test.lsrk").read_text()+Path("oracle/board_test.lsrk").read_text()
+    return history()+''.join(p.read_text() for p in sorted(Path("oracle").glob("*_vectors.lsrk")))+Path("oracle/scan_test.lsrk").read_text()+Path("oracle/board_test.lsrk").read_text()

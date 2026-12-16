@@ -112,3 +112,26 @@ pub fn test_ses_selection_read_route() -> bool:
 	if ses_select_show(action: 4,targeted: true,found: false,ok: true)!=6: return false
 	if ses_select_show(action: 4,targeted: true,found: true,ok: true)!=5: return false
 	return ses_select_show(action: 1,targeted: false,found: false,ok: true)==5
+
+pub fn test_ses_selection_collisions() -> bool:
+	var table: Arena[SesSelectBucket]=arena_new(0)
+	if ses_select_reserve(edit table:,n: 0x80000000): return false
+	if table.len!=0 or not ses_select_reserve(edit table:,n: 2): return false
+	if not ses_select_add(edit table:,key: 0): return false
+	if not ses_select_add(edit table:,key: 1): return false
+	if table[ses_select_slot(table:,key: 0)].key!=0: return false
+	if table[ses_select_slot(table:,key: 1)].key!=1: return false
+	return table[ses_select_slot(table:,key: 9)].present==0
+
+pub fn test_ses_selection_cousins() -> bool:
+	var rows: FixedArray[SesSelectNode,3]=fixed_new()
+	var sites: FixedArray[SesSelectLocation,1]=fixed_new()
+	var work: FixedArray[u32,2]=fixed_new()
+	sites[0]=SesSelectLocation(site: 3,place: 1)
+	rows[0]=SesSelectNode(site: 4,number: 1,parent: 0,component: 0,keys: 1,label: 0)
+	rows[1]=SesSelectNode(site: 3,number: 2,parent: 1,component: 0,keys: 1,label: 0)
+	rows[2]=SesSelectNode(site: 3,number: 3,parent: 1,component: 0,keys: 1,label: 0)
+	let cousins=ses_select_node(scene: rows.as_slice(),locations: sites.as_slice(),place: 1,keys: 1,component: 0,edit work: work.as_mut_slice())
+	if cousins!=-1: return false
+	rows[2]=SesSelectNode(site: 3,number: 3,parent: 2,component: 0,keys: 1,label: 0)
+	return ses_select_node(scene: rows.as_slice(),locations: sites.as_slice(),place: 1,keys: 1,component: 0,edit work: work.as_mut_slice())==2

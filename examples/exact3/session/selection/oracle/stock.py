@@ -21,7 +21,7 @@ def probe(tree,work,run):
 if __name__=='__main__':
     target=Path(os.environ['CARGO_TARGET_DIR'])
     tree=target/'pick_rust'
-    prepare(tree,Path(os.environ['LANE_ROOT'])/'rust')
+    prepare(tree,Path(os.environ['RUST_TREE']))
     def run(*cmd,**kw):
         res=subprocess.run(cmd,stdout=subprocess.PIPE,text=True,**kw)
         print(res.stdout)
