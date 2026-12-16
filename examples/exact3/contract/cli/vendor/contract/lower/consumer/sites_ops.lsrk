@@ -107,3 +107,102 @@ pub fn cl_origin_written(path: Slice[u8]) -> u32:
     if tag!=4: return CL_NONE
   return CL_NONE
 
+fn cl_sites_leaves(nodes: Slice[u64], mode, value: u32, edit dst: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if nodes.len%2!=0: return 5
+  if dst.len<nodes.len: return 2
+  var depth: u32=0
+  let count=nodes.len/2
+  for i in 0..<count:
+    let at=i*2
+    let tag=nodes[at]
+    let bits=nodes[at+1]
+    if tag>5: return 5
+    var op=tag
+    var number=bits
+    if tag>=3:
+      if depth==0: return 5
+      if tag!=5:
+        if depth<2: return 5
+        depth-=1
+    else:
+      depth+=1
+      if mode==0:
+        if tag!=1:
+          op=2
+          number=0
+      if mode==1:
+        if tag==2: number=f64_to_bits(f64_from_bits(bits)+u32_to_f64(value))
+      if mode==2:
+        op=6
+        number=0
+        if tag==2 and f64_from_bits(bits)==u32_to_f64(value): number=1
+    dst[at]=op
+    dst[at+1]=number
+  if depth!=1: return 5
+  return 0
+
+pub fn cl_selection_unwritten(span: u32, edit choice: Slice[u32]) -> u32:
+  if choice.len<4: return 2
+  choice[0]=0
+  choice[1]=1
+  choice[2]=span
+  choice[3]=0
+  return 0
+
+pub fn cl_selection_row(nodes: Slice[u64], span: u32, edit dst: Slice[u64], edit candidates: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if candidates.len==0: return 2
+  let status=cl_sites_leaves(nodes:, mode: 0, value: 0, edit dst:)
+  if status==0: candidates[0]=span
+  return status
+
+fn cl_sites_copy_ids(ids: Slice[u32], start: u32, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<ids.len: dst[start+i]=ids[i]
+  return start+ids.len
+
+// IDs are in one projection. The new condition precedes both input
+// lists. The state fold receives its two values only after rebasing.
+pub fn cl_selection_choose(yes, no, left, right: Slice[u32], condition: u32, other: Slice[u64], edit candidates: Slice[u32], edit inputs: Slice[u32], edit dst: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if yes.len>candidates.len or no.len>candidates.len-yes.len: return 2
+  if left.len>=inputs.len or right.len>=inputs.len-left.len: return 2
+  let status=cl_sites_leaves(nodes: other, mode: 1, value: yes.len, edit dst:)
+  if status!=0: return status
+  let split=cl_sites_copy_ids(ids: yes, start: 0, edit dst: candidates)
+  let _=cl_sites_copy_ids(ids: no, start: split, edit dst: candidates)
+  inputs[0]=condition
+  let next=cl_sites_copy_ids(ids: left, start: 1, edit dst: inputs)
+  let _=cl_sites_copy_ids(ids: right, start: next, edit dst: inputs)
+  return 0
+
+pub fn cl_selection_guard(nodes: Slice[u64], index: u32, edit dst: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  return cl_sites_leaves(nodes:, mode: 2, value: index, edit dst:)
+
+// The entry owner answers one operation at a time. 0 done, 1 take
+// pending and start a cloned builder, 2 enter declaration, 3 finish,
+// 4 publish, 5 discard with the builder diagnostic, 6 propagate a
+// compile error. The caller advances completed only after restoring scope.
+pub fn cl_selection_program(mapped: bool, pending, completed, phase: u32) -> u32:
+  if not mapped or pending==0: return 0
+  if completed>pending: return CL_NONE
+  if phase==0: return 1
+  if phase==1:
+    if completed<pending: return 2
+    return 3
+  if phase==2: return 4
+  if phase==3: return 5
+  if phase==4: return 6
+  return CL_NONE
+
+// High word selects winner, guard or input. Low word is its index.
+// The cursor includes the winner. Leave all expression bodies with expr.
+pub fn cl_selection_step(candidates, inputs, cursor: u32) -> u64:
+  if cursor==0: return 4294967296
+  if cursor<=candidates: return 8589934592+as_u64(cursor-1)
+  let index=cursor-candidates-1
+  if index<inputs: return 12884901888+as_u64(index)
+  return 0
+

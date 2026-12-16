@@ -25,6 +25,8 @@ def verify(work):
         print(source.relative_to(root))
     if sys.argv[1:] == ['--check']:
         cli.check_cli(src, work)
+    if sys.argv[1:] == ['--probe-rows']:
+        cli.check_consumer(src, work, (root/'oracle/lower_rows.lsrk').read_text())
 
 
 if __name__ == '__main__':

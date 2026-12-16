@@ -1,0 +1,148 @@
+// A paint is allocated before sorting. Its source range and replacement
+// refer to the original source and the private text arena respectively.
+record CsMgPaint:
+  attr: u32
+  lo: u32
+  hi: u32
+  start: u32
+  end: u32
+
+fn cs_mg_token(t: Slice[u32], line, col, end: u32) -> u32:
+  var i: u32=0
+  while i<t.len:
+    if t[i]==line and t[i+1]==col and t[i+2]==end: return i
+    i+=7
+  return CS_NONE
+
+fn cs_mg_conflict(row: Slice[u8], why: u32, edit dst: Slice[u8]) -> u32:
+  if why<=2:
+    var n=cs_bytes(edit dst:, pos: 0, src: b"cannot rename \x60")
+    n=cs_bytes(edit dst:, pos: n, src: row)
+    if why==2: return cs_bytes(edit dst:, pos: n, src: b"\x60 in \x60:active\x60: its name is not where the parser put it")
+    n=cs_bytes(edit dst:, pos: n, src: b"\x60 in \x60:active\x60: the same paint is already there as \x60")
+    n=cs_bytes(edit dst:, pos: n, src: row.tail(13))
+    return cs_bytes(edit dst:, pos: n, src: b"\x60; keep one value before migrating")
+  var size=cs_bytes(edit dst:, pos: 0, src: b"cannot move \x60")
+  size=cs_bytes(edit dst:, pos: size, src: row)
+  if why==3: return cs_bytes(edit dst:, pos: size, src: b"\x60: this target does not accept an active part; choose a supported box or native parameter")
+  return cs_bytes(edit dst:, pos: size, src: b"\x60: the same paint is already in :active; keep one value before migrating")
+
+fn cs_mg_refuse(i, n: u32, edit info: Slice[u32]) -> u32:
+  if n==CS_NONE: return 3
+  info[0]=n
+  info[1]=i
+  return 2
+
+// The parser service returns the last token span for the requested value.
+// Restarting from the immutable document never publishes an earlier edit.
+fn cs_mg_held(src: Slice[u8], o, a, t: Slice[u32], text: Slice[u8], h, i: u32, row: Slice[u8], lines: Arena[u32], edit buf: Arena[u8], edit info: Slice[u32], edit dst: Slice[u8]) -> u32:
+  let first=cs_mg_token(t:, line: a[i+2], col: a[i+3], end: a[i+4])
+  if first==CS_NONE: return CS_NONE
+  if t[first+5]==0:
+    info[0]=first/7
+    return 1
+  let begin=cs_mg_at(lines:, line: a[i+2], col: a[i+4])
+  let finish=cs_mg_at(lines:, line: t[first+5], col: t[first+6])
+  info[0]=finish
+  if not cs_mg_put(edit buf:, s: row.tail(13)): return CS_NONE
+  if cs_mg_property(row)==3:
+    var rest=cs_mg_rest(o:, a:, h:, text:)
+    let x=rest.value
+    if rest.reason!=0 or x!=1.0:
+      var factor: f64=0.0
+      if rest.reason==0:
+        if a[i+5]!=2:
+          rest.reason=6
+        else:
+          factor=f64_from_bits(as_u64(a[i+6])|(as_u64(a[i+7])<<32))
+          if x==0.0: rest.reason=7
+      let held=x*factor
+      if rest.reason==0 and (not (held>0.0) or f64_to_bits(held)>=0x7ff0000000000000): rest.reason=8
+      if rest.reason!=0:
+        let n=cs_mg_explain(attr: text.tail(a[i]).take(a[i+1]-a[i]), r: rest, factor:, text:, edit dst:)
+        return cs_mg_refuse(i:, n:, edit info:)
+      let at=cs_mg_at(lines:, line: t[first+14], col: t[first+15])
+      if not cs_mg_put(edit buf:, s: src.tail(begin).take(at-begin)): return CS_NONE
+      let product=cs_mg_product(held:, rest: x, factor:)
+      var tmp: FixedArray[u8,350]=fixed_new()
+      let n=cs_mg_decimal(x: product, edit dst: tmp.as_mut_slice(), pos: 0)
+      if not cs_mg_put(edit buf:, s: tmp.as_slice().take(n)): return CS_NONE
+      return 0
+  if not cs_mg_put(edit buf:, s: src.tail(begin).take(finish-begin)): return CS_NONE
+  return 0
+
+fn cs_mg_owner(src: Slice[u8], o, a, pos, t: Slice[u32], text: Slice[u8], h: u32, in_text, crlf: bool, lines: Arena[u32], edit rows: Arena[CsRepairRange], edit buf: Arena[u8], edit info: Slice[u32], edit dst: Slice[u8]) -> u32:
+  let tag=text.tail(o[h+2]).take(o[h+3]-o[h+2])
+  let begin=o[h+7]
+  let end=o[h+8]
+  if o[h]==1 and cs_p_exact_id(id: tag, word: b"list"):
+    if not cs_mg_list(src:, t:, a:, text:, begin:, end:, lines:, edit rows:, edit buf:): return CS_NONE
+  var active=CS_NONE
+  var present: u32=0
+  var moving: u32=0
+  var unsupported=in_text
+  var paints: Arena[CsMgPaint]=arena_new(0)
+  var i=begin
+  while i<end:
+    let name=text.tail(a[i]).take(a[i+1]-a[i])
+    if o[h]==1 and not cs_p_exact_id(id: tag, word: b"button") and cs_p_exact_id(id: name, word: b"appearance") and a[i+5]==1 and cs_mg_name(text:, data: a, i: i+6, word: b"auto"): unsupported=true
+    if cs_matches(data: name, pos: 0, word: b":active "):
+      if active==CS_NONE: active=i
+      present=present|(1<<cs_mg_new_name(name.tail(8)))
+    let property=cs_mg_property(name)
+    if property!=0:
+      moving=moving|(1<<property)
+      let lo=cs_mg_at(lines:, line: a[i+2], col: a[i+3])
+      var j=paints.len
+      let paint=CsMgPaint(attr: i, lo:, hi: 0, start: 0, end: 0)
+      if not paints.push(paint): return CS_NONE
+      while j>0:
+        let prev=paints.at(j-1)
+        if prev.lo<=lo: break
+        paints[j]=prev
+        j-=1
+      paints[j]=paint
+    i+=16
+  // Rename in source-attribute order before trying any move.
+  i=begin
+  while i<end:
+    let name=text.tail(a[i]).take(a[i+1]-a[i])
+    if cs_matches(data: name, pos: 0, word: b":active "):
+      let row=name.tail(8)
+      let property=cs_mg_property(row)
+      if property!=0:
+        let lo=cs_mg_at(lines:, line: a[i+2], col: a[i+3])
+        var why: u32=0
+        if ((moving|present)&(1<<property))!=0:
+          why=1
+        else:
+          if a[i+4]-a[i+3]!=row.len or not cs_matches(data: src, pos: lo, word: row): why=2
+        if why!=0:
+          let n=cs_mg_conflict(row:, why:, edit dst:)
+          return cs_mg_refuse(i:, n:, edit info:)
+        let start=buf.len
+        let rc=cs_mg_held(src:, o:, a:, t:, text:, h:, i:, row:, lines:, edit buf:, edit info:, edit dst:)
+        if rc!=0: return rc
+        if not cs_mg_stage(edit rows:, lo:, hi: info[0], start:, end: buf.len): return CS_NONE
+    i+=16
+  if paints.len==0: return 0
+  for j in 0..<paints.len:
+    let k=paints.at(j).attr
+    let name=text.tail(a[k]).take(a[k+1]-a[k])
+    if unsupported or (present&(1<<cs_mg_property(name)))!=0:
+      var why: u32=4
+      if unsupported: why=3
+      let n=cs_mg_conflict(row: name, why:, edit dst:)
+      return cs_mg_refuse(i: k, n:, edit info:)
+  for j in 0..<paints.len:
+    var paint=paints.at(j)
+    let k=paint.attr
+    paint.start=buf.len
+    let name=text.tail(a[k]).take(a[k+1]-a[k])
+    let rc=cs_mg_held(src:, o:, a:, t:, text:, h:, i: k, row: name, lines:, edit buf:, edit info:, edit dst:)
+    if rc!=0: return rc
+    paint.end=buf.len
+    paint.hi=info[0]
+    paints[j]=paint
+  if not cs_mg_place(src:, o:, a:, pos:, t:, text:, h:, active:, crlf:, lines:, paints:, edit rows:, edit buf:): return CS_NONE
+  return 0

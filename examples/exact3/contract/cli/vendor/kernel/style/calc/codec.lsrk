@@ -1,3 +1,5 @@
+from "types.lsrk" import KsReader, KsWriter, KsCalcNode, KsEnvTerm, KsCalcEntry
+
 // The low word is bytes consumed, even for a refused prefix. The
 // high word is the node count, zero on failure. 0xffffffff asks
 // the caller for a larger node array. Node pairs are in preorder.
@@ -37,32 +39,32 @@ fn ks_calc_read(s: Slice[u8],edit nodes: Slice[u64]) -> u64:
 	var frames: FixedArray[u32,68]=fixed_new()
 	frames[0]=1
 	var depth: u32=0
-	var p: u32=0
+	var reader=KsReader(pos: 0,limit: s.len)
 	var n: u32=0
 	while true:
 		let frame=frames[depth]
 		let left=frame&255
 		if left==0:
-			if depth==0: return (as_u64(n)<<32)|as_u64(p)
+			if depth==0: return (as_u64(n)<<32)|as_u64(reader.pos)
 			depth-=1
 			continue
 		frames[depth]=frame-1
 		if (frame&256)!=0:
-			if p==s.len: return as_u64(p)
-			let present=s[p]
-			p+=1
+			if reader.pos==reader.limit: return as_u64(reader.pos)
+			let present=s[reader.pos]
+			reader.pos+=1
 			if present==0: continue
-			if present!=1: return as_u64(p)
+			if present!=1: return as_u64(reader.pos)
 			let at=frame>>9
 			nodes[at]=nodes[at]|(as_u64(256)<<as_u64(3-left))
-		if depth>66 or n>=2112 or p==s.len: return as_u64(p)
-		if n>=nodes.len/2: return 0xffffffff00000000|as_u64(p)
-		let tag=as_u32(s[p])
-		p+=1
-		if tag>8: return as_u64(p)
-		let result=ks_calc_payload(s:,start: p,tag:,edit nodes:,at: n*2)
+		if depth>66 or n>=2112 or reader.pos==reader.limit: return as_u64(reader.pos)
+		if n>=nodes.len/2: return 0xffffffff00000000|as_u64(reader.pos)
+		let tag=as_u32(s[reader.pos])
+		reader.pos+=1
+		if tag>8: return as_u64(reader.pos)
+		let result=ks_calc_payload(s:,start: reader.pos,tag:,edit nodes:,at: n*2)
 		if (result>>32)==0: return result
-		p=as_u32(result)
+		reader.pos=as_u32(result)
 		let field=as_u32(nodes[n*2]>>8)&255
 		var count=ks_calc_arity(tag:,field:)
 		if tag==8: count=259|(n<<10)
@@ -121,7 +123,7 @@ fn ks_calc_write(tree: Slice[u64],edit frames: Slice[u64],edit dst: Slice[u8]) -
 	if (tree.len&1)!=0 or frames.len==0: return 0
 	var depth: u32=0
 	frames[0]=1
-	var p: u64=0
+	var writer=KsWriter(pos: 0,limit: dst.len,needed: 0)
 	var i: u32=0
 	while true:
 		let frame=frames[depth]
@@ -129,21 +131,22 @@ fn ks_calc_write(tree: Slice[u64],edit frames: Slice[u64],edit dst: Slice[u8]) -
 		if count==0:
 			if depth==0:
 				if i!=tree.len: return 0
-				return p
+				return writer.needed
 			depth-=1
 			continue
 		frames[depth]=frame-1
 		if (frame>>32)!=0:
 			let present=as_u32(frame>>32)>>(3-count)&1
-			p=num_byte(edit dst:,pos: p,c: present)
+			writer.needed=num_byte(edit dst:,pos: writer.needed,c: present)
 			if present==0: continue
 		if i==tree.len: return 0
-		let header=tree[i]
-		let tag=as_u32(header)&255
-		let field=as_u32(header)>>8
+		let node=ks_calc_node_at(tree:,i: i/2)
+		let tag=node.tag
+		let field=node.arg
 		if tag>8: return 0
-		p=ks_calc_put(tag:,field:,bits: tree[i+1],at: p,edit dst:)
-		var next=as_u64(ks_calc_arity(tag:,field:))
+		if tag==1 and ks_calc_term_at(field).tag>=5: return 0
+		writer.needed=ks_calc_put(tag:,field:,bits: node.numberBits,at: writer.needed,edit dst:)
+		var next=as_u64(node.count)
 		if tag==8: next=(as_u64(field|8)<<32)|3
 		if next!=0:
 			depth+=1
@@ -154,7 +157,10 @@ fn ks_calc_write(tree: Slice[u64],edit frames: Slice[u64],edit dst: Slice[u8]) -
 
 @export_abi
 fn ks_calc_write_text(s: Slice[u8],edit dst: Slice[u8]) -> u64:
-	var p=num_byte(edit dst:,pos: 0,c: 9)
+	let text=KsCalcEntry(tag: 1,node: 0xffffffff,text: 0,row: 0xffffffff)
+	var writer=KsWriter(pos: 0,limit: dst.len,needed: 5+as_u64(s.len))
+	if writer.limit==0: return writer.needed
+	var p=num_byte(edit dst:,pos: as_u64(writer.pos),c: 8+text.tag)
 	for i in 0..<4:
 		p=num_byte(edit dst:,pos: p,c: (s.len>>(i*8))&255)
-	return num_bytes(edit dst:,pos: p,s:)
+	return num_bytes(edit dst:,pos: p,s: s.tail(text.text))

@@ -65,6 +65,16 @@ eight consumer files from web and host/tui-stub. Use
 record names. Neither publication nor adoption alone marks a source
 file complete.
 
+## Dependencies at 9103dc16d5
+
+For module-schema use the updated oracle order with the contract
+module and the producer's vendor/toml/diagnostic.lsrk. The filesystem
+order now includes visit_tests. The shared style projection includes
+relative measurements. The lower CLI consumer adds checked, builder,
+records, rows, tables and effects_ops as siblings. Keep all twenty
+verified modules together. Pass eight words per node to
+cl_cli_row_controls. See [the fixture discrepancy](NEEDS.md).
+
 ## Provider changes at aa4e82d684
 
 * For forma_export, forma_gen, forma_import, forma_import_css and surface

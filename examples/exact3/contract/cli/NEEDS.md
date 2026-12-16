@@ -23,6 +23,17 @@ consumer instructions in [LEAD-NOTES.md](LEAD-NOTES.md) describe how
 to use those exports. Their availability does not close the enclosing
 CLI rows.
 
+## Lower control-row fixture at 9103dc16d5
+
+`cl_control_roles` consumes eight words per node, including an
+exclusive expression end in word 7. The upstream test
+`contract/lower/shared/cli_rows_test.lsrk` still allocates seven
+words in test_cl_cli_rows_controls. Please align this fixture with
+the provider. The original consumer check passed 82 of 83 native
+tests. The additional `python3 oracle/lower_snapshot.py --probe-rows`
+observes refusal 4294967294 for seven words and the expected role 88
+for eight on native and Wasm. Run `--check` for the upstream suite.
+
 | Type | Owner | K operation needed | Rows waiting | Lines |
 | --- | --- | --- | --- | ---: |
 | `Plan lowering` | contract-lower | Supply the checked lowering and phase-13 builder result for cl_cli_plan_reply on wrappers, assertions, route pages and apps. The job, warning order and row helpers are available. | `contract/cli/src/assert_scenarios.rs` (1420), `contract/cli/src/forma_contract.rs` (813), `contract/cli/src/forma_import_css.rs` (583), `contract/cli/src/lean.rs` (1314), `contract/cli/src/lean/components.rs` (278), `contract/cli/src/lean/sharing.rs` (34), `contract/cli/src/map.rs` (1420), `contract/cli/src/retained.rs` (265), `contract/cli/src/route_pages.rs` (354), `contract/cli/src/selection_sites.rs` (334), `contract/cli/src/session.rs` (391), `contract/cli/src/vnext.rs` (1254), `contract/cli/tests/it/docs.rs` (646), `contract/cli/tests/it/forma_rows_bound.rs` (475), `contract/cli/tests/it/forma_rows_check.rs` (1131), `contract/cli/tests/it/forma_rows_shorthand.rs` (131), `contract/cli/tests/it/forma_rows_style.rs` (209), `contract/cli/tests/it/forma_set_param.rs` (717), `contract/cli/tests/it/typescript.rs` (416), `contract/cli/tests/it/vocab.rs` (1482), `contract/cli/tests/it/vocab/entries.rs` (190) | 13857 |
