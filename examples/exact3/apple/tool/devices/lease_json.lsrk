@@ -63,7 +63,8 @@ fn at_devices_print_value(b: Slice[u8], t: Arena[AtDevicesToken], edit d: Slice[
 	var depth: u32=0
 	var i: u32=1
 	var p: u32=0
-	while true:
+	// Each visit consumes a distinct value token. Row zero is absent.
+	for visit in 1..<t.len:
 		let v=t.at(i)
 		if v.tag==1 or v.tag==3:
 			if depth>=128: return at_devices_bad

@@ -21,7 +21,7 @@ carrier.lsrk	44	1	(state[0]&1)!=0	true	refused	if (state[0]&1)!=0: return false
 carrier.lsrk	44	1	(state[0]&1)!=0	false	refused	if (state[0]&1)!=0: return false
 carrier.lsrk	44	1	!=	==	refused	if (state[0]&1)!=0: return false
 carrier.lsrk	44	1	false	true	refused	if (state[0]&1)!=0: return false
-carrier.lsrk	53	1	op==1	true	refused	if op==1: state[0]=state[0]+1
+carrier.lsrk	53	1	op==1	true	refused	if op==1: state[0]=state[0]+%1
 carrier.lsrk	54	1	op==2	false	refused	if op==2:
 carrier.lsrk	57	1	op==3	false	refused	if op==3:
 carrier.lsrk	57	1	==	!=	refused	if op==3:
@@ -120,45 +120,45 @@ host.lsrk	189	1	ao_cancel(reason:,gen: rows[cursor*2+1],current:,ticket:,attempt
 host.lsrk	189	1	ao_cancel(reason:,gen: rows[cursor*2+1],current:,ticket:,attempt:,same:)	true	refused	if ao_cancel(reason:,gen: rows[cursor*2+1],current:,ticket:,attempt:,same:): return 2
 host.lsrk	194	1	not	(removed)	refused	return not gated or sent
 launch.lsrk	7	1	not gr_utf8(s)	false	refused	if not gr_utf8(s): return -9
-launch.lsrk	7	1	not gr_utf8(s)	true	refused	if not gr_utf8(s): return -9
-launch.lsrk	7	1	not	(removed)	refused	if not gr_utf8(s): return -9
 launch.lsrk	9	1	or	and	refused	if s[i]==13 or s[i]==0: return -8
-launch.lsrk	23	1	==	!=	refused	if s[pos]==32:
-launch.lsrk	26	1	>=	>	refused	if count>=fields.len: return -10
-launch.lsrk	45	1	not	(removed)	refused	if not implicit:
+launch.lsrk	10	1	<	<=	refused	if fields.len<7: return -10
+launch.lsrk	10	1	fields.len<7	true	refused	if fields.len<7: return -10
+launch.lsrk	14	1	and	or	refused	if (n==0 and i!=6) or gr_control(s.tail(pos).take(n)): return -1-as_i64(i)
+launch.lsrk	22	1	<	<=	refused	while pos<last:
+launch.lsrk	23	1	s[pos]==32	false	refused	if s[pos]==32:
+launch.lsrk	45	1	not implicit	false	refused	if not implicit:
+launch.lsrk	48	1	n==0	true	refused	if n==0: return -11
+launch.lsrk	50	1	sec_name(name: s.tail(pos).take(n),app: true)!=0	false	refused	if sec_name(name: s.tail(pos).take(n),app: true)!=0:
+launch.lsrk	51	1	grants.len==0	false	refused	if grants.len==0: return -10
+launch.lsrk	51	1	grants.len==0	true	refused	if grants.len==0: return -10
 launch.lsrk	57	1	false	true	refused	var found=false
-launch.lsrk	61	1	gr_eq(a: s.tail(off).take(as_u32(other>>32)-off),b: s.tail(start).take(size))	false	refused	if gr_eq(a: s.tail(off).take(as_u32(other>>32)-off),b: s.tail(start).take(size)):
 launch.lsrk	64	1	not found	true	refused	if not found:
-launch.lsrk	64	1	not found	false	refused	if not found:
-launch.lsrk	64	1	not	(removed)	refused	if not found:
-launch.lsrk	81	1	>	>=	refused	if end<start or end>data.len: return -1
-launch.lsrk	81	1	end<start or end>data.len	false	refused	if end<start or end>data.len: return -1
-launch.lsrk	85	1	>=	>	refused	if pos>=dst.len: return -2
-launch.lsrk	87	1	i>6 and i<6+scopes	false	refused	if i>6 and i<6+scopes: sep=32
-launch.lsrk	87	1	<	<=	refused	if i>6 and i<6+scopes: sep=32
+launch.lsrk	68	1	implicit	true	refused	if implicit: return as_i64(count)
+launch.lsrk	76	1	<	<=	refused	if ends.len<6 or scopes>ends.len-6: return -1
+launch.lsrk	84	1	!=	==	refused	if i!=0:
+launch.lsrk	84	1	i!=0	true	refused	if i!=0:
 launch.lsrk	87	1	i>6 and i<6+scopes	true	refused	if i>6 and i<6+scopes: sep=32
-launch.lsrk	90	1	text.len>dst.len-pos	true	refused	if text.len>dst.len-pos: return -2
-launch.lsrk	93	1	pos>=dst.len	false	refused	if pos>=dst.len: return -2
-launch.lsrk	116	1	wrote<0	false	refused	if wrote<0: return 10
-launch.lsrk	116	1	wrote<0	true	refused	if wrote<0: return 10
-launch.lsrk	134	1	code>0	false	refused	if code>0:
-launch.lsrk	143	1	code== -11	true	refused	else if code== -11:
-launch.lsrk	143	1	code== -11	false	refused	else if code== -11:
-launch.lsrk	146	1	code== -12	true	refused	if code== -12:
-launch.lsrk	146	1	code== -12	false	refused	if code== -12:
-launch.lsrk	151	1	code== -1	true	refused	"if code== -1: p=gr_put(edit dst:,p:,s: b""issuer"")"
-launch.lsrk	152	1	code== -2	false	refused	"if code== -2: p=gr_put(edit dst:,p:,s: b""authorizationEndpoint"")"
-launch.lsrk	154	1	code== -4	false	refused	"if code== -4: p=gr_put(edit dst:,p:,s: b""clientId"")"
-launch.lsrk	154	1	==	!=	refused	"if code== -4: p=gr_put(edit dst:,p:,s: b""clientId"")"
-launch.lsrk	154	1	code== -4	true	refused	"if code== -4: p=gr_put(edit dst:,p:,s: b""clientId"")"
-launch.lsrk	155	1	code== -5	false	refused	"if code== -5: p=gr_put(edit dst:,p:,s: b""callback"")"
-launch.lsrk	157	1	code== -7	false	refused	"if code== -7: p=gr_put(edit dst:,p:,s: b""scopes"")"
-launch.lsrk	157	1	code== -7	true	refused	"if code== -7: p=gr_put(edit dst:,p:,s: b""scopes"")"
-launch.lsrk	157	1	==	!=	refused	"if code== -7: p=gr_put(edit dst:,p:,s: b""scopes"")"
-launch.lsrk	165	1	not success	false	refused	if not success: return 0
-launch.lsrk	166	1	previous==0	false	refused	if previous==0: return 1
-launch.lsrk	168	1	==	!=	refused	if previous==2 and not android: return 3
-launch.lsrk	168	1	and	or	refused	if previous==2 and not android: return 3
+launch.lsrk	90	1	>	>=	refused	if text.len>dst.len-pos: return -2
+launch.lsrk	90	1	text.len>dst.len-pos	false	refused	if text.len>dst.len-pos: return -2
+launch.lsrk	93	1	pos>=dst.len	true	refused	if pos>=dst.len: return -2
+launch.lsrk	111	1	not	(removed)	refused	if not oa_field(s: s.tail(off).take(as_u32(span>>32)-off),role: 6): return false
+launch.lsrk	123	1	wire.len==0	true	refused	if wire.len==0: break
+launch.lsrk	127	1	wrote<0	false	refused	if wrote<0: return 10
+launch.lsrk	138	1	not ao_scope_fields(s:,fields:)	true	refused	if not ao_scope_fields(s:,fields:): return 6
+launch.lsrk	147	1	code>0	false	refused	if code>0:
+launch.lsrk	147	1	code>0	true	refused	if code>0:
+launch.lsrk	147	1	>	>=	SURVIVED	if code>0:
+launch.lsrk	149	1	prefix==gr_NONE	false	refused	if prefix==gr_NONE: return gr_NONE
+launch.lsrk	149	1	==	!=	refused	if prefix==gr_NONE: return gr_NONE
+launch.lsrk	164	1	==	!=	refused	"if code== -1: p=gr_put(edit dst:,p:,s: b""issuer"")"
+launch.lsrk	166	1	code== -3	true	refused	"if code== -3: p=gr_put(edit dst:,p:,s: b""tokenEndpoint"")"
+launch.lsrk	166	1	code== -3	false	refused	"if code== -3: p=gr_put(edit dst:,p:,s: b""tokenEndpoint"")"
+launch.lsrk	168	1	==	!=	refused	"if code== -5: p=gr_put(edit dst:,p:,s: b""callback"")"
+launch.lsrk	169	1	code== -6	true	refused	"if code== -6: p=gr_put(edit dst:,p:,s: b""secret"")"
+launch.lsrk	170	1	==	!=	refused	"if code== -7: p=gr_put(edit dst:,p:,s: b""scopes"")"
+launch.lsrk	178	1	not success	false	refused	if not success: return 0
+launch.lsrk	179	1	==	!=	refused	if previous==0: return 1
+launch.lsrk	181	1	and	or	refused	if previous==2 and not android: return 3
 startup.lsrk	5	1	publish	false	refused	if publish:
 startup.lsrk	5	1	publish	true	refused	if publish:
 startup.lsrk	6	1	slot[0]!=0	true	refused	if slot[0]!=0: return false
@@ -199,54 +199,64 @@ startup.lsrk	79	1	step==1	true	refused	if step==1: return 2
 startup.lsrk	80	1	step==2	true	refused	if step==2: return 3
 startup.lsrk	81	1	step==3	false	refused	if step==3: return 4
 startup.lsrk	81	1	==	!=	refused	if step==3: return 4
+view.lsrk	5	1	route==1	true	refused	if route==1: return verdict==1
 view.lsrk	5	1	route==1	false	refused	if route==1: return verdict==1
-view.lsrk	5	1	==	!=	refused	if route==1: return verdict==1
-view.lsrk	5	1	==	!=	refused	if route==1: return verdict==1
 view.lsrk	6	1	verdict==0	false	refused	if verdict==0: return true
 view.lsrk	6	1	true	false	refused	if verdict==0: return true
+view.lsrk	7	1	route==2	true	refused	if route==2: return verdict==2 or verdict==3
 view.lsrk	7	1	route==2	false	refused	if route==2: return verdict==2 or verdict==3
 view.lsrk	7	1	==	!=	refused	if route==2: return verdict==2 or verdict==3
-view.lsrk	7	1	route==2	true	refused	if route==2: return verdict==2 or verdict==3
+view.lsrk	7	1	or	and	refused	if route==2: return verdict==2 or verdict==3
 view.lsrk	7	1	==	!=	refused	if route==2: return verdict==2 or verdict==3
 view.lsrk	8	1	==	!=	refused	return route==3 and verdict==2
-view.lsrk	8	1	and	or	refused	return route==3 and verdict==2
 view.lsrk	8	1	==	!=	refused	return route==3 and verdict==2
-view.lsrk	22	1	>	>=	refused	if wait>0.0: floor=wait/10.0
-view.lsrk	22	1	wait>0.0	true	refused	if wait>0.0: floor=wait/10.0
+view.lsrk	8	1	and	or	refused	return route==3 and verdict==2
 view.lsrk	22	1	wait>0.0	false	refused	if wait>0.0: floor=wait/10.0
-view.lsrk	23	1	>	>=	refused	if tolerance>floor: return tolerance
+view.lsrk	22	1	wait>0.0	true	refused	if wait>0.0: floor=wait/10.0
 view.lsrk	23	1	tolerance>floor	false	refused	if tolerance>floor: return tolerance
 view.lsrk	23	1	tolerance>floor	true	refused	if tolerance>floor: return tolerance
-view.lsrk	28	1	and	or	refused	return present and due<=cutoff
+view.lsrk	23	1	>	>=	refused	if tolerance>floor: return tolerance
 view.lsrk	28	1	<=	<	refused	return present and due<=cutoff
-view.lsrk	36	1	valid==as_u64(s.len)	false	refused	if valid==as_u64(s.len): return 0
-view.lsrk	36	1	valid==as_u64(s.len)	true	refused	if valid==as_u64(s.len): return 0
 view.lsrk	36	1	==	!=	refused	if valid==as_u64(s.len): return 0
-view.lsrk	39	1	width==0	true	refused	if width==0:
+view.lsrk	36	1	valid==as_u64(s.len)	true	refused	if valid==as_u64(s.len): return 0
 view.lsrk	39	1	==	!=	refused	if width==0:
+view.lsrk	39	1	width==0	true	refused	if width==0:
 view.lsrk	39	1	width==0	false	refused	if width==0:
-view.lsrk	52	1	not	(removed)	refused	if not publish:
-view.lsrk	52	1	not publish	false	refused	if not publish:
-view.lsrk	52	1	not publish	true	refused	if not publish:
 view.lsrk	63	1	==	!=	refused	if route==2:
 view.lsrk	63	1	route==2	false	refused	if route==2:
+view.lsrk	63	1	route==2	true	refused	if route==2:
 view.lsrk	64	1	accepted	true	refused	if accepted: return 3
-view.lsrk	64	1	accepted	false	refused	if accepted: return 3
-view.lsrk	66	1	not accepted	true	refused	if not accepted: return 0
 view.lsrk	66	1	not	(removed)	refused	if not accepted: return 0
 view.lsrk	66	1	not accepted	false	refused	if not accepted: return 0
+view.lsrk	67	1	route==3	true	refused	if route==3: return 2
 view.lsrk	67	1	==	!=	refused	if route==3: return 2
 view.lsrk	67	1	route==3	false	refused	if route==3: return 2
 view.lsrk	68	1	==	!=	refused	if route==1: return 4
-view.lsrk	68	1	route==1	false	refused	if route==1: return 4
+view.lsrk	76	1	<	<=	refused	for back in 1..<4:
+view.lsrk	80	1	c<128	false	SURVIVED	if c<128: break
+view.lsrk	80	1	<	<=	refused	if c<128: break
+view.lsrk	81	1	c>=192	true	refused	if c>=192:
+view.lsrk	81	1	>=	>	SURVIVED	if c>=192:
+view.lsrk	82	1	==	!=	refused	if base_scalar(s:,at:)==0xffffffff: return at
+view.lsrk	82	1	base_scalar(s:,at:)==0xffffffff	false	refused	if base_scalar(s:,at:)==0xffffffff: return at
 wait.lsrk	7	1	settled or not present	true	refused	if settled or not present: return 18446744073709551615
-wait.lsrk	7	1	or	and	refused	if settled or not present: return 18446744073709551615
 wait.lsrk	7	1	not	(removed)	refused	if settled or not present: return 18446744073709551615
 wait.lsrk	7	1	settled or not present	false	refused	if settled or not present: return 18446744073709551615
-wait.lsrk	7	3	18446744073709551615	18446744073709551616	refused	if settled or not present: return 18446744073709551615
+wait.lsrk	7	1	or	and	refused	if settled or not present: return 18446744073709551615
 wait.lsrk	7	3	18446744073709551615	18446744073709551614	refused	if settled or not present: return 18446744073709551615
+wait.lsrk	7	3	18446744073709551615	18446744073709551616	refused	if settled or not present: return 18446744073709551615
+wait.lsrk	8	1	at<now	true	refused	if at<now: return 0
 wait.lsrk	8	1	at<now	false	refused	if at<now: return 0
 wait.lsrk	8	1	<	<=	SURVIVED	if at<now: return 0
-wait.lsrk	8	1	at<now	true	refused	if at<now: return 0
 wait.lsrk	8	3	0	1	refused	if at<now: return 0
 wait.lsrk	9	2	-	+	refused	return at-now
+wait.lsrk	17	1	not future	true	refused	if not future: return ao_wait(settled:,present:,at: 0,now: 1)
+wait.lsrk	17	1	not	(removed)	refused	if not future: return ao_wait(settled:,present:,at: 0,now: 1)
+wait.lsrk	17	1	not future	false	refused	if not future: return ao_wait(settled:,present:,at: 0,now: 1)
+wait.lsrk	17	3	1	2	SURVIVED	if not future: return ao_wait(settled:,present:,at: 0,now: 1)
+wait.lsrk	17	3	1	0	SURVIVED	if not future: return ao_wait(settled:,present:,at: 0,now: 1)
+wait.lsrk	17	3	0	1	SURVIVED	if not future: return ao_wait(settled:,present:,at: 0,now: 1)
+wait.lsrk	18	2	+%	-%	refused	let elapsed=(seconds*%1000000000)+%as_u64(nanos)
+wait.lsrk	18	3	1000000000	999999999	refused	let elapsed=(seconds*%1000000000)+%as_u64(nanos)
+wait.lsrk	18	3	1000000000	1000000001	refused	let elapsed=(seconds*%1000000000)+%as_u64(nanos)
+wait.lsrk	19	3	0	1	refused	return ao_wait(settled:,present:,at: elapsed,now: 0)

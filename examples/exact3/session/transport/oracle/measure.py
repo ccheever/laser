@@ -18,7 +18,7 @@ def measure(run,dest,bench):
         counts=run(exe,"generated",cwd=dest).stdout.split()
         n,match=map(int,counts)
         assert n>=1000000 and 0<match<n
-        return dict(generated_per_entry=n,entries=["ses_under_root","ses_destination","ses_default_dir","ses_root","ses_ignore","ses_id","socket_at","ses_socket_feed + ses_socket","ses_directory_page","absolute"],
+        return dict(generated_per_entry=n,entries=["ses_under_root","ses_transport_root_step","ses_destination","ses_default_dir","ses_root","ses_ignore","ses_id","socket_at","ses_socket_feed + ses_socket","ses_directory_page","absolute"],
                     prefix_matches=match,host_cases=host_cases)
     data={"workload":"8192 socket paths per sample, canonicalize missing, derive and compare owned paths",
           "columns":["rust_ns","k_ns","rust_control_ns"]}

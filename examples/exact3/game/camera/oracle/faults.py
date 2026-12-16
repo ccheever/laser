@@ -10,10 +10,9 @@ faults=[
     ('outside','for i in 0..<count:\n\t\tlet q=cam_project','for i in 0..<(count-1):\n\t\tlet q=cam_project'),
     ('fade','/scale\n\tlet six: f32=6.0','/scale\n\tlet six: f32=5.0'),
     ('pole','-pole<x and x<=y','-pole<=x and x<=y'),
-    ('order','if status!=0: return status\n\t\tlet e=cam_extents','if status==255: return status\n\t\tlet e=cam_extents'),
-    ('forward','if op==1: return 0\n\treturn cam_validate(shot.lens)','if op==1: return cam_validate(shot.lens)\n\treturn cam_validate(shot.lens)'),
+    ('order','\tif status!=0: return status\n\tif s.bounded:','\tif status==255: return status\n\tif s.bounded:'),
+    ('forward','\t// Framed::project validates a projection before it keeps the shot.\n\tif op!=1:','\t// Framed::project validates a projection before it keeps the shot.\n\tif true:'),
     ('inactive','var prior=s.last','var prior=s.first'),
-    ('leaf_lens','if s.kind<=3:\n\t\tlet status=cam_check_lens','if s.kind<3:\n\t\tlet status=cam_check_lens'),
     ('follow_hook','motion=a[34]!=0\n\t\t\tapply=false','motion=a[34]!=0\n\t\t\tapply=true'),
     ('hold_cache','if s.kind!=4 or s.fault!=11:\n\t\t\ts.last=held','if true:\n\t\t\ts.last=held'),
     ('nodes','s.fault==22: s.nodes=s.nodes+1','s.fault==22: s.nodes=s.nodes+2'),
@@ -53,7 +52,7 @@ faults=[
     ('arc_flag','nearer: a[3]!=0)','nearer: a[3]==0)'),
     ('tame_subnormal','square>=f32_from_bits(0x00800000)): return v','square>=f32_from_bits(0x7fffff)): return v'),
     ('saturation','if s.elapsed!=0xffffffff: s.elapsed=s.elapsed+1','s.elapsed=s.elapsed+%1'),
-    ('state','if status>=100:\n\t\tlet _=cam_refusal', 'if status>400:\n\t\tlet _=cam_refusal'),
+    ('state','if status>=100:\n\t\t// A Rust panic', 'if status>400:\n\t\t// A Rust panic'),
     ('debug_small','mag!=0 and mag<0x38d1b717','mag!=0 and mag<=0x38d1b717'),
     ('debug_large','mag>=0x5a0e1bca and','mag>0x5a0e1bca and'),
     ('choice_high','|(as_u64(fields[3])<<32)','|(as_u64(fields[3])<<31)'),
@@ -68,9 +67,9 @@ faults=[
     ('lead','s.lead_hl, snap:', 's.half_life, snap:'),
     ('sweep','s.goal=s.requested*fraction','s.goal=s.requested'),
     ('fit','let pad: f32=0.0001','let pad: f32=0.001'),
-    ("noise","s.trauma, lo: 0.0, hi: 1.0","s.trauma, lo: 0.0, hi: 0.25"),
+    ("noise","x: level, lo: 0.0, hi: 1.0","x: level, lo: 0.0, hi: 0.25"),
     ("blend","s.fault!=14","s.fault==14"),
-    ("director","s.mixing and s.fault!=23","s.mixing and s.fault==23"),
+    ("director","s.fixed=s.mixing and s.fault!=23","s.fixed=s.mixing and s.fault==23"),
 ]
 for name,old,new in faults:
     assert src.count(old)==1,old

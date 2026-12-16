@@ -1,0 +1,3 @@
+file	line	was	became	equivalence
+volume/slots.lsrk	7	>	>=	At 28672 the cap equals the returned input length.
+volume/slots.lsrk	7	28672	28671	With an integer length this changes only the comparison at 28672. Both branches return 28672 there.

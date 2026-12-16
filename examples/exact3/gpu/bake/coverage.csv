@@ -1,17 +1,17 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/bake/examples/bake_vulkan_reading.rs,61,example,untouched,0,,Requires Naga Vulkan path and pinned spirv-val
-gpu/bake/src/compiler.rs,166,src,partial,2,compiler.lsrk rewrite.lsrk route.lsrk output.lsrk,K controls the tool protocol and diagnostics. Rust retains the library and ABI carriers
+gpu/bake/examples/bake_vulkan_reading.rs,61,example,partial,2,owned/reading.lsrk owned/fields.lsrk,K chooses fixture seeds and paths and plans pipelines and manifest order. Host builds and writes frames. Validator double only
+gpu/bake/src/compiler.rs,166,src,partial,2,compiler.lsrk rewrite.lsrk route.lsrk output.lsrk owned/libraries.lsrk,K owns pending payloads and publication and tool protocol. Rust retains OS state and converts the result. Single-library length limited to u32
 gpu/bake/src/compiler_tests.rs,109,test,replayed,1,compiler.lsrk,Four live macOS compiler tests including child
-gpu/bake/src/coordinate_one.rs,55,src,complete,2,coordinate_one.lsrk,Immediate writer output with nonzero ids
+gpu/bake/src/coordinate_one.rs,55,src,complete,2,coordinate_one.lsrk owned/streaming.lsrk,Immediate writer output with nonzero ids. K owns ordinary and segmented repair and backward insertion
 gpu/bake/src/coordinate_one_tests.rs,49,test,replayed,2,coordinate_one.lsrk,Both exact word streams
-gpu/bake/src/dxil.rs,453,src,partial,2,dxil.lsrk,Direct sampler rewrite only. Windows toolchain and HLSL writer unavailable
-gpu/bake/src/game.rs,107,src,partial,2,types.lsrk game.lsrk,Ledger plan in K. Lookup and final platform dispatch and manifest remain Rust
+gpu/bake/src/dxil.rs,453,src,partial,2,dxil.lsrk owned/dxc.lsrk owned/fields.lsrk,K checks SDK versions and group limits and stages and orders digests and rewrites samplers. Naga HLSL runs on host. DXC signing and packaging remain
+gpu/bake/src/game.rs,107,src,partial,2,types.lsrk game.lsrk owned/census.lsrk owned/dxc.lsrk vendor/manifest/file.lsrk,K looks up the game and groups and orders jobs and encodes manifests. Rust still projects ledger packets and dispatches platform calls
 gpu/bake/src/game_tests.rs,111,test,replayed,1,game.lsrk reflect.lsrk,All three original tests call K via overlay
-gpu/bake/src/lib.rs,38,src,untouched,0,,Rust exports and result projection remain. The compiler callee runs K
-gpu/bake/src/metal.rs,283,src,partial,2,metal.lsrk entries.lsrk,Entry selection and slots and mapping limits. Rust Naga translation and packaging
-gpu/bake/src/reflect.rs,504,src,partial,2,reflect.lsrk sampling.lsrk entries.lsrk,Override refusal and keys and sampling graph and resource kinds. Naga and entry assembly remain Rust
-gpu/bake/src/rewrite.rs,204,src,partial,2,rewrite.lsrk variants.lsrk,Range union and atomic writer and variant plan. Rust owns frame traversal and final stage checks
+gpu/bake/src/lib.rs,38,src,adapter,2,owned/projection.lsrk owned/libraries.lsrk compiler.lsrk,K chooses library-only or full publication after success. Rust forwards the API and reexports platform types
+gpu/bake/src/metal.rs,283,src,partial,2,metal.lsrk entries.lsrk owned/pipeline.lsrk,K selects entries and stage options and slots and formats layout failures. Rust still builds Naga options and artifact carriers
+gpu/bake/src/reflect.rs,504,src,partial,2,reflect.lsrk sampling.lsrk entries.lsrk owned/fields.lsrk owned/reflect_table.lsrk,K orders bindings and interfaces and inputs and checks workgroups and vertex conflicts. Rust still traverses Naga and assembles entries and errors
+gpu/bake/src/rewrite.rs,204,src,partial,2,rewrite.lsrk variants.lsrk owned/dxc.lsrk owned/required.lsrk,K orders unique sources and plans variants and verifies recorded stages and names. Rust still visits typed commands and gathers requests
 gpu/bake/src/rewrite_tests.rs,37,test,replayed,1,rewrite.lsrk,Live write failure and retry in overlay
 gpu/bake/src/tests.rs,255,test,replayed,1,reflect.lsrk compiler.lsrk,All five live. Translation and Vulkan branch still depend on Rust and host
-gpu/bake/src/vulkan.rs,391,src,partial,2,vulkan.lsrk coordinate_one.lsrk,Validator protocol and coordinate repair. Naga output and artifact assembly remain Rust
+gpu/bake/src/vulkan.rs,391,src,partial,2,vulkan.lsrk coordinate_one.lsrk owned/diagnostic.lsrk owned/dxc.lsrk variants.lsrk,K owns admission and layout order and validator diagnostics and pipe protocol. Rust still drives Naga and assembles artifact fields
 gpu/bake/tests/bake.rs,620,test,replayed,1,reflect.lsrk rewrite.lsrk compiler.lsrk,All 13 on macOS. Mixed pipeline

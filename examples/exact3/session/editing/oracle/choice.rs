@@ -27,6 +27,14 @@ fn names() {
         Expr::Template(vec![t("x"), hole()], pos),
         Expr::Template(vec![t("x"), hole(), t("é")], pos),
         Expr::Template(vec![hole(), t("exclusive"), hole()], pos),
+        branch(Expr::Template(vec![t("prefix"), hole()], pos), s("x")),
+        branch(s(""), s("")),
+        Expr::Ternary(
+            Box::new(Expr::Number(0., pos)),
+            Box::new(s("")),
+            Box::new(s("")),
+            pos,
+        ),
         branch(s("x"), s("é")),
         branch(branch(s("none"), s("x")), s("é")),
         branch(s("a"), Expr::Template(vec![t("x"), hole()], pos)),
@@ -114,4 +122,32 @@ pub fn cases() {
     assert_eq!(targets.literal.len(), 1);
     assert_eq!(targets.literal[0].head.line, 3);
     assert!(targets.computed.is_empty());
+}
+
+#[cfg(adapted)]
+pub fn check_generated(expr: &Expr, id: &str, i: usize) {
+    mod stock {
+        use super::{Attr, Expr, File, Node, Path, PathBuf, Refusal, Span};
+        include!("choice_types.rs");
+        include!("stock_choice.rs");
+        pub fn possible(expr: &Expr, id: &str) -> bool {
+            may_name(expr, id)
+        }
+        pub fn absent(id: &str) -> Refusal {
+            Targets::default()
+                .only(id, |_| unreachable!())
+                .err()
+                .unwrap()
+        }
+    }
+    assert_eq!(
+        may_name(expr, id),
+        stock::possible(expr, id),
+        "name {i} {expr:?} {id:?}"
+    );
+    let refusal = Targets::default()
+        .only(id, |_| unreachable!())
+        .err()
+        .unwrap();
+    assert_eq!(refusal, stock::absent(id), "display {i} {id:?}");
 }

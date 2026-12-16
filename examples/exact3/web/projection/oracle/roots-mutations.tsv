@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+roots.lsrk	35	1	n== -1	true	refused	336	if n== -1: return -2
+roots.lsrk	46	1	==	!=	refused	297	else if op==8 or op==42 or op==43 or op==45 or op==50 or (op>=53 and op<=60):
+roots.lsrk	77	1	==	!=	refused	321	if count==0: return 0
+roots.lsrk	88	1	size>as_u64(dst.len)	false	refused	299	if size>as_u64(dst.len): return as_i64(size)

@@ -1,0 +1,10 @@
+// Reduced origin/policy caller against the changed transport signature.
+record Scan:
+	found: bool
+
+fn under(edit scan: Scan, root, dir: Slice[u8], root_end, dir_end, available: bool) -> u32:
+	if scan.found: return 1
+	return 0
+
+pub fn accepts(root, path: Slice[u8]) -> bool:
+	return under(root:, dir: path)==1

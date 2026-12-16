@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+painter.lsrk	17	1	gp_observe(edit s:,kind: 3,sub: id,tag: id,embedded: false)!=0	true	refused	53	if gp_observe(edit s:,kind: 3,sub: id,tag: id,embedded: false)!=0: return false
+painter.lsrk	36	1	d.pending<1	true	refused	54	if d.pending<1: return false
+painter.lsrk	37	1	==	!=	refused	50	return d.trim_turns==2 and d.trim_submissions==1
+painter.lsrk	47	1	or	and	refused	60	if rows==0 or rows>2097151: return failed
+painter.lsrk	63	1	true	false	refused	58	while true:
+painter.lsrk	64	1	==	!=	refused	42	if d.trim_turns==2:
+painter.lsrk	68	1	==	!=	refused	55	if code==3: break
+painter.lsrk	72	1	!=	==	refused	47	if gp_charged(s[2]!=0)!=0: return failed

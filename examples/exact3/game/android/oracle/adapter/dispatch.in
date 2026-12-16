@@ -1,0 +1,92 @@
+    fn queue(&mut self, row:GaNotice) {
+        loop {
+            let need=ga_post(&mut self.state,&mut self.index,&mut self.rows,&row).unwrap();
+            if need==0 {break}
+            assert!(need as usize>self.rows.len());
+            self.rows.resize(need as usize,Default::default());
+        }
+    }
+
+    fn inputs_out(&mut self) {
+        if self.state.destroyed {return}
+        while self.input.has_pending() {
+            let (events,n)=self.input.drain_rows();
+            for &item in &events[..n] {
+                self.queue(GaNotice{op:1,item,..Default::default()});
+            }
+        }
+    }
+
+    fn edge(&mut self, edge:StampedLifecycle){
+        if self.state.destroyed {return}
+        let mut row=GaNotice::default();
+        row.item.wall=edge.at_ns;
+        let levels=match edge.edge {
+            Lifecycle::Start|Lifecycle::Stop|Lifecycle::Destroy=>{
+                self.inputs_out();
+                row.op=match edge.edge { Lifecycle::Start=>3,Lifecycle::Stop=>4,_=>6 };
+                self.queue(row);
+                if row.op==3 {Some(self.pressure.on_start())}else{None}
+            },
+            Lifecycle::TrimMemory(level)=>Some(self.pressure.on_trim(level)),
+            Lifecycle::Thermal(status)=>Some(self.pressure.on_thermal(status)),
+            _=>None,
+        };
+        if let Some((memory,thermal))=levels {
+            row.op=5;
+            row.item.index=memory as u32;
+            row.item.value=thermal as u32;
+            self.queue(row);
+        }
+    }
+
+    fn idle(&self)->bool {
+        self.state.stopped || self.held.iter().all(|held|held.ending)
+    }
+
+    pub fn flush(&mut self,handle:&mut Handle<DeviceEvent,Lease<W>>)->Result<(),Refusal>{
+        let mut prior=true;
+        loop {
+            let mut dst=[GaNotice::default()];
+            let op=ga_front(&mut self.state,&mut self.index,&self.rows,&self.retry,&mut self.pads,prior,&mut dst).unwrap();
+            let row=dst[0];
+            let e=row.item;
+            let at=WallTime(e.wall);
+            let mut accepted=true;
+            let effect=match op {
+                0=>return Ok(()),
+                1|10=>{
+                    accepted=handle.input(posted(crate::input::event(&e))).is_ok();
+                    Ok(())
+                },
+                2=>handle.size(WindowId(e.time), ViewFacts{points:[e.x,e.y],scale:row.scale,safe:[row.top,row.right,row.bottom,row.left]}),
+                3=>handle.start(at),
+                4=>handle.stop(at),
+                5=>{
+                    let levels=[Level::Nominal,Level::Fair,Level::Serious,Level::Critical];
+                    handle.pressure(levels[e.index as usize],levels[e.value as usize])
+                },
+                6=>handle.unmount(at,true),
+                7=>{
+                    prior=false;
+                    self.inputs_out();
+                    if self.index.output.first==self.index.output.end{return Ok(())}
+                    continue
+                },
+                8=>{self.pads.resize(row.op as usize,0);continue}
+                9=>{self.retry.resize(row.op as usize,Default::default());continue}
+                _=>unreachable!()
+            };
+            prior=op==10;
+            let idle=self.idle();
+            let next=ga_finish(&mut self.state,&mut self.index,&mut self.retry,&mut self.pads,&row,prior,accepted && effect.is_ok(),idle).unwrap();
+            effect?;
+            match next {
+                0=>{},
+                1=>return Ok(()),
+                2=>self.input.forget_world_focus(),
+                3=>prior=false,
+                _=>unreachable!()
+            }
+        }
+    }

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gm_pacing_jobs.lsrk	9	1	!=	==	refused	6	if request.operation!=0: return 4
+gm_pacing_jobs.lsrk	9	1	request.operation!=0	false	refused	5	if request.operation!=0: return 4
+gm_pacing_jobs.lsrk	10	1	request.start==2	false	refused	3	if request.start==2: return 4
+gm_pacing_jobs.lsrk	11	1	request.start==0	true	refused	6	if request.start==0:
+gm_pacing_jobs.lsrk	12	1	job.kind>5	true	refused	4	if job.kind>5: return 2
+gm_pacing_jobs.lsrk	14	1	job.kind!=6	false	refused	4	if job.kind!=6: return 4
+gm_pacing_jobs.lsrk	15	1	job.kind==2 or job.kind==3	false	refused	5	if job.kind==2 or job.kind==3:
+gm_pacing_jobs.lsrk	15	1	job.kind==2 or job.kind==3	true	refused	2	if job.kind==2 or job.kind==3:
+gm_pacing_jobs.lsrk	15	1	or	and	refused	2	if job.kind==2 or job.kind==3:
+gm_pacing_jobs.lsrk	16	1	==	!=	refused	6	if job.reply==0: return 2
+gm_pacing_jobs.lsrk	22	1	==	!=	refused	5	if job.kind==4: request.first=250000000
+gm_pacing_jobs.lsrk	23	1	job.kind==5	false	refused	2	if job.kind==5: request.first=60000000000
+gm_pacing_jobs.lsrk	24	1	job.kind==6	true	refused	3	if job.kind==6:
+gm_pacing_jobs.lsrk	34	1	==	!=	refused	4	if op==0 or answer.generation!=request.generation or answer.ticket!=request.ticket: return 4
+gm_pacing_jobs.lsrk	34	1	or	and	refused	4	if op==0 or answer.generation!=request.generation or answer.ticket!=request.ticket: return 4
+gm_pacing_jobs.lsrk	34	1	!=	==	refused	2	if op==0 or answer.generation!=request.generation or answer.ticket!=request.ticket: return 4
+gm_pacing_jobs.lsrk	36	1	op==1282 or op==1283	false	refused	5	if op==1282 or op==1283: return 2
+gm_pacing_jobs.lsrk	36	1	==	!=	refused	5	if op==1282 or op==1283: return 2
+gm_pacing_jobs.lsrk	37	1	op==1284	true	refused	7	if op==1284:
+gm_pacing_jobs.lsrk	37	1	op==1284	false	refused	3	if op==1284:
+gm_pacing_jobs.lsrk	42	1	!=	==	refused	6	if answer.status!=0: return 6
+gm_pacing_jobs.lsrk	44	1	answer.status!=0	false	refused	2	if answer.status!=0: return 1
+gm_pacing_jobs.lsrk	44	1	!=	==	refused	2	if answer.status!=0: return 1
+gm_pacing_jobs.lsrk	51	1	or	and	refused	5	if kind==0 or kind==4: return 0
+gm_pacing_jobs.lsrk	52	1	not	(removed)	refused	5	if not sent: return 1
+gm_pacing_jobs.lsrk	53	1	==	!=	refused	5	if kind==1: return 0
+gm_pacing_jobs.lsrk	53	1	kind==1	false	refused	2	if kind==1: return 0
+gm_pacing_jobs.lsrk	60	1	kind>4	false	refused	5	if kind>4: return 2
+gm_pacing_jobs.lsrk	60	1	kind>4	true	refused	6	if kind>4: return 2
+gm_pacing_jobs.lsrk	61	1	or	and	refused	2	let setter=kind==2 or kind==3
+gm_pacing_jobs.lsrk	62	1	reply!=setter	false	refused	6	if reply!=setter: return 2
+gm_pacing_jobs.lsrk	63	1	not	(removed)	refused	5	if kind==3 and not present: return 2
+gm_pacing_jobs.lsrk	63	1	kind==3 and not present	true	refused	6	if kind==3 and not present: return 2
+gm_pacing_jobs.lsrk	63	1	==	!=	refused	2	if kind==3 and not present: return 2
+gm_pacing_jobs.lsrk	64	1	not setter and present	true	refused	4	if not setter and present: return 2
+gm_pacing_jobs.lsrk	64	1	and	or	refused	2	if not setter and present: return 2
+gm_pacing_jobs.lsrk	70	1	present	true	refused	2	if present:
+gm_pacing_jobs.lsrk	88	1	ca	true	refused	3	if ca: row.ca_link=1
+gm_pacing_jobs.lsrk	90	1	has_latency	false	refused	5	if has_latency:
+gm_pacing_jobs.lsrk	93	1	paused	false	refused	6	if paused: row.paused=1

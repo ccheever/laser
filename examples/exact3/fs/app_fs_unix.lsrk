@@ -1,8 +1,9 @@
 // Canonical root offset and one component span per retained directory.
-// A zero length identifies the root. Bit 63 marks a leaf.
+// An empty span identifies the root. The last component reverses
+// [start,end] so neither offset loses its high bit.
 pub fn efs_walk(s: Slice[u8],cursor: u32) -> u64:
 	facets no_gc, fuel
-	if cursor>s.len or s.len>=2147483648 or not gr_utf8(s): return efs_MAX
+	if cursor>s.len or not gr_utf8(s): return efs_MAX
 	var p=cursor
 	while p<s.len and s[p]==47: p+=1
 	let start=p
@@ -11,16 +12,18 @@ pub fn efs_walk(s: Slice[u8],cursor: u32) -> u64:
 		p+=1
 	let part=s.tail(start).take(p-start)
 	if gr_eq(a: part,b: b".") or gr_eq(a: part,b: b".."): return efs_MAX
-	let span=(as_u64(p)<<32)|as_u64(start)
+	if start==p: return 0
+	let end=p
 	while p<s.len and s[p]==47: p+=1
-	if p==s.len: return span|(as_u64(1)<<63)
-	return span
+	if p==s.len: return (as_u64(start)<<32)|as_u64(end)
+	return (as_u64(end)<<32)|as_u64(start)
 
 pub fn efs_offset(s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if efs_namespace(s)==1:
 		let root=efs_walk(s:,cursor: 5)
-		return as_u32(root>>32)&2147483647
+		if as_u32(root)>as_u32(root>>32): return as_u32(root)
+		return as_u32(root>>32)
 	return gr_root(s)
 
 // Metadata kind 1 regular, 2 directory, 3 link, 4 other. K chooses
@@ -392,7 +395,7 @@ pub fn efs_app_error(path: Slice[u8],edit dst: Slice[u8]) -> u32:
 // The previous end offset is the only byte cursor.
 pub fn efs_append_name(edit starts: Slice[u32],edit data: Slice[u8],i: u32,used,limit: u64,name: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	if i>=starts.len or i+1>=starts.len: return efs_MAX
+	if i==gr_NONE or i+1>=starts.len: return efs_MAX
 	let pos=starts[i]
 	if pos>data.len or data.len-pos<name.len: return efs_MAX
 	let charge=efs_name_budget(used:,limit:,s: name)
@@ -404,3 +407,62 @@ pub fn efs_append_name(edit starts: Slice[u32],edit data: Slice[u8],i: u32,used,
 pub fn efs_copy_detail(edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	return efs_from_io(context: b"filesystem",detail: b"copy requires distinct regular files",edit dst:)
+
+// Both document-to-app copy and ordinary CopyFile need the destination
+// parent before consulting a source provider or opening a source file.
+// The namespace and every component have already passed app validation.
+fn efs_app_destination(to: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if efs_reach_next(to.tail(efs_offset(to)))==0: return 9
+	return 0
+
+pub fn efs_unix_detail(reason: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if reason==9: return gr_put(edit dst:,p: 0,s: b"filesystem: operation needs a path below the app root")
+	if reason==12: return gr_put(edit dst:,p: 0,s: efs_RESULT_LIMIT)
+	if reason==15: return gr_put(edit dst:,p: 0,s: b"filesystem: a NUL in a link target")
+	if reason==19: return gr_put(edit dst:,p: 0,s: b"filesystem: read needs a regular file")
+	if reason==20: return gr_put(edit dst:,p: 0,s: b"filesystem: app directory must be absolute")
+	if reason==22: return gr_put(edit dst:,p: 0,s: b"read abandoned")
+	if reason==23: return gr_put(edit dst:,p: 0,s: b"read needs a regular file")
+	if reason==24: return gr_put(edit dst:,p: 0,s: b"filesystem: copy needs a regular file")
+	if reason==25: return gr_put(edit dst:,p: 0,s: b"filesystem: staged file already published")
+	if reason==26: return gr_put(edit dst:,p: 0,s: b"filesystem: write needs a regular file")
+	if reason==27: return gr_put(edit dst:,p: 0,s: b"filesystem: app directories are not configured")
+	if reason==28: return gr_put(edit dst:,p: 0,s: b"filesystem: app directory was replaced")
+	if reason==29: return gr_put(edit dst:,p: 0,s: b"filesystem: database is not a regular file")
+	if reason==30: return gr_put(edit dst:,p: 0,s: b"TypeError: path has a . or .. part or NUL")
+	if reason==31: return gr_put(edit dst:,p: 0,s: b"NotSupportedError: well-known folders are unavailable on this host")
+	if reason==32: return gr_put(edit dst:,p: 0,s: b"folder path is relative")
+	if reason==21: return gr_put(edit dst:,p: 0,s: b"invalid entries")
+	let at=gr_put(edit dst:,p: 0,s: b"filesystem: ")
+	if at==gr_NONE: return gr_NONE
+	let n=efs_perform_message(op: reason,parent: true,edit dst: dst.tail_mut(at))
+	if n==gr_NONE: return gr_NONE
+	return at+n
+
+// Bounded decoding for directory entries and large arguments. Supply up
+// to three more input bytes after 'until' so a scalar (or invalid prefix)
+// crossing a loan boundary is consumed once. State holds decoded size and
+// the last non-space end across loans. Return [consumed, produced].
+pub fn efs_decode_part(s: Slice[u8],until: u32,trim: bool,edit state: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if until>s.len or state.len!=2: return efs_MAX
+	var i: u32=0
+	var n: u32=0
+	var end=state[1]
+	while i<until:
+		let unit=efs_lossy_unit(s.tail(i))
+		let width=unit&255
+		let space=trim and gr_space(s.tail(i))!=0
+		if not space or state[0]!=0 or n!=0:
+			if unit>255:
+				n=gr_put(edit dst:,p: n,s: b"\xef\xbf\xbd")
+			else:
+				n=gr_put(edit dst:,p: n,s: s.tail(i).take(width))
+			if n==gr_NONE or state[0]>efs_MAX-as_u64(n): return efs_MAX
+			if not space: end=state[0]+as_u64(n)
+		i+=width
+	state[0]+=as_u64(n)
+	state[1]=end
+	return (as_u64(i)<<32)|as_u64(n)

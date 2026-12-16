@@ -26,7 +26,6 @@ def harvest(src,w):
     (w/'supplied.rs').write_text(body(file('origin'),'pub(crate) fn supplied('))
     views=file('views')
     code=body(views,'fn validate_safe_area(')
-    code+='impl ViewIndex {\n'+body(views,'    fn remove_dirty(')+body(views,'    fn touch_dirty(')+'}\n'
     code+=body(file('hosted/native'),'fn supported(')
     code+=body(file('origin'),'fn split_supplied_blob(')
     code+='impl Keys {\n'+file('keys').split('Session<V> {')[1].rsplit('}',1)[0]+'}\n'
@@ -173,10 +172,6 @@ def replay(op,args):
         assert len(params)==len(args),(params,args)
         call=', '.join(f'{p}: {expr(x)}' for p,x in zip(params,args))
         return name,f'\treturn gs_{name}({call})=={v}\n'
-    if op=='dirty':
-        at,last,pos,end,n,tail,drop,fill,moved,visits=args
-        return op,(f'\tlet p=gs_remove_dirty(at: {at}, last: {last}, pos: {pos}, end_pos: {end}, n: {n}, tail: {tail})\n'
-                   f'\treturn p.drop_at=={drop} and p.fill=={fill} and p.moved=={moved} and p.visits=={visits}\n')
     if op in ['splitblob','refusal']:
         def lit(x):
             return 'b"'+''.join('\\x'+x[i:i+2] for i in range(1,len(x),2))+'"'

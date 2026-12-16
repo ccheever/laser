@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	15	1	not	(removed)	refused	49	if not web_regions_put(edit dst:, edit pos:, s: b"{"): return false
+manifest.lsrk	17	1	not	(removed)	SURVIVED	54	if i!=0 and not web_regions_put(edit dst:, edit pos:, s: b","): return false
+manifest.lsrk	27	1	not web_regions_put(edit dst:, edit pos:, s: b",\"publication_work\":{\"manifest_rows\":")	true	refused	59	if not web_regions_put(edit dst:, edit pos:, s: b",\"publication_work\":{\"manifest_rows\":"): return false
+manifest.lsrk	29	1	i==1 and not web_regions_put(edit dst:, edit pos:, s: b",\"activation_bytes\":")	false	refused	60	if i==1 and not web_regions_put(edit dst:, edit pos:, s: b",\"activation_bytes\":"): return false
+manifest.lsrk	30	1	and	or	refused	53	if i==2 and not web_regions_put(edit dst:, edit pos:, s: b",\"url_bytes\":"): return false
+manifest.lsrk	32	1	not	(removed)	refused	52	if i==4 and not web_regions_put(edit dst:, edit pos:, s: b",\"max_single_write_bytes\":"): return false
+manifest.lsrk	41	1	metrics.len!=0 and metrics.len!=5	false	SURVIVED	44	if metrics.len!=0 and metrics.len!=5: return -3
+manifest.lsrk	43	1	<	<=	refused	1	for i in 0..<rows.len/2:
+manifest.lsrk	45	1	not	(removed)	refused	52	if not web_regions_field_valid(store:, rows:, at: i*2): return -3
+manifest.lsrk	49	1	not	(removed)	refused	59	if not web_regions_put(edit dst: raw, edit pos:, s: b",\"press\":"): return -1
+manifest.lsrk	53	1	not web_regions_put(edit dst: raw, edit pos:, s: b",\"templates\":")	true	refused	59	if not web_regions_put(edit dst: raw, edit pos:, s: b",\"templates\":"): return -1
+manifest.lsrk	65	1	not	(removed)	refused	57	if not web_regions_put(edit dst: raw, edit pos:, s: b",\"template\":"): return -1

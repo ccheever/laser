@@ -388,11 +388,9 @@ fn web_draw_cap_pack(mask: u32,full: Slice[u8]) -> bool:
 // Modes 0 and 1 write through the argument comparison and the verifier.
 fn web_draw_cap_diff_at(s,other: Slice[u8],mode,id,cap: u32,full: Slice[u8]) -> u32:
 	var buf: Arena[u8]=arena_new(cap)
-	var ok=false
-	if mode==0: ok=web_draw_compare_args(edit buf:,s:,other:,first: true)
-	else: ok=web_draw_verify(edit buf:,s:,signature: other,id:)
-	if not ok: return 0
-	if web_draw_test_same(a: buf.as_slice(),full:): return 1
+	let rc=web_draw_selected_text(edit buf:,s:,other:,mode:,id:)
+	if rc==-1: return 0
+	if rc==0 and web_draw_test_same(a: buf.as_slice(),full:): return 1
 	return 2
 
 // The verifier decodes the module's signature into its own arena. A capped
@@ -420,7 +418,6 @@ fn web_draw_cap_decode(signature: Slice[u8]) -> bool:
 
 fn web_draw_cap_diff(s,other: Slice[u8],mode,id: u32,full: Slice[u8]) -> bool:
 	if mode==1 and not web_draw_cap_decode(signature: other): return false
-	if mode>1: return true
 	var cap: u32=1
 	while cap<=full.len:
 		let r=web_draw_cap_diff_at(s:,other:,mode:,id:,cap:,full:)
@@ -448,3 +445,72 @@ fn web_draw_cap_module(s,layout: Slice[u8],pages,status: u32,full: Slice[u8]) ->
 		if r==2 or (cap==full.len and r!=1): return false
 		cap=web_draw_test_next(cap:,n: full.len)
 	return true
+
+// Sweep survivors manifest.lsrk:11, :15 and :64. serde_json never writes
+// these bytes, so no Rust vector reaches them; the entries refuse them
+// (-3) rather than answer a row, loop, or ask for more space.
+fn web_draw_test_names(manifest: Slice[u8]) -> i64:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var info: FixedArray[u32,3]=fixed_new()
+	return web_draw_manifest_names(manifest:,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+
+fn web_draw_test_row(manifest,name: Slice[u8]) -> i64:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var info: FixedArray[u32,3]=fixed_new()
+	return web_draw_manifest_row(manifest:,name:,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())
+
+pub fn test_web_draw_manifest_refusals() -> bool:
+	if web_draw_test_names(manifest: b"{\"a\":[1")!=-3 or web_draw_test_row(manifest: b"{\"a\":[1",name: b"b")!=-3: return false
+	if web_draw_test_row(manifest: b"{\"a\":{\"b\":[1",name: b"a")!=-3: return false
+	if web_draw_test_row(manifest: b"{\"a\":",name: b"a")!=-3 or web_draw_test_row(manifest: b"{\"a\":{\"b\":",name: b"a")!=-3: return false
+	if web_draw_test_names(manifest: b"{1:2}")!=-3 or web_draw_test_names(manifest: b"{\"a\":1,2:3}")!=-3: return false
+	if web_draw_test_names(manifest: b"")!=-3 or web_draw_test_names(manifest: b"[1")!=-3 or web_draw_test_names(manifest: b"1 2")!=-3: return false
+	return web_draw_test_names(manifest: b"[1]")==0 and web_draw_test_row(manifest: b"[1]",name: b"a")==-3
+
+// Sweep survivor carrier.lsrk:32. A row whose pixel byte is missing is
+// refused (-3), not read past the end. The input is the first emit vector
+// without its last byte.
+pub fn test_web_draw_rows_truncated() -> bool:
+	var dst: FixedArray[u8,8]=fixed_new()
+	return web_drawing_emit(s: b"\x05\x00\x00\x00paint\x01\x00\x00\x00\x00n\x00\x00\x00\x00asm\x01\x00\x00\x00\x01\x0c\x02`\x00\x01\x7f`\x03\x7f\x7f\x7f\x01\x7f\x03\x03\x02\x00\x01\x05\x04\x01\x01\x01\x01\x06\x07\x01\x7f\x00A\x80\x02\x0b\x071\x04\x06memory\x02\x00\x0b__heap_base\x03\x00\x0bdraw_layout\x00\x00\x08draw_run\x00\x01\x0a\x0f\x02\x08\x00A\xd2\xd0\x86\x96\x02\x0b\x04\x00A\x00\x0b",transport: 0,edit dst: dst.as_mut_slice())==-3
+
+// Sweep survivors publish.lsrk:12, :22, :39 and :40. Refusals are results:
+// a key that is not UTF-8 (-2), a flat list K did not write (-3), no rows
+// (0, the map untouched), a transport other than 0 or 1 (-3), and a stored
+// map over 2^32-1 bytes, refused before any byte is written.
+pub fn test_web_draw_publish_refusals() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if web_draw_publish_input(inputs: b"",key: b"\xff",content: b"",edit dst: dst.as_mut_slice())!=-2: return false
+	if web_draw_publish_input(inputs: b"\x01",key: b"a",content: b"",edit dst: dst.as_mut_slice())!=-3: return false
+	if web_draw_publish_input(inputs: b"",key: b"a",content: b"z",edit dst: dst.as_mut_slice())!=10: return false
+	if web_drawing_publish(s: b"",transport: 0,assets: b"\x01\x00\x00\x00a\x00\x00\x00\x00",edit dst: dst.as_mut_slice())!=0: return false
+	if web_drawing_publish(s: b"",transport: 2,assets: b"",edit dst: dst.as_mut_slice())!=-3: return false
+	if web_drawing_publish(s: b"\x05\x00\x00\x00paint\x01\x00\x00\x00\x00n\x00\x00\x00\x00asm\x01\x00\x00\x00\x01\x0c\x02`\x00\x01\x7f`\x03\x7f\x7f\x7f\x01\x7f\x03\x03\x02\x00\x01\x05\x04\x01\x01\x01\x01\x06\x07\x01\x7f\x00A\x80\x02\x0b\x071\x04\x06memory\x02\x00\x0b__heap_base\x03\x00\x0bdraw_layout\x00\x00\x08draw_run\x00\x01\x0a\x0f\x02\x08\x00A\xd2\xd0\x86\x96\x02\x0b\x04\x00A\x00\x0b\x00",transport: 0,assets: b"\x01",edit dst: dst.as_mut_slice())!=-3: return false
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var sink: Arena[u8]=arena_new(0)
+	if not index.push(WebFile(path: 0,path_len: 4294967295,body: 0,body_len: 4294967295)): return false
+	return not web_draw_store_map(edit sink:,index:,bytes:) and sink.len==0
+
+// Sweep survivors difference.lsrk:154-168. Modes 2 to 5 are fixed Rust
+// texts: drawing_layout.rs:409 and :413, :393 ("Drawer {name}: no surface
+// call in {entry}") and drawing.rs:89 ("Drawer {name}: {error}"). Each
+// answer is checked whole and under every capped buffer.
+fn web_draw_test_selected(s,other: Slice[u8],mode: u32,full: Slice[u8]) -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	let n=web_draw_selected(s:,other:,mode:,id: 0,edit dst: dst.as_mut_slice())
+	if n!=as_i64(full.len) or not dst.as_slice().eq_at(0,full): return false
+	return web_draw_cap_diff(s:,other:,mode:,id: 0,full:)
+
+pub fn test_web_draw_selected_texts() -> bool:
+	if not web_draw_test_selected(s: b"",other: b"",mode: 2,full: b"use positional surface arguments"): return false
+	if not web_draw_test_selected(s: b"",other: b"",mode: 3,full: b"missing a checked Contract signature"): return false
+	if not web_draw_test_selected(s: b"pa\xc3\xafnt",other: b"src/app.contract",mode: 4,full: b"Drawer pa\xc3\xafnt: no surface call in src/app.contract"): return false
+	if not web_draw_test_selected(s: b"",other: b"",mode: 4,full: b"Drawer : no surface call in "): return false
+	if not web_draw_test_selected(s: b"map",other: b"cannot read drawer module: x",mode: 5,full: b"Drawer map: cannot read drawer module: x"): return false
+	if not web_draw_test_selected(s: b"",other: b"",mode: 5,full: b"Drawer : "): return false
+	var dst: FixedArray[u8,8]=fixed_new()
+	if web_draw_selected(s: b"\xff",other: b"",mode: 4,id: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	if web_draw_selected(s: b"a",other: b"\xc3",mode: 5,id: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	if web_draw_selected(s: b"",other: b"",mode: 6,id: 0,edit dst: dst.as_mut_slice())!=-3: return false
+	return web_draw_selected(s: b"",other: b"",mode: 2,id: 0,edit dst: dst.as_mut_slice())==-1

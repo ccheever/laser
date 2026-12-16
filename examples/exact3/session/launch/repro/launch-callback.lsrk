@@ -1,0 +1,6 @@
+// lib.rs keeps the verifier registration across actor messages.
+pub record SesLaunchRegistration:
+	accept: fn(u32) -> bool
+
+pub fn ses_launch_later(registration: SesLaunchRegistration, app: u32) -> bool:
+	return registration.accept(app)

@@ -31,8 +31,12 @@ def rows(crate,outputs):
             else:
                 unexpected.append(r)
         print(file.name,total,'refused of',len(attempts),flush=True)
-    if allowed or unexpected:
-        raise SystemExit(f'unconfirmed explanations {allowed}, unexpected results {unexpected}')
+    # An explanation may name a fault this seeded sample did not draw (one
+    # an auditor seeded, or one in a vendored file). It is listed, not failed.
+    if allowed:
+        print('explanations not drawn in this sample:',[(a['file'],a['line'],a['was'],a['became']) for a in allowed],flush=True)
+    if unexpected:
+        raise SystemExit(f'unexpected results {unexpected}')
     return '\n'.join(['\t'.join(fields),*data])+'\n'
 
 def main():

@@ -87,9 +87,8 @@ typed installation closures, native producer, covered header set,
 foreign command payloads and session effects. K holds descriptors,
 refusal history, covered cache and flight state. The current projection
 loan arena retains one descriptor per offer. A bounded reuse protocol
-and typed providers are needed. NOTES.md requests the shared loans. The line counts
-above give the scope of the affected files, not a count of untouched
-lines or an estimate of how much a compiler change would finish.
+and typed providers are needed. NOTES.md requests the shared loans.
+The line counts above give the scope of the affected files.
 
 ## Other harness failures resolved during the port
 
@@ -124,12 +123,48 @@ for the measured workload.
 
 ## Shared graph and joint harness
 
-At 03cc742837 the combined assembler encounters CeProjection twice.
-types.lsrk declares the shared record and snapshot/mount.lsrk declares
-an owner of the same name. See NOTES.md for the requested rename.
+At 03cc742837 the combined assembler reported
+“CeProjection declared in types.lsrk and snapshot/mount.lsrk”.
+At aa4e82d684 the snapshot owner was renamed. The full 254-input
+join passed laser check. The standalone run in progress during the
+provider change stopped at the native source hash assertion. The
+failed line was `assert source==(work/'publish.lsrk').read_text()`.
+The fresh run used the merged sources for every stage. The native
+check passed all 13 cases.
+
+The joint projection overlay initially failed with E0609 in
+fuzz_tests/notes.rs and fuzz_tests/routes.rs. Those tests access
+entries.rows directly. A cfg(test) view now exposes the converted
+rows after route production and inspector updates. The production
+projection consumes the same visit prefix that publication fills.
 
 Replacing the refusal vector exposed two remaining binary_search calls
 in input.rs and lib.rs (E0599). Both scratch sites now query K. The
 joint projection build originally routed CeProjectionSizes calls to
 the queue's host::Session, causing six E0599 errors in image_sizes.rs.
 A separate sizes module and archive restored all 17 scoped cases.
+
+The first delayed command probe tried take_whole_revision and got
+E0599. That path requires canvas-draw. The default probe now produces
+the second revision by pressing a button through failure_tests::Host.
+
+## Audit follow-up
+
+The same unmodified contract fixture prevented both stock and
+adapted compilation on the audit pin. Only the matching diagnostic,
+source location, target and failure set qualify as the known baseline.
+This keeps the regression check useful while rung 3 remains open.
+
+The K queue now accepts malformed typed spans, preserving their
+offsets for ordered application. There is still no wide loan for
+an aggregate packet beyond u32. A segmented interface must keep
+the revision and offset identities intact across chunks, including
+a UTF-8 scalar split across two chunks. The covered-header adapter
+still materializes a Rust set. The original K insertion loop moved a quadratic
+number of words for descending keys. The header pass now scans
+monotone input in order and uses the shared heap sort otherwise.
+The adapter still has to rebuild the typed set.
+
+The scan-count test originally failed the Lean cutpoint check.
+Factoring the direct scan and pair comparison into private test
+helpers kept the same observations and passed on both targets.

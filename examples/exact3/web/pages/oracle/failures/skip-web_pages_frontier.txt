@@ -1,0 +1,14 @@
+---- head::seeded_closure_limit_default_512_and_override stdout ----
+seeded bypass web_pages_frontier
+seeded bypass web_pages_frontier
+
+thread 'head::seeded_closure_limit_default_512_and_override' (thread) panicked at web/src/head.rs:620:5:
+assertion `left != right` failed
+  left: 0
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
+error: test failed, to rerun pass `-p exact-static-web --lib`
+error: 1 target failed:

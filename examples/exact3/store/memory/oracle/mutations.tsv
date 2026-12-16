@@ -22,3 +22,5 @@ owner-leases	leases=meta[3]	leases=5
 owner-merge	stage=db	stage=db-1
 owner-overflow	db>4294967295	db>4294967296
 remaining-limit	words[5]=as_u64(c.left)\n\t\treturn 0	words[5]=words[5]\n\t\treturn 0
+lone-root	if p==0: return SmPart	if p==0 and path.len>1: return SmPart
+parent-component	p-start==1 and path[start]==46	p-start<=2 and path[start]==46

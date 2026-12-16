@@ -1,0 +1,7 @@
+// The owner keeps the descriptor and the corresponding 192-byte packet.
+// Names and frame references belong to the caller, indexed by row.
+pub record FxTableRow:
+	kind: u32
+	frames: u32
+	longest: u32
+	start: u32

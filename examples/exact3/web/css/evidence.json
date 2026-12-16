@@ -5,6 +5,7 @@
   "rung1": {
     "commands": [
       "rustc --version",
+      "$LASER --version",
       "python3 ../../base/refresh.py vendor/base",
       "$LASER verify $TMPDIR/webcss.lsrk --lean --target=native64 --json",
       "$LASER verify $TMPDIR/webcss.lsrk --lean --target=wasm32 --json",
@@ -12,12 +13,12 @@
       "$LASER build $TMPDIR/webcss.lsrk --lean --release --target=wasm32 -o $TMPDIR/webcss.wasm"
     ],
     "native64": {
-      "approved": 400,
-      "residual": 370
+      "approved": 526,
+      "residual": 440
     },
     "wasm32": {
-      "approved": 400,
-      "residual": 370
+      "approved": 526,
+      "residual": 440
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -42,6 +43,9 @@
       "node oracle/wasm.mjs $TMPDIR/webcss.wasm",
       "$LASER build <focused-tests.lsrk> --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o <focused-tests.wasm>",
       "node oracle/audit.mjs <focused-tests.wasm>",
+      "kmutate motion_files.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/motion_files.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
+      "kmutate plan.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/plan.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
+      "kmutate publication.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/publication.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
       "kmutate numeric.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/numeric.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
       "kmutate normalize.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/normalize.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
       "kmutate properties.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/properties.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
@@ -51,13 +55,24 @@
       "kmutate javascript.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/javascript.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
       "kmutate attributes.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/attributes.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
       "kmutate resolve.lsrk --root . --max 3 --seed 1055 --timeout 1800 --out $TMPDIR/audit/resolve.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
-      "kmutate state.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/state.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'"
+      "kmutate state.lsrk --root . --max 2 --seed 1055 --timeout 1800 --out $TMPDIR/audit/state.lsrk.tsv --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$CSS_AUDIT\"'",
+      "rustc --edition=2021 gates.rs -L . -lstatic=webcss -o gates",
+      "$TMPDIR/gates",
+      "$TMPDIR/gates view_share",
+      "$TMPDIR/gates requests",
+      "$TMPDIR/gates view_site",
+      "$TMPDIR/gates publish",
+      "$TMPDIR/gates motion_request",
+      "$TMPDIR/gates motion_publish",
+      "rustc -O --edition=2021 normalize.rs --cfg compare -L . -lstatic=webcss -o normalize",
+      "$TMPDIR/normalize"
     ],
     "traces": 81,
     "generated_sheet": {
       "fold": 1000000,
       "resolve": 1000000,
-      "install": 1000000
+      "install": 1000000,
+      "publish": 1000000
     },
     "site": 512,
     "exports": 320,
@@ -69,7 +84,7 @@
     "complete_entries": [
       "replay.lsrk"
     ],
-    "passed": 332,
+    "passed": 340,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -77,10 +92,35 @@
     ],
     "wasm": {
       "calls": 1884,
-      "bytes": 231367
+      "bytes": 256103
     },
     "audit_replay": "python3 -B oracle/check.py audit",
     "refused": [
+      [
+        "motion_files",
+        "path: b\"motion.wasm\"",
+        "path: b\"Motion.wasm\""
+      ],
+      [
+        "motion_files",
+        "if request!=0:",
+        "if request==0:"
+      ],
+      [
+        "plan",
+        "kind: 1, id:",
+        "kind: 0, id:"
+      ],
+      [
+        "plan",
+        "status==PLAN_OK",
+        "status!=PLAN_OK"
+      ],
+      [
+        "publication",
+        "kind>geometry",
+        "kind<geometry"
+      ],
       [
         "numeric",
         "f32_to_f64(f)==x",
@@ -178,6 +218,66 @@
       ]
     ],
     "kmutate": {
+      "motion_files": [
+        {
+          "file": "motion_files.lsrk",
+          "line": "24",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "source": "if not web_files_load(edit index:, edit bytes:, flat: inputs): return -3"
+        },
+        {
+          "file": "motion_files.lsrk",
+          "line": "29",
+          "class": "1",
+          "was": "web_files_insert(edit index:, edit bytes:, path: b\"\\x00motion.wasm\", content: hash.as_slice())==web_files_none()",
+          "became": "true",
+          "result": "refused",
+          "source": "if web_files_insert(edit index:, edit bytes:, path: b\"\\x00motion.wasm\", content: hash.as_slice())==web_files_none(): return -1"
+        }
+      ],
+      "plan": [
+        {
+          "file": "plan.lsrk",
+          "line": "55",
+          "class": "1",
+          "was": "web_nodes_keep_style(tag:, id:, written: bindings[p+4]!=0)",
+          "became": "false",
+          "result": "refused",
+          "source": "if web_nodes_keep_style(tag:, id:, written: bindings[p+4]!=0): word=word|131072"
+        },
+        {
+          "file": "plan.lsrk",
+          "line": "63",
+          "class": "1",
+          "was": "result<0 or share",
+          "became": "true",
+          "result": "refused",
+          "source": "if result<0 or share: return result"
+        }
+      ],
+      "publication": [
+        {
+          "file": "publication.lsrk",
+          "line": "64",
+          "class": "1",
+          "was": "web_files_stored_len(index:)>as_u64(dst.len)",
+          "became": "true",
+          "result": "refused",
+          "source": "if web_files_stored_len(index:)>as_u64(dst.len): return -1"
+        },
+        {
+          "file": "publication.lsrk",
+          "line": "64",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "refused",
+          "source": "if web_files_stored_len(index:)>as_u64(dst.len): return -1"
+        }
+      ],
       "numeric": [
         {
           "file": "numeric.lsrk",
@@ -371,6 +471,9 @@
       ]
     },
     "mutation_compilers": {
+      "motion_files": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "plan": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "publication": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "numeric": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "normalize": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "properties": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -381,7 +484,58 @@
       "attributes": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "resolve": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "state": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
-    }
+    },
+    "adapter_bypasses_refused": [
+      "view_share",
+      "requests",
+      "view_site",
+      "publish",
+      "motion_request",
+      "motion_publish"
+    ]
   },
-  "source_sha256": "2a6a1441f5bb68a5dfdb9b2cb66c4ebb08536e32cd7408716dd228dc5937a243"
+  "source_sha256": "837b7255aa37cbc28d8f3df36fefe05f337c956ae588c3e603a4026d20d8481c",
+  "rung3": {
+    "commands": [
+      "rustc --edition=2021 -O --crate-name webcss_k --crate-type=rlib webcss.rs -L . -lstatic=webcss -o libwebcss_k.rlib",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- css_sheet:: motion::"
+    ],
+    "modules": {
+      "exit": 0,
+      "targets": 1,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "failures": [],
+      "observed": 4,
+      "no_direct_observation": []
+    },
+    "scope": "Source module tests only. Full web and dependent results remain blocked."
+  },
+  "earlier_css_integration": {
+    "commands": [
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib -- css_sheet:: motion::",
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --test shadow"
+    ],
+    "modules": {
+      "exit": 0,
+      "targets": 1,
+      "passed": 4,
+      "failed": 0,
+      "ignored": 0,
+      "failures": [],
+      "observed": 4,
+      "no_direct_observation": []
+    },
+    "css-shadow": {
+      "exit": 0,
+      "targets": 1,
+      "passed": 19,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    "source_sha256": "c8276343fa22fecda34857f30753c6890833087d6a8ce005895c430d90606b52",
+    "scope": "CSS-only build before the motion map change. See 007a7bb8f1 for the corresponding differential."
+  }
 }

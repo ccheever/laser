@@ -13,6 +13,8 @@ def summarize(path):
     rng = random.Random(1209)
     if "whole_k_ns" in rows[0]:
         pairs = [("adapter","stock"),("whole_k","stock"),("stock_repeat","stock")]
+    elif "linear_ns" in rows[0]:
+        pairs = [("adapter","tree"),("adapter","linear"),("tree_repeat","tree")]
     elif "workload" in rows[0]:
         pairs = [("adapter","tree"),("adapter","sorted"),("tree_repeat","tree")]
     else:
@@ -27,5 +29,5 @@ def summarize(path):
                   f"bootstrap95={boot[249]:.3f},{boot[9749]:.3f}")
 
 
-for name in sys.argv[1:] or ["oracle/paired.txt","oracle/paired-names.txt","oracle/paired-reader.txt"]:
+for name in sys.argv[1:] or ["oracle/paired.txt","oracle/paired-names.txt","oracle/paired-reader.txt","oracle/paired-pending.txt"]:
     summarize(Path(name))

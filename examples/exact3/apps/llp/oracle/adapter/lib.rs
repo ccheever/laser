@@ -1,5 +1,5 @@
 mod limits;
-use limits::width;
+use limits::{grow, width};
 pub mod corpus;
 pub mod terminal_links {
     include!(concat!(env!("OUT_DIR"), "/terminal_links.rs"));
@@ -28,7 +28,7 @@ fn output(mut write: impl FnMut(&mut [u8]) -> u32) -> Value {
         if n != 0 {
             return read(&mut &b[..n as usize]);
         }
-        b.resize(width(b.len() * 2) as usize, 0)
+        b.resize(grow(b.len()) as usize, 0)
     }
 }
 fn extend(dst: &mut Vec<Value>, v: &Value) {
@@ -298,7 +298,7 @@ fn blocks(s: &str) -> Vec<(String, u32, String, String)> {
             let n =
                 k::llp_blocks(tag, label.as_bytes(), body.as_bytes(), &mut widths, &mut b).unwrap();
             if n == 0 {
-                b.resize(width(b.len() * 2) as usize, 0);
+                b.resize(grow(b.len()) as usize, 0);
                 continue;
             }
             let Value::List(items) = read(&mut &b[..n as usize]) else {

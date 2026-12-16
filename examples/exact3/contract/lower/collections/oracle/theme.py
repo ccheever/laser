@@ -8,7 +8,29 @@ import sys
 
 oracle = Path(__file__).resolve().parent
 
-def compare(work, tree):
+def style_bypasses(work, harness, cmd, env):
+    probe = harness.split('fn next(')[0]+(oracle/'style_probe.rs').read_text()
+    (work/'style_probe.rs').write_text(probe)
+    names = {'theme.rs':'style_probe.rs','theme':'style_probe'}
+    compile_probe = [names.get(a,a) for a in cmd]
+    subprocess.run(compile_probe,cwd=work,env=env,check=True)
+    subprocess.run(['./style_probe'], cwd=work, env=env, check=True)
+    refused=[]
+    for service in ('column','scale','token','group','fold','style'):
+        name='cl_col_'+service
+        trace=work/(name+'.style')
+        trace.unlink(missing_ok=True)
+        result = subprocess.run(['./style_probe'], cwd=work, env=dict(
+            env, CL_ABI_SKIP=name, CL_ABI_TRACE=str(trace)), text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        (work/(name+'.style.log')).write_text(result.stdout)
+        assert f'\t{name}\t1\n' in trace.read_text()
+        assert result.returncode and 'panicked at' in result.stdout, name
+        refused.append(name)
+    return refused
+
+
+def compare(work, tree, bypass=False):
     work = work.resolve()
     deps = {}
     paths = set()
@@ -38,7 +60,7 @@ def compare(work, tree):
     stats = subprocess.check_output(['./theme'],cwd=work,env=env,text=True)
     print(stats,flush=True)
     data = dict(item.split('=') for item in stats.split())
-    for key in ['theme','alias','normalize']:
+    for key in ['theme','alias','normalize','scale','style']:
         data[key] = int(data[key])
         assert data[key] >= 1_000_000
     data['source_sha256'] = hashlib.sha256((work/'joined.lsrk').read_bytes()).hexdigest()
@@ -46,7 +68,11 @@ def compare(work, tree):
     data['harness_sha256'] = hashlib.sha256(harness.encode()).hexdigest()
     data['compiler'] = os.environ['K_PIN']
     data['command'] = 'python3 -B oracle/theme.py "$BUILD"'
+    if bypass:
+        data['bypasses'] = style_bypasses(work,harness,cmd,env)
+        data['command'] += ' --bypass'
+        print('style resolver bypasses rejected',len(data['bypasses']),flush=True)
     (work/'theme-evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 
 if __name__ == '__main__':
-    compare(Path(sys.argv[1]), Path(os.environ['RUST_TREE']))
+    compare(Path(sys.argv[1]), Path(os.environ['RUST_TREE']), '--bypass' in sys.argv)

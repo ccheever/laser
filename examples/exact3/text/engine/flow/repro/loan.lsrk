@@ -1,0 +1,3 @@
+owner Text:
+	fn text(data: Slice[u8]) -> Slice[u8]:
+		return data

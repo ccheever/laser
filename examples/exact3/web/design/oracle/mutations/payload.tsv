@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+payload.lsrk	7	1	p<0	true	refused	7	if p<0: return
+payload.lsrk	17	1	tag==6	false	refused	6	if tag==6:
+payload.lsrk	19	1	tag==9 or tag==10	false	refused	8	if tag==9 or tag==10:
+payload.lsrk	21	1	tag==11	false	refused	6	if tag==11:
+payload.lsrk	22	1	(bits&0x7ff0000000000000)!=0x7ff0000000000000	false	refused	6	if (bits&0x7ff0000000000000)!=0x7ff0000000000000:
+payload.lsrk	23	1	true	false	refused	19	size=base_display(bits:, single: false, json: true, edit dst: buf.tail_mut(as_u32(p)))
+payload.lsrk	31	1	rows.len%2!=0	false	refused	6	if rows.len%2!=0: return -3
+payload.lsrk	34	1	dials	true	refused	8	if dials: web_design_emit(edit buf:, edit p:, s: b"[")
+payload.lsrk	48	1	at!=data.len	false	refused	6	if at!=data.len: return -3
+payload.lsrk	64	1	!=	==	refused	5	if prev!=0 and prev!=1 and prev!=3 and prev!=5 and tag!=2 and tag!=4:
+payload.lsrk	64	1	!=	==	refused	7	if prev!=0 and prev!=1 and prev!=3 and prev!=5 and tag!=2 and tag!=4:
+payload.lsrk	64	1	prev!=0 and prev!=1 and prev!=3 and prev!=5 and tag!=2 and tag!=4	true	refused	6	if prev!=0 and prev!=1 and prev!=3 and prev!=5 and tag!=2 and tag!=4:
+payload.lsrk	64	1	and	or	refused	6	if prev!=0 and prev!=1 and prev!=3 and prev!=5 and tag!=2 and tag!=4:
+payload.lsrk	66	1	tag==1	true	refused	7	if tag==1: web_design_emit(edit buf:, edit p:, s: b"[")
+payload.lsrk	70	1	==	!=	refused	7	if tag==5 or tag==6:
+payload.lsrk	70	1	==	!=	refused	9	if tag==5 or tag==6:
+payload.lsrk	77	1	==	!=	refused	8	if tag==12: web_design_emit(edit buf:, edit p:, s: b"false")
+payload.lsrk	77	1	tag==12	false	refused	5	if tag==12: web_design_emit(edit buf:, edit p:, s: b"false")
+payload.lsrk	78	1	==	!=	refused	8	if tag==0 or (tag>=9 and tag!=12): web_design_atom(edit buf:, edit p:, tag:, bits: x, text: b"")
+payload.lsrk	78	1	!=	==	refused	6	if tag==0 or (tag>=9 and tag!=12): web_design_atom(edit buf:, edit p:, tag:, bits: x, text: b"")
+payload.lsrk	78	1	tag==0 or (tag>=9 and tag!=12)	false	refused	5	if tag==0 or (tag>=9 and tag!=12): web_design_atom(edit buf:, edit p:, tag:, bits: x, text: b"")
+payload.lsrk	80	1	at!=data.len	false	refused	6	if at!=data.len: return -3
+payload.lsrk	88	1	mode==0	false	refused	5	if mode==0:
+payload.lsrk	89	1	!=	==	refused	7	if rows.len!=0: return -3
+payload.lsrk	91	1	mode==2	true	refused	7	if mode==2: return web_design_pairs(dials: true, data:, rows:, edit buf: dst)
+payload.lsrk	91	1	mode==2	false	refused	8	if mode==2: return web_design_pairs(dials: true, data:, rows:, edit buf: dst)
+payload.lsrk	93	1	==	!=	refused	5	if mode==1: n=web_design_pairs(dials: false, data:, rows:, edit buf: scratch)
+payload.lsrk	94	1	==	!=	refused	10	if mode==3: n=web_design_nodes(data:, rows:, edit buf: scratch)
+payload.lsrk	94	1	mode==3	true	refused	5	if mode==3: n=web_design_nodes(data:, rows:, edit buf: scratch)
+payload.lsrk	95	1	and	or	refused	5	if mode==4 and rows.len==3 and data.len==0:
+payload.lsrk	103	1	and	or	refused	6	if mode==5 and rows.len==0 and data.len==0:
+payload.lsrk	105	1	or	and	refused	5	if mode>5 or mode==4 and (rows.len!=3 or data.len!=0) or mode==5 and (rows.len!=0 or data.len!=0): return -3
+payload.lsrk	105	1	or	and	refused	10	if mode>5 or mode==4 and (rows.len!=3 or data.len!=0) or mode==5 and (rows.len!=0 or data.len!=0): return -3
+payload.lsrk	105	1	and	or	refused	5	if mode>5 or mode==4 and (rows.len!=3 or data.len!=0) or mode==5 and (rows.len!=0 or data.len!=0): return -3
+payload.lsrk	113	1	<	<=	refused	4	if n<0: return BaseJsonStep(end: start, written: 0, status: n)
+payload.lsrk	121	1	state.len<135	true	refused	5	if state.len<135: return -1
+payload.lsrk	123	1	==	!=	refused	6	if tag==5 or tag==6:
+payload.lsrk	125	1	step.status!=0	false	refused	7	if step.status!=0: return step.status
+payload.lsrk	126	1	step.end!=state[4]	false	SURVIVED	19	if step.end!=state[4]: return -3
+payload.lsrk	126	1	!=	==	refused	5	if step.end!=state[4]: return -3

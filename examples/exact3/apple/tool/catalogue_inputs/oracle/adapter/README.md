@@ -10,11 +10,19 @@ receipts by worker, cancels after failure and publishes either ordered
 tickets or the first failed ticket in join order. Rust owns the closure,
 the scoped threads and the opaque slots until it can move or drop T.
 
-Archive rows are NUL-separated process arguments. The operating system
-cannot launch a program with NUL in an argument. For archive keys, empty
-and arbitrary text fields are represented independently by lengths.
-The two paths have different framing. Only procedural commands use the
-separator. std::process::Command::output returns
+K emits length-prefixed archive fields, including empty arguments.
+A source tag identifies any remaining bytes in the caller's target,
+directory or package. K checks every borrowed window and returns
+the next u64 offset. The host materializes String values after the
+last piece. The seven cfg tokens are immutable strings produced by
+K and held in one OnceLock per token. A long catalogue name cannot
+match any exact name once the first 64 KiB has been read. K retains
+the prefix decision through subsequent windows. For long flags the
+host supplies first, separator and last markers and K emits the
+corresponding configuration fragments. The archive key uses its
+own digest framing. The command helpers remain partial.
+
+std::process::Command::output returns
 raw streams and platform status. Rust passes the OS error or status
 display and the OS success bit. K selects the class and message.
 
@@ -25,8 +33,8 @@ metadata. K indexes those observations by Unix path and retains their
 first values in caller-lent byte, word and AtCiWatchRow windows.
 Cargo records are packed in their original order. K builds its own
 hash table, filters development-only edges, traverses dependencies
-and selects source owners. The Rust adapter still supplies candidates
-from Rust path sets and resolves the selected indices back to paths.
+and selects source owners. The Rust adapter supplies path bytes and
+resolves the selected indices back to paths.
 
 K keeps each incremental digest in 104 bytes. Stream owns the three
 storage windows until finalization. K checks capacities and cumulative
@@ -54,11 +62,24 @@ checks bypass before the key path touches package or target digests.
 AtRecipeRead requests metadata before the first provider read. The host
 echoes generation, sequence, operation and path and lends the bytes or
 the OS error. K accepts a missing tracked source only at the read step.
-The sorted watch index addresses stable AtWatchedInput slots. K borrows
-a candidate in a one-row arena for the shared operations. Rust preserves
+The sorted watch index addresses stable AtWatchedInput slots. K reads
+the initialized slice directly and validates each slot. Rust preserves
 caller order while supplying file states one at a time, so the first
-change can stop enumeration before a later I/O error. The listing
-payload, directory loans and manifests are still Rust collections.
+change can stop enumeration before a later I/O error. AtWatchCall
+controls an independent metadata-only watch on a miss. A known absence
+returns immediately. The saved listing retains the original argv range
+and bytes. On verification K compares complete manifest names first.
+
+storage.py supplies paths to the ordered root and owner maps. The K
+scope flags include unselected local owners. The callback consumes the
+same loader loan as settings. K accepts exactly one resolver completion,
+checking the recipe, generation and loader. Each ByteLoan owns the
+backing arrays for one K byte cursor and releases it on drop. Hosts,
+wrappers and digest slots never share an ID space. The lock adapter
+still decodes and serializes TOML. It supplies projected records to K
+for identity checks, then uses distinct ID-to-slot maps for package
+and node hashes. Rust keeps the graph iteration, frame order, external
+tool invocations, filesystem calls and retained result buffers.
 
 payload.py feeds the serde records into the shared Cargo ranges. K
 orders features, filters dependency kinds, selects the root and last

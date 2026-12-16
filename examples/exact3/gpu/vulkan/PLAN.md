@@ -23,8 +23,8 @@ names it uses, including nested field types. Use Gv, gv_, GV_ and
 test_gv_ prefixes and include the group name on private helpers. List
 production files in join.txt in dependency order, relative to the
 group. The combined runner assembles the private group helpers and
-vendor providers in scratch and imports the frozen schema and adopted
-result module as siblings. Keep conflicting vendor graphs separate.
+vendor providers in scratch and imports the frozen schema plus native_result, provider, context and
+adapter as siblings. Keep conflicting vendor graphs separate.
 Manifest includes its own shader snapshot. Pass validated device wire
 tags or immutable bytes between them. Scalar and slice exports carry
 host calls. The published storage and callback modules have a separate
@@ -43,6 +43,19 @@ Vulkan or refused text. Receipt.kind is absent 0, unreported 1, presented 2.
 GvResult.status is done 0, request 1, refusal 2, capacity 3 or stale 4.
 Count attempted work in progress and return remaining credit on normal refusal.
 Discard unpublished work on trap and report unknown charge.
+
+### Published device inputs
+
+Keep [device shared modules](vendor/device/shared/) together in scratch.
+Import GdHandle and GdHandles from handle.lsrk, GdShaderKey and the
+module table from shader_key.lsrk, and GdStream and descriptor types
+from command.lsrk. Import result and argument types even if they are
+only inferred in the caller. Use the device generation and index as
+the local GvObjectEntry identity within its namespace. The value stored
+in the handle table can identify the retained object or shader row.
+Check the generation before publishing. See [the working example](oracle/device_rows.lsrk).
+The device writer is usable for frame construction. Reading finished
+commands and owning reflection across frames are separate requests.
 
 ## Owners and dependency order
 
@@ -161,7 +174,7 @@ a chain that still owes replies.
 
 ## Verified imports and combined build
 
-With 335a4d45 all 64 integer records and 407 fields pass through two
+With 3214567e all 64 integer records and 407 fields pass through two
 consumers of the same declaration file on native O3, native sanitizers,
 Pilot and wasm32. The graph also builds for explicit native64 with Lean.
 The probe in oracle/schema.py supplies a distinct value for each field,
@@ -171,10 +184,39 @@ The old LSR0203 restriction on arena and record edits no longer applies
 to these ordinary imports. The calling K owner creates an arena, lends
 it to a sibling and retains its storage for the enclosing invocation.
 Use a private function parameter for a named local predicate. A retained
-choice uses a tag with a match. The existing standalone owner stays
-joined because executable helpers in sibling modules are unavailable in
-owner mode. See [the publication record](shared/checkpoints.tsv) for
+choice uses a tag with a match.
+
+Run `./check.sh rows` to reproduce the [mutable array trial](row-evidence.json).
+All 94 public records in the schema and 30 sibling modules work in
+`FixedArray[Record,2]`. Import the declaration into both the caller and
+the writer. Pass `edit rows: rows.as_mut_slice()` to a sibling taking
+`edit rows: Slice[Record]`. No private copy of a type is needed. This
+also works for GvNativeOutcome with its nested GvError. The two-element
+trial checks 658 scalar leaves across 653 direct fields, rejects an
+out-of-range write and checks that the other row is unchanged.
+
+The standalone GvSlots owner now imports GvSlot from shared.lsrk.
+Its executable slot methods must still precede the owner in that file.
+The compiler only accepts schema dependencies in owner mode. Ordinary
+consumers can import public operations. Join private implementations
+where another fragment calls them by name, or publish a public function
+for use across modules. A sibling's ABI is emitted in its own bindings.
+The combined harness retains one root binding for its callers. See [the publication record](shared/checkpoints.tsv) for
 the per-module native and wasm32 checks.
+
+Run `./check.sh build` for the fleet's joined build. Both native64 and
+wasm32 compile the same production graph with `--release --lean`.
+The graph consists of the frozen `shared.lsrk` schema, a sibling
+`interfaces.lsrk` containing the 30 published modules in SEAMS.tsv order
+and the `vulkan.lsrk` root. The root brings in just the names it uses.
+Putting public arena helpers in the root would expose them as unsupported
+Wasm exports. Each published file remains independently importable by
+groups. The join occurs only under `$CARGO_TARGET_DIR/vulkan_join`.
+
+The build reads GROUPS.tsv and each group's join.txt in order. An
+empty manifest explicitly marks a group with no production K. A missing
+manifest or an omitted production source fails the build. The same
+compiler path supplies the full check's archive and Wasm replays.
 
 Run ./check.sh joined to check the shared rows and assemble the production
 archive without invoking each group's oracle. The default ./check.sh
@@ -226,8 +268,41 @@ table remain planned until their file ledgers claim them.
 | processor | gv_processor_mean, spread | Consume a typed snapshot and a scratch column. No parsing at the K boundary. |
 | readings | gv_readings_directory, spans, thermal | File metadata and clocks come from the host. K checks access and computes measurement outcomes. |
 
+The adapter also provides [gv_instance_next and gv_bootstrap_next](adapter/README.md#instance-setup)
+for version and extension negotiation, verification settings, queue
+preparation and two-pool creation. [gv_dispatch_next](adapter/README.md#instance-lifetime)
+owns instance and messenger publication, log filtering and release
+ordering. The caller retains all native handles
+and callback storage until K requests cleanup or publishes the context.
+
 The remaining two groups, walk and corpus, are test drivers. They use the
 present and commands implementations respectively and supply no duplicate
 production code. Admission uses vendor/device/types.lsrk unchanged in the
 standalone and combined builds. The root stages a single copy in the
 combined archive. No new shared record or private type fork was added.
+
+
+## Adapter calls on Update 7
+
+Read the [adapter ABI](adapter/README.md) before lending a row. Preserve
+the row until a terminal answer. Native handles and echoed identifiers
+are opaque 64-bit values. Keep their actual backing objects alive for
+the requested duration. K decides whether to publish, destroy or retain
+each partially created context. The caller must retain the instance
+independently of the old device through a recovery.
+
+| K entry | Rust counterpart and scope |
+|---|---|
+| gv_runtime | with_provider, checked_version and ReopenInstance retain, open and release |
+| gv_submit_next | Submit, completion, fence and timeline waits, bounded queue idle, late collection |
+| gv_rules_next | Model restrictions and validation message filters |
+| gv_lifetime_next | Context::prepare and Drop |
+| gv_probe_next | Adapter::probe query plan and choose over shared candidate rows |
+| gv_device_next | Device enablement, loader selection, FIFO probe and choose refusal list |
+| gv_model_next | Selection, matching, logging, injection and render pass counters on each calling thread |
+| gv_audit_next | Device, image, pass, pipeline, index and sampling checks in the model |
+| gv_note_next | Ordered model violation bytes and take_violations |
+
+See the [adapter ledger](adapter/coverage.csv) for the two partial native
+paths. All 13 other unfinished groups are open and ready. Every assigned
+group already has a directory. Keep existing writer boundaries.
