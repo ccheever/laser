@@ -15,6 +15,6 @@ pub(crate) fn candidate(cur:&Folding,decl:&Token,written:&str,tuples:&[(Modes,[S
         }
     }
     let id=k::forma_export_candidate(&packet::offers(cur,&rows)).unwrap();
-    let i=(id as u32).checked_sub(1)? as usize;
+    let i=(u32::try_from(id&0xffff_ffff).unwrap()).checked_sub(1)? as usize;
     Some(Candidate{token:written.into(),dial:cur.design.dials[(id>>32) as usize-1].name.value.clone(),value:rows[i].2.clone()?})
 }

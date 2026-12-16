@@ -5,5 +5,5 @@
             let mut axes=vec![0;modes.len()];
             let mut picks=vec![0;modes.len()];
             let mut selected=vec![0;modes.len()];
-            let n=crate::budget::import_loan(|state|laser_forma::forma_export_narrow(&input,i as u32,&mut axes,&mut picks,&mut selected,state).unwrap());
+            let n=crate::budget::import_loan(|state|laser_forma::forma_export_narrow(&input,u32::try_from(i).unwrap(),&mut axes,&mut picks,&mut selected,state).unwrap());
             let found=(n!=0).then(||selected[..n as usize].iter().map(|&k|modes[k as usize].clone()).collect::<Modes>());

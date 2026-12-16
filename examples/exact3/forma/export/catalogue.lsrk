@@ -1,0 +1,103 @@
+// A zero key is vacant. All nonzero keys point at length-prefixed
+// bytes on the immutable resolver tape. Contexts occupy scope zero.
+// Token scopes are the offsets of their context names.
+pub record ExportSymbol:
+	scope: u32
+	key: u32
+	first: u32
+	last: u32
+
+fn forma_ex_home(key: Slice[u8],scope,count: u32) -> u32:
+	facets no_gc, fuel
+	if count==0: return FORMA_SHORT
+	var h: u32=2166136261^scope
+	for i in 0..<key.len: h=as_u32(as_u64(h^as_u32(key[i]))*16777619)
+	return h%count
+
+fn forma_ex_slot(s,key: Slice[u8],scope: u32,rows: Slice[ExportSymbol]) -> u32:
+	facets no_gc, fuel
+	var j=forma_ex_home(key:,scope:,count: rows.len)
+	for i in 0..<rows.len:
+		let row=rows[j]
+		if row.key==0: return j
+		if row.scope==scope and s.read_u32_le(row.key)==key.len and s.eq_at(row.key+4,key): return j
+		j+=1
+		if j==rows.len: j=0
+	return FORMA_SHORT
+
+fn forma_ex_define(s: Slice[u8],scope,key,v: u32,edit rows: Slice[ExportSymbol]) -> u32:
+	facets no_gc, fuel
+	let name=s.tail(key+4).take(s.read_u32_le(key))
+	var p=forma_ex_home(key: name,scope:,count: rows.len)
+	for i in 0..<rows.len:
+		let old=rows[p]
+		if old.key==0:
+			rows[p]=ExportSymbol(scope:,key:,first: v,last: v)
+			return 1
+		if old.scope==scope and s.read_u32_le(old.key)==name.len and s.eq_at(old.key+4,name):
+			rows[p]=ExportSymbol(scope:,key: old.key,first: old.first,last: v)
+			return 0
+		p+=1
+		if p==rows.len: p=0
+	return FORMA_SHORT
+
+// Index each token in place. Emit a separate list of context or token
+// spellings in source order, including duplicates across contexts.
+@export_abi
+pub fn forma_export_catalogue(s: Slice[u8],edit rows: Slice[ExportSymbol],edit contexts: Slice[u8],edit labels: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len: rows[i]=ExportSymbol(scope: 0,key: 0,first: 0,last: 0)
+	var p: u32=4
+	var a: u32=0
+	var b: u32=0
+	while p<s.len:
+		let scope=p
+		let end=p+4+s.read_u32_le(p)
+		let stop=s.read_u32_le(end)
+		if forma_ex_define(s:,scope: 0,key: p,v: p,edit rows:)==FORMA_SHORT: return FORMA_SHORT
+		a=forma_add(edit dst: contexts,pos: a,s: s.tail(p).take(end-p))
+		if a==FORMA_SHORT: return a
+		p=end+4
+		while p<stop:
+			let value=p+4+s.read_u32_le(p)
+			if forma_ex_define(s:,scope:,key: p,v: value,edit rows:)==FORMA_SHORT: return FORMA_SHORT
+			b=forma_add(edit dst: labels,pos: b,s: s.tail(p).take(value-p))
+			if b==FORMA_SHORT: return b
+			p=s.read_u32_le(value+4)
+	if forma_write(edit dst: contexts,pos: a,v: b)==FORMA_SHORT: return FORMA_SHORT
+	return a
+
+@export_abi
+pub fn forma_export_symbol(s,context,name: Slice[u8],last: bool,rows: Slice[ExportSymbol]) -> u32:
+	let c=forma_ex_slot(s:,key: context,scope: 0,rows:)
+	if c==FORMA_SHORT or rows[c].key==0: return 0
+	let t=forma_ex_slot(s:,key: name,scope: rows[c].key,rows:)
+	if t==FORMA_SHORT: return 0
+	if last: return rows[t].last
+	return rows[t].first
+
+// A four-byte prefix reserves offset zero. Retain the first spelling in
+// incoming-before-baseline order. The same table serves context ordinals.
+@export_abi
+pub fn forma_export_unique(s: Slice[u8],edit rows: Slice[ExportSymbol],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len: rows[i]=ExportSymbol(scope: 0,key: 0,first: 0,last: 0)
+	var p: u32=4
+	var i: u32=0
+	var n: u32=0
+	while p<s.len:
+		let end=p+4+s.read_u32_le(p)
+		let fresh=forma_ex_define(s:,scope: 0,key: p,v: i+1,edit rows:)
+		if fresh==FORMA_SHORT: return fresh
+		if fresh==1:
+			n=forma_add(edit dst:,pos: n,s: s.tail(p).take(end-p))
+			if n==FORMA_SHORT: return n
+			i+=1
+		p=end
+	return n
+
+@export_abi
+pub fn forma_export_ordinal(s,name: Slice[u8],rows: Slice[ExportSymbol]) -> u32:
+	let i=forma_ex_slot(s:,key: name,scope: 0,rows:)
+	if i==FORMA_SHORT: return 0
+	return rows[i].first

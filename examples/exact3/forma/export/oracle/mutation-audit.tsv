@@ -840,46 +840,46 @@ export/read.lsrk	169	1	present	true	refused	if present: j=forma_ex_end(s:,at: j)
 export/read.lsrk	181	1	"forma_ex_is(s:,at: ty,t: b""dimension"")"	false	refused	"if forma_ex_is(s:,at: ty,t: b""dimension""): return forma_ex_dimension(s:,at: v,time: false,px: false,edit dst:,pos: 4)"
 export/read.lsrk	183	1	"forma_ex_is(s:,at: ty,t: b""fontFamily"")"	false	refused	"if forma_ex_is(s:,at: ty,t: b""fontFamily""): return forma_ex_family(s:,at: v,edit dst:,pos: 4)"
 export/read.lsrk	195	1	n==FORMA_EX_INVALID	true	refused	if n==FORMA_EX_INVALID: return forma_write(edit dst:,pos: 0,v: 0)
-export/reconcile.lsrk	6	1	==	!=	refused	if provided.len==0: return forma_export_baseline(s:,rows:,edit dst:)
-export/reconcile.lsrk	6	1	provided.len==0	true	refused	if provided.len==0: return forma_export_baseline(s:,rows:,edit dst:)
-export/reconcile.lsrk	6	1	provided.len==0	false	refused	if provided.len==0: return forma_export_baseline(s:,rows:,edit dst:)
 export/reconcile.lsrk	8	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
-export/reconcile.lsrk	8	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
-export/reconcile.lsrk	8	1	==	!=	refused	if p==FORMA_SHORT: return p
-export/reconcile.lsrk	9	1	fresh.read_u32_le(0)!=0	true	refused	if fresh.read_u32_le(0)!=0:
-export/reconcile.lsrk	9	1	!=	==	refused	if fresh.read_u32_le(0)!=0:
 export/reconcile.lsrk	9	1	fresh.read_u32_le(0)!=0	false	refused	if fresh.read_u32_le(0)!=0:
-export/reconcile.lsrk	13	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return n
+export/reconcile.lsrk	9	1	!=	==	refused	if fresh.read_u32_le(0)!=0:
 export/reconcile.lsrk	13	1	==	!=	refused	if n==FORMA_SHORT: return n
 export/reconcile.lsrk	13	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
+export/reconcile.lsrk	13	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: return n
 export/reconcile.lsrk	14	1	n!=0	true	refused	if n!=0: return p+n
-export/reconcile.lsrk	14	1	n!=0	false	refused	if n!=0: return p+n
 export/reconcile.lsrk	14	1	!=	==	refused	if n!=0: return p+n
-export/reconcile.lsrk	14	2	+	-	refused	if n!=0: return p+n
-export/reconcile.lsrk	19	1	stage==3	false	refused	"if stage==3: return forma_add(edit dst:,pos: 0,s: b""the baseline is no Forma export"")"
-export/reconcile.lsrk	19	1	stage==3	true	refused	"if stage==3: return forma_add(edit dst:,pos: 0,s: b""the baseline is no Forma export"")"
 export/reconcile.lsrk	19	1	==	!=	refused	"if stage==3: return forma_add(edit dst:,pos: 0,s: b""the baseline is no Forma export"")"
-export/reconcile.lsrk	21	1	stage==2	false	refused	"if stage==2: p=forma_add(edit dst:,pos: p,s: b""not JSON: "")"
+export/reconcile.lsrk	19	1	stage==3	true	refused	"if stage==3: return forma_add(edit dst:,pos: 0,s: b""the baseline is no Forma export"")"
 export/reconcile.lsrk	21	1	stage==2	true	refused	"if stage==2: p=forma_add(edit dst:,pos: p,s: b""not JSON: "")"
-export/reconcile.lsrk	21	1	==	!=	refused	"if stage==2: p=forma_add(edit dst:,pos: p,s: b""not JSON: "")"
-export/reconcile.lsrk	30	1	plans.len>route.len/3	true	refused	if plans.len>route.len/3: return FORMA_SHORT
-export/reconcile.lsrk	30	1	>	>=	refused	if plans.len>route.len/3: return FORMA_SHORT
+export/reconcile.lsrk	21	1	stage==2	false	refused	"if stage==2: p=forma_add(edit dst:,pos: p,s: b""not JSON: "")"
 export/reconcile.lsrk	30	1	plans.len>route.len/3	false	refused	if plans.len>route.len/3: return FORMA_SHORT
+export/reconcile.lsrk	30	1	>	>=	refused	if plans.len>route.len/3: return FORMA_SHORT
 export/reconcile.lsrk	32	1	<	<=	refused	for i in 0..<plans.len:
-export/reconcile.lsrk	34	1	!=	==	refused	let action=forma_export_disposition(tag: bits&3,dial: (bits&4)!=0,why: (bits&8)!=0,literal: false)
 export/reconcile.lsrk	34	1	false	true	refused	let action=forma_export_disposition(tag: bits&3,dial: (bits&4)!=0,why: (bits&8)!=0,literal: false)
 export/reconcile.lsrk	34	1	!=	==	refused	let action=forma_export_disposition(tag: bits&3,dial: (bits&4)!=0,why: (bits&8)!=0,literal: false)
-export/reconcile.lsrk	34	2	&	|	refused	let action=forma_export_disposition(tag: bits&3,dial: (bits&4)!=0,why: (bits&8)!=0,literal: false)
-export/reconcile.lsrk	34	2	&	|	refused	let action=forma_export_disposition(tag: bits&3,dial: (bits&4)!=0,why: (bits&8)!=0,literal: false)
-export/reconcile.lsrk	37	2	+	-	refused	route[3*i+2]=0
-export/reconcile.lsrk	38	1	action==1	false	refused	if action==1: reports+=1
-export/reconcile.lsrk	38	1	==	!=	refused	if action==1: reports+=1
-export/reconcile.lsrk	38	1	action==1	true	refused	if action==1: reports+=1
-export/reconcile.lsrk	39	1	<	<=	refused	for i in 0..<alone.len:
-export/reconcile.lsrk	41	1	slot>=plans.len	true	refused	if slot>=plans.len: return FORMA_SHORT
-export/reconcile.lsrk	41	1	>=	>	refused	if slot>=plans.len: return FORMA_SHORT
-export/reconcile.lsrk	41	1	slot>=plans.len	false	refused	if slot>=plans.len: return FORMA_SHORT
-export/reconcile.lsrk	42	2	+	-	refused	route[3*slot+2]=1
+export/reconcile.lsrk	38	1	==	!=	refused	if action==1:
+export/reconcile.lsrk	38	1	action==1	false	refused	if action==1:
+export/reconcile.lsrk	38	1	action==1	true	refused	if action==1:
+export/reconcile.lsrk	39	1	reports==FORMA_SHORT	false	refused	if reports==FORMA_SHORT: return FORMA_SHORT
+export/reconcile.lsrk	39	1	reports==FORMA_SHORT	true	refused	if reports==FORMA_SHORT: return FORMA_SHORT
+export/reconcile.lsrk	41	1	<	<=	refused	for i in 0..<alone.len:
+export/reconcile.lsrk	43	1	slot>=plans.len	true	refused	if slot>=plans.len: return FORMA_SHORT
+export/reconcile.lsrk	43	1	>=	>	refused	if slot>=plans.len: return FORMA_SHORT
+export/reconcile.lsrk	53	1	<	<=	refused	for j in 0..<count: slots[3*j+2]=0
+export/reconcile.lsrk	56	1	<	<=	refused	for j in 0..<route.len/3:
+export/reconcile.lsrk	57	1	!=	==	refused	if route[3*j]!=4: continue
+export/reconcile.lsrk	57	1	route[3*j]!=4	false	refused	if route[3*j]!=4: continue
+export/reconcile.lsrk	58	1	or	and	refused	if count==0 or keys.len-i<4: return FORMA_SHORT
+export/reconcile.lsrk	58	1	<	<=	refused	if count==0 or keys.len-i<4: return FORMA_SHORT
+export/reconcile.lsrk	61	1	width>keys.len-i	true	refused	if width>keys.len-i: return FORMA_SHORT
+export/reconcile.lsrk	63	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return p
+export/reconcile.lsrk	63	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return p
+export/reconcile.lsrk	67	1	i!=keys.len	true	refused	if i!=keys.len: return FORMA_SHORT
+export/reconcile.lsrk	73	1	==	!=	refused	if count==0: return 0
+export/reconcile.lsrk	73	1	count==0	true	refused	if count==0: return 0
+export/reconcile.lsrk	75	1	p==FORMA_SHORT	false	refused	if p==FORMA_SHORT: return 0
+export/reconcile.lsrk	75	1	==	!=	refused	if p==FORMA_SHORT: return 0
+export/reconcile.lsrk	75	1	p==FORMA_SHORT	true	refused	if p==FORMA_SHORT: return 0
 export/refs.lsrk	5	1	or	and	refused	if r.len==0 or r[0]!=35: return 0
 export/refs.lsrk	5	1	!=	==	refused	if r.len==0 or r[0]!=35: return 0
 export/refs.lsrk	7	1	r[1]!=47	false	refused	if r[1]!=47: return 0
@@ -1000,46 +1000,46 @@ export/resolution.lsrk	69	1	n==FORMA_SHORT	false	refused	if n==FORMA_SHORT: retu
 export/resolution.lsrk	69	1	==	!=	refused	if n==FORMA_SHORT: return n
 export/resolution.lsrk	69	1	n==FORMA_SHORT	true	refused	if n==FORMA_SHORT: return n
 export/resolution.lsrk	70	1	true	false	refused	return forma_ex_declarations(s:,fold: true,edit buf:,edit table:,edit ids:)
-export/settlement.lsrk	6	1	==	!=	refused	if tag==0: return 1
 export/settlement.lsrk	7	1	tag==1	true	refused	if tag==1: return 2
+export/settlement.lsrk	7	1	tag==1	false	refused	if tag==1: return 2
 export/settlement.lsrk	8	1	==	!=	refused	if tag==2: return 3
 export/settlement.lsrk	8	1	tag==2	false	refused	if tag==2: return 3
+export/settlement.lsrk	8	1	tag==2	true	refused	if tag==2: return 3
 export/settlement.lsrk	9	1	!=	==	refused	if tag!=3: return 0
-export/settlement.lsrk	9	1	tag!=3	false	refused	if tag!=3: return 0
-export/settlement.lsrk	9	1	tag!=3	true	refused	if tag!=3: return 0
 export/settlement.lsrk	10	1	and	or	refused	if dial and not literal: return 4
 export/settlement.lsrk	10	1	dial and not literal	true	refused	if dial and not literal: return 4
+export/settlement.lsrk	10	1	dial and not literal	false	refused	if dial and not literal: return 4
+export/settlement.lsrk	11	1	not why	false	refused	if not why: return 3
 export/settlement.lsrk	11	1	not	(removed)	refused	if not why: return 3
-export/settlement.lsrk	11	1	not why	true	refused	if not why: return 3
-export/settlement.lsrk	12	1	literal and dial	false	refused	if literal and dial: return 5
-export/settlement.lsrk	12	1	literal and dial	true	refused	if literal and dial: return 5
 export/settlement.lsrk	12	1	and	or	refused	if literal and dial: return 5
-export/settlement.lsrk	20	1	ids.len<earlier or ids.len-earlier<places.len	false	refused	if ids.len<earlier or ids.len-earlier<places.len: return FORMA_SHORT
-export/settlement.lsrk	20	1	<	<=	refused	if ids.len<earlier or ids.len-earlier<places.len: return FORMA_SHORT
-export/settlement.lsrk	20	1	<	<=	refused	if ids.len<earlier or ids.len-earlier<places.len: return FORMA_SHORT
-export/settlement.lsrk	20	1	or	and	refused	if ids.len<earlier or ids.len-earlier<places.len: return FORMA_SHORT
-export/settlement.lsrk	22	1	<	<=	refused	for i in 0..<earlier+1:
-export/settlement.lsrk	24	1	places[j]==i	false	refused	if places[j]==i:
+export/settlement.lsrk	12	1	literal and dial	true	refused	if literal and dial: return 5
+export/settlement.lsrk	20	1	<	<=	refused	if earlier==FORMA_SHORT or ids.len<earlier or ids.len-earlier<places.len: return FORMA_SHORT
+export/settlement.lsrk	20	1	earlier==FORMA_SHORT or ids.len<earlier or ids.len-earlier<places.len	false	refused	if earlier==FORMA_SHORT or ids.len<earlier or ids.len-earlier<places.len: return FORMA_SHORT
+export/settlement.lsrk	20	1	==	!=	refused	if earlier==FORMA_SHORT or ids.len<earlier or ids.len-earlier<places.len: return FORMA_SHORT
+export/settlement.lsrk	20	1	or	and	refused	if earlier==FORMA_SHORT or ids.len<earlier or ids.len-earlier<places.len: return FORMA_SHORT
+export/settlement.lsrk	20	1	earlier==FORMA_SHORT or ids.len<earlier or ids.len-earlier<places.len	true	refused	if earlier==FORMA_SHORT or ids.len<earlier or ids.len-earlier<places.len: return FORMA_SHORT
 export/settlement.lsrk	24	1	==	!=	refused	if places[j]==i:
 export/settlement.lsrk	24	1	places[j]==i	true	refused	if places[j]==i:
-export/settlement.lsrk	27	1	i<earlier	false	refused	if i<earlier:
-export/settlement.lsrk	27	1	i<earlier	true	refused	if i<earlier:
 export/settlement.lsrk	27	1	<	<=	refused	if i<earlier:
-export/settlement.lsrk	39	1	actions.len<nonempty.len	true	refused	if actions.len<nonempty.len: return FORMA_SHORT
-export/settlement.lsrk	39	1	<	<=	refused	if actions.len<nonempty.len: return FORMA_SHORT
+export/settlement.lsrk	30	1	p!=places.len+earlier	true	refused	if p!=places.len+earlier: return FORMA_SHORT
+export/settlement.lsrk	30	1	p!=places.len+earlier	false	refused	if p!=places.len+earlier: return FORMA_SHORT
 export/settlement.lsrk	39	1	actions.len<nonempty.len	false	refused	if actions.len<nonempty.len: return FORMA_SHORT
-export/settlement.lsrk	44	1	<	<=	refused	for i in 0..<nonempty.len:
-export/settlement.lsrk	49	1	not	(removed)	refused	if not applied:
-export/settlement.lsrk	49	1	not applied	true	refused	if not applied:
-export/settlement.lsrk	52	1	<	<=	refused	if j<refused.len and refused[j]==k:
-export/settlement.lsrk	52	1	j<refused.len and refused[j]==k	true	refused	if j<refused.len and refused[j]==k:
-export/settlement.lsrk	52	1	and	or	refused	if j<refused.len and refused[j]==k:
-export/settlement.lsrk	57	1	applied and j!=refused.len	true	refused	if applied and j!=refused.len: return FORMA_SHORT
-export/settlement.lsrk	57	1	and	or	refused	if applied and j!=refused.len: return FORMA_SHORT
-export/settlement.lsrk	57	1	applied and j!=refused.len	false	refused	if applied and j!=refused.len: return FORMA_SHORT
-export/settlement.lsrk	63	1	id.len!=0	false	refused	if id.len!=0:
-export/settlement.lsrk	63	1	!=	==	refused	if id.len!=0:
-export/settlement.lsrk	63	1	id.len!=0	true	refused	if id.len!=0:
+export/settlement.lsrk	41	1	<	<=	refused	for i in 0..<from_counts.len:
+export/settlement.lsrk	42	1	>	>=	SURVIVED	if from_counts[i]>FORMA_SHORT-mapped: return FORMA_SHORT
+export/settlement.lsrk	42	1	from_counts[i]>FORMA_SHORT-mapped	false	refused	if from_counts[i]>FORMA_SHORT-mapped: return FORMA_SHORT
+export/settlement.lsrk	46	1	<	<=	refused	for i in 0..<nonempty.len:
+export/settlement.lsrk	48	1	!=	==	refused	if nonempty[i]!=0:
+export/settlement.lsrk	48	1	nonempty[i]!=0	false	refused	if nonempty[i]!=0:
+export/settlement.lsrk	51	1	not applied	true	refused	if not applied:
+export/settlement.lsrk	54	1	j<refused.len and refused[j]==k	true	refused	if j<refused.len and refused[j]==k:
+export/settlement.lsrk	54	1	==	!=	refused	if j<refused.len and refused[j]==k:
+export/settlement.lsrk	54	1	j<refused.len and refused[j]==k	false	refused	if j<refused.len and refused[j]==k:
+export/settlement.lsrk	60	1	applied and j!=refused.len	false	refused	if applied and j!=refused.len: return FORMA_SHORT
+export/settlement.lsrk	60	1	and	or	refused	if applied and j!=refused.len: return FORMA_SHORT
+export/settlement.lsrk	60	1	!=	==	refused	if applied and j!=refused.len: return FORMA_SHORT
+export/settlement.lsrk	60	1	applied and j!=refused.len	true	refused	if applied and j!=refused.len: return FORMA_SHORT
+export/settlement.lsrk	66	1	id.len!=0	true	refused	if id.len!=0:
+export/settlement.lsrk	66	1	!=	==	refused	if id.len!=0:
 export/token.lsrk	12	1	colour	false	refused	if colour: source=color_parse(text).tag==0
 export/token.lsrk	13	1	==	!=	refused	if not source and not loss and s.read_u32_le(role)!=6 and s.read_u32_le(note)!=1 and forma_dt_first(s:,group: exact)==0: return pos
 export/token.lsrk	13	1	!=	==	refused	if not source and not loss and s.read_u32_le(role)!=6 and s.read_u32_le(note)!=1 and forma_dt_first(s:,group: exact)==0: return pos

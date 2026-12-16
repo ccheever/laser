@@ -2,7 +2,7 @@ fn marked(cur:&Folding,ops:&[Op],under:&[&str])->(Vec<DialChange>,Vec<Pin>){
     let modes=crate::export::contexts(cur).into_iter().step_by(2).map(|c|c.modes).collect::<Vec<_>>();
     let raw=packet::marks(cur,ops,under,&modes);
     let mut tab=vec![0;6*cur.tokens.len()+3];
-    let mut tmp=vec![0;2*raw.len()+8];
+    let mut tmp=vec![0;(2*raw.len()+8).min(u32::MAX as usize)];
     let b=receive(|dst|k::forma_import_marks_of(&raw,&mut tab,&mut tmp,dst).unwrap());
     let mut v=View(&b);
     let mut changes=vec![];

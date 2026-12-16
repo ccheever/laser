@@ -21,7 +21,7 @@ pub(crate) fn dials(cur:&Folding,current:&str,candidates:Vec<Candidate>,literal:
             status=v.word();
             why=String::from_utf8(v.0.to_owned()).unwrap()
         }
-        let members=ids.iter().map(|&i|i as u32).collect::<Vec<_>>();
+        let members=ids.iter().map(|&i|u32::try_from(i).unwrap()).collect::<Vec<_>>();
         assert_eq!(k::forma_export_dial_reply(status,false,&members,&mut held).unwrap(),0);
         match status{
             1=>{

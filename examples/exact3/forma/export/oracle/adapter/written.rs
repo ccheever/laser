@@ -39,7 +39,7 @@ fn named_px(name:&str,vocab:&Vocab)->Option<f64>{
 }
 pub(crate) fn written(v:&Value,dark:bool,vocab:&Vocab)->Option<Written>{
     let raw=crate::export::refs::tape(&value_row(v,dark,vocab)?);
-    let mut tmp=vec![0;raw.len()*4+4];
+    let mut tmp=vec![0;(raw.len()*4+4).min(u32::MAX as usize)];
     let out=crate::export::refs::receive(|dst|laser_forma::forma_export_written(&raw,&mut tmp,dst).unwrap());
     if out.is_empty(){return None}
     let ty=TYPES[out[0] as usize];

@@ -35,9 +35,42 @@ pub fn forma_export_schedule(earlier: u32,plans: Slice[u8],alone: Slice[u32],edi
 		route[3*i]=action
 		route[3*i+1]=reports
 		route[3*i+2]=0
-		if action==1: reports+=1
+		if action==1:
+			if reports==FORMA_SHORT: return FORMA_SHORT
+			reports+=1
 	for i in 0..<alone.len:
 		let slot=alone[i]
 		if slot>=plans.len: return FORMA_SHORT
 		route[3*slot+2]=1
 	return reports
+
+// Keep each candidate's original plan slot through the deferred literal
+// and report callbacks. Duplicate spellings take the last candidate.
+@export_abi
+pub fn forma_export_places(keys: Slice[u8],route: Slice[u32],edit slots: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let count=slots.len/3
+	for j in 0..<count: slots[3*j+2]=0
+	var i: u32=0
+	var n: u32=0
+	for j in 0..<route.len/3:
+		if route[3*j]!=4: continue
+		if count==0 or keys.len-i<4: return FORMA_SHORT
+		let width=keys.read_u32_le(i)
+		i+=4
+		if width>keys.len-i: return FORMA_SHORT
+		let p=forma_bucket(data: keys,key: keys.tail(i).take(width),table: slots,start: 0,count:)
+		if p==FORMA_SHORT: return p
+		let stored=forma_bucket_set(edit table: slots,p:,off: i,size: width,value: j+1)
+		i+=width
+		n+=1
+	if i!=keys.len: return FORMA_SHORT
+	return n
+
+@export_abi
+pub fn forma_export_place(keys,key: Slice[u8],slots: Slice[u32]) -> u32:
+	let count=slots.len/3
+	if count==0: return 0
+	let p=forma_bucket(data: keys,key:,table: slots,start: 0,count:)
+	if p==FORMA_SHORT: return 0
+	return slots[p+2]

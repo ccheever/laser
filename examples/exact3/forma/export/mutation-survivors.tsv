@@ -32,3 +32,4 @@ export/tree.lsrk	24	>	>=	Assigning end when middle already equals end leaves the
 export/tree.lsrk	46	>	>=	At the loan end the adjacent four-byte header test rejects the same attempt.
 export/verify.lsrk	63	<	<=	The next sibling after the axes is the modes array. Object lookup on that array returns no name and the extra iteration advances past the boundary.
 export/written.lsrk	179	p==FORMA_SHORT	false	The next layer or metadata writer inherits the failed cursor. Container finalization returns the same short result.
+export/settlement.lsrk	42	>	>=	At equality the mapped count is already FORMA_SHORT. Later positive counts or mapped members also return FORMA_SHORT. The caller ignores the scratch actions on this refusal.

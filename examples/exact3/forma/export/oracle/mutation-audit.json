@@ -93,7 +93,8 @@
     "refused": 40
   },
   "export/settlement.lsrk": {
-    "refused": 40
+    "refused": 39,
+    "SURVIVED": 1
   },
   "export/token.lsrk": {
     "refused": 37,

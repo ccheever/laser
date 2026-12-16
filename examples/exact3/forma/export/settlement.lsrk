@@ -17,7 +17,7 @@ pub fn forma_export_disposition(tag: u32,dial,why,literal: bool) -> u32:
 @export_abi
 pub fn forma_export_reports(earlier: u32,places: Slice[u32],edit ids: Slice[u32]) -> u32:
 	facets no_gc, fuel
-	if ids.len<earlier or ids.len-earlier<places.len: return FORMA_SHORT
+	if earlier==FORMA_SHORT or ids.len<earlier or ids.len-earlier<places.len: return FORMA_SHORT
 	var p: u32=0
 	for i in 0..<earlier+1:
 		for j in 0..<places.len:
@@ -38,7 +38,9 @@ pub fn forma_export_reimport_against(nonempty: Slice[u8],kept: u32,from_counts,r
 	facets no_gc, fuel
 	if actions.len<nonempty.len: return FORMA_SHORT
 	var mapped=kept
-	for i in 0..<from_counts.len: mapped+=from_counts[i]
+	for i in 0..<from_counts.len:
+		if from_counts[i]>FORMA_SHORT-mapped: return FORMA_SHORT
+		mapped+=from_counts[i]
 	var member: u32=0
 	var j: u32=0
 	for i in 0..<nonempty.len:
@@ -53,6 +55,7 @@ pub fn forma_export_reimport_against(nonempty: Slice[u8],kept: u32,from_counts,r
 				j+=1
 				actions[i]=j
 				continue
+		if mapped==FORMA_SHORT: return FORMA_SHORT
 		mapped+=1
 	if applied and j!=refused.len: return FORMA_SHORT
 	return mapped
