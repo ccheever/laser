@@ -79,3 +79,68 @@ $BUILD/session.lsrk: K line 14717: ses_under_root mutates scan. Use `edit scan:`
 
 See oracle/joins.json. Only the lead and those groups may change that
 interface. The eight groups through editing build on both targets.
+
+## Harness and repository checks
+
+The first direct scratch rustc probe omitted a dynamic dependency
+directory. Both errors went away after including the Cargo artifact
+directories for rlib and dylib. The full comparison uses cargo rustc.
+
+```text
+error[E0463]: can't find crate for `exact_engine_api`
+error[E0463]: can't find crate for `exact_session`
+error: aborting due to 2 previous errors
+```
+
+Python resolved an imported function in the original test double
+instead of the module. The installer test now patches the module
+explicitly and the installer and child-count tests pass.
+
+```text
+AttributeError: <function install ...> does not have the attribute 'overlays'
+```
+
+The repository command `npm run check` passed all seven budget
+categories, then exceeded its cumulative time allowance.
+
+```text
+caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.04s.
+```
+
+Rerunning the remaining commands individually gave the following
+results without changing the check scripts.
+
+```text
+22/22 passed
+caps tests exit 0
+Issue format passed.
+issues exit 0
+ref-check: ok — 337 LLP docs, 2371 refs in 66363 files, 0 errors, 0 unchecked
+LLP exit 0
+```
+
+## Darwin socket path and nested test results
+
+Before shortening TMPDIR, the first stock run passed 214 tests, failed
+229 and ignored 76. It printed 134 SUN_LEN diagnostics. The previous
+parser also failed while separating the 14 failing filtered children.
+See oracle/long-socket.json for all summary lines and failed test names.
+
+```text
+called `Result::unwrap()` on an `Err` value: "$LANE_ROOT/scratch/512x493u/exact-sock-0efd5674d452b348: path must be shorter than SUN_LEN"
+oracle/counts.py:25 assert child["failed"]==len(child["cases_failed"])
+AssertionError
+```
+
+The stock claim adds a pid and nanoseconds before binding. Use a
+two-character temporary directory under the target parent. Test status
+lines can interleave across a parent and its child. Count final failure
+lists against the immediately following libtest summaries, retaining
+multiplicity, names and separate child totals. The captured log and a
+synthetic interleaved case both passed this accounting. The first run
+never installed K. The repeat reused the scratch workspace after
+checking session/src, session/tests and Cargo.lock against the pin.

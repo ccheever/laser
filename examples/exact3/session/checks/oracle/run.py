@@ -1,5 +1,7 @@
 """Generate replay from a stock Cargo example, or use the frozen vectors alone."""
 import hashlib
+import secrets
+from contextlib import contextmanager
 from collections import Counter
 import json
 import os
@@ -64,6 +66,24 @@ def check(source, tests):
     assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     print(count, "passed in each of", stats["arms"],flush=True)
     return suite,stats
+
+
+@contextmanager
+def socket_dir():
+    # On Darwin the temporary claim adds up to 44 bytes to TMPDIR.
+    # Leave enough room for both the digest and the pid.nanoseconds.
+    for _ in range(256):
+        path=target.parent/secrets.token_hex(1)
+        try:
+            path.mkdir(mode=0o700)
+        except FileExistsError:
+            continue
+        try:
+            yield str(path)
+        finally:
+            shutil.rmtree(path)
+        return
+    raise RuntimeError("no free short scratch directory")
 
 
 def main():
@@ -141,12 +161,16 @@ def main():
     if mode=="k-only":
         print(json.dumps(report,indent=2))
         return
+    from mutate import targeted
+    targeted(laser,dest,source,tests,run,report[phase],complete)
+    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     from adapter import integrated
     # The reference adds a digest, pid and timestamp to the socket basename.
-    with tempfile.TemporaryDirectory(prefix="",dir=target.parent) as short:
+    with socket_dir() as short:
         os.environ["TMPDIR"]=short
         phase="stock"
         stock_ok=integrated(run,tree,dest,report.setdefault(phase,{}),stock=True)
+        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
         phase="rung3"
         ok=integrated(run,tree,dest,report.setdefault(phase,{}))
         for package in ("exact-session","exact-session-verify","exact-session-host-engine"):
@@ -164,10 +188,6 @@ def main():
             for pkg in packages for side in ("stock","rung3")
         ) and all(report["stock"][pkg][key]==report[phase][pkg][key]
                   for pkg in packages for key in ("passed","failed","ignored","cases_failed"))
-        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
-        from mutate import targeted
-        phase="rung2"
-        targeted(laser,dest,source,tests,run,report[phase],complete)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
     if not report["rung3"]["matches_stock"]:
         raise SystemExit("Integrated results differ from stock. See evidence.json.")

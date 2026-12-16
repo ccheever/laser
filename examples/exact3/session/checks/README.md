@@ -154,7 +154,7 @@ effect. The sampling run predates the separate regression.
 
 | Handwritten scaffolding | Physical lines |
 |---|---:|
-| Oracle, tests, benchmarks and scripts in oracle/ | 2,424 |
+| Oracle, tests, benchmarks and scripts in oracle/ | 2,452 |
 | Adapter in oracle/adapter/ | 917 |
 | Shared packet projection in oracle/pack.rs | 46 |
 | check.sh and environment.sh | 36 |
