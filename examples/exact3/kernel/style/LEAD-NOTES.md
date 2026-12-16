@@ -497,7 +497,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 
 ### timelines
 
-- From `clocks` import `ks_timeline_grammar` for `timeline::Grammar`.
+- From `animation` import `ks_timeline_grammar` for `timeline::Grammar`.
 
 ### tree
 

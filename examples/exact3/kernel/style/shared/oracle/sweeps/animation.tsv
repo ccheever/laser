@@ -1,0 +1,27 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/animation.lsrk	2	3	0	1	refused	3	return KsGrammar(flags: 0)
+shared/linked/animation.lsrk	5	1	!=	==	refused	3	return (state.flags&1)!=0
+shared/linked/animation.lsrk	5	2	&	|	refused	3	return (state.flags&1)!=0
+shared/linked/animation.lsrk	5	3	1	2	refused	3	return (state.flags&1)!=0
+shared/linked/animation.lsrk	5	3	1	0	refused	2	return (state.flags&1)!=0
+shared/linked/animation.lsrk	5	3	0	1	refused	5	return (state.flags&1)!=0
+shared/linked/animation.lsrk	9	1	false	true	refused	3	if ks_timeline_is_linked(state): return false
+shared/linked/animation.lsrk	9	1	ks_timeline_is_linked(state)	false	refused	3	if ks_timeline_is_linked(state): return false
+shared/linked/animation.lsrk	9	1	ks_timeline_is_linked(state)	true	refused	3	if ks_timeline_is_linked(state): return false
+shared/linked/animation.lsrk	10	2	|	&	refused	4	state.flags=state.flags|1
+shared/linked/animation.lsrk	10	3	1	2	refused	3	state.flags=state.flags|1
+shared/linked/animation.lsrk	10	3	1	0	refused	5	state.flags=state.flags|1
+shared/linked/animation.lsrk	11	1	true	false	refused	3	return true
+shared/linked/animation.lsrk	17	1	kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css)	false	refused	3	if kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css): return -1
+shared/linked/animation.lsrk	17	1	kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css)	true	refused	2	if kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css): return -1
+shared/linked/animation.lsrk	17	1	not	(removed)	refused	3	if kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css): return -1
+shared/linked/animation.lsrk	17	1	or	and	refused	3	if kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css): return -1
+shared/linked/animation.lsrk	17	1	not	(removed)	refused	3	if kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css): return -1
+shared/linked/animation.lsrk	17	1	>=	>	refused	3	if kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css): return -1
+shared/linked/animation.lsrk	17	1	or	and	refused	4	if kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css): return -1
+shared/linked/animation.lsrk	17	2	-	+	refused	0	if kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css): return -1
+shared/linked/animation.lsrk	17	3	1	2	refused	3	if kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css): return -1
+shared/linked/animation.lsrk	17	3	6	5	refused	3	if kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css): return -1
+shared/linked/animation.lsrk	17	3	1	0	refused	3	if kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css): return -1
+shared/linked/animation.lsrk	17	3	6	7	refused	3	if kind>=6 or not ks_timeline_is_linked(state) or not num_utf8(css): return -1
+shared/linked/animation.lsrk	18	1	true	false	refused	3	return ks_timeline_parse(mode: kind,s: css,linked: true,edit v: values,edit dst:)

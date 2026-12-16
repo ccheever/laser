@@ -939,7 +939,7 @@ reports the first short word. Code 13 consumes all 32 bytes.
 
 ## Timeline grammar
 
-Select `clocks`. The session owns a `KsGrammar` from
+Select `animation`. The session owns a `KsGrammar` from
 `ks_grammar_new()`. `ks_timeline_link` sets bit 0 once under that
 session's exclusive edit and returns true on the first call.
 `ks_timeline_is_linked` reads the bit. Publish the updated session

@@ -32,4 +32,4 @@ scale::substitute	variables	ks_scale_substitute
 theme::measurement	variables	ks_theme_measurement
 theme::recorded	variables	ks_theme_recorded
 wire::patch_reserved_bits	wire_mask	ks_wire_patch_reserved_bits
-timeline::Grammar	clocks	ks_timeline_grammar
+timeline::Grammar	animation	ks_timeline_grammar

@@ -105,13 +105,13 @@ def linked(work,run,laser,arms,body):
     linker=runpy.run_path('shared/vendor.py')
     out={}
     import sweep_inputs
-    swept={'paint','projection','calculation','grid_wire','insets','validation','role_sheet','wide_values','gradient_ramp','scale','variables','wire_mask','clocks'}
+    swept={'paint','projection','calculation','grid_wire','insets','validation','role_sheet','wide_values','gradient_ramp','scale','variables','wire_mask','animation'}
     swept.update(p.stem for p in Path('shared/oracle/sweeps').glob('*.json'))
     grammar=runpy.run_path('shared/oracle/calculation.py')['cases']()
     assert Path('shared/oracle/calculation_tests.lsrk').read_text().endswith(grammar)
     for key,reader,count in [('grid_wire','ks_gw_check',64),('role_sheet','ks_rs_render',48),
                              ('gradient_ramp','ks_rc_render',30),('variables','ks_tv_css',35),
-                             ('clocks','ks_tc_parse',30)]:
+                             ('animation','ks_tc_parse',30)]:
         client=Path(f'shared/oracle/{key}_tests.lsrk').read_text()
         expected=Path(f'shared/oracle/{key}.txt').read_text().splitlines()
         assert len(expected)==count
@@ -122,7 +122,7 @@ def linked(work,run,laser,arms,body):
                 if key=='gradient_ramp':
                     assert (len(data)-1)%8==0
                     if i>=12: assert len(data)==225
-            elif key=='clocks':
+            elif key=='animation':
                 assert data[0]==i//5 and data[1] in (0,1) and data[2]<=len(data)-3
                 assert (len(data)>3+data[2])==bool(data[1])
             elif key=='variables':
@@ -176,7 +176,7 @@ def linked(work,run,laser,arms,body):
 def generated(cargo,stock,stage,env):
     """Compare each published operation with public stock methods."""
     import shutil
-    for key in ("paint","grid_wire","role_sheet","gradient_ramp","variables","clocks"):
+    for key in ("paint","grid_wire","role_sheet","gradient_ramp","variables","animation"):
         example=stock/"kernel/style/examples"/(key+"_stock.rs")
         shutil.copy(Path("shared/oracle")/(key+".rs"),example)
         try:

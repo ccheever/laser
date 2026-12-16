@@ -1999,3 +1999,11 @@ request for each successful parse. The 31 tests passed native O3,
 ASan and UBSan, Pilot and Node Wasm. The targeted removal of view
 insets failed four cases. All 26 possible selector mutations failed
 at the fast stage. The owning session serializes link edits.
+
+The first selector name sorted between calculation and computed.
+Three existing documentation lines then appeared in the timeline
+import instead of the calculation import. The module digest caught
+the difference. Selecting `animation` orders the new source ahead
+of both files and restores the original calculation bytes. The
+expanded 32-case client also parses the same anonymous view in two
+independently linked sessions. It rejects all 26 changes.
