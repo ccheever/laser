@@ -7,16 +7,33 @@
     "laser --version",
     "rustc --version",
     "laser build core.lsrk --release --lean --static-lib libcoreport.a --emit-abi abi",
+    "laser build history.lsrk --release --lean --static-lib libhistory.a --emit-abi loaderabi",
     "git init -q",
     "cargo test --offline --locked -p exact-apple-tool --lib core_harvest",
     "laser test cases.lsrk --json --pilot-fuel 50000000",
-    "laser build portable.lsrk --release --lean --target=wasm32 -o cases.wasm",
-    "node ./oracle/wasm.js cases.wasm 711"
+    "laser build cases_portable.lsrk --release --lean --target=wasm32 -o cases.wasm",
+    "node ./oracle/wasm.js cases.wasm 735",
+    "laser test copies_test.lsrk --json --pilot-fuel 50000000",
+    "laser build copies_test_portable.lsrk --release --lean --target=wasm32 -o copies_test.wasm",
+    "node ./oracle/wasm.js copies_test.wasm 2",
+    "cargo build --offline --locked --release -p serde_json --message-format=json",
+    "rustc -Awarnings --edition=2021 -O -Cpanic=abort -Clto streams.rs --extern serde_json=$TARGET/release/libserde_json.rlib -Ldependency=$TARGET/release -Ldependency=$TARGET/release/build/allocator-api2/9f0b43e9009d12aa/out -Ldependency=$TARGET/release/build/equivalent/dfd65d3cc2a50c03/out -Ldependency=$TARGET/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$TARGET/release/build/hashbrown/e59c7bbdb75ba822/out -Ldependency=$TARGET/release/build/indexmap/f5285d024cf0b11a/out -Ldependency=$TARGET/release/build/itoa/c67f757efd93451d/out -Ldependency=$TARGET/release/build/memchr/e481469efe11c940/out -Ldependency=$TARGET/release/build/serde_core/eac787ab3dc593ca/out -Ldependency=$TARGET/release/build/zmij/ba9ea207d2a413cb/out -L . -lstatic=coreport -o streams",
+    "./streams",
+    "python3 -B ./oracle/join.py"
   ],
-  "source_sha256": "1b8cc4fde180709907dd523c35818a8da03401033fb8eb82520d4852ff0eae04",
+  "scaffold_lines": {
+    "adapter": 774,
+    "harness": 1568,
+    "borrowed_loader_adapter": 263
+  },
+  "source_sha256": "6734860807ac863a9762f2b8ac9d0d0a7a21cc25bcd0302aa4bcb6ded634a928",
   "rung1": {
-    "approved": 851,
-    "residual": 417
+    "approved": 924,
+    "residual": 421
+  },
+  "history": {
+    "approved": 254,
+    "residual": 268
   },
   "replay": {
     "arms": [
@@ -24,11 +41,2077 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 711,
+    "passed": 735,
     "wasm": {
-      "approved": 2235,
-      "residual": 417,
-      "passed": 711
+      "approved": 2450,
+      "residual": 431,
+      "passed": 735
+    },
+    "suite_sha256": "1e394c3a2f6e4ed9d4513a30adea60d01ada90e4a11dc95a511a1997373ed530"
+  },
+  "loader_tests": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 2,
+    "wasm": {
+      "approved": 273,
+      "residual": 268,
+      "passed": 2
+    },
+    "suite_sha256": "a4437277c916e9ce44be2b35d196a54fa1382e7e2017327c3b6bfc0198b34878"
+  },
+  "rung2": {
+    "vectors": 724,
+    "sweep": "bc5955a0b2dfc27e18b6890afe910d864e575512009114d49a713e7609547537",
+    "mutations": {
+      "initial_refused": 37,
+      "additional_refused": [
+        {
+          "file": "quote.lsrk",
+          "line": 12,
+          "failed": [
+            "test_regression_2",
+            "test_regression_3",
+            "test_regression_4"
+          ]
+        },
+        {
+          "file": "artifact.lsrk",
+          "line": 47,
+          "failed": [
+            "test_regression_0",
+            "test_regression_1"
+          ]
+        },
+        {
+          "file": "product.lsrk",
+          "line": 86,
+          "failed": [
+            "test_core_requests"
+          ]
+        },
+        {
+          "file": "product.lsrk",
+          "line": 91,
+          "failed": [
+            "test_core_requests"
+          ]
+        },
+        {
+          "file": "product.lsrk",
+          "line": 100,
+          "failed": [
+            "test_core_requests"
+          ]
+        },
+        {
+          "file": "archive.lsrk",
+          "line": 10,
+          "failed": [
+            "test_core_paths"
+          ]
+        }
+      ],
+      "command": "laser test challenge.lsrk --json",
+      "equivalences": [
+        "tier2.lsrk\t7\ttrue\tfalse\tat_core_change with op 0 promotes solely by own tag. The yes argument is read only in setter operations 1 through 3."
+      ],
+      "suite_sha256": "a5284a6407d33f6bc590735eb3d3b014bfef14fb6906ed5aa8f1e05d8d22e8f9"
+    },
+    "differential": {
+      "streams": 1000000,
+      "matched": 671575,
+      "insertions": 499463
     }
+  },
+  "join": {
+    "groups": [
+      "controls",
+      "diagnostics",
+      "symbols",
+      "ordering",
+      "selection",
+      "seeds",
+      "catalogue_inputs",
+      "world",
+      "packages",
+      "haptics",
+      "devices",
+      "canvas",
+      "admission",
+      "catalogue",
+      "core"
+    ],
+    "order": [
+      "vendor/base/fields.lsrk",
+      "vendor/base/cursor.lsrk",
+      "controls/append.lsrk",
+      "controls/gesture_hooks.lsrk",
+      "controls/control_hooks.lsrk",
+      "vendor/plan/types.lsrk",
+      "vendor/plan/generated/constants.lsrk",
+      "vendor/plan/schema/wire.lsrk",
+      "vendor/plan/schema/rows.lsrk",
+      "vendor/plan/generated/typed.lsrk",
+      "controls/plan.lsrk",
+      "diagnostics/vendor/base/text.lsrk",
+      "diagnostics/vendor/base/digest.lsrk",
+      "diagnostics/vendor/base/006/radix.lsrk",
+      "diagnostics/vendor/base/006/number.lsrk",
+      "diagnostics/vendor/base/006/pull.lsrk",
+      "diagnostics/vendor/base/006/json.lsrk",
+      "diagnostics/vendor/diag/revision.lsrk",
+      "diagnostics/vendor/op/json.lsrk",
+      "diagnostics/vendor/op/diag.lsrk",
+      "diagnostics/vendor/op/records.lsrk",
+      "diagnostics/vendor/op/request.lsrk",
+      "diagnostics/vendor/op/envelope.lsrk",
+      "diagnostics/class.lsrk",
+      "diagnostics/failure.lsrk",
+      "diagnostics/outcome.lsrk",
+      "diagnostics/unicode.lsrk",
+      "diagnostics/command.lsrk",
+      "diagnostics/process.lsrk",
+      "diagnostics/requests.lsrk",
+      "diagnostics/host.lsrk",
+      "diagnostics/api.lsrk",
+      "diagnostics/compile.lsrk",
+      "diagnostics/payload.lsrk",
+      "diagnostics/effects.lsrk",
+      "diagnostics/cli.lsrk",
+      "diagnostics/schema.lsrk",
+      "diagnostics/decode.lsrk",
+      "diagnostics/wire.lsrk",
+      "symbols/names.lsrk",
+      "symbols/io.lsrk",
+      "symbols/v0.lsrk",
+      "symbols/ledger.lsrk",
+      "symbols/map.lsrk",
+      "symbols/escape.lsrk",
+      "symbols/live.lsrk",
+      "symbols/forbidden.lsrk",
+      "symbols/render.lsrk",
+      "symbols/files.lsrk",
+      "ordering/parse.lsrk",
+      "ordering/map.lsrk",
+      "ordering/escape.lsrk",
+      "ordering/format.lsrk",
+      "ordering/stage.lsrk",
+      "ordering/args.lsrk",
+      "vendor/base/ascii.lsrk",
+      "vendor/plan/entry.lsrk",
+      "vendor/plan/reader.lsrk",
+      "vendor/plan/code/layout.lsrk",
+      "vendor/plan/code/decode.lsrk",
+      "vendor/plan/code/unsettled.lsrk",
+      "selection/queries.lsrk",
+      "selection/fields.lsrk",
+      "selection/literals.lsrk",
+      "selection/editor.lsrk",
+      "selection/properties.lsrk",
+      "vendor/kernel/schema/common.lsrk",
+      "vendor/kernel/schema/control.lsrk",
+      "vendor/engine/core_plan/sites/clock.lsrk",
+      "vendor/engine/core_plan/sites/facts.lsrk",
+      "vendor/engine/core_plan/sites/sites.lsrk",
+      "selection/native.lsrk",
+      "selection/hit.lsrk",
+      "selection/roots.lsrk",
+      "selection/canvas.lsrk",
+      "vendor/engine/core_plan/display/common.lsrk",
+      "vendor/engine/core_plan/display/promotions.lsrk",
+      "vendor/engine/core_link/predicates.lsrk",
+      "vendor/engine/core_link/fonts.lsrk",
+      "selection/widgets.lsrk",
+      "selection/links.lsrk",
+      "selection/rows.lsrk",
+      "selection/registry.lsrk",
+      "vendor/scene/walk_stub.lsrk",
+      "selection/access.lsrk",
+      "vendor/apple/stamp/classify.lsrk",
+      "selection/styles.lsrk",
+      "selection/grid.lsrk",
+      "selection/parents.lsrk",
+      "selection/viewport.lsrk",
+      "vendor/engine/core_plan/types.lsrk",
+      "vendor/engine/core_plan/bytecode/vendor/core-eval/strings.lsrk",
+      "vendor/engine/core_plan/bytecode/vendor/core-eval/wire.lsrk",
+      "vendor/engine/core_plan/bytecode/vendor/selected.lsrk",
+      "vendor/engine/core_plan/bytecode/scan.lsrk",
+      "vendor/engine/core_plan/bytecode/flow.lsrk",
+      "vendor/engine/core_plan/bytecode/tables.lsrk",
+      "vendor/engine/core_plan/bytecode/branch.lsrk",
+      "vendor/engine/core_plan/bytecode/domains.lsrk",
+      "vendor/engine/core_plan/bytecode/queries.lsrk",
+      "selection/wake.lsrk",
+      "selection/kinds.lsrk",
+      "selection/pin.lsrk",
+      "vendor/engine/core_plan/display/diagnostic.lsrk",
+      "selection/vectors.lsrk",
+      "selection/tier.lsrk",
+      "vendor/engine/core_plan/native/tables.lsrk",
+      "vendor/engine/core_plan/native/nodes.lsrk",
+      "vendor/engine/core_link/paint_values.lsrk",
+      "vendor/apple/stamp/vendor/plan/kernel-helpers/schema.lsrk",
+      "vendor/apple/stamp/gesture.lsrk",
+      "selection/transforms.lsrk",
+      "selection/roster.lsrk",
+      "vendor/kernel/style/vendor/num/writer.lsrk",
+      "vendor/kernel/style/vendor/num/text.lsrk",
+      "vendor/kernel/style/debug_data.lsrk",
+      "vendor/kernel/style/position_try.lsrk",
+      "vendor/kernel/style/debug.lsrk",
+      "vendor/engine/carrier/vendor/style_api/json.lsrk",
+      "vendor/engine/carrier/drawing.lsrk",
+      "selection/drawers.lsrk",
+      "selection/worker.lsrk",
+      "vendor/modules/packages/local-server/address.lsrk",
+      "vendor/modules/packages/local-server/query.lsrk",
+      "selection/drawing.lsrk",
+      "selection/conflicts.lsrk",
+      "selection/glyph.lsrk",
+      "selection/handles.lsrk",
+      "vendor/engine/core_plan/display/tier2.lsrk",
+      "vendor/engine/core_plan/display/selection.lsrk",
+      "selection/rulings.lsrk",
+      "selection/hints.lsrk",
+      "vendor/engine/core_link/manifest.lsrk",
+      "selection/roster_error.lsrk",
+      "vendor/apple/stamp/lib.lsrk",
+      "vendor/engine/core_plan/sites/visibility.lsrk",
+      "selection/stamp.lsrk",
+      "vendor/engine/core_plan/native/words.lsrk",
+      "vendor/engine/core_plan/native/presentation.lsrk",
+      "vendor/engine/core_plan/native/vendor/native0.lsrk",
+      "vendor/engine/core_plan/native/vendor/native1.lsrk",
+      "vendor/engine/core_plan/native/vendor/num/records.lsrk",
+      "selection/presentation.lsrk",
+      "vendor/engine/origin/links.lsrk",
+      "selection/origin.lsrk",
+      "vendor/kernel/style/words.lsrk",
+      "vendor/kernel/style/style_viewport.lsrk",
+      "vendor/kernel/style/svg/length.lsrk",
+      "vendor/kernel/style/svg/paint.lsrk",
+      "vendor/kernel/style/vendor/num/lib.lsrk",
+      "vendor/kernel/style/vendor/svg-parse/types.lsrk",
+      "vendor/kernel/style/vendor/svg-parse/text.lsrk",
+      "vendor/kernel/style/vendor/svg-parse/affine.lsrk",
+      "vendor/kernel/style/svg/filter.lsrk",
+      "selection/blur.lsrk",
+      "vendor/kernel/schema/rom.lsrk",
+      "vendor/kernel/schema/build/rows.lsrk",
+      "vendor/kernel/schema/metrics.lsrk",
+      "selection/theme.lsrk",
+      "selection/catalogue.lsrk",
+      "vendor/plan/writer.lsrk",
+      "vendor/plan/debug.lsrk",
+      "vendor/plan/pool.lsrk",
+      "vendor/plan/schema/codec.lsrk",
+      "vendor/plan/semantics/paths.lsrk",
+      "vendor/plan/semantics/sources.lsrk",
+      "vendor/plan/semantics/components.lsrk",
+      "vendor/plan/semantics/topology.lsrk",
+      "vendor/plan/code/check_code.lsrk",
+      "vendor/plan/code/asm.lsrk",
+      "vendor/plan/code/page.lsrk",
+      "vendor/plan/values/slots.lsrk",
+      "vendor/plan/values/scalar.lsrk",
+      "vendor/plan/values/shared.lsrk",
+      "vendor/plan/values/text.lsrk",
+      "vendor/plan/values/value.lsrk",
+      "vendor/plan/texts/hour.lsrk",
+      "vendor/plan/texts/common.lsrk",
+      "vendor/plan/texts/strings.lsrk",
+      "vendor/plan/texts/locales.lsrk",
+      "vendor/plan/semantics/base.lsrk",
+      "vendor/plan/semantics/validate.lsrk",
+      "vendor/plan/semantics/diagnostics.lsrk",
+      "vendor/plan/codec/layout.lsrk",
+      "vendor/plan/codec/tables.lsrk",
+      "vendor/plan/codec/header.lsrk",
+      "vendor/plan/codec/read.lsrk",
+      "vendor/plan/codec/validate.lsrk",
+      "selection/wire.lsrk",
+      "vendor/plan/account/units.lsrk",
+      "vendor/plan/account/classify.lsrk",
+      "selection/wire_links.lsrk",
+      "selection/wire_registry.lsrk",
+      "vendor/plan/vendor/base/table.lsrk",
+      "vendor/plan/envelopes/fields.lsrk",
+      "vendor/plan/codec/owned.lsrk",
+      "vendor/plan/collection/admission.lsrk",
+      "vendor/plan/collection/arguments.lsrk",
+      "vendor/plan/collection/body.lsrk",
+      "vendor/plan/collection/declaration.lsrk",
+      "vendor/plan/collection/decoded.lsrk",
+      "vendor/plan/collection/diagnostics.lsrk",
+      "vendor/plan/collection/frame.lsrk",
+      "vendor/plan/collection/pointers.lsrk",
+      "vendor/plan/collection/readers.lsrk",
+      "vendor/plan/collection/write_sites.lsrk",
+      "vendor/engine/origin/clock.lsrk",
+      "selection/wire_origin.lsrk",
+      "selection/wire_clock.lsrk",
+      "selection/wire_product.lsrk",
+      "selection/typed.lsrk",
+      "vendor/vector/arc.lsrk",
+      "vendor/vector/geometry.lsrk",
+      "vendor/vector/lower.lsrk",
+      "vendor/vector/plan.lsrk",
+      "vendor/vector/record.lsrk",
+      "vendor/vector/shapes.lsrk",
+      "vendor/vector/svg_math.lsrk",
+      "vendor/vector/template.lsrk",
+      "vendor/vector/utf8.lsrk",
+      "vendor/vector/vendor/libm/cube.lsrk",
+      "vendor/vector/vendor/libm/power.lsrk",
+      "vendor/vector/vendor/libm/roots.lsrk",
+      "vendor/vector/vendor/libm/trig.lsrk",
+      "vendor/vector/vendor/svg/color_types.lsrk",
+      "vendor/vector/vendor/svg/common.lsrk",
+      "vendor/vector/vendor/svg/named.lsrk",
+      "vendor/vector/vendor/svg/path.lsrk",
+      "vendor/vector/vendor/svg/predicates.lsrk",
+      "vendor/vector/vendor/svg/segments.lsrk",
+      "vendor/vector/vendor/svg/syntax.lsrk",
+      "vendor/vector/vendor/svg/transform.lsrk",
+      "vendor/vector/vendor/svg/trig.lsrk",
+      "vendor/svg-parse/color.lsrk",
+      "vendor/svg-parse/generated.lsrk",
+      "vendor/svg-parse/ids.lsrk",
+      "vendor/svg-parse/view_box.lsrk",
+      "vendor/svg-parse/vendor/color/parse.lsrk",
+      "vendor/svg-parse/vendor/color/platform.lsrk",
+      "selection/svg_paint.lsrk",
+      "selection/svg_geometry.lsrk",
+      "selection/svg_roots.lsrk",
+      "seeds/table.lsrk",
+      "seeds/hooks.lsrk",
+      "seeds/registry.lsrk",
+      "seeds/patch.lsrk",
+      "seeds/stage.lsrk",
+      "seeds/paged.lsrk",
+      "seeds/wide.lsrk",
+      "catalogue_inputs/jobs.lsrk",
+      "catalogue_inputs/schedule.lsrk",
+      "catalogue_inputs/recipe.lsrk",
+      "catalogue_inputs/archive.lsrk",
+      "catalogue_inputs/output.lsrk",
+      "catalogue_inputs/inputs.lsrk",
+      "catalogue_inputs/keys.lsrk",
+      "catalogue_inputs/loader.lsrk",
+      "catalogue_inputs/scope.lsrk",
+      "catalogue_inputs/vendor/base/007/toml/reader.lsrk",
+      "catalogue_inputs/cargo_config.lsrk",
+      "catalogue_inputs/stream.lsrk",
+      "shared/snapshot_rows.lsrk",
+      "shared/snapshot_slice.lsrk",
+      "catalogue_inputs/watch.lsrk",
+      "catalogue_inputs/graph.lsrk",
+      "catalogue_inputs/publish.lsrk",
+      "catalogue_inputs/command.lsrk",
+      "shared/recipe_rows.lsrk",
+      "shared/recipe_set.lsrk",
+      "catalogue_inputs/batch.lsrk",
+      "shared/input_rows.lsrk",
+      "shared/recipe_read.lsrk",
+      "catalogue_inputs/handoff.lsrk",
+      "shared/cargo_metadata.lsrk",
+      "shared/cargo_package.lsrk",
+      "shared/cargo_target.lsrk",
+      "shared/cargo_resolve.lsrk",
+      "shared/cargo_node.lsrk",
+      "shared/cargo_dependency.lsrk",
+      "shared/cargo_kind.lsrk",
+      "shared/input_names.lsrk",
+      "shared/archive_inputs.lsrk",
+      "shared/covered_inputs.lsrk",
+      "shared/target_inputs.lsrk",
+      "shared/library_directories.lsrk",
+      "shared/settings.lsrk",
+      "shared/dispatcher.lsrk",
+      "shared/file_state.lsrk",
+      "shared/snapshot_files.lsrk",
+      "catalogue_inputs/payload.lsrk",
+      "shared/entry.lsrk",
+      "shared/execute.lsrk",
+      "shared/outcome.lsrk",
+      "catalogue_inputs/execution.lsrk",
+      "shared/host_inputs.lsrk",
+      "world/vendor/toml/position.lsrk",
+      "world/vendor/toml/diagnostic.lsrk",
+      "world/vendor/toml/render.lsrk",
+      "shared/archive_command.lsrk",
+      "catalogue/arguments.lsrk",
+      "catalogue_inputs/host.lsrk",
+      "shared/manifest_set.lsrk",
+      "shared/source_listing.lsrk",
+      "shared/input_paths.lsrk",
+      "shared/source_roots.lsrk",
+      "shared/source_owners.lsrk",
+      "shared/watch_list.lsrk",
+      "shared/loader_paths.lsrk",
+      "shared/exempt_roots.lsrk",
+      "shared/lock_identities.lsrk",
+      "shared/metadata_call.lsrk",
+      "shared/watch_call.lsrk",
+      "shared/discovery_bytes.lsrk",
+      "catalogue_inputs/storage.lsrk",
+      "world/escape.lsrk",
+      "world/bytes.lsrk",
+      "world/admission.lsrk",
+      "world/audit.lsrk",
+      "world/sets.lsrk",
+      "world/policy.lsrk",
+      "world/manifest.lsrk",
+      "world/target.lsrk",
+      "world/headers.lsrk",
+      "world/emit.lsrk",
+      "world/recipes.lsrk",
+      "world/table.lsrk",
+      "world/walk.lsrk",
+      "world/archive.lsrk",
+      "world/refusal.lsrk",
+      "world/staging.lsrk",
+      "world/storage.lsrk",
+      "packages/vendor/modules/schema/wire.lsrk",
+      "packages/vendor/modules/schema/codegen.lsrk",
+      "packages/hooks.lsrk",
+      "packages/writer.lsrk",
+      "packages/routes.lsrk",
+      "packages/registry.lsrk",
+      "packages/vendor/base/codec.lsrk",
+      "packages/vendor/modules/schema/rows.lsrk",
+      "packages/vendor/modules/schema/unicode.lsrk",
+      "packages/vendor/modules/schema/debug.lsrk",
+      "packages/vendor/modules/schema/type_name.lsrk",
+      "packages/vendor/modules/schema/reach.lsrk",
+      "packages/layout.lsrk",
+      "packages/views.lsrk",
+      "packages/calls.lsrk",
+      "packages/schema.lsrk",
+      "packages/local.lsrk",
+      "packages/frameworks.lsrk",
+      "packages/reuse.lsrk",
+      "packages/directory.lsrk",
+      "packages/compile.lsrk",
+      "packages/sdk.lsrk",
+      "packages/provider.lsrk",
+      "packages/images.lsrk",
+      "packages/interfaces.lsrk",
+      "packages/cache.lsrk",
+      "packages/providers.lsrk",
+      "packages/native.lsrk",
+      "packages/staging.lsrk",
+      "packages/compiler_job.lsrk",
+      "packages/sdk_store.lsrk",
+      "packages/swiftpm.lsrk",
+      "haptics/tape.lsrk",
+      "haptics/escapes.lsrk",
+      "haptics/schema.lsrk",
+      "haptics/ahap.lsrk",
+      "haptics/hooks.lsrk",
+      "haptics/select.lsrk",
+      "haptics/playback.lsrk",
+      "haptics/manifest.lsrk",
+      "haptics/value.lsrk",
+      "devices/interactive.lsrk",
+      "devices/common.lsrk",
+      "devices/values.lsrk",
+      "devices/pin.lsrk",
+      "devices/candidates.lsrk",
+      "devices/select.lsrk",
+      "devices/simulator.lsrk",
+      "devices/events.lsrk",
+      "devices/memory.lsrk",
+      "devices/leases.lsrk",
+      "devices/commands.lsrk",
+      "devices/lifecycle.lsrk",
+      "devices/human.lsrk",
+      "devices/tree.lsrk",
+      "devices/storage.lsrk",
+      "devices/native.lsrk",
+      "devices/diagnostics.lsrk",
+      "devices/lease_json.lsrk",
+      "canvas/num_rows.lsrk",
+      "canvas/vendor/num/digits.lsrk",
+      "canvas/vendor/canvas/types.lsrk",
+      "canvas/vendor/canvas/codes.lsrk",
+      "canvas/vendor/canvas/utf8.lsrk",
+      "canvas/vendor/canvas/seam.lsrk",
+      "canvas/vendor/canvas/fields.lsrk",
+      "canvas/vendor/canvas/lib.lsrk",
+      "canvas/vendor/canvas/list.lsrk",
+      "canvas/vendor/apple/replay.lsrk",
+      "canvas/header.lsrk",
+      "canvas/recorded.lsrk",
+      "canvas/plan.lsrk",
+      "canvas/product.lsrk",
+      "canvas/archive.lsrk",
+      "canvas/vendor/canvas/escape_table.lsrk",
+      "canvas/shim.lsrk",
+      "canvas/job.lsrk",
+      "canvas/requests.lsrk",
+      "admission/providers.lsrk",
+      "admission/guidance.lsrk",
+      "admission/rows.lsrk",
+      "admission/plan.lsrk",
+      "admission/menu.lsrk",
+      "admission/header.lsrk",
+      "admission/controls.lsrk",
+      "admission/product.lsrk",
+      "admission/diagnostics.lsrk",
+      "admission/job.lsrk",
+      "catalogue/remote.lsrk",
+      "catalogue/store.lsrk",
+      "vendor/base/merge.lsrk",
+      "catalogue/prune.lsrk",
+      "shared/store_rows.lsrk",
+      "catalogue/machine.lsrk",
+      "shared/publication.lsrk",
+      "shared/restore.lsrk",
+      "shared/building.lsrk",
+      "shared/lock.lsrk",
+      "catalogue/store_io.lsrk",
+      "catalogue/lifecycle.lsrk",
+      "catalogue/message.lsrk",
+      "catalogue/stream.lsrk",
+      "shared/world_product.lsrk",
+      "shared/world_lock.lsrk",
+      "shared/world_stage.lsrk",
+      "shared/catalogue_rows.lsrk",
+      "shared/open_store.lsrk",
+      "vendor/toml/map.lsrk",
+      "shared/lock_projection.lsrk",
+      "shared/root_manifest.lsrk",
+      "shared/compile_call.lsrk",
+      "shared/audit_paths.lsrk",
+      "shared/cargo_messages.lsrk",
+      "catalogue/audit_environment.lsrk",
+      "catalogue/dependency_rule.lsrk",
+      "catalogue/normalized_path.lsrk",
+      "catalogue/dependency_path.lsrk",
+      "shared/resident_inputs.lsrk",
+      "shared/resident_wait.lsrk",
+      "shared/resident_export.lsrk",
+      "shared/read_files.lsrk",
+      "shared/dir_watch.lsrk",
+      "shared/watched_directory.lsrk",
+      "shared/watched_symlink.lsrk",
+      "shared/home_configs.lsrk",
+      "shared/config_keys.lsrk",
+      "shared/device_wrapper.lsrk",
+      "shared/device_command.lsrk",
+      "shared/device_inventory.lsrk",
+      "shared/package_rows.lsrk",
+      "shared/package_plan.lsrk",
+      "shared/package_target.lsrk",
+      "shared/package_build.lsrk",
+      "shared/package_graph.lsrk",
+      "shared/host_streams.lsrk",
+      "shared/package_schema.lsrk",
+      "shared/package_operation.lsrk",
+      "shared/package_routes.lsrk",
+      "shared/package_callbacks.lsrk",
+      "shared/native_provider.lsrk",
+      "shared/package_purposes.lsrk",
+      "shared/simulator_owner.lsrk",
+      "shared/simulator_pin.lsrk",
+      "shared/event_stream.lsrk",
+      "shared/observed_event.lsrk",
+      "shared/lease_values.lsrk",
+      "shared/lease_file.lsrk",
+      "shared/simctl_child.lsrk",
+      "shared/human_simulator.lsrk",
+      "shared/human_choice.lsrk",
+      "shared/pool_udids.lsrk",
+      "shared/installed_udids.lsrk",
+      "shared/candidate_index.lsrk",
+      "shared/sdk_maps.lsrk",
+      "shared/swift_paths.lsrk",
+      "shared/sdk_framework.lsrk",
+      "shared/swift_arguments.lsrk",
+      "shared/audit_manifests.lsrk",
+      "shared/audit_sets.lsrk",
+      "shared/recipe_queue.lsrk",
+      "catalogue/audit_visit.lsrk",
+      "catalogue/audit_directives.lsrk",
+      "catalogue/audit_location.lsrk",
+      "catalogue/hourly.lsrk",
+      "shared/audit_wire.lsrk",
+      "catalogue/audit_plan.lsrk",
+      "catalogue/audit_walk.lsrk",
+      "catalogue/tier.lsrk",
+      "catalogue/configuration.lsrk",
+      "catalogue/fresh.lsrk",
+      "core/plan.lsrk",
+      "core/writer.lsrk",
+      "core/admission.lsrk",
+      "core/quote.lsrk",
+      "core/recipe.lsrk",
+      "core/artifact.lsrk",
+      "core/selection.lsrk",
+      "core/product.lsrk",
+      "core/registry.lsrk",
+      "core/tier2.lsrk",
+      "core/archive.lsrk"
+    ],
+    "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+    "sha256": "d9503ad56bba109b5c90788bcb0ed4f2284339517d6307365246e86ec226974a",
+    "approved": 17087,
+    "residual": 9568
+  },
+  "checks_run_separately": [
+    "The SDK suite used a separate Cargo target from the serial Rust comparison.",
+    "A source-free replay ran under ./check.sh replay with 732 core and two history tests."
+  ],
+  "rung3": {
+    "stock": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 build::core_product::tests:: selection::tests::tier2::",
+        "exit": 0,
+        "suites": 1,
+        "passed": 41,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 426,
+        "failures": []
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --test counted_loader --test compile_products -- --test-threads=1",
+        "exit": 101,
+        "suites": 2,
+        "passed": 6,
+        "failed": 1,
+        "ignored": 55,
+        "measured": 0,
+        "filtered": 0,
+        "failures": [
+          "caltrain_release_names_the_missing_app_source_carrier"
+        ],
+        "output": "---- caltrain_release_names_the_missing_app_source_carrier stdout ----\n\nthread 'caltrain_release_names_the_missing_app_source_carrier' (217999177) panicked at apple/tool/tests/compile_products.rs:26:9:\n\nrunning 1 test\ntest caltrain_release_names_the_missing_app_source_carrier ... FAILED\n\nfailures:\n\nfailures:\n    caltrain_release_names_the_missing_app_source_carrier\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 0.07s\n\n\n\nthread 'caltrain_release_names_the_missing_app_source_carrier' (217999179) panicked at apple/tool/tests/compile_products.rs:78:6:\ncalled `Result::unwrap()` on an `Err` value: \"unexpected release diagnostic: iOS release cannot answer app-source calls from board, defaultLocation, nearest, search, station, stations. Bundle app.ibc beside app.contract or build without app sources.\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    caltrain_release_names_the_missing_app_source_carrier\n\ntest result: FAILED. 0 passed; 1 failed; 55 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test compile_products`\n     Running tests/counted_loader.rs ($TARGET/debug/build/exact-apple-tool/9628d5c704427b6d/out/counted_loader-9628d5c704427b6d)\n\nrunning 6 tests\ntest a_loader_that_counts_by_cloning_fails_the_apple_refusal_budget - should panic ... ok\ntest apple_loader_refusals_copy_no_turn_record ... ok\ntest loader_oracle::a_duplicate_reply_after_forgetting_uses_the_absolute_index ... ok\ntest loader_oracle::a_refusal_that_clones_history_exceeds_the_budget - should panic ... ok\ntest loader_oracle::a_refused_completion_does_not_materialize_history ... ok\ntest loader_oracle::loaded_forget_turns_prunes_refused_and_preserves_indices ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s\n\nerror: 1 target failed:\n    `-p exact-apple-tool --test compile_products`\n"
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "exit": 101,
+        "suites": 1,
+        "passed": 423,
+        "failed": 1,
+        "ignored": 43,
+        "measured": 0,
+        "filtered": 1,
+        "failures": [
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+        ],
+        "output": "---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (218056710) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 176.45s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\nerror: 1 target failed:\n    `-p exact-apple-tool --lib`\n"
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-macos -- --test-threads=1",
+        "exit": 0,
+        "suites": 14,
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "measured": 0,
+        "filtered": 0,
+        "failures": []
+      }
+    ],
+    "tests": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 build::core_product::tests:: selection::tests::tier2::",
+        "exit": 0,
+        "suites": 1,
+        "passed": 41,
+        "failed": 0,
+        "ignored": 1,
+        "measured": 0,
+        "filtered": 426,
+        "failures": [],
+        "calls": {
+          "at_core_admit": 107,
+          "at_core_archive_recipe": 40,
+          "at_core_artifact": 2,
+          "at_core_change": 2,
+          "at_core_dynamic_recipe": 6,
+          "at_core_finding": 4,
+          "at_core_frameworks": 2,
+          "at_core_image_sizes": 12,
+          "at_core_initial": 43,
+          "at_core_ios_plan": 23,
+          "at_core_mark": 8,
+          "at_core_named": 10,
+          "at_core_path": 4,
+          "at_core_product": 2,
+          "at_core_register": 23,
+          "at_core_registry": 14,
+          "at_core_route": 1,
+          "at_core_suffix": 6,
+          "at_core_tier2_check": 3,
+          "at_core_tier2_headers": 3,
+          "at_core_traits": 31,
+          "at_core_update_links": 3
+        }
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --test counted_loader --test compile_products -- --test-threads=1",
+        "exit": 101,
+        "suites": 2,
+        "passed": 6,
+        "failed": 1,
+        "ignored": 55,
+        "measured": 0,
+        "filtered": 0,
+        "failures": [
+          "caltrain_release_names_the_missing_app_source_carrier"
+        ],
+        "output": "---- caltrain_release_names_the_missing_app_source_carrier stdout ----\n\nthread 'caltrain_release_names_the_missing_app_source_carrier' (218082909) panicked at apple/tool/tests/compile_products.rs:26:9:\n\nrunning 1 test\ntest caltrain_release_names_the_missing_app_source_carrier ... FAILED\n\nfailures:\n\nfailures:\n    caltrain_release_names_the_missing_app_source_carrier\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 0.22s\n\n\n\nthread 'caltrain_release_names_the_missing_app_source_carrier' (218082914) panicked at apple/tool/tests/compile_products.rs:78:6:\ncalled `Result::unwrap()` on an `Err` value: \"unexpected release diagnostic: iOS release cannot answer app-source calls from board, defaultLocation, nearest, search, station, stations. Bundle app.ibc beside app.contract or build without app sources.\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    caltrain_release_names_the_missing_app_source_carrier\n\ntest result: FAILED. 0 passed; 1 failed; 55 ignored; 0 measured; 0 filtered out; finished in 0.29s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test compile_products`\n     Running tests/counted_loader.rs ($TARGET/debug/build/exact-apple-tool/2718f072ca3a93af/out/counted_loader-2718f072ca3a93af)\n\nrunning 6 tests\ntest a_loader_that_counts_by_cloning_fails_the_apple_refusal_budget - should panic ... ok\ntest apple_loader_refusals_copy_no_turn_record ... ok\ntest loader_oracle::a_duplicate_reply_after_forgetting_uses_the_absolute_index ... ok\ntest loader_oracle::a_refusal_that_clones_history_exceeds_the_budget - should panic ... ok\ntest loader_oracle::a_refused_completion_does_not_materialize_history ... ok\ntest loader_oracle::loaded_forget_turns_prunes_refused_and_preserves_indices ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s\n\nerror: 1 target failed:\n    `-p exact-apple-tool --test compile_products`\n",
+        "calls": {
+          "at_core_initial": 1,
+          "loader_discard": 413,
+          "loader_drive": 451,
+          "loader_engine_from": 869,
+          "loader_next": 1107,
+          "loader_outcome": 22,
+          "loader_prune": 413,
+          "loader_record": 429,
+          "loader_shrink": 413,
+          "loader_turns": 456
+        }
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "exit": 101,
+        "suites": 1,
+        "passed": 423,
+        "failed": 1,
+        "ignored": 43,
+        "measured": 0,
+        "filtered": 1,
+        "failures": [
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+        ],
+        "output": "---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (218163425) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 169.18s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\nerror: 1 target failed:\n    `-p exact-apple-tool --lib`\n",
+        "calls": {
+          "at_build_target_core_archive": 36,
+          "at_core_admit": 125,
+          "at_core_archive_recipe": 49,
+          "at_core_artifact": 16,
+          "at_core_change": 10,
+          "at_core_dynamic_recipe": 6,
+          "at_core_environment": 9,
+          "at_core_finding": 4,
+          "at_core_frameworks": 2,
+          "at_core_haptics": 7,
+          "at_core_image_sizes": 12,
+          "at_core_initial": 83,
+          "at_core_ios_plan": 32,
+          "at_core_mark": 8,
+          "at_core_named": 10,
+          "at_core_path": 13,
+          "at_core_product": 2,
+          "at_core_providers": 15,
+          "at_core_register": 23,
+          "at_core_registry": 14,
+          "at_core_route": 1,
+          "at_core_suffix": 6,
+          "at_core_tier2_check": 3,
+          "at_core_tier2_headers": 3,
+          "at_core_traits": 41,
+          "at_core_update_links": 3,
+          "loader_clock": 4,
+          "loader_drive": 5,
+          "loader_outcome": 2,
+          "loader_record": 3
+        }
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-macos -- --test-threads=1",
+        "exit": 0,
+        "suites": 14,
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77,
+        "measured": 0,
+        "filtered": 0,
+        "failures": [],
+        "calls": {
+          "at_core_admit": 22,
+          "at_core_archive_recipe": 44,
+          "at_core_no_std": 359
+        }
+      }
+    ],
+    "effects": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 build::core_product::probes::core_effect_boundaries",
+        "exit": 0,
+        "suites": 1,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 468,
+        "failures": []
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 build::core_product::probes::core_effect_boundaries",
+        "exit": 0,
+        "suites": 1,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 468,
+        "failures": [],
+        "calls": {
+          "at_build_target_core_archive": 4,
+          "at_build_target_dynamic_core_archive": 1,
+          "at_core_admit": 2,
+          "at_core_error": 1,
+          "at_core_initial": 2,
+          "at_core_ios_plan": 2,
+          "at_core_no_std": 1,
+          "at_core_path": 2,
+          "at_core_providers": 3,
+          "at_core_register": 2,
+          "at_core_register_error": 1,
+          "at_core_traits": 1
+        },
+        "refused": [
+          "at_core_no_std",
+          "at_core_providers",
+          "at_core_register_error",
+          "at_build_target_dynamic_core_archive",
+          "at_core_error"
+        ]
+      }
+    ],
+    "allocations": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --test counted_loader -- --test-threads=1 --nocapture",
+        "exit": 0,
+        "suites": 1,
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0,
+        "failures": [],
+        "retained_and_copied": {
+          "plain cloning": [
+            [
+              8,
+              8
+            ],
+            [
+              64,
+              64
+            ],
+            [
+              512,
+              512
+            ]
+          ],
+          "captured cloning": [
+            [
+              8,
+              8
+            ],
+            [
+              64,
+              64
+            ],
+            [
+              512,
+              512
+            ]
+          ],
+          "plain": [
+            [
+              8,
+              0
+            ],
+            [
+              64,
+              0
+            ],
+            [
+              512,
+              0
+            ]
+          ],
+          "captured": [
+            [
+              8,
+              0
+            ],
+            [
+              64,
+              0
+            ],
+            [
+              512,
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --test counted_loader -- --test-threads=1 --nocapture",
+        "exit": 0,
+        "suites": 1,
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0,
+        "failures": [],
+        "calls": {
+          "loader_discard": 413,
+          "loader_drive": 451,
+          "loader_engine_from": 869,
+          "loader_next": 1107,
+          "loader_outcome": 22,
+          "loader_prune": 413,
+          "loader_record": 429,
+          "loader_shrink": 413,
+          "loader_turns": 456
+        },
+        "retained_and_copied": {
+          "plain cloning": [
+            [
+              8,
+              8
+            ],
+            [
+              64,
+              64
+            ],
+            [
+              512,
+              512
+            ]
+          ],
+          "captured cloning": [
+            [
+              8,
+              8
+            ],
+            [
+              64,
+              64
+            ],
+            [
+              512,
+              512
+            ]
+          ],
+          "plain": [
+            [
+              8,
+              0
+            ],
+            [
+              64,
+              0
+            ],
+            [
+              512,
+              0
+            ]
+          ],
+          "captured": [
+            [
+              8,
+              0
+            ],
+            [
+              64,
+              0
+            ],
+            [
+              512,
+              0
+            ]
+          ]
+        }
+      }
+    ],
+    "claimed": false,
+    "excluded": "terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+    "joined": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 build::core_product::tests:: selection::tests::tier2::",
+      "exit": 0,
+      "suites": 1,
+      "passed": 41,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 426,
+      "failures": [],
+      "calls": {
+        "at_catalogue_target": 4,
+        "at_core_admit": 107,
+        "at_core_archive_recipe": 40,
+        "at_core_artifact": 2,
+        "at_core_change": 2,
+        "at_core_dynamic_recipe": 6,
+        "at_core_finding": 4,
+        "at_core_frameworks": 2,
+        "at_core_image_sizes": 12,
+        "at_core_initial": 43,
+        "at_core_ios_plan": 23,
+        "at_core_mark": 8,
+        "at_core_named": 10,
+        "at_core_path": 4,
+        "at_core_product": 2,
+        "at_core_register": 23,
+        "at_core_registry": 14,
+        "at_core_route": 1,
+        "at_core_suffix": 6,
+        "at_core_tier2_check": 3,
+        "at_core_tier2_headers": 3,
+        "at_core_traits": 31,
+        "at_core_update_links": 3,
+        "at_packages_can_reuse": 10,
+        "at_packages_local_views": 23,
+        "at_selection_accessibility_hidden": 1,
+        "at_selection_alerts": 1,
+        "at_selection_app_drawers_requested": 2,
+        "at_selection_code_pairs": 75,
+        "at_selection_colour_scopes": 4,
+        "at_selection_date_picker": 5,
+        "at_selection_emits_paint": 1,
+        "at_selection_foreground_blur": 7,
+        "at_selection_hrefs": 1,
+        "at_selection_image_control_hit": 1,
+        "at_selection_inline_paragraphs": 3,
+        "at_selection_invalid_handles": 61,
+        "at_selection_kind_refusals": 5,
+        "at_selection_landmarks": 4,
+        "at_selection_native": 15,
+        "at_selection_native_hints": 7,
+        "at_selection_navigation_chrome": 1,
+        "at_selection_needs_tier2_text": 18,
+        "at_selection_pan_conflict": 386,
+        "at_selection_presentation_flags": 61,
+        "at_selection_press_haptics": 7,
+        "at_selection_prompt_fields": 1,
+        "at_selection_requires_label_breaks": 4,
+        "at_selection_select_control": 5,
+        "at_selection_slider": 5,
+        "at_selection_snap": 1,
+        "at_selection_stamp_answers": 61,
+        "at_selection_style_catalogue": 61,
+        "at_selection_style_label": 33,
+        "at_selection_style_requests": 61,
+        "at_selection_style_rows": 61,
+        "at_selection_style_scope": 61,
+        "at_selection_svg_roots": 48,
+        "at_selection_switch_control": 9,
+        "at_selection_text_styles": 1,
+        "at_selection_theme_words": 61,
+        "at_selection_tier2_text_promotions": 11,
+        "at_selection_typography": 7,
+        "at_selection_uses_box_transforms": 11,
+        "at_selection_vector_sites": 41,
+        "at_selection_viewport": 1,
+        "at_selection_visual_effects": 1
+      }
+    },
+    "bypasses": [
+      {
+        "control": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 build::core_product::tests:: selection::tests::tier2:: worker_haptic_mailbox_follows_the_selected_actions",
+          "exit": 0,
+          "suites": 1,
+          "passed": 42,
+          "failed": 0,
+          "ignored": 1,
+          "measured": 0,
+          "filtered": 425,
+          "failures": [],
+          "calls": {
+            "at_build_target_core_archive": 32,
+            "at_catalogue_target": 12,
+            "at_core_admit": 123,
+            "at_core_archive_recipe": 48,
+            "at_core_artifact": 2,
+            "at_core_change": 2,
+            "at_core_dynamic_recipe": 6,
+            "at_core_environment": 8,
+            "at_core_finding": 4,
+            "at_core_frameworks": 2,
+            "at_core_haptics": 7,
+            "at_core_image_sizes": 12,
+            "at_core_initial": 45,
+            "at_core_ios_plan": 31,
+            "at_core_mark": 8,
+            "at_core_named": 10,
+            "at_core_path": 12,
+            "at_core_product": 2,
+            "at_core_register": 23,
+            "at_core_registry": 14,
+            "at_core_route": 1,
+            "at_core_suffix": 6,
+            "at_core_tier2_check": 3,
+            "at_core_tier2_headers": 3,
+            "at_core_traits": 31,
+            "at_core_update_links": 3,
+            "at_packages_can_reuse": 10,
+            "at_packages_local_views": 31,
+            "at_selection_accessibility_hidden": 1,
+            "at_selection_alerts": 1,
+            "at_selection_app_drawers_requested": 2,
+            "at_selection_code_pairs": 75,
+            "at_selection_colour_scopes": 4,
+            "at_selection_date_picker": 5,
+            "at_selection_emits_paint": 1,
+            "at_selection_foreground_blur": 7,
+            "at_selection_hrefs": 1,
+            "at_selection_image_control_hit": 1,
+            "at_selection_inline_paragraphs": 3,
+            "at_selection_invalid_handles": 61,
+            "at_selection_kind_refusals": 5,
+            "at_selection_landmarks": 4,
+            "at_selection_native": 15,
+            "at_selection_native_hints": 7,
+            "at_selection_navigation_chrome": 1,
+            "at_selection_needs_tier2_text": 18,
+            "at_selection_pan_conflict": 386,
+            "at_selection_presentation_flags": 61,
+            "at_selection_press_haptics": 7,
+            "at_selection_prompt_fields": 1,
+            "at_selection_requires_label_breaks": 4,
+            "at_selection_select_control": 5,
+            "at_selection_slider": 5,
+            "at_selection_snap": 1,
+            "at_selection_stamp_answers": 61,
+            "at_selection_style_catalogue": 61,
+            "at_selection_style_label": 33,
+            "at_selection_style_requests": 61,
+            "at_selection_style_rows": 61,
+            "at_selection_style_scope": 61,
+            "at_selection_svg_roots": 48,
+            "at_selection_switch_control": 9,
+            "at_selection_text_styles": 1,
+            "at_selection_theme_words": 61,
+            "at_selection_tier2_text_promotions": 11,
+            "at_selection_typography": 7,
+            "at_selection_uses_box_transforms": 11,
+            "at_selection_vector_sites": 41,
+            "at_selection_viewport": 1,
+            "at_selection_visual_effects": 1
+          }
+        },
+        "refused": [
+          "at_build_target_core_archive",
+          "at_core_admit",
+          "at_core_archive_recipe",
+          "at_core_artifact",
+          "at_core_change",
+          "at_core_dynamic_recipe",
+          "at_core_environment",
+          "at_core_finding",
+          "at_core_frameworks",
+          "at_core_haptics",
+          "at_core_image_sizes",
+          "at_core_initial",
+          "at_core_ios_plan",
+          "at_core_mark",
+          "at_core_named",
+          "at_core_path",
+          "at_core_product",
+          "at_core_register",
+          "at_core_registry",
+          "at_core_route",
+          "at_core_suffix",
+          "at_core_tier2_check",
+          "at_core_tier2_headers",
+          "at_core_traits",
+          "at_core_update_links"
+        ],
+        "command": "CORE_BYPASS=<entry> <test binary> --test-threads=1 build::core_product::tests:: selection::tests::tier2:: worker_haptic_mailbox_follows_the_selected_actions"
+      },
+      {
+        "control": {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --test counted_loader -- --test-threads=1",
+          "exit": 0,
+          "suites": 1,
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0,
+          "failures": [],
+          "calls": {
+            "loader_discard": 413,
+            "loader_drive": 451,
+            "loader_engine_from": 869,
+            "loader_next": 1107,
+            "loader_outcome": 22,
+            "loader_prune": 413,
+            "loader_record": 429,
+            "loader_shrink": 413,
+            "loader_turns": 456
+          }
+        },
+        "refused": [
+          "loader_discard",
+          "loader_drive",
+          "loader_engine_from",
+          "loader_next",
+          "loader_outcome",
+          "loader_prune",
+          "loader_record",
+          "loader_shrink",
+          "loader_turns"
+        ],
+        "command": "CORE_BYPASS=<entry> <test binary> --test-threads=1 "
+      }
+    ],
+    "per_case": {
+      "command": "<test binary> --exact --test-threads=1 <name>",
+      "calls": {
+        "build::core_product::tests::auto_promoted_tier2_omits_stress_lab_while_explicit_tier2_includes_it": {
+          "at_core_change": 1,
+          "at_core_initial": 3,
+          "at_core_register": 4,
+          "at_core_registry": 3,
+          "at_core_traits": 6,
+          "at_packages_can_reuse": 2
+        },
+        "build::core_product::tests::bar_menu_reader_only_enters_selected_products": {
+          "at_core_admit": 2,
+          "at_core_archive_recipe": 4,
+          "at_core_initial": 1,
+          "at_core_ios_plan": 2,
+          "at_packages_local_views": 2
+        },
+        "build::core_product::tests::core_image_shims_wire_real_image_sizes_entry_for_plain_and_captured_sessions": {
+          "at_core_image_sizes": 12,
+          "at_core_initial": 3,
+          "at_core_register": 5,
+          "at_core_registry": 4,
+          "at_core_traits": 2,
+          "at_packages_can_reuse": 2
+        },
+        "build::core_product::tests::core_products_admit_session_transport_shown_and_inputs_and_refuse_companions": {
+          "at_core_admit": 93,
+          "at_core_archive_recipe": 15,
+          "at_core_finding": 4,
+          "at_core_initial": 9,
+          "at_core_ios_plan": 9,
+          "at_packages_local_views": 9
+        },
+        "build::core_product::tests::date_picker_selects_the_scene_reader_only_in_products_that_present_dates": {
+          "at_core_admit": 4,
+          "at_core_archive_recipe": 8,
+          "at_core_initial": 4,
+          "at_core_ios_plan": 4,
+          "at_packages_local_views": 4,
+          "at_selection_date_picker": 4,
+          "at_selection_select_control": 4,
+          "at_selection_slider": 4,
+          "at_selection_svg_roots": 4,
+          "at_selection_switch_control": 4,
+          "at_selection_uses_box_transforms": 4,
+          "at_selection_vector_sites": 4
+        },
+        "build::core_product::tests::dynamic_recipe_is_isolated_from_per_app_core_products": {
+          "at_core_admit": 2,
+          "at_core_archive_recipe": 2,
+          "at_core_dynamic_recipe": 4,
+          "at_core_initial": 2,
+          "at_core_ios_plan": 2,
+          "at_packages_local_views": 2
+        },
+        "build::core_product::tests::every_other_product_links_the_catalogue_archive": {
+          "at_core_initial": 2,
+          "at_core_path": 1,
+          "at_core_route": 1,
+          "at_core_suffix": 2,
+          "at_core_traits": 2
+        },
+        "build::core_product::tests::ios_hello_links_are_byte_identical_without_semantic_colours": {
+          "at_core_initial": 1,
+          "at_core_register": 2,
+          "at_core_registry": 1,
+          "at_core_traits": 1,
+          "at_packages_can_reuse": 1
+        },
+        "build::core_product::tests::ios_products_bake_appearance_pairs_and_preserve_transparent_ink": {
+          "at_core_initial": 2,
+          "at_core_register": 4,
+          "at_core_registry": 3,
+          "at_core_traits": 2,
+          "at_packages_can_reuse": 2,
+          "at_selection_alerts": 1,
+          "at_selection_app_drawers_requested": 2,
+          "at_selection_code_pairs": 3,
+          "at_selection_colour_scopes": 1,
+          "at_selection_date_picker": 1,
+          "at_selection_foreground_blur": 1,
+          "at_selection_hrefs": 1,
+          "at_selection_invalid_handles": 1,
+          "at_selection_kind_refusals": 1,
+          "at_selection_landmarks": 1,
+          "at_selection_native": 3,
+          "at_selection_native_hints": 1,
+          "at_selection_navigation_chrome": 1,
+          "at_selection_needs_tier2_text": 1,
+          "at_selection_pan_conflict": 3,
+          "at_selection_presentation_flags": 1,
+          "at_selection_press_haptics": 1,
+          "at_selection_select_control": 1,
+          "at_selection_slider": 1,
+          "at_selection_snap": 1,
+          "at_selection_stamp_answers": 1,
+          "at_selection_style_catalogue": 1,
+          "at_selection_style_requests": 1,
+          "at_selection_style_rows": 1,
+          "at_selection_style_scope": 1,
+          "at_selection_svg_roots": 2,
+          "at_selection_switch_control": 1,
+          "at_selection_theme_words": 1,
+          "at_selection_uses_box_transforms": 1,
+          "at_selection_vector_sites": 2,
+          "at_selection_viewport": 1,
+          "at_selection_visual_effects": 1
+        },
+        "build::core_product::tests::neither_publisher_of_prebuilt_archives_builds_the_core_product": {
+          "at_catalogue_target": 4,
+          "at_core_admit": 2,
+          "at_core_archive_recipe": 3,
+          "at_core_initial": 2,
+          "at_core_ios_plan": 2,
+          "at_packages_local_views": 2
+        },
+        "build::core_product::tests::only_a_core_product_trades_its_registry_for_generated_links": {
+          "at_core_initial": 3,
+          "at_core_register": 4,
+          "at_core_registry": 1,
+          "at_core_traits": 4,
+          "at_packages_can_reuse": 1
+        },
+        "build::core_product::tests::only_ios_products_with_a_select_measure_option_labels": {
+          "at_core_admit": 2,
+          "at_core_archive_recipe": 4,
+          "at_core_dynamic_recipe": 2,
+          "at_core_initial": 2,
+          "at_core_ios_plan": 2,
+          "at_core_register": 4,
+          "at_core_registry": 2,
+          "at_core_traits": 2,
+          "at_packages_can_reuse": 2,
+          "at_packages_local_views": 2
+        },
+        "build::core_product::tests::only_nested_text_selects_paragraph_presentation": {
+          "at_selection_inline_paragraphs": 3
+        },
+        "build::core_product::tests::only_the_observed_link_reports_a_mark": {
+          "at_core_initial": 5,
+          "at_core_mark": 5,
+          "at_core_named": 10,
+          "at_core_suffix": 4,
+          "at_core_traits": 6
+        },
+        "build::core_product::tests::selection_ancestry_covers_compiled_once_component_uses_and_slots": {
+          "at_selection_accessibility_hidden": 1,
+          "at_selection_image_control_hit": 1,
+          "at_selection_prompt_fields": 1,
+          "at_selection_svg_roots": 2,
+          "at_selection_vector_sites": 1
+        },
+        "build::core_product::tests::standalone_tier2_promotion_refuses_origin_and_canvas_instead_of_clobbering_links": {},
+        "build::core_product::tests::the_archive_is_the_one_cargo_reports_for_the_session": {
+          "at_core_artifact": 2
+        },
+        "build::core_product::tests::the_reference_app_has_no_engine_to_choose": {
+          "at_core_product": 2
+        },
+        "build::core_product::tests::unchanged_core_links_keep_cargos_input_timestamp": {
+          "at_core_path": 3,
+          "at_core_update_links": 3
+        },
+        "build::core_product::tests::worlds_with_gestures_preserve_world_cfg_and_canvas_link_guard": {
+          "at_core_admit": 2,
+          "at_core_archive_recipe": 4,
+          "at_core_change": 1,
+          "at_core_frameworks": 2,
+          "at_core_initial": 4,
+          "at_core_ios_plan": 2,
+          "at_packages_local_views": 2
+        },
+        "a_loader_that_counts_by_cloning_fails_the_apple_refusal_budget": {
+          "loader_drive": 12,
+          "loader_engine_from": 18,
+          "loader_outcome": 6,
+          "loader_record": 6,
+          "loader_turns": 18
+        },
+        "apple_loader_refusals_copy_no_turn_record": {
+          "loader_drive": 12,
+          "loader_engine_from": 18,
+          "loader_outcome": 6,
+          "loader_record": 6,
+          "loader_turns": 18
+        },
+        "loader_oracle::a_duplicate_reply_after_forgetting_uses_the_absolute_index": {
+          "loader_discard": 2,
+          "loader_drive": 2,
+          "loader_engine_from": 4,
+          "loader_next": 4,
+          "loader_outcome": 1,
+          "loader_prune": 2,
+          "loader_record": 1,
+          "loader_shrink": 2,
+          "loader_turns": 2
+        },
+        "loader_oracle::a_refusal_that_clones_history_exceeds_the_budget": {
+          "loader_drive": 6,
+          "loader_engine_from": 3,
+          "loader_outcome": 3,
+          "loader_record": 3,
+          "loader_turns": 3
+        },
+        "loader_oracle::a_refused_completion_does_not_materialize_history": {
+          "loader_drive": 6,
+          "loader_engine_from": 3,
+          "loader_outcome": 3,
+          "loader_record": 3,
+          "loader_turns": 3
+        },
+        "loader_oracle::loaded_forget_turns_prunes_refused_and_preserves_indices": {
+          "loader_discard": 411,
+          "loader_drive": 413,
+          "loader_engine_from": 823,
+          "loader_next": 1103,
+          "loader_outcome": 3,
+          "loader_prune": 411,
+          "loader_record": 410,
+          "loader_shrink": 411,
+          "loader_turns": 412
+        }
+      }
+    },
+    "sdk_initial_promotion": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 --ignored selection::tests::tier2::auto_promoted_tier2_builds_without_stress_lab",
+      "exit": 101,
+      "suites": 1,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 467,
+      "failures": [
+        "selection::tests::tier2::auto_promoted_tier2_builds_without_stress_lab"
+      ],
+      "output": "rk QuartzCore -framework Security -framework CoreText -framework CoreFoundation -liconv -Xlinker -dead_strip -Xlinker -no_adhoc_codesign -Xlinker -map -Xlinker $WORK/sdk-tree/target/skelios/simulator-tier2-text-tier2-release/link.map -o $WORK/sdk-tree/target/skelios/simulator-tier2-text-tier2-release/Hello.app/Hello -module-cache-path $WORK/sdk-tree/target/skelios/simulator-tier2-text-tier2-release/swift-cache refused (exit status: 1):\\n\\n$WORK/sdk-tree/apple/swift/ApplierApply.swift:219:9: warning: constant 'recycle' inferred to have type 'RowRecyclePlan', which may be unexpected\\n 217 |       UInt32(truncatingIfNeeded: $0.key)\\n 218 |     }\\n 219 |     let recycle = prepareRowRecycle(snapshot, revision, removed)\\n     |         |- warning: constant 'recycle' inferred to have type 'RowRecyclePlan', which may be unexpected\\n     |         `- note: add an explicit type annotation to silence this warning\\n 220 |     if rootsChanged { containers.insert(-1) }\\n 221 |     #if SCROLL || NOTES\\n\\n$WORK/sdk-tree/apple/swift/ApplierApply.swift:293:9: warning: constant 'recycled' inferred to have type 'RecycledViews', which may be unexpected\\n 291 |       }\\n 292 |     #endif\\n 293 |     let recycled = detachRecycledViews(recycle)\\n     |         |- warning: constant 'recycled' inferred to have type 'RecycledViews', which may be unexpected\\n     |         `- note: add an explicit type annotation to silence this warning\\n 294 |     generations.forEach { remove($0) }\\n 295 |     if whole { for id in objectIDs where snapshot.node(id) == nil { remove(id) } }\\nerror: link command failed with exit code 1 (use -v to see invocation)\\nld: building for 'iOS-simulator', but linking in object file ($WORK/sdk-tree/target/skelios/simulator-tier2-text-tier2-release/rust-core-tier2/aarch64-apple-ios-sim/release/libexact_apple_shown.a[3](bdbcc6341700c171d4a9e0c77b7a655d7a09144ec16b978d2f42517d1a6681a5)) built for 'macOS'\\nclang: error: linker command failed with exit code 1 (use -v to see invocation)\\n\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    selection::tests::tier2::auto_promoted_tier2_builds_without_stress_lab\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 188.67s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\nerror: 1 target failed:\n    `-p exact-apple-tool --lib`\n",
+      "diagnostics": {
+        "selection::tests::tier2::auto_promoted_tier2_builds_without_stress_lab": {
+          "excerpt": "exact-apple-tool: Tier-2 inline text promoted by text_wrap_style on plan node 15 (CSS text-wrap: balance)\n\nthread 'selection::tests::tier2::auto_promoted_tier2_builds_without_stress_lab' (218341642) panicked at apple/tool/src/tier2_selection_tests.rs:290:10:\nxcrun --sdk iphonesimulator swiftc -parse-as-library -Osize -whole-module-optimization -swift-version 5 -module-name ExactHello -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator",
+          "diagnostics": [
+            "thread 'selection::tests::tier2::auto_promoted_tier2_builds_without_stress_lab' (218341642) panicked at apple/tool/src/tier2_selection_tests.rs:290:10:",
+            "error: link command failed with exit code 1 (use -v to see invocation)",
+            "ld: building for 'iOS-simulator', but linking in object file ($WORK/sdk-tree/target/skelios/simulator-tier2-text-tier2-release/rust-core-tier2/aarch64-apple-ios-sim/release/libexact_apple_shown.a[3](bdbcc6341700c171d4a9e0c77b7a655d7a09144ec16b978d2f42517d1a6681a5)) built for 'macOS'",
+            "clang: error: linker command failed with exit code 1 (use -v to see invocation)"
+          ],
+          "end": "and failed with exit code 1 (use -v to see invocation)\nld: building for 'iOS-simulator', but linking in object file ($WORK/sdk-tree/target/skelios/simulator-tier2-text-tier2-release/rust-core-tier2/aarch64-apple-ios-sim/release/libexact_apple_shown.a[3](bdbcc6341700c171d4a9e0c77b7a655d7a09144ec16b978d2f42517d1a6681a5)) built for 'macOS'\nclang: error: linker command failed with exit code 1 (use -v to see invocation)\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n"
+        }
+      },
+      "cases": [
+        [
+          "selection::tests::tier2::auto_promoted_tier2_builds_without_stress_lab",
+          "FAILED"
+        ]
+      ],
+      "calls": {
+        "at_build_target_core_archive": 9,
+        "at_core_admit": 2,
+        "at_core_archive_recipe": 2,
+        "at_core_artifact": 1,
+        "at_core_change": 4,
+        "at_core_environment": 1,
+        "at_core_frameworks": 1,
+        "at_core_haptics": 1,
+        "at_core_image_sizes": 1,
+        "at_core_initial": 1,
+        "at_core_ios_plan": 1,
+        "at_core_mark": 1,
+        "at_core_path": 2,
+        "at_core_product": 1,
+        "at_core_providers": 2,
+        "at_core_register": 2,
+        "at_core_registry": 1,
+        "at_core_route": 1,
+        "at_core_suffix": 1,
+        "at_core_traits": 13,
+        "at_core_update_links": 1
+      }
+    },
+    "sdk": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --test compile_products -- --test-threads=1 --ignored",
+        "exit": 101,
+        "suites": 1,
+        "passed": 48,
+        "failed": 7,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 1,
+        "failures": [
+          "caltrain_development_typechecks_both_input_sources",
+          "canvas_resident_simulator_without_app_calls_links_its_clock",
+          "canvas_standalone_simulator_links_its_clock_and_key_reader",
+          "reference_device_development",
+          "reference_device_release",
+          "reference_simulator_development",
+          "reference_simulator_release"
+        ],
+        "output": "              `- error: value of type 'SessionView' has no member 'syncWindowAuthFence'\\n112 |     observeLaunchForeground(screen)\\n113 |   }\\n\\n$WORK/sdk-tree/apple/swift/App.swift:246:32: error: extra arguments at positions #4, #5, #6 in call\\n244 |     for i in 0..<count {\\n245 |       let sessionId = appDelegate?.allocateSessionId() ?? UInt64(i + 1)\\n246 |       let session = SessionView(\\n    |                                `- error: extra arguments at positions #4, #5, #6 in call\\n247 |         frame: slot(i, of: area), identity: sessionId, openAtCreation: false,\\n248 |         exactApp: sharedApp, isPrimary: isPrimaryScene && i == 0, rooted: rootedLaunch)\\n\\n$WORK/sdk-tree/apple/swift/Reference.swift:7:3: note: 'init(frame:identity:openAtCreation:)' declared here\\n 5 |   let label = UILabel()\\n 6 |   private var laidOut: CGFloat = 0\\n 7 |   init(frame: CGRect, identity: UInt64, openAtCreation: Bool = true) {\\n   |   `- note: 'init(frame:identity:openAtCreation:)' declared here\\n 8 |     self.identity = identity\\n 9 |     super.init(frame: frame)\\n\\n$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-release/Links.swift:11:42: error: cannot find 'exact_session_open' in scope\\n 9 | @inline(__always) func openAppSession(_ view: SessionView, _ session: UnsafeMutableRawPointer, _ location: String, launching: Bool) -> Bool {\\n10 |   let bytes = Array(location.utf8)\\n11 |   return bytes.withUnsafeBufferPointer { exact_session_open(session, $0.baseAddress, $0.count) }\\n   |                                          `- error: cannot find 'exact_session_open' in scope\\n12 | }\\n13 | extension ScreenController { @inline(__always) func armLaunchMark() {} }\\n\\n[#ProtocolTypeNonConformance]: <https://docs.swift.org/compiler/documentation/diagnostics/protocol-type-non-conformance>\\n\")\n\n\nfailures:\n    caltrain_development_typechecks_both_input_sources\n    canvas_resident_simulator_without_app_calls_links_its_clock\n    canvas_standalone_simulator_links_its_clock_and_key_reader\n    reference_device_development\n    reference_device_release\n    reference_simulator_development\n    reference_simulator_release\n\ntest result: FAILED. 48 passed; 7 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1373.87s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test compile_products`\nerror: 1 target failed:\n    `-p exact-apple-tool --test compile_products`\n",
+        "diagnostics": {
+          "caltrain_development_typechecks_both_input_sources": {
+            "excerpt": "UIKit plan node 29, GPU surface `glass`: the GPU surface draws no pixels; presenting its children\nUIKit plan node 107, GPU surface `stack`: the GPU surface draws no pixels; presenting its children\nUIKit plan node 155, GPU surface `stack`: the GPU surface draws no pixels; presenting its children\nUIKit plan node 278, GPU surface `stack`: the GPU surface draws no pixels; presenting its children\nUIKit plan node 326, GPU surface `stack`: the GPU surface draws no pixels; presenting its children\nCaltra",
+            "diagnostics": [
+              "--> exact3/apple/inputs/captured.rs:4:5",
+              "error[E0308]: mismatched types",
+              "--> exact3/apple/inputs/captured.rs:728:13",
+              "|             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`",
+              "error: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 2 warnings emitted",
+              "--> exact3/apple/inputs/captured.rs:4:5",
+              "error[E0308]: mismatched types",
+              "--> exact3/apple/inputs/captured.rs:728:13",
+              "|             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`",
+              "error: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 1 warning emitted"
+            ],
+            "end": "e, u32::MAX>>`\nnote: function defined here\n   --> exact3/apple/src/lib.rs:678:25\n    = note: this error originates in the macro `exact_apple_session::core_entries` which comes from the expansion of the macro `host` (in Nightly builds, run with -Z macro-backtrace for more info)\n\nFor more information about this error, try `rustc --explain E0308`.\nwarning: `exact-apple-inputs` (lib) generated 1 warning\nerror: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 1 warning emitted\n\n\n"
+          },
+          "canvas_resident_simulator_without_app_calls_links_its_clock": {
+            "excerpt": "cargo build --message-format=json-render-diagnostics --offline --release --lib --target aarch64-apple-ios-sim --target-dir $WORK/sdk-tree/target/skelios/rust-canvas-product --manifest-path $WORK/sdk-tree/target/compile-only/canvas-clock/45739/product/canvas-host/canvas-link/Cargo.toml --config toolchain/device/release.toml --config build.rustflags=['--cfg','exact_typography','--cfg','exact_native','--cfg','exact_scene_admission','--cfg','exact_canvas_draw','--cfg','exact_apple_canvas','--cfg','e",
+            "diagnostics": [
+              "--> exact3/apple/inputs/captured.rs:4:5",
+              "error[E0308]: mismatched types",
+              "--> exact3/apple/inputs/captured.rs:728:13",
+              "|             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`",
+              "error: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 2 warnings emitted"
+            ],
+            "end": "act_engine_api::{Deadlines, Engine, Verdict};\n  |                                   ^^^^^^\n\nFor more information about this error, try `rustc --explain E0308`.\nwarning: `exact-apple-inputs` (lib) generated 2 warnings\nerror: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 2 warnings emitted\nwarning: build failed, waiting for other jobs to finish...\nwarning: `exact-apple-session` (lib) generated 1 warning (run `cargo fix --lib -p exact-apple-session` to apply 1 suggestion)\n\n\n"
+          },
+          "canvas_standalone_simulator_links_its_clock_and_key_reader": {
+            "excerpt": "cargo build --message-format=json-render-diagnostics --offline --release --lib --target aarch64-apple-ios-sim --target-dir $WORK/sdk-tree/target/skelios/rust-canvas-product --manifest-path $WORK/sdk-tree/target/skelios/simulator-canvas-clock-reader-release/canvas-link/Cargo.toml --config toolchain/device/release.toml --config build.rustflags=['--cfg','exact_typography','--cfg','exact_native','--cfg','exact_scene_admission','--cfg','exact_canvas_draw','--cfg','exact_apple_canvas','--cfg','exact_c",
+            "diagnostics": [
+              "--> exact3/apple/inputs/captured.rs:4:5",
+              "error[E0308]: mismatched types",
+              "--> exact3/apple/inputs/captured.rs:728:13",
+              "|             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`",
+              "error: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 1 warning emitted"
+            ],
+            "end": "expansion of the macro `host` (in Nightly builds, run with -Z macro-backtrace for more info)\n\nFor more information about this error, try `rustc --explain E0308`.\nwarning: `exact-apple-inputs` (lib) generated 1 warning\nerror: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 1 warning emitted\nwarning: build failed, waiting for other jobs to finish...\nwarning: `exact-apple-session` (lib) generated 1 warning (run `cargo fix --lib -p exact-apple-session` to apply 1 suggestion)\n\n\n"
+          },
+          "reference_device_development": {
+            "excerpt": "xcrun --sdk iphoneos swiftc -parse-as-library -Osize -whole-module-optimization -swift-version 5 -module-name ExactHello -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk -target arm64-apple-ios16.0 -import-objc-header $WORK/sdk-tree/target/skelios/compile-only/device-reference-development/Bridge.h -file-prefix-map $WORK/sdk-tree=exact3 -debug-prefix-map $WORK/sdk-tree=exact3 -file-prefix-map $WORK/sdk-tree/target/skelios/compile-only/dev",
+            "diagnostics": [
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:97:8: error: value of type 'SessionView' has no member 'exportWindowRestorationActivity'",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:101:38: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:105:32: error: type '(_) -> _' cannot conform to 'Collection' [#ProtocolTypeNonConformance]",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:105:32: error: instance method 'contains' requires the types 'SessionView' and '((_) -> _).Element' be equivalent",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:105:41: error: cannot infer type of closure parameter '$0' without a type annotation",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:111:34: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:246:32: error: extra arguments at positions #4, #5, #6 in call",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/Links.swift:11:42: error: cannot find 'exact_session_open' in scope"
+            ],
+            "end": "unc openAppSession(_ view: SessionView, _ session: UnsafeMutableRawPointer, _ location: String, launching: Bool) -> Bool {\n10 |   let bytes = Array(location.utf8)\n11 |   return bytes.withUnsafeBufferPointer { exact_session_open(session, $0.baseAddress, $0.count) }\n   |                                          `- error: cannot find 'exact_session_open' in scope\n12 | }\n13 | \n\n[#ProtocolTypeNonConformance]: <https://docs.swift.org/compiler/documentation/diagnostics/protocol-type-non-conformance>\n\n\n"
+          },
+          "reference_device_release": {
+            "excerpt": "xcrun --sdk iphoneos swiftc -parse-as-library -Osize -whole-module-optimization -swift-version 5 -module-name ExactHello -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk -target arm64-apple-ios16.0 -import-objc-header $WORK/sdk-tree/target/skelios/compile-only/device-reference-release/Bridge.h -file-prefix-map $WORK/sdk-tree=exact3 -debug-prefix-map $WORK/sdk-tree=exact3 -file-prefix-map $WORK/sdk-tree/target/skelios/compile-only/device-",
+            "diagnostics": [
+              "$WORK/sdk-tree/apple/swift/App.swift:97:8: error: value of type 'SessionView' has no member 'exportWindowRestorationActivity'",
+              "$WORK/sdk-tree/apple/swift/App.swift:101:38: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/apple/swift/App.swift:105:32: error: type '(_) -> _' cannot conform to 'Collection' [#ProtocolTypeNonConformance]",
+              "$WORK/sdk-tree/apple/swift/App.swift:105:32: error: instance method 'contains' requires the types 'SessionView' and '((_) -> _).Element' be equivalent",
+              "$WORK/sdk-tree/apple/swift/App.swift:105:41: error: cannot infer type of closure parameter '$0' without a type annotation",
+              "$WORK/sdk-tree/apple/swift/App.swift:111:34: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/apple/swift/App.swift:246:32: error: extra arguments at positions #4, #5, #6 in call",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-release/Links.swift:11:42: error: cannot find 'exact_session_open' in scope"
+            ],
+            "end": "unc openAppSession(_ view: SessionView, _ session: UnsafeMutableRawPointer, _ location: String, launching: Bool) -> Bool {\n10 |   let bytes = Array(location.utf8)\n11 |   return bytes.withUnsafeBufferPointer { exact_session_open(session, $0.baseAddress, $0.count) }\n   |                                          `- error: cannot find 'exact_session_open' in scope\n12 | }\n13 | \n\n[#ProtocolTypeNonConformance]: <https://docs.swift.org/compiler/documentation/diagnostics/protocol-type-non-conformance>\n\n\n"
+          },
+          "reference_simulator_development": {
+            "excerpt": "xcrun --sdk iphonesimulator swiftc -parse-as-library -Osize -whole-module-optimization -swift-version 5 -module-name ExactHello -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios16.0-simulator -import-objc-header $WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/Bridge.h -file-prefix-map $WORK/sdk-tree=exact3 -debug-prefix-map $WORK/sdk-tree=exact3 -file-prefix-map $WORK/sdk-tr",
+            "diagnostics": [
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:97:8: error: value of type 'SessionView' has no member 'exportWindowRestorationActivity'",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:101:38: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:105:32: error: type '(_) -> _' cannot conform to 'Collection' [#ProtocolTypeNonConformance]",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:105:32: error: instance method 'contains' requires the types 'SessionView' and '((_) -> _).Element' be equivalent",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:105:41: error: cannot infer type of closure parameter '$0' without a type annotation",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:111:34: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:246:32: error: extra arguments at positions #4, #5, #6 in call",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/Links.swift:11:42: error: cannot find 'exact_session_open' in scope"
+            ],
+            "end": "er, _ location: String, launching: Bool) -> Bool {\n10 |   let bytes = Array(location.utf8)\n11 |   return bytes.withUnsafeBufferPointer { exact_session_open(session, $0.baseAddress, $0.count) }\n   |                                          `- error: cannot find 'exact_session_open' in scope\n12 | }\n13 | extension ScreenController { @inline(__always) func armLaunchMark() {} }\n\n[#ProtocolTypeNonConformance]: <https://docs.swift.org/compiler/documentation/diagnostics/protocol-type-non-conformance>\n\n\n"
+          },
+          "reference_simulator_release": {
+            "excerpt": "xcrun --sdk iphonesimulator swiftc -parse-as-library -Osize -whole-module-optimization -swift-version 5 -module-name ExactHello -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios16.0-simulator -import-objc-header $WORK/sdk-tree/target/skelios/compile-only/simulator-reference-release/Bridge.h -file-prefix-map $WORK/sdk-tree=exact3 -debug-prefix-map $WORK/sdk-tree=exact3 -file-prefix-map $WORK/sdk-tree/t",
+            "diagnostics": [
+              "$WORK/sdk-tree/apple/swift/App.swift:97:8: error: value of type 'SessionView' has no member 'exportWindowRestorationActivity'",
+              "$WORK/sdk-tree/apple/swift/App.swift:101:38: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/apple/swift/App.swift:105:32: error: type '(_) -> _' cannot conform to 'Collection' [#ProtocolTypeNonConformance]",
+              "$WORK/sdk-tree/apple/swift/App.swift:105:32: error: instance method 'contains' requires the types 'SessionView' and '((_) -> _).Element' be equivalent",
+              "$WORK/sdk-tree/apple/swift/App.swift:105:41: error: cannot infer type of closure parameter '$0' without a type annotation",
+              "$WORK/sdk-tree/apple/swift/App.swift:111:34: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/apple/swift/App.swift:246:32: error: extra arguments at positions #4, #5, #6 in call",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-release/Links.swift:11:42: error: cannot find 'exact_session_open' in scope"
+            ],
+            "end": "r, _ location: String, launching: Bool) -> Bool {\n10 |   let bytes = Array(location.utf8)\n11 |   return bytes.withUnsafeBufferPointer { exact_session_open(session, $0.baseAddress, $0.count) }\n   |                                          `- error: cannot find 'exact_session_open' in scope\n12 | }\n13 | extension ScreenController { @inline(__always) func armLaunchMark() {} }\n\n[#ProtocolTypeNonConformance]: <https://docs.swift.org/compiler/documentation/diagnostics/protocol-type-non-conformance>\n\n\n\n"
+          }
+        },
+        "cases": [
+          [
+            "apple_alerts::device_development",
+            "ok"
+          ],
+          [
+            "apple_alerts::device_release",
+            "ok"
+          ],
+          [
+            "apple_alerts::simulator_development",
+            "ok"
+          ],
+          [
+            "apple_alerts::simulator_release",
+            "ok"
+          ],
+          [
+            "apple_appearance::device_development",
+            "ok"
+          ],
+          [
+            "apple_appearance::device_release",
+            "ok"
+          ],
+          [
+            "apple_appearance::simulator_development",
+            "ok"
+          ],
+          [
+            "apple_appearance::simulator_release",
+            "ok"
+          ],
+          [
+            "apple_fields::device_development",
+            "ok"
+          ],
+          [
+            "apple_fields::device_release",
+            "ok"
+          ],
+          [
+            "apple_fields::simulator_development",
+            "ok"
+          ],
+          [
+            "apple_fields::simulator_release",
+            "ok"
+          ],
+          [
+            "apple_images::device_development",
+            "ok"
+          ],
+          [
+            "apple_images::device_release",
+            "ok"
+          ],
+          [
+            "apple_images::simulator_development",
+            "ok"
+          ],
+          [
+            "apple_images::simulator_release",
+            "ok"
+          ],
+          [
+            "apple_list::device_development",
+            "ok"
+          ],
+          [
+            "apple_list::device_release",
+            "ok"
+          ],
+          [
+            "apple_list::simulator_development",
+            "ok"
+          ],
+          [
+            "apple_list::simulator_release",
+            "ok"
+          ],
+          [
+            "apple_navigation::device_development",
+            "ok"
+          ],
+          [
+            "apple_navigation::device_release",
+            "ok"
+          ],
+          [
+            "apple_navigation::simulator_development",
+            "ok"
+          ],
+          [
+            "apple_navigation::simulator_release",
+            "ok"
+          ],
+          [
+            "apple_tabs::device_development",
+            "ok"
+          ],
+          [
+            "apple_tabs::device_release",
+            "ok"
+          ],
+          [
+            "apple_tabs::simulator_development",
+            "ok"
+          ],
+          [
+            "apple_tabs::simulator_release",
+            "ok"
+          ],
+          [
+            "apple_text::device_development",
+            "ok"
+          ],
+          [
+            "apple_text::device_release",
+            "ok"
+          ],
+          [
+            "apple_text::simulator_development",
+            "ok"
+          ],
+          [
+            "apple_text::simulator_release",
+            "ok"
+          ],
+          [
+            "apple_vectors::device_development",
+            "ok"
+          ],
+          [
+            "apple_vectors::device_release",
+            "ok"
+          ],
+          [
+            "apple_vectors::simulator_development",
+            "ok"
+          ],
+          [
+            "apple_vectors::simulator_release",
+            "ok"
+          ],
+          [
+            "caltrain_development_typechecks_both_input_sources",
+            "FAILED"
+          ],
+          [
+            "canvas_resident_simulator_without_app_calls_links_its_clock",
+            "FAILED"
+          ],
+          [
+            "canvas_standalone_simulator_links_its_clock_and_key_reader",
+            "FAILED"
+          ],
+          [
+            "hello_device_development",
+            "ok"
+          ],
+          [
+            "hello_device_release",
+            "ok"
+          ],
+          [
+            "hello_simulator_development",
+            "ok"
+          ],
+          [
+            "hello_simulator_release",
+            "ok"
+          ],
+          [
+            "notes_device_development",
+            "ok"
+          ],
+          [
+            "notes_device_release",
+            "ok"
+          ],
+          [
+            "notes_simulator_development",
+            "ok"
+          ],
+          [
+            "notes_simulator_release",
+            "ok"
+          ],
+          [
+            "product_tabs::device_development",
+            "ok"
+          ],
+          [
+            "product_tabs::device_release",
+            "ok"
+          ],
+          [
+            "product_tabs::simulator_development",
+            "ok"
+          ],
+          [
+            "product_tabs::simulator_release",
+            "ok"
+          ],
+          [
+            "reference_device_development",
+            "FAILED"
+          ],
+          [
+            "reference_device_release",
+            "FAILED"
+          ],
+          [
+            "reference_simulator_development",
+            "FAILED"
+          ],
+          [
+            "reference_simulator_release",
+            "FAILED"
+          ]
+        ],
+        "calls": {
+          "at_core_change": 148,
+          "at_core_haptics": 49,
+          "at_core_image_sizes": 49,
+          "at_core_initial": 54,
+          "at_core_mark": 53,
+          "at_core_providers": 100,
+          "at_core_register": 49,
+          "at_core_suffix": 54,
+          "at_core_traits": 554
+        }
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 --ignored selection::tests::tier2::auto_promoted_tier2_builds_without_stress_lab",
+        "exit": 0,
+        "suites": 1,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 467,
+        "failures": [],
+        "cases": [
+          [
+            "selection::tests::tier2::auto_promoted_tier2_builds_without_stress_lab",
+            "ok"
+          ]
+        ],
+        "calls": {
+          "at_build_target_core_archive": 9,
+          "at_core_admit": 2,
+          "at_core_archive_recipe": 2,
+          "at_core_artifact": 1,
+          "at_core_change": 4,
+          "at_core_environment": 1,
+          "at_core_frameworks": 1,
+          "at_core_haptics": 1,
+          "at_core_image_sizes": 1,
+          "at_core_initial": 1,
+          "at_core_ios_plan": 1,
+          "at_core_mark": 1,
+          "at_core_named": 2,
+          "at_core_path": 2,
+          "at_core_product": 1,
+          "at_core_providers": 2,
+          "at_core_register": 2,
+          "at_core_registry": 1,
+          "at_core_route": 1,
+          "at_core_suffix": 1,
+          "at_core_traits": 14,
+          "at_core_update_links": 1
+        }
+      }
+    ],
+    "sdk_controls": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --test compile_products -- --test-threads=1 --ignored --exact caltrain_development_typechecks_both_input_sources canvas_resident_simulator_without_app_calls_links_its_clock canvas_standalone_simulator_links_its_clock_and_key_reader reference_device_development reference_device_release reference_simulator_development reference_simulator_release",
+        "exit": 101,
+        "suites": 1,
+        "passed": 0,
+        "failed": 7,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 49,
+        "failures": [
+          "caltrain_development_typechecks_both_input_sources",
+          "canvas_resident_simulator_without_app_calls_links_its_clock",
+          "canvas_standalone_simulator_links_its_clock_and_key_reader",
+          "reference_device_development",
+          "reference_device_release",
+          "reference_simulator_development",
+          "reference_simulator_release"
+        ],
+        "output": "               `- error: value of type 'SessionView' has no member 'syncWindowAuthFence'\\n112 |     observeLaunchForeground(screen)\\n113 |   }\\n\\n$WORK/sdk-tree/apple/swift/App.swift:246:32: error: extra arguments at positions #4, #5, #6 in call\\n244 |     for i in 0..<count {\\n245 |       let sessionId = appDelegate?.allocateSessionId() ?? UInt64(i + 1)\\n246 |       let session = SessionView(\\n    |                                `- error: extra arguments at positions #4, #5, #6 in call\\n247 |         frame: slot(i, of: area), identity: sessionId, openAtCreation: false,\\n248 |         exactApp: sharedApp, isPrimary: isPrimaryScene && i == 0, rooted: rootedLaunch)\\n\\n$WORK/sdk-tree/apple/swift/Reference.swift:7:3: note: 'init(frame:identity:openAtCreation:)' declared here\\n 5 |   let label = UILabel()\\n 6 |   private var laidOut: CGFloat = 0\\n 7 |   init(frame: CGRect, identity: UInt64, openAtCreation: Bool = true) {\\n   |   `- note: 'init(frame:identity:openAtCreation:)' declared here\\n 8 |     self.identity = identity\\n 9 |     super.init(frame: frame)\\n\\n$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-release/Links.swift:11:42: error: cannot find 'exact_session_open' in scope\\n 9 | @inline(__always) func openAppSession(_ view: SessionView, _ session: UnsafeMutableRawPointer, _ location: String, launching: Bool) -> Bool {\\n10 |   let bytes = Array(location.utf8)\\n11 |   return bytes.withUnsafeBufferPointer { exact_session_open(session, $0.baseAddress, $0.count) }\\n   |                                          `- error: cannot find 'exact_session_open' in scope\\n12 | }\\n13 | extension ScreenController { @inline(__always) func armLaunchMark() {} }\\n\\n[#ProtocolTypeNonConformance]: <https://docs.swift.org/compiler/documentation/diagnostics/protocol-type-non-conformance>\\n\")\n\n\nfailures:\n    caltrain_development_typechecks_both_input_sources\n    canvas_resident_simulator_without_app_calls_links_its_clock\n    canvas_standalone_simulator_links_its_clock_and_key_reader\n    reference_device_development\n    reference_device_release\n    reference_simulator_development\n    reference_simulator_release\n\ntest result: FAILED. 0 passed; 7 failed; 0 ignored; 0 measured; 49 filtered out; finished in 852.64s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test compile_products`\nerror: 1 target failed:\n    `-p exact-apple-tool --test compile_products`\n",
+        "diagnostics": {
+          "caltrain_development_typechecks_both_input_sources": {
+            "excerpt": "UIKit plan node 29, GPU surface `glass`: the GPU surface draws no pixels; presenting its children\nUIKit plan node 107, GPU surface `stack`: the GPU surface draws no pixels; presenting its children\nUIKit plan node 155, GPU surface `stack`: the GPU surface draws no pixels; presenting its children\nUIKit plan node 278, GPU surface `stack`: the GPU surface draws no pixels; presenting its children\nUIKit plan node 326, GPU surface `stack`: the GPU surface draws no pixels; presenting its children\nCaltra",
+            "diagnostics": [
+              "--> exact3/apple/inputs/captured.rs:4:5",
+              "error[E0308]: mismatched types",
+              "--> exact3/apple/inputs/captured.rs:728:13",
+              "|             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`",
+              "error: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 2 warnings emitted",
+              "--> exact3/apple/inputs/captured.rs:4:5",
+              "error[E0308]: mismatched types",
+              "--> exact3/apple/inputs/captured.rs:728:13",
+              "|             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`",
+              "error: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 1 warning emitted"
+            ],
+            "end": "e, u32::MAX>>`\nnote: function defined here\n   --> exact3/apple/src/lib.rs:678:25\n    = note: this error originates in the macro `exact_apple_session::core_entries` which comes from the expansion of the macro `host` (in Nightly builds, run with -Z macro-backtrace for more info)\n\nFor more information about this error, try `rustc --explain E0308`.\nwarning: `exact-apple-inputs` (lib) generated 1 warning\nerror: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 1 warning emitted\n\n\n"
+          },
+          "canvas_resident_simulator_without_app_calls_links_its_clock": {
+            "excerpt": "cargo build --message-format=json-render-diagnostics --offline --release --lib --target aarch64-apple-ios-sim --target-dir $WORK/sdk-tree/target/skelios/rust-canvas-product --manifest-path $WORK/sdk-tree/target/compile-only/canvas-clock/33126/product/canvas-host/canvas-link/Cargo.toml --config toolchain/device/release.toml --config build.rustflags=['--cfg','exact_typography','--cfg','exact_native','--cfg','exact_scene_admission','--cfg','exact_canvas_draw','--cfg','exact_apple_canvas','--cfg','e",
+            "diagnostics": [
+              "--> exact3/apple/inputs/captured.rs:4:5",
+              "error[E0308]: mismatched types",
+              "--> exact3/apple/inputs/captured.rs:728:13",
+              "|             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`",
+              "error: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 2 warnings emitted"
+            ],
+            "end": "act_engine_api::{Deadlines, Engine, Verdict};\n  |                                   ^^^^^^\n\nFor more information about this error, try `rustc --explain E0308`.\nwarning: `exact-apple-inputs` (lib) generated 2 warnings\nerror: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 2 warnings emitted\nwarning: build failed, waiting for other jobs to finish...\nwarning: `exact-apple-session` (lib) generated 1 warning (run `cargo fix --lib -p exact-apple-session` to apply 1 suggestion)\n\n\n"
+          },
+          "canvas_standalone_simulator_links_its_clock_and_key_reader": {
+            "excerpt": "cargo build --message-format=json-render-diagnostics --offline --release --lib --target aarch64-apple-ios-sim --target-dir $WORK/sdk-tree/target/skelios/rust-canvas-product --manifest-path $WORK/sdk-tree/target/skelios/simulator-canvas-clock-reader-release/canvas-link/Cargo.toml --config toolchain/device/release.toml --config build.rustflags=['--cfg','exact_typography','--cfg','exact_native','--cfg','exact_scene_admission','--cfg','exact_canvas_draw','--cfg','exact_apple_canvas','--cfg','exact_c",
+            "diagnostics": [
+              "--> exact3/apple/inputs/captured.rs:4:5",
+              "error[E0308]: mismatched types",
+              "--> exact3/apple/inputs/captured.rs:728:13",
+              "|             expected `CoreDrawing<true, true, true, u32::MAX>`, found `CoreEngine<true, true, true, u32::MAX>`",
+              "error: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 1 warning emitted"
+            ],
+            "end": "expansion of the macro `host` (in Nightly builds, run with -Z macro-backtrace for more info)\n\nFor more information about this error, try `rustc --explain E0308`.\nwarning: `exact-apple-inputs` (lib) generated 1 warning\nerror: could not compile `exact-apple-inputs` (lib) due to 1 previous error; 1 warning emitted\nwarning: build failed, waiting for other jobs to finish...\nwarning: `exact-apple-session` (lib) generated 1 warning (run `cargo fix --lib -p exact-apple-session` to apply 1 suggestion)\n\n\n"
+          },
+          "reference_device_development": {
+            "excerpt": "xcrun --sdk iphoneos swiftc -parse-as-library -Osize -whole-module-optimization -swift-version 5 -module-name ExactHello -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk -target arm64-apple-ios16.0 -import-objc-header $WORK/sdk-tree/target/skelios/compile-only/device-reference-development/Bridge.h -file-prefix-map $WORK/sdk-tree=exact3 -debug-prefix-map $WORK/sdk-tree=exact3 -file-prefix-map $WORK/sdk-tree/target/skelios/compile-only/dev",
+            "diagnostics": [
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:97:8: error: value of type 'SessionView' has no member 'exportWindowRestorationActivity'",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:101:38: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:105:32: error: type '(_) -> _' cannot conform to 'Collection' [#ProtocolTypeNonConformance]",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:105:32: error: instance method 'contains' requires the types 'SessionView' and '((_) -> _).Element' be equivalent",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:105:41: error: cannot infer type of closure parameter '$0' without a type annotation",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:111:34: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/seeded_swift/App.swift:246:32: error: extra arguments at positions #4, #5, #6 in call",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-development/Links.swift:11:42: error: cannot find 'exact_session_open' in scope"
+            ],
+            "end": "unc openAppSession(_ view: SessionView, _ session: UnsafeMutableRawPointer, _ location: String, launching: Bool) -> Bool {\n10 |   let bytes = Array(location.utf8)\n11 |   return bytes.withUnsafeBufferPointer { exact_session_open(session, $0.baseAddress, $0.count) }\n   |                                          `- error: cannot find 'exact_session_open' in scope\n12 | }\n13 | \n\n[#ProtocolTypeNonConformance]: <https://docs.swift.org/compiler/documentation/diagnostics/protocol-type-non-conformance>\n\n\n"
+          },
+          "reference_device_release": {
+            "excerpt": "xcrun --sdk iphoneos swiftc -parse-as-library -Osize -whole-module-optimization -swift-version 5 -module-name ExactHello -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk -target arm64-apple-ios16.0 -import-objc-header $WORK/sdk-tree/target/skelios/compile-only/device-reference-release/Bridge.h -file-prefix-map $WORK/sdk-tree=exact3 -debug-prefix-map $WORK/sdk-tree=exact3 -file-prefix-map $WORK/sdk-tree/target/skelios/compile-only/device-",
+            "diagnostics": [
+              "$WORK/sdk-tree/apple/swift/App.swift:97:8: error: value of type 'SessionView' has no member 'exportWindowRestorationActivity'",
+              "$WORK/sdk-tree/apple/swift/App.swift:101:38: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/apple/swift/App.swift:105:32: error: type '(_) -> _' cannot conform to 'Collection' [#ProtocolTypeNonConformance]",
+              "$WORK/sdk-tree/apple/swift/App.swift:105:32: error: instance method 'contains' requires the types 'SessionView' and '((_) -> _).Element' be equivalent",
+              "$WORK/sdk-tree/apple/swift/App.swift:105:41: error: cannot infer type of closure parameter '$0' without a type annotation",
+              "$WORK/sdk-tree/apple/swift/App.swift:111:34: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/apple/swift/App.swift:246:32: error: extra arguments at positions #4, #5, #6 in call",
+              "$WORK/sdk-tree/target/skelios/compile-only/device-reference-release/Links.swift:11:42: error: cannot find 'exact_session_open' in scope"
+            ],
+            "end": "unc openAppSession(_ view: SessionView, _ session: UnsafeMutableRawPointer, _ location: String, launching: Bool) -> Bool {\n10 |   let bytes = Array(location.utf8)\n11 |   return bytes.withUnsafeBufferPointer { exact_session_open(session, $0.baseAddress, $0.count) }\n   |                                          `- error: cannot find 'exact_session_open' in scope\n12 | }\n13 | \n\n[#ProtocolTypeNonConformance]: <https://docs.swift.org/compiler/documentation/diagnostics/protocol-type-non-conformance>\n\n\n"
+          },
+          "reference_simulator_development": {
+            "excerpt": "xcrun --sdk iphonesimulator swiftc -parse-as-library -Osize -whole-module-optimization -swift-version 5 -module-name ExactHello -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios16.0-simulator -import-objc-header $WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/Bridge.h -file-prefix-map $WORK/sdk-tree=exact3 -debug-prefix-map $WORK/sdk-tree=exact3 -file-prefix-map $WORK/sdk-tr",
+            "diagnostics": [
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:97:8: error: value of type 'SessionView' has no member 'exportWindowRestorationActivity'",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:101:38: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:105:32: error: type '(_) -> _' cannot conform to 'Collection' [#ProtocolTypeNonConformance]",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:105:32: error: instance method 'contains' requires the types 'SessionView' and '((_) -> _).Element' be equivalent",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:105:41: error: cannot infer type of closure parameter '$0' without a type annotation",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:111:34: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/seeded_swift/App.swift:246:32: error: extra arguments at positions #4, #5, #6 in call",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-development/Links.swift:11:42: error: cannot find 'exact_session_open' in scope"
+            ],
+            "end": "er, _ location: String, launching: Bool) -> Bool {\n10 |   let bytes = Array(location.utf8)\n11 |   return bytes.withUnsafeBufferPointer { exact_session_open(session, $0.baseAddress, $0.count) }\n   |                                          `- error: cannot find 'exact_session_open' in scope\n12 | }\n13 | extension ScreenController { @inline(__always) func armLaunchMark() {} }\n\n[#ProtocolTypeNonConformance]: <https://docs.swift.org/compiler/documentation/diagnostics/protocol-type-non-conformance>\n\n\n"
+          },
+          "reference_simulator_release": {
+            "excerpt": "xcrun --sdk iphonesimulator swiftc -parse-as-library -Osize -whole-module-optimization -swift-version 5 -module-name ExactHello -sdk /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -target arm64-apple-ios16.0-simulator -import-objc-header $WORK/sdk-tree/target/skelios/compile-only/simulator-reference-release/Bridge.h -file-prefix-map $WORK/sdk-tree=exact3 -debug-prefix-map $WORK/sdk-tree=exact3 -file-prefix-map $WORK/sdk-tree/t",
+            "diagnostics": [
+              "$WORK/sdk-tree/apple/swift/App.swift:97:8: error: value of type 'SessionView' has no member 'exportWindowRestorationActivity'",
+              "$WORK/sdk-tree/apple/swift/App.swift:101:38: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/apple/swift/App.swift:105:32: error: type '(_) -> _' cannot conform to 'Collection' [#ProtocolTypeNonConformance]",
+              "$WORK/sdk-tree/apple/swift/App.swift:105:32: error: instance method 'contains' requires the types 'SessionView' and '((_) -> _).Element' be equivalent",
+              "$WORK/sdk-tree/apple/swift/App.swift:105:41: error: cannot infer type of closure parameter '$0' without a type annotation",
+              "$WORK/sdk-tree/apple/swift/App.swift:111:34: error: value of type 'SessionView' has no member 'syncWindowAuthFence'",
+              "$WORK/sdk-tree/apple/swift/App.swift:246:32: error: extra arguments at positions #4, #5, #6 in call",
+              "$WORK/sdk-tree/target/skelios/compile-only/simulator-reference-release/Links.swift:11:42: error: cannot find 'exact_session_open' in scope"
+            ],
+            "end": "r, _ location: String, launching: Bool) -> Bool {\n10 |   let bytes = Array(location.utf8)\n11 |   return bytes.withUnsafeBufferPointer { exact_session_open(session, $0.baseAddress, $0.count) }\n   |                                          `- error: cannot find 'exact_session_open' in scope\n12 | }\n13 | extension ScreenController { @inline(__always) func armLaunchMark() {} }\n\n[#ProtocolTypeNonConformance]: <https://docs.swift.org/compiler/documentation/diagnostics/protocol-type-non-conformance>\n\n\n\n"
+          }
+        },
+        "cases": [
+          [
+            "caltrain_development_typechecks_both_input_sources",
+            "FAILED"
+          ],
+          [
+            "canvas_resident_simulator_without_app_calls_links_its_clock",
+            "FAILED"
+          ],
+          [
+            "canvas_standalone_simulator_links_its_clock_and_key_reader",
+            "FAILED"
+          ],
+          [
+            "reference_device_development",
+            "FAILED"
+          ],
+          [
+            "reference_device_release",
+            "FAILED"
+          ],
+          [
+            "reference_simulator_development",
+            "FAILED"
+          ],
+          [
+            "reference_simulator_release",
+            "FAILED"
+          ]
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-apple-tool --lib -- --test-threads=1 --ignored --exact selection::tests::tier2::auto_promoted_tier2_builds_without_stress_lab",
+        "exit": 0,
+        "suites": 1,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 467,
+        "failures": [],
+        "cases": [
+          [
+            "selection::tests::tier2::auto_promoted_tier2_builds_without_stress_lab",
+            "ok"
+          ]
+        ]
+      }
+    ],
+    "sdk_note": "The 55 compile cases ran separately from the host tests. The initial Tier-2 test included the host loader archive. The retry restored the original loader for iOS and kept the core K binding."
   }
 }

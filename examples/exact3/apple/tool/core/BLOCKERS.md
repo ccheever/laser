@@ -65,7 +65,9 @@ default driver runs them sequentially.
 
 The explicit linked `cargo test --offline --locked -p exact-apple-tool
 --test compile_products -- --test-threads=1 --ignored` ran 55 cases.
-48 passed. The seven failures fall into two groups.
+48 passed. A second run selected the other seven cases on stock Rust.
+All seven failed with the same compiler errors. The two groups are
+listed below.
 
 * Caltrain development type-check and both Canvas clock cases stop
   in exact-apple-inputs at apple/inputs/captured.rs:728. The diagnostic

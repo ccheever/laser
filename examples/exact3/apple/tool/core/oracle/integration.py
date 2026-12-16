@@ -36,8 +36,8 @@ def summarize(label,cmd,opts,filters,status):
         row[key]=sum(int(x[i]) for x in results)
     row["failures"]=sorted(set(re.findall(r"^test (\S+) \.\.\. FAILED$",text,re.M)))
     if status:
-        excerpt=text[text.rfind("---- "):] if "---- " in text else text[-2000:]
-        row["output"]=excerpt[-2400:].replace(str(work),"$WORK").replace(str(work.parent),"$TARGET")
+        excerpt=text[text.rfind("---- "):] if "---- " in text else text
+        row["output"]=excerpt.replace(str(work),"$WORK").replace(str(work.parent),"$TARGET")[-2400:]
     if "--ignored" in filters:
         import sdk_control
         if status: row["diagnostics"]=sdk_control.failures(text,work)
