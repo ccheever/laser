@@ -60,7 +60,7 @@ impl RestoredReleases {
         let mut rows=vec![Default::default(); before.len().min(after.len())];
         let mut count=0;
         for (a,b) in before.iter().zip(after) {
-            let n=k::ses_host_link(&mut rows,count,&capability(&a.capability),
+            let n=k::ses_host_alias_insert(&mut rows,count,&capability(&a.capability),
                                    &capability(&b.capability),same_request(a,b)).unwrap();
             count=u32::try_from(n).unwrap();
         }
@@ -82,7 +82,7 @@ impl RestoredReleases {
 #[derive(Default)]
 struct Points {
     events:Vec<k::SesSent>,
-    edits:Vec<k::SesAcceptedEdit>,
+    edits:Vec<k::SesHostVisit>,
     points:Vec<k::SesHostPoint>,
     cursors:Vec<k::SesHostCursor>,
 }
@@ -107,13 +107,67 @@ impl Points {
     }
 
     fn append(&mut self,tag:u32,input:&str,observed:bool,at:Option<ReplayPoint>,released:usize) {
-        let n=u32::try_from(self.events.len()).unwrap();
+        let n=self.events.len();
         self.events.push(Default::default());
         self.points.push(Default::default());
         self.cursors.push(Default::default());
-        let row=k::SesSent{tag,payload:n+1};
-        let status=k::ses_host_commit(&mut self.events,&mut self.points,&mut self.cursors,n,row,
-            input.as_bytes(),observed,at.map_or(0,|p|p.answer),u32::try_from(released).unwrap(),&cursor(at)).unwrap();
-        assert_eq!(status,0);
+        // The slot is relative to this one-event window. The checkpoint
+        // carries the absolute prefix. Even an empty event has a first page.
+        let row=k::SesSent{tag,payload:1};
+        let mut tail=input.as_bytes();
+        let mut continuation=false;
+        loop {
+            let (page,rest)=tail.split_at(tail.len().min(PAGE));
+            let status=k::ses_host_commit(&mut self.events[n..],&mut self.points[n..],&mut self.cursors[n..],
+                0,row,page,observed,at.map_or(0,|p|p.answer),released as u64,&cursor(at),continuation).unwrap();
+            assert_eq!(status,0);
+            if rest.is_empty(){break}
+            tail=rest;
+            continuation=true;
+        }
+    }
+
+    fn rewind(&mut self,n:usize)->usize {
+        let current=self.points.last().unwrap().first_secure;
+        let mut keep=0;
+        let mut remaining=self.edits.as_slice();
+        loop {
+            let (page,rest)=remaining.split_at(remaining.len().min(PAGE));
+            let size=k::ses_host_rewind(&mut self.points[n..=n],0,current,page).unwrap();
+            assert!(size<=page.len() as u64);
+            keep+=size as usize;
+            if size<page.len() as u64 || rest.is_empty(){break}
+            remaining=rest;
+        }
+        self.edits.truncate(keep);
+        self.events.truncate(n);
+        self.points.truncate(n+1);
+        self.cursors.truncate(n+1);
+        keep
+    }
+
+    // Undo owns the payload and may replace a splice with a barrier
+    // after publication. Project its current state before replay.
+    fn refresh_visits(&mut self,edits:&[AcceptedEdit]) {
+        assert_eq!(self.edits.len(),edits.len());
+        for (row,edit) in self.edits.iter_mut().zip(edits) {
+            let saved=matches!(edit.source,Some(UndoEdit::Splice(_)));
+            let argument=undo::argument_splice(std::slice::from_ref(edit),edit.point-1).is_some();
+            *row=k::ses_hosting_edit_row(row.point,saved,argument).unwrap();
+        }
+    }
+
+    fn splice(&self,point:usize)->Option<usize> {
+        for (i,page) in self.edits.chunks(PAGE).enumerate() {
+            match k::ses_hosting_splice(page,point as u64).unwrap() {
+                -1=>continue,
+                0=>return None,
+                n=>return Some(i*PAGE+(n as usize-1)),
+            }
+        }
+        None
     }
 }
+
+// Exercise continuation and page boundaries in the linked test build.
+const PAGE:usize=if cfg!(test) { 17 } else { u32::MAX as usize };
