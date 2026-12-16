@@ -198,10 +198,10 @@ apple/tool/tests/navigation/painted_updates.rs,298,test,untouched,0,,navigation 
 apple/tool/tests/navigation/secure_completions.rs,287,test,untouched,0,,Shared test helper. Input replay pending.
 apple/tool/tests/navigation/viewport_work.rs,156,test,untouched,0,,navigation pending
 apple/tool/tests/navigation/wake_pair.rs,43,test,untouched,0,,navigation pending
-apple/tool/tests/navigation_forms/commands.rs,731,test,replayed,1,forms/profiles.lsrk forms/journey.lsrk,Seven original case inputs. Six sent 87 profiles. K matched the seventh fixture's missing anchor error. No device assertions.
-apple/tool/tests/navigation_forms/journey.rs,137,test,replayed,1,forms/journey.lsrk,Six reply requests with profile JSON and four Swift frame tool commands. Server and UI observations untested.
-apple/tool/tests/navigation_forms/observer.rs,64,test,replayed,1,forms/journey.lsrk,Twelve XCTest and 78 simulator requests compared. No live observers run.
-apple/tool/tests/navigation_forms/products.rs,186,test,replayed,1,forms/products.lsrk forms/replace.lsrk,30 product inputs including five supplemental calls. Compared 25 edits including source refusals. Product handles supplied by recorder.
+apple/tool/tests/navigation_forms/commands.rs,731,test,replayed,2,forms/profiles.lsrk forms/journey.lsrk,Seven original case inputs. Six sent 87 profiles. K matched the seventh fixture's missing anchor error. No device assertions.
+apple/tool/tests/navigation_forms/journey.rs,137,test,replayed,2,forms/journey.lsrk,Six reply requests with profile JSON and four Swift frame tool commands. Server and UI observations untested.
+apple/tool/tests/navigation_forms/observer.rs,64,test,replayed,2,forms/journey.lsrk,Twelve XCTest and 78 simulator requests compared. No live observers run.
+apple/tool/tests/navigation_forms/products.rs,186,test,replayed,2,forms/products.lsrk forms/replace.lsrk,30 product inputs including five supplemental calls. Compared 25 edits including source refusals. Product handles supplied by recorder.
 apple/tool/tests/navigation_phase.rs,1498,test,untouched,0,,navigation pending
 apple/tool/tests/nested_paging.rs,433,test,untouched,0,,lists pending
 apple/tool/tests/nested_paging/engine.rs,100,test,untouched,0,,lists pending
