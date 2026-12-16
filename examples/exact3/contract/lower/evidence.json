@@ -54414,6 +54414,67 @@
       "initial_guard_sha256": "e7ddf6a3a3bdd29aba27c7177cdf6a26c2f2c2e08d5130ae8a4f9cddbb063f6c",
       "initial_service_faults_sha256": "94a69d8c8aa8d40f982a75ac832be4474807395dd5a7c3eb62b9532ed56f899e",
       "fast_refused": 28
+    },
+    "atom_rows": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "94b9df2c68fc38b0af1cb983e31636bfecb487bf1ea73b5ba3ef6ca2587a8d84",
+      "tests_sha256": "bf15c459e808822221ca2f7743f3e66c09f87f5bcfa9e1b81f31fa9f324320af",
+      "seeded": 40,
+      "refused": 37,
+      "extra_refused": 3,
+      "equivalent": 0,
+      "equivalent_sites": [],
+      "timed_out": 0,
+      "guard_cases": 3,
+      "capacity_cases": 1,
+      "timeout_seconds": 40,
+      "command": "kmutate atom_rows.lsrk --max 40 --jobs 1 --timeout 40 with --fast dev Wasm direct cases followed by oracle/service_faults.py atom_rows for ten survivors. All three survivors refused on replay after adding a short parser output and foreign generation and paint IDs.",
+      "guard_refusals": [
+        [
+          23,
+          "84",
+          "result==bad",
+          "false"
+        ],
+        [
+          33,
+          "106",
+          "row.generation!=generation or row.paint!=job.style.paint",
+          "false"
+        ],
+        [
+          34,
+          "106",
+          "or",
+          "and"
+        ]
+      ],
+      "guard_sha256": "8d2790472518e126ef0332bd9442e91ab2786277f7dc4a4d0ed56a68a7504cd0",
+      "results": [
+        "3-arm parity test atom_rows_test.lsrk: 3/3 passed (Native -O3 == ASan/UBSan == Pilot) in 5211.84 ms",
+        "built suite (wasm32 freestanding, -O3, 93054 bytes, 2801.75 ms, elided=237, emitted=335, LEAN 487/830)",
+        "  wasm: suite.wasm",
+        "3 wasm tests passed",
+        "atom_rows 3 contract refusals and capacity test passed"
+      ],
+      "inputs": {
+        "shared/atom_rows.lsrk": "94b9df2c68fc38b0af1cb983e31636bfecb487bf1ea73b5ba3ef6ca2587a8d84",
+        "shared/atom_rows_test.lsrk": "bf15c459e808822221ca2f7743f3e66c09f87f5bcfa9e1b81f31fa9f324320af",
+        "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+        "oracle/atom_rows_faults.lsrk": "8d2790472518e126ef0332bd9442e91ab2786277f7dc4a4d0ed56a68a7504cd0",
+        "oracle/shared_wasm.js": "414a4d72446c3564ce67fec3960980b7b32a0f5f8df88aa792e6c1caceec7f6a",
+        "oracle/service_faults.py": "d65e5c4eb6f6ca0cf36f161d1e83befaa30424aace2c381d2a913468029ff69e",
+        "oracle/service_faults.js": "e486f3a4bf75030ed262f40b58848dd9e47b7743ee92b782a1ce93e9b3b2fe46"
+      },
+      "staged": {
+        "atom_ops.lsrk": "5fa1adce52e97e3aa2cc7231f39992cc1d08235ce08e33754ed3e9329b2c7330"
+      },
+      "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+      "sweep_sha256": "49dc3979271db6b29cacf70c6706502d29e6344e487e4be8b3b2b88776f184b9",
+      "initial_guard_sha256": "62048974484cb0530c0bfe01bc2bf5687e71ebd0684d1cdb6407f11046ab186c",
+      "initial_service_faults_sha256": "d65e5c4eb6f6ca0cf36f161d1e83befaa30424aace2c381d2a913468029ff69e",
+      "fast_refused": 30
     }
   },
   "foundation_3214567e": {

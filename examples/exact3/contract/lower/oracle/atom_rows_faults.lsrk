@@ -37,6 +37,14 @@ pub fn cl_atom_rows_capacity() -> bool:
   if cl_atom_prepare(edit job:, generation: 5, paint: 3, attr: 9, span: 42, name: b"Item", key: b"gap", value: b"3px", literal: true, edit measures:, edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice(), edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice())!=bad: return false
   if job.span!=8 or measures.len!=1 or job.style.gap!=0 or job.bytes!=3 or not arena.as_slice().eq_at(0,b"2px"): return false
   if cl_atom_measure(job:, measures:, generation: 5, handle: 1)!=none: return false
+  var foreign=job
+  foreign.style.paint=4
+  if cl_atom_measure(job: foreign, measures:, generation: 5, handle: 0)!=none: return false
+  foreign=job
+  foreign.generation=6
+  if cl_atom_measure(job: foreign, measures:, generation: 6, handle: 0)!=none: return false
+  if cl_atom_prepare(edit job:, generation: 5, paint: 3, attr: 9, span: 42, name: b"Item", key: b"gap", value: b"3px", literal: true, edit measures:, edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2), edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice())!=bad: return false
+  if job.span!=8 or measures.len!=1 or job.style.gap!=0 or job.bytes!=3: return false
   if cl_atom_color(edit job:, generation: 5, paint: 3, attr: 7, span: 8, plan: plan.as_slice(), payload: b"2px", ok: true, edit measures:, edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice()): return false
   for i in 0..<7:
     var g: u64=5
