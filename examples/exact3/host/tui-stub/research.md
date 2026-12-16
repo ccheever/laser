@@ -722,3 +722,24 @@ tables, recorded edits, commands and verdicts are unchanged. The updated
 receipts again passed the existing whole-file verifier. The original
 receipts remain in a08e0fc12f. These are reused results. The only fresh
 samples for this change are credit, inert and lifecycle.
+
+### Combined result after serve
+
+The 03:58 UTC integration tip matched aa4e82d684. All seven group
+checks, shared contracts and the joined comparison passed. The joined
+archive gained 81 approvals and 13 residual sites over the surface
+archive. The two K-only release builds matched the combined build
+without needing Rust sources. The final archive has 84 exports. The
+15 unmodified default tests exercised 63 of them through K and the
+probes covered the rest. The first independent set count failed at
+`len(set(...)) == 68`. Both helper and VM harvest probes substitute
+tui_surface_mount. The 68 substitution trials therefore cover 67
+different functions. The prior 63 trials covered 62 distinct functions.
+
+The combined count is 280 tests per arm including 141 joined cases.
+The independent tally matched 2,646 vector assertions, 22 million
+generated comparisons, all 82 cached explicit refusals, 61 sibling
+contract digests, 62 cumulative graphs and 18 controller samples.
+The three added serve implementations refused 120 of 120 fast-stage
+faults. The queue timing in serve/bench.csv includes host overhead.
+See REPORT.md for coverage and the operations that still block rung 3.
