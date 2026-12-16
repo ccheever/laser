@@ -6,6 +6,7 @@ fn main(){
     println!("{:?}",astryx::import(json,"a",&d,&v));
     let long=format!(":root{{--{}:red}}","a".repeat(260));
     for css in [":root{--background:red;--foreground:0 10% 50%;--card:#fff;--primary:#0af;--border:#ddd}",
+        ":root{--gap:10px;--radius:8px;--offset:1px}",
         ".theme-x{--radius:3px;--side:var(--radius)}:root{--radius:1px;--side:var(--radius)}",
         ":root{--radius:1px;--side:var(--radius);--primary:red;--background:blue}",
         ":root{--x:currentColor;--y:inherit;--z:color(display-p3 0 1 0);--k:color-mix(in srgb, red, blue);--m:var(--foo);--j:;--n:transparent}",&long]{

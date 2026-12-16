@@ -1,8 +1,10 @@
     pub fn drain_terminal_commands(&mut self) -> Vec<(String, Vec<exact_plan::Value>)> {
+        #[cfg(not(exact_core_no_std))]
         use crate::state::PendingHostCommand as C;
         use exact_plan::Value;
         let mut output = Vec::new();
         let selected = SELECT & exact_core_plan::HOST_COMMANDS != 0;
+        #[cfg(not(exact_core_no_std))]
         if k::ce_drain_terminal_commands(selected, 0, 0).unwrap() != 11 {
             for cmd in core::mem::take(&mut self.window.pending_host_commands) {
                 let (tag, scheme) = match &cmd {
@@ -19,28 +21,23 @@
                     C::ScrollBy(..) => (10, 0),
                     C::OpenUrl(_) => (11, 0),
                 };
-                let pair = match (
-                    k::ce_drain_terminal_commands(selected, tag, scheme).unwrap(),
-                    cmd,
-                ) {
-                    (0, _) => continue,
-                    (n @ 1..=3, _) => (
-                        "setScheme",
-                        vec![Value::str(["light", "dark", "system"][n as usize - 1])],
-                    ),
-                    (4, C::Focus(id)) => ("focus", vec![Value::str(&id)]),
-                    (5, _) => ("blur", vec![]),
-                    (6, _) => ("focus", vec![]),
-                    (7, _) => ("hideWindow", vec![]),
-                    (8, C::SetWindowOpacity(b)) => (
-                        "setWindowOpacity",
-                        vec![Value::Number(f32::from_bits(b).into())],
-                    ),
-                    (9, _) => ("exitFullscreen", vec![]),
-                    (10, C::OpenUrl(url)) => ("openURL", vec![Value::str(&url)]),
-                    _ => unreachable!(),
+                let code = k::ce_drain_terminal_commands(selected, tag, scheme).unwrap();
+                if code == 0 {
+                    continue;
+                }
+                let mut dst = [0; 16];
+                let sizes = k::ce_origin_command(code, &mut dst).unwrap();
+                let n = (sizes & 255) as usize;
+                let name = core::str::from_utf8(&dst[..n]).unwrap();
+                let arg = &dst[n..n + (sizes >> 8) as usize];
+                let args = match cmd {
+                    C::Focus(id) => vec![Value::str(&id)],
+                    C::OpenUrl(id) => vec![Value::str(&id)],
+                    C::SetWindowOpacity(b) => vec![Value::Number(f32::from_bits(b).into())],
+                    C::SetScheme(_) => vec![Value::str(core::str::from_utf8(arg).unwrap())],
+                    _ => Vec::new(),
                 };
-                output.push((pair.0.to_owned(), pair.1));
+                output.push((name.to_owned(), args));
             }
         }
         if let Some(session) = &mut self.session {

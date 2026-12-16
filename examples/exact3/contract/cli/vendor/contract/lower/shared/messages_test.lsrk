@@ -1,0 +1,52 @@
+from "types.lsrk" import ClDiagnostic
+from "messages.lsrk" import ClMessage, cl_messages_find, cl_messages_add, cl_messages_write
+
+pub fn test_cl_messages_origins() -> bool:
+  facets fuel
+  var rows: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var span: FixedArray[u32,5]=fixed_new()
+  for i in 0..<5:
+    span[i]=100+i
+  var words: FixedArray[u32,18]=fixed_new()
+  var bytes: FixedArray[u8,10]=fixed_new()
+  if not cl_messages_write(rows:, data:, generation: 1, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice()): return false
+  for i in 0..<2:
+    span[4]=120+i
+    if cl_messages_add(edit rows:, edit data:, generation: 1, origin: i+52, span: span.as_slice(), id: b"id", message: b"a\xc2\xb5")!=i: return false
+  if cl_messages_find(rows:, generation: 1, index: 0)!=52 or cl_messages_find(rows:, generation: 1, index: 1)!=53: return false
+  if cl_messages_find(rows:, generation: 1, index: 2)!=4294967295: return false
+  if cl_messages_find(rows:, generation: 2, index: 1)!=4294967295: return false
+  var short_rows: FixedArray[u32,17]=fixed_new()
+  var short_bytes: FixedArray[u8,9]=fixed_new()
+  words[0]=42
+  if cl_messages_write(rows:, data:, generation: 2, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice()): return false
+  if cl_messages_write(rows:, data:, generation: 1, edit words: short_rows.as_mut_slice(), edit bytes: bytes.as_mut_slice()): return false
+  if cl_messages_write(rows:, data:, generation: 1, edit words: words.as_mut_slice(), edit bytes: short_bytes.as_mut_slice()): return false
+  if words[0]!=42 or bytes[0]!=0: return false
+  if not cl_messages_write(rows:, data:, generation: 1, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice()): return false
+  let expected=b"ida\xc2\xb5ida\xc2\xb5"
+  for i in 0..<10:
+    if bytes[i]!=expected[i]: return false
+  for i in 0..<2:
+    let p=i*9
+    if words[p]!=i*5 or words[p+1]!=i*5+2 or words[p+2]!=i*5+2 or words[p+3]!=i*5+5: return false
+    for j in 0..<4:
+      if words[p+4+j]!=100+j: return false
+    if words[p+8]!=120+i: return false
+  return true
+
+pub fn test_cl_messages_refusal() -> bool:
+  facets fuel
+  var rows: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var span: FixedArray[u32,6]=fixed_new()
+  let none: u32=4294967295
+  if cl_messages_add(edit rows:, edit data:, generation: 3, origin: 0, span: span.as_slice().take(5), id: b"x", message: b"")!=0: return false
+  if cl_messages_add(edit rows:, edit data:, generation: 2, origin: 0, span: span.as_slice().take(5), id: b"ok", message: b"")!=none: return false
+  if cl_messages_add(edit rows:, edit data:, generation: 3, origin: 0, span: span.as_slice(), id: b"ok", message: b"")!=none: return false
+  if cl_messages_add(edit rows:, edit data:, generation: 3, origin: 0, span: span.as_slice().take(4), id: b"ok", message: b"")!=none: return false
+  if cl_messages_add(edit rows:, edit data:, generation: 3, origin: 0, span: span.as_slice().take(5), id: b"\x80", message: b"x")!=none: return false
+  if rows.len!=1 or data.len!=1 or data.at(0)!=120: return false
+  if cl_messages_add(edit rows:, edit data:, generation: 3, origin: 0, span: span.as_slice().take(5), id: b"abc", message: b"\xc2")!=none: return false
+  return rows.len==1 and data.len==1 and data.at(0)==120

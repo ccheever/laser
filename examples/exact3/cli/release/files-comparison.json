@@ -1,0 +1,46 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/migration_cases.rs @flags -L . -lstatic=manual -o migration_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/migration_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/file_checks.rs @flags -L . -lstatic=manual -o file_checks",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/file_checks",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/file_checks.rs @flags -L . -lstatic=manual -o file_checks",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/file_checks",
+      "exit": 0
+    }
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": {
+    "approved": 5775,
+    "residual": 3267,
+    "modules": 18
+  },
+  "migration_cases": 48,
+  "migration_controls": {
+    "skip": 6,
+    "replace": 6
+  }
+}

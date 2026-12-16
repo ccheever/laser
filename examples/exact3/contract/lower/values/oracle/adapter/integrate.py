@@ -10,14 +10,13 @@ def integrate(tree,work,run):
     shutil.copytree(tree,overlay,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     lower=overlay/'contract/lower/src'
     install(lower)
-    names=check_install(lower,tree)
-    print('Retained Rust target_literal refused by binding manifest',flush=True)
+    names,results=check_install(lower,tree)
+    print('Installed adapter controls',results,flush=True)
     instrument(work,names)
     run('bindings','rustc','--edition=2024','--crate-type=rlib','--crate-name','cl_ffi',
         'instrumented.rs','-O','-L','.','-l','static=values','-o','libcl_ffi.rlib',rung=3)
     flags='\x1f'.join(['-L',f'dependency={work}','--extern',f'cl_ffi={work}/libcl_ffi.rlib'])
     os.environ.update(CARGO_ENCODED_RUSTFLAGS=flags,CARGO_ENCODED_RUSTDOCFLAGS=flags,RUST_TEST_THREADS='2')
-    results={'retained_rust_target_literal':'refused'}
     for package in ['contract-lower','exact-core-eval']:
         trace=work/(package+'.trace')
         trace.unlink(missing_ok=True)

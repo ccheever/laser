@@ -1,0 +1,44 @@
+from "vendor/base/number.lsrk" import base_digits, base_integer
+from "vendor/base/text.lsrk" import base_validate
+
+// Until::Settled reports the release even after its outstanding bit is
+// cleared. Format into a bounded loan. A short loan publishes no bytes.
+@export_abi
+pub fn ses_resident_settled(ticket: u64, outstanding, held: bool, edit dst: Slice[u8]) -> u64:
+	var digits: FixedArray[u8,20]=fixed_new()
+	let n=as_u32(base_digits(bits: ticket, is_signed: false, edit dst: digits.as_mut_slice()))
+	if outstanding:
+		return ses_resident_sentence(first: b"request ", digits: digits.as_slice().take(n), last: b" outstanding", met: false, edit dst:)
+	if held:
+		return ses_resident_sentence(first: b"request ", digits: digits.as_slice().take(n), last: b" settled", met: true, edit dst:)
+	return ses_resident_sentence(first: b"no request ", digits: digits.as_slice().take(n), last: b" was released", met: false, edit dst:)
+
+fn ses_resident_sentence(first, digits, last: Slice[u8], met: bool, edit dst: Slice[u8]) -> u64:
+	let n=as_u64(first.len)+as_u64(digits.len)+as_u64(last.len)
+	if n>as_u64(dst.len): return 4294967296+n
+	for i in 0..<first.len:
+		dst[i]=first[i]
+	for i in 0..<digits.len:
+		dst[first.len+i]=digits[i]
+	let at=first.len+digits.len
+	for i in 0..<last.len:
+		dst[at+i]=last[i]
+	if met: return n
+	return 21474836480+n
+
+// StyleTrace checks numeric selectors before looking up a visible test id.
+// The two values above u32 distinguish lookup from a bad text loan.
+@export_abi
+pub fn ses_resident_selector(target: Slice[u8]) -> u64:
+	if base_validate(target)!=as_u64(target.len): return 4294967297
+	var start: u32=0
+	if target.len>=5 and target.eq_at(0,b"node "): start=5
+	var node: FixedArray[u64,1]=fixed_new()
+	if base_integer(s: target.tail(start), is_signed: false, edit dst: node.as_mut_slice())!=0: return 4294967296
+	if node[0]>4294967295: return 4294967296
+	return node[0]
+
+// A length property forces layout at the last valid recorded viewport.
+@export_abi
+pub fn ses_resident_needs_layout(property: Slice[u8]) -> bool:
+	return property.len==7 and property.eq_at(0,b"row_gap")

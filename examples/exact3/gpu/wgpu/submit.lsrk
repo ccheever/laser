@@ -1,3 +1,4 @@
+from "job_types.lsrk" import WgPipeline
 // Input tags use the device wire numbers. The driver retains the typed
 // payloads. Output low word is a platform request, high word the cursor
 // after it. A failed pass scan never publishes a partial command range.
@@ -136,3 +137,21 @@ pub fn wg_resolve_index(open: bool, first, count: u32) -> u32:
 @export_abi
 pub fn wg_fallback_time(compute, timers, active: bool) -> bool:
 	return not active and (not compute or timers)
+
+// Preserve descriptor order even when worker completions arrive out of order.
+@export_abi
+pub fn wg_pipelines(tags: Slice[u8], edit rows: Slice[WgPipeline]) -> u32:
+	requires rows.len>=tags.len
+	facets fuel
+	var n: u32=0
+	for i in 0..<tags.len:
+		if tags[i]!=8: continue
+		rows[n]=WgPipeline(command: i)
+		n+=1
+	return n
+
+@export_abi
+pub fn wg_worker_end(total, first, width: u32) -> u32:
+	requires first<=total
+	if width>=total-first: return total
+	return first+width

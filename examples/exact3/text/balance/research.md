@@ -1,7 +1,7 @@
 # Balance experiment
 
 The slice checks the exact-layout-unit fit rule at both adjacent floats.
-It passes 50 comparisons, three-arm testing and Wasm execution.
+It passes 99 comparisons, three-arm testing and Wasm execution.
 The full workspace offline build failed on an unrelated Git dependency
 (`can't checkout from https://github.com/expo/ibex3`). The reduced Cargo
 workspace compares each copied source directory with the pin before use.
@@ -16,7 +16,7 @@ memory for working storage. No production replacement claim.
 ## Integrated checkpoint
 
 The final differential replays 46 jobs including callback results, budget
-and output order. A separate native comparison checks 254,808 polls, with
+and output order. A separate native comparison checks 284,078 polls, with
 32 cancellation runs and a small-buffer retry. A repeated endpoint mutant
 initially survived because the invalid case also missed the terminal index.
 The invalid pair now ends at the right index and all 30 retained mutations fail.
@@ -54,3 +54,38 @@ K was slower in every pair. A separate allocator run measured peak
 requested live bytes above pre-call storage at 2,672 Rust and 1,760 K
 including supplied buffers, excluding stack and allocator overhead.
 No performance claim for integrated shaping follows.
+
+## Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
+
+The unedited check passed on this pin with 50 fit comparisons, 74
+selections, 254,808 polls and 30 of 82 Lean sites approved per target.
+Adding signed subnormals to the callback corpus changes which candidates
+reach the next row. The same 555 schedules now take 284,078 polls. Both
+fit arguments run through the cross product of positive and negative
+zero, both infinities, NaN and both subnormal signs. The table and prefix
+comparisons include 224 selections plus two wide skips. The public
+outputs are booleans and endpoints. The oracle compares them exactly.
+
+The trace recorded 12 calls for select and the same 12 for callback
+search, plus a call to balance_wide. The control run got the right
+result from stock Rust and failed its binding trace. The seven K tests,
+their vectors and both production files are unchanged. The retained
+kmutate samples on 378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe reject
+eight layout and 40 search edits after the earlier audit fixes.
+
+### Release smoke run on this pin
+
+The same workload gave these microseconds in Rust, K, Rust control order.
+The shared host was noisy. The medians were 7211, 12887, 7219 respectively.
+
+```
+16570 12944 7328
+7211 12861 7209
+7161 12894 7219
+7212 12881 7144
+7211 12887 7397
+7205 12850 7162
+7153 12888 7310
+```
+
+Peak requested live bytes were 2,672 for Rust and 1,760 for K.

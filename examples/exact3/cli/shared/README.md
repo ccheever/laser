@@ -50,3 +50,35 @@ For sign_bundle.lsrk use sign_bundle_tests.lsrk. The release/sign.lsrk
 sweep runs python3 -B release/oracle/sign_sample.py. Its C probe lends
 a read-only virtual region and supplies request zero. The operation
 inspects its length without accessing the region's contents.
+
+Run android_staging_tests.lsrk for the shared state. From the
+CLI root use python3 -B release/oracle/android_sample.py for
+the focused client sweep. It borrows the unchanged hash, copy,
+quote and packet functions and executes the optimized Wasm ABI.
+
+The builder_stderr_tests.lsrk importer exercises byte boundaries,
+empty lines, CRLF, truncation and short destinations. Run the client
+sweep against ./release/check.sh sample at the CLI root.
+
+Use migration_files_tests.lsrk for append and lookup. Run
+./release/check.sh sample at the CLI root for the Wasm client.
+Both zero-capacity and exact-capacity loans are legal.
+
+Use admission_sites_tests.lsrk to check insertion, capacities,
+ordering, lookup, duplicates and empty sets. Run ./admission/check.sh
+sample to mutate admission/site_map.lsrk with the Wasm client.
+
+The admission_guidance_tests.lsrk importer checks response shape,
+retry and absent guidance. Run python3 -B admission/oracle/guidance_sample.py
+at the CLI root for the client sweep. It links the same host provider
+and executes all 288 captured inputs through Wasm.
+
+The fix_file_tests.lsrk importer covers exact and short loans,
+malformed lengths and appended records. Also run python3 -B
+fix/oracle/file_name_sample.py for the full high-byte test. The
+shared sweep runs both checks, the client sweep runs the latter.
+
+fix_asked_tests.lsrk checks the pending request, exact capacity,
+unchanged state on short buffers, malformed ordinals and a closed
+list. fix/oracle/asked_sample.py also runs the Wasm client over
+the 20 scheduling examples.

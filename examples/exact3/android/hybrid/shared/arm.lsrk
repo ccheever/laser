@@ -1,0 +1,21 @@
+// Each Android clock retains at most one scheduled wake. The engine
+// construction is an opaque loan kept alive while occupied.
+pub record AhArmSlot:
+	occupied: bool
+	owner: u64
+
+pub fn ah_arm_create() -> AhArmSlot:
+	return AhArmSlot(occupied:false,owner:0)
+
+pub fn ah_arm_find(s: AhArmSlot,token: u64) -> bool:
+	return s.occupied and s.owner==token
+
+pub fn ah_arm_install(edit s: AhArmSlot,owner: u64) -> unit:
+	s.occupied=true
+	s.owner=owner
+
+pub fn ah_arm_take(edit s: AhArmSlot,token: u64) -> bool:
+	if not ah_arm_find(s:,token:): return false
+	s.occupied=false
+	s.owner=0
+	return true

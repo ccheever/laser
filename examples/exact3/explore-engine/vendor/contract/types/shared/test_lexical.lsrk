@@ -1,0 +1,77 @@
+from "lexical.lsrk" import CtResolution, ct_scope_create, ct_scope_child, ct_scope_edit, ct_scope_resolve
+
+pub fn test_ct_lexical_branch() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 19]=fixed_new()
+	var b: FixedArray[u32, 12]=fixed_new()
+	if not ct_scope_create(edit scopes: s.as_mut_slice(), generation: 5): return false
+	if not ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 5, scope: 0, position: 0, name: 0, kind: 0, index: 8, ty: 10): return false
+	if not ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 5, scope: 0, position: 1, name: 0, kind: 1, index: 9, ty: 11): return false
+	let local=ct_scope_child(edit scopes: s.as_mut_slice(), generation: 5, parent: 0, kind: 0)
+	if local!=1: return false
+	if ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 5, scope: 0, position: 0, name: 0, kind: 0, index: 0, ty: 2): return false
+	if not ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 5, scope: local, position: 0, name: 0, kind: 10, index: 3, ty: 6): return false
+	if not ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 5, scope: local, position: 0, name: 0, kind: 10, index: 4, ty: 7): return false
+	let call=ct_scope_child(edit scopes: s.as_mut_slice(), generation: 5, parent: local, kind: 2)
+	let other=ct_scope_child(edit scopes: s.as_mut_slice(), generation: 5, parent: 0, kind: 2)
+	let a=ct_scope_resolve(scopes: s.as_slice(), bindings: b.as_slice(), generation: 5, scope: call, name: 0)
+	let y=ct_scope_resolve(scopes: s.as_slice(), bindings: b.as_slice(), generation: 5, scope: other, name: 0)
+	if a.generation!=5 or a.status!=2 or a.scope!=2 or a.frame!=1 or a.kind!=10 or a.index!=4 or a.ty!=7: return false
+	if y.scope!=3 or y.frame!=0 or y.kind!=0 or y.index!=8 or y.ty!=10: return false
+	if ct_scope_child(edit scopes: s.as_mut_slice(), generation: 5, parent: 0, kind: 0)!=4294967295: return false
+	let missing=ct_scope_resolve(scopes: s.as_slice(), bindings: b.as_slice(), generation: 5, scope: call, name: 4)
+	let stale=ct_scope_resolve(scopes: s.as_slice(), bindings: b.as_slice(), generation: 6, scope: 0, name: 0)
+	return missing.status==0 and stale.status==3
+
+pub fn test_ct_lexical_regions() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 23]=fixed_new()
+	var b: FixedArray[u32, 44]=fixed_new()
+	if not ct_scope_create(edit scopes: s.as_mut_slice(), generation: 0): return false
+	for i in 0..<11:
+		if not ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 0, scope: 0, position: i, name: i, kind: i, index: 99, ty: i): return false
+	for i in 0..<4:
+		if ct_scope_child(edit scopes: s.as_mut_slice(), generation: 0, parent: i, kind: 1+i%2)!=i+1: return false
+	for i in 0..<11:
+		let value=ct_scope_resolve(scopes: s.as_slice(), bindings: b.as_slice(), generation: 0, scope: 4, name: i)
+		if value.kind!=i or value.ty!=i: return false
+		if i==7 or i==8 or i==9:
+			if value.index!=2: return false
+		else if value.index!=99: return false
+	s[19]=4
+	let bad=ct_scope_resolve(scopes: s.as_slice(), bindings: b.as_slice(), generation: 0, scope: 4, name: 0)
+	return bad.status==3
+
+pub fn test_ct_lexical_limits() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 7]=fixed_new()
+	var b: FixedArray[u32, 4]=fixed_new()
+	if ct_scope_create(edit scopes: s.as_mut_slice(), generation: 4294967295): return false
+	if not ct_scope_create(edit scopes: s.as_mut_slice(), generation: 0): return false
+	if ct_scope_child(edit scopes: s.as_mut_slice(), generation: 0, parent: 1, kind: 0)!=4294967293: return false
+	if ct_scope_child(edit scopes: s.as_mut_slice(), generation: 0, parent: 0, kind: 3)!=4294967293: return false
+	if ct_scope_child(edit scopes: s.as_mut_slice(), generation: 1, parent: 0, kind: 0)!=4294967293: return false
+	if ct_scope_child(edit scopes: s.as_mut_slice(), generation: 0, parent: 0, kind: 0)!=4294967295: return false
+	if ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 0, scope: 0, position: 1, name: 0, kind: 0, index: 0, ty: 0): return false
+	if ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 0, scope: 0, position: 0, name: 0, kind: 11, index: 0, ty: 0): return false
+	if ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 0, scope: 0, position: 0, name: 0, kind: 0, index: 0, ty: 4294967293): return false
+	if ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 0, scope: 0, position: 0, name: 4294967295, kind: 0, index: 0, ty: 0): return false
+	if not ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 0, scope: 0, position: 0, name: 0, kind: 0, index: 0, ty: 0): return false
+	if ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 0, scope: 0, position: 1, name: 0, kind: 0, index: 0, ty: 0): return false
+	s[5]=2
+	let bad=ct_scope_resolve(scopes: s.as_slice(), bindings: b.as_slice(), generation: 0, scope: 0, name: 0)
+	if bad.status!=3: return false
+	return not ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 0, scope: 0, position: 0, name: 0, kind: 0, index: 0, ty: 0)
+
+pub fn test_ct_lexical_inconsistent_directory() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 11]=fixed_new()
+	var b: FixedArray[u32, 8]=fixed_new()
+	if not ct_scope_create(edit scopes: s.as_mut_slice(), generation: 8): return false
+	let past=ct_scope_resolve(scopes: s.as_slice(), bindings: b.as_slice(), generation: 8, scope: 1, name: 0)
+	if past.status!=3: return false
+	s[2]=1
+	if ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 8, scope: 0, position: 0, name: 0, kind: 0, index: 0, ty: 0): return false
+	s[2]=3
+	let short=ct_scope_resolve(scopes: s.as_slice(), bindings: b.as_slice(), generation: 8, scope: 0, name: 0)
+	return short.status==3

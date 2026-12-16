@@ -3,6 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/ce-routes"
 mkdir -p "$TMPDIR"
+export CE_ROUTES_ENGINE="$(cd .. && pwd)"
 status=0
 for name in "$@"; do
     cmd="python3 -B oracle/mutate.py $name"

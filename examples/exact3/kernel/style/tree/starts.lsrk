@@ -1,0 +1,81 @@
+// Start selection operates on borrowed schema values. Control is the
+// declaration ordinal of ControlKind, or all ones for no control.
+// Bits 1 and 2 request a child scan. Bits 3 and 4 record its result.
+// The upper byte selects a field, button or projected button template.
+fn ks_tree_spelling(text,word: Slice[u8]) -> bool:
+	return text.len==word.len and text.eq_at(0,word)
+
+@export_abi
+fn ks_tree_start(column,kind,appearance,control: u32,semantic,role: Slice[u8],navigation: bool) -> u32:
+	var state: u32=0
+	if column==3:
+		if navigation and ks_tree_spelling(text: semantic,word: b"header"): state=1
+		if ks_tree_spelling(text: role,word: b"tablist"): state=state|2
+		if ks_tree_spelling(text: role,word: b"radiogroup"): state=state|4
+	var template: u32=0
+	if control==9:
+		template=6
+		if ks_tree_spelling(text: role,word: b"tab") or ks_tree_spelling(text: role,word: b"menuitem") or ks_tree_spelling(text: role,word: b"menuitemcheckbox") or ks_tree_spelling(text: role,word: b"menuitemradio"):
+			template=7
+	else if kind==5 and appearance!=1:
+		template=5
+	if column==3 and template!=0: template+=3
+	return state|(template<<8)
+
+// A missing child cannot be a radio. A tab list needs only one
+// qualifying tab, whereas every member of a segmented group must match.
+@export_abi
+fn ks_tree_scan(state,control: u32,role: Slice[u8],controls: bool) -> u32:
+	if (state&2)!=0 and controls and ks_tree_spelling(text: role,word: b"tab"): return (state&(~as_u32(2)))|8
+	if (state&4)!=0:
+		if control!=2: return state&(~as_u32(20))
+		return state|16
+	return state
+
+// Pass the last returned selector back in after, starting with zero.
+// No candidate borrows the style values of another candidate.
+@export_abi
+fn ks_tree_first_start(state: u32,named: bool,after: u32) -> u32:
+	if after==0 and (state&1)!=0: return 1
+	if after<2 and (state&8)!=0: return 2
+	if after<3 and (state&16)!=0: return 3
+	if after<4 and named: return 4
+	let template=state>>8
+	if after<template: return template
+	return 0
+
+@export_abi
+fn ks_tree_named(own: bool,id: u32,declared,requested: bool) -> u32:
+	if not own or id>255 or declared!=requested: return 0
+	return id+1
+
+// The top bit selects the tree's iOS cache. Other platforms use
+// immutable four-column rows. The low bits hold a one-based offset.
+@export_abi
+fn ks_tree_font_slot(id,column,count: u32) -> u32:
+	if id>=count or id>255: return 0
+	if column==1: return 0x80000001+id
+	if column==2 or column==3: return id*4+column+1
+	return id*4+1
+
+// A disabled option is still present. The absence of a value selects
+// its label, even when the text itself was missing.
+@export_abi
+fn ks_tree_option(control: u32,option,hasValue,disabled: bool) -> u32:
+	if control!=4 or not option: return 0
+	var flags: u32=1
+	if hasValue: flags=flags|2
+	if disabled: flags=flags|4
+	return flags
+
+@export_abi
+fn ks_tree_insets(local,root,safe: Slice[u32],edit result: Slice[u32]) -> bool:
+	if result.len!=4: return false
+	if local.len!=0 and local.len!=4: return false
+	if root.len!=0 and root.len!=4: return false
+	if safe.len!=4: return false
+	for i in 0..<4:
+		if local.len!=0: result[i]=local[i]
+		else if root.len!=0: result[i]=root[i]
+		else: result[i]=safe[i]
+	return true

@@ -110,10 +110,9 @@ checks keys, extracts root motion and orders markers. The adapter
 projects the resulting slots into private Clip and CurveKey objects.
 
 ab_texture_fault supplies KTX2, chain and transcode refusal messages.
-The measured differential in evidence.json covers the 1601-vector
-snapshot, identified by commit and SHA-256. File indexing, animation
-traversal, the combined model writer and texture text have additional
-focused tests. Integrated runs remain mixed. No rung 3 claim.
+The measured differential in evidence.json covers 1887 vectors at
+bf9d125b3e and a further focused run for rig storage at a5767177fe.
+The scratch adapter remains mixed. No rung 3 claim.
 
 The adapter projects fully written tag and glTF clips from ab_tag_clip
 and ab_motion_clip. ab_sprite_text, ab_layer_error, ab_tag_error and
@@ -130,4 +129,4 @@ The native adapter still keeps typed settings, sheets, private rig
 projections, public Rc and memo objects. It also produces some
 diagnostic text and drives the transitions between these passes.
 
-Scaffolding includes 2301 lines under oracle/adapter and 4951 lines directly under oracle.
+Scaffolding includes 2354 lines under oracle/adapter and 5090 lines directly under oracle.
