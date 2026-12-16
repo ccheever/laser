@@ -38,12 +38,4 @@ def control():
         print("Rung 3 failed. Identical original failures:",data["matches_stock"],flush=True)
     assert data["matches_stock"]
 
-def publish():
-    data=json.loads(Path("geometry/integration.json").read_text())
-    ev=Path("geometry/evidence.json")
-    report=json.loads(ev.read_text())
-    assert report["compiler"]==data["compiler"] and report["exact3"]==data["exact3"]
-    report["laser_version"]=data["laser_version"]
-    report["integration"]={k:data[k] for k in ("results","stock","matches_stock","rung3_passed")}
-    ev.write_text(json.dumps(report,indent=2)+"\n")
 if __name__=="__main__": control()

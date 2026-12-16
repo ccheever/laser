@@ -19,10 +19,12 @@ def exchange():
     shared.append((group/"oracle/shared/consumer.lsrk").read_text())
     for marker,check in [
         ("let used=s[2]","if not p3_gt_directory(s.as_slice().take(used)): return 401"),
-        ("if p3_geo_len(frame:, s:)!=p3_gt_word(d:, i: i+50): return 20","if not p3_gt_resolve(d:, i:, f: frame, pose: local): return 402"),
+        ("let local=GMPose(t: p3_gt_vec(d:, i: 18), q:, s: p3_gt_vec(d:, i: 25))","if not p3_gt_resolve(d:, s:, i:, f: frame, pose: local): return 402"),
         ("if best.count==0xffffffff: return 307","\tif not p3_gt_grants(best:, ranks: ranks.as_slice(), axes: axes.as_slice(), count: scan.count): return 403")]:
         assert probe.count(marker)==1
         probe=probe.replace(marker,marker+"\n\t"+check)
+    assert probe.count("let travel=p3_capsule_travel(frame: a,")==1
+    probe=probe.replace("let travel=p3_capsule_travel(frame: a,", "let travel=p3_gt_motion(f: a,")
     body=library(groups=["rotation","convex","mesh","geometry"],extra=probe)
     code="\n".join([body,*shared,probe])
     (build/"exchange.lsrk").write_text(code)

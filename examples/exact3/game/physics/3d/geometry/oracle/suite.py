@@ -33,10 +33,23 @@ def install(src):
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
+def install_query_provider(work):
+    core=work/"game/physics/core"
+    assert core.is_symlink() and core.resolve()==(game/"physics/core").resolve()
+    core.unlink()
+    shutil.copytree(game/"physics/core",core,ignore=shutil.ignore_patterns("target"))
+    path=core/"src/query/geometry.rs"
+    text=path.read_text()
+    adapter=Path("geometry/oracle/adapter/convex.rs").read_text()
+    path.write_text(text[:text.index("    pub fn rounded(")]+adapter+
+                    text[text.index("    pub fn planar("):text.index("    /// A closed convex")]+
+                    text[text.index("    fn segment("):])
+
 def suites():
     work=build/"integrated"
     if work.exists(): shutil.rmtree(work)
     copy_workspace(game,work)
+    install_query_provider(work)
     install(work/"game/physics/3d/src")
     tests={}
     for pkg in ("3d","hulls"):
@@ -64,9 +77,8 @@ def suites():
         print(name,proc.returncode,results[name]["totals"],flush=True)
         (build/"integration.json").write_text(json.dumps(data,indent=2)+"\n")
     Path("geometry/integration.json").write_bytes((build/"integration.json").read_bytes())
-    from control import control, publish
+    from control import control
     control()
-    publish()
 
 if __name__=="__main__":
     native()

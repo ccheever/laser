@@ -20,3 +20,10 @@ pose for one query at a time. The shared records need no field edits.
 
 The root gate writes combined.json, imports.json and shared evidence.
 Run it in a scratch copy if the group is restricted to its own directory.
+
+The native bridge uses the unchanged constructor prefix of the parent
+vendor/game/physics/core/query/geometry.lsrk through pc_convex. To expose
+it in the common dependency selector, add query/geometry to the core
+file list in oracle/join.py. No additional copy of the physics-core
+sources is needed. A query consumes a rounded core, a closed hull or
+an open triangle with both windings. Rust owns the typed caller.

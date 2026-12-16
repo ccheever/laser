@@ -22,7 +22,11 @@ case "${1:-integrated}" in
             mkdir -p "$P3_BUILD"
             python3 -B geometry/oracle/suite.py
             python3 -B geometry/oracle/query_controls.py
-        fi ;;
+        fi
+        if [[ -f geometry/sweep.json ]]; then
+            python3 -B geometry/oracle/mutate.py verify
+        fi
+        python3 -B geometry/oracle/publish.py "${1:-integrated}" ;;
     bench) exec python3 -B geometry/oracle/bench.py ;;
     mutate) exec python3 -B geometry/oracle/mutate.py ;;
     *) exec python3 -B oracle/group.py "$name" "$@" ;;
