@@ -30,8 +30,8 @@ or edit the Rust tests. No whole test file is claimed as replayed.
 
 ### Instruction ceiling
 
-The Update 7 pair measured 35,424,652 instructions on stock and
-35,451,147 with the K adapter for the Notes app. Both exceed the
+The Update 7 pair measured 34,623,369 instructions on stock and
+34,473,315 with the K adapter for the Notes app. Both exceed the
 unchanged 33,762,858 ceiling. In one earlier Update 6 run only stock
 exceeded the ceiling.
 These counts come from the test's minimum of its samples.
