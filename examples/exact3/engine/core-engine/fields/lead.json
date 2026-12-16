@@ -20,8 +20,8 @@
     },
     "2": {
       "lead_fields": {
-        "tests": 357,
-        "wasm_tests": 357,
+        "tests": 360,
+        "wasm_tests": 360,
         "vectors": 464,
         "refused": []
       }
