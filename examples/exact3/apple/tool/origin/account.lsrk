@@ -51,6 +51,20 @@ pub fn at_origin_record(data: Slice[u8], cuts: Slice[u32], scopes: u32, edit dst
 		prev=i
 	return at_origin_size(n:, cap: dst.len)
 
+// Provider facts stay in declaration order. The caller lends the raw
+// event tags. No host-side hover search or mask construction.
+@export_abi
+pub fn at_origin_facts(loans, events: Slice[u8], hover: u8) -> u32:
+	facets fuel
+	if loans.len!=12: return 0xffffffff
+	var facts: u32=0
+	for i in 0..<loans.len:
+		if loans[i]>1: return 0xffffffff
+		if loans[i]!=0: facts=facts|(1<<i)
+	for i in 0..<events.len:
+		if events[i]==hover: return facts|4096
+	return facts
+
 // Predicate loans in Rust evaluation order. Gesture bridge and commits
 // form one restriction, as do alerts, dialog commands and back guards.
 @export_abi
@@ -82,6 +96,11 @@ pub fn at_origin_lacking(mask: u32, edit dst: Slice[u8]) -> i64:
 	var n: u64=0
 	for i in 0..<11:
 		if (mask&(1<<i))==0: continue
+		// The upstream test helper returns static string references.
+		// In index mode, return a slice of their ROM ordinals.
+		if (mask&0x80000000)!=0:
+			n=num_byte(edit dst:, pos: n, c: i)
+			continue
 		if n!=0: n=ks_append(edit dst:, pos: n, word: b", ")
 		n=at_origin_restriction(i:, pos: n, edit dst:)
 	return at_origin_size(n:, cap: dst.len)

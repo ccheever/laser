@@ -9,31 +9,40 @@ fn facts(plan:&exact_plan::Plan)->u32 {
         exact_core_plan::dialog_commands_required(plan),exact_core_plan::back_guards_required(plan),
         selection::field_submit(plan),selection::separator_keys(plan),selection::field_handles(plan,EventKind::Key),
         selection::field_completion(plan),selection::field_policy(plan),
-        plan.handlers.iter().any(|h|h.event==EventKind::Hover),
-    ];
-    loans.into_iter().enumerate().fold(0,|mask,(i,b)|mask|((b as u32)<<i))
+    ].map(u8::from);
+    let events=plan.handlers.iter().map(|h|h.event as u8).collect::<Vec<_>>();
+    k::at_origin_facts(&loans,&events,EventKind::Hover as u8).unwrap()
 }
 
 pub(super) fn record(auth:&contract::AuthManifest,kept:&[String])->std::result::Result<String,String>{
-    let mut data=Vec::new();
-    let mut cuts=vec![0];
-    for field in [&auth.issuer,&auth.authorization_endpoint,&auth.token_endpoint,&auth.client_id,&auth.callback,&auth.secret]
-        .into_iter().chain(&auth.scopes).chain(kept) {
-        data.extend_from_slice(field.as_bytes());
+    let fields=[&auth.issuer,&auth.authorization_endpoint,&auth.token_endpoint,
+                &auth.client_id,&auth.callback,&auth.secret].into_iter().chain(&auth.scopes).chain(kept);
+    let mut cuts=Vec::with_capacity(7+auth.scopes.len()+kept.len());
+    let mut data=Vec::with_capacity(fields.clone().map(String::len).sum());
+    cuts.push(0);
+    for value in fields {
+        data.extend_from_slice(value.as_bytes());
         cuts.push(u32::try_from(data.len()).unwrap());
     }
-    let emit=|dst:&mut[u8]| k::at_origin_record(&data,&cuts,auth.scopes.len().try_into().unwrap(),dst);
-    if emit(&mut []).unwrap()==-9223372036854775806 {
+    // At most one separator per cut and one repetition of the auth name.
+    let bound=data.len().checked_add(auth.secret.len()).unwrap().checked_add(cuts.len()).unwrap();
+    let mut result=vec![0;bound.min(u32::MAX as usize)];
+    let n=k::at_origin_record(&data,&cuts,auth.scopes.len().try_into().unwrap(),&mut result).unwrap();
+    if n == -9223372036854775806 {
         return Err(k::text(|b|k::at_origin_account_message(6,0,b"",b"",b)));
     }
-    Ok(k::text(emit))
+    assert!(n>=0 && n as usize<=result.len());
+    result.truncate(n as usize);
+    Ok(String::from_utf8(result).unwrap())
 }
 
 #[cfg(test)]
 pub(super) fn unsupported(plan:&exact_plan::Plan)->Vec<&'static str>{
     let mask=k::at_origin_unsupported(facts(plan),false).unwrap();
-    let labels=["gestures, drag handles or reorder lists", "images", "vector drawings (`svg`)", "alerts, dialogs or back guards", "a field's `submit` handler", "a separator's `keydown` handler", "a field's `key` handler", "a field with both `input` and `change`", "a field other than `value` with one `input`", "a `hover` handler", "bundled `app.ibc`"];
-    (0..10).map(|i|k::text(|b|k::at_origin_lacking(mask&(1<<i),b))).filter(|s|!s.is_empty()).map(|s|labels.into_iter().find(|v|*v==s).unwrap()).collect()
+    let labels=ORIGIN_LABELS;
+    let mut rows=[0u8;11];
+    let n=k::at_origin_lacking(mask|0x80000000,&mut rows).unwrap();
+    rows[..n as usize].iter().map(|&i|labels[i as usize]).collect()
 }
 
 #[cfg(test)]
@@ -65,15 +74,17 @@ pub fn selected(dir:&Path)->std::result::Result<Option<String>,String>{
     let mut carrier=false;
     let mut state=0;
     let mut code=0;
+    let mut failure=None;
     loop {
         state=k::at_selected(state,code).unwrap();
         match state {
             0=>return Ok(None),
             1=>match contract::compile_path_ported_for_target(&dir.join("app.contract"),"ios"){
-                Err(e)=>return Err(format!("{e:?}")),
+                Err(e)=>{failure=Some(e);code=2;},
                 Ok(contract::PortCompiled::Ordinary(..))=>code=0,
                 Ok(contract::PortCompiled::Collection(c))=>{compiled=Some(c);code=1;}
             },
+            6=>return Err(format!("{:?}",failure.unwrap())),
             2=>kept=contract::kept_secret_names(dir),
             3=>manifest=Some(contract::Manifest::read(dir)),
             4=>carrier=dir.join("app.ibc").is_file(),
@@ -103,7 +114,8 @@ pub(super) fn entitle(args:&mut Vec<String>,bundle:&Path,id:&str)->Result<()>{
     let part=|op|k::text(|b|k::at_origin_entitlement(op,id.as_bytes(),xml.to_string_lossy().as_bytes(),der.to_string_lossy().as_bytes(),b));
     loop {
         let result:Result<()>=match op {
-            1=>fs::write(&xml,part(op)).map_err(|e|format!("{}: {e}",xml.display()).into()),
+            1=>fs::write(&xml,part(op)).map_err(|e|k::text(|b|
+                k::at_origin_entitlement(6,b"",xml.to_string_lossy().as_bytes(),e.to_string().as_bytes(),b)).into()),
             2=>{let parts=k::words(part(op));run(&parts[0],&parts[1..]).map(drop)},
             3=>{args.extend(k::words(part(op)));return Ok(())},
             _=>unreachable!(),

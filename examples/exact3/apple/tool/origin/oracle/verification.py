@@ -39,7 +39,7 @@ def traces(data):
     expected={
         'library':{'at_admit_ios_collection','at_origin_account_message','at_origin_assets','at_origin_auth_link',
                    'at_origin_command','at_origin_compile','at_origin_directory','at_origin_entitle','at_origin_entitlement',
-                   'at_origin_lacking','at_origin_message','at_origin_product_archive','at_origin_publish','at_origin_range',
+                   'at_origin_facts','at_origin_lacking','at_origin_message','at_origin_product_archive','at_origin_publish','at_origin_range',
                    'at_origin_record','at_origin_select','at_origin_select_in','at_origin_startup','at_origin_transport',
                    'at_origin_unsupported','at_origin_view_prefix','at_selected','at_selection_wire_origin','at_selection_wire_origin_registry','at_selection_field_policy','at_selection_field_handles','at_selection_field_submit','at_selection_field_completion','at_selection_app_drawers_requested','at_selection_alerts','at_selection_native','at_selection_separator_keys'},
         'accounts':{'at_selected','at_origin_select_in','at_origin_record','at_origin_unsupported','at_ledger_live_symbols'},

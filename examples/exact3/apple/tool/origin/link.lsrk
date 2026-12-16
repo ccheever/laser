@@ -50,6 +50,10 @@ pub fn at_origin_entitlement(part: u32, id, xml, der: Slice[u8], edit dst: Slice
 		n=ks_debug_str(edit dst:, pos: n, value: id)
 		n=ks_append(edit dst:, pos: n, word: b" is not letters, digits, `.` and `-`")
 	if part==5: n=ks_append(edit dst:, pos: 0, word: b"the bundle has no product directory")
+	if part==6:
+		n=ks_append(edit dst:, pos: 0, word: xml)
+		n=ks_append(edit dst:, pos: n, word: b": ")
+		n=ks_append(edit dst:, pos: n, word: der)
 	if part==7: n=ks_append(edit dst:, pos: 0, word: b"Keychain.entitlements")
 	if part==8: n=ks_append(edit dst:, pos: 0, word: b"Keychain.entitlements.der")
 	return at_origin_size(n:, cap: dst.len)

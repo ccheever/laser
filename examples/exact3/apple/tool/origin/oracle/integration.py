@@ -28,6 +28,11 @@ def overlay(root,work,tree):
     put(build/'origin_product.rs',src[:src.index('/// Link the Notebook')]+(adapter/'product.rs').read_text()+'\n'+test)
     src=(reference/'account_origin.rs').read_text()
     pre=src[:src.index('/// The sign-in record an account product carries')]
+    # Materialize static references required by the upstream test API.
+    # K's ROM is the only source of the text and the result order.
+    labels=re.findall(r'if i==[0-9]+: return ks_append.*word: b("[^"]+")', (root/'account.lsrk').read_text())
+    assert len(labels)==11
+    pre+='#[cfg(test)]\nconst ORIGIN_LABELS:[&str;11]=['+','.join(labels)+'];\n'
     put(build/'account_origin.rs',pre+(adapter/'account.rs').read_text()+'\n'+src[src.index('#[cfg(test)]\n#[path'):])
     if work.name=='providers': selected_inputs(root,build)
     for path in ('account_origin_tests.rs','origin_tests.rs','origin_product_tests.rs'):

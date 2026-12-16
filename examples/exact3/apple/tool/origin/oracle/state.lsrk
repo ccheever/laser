@@ -160,3 +160,20 @@ pub fn test_origin_source_order() -> bool:
 					if dst[0]!=2: return false
 				else if dst[0]!=1: return false
 	return true
+
+pub fn test_origin_provider_facts() -> bool:
+	facets fuel
+	var flags: FixedArray[u8, 12]=fixed_new()
+	if at_origin_facts(loans: b"", events: b"", hover: 2)!=0xffffffff: return false
+	if at_origin_facts(loans: flags.as_slice(), events: b"", hover: 2)!=0: return false
+	for i in 0..<12:
+		flags[i]=1
+		if at_origin_facts(loans: flags.as_slice(), events: b"abc", hover: 98)!=((1<<i)|4096): return false
+		flags[i]=0
+	flags[11]=2
+	if at_origin_facts(loans: flags.as_slice(), events: b"", hover: 2)!=0xffffffff: return false
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if at_origin_lacking(mask: 0x80000405, edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=0 or dst[1]!=2 or dst[2]!=10: return false
+	if at_origin_entitlement(part: 6, id: b"", xml: b"file", der: b"failure", edit dst: dst.as_mut_slice())!=13: return false
+	return dst.as_slice().eq_at(0,b"file: failure")

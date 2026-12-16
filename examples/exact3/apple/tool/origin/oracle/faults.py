@@ -5,6 +5,7 @@ import hashlib, json, os, re, subprocess
 changes={
     'transport':('and not account','and account'),
     'record':('var prev: u32=5','var prev: u32=4'),
+    'facts':('facts|4096','facts|2048'),
     'unsupported':('mask=mask|1024','mask=mask|512'),
     'lacking':('b", "','b"; "'),
     'at_selected':('stage<5','stage<4'),
