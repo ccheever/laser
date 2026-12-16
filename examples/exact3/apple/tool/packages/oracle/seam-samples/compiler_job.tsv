@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+compiler_job.lsrk	15	1	cached	true	refused	12	if cached: return at_packages_parts(a: b"\x09", b: b"", c: b"", edit dst:)
+compiler_job.lsrk	33	1	==	!=	refused	14	if at_packages_fields(s: host, start: 0)==MS_NONE or at_packages_fields(s: flags, start: 0)==MS_NONE: return AT_PACKAGES_INVALID
+compiler_job.lsrk	33	1	==	!=	refused	13	if at_packages_fields(s: host, start: 0)==MS_NONE or at_packages_fields(s: flags, start: 0)==MS_NONE: return AT_PACKAGES_INVALID
+compiler_job.lsrk	35	1	mode>6	true	refused	14	if mode>6: return AT_PACKAGES_INVALID
+compiler_job.lsrk	39	1	at_packages_fields(s:, start: 0)==MS_NONE	true	refused	14	if at_packages_fields(s:, start: 0)==MS_NONE: return AT_PACKAGES_INVALID

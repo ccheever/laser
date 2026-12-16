@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+sdk_store.lsrk	44	1	kind==0	false	refused	9	if kind==0:
+sdk_store.lsrk	70	1	required==AT_PACKAGES_INVALID	true	refused	8	if required==AT_PACKAGES_INVALID: return required
+sdk_store.lsrk	85	1	not	(removed)	refused	8	if not selected.push(0): return AT_PACKAGES_INVALID
+sdk_store.lsrk	108	1	next==s.len	true	refused	9	if next==s.len:
+sdk_store.lsrk	112	1	>	>=	refused	11	if mode>5: return AT_PACKAGES_INVALID

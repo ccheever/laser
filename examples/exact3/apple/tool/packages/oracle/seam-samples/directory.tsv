@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+directory.lsrk	175	1	end==0 or end>row.end or end==path+4	true	refused	15	if end==0 or end>row.end or end==path+4:
+directory.lsrk	199	1	not	(removed)	refused	15	if not paths.push(path):
+directory.lsrk	252	1	==	!=	refused	15	if e==8: return at_packages_append(edit dst:, edit n:, v: b"modules/apple escapes the app directory")
+directory.lsrk	252	1	e==8	false	refused	16	if e==8: return at_packages_append(edit dst:, edit n:, v: b"modules/apple escapes the app directory")
+directory.lsrk	397	1	==	!=	refused	15	if op==9:

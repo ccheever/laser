@@ -135,7 +135,7 @@ run the portable differential, scale, route and replay checks.
   these fixtures. The product checks can take substantially longer than
   the scoped replay.
 
-The 893 adapter lines and 3,933 other lines of check scripts, Rust
+The 990 adapter lines and 4,342 other lines of check scripts, Rust
 probes and private tests are scaffolding. These counts exclude the
 vector data, generated bindings and measured results.
 

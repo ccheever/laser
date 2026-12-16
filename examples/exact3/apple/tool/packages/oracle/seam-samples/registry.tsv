@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+registry.lsrk	23	1	<	<=	refused	7	for i in 0..<operations.len:
+registry.lsrk	59	1	p<s.len	false	refused	13	while p<s.len:
+registry.lsrk	59	1	<	<=	refused	16	while p<s.len:
+registry.lsrk	65	1	size>as_u64(dst.len)	true	refused	15	if size>as_u64(dst.len): return -as_i64(size)
+registry.lsrk	65	1	>	>=	refused	14	if size>as_u64(dst.len): return -as_i64(size)

@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+provider.lsrk	18	1	not	(removed)	refused	21	if not ms_put(edit dst:, edit n:, v: slug): return false
+provider.lsrk	18	1	not ms_put(edit dst:, edit n:, v: slug)	false	refused	16	if not ms_put(edit dst:, edit n:, v: slug): return false
+provider.lsrk	50	1	false	true	SURVIVED	43	if not ms_put(edit dst:, edit n:, v: b"  case \""): return false
+provider.lsrk	72	1	false	true	SURVIVED	39	if dst.len<6: return false
+provider.lsrk	77	1	not ms_put(edit dst:, edit n:, v: b"Provider() -> ExactModule.Type { ")	true	refused	16	if not ms_put(edit dst:, edit n:, v: b"Provider() -> ExactModule.Type { "): return false

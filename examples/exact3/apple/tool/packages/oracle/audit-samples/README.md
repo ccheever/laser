@@ -1,5 +1,8 @@
 # Audit sweeps
 
+The subsequent shared-loan run is documented in ../seam-samples/README.md.
+The manifest for this earlier audit is previous.json.
+
 Run `./oracle/sweep.sh reuse layout directory interfaces routes schema sdk provider requested`
 with the lane compiler and Cargo target directory set. Run only the affected
 files after changes. Each file uses five faults with seed 1024 and one
