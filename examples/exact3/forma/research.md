@@ -945,7 +945,7 @@ newest kept export with the digest wins before a fresh export. The
 headerless case considers only matching context names and refuses
 two different digests even when the same one occurs more than once.
 
-The public Rust example wrote 5,470 bytes of DTCG. Changing the ink
+The public Rust example wrote 5,474 bytes of DTCG. Changing the ink
 colour produced the same SetToken with an explicit, kept or fresh
 baseline. Ordinary DTCG and Pen produced AddToken for ui.pad and
 p.fill respectively. Each had one source value, one mapped and none
