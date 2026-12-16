@@ -10,3 +10,33 @@ body=Path('oracle/env.rs').read_text()
 for name in ('define_args_are_mode_specific_sorted_json_literals','public_env_bounds_and_replacement_are_atomic','seeded_public_env_refuses_reserved_bare_process_and_invalid_keys'):
     body+=extract('tests/seeded.rs' if name.startswith('seeded') else 'src/tests.rs',name)
 (tmp/'env.rs').write_text('use exact_js_ts_build as reference;\n'+body)
+import re
+common=body[body.index('use std::sync'):body.index('#[derive(Default)]')]
+admit=(root/'src/admit.rs').read_text()
+private=admit[admit.index('fn malformed_map'):admit.index('pub fn admit_bundle_with_origins')]
+private+=extract('src/lib.rs','node_module_pkg')
+cases=''
+for name in ['simple_sourcemap','encode_vlq','assert_admit_cost_law','synth_two_origin_bundle','seeded_excess_per_line_admit',
+             'seeded_admission_bypass_is_refused','seeded_unmapped_code_between_dependency_lines_stays_strict',
+             'seeded_malformed_source_map_refuses','seeded_intl_witnesses_are_references',
+             'seeded_origin_attribution_separates_app_and_node_modules','seeded_authored_strings_cannot_spoof_origin_or_intl',
+             'seeded_w10_linear_admission_cost_law_and_excess_work_refused',
+             'seeded_post_tree_shake_env_branch_admitted_while_bare_process_refused']:
+    cases+=extract('tests/seeded.rs',name)
+cases+=extract('src/admit_tests.rs','admission_refusal_maps_back_to_source_location_and_hints_dynamic_indexing').replace('super::','')
+(tmp/'maps.rs').write_text(common+private+cases+Path('oracle/maps.rs').read_text()+'\nfn main(){map_cases()}\n')
+helpers=extract('src/lib.rs','node_module_pkg')+extract('src/lib.rs','sha256_hex')
+helpers+=extract('src/check.rs','byte_column')+extract('src/admit.rs','is_intl_member_method')
+for name in ['normalize_relative','types_package_name','split_package_specifier','strip_query_and_fragment','is_reserved_top_level']:
+    helpers+=extract('src/snapshot.rs',name)
+(tmp/'rules.rs').write_text(common[common.index('fn literal'):]+helpers+Path('oracle/rules.rs').read_text())
+local=(root/'src/local.rs').read_text()
+stage=local[local.index('    let mut text ='):local.index('    fs::write(stage.join(format!')].replace('        fs::write(stage.join(BRIDGE), BRIDGE_TS)?;', '')
+stage='fn stage(schema:&ModuleSchema,id:&str,runtime:bool)->String {\n'+stage+'    text\n}\n'
+stage+=local[local.index('fn fields('):local.index('// This module lives')]
+codec=(root/'src/local/bytes.rs').read_text().replace('use exact_module_schema::{FieldDecl, ModuleSchema, TypeRef};','use super::{FieldDecl,ModuleSchema,TypeRef};')
+loan=Path('oracle/adapter/schema.rs').read_text().split('        let mut buf =')[0]
+loan=loan[:loan.index('    fn generate(')]+'    fn pack(schema:&ModuleSchema)->Self {\n'+loan[loan.index('        let mut view ='):]+'        view\n    }\n}\n'
+(tmp/'local.rs').write_text(common[common.index('fn literal'):]+Path('oracle/local.rs').read_text()+loan+stage+'mod bytes {\n'+codec+'\n}\n')
+for name in ('flows','direct'):
+    (tmp/(name+'.rs')).write_text(common[common.index('fn literal'):]+Path('oracle/'+name+'.rs').read_text())

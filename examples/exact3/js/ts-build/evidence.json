@@ -14,6 +14,36 @@
       "approved": 509,
       "residual": 407,
       "node": 3
+    },
+    "sourcemapnative64": {
+      "command": "laser build sourcemap.lsrk --lean --release --target=native64 --emit-abi abi",
+      "approved": 859,
+      "residual": 573
+    },
+    "sourcemapwasm32": {
+      "command": "laser build sourcemap.lsrk --lean --release --target=wasm32",
+      "approved": 859,
+      "residual": 573
+    },
+    "admissionnative64": {
+      "command": "laser build admission.lsrk --lean --release --target=native64 --emit-abi abi",
+      "approved": 714,
+      "residual": 384
+    },
+    "admissionwasm32": {
+      "command": "laser build admission.lsrk --lean --release --target=wasm32",
+      "approved": 714,
+      "residual": 384
+    },
+    "localnative64": {
+      "command": "laser build local.lsrk --lean --release --target=native64 --emit-abi abi",
+      "approved": 192,
+      "residual": 111
+    },
+    "localwasm32": {
+      "command": "laser build local.lsrk --lean --release --target=wasm32",
+      "approved": 192,
+      "residual": 111
     }
   },
   "rung2": {
@@ -32,7 +62,67 @@
     "mutation": {
       "change": "key.len>128 to >=128",
       "failed": 3
+    },
+    "additional": {
+      "command": "laser test maps.lsrk rules.lsrk requests.lsrk --json",
+      "passed": 128,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cases": {
+        "maps.lsrk": 72,
+        "rules.lsrk": 53,
+        "requests.lsrk": 3
+      }
+    },
+    "bindings": {
+      "command": "laser test bindings.lsrk --json",
+      "passed": 5
     }
   },
-  "rung3": "not run"
+  "rung3": "not run",
+  "mixed": {
+    "exact-js-ts-build": {
+      "command": "cargo test --offline --locked -p exact-js-ts-build -- --nocapture",
+      "exit": 0,
+      "passed": 47,
+      "failed": 0,
+      "ignored": 0,
+      "skip_messages": 16,
+      "calls": {
+        "ts_add": 45,
+        "ts_admission": 28,
+        "ts_column": 1,
+        "ts_define": 13,
+        "ts_digest": 14,
+        "ts_env_error": 19,
+        "ts_insert": 26,
+        "ts_intl": 11,
+        "ts_key": 12,
+        "ts_map": 33,
+        "ts_normal": 17,
+        "ts_normalize": 107,
+        "ts_package": 5,
+        "ts_reserved": 374,
+        "ts_schedule": 15,
+        "ts_small": 15,
+        "ts_spec": 17,
+        "ts_split": 5,
+        "ts_strip": 25,
+        "ts_tools": 86,
+        "ts_types": 5
+      }
+    },
+    "first_adapter_only": {
+      "command": "cargo test --offline --locked -p exact-engine-js-carrier -- --nocapture",
+      "exit": 101,
+      "passed": 1,
+      "failed": 2,
+      "ignored": 0,
+      "skip_messages": 0,
+      "calls": {}
+    }
+  }
 }

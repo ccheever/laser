@@ -30,19 +30,24 @@ def overlay():
     abi=tmp/'abi'
     objects=[]
     for c in sorted(abi.glob('*.c')):
-        subprocess.run(['clang','-std=c11','-O3','-ffp-contract=off','-c',c,'-o',c.with_suffix('.o')],check=True)
+        flags=[]
+        if c.stem=='admit':
+            names=set(re.findall(r'\blaser_base_[a-zA-Z_0-9]+',c.with_suffix('.h').read_text()))
+            flags=['-D'+n+'=admit_private_'+n for n in sorted(names)]
+        subprocess.run(['clang',*flags,'-std=c11','-O3','-ffp-contract=off','-c',c,'-o',c.with_suffix('.o')],check=True)
         objects.append(c.with_suffix('.o'))
     subprocess.run(['ar','rcs',tmp/'libtsbuild.a',*objects],check=True)
     (ffi/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(tmp)+'");println!("cargo:rustc-link-lib=static=tsbuild");}\n')
     library=''
     for file in sorted(abi.glob('*.rs')):
         code=file.read_text()
-        if 'pub fn ts_' not in code: continue
+        if 'pub fn ts_' not in code and file.stem!='codec': continue
         # Record completed calls at the generated safe boundary for the audit.
         code=re.sub(r'(pub fn (ts_\w+)\([^\n]+\{\n)',r'\1    eprintln!("TS_K_CALL \2");\n',code)
         library+='pub mod '+file.stem+' {\n'+code+'}\n'
     (ffi/'lib.rs').write_text(library)
-    shutil.copy(root/'oracle/adapter/define.rs',src/'define.rs')
+    from patch import patch
+    patch(src)
     for path in ['src/tests.rs','src/admit_tests.rs','tests/seeded.rs','tests/graph.rs','tests/corpus.rs']:
         assert (src.parent/path).read_bytes()==(rust/'js/ts-build'/path).read_bytes()
 

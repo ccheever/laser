@@ -1,0 +1,112 @@
+"""Route individual bodies in a disposable copy. Never rewrite test inputs."""
+from pathlib import Path
+
+def body(s,signature,replacement):
+    start=s.index(signature)
+    prefix=s[:s.index('{',start)+1]
+    indent=s[s.rfind('\n',0,start)+1:start]
+    assert not indent.strip()
+    return prefix+'\n'+replacement+s[s.index('\n'+indent+'}',len(prefix)):]
+
+def patch(src):
+    here=Path(__file__).parent
+    for name in ['define','collected']:
+        (src/(name+'.rs')).write_bytes((here/(name+'.rs')).read_bytes())
+    p=src/'admit.rs'
+    s=p.read_text()
+    p.write_text((here/'admit.rs').read_text()+s[s.index('use oxc_allocator'):s.index('use serde::Deserialize')]+'use std::ops::Range;\n'+s[s.index('struct IntlVisitor'):])
+    p=src/'lib.rs'
+    s=p.read_text()
+    s=body(s,'fn node_module_pkg(','''    let row=ts_k_ffi::policy::ffi::ts_package(path.as_bytes()).unwrap();
+    (row!=0).then(||format!("node_modules/{}",&path[(row>>32) as usize..row as u32 as usize]))''')
+    s=body(s,'fn sha256_hex(','''    let mut out=[0;64];
+    assert_eq!(ts_k_ffi::policy::ffi::ts_digest(bytes,&mut out).unwrap(),64);
+    String::from_utf8(out.to_vec()).unwrap()''')
+    s=s.replace('let mut hash = Sha256::new();\n    std::io::copy(&mut fs::File::open(binary)?, &mut hash)?;', 'let sha256=sha256_hex(&fs::read(binary)?);').replace('sha256: format!("{:x}", hash.finalize()),','sha256,').replace('use sha2::{Digest, Sha256};','')
+    s=body(s,'pub fn resolve()',r'''        let mut op=0;
+        let mut found=false;
+        let mut dir=PathBuf::new();
+        let rel=Path::new("exact/ts-tools").join(TOOLS_CACHE_SUBDIR);
+        loop {
+            op=ts_k_ffi::policy::ffi::ts_tools(op,found).unwrap();
+            if op==6 {return Self::resolve_in(&dir)}
+            if op==10 {return Err(missing_tools("no cache directory"))}
+            if op==5 {found=dir.is_dir();continue}
+            let key=[TOOLS_DIR_ENV,"XDG_CACHE_HOME","HOME","USERPROFILE"][(op-1) as usize];
+            let value=env::var(key).unwrap_or_default();
+            found=!value.is_empty();
+            dir=PathBuf::from(value);
+            if op>=3 {dir.push(".cache")}
+            if op>=2 {dir.push(&rel)}
+        }''')
+    s=body(s,'pub fn resolve_in(',r'''        let mut op=6;
+        let mut bundler=PathBuf::new();
+        loop{
+            let name=["bin/esbuild","lib/tsc","bin/tsc"][(op-6) as usize];
+            let path=dir.join(name).with_extension(env::consts::EXE_EXTENSION).canonicalize().ok().filter(|p|p.is_file());
+            op=ts_k_ffi::policy::ffi::ts_tools(op,path.is_some()).unwrap();
+            match op {
+                7=>bundler=path.unwrap(),
+                8=>(),
+                9=>return Ok(Self{bundler,checker:path.unwrap()}),
+                _=>return Err(missing_tools(&format!("missing {} under {}",if op==11 {"bin/esbuild"}else{"lib/tsc or bin/tsc"},dir.display())))
+            }
+        }''')
+    p.write_text(s)
+    p=src/'check.rs'
+    s=body(p.read_text(),'fn byte_column(','''    ts_k_ffi::policy::ffi::ts_column(row.as_bytes(),utf16_column).unwrap()''')
+    s=s[:s.index('    if small {')]+'''    let flags=ts_k_ffi::policy::ffi::ts_schedule(small,
+        std::thread::available_parallelism().map_or(0,|n|n.get() as u32),
+        std::env::var_os("GOMAXPROCS").is_some(),std::env::var_os("GOGC").is_some(),
+        std::env::var_os("GOMEMLIMIT").is_some()).unwrap();
+    if flags&1!=0 {command.env("GOMAXPROCS","4");}
+    if flags&2!=0 {command.env("GOGC","1000").env("GOMEMLIMIT","128MiB");}
+'''+s[s.index('    let out = output('):]
+    p.write_text(s)
+    p=src/'local.rs'
+    s=body(p.read_text(),'pub(super) fn binding(','''    ts_k_ffi::policy::ffi::ts_binding(path.as_bytes()).unwrap()''')
+    s=s.replace('mod bytes;', (here/'schema.rs').read_text()).replace('use std::fmt::Write;','')
+    s=s[:s.index('    let mut text =')]+'''    if runtime { fs::write(stage.join(BRIDGE), BRIDGE_TS)?; }
+    let text=SchemaLoan::generate(&schema,id,runtime);
+'''+s[s.index('    fs::write(stage.join(format!'):s.index('fn fields(')]+s[s.index('// This module lives'):]
+    p.write_text(s)
+    p=src/'snapshot.rs'
+    s=body(p.read_text(),'pub(super) fn account(','''        self.bytes=k::ts_add(self.bytes, bytes as u64).unwrap();''')
+    s=body(s,'pub(super) fn small(','''        k::ts_small(self.bytes,declarations as u64,harness as u64,self.expands_types).unwrap()''')
+    s=s.replace('self.work.bytes.saturating_add(copied)','k::ts_add(self.work.bytes,copied).unwrap()')
+    s=body(s,'fn is_reserved_top_level(','''    k::ts_reserved(rel.as_os_str().as_encoded_bytes()).unwrap()''')
+    s=body(s,'fn normalize_relative(','''    use std::os::unix::ffi::OsStringExt;
+    let bytes=path.as_os_str().as_encoded_bytes();
+    let mut dst=vec![0;bytes.len()];
+    let n=k::ts_normalize(bytes,&mut dst).unwrap();
+    dst.truncate(n.try_into().ok()?);
+    Some(std::ffi::OsString::from_vec(dst).into())''')
+    s=body(s,'fn strip_query_and_fragment(','''    &spec[..k::ts_strip(spec.as_bytes()).unwrap() as usize]''')
+    s=body(s,'fn split_package_specifier(','''    let n=k::ts_split(spec.as_bytes()).unwrap() as usize;
+    (&spec[..n],if n==0 && spec.starts_with('@'){None}else{spec.get(n+1..).filter(|s|!s.is_empty())})''')
+    s=body(s,'fn types_package_name(','''    let mut dst=vec![0;2*pkg_name.len()];
+    let n=k::ts_types(pkg_name.as_bytes(),&mut dst).unwrap();
+    dst.truncate(usize::try_from(n).unwrap());
+    String::from_utf8(dst).unwrap()''')
+    s=s[:s.index('                if spec.is_empty()')]+'''                match k::ts_spec(spec.as_bytes()).unwrap() {
+                    0=>continue,
+                    1=>*self.locals.entry(spec.clone()).or_default() |= refs.runtime_locals.contains(&spec),
+                    2=>self.resolve_relative(dir,&spec)?,
+                    3=>self.resolve_package_import(dir,&spec)?,
+                    4=>self.resolve_bare_specifier(dir,&spec,false)?,
+                    _=>unreachable!(),
+                }
+'''+s[s.index('            }\n        }\n        Ok(())',s.index('                if spec.is_empty()')):]
+    s=s.replace('if relative\n        .components()\n        .all(|part| matches!(part, Component::Normal(_)))','if k::ts_normal(path.as_bytes(),false).unwrap()')
+    p.write_text('use ts_k_ffi::policy::ffi as k;\n'+s)
+    p=src/'main.rs'
+    s=body(p.read_text(),'fn encode_hex(','''    let mut out=vec![0;bytes.len()*2];
+    assert_eq!(ts_k_ffi::codec::ffi::base_hex(bytes,&mut out).unwrap() as usize,out.len());
+    String::from_utf8(out).unwrap()''')
+    s=s[:s.index('    if request.skip_typecheck')]+'''    let mode=match ts_k_ffi::policy::ffi::ts_mode(request.dev,request.skip_typecheck).unwrap(){
+        0=>BuildMode::Release,
+        n @ (1|2)=>BuildMode::Development{skip_typecheck:n==2},
+        _=>return Err("skipping type checking requires a development build".into()),
+    };
+'''+s[s.index('    let result ='):]
+    p.write_text(s)

@@ -1,0 +1,34 @@
+"""Run committed replay cases as wasm exports for the per-file sweep."""
+from pathlib import Path
+import os,re,subprocess,tempfile,sys,shutil
+from replay import prepare
+
+with tempfile.TemporaryDirectory() as work:
+    d=Path(work)
+    prepare(d)
+    test={'define':'vectors','origins':'maps','policy':'rules','local':'bindings','admission':'flows','sourcemap':'direct'}[sys.argv[1]]
+    if test!='vectors': shutil.copy('oracle/'+test+'.lsrk',d)
+    p=d/(test+'.lsrk')
+    src=p.read_text()
+    if test=='maps': src+=Path('oracle/offsets.lsrk').read_text()
+    if test=='rules':
+        more=Path('oracle/requests.lsrk').read_text().split('\n',1)
+        src=src.replace('import ts_normalize','import '+more[0].split('import ')[1]+', ts_normalize')+'\n'+more[1]
+    if test=='flows':
+        from prepare import sources
+        sources(d)
+    names=re.findall(r'fn (test_\w+)\(',src)
+    assert names
+    p.write_text(src.replace('fn test_','@export_abi\npub fn test_'))
+    subprocess.run([os.environ['LASER'],'build',p.name,'--lean','--target=wasm32','--release'],cwd=d,check=True,stdout=subprocess.DEVNULL)
+    subprocess.run(['node','-e','''
+const e=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync(process.argv[1]))).exports
+const p=e.__heap_base.value
+e.memory.grow(1)
+const bytes=new Uint8Array(e.memory.buffer)
+for (const name of process.argv.slice(2)){
+  bytes[p]=0
+  if (e['laser_'+name](p)!==0 || bytes[p]!==1) throw Error(name)
+}
+''',test+'.wasm',*names],cwd=d,check=True,timeout=15)
+    print(len(names))

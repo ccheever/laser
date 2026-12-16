@@ -1,6 +1,7 @@
 from pathlib import Path
 import os,platform,re,subprocess,json,sys,shutil,hashlib
 from replay import prepare,replay
+from verify import verify,suite
 env=os.environ
 root=Path.cwd()
 rust=Path(env['RUST_TREE']).resolve()
@@ -12,8 +13,9 @@ def run(*cmd,cwd=d):
 def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 def reference():
-    cmd='cargo test --offline --locked -p exact-js-ts-build --no-run --message-format=json'
+    cmd='cargo build --offline --locked -p exact-js-ts-build --lib --message-format=json'
     output=run(*cmd.split(),cwd=rust)
+    (d/'cargo.jsonl').write_text(output)
     paths=set()
     libs={}
     for line in output.splitlines():
@@ -27,19 +29,23 @@ def reference():
                 paths.add(path.parent)
                 libs[row['target']['name']]=path
     run(sys.executable,'oracle/harvest.py',cwd=root)
-    args=['rustc','--edition=2021','env.rs','-o','harvest']
-    for name in ['exact_js_ts_build','serde_json']:
+    args=[]
+    for name in ['exact_js_ts_build','serde_json','serde','sha2','exact_js_admit','exact_js_prelude','exact_module_schema']:
         args+=['--extern',name+'='+str(libs[name])]
     args+=['-Ldependency='+str(p) for p in sorted(paths)]
     if 'bench' in sys.argv:
         from bench import bench
-        bench(d,rust,args[5:])
+        bench(d,rust,args)
         sys.exit(0)
-    run(*args)
-    out=run('./harvest')
-    (d/'answers.lsrk').write_text(out)
-    assert out==Path('oracle/env.lsrk').read_text(), 'Rust vectors changed'
-    return dict(command=cmd+' && rustc env.rs && ./harvest',vectors=out.count('fn test_'),sha256=digest(d/'answers.lsrk'))
+    cases={}
+    for module,name in [('env','env'),('maps','maps'),('rules','rules'),('local','bindings')]:
+        run('rustc','--edition=2021',module+'.rs','-o','harvest',*args)
+        out=run('./harvest')
+        tmp=d/(name+'.answers')
+        tmp.write_text(out)
+        assert out==Path('oracle/'+name+'.lsrk').read_text(), name+' Rust vectors changed'
+        cases[name]=dict(vectors=out.count('fn test_'),sha256=digest(tmp))
+    return dict(command=cmd+' then rustc --edition=2021 for each oracle and ./harvest',cases=cases)
 def build():
     base=Path('../../base/snapshot/007')
     for f in Path('vendor/base/007').glob('*.lsrk'):
@@ -64,10 +70,13 @@ def check():
     evidence={'K_PIN':env['K_PIN'],'EXACT3_PIN':env['EXACT3_PIN'],'rustc':run('rustc','--version').strip(),'host':platform.system()+' '+platform.machine()}
     evidence['rung1']=build()
     if 'bench' in sys.argv: reference()
+    evidence['rung1'].update(verify(d))
+    others=suite(d)
     report=replay(d)
     print('Passed',report['passed'],flush=True)
     if 'k' in sys.argv: return
     two=dict(command='laser test vectors.lsrk --json',passed=report['passed'],arms=report['arms'])
+    two['additional']=others
     two['reference']=reference()
     src=d/'define.lsrk'
     original=src.read_text()
