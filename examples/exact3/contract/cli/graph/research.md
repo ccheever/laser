@@ -352,4 +352,3 @@ filesystem, project-wide compiler cost and peak RSS remain open.
 The repeated Rust sample can benefit from warmer data. These results
 are section baselines. No integrated speed claim or recommendation
 to switch the implementation follows.
-

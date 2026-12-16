@@ -1,0 +1,13 @@
+// Compile this captured source. Return the first refusal ID.
+// Pass false to copy the input. Pass true for the expected observation.
+pub fn cli_graph_repro_locals(expected: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let input=b"component App\n  state s = 0\n  action go(p: number)\n    let s = 1\n  view\n    text \"a\"\n"
+	let answer=b"type-let-shadow"
+	if expected:
+		if dst.len<answer.len: return -1
+		for i in 0..<answer.len: dst[i]=answer[i]
+		return as_i64(answer.len)
+	if dst.len<input.len: return -1
+	for i in 0..<input.len: dst[i]=input[i]
+	return as_i64(input.len)

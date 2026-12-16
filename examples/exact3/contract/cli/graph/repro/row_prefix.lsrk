@@ -1,0 +1,5 @@
+record Row:
+	x: u32
+
+fn prefix(rows: Slice[Row]) -> u32:
+	return rows.take(0).len
