@@ -211,12 +211,21 @@ reference. No installed Rust file is edited.
   runs three-arm replay, exercises the persistent native owner, runs
   all 372 lead Wasm tests in Node, seeds source faults, compares a
   million wire inputs and challenges the adapter one call at a time.
+  The driver separately omits the call, alters its result after a real
+  completion and discards that alteration by forwarding the original
+  stock-matching answer. Check the vectors, exit or observed host
+  operations. A completion trace alone cannot pass the comparison.
 * `./check.sh` also runs the full stock and adapted default Cargo suites
   for exact-apple-session and exact-apple-origin with the available adapters in
   one image. It continues through landed group checks if a suite fails.
   [Combined evidence](combined-evidence.json) records each exit, the
   native link, import test and coverage totals. The lead run writes
-  [evidence.json](evidence.json) and exits nonzero on failure. At the
+  [evidence.json](evidence.json) and preserves the Cargo exit codes.
+  The outer command reports comparison status separately. Matching stock
+  failures require the same failed test names, target counts, messages
+  and compiler diagnostics in the two trees. A matching failure still
+  blocks rung 3. Missing evidence or any additional failure fails the
+  comparison. At the
   pin, two Swift source-contract tests fail in both trees. The full log
   files are stock.log and adapted.log under CARGO_TARGET_DIR/apple-check.
 * The same command runs the native gesture profile with all nine groups
@@ -235,10 +244,10 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 1,959 Python lines, 331 Rust vector lines,
+The root harness comprises 2,085 Python lines, 331 Rust vector lines,
 58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
-lines, 267 Rust adapter and projection lines, 142 private K test lines,
+lines, 271 Rust adapter and projection lines, 142 private K test lines,
 631 shared K test lines and 46 K storage comparison lines,
 11 Node lines and nine shell lines. The session provider clients add 17 Rust and 32 K test lines.
 The window suite has 325 Python, 71 Rust driver, 61 Rust adapter and 26 K

@@ -2,7 +2,7 @@
 import csv, json, os, shutil, subprocess, sys
 from collections import Counter
 from pathlib import Path
-import records, seams, storage, session_providers
+import baseline, records, seams, storage, session_providers
 
 root=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -118,11 +118,15 @@ def run_group(name):
         (work/name).mkdir(exist_ok=True)
         args=['bash','./check.sh',*(['build'] if group_build else [])]
         before=archives()
+    receipt=cwd/'evidence.json'
+    previous=receipt.stat().st_mtime_ns if receipt.exists() else None
     print('Checking',name,flush=True)
     result=subprocess.run(args,cwd=cwd,env=env)
     state.update(command=' '.join(['python3',*args[1:]] if name=='lead' else args),exit=result.returncode)
     if not mode:
-        data=json.loads((cwd/'evidence.json').read_text())
+        if not receipt.is_file() or previous==receipt.stat().st_mtime_ns:
+            raise RuntimeError(f'{name} did not publish a fresh report')
+        data=json.loads(receipt.read_text())
         compiler=data.get('compiler_pin') if name=='gestures' else data.get('compiler')
         assert compiler==report['compiler'] and data['rust_pin']==report['rust_pin'], name
         state['verified_pin']=compiler
@@ -245,9 +249,11 @@ def main():
     if compiler_identity()!=report['compiler_identity']:
         raise RuntimeError('compiler changed during the Apple run')
     report['failed']=sorted(set(failed))
+    status=int(bool(failed)) if mode else baseline.classify(report,root)
     dest=work/'combined-evidence.json' if mode else root/'combined-evidence.json'
     dest.write_text(json.dumps(report,indent=2)+'\n')
     print('Joined',len(libraries),'archives. Failed:',report['failed'],flush=True)
-    return int(bool(failed))
+    if not mode: print('Comparison:', report['comparison'],flush=True)
+    return status
 
 if __name__=='__main__': sys.exit(main())

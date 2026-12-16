@@ -59,7 +59,10 @@ impl Registry {
             match op {
                 0 => return,
                 1 => engine.set_border_grid(self.border_grid.unwrap()),
-                2 => engine.set_row_pairs(self.row_pairs),
+                2 => {
+                    engine.set_row_pairs(self.row_pairs);
+                    if std::env::var_os("APPLE_TRACE").is_some() { eprintln!("Effect:set_row_pairs"); }
+                },
                 #[cfg(all(target_vendor="apple", not(exact_core_no_std)))]
                 3 => self.settings.unwrap()(engine),
                 _ => unreachable!(),

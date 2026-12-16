@@ -31,5 +31,6 @@ pub unsafe extern "C" fn exact_revision_rows(
 pub unsafe extern "C" fn exact_revision_release(raw: *mut c_void) {
     if k::apple_revision_release(!raw.is_null()).unwrap() == 2 {
         drop(Box::from_raw(raw.cast::<Revision>()));
+        if std::env::var_os("APPLE_TRACE").is_some() { eprintln!("Effect:drop_revision"); }
     }
 }
