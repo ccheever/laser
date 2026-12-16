@@ -306,3 +306,162 @@ and `--ignored --only power`. Both printed `pacing: 0 failures`. The
 isolated link delivered 600 frames in 7.717 s at full cadence and in
 9.983 s at half cadence. The idle probe observed zero updates in the next
 second. No isolated result replaces the full window failure.
+
+## Update 7 baseline before the action changes
+
+The initial full run used compiler 3214567e49a7 and Exact3 fa6a2bcc0b30.
+It passed 97 three-arm tests over 542 observations and private cases,
+44 deliberate faults, the unchanged mutation records and their targeted
+controls, 247 Metal tests and 60 painter tests. It approved 640 of
+1,129 joined Lean sites with 216 ABI exports. All 25 named cases, the
+snapshot probe, 12 early-return and three answer controls ran. The
+unchanged live command exited 1. Its other teardown checks passed.
+
+```text
+cycles lost device: 200; threads 8 after the first, 22 at the end; device bytes 2768896, 2768896
+FAIL events: lost device: 14 threads outlived their cycles
+pacing: 1 failures
+```
+
+## Moving values and effects into K
+
+The surface overlay now passes GmSurfacesSettings directly through
+read, apply and rollback. K supplies six selectors and numeric operands
+for a native exception scope. Device and colour-space references and
+the CGSize argument stay live in that scope. Registration initializes
+one GmSignal. Delivery checks the ticket before writing the submission,
+drawable, time bits and failure flag into GmPresented. Both consumers
+read the returned row. The SDK closure owns the dynamic ticket, and
+the shared pacing deque still owns a failed SDK result. A K value loan
+ends before that deque's other reader can access it.
+
+Window removal consumes the installed bit in GmSurfacesWindow once.
+K chooses inline or posted release, converter creation and both handle
+diagnostic templates. The foreign raw-window-handle Debug and Display
+implementations still produce their own strings. Host recovery lends
+a single GmSurfacesReservations record to K, with counts wider than
+32 bits. K renders the two three-word identities and the mismatch
+dimensions as decimal bytes. Numeric output is sized before allocation.
+The rollback and handle paths interleave K literals with untouched
+native strings. No variable-length native error is cast to a u32.
+The largest literal fits the fixed fragment buffer. No floating point
+min or max is involved. Size equality uses the pinned equality predicate.
+The reservation count is bounded by the number of live Rc allocations.
+The suite does not establish behavior for unreachable fabricated
+counts under all overflow-check settings.
+
+During development the compiler diagnosed ``expected expression; found `out` `` in the link probe. Both the tests and the graph now use `dst`.
+The first Rust text extraction also retained an extra closing delimiter
+from the enclosing Err. The extraction now keeps just the format call.
+The three reduced 4,096-input comparisons passed after the respective
+changes, as did 6 surface tests, 9 window tests and 1 host test.
+The first discarded-answer generator failed with
+`AssertionError: surface.view_config`. The replacement for a free
+helper borrowed a method's closing indentation and confused the method
+scanner. Keeping the recipient indentation fixed the control.
+
+A subsequent full check failed before the stock API probe ran. Cargo
+had reused the scratch negative-control build script because copytree
+restored an older timestamp. Its output included the following.
+
+```text
+error: failed to run custom build command for `exact-gpu-metal v0.1.0`
+surface consumer refused host.attach_host_layer
+RuntimeError: stock-api.log
+```
+
+Touching the copied stock build.rs after copying the workspace forced
+Cargo to reload it. The next full run obtained all 68 stock observations.
+The pinned source and tests were never edited.
+
+## Update 7 checks after the action changes
+
+The graphs approved 21/50 for surfaces, 32/61 for view, 234/300 for
+slots and 273/361 for actions. Counts include overlapping imports.
+The joined build approved 679/1,190, leaving 511 residual sites, with
+228 exports, 37 production modules and 50 shared records. Node ran the
+joined Wasm smoke probe with 17 thread products. The optimized,
+ASan/UBSan and Pilot replays passed 105 tests. The 542 observations
+are 470 fragment expressions, four selector traces and 68 public rows.
+
+With seed 98c3ae29bb5e78b9 the optimized native driver compared
+1,000,000 inputs. The pinned predicate returned equal 249,779 times.
+Every floating parameter saw all 12 specified patterns including
+both zeros, both infinities, quiet and signaling NaNs and signed
+subnormals. The presentation comparison checks a u64 bit round trip
+against the input. It does not simulate Metal scheduling. The other
+comparisons use the two format expressions and the equality condition
+from the pin. These are fragment differentials. They provide no
+million-case claim for all entry points or the external window traits.
+
+The 44 deliberate K refusals and the three survivors of the earlier
+slot sample are cached from the baseline with their input hashes.
+Positive Rust and K replays and the five native bounds loans still
+run. The original 40-fault samples of surfaces, view and slots retain
+their historical provenance. Only the new action module was swept
+on this pass, using seed 1, two jobs and at most 40 mutations.
+
+```sh
+kmutate gm_surface_actions.lsrk --root .. --jobs 2 --max 40 --seed 1 \
+  --fast 'source "$LANE_ROOT/lane-env.sh"; export CARGO_TARGET_DIR="$KMUTATE_ROOT/work"; cd surfaces; ./check.sh actions-replay' \
+  --run 'source "$LANE_ROOT/lane-env.sh"; export CARGO_TARGET_DIR="$KMUTATE_ROOT/work"; cd surfaces; ./check.sh actions-quick' \
+  --out "$TMPDIR/actions-mutations.tsv"
+```
+
+The unchanged copy passed in eight seconds. The fast stage refused
+40/40, with no timeout and no survivor. Across all four samples there
+are 157 initial refusals, two targeted refusals and one equivalent.
+The separate deliberate faults are excluded from these totals.
+
+The call inventory refused 45 direct stock substitutions. An added
+Cargo preflight accepted the unchanged joined crate, then refused
+48/48 discarded-answer substitutions with the expected method name
+and the K calls intact. The three helpers use the enclosing stock
+operation because they have no earlier method with the same signature.
+The build guard checks reviewed source digests, so adapter edits need
+review of the changed consumers. It can reject harmless changes too.
+It runs before type checking the mutated body and supplies no runtime
+claim about the 48 variants. Three incorrect post-call values were
+also compiled and refused by their named tests. These independent
+controls cover each of the three source files.
+
+The joined suite passed 247 Metal tests with five ignored and 60
+painter tests with seven ignored. The ignored conversion measurement
+passed separately and is included in the 25 named in-scope cases.
+All 12 early returns failed their named tests. The separate snapshot
+publication probe passed. The repository gate
+reported all seven categories within budget, 22/22 cap tests, issue
+format success and 2,371 references in 66,393 files with no errors.
+
+## Windowed run after the action changes
+
+```text
+host layer lifecycle: passed
+live resize: 1/61 pictures skipped
+cycles resize away and back: 200; threads 10 after the first, 9 at the end; device bytes 2768896, 2768896
+cycles rate change: 200; threads 10 after the first, 9 at the end; device bytes 2768896, 2506752
+cycles occlusion: 200; threads 10 after the first, 9 at the end; device bytes 2768896, 3031040
+cycles suspension and return: 200; threads 10 after the first, 9 at the end; device bytes 3031040, 2768896
+cycles lost device: 200; threads 8 after the first, 10 at the end; device bytes 2768896, 2768896
+cycles seeded rate setter that sets nothing: 4; threads 11 after the first, 10 at the end; device bytes 3031040, 2768896
+cycles seeded resize that skips every present: 4; threads 11 after the first, 8 at the end; device bytes 2211840, 1982464
+cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30
+cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer
+teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 19.439541ms
+teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 7 after 5.64083075s
+teardown a device lost at once: 200 cycles; threads back to the first cycle's 5 after 5.582047958s
+pacing: 0 failures
+```
+
+The joined run exited zero. The conditional stock retry was unnecessary. Earlier failures remain recorded. This run does not explain the difference.
+
+The cycles test file rose from rung 0 to rung 3 on the unchanged live replay through the new settings, window ownership and reservation paths. Its Rust tests are unchanged.
+
+The first scratch audit expected 25 cases in the ordinary test listing
+and reported `AssertionError` at `len(g["surface_cases"])==25`. There
+are 24 in that list. The measurement appears as ignored there and
+`test window_change_tests::the_present_conversion_is_timed ... ok` in
+conversion.log. Checking both logs against the four upstream test
+inventories gave 1 host, 9 change, 9 window and 6 surface cases.
+The coverage audit matched the eight pinned paths, their kinds,
+3,749 lines, graph inputs and original test contents.
