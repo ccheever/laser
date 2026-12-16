@@ -144,9 +144,12 @@ def adapted_session(work, dest, env, records):
     item["queue_drains"] = [[int(mode), int(n), int(take)] for mode, n, take in queue]
     inserts = [tuple(map(int,m)) for m in re.findall(r"^K enqueue (\d+) (\d+) (\d+)$",
                 (work / "adapted-session.log").read_text(), re.M)]
-    if not any(a==1 for a,n,t in inserts) or not any(a==0 and n>1 for a,n,t in inserts) or sum(t for a,n,t in inserts)!=1:
+    if not any(a==1 for a,n,t in inserts) or not any(a==0 and n>1 for a,n,t in inserts) or sum(t for a,n,t in inserts)!=0:
         raise RuntimeError(f"unexercised typed command queue {inserts}")
     item.update(queued_commands=sum(n for a,n,t in inserts),exceptional_batches=sum(t for a,n,t in inserts))
+    wide=re.findall(r"^K wide queue (\d+) (\d+)$",(work / "adapted-session.log").read_text(),re.M)
+    if wide!=[("0","70010")]:
+        raise RuntimeError(f"missing pooled 70,000-byte argument {wide}")
     want_predicate, want_queue = [], []
     for line in expected.splitlines():
         trace, op, _, args, msg, _, values = line.split("\t")
@@ -158,6 +161,8 @@ def adapted_session(work, dest, env, records):
                 want_predicate.append([len(order), int(taken)])
             else:
                 want_queue.append([int(msg), len(order), int(taken)])
+        elif op == "230":
+            want_queue.append([0,1,1])
         elif trace == "stateful":
             if op == "0":
                 pending = 0

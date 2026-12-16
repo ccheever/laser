@@ -1145,3 +1145,50 @@ pub fn test_cp_batch_step_invalid() -> bool:
 	args[3]=0
 	if cp_session_direct_batch(mounted: true, edit roots:, edit slots:, edit cells:, data: b"x", pairs: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
 	return roots.len==0 and msg[0]==0
+
+fn cp_cmdpool_step_trace(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var rows: Arena[u64]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var drained: Arena[u64]=arena_new(0)
+	if cp_session_submit_queue(edit s:, edit rows:, edit slots:, edit cells:, data: key, sizes: args, edit msg:, live: true)!=0: return 8
+	if s.command_loan!=0 or msg[1]!=0 or s.modal_end!=0: return 8
+	if cp_session_ordered_drain(edit meta: s, edit rows:, edit drained:, first: 0, query: b"", mode: 0, answers: args.take(0), order: true, edit msg:)!=0: return 8
+	if rows.len!=0 or msg[0]!=1: return 8
+	var packed: FixedArray[u64,48]=fixed_new()
+	if cp_session_command_view(rows: drained, first: 0, n: s.drain_end, names: false, slots:, cells:, edit msg: packed.as_mut_slice())!=0: return 8
+	if packed[0]>48 or packed[1]!=1: return 8
+	let words=packed.as_slice().take(as_u32(packed[0])).tail(2)
+	var view=cp_view_start()
+	if cp_view_next(mode: 2, words:, edit view:)!=1: return 8
+	if view.loan!=0 or view.length!=9 or view.arity!=3 or as_u64(view.size)!=args[1]: return 8
+	var decoded: FixedArray[u8,255]=fixed_new()
+	if not cp_view_copy(words:, start: view.name, edit dst: decoded.as_mut_slice().take_mut(9)): return 8
+	if not decoded.as_slice().eq_at(0,b"showModal"): return 8
+	if not cp_view_copy(words:, start: view.wire, edit dst: decoded.as_mut_slice().take_mut(view.size)): return 8
+	if not key.eq_at(9,decoded.as_slice().take(view.size)): return 8
+	msg[1]=as_u64(view.size)
+	msg[2]=0
+	for i in 0..<view.size: msg[2]+=(as_u64(i)+1)*as_u64(decoded[i])
+	if not cp_session_release_values(queue: drained, n: s.drain_end, edit slots:, cells:): return 8
+	for i in 1..<slots.len:
+		if slots.at(i).refs!=0: return 8
+	return 0
+
+pub fn test_cp_cmdpool_step_invalid() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var rows: Arena[u64]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var sizes: FixedArray[u64,4]=fixed_new()
+	var msg: FixedArray[u64,3]=fixed_new()
+	sizes[1]=5
+	sizes[2]=1
+	let wire=b"\x06\x00\x00\x00\x00\x06\x01\x00\x00\x00\x05"
+	if cp_session_submit_queue(edit s:, edit rows:, edit slots:, edit cells:, data: wire.take(5), sizes: sizes.as_slice(), edit msg: msg.as_mut_slice(), live: true)!=8: return false
+	sizes[3]=6
+	if cp_session_submit_queue(edit s:, edit rows:, edit slots:, edit cells:, data: wire, sizes: sizes.as_slice(), edit msg: msg.as_mut_slice(), live: true)!=8: return false
+	return rows.len==0 and not s.pooled and slots.at(1).refs==0

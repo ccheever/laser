@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 6,083 production K lines. The index handoff preserves 1,770
+with 6,095 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2830,3 +2830,13 @@ The independent book sweep rejected 216/249 with no timeouts. New
 tests exercise reused replies and out-of-phase requests. The focused
 book replay passed 17/17 and caught 8/8 seeds again. Repeat sweep
 pending. No status changes.
+
+### Live command lists
+
+Op 230 added 18 cases for 86,655 default and 90 AppKit rows. The
+first test build rejected the local name out with LSR0002. Renaming
+it decoded fixed the build. Focused replay passed 19/19 and caught
+7/7 seeds. Native three-arm passed 1,354/1,354 in 89,902 ms. Wasm32
+replay passed 1,354/1,354 after a 65,908 ms build with LEAN
+11,657/16,108.
+Adapter metadata passed with 15 warnings. Integration pending.

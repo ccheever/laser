@@ -1479,3 +1479,6 @@ EDITS.update({
     "batch_step_view": ("if append: update=update|0x100000000", "if not append: update=update|0x100000000"),
     "batch_step_identity": ("let id=pairs[i*2]&0xffffffff", "let id=pairs[i*2]&0xff"),
 })
+
+from queue_mutations import QUEUE_EDITS
+EDITS.update(QUEUE_EDITS)

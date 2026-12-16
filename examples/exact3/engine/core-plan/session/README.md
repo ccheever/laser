@@ -901,8 +901,8 @@ word. The byte stream interleaves each name with its plan list bytes.
 Start word zero at zero for prepend or one for append. Supply one
 more word per row for the result. K returns the last issued loan
 number and one id per command. Zero means K owns the entire list.
-Otherwise retain that argument vector under its loan number. The
-adapter uses loans for over-budget values and nonfinite children.
+Otherwise retain that argument vector under its loan number. Op 120
+accepts loans for over-budget values and nonfinite children.
 When omitting the list for an exceptional loan, pass zero as its
 byte length. If the first argument is text, put its byte length
 plus one in the high 32 bits and include the UTF-8 bytes after the
@@ -1115,7 +1115,7 @@ The op 50 and 121 read loans use the queue cursor in
 [EXPORTS.md](../EXPORTS.md). K decodes row boundaries and extracts
 the bytes. The Rust adapter retains a typed projection while a
 caller can still borrow a slice. A successful edit invalidates the
-projection. Commands with exceptional payloads preserve their loan
+projection. The compatibility op 120 preserves any exceptional loan
 id through delivery.
 
 ## Before settlement
@@ -1494,8 +1494,8 @@ The caller lends child references and preserves the original
 source of each top-level loan. The K evaluator tracks up to 256
 requests, including widths and names. The command queue can
 borrow a slice as a list without allocating a temporary Value.
-The typed command path allows 65,536 bytes per tree
-and falls back to a borrowed view for larger inputs.
+The bounded action evaluator uses a separate workspace.
+The live command queue uses op 230 for all argument lists.
 
 ## Host revision loans
 
@@ -1834,3 +1834,14 @@ indicates append or replacement. K makes each write visible before
 processing the next. A repeated id replaces the same view. The Rust
 adapter provides the input tags, typed constructors and OnceCell
 storage for borrowed reads. As elsewhere an ABI slice is u32-sized.
+
+## Owned command arguments
+
+Op 230 takes the same name lengths, arities and byte lengths as op
+120. Every command must supply a complete list, including commands
+with no arguments. K stages the entire batch with the live decoder,
+accepts all float bit patterns and releases earlier lists if a later
+row fails. No exceptional loan is issued. Op 121 returns those bytes
+for the typed cache. Op 122 still releases the delivered references.
+The native host now holds just its borrowed command view. A command
+batch still needs to fit the ABI byte slice.

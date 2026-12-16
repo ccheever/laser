@@ -2671,3 +2671,12 @@ batch and once on each successive prefix. This exposes the view
 invalidation sequence, including writes that replace the same id
 in one call. The replay compares those positions and a digest over
 the final ordered prefix, including all retained tree bytes.
+
+### Live queue and borrowed command views
+
+The special loan map retained complete Rust arguments beyond the
+action interpreter budget and on nonfinite input. Op 230 shares the
+direct writer's live decoder and stores all argument lists in K.
+The existing persistence caller and its exceptional loan tests remain.
+The integration check requires zero external loans and a 70,010-byte
+argument list read, in addition to the oversized evaluator callback.

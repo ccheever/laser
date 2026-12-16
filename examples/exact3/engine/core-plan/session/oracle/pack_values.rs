@@ -95,4 +95,9 @@ pub fn oversized_command() {
     assert_eq!(session.commands().len(),1);
     assert_eq!(session.commands()[0].1[0].as_str(),Some(text.as_str()));
     if trace {eprintln!("K oversized finish");}
+    let wide="x".repeat(70000);
+    session.restore_commands(vec![("large".to_owned(),vec![Value::str(&wide)])]);
+    assert_eq!(session.commands().len(),2);
+    assert_eq!(session.commands()[0].1[0].as_str(),Some(wide.as_str()));
+    assert_eq!(session.commands()[1].1[0].as_str(),Some(text.as_str()));
 }
