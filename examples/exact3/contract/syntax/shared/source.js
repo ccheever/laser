@@ -1418,7 +1418,21 @@ for(const signature of ['action','action(string)']) {
     }
   }
 }
-localGraphs.push(...invoked)
+const matchGraphs=[]
+for (const [pattern,otherwise] of [['some(x)','none'],['some(title)','none'],['some(saved)','none'],['some(name)','none'],['Item(x)','_'],['Item(title)','_'],['Item(saved)','_'],['Item(name)','_'],['Item(x, title)','_'],['Item(_, name)','_']]) {
+  for (const [then,after] of [['saved = title', 'saved = title'], ['saved = x + title', 'saved = x'],
+      ['let title = x\n        saved = title','saved = title'],['if x:\n          saved = title', 'let x = title\n        saved = x']]) {
+    const body='match title:\n      case '+pattern+':\n        '+then+'\n      case '+otherwise+':\n        '+after+'\n    saved = title'
+    matchGraphs.push('component App:\n  view:\n    Editor(title=name)\n'+actionLeaf.replace('saved = title',body))
+  }
+}
+for(const [arm,end] of [['some(x)','none'],['Ready(x)','_']]) {
+  const branch='match value:\n      case '+arm+':\n        notify(x)\n      case '+end+':\n        notify(0)'
+  matchGraphs.push(rootAction+'  view:\n    Editor(notify=save)\n'+notifyEditor.replace('notify(1)',branch))
+  matchGraphs.push('component App:\n  view:\n    Editor(title=name)\n'+actionLeaf.replace('saved = title',
+    branch+'\n  action notify(x: string):\n    saved = title + x'))
+}
+localGraphs.push(...invoked,...matchGraphs)
 const localRoots=execFileSync("./oracle",["roots"],{input:localGraphs.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
 assert.equal(localRoots.length,localGraphs.length)
 for(const [i,input] of localGraphs.entries()){

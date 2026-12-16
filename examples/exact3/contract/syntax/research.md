@@ -3080,3 +3080,11 @@ diagnostics and retain their original lexer code and position.
 The file tests also compare missing statement names and separators,
 empty conditional bodies, view continuations, legacy braces and
 invalid view heads with the pinned Rust parser.
+
+Lifted action matches use the same pattern name substitution as
+expression matches. A statement arm owns a sequence, so enter its
+bindings once, on the first statement. Restore the inherited scope
+when the arm ends. The same boundaries apply to the option pair
+and its separate none list. The action graph comparison includes the
+option name, every pattern binding, locals and calls inside nested
+branches. Supplied command detection visits both kinds of arms.

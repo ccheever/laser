@@ -625,6 +625,8 @@ fn action_hash(actions: &[contract_syntax::Action], instances: &[u32]) -> u32 {
                 Stmt::Assign { target, span, .. } => (1, target.as_str(), span),
                 Stmt::Command { name, span, .. } => (2, name.as_str(), span),
                 Stmt::If { span, .. } => (7, "", span),
+                Stmt::Match { span, .. } => (8, "", span),
+                Stmt::MatchArms { span, .. } => (9, "", span),
                 Stmt::Call { action, span, .. } => (10, action.as_str(), span),
                 _ => panic!("{s:?}"),
             };
@@ -652,6 +654,22 @@ fn action_hash(actions: &[contract_syntax::Action], instances: &[u32]) -> u32 {
                     read(cond, add);
                     body(then, add);
                     body(otherwise, add);
+                }
+                Stmt::Match { subject, some, none, .. } => {
+                    read(subject, add);
+                    add(182);
+                    word(add, &some.0);
+                    body(&some.1, add);
+                    body(none, add);
+                }
+                Stmt::MatchArms { subject, arms, .. } => {
+                    read(subject, add);
+                    for arm in arms {
+                        add(83);
+                        add(arm.pattern.bindings().len() as u32);
+                        for name in arm.pattern.bindings() { word(add, name); }
+                        body(&arm.body, add);
+                    }
                 }
                 Stmt::Call { args, body: nested, .. } => {
                     for e in args { read(e, add); }

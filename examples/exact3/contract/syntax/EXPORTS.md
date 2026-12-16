@@ -650,7 +650,7 @@ preserves the original document IDs.
   resolves derives using its hidden parameters and lifted states.
   This extra scope creates no additional thunks. Host commands
   retain their names. Child local calls need the plan below.
-  Match bodies and unbound child commands can still return 4.
+  Option and enum matches enter their arm bindings once per list.\n  A local let stays in its arm. An outcome match requiring a resource\n  map or an unbound child command can still return 4.
 * Value injects use the nearest enclosing provider. Bind each value
   in the declaring component's environment before entering child
   views. In typed mode the injected value keeps its ascription.

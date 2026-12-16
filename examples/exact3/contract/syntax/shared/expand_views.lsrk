@@ -718,8 +718,8 @@ fn cs_v_rewrite(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries
         if rows[4*value+1]==7:
           let rename=as_u32(cells[rows[4*value+2]])
           value=cs_v_copy(edit work:, edit rows:, edit cells:, source: row, field: 0, value: rename, instance: 0)
-    else if row.kind==58 or row.kind==55 or row.kind==59 or row.kind==51 or row.kind==81:
-      if row.kind==58 and row.tag==18 and cells[row.start+1]!=4294967295: return 4
+    else if row.kind==58 or row.kind==55 or row.kind==59 or row.kind==51 or row.kind==81 or row.kind==83 or row.kind==182:
+      if ((row.kind==58 and row.tag==18) or (row.kind==51 and row.tag==9)) and cells[row.start+1]!=4294967295: return 4
       if visit.next<row.count:
         let child=links.at(row.first+visit.next)
         if row.kind==51 and row.tag==10 and child.field==2:
@@ -730,10 +730,12 @@ fn cs_v_rewrite(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries
           if child.index==count:
             if not cs_v_hide(edit hidden:, count: active, name: CS_V_NONE, spelling: CS_V_NONE): return 2
             active+=1
-        if row.kind==51 and row.tag==7 and child.index==0:
+        if row.kind==51 and (row.tag==7 or row.tag==8) and child.index==0:
           active=visit.active
         if row.kind==58 and row.tag==15 and child.field==3: active=visit.active+visit.lets
-        if row.kind==58 or row.kind==81:
+        // A statement arm encloses a list, so introduce its binders
+        // once before the first statement. Its lets live only in that arm.
+        if row.kind==58 or row.kind==81 or ((row.kind==83 or row.kind==182) and child.field==1 and child.index==0):
           let status=cs_v_enter_scope(edit work:, edit locals:, edit env:, frame:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit hidden:, edit active:, row:, field: child.field, edit visit:, edit fresh:)
           if status!=0: return status
         visit.next=visit.next+1
@@ -747,7 +749,7 @@ fn cs_v_rewrite(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries
         continue
       value=cs_v_fold(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, visit:)
       if value==CS_V_NONE: return 2
-      if row.kind==58 or row.kind==81 or (row.kind==51 and row.tag==7): active=visit.active
+      if row.kind==58 or row.kind==81 or row.kind==83 or row.kind==182 or (row.kind==51 and row.tag>=7): active=visit.active
       if row.kind==51 and row.tag==2:
         let marked=cs_v_mark_call(edit work:, edit nodes:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame:, row:, edit value:)
         if marked!=0: return marked
@@ -1567,23 +1569,24 @@ fn cs_v_mentions(name, root: u32, rows: Slice[u32], cells: Slice[u64], ranges, e
 fn cs_v_enter_scope(edit work: CsExpandLengths, edit locals: Arena[CsVLocal], edit env: Arena[CsVBinding], frame: CsExpandFrame, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], edit hidden: Arena[CsVHidden], edit active: u32, row: CsAstEntry, field: u32, edit visit: CsVVisit, edit fresh: u32) -> u32:
   var offset: u32=0
   var list=CS_V_NONE
-  if row.kind==81:
+  let pattern_arm=row.kind==81 or row.kind==83
+  if pattern_arm:
     if field!=1: return 0
     let pattern=as_u32(cells[row.start])
     if rows[4*pattern+1]!=0: return 0
     list=as_u32(cells[rows[4*pattern+2]+2])
   else if row.tag==21 and field==1: list=as_u32(cells[row.start])
   else if row.tag==15 and field==2: offset=1
-  else if row.tag!=22 or field!=2: return 0
+  else if row.kind!=182 and (row.tag!=22 or field!=2): return 0
   var n: u32=1
   if list!=CS_V_NONE: n=ranges[2*list+1]-ranges[2*list]
   var copy=CS_V_NONE
   for i in 0..<n:
     var name=as_u32(cells[row.start+offset])
     if list!=CS_V_NONE: name=edges[ranges[2*list]+i]
-    if row.kind==81 and ranges[2*name+1]-ranges[2*name]==1 and text[ranges[2*name]]==95: continue
+    if pattern_arm and ranges[2*name+1]-ranges[2*name]==1 and text[ranges[2*name]]==95: continue
     var key=CS_V_NONE
-    if fresh!=0 and (row.kind==81 or row.tag!=22):
+    if fresh!=0 and (pattern_arm or row.tag!=22):
       key=work.ranges
       if key>=ranges.len/2 or key>=kinds.len: return 2
       if not locals.push(CsVLocal(marked: false, shared: true, ordinal: fresh, capture: CS_V_NONE, name:, key:, serial: CS_V_NONE)): return 2
@@ -1609,7 +1612,7 @@ fn cs_v_enter_scope(edit work: CsExpandLengths, edit locals: Arena[CsVLocal], ed
   if copy!=CS_V_NONE:
     visit.binder=0
     visit.spelling=copy
-    if row.kind==81:
+    if pattern_arm:
       let pattern=as_u32(cells[row.start])
       let src=CsAstEntry(kind: 80, tag: 0, start: rows[4*pattern+2], end: rows[4*pattern+3], first: 0, count: 0, site: CS_V_NONE, body: pattern, staged: CS_V_NONE)
       visit.spelling=cs_v_copy(edit work:, edit rows:, edit cells:, source: src, field: 2, value: copy, instance: 0)
@@ -1997,8 +2000,8 @@ fn cs_v_curry(edit work: CsExpandLengths, edit nodes: Arena[u32], edit rows: Sli
   fields[2]=as_u32(cells[source+2])
   return cs_v_row(edit work:, edit rows:, edit cells:, kind: 58, tag: 10, values: fields.as_slice())
 
-// Command and match bodies need local call resolution and pattern
-// scope before lifting. A partially rewritten body cannot be published.
+// Inspect every statement list, including the pair used by an option
+// match and the pattern rows used by an enum match, before lifting.
 fn cs_v_action_supported(edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], action: CsAstEntry) -> u32:
   var pending: Arena[CsAstEntry]=arena_new(0)
   if not pending.push(action): return 2
@@ -2008,8 +2011,11 @@ fn cs_v_action_supported(edit entries: Arena[CsAstEntry], edit links: Arena[CsAs
     for j in 0..<row.count:
       let edge=links.at(row.first+j)
       let child=entries.at(edge.child)
+      if child.kind==83 or child.kind==182:
+        if not pending.push(child): return 2
+        continue
       if child.kind!=51: continue
-      if child.tag==7 or child.tag==10:
+      if child.tag>=7 and child.tag<=10:
         if not pending.push(child): return 2
       else if child.tag>2: return 4
     i+=1
@@ -2299,6 +2305,9 @@ fn cs_v_uses_command(edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdg
     for j in 0..<row.count:
       let edge=links.at(row.first+j)
       let child=entries.at(edge.child)
+      if child.kind==83 or child.kind==182:
+        if not todo.push(edge.child): return 2
+        continue
       if child.kind!=51: continue
       if child.tag==2 and cs_v_same(a: name, b: as_u32(cells[child.start]), ranges:, text:): return 1
       if child.tag>=7 and not todo.push(edge.child): return 2
