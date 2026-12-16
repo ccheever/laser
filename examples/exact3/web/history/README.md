@@ -184,9 +184,9 @@ generated literals and Unicode data, are committed.
 * `./check.sh bench` alternates seven optimized pairs of 10,000 first
   acceptance insertions. The measurements include process peak RSS.
 
-The oracle includes 1,104 lines of Rust outside the adapter. The adapter
-has 1,141 lines of Rust and 109 lines of Python for installing it in the
+The oracle includes 1,488 lines of Rust outside the adapter. The adapter
+has 1,324 lines of Rust and 113 lines of Python for installing it in the
 scratch copy and driving Cargo. The other Python and JavaScript drivers
-total 813 lines. All are excluded from the ported line count. See
+total 1,458 lines, and oracle/extra.lsrk holds 908 lines of K tests. All are excluded from the ported line count. See
 [REPORT.md](REPORT.md) and [BLOCKERS.md](BLOCKERS.md) before claiming
 integration.

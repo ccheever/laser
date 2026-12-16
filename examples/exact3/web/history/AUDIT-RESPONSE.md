@@ -3,11 +3,13 @@
 ## Round 2 (audit of 549c1a092f, answered on compiler 3214567e)
 
 Every finding now has a check that fails without its fix. Each
-surviving mutation the audit showed has a test or vector that refuses
-it, and so does every other condition survivor found in the files I
-edited. `./check.sh` ran in full on compiler 3214567e at {{COMMIT}}
-and its counts are in evidence.json. The kmutate seed-7 sample was
-taken again for all 24 files on that compiler.
+mutation the audit showed surviving now has a test or vector that
+refuses it. So does every condition survivor found in the exhaustive
+sweeps of eight edited files. A ninth, settings_shape, has 286 of its
+326 edits still to try. The full `./check.sh` passed every stage on
+compiler 3214567e. Its counts are in evidence.json of commit
+3566f410cf. The kmutate seed-7 sample was taken again for all 24 files
+on that compiler.
 
 ### F1 · Stale vendored sanitizer
 
@@ -61,7 +63,9 @@ persist_init, fragment_href and tab_emit. `web_script_part`
 (script_parts.lsrk) serves code_replace, kept_wire, instance_edit and
 keep_wire. K makes every decision and the adapter copies the ranges it
 selects. oracle/wide.rs runs the audit's input and the other forms at
-2^32 + n bytes against Rust: {{WIDE}}. oracle/generated.rs compares
+2^32 + n bytes against Rust: persist_commit with 4,294,967,315 bytes in and 4,294,967,329
+out, code_replace, code_replace with an empty needle, and kept_wire
+accepted and refused all match. oracle/generated.rs compares
 both protocols with Rust on a million inputs at part sizes from 32 to
 104 bytes. oracle/extra.lsrk streams every Rust answer through the
 part protocol at three part sizes inside K. The adapter grows a short
@@ -100,13 +104,18 @@ make the policy map repeat a key forever, so they time out.
 ### F5 · Native arms
 
 `laser test` links on this machine, so `./check.sh` ran the optimized,
-ASan/UBSan and pilot arms: {{TESTS}} tests passed in each. `./check.sh
+ASan/UBSan and pilot arms: 7,501 tests passed in each. `./check.sh
 wasm-audit` remains for hosts without a native linker.
 
 ### Steer items
 
 * **kmutate on every implementation file.** The seed-7 sample ran on
-  all 24 files on compiler 3214567e: {{SAMPLE}}. In addition, every
+  all 24 files on compiler 3214567e: 159 refused and 3 equivalent, the same on native and wasm32.
+Its first full run found four survivors in route_split.lsrk, the file
+the overflow change edited. Three now fail on new Rust vectors: an
+authored inert binding, container units, and a zero minimum width set
+on the compiled row, because source refuses one. The fourth is
+equivalent. In addition, every
   condition fault kmutate generates was tried in the eight files whose
   K or tests changed in this round (sweep-1.tsv). After the new tests:
   1,110 refused, 40 equivalent with a reason in mutation-survivors.tsv,
@@ -137,7 +146,7 @@ wasm-audit` remains for hosts without a native linker.
 
 ### WORKAROUNDS, The Rust side
 
-* R9: {{CONTROLS}} early-return controls, one per exported entry plus
+* R9: 56 early-return controls, one per exported entry plus
   the part-wise writer loop and the code_replace scanner, each refused.
   No rung-2 stage reads an adapter answer. The vectors, tests and
   generated runs call K and compare with Rust bodies, so an adapter
@@ -145,7 +154,10 @@ wasm-audit` remains for hosts without a native linker.
   not claimed) are the only consumers of the adapter's answers.
 * R10: the adapter has no serde derive. web_settings passes the parsed
   Value tree, and K does the typed decode and every diagnostic.
-* R11: generated comparisons with Rust: {{GENERATED}}.
+* R11: generated comparisons with Rust: eight entries times one million (seed
+  4144422545), a million part-wise cases, three plan entries times one
+  million (seed 2823864105) and a million settings shapes (seed
+  2876555540), refusals and diagnostics included.
 * R12: K answers where Rust answers, apart from the plan-string limit
   under F4. Rust's panic on the split sum is a recorded result. Counts the
   check asserts are taken from the run.
@@ -159,7 +171,10 @@ wasm-audit` remains for hosts without a native linker.
 * The check can pass where the stock suites fail. The linked suites
   must fail exactly the tests stock fails, by name, with equal counts.
   Different failure text in a test failing on both is reported and not
-  gated. {{GATE}}
+  gated. On 3214567e both packages fail the same tests as stock: 46 and
+  5. In the run before, the linked web suite also failed the matrix
+  test. Rerun alone, it failed 3 of 11 linked runs and 0 of 11 stock
+  runs, so that gate reported a difference. BLOCKERS.md records it.
 * Sweeps run at most 40 new faults per file and pass, on two jobs,
   refusing with the cheapest stage (the file's reaching tests on
   wasm32). sweep-1.json records the hash and pin per file, and the
