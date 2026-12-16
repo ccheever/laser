@@ -7,7 +7,7 @@ tree = work/'tree'
 assert (tree/'.cli-scratch-copy').is_file()
 src = tree/'contract/cli/src'
 here = Path(__file__).resolve().parent
-modules = ['options', 'verify', 'ts', 'dispatch', 'usage', 'build_flow']
+modules = ['verify', 'ts', 'dispatch', 'usage', 'build_flow']
 
 
 def replace(file, first, after, code):
@@ -18,12 +18,13 @@ def replace(file, first, after, code):
     path.write_text(text[:left]+code+'\n'+text[right:])
 
 
-replace('build.rs','fn options(', 'fn parent(', (here/'options.rs').read_text())
+from workflow import workflow
+workflow(src)
 with (src/'main.rs').open('a') as main:
     for mod in modules:
         shutil.copy(work/f'abi/{mod}.rs',src/f'k_{mod}.rs')
         main.write(f'\nmod k_{mod};\n#[link(name="{mod}", kind="static")]\nunsafe extern "C" {{}}\n')
-replace('verify.rs','pub fn run(', '#[cfg(test)]', (here/'verify.rs').read_text())
+replace('verify.rs','pub(crate) const USAGE:', '#[cfg(test)]', (here/'verify.rs').read_text())
 replace('build/ts.rs','const IBC_MAGIC:', 'pub(super) struct BuiltTs', '')
 replace('build/ts.rs','fn decode_hex(', 'fn driver(', '')
 replace('build/ts.rs','    let mut parts = parts.into_iter();','    Ok(BuiltTs {', (here/'ts.rs').read_text())
@@ -38,6 +39,8 @@ for i,verb in enumerate(verbs.split(),1):
     jobs=jobs.replace(old, f'{i} =>')
 from handlers import install
 jobs=install(src, jobs)
+jobs=jobs.replace('build::preflight(&args[1..])','build::preflight(get(0).unwrap(),flags&1!=0,get(7))')
+jobs=jobs.replace('build::run(&args[1..])','build::run(tail,&job)')
 replace('main.rs','    match args.first().map(String::as_str) {','\n}\n',
         (here/'dispatch.rs').read_text()+jobs+'        _ => unreachable!(),\n    }')
 replace('main.rs','fn usage() -> String {','#[cfg(windows)]','')

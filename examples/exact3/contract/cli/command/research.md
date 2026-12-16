@@ -244,3 +244,21 @@ like flags. Eight process comparisons checked the real adapter.
 K also selects the stream and status of help and usage. Rust still
 owns producer results and their formatting. No language change proposed.
 Keep the prior performance comparison historical until remeasurement.
+
+[observed] A dispatch mutation accepted --editor on check by applying
+the symbols parser to every command. The new cross-verb case observes
+Rust's refusal. Adding it last preserves the unchanged usage sample.
+
+[observed] build.rs now uses the K controller in live compilation,
+including the local declaration probe, named widget requests, optional
+target admission, TS invocation and publication. The Rust Options
+parser and struct are absent from the adapted binary. Its borrowed
+view names a byte loan and ten words. Each callback appends one
+40-byte receipt. The controller reconstructs its state, including
+the parsed inputs, on each call. Repeated scans cost time but avoid
+retaining references or a cleanup obligation across calls. All 20
+workflow tests and eight light CLI comparisons passed. The typed
+operand view replaced one redundant checked access, changing direct
+approval counts from 42/58 to 41/57, with 16 residuals in both.
+The producer's rich advice and failure paths still need their K owner.
+No syntax change proposed.

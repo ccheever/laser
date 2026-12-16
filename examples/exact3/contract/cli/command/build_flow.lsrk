@@ -1,6 +1,20 @@
 from "shared.lsrk" import CliRequest, CliCompletion
 from "options.lsrk" import cli_build_options, cli_args_valid
 
+// A synchronous view of the validated build options. All path fields
+// borrow offsets into the argument loan for the lifetime of this step.
+record CliBuildOperands:
+	input: u32
+	output: u32
+	flags: u32
+	overlay: u32
+	entry: u32
+	target: u32
+
+fn cli_build_operands(words: Slice[u32]) -> CliBuildOperands:
+	requires words.len>=8
+	return CliBuildOperands(input: words[0], output: words[1], flags: words[2], overlay: words[3], entry: words[4], target: words[7])
+
 // Each call reconstructs the command from immutable argv and appends
 // at most one ticket. The producer pins its result graph until op 0.
 // 30 stdin, 31 install overlay, 32 compile, 33 check target,
@@ -19,10 +33,11 @@ pub fn cli_build_step(args: Slice[u8], session, generation: u32, history: Slice[
 	let parse=cli_build_options(args:, edit dst: job.as_mut_slice())
 	if parse!=0: return parse
 	let absent: u32=4294967295
-	let input=job[0]
-	let output=job[1]
-	let flags=job[2]
-	let entry=job[4]
+	let row=cli_build_operands(job.as_slice())
+	let input=row.input
+	let output=row.output
+	let flags=row.flags
+	let entry=row.entry
 	let stdin=(flags&8)!=0
 	var path=input
 	var op: u32=32
@@ -52,11 +67,11 @@ pub fn cli_build_step(args: Slice[u8], session, generation: u32, history: Slice[
 		if value>1: return -2
 		if op==30:
 			op=31
-			if job[3]!=absent: path=job[3]
+			if row.overlay!=absent: path=row.overlay
 		else if op==31: op=32
-		else if op==32 and job[7]!=absent:
+		else if op==32 and row.target!=absent:
 			op=33
-			path=job[7]
+			path=row.target
 		else if op==32 or op==33:
 			op=34
 			if stdin: op=35

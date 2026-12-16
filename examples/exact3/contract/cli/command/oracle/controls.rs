@@ -10,8 +10,8 @@ fn main() {
     let n=k_usage::cli_command_usage(3,1,&mut bytes).unwrap();
     assert!(n>0 && bytes.starts_with(b"usage: contract preflight "),"cli_command_usage");
     assert_eq!(k_usage::cli_command_stdout(0).unwrap(),-1,"cli_command_stdout");
-    let r=k_options::cli_build_options(b"a\0--json\0",&mut job).unwrap();
-    assert!(r==0 && job[2]==1,"cli_build_options");
+    let status=k_build_flow::cli_build_step(b"a\0",1,1,&[],&mut job).unwrap();
+    assert!(status==0 && job[3]==32,"cli_build_step");
     let n=k_verify::cli_verify_run(b"a\0",b"/sdk",b"",b"",b"",false,
         17,3,&[],&mut job,&mut bytes).unwrap();
     assert!(n==1 && bytes[0]==b'a' && job[3]==21,"cli_verify_run");
