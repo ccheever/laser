@@ -1930,3 +1930,10 @@ A subsequent private protocol test and all three binding traces
 passed 4/4 in the focused native run. All seven seeded faults
 were caught. No row promoted. The 03:38 UTC local merge check
 found no changes to the integration branch or compiler notes.
+
+## Joined check through the derive table
+
+The frozen 20-group join at 5b90e7a268 passed 126/126 commands,
+including 86 shared tests and the whole-archive link of all eight
+owners. LEAN certified 10,705/18,357 sites. The updated
+joined-evidence.json predates the binding publication work.
