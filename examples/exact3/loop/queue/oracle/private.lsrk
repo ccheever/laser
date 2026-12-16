@@ -198,3 +198,12 @@ pub fn test_lo_queue_manifest_bounds() -> bool:
 	var dst: FixedArray[u8,1]=fixed_new()
 	let err=lo_queue_manifest(s: b"[package", directory: b".", edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit dst: dst.as_mut_slice())
 	return err==3
+
+pub fn test_lo_queue_record_utf8() -> bool:
+	var spans: FixedArray[u64,13]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	for i in 0..<13:
+		spans[i]=1
+	let n=lo_queue_record(values: b"0", spans: spans.as_slice(), wall_ms: 0, edit dst: dst.as_mut_slice())
+	if n<2 or n==0xffffffffffffffff: return false
+	return lo_queue_record(values: b"\xff", spans: spans.as_slice(), wall_ms: 0, edit dst: dst.as_mut_slice())==0xffffffffffffffff

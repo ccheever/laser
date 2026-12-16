@@ -57,7 +57,10 @@ def install():
 def suite(mode):
     dest=install() if mode=='adapter' else tree
     env=dict(os.environ,QUEUE_BUILD=str(base),POLICY_BUILD=str(work/'policy'))
-    if mode=='adapter': env['CARGO_TARGET_DIR']=str(work/'linked')
+    if mode=='adapter':
+        env['CARGO_TARGET_DIR']=str(work/'linked')
+        (base/'policy_hits').write_text('')
+        env['LO_POLICY_TRACE']=str(base/'policy_hits')
     if mode=='observe':
         dest=work/'observe'
         lib=overlay(dest)
@@ -102,7 +105,11 @@ def audit():
             result['observations']={name:len((work/'observe'/name).read_text().splitlines()) for name in ['runs','gates']}
     for mode in ['observe','adapter']:
         assert result[mode]==result['stock'],(mode,result)
+    lib=set(re.findall(r'^test (queue::\S+) \.\.\. (?:ok|FAILED)',(work/'adapter-lib.log').read_text(),re.M))
+    hits={name:set(x.split(' ')[0] for x in (base/name).read_text().splitlines()) & lib for name in ['entered','policy_hits']}
+    result['library_calls']=dict(queue=len(hits['entered']),policy=len(hits['policy_hits']),neither=sorted(lib-hits['entered']-hits['policy_hits']))
     result['disabled']=controls(work,root)
+    commands.append('per entry: adapter test binary --exact CASE with a disabled queue binding')
     result['unmodified_tests']=files
     result['claimed']=False
     result['reason']='No dependent crate. Gate callback still runs the reference. See the stock failures.'

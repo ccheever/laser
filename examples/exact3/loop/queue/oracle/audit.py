@@ -28,5 +28,12 @@ def extended(ev):
     if 'quick' in args: return
     diff['mutations']=sweep.check()
     diff['sweep']='python3 -B oracle/sweep.py'
+    import graph
+    ev['joined']=graph.graph()
     ev['rung3']=suite.audit()
+    ev['definition']='passed means all differential checks passed and the observed and adapted failure sets equal stock'
+    ev['rung3']['all_originals_passed']=all(not t['failed'] for t in ev['rung3']['adapter'].values())
+    ev['rung3']['status']='blocked'
+    ev['rung2']['sweep_hashes']='oracle/sweep/hashes.json'
+    ev['rung2']['equivalent']='mutation-survivors.tsv'
     ev['passed']=ev['rung3']['stock']==ev['rung3']['adapter']

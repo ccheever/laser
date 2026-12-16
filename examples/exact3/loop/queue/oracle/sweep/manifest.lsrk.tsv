@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	9	1	rows.len<2	false	refused	1	if rows.len<2: return 0xffffffff
+manifest.lsrk	10	1	>	>=	refused	1	if rows[0]>as_u64((rows.len-2)/2) or rows[1]>as_u64(pool.len): return 0xffffffff
+manifest.lsrk	10	1	rows[0]>as_u64((rows.len-2)/2) or rows[1]>as_u64(pool.len)	false	refused	1	if rows[0]>as_u64((rows.len-2)/2) or rows[1]>as_u64(pool.len): return 0xffffffff
+manifest.lsrk	14	1	p.count==name.len and pool.eq_at(p.start,name)	true	refused	1	if p.count==name.len and pool.eq_at(p.start,name): return 3+i*2
+manifest.lsrk	14	1	p.count==name.len and pool.eq_at(p.start,name)	false	refused	1	if p.count==name.len and pool.eq_at(p.start,name): return 3+i*2
+manifest.lsrk	20	1	or	and	refused	1	if slot==0 or slot==0xffffffff: return 0xffffffffffffffff
+manifest.lsrk	20	1	slot==0 or slot==0xffffffff	true	refused	1	if slot==0 or slot==0xffffffff: return 0xffffffffffffffff
+manifest.lsrk	23	1	p.start>pool.len or p.count>pool.len-p.start	true	refused	1	if p.start>pool.len or p.count>pool.len-p.start: return 0xffffffffffffffff
+manifest.lsrk	31	1	<	<=	SURVIVED	1	if n<0:
+manifest.lsrk	33	1	size==0 or size>dst.len	false	refused	1	if size==0 or size>dst.len: return 3
+manifest.lsrk	38	1	!=	==	refused	1	if id==0 or events[id]!=14: return 0
+manifest.lsrk	42	1	slot!=0	false	refused	1	if slot!=0:

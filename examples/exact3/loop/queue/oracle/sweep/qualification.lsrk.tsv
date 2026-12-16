@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+qualification.lsrk	5	1	index==1	false	refused	1	if index==1: return lo_queue_put(edit dst:, at:, s: b",\"budget_misses\":")
+qualification.lsrk	7	1	index==3	false	refused	1	if index==3: return lo_queue_put(edit dst:, at:, s: b",\"gate\":")
+qualification.lsrk	8	1	index==4	false	refused	1	if index==4: return lo_queue_put(edit dst:, at:, s: b",\"host_arch\":")
+qualification.lsrk	9	1	==	!=	refused	1	if index==5: return lo_queue_put(edit dst:, at:, s: b",\"host_os\":")
+qualification.lsrk	11	1	==	!=	refused	1	if index==7: return lo_queue_put(edit dst:, at:, s: b",\"owner\":")
+qualification.lsrk	14	1	index==10	true	refused	1	if index==10: return lo_queue_put(edit dst:, at:, s: b",\"phase_seconds\":")
+qualification.lsrk	14	1	index==10	false	refused	1	if index==10: return lo_queue_put(edit dst:, at:, s: b",\"phase_seconds\":")
+qualification.lsrk	15	1	index==11	true	refused	1	if index==11: return lo_queue_put(edit dst:, at:, s: b",\"revision\":")
+qualification.lsrk	22	1	base_validate(values)!=as_u64(values.len)	false	refused	1	if base_validate(values)!=as_u64(values.len): return 0xffffffffffffffff
+qualification.lsrk	26	1	>	>=	SURVIVED	1	if p.start>values.len or p.count>values.len-p.start or p.count==0: return 0xffffffffffffffff
+qualification.lsrk	26	1	p.start>values.len or p.count>values.len-p.start or p.count==0	true	refused	1	if p.start>values.len or p.count>values.len-p.start or p.count==0: return 0xffffffffffffffff
+qualification.lsrk	26	1	==	!=	refused	1	if p.start>values.len or p.count>values.len-p.start or p.count==0: return 0xffffffffffffffff

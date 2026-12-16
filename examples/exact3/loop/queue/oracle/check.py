@@ -127,6 +127,7 @@ def probes(dest):
     return n
 
 def main():
+    if not __debug__: raise RuntimeError('Enable Python assertions')
     if args==['fault']:
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
@@ -136,8 +137,13 @@ def main():
             run([laser,'build','tests.lsrk','--lean','--dev','--target=wasm32','-o','tests.wasm'],dest)
             run(['node','oracle/wasm.js',dest/'tests.wasm',str(tests)])
         return
-    ev=dict(group='queue',host=platform.platform(),exact3=os.environ['EXACT3_PIN'],laser=run([laser,'--version']).strip(),rustc=run(['rustc','--version']).strip(),commands=commands)
+    pin=run(['git','rev-parse','HEAD'],tree).strip() if (tree/'.git').exists() else os.environ['EXACT3_PIN']
+    ev=dict(group='queue',host=platform.platform(),exact3=pin,laser=run([laser,'--version']).strip(),rustc=run(['rustc','--version']).strip(),commands=commands)
     assert os.environ['K_PIN'] in ev['laser']
+    toolchain=(tree/'rust-toolchain.toml').read_text().split('channel')[1].split('"')[1]
+    assert ev['rustc'].startswith('rustc '+toolchain+' ')
+    for row in rows:
+        assert int(row['rust_lines'])==len((tree/row['rust_path']).read_bytes().splitlines())
     if args==['harvest']:
         import suite
         suite.suite('observe')
@@ -160,6 +166,7 @@ def main():
     if args==['quick']:
         print(ev['rung1'],ev['rung2'])
         return
+    commands[:]=[s.replace(str(root),'$GROUP').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR') for s in commands]
     Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
     print(ev['rung1'],ev['rung2'])
 

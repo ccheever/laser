@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+paths.lsrk	5	1	or	and	refused	1	if base_compare(a: path, b: b"loop/src/hourly/replay-ceilings.toml")==0 or base_compare(a: path, b: b"loop/tables/replay-ceilings.toml")==0: return 2
+paths.lsrk	5	1	base_compare(a: path, b: b"loop/src/hourly/replay-ceilings.toml")==0 or base_compare(a: path, b: b"loop/tables/replay-ceilings.toml")==0	true	refused	1	if base_compare(a: path, b: b"loop/src/hourly/replay-ceilings.toml")==0 or base_compare(a: path, b: b"loop/tables/replay-ceilings.toml")==0: return 2
+paths.lsrk	13	1	base_compare(a: path, b: b"loop/tables/units.toml")==0	true	refused	1	if base_compare(a: path, b: b"loop/tables/units.toml")==0: return 2
+paths.lsrk	14	1	not	(removed)	refused	1	if path.len<5 or not path.eq_at(path.len-5,b".toml"): return 0
+paths.lsrk	18	1	path[i]==47	true	refused	1	if path[i]==47: return 0
+paths.lsrk	53	1	mode==3	true	refused	1	if mode==3:
+paths.lsrk	62	1	!=	==	refused	1	if (cursor[1]&as_u64(alias))!=0: continue
+paths.lsrk	68	1	not	(removed)	refused	1	if path.len<11 or not path.eq_at(path.len-11,b"/Cargo.toml"): continue
+paths.lsrk	83	1	not merged and lo_queue_kind(label)==2	false	refused	1	if not merged and lo_queue_kind(label)==2: return 3
+paths.lsrk	83	1	and	or	refused	1	if not merged and lo_queue_kind(label)==2: return 3
+paths.lsrk	83	1	not merged and lo_queue_kind(label)==2	true	refused	1	if not merged and lo_queue_kind(label)==2: return 3
+paths.lsrk	103	1	>	>=	refused	1	if end>1 and log[end-2]==13: return end-2

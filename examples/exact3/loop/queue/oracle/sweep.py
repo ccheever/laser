@@ -14,11 +14,18 @@ def hashes():
 
 def check():
     result={}
+    def key(row):
+        return tuple(row[f] for f in ['file','line','was','became'])
+    exceptions=list(csv.DictReader(Path('mutation-survivors.tsv').open(),delimiter='\t'))
+    assert all(r['reason'].strip() for r in exceptions)
+    observed=[]
     assert json.loads((folder/'hashes.json').read_text())==hashes()
     for name in Path('order').read_text().splitlines():
         rows=list(csv.DictReader((folder/(name+'.tsv')).open(),delimiter='\t'))
         assert rows and all(r['result'] in ['refused','SURVIVED'] for r in rows)
+        observed.extend(key(r) for r in rows if r['result']=='SURVIVED')
         result[name]=dict(total=len(rows),refused=sum(r['result']=='refused' for r in rows))
+    assert sorted(observed)==sorted(map(key,exceptions)),observed
     return result
 
 if __name__=='__main__':
