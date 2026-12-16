@@ -1,0 +1,31 @@
+// A checked count fails before the write. Combining calls loses
+// the successful prefix, even with the same starting total and delta.
+fn charge(edit entries: u64, n: u64) -> bool:
+	facets no_gc
+	if n>0xffffffffffffffff-entries: return false
+	entries+=n
+	return true
+
+pub fn test_charge_boundary() -> bool:
+	facets no_gc
+	var one: u64=0xfffffffffffffffe
+	var two=one
+	if charge(edit entries: one, n: 2): return false
+	if not charge(edit entries: two, n: 1): return false
+	if charge(edit entries: two, n: 1): return false
+	return one==0xfffffffffffffffe and two==0xffffffffffffffff
+
+// The same total can be observed on panic, yet the restored state
+// differs if the observer is notified only after the last undo.
+pub fn test_interrupted_rollback() -> bool:
+	facets no_gc
+	var live: u64=0xfffffffffffffffe
+	var late=live
+	var during: u64=3
+	var after: u64=3
+	if charge(edit entries: live, n: 1) and charge(edit entries: live, n: 1):
+		during=0
+	after=0
+	if not charge(edit entries: late, n: 1): return false
+	if charge(edit entries: late, n: 1): return false
+	return live==late and during==3 and after==0

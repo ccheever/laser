@@ -41,9 +41,9 @@ larger inputs. See [NOTES.md](NOTES.md).
 
 The lead supplies 1,305 lines of Rust vectors, 679 lines of probes,
 a 624-line adapter and a 58-line benchmark. The group derives a
-631-line Rust bridge in scratch. Its two hand-written Rust fragments
-are in oracle/adapter. None of the harness contributes coverage. The
-overlay removes both private Rust modules, replaces geometry and
+668-line Rust bridge in scratch. Its two hand-written Rust fragments
+are in oracle/adapter. The overlay
+removes both private Rust modules, replaces geometry and
 preserves its inline test verbatim. No harness lines count as coverage.
 
 ## Rust interface and ownership
@@ -335,12 +335,27 @@ Leave this handle without a tree. Word 0 supplies the charge from
 a completed index call and receives the new u64 total. Supply zero
 to sample without incrementing. Attempting to charge an initialized
 tree returns 8. The observer never reports work of its own.
-In the published join word 1 selects unchecked (0) or checked (1)
-addition. A checked overflow returns 6 and leaves the old total intact.
-The bridge propagates that refusal as a panic. Direct charges match
-both Rust overflow profiles. A panic inside a multi-read call may
-leave a different successful prefix in Rust because the current
-protocol sends a single delta. See [research.md](research.md).
+Word 1 selects unchecked (0) or checked (1) addition. Word 2 carries
+the source operation. A direct charge is indivisible. On overflow a
+series of unit reads reaches u64::MAX before refusing the next read.
+Status 6 on the observer propagates as a Rust panic.
+
+In the group test bridge, operations 4–6, 9, 26 and 42 borrow the
+current checked total in word 7. The K checks in [work](host/work.lsrk)
+and their [join points](oracle/budget.py) account for individual
+reads, atomic copies and clone charges before publishing new rows.
+Status 9 carries the paid part in word 9. Status 10 also requests
+checkpoint release before unwinding, matching a failed note_whole
+clone. These are private observer signals. They are absent from
+the original lead protocol. On pop and rollback the host applies root
+edits before the observer may unwind.
+
+The standalone [rollback comparison](oracle/rollback_limit.py)
+still exits 1. From the parent core-plan directory run
+`RUST_TREE="$LANE_ROOT/rust" python3 -B index/oracle/rollback_limit.py`.
+The aggregate undo cost cannot tell the K owner which intermediate
+state to expose when a checked read fails. This diagnostic is outside
+the passing differential domain and blocks full coverage.
 
 ## Test fingerprint
 

@@ -10,22 +10,22 @@
         "command": "$LASER verify native.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 1214,
-        "lean_residual": 782
+        "lean_approved": 1294,
+        "lean_residual": 825
       },
       {
         "command": "$LASER verify wasm.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 1214,
-        "lean_residual": 782
+        "lean_approved": 1294,
+        "lean_residual": 825
       },
       {
         "command": "$LASER build wasm.lsrk --release --lean --target=wasm32 -o test.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 1214,
-        "lean_residual": 782
+        "lean_approved": 1294,
+        "lean_residual": 825
       },
       {
         "command": "$LASER verify lead.lsrk --lean",
@@ -117,7 +117,10 @@
       {
         "command": "./limits",
         "cwd": "$BUILD",
-        "exit": 0
+        "exit": 0,
+        "overflow_checks": "on",
+        "debug_assertions": "off",
+        "observer_comparisons": 261
       },
       {
         "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=off rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=off -Cdebug-assertions=on observer_limits.rs -o limits",
@@ -127,7 +130,10 @@
       {
         "command": "./limits",
         "cwd": "$BUILD",
-        "exit": 0
+        "exit": 0,
+        "overflow_checks": "off",
+        "debug_assertions": "on",
+        "observer_comparisons": 261
       },
       {
         "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on -O ties.rs -o ties",
@@ -193,8 +199,9 @@
       {
         "command": "adapter.ownership.substitutions",
         "mutation": "stock body after K (source gate)",
-        "tried": 55,
+        "tried": 56,
         "entries": [
+          "record",
           "count",
           "entries",
           "fmt",
@@ -251,7 +258,7 @@
           "preview_total_height",
           "drop"
         ],
-        "refused": 55
+        "refused": 56
       },
       {
         "command": "env OUT_DIR=$BUILD/loans CP_INDEX_CHECKS=on rustc --cfg test --edition=2024 -Adead_code -Lnative=loans -lstatic=cpindex -Coverflow-checks=on probe.rs -o probe",
@@ -275,8 +282,9 @@
       {
         "command": "./probe <entry>",
         "mutation": "adapter early return",
-        "tried": 55,
+        "tried": 56,
         "entries": [
+          "record",
           "count",
           "entries",
           "fmt",
@@ -334,7 +342,7 @@
           "drop"
         ],
         "accepted": [],
-        "refused": 55
+        "refused": 56
       },
       {
         "command": "kmutate --fast \"python3 -B test.py\" --run \"python3 -B test.py --native\" --max 4 --jobs 2 index/host/ties.lsrk",
@@ -372,11 +380,14 @@
         "sha256": "376f1abcbea32f12a3f4a4143baebe94bcf116ba6b414df0a279a758455fa97b"
       },
       {
-        "command": "kmutate --max 4 --jobs 2 index/host/work.lsrk",
-        "mutation": "shared interface work",
+        "command": "kmutate --fast --max 4 --jobs 2 index/host/work.lsrk + Wasm zero-base contract",
+        "mutation": "host work",
         "tried": 4,
         "refused": 4,
-        "sha256": "6b66ec1fdc5efc9ea379f5a537fcd2e67371573cff0a46d0d836a25b405056b4"
+        "sha256": "2c7a3352a8181a59b5c92922bc30222bbb3db608a5142ae50199e81c3ec4ee66",
+        "contract_retests": [
+          "43"
+        ]
       },
       {
         "command": "Wasm boundary regressions",
@@ -421,9 +432,9 @@
           "app_and_declared_fixture_plans"
         ],
         "errors": [
-          "thread '<unnamed>' (1064408057) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (1065146164) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (1064408056) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (1065146151) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ],
@@ -445,9 +456,9 @@
           "app_and_declared_fixture_plans"
         ],
         "errors": [
-          "thread '<unnamed>' (1064515302) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (1065281454) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (1064515301) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (1065281453) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ],
@@ -500,18 +511,18 @@
     "diagnostic": []
   },
   "fault_totals": {
-    "mutations": 356,
-    "refused": 355,
+    "mutations": 358,
+    "refused": 357,
     "mutation_batches": [
       {
         "mutation": "stock body after K (source gate)",
-        "tried": 55,
-        "refused": 55
+        "tried": 56,
+        "refused": 56
       },
       {
         "mutation": "adapter early return",
-        "tried": 55,
-        "refused": 55
+        "tried": 56,
+        "refused": 56
       },
       {
         "mutation": "host ties",
@@ -539,7 +550,7 @@
         "refused": 4
       },
       {
-        "mutation": "shared interface work",
+        "mutation": "host work",
         "tried": 4,
         "refused": 4
       },

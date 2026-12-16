@@ -28,7 +28,7 @@ Run ./check.sh from examples/exact3/engine/core-plan/index with the
 lane environment. See evidence.json for pins, commands and results.
 Run ./check.sh bench for baseline.json. All three K builds and wasm32
 passed 59 of 59 tests. The lead join passed 40 of 40. The group builds
-had 1,214 Lean approvals and 782 residual sites. The lead join had
+had 1,294 Lean approvals and 825 residual sites. The lead join had
 674 approvals and 685 residual. The vectors include 2,490 original
 operations, nine additional measurement operations, 54 scalar cases
 and 34 constructor and offset checks.
@@ -41,15 +41,17 @@ zero ties and 8,576 floating observations. Only computed NaNs compare
 by class. See research.md for the observed NaN payload difference.
 
 A million mixed calls matched, including 156,977 refusals and 45,786
-rollback requests. All 55 adapter early returns, 176 named faults
+rollback requests. All 56 adapter early returns, 176 named faults
 and two additional budget faults were rejected. The sampled per-file
 mutations caught 40 of 44 initially and 43 with additional tests.
 The final comparison in geometry.lsrk is equivalent on valid inputs.
 See mutation-survivors.tsv. The original 11 files retained their verified
 cache. Six host fragments rejected 24 of 24 edits. In
 addition to runtime bypass tests, the assembled-source gate refused
-55 of 55 stock-body substitutions before compilation. The combined
-total including these source checks is 355 of 356 rejected. The reader harness also compares
+56 of 56 stock-body substitutions before compilation. The combined
+total including these source checks is 357 of 358 rejected. The
+work sweep needed a separate negative contract test for a weakened
+positive-base guard. See oracle/contract.py. The reader harness compares
 a million generated inputs per entry for UTF-8 error text, key spans,
 splice offsets, debug layouts and row loans.
 
@@ -86,12 +88,13 @@ passed 35, failed zero and ignored 17. Retained bytes on the first
 revision matched at 149,552 for one row and 81,677,636 for 10,000
 rows. These are the dependent's counters, separate from process RSS.
 
-The combined npm run check exceeded its 60-second budget before and
-after the merge. The last run reported ETIMEDOUT for caps tests,
-issues and LLP references, ending with `4 check(s) failed in 60.02s.`
-After the merge, all four commands passed independently. They covered
-seven budget categories, 22 regression tests, issue formatting and
-2,475 references in 337 LLP documents.
+The combined npm run check exceeded its 60-second budget. The
+earlier run timed out in caps tests, issues and references with
+`4 check(s) failed in 60.02s.` The two latest runs reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`2 check(s) failed in 60.02s.` All four commands passed independently,
+covering seven budget categories, 22 regression tests, issue formatting
+and 2,475 references in 337 LLP documents with no unchecked references.
 
 ## Limits and adoption
 
@@ -102,22 +105,27 @@ seven budget categories, 22 regression tests, issue formatting and
 * sum_tree.rs, 371 lines. A combined node arena cannot address the
   4,294,967,296 cells that a 64-bit reference permits for 1,073,741,825
   leaves. A Rust allocator abort has no returned result to compare.
-* work.rs, 91 lines. K owns the thread total and all charge arithmetic.
-  Direct charge tests pass with overflow checks enabled and disabled.
-  An overflow inside prefix(1) leaves one fewer entry in K than Rust
-  when the initial total is u64::MAX - 1. The completed delta cannot
-  describe which reads succeeded before the panic.
+  See repro/tree-limit.lsrk and oracle/tree_limit.rs.
+* work.rs, 91 lines. K now distinguishes unit reads from atomic
+  copies and checks clone, growth and rebuild charges. The old
+  prefix(1) discrepancy is fixed. Both overflow profiles passed 261
+  generated balance comparisons apiece and direct charge checks.
+  An additional diagnostic still exits 1. On a caught panic during
+  rollback, both sides report two rows and u64::MAX entries, but
+  Rust retains leading 3.0 and K restores 0.0. The shared journal
+  needs ordered, interruptible undo. See repro/work-boundary.lsrk
+  and oracle/rollback_limit.py.
 * The parent ledger previously stopped at
   `AssertionError: (PosixPath('clocks/coverage.csv'), PosixPath('clocks/session/live_store.lsrk'))`.
-  The parent ledger now passes at 9103dc16d5. The upstream census
+  The parent ledger has passed since 9103dc16d5. The upstream census
   discrepancy remains. See lane BLOCKERS.md for reproducers and
   NOTES.md for the exact outstanding interface requests.
 * The lane brief forbids independent reviewers. No review seats were
   filled. The reassessment in research.md proposes no language change.
 
-Keep Rust. On 11 pairs per workload K/Rust median time was 5.97
-for prefix (95% interval 3.63–13.93) and 2.96 for construction through
-drop (1.98–9.16). K and Rust median process peak RSS in bytes were
-8,224,768 and 7,307,264 for prefix and 8,257,536 and 7,323,648 for the
-lifecycle. All checksums matched. Profile the owner crossing and tree
-separately before adoption. Cross-host parity remains untested.
+Keep optimized Rust. Both workloads returned the same checksum on
+all 11 measured pairs. Median K/Rust time was 4.85 for prefix
+(95% interval 4.21–5.39) and 4.06 for construction through drop
+(3.89–4.66). Median peak RSS for K and Rust respectively was
+8,765,440 and 7,258,112 bytes for prefix, and 8,732,672 and 7,274,496
+bytes for the lifecycle. Cross-host parity remains untested.

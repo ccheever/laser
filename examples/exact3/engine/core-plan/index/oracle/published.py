@@ -2,6 +2,7 @@
 from pathlib import Path
 import platform
 from schema import imported_owner
+from budget import budgeted
 from sources import body as portable, inline
 
 
@@ -32,7 +33,7 @@ def body(narrow=False):
     call = '\tif op==52: return cp_index_receive(edit s:, edit msg:)\n'
     source = source[:start] + call + source[end:]
     start = source.index('fn cp_index_host(')
-    return (source[:start] + inline('index/host/work.lsrk') + source[start:]
+    return budgeted(source[:start] + inline('index/host/work.lsrk') + source[start:]
             + inline('index/host/geometry.lsrk') + inline('index/host/leases.lsrk')
             + inline('index/host/debug.lsrk'))
 

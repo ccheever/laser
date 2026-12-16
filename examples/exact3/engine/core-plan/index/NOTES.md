@@ -49,13 +49,14 @@ or segmented reservation and matching node and journal references
 before attempting that range. No new fields are needed for the tested
 portable domain.
 
-Join host/work.lsrk before cp_index_host. Route op 52 to
-cp_index_receive, with checked overflow in word 1. The original thread
-binding of a native Session now suffices. No counter storage in Rust.
-For exact caught-overflow behavior, publish a CpIndexWork loan at
-call entry with current total, overflow-checks flag and a failed bit.
-Lend it synchronously to each charged read and copy. Stop before the
-offending charge and leave earlier charges visible. A single completed
-delta in word 9 cannot identify the charge that overflowed. At
-u64::MAX - 1, prefix(1) on two positive rows retains one extra entry
-in Rust after panic. A single two-entry copy cannot be split that way.
+Use oracle/published.py and oracle/budget.py for the group work
+join. Op 52 takes the checked setting in word 1 and the operation
+in word 2. Ops 4–6, 9, 26 and 42 use the current checked total in
+word 7. See README.md for statuses 9 and 10. This resolves the
+prefix(1) counter discrepancy and several copy-boundary panics.
+For exact mid-undo behavior, publish a CpIndexWork loan at call
+entry with current total, overflow-checks setting and a failed bit.
+The undo stream must preserve row, push, pop and whole-tree steps
+in their original order, with a point to stop on each charged read.
+The current preimages and rollback_work sum restore the leading
+inset too soon on a caught overflow. See oracle/rollback_limit.py.

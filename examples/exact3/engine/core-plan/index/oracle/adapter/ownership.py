@@ -10,7 +10,7 @@ import re
 
 from adapter.overlay import MODULE
 
-ENTRY = re.compile(r'(?m)^    (?:pub(?:\(crate\))? fn |fn (?=fmt\(|drop\())(\w+)\([^{}]*\)\s*(?:->\s*([^{}]*?))?\s*\{')
+ENTRY = re.compile(r'(?m)^    (?:pub(?:\((?:crate|super)\))? fn |fn (?=fmt\(|drop\())(\w+)\([^{}]*\)\s*(?:->\s*([^{}]*?))?\s*\{')
 AUDIT = Path('index/oracle/adapter/bridge.sha256')
 
 
@@ -45,6 +45,7 @@ def substitutions(source, rust):
             refs[name] = stock[a:b]
     # The reference preview has implicit field destruction, no Drop body.
     refs['drop'] = '()'
+    refs['record'] = refs['count']
     refused = []
     for name, (start,end) in entries(source).items():
         # Preserve the call, then replace the final expression. This is

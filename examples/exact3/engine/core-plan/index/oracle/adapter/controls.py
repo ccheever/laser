@@ -61,7 +61,11 @@ def probes():
     shutil.copyfile('index/oracle/observer_limits.rs', WORK/'observer_limits.rs')
     for checked, debug in [('on','off'), ('off','on')]:
         run(2, *compile_flags(checked), f'-Cdebug-assertions={debug}', 'observer_limits.rs', '-o', 'limits')
-        assert 'matched observer limits' in run(2, './limits')
+        report = run(2, './limits')
+        n, = re.findall(r'^matched observer limits (\d+)$', report, re.M)
+        assert int(n)>0
+        evidence['rungs']['2'][-1].update(overflow_checks=checked,debug_assertions=debug,
+                                         observer_comparisons=int(n))
     flags = compile_flags('on')
     for name, label in [('ties','signed zero ties'), ('identities','pointer checks'), ('floats','float observations')]:
         shutil.copyfile(Path('index/oracle')/(name+'.rs'), WORK/(name+'.rs'))

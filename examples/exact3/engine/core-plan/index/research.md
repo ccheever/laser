@@ -376,3 +376,79 @@ it returned 2,147,483,648 and 4,294,967,296 cells. The matching
 showing why the second result cannot fit a single arena. Neither probe
 allocates the tree. The production comparison still uses the real
 reservation in oracle/sum_tree_test.lsrk. Coverage stays partial.
+
+## Checked charges and partially applied edits
+
+[observed] The geometry handoff at cc66d52b20 passed 59/59 per
+group arm with 1,214 of 1,996 sites certified and 355/356 fault
+controls. The adapted plan returned to the stock failure set. The
+single-thread dependent passed 35 with 17 ignored on both arms.
+
+[observed] The former word-9 aggregate was insufficient even without
+a journal. Starting two slots below the checked limit, replacing an
+empty index by two rows left Rust at u64::MAX with zero rows. The K
+observer caught a single large increment after publishing both rows,
+leaving u64::MAX - 2 and length two. The same error occurred in a
+splice. An unarmed resize changed the gap from zero to one despite
+the panic. A failed growth could publish a third row without binding
+its original key. The checked K path now calculates indivisible
+charges before publication. Unguarded direct increments retain
+wrapping behavior with overflow checks off. The Rust bridge reports
+the selected mode separately from debug assertions.
+
+[observed] The new differential covers 29 remaining balances per
+operation. It checks prefix, new and overlapping replacements, resize
+and splice with and without a checkpoint, append and prepend. Each
+case uses a fresh thread and compares the caught panic, counter, row
+order, length, gap, leading inset and a capacity-sensitive fit query.
+The direct count/entries probe remains in the same run. The test
+exercises 261 cases per profile in addition to the direct charges.
+
+[observed] The first work mutation run missed an omitted height
+overflow check and a relaxed positive-base precondition. Setting both
+heights to f64::MAX distinguishes the first after successful growth.
+The isolated contract replay in oracle/contract.py calls the early
+generation-exhaustion path. Base one succeeds on both versions.
+Base zero traps on the original and succeeds on the mutant. The
+positive sweep still records the survivor. The full gate counts that
+fault once, after the negative control.
+
+[observed] A separate [adversarial run](oracle/rollback_limit.py)
+exits 1. After a checked failure during Undo::PushBack, both
+implementations now report u64::MAX and length two. Rust has not yet
+restored the saved leading inset. K has already applied every preimage
+and restored the saved scalars. The diagnostic reports 3.0 versus 0.0.
+A successful final count cannot establish equivalent intermediate
+state. Further work needs the ordered shared journal and observer
+described in NOTES.md. Partial writes during other checked panics
+also remain unproven. No claim of complete overflow parity is made.
+
+## Original handle and work retest
+
+[observed] The [full run](evidence.json) certified 1,294 of 2,119
+sites on the group join. All 59 tests passed on each native arm and
+Wasm. The lead join passed 40/40. The generated stream matched on
+one million calls with 156,977 refusals and 45,786 rollback requests,
+including Rc identity and fingerprint observations. The bridge passed
+56 runtime early-return controls and rejected 56 stock substitutions
+at assembly. Of 358 controls, 357 were rejected and one original
+geometry mutation remains equivalent. The two plan suites had 457
+passes each and the same census failure. Both cost suites passed 35
+with 17 ignored. None of this resolves the failing rollback diagnostic.
+
+[observed] The [paired retest](baseline.json) used 11 measured pairs
+after warm-up, 16,384 rows and 200,000 queries. Every checksum was
+15449189655762315116. Times are medians. Intervals use resampling of
+the paired ratios. The extra Rust run controls for host noise.
+
+| Workload | Rust ms | K ms | K/Rust, 95% interval | Repeat/Rust, 95% interval | Rust / K peak RSS bytes |
+|---|---:|---:|---|---|---:|
+| Prefix | 3.436 | 16.808 | 4.85 [4.21, 5.39] | 1.00 [0.99, 1.08] | 7,258,112 / 8,765,440 |
+| Construct through drop | 4.918 | 20.712 | 4.06 [3.89, 4.66] | 1.00 [0.85, 1.15] | 7,274,496 / 8,732,672 |
+
+[inferred] Keep optimized Rust. Neither comparison shows parity.
+The repeated Rust intervals are much narrower than the K slowdown.
+The comparison includes the native call for every prefix. It does not
+separate ABI overhead from tree traversal. Profile those two costs and
+the linear slot edits in an integrated pass before changing the tree.
+Neither syntax changes nor relaxation of ownership checks is warranted.

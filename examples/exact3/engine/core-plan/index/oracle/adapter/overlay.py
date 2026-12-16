@@ -17,6 +17,7 @@ def bridge():
 
     replace('            let mut msg = super::word(n);', '            let result = owner.borrow_mut()', '''
             let mut msg = super::word(n);
+            msg[2] = u64::from(op);
             msg[1] = u64::from(matches!(option_env!("CP_INDEX_CHECKS"), Some("on")));
 ''')
     replace('                let key = if ends.is_empty()', '                Err(DuplicateKey', '''
@@ -69,6 +70,58 @@ def bridge():
 ''')
     replace('        #[derive(Debug)]', '// A borrow keeps',
             Path('index/oracle/adapter/debug.rs').read_text()+'\n')
+    exactly('fn observe(n: u64)', 'fn observe(n: u64, op: u32)')
+    exactly('observe(n);', 'observe(n, 0);')
+    exactly('observe(0)', 'observe(0, 0)')
+    exactly('    pub(crate) fn count(n:', '''    pub(super) fn record(op: u32, n: u64) {
+        observe(n, op);
+    }
+
+    pub(crate) fn count(n:''')
+    exactly('        use IndexError::*;', '''        use IndexError::*;
+        #[cfg(test)]
+        if matches!(op, 4 | 5 | 6 | 9 | 26 | 42) {
+            m[7] = if matches!(option_env!("CP_INDEX_CHECKS"), Some("on")) {
+                work::entries()
+            } else {
+                0
+            };
+        }''')
+    exactly('work::count(m[9]);\n        match result {', '''if result!=0 || !matches!(op, 3 | 7 | 8) {
+            work::record(op, m[9]);
+        }
+        match result {
+            9 => panic!("work counter overflow"),
+            10 => Ok(()),''')
+    exactly('work::count(m[9]);', 'work::record(33, m[9]);')
+    exactly('work::count(words[last]);', 'work::record(53, words[last]);')
+    exactly('    pub(crate) fn resize(', """    // K requests checkpoint release if a checked clone failed
+    // while the Rust journal would have been taken.
+    fn whole(&mut self, op: u32, bytes: &[u8], ends: &[u32], msg: Message)
+        -> Result<Message, IndexError> {
+        let m = self.send(op, bytes, ends, msg)?;
+        if m[8] == u64::MAX {
+            self.disarm();
+            panic!("work counter overflow");
+        }
+        Ok(m)
+    }
+
+    pub(crate) fn resize(""")
+    exactly('self.send(9, &bytes, &moves, msg)?;', 'self.whole(9, &bytes, &moves, msg)?;')
+    exactly('self.send(26, &[], &indices, msg)', 'self.whole(26, &[], &indices, msg)')
+    # Return root edits before unwinding a charged pop or rollback.
+    exactly('self.bind(self.call(3, 0), &[]);', """
+        let m = self.call(3, 0);
+        self.bind(m, &[]);
+        #[cfg(test)]
+        work::record(3, m[9]);""")
+    for op in (7, 8):
+        exactly(f'let m = self.send({op}, &[], &[], word(0))?;\n        self.bind(m, &[]);',
+                f"""let m = self.send({op}, &[], &[], word(0))?;
+        self.bind(m, &[]);
+        #[cfg(test)]
+        work::record({op}, m[9]);""")
     return source
 
 

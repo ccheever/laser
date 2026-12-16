@@ -21,6 +21,7 @@ from adapter.controls import probes
 import integration
 from host_faults import sample
 from targeted import targeted
+from contract import work_faults
 from sources import body as portable
 from combined import is_mutation, mutation_totals
 import sweep
@@ -157,7 +158,7 @@ def mutations():
     targeted('leases')
     sample('geometry',portable(True)+'// FRAGMENT\n')
     sample('sum_tree',tree_template(True))
-    sample('work',portable(True)+'// FRAGMENT\n')
+    work_faults()
     results = evidence['rungs']['2']
     results.append(dict(command='Wasm boundary regressions', mutation='budget faults',
                         cases=sorted(additional), retests=sorted(set(followups)-additional),
