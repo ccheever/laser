@@ -223,7 +223,9 @@ fn choices() {
         for _ in 0..wraps {
             value = typed(value);
         }
+        let mut g = Choices::default();
+        g.visit(&value, true);
         let err = check_length("refX", &value).err().map(|e| e.message);
-        println!("VECTOR {}", json!(["budget-length", parts, wraps, err]));
+        println!("VECTOR {}", json!(["budget-length", g.text, g.rows, err]));
     }
 }
