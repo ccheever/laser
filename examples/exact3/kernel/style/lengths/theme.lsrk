@@ -138,3 +138,28 @@ fn ks_len_take(edit state: Slice[u64]) -> u64:
 	let named=state[0]
 	state[0]=0
 	return named
+
+// Each scope holds the previous binding, including its table identity.
+// Context words are the active handle, the last token and the current
+// token. A reserved table ID requests restoration of the saved guard.
+@export_abi
+fn ks_len_scope(thread: u64,table: u32,edit words: Slice[u64],edit guard: Slice[u64]) -> bool:
+	if words.len<3 or guard.len<4 or words[0]>0xffffffff: return false
+	var context=KsThemeContext(thread:,table: as_u32(words[0]),last: words[1],top: words[2])
+	if table!=SC_NONE:
+		let saved=ks_theme_bind(edit context:,thread:,table:)
+		if saved.token==0: return false
+		guard[0]=as_u64(saved.scope.previous)
+		guard[1]=saved.scope.thread
+		guard[2]=saved.parent
+		guard[3]=saved.token
+	else:
+		if guard[0]>0xffffffff: return false
+		let scope=KsThemeScope(previous: as_u32(guard[0]),thread: guard[1])
+		let saved=KsThemeBinding(scope:,parent: guard[2],token: guard[3])
+		if not ks_theme_restore(edit context:,thread:,binding: saved): return false
+		guard[3]=0
+	words[0]=as_u64(ks_theme_find(context:,thread:))
+	words[1]=context.last
+	words[2]=context.top
+	return true

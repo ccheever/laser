@@ -161,3 +161,52 @@ fn ks_len_fold(text: Slice[u8],linked: bool,edit raw: Slice[u64],edit work: Slic
 	let value=ks_calc_as_dimension(tree.take(2*n))
 	if value.tag!=2 or (value.aBits&0x7fffffff)>=0x4c000000: return 0
 	return 0x100000000|as_u64(value.aBits)
+
+// state holds source cursor, rendered bytes, requested span, whether
+// a token has been substituted and required capacity on retry.
+// reply 0 starts the scan, 1 means missing and 2 supplies a value.
+// Never reissue a callback on short output. Only status 1 publishes.
+@export_abi
+fn ks_len_step(s: Slice[u8],mode,reply: u32,value: Slice[u8],edit state: Slice[u64],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if state.len<6 or mode>2 or reply>2: return 0
+	if state[0]>as_u64(s.len) or state[1]>as_u64(dst.len): return 0
+	var at=as_u32(state[0])
+	var n=state[1]
+	var any=state[4]!=0
+	if reply==0:
+		if at!=0 or n!=0 or not num_utf8(s): return 0
+		if mode==1 and not ks_len_item(s:,expression: true): return 0
+	else:
+		if state[2]<state[0] or state[3]<=state[2] or state[3]>as_u64(s.len): return 0
+		if reply==1 and mode!=1: return 0
+		let first=as_u32(state[2])
+		let end=as_u32(state[3])
+		if reply==1:
+			n=num_bytes(edit dst:,pos: n,s: s.take(end).tail(at))
+		else:
+			if not num_utf8(value): return 0
+			n=num_bytes(edit dst:,pos: n,s: s.take(first).tail(at))
+			if mode==2: n=num_bytes(edit dst:,pos: n,s: value)
+			else:
+				var offset=dst.len
+				if n<as_u64(dst.len): offset=as_u32(n)
+				n+=ks_len_insert(s: value,math: mode==1,edit dst: dst.tail_mut(offset))
+			any=true
+		at=end
+	var span: FixedArray[u32,2]=fixed_new()
+	let more=ks_len_scan(s: s.tail(at),mode:,seen: 0,edit dst: span.as_mut_slice())!=SC_NONE
+	if not more:
+		if mode==1 and not any: return 0
+		n=num_bytes(edit dst:,pos: n,s: s.tail(at))
+	state[5]=n
+	if n>as_u64(dst.len): return 3
+	state[1]=n
+	state[4]=as_u64(sc_flag(on: any,mask: 1))
+	if not more:
+		state[0]=as_u64(s.len)
+		return 1
+	state[0]=as_u64(at)
+	state[2]=as_u64(at+span[0])
+	state[3]=as_u64(at+span[1])
+	return 2

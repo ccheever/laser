@@ -125,3 +125,12 @@ noteBits	state[0]|ks_len_bit(s)	state[0]^ks_len_bit(s)
 noteClear	state[0]=0	state[0]=1
 noteRetry	s.len>pool.len-used	s.len>=pool.len-used
 noteRole	role: (rows[p+5]&1)!=0	role: (rows[p+5]&1)==0
+scopeRestore	guard[3]=0	guard[3]=1
+scopeThread	thread: guard[1]	thread: thread
+replyMissing	if reply==1 and mode!=1	if reply==1 and mode==1
+stepRetry	if n>as_u64(dst.len): return 3	if n>=as_u64(dst.len): return 3
+stepToken	state[3]=as_u64(at+span[1])	state[3]=as_u64(at+span[0])
+wireState	state.len<3 or dst.len<6 or mask.len!=4	false
+wireOr	state.len<3 or dst.len<6 or mask.len!=4	state.len<3 or dst.len<6 and mask.len!=4
+wireLimit	remaining!=SC_NONE and remaining>256	remaining!=SC_NONE and remaining>=256
+wireLate	if fontReady: return 5	if false: return 5

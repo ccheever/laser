@@ -68,7 +68,18 @@ def apply(dest):
     s=body(s,'admits(', 'laser_style::ks_len_admits(kind as u32,id.bit()).unwrap()')
     s=s.replace('RefCell<Option<Table>>','RefCell<Option<Arc<Bound>>>')
     s=s.replace('previous: Option<Table>', 'previous: Option<Arc<Bound>>')
-    s=s.replace('Some(table.clone())','Some(Bound::new(table))')
+    s=s.replace('previous: Option<Arc<Bound>>,','previous: Option<Arc<Bound>>,\n    context:[u64;3], guard:[u64;4],')
+    s=body(s,'bind(','''let table=Bound::new(table);
+    ENTRIES.with(|e|{
+        let mut guard=[0;4];
+        let mut context=[if e.borrow().is_some(){0}else{u32::MAX as u64},0,0];
+        assert!(laser_style::ks_len_scope(0,1,&mut context,&mut guard).unwrap());
+        assert_eq!(context[0],1);
+        ThemeScope {previous:e.replace(Some(table)),context,guard,thread:std::marker::PhantomData}
+    })''')
+    s=body(s,'drop(','''assert!(laser_style::ks_len_scope(0,u32::MAX,&mut self.context,&mut self.guard).unwrap());
+        let next=match self.context[0] {0=>self.previous.take(),v if v==u32::MAX as u64=>None,_=>unreachable!()};
+        ENTRIES.with(|e|{e.replace(next);});''','    ')
     a=s.index('    static NAMED:')
     b=s.index('\n}',a)
     s=s[:a]+'    static READS: RefCell<Log> = RefCell::new(Log::default());'+s[b:]

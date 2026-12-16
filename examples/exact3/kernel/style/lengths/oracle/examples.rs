@@ -88,7 +88,11 @@ fn parse() {
             Some((Unit::Viewport(u), n)) => Some((u, n.to_bits())),
             _ => None,
         };
-        assert_eq!(exact_kernel_style::style::ks_length_viewport(&s), viewport, "{s:?}");
+        assert_eq!(
+            exact_kernel_style::style::ks_length_viewport(&s),
+            viewport,
+            "{s:?}"
+        );
         for v in [
             r::parse(&s),
             r::text_style(&s).map(|i| (Unit::TextStyle(i), 1.)),
@@ -484,19 +488,30 @@ fn families() {
             }
         }
         words(10, s, "", &w);
-        for i in [64,65,66,67,68,69,70] {
-            projected(5, id(i), s, ty::part(id(i),s));
+        for i in [64, 65, 66, 67, 68, 69, 70] {
+            projected(5, id(i), s, ty::part(id(i), s));
         }
         for kind in [Kind::Length, Kind::Type, Kind::Family] {
             for reply in [None, Some(0), Some(9), Some(65535)] {
-                let called=std::cell::Cell::new(None);
-                let result=ty::entry(kind,s,|q| {
-                    let at=(q.as_ptr() as usize-s.as_ptr() as usize) as u32;
-                    assert!(called.replace(Some([at,at+q.len() as u32])).is_none());
+                let called = std::cell::Cell::new(None);
+                let result = ty::entry(kind, s, |q| {
+                    let at = (q.as_ptr() as usize - s.as_ptr() as usize) as u32;
+                    assert!(called.replace(Some([at, at + q.len() as u32])).is_none());
                     reply
                 });
-                let [a,b]=called.get().unwrap_or([u32::MAX;2]);
-                words(21,s,result.as_deref().unwrap_or(""),&[kind as u32,reply.map_or(65536,u32::from),a,b,result.is_some() as u32]);
+                let [a, b] = called.get().unwrap_or([u32::MAX; 2]);
+                words(
+                    21,
+                    s,
+                    result.as_deref().unwrap_or(""),
+                    &[
+                        kind as u32,
+                        reply.map_or(65536, u32::from),
+                        a,
+                        b,
+                        result.is_some() as u32,
+                    ],
+                );
             }
         }
     }
@@ -813,58 +828,76 @@ fn main() {
     themes();
 }
 
-fn projected(kind:u32,row:StyleId,s:&str,v:Option<StyleValue<'_>>) {
-    let mut w=vec![kind,row.bit()];
+fn projected(kind: u32, row: StyleId, s: &str, v: Option<StyleValue<'_>>) {
+    let mut w = vec![kind, row.bit()];
     match v {
-        None=>words(20,s,"",&[kind,row.bit(),0]),
-        Some(StyleValue::Number(n))=>{
+        None => words(20, s, "", &[kind, row.bit(), 0]),
+        Some(StyleValue::Number(n)) => {
             w.push(1);
-            pair(&mut w,n.to_bits());
-            words(20,s,"",&w)
+            pair(&mut w, n.to_bits());
+            words(20, s, "", &w)
         }
-        Some(StyleValue::Text(t))=>words(20,s,&t,&[kind,row.bit(),2]),
-        other=>panic!("{other:?}"),
+        Some(StyleValue::Text(t)) => words(20, s, &t, &[kind, row.bit(), 2]),
+        other => panic!("{other:?}"),
     }
 }
 
 fn selections() {
     for column in COLS {
         m::set_column(column);
-        for (i,metric) in METRICS.iter().enumerate() {
-            let name=format!("-exact-{}",metric.name);
-            let mut w=vec![i as u32,column as u32,m::text(&name).is_some() as u32];
-            let v=m::of(StyleId::Width,&StyleValue::Text(name.as_str().into()));
-            let (tag,n)=match v {
-                None=>(u32::MAX,0.), Some(None)=>(0,0.),
-                Some(Some(StyleValue::Number(n)))=>(1,n),
-                Some(Some(StyleValue::Text(t)))=>{assert_eq!(Some(t.as_ref()),m::text(&name));(2,0.)},
-                Some(Some(StyleValue::Auto))=>(3,0.),
-                Some(Some(StyleValue::Percent(n)))=>(4,n),
-                _=>unreachable!()
+        for (i, metric) in METRICS.iter().enumerate() {
+            let name = format!("-exact-{}", metric.name);
+            let mut w = vec![i as u32, column as u32, m::text(&name).is_some() as u32];
+            let v = m::of(StyleId::Width, &StyleValue::Text(name.as_str().into()));
+            let (tag, n) = match v {
+                None => (u32::MAX, 0.),
+                Some(None) => (0, 0.),
+                Some(Some(StyleValue::Number(n))) => (1, n),
+                Some(Some(StyleValue::Text(t))) => {
+                    assert_eq!(Some(t.as_ref()), m::text(&name));
+                    (2, 0.)
+                }
+                Some(Some(StyleValue::Auto)) => (3, 0.),
+                Some(Some(StyleValue::Percent(n))) => (4, n),
+                _ => unreachable!(),
             };
             w.push(tag);
-            pair(&mut w,n.to_bits());
-            words(22,&name,"",&w);
+            pair(&mut w, n.to_bits());
+            words(22, &name, "", &w);
         }
     }
     m::set_column(Column::Web);
-    for (kind,row,value) in [
-        (Kind::Length,StyleId::Width,"42"),
-        (Kind::Length,StyleId::FontSize,"16px"),
-        (Kind::Type,StyleId::FontSize,"italic 600 12px #42"),
-        (Kind::Family,StyleId::FontFamily," #65535 "),
-        (Kind::Number,StyleId::Opacity," 0.125 "),
-        (Kind::Number,StyleId::FontWeight," 500 "),
-        (Kind::Number,StyleId::LineHeight,"bad"),
-        (Kind::BoxShadow,StyleId::BoxShadow,"1px 2px black"),
-        (Kind::Number,StyleId::FontSize,"42"),
-        (Kind::Family,StyleId::FontFamily,"#65536"),
+    for (kind, row, value) in [
+        (Kind::Length, StyleId::Width, "42"),
+        (Kind::Length, StyleId::FontSize, "16px"),
+        (Kind::Type, StyleId::FontSize, "italic 600 12px #42"),
+        (Kind::Family, StyleId::FontFamily, " #65535 "),
+        (Kind::Number, StyleId::Opacity, " 0.125 "),
+        (Kind::Number, StyleId::FontWeight, " 500 "),
+        (Kind::Number, StyleId::LineHeight, "bad"),
+        (Kind::BoxShadow, StyleId::BoxShadow, "1px 2px black"),
+        (Kind::Number, StyleId::FontSize, "42"),
+        (Kind::Family, StyleId::FontFamily, "#65536"),
     ] {
-        for varies in [false,true] {
-            let _guard=theme::bind(&theme::kinded([("query",value,false,kind,varies)]));
-            let (result,names)=theme::recorded(||theme::measured(row,&StyleValue::Text("query".into())));
-            words(23,"","",&[kind as u32,row.bit(),varies as u32,row.inherited() as u32,names.len() as u32]);
-            if !names.is_empty() {projected(kind as u32,row,value,result)}
+        for varies in [false, true] {
+            let _guard = theme::bind(&theme::kinded([("query", value, false, kind, varies)]));
+            let (result, names) =
+                theme::recorded(|| theme::measured(row, &StyleValue::Text("query".into())));
+            words(
+                23,
+                "",
+                "",
+                &[
+                    kind as u32,
+                    row.bit(),
+                    varies as u32,
+                    row.inherited() as u32,
+                    names.len() as u32,
+                ],
+            );
+            if !names.is_empty() {
+                projected(kind as u32, row, value, result)
+            }
         }
     }
 }
@@ -873,98 +906,171 @@ fn scale_extensions() {
     use scale::ScaleSource::*;
     for row in scale::SCALE {
         for col in COLS {
-            let cell=scale::cell(row,col);
-            assert_eq!(scale::of(row.name,col),Some(cell.value));
-            let (tag,name,why)=match cell.source {
-                Metric(m)=>(0,m,""),
-                Stretch{metric,why}=>(1,metric,why),
-                Measured(id)=>(2,id,""),
-                Guideline(id)=>(3,id,""),
-                Full=>(4,"",""),
-                Terminal=>(5,"",""),
+            let cell = scale::cell(row, col);
+            assert_eq!(scale::of(row.name, col), Some(cell.value));
+            let (tag, name, why) = match cell.source {
+                Metric(m) => (0, m, ""),
+                Stretch { metric, why } => (1, metric, why),
+                Measured(id) => (2, id, ""),
+                Guideline(id) => (3, id, ""),
+                Full => (4, "", ""),
+                Terminal => (5, "", ""),
             };
-            words(24,&format!("{name}{why}"),&scale::source(cell),&[tag,name.len() as u32]);
+            words(
+                24,
+                &format!("{name}{why}"),
+                &scale::source(cell),
+                &[tag, name.len() as u32],
+            );
         }
     }
-    for text in ["","12px","0","calc(0px)","calc(1.25px + 3px)","calc(33554431px)",
-        "calc(33554430px)","calc(33554432px)","calc(-33554432px)","calc(-0px)",
-        "calc(2rem)","calc(3vw)","calc(2ch)","min(12px,4px)","calc(2px / 0)",
-        "calc(20%)","calc(2px + 5%)","clamp(2px, 1cm, 99px)","calc(2px * 2px)",
-        "calc(2px+4px)","calc(100% - 100% + 1px)","calc(1in / 2)","calc(4px + )"] {
-        words(25,text,"",&[scale::fold(text).map_or(u32::MAX,f32::to_bits)]);
+    for text in [
+        "",
+        "12px",
+        "0",
+        "calc(0px)",
+        "calc(1.25px + 3px)",
+        "calc(33554431px)",
+        "calc(33554430px)",
+        "calc(33554432px)",
+        "calc(-33554432px)",
+        "calc(-0px)",
+        "calc(2rem)",
+        "calc(3vw)",
+        "calc(2ch)",
+        "min(12px,4px)",
+        "calc(2px / 0)",
+        "calc(20%)",
+        "calc(2px + 5%)",
+        "clamp(2px, 1cm, 99px)",
+        "calc(2px * 2px)",
+        "calc(2px+4px)",
+        "calc(100% - 100% + 1px)",
+        "calc(1in / 2)",
+        "calc(4px + )",
+    ] {
+        words(
+            25,
+            text,
+            "",
+            &[scale::fold(text).map_or(u32::MAX, f32::to_bits)],
+        );
     }
 }
 
-fn stream(bytes:&[u8]) {
-    let mut style=StyleProps::default();
-    for row in [StyleId::Width,StyleId::FontSize,StyleId::LineHeight,StyleId::LetterSpacing] {
+fn stream(bytes: &[u8]) {
+    let mut style = StyleProps::default();
+    for row in [
+        StyleId::Width,
+        StyleId::FontSize,
+        StyleId::LineHeight,
+        StyleId::LetterSpacing,
+    ] {
         style.mask.set(row);
     }
-    let mut reader=Reader::new(bytes);
-    let status=match r::wire::decode(&mut style,&mut reader) {
-        Ok(())=>1,
-        Err(DecodeError::InvalidRelativeLength)=>0,
-        Err(DecodeError::InvalidComparison)=>3,
-        Err(DecodeError::Truncated{needed,available})=>4 | ((needed as u32)<<8) | ((available as u32)<<16),
-        x=>panic!("{x:?}"),
+    let mut reader = Reader::new(bytes);
+    let status = match r::wire::decode(&mut style, &mut reader) {
+        Ok(()) => 1,
+        Err(DecodeError::InvalidRelativeLength) => 0,
+        Err(DecodeError::InvalidComparison) => 3,
+        Err(DecodeError::Truncated { needed, available }) => {
+            4 | ((needed as u32) << 8) | ((available as u32) << 16)
+        }
+        x => panic!("{x:?}"),
     };
-    let mut w=Writer::new();
-    r::wire::encode(&style.relative,&mut w);
-    emit(26,bytes,w.as_slice(),&[status,reader.position() as u32]);
+    let mut w = Writer::new();
+    r::wire::encode(&style.relative, &mut w);
+    emit(26, bytes, w.as_slice(), &[status, reader.position() as u32]);
 }
 fn streams() {
-    for s in ["1rem","2em","min(-exact-body, 31px)","min(1rem, clamp(12px, 3vw, 22px))","calc(1rem + 2px)"] {
-        let mut style=StyleProps::default();
-        for (row,value) in [(StyleId::Width,"2em"),(StyleId::FontSize,s),(StyleId::LetterSpacing,"-1.25em")] {
-            style.set_dynamic(row,&StyleValue::Text(value.into())).unwrap();
+    for s in [
+        "1rem",
+        "2em",
+        "min(-exact-body, 31px)",
+        "min(1rem, clamp(12px, 3vw, 22px))",
+        "calc(1rem + 2px)",
+    ] {
+        let mut style = StyleProps::default();
+        for (row, value) in [
+            (StyleId::Width, "2em"),
+            (StyleId::FontSize, s),
+            (StyleId::LetterSpacing, "-1.25em"),
+        ] {
+            style
+                .set_dynamic(row, &StyleValue::Text(value.into()))
+                .unwrap();
         }
-        let mut writer=Writer::new();
-        r::wire::encode(&style.relative,&mut writer);
-        let b=writer.into_vec();
-        for n in 0..=b.len() {stream(&b[..n])}
-        let mut bad=b.clone();
-        let last=bad.len()-9;
-        for row in [0u8,63,64,65,255] {
-            bad[last]=row;
+        let mut writer = Writer::new();
+        r::wire::encode(&style.relative, &mut writer);
+        let b = writer.into_vec();
+        for n in 0..=b.len() {
+            stream(&b[..n])
+        }
+        let mut bad = b.clone();
+        let last = bad.len() - 9;
+        for row in [0u8, 63, 64, 65, 255] {
+            bad[last] = row;
             stream(&bad);
         }
     }
-    for text in ["calc(3px)","calc(-1px)","calc(1rem + 2px)","min(2vw, 12px)"] {
-        let result=r::prepare(StyleId::FontSize,&StyleValue::Text(text.into())).unwrap();
-        let v=match result.1.unwrap(){StyleValue::Number(n)=>n as f32,_=>unreachable!()};
-        words(27,text,"",&[result.0.is_some() as u32,v.to_bits()]);
+    for text in [
+        "calc(3px)",
+        "calc(-1px)",
+        "calc(1rem + 2px)",
+        "min(2vw, 12px)",
+    ] {
+        let result = r::prepare(StyleId::FontSize, &StyleValue::Text(text.into())).unwrap();
+        let v = match result.1.unwrap() {
+            StyleValue::Number(n) => n as f32,
+            _ => unreachable!(),
+        };
+        words(27, text, "", &[result.0.is_some() as u32, v.to_bits()]);
     }
 }
 
 fn reads() {
     theme::take_named();
     assert!(!theme::bound());
-    let _scope=theme::declarations([("A","red",true),("B","blue",false),("犬","green",false)]);
+    let _scope = theme::declarations([
+        ("A", "red", true),
+        ("B", "blue", false),
+        ("犬", "green", false),
+    ]);
     assert!(theme::bound());
-    let mut previous=0;
-    for keys in ["A","aAB犬BA","犬B犬A","BBB",""] {
-        let (bits,names)=theme::recorded(||{
-            for c in keys.chars() {theme::resolved(&c.to_string(),|_|()).unwrap()}
+    let mut previous = 0;
+    for keys in ["A", "aAB犬BA", "犬B犬A", "BBB", ""] {
+        let (bits, names) = theme::recorded(|| {
+            for c in keys.chars() {
+                theme::resolved(&c.to_string(), |_| ()).unwrap()
+            }
             theme::take_named()
         });
-        let mut w=vec![];
-        pair(&mut w,bits);
-        pair(&mut w,previous);
-        let mut all=String::new();
-        for n in names {all.push_str(&n); w.push(all.len() as u32)}
-        words(28,keys,&all,&w);
-        theme::resolved("B",|_|()).unwrap();
-        previous=theme::name_bit("B");
+        let mut w = vec![];
+        pair(&mut w, bits);
+        pair(&mut w, previous);
+        let mut all = String::new();
+        for n in names {
+            all.push_str(&n);
+            w.push(all.len() as u32)
+        }
+        words(28, keys, &all, &w);
+        theme::resolved("B", |_| ()).unwrap();
+        previous = theme::name_bit("B");
     }
-    assert_eq!(theme::take_named(),previous);
-    assert_eq!(theme::take_named(),0);
+    assert_eq!(theme::take_named(), previous);
+    assert_eq!(theme::take_named(), 0);
     {
-        let _inner=theme::declarations([]);
+        let _inner = theme::declarations([]);
         assert!(!theme::bound());
     }
     assert!(theme::bound());
-    let _names=theme::bind(&theme::kinded([
-        ("x","red",false,Kind::Color,false),("x","14px",false,Kind::Length,true),
-        ("x","24px",false,Kind::Length,false)]));
-    assert_eq!(theme::measure("x",|_,varies|!varies).unwrap().1.as_ref(),"24px");
+    let _names = theme::bind(&theme::kinded([
+        ("x", "red", false, Kind::Color, false),
+        ("x", "14px", false, Kind::Length, true),
+        ("x", "24px", false, Kind::Length, false),
+    ]));
+    assert_eq!(
+        theme::measure("x", |_, varies| !varies).unwrap().1.as_ref(),
+        "24px"
+    );
 }

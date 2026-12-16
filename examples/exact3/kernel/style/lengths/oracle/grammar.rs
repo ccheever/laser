@@ -1,12 +1,11 @@
 include!("lengths_reference.inc");
 mod c {
     include!("lengths_bridge.inc");
-pub fn read(s: &[u8], mask: &[u64], header: bool, prev: u32) -> (u32, [u32; 6]) {
-    let mut data = [0; 6];
-    let status = k::ks_len_read(s, mask, header, prev, &mut data).unwrap();
-    (status, data)
-}
-
+    pub fn read(s: &[u8], mask: &[u64], header: bool, prev: u32) -> (u32, [u32; 6]) {
+        let mut data = [0; 6];
+        let status = k::ks_len_read(s, mask, header, prev, &mut data).unwrap();
+        (status, data)
+    }
 }
 use laser_style as k;
 struct G(u64);
@@ -246,16 +245,38 @@ fn main() {
             0 => format!("#{}", g.n(90000)),
             1 => format!("italic {}px/{} {}", g.number(), g.number(), g.text()),
             2 => s.clone(),
-            3 => format!("{}{} Family", g.number(), ["rpx", "Rpx", "reM", "rem", "EM", "px"][g.n(6)]),
+            3 => format!(
+                "{}{} Family",
+                g.number(),
+                ["rpx", "Rpx", "reM", "rem", "EM", "px"][g.n(6)]
+            ),
             _ => g.text(),
         };
         let a = ty::parts(&v);
         assert_eq!(a, c::parts(&v), "type {i} {v:?}");
-        let row=[StyleId::FontStyle,StyleId::FontWeight,StyleId::FontSize,StyleId::LineHeight,StyleId::FontFamily][i%5];
-        assert_eq!(ty::part(row,&v),c::project(5,row,&v),"projection {i} {v:?}");
-        let stack=|s:&str| (!s.is_empty()).then_some(s.len() as u16);
-        let kind=if i%2==0{Kind::Type}else{Kind::Family};
-        assert_eq!(ty::entry(kind,&v,stack),c::entry(kind as u32,&v,stack),"entry {i} {v:?}");
+        let row = [
+            StyleId::FontStyle,
+            StyleId::FontWeight,
+            StyleId::FontSize,
+            StyleId::LineHeight,
+            StyleId::FontFamily,
+        ][i % 5];
+        match (ty::part(row, &v), c::project(5, row, &v)) {
+            (Some(StyleValue::Number(a)), Some(StyleValue::Number(b))) => {
+                assert!(
+                    a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan()),
+                    "numeric projection {i} {v:?} {a} {b}"
+                );
+            }
+            (a, b) => assert_eq!(a, b, "projection {i} {v:?}"),
+        }
+        let stack = |s: &str| (!s.is_empty()).then_some(s.len() as u16);
+        let kind = if i % 2 == 0 { Kind::Type } else { Kind::Family };
+        assert_eq!(
+            ty::entry(kind, &v, stack),
+            c::entry(kind as u32, &v, stack),
+            "entry {i} {v:?}"
+        );
         counts[5] += a.is_some() as usize;
         let family = ty::family(&v).map_or(u32::MAX, |z| {
             if let StyleValue::Number(n) = z {

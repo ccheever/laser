@@ -7,54 +7,86 @@ impl Bound {
     fn new(values: &Table) -> Arc<Self> {
         let mut rows = vec![0; 6 * values.len()];
         let mut pool = Vec::new();
-        for (i,e) in values.iter().enumerate() {
+        for (i, e) in values.iter().enumerate() {
             let at = pool.len();
             pool.extend(e.name.as_bytes());
             pool.extend(e.value.as_bytes());
-            assert!(laser_style::ks_len_declare(&mut rows,&pool,i as u32,at as u32,
-                e.name.len() as u32,e.value.len() as u32,e.kind as u32,e.role,e.varies).unwrap());
+            assert!(laser_style::ks_len_declare(
+                &mut rows,
+                &pool,
+                i as u32,
+                at as u32,
+                e.name.len() as u32,
+                e.value.len() as u32,
+                e.kind as u32,
+                e.role,
+                e.varies
+            )
+            .unwrap());
         }
-        Arc::new(Self {values:values.clone(), rows, pool})
+        Arc::new(Self {
+            values: values.clone(),
+            rows,
+            pool,
+        })
     }
-    fn seek(&self, mode:u32, query:&str, start:u32, inside:bool) -> u64 {
-        let v=laser_style::ks_len_seek(&self.rows,&self.pool,query.as_bytes(),mode,start,inside).unwrap();
-        assert_ne!(v,u64::MAX);
+    fn seek(&self, mode: u32, query: &str, start: u32, inside: bool) -> u64 {
+        let v = laser_style::ks_len_seek(
+            &self.rows,
+            &self.pool,
+            query.as_bytes(),
+            mode,
+            start,
+            inside,
+        )
+        .unwrap();
+        assert_ne!(v, u64::MAX);
         v
     }
 }
-fn lookup(mode:u32,query:&str) -> Option<(Arc<Bound>,usize)> {
-    let table=ENTRIES.with(|e|e.borrow().clone())?;
-    let at=table.seek(mode,query,0,INSIDE.with(|i|i.get())) as u32;
-    (at!=u32::MAX).then_some((table,at as usize))
+fn lookup(mode: u32, query: &str) -> Option<(Arc<Bound>, usize)> {
+    let table = ENTRIES.with(|e| e.borrow().clone())?;
+    let at = table.seek(mode, query, 0, INSIDE.with(|i| i.get())) as u32;
+    (at != u32::MAX).then_some((table, at as usize))
 }
 
 #[derive(Default)]
 struct Log {
-    state:[u64;3],
-    ends:Vec<u32>,
-    pool:Vec<u8>,
-    active:bool,
+    state: [u64; 3],
+    ends: Vec<u32>,
+    pool: Vec<u8>,
+    active: bool,
 }
 
 impl Log {
     fn names(self) -> Vec<Box<str>> {
-        let mut start=0;
-        self.ends[..self.state[1] as usize].iter().map(|&end| {
-            let name=std::str::from_utf8(&self.pool[start..end as usize]).unwrap();
-            start=end as usize;
-            name.into()
-        }).collect()
+        let mut start = 0;
+        self.ends[..self.state[1] as usize]
+            .iter()
+            .map(|&end| {
+                let name = std::str::from_utf8(&self.pool[start..end as usize]).unwrap();
+                start = end as usize;
+                name.into()
+            })
+            .collect()
     }
-    fn push(&mut self, name:&str) {
+    fn push(&mut self, name: &str) {
         loop {
-            match laser_style::ks_len_note(name.as_bytes(),self.active,&mut self.state,
-                &mut self.ends,&mut self.pool).unwrap() {
-                0=>return,
-                1=>{
-                    self.ends.resize(self.state[1] as usize+1,0);
-                    self.pool.resize(self.state[2] as usize+name.len(),0);
+            match laser_style::ks_len_note(
+                name.as_bytes(),
+                self.active,
+                &mut self.state,
+                &mut self.ends,
+                &mut self.pool,
+            )
+            .unwrap()
+            {
+                0 => return,
+                1 => {
+                    self.ends.resize(self.state[1] as usize + 1, 0);
+                    self.pool.resize(self.state[2] as usize + name.len(), 0);
                 }
-                _=>unreachable!(),
+                _ => unreachable!(),
             }
         }
     }
