@@ -25,7 +25,7 @@ pub fn test_web_design_sheet_suffix() -> bool:
 
 pub fn test_web_design_style_row_budget() -> bool:
 	var data: Arena[u8]=arena_new(0)
-	var rows: Arena[WebDesignImport]=arena_new(1)
+	var rows: Arena[WebDesignImport]=arena_new(12)
 	if not web_design_style_add(edit data:, edit rows:, tag: 1, key: b"", value: b"", limit: 2): return false
 	if web_design_style_add(edit data:, edit rows:, tag: 2, key: b"", value: b"", limit: 2): return false
 	return rows.len==1
