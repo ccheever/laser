@@ -7,6 +7,10 @@ relative to kernel/style. Existing provider files stay byte-identical
 in vendor/. A locally joined private declaration still needs a public
 provider interface for a direct import.
 
+For StyleId and StyleMask, use the [style field selector](EXPORTS.md#style-field-ids-and-masks)
+for checked ID, mask and iteration operations in the join. The two
+requests below concern the provider's public interface and reexports.
+
 | Owner | Rust type | K needed by style | Waiting paths | Lines |
 |---|---|---|---|---:|
 | exact-schema | `StyleId` | Expose bit and codec queries with a checked reverse lookup for generated fields. | `src/generated.rs`, `src/mono_text.rs`, `src/style/env.rs`, `src/style/grid.rs`, `src/style/relative.rs`, `src/style/wide/marks.rs`, `src/style_tree.rs` | 4,972 |

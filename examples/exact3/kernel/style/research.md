@@ -2318,3 +2318,26 @@ argument 255 caught two. One equivalent end guard remains.
 The isolated integrated run of the typed child adapter passed
 153 style and 30 dependent SVG tests with the unchanged suites.
 The negative comparison probe failed as expected.
+
+## Style ID and mask queries
+
+The field_ids selector reaches sc_style, sc_mask, sc_has, sc_set and
+sc_next in the existing schema snapshot. No schema file changed. The
+block filter uses the storage group's slot and width tables. Of 256
+slots, 128 are ordinary, 69 cold, 58 rare and one animation. The
+schema ordinary mask also includes the cold and rare slots, so its
+population is 255. The sole separate field is at bit 111.
+
+The Rust comparison reads the codec and five flags of all 256 IDs.
+It enumerates ten masks and checks all four block intersections in
+schema bit order. Native O3, ASan plus UBSan, Pilot and Wasm passed
+27 tests. Using the animation block's width everywhere failed eight.
+The initial sweep missed three redundant guard changes. The provider
+already checks sc_child bounds before indexing. Dropping the duplicate
+outer range check made its sentinel the single failure path. The
+new client also probes 0xfffffffe. It refused all forty faults.
+The Rust type and public schema import requests remain in NEEDS.md.
+
+The clean build at c7201725e6 passed in 58.21 seconds. The repository
+check passed in 33.39 seconds with 337 docs, 2,475 references and no
+errors.

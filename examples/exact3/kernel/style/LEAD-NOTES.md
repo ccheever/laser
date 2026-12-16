@@ -628,6 +628,19 @@ Keep strong holds on the actual payload owners and any FontMath
 comparisons throughout the loan. The group adapter still owns those
 references. Keep the schema facade for the owner requests in NEEDS.md.
 
+## Style field access
+
+### colors, environment, grid, lengths, properties_text, rows, storage and tree
+
+Select `field_ids` for the vendored schema's StyleId and StyleMask
+queries. `ks_style_field_id` replaces host bit validation and codec
+lookup. `ks_style_field_mask`, `ks_style_field_has`,
+`ks_style_field_edit` and `ks_style_field_next` cover masks and traversal.
+Use `ks_style_field_select` for changes by physical storage block.
+See [field IDs and masks](EXPORTS.md#style-field-ids-and-masks).
+These operations borrow the existing provider. The schema crate
+still owns the public types and the Rust reexports.
+
 ## Retaining relative comparisons
 
 ### storage, lengths and rows

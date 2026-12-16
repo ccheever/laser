@@ -112,7 +112,7 @@ def linked(work,run,laser,arms,body):
     enums=Path('vendor/kernel/schema/enums.lsrk').read_text()
     physical='fn sc_physical('+enums.split('fn sc_physical(',1)[1].split('\n\n',1)[0]
     assert physical+'\n\n' in Path('shared/linked/font_rows.lsrk').read_text()
-    swept={'paint','projection','calculation','grid_wire','insets','validation','role_sheet','wide_values','gradient_ramp','scale','variables','wire_mask','animation','byte_keys','borders','grammar_ops','box_controls','effect_link','font_rows','build_files','geometry','arc_ranges','family','dispatch','equivalence','hold_rows','block_pool','font_math','entry_parsers'}
+    swept={'paint','projection','calculation','grid_wire','insets','validation','role_sheet','wide_values','gradient_ramp','scale','variables','wire_mask','animation','byte_keys','borders','grammar_ops','box_controls','effect_link','font_rows','build_files','geometry','arc_ranges','family','dispatch','equivalence','hold_rows','block_pool','font_math','field_ids','entry_parsers'}
     swept.update(p.stem for p in Path('shared/oracle/sweeps').glob('*.json'))
     grammar=runpy.run_path('shared/oracle/calculation.py')['cases']()
     assert Path('shared/oracle/calculation_tests.lsrk').read_text().endswith(grammar)
@@ -129,6 +129,7 @@ def linked(work,run,laser,arms,body):
                              ('hold_rows','ks_hr_stock',12),
                              ('block_pool','ks_bp_stock',8),
                              ('font_math','ks_fm_stock',40),
+                             ('field_ids','ks_fi_stock',26),
                              ('entry_parsers','ks_ep_stock',48)]:
         client=Path(f'shared/oracle/{key}_tests.lsrk').read_text()
         expected=Path(f'shared/oracle/{key}.txt').read_text().splitlines()
@@ -176,6 +177,18 @@ def linked(work,run,laser,arms,body):
                     keys=data[start:end:7]
                     assert list(keys)==sorted(set(keys))
                     assert all(x<=7 for x in data[start+1:end:7])
+            elif key=='field_ids':
+                assert data[0]==i
+                if i<16:
+                    assert len(data)==129
+                    assert all(int.from_bytes(data[5+8*j:9+8*j],'little')==16*i+j for j in range(16))
+                else:
+                    n=int.from_bytes(data[33:37],'little')
+                    assert n<=256 and len(data)==181+n
+                    assert list(data[37:37+n])==sorted(set(data[37:37+n]))
+                    groups=[int.from_bytes(data[p:p+32],'little') for p in range(37+n,len(data),36)]
+                    assert sum(bin(x).count('1') for x in groups)==n
+                    assert sum(groups)==int.from_bytes(data[1:33],'little')
             elif key=='entry_parsers':
                 assert data[:2]==bytes(divmod(i,6)) and data[2] in (0,1) and len(data)>7
             elif key=='font_rows':
@@ -253,7 +266,7 @@ def linked(work,run,laser,arms,body):
 def generated(cargo,stock,stage,env):
     """Compare each published operation with public stock methods."""
     import shutil
-    for key in ("paint","grid_wire","role_sheet","gradient_ramp","variables","animation","byte_keys","borders","box_controls","effect_link","font_rows","geometry","arc_ranges","family","dispatch","equivalence","hold_rows","block_pool","font_math","entry_parsers"):
+    for key in ("paint","grid_wire","role_sheet","gradient_ramp","variables","animation","byte_keys","borders","box_controls","effect_link","font_rows","geometry","arc_ranges","family","dispatch","equivalence","hold_rows","block_pool","font_math","field_ids","entry_parsers"):
         example=stock/"kernel/style/examples"/(key+"_stock.rs")
         shutil.copy(Path("shared/oracle")/(key+".rs"),example)
         try:

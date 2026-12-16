@@ -1271,3 +1271,24 @@ Use `ks_relative_payload_identity` with the position for the retained
 64-bit identity. Zero means no expression. Keep the table alive until
 the destination has acquired its own holds. Follow the [child field
 storage](#child-field-storage) release sequence.
+
+## Style field IDs and masks
+
+Select `field_ids` to reach the unchanged schema provider and the
+storage group's compact slot table. `ks_style_field_id` checks an
+incoming bit. The high word contains the StyleId bit. The low byte
+is the StyleCodec ordinal. Bits 8 through 12 indicate admits-auto,
+refuses-percent, layout, text and inherited. All ones rejects the bit.
+
+Use four words in ascending bit order. `ks_style_field_mask` modes
+0 through 9 produce empty, all, layout, text, inherited, reserved,
+rare, cold, ordinary and singleton masks. Only the singleton reads
+the supplied bit. Use `ks_style_field_edit`, `ks_style_field_has` and
+`ks_style_field_next` for updates, membership and inclusive iteration.
+Iteration returns 256 at the end and all ones on error.
+
+`ks_style_field_select` intersects a changed mask with a physical
+block in the storage layout. Blocks 0 through 3 are ordinary, cold,
+rare and animation. It returns the count or all ones on bad input.
+The schema ordinary mask includes cold and rare. A physical ordinary
+block excludes both. Outputs retain the schema bit positions.
