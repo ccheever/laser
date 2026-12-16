@@ -610,3 +610,64 @@ skips changed an answer or failed a probe. I checked the reference
 and control logs, skips, source hashes and compiler pins against
 evidence.json. The repository checks passed, including 22 cap tests,
 issue formatting and LLP references. No macOS host was available.
+
+## Independent audit follow-up on 3214567e49
+
+[The response](AUDIT-RESPONSE.md) maps each finding to a test. Original
+Rust observations precede adapter installation. The replacement modules
+are used in the stock suites. The two test-only reference modules run
+only in the subsequent differential test. Seeds and case data are in
+oracle/generated.rs. A differing tuple or a panic identifies the input
+by family and ordinal.
+
+The scroll summary retains the last value of each independent key.
+Only the latest flex shorthand can affect the final growth and basis.
+A later explicit longhand wins by stream position, except that shrink
+uses the last explicit value even when an intervening shorthand exists.
+Heights keep an initial witness for presence plus a non-auto witness
+when necessary. The first hidden overflow is sufficient. The second
+pass over a long CSS field makes the same decisions with a bounded
+ASCII representative. The decimal exponent and sticky digit follow
+the joined num_read_decimal and num_decimal_slow providers. Large
+child lists need the first and last nodes, first bare element and
+existence of a divider. Keeping these four in order also preserves the
+original span for the earliest failure. A separate sibling-list fold
+counts consecutive all-row subtrees without narrowing a list ID.
+
+The committed EventKind roster follows plan/tables/format.json in wire
+order. It has no generator dependency in the check. The original Rust
+oracle iterates EventKind::ALL and calls EventKind::from_name. The
+integrated version obtains the wire ID from cl_handlers_kind and checks
+the Plan row returned by cl_handlers_event. The adapter still asks
+the enclosing job to infer and compile arbitrary bound arguments.
+The selected builder prefix omits plan_builder_node_attached, which
+exists in the published Plan code. It takes the existing binding range,
+typed handler rows and argument ranges required for node publication.
+
+### Development failures and controls
+
+* The old wrapper failed on a bare rustc with FileNotFoundError. The
+  wrapper now searches PATH. Version checks run with the bare name.
+* The first candidate K scanner failed with "expected a function name
+  and return type" and LSR1003 for a read-only dst. It now returns the
+  lexer phase and uses separate edit annotations for both byte slices.
+* The first mutation pass left two shared edits, one table edit and
+  five scroll edits alive. Rust vectors for Boolean values, non-list
+  children, exact display and direction words, plus a two-record
+  capacity test closed every differing case. First and last lookup
+  are equivalent for existence alone.
+* An aliasing test initially held a slice across an edit (LSR1003).
+  Separate fact storage fixed it. A negative type-table test failed
+  with Native(4) because its single word violated the provider's
+  three-word header precondition. The fixed test supplies exactly the
+  header, leaving no type rows. A scratch trial initially replaced a
+  string containing import lines in already joined K, leaving it
+  unchanged. Requiring the actual joined block before replacement
+  reproduced all three intended failures.
+* The first handler sweep left five survivors. The empty argument row,
+  stale occurrence generation and absent literal's inner type now
+  have direct controls. Replaying each changed branch separately
+  failed the intended test. The next sample exposed two invalid fact
+  ranges and the upper search half of the lifted action table. Added
+  direct checks for all three and the short parameter-name buffer.
+  The remaining equivalent branches are in mutation-survivors.tsv.

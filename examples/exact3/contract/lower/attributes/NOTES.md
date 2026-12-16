@@ -152,12 +152,13 @@ and lifted pairs in ascending action order. The loader owns the
 checked component and signature handles for the duration of a call.
 K now stages PlanArgsRow entries and a PlanHandlersRow for zero or
 more completed arguments. cl_bind_push only stores property or style
-bindings. The handler needs plan_builder_node with typed event and
-argument arenas plus the element's admitted binding range. Expose a
-node operation accepting that range without appending the same
-bindings again. The current flat join omits plan_builder_node.
-Please also supply the active sharing and inline budget decisions and
-the typed event name lookup. Use distinct Cargo targets for stock
+bindings. Select plan_builder_node_attached from the published
+vendor/plan/shared/builder.lsrk along with its transitive dependencies.
+It accepts typed event and argument arenas plus the element's admitted
+binding range and avoids appending the same bindings twice. The current
+flat join omits this function. cl_handlers_kind now resolves the wire ID
+from the declared event name. The active sharing and inline budget
+decisions still belong to the enclosing visitor. Use distinct Cargo targets for stock
 and joined Plan. The adapter reuses expressions_append when installed.
 
 The shared typed service accepts a checked occurrence with its
