@@ -154,3 +154,14 @@ reader and writes CSS or wire text from borrowed paint rows. The
 disposable registry exposes the thread-local live-properties bit.
 The first shared replay passed 157 tests. The integrated example
 matched 3,480 records and detected skipping any of 21 bindings.
+
+[observed] Border widths project the eight computed fields in schema
+order from a shared property snapshot with a borrowed environment
+scale. The shared border operation reads a one-slot view of the wide
+resource. K restores the original generation before asking the
+registry to publish. The generated Rust signature takes the finished
+paint record by reference. Passing it by value produced E0308. After
+borrowing the record, all 3,480 example outputs and 21 skip checks
+passed. The K replay passed 159 tests. The Rust source keeps profiled
+colors as opaque IDs. It asks for fallback halves, never an appearance
+resolved with host reports. The shared prepare call preserves this.

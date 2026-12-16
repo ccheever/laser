@@ -53,11 +53,11 @@ def apply(dest):
         return '''let scale='''+scale+''';
         let sides=[(self.border_style_top,self.border_width_top),(self.border_style_right,self.border_width_right),
                    (self.border_style_bottom,self.border_width_bottom),(self.border_style_left,self.border_width_left)];
-        std::array::from_fn(|i|{
-            let (style,w)=sides[i];
-            let tag=style_tag(style);
-            f32::from_bits(laser_style::ks_fx_width(tag,i as u32,w,'''+cell+''',scale.is_some(),scale.unwrap_or_default()).unwrap())
-        })'''
+        let raw=scale.map(f32::to_bits);
+        let mut dst=[0;4];
+        assert!(laser_style::ks_fx_widths(&sides.map(|s|style_tag(s.0)), &sides.map(|s|s.1.to_bits()),
+            '''+cell+''',raw.as_slice(),&mut dst).unwrap());
+        dst.map(f32::from_bits)'''
     forward('border',[
         ('impl StyleProps','border_widths(',widths(False)),
         ('impl StyleProps','border_widths_in(',widths(True)),

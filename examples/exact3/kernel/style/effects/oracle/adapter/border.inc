@@ -11,32 +11,32 @@ fn style_tag(s: BorderStyle) -> u32 {
 
 fn paint_side(style: BorderStyle, side: u32, color: Option<ColorValue>, current: ColorValue) -> ColorValue {
     use super::fx::{pack, unpack};
-    let step = |event, reply| {
-        laser_style::ks_fx_border(style_tag(style), side, pack(color), pack(Some(current)),
-                                 event, pack(reply)).unwrap()
-    };
-    let mut result = step(0, None);
-    if result.tag == 8 {
-        result = match super::wide::wide(result.bits as u16) {
-            None => step(3, None),
-            Some(w) => {
-                let mut halves = [0; 10];
-                let mut used = 0;
-                for half in std::iter::once(w.light).chain(w.dark) {
-                    let [x,y,z] = half.c.map(f64::to_bits);
-                    halves[used..used+5].copy_from_slice(&[x,y,z,half.alpha.to_bits(),half.space as u64]);
-                    used += 5;
-                }
-                let text = super::fx::render(|dst| {
-                    laser_style::ks_fx_inset_css(side, &halves[..used], dst).unwrap()
-                });
-                assert!(!text.is_empty());
-                step(2, super::wide::parse_wide(&text))
+    let (rows, _) = color.map(super::fx::resources).unwrap_or_default();
+    let mut words = Vec::new();
+    if let Some(ColorValue::Wide(id)) = color {
+        if let Some(w) = super::wide::wide(id) {
+            for half in std::iter::once(w.light).chain(w.dark) {
+                words.extend(half.c.map(f64::to_bits));
+                words.extend([half.alpha.to_bits(),half.space as u64]);
             }
-        };
+        }
     }
-    if result.tag == 7 {
-        result = step(1, Some(color.unwrap().fallback()));
+    let mut text = vec![0; 96];
+    let mut paint;
+    loop {
+        paint = laser_style::ks_fx_prepare(style_tag(style), side, pack(color), pack(Some(current)),
+            super::fx::neutral(), &rows, &words, &mut text).unwrap();
+        if paint.status != 2 { break }
+        text.resize(paint.size as usize, 0);
     }
-    unpack(result).unwrap()
+    let id = match paint.status {
+        0 => u32::MAX,
+        1 => match super::wide::parse_wide(std::str::from_utf8(&text[..paint.size as usize]).unwrap()) {
+            Some(ColorValue::Wide(id)) => u32::from(id),
+            None => u32::MAX,
+            _ => unreachable!(),
+        },
+        _ => unreachable!(),
+    };
+    unpack(laser_style::ks_fx_publish_border(&paint,id).unwrap()).unwrap()
 }

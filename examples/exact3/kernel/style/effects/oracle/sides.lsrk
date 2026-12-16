@@ -59,3 +59,55 @@ fn test_ks_fx_wide_output() -> bool:
 	if ks_fx_inset_css(side: 0,wide: w.as_slice().take(5),edit dst: dst.as_mut_slice())!=0: return false
 	w[4]=17
 	return ks_fx_inset_css(side: 0,wide: w.as_slice().take(5),edit dst: dst.as_mut_slice())!=0
+
+@export_abi
+fn test_ks_fx_snapshot_widths() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	var output: FixedArray[u32,4]=fixed_new()
+	for i in 0..<4:
+		a[i]=i+2
+		b[i]=f32_to_bits(1.25)
+	let styles=a.as_slice().take(4)
+	let widths=b.as_slice()
+	if ks_fx_widths(styles: a.as_slice(),widths:,cells: false,scale: widths.take(0),edit dst: output.as_mut_slice()): return false
+	if ks_fx_widths(styles:,widths: widths.take(3),cells: false,scale: widths.take(0),edit dst: output.as_mut_slice()): return false
+	if ks_fx_widths(styles:,widths:,cells: false,scale: widths.take(2),edit dst: output.as_mut_slice()): return false
+	if ks_fx_widths(styles:,widths:,cells: false,scale: widths.take(0),edit dst: output.as_mut_slice().take_mut(3)): return false
+	if not ks_fx_widths(styles:,widths:,cells: false,scale: widths.take(0),edit dst: output.as_mut_slice()): return false
+	if output[3]!=b[3]: return false
+	if not ks_fx_widths(styles:,widths:,cells: false,scale: widths.take(1),edit dst: output.as_mut_slice()): return false
+	if output[1]!=f32_to_bits(0.8): return false
+	if not ks_fx_widths(styles:,widths:,cells: true,scale: widths.take(1),edit dst: output.as_mut_slice()): return false
+	for i in 0..<4:
+		if output[i]!=ks_fx_width(style: i+2,side: i,x: 1.25,cells: true,scaled: true,scale: 1.25): return false
+	var invalid: FixedArray[u32,4]=fixed_new()
+	invalid[3]=6
+	return not ks_fx_widths(styles: invalid.as_slice(),widths:,cells: false,scale: widths.take(0),edit dst: output.as_mut_slice())
+
+@export_abi
+fn test_ks_fx_borrowed_border() -> bool:
+	facets fuel
+	var rows: FixedArray[KsPaintRow,1]=fixed_new()
+	var wide: FixedArray[u64,11]=fixed_new()
+	var dst: FixedArray[u8,180]=fixed_new()
+	let source=KsPackedColor(tag: 4,bits: 17)
+	wide[3]=f64_to_bits(1.0)
+	wide[4]=1
+	wide[5]=f64_to_bits(4.0)
+	wide[8]=f64_to_bits(0.5)
+	wide[9]=1
+	for n in 0..<11:
+		let paint=ks_fx_prepare(style: 3,side: 1,authored: source,current: source,neutral: false,rows: rows.as_slice(),wide: wide.as_slice().take(n),edit dst: dst.as_mut_slice())
+		if n==0:
+			if paint.status!=0 or paint.color.tag!=0: return false
+		else if n==5 or n==10:
+			if paint.status!=1 or paint.color.bits!=17: return false
+			if n==10 and not dst.as_slice().eq_at(0,b"light-dark(color(srgb-linear 0.66 0.66 0.66), color(srgb-linear 4 0 0 / 0.5))"): return false
+			if ks_fx_publish_border(paint:,id: 65536).bits!=17: return false
+			if ks_fx_publish_border(paint:,id: 42).bits!=42: return false
+		else if paint.status!=3: return false
+	let invalid=ks_fx_prepare(style: 6,side: 1,authored: source,current: source,neutral: false,rows: rows.as_slice(),wide: wide.as_slice(),edit dst: dst.as_mut_slice())
+	if invalid.status!=3: return false
+	let solid=ks_fx_prepare(style: 5,side: 1,authored: source,current: source,neutral: false,rows: rows.as_slice(),wide: wide.as_slice(),edit dst: dst.as_mut_slice())
+	return solid.status==0 and solid.color.bits==17
