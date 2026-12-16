@@ -357,6 +357,7 @@ fn gs_directory_limits() -> bool:
 fn gs_node_limits() -> bool:
 	facets fuel
 	if not gs_layout_cases(): return false
+	if not gs_path_ties(): return false
 	var parent: FixedArray[u32, 3]=fixed_new()
 	var first: FixedArray[u32, 3]=fixed_new()
 	var counts: FixedArray[u32, 3]=fixed_new()
@@ -686,4 +687,20 @@ fn gs_layout_cases() -> bool:
 			if holes.at(3).ordinal!=3 or holes.at(4).ordinal!=0: return false
 			if holes.at(5).ordinal!=0: return false
 			if i!=11 and holes.at(6).ordinal!=1: return false
+	return true
+
+// With equal paths the input ordinal decides every child comparison.
+// A second ascending sequence forces a heap descent through the right child.
+fn gs_path_ties() -> bool:
+	facets fuel
+	var holes: FixedArray[GsHolePath, 7]=fixed_new()
+	var tags: FixedArray[u32, 7]=fixed_new()
+	for pass in 0..<2:
+		for i in 0..<7:
+			tags[i]=i*pass
+			holes[i]=GsHolePath(row: 0, start: i, size: 1, ordinal: i)
+		if gs_before(a: holes.at(3), b: holes.at(2), tags: tags.as_slice()): return false
+		let ordered=gs_order_paths(edit holes: holes.as_mut_slice(), tags: tags.as_slice(), base: 0, n: 7)
+		for i in 0..<7:
+			if holes.at(i).ordinal!=i: return false
 	return true
