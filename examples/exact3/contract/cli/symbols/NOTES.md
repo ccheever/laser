@@ -21,3 +21,12 @@ the matching ordinary CliPortCompiled plan and map handles and driver
 boot on that revision. The 247 calls observed before the two stock
 failures are editor-only in this group. The symbols query cannot recover
 those plans.
+
+Keep namespace_rows.lsrk as a sibling for the lookup arena. Join the
+five files listed in extensions after the original order, with the
+row import before the first declaration. arguments.lsrk is a local
+test stand-in pending command. Its input is argv after the command.
+The live bindings take ordinary query data. A driver lease must keep
+the checked generation and document stable across the entire walk.
+check_declarations must run on the edited declaration root after an
+exclusion. Reusing the prior generation would restore the wrong row.

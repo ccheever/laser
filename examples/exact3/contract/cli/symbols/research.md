@@ -49,7 +49,7 @@ No compiler change proposed.
 
 ## Reassessment on the joined build
 
-[observed] The second 15 pairs in bench.json measured a median −31.79%
+[observed] The second 15 pairs in bench-projections.json measured a median −31.79%
 including packing, with ordered changes −41.44% to −28.84%. The Rust
 repeat was −5.15% with endpoints −12.67% and +3.27%. Peak resident bytes
 were 3,784,704 shipping and 3,735,552 including packing. Prepacked K
@@ -162,3 +162,16 @@ fingerprints. Each new sweep has a fast Wasm comparison and a second
 run over the boundary assertions. Separate directed probes cover
 surviving message and retry mutations. Fingerprints include the pin,
 the joined sources and the actual vectors and scripts used by the run.
+
+## Joined measurement after the ownership changes
+
+[observed] Running the same 15 rotated pairs on the current release
+library gave −31.03% including packing. The fourth and twelfth changes
+were −58.15% and −27.30%. The Rust repeat was +0.06%, from −41.61%
+to +19.36%. Process peak RSS in bytes was 3,833,856 for shipping Rust
+and 3,768,320 for K with packing. Prepacked K was −40.06% and
+3,538,944 bytes. See bench.json.
+
+[inferred] Noise in the Rust control is large enough to overlap the
+apparent gain. This is also an element-only comparison. It cannot
+justify adopting the new lookup representation or replacing Rust.

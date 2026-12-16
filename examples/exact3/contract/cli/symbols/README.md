@@ -29,6 +29,9 @@ holds the resulting JSON and ordered diagnostic IDs until it releases the result
 | Resolver::member_types, types::write | cli_symbol_member_types, cli_symbol_shapes | Symbol store owns member attachments and ordered shape bodies |
 
 Join the group after driver and emit as in the [plan](../PLAN.md).
+Stage namespace_rows.lsrk with shared.lsrk. Prepend the row import in
+oracle/extended.py and join the files named in order and extensions.
+The stand-alone build also selects helpers from emit and syntax.
 All integer IDs and offsets are u32. Absent IDs are 0xffffffff.
 Writer results use the plan's i64 convention. A failed attempt publishes
 nothing. The caller discards the output loan or retries with more space.
@@ -44,10 +47,12 @@ Use the median paired change and order statistics. A tie cannot justify adoption
 of Contract. It runs the stock suite, records private inputs and Rust
 answers in a separate capture build, replaces the projected bodies with
 the live adapter, and runs the focused and full suites. The full command
-includes exact-agent-mcp. The gate checks the stock failure set and the
-total number run. Both Cargo exits and the failing assertions stay in
-evidence. The default command exits unsuccessfully for any Cargo failure,
-including a matching failure set.
+includes exact-agent-mcp. The gate compares process exits and the full set of
+named test outcomes against stock. A matching failure set can pass
+that comparison. Every failed assertion remains in the logs, and the
+partial adapter cannot earn rung 3. The test executables come from an
+indexed scratch copy. Reuse requires the same pinned tree plus clean
+tracked sources after restoring the files the adapter changed.
 
 `./check.sh vectors` runs the differential, mutation and generated-input
 checks without rebuilding the integration workspace. It writes vectors.json
@@ -66,17 +71,24 @@ The writer handles each definition once and owns the temporary remapping
 arena. Empty success differs from a negative refusal.
 
 Rust retains the loader, the typed AST, the declaration and lexical walks,
-the namespace index and the lifetime of the source and diagnostic tables.
+the local scope lifetime, type discovery and the lifetime of the source and diagnostic tables.
 It also supplies a temporary array of unfiltered authored element inputs.
 K owns which elements and attributes survive, the spelling and span JSON,
 selected reference ordinals, shape emission, alias allocation, parameter
-formatting, action candidate choice and the recovery predicates. Ordinary
+formatting, action candidate choice and the recovery predicates.
+The live namespace lookup lends K a flat declaration list. The shared
+CliSymbolBinding rows belong to K for the duration of a lookup. K
+selects or rejects ambiguous targets, preserves every matching ID
+and selects the last local. Shape publication takes unsorted borrowed
+bodies. K checks membership and orders the surviving ordinals.
+K formats hint text and compares two checker results for the next retry.
+Rust applies that decision to the syntax tree and invokes the checker. Ordinary
 and editor exports here consume the resolved loan. The two path entry points
 and the session entry still originate in Rust.
 
 ## Oracle and dependencies
 
-The 508 fixed cases include ten direct editor checks, 401 distinct captured
+The original 508 fixed cases include ten direct editor checks, 401 distinct captured
 calls and 97 additional boundary cases. Temporary fixture roots and process
 IDs are relocated in both the packets and expected text. The batch for
 visible_fields preserves each reached source and its test name. Rust tests
@@ -84,8 +96,24 @@ are unchanged. The generated comparison uses the pinned private methods
 where possible and an equivalent ordinal maximum for declaration selection.
 It compares typed producer inputs. Malformed transport is covered separately.
 
-The Rust harness has 586 lines across oracle/*.rs. The build-copy adapter
-and observer have 384 Rust lines in oracle/adapter/*.rs plus 149 Python
+The added 295 fixed comparisons cover CLI options, namespace lookup,
+message text, shape order and declaration retries. The named test index
+maps each symbols test to the original capture rows and each CLI call.
+The argument observer forwards exec to the captured Cargo binary. The
+K option decoder is a local test dependency while command is absent.
+Tests still use the Rust frontend and its actual help and usage text.
+The five small programs under repro/ check the unavailable dependencies.
+
+For each byte writer in the generated binding, the control runner builds
+a separate executable from the live projection path. Normal output must
+equal the original Rust answer. Then a one-byte binding change must
+reach the caller. Two seeded paths return the saved Rust answer, either
+skipping the call or ignoring its result. Each must fail this check.
+These are adapter-boundary tests. The full Cargo builds use ordinary
+bindings and unchanged tests.
+
+The Rust harness has 747 lines across oracle/*.rs. The build-copy adapter
+and observer have 466 Rust lines in oracle/adapter/*.rs plus 214 Python
 lines for installation and hook placement. These are scaffolding. The
 vendored base files match snapshot 007. The syntax dependencies are
 unchanged copies of scope/names and tree/spelling. oracle/join.py selects

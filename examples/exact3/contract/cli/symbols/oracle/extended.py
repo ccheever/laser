@@ -57,7 +57,7 @@ def vectors(work,rust,run,report,trials=1_000_000):
 
 def mutants(work,cases,report):
     counts=report['mutations']
-    saved=Path('oracle/mutations')
+    saved=Path('oracle/mutations/extended')
     for target in additions()+['namespace_rows.lsrk']:
         name='lookup.lsrk' if target=='namespace_rows.lsrk' else target
         key=Path(name).stem
@@ -118,7 +118,7 @@ def directed(site, key, name, rows, report):
     checks=Path('oracle/'+key+'.boundary.js')
     if not checks.exists(): return rows
     (site/'extra.js').write_text((site/'limits.js').read_text()+'\n'+checks.read_text())
-    cache=Path('oracle/mutations')/(name+'.directed.json')
+    cache=Path('oracle/mutations/extended')/(name+'.directed.json')
     scope=hashlib.sha256((site/'extra.js').read_bytes()+cache.with_name(name+'.json').read_bytes()+Path(__file__).read_bytes()).hexdigest()
     if cache.is_file() and json.loads(cache.read_text())['scope']==scope:
         item=json.loads(cache.read_text())

@@ -1,25 +1,35 @@
-# Outstanding work
+# What still needs the upstream owners
 
-## Upstream producers
+Each count below is the physical line count of an unfinished Rust file,
+including the parts that already have a differential comparison. The
+ledger includes one extra final segment per file. The examples under
+repro/ run as dependency checks in the whole gate. They show why a
+missing input cannot be synthesized from the current rows. None is a
+compiler crash.
 
-* The driver directory contains only coverage.csv. The graph, strings and
-  type-check callbacks used by symbols_in still run in Rust. Without an
-  authored and expanded file lease, K cannot perform the full Resolver
-  traversal against the same scopes, effects and rejected occurrences.
-  The current graph loan starts after resolution. No K entry reads a path.
-* The shared syntax and checked stores hold IDs. The needed producers are
-  described in ../LEAD-NOTES.md under Group handoff and ../NEEDS.md under
-  File and Checked. Hint origin tracing needs the expanded instance ancestry
-  and the handler's lexical shadow stack. Recovery needs parse_source_partial,
-  check_declarations and retry against the modified declaration list. Member
-  type attachment needs the component scope and checked action parameters.
-  Rust still supplies these operations. emit has a K editor printer, but
-  the live graph still takes shape discovery and printed body inputs from
-  Rust. See NOTES.md for the requested interfaces.
-* visible_fields calls compilation and boots a runner. Both remain outside
-  this group's ownership. Feeding those sources through the editor exercises
-  K projection only. The CLI argument and diagnostic assertions in symbols
-  also depend on other producers.
+| Rust file | Lines | Capability still needed | Minimal K example |
+| --- | ---: | --- | --- |
+| src/symbols.rs | 1,322 | A driver transaction that lends the authored and expanded document for the same revision, including effects and diagnostics. | repro/symbols.lsrk |
+| tests/it/visible_fields.rs | 630 | An executable plan from cli_compile for Runner::boot and the field assertions. | repro/visible_fields.lsrk |
+| src/symbols/hints.rs | 376 | Authored handler ancestry from the expansion producer, including parent use sites and lexical shadows. | repro/hints.lsrk |
+| src/symbols/types.rs | 243 | The occurrence and scope to checked member type mapping for a sealed root. | repro/types.lsrk |
+| src/symbols/partial.rs | 223 | check_declarations on a new root after applying an exclusion. | repro/partial.lsrk |
+
+The driver and command directories still contain only assignment ledgers.
+See NOTES.md for the exact handoff. The Rust loader still reaches the
+filesystem through read_to_string and canonicalize. Source positions use
+the Rust Sources path table. The diagnostic text producer still supplies
+CompileError::to_json. No reviewer was convened under the lane brief.
+
+## Binding limit
+
+The adapter grows the destination up to u32::MAX. The packet format has
+32-bit offsets and still requires a whole input and output to fit in one
+loan. Larger graphs, or a single field needing multiple loans, need a
+segmented continuation in the producer and writer. Rust's packing checks
+can panic outside that range. The tests establish agreement on bounded
+inputs. They do not qualify a production replacement or establish behavior
+for graphs over 4 GiB. The helper probes have no floating-point arguments.
 
 ## Stock failures
 
@@ -55,6 +65,12 @@ zero. Use editor at word zero, count at word one. The public graph oracle
 caught the error before adding the rest of the projections. A shared typed
 packet builder would make field order easier to check. This is a harness
 issue and needs no language change.
+
+The first message scanner used `text.eq_at(i,tag)` on a short suffix
+and hit BoundsTrap. The guarded form checks `text.len-i>=tag.len`
+first. A nontrapping starts-with predicate on a borrowed suffix would
+avoid spelling the guard repeatedly. A fixed case now ends at the
+marker exactly.
 
 No unresolved compiler rejection. No compiler changes requested.
 
