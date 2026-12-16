@@ -365,3 +365,41 @@ pub fn test_gc_frames_retained_owner() -> bool:
 	if not gs_banks_settle(edit state: directory, edit cells: bank, pool: key): return false
 	if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: held): return false
 	return pool.used==0
+
+// A tracked declaration must have a valid deadline before the directory
+// can become active. A failed stage leaves both the previous deadline
+// and its slot usable on the next epoch.
+pub fn test_gc_frames_tracked_directory() -> bool:
+	facets fuel
+	var rule=gc_until_new(body: 1, remaining: 0)
+	var tracks: Arena[GcLookTrack]=arena_new(0)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var pool=gc_buffer_new(1)
+	var box=gc_box_empty(42)
+	if not gc_box_fill(edit pool:, edit rows:, edit box:, value: 7): return false
+	var state=gs_banks_new()
+	var bank: Arena[GsMapEdit]=arena_new(0)
+	var ops: Arena[GsMapEdit]=arena_new(0)
+	let key=GsMapKey(tag: 1, first: 7, second: 0, start: 0, length: 0, member: 42)
+	if not gs_banks_reserve(edit cells: bank, count: 1, limit: 1): return false
+	var tick: u64=0
+	if not tracks.push(GcLookTrack(start: 0, ticks: 2, phase: 0)): return false
+	for i in 0..<3:
+		let epoch=as_u64(i)+1
+		ops.clear()
+		let value=GsMapValue(slot: box.token, version: epoch)
+		if not ops.push(GsMapEdit(key:, value:, remove: 0)): return false
+		if not gs_banks_batch(edit state:, edit cells: bank, pool: b"", epoch:, edit batch: ops): return false
+		if i==1: tracks[0]=GcLookTrack(start: 1, ticks: 2, phase: 65536)
+		if i==2: tracks[0]=GcLookTrack(start: 1, ticks: 2, phase: 1)
+		let deadline=gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: tracks.len)
+		if deadline.status==1:
+			if not gs_banks_commit(edit state:, epoch:): return false
+			tick=deadline.tick
+		else:
+			if deadline.status!=3 or not gs_banks_abort(edit state:, epoch:): return false
+		let at=gs_banks_find(state:, edit cells: bank, pool: b"", key:, epoch:, planned: false)
+		if at>=bank.len: return false
+		if i<2 and (tick!=2 or bank.at(at).value.version!=1): return false
+	if not gs_banks_settle(edit state:, edit cells: bank, pool: b""): return false
+	return tick==4 and bank.at(state.active).value.version==3

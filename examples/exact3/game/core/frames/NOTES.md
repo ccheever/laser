@@ -69,6 +69,14 @@ row, revision and epoch, with a retained range cursor and comparison
 counts. gs_banks_find locates an exact key. It cannot start a scan
 from the first greater key when the lower bound is absent.
 
+For src/present/publish.rs the prepared directory and its deadline now
+survive callback rejection. The linked counter takes the saturating
+credit in K. The shared rule handles Still, Tracks and Fragile only.
+Please expose the registered producer, copy and deadline list for
+each type plus a no-fail commit over all group, Looks and deadline
+banks. Independent per-bank commits cannot reserve nested release lists
+or carry the actual producer's unwind through all groups.
+
 ### Shared Look follow-up
 
 

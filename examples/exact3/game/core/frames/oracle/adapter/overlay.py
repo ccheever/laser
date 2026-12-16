@@ -122,6 +122,9 @@ change('present/publish','''prior.scope != run.scope
                         k::gc_frames_conflict(true, owner, instance, same).unwrap()
                     }''')
 
+change('present/publish', 'c.scope_slots.saturating_add(1)',
+       'k::gc_frames_charge(c.scope_slots, 1).unwrap()')
+
 # Both publication paths ask K for every equality and edit request.
 delta_loop=Path(__file__).with_name('delta.rs').read_text().rstrip()
 section('present/publish', '                if delta {', '\n            }\n            self.report.removed',
