@@ -1,4 +1,10 @@
 mod paths_host;
+#[cfg(not(transport_bench))]
+mod witness {
+    use crate::adapted;
+    use exact_session as reference;
+    include!("witness.rs");
+}
 mod walk;
 use std::ffi::OsStr;
 use std::hint::black_box;
@@ -230,6 +236,13 @@ fn measure(f: fn(&Path) -> PathBuf, paths: &[PathBuf], answers: &[PathBuf]) -> u
 
 fn main() {
     let side = std::env::args().nth(1).unwrap();
+    #[cfg(not(transport_bench))]
+    if matches!(side.as_str(), "host" | "generated" | "proof") {
+        witness::compare();
+        if side == "proof" {
+            return;
+        }
+    }
     if side == "host" {
         return paths_host::compare();
     }

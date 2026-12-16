@@ -1,11 +1,71 @@
 {
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "run": "./oracle/sweep.sh client directories",
+  "binary_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "platform": [
+    "Linux",
+    "x86_64"
+  ],
+  "files_sha256": {
+    "absolute.lsrk": "6a784290a55878a363c3035dc9eca44006a938f548a7c9b8565daaf8125ae856",
+    "client.lsrk": "256683d7d9afac095ad02575d0741b478a5a8c0daa4629e7fef7fa0f82197280",
+    "directories.lsrk": "b776fa5e6700c8f9bca7ffddc22f33ffe05ddbba9267f92db8c83cb09f03f90d",
+    "environment.sh": "626c9e7a3ef767509cfeef39a4ee58660aaae7161bd2c8a833f3d8d919098996",
+    "oracle/calls.jsonl": "b9ffd50ac864a7e8a319495cefce22aa6b0e9f06eea049f63a1c6865c47c7d8c",
+    "oracle/lines.jsonl": "4f4c836fd7059c90014c60aba2fb302f7d42c4835011a6eb8ae78406445a9518",
+    "oracle/paths.txt": "ce0b768993c7c850e8d5a3bdd810fc01c13f06c04958f5796328f903a2b4c185",
+    "oracle/portable.py": "5c4e8fbf398d1ae5ea63ec12264ce4efbc72250185865036abeb5e3ba9559dab",
+    "oracle/render.py": "90509310f4418827a41c2bcef45d6e612e320fc9cad9eaac35b6d1b59be49d7d",
+    "oracle/seeds.tsv": "5171571a234d8cf505fe978af1afce40236292b3bd9d8d493cdf5893d0a98b1f",
+    "oracle/state.lsrk": "245b82f1183d9e3db6652d2ae6206a3f5221e0200c211471a686447db7f7c1ac",
+    "oracle/sweep.sh": "5840b2a4f0ecdc17a197b714995513c4f019314805ade50563c6f6c35164c779",
+    "oracle/sweeps.py": "6077d8f2c0f95d494c5fc5121b4f0ac38cd3a50ace875a6daa1368be1e35abab",
+    "oracle/wasm.js": "ba0b9be811da144140aae2077c4a11fcffabaf829ca115c786fe75c7de19ce47",
+    "sources.order": "f859b00852251a747acb26bfe9bba8a0157ee6ba6bcaca0d560255be6355b6f2",
+    "vendor/base/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/host/build.lsrk": "72b60803a6aa65e482f612dbd50f3b8c0418f175e43fe7d576b9abbf4cc2e4f2",
+    "vendor/host/build_json.lsrk": "88d78dafa9cc33b14f2db13da17313e688a5625f7a4087a4d057ac4f005ee5e6",
+    "vendor/host/edit_timing.lsrk": "0e17db2636b02d56705090c6ab03a0295fce2a4ae2cbcf7710ce73f62b09991c",
+    "vendor/host/identity.lsrk": "2b37903888b307c93afcee0d26435c33fa5a29b66e1db7e9f044cdf63ccc51f8",
+    "vendor/host/launch.lsrk": "5867d920fe7769a37f8a6a543b0c141599801beead9f9731ef0dd015e7ff09bf",
+    "vendor/host/lease.lsrk": "f75d1e6f8b60c564a9ddadba07471110aa03c94122db9741a2abd4479a01e5b3",
+    "vendor/host/lib.lsrk": "b3c9bbd97317d0c7ae586e68160dee9dafba262d1cbaef7ce39b30d2cf0f0e41",
+    "vendor/host/selection.lsrk": "7fc9d5d40a19a22072f06d9d1f996d182595571df12bc14db8240d1e3dadacb6",
+    "vendor/host/stage.lsrk": "e8fd80ec61fe42f41cf6433c06e50b55b5c47ef2fc7180b1e6675e4c17dc9535",
+    "vendor/host/vendor/diag/sha.lsrk": "258b1be6bdfc53028759ddf4d16bab0575a4f0f457ace417d38bf5e5e27d2b12",
+    "vendor/host/vendor/engine/model.lsrk": "e29ea8490cbd743dffde92db4eced4d6bd4a58c6bcb890ed3f662472d19b7c75",
+    "vendor/host/writer.lsrk": "caa6b921be48726c5d08f76282790e455ef23d0fd0708c439aedc0197d342de6"
+  },
+  "modules_sha256": {
+    "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+    "client_log.lsrk": "4c19d80bcd25b5c5a96b8a7c43e4e84e09d9c9cb85fbff67661873a56d7082b0",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "root_choice.lsrk": "08007bbd1961a98467b41c500a5ea4a274477f31cfd8ba263de458eaa5323eba",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
+  },
+  "joined_sha256": "becf7183ffbed111842abc7c84f3f27510b089df555f899ae611ca3483d130fc",
+  "replay_sha256": "407e39c3301156c533a1babd6643024c51d433d7aa2f8fa60a4ca58fdbcdcedb",
+  "run": "./oracle/sweep.sh absolute directories client",
   "files": {
     "absolute.lsrk": {
       "implementation_sha256": "6a784290a55878a363c3035dc9eca44006a938f548a7c9b8565daaf8125ae856",
       "results": "oracle/absolute.tsv",
+      "results_sha256": "d21d16ef231c0c1e562a086768deedefbd5f76b494d4d1cb831c1ce7adc6062f",
+      "focused_sha256": "d8c846eb8822add4494c38b3c1988328c3d56f53953377a5a265e8409a86270e",
+      "focused_cases": 2,
       "sampled": 40,
       "refused": 39,
       "survived": 1
@@ -13,19 +73,22 @@
     "directories.lsrk": {
       "implementation_sha256": "b776fa5e6700c8f9bca7ffddc22f33ffe05ddbba9267f92db8c83cb09f03f90d",
       "results": "oracle/directories.tsv",
+      "results_sha256": "441f227d0a26906d9a71375d63279dd3e85f32228c023645193e54fbdef13e0c",
+      "focused_sha256": "c3ebae9645d23f196545dcb4e70521a936ec7f649c8d6b11483751bebb2860d5",
+      "focused_cases": 45,
       "sampled": 40,
       "refused": 38,
       "survived": 2
     },
     "client.lsrk": {
-      "implementation_sha256": "eac7113b487395ac2b6962cc3299fa9fd82d61e7ea9d7523286b1bc996cf1cf1",
+      "implementation_sha256": "256683d7d9afac095ad02575d0741b478a5a8c0daa4629e7fef7fa0f82197280",
       "results": "oracle/client.tsv",
+      "results_sha256": "7525e4799519156dbce25f65edb560d9c839418a90c14cee55de7e031ce0c6bd",
+      "focused_sha256": "103c70ce36a9d28d43d0879b70df331fd3a61422773e7522d3a68d394f309c4f",
+      "focused_cases": 67,
       "sampled": 40,
       "refused": 38,
       "survived": 2
     }
-  },
-  "retained": [
-    "absolute.lsrk"
-  ]
+  }
 }

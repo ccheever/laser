@@ -250,6 +250,7 @@ pub fn ses_client_message(kind: u32, actual, expected: u64, detail: Slice[u8], e
 // Large messages can exhaust the byte credit before the row credit.
 pub record SesTransportAppend:
 	expected: u64
+	size: u32
 	page: u32
 	row: u32
 	grow: u32
@@ -274,13 +275,13 @@ pub fn ses_transport_reserve(log: SesClientLog, edit pages: Slice[SesClientPage]
 		grow=ses_transport_growth(n: pages.len)
 	else if page<=log.pages:
 		row=pages[page-1].rows
-	return SesTransportAppend(expected: log.count,page:,row:,grow:,create: page>log.pages)
+	return SesTransportAppend(expected: log.count,size:,page:,row:,grow:,create: page>log.pages)
 
 @export_abi
-pub fn ses_transport_commit(edit log: SesClientLog, edit pages: Slice[SesClientPage], plan: SesTransportAppend, size, written: u32) -> bool:
+pub fn ses_transport_commit(edit log: SesClientLog, edit pages: Slice[SesClientPage], plan: SesTransportAppend, written: u32) -> bool:
 	requires log.pages<=pages.len
 	if written==0 or written-1!=plan.row: return false
-	return ses_log_publish(edit log:,edit pages:,expected: plan.expected,page: plan.page,size:,words: 48,space: 0xffffffff)
+	return ses_log_publish(edit log:,edit pages:,expected: plan.expected,page: plan.page,size: plan.size,words: 48,space: 0xffffffff)
 
 @export_abi
 pub fn ses_transport_find(log: SesClientLog, pages: Slice[SesClientPage], ordinal: u64) -> u64:

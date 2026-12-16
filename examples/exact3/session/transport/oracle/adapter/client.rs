@@ -52,8 +52,7 @@ impl Line {
             .unwrap());
         let written = page.error_count(0).unwrap();
         assert!(
-            k::ses_transport_commit(&mut self.log, &mut self.directory, &plan, size, written)
-                .unwrap()
+            k::ses_transport_commit(&mut self.log, &mut self.directory, &plan, written).unwrap()
         );
     }
 
