@@ -9,7 +9,7 @@ signed margins, heights and percentages. Only the Rust recorder and the
 temporary adapter read the original Rust source. The K build needs none.
 
 The native runner checks equality on 1,810 ordered entries, including the
-eight awaited clearance labels. Thirty-one separate runs cut off a sweep
+eight awaited clearance labels. Thirty-two separate runs cut off a sweep or a case family
 before its K call. The original comparison must then fail. The 42 active
 release test bodies include both should-panic cases, checked against the
 expected messages. The debug-only block rule tests stay in the Rust tree.
@@ -33,9 +33,9 @@ See coverage.csv for the template split. The remaining Rust trees, typed
 choice values, solver, debug perturbations and the ignored live tests
 are outside this group's K claims.
 
-The supplementary kmutate sample rejected 28 of 28 changes. The edited
-viewport_direction.lsrk has four trials on 335a4d45. The other twelve
-files retain two trials each on their recorded pin. To replay the edited
+The supplementary kmutate sample rejected all 31 changes. The edited
+viewport_direction.lsrk has four trials on 335a4d45 and margins.lsrk has
+five on 3214567e. The other eleven files retain two trials each on their recorded pin. To replay the edited
 file run `LC_SAMPLE=4 oracle/sample.sh blocks viewport_direction`. The native and Wasm
 builds keep runtime guards for dynamic indexing and publication. A
 comparison of the special displacement names uses explicit length checks
@@ -50,10 +50,30 @@ bridge unpacks that buffer and checks the cursor. The original controls
 function generated 24 additional name and tree observations. Regeneration
 preserved every earlier vector, including the individual trees above.
 
-The 1,901 records drive 313 checks per K arm and on Wasm. The batch is
+Before the scroll addition, 1,901 records drove 313 checks per K arm and on Wasm. The batch is
 tested with exactly enough space and with one word missing. All 41
 targeted mutations failed, including the viewport family, name, root,
 omitted call and substituted answer. The native comparison also fails
 if the adapter skips the viewport call. In the first Wasm run a large
 arena grew linear memory and detached the test runner's DataView. The
 runner now reads the same result byte from the current memory buffer.
+
+## End margins and collapsed scroll margins
+
+The two streams use the same entry point. Each row begins with a UTF-8
+name length, then the name and a single tree. A zero return ends that
+stream. A short destination returns -1 before writing any part of the
+row. The scroll builder takes at most three signed pairs from its
+parameter table. The same pair supplies the name and both typed margins.
+A fixed arena of 160 words covers a 16-word header, at most five 10-word
+nodes and ten 7-word properties. The tree needs at most 80 words.
+The minimum-height and scroll callers use a common Rust unpacker.
+Neither retains the previous constructor or its label formatter.
+
+The oracle regenerated the original 1,901 records byte for byte and
+appended 138 names and trees from uninstrumented constructor bodies.
+The new replays check exact and short output for every row and both
+end markers. The native harness checks the original family names and
+compares the unpacked values with the Rust functions. It separately
+skips the minimum and scroll cases. Run
+`LC_SAMPLE=5 oracle/sample.sh blocks margins` for the seeded sample.
