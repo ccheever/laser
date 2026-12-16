@@ -116,6 +116,8 @@ fn provider_case(k:usize,mode:u8)->(Vec<u8>,Vec<u8>){
 fn main(){
     let stress=std::env::args().nth(1).is_some();
     let mut state=1024u32;
+    let mut discovery=0usize;
+    let mut native=0usize;
     let mut providers=0usize;
     for index in 0..if stress {1_000_000} else {45} {
         state=state.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -125,6 +127,56 @@ fn main(){
         if stress{assert_call(index,"providers",mode,&s,&v,ffi::at_packages_providers);}
         else{emit("providers",mode,&s,&v);}
         providers+=1;
+        let (mode,s,v)=admission::case(k);
+        if stress{assert_call(index,"native",mode,&s,&v,ffi::at_packages_native);}
+        else{emit("native",mode,&s,&v);}
+        native+=1;
+        filesystem::compare(index,if stress{k}else{index*33},stress);discovery+=1;
+
     }
+    if stress{println!("discovery {discovery}");}
+    if stress{println!("native {native}");}
     if stress{println!("providers {providers}");}
 }
+mod admission {
+    use super::{Path, PathBuf};
+    mod exact_module_schema {pub enum Target{Ios}}
+    mod exact_plan {pub struct Plan(pub bool,pub Option<String>);}
+    mod local {
+        pub struct Packages(pub bool);
+        impl Packages {pub fn selected(&self)->bool{self.0}}
+        pub fn resolve(p:&super::exact_plan::Plan,_:&super::Path,_:super::exact_module_schema::Target)->Result<Packages,String>{
+            if let Some(e)=&p.1 {return Err(e.clone())}
+            Ok(Packages(p.0))
+        }
+    }
+    SELECT_BODY
+    pub fn case(k:usize)->(u8,Vec<u8>,Vec<u8>){
+        use std::os::unix::ffi::OsStrExt;
+        let dir=format!("/workspace/{k}");
+        let app_dir=match k%9{
+            0=>Path::new(""),
+            1=>Path::new("/"),
+            2=>Path::new("abc/"),
+            3=>Path::new(std::ffi::OsStr::from_bytes(b"bad-\xff")),
+            _=>Path::new(&dir)
+        };
+        let mode=(k%4) as u8;
+        if mode==0{
+            ROOT_BODY
+            return (mode,app_dir.as_os_str().as_bytes().to_vec(),mod_dir.as_os_str().as_bytes().to_vec());
+        }
+        if mode==1{return (1,vec![],vec![2]);}
+        let m=k/4;
+        let err=(mode==2).then(||format!("missing {k} ∆"));
+        let (sel,c,r)=(m&1!=0,m&2!=0,m&4!=0);
+        let s=match &err{Some(e)=>e.as_bytes().to_vec(),None=>vec![sel as u8,c as u8,r as u8]};
+        let mut v=vec![];
+        match select(&exact_plan::Plan(sel,err),app_dir,c,r){
+            Ok(_)=>v.push(0),
+            Err(e)=>{v.push(1);v.extend(e.as_bytes());}
+        }
+        (mode,s,v)
+    }
+}
+

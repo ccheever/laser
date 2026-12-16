@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/native_views.rs,326,src,partial,2,hooks.lsrk directory.lsrk local.lsrk,Swift bytes and discovery continuation and admission. Rust resolves the plan
+apple/tool/src/build/native_views.rs,326,src,partial,2,hooks.lsrk directory.lsrk local.lsrk native.lsrk,K owns the root path and discovery and iOS resolver request with failure and admission. Shared resolution loan pending final checks
 apple/tool/src/build/native_views/calls.rs,269,src,complete,2,hooks.lsrk calls.lsrk layout.lsrk registry.lsrk schema.lsrk provider.lsrk,K generates bindings and creates and consumes the operation rows. Host retains opaque bytes
 apple/tool/src/build/native_views/frameworks.rs,296,src,partial,2,frameworks.lsrk images.lsrk,K owns target and dependency checks and signing arguments. Rust reads plist and tools and stages images
 apple/tool/src/build/native_views/local.rs,1017,src,partial,2,local.lsrk provider.lsrk providers.lsrk compile.lsrk,K owns ordered provider rows and target conflicts and compile requests. Rust retains local::load apple_access release and plan command validation

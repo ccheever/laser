@@ -508,3 +508,23 @@ build. This test helper file has no test functions of its own.
 Its inputs are replayed. The separate caller owns each launch
 assertion, including the unresolved AppKit PDF result. The probe
 bundles use minimal executables.
+
+## Discovery and admission
+
+[observed] Native view discovery now asks K for the raw
+modules/apple path. The admission job requests the iOS resolver,
+consumes its typed success projection or forwards its exact error,
+and selects the first refusal. local.rs owns the resolver itself.
+The native_views.rs adapter performs filesystem requests and
+translates the returned resolver request into the sibling call.
+
+[observed] One million generated admissions and root paths matched
+the original Rust expressions. The independent discovery run
+compared another million generated trees and error traces against
+the unmodified walk and discovery bodies with path and filesystem
+observations supplied by the recorder. Forty-five of those inputs
+also run as full trace vectors. The 501-case native and Wasm
+replays passed. The initial sample missed a removed tag and length
+guard. Tests of short, long, invalid-tag and non-Boolean completions
+made all four sampled changes fail. See oracle/native-initial.tsv
+and oracle/native.tsv on 3214567e.

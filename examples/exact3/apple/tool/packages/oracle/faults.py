@@ -40,4 +40,6 @@ faults = [
     ("staging","if n>dst.len: return -as_i64(n)","if n>=dst.len: return -as_i64(n)","views"),
     ("provider_claim",'b" belongs to both "','b" belongs to none "',"providers"),
     ("provider_files",'b"Bindings.swift"','b"Bindingz.swift"',"providers"),
+    ("admission",'let resident=s[2]==1','let resident=s[1]==1',"native"),
+    ("module_root",'leaf: b"modules/apple"','leaf: b"modules/Apple"',"native"),
 ]

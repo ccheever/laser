@@ -147,7 +147,7 @@ def install():
     f=src.with_suffix('.rs')
     txt=f.read_text()
     txt=txt[:txt.index('pub fn discover_swift_sources')]+(adapter/'discover.rs').read_text()+txt[txt.index('/// Discover and validate'):]
-    a=txt.index('    if !packages.selected()')
+    a=txt.index('    let packages = local::resolve(plan, app_dir')
     b=txt.index('\n}',a)
     f.write_text(txt[:a]+(adapter/'select.rs').read_text()+txt[b:])
     for file,name in [('frameworks','version'),('local','local')]:

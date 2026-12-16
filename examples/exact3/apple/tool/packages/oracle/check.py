@@ -199,6 +199,8 @@ def main():
     names+=["private"]*3
     tests.append(Path("oracle/provider_bounds.lsrk").read_text())
     names.append("private")
+    tests.append(Path("oracle/native_bounds.lsrk").read_text())
+    names.append("private")
     evidence["vectors"]={n:names.count(n) for n in sorted(set(names)) if n!="private"}
     replay=chr(10).join(tests)
     (work/'test.lsrk').write_text(source+'\n'+replay)
