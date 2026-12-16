@@ -35,7 +35,17 @@ fn ks_pt_test_edits(s,t,w: Slice[u8]) -> bool:
 	if not ks_pt_resolve(change: change.as_slice(),edit spans: spans.as_mut_slice()): return false
 	for i in 0..<11:
 		if spans[i]!=w.read_u64_le(128+i*24): return false
-	return true
+	var names: FixedArray[u32,11]=fixed_new()
+	for i in 0..<11: spans[i]=w.read_u64_le(112+i*24)
+	let result=ks_decorations_resolve(change: change.as_slice(),edit spans: spans.as_mut_slice(),edit names: names.as_mut_slice())
+	if result.provisional!=change[5] or result.first!=0: return false
+	var kept: u32=0
+	for i in 0..<11:
+		let expected=w.read_u64_le(128+i*24)
+		if expected==0: continue
+		if names[kept]!=i or spans[kept]!=expected: return false
+		kept+=1
+	return kept==result.count
 
 fn ks_pt_test_numbers(s,t,w: Slice[u8],positiveTie: bool) -> bool:
 	let a=w.read_u32_le(0)
@@ -307,4 +317,32 @@ fn test_ks_pt_projection_refusal() -> bool:
 		if i==7 or i>=12:
 			if ks_from_style_rows_finish(paragraph: true,edit rows: src.as_mut_slice()): return false
 		src[i]=old
+	return true
+
+@export_abi
+fn test_ks_pt_publication() -> bool:
+	var names: FixedArray[u32,1]=fixed_new()
+	var spans: FixedArray[u64,1]=fixed_new()
+	var delta: FixedArray[u32,6]=fixed_new()
+	var bytes: FixedArray[u8,2]=fixed_new()
+	if ks_pt_copy_text(s: b"xyz",edit dst: bytes.as_mut_slice()): return false
+	if ks_pt_copy_text(s: b"a\xff",edit dst: bytes.as_mut_slice()): return false
+	if bytes[0]!=0 or not ks_pt_copy_text(s: b"xy",edit dst: bytes.as_mut_slice()): return false
+	if not bytes.as_slice().eq_at(0,b"xy"): return false
+	spans[0]=1
+	for i in 0..<9:
+		var len: u32=6
+		var capacity: u32=1
+		for j in 0..<6: delta[j]=0
+		if i==0: len=5
+		if i==1: capacity=0
+		if i==2: delta[5]=2
+		if i==3 or i==4: delta[0]=1
+		if i==3: delta[2]=1
+		if i==4 or i==5: delta[1]=1
+		if i==6: delta[2]=1
+		if i==7: delta[3]=1
+		if i==8: delta[4]=1
+		let r=ks_decorations_resolve(change: delta.as_slice().take(len),edit spans: spans.as_mut_slice(),edit names: names.as_mut_slice().take_mut(capacity))
+		if r.provisional!=SC_NONE or r.count!=0 or spans[0]!=1: return false
 	return true

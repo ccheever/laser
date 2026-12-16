@@ -87,3 +87,6 @@ featuresCopy	for j in 31..<47:	for j in 32..<47:
 lineMultiple	if tag==1: h=h*	if tag==2: h=h*
 logicalDirection	dir: as_u32(rows[12])	dir: 0
 defaultFont	dst[2]=font.baselineFracBits	dst[2]=font.advanceEmBits
+spanOrder	names[n]=row.name	names[n]=0
+spanCount	return KsResolved(provisional: change[5]	return KsResolved(provisional: 0
+nameCopy	dst[i]=s[i]	dst[i]=0

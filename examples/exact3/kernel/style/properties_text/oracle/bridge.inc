@@ -41,20 +41,21 @@ pub fn resolve(d: &Decorations, s: &str) -> Resolved {
         .iter()
         .map(|v| v.range.start as u64 | ((v.range.end as u64) << 32))
         .collect::<Vec<_>>();
-    assert!(k::ks_pt_resolve(&change, &mut packed).unwrap());
-    Resolved {
-        provisional: change[5] != 0,
-        spans: packed
-            .into_iter()
-            .zip(&d.spans)
-            .filter_map(|(v, input)| {
-                Some(exact_kernel_style::decorations::Span {
-                    name: input.name.clone(),
-                    range: bounds(v)?,
-                })
-            })
-            .collect(),
+    let mut ids=vec![0;packed.len()];
+    let result=k::ks_decorations_resolve(&change,&mut packed,&mut ids).unwrap();
+    assert!(result.provisional<=1);
+    let mut spans=Vec::with_capacity(result.count as usize);
+    for i in result.first..result.first+result.count {
+        let i=i as usize;
+        let src=d.spans[ids[i] as usize].name.as_bytes();
+        let mut name=vec![0;src.len()];
+        assert!(k::ks_pt_copy_text(src,&mut name).unwrap());
+        spans.push(exact_kernel_style::decorations::Span {
+            name:String::from_utf8(name).unwrap(),
+            range:bounds(packed[i]).unwrap(),
+        });
     }
+    Resolved {provisional: result.provisional!=0,spans}
 }
 pub fn label(s: &str) -> String {
     let mut buf = vec![0; s.len()];

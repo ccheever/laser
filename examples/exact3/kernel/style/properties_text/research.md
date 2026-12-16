@@ -130,3 +130,9 @@ four-word request observed in the Rust callback, the masks and the
 lists into the snapshot avoids a borrow from the callback. The first
 K spelling of the line-height guard failed LSR0010. Parenthesizing
 the shift admitted it. All 151 focused tests passed on three arms.
+
+[observed] The named-span replay passed 152 tests. The new path
+keeps the original source index instead of looking up a span by
+name. The generated stream uses duplicate names. A capacity or
+change-record refusal cannot mutate spans or publish any name.
+The host supplies the backing allocations for the returned strings.
