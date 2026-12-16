@@ -2450,3 +2450,25 @@ and scale recur at the same sites. The isolated programs reproduced
 the full selector bytes. Scale used the focused source builder. The
 unchanged programs passed first, and no fault timed out. Recomputing
 all thirty inputs and trial digests then showed zero differences.
+
+## Reusing byte-identical fixed controls
+
+The full run at 6ab7165a73 repeated negative controls even for a
+group where every generated input was unchanged. The numeric provider
+changed the directory hash. The earlier controls still matched the
+complete programs for properties_text, lengths, wire and tree. I
+stopped that run during properties_text. It had already passed nine
+group checks, and environment and calc had reported their failures.
+
+For the next run, oracle/refusals.json records the nine finished
+group results (413 named faults) from their joined logs. For 660
+other controls the exact generated positive and negative units,
+vectors, scripts, verifier, names, test arms, compiler and pin all
+matched the measured earlier input. Their original source commits
+are retained. The new vendor digest and former vendor digest are
+both recorded. The 107 rows controls and 59 controls in six root
+sets had different inputs and were left out for a new comparison.
+No environment or calc result was carried. The refusal verifier is
+unchanged. It always runs a fresh positive control before checking
+the complete input digests, and requires a fresh negative comparison
+on any difference.
