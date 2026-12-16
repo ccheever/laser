@@ -11,14 +11,22 @@
         let shapes: Vec<_> = file.shapes.iter().map(|s| word(&s.name)).collect();
         let modules: Vec<_> = file.modules.iter().map(|m| word(&m.declared)).collect();
         let mut flags: Vec<_> = file.modules.iter().map(|m| u8::from(m.imported) | (u8::from(m.view_only)<<1)).collect();
-        let result = cli_k::bindings::cli_graph_bind(&bytes, name.as_bytes(), &types, &values, &shapes, &modules,
-            imported.is_some_and(|b| b.all), self.sources.linked_locals.contains(name), view_only, &mut flags).unwrap();
-        if result!=0 {
-            let i=usize::try_from(result).unwrap()-1;
-            let (kind, row)=if i<types.len() {("type",types[i])} else {("value",values[i-types.len()])};
-            let missing=std::str::from_utf8(&bytes[row.first as usize..row.last as usize]).unwrap();
-            return Err(vec![super::name_error("contract-use-unknown",
-                format!("{described}, exports no {kind} named `{missing}`"), span)]);
+        let mut message=Vec::new();
+        let mut offset=0usize;
+        loop {
+            let end=message.len().min(offset.saturating_add(u32::MAX as usize));
+            let n=cli_k::bindings::cli_graph_bind(&bytes, name.as_bytes(), &types, &values,
+                &shapes, &modules, imported.is_some_and(|b| b.all),
+                self.sources.linked_locals.contains(name), view_only, &mut flags,
+                described.as_bytes(), offset as u64, &mut message[offset..end]).unwrap();
+            if n==0 { break }
+            let needed=usize::try_from(n).unwrap();
+            if needed==end {
+                return Err(vec![super::name_error("contract-use-unknown",
+                    String::from_utf8(message).unwrap(), span)]);
+            }
+            message.resize(needed,0);
+            offset=end;
         }
         for (module, bits) in file.modules.iter_mut().zip(flags) {
             module.imported = bits & 1 != 0;

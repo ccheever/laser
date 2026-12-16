@@ -52,7 +52,7 @@ currently own the following portions of it.
 * sources.lsrk selects a design, decides code eligibility, chooses
   relocation candidates, limits diagnostics and orders load stages.
   media.lsrk merges font families by face multiplicity and keeps the
-  first sound for each name. The four constructors start state machines. cli_graph_resume accepts
+  first sound for each source path. The four constructors start state machines. cli_graph_resume accepts
   the next completion for that sequence. The load and load_partial_in
   convenience calls still need a live session and declaration producer.
 * load.lsrk and walk.lsrk hash revisions, retain source IDs, walk
@@ -62,9 +62,9 @@ currently own the following portions of it.
   of syntax nodes and merging declarations still need the File owner.
 * data.lsrk handles TypeScript candidate order, binding flags, re-export
   traversal and ordered source names. bindings.lsrk checks the first
-  missing local import and writes module flags as a batch. Parsing
-  TypeScript, reading
-  package declarations, linking locals and admitting package views
+  missing local import and writes the resulting diagnostic or all
+  module flags. Parsing TypeScript, reading package declarations,
+  linking locals and admitting package views
   still require their producers.
 * static_data.lsrk validates specs, reads supplied metadata and bytes,
   and owns consultation and cache operations in the experiment.
@@ -86,9 +86,9 @@ in evidence.json before interpreting a successful script exit.
 ## Scaffolding
 
 The group oracle contains 1755 lines of Python and Rust outside the
-adapter, 692 lines of K tests and benchmark code, and 389 lines of
+adapter, 707 lines of K tests and benchmark code, and 397 lines of
 Python and Rust in oracle/adapter. The shell entry has ten lines. These physical
 counts exclude transcripts, measurements, generated bindings, shared
 lead tools, the 103 lines of standalone examples in repro and
-generated test roots. The eleven K implementations total 878 lines.
+generated test roots. The eleven K implementations total 895 lines.
 Only the implementation is eligible for coverage.

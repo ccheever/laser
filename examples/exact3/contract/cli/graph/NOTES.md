@@ -44,8 +44,7 @@ The lead's graph and table operations are adopted in the experiment.
 The Rust adapter replaces thirteen calls across five modules.
 It does not replace the live GraphBase. The live error origin and
 relocation commits still need cli_source_resolve and cli_source_relocate
-from the lead. The private traversal
-frames need no shared layout. A future join needs the producer leases
+from the lead. The private traversal frames need no shared layout. A future join needs the producer leases
 listed in [NEEDS](../NEEDS.md), especially syntax File, design folding,
 checked types and lowering.
 
@@ -61,4 +60,4 @@ Stage media before bindings, tables and ledger. The typed byte
 range lives only in media. Bindings also imports data. Redact imports
 the base text module. The fixture root depends on load, sources and
 walk. Reproduction cases live in repro and are excluded from the
-joined library. See REPORT for the current adapter entries.
+joined library. See oracle/adapter/controls.py for the entry list.

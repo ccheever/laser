@@ -105,6 +105,7 @@ fn main() {
             },
         };
         let expected = loader.expected(name, Some(&imported), &names, view);
+        let mut message = [0u8; 64];
         let got = k::cli_graph_bind(
             &bytes,
             name.as_bytes(),
@@ -116,18 +117,14 @@ fn main() {
             linked,
             view,
             &mut flags,
+            b"import", 0, &mut message,
         )
         .unwrap();
         let actual = if got == 0 {
             Ok(())
         } else {
-            let j = usize::try_from(got).unwrap() - 1;
-            let (kind, s) = if j < t.len() {
-                ("type", imported.types.iter().nth(j).unwrap())
-            } else {
-                ("value", names.iter().nth(j - t.len()).unwrap())
-            };
-            Err(vec![format!("import, exports no {kind} named `{s}`")])
+            let n=usize::try_from(got).unwrap();
+            Err(vec![String::from_utf8(message[..n].to_vec()).unwrap()])
         };
         assert_eq!(
             (actual, flags),

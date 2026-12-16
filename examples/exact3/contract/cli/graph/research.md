@@ -243,9 +243,9 @@ median improvement on that workload is particularly weak evidence.
 Static checking and hashing merit a separate profile after the join.
 Keep the byte validator and all fail-closed checks in place.
 
-## Integration
+## First integration
 
-[observed] The full [evidence](evidence.json) records the same 116
+[observed] The first integrated run recorded the same 116
 Contract failures and the same isolated stack overflow in the stock
 and partial adapter arms. All assigned cases and all 19 consumer tests
 passed. The [handoff](REPORT.md) gives exact counts and excerpts.
@@ -378,3 +378,37 @@ conceal a dropped result. They give no path coverage guarantee.
 Live syntax, package, design and driver dependencies in NOTES remain
 unresolved. In particular, the first binding adapter still rendered
 the selected missing name in Rust.
+
+## Missing-import text
+
+[observed] The binding operation now writes a missing type or value
+diagnostic in K. The typed import comparison and the diagnostic use
+the same byte range. On refusal, K writes only the requested window,
+reports the full size and leaves module flags unchanged. On success
+it commits the flags without allocating a message. Rust supplies the
+existing package description, converts the UTF-8 and attaches the
+diagnostic ID and span. It no longer selects the name or formats the
+refusal. Aggregate input limits remain.
+
+[observed] The reduced oracle compared 4096 cases with the extracted
+Rust validation and formatter. Short windows check each offset, the
+closing backtick and unmodified bytes beyond the window. Native,
+sanitizer, Pilot and Wasm passed. The new sweep refused 40 of 40
+mutations on the first stage. The scratch harness initially lacked
+the survivor ledger after kmutate completed. I checked the raw table
+and log, verified the staged files, restored the ledger and validated
+the sample with the normal retention and comparison functions.
+
+[observed] The [repeat](oracle/ownership_bench_diagnostics.csv) uses
+the revised interface. For the successful binding case the medians
+over 21 pairs were 58667 ns Rust, 496875 ns K and 58250 ns Rust
+repeat per 10000 calls. The sixth, eleventh and sixteenth sorted
+paired differences were 387625, 432292 and 562208 ns. The empty
+diagnostic loan needs no payload on success. A refusal adds a UTF-8
+buffer of the exact size reported by K and another call per window.
+
+[inferred] Ordering remained faster across both samples. The cache
+hit changed sign, from a paired median loss of 61499 ns to a gain
+of 46875 ns. Media, bindings and rewriting remained slower. Neither
+repeat measures the cost of an integrated application or demonstrates
+parity. Retain Rust.

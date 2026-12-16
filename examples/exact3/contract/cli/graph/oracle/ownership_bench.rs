@@ -95,7 +95,10 @@ fn main() {
                     true,
                     false,
                     true,
-                    &mut bits
+                    &mut bits,
+                    b"import",
+                    0,
+                    &mut [],
                 )
                 .unwrap(),
                 0
