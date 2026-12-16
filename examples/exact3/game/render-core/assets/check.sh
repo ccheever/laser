@@ -12,11 +12,33 @@ mode=${1:-check}
 case "$mode" in
     bench) python3 ../oracle/group.py bench; exec python3 oracle/integrate.py bench ;;
     integration) exec python3 oracle/integrate.py ;;
-    check|build|smoke|record|generated) python3 ../oracle/group.py "$mode" ;;
+    build|smoke|record|generated) exec python3 ../oracle/group.py "$mode" ;;
+    check) ;;
     *) exit 2 ;;
 esac
-if [[ "$mode" == check ]]; then
-    python3 oracle/contracts.py
-    python3 oracle/receipts.py
-    if [[ "${RC_JOIN_CHECK:-}" != 1 ]]; then python3 oracle/integrate.py; fi
+
+# Each arm uses a separate scratch workspace. Run both to completion
+# even if one fails. The lead supplies its own integration report.
+status=0
+if [[ "${RC_JOIN_CHECK:-}" != 1 ]]; then
+    proof=$(mktemp "$CARGO_TARGET_DIR/asset-proof.XXXXXXXX")
+    python3 oracle/integrate.py "$proof" &
+    integration=$!
 fi
+python3 ../oracle/group.py check || status=1
+python3 oracle/contracts.py || status=1
+python3 oracle/receipts.py || status=1
+if [[ -n "${integration:-}" ]]; then
+    wait "$integration" || status=1
+    if [[ "$status" == 0 ]]; then
+        python3 - "$proof" <<'PYTHON'
+import json, sys
+from pathlib import Path
+path = Path("evidence.json")
+data = json.loads(path.read_text())
+data["rungs"]["3"] = json.loads(Path(sys.argv[1]).read_text())
+path.write_text(json.dumps(data,indent=2)+"\n")
+PYTHON
+    fi
+fi
+exit "$status"

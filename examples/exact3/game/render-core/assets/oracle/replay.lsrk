@@ -241,6 +241,8 @@ pub fn test_rc_assets_visits() -> bool:
 	var rows: FixedArray[u64,2]=fixed_new()
 	rows[0]=1
 	rows[1]=2
+	if rc_assets_draw(edit rows: rows.as_mut_slice(),used: 0,producer: 5,geometry: 7,emits: false,overlay: false)!=0: return false
+	if rc_assets_draw(edit rows: rows.as_mut_slice(),used: 0,producer: 5,geometry: 8,emits: true,overlay: true)!=0: return false
 	if rc_assets_draw(edit rows: rows.as_mut_slice(),used: 3,producer: 0,geometry: 0,emits: true,overlay: false)!=0xffffffff: return false
 	if rc_assets_draw(edit rows: rows.as_mut_slice(),used: 2,producer: 0,geometry: 0,emits: true,overlay: false)!=0xffffffff: return false
 	if rc_assets_draw(edit rows: rows.as_mut_slice(),used: 2,producer: 0,geometry: 1,emits: true,overlay: false)!=2: return false

@@ -337,7 +337,7 @@ fn user_traces() {
         for i in 0..12 {
             let j = if reverse { 11-i } else { i };
             let producer = j % 3;
-            let geometry = if j == 4 { u32::MAX } else { j % 2 };
+            let geometry = match j { 4 => u32::MAX, 5 | 7 => 20 + j, _ => j % 2 };
             let live = j != 7;
             let scope = (j == 5).then_some(1);
             v.extend([producer,geometry,live as u32,scope.is_some() as u32]);

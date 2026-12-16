@@ -121,6 +121,9 @@ report = dict(commands=commands,archive_sha256=digest,source_sha256=graph['sha25
                     for arch in ('native64','wasm32')})
 (work/'integration.json').write_text(json.dumps(report,indent=2)+'\n')
 assert set(witnesses)==entries,sorted(entries-witnesses.keys())
+if len(sys.argv)==2:
+    Path(sys.argv[1]).write_text(json.dumps(report,indent=2)+'\n')
+    sys.exit()
 evidence = assets/'evidence.json'
 data = json.loads(evidence.read_text())
 data['rungs']['3'] = report
