@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+format.lsrk	4	1	schema==55	true	refused	3	if schema==55: return 0
+format.lsrk	4	1	==	!=	refused	3	if schema==55: return 0
+format.lsrk	8	1	schema==54	true	refused	3	if schema==54: return 4
+format.lsrk	10	1	schema==74	false	refused	2	if schema==74: return 6
+format.lsrk	17	1	previous==4294967295	true	refused	3	if previous==4294967295: return 0
+format.lsrk	32	1	canonical.len!=size	false	SURVIVED	22	if canonical.len!=size: return -4
+handles.lsrk	9	1	==	!=	refused	3	if id==40: return sa_member(s:, p:, row: SA_WORK, edit v:, edit dst:)
+handles.lsrk	10	1	id==41	true	refused	2	if id==41: return sa_member(s:, p:, row: SA_VERDICT, edit v:, edit dst:)
+handles.lsrk	19	1	tape.len<value.len	false	refused	3	if tape.len<value.len: return -3
+handles.lsrk	60	1	==	!=	refused	3	if written==SA_FAIL: return -1
+handles.lsrk	75	1	false	true	refused	3	done=false
+handles.lsrk	109	1	(event==0 and not used) or (event==1 and base_compare(a: key, b: row.tail(start).take(end-start-3))==0) or (event==2 and index==as_u64(slot-1))	false	refused	3	if (event==0 and not used) or (event==1 and base_compare(a: key, b: row.tail(start).take(end-start-3))==0) or (event==2 and index==as_u64(slot-1)):
+record.lsrk	51	1	>=	>	refused	2	if obj>=s.len: return SA_FAIL
+record.lsrk	97	1	not edited	false	refused	3	if not edited:
+record.lsrk	132	1	p<s.len	true	refused	2	if p<s.len:
+record.lsrk	275	1	<	<=	refused	0	for i in 0..<size:
+record.lsrk	281	1	length>1431655743	false	refused	2	if length>1431655743: return 4294967295
+record.lsrk	295	1	==	!=	refused	3	if kind==3:
+routing.lsrk	14	1	==	!=	refused	5	if base_compare(a: key, b: b"Request")==0: return 10
+routing.lsrk	19	1	==	!=	refused	3	if base_compare(a: key, b: b"Reply")==0: return 35
+routing.lsrk	22	1	==	!=	refused	5	if base_compare(a: key, b: b"DeliveryReport")==0: return 39
+routing.lsrk	30	1	base_compare(a: key, b: b"Recorded")==0	true	refused	5	if base_compare(a: key, b: b"Recorded")==0: return 54
+routing.lsrk	33	1	==	!=	refused	3	if base_compare(a: key, b: b"Commit")==0: return 57
+routing.lsrk	58	1	status == -1 and plan.capacity!=0	false	refused	4	if status == -1 and plan.capacity!=0:
+schema.lsrk	40	1	==	!=	refused	3	if id==18: return sa_member(s:, p:, row: b"handle=01 within_ms=02", edit v:, edit dst:)
+schema.lsrk	42	1	id==19	false	refused	3	if id==19: return sa_member(s:, p:, row: b"depth?04 states?02 merge~01", edit v:, edit dst:)
+schema.lsrk	99	1	id==49	false	refused	3	if id==49: return sa_member(s:, p:, row: b"unsaved=02 refused=02 unconfirmed=02 within_ms=02 unstored_replies!02 store_close-01", edit v:, edit dst:)
+schema.lsrk	182	1	==	!=	refused	3	if id==89: return sa_member(s:, p:, row: b"target=01", edit v:, edit dst:)
+schema.lsrk	208	1	==	!=	refused	3	if id==112:
+schema.lsrk	226	1	==	!=	refused	3	if tag==76: return sa_select(row: SA_ROW_76, event:, key:, index:, edit fields:)
+wire.lsrk	31	1	v.cursor==SA_FAIL	false	refused	5	if v.cursor==SA_FAIL:
+wire.lsrk	31	1	==	!=	refused	4	if v.cursor==SA_FAIL:
+wire.lsrk	41	1	==	!=	refused	5	let first=v.cursor==0
+wire.lsrk	42	1	row[0]==42	false	refused	5	if row[0]==42:
+wire.lsrk	210	1	not sa_output_json(s:, edit scratch: dst)	true	refused	6	if not sa_output_json(s:, edit scratch: dst): return -2
+wire.lsrk	232	1	id==6 or id==8	false	refused	4	if id==6 or id==8:
