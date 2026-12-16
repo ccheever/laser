@@ -191,12 +191,14 @@ fn lo_inventory_locks(edit s: Slice[u64], edit b: Slice[u8], r: Slice[u64]) -> u
 		let valid=base_validate(b.tail(as_u32(start)).take(as_u32(size)))
 		if valid!=size:
 			s[36]=valid
-			return lo_inventory_finish(edit s:,code:2,start:0,size:0)
+			let end=lo_inventory_utf8_message(packed:valid,edit b:)
+			return lo_inventory_finish(edit s:,code:2,start:0,size:end)
 		s[17]=start
 		s[18]=start+size
 		s[19]=start+size
 		return lo_inventory_lock_drive(edit s:,edit b:,phase:42)
 	if stage==45:
+		if s[16]==0: return lo_inventory_finish(edit s:,code:4,start:0,size:0)
 		s[23]=start
 		s[24]=size
 		s[19]=start+size
@@ -234,7 +236,7 @@ pub fn lo_inventory_step(action: u32, operation: u32, input: Slice[u8], edit sta
 		if operation==1: return lo_inventory_request(edit s:state,op:20,stage:10,start:0,size:0)
 		if operation==5: return lo_inventory_build_drive(phase:50,edit s:state,edit b:bytes)
 		if operation==6: return lo_inventory_cache_begin(input:,edit s:state,edit b:bytes)
-		if operation==4 and input.len==8 and input.read_u64_le(0)!=0:
+		if operation==4 and input.len==8:
 			state[16]=input.read_u64_le(0)
 			return lo_inventory_lock_drive(edit s:state,edit b:bytes,phase:40)
 		return lo_inventory_finish(edit s:state,code:4,start:0,size:0)

@@ -1,10 +1,6 @@
 use crate::inventory::lo_inventory_step;
 use std::os::unix::ffi::OsStrExt;
 
-fn read_word(bytes: &[u8], offset: usize) -> usize {
-    u32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap()) as usize
-}
-
 pub(crate) fn check_runs(root: &Path, repetitions: usize) -> Result<serde_json::Value, String> {
     let mut state = [0u64; 40];
     let mut bytes = vec![];
@@ -61,39 +57,56 @@ pub(crate) fn check_runs(root: &Path, repetitions: usize) -> Result<serde_json::
     if state[15] == 4 {
         panic!("at least one Cargo check")
     }
-    if state[15] == 2 {
-        let code = state[36] >> 32;
-        let pos = state[36] as u32;
-        return Err(if code == 0 {
-            format!("incomplete utf-8 byte sequence from index {pos}")
-        } else {
-            format!("invalid utf-8 sequence of {code} bytes from index {pos}")
-        });
-    }
     if state[11] != 0 {
         return Err(String::from_utf8(
             bytes[state[9] as usize..(state[9] + state[10]) as usize].to_vec(),
         )
         .unwrap());
     }
-    let mut locks = Vec::new();
-    let mut failures = Vec::new();
-    let mut at = state[9] as usize;
-    while at != 0 {
-        let span = |off| {
-            let start = read_word(&bytes, at + off);
-            std::str::from_utf8(&bytes[start..start + read_word(&bytes, at + off + 4)]).unwrap()
+    // Convert K's ordered, typed events to the public Value representation.
+    use serde_json::Value;
+    let mut c = [0; 5];
+    let mut key = [0; 12];
+    let mut stack = Vec::<(String, Value)>::new();
+    loop {
+        let tag = crate::inventory::lo_inventory_report(
+            &state,
+            &bytes,
+            cfg!(any(test, debug_assertions)),
+            &mut c,
+            &mut key,
+        )
+        .unwrap();
+        let name = std::str::from_utf8(&key[..c[4] as usize])
+            .unwrap()
+            .to_string();
+        let (key, value) = match tag {
+            1 => {
+                stack.push((name, Value::Object(Default::default())));
+                continue;
+            }
+            2 => {
+                stack.push((name, Value::Array(vec![])));
+                continue;
+            }
+            3 => (
+                name,
+                std::str::from_utf8(&bytes[c[2] as usize..(c[2] + c[3]) as usize])
+                    .unwrap()
+                    .into(),
+            ),
+            4 => (name, c[2].into()),
+            5 => (name, (c[2] != 0).into()),
+            6 => stack.pop().unwrap(),
+            _ => panic!("invalid K report"),
         };
-        locks.push(span(4));
-        if read_word(&bytes, at + 24) != 0 {
-            failures.push(serde_json::json!({"lock":span(4),"reason":span(12),"command":span(20),"fix":span(28)}));
+        match stack.last_mut() {
+            Some((_, Value::Object(o))) => {
+                o.insert(key, value);
+            }
+            Some((_, Value::Array(a))) => a.push(value),
+            None => return Ok(value),
+            _ => unreachable!(),
         }
-        at = read_word(&bytes, at);
     }
-    let mut report = serde_json::json!({"passed":state[33]==0,"locks_found":state[34],"locks":locks,"failures":failures});
-    #[cfg(any(test, debug_assertions))]
-    {
-        report["cargo_checks"] = state[35].into();
-    }
-    Ok(report)
 }

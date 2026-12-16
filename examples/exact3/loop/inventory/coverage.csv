@@ -5,7 +5,7 @@ loop/src/tree.rs,290,src,partial,2,hash.lsrk tree.lsrk inventory_walk.lsrk prefe
 loop/src/work.rs,107,src,partial,2,work.lsrk,K owns sorted listing storage and all additions. Rust still dispatches caller closures and serializes Counts and executes processes.
 loop/src/work/selection_tests.rs,32,test,partial,2,work.lsrk,Counter arithmetic only. Rust atomics.
 loop/src/lock.rs,72,src,partial,2,lock.lsrk project.lsrk hidden.lsrk,TOML graph and debug projection. Whole-document u32 loans and exceptional cases remain.
-loop/src/lockfiles.rs,88,src,partial,2,paths.lsrk lockfiles.lsrk,K lock checker. Rust builds JSON and formats UTF-8 IO errors.
+loop/src/lockfiles.rs,88,src,partial,2,paths.lsrk lockfiles.lsrk report.lsrk,K owns checks and typed report events and UTF-8 errors. Rust executes Git and Cargo and filesystem calls and materializes Value. Aggregate u32 loan.
 loop/tests/lockfiles.rs,99,test,replayed,1,lockfiles.lsrk,Three CLI tests through adapter. Only cost fixtures replayed on all three arms.
 loop/src/tests/lock.rs,261,test,replayed,1,lock.lsrk project.lsrk lockfiles.lsrk,All six through adapted crate. Gate paths require other groups.
 loop/src/tests/work_law.rs,225,test,replayed,1,hash.lsrk tree.lsrk work.lsrk inventory_walk.lsrk,All seven through adapter including the ignored indexed repository case.

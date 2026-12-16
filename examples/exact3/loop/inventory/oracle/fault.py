@@ -5,9 +5,12 @@ from pathlib import Path as P
 def select(rows,source):
     part=os.environ.get('LO_FAULT')
     if not part: return rows,source,None
-    paths={'directories':[],'catalog':[],'prefetch':[],'diagnostic':['diagnostic'],'snapshot':[],'inventory_walk':['entry'],'build':['build'],'paths':['path'],'lockfiles':['locks'],'hash':['digest','build','content'],'work':['work','selection'],'tree':['stat','blob','entry'],'cache':['cache']}
+    paths={'report':[],'directories':[],'catalog':[],'prefetch':[],'diagnostic':['diagnostic'],'snapshot':[],'inventory_walk':['entry'],'build':['build'],'paths':['path'],'lockfiles':['locks'],'hash':['digest','build','content'],'work':['work','selection'],'tree':['stat','blob','entry'],'cache':['cache']}
     tags=paths[part]
     suite=''
+    if part=='report':
+        raw=P('report.lsrk').read_text()+'\nfn lo_inventory_put'+P('lock.lsrk').read_text().split('fn lo_inventory_put')[1].split('\nfn ')[0]
+        return [],'from "text.lsrk" import base_validate\n'+raw,P('oracle/report.lsrk').read_text()
     if part=='diagnostic':
         raw=P('hidden.lsrk').read_text()+'\n'+P('project.lsrk').read_text().split('fn lo_inventory_selected')[0]+P('diagnostic.lsrk').read_text()+'\nfn lo_inventory_put'+P('lock.lsrk').read_text().split('fn lo_inventory_put')[1].split('\nfn ')[0]
         return [r for r in rows if r[0] in tags],'from "text.lsrk" import base_scalar, base_validate, base_whitespace\n'+raw,P('oracle/diagnostic.lsrk').read_text()
@@ -24,7 +27,7 @@ def select(rows,source):
     if part in ('snapshot','cache','lockfiles','build','inventory_walk'):
         raw=P('lockfiles.lsrk').read_text()+'\n'+P('cache.lsrk').read_text()+'\n'+P('hash.lsrk').read_text()+'\n'+P('build.lsrk').read_text()+'\n'+P('project.lsrk').read_text().splitlines()[0]+'\n'
         raw+=P('tree.lsrk').read_text()+'\n'+P('inventory_walk.lsrk').read_text()+'\n'
-        raw+=P('snapshot.lsrk').read_text()+'\n'
+        raw+=P('report.lsrk').read_text()+'\n'+P('snapshot.lsrk').read_text()+'\n'
     if part in ('snapshot','build','inventory_walk','lockfiles','hash','work','cache'):
         raw+= '\nfn lo_inventory_put'+P('lock.lsrk').read_text().split('fn lo_inventory_put')[1].split('\nfn ')[0]
     if part=='prefetch':

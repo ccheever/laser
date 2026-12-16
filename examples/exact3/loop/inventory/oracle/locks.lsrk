@@ -126,3 +126,32 @@ pub fn test_lo_inventory_lock_size() -> bool:
 	s[19]=0xffffffff
 	let _=lo_inventory_lock_drive(edit s:s.as_mut_slice(),edit b:b.as_mut_slice(),phase:43)
 	return s[15]==3
+
+pub fn test_lo_inventory_empty_repeats() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	let input=b"\x00\x00\x00\x00\x00\x00\x00\x00"
+	if lo_inventory_step(action:0,operation:4,input:,edit state:s.as_mut_slice(),edit bytes:b.as_mut_slice(),reply:r.as_slice())!=12: return false
+	r[0]=s[1]
+	r[4]=s[3]
+	if lo_inventory_step(action:1,operation:4,input:,edit state:s.as_mut_slice(),edit bytes:b.as_mut_slice(),reply:r.as_slice())!=0: return false
+	if s[11]!=0: return false
+	s[4]=45
+	s[0]=3
+	let _=lo_inventory_locks(edit s:s.as_mut_slice(),edit b:b.as_mut_slice(),r:r.as_slice())
+	return s[15]==4 and s[11]==1
+
+pub fn test_lo_inventory_dead_step() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	s[39]=4
+	s[4]=41
+	if lo_inventory_step(action:2,operation:4,input:b"",edit state:s.as_mut_slice(),edit bytes:b.as_mut_slice(),reply:r.as_slice())!=0: return false
+	if s[11]!=0: return false
+	s[0]=12
+	if lo_inventory_step(action:3,operation:4,input:b"",edit state:s.as_mut_slice(),edit bytes:b.as_mut_slice(),reply:r.as_slice())!=0: return false
+	return s[0]==12 and s[11]==0 and s[15]==0

@@ -3,6 +3,14 @@ import re
 import json
 
 faults=[
+    ('step','state[0]==0 or action>2','state[0]==0 and action>2','dead_step'),
+    ('finish','if code!=0','if false','empty_repeats'),
+    ('report','stage>14','false','report_bounds'),
+    ('report','"reason"','"result"','report_events'),
+    ('report','if debug:','if not debug:','report_events'),
+    ('string','pos>b.len or b.len-pos<8','pos>b.len or b.len-pos<7','report_bounds'),
+    ('utf8_message','bytes from index','byte from index','utf8_message'),
+    ('locks','if s[16]==0','if s[16]!=0','empty_repeats'),
     ('listing','rows.len%2!=0 or base_validate(tree)','rows.len%2!=0 and base_validate(tree)','bad_lookup'),
     ('listing','if cmp<0','if cmp>0','sorted_listings'),
     ('store','if cmp==2 or cmp==0','if cmp==2','sorted_listings'),

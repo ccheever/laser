@@ -171,3 +171,19 @@ work.lsrk	32	1	cmp<0	true	refused	8	if cmp<0: low=i+1
 work.lsrk	45	1	base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len)	false	refused	6	if base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len): return false
 work.lsrk	45	1	base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len)	true	refused	5	if base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len): return false
 work.lsrk	68	1	false	true	refused	6	if slot>=12 or words.len<12: return false
+lockfiles.lsrk	15	1	code!=0	false	refused	18	if code!=0: s[11]=1
+lockfiles.lsrk	47	1	and	or	refused	30	if name.len>=10 and name.eq_at(name.len-10,b"Cargo.lock") and (name.len==10 or name[name.len-11]==47):
+lockfiles.lsrk	179	1	s[0]==1	false	refused	22	if s[0]==1:
+lockfiles.lsrk	219	1	stage==47	false	refused	14	if stage==47:
+lockfiles.lsrk	231	1	>=	>	refused	19	requires state.len>=40
+lockfiles.lsrk	243	1	or	and	refused	16	if state[39]!=as_u64(operation) or state[0]==0 or action>2: return 0
+lockfiles.lsrk	249	1	operation==1	true	refused	15	if operation==1: return lo_inventory_walk(root:input,edit s:state,edit b:bytes,r:reply)
+lockfiles.lsrk	249	1	==	!=	refused	26	if operation==1: return lo_inventory_walk(root:input,edit s:state,edit b:bytes,r:reply)
+report.lsrk	14	1	!=	==	refused	7	if base_validate(b.tail(at).take(len))!=as_u64(len): return false
+report.lsrk	34	1	stage==9	true	refused	7	if stage==9:
+report.lsrk	37	1	==	!=	refused	7	if stage==11:
+report.lsrk	45	1	stage==14	false	refused	6	if stage==14: return 0
+report.lsrk	46	1	stage>14	false	refused	5	if stage>14: return 7
+report.lsrk	48	1	or	and	refused	8	if c[1]>as_u64(b.len) or as_u64(b.len)-c[1]<36: return 7
+report.lsrk	54	1	not lo_inventory_string(b:,pos:at+4,edit c:)	false	refused	7	if not lo_inventory_string(b:,pos:at+4,edit c:): return 7
+report.lsrk	97	1	n==0	false	refused	7	if n==0:

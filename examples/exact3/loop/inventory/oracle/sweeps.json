@@ -59,6 +59,74 @@
       "directories.lsrk\t59\t1\t==\t!=\trefused\t6\tif stage==75 and r[1]==0: return lo_inventory_dir_request(edit s:,op:9,stage:76)"
     ]
   },
+  "lockfiles": {
+    "command": "LO_FAULT=lockfiles kmutate lockfiles.lsrk --root . --run 'bash check.sh fault' --max 8 --timeout 180",
+    "contents": {
+      "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+      "build.lsrk": "18139668e727da25eff11200a3bbcd1c28bb2ae0c504954d44bfd8fea857c45b",
+      "cache.lsrk": "21e13608df679ffcf2ac00510f5fa3bcb4c6cfa6ac643ce2b69ca5b7d9a94b99",
+      "check.sh": "201f392b79164e99864aa01b6f8e088496ded1d82c30ceec516ce30dce63ff24",
+      "hash.lsrk": "e13e93deb931a044f1321051f55d6193457918316b7d9e9505dd06b9e86efa87",
+      "inventory_walk.lsrk": "504d1beb7a0bbb67c87e1c9b3f399ee22c0e25d67f45ecb80ad2fff7b2141849",
+      "lock.lsrk": "4b9b54ec5f9e99dc791a98c19a66f857eab5613357b087319da205d0f0823047",
+      "lockfiles.lsrk": "eb6477f1be6eb52b8e4caa4b8eac86249c92b524f4bd50746870dc3cd1cda761",
+      "oracle/check.py": "fd041bddf56a653c61434c0b5f365205276a4b0ff5200a9e8e66b743fdc44602",
+      "oracle/fault.py": "e7a135e6bcff1f2dd14afd0446488b555ab456715a3bd77afde91fbf312e4b39",
+      "oracle/locks.lsrk": "e681e47ace9644692c8bbe4a1eec452f91d2f9787da43c391978af853c453a0b",
+      "oracle/vectors.json": "155397aa10c4f3d0c19828966e9dc7e60430b7d70e8e6f273c9f75defcdec4f9",
+      "project.lsrk": "f58392836c64ae5a27dab3139d3a60d2b67b789486714861a62b95618a4fce45",
+      "report.lsrk": "afa1fc3152015d161c7c901151b0c6998612f4552281d424d0ef58fd6d553533",
+      "snapshot.lsrk": "fc6a995abda620cea2b04ccfb7758198f5587bf84049329a305e856ae3b4bd13",
+      "tree.lsrk": "a47c459767a55b61361bcaebc5a99a78bbcac027748e7e1682bc3d1ea1a4f969",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/toml/reader.lsrk": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7"
+    },
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 8,
+    "trials": [
+      "lockfiles.lsrk\t15\t1\tcode!=0\tfalse\trefused\t18\tif code!=0: s[11]=1",
+      "lockfiles.lsrk\t47\t1\tand\tor\trefused\t30\tif name.len>=10 and name.eq_at(name.len-10,b\"Cargo.lock\") and (name.len==10 or name[name.len-11]==47):",
+      "lockfiles.lsrk\t179\t1\ts[0]==1\tfalse\trefused\t22\tif s[0]==1:",
+      "lockfiles.lsrk\t219\t1\tstage==47\tfalse\trefused\t14\tif stage==47:",
+      "lockfiles.lsrk\t231\t1\t>=\t>\trefused\t19\trequires state.len>=40",
+      "lockfiles.lsrk\t243\t1\tor\tand\trefused\t16\tif state[39]!=as_u64(operation) or state[0]==0 or action>2: return 0",
+      "lockfiles.lsrk\t249\t1\toperation==1\ttrue\trefused\t15\tif operation==1: return lo_inventory_walk(root:input,edit s:state,edit b:bytes,r:reply)",
+      "lockfiles.lsrk\t249\t1\t==\t!=\trefused\t26\tif operation==1: return lo_inventory_walk(root:input,edit s:state,edit b:bytes,r:reply)"
+    ]
+  },
+  "report": {
+    "command": "LO_FAULT=report kmutate report.lsrk --root . --run 'bash check.sh fault' --max 8 --timeout 180",
+    "contents": {
+      "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+      "check.sh": "201f392b79164e99864aa01b6f8e088496ded1d82c30ceec516ce30dce63ff24",
+      "lock.lsrk": "4b9b54ec5f9e99dc791a98c19a66f857eab5613357b087319da205d0f0823047",
+      "oracle/check.py": "fd041bddf56a653c61434c0b5f365205276a4b0ff5200a9e8e66b743fdc44602",
+      "oracle/fault.py": "e7a135e6bcff1f2dd14afd0446488b555ab456715a3bd77afde91fbf312e4b39",
+      "oracle/report.lsrk": "7355c9411fc63f918ee3a29eff6100667d65838b55680bb06aba4087ffa35b10",
+      "oracle/vectors.json": "155397aa10c4f3d0c19828966e9dc7e60430b7d70e8e6f273c9f75defcdec4f9",
+      "report.lsrk": "afa1fc3152015d161c7c901151b0c6998612f4552281d424d0ef58fd6d553533",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/base/toml/reader.lsrk": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7"
+    },
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 8,
+    "trials": [
+      "report.lsrk\t14\t1\t!=\t==\trefused\t7\tif base_validate(b.tail(at).take(len))!=as_u64(len): return false",
+      "report.lsrk\t34\t1\tstage==9\ttrue\trefused\t7\tif stage==9:",
+      "report.lsrk\t37\t1\t==\t!=\trefused\t7\tif stage==11:",
+      "report.lsrk\t45\t1\tstage==14\tfalse\trefused\t6\tif stage==14: return 0",
+      "report.lsrk\t46\t1\tstage>14\tfalse\trefused\t5\tif stage>14: return 7",
+      "report.lsrk\t48\t1\tor\tand\trefused\t8\tif c[1]>as_u64(b.len) or as_u64(b.len)-c[1]<36: return 7",
+      "report.lsrk\t54\t1\tnot lo_inventory_string(b:,pos:at+4,edit c:)\tfalse\trefused\t7\tif not lo_inventory_string(b:,pos:at+4,edit c:): return 7",
+      "report.lsrk\t97\t1\tn==0\tfalse\trefused\t7\tif n==0:"
+    ]
+  },
   "work": {
     "command": "LO_FAULT=work kmutate work.lsrk --root . --run 'bash check.sh fault' --max 8 --timeout 180",
     "contents": {

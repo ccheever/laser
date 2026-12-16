@@ -6,9 +6,11 @@ mod adapted;
 use std::collections::BTreeSet;
 
 mod tree_cases;
+mod lock_cases;
 fn main() {
     let n=std::env::args().nth(1).unwrap().parse().unwrap();
     tree_cases::run(n);
+    lock_cases::run(n);
     let mut random=0xf17c529du32;
     let mut compared=0;
     let mut accepted=0;

@@ -7,16 +7,16 @@
   "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
   "vectors": 179,
   "test": "laser test replay.lsrk --json",
-  "passed_per_arm": 219,
+  "passed_per_arm": 224,
   "native": {
     "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
-    "approved": 1540,
-    "residual": 1305
+    "approved": 1592,
+    "residual": 1329
   },
   "wasm32": {
     "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
-    "approved": 1540,
-    "residual": 1305,
+    "approved": 1592,
+    "residual": 1329,
     "run": "node oracle/wasm.js inventory.wasm oracle/vectors.json",
     "vectors": 133
   },
@@ -28,6 +28,7 @@
     "rustc --edition=2021 -O counters.rs -L . -lstatic=inventory -Cdebug-assertions=no -Coverflow-checks=no": 16
   },
   "locks": {
+    "listings": 1000000,
     "command": "cargo rustc --locked --offline -p exact-loop --example inventory_cases -- -C opt-level=3 -L $K_BUILD -lstatic=inventory",
     "compared": 1000000,
     "accepted": 500803,
@@ -102,6 +103,7 @@
       "lo_inventory_listing",
       "lo_inventory_pending",
       "lo_inventory_project",
+      "lo_inventory_report",
       "lo_inventory_stat",
       "lo_inventory_step_1",
       "lo_inventory_step_2",
@@ -129,6 +131,7 @@
       "lo_inventory_listing",
       "lo_inventory_pending",
       "lo_inventory_project",
+      "lo_inventory_report",
       "lo_inventory_stat",
       "lo_inventory_step_1",
       "lo_inventory_step_2",
@@ -150,8 +153,56 @@
   },
   "mutations": {
     "command": "laser test mutants.lsrk --json",
-    "refused": 86,
+    "refused": 94,
     "faults": [
+      [
+        "step",
+        "state[0]==0 or action>2",
+        "state[0]==0 and action>2",
+        "dead_step"
+      ],
+      [
+        "finish",
+        "if code!=0",
+        "if false",
+        "empty_repeats"
+      ],
+      [
+        "report",
+        "stage>14",
+        "false",
+        "report_bounds"
+      ],
+      [
+        "report",
+        "\"reason\"",
+        "\"result\"",
+        "report_events"
+      ],
+      [
+        "report",
+        "if debug:",
+        "if not debug:",
+        "report_events"
+      ],
+      [
+        "string",
+        "pos>b.len or b.len-pos<8",
+        "pos>b.len or b.len-pos<7",
+        "report_bounds"
+      ],
+      [
+        "utf8_message",
+        "bytes from index",
+        "byte from index",
+        "utf8_message"
+      ],
+      [
+        "locks",
+        "if s[16]==0",
+        "if s[16]!=0",
+        "empty_repeats"
+      ],
       [
         "listing",
         "rows.len%2!=0 or base_validate(tree)",

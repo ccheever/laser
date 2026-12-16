@@ -183,3 +183,19 @@ gave 16 matches each. The whole check passed 219 tests per arm, 86
 named faults and the stock and adapted suites including the indexed
 repository. The eight sampled work mutations were refused after adding
 the malformed lookup test.
+
+## Lockfiles checkpoint
+
+K now emits the keys, nesting and typed values of the JSON report and
+renders the UTF-8 failure message. Rust materializes the public Value.
+The million generated listings include duplicates, arbitrary first bytes,
+truncated UTF-8 and changed lock images. The harness extracts the original
+ordering and reporting blocks, supplying deterministic command replies.
+The new guard tests kill faults that skipped completion checks or allowed
+an invalid report stage.
+
+Passed 224 tests per arm including 179 Rust vectors. Lean approved
+1,592 checks with 1,329 residual on each target. Wasm replayed 133 cases.
+Both stock and adapted runs passed 17 selected tests. The check rejected
+94 named mutations and 26 controls each for skipped and corrupted calls.
+Paths, locks, listings and the four tree comparisons ran at one million each.

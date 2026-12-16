@@ -5,6 +5,7 @@ def compare(run,base,work,stage,limit=1_000_000):
     examples=base/'loop/examples'
     examples.mkdir(exist_ok=True)
     tree_cases(base,examples)
+    lock_cases(base,examples)
     shutil.copy('oracle/generated.rs',examples/'inventory_cases.rs')
     shutil.copy('oracle/adapter/lock.rs',examples/'adapted.rs')
     shutil.copy(stage/'abi/inventory.rs',examples)
@@ -16,7 +17,9 @@ def compare(run,base,work,stage,limit=1_000_000):
     tree=dict(zip(("index","blob","entry","stat"),map(int,re.search(r"tree=(\d+) blob=(\d+) entry=(\d+) stat=(\d+)",log).groups())))
     assert all(v==limit for v in tree.values())
     assert int(count)==limit and 0<int(accepted)<int(count)
-    return dict(command=' '.join(cmd[:-2]+['$K_BUILD',cmd[-1]]),compared=int(count),accepted=int(accepted),tree=tree)
+    listing_count=int(re.search(r"listings=(\d+)",log)[1])
+    assert listing_count==limit
+    return dict(listings=listing_count,command=' '.join(cmd[:-2]+['$K_BUILD',cmd[-1]]),compared=int(count),accepted=int(accepted),tree=tree)
 
 def tree_cases(base,examples):
     original=(base/'loop/src/tree.rs').read_text()
@@ -44,6 +47,14 @@ fn original_stat(mut listing:&str,meta:&[u64])->Result<u32,u32> {
 '''
     (examples/'tree_cases.rs').write_text(code)
 
+def lock_cases(base,examples):
+    original=(base/'loop/src/lockfiles.rs').read_text()
+    listing=original[original.index('let paths:'):original.index('if !root.join')]
+    result=original[original.index('if let Some(reason)'):original.index('fn command')].rstrip()[:-1]
+    adapter=P('oracle/adapter/lockfiles.rs').read_text()
+    assembly=adapter[adapter.index('// Convert K'):]
+    code=P('oracle/lock_cases.rs').read_text().replace('@LIST@',listing).replace('@RESULT@',result).replace('@ASSEMBLE@',assembly)
+    (examples/'lock_cases.rs').write_text(code)
 def modes(run,tree,stage):
     source=(tree/'loop/src/work.rs').read_text()
     method=source[source.index('    pub(crate) fn add('):source.index('    pub(crate) fn listing(')]
