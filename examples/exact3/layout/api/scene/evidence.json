@@ -241,6 +241,23 @@
       "unwind": {
         "state": "Some(\"called `Option::unwrap()` on a `None` value\") Some(FragmentId(9)) 1 None Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(0), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: None, offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 77 } })\nSome(\"called `Option::unwrap()` on a `None` value\") Some(FragmentId(3)) 3\n(NodeKey { index: 1, generation: 1 }, 0) Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(0), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: None, offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 0 } })\n(NodeKey { index: 2, generation: 1 }, 0) Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(5), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: None, offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 0 } })\n(NodeKey { index: 8, generation: 1 }, 0) Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(5), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: Some((NodeKey { index: 1, generation: 1 }, 0)), offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 3 } })\n(NodeKey { index: 9, generation: 1 }, 9) None\nSome(\"called `Option::unwrap()` on a `None` value\") Some(FragmentId(3)) 2\n(NodeKey { index: 1, generation: 1 }, 0) None\n(NodeKey { index: 2, generation: 1 }, 0) Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(0), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: None, offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 0 } })\n(NodeKey { index: 8, generation: 1 }, 0) Some(SceneRecord { geometry: Geometry { size: LayoutSize { width: LayoutUnit(5), height: LayoutUnit(0) }, overflow: LayoutRect { x: LayoutUnit(0), y: LayoutUnit(0), width: LayoutUnit(0), height: LayoutUnit(0) }, scroll: None, padding: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, border: LayoutSides { top: LayoutUnit(0), right: LayoutUnit(0), bottom: LayoutUnit(0), left: LayoutUnit(0) }, lines: None, baselines: Baselines { first: None, last: None } }, placement: Placement { parent: Some((NodeKey { index: 1, generation: 1 }, 0)), offset: LayoutPoint { x: LayoutUnit(0), y: LayoutUnit(0) }, ordinal: 3 } })\n(NodeKey { index: 9, generation: 1 }, 9) None"
       },
+      "payload": {
+        "lines": [
+          "canonical",
+          "bytes",
+          "prefix",
+          "empty",
+          "provisional",
+          "released",
+          "kept",
+          "after",
+          "drained",
+          "deep",
+          "chunks",
+          "consumed"
+        ],
+        "sha256": "7ff8d7911d801c833636d75b5e1bd88008e8348b7a1f1a83cddad450948f438b"
+      },
       "ids": {
         "live": 8400000,
         "node_index": 255,
@@ -335,12 +352,12 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 65632.428,
+      "elapsed_ms": 186731.258,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
         {
-          "path": "/var/cache/expose-build/k-port/layout-api-g-scene/t-check/scene/replay.lsrk",
+          "path": "/var/cache/expose-build/k-port/layout-api-g-scene/t-full3/scene/replay.lsrk",
           "status": "complete",
           "tests": [
             {
