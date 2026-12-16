@@ -1,0 +1,22 @@
+// Static text selectors. A short output gets the required width and
+// no prefix. Names and products intentionally differ on the seed arm.
+fn at_measure_copy(text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if dst.len<text.len: return -as_i64(text.len)
+	for i in 0..<text.len: dst[i]=text[i]
+	return as_i64(text.len)
+
+@export_abi
+pub fn at_measure_text(which: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if which==0: return at_measure_copy(text: b"core",edit dst:)
+	if which==1: return at_measure_copy(text: b"current",edit dst:)
+	if which==2: return at_measure_copy(text: b"core",edit dst:)
+	if which==3: return at_measure_copy(text: b"core-seed",edit dst:)
+	if which==4: return at_measure_copy(text: b"stage",edit dst:)
+	if which==5: return at_measure_copy(text: b"launch",edit dst:)
+	if which==6: return at_measure_copy(text: b"EXACT_PHONE",edit dst:)
+	if which==7: return at_measure_copy(text: b"the phone refused the launch, or the app ended before its mark; unlock the phone, check the cable and that both products are installed",edit dst:)
+	if which==8: return at_measure_copy(text: b"process start to the targetTimestamp of the first display-link callback after the first content commit; an in-process proxy, not the presented frame",edit dst:)
+	if which==9: return at_measure_copy(text: b"one discarded pair, then ten process-cold pairs in alternating order; difference is core minus current; spread is max minus min",edit dst:)
+	return 0
