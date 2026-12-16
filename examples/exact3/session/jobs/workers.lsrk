@@ -1,0 +1,52 @@
+from "verifier.lsrk" import SesVerifyCall, ses_verify_call, ses_verify_take, ses_verify_return
+from "open_worker.lsrk" import SesOpenWorker, ses_open_new, ses_open_stage, ses_open_return
+
+// Slots refer to the resources captured by this worker, never another's.
+// The stage operation precedes launch. On refusal the task is still detached.
+@export_abi
+pub fn ses_jobs_open(ticket: u32, written: bool) -> SesOpenWorker:
+	var w=ses_open_new(task: ticket,host: ticket,url: ticket,directory: ticket)
+	let _=ses_open_stage(edit w:,written:)
+	return w
+
+@export_abi
+pub fn ses_jobs_opened(worker: SesOpenWorker, panicked: bool, verdict, checkpoint: u32) -> SesOpenWorker:
+	var w=worker
+	let _=ses_open_return(edit w:,panicked:,verdict:,checkpoint:)
+	return w
+
+@export_abi
+pub fn ses_jobs_verify(verifier, app, flags, depth: u32, states: u64, merge: u32) -> SesVerifyCall:
+	var call=ses_verify_call(verifier:,app:,flags:,depth:,states:,merge:)
+	let taken=ses_verify_take(edit call:)
+	if taken== -1: call.state=3
+	if taken== -2: call.state=4
+	return call
+
+@export_abi
+pub fn ses_jobs_verified(worker: SesVerifyCall, verdict: u32) -> SesVerifyCall:
+	var call=worker
+	let _=ses_verify_return(edit call:,verdict:)
+	return call
+
+fn ses_jobs_option(edit dst: Slice[u8], pos: i64, present: bool, value: u64) -> i64:
+	if not present: return ses_jobs_add(edit dst:,pos:,part: b"None")
+	let start=ses_jobs_add(edit dst:,pos:,part: b"Some(")
+	if start<0: return -1
+	let n=base_digits(bits: value,is_signed: false,edit dst: dst.tail_mut(as_u32(start)))
+	if n<0: return -1
+	return ses_jobs_add(edit dst:,pos: start+n,part: b")")
+
+@export_abi
+pub fn ses_jobs_bounds(worker: SesVerifyCall, edit dst: Slice[u8]) -> i64:
+	if worker.state==3: return ses_jobs_add(edit dst:,pos: 0,part: b"this session serves no verify: start it with exact open")
+	if worker.state==4: return ses_jobs_add(edit dst:,pos: 0,part: b"the session has no app")
+	let a=ses_jobs_add(edit dst:,pos: 0,part: b"depth ")
+	let b=ses_jobs_option(edit dst:,pos: a,present: (worker.flags&1)!=0,value: as_u64(worker.depth))
+	let c=ses_jobs_add(edit dst:,pos: b,part: b", states ")
+	return ses_jobs_option(edit dst:,pos: c,present: (worker.flags&2)!=0,value: worker.states)
+
+@export_abi
+pub fn ses_jobs_join(joined, launched: u32) -> u32:
+	if joined>=launched: return 0
+	return joined+1

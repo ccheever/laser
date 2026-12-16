@@ -12,4 +12,8 @@ def stage(dest,mode,report):
             print(f.name,"matches base",snapshot.name,flush=True)
         shutil.copyfile(f,dest/f.name)
     files=Path("sources.order").read_text().splitlines()
-    return "\n".join(Path(f).read_text() for f in files)
+    shutil.copyfile("../types.lsrk", dest/"types.lsrk")
+    for name in ("verifier", "open_worker", "work", "wait_sender"):
+        shutil.copyfile(Path("../shared", name+".lsrk"), dest/(name+".lsrk"))
+    lines="\n".join(Path(f).read_text() for f in files).splitlines()
+    return "\n".join(sorted(lines, key=lambda line: not line.startswith("from ")))+"\n"

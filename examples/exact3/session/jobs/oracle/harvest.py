@@ -6,9 +6,15 @@ import shutil
 
 def prepare(target):
     tree=target/"session_measure"
-    if tree.exists():
-        shutil.rmtree(tree)
-    shutil.copytree(Path(os.environ["RUST_TREE"]),tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+    import subprocess
+    source=Path(os.environ["RUST_TREE"]).resolve()
+    assert tree.resolve().parent==target and source!=tree.resolve()
+    if shutil.which("rsync"):
+        subprocess.run(["rsync","-a","--delete","--exclude=.git","--exclude=target",str(source)+"/",str(tree)+"/"],check=True)
+    else:
+        if tree.exists():
+            shutil.rmtree(tree)
+        shutil.copytree(source,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
     root=tree/"session"
     (root/"examples").mkdir(exist_ok=True)
     for module,probe in [("handles","handles"),("paint_requests","paint")]:
@@ -18,8 +24,15 @@ def prepare(target):
         out.write("""
 pub fn jobs_vectors(dir:&std::path::Path) {
     handles::jobs_probe::sample(dir);
+    handles::jobs_probe::walk(dir);
     paint_requests::jobs_probe::sample(dir);
 }
 """)
     shutil.copyfile("oracle/reference.rs",root/"examples/ses_jobs.rs")
     return tree
+
+def restore(tree):
+    for name in ("handles","paint_requests","lib"):
+        rel=Path("session/src",name+".rs")
+        shutil.copyfile(Path(os.environ["RUST_TREE"])/rel,tree/rel)
+    (tree/"session/examples/ses_jobs.rs").unlink()

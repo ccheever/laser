@@ -141,3 +141,47 @@ pub(crate) fn sample(dir: &std::path::Path) {
         );
     }
 }
+
+pub(crate) fn walk(dir: &std::path::Path) {
+    for (registered, app, depth, states) in [
+        (false, false, None, None),
+        (false, true, None, None),
+        (true, false, None, None),
+        (true, true, None, None),
+        (true, true, Some(0), None),
+        (true, true, None, Some(0)),
+        (true, true, Some(u32::MAX), Some(u64::MAX)),
+    ] {
+        let mut h = Handles::default();
+        let verifier: crate::Verifier = std::sync::Arc::new(move |_, d, s, m| {
+            assert_eq!((d, s, m), (depth, states, Some("merge".into())));
+            verdict()
+        });
+        let (send, recv) = std::sync::mpsc::channel();
+        let started = h.verify(
+            registered.then_some(&verifier),
+            Verify {
+                app: app.then_some(dir),
+                dir,
+                depth,
+                states,
+                merge: Some("merge".into()),
+            },
+            send,
+        );
+        let (state, text) = match started {
+            Err(e) if e.code == Code::NoHost => (3, e.message),
+            Err(e) if e.code == Code::Malformed => (4, e.message),
+            Err(e) => panic!("{e:?}"),
+            Ok(info) => {
+                h.join();
+                assert!(matches!(recv.try_recv(), Ok(Msg::Verified(..))));
+                (1, info.url)
+            }
+        };
+        println!(
+            "{}",
+            json!(["walk", registered, app, depth, states, state, text])
+        );
+    }
+}

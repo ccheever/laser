@@ -33,6 +33,23 @@ fn exercise() {
     );
     assert_eq!(k::ses_handle_elapsed(2, 1).unwrap(), 1);
     assert!(k::ses_handle_message(3, b"s/open-1", b"launch", 42, &mut data).unwrap() > 0);
+    let launch = k::ses_jobs_open(1, true).unwrap();
+    assert_eq!(launch.state, 2);
+    assert_eq!(k::ses_jobs_opened(&launch, true, 0, 1).unwrap().state, 4);
+    let verify = k::ses_jobs_verify(1, 2, 3, 0, 42, 4).unwrap();
+    assert_eq!(verify.state, 1);
+    let n = k::ses_jobs_bounds(&verify, &mut data).unwrap();
+    assert_eq!(&data[..n as usize], b"depth Some(0), states Some(42)");
+    assert_eq!(k::ses_jobs_verified(&verify, 1).unwrap().state, 2);
+    assert_eq!(k::ses_jobs_join(0, 1).unwrap(), 1);
+    let mut records = [k::SesWorkRecord::default()];
+    assert!(k::ses_jobs_admit(&mut records, 1, 1, 0, 42).unwrap());
+    assert_eq!(k::ses_jobs_complete(&mut records, 1, 9, 1, 0).unwrap(), 2);
+    assert_eq!(k::ses_jobs_result(&records, 1, 0).unwrap(), 9);
+    let mut rights = [k::ses_jobs_sender(1, 3).unwrap()];
+    assert_eq!(rights[0].sender, 3);
+    assert_eq!(k::ses_jobs_take(&mut rights, 0, 4, true).unwrap(), 3);
+    assert_eq!(rights[0].checkpoint, 2);
     let mut row = [0; 7];
     assert_eq!(
         k::ses_paint_offer(&row, &data, b"web", false, false, true, false, false, b"").unwrap(),
@@ -65,7 +82,8 @@ fn generated() {
         "\u{2028}",
     ];
     let mut s = String::new();
-    for i in 0..500_000 {
+    let mut comparisons = 0;
+    for i in 0..1_000_000 {
         s.clear();
         for _ in 0..draw(18) {
             s.push_str(alphabet[draw(alphabet.len())]);
@@ -119,8 +137,9 @@ fn generated() {
             },
             "{host:?} {s:?}"
         );
+        comparisons += 2;
     }
-    println!("1000000");
+    println!("{comparisons}");
 }
 
 fn measure(f: impl Fn(&str) -> bool) -> (u128, usize) {
@@ -151,7 +170,7 @@ fn main() {
         Some("skip") => {
             exercise();
             std::panic::set_hook(Box::new(|_| {}));
-            for (i, name) in k::ENTRIES.iter().enumerate() {
+            for (i, name) in k::ENTRIES.iter().chain(k::ENTRIES.iter()).enumerate() {
                 SKIP.store(i + 1, Ordering::Relaxed);
                 assert!(std::panic::catch_unwind(exercise).is_err());
                 println!("{name}");

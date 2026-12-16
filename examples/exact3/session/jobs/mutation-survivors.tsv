@@ -1,3 +1,5 @@
 file	line	change	reason
 handles.lsrk	49	> to >=	An output exactly as long as the session prefix has no room for either suffix. Both return -1. No bytes of a failed name loan are published.
 handles.lsrk	155	< to <=	A three-word loan holds the header and zero waiters. An initialized empty header has all three words zero. Resetting that header or returning immediately both leave three zeros and return 0.
+workers.lsrk	35	< to <=	The prefix Some( is five bytes. ses_jobs_add returns -1 or at least five, never zero.
+workers.lsrk	37	< to <=	Unsigned base_digits returns -1 or at least one digit, including for zero.

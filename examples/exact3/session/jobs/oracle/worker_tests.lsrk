@@ -1,0 +1,69 @@
+pub fn test_ses_jobs_launch() -> bool:
+	let w=ses_jobs_open(ticket: 9,written: false)
+	if w.state!=1 or w.task!=9 or w.host!=9 or w.url!=9 or w.directory!=9: return false
+	if ses_jobs_opened(worker: w,panicked: false,verdict: 5,checkpoint: 0).outcome!=0: return false
+	let ready=ses_jobs_open(ticket: 2,written: true)
+	if ready.state!=2: return false
+	let ok=ses_jobs_opened(worker: ready,panicked: false,verdict: 3,checkpoint: 4)
+	if ok.state!=3 or ok.outcome!=3: return false
+	let panic=ses_jobs_opened(worker: ready,panicked: true,verdict: 3,checkpoint: 4)
+	if panic.state!=4 or panic.outcome!=4: return false
+	if ses_jobs_opened(worker: panic,panicked: false,verdict: 3,checkpoint: 0).outcome!=4: return false
+	return ses_jobs_join(joined: 0,launched: 1)==1 and ses_jobs_join(joined: 1,launched: 1)==0 and ses_jobs_join(joined: 2,launched: 1)==0
+
+pub fn test_ses_jobs_verifier() -> bool:
+	let none=ses_jobs_verify(verifier: 0,app: 0,flags: 0,depth: 1,states: 4,merge: 0)
+	if none.state!=3 or none.depth!=0 or none.states!=0: return false
+	let absent=ses_jobs_verify(verifier: 1,app: 0,flags: 1,depth: 0,states: 7,merge: 0)
+	if absent.state!=4 or absent.states!=0: return false
+	let ready=ses_jobs_verify(verifier: 3,app: 2,flags: 2,depth: 3,states: 0,merge: 7)
+	if ready.state!=1 or ready.depth!=0 or ready.merge!=7 or ready.app!=2 or ready.verifier!=3: return false
+	let done=ses_jobs_verified(worker: ready,verdict: 9)
+	if done.state!=2 or done.verdict!=9: return false
+	return ses_jobs_verified(worker: done,verdict: 4).verdict==9 and ses_jobs_verified(worker: absent,verdict: 4).verdict==0
+
+pub fn test_ses_jobs_tickets() -> bool:
+	var r: FixedArray[SesWorkRecord,2]=fixed_new()
+	if ses_jobs_admit(edit records: r.as_mut_slice(),ticket: 0,directory: 1,kind: 0,started_ms: 7): return false
+	if ses_jobs_admit(edit records: r.as_mut_slice(),ticket: 3,directory: 1,kind: 0,started_ms: 7): return false
+	if ses_jobs_admit(edit records: r.as_mut_slice(),ticket: 2,directory: 2,kind: 0,started_ms: 7): return false
+	if ses_jobs_admit(edit records: r.as_mut_slice(),ticket: 1,directory: 0,kind: 1,started_ms: 7): return false
+	if ses_jobs_admit(edit records: r.as_mut_slice(),ticket: 1,directory: 1,kind: 2,started_ms: 7): return false
+	if not ses_jobs_admit(edit records: r.as_mut_slice(),ticket: 1,directory: 3,kind: 1,started_ms: 7): return false
+	if ses_jobs_admit(edit records: r.as_mut_slice(),ticket: 1,directory: 1,kind: 0,started_ms: 8): return false
+	if ses_jobs_complete(edit records: r.as_mut_slice(),ticket: 2,verdict: 7,findings: 0,at: 9)!=0: return false
+	if ses_jobs_result(records: r.as_slice(),ticket: 2,by: 9)!=0: return false
+	if not ses_jobs_admit(edit records: r.as_mut_slice(),ticket: 2,directory: 4,kind: 0,started_ms: 8): return false
+	if r[0].work.directory!=3 or r[0].kind!=1 or r[0].started_ms!=7 or r[1].work.handle!=2: return false
+	if ses_jobs_complete(edit records: r.as_mut_slice(),ticket: 0,verdict: 7,findings: 0,at: 9)!=0: return false
+	if ses_jobs_complete(edit records: r.as_mut_slice(),ticket: 3,verdict: 7,findings: 0,at: 9)!=0: return false
+	if ses_jobs_complete(edit records: r.as_mut_slice(),ticket: 1,verdict: 0,findings: 0,at: 9)!=0: return false
+	if ses_jobs_complete(edit records: r.as_mut_slice(),ticket: 1,verdict: 8,findings: 0,at: 0)!=1: return false
+	if ses_jobs_complete(edit records: r.as_mut_slice(),ticket: 1,verdict: 9,findings: 0,at: 9)!=0: return false
+	if ses_jobs_complete(edit records: r.as_mut_slice(),ticket: 2,verdict: 7,findings: 1,at: 9)!=2: return false
+	if ses_jobs_result(records: r.as_slice(),ticket: 0,by: 9)!=0 or ses_jobs_result(records: r.as_slice(),ticket: 3,by: 9)!=0: return false
+	if ses_jobs_result(records: r.as_slice(),ticket: 2,by: 8)!=0 or ses_jobs_result(records: r.as_slice(),ticket: 1,by: 0)!=8: return false
+	if ses_jobs_result(records: r.as_slice(),ticket: 2,by: 9)!=7: return false
+	r[1]=r[0]
+	return ses_jobs_result(records: r.as_slice(),ticket: 2,by: 9)==0
+
+pub fn test_ses_jobs_delivery() -> bool:
+	var r: FixedArray[SesWaitSender,1]=fixed_new()
+	for i in 0..<8:
+		r[0]=ses_jobs_sender(seq: 0,sender: 3)
+		let action=as_i32(i)-2
+		if ses_jobs_take(edit rights: r.as_mut_slice(),index: 1,action:,observed: true)!=0: return false
+		let slot=ses_jobs_take(edit rights: r.as_mut_slice(),index: 0,action:,observed: true)
+		if action== -1 or action==1:
+			if slot!=0 or r[0].sender!=3: return false
+			continue
+		if slot!=3 or r[0].sender!=0 or r[0].seq!=0 or r[0].result!=1: return false
+		if action==2:
+			if r[0].kind!=2 or r[0].checkpoint!=2: return false
+		else if action==3 or action==4:
+			if r[0].kind!=3 or r[0].checkpoint!=2: return false
+		else:
+			if r[0].kind!=1 or r[0].checkpoint!=1: return false
+		if ses_jobs_take(edit rights: r.as_mut_slice(),index: 0,action:,observed: false)!=0: return false
+	r[0]=ses_jobs_sender(seq: 7,sender: 2)
+	return ses_jobs_take(edit rights: r.as_mut_slice(),index: 0,action: 3,observed: false)==2 and r[0].checkpoint==1 and r[0].seq==7

@@ -8,16 +8,9 @@ def handles(src):
     work=src[:src.index("struct Wait {")].replace("    collections::BTreeMap,\n","")
     work=work.replace("    finished: Option<Instant>,","    #[cfg(test)]\n    #[allow(dead_code)]\n    finished: Option<Instant>,")
     blocked=src[src.index("impl Handles {"):src.index("    pub fn blocked_host")]
-    start=src[src.index("    pub fn start("):src.index("        let mut parts =")]
-    start+="        if !k::ses_handle_valid(host.as_bytes()).unwrap() {\n"
-    start+=src[src.index("            return Err(Refused::new("):src.index("    pub fn finish(")]
-    start=start.replace('format!("{session}/open-{}", self.work.len() + 1)','self.work.key(&session, false)')
-    verify=src[src.index("    pub fn verify("):src.index("    pub fn list(")]
-    verify=verify.replace('format!("{name}/verify-{n}")','self.work.key(&name, true)')
-    spawn=(start+verify).replace("finished: None,","#[cfg(test)] finished: None,")
-    join=src[src.index("    pub fn join("):src.index("impl Drop for Handles")]
+    spawn=Path("oracle/adapter/workers.rs").read_text()
     tests=src[src.index("#[cfg(test)]\nmod tests {"):]
-    return work+Path("oracle/adapter/registry.rs").read_text()+blocked+spawn+join+tests
+    return work+Path("oracle/adapter/registry.rs").read_text()+blocked+"}\n"+spawn+tests
 
 
 def paint(src):
