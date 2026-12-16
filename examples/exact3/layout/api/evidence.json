@@ -16,7 +16,7 @@
         "files": 4
       },
       "tree": {
-        "files": 17
+        "files": 18
       },
       "graph": {
         "files": 7
@@ -37,7 +37,7 @@
         "files": 14
       },
       "txn": {
-        "files": 19
+        "files": 20
       }
     },
     "sources": [
@@ -98,6 +98,7 @@
       "tree/state.lsrk",
       "tree/session.lsrk",
       "tree/provider.lsrk",
+      "tree/journal.lsrk",
       "graph/lifetime.lsrk",
       "graph/values.lsrk",
       "graph/payload.lsrk",
@@ -159,6 +160,7 @@
       "txn/publication.lsrk",
       "txn/control.lsrk",
       "txn/owners/capture.lsrk",
+      "txn/owners/nodes.lsrk",
       "txn/owners/unwind.lsrk",
       "txn/owners/review.lsrk",
       "txn/owners/answers.lsrk",
@@ -174,14 +176,14 @@
     ],
     "targets": {
       "native64": {
-        "approved": 8049,
-        "total": 14216,
-        "residual": 6167
+        "approved": 8246,
+        "total": 14516,
+        "residual": 6270
       },
       "wasm32": {
-        "approved": 8049,
-        "total": 14216,
-        "residual": 6167
+        "approved": 8246,
+        "total": 14516,
+        "residual": 6270
       }
     },
     "base": {
@@ -531,7 +533,7 @@
       }
     },
     "failed_groups": [],
-    "symbols": 2869,
+    "symbols": 2892,
     "siblings": {
       "memos.lsrk": "20e0a7da7b06688344b295d87025dbc767137da57fd4158c9137748a97d62a31",
       "patches.lsrk": "50ed9633d1865142f8a53bd236712d3dc5700119c6b3a48cc7e39d5ee9a33ebe",
@@ -542,13 +544,14 @@
       "frames.lsrk": "f753d170926e7aed057e73840e04018333c7a3ddacb723481032357367c56569",
       "factories.lsrk": "563b4b1dca8fba1899612a86d2a36dcbc125b6f03c1b555de9e55d1f474143d0",
       "bookmarks.lsrk": "a155ab7d53bb1a4560863297cd68ae7863f0f2d97c0d6ed7b2aea473fb4f9d8a",
-      "leaves.lsrk": "3acac0542d3aa83793bf7ce474a2f9c10bb9d9800af24b9dca6e7870a6890073",
+      "fields.lsrk": "6603a14909ddb392d3dce69f3932b6ae022c2fff0fcbdf41b540b8ce2c71a80f",
       "styles.lsrk": "36fd80acd0bf2dc58d6fa6ceea5f48e3c505786c5292d18830c178e1e5784aa1",
-      "tree.lsrk": "f1b231243fb740fdf33b0069f771c1cd057047bb237a9406056b3ea9ea01348a"
+      "tree.lsrk": "f1b231243fb740fdf33b0069f771c1cd057047bb237a9406056b3ea9ea01348a",
+      "leaves.lsrk": "3acac0542d3aa83793bf7ce474a2f9c10bb9d9800af24b9dca6e7870a6890073"
     },
-    "sha256": "3e1984acac356777571f4c1d5721167e626a4794b8eeb8b0b1c491116abc1253",
+    "sha256": "6527741342245e699196c23a337be63c4ecc589a10de8e6f8e06e8deebd248d8",
     "record_module": {
-      "path": "fields.lsrk",
+      "path": "exchange.lsrk",
       "records": 130,
       "sha256": "3bcc622d443397b2b94882a2d0dceed10be8b280ad045f7da8e2447eaa8094e3"
     },
@@ -629,8 +632,8 @@
         "shared/metal_device_tests.lsrk": "1129ec1c67e5262f721345634965f9deba8e7471a9e0690e1a667564571f97ba",
         "shared/metal_manifest.lsrk": "d2e68549ebc9d6e2dac90963c8450cbddfffc8abbcdb3f8865123534b6ad2221",
         "shared/metal_manifest_tests.lsrk": "f5a93e94265b0dff5ff8ba3972917f7aa8864f347d7c9baae8fc9043ca8cd4a2",
-        "shared/node_journal.lsrk": "838947c0464da2075687d9592695a0f8296b085dcf341650ab76820bcfcb6ca0",
-        "shared/node_journal_tests.lsrk": "269225e4c1828259d1ef5472d69d3debf6dcd9ecdf24176614bcd559d4359583",
+        "shared/node_journal.lsrk": "3f4349923cf500e22fc5efb1ae10365d718aecda19c5529c17c8878dedae85d0",
+        "shared/node_journal_tests.lsrk": "98f48ea5f0f1bacdf044821585f0eccd539724e9381fd4d81dfaca9c7a6e23d0",
         "shared/paged_text.lsrk": "3fe35f9d66917a81a07ea72ed3c18f9762e69474cd3302cf881f22ccf94fc582",
         "shared/paged_text_tests.lsrk": "bf0f543f833f61d25a75f0d28152ba3b839202fc33d8cea0f47db5016dd73cb3",
         "shared/paged_tree.lsrk": "7372b6dfff8edb01e4c8a6b87fd257bf9947ebd4a52e1c732a9ca8e81d28d1f8",
@@ -793,14 +796,14 @@
         "pilot"
       ],
       "native64": {
-        "approved": 7561,
-        "total": 12041,
-        "residual": 4480
+        "approved": 7577,
+        "total": 12063,
+        "residual": 4486
       },
       "wasm32": {
-        "approved": 7561,
-        "total": 12041,
-        "residual": 4480
+        "approved": 7577,
+        "total": 12063,
+        "residual": 4486
       },
       "stock_pages": 822,
       "stock_calculations": 39,
@@ -853,8 +856,8 @@
     "wasm": {
       "products": 66112,
       "imports": 0,
-      "exports": 369,
-      "bytes": 442315,
+      "exports": 387,
+      "bytes": 471526,
       "clang_flags": [
         "-mbulk-memory"
       ]
@@ -874,7 +877,7 @@
     }
   },
   "joined_passed": true,
-  "source_revision": "30e43d58780a32e378be1217d31bd21519d55a77",
+  "source_revision": "cb834f73b94459696c193e66a27ea212f35e53b7",
   "host": {
     "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "machine": "x86_64",
