@@ -18,6 +18,7 @@ case "${1:-nodes}" in
     commits) { head -1 commits_api.lsrk; python3 oracle/motiontype.py commits; tail -n +2 commits_api.lsrk; cat oracle/commits.lsrk; } > cases.lsrk ;;
     haptics) { head -1 haptics_api.lsrk; python3 oracle/motiontype.py haptics; tail -n +2 haptics_api.lsrk; cat oracle/haptics.lsrk; } > cases.lsrk ;;
     appslot) cat appslot_api.lsrk oracle/appslot.lsrk > cases.lsrk ;;
+    wakebox) cat wakebox_api.lsrk oracle/wakebox.lsrk > cases.lsrk ;;
     invokers) { sed '1s/$/, ah_invokers_find, ah_invokers_room/' invokers_api.lsrk; cat oracle/invokers.lsrk; } > cases.lsrk ;;
     aborted) { sed '1s/$/, ah_aborts_room/' aborted_api.lsrk; cat oracle/aborted.lsrk; } > cases.lsrk ;;
     packets) { sed '1s/$/, ah_packets_fit/' packets_api.lsrk; cat oracle/packets.lsrk; } > cases.lsrk ;;

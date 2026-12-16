@@ -521,3 +521,15 @@ decoding, then create the shared application. Operation 3 denotes a
 ready ExactApp. Register a borrowed app before requesting boot and the
 pre-open hook. Operation 6 completes the window. Zero propagates
 refusal.
+
+## JNI wake callbacks
+
+[shared/wakebox.lsrk](shared/wakebox.lsrk) defines `AhWakeJob(op: u32,
+stage: u32)`. Its operations are `ah_wake_create`, `ah_wake_find`,
+`ah_wake_reply`, `ah_wake_call`.
+
+[shared/wakebox_api.lsrk](shared/wakebox_api.lsrk) exposes
+`ah_waker_begin`, `ah_waker_next`, `ah_waker_use`. Keep the class,
+method and global reference in VM storage. Pass the entire returned
+state to each completion. Operations 11 and 12 request invocation and
+release on a live attachment.

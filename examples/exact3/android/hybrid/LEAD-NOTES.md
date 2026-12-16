@@ -864,3 +864,18 @@ Install the upstream registry using `window/oracle/provider.py`.
 In jni/window.rs hand a successful plan to the same registration path.
 Preserve the app and engine references and consume the measurement and
 wake closures once.
+
+## JNI wake callbacks
+
+### JNI
+
+Import `shared/wakebox_api.lsrk`. In jni/window.rs replace JniWakeBox
+lookup and failure branches with `ah_waker_begin` and `ah_waker_next`.
+Preserve the second exception sample before clearing. Pass the
+attachment result to `ah_waker_use` for both wake and drop.
+
+### Window
+
+In window.rs lend the wake callback to the shared application boot. Keep
+its VM identity alive until the release request. The callback uses the
+scoped environment guard.

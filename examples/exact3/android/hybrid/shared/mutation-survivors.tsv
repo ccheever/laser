@@ -104,3 +104,7 @@ shared/haptics.lsrk	14	3	4	The public operation rejects every kind above three b
 shared/haptics_api.lsrk	14	1	2	Cue insertion never reads the destination. An extra scratch word is unused.
 shared/haptics_api.lsrk	15	0	1	The mixed event queue reads a loan only for commit insertion, operations 11 or 12. Cue operations use 7 through 10 and 14.
 shared/haptics_api.lsrk	21	0	1	The mixed event queue reads a loan only for commit insertion, operations 11 or 12. Cue operations use 7 through 10 and 14.
+shared/wakebox.lsrk	20	3	4	The entry point checks the full word before splitting the two stage bits. Widening the internal precondition admits no additional public input.
+shared/wakebox_api.lsrk	9	>	>=	Only 0x3ff and 0x400 differ. Their low bytes 255 and 0 are both terminal. Either path returns zero.
+shared/wakebox_api.lsrk	9	0x3ff	0x400	Only 0x3ff and 0x400 differ. Their low bytes 255 and 0 are both terminal. Either path returns zero.
+shared/wakebox_api.lsrk	9	0x3ff	0x3fe	Only 0x3ff and 0x400 differ. Their low bytes 255 and 0 are both terminal. Either path returns zero.

@@ -1464,3 +1464,16 @@ The window adapter passed 92 tests with 2 ignored. It rejected bypasses
 of `ah_app_begin`, `ah_app_reply`, `ah_app_register`. All 2 K tests
 passed on three arms and wasm32. A million native comparisons covered
 249,987 ready apps, 937,709 failed operations and 62,291 opened windows.
+
+## Isolated trial for wakebox — JNI wake callbacks
+
+Registration cleanup now follows the returned lookup stage. Invocation
+and release use a named predicate and a stored action. Fake VM tests
+exercise failing lookups and reference cleanup. The capture passed 61
+with three ignored and matched all 87 vectors.
+
+The jni adapter passed 60 tests with 3 ignored. It rejected bypasses of
+`ah_waker_begin`, `ah_waker_next`, `ah_waker_use`. All 2 K tests passed
+on three arms and wasm32. A million native comparisons covered 13,866
+successful creations, 438,797 exception clears and 222,325 method
+lookups.
