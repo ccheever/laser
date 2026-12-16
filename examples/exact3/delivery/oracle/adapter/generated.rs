@@ -11,6 +11,7 @@ mod boot_audit;
 mod config_audit;
 mod input_audit;
 mod record_audit;
+mod evolution_audit;
 struct BootId(u64);
 
 struct Seed(u64);
@@ -271,4 +272,5 @@ fn main() {
     println!("{}",config_audit::exercise(1_000_000));
     println!("{:?}",input_audit::exercise(1_000_000));
     println!("{:?}",record_audit::exercise(1_000_000));
+    println!("{:?}",evolution_audit::exercise(1_000_000));
 }

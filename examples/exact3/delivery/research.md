@@ -305,14 +305,14 @@ files, including the case of a successful rename followed by failed sync.
 
 | Component | Lines | What the count includes |
 | --- | ---: | --- |
-| Local K | 3,046 | Handwritten product files |
+| Local K | 3,049 | Handwritten product files |
 | Generated K data | 1 | Unicode Debug range constant |
 | Borrowed K | 1,790 | Trust, SHA-256, SHA-512 and base 007 text |
-| Driver Rust | 3,755 | Includes both delivery and trust fragments |
+| Driver Rust | 3,739 | Includes both delivery and trust fragments |
 | Driver Python | 714 | Installer plus inline Rust replacements |
-| Integration and timing helpers | 1,686 | 1,106 Rust, 580 Python under adapter |
-| Remaining oracle and runner | 4,399 | 1,374 Rust, 2,403 K, 602 Python, 11 JavaScript and 9 shell |
-| Matching original delivery lines | 2,014 | Of 4,404 physical source lines |
+| Integration and timing helpers | 1,746 | 1,160 Rust, 586 Python under adapter |
+| Remaining oracle and runner | 4,497 | 1,409 Rust, 2,466 K, 602 Python, 11 JavaScript and 9 shell |
+| Matching original delivery lines | 2,015 | Of 4,404 physical source lines |
 | Matching original trust lines | 197 | Of 269 lines in the replaced trust lib.rs. Sibling modules are unlinked |
 
 The two matching-line estimates use exact ordered blocks from Python
@@ -925,4 +925,47 @@ passed and every changed reply failed. Rust replay lost all 161 markers
 Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
 matched, including 701 errors, 701 crashes, one success and one
 cancellation. There were 6 cases with multiple directory orders and
+1 matched closedir panic.
+
+## Evolution records
+
+[observed] The live adapter now lends a slice of DelSurfaceRow values.
+The first row of each manifest carries the byte store and optional game
+save. Subsequent rows hold shape and outbox ranges, a sourced flag,
+digest and name offset. The variable-width packet contains names only.
+K validates the ranges, merges ordered keys and chooses direct or
+staged recovery. VersionRange const callers and public serde traits
+still require the Rust interfaces in BLOCKERS.md.
+
+The original 65 Rust vectors remain byte-identical. Their private K
+unpacker supplies rows to the same entry as the native adapter. Its
+64-row test scratch is local to these fixed vectors. Native generated
+inputs compare the actual projection with the stock beta and GA
+functions, including errors, changed high digest bits, absent ranges,
+non-ASCII names and staged manifests. A first scratch run paired the
+new fault library with the earlier binding recorder and failed E0425
+and E0433. Restoring the matching library fixed the comparison. The
+first portable build failed LSR0107 because a record slice had no take
+method. Passing and checking the used row count kept the loan bounded.
+The signed timing fixture does not benchmark the OTA evolution table.
+
+Three mutations survived the initial sample. A failing optional outbox
+range, the decimal digit 9 and an empty detail slice now test the
+corresponding guards. The second sample refused 40/40 at the fast
+stage. Across all modules 675/680 were refused and five were equivalent.
+
+[observed] The full evolution check at 3214567e49 built 17 modules.
+Lean approved 2,510 sites and left 1,262 runtime checks.
+Rust regenerated 585 vectors. Native O3, ASan/UBSan and Pilot
+passed 682 tests each. Wasm passed 679. All 181 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 131 single omissions and
+6 targeted reply changes. Across 132 consumers, all 161 live sites
+passed and every changed reply failed. Rust replay lost all 161 markers
+(154 tests passed, 7 failed). Generated comparisons matched
+37,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 7 cases with multiple directory orders and
 1 matched closedir panic.

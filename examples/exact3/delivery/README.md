@@ -52,7 +52,7 @@ remains visible and must be observed by reopening.
 | DeliveryBootstrap::parse_and_validate_at, parse_for_launch, parse_and_validate, into_host_config | bootstrap, host_config. K selects the clock source, checks origin, root and identity, chooses the minimum schema and writes the bundle ID across windows. Rust projects paths and the typed fields. |
 | PlanFormatContract, PlanTableRequirements, check_plan_format_contract | plan and plan_text. K checks two-word masks, merges ordered entries and renders each refusal, including Unicode escapes |
 | VersionRange::new, is_valid, reads | paired u32 fields, range_valid, range_reads |
-| CollectionEvolutionEntry, EvolutionManifest, OtaEvolutionVerdict, EvolutionRefusal, check_beta_ota_evolution, check_ga_ota_evolution | evolution. K validates ordered views, chooses recovery and names the first refused surface. |
+| CollectionEvolutionEntry, EvolutionManifest, OtaEvolutionVerdict, EvolutionRefusal, check_beta_ota_evolution, check_ga_ota_evolution | evolution. K validates ordered DelSurfaceRow slices, chooses recovery and names the first refused surface. The text packet holds only collection names for this entry. |
 | RollbackEvent, RollbackReason, SafeModeRefusal::check_embedded | rollback payload, safe_mode. K checks readability and produces remediation. |
 | ReleaseIdentity, FaultKind, FaultRecord, TelemetrySample | fault and sample fields. Rust slots retain the actual payloads. |
 | FaultSinkQueue::new, push, drain, len, is_empty, TelemetryRing::new, record, flush | queue. K owns capacity, eviction, publication and removal in FIFO order. |
@@ -169,13 +169,13 @@ separates remaining stock source from the measured driver.
 
 | Component | Lines |
 | --- | ---: |
-| Local K | 3,046 |
+| Local K | 3,049 |
 | Generated K data | 1 constant containing 1,831 range boundaries |
 | Unchanged vendor K | 1,790 |
-| Driver Rust | 3,755 |
+| Driver Rust | 3,739 |
 | Driver Python | 714 |
-| Integration and timing helpers | 1,106 Rust and 580 Python |
-| Remaining oracle and runner | 1,374 Rust, 2,403 K, 602 Python, 11 JavaScript and 9 shell |
+| Integration and timing helpers | 1,160 Rust and 586 Python |
+| Remaining oracle and runner | 1,409 Rust, 2,466 K, 602 Python, 11 JavaScript and 9 shell |
 
 ## Running
 
@@ -214,7 +214,7 @@ Captured libtest output is checked against its summary counts.
 On macOS the Swift mutation subprocess driver runs and is recorded
 separately because it does not call K on its Rust test thread.
 The seeded native probe compares one million cases per operation with
-Rust across 35 operations, including windowed paths, prefix lookups and
+Rust across 37 operations, including windowed paths, prefix lookups and
 multi-batch unions. A separate million seeks go through Asset::seek itself. It prints the first mismatch. See oracle/adapter/generated.rs and oracle/adapter/audit.rs for
 the generators and research.md for their reference boundaries.
 The native check also compares both case mappings and the exact Format-7

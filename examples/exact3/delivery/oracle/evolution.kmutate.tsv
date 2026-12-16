@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-evolution.lsrk	39	1	<	<=	refused	1	for j in 0..<count:
-evolution.lsrk	45	1	and	or	refused	3	if del_word(s:,i: row+20)!=0 and not del_range_ok(s:,i: row+24): return 2
-evolution.lsrk	51	1	optional	false	refused	4	if optional:
-evolution.lsrk	74	1	r!=0	false	refused	3	if r!=0: return r
-evolution.lsrk	80	1	<	<=	refused	1	for i in 0..<n:
-evolution.lsrk	85	1	remaining>0	false	refused	3	while remaining>0:
-evolution.lsrk	94	1	==	!=	refused	4	if y==0: return 5
-evolution.lsrk	112	1	s.len<12 or detail.len<4	false	refused	3	if s.len<12 or detail.len<4: return 6
-evolution.lsrk	121	1	staged!=0	false	refused	4	if staged!=0:
-evolution.lsrk	125	1	r==0 or staged==0	true	refused	3	if r==0 or staged==0: return r
-evolution.lsrk	129	1	r!=0	true	refused	3	if r!=0: return r
-evolution.lsrk	136	1	<	<=	refused	4	if i<end and s[i]==43: i+=1
-evolution.lsrk	137	1	i==end	true	refused	3	if i==end: return false
-evolution.lsrk	145	1	lower<97 or lower>102	false	refused	3	if lower<97 or lower>102: return false
-evolution.lsrk	147	1	(words[1]>>60)!=0	false	refused	2	if (words[1]>>60)!=0: return false
-evolution.lsrk	159	1	not del_string_eq(s:,a: 4,b: bundle+4)	false	refused	3	if not del_string_eq(s:,a: 4,b: bundle+4): return 2
-evolution.lsrk	165	1	not del_mask(s:,at: b,edit words: required)	true	refused	3	if not del_mask(s:,at: b,edit words: required): return 4
-evolution.lsrk	168	1	!=	==	refused	4	if missing!=0:
-evolution.lsrk	170	1	((missing>>bit)&1)!=0	false	refused	3	if ((missing>>bit)&1)!=0:
-evolution.lsrk	183	1	false	true	refused	2	var found=false
-evolution.lsrk	212	1	surface.tag==2	true	refused	7	if surface.tag==2: return del_copy(edit dst:,pos: p,data: b".shape")
-evolution.lsrk	213	1	surface.tag==3	true	refused	3	if surface.tag==3: return del_copy(edit dst:,pos: p,data: b".outbox_ops")
-evolution.lsrk	227	1	lo<hi	false	refused	2	while lo<hi:
-evolution.lsrk	229	1	<=	<	refused	3	if DEL_DEBUG_RANGES.read_u32_le(mid*4)<=c:
-evolution.lsrk	229	1	DEL_DEBUG_RANGES.read_u32_le(mid*4)<=c	false	refused	4	if DEL_DEBUG_RANGES.read_u32_le(mid*4)<=c:
-evolution.lsrk	238	1	==	!=	refused	3	if c==0 or c==9 or c==10 or c==13 or c==34 or c==92:
-evolution.lsrk	243	1	c==10	false	refused	4	if c==10: letter=110
-evolution.lsrk	243	1	==	!=	refused	3	if c==10: letter=110
-evolution.lsrk	247	1	not del_unicode_escape(c:)	false	refused	3	if not del_unicode_escape(c:): return del_copy(edit dst:,pos: p,data: bytes)
-evolution.lsrk	256	1	true	false	refused	4	while true:
-evolution.lsrk	276	1	<	<=	refused	2	if state.len!=3 or dst.len<64 or code>6 or code==0: return 0xffffffff
-evolution.lsrk	276	1	state.len!=3 or dst.len<64 or code>6 or code==0	false	refused	3	if state.len!=3 or dst.len<64 or code>6 or code==0: return 0xffffffff
-evolution.lsrk	280	1	code==1	true	refused	3	if code==1:
-evolution.lsrk	280	1	==	!=	refused	4	if code==1:
-evolution.lsrk	285	1	code==2	true	refused	3	if code==2:
-evolution.lsrk	291	1	code==4	false	refused	4	if code==4:
-evolution.lsrk	309	1	dst.len-p<10	true	refused	3	if dst.len-p<10:
-evolution.lsrk	326	1	phase==7	false	refused	3	if phase==7:
-evolution.lsrk	330	1	==	!=	refused	2	if phase==8:
-evolution.lsrk	343	1	==	!=	refused	3	if phase==2: state[0]=6
+evolution.lsrk	15	1	and	or	refused	3	if lo<=disk and disk<=hi: return 0
+evolution.lsrk	44	1	not	(removed)	refused	4	if not del_range_valid(lo: row.low,hi: row.high): return 2
+evolution.lsrk	46	1	row.has_ops!=0 and not del_range_valid(lo: row.op_low,hi: row.op_high)	false	refused	3	if row.has_ops!=0 and not del_range_valid(lo: row.op_low,hi: row.op_high): return 2
+evolution.lsrk	46	1	row.has_ops!=0 and not del_range_valid(lo: row.op_low,hi: row.op_high)	true	refused	4	if row.has_ops!=0 and not del_range_valid(lo: row.op_low,hi: row.op_high): return 2
+evolution.lsrk	56	1	b.has_ops==0	true	refused	4	if b.has_ops==0:
+evolution.lsrk	62	1	a.has_ops==0	false	refused	3	if a.has_ops==0:
+evolution.lsrk	73	1	false	true	refused	3	if a.digest!=b.digest or a.low!=b.low or a.high!=b.high or a.has_ops!=b.has_ops: return false
+evolution.lsrk	74	1	and	or	refused	3	return a.has_ops==0 or (a.op_low==b.op_low and a.op_high==b.op_high)
+evolution.lsrk	82	1	r!=0	false	refused	3	if r!=0: return r
+evolution.lsrk	85	1	r!=0	false	refused	4	if r!=0: return r
+evolution.lsrk	101	1	not del_same_shape(a: x,b: y)	true	refused	2	if not del_same_shape(a: x,b: y): return 3
+evolution.lsrk	115	1	count>rows.len or b==0 or b>=count or detail.len<4	false	refused	2	if count>rows.len or b==0 or b>=count or detail.len<4: return 6
+evolution.lsrk	115	1	count>rows.len or b==0 or b>=count or detail.len<4	true	refused	4	if count>rows.len or b==0 or b>=count or detail.len<4: return 6
+evolution.lsrk	118	1	staged<=b or staged>=count	true	refused	3	if staged<=b or staged>=count: return 6
+evolution.lsrk	118	1	staged<=b or staged>=count	false	refused	4	if staged<=b or staged>=count: return 6
+evolution.lsrk	123	1	r!=0	false	refused	3	if r!=0: return r
+evolution.lsrk	123	1	!=	==	refused	3	if r!=0: return r
+evolution.lsrk	128	1	or	and	refused	3	if r==0 or staged==0: return r
+evolution.lsrk	129	1	false	true	refused	2	r=del_pair(rows:,names:,a: staged,end_a: count,b: 0,end_b: b,beta: false,edit detail:)
+evolution.lsrk	139	1	<	<=	refused	4	if i<end and s[i]==43: i+=1
+evolution.lsrk	139	1	i<end and s[i]==43	true	refused	6	if i<end and s[i]==43: i+=1
+evolution.lsrk	144	1	<=	<	refused	4	if ch>=48 and ch<=57:
+evolution.lsrk	150	1	(words[1]>>60)!=0	true	refused	4	if (words[1]>>60)!=0: return false
+evolution.lsrk	154	1	true	false	refused	2	return true
+evolution.lsrk	160	1	detail.len<1	false	refused	4	if detail.len<1: return 7
+evolution.lsrk	161	1	del_word(s:,i: 0)!=del_word(s:,i: bundle)	false	refused	4	if del_word(s:,i: 0)!=del_word(s:,i: bundle): return 1
+evolution.lsrk	167	1	not del_mask(s:,at: h,edit words: admitted)	false	refused	3	if not del_mask(s:,at: h,edit words: admitted): return 3
+evolution.lsrk	172	1	<	<=	refused	1	for bit in 0..<64:
+evolution.lsrk	193	1	cmp==0	false	refused	3	if cmp==0:
+evolution.lsrk	241	1	==	!=	refused	4	if c==0 or c==9 or c==10 or c==13 or c==34 or c==92:
+evolution.lsrk	244	1	c==0	true	refused	2	if c==0: letter=48
+evolution.lsrk	250	1	not	(removed)	refused	4	if not del_unicode_escape(c:): return del_copy(edit dst:,pos: p,data: bytes)
+evolution.lsrk	250	1	not del_unicode_escape(c:)	false	refused	3	if not del_unicode_escape(c:): return del_copy(edit dst:,pos: p,data: bytes)
+evolution.lsrk	259	1	true	false	refused	3	while true:
+evolution.lsrk	279	1	==	!=	refused	3	if state.len!=3 or dst.len<64 or code>6 or code==0: return 0xffffffff
+evolution.lsrk	281	1	phase==0	true	refused	3	if phase==0:
+evolution.lsrk	297	1	code==5	true	refused	3	if code==5:
+evolution.lsrk	337	1	phase>8	true	refused	3	if phase>8: return 0xffffffff
+evolution.lsrk	344	1	state[1]==state[2]	false	refused	5	if state[1]==state[2]:
+evolution.lsrk	346	1	phase==2	false	refused	5	if phase==2: state[0]=6

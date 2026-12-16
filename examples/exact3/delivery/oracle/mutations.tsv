@@ -177,3 +177,5 @@ record	floor[0]=next	floor[0]=active
 record	if a.present!=b.present	if a.present==b.present
 record	a.envelope!=b.envelope	a.envelope==b.envelope
 record	hashes[start+k+128]	hashes[start+k]
+evolution	if staged<=b or staged>=count	if staged<b or staged>=count
+evolution	if a.digest!=b.digest	if a.digest==b.digest

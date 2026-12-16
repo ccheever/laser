@@ -85,14 +85,16 @@
           "$LASER verify $CARGO_TARGET_DIR/delivery-audit/evolution.lsrk --lean --json",
           "$LASER build $CARGO_TARGET_DIR/delivery-audit/evolution.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/delivery-audit/abi_evolution --symbol-prefix devolution --static-lib $CARGO_TARGET_DIR/delivery-audit/libevolution.a"
         ],
-        "approved": 232,
-        "residual": 172,
-        "sha256": "65b84ddf7d00113348ebccfac86aaafd80357f787d8cf828ed531febc1993a0b"
+        "approved": 219,
+        "residual": 143,
+        "sha256": "c34cac3e57ae4fb5f6fba92601b849622613193a93fd5b669046e87cde87d056"
       },
       "rung2": {
         "commands": [
           "$CARGO_TARGET_DIR/delivery-audit/vectors evolution",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_suite.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
+          "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
           "$LASER test $CARGO_TARGET_DIR/delivery-audit/evolution_mutant.lsrk --json",
@@ -112,7 +114,7 @@
           [
             "lo>=1",
             "lo>=0",
-            8
+            9
           ],
           [
             "if beta and",
@@ -142,7 +144,7 @@
           [
             "if staged!=0:",
             "if false:",
-            2
+            3
           ],
           [
             "if i<end and s[i]==43:",
@@ -168,17 +170,27 @@
             "if c==13: letter=114",
             "if c==13: letter=110",
             1
+          ],
+          [
+            "if staged<=b or staged>=count",
+            "if staged<b or staged>=count",
+            1
+          ],
+          [
+            "if a.digest!=b.digest",
+            "if a.digest==b.digest",
+            2
           ]
         ],
         "vectors": 65,
-        "tests": 69,
+        "tests": 71,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
         "vectors_sha256": "38c1c229dcc30eae7fe8d658f2381955c000d604f02cdc34766076003b8f6151",
-        "wasm32": 69
+        "wasm32": 71
       }
     },
     "transfer": {
@@ -1630,21 +1642,21 @@
       "$CARGO_TARGET_DIR/delivery-audit/generated",
       "cargo test --offline --locked -p exact-delivery -p exact-apple-delivery -- --test-threads=1",
       "cargo test --offline --locked -p exact-delivery -p exact-apple-delivery --no-run --message-format=json",
-      "$CARGO_TARGET_DIR/debug/build/exact-apple-delivery/27edd5f39921b662/out/delivery_host-27edd5f39921b662 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/62bbf07ace2b3ff4/out/launch_work-62bbf07ace2b3ff4 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/a32fa2e5b8d3ba10/out/evolution-a32fa2e5b8d3ba10 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/720e78f875d34934/out/host-720e78f875d34934 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/c03fec19c3be9994/out/exact_delivery-c03fec19c3be9994 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/724fe65fcf174325/out/clean_machine-724fe65fcf174325 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/a03fe9ad08df2305/out/format7_admission-a03fe9ad08df2305 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/c22493b371d6e1c3/out/seeds-c22493b371d6e1c3 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/c397fcd779629a39/out/acceptance-c397fcd779629a39 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/cd31ba097f1bad8f/out/faults-cd31ba097f1bad8f --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-apple-delivery/23144f8c12765e58/out/exact_apple_delivery-23144f8c12765e58 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/953212ece67ef2ba/out/clean_machine-953212ece67ef2ba --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/d776f4844b17bd99/out/format7_admission-d776f4844b17bd99 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-apple-delivery/6de42f6a4cf75fe9/out/delivery_host-6de42f6a4cf75fe9 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/2e59c32e71af001d/out/seeds-2e59c32e71af001d --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/71bc86ce5640888c/out/acceptance-71bc86ce5640888c --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/a427d36cf2d13eca/out/faults-a427d36cf2d13eca --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/4d992c1ab7a84a27/out/launch_work-4d992c1ab7a84a27 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/8edf127220d5b4ff/out/evolution-8edf127220d5b4ff --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/49dc987b30f3ce1b/out/host-49dc987b30f3ce1b --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/9fee099f15006028/out/exact_delivery-9fee099f15006028 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-apple-delivery/8c9da9238458774b/out/exact_apple_delivery-8c9da9238458774b --list",
       "cargo test --offline --locked -p exact-delivery --lib --test audit_sites audit_reply_ -- --test-threads=1",
       "cargo test --offline --locked -p exact-delivery --lib --test audit_sites --no-run --message-format=json",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/ee229f281e05edc2/out/exact_delivery-ee229f281e05edc2 --list",
-      "$CARGO_TARGET_DIR/debug/build/exact-delivery/487221f8172104ee/out/audit_sites-487221f8172104ee --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/ef8a2700ccd69852/out/audit_sites-ef8a2700ccd69852 --list",
+      "$CARGO_TARGET_DIR/debug/build/exact-delivery/573679c6ae822cc2/out/exact_delivery-573679c6ae822cc2 --list",
       "cargo build --offline --locked -p exact-delivery --example journey --message-format=json",
       "nm $CARGO_TARGET_DIR/delivery-audit/hybrid",
       "cargo build --offline --locked -p exact-delivery --example journey --message-format=json",
@@ -1972,11 +1984,11 @@
         "seeded_format7_unadmitted_table_and_digest_mismatch_refuse_before_activation",
         2
       ],
-      "evolution.rs:162:del_evolution": [
+      "evolution.rs:180:del_evolution": [
         "beta_ota_accepts_unchanged_sourced_collection_shape_and_ops",
         1
       ],
-      "evolution.rs:165:del_surface": [
+      "evolution.rs:183:del_surface": [
         "beta_and_ga_evolution_refuse_removed_or_added_game_save_and_outbox_ops",
         1
       ],
@@ -2444,8 +2456,8 @@
       "evolution.rs:141:del_safe_mode": "miss-pass",
       "evolution.rs:149:del_plan": "miss-pass",
       "evolution.rs:155:del_plan_text": "miss-pass",
-      "evolution.rs:162:del_evolution": "miss-pass",
-      "evolution.rs:165:del_surface": "miss-pass",
+      "evolution.rs:180:del_evolution": "miss-pass",
+      "evolution.rs:183:del_surface": "miss-pass",
       "evolution.rs:46:del_range_valid": "miss-failed",
       "evolution.rs:50:del_range_reads": "miss-pass",
       "faults.rs:118:del_tag": "miss-failed",
@@ -2945,7 +2957,9 @@
       "launch_json_in": 1000000,
       "launch_bootstrap_assets_json": 1000000,
       "match_recovery": 1000000,
-      "restore_boot": 1000000
+      "restore_boot": 1000000,
+      "beta_evolution": 1000000,
+      "ga_evolution": 1000000
     },
     "accepted": {
       "decode_hex": 265625,
@@ -2967,35 +2981,35 @@
     "index_timings_ns": [
       [
         2000,
-        103485,
-        943266,
-        324698,
-        722274,
-        203465
+        68934,
+        498759,
+        175053,
+        483546,
+        125118
       ],
       [
         4000,
-        194933,
-        2067434,
-        638989,
-        1357848,
-        490496
+        106650,
+        1302725,
+        326049,
+        994242,
+        782395
       ],
       [
         8000,
-        340120,
-        4533856,
-        1184508,
-        2800223,
-        1015274
+        227382,
+        2383418,
+        656466,
+        1967744,
+        717097
       ],
       [
         16000,
-        554733,
-        9763657,
-        2489898,
-        5758524,
-        2101706
+        430126,
+        5271213,
+        1339581,
+        4015729,
+        1422566
       ]
     ],
     "stock_substitution_rejected": true,
@@ -3087,7 +3101,7 @@
     },
     "evolution.lsrk": {
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sample_sha256": "503a5a8cbd46c168640a54ff8af8aa4b08783fef44d587add80f279d4174815e",
+      "sample_sha256": "f6c91f702254d6876b5c1696c7b8662fa57113361a19938063615b8d19938c24",
       "counts": {
         "refused": 40
       }
