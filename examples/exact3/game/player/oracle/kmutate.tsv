@@ -131,46 +131,6 @@ player.lsrk	315	1	==	!=	refused	2	return stopped or level==ply_zero or frames==0
 player.lsrk	325	1	==	!=	refused	2	return present and refusals==0	3214567e49a7c269f30b969994aa3e2fde1541a2
 player.lsrk	332	1	==	!=	refused	2	if state.action==1:	3214567e49a7c269f30b969994aa3e2fde1541a2
 player.lsrk	343	1	r.sound<sounds	false	refused	2	if r.sound<sounds:	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	10	1	or	and	refused	2	if rate<8000 or rate>192000: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	12	1	generation==0	true	refused	2	if generation==0: generation=1	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	12	1	generation==0	false	refused	2	if generation==0: generation=1	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	17	1	>	>=	refused	2	if level>1000: return 65536	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	29	1	active==0 or rate!=active	false	refused	2	if active==0 or rate!=active: return 2	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	35	1	or	and	refused	2	if left.len!=right.len or dst.len/2<left.len: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	35	1	!=	==	refused	1	if left.len!=right.len or dst.len/2<left.len: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	49	1	==	!=	refused	2	if phase==3:	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	52	1	not	(removed)	refused	2	else if slot!=rate or not present: r.action=2	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	52	1	slot!=rate or not present	false	refused	2	else if slot!=rate or not present: r.action=2	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	54	1	offset>=total	true	refused	2	if offset>=total:	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	54	1	>=	>	refused	2	if offset>=total:	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	63	1	or	and	refused	2	if at>dst.len or src.len>dst.len-at: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	63	1	>	>=	refused	2	if at>dst.len or src.len>dst.len-at: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	71	1	used>=dst.len	false	refused	2	if used>=dst.len: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	71	1	used>=dst.len	true	refused	2	if used>=dst.len: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	78	1	==	!=	refused	2	return current==expected	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	86	1	==	!=	refused	2	if stream==0: return c	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	87	1	bank>c.reserve	true	refused	2	if bank>c.reserve: c.reserve=bank	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	88	1	phase==0	true	refused	2	if phase==0: c.action=1	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	88	1	==	!=	refused	2	if phase==0: c.action=1	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	88	1	phase==0	false	refused	2	if phase==0: c.action=1	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	89	1	failed	true	refused	2	else if failed: c.action=2	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	91	1	==	!=	refused	2	else if phase==3: c.action=4	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	97	1	hz==0	false	refused	2	if hz==0: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	97	1	==	!=	refused	2	if hz==0: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	111	1	paused	true	refused	2	if paused: return PlyPair(first: 1, second: bit)	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	116	1	not	(removed)	refused	2	if not planar: return left/2	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	117	1	left<right	false	refused	2	if left<right: return left	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	123	1	status==1	false	refused	2	if status==1: return PlyPair(first: 0, second: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	131	1	>=	>	SURVIVED	2	if src.len>=32:	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	133	1	<=	<	refused	2	if n<=src.len-32: commands=n	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	133	1	n<=src.len-32	false	refused	2	if n<=src.len-32: commands=n	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	152	1	completion==1	true	refused	1	if completion==1: s.applied+=1	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	153	1	==	!=	refused	2	if q.count==0: return s	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	155	1	>	>=	refused	2	if meta.at(at+2)>1024:	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	159	1	q.dropped<18446744073709551615	true	refused	2	if q.dropped<18446744073709551615: next.dropped=q.dropped+1	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	164	1	s.queue.status!=0	true	refused	2	if s.queue.status!=0: return s	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	166	1	meta.at(at+1)<=room	false	refused	1	if meta.at(at+1)<=room:	3214567e49a7c269f30b969994aa3e2fde1541a2
-output.lsrk	166	1	<=	<	refused	2	if meta.at(at+1)<=room:	3214567e49a7c269f30b969994aa3e2fde1541a2
 handoff.lsrk	12	1	capacity==0	true	refused	2	if capacity==0: capacity=1	3214567e49a7c269f30b969994aa3e2fde1541a2
 handoff.lsrk	19	1	bytes==0	false	refused	2	if bytes==0: r.status=1	3214567e49a7c269f30b969994aa3e2fde1541a2
 handoff.lsrk	19	1	bytes==0	true	refused	1	if bytes==0: r.status=1	3214567e49a7c269f30b969994aa3e2fde1541a2
@@ -211,3 +171,43 @@ handoff.lsrk	145	1	m.action==3	false	refused	2	if m.action==3:	3214567e49a7c269f
 handoff.lsrk	150	1	r.trim!=0	false	refused	3	if r.trim!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
 handoff.lsrk	150	1	r.trim!=0	true	refused	1	if r.trim!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2
 handoff.lsrk	157	1	w.request!=0	false	refused	1	if w.request!=0: r.action=2	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	10	1	rate<8000 or rate>192000	false	refused	1	if rate<8000 or rate>192000: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	10	1	or	and	refused	1	if rate<8000 or rate>192000: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	10	1	>	>=	refused	1	if rate<8000 or rate>192000: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	23	1	remaining>512	true	refused	1	if remaining>512: return ply_max_realtime_chunk	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	28	1	total==0	true	refused	1	if total==0: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	30	1	busy	false	refused	1	if busy: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	35	1	left.len!=right.len or dst.len/2<left.len	false	refused	1	if left.len!=right.len or dst.len/2<left.len: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	49	1	==	!=	refused	1	if phase==3:	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	51	1	not	(removed)	refused	1	if not locked: r.action=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	52	1	slot!=rate or not present	false	refused	1	else if slot!=rate or not present: r.action=2	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	52	1	!=	==	refused	1	else if slot!=rate or not present: r.action=2	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	54	1	>=	>	refused	1	if offset>=total:	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	63	1	or	and	refused	1	if at>dst.len or src.len>dst.len-at: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	71	1	used>=dst.len	true	refused	1	if used>=dst.len: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	88	1	==	!=	refused	1	if phase==0: c.action=1	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	89	1	failed	false	refused	1	else if failed: c.action=2	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	90	1	phase==1	true	refused	1	else if phase==1: c.action=3	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	90	1	==	!=	refused	1	else if phase==1: c.action=3	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	91	1	==	!=	refused	1	else if phase==3: c.action=4	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	91	1	phase==3	true	refused	1	else if phase==3: c.action=4	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	97	1	hz==0	true	refused	1	if hz==0: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	97	1	hz==0	false	refused	1	if hz==0: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	117	1	left<right	true	refused	1	if left<right: return left	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	117	1	<	<=	SURVIVED	2	if left<right: return left	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	123	1	status==1	false	refused	1	if status==1: return PlyPair(first: 0, second: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	127	1	at>=written	true	refused	1	if at>=written: return PlyPair(first: 0, second: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	127	1	at>=written	false	refused	1	if at>=written: return PlyPair(first: 0, second: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	129	1	>	>=	SURVIVED	2	if keep>4294967295: return PlyPair(first: 4294967295, second: 0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	136	1	src.len>=32	false	refused	1	if src.len>=32:	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	138	1	n<=src.len-32	true	refused	2	if n<=src.len-32: commands=n	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	138	1	<=	<	refused	1	if n<=src.len-32: commands=n	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	141	1	!=	==	refused	1	if queue.status!=0: return s	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	141	1	queue.status!=0	false	refused	1	if queue.status!=0: return s	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	158	1	==	!=	refused	1	if q.count==0: return s	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	164	1	q.dropped<18446744073709551615	false	refused	1	if q.dropped<18446744073709551615: next.dropped=q.dropped+1	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	164	1	q.dropped<18446744073709551615	true	refused	1	if q.dropped<18446744073709551615: next.dropped=q.dropped+1	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	169	1	s.queue.status!=0	false	refused	2	if s.queue.status!=0: return s	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	169	1	!=	==	refused	1	if s.queue.status!=0: return s	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	171	1	<=	<	refused	1	if meta.at(at+1)<=room:	3214567e49a7c269f30b969994aa3e2fde1541a2
+output.lsrk	171	1	meta.at(at+1)<=room	true	refused	1	if meta.at(at+1)<=room:	3214567e49a7c269f30b969994aa3e2fde1541a2

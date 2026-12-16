@@ -112,17 +112,22 @@ pub fn ply_pause(bit: u32, paused: bool) -> PlyPair:
 	return PlyPair(first: 0, second: bit^0xffffffff)
 
 @export_abi
-pub fn ply_layout(left, right: u32, planar: bool) -> u32:
+pub fn ply_layout(left, right: u64, planar: bool) -> u64:
 	if not planar: return left/2
 	if left<right: return left
 	return right
 
 @export_abi
-pub fn ply_tail(frames, status, rate: u32, planar: bool) -> PlyPair:
+pub fn ply_tail(frames, at: u64, status, rate: u32, planar: bool) -> PlyPair:
 	if status==2: return PlyPair(first: 0, second: rate)
 	if status==1: return PlyPair(first: 0, second: 0)
-	if planar: return PlyPair(first: frames, second: 0)
-	return PlyPair(first: frames*2, second: 0)
+	// Frames come from ply_layout. The interleaved count fits the original loan.
+	var written=frames
+	if not planar: written=frames*2
+	if at>=written: return PlyPair(first: 0, second: 0)
+	let keep=written-at
+	if keep>4294967295: return PlyPair(first: 4294967295, second: 0)
+	return PlyPair(first: as_u32(keep), second: 0)
 
 // Only the producer grows a slot. Consumers borrow the posted prefix.
 @export_abi

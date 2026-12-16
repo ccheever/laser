@@ -58,7 +58,7 @@ fn audit_destination() -> bool:
 	if ply_configure(previous: 4294967295, rate: 8000)!=ply_stream(generation: 1, rate: 8000): return false
 	if ply_render(total: 1, active: 0, rate: 0, busy: false)!=2: return false
 	if ply_callback(total: 1, active: 8000, rate: 8000, slot: 9000, phase: 3, offset: 0, locked: true, present: true).action!=2: return false
-	if ply_tail(frames: 1, status: 1, rate: 8000, planar: false).first!=0: return false
+	if ply_tail(frames: 1, at: 0, status: 1, rate: 8000, planar: false).first!=0: return false
 	if ply_control(phase: 0, previous: 0, rate: 8000, bank: 11, failed: false).reserve!=65536: return false
 	if ply_control(phase: 0, previous: 0, rate: 8000, bank: 65537, failed: false).reserve!=65537: return false
 	var dst: FixedArray[f32, 2]=fixed_new()
@@ -321,3 +321,42 @@ fn audit_enqueue() -> bool:
 	if second.count!=2 or meta[3]!=9 or meta[4]!=3 or meta[5]!=5 or data[0]!=65 or data[4]!=101: return false
 	let full=ply_enqueue(q: second, edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), used: 5, arrived: 1, src: b"x")
 	return full.status==3 and full.dropped==1 and full.count==2 and data[4]==101
+
+fn audit_busy_precedence() -> bool:
+	if ply_render(total: 0, active: 48000, rate: 44100, busy: true)!=0: return false
+	if ply_render(total: 1, active: 48000, rate: 44100, busy: true)!=2: return false
+	if ply_render(total: 1, active: 0, rate: 0, busy: true)!=2: return false
+	if ply_render(total: 1, active: 48000, rate: 48000, busy: true)!=1: return false
+	return ply_render(total: 1, active: 48000, rate: 48000, busy: false)==3
+
+fn audit_wide_destinations() -> bool:
+	let frames=ply_layout(left: 8589934599, right: 0, planar: false)
+	if frames!=4294967299: return false
+	if ply_layout(left: 4294967297, right: 4294967299, planar: true)!=4294967297: return false
+	if ply_layout(left: 4294967299, right: 4294967297, planar: true)!=4294967297: return false
+	if ply_tail(frames:, at: 0, status: 0, rate: 0, planar: false).first!=4294967295: return false
+	if ply_tail(frames:, at: 8589934590, status: 0, rate: 0, planar: false).first!=8: return false
+	if ply_tail(frames:, at: 4294967295, status: 0, rate: 0, planar: true).first!=4: return false
+	if ply_tail(frames:, at: frames+1, status: 0, rate: 0, planar: true).first!=0: return false
+	let bad=ply_tail(frames:, at: 0, status: 2, rate: 44100, planar: true)
+	return bad.first==0 and bad.second==44100
+
+fn audit_consume_failures() -> bool:
+	if ply_control(phase: 1, previous: 9, rate: 48000, bank: 0, failed: true).action!=2: return false
+	if ply_control(phase: 1, previous: 9, rate: 48000, bank: 0, failed: false).action!=3: return false
+	var q=ply_queue(cap: 2)
+	q.count=1
+	q.dropped=3
+	var meta: FixedArray[u64, 6]=fixed_new()
+	meta[0]=77
+	meta[1]=9
+	meta[2]=1025
+	let drop=ply_consume(q:, meta: meta.as_slice(), queued: 0, room: 9, applied: 4, completion: 0)
+	if drop.action!=2 or drop.queue.dropped!=4 or drop.queue.count!=0 or drop.queue.head!=1: return false
+	meta[2]=1024
+	let wait=ply_consume(q:, meta: meta.as_slice(), queued: 1, room: 9, applied: 4, completion: 0)
+	if wait.action!=0 or wait.queue.count!=1 or wait.queue.head!=0: return false
+	let small=ply_consume(q:, meta: meta.as_slice(), queued: 0, room: 8, applied: 4, completion: 0)
+	if small.action!=2 or small.bytes!=0 or small.queue.count!=0: return false
+	let ok=ply_consume(q:, meta: meta.as_slice(), queued: 0, room: 9, applied: 4, completion: 0)
+	return ok.action==1 and ok.bytes==9 and ok.arrived==77 and ok.queue.count==0

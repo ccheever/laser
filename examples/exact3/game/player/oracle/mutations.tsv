@@ -28,3 +28,5 @@ dst[2*i]=left.at(i)\n\t\tdst[2*i+1]=right.at(i)	dst[2*i]=right.at(i)\n\t\tdst[2*
 if stopped: return level|32768	if stopped: return level|16384
 Hz; expected 8000..=192000	Hz; expected 8001..=192000
 invalid master volume; fix: choose 0 through 1000	invalid master volume; fix: choose 0 through 999
+if active==0 or rate!=active: return 2	if (active==0 or rate!=active) and not busy: return 2
+let keep=written-at	let keep=written
