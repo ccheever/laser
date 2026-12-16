@@ -968,3 +968,24 @@ and the current tick. Check ok before using the new count. A capacity
 refusal preserves the supplied prefix and writes no targets. Perform
 the normal Frames target sort and deduplication after all selectors.
 Retire this directory when its dependency bank can be reclaimed.
+
+## Stored view rigs
+
+Use shared/rigslot.lsrk with camera.lsrk and the rig_ops.lsrk
+sibling from oracle/base/rigslot_provider.py. In a standalone join
+with Views, pass views=True. One GcRigSlot belongs to the KeptView.
+Tags 1, 2 and 3 select Counter, InsetRig<false> and InsetRig<true>
+from view.rs. Tag zero is empty. gc_rigslot_install keeps motion on
+a same-type visit. Changing a live type requests a cut. Use
+gc_rigslot_edit only with the matching concrete type.
+
+gc_rigslot_shot accepts a tick and GcRigKey. Supply the original f32
+bits for size, safe rectangle and scale, the revision, a lossless
+settings mask and the retained anchor identity. Keep the identity
+live through copies. Use the same identity only while referring to
+the same anchor revision. A result with ready=false leaves the
+displayed camera alone. The pending cut on the slot is separate
+from the shot cut. Consume it through Views' publication path.
+gc_rigslot_copy requires an empty destination. Release both slots
+independently. gc_rigslot_cut forgets a prior step. Releasing a slot
+leaves the displayed camera policy with Views.

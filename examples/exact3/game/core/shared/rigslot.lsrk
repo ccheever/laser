@@ -1,0 +1,117 @@
+from "camera.lsrk" import GcCameraFrame, gc_camera_identity, gc_camera_reason
+from "rig_ops.lsrk" import gc_views_install, gc_views_projection
+
+// A closed dispatch for view.rs Counter, InsetRig<false> and InsetRig<true>.
+// Tick selects step versus reframe. It is not part of ReframeKey.
+// Anchor is a stable identity retained by Views for both the live and
+// checkpoint slots. Zero means no anchor revision.
+pub record GcRigKey:
+	width: u32
+	height: u32
+	x: u32
+	y: u32
+	safe_width: u32
+	safe_height: u32
+	scale: u32
+	revision: u64
+	settings: u32
+	anchor: u64
+
+pub record GcRigOutput:
+	ready: bool
+	camera: GcCameraFrame
+	cut: bool
+	moving: bool
+
+pub record GcRigSlot:
+	kind: u32
+	position: u32
+	key: GcRigKey
+	tick: u64
+	shot: GcRigOutput
+	cut: bool
+
+fn gc_rigslot_none() -> GcRigOutput:
+	return GcRigOutput(ready: false, camera: gc_camera_identity(), cut: false, moving: false)
+
+pub fn gc_rigslot_empty() -> GcRigSlot:
+	let key=GcRigKey(width: 0, height: 0, x: 0, y: 0, safe_width: 0, safe_height: 0, scale: 0, revision: 0, settings: 0, anchor: 0)
+	return GcRigSlot(kind: 0, position: 0, key:, tick: 0, shot: gc_rigslot_none(), cut: false)
+
+pub fn gc_rigslot_install(edit slot: GcRigSlot, kind: u32) -> bool:
+	if kind==0 or kind>3: return false
+	let decision=gc_views_install(installed: slot.kind!=0, same_type: slot.kind==kind)
+	if decision==0: return true
+	let cut=slot.cut or decision==2
+	slot=gc_rigslot_empty()
+	slot.kind=kind
+	slot.cut=cut
+	return true
+
+pub fn gc_rigslot_edit(edit slot: GcRigSlot, kind, value: u32) -> bool:
+	if kind==0 or kind>3 or kind!=slot.kind: return false
+	slot.position=value
+	return true
+
+pub fn gc_rigslot_copy(source: GcRigSlot, edit dst: GcRigSlot) -> bool:
+	if dst.kind!=0 or source.kind>3: return false
+	dst=source
+	return true
+
+pub fn gc_rigslot_cut(edit slot: GcRigSlot) -> bool:
+	if slot.kind>3: return false
+	if slot.kind==1: slot.position=0
+	slot.cut=true
+	slot.shot=gc_rigslot_none()
+	slot.tick=0
+	return true
+
+pub fn gc_rigslot_release(edit slot: GcRigSlot) -> bool:
+	let cut=slot.cut
+	slot=gc_rigslot_empty()
+	slot.cut=cut
+	return true
+
+fn gc_rigslot_same(a, b: GcRigKey) -> bool:
+	if a.anchor!=b.anchor or a.revision!=b.revision or a.settings!=b.settings: return false
+	if f32_from_bits(a.width)!=f32_from_bits(b.width) or f32_from_bits(a.height)!=f32_from_bits(b.height): return false
+	if f32_from_bits(a.x)!=f32_from_bits(b.x) or f32_from_bits(a.y)!=f32_from_bits(b.y): return false
+	if f32_from_bits(a.safe_width)!=f32_from_bits(b.safe_width) or f32_from_bits(a.safe_height)!=f32_from_bits(b.safe_height): return false
+	return f32_from_bits(a.scale)==f32_from_bits(b.scale)
+
+fn gc_rigslot_camera(position: u32) -> GcCameraFrame:
+	var camera=gc_camera_identity()
+	camera.x=position
+	camera.size=0x41200000
+	return camera
+
+pub fn gc_rigslot_step(edit slot: GcRigSlot) -> GcRigOutput:
+	if slot.kind==0 or slot.kind>3: return gc_rigslot_none()
+	if slot.kind==1: slot.position=f32_to_bits(f32_from_bits(slot.position)+1.0)
+	return GcRigOutput(ready: true, camera: gc_rigslot_camera(slot.position), cut: false, moving: slot.kind==1)
+
+pub fn gc_rigslot_reframe(slot: GcRigSlot, previous: GcRigOutput) -> GcRigOutput:
+	if slot.kind==0 or slot.kind>3 or not previous.ready: return gc_rigslot_none()
+	var candidate=previous
+	if slot.kind==2: candidate.camera=gc_rigslot_camera(slot.position)
+	if slot.kind==3: candidate.camera=gc_rigslot_camera(0)
+	return candidate
+
+// Store an advanced motion even if an overlay must retry. A collapsed
+// viewport suppresses only displayed motion and keeps the last lens.
+pub fn gc_rigslot_shot(edit slot: GcRigSlot, tick: u64, key: GcRigKey) -> GcRigOutput:
+	if slot.kind==0 or slot.kind>3: return gc_rigslot_none()
+	let collapsed=f32_from_bits(key.safe_width)==0.0 or f32_from_bits(key.safe_height)==0.0
+	let previous=slot.shot
+	let request=gc_views_projection(same_tick: previous.ready and slot.tick==tick, collapsed:, same_key: gc_rigslot_same(a: slot.key, b: key), cached: previous.ready)
+	if request==0: return gc_rigslot_none()
+	var candidate=previous
+	if request==1: candidate=gc_rigslot_step(edit slot:)
+	if request==3: candidate=gc_rigslot_reframe(slot:, previous:)
+	if not candidate.ready or gc_camera_reason(candidate.camera)!=0: return gc_rigslot_none()
+	if collapsed and previous.ready: candidate.camera=previous.camera
+	slot.key=key
+	slot.tick=tick
+	slot.shot=candidate
+	if collapsed: candidate.moving=false
+	return candidate

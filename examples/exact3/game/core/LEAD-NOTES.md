@@ -3308,3 +3308,21 @@ outside dependency after ordinary marks and append group targets
 before gc_frames_order. Keep Look deadlines on their existing path.
 Pass the original tick for the saturated upper boundary and preserve
 the full rerun rule on rewind.
+
+## Stored rigs
+
+### Views
+
+Use shared/rigslot.lsrk with the camera sibling and rig_ops from
+oracle/base/rigslot_provider.py. The dispatch covers the two original
+Counter and InsetRig families from view.rs, including the stale variant
+for the refusal control. Route install, typed edit, copy, cut and
+release through the slot. For a live visit gc_rigslot_shot reuses
+Views' projection policy. Preserve the completed slot across a failed
+overlay and let Views finish camera selection. An absent shot leaves
+the previous camera available. See EXPORTS for the key and tag rules.
+
+These are closed callbacks. Add a concrete producer and its state
+for each new game, including failure behavior. A tag for an unknown
+producer is refused. Generic typed state and arbitrary host callbacks
+still need their own implementations.

@@ -48,7 +48,7 @@ present::PendingBreaks	storage	game/core/src/present.rs,game/core/src/present/dr
 present::Run declaration index	map	game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/scope_turns.rs,game/core/tests/present_fixes.rs	2082	open
 present::Wake	callback	game/core/src/present.rs,game/core/src/present/scopes.rs,game/core/src/present/targets.rs,game/core/tests/gather.rs	2082	published
 game/store::Work / PresentWork	object	game/core/src/present.rs,game/core/src/present/targets.rs,game/core/src/tests/present_table.rs,game/core/tests/cow_paging_020.rs,game/core/tests/gather.rs	2034	published
-view::RigSlot	callback	game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/poison.rs	2005	open
+view::RigSlot	callback	game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/poison.rs	2005	published
 view::View overlay root	storage	game/core/src/sim/presentation.rs,game/core/src/view.rs,game/core/tests/poison.rs	2005	open
 checkpoints::Checkpoint roots	storage	game/core/src/checkpoints.rs,game/core/src/tests/scope_turns.rs,game/core/tests/cow_paging_020.rs,game/core/tests/dense.rs,game/core/tests/miri.rs,game/core/tests/scratch.rs	1935	open
 registry::Capability::checkpoint / restore	callback	game/core/src/checkpoints.rs,game/core/src/save.rs,game/core/tests/poison.rs	1879	published

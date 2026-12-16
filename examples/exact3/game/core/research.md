@@ -3072,3 +3072,29 @@ output, spare reuse and refused allocation.
 Two tests and all 121 observations passed on native and Wasm,
 each approving 51 of 102 Lean sites. Both binding controls failed
 as expected and the sample rejected 40 of 40 faults without timeouts.
+
+### RigSlot dispatch
+
+The observer compiles the original StoredRig, KeptView, install and
+clear operations, camera selection, cut and two test producers from
+view.rs. A small host provides size, safe area and anchor identity
+and lends a real simulation Read on every visit. The external observer
+uses Shot::new for the single non-exhaustive struct update in held,
+passing the original camera, cut and suppressed motion expression. The Rust constructor
+checks the lens and the host verifies that each producer kept its
+orthographic lens. The K operations own the motion and previous
+shot, using Views' install and projection decisions.
+
+Twenty-two visits cover no rig, repeat installation, checkpoint copy
+and restore, same-tick projection, a collapsed view, cut, handoff to
+a different type, the stale producer and clear. The 198 observations
+include returned and retained motion separately. K tests also check
+the complete key including signed zeros and reject incorrect edit
+types. This provider covers these producers. Arbitrary Rig dispatch
+and host panic transport are outside this result.
+
+Both tests and 198 Rust observations matched on native and Wasm,
+each approving 80 of 91 Lean sites. Both binding controls failed.
+The first mutation sample left the upper cut boundary unchecked.
+After exercising the final supported type and a refused type the
+repeated sample rejected 40 of 40 faults without timeouts.

@@ -1,0 +1,90 @@
+from "camera.lsrk" import GcCameraFrame
+from "rigslot.lsrk" import GcRigKey, GcRigSlot, GcRigOutput, gc_rigslot_empty, gc_rigslot_install, gc_rigslot_edit, gc_rigslot_copy, gc_rigslot_cut, gc_rigslot_release, gc_rigslot_step, gc_rigslot_reframe, gc_rigslot_shot
+
+fn gc_rigslot_bit(test: bool) -> u64:
+	if test: return 1
+	return 0
+
+@export_abi
+pub fn gc_rigslot_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=198 or dst.len!=198: return false
+	var slot=gc_rigslot_empty()
+	var copy=gc_rigslot_empty()
+	for i in 0..<22:
+		let at=i*9
+		let op=as_u32(src[at])
+		if op>=1 and op<=3:
+			if not gc_rigslot_install(edit slot:, kind: op): return false
+			if op!=1 and not gc_rigslot_edit(edit slot:, kind: op, value: as_u32(src[at+2])): return false
+		if op==4 and not gc_rigslot_copy(source: slot, edit dst: copy): return false
+		if op==5:
+			slot=copy
+			copy=gc_rigslot_empty()
+		if op==6 and not gc_rigslot_cut(edit slot:): return false
+		if op==7 and not gc_rigslot_release(edit slot:): return false
+		let width=as_u32(src[at+3])
+		let x=as_u32(src[at+4])
+		var safe=f32_from_bits(width)-f32_from_bits(x)
+		if safe<0.0: safe=0.0
+		let key=GcRigKey(width:, height: 0x41a00000, x:, y: 0, safe_width: f32_to_bits(safe), safe_height: 0x41a00000, scale: as_u32(src[at+5]), revision: src[at+8], settings: as_u32(src[at+6]), anchor: src[at+7])
+		let shot=gc_rigslot_shot(edit slot:, tick: src[at+1], key:)
+		dst[at]=as_u64(slot.kind)
+		dst[at+1]=as_u64(slot.position)
+		dst[at+2]=gc_rigslot_bit(slot.cut)
+		dst[at+3]=gc_rigslot_bit(shot.ready)
+		dst[at+4]=as_u64(shot.camera.x)
+		dst[at+5]=gc_rigslot_bit(shot.moving)
+		dst[at+6]=gc_rigslot_bit(shot.cut)
+		dst[at+7]=gc_rigslot_bit(slot.shot.moving)
+		dst[at+8]=18446744073709551615
+		if slot.shot.ready: dst[at+8]=slot.tick
+	return true
+
+@export_abi
+pub fn test_gc_rigslot_type() -> bool:
+	var a=gc_rigslot_empty()
+	var b=gc_rigslot_empty()
+	if gc_rigslot_install(edit slot: a, kind: 0) or gc_rigslot_install(edit slot: a, kind: 4): return false
+	if gc_rigslot_step(edit slot: a).ready or gc_rigslot_reframe(slot: a, previous: a.shot).ready: return false
+	if gc_rigslot_edit(edit slot: a, kind: 0, value: 1): return false
+	if not gc_rigslot_install(edit slot: a, kind: 2): return false
+	if a.cut or gc_rigslot_edit(edit slot: a, kind: 1, value: 43): return false
+	if not gc_rigslot_edit(edit slot: a, kind: 2, value: 0x40400000): return false
+	if not gc_rigslot_cut(edit slot: a) or not a.cut or a.position!=0x40400000: return false
+	if not gc_rigslot_copy(source: a, edit dst: b) or gc_rigslot_copy(source: a, edit dst: b): return false
+	if not gc_rigslot_install(edit slot: a, kind: 1): return false
+	let first=gc_rigslot_step(edit slot: a)
+	if not first.ready or first.camera.x!=0x3f800000 or first.camera.size!=0x41200000 or not first.moving: return false
+	let next=gc_rigslot_reframe(slot: b, previous: first)
+	if not next.ready or next.camera.x!=0x40400000 or not next.moving: return false
+	if not gc_rigslot_release(edit slot: a) or not a.cut or a.kind!=0: return false
+	if b.kind!=2 or b.position!=0x40400000: return false
+	if not gc_rigslot_install(edit slot: a, kind: 3): return false
+	if not gc_rigslot_edit(edit slot: a, kind: 3, value: 0x40000000): return false
+	if not gc_rigslot_cut(edit slot: a) or a.position!=0x40000000: return false
+	a.kind=4
+	return not gc_rigslot_cut(edit slot: a)
+
+@export_abi
+pub fn test_gc_rigslot_key() -> bool:
+	var slot=gc_rigslot_empty()
+	if not gc_rigslot_install(edit slot:, kind: 2): return false
+	var key=GcRigKey(width: 0, height: 0, x: 0, y: 0, safe_width: 1, safe_height: 1, scale: 1, revision: 1, settings: 1, anchor: 1)
+	for i in 0..<11:
+		if i==1: key.height=1
+		if i==2: key.width=1
+		if i==3: key.x=1
+		if i==4: key.y=1
+		if i==5: key.safe_width=2
+		if i==6: key.safe_height=2
+		if i==7: key.scale=2
+		if i==8: key.revision=2
+		if i==9: key.settings=2
+		if i==10: key.anchor=2
+		if not gc_rigslot_shot(edit slot:, tick: 77, key:).ready: return false
+		if gc_rigslot_shot(edit slot:, tick: 77, key:).ready: return false
+	key.y=0
+	if not gc_rigslot_shot(edit slot:, tick: 77, key:).ready: return false
+	key.y=0x80000000
+	return not gc_rigslot_shot(edit slot:, tick: 77, key:).ready
