@@ -36,7 +36,7 @@ for (const line of vectors) {
     }else if(kind==="batch"){
       assert.equal(batchStatus(a,d,input.length),0)
     }else{
-      assert.equal(w["laser_cli_"+({catalog:"bake_catalog",fragments:"layout_fragments",members:"tree_members",memo:"bake_memo",turn:"bake_turn",live:"bake_live",projection:"bake_projection",batch:"bake_batch",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
+      assert.equal(w["laser_cli_"+({catalog:"bake_catalog_entry",fragments:"layout_fragments",members:"tree_members_entry",memo:"bake_memo_entry",turn:"bake_turn",live:"bake_live",projection:"bake_projection",batch:"bake_batch",flags:"bake_flags",leases:"bake_leases",leaf:"layout_leaf",slot:"tree_slot",resource:"bake_read",scope:"bake_scope",dimension:"layout_dimension",frames:"tree_frames",preorder:"bake_preorder_ids",request:"lint_request",finite:"bake_check_finite_args",schedule:"bake_schedule",closure:"bake_store_closure",measure:"layout_measure",tree:"tree_builder_new",lint:"lint_at",facts:"host_fact_answer",page:"page_answer",clock:"resources_reading_clock",store:"bake_reads_store",ready:"bake_deps_ready"}[kind]||kind+"_shape")](a,d,start),0)
     }
     assert.equal(Number(data.getBigInt64(start,true)),n===expected.length?n:-1)
     if (n===expected.length) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,n),expected)
@@ -487,24 +487,24 @@ const catHeader=(op,n)=>Buffer.concat([Buffer.of(op),words(n)])
 const rawCatalog=Buffer.concat([catHeader(0,1),Buffer.of(1,1,1,1),words(1),Buffer.of(97)])
 const packedCatalog=Buffer.concat([words(1),Buffer.of(15),words(1),Buffer.of(97)])
 const queryCatalog=Buffer.concat([catHeader(2,1),words(1),Buffer.of(97),packedCatalog.subarray(4)])
-answer("bake_catalog",rawCatalog,packedCatalog)
-answer("bake_catalog",queryCatalog,Buffer.of(0,0,0,0,1,1,1))
-answer("bake_catalog",Buffer.concat([catHeader(0,1),words(0,0)]),Buffer.concat([words(1),Buffer.alloc(5)]))
+answer("bake_catalog_entry",rawCatalog,packedCatalog)
+answer("bake_catalog_entry",queryCatalog,Buffer.of(0,0,0,0,1,1,1))
+answer("bake_catalog_entry",Buffer.concat([catHeader(0,1),words(0,0)]),Buffer.concat([words(1),Buffer.alloc(5)]))
 for(const b of [rawCatalog,queryCatalog]){
-  for(let n=0;n<b.length;n++) malformed("bake_catalog",b.subarray(0,n))
-  malformed("bake_catalog",Buffer.concat([b,Buffer.of(0)]))
+  for(let n=0;n<b.length;n++) malformed("bake_catalog_entry",b.subarray(0,n))
+  malformed("bake_catalog_entry",Buffer.concat([b,Buffer.of(0)]))
   for(const off of b===rawCatalog?[0,5,6,7,8,9,13]:[0,5,9,10,11,15]){
     const invalid=Buffer.from(b)
     invalid[off]=255
-    malformed("bake_catalog",invalid)
+    malformed("bake_catalog_entry",invalid)
   }
 }
-malformed("bake_catalog",Buffer.concat([catHeader(1,1),Buffer.of(16),words(0)]))
-malformed("bake_catalog",catHeader(4,0))
+malformed("bake_catalog_entry",Buffer.concat([catHeader(1,1),Buffer.of(16),words(0)]))
+malformed("bake_catalog_entry",catHeader(4,0))
 for(let i=5;i<=8;i++){
   const invalid=Buffer.from(rawCatalog)
   invalid[i]=2
-  malformed("bake_catalog",invalid)
+  malformed("bake_catalog_entry",invalid)
 }
 malformed("bake_preorder_ids",words(2,0,0,0,0,3,0,0,3))
 malformed("bake_preorder_ids",words(1,0,0,0,0,0))
@@ -512,8 +512,8 @@ if(process.argv[3]==="audit"){
   assert.equal(w.laser_cli_audit_index(start),0)
   assert.equal(data.getUint32(start,true),1)
 }
-resultCode("bake_catalog",Buffer.concat([catHeader(2,0),words(0)]),0)
-malformed("bake_catalog",Buffer.concat([catHeader(2,0),Buffer.alloc(3)]))
+resultCode("bake_catalog_entry",Buffer.concat([catHeader(2,0),words(0)]),0)
+malformed("bake_catalog_entry",Buffer.concat([catHeader(2,0),Buffer.alloc(3)]))
 const fragment=words(1,2,3,4,2,3,0,0,64,128,0)
 for(let i=0;i<fragment.length;i++) malformed("layout_fragments",fragment.subarray(0,i))
 answer("layout_fragments",fragment,words(4,0,0,0x3f800000,0x40000000))
@@ -527,19 +527,19 @@ for(const n of [1,0xffffffff]){
 }
 const memberRows=[0,5,0,4,0,6,3,7,1,6,2,9]
 const members=(op,parent,arm)=>words(op,parent,arm,1,3,8,...memberRows,6,17,5,19,6,25)
-for(let i=0;i<20;i++) malformed("tree_members",Buffer.alloc(i))
-answer("tree_members",members(0,0,6),words(3,7))
-answer("tree_members",members(1,0,6),words(17,25))
-answer("tree_members",members(2,0,6),words(8))
-resultCode("tree_members",members(2,1,6),0)
-resultCode("tree_members",members(0,0,7),0)
-malformed("tree_members",members(3,0,6))
-malformed("tree_members",members(1,0,6).subarray(0,-1))
-malformed("tree_members",words(0,0,0,1,0))
-malformed("tree_members",words(0,0,0,0,1))
-malformed("tree_members",words(0,0,0,0,1,0,0,4,0))
-resultCode("tree_members",words(0,0,0,0,0),0)
-answer("tree_members",words(0,0,0,0,1,0,0,3,0),words(3,0))
+for(let i=0;i<20;i++) malformed("tree_members_entry",Buffer.alloc(i))
+answer("tree_members_entry",members(0,0,6),words(3,7))
+answer("tree_members_entry",members(1,0,6),words(17,25))
+answer("tree_members_entry",members(2,0,6),words(8))
+resultCode("tree_members_entry",members(2,1,6),0)
+resultCode("tree_members_entry",members(0,0,7),0)
+malformed("tree_members_entry",members(3,0,6))
+malformed("tree_members_entry",members(1,0,6).subarray(0,-1))
+malformed("tree_members_entry",words(0,0,0,1,0))
+malformed("tree_members_entry",words(0,0,0,0,1))
+malformed("tree_members_entry",words(0,0,0,0,1,0,0,4,0))
+resultCode("tree_members_entry",words(0,0,0,0,0),0)
+answer("tree_members_entry",words(0,0,0,0,1,0,0,3,0),words(3,0))
 // Reuse one backing across calls, as the live evaluator does.
 function memoRequest(count,op,id){
   return Buffer.concat([words(count),Buffer.of(op),words(id)])
@@ -547,7 +547,7 @@ function memoRequest(count,op,id){
 function memoStep(state,op,id,wanted){
   pos=start+8
   const a=slice(memoRequest(2,op,id)),d=slice(state)
-  assert.equal(w.laser_cli_bake_memo(a,d,start),0)
+  assert.equal(w.laser_cli_bake_memo_entry(a,d,start),0)
   assert.equal(Number(data.getBigInt64(start,true)),wanted===null?-2:16)
   const next=Buffer.from(new Uint8Array(w.memory.buffer,d+8,16))
   if(wanted!==null) assert.deepEqual(next,wanted)
@@ -571,11 +571,11 @@ memoStep(words(none,3,none,none),1,0,null)
 memoStep(words(none,2,none,none),2,0,null)
 memoStep(words(none,1,1,none),1,0,null)
 const reset=memoRequest(0,0,0)
-for(let i=0;i<reset.length;i++) malformed("bake_memo",reset.subarray(0,i))
-malformed("bake_memo",Buffer.concat([reset,Buffer.of(1)]))
-answer("bake_memo",reset,words(none,0))
-resultCode("bake_memo",memoRequest(1073741821,0,0),-1)
-resultCode("bake_memo",memoRequest(1073741822,0,0),-3)
+for(let i=0;i<reset.length;i++) malformed("bake_memo_entry",reset.subarray(0,i))
+malformed("bake_memo_entry",Buffer.concat([reset,Buffer.of(1)]))
+answer("bake_memo_entry",reset,words(none,0))
+resultCode("bake_memo_entry",memoRequest(1073741821,0,0),-1)
+resultCode("bake_memo_entry",memoRequest(1073741822,0,0),-3)
 
 function textStatus(a,d,bytes,count) {
   const marks=slice(Buffer.alloc(bytes,0xab))
@@ -683,4 +683,32 @@ for(const n of [0,1,2,3,4]){
   assert.equal(batchStatus(a,d,input.length,true),0)
   assert.equal(data.getBigInt64(start,true),-2n)
 }
+for(const [fn,min] of [["bake_flags",8],["bake_leases",16]]){
+ for(let n=0;n<min;n++)malformed(fn,Buffer.alloc(n))
+}
+const joined=(...arrays)=>Buffer.concat(arrays)
+const lease=(op,key,old,bytes=Buffer.alloc(0))=>joined(words(op,key,2,old.length),old,bytes)
+const noValues=joined(blank,words(0,0))
+const oneValue=joined(oneMemo,words(0,0,1),Buffer.of(3))
+const bothValues=joined(twoMemo,words(0,5,1),Buffer.of(3),words(2),Buffer.of(1,1))
+answer("bake_leases",lease(1,0,oneValue),Buffer.alloc(0))
+answer("bake_leases",lease(2,0,oneValue,Buffer.of(1,1)),bothValues)
+answer("bake_leases",lease(1,1,bothValues),Buffer.of(3))
+answer("bake_leases",lease(1,0,bothValues),Buffer.of(1,1))
+answer("bake_leases",lease(2,1,bothValues,Buffer.of(4)),joined(words(0,2,1,0,11,5,1),Buffer.of(3),words(2),Buffer.of(1,1),words(1),Buffer.of(4)))
+for(const input of [words(3,0,0,0),words(0,0,0,1),words(0,0,0,0,1),lease(0,0,noValues),
+ lease(1,2,noValues),lease(2,0,noValues),lease(1,0,noValues,Buffer.of(3)),lease(2,0,blank)]){
+ malformed("bake_leases",input)
+}
+for(const [at,v] of [[4,3],[8,1],[16,5],[16,6],[24,2]]){
+ const bad=Buffer.from(oneValue)
+ bad.writeUInt32LE(v,at)
+ malformed("bake_leases",lease(1,0,bad))
+}
+resultCode("bake_leases",words(0,0,536870911,0),-3)
+resultCode("bake_leases",words(0,0,536870910,0),-1)
+for(const input of [words(3,0),words(1,1),words(2,1,0),joined(words(1,1),Buffer.of(2)),joined(words(1,0),Buffer.of(0)),
+ ...[[1,0,1],[0,4,0],[0,0,2]].map(([i,c,v])=>joined(words(1,1),Buffer.of(0),words(i),Buffer.of(c,v)))]) malformed("bake_flags",input)
+answer("bake_flags",joined(words(1,1),Buffer.of(1)),Buffer.of(0,1,0,0))
+answer("bake_flags",joined(words(0,1),Buffer.of(1)),Buffer.of(1))
 treeOverflow()

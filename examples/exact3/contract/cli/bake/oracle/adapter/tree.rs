@@ -15,7 +15,7 @@
         }
         let mut dst=vec![0;64];
         loop {
-            let n=cli_k::cli_tree_members(&self.index,&mut dst).unwrap();
+            let n=cli_k::cli_tree_members_entry(&self.index,&mut dst).unwrap();
             if n== -1 {dst.resize(dst.len()*2,0);continue;}
             dst.truncate(usize::try_from(n).expect("invalid K tree index"));
             return dst;

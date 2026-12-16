@@ -685,3 +685,38 @@ The separate vnext compile first reported two instances of
 public entry points. With the API docs in place, the original vnext
 binary built. In a direct run, 17 of 21 passed. Its four failing names
 all occurred in stock as well. No test source changed.
+
+## Shared evaluator cache and session catalog
+
+The next merge (03cc742837) published three more bake helpers. The
+first two address mod.rs. I used the lead's stage_bake.py on the
+group sources for bake_wire.lsrk. The three wire implementations are
+compiled once, imported by the public entry points and the lead's
+modules. Named mutation tests that target those implementations
+import an isolated changed wire module. The ordinary build imports
+the originals. This keeps the original marker locations for kmutate.
+
+The cached_derives table and its private list of value IDs now form
+a CliBakeMemo pair. The K transfer keeps both rows and a pool of
+length-prefixed Value encodings. The table occupies 8 + 4n bytes.
+The next 4n bytes hold the private IDs, each an offset in the pool.
+K resets the pair on boot and invalidation, records successful
+unowned evaluations and resolves a hit back to the original bytes.
+The adapter no longer holds a Vec of cached Values. The trusted VM
+conversion must preserve nonfinite numeric bits and deeply nested
+values. exact_plan::Value::from_bytes rejects these on its untrusted
+plan path. The adapter converts the VM's own encoding directly.
+
+The initial memo reset used d.fill(pair.values,4*n,0). The second
+argument is the end offset. A prefilled native output retained 0xa5
+in its unused ID words. Changing the end to 8 + 8n fixed the failure.
+The fresh Rust probes consult eval_derive and the real resource getters.
+The first short run after this change passed all 32 entry points and
+64 fault controls, plus 2,756 fixed Wasm cases.
+
+The catalog now takes ordered observations and the source reader bits.
+K reduces the reader column for the store closure and builds interleaved
+flags for publication. The adapter adds names, calls cli_catalog_publish
+through the public entry, and retains only the prefix selected in the
+CliCatalogSession. K finds the session and reads flags by resource ID.
+The old four-column constructor remains available to the Rust oracle.

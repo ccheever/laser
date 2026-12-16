@@ -92,10 +92,12 @@ s=s[:a]+'''
                 }
                 let row=&plan.resources[i];
 '''+body+'''
+        let flags=invoke(cli_k::cli_bake_flags,observations.request(0),n_res);
+        let readers:Vec<_>=flags.into_iter().map(|x|x!=0).collect();
         let mut provenance=vec![0;n_res];
-        let n=cli_k::cli_bake_store_closure(&crate::bake_deps::pack(&plan,&resource_reads_store), &mut provenance).unwrap();
+        let n=cli_k::cli_bake_store_closure(&crate::bake_deps::pack(&plan,&readers), &mut provenance).unwrap();
         assert_eq!(n,n_res as i64);
-        resource_reads_store=provenance.into_iter().map(|x|x!=0).collect();
+        for (i,v) in provenance.into_iter().enumerate(){observations.set(i,1,v!=0);}
 
 '''+s[e:]
 a=s.index('fn check_finite_args(')
@@ -167,9 +169,11 @@ s=s[:a]+'''    catalog: Vec<u8>,
 '''+s[b:]
 a=s.index('        let resources = eval.resources.clone();')
 b=s.index('        let mut session = Self {',a)
-s=s[:a]+'''        let input=crate::catalog_loan::publish(&plan,[&resource_is_placeholder,&resource_reads_store,&resource_draws_entropy,&eval.pending_column()]);
+s=s[:a]+'''        for (i,v) in eval.pending_column().into_iter().enumerate(){observations.set(i,3,v);}
+        let flags=invoke(cli_k::cli_bake_flags,observations.request(1),4*n_res);
+        let input=crate::catalog_loan::rows(&plan,&flags);
         let mut catalog=vec![0;input.len()];
-        let n=cli_k::cli_bake_catalog(&input,&mut catalog).unwrap();
+        let n=cli_k::cli_bake_catalog_entry(&input,&mut catalog).unwrap();
         catalog.truncate(usize::try_from(n).expect("invalid publication"));
 '''+s[b:]
 a=s.index('            resources,',s.index('        let mut session = Self {'))
@@ -247,7 +251,7 @@ import re
 s=session.read_text()
 a=s.index('#[derive(Clone)]\npub(super) enum BakeFrame')
 b=s.index('impl BakedSession {',a)
-s=s[:a]+(here/'eval.rs').read_text()+(here/'live.rs').read_text()+s[b:]
+s=s[:a]+(here/'eval.rs').read_text()+(here/'lease.rs').read_text()+(here/'live.rs').read_text()+s[b:]
 a=s.index('        let mut eval = BakeEval {')
 b=s.index('        // 1. Initialize',a)
 s=s[:a]+'''        let mut eval=BakeEval::new(&plan,&options,routes,derives);
@@ -357,3 +361,14 @@ session.write_text(s.replace('use std::collections::{BTreeSet, HashMap};',''))
 loan('batch_loan')
 s=session.read_text().replace('tree.apply(&builder.ops)', 'tree.apply(&materialize(&mut builder).map_err(BakeRunError::Kernel)?)')
 session.write_text(s+'\n'+(here/'batch.rs').read_text())
+
+s=session.read_text()
+a=s.index('        let mut resource_is_placeholder =')
+b=s.index('        let mut bake_warnings:',a)
+s=s[:a]+'''        let mut observations=crate::catalog_loan::Observations::new(
+            plan.resources.iter().map(|r|r.reader || exact_plan::runner_owned_source(plan.str(r.source))),n_res);
+'''+s[b:]
+for column,field in enumerate(('resource_is_placeholder','resource_reads_store','resource_draws_entropy')):
+    for value in ('true','false'):
+        s=s.replace(f'{field}[i] = {value};',f'observations.set(i,{column},{value});')
+session.write_text(s)
