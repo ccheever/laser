@@ -6,7 +6,7 @@ import sys
 
 ROOT = Path.cwd()
 GROUP = ROOT / "index"
-sys.path.insert(0, str(ROOT / "oracle"))
+sys.path.insert(1, str(ROOT / "oracle"))
 import check as parent
 from check import WORK, LASER, run, evidence
 from trace import join
@@ -49,6 +49,11 @@ def main():
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ["bench"]:
+        from bench import measure
+        measure()
+        shutil.rmtree(WORK)
+        sys.exit(0)
     try:
         main()
     except Exception as error:
