@@ -171,13 +171,13 @@ fn web_output_bind(edit words: Arena[WebOutputWord], edit scopes: Arena[WebOutpu
 		words[i]=word
 	scopes[scope]=row
 
-fn web_output_declarations(edit words: Arena[WebOutputWord], edit scopes: Arena[WebOutputScope]) -> unit:
+fn web_output_declarations(edit words: Arena[WebOutputWord], edit scopes: Arena[WebOutputScope]) -> bool:
 	facets no_gc, fuel
 	let count=words.len
 	for i in 0..<count:
 		let word=words.at(i)
 		let start=i+1
-		if start>=count: break
+		if start>=count: return word.tag!=132
 		let next=words.at(start)
 		if word.tag>=128 and word.tag<=130:
 			var stop=start+1
@@ -185,7 +185,9 @@ fn web_output_declarations(edit words: Arena[WebOutputWord], edit scopes: Arena[
 			var scope=word.scope
 			if i>=2 and words.at(i-2).tag==131 and words.at(i-1).tag==40:
 				let last=words.at(i-1).close
-				if last>0 and last+2<count and words.at(last+1).tag==123: scope=words.at(last+2).scope
+				if last>0 and last+1<count and words.at(last+1).tag==123:
+					if last+2==count: return false
+					scope=words.at(last+2).scope
 			web_output_bind(edit words:, edit scopes:, start:, stop:, scope:)
 		else if word.tag==132:
 			var args=start
@@ -194,10 +196,15 @@ fn web_output_declarations(edit words: Arena[WebOutputWord], edit scopes: Arena[
 				args+=1
 			if args<count:
 				let last=words.at(args).close
-				if last>0 and last+2<count and words.at(last+1).tag==123:
+				if last>0 and last+1<count and words.at(last+1).tag==123:
+					if last+2==count: return false
 					let body=words.at(last+2).scope
 					web_output_bind(edit words:, edit scopes:, start: args+1, stop: last, scope: body)
 
+	return true
+
+// -3 minus the word count conveys the pinned bounds panic. The host
+// raises it only after all private K storage has been released.
 @export_abi
 pub fn web_local_delivery_check(script: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
@@ -205,7 +212,7 @@ pub fn web_local_delivery_check(script: Slice[u8], edit dst: Slice[u8]) -> i64:
 	var words: Arena[WebOutputWord]=arena_new(0)
 	var scopes: Arena[WebOutputScope]=arena_new(0)
 	if not web_output_tokens(s: script, edit words:, edit scopes:): return -1
-	web_output_declarations(edit words:, edit scopes:)
+	if not web_output_declarations(edit words:, edit scopes:): return -3-as_i64(words.len)
 	let count=words.len
 	for i in 0..<count:
 		let word=words.at(i)
