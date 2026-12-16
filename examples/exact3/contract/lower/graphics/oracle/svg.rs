@@ -158,6 +158,26 @@ fn lengths() {
             "20px,3ex",
             "2\t7vw",
             "\u{2003}left\u{2003}",
+            // A keyword piece beside unknown text keeps an open completion.
+            "\0tom",
+            "bot\0",
+            "\0ttom",
+            "botto\0",
+            "\0ft",
+            "\0igh",
+            "\0op",
+            "lef\0",
+            "\0enter\0",
+            "\0tom,1px",
+            "\0x",
+            // Commas separate fragments: each side is checked alone.
+            "1em,2px",
+            "2px,1em",
+            "1Q,2px",
+            "lef,1",
+            "LEFT",
+            "1px;2em",
+            "1em;2px",
         ] {
             let (_, msg) = outcome(crate::svg::graphics_length(name, t));
             println!("VECTOR {}", json!(["length", name, t, msg]));
