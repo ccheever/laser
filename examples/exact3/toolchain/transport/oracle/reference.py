@@ -6,6 +6,7 @@ def extract(tree,work):
     def body(text,prefix):
         i=text.index(prefix)
         return text[i:text.index('\n}',i)+2]+'\n'
+    (work/'sync_reference.rs').write_text(body(release,'pub fn sync_after_replace('))
     trust=(tree/'trust/src/lib.rs').read_text()
     root_limit=next(line for line in trust.splitlines() if line.startswith('pub const ROOT_LIMIT:'))
     (work/'parent_reference.rs').write_text(root_limit+'\n'+body(release,'pub fn read_initial_root('))

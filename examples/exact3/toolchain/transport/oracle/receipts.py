@@ -26,7 +26,7 @@ def dependencies():
     paths += [root/item for item in ('types.lsrk','archive/parts.lsrk','payload/policy.lsrk',
               'GROUPS.tsv','oracle/source.py','oracle/sdk.py')]
     paths += [group/'order',group/'check.sh',*group.glob('*.lsrk')]
-    paths += [oracle/item for item in ('replay.lsrk','vectors.jsonl','assembly.py','focus.py',
+    paths += [oracle/item for item in ('replay.lsrk','guards.lsrk','vectors.jsonl','assembly.py','focus.py',
               'emit.py','check.py','reference.py','receipts.py','sweep.sh')]
     return dict(compiler=os.environ['K_PIN'], inputs=hashes(paths))
 
@@ -92,6 +92,7 @@ def current(name):
 def verify():
     data=saved()
     assert data['dependencies']==dependencies(), 'stale transport sweep inputs'
+    previous=json.loads((oracle/'sweeps-previous.json').read_text())
     known={r['file']:r for r in tsv(root/'oracle/sweep-pins.tsv')+tsv(pins)}
     samples={}
     reasons=set()
@@ -112,8 +113,14 @@ def verify():
             else:
                 assert row['result']=='refused'
             assert path.read_text().splitlines()[int(row['line'])-1].strip()==row['source'].strip()
+        assert pin['compiler']==os.environ['K_PIN'], file
         if file in data:
-            assert current(path.stem) and pin['compiler']==os.environ['K_PIN']
+            assert current(path.stem), file
+        elif file in previous:
+            inputs=previous['dependencies']
+            assert inputs['compiler']==pin['compiler'] and inputs['inputs'][file]==pin['source_sha256']
+            assert previous[file]==dict(inputs_sha256=digest(json.dumps(inputs,sort_keys=True).encode()),
+                                        outcomes_sha256=digest(json.dumps(rows,sort_keys=True).encode()))
         else:
             assert len(rows)==6, 'only legacy samples can lack an input receipt'
         samples[file]=dict(pin, historical=file not in data)

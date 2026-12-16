@@ -3,10 +3,7 @@ import json
 import os
 import re
 import subprocess
-import shutil
 import sys
-import tempfile
-from pathlib import Path
 
 from assembly import assemble
 
@@ -30,35 +27,10 @@ def joined(root, target, report, run, sha):
     env.setdefault('CARGO_PROFILE_DEV_DEBUG', '0')
     env.setdefault('CARGO_PROFILE_TEST_DEBUG', '0')
     adapter = root / 'oracle/adapter/run.py'
-    # The archive suite enumerates tracked inputs using git ls-files.
-    # An exported pin has no index. Supply the same scratch index as
-    # the overlay while keeping unmodified stock sources and bindings.
-    original = Path(env['RUST_TREE']).resolve()
-    with tempfile.TemporaryDirectory(dir=tmp) as folder:
-        third['scratch_index'] = not (original/'.git').exists()
-        if third['scratch_index']:
-            tree = Path(folder)/'stock'
-            shutil.copytree(original, tree, symlinks=True, copy_function=shutil.copy,
-                            ignore=shutil.ignore_patterns('.git', 'target', '__pycache__'))
-            run(3, ['git', 'init', '-q'], directory=tree)
-            run(3, ['git', 'add', '-f', '.'], directory=tree)
-            env['RUST_TREE'] = str(tree)
-            # archive.rs embeds CARGO_MANIFEST_DIR. A build shared with
-            # another export can otherwise launch that export's pack_test.py.
-            cmd = ['cargo', 'test', '--offline', '--locked', '--no-run',
-                   '-p', 'exact-toolchain', '--test', 'archive', '--message-format=json']
-            build = subprocess.run(cmd, cwd=tree, env=env, capture_output=True, text=True)
-            third['commands'].append(dict(command=' '.join(cmd), exit=build.returncode))
-            if build.returncode:
-                raise RuntimeError(build.stderr[-1200:])
-            artifacts = [json.loads(line) for line in build.stdout.splitlines()]
-            exe, = [Path(r['executable']) for r in artifacts if r.get('executable')
-                    and r['target']['name']=='archive' and 'test' in r['target']['kind']]
-            if os.fsencode(tree/'toolchain') not in exe.read_bytes():
-                raise RuntimeError('stock archive executable did not embed this scratch manifest')
-            third['stock_manifest_checked'] = True
-        result = subprocess.run([sys.executable, '-B', adapter, 'exact-cli'], cwd=work,
-                                capture_output=True, text=True, env=env)
+    # The shared driver indexes both trees and gives stock a fresh target.
+    third['scratch_index'] = True
+    result = subprocess.run([sys.executable, '-B', adapter, 'exact-cli'], cwd=work,
+                            capture_output=True, text=True, env=env, timeout=7200)
     third['commands'].append(dict(command='python3 -B $CRATE/oracle/adapter/run.py exact-cli',
                                   exit=result.returncode, adapter_sha256=sha(adapter.read_bytes())))
     exports = set(re.findall(r'@export_abi\s+pub fn (xtc_\w+)\(',

@@ -687,6 +687,36 @@ fn records() {
     ] {
         compare_record(s.as_bytes(), "C", None, true);
     }
+    // Top-level unknown values are buffered by serde(flatten). Unlike
+    // IgnoredAny, a malformed child must stop the enclosing traversal.
+    for (extra, accepted) in [
+        (r#"[true]"#, true),
+        (r#"[tru]"#, false),
+        (r#"{"a":true}"#, true),
+        (r#"{"a":tru}"#, false),
+        (r#"[1]"#, true),
+        (r#"[1,]"#, false),
+    ] {
+        let value = raw.replacen('{', &format!(r#"{{"x":{extra},"#), 1);
+        if !accepted {
+            let err = release::CommitRecord::parse(value.as_bytes(), "C", None).err().unwrap();
+            assert_eq!(err.code, "toolchain.record-invalid");
+        }
+        assert_eq!(compare_record(value.as_bytes(), "C", None, true), accepted);
+    }
+}
+
+// Inject only the result of the syscall. Compile the original release
+// function unchanged and exercise both errno values on every host.
+mod sync_fixture {
+    use super::{refuse, Result};
+    pub struct File(pub i32);
+    impl File {
+        pub fn sync_all(&self) -> std::io::Result<()> {
+            Err(std::io::Error::from_raw_os_error(self.0))
+        }
+    }
+    include!("sync_reference.rs");
 }
 
 fn stage_cases() {
@@ -740,16 +770,25 @@ fn stage_cases() {
     let dir = fs::File::open(directory).unwrap();
     let (socket, _other) = std::os::unix::net::UnixStream::pair().unwrap();
     let invalid = fs::File::from(std::os::fd::OwnedFd::from(socket));
-    for f in [&dir, &invalid] {
-        let a = view(release::sync_after_replace(f, object));
-        let b = view(driver::sync_after_replace(f, object));
-        assert_eq!(a, b);
-        let (tag, error, text) = if let Err((code, reason, None)) = a {
-            assert_eq!(code, "toolchain.durability-uncertain");
-            (6, f.sync_all().unwrap_err().to_string(), reason)
-        } else {
-            (0, String::new(), String::new())
-        };
-        println!("{}", json!(["stage", 0, true, tag, error, text]));
+    let success = view(release::sync_after_replace(&dir, object));
+    assert_eq!(success, view(driver::sync_after_replace(&dir, object)));
+    assert_eq!(success, Ok(()));
+    println!("{}", json!(["stage", 0, true, 0, "", ""]));
+
+    let live = view(release::sync_after_replace(&invalid, object));
+    assert_eq!(live, view(driver::sync_after_replace(&invalid, object)));
+    let observed = invalid.sync_all().unwrap_err().raw_os_error().unwrap();
+    assert!([9, 22].contains(&observed), "unexpected socket errno {observed}");
+    for errno in [9, 22] {
+        let file = sync_fixture::File(errno);
+        let stock = view(sync_fixture::sync_after_replace(&file, object));
+        assert_eq!(stock, view(driver::sync_effect(object, || file.sync_all())));
+        if observed == errno {
+            assert_eq!(live, stock);
+        }
+        let (code, reason, remedy) = stock.unwrap_err();
+        assert_eq!((code, remedy), ("toolchain.durability-uncertain", None));
+        let error = file.sync_all().unwrap_err().to_string();
+        println!("{}", json!(["stage", 0, true, 6, error, reason]));
     }
 }

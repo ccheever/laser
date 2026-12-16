@@ -20,7 +20,13 @@ does not cancel a kernel operation already in progress.
 
 ## For the lead
 
-Regenerate the native bindings before linking. The export set is unchanged.
+Regenerate the native bindings before linking. In this audit pass,
+xtc_http_error gained the boolean queried after linux. When it returns
+22, read the two keys in reason and remedy, then call again with
+queried set. The driver and replay use this protocol. No other group
+calls this entry. The Rust adapter still supplies the actual OS values.
+
+The export set is unchanged.
 xtc_pem_certificates takes an extra editable XtcSpan slice declared in
 types.lsrk. xtc_release_archives_step takes two more byte slices for
 the expected and observed part names. xtc_transport_route takes a
@@ -35,7 +41,9 @@ and shared/paths/paths.lsrk next to xtc.lsrk. The group check already
 does this. The aggregate graph has all three. Refresh all rows listed in transport/oracle/sweep-pins.tsv in the
 lead's oracle/sweep-pins.tsv. The group mutation results are in
 transport/oracle/mutation-sweep.tsv.
-The top-level survivor explanation for transport/head.lsrk still applies.
+Remove the duplicate transport/head.lsrk:28 explanation from the
+parent mutation-survivors.tsv when merging. The group now records
+the explanation next to the head sample as requested by the audit.
 
 The group runs the joined Cargo audit as its final check. A failed
 dependent keeps the group below rung 3. Inspect the individual entries

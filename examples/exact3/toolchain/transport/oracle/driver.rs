@@ -546,12 +546,16 @@ pub(crate) fn staged_file(
     }
 }
 pub(crate) fn sync_after_replace(directory: &std::fs::File, object: &str) -> Result<()> {
+    sync_effect(object, || directory.sync_all())
+}
+
+pub(crate) fn sync_effect(object: &str, sync: impl FnOnce() -> std::io::Result<()>) -> Result<()> {
     let mut job = [0; 8];
     assert_eq!(
         xtc::xtc_release_stage(0, true, 0, &mut job, &[]).unwrap(),
         6
     );
-    let result = directory.sync_all();
+    let result = sync();
     let reply = [job[1], result.is_err() as u64, 0, 0];
     assert_eq!(
         xtc::xtc_release_stage(1, true, 0, &mut job, &reply).unwrap(),
@@ -746,29 +750,32 @@ pub(crate) fn route(
 pub(crate) fn error_response(
     kind: u32,
     linux: bool,
-    file: bool,
     general: &str,
     display: &str,
-    dirs: &[u8],
     label: &str,
     unavailable: &'static str,
+    mut getenv: impl FnMut(&str) -> Option<std::ffi::OsString>,
 ) -> Refusal {
+    use std::os::unix::ffi::OsStrExt;
     let mut msg = vec![0; label.len() + display.len() + 160];
     let mut fix = vec![0; 160];
     let mut lengths = [0; 2];
-    let tag = xtc::xtc_http_error(
-        kind,
-        linux,
-        file,
-        general.as_bytes(),
-        display.as_bytes(),
-        dirs,
-        label.as_bytes(),
-        &mut msg,
-        &mut fix,
-        &mut lengths,
-    )
-    .unwrap();
+    let mut file = false;
+    let mut dirs = std::ffi::OsString::new();
+    let mut queried = false;
+    let tag = loop {
+        let tag = xtc::xtc_http_error(
+            kind, linux, queried, file, general.as_bytes(), display.as_bytes(),
+            dirs.as_bytes(), label.as_bytes(), &mut msg, &mut fix, &mut lengths,
+        ).unwrap();
+        if tag != 22 {
+            break tag;
+        }
+        assert!(!queried);
+        file = getenv(std::str::from_utf8(&msg[..lengths[0] as usize]).unwrap()).is_some();
+        dirs = getenv(std::str::from_utf8(&fix[..lengths[1] as usize]).unwrap()).unwrap_or_default();
+        queried = true;
+    };
     let code = match tag {
         3 => unavailable,
         7 => "toolchain.origin-truncated",
@@ -788,11 +795,8 @@ pub(crate) fn error_response(
     }
 }
 pub(crate) fn map_error(err: &ureq::Error, label: &str, unavailable: &'static str) -> Refusal {
-    use std::os::unix::ffi::OsStrExt;
     let mut general = "";
     let mut text = String::new();
-    let mut file = false;
-    let mut dirs = std::ffi::OsString::new();
     let kind = match err {
         ureq::Error::Timeout(_) => 0,
         ureq::Error::Tls(_) => 1,
@@ -801,10 +805,6 @@ pub(crate) fn map_error(err: &ureq::Error, label: &str, unavailable: &'static st
                 general = s;
             }
             text = e.to_string();
-            if cfg!(target_os = "linux") {
-                file = std::env::var_os("SSL_CERT_FILE").is_some();
-                dirs = std::env::var_os("SSL_CERT_DIR").unwrap_or_default();
-            }
             2
         }
         ureq::Error::HostNotFound => 3,
@@ -825,16 +825,8 @@ pub(crate) fn map_error(err: &ureq::Error, label: &str, unavailable: &'static st
         ureq::Error::BadUri(_) => 16,
         _ => 17,
     };
-    error_response(
-        kind,
-        cfg!(target_os = "linux"),
-        file,
-        general,
-        &text,
-        dirs.as_bytes(),
-        label,
-        unavailable,
-    )
+    error_response(kind, cfg!(target_os = "linux"), general, &text, label, unavailable,
+                   |key| std::env::var_os(key))
 }
 
 pub(crate) struct Certificates {
