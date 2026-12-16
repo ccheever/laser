@@ -28,7 +28,8 @@ def replay(file,refresh=False):
         cmd=['kmutate',file,'--timeout','180','--root','.','--run','./check.sh mutate','--out',path]
         subprocess.run(cmd,env=env,check=True)
         fresh=rows(path)
-        # Only the malformed '..<=' loop token is a syntax refusal.
+        # Only the malformed '..<=' loop token and a removed call of a function
+        # parameter (LSR0105) are compile refusals.
         # All other mutations must reach a completed failing K test.
         survivors=[r for r in fresh if r['result']!='refused']
         if survivors:
@@ -49,5 +50,5 @@ def replay(file,refresh=False):
             manifest.with_suffix('.pin').write_text(version)
             pin=os.environ['K_PIN']
         return dict(manifest_pin=pin,compiler=os.environ['K_PIN'],seeded=len(fresh),
-                    test_failures=len(failures),syntax_rejected=syntax,refused=refused,survived=len(fresh)-refused,command=' '.join(map(str,cmd[:-2])),
+                    test_failures=len(failures),compile_rejected=syntax,refused=refused,survived=len(fresh)-refused,command=' '.join(map(str,cmd[:-2])),
                     manifest_sha256=hashlib.sha256(manifest.read_bytes()).hexdigest())

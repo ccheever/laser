@@ -1,5 +1,15 @@
 ## For the lead
 
+The audited gesture binding now takes the original u64 byte count
+before the first chunk. Replace the old flattened height path with
+ce_input_height_release_allowed, ce_input_height_row and
+ce_input_height_style from the same join. The first call initializes
+six u64 words. Follow the key in word 1 and the byte cursor in word 5.
+The Rust fixture in oracle/adapter/gesture.rs shows the wire format.
+The dialog branch now uses ce_input_dialog_action and
+ce_input_record_decision. ce_input_settle takes the target's signed
+zero rule before its output slice.
+
 The full join at 03cc742837 fails with `CeProjection declared in
 types.lsrk and snapshot/mount.lsrk`. Please rename the snapshot
 owner and update its consumers. Input imports the shared record.

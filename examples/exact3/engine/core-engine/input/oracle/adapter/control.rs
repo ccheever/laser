@@ -21,7 +21,7 @@
                 let mut result=[0;2];
                 let mut bytes=[0;350];
                 let tag=input_k::ce_input_control(toggle,range,row.is_some(),value.as_bytes(),
-                    low.as_bytes(),high.as_bytes(),step.as_bytes(),l|(h<<2)|(s<<4),a,b,c,&mut result,&mut bytes).unwrap();
+                    low.as_bytes(),high.as_bytes(),step.as_bytes(),l|(h<<2)|(s<<4)|fields_zero::range(),a,b,c,&mut result,&mut bytes).unwrap();
                 let raw=||core::str::from_utf8(&bytes[..result[1] as usize]).unwrap().to_owned();
                 let (payload,raw_str)=match tag{
                     0=>(Value::str(value),value.clone()),

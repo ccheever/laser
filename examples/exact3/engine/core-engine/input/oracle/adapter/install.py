@@ -118,7 +118,7 @@ def inputs(text):
         let scene=self.view.scene.snapshot();
         let item=scene.item(target.node);
         input_k::ce_live_alert_target(item.is_some(),target.generation,item.map_or(0,|i|i.node.generation)).unwrap()''')
-    return routes.commit(routes.patch(text,body,span,part),body,span,part).replace('exact_scene::parse_reorder_drop_payload(value)','ce_reorder_parse(value)')+'\n'+part('local')
+    return routes.commit(routes.patch(text,body,span,part),body,span,part).replace('exact_scene::parse_reorder_drop_payload(value)','ce_reorder_parse(value)')+'\n'+part('local')+'\n'+P('../fields/oracle/adapter/zero.rs').read_text()
 
 def install(rust,tree,abi):
     if not tree.is_dir():

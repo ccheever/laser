@@ -9,7 +9,7 @@ mixed-language limits, including workarounds already in use.
 
 | File | Rust lines | Retained | Code | Capability still needed |
 | --- | ---: | ---: | ---: | --- |
-| input.rs | 1,496 | 999 | 937 | Invoke the live session action dispatcher from K |
+| input.rs | 1,496 | 942 | 880 | Invoke the live session action dispatcher from K |
 | submit.rs | 880 | 441 | 407 | Lend the same receiver to the publisher for a revision decision |
 | input_scroll.rs | 563 | 271 | 248 | Measure the live window again after a reach action |
 | reorder.rs | 563 | 164 | 147 | Commit a pending drop to the session that owns virtual keys |
@@ -184,3 +184,12 @@ thread 'dialog_sheet_heights_and_grabber_follow_closed_bindings' panicked at eng
 called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"prop.navigationDetent\": 1, \"prop.navigationGrabber\": 1}"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ```
+
+A function parameter must be called in its body. ce_input_plan_effects
+takes `accept:fn(u32) -> bool` and calls it once, in `if accept(op):`.
+kmutate replaced that condition with `false`, and laser rejected the
+mutant with `[LSR0105] invoke operation accept in the body`, before any
+test ran. The fault sweep had to learn a second compile-refusal class
+next to the `..<=` loop token. I wanted the compiler to accept an
+unused function parameter the way it accepts an unused value, or
+kmutate to skip a fault whose only effect is to remove that call.
