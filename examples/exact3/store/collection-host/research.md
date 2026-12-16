@@ -9,19 +9,19 @@ match the pinned files on that basis.
 | Unit | Three-build checks | Rejected mutations | Lean approved | Residual |
 |---|---:|---:|---:|---:|
 | Build admission | 3 | 2 | 967 | 983 |
-| Native queue including price | 27 | 23 | 73 | 30 |
-| Wasm queue storage | 1 | 7 | 118 | 78 |
-| Price in isolation | 1 | 7 | 6 | 4 |
-| Source and view | 14 | 35 | 1,081 | 1,171 |
-| Worker controls | 15 | 28 | 294 | 115 |
-| Canonical root | 6 | 9 | 1,423 | 1,311 |
-| Projected root | 6 | 2 | 1,424 | 1,311 |
+| Native queue including price | 29 | 25 | 73 | 31 |
+| Wasm queue storage | 1 | 7 | 118 | 79 |
+| Price in isolation | 1 | 7 | 6 | 5 |
+| Source and view | 16 | 38 | 1,081 | 1,171 |
+| Worker controls | 15 | 28 | 294 | 116 |
+| Canonical root | 6 | 9 | 1,423 | 1,312 |
+| Projected root | 6 | 2 | 1,424 | 1,312 |
 
-The combined run passed all 73 checks and rejected 113 mutations.
+The combined run passed all 77 checks and rejected 118 mutations.
 The final run used compiler 3214567e and Rust 1.100.1. A clean
-archive of the crate and published snapshots at f80a2ee2f9 with
-fresh build and compiler cache directories passed in 25 minutes
-59 seconds. Evidence records 214 commands plus 46 for the named
+archive of the crate and published snapshots at 76e6ec18da with
+fresh build and compiler cache directories passed in 17 minutes
+56 seconds. Evidence records 255 commands plus 46 for the named
 faults. The units overlap. A residual site retains its runtime
 check. The three builds are optimized native, forced ASan/UBSan and
 Pilot.
@@ -37,7 +37,7 @@ cases, eight direct reads and 15 page vectors.
 
 The 29 price inputs, 25 queue traces, 45 packet observations, 64
 closed worker observations, 18 input reuse cases and 32 opened
-worker observations are committed in oracle/. Node ran the 29
+worker observations are committed in oracle/. Node ran the 31
 source, view and worker checks as freestanding Wasm. Ten original
 queue tests also passed via the native K owner. Stock Rust passed
 16 cases and one separately invoked descriptor test. Both Rust seed

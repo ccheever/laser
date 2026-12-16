@@ -89,6 +89,16 @@ against the new vectors. The two equivalent changes are explained in
 mutation-survivors.tsv. The normal check verifies the recorded inputs.
 Prior samples keep their own compiler and source revision.
 
+### Clean verification
+
+The check at 76e6ec18da ran from a fresh archive with empty Cargo
+and compiler caches. All 77 three-build checks passed, 118 targeted
+faults were refused and all 18 million comparisons matched. The
+ten named K faults failed as expected. evidence.json records 255
+main commands and 46 named-fault commands. Coverage remains nine
+files on rung 2 and three on rung 1. The web-host Session provider
+and an actual Rust dependent remain unavailable.
+
 ## Second review of 95a46ed5c
 
 The reviewer confirmed all 12 coverage rows and observed no answer
