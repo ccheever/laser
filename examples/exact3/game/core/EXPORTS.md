@@ -1461,3 +1461,25 @@ word offset or u32::MAX. With Views' typed pages instead, reserve
 with gc_anchorkey_next and publish the token after the last write.
 A skipped token is safe. Never reissue it. Retain a copy with the
 rig key and use gc_anchorkey_same for optional identity equality.
+
+## Publication declarations and shape lookup
+
+Import shared/pubshape.lsrk and the generated pubshape_ops with
+records, shapes and data_shape. Start a GcPublicationDirectory and
+a zeroed Looks name table with six header words and three u64 words
+per distinct name. Keep the table, UTF-8 loan, GcPublicationType
+rows and declared Data graph alive for the lifetime of the build.
+Supply the interned description node and a nonzero decoder operation
+when binding. Binding returns the declaration index or u32::MAX on
+refusal. It shares name numbers across all uses of the same text.
+A declaration's shape and decoder remain independent.
+
+After gc_pubshape_seal pass the distinct name count to gc_projection_new.
+Retain the declaration index with each immutable value. Use
+gc_pubshape_name before the projection lookup. It returns u32::MAX
+if unavailable. A live name can switch declaration between frames.
+Pass the value's declaration to gc_pubshape_read or u32::MAX when
+absent. Result 0 is absence, 1 selects the requested decoder,
+2 reports a shape mismatch and 9 rejects an invalid binding.
+For gc_pubshape_export supply scratch space for the canonical wire
+shape. Retain the full named declaration for equality and diagnostics.

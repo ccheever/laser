@@ -3650,3 +3650,20 @@ Wasm. Lean approved 277 of 471 sites per target. The two bypasses
 failed, as did all 36 available faults. The controls include a
 short name loan, invalid text, table exhaustion, a future revision
 and the last possible token.
+
+## A stable name with a different declaration
+
+The observer reuses Hud from tests/publications.rs. It registers
+seven declarations under three names, exports all seven wire
+shapes, and reads all declarations before publication and at
+ticks zero and one. Switch changes from four f32 to four u32
+with equal bytes. The wrong-length and wrong-element requests
+for position fail. The repeated declaration still reads the value.
+The directory retains each declaration independently of the name
+number. Runtime equality uses the complete Data graph.
+
+Two K controls and 65 Rust observations matched on native and
+Wasm. Lean approved 866 of 1,875 sites per target. The two
+bypasses failed. The sweep rejected 39 of 40 faults. A six-word
+header without descriptors cannot accept a binding under either
+comparison. The survivor ledger details both outcomes.

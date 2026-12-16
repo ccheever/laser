@@ -1,0 +1,136 @@
+from "records.lsrk" import GdsGraph, GdsStatus
+from "shapes.lsrk" import gds_graph, gds_shape_declare, gds_shape_decode
+from "pubshape.lsrk" import GcPublicationType, GcPublicationDirectory, gc_pubshape_directory, gc_pubshape_bind, gc_pubshape_seal, gc_pubshape_name, gc_pubshape_read, gc_pubshape_export
+
+fn gc_pubshape_sample(state: GcPublicationDirectory, rows: Slice[GcPublicationType], graph: GdsGraph, words: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var data: FixedArray[u8,8]=fixed_new()
+	var pos: u32=0
+	for i in 0..<7:
+		let size=gc_pubshape_export(state:, rows:, graph:, words:, declaration: i, edit dst: data.as_mut_slice())
+		if size>8: return false
+		dst[pos]=as_u64(size)
+		pos+=1
+		for k in 0..<size: dst[pos+k]=as_u64(data[k])
+		pos+=size
+	if pos!=44: return false
+	for frame in 0..<3:
+		for i in 0..<7:
+			var published: u32=4294967295
+			if frame!=0:
+				if rows[i].name==1: published=1
+				if rows[i].name==0:
+					published=0
+					if frame==2: published=4
+			dst[pos]=as_u64(gc_pubshape_read(state:, rows:, graph:, words:, bytes: b"", published:, requested: i))
+			pos+=1
+	return pos==dst.len
+
+@export_abi
+pub fn gc_pubshape_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if src.len!=28 or dst.len!=65: return false
+	var graph=gds_graph()
+	var words: FixedArray[u64,512]=fixed_new()
+	var heap: FixedArray[u8,1]=fixed_new()
+	var marks: FixedArray[u32,1]=fixed_new()
+	var name: FixedArray[u8,8]=fixed_new()
+	var data: FixedArray[u8,8]=fixed_new()
+	var state=gc_pubshape_directory()
+	var index: FixedArray[u64,15]=fixed_new()
+	var text: FixedArray[u8,20]=fixed_new()
+	var rows: FixedArray[GcPublicationType,7]=fixed_new()
+	for i in 0..<7:
+		if src[4*i]>8 or src[4*i+2]>8: return false
+		for j in 0..<8:
+			name[j]=as_u8(src[4*i+1]>>(8*j))
+			data[j]=as_u8(src[4*i+3]>>(8*j))
+		let s=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: heap.as_mut_slice(), wire: data.as_slice().take(as_u32(src[4*i+2])), names: b"", types: b"", defaults: b"", retired: marks.as_slice().take(0), marks: marks.as_slice().take(0))
+		if s.code!=0: return false
+		let at=gc_pubshape_bind(edit state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice(), name: name.as_slice().take(as_u32(src[4*i])), graph:, words: words.as_slice(), shape: s.shape, node: i+12, codec: i+1)
+		if at!=i or rows[i].node!=i+12 or rows[i].codec!=i+1 or rows[i].shape!=s.shape: return false
+		var expected: u32=1
+		if i==0 or i==4: expected=0
+		if i==5: expected=2
+		if rows[i].name!=expected: return false
+	if state.count!=7 or state.names!=3 or not gc_pubshape_seal(edit state:, index: index.as_slice(), rows: rows.as_slice()): return false
+	if gc_pubshape_name(state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), name: b"switch")!=0: return false
+	if gc_pubshape_name(state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), name: b"position")!=1: return false
+	if gc_pubshape_name(state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), name: b"absent")!=2: return false
+	if gc_pubshape_name(state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), name: b"missing")!=4294967295: return false
+	return gc_pubshape_sample(state:, rows: rows.as_slice(), graph:, words: words.as_slice(), edit dst:)
+
+@export_abi
+pub fn test_gc_pubshape_bind() -> bool:
+	facets fuel
+	var state=gc_pubshape_directory()
+	var index: FixedArray[u64,9]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	var rows: FixedArray[GcPublicationType,2]=fixed_new()
+	var graph=gds_graph()
+	var words: FixedArray[u64,128]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	var marks: FixedArray[u32,1]=fixed_new()
+	let s=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: b"\x01", names: b"", types: b"", defaults: b"", retired: marks.as_slice().take(0), marks: marks.as_slice().take(0))
+	let old=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: b"\x01")
+	if s.code!=0 or old.code!=0: return false
+	let bad: u32=4294967295
+	if gc_pubshape_name(state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), name: b"x")!=bad: return false
+	for i in 0..<11:
+		var shape=s.shape
+		var n: u32=9
+		var size: u32=1
+		var codec: u32=1
+		if i==0: shape=old.shape
+		if i==1: n=5
+		if i==2: n=8
+		if i==3: size=0
+		if i==4: codec=0
+		if i==5: state.count=2
+		if i==6: index[0]=1
+		if i==7: index[0]=0
+		if i==8: index[8]=1
+		if i==9:
+			index[8]=0
+			if not gc_pubshape_seal(edit state:, index: index.as_slice(), rows: rows.as_slice()): return false
+		let at=gc_pubshape_bind(edit state:, edit index: index.as_mut_slice().take_mut(n), edit text: text.as_mut_slice().take_mut(size), edit rows: rows.as_mut_slice(), name: b"x", graph:, words: words.as_slice(), shape:, node: 5, codec:)
+		if i==5: state.count=0
+		if (at==0)!=(i==7): return false
+		if i<7 and (state.names!=0 or state.count!=0): return false
+	if not state.sealed or state.names!=1 or state.count!=1: return false
+	if gc_pubshape_seal(edit state:, index: index.as_slice(), rows: rows.as_slice()): return false
+	if gc_pubshape_export(state:, rows: rows.as_slice(), graph:, words: words.as_slice(), declaration: 1, edit dst: bytes.as_mut_slice())!=bad: return false
+	index[8]=1
+	if gc_pubshape_name(state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), name: b"x")!=bad: return false
+	return gc_pubshape_read(state:, rows: rows.as_slice(), graph:, words: words.as_slice(), bytes: b"", published: bad, requested: bad)==0
+
+@export_abi
+pub fn test_gc_pubshape_ranges() -> bool:
+	facets fuel
+	var state=GcPublicationDirectory(names: 2, count: 2, sealed: false)
+	var index: FixedArray[u64,12]=fixed_new()
+	var rows: FixedArray[GcPublicationType,2]=fixed_new()
+	var graph=gds_graph()
+	var words: FixedArray[u64,32]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	rows[1]=GcPublicationType(name: 1, shape: 0, node: 1, codec: 2)
+	if gc_pubshape_seal(edit state:, index: index.as_slice(), rows: rows.as_slice()): return false
+	index[0]=2
+	if gc_pubshape_seal(edit state:, index: index.as_slice().take(5), rows: rows.as_slice()): return false
+	state.count=3
+	if gc_pubshape_seal(edit state:, index: index.as_slice(), rows: rows.as_slice()): return false
+	for i in 0..<6:
+		state.sealed=i!=0
+		state.count=2
+		var a: u32=0
+		var b: u32=1
+		if i==1: state.count=3
+		if i==2: a=2
+		if i==3: b=2
+		if i==4: graph.bytes=1
+		if i==5: graph.bytes=0
+		let code=gc_pubshape_read(state:, rows: rows.as_slice(), graph:, words: words.as_slice(), bytes: b"", published: a, requested: b)
+		if i<5 and code!=9: return false
+		if i==5 and code!=0: return false
+		if i<=1 and gc_pubshape_export(state:, rows: rows.as_slice(), graph:, words: words.as_slice(), declaration: 0, edit dst: bytes.as_mut_slice())!=4294967295: return false
+	return true

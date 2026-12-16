@@ -3890,3 +3890,16 @@ raised FileExistsError creating pending. The base Rust observer
 already occupied that path. I moved our executable to pending-observer
 and checked it in a fresh workspace before and after the Delivery
 owner build. Keep the existing directory and binding names.
+
+## Typed publication directory
+
+### Looks and Content
+
+Use shared/pubshape.lsrk for the name and declared shape returned
+by Publication::shape. oracle/base/pubshape_provider.py projects
+the existing Looks name map. See EXPORTS.md for its initialized
+prefixes. Bind the description node and decoder with the shape.
+Use the retained declaration when an immutable value is read.
+Identical bytes do not establish shape equality. On absence skip
+both construction of the requested shape and decoding. Keep the
+existing Looks decoder and formatter boundaries for game types.

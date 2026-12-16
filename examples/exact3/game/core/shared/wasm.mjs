@@ -999,3 +999,21 @@ if (name === 'anchorkey') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 750)], values)
   console.log('Wasm matched', values.length, 'Rust anchorkey observations')
 }
+
+if (name === 'pubshape') {
+  const input = readFileSync(new URL('../oracle/base/pubshape-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/pubshape.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 28)
+  assert.equal(values.length, 65)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 28, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 65, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 28).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 65 * 8).fill(0xff)
+  assert.equal(k.laser_gc_pubshape_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 65)], values)
+  console.log('Wasm matched', values.length, 'Rust pubshape observations')
+}
