@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/hourly/storage.rs,328,src,untouched,0,,Interface only
-loop/src/hourly/storage_tests.rs,275,test,untouched,0,,Interface only
-loop/src/hourly/logs.rs,237,src,partial,2,names.lsrk,First-unit and workspace filenames and failed status only
-loop/src/hourly/log_tests.rs,207,test,untouched,0,,Interface only
-loop/tests/hourly_prune.rs,925,test,untouched,0,,Interface only
+loop/src/hourly/storage.rs,328,src,partial,1,effects.lsrk walk.lsrk protect.lsrk step.lsrk,K selects operations and walks the tree. Host formats diagnostics and performs OS calls.
+loop/src/hourly/storage_tests.rs,275,test,partial,1,oracle/adapter/storage.rs,All eight run in the overlay. Duplicate dispatch target case belongs to dispatch.
+loop/src/hourly/logs.rs,237,src,partial,1,names.lsrk excerpt.lsrk publish.lsrk retention.lsrk step.lsrk,K selects extents and effects. Host retains shared spool references and file handles.
+loop/src/hourly/log_tests.rs,207,test,replayed,1,oracle/adapter/logs.rs,All six original cases passed in the overlay.
+loop/tests/hourly_prune.rs,925,test,partial,1,oracle/adapter/storage.rs,All 26 ran in the storage overlay. Plan-only and catalog cases require other groups.

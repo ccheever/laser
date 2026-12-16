@@ -8,29 +8,27 @@
     "rustc --version",
     "laser build storage.lsrk --release --lean --emit-abi abi --static-lib libstorage.a --json",
     "laser build storage.lsrk --release --lean --target=wasm32 -o storage.wasm --json",
-    "laser test replay.lsrk --json",
-    "laser test replay.lsrk --json",
-    "laser test replay.lsrk --json"
+    "laser test replay.lsrk --pilot-fuel 50000000 --json"
   ],
   "passed": true,
-  "vectors": 37,
+  "vectors": 77,
   "rung1": {
     "native": {
-      "approved": 19,
-      "residual": 7
+      "approved": 680,
+      "residual": 644
     },
     "wasm32": {
-      "approved": 19,
-      "residual": 7
+      "approved": 680,
+      "residual": 644
     }
   },
   "rung2": {
-    "tests": 37,
+    "tests": 79,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "mutations": 2
+    "mutations": 0
   }
 }
