@@ -653,7 +653,8 @@ EDITS.update({
 })
 
 EDITS.update({
-    'effects_timer': ('(selection&CP_LINKS_TIMERS)!=0', '(selection&CP_LINKS_TIMERS)==0'),
+    'effects_timer': ('(selection&CP_LINKS_TIMERS)!=0 and timers!=0', '(selection&CP_LINKS_TIMERS)==0 and timers!=0'),
+    'install_timer': ('timers: (selection&CP_LINKS_TIMERS)!=0', 'timers: (selection&CP_LINKS_TIMERS)==0'),
     'effects_data': ('if data and (questions!=0 or mutations)', 'if data or (questions!=0 or mutations)'),
     'effects_mutation': ('questions!=0 or mutations', 'questions!=0 and mutations'),
     'effects_split': ('if splits!=0: return 1', 'if splits==0: return 1'),

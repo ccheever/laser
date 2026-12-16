@@ -240,3 +240,9 @@ def before_faults(work, dest, env, records):
              "state::work_tests::abort_before_settlement_keeps_the_staged_scene_and_slot_private",
              "CP_BEFORE_FAULT", dict(skip=reason, reply=reason),
              location="state_work_tests.rs")
+
+
+def install_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_INSTALL_FAULT", dict(skip="left: Some(Number(13.0))"))

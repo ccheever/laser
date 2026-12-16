@@ -1863,3 +1863,14 @@ include a truncated command, an invalid pair of value sources and
 a name spanning two words. The session replay now reads actual
 CpSession replies for two ordinary lists and an exceptional loan.
 The caller still constructs Rust strings and Value lists.
+
+## Installation after a core turn
+
+The original work tests count allocations inside install. Staging
+may fail before publication, but installation has no failure path.
+The session therefore materializes the nine possible requests on
+the stack. A separate K caller can retain descriptors in arenas
+across a core turn and decide them on its result. Both paths use
+the same ordering function. The typed adapter compiles against the
+generated owner and the actual Exact3 provider rlibs. The new
+private replay checks all 256 feature and presence combinations.

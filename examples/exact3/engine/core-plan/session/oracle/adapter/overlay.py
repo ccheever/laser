@@ -384,6 +384,8 @@ impl Session {
     install_state(state, directory, replace)
     from .before_overlay import install_before
     install_before(directory / "settlement.rs", replace)
+    shutil.copyfile(Path(__file__).with_name("prepared_bridge.rs"), state.parent / "prepared_bridge.rs")
+    replace(state, "    sites.names = prepared.names;", "\n}", '    include!("prepared_bridge.rs");')
     # include! resolves from the declaring file, even for modules
     # whose other sources live one directory below it.
     for source in (root / "src").rglob("*.rs"):

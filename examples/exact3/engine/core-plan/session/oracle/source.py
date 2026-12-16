@@ -158,7 +158,7 @@ def shared_declarations():
     folder = Path(__file__).resolve().parents[2] / "shared"
     for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
                      "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk", "hook_types.lsrk", "hooks.lsrk",
-                     "derive_types.lsrk", "derives.lsrk", "demands.lsrk", "view_types.lsrk", "views.lsrk", "before_types.lsrk", "before.lsrk",
+                     "derive_types.lsrk", "derives.lsrk", "demands.lsrk", "view_types.lsrk", "views.lsrk", "before_types.lsrk", "before.lsrk", "prepared_types.lsrk", "prepared.lsrk",
                      "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk",
                      "live_types.lsrk", "live.lsrk", "intent_types.lsrk", "intents.lsrk",
                      "write_types.lsrk", "writes.lsrk", "state_types.lsrk", "mounted_state.lsrk"):
@@ -184,7 +184,7 @@ def shared_declarations():
             source = source.replace("pub fn cp_timer_", "fn cp_timer_")
         if filename == "live.lsrk":
             source = source.replace("pub fn cp_live_", "fn cp_live_")
-        if filename in ("intents.lsrk", "writes.lsrk", "mounted_state.lsrk", "hooks.lsrk", "derives.lsrk"):
+        if filename in ("prepared.lsrk", "intents.lsrk", "writes.lsrk", "mounted_state.lsrk", "hooks.lsrk", "derives.lsrk"):
             source = source.replace("pub fn ", "fn ")
         yield "shared/" + filename, source
 

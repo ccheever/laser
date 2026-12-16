@@ -810,5 +810,7 @@ def integrated(work, rust, target, records):
         hook_faults(work, env, records)
         from faults import before_faults
         before_faults(work, dest, env, records)
+        from faults import install_faults
+        install_faults(work, dest, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

@@ -19,4 +19,27 @@ pub fn cp_session_styles(splits: u64, staged: bool, demands, bounds, saved: u64,
 	return 0
 
 pub fn cp_session_effects(commands, updates: u64, live: bool) -> bool:
-	return commands!=0 or updates!=0 or live
+	return cp_prepared_has_effects(commands:, updates:, live:)
+
+// Synchronous install borrows the already accepted payloads. Each
+// kind has at most one handle. Keep the entire work list on the
+// stack so installation still allocates nothing after core commit.
+pub fn cp_session_install_order(selection: u32, data, lines, commands, timers, work, region, live: bool, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len<9: return 0
+	var row=CpPrepared(candidate: 1, region_reads: 0, names: 1, runs: 0, lines: 0, work: 0, effects: 0)
+	if lines: row.lines=1
+	if work: row.work=1
+	if region: row.region_reads=1
+	var extra=CpPreparedEffects(commands: 0, timer_updates: 0, live_times: 0)
+	if commands: extra.commands=1
+	if timers: extra.timer_updates=1
+	if live: extra.live_times=1
+	var install=CpInstall(turn: 1, state: 1, phase: 2, step: 0, data:, timers: (selection&CP_LINKS_TIMERS)!=0, runs: 0)
+	var count: u32=0
+	while count<9:
+		let request=cp_prepared_order(edit install:, row:, extra:)
+		if request==0: break
+		dst[count]=as_u32(request>>32)
+		count+=1
+	return count

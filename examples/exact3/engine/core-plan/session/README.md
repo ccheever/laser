@@ -1116,3 +1116,14 @@ missing target and the callback result. It checks callback and target
 lookup counts as well as which refusal reaches the caller. In the
 overlay the cursor lives only for that core turn. A failed callback
 returns the original CoreFault and skips every command.
+
+## Installing a prepared turn
+
+The native bridge lends accepted typed products to K. It supplies
+nine stack slots to `cp_session_install_order` and applies only the
+returned prefix. The K cursor selects each request once. In
+particular, timers depend on selection, resource work depends on
+DATA and the provider sees settled failures even without new work.
+Deferred effects remain behind a single optional pointer in Rust.
+The shared K preparation path keeps an empty effects arena for a
+turn without commands, timers or live values.

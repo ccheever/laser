@@ -690,3 +690,40 @@ indicates a bad call. The native `cp_before_step` form keeps four
 cursor words initialized to zero per turn. Its first call requests
 the callback. Later calls take its answer or the next validation.
 Keep the provider pair and command count fixed until termination.
+
+## Prepared candidate and effects
+
+Use `shared/prepared_types.lsrk` and `shared/prepared.lsrk`
+alongside `types.lsrk` and `before_types.lsrk`. Start with
+`cp_prepared_empty` and two empty arenas. `cp_prepared_stage`
+takes a phase 3 CpBefore, a CpPrepared with unbound effects and
+a CpPreparedEffects. Supply handles for the candidate and names.
+Zero denotes any absent optional product. Staging consumes the
+callback on success, leaves it retryable on capacity failure and
+records the full evaluation count in CpInstall. Only nonempty
+effects consume a row. `cp_prepared_decide` takes the same turn
+and state ids. A refusal drops both descriptors before a request
+can escape. Providers release the referenced products on refusal.
+
+After acceptance, call `cp_prepared_next` to exhaustion. Each request
+packs a step and provider id in the high and low words. Steps 1 to 9
+are names, journal, commands, candidate, timers, data work, settled
+failures, region change and live times. Apply in order, then call
+`cp_prepared_finish`. A native host that already owns its accepted
+typed products can use `cp_prepared_order` with a stack cursor.
+
+## Region changes
+
+Import CpRegionDraft from `shared/change_types.lsrk` with
+`shared/changes.lsrk`, the image modules, `mounted.lsrk` and
+`types.lsrk`. Call `cp_change_begin` with the mounted region,
+outer change and optional window handle. Tag 0 replaces the whole
+region and requires a distinct read bank. Tag 1 applies a patch
+to existing rows. Tag 2 carries only a window update. Phase 0
+rejects invalid combinations. For a whole change, supply the
+same private bank to every `cp_change_read` and use the resulting
+sorted prefix. Abort on capacity failure. `cp_change_decide`
+discards on refusal. On acceptance phase 2 requires installation
+of the window product followed by `cp_change_windows` with its id.
+Phase 3 allows `cp_change_install` to publish the outer handles.
+The row provider consumes a patch against existing instances.
