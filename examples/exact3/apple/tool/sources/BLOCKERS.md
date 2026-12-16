@@ -52,31 +52,61 @@ also produced `syntax-duplicate-attr` at 31:15, attribute height appears
 twice. The oracle records this before plan projection. No source,
 test, ceiling, fixture or expected value was changed in the oracle.
 
-## Joined build
+## Unfinished tests
 
-The lead graph for all 14 available groups failed before code generation.
-The compiler reported LSR0102 for duplicate type NumDecimal on line 36740
-and the first declaration on line 15298. Both NumWidth and functions
-including num_multiply are also duplicated. The definitions are in
-canvas/vendor/num and the lead's vendor/engine/core_plan/native.
-Neither provider belongs to sources. The narrower selection, catalogue_inputs
-and sources graph built 259 files and verified 8,437 of 13,406 sites.
-The lead has the exact conflict in sources/NOTES.md and joined.json.
+These 11 rows account for 3,411 assigned lines, counting the full file
+when even one case is missing. Each link is a runnable K test of the
+portable boundary. Run `./check.sh probes` to check all of them on O3,
+ASan with UBSan, Pilot and Wasm. The tests use explicit inputs for
+observations a host would have to supply. They do not emulate those
+services. No missing K language feature accounts for these rows.
 
-## Test boundaries
+| Path under apple/tool/tests | Lines | First missing capability | Reproducer |
+| --- | ---: | --- | --- |
+| image_load.rs | 932 | Execute the control and three modified Swift hosts via xcrun simctl spawn. K reproduces each edit. | [Seed outcomes](repro/image_load.lsrk) |
+| vectors/arguments.rs | 471 | Construct a reference scene from the stock Icon hook. The required anchor is absent. | [Anchor count](repro/arguments.lsrk) |
+| vectors.rs | 418 | Run the native fixture on an owned iOS simulator. The product cases also read device link maps. | [Byte ceiling](repro/vectors.lsrk) |
+| images/product.rs | 296 | Capture decoded pixels of the real UIKit product. | [Red scanline](repro/product.lsrk) |
+| images.rs | 272 | Observe URLSession completing a delayed loopback request in UIKit. | [Request counts](repro/images.lsrk) |
+| images/reuse.rs | 245 | Measure delivered bytes across eviction and expiry with live server counters. | [Return requests](repro/reuse.lsrk) |
+| image_resident.rs | 244 | Obtain real scene measurements from exact open ios on its own simulator. | [Twelve photos](repro/image_resident.lsrk) |
+| images/network.rs | 234 | Run a loopback TCP peer to exercise response and close ordering. | [HTTP completion](repro/network.lsrk) |
+| images/bytes.rs | 190 | Compile the unmodified control before linking. It declares height twice. | [Repeated attribute](repro/bytes.lsrk) |
+| images/report_identity.rs | 103 | Recreate a disposed UIKit session with its original observer. | [Observer lifetime](repro/report_identity.lsrk) |
+| images/links.rs | 6 | Obtain the composite at_swift_hooks_emit provider for the sessionless loader. | [Append contract](repro/links.lsrk) |
 
-One library test targets PID 1. Two loopback tests occur twice.
-I filtered those under the process and network fences. Ignored tests
-include UIKit sessions, application builds, simulator devices, network
-loads, and pixel capture. Running those scenarios would require effects
-outside this lane or services that the brief excludes. The other image
-tests use selection, session, schema, layout and publication code outside
-the three assigned source files. Their individual notes are in coverage.csv.
-Do not grant integrated credit for those suites.
+The lane excludes loopback traffic and device effects outside its workspace.
+Two loopback cases appear twice. A library test targets PID 1. These five
+executions remain filtered on both sides. SwiftHooks assembly belongs to
+the swift group. See NOTES.md for the request. The 10,832 linked bytes
+match stock, but the loader helper has no independent case.
 
-The same full-graph build with sources removed still reports the
-NumDecimal collision. The K-only replay succeeded from a fresh work
-directory with a nonexistent Rust tree.
+Natural size, accessibility and admission ran in native K provider builds.
+End-to-end equivalents on the sanitizer and Pilot arms remain untested,
+so these rows stop at rung 1. Schema has a separate all-arm replay.
+Whole-crate credit remains blocked by the stock failures and exclusions.
+
+## Resolved integration issue
+
+The earlier 14-group build reported LSR0102 for NumDecimal with or
+without this group. After merging the updated graph, all 509 files in
+15 groups built with 16,822 of 26,393 sites approved. See joined.json.
+
+## Friction during replay
+
+The admission control initially changed nothing. The publisher's stock
+fault table overrode the requested change and returned the expected
+invalid-record result. Changing the effective completed reply from 1 to
+0 made the original assertion fail. The positive replay remains unchanged.
+The image store owner build reports its generated name without a Lean
+site total. Record that build separately from the ordinary library.
+
+An early schema replay missed removal stride changes. A partially
+populated list of eleven removals now ends with the only matching key.
+The reset control checks offsets as well as lengths. An empty comparison
+works through eq_at at offset zero, so the redundant return is gone.
+The resulting 40 mutations were all refused. The nested single-row
+array and its edit loan expressed this state directly on Update 7.
 
 ## Check history
 
@@ -98,3 +128,9 @@ Individually the budget categories passed and the remaining commands
 reported `22/22 passed`, `Issue format passed.` and
 `ref-check: ok — 337 LLP docs, 2371 refs in 66396 files, 0 errors, 0 unchecked`.
 No timeout or test was changed.
+
+The first probe imported the lead's replay module and reported
+`ImportError: cannot import name 'lit' from 'replay'`. The local module
+now takes precedence. A test buffer named out produced
+``[LSR0002] expected binding name; found `out` ``. Using buf avoids
+the reserved word. Neither issue required a compiler change.

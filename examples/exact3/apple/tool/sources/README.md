@@ -30,12 +30,32 @@ pass counts with the stock run. A matching stock failure stays in
 - `./check.sh replay` runs the committed vectors, K boundary cases and scene
   mutation on native builds and Pilot. Wasm runs the unchanged suite in Node.
 - `./check.sh differential` also regenerates the Rust answers, compares
-  one million generated header inputs, runs the adapter substitutions
-  and verifies all eight mutation surveys.
+  one million header inputs in two modes and one million literal edits,
+  checks adapter substitutions and verifies ten mutation records.
+- `./check.sh probes` runs the 11 host boundaries and 14 patch cases
+  with 1,000 generated edits for iteration. `./check.sh providers` checks
+  the four original image modules, the changed replies and the sequential
+  schema replay. Both modes omit sweeps and preserve evidence.json.
 - `./check.sh record` explicitly replaces the committed Rust answers and
   pre-projection refusals. Use the differential check after reviewing them.
 - `./check.sh bench` prints the four paired workloads and writes
   [benchmark.json](benchmark.json).
+
+## Tests that reach other K owners
+
+The Rust tests are unchanged. The publisher build uses the published
+apple/images order and generated AimStore owner. The other build links
+the lead’s selection adapter. The harness counts only named tests with
+completed calls. For each test at least one changed K result must cause
+that same test to fail. The selection-only case makes no publisher call.
+The native runs share the Rust contract compiler, engine and test driver.
+They provide no evidence for equivalent end-to-end Wasm execution.
+
+The schema oracle separately records the image deltas of all 61 revisions
+and Rust Snapshot’s two expected rows. K updates a private nested record
+array in place and checks the source bytes and the full style payload at
+each step. The production group does not acquire an image store. The new
+array and patch cursor are confined to fixture replay.
 
 ## Ownership and scaffolding
 
@@ -48,9 +68,9 @@ synchronous request at a time, returning the provider error unchanged.
 Only the original immutable image-edge literal is materialized from K
 at build time. See [NOTES.md](NOTES.md) for the wire formats.
 
-The group has 446 production K lines. The oracle has 1,226 Python and
-Rust lines including its Rust templates, plus 54 K lines of boundary
-tests. The handwritten adapter has 283 Rust lines and borrows the first
+The group has 446 production K lines. The oracle has 1,867 Python and
+Rust lines including its Rust templates, plus 146 K lines of fixture logic and
+controls and 167 K lines of standalone boundary tests in repro/. The handwritten adapter has 283 Rust lines and borrows the first
 43 lines of selection's view projection in scratch. The driver, other
 groups' code, generated bindings and tests, vendor files, controls,
 oracle and adapter earn no production coverage. The catalogue in the
@@ -58,3 +78,12 @@ bridge holds static provider loans. K determines the pair index.
 
 See [coverage.csv](coverage.csv) for every assigned path and
 [research.md](research.md) for the limitations and measurements.
+
+## Publisher baseline
+
+For a separate process comparison run `python3 -B oracle/provider_timing.py`
+from this directory with the lane environment sourced, RUST_TREE pointing
+to the Rust checkout and AT_SDKROOT set as in check.sh on macOS. It
+rebuilds the optimized publisher and test drivers, checks the seven
+publisher cases and writes [provider-benchmark.json](provider-benchmark.json).
+The integrated result is too noisy to support adoption.

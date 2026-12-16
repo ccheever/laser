@@ -190,7 +190,99 @@ repeated all three suites against the same stock control and matched
 again. The lane did not change the fixtures or run the PID 1 and
 loopback cases. These results cannot support rung 3 or adoption.
 
-[decision] Keep the three source rows at rung 2. Keep the 15 test and
-helper rows at rung 0 where the complete acceptance path was unavailable
-or belonged to a different group. See coverage.csv for the reason on
-each row. No reviewer was called under this lane's constraints.
+## Reassessment on compiler 3214567e
+
+[observed] Before editing, the full control reran on this pin. It
+reproduced the 316 source checks, the production Lean counts and both
+stock failures. Integrating the current lead graph cleared the earlier
+numeric collision. The 509-file join now approves 16,822 sites and
+retains 9,571 runtime checks. These counts cover the combined graph,
+not just these three source files.
+
+[observed] All unfinished rows were Rust tests or helpers. The native
+image fixtures need the publisher and selection calls, even when the
+build selectors never run. The separate provider builds use original
+Rust modules and a Cargo-resolved test graph. Identical stock and
+linked names are necessary but insufficient. The trace records a
+completed call, then a separate run changes its return and requires
+that precise test to fail. All seven publisher cases and both selection
+cases rejected the change. One admission case exercises both builds,
+giving eight distinct cases.
+
+[observed] The selection-only admission case makes no image publisher
+call. A first attempt to change aim_size_start left the same value in
+place because the publisher's stock control had precedence. Overriding
+that entry exercised the caller's success branch and the unmodified
+assertion refused it. Selection performed the native, style-row and
+required-input decisions. The publisher built the invalid-size message
+and ran the subsequent turn. In the three natural-size cases the K
+owner managed take and flight state. Two accessibility cases used the K
+projection, revision, acknowledgement and posted-input operations. The
+engine, measurement callback, Rust test driver and provider glue still
+participate. The new local fixture functions have no float parameters.
+
+[observed] For schema.rs one nested record holds two independent
+byte loans. An edit loan on a local array carries the previous state
+across 61 ordered revisions. Updates, removals and whole resets occur
+inside K. Rust supplies revisions and expected rows. The fixture checks
+every published source byte and all 18 words in each present style.
+It covers the original single-node workload and makes no claim to
+implement a general scene decoder. A synthetic long removal list
+distinguishes changes to either the stride or the loop bound. Explicit
+offset checks expose stale empty loans. The prior shortcut for empty
+rows was redundant. All 40 changes to the revised K were detected.
+
+[observed] The same mutable-record syntax holds the count and write
+cursor for literal replacements. K counts nonoverlapping occurrences,
+checks the whole output size in u64, then writes the selected matches.
+The original Swift seeds and Icon constructor exercise the real byte
+strings. Adjacent pairs in aaaa caught mutations missed by aaa.
+One million generated texts matched Rust in replace-all, replace-first
+or unique-anchor mode. This tests hook construction only. It cannot
+demonstrate UIKit event delivery. Two branch changes in the ten survey
+records are equivalent. The reasoning is in mutation-survivors.tsv.
+
+[decision] The array edit and bounded replacement loop required no
+language change. The existing Pilot bounds issue remains a compiler
+finding. Neither a private one-row record nor a scratch write cursor
+needs a new shared type. The replay compares byte loans, so there is
+no serialization, sorting or caching in a production adapter. The eight
+prior surveys retain their original pins and input digests. Only the
+new logic used fast Wasm rejection followed by a native fallback.
+The K production library and its measured workloads are unchanged.
+
+[decision] Keep the three production files at rung 2. Count schema at
+rung 2 and the other three fully replayed test modules at rung 1.
+Keep all eleven incomplete files at zero, including the loader helper.
+The simulator and service boundaries are listed in BLOCKERS.md.
+The lane disallows external review and all reviewer seats remain open.
+
+## Integrated publisher cost
+
+[observed] The paired workload is the seven original image cases with
+publisher calls. It omits the selection-only case. Both test binaries
+and both versions of exact-apple-images use rustc -O and identical
+Cargo test dependencies. The K release arm uses the generated owner
+and bindings without the call trace or fault branches. Both binaries
+first passed all seven tests. Each timed process runs them on one
+test thread, including startup and all Rust fixture work. After two
+warmups the order alternates across 21 samples with an extra Rust
+control in every sample. The raw nanoseconds and process peaks are in
+[provider-benchmark.json](provider-benchmark.json).
+
+[observed] The paired median elapsed change was −24.7%. The bootstrap
+95% interval from 5,000 resamples ran from −46.5% to +15.6%. The
+repeated Rust control alone moved +21.2%. Median process peaks were
+42,352,640 bytes for Rust and 42,221,568 for the K overlay. These
+include the engine and test harness. They do not isolate allocation
+inside the store. For the fixture projection the retained state is
+four u32 fields plus the borrowed byte pool. The two-field patch cursor
+operates on caller storage. Neither test-only operation allocates a
+second copy of the pool.
+
+[decision] The measurement is inconclusive. Process scheduling, startup
+and the dev-built dependency graph limit its use. The benchmark is
+specific to the publisher overlay. It cannot establish performance for
+a shipping app or for the unmeasured selection-only case. Keep Rust
+and profile projection and repeated ABI calls separately before any
+adoption decision.

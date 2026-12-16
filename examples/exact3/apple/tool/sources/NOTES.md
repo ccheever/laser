@@ -26,18 +26,20 @@ and at_sources_join take OS bytes. The two step functions use three
 initially zero u32 cells for action, generation and sequence. Follow
 the adapter's provider order and stop on the first refusal.
 
-The lead's combined.build on the 14 landed groups reported LSR0102
-for NumDecimal, NumWidth, num_format_width and num_multiply. Both
-canvas/vendor/num/decimal.lsrk and
-vendor/engine/core_plan/native/vendor/native0.lsrk declare num_multiply.
-Please resolve the duplicate numeric provider in the joined projection.
-The 259-file build of selection, catalogue_inputs and sources succeeded.
-See joined.json for the compiler output and source digest.
+The updated 15-group graph now joins all 509 files, including sources,
+without the former duplicate NumDecimal declaration. See joined.json
+for the release build, source digest and 16,822 of 26,393 Lean approvals.
+The K-only replay also passed with a nonexistent RUST_TREE.
 
-The source test overlay is deliberately local. Retain the stock Swift
-ceiling and vector fixture failures in the crate comparison. The pinned
-apple-images control also repeats the height attribute before projection.
+Please publish the swift group's at_swift_hooks_emit entry for
+emit_image_loader_hooks. It needs AtSwiftHooks with images enabled and
+all other fields defaulted, including both AtImageEvents bits clear.
+Append to the caller's exclusive LoaderHost.swift window and return the
+written length or required capacity. The Rust overlay agrees on the
+10,832 bytes for images/links.rs. Only the image callbacks are ours.
+Keep the Swift ratchet and the two failing fixture constructors intact.
 
-A control using the same writer order with sources omitted reproduced
-the NumDecimal diagnostic. See the without_sources entry in joined.json.
-The K replay passed with RUST_TREE set to a nonexistent path.
+Image publisher and selection replays run in separate scratch builds.
+The test-only image provider is absent from order, so it adds no
+declarations to the combined library. Its source files are checked
+against the publisher before compilation. No shared layout change.
