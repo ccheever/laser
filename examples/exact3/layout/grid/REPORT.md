@@ -204,6 +204,31 @@ categories, 22 validation cases, issue formatting and 2,475 references
 in 337 LLP documents across 74,418 files. It reported zero errors and
 zero unchecked references. The local link check resolved 760 links.
 
+### Clean repeat at 16c6d333ef
+
+The full check passed again in 29 minutes 54 seconds, with all 470
+group files unchanged. The audit matched 4,232 tests on each replay
+build, 65 grid tests, 192 enabled block tests and 2,396 support rows.
+All twelve groups reused 591 verified fixed results. Five sizing
+edits remained pending. No new mutation sweep ran.
+
+The comparison initially found a different hash for place.rs in the
+sizing capture. Each raw hash matched its generated file. The only
+difference in the files was the scratch directory in the third line,
+a compiler command comment. Replacing just that directory with
+`$WORK` in memory gave the same bytes. The placement K input, both
+archives and cells.rs were identical. All other fields matched after
+accounting for reuse counts and placement timing and temporary paths.
+The committed capture retains the original hashes and fresh results.
+
+While the combined run was active, two runs of `npm run check` passed
+budgets, all 22 validation cases and issue formatting, then exited 1
+with `LLP references and metadata: spawnSync python3 ETIMEDOUT` at
+60.02 and 60.01 seconds. A repeat after the combined run also timed
+out at that step after 60.01 seconds. All stages passed separately.
+The reference scan checked 2,475 references across 337 documents and
+reported no errors or unchecked entries.
+
 ### Earlier integration checks
 
 The archived run at 42c0827ad8 finished in 39 minutes 21 seconds.
