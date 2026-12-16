@@ -699,3 +699,10 @@ faults.lsrk and oracle/adapter/fault_packet.rs copies still match
 their owner byte for byte. Its README retains payloads in Rust slots.
 Keep that seam open in NEEDS.md and use the unchanged provider for
 table selection and resolution until the decoded rows are available.
+
+## Migration list
+
+See [release/research.md](release/research.md) for all 48 commands,
+the controls and mutation rerun. The new storage interval belongs
+to the command. WorkspacePolicy and CompileSession remain with
+contract. The inventory regression persists outside the file walk.

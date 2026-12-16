@@ -198,6 +198,15 @@ On 3214567e the combined check passed 7,148 tests per arm,
 53,398 Wasm calls, 13 layout cases and 28 shared tests.
 Native approved 6,918 checks and retained 3,902.
 Wasm approved 6,918 and retained 3,902.
+Migration names now live in K between list and read. All 48
+comparisons agreed. Both controls changed the six relevant results.
+The sweeps rejected 37 shared and three client mutations after adding
+zero-capacity loans to the Wasm driver. The combined snapshot preceded
+those extra checks. The walk is unresolved and inventory regresses.
+On 3214567e the combined check passed 7,148 tests per arm,
+53,521 Wasm calls, 13 layout cases and 30 shared tests.
+Native approved 6,921 checks and retained 3,909.
+Wasm approved 6,921 and retained 3,909.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

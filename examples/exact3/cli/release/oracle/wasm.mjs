@@ -183,6 +183,43 @@ for(const [kind,label,...args] of JSON.parse(fs.readFileSync('symbols.json'))){
     }
 }
 for(const [label,inventory,prior,root,trace,expected] of JSON.parse(fs.readFileSync('migration.json'))){
+    const files=at(10),span=at(11)
+    const paths=trace.slice(1).filter((row,i)=>trace[i][7]===4).map(row=>Buffer.from(row[4]))
+    const slots=slice(6,paths.length)
+    call(k.laser_xcli_files_begin(files))
+    assert.equal(mem.readBigUInt64LE(files),0n)
+    // Both stores may be exactly full, including the initial zero
+    // capacity used by the adapter. Neither retry can change state.
+    for(const [count,capacity] of [[1,0],[0,1],[0,0]]){
+        call(k.laser_xcli_files_push(files,slice(6,count),slice(7,capacity),loan(8,'p'),base+128))
+        assert.equal(mem[base+128],0)
+        assert.equal(mem.readBigUInt64LE(files),0n)
+    }
+    slice(6,paths.length)
+    let used=0
+    for (const [j,name] of paths.entries()){
+        const next=used+name.length
+        if (name.length){
+            call(k.laser_xcli_files_push(files,slots,slice(7,next-1),loan(8,name),base+128))
+            assert.equal(mem[base+128],0)
+            assert.equal(mem.readUInt32LE(files),j)
+            assert.equal(mem.readUInt32LE(files+4),used)
+        }
+        call(k.laser_xcli_files_push(files,slots,slice(7,next),loan(8,name),base+128))
+        assert.equal(mem[base+128],1)
+        assert.equal(mem.readUInt32LE(files),j+1)
+        assert.equal(mem.readUInt32LE(files+4),next)
+        used=next
+    }
+    assert.equal(mem.readUInt32LE(files),trace.at(-1)[2])
+    for(let j=paths.length;j>=0;--j){
+        call(k.laser_xcli_files_select(files,slots,j,span))
+        assert.equal(mem[span+8],Number(j<paths.length))
+        if(j<paths.length){
+            const a=mem.readUInt32LE(span),b=mem.readUInt32LE(span+4)
+            assert.deepEqual(mem.subarray(at(7)+a,at(7)+b),paths[j])
+        }
+    }
     const st=mem.subarray(at(4),at(4)+32)
     st.fill(0)
     for(const [words,reply,listed,truncated,file,source,data,op] of trace){

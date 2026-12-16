@@ -174,3 +174,10 @@ release/stderr.lsrk maps the builder's byte loan to the diagnostic
 tail for the terminal step 17. Use xcli_android_stderr in place
 of the String::from_utf8_lossy, reverse, take, collect and join
 sequence in build_android. Preserve the actual child status.
+
+For release.rs (1,156), import shared/migration_files.lsrk.
+release/files.lsrk exposes begin, push and select operations for
+the list returned from WorkspacePolicy. Transfer each path into
+K at completion of request 3. Request 4 uses the current index to
+borrow the K-selected path. Do not retain a Vec of path strings
+between the two requests.

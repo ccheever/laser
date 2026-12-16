@@ -54,7 +54,8 @@ if mode!='bench':
         '--wasm-export','laser_xcli_build_sdk','--wasm-export','laser_xcli_setup_probe','--wasm-export','laser_xcli_signing_unavailable',
         '--wasm-export','laser_xcli_push_receipt','--wasm-export','laser_xcli_push_pair',
         '--wasm-export','laser_xcli_push','--wasm-export','laser_xcli_symbolicate',
-        '--wasm-export','laser_xcli_symbols','--wasm-export','laser_xcli_migrate','--json'))
+        '--wasm-export','laser_xcli_files_begin','--wasm-export','laser_xcli_files_push',
+        '--wasm-export','laser_xcli_files_select','--wasm-export','laser_xcli_symbols','--wasm-export','laser_xcli_migrate','--json'))
     assert data['ok'] and data['verification_mode']=='lean4'
     report['wasm32']=dict(approved=data['lean_approved'],residual=data['lean_total']-data['lean_approved'],
         calls=int(run.run('node',oracle/'wasm.mjs')))
@@ -85,6 +86,7 @@ if mode in ('all','bench'):
     if mode=="all": pushes.controls(run,oracle,w)
     symbols.compare(run,oracle,w)
     migrations.compare(run,oracle,w)
+    if mode=="all": migrations.controls(run,oracle,w)
 if mode=='bench':
     from timing import measure
     measure(w,oracle,report)
@@ -97,7 +99,7 @@ if mode=='bench':
     measure(w,oracle,report,('flags','provider'),'update-timing.json')
     measure(w,oracle,report,('revision','route','answer'),'why-timing.json')
     measure(w,oracle,report,('signing','setup'),'setup-timing.json')
-    measure(w,oracle,report,('inventory','walk'),'migration-timing.json')
+    measure(w,oracle,report,('inventory','walk'),'files-timing.json')
     measure(w,oracle,report,('resolve','symbolicate'),'symbols-timing.json')
     measure(w,oracle,report,('profile','receipts'),'push-timing.json')
 if mode=='all':

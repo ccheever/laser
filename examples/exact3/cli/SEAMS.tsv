@@ -12,7 +12,7 @@ release::sign_bundle	callback	cli/src/ops/release.rs	1156	adopted
 release::android_staging	object	cli/src/ops/release.rs	1156	adopted
 release::builder_stderr	storage	cli/src/ops/release.rs	1156	adopted
 release::fault_and_archive	payload	cli/src/ops/release.rs	1156	open
-release::migration_files	storage	cli/src/ops/release.rs	1156	open
+release::migration_files	storage	cli/src/ops/release.rs	1156	adopted
 check_admit::Sites	map	cli/src/ops/check_admit.rs,cli/src/ops/check.rs	843	open
 check_admit::guidance_for	callback	cli/src/ops/check_admit.rs,cli/src/ops/check.rs	843	open
 fix::model::File	payload	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	open

@@ -126,5 +126,21 @@
       "approved": 36,
       "residual": 3
     }
+  },
+  "migration_files_tests": {
+    "tests": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 18,
+      "residual": 11
+    },
+    "wasm32": {
+      "approved": 18,
+      "residual": 11
+    }
   }
 }

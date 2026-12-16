@@ -617,3 +617,33 @@ in the integrated pass. Parity is unresolved. Keep shipping Rust.
 The shared sweep rejected all 40 sampled changes. The client
 sweep rejected all seven possible changes with the release Wasm
 driver, including calls with no scratch space.
+
+## Migration file storage
+
+[observed] On 3214567e all [48 command comparisons](files-comparison.json)
+matched the shipping handler, including the mixed walk and the file
+that could not be decoded. Six commands exercised indexed selection.
+Skipping it or substituting another path changed all six results.
+All 37 possible changes in the shared store were refused. The first
+client sweep caught one of three. The other two excluded full stores
+from the precondition. Tests now include zero remaining space in each
+store independently and together. The rerun rejected all three.
+
+[ergonomics] Binding a short mutable store slice to a local kept its
+exclusive loan to the end of the block. LSR1003 rejected reuse for
+the retry and prefix check. Passing the window in the call shortened
+the loan. The real adapter retains the returned offsets across host
+calls. A contiguous byte region limits aggregate path capacity to
+the u32 ABI. Check this bound before shipment on large workspaces.
+
+[performance] The [18 balanced triples](oracle/files-timing.json)
+include stock CLI handler dispatch. The walk (48 calls) took 171.391
+and 162.449 ms at the median, with max RSS of 14,106,624 and 14,073,856
+bytes for Rust and the adapter. The median paired change was −10.15%
+(95% bootstrap interval −29.75% to +1.94%). Rust against itself moved
+−14.24% (−24.87% to +6.71%). The other 2,304 inventory and general
+requests took 6.401 and 27.100 ms, with RSS of 8,994,816 and 8,863,744
+bytes. Their paired change was +319.75% (+230.39% to +402.59%).
+Rust against itself moved −8.74% (−22.69% to +0.25%). These latter
+commands never walk a project. Measure packet construction separately
+when optimizing the full CLI. Keep Rust.

@@ -59,3 +59,7 @@ quote and packet functions and executes the optimized Wasm ABI.
 The builder_stderr_tests.lsrk importer exercises byte boundaries,
 empty lines, CRLF, truncation and short destinations. Run the client
 sweep against ./release/check.sh sample at the CLI root.
+
+Use migration_files_tests.lsrk for append and lookup. Run
+./release/check.sh sample at the CLI root for the Wasm client.
+Both zero-capacity and exact-capacity loans are legal.

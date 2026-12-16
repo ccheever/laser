@@ -17,7 +17,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 11818.095,
+        "elapsed_ms": 10446.531,
         "test_report_version": 2,
         "entry_errors": 0,
         "entries": [
@@ -47,7 +47,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 30301.14,
+        "elapsed_ms": 29375.454,
         "test_report_version": 2,
         "entry_errors": 0,
         "entries": [
@@ -77,7 +77,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 23396.481,
+        "elapsed_ms": 19346.283,
         "test_report_version": 2,
         "entry_errors": 0,
         "entries": [
@@ -107,7 +107,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 85631.704,
+        "elapsed_ms": 100891.279,
         "test_report_version": 2,
         "entry_errors": 0,
         "entries": [
@@ -137,7 +137,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 28789.611,
+        "elapsed_ms": 33945.78,
         "test_report_version": 2,
         "entry_errors": 0,
         "entries": [
@@ -149,9 +149,9 @@
         ]
       },
       "wasm32": {
-        "approved": 5772,
-        "residual": 3260,
-        "calls": 20258
+        "approved": 5775,
+        "residual": 3267,
+        "calls": 20381
       }
     },
     "manual": {
@@ -167,7 +167,7 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 6449.04,
+        "elapsed_ms": 6850.894,
         "test_report_version": 2,
         "entry_errors": 0,
         "entries": [
@@ -321,20 +321,22 @@
       "release/sign.lsrk",
       "release/android.lsrk",
       "release/stderr.lsrk",
+      "release/files.lsrk",
       "shared/admission_context.lsrk",
       "shared/admission_ranges.lsrk",
       "shared/android_staging.lsrk",
       "shared/build_options.lsrk",
       "shared/builder_stderr.lsrk",
       "shared/host_pack.lsrk",
+      "shared/migration_files.lsrk",
       "shared/receipt.lsrk",
       "shared/sign_bundle.lsrk",
       "shared/step_output.lsrk"
     ],
     "pending": [],
     "native": {
-      "approved": 6918,
-      "residual": 3902,
+      "approved": 6921,
+      "residual": 3909,
       "command": [
         "$LASER",
         "build",
@@ -349,8 +351,8 @@
       ]
     },
     "wasm32": {
-      "approved": 6918,
-      "residual": 3902,
+      "approved": 6921,
+      "residual": 3909,
       "command": [
         "$LASER",
         "build",
@@ -495,6 +497,22 @@
       "wasm32": {
         "approved": 36,
         "residual": 3
+      }
+    },
+    "migration_files_tests": {
+      "tests": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native": {
+        "approved": 18,
+        "residual": 11
+      },
+      "wasm32": {
+        "approved": 18,
+        "residual": 11
       }
     }
   }

@@ -138,3 +138,14 @@ its final newline. It covers the last 18 lines or the entire stream
 when shorter. Decode that interval with loss replacement and pass it
 to xcli_stderr_join(text:,edit dst:). This removes internal CRs
 paired with LF and returns the byte length, or −1 on a short loan.
+
+## shared/migration_files.lsrk
+
+XcliMigrationFiles holds count and used as u32. XcliMigrationFile
+holds first, end (u32) and found (bool). Start a list with
+xcli_migration_empty. Call xcli_migration_add(edit files:,edit ends:,
+edit store:,name:) on the length and byte loans. Their capacities
+must cover the current prefix. False means no change. Grow and retry
+the same input. xcli_migration_at(files:,ends:,index:) returns the
+half-open byte interval for that zero-based index. Absent and empty
+entries have distinct results. Retain both loans for the walk.

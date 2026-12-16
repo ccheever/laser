@@ -209,3 +209,12 @@ original bytes, locates the selected suffix, applies the same UTF-8
 repair used by catalog and removes CR only when followed by LF.
 stderr_cases.py extracts the shipping Rust expression verbatim apart
 from its byte argument. The generated run includes malformed UTF-8.
+
+## Migration file list
+
+files.lsrk stores the policy's ordered names in one byte buffer
+with a column of exclusive ends. Retry short appends before the
+directory reader releases the incoming path. The policy retains
+filesystem authority. K owns the names after the listing ends.
+Each walk uses its own buffers. The current ABI has a u32 limit
+on the combined path bytes.
