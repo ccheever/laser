@@ -1,10 +1,11 @@
+from "gm_owners.lsrk" import gm_layer_raw
 from "gm_view.lsrk" import gm_surfaces_window
-from "shared.lsrk" import GmSession, GmObject, GmSnapshotSink, GmPending
-from "rows.lsrk" import GmWindowSize, GmPaced, GmExecutorSlot, GmPresentationLog
+from "shared.lsrk" import GmLayer, GmSession, GmObject, GmSnapshotSink, GmPending
+from "rows.lsrk" import GmDeviceThread, GmWindowSize, GmPaced, GmExecutorSlot, GmPresentationLog
 from "gm_objects.lsrk" import gm_object_resolve, gm_object_write, gm_object_read
 from "gm_callbacks.lsrk" import GmSignal, gm_signal_open, gm_signal_finish
 from "gm_surface.lsrk" import gm_surface_drawable
-from "gm_surfaces.lsrk" import gm_surfaces_evict, gm_surfaces_unseen
+from "gm_surfaces.lsrk" import gm_surfaces_release, gm_surfaces_claim, gm_surfaces_evict, gm_surfaces_unseen
 from "arena_ops.lsrk" import gm_pending_append, gm_pending_get
 
 // The two map owners lend at most one candidate each. The descriptor
@@ -114,3 +115,29 @@ pub fn gm_surfaces_failure(row: GmWindowSize) -> u32:
 @export_abi
 pub fn gm_surfaces_session(session: GmSession) -> u32:
 	return gm_surfaces_unseen(present: session.present!=0,console: session.on_console!=0,asleep: session.asleep!=0)
+
+// One TLS loan, addressed as 1 on the calling thread. Rc prevents moving
+// the reservation to another thread. Only publish the row after admission.
+@export_abi
+pub fn gm_surfaces_reserve(edit owner: GmDeviceThread, edit counts: Slice[u64], host, main, release: bool) -> u32:
+	requires counts.len==2
+	if release:
+		if owner.thread!=1 or counts[0]==0: return 3
+		let code=gm_surfaces_claim(edit state: counts,host: owner.host!=0,main:,release: true)
+		owner.thread=0
+		owner.host=0
+		return code
+	if owner.thread!=0: return 3
+	let result=gm_surfaces_claim(edit state: counts,host:,main:,release: false)
+	if result==0:
+		owner.thread=1
+		owner.host=0
+		if host: owner.host=1
+	return result
+
+// This call borrows the installed layer. The native owner releases the
+// actual retain on drop. A refused release returns the untouched handle.
+@export_abi
+pub fn gm_surfaces_release_view(layer: GmLayer, main: bool) -> bool:
+	if layer.hosted!=1: return false
+	return gm_surfaces_release(main:) and gm_layer_raw(layer:,main:)!=0

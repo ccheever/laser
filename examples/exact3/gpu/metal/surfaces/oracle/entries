@@ -36,8 +36,8 @@ window.attach_window surface::drive
 window.acquire_drawable surface::drive
 window.holds_drawable gm_surfaces_holds
 host.new surface::drive
-host.release gm_surfaces_release
-host.reservation gm_surfaces_claim
+host.release gm_surfaces_release_view
+host.reservation gm_surfaces_reserve
 host.claim Self::reservation
 host.drop Self::reservation
 host.attach_host_layer gm_surfaces_host

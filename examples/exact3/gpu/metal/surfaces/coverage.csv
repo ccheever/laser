@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/metal/src/surface.rs,744,src,partial,1,gm_surface_slots.lsrk gm_surfaces.lsrk gm_view.lsrk ../shared/gm_layers.lsrk ../shared/gm_surface.lsrk,K owns mutable surface configuration and drawable selection and mismatch state. K orders claim and resize and presentation registration and rollback. K selects staged descriptors and routes recorded presentations. Rust keeps retains and locks and SDK writes. Joined recheck pending.
 gpu/metal/src/window.rs,324,src,partial,1,gm_surface_slots.lsrk gm_surfaces.lsrk gm_view.lsrk,K owns GmWindowSize transitions and ranks unseen causes and drives attachment and acquire. Joined recheck pending. Rust owns AppKit and weak queue handoff.
-gpu/metal/src/host.rs,174,src,partial,3,gm_surfaces.lsrk gm_view.lsrk,K owns thread reservation and release policy and checks adapter identity. Rust supplies TLS and Rc and layer retains.
+gpu/metal/src/host.rs,174,src,partial,1,gm_surface_slots.lsrk gm_surfaces.lsrk gm_view.lsrk,K owns thread reservation and release policy and checks adapter identity. Rust supplies TLS and Rc and layer retains. Joined recheck pending.
 gpu/metal/src/window_change_tests.rs,429,test,replayed,3,gm_surfaces.lsrk gm_view.lsrk ../shared/gm_surface.lsrk,All nine cases through the joined overlay including the ignored measurement by name.
 gpu/metal/src/window_tests.rs,396,test,replayed,3,gm_surfaces.lsrk gm_view.lsrk ../shared/gm_surface.lsrk,All nine cases through the joined overlay including conversion and session refusal seeds.
 gpu/metal/tests/surface.rs,454,test,replayed,3,gm_surfaces.lsrk gm_view.lsrk ../shared/gm_surface.lsrk,All six upstream surface cases through the joined overlay.

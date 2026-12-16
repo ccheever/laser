@@ -1,7 +1,7 @@
-from "arena_ops.lsrk" import gm_window_size_append, gm_window_size_exchange, gm_window_size_get, gm_session_append, gm_session_get, gm_session_exchange
-from "gm_surface_slots.lsrk" import gm_surfaces_issue, gm_surfaces_complete, gm_surfaces_failure, gm_surfaces_session, gm_surfaces_texture, gm_surfaces_pick, gm_surfaces_stop_at, gm_surfaces_enable, gm_surfaces_listen, gm_surfaces_deliver, gm_surfaces_log
-from "shared.lsrk" import GmSession, GmObject, GmSnapshotSink, GmPending
-from "rows.lsrk" import GmWindowSize, GmPaced, GmExecutorSlot, GmPresentationLog
+from "arena_ops.lsrk" import gm_host_layer_append, gm_host_layer_get, gm_host_layer_exchange, gm_device_thread_append, gm_device_thread_get, gm_device_thread_exchange, gm_window_size_append, gm_window_size_exchange, gm_window_size_get, gm_session_append, gm_session_get, gm_session_exchange
+from "gm_surface_slots.lsrk" import gm_surfaces_release_view, gm_surfaces_reserve, gm_surfaces_issue, gm_surfaces_complete, gm_surfaces_failure, gm_surfaces_session, gm_surfaces_texture, gm_surfaces_pick, gm_surfaces_stop_at, gm_surfaces_enable, gm_surfaces_listen, gm_surfaces_deliver, gm_surfaces_log
+from "shared.lsrk" import GmLayer, GmSession, GmObject, GmSnapshotSink, GmPending
+from "rows.lsrk" import GmDeviceThread, GmWindowSize, GmPaced, GmExecutorSlot, GmPresentationLog
 from "gm_callbacks.lsrk" import GmSignal
 
 pub fn test_gm_surfaces_texture_loan() -> bool:
@@ -98,3 +98,41 @@ pub fn test_gm_surfaces_session_rows() -> bool:
 	s.asleep=0
 	let old=gm_session_exchange(edit rows:,at: 0,value: s)
 	return gm_surfaces_session(old)==1 and gm_surfaces_session(s)==0
+
+pub fn test_gm_surfaces_reservation() -> bool:
+	facets fuel
+	var counts: FixedArray[u64,2]=fixed_new()
+	var rows: Arena[GmDeviceThread]=arena_new(0)
+	var row=GmDeviceThread(host: 0,thread: 0)
+	if not gm_device_thread_append(edit rows:,value: row): return false
+	if gm_surfaces_reserve(edit owner: row,edit counts: counts.as_mut_slice(),host: true,main: true,release: false)!=2: return false
+	if row.thread!=0 or counts[0]!=0: return false
+	for i in 0..<2:
+		let host=i==1
+		if gm_surfaces_reserve(edit owner: row,edit counts: counts.as_mut_slice(),host:,main: false,release: false)!=0: return false
+		if row.host!=i or row.thread!=1 or counts[0]!=1 or counts[1]!=as_u64(i): return false
+		if gm_surfaces_reserve(edit owner: row,edit counts: counts.as_mut_slice(),host:,main: false,release: false)!=3: return false
+		var other=gm_device_thread_get(rows:,at: 0)
+		if gm_surfaces_reserve(edit owner: other,edit counts: counts.as_mut_slice(),host: true,main: false,release: false)!=1: return false
+		if other.thread!=0 or counts[0]!=1: return false
+		if gm_surfaces_reserve(edit owner: row,edit counts: counts.as_mut_slice(),host:,main: false,release: true)!=0: return false
+		if row.thread!=0 or row.host!=0 or counts[0]!=0 or counts[1]!=0: return false
+		if gm_surfaces_reserve(edit owner: row,edit counts: counts.as_mut_slice(),host:,main: false,release: true)!=3: return false
+	row.thread=1
+	if gm_surfaces_reserve(edit owner: row,edit counts: counts.as_mut_slice(),host: false,main: false,release: true)!=3: return false
+	let prior=gm_device_thread_exchange(edit rows:,at: 0,value: row)
+	return prior.thread==0
+
+pub fn test_gm_surfaces_view_release() -> bool:
+	facets fuel
+	var rows: Arena[GmLayer]=arena_new(0)
+	var view=GmLayer(layer: 7,device: 1,adapter: 1,hosted: 1,claim: 0)
+	if not gm_host_layer_append(edit rows:,value: view): return false
+	if gm_surfaces_release_view(layer: view,main: false): return false
+	if not gm_surfaces_release_view(layer: gm_host_layer_get(rows:,at: 0),main: true): return false
+	view.hosted=0
+	if gm_surfaces_release_view(layer: view,main: true): return false
+	view.hosted=1
+	view.layer=0
+	let prior=gm_host_layer_exchange(edit rows:,at: 0,value: view)
+	return prior.layer==7 and not gm_surfaces_release_view(layer: view,main: true)

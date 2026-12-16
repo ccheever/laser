@@ -8,8 +8,8 @@ def overlay(tree):
     replace(device,"layers: BTreeMap<SurfaceId, MetalSurface>,","layers: Layers,")
     replace(device,"layers: BTreeMap::new(),","layers: Layers::default(),")
     device.write_text(device.read_text()+binding("layers")+Path("shared/adapter/layers.rs").read_text())
-    section(root/"host.rs","impl DeviceThread {","impl MetalDevice {",
-            binding("surfaces")+Path("surfaces/oracle/adapter/host.rs").read_text())
+    section(root/"host.rs","thread_local! {","impl MetalDevice {",
+            binding("surfaces")+binding("surface_slots")+Path("surfaces/oracle/adapter/host.rs").read_text())
     section(root/"window.rs", "    pub fn unseen(self)", "impl MetalDevice {", """
     pub fn unseen(self) -> Option<&'static str> {
         let session=gm_surface_slots::GmSession{present:self.present as u32,on_console:self.on_console as u32,asleep:self.asleep as u32};
@@ -25,7 +25,10 @@ def overlay(tree):
 """+binding("surfaces"))
     host=root/"host.rs"
     replace(host,"if MainThreadMarker::new().is_none() {",
-            "if !gm_surfaces::gm_surfaces_release(MainThreadMarker::new().is_some()).unwrap() {")
+            """let layer=gm_surface_slots::GmLayer {
+            layer:self.layer.pointer().as_ptr() as u64,hosted:self.layer.hosted() as u32,..Default::default()
+        };
+        if !gm_surface_slots::gm_surfaces_release_view(&layer,MainThreadMarker::new().is_some()).unwrap() {""")
     for session,anchor,code in [("true","!self.thread.host",1),("false","self.adapter != host.adapter",2)]:
         replace(host,"if "+anchor+" {",f"""if gm_surfaces::gm_surfaces_host({session}, self.thread.host,
             self.adapter.backend, self.adapter.vendor, self.adapter.device,
@@ -146,7 +149,7 @@ def bypass(tree,cargo,run):
         ("surface.rs","        let hosted=s.layer.hosted();","        return Ok(());","surface","layer_presents_on_the_frame_command_buffer"),
         ("surface.rs","        gm_surface::gm_surface_missing","        return true;","surface","unrelated_writes_and_known_missing_drawables_take_no_snapshot")
     ])+controls(tree,cargo,run,"surfaces",[
-        ("host.rs","        match Self::reservation(host, false)",'        return Err("skip claim".into());',"lib","another_host_device_is_refused_before_claiming_its_layer"),
+        ("host.rs","        match Self::reservation(&mut owner,host,false)",'        return Err("skip claim".into());',"lib","another_host_device_is_refused_before_claiming_its_layer"),
         ("window.rs","        match gm_surface_slots::gm_surfaces_session", "        return None;","lib","a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not"),
         ("surface.rs","        if !gm_surfaces::gm_surfaces_extent",'        return Err("skip extent".into());',"surface","layer_presents_on_the_frame_command_buffer"),
         ("surface.rs","        if !gm_surfaces::gm_surfaces_present","        return Ok(());","surface","scaled_present_preserves_layer_drawable_size_and_refuses_oversized"),

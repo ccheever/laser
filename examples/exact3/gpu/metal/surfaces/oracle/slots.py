@@ -3,7 +3,7 @@ import os, json, shutil, subprocess, re, sys
 from pathlib import Path
 sys.path.insert(0,str(Path('../oracle').resolve()))
 from test_report import completed
-providers=['../shared.lsrk','../resources/gm_resources.lsrk','../native/native_host.lsrk','../native/native_present.lsrk',
+providers=['../shared.lsrk','../resources/gm_resources.lsrk','../native/native_encoding.lsrk','../shared/gm_owners.lsrk','../native/native_host.lsrk','../native/native_present.lsrk',
            *['../shared/'+name+'.lsrk' for name in ['gm_callbacks','gm_objects','gm_directory','gm_surface','rows','arena_ops']],
            'gm_surfaces.lsrk','gm_view.lsrk','gm_surface_slots.lsrk']
 def main(mode):

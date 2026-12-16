@@ -191,3 +191,12 @@ diagnostic, with weak ownership and synchronization on the native side.
 The single-use transition refuses both callbacks after cancellation and
 a second completion after delivery. Two new K cases exercise those
 paths and GmSession classification on all three arms.
+
+After both the window and host edits, separate rebuilds of the joined
+native and Wasm graphs passed. Each native library and surface run passed
+135 tests with one ignored, plus the snapshot check. The host owner
+records its live thread loan and rejects duplicate claim or release
+before changing the count. Its release check borrows GmLayer without
+moving the native retain. The nine K tests include the arena operations
+for session, window size, thread and layer displacement. The actual
+cross-thread owners use typed records and retain no K arena across a call.

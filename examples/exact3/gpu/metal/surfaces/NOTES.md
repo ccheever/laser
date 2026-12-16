@@ -67,3 +67,17 @@ cannot keep the Rust target or the SDK layer alive. Likewise the
 GmLayer.hosted flag is true for both pre-existing and newly installed
 layers. A window owner needs a separate installed flag for removal.
 The AppKit and CoreGraphics projections still belong to native.
+
+### host.rs after the shared handoff
+
+GmDeviceThread now owns admission and release. Its thread token is 1
+within the current thread's TLS loan and zero after release. The single
+TLS cell lends the device count and exclusivity together. The immutable
+bool projection is still needed by lib.rs recovery. To remove it, have
+recovery consume the shared host flag instead of reading thread.host.
+HostLayer lends the GmLayer token for release on main. The host unit
+fixture constructs HostLayer by its three Rust fields and mutates one
+adapter identity word directly. GmLayer.adapter is a single token.
+It needs a backed three-word identity loan and a retain table for both
+the device and the installed view across Rc and clone/drop operations.
+The public fields and the thread restriction still require native Rust.
