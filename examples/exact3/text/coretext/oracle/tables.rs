@@ -168,6 +168,20 @@ fn tables() -> Vec<(u32, Vec<u8>)> {
             l.push((tag,layout(context+1,&[2,14,20,20,20,1,offset,1,1,45,1,45,1,1,0])));
         }
     }
+    // A1. Version 0 accepts flags in the low byte only.
+    for cov in [0, 1, 255, 256, 257, 512] {
+        l.push((1, words(&[0, 1, 0, 14, cov, 0, 0, 0, 0])));
+    }
+    // A2. Even coverage beyond the last pair set must be well formed.
+    for (first, last) in [(50, 40), (41, 40), (40, 40), (39, 40), (0, 65535)] {
+        l.push((2, layout(2, &[1, 10, 0, 0, 0, 2, 1, first, last, 0])));
+    }
+    // A4. The first row is the only row. A nonzero class-zero
+    // adjustment is unsafe, even with no explicit class memberships.
+    for adjustment in [0, 1, 65535] {
+        l.push((2, layout(2, &[2, 18, 1, 0, 24, 32, 1, 1, adjustment,
+                                1, 1, 45, 1, 45, 1, 0, 1, 3, 1, 0])));
+    }
     l
 }
 
@@ -320,6 +334,24 @@ fn main() {
             cmap(&d,cp,Some(&mut cv));
             cases+=1;
         }
+    }
+    // A6. At U+001F the audit group wraps to glyph 4. Cover
+    // max, zero, one, and both glyph-width boundaries as well.
+    for gid in [0xffffffe0u32, 0xffffffe1, 0xffffffe2, 0xffffffe5, 65504, 65505] {
+        let d = words(&[0, 1, 0, 4, 0, 12, 12, 0, 0, 0, 0, 0, 0, 1,
+                        0, 0, 65535, 65535, (gid >> 16) as u16, gid as u16]);
+        for cp in [31, 32, 33] {
+            cmap(&d, cp, Some(&mut cv));
+            cases += 1;
+        }
+    }
+    // A8. idRangeOffset points immediately beyond the record.
+    // Check a missing word, one byte, then a full glyph at each extreme.
+    for suffix in [&[][..], &[255], &[0,0], &[0,1], &[255,255]] {
+        let mut d = words(&[0, 1, 0, 4, 0, 12, 4, 26, 0, 2, 0, 0, 0, 32, 0, 32, 2, 2]);
+        d.extend_from_slice(suffix);
+        cmap(&d, 32, Some(&mut cv));
+        cases += 1;
     }
     fs::write("cmap.bin", cv).unwrap();
     println!("table_vectors {} cmap_vectors {}", rows.len(), cases);

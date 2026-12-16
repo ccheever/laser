@@ -34,6 +34,18 @@ seeds = [
     ('word_cache','ct_batch test_ct_cache_limits','text.len>4096','text.len>=4096'),
     ('word_cache','ct_edges test_ct_cache_limits','g[end-8]==g[end-4]','g[end-8]!=g[end-4]'),
     ('typesetter','ct_wrap ct_compare_styles test_ct_styles','if s[1]==2: return 4','if s[1]==2: return 5'),
+    # Round 2 in audit order. Run all eleven even on a K-only checkout.
+    ('tables','ct_kern ct_analyze ct_compare_tables test_ct_tables','(cov>>8)!=0','(cov>>9)!=0'),
+    ('tables','ct_explicit ct_sub ct_layout ct_analyze ct_compare_tables test_ct_tables',' or left>last',''),
+    ('tables','ct_layout ct_analyze ct_compare_tables test_ct_tables','(flags&2)','(flags&4)'),
+    ('tables','ct_matrix ct_sub ct_layout ct_analyze ct_compare_tables test_ct_tables','for r in 0..<rows','for r in 1..<rows'),
+    ('certify','ct_face_finish test_ct_face_identities','cp: 32)\n\t\thy=ct_gid(d: cmap, cp: 45)','cp: 45)\n\t\thy=ct_gid(d: cmap, cp: 32)'),
+    ('cmap','ct_fmt12 ct_lookup ct_gid ct_ascii ct_compare_map test_ct_cmap','(glyph+(low-start))&0xffffffff','(glyph+(low-start))'),
+    ('tables','ct_class ct_matrix ct_sub ct_layout ct_analyze ct_compare_tables test_ct_tables','target>=n','target>n'),
+    ('cmap','ct_fmt4 ct_lookup ct_gid ct_ascii ct_compare_map test_ct_cmap','g>65535','g>65536'),
+    ('certify','ct_neighbor test_ct_neighbor_guards','x<=0x482','x<=0x483'),
+    ('certify','ct_proof test_ct_hyphen_identity','a[6146]==as_u64(prev) and ',''),
+    ('certify','ct_overhang test_ct_overhang_threshold','x< -0.001','x<= -0.001'),
 ]
 result=[]
 for i,(file,path,old,new) in enumerate(seeds):
