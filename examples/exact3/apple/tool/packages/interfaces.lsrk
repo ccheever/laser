@@ -112,6 +112,7 @@ fn at_packages_copy_all(log: Slice[u8], edit job: AtPackagesCopy, edit req: Slic
 @export_abi
 pub fn at_packages_interfaces(generation: u64, log: Slice[u8], edit req: Slice[u64], edit dst: Slice[u8]) -> i64:
 	facets fuel
+	if req.len==16: return at_packages_stream(generation:, data: log, edit r: req, edit dst:)
 	if req.len<8: return AT_PACKAGES_INVALID
 	var job=AtPackagesCopy(generation:, seq: 0, p: 0, status: 0, errno: 0, raw: 0, data: 0, saved: MS_NONE, module: 0, required: 0)
 	let done=at_packages_copy_all(log:, edit job:, edit req:, edit dst:)
@@ -131,3 +132,100 @@ pub fn at_packages_interfaces(generation: u64, log: Slice[u8], edit req: Slice[u
 		if job.module==1: return at_packages_parts(a: b"read ExactAppModules.swiftinterface: ", b: text, c: b"", edit dst:)
 		return at_packages_parts(a: b"read ExactRegistration.swiftinterface: ", b: text, c: b"", edit dst:)
 	return at_packages_parts(a: text, b: b"", c: b"", edit dst:)
+
+// Streaming ABI. r[0..8] is the outgoing effect. The caller echoes its
+// sequence in 8 and returns raw count and errno in 9 and 10. Slots 11..15
+// hold module, pass, offset, source length and a sticky difference bit.
+// Request 4 retains a source chunk, request 5 releases the completed body.
+fn at_packages_stream(generation: u64, data: Slice[u8], edit r: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if r[0]!=generation or r[1]!=r[8] or r[11]>2 or r[12]>2: return AT_PACKAGES_INVALID
+	let op=r[2]
+	let raw=r[9]
+	let err=r[10]
+	let pass=r[12]
+	var next: u64=0
+	var failed=false
+	r[4]=0
+	if op==0:
+		if r[1]!=0: return AT_PACKAGES_INVALID
+		next=6
+	else if op==6:
+		if err!=0: failed=true
+		else: next=2
+	else if op==2:
+		if err!=0:
+			if pass==1:
+				r[12]=2
+				next=2
+			else: failed=true
+		else:
+			if raw!=1: return AT_PACKAGES_INVALID
+			next=8
+			if pass==2:
+				next=13
+				if r[14]==0: next=3
+	else if op==8 or op==13:
+		if err==4: next=op
+		else if err!=0:
+			if pass==1:
+				r[15]=1
+				next=3
+			else: failed=true
+		else:
+			if raw>r[6] or raw>16384: return AT_PACKAGES_INVALID
+			if op==8:
+				let n=as_u32(raw)
+				if data.len<n: return AT_PACKAGES_INVALID
+				if pass==0:
+					if data.len!=n: return AT_PACKAGES_INVALID
+					r[4]=4
+					r[14]+=raw
+				else if data.len!=2*n or not data.eq_at(0,data.tail(n)):
+					r[15]=1
+				r[13]+=raw
+				next=8
+				if raw==0: next=3
+			else:
+				if raw==0 or r[13]>r[14] or raw>r[14]-r[13]: return AT_PACKAGES_INVALID
+				r[13]+=raw
+				next=13
+				if r[13]==r[14]: next=3
+	else if op==3:
+		next=2
+		if pass==0: r[12]=1
+		else if pass==1 and (r[15]!=0 or r[13]!=r[14]): r[12]=2
+		else:
+			r[4]=5
+			r[11]+=1
+			r[12]=0
+			r[14]=0
+			r[15]=0
+			if r[11]==3: next=0
+		r[13]=0
+	else: return AT_PACKAGES_INVALID
+	r[1]+=1
+	r[2]=next
+	r[5]=r[13]
+	r[6]=0
+	r[7]=0
+	if failed:
+		r[7]=2
+		if pass==0 and op!=6:
+			r[7]=3
+			if r[11]==0: return at_packages_parts(a: b"read ExactModules.swiftinterface: ", b: data, c: b"", edit dst:)
+			if r[11]==1: return at_packages_parts(a: b"read ExactAppModules.swiftinterface: ", b: data, c: b"", edit dst:)
+			return at_packages_parts(a: b"read ExactRegistration.swiftinterface: ", b: data, c: b"", edit dst:)
+		return at_packages_parts(a: data, b: b"", c: b"", edit dst:)
+	if next==6: return at_packages_parts(a: b"HostAPI", b: b"", c: b"", edit dst:)
+	if next==2:
+		r[7]=r[12]
+		if r[11]==0: return at_packages_parts(a: b"ExactModules.swiftinterface", b: b"", c: b"", edit dst:)
+		if r[11]==1: return at_packages_parts(a: b"ExactAppModules.swiftinterface", b: b"", c: b"", edit dst:)
+		return at_packages_parts(a: b"ExactRegistration.swiftinterface", b: b"", c: b"", edit dst:)
+	if next==8: r[6]=16384
+	if next==13:
+		if r[13]>=r[14]: return AT_PACKAGES_INVALID
+		r[6]=r[14]-r[13]
+		if r[6]>16384: r[6]=16384
+	return 0
