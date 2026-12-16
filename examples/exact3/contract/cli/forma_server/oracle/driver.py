@@ -3,9 +3,9 @@ from pathlib import Path
 import hashlib,shutil,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
 import group_runner as g
-import collect,traces,wire,protocol,journal,recovery,options,design,commit,startup,history,snapshot_vectors,retention,transaction,reply,read,admission,frontend,messages,publication,channel,packets
+import collect,traces,wire,protocol,journal,recovery,options,design,commit,startup,history,snapshot_vectors,retention,transaction,reply,read,admission,frontend,messages,publication,channel,packets,presentation
 
-modules=('wire','protocol','journal','recovery','options','design','commit','startup','history','snapshot','retention','transaction','reply','read','admission','frontend','messages','publication','channel')
+modules=('wire','protocol','journal','recovery','options','design','commit','startup','history','snapshot','retention','transaction','reply','read','admission','frontend','messages','publication','channel','presentation')
 w=g.work
 
 def stage():
@@ -47,6 +47,7 @@ def check():
     messages.generate(seen)
     publication.generate(seen)
     channel.generate(seen)
+    presentation.generate(seen)
     raw=packets.generate(seen)
     if raw!=(g.oracle/"packets.sha256").read_text().strip():
         raise RuntimeError("standalone plan or malformed input changed")

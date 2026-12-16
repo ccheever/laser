@@ -1,0 +1,50 @@
+from "design.lsrk" import cli_forma_ir, cli_forma_eval_token
+from "cursor.lsrk" import base_append
+from "json.lsrk" import base_accept, base_json_pretty
+
+pub fn cli_forma_eval_line(name,css: Slice[u8],has_value: bool,edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not cli_forma_eval_token(name:,has_value:): return 0
+	var pos: FixedArray[u32,2]=fixed_new()
+	if not base_append(s: name,edit dst:,edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: b" = ",edit dst:,edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: css,edit dst:,edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: b"\n",edit dst:,edit state: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])
+
+// With params or exported components the caller supplies the result
+// of forma_params::hide. Other IR is the original folding. Both
+// provider fields are JSON values. Appending a duplicate key replaces
+// its old value in the final sorted base JSON writer.
+pub fn cli_forma_ir_bytes(original,hidden,components,library: Slice[u8],params,exported: bool,edit tmp: Slice[u8],edit tape: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let flags=cli_forma_ir(params:,library: library.len!=0,exported:,parsed: base_accept(s: original))
+	var pos: FixedArray[u32,2]=fixed_new()
+	if flags==0:
+		if not base_append(s: original,edit dst:,edit state: pos.as_mut_slice()): return -1
+		return as_i64(pos[0])
+	if (flags&1)!=0: return cli_ir_merge(s: hidden,components:,library:,edit tmp:,edit tape:,edit dst:)
+	return cli_ir_merge(s: original,components: b"",library:,edit tmp:,edit tape:,edit dst:)
+
+fn cli_ir_merge(s,components,library: Slice[u8],edit tmp: Slice[u8],edit tape: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var end=s.len
+	while end>0 and s[end-1]<=32: end-=1
+	if end==0 or s[end-1]!=125: return -2
+	end-=1
+	while end>0 and s[end-1]<=32: end-=1
+	if end==0: return -2
+	var pos: FixedArray[u32,2]=fixed_new()
+	if not base_append(s: s.take(end),edit dst: tmp,edit state: pos.as_mut_slice()): return -1
+	var comma=s[end-1]!=123
+	if components.len!=0:
+		if comma and not base_append(s: b",",edit dst: tmp,edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: b"\"components\":",edit dst: tmp,edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: components,edit dst: tmp,edit state: pos.as_mut_slice()): return -1
+		comma=true
+	if library.len!=0:
+		if comma and not base_append(s: b",",edit dst: tmp,edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: b"\"library\":",edit dst: tmp,edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: library,edit dst: tmp,edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: b"}",edit dst: tmp,edit state: pos.as_mut_slice()): return -1
+	return base_json_pretty(s: tmp.take(pos[0]),edit tape:,edit dst:)

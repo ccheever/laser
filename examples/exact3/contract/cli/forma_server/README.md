@@ -105,3 +105,10 @@ against the committed hashes before the check accepts the run.
 This is differential evidence. It does not show that the full CLI
 can run on K. The host still needs to connect the operation ports
 to the filesystem, workers and other groups for integrated replay.
+
+Presentation uses the result of the parameter provider's hide
+operation. K appends the requested components and library fields,
+replaces duplicate keys in sorted JSON order and pretty-prints
+with the base writer. Invalid folds and folds that need no change
+preserve the original bytes. Evaluation skips hidden param names
+and missing values before emitting one line per token.
