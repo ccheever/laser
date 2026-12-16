@@ -17,6 +17,8 @@ def bindings(site,work):
     lib.mkdir(exist_ok=True)
     (lib/'Cargo.toml').write_text('[package]\nname="ses_origin_bindings"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')
     shutil.copy(work/'origin.rs',lib/'lib.rs')
+    from .audit import instrument
+    instrument(lib)
     shutil.copy(work/'liborigin.a',lib)
     (lib/'build.rs').write_text('''fn main(){
     println!("cargo:rustc-link-search=native={}",env!("CARGO_MANIFEST_DIR"));
@@ -48,7 +50,7 @@ def install(tree,work):
     s=(src/'origin.rs').read_text()
     s=section(s,'fn dangling_link(', 'pub(super) type PrepareLink','')
     s=section(s,"fn checked_app_id<'a>",'/// Pump the writer','')
-    s=section(s,'pub(crate) fn rendered(', '/// 16 bytes',Path('oracle/adapter/glue.rs').read_text()+'\n')
+    s=section(s,'pub(crate) fn rendered(', '/// 16 bytes',Path('oracle/adapter/glue.rs').read_text()+'\n'+Path('oracle/adapter/host.rs').read_text()+'\n')
     s=once(s,'let compiled = match mode {','let tag=ses_origin_prepare(mode as u32,true).unwrap();\n        let compiled = match tag {')
     s=once(s,'CompileMode::Development | CompileMode::Authored =>','1 | 2 =>')
     s=once(s,'CompileMode::Verification =>','_ =>')
@@ -68,6 +70,8 @@ def install(tree,work):
     let canonical=if default_path{None}else{crate::canonical_destination(&path).ok()};
     let parent=ses_origin_root(default_path,canonical.is_some(),root.as_os_str().as_bytes(),
         canonical.as_deref().unwrap_or(Path::new("")).as_os_str().as_bytes()).unwrap();
+    let parent=parent || canonical.as_deref().is_some_and(|dir|root.canonicalize().is_ok_and(|real|
+        ses_origin_root(false,true,real.as_os_str().as_bytes(),dir.as_os_str().as_bytes()).unwrap()));
     let mut q=ses_origin_launch(1,1,parent,carried).unwrap();
     let mut prepare=Some(prepare_session);
     while q.op!=4 {
@@ -124,7 +128,6 @@ def install(tree,work):
     complete(&mut engine.request,0);
     assert_eq!(engine.request.op,10);''')
     s=section(s,'fn writes(op: &Op)', 'impl<D: Door> Collected<D>', '''fn writes(op:&Op)->bool{
-    use exact_session_host::Record;
     use exact_studio::api::Op as Board;
     let (tag,inner)=match op {
         Op::SetStyle{..}=>(34,0), Op::EditStyle{..}=>(35,0),
@@ -132,9 +135,7 @@ def install(tree,work):
         Op::UndoHost{..}=>(38,0), Op::Reopen(_)=>(32,0),
         Op::Sync(Question::SetToken{..})=>(8,4),
         Op::Studio{op:Board::Edit{..},..}=>(5,4),
-        Op::Host{record,..}=>(39,match serde_json::from_value(record.clone()){
-            Ok(Record::SetToken{..})=>20,Ok(Record::SetStyle{..})=>21,_=>u32::MAX
-        }),
+        Op::Host{record,..}=>(39,host_tag(record)),
         _=>(0,0)
     };
     !ses_origin_admit(true,tag,inner).unwrap()

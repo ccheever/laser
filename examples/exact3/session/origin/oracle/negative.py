@@ -1,0 +1,58 @@
+"""Compile single-site mutants once and require each replay to fail by name."""
+import re
+
+def negative(source,replay,run,work):
+    faults=[
+        ('observe','slot[0]=0','slot[0]=token','drain'),
+        ('drained','not failed','failed','drain'),
+        ('observed','not sources','sources','modes'),
+        ('launch','if parent:', 'if not parent:', 'start'),
+        ('pump','c.epoch!=q.epoch','c.epoch==q.epoch','wrong_completion'),
+        ('pump','c.payload==2','c.payload==0','start'),
+        ('prepare','mode==1','mode==5','modes'),
+        ('start','if module:', 'if not module:', 'modes'),
+        ('wait','120000','120001','modes'),
+        ('end','1000000','1000001','modes'),
+        ('release','call<9','call<=9','modes'),
+        ('root','default_path or','default_path and','paths'),
+        ('identity','return 2','return 1','paths'),
+        ('manifest','return -2','return -1','paths'),
+        ('path','path[0]!=47','path[0]==47','paths'),
+        ('parent','return i','return 0','paths'),
+        ('field','return 7','return 5','host'),
+        ('host','length!=3','length==3','host'),
+        ('error','line+=1','line+=2','diagnostic'),
+        ('admit','op<=38','op<38','admission'),
+        ('message','restart the session','restart the process','restart')
+    ]
+    def declaration(code,label):
+        match=re.search(r'^pub fn '+label+r'\(.*(?:\n\t.*)*',code,re.M)
+        assert match,label
+        return match.group()
+    trials=[]
+    names=[]
+    for i,(func,old,new,test) in enumerate(faults):
+        original='ses_origin_'+func
+        mutant='ses_origin_mut'+str(i)
+        case='test_ses_origin_'+test
+        failed='test_ses_origin_fault'+str(i)
+        fn=declaration(source,original)
+        assert fn.count(old)==1,(original,old)
+        trials.append(fn.replace(original+'(',mutant+'(').replace(old,new))
+        body=declaration(replay,case)
+        if 'ses_origin_step(' in body and func=='pump':
+            helper=re.search(r'^fn ses_origin_step\(.*(?:\n\t.*)*',replay,re.M).group()
+            trials.append(helper.replace('ses_origin_step',mutant+'_step').replace(original+'(',mutant+'('))
+            body=body.replace('ses_origin_step',mutant+'_step')
+        trials.append(body.replace(case,failed).replace(original+'(',mutant+'('))
+        names.append(failed)
+    import json
+    (work/'faults.lsrk').write_text(source+replay+'\n'+'\n'.join(trials)+'\n')
+    r=json.loads(run(laser_path(),'test','faults.lsrk','--json',negative=True))
+    assert r['entry_errors']==0 and not r['fuel_exhausted'] and r['failed']==len(names),r['failures']
+    assert {case['name'] for case in r['entries'][0]['tests'] if case['status']=='failed'}==set(names)
+    return [{'function':row[0],'from':row[1],'to':row[2]} for row in faults]
+
+def laser_path():
+    import os
+    return os.environ['LASER']

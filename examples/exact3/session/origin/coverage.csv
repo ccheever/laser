@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/origin/observed.rs,66,src,partial,1,observed.lsrk,Close observation only
-session/src/origin.rs,1064,src,partial,1,observed.lsrk,Close observation only
+session/src/origin/observed.rs,66,src,partial,1,observed.lsrk,Guard and observer selection in K. Callback payload stays in host
+session/src/origin.rs,1064,src,partial,1,policy.lsrk manifest.lsrk host.lsrk message.lsrk diagnostic.lsrk observed.lsrk,Launch policy and drain. Typed engine and OS handles remain in Rust
 session/src/origin_tests/closed/dropped.rs,239,test,untouched,0,,Interface only
 session/src/origin_tests/closed/native.rs,103,test,untouched,0,,Interface only
 session/src/origin_tests/closed/owed.rs,125,test,untouched,0,,Interface only

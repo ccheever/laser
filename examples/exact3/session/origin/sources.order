@@ -9,3 +9,5 @@ policy.lsrk
 manifest.lsrk
 observed.lsrk
 message.lsrk
+host.lsrk
+diagnostic.lsrk

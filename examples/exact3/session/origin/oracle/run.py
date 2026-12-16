@@ -35,6 +35,13 @@ def harvest():
     if mode=='record': path.write_text(actual)
     assert actual==path.read_text()
     stage['drain_vectors']=len(actual.splitlines())
+    guard=observed[observed.index('        if !prepared'):observed.index('        let app = app.to_owned')]
+    (work/'guard.rs').write_text('{'+guard+'Ok(module)}')
+    shutil.copy('oracle/observed_guard.rs',work)
+    run('rustc','--edition=2021','-O','observed_guard.rs')
+    guards=run('./observed_guard')
+    assert guards==Path('oracle/guards.tsv').read_text()
+    stage['guard_vectors']=len(guards.splitlines())
 
 def check(code,name='test',negative=False):
     filename=name+'.lsrk'
@@ -69,12 +76,28 @@ if mode=='bench':
     from bench import measure
     measure(work,run)
     sys.exit()
-code=source+'\n'+replay()
-check(code)
-seeds=[('slot[0]=0','slot[0]=token'),('not failed','failed')]
-for i,(old,new) in enumerate(seeds):
-    assert source.count(old)==1
-    check(source.replace(old,new)+'\n'+replay(),'seed'+str(i),True)
-stage['rejected']=len(seeds)
-print(log)
-if mode!='k': Path('evidence.json').write_text(json.dumps(log,indent=2)+'\n')
+from adapter.compare import reference, linked, snapshot
+from adapter.install import dependency
+from generate import generate
+from skip import reject_skips
+from negative import negative
+full=mode in ('all','resume')
+if full:
+    dependency(work)
+    stage['dependency_command']='$LASER build ost.lsrk --lean --release --emit-abi . --static-lib libost.a'
+    reference(tree,work,log,mode=='resume')
+    stage['generated']=generate(work)
+    snapshot(log)
+tests=replay()
+check(source+'\n'+tests)
+stage['omissions']=reject_skips(work,run)
+stage['seeds']=negative(source,tests,run,work)
+print('Portable',stage['passed'],'Wasm',stage['wasm'],'seeds',len(stage['seeds']),'omissions',len(stage['omissions']),flush=True)
+if mode=='k': sys.exit()
+snapshot(log)
+if full:
+    passed=linked(tree,work,log)
+    from mutations import sweep
+    stage['kmutate']=sweep(work)
+    snapshot(log)
+    if not passed or not stage['kmutate']['ok']: sys.exit(1)

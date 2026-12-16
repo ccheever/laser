@@ -65,8 +65,9 @@ fn checked_app_id<'a>(app:&Path,compiled:&'a contract::CompiledCollection)->Resu
             let mut cursor=[0];
             let n=ses_origin_manifest(text.as_bytes(),&mut cursor,&mut bytes).unwrap();
             if n<0 {
-                let error=serde_json::from_str::<serde_json::Value>(&text).unwrap_err();
-                return Err(at(26,"",&path,&error.to_string()))
+                let mut buf=[0;160];
+                let size=ses_origin_error(text.as_bytes(),(-n) as u32,cursor[0],&mut buf).unwrap();
+                return Err(at(26,"",&path,std::str::from_utf8(&buf[..usize::try_from(size).unwrap()]).unwrap()))
             }
             bytes.truncate(n as usize);
         }

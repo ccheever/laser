@@ -42,6 +42,11 @@ fn main(){
             if !id.is_empty(){ids+=1;}
         }else{
             assert!(actual< -1,"{text:?} {actual}");
+            if let Ok(s)=std::str::from_utf8(&text) {
+                let why=serde_json::from_str::<serde_json::Value>(s).unwrap_err().to_string();
+                let n=k::ses_origin_error(&text,(-actual) as u32,cursor[0],&mut buf).unwrap();
+                assert_eq!(std::str::from_utf8(&buf[..n as usize]).unwrap(),why,"{s:?}");
+            }
             errors+=1;
         }
     }
