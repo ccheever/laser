@@ -5,7 +5,6 @@ fn actions(fields:&[Field], planned:bool, variant:bool) -> (TokenStream,TokenStr
     let mut puts=Vec::new();
     let mut gets=Vec::new();
     let mut locals=Vec::new();
-    let mut members=Vec::new();
     for (i,f) in fields.iter().enumerate() {
         let idx=i as u32;
         let member=&f.member;
@@ -14,7 +13,6 @@ fn actions(fields:&[Field], planned:bool, variant:bool) -> (TokenStream,TokenStr
         let arg=if variant {quote!(#binding)}else{quote!(&self.#member)};
         puts.push(quote!(#idx => __d::Data::encode(#arg,w)));
         locals.push(quote!(let mut #binding:Option<#ty>=None;));
-        members.push(quote!(#member:#binding.expect("K selected every field")));
         let default=if f.default {quote!(3=>c.or_default(r)?,)}else{quote!()};
         gets.push(quote!(#idx=>#binding=Some(match op {
             1=>__d::Data::decode(r)?,2=>c.field(r)?,#default _=>unreachable!()

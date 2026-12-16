@@ -30,7 +30,6 @@ def listing(s):
     for i,name in enumerate(["saved","engine_saved","derived","engine","looks","tracks","resources","cues"]):
         s=s.replace(f'"{name}" => &mut',f'{i} => &mut')
     s=replace(s,'if !into.is_empty() {','if gdr::gdr_section(section.to_string().as_bytes(),false,!into.is_empty()).unwrap()==10 {')
-    s=replace(s,"if emitted.contains(&path) {","if emitted.iter().any(|p:&String|gdr::gdr_path(p.as_bytes(),path.as_bytes()).unwrap()) {")
     s=replace(s,"quote!(#ty).to_string() == path","gdr::gdr_path(quote!(#ty).to_string().as_bytes(),path.as_bytes()).unwrap()")
     s=splice(s,"let ends: &[::exact_game_core::Tick]",'\n                }','''let values: &[Option<::exact_game_core::Tick>]=&[#(::exact_game_core::Track::deadline(&self.#fields)),*];
                     let mut ticks=[0u64; #count];
@@ -50,7 +49,7 @@ def listing(s):
         let (writer,by)=writer(&plan);
 ''')
     s=replace(s,"    let mut emitted = Vec::new();","")
-    s=splice(s,"        if emitted.iter()", "        let name = written",'''        let plan=plans.next().unwrap();
+    s=splice(s,"        if emitted.contains(&path)", "        let name = written",'''        let plan=plans.next().unwrap();
         if plan.code==2 {continue;}
         assert_eq!(plan.code,0);
 ''')

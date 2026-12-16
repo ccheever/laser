@@ -60,3 +60,69 @@ The actual macro exports five asset declarations including a multibyte
 path, an empty path and a rectangle with more than one separator. The
 comparison checks the handle, key, source line, kind and fact range.
 Source file and identifier spelling remain with the caller.
+
+## Evidence and limits
+
+The widened generator draws six more declarations with one to six
+fields, explicit tag gaps and implicit siblings from a fixed seed. It
+supplies independent K tables and derives each type with Rust. The small
+corpus has 10 shapes, 798 value cases, 5 fingerprint pairs and 4 saved
+schema changes. Every prefix, two one-byte corruptions per position and
+a trailing byte are included for each example. The larger release-only
+stream compares 1,000,778 cases in process. Refusals compare code, byte
+offset, reason, type, tag and reader position. Rust syntax diagnostics
+remain outside that byte contract. Coverage is sampled, especially for
+overlapping schema changes, recursive types and arbitrary trait bodies.
+
+An identity migration of Packet::Point revealed a missed writer rule.
+The input f32 bits 0x7fc00001 must write back as 0x7fc00000. The old
+copy of the scalar span retained the payload. The migration path now
+passes float words to game/data's gd_put, preserving signed zero and
+canonicalizing NaNs on write. Every accepted small input also checks an
+identity migration. Tests check the event text offset and require zero
+for other events. The nested offset loop failed Lean cutpoint checking
+inside the corpus while loop. A separate helper keeps both checks.
+A test also hit LSR1003 by trying to edit the backing array of a shared
+empty prefix. Separate offset storage fixes the alias.
+
+The declaration harness observes the actual compiler on four combinations
+of debug assertions and exact_game_development. Seven native look_bytes
+compilations cover absence, missing digest, invalid digit, overflow,
+success with a leading plus and zero, wrong identity and wrong digest.
+The missing release-Wasm rows branch is a direct K refusal test. It
+does not claim a Rust Wasm compilation. The attribute harness preserves
+the original diagnostics in refusals.txt. K compares categories and
+flags. rustc still owns token locations, expression evaluation and type
+errors. A Rust field may supply its own shape and implementation, so a
+valid structural encoding is only a necessary condition for such a type.
+
+## Integration
+
+The native shell substitutes field action selection and enum lookup
+during actual Rust execution. The host constructs typed fields through
+game/data and uses its slot skip functions. The K structural codec is
+independently differentially tested. The adapter cannot reflect over
+Rust's Data trait. The K-only approach is the field table in EXPORTS.md.
+The original max-to-min fault in deadline.rs changes which K reduction
+the adapter calls. The omission probes leave the original tests untouched
+and suppress the deadline result or field dispatch in the test bridge.
+They must fail the corresponding deadline and handle cases.
+
+The first overlay attempt had a Rust bool dereference error. The first
+dependent run then reported E0463 for exact_game_core in audio/src/command.rs.
+Adding the bridge directory to rustc's dependency search path fixed
+transitive linking. The untracked expansion golden remains byte exact.
+The one ignored derive doctest and two ignored asset doctests are the
+upstream selections. No test is filtered on either positive run.
+
+## Baseline
+
+The two-track Look workload alternates the order of 500,000 calls over
+1,024 inputs. On this shared arm64 host 11 pairs had matching checksums.
+Rust median 9,395,541 ns (868,542 to 32,910,958), K median 7,946,333 ns
+(1,556,625 to 32,574,791). The ranges overlap substantially and scheduling
+noise dominates. No speed ranking follows. The input takes 49,152 bytes,
+both result types 16 bytes, and the K argument arrays 18 bytes. These
+are type sizes, excluding ABI spills, allocator overhead and code. Neither
+path allocates in the reduction. No process RSS or end-to-end game time
+is inferred. Raw samples are in oracle/bench.csv.

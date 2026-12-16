@@ -12,7 +12,8 @@ def run(copy,small):
         print(p.stderr[:800],file=sys.stderr)
         return "build-error"
     return "accepted"
-for name in sys.argv[1:]:
+for spec in sys.argv[1:]:
+    name,*selected=spec.split(":")
     small=name not in ("evolve","codec")
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         dest=Path(tmp)/"copy"
@@ -21,11 +22,11 @@ for name in sys.argv[1:]:
         with (folder/f"{name}.tsv").open() as f:
             variants=list(csv.DictReader(f,delimiter="\t"))
         for i,row in enumerate(variants):
-            if row["result"]!="SURVIVED": continue
+            if row["result"]!="SURVIVED" or (selected and str(i+1) not in selected): continue
             p=Path(row["file"])
             lines=p.read_text().splitlines()
             n=int(row["line"])-1
-            if name=="evolve" and n>=51: n+=10
+            if lines[n].strip()!=row["source"] and name=="evolve" and n>=51: n+=10
             assert lines[n].strip()==row["source"],(n,lines[n],row)
             old,new=row["was"],row["became"]
             if new=="(removed)": new=""

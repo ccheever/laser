@@ -4,7 +4,7 @@ from native import build, join, compare
 from sweep import corpus, wasm
 env=os.environ
 work=Path(env["TMPDIR"])
-game=Path(env["RUST_TREE"])/"game"
+game=Path(env.get("RUST_TREE","."))/"game"
 laser=env["LASER"]
 def run(*args, **kw):
     return sp.check_output(args, text=True, **kw)
@@ -26,7 +26,8 @@ def test(src):
     proc=sp.run([laser,"test",file,"--json","--pilot-fuel","200000000"],capture_output=True,text=True)
     if proc.stderr: print(proc.stderr,file=sys.stderr)
     obj=json.loads(proc.stdout)
-    assert all(e["status"]=="complete" for e in obj["entries"]),obj
+    assert len(obj["entries"])==1 and obj["entries"][0]["status"]=="complete",obj
+    assert obj["arms"]==["native-o3","native-asan-ubsan","pilot"] and not obj["fuel_exhausted"],obj
     assert bool(proc.returncode)==(not obj["ok"]),obj
     return obj
 def mutants(suite):
@@ -62,6 +63,9 @@ def mutants(suite):
 
 def main():
     if "replay" not in sys.argv:
+        for name in ("types","digest","shared/records","shared/shapes","shared/values"):
+            assert Path("vendor",name.split("/")[-1]+".lsrk").read_bytes()==Path("../data",name+".lsrk").read_bytes()
+        assert Path("vendor/base/text.lsrk").read_bytes()==Path("../../base/snapshot/007/text.lsrk").read_bytes()
         run("python3","oracle/stock.py")
         vec={"tracks":tracks(),"classified":classified(game),"builds":harvest()}
         extras(game)
@@ -88,7 +92,7 @@ def main():
     records=Path("oracle/records.txt").read_text().splitlines()
     evidence=dict(compiler=version,exact3=env["EXACT3_PIN"],rustc=run("rustc","--version").strip(),host=platform.platform(),
         rung1={"command":"laser build derive.lsrk --lean --release --emit-abi abi --static-lib libgdr.a --json","lean":verify},
-        rung2={"commands":["cargo build --release --locked --offline -p exact-game-asset","python3 oracle/check.py","laser test suite.lsrk --json --pilot-fuel 200000000","laser build arm.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o arm.wasm","node oracle/wasm.mjs arm.wasm laser_test_"],"tests":result["passed"],"vectors":{k:len(v.splitlines()) for k,v in vec.items()},"record_vectors":{k:sum(line.startswith(k+" ") for line in records) for k in "SVPE"},"stress":stress,"wasm":wasm_count,"mutants_refused":refused},
+        rung2={"commands":["cargo build --release --locked --offline -p exact-game-asset","python3 oracle/check.py","laser test suite.lsrk --json --pilot-fuel 200000000","laser build arm.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o arm.wasm","node oracle/wasm.mjs arm.wasm laser_test_"],"arms":result["arms"],"tests":result["passed"],"vectors":{k:len(v.splitlines()) for k,v in vec.items()},"record_vectors":{k:sum(line.startswith(k+" ") for line in records) for k in "SVPE"},"stress":stress,"wasm":wasm_count,"mutants_refused":refused},
         rung3={"commands":["cargo test --offline --locked -p exact-game-"+p for p in ("derive","asset")],"adapter":"oracle/adapter/overlay.py","counts":counts})
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 if __name__=="__main__": main()

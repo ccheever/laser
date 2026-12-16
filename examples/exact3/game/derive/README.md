@@ -2,8 +2,8 @@
 
 The public boundary is a declaration, after Rust syntax has been parsed.
 K callers supply field and section tables directly. See [EXPORTS.md](EXPORTS.md).
-The interfaces below are the implementation plan. [coverage.csv](coverage.csv)
-records what has actually passed.
+The [coverage ledger](coverage.csv) distinguishes structural replay from
+operations exercised by real Rust dependents.
 
 | Rust public item | K counterpart | Owner and lifetime |
 |---|---|---|
@@ -22,7 +22,68 @@ In particular the Rust token entry points in lib.rs, assets::expand,
 data::derive, list::expand, development::commands and development::only
 remain host scaffolding. No K build needs Rust declarations.
 
-Run `./check.sh` with the environment in ../../PORTING.md and RUST_TREE
-pointing at the pinned export. `./check.sh bench` times paired two-track
-deadline reductions, alternating order on identical inputs. Report raw
-nanoseconds and working storage. This experiment does not replace shipping Rust.
+## Running the checks
+
+Supply the compiler and build variables from [PORTING.md](../../PORTING.md)
+and set RUST_TREE to the pinned Exact3 export, the directory containing
+game. Run from this directory. The driver prints its temporary directory
+under CARGO_TARGET_DIR and leaves build logs there.
+
+* `./check.sh` compares the vendored K sources, reharvests the Rust
+  observations and runs the three native test arms, Lean, the native
+  stress stream, Wasm under Node, seeded faults and Cargo integration.
+  It replaces evidence.json only after all gates pass.
+* `./check.sh replay` uses the committed corpus and needs no Exact3 tree.
+  `./check.sh sweep` runs it as freestanding Wasm. `sweep small` selects
+  the declaration, build and list cases for mutation testing.
+* `bash oracle/mutations.sh` sweeps the implementation files with
+  kmutate. Set TMPDIR to scratch for the TSV reports. To repeat surviving
+  edits run `python3 -B oracle/recheck.py data list assets codec evolve
+  attributes development` with the same TMPDIR. The TSV records no
+  column, so the recheck tries every matching operator on the line.
+* `./check.sh bench` prints alternating paired samples for the two-track
+  deadline reduction. [Raw samples](oracle/bench.csv) include storage
+  sizes, checksums and times in nanoseconds.
+
+## Ownership and evidence
+
+The portable path owns tag assignment, graph construction, validation,
+field traversal, byte order, default insertion and refusal. All variable
+storage is borrowed. The caller provides a declaration table, UTF-8
+and default pools, scratch arrays and disjoint destinations. Only the
+successful prefix becomes visible. Drop all scratch on failure. Text
+events refer to the input loan. The cursor and traversal stack are local.
+No Rust crate is needed to build the K library.
+
+The integration driver creates a private game workspace. It substitutes
+K calls in the procedural macro bodies and derives against that copy.
+It compares the test sources with the originals. A rustc wrapper supplies
+the same library to the temporary programs launched by the tests.
+The original max-to-min fault selects a second K reducer. No untracked
+Look method is inserted, preserving the reference token fixture.
+
+For Rust consumers, K chooses every encode and decode field operation,
+variant lookup and deadline. The typed shell calls the selected field
+trait and constructs the result. Rust game/data supplies the field I/O,
+typed cursor, slot skip and shape constructors. The structural event codec
+and saved-schema walker are compared directly with Rust at rung 2. They
+cannot call an opaque Rust trait implementation. Built-in asset handles
+are constants computed by K during expansion. Custom types and aliases
+use the Rust named constructor. The adapter identifies built-ins by
+their final spelling and cannot resolve shadowed or renamed types.
+
+K also computes component indices and writer choice during expansion.
+rustc resolves member types and checks the exhaustive pattern. The Rust
+shell emits the marker traits and registration callbacks. The independent
+K member check takes already-resolved ordinals. Rust controls cfg,
+module_path, include files, syntax errors and span formatting. No claim
+is made that the whole proc macro runs in K.
+
+## Scaffolding
+
+The oracle outside adapter has 298 Rust, 479 Python, 345 K test,
+15 JavaScript and 11 shell lines. The adapter has 258 lines including
+the Python overlay and the handwritten Rust templates. These physical
+line counts exclude data files, generated bindings, build outputs,
+the top-level assembly and check scripts and the worked Identity client.
+None of this scaffolding counts as ported source.
