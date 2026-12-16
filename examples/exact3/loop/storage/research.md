@@ -6,7 +6,7 @@ input includes IDs harvested from log_tests.rs and deterministic escaped
 IDs. All 37 vectors matched in each test arm. Changing the slash escape
 or timeout status failed the replay. Native and Wasm each retained 7
 of 26 checks. The extra capacity pass keeps a short loan unpublished.
-The wider filesystem and publication protocol is pending.
+Later stages extend the slice to filesystem and publication jobs.
 
 A first shared-target Cargo run selected a stock executable without the
 vector test and failed the one-test assertion. Refreshing the overlay's
@@ -124,3 +124,26 @@ run the full measurement. The compiler link workaround in check.sh also
 applies when refreshing the mutation record. Running the helper directly
 without that environment failed at `posix_spawn` after collecting the
 40 samples. The regular check completed the additional probes.
+
+## Integration result
+
+The final [group check](evidence.json) passed on Linux. The stock and
+replacement modules passed the same 14 unit and 26 integration cases.
+Disabling each of the eight used K entries broke the contract. Seven
+also failed an unmodified test with the injected error. The unit fixtures
+supply their own disk floor. They bypass the default minimum.
+
+The [ledger](coverage.csv) gives the two source files and log_tests.rs
+rung 2. Only the six-case log file is fully replayed. Keep the two
+mixed test files at rung 1 until their upstream inputs reach K. Rust
+still owns shared OS resources, projections and callbacks. The suite
+cannot show equivalence for arbitrary-length loans or prove that a
+particular filesystem is case insensitive. Cargo metadata reports zero
+workspace dependents. No dependent or whole-crate pass is claimed.
+
+The parent inventory failed with
+`AssertionError: ('storage', 'rows in both ledgers')`. A separate join
+probe found a duplicate base_Decimal declaration. [NOTES.md](NOTES.md)
+records the scratch result and both requested changes for the lead.
+The repository gate hit its 60-second budget. All four components
+passed separately, including 22 caps tests and 2,373 references.
