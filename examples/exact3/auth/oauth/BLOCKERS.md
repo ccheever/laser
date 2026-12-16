@@ -195,13 +195,28 @@ inside each range. The file remains partial. The same minimal
 [slice_capacity.lsrk](repro/slice_capacity.lsrk) demonstrates the
 generated length conversion above.
 
-Validation no longer multiplies the combined size of four URLs or
-includes path bytes in the scratch estimate. The remaining limit can
-affect a single query even with a representable raw string. For example,
-`abc:/p?x=` followed by 2,147,483,642 ASCII letters needs a bound of
-8 + 2 × 2,147,483,644 bytes for one form row. K refuses this 2^32-byte
-workspace. Rust's clean_query inspects the one key and has no such
-row bound. This is an arithmetic example, not a measured allocation.
-`test_oa_window_callback` checks the exact upper bound and its successor
-without allocating gigabytes. A segmented reader and query-key store
-would also be needed for a raw string beyond the ABI limit.
+Validation stores decoded names only. Query values and paths add no
+validation scratch. The public probe passes a 1 MiB value and refuses
+a second occurrence of the same name with different percent encoding.
+A name of 2,147,483,646 ASCII letters by itself would still require a
+4 + 2 × 2,147,483,646 byte reservation in the current key reader,
+which is 2^32 bytes. Rust's clean_query has no such bound. This is an
+arithmetic example. No giant String was allocated. A segmented key store
+and URL reader would be needed to cover the whole range.
+
+### Round 2 checks on the limit
+
+The transport now reads the serialized path and query in 64 KiB loans.
+The caller supplies a typed Url whose path start fits u32. HTTPS can
+reuse the address and the loopback prefix is bounded. This path no
+longer allocates a K slice the size of the full URL plus headers.
+Account identity is different. The pinned public Rust function already
+requires each identity field to fit u32 and panics on a larger field.
+
+The controller requests K loans for metadata and token responses before
+allocating. If compaction cannot reserve its replacement bank, the
+previous offsets and bytes remain paired. The detached send may keep
+that bank until release. The main controller and record parser still
+require their live spans to fit one bank. A failed reservation can
+produce Storage. The Linux file-store capability remains unavailable
+on the Apple host.

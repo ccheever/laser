@@ -387,3 +387,14 @@ capacity cases remain. The new tests also distinguish a query ignored
 by an issuer from one checked by an authorization endpoint. The new
 sweep rejected 38 changes immediately and a long-key test rejected a
 39th. An assignment of an equal buffer size to itself is equivalent.
+
+## Session input and compaction after round 2
+
+The stored-record reader and both refresh and sign-in receipt paths now
+use the same K input loan as ordinary controller arguments. Reservations
+are fallible. Compaction edits a private copy of the offsets and publishes
+the matching bank and offsets together. A sent request already consumed
+by K can retain its intact old bank if a smaller allocation fails. A raw
+record or configuration still needs to fit the controller bank. This
+change removes unchecked expansion at the bridge without establishing
+parity for out-of-range configurations.

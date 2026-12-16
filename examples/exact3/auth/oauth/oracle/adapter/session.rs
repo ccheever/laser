@@ -85,7 +85,7 @@ impl Frame {
     fn opt(&self, k: usize) -> Option<&str> {
         (self.m[k] != 0).then(|| self.text(k))
     }
-    fn put(&mut self, k: u32, op: u64, s: &[u8]) -> Result<(), AuthError> {
+    fn reserve_input(&mut self, op: u64, s: &[u8]) -> Result<usize, AuthError> {
         let loan =
             ffi::oa_input_loan(&self.m, op, s.len() as u64).map_err(|_| AuthError::Storage)?;
         if loan.valid == 0 {
@@ -96,16 +96,33 @@ impl Frame {
             .try_reserve_exact(size.saturating_sub(self.d.len()))
             .map_err(|_| AuthError::Storage)?;
         self.d.resize(size, 0);
-        if !ffi::oa_save(&mut self.m, &mut self.d, k, &s[..loan.count as usize]).unwrap_or(false) {
+        Ok(loan.count as usize)
+    }
+    fn put(&mut self, k: u32, op: u64, s: &[u8]) -> Result<(), AuthError> {
+        let count = self.reserve_input(op, s)?;
+        if !ffi::oa_save(&mut self.m, &mut self.d, k, &s[..count]).unwrap_or(false) {
             return Err(AuthError::Storage);
         }
         Ok(())
     }
-    fn compact(&mut self) {
-        let mut dst = vec![0; ffi::oa_bank_room(self.m[0]).unwrap() as usize];
-        assert!(ffi::oa_compact(&mut self.m, &self.d, &mut dst).unwrap());
-        dst.truncate(self.m[0] as usize);
+    fn compact(&mut self) -> Result<(), AuthError> {
+        // Keep the original offsets intact if the new bank cannot be published.
+        let size = ffi::oa_bank_room(self.m[0]).map_err(|_| AuthError::Storage)? as usize;
+        if size == 0 {
+            return Err(AuthError::Storage);
+        }
+        let mut next = self.m;
+        let mut dst = Vec::new();
+        dst.try_reserve_exact(size)
+            .map_err(|_| AuthError::Storage)?;
+        dst.resize(size, 0);
+        if !ffi::oa_compact(&mut next, &self.d, &mut dst).unwrap_or(false) {
+            return Err(AuthError::Storage);
+        }
+        dst.truncate(next[0] as usize);
+        self.m = next;
         self.d = dst;
+        Ok(())
     }
     fn view(&self) -> AccountSnapshot {
         let mut view = [0; 6];
@@ -130,9 +147,20 @@ impl Frame {
             error,
         }
     }
-    fn receive(&mut self, k: u32, answer: TokenResponse) {
-        self.d.resize(self.m[0] as usize + answer.raw.len(), 0);
-        assert!(ffi::oa_receive(&mut self.m, &mut self.d, k, &answer.raw, &answer.words).unwrap());
+    fn receive(&mut self, k: u32, answer: TokenResponse) -> Result<(), AuthError> {
+        let count = self.reserve_input(0, &answer.raw)?;
+        if !ffi::oa_receive(
+            &mut self.m,
+            &mut self.d,
+            k,
+            &answer.raw[..count],
+            &answer.words,
+        )
+        .unwrap_or(false)
+        {
+            return Err(AuthError::Storage);
+        }
+        Ok(())
     }
     fn exchange(&self, transport: &dyn TokenTransport) -> Result<TokenResponse, AuthError> {
         let url = Url::parse(self.text(110)).map_err(|_| AuthError::TokenTransport)?;
@@ -152,15 +180,21 @@ impl Frame {
         let mut work = Vec::new();
         self.m[14] = op;
         loop {
-            let size = ffi::oa_room(self.m[0]).unwrap() as usize;
+            let size = ffi::oa_room(self.m[0]).map_err(|_| AuthError::Storage)? as usize;
             if size == 0 {
                 return Err(AuthError::Storage);
             }
+            work.try_reserve_exact(size.saturating_sub(work.len()))
+                .map_err(|_| AuthError::Storage)?;
+            self.d
+                .try_reserve_exact(size.saturating_sub(self.d.len()))
+                .map_err(|_| AuthError::Storage)?;
             work.resize(size, 0);
             self.d.resize(size, 0);
-            let action = ffi::oa_step(&mut self.m, &mut self.d, &mut work).unwrap();
+            let action = ffi::oa_step(&mut self.m, &mut self.d, &mut work)
+                .map_err(|_| AuthError::Storage)?;
             if action == 0 {
-                self.compact();
+                self.compact()?;
                 return match self.m[2] {
                     0 => Ok(flight),
                     1 => Err(help.unwrap()),
@@ -221,7 +255,7 @@ impl Frame {
                         getrandom::fill(&mut bytes).map_err(|_| AuthError::RandomUnavailable)?;
                         self.put(123, 0, &bytes)?;
                     }
-                    10 => self.receive(123, self.exchange(transport.unwrap())?),
+                    10 => self.receive(123, self.exchange(transport.unwrap())?)?,
                     11 => flight = Some(backend.try_flight(self.text(124))?),
                     13 | 16 => {
                         if let Some(f) = hook.take() {
@@ -416,8 +450,14 @@ fn metadata(lease: &impl CredentialLease) -> Result<Option<Frame>, AuthError> {
         .map_err(|e| secret(e, true))?;
     let mut frame = Frame::empty();
     let bytes = raw.as_deref().unwrap_or("").as_bytes();
-    frame.d.resize(bytes.len(), 0);
-    let tag = ffi::oa_revision(raw.is_some(), bytes, &mut frame.m[48..60], &mut frame.d).unwrap();
+    let count = frame.reserve_input(0, bytes)?;
+    let tag = ffi::oa_revision(
+        raw.is_some(),
+        &bytes[..count],
+        &mut frame.m[48..60],
+        &mut frame.d,
+    )
+    .map_err(|_| AuthError::Storage)?;
     if tag != 0 {
         return Err(AuthError::from_tag(tag));
     }
