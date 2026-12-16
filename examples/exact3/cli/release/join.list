@@ -15,3 +15,5 @@ stderr.lsrk
 files.lsrk
 ios.lsrk
 macos.lsrk
+vendor/client/update.lsrk
+success.lsrk

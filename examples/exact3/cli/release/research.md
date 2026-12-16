@@ -722,3 +722,22 @@ exact-session-verify CLI tests had the same 200 named outcomes in the
 first release-only comparison. All four original iOS tests passed.
 The verifier exercised a real command via EXACT_VERIFY_TEST_BINARY.
 Seven of its cases were ignored by Rust. None is counted as passed.
+
+## Update success
+
+[observed] The added K client uses the shared XcliProviderSuccess
+record and the unchanged toolchain/client/update.lsrk. The caller
+loans the three UTF-8 fields and scalar values. The K writer quotes
+the strings with the base JSON codec and formats full-width unsigned
+numbers. It returns the JSON plus the toolchain display string after
+reserving space for both. Rust still reconstructs serde_json::Value
+for the caller. The independent Rust oracle serialized Update and
+called its text method for three statuses and seven clock combinations
+including u64::MAX. All 21 vectors and the private invalid-field test
+passed. This comparison does not exercise live signed updates.
+
+[observed] An intermediate Cargo run consumed an adapter edited
+after its K bindings had already been built. It stopped at E0433
+(cannot find XcliProviderSuccess in k) and E0425 (cannot find function
+xcli_update_success in module k). Regenerate bindings in the same run
+as the adapter. Do not use that run as evidence.

@@ -37,6 +37,46 @@ fn diagnostic(r: &mut Reader, old: bool) -> Diagnostic {
     finding
 }
 
+fn update_result(op: usize, u: ::exact_toolchain::Update) -> (Outcome, u32) {
+    let mut buf = vec![0; 512];
+    let mut reply = k::XcliProviderSuccess::default();
+    let status = match u.status {
+        ::exact_toolchain::Status::Current => 0,
+        ::exact_toolchain::Status::Available => 1,
+        ::exact_toolchain::Status::Updated => 2,
+    };
+    loop {
+        let n = k::xcli_update_success(
+            op as u32,
+            status,
+            u.previous.as_bytes(),
+            u.toolchain.as_bytes(),
+            u.commit.as_bytes(),
+            u.sequence,
+            u.head_age_seconds,
+            u.head_future_seconds,
+            u.head_age_warning,
+            &mut buf,
+            &mut reply,
+        )
+        .unwrap();
+        if n == -1 {
+            let size = buf.len().saturating_mul(2).min(u32::MAX as usize);
+            assert!(size > buf.len());
+            buf.resize(size, 0);
+            continue;
+        }
+        assert_eq!(op, reply.step as usize);
+        let mut r = Reader(&buf[reply.result as usize..usize::try_from(n).unwrap()]);
+        let len = r.num();
+        let result = serde_json::from_slice(r.take(len)).unwrap();
+        assert_eq!(reply.text as usize, reply.result as usize + len + 4);
+        let value = Outcome::new(result, r.text());
+        assert!(r.0.is_empty());
+        return (value, reply.head_age_warning);
+    }
+}
+
 pub fn run(request: &Request) -> Outcome {
     let root = request.path("trust-root");
     let env = PathBuf::from(std::env::var_os("EXACT_TOOLCHAIN_TRUST_ROOT").unwrap_or_default());
@@ -83,8 +123,9 @@ pub fn run(request: &Request) -> Outcome {
         assert_eq!(info[6], 0);
         let completed = match op {
             5 | 6 => exact_toolchain::update(&request.cwd, &origin, op == 5).map(|u| {
-                info[7] = u.head_age_warning as u32;
-                Outcome::new(serde_json::json!(u), u.text())
+                let (outcome, age) = update_result(op, u);
+                info[7] = age;
+                outcome
             }),
             7..=12 => {
                 let anchor = match op {

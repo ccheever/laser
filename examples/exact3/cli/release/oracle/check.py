@@ -9,8 +9,24 @@ w,report=run.work,run.report
 oracle=Path('release/oracle').resolve()
 print(w,flush=True)
 from stage import stage
-import ios, mac
+import ios, mac, success
 body=stage(w)
+assert (oracle.parent/'vendor/client/update.lsrk').read_bytes()==Path('../toolchain/client/update.lsrk').read_bytes()
+snapshot=max(p for p in Path('../base/snapshot').iterdir() if p.name.isdigit())
+report['base']={}
+for folder in [Path('vendor/base'),Path('catalog/vendor/base')]:
+    for path in sorted(folder.glob('*.lsrk')):
+        if path.name=='diagnostic.lsrk':
+            actual=Path('../base/toml/diagnostic.lsrk')
+        elif path.name=='dg_reader.lsrk':
+            actual=snapshot/'toml/reader.lsrk'
+        elif path.name=='position.lsrk':
+            actual=snapshot/'toml/position.lsrk'
+        else:
+            actual=snapshot/path.name
+        assert path.read_bytes()==actual.read_bytes(),path
+        report['base'][str(path)]=str(actual)
+print('Base snapshot',snapshot.name,flush=True)
 if mode!='sample':
     run.build(body)
     tests=vectors_verify.replay(oracle)
@@ -23,11 +39,12 @@ if mode!='sample':
     symbol_tests=vectors_symbols.replay(oracle)
     push_tests=vectors_push.replay(oracle)
     receipt_tests=vectors_receipt.replay(oracle)
-    report['tests']=run.replay(body,mac.replay(oracle)+ios.replay(oracle)+tests+vectors_stderr.replay(oracle)+vectors_android.replay(oracle)+vectors_sign.replay()+vectors_step.replay(oracle)+update_tests+why_tests+setup_tests+build_tests+host_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
+    report['tests']=run.replay(body,success.replay(oracle)+mac.replay(oracle)+ios.replay(oracle)+tests+vectors_stderr.replay(oracle)+vectors_android.replay(oracle)+vectors_sign.replay()+vectors_step.replay(oracle)+update_tests+why_tests+setup_tests+build_tests+host_tests+receipt_tests+push_tests+symbol_tests+migration_tests)
     print(report['lean'], report['tests']['passed'],flush=True)
 if mode!='bench':
     shutil.copy(oracle/'ios.jsonl',w)
     shutil.copy(oracle/'mac.jsonl',w)
+    shutil.copy(oracle/'success.jsonl',w)
     vectors_verify.wasm(oracle,w)
     vectors_update.wasm(oracle,w)
     vectors_why.wasm(oracle,w)
@@ -45,7 +62,7 @@ if mode!='bench':
     (w/'manual.lsrk').write_text(body)
     data=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
-        '--wasm-export','laser_xcli_macos','--wasm-export','laser_xcli_ios','--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
+        '--wasm-export','laser_xcli_update_success','--wasm-export','laser_xcli_macos','--wasm-export','laser_xcli_ios','--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
         '--wasm-export','laser_xcli_wait','--wasm-export','laser_xcli_update',
         '--wasm-export','laser_xcli_android_stderr',
         '--wasm-export','laser_xcli_android_begin','--wasm-export','laser_xcli_android_packet',
@@ -70,6 +87,7 @@ if mode in ('all','bench'):
     if mode=='all':
         ios.compare(run,oracle,w)
         mac.compare(run,oracle,w)
+        success.compare(run,oracle,w)
     verify.generated(run,oracle,w)
     updates.compare(run,oracle,w)
     updates.live(run,oracle,w)
@@ -109,9 +127,9 @@ if mode=='bench':
     measure(w,oracle,report,('resolve','symbolicate'),'symbols-timing.json')
     measure(w,oracle,report,('profile','receipts'),'push-timing.json')
 if mode=='all':
-    import fault_cache, suites, sweep, mac_sweep, csv
+    import fault_cache, suites, sweep, mac_sweep, success_sweep, csv
     report['integration']=suites.compare(run.tree,w,oracle)
-    for name, module in [('ios', sweep), ('macos',mac_sweep)]:
+    for name, module in [('ios', sweep), ('macos',mac_sweep), ('success',success_sweep)]:
         cached=module.sweep()
         with (oracle.parent/(name+'-mutations.tsv')).open() as f:
             rows=list(csv.DictReader(f,delimiter='\t'))
@@ -122,13 +140,7 @@ if mode=='all':
         assert rows and all(row['result'] in ('refused','SURVIVED') for row in rows)
         assert survivors==[signature(row) for row in reasons if row['file']==name+'.lsrk' and row['reason']]
         report[name+'_mutations']=dict(**cached, refused=len(rows)-len(survivors), equivalent=survivors)
-    # These seven controllers and iOS are independent of the macOS
-    # consumer. Their mutation runs link only their original providers.
-    mac_source=(oracle.parent/'macos.lsrk').read_text()
-    assert body.endswith(mac_source)
-    providers=body[:-len(mac_source)]
-    (w/'joined.lsrk').write_text(providers)
-    report['mutations']=fault_cache.check(run, providers, dict(ios=ios.replay(oracle),
+    report['mutations']=fault_cache.check(run, body, dict(ios=ios.replay(oracle),
         verify=tests, update=update_tests, why=why_tests, setup=setup_tests, push=push_tests,
         symbols=symbol_tests, migrate=migration_tests))
     report['tests'].pop('entries')

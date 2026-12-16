@@ -270,3 +270,13 @@ the terminal result. The presentation service still maps refusals
 to diagnostics using the admission context. The packager and host hold
 paths and product handles until K publishes a result. The harness uses
 deterministic packaging services. It never notarizes a bundle.
+
+### Update publication
+
+The K writer in success.lsrk takes the Update fields from the provider
+and returns both the result and its text through XcliProviderSuccess.
+The provider handle is a packet-local offset, 4, to the framed JSON.
+The display text follows with its own length. Only a successful return
+publishes the two offsets. The unchanged toolchain client writer
+under vendor/client formats statuses and clock warnings. VerifiedCatalog
+remains a foreign completion with a nested release and part list.
