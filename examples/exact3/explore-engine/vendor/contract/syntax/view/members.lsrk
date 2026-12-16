@@ -16,7 +16,7 @@ fn cs_p_parse_chrome_member(edit p: CsParser, tokens: Slice[u32], text: Slice[u8
     if f[0]==1:
       let end=cs_p_item_end(edit p:, tokens:, text:)
       if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
-      if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+      if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
     let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
     if action==0: break
     let key=cs_p_ident(edit p:, tokens:, text:)
@@ -89,7 +89,7 @@ fn cs_p_parse_query_member(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]
     if f[0]==4:
       n=cs_bytes(edit dst:, pos: 0, src: b"slice")
       f[21]=3
-    if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+    if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
     f[3]=n
     f[0]+=4
     return CsResult(status: 136, value: f[11])
@@ -184,7 +184,7 @@ fn cs_p_parse_data_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], e
     let path=cs_p_next(edit p:, tokens:)
   let end=cs_p_newline(edit p:, tokens:)
   if end.status!=0: return cs_view_bad_line(p:, tokens:, text:, edit f:, edit dst:)
-  if not cs_p_finish(edit p:, tokens:, mark: f[12], kind: 16, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if not cs_p_finish(edit p:, tokens:, mark: f[12], kind: 16, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
   let name=cs_token_at(tokens:, idx: f[10])
   let tail=text.tail(name.text.start)
   let word=tail.take(name.text.end-name.text.start)

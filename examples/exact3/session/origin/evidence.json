@@ -1,0 +1,43 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rung1": {
+    "commands": [
+      "$LASER verify origin.lsrk --lean --target=native64 --json",
+      "$LASER verify origin.lsrk --lean --target=wasm32 --json",
+      "$LASER build origin.lsrk --lean --release --emit-abi . --static-lib liborigin.a",
+      "$LASER build origin.lsrk --lean --release --target=wasm32 -o origin.wasm"
+    ],
+    "native64": {
+      "approved": 2,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 2,
+      "residual": 0
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O observe.rs",
+      "./observe",
+      "$LASER test test.lsrk --json",
+      "$LASER build test.lsrk --lean --release --target=wasm32 -o test.wasm",
+      "node wasm.js test.wasm",
+      "$LASER test seed0.lsrk --json",
+      "$LASER test seed1.lsrk --json"
+    ],
+    "drain_vectors": 32,
+    "passed": 1,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 1,
+    "rejected": 2
+  }
+}

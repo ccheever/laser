@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/close_tests.rs,300,test,untouched,0,,Interface only
+session/src/lib.rs,1325,src,untouched,0,,Interface only
+session/src/startup.rs,193,src,untouched,0,,Interface only
+session/tests/notebook.rs,419,test,untouched,0,,Interface only
+session/tests/origin_module.rs,803,test,untouched,0,,Interface only
+session/tests/origin_plain.rs,121,test,untouched,0,,Interface only
+session/tests/origin_session.rs,943,test,untouched,0,,Interface only
+session/tests/served_session.rs,255,test,untouched,0,,Interface only

@@ -6,6 +6,10 @@ from shlex import quote
 os.environ.setdefault('HOST_CLANG', shutil.which('clang') or 'clang')
 out = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'spatial-run'
 cases = {
+    'oracle/caller': 'caller_check',
+    'capability': 'live_check',
+    'axis': 'live_check',
+    'contacts': 'live_check',
     'vendor/data/text': 'examples', 'vendor/data/digest': 'swarm_check',
     'vendor/math/types': 'swarm_check', 'vendor/math/turn': 'swarm_check',
     'examples': 'examples', 'points': 'examples', 'readings': 'examples',
@@ -53,6 +57,10 @@ for name in files:
            '"$LASER" test bounds.lsrk --target=native64 >bounds.log 2>&1 && '
            f'cat {quote(str(folder / "before"))} {quote(str(module))} {quote(str(folder / "after"))} >probe.lsrk && '
            '"$LASER" test probe.lsrk --target=native64 >probe.log 2>&1')
+    if name == 'query':
+        cmd=cmd.replace('oracle/boundaries.lsrk >>bounds.lsrk', 'oracle/boundaries.lsrk oracle/live_test.lsrk >>bounds.lsrk')
+    if name == 'oracle/caller':
+        cmd=cmd.replace('test probe.lsrk', 'test probe.lsrk --pilot-fuel 40000000')
     result = subprocess.run(['kmutate',module,'--root','.', '--max','3','--seed',os.environ.get('MUTATION_SEED','2'),
                              '--run',cmd,'--out',folder / 'result.tsv'])
     status |= result.returncode

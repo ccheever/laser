@@ -7,16 +7,6 @@ patch('touching.rs',{'fn of(a: Entity':'''        let pack = |e: Entity| ((e.ind
 lib=(base/'src/lib.rs').read_text()
 lib=lib.replace('_seeds & (1 << _seed as u64) != 0','laser_k::kin_has(_seeds,_seed as u32).unwrap()')
 lib=lib.replace('w.capability_mut::<Kinematic>().seeds |= 1 << seed as u64;', 'let me=w.capability_mut::<Kinematic>(); me.seeds=laser_k::kin_inject(me.seeds,seed as u32).unwrap();')
-lib=lib[:lib.index('        if has(self.seeds(), Seed::TouchingOutsideSaved)')]+'''        let flags=laser_k::kin_restore(self.since.is_some(), self.bodies.is_some(),
-            has(self.seeds(),Seed::TouchingOutsideSaved),has(self.seeds(),Seed::RestoreKeepsBodies),
-            has(self.seeds(),Seed::ForkKeepsRevision),has(self.seeds(),Seed::RestoreRebuilds),
-            has(self.seeds(),Seed::ObservationKept)).unwrap();
-        if flags&1!=0 {(self.since,self.bodies)=(mark.since,mark.bodies);}
-        if flags&2!=0 {self.derived.by_high=if flags&4!=0{mark.by_high.clone()}else{None};}
-        if flags&8!=0 {self.derived.seen.clone_from(&mark.seen);}
-    }
-
-'''+lib[lib.index('    fn save(&self, _: &mut Writer)'):]
 (target/'src/lib.rs').write_text(lib)
 p=target/'src/touching.rs'
 t=p.read_text()
@@ -160,16 +150,17 @@ lib=lib.replace('        sort: SortScratch::new(),','''        sort: character::
 lib=lib.replace('    sort: SortScratch,','''    sort: character::HitScratch,
     move_keys:Vec<u64>,
     move_order:Vec<u32>,
-    moves:Vec<(exact_game_core::Entity,exact_game_core::math::Vec3)>,''')
+    moves:Vec<laser_k::KinMotionRow>,''')
 (target/'src/lib.rs').write_text(lib)
 c=c[:c.index('    if !has(me.seeds(), Seed::EachAsGiven)')]+'''    let given=has(me.seeds(),Seed::EachAsGiven);
-    me.move_keys.clear();
-    me.move_keys.extend(moves.iter().map(|(e,_)|(u64::from(e.index)<<32)|u64::from(e.generation)));
+    me.move_keys.resize(moves.len(),0);
     me.move_order.resize(moves.len(),0);
-    assert!(k::kin_walk_each(&me.move_keys,&mut me.move_order,given).unwrap());
     me.moves.clear();
-    me.moves.extend_from_slice(moves);
-    for (dst,&i) in moves.iter_mut().zip(&me.move_order){*dst=me.moves[i as usize];}
+    me.moves.extend(moves.iter().map(|(e,v)|k::KinMotionRow{entity:entity_key(*e),x:v.x,y:v.y,z:v.z}));
+    assert!(k::kin_motion_rows(&mut me.moves,&mut me.move_keys,&mut me.move_order,given).unwrap());
+    for (dst,row) in moves.iter_mut().zip(&me.moves){
+        *dst=(Entity{index:(row.entity>>32) as u32,generation:row.entity as u32},Vec3::new(row.x,row.y,row.z));
+    }
 '''+c[c.index('    walked.clear();'):]
 (target/'src/character.rs').write_text(c)
 digest=Path('oracle/adapter/digest.rs').read_text()
@@ -182,6 +173,13 @@ pub extern "C" fn kinematic_digest()->u64 {
 }
 ''')
 bench=(base/'examples/kinematic_bench.rs').read_text().split('        let (n, side)')[0]
+run(os.environ['LASER'],'check','bench_constants.lsrk')
+constants=dict(re.findall(r'^const kin_grid_(\w+): \w+=([0-9.]+)$',Path('bench_constants.lsrk').read_text(),re.M))
+assert set(constants)=={'cell','coarse','pairs'}
+for name,value in constants.items():
+    pattern=r'(const '+name.upper()+r': \w+ = )([0-9.]+);'
+    assert re.search(pattern,bench)[2]==value
+    bench=re.sub(pattern,lambda m:m[1]+value+';',bench)
 (target/'examples/kinematic_bench.rs').write_text(bench+Path('oracle/adapter/bench.rs').read_text())
 path=target/'src/character.rs'
 path.write_text(path.read_text().replace('    fn value(&self)->k::KinCharacter','    pub(crate) fn value(&self)->k::KinCharacter'))
@@ -189,20 +187,25 @@ path.write_text(path.read_text().replace('    fn value(&self)->k::KinCharacter',
 lib=lib.replace('    let flags=laser_k::kin_register(L::PAIRS as u64,L::BODIES,L::RIDING).unwrap();',
 '''    let cfg=laser_k::kin_create(L::PAIRS as u64,L::BODIES,L::RIDING).unwrap();
     let flags=cfg.hooks;''').replace('most: L::PAIRS,','most: cfg.most as usize,').replace('reach: 0.0,','reach: cfg.reach,')
-lib=replace(lib,'fn name(&self)', '''        static NAME:std::sync::OnceLock<String>=std::sync::OnceLock::new();
-        NAME.get_or_init(||{
-            let mut text=[0;32];
-            let n=laser_k::kin_name(&mut text).unwrap();
-            std::str::from_utf8(&text[..n as usize]).unwrap().into()
-        })''')
+# The trait requires a static reference. Borrow the literal from K and
+# check it against the actual runtime call on every dispatch.
+name,=re.findall(r'fn kin_name[^\n]+\n[^\n]*s: b"([^"]+)"',Path('lib.lsrk').read_text())
+lib=replace(lib,'fn name(&self)', '''        const NAME:&str="@name@";
+        let mut text=[0;32];
+        let n=laser_k::kin_name(&mut text).unwrap();
+        assert_eq!(&text[..n as usize],NAME.as_bytes());
+        NAME'''.replace('@name@',name))
+start=lib.index('struct Mark {')
+lib=lib[:start]+'''struct Mark {
+    state: laser_k::KinMark,
+    by_high: Option<PagedMap<touching::Pair, ()>>,
+    seen: Option<std::rc::Rc<dyn Any>>,
+'''+lib[lib.index('}',start):]
 lib=replace(lib,'fn checkpoint(&self)', '''        let m=self.snapshot();
         Box::new(Mark {
-            since:(m.valid&1!=0).then_some(Revision(m.since)),
-            bodies:(m.valid&2!=0).then_some(Revision(m.bodies)),
+            state:m,
             by_high:match m.pairs {1=>self.derived.by_high.clone(),_=>None},
             seen:match m.seen {2=>self.derived.seen.clone(),_=>None},
-            #[cfg(debug_assertions)]
-            seeds:m.seeds,
         })''')
 lib=lib.replace('impl Kinematic {','''impl Kinematic {
     fn snapshot(&self)->laser_k::KinMark {
@@ -210,13 +213,7 @@ lib=lib.replace('impl Kinematic {','''impl Kinematic {
             self.since.is_some(),self.bodies.is_some(),self.derived.by_high.is_some(),self.derived.seen.is_some()).unwrap()
     }''')
 lib=replace(lib,'fn restore(&mut self, checkpoint:', '''        let Some(mark)=checkpoint.downcast_ref::<Mark>() else{return};
-        #[cfg(debug_assertions)]
-        let seeds=mark.seeds;
-        #[cfg(not(debug_assertions))]
-        let seeds=0;
-        let saved=laser_k::kin_checkpoint(mark.since.map_or(0,|r|r.0),mark.bodies.map_or(0,|r|r.0),seeds,
-            mark.since.is_some(),mark.bodies.is_some(),mark.by_high.is_some(),mark.seen.is_some()).unwrap();
-        let r=laser_k::kin_rewind(&self.snapshot(),&saved).unwrap();
+        let r=laser_k::kin_rewind(&self.snapshot(),&mark.state).unwrap();
         #[cfg(debug_assertions)]
         {self.seeds=r.seeds;}
         self.since=(r.valid&1!=0).then_some(Revision(r.since));

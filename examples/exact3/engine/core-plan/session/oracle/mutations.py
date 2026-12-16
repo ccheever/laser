@@ -880,3 +880,13 @@ EDITS.update({
     'live_clock_byte_count': ('words.len!=sizes[0] or bytes.len!=sizes[1]', 'words.len!=sizes[0] and bytes.len!=sizes[1]'),
     'live_clock_reopen': ('if image.ready: return 2', 'if image.ready: return 0'),
 })
+
+EDITS.update({
+    'local_refresh_merge': ('dst[2*count-1]==row.key', 'dst[2*count-1]!=row.key'),
+    'local_write_slot': ('dst[2*count+1]=row.key\n\t\t\t\tdst', 'dst[2*count+1]=0\n\t\t\t\tdst'),
+    'local_loan_order': ('row.next=first\n\t\t\trows[id-1]=row', 'row.next=0\n\t\t\trows[id-1]=row'),
+    'local_writer_head': ('kind: 5, key: keys[0], payload: 0', 'kind: 5, key: 0, payload: 0'),
+    'local_empty_loan': ('if batch.ready: return false\n\tif kind==2:', 'if not batch.ready: return false\n\tif kind==2:'),
+    'local_writer_journal': ('kind: 1, key: 0, payload: i+1', 'kind: 1, key: 0, payload: i+2'),
+    'local_order_capacity': ('if not base_sort64(keys:, edit p: order): return 6', 'if not base_sort64(keys:, edit p: order): return 0'),
+})

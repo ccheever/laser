@@ -1,10 +1,29 @@
 # Style facts
 
+## Update 7
+
+K now decodes canonical tokens to imported StyleCell rows with a string
+arena and writes JSON from typed rows. The adapter projects Rust fields
+directly, with RawValue transporting the bytes. There are no Serde
+derives in that projection. Native tests use one million generated inputs
+per root, plus 4,131 prior comparisons. The 8,000,000 cases gave 5,078,588
+accepted outputs with matching bytes and 2,921,412 matching refusals.
+The replay also checks typed round trips where the fixed test buffers fit.
+The two long positional cases use larger buffers for native row replay.
+The host test exercises the selection field and a separate binding check
+covers omission and fails if either call is bypassed.
+
+The public Serde interface admits arbitrary stateful visitors. A public
+function parameter for even a scalar next-key operation gives LSR0105.
+Private specialization works only for a known target. JSON rejection
+details and other formats remain outside this bridge. The earlier timing
+samples cover the original codec.
+
 ## Audit revision
 
-See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and evidence.json for
-current ownership, counts, toolchains and limits. Earlier results
-below are historical. Their Rust compiler version was unrecorded.
+The [audit response](AUDIT-RESPONSE.md) describes an earlier revision.
+See evidence.json for current counts and toolchains. The earliest
+experiments below did not record the Rust compiler version.
 The timing samples predate the audit fixes and do not measure them.
 
 ## Earlier experiments

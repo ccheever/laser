@@ -1,0 +1,87 @@
+from "checked.lsrk" import CtCheckedExpr, CtRefusalSite, ct_checked_create, ct_checked_edit, ct_checked_refuse, ct_checked_seal
+from "inferred.lsrk" import CtInferred, ct_ty_create, ct_ty_find, ct_ty_intern
+
+// The checker lends its original file and actual expansion for the
+// duration of this generation. Only finish can publish the directory.
+@export_abi
+pub fn ct_publish_begin(edit file, edit types: Slice[u32], generation, authored, expanded, directory: u32) -> u32:
+	requires file.len>=7 and types.len>=3
+	if generation==4294967295 or authored==4294967295: return 0
+	if not ct_ty_create(edit types:, generation:): return 0
+	if not ct_checked_create(edit file:, generation:, authored:, expanded:, types: directory): return 0
+	return 1
+
+// Children arrive first, including each action parameter. A closed file
+// may never acquire additional types, even through a retained writer.
+@export_abi
+pub fn ct_publish_type(file: Slice[u32], edit types, edit edges: Slice[u32], generation, tag, first, aux: u32, items: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires file.len>=7 and types.len>=3
+	if file[0]!=generation or file[1]!=1: return 4294967293
+	return ct_ty_intern(edit types:, edit edges:, generation:, tag:, first:, aux:, items:)
+
+fn ct_effect_call(s: Slice[u8]) -> bool:
+	if s.len==2: return s.eq_at(0,b"go")
+	if s.len==3: return s.eq_at(0,b"now") or s.eq_at(0,b"pop")
+	if s.len==4: return s.eq_at(0,b"back") or s.eq_at(0,b"push") or s.eq_at(0,b"open")
+	if s.len==5: return s.eq_at(0,b"frame") or s.eq_at(0,b"reset")
+	if s.len==6: return s.eq_at(0,b"select")
+	if s.len==7: return s.eq_at(0,b"measure") or s.eq_at(0,b"replace")
+	if s.len==9: return s.eq_at(0,b"exactTime")
+	return s.len==14 and s.eq_at(0,b"performanceNow")
+
+// Preorder triples hold the syntax variant (other, name, call) and a
+// range in the spellings loan. Only the root can be an external pages
+// call. Any descendant can make the expression effectful.
+pub fn ct_expression_tags(walk: Slice[u32], text: Slice[u8], namespaces: u32) -> u32:
+	facets no_gc, fuel
+	if walk.len==0 or walk.len%3!=0 or namespaces>63: return 0
+	var purity: u32=1
+	var external: u32=0
+	let n=walk.len/3
+	for i in 0..<n:
+		let k=walk[3*i]
+		let at=walk[3*i+1]
+		let count=walk[3*i+2]
+		if k>2 or at>text.len or count>text.len-at: return 0
+		let s=text.tail(at).take(count)
+		if k==1 and count==3 and s.eq_at(0,b"now"): purity=2
+		if k==2:
+			if ct_effect_call(s): purity=2
+			if i==0 and namespaces==0:
+				let special=(count==1 and s[0]==116) or (count==4 and s.eq_at(0,b"path")) or (count==8 and s.eq_at(0,b"formatId"))
+				if not special: external=4
+	return purity+external
+
+// One inference event from the checked tree. Meta is occurrence, scope,
+// expansion body, span ID, type ID, reference kind, index, namespace mask.
+@export_abi
+pub fn ct_publish_expression(edit file, edit entries: Slice[u32], types: Slice[u32], generation: u32, meta, walk: Slice[u32], text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires file.len>=7 and types.len>=3
+	if meta.len!=8: return 0
+	let t=ct_ty_find(types:, generation:, ty: meta[4])
+	if t.status==3 or t.status==0: return 0
+	let flags=ct_expression_tags(walk:, text:, namespaces: meta[7])
+	if flags==0: return 0
+	let row=CtCheckedExpr(occurrence: meta[0], scope: meta[1], ty: t.ty, purity: flags%4, external: flags/4, expanded: meta[2], span: meta[3], kind: meta[5], index: meta[6])
+	if not ct_checked_edit(edit file:, edit entries:, generation:, row:): return 0
+	return 1
+
+// The entire diagnostic list is preflighted before the first edit.
+// A short loan can be grown and retried without duplicating a refusal.
+@export_abi
+pub fn ct_publish_finish(edit file, edit errors: Slice[u32], generation: u32, diagnostics: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires file.len>=7
+	if file[0]!=generation or file[1]!=1 or file[6]!=0: return 0
+	if diagnostics.len%7!=0 or diagnostics.len>errors.len: return 0
+	let n=diagnostics.len/7
+	for i in 0..<n:
+		if diagnostics[7*i]==4294967295: return 0
+	for i in 0..<n:
+		let p=7*i
+		let row=CtRefusalSite(code: diagnostics[p], message: diagnostics[p+1], occurrence: diagnostics[p+2], line: diagnostics[p+3], col: diagnostics[p+4], end_col: diagnostics[p+5], source_id: diagnostics[p+6])
+		if not ct_checked_refuse(edit file:, edit errors:, generation:, row:): return 0
+	if not ct_checked_seal(edit file:, generation:): return 0
+	return 1

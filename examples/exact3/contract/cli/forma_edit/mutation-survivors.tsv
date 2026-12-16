@@ -1,5 +1,5 @@
 file	line	was	became	reason
-compare.lsrk	115	<	<=	The extra iteration compares the target with itself. The required unequal row name is false and the target has nine cells, so p+9 still fits.
 diff.lsrk	42	<	<=	At the end of one input the other's next line advances. The unequal endpoints break immediately with no change to head or start.
-param_lines.lsrk	255	to<body	false	Deletion starts after the component header. When another line follows, keeping its preceding LF and removing the LF before the deletion gives identical bytes.
-placements.lsrk	35	>	>=	The changed column comparison runs only on equal lines. Equal columns already return the duplicate error on the preceding branch. The guard orders unequal columns on one line.
+app.lsrk	14	index==CLI_FE_NONE	false	The same path was just inserted successfully into this local table. There is no intervening removal or mutation, so lookup cannot miss.
+app.lsrk	48	id==CLI_FE_NONE	false	The fresh entry owns token list 1. The builder sentinel returns before publication. With that same list and a non-sentinel count, cli_app_shown stores and returns the supplied count.
+freeze.lsrk	62	index!=first	false	The fresh arena contains exactly one selected row with the requested coordinates. Its stored operation payload and the first matching index are both zero. No mutation or removal intervenes.

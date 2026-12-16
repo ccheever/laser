@@ -1,0 +1,41 @@
+// A Reads value has one immutable input map and one accumulated read set.
+// The caller lends two disjoint regions. Initialize live with a packed
+// State at MODEL_STATE, its word count in live[0] and an empty head at 46.
+// Only K updates these links. The proposal is temporary and stays in m.
+// Mode 0 gets a slot. Modes 1, 2 and 3 propose an action, value or failure.
+pub fn model_ledger(edit live: Slice[u64], edit m: Slice[u64], mode, app, item: u32, owner, sequence, payload: u64) -> u32:
+	facets no_gc, fuel
+	requires live.len>=64 and m.len>=64
+	if mode>3 or item>65535 or (mode==3 and payload>65535): return 48
+	if live[0]<64 or live[0]>as_u64(live.len): return 48
+	if live[0]>as_u64(m.len): return 1
+	let used=as_u32(live[0])
+	for i in 0..<used:
+		m[i]=live[i]
+	m[46]=0
+	if mode==0:
+		m[44]=model_read(edit m:, r: 44, key: as_u64(item))
+	else:
+		if model_fixture(edit m:, id: app)==0: return as_u32(m[1])
+		var c: u32=0
+		if mode>=2:
+			c=54
+			m[c+5]=sequence
+			m[c+6]=as_u64(mode-2)
+			m[c+7]=payload
+		m[45]=as_u64(model_propose(edit m:, r: 44, owner:, action: item, c:))
+	if m[1]!=0: return as_u32(m[1])
+	// Reserve only missing keys before the first edit. Refusals from
+	// the app still contribute reads. A short loan contributes nothing.
+	var room=(live.len-used)/3
+	var p=as_u32(m[46])
+	while p!=0:
+		if model_find(m: live, head: 46, key: m[p+1])==0:
+			if room==0: return 1
+			room-=1
+		p=as_u32(m[p])
+	p=as_u32(m[46])
+	while p!=0:
+		let put=model_set(edit m: live, head: 46, key: m[p+1], value: m[p+2], duplicate: 0)
+		p=as_u32(m[p])
+	return 0

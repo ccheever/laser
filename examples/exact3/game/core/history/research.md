@@ -402,3 +402,69 @@ tested 216 cases. The joined provider variant ran 193 primary and
 23 supplemental edge cases on native, sanitizers, Pilot and Wasm.
 The combined Core build joined 232 sources, certified 7,254 of
 13,065 sites on both targets and exported 872 functions on Wasm.
+
+## Update 7 callback and codec integration
+
+The direct-import replay stages the six new shared modules together
+with the five earlier ones. The aggregate uses the same declarations
+through the lead join. Registration and wire decoding need the same
+Game Data writer. The graph exposes it once in the codec module and
+imports it into the shape writer. The schema registration check uses
+the existing READS validator, including the empty callback case.
+
+The Rust recorder calls the original Scene, Field, Ordinary and Example
+game implementations in a scratch crate. Nine observations capture
+the registration id, list counts, shape bytes, initial values, queued
+changes, row totals before and after three ticks, and presentation
+counts. Each run takes a checkpoint, steps once more and restores.
+K retains the registration tag with the saved state. Ordinary's fixed
+single-field representation uses the u32 leaf for its bytes. The
+shape comparison still uses its full descriptor. An unknown tag
+or a mismatch between the restored game and live game is refused.
+
+The pending directory stores generation and slot in one word. An
+argument event is packed only after a successful decode. Publication
+requires both insertion into the shared pending directory and a
+matching decoded rank. The Signed replay resolves each token against
+the batch and compares the saved bytes, the decoded value and tick.
+A malformed value cannot become a queued argument.
+
+The registered callback tests cover the interrupted Field tick with
+one increment already visible, the external clock unchanged and the
+guard still armed. Resize has a separate view-only binding. Its failed
+update retains the last camera, leaves the simulation usable and allows
+a later successful view. The rebuild probe checks separate outputs,
+one epoch per pass, failure in each column and the posed revision.
+
+In the native adapter, TypeId identifies the six primitive argument
+types. K decodes and encodes the scalar. Rust converts the bits into
+the declared type or translates the status into DecodeError. The
+audit queues true for a bool game and reloads a save before calling
+the tick that requires true. A default word therefore cannot substitute
+for the native decode. The general Game implementation still supplies
+its own callbacks and non-scalar schema evolution.
+
+The seeded driver now checks six decoders and six encoders alongside
+the four older entries. It compares all float bits, status, failure
+offset, diagnostic bytes, output capacity and exact written bytes
+against Rust. A million rounds cover 16 million entry comparisons.
+The existing closed Scene timing baseline above is retained. It does
+not measure these new game dispatch paths.
+
+| Changed implementation | Tried | Refused | Equivalent | Timed out |
+|---|---:|---:|---:|---:|
+| arguments.lsrk | 94 | 82 | 12 | 0 |
+| dispatch.lsrk | 163 | 155 | 8 | 0 |
+
+This replaces the earlier 86-trial result for arguments.lsrk. The
+other nine implementations retain their recorded sweeps. Reasons for
+all 42 surviving mutations are in mutation-survivors.tsv.
+
+The direct imports passed all 232 cases on the three test paths.
+The aggregate passed the same 208 primary and 24 edge cases there
+and on freestanding Wasm. Native64 and wasm32 each had 687 approved
+and 369 residual sites for the production group. An archived Core
+checkout with an empty cache and neither Rust tree variable set
+reproduced the exact 130,588 bytes of production K. The combined
+Core build on this revision joined 244 files and exported 884 Wasm
+functions. Both targets had 7,421 approved sites and 5,918 residual.

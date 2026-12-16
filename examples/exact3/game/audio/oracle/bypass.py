@@ -39,7 +39,7 @@ fn audio_skip(name: &'static str) -> bool {
         static SKIP: String = std::env::var("AUDIO_BYPASS").unwrap_or_default();
     }
     let skip = SKIP.with(|s| s == name);
-    if SEEN.with(|seen| seen.borrow_mut().insert(name)) {
+    if !name.starts_with("answer:") && SEEN.with(|seen| seen.borrow_mut().insert(name)) {
         let mut log = std::fs::OpenOptions::new().append(true).create(true)
             .open(std::env::var_os("AUDIO_CALLS").unwrap()).unwrap();
         writeln!(log, "{} {}", name, std::thread::current().name().unwrap_or("unknown")).unwrap();
@@ -48,6 +48,8 @@ fn audio_skip(name: &'static str) -> bool {
 }
 '''
     code = re.sub(pattern, instrument, source, flags=re.M)
+    i = code.index("    Ok(out_ret)",code.index("pub fn ga_ratio("))
+    code = code[:i] + '    if audio_skip("answer:ga_ratio") { return Ok(-123.25); }\n' + code[i:]
     code = code.replace('pub mod ffi {', 'pub mod ffi {' + helper, 1)
     Path(os.environ['K_BINDINGS']).write_text(code)
     (out/'count').write_text(str(len(names)))
@@ -95,3 +97,13 @@ with (out/'rejected').open('w') as rejected:
 if failed:
     raise RuntimeError(f'Undetected ABI bypasses {failed}')
 print('Individual adapter bypasses rejected', len(required), 'of', len(required))
+
+# A successful, deliberately wrong K answer must reach each public result.
+# A call followed by a Rust recomputation passes the early-return probe.
+with (out/'answers').open('w') as answers:
+    for case in ['gain_answer', 'pitch_answer']:
+        p, calls = run('public', ['--exact', case, '--test-threads=1'], 'answer:ga_ratio')
+        if not (p.returncode == 101 and ['ga_ratio', case] in calls and
+                b'left: -123.25' in p.stdout and b'test result: FAILED' in p.stdout):
+            raise RuntimeError(f'{case} discarded the K answer')
+        print('ga_ratio',case,file=answers)

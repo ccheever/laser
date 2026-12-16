@@ -6,9 +6,11 @@ from "radix.lsrk" import base_padded
 from "spelling.lsrk" import forma_exports_names
 from "cascade_rows.lsrk" import CliFeWinner, cli_fe_consider
 from "exchange.lsrk" import forma_strip_comments, forma_css_read
-from "shared.lsrk" import CliAppParams, CliShownIndex, CliCompileError, CliCompileCx, CliCompileSession, CliWorkspacePolicy, CliActivePolicy
+from "shared.lsrk" import CliAppParams, CliShownIndex, CliCompileError, CliCompileCx, CliCompileSession, CliWorkspacePolicy, CliActivePolicy, CliRequest, CliCompletion, CliResult
 from "app_params.lsrk" import CliAppParamEntry, cli_app_params_find, cli_app_params_set
 from "context.lsrk" import CliDesignOverlay, cli_context_empty, cli_design_text
-from "session_state.lsrk" import cli_session_new, cli_session_design, cli_session_enter, cli_session_leave
+from "session_state.lsrk" import cli_session_new, cli_session_design
 from "compile_call.lsrk" import CliCompileCall, CliRankedWarning, cli_compile_begin, cli_compile_resume, cli_compile_warnings
 from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
+from "session_callbacks.lsrk" import cli_compile_session_check_path_source
+from "with_context.lsrk" import CliSessionCall, cli_call_new, cli_call_open, cli_call_resume

@@ -9,7 +9,7 @@ sys.path.insert(0,str(web/'oracle'))
 import join
 
 # History already carries the required routing exports in routing_bytes.
-needed={'embed','sanitize','history','pages','publication'}
+needed={'embed','sanitize','history','pages','output','publication'}
 with open('GROUPS.tsv') as f:
     groups=[r['group'] for r in csv.DictReader(f,delimiter='\t') if r['group'] in needed]
 assert set(groups)==needed

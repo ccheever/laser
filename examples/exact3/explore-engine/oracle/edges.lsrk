@@ -248,3 +248,213 @@ pub fn test_ee_report_preview() -> bool:
 	v[1]=7
 	cmd[3]=2
 	return ee_reference_gate(m: m.as_slice(), obs: obs.as_slice(), cmd: cmd.as_slice(), preview: v.as_slice())==1
+
+pub fn test_ee_report_order() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EeEffect, 4]=fixed_new()
+	rows[0]=EeEffect(start: 3, key_end: 0, value_end: 0, stop: 7)
+	rows[1]=EeEffect(start: 2, key_end: 3, value_end: 5, stop: 5)
+	rows[2]=EeEffect(start: 5, key_end: 6, value_end: 7, stop: 7)
+	rows[3]=EeEffect(start: 0, key_end: 1, value_end: 2, stop: 2)
+	let data=b"z1a\n\"a2"
+	if ee_rank(edit rows: rows.as_mut_slice(), data:, key: b"")!=1: return false
+	if ee_rank(edit rows: rows.as_mut_slice(), data:, key: b"a")!=3: return false
+	if ee_rank(edit rows: rows.as_mut_slice(), data:, key: b"z")!=4: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let text=b"{\"a\": [\"\\n\\\"\", \"2\"], \"z\": [\"1\"]}"
+	let n=ee_actual_channel(rows: rows.as_slice(), data:, write: true, edit dst: dst.as_mut_slice())
+	if n!=text.len or base_compare(a: dst.as_slice().take(n), b: text)!=0: return false
+	if ee_actual_channel(rows: rows.as_slice(), data:, write: true, edit dst: dst.as_mut_slice().take_mut(0))!=n: return false
+	rows[0]=EeEffect(start: 1, key_end: 0, value_end: 0, stop: 7)
+	rows[1]=EeEffect(start: 0, key_end: 2, value_end: 4, stop: 7)
+	let call=b"[(\"p1\", \"go\", [0, 8, 255])]"
+	let m=ee_actual_channel(rows: rows.as_slice(), data: b"p1go\x00\x08\xff", write: false, edit dst: dst.as_mut_slice())
+	if m!=call.len or base_compare(a: dst.as_slice().take(m), b: call)!=0: return false
+	return ee_actual_channel(rows: rows.as_slice(), data: b"p1go", write: false, edit dst: dst.as_mut_slice())==0
+
+pub fn test_ee_report_channels() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 128]=fixed_new()
+	var rows: FixedArray[EeEffect, 1]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var other: FixedArray[u8, 512]=fixed_new()
+	var text: FixedArray[u8, 512]=fixed_new()
+	var index: FixedArray[u32, 22]=fixed_new()
+	if not ee_expect_new(edit m: m.as_mut_slice(), app: 2, policy: 0): return false
+	m[8]=1
+	m[16]=5
+	m[7]=5
+	m[32]=1
+	m[33]=42
+	m[40]=2
+	m[41]=1
+	let calls=b"[(\"primary\", \"mutate\", [6, 0, 0, 0, 0])]"
+	let n=ee_expected_channel(m: m.as_slice(), channel: 1, verdict: 0, edit dst: dst.as_mut_slice())
+	if n!=calls.len or base_compare(a: dst.as_slice().take(n), b: calls)!=0: return false
+	let writes=b"{\"p0\": [\"42\"], \"p2\": [\"true\"]}"
+	let k=ee_expected_channel(m: m.as_slice(), channel: 2, verdict: 0, edit dst: dst.as_mut_slice())
+	if k!=writes.len or base_compare(a: dst.as_slice().take(k), b: writes)!=0: return false
+	for i in 0..<2:
+		let result=ee_channels(m: m.as_slice(), step: 9, result: 3, actual: 1, mounted: true, calls: rows.as_slice(), args: b"", writes: rows.as_slice(), values: b"", armed: true, deadline: 0, content: b"", edit a: dst.as_mut_slice(), edit b: other.as_mut_slice(), edit index: index.as_mut_slice().take_mut(18+4*i), edit text: text.as_mut_slice())
+		if result!=i or index[0]!=5*i: return false
+		if i==0 and index[1]!=0: return false
+	if index[2]!=9 or index[18]!=9: return false
+	if not text.as_slice().eq_at(0, b"verdict/Accepted/Queuedoracle Accepted, engine Queued"): return false
+	return text.as_slice().eq_at(index[16], b"oracle None, engine Some(0)")
+
+
+pub fn test_ee_report_effect() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EeEffect, 4]=fixed_new()
+	var data: FixedArray[u8, 6]=fixed_new()
+	if ee_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), write: true, key: b"z", value: b"1", args: b"")!=1: return false
+	if ee_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), write: true, key: b"a", value: b"2", args: b"")!=1: return false
+	if ee_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), write: true, key: b"a", value: b"33", args: b"")!=0: return false
+	if ee_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), write: true, key: b"a", value: b"\xff", args: b"")!=2: return false
+	if rows[0].start!=2 or rows[0].stop!=4: return false
+	if ee_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), write: true, key: b"a", value: b"3", args: b"")!=1: return false
+	if rows[1].start!=2 or rows[2].start!=4 or rows[3].start!=0: return false
+	if not data.as_slice().eq_at(0,b"z1a2a3"): return false
+	return ee_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), write: false, key: b"", value: b"", args: b"")==0
+
+pub fn test_ee_publication_history() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 192]=fixed_new()
+	var cursor: FixedArray[u64, 3]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var missing: FixedArray[u64, 2]=fixed_new()
+	var waits: FixedArray[u64, 1]=fixed_new()
+	if ee_publish(edit m: m.as_mut_slice(), missing: missing.as_slice(), waited: waits.as_slice(), verdict: 7): return false
+	m[0]=145
+	m[34]=64
+	m[52]=64
+	m[65]=80
+	m[81]=1
+	m[70]=105
+	m[105]=108
+	m[106]=6
+	m[109]=9
+	m[71]=90
+	m[96]=111
+	m[112]=7
+	missing[0]=6
+	missing[1]=7
+	waits[0]=14
+	if ee_publish(edit m: m.as_mut_slice(), missing: missing.as_slice(), waited: waits.as_slice().take(0), verdict: 7): return false
+	if not ee_publish(edit m: m.as_mut_slice(), missing: missing.as_slice(), waited: waits.as_slice(), verdict: 7): return false
+	if m[69]!=7 or m[70]!=108 or m[95]!=14 or m[96]!=0: return false
+	if not ee_commit(edit cursor: cursor.as_mut_slice(), index: 0, verdict: 5): return false
+	if ee_commit(edit cursor: cursor.as_mut_slice(), index: 1, verdict: 7): return false
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let n=ee_history(edit m: m.as_mut_slice(), cursor: cursor.as_slice(), key: true, edit inputs: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=6 or m[69]!=5 or not dst.as_slice().eq_at(0,b"drain"): return false
+	let text=b"Engine issued no work for {6, 7}"
+	if ee_problem(missing: missing.as_slice(), edit dst: dst.as_mut_slice())!=text.len: return false
+	if not dst.as_slice().eq_at(0,b"Engine issued no work for {6, 7}"): return false
+	return ee_problem(missing: missing.as_slice().take(0), edit dst: dst.as_mut_slice())==52
+
+pub fn test_ee_dispatch_senders() -> bool:
+	var ids: FixedArray[u64, 3]=fixed_new()
+	var obs: FixedArray[u64, 16]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	cmd[0]=8
+	cmd[2]=3
+	for i in 0..<3:
+		let k=ee_dispatch(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), edit senders: ids.as_mut_slice(), app: 1, verdict: 0, host: true, newest: as_u64(i)+3)
+		if (i<2 and k!=3) or (i==2 and k!=4): return false
+	if ids[0]!=2 or ids[1]!=3 or ids[2]!=4: return false
+	cmd[0]=13
+	let end=ee_dispatch(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), edit senders: ids.as_mut_slice(), app: 1, verdict: 0, host: true, newest: 5)
+	return end==1 and ids[0]==0
+
+pub fn test_ee_slots_turn() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EeEffect, 4]=fixed_new()
+	var data: FixedArray[u8, 24]=fixed_new()
+	var pairs: FixedArray[u64, 3]=fixed_new()
+	var old: FixedArray[u64, 6]=fixed_new()
+	var fresh: FixedArray[u64, 8]=fixed_new()
+	var rev: FixedArray[u64, 1]=fixed_new()
+	if ee_initial_slots(text: b"", edit dst: old.as_mut_slice())!=0: return false
+	if ee_initial_slots(text: b"1/0/5/3", edit dst: old.as_mut_slice().take_mut(5))!=4294967295: return false
+	if ee_initial_slots(text: b"1/0/5/3", edit dst: old.as_mut_slice())!=6: return false
+	if ee_write_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), name: b"extra", value: b"7", edit pairs: pairs.as_mut_slice())!=1 or pairs[0]!=0: return false
+	if ee_write_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), name: b"p1", value: b"3", edit pairs: pairs.as_mut_slice())!=1: return false
+	if ee_write_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), name: b"p1", value: b"5", edit pairs: pairs.as_mut_slice())!=0: return false
+	if rows[0].start!=2 or pairs[0]!=1 or pairs[1]!=1 or pairs[2]!=3: return false
+	if ee_apply_turn(old: old.as_slice(), pairs: pairs.as_slice(), verdict: 1, edit fresh: fresh.as_mut_slice(), edit revision: rev.as_mut_slice())!=6: return false
+	if fresh[3]!=0 or rev[0]!=0: return false
+	if ee_apply_turn(old: old.as_slice(), pairs: pairs.as_slice(), verdict: 0, edit fresh: fresh.as_mut_slice(), edit revision: rev.as_mut_slice())!=6: return false
+	if fresh[3]!=3 or rev[0]!=1: return false
+	return ee_apply_turn(old: old.as_slice(), pairs: pairs.as_slice().take(2), verdict: 0, edit fresh: fresh.as_mut_slice(), edit revision: rev.as_mut_slice())==4294967295
+
+pub fn test_ee_audit_spans() -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	if ee_replay_row(row: 0, edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(1))!=1: return false
+	if ee_replay_row(row: 0, edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if fields[0]!=0 or fields[1]!=21 or fields[2]<=fields[1] or fields[3]<=fields[2]: return false
+	if not dst.as_slice().eq_at(fields[2], b"exact-schedule 2 4 0"): return false
+	let n=fields[3]
+	if ee_replay_row(row: 0, edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n-1))!=1: return false
+	if ee_replay_row(row: 0, edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(n))!=2: return false
+	if ee_replay_row(row: 2, edit fields: fields.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if ee_fixture_error(app: 1, detail: b"x", edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,b"RetiredReply: x"): return false
+	if ee_fixture_error(app: 10, detail: b"x", edit dst: dst.as_mut_slice())!=0: return false
+	let len=ee_source(app: 0, edit dst: dst.as_mut_slice().tail_mut(1))
+	if ee_source_span(app: 0, storage: dst.as_slice().take(len))!=0: return false
+	return ee_source_span(app: 0, storage: dst.as_slice().take(len+1))==4294967296+as_u64(len)
+
+pub fn test_ee_audit_cursor() -> bool:
+	var h: FixedArray[u64, 15]=fixed_new()
+	h[0]=1
+	h[7]=1
+	if ee_schedule_span(histories: h.as_slice(), cursor: 0)!=34359738382: return false
+	if ee_schedule_span(histories: h.as_slice(), cursor: 14)!=64424509455: return false
+	if ee_schedule_span(histories: h.as_slice(), cursor: 15)!=0: return false
+	if ee_schedule_span(histories: h.as_slice().take(13), cursor: 0)!=0: return false
+	h[0]=4294967297
+	return ee_schedule_span(histories: h.as_slice(), cursor: 0)==0
+
+pub fn test_ee_measure_runs() -> bool:
+	var m=EeMetrics(scalars: 0.0, seen: 0, width: 0.0, height: 0.0, baseline: 0.0)
+	if ee_metrics(edit metrics: m, text: b"\xff", size: 4.0) or m.seen!=0: return false
+	if not ee_metrics(edit metrics: m, text: b"", size: f32_from_bits(1)): return false
+	if not ee_metrics(edit metrics: m, text: b"ab", size: f32_from_bits(0xff800000)): return false
+	if f32_to_bits(m.width)!=2 or f32_to_bits(m.height)!=1 or f32_to_bits(m.baseline)!=1: return false
+	if f32_to_bits(ee_measure(text: b"x", size: f32_from_bits(0xff800000)))!=0xff800000: return false
+	if f32_to_bits(ee_measure(text: b"x", size: f32_from_bits(0x7f800000)))!=0x7f800000: return false
+	let nan=ee_measure(text: b"", size: f32_from_bits(0x7f800000))
+	return nan!=nan
+
+// The last key can be absent even when every row is used.
+pub fn test_ee_locate_end() -> bool:
+	var row: FixedArray[u64, 2]=fixed_new()
+	row[0]=1
+	return ee_locate(rows: row.as_slice(), count: 1, key: 2)==1
+
+pub fn test_ee_publication_equal() -> bool:
+	var old: FixedArray[u64, 2]=fixed_new()
+	var fresh: FixedArray[u64, 2]=fixed_new()
+	old[0]=7
+	if ee_turn(old: old.as_slice(), writes: old.as_slice().take(0), verdict: 0, edit fresh: fresh.as_mut_slice())!=2: return false
+	if fresh[0]!=7: return false
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let n=ee_reason(tag: 15, edit dst: dst.as_mut_slice())
+	return n>0 and dst.as_slice().eq_at(0,b"fixture visibility cannot overtake queued presses")
+
+pub fn test_ee_arm_names() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if ee_timer_name(failed: false, refuse: true, edit dst: dst.as_mut_slice())!=16: return false
+	if not dst.as_slice().eq_at(0,b"timer-false-true"): return false
+	if ee_timer_name(failed: true, refuse: false, edit dst: dst.as_mut_slice())!=16: return false
+	return dst.as_slice().eq_at(0,b"timer-true-false")
+
+pub fn test_ee_report_targets() -> bool:
+	if ee_target(app: 2, action: 1, occupied: 0)!=6: return false
+	if ee_target(app: 1, action: 1, occupied: 64)!=6: return false
+	if ee_target(app: 2, action: 1, occupied: 64)!=7: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if ee_reference_reason(code: 2, edit dst: dst.as_mut_slice())!=35: return false
+	return dst.as_slice().eq_at(0,b"oracle models running sessions only")

@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-queue.lsrk	18	1	!=	==	refused	3	return before!=after and (not after or armed)
-queue.lsrk	31	1	entry.index!=index or entry.state!=1	false	refused	5	if entry.index!=index or entry.state!=1: continue
+queue.lsrk	18	1	!=	==	refused	4	return before!=after and (not after or armed)
+queue.lsrk	31	1	entry.index!=index or entry.state!=1	false	refused	4	if entry.index!=index or entry.state!=1: continue
 queue.lsrk	39	1	entry.failure!=0	true	refused	3	if entry.failure!=0:
-queue.lsrk	55	1	==	!=	refused	3	if row.mode==0 or row.mode>3 or seq==0: return 0
-queue.lsrk	59	1	action==2	false	refused	3	if action==2:
-queue.lsrk	64	1	not	(removed)	refused	8	if not cd_remove_active(edit row:, edit journal:, index:, edit tickets:): return 0
-queue.lsrk	86	1	!=	==	refused	2	if entry.index!=index or entry.state!=1: continue
-queue.lsrk	86	1	entry.index!=index or entry.state!=1	false	refused	3	if entry.index!=index or entry.state!=1: continue
+queue.lsrk	55	1	==	!=	refused	4	if row.mode==0 or row.mode>3 or seq==0: return 0
+queue.lsrk	59	1	action==2	false	refused	4	if action==2:
+queue.lsrk	64	1	not	(removed)	refused	4	if not cd_remove_active(edit row:, edit journal:, index:, edit tickets:): return 0
+queue.lsrk	86	1	!=	==	refused	4	if entry.index!=index or entry.state!=1: continue
+queue.lsrk	86	1	entry.index!=index or entry.state!=1	false	refused	4	if entry.index!=index or entry.state!=1: continue
