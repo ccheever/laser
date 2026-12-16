@@ -666,6 +666,9 @@ pub fn test_host_match_loans() -> bool:
 	facets no_gc, fuel
 	var n: FixedArray[u64, 1]=fixed_new()
 	if host_match(a: b"", b: b"b", reverse: false, edit count: n.as_mut_slice()): return false
+	if host_match(a: b"q\xff", b: b"q", reverse: false, edit count: n.as_mut_slice()): return false
+	if host_match(a: b"q", b: b"q\xff", reverse: false, edit count: n.as_mut_slice()): return false
+	if n[0]!=0: return false
 	n[0]=4294967294
 	if host_match(a: b"\xff", b: b"a", reverse: false, edit count: n.as_mut_slice()): return false
 	if host_match(a: b"x", b: b"\xff", reverse: false, edit count: n.as_mut_slice()): return false
