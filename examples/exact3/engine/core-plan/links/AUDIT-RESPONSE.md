@@ -82,6 +82,29 @@ peak suites are gated to macOS.
   with E0308, expected PlanRef and found Arc<Plan>. The native model
   still depends on std. See [the lead request](NOTES.md).
 
+## Results from the clean export of 136a6d7a8e
+
+The full check exited 0. See [evidence.json](evidence.json).
+The 1,268 vectors matched the harvest. All 203 replay and two
+owner tests passed on the three native test arms and Wasm. The
+permanent gate rejected all 55 mutations. Both sets of five holder
+tests passed. The skipped and substituted count controls failed
+with their distinct expected diagnostics.
+
+All 51 guarded entries refused both an empty return and the typed
+answer without its K events. Returning stock state in the adapted
+build tripped both original column cases with
+`adapter state skipped K`. Restoring the Rust binding alone
+produced 142 failures with 142 matching skipped-call diagnostics.
+
+Both exact-core-plan runs passed 457/458 and failed only
+app_and_declared_fixture_plans. Both census files report 83 apps,
+103 plans and 16 fixtures against the ledger's 81, 101 and 16.
+The bytes match. Both macOS exact-core-cost runs passed 35 tests
+with 17 ignored. The reported comparison passed and the package
+pass flag remains false. The parent join and ledger failures
+outside this group are detailed in [NOTES.md](NOTES.md).
+
 ## Earlier review on Update 5
 
 The following response describes the audit on Update 5. The [current

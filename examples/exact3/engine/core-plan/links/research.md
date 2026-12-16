@@ -640,3 +640,100 @@ outputs matched byte for byte. Each had 83 apps, 103 plans and 16
 fixtures against 81, 101 and 16 in the pinned ledger. The check
 exited 1 and the evidence preserves that failure. All four rows
 remain at rung 2.
+
+## Audit on aa4e82d684
+
+The reviewer found no answer mismatch. The two findings concerned
+a surviving mutation and a check which returned the same exit status
+for an upstream test failure and a regression. The current behavior
+supersedes the earlier exit descriptions.
+
+### String length at the end of a Set
+
+The typed Set encoder cannot emit an oversized declaration. Treat
+this as a separate ABI refusal. The Rust harness constructs eight
+one-entry wires and compares payload length in usize. The decoder
+already had the correct guard. Adding these rows to the replay made
+the reviewed wrapping addition fail tests 5, 6 and 7 of str_length.
+This includes the declarations 0xffffffff and 0xfffffffa and the
+first wrapping length with a nine-byte header. The exact fits and
+the last non-wrapping offset have their own tests. The reviewer
+observed a bounds trap on Pilot and a wrong native status under M4.
+Clean K passed 66/66 columns tests. The native generator now also
+checks status and all three unchanged output words for 1,048,578
+oversized declarations. The fixed samples include both reviewed
+wires. Generated tails vary in length and contents.
+
+Only the columns replay changed. The fast stage refused all 40
+kmutate samples with two jobs and no timeouts. The original inputs
+for catalogue and regions, links and plan_store were recovered from
+8237621f6e, b995cb3e84 and 25160698f5 respectively. The recorded
+hashes include the effective K tests generated for each family and
+the original script versions. Changes to scripts or compiler pins
+are reported even if the corresponding K file stayed the same.
+See oracle/sweeps.json and the earlier catalogue equivalence.
+
+### The comparison and the remaining ownership boundary
+
+Returning a correct value without its K events now exercises a
+separate negative control for each guarded entry. The trace loans
+the actual typed answer back to an empty scope so this test cannot
+retain a plan twice, write the same turn twice or depend on cloning
+a result. The two implementations of clone and of drop each have
+their own name. The stock and adapted comparisons are independent
+of these negative controls. Nine perturbed log comparisons all
+failed, including a renamed failing test with unchanged totals.
+
+The new standalone source-1 experiment compared 65,536 histories
+with Rc. It varied the number of strong and weak holders, tested
+whether old observers can upgrade after make_mut, checked the
+released id and recycled payloads. All passed. The program uses
+std on the host. A direct Arc caller compiled against the stock
+library, while the same metadata-only build against the overlay
+stopped at repro/direct_arc.rs:8 with E0308. The caller provides
+Arc<Plan> where the experimental table needs PlanRef. The session
+and external engine paths need to adopt the same handle API. No
+change in this group's K alone can intercept arbitrary Arc clones.
+
+The comparison buffer now saturates its growth at u32::MAX words.
+This removes the earlier doubling overshoot. Larger single loans
+and exhaustion at that limit remain unproven on the partial row.
+
+### Measurements and parent checks
+
+The fresh K-only export passed 203 replay and two owner tests with
+empty caches. Production Lean reported 307 approvals and 147 residual
+checks. The links and columns builds had 141/64 and 299/194. The main
+suite grew from 4,674 to 4,700 approvals with 169 residual checks.
+The Wasm owner client had 78/12. Nine alternating pairs of 2,097,152
+carried_kind queries gave checksum 101753344. Median elapsed times
+were 3,737,500 ns for K and 24,477,000 ns for Rust. The median paired
+ratio was 0.159. Both median RSS values were 2,048 KiB.
+
+The separate parent joined build passed 100/110 steps. Mixed
+indentation at admission/direct.lsrk:4–7 prevented the joint
+verification, library and eight owner builds. The aggregate
+ledger also stopped at clocks/session/live_store.lsrk. The actual
+file is under session/. The links paths passed a separate check of
+assignment, inventory, line counts, K paths and uniqueness across
+the port. NOTES.md gives the lead the two locations.
+
+### Full comparison on the audited pin
+
+The clean export at 136a6d7a8e exited 0 with matches_stock true and
+packages_passed false. The adapted target reused a dependency cache
+after cleaning exact-core-plan, exact-core-engine and exact-core-cost
+there. The tests and dependent sources were unchanged. Both runs of
+core-plan passed 457/458. Only app_and_declared_fixture_plans failed.
+Both censuses were identical. Both core-cost runs passed 35 tests
+and ignored 17 on macOS. The reviewer had 25 and six on Linux.
+
+All 1,268 rows matched the harvest. All 203 main and two owner
+tests passed on native O3, ASan/UBSan, Pilot and Wasm32. The check
+refused all 55 permanent mutations, including M4. All 51 adapter
+entries rejected the return of their answer without the expected
+events. Substituting the stock state body failed both original
+columns tests with two skipped-call diagnostics. The Rust binding
+substitution produced 142 matching diagnostics for 142 failures.
+Both five-case clients passed. The skipped strong count and the
+substituted count produced distinct expected failures.

@@ -43,13 +43,13 @@
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "approved": 4674,
+        "approved": 4700,
         "residual": 169
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
         "exit": 0,
-        "approved": 4674,
+        "approved": 4700,
         "residual": 169
       }
     ],
@@ -110,7 +110,8 @@
         "states": 1048576,
         "truncated": 1048576,
         "bad_tags": 1032192,
-        "ordinals": 65536
+        "ordinals": 65536,
+        "overflow_refusals": 1048578
       },
       {
         "command": "./public",
@@ -136,9 +137,9 @@
         "command": "$LASER test suite.lsrk --json",
         "exit": 0,
         "group": "all",
-        "vectors": 1260,
-        "passed": 195,
-        "tests": 195,
+        "vectors": 1268,
+        "passed": 203,
+        "tests": 203,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -157,7 +158,7 @@
         "command": "node $GROUP/oracle/wasm.js suite.wasm whitespace.txt",
         "exit": 0,
         "whitespace_scalars": 1112064,
-        "passed": 195
+        "passed": 203
       },
       {
         "command": "$LASER test suite.lsrk --json",
@@ -666,11 +667,33 @@
         "exit": 1,
         "group": "columns",
         "mutation": [
+          "if n>data.len-at: return 1",
+          "if at+%n>data.len: return 1"
+        ],
+        "passed": 63,
+        "tests": 66,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_links_str_length_5",
+          "test_cp_links_str_length_6",
+          "test_cp_links_str_length_7"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "group": "columns",
+        "mutation": [
           "if step==3 and reply==2",
           "if step==3 and reply==1"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -689,8 +712,8 @@
           "if step!=5:",
           "if step==5:"
         ],
-        "passed": 56,
-        "tests": 58,
+        "passed": 64,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -710,8 +733,8 @@
           "kind<4",
           "kind<3"
         ],
-        "passed": 56,
-        "tests": 58,
+        "passed": 64,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -731,8 +754,8 @@
           "if supported: return 0",
           "if supported: return 2"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -751,8 +774,8 @@
           "if cp_links_columns(tabbed).admit==1: return 5",
           "if cp_links_columns(tabbed).admit==0: return 5"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -771,8 +794,8 @@
           "if reply==2: return 2",
           "if reply==2: return 1"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -791,8 +814,8 @@
           "return action+3",
           "return action+2"
         ],
-        "passed": 40,
-        "tests": 58,
+        "passed": 48,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -828,8 +851,8 @@
           "if outer==6: child=1",
           "if outer==6: child=0"
         ],
-        "passed": 53,
-        "tests": 58,
+        "passed": 61,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -852,8 +875,8 @@
           "field: id, payload: kind",
           "field: kind, payload: id"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -872,8 +895,8 @@
           "if authored: n=",
           "if not authored: n="
         ],
-        "passed": 56,
-        "tests": 58,
+        "passed": 64,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -893,8 +916,8 @@
           "windowed or authored",
           "windowed and authored"
         ],
-        "passed": 55,
-        "tests": 58,
+        "passed": 63,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -915,8 +938,8 @@
           "if inner>=5",
           "if inner>5"
         ],
-        "passed": 55,
-        "tests": 58,
+        "passed": 63,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -937,8 +960,8 @@
           "if column==122",
           "if column==123"
         ],
-        "passed": 49,
-        "tests": 58,
+        "passed": 57,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -965,8 +988,8 @@
           "if value>=1.0",
           "if value>1.0"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -985,8 +1008,8 @@
           "if command==4 and integer>=0",
           "if command==4 and integer>0"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1005,8 +1028,8 @@
           "if command==3 and integer>0",
           "if command==3 and integer>=0"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1025,8 +1048,8 @@
           "if kind==2: tag=4",
           "if true: tag=4"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1045,8 +1068,8 @@
           "if focus==2",
           "if focus==1"
         ],
-        "passed": 56,
-        "tests": 58,
+        "passed": 64,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1066,8 +1089,8 @@
           "if prop==26: return 64",
           "if prop==26: return 32"
         ],
-        "passed": 56,
-        "tests": 58,
+        "passed": 64,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1087,8 +1110,8 @@
           "bits=bits|32",
           "bits=bits|16"
         ],
-        "passed": 49,
-        "tests": 58,
+        "passed": 57,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1115,8 +1138,8 @@
           "1000000.0",
           "100000.0"
         ],
-        "passed": 50,
-        "tests": 58,
+        "passed": 58,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1142,8 +1165,8 @@
           "if not base_whitespace",
           "if base_whitespace"
         ],
-        "passed": 50,
-        "tests": 58,
+        "passed": 58,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1169,8 +1192,8 @@
           "if i!=0 and prop<=prior",
           "if i!=0 and prop<prior"
         ],
-        "passed": 57,
-        "tests": 58,
+        "passed": 65,
+        "tests": 66,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -1472,10 +1495,11 @@
           "plans\t103",
           "fixtures\t16"
         ],
+        "completed": true,
         "diagnostics": [
-          "thread '<unnamed>' (815860773) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (822312161) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (815860772) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (822312153) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ]
@@ -1500,7 +1524,8 @@
         "passed": 35,
         "failed": 0,
         "ignored": 17,
-        "failures": []
+        "failures": [],
+        "completed": true
       },
       {
         "mode": "adapted",
@@ -1536,6 +1561,7 @@
           "plans\t103",
           "fixtures\t16"
         ],
+        "completed": true,
         "early_returns_refused": [
           "acquire",
           "admission",
@@ -1581,11 +1607,13 @@
           "unset_line"
         ],
         "same_outcomes": true,
+        "same_exit": true,
         "same_census": true,
+        "matches_stock": true,
         "diagnostics": [
-          "thread '<unnamed>' (815950188) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (822356657) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (815950187) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (822356656) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ]
@@ -1612,6 +1640,7 @@
         "ignored": 17,
         "failures": [],
         "CARGO_TARGET_DIR": "$BUILD/adapted-target",
+        "completed": true,
         "early_returns_refused": [
           "acquire",
           "admission",
@@ -1650,7 +1679,9 @@
           "share",
           "state"
         ],
-        "same_outcomes": true
+        "same_outcomes": true,
+        "same_exit": true,
+        "matches_stock": true
       },
       {
         "command": "cargo test --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' -p exact-core-plan --no-run --message-format=json",
@@ -1721,7 +1752,9 @@
           "retire",
           "share",
           "strong_count",
-          "upgrade"
+          "upgrade",
+          "weak_clone",
+          "weak_drop"
         ]
       },
       {
@@ -1745,6 +1778,29 @@
         "holder_fault": "replace",
         "refused": true,
         "diagnostic": "shared count mismatch"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--config",
+          "profile.dev.package.\"*\".opt-level=0",
+          "-p",
+          "exact-core-plan",
+          "--lib",
+          "columns::tests::",
+          "--",
+          "--test-threads=2"
+        ],
+        "exit": 101,
+        "cwd": "$BUILD/overlay",
+        "fault": "Rust state without K",
+        "CARGO_TARGET_DIR": "$BUILD/adapted-target",
+        "refused": true,
+        "failed_tests": 2,
+        "skipped_call_panics": 2
       },
       {
         "command": [
@@ -1800,10 +1856,54 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "darwin_native_linker": "CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld",
   "schema_sha256": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
+  "sweeps": {
+    "catalogue": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "samples": 40,
+      "reusable": false,
+      "changed": [
+        "compiler",
+        "scripts"
+      ]
+    },
+    "columns": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "samples": 40,
+      "reusable": true,
+      "changed": []
+    },
+    "links": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "samples": 40,
+      "reusable": false,
+      "changed": [
+        "scripts"
+      ]
+    },
+    "plan_store": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "samples": 40,
+      "reusable": false,
+      "changed": [
+        "scripts"
+      ]
+    },
+    "regions": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "samples": 40,
+      "reusable": false,
+      "changed": [
+        "compiler",
+        "joined",
+        "scripts"
+      ]
+    }
+  },
   "vectors": {
     "line": 335,
     "kinds": 12,
     "state": 125,
+    "str_length": 8,
     "integral": 69,
     "source": 85,
     "fixture0": 5,
@@ -1821,9 +1921,9 @@
     "selection": 32,
     "shape": 168
   },
-  "rows": 1260,
+  "rows": 1268,
   "source_sha256": "0f5094ce5f17f687108a23fd014932923c2190768dddad2f271a08b63211c00c",
-  "vectors_sha256": "8c8776e1ec2c7a93e6c4d9c6e221b8b506e93ae853ac0c8f34faae790af96c51",
+  "vectors_sha256": "3906e12ac79fb29324ce9678a6691c4377676062861c2025e8d0d1ef5a5426a5",
   "oracle_matches": true,
   "libm_vs_platform": {
     "trunc": {
@@ -1837,5 +1937,65 @@
       "maximum_ulps": 0
     }
   },
-  "failure": "integration failed, see rung 3 in evidence.json"
+  "adapter_controls": {
+    "entries": [
+      "acquire",
+      "admission",
+      "admit",
+      "admit_tabbed",
+      "admits",
+      "as_ref",
+      "authored_columns",
+      "binding",
+      "carried_kind",
+      "check",
+      "clone",
+      "column",
+      "deref",
+      "downgrade",
+      "drop",
+      "flags",
+      "forest",
+      "forest_request",
+      "held",
+      "in_forest",
+      "into_plan1",
+      "into_plan2",
+      "into_plan3",
+      "into_plan4",
+      "into_plan5",
+      "into_plan6",
+      "kept_rows",
+      "lower",
+      "make_mut",
+      "materialize",
+      "needs_columns",
+      "needs_layout",
+      "new",
+      "provide",
+      "publish",
+      "read",
+      "release_holder",
+      "resolve",
+      "retire",
+      "rule_of",
+      "scan",
+      "selected_regions",
+      "selects_list_shape",
+      "shape",
+      "share",
+      "state",
+      "strong_count",
+      "unset_line",
+      "upgrade",
+      "weak_clone",
+      "weak_drop"
+    ],
+    "count": 51,
+    "early_returns_refused": 51,
+    "same_answer_refused": 51,
+    "missing": []
+  },
+  "matches_stock": true,
+  "packages_passed": false
 }
