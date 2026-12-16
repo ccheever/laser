@@ -34,3 +34,25 @@ file_map.lsrk	258	1	>	>=	web_files_store checks the whole record fits (line 271)
 plan_view.lsrk	155	1	>	>=	At offset == NONE-args, p is NONE, which is never below a parameter count, so the answer is NONE either way.
 plan_view.lsrk	168	1	>	>=	At off == code.len the next clause (6 > code.len-off = 0) refuses too.
 plan_view.lsrk	188	1	b==WEB_VIEW_NONE	false	Without the early exit, web_view_literal(NONE) is NONE and web_view_str_is(NONE) is false: the same answer.
+style_parts.lsrk	50	1	false	true	Needs a pool near 4 GiB.
+style_parts.lsrk	50	1	as_u64(bytes.len)+as_u64(text.len)>as_u64(WEB_STYLE_NONE)	false	Needs a pool near 4 GiB.
+style_parts.lsrk	50	1	>	>=	Needs a pool near 4 GiB.
+style_parts.lsrk	53	1	false	true	Arena push refusal (allocation failure) cannot be provoked from a test.
+style_parts.lsrk	166	1	false	true	Arena push refusal (allocation failure) cannot be provoked from a test; the lines after it only undo a half pair.
+style_parts.lsrk	169	1	false	true	Arena push refusal (allocation failure) cannot be provoked from a test; the lines after it only undo a half pair.
+style_parts.lsrk	169	1	paint.pop()	true	Arena push refusal (allocation failure) cannot be provoked from a test; the lines after it only undo a half pair.
+style_parts.lsrk	169	1	paint.pop()	false	Arena push refusal (allocation failure) cannot be provoked from a test; the lines after it only undo a half pair.
+style_parts.lsrk	170	1	false	true	Arena push refusal (allocation failure) cannot be provoked from a test; the lines after it only undo a half pair.
+style_parts.lsrk	186	1	>=	>	web_style_load calls web_style_word only after flat.len>=8, so a stronger precondition holds at every call.
+style_parts.lsrk	186	3	4	5	web_style_load calls web_style_word only after flat.len>=8, so a stronger precondition holds at every call.
+style_parts.lsrk	187	1	at>s.len-4	false	web_style_load calls web_style_word only at at and at+4 after at<=flat.len-8, so the guard is unreachable.
+style_parts.lsrk	187	2	-	+	web_style_load calls web_style_word only at at and at+4 after at<=flat.len-8, so the guard is unreachable.
+style_parts.lsrk	188	3	24	23	Byte 3 of a word is nonzero only for an id above 65537 (refused either way) or a length of 16 MiB or more (longer than any list a test can hold); both shifts give the same answer below that.
+style_parts.lsrk	204	1	false	true	Arena push refusal (allocation failure) cannot be provoked from a test.
+style_parts.lsrk	210	1	or	and	web_style_store checks that the whole row fits (line 226) before writing, so the guard is unreachable.
+style_parts.lsrk	210	1	false	true	web_style_store checks that the whole row fits (line 226) before writing, so the guard is unreachable.
+style_parts.lsrk	210	1	dst.len<4 or at>dst.len-4	false	web_style_store checks that the whole row fits (line 226) before writing, so the guard is unreachable.
+style_parts.lsrk	210	1	<	<=	web_style_store checks that the whole row fits (line 226) before writing, so the guard is unreachable.
+style_parts.lsrk	210	2	-	+	web_style_store checks that the whole row fits (line 226) before writing, so the guard is unreachable.
+style_parts.lsrk	214	2	>>	<<	Byte 3 of a written word is zero for every id (at most 65537) and every length below 16 MiB, and v<<24 has a zero low byte too.
+style_parts.lsrk	228	3	1	2	web_style_put_word cannot fail after the size check on line 226, so the returned code is unreachable.

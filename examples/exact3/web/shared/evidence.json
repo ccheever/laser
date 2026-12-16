@@ -83,13 +83,13 @@
         "approved": 59,
         "residual": 22
       },
-      "passed": 7,
+      "passed": 8,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_tests": 7,
+      "wasm_tests": 8,
       "refused": [
         "live bound",
         "static kind",
@@ -158,7 +158,7 @@
     "$LASER verify style_parts.lsrk --lean --target=wasm32 --json",
     "$LASER test style_parts_tests.lsrk --json --native-timeout-ms 3600000",
     "$LASER build style_parts_tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/style_parts_tests.wasm",
-    "node oracle/wasm.mjs $TMPDIR/style_parts_tests.wasm 7",
+    "node oracle/wasm.mjs $TMPDIR/style_parts_tests.wasm 8",
     "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
     "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
     "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",

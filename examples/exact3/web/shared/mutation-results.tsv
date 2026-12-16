@@ -400,3 +400,203 @@ plan_view.lsrk	217	1	==	!=	refused	3	if regions[at+1]==parent and regions[at+2]=
 plan_view.lsrk	217	1	and	or	refused	2	if regions[at+1]==parent and regions[at+2]==arm and component[r]==0: return r
 plan_view.lsrk	217	1	and	or	refused	4	if regions[at+1]==parent and regions[at+2]==arm and component[r]==0: return r
 plan_view.lsrk	217	2	+	-	refused	5	if regions[at+1]==parent and regions[at+2]==arm and component[r]==0: return r
+style_parts.lsrk	24	3	65536	65535	refused	2	const WEB_STYLE_STATIC: u32=65536
+style_parts.lsrk	44	1	<=	<	refused	2	return off<=size and len<=size-off
+style_parts.lsrk	44	1	<=	<	refused	2	return off<=size and len<=size-off
+style_parts.lsrk	44	1	and	or	refused	3	return off<=size and len<=size-off
+style_parts.lsrk	44	2	-	+	refused	3	return off<=size and len<=size-off
+style_parts.lsrk	50	1	false	true	SURVIVED	2	if as_u64(bytes.len)+as_u64(text.len)>as_u64(WEB_STYLE_NONE): return false
+style_parts.lsrk	50	1	as_u64(bytes.len)+as_u64(text.len)>as_u64(WEB_STYLE_NONE)	false	SURVIVED	2	if as_u64(bytes.len)+as_u64(text.len)>as_u64(WEB_STYLE_NONE): return false
+style_parts.lsrk	50	1	>	>=	SURVIVED	2	if as_u64(bytes.len)+as_u64(text.len)>as_u64(WEB_STYLE_NONE): return false
+style_parts.lsrk	50	1	as_u64(bytes.len)+as_u64(text.len)>as_u64(WEB_STYLE_NONE)	true	refused	2	if as_u64(bytes.len)+as_u64(text.len)>as_u64(WEB_STYLE_NONE): return false
+style_parts.lsrk	50	2	+	-	refused	2	if as_u64(bytes.len)+as_u64(text.len)>as_u64(WEB_STYLE_NONE): return false
+style_parts.lsrk	52	1	<	<=	refused	0	for i in 0..<text.len:
+style_parts.lsrk	53	1	not	(removed)	refused	2	if not bytes.push(text[i]): return false
+style_parts.lsrk	53	1	not bytes.push(text[i])	true	refused	2	if not bytes.push(text[i]): return false
+style_parts.lsrk	53	1	not bytes.push(text[i])	false	refused	3	if not bytes.push(text[i]): return false
+style_parts.lsrk	53	1	false	true	SURVIVED	2	if not bytes.push(text[i]): return false
+style_parts.lsrk	64	1	false	true	refused	2	if style>65535: return false
+style_parts.lsrk	64	1	style>65535	false	refused	2	if style>65535: return false
+style_parts.lsrk	64	1	style>65535	true	refused	2	if style>65535: return false
+style_parts.lsrk	64	1	>	>=	refused	2	if style>65535: return false
+style_parts.lsrk	77	1	<	<=	refused	0	for r in 0..<css.len:
+style_parts.lsrk	78	1	css[r].id==WEB_STYLE_STATIC	false	refused	2	if css[r].id==WEB_STYLE_STATIC: n+=1
+style_parts.lsrk	78	1	css[r].id==WEB_STYLE_STATIC	true	refused	3	if css[r].id==WEB_STYLE_STATIC: n+=1
+style_parts.lsrk	78	1	==	!=	refused	2	if css[r].id==WEB_STYLE_STATIC: n+=1
+style_parts.lsrk	84	3	0	1	refused	2	var n: u32=0
+style_parts.lsrk	85	1	<	<=	refused	0	for r in 0..<css.len:
+style_parts.lsrk	86	1	css[r].id<=65535	true	refused	2	if css[r].id<=65535: n+=1
+style_parts.lsrk	86	1	<=	<	refused	3	if css[r].id<=65535: n+=1
+style_parts.lsrk	86	1	css[r].id<=65535	false	refused	2	if css[r].id<=65535: n+=1
+style_parts.lsrk	86	3	1	2	refused	2	if css[r].id<=65535: n+=1
+style_parts.lsrk	86	3	1	0	refused	3	if css[r].id<=65535: n+=1
+style_parts.lsrk	94	1	<	<=	refused	0	for r in 0..<css.len:
+style_parts.lsrk	96	1	(live and c<=65535) or (not live and c==id)	true	refused	3	if (live and c<=65535) or (not live and c==id):
+style_parts.lsrk	96	1	and	or	refused	2	if (live and c<=65535) or (not live and c==id):
+style_parts.lsrk	96	1	(live and c<=65535) or (not live and c==id)	false	refused	2	if (live and c<=65535) or (not live and c==id):
+style_parts.lsrk	96	1	or	and	refused	2	if (live and c<=65535) or (not live and c==id):
+style_parts.lsrk	96	1	and	or	refused	2	if (live and c<=65535) or (not live and c==id):
+style_parts.lsrk	96	1	==	!=	refused	2	if (live and c<=65535) or (not live and c==id):
+style_parts.lsrk	96	1	<=	<	refused	2	if (live and c<=65535) or (not live and c==id):
+style_parts.lsrk	96	1	not	(removed)	refused	3	if (live and c<=65535) or (not live and c==id):
+style_parts.lsrk	96	3	65535	65536	refused	3	if (live and c<=65535) or (not live and c==id):
+style_parts.lsrk	97	1	seen==k	false	refused	2	if seen==k: return r
+style_parts.lsrk	97	1	seen==k	true	refused	2	if seen==k: return r
+style_parts.lsrk	97	1	==	!=	refused	2	if seen==k: return r
+style_parts.lsrk	104	1	false	true	refused	2	return web_style_nth(css:, live: false, id: WEB_STYLE_STATIC, k:)
+style_parts.lsrk	109	1	true	false	refused	2	return web_style_nth(css:, live: true, id: 0, k:)
+style_parts.lsrk	115	1	<	<=	refused	0	for r in 0..<css.len:
+style_parts.lsrk	116	1	css[r].id==WEB_STYLE_LINK	false	refused	2	if css[r].id==WEB_STYLE_LINK: found=r
+style_parts.lsrk	116	1	==	!=	refused	2	if css[r].id==WEB_STYLE_LINK: found=r
+style_parts.lsrk	116	1	css[r].id==WEB_STYLE_LINK	true	refused	2	if css[r].id==WEB_STYLE_LINK: found=r
+style_parts.lsrk	122	1	>=	>	refused	2	if r>=css.len: return WEB_STYLE_NONE
+style_parts.lsrk	122	1	r>=css.len	false	refused	2	if r>=css.len: return WEB_STYLE_NONE
+style_parts.lsrk	122	1	r>=css.len	true	refused	2	if r>=css.len: return WEB_STYLE_NONE
+style_parts.lsrk	128	1	r>=css.len	true	refused	2	if r>=css.len: return WEB_STYLE_NONE
+style_parts.lsrk	128	1	>=	>	refused	3	if r>=css.len: return WEB_STYLE_NONE
+style_parts.lsrk	128	1	r>=css.len	false	refused	3	if r>=css.len: return WEB_STYLE_NONE
+style_parts.lsrk	134	1	r>=css.len	false	refused	2	if r>=css.len: return false
+style_parts.lsrk	134	1	r>=css.len	true	refused	3	if r>=css.len: return false
+style_parts.lsrk	134	1	false	true	refused	2	if r>=css.len: return false
+style_parts.lsrk	134	1	>=	>	refused	2	if r>=css.len: return false
+style_parts.lsrk	136	1	c.len!=want.len or not web_style_span(off: c.text, len: c.len, size: bytes.len)	true	refused	2	if c.len!=want.len or not web_style_span(off: c.text, len: c.len, size: bytes.len): return false
+style_parts.lsrk	136	1	!=	==	refused	2	if c.len!=want.len or not web_style_span(off: c.text, len: c.len, size: bytes.len): return false
+style_parts.lsrk	136	1	c.len!=want.len or not web_style_span(off: c.text, len: c.len, size: bytes.len)	false	refused	3	if c.len!=want.len or not web_style_span(off: c.text, len: c.len, size: bytes.len): return false
+style_parts.lsrk	136	1	false	true	refused	2	if c.len!=want.len or not web_style_span(off: c.text, len: c.len, size: bytes.len): return false
+style_parts.lsrk	136	1	not	(removed)	refused	2	if c.len!=want.len or not web_style_span(off: c.text, len: c.len, size: bytes.len): return false
+style_parts.lsrk	136	1	or	and	refused	2	if c.len!=want.len or not web_style_span(off: c.text, len: c.len, size: bytes.len): return false
+style_parts.lsrk	137	1	<	<=	refused	0	for i in 0..<want.len:
+style_parts.lsrk	138	1	false	true	refused	2	if bytes[c.text+i]!=want[i]: return false
+style_parts.lsrk	138	1	bytes[c.text+i]!=want[i]	false	refused	2	if bytes[c.text+i]!=want[i]: return false
+style_parts.lsrk	138	1	!=	==	refused	2	if bytes[c.text+i]!=want[i]: return false
+style_parts.lsrk	138	1	bytes[c.text+i]!=want[i]	true	refused	3	if bytes[c.text+i]!=want[i]: return false
+style_parts.lsrk	138	2	+	-	refused	2	if bytes[c.text+i]!=want[i]: return false
+style_parts.lsrk	139	1	true	false	refused	2	return true
+style_parts.lsrk	145	1	!=	==	refused	3	return web_files_insert(edit index: tokens, edit bytes:, path: name, content: value)!=web_files_none()
+style_parts.lsrk	150	3	64	63	refused	2	let w=style/64
+style_parts.lsrk	151	1	false	true	refused	3	if w>=declared.len: return false
+style_parts.lsrk	151	1	>=	>	refused	2	if w>=declared.len: return false
+style_parts.lsrk	151	1	w>=declared.len	true	refused	2	if w>=declared.len: return false
+style_parts.lsrk	151	1	w>=declared.len	false	refused	3	if w>=declared.len: return false
+style_parts.lsrk	152	2	<<	>>	refused	2	declared[w]=declared[w]|(as_u64(1)<<as_u64(style%64))
+style_parts.lsrk	152	2	|	&	refused	2	declared[w]=declared[w]|(as_u64(1)<<as_u64(style%64))
+style_parts.lsrk	152	3	1	0	refused	2	declared[w]=declared[w]|(as_u64(1)<<as_u64(style%64))
+style_parts.lsrk	153	1	true	false	refused	2	return true
+style_parts.lsrk	159	1	false	true	refused	2	if w>=declared.len: return false
+style_parts.lsrk	159	1	>=	>	refused	2	if w>=declared.len: return false
+style_parts.lsrk	159	1	w>=declared.len	true	refused	2	if w>=declared.len: return false
+style_parts.lsrk	159	1	w>=declared.len	false	refused	2	if w>=declared.len: return false
+style_parts.lsrk	160	1	==	!=	refused	2	return ((declared[w]>>as_u64(style%64))&1)==1
+style_parts.lsrk	160	2	&	|	refused	2	return ((declared[w]>>as_u64(style%64))&1)==1
+style_parts.lsrk	160	2	>>	<<	refused	2	return ((declared[w]>>as_u64(style%64))&1)==1
+style_parts.lsrk	166	1	not paint.push(site)	true	refused	2	if not paint.push(site): return false
+style_parts.lsrk	166	1	not	(removed)	refused	2	if not paint.push(site): return false
+style_parts.lsrk	166	1	not paint.push(site)	false	refused	2	if not paint.push(site): return false
+style_parts.lsrk	166	1	false	true	SURVIVED	3	if not paint.push(site): return false
+style_parts.lsrk	167	1	true	false	refused	2	if paint.push(at): return true
+style_parts.lsrk	167	1	paint.push(at)	false	refused	3	if paint.push(at): return true
+style_parts.lsrk	167	1	paint.push(at)	true	refused	2	if paint.push(at): return true
+style_parts.lsrk	169	1	false	true	SURVIVED	2	if paint.pop(): return false
+style_parts.lsrk	169	1	paint.pop()	true	SURVIVED	2	if paint.pop(): return false
+style_parts.lsrk	169	1	paint.pop()	false	SURVIVED	2	if paint.pop(): return false
+style_parts.lsrk	170	1	false	true	SURVIVED	2	return false
+style_parts.lsrk	181	1	part>1 or k>=paint.len/2	true	refused	2	if part>1 or k>=paint.len/2: return WEB_STYLE_NONE
+style_parts.lsrk	181	1	>	>=	refused	2	if part>1 or k>=paint.len/2: return WEB_STYLE_NONE
+style_parts.lsrk	181	1	>=	>	refused	2	if part>1 or k>=paint.len/2: return WEB_STYLE_NONE
+style_parts.lsrk	181	1	or	and	refused	2	if part>1 or k>=paint.len/2: return WEB_STYLE_NONE
+style_parts.lsrk	181	1	part>1 or k>=paint.len/2	false	refused	2	if part>1 or k>=paint.len/2: return WEB_STYLE_NONE
+style_parts.lsrk	182	2	+	-	refused	3	return paint[k*2+part]
+style_parts.lsrk	186	1	>=	>	SURVIVED	2	requires s.len>=4
+style_parts.lsrk	186	3	4	5	SURVIVED	3	requires s.len>=4
+style_parts.lsrk	187	1	at>s.len-4	false	SURVIVED	2	if at>s.len-4: return WEB_STYLE_NONE
+style_parts.lsrk	187	1	>	>=	refused	3	if at>s.len-4: return WEB_STYLE_NONE
+style_parts.lsrk	187	1	at>s.len-4	true	refused	2	if at>s.len-4: return WEB_STYLE_NONE
+style_parts.lsrk	187	2	-	+	SURVIVED	3	if at>s.len-4: return WEB_STYLE_NONE
+style_parts.lsrk	188	2	|	&	refused	2	return as_u32(s[at])|(as_u32(s[at+1])<<8)|(as_u32(s[at+2])<<16)|(as_u32(s[at+3])<<24)
+style_parts.lsrk	188	2	|	&	refused	2	return as_u32(s[at])|(as_u32(s[at+1])<<8)|(as_u32(s[at+2])<<16)|(as_u32(s[at+3])<<24)
+style_parts.lsrk	188	2	+	-	refused	2	return as_u32(s[at])|(as_u32(s[at+1])<<8)|(as_u32(s[at+2])<<16)|(as_u32(s[at+3])<<24)
+style_parts.lsrk	188	2	<<	>>	refused	2	return as_u32(s[at])|(as_u32(s[at+1])<<8)|(as_u32(s[at+2])<<16)|(as_u32(s[at+3])<<24)
+style_parts.lsrk	188	2	+	-	refused	2	return as_u32(s[at])|(as_u32(s[at+1])<<8)|(as_u32(s[at+2])<<16)|(as_u32(s[at+3])<<24)
+style_parts.lsrk	188	2	<<	>>	refused	2	return as_u32(s[at])|(as_u32(s[at+1])<<8)|(as_u32(s[at+2])<<16)|(as_u32(s[at+3])<<24)
+style_parts.lsrk	188	2	<<	>>	refused	2	return as_u32(s[at])|(as_u32(s[at+1])<<8)|(as_u32(s[at+2])<<16)|(as_u32(s[at+3])<<24)
+style_parts.lsrk	188	2	+	-	refused	3	return as_u32(s[at])|(as_u32(s[at+1])<<8)|(as_u32(s[at+2])<<16)|(as_u32(s[at+3])<<24)
+style_parts.lsrk	188	2	|	&	refused	2	return as_u32(s[at])|(as_u32(s[at+1])<<8)|(as_u32(s[at+2])<<16)|(as_u32(s[at+3])<<24)
+style_parts.lsrk	188	3	24	23	SURVIVED	2	return as_u32(s[at])|(as_u32(s[at+1])<<8)|(as_u32(s[at+2])<<16)|(as_u32(s[at+3])<<24)
+style_parts.lsrk	196	3	0	1	refused	2	var at: u32=0
+style_parts.lsrk	197	1	at<flat.len	false	refused	2	while at<flat.len:
+style_parts.lsrk	197	1	<	<=	refused	2	while at<flat.len:
+style_parts.lsrk	198	1	false	true	refused	2	if flat.len<8 or at>flat.len-8: return false
+style_parts.lsrk	198	1	flat.len<8 or at>flat.len-8	false	refused	2	if flat.len<8 or at>flat.len-8: return false
+style_parts.lsrk	198	1	or	and	refused	2	if flat.len<8 or at>flat.len-8: return false
+style_parts.lsrk	198	1	>	>=	refused	2	if flat.len<8 or at>flat.len-8: return false
+style_parts.lsrk	198	1	<	<=	refused	3	if flat.len<8 or at>flat.len-8: return false
+style_parts.lsrk	198	1	flat.len<8 or at>flat.len-8	true	refused	2	if flat.len<8 or at>flat.len-8: return false
+style_parts.lsrk	198	2	-	+	refused	2	if flat.len<8 or at>flat.len-8: return false
+style_parts.lsrk	198	3	8	7	refused	2	if flat.len<8 or at>flat.len-8: return false
+style_parts.lsrk	198	3	8	9	refused	2	if flat.len<8 or at>flat.len-8: return false
+style_parts.lsrk	200	2	+	-	refused	2	let n=web_style_word(s: flat, at: at+4)
+style_parts.lsrk	202	1	n>flat.len-at	false	refused	2	if n>flat.len-at: return false
+style_parts.lsrk	202	1	false	true	refused	2	if n>flat.len-at: return false
+style_parts.lsrk	202	1	>	>=	refused	2	if n>flat.len-at: return false
+style_parts.lsrk	202	1	n>flat.len-at	true	refused	2	if n>flat.len-at: return false
+style_parts.lsrk	202	2	-	+	refused	2	if n>flat.len-at: return false
+style_parts.lsrk	203	1	id>65535 and id!=WEB_STYLE_STATIC and id!=WEB_STYLE_LINK	true	refused	2	if id>65535 and id!=WEB_STYLE_STATIC and id!=WEB_STYLE_LINK: return false
+style_parts.lsrk	203	1	!=	==	refused	2	if id>65535 and id!=WEB_STYLE_STATIC and id!=WEB_STYLE_LINK: return false
+style_parts.lsrk	203	1	!=	==	refused	2	if id>65535 and id!=WEB_STYLE_STATIC and id!=WEB_STYLE_LINK: return false
+style_parts.lsrk	203	1	id>65535 and id!=WEB_STYLE_STATIC and id!=WEB_STYLE_LINK	false	refused	2	if id>65535 and id!=WEB_STYLE_STATIC and id!=WEB_STYLE_LINK: return false
+style_parts.lsrk	203	1	>	>=	refused	2	if id>65535 and id!=WEB_STYLE_STATIC and id!=WEB_STYLE_LINK: return false
+style_parts.lsrk	203	1	and	or	refused	2	if id>65535 and id!=WEB_STYLE_STATIC and id!=WEB_STYLE_LINK: return false
+style_parts.lsrk	203	1	and	or	refused	2	if id>65535 and id!=WEB_STYLE_STATIC and id!=WEB_STYLE_LINK: return false
+style_parts.lsrk	203	1	false	true	refused	3	if id>65535 and id!=WEB_STYLE_STATIC and id!=WEB_STYLE_LINK: return false
+style_parts.lsrk	204	1	not web_style_push(edit css:, edit bytes:, id:, text: flat.tail(at).take(n))	true	refused	2	if not web_style_push(edit css:, edit bytes:, id:, text: flat.tail(at).take(n)): return false
+style_parts.lsrk	204	1	not web_style_push(edit css:, edit bytes:, id:, text: flat.tail(at).take(n))	false	refused	2	if not web_style_push(edit css:, edit bytes:, id:, text: flat.tail(at).take(n)): return false
+style_parts.lsrk	204	1	false	true	SURVIVED	2	if not web_style_push(edit css:, edit bytes:, id:, text: flat.tail(at).take(n)): return false
+style_parts.lsrk	204	1	not	(removed)	refused	2	if not web_style_push(edit css:, edit bytes:, id:, text: flat.tail(at).take(n)): return false
+style_parts.lsrk	206	1	true	false	refused	3	return true
+style_parts.lsrk	210	1	or	and	SURVIVED	2	if dst.len<4 or at>dst.len-4: return false
+style_parts.lsrk	210	1	dst.len<4 or at>dst.len-4	true	refused	2	if dst.len<4 or at>dst.len-4: return false
+style_parts.lsrk	210	1	false	true	SURVIVED	2	if dst.len<4 or at>dst.len-4: return false
+style_parts.lsrk	210	1	dst.len<4 or at>dst.len-4	false	SURVIVED	2	if dst.len<4 or at>dst.len-4: return false
+style_parts.lsrk	210	1	>	>=	refused	3	if dst.len<4 or at>dst.len-4: return false
+style_parts.lsrk	210	1	<	<=	SURVIVED	3	if dst.len<4 or at>dst.len-4: return false
+style_parts.lsrk	210	2	-	+	SURVIVED	2	if dst.len<4 or at>dst.len-4: return false
+style_parts.lsrk	211	2	&	|	refused	2	dst[at]=as_u8(v&255)
+style_parts.lsrk	211	3	255	254	refused	3	dst[at]=as_u8(v&255)
+style_parts.lsrk	211	3	255	256	refused	2	dst[at]=as_u8(v&255)
+style_parts.lsrk	212	2	+	-	refused	2	dst[at+1]=as_u8((v>>8)&255)
+style_parts.lsrk	212	2	>>	<<	refused	2	dst[at+1]=as_u8((v>>8)&255)
+style_parts.lsrk	212	2	&	|	refused	2	dst[at+1]=as_u8((v>>8)&255)
+style_parts.lsrk	212	3	1	0	refused	2	dst[at+1]=as_u8((v>>8)&255)
+style_parts.lsrk	213	2	+	-	refused	2	dst[at+2]=as_u8((v>>16)&255)
+style_parts.lsrk	213	2	>>	<<	refused	2	dst[at+2]=as_u8((v>>16)&255)
+style_parts.lsrk	213	2	&	|	refused	2	dst[at+2]=as_u8((v>>16)&255)
+style_parts.lsrk	213	3	2	3	refused	3	dst[at+2]=as_u8((v>>16)&255)
+style_parts.lsrk	214	2	>>	<<	SURVIVED	2	dst[at+3]=as_u8(v>>24)
+style_parts.lsrk	214	2	+	-	refused	2	dst[at+3]=as_u8(v>>24)
+style_parts.lsrk	215	1	true	false	refused	2	return true
+style_parts.lsrk	223	1	<	<=	refused	0	for r in 0..<css.len:
+style_parts.lsrk	225	1	not web_style_span(off: c.text, len: c.len, size: bytes.len)	false	refused	2	if not web_style_span(off: c.text, len: c.len, size: bytes.len): return -2
+style_parts.lsrk	225	1	not web_style_span(off: c.text, len: c.len, size: bytes.len)	true	refused	2	if not web_style_span(off: c.text, len: c.len, size: bytes.len): return -2
+style_parts.lsrk	225	1	not	(removed)	refused	2	if not web_style_span(off: c.text, len: c.len, size: bytes.len): return -2
+style_parts.lsrk	225	2	-	+	refused	0	if not web_style_span(off: c.text, len: c.len, size: bytes.len): return -2
+style_parts.lsrk	226	1	as_u64(at)+8+as_u64(c.len)>as_u64(dst.len)	false	refused	2	if as_u64(at)+8+as_u64(c.len)>as_u64(dst.len): return -1
+style_parts.lsrk	226	1	>	>=	refused	2	if as_u64(at)+8+as_u64(c.len)>as_u64(dst.len): return -1
+style_parts.lsrk	226	1	as_u64(at)+8+as_u64(c.len)>as_u64(dst.len)	true	refused	3	if as_u64(at)+8+as_u64(c.len)>as_u64(dst.len): return -1
+style_parts.lsrk	226	2	+	-	refused	2	if as_u64(at)+8+as_u64(c.len)>as_u64(dst.len): return -1
+style_parts.lsrk	226	2	-	+	refused	0	if as_u64(at)+8+as_u64(c.len)>as_u64(dst.len): return -1
+style_parts.lsrk	226	2	+	-	refused	3	if as_u64(at)+8+as_u64(c.len)>as_u64(dst.len): return -1
+style_parts.lsrk	227	1	not web_style_put_word(edit dst:, at:, v: c.id)	true	refused	2	if not web_style_put_word(edit dst:, at:, v: c.id): return -1
+style_parts.lsrk	227	1	not web_style_put_word(edit dst:, at:, v: c.id)	false	refused	2	if not web_style_put_word(edit dst:, at:, v: c.id): return -1
+style_parts.lsrk	227	1	not	(removed)	refused	2	if not web_style_put_word(edit dst:, at:, v: c.id): return -1
+style_parts.lsrk	227	2	-	+	refused	0	if not web_style_put_word(edit dst:, at:, v: c.id): return -1
+style_parts.lsrk	228	1	not	(removed)	refused	2	if not web_style_put_word(edit dst:, at: at+4, v: c.len): return -1
+style_parts.lsrk	228	1	not web_style_put_word(edit dst:, at: at+4, v: c.len)	true	refused	2	if not web_style_put_word(edit dst:, at: at+4, v: c.len): return -1
+style_parts.lsrk	228	1	not web_style_put_word(edit dst:, at: at+4, v: c.len)	false	refused	2	if not web_style_put_word(edit dst:, at: at+4, v: c.len): return -1
+style_parts.lsrk	228	2	-	+	refused	0	if not web_style_put_word(edit dst:, at: at+4, v: c.len): return -1
+style_parts.lsrk	228	2	+	-	refused	2	if not web_style_put_word(edit dst:, at: at+4, v: c.len): return -1
+style_parts.lsrk	228	3	1	2	SURVIVED	2	if not web_style_put_word(edit dst:, at: at+4, v: c.len): return -1
+style_parts.lsrk	230	1	<	<=	refused	0	for i in 0..<c.len:
+style_parts.lsrk	231	2	+	-	refused	2	dst[at+i]=bytes[c.text+i]
+style_parts.lsrk	231	2	+	-	refused	2	dst[at+i]=bytes[c.text+i]
+style_parts.lsrk	239	1	<	<=	refused	0	for r in 0..<css.len:
+style_parts.lsrk	240	2	+	-	refused	2	n+=8+as_u64(css[r].len)

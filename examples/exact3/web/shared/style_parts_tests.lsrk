@@ -126,3 +126,37 @@ pub fn test_web_style_outside() -> bool:
 	if web_style_text_is(css:, bytes:, r: 1, want: b"c\x00"): return false
 	css[1]=WebStyleCss(id: 1, text: 1, len: 2)
 	return web_style_text_is(css:, bytes:, r: 1, want: b"bc") and web_style_store(css:, bytes:, edit dst: dst.as_mut_slice())==21
+
+// Edges kmutate found untested: an empty string at the very end of the
+// pool, a static pushed after the link, and the id bytes and header
+// bounds of the flat list.
+pub fn test_web_style_edges() -> bool:
+	facets fuel
+	var css: Arena[WebStyleCss]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_style_set_link(edit css:, edit bytes:, text: b"#00f"): return false
+	if not web_style_add_static(edit css:, edit bytes:, text: b"a"): return false
+	if not web_style_add_live(edit css:, edit bytes:, style: 65535, text: b""): return false
+	// link_ink is the link row, not the last row.
+	if web_style_link_row(css:)!=0: return false
+	// The empty live text sits at the end of the pool.
+	if not web_style_text_is(css:, bytes:, r: 2, want: b""): return false
+	var flat: FixedArray[u8,29]=fixed_new()
+	if web_style_store(css:, bytes:, edit dst: flat.as_mut_slice())!=29: return false
+	var back: Arena[WebStyleCss]=arena_new()
+	var pool: Arena[u8]=arena_new()
+	// A list whose last row has empty text, and a list of one empty row.
+	if not web_style_load(edit css: back, edit bytes: pool, flat: flat.as_slice()): return false
+	if back.len!=3 or web_style_id(css: back, r: 0)!=web_style_link() or web_style_id(css: back, r: 1)!=web_style_static() or web_style_id(css: back, r: 2)!=65535: return false
+	if not web_style_load(edit css: back, edit bytes: pool, flat: flat.as_slice().tail(21)): return false
+	if back.len!=4 or web_style_id(css: back, r: 3)!=65535 or web_style_len(css: back, r: 3)!=0: return false
+	// A second header cut short.
+	if web_style_load(edit css: back, edit bytes: pool, flat: flat.as_slice().take(15)): return false
+	if back.len!=5: return false
+	// The fourth id byte counts: 0x01010000 is neither a kind nor a u16.
+	flat[12]=0
+	flat[14]=1
+	flat[15]=1
+	var bad: Arena[WebStyleCss]=arena_new()
+	var spare: Arena[u8]=arena_new()
+	return not web_style_load(edit css: bad, edit bytes: spare, flat: flat.as_slice().tail(12)) and bad.len==0
