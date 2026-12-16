@@ -771,30 +771,30 @@ pending.lsrk	16	1	indexed	false	refused
 pending.lsrk	17	1	not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity:)	false	refused
 pending.lsrk	17	1	not	(removed)	refused
 pending.lsrk	17	1	not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity:)	true	refused
-pending.lsrk	19	1	state.count<rows.len	true	refused
-pending.lsrk	19	1	<	<=	refused
-pending.lsrk	19	1	state.count<rows.len	false	refused
-pending.lsrk	20	1	not	(removed)	refused
-pending.lsrk	20	1	not rows.push(entity)	true	refused
-pending.lsrk	20	1	not rows.push(entity)	false	refused
-pending.lsrk	21	3	1	2	refused
-pending.lsrk	22	3	0	1	refused
-pending.lsrk	26	1	==	!=	refused
-pending.lsrk	26	1	roots.len==0	true	refused
-pending.lsrk	26	1	roots.len==0	false	refused
-pending.lsrk	26	3	0	1	refused
-pending.lsrk	31	1	roots.len==0	true	refused
-pending.lsrk	31	1	==	!=	refused
-pending.lsrk	31	1	roots.len==0	false	refused
-pending.lsrk	32	1	dst.len!=0	false	refused
-pending.lsrk	32	1	!=	==	refused
-pending.lsrk	32	1	dst.len!=0	true	refused
-pending.lsrk	32	3	0	1	refused
-pending.lsrk	32	3	0	1	refused
-pending.lsrk	35	1	dst.len>state.count	false	refused
-pending.lsrk	35	1	>	>=	refused
-pending.lsrk	35	1	dst.len>state.count	true	refused
-pending.lsrk	37	1	copied!=as_u64(dst.len)	false	refused
-pending.lsrk	37	1	copied!=as_u64(dst.len)	true	refused
-pending.lsrk	37	1	!=	==	refused
-pending.lsrk	38	3	0	1	refused
+pending.lsrk	22	1	state.count<rows.len	true	refused
+pending.lsrk	22	1	<	<=	refused
+pending.lsrk	22	1	state.count<rows.len	false	refused
+pending.lsrk	23	1	not	(removed)	refused
+pending.lsrk	23	1	not rows.push(entity)	true	refused
+pending.lsrk	23	1	not rows.push(entity)	false	refused
+pending.lsrk	23	3	0	1	refused
+pending.lsrk	29	1	==	!=	refused
+pending.lsrk	29	1	roots.len==0	true	refused
+pending.lsrk	29	1	roots.len==0	false	refused
+pending.lsrk	34	1	roots.len==0	true	refused
+pending.lsrk	34	1	==	!=	refused
+pending.lsrk	34	1	roots.len==0	false	refused
+pending.lsrk	34	3	0	1	refused
+pending.lsrk	35	1	dst.len!=0	false	refused
+pending.lsrk	35	1	!=	==	refused
+pending.lsrk	35	1	dst.len!=0	true	refused
+pending.lsrk	35	3	0	1	refused
+pending.lsrk	36	3	1	0	refused
+pending.lsrk	37	3	0	1	refused
+pending.lsrk	38	1	dst.len>state.count	false	refused
+pending.lsrk	38	1	>	>=	refused
+pending.lsrk	38	1	dst.len>state.count	true	refused
+pending.lsrk	40	1	copied!=as_u64(dst.len)	false	refused
+pending.lsrk	40	1	copied!=as_u64(dst.len)	true	refused
+pending.lsrk	40	1	!=	==	refused
+pending.lsrk	40	3	0	1	refused

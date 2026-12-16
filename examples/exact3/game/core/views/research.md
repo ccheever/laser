@@ -848,3 +848,77 @@ The standalone build with RUST_TREE unset reproduced all thirteen
 artifacts. The 275-source Core join checked with zero diagnostics.
 The repository checks passed. The two remaining partial sources
 and the scope of the registered games are detailed in [NOTES.md](NOTES.md).
+
+## Held look rows and pending presentation breaks at 9103dc16d5
+
+### View read scope
+
+[The directory](directory.lsrk) uses the lead's held.lsrk with
+the Data module staged by oracle/base/shape.py. A loan receives
+the registered Style's actual u32. The storage token distinguishes
+concrete types even when they name the same authored row. K checks
+the listing flag, searches the directory and validates the token.
+A failed lookup returns no value. A successful lookup can return all
+ones in its low 32 bits. No Data decode runs on this path. Search
+work is reported as a delta for the current loan, including a failed
+type check. Open values have a typed host index. Their conversion
+requires the actual game's Clone operation.
+
+The source of the session is the host's immutable LookRows. A first
+reader installs the projection. A view keeps its loan through the
+call. The proof and live drivers access the same owner. The native
+row input is still used by Frames for invalidation. Static baked
+rows have encoded bytes and hashes but no spelling. Reading them
+without a session directory still uses the game's codec. The provider
+requests in [NOTES.md](NOTES.md) explain both remaining boundaries.
+
+### Ordered breaks
+
+[The owner](pending.lsrk) imports the shared break directory and
+the lead's break_ops projection. It combines the old Epochs index
+and World list in a single session. The first occurrence chooses
+the place. A later generation replaces the entity in that place.
+Tree still owns the queue before hierarchy filtering. The test
+that deliberately writes past the index can append a duplicate.
+The scratch adapter leaves both publication sites and the target
+reader calling their original world interface. A preview is an
+independent Entity loan and makes no edit to the pending count.
+The live take drains once. An interrupted or proof pass does not
+consume extra entries. Full transfer size remains subject to the
+native owner ABI's i32::MAX element limit.
+
+The first directory sweep admitted one change. On a failed first
+root allocation the owner could report success. The new isolated
+one-byte root test required refusal and checked the following read.
+The revised sweep rejected all 40 sampled edits.
+
+The shared wasm test runner reserves the name pending for input
+events. The first six break tests passed before the runner reported
+`k.laser_gc_pending_trace is not a function`. The stage now names
+this module views_pending. The first site tracker also mistook
+Looks' internal self.pending.push for a standalone binding call.
+The caller scan now distinguishes method receivers from fields.
+
+The initial break sweep rejected 40/40 changes. A further test with
+room for only two live rows found a real error on the next page.
+A failed third push left a completed page linked. The owner lost
+the provider's updated page count and reused the address after a
+drain. The original owner passed 6/7 on native, sanitized native
+and Pilot. The same test returned zero on wasm. The corrected owner
+publishes the updated allocation counts even on refusal. All seven
+tests then passed, including replacement at indices 256 and 512
+after the failed allocation. I stopped the initial clean run of
+6d8f4a83d3 during adapter compilation and started a fresh export
+of d550c21a5e with this fix.
+
+The second pending sweep rejected all 40 edits. Neither final
+sweep timed out. The two new samples bring the retained history
+to 792 refusals and seven documented equivalents in 799 changes.
+Only these two new K implementations were swept. The mutation
+receipts include the lead's generated provider inputs.
+
+The separate game session in the frame comparison installs, replaces
+and reuses held Style loans, teleports entities repeatedly across
+unpresented ticks, alternates live and proof calls, then reads a
+view. Its output includes the two Style words, the live changed
+and rerun counts and the ordered break list.
