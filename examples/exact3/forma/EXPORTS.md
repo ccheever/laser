@@ -356,8 +356,8 @@ endings. A DTCG export's header digest is a separate value.
   stale handle returns zero without writing.
 
 Run `./shared/check.sh cli` beside contract/cli to exercise its cache
-with a real selected parameter, a package token and the two original
-locations. The [consumer](oracle/cli.py) compares the source digest
+with the direct checker, a selected parameter, a package token and
+the two original locations. The [consumer](oracle/cli.py) compares the source digest
 with an independent SHA-256 calculation and rejects stale reads.
 
 ## DTCG and Pen

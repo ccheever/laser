@@ -1028,3 +1028,12 @@ The direct API publishes token and icon rows and ordered diagnostics.
 It does not expose the checker's internal dial traces or warnings.
 Fixed internal scratch still bounds complex operands. A short or
 unsupported evaluation is a failed call, never an admitted table.
+
+The joined [direct2 preview](shared/oracle/joins.json) verified
+1,399 functions on each target, with 10,093 Lean checks approved
+and 10,514 residual on each. The Wasm library was 901,164 bytes.
+This preview checks the combined production sources independently
+of the full crate test runner. The CLI integration now calls the
+same K checker to produce the selected 8px result before lending
+the generation to the cache. It also checks the digest, origin
+locations, incorrect probe and stale generation.
