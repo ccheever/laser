@@ -66,3 +66,10 @@ This backwards walk trades an extra index for quadratic worst-case
 time. The oracle runs Rust on prefixes to capture the first error and
 the kind of each Set rewritten to Add. The adapter consumes decisions
 in original order after each file check. Rust owns the file policy.
+
+The icon walk captures a prefix per round in each of two K arenas,
+first for icons and then for parameter aliases. Its direct oracle
+uses the original closure through the arguments to icon_sites. Rust
+still compiles and supplies the source map, sites, and relative paths.
+The K-only test covers repeated short names, a non-icon param, a
+same-component reference and aliases over several rounds.

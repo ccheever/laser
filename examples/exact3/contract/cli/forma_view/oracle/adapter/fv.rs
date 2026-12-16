@@ -243,3 +243,33 @@ pub(crate) fn op_loan(ops:&[(String,Op)],app:&AppParams,file:&str,design:&str)->
     }
     l
 }
+
+pub(crate) fn icons_loan(design:&str,app:&AppParams,snap:&[(String,String,String)],name:&str)->Loan{
+    let parsed=snap.iter().find(|(f,..)|f==design).and_then(|(_,text,_)|exact_forma::parse(text).ok()).unwrap_or_default();
+    let mut l=Loan::default();
+    l.text(name);l.num(parsed.icons.len().try_into().unwrap());l.num(parsed.params.len().try_into().unwrap());
+    for t in parsed.icons{l.text(&t.name.value);l.text(&t.value.value)}
+    for t in parsed.params{l.text(&t.name.value);l.text(&t.value.value)}
+    for p in &app.tokens{
+        for v in [&p.identity,&p.param.name,&p.token,&p.full,&p.param.kind,&p.param.default]{l.text(v)}
+    }
+    l
+}
+pub(crate) fn icon_loan(design:&str,app:&AppParams,snap:&[(String,String,String)],folding:&exact_forma::Folding,
+    icon:&exact_forma::Icon,draws:Value,declared:Option<(&ParamToken,Value)>)->Loan{
+    let mut l=Loan::default();
+    l.text(&icon.name);
+    l.fragment(Some(crate::forma_ops::files_json(snap)));l.fragment(Some(draws));
+    l.opt(icon.sf.as_deref());l.opt(icon.material.as_deref());l.opt(icon.svg.as_deref());
+    if let Some((p,d))=declared{
+        l.fragment(Some(d.clone()));l.text(&p.full);l.opt(d["default"].as_str());l.text(&p.param.default);
+    }else{for _ in 0..4{l.opt(None)}}
+    let texts=snap.iter().find(|(f,..)|f==design).map(|(_,t,_)|t).into_iter().chain(app.packages.iter().map(|p|&p.text));
+    let written:Vec<_>=texts.filter_map(|t|exact_forma::parse(t).ok()).flat_map(|d|d.icons).collect();
+    l.num(written.len().try_into().unwrap());l.num(folding.design.icons.len().try_into().unwrap());
+    l.num(app.tokens.len().try_into().unwrap());
+    for t in written.iter().chain(&folding.design.icons){l.text(&t.name.value);l.text(&t.value.value)}
+    for p in &app.tokens{l.text(&p.token);l.text(&p.full)}
+    for icon in &folding.icons{l.text(&icon.name)}
+    l
+}

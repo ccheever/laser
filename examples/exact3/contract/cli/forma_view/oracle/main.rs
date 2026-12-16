@@ -47,6 +47,7 @@ fn main(){
             reach_vectors();
             server_vectors();
             operations();
+            icon_vectors();
             for s in &names {
                 println!("{}",json!(["temp",s,answers::temp_name(s)]));
             }
@@ -278,5 +279,43 @@ fn operations(){
             else{panic!()}
         }
         vector(20,restoring as u64,fv::op_loan(&input,&app,file,design),json!(expected));
+    }
+}
+fn icon_vectors(){
+    use contract_syntax::{params::ComponentParam,Span};
+    use contract_lower::params::ParamToken;
+    let dir=std::path::Path::new("fixture");
+    let design="app.forma";
+    let text="forma t\n\nicons\n  icon.reply = icon(sf \"star\")\n  icon.alias = icon.reply\n  icon.deep = icon.alias\n  icon.next = icon.reply\n";
+    let f=exact_forma::check(text,&contract_lower::forma_vocab()).unwrap();
+    let mut app=contract::forma_params::AppParams::default();
+    let snap=vec![(design.into(),text.into(),"digest".into())];
+    for icon in &f.icons {
+        for sources in [&snap[..],&[][..]]{
+            let loan=fv::icon_loan(design,&app,sources,&f,icon,explain::draws(dir,&app,icon),None);
+            vector(21,0,loan,json!(explain::icon(dir,design,&app,sources,&f,&icon.name)));
+        }
+    }
+    for (id,name,token,kind,value) in [("a#Card","glyph","param.g","icon"," \"icon.deep\" "),
+        ("a#Card","other","param.z","icon","param.glyph"),("b#X","plain","param.p","color","icon.reply"),
+        ("b#X","alias","param.a","icon","param.g"),("c#Card","glyph","param.c","icon","none")]{
+        let param=ComponentParam{name:name.into(),kind:kind.into(),default:value.into(),
+            default_span:Span::at(1,1,2,0),attrs:vec![],span:Span::at(1,2,3,0)};
+        app.tokens.push(ParamToken{token:token.into(),full:format!("{id}.{name}"),identity:id.into(),param,package:None,root:None});
+        for key in ["icon.reply","param.g","missing"]{
+            for extra in ["","\nparams\n  Card.glyph = icon.reply\n"]{
+                let snap=vec![(design.into(),format!("{text}{extra}"),"".into())];
+                vector(22,0,fv::icons_loan(design,&app,&snap,key),original_aliases(design,&app,&snap,key));
+            }
+        }
+    }
+    let icon=&f.icons[0];
+    app.tokens[0].token=icon.name.clone();
+    for default in ["param.z","icon.alias","unknown"]{
+        app.tokens[0].param.default=default.into();
+        let p=&app.tokens[0];
+        let d=explain::param(dir,design,p,&app,&snap);
+        let loan=fv::icon_loan(design,&app,&snap,&f,icon,explain::draws(dir,&app,icon),Some((p,d)));
+        vector(21,0,loan,json!(explain::icon(dir,design,&app,&snap,&f,&icon.name)));
     }
 }

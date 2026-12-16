@@ -8,4 +8,5 @@ base.lsrk
 reach.lsrk
 server.lsrk
 overrides.lsrk
+icons.lsrk
 dispatch.lsrk

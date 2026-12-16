@@ -101,6 +101,10 @@ def compile_oracle():
     for name in ['row','columns_of','value','source','branch_of','bases_of','bases_by_tuple']:
         start=base.index('fn '+name+'(')
         header+=base[start:base.index('\n}',start)+2]+'\n'
+    icon=(src/'forma_explain.rs').read_text()
+    header+='fn original_aliases(design:&str,app:&contract::forma_params::AppParams,snap:&[(String,String,String)],name:&str)->Value { use contract_lower::params::ParamToken;\n'
+    header+=icon[icon.index('    let parsed =',icon.index('fn icon_uses(')):icon.index('    let (plan, map)')]
+    header+=icon[icon.index('    let aliases: Vec<&str>'):icon.index('    Ok(',icon.index('    let aliases: Vec<&str>'))]+'json!([reads,params,aliases,token])}\n'
     (work/'main.rs').write_text(header+P('oracle/main.rs').read_text())
     run(args)
 compile_oracle()

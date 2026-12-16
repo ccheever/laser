@@ -91,3 +91,16 @@ def install(src,work):
     }
     Ok(())''')
     path.write_text(s)
+    path=src/'forma_explain.rs'
+    s=body(path.read_text(),'fn icon(','''let icon=folding.icons.iter().find(|i|i.name==name)?;
+    let declared=app.tokens.iter().find(|p|p.token==name).map(|p|(p,self::param(dir,design,p,app,snap)));
+    Some(crate::fv::icon_loan(design,app,snap,folding,icon,draws(dir,app,icon),declared).write(21,0))''')
+    a=s.index('    let parsed =',s.index('fn icon_uses('))
+    b=s.index('    let (plan, map)',a)
+    s=s[:a]+'''    let values=crate::fv::icons_loan(design,app,snap,name).write(22,0);
+    let (reads,params,aliases,token):(Vec<(String,Option<String>)>,Vec<(String,String,String,Option<String>)>,Vec<String>,String)
+        =serde_json::from_value(values).unwrap();
+'''+s[b:]
+    a=s.index('    let aliases: Vec<&str>')
+    b=s.index('    Ok(',a)
+    path.write_text(s[:a]+s[b:])

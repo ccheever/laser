@@ -1,2 +1,3 @@
 from "scale.lsrk" import KsScaleResult, ks_scale_lookup, ks_scale_column, ks_scale_evaluate
 from "number.lsrk" import base_display
+from "text.lsrk" import base_scalar, base_whitespace
