@@ -94,6 +94,7 @@ if __name__=='__main__':
         report['extended']=exercise(rows)
         batches,multiple,records=native(run,tree,work)
         report['generated']['list_batches']=batches
+        report['preflight_batches']=batches
         report['frame_rows']=batches
         report['record_lists']=records
         report['multi_list_batches']=multiple
@@ -111,7 +112,7 @@ if __name__=='__main__':
         from owners import challenges
         report['owner_controls']=challenges(run,work)
         import stress
-        generated,report['entry_controls']=stress.compare(run,tree,work,['drawers','widths'])
+        generated,report['entry_controls']=stress.compare(run,tree,work,['drawers','widths','surfaces'])
         report['generated'].update(generated)
         import sweep
         report['commands']+=events

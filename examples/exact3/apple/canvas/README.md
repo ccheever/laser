@@ -50,6 +50,12 @@ style indices and subranges, selects and tracks each request, appends the hyphen
 when requested and computes the final f32 result. Rust lends the actual
 style records and executes platform measurements.
 
+K selects the Canvas rows in the plan and requests only their surface
+names in order. The host resolves each borrowed name against the typed
+plan. A first refusal stops the walk. DrawCarrier passes a sealed batch
+to K for validation before delivery. The same structural and operand
+checks serve validation and frame publication.
+
 The persistent K worker owns session registration, the pump, the recorder
 queue, the pending publication key and five counters. Each detached
 frame holds command, diagnostic and row arenas. K also writes verdict
@@ -60,8 +66,8 @@ carrier, scoped acknowledgements, displayed identity and scene objects.
 It still dispatches requests, handles some session errors and releases
 physical holds. A second native driver tests the detached owner independently of Cargo. See [research](research.md).
 
-Local scaffolding has 2,043 lines directly under oracle/ (Python, Rust
-and K, including generation and measurement) and 475 in oracle/adapter/.
+Local scaffolding has 2,160 lines directly under oracle/ (Python, Rust
+and K, including generation and measurement) and 515 in oracle/adapter/.
 Counts exclude vectors, generated bindings, shared Apple scripts and
 the shell entry point. No scaffolding counts as ported code.
 
@@ -78,7 +84,7 @@ owner changes or is freed. The host converts pointers at the call boundary.
 | commands::records | records | Structural scan owns offsets for one sealed list |
 | commands::Command { op, operands }, lower | AppleDrawCommand, lower | A row owns all six bit patterns per command. Discard on failure |
 | min_content::advance, width | advance, width | Measurement owns text, boundaries, style indices, parts and maximum. Platform lends one shape result at a time |
-| Interim, SessionDrawing, create | AppleSession, AppleDrawing, AppleCanvasWorker.open and pump | K drives receive, delivery, retirement and draw posting. DrawCarrier and CoreDrawing retain physical capabilities |
+| Interim, SessionDrawing, create | AppleSession, AppleDrawing, surfaces, preflight, AppleCanvasWorker.open and pump | K drives receive, delivery, retirement and draw posting. DrawCarrier and CoreDrawing retain physical capabilities |
 | RowInfo, take | AppleRowInfo, take, publish, AppleCanvasWorker.lend and store | One publication transfers a scene and ordered rows to the frame |
 | scene, row, row_error, free | AppleCanvasWorker.scene, read, project, text, release | Frame owns commands and error bytes until release |
 | settle | AppleCanvasWorker.check and settle | Drawing keeps both acknowledgements until an exact accepted settlement |

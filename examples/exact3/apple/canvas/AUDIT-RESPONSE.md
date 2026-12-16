@@ -82,3 +82,15 @@ and a missing additional test for each. The Linux inventory was simulated
 from the audit observation. The live rerun was on macOS arm64.
 See [the profile results](feature-evidence.json) for the stock failures
 that keep the integration below rung 3.
+
+## Follow-up on the partial session row
+
+After the audit fixes in dafe1c53a6, I moved the plan surface walk
+and DrawCarrier batch checks into K. The final run has 217 extended
+cases per backend. It compares the selected names and the exact lookup
+order for a million generated plans. Each of the 2,000,257 batches from
+F4 also goes through the new worker callback and the pinned Rust loop.
+The five joined portable mutation tables were refreshed for these new
+tests. The replay and worker ledgers still matched. All statuses remain
+at rung 2. See [research.md](research.md) for the remaining provider
+boundaries and memory costs.

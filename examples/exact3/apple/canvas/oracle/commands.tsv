@@ -1,17 +1,17 @@
 file	line	class	was	became	result	seconds	source
-commands.lsrk	11	1	as_u64(bytes.len)>canvas_SEAL_BYTES	true	refused	2	if as_u64(bytes.len)>canvas_SEAL_BYTES:
-commands.lsrk	22	1	status==3	false	refused	2	else if status==3:
-commands.lsrk	26	1	==	!=	refused	2	else if status==4:
-commands.lsrk	32	1	status==5	true	refused	2	if status==5:
-commands.lsrk	37	1	status==6	false	refused	2	if status==6:
-commands.lsrk	65	1	==	!=	refused	2	else if status==3: p=num_bytes(edit dst: error, pos: p, s: b"an invertible matrix")
-commands.lsrk	67	1	status==5	false	refused	2	else if status==5: p=num_bytes(edit dst: error, pos: p, s: b"a positive line width")
-commands.lsrk	68	1	status==6	true	refused	2	else if status==6: p=num_bytes(edit dst: error, pos: p, s: b"a nonzero or evenodd fill rule")
-commands.lsrk	78	1	count<0	true	refused	2	if count<0: return count
+commands.lsrk	11	1	as_u64(bytes.len)>canvas_SEAL_BYTES	true	refused	3	if as_u64(bytes.len)>canvas_SEAL_BYTES:
+commands.lsrk	22	1	status==3	false	refused	3	else if status==3:
+commands.lsrk	26	1	==	!=	refused	3	else if status==4:
+commands.lsrk	32	1	status==5	true	refused	3	if status==5:
+commands.lsrk	37	1	status==6	false	refused	3	if status==6:
+commands.lsrk	65	1	==	!=	refused	3	else if status==3: p=num_bytes(edit dst: error, pos: p, s: b"an invertible matrix")
+commands.lsrk	67	1	status==5	false	refused	3	else if status==5: p=num_bytes(edit dst: error, pos: p, s: b"a positive line width")
+commands.lsrk	68	1	status==6	true	refused	3	else if status==6: p=num_bytes(edit dst: error, pos: p, s: b"a nonzero or evenodd fill rule")
+commands.lsrk	78	1	count<0	true	refused	3	if count<0: return count
 commands.lsrk	86	1	<	<=	refused	0	for i in 0..<n:
-commands.lsrk	90	1	status!=0	false	refused	2	if status!=0: return apple_canvas_refusal(op:, status:, edit error:)
-commands.lsrk	90	1	status!=0	true	refused	2	if status!=0: return apple_canvas_refusal(op:, status:, edit error:)
-commands.lsrk	91	1	not	(removed)	refused	2	if not commands.push(AppleDrawCommand(op:, a: args[0], b: args[1], c: args[2], d: args[3], e: args[4], f: args[5])): return -257
-commands.lsrk	111	1	<	<=	SURVIVED	5	if result<0: return result
-commands.lsrk	112	1	commands.len>dst.len	false	refused	2	if commands.len>dst.len: return -257
+commands.lsrk	90	1	status!=0	false	refused	3	if status!=0: return apple_canvas_refusal(op:, status:, edit error:)
+commands.lsrk	90	1	status!=0	true	refused	3	if status!=0: return apple_canvas_refusal(op:, status:, edit error:)
+commands.lsrk	91	1	not	(removed)	refused	3	if not commands.push(AppleDrawCommand(op:, a: args[0], b: args[1], c: args[2], d: args[3], e: args[4], f: args[5])): return -257
+commands.lsrk	111	1	<	<=	SURVIVED	7	if result<0: return result
+commands.lsrk	112	1	commands.len>dst.len	false	refused	3	if commands.len>dst.len: return -257
 commands.lsrk	113	1	<	<=	refused	0	for i in 0..<commands.len: dst[i]=commands.at(i)

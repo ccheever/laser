@@ -1,17 +1,17 @@
 file	line	class	was	became	result	seconds	source
-roster.lsrk	4	1	at<s.len and apple_canvas_space(s[at])	false	refused	2	while at<s.len and apple_canvas_space(s[at]): at+=1
+roster.lsrk	4	1	at<s.len and apple_canvas_space(s[at])	false	refused	3	while at<s.len and apple_canvas_space(s[at]): at+=1
 roster.lsrk	17	1	at<s.len	false	refused	2	while at<s.len:
-roster.lsrk	19	1	!=	==	refused	2	if apple_canvas_skip(s:, start: at+1)!=s.len: return -1
-roster.lsrk	24	1	at>=s.len or s[at]!=34	true	refused	2	if at>=s.len or s[at]!=34: return -1
-roster.lsrk	27	1	true	false	refused	2	while true:
-roster.lsrk	32	1	==	!=	refused	2	if cp==0: break
-roster.lsrk	45	1	!=	==	refused	5	if base_validate(name)!=as_u64(name.len): return false
-roster.lsrk	45	1	false	true	refused	6	if base_validate(name)!=as_u64(name.len): return false
-roster.lsrk	46	1	has_undrawn and name.len!=0	true	refused	5	if has_undrawn and name.len!=0: return true
-roster.lsrk	46	1	!=	==	refused	5	if has_undrawn and name.len!=0: return true
-roster.lsrk	49	1	or	and	refused	5	if span.start>text.len or span.len>text.len-span.start: return false
-roster.lsrk	49	1	>	>=	refused	5	if span.start>text.len or span.len>text.len-span.start: return false
-roster.lsrk	49	1	>	>=	refused	5	if span.start>text.len or span.len>text.len-span.start: return false
-roster.lsrk	50	1	span.len==name.len and text.eq_at(span.start,name)	false	refused	5	if span.len==name.len and text.eq_at(span.start,name): return true
-roster.lsrk	50	1	and	or	refused	5	if span.len==name.len and text.eq_at(span.start,name): return true
-roster.lsrk	50	1	==	!=	refused	6	if span.len==name.len and text.eq_at(span.start,name): return true
+roster.lsrk	19	1	!=	==	refused	3	if apple_canvas_skip(s:, start: at+1)!=s.len: return -1
+roster.lsrk	24	1	at>=s.len or s[at]!=34	true	refused	3	if at>=s.len or s[at]!=34: return -1
+roster.lsrk	27	1	true	false	refused	3	while true:
+roster.lsrk	32	1	==	!=	refused	3	if cp==0: break
+roster.lsrk	45	1	!=	==	refused	7	if base_validate(name)!=as_u64(name.len): return false
+roster.lsrk	45	1	false	true	refused	7	if base_validate(name)!=as_u64(name.len): return false
+roster.lsrk	46	1	has_undrawn and name.len!=0	true	refused	7	if has_undrawn and name.len!=0: return true
+roster.lsrk	46	1	!=	==	refused	7	if has_undrawn and name.len!=0: return true
+roster.lsrk	49	1	or	and	refused	6	if span.start>text.len or span.len>text.len-span.start: return false
+roster.lsrk	49	1	>	>=	refused	6	if span.start>text.len or span.len>text.len-span.start: return false
+roster.lsrk	49	1	>	>=	refused	7	if span.start>text.len or span.len>text.len-span.start: return false
+roster.lsrk	50	1	span.len==name.len and text.eq_at(span.start,name)	false	refused	6	if span.len==name.len and text.eq_at(span.start,name): return true
+roster.lsrk	50	1	and	or	refused	7	if span.len==name.len and text.eq_at(span.start,name): return true
+roster.lsrk	50	1	==	!=	refused	7	if span.len==name.len and text.eq_at(span.start,name): return true

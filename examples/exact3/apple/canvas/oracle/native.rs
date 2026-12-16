@@ -3,7 +3,14 @@ mod commands;
 use exact_canvas::list::{Writer, Op};
 use crate::k_canvas::{apple_canvas_lower,AppleDrawCommand};
 
+#[path="adapter.rs"] mod adapter;
+fn stock_preflight(lists:&[Vec<u8>])->Result<(),String> {
+    use commands::{records,validate};
+    // ORIGINAL BATCH CHECK
+}
+
 fn compare(lists:&[Vec<u8>]) {
+    assert_eq!(adapter::preflight(lists),stock_preflight(lists));
     let sizes=lists.iter().map(|x|x.len() as u32).collect::<Vec<_>>();
     let mut dst=vec![AppleDrawCommand::default();lists.iter().map(|x|x.len()/8).sum()];
     let mut error=[0;256];

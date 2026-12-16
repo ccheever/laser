@@ -3,8 +3,8 @@
 The group reached **rung 2 on all five files** at Rust fa6a2bcc and K
 3214567e. The integration branch was merged through 31a620780c.
 No rows reached rung 3. This pass kept all row statuses. K now
-owns the session pump, command and error arenas and the presentation,
-image, turn and input verdict messages.
+owns the plan surface walk and drawing batch admission. The host
+resolves typed plan names and supplies the sealed drawing lists.
 
 | Status | Files | Rust lines |
 |---|---:|---:|
@@ -14,7 +14,7 @@ image, turn and input verdict messages.
 | Total | 5 | 1,274 |
 
 Rungs 1, 3 and 4 have zero rows as their highest attained rung. The
-portable archive has 436 approved and 270 residual Lean sites. The
+portable archive has 444 approved and 271 residual Lean sites. The
 worker has 182 approved and 25 residual. Both build without a Rust tree
 and force-load together. K now owns detached revision loans, row metadata
 and ranges, recorder retirement and acknowledgement policy, callback
@@ -22,22 +22,25 @@ selection and completion matching. Shared declarations stay with Apple.
 
 ## Verification
 
-* 555 cases per target, split into 340 scalar and 215 extended cases.
+* 557 cases per target, split into 340 scalar and 217 extended cases.
   O3, ASan/UBSan, Pilot and Wasm all agree.
-* One million cases each for validation, segmentation, roster parsing
-  and styled measurement, plus 2,000,257 command batches containing
-  4,001,255 lists, 1,024 retirement schedules and 1,024 comparisons with
+* One million cases each for validation, segmentation, roster parsing,
+  styled measurement and plan surface selection. Batch validation and
+  publication cover 2,000,257 batches with 4,001,255 lists. There are
+  1,024 retirement schedules and 1,024 comparisons with
   the original Rust pump. The driver checks 88 verdict messages and
   counter behavior under both overflow settings. Roster refusal comparisons
   check acceptance. The full serde_json diagnostics remain open.
-* All 32 portable entries and 22 native methods reject skipped calls
+* All 34 portable entries and 22 native methods reject skipped calls
   and default answers. Substituting the correct Rust answer after a
   changed K result also fails for five command and measurement entries,
-  plus pump and message. The remaining live session entry points lack this
-  independent substitution test. Eight deliberate seeds and six scalar bypasses
+  surface selection, batch admission, pump and message. The remaining
+  live session entry points lack this independent substitution test. Eight deliberate seeds and six scalar bypasses
   also fail as intended. The 108 sampled mutations yield 105 refusals,
   three documented equivalents and zero timeouts. The audit rerun
   refreshed 92 mutations and retained the unchanged worker table.
+  After adding admission checks the joined portable suite was resampled.
+  The worker and scalar replay retained their matching ledgers.
   See [the audit response](AUDIT-RESPONSE.md) for all five fixes.
 * The default library passes 42 tests. With Canvas enabled the three
   assigned cases pass. The dependent Apple tool passes three active
@@ -94,3 +97,11 @@ The reference scan passed separately. The unchanged gate passed on retry
 in 39.80 seconds with 22 regression tests, issue formatting and 2,475
 references across 337 LLP documents. The staged diff passed the
 whitespace check.
+
+For the follow-up session work, two concurrent runs with Cargo each
+reached the final scan and reported "2 check(s) failed in 60.01s."
+The standalone scan passed. With Cargo finished, the unchanged npm
+gate passed in 28.28 seconds. It checked 2,475 references in 74,410
+files with zero errors. The code, vectors, ledgers and evidence match
+the separate clone byte for byte. The Linux test inventory was verified
+using the reported platform difference. Both live runs used macOS.

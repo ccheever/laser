@@ -1,17 +1,17 @@
 file	line	class	was	became	result	seconds	source
-min_content.lsrk	29	1	span.start>=hi	true	refused	2	if span.start>=hi: break
-min_content.lsrk	31	1	used>=parts.len	true	refused	2	if used>=parts.len: return false
+min_content.lsrk	29	1	span.start>=hi	true	refused	3	if span.start>=hi: break
+min_content.lsrk	31	1	used>=parts.len	true	refused	3	if used>=parts.len: return false
 min_content.lsrk	43	1	anywhere	false	refused	2	if anywhere: n=te_grapheme_boundaries(text:, edit dst: bounds)
-min_content.lsrk	49	1	and	or	refused	2	if text[i]==194 and i+1<text.len and text[i+1]==173:
-min_content.lsrk	56	1	==	!=	refused	2	let preserve=mode==4
-min_content.lsrk	62	1	end<=start	false	SURVIVED	5	if end<=start: continue
-min_content.lsrk	67	1	anywhere	false	refused	2	if anywhere:
-min_content.lsrk	77	1	==	!=	refused	2	if lo==hi and kind==0: continue
-min_content.lsrk	90	1	not apple_canvas_wrap(mode)	true	refused	2	if not apple_canvas_wrap(mode): return -3
-min_content.lsrk	100	1	text.len==0	false	refused	2	if text.len==0: return 0
-min_content.lsrk	100	1	==	!=	refused	2	if text.len==0: return 0
+min_content.lsrk	49	1	and	or	refused	3	if text[i]==194 and i+1<text.len and text[i+1]==173:
+min_content.lsrk	56	1	==	!=	refused	4	let preserve=mode==4
+min_content.lsrk	62	1	end<=start	false	SURVIVED	8	if end<=start: continue
+min_content.lsrk	67	1	anywhere	false	refused	4	if anywhere:
+min_content.lsrk	77	1	==	!=	refused	3	if lo==hi and kind==0: continue
+min_content.lsrk	90	1	not apple_canvas_wrap(mode)	true	refused	3	if not apple_canvas_wrap(mode): return -3
+min_content.lsrk	100	1	text.len==0	false	refused	3	if text.len==0: return 0
+min_content.lsrk	100	1	==	!=	refused	3	if text.len==0: return 0
 min_content.lsrk	123	1	job.count!=0	false	refused	2	if job.count!=0:
-min_content.lsrk	133	1	and	or	refused	2	if width>maximum and (f32_to_bits(width)&0x7f800000)!=0x7f800000: maximum=width
-min_content.lsrk	133	1	!=	==	refused	2	if width>maximum and (f32_to_bits(width)&0x7f800000)!=0x7f800000: maximum=width
-min_content.lsrk	134	1	at!=answers.len	true	refused	2	if at!=answers.len: return 0x7fc00000
-min_content.lsrk	149	1	false	true	refused	2	if extended.len<=bytes.len: return false
+min_content.lsrk	133	1	and	or	refused	3	if width>maximum and (f32_to_bits(width)&0x7f800000)!=0x7f800000: maximum=width
+min_content.lsrk	133	1	!=	==	refused	3	if width>maximum and (f32_to_bits(width)&0x7f800000)!=0x7f800000: maximum=width
+min_content.lsrk	134	1	at!=answers.len	true	refused	4	if at!=answers.len: return 0x7fc00000
+min_content.lsrk	149	1	false	true	refused	3	if extended.len<=bytes.len: return false

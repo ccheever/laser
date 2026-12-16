@@ -9,10 +9,10 @@ The [ledger](coverage.csv) records rung 2 for all five rows.
 
 The first replay extracted Record accessors and the opcode declaration
 from the Rust provider along with the original validation, budget, turn
-and segment expressions. The last run has 340 scalar vectors plus 215
+and segment expressions. The last run has 340 scalar vectors plus 217
 extended tests on each of native O3, ASan/UBSan, Pilot and Wasm. The latter
 include 106 list cases, one enumeration, 76 width cases, 18 JSON inputs
-and fourteen boundary and private probes. The Rust examples compile the original
+and sixteen boundary and private probes. The Rust examples compile the original
 modules from the pinned workspace. The six word workloads keep the
 callback count, including intentionally repeated shaping. Both input
 tests run with and without the drawing-only publication. Their unchanged
@@ -69,6 +69,27 @@ Direct Session::prepared calls in the input tests bypass worker creation.
 The worker comparison is independent evidence and does not establish a
 complete live session.
 
+## Session startup and worker admission
+
+K now walks the node tags and asks the host for the selected surface
+name one at a time. It checks registration before selecting the next
+node. A million generated plans compare the first refused name and
+the exact requested indices. The reference uses the original Rust
+iteration and predicate on typed stand-ins. It returns the refused
+name at the point where the original formats its diagnostic. This
+test does not exercise plan decoding.
+
+The worker callback delegates entire list batches to K through
+apple_canvas_preflight. It shares the command decoder and discards the
+staged commands inside K. The old Rust callback built a vector of
+record views for every list, then visited every record in Rust. The
+new adapter lends list sizes and bytes, splitting only at the binding
+limit. All 2,000,257 batches also compare this callback with the pinned
+loop over the original records and validate functions. The comparison
+overlaps the existing batch count. K still allocates temporary command
+storage for a check-only batch. Peak memory for a very large batch is
+unmeasured.
+
 ## Session pump and detached frames
 
 The new comparison extracts SessionDrawing::pump from the pinned file.
@@ -115,8 +136,8 @@ unmodified Cargo tests detect omissions of record decoding, width,
 posting, field lookup and turn classification. The dedicated header
 check verifies order and the zero terminator.
 
-Five command and measurement entry points and the pump and message
-adapters also run with a changed K answer, followed by substitution of
+Five command and measurement entry points, surface selection, batch
+admission and the pump and message adapters also run with a changed K answer, followed by substitution of
 the correct Rust result. The first run must expose the change and the
 substitution must fail that assertion. The other internal and provider
 entries have skip and default-result challenges only. These controls
@@ -146,6 +167,10 @@ The normal check verifies the rendered K units and drivers, provider and
 vendor contents, scripts, vectors, result tables and compiler pin.
 
 ## Failure log
+
+* The first reduced admission check stopped because the entry scanner
+  omitted a function with an explicit lifetime. The updated scanner
+  recognizes the lifetime and checks both new adapter entries.
 
 * The first adapted session build reported E0308 because the
   disconnected arm returned the delivery verdict. Discarding the
