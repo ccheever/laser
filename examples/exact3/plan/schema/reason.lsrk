@@ -1,0 +1,300 @@
+// Cold path for a rejected build. A positive size publishes the cause
+// alone, without rustc's source locations, assertion dumps or backtrace.
+fn plan_schema_cause(edit dst: Slice[u8], text: Slice[u8]) -> i64:
+	facets no_gc
+	var w=PlanSchemaCursor(pos: 0, error: 0)
+	if not plan_schema_put(edit dst:, edit w:, text:): return -1
+	return as_i64(w.pos)
+
+// $ and % insert the two decoded arguments. @ inserts the target of the
+// second codec after the colon. A quoted token may contain escapes.
+fn plan_schema_explain(s: Slice[u8], a, b: u32, edit dst: Slice[u8], pattern: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=PlanSchemaCursor(pos: 0, error: 0)
+	for i in 0..<pattern.len:
+		let c=pattern[i]
+		if c==36 or c==37 or c==64:
+			var p=b
+			if c==36: p=a
+			var suffix=c==64
+			var at=p+1
+			while at<s.len:
+				let unit_value=base_unit(s:, at:)
+				let code=as_u32(unit_value)
+				if code==0: break
+				at=as_u32(unit_value>>32)
+				if suffix:
+					if code==59: suffix=false
+				else:
+					let end=base_encode_scalar(x: code-1, at: w.pos, edit dst:)
+					if end<0: return -1
+					w.pos=as_u32(end)
+		else if not plan_schema_byte(edit dst:, edit w:, c:): return -1
+	return as_i64(w.pos)
+
+fn plan_schema_repeated(s: Slice[u8], ends: Slice[u32], arr, item, name: u32) -> bool:
+	facets no_gc, fuel
+	var q=arr+1
+	while q<item:
+		let prior=plan_schema_get(s:, ends:, obj: q, key: b"name")
+		if plan_schema_same(s:, ends:, a: prior, b: name): return true
+		q=ends[q]+1
+	return false
+
+fn plan_schema_malformed(edit dst: Slice[u8]) -> i64:
+	facets no_gc
+	return plan_schema_cause(edit dst:, text: b"format.json shape")
+
+fn plan_schema_bad_codec(s: Slice[u8], ends: Slice[u32], owner, codec: u32, op: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let tag=plan_schema_kind(s:, ends:, p: codec)
+	if tag==0 or tag==14:
+		return plan_schema_explain(s:, a: codec, b: 0, edit dst:, pattern: b"format: unknown codec `$`")
+	if op:
+		if tag==6: return plan_schema_explain(s:, a: owner, b: codec, edit dst:, pattern: b"format: opcode `$` enum `@`")
+		if tag==7: return plan_schema_explain(s:, a: owner, b: codec, edit dst:, pattern: b"format: opcode `$` operand table `@`")
+		return plan_schema_explain(s:, a: owner, b: 0, edit dst:, pattern: b"format: opcode `$` has an operand codec with no VM meaning")
+	if tag==6: return plan_schema_explain(s:, a: owner, b: codec, edit dst:, pattern: b"format: unknown enum `@`")
+	return plan_schema_explain(s:, a: owner, b: codec, edit dst:, pattern: b"format: `$` refers to unknown table `@`")
+
+fn plan_schema_bad_header(s: Slice[u8], ends: Slice[u32], header: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p=header+1
+	while p<ends[header]-1:
+		let c=plan_schema_get(s:, ends:, obj: p, key: b"codec")
+		let tag=plan_schema_kind(s:, ends:, p: c)
+		if tag==0: return plan_schema_bad_codec(s:, ends:, owner: 0, codec: c, op: false, edit dst:)
+		if tag==8:
+			if not plan_schema_ref(s:, ends:, p: c, op: false):
+				return plan_schema_explain(s:, a: 0, b: c, edit dst:, pattern: b"format: header table `@`")
+		else if tag!=14:
+			return plan_schema_explain(s:, a: c, b: 0, edit dst:, pattern: b"format: unsupported header codec `$`")
+		p=ends[p]+1
+	return plan_schema_malformed(edit dst:)
+
+fn plan_schema_bad_table(s: Slice[u8], ends: Slice[u32], tables, header: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var first=s.len
+	var p=tables+1
+	while p<ends[tables]-1:
+		let name=plan_schema_get(s:, ends:, obj: p, key: b"name")
+		if plan_schema_repeated(s:, ends:, arr: tables, item: p, name:):
+			return plan_schema_cause(edit dst:, text: b"format: duplicate table")
+		if first==s.len and plan_schema_flag(s:, ends:, obj: p, key: b"format_extension"): first=p
+		p=ends[p]+1
+	for i in 0..<2:
+		var idx=plan_schema_lookup(s:, ends:, arr: tables, name: b"bindings")
+		if i==1: idx=plan_schema_lookup(s:, ends:, arr: tables, name: b"nodes")
+		if idx==4294967295: return plan_schema_cause(edit dst:, text: b"format: lent table exists")
+		let lent=plan_schema_nth(s:, ends:, arr: tables, i: idx)
+		let fields=plan_schema_get(s:, ends:, obj: lent, key: b"fields")
+		if plan_schema_count(s:, ends:, arr: fields)==0: return plan_schema_cause(edit dst:, text: b"format: lent rows must have a nonzero width")
+		var f=fields+1
+		while f<ends[fields]-1:
+			let codec=plan_schema_get(s:, ends:, obj: f, key: b"codec")
+			let tag=plan_schema_kind(s:, ends:, p: codec)
+			if tag==0 or tag==14: return plan_schema_bad_codec(s:, ends:, owner: 0, codec:, op: false, edit dst:)
+			f=ends[f]+1
+	// Rust checks the header after lent widths but before ordinary fields.
+	if header!=s.len and not plan_schema_fields(s:, ends:, fields: header, header: true):
+		return plan_schema_bad_header(s:, ends:, header:, edit dst:)
+	if first==s.len: return plan_schema_cause(edit dst:, text: b"called `Option::unwrap()` on a `None` value")
+	let base=plan_schema_get(s:, ends:, obj: first, key: b"name")
+	if not plan_schema_is(s:, p: base, text: b"list_maxima"): return plan_schema_cause(edit dst:, text: b"assertion `left == right` failed")
+	p=tables+1
+	while p<ends[tables]-1:
+		let name=plan_schema_get(s:, ends:, obj: p, key: b"name")
+		let comp=plan_schema_flag(s:, ends:, obj: p, key: b"component_extension")
+		let pages=plan_schema_flag(s:, ends:, obj: p, key: b"paginated_extension")
+		if p>first and not plan_schema_flag(s:, ends:, obj: p, key: b"format_extension"):
+			return plan_schema_cause(edit dst:, text: b"format: trailing extensions")
+		if (comp or pages)!=(p>first):
+			return plan_schema_cause(edit dst:, text: b"list_maxima is the only extension in the base decoder")
+		if comp and pages: return plan_schema_cause(edit dst:, text: b"assertion failed: !t.component_extension || !t.paginated_extension")
+		if not comp and plan_schema_flag(s:, ends:, obj: p, key: b"component_frames_extension"):
+			return plan_schema_cause(edit dst:, text: b"assertion failed: !t.component_frames_extension || t.component_extension")
+		if ends[p]+1!=first and plan_schema_flag(s:, ends:, obj: p, key: b"omit_empty_tail"):
+			return plan_schema_cause(edit dst:, text: b"format: omit_empty_tail")
+		let fields=plan_schema_get(s:, ends:, obj: p, key: b"fields")
+		var f=fields+1
+		while f<ends[fields]-1:
+			let field=plan_schema_get(s:, ends:, obj: f, key: b"name")
+			if plan_schema_repeated(s:, ends:, arr: fields, item: f, name: field):
+				return plan_schema_explain(s:, a: field, b: name, edit dst:, pattern: b"format: duplicate field `$` in `%`")
+			let codec=plan_schema_get(s:, ends:, obj: f, key: b"codec")
+			if not plan_schema_ref(s:, ends:, p: codec, op: false): return plan_schema_bad_codec(s:, ends:, owner: name, codec:, op: false, edit dst:)
+			f=ends[f]+1
+		p=ends[p]+1
+	return 0
+
+fn plan_schema_bad_enum(s: Slice[u8], ends: Slice[u32], enums: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p=enums+1
+	while p<ends[enums]-1:
+		let values=ends[p]+1
+		let n=plan_schema_count(s:, ends:, arr: values)
+		if n==0 or n>255: return plan_schema_explain(s:, a: p, b: 0, edit dst:, pattern: b"format: enum `$` size")
+		if not plan_schema_named(s:, ends:, arr: values, strings: true):
+			return plan_schema_explain(s:, a: p, b: 0, edit dst:, pattern: b"format: enum `$` duplicates")
+		p=ends[values]+1
+	return 0
+
+fn plan_schema_bad_op(s: Slice[u8], ends: Slice[u32], ops, tables: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p=ops+1
+	var extension=false
+	while p<ends[ops]-1:
+		let name=plan_schema_get(s:, ends:, obj: p, key: b"name")
+		let ext=plan_schema_get(s:, ends:, obj: p, key: b"format_extension")
+		if ext==s.len or s[ext]==110:
+			if extension: return plan_schema_cause(edit dst:, text: b"format: extension opcodes must be trailing")
+		else:
+			let idx=plan_schema_lookup(s:, ends:, arr: tables, name: s.tail(ext+1).take(ends[ext]-ext-2))
+			let target=plan_schema_nth(s:, ends:, arr: tables, i: idx)
+			if not plan_schema_flag(s:, ends:, obj: target, key: b"format_extension"):
+				return plan_schema_explain(s:, a: name, b: ext, edit dst:, pattern: b"format: opcode $ names unknown extension %")
+			extension=true
+		if plan_schema_repeated(s:, ends:, arr: ops, item: p, name:):
+			return plan_schema_explain(s:, a: name, b: 0, edit dst:, pattern: b"format: duplicate opcode `$`")
+		let args=plan_schema_get(s:, ends:, obj: p, key: b"operands")
+		var a=args+1
+		while a<ends[args]-1:
+			if not plan_schema_ref(s:, ends:, p: a, op: true):
+				return plan_schema_bad_codec(s:, ends:, owner: name, codec: a, op: true, edit dst:)
+			a=ends[a]+1
+		p=ends[p]+1
+	return plan_schema_cause(edit dst:, text: b"format: opcodes exceed u8")
+
+fn plan_schema_bad_std(s: Slice[u8], ends: Slice[u32], std: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	// The reference checks every type before it checks defaults.
+	for pass in 0..<2:
+		var p=std+1
+		while p<ends[std]-1:
+			let name=plan_schema_get(s:, ends:, obj: p, key: b"name")
+			let params=plan_schema_get(s:, ends:, obj: p, key: b"params")
+			let defaults=plan_schema_get(s:, ends:, obj: p, key: b"optional")
+			let ret=plan_schema_get(s:, ends:, obj: p, key: b"returns")
+			let n=plan_schema_count(s:, ends:, arr: params)
+			if pass==0:
+				if plan_schema_repeated(s:, ends:, arr: std, item: p, name:):
+					return plan_schema_explain(s:, a: name, b: 0, edit dst:, pattern: b"format: duplicate stdlib `$`")
+				for j in 0..<n+1:
+					var arg=ret
+					if j<n: arg=plan_schema_nth(s:, ends:, arr: params, i: j)
+					if not plan_schema_type(s:, ends:, p: arg, param: j<n):
+						return plan_schema_explain(s:, a: name, b: arg, edit dst:, pattern: b"format: stdlib `$` type `%`")
+			else:
+				let d=plan_schema_count(s:, ends:, arr: defaults)
+				var bad=d>n
+				for j in 0..<d:
+					if bad: break
+					let def=plan_schema_nth(s:, ends:, arr: defaults, i: j)
+					let arg=plan_schema_nth(s:, ends:, arr: params, i: n-d+j)
+					if plan_schema_is(s:, p: def, text: b"Number.MAX_VALUE"):
+						bad=not plan_schema_is(s:, p: arg, text: b"number")
+					else:
+						bad=not plan_schema_is(s:, p: def, text: b"\x5c\x22\x5c\x22") or not plan_schema_quoted(s:, a: arg)
+				if bad: return plan_schema_explain(s:, a: name, b: 0, edit dst:, pattern: b"format: stdlib `$` optional defaults must be trailing: `Number.MAX_VALUE` for a number, `\"\"` for a literal choice")
+			p=ends[p]+1
+	return plan_schema_cause(edit dst:, text: b"format: stdlib exceeds u8")
+
+// Deserialize the whole shape before choosing any semantic failure. A
+// malformed enum can coexist with a bad field codec in a generated input.
+fn plan_schema_string_list(s: Slice[u8], ends: Slice[u32], arr: u32) -> bool:
+	facets no_gc, fuel
+	if not plan_schema_at(s:, p: arr, tag: 91): return false
+	var p=arr+1
+	while p<ends[arr]-1:
+		if s[p]!=34: return false
+		p=ends[p]+1
+	return true
+
+fn plan_schema_field_list(s: Slice[u8], ends: Slice[u32], arr: u32) -> bool:
+	facets no_gc, fuel
+	if not plan_schema_at(s:, p: arr, tag: 91): return false
+	var p=arr+1
+	while p<ends[arr]-1:
+		let name=plan_schema_get(s:, ends:, obj: p, key: b"name")
+		let codec=plan_schema_get(s:, ends:, obj: p, key: b"codec")
+		if not plan_schema_at(s:, p: name, tag: 34) or not plan_schema_at(s:, p: codec, tag: 34): return false
+		p=ends[p]+1
+	return true
+
+fn plan_schema_shaped(s: Slice[u8], ends: Slice[u32], v: PlanSchemaView) -> bool:
+	facets no_gc, fuel
+	if v.version==s.len or plan_schema_uint(s:, start: v.version, stop: ends[v.version])>4294967295: return false
+	if v.header!=s.len and not plan_schema_field_list(s:, ends:, arr: v.header): return false
+	if not plan_schema_at(s:, p: v.enums, tag: 123): return false
+	var e=v.enums+1
+	while e<ends[v.enums]-1:
+		let values=ends[e]+1
+		if not plan_schema_string_list(s:, ends:, arr: values): return false
+		e=ends[values]+1
+	for kind in 0..<3:
+		var arr=v.tables
+		if kind==1: arr=v.opcodes
+		if kind==2: arr=v.stdlib
+		if not plan_schema_at(s:, p: arr, tag: 91): return false
+		var p=arr+1
+		while p<ends[arr]-1:
+			let name=plan_schema_get(s:, ends:, obj: p, key: b"name")
+			if not plan_schema_at(s:, p: name, tag: 34): return false
+			if kind==0:
+				if not plan_schema_bool(s:, ends:, obj: p, key: b"format_extension"): return false
+				if not plan_schema_bool(s:, ends:, obj: p, key: b"component_extension"): return false
+				if not plan_schema_bool(s:, ends:, obj: p, key: b"component_frames_extension"): return false
+				if not plan_schema_bool(s:, ends:, obj: p, key: b"paginated_extension"): return false
+				if not plan_schema_bool(s:, ends:, obj: p, key: b"omit_empty_tail"): return false
+				let fields=plan_schema_get(s:, ends:, obj: p, key: b"fields")
+				if not plan_schema_field_list(s:, ends:, arr: fields): return false
+			else if kind==1:
+				let ext=plan_schema_get(s:, ends:, obj: p, key: b"format_extension")
+				if ext<s.len and s[ext]!=110 and s[ext]!=34: return false
+				let args=plan_schema_get(s:, ends:, obj: p, key: b"operands")
+				if not plan_schema_string_list(s:, ends:, arr: args): return false
+			else:
+				let params=plan_schema_get(s:, ends:, obj: p, key: b"params")
+				let optional=plan_schema_get(s:, ends:, obj: p, key: b"optional")
+				let ret=plan_schema_get(s:, ends:, obj: p, key: b"returns")
+				if not plan_schema_string_list(s:, ends:, arr: params): return false
+				if optional!=s.len and not plan_schema_string_list(s:, ends:, arr: optional): return false
+				if not plan_schema_at(s:, p: ret, tag: 34) or not plan_schema_bool(s:, ends:, obj: p, key: b"locale"): return false
+			p=ends[p]+1
+	return true
+
+// Repeat the read only on failure. No untrusted offsets enter the ABI.
+@export_abi
+pub fn plan_schema_reason(input: Slice[u8], edit stage, edit ends: Slice[u32], edit canonical, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if stage.len==0: return -1
+	stage[0]=7
+	let size=plan_schema_declarations(input:, edit ends:, edit dst: canonical)
+	if size==-1: return -1
+	if size<0:
+		if base_validate(input)!=as_u64(input.len): return plan_schema_cause(edit dst:, text: b"read tables/format.json")
+		return plan_schema_cause(edit dst:, text: b"format.json parses")
+	let s=canonical.take(as_u32(size))
+	let group=plan_schema_validate(s:, ends:)
+	if group==0: return 0
+	let v=plan_schema_view(s:, ends:)
+	if not plan_schema_shaped(s:, ends:, v:): return plan_schema_malformed(edit dst:)
+	if group==3:
+		return plan_schema_cause(edit dst:, text: b"format: unsupported formatVersion")
+	if group==5:
+		let why=plan_schema_bad_table(s:, ends:, tables: v.tables, header: v.header, edit dst:)
+		if why!=0: return why
+		// Only codec.rs checks the table count, after validate finishes.
+		let en=plan_schema_bad_enum(s:, ends:, enums: v.enums, edit dst:)
+		if en!=0: return en
+		if not plan_schema_ops(s:, ends:, ops: v.opcodes, tables: v.tables):
+			return plan_schema_bad_op(s:, ends:, ops: v.opcodes, tables: v.tables, edit dst:)
+		if not plan_schema_std(s:, ends:, std: v.stdlib):
+			return plan_schema_bad_std(s:, ends:, std: v.stdlib, edit dst:)
+		stage[0]=17
+		return plan_schema_cause(edit dst:, text: b"format: at most 128 tables fit in the Format-7 7-bit table_id and u128 admitted mask")
+	if group==6: return plan_schema_bad_header(s:, ends:, header: v.header, edit dst:)
+	if group==7: return plan_schema_bad_enum(s:, ends:, enums: v.enums, edit dst:)
+	if group==8: return plan_schema_bad_op(s:, ends:, ops: v.opcodes, tables: v.tables, edit dst:)
+	if group==9: return plan_schema_bad_std(s:, ends:, std: v.stdlib, edit dst:)
+	return plan_schema_malformed(edit dst:)

@@ -1,10 +1,10 @@
 """Run kmutate on disposable schema copies and retain the per-file results."""
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import csv
 import hashlib
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -22,7 +22,8 @@ def identity(root):
     parts+=[root/'oracle'/name for name in ['mutate.py','capacity.py','refusals.py','validate.py',
             'vectors.gz','outputs.json','digest_test.lsrk','descriptor_limits.lsrk',
             'arena_probe.lsrk','rows_test.lsrk','small.lsrk']]
-    parts.extend(root/'oracle'/name for name in ('build_mutate.py','handoff_test.lsrk','driver_test.lsrk'))
+    parts.extend(root/'oracle'/name for name in ('build_mutate.py','handoff_test.lsrk','driver_test.lsrk','fast.py',
+                  'diagnostic.py','causes.json','reason_test.lsrk'))
     return {str(p.relative_to(root.parent)):hashlib.sha256(p.read_bytes()).hexdigest() for p in parts}
 
 def sweep(root,work,selected=()):
@@ -34,9 +35,14 @@ def sweep(root,work,selected=()):
         target=path/(file.stem+'.tsv')
         runner='build_mutate' if file.stem in ('driver','handoff') else 'mutate'
         cmd=f'python3 -B oracle/{runner}.py '+file.name
+        fast=f'python3 -B oracle/fast.py {file.name}' if runner=='mutate' else cmd
+        if file.stem=='reason':
+            cmd='python3 -B oracle/diagnostic.py reason.lsrk'
+            fast=cmd+' --fast'
         if env.get('SCHEMA_SHELL_ENV'):
+            fast='. "$SCHEMA_SHELL_ENV" && '+fast
             cmd='. "$SCHEMA_SHELL_ENV" && '+cmd
-        args=['kmutate',file.name,'--root','.','--run',cmd,'--out',str(target)]
+        args=['kmutate',file.name,'--root','.','--max','40','--jobs',jobs,'--fast',fast,'--run',cmd,'--out',str(target)]
         with target.with_suffix('.log').open('w') as log:
             p=subprocess.run(args,cwd=root,env=env,stdout=log,stderr=subprocess.STDOUT)
         if not target.is_file():
@@ -52,10 +58,10 @@ def sweep(root,work,selected=()):
         assert set(selected)<={p.stem for p in files},selected
         files=[p for p in files if p.stem in selected]
     start=identity(root)
-    with ThreadPoolExecutor(max_workers=min(3,int(env.get('SCHEMA_JOBS','1')))) as pool:
-        results=dict(pool.map(run,files))
+    jobs=str(max(1,min(2,int(env.get('SCHEMA_JOBS','2')))))
+    results=dict(map(run,files))
     assert start==identity(root),'implementation changed during mutation run'
-    summary=dict(files=results,inputs=start,compiler=hashlib.sha256(Path(shutil.which(env['LASER'])).read_bytes()).hexdigest())
+    summary=dict(host=[platform.system(),platform.machine()],pin=env.get("K_PIN") or env["LASER_PIN"],files=results,inputs=start,compiler=hashlib.sha256(Path(shutil.which(env['LASER'])).read_bytes()).hexdigest())
     (path/'summary.json').write_text(json.dumps(summary,indent=2,sort_keys=True)+'\n')
     print('Mutation directory',path,flush=True)
     return path

@@ -3,6 +3,7 @@ import os
 import re
 import json
 import shutil
+from pathlib import Path
 
 TRACE = """
 thread_local! {
@@ -24,6 +25,7 @@ def trace(bindings):
         # Perturb a successful call *after* it returned. Keep its status
         # intact when its answer is carried in the destination slice.
         change={
+            'reason':'if out_ret>0 {dst[0]^=1;}',
             'build':'if out_ret>0 {source[0]^=1; words[1]^=1; pool[0]^=1;}',
             'env_build':'if ends[0]>0 {output[0]^=1;}',
             'assemble':'if out_ret>0 {dst[0]^=1;}',
@@ -40,7 +42,7 @@ def trace(bindings):
             'icon_path':'out_ret=!out_ret;',
             'bit':'out_ret=!out_ret;',
         }.get(name,'out_ret^=1;')
-        if name in {'build','env_build','assemble','effect','section','codec_arg','digest','unquote','generate','pascal','cells_digest','rows_unpack','wire_row',
+        if name in {'reason','build','env_build','assemble','effect','section','codec_arg','digest','unquote','generate','pascal','cells_digest','rows_unpack','wire_row',
                     'rows_step','icon_path','bit','codec','width','row_width','wire',
                     'span','vocabulary','call','remaining','rows_length'}:
             record+=f' if super::ALTER.with(|s|s.get()=="{name}") {{{change}}}'
@@ -59,7 +61,7 @@ def adapter_checks(run,work,rust,src,rustc):
     assert 'differences 0' in edges
     run(2,rustc,'--edition=2021','-O','grammar.rs',*flags,*normal,'-o','grammar')
     samples=json.loads(run(2,'./grammar'))
-    entries=['read','digest','core_abi_digest','table_digest','value_full','value_core','value_table','cells_full','cells_core','cells_table','codec','generate','vocabulary','codec_arg','build','wire_row','rows_unpack']
+    entries=['read','digest','core_abi_digest','table_digest','value_full','value_core','value_table','cells_full','cells_core','cells_table','codec','generate','vocabulary','codec_arg','build','reason','wire_row','rows_unpack']
     counts=[n for key in ('json','build','rows') for n in samples[key]]
     assert len(counts)==2*len(entries)
     grammar={}
@@ -104,7 +106,13 @@ def adapter_checks(run,work,rust,src,rustc):
     finally:
         (work/'build_helpers.rs').write_text(helpers)
     driver=driver_checks(run,work,rust,rustc,flags)
-    return dict(driver=driver,edges=edges.splitlines(),grammar=grammar,projected=samples["projected"],bypasses_rejected=rejected,altered_results_rejected=rejected,
+    # Keep the fault probes exhaustive as the adapters acquire new bindings.
+    used=set(re.findall(r'\b(?:plan_schema_|plan_(?=env_build)|base_(?=unquote))(\w+)\s*\(',
+                        '\n'.join(p.read_text() for p in adapter.glob('*.rs'))))
+    covered=set(re.findall(r'check!\(\s*"(\w+)"',(src/'oracle/bypass.rs').read_text()))
+    covered.update(driver['omitted_and_changed'])
+    assert used<=covered, sorted(used-covered)
+    return dict(adapter_bindings=sorted(used),driver=driver,edges=edges.splitlines(),grammar=grammar,projected=samples["projected"],bypasses_rejected=rejected,altered_results_rejected=rejected,
                 discarded_result=discard.split("discarded K answer ")[1].splitlines()[0],
                 stock_replacement=failure.split('missing K call ')[1].splitlines()[0])
 
@@ -146,7 +154,16 @@ fn main() {
     stock,expected,_=execute('stock','base')
     lines,files,calls=execute('actual','base')
     assert stock==lines,(stock,lines)
-    assert all(files[f]==expected[f] for f in artifacts[:-1])
+    for name in artifacts:
+        if name!='format.rs':
+            assert files[name]==expected[name],name
+    from products import cause, compare, pin_and_controls
+    from diagnostic import harvest
+    products=pin_and_controls(work)
+    products['variants']=compare(work,rust)
+    reasons=harvest(work,rust)
+    assert reasons==json.loads((Path(__file__).parent/'causes.json').read_text())
+    products['compact_causes']=len(reasons)
     checked=[]
     for name in ['effect','build','assemble','section','env_build','codec_arg','pascal','icon_path','codec','row_width']:
         assert name in calls,name
@@ -185,8 +202,15 @@ fn main() {
             p=subprocess.run([work/exe,'actual','base'],cwd=tables.parent,env=env,
                              capture_output=True,text=True,timeout=30)
             assert p.returncode==101,(case,exe,p.returncode,p.stderr[-500:])
-            pair.append(dict(events=p.stdout.splitlines(),
+            reason=cause(p.stderr) if case in ('missing','invalid_utf8','bad_json','bad_version') else None
+            pair.append(dict(events=p.stdout.splitlines(),cause=reason,
                         published={f:(out/f).read_bytes() for f in artifacts if (out/f).is_file()}))
         assert pair[0]==pair[1],case
-        traces[case]=dict(directives=len(pair[0]['events']),files=sorted(pair[0]['published']))
-    return dict(cargo=lines,outputs=files,stock=expected,omitted_and_changed=checked,cancellations=traces)
+        if case=='bad_version':
+            for mode in ('omit','alter'):
+                p=subprocess.run([work/'traced_build',mode,'reason'],cwd=tables.parent,env=env,
+                                 capture_output=True,text=True,timeout=30)
+                assert p.returncode==101 and cause(p.stderr)!=pair[0]['cause'],mode
+            checked.append('reason')
+        traces[case]=dict(cause=pair[0]['cause'],directives=len(pair[0]['events']),files=sorted(pair[0]['published']))
+    return dict(products=products,cargo=lines,outputs=files,stock=expected,omitted_and_changed=checked,cancellations=traces)

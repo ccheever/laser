@@ -12,9 +12,9 @@
       "command": "$LASER verify schema.lsrk --target=native64 --lean --json",
       "cwd": "$WORK",
       "exit": 0,
-      "approved": 1445,
-      "sites": 2307,
-      "residual": 862
+      "approved": 1603,
+      "sites": 2553,
+      "residual": 950
     },
     {
       "rung": 1,
@@ -27,9 +27,9 @@
       "command": "$LASER verify schema.lsrk --target=wasm32 --lean --json",
       "cwd": "$WORK",
       "exit": 0,
-      "approved": 1445,
-      "sites": 2307,
-      "residual": 862
+      "approved": 1603,
+      "sites": 2553,
+      "residual": 950
     },
     {
       "rung": 1,
@@ -96,9 +96,9 @@
       "command": "$LASER verify rows.lsrk --target=native64 --lean --json",
       "cwd": "$WORK",
       "exit": 0,
-      "approved": 3002,
-      "sites": 4005,
-      "residual": 1003
+      "approved": 3160,
+      "sites": 4251,
+      "residual": 1091
     },
     {
       "rung": 1,
@@ -111,9 +111,9 @@
       "command": "$LASER verify rows.lsrk --target=wasm32 --lean --json",
       "cwd": "$WORK",
       "exit": 0,
-      "approved": 3002,
-      "sites": 4005,
-      "residual": 1003
+      "approved": 3160,
+      "sites": 4251,
+      "residual": 1091
     },
     {
       "rung": 1,
@@ -262,6 +262,40 @@
       "mutation": [
         "if after==0 or after==5:",
         "if after==0:"
+      ]
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test causes.lsrk --json",
+      "cwd": "$WORK",
+      "exit": 0,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 103,
+      "failed": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test causes0.lsrk --json",
+      "cwd": "$WORK",
+      "exit": 1,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 98,
+      "failed": 5,
+      "mutation": [
+        "format: unknown codec",
+        "format: unkn0wn codec"
       ]
     },
     {
@@ -1069,9 +1103,9 @@
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"
   },
   "source_sha256": {
-    "schema": "7010a943c8c015b69f4fd53a569de777d5d4aaba07a86dcc658563a9cd1e00f0",
+    "schema": "f1416bfcbc95e18c0453730fc0b11249288e4fe30448eeba9e82482a109f1507",
     "wire": "c7a5b03f95df8f5a4991ff4af02b46983824d7a3949124ba8b0e3efab72219c9",
-    "rows": "2563c981e6bc4ef018864eafd74dfcaad0130dfaf971309641213229f6372074"
+    "rows": "ed196c3947a8c2bce150728aa592bbcb208118248d3c053f5e9e8fc2a3182b45"
   },
   "wasm_matched_bytes": {
     "typed.lsrk": "87165",
@@ -1105,26 +1139,26 @@
     {
       "keys": 200,
       "bytes": 3091,
-      "rust": 46541,
-      "k": 54167
+      "rust": 52667,
+      "k": 56250
     },
     {
       "keys": 1000,
       "bytes": 15891,
-      "rust": 200833,
-      "k": 222958
+      "rust": 172583,
+      "k": 221791
     },
     {
       "keys": 4000,
       "bytes": 66891,
-      "rust": 978166,
-      "k": 930208
+      "rust": 781334,
+      "k": 887625
     },
     {
       "keys": 10000,
       "bytes": 168891,
-      "rust": 5866833,
-      "k": 1964875
+      "rust": 2506292,
+      "k": 2328708
     }
   ],
   "digest_comparisons": 10800,
@@ -1229,13 +1263,224 @@
     }
   },
   "import_sha256": {
-    "records.lsrk": "a29afebf026845efa38452fba69c17c809f4ea4744db639f49259e61b37c9b18",
+    "records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
     "rows.lsrk": "e1b362d4f3d9ccf0bb619331238d44f22942c789b449e503936a180f33c62ab5",
     "imported.lsrk": "8a3d0fa4470e8a388dd25bb50116399b7f45e4a31999db83c8c66c3b2a4fcb3f"
   },
+  "native_cause_tests": 110,
   "native_limit_tests": 110,
   "adapter_probes": {
+    "adapter_bindings": [
+      "assemble",
+      "bit",
+      "build",
+      "call",
+      "cells_digest",
+      "codec",
+      "codec_arg",
+      "effect",
+      "env_build",
+      "icon_path",
+      "pascal",
+      "reason",
+      "remaining",
+      "row_width",
+      "rows_length",
+      "rows_step",
+      "rows_unpack",
+      "section",
+      "span",
+      "vocabulary",
+      "width",
+      "wire",
+      "wire_row"
+    ],
     "driver": {
+      "products": {
+        "public_api": {
+          "stock_items": 546,
+          "hosted_items": 538,
+          "constants": 88,
+          "shapes": 137,
+          "format_digest": "11213387992989169662",
+          "stock": "9c6307fd575a1449b6ca28b9f28c3d7d468396a697df78a6995004da507b531d",
+          "hosted": "0539b4e7c7808cbe75e68b5c6401f5f3e34a2032079b01ea823651d67cee961c"
+        },
+        "refused": [
+          "digest",
+          "method",
+          "field"
+        ],
+        "variants": {
+          "valid": {
+            "stock_items": 546,
+            "hosted_items": 538,
+            "constants": 88,
+            "shapes": 137,
+            "format_digest": "11213387992989169662",
+            "stock": "9c6307fd575a1449b6ca28b9f28c3d7d468396a697df78a6995004da507b531d",
+            "hosted": "0539b4e7c7808cbe75e68b5c6401f5f3e34a2032079b01ea823651d67cee961c"
+          },
+          "table_type_component_extension": "format.json shape",
+          "table_type_component_frames_extension": "format.json shape",
+          "table_type_omit_empty_tail": "format.json shape",
+          "default_literal_bad": "format: stdlib `performanceNow` optional defaults must be trailing: `Number.MAX_VALUE` for a number, `\"\"` for a literal choice",
+          "default_literal_\"x\"": "format: stdlib `performanceNow` optional defaults must be trailing: `Number.MAX_VALUE` for a number, `\"\"` for a literal choice",
+          "default_literal_0": "format: stdlib `performanceNow` optional defaults must be trailing: `Number.MAX_VALUE` for a number, `\"\"` for a literal choice",
+          "private_enum": {
+            "stock_items": 551,
+            "hosted_items": 543,
+            "constants": 89,
+            "shapes": 138,
+            "format_digest": "11213387992989169662",
+            "stock": "cc76014b8f2fb6a53cf6fc07e54a8a67ec0f7154bf01e20aafde49bb984fd00d",
+            "hosted": "c563badce16d2fe0f64533fefc278b04140bcd4763c4ab92866a0f419d46719d"
+          },
+          "equal_range": {
+            "stock_items": 546,
+            "hosted_items": 538,
+            "constants": 88,
+            "shapes": 137,
+            "format_digest": "9172228737932222581",
+            "stock": "3b14824cf329c95ec2af3311da0f612643967a5544694b5bd0bde51f67abe4a3",
+            "hosted": "29c72337332fc6137536c04ae0c8b44210f2a1831bf2d342f0048d259433d510"
+          },
+          "ascending_range": {
+            "stock_items": 546,
+            "hosted_items": 538,
+            "constants": 88,
+            "shapes": 137,
+            "format_digest": "291280059336838107",
+            "stock": "93d1f529df802728d4d57b96ac5276b4e4f193e9c38387d73fa9fc169c0e8c23",
+            "hosted": "6e5a8dacf5fd49f37f68343f7e147edc8f0d08feaa528be7d4400d1e05837266"
+          },
+          "param_descending": "format: stdlib `performanceNow` type `1..=0`",
+          "op_stdlib": {
+            "stock_items": 546,
+            "hosted_items": 538,
+            "constants": 88,
+            "shapes": 137,
+            "format_digest": "2977949466676172633",
+            "stock": "76b9e8138b7c7023210e66596a5a06e4dadb833525cebb74a0abfd93e731880c",
+            "hosted": "cd6ad65b31d8978da41a65d1d16e256093e7b8d1cbc268e235c658a012736eb8"
+          },
+          "field_stdlib": "format: unknown enum `Stdlib`",
+          "private_type": "format.json shape",
+          "private_empty": "format: enum `_empty` size",
+          "max_tables": {
+            "stock_items": 1022,
+            "hosted_items": 1014,
+            "constants": 156,
+            "shapes": 273,
+            "format_digest": "11213387992989169662",
+            "stock": "ee596f8381ea715c7458b1a0664b76625ae8e69da7d07fa53026e44e2d6f1aef",
+            "hosted": "2cfbb5054791a50c19ab817c43c328213817d90405d94cc69a8ec225d5ae58ac"
+          },
+          "prose": {
+            "stock_items": 546,
+            "hosted_items": 538,
+            "constants": 88,
+            "shapes": 137,
+            "format_digest": "11213387992989169662",
+            "stock": "9c6307fd575a1449b6ca28b9f28c3d7d468396a697df78a6995004da507b531d",
+            "hosted": "0539b4e7c7808cbe75e68b5c6401f5f3e34a2032079b01ea823651d67cee961c"
+          },
+          "duplicate_header": {
+            "stock_items": 546,
+            "hosted_items": 538,
+            "constants": 88,
+            "shapes": 137,
+            "format_digest": "7235675299111352868",
+            "stock": "f4d69cac8b5315801be278ebab26c266b4d8bfc0501d0007055f2ae42a60b634",
+            "hosted": "c030af3d1d7be5ee7e21b5b37aa028d56e8fffd5e8bb0fab172061f1d032abd1"
+          },
+          "empty_owned": {
+            "stock_items": 546,
+            "hosted_items": 538,
+            "constants": 88,
+            "shapes": 137,
+            "format_digest": "11213387992989169662",
+            "stock": "62b1d4db1f60a8932480c33aa28a441f5b2746b9e8dbd7008d633fac44b33ece",
+            "hosted": "685a4806e795cc06021acbafcff582fa0e0b91145d0a2d3f1d147321ff9e83bf"
+          },
+          "null_extension": {
+            "stock_items": 546,
+            "hosted_items": 538,
+            "constants": 88,
+            "shapes": 137,
+            "format_digest": "4955077716343981412",
+            "stock": "b87d824a4c5910b75cf0f1ebb206405bee5405cad3be012ff237a25c11c25f47",
+            "hosted": "9b8b3a65f6e120ebc048910e81f90990953a7bbed3b959d5539aa413262fd42e"
+          },
+          "bad_header_name": "format.json shape",
+          "nodes_width": "format: lent rows must have a nonzero width",
+          "bad_pages": "format.json shape",
+          "invalid_digits": "format: stdlib `performanceNow` type `0..=12x`",
+          "nonfinal_range": "format: stdlib `performanceNow` type `0..=1 | \"x\"`",
+          "version": "format: unsupported formatVersion",
+          "shape": "format.json shape",
+          "missing": "format.json shape",
+          "duplicate": "format: duplicate table",
+          "missing_lent": "format: lent table exists",
+          "zero_width": "format: lent rows must have a nonzero width",
+          "header_codec": "format: unsupported header codec `str`",
+          "header_ref": "format: header table `absent`",
+          "extension_start": "assertion `left == right` failed",
+          "extension_gap": "format: trailing extensions",
+          "base_only": "list_maxima is the only extension in the base decoder",
+          "no_group": "list_maxima is the only extension in the base decoder",
+          "both_groups": "assertion failed: !t.component_extension || !t.paginated_extension",
+          "bad_frames": "assertion failed: !t.component_frames_extension || t.component_extension",
+          "early_tail": "format: omit_empty_tail",
+          "extension_tail": "format: omit_empty_tail",
+          "boolean": "format.json shape",
+          "field_name": "format: duplicate field `kind` in `types`",
+          "field_shape": "format.json shape",
+          "empty_enum": "format: enum `RoutePresentation` size",
+          "dup_enum": "format: enum `RoutePresentation` duplicates",
+          "enum_length": "format: enum `RoutePresentation` size",
+          "duplicate_op": "format: duplicate opcode `Bool`",
+          "op_unknown": "format: opcode FailureMoreResource names unknown extension nonexistent",
+          "op_core_table": "format: opcode FailureMoreResource names unknown extension nodes",
+          "op_order": "format: extension opcodes must be trailing",
+          "op_shape": "format.json shape",
+          "dup_std": "format: duplicate stdlib `formatTime`",
+          "return_literal": "format: stdlib `performanceNow` type `\"x\"`",
+          "locale_type": "format.json shape",
+          "optional_type": "format.json shape",
+          "too_many_defaults": "format: stdlib `performanceNow` optional defaults must be trailing: `Number.MAX_VALUE` for a number, `\"\"` for a literal choice",
+          "default_value": "format: stdlib `performanceNow` optional defaults must be trailing: `Number.MAX_VALUE` for a number, `\"\"` for a literal choice",
+          "empty_default": "format: stdlib `performanceNow` optional defaults must be trailing: `Number.MAX_VALUE` for a number, `\"\"` for a literal choice",
+          "table_count": "format: at most 128 tables fit in the Format-7 7-bit table_id and u128 admitted mask",
+          "opcode_count": "format: opcodes exceed u8",
+          "stdlib_count": "format: stdlib exceeds u8",
+          "field_bad": "format: unknown codec `bad`",
+          "field_enum:absent": "format: unknown enum `absent`",
+          "field_idx:missing": "format: `types` refers to unknown table `missing`",
+          "field_opt:missing": "format: `types` refers to unknown table `missing`",
+          "field_range:missing": "format: `types` refers to unknown table `missing`",
+          "field_string": "format: unknown codec `string`",
+          "field_None": "format.json shape",
+          "operand_enum:Unknown": "format: opcode `Number` enum `Unknown`",
+          "operand_idx:absent": "format: opcode `Number` operand table `absent`",
+          "operand_code": "format: opcode `Number` has an operand codec with no VM meaning",
+          "operand_i32": "format: opcode `Number` has an operand codec with no VM meaning",
+          "operand_bytes": "format: opcode `Number` has an operand codec with no VM meaning",
+          "operand_bool": "format: opcode `Number` has an operand codec with no VM meaning",
+          "operand_opt:types": "format: opcode `Number` has an operand codec with no VM meaning",
+          "operand_range:nodes": "format: opcode `Number` has an operand codec with no VM meaning",
+          "param_": "format: stdlib `performanceNow` type ``",
+          "param_\"\"": "format: stdlib `performanceNow` type `\"\"`",
+          "param_\"x\" | ": "format: stdlib `performanceNow` type `\"x\" | `",
+          "param_0..=": "format: stdlib `performanceNow` type `0..=`",
+          "param_4..=3": "format: stdlib `performanceNow` type `4..=3`",
+          "param_1..=4294967296": "format: stdlib `performanceNow` type `1..=4294967296`",
+          "param_bad": "format: stdlib `performanceNow` type `bad`",
+          "param_\"a\" | invalid": "format: stdlib `performanceNow` type `\"a\" | invalid`",
+          "number_default": "format: stdlib `formatNumber` optional defaults must be trailing: `Number.MAX_VALUE` for a number, `\"\"` for a literal choice"
+        },
+        "compact_causes": 109
+      },
       "cargo": [
         "cargo:rerun-if-changed=tables/format.json",
         "cargo:rerun-if-changed=build.rs",
@@ -1268,48 +1513,59 @@
         "pascal",
         "icon_path",
         "codec",
-        "row_width"
+        "row_width",
+        "reason"
       ],
       "cancellations": {
         "missing": {
+          "cause": "read tables/format.json",
           "directives": 5,
           "files": []
         },
         "invalid_utf8": {
+          "cause": "read tables/format.json",
           "directives": 5,
           "files": []
         },
         "bad_json": {
+          "cause": "format.json parses",
           "directives": 5,
           "files": []
         },
         "bad_version": {
+          "cause": "format: unsupported formatVersion",
           "directives": 5,
           "files": []
         },
         "missing_collection": {
+          "cause": null,
           "directives": 8,
           "files": []
         },
         "missing_kernel": {
+          "cause": null,
           "directives": 8,
           "files": []
         },
         "no_out_dir": {
+          "cause": null,
           "directives": 8,
           "files": []
         },
         "account_collection.rs": {
+          "cause": null,
           "directives": 8,
           "files": [
             "collection.rs"
           ]
         },
         "collection.rs": {
+          "cause": null,
           "directives": 8,
           "files": []
         },
         "paged_collection.rs": {
+          "cause": null,
           "directives": 8,
           "files": [
             "account_collection.rs",
@@ -1317,6 +1573,7 @@
           ]
         },
         "format.rs": {
+          "cause": null,
           "directives": 8,
           "files": [
             "account_collection.rs",
@@ -1391,6 +1648,10 @@
         "accepted": 589599,
         "refused": 410401
       },
+      "reason": {
+        "accepted": 589599,
+        "refused": 410401
+      },
       "wire_row": {
         "accepted": 307901,
         "refused": 692099
@@ -1405,9 +1666,9 @@
       "bridge::digest(v.clone())",
       "bridge::core_abi_digest(v.clone())",
       "bridge::table_digest(&v[\"tables\"][0], &v[\"opcodes\"])",
-      "generate_source(include_bytes!(\"format.json\")).0",
-      "generate_source(input).1.digests[0]",
-      "generate_source(input).1.tables[0].name.clone()",
+      "generate_source(include_bytes!(\"format.json\")).unwrap().0",
+      "generate_source(input).unwrap().1.digests[0]",
+      "generate_source(input).unwrap().1.tables[0].name.clone()",
       "request(5)",
       "k::plan_schema_section(14, &[1, 3, 9]).unwrap()",
       "assemble(\"a\", b\"b\", \"c\")",
@@ -1437,9 +1698,9 @@
       "bridge::digest(v.clone())",
       "bridge::core_abi_digest(v.clone())",
       "bridge::table_digest(&v[\"tables\"][0], &v[\"opcodes\"])",
-      "generate_source(include_bytes!(\"format.json\")).0",
-      "generate_source(input).1.digests[0]",
-      "generate_source(input).1.tables[0].name.clone()",
+      "generate_source(include_bytes!(\"format.json\")).unwrap().0",
+      "generate_source(input).unwrap().1.digests[0]",
+      "generate_source(input).unwrap().1.tables[0].name.clone()",
       "request(5)",
       "k::plan_schema_section(14, &[1, 3, 9]).unwrap()",
       "assemble(\"a\", b\"b\", \"c\")",
@@ -1470,8 +1731,8 @@
   },
   "integration_scope": "K drives the build. Rust performs std::fs, std::env and stdout calls, marshals companion arguments, lends Value nodes and owns Vec<R> and its mutable loans. See coverage.csv.",
   "adapter_vectors_sha256": "391a2cdc83a30c0ead216a350a9dfa0a404e73ae1d7eca6cdeba70fdf2074490",
-  "mutations_rejected": 29,
-  "three_arm_tests": 195,
+  "mutations_rejected": 30,
+  "three_arm_tests": 298,
   "schema_inputs": {
     "accepted": 10,
     "rejected": 76
@@ -1587,6 +1848,11 @@
         "exit": 0,
         "seeded": 40,
         "survived": 0
+      },
+      "reason.lsrk": {
+        "exit": 1,
+        "seeded": 40,
+        "survived": 2
       }
     },
     "run_index": {
@@ -1608,12 +1874,19 @@
       "vocab.lsrk": 0,
       "wire.lsrk": 0,
       "driver.lsrk": 1,
-      "handoff.lsrk": 2
+      "handoff.lsrk": 2,
+      "reason.lsrk": 3
     },
+    "local_files": [],
+    "local_compiler": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
     "compilers": [
       {
-        "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4"
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901"
+      },
+      {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901"
       },
       {
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -1638,6 +1911,7 @@
       "schema/typed.lsrk": "0524cd8fb4fb8656ce29f3b8b24578f870adf7eba7189aa3213ce69d377d9d57",
       "schema/emit.lsrk": "611aa898545e70e649623900b64b353ab54c722cf6498b233b9b132d812616dd",
       "schema/descriptors.lsrk": "8db49ba4e68999955ae93e1b2e9490e9f04650727b0c592655e3c44692bf0ed9",
+      "schema/reason.lsrk": "e21fb4e0c3b9d2a0eb76ae79c4e9ba1bcea80698b3bb27913d820250ed25272f",
       "schema/validate.lsrk": "09314b74a0807afbdecc77fcf72c5756fbffe92a1a96f7484239e638dbcbafd5",
       "schema/codec.lsrk": "23ca92dc8bc98bc9cb35f42df68cc4d5961b733daf7ea3dbcb2e6b51a2734c39",
       "schema/value.lsrk": "468ca97a9c2aa15b0fa8a905996943647cb1e022ae4fc835e31392be85f16aee",
@@ -1670,7 +1944,11 @@
       "schema/oracle/small.lsrk": "0be6ccb6d41be0ed8fdf8c224771bbc162490e80002cd064b62230aee88bd887",
       "schema/oracle/build_mutate.py": "8abe8304e64520cddf7b125b4647a00d4af13746ff7a63ffb95248056432cba5",
       "schema/oracle/handoff_test.lsrk": "676a10e69a96956c73a6738f38cab0dfa4edc8ec1def17a3b934eb8b5153c79b",
-      "schema/oracle/driver_test.lsrk": "a7654980a2ae7d9d25fc06688c010e6171d87ba8a0e8a331c432406df8e22c8d"
+      "schema/oracle/driver_test.lsrk": "a7654980a2ae7d9d25fc06688c010e6171d87ba8a0e8a331c432406df8e22c8d",
+      "schema/oracle/fast.py": "ae37c3a9a8aa9563af7d15717442822414e1d6c5bffdb33080b4c27501d225ac",
+      "schema/oracle/diagnostic.py": "b1d8fb9caa82ebf650f46896a53a7f64c0e9fb556509d4957070f21087329b88",
+      "schema/oracle/causes.json": "315e42d42bccd165ac1a6b7684d3465418a6043c67a17419020ab0d3663fb46f",
+      "schema/oracle/reason_test.lsrk": "0ac29e2d4a599980e7390075011ed0775af91b12e9df7f9404a6f07718670a1e"
     },
     "seeded": {
       "wire.lsrk": 40,
@@ -1685,6 +1963,7 @@
       "typed.lsrk": 40,
       "emit.lsrk": 40,
       "descriptors.lsrk": 40,
+      "reason.lsrk": 40,
       "validate.lsrk": 40,
       "codec.lsrk": 40,
       "value.lsrk": 40,
@@ -1693,8 +1972,8 @@
       "runtime.lsrk": 40,
       "handoff.lsrk": 40
     },
-    "refused": 674,
-    "equivalent": 15,
-    "sha256": "04be10a26cd489f0f09f8b863c8d219364d6ebe99f35b93b5eb68114a6c01196"
+    "refused": 712,
+    "equivalent": 17,
+    "sha256": "727c9d52122e92c0fa320e7074d850ccd014f5d717dcdf26e55f1500f5ba4df1"
   }
 }

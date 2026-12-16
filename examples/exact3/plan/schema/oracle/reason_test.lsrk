@@ -1,0 +1,28 @@
+fn plan_schema_check_cause(input: Slice[u8], stop: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var stage: FixedArray[u32,1]=fixed_new()
+	var ends: FixedArray[u32,32768]=fixed_new()
+	var text: FixedArray[u8,32768]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let short=plan_schema_reason(input:, edit stage: stage.as_mut_slice(), edit ends: ends.as_mut_slice(), edit canonical: text.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(expected.len-1))
+	if short!=-1: return false
+	let n=plan_schema_reason(input:, edit stage: stage.as_mut_slice(), edit ends: ends.as_mut_slice(), edit canonical: text.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if stage[0]!=stop or n!=as_i64(expected.len): return false
+	return base_compare(a: dst.as_slice().take(expected.len), b: expected)==0
+
+pub fn test_plan_schema_explanation() -> bool:
+	facets no_gc, fuel
+	if not plan_schema_check_cause(input: b"\xff", stop: 7, expected: b"read tables/format.json"): return false
+	if not plan_schema_check_cause(input: b"[", stop: 7, expected: b"format.json parses"): return false
+	if not plan_schema_check_cause(input: b"{}", stop: 7, expected: b"format.json shape"): return false
+	let input=b"{\"formatVersion\":7,\"tables\":[{\"name\":\"nodes\",\"fields\":[{\"name\":\"n\",\"codec\":\"u8\"}]},{\"name\":\"bindings\",\"fields\":[{\"name\":\"b\",\"codec\":\"u8\"}]},{\"name\":\"list_maxima\",\"format_extension\":true,\"fields\":[]}],\"enums\":{},\"opcodes\":[],\"stdlib\":[]}"
+	var stage: FixedArray[u32,1]=fixed_new()
+	var ends: FixedArray[u32,512]=fixed_new()
+	var text: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if plan_schema_reason(input:, edit stage: stage.as_mut_slice().take_mut(0), edit ends: ends.as_mut_slice(), edit canonical: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if plan_schema_reason(input:, edit stage: stage.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(0), edit canonical: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if plan_schema_reason(input:, edit stage: stage.as_mut_slice(), edit ends: ends.as_mut_slice(), edit canonical: text.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	let tokens=b"\"a\\\"b\",\"enum:foo:bar\""
+	if plan_schema_explain(s: tokens, a: 0, b: 7, edit dst: dst.as_mut_slice(), pattern: b"$ % @")!=24: return false
+	return base_compare(a: dst.as_slice().take(24), b: b"a\"b enum:foo:bar foo:bar")==0
