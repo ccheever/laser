@@ -29,7 +29,7 @@ game/2d/tests/common/mod.rs,198,test,untouched,0,,Shared fixture code. No standa
 game/2d/tests/fields/mod.rs,349,test,replayed,3,shapes.lsrk atlas.lsrk sync.lsrk encode.lsrk,All 3 cases exercise g2_geometry or sprite edits and payload emission. See oracle/visits.tsv
 game/2d/tests/final_fixes.rs,326,test,replayed,3,encode.lsrk,All 6 cases through g2_encode_payload in mixed integration. See oracle/visits.tsv
 game/2d/tests/fixes.rs,423,test,replayed,3,numbers.lsrk font.lsrk shapes.lsrk sync.lsrk shader.lsrk refusal.lsrk,"All 16 cases enter K for glyph columns and punctuation, order, alpha, corner refusals or optional shader parts"
-game/2d/tests/glyph_text.rs,111,test,untouched,0,,Rust still emits glyph-picture declarations
+game/2d/tests/glyph_text.rs,111,test,replayed,3,layers.lsrk,All 2 cases through g2_layer_shader in mixed integration. See oracle/visits.tsv
 game/2d/tests/gpu.rs,927,test,replayed,3,encode.lsrk shader.lsrk,All 10 cases through g2_encode_payload in mixed integration. See oracle/visits.tsv
 game/2d/tests/inventory.rs,217,test,replayed,3,numbers.lsrk font.lsrk report.lsrk,All 1 cases through g2_digit in mixed integration. See oracle/visits.tsv
 game/2d/tests/lantern_counters.rs,123,test,replayed,3,numbers.lsrk text.lsrk,All 3 cases through g2_digit in mixed integration. See oracle/visits.tsv
