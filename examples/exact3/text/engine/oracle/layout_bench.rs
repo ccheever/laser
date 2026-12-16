@@ -150,6 +150,8 @@ fn main() {
         section(|| { black_box(nested_boxes(black_box(&edges))); }),
         section(|| { black_box(lay_out_boxes()); })
     );
+    #[cfg(owner_meter)]
+    memory::require_owners(0b111100); // paragraph, store, direction and CSS
 }
 
 // Include item collection, preparation creation, cancellation before the

@@ -86,6 +86,13 @@ need a caller migration. Only coverage.csv establishes a completed row.
 
 ### flow
 
+In the [integrated comparison](REPORT.md#cost-and-blockers), 4,096
+inline edges reached 1,385,208 live requested bytes. At that point
+393,216 bytes were in the K store and 991,992 used the Rust allocator.
+Check when the typed projection can be borrowed or materialized once.
+Keep authored percentages, generation keys, public borrowing and
+release order intact. The measurement does not isolate each vector.
+
 TeItemsOwner keeps the inline stack across calls. The lead keeps a
 separate [borrowed stack replay](queries.json). Public edge queries use
 the group's compact keys when possible. A [full-width cursor](core/edges.lsrk)
@@ -100,6 +107,14 @@ current edge count per borrow and read kind and paint only in phase 3.
 * Import [shared/retirement.lsrk](shared/retirement.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_retire_page for each full 256-row Parts page and the final tail after core/parts. te_retire_front borrows its ID. Only te_retire_commit following owner acknowledgement advances the FIFO. Keep a distinct queue per owner and payload type.
 
 ### bidi
+
+In the [owner profile](research.md#cost-of-the-merged-owners), the CSS
+arenas held 376,576 of 522,472 bytes at the layout peak. Preparation
+had the same peak. Profile the lifetimes of the projection, slots,
+columns and segment tables before changing capacities. Preserve all
+live rows across pending requests. Direction separately held 237,440
+of 278,960 bytes in the bidi workload. The harness measures the owner
+total and cannot identify individual arenas.
 
 * Import [shared/flow.lsrk](shared/flow.lsrk) for `src/linebreak/css.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
 * Import [shared/columns.lsrk](shared/columns.lsrk) for `src/linebreak/css.rs`. Use te_column_push to store complete cell ranges and styles, te_column_find for the byte lower bound and te_column_change to replace the projected source and style. The arena owns a dense projection. The compact optional layout remains a caller decision.

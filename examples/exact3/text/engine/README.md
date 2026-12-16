@@ -354,7 +354,11 @@ Rust view and uses the Rust test shapers, closures and fixture providers.
 
 Source the lane environment and run `./check.sh` here. Use `./check.sh bench`
 for paired timings and `./check.sh profile` for the separate whitespace
-allocation comparison. The default check also runs the seeded native
+allocation comparison. The benchmark links the generated owners
+twice. The timed executables use the ordinary allocators. The memory
+runs count Rust and C requests and check return to the initial live
+total. A separate scan checks the owned allocator outside the samples.
+The default check also runs the seeded native
 comparison in [generated.json](generated.json) and the forced early
 returns in [skips.json](skips.json). Run just the generator with
 `./check.sh generated`. The skip check builds its own copy of the
@@ -368,8 +372,10 @@ packages and tests. Generated bindings, compiled outputs and caches belong
 there. See [research.md](research.md) for study limits and local helpers.
 The short offer buffer test compares NaN by class. Numerical replay
 compares all other floating results by bits, including signed zero.
-Coverage uses the brief's split-on-newline counts, including the empty final
-segment in each file. The total is 12,687 source lines and 4,280 test lines.
+The lead counts newline bytes across all 37 paths, giving 12,663
+source lines and 4,267 test lines. The inventory also accepts an older
+group count with the final empty field. The [report](REPORT.md) gives
+the physical line totals for every path.
 
 The native [scanner](core/windows.lsrk) keeps its absolute byte cursor,
 token offsets and counts in u64. Rust holds one immutable str for the

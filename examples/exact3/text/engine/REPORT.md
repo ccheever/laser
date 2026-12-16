@@ -3,13 +3,13 @@
 Six source files covering **2,673 physical lines** are complete at
 rung 3. They cover [graphemes and line breaks](coverage.csv),
 [direction, isolate sequences and CSS](bidi/coverage.csv) and the
-[paint end walk](paint/coverage.csv). Keep shipping Rust. The previous
-integrated layout comparison regressed and the changed owner graph
-still needs paired performance measurements.
+[paint end walk](paint/coverage.csv). Keep shipping Rust. Two paired runs
+of the merged owners show substantial item collection regressions.
+Layout uses 230,124 more peak requested bytes.
 
 [Assignments](GROUPS.tsv) keep core with the lead. Flow has its own
 lane. The eight group directories retain their owners' files.
-All 24 shared interfaces are published. Seven have completed callers.
+All 25 shared interfaces are published. Seven have completed callers.
 
 The [dependency ranking](SEAMS.tsv) counts overlapping callers in full.
 [Group instructions](LEAD-NOTES.md) map each import to its callers.
@@ -37,7 +37,7 @@ replayed, six have partial coverage and one supplies fixtures.
 ## Shared interfaces by dependency size
 
 The row and line numbers show the original dependency footprint.
-[Publication checks](shared/checks.tsv) record each build in order.
+[Publication checks](shared/checks.tsv) give the original results in dependency order.
 The latest [joined evidence](shared/evidence.json) uses the refreshed
 layout dependency. The [run history](research.md) explains the costs
 and includes the author's design assessment.
@@ -64,6 +64,7 @@ and includes the author's design assessment.
 | Alignment.groups / by_inline | [alignment_map](shared/alignment_map.lsrk) | 2 | 1,657 | published |
 | Pieces.indices / descendant_fragments | [piece_map](shared/piece_map.lsrk) | 2 | 1,642 | published |
 | bidi::Status / isolate links | [isolates](shared/isolates.lsrk) | 3 | 1,414 | adopted |
+| Independent source endpoints | [mapped_sources](shared/mapped_sources.lsrk) | 2 | 1,130 | published |
 | ParagraphState / CachedLine / Restart | [cache_rows](shared/cache_rows.lsrk) | 3 | 1,117 | published |
 | StyledSource.pieces | [source_pieces](shared/source_pieces.lsrk) | 3 | 1,117 | published |
 | LineCursor / visitor | [visitor](shared/visitor.lsrk) | 1 | 751 | published |
@@ -76,6 +77,13 @@ The [original paint-bound test](paint/evidence.json) passes the control
 and fails separately for a skipped call and a replaced charge. The
 direction and CSS owners also use the shared columns, level rows,
 checkpoints, breaks, projection and isolate links.
+
+The [mapped source trial](research.md#independent-source-endpoints)
+preserved `100..3` for both an authored tab and a collapsed space.
+All 15 seeded changes to that module were refused at the fast stage.
+The [initial failures](BLOCKERS.md#mapped-sources-and-the-benchmark-link)
+include a duplicate import, a Rust link mismatch and the missing
+store library. Flow still uses its own append paths in the branch.
 
 ## Evidence by group
 
@@ -97,25 +105,25 @@ and Pilot, from Wasm. Replaying a vector in more modes adds tests only.
 | walk | 1,084 | 10 | 10 | 15 |
 | edit | 2,033 | 19 | 19 | 16 |
 | [Lead queries](queries.json) | 256 | 46 | 46 | 5 |
-| [Shared imports](shared/evidence.json) | 0 | 25 | 25 | 0 |
+| [Shared imports](shared/evidence.json) | 0 | 27 | 27 | 0 |
 | [Window replay](window-replay.json) | 0 | 42 | 42 | 0 |
 | [Frozen record transport](oracle/row_probe.py) | 0 | 78 | 78 | 0 |
 | [Sibling smoke test](oracle/imports/native.lsrk) | 0 | 1 | 0 | 0 |
 | [Arena refusal probe](oracle/budget_probe.lsrk) | 0 | 1 | 0 | 0 |
-| Total | 20,478 | 703 | 464 | 308 |
+| Total | 20,478 | 705 | 466 | 308 |
 
 The [build command](README.md#reproducing-the-combined-check)
 joins six owners in one program. The [joined graph](shared/evidence.json)
-has 1,504 symbols on both targets. Lean approved 2,023 sites and
-kept 1,123 runtime checks per target. There were zero counterexamples.
-In a [clean integration checkout](research.md#clean-integration-checkout-at-31a620780c)
-updated to 0517b3b4e0, the build took 13.70 seconds. A guard refused
-Cargo, rustc and any Laser invocation other than verifying or building
-the joined program with Lean. The source, native object and Wasm binary
-were byte-identical to the previous build. Repeating the guarded
-build at d03a7da1f2 took 14.22 seconds and produced the same files.
-The combined run took 1,264.74 seconds including the Rust suites,
-generated cases and fault checks. All 78
+has 1,507 symbols on both targets. Lean approved 2,027 sites and
+kept 1,125 runtime checks per target. There were zero counterexamples.
+A [clean clone](research.md#clean-integration-checkout-at-31a620780c)
+at 31a620780c still emitted `usage: ./check.sh [bench]`. After a
+local fast-forward to 5b3c76990b the guarded build took 29.98 seconds.
+It called Laser verify and build once per target with Lean. The guard
+blocked Cargo, rustc and Laser tests. The full check, including
+Rust, generated cases and injected faults, took 1,698.42 seconds.
+The joined source, native object and Wasm binary matched the
+combined check byte for byte. All 78
 frozen records crossed sibling calls as arguments, editable arguments,
 results and pairs of editable rows. Both transport builds approved
 838 sites with zero residuals.
@@ -133,7 +141,7 @@ uses the compact flow queries for bounded edge keys and its
 faults. Positive suites run on every check. The [historical samples](sample-inputs.json)
 cover 12 stack and 16 edge changes. The saved inline sample predates
 the move to core. The retained test suffix is byte-identical.
-Across the root and group mutation-sample.tsv files, 406 of 411
+Across the root and group mutation-sample.tsv files, 421 of 426
 historical changes were refused. [Core and former flow samples](mutation-survivors.tsv)
 and [walk](walk/mutation-survivors.tsv) explain five equivalent
 survivors. The current [flow sweep inputs](flow/oracle/sweeps/inputs.json)
@@ -162,11 +170,15 @@ budget categories, 22 cap tests, issue formatting and 2,475 references
 in 337 LLP documents. A later run hit the wrapper deadline during
 reference validation. The same check passed alone in 38.25 seconds.
 The full wrapper passed again in 56.18 seconds.
+After the mapped source and allocation checks landed locally, the
+wrapper passed in 47.73 seconds with 22 cap tests, 337 LLP documents,
+2,475 references and zero unchecked references.
 
 ## Cost and blockers
 
-The following measurements predate the merge of the flow and bidi
-owners. Their source digest belongs to the earlier integration.
+The six owner sources in the benchmark match the combined check.
+The [earlier run](before-owners-bench.json) predates the merge of the
+flow and bidi owners. Its timing and allocation figures are separate.
 [Raw pairs](bench.json) cover 31 workloads. The bounds are the fifth
 and seventeenth ordered changes among 21 pairs with alternating
 execution order. Peak bytes count requested heap allocations. The
@@ -176,31 +188,43 @@ equivalent Rust loops with caller-provided output buffers.
 
 | Case | Rust median ns | K path median ns | Change (%) | Bounds (%) | Peak Rust / K |
 |---|---:|---:|---:|---:|---:|
-| Edge queries | 952,541 | 4,801,667 | +394.98 | +375.07 to +420.96 | 0 / 0 |
-| 128 inline boxes | 636,333 | 1,080,834 | +71.05 | +64.74 to +76.38 | 161,876 / 161,876 |
-| Bounded stack | 869,167 | 1,738,458 | +100.01 | +97.01 to +143.88 | 0 / 0 |
-| Nested Items | 109,416 | 174,708 | +58.53 | +43.31 to +65.31 | 349,184 / 350,336 |
-| Text collection | 472,708 | 1,283,416 | +173.71 | +146.91 to +251.85 | 19,115 / 19,139 |
-| White space | 1,292,958 | 2,170,917 | +67.36 | +46.81 to +79.73 | 67,552 / 73,864 |
-| ASCII graphemes | 775,750 | 2,673,125 | +246.16 | +240.46 to +289.97 | 2,064 / 2,064 |
-| Corpus graphemes | 3,414,750 | 3,433,292 | +0.43 | -15.57 to +1.25 | 24,576 / 25,344 |
-| ASCII lines | 36,944,375 | 70,199,375 | +82.89 | +70.62 to +108.97 | 4,368 / 32 |
-| Corpus lines | 4,732,042 | 4,869,667 | +2.86 | -24.72 to +4.81 | 149,376 / 12,672 |
-| 512 places | 103,916 | 165,208 | +56.80 | +26.38 to +63.06 | 145,888 / 145,888 |
-| Paint | 5,857,333 | 8,943,000 | +55.80 | +28.31 to +103.32 | 157,280 / 157,330 |
-| Layout | 9,730,375 | 14,697,833 | +46.61 | -3.17 to +59.68 | 292,348 / 323,220 |
+| Edge queries | 949,750 | 4,948,625 | +421.44 | +415.98 to +426.75 | 0 / 0 |
+| 128 inline boxes | 634,917 | 1,297,000 | +101.89 | +57.90 to +153.06 | 161,876 / 233,096 |
+| Bounded stack | 870,583 | 1,772,000 | +113.18 | +100.17 to +206.85 | 0 / 0 |
+| Nested Items | 108,459 | 1,728,875 | +1469.63 | +1219.82 to +1629.47 | 349,184 / 1,385,208 |
+| Text collection | 480,750 | 3,064,791 | +546.89 | +447.98 to +664.79 | 19,115 / 63,164 |
+| White space | 1,301,291 | 2,405,500 | +84.76 | +53.81 to +143.94 | 67,552 / 78,312 |
+| ASCII graphemes | 842,458 | 3,565,458 | +295.47 | +233.04 to +450.27 | 2,064 / 2,064 |
+| Corpus graphemes | 3,395,083 | 3,532,917 | +3.19 | +2.42 to +4.49 | 24,576 / 25,344 |
+| ASCII lines | 46,681,417 | 86,633,500 | +85.18 | +45.47 to +116.64 | 4,368 / 32 |
+| Corpus lines | 5,244,459 | 5,036,750 | +2.30 | -19.31 to +38.73 | 149,376 / 12,672 |
+| Direction | 5,769,666 | 11,285,708 | +89.70 | +57.52 to +115.08 | 208,036 / 278,960 |
+| Itemization | 9,380,041 | 13,632,875 | +44.77 | -0.52 to +48.90 | 24,213 / 53,956 |
+| Preparation | 34,230,333 | 60,996,208 | +72.05 | +40.20 to +124.01 | 289,692 / 522,472 |
+| 512 places | 102,709 | 339,834 | +242.09 | +147.46 to +344.85 | 145,888 / 145,888 |
+| Paint | 5,785,042 | 9,574,042 | +65.36 | +48.66 to +111.41 | 157,280 / 169,566 |
+| Walk | 3,828,958 | 7,611,666 | +104.48 | +59.61 to +136.49 | 7,912 / 20,226 |
+| 32 edits | 935,375 | 2,304,167 | +142.45 | +116.64 to +217.67 | 53,966 / 88,058 |
+| Layout | 9,865,083 | 17,189,000 | +74.78 | +56.27 to +93.71 | 292,348 / 522,472 |
 
 The [edge study](research.md#borrowed-edge-queries) compares the
 bounded query with optimized Rust and the full caller with shipping
 Rust. Restricting payload reads to the tie scan preserved all
 outputs. Neither query nor layout timings establish parity.
 
-The layout digest matched across 2,194 lines. The integrated median
-was 46.61% slower by paired change and peak requested memory rose
-by 30,872 bytes. The Rust control bounds were −42.83% to +41.99%.
-The size of the slowdown is uncertain. The [copy profile](cow-profile.json)
-found that eagerly copying clean input adds 6,274 peak bytes.
-Keep shipping Rust.
+The layout digest matched across 2,194 lines. The [first run](first-owners-bench.json)
+showed a 24.89% paired slowdown with bounds of −24.38% to +120.09%.
+The repeat was 74.78% slower with bounds of +56.27% to +93.71%.
+The Rust control bounds on the repeat were −5.16% to +32.44%.
+The host was busy. These observations cannot establish parity.
+
+[Allocation tracing](research.md#cost-of-the-merged-owners) gave the
+same peaks in both runs. At the layout peak CSS held 376,576 bytes
+and the Rust heap held 145,896. The total was 230,124 bytes above
+shipping Rust. Nested item collection also regressed, with a peak
+of 1,385,208 bytes against 349,184 for Rust. The separate
+[copy profile](cow-profile.json) still shows that eagerly copying
+clean input adds 6,274 peak bytes. Keep shipping Rust.
 
 * Core needs typed payload producers, generic drop, the future
   executor and the remaining module exports. Flow needs durable

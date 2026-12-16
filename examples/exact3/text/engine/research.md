@@ -1573,7 +1573,7 @@ The [adapter](oracle/adapter/edges.rs) supplies byte offsets
 during binary search. Only phase 3 asks for an item kind and
 paint flag. The initial version projected both fields on every
 request. Both runs returned identical hashes for the [boxed
-paragraph, nested item stream and complete layout](bench.json).
+paragraph, nested item stream and complete layout](before-owners-bench.json).
 
 ### Cost of the borrowed view
 
@@ -1589,7 +1589,7 @@ lays out a paragraph containing 128 inline boxes. Its input is
 outside the measurement. Four preparations and layouts make a
 timing sample. One call supplies peak requested heap bytes.
 
-The [first run](first-edges-bench.json) and [repeat](bench.json)
+The [first run](first-edges-bench.json) and [repeat](before-owners-bench.json)
 each include 21 alternating pairs on 31 workloads. The change is
 the median of paired ratios. The bounds are the fifth and seventeenth
 ordered changes. The final two columns report a second observation
@@ -1603,7 +1603,7 @@ of Rust and peak requested bytes.
 | Boxes, repeat | 636,333 | 1,080,834 | +71.05% | +64.74 to +76.38% | −0.86 to +1.22% | 161,876 / 161,876 |
 | Complete layout, repeat | 9,730,375 | 14,697,833 | +46.61% | −3.17 to +59.68% | −42.83 to +41.99% | 292,348 / 323,220 |
 
-The [separate profile](cow-profile.json) runs the same query cases
+The [separate profile](before-owners-cow-profile.json) runs the same query cases
 with counters compiled only for the untimed binary. It measured 9,303
 begins, 74,426 lower-bound requests, 65,472 upper-bound requests,
 5,149 tie scans and 2,657 successor checks. Just 3.49% of the 147,704
@@ -1767,3 +1767,154 @@ native C. The run took 13.70 seconds. The source, native object and
 Wasm binary all matched the dafdb9d691 build byte for byte. The clone
 stayed clean. The shared check passed 25 tests on each native arm and
 Wasm and built the same joined program in 24.68 seconds.
+
+At 31a620780c a second clean clone reproduced the original usage
+failure. A local bundle fast-forwarded it to 0cd7d586ed. The guarded
+build took 24.18 seconds. After the next fast-forward to 5b3c76990b
+the same build took 29.98 seconds. Its source, object and Wasm
+binary matched those from both the sibling and combined checks.
+Each run used a fresh cache. Only the coordinator can advance the
+integration branch from this lane.
+
+## Independent source endpoints
+
+Flow reported two cases where the original source end can precede
+the start. The pinned Rust engine collapsed two fragments starting
+at 99 and 2 into `a b` with the middle cell mapped to `100..3`.
+An explicit tab retained the same pair. A source pair describes
+two positions. Treating it as a slice or sorting it changes the
+projection. The [joint probe](oracle/call_probe.rs) checks both cases.
+
+The existing checks on byte order, scalar width, decorations,
+control values and atomic keys remain important. Under an exclusive
+arena edit, [mapped_sources](shared/mapped_sources.lsrk) passes a
+point to the checked append, then replaces the new row with its
+original fields. Callers cannot see the intermediate point. This
+preserves clients and mutation receipts that require the ordered
+constructors to reject descending ranges. An explicit edit keeps
+the original byte span. The cost is an additional write on successful
+append. Whether the optimizer combines the writes is unmeasured.
+
+The [tests](shared/mapped_sources_test.lsrk) include allocation
+refusal, invalid bounds, a stale atomic key, an invalid control
+scalar and an edit from the largest u32 to zero. The fast sweep
+considered the 15 available faults under a limit of 40. All 15
+failed the fast check. No unchanged K file needed a new sweep.
+See the [input hashes](sample-inputs.json) and [individual
+faults](shared/mutation-sample.tsv).
+
+With the module registered in descending order of waiting lines,
+the sibling suite passed 27 tests on optimized native, ASan/UBSan,
+Pilot and Wasm. Lean approved all 49 sibling sites on both targets.
+The joined build has 1,507 names, 2,027 approvals and 1,125 retained
+checks per target. The standalone sibling and joined run took 92.20 s.
+A scratch copy of that joined source used the two replacements in
+[the Flow instructions](LEAD-NOTES.md#flow). The trial drove
+te_phase_one followed by te_flow_seal on four cells and used
+te_items_virtual to append a tab. Both projections passed on the
+same four backends. This trial leaves the group's files, ownership
+and coverage unchanged. The new interface remains published.
+
+The ergonomic issue is distinguishing ordered byte spans from
+source pairs expressed using the same u32 fields. Named operations
+keep the distinction visible at the call site. There is no evidence
+here that a language change would improve correctness or performance.
+The existing [projected field proposal](#sub-rfc-g-a-checked-view-of-a-projected-field)
+covers the broader question of borrowing just the needed fields.
+
+## Cost of the merged owners
+
+The item owner changed how the paragraph binding links to its C
+archive. The previous benchmark could no longer build, and linking
+the ordinary archive at Rust library creation would bypass the
+allocation meter. The [revised harness](oracle/bench.py) stages the
+same Rust callers as the combined test. It omits the static store
+directive only in the benchmark wrapper. It regenerates the two bidi
+bindings without return witnesses and checks that their C files are
+byte-identical to the audited versions. The executable chooses the
+archives. Timing uses the unmetered release objects. The [separate
+meter](oracle/meter.h) records live requested C bytes alongside
+Rust heap requests. Its allocation headers do not count as requested
+payload. Reallocation replaces the old request on success.
+
+There are 14 direct and 17 public workloads. Each reports 21 paired
+samples and another Rust observation. Public paths use stock Rust
+from the pin. The bounded inline stack and borrowed query paths
+use optimized Rust with matching checks and output conventions.
+The integrated layout includes the adapter, its projections and all
+remaining Rust operations. Neither comparison isolates compiler speed.
+The [first matched run](first-owners-bench.json) and [repeat](bench.json)
+include a hash of each owner and the engine source. The earlier
+[baseline](before-owners-bench.json) used different owners.
+
+The scanner's ordinary timed route borrows windows. A separate,
+untimed owner allocation forces growth on 4,096 ASCII bytes. The
+standalone and layout executables check participation of all six
+allocators between them. Each sample must return to its starting
+live byte count. The code also checks the starting balance of each
+C owner. The reported peak is incremental above the pre-call baseline.
+
+A separate three-run diagnostic captured each owner's bytes at the
+instant the total first hit its maximum. In the single-threaded
+metered binary, each increase from Rust or C can set a new high.
+The snapshot subtracts the six starting balances. The remainder is
+the Rust allocator's share, including K binding objects allocated by
+Rust. The profile measures simultaneous live requests. It excludes
+allocator overhead, stack, resident pages and retained input allocated
+before the call. A zero at that moment does not exclude an earlier
+allocation. The [layout benchmark](oracle/layout_bench.py) now keeps
+this breakdown under `at_peak` for each public workload.
+
+| Public call | Rust path peak | Integrated peak | Rust heap at integrated peak | C owner at integrated peak |
+|---|---:|---:|---:|---|
+| Layout | 292,348 | 522,472 | 145,896 | CSS 376,576 |
+| Preparation | 289,692 | 522,472 | 145,896 | CSS 376,576 |
+| Bidi resolution | 208,036 | 278,960 | 41,520 | Direction 237,440 |
+| Text collection | 19,115 | 63,164 | 22,204 | Item store 40,960 |
+| Nested Items | 349,184 | 1,385,208 | 991,992 | Item store 393,216 |
+| Boxed layout | 161,876 | 233,096 | 102,088 | CSS 131,008 |
+
+The next optimization trials belong with the groups that own these
+buffers. In CSS, measure simultaneous lifetimes before changing
+the projected columns and segment tables. In collection, measure
+the typed projection separately before changing when a public
+view is materialized. Reducing the item store alone cannot close the
+nested-item gap. The [borrow proposal](#sub-rfc-g-a-checked-view-of-a-projected-field)
+remains relevant. The profile provides no justification for dropping
+checks, recycling live rows, or relaxing the release protocol.
+
+### Timing repeat and adoption decision
+
+The full check took 1,698.42 seconds. It includes stock and linked
+Rust suites, generated cases, the fault harness and replay of every
+group. The joined build by itself remained under a minute. The first
+measurement with all six sources matched took 182.58 seconds and the
+repeat took 122.69 seconds. All five detailed output digests and all
+31 sets of 21 memory samples matched across the runs. Each of the
+17 recorded owner breakdowns also matched the separate diagnostic.
+The clean copy profile retained zero peak requested bytes above its
+baseline on both stock and integrated paths. Forcing an eager copy
+requested 6,274 bytes.
+
+The figures below are median paired changes against the corresponding
+Rust workload. Brackets show the fifth and seventeenth order statistics
+of 21 changes, expressed as percentages. The final column compares a
+second Rust execution with the first on the repeat.
+
+| Workload | First (%) | Repeat (%) | Rust repeat control (%) |
+|---|---:|---:|---:|
+| Layout | +24.89 [-24.38, +120.09] | +74.78 [+56.27, +93.71] | +2.78 [-5.16, +32.44] |
+| Preparation | +66.62 [+5.46, +169.65] | +72.05 [+40.20, +124.01] | +0.75 [-17.84, +17.42] |
+| Direction | +97.95 [+6.49, +242.49] | +89.70 [+57.52, +115.08] | +1.58 [-22.63, +19.92] |
+| Text collection | +556.29 [+534.47, +792.38] | +546.89 [+447.98, +664.79] | +1.06 [-7.66, +17.76] |
+| Nested Items | +1,481.40 [+1,353.61, +3,010.89] | +1,469.63 [+1,219.82, +1,629.47] | +0.57 [-5.23, +6.21] |
+| Walk | +120.14 [+30.02, +261.49] | +104.48 [+59.61, +136.49] | -1.19 [-21.45, +30.66] |
+| Edit trace | +146.16 [+89.84, +327.21] | +142.45 [+116.64, +217.67] | +0.77 [-10.46, +28.34] |
+
+The load averages in the raw logs exceed 100. The first layout
+interval spans both a speedup and a large slowdown. The second lies
+above zero. The nested item and text collection regressions exceed
+the control variation in both runs. Do not promote these paths.
+Preserve the checked comparison and rerun it after the producers
+change their storage. The lane brief excludes reviewers, leaving the
+Astra 6.3, Fable and Neon seats open. This is the author's assessment.

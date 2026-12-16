@@ -63,7 +63,68 @@ witness and the public item for the nested-box test. Both witnesses
 failed on the respective wrong value. The scratch rerun rejected
 all 139 skipped calls and seven wrong answers.
 
+### Mapped sources and the benchmark link
+
+The two standalone source-coordinate tests passed. Combining the
+files initially produced this diagnostic in the sibling suite.
+
+```text
+K line 14: invalid or duplicate imported name `TeItem`
+```
+
+Each test needs its own imports for an isolated run. The generator
+now collects each name once per module and keeps the first-use
+order. Distinct modules still have to use unambiguous names.
+All 27 cases then passed on each of the four backends.
+
+Two scratch builds of the stock Rust projection exposed missing
+dependency directories and mismatched link-time optimization.
+
+```text
+error[E0463]: can't find crate for `exact_text`
+error[E0463]: can't find crate for `exact_layout`
+error: linking with `cc` failed: exit status: 1
+ld: multiple errors: could not parse bitcode object file
+```
+
+Using Cargo's own dependency paths, thin LTO and one code generation
+unit produced `"a b" 100..3` and `100..3` for the two projections.
+The assertions now live in [the joint probe](oracle/call_probe.rs).
+
+Running `./check.sh bench` at 5b3c76990b failed when compiling the
+generated paragraph binding, before collecting any samples.
+
+```text
+error: could not find native static library `store`, perhaps an -L flag is missing?
+error: aborting due to 1 previous error
+```
+
+The group binding names a static archive. Adding its path alone
+would bundle the ordinary item allocator into the metered executable.
+The [benchmark](oracle/bench.py) now chooses the C archives at the
+final executable link. The production binding stays unchanged.
+
+The first metered run also stopped on the owner participation check.
+
+```text
+assertion `left == right` failed
+  left: 1
+ right: 3
+```
+
+The scanner used by the timed cases borrows windows. Only the
+paged Parts owner requested arena memory in those cases. The harness
+now checks Parts there and drives a separate 4,096-byte owned scan
+after the samples. It checks publication of 4,097 boundaries, peak
+storage for the words and release to the original live byte count.
+The original requirement for both owner bits remains in force.
+
 ### Repository gate on 3214567e
+
+With the new mapped source and benchmark files staged,
+`npm run check` passed in 47.73 seconds. All 22 cap tests passed.
+The reference check read 337 LLP documents and 2,475 references,
+with zero errors and zero unchecked links.
 
 The wrapper passed on 0517b3b4e0 in 34.30 seconds with its original
 60-second budget. All 22 cap tests passed, and the reference check

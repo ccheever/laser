@@ -175,6 +175,22 @@ fn main() {
             )
         });
     }
+    #[cfg(meter)]
+    {
+        memory::require_owners(0b000001); // parts
+        // The timed scanner borrows windows. Check the separate owned
+        // scanner's allocator and release outside the reported samples.
+        let text = [b'x'; 4096];
+        let peak = memory::peak(|| {
+            let mut session = scan_k::host::Session::new(1).unwrap();
+            session.create(0).unwrap();
+            assert!(session.begin(0, &text, 1, &[], false, 0).unwrap());
+            assert_eq!(session.advance(0, &text, false, 4097).unwrap(), 0);
+            assert_eq!(session.published(0).unwrap(), 4097);
+        });
+        assert!(peak >= 4097 * std::mem::size_of::<u32>());
+        memory::require_owners(0b000011); // parts and scan
+    }
 }
 
 #[allow(dead_code, unused_imports)]
