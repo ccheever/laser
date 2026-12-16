@@ -1575,3 +1575,21 @@ The text adapter passed 51 tests with none ignored. It rejected bypasses
 of `ah_tier_request`, `ah_tier_reply`. The K test passed on three arms
 and wasm32. A million native comparisons covered 166,961 resets, 166,693
 face requests and 666,346 absent shapers.
+
+## Dialog control and retained state
+
+The new group path uses the shared node directory for hidden roots and
+reading-order membership, zero-payload rows for the per-turn close set,
+an ordered pair bank for deferred invokers and a second one for queued
+retirements. The EXDG cache uses its own frame store. Engine interaction
+now has explicit post, fence, drain, verdict and pump requests. K controls
+the pending tail, whether to notify the engine and which answer survives
+the loader pump. The adapter supplies the live snapshot and engine calls.
+
+The isolated test originally used an existing capacity test name. The
+compiler reported LSR0102. The new name test_ah_dialog_turn_capacity
+keeps both cases. The stock capture retained all 338 prior vectors and
+added an absent target open and close. The turn sweep refused 101 of
+102 changes. The remaining edit only changes which equal timestamp is
+returned. The expanded stack sample refused 28 of 28. The unchanged
+reader, writer, root and command tests retain their existing archives.
