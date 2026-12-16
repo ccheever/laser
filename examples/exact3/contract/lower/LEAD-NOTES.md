@@ -2397,8 +2397,8 @@ by the base manifests. The sibling form remains forma_inputs plus
 forma_parser. A first Wasm build rejected public forma_materialize.
 Both it and forma_probe_fold now stay inside the flat module, as in
 the params recipe. Shared input handles cannot synthesize checked
-values, profile flags or a prior expansion. LowerCx.scale_declared
-and by_column remain open.
+values, profile flags or a prior expansion. See the later scale batch
+publication for declared names and by_column.
 
 ### anatomy, controls, expressions, groups, term, vocabulary and warnings_content
 
@@ -2592,3 +2592,19 @@ It answers the three requests of cl_styles_class_check using the
 fields and diagnostics group operations. This is the K equivalent of
 the loop in styles/oracle/adapter/class_check.rs. The isolated styles
 adapter still needs the provider loop when those groups are absent.
+
+## Scale batch at 31a620780c
+
+### params and theme
+
+Import ClScaleBatch, ClScaleInput, ClScaleValue, cl_scale_new,
+cl_scale_input, cl_scale_declare, cl_scale_lookup, cl_scale_by_column,
+cl_scale_distinct, cl_scale_location and cl_scale_message from
+shared/scale_batch.lsrk. See EXPORTS.md for the buffer sizes.
+Use these in place of LowerCx.scale_declared, column_pairs and the
+per-column loop in params/oracle/adapter/columns.rs. The table keeps
+the original span, authored bytes, column bounds, first failure and
+invalid shadow text for the current design. Use one batch per token
+over all tuples. It uses the group's kernel and shadow providers.
+The owner still supplies the checked tuple inputs and any registered
+color profiles. No frozen declaration changed.

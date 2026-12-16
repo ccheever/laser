@@ -1625,3 +1625,35 @@ imports generate hint_ops.lsrk with
   space. Zero accepts. Kind 4 in the high word reports a refusal
   with ID, NUL and message in the low word's byte range. An all-ones
   result invalidates the loans.
+
+## Scale columns
+
+Use shared/scale_batch.lsrk with types.lsrk and the scale_ops.lsrk
+sibling from `stage_scale_batch(work, service_source())` in
+oracle/shared.py. The main library already joins those definitions.
+
+* Start cl_scale_new on the current design generation. Declare each
+  name with cl_scale_declare. cl_scale_lookup borrows this prefix for
+  cl_scale_values. The prefix is immutable after the first tuple.
+  Lend a fresh batch for each token, one stable byte buffer and an
+  empty Arena[ClScaleValue]. Drop them together.
+* Use cl_scale_input with the same generation, a span ID and kind
+  0 for other, 1 length, 2 box shadow or 3 text shadow. Pass the
+  original UTF-8 bytes to cl_scale_by_column. Each successful call
+  adds one row. The range source to columns holds the authored value
+  and columns to end holds the column pairs. Each pair takes eight
+  length bytes plus both strings, including the initial tuple pair.
+  A false return leaves the arena and committed prefix unchanged.
+* Lend request space for the input, four plan words and one reply per
+  fold. Allow one fold for a length or input bytes divided by eight
+  for a shadow. Add six bytes per fold to the input size for expr
+  and 64 per fold for css. Size scratch for the larger of expr plus
+  32 and css. Discard these temporary buffers after the call.
+* cl_scale_distinct returns a count of range pairs relative to
+  data.tail(batch.declared). cl_scale_location writes the first
+  matching tuple's host list. A row with status 1 failed a fold
+  and status 2 failed the shadow codec. Its column is zero-based.
+  Pass the row to cl_scale_message with paint space for its invalid
+  text. The message ID is forma-kind for a length and
+  forma-base-expression for a shadow. Zero bytes means no refusal.
+  A query result of 4294967295 means invalid input or short storage.
