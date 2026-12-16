@@ -1,24 +1,24 @@
 ## For the lead
 
-No layout request. The Swift graph consumes controls, seeds and world.
-Windows and sources are absent at the first merge. Keep each missing
-operation separate from the Swift writer's decisions.
+The group uses the frozen types without layout changes. Keep controls,
+seeds, packages, selection and world ahead of Swift. In particular,
+`at_swift_plan` now calls `at_selection_keyboard_geometry`. Local
+window writers serve this group until equivalent provider exports
+land. They add no credit for other groups. There are no Rust window
+provider calls in the linked emitter.
 
-The group order expects controls, seeds, world and packages before swift.
-The extra runtime calls are at_world_hooks and at_packages_pump.
-The session, viewport, owner and app windows are passed separately.
-The local scroll base uses the resolved scroll_completion bit. The
-sources callbacks take independent load and error flags. Do not count
-the local providers against other groups.
+Use `at_swift_job` with two disjoint private loans. Retry the whole job
+after either loan runs short. The ABI and stage codes are in
+[README.md](README.md). The existing fragment-level entry remains
+available. K owns the split and detent rows, including formatting
+numeric detents and filtering invalid ones. For row attachments use
+`at_swift_row_job` through the terminal reply. The build only supplies
+file, environment and process observations.
 
-## Calling the writers
-
-Read the flags and provider protocol in [README.md](README.md). Keep
-the session, viewport, owner and app loans alive through the final
-retry. Never pass a candidate back as a provider. The controls, world,
-packages and seed writers use disjoint suffix loans. Import AtSwiftHooks,
-AtImageEvents and AtOwnerPolicy from the frozen sibling. The group order
-includes unchanged base snapshot 007.
+The shared base parser consumes one u32-sized window. A resumable JSON
+token interface across disjoint windows would support larger logical
+messages. The same issue applies to unbounded interpolated Swift text.
+Keep the current limits visible when evaluating the integrated graph.
 
 ## For the lead to reproduce
 

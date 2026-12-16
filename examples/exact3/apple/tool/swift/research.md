@@ -47,7 +47,7 @@ separate required capacity from the u32 indices. Short buffers can hold
 private partial bytes. Callers discard them. The spelling of grouped
 edit parameters cost a rebuild. Prefer explicit modes on each parameter.
 
-## Composite emission
+## First composite experiment
 
 [observed] The K writer imports three frozen layouts and joins the
 controls, seed, world and native module pump writers. It uses a
@@ -71,7 +71,7 @@ dependency on Rust struct padding. Inlining the long Swift strings
 makes review hard. Keep their source fragments local until a provider
 publishes an exact writer. No language change proposed.
 
-## Checks after integration
+## Before the window and request changes
 
 [observed] The lead graph assembled 513 paths from 15 landed groups,
 with exactly one at_swift_hooks_emit and no repeated declaration names.
@@ -129,7 +129,7 @@ Both reference problems need upstream fixes. Some Swift hook tests
 read static sources or other providers without entering the generator.
 These stay partial. The whole group remains below integrated status.
 
-## Faults and limits
+## Earlier fault results
 
 [observed] The first partial sweep exposed a redundant pending reset and
 missed probes for an invalid header, a trailing unrelated flag, raw
@@ -157,3 +157,127 @@ build. The adapter retries from zero on short space and copies each
 provider fragment into the candidate. Try an initial capacity based on
 a prior successful build and measure whole-product time and peak memory
 before adopting any path. Keep Rust as the shipping implementation.
+
+## Window and row ownership on compiler 3214567e
+
+[observed] A repeat of the previous check before the edits produced
+488 passing tests on all four execution paths and the same stock Swift
+failures. The old adapter still asked Rust to build four fragments and
+route tables. It now converts the plan into columns and K stages all
+four fragments, selects keyboard geometry and constructs the returned
+route tables. The native graph consumes the lead's AtSwiftHooks,
+AtOwnerPolicy, AtSpan, AtRouteDetents and AtRouteSplit declarations.
+There is no copy of these layouts in the adapter. A 16-row batch
+bounds stack use without limiting the split count. The 33-row fixture
+crosses two full batches.
+
+K selects paths, headers and the carrier and raster flags in one
+attachment job. The host still owns var_os, is_file and read, the Cargo
+process and the public Rust representations. Process doubles record
+arguments and return raw stdout, nonzero exit or a spawn error. Rust
+and K must agree on the first matching SDUI archive and the last
+matching session archive. The spelling of the Cargo environment key
+also comes from K.
+
+[observed] A one-based id at u32::MAX depends on overflow checks.
+K writes the wrapped id and tags the overflow. The adapter applies
+the same native overflow operation between the two publication steps.
+The paired rustc probes use opposing overflow-checks and
+debug-assertions settings. They compare the state left by a caught
+panic, including the previous lists and the old acceptance flag.
+
+[observed] The compiler builds the 1,798-line group to 532,648 bytes
+with 1,738 approved and 551 residual sites. The combined source join
+has 515 paths in 15 groups with no repeated declarations. All seven
+vendor files match the latest published base snapshot by byte content.
+There are 649 fixed native and Wasm comparisons. The test module
+contains both input and expected bytes. Its Wasm build is 4,854,471
+bytes with 4,322 approvals and 570 residual checks.
+
+The first window sweep exposed missing probes for the empty detent,
+modifier combinations that supply scroll credit, malformed paint
+rows and mixed separators. The revised 40-fault sweep refused 39.
+The request sweep refused another 39 of 40. The image scratch flags
+and a nonzero attachment length explain the two equivalent survivors.
+The twelve older files retain their recorded 119 refusals and one
+equivalence with their original pins and graph ids. The dependency
+seals record the retained graph at migration and the command inputs
+for subsequent invalidation. No old mutation is described as a new run.
+
+## Session emission cost
+
+[observed] The [timing samples](oracle/session-pairs.csv) compare
+the pinned Rust emit_session_hooks and swift_detent_expr compiled by
+rustc -O with the release K fragment called through a benchmark-only
+export. The original Rust writer is also the equivalent reference.
+Both start with typed split and detent vectors. K pays for flattening
+those vectors and retrying from the 512-byte adapter loan. The writer
+uses numeric, named, invalid and fit-content detents. Each result was
+compared byte for byte before timing. Each sample comprises 128 calls.
+After three warmups the order alternated for 21 pairs per workload.
+The intervals are percentile bootstraps of the paired median with
+5,000 resamples and seed 10.
+
+| Rows | K / Rust | 95% interval | Rust control / Rust | 95% interval |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 1.408 | 1.345–1.537 | 1.000 | 0.899–1.038 |
+| 33 | 1.398 | 1.371–1.725 | 0.975 | 0.698–0.999 |
+
+[Observed heap samples](oracle/session-heap.csv) use a separate
+allocator-instrumented build. Peak requested live Rust heap bytes
+above the already allocated input include the caller's K buffers.
+They exclude stack, allocator metadata and resident process memory.
+K uses fixed arrays on the stack. No memory meter ran during timing.
+
+| Rows | Output bytes | Rust peak | K peak | Rust returned capacity | K returned capacity |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 3,342 | 5,722 | 3,422 | 5,584 | 3,342 |
+| 33 | 23,078 | 49,274 | 25,654 | 44,672 | 23,078 |
+
+[Inferred] Both workloads regress in elapsed time. Rust control drift
+on the large case adds uncertainty. The K writer repeats decimal
+parsing and formatting on retry. Profile that work and the packing
+of route tables together with the enclosing job before trying to
+reuse buffer capacity. No integrated timing or adoption claim follows.
+
+## Remaining limits
+
+[observed] The generated binding narrows each slice length to u32.
+The host caps growth at that maximum. Multi-window JSON tokens and
+oversized individual Swift fields remain unresolved. The new boundary
+tests cover actual u32 id wrap, long UTF-8 fields, damaged frames,
+zero-length loans and exact capacity. They do not establish parity
+for a single logical field of 2^32 bytes. A segmented cursor needs
+state for incomplete strings, numbers, nested containers and output
+publication. A parser in the adapter would invalidate the comparison.
+
+[Inferred] Passing a used count alongside the row batch is less
+convenient than a checked prefix slice of records. The extra argument
+is local and explicit. No language change is required to implement
+the current bounded job. A future shared JSON continuation should be
+designed with the base owner.
+
+## Generated comparisons
+
+[observed] All 23 entries refused a skipped call and an answer replaced
+after K ran. Eighteen counters each reached 1,000,000 generated
+comparisons. These share a seeded input stream. Counts are per path,
+not 18 million independently drawn cases. They include all three path
+accessors, SDUI attachment and command, build and link completions,
+both manifest selectors, both raster attachments, session archive
+result and argv, session creation, plan conversion, both emit modes
+and detent bits. The numeric probe includes signed zero, both infinities,
+a NaN and a subnormal. No float min/max tie is evaluated by this port.
+The linked test path uses no observation or disturbance code.
+
+## Paired integration result
+
+[observed] The complete group check returned zero on 2026-12-15.
+The stock and linked copies both passed all 54 focused tests. Each
+exact-macos run passed 13 and ignored one. Each tool library passed
+423, failed the same Swift line budget, ignored 43 and filtered the
+unrelated PID 1 test. Each row suite passed the Swift runtime case
+and failed the same link and host-simulator builds at bindLinkMenu.
+The focused tests overlap the library count. Neither build asked for
+a simulator. The match establishes the same observed failure sets.
+It leaves rung 3 open.
