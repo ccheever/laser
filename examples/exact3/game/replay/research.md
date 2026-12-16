@@ -1157,3 +1157,44 @@ in optimized Rust and 4,581,126 ns in K including the checked ABI, about
 3,208 KiB in five additional runs under GNU time. The machine was shared
 and the mutation suite was running. These observations cover the digest
 only and cannot establish the cost of replaying a game.
+
+### Unedited clean check at 2d95baad7e
+
+An archive of the crate and its provider sources ran ./check.sh with
+empty output and cache directories, RUST_TREE set to the disposable
+Exact3 checkout and the lane variables unset. The archive retained all
+145 crate file hashes. The committed evidence is the exact output. Its
+compiler binary, joined K and vector hashes matched independent local
+calculations. The standalone build had identical joined K.
+
+All 1,996 stock rows in 69 families matched. Each of 83 batches passed
+on optimized native, native with sanitizers, Pilot and Wasm. All 184
+targeted mutations failed their named batches. Each audit edit ran all
+83 batches on the native and Pilot arms and failed only test_gr_token_0.
+The generated comparison accepted 530,710 of a million save inspections,
+114,293 of a million binary reads and 35,376 of a million text reads.
+Unhex, unname, pending inputs and frames each ran another million cases.
+The pending comparison ran both delivery modes. The example exercised
+ten cases, legacy content, growth and start limits, and all Unicode scalars.
+
+Release passed 101 replay and 61 scenario tests. Debug passed 147 and 68.
+The two-contact configuration passed 99 library tests. The 232 adapter
+call sites include the new page reader. The harness rejected 188 early
+returns and 188 stock substitutions. In this run the passing debug suite
+and example covered all selected substitutions. The original Rust
+sources passed 147 debug cases and regenerated the stock example inputs.
+The separate controls rejected four bypasses, two changed comparisons
+and three changed text answers. The check also caught the literal
+discarded comparison. The 16 reviewed sources matched their hashes.
+
+The inventory reproduced 34 distinct rows in 775 ledgers, including
+the 14 fully replayed test files. The trace covered 140 of 142 cases.
+The remaining two exercise a bare Sim and a private Rust predicate.
+The eight partial rows and five untouched rows keep their reductions
+in repro/. No status was raised for the new codec storage.
+
+The offline npm wrapper exceeded its time budget twice at 60.07 and
+61.72 seconds. Each command passed separately on both runs. With the
+new sources tracked, all seven budget categories and 22 caps tests
+passed, issue format passed and ref-check reported 2,475 references
+in 337 documents across 74,413 files with no errors or unchecked items.

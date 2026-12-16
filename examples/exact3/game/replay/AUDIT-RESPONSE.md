@@ -72,6 +72,16 @@ mutation accepted by the vector stage during sampling. The rerun refused
 all 40 codec mutations, 38 in the fast stage and two in the ABI check.
 The 640 lines for unchanged files retain their original pins.
 
+### Verification at 2d95baad7e
+
+The unedited check passed in a clean archive with both lane variables
+unset. All 145 crate files were unchanged. The evidence records the two
+83-batch failures, the rebuilt comparator and the new codec contracts.
+All 184 targeted edits were rejected. Replay and scenario passed in
+release and debug, and the two-contact library passed 99 tests. All
+188 skipped calls and all 188 stock substitutions failed their checks.
+The [research log](research.md) gives the full counts and limitations.
+
 ## State after the previous three reviews
 
 The following review sections preserve the scope and counts at their
