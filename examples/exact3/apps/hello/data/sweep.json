@@ -1,0 +1,19 @@
+{
+  "key": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "oracle/checks.lsrk": "3874910f4d5e025c078c71e0df08f7b0c8e95289ba5a5a8d227a9697a560e006",
+      "oracle/config.json": "fdc36562d95ffc5bceffb541a388e26d0b6f77d79bc13f962a9d77a303ef9cd3",
+      "oracle/seeds.tsv": "d3f2d176a34126d3ad1de3822d4036927b92071e807d622778517dfdd107c416",
+      "oracle/vectors.lsrk": "13cabd60c4cbccfd1f1fa2265a7c5620c9df447981d2a69debeb293896810983",
+      "port.lsrk": "35b5ac15b061bf147587037f0b06cb521073c9cdf91e3cdae47c48f250e48c80",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "shared/seeds.py": "8123f9cae915bac67564bab07be291df0e5f35ea7d92e2eda66689aac869ecb2"
+    },
+    "run": "cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+    "fast": ""
+  },
+  "result": "kmutate: port.lsrk: 12 possible faults, trying 3; unchanged copy passed in 33 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+  "witnesses": "6050774e9158bd4a9b166597911ed798c72dd117ee0b794e76d4fc6db3f6abd6"
+}
