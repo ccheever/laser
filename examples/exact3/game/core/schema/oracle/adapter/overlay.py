@@ -44,13 +44,28 @@ def replace(text, signature, body, indent=4):
 
 # Retain the constructor's clone decision even for Clone without Drop.
 page = copy/'game/store/src/page.rs'
-body = page.read_text().replace('pub struct Kind {','pub struct Kind {\n    schema_owned: bool,')
-body = body.replace('drops: row.drops,','drops: row.drops, schema_owned: false,')
+body = page.read_text().replace('pub struct Kind {','pub struct Kind {\n    schema_owned: bool, schema_align: usize,')
+body = body.replace('drops: row.drops,','drops: row.drops, schema_owned: false, schema_align: row.layout.align(),')
 assert body.count('clone_rows::<C>)') == 2
 body = body.replace('clone_rows::<C>)','clone_rows::<C>).schema_owned()')
 page.write_text(body + """
 impl Kind {
     fn schema_owned(mut self) -> Self { self.schema_owned = true; self }
+    pub fn schema_spec(&self) -> [u64; 6] {
+        [self.id, self.size as u64, self.schema_align as u64, (self.class != Class::Saved) as u64,
+         self.schema_owned as u64, self.drops as u64]
+    }
+    pub fn schema_install(&mut self, words: &[u64], slot: usize) {
+        // The unsafe typed operations may only use the matching allocation.
+        let layout = Layout::from_size_align(words[3].try_into().unwrap(), words[1].try_into().unwrap()).unwrap();
+        assert_eq!(self.layout, layout);
+        assert_eq!(self.id, words[0]);
+        assert_eq!(self.offset as u64, words[2]);
+        assert_eq!(words[4], if self.codec.is_some() { slot as u64 } else { u32::MAX as u64 });
+        self.layout = layout;
+        self.offset = words[2] as usize;
+        self.id = words[0];
+    }
     pub fn schema_layout(&self) -> (u64, u32, u32, u32, u32, u32, [u64; 3]) {
         (self.size as u64, self.rows as u32, (self.class != Class::Saved) as u32,
          self.schema_owned as u32, self.drops as u32, self.codec.is_some() as u32,

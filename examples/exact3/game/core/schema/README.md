@@ -341,3 +341,21 @@ checks and 16 JavaScript lines. The adapter adds 1,361 Rust lines and
 use 23 header lines. The private dependency snapshot adds 1,141 K
 lines and 124 Rust lines. Shared source files in the adapter count once.
 No scaffolding earns source coverage.
+
+## Registered column and resource bodies
+
+For each list, gc_schema_columns takes six u64s per declaration in
+order (id, stride, alignment, derived, clone, drops). It returns the
+number of five-word rows (id, alignment, offset, size, shape handle)
+or u32::MAX. A saved handle indexes the list of shape factories and
+a derived column has u32::MAX. The host checks compatibility before
+installing any layout for unsafe typed operations.
+
+For Table, Blob and Seen use body 1, 2 and 3 respectively with the
+original registered id. gc_schema_info emits the declared wire and
+the concatenated declared, short and field names, with lengths and
+tool form in its result. Zero width refuses the request.
+gc_schema_open_resource requires exactly that wire. It returns the
+reader result and leaves any suffix unconsumed. A successful loan
+copies the raw representation for hydration or canonical bytes for
+encoding. The temporary resource claim ends before return.

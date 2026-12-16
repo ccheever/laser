@@ -17,6 +17,13 @@ def imports(root, name, modules, provider):
         subprocess.run([sys.executable, core/'oracle/base'/provider, core], cwd=work, check=True)
     for module in modules:
         (work/module).write_bytes((core/'shared'/module).read_bytes())
+    if name == 'catalog':
+        # The generated codec exports GDReader. Use the lead's private
+        # symbol projection so shapes can share that sibling namespace.
+        import runpy
+        symbols = runpy.run_path(str(core/'oracle/shared.py'))
+        shape = work/'shapes.lsrk'
+        shape.write_text(symbols['data_module'](shape,shape.read_text()))
     dependencies = {p.name:sha256(p.read_bytes()).hexdigest() for p in work.glob('*.lsrk')}
     entry = name+'.lsrk'
     tests = (here/(name+'_test.lsrk')).read_text()
@@ -113,3 +120,25 @@ def paired(root):
     counts = json.loads(subprocess.check_output([work/"paired"],text=True))
     assert len(counts)==3 and min(counts)>0 and sum(counts)==1_000_000
     return dict(different=counts[0],equal=counts[1],malformed=counts[2])
+
+
+def catalog(root, rust, game):
+    work = Path.cwd()
+    source = work/'catalog-fixture'
+    source.mkdir()
+    subprocess.run([sys.executable, root.parent/'oracle/base/resourceinfo_fixture.py'], cwd=source,check=True)
+    (source/'main.rs').write_bytes((root/'oracle/catalog.rs').read_bytes())
+    binary=source/'compare'
+    subprocess.run([*rust,'-Lnative='+str(work),'-lstatic=schema',source/'main.rs','-o',binary],
+                   cwd=game,env=dict(os.environ,CARGO_PKG_NAME='exact-game-core'),check=True)
+    for mode in ('normal','info','decode'):
+        run=subprocess.run([binary],env=dict(os.environ,CATALOG_CONTROL=mode),text=True,
+                           stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        (source/(mode+'.log')).write_text(run.stdout)
+        if mode=='normal':
+            assert not run.returncode,run.stdout[-800:]
+            counts=[run.stdout.count('checked '+str(i)+' ') for i in range(1,4)]
+            assert counts==[38,22,8],counts
+        else:
+            assert run.returncode and 'assertion' in run.stdout,run.stdout
+    return dict(table=counts[0],blob=counts[1],seen=counts[2],altered_refused=2)

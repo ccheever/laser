@@ -36,13 +36,33 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
-The aggregate provider check on aa4e82d684 stops at
-`game/core/shared/records.lsrk differs from its provider`. Game Data
-added 49 record lines and extended shapes_test, values_test and
-diagnostics_test by 112, 73 and 63 lines. Please refresh those four
-published files together. The three production function files
-already match. Schema uses the exact Core publication.
+**Registry at 9103dc16d5.** The new ColumnEntry.kind binding
+uses the shared directory, with saved shape handles indexing the
+list and no shape on derived columns. K computes the layout from raw
+alignment, stride, class, clone and drop facts. The host checks it
+against the typed constructor before installation. Supply those
+facts at registration time plus an installation interface for
+TypeId, clone, drop, encode and decode glue. The only public source
+of these today is invoking the typed kind factory. Its existing
+allocation layout cannot be bypassed safely when handing a Kind to
+Rust Store. The column directory alone cannot create a typed Kind.
 
+The closed Table, Blob and Seen path now consumes resourceinfo and
+resourcewire. An exact declared wire and the registered body and ID
+are required together. Return the three body codes at registration
+for these exact types. The public ResourceEntry has no such tag,
+and a name or shape alone cannot identify its Rust implementation.
+Supply additional body registrations for custom types, the typed
+constructor for each owned or shared field, and a World claim to
+retain the decoded root. An evolving Reader still needs the actual
+migration plan and current callbacks. The current projection copies
+bytes before releasing its temporary pool. The resource slots and
+open AnyResource installation remain with World.
+
+The four shared Data copies reported at aa4e82d684 were refreshed.
+The generated codec and shapes siblings both define GDReader.
+The catalog import uses the lead's data_module on the private
+shape internals exactly as in the production join.
 
 **Data after the shared publication.** The alternate Rust entry now
 routes all ten aggregate calls from data and both derive_names calls

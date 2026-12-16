@@ -39,6 +39,8 @@ def fallbacks(game, entries):
         a,b = bounds(current,sig,indent)
         body = current[a:b]
         guard = selected(name)
+        if name=="gc_schema_kinds":
+            guard+=" || "+selected("gc_schema_columns")
         if name=="gc_engine_marks_changed":
             guard+=" || "+selected("gc_engine_window")
         if kind=="iterator":
