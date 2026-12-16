@@ -870,8 +870,8 @@ the heap, holds and solver continuations still need shared storage.
 The first styled overlay passed 115 layout and 65 grid cases. Adding
 a stock mixed comparison and 65 linear appends exposed a gap in the
 previous reach test. The reference removes 32, 32 and 6 rows on three
-one-unit polls and keeps the comparison evaluator installed. Both
-overlays are checked against that reference in the final gate.
+one-unit polls and keeps the comparison evaluator installed. The final
+gate compares the styled overlay with this stock reference.
 The first integrated probe rejected 91 skips and 140 substitutions
 with 93 bypass pairs. The old lengths witness had pointed at the
 removed Rust installer. It now checks the consumer of K's evaluator
@@ -937,3 +937,19 @@ and median adapted time 143.30 ms. Median process peak RSS rose from
 5,177,344 to 13,369,344 bytes. This measures the whole overlay.
 The bridge rebuilds a bounded block on every transfer. Keeping the
 block arena in the same K session across calls would avoid that work.
+
+## Final shared-service gate
+
+The clean transaction check at aa4e82d684 finished in 486.17 seconds
+with peak RSS of 794,296,320 bytes. Both plain and styled builds passed
+the original 115 layout and 65 grid tests each with zero ignored, plus
+five paired example outputs each. The styled comparison matched all
+63 private observations and 219 polls across 100 seeded mixed rounds.
+The gate rejected all 97 skips and 147 answer substitutions and checked
+99 bypass pairs. The snapshot matched the recorded production inputs.
+
+The live calls satisfy the recorded R9 probes. They do not establish
+full ownership or growth parity. Incremental writes and rollback remain
+partial at rung 3. Revalidation remains partial at rung 2 because the
+live future still runs the outer poll and release work in Rust.
+NOTES.md lists the missing producer interfaces and parent join changes.
