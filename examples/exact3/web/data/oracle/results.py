@@ -16,13 +16,25 @@ def vectors(work,stage,rewrite=False):
 def audit(work,report,files=None):
     stage=report['rung2']
     results=json.loads((work/'audit/audit.json').read_text())
+    from fingerprint import inputs
+    import review
+    os.environ['WEB_SHARED']=str(Path('..').resolve())
+    record=work/'review.json'
+    if record.exists():
+        prior=json.loads(record.read_text())
+        stage['review_faults']=review.check(work,prior)
+        stage.setdefault('commands',[]).append('python3 -B oracle/review.py')
+    elif not files:
+        report['failures'].append('Missing focused reviewer controls')
     stage['mutations']=results
     equivalent=list(csv.DictReader(Path('mutation-survivors.tsv').open(),delimiter='\t'))
-    stage['mutation_counts']=counts={'refused':0,'build_errors':0,'control_errors':0,'equivalent':0,'unresolved':0}
+    stage['mutation_counts']=counts={'refused':0,'build_errors':0,'invalid_ranges_replaced':0,'control_errors':0,'equivalent':0,'unresolved':0}
     for path in sorted(Path('.').glob('*.lsrk')):
         name=str(path)
         if files and name not in files: continue
         info=results.get(name,{})
+        if info.get('inputs')!=inputs(name,info.get('legacy',False)):
+            report['failures'].append('Stale mutation inputs for '+name)
         if info.get('compiler_pin')!=os.environ['K_PIN']:
             report['failures'].append('Stale mutation compiler for '+name)
         if not info.get('control_passed'):
@@ -31,6 +43,15 @@ def audit(work,report,files=None):
         if info.get('attempts')!=info.get('limit') or not info.get('rows'):
             report['failures'].append('Missing mutation run for '+name)
         for row in info.get('rows',[]):
+            if row['result']=='invalid_range':
+                replacement=stage.get('review_faults',{}).get(path.stem,{}).get('refused',{}).get(row.get('replacement'))
+                if (replacement and row.get('initial_result')=='build_error' and
+                    "expected exclusive upper bound" in row.get('error','') and '..<' in row['source']):
+                    counts['invalid_ranges_replaced']+=1
+                    continue
+                report['failures'].append('Missing executable replacement for '+name+' line '+row['line'])
+                counts['build_errors']+=1
+                continue
             if row['result']=='build_error':
                 counts['build_errors']+=1
                 report['failures'].append('Mutation failed to build or run at '+name+' line '+row['line'])
@@ -53,16 +74,35 @@ def native(work,stage):
     bypass=json.loads((work/'bypass.json').read_text())
     assert limits['archive_sha256']==stage['archive_sha256']
     stage['list_diagnostics']=limits['matched']
+    stage['ignored_vectors']=limits['ignored_vectors']
     stage['generated']=limits['generated']
     stage['early_returns_refused']=bypass['refused']
     stage['replaced_answers_refused']=bypass['replaced']
-    assert bypass['replaced']==bypass['refused']
+    assert bypass['equal_skip']==bypass['equal_replacement']==bypass['replaced']==bypass['refused']
+    stage['equal_answer_skips_refused']=bypass['equal_skip']
+    stage['equal_answer_replacements_refused']=bypass['equal_replacement']
     stage['cargo_artifacts']=limits['artifacts']
     assert stage['generated'] and min(stage['generated'].values())>=1_000_000
     probes=re.findall(r'probe!\((web_\w+)',Path('oracle/bypass.rs').read_text())
     assert probes and stage['early_returns_refused']==probes
     for cmd in [limits['command'],bypass['command']]:
         if cmd not in stage['commands']: stage['commands'].append(cmd)
+
+
+def integration(work,report):
+    from suite import compare
+    stock=report['stock']=json.loads((work/'stock/suite.json').read_text())
+    linked=report['rung3']
+    if not compare(stock,linked): report['failures'].extend(linked['regressions'])
+    def lines(name,needle):
+        file=Path('oracle/failures',name+'.txt')
+        return [s for s in file.read_text().splitlines() if needle in s] if file.exists() else []
+    for label,needle,prop in [('app-data','missing bin/esbuild','same_esbuild_error'),
+                              ('authored-data','  left: ','same_observed_snapshot')]:
+        if linked[label]['failed'] and stock[label]['failed']:
+            a,b=lines(label,needle),lines('stock-'+label,needle)
+            linked[label][prop]=bool(a) and a==b
+            if a!=b: report['failures'].append('Different stock error output in '+label)
 
 
 def collect(work):
@@ -79,17 +119,10 @@ def collect(work):
     stage['commands'].extend(m['command'] for m in stage['mutations'].values() if 'command' in m)
     suite=report['rung3']=json.loads((work/'suite.json').read_text())
     linked=work/'libwebdata.a'
-    stage['archive_sha256']=hashlib.sha256((work/'libwebdata.a').read_bytes()).hexdigest()
+    assert stage['archive_sha256']==hashlib.sha256(linked.read_bytes()).hexdigest()
     if suite.get('compiler_pin')!=report['compiler_pin'] or suite.get('archive_sha256')!=hashlib.sha256(linked.read_bytes()).hexdigest():
         report['failures'].append('Integrated build differs from the replay build.')
-    if not suite.get('complete'):
-        report['failures'].append('Integrated suite incomplete or failing. See rung3.')
-    if (work/'reference.json').exists():
-        report['reference']=json.loads((work/'reference.json').read_text())
-        def lines(name):
-            return [line for line in Path('oracle/failures',name+'.txt').read_text().splitlines() if line.startswith('  left: ')]
-        a,b=lines('authored-data'),lines('reference-authored')
-        report['reference']['same_observed_snapshot']=bool(a) and a==b
+    integration(work,report)
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     print(stage['mutation_counts'],report['failures'])
     return not report['failures']

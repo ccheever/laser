@@ -2,6 +2,10 @@
 from pathlib import Path
 import json,os,subprocess
 
+class Difference(Exception):
+    pass
+
+
 def compare(work,rust):
     # Keep the example in the disposable workspace. Cargo chooses every
     # dependency and the executable, including profile-specific artifacts.
@@ -61,7 +65,13 @@ def compare(work,rust):
         events=map(json.loads,messages.splitlines())
         exe,=[e['executable'] for e in events if e.get('reason')=='compiler-artifact'
             and e['target']['name']=='web_data_comparison' and e.get('executable')]
-        n,edges,matched=map(int,subprocess.check_output([exe],text=True).splitlines())
+        p=subprocess.run([exe],capture_output=True,text=True)
+        if p.returncode:
+            print(p.stderr,flush=True)
+            if 'assertion ' in p.stderr and 'failed' in p.stderr:
+                raise Difference('generated comparison failed')
+            p.check_returncode()
+        n,edges,matched=map(int,p.stdout.splitlines())
     finally:
         example.unlink()
     assert n==432 and edges==len(Path('oracle/ignored.tsv').read_text().splitlines())

@@ -279,6 +279,7 @@ pub fn test_web_data_wiring() -> bool:
 pub fn test_web_data_selection() -> bool:
 	var spans: FixedArray[u32,10]=fixed_new()
 	var selected: FixedArray[u8,3]=fixed_new()
+	selected[0]=99
 	spans[1]=1
 	spans[2]=1
 	spans[3]=2
@@ -745,3 +746,10 @@ pub fn test_web_data_provider_span() -> bool:
 	if web_data_providers(edit dst: dst.as_mut_slice(), at: 0, store: b"x", spans: spans.as_slice(), mixed: false)<=0: return false
 	spans[0]=2
 	return web_data_providers(edit dst: dst.as_mut_slice(), at: 0, store: b"x", spans: spans.as_slice(), mixed: false)==-3
+
+pub fn test_web_data_first_write_index() -> bool:
+	facets fuel
+	var list: FixedArray[u32,1]=fixed_new()
+	var result: FixedArray[u32,2]=fixed_new()
+	let empty=list.as_slice().take(0)
+	return web_rust_bake_entry_new(code: b"", sources: list.as_slice(), resources: empty, inputs: empty, slots: empty, derives: empty, mutations: list.as_slice(), refreshes: empty, edit result: result.as_mut_slice())==5
