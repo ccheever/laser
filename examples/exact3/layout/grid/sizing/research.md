@@ -403,8 +403,8 @@ beyond u32 come from a second stream at the rates in
 [sweep.rs](oracle/sweep.rs).
 
 **Mutation and time after the change.** [observed] kmutate over every
-fault of the six files (1,926) left 75 survivors. Nine changed answers
-that no test checked:
+fault of the six files (1,926) left 75 survivors. Nine of them, in six
+places, changed answers that no test checked:
 * the sign test of the coverage sum;
 * the recent-span merge for length-0 spans;
 * the stage-2 flags;
@@ -413,7 +413,7 @@ that no test checked:
 * a checked allocation failure.
 
 Each now has a test. The other 66 are the same program
-([AUDIT-RESPONSE.md](AUDIT-RESPONSE.md#mutations)). [inferred] Five of
+([AUDIT-RESPONSE.md](AUDIT-RESPONSE.md#mutations)). [observed] Eight of
 the nine are in code added for this round's fixes. The stop and resume
 path roughly doubled the states the tests must reach.
 
