@@ -124,8 +124,12 @@ with TMPDIR in scratch. Review the raw TSV and refresh oracle/changed/
 from the target. Products has follow-ups in edges.py and late.py.
 Use retest.py for verdict and environment_retest.py for environment.
 The latter checks all possible columns of the ambiguous operator. The ledger
-checks signatures and replays the unchanged program. Run the separate
-joined graph with python3 -B oracle/graph.py.
+checks signatures and replays the unchanged program. The earlier seven-group
+probe is in oracle/graph.py. At 2eb275736a the lead's assembly lacks
+the JSON import mapping. Run python3 -B oracle/children/join.py for
+the separate 16-group probe with the six temporary import changes.
+The original rejected ownership run and isolated simulator retries
+are retained in oracle/timeout.
 
 ## Additional projections
 
