@@ -3,7 +3,7 @@ import runpy
 folder=Path(__file__).parent
 support=["shared.lsrk","shared/retirement.lsrk","shared/prepared_refs.lsrk","shared/shape_wait.lsrk","prepare/lifetime.lsrk"]
 probes={"glyphs":"lines/prepare.rs","facts":"lines/prepare.rs","jobs":"lines/prepare.rs","views":"lines/prepared.rs","prep":"lines/prepare.rs","filters":"lines/prepared.rs"}
-bypassed=["Batched width, trim and BreakSpaces tables","Run projection and glyph advance scatter","Header and safety flags, tab stops, space ranges, optional tables, hanging and joining decisions, offer and base reads","Outer poll budget, transitions and cancellation handoff","Checked break offset and read-only offer width changes","Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate","Layout and intrinsic break filters, inline trim and trailing place scan"]
+bypassed=['Sorted run and hyphen lookup, discretionary acceptance and filtered break search',"Batched width, trim and BreakSpaces tables","Run projection and glyph advance scatter","Header and safety flags, tab stops, space ranges, optional tables, hanging and joining decisions, offer and base reads","Outer poll budget, transitions and cancellation handoff","Checked break offset and read-only offer width changes","Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate","Layout and intrinsic break filters, inline trim and trailing place scan"]
 mutations=[]
 def observe(engine):
     path=engine/"lines/prepare.rs"
@@ -131,4 +131,4 @@ mutations.extend([
     ("glyph_sum","advances[index]+advance", "advances[index]-advance"),
 ])
 
-batches=['widths']
+batches=['widths','readers']

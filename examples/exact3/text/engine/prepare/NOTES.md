@@ -26,3 +26,18 @@ widths.lsrk. The adapter passes at most 32 initialized rows at once.
 The loan ends on return. An outer job can keep the scan by value.
 The K reverse pass consumes the leading flags in contiguous suffixes.
 No new shared declarations are needed for that scan.
+
+The native readers use TeBreakPoint rows from shared.lsrk. The
+TePrepareBound cursor requests one sorted end key at a time while
+the glyph payloads remain in Rust. The replay cross-checks the same
+hyphens with te_hyphen_add and te_hyphen_find in shared/discretionary.
+The final joined caller can lend those arenas directly once all
+consumers share the paragraph session.
+
+The separate groups.inventory() check currently stops at src/bidi.rs.
+The bidi ledger uses physical counts 1014, 171, 697 for src/bidi.rs,
+src/bidi/sequence.rs and src/linebreak/css.rs. The shared inventory
+expects 1015, 172, 698 because it includes a terminal empty entry.
+Please reconcile that convention with the bidi owner. The four prepare
+rows match the shared inventory. Both joined targets build using the
+GROUPS.tsv order.

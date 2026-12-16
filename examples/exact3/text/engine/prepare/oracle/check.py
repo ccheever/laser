@@ -26,6 +26,12 @@ def group_run(*args, **kwargs):
 def cases(source, name, failure=False):
     if not failure:
         return test(source,name)
+    # The reader has an independent suite and is absent from the
+    # original fault fixtures. Keep their exact ordered module set.
+    from groups import fragment
+    reader=fragment(root/'readers.lsrk')+'\n'
+    assert source.count(reader)==1
+    source=source.replace(reader,'')
     # Each key includes the full joined mutant, recorded inputs and tests.
     digest = hashlib.sha256(source.encode())
     digest.update(compiler_pin().encode())

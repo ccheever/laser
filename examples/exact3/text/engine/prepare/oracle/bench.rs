@@ -40,5 +40,15 @@ fn main() {
     }
     let switches = now.elapsed().as_nanos();
     let delta = bytes() - before;
-    println!("{corpus} {switches} {retained} {delta} {estimate} {total} {}", cores.len());
+    let before = bytes();
+    let now = Instant::now();
+    let mut queries = 0u64;
+    for _ in 0..8 {
+        for p in &cores {
+            queries += black_box(p).te_readers_measure();
+        }
+    }
+    let readers = now.elapsed().as_nanos();
+    let reader_delta = bytes() - before;
+    println!("{corpus} {switches} {readers} {retained} {delta} {reader_delta} {estimate} {total} {queries} {}", cores.len());
 }

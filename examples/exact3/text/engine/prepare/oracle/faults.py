@@ -68,7 +68,7 @@ def check(run, commands, staged, flags):
         for file, methods in [
             ('prepared.rs', ['new','base_at','allowed_with','after_hanging_space_with',
                              'before_ending_places','trim_start_at','trim_end_at',
-                             'filter_break','offer','set_filter']),
+                             'filter_break','spaced_hyphen','next_filtered_break','offer','set_filter']),
             ('prepare.rs',['step','prepare_steps']),
         ]:
             rel = Path('text/engine/src/lines')/file
@@ -92,6 +92,15 @@ def check(run, commands, staged, flags):
                     lifted=runpy.run_path(str(folder/'stage.py'))['lift']((stock/'text/engine/src/lines/prepare.rs').read_text())
                     f.write(lifted[lifted.index('#[cfg(test)]\nfn te_tab'):lifted.index('#[cfg(test)]\nasync fn te_parts')])
                     f.write((folder/'numeric.rs').read_text())
+                    # Preserve the pin's method bodies under private test names.
+                    stock_view=originals[stock/'text/engine/src/lines/prepared.rs'].decode()
+                    f.write('\n#[cfg(test)] impl PreparedCore {\n')
+                    for name in ('filter_break','next_filtered_break','spaced_hyphen'):
+                        _,end=method(stock_view,name)
+                        start=stock_view.index('fn '+name+'(')
+                        body=stock_view[start:end+6].replace('fn '+name,'fn te_pin_'+name)
+                        f.write(body.replace('self.filter_break(', 'self.te_pin_filter_break(')+'\n')
+                    f.write('}\n')
                     f.write((folder/'generated.rs').read_text())
             log = run('cargo','test','--locked','--offline','-p','exact-text','--lib',
                       '--no-run','--message-format=json',cwd=root,
@@ -102,6 +111,8 @@ def check(run, commands, staged, flags):
                 output=run(exe,'te_projection_generated','--nocapture',cwd=root)
                 comparisons=int(re.search(r'projections (\d+)',output)[1])
                 assert comparisons>=1000000
+                readers=int(re.search(r'reader cases (\d+)',output)[1])
+                assert readers>=1000000
                 floats=int(re.search(r'float cases (\d+)',output)[1])
                 assert floats>0
             for fault in ([''] if root==stock else ['',*sorted(expected)]):
@@ -130,7 +141,7 @@ def check(run, commands, staged, flags):
                     shutil.copytree(events,scratch/"control_calls")
         assert len(set(outputs.values()))==1,outputs
         changed=alter['compare'](run,commands,exe,staged,expected,(stock/'trace.bin').read_bytes())
-        return dict(float_cases=floats,changed_results=changed,generated_per_entry=comparisons,refused=sorted(expected),trace_sha256=outputs['stock'])
+        return dict(reader_pairs=readers,float_cases=floats,changed_results=changed,generated_per_entry=comparisons,refused=sorted(expected),trace_sha256=outputs['stock'])
     finally:
         for path,data in originals.items():
             path.write_bytes(data)

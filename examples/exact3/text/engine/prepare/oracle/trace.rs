@@ -27,3 +27,15 @@ for mode in [WhiteSpace::Normal,WhiteSpace::PreWrap,WhiteSpace::BreakSpaces] {
         for (i,t) in p.tabs(){ emit(&[*i as u32,(t.interval.to_bits()>>32) as u32]); }
     }
 }
+for raw in ["", "aa\u{ad}   bbb\u{ad}  c\u{ad}","א\u{ad} xyz", &"ab ".repeat(40)] {
+    let p=Prepared::prepare(&Items::plain(raw),&[TextStyle{white_space:WhiteSpace::PreWrap,..Default::default()}],
+        Settings::default(),&mut DeterministicShaper::default(),None).unwrap();
+    for end in 0..=p.flow.cells.len() {
+        emit(&[p.spaced_hyphen(0,end).map_or(u32::MAX,|h|h.cell as u32)]);
+    }
+    for i in 0..=p.breaks.len()+1 {
+        for f in [BreakFilter::Layout,BreakFilter::MinContent,BreakFilter::MaxContent] {
+            emit(&[p.next_filtered_break(i,f) as u32]);
+        }
+    }
+}

@@ -117,7 +117,7 @@ memory, allocator metadata or independent K arena residency. The
 paired control always runs last, so it cannot remove process-order
 effects. The traces and timings do not establish parity.
 
-## Final checks
+## Checks before the update 7 follow-up
 
 [observed] The main replay matched 1,839 Rust vectors. The session
 matched another 56. All 24 runtime entry checks detected a bypass
@@ -156,7 +156,46 @@ observable in the trace or failed the test. The 66 floating cases
 matched bitwise. The generated projection count was 1,048,576 per
 entry. All previous scheduling and footprint tests still passed.
 
-[observed] The 21 release pairs in bench.json measured a corpus ratio
+[observed] The 21 release pairs in width-bench.json measured a corpus ratio
 of 1.063 (0.922–1.116) and a switch ratio of 2.262 (2.246–2.420).
 Retained Rust bytes were unchanged. These measurements give no evidence
 of parity. The binary comparisons include both row conversions.
+
+## Prepared view searches
+
+[observed] The K cursor edits a lower or upper bound after receiving
+one requested key. It can index a table with u64 endpoints and never
+keeps a payload pointer. The filtered scan borrows TeBreakPoint rows
+and style flags. K compares the projected hyphens against both Rust
+and the shared discretionary arena. Changing the return or output of
+any of the 27 entries changed the trace or failed its test. A separate
+control restored the Rust method at each entry and detected the absent
+K return in every case. The new 674 vectors and five tests bring the
+total to 2,597 vectors and 39 tests per build. Generated tests compare
+1,048,576 paired queries for each of next_filtered_break and spaced_hyphen
+with the pin's original method bodies under private test names. The
+generator visits usize::MAX, table end, long emergency runs and batches
+that terminate partway through the input.
+
+[observed] The first reader sweep rejected 38 edits. A test of Layout
+on an unread invalid row raised the count to 39. Allowing cell equal
+to end leaves a zero difference, below the eligibility threshold.
+Across the four samples 392 of 400 edits were rejected. The older
+280 and 40 samples were reused. Only widths.lsrk and readers.lsrk
+received new kmutate sweeps. New sweeps used two jobs and 40 edits,
+with Wasm first and no timed out faults.
+
+[observed] In bench.json the median paired ratios and 95% bootstrap
+intervals across 21 pairs were 1.004 (0.979–1.086) for corpus creation,
+2.694 (2.593–2.745) for filter switching and 3.496 (3.386–3.584) for
+reading. All three paths retained the same 2,457,061 Rust heap bytes
+after building the corpus. No switch or read retained additional bytes.
+The reader workload was added after the first two measurements. It was
+measured only with the final adapter. The controls use identical query
+loops in scratch copies of the reference and adapted crates.
+
+[inferred] Calling through the ABI per key and projecting up to 16
+positions per query likely contribute to the reader regression. A
+profile with the joined K producer and borrowed row tables would test
+that hypothesis. The experiment establishes neither parity nor a
+reason to adopt this implementation. Keep the pinned Rust in service.

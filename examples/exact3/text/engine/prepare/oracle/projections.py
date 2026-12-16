@@ -29,7 +29,14 @@ def stage(engine):
         }
 ''','pub fn offer(')
     replace('        if joining !=','    }\n\n    #[inline(always)]','''        let byte = b.byte();
-        let run = self.runs.get(self.runs.partition_point(|r| r.run.bytes.end <= byte));
+        let mut search = engine_k::TePrepareBound::default();
+        let mut key = 0;
+        loop {
+            assert!(engine_k::te_prepare_bound(&mut search, self.runs.len() as u64, key, byte as u64, true).unwrap());
+            if search.request == 0 { break; }
+            key = self.runs[search.index as usize].run.bytes.end as u64;
+        }
+        let run = self.runs.get(search.index as usize);
         engine_k::te_prepare_allowed(
             joining == Joining::WholeRun, self.has_joining_runs,
             run.is_some_and(|r| shaping::joining_run(&r.run)), b.byte,
@@ -53,6 +60,8 @@ def stage(engine):
             settings.applies(PlaceRule::OverflowingWord)
         ).unwrap()
 ''','fn after_hanging_space_with')
+    replace('        let hyphens =','    }\n\n    /// Where', (folder/'adapter/search.rs').read_text(), 'fn spaced_hyphen(')
+    replace('        if filter == BreakFilter::Layout', '    }\n}', (folder/'adapter/select.rs').read_text(), 'fn next_filtered_break(')
     path.write_text(s)
     path = engine/'lines/prepare.rs'
     s = path.read_text()

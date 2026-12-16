@@ -5,3 +5,4 @@ glyphs.lsrk	13	For the validated Flow and its own cursor the ASCII fast path and
 glyphs.lsrk	41	The end seek starts at the projected start. With end at least start it can only increment the scalar index. The last index cannot be less than the first.
 widths.lsrk	70	The local fixed array always lends 8 values. te_measure_cell returns false only below length 8. The altered error return is unreachable.
 widths.lsrk	79	A nonzero limit equals the current position. At position zero the empty scan has neither previous text nor a previous space. After that position an inactive range has zero limit. The relaxed adjacency cannot extend any extra range.
+readers.lsrk	33	At cell == end the difference is zero. Both versions reject that case because zero is not greater than one. Both skip subtraction for cell > end.

@@ -26,6 +26,8 @@ for name in ('rust','k'):
     engine = root/'text/engine'
     if name=='k':
         plan['stage'](engine/'src')
+    with (engine/'src/lines/prepared.rs').open('a') as f:
+        f.write((folder/'oracle/bench_readers.rs').read_text())
     header = (engine/'tests/prepared_footprint.rs').read_text().split('#[test]')[0]
     dest = engine/'examples/measure.rs'
     dest.parent.mkdir(exist_ok=True)
@@ -35,16 +37,16 @@ for name in ('rust','k'):
     shutil.copy2(Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/measure', scratch/name)
 report = dict(compiler_pin=compiler_pin(), rust_pin=rust_pin, rustc=run('rustc','--version').strip(),
               commands=commands.copy(), columns=['rust','k','rust_repeat'])
-samples = {'corpus':[], 'switches':[]}
+samples = {'corpus':[], 'switches':[], 'readers':[]}
 for i in range(21):
     order = ['rust','k','rust'] if i%2==0 else ['k','rust','rust']
     rows = [list(map(int,run('./'+name).split())) for name in order]
     if i%2:
         rows[0], rows[1] = rows[1], rows[0]
-    assert all(r[4:]==rows[0][4:] for r in rows)
+    assert all(r[6:]==rows[0][6:] for r in rows)
     for j,key in enumerate(samples):
         samples[key].append([r[j] for r in rows])
-    report.setdefault('live_bytes',[]).append([r[2:4] for r in rows])
+    report.setdefault('live_bytes',[]).append([r[3:6] for r in rows])
     print(i,rows)
 rng = random.Random(1186)
 for key, rows in samples.items():

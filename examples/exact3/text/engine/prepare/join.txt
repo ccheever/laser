@@ -5,3 +5,4 @@ analysis.lsrk
 query.lsrk
 glyphs.lsrk
 widths.lsrk
+readers.lsrk

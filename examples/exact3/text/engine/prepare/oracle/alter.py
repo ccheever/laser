@@ -3,6 +3,8 @@ import os
 from pathlib import Path
 
 changes = dict(
+    te_prepare_bound='search.request=0; search.index=0;',
+    te_prepare_discretionary='out_ret=!out_ret;',te_prepare_select='out_ret=0;',
     te_end_place='out_ret=2;', te_filter_break='out_ret=4;',
     te_prepare_forward='dst[0].prefix+=1.0;', te_prepare_backward='flags[0]^=1;',
     te_part_end='if cp==10 {out_ret=false;}',
@@ -22,7 +24,7 @@ def library(run,scratch,expected,flags):
     s=(scratch/'native/engine.rs').read_text()
     for name,change in changes.items():
         i=s.index('    Ok(out_ret)',s.index('pub fn '+name+'('))
-        s=s[:i]+f'    if std::env::var("TE_ALTER").as_deref()==Ok("{name}") {{ {change} }}\n'+s[i:]
+        s=s[:i]+f'    static ALTER: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); if *ALTER.get_or_init(|| std::env::var("TE_ALTER").as_deref()==Ok("{name}")) {{ {change} }}\n'+s[i:]
     (scratch/'alter.rs').write_text(s)
     run('rustc','--crate-type=rlib','--crate-name','engine_k','--edition=2021','-O',
         '-L','native=.','-l','static=engine','alter.rs','-o','libalter.rlib')

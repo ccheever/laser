@@ -23,9 +23,10 @@ if [[ "${1:-}" == k ]]; then
     mkdir -p "$TMPDIR"
     python3 oracle/k.py
     python3 oracle/tables.py test
-    exec python3 oracle/batch.py widths test
+    python3 oracle/batch.py widths test
+    exec python3 oracle/batch.py readers test
 fi
 if [[ "${1:-}" == tables ]]; then shift; exec python3 oracle/tables.py "$@"; fi
-if [[ "${1:-}" == widths ]]; then exec python3 oracle/batch.py "$@"; fi
+if [[ "${1:-}" == widths || "${1:-}" == readers ]]; then exec python3 oracle/batch.py "$@"; fi
 if [[ "${1:-}" == sweep ]]; then exec python3 oracle/sweep.py; fi
 exec python3 oracle/check.py "$@"

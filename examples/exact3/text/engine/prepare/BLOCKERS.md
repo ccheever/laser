@@ -84,3 +84,23 @@ entry points, calls and their surrounding control flow. This is a
 dependency footprint. It does not count all other lines as ported.
 Numeric rows no longer depend on this capability. The public Rust
 tables still need the view migration described above.
+
+## Update 7 audit of prepared.rs
+
+The blocking capability is a shared, externally observable owner whose
+typed views can outlive a K call. Rust exposes Rc identity, dereferences
+and borrowed typed slices to several consumers. The lead's lease and
+arena modules support K-side identity inside a session. Returning a
+lease in place of a real borrow would break those consumers. Migrating
+all holders to a single ID domain would avoid the need to store loans.
+
+Running `"$LASER" check repro/view.lsrk` on 3214567e gives
+
+    [LSR0105] Error line 5:2 (76..95): unsupported K expression has no executable value
+    [LSR1001] Error line 1:1 (0..18): record `TeBorrowed` field `body` stores a second-class view type (violates Law 1/2)
+
+The directly affected ranges are 72–77, 82–94, 99–138, 149–153,
+249–301, 341–346, 402–445 and 459–471. These 180 physical lines cover
+the payload declarations, borrowed table access and shared view API.
+They exclude settings admission, a separate selection dependency.
+K now owns the ordered searches even when Rust supplies the payload.

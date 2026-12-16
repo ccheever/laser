@@ -24,6 +24,8 @@
     "prepare/analysis.lsrk",
     "prepare/query.lsrk",
     "prepare/glyphs.lsrk",
+    "prepare/widths.lsrk",
+    "prepare/readers.lsrk",
     "prepare/lifetime.lsrk",
     "prepare/tables.lsrk",
     "paint/pieces.lsrk",
@@ -38,6 +40,42 @@
     "edit/source.lsrk",
     "edit/edit.lsrk"
   ],
-  "symbols": 1516,
-  "sha256": "fadd435f95b9163142ce95734300504d59ece8d647c6766b61b23167bd4bd229"
+  "symbols": 1525,
+  "sha256": "10247e71a3db6f10129f042f7bb73fd502c9fb67356319d1a562fef15b5b440e",
+  "approved": 1776,
+  "residual": 1082,
+  "wasm32": {
+    "approved": 1776,
+    "residual": 1082
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "commands": [
+    "$LASER verify joined.lsrk --target=native64 --lean --json",
+    "$LASER build joined.lsrk --target=native64 --lean --release --emit-abi joined",
+    "clang -std=c11 -O3 -ffp-contract=off -c joined/joined.c -o joined.o",
+    "$LASER verify joined.lsrk --lean --target=wasm32 --json",
+    "$LASER build joined.lsrk --target=wasm32 --lean --release -o joined.wasm"
+  ],
+  "base": {
+    "libm/integral.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "libm/libm-LICENSE.txt": [
+      "005",
+      "006",
+      "007"
+    ],
+    "libm/remainder.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ]
+  }
 }

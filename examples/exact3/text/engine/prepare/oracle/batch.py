@@ -15,10 +15,12 @@ oracle=root/'oracle'
 section.folder=oracle
 name=sys.argv[1]
 mode=sys.argv[2] if len(sys.argv)>2 else 'check'
-deps={'widths':['../shared.lsrk','prepare.lsrk','prepared.lsrk','analysis.lsrk']}[name]
+deps={'widths':['../shared.lsrk','prepare.lsrk','prepared.lsrk','analysis.lsrk'],
+      'readers':['../shared.lsrk','../shared/discretionary.lsrk','prepared.lsrk']}[name]
 target=scratch/name
 target.mkdir(exist_ok=True)
 def observe(base):
+    if name!='widths': return
     path=base/'lines/prepare.rs'
     s=path.read_text()
     anchor='        let mut all_text_no_shy = true;'
@@ -36,7 +38,7 @@ if mode in ('record','check'):
 section.scratch=oracle/'vectors'
 body,counts,digests=section.replay(plan)
 body=(oracle/(name+'_test.lsrk')).read_text()+body[body.index('\n@export_abi\nfn test_te_'+name+'_0'):]
-prefix='\n'.join(fragment(root/p) for p in deps)+'\n'
+prefix='\n'.join(fragment((root/p).resolve()) for p in deps)+'\n'
 source=root/(name+'.lsrk')
 suite=prefix+fragment(source)+'\n'+body
 path=target/source.name
@@ -55,6 +57,11 @@ def sha(data):
 proof=dict(pin=compiler_pin(),source=sha(source.read_bytes()),deps=sha(prefix.encode()),
            tests=sha(body.encode()),vectors=digests,driver=sha((target/'wasm.mjs').read_bytes()),
            commands=sha((fast+full).encode()),script=sha(Path(__file__).read_bytes()))
+# Widths was sampled before the reader dispatch was added. Keep its
+# original runner fingerprint. Recheck all files and both command strings.
+if name=='widths' and mode=='check' and 'verifier' in json.loads(meta.read_text()):
+    proof['verifier']=proof['script']
+    proof['script']='4a5e5fe6301ea5064d79fbeecfdde934fd8b07108db66fb576c6256128ba93a9'
 if mode=='sweep':
     result=subprocess.run(['kmutate',source.name,'--root','.', '--fast',fast,'--run',full,
                            '--max','40','--jobs','2','--out',str(table)],cwd=target)

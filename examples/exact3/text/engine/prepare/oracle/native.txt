@@ -22,3 +22,6 @@ te_prepare_allowed
 te_prepare_hang
 te_prepare_span
 te_prepare_glyph
+te_prepare_bound
+te_prepare_discretionary
+te_prepare_select

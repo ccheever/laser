@@ -35,7 +35,7 @@ requires a successful return. A trap discards unpublished results.
 
 ## What the checks establish
 
-The portable manifest in join.txt supplies 24 runtime entries. The
+The portable manifest in join.txt supplies 27 adapter entries. The
 adapter loans validated Flow text and initialized numeric buffers. Run
 and glyph projection use one cursor per immutable flow. Raw public text
 enters through Items and the producer APIs. A rejected projection leaves
@@ -46,6 +46,14 @@ Each call borrows a batch of TePrepareMeasure rows and writes the
 corresponding TePrepareOutput rows. The adapter copies them to the
 published Vecs. The reverse pass writes directly to the leading table.
 Batch size limits scratch, independent of paragraph length.
+
+TePrepareBound requests one end key per binary-search step. Its lower
+bound locates a spaced hyphen and its upper bound locates a cached run.
+K checks the paragraph-end exception. te_prepare_select scans batches
+of up to 16 TeBreakPoint rows with the preceding style flags for minimum
+width. Empty and exhausted slices keep their original index. The
+generated numeric test also calls te_measure_cell directly. This explains
+the additional diagnostic witness outside the 27 adapter entries.
 
 The adapter keeps the async body, style and calc admission, typed
 producer calls, run and metrics storage, shaper and layout callbacks,
@@ -79,17 +87,25 @@ The Rust adapters do not yet consume those session arrays.
   `./check.sh widths test` replays just the new scan cases.
   `./check.sh widths sweep` samples only that module with two jobs
   and at most 40 edits. It uses fixed-vector Wasm replay first.
-  See mutation-survivors.tsv for the equivalent edits.
+  Substitute `readers` for `widths` for the independent search suite.
+  The width sample keeps the original script digest and a separate
+  verifier digest after the dispatch change. Every command, vector,
+  dependency and test digest is checked. The 34 targeted mutations
+  retain their original joined input order, with the reader module
+  tested independently. See mutation-survivors.tsv for equivalent edits.
 * `./check.sh bench` compares release examples using the same 271
   paragraphs, counting allocator, offers, checksums and live-byte
-  measurements. Columns in bench.json are Rust, adapted K and Rust repeat.
+  measurements. The reader workload runs eight passes over all stored
+  breaks for filtering, joining and discretionary queries. Columns in
+  bench.json are Rust, adapted K and Rust repeat. Each live-byte triple
+  gives corpus retention and the changes after switching and reading.
 
 ## Size
 
-The nine K implementation files have 485 lines. Scaffolding under
-oracle comprises 111 lines of Rust adapter fragments, 411 lines of
-Rust probes and benchmarking, 872 lines of Python including the adapter
-stagers, 519 lines of K replay and 17 lines of JS. The parent harness,
+The ten K implementation files have 535 lines. Scaffolding under
+oracle comprises 142 lines of Rust adapter fragments, 526 lines of
+Rust probes and benchmarking, 909 lines of Python including the adapter
+stagers, 583 lines of K replay and 17 lines of JS. The parent harness,
 shared declarations, generated bindings and binary fixtures are excluded.
 Coverage uses the lead inventory's newline-split convention, which
 counts one terminal empty entry per Rust file.
