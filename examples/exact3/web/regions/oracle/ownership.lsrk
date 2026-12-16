@@ -916,3 +916,20 @@ pub fn test_web_regions_quiet_children() -> bool:
 	nodes[2]=0
 	if web_regions_quiet(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), component: b"\x00\x00", row: 0)!=0: return false
 	return web_regions_quiet(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), baked: baked.as_slice(), component: b"\x00\x01", row: 0)==1
+
+pub fn test_web_regions_manifest_paths() -> bool:
+	var rows: FixedArray[u32,20]=fixed_new()
+	var metrics: FixedArray[u64,5]=fixed_new()
+	var raw: FixedArray[u8,512]=fixed_new()
+	var tape: FixedArray[u32,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	for i in 0..<10:
+		rows[2*i]=i
+		rows[2*i+1]=1
+	rows[2]=web_view_none()
+	let expected=b"{\"continuation\":\"/k\",\"entries\":{\"f\":{\"press\":true,\"route\":\"n\",\"template\":\"/t\"}},\"patterns\":{\"n\":\"/\"},\"press\":null,\"shared_url\":\"/u\",\"templates\":{\"n\":\"/t\"}}"
+	let store=b"kpuntn/fnt"
+	let n=web_regions_manifest(store:, rows: rows.as_slice(), templates: 1, patterns: 1, press: b"\x01", metrics: metrics.as_slice().take(0), edit raw: raw.as_mut_slice(), edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	let m=web_regions_manifest(store:, rows: rows.as_slice(), templates: 1, patterns: 1, press: b"\x00", metrics: metrics.as_slice(), edit raw: raw.as_mut_slice(), edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return m>n and base_find(s: dst.as_slice().take(as_u32(m)), needle: b"\"url_writes\":0", start: 0)>=0

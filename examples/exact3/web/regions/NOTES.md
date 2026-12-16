@@ -35,8 +35,8 @@
   lookups. Test output records warm image conversion work separately.
   The JSON reader needs serde_json's line, column and error string for
   malformed Vec<Value> input. The adapter consults serde only on failure
-  for that diagnostic. Census still needs typed entries, template and
-  pattern maps and publication work counters. The page projection,
+  for that diagnostic. K writes the census JSON including the test counters. Census
+  still owns the destination Value and the counter sources. The page projection,
   expression lowering and script closure interfaces remain open.
 
 * regions.rs now imports plan_view and file_map for arm visibility,
@@ -49,13 +49,13 @@
 
 
 Keep WebDocument, WebDraft, WebRegionEdit and WebColdRegion as declared.
-Use the lexical order of top-level K files. The regions directory is the
+Follow regions/order for the base readers, then the lexical order of group files. The regions directory is the
 only writer for its 13 paths. Routing and pages now participate in the combined build.
 
 The standalone build stages sanitize.lsrk, shared.lsrk and url.lsrk from
 vendor/sanitize, with the unchanged base files. Resolve the sanitize import
 against the assembled group when joining. bytes.lsrk imports shared WebSpan.
-The group uses the lexical concatenation order. See coverage for the
+The group joins the base readers first to avoid a collision with Markdown JSON. See coverage for the
 current limits on the entry points.
 
 The import of web_inline_digest and web_digest from chunk_policy.lsrk
@@ -84,7 +84,7 @@ All spans refer to a frozen byte store for the current plan generation.
   admission and activation edits. Sites need visible node, view, parent,
   arm, uniqueness, inactive and control flags. Activation needs opening,
   end, view start, view end and recorded control spans. Snapshot and
-  active-walk owners must supply code reads, selected arms and timer gates.
+  VM owners must supply selected arms and timer gates.
 * Chunks supplies a fragment implementation of web_close_templates.
   Keep the current row interface and supply the missing Oxc-compatible
   scope and refusal behavior before the full draft owner switches over.
