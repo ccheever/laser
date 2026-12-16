@@ -196,7 +196,18 @@ def integrate(mode):
     if mode=='integrate':
         record('seams',package,['--lib','--','web_resource_seams'])
         assert not results['seams']['exit'] and not results['seams']['unobserved']
-    assert covers_bar(results['bar'],expected),results['bar']
+    overlay=results['bar']
+    assert covers_bar(overlay,expected),overlay
+    # Substitute the passing stock result for each case independently.
+    # Other tests' observations must not suffice to earn that case.
+    refused=[]
+    for name in stock['unobserved']:
+        bypass=dict(overlay,observed=sorted(expected-{name}),unobserved=[name])
+        assert not covers_bar(bypass,expected)
+        refused.append(name)
+    overlay['stock_substitutions_refused']=refused
+    output.write_text(json.dumps(results,indent=2)+'\n')
+    if mode=='integrate': shutil.copyfile(output,'integration.json')
     for name in suites:
         before,after=results['rust-'+name],results[name]
         for key in ('counts','failed','exit'):
