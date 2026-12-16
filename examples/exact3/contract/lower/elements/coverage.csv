@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/nodes.rs,1498,src,partial,2,inline.lsrk bindings.lsrk context.lsrk policy.lsrk gestures.lsrk messages.lsrk walk.lsrk preparation.lsrk assembly.lsrk,Ordered checks and binding selection and element step. Rust still provides job and publication services. See NOTES.md.
+contract/lower/src/nodes.rs,1498,src,partial,3,inline.lsrk bindings.lsrk context.lsrk policy.lsrk gestures.lsrk messages.lsrk walk.lsrk preparation.lsrk assembly.lsrk,Ordered checks and binding selection and element step. Rust still provides job and publication services. See NOTES.md.

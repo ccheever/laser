@@ -130,3 +130,17 @@ workload on a busy machine. Its median pair components were 18.16 ms
 and 12.52 ms, with a combined peak RSS of 1536 KiB. Timing changed
 substantially between early and late samples. Treat both runs as local
 baselines only.
+
+## Checked scope
+
+The full command passed 17 three-arm tests and 17 Wasm exports.
+Two seeded faults removed the paragraph parent or lost the winning
+binding. The separate 360-fault campaign refused 357 and retained three
+equivalent changes with explicit reasons. The 476 fixed rows consist
+of 30 authoring probes, 106 binding projections and 340 gesture cases.
+The second and third sets exercise the reference blocks from the pin.
+The 205 active lower tests and 25 active dependent tests also passed
+with the ported projections in place. The three ignored lower tests
+remain ignored. All 44,189 ordinary visits, including 121 fatal results,
+and 13 visits per seeded sequence matched. The row reaches rung 3
+only for the behavior routed to K. Complete rows remain zero.

@@ -1,10 +1,10 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "source": "633bfc4ae8b862de688bbbaa7e947c918a95aa37a9437e84073e9294cf61bb68",
+  "source": "e36c08b98811573b752f7b849f541e52b07b43eca38a231559eb577a878a53c7",
   "rung1": {
-    "approved": 343,
-    "residual": 142,
+    "approved": 388,
+    "residual": 187,
     "commands": [
       "laser --version",
       "laser build elements.lsrk --lean --release --static-lib libelements.a --emit-abi abi"
@@ -14,20 +14,161 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "reference": "b6c5f5e8f37c194245fe6958af655731964d3f51d2db14c988e0dcc7ca827d7d",
   "rung2": {
+    "wasm_approved": 1439,
+    "wasm_residual": 247,
     "commands": [
       "rustc --version",
       "rustc --edition=2021 -O bind.rs",
       "./bind",
       "cargo test --offline --locked -p contract-lower --test elements -- --nocapture",
       "laser test suite.lsrk --json",
-      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_elements_attrs --wasm-export laser_test_cl_elements_gestures --wasm-export laser_test_cl_elements_messages --wasm-export laser_test_cl_elements_inline --wasm-export laser_test_cl_elements_binding_failure --wasm-export laser_test_cl_elements_bindings --wasm-export laser_test_cl_elements_frames --wasm-export laser_test_cl_elements_button --wasm-export laser_test_cl_elements_invalid_frame --wasm-export laser_test_cl_elements_control --wasm-export laser_test_cl_elements_branches --wasm-export laser_test_cl_elements_regions --wasm-export laser_test_cl_elements_invalid_tree --wasm-export laser_test_cl_elements_preparation --wasm-export laser_test_cl_elements_policy --wasm-export laser_test_cl_elements_origin",
-      "node $GROUP/oracle/wasm.js test_cl_elements_attrs test_cl_elements_gestures test_cl_elements_messages test_cl_elements_inline test_cl_elements_binding_failure test_cl_elements_bindings test_cl_elements_frames test_cl_elements_button test_cl_elements_invalid_frame test_cl_elements_control test_cl_elements_branches test_cl_elements_regions test_cl_elements_invalid_tree test_cl_elements_preparation test_cl_elements_policy test_cl_elements_origin",
+      "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_elements_attrs --wasm-export laser_test_cl_elements_gestures --wasm-export laser_test_cl_elements_messages --wasm-export laser_test_cl_elements_inline --wasm-export laser_test_cl_elements_binding_failure --wasm-export laser_test_cl_elements_bindings --wasm-export laser_test_cl_elements_frames --wasm-export laser_test_cl_elements_button --wasm-export laser_test_cl_elements_invalid_frame --wasm-export laser_test_cl_elements_control --wasm-export laser_test_cl_elements_branches --wasm-export laser_test_cl_elements_regions --wasm-export laser_test_cl_elements_invalid_tree --wasm-export laser_test_cl_elements_preparation --wasm-export laser_test_cl_elements_policy --wasm-export laser_test_cl_elements_origin --wasm-export laser_test_cl_elements_assembly",
+      "node $GROUP/oracle/wasm.js test_cl_elements_attrs test_cl_elements_gestures test_cl_elements_messages test_cl_elements_inline test_cl_elements_binding_failure test_cl_elements_bindings test_cl_elements_frames test_cl_elements_button test_cl_elements_invalid_frame test_cl_elements_control test_cl_elements_branches test_cl_elements_regions test_cl_elements_invalid_tree test_cl_elements_preparation test_cl_elements_policy test_cl_elements_origin test_cl_elements_assembly",
       "laser test fault.lsrk --json",
       "laser test fault.lsrk --json"
     ],
-    "vectors": 136,
-    "tests": 16,
-    "wasm": 16,
-    "rejected": 2
+    "vectors": 476,
+    "inline": 30,
+    "bindings": 106,
+    "gestures": 340,
+    "suite_sha256": "ce6972a88daa81f27ea6adcaa17a88bc9e62a8a6853f946f1e5a094f3a00e6b9",
+    "tests": 17,
+    "wasm": 17,
+    "rejected": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "kmutate": {
+      "command": "kmutate FILE --root . --run 'python3 -B oracle/mutate.py FILE TESTS' --max 40 --jobs 2 --timeout 30 --out $WORK/STEM.tsv",
+      "results": {
+        "inline.lsrk": {
+          "inputs": "e3fb8af153a8e8ac7eca57eed19243e663da1d11b0b4832819ade57b736bcff5",
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1
+        },
+        "bindings.lsrk": {
+          "inputs": "074e1fa02e7b941a5b5dbcd10ea74baffe84ffb610fd32e7503ef75533c0387d",
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1
+        },
+        "context.lsrk": {
+          "inputs": "9ea89c0b7d551cf30a0528b785577ba2d8abf1406e442b7b2340453f736e5110",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "policy.lsrk": {
+          "inputs": "5df73b125f1421d139815c58e99e7fb6d499873bd784ae181c1f8c2210f8b43d",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "gestures.lsrk": {
+          "inputs": "98af09c69b0b62118d19474d53680104fd45e1aadfe6d96d53f601b9f86068a6",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "messages.lsrk": {
+          "inputs": "2dd9d23eddf6a1be09c5a4587db5723cb7572bd15dc257c49be6b4d18c9de2ac",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "walk.lsrk": {
+          "inputs": "9ea95d591deb118145993875700a77572859a748d29bffafd03948f93e1503c8",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "preparation.lsrk": {
+          "inputs": "a3ed8ecf9019bd1ec01e879434e238517eb4082711ee8bc8b53b8cff671e8b2d",
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": 0
+        },
+        "assembly.lsrk": {
+          "inputs": "1d7be65c9459de9a842245706647b273382bba64dc6ba27affdbfeaa0526039c",
+          "seeded": 40,
+          "refused": 39,
+          "equivalent": 1
+        }
+      },
+      "seeded": 360,
+      "refused": 357,
+      "equivalent": 3
+    }
+  },
+  "rung3": {
+    "stock-contract-lower": {
+      "passed": 205,
+      "ignored": 3,
+      "ran_k": false
+    },
+    "stock-exact-core-eval": {
+      "passed": 25,
+      "ignored": 0,
+      "ran_k": false
+    },
+    "stock_consumes_result": {
+      "prepare_element": false
+    },
+    "stock_seeded": {
+      "runs": 129,
+      "test": "sharing::tests::shared_expression_keeps_siblings_isolated_and_respects_callback_shadowing",
+      "traces": [
+        "25d90575dfeae069dc9ed76e5342aa831511d28936501122524d5bae14560ed9",
+        "83edced0407b13496e19ac8e2479668181603c0e3b33552d9b83e7ba69e00b53",
+        "8c21aa6cdc835393eb234716a61dc0c2120a10500d580542fa9595b455e71900",
+        "e993b7c5d4dc5e91fe6966ce3d61b2fab57f480bb7dd5ebad4da3e5d486414ec"
+      ]
+    },
+    "visits_sha256": "51ac6c928152d57dc403066a1c980ae10326d50a62c3b20ed3cb78914321c89a",
+    "adapter-contract-lower": {
+      "passed": 205,
+      "ignored": 3,
+      "ran_k": true
+    },
+    "adapter-exact-core-eval": {
+      "passed": 25,
+      "ignored": 0,
+      "ran_k": true
+    },
+    "adapter_consumes_result": {
+      "prepare_element": true
+    },
+    "adapter_seeded": {
+      "runs": 129,
+      "test": "sharing::tests::shared_expression_keeps_siblings_isolated_and_respects_callback_shadowing",
+      "traces": [
+        "25d90575dfeae069dc9ed76e5342aa831511d28936501122524d5bae14560ed9",
+        "83edced0407b13496e19ac8e2479668181603c0e3b33552d9b83e7ba69e00b53",
+        "8c21aa6cdc835393eb234716a61dc0c2120a10500d580542fa9595b455e71900",
+        "e993b7c5d4dc5e91fe6966ce3d61b2fab57f480bb7dd5ebad4da3e5d486414ec"
+      ]
+    },
+    "entries": 1,
+    "bypasses_refused": 1,
+    "visits": 44189,
+    "seeded_visits": 13,
+    "refusals": 121,
+    "commands": [
+      "rustc --edition=2021 -O --crate-name element_k --crate-type=rlib instrumented.rs -L . -lstatic=elements -o libelement_k.rlib",
+      "cargo test --offline --locked --no-fail-fast -p contract-lower",
+      "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+      "$CARGO_TARGET_DIR/debug/build/contract-lower/3e44adba9469c550/out/attr_cuts-3e44adba9469c550 --exact a_lists_projection_is_its_list_style",
+      "$CARGO_TARGET_DIR/debug/build/contract-lower/3e44adba9469c550/out/attr_cuts-3e44adba9469c550 --exact a_lists_projection_is_its_list_style",
+      "cargo test --offline --locked --no-fail-fast -p contract-lower",
+      "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+      "$CARGO_TARGET_DIR/debug/build/contract-lower/3e44adba9469c550/out/attr_cuts-3e44adba9469c550 --exact a_lists_projection_is_its_list_style",
+      "$CARGO_TARGET_DIR/debug/build/contract-lower/3e44adba9469c550/out/attr_cuts-3e44adba9469c550 --exact a_lists_projection_is_its_list_style",
+      "$UNIT_TEST_BINARY sharing::tests::shared_expression_keeps_siblings_isolated_and_respects_callback_shadowing --exact (128 additional runs per build)"
+    ],
+    "scope": "prepare_element projections only. The live job and providers remain Rust.",
+    "adapter_sha256": "9fe7a0ff24c2fdd944be274cd03887f6875a03312f6927ff3492148fe0de1542"
   }
 }
