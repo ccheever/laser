@@ -13,3 +13,9 @@ te_balanced_lines_next
 te_selection_lookup
 te_selection_indent
 te_selection_pair
+te_intrinsic_glyph
+te_intrinsic_grow
+te_intrinsic_index
+te_intrinsic_step
+te_intrinsic_used
+te_minimum_width

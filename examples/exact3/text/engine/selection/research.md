@@ -37,3 +37,9 @@ The supplemental search measures each greedy pair, then crosses a forced
 break. Rust owns the provider and the typed queues across calls. The K
 cursor owns the choice of queue, positions, chunk end, outstanding pair
 and publication. The two backends agreed on the private trace.
+
+Intrinsic replay uses run and glyph data obtained from the actual prepared
+paragraph, including the two fractional widths from the CSS suite. It
+checks both the minimum width correction and the fast advance. The
+unmodified suite matched after substituting K. The host still clips
+runs, requests line sources, and lends glyphs and cells by index.

@@ -2,8 +2,8 @@ from pathlib import Path
 import struct
 folder=Path(__file__).parent
 support=["shared.lsrk","shared/flow.lsrk","vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/base/007/libm/remainder.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
-probes={"offers":"lines.rs","choices":"lines/balance.rs","hyphens":"lines/hyphen.rs"}
-bypassed=["Paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions","Greedy fallback, candidate scheduling, pair resume, forced prefixes, choice validation and output progression","Soft hyphen scan, visibility, hidden piece, selection extension and displacement"]
+probes={"intrinsic":"lines.rs","offers":"lines.rs","choices":"lines/balance.rs","hyphens":"lines/hyphen.rs"}
+bypassed=["Intrinsic requests, glyph traversal, minimum width, paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions","Greedy fallback, candidate scheduling, pair resume, forced prefixes, choice validation and output progression","Soft hyphen scan, visibility, hidden piece, selection extension and displacement"]
 mutations=[]
 def slots(engine):
     path=engine/"items.rs"
@@ -34,6 +34,10 @@ fn te_action(b:BreakPoint,has_any:bool,fits_line:bool,hang:bool,wrap:bool)->Cand
 fn te_width(x:f64,origin:f64,prefix:&[f64],edge_prefix:&[f64],removed_edge_prefix:&[f64],soft:bool,hyphen:Option<&SpacedHyphen>)->Option<f64>{
 let end=3;let fit_end=2;
 """+width+"\n}\n")
+    minimum=s[s.index("    fn minimum_segment_width"):s.index("    fn try_intrinsic_segment")]
+    minimum=minimum[:minimum.index("        #[cfg")]+minimum[minimum.index("        let ceil = libm::ceil;"):]
+    with p.open("a") as out:
+        out.write("\n#[cfg(test)]\nimpl Prepared {\n"+minimum.replace("fn minimum_segment_width","fn te_minimum_libm")+"}\n")
     p=engine/"lines/balance.rs"
     s=p.read_text()
     test=s[s.index("                chosen.len() =="):s.index(',\n                "invalid balanced')]
@@ -63,7 +67,18 @@ def platform_error(base):
             maximum=max(maximum,abs(key(a)-key(b)))
         pos+=size
     assert pos==len(data) and count>0
-    return dict(operation="tab rem_euclid",libm="0.2.16",inputs=count,different=changed,max_output_ulp=maximum)
+    data=(base/"intrinsic.bin").read_bytes()
+    pos=n=diff=delta=0
+    while pos<len(data):
+        length,op=struct.unpack_from("<II",data,pos)
+        if op==0:
+            a,b=struct.unpack_from("<ii",data,pos+32)
+            diff+=int(a!=b)
+            delta=max(delta,abs(a-b))
+            n+=1
+        pos+=length*4+4
+    assert pos==len(data) and n
+    return dict(ceil=dict(inputs=n,different=diff,max_raw_delta=delta),operation="tab rem_euclid",libm="0.2.16",inputs=count,different=changed,max_output_ulp=maximum)
 def stage(engine):
     slots(engine)
     adapter=folder/"adapter"
@@ -72,6 +87,13 @@ def stage(engine):
         s=p.read_text()
         i=s.index(a,s.index(anchor))
         p.write_text(s[:i]+source+s[s.index(b,i):])
+    edit("lines","        if first >= end","\n    }","""        engine_k::te_minimum_width(used_unit.raw(),self.flow.byte(first) as u32,
+            self.flow.byte(end) as u32,run.run.bytes.start as u32,run.run.bytes.end as u32,
+            run.run.level.0.into(),!self.tabs().is_empty(),!self.edge_prefix().is_empty(),
+            self.prefix[self.flow.index(run.run.bytes.start)],self.prefix[first],self.prefix[end])
+            .map(LayoutUnit::from_raw).unwrap()""","fn minimum_segment_width")
+    edit("lines","            let has_spacing =", "        }\n        Some(x - indent)",(adapter/"glyph.rs").read_text())
+    edit("lines","        let fast_ok =", "\n    }",(adapter/"intrinsic.rs").read_text(),"fn intrinsic(")
     edit("lines","        if self.flow.cells.is_empty()", "\n    }", """        let i = self.flow.index(line.bytes.start);
         if engine_k::te_line_direction(i.try_into().unwrap(),self.flow.cells.len().try_into().unwrap(),
             self.base_at(i) as u32,self.settings.direction==Direction::Rtl).unwrap() {
@@ -110,6 +132,9 @@ mutations=[
  ("trailing","if trailing: return 2","if trailing: return 3"),
  ("hanging","not start and hanging","start and hanging"),
  ("visibility","kind==1 and not lu_fits","kind==1 and lu_fits"),
+ ("rounded","te_selection_ceil(b-a)==measured","te_selection_ceil(b-a)!=measured"),
+ ("cluster","cluster==byte","cluster!=byte"),
+ ("rtl","return count-1-index","return index"),
  ("chunk","s.limit+=128","s.limit+=127"),
  ("pending","left!=s.left","left==s.left"),
  ("fallback","s.greedy<=maximum","s.greedy<maximum"),
