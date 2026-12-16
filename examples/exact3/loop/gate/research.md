@@ -23,3 +23,37 @@ prefix suffices for shell keyword comparisons. The assignment detector
 continues through the full word. Command output is scratch until the
 length fits. The local parser replaces the gate uses of shlex and the
 Cargo separator regex. UTF-8 validation uses base snapshot 007 unchanged.
+
+## Directory, policy and diagnostic comparisons
+
+Rust supplies 24 discovery durations, five interruption strings, the
+default file limit and 20 real directory cases. The gate fixture supplies
+eleven CPU and wall readings including the busy budget table. The replay
+compares measured milliseconds, waiting, time bits, calls, miss count,
+class and receipt count. K state probes check stale replies, cancellation
+during open, lock contention, error precedence and a smaller directory
+when the lock is acquired. Lock and directory effects stay in Rust.
+
+Diagnostic replacement scans validated UTF-8. The host walks serde values
+and skips append objects. The Rust expression handles URLs as single
+tokens. In addition to examples, the vectors insert every ASCII byte
+between possible path components. Invalid UTF-8 has a separate refusal
+check because Rust accepts only str here. The generated native comparison
+uses the actual regex from the untouched evaluate source.
+
+## Queue and lease
+
+A command leader carries one status and an optional miss. A second queue
+segment holds at most one retry per selected row. This allows identical
+commands to share a result after all first attempts, with separate
+receipt publication. Sorting and finding a command leader are quadratic
+in the selection size. Rust uses a sort and ordered maps. The benchmark
+above says nothing about this tradeoff.
+
+The index owner retains a held-slot mask through partial acquisition.
+K issues a close on every acquired handle on refusal. The listing ends
+before creating a fresh temporary directory. A busy live file is closed
+without removal. The first error survives later cleanup errors. Tests
+check the actual handle order and successful transfer mask. Only these
+suboperations use the request protocol. Whole-gate persistence and
+cancellation still require the other producers.

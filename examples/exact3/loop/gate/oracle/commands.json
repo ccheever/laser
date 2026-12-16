@@ -126,6 +126,13 @@
     "prepare: prep λ\ncheck: cargo build '"
   ],
   [
+    "cargo build 'a\\\"b'",
+    null,
+    true,
+    "cargo build 'a\\\"b'",
+    "prepare: prep λ\ncheck: cargo build 'a\\\"b'"
+  ],
+  [
     "cargo build '||'",
     null,
     false,

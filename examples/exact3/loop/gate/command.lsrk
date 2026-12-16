@@ -1,4 +1,4 @@
-from "text.lsrk" import base_validate
+from "text.lsrk" import base_validate, base_scalar, base_whitespace, base_compare
 
 const LO_GATE_NONE: u64=18446744073709551615
 

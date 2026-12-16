@@ -11,7 +11,7 @@ fn lo_gate_commands() {
             inputs.extend(value.split(" && ").map(str::to_owned));
         }
     }
-    for extra in ["", "cargo", "cargo test", "cargo build", " cargo\tbuild  x  ",
+    for extra in ["cargo build 'a\\\"b'", "", "cargo", "cargo test", "cargo build", " cargo\tbuild  x  ",
         "cargo\t test\t--doc --doc x --", "cargo test -- --list", "cargo test --docX",
         "cargo test --no-run --", "cargo test --doc && cargo build -p y && cargo test",
         "cargo test && ", " && cargo test", "cargo build --help", "cargo test --list",

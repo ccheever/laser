@@ -1,0 +1,300 @@
+fn lo_gate_complete(edit s: Slice[u64], result, error, remaining: u64) -> u32:
+	facets no_gc, fuel
+	var r: FixedArray[u64,6]=fixed_new()
+	r[0]=s[1]
+	r[1]=result
+	r[2]=error
+	r[3]=s[2]
+	r[4]=s[3]
+	r[5]=remaining
+	return lo_gate_deps(action: 1, limit: s[14], edit state: s, reply: r.as_slice())
+
+fn lo_gate_ack(edit s: Slice[u64], value: u64) -> u32:
+	facets no_gc, fuel
+	return lo_gate_complete(edit s:, result: value, error: 0, remaining: 0)
+
+fn lo_gate_begin(edit s: Slice[u64], limit: u64) -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u64,6]=fixed_new()
+	s[14]=limit
+	if lo_gate_deps(action: 0, limit:, edit state: s, reply: r.as_slice())!=32: return false
+	return lo_gate_ack(edit s:, value: 1)==7
+
+fn lo_gate_count_case(limit, count, fullest, callbacks: u64, exists: bool) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,21]=fixed_new()
+	let s=a.as_mut_slice()
+	if not lo_gate_begin(edit s:, limit:): return false
+	let next=lo_gate_ack(edit s:, value: count)
+	if callbacks==1:
+		if next!=20 or exists: return false
+		if lo_gate_ack(edit s:, value: 0)!=2: return false
+		if lo_gate_ack(edit s:, value: 0)!=11: return false
+		if lo_gate_ack(edit s:, value: 0)!=7: return false
+		if lo_gate_ack(edit s:, value: count)!=9: return false
+		if lo_gate_ack(edit s:, value: 0)!=5: return false
+		if lo_gate_ack(edit s:, value: 0)!=32: return false
+	else:
+		if next!=32 or not exists: return false
+	if lo_gate_ack(edit s:, value: 0)!=0: return false
+	return s[11]==0 and s[16]==fullest and s[19]==0 and s[1]==s[13]
+
+pub fn test_lo_gate_deps_stale() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,21]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	let s=a.as_mut_slice()
+	if not lo_gate_begin(edit s:, limit: 2): return false
+	r[0]=s[1]
+	r[3]=s[2]
+	if lo_gate_deps(action: 1, limit: 2, edit state: s, reply: r.as_slice())!=7: return false
+	r[4]=s[3]
+	r[0]=1
+	if lo_gate_deps(action: 1, limit: 2, edit state: s, reply: r.as_slice())!=7: return false
+	if s[1]!=2 or lo_gate_ack(edit s:, value: 3)!=20: return false
+	if lo_gate_ack(edit s:, value: 0)!=2: return false
+	if lo_gate_deps(action: 2, limit: 2, edit state: s, reply: r.as_slice())!=2: return false
+	if lo_gate_ack(edit s:, value: 0)!=5: return false
+	if lo_gate_ack(edit s:, value: 0)!=0: return false
+	return s[11]==2 and s[19]==0 and s[13]==5
+
+pub fn test_lo_gate_deps_retry() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,21]=fixed_new()
+	let s=a.as_mut_slice()
+	if not lo_gate_begin(edit s:, limit: 2): return false
+	if lo_gate_ack(edit s:, value: 3)!=20: return false
+	if lo_gate_ack(edit s:, value: 0)!=2: return false
+	if lo_gate_ack(edit s:, value: 0)!=11: return false
+	if lo_gate_complete(edit s:, result: 1, error: 0, remaining: 20000001)!=33 or s[6]!=20000000: return false
+	if lo_gate_ack(edit s:, value: 0)!=11: return false
+	if lo_gate_complete(edit s:, result: 1, error: 0, remaining: 1)!=33 or s[6]!=1: return false
+	if lo_gate_ack(edit s:, value: 0)!=11: return false
+	if lo_gate_ack(edit s:, value: 0)!=7: return false
+	if lo_gate_ack(edit s:, value: 1)!=5: return false
+	if lo_gate_ack(edit s:, value: 0)!=32: return false
+	if lo_gate_ack(edit s:, value: 2)!=32: return false
+	if lo_gate_ack(edit s:, value: 0)!=0: return false
+	return s[16]==1 and s[11]==0 and s[19]==0
+
+pub fn test_lo_gate_deps_first_error() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,21]=fixed_new()
+	let s=a.as_mut_slice()
+	if not lo_gate_begin(edit s:, limit: 0): return false
+	if lo_gate_ack(edit s:, value: 1)!=20: return false
+	if lo_gate_ack(edit s:, value: 0)!=2: return false
+	if lo_gate_ack(edit s:, value: 0)!=11: return false
+	if lo_gate_complete(edit s:, result: 0, error: 11, remaining: 0)!=5: return false
+	if lo_gate_complete(edit s:, result: 0, error: 5, remaining: 0)!=0: return false
+	return s[11]==1 and s[15]==11 and s[19]==0
+
+fn lo_gate_busy_case(cpu, wall: u64, success: bool, calls, class, misses: u32, passed: bool, seconds, waiting, measured, receipts: u64) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64,7]=fixed_new()
+	if not lo_gate_charge(edit cost: a.as_mut_slice(), elapsed: wall, cpu:, budget_bits: f64_to_bits(300.0), building: false, last: true, success:, timed: false, late: false): return false
+	if a[0]!=seconds or a[1]!=waiting or a[2]!=0 or a[3]!=measured or a[4]!=wall: return false
+	let first=lo_gate_judge(cpu:, wall:, budget: 200, price: 200, over: cpu>5000, confirming: false, timed: a[5]!=0, building: false, success: a[6]!=0)
+	if ((first&512)!=0)!=(misses==1): return false
+	if ((first&1024)!=0)!=(calls==2): return false
+	var answer=first
+	if calls==2:
+		answer=lo_gate_judge(cpu:, wall:, budget: 200, price: 200, over: cpu>5000, confirming: true, timed: false, building: false, success:)
+	if (answer&255)!=class: return false
+	if (class==0)!=(receipts==1): return false
+	return lo_gate_passed(failed: class!=0, not_run: false, integration: false, admission: false, refused: false, checked_all: false)==passed
+
+pub fn test_lo_gate_failure_categories() -> bool:
+	if lo_gate_reason(name: b"discovery", reason: b"budget-exceeded:", discovering: true)!=2: return false
+	if lo_gate_reason(name: b"discovery", reason: b"budget-exceeded:", discovering: false)!=0: return false
+	if lo_gate_reason(name: b"revision:discovery", reason: b"budget-exceeded:", discovering: false)!=2: return false
+	if lo_gate_reason(name: b"", reason: b"machine-limit:", discovering: true)!=1: return false
+	if lo_gate_reason(name: b"", reason: b"table-schema:", discovering: true)!=0: return false
+	if lo_gate_reason(name: b"", reason: b"unit-budget-exceeded:", discovering: true)!=0: return false
+	if lo_gate_reason(name: b"", reason: b"unit-failed:", discovering: true)!=0: return false
+	if lo_gate_reason(name: b"", reason: b"check-failed:", discovering: true)!=0: return false
+	if lo_gate_reason(name: b"", reason: b"interrupted:", discovering: true)!=0: return false
+	return lo_gate_reason(name: b"", reason: b"interrupted", discovering: true)==3
+
+pub fn test_lo_gate_refusal_state() -> bool:
+	if not lo_gate_passed(failed: false, not_run: true, integration: true, admission: true, refused: false, checked_all: true): return false
+	if lo_gate_passed(failed: false, not_run: true, integration: true, admission: true, refused: true, checked_all: true): return false
+	if lo_gate_save(dry: true, integration: false, interrupted: false): return false
+	if lo_gate_save(dry: false, integration: true, interrupted: true): return false
+	if not lo_gate_save(dry: false, integration: false, interrupted: true): return false
+	if lo_gate_qualify(qualification: true, changed: true, stopped: false, indexed: true, failed: false, confirmed: true): return false
+	if not lo_gate_qualify(qualification: true, changed: false, stopped: false, indexed: true, failed: true, confirmed: true): return false
+	if lo_gate_qualify(qualification: true, changed: false, stopped: false, indexed: true, failed: true, confirmed: false): return false
+	if lo_gate_receipt(completed: true, needs_tests: true, remeasure: false, matches: false)!=2: return false
+	if lo_gate_receipt(completed: false, needs_tests: false, remeasure: false, matches: true)!=1: return false
+	if lo_gate_receipt(completed: false, needs_tests: true, remeasure: false, matches: false)!=0: return false
+	if lo_gate_receipt(completed: true, needs_tests: true, remeasure: true, matches: true)!=0: return false
+	if lo_gate_load(retained: 3, awaiting: 3) or lo_gate_load(retained: 4, awaiting: 4): return false
+	if not lo_gate_load(retained: 4, awaiting: 3): return false
+	if not lo_gate_keep(b"gate-.json") or lo_gate_keep(b"gate.json") or lo_gate_keep(b"gate-.jsonx"): return false
+	if lo_gate_evict(7)!=0 or lo_gate_evict(8)!=1 or lo_gate_evict(12)!=5: return false
+	return lo_gate_profile(b"hourly")==2 and lo_gate_profile(b"hourly/")==1
+
+pub fn test_lo_gate_late_build() -> bool:
+	var a: FixedArray[u64,7]=fixed_new()
+	if not lo_gate_charge(edit cost: a.as_mut_slice(), elapsed: 120001, cpu: 5, budget_bits: 0, building: true, last: false, success: true, timed: false, late: true): return false
+	if a[5]!=1 or a[6]!=0 or a[2]!=120001 or a[1]!=119996 or a[4]!=0: return false
+	if lo_gate_judge(cpu: 0, wall: 0, budget: 0, price: 0, over: false, confirming: false, timed: true, building: true, success: false)!=2: return false
+	if lo_gate_judge(cpu: 1, wall: 5, budget: 1, price: 1, over: false, confirming: false, timed: true, building: false, success: false)!=2051: return false
+	return lo_gate_judge(cpu: 4, wall: 0, budget: 6, price: 1, over: false, confirming: false, timed: false, building: false, success: true)==512
+
+pub fn test_lo_gate_invalid_text() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8,1]=fixed_new()
+	if lo_gate_prepare(b"cargo build \xff"): return false
+	if lo_gate_text(present: true, prepare: b"\x80", check: b"", edit dst: a.as_mut_slice())!=LO_GATE_NONE: return false
+	if lo_gate_text(present: false, prepare: b"", check: b"\xff", edit dst: a.as_mut_slice())!=LO_GATE_NONE: return false
+	return lo_gate_relative(s: b"\xc0", edit dst: a.as_mut_slice())==LO_GATE_NONE
+
+pub fn test_lo_gate_test_deadline() -> bool:
+	var a: FixedArray[u64,7]=fixed_new()
+	if not lo_gate_charge(edit cost: a.as_mut_slice(), elapsed: 1, cpu: 1, budget_bits: f64_to_bits(0.001), building: false, last: true, success: true, timed: false, late: false): return false
+	return a[5]==1 and a[6]==0
+
+pub fn test_lo_gate_sweep_limits() -> bool:
+	var cost: FixedArray[u64,7]=fixed_new()
+	if lo_gate_keep(b""): return false
+	if lo_gate_qualify(qualification: false, changed: false, stopped: false, indexed: true, failed: false, confirmed: false): return false
+	if lo_gate_qualify(qualification: true, changed: false, stopped: true, indexed: true, failed: false, confirmed: false): return false
+	if lo_gate_qualify(qualification: true, changed: false, stopped: false, indexed: false, failed: false, confirmed: false): return false
+	if not lo_gate_charge(edit cost: cost.as_mut_slice(), elapsed: 100, cpu: 128, budget_bits: 0, building: true, last: true, success: true, timed: false, late: false): return false
+	if cost[5]!=0 or cost[6]!=1: return false
+	return lo_gate_judge(cpu: 5000, wall: 120000, budget: 5000, price: 5000, over: false, confirming: false, timed: false, building: false, success: true)==0
+
+pub fn test_lo_gate_pending_shared() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,9]=fixed_new()
+	var data: FixedArray[u64,21]=fixed_new()
+	let q=data.as_mut_slice()
+	rows[0]=2
+	rows[1]=1
+	rows[2]=8589934593
+	rows[3]=2
+	rows[4]=4294967297
+	rows[5]=8589934593
+	rows[6]=1
+	rows[7]=12884901889
+	rows[8]=12884901889
+	if not lo_gate_order(rows: rows.as_slice(), text: b"bazq", edit q:): return false
+	if lo_gate_pending(event: 1, payload: 0, edit q:)!=1 or q[4]!=3: return false
+	if lo_gate_pending(event: 2, payload: 0, edit q:)!=1: return false
+	if lo_gate_pending(event: 5, payload: 0, edit q:)!=1: return false
+	if lo_gate_pending(event: 1, payload: 0, edit q:)!=1 or q[4]!=2: return false
+	if lo_gate_pending(event: 4, payload: 91, edit q:)!=4: return false
+	if lo_gate_pending(event: 1, payload: 0, edit q:)!=1 or q[4]!=1: return false
+	if lo_gate_pending(event: 2, payload: 0, edit q:)!=4: return false
+	if lo_gate_pending(event: 1, payload: 0, edit q:)!=1 or q[4]!=2 or q[5]!=92: return false
+	if lo_gate_pending(event: 2, payload: 0, edit q:)!=1: return false
+	if lo_gate_pending(event: 3, payload: 0, edit q:)!=1 or q[4]!=1: return false
+	if lo_gate_pending(event: 1, payload: 0, edit q:)!=1 or q[4]!=1 or q[5]!=92: return false
+	if lo_gate_pending(event: 2, payload: 0, edit q:)!=3: return false
+	return lo_gate_pending(event: 1, payload: 0, edit q:)==0 and q[3]==1
+
+pub fn test_lo_gate_pending_reuse() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64,6]=fixed_new()
+	var data: FixedArray[u64,16]=fixed_new()
+	let q=data.as_mut_slice()
+	rows[1]=2
+	if lo_gate_order(rows: rows.as_slice(), text: b"x", edit q:): return false
+	rows[1]=1
+	if lo_gate_order(rows: rows.as_slice(), text: b"\x80", edit q:): return false
+	rows[2]=4
+	if lo_gate_order(rows: rows.as_slice(), text: b"x", edit q:): return false
+	rows[2]=0
+	if not lo_gate_order(rows: rows.as_slice(), text: b"x", edit q:): return false
+	if lo_gate_pending(event: 2, payload: 0, edit q:)!=9: return false
+	if lo_gate_pending(event: 1, payload: 0, edit q:)!=1: return false
+	if lo_gate_pending(event: 5, payload: 0, edit q:)!=1: return false
+	if lo_gate_pending(event: 1, payload: 0, edit q:)!=1: return false
+	if lo_gate_pending(event: 2, payload: 0, edit q:)!=2: return false
+	return lo_gate_pending(event: 1, payload: 0, edit q:)==0
+
+pub fn test_lo_gate_deps_capacity() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,21]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	if lo_gate_deps(action: 0, limit: 2, edit state: s.as_mut_slice().take_mut(20), reply: r.as_slice())!=0: return false
+	if not lo_gate_begin(edit s: s.as_mut_slice(), limit: 2): return false
+	if s[6]!=3: return false
+	r[0]=s[1]
+	r[3]=s[2]
+	r[4]=s[3]
+	if lo_gate_deps(action: 3, limit: 2, edit state: s.as_mut_slice(), reply: r.as_slice())!=7: return false
+	return lo_gate_deps(action: 1, limit: 2, edit state: s.as_mut_slice(), reply: r.as_slice().take(5))==7 and s[1]==2
+
+fn lo_gate_index_ack(edit s: Slice[u64], result, error: u64, name: Slice[u8]) -> u32:
+	var r: FixedArray[u64,6]=fixed_new()
+	r[0]=s[1]
+	r[1]=result
+	r[2]=error
+	r[3]=s[2]
+	r[4]=s[3]
+	return lo_gate_index(action: 1, name:, edit state: s, reply: r.as_slice())
+
+fn lo_gate_index_ok(edit s: Slice[u64]) -> u32:
+	return lo_gate_index_ack(edit s:, result: 0, error: 0, name: b"")
+
+fn lo_gate_sweeping(edit s: Slice[u64]) -> bool:
+	var r: FixedArray[u64,6]=fixed_new()
+	if lo_gate_index(action: 0, name: b"", edit state: s, reply: r.as_slice())!=18: return false
+	if lo_gate_index_ok(edit s:)!=2 or s[2]!=1: return false
+	if lo_gate_index_ok(edit s:)!=11 or s[16]!=2: return false
+	if lo_gate_index_ok(edit s:)!=7: return false
+	return lo_gate_index_ok(edit s:)==34 and s[16]==6
+
+fn lo_gate_live_name(edit s: Slice[u64]) -> bool:
+	if lo_gate_index_ack(edit s:, result: 1, error: 0, name: b"run-a")!=6: return false
+	return lo_gate_index_ack(edit s:, result: 1, error: 0, name: b"")==2 and s[2]==3
+
+pub fn test_lo_gate_index_sweep() -> bool:
+	var a: FixedArray[u64,21]=fixed_new()
+	let s=a.as_mut_slice()
+	if not lo_gate_sweeping(edit s:): return false
+	if lo_gate_index_ack(edit s:, result: 1, error: 0, name: b"other")!=34: return false
+	if lo_gate_index_ack(edit s:, result: 1, error: 0, name: b"run-b")!=6: return false
+	if lo_gate_index_ok(edit s:)!=34: return false
+	if not lo_gate_live_name(edit s:): return false
+	if lo_gate_index_ack(edit s:, result: 1, error: 0, name: b"")!=9: return false
+	if lo_gate_index_ok(edit s:)!=34: return false
+	if not lo_gate_live_name(edit s:): return false
+	if lo_gate_index_ok(edit s:)!=11: return false
+	if lo_gate_index_ack(edit s:, result: 1, error: 0, name: b"")!=5: return false
+	if lo_gate_index_ok(edit s:)!=34: return false
+	if not lo_gate_live_name(edit s:): return false
+	if lo_gate_index_ok(edit s:)!=11 or lo_gate_index_ok(edit s:)!=9: return false
+	if lo_gate_index_ok(edit s:)!=5 or s[2]!=3: return false
+	if lo_gate_index_ok(edit s:)!=34: return false
+	if lo_gate_index_ok(edit s:)!=5 or s[2]!=2: return false
+	if lo_gate_index_ok(edit s:)!=35: return false
+	if lo_gate_index_ok(edit s:)!=2 or s[2]!=5: return false
+	if lo_gate_index_ok(edit s:)!=11 or lo_gate_index_ok(edit s:)!=5 or s[2]!=1: return false
+	return lo_gate_index_ok(edit s:)==0 and s[11]==0 and s[16]==48
+
+pub fn test_lo_gate_index_failure() -> bool:
+	var a: FixedArray[u64,21]=fixed_new()
+	let s=a.as_mut_slice()
+	if not lo_gate_sweeping(edit s:): return false
+	if lo_gate_index_ok(edit s:)!=5 or lo_gate_index_ok(edit s:)!=35: return false
+	if lo_gate_index_ok(edit s:)!=2 or lo_gate_index_ok(edit s:)!=11: return false
+	if lo_gate_index_ack(edit s:, result: 0, error: 17, name: b"")!=5 or s[2]!=5: return false
+	if lo_gate_index_ok(edit s:)!=5 or s[2]!=4: return false
+	if lo_gate_index_ok(edit s:)!=5 or s[2]!=1: return false
+	return lo_gate_index_ok(edit s:)==0 and s[11]==1 and s[15]==17 and s[16]==0
+
+pub fn test_lo_gate_index_cancel() -> bool:
+	var a: FixedArray[u64,21]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	let s=a.as_mut_slice()
+	if not lo_gate_sweeping(edit s:): return false
+	if not lo_gate_live_name(edit s:): return false
+	if lo_gate_index(action: 2, name: b"", edit state: s, reply: r.as_slice())!=2: return false
+	if lo_gate_index_ok(edit s:)!=5 or s[2]!=3: return false
+	if lo_gate_index_ok(edit s:)!=5 or s[2]!=2: return false
+	if lo_gate_index_ok(edit s:)!=5 or s[2]!=1: return false
+	return lo_gate_index_ok(edit s:)==0 and s[11]==2 and s[16]==0

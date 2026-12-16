@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/gate.rs,1490,src,partial,2,command.lsrk policy.lsrk,Command derivation and stale budget declaration. Rust still drives the gate.
-loop/src/tests.rs,1161,test,untouched,0,,Original cases pending.
-loop/src/tests/budgets.rs,959,test,partial,0,policy.lsrk,Busy budget readings harvested. Full gate cases pending.
-loop/src/tests/build_directory.rs,218,test,untouched,0,,Original cases pending.
-loop/src/tests/day_two.rs,458,test,partial,0,command.lsrk,Command literals replayed. Full gate cases pending.
-loop/src/tests/seeded.rs,266,test,untouched,0,,Original cases pending.
-loop/tests/fixture_gate.rs,279,test,untouched,0,,Original cases pending.
+loop/src/gate.rs,1490,src,partial,2,command.lsrk policy.lsrk deps.lsrk diagnostic.lsrk pending.lsrk index.lsrk,K derives commands and owns budget and verdict decisions plus path replacement and queue and index suboperations. Rust owns report storage and serialization and still drives discovery and execution.
+loop/src/tests.rs,1161,test,partial,0,oracle/adapter/install.py,25 pass in both configurations. Subprocess entry ignored. Selection and hourly assertions also require other groups.
+loop/src/tests/budgets.rs,959,test,partial,0,policy.lsrk pending.lsrk,Busy budget readings harvested. Processor stress ignored. Hourly and unit price paths still use Rust.
+loop/src/tests/build_directory.rs,218,test,partial,0,deps.lsrk,Directory vectors and lock rechecks. 200000 file case ignored and implementation key still Rust.
+loop/src/tests/day_two.rs,458,test,partial,0,command.lsrk policy.lsrk,Command literals and deadline cases. Two failures in both configurations. Snapshot verification and dispatch still Rust.
+loop/src/tests/seeded.rs,266,test,untouched,0,,Five original census tests are Rust controls. The ignored whole-workspace seed needs a real HEAD.
+loop/tests/fixture_gate.rs,279,test,partial,0,oracle/adapter/install.py,Five pass and Bun fails in both configurations. CLI and measurement remain in Rust.

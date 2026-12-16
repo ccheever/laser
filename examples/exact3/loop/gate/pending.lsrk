@@ -1,0 +1,109 @@
+// Project each selected catalog index as (price, id span, command span).
+// Gate owns the order and outcome slots. The caller owns the catalog,
+// text and failure payloads through the last pop. A queue loan needs six
+// header words plus five words per selection. The last two columns are
+// FIFO storage. All first attempts precede every processor confirmation.
+@export_abi
+pub fn lo_gate_queue_size(count: u32) -> u64:
+	return 6+5*as_u64(count)
+
+fn lo_gate_span_ok(text: Slice[u8], word: u64) -> bool:
+	let start=as_u32(word>>32)
+	let count=as_u32(word&0xffffffff)
+	if start>text.len or count>text.len-start: return false
+	return base_validate(text.tail(start).take(count))==as_u64(count)
+
+fn lo_gate_compare(text: Slice[u8], left, right: u64) -> i32:
+	facets no_gc, fuel
+	let a=text.tail(as_u32(left>>32)).take(as_u32(left&0xffffffff))
+	let b=text.tail(as_u32(right>>32)).take(as_u32(right&0xffffffff))
+	return base_compare(a:, b:)
+
+// Column zero links each duplicate command to its earliest input row.
+// Columns one and two hold that command's status and payload index.
+// Refuse malformed spans before publishing any queue state.
+@export_abi
+pub fn lo_gate_order(rows: Slice[u64], text: Slice[u8], edit q: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let n=rows.len/3
+	if rows.len%3!=0 or as_u64(q.len)!=lo_gate_queue_size(n): return false
+	for i in 0..<n:
+		if not lo_gate_span_ok(text:, word: rows[3*i+1]): return false
+		if not lo_gate_span_ok(text:, word: rows[3*i+2]): return false
+	for i in 0..<q.len:
+		q[i]=0
+	q[0]=as_u64(n)
+	let fifo=6+n*3
+	for i in 0..<n:
+		var leader=i
+		for j in 0..<i:
+			if lo_gate_compare(text:, left: rows[3*j+2], right: rows[3*i+2])==0:
+				leader=j
+				break
+		q[6+3*i]=as_u64(leader)
+		var pos=i
+		while pos>0:
+			let prev=as_u32(q[fifo+pos-1])
+			if rows[3*prev]<rows[3*i]: break
+			if rows[3*prev]==rows[3*i] and lo_gate_compare(text:, left: rows[3*prev+1], right: rows[3*i+1])<=0: break
+			q[fifo+pos]=as_u64(prev)
+			pos-=1
+		q[fifo+pos]=as_u64(i)
+	q[2]=as_u64(n)
+	return true
+
+// Header holds count, read cursor, committed end, distinct misses,
+// current selection plus one and its optional confirmation plus one.
+// Event 1 pops, 2 resolves an existing outcome or joins a pending miss,
+// 3 stores failure, 4 defers and 5 commits a successful command.
+// Result 0 exhausted, 1 execute, 2 reuse pass, 3 reuse failure, 4 queued.
+// Return 9 on an invalid transition without publishing a new entry.
+@export_abi
+pub fn lo_gate_pending(event, payload: u32, edit q: Slice[u64]) -> u32:
+	if q.len<6 or q[0]>as_u64(q.len): return 9
+	let n=as_u32(q[0])
+	if as_u64(q.len)!=lo_gate_queue_size(n): return 9
+	let fifo=6+3*n
+	if q[1]>q[2] or q[2]>as_u64(2*n): return 9
+	if event==1:
+		if q[1]==q[2]: return 0
+		let cursor=as_u32(q[1])
+		let index=q[fifo+cursor]
+		if index>=q[0]: return 9
+		let leader=q[6+3*as_u32(index)]
+		if leader>=q[0]: return 9
+		q[4]=index+1
+		q[5]=0
+		if cursor>=n: q[5]=q[8+3*as_u32(leader)]
+		q[1]+=1
+		return 1
+	if q[4]==0 or q[4]>q[0]: return 9
+	let index=as_u32(q[4]-1)
+	let leader=q[6+3*index]
+	if leader>=q[0]: return 9
+	let slot=7+3*as_u32(leader)
+	let status=q[slot]
+	if event==2:
+		if status==2: return 2
+		if status==3:
+			q[4]=leader+1
+			return 3
+		if status==0 or q[5]!=0: return 1
+		if status!=4: return 9
+	else if event==3 or event==5:
+		if status!=0 and status!=4: return 9
+		q[slot]=2
+		if event==3:
+			q[slot]=3
+			q[4]=leader+1
+		return 1
+	else if event!=4 or status!=0 or q[5]!=0: return 9
+	if q[2]==as_u64(2*n): return 9
+	if event==4:
+		q[slot]=4
+		q[slot+1]=as_u64(payload)+1
+		q[3]+=1
+	q[fifo+as_u32(q[2])]=as_u64(index)
+	q[2]+=1
+	q[4]=0
+	return 4
