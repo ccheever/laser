@@ -13,7 +13,7 @@ PARTS = [
 
 
 def check(work):
-    root = Path(__file__).resolve().parents[4]
+    root = Path(__file__).resolve().parents[5]
     env = dict(os.environ, npm_config_offline="true", npm_config_update_notifier="false",
                npm_config_cache=str(work / "npm"))
     commands = []
