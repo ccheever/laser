@@ -9,6 +9,12 @@
     "checked_icons": 2,
     "checked_errors": 16
   },
+  "guards": {
+    "original": "0",
+    "skipped": "1",
+    "wrong_probe": "1",
+    "failure_paths": "0"
+  },
   "sources": {
     "design.lsrk": "5424f8bdc8eb5b38b9495fc6139f63cd0893ad47ed997f3c58ace28a8ff2e7f9",
     "folding.lsrk": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df",

@@ -123,3 +123,79 @@ def compare(c, stock):
         raw = c.cargo(workspace, "run", "--jobs=1", "-p", "exact-forma", "--example", "checked", env=env)
         assert json.loads(raw) == expected, "checker fixture changed"
     c.stage["checked_designs"] = len(expected)
+
+
+def guards(c):
+    """Both changed providers must compile and fail in the real K consumer."""
+    import handoff
+    import vendor
+    dst = c.work / "checker-guards"
+    vendor.stage(dst)
+    caller = dst / "guard.lsrk"
+    source, _ = handoff.program(direct=True)
+    c.write(caller, source + """
+pub fn main() -> u32:
+	if not test_forma_lower_handoff(): return 1
+	return 0
+""")
+    path = dst / "probe.lsrk"
+    original = path.read_text()
+    skip = "\tlet r=forma_probe_execute("
+    wrong = "tuples: as_u32(r>>32),design:,probe:,designs:"
+    assert original.count(skip) == original.count(wrong) == 1
+    cases = {
+        "original": original,
+        "skipped": original.replace(skip, "\tif probe!=0: return book.end\n" + skip),
+        "wrong_probe": original.replace(wrong, wrong.replace("probe:,", "probe: 0,")),
+    }
+    actual = {}
+    try:
+        for label, code in cases.items():
+            c.write(path, code)
+            actual[label] = c.run(c.laser, "run", caller, "--entry", "main", "--release").strip()
+    finally:
+        c.write(path, original)
+    assert actual == dict(original="0", skipped="1", wrong_probe="1"), actual
+    vendor.stage(dst, tests=True)
+    program=failing_providers(dst,(dst / "test_probe.lsrk").read_text())
+    cases=json.loads((folder / "checked.json").read_text())
+    empty, = [i for i, (text, _) in enumerate(cases) if text=="forma t\n"]
+    c.write(caller,program + f"\npub fn main() -> u32:\n\tif not test_forma_checked_{empty}(): return 1\n\treturn 0\n")
+    actual["failure_paths"]=c.run(c.laser, "run", caller, "--entry", "main", "--release").strip()
+    assert actual["failure_paths"]=="0", actual
+    return actual
+
+
+def failing_providers(dst, tests):
+    """Inject two provider failures while keeping probe.lsrk unchanged.
+
+    The normal tests use neither of the two reserved scratch sizes.
+    A real failed push would require exhausting the allocator.
+    """
+    kernel = dst / "forma_probe_kernel.lsrk"
+    text = kernel.read_text()
+    site = "\tlet bounds=forma_preflight(s: original,edit dst:)"
+    assert text.count(site)==1
+    kernel.write_text(text.replace(site, "\tif g.len==13: return FORMA_PR_UNSUPPORTED\n" + site))
+    writer = dst / "materialize.lsrk"
+    text = writer.read_text()
+    site = "\t\tif not folds.push(fold): return 0"
+    assert text.count(site)==1
+    writer.write_text(text.replace(site, "\t\tif dst.len==127: return 0\n" + site))
+    site = "\tif text.len==8:\n"
+    assert tests.count(site)==1
+    call = next(line.split("let h=",1)[1] for line in tests.splitlines()
+                if line.startswith("\tlet h=forma_check_probe("))
+    refuse = call.replace("take_mut(expected.len)", "take_mut(127)")
+    unsupported = call.replace("graph.as_mut_slice()", "graph.as_mut_slice().take_mut(13)")
+    assert unsupported!=call!=refuse
+    guards = ("\t\tif " + refuse + "!=0: return 31\n"
+              "\t\tif answers.end!=4 or answers.count!=0 or answers.active!=0 or folds.len!=0: return 32\n"
+              "\t\tif " + unsupported + "!=0xffffffff: return 33\n"
+              "\t\tif answers.end!=4 or answers.count!=0 or answers.active!=0 or folds.len!=0: return 34\n")
+    start=tests.index("fn forma_probe_case(")
+    setup=tests[start:tests.index(site)].replace("fn forma_probe_case(", "fn forma_probe_failures(")
+    fixture=next(line for line in tests.splitlines() if line.startswith("\treturn forma_probe_case(text: "+lit("forma t\n")+","))
+    extra=fixture.replace("return forma_probe_case(", "if forma_probe_failures(").replace("==0","!=0: return false")
+    return (tests[:start] + setup + guards.replace("\t\tif ","\tif ") + "\treturn 0\n\n" +
+            tests[start:].replace(fixture,extra + "\n" + fixture))

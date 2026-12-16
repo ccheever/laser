@@ -37,7 +37,7 @@ def checked_inputs():
 
 
 def checker_run(dst, result):
-    return dict(compiler_pin=c.compiler_pin(), counts=checked_inputs(),
+    return dict(compiler_pin=c.compiler_pin(), counts=checked_inputs(), guards=probe_cases.guards(c),
                 sources={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
                          for p in sorted(dst.glob("*.lsrk"))
                          if p.name in ("test_probe.lsrk","design.lsrk","materialize.lsrk",
@@ -50,6 +50,7 @@ def verify():
     dst = c.work / "siblings"
     stage(dst, tests=True)
     c.stage["direct_probes"] = checked_inputs()
+    c.stage["direct_probe_guards"] = probe_cases.guards(c)
     for src in sorted(Path("shared").glob("test_*.lsrk")):
         owner = src.with_name(src.name[5:])
         assert owner.is_file()

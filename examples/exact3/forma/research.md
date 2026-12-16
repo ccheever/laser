@@ -1045,3 +1045,19 @@ loans. The exact-sized destination still accepts the empty design.
 The audit driver limits individual processes to 120 CPU seconds.
 Changing `and` to `or` in the parameter walk can otherwise loop at
 the end of the list indefinitely.
+
+The lower cross-test now appends two more designs using lower's
+actual `cl_design_probe` indices, keeping the first design's axes
+and icon handles. It reads 8px from the second selection and the
+same error bytes from the missing one. Both are found by their
+new design and original selection. The 20-case probe command also
+compiles three versions of the handoff. Only the unchanged provider
+succeeds. Skipping execution and substituting probe zero for the
+result key both compile and return a failed comparison.
+
+Two public wrapper mutations initially survived. I injected a
+failed Folding push into the writer and an unsupported evaluation
+into the kernel, using otherwise unused test scratch sizes. The
+wrapper under test is unchanged. A failed push must leave its book
+and Folding count untouched. An unsupported evaluation must return
+all ones. The ordinary run uses the two original provider modules.

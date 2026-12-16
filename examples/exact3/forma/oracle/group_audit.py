@@ -47,6 +47,9 @@ def checker_campaign(folder, path):
     # The ordinary API check exercises these callers on all arms.
     target = folder / "shared"
     tests = (target / "test_probe.lsrk").read_text()
+    if path == group / "probe.lsrk":
+        from probe_cases import failing_providers
+        tests = failing_providers(target, tests)
     entries = re.findall(r"^pub fn (test_\w+)\(\) -> bool:", tests, re.M)
     assert len(entries) == 1 + len(json.loads((group / "oracle/checked.json").read_text()))
     runner = tests + "\npub fn main() -> u32:\n"

@@ -237,7 +237,9 @@ When contract/lower is present, `./shared/check.sh lower` exercises
 its `cl_design_prepare`, `cl_design_probe` and `cl_design_motion` on
 these same arenas. [The independent driver](oracle/lower.py) copies
 the module under the filename `cl_design.lsrk` for this test and uses
-lower's own flags operation unchanged. The test records the exact
+lower's own flags operation unchanged. It calls the checker again
+with two indices created by `cl_design_probe` and verifies the
+selected value and the original diagnostic. The test records the exact
 consumer hashes in [lower.json](shared/oracle/lower.json).
 
 ## Running the checker for lower
