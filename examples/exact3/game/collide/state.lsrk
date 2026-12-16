@@ -1,0 +1,21 @@
+from "rows.lsrk" import CoOwner
+
+// An empty slot must differ from every generation, including UINT32_MAX.
+@export_abi
+pub fn co_marked(rows: Slice[CoOwner],slot: u32) -> u64:
+	if slot>=rows.len: return 0x100000000
+	let old=rows[slot]
+	if old.live==0: return 0x100000000
+	return as_u64(old.generation)
+
+@export_abi
+pub fn co_update(edit rows: Slice[CoOwner],slot,generation: u32,alive,collider,pose,marked,matrix: bool,seeds: u32) -> u32:
+	requires slot<rows.len
+	let old=rows[slot]
+	let previous=old.live!=0 and old.generation==generation
+	if not alive:
+		if previous: rows[slot]=CoOwner(live: 0,generation: 0)
+		return 0
+	let action=co_derive(collider:,pose:,marked:,previous:,matrix:,seeds:)
+	rows[slot]=CoOwner(live: action&1,generation:)
+	return action

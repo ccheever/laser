@@ -65,3 +65,4 @@ if x<lo: return lo	if x<=lo: return lo
 if x>hi: return hi	if x>=hi: return hi
 delta>0xffffffffffffffff-work[field]	delta>=0xffffffffffffffff-work[field]
 if (seeds&0x8000)!=0: ours=previous	if false: ours=previous
+if previous: rows[slot]=CoOwner	if not previous: rows[slot]=CoOwner

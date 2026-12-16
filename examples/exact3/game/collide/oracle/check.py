@@ -103,7 +103,11 @@ mask=int(run(s/'ties').strip())
 assert 0<=mask<16
 e['zero_tie_signs']=mask
 body=body.replace('const CO_TIES: u32=12',f'const CO_TIES: u32={mask}')
-e['checked_names']=audit(body)
+rows=Path('rows.lsrk').read_bytes()
+(s/'rows.lsrk').write_bytes(rows)
+e['rows_sha256']=hashlib.sha256(rows).hexdigest()
+checked=rows.decode()+'\n'+body
+e['checked_names']=audit(checked)
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 def make_suite(vectors):
     suite=Path('oracle/replay.lsrk').read_text()+'\n'
@@ -119,7 +123,7 @@ if sys.argv[1:] in (['replay'],['wasm-replay']):
     vectors=reference_rows(Path('oracle/vectors.txt').read_text().splitlines(),mask)
     assert vectors
     suite=make_suite(vectors)
-    audit(body+'\n'+suite)
+    audit(checked+'\n'+suite)
     tests=s/'suite.lsrk'
     tests.write_text(body+'\n'+suite)
     if sys.argv[1:]==['wasm-replay']:
@@ -180,7 +184,7 @@ def test(code,negative=False):
     result=run(laser,'test',tests,'--native-timeout-ms','3600000','--target=native64','--json',negative=negative,cwd=s)
     try: return test_report(result)
     except ValueError: print(result[:1500]);raise
-audit(body+'\n'+suite)
+audit(checked+'\n'+suite)
 r=test(body)
 print(str(r)[:500],flush=True)
 assert r['ok'] and r['passed']==len(vectors)+len(re.findall(r'^pub fn test_',Path('oracle/replay.lsrk').read_text(),re.M))

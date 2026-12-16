@@ -726,3 +726,17 @@ pub fn test_co_previous_owner() -> bool:
 	if co_derive(collider: true,pose: true,marked: true,previous: false,matrix: false,seeds: 0x8000)!=21: return false
 	if co_derive(collider: false,pose: false,marked: true,previous: false,matrix: false,seeds: 0x8000)!=0: return false
 	return co_derive(collider: false,pose: false,marked: false,previous: true,matrix: false,seeds: 0x8000)==2
+
+pub fn test_owner_generation() -> bool:
+	var rows: FixedArray[CoOwner,2]=fixed_new()
+	if co_marked(rows: rows.as_slice(),slot: 2)!=0x100000000: return false
+	if co_marked(rows: rows.as_slice(),slot: 1)!=0x100000000: return false
+	if co_update(edit rows: rows.as_mut_slice(),slot: 1,generation: 0xffffffff,alive: true,collider: true,pose: true,marked: false,matrix: false,seeds: 0)!=21: return false
+	if co_update(edit rows: rows.as_mut_slice(),slot: 1,generation: 0,alive: false,collider: false,pose: false,marked: false,matrix: false,seeds: 0)!=0: return false
+	if co_marked(rows: rows.as_slice(),slot: 1)!=0xffffffff: return false
+	if co_update(edit rows: rows.as_mut_slice(),slot: 1,generation: 0xffffffff,alive: true,collider: true,pose: true,marked: false,matrix: false,seeds: 0x8000)!=5: return false
+	if co_update(edit rows: rows.as_mut_slice(),slot: 1,generation: 0xffffffff,alive: false,collider: false,pose: false,marked: false,matrix: false,seeds: 0)!=0: return false
+	if co_marked(rows: rows.as_slice(),slot: 1)!=0x100000000: return false
+	if co_update(edit rows: rows.as_mut_slice(),slot: 1,generation: 0,alive: true,collider: true,pose: true,marked: true,matrix: false,seeds: 0x8000)!=21: return false
+	if co_update(edit rows: rows.as_mut_slice(),slot: 1,generation: 1,alive: true,collider: false,pose: true,marked: true,matrix: false,seeds: 0x8000)!=0: return false
+	return co_marked(rows: rows.as_slice(),slot: 1)==0x100000000 and co_marked(rows: rows.as_slice(),slot: 0)==0x100000000

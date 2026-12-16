@@ -15,13 +15,14 @@
       "co_seed",
       "co_refresh",
       "co_columns",
+      "co_marked",
       "co_dirty",
-      "co_derive",
+      "co_update",
       "co_publish",
       "co_seed",
       "co_seed"
     ],
-    "sha256": "da2bf4d418e30aeb0354fc15228785e4eebcf7d1754247e2b49b9df91d6d094b"
+    "sha256": "470af28b65fbbef393ba4205317243a714bc7503b60289312fb1605b2c51b1c4"
   },
   "src/near.rs": {
     "calls": [

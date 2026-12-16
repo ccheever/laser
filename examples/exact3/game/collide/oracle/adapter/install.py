@@ -137,11 +137,15 @@ p.write_text(t)
 p=src/'lib.rs'
 t=p.read_text().replace('if since == Some(now) {','let plan=port_ffi::co_refresh(since.is_some(),since==Some(now),seeds).unwrap();\n    if plan==0 {')
 t=t.replace('match since.filter(|_| !every)','match since.filter(|_| plan==1)')
-a=t.index('    let ours = match')
+t=t.replace('Vec<Option<Entity>>','Vec<port_ffi::CoOwner>').replace('read: Vec<Entity>', 'read: Vec<u64>')
+a=t.index('    if owners.len() <= index')
 b=t.index('        if w.remove::<Extent>',a)
-t=t[:a]+'''    let row=w.get::<WorldPose>(e).map(|p|*p);
-    let action=port_ffi::co_derive(collider.is_some(),row.is_some(),w.has::<Derived>(e),owners[index]==Some(e),w.has::<WorldMatrix>(e),seeds).unwrap();
-    owners[index]=(action&1!=0).then_some(e);
+t=t[:a]+'''    if owners.len()<=index { owners.resize(index+1,port_ffi::CoOwner::default()); }
+    let alive=w.alive(e);
+    let collider=alive.then(||w.get::<Collider>(e).map(|c|*c)).flatten();
+    let row=alive.then(||w.get::<WorldPose>(e).map(|p|*p)).flatten();
+    let action=port_ffi::co_update(owners,e.index,e.generation,alive,collider.is_some(),row.is_some(),
+        alive && w.has::<Derived>(e),alive && w.has::<WorldMatrix>(e),seeds).unwrap();
     if action&2!=0 {
 '''+t[b:]
 t=t.replace('        return;\n    };\n    owners[index] = Some(e);\n    if w.has::<WorldMatrix>(e) {','''    }
@@ -312,16 +316,18 @@ b=t.index('    match since.filter',a)
 t=t[:a]+'''    let columns=port_ffi::co_columns(plan,seeds,plan==1 && spatial::offsets(w)).unwrap();
 '''+t[b:]
 t=t.replace('if !has(seeds, Seed::DerivedOutsideSaved) {','if columns&1!=0 {',1).replace('if strays {','if columns&2!=0 {').replace('if !kept {','if columns&4!=0 {').replace('if spatial::offsets(w) && !has(seeds, Seed::OffsetUnread) {','if columns&8!=0 {')
+t=t.replace('if let Some(e) = owners.get(i as usize).copied().flatten() { read.push(e); }',
+    'if let Ok(g)=u32::try_from(port_ffi::co_marked(&owners,i).unwrap()) { read.push(((i as u64)<<32)|g as u64); }')
+t=t.replace('read.push(e)', 'read.push(((e.index as u64)<<32)|e.generation as u64)')
 a=t.index('    shared_sort_by_with(&mut read')
 b=t.index('        work.bump',a)
 t=t[:a]+'''    let mut lease=scratch.borrow_mut();
     let s=&mut *lease;
-    s.dirty.clear();
-    s.dirty.extend(read.iter().map(|e|((e.index as u64)<<32)|e.generation as u64));
     s.indices.resize(read.len(),0);
-    let n=port_ffi::co_dirty(&s.dirty,&mut s.indices).unwrap() as usize;
+    let n=port_ffi::co_dirty(&read,&mut s.indices).unwrap() as usize;
     for &i in &s.indices[..n] {
-        let e=read[i as usize];
+        let k=read[i as usize];
+        let e=Entity{index:(k>>32) as u32,generation:k as u32};
 '''+t[b:]
 t=t.replace('    (me.read, me.owners) = (read, owners);','    drop(lease);\n    (me.read, me.owners) = (read, owners);')
 t=t.replace('_seeds & (1 << _seed as u32) != 0','port_ffi::co_seed(_seeds,_seed as u32,false).unwrap()!=0')

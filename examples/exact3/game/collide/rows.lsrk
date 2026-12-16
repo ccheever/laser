@@ -1,0 +1,3 @@
+pub record CoOwner:
+	live: u32
+	generation: u32
