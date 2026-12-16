@@ -83,7 +83,7 @@ with (out / 'joined.lsrk').open('w') as stream, (out / 'locations').open('w') as
             declared[name] = path.relative_to(g)
         # On dc92ac9b an unresolved helper in a condition can compile as false.
         for code in s.splitlines():
-            for name in re.findall(r'\b((?:gc|gd|gs)_[A-Za-z0-9_]+)\s*\(', code.partition('//')[0]):
+            for name in re.findall(r'\b((?:gc|gd|gs|gm)_[A-Za-z0-9_]+)\s*\(', code.partition('//')[0]):
                 references[name] = path.relative_to(g)
         print(line, path.relative_to(g), file=locations)
         stream.write(s)

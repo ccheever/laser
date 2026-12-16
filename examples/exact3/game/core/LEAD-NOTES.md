@@ -2430,3 +2430,55 @@ A successful zero-byte restore leaves the Probe log intact. The
 closed set excludes Door, Follow and Stranger. They charge Pages
 and Follow clears a retained reader on restore. Do not select the
 zero-byte cases for those types.
+
+## Math interpolation and Store page access
+
+### Looks
+
+For src/looks.rs use [shared/lerp.lsrk](shared/lerp.lsrk) at the
+Lerp call in Track::sample. Keep gc_sampling_exact_track_fraction
+from motion/sampling.lsrk. Return the original value for fractions
+at or below zero and the original target at or above one. Otherwise
+pass gc_sampling_exact_track_ease once to the [operation for the
+registered type](../math/EXPORTS.md), even if easing rounds to an
+endpoint. Use gm_q_lerp for Quat and gm_pose_lerp for Pose. For a
+homogeneous array, copy the start into disjoint storage first and
+validate the shape before the gm_array_* call. See gc_track_case in
+shared/lerp_test.lsrk. Keep the validation of TrackValue and the
+separate path for user implementations. Test both precision modes.
+
+### Schema
+
+For src/engine.rs and tests/dense.rs keep table retention in Fetch.
+Import GsRowLoan from shared/loan.lsrk. Check gs_loan_contains before
+resolving a page. Use gs_loan_open then gs_loan_find on the presence
+words. A zero count means absence. A maximum count means a malformed
+mask or gap. Neither permits a typed view. For registered initialized
+byte payloads use shared/slot.lsrk. Keep Kind's drop and codec work.
+
+### World
+
+For src/world.rs and tests/dense/twins.rs prepare only ranges that
+passed gs_loan_find. Call gs_loan_write. On 1 obtain a private page
+first and then call gs_loan_publish. On 2 reuse it. Reject 0. Release
+the borrow on failure and unwind. Use 64 or 512 for the page width.
+
+### Frames
+
+For src/present/driver.rs, tests/gather.rs and tests/present_fixes.rs
+use shared/loan.lsrk for the actual read span, with one retained table.
+End each loan before advancing the cursor. Keep observer and scope
+checks around the query. Verify a missing first row and a later gap.
+
+### Reads
+
+Use shared/loan.lsrk to bound read-only spans. Do not retain a loan
+past the read scope or expose a mutable span from a shared table.
+
+### Saves
+
+For src/save.rs and src/staged.rs use gs_slot_claim and gs_slot_write
+from shared/slot.lsrk for detached initialized row bytes. Use gs_slot_read
+to validate a present row before installation. Use gs_slot_erase on
+rollback. Do not copy padding, destructors or native references into
+these pages. The typed Kind binding remains with Store.

@@ -2305,3 +2305,39 @@ require a distinct binding. No row changes status on publication.
 The joined build in core.2Y2vdDF3 passed on both targets with
 7,304/13,125 checks approved and 5,821 residual checks per target.
 The production Wasm module occupies 572,062 bytes.
+
+## Math interpolation and Store page providers on 3214567e
+
+[observed] The merged e8e8008207 contains Math's interpolation graph
+and Store's loans and initialized slots. oracle/providers.py compares
+all three copies with their owners before every build. The join
+includes the bodies once each. The two Store consumers are unchanged.
+The Math consumer adds a Core trace using motion/sampling.lsrk,
+including all five curves and both precision modes at the u32 carry.
+The test crosses a track start, distinguishes exact endpoints from
+normalized interiors and compares two colour channels and four
+quaternion words for each of 60 samples.
+
+[observed] All 360 observations from the original Track::at and
+Track::at_fraction matched on native and Wasm. The missing call
+and changed answer both failed. Four interpolation tests passed
+with 155/198 approvals. Three loan tests passed with 22/37 and
+four slot tests with 16/47. Each ran on all three native arms
+and Wasm. Their underlying implementation files remain unchanged.
+The new Core test links the owner's exact implementation. No
+mutation result is claimed here for the upstream files.
+
+This publishes the Lerp request for src/looks.rs with 1,222 lines.
+Open typed Store operations remain listed in NEEDS.md. Byte slots
+do not represent destructors or native references. No additional
+files are complete based on these checks.
+
+[observed] All 18 native reports matched the discovered source test
+names. Four same-count substitutions of a different name in the
+interpolation, loan, slot and instance reports were rejected. The
+first Rust trial used a missing Quat constructor. The K test passed
+an immutable slice for an output. Explicit Rust fields and a mutable
+K slice corrected the consumer. No provider changed.
+The joined build in core.F4fxNk9Z passed on both targets with
+7,379/13,254 checks approved and 5,875 residual checks per target.
+The production Wasm module occupies 572,062 bytes.

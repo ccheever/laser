@@ -66,7 +66,7 @@ present::shared fold body	callback	game/core/src/present.rs,game/core/tests/pres
 sim::Identity / provider metadata	payload	game/core/src/save.rs,game/core/src/save/adopt.rs,game/core/src/sim/types.rs	1277	open
 paged_index::Node<K> tickets	map	game/core/src/paged.rs,game/core/src/paged_index.rs,game/core/tests/miri.rs	1267	open
 authoring::Listing / Authored reflection	callback	game/core/src/authoring.rs,game/core/src/look_read.rs,game/core/src/look_rows.rs,game/core/src/save/adopt.rs	1224	open
-game/math::Lerp	callback	game/core/src/looks.rs	1222	open
+game/math::Lerp	callback	game/core/src/looks.rs	1222	published
 looks::TrackValue	callback	game/core/src/looks.rs	1222	open
 view::AnchorRevision	object	game/core/src/view.rs	1218	open
 publish::shape directory	map	game/core/src/authoring.rs,game/core/src/publish.rs	1169	open

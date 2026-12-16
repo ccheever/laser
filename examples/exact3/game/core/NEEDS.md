@@ -21,6 +21,8 @@ Expose typed key and value banks with reservation, batch edit, abort and spare s
 
 ## game/store · `Staged / Kind`
 
+[GsByteSlot](shared/slot.lsrk) now owns pages of initialized bytes.
+It cannot retain a value with references, padding or destructors.
 Extend save/staged.lsrk and save/column_codec.lsrk with detached typed row decode, single-value validation, rollback and installation. World already consumes the upcoming entity plan.
 
 3,359 lines across the following rows.
@@ -34,7 +36,8 @@ Extend save/staged.lsrk and save/column_codec.lsrk with detached typed row decod
 
 ## game/store · `Fetch / Query / Holds`
 
-Bind the query plan to live typed page loans with read-only scope, observer hooks and unwind-safe release. Preserve the dense visit order.
+[GsRowLoan](shared/loan.lsrk) now supplies page bounds, presence checks,
+writer preparation and publication for dense spans. Bind the query plan to live typed page loans with read-only scope, observer hooks and unwind-safe release. Preserve the dense visit order.
 
 2,799 lines across the following rows.
 
@@ -142,7 +145,9 @@ Generate fixed K game descriptors and operations for fields, tags, defaults, own
 
 ## game/math · `Lerp`
 
-Use the stable game/math mix and vector functions for built-in track types. Publish the exact entry points and type graph for closed K track dispatch.
+Fulfilled by the [Math provider](shared/lerp.lsrk). Core now checks the
+quaternion and channel composition against Track. Looks owns adoption
+in the generic sample path. No new Math operation is requested.
 
 1,222 lines across the following rows.
 

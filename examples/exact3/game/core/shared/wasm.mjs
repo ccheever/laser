@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 
 const name = process.argv[2]
-const tests = [...readFileSync(name + '_test.lsrk', 'utf8').matchAll(/^pub fn (test_gc_\w+)\(\) -> bool:/gm)]
+const tests = [...readFileSync(name + '_test.lsrk', 'utf8').matchAll(/^pub fn (test_\w+)\(\) -> bool:/gm)]
 assert.ok(tests.length)
 const { instance } = await WebAssembly.instantiate(readFileSync(name + '.wasm'))
 const k = instance.exports
@@ -218,4 +218,18 @@ if (name === 'capability') {
   assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 120)], values)
   console.log('Wasm matched', values.length, 'Rust capability observations')
+}
+
+if (name === 'lerp') {
+  const values = readFileSync(new URL('../oracle/base/lerp.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(Number)
+  assert.equal(values.length, 360)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 16, true)
+  view.setUint32(ret + 12, 360, true)
+  new Uint8Array(k.memory.buffer, ret + 16, 360 * 4).fill(0xff)
+  assert.equal(k.laser_gc_lerp_trace(ret + 8, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new Uint32Array(k.memory.buffer, ret + 16, 360)], values)
+  console.log('Wasm matched', values.length, 'Rust track observations')
 }

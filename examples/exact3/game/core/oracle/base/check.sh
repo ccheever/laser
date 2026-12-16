@@ -46,6 +46,7 @@ bash oracle/base/argwire.sh "$out"
 bash oracle/base/typed.sh "$out"
 bash oracle/base/instance.sh "$out"
 bash oracle/base/capability.sh "$out"
+bash oracle/base/lerp.sh "$out"
 bash oracle/base/compare.sh "$out"
 cat "$out/gc.lsrk" base/{roll_at,shared_tests,chance_tests,section_tests}.lsrk \
     oracle/base/blocks.lsrk > "$out/tests.lsrk"

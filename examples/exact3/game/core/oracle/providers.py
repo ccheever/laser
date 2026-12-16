@@ -1,4 +1,4 @@
-"""Verify Game Data and its flat prelude against the published providers."""
+"""Check vendored providers and the Game Data prelude against their owners."""
 from pathlib import Path
 import re
 import sys
@@ -44,3 +44,9 @@ check(current/'sip.lsrk', sip+b'\n')
 for name in ['text.lsrk', 'digest.lsrk']:
     check(current/name, (data/name).read_bytes())
 print('Joined Game Data text, digest and GDSip match game/data')
+
+for owner, names in [('math', ['lerp']), ('store', ['loan', 'slot'])]:
+    for name in names:
+        filename = name + '.lsrk'
+        check(g/'shared'/filename, (g.parent/owner/'shared'/filename).read_bytes())
+        print('shared/' + filename, 'matches game/' + owner)

@@ -340,3 +340,26 @@ order in this arena. Keep separate sorted indices for saving.
 The closed bodies use no EngineKey. Keep the Probe tick log with
 the game owner outside the checkpoint. A caller that can register
 other implementations must bind their effects separately.
+
+## Built-in track interpolation
+
+The [Math implementation](shared/lerp.lsrk) is vendored unchanged.
+Use one copy of its [public interface](../math/EXPORTS.md). GMV2, GMV3,
+GMQuat and GMPose are Math records. The entry points are gm_lerp,
+gm_channel, gm_colour, gm_v2_lerp, gm_v3_lerp, gm_q_lerp,
+gm_pose_lerp, gm_array_f32, gm_array_u8, gm_array_q and gm_array_pose.
+Input phase is already eased. A writable array holds the starting value.
+Keep its storage disjoint from the target.
+
+## Page access
+
+[Store](../store/EXPORTS.md) owns both providers. Copy the file you
+need once per module graph.
+
+- [loan.lsrk](shared/loan.lsrk) exports GsRowLoan, gs_loan_contains,
+  gs_loan_open, gs_loan_find, gs_loan_write and gs_loan_publish. Hold
+  the page across the loan. Confirm a contiguous range before use.
+- [slot.lsrk](shared/slot.lsrk) exports GsByteSlot, gs_slot_claim,
+  gs_slot_find, gs_slot_write, gs_slot_read, gs_slot_erase and
+  gs_slot_address. One byte arena owns initialized rows. Keep offsets
+  through growth and discard all descriptors before arena release.
