@@ -1,0 +1,7 @@
+// Exact input and encoded Plan SHA-256 from oracle/fixtures.tsv.
+// Supply a Web lowering operation returning the lowercase hex digest.
+fn cl_repro_llp1245(lower: fn(source: Slice[u8], mapped: bool, edit digest: Slice[u8]) -> bool) -> bool:
+  facets fuel
+  var digest: FixedArray[u8,64]=fixed_new()
+  if not lower(source: b"component App\n  state on = true\n  view\n    list listStyle=\"inset-grouped\"\n      section\n        header\n          if on\n            Count()\n          else\n            text \"off\"\n        row\n          text \"Row\"\n\ncomponent Count\n  state c = 0\n  view\n    text `on ${c}`\n", mapped: false, edit digest: digest.as_mut_slice()): return false
+  return digest.as_slice().eq_at(0,b"6cd7f4a14a84801e574a647fbe6af3ab918020533158b64ca0bfddf399abdeb8")
