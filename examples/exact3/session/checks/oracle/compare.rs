@@ -126,12 +126,15 @@ impl Rng {
 // of the canonical packet check. The caller validates sibling exhaustion.
 fn view(input: &str, t: &[u64], data: &[u8], pos: u64, key: &str, expected: &Body) -> u64 {
     use serde_json::Value;
-    let mut row = [0; 6];
+    let mut row = k::SesBody::default();
+    let mut links = [0; 2];
     assert!(
-        k::ses_checks_node(t, data, pos, &mut row).unwrap(),
+        k::ses_checks_node(t, data, pos, &mut row, &mut links).unwrap(),
         "{input:?}"
     );
-    let [tag, first, count, scale, span, next] = row;
+    let [span, next] = links;
+    let k::SesBody { tag, first, count, scale } = row;
+    let (first, count) = (u64::from(first), u64::from(count));
     let bytes = |a: u64, n: u64| &data[a as usize..(a + n) as usize];
     assert_eq!(
         bytes(span >> 32, span as u32 as u64),
@@ -140,13 +143,13 @@ fn view(input: &str, t: &[u64], data: &[u8], pos: u64, key: &str, expected: &Bod
     );
     match expected {
         Body::Scalar(Value::Null) => assert_eq!(tag, 0, "{input:?}"),
-        Body::Scalar(Value::Bool(v)) => assert_eq!(tag, 1 + u64::from(*v), "{input:?}"),
+        Body::Scalar(Value::Bool(v)) => assert_eq!(tag, 1 + u32::from(*v), "{input:?}"),
         Body::Scalar(Value::String(v)) => {
             assert_eq!(tag, 3, "{input:?}");
             assert_eq!(bytes(first, count), v.as_bytes(), "{input:?}");
         }
         Body::Number(v, e) => {
-            assert_eq!((tag, scale as i64), (4, *e), "{input:?}");
+            assert_eq!((tag, scale), (4, *e), "{input:?}");
             assert_eq!(bytes(first, count), v.as_bytes(), "{input:?}");
         }
         Body::Array(items) => {
@@ -227,7 +230,11 @@ fn main() {
             assert_eq!(view(&v, &t, &data, 7, "", b), 0, "{i}: {v:?}");
         } else {
             let mut message = [0; 4096];
-            let kind = k::ses_checks_error(got, &dst, &mut message).unwrap();
+            let mut stored = k::SesBodyError::default();
+            assert!(k::ses_checks_error(got, &dst, &mut message, &mut stored).unwrap());
+            assert_eq!(stored.error.message, 1, "{i}: {v:?}");
+            assert_eq!(stored.size as usize, want.len(), "{i}: {v:?}");
+            let kind = stored.error.tag;
             assert_eq!(kind as usize, tag, "error {i}: {v:?}");
             dst[..want.len()].fill(0);
             let n = k::ses_checks_display(kind, &message[..want.len()], &mut dst).unwrap();

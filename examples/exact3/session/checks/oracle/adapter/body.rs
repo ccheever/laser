@@ -37,9 +37,11 @@ impl Loan {
 
     fn error(&self, code: i64) -> (u32, Vec<u8>) {
         let mut bytes = vec![0; code as u32 as usize];
-        let tag = k::ses_checks_error(code, &self.dst, &mut bytes).unwrap();
-        assert_ne!(tag, 0);
-        (tag, bytes)
+        let mut stored = k::SesBodyError::default();
+        assert!(k::ses_checks_error(code, &self.dst, &mut bytes, &mut stored).unwrap());
+        assert_eq!(stored.error.message, 1);
+        bytes.truncate(stored.size as usize);
+        (stored.error.tag, bytes)
     }
 
     fn result(self, code: i64) -> Result<Option<Body>, Error> {
@@ -72,9 +74,12 @@ impl Loan {
 
     // Rust enum projection only. The tape determines child order and key identity.
     fn node(&self, pos: u64) -> (u64, Body, u64) {
-        let mut row = [0; 6];
-        assert!(k::ses_checks_node(&self.t, &self.data, pos, &mut row).unwrap());
-        let [tag, first, count, scale, key, next] = row;
+        let mut row = k::SesBody::default();
+        let mut links = [0; 2];
+        assert!(k::ses_checks_node(&self.t, &self.data, pos, &mut row, &mut links).unwrap());
+        let [key, next] = links;
+        let k::SesBody { tag, first, count, scale } = row;
+        let (first, count) = (u64::from(first), u64::from(count));
         let mut child = first;
         let members = (0..count).map(|_| {
             let (key, value, next) = self.node(child);
@@ -86,7 +91,7 @@ impl Loan {
             1 => Body::Scalar(Value::Bool(false)),
             2 => Body::Scalar(Value::Bool(true)),
             3 => Body::Scalar(Value::String(self.text(first, count))),
-            4 => Body::Number(self.text(first, count), scale as i64),
+            4 => Body::Number(self.text(first, count), scale),
             5 => Body::Array(members.map(|(_, value)| value).collect()),
             6 => Body::Object(
                 members

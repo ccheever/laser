@@ -26,6 +26,17 @@ the handle-to-payload borrow and release operations at the resident and
 driver boundary, and a way to request the next page when a log, trie,
 method or payload exceeds one u32 loan. Until then Rust holds the live
 engine values, lock and backing vectors.
+For request_json.rs the published SesBody views and SesBodyError
+storage are in use, including nested SesJsonError. The adapter receives
+the generated records directly. Please provide a paged body owner with
+a cursor spanning multiple tape, decoded byte and packet loans, and
+a reader for externally constructed Scalar(Value) trees. The current
+child, key, error and message offsets all address one u32 loan. A
+large Rust str also needs a tokenizer that resumes inside an escape,
+number or key. The public Body enum and static Unsupported text still
+require projection at the Rust boundary. A K driver can borrow the
+tape and keep the canonical packet without that round trip.
+
 The standalone adapter routes resident ticket and carrier presence at
 the two call sites in the scratch copy of lib.rs. Keep those arguments when
 joining future launch and driver overlays. The Rust tests remain untouched.
