@@ -281,7 +281,11 @@ fn expressions(n: usize, totals: &mut [usize]) {
 // CSS. The wire excludes temporary keyboard and local-region terms.
 fn owner(s: &str, bind: bool) -> Option<String> {
     let b = s.as_bytes();
+    let mut output=[0;512];
+    let built=k::ks_calc_build(b,if bind {3} else {4},true,&mut [0;512],&mut [0;2048],&mut output,&mut [0;256]).unwrap();
+    assert_ne!(built,u32::MAX as u64,"owner scratch {s}");
     if !k::ks_calc_owner(b, k::ks_calc_top(b).unwrap() != 0).unwrap() {
+        assert_eq!(built>>32,0,"owner candidate {s}");
         return None;
     }
     let mode = k::ks_calc_owner_mode(bind).unwrap();
@@ -289,11 +293,14 @@ fn owner(s: &str, bind: bool) -> Option<String> {
     let rc = k::ks_calc_parse(b, mode, true, true, &mut raw).unwrap();
     assert_ne!(rc, u32::MAX as u64, "owner capacity {s}");
     if rc >> 32 == 0 {
+        assert_eq!(built>>32,0,"owner refusal {s}");
         return None;
     }
     let mut tree = [0; 512];
     let mut work = [0; 2048];
     let n = k::ks_calc_simplify(&raw[..2 * (rc >> 32) as usize], &mut work, &mut tree).unwrap();
+    assert_eq!(built>>32,n as u64);
+    assert_eq!(&output[..n as usize*2], &tree[..n as usize*2],"owner tree {s}");
     let mut dst = [0; 2048];
     let size = k::ks_comparison_css(&tree[..2 * n as usize], &mut work, &mut dst).unwrap();
     Some(String::from_utf8(dst[..size as usize].to_vec()).unwrap())
@@ -387,6 +394,8 @@ fn declarations(n: usize, totals: &mut [usize]) {
             q::owner_decision(text, true),
             "owner decision {i}: {text:?}"
         );
+        let combined=k::ks_calc_owner_decision(text.as_bytes(),true,&mut [0;512]).unwrap();
+        assert_eq!(combined,decision,"combined owner decision {i}: {text:?}");
         totals[5] += usize::from(decision == 64);
         let rc = k::ks_calc_substitute(b, true, &[1, 1, 0, 0], &mut frames, &mut dst).unwrap();
         assert!(rc >> 32 <= 1, "substitute capacity {i}: {arg:?}");

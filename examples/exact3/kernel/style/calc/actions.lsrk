@@ -6,6 +6,8 @@ from "types.lsrk" import KsDimension, KsCalcState
 @export_abi
 fn ks_calc_build(s: Slice[u8],mode: u32,linked: bool,edit raw: Slice[u64],edit work: Slice[u64],edit dst: Slice[u64],edit levels: Slice[u32]) -> u64:
 	facets fuel
+	if mode==3 or mode==4:
+		if not ks_calc_owner(text: s,math: ks_calc_top(s)!=0): return 5
 	var grammar=mode
 	if mode==7: grammar=1
 	if mode==8: grammar=0
@@ -238,3 +240,16 @@ fn ks_calc_retire(edit a: Slice[u64],id: u64,slot: u32) -> u32:
 	if ks_calc_index(edit a:,op: 4,key: 0,id:,cursor: slot)!=slot: return 0
 	if ks_calc_index(edit a:,op: 5,key: 0,id: 0,cursor: 0)==1: return 2
 	return 1
+
+// Request the ordinary fallback scan before the optional typed
+// keyboard grammar. Preserve the refusal if that scan rejected.
+@export_abi
+fn ks_calc_owner_decision(s: Slice[u8],linked: bool,edit raw: Slice[u64]) -> u32:
+	facets fuel
+	let fallback=ks_calc_fallback(s:,linked:)
+	if fallback!=0: return fallback
+	if not ks_calc_owner(text: s,math: ks_calc_top(s)!=0): return 0
+	let read=ks_calc_parse(s:,mode: ks_calc_owner_mode(true),limited: true,linked:,edit tree: raw)
+	if read==0xffffffff: return 0xffffffff
+	if (read>>32)!=0: return 64
+	return 0

@@ -150,3 +150,17 @@ fn test_ks_actions_table() -> bool:
 	if ks_calc_retire(edit a: a.as_mut_slice(),id: 2,slot: 2)!=2: return false
 	if ks_calc_publish(edit a: a.as_mut_slice(),hash: 4,last: 0x1fffffff,wide: false)!=0: return false
 	return ks_calc_publish(edit a: a.as_mut_slice(),hash: 4,last: 0x1ffffffe,wide: false)!=0
+
+@export_abi
+fn test_ks_actions_owner() -> bool:
+	facets fuel
+	var raw: FixedArray[u64,128]=fixed_new()
+	let s=b"calc(2px + var(--exact-keyboard-inset-bottom))"
+	if ks_calc_owner_decision(s:,linked: true,edit raw: raw.as_mut_slice())!=64: return false
+	if ks_calc_owner_decision(s:,linked: false,edit raw: raw.as_mut_slice().take_mut(0))!=0xffffffff: return false
+	if ks_calc_owner_decision(s: b"calc(2px)",linked: true,edit raw: raw.as_mut_slice())!=0: return false
+	if ks_calc_owner_decision(s: b"env(titlebar-area-x, 0px)",linked: true,edit raw: raw.as_mut_slice())!=64: return false
+	if ks_calc_owner_decision(s: b"env(titlebar-area-x, 2em)",linked: true,edit raw: raw.as_mut_slice())!=17: return false
+	if ks_actions_parse(s: b"calc(2px)",mode: 3,cap: 0)!=5: return false
+	if ks_actions_parse(s: b"calc(2px)",mode: 4,cap: 0)!=5: return false
+	return (ks_actions_parse(s:,mode: 3,cap: 0)>>32)!=0

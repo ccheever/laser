@@ -5,7 +5,7 @@ pub(crate) fn is_env(text: &str) -> bool {
     laser_style::ks_calc_top(text.as_bytes()).unwrap() == 9
 }
 
-fn why_code(code: u32) -> Refused {
+pub(super) fn why_code(code: u32) -> Refused {
     use refusal::*;
     use EnvRefusal::*;
     let reasons = [
