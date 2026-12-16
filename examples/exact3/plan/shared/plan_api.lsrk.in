@@ -1,0 +1,122 @@
+// The public entry points of shared/plan.lsrk, written here. publish.py
+// adds every production function, constant and group record they reach.
+//
+// An opened plan lends from the caller's encoded bytes (data): its rows,
+// its string spans and the header's strings. The caller owns view, spans,
+// tables and cells, and an owned byte arena that holds strings an edit
+// adds. An edit copies the table it changes into cells first, so a plan
+// stays lent until it is edited and only the edited tables are copied.
+
+// Plan::decode (mode 0), decode_terminal (1) or decode_snapshot (2, with
+// the snapshot entry's name). Every table is admitted. On PLAN_OK, view
+// holds the header and the spans of the code and bytes pools in data.
+// scratch is validation workspace: a PLAN_CAPACITY refusal whose x is
+// above its y asks for x words (y is scratch.len); retry with that many.
+pub fn plan_open(data: Slice[u8], mode: u32, entry: Slice[u8], edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit scratch: Slice[u32]) -> PlanError:
+	facets no_gc, fuel
+	return plan_decode_admitted(data:, admitted: plan_schema_all_mask(), mode:, entry:, lent: true, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)
+
+// The string pool of an opened plan, as the edits below extend it.
+pub fn plan_pool(spans: Arena[PlanText]) -> PlanStrings:
+	facets no_gc
+	let n=spans.len
+	return PlanStrings(id: 1, epoch: 0, pooled: n, count: n)
+
+// Plan::str: the span of string id. A lent span indexes data, another
+// owned (read it with plan_text_byte or plan_strings_copy). An absent id
+// is an empty span.
+pub fn plan_str(spans: Arena[PlanText], id: u32) -> PlanText:
+	facets no_gc
+	if id>=spans.len: return PlanText(offset: 0, len: 0, lent: true)
+	return spans.at(id)
+
+// Plan::add_hatch: intern word and append a hatches row. Refuses a
+// platforms value above u16.
+pub fn plan_edit_add_hatch(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data, word: Slice[u8], platforms: u32) -> bool:
+	facets no_gc, fuel
+	if PLAN_TABLE_HATCHES>=tables.len: return false
+	var t=tables.at(PLAN_TABLE_HATCHES)
+	if not plan_add_hatch(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data:, word:, platforms:): return false
+	tables[PLAN_TABLE_HATCHES]=t
+	return true
+
+// Plan::add_view. binds are the UTF-8 bindings back to back with their
+// cumulative end offsets in ends; scratch holds them joined by spaces.
+pub fn plan_edit_add_view(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data, tag, extension, package: Slice[u8], displayed: bool, binds: Slice[u8], ends: Slice[u32], agent: Slice[u8], edit scratch: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if PLAN_TABLE_VIEWS>=tables.len: return false
+	var t=tables.at(PLAN_TABLE_VIEWS)
+	if not plan_add_view(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data:, tag:, extension:, package:, displayed:, binds:, ends:, agent:, edit scratch:): return false
+	tables[PLAN_TABLE_VIEWS]=t
+	return true
+
+// Plan::set_module_substitute: intern json as module row i's substitute.
+// Refuses a row that does not exist (Rust panics).
+pub fn plan_edit_module_substitute(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data: Slice[u8], i: u64, json: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if PLAN_TABLE_MODULES>=tables.len: return false
+	var t=tables.at(PLAN_TABLE_MODULES)
+	if not plan_rows_materialize(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_MODULES, limit: PLAN_NONE): return false
+	if not plan_set_module_substitute(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data:, i:, json:): return false
+	tables[PLAN_TABLE_MODULES]=t
+	return true
+
+// Plan::set_tool_face: intern json as tool row i's face. Refuses a row
+// that does not exist (Rust panics).
+pub fn plan_edit_tool_face(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit pool: PlanStrings, edit spans: Arena[PlanText], edit owned: Arena[u8], data: Slice[u8], i: u64, json: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if PLAN_TABLE_TOOLS>=tables.len: return false
+	var t=tables.at(PLAN_TABLE_TOOLS)
+	if not plan_rows_materialize(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_TOOLS, limit: PLAN_NONE): return false
+	if not plan_set_tool_face(edit t:, edit cells:, edit pool:, edit spans:, edit owned:, data:, i:, json:): return false
+	tables[PLAN_TABLE_TOOLS]=t
+	return true
+
+fn plan_shared_append(edit dst: Arena[u8], src: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<src.len:
+		if not dst.push(src[i]): return false
+	return true
+
+fn plan_shared_append_owned(edit dst: Arena[u8], src: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<src.len:
+		if not dst.push(src.at(i)): return false
+	return true
+
+fn plan_shared_flatten(spans: Arena[PlanText], base: u32, edit flat: Arena[PlanText]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<spans.len:
+		var s=spans.at(i)
+		if not s.lent:
+			if s.offset>PLAN_NONE-base: return false
+			s.offset+=base
+			s.lent=true
+		if not flat.push(s): return false
+	return true
+
+// One text for every string: data, then owned. Lent spans keep their
+// offsets; owned spans move past data.
+fn plan_shared_gather(spans: Arena[PlanText], owned: Arena[u8], data: Slice[u8], edit text: Arena[u8], edit flat: Arena[PlanText]) -> bool:
+	facets no_gc, fuel
+	if not plan_shared_append(edit dst: text, src: data): return false
+	if not plan_shared_append_owned(edit dst: text, src: owned): return false
+	return plan_shared_flatten(spans:, base: data.len, edit flat:)
+
+// Plan::validate of an opened or edited plan. bytes and code are the
+// pools view names in data.
+pub fn plan_admit(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], owned: Arena[u8], data, bytes, code: Slice[u8], edit scratch: Slice[u32]) -> PlanError:
+	facets no_gc, fuel
+	var text: Arena[u8]=arena_new(0)
+	var flat: Arena[PlanText]=arena_new(0)
+	if not plan_shared_gather(spans:, owned:, data:, edit text:, edit flat:): return plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
+	return plan_validate_admitted(header:, tables:, cells:, data:, spans: flat, text: text.as_slice(), bytes:, code:, admitted: plan_schema_all_mask(), edit scratch:)
+
+// Plan::encode of an opened or edited plan: its canonical bytes are
+// appended to dst. A refusal leaves dst's earlier bytes unchanged.
+pub fn plan_save(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], owned: Arena[u8], data, bytes, code: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var text: Arena[u8]=arena_new(0)
+	var flat: Arena[PlanText]=arena_new(0)
+	if not plan_shared_gather(spans:, owned:, data:, edit text:, edit flat:): return false
+	return plan_encode(header:, tables:, cells:, data:, spans: flat, text: text.as_slice(), bytes:, code:, edit dst:)

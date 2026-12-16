@@ -28,6 +28,38 @@ mod jobs_audit {
     }
 
     #[test]
+    fn accepted_root_moves() {
+        let (mut j, n) = sample();
+        let counts=&mut j.state.patched_above;
+        for _ in 0..2 {
+            *counts.get_or_insert_with(n, || 0) += 1;
+        }
+        assert!(counts.contains_key(&n));
+        assert_eq!(counts.pop(),Some(2));
+        assert_eq!(counts.pop(),None);
+        let roots=&mut j.state.accepted_roots;
+        let zero=(SpaceId(0),Solver::Block,FragmentId(0));
+        let replacement=(SpaceId(9),Solver::Grid,FragmentId(27));
+        assert_eq!(roots.insert(n,zero),None);
+        assert!(roots.contains_key(&n),"accepted root missing");
+        assert!(!roots.contains_key(&NodeKey{generation:n.generation+1,..n}));
+        assert_eq!(roots.insert(n,replacement),Some(zero));
+        assert_eq!(roots.remove(&n),Some(replacement));
+        assert_eq!(roots.pop(),None);
+        assert_eq!(roots.insert(n,zero),None);
+        assert_eq!(roots.pop(),Some(zero));
+    }
+
+    #[test]
+    fn frame_loan() {
+        let (mut j,n)=sample();
+        j.start(n, Default::default(), Solver::Block).unwrap();
+        let mut budget=Budget::new(1);
+        assert!(matches!(j.state.step_frame(&j.tree,&mut budget),FrameStep::Continue));
+        assert_eq!((budget.remaining,budget.spent),(0,1));
+    }
+
+    #[test]
     fn credit_and_exhaustion() {
         let c = LayoutCheckpoints::default();
         let mut b = Budget::new(4);
@@ -148,6 +180,8 @@ mod jobs_audit {
             ..Default::default()
         });
         j.state.bookmarks.keep(&j.state.arena, n, id, 1);
+        j.state.bookmarks.get_mut(&n).unwrap().changed(9,3);
+        for child in [usize::MAX,7,3,7,0] {j.state.bookmarks.overlay(&n,child);}
         let mut cold = ColdContext::new(
             &mut j.state.leaf_memos,
             None,
@@ -161,7 +195,8 @@ mod jobs_audit {
             Some(&j.state.bookmarks),
             Some(&mut work.cold_obs),
         );
-        assert!(cold.bookmark_dirty(n, id).is_some());
+        assert_eq!(cold.bookmark_dirty(n,id),Some((9,3)),"matched bookmark required");
+        assert_eq!(cold.bookmark_overlays(n,id).unwrap().iter().copied().collect::<Vec<_>>(),[0,3,7,usize::MAX]);
         assert!(cold.bookmark_overlays(n, FragmentId(id.0 + 1)).is_none());
         assert_eq!(cold.alloc_serial(), 1);
         let ctx = StepContext {

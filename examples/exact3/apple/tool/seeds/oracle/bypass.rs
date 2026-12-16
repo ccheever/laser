@@ -8,6 +8,12 @@ fn main() {
         .unwrap();
     let reg = registry();
     assert_eq!(reg.schema_version, 1);
+    let names = ["é", "aa", "ab", "", "é", "aaa", "a", "a"];
+    assert!(seed_patches::names::paged(Some("é"), names.len(), |i| names[i], 1).0);
+    assert_eq!(
+        seed_patches::names::paged(None, names.len(), |i| names[i], 1).1,
+        names.into_iter().collect()
+    );
     assert!(reg.contains_seed("head-drops-title"));
     assert!(reg.files().contains("Head.swift"));
     let patched = reg

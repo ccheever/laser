@@ -126,13 +126,21 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
   Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
-The root harness, benchmarks and integration drivers have 1,561 lines
-under oracle/ plus 319 in oracle/adapter/ including its probes.
-The parser adds 1,495 lines in parse/oracle/ plus 350 lines in
-parse/oracle/adapter/. Catalog has 1,193 lines of harness
-and 276 lines of adapter. Fix adds 2,903 harness lines and 1,089 adapter
-lines. Admission adds 3,826 harness lines and 1,128 adapter lines.
-Release adds 3,034 harness lines and 840 adapter lines. The module
+The following counts include the harness, benchmarks and integration
+drivers under each oracle directory. The adapter column counts handwritten
+Rust in its adapter subdirectory, including probes.
+
+| Directory | Harness lines | Adapter lines |
+|---|---:|---:|
+| Root | 1,604 | 319 |
+| parse | 1,495 | 350 |
+| catalog | 1,193 | 276 |
+| fix | 2,903 | 1,089 |
+| admission | 4,710 | 1,371 |
+| release | 4,568 | 1,288 |
+| Shared tests and driver | 540 | 0 |
+
+The module
 schema provider supplies another 313 lines of borrowed adapter code.
 The delivery provider supplies 78 lines for the typed site loan.
 These counts exclude generated bindings and

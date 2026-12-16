@@ -73,6 +73,13 @@ fn main() {
         }
         data[3]=rule as u32;
         data[4]=la_tree_classify(bytes).unwrap();
+        let mut state=[0;2];
+        for part in bytes.chunks(16384){
+            match la_tree_class_page(&mut state,part).unwrap(){
+                1=>(), 2=>break, _=>panic!("{}",check())
+            }
+        }
+        assert_eq!((state[1]<<32)|state[0],la_tree_classify_stored(bytes).unwrap(),"{}",check());
         assert_eq!(la_tree_classify_stored(bytes).unwrap() as u32,data[4],"{}",check());
         let refusal=style.layout_refusal(s,&ts);
         let tag=match refusal{None=>0,Some(LayoutRefusal::UnsupportedWritingMode)=>1,_=>panic!("{}",check())};

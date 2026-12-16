@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-trie.lsrk	8	1	i<2 and field>65535	false	refused	2	if i<2 and field>65535: r.error=6
-trie.lsrk	8	1	and	or	refused	1	if i<2 and field>65535: r.error=6
-trie.lsrk	8	1	>	>=	refused	3	if i<2 and field>65535: r.error=6
-trie.lsrk	20	1	kind>1 or index.len%2!=0 or data.len%4!=0	false	refused	1	if kind>1 or index.len%2!=0 or data.len%4!=0: r.error=6
+trie.lsrk	8	1	i<2 and field>65535	false	refused	1	if i<2 and field>65535: r.error=6
+trie.lsrk	8	1	and	or	refused	3	if i<2 and field>65535: r.error=6
+trie.lsrk	8	1	>	>=	refused	1	if i<2 and field>65535: r.error=6
+trie.lsrk	20	1	kind>1 or index.len%2!=0 or data.len%4!=0	false	refused	2	if kind>1 or index.len%2!=0 or data.len%4!=0: r.error=6
 trie.lsrk	72	1	true	false	refused	2	let root=jc_trie(b:, edit r:, collation: true)
-trie.lsrk	82	1	false	true	refused	1	let scalars=jc_bytes(b:, edit r:, text: false)
+trie.lsrk	82	1	false	true	refused	2	let scalars=jc_bytes(b:, edit r:, text: false)
 trie.lsrk	101	1	not	(removed)	refused	1	if not t.valid: return false
 trie.lsrk	103	1	t.small	true	refused	2	if t.small: count=64
-trie.lsrk	106	1	index.len/2<count	false	refused	2	if index.len/2<count: return false
-trie.lsrk	108	1	false	true	refused	1	if jc_u16(b:, s: index, i:)+64>data.len/4: return false
-trie.lsrk	112	1	<	<=	refused	2	if cp<768: return 0
-trie.lsrk	114	1	(v&0x3ffffe00)==0xd800	true	refused	1	if (v&0x3ffffe00)==0xd800: return v&255
-trie.lsrk	121	1	stop-start>chars.len-n	true	refused	2	if stop-start>chars.len-n: return false
-trie.lsrk	139	1	true	false	refused	4	return true
+trie.lsrk	106	1	index.len/2<count	false	refused	1	if index.len/2<count: return false
+trie.lsrk	108	1	false	true	refused	3	if jc_u16(b:, s: index, i:)+64>data.len/4: return false
+trie.lsrk	112	1	<	<=	refused	1	if cp<768: return 0
+trie.lsrk	114	1	(v&0x3ffffe00)==0xd800	true	refused	2	if (v&0x3ffffe00)==0xd800: return v&255
+trie.lsrk	121	1	stop-start>chars.len-n	true	refused	1	if stop-start>chars.len-n: return false
+trie.lsrk	139	1	true	false	refused	2	return true
 trie.lsrk	152	1	<	<=	refused	1	if c>=44032 and c<55204:
-trie.lsrk	152	1	>=	>	refused	1	if c>=44032 and c<55204:
-trie.lsrk	152	1	c>=44032 and c<55204	true	refused	1	if c>=44032 and c<55204:
-trie.lsrk	153	1	chars.len-n<3	false	refused	2	if chars.len-n<3: return 4294967295
+trie.lsrk	152	1	>=	>	refused	4	if c>=44032 and c<55204:
+trie.lsrk	152	1	c>=44032 and c<55204	true	refused	2	if c>=44032 and c<55204:
+trie.lsrk	153	1	chars.len-n<3	false	refused	1	if chars.len-n<3: return 4294967295
 trie.lsrk	153	1	chars.len-n<3	true	refused	1	if chars.len-n<3: return 4294967295
 trie.lsrk	158	1	!=	==	refused	1	if syllable%28!=0:
-trie.lsrk	162	1	(v&0xffffff00)==0xd900	true	refused	1	if (v&0xffffff00)==0xd900:
+trie.lsrk	162	1	(v&0xffffff00)==0xd900	true	refused	2	if (v&0xffffff00)==0xd900:
 trie.lsrk	163	1	chars.len-n<2	true	refused	1	if chars.len-n<2: return 4294967295
-trie.lsrk	164	1	c==832 or c==833	false	refused	1	if c==832 or c==833: chars[n]=c-64
+trie.lsrk	164	1	c==832 or c==833	false	refused	2	if c==832 or c==833: chars[n]=c-64
 trie.lsrk	166	1	c==836	true	refused	1	if c==836:
 trie.lsrk	166	1	c==836	false	refused	1	if c==836:
 trie.lsrk	170	1	==	!=	refused	1	if c==3955 or c==3957 or c==3969:
 trie.lsrk	197	1	start+count>wide.len/3 or count>chars.len-n	false	refused	1	if start+count>wide.len/3 or count>chars.len-n: return 4294967295
-trie.lsrk	219	1	rank<last	false	refused	2	if rank<last:
+trie.lsrk	219	1	rank<last	false	refused	3	if rank<last:
 trie.lsrk	221	1	<	<=	refused	1	while stop<n and stop-start<=16:
-trie.lsrk	222	1	==	!=	refused	3	if jc_ccc(b:, t: d.nfd, cp: chars[stop])==0: break
-trie.lsrk	226	1	==	!=	refused	2	if jc_ccc(b:, t: d.nfd, cp: chars[stop])==0: break
+trie.lsrk	222	1	==	!=	refused	2	if jc_ccc(b:, t: d.nfd, cp: chars[stop])==0: break
+trie.lsrk	226	1	==	!=	refused	1	if jc_ccc(b:, t: d.nfd, cp: chars[stop])==0: break
 trie.lsrk	233	1	jc_ccc(b:, t: d.nfd, cp: chars[j-1])<=rank	true	refused	2	if jc_ccc(b:, t: d.nfd, cp: chars[j-1])<=rank: break
-trie.lsrk	247	1	==	!=	refused	1	if k==1 or k==2 or k==3:
-trie.lsrk	247	1	or	and	refused	2	if k==1 or k==2 or k==3:
-trie.lsrk	247	1	==	!=	refused	1	if k==1 or k==2 or k==3:
 trie.lsrk	247	1	==	!=	refused	2	if k==1 or k==2 or k==3:
-trie.lsrk	251	1	false	true	refused	2	let value=jc_var(b:, edit r:, wide: false)
-trie.lsrk	252	1	k==7	true	refused	2	if k==7: return r.error==0
-trie.lsrk	252	1	k==7	false	refused	2	if k==7: return r.error==0
-trie.lsrk	254	1	false	true	refused	3	if k!=0 and first.len%2!=0: return false
+trie.lsrk	247	1	or	and	refused	1	if k==1 or k==2 or k==3:
+trie.lsrk	247	1	==	!=	refused	2	if k==1 or k==2 or k==3:
+trie.lsrk	247	1	==	!=	refused	2	if k==1 or k==2 or k==3:
+trie.lsrk	251	1	false	true	refused	1	let value=jc_var(b:, edit r:, wide: false)
+trie.lsrk	252	1	k==7	true	refused	1	if k==7: return r.error==0
+trie.lsrk	252	1	k==7	false	refused	1	if k==7: return r.error==0
+trie.lsrk	254	1	false	true	refused	1	if k!=0 and first.len%2!=0: return false

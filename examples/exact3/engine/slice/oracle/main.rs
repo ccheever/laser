@@ -69,4 +69,25 @@ fn main() {
             bytes(failures.join("").as_bytes())
         );
     }
+
+    let indices = [9, 10, 99, 100];
+    let report = exact_engine_slice::Report(
+        (1..=100)
+            .map(|i| Outcome {
+                name: "step".into(),
+                awaits: "a.rs:1".into(),
+                fails: "x".into(),
+                holds: !indices.contains(&i),
+                failed: vec![],
+            })
+            .collect(),
+    );
+    let failures = report.failures();
+    assert_eq!(failures.len(), indices.len());
+    for (index, expected) in indices.into_iter().zip(failures) {
+        println!(
+            "pub fn test_slice_index_{index}() -> bool:\n\tfacets no_gc, fuel\n\tvar dst: FixedArray[u8, 128]=fixed_new()\n\tlet want={}\n\tlet n=slice_message(holds: false, name: b\"step\", awaits: b\"a.rs:1\", fails: b\"x\", pairs: b\"\", index: {index}, edit dst: dst.as_mut_slice())\n\treturn n==as_i64(want.len) and base_compare(a: dst.as_slice().take(want.len), b: want)==0",
+            bytes(expected.as_bytes())
+        );
+    }
 }
