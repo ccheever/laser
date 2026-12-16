@@ -160,15 +160,15 @@ def extras():
 
 def main():
     mode=sys.argv[1] if len(sys.argv)>1 else 'all'
-    if mode not in ('all','adapted','report','latest','isolated','extra','differential','harvest','build','bridge','bench','replay','audit','faults','vectors',
+    if mode not in ('all','adapted','report','latest','isolated','extra','differential','harvest','build','bridge','bench','replay','audit','audit-fast','faults','vectors',
                     'integrate','contacts','schedule-tests','body-tests','trace'):
         raise SystemExit('Unknown check '+mode)
     if mode=='isolated':return run_stages(['contacts','schedule-tests','body-tests','trace'])
     if mode=='extra':return extras()
-    if mode not in ('build','audit','replay','faults') and not os.environ.get('RUST_TREE'):
+    if mode not in ('build','audit','audit-fast','replay','faults') and not os.environ.get('RUST_TREE'):
         raise SystemExit('Set RUST_TREE to the pinned Rust checkout')
     from snapshot import snapshots,game_snapshot
-    if mode!='audit' or Path('../../../base/snapshot').is_dir():
+    if mode not in ('audit','audit-fast') or Path('../../../base/snapshot').is_dir():
         e['base_snapshots']=snapshots()
         e['game_snapshot']=game_snapshot()
     if mode=='report':
@@ -191,9 +191,12 @@ def main():
     # They do not count toward the comparison with valid Rust calls.
     boundary=list(map(json.loads,Path('oracle/transport.jsonl').read_text().splitlines()))
     e['modules']=write_graph(s,code)
-    if mode in ('audit','replay','faults'):
+    if mode in ('audit','audit-fast','replay','faults'):
         primary,alternate=expected(list(map(json.loads,path.read_text().splitlines())),False)
         fixtures=primary+alternate
+    if mode=='audit-fast':
+        from fast import fast
+        return fast(code,fixtures+boundary,s,run,laser,os.environ['P2_FILE'])
     if sys.argv[1:]==['audit']:
         from audit import compare
         (s/'p2.lsrk').write_text(code)
