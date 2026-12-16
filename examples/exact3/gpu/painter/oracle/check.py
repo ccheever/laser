@@ -197,8 +197,15 @@ exgl.check(s,r,target,run,test,e,laser)
 engine.check(s,r,target,run,test,e,laser)
 copies.check(s,r,target,run,test,e,laser)
 driver.check(s,r,target,run,test,e,laser)
+import sweep_hashes
+e['mutation_sweeps']=sweep_hashes.verify()
 import extended
 extended.check(s,r,target,run,test,e,laser,math_deps)
+if platform.system()=='Linux' and shutil.which('vulkaninfo'):
+    info=subprocess.run(['vulkaninfo','--summary'],capture_output=True,text=True)
+    e['vulkan']=dict(exit=info.returncode,devices=[
+        line.strip() for line in info.stdout.splitlines()
+        if line.strip().startswith(('deviceType','deviceName','driverInfo','apiVersion'))])
 adapter.integrate(s,r,run,e)
 extended.verify_adapter(s,r,target,run,e)
 frames.compare(s,r,target,run,e)
