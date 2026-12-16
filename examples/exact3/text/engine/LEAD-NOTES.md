@@ -1,9 +1,10 @@
 # Text engine integration
 
 The frozen interface and join order are in [PLAN.md](PLAN.md).
-Core and flow remain with the lead. The other seven groups are open and ready
-for assignment. Each already has its own directory, tests, coverage
-and adapters from the first integration. Continue that work in place.
+The lead owns core, shared modules and integration. Each group lane
+owns its directory, coverage and evidence. Run the group checks in
+scratch. Flow has a separate lane. Bidi reports all three source rows
+complete at rung 3. Shipping Rust remains in use.
 [GROUPS.tsv](GROUPS.tsv) controls assignment. The 37 paths are disjoint.
 A row under needs lists dependencies. All groups can start now.
 See [BLOCKERS.md](BLOCKERS.md) for the remaining host operations.
@@ -12,8 +13,7 @@ The original 78 declarations and the new sibling layouts are frozen.
 On 3214567e all 78 records pass as arguments, editable values,
 results and numeric row loans. Import each returned type and all
 nested types explicitly in the consumer. The [recipe](PLAN.md#shared-data-and-linkage)
-lists the remaining restrictions. No group has requested a type change
-through the merge at aa4e82d684. Keep the sibling filenames
+lists the remaining restrictions. Keep the sibling filenames
 when staging a caller. Direct parent imports are refused. The linked
 program keeps arena functions internal to each invocation.
 The line totals in SEAMS.tsv are the initial dependency footprint.
@@ -38,6 +38,29 @@ box and atomic payloads in the producer until the last borrower retires.
 Bidi supplies the edge control sequence as UTF-8 to TeItemsOwner.append
 with virtual_edge set. The virtual sequence has a zero-width source
 range. No shared layout change is needed.
+
+## Replies for the merge at 9103dc16d5
+
+* [Flow](flow/NOTES.md) requested ItemKind coverage. The
+  [joint probe](oracle/call_probe.rs) calls glyphless_interval on Tab,
+  four more kinds and the cell-to-item projection. It also replaces
+  the public edge list with one containing the maximum native key.
+* Source endpoints are independent. A collapsed mapping of 100..3
+  must survive exactly. Keep the explicit row construction in the
+  flow owners for reversed pairs. The current shared constructors
+  require ordered ranges. A separate constructor for mapped endpoints
+  can keep their byte bounds and preserve callers that rely on
+  rejection. No shared signature changes in this merge.
+* [Layout requests](NEEDS.md#flow-and-layout) cover borrowed views,
+  exact authored percentages, public edits and segmented positions.
+* [Bidi](bidi/NOTES.md) requested physical line counts. The lead counts
+  newline bytes for all 37 rows, including the three bidi counts of
+  1,014, 171 and 697. Group tables written by older runners can still
+  include the final empty field. Please use physical counts on refresh.
+  The staged direction and CSS bindings each retain their own release
+  path. The [token probe](oracle/token_probe.rs) checks the incremental
+  token API independently of the new CSS path.
+
 ## Import by group
 
 The paths below identify consumers. A published interface can still
@@ -54,15 +77,11 @@ need a caller migration. Only coverage.csv establishes a completed row.
 
 ### flow
 
-The integrated item builder now sends both NodeKey words to
-`te_inline_update` for each edge. That function consumes a fresh
-editable loan. Its backing row is private to flow. Downstream groups
-continue to use the same TeItem, TeCell and shared edge layouts.
-No new shared field or change to a tag is needed. For readers of
-public edge vectors, the [borrowed edge cursor](flow/edges.lsrk)
-keeps a new query per borrow. Use te_edge_begin and te_edge_step
-with the live count and only supply kind and paint in phase 3.
-The earlier arena API in flow/views.lsrk still handles owned rows.
+TeItemsOwner keeps the inline stack across calls. The lead keeps a
+separate [borrowed stack replay](queries.json). Public edge queries use
+the group's compact keys when possible. A [full-width cursor](core/edges.lsrk)
+handles wide offsets and the open and resume queries. Supply the
+current edge count per borrow and read kind and paint only in phase 3.
 
 * Import [shared/flow.lsrk](shared/flow.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_slot for the existing Cell projection, te_slots_append and te_slots_at for the ordered cell store, and te_slot_scalar, te_slot_place and te_slot_outside for predicates. The paint end walk now reads by K request, keeps a TeEndCursor and calls te_end_tick and te_end_finish in paint/ends.lsrk. This removes the host trim restoration and phase machine from lines/paint/ends.rs.
 * Import [shared/columns.lsrk](shared/columns.lsrk) for `src/items.rs`, `src/whitespace.rs`. Use te_column_push to store complete cell ranges and styles, te_column_find for the byte lower bound and te_column_change to replace the projected source and style. The arena owns a dense projection. The compact optional layout remains a caller decision.

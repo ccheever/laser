@@ -585,3 +585,30 @@ The four standalone commands in scripts/check.mjs returned 0.
 Budgets passed all seven categories, all 22 caps tests passed,
 issue format passed and ref-check counted 337 LLP documents and
 2,289 references in 58,303 files with no errors or unchecked references.
+
+### Final repository retries after integration
+
+The first retry passed budgets, all 22 caps tests and issue format,
+then timed out.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+The last aggregate retry passed budgets but ran out of time earlier.
+
+```text
+caps tests: spawnSync node ETIMEDOUT
+issues: spawnSync node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.06s.
+```
+
+The reference check then passed on the merged tree.
+
+```text
+ref-check: ok — 337 LLP docs, 2305 refs in 60882 files, 0 errors, 0 unchecked
+```

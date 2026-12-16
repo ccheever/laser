@@ -12,3 +12,28 @@ rows.lsrk	116	w.err!=0	false	quote after a recorded error: the sticky w.err is r
 rows.lsrk	116	false	true	quote's result after a recorded error never changes an export answer because the sticky w.err is returned.
 rows.lsrk	118	<	<=	base_quote returns -1 or the quoted length, which is at least 2 (the two quote marks), so n==0 never occurs.
 rows.lsrk	118	0	1	base_quote returns -1 or at least 2, so n<0 and n<1 select the same results.
+enforce.lsrk	61	0	1	The only caller ignores this result (let _=); the sticky w.err carries any refusal to the export.
+runtime.lsrk	153	==	!=	The only caller ignores this result (let _=); the sticky w.err carries any refusal to the export.
+runtime.lsrk	153	0	1	The only caller ignores this result (let _=); the sticky w.err carries any refusal to the export.
+names.lsrk	9	0	1	The hash only picks a bucket. Every chain entry is compared by length and bytes, so any bucket choice gives the same names in the same order.
+names.lsrk	10	257	256	The hash only picks a bucket. Every chain entry is compared by length and bytes, so any bucket choice gives the same names in the same order.
+names.lsrk	10	257	258	The hash only picks a bucket. Every chain entry is compared by length and bytes, so any bucket choice gives the same names in the same order.
+names.lsrk	10	4294967295	4294967294	The hash only picks a bucket. Every chain entry is compared by length and bytes, so any bucket choice gives the same names in the same order.
+names.lsrk	10	4294967295	4294967296	The hash only picks a bucket. Every chain entry is compared by length and bytes, so any bucket choice gives the same names in the same order.
+names.lsrk	19	false	true	Reached only when an arena push fails, which needs allocation failure; no vector can exhaust memory, and the refusal is the documented -1 either way.
+names.lsrk	28	false	true	Reached only when an arena push fails, which needs allocation failure; no vector can exhaust memory, and the refusal is the documented -1 either way.
+names.lsrk	32	false	true	Reached only when an arena push fails, which needs allocation failure; no vector can exhaust memory, and the refusal is the documented -1 either way.
+names.lsrk	38	false	true	Reached only when an arena push fails, which needs allocation failure; no vector can exhaust memory, and the refusal is the documented -1 either way.
+names.lsrk	49	false	true	Reached only when an arena push fails, which needs allocation failure; no vector can exhaust memory, and the refusal is the documented -1 either way.
+names.lsrk	58	false	true	Reached only when an arena push fails, which needs allocation failure; no vector can exhaust memory, and the refusal is the documented -1 either way.
+names.lsrk	57	1	0	Reached only when an arena push fails, which needs allocation failure; no vector can exhaust memory, and the refusal is the documented -1 either way.
+names.lsrk	78	1	0	Reached only when an arena push fails, which needs allocation failure; no vector can exhaust memory, and the refusal is the documented -1 either way.
+names.lsrk	57	1	2	Reached only when an arena push fails, which needs allocation failure; no vector can exhaust memory, and the refusal is the documented -1 either way.
+names.lsrk	78	1	2	Reached only when an arena push fails, which needs allocation failure; no vector can exhaust memory, and the refusal is the documented -1 either way.
+names.lsrk	66	==	!=	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+names.lsrk	66	0	1	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+names.lsrk	124	==	!=	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+names.lsrk	124	0	1	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+names.lsrk	149	==	!=	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+names.lsrk	149	0	1	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.
+names.lsrk	130	true	false	The only callers ignore this result (let _=); the sticky w.err carries any refusal to the export.

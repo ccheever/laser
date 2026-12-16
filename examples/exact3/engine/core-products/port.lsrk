@@ -27,3 +27,120 @@ pub fn cp_variant(source, fragment, replacement: Slice[u8], edit dst: Slice[u8])
 			index+=1
 			pos+=1
 	return size
+
+fn cp_put(text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len>=text.len:
+		for i in 0..<text.len: dst[i]=text[i]
+	return text.len
+
+@export_abi
+pub fn cp_fixture(index, field: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if field==0:
+		if index==0: return cp_put(text:b"hello",edit dst:)
+		if index==1: return cp_put(text:b"opacity-only",edit dst:)
+		if index==2: return cp_put(text:b"colour",edit dst:)
+		if index==3: return cp_put(text:b"list",edit dst:)
+		if index==4: return cp_put(text:b"display-fill",edit dst:)
+		if index==5: return cp_put(text:b"display-nested",edit dst:)
+		if index==6: return cp_put(text:b"route",edit dst:)
+		if index==7: return cp_put(text:b"block-option",edit dst:)
+		if index==8: return cp_put(text:b"bound-overflow",edit dst:)
+		if index==9: return cp_put(text:b"named",edit dst:)
+		if index==20: return cp_put(text:b"forma themed\x0a\x0atheme\x0a  ink = #123456 scheme=fixed\x0a",edit dst:)
+		if index==21: return cp_put(text:b"flex",edit dst:)
+		if index==22: return cp_put(text:b"25%",edit dst:)
+		if index==23: return cp_put(text:b"0.875em",edit dst:)
+	if field==1:
+		if index==0: return cp_put(text:b"../../apps/hello/app.contract",edit dst:)
+		if index==1: return cp_put(text:b"../core-engine/tests/fixtures/opacity-only.contract",edit dst:)
+		if index==2: return cp_put(text:b"../core-link/tests/fixtures/colour.contract",edit dst:)
+		if index==3: return cp_put(text:b"fixtures/list-product.contract",edit dst:)
+		if index==4: return cp_put(text:b"../core-plan/tests/fixtures/display-length-fill.contract",edit dst:)
+		if index==5: return cp_put(text:b"../core-plan/tests/fixtures/display-length-nested.contract",edit dst:)
+		if index==6: return cp_put(text:b"fixtures/route-product.contract",edit dst:)
+		if index==21: return cp_put(text:b"#123456",edit dst:)
+		if index==22: return cp_put(text:b"50%",edit dst:)
+		if index==23: return cp_put(text:b"-exact-grouped-card-inset",edit dst:)
+	return 0
+
+@export_abi
+pub fn cp_edit(name: Slice[u8], present: bool) -> u32:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return 6
+	if present and name.len==5 and name.eq_at(0,b"theme"): return 1
+	if name.len==14 and name.eq_at(0,b"display-length"): return 2
+	if name.len==6 and name.eq_at(0,b"metric"):
+		if present: return 4
+		return 3
+	if name.len==12 and name.eq_at(0,b"offset-basis"): return 5
+	return 0
+
+// Products 0..9 use their fixture index. The three seed products
+// and bare boot use Hello. High bits carry data, edits and routes.
+@export_abi
+pub fn cp_product(index, selection: u32, data, regions, routes: bool) -> u64:
+	var flags: u64=0
+	var mask=selection
+	if data or index==10: flags=1
+	if regions or routes: flags=flags|2
+	if routes: flags=flags|4
+	if index==10: mask=mask|4
+	if index==11: mask=mask|65792
+	if index==12: mask=(mask&7)|248
+	return (flags<<32)|as_u64(mask)
+
+@export_abi
+pub fn cp_metric(size: f32, bytes, axis: u32) -> f32:
+	if axis==1: return size
+	if axis==2: return size*0.75
+	return size*f64_to_f32(i64_to_f64(as_i64(bytes)))/2.0
+
+// 0 decode, 1 product or bare boot, 2 open, 3 take, 4 acknowledge,
+// 5 find list, 6 scroll to end, 7 run, 8 find last, 9 check first
+// absent, 10 take retirement, 11 poll, 12 yield, 13 done, 14 refusal.
+@export_abi
+pub fn cp_step(step, selection: u32, bare, ok, found: bool) -> u32:
+	if step==5:
+		if ok and found: return 6
+		return 10
+	if not ok: return 14
+	if step==1 and bare: return 3
+	if step==4:
+		if bare: return 13
+		if (selection&256)==0: return 10
+	if step==8 and not found: return 14
+	if step==9 and found: return 14
+	if step==10 and not found: return 13
+	if step==11 and found: return 13
+	if step==12: return 11
+	if step>=13: return step
+	return step+1
+
+// The first nine adapters and bare boot use the Web column.
+@export_abi
+pub fn cp_input(index, field: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if index>13: return 0
+	if field==0:
+		if index>=10: return cp_fixture(index:0,field:0,edit dst:)
+		return cp_fixture(index:,field:0,edit dst:)
+	if field==1:
+		if index>=7 and index<=9: return cp_put(text:b".with.rs",edit dst:)
+		return cp_put(text:b".links.rs",edit dst:)
+	if field==2: return cp_put(text:b".plan",edit dst:)
+	if field==3: return cp_put(text:b"/",edit dst:)
+	if field==4: return cp_put(text:b"list",edit dst:)
+	if field==5: return cp_put(text:b"item-99",edit dst:)
+	if field==6: return cp_put(text:b"item-0",edit dst:)
+	return 0
+
+@export_abi
+pub fn cp_viewport(bare: bool, field: u32) -> u32:
+	var scale: u32=1
+	if bare: scale=64
+	if field==0: return 320*scale
+	if field==1: return 640*scale
+	if field==2: return 16
+	return 1

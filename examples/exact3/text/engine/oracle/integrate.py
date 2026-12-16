@@ -55,6 +55,15 @@ def stage(name):
     engine = dest / "text/engine/src"
     import runpy
     runpy.run_path(str(here.parent / "flow/oracle/stage.py"))["stage"](engine)
+    # Compose the lead's full-width cursor with flow's compact projection.
+    items = engine / "items.rs"
+    raw = items.read_text()
+    begin = raw.index("    pub(crate) fn edges_at(")
+    end = raw.index("\n}", begin)
+    raw = raw[:begin] + (adapter / "edges.rs").read_text().rstrip() + raw[end:]
+    assert raw.count("kind == 4 && flag != 0") == 1
+    items.write_text(raw.replace("kind == 4 && flag != 0",
+                                 "engine_k::te_inline_place(kind, flag != 0).unwrap()"))
     g = engine / "grapheme.rs"
     original = g.read_text()
     tests = original[original.index("#[cfg(test)]"):]

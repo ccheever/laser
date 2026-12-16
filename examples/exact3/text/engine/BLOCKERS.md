@@ -2,8 +2,8 @@
 
 ## Update 7 on 3214567e
 
-The lead owns core, flow and the integration checks. The other seven
-groups have directories and published interfaces. See [the assignments](GROUPS.tsv).
+The lead owns core, shared modules and the integration checks. Flow
+has a separate lane. Bidi reports three completed source files. See [the assignments](GROUPS.tsv).
 A group lane can change its own coverage and evidence while working.
 The lead reruns each group in scratch and records the local summary in
 [the combined results](evidence.json).
@@ -24,8 +24,7 @@ The lead reruns each group in scratch and records the local summary in
 * tests/support/mod.rs contains fixture shapers without standalone cases.
   The fixtures run through the Rust suites. The local Unicode files are
   selected rows. EXACT_UCD_DIR is unset. The full data needed for the
-  four ignored conformance cases is absent, and full bidi resolution
-  remains with the bidi group. Do not use the sample files as full data.
+  four ignored conformance cases is absent. Do not use the sample files as full data.
 
 The four checks under [historical scope](#historical-scope-on-2f0700f0)
 now give the following results.
@@ -37,7 +36,51 @@ now give the following results.
 | columns.lsrk | Numeric row slice accepted |
 | writable.lsrk | LSR0105 expects MutSlice[u32] and finds Slice[u32] |
 
+### Combined flow and bidi trials
+
+The first scratch run of the merged adapter passed the normal suites but
+failed its call audit with the following output.
+
+```
+RuntimeError: missing native K return: te_break_allows, te_break_push, te_lb_unpack
+```
+
+The CSS owner no longer uses those private calls. A separate token
+test now compares incremental and batch results on both sides. All
+139 entries returned and all 325 supplemental values matched.
+
+The first decoration fault changed the public item projection. The
+paragraph reads the descriptor directly, so the intended witness
+reported the following unexpected success.
+
+```
+test an_undecorated_empty_box_does_not_split_a_shaping_run ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out
+```
+
+The revised fault check corrupts the descriptor for the shaping
+witness and the public item for the nested-box test. Both witnesses
+failed on the respective wrong value. The scratch rerun rejected
+all 139 skipped calls and seven wrong answers.
+
 ### Repository gate on 3214567e
+
+During the merge the wrapper stopped in the cap tests. Each component
+passed separately with the original thresholds. The budget checker
+took 19.65 seconds, the 22 cap tests 22.69, issue formatting 0.27 and
+reference validation 147.47. The reference checker covered 337 LLP
+documents and 2,475 references in 74,408 files, with zero errors and
+zero unchecked references.
+
+```
+caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.14s.
+```
+
+#### Earlier checkouts
 
 The joined build change passed all seven budget categories. The
 60-second wrapper deadline expired during the cap tests. The remaining
@@ -653,7 +696,7 @@ path. The isolated rerun passed.
 The inline fixture first failed with `LSR0002 expected binding name`
 on `out`, then `LSR0117` on a signed right shift. Naming the result
 `answer` and converting the nonnegative status to u64 before shifting
-fixed both. The [replay](flow/oracle/inline.lsrk) exercises the word
+fixed both. The [replay](oracle/inline.lsrk) exercises the word
 boundary with a position above 4 GiB. The tested public stack uses a
 u32 depth. The existing item batch, UTF-16 table and paragraph owner
 still accept only u32 lengths and ranges. Full-width inputs need a
@@ -697,6 +740,12 @@ now checks each independently. The focused run refused the two changes
 with 17 and 5 failing tests respectively. No assertion was relaxed.
 
 ## Bidi and CSS
+
+The [current ledger](bidi/coverage.csv) supersedes the earlier account
+below. All three rows reached rung 3. Full external conformance data
+and performance parity are still outstanding.
+
+### Before the direction and CSS owners
 
 The original paragraph stores parallel vectors of Option levels, class,
 isolate links, ranges and checkpoints. The K adapter uses word buffers

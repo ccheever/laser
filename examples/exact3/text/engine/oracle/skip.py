@@ -21,7 +21,9 @@ for group in ["core", "flow", *groups.sections()]:
     if manifest.exists():
         required.update(manifest.read_text().split())
 assert required
+dest = stage("negative")
 binding = (scratch/"generated_abi/engine.rs").read_text()
+owners = {name: (scratch/name/(name+".rs")).read_text() for name in ("te_direction","te_css")}
 for name in sorted(required):
     # Record the first test to reach each entry. On a fresh rerun refuse just
     # its first call so that unwinding can still use native release operations.
@@ -41,7 +43,19 @@ for name in sorted(required):
     if skip { return Err(LaserError::Fail(417)); }
 '''.replace("ENTRY",name)
     binding, count = re.subn(r"(?m)^pub fn "+name+r"\(.*\{\n", lambda m:m[0]+code, binding)
+    if not count:
+        # Owner ABI methods have a generated r# prefix and their own error type.
+        owner, = [k for k in owners if name.startswith(k+"_")]
+        method = name.removeprefix(owner+"_")
+        code = code.replace("LaserError::Fail(417)", "Error::Refused")
+        owners[owner], count = re.subn(r"(?m)^    pub fn r#"+method+r"\(.*\{\n",
+                                       lambda m:m[0]+code,owners[owner])
     assert count == 1, name
+for key, unit in owners.items():
+    path = directory/(key+".rs")
+    path.write_text(unit)
+    run("rustc","--crate-type=rlib","--crate-name",key,"--edition=2021","-O","-L","native=.",
+        "-l","static="+key,path,"-o",directory/("lib"+key+".rlib"))
 # Repeat each public path with a successful native return and a corrupt
 # payload. Keep valid row widths and Unicode scalars throughout.
 start = binding.index("pub fn te_edge_step(")
@@ -52,14 +66,28 @@ binding = binding[:insert] + """
         q.answer ^= 1;
     }
 """ + binding[insert:]
-start = binding.index("pub fn te_inline_update(")
-insert = binding.index("    Ok(out_ret)", start)
-binding = binding[:insert] + """
-    if out_ret >= (1_i64 << 32) && std::env::var("TE_FAULT").ok().as_deref() == Some("answer5") {
-        eprintln!("TE_WRONG 5");
-        out_ret = (out_ret & 0xffff_ffff) | (2_i64 << 32);
-    }
-""" + binding[insert:]
+# The paragraph consumes the descriptor directly. The returned public
+# item is a separate projection. Corrupt each successful path alone.
+store = (scratch/"store/store.rs").read_text()
+for method, width, mode in [("descriptor", 10, 5), ("items", 7, 7)]:
+    start = store.index("pub fn r#" + method + "(")
+    insert = store.index(")?;",store.index("status(",start))+3
+    store = store[:insert]+"""
+        if pair as u32 == 1 && std::env::var("TE_FAULT").ok().as_deref() == Some("answerMODE") {
+            for row in arg_dst.chunks_exact_mut(WIDTH) {
+                if row[0] == 3 {
+                    eprintln!("TE_WRONG MODE");
+                    row[1] ^= 1;
+                }
+            }
+        }
+""".replace("MODE",str(mode)).replace("WIDTH",str(width))+store[insert:]
+(directory/"store.rs").write_text(store)
+paragraph = (scratch/"paragraph/paragraph.rs").read_text()
+assert "../store/store.rs" in paragraph
+(directory/"paragraph.rs").write_text(paragraph.replace("../store/store.rs","store.rs"))
+run("rustc","--crate-type=rlib","--crate-name","paragraph_k","--edition=2021","-O","-L","native=.",
+    "-l","static=paragraph","faults/paragraph.rs","-o","faults/libparagraph_k.rlib")
 start = binding.index("pub fn te_window_step(")
 insert = binding.index("    Ok(out_ret)", start)
 binding = binding[:insert] + """
@@ -78,11 +106,20 @@ binding = binding[:insert] + """
 (directory/"engine.rs").write_text(binding)
 run("rustc", "--crate-type=rlib", "--crate-name", "engine_k", "--edition=2021", "-O",
     "-L", "native=.", "-l", "static=generated", "faults/engine.rs", "-o", "faults/libengine_k.rlib")
-dest = stage("negative")
 lib = dest/"text/engine/src/lib.rs"
 lib.write_bytes(lib.read_bytes()+(oracle/"call_probe.rs").read_bytes())
-flags = {k:v.replace(str(scratch/"libengine_k.rlib"),str(directory/"libengine_k.rlib")) + f" -L dependency={directory}"
-         for k,v in flags_for(False).items()}
+linebreak = lib.with_name("linebreak.rs")
+linebreak.write_bytes(linebreak.read_bytes() + (oracle / "token_probe.rs").read_bytes())
+flags = flags_for(False)
+for k,v in flags.items():
+    for libname in ("engine_k", "paragraph_k"):
+        file = "lib"+libname+".rlib"
+        v = v.replace(str(scratch/file),str(directory/file))
+    flags[k] = v + f" -L dependency={directory}"
+# The bidi hook adds a direct crate search path using env!("TMPDIR").
+# Point it at the instrumented copies for this negative workspace only.
+(dest/"text/engine/build.rs").write_text(
+    'fn main(){println!("cargo:rustc-link-search=crate={}/faults",env!("TMPDIR"));}\n')
 env = dict(os.environ, **flags, CARGO_TARGET_DIR=str(directory/"target"), RUST_TEST_THREADS="1")
 log = run("cargo", "test", "--locked", "--offline", "--no-run", "--message-format=json",
           "-p", "exact-text", "-p", "exact-text-balance", "-p", "exact-text-typeset", cwd=dest,env=env)
@@ -94,10 +131,11 @@ corrupt = {
     2: "line_break",
     3: "checkpoints_resume_weak_types_and_lookahead",
     6: "te_witness_native",
+    7: "te_witness_native",
     5: "an_undecorated_empty_box_does_not_split_a_shaping_run",
-    4: "lb20a_word_initial_hyphen_and_lb25_currency_match_chrome",
+    4: "linebreak::te_witness_native_tokens",
 }
-for line in log.splitlines():
+for line in sorted(log.splitlines()):
     if not line.startswith("{"):
         continue
     row = json.loads(line)

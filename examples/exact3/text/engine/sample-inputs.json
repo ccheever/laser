@@ -41,5 +41,10 @@
       "sample": "1a985453421f3a242292eb3c7e7eb937fa8ad4e0ddbf6564560bb36e6c233711",
       "faults": 16
     }
-  }
+  },
+  "retained_inline": {
+    "suite": "611c001ec2870f28ed15669cec94e49140149503f40bc507195458000e2559b0",
+    "offset": 466567
+  },
+  "relocated_launcher": "0fe67fcae7dce58385dc5dc83df91fafbd3e8cbf812bf7bde8a9a413f66c969b"
 }

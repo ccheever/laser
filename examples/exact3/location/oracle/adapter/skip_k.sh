@@ -46,10 +46,11 @@ EOF
 
 run_expect_fail() {
   local name="$1" rlib="$2" pkg="$3"
+  shift 3
   local flags="-L"$'\x1f'"dependency=$S"$'\x1f'"--extern"$'\x1f'"loc_k=$rlib"
   local out="$S/skip-k-$name.out"
   set +e
-  (cd "$S/overlay" && CARGO_TARGET_DIR="$S/skip-k-target" CARGO_ENCODED_RUSTFLAGS="$flags" CARGO_ENCODED_RUSTDOCFLAGS="$flags"     cargo test --offline --locked --release -p "$pkg") >"$out" 2>&1
+  (cd "$S/overlay" && CARGO_TARGET_DIR="$S/skip-k-target" CARGO_ENCODED_RUSTFLAGS="$flags" CARGO_ENCODED_RUSTDOCFLAGS="$flags"     cargo test --offline --locked --release -p "$pkg" "$@") >"$out" 2>&1
   local rc=$?
   set -e
   if [[ $rc -eq 0 ]] || ! grep -q 'test result: FAILED' "$out"; then
@@ -63,3 +64,5 @@ run_expect_fail() {
 run_expect_fail skip-k-location "$S/libloc_k_skip_all.rlib" exact-location
 run_expect_fail skip-k-route "$S/libloc_k_skip_all.rlib" exact-route
 run_expect_fail skip-k-stack "$S/libloc_k_skip_stack.rlib" exact-location
+# Reason's serde impls in the adapter answer only through K.
+run_expect_fail skip-k-reason-serde "$S/libloc_k_skip_all.rlib" exact-location --test k_reason_serde

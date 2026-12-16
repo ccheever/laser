@@ -21,19 +21,22 @@ s=s.replace("match self { $(Op::$name => stringify!($name),)* }","""let mut buf=
                 match std::str::from_utf8(&buf[1..n]).unwrap() {
                     $(stringify!($name) => stringify!($name),)* _=>unreachable!()
                 }""")
-s=s.replace("self.raw.len() / 8","ffi::canvas_record_len(self.raw).unwrap() as usize")
+s=s.replace("self.raw.len() / 8","self.raw.chunks(WINDOW).map(|part| ffi::canvas_record_len(part).unwrap() as usize).sum()")
 s=s.replace("self.raw.is_empty()", "self.len()==0")
 s=s.replace("(0..self.len()).map(|i| self.at(i))","""let mut i=0;
         std::iter::from_fn(move || {
             let mut dst=[0;1];
-            let next=ffi::canvas_operand_next(self.raw,i,&mut dst).unwrap();
+            let chunk=i/(WINDOW/8);
+            let part=self.raw.chunks(WINDOW).nth(chunk)?;
+            let next=ffi::canvas_operand_next(part,(i%(WINDOW/8)) as u32,&mut dst).unwrap();
             if next==0 { return None; }
-            i=next;
+            i+=1;
             Some(f64::from_bits(dst[0]))
         })""")
 replace("impl std::fmt::Display for Malformed", "#[cfg(test)]",Path(__file__).with_name("list.rs").read_text()+"\n")
 replace("        f64::from_le_bytes(self.raw", "\n    }", """        let mut word=[0;1];
-        let next=ffi::canvas_operand_next(self.raw,u32::try_from(i).unwrap_or(u32::MAX),&mut word).unwrap();
+        let part=self.raw.chunks(WINDOW).nth(i/(WINDOW/8)).expect("operand index");
+        let next=ffi::canvas_operand_next(part,(i%(WINDOW/8)) as u32,&mut word).unwrap();
         assert_ne!(next,0,"operand index out of range");
         f64::from_bits(word[0])""")
 # Separate callers outside ops! so track_caller distinguishes all three.

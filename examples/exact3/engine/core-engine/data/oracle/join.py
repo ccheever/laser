@@ -1,6 +1,7 @@
 """Check the lane prerequisites and the full lead manifest independently."""
 import os,sys,hashlib
-import subprocess
+import subprocess,shutil,tempfile
+from pathlib import Path
 
 def assemble(tmp,report,full):
     code="""import sys
@@ -26,7 +27,20 @@ Path(sys.argv[1]).write_text(body)
     name='joined' if full else 'dependencies'
     path=tmp/(name+'.lsrk')
     result=report[name]={'command':'lead oracle/combined.py assemble, laser check '+path.name}
-    p=subprocess.run([sys.executable,'-B','-c',code,path,name],cwd='..',text=True,stderr=subprocess.PIPE)
+    with tempfile.TemporaryDirectory(dir=tmp) as scratch:
+        root=Path('..').resolve()
+        mount=root/'snapshot/mount.lsrk'
+        # The snapshot owner is private to this module. Flattening it
+        # alongside the shared record requires a distinct local name.
+        if (full and mount.exists() and 'owner CeProjection:' in mount.read_text()
+                and 'pub record CeProjection:' in (root/'types.lsrk').read_text()):
+            original=mount.read_text()
+            assert original.count('CeProjection')==1
+            root=shutil.copytree(root,Path(scratch)/'core-engine')
+            (root/'snapshot/mount.lsrk').write_text(original.replace(
+                'owner CeProjection:', 'owner CeSnapshotProjection:'))
+            result['private_owner']='snapshot/mount.lsrk CeProjection -> CeSnapshotProjection'
+        p=subprocess.run([sys.executable,'-B','-c',code,path,name],cwd=root,text=True,stderr=subprocess.PIPE)
     if p.returncode:
         print(p.stderr,flush=True)
         result['error']=p.stderr.strip().splitlines()[-1]

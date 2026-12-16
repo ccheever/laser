@@ -43,7 +43,11 @@ def inventory():
             assert set(claimed) == set(assigned), table
             for row in claims:
                 path = src / row["rust_path"]
-                assert len(path.read_text().split("\n"))==int(row["rust_lines"]), path
+                data = path.read_bytes()
+                lines = data.count(b"\n")
+                # Older group ledgers included the terminal empty field.
+                legacy = name not in {"core", "bidi"} and data.endswith(b"\n")
+                assert int(row["rust_lines"]) in (lines, lines + int(legacy)), path
                 assert all((here/p).is_file() for p in row["k_paths"].split()), row
         else:
             raise FileNotFoundError(table)
@@ -100,13 +104,21 @@ def joined(groups):
     assert sections[0].count(schema)==1
     sections[0] = sections[0].replace(schema, "\n".join(common))
     paths = [here / "core" / name for name in
-             ("parts.lsrk", "scan.lsrk", "owner.lsrk", "scan_owner.lsrk")]
+             ("parts.lsrk", "scan.lsrk", "owner.lsrk", "scan_owner.lsrk", "inline.lsrk", "edges.lsrk")]
     for group in groups:
         if group == "core":
             continue
         files = members(group, native=True)
         if not files:
             raise ValueError(f"empty joined group {group}")
+        # Owners use separate host bindings in the group checks.
+        owners = {"flow": ("owner", "item_owner"), "bidi": ("owner", "css_owner")}
+        for stem in owners.get(group, ()):
+            path = here / group / (stem + ".lsrk")
+            if not re.search(r"^owner \w+:$", path.read_text(), re.M):
+                raise ValueError(f"missing owner declaration in {path}")
+            if path not in files:
+                files.append(path)
         missing = set((here / group).glob("*.lsrk")) - set(files)
         if missing:
             raise ValueError(f"missing from {group} manifests: {sorted(missing)}")
@@ -166,21 +178,40 @@ def check(run):
         shutil.copytree(here, root)
         tmp = stage / "scratch"
         tmp.mkdir()
-        env = dict(os.environ, TMPDIR=str(tmp), CARGO_TARGET_DIR=str(tmp / "target"),
+        env = dict(os.environ, ENGINE_SCRATCH=str(scratch), TMPDIR=str(tmp), CARGO_TARGET_DIR=str(tmp / "target"),
                    LASER_CACHE_DIR=str(tmp / "cache"))
+        path = root / g / "evidence.json"
+        path.unlink(missing_ok=True)
+        if g == "flow":
+            # The flow check verifies its dependency against the current base snapshot.
+            snapshot = here.parents[1]/"base/snapshot"
+            latest = max(p for p in snapshot.iterdir() if p.name.isdecimal())
+            for source in (here/"vendor/base").rglob("*"):
+                if source.is_file():
+                    rel = Path(*source.relative_to(here/"vendor/base").parts[1:])
+                    target = root.parents[1]/"base/snapshot"/latest.name/rel
+                    target.parent.mkdir(parents=True,exist_ok=True)
+                    shutil.copyfile(latest/rel, target)
+            prior = here/"flow-directed.json"
+            if prior.exists():
+                shutil.copyfile(prior, root/"flow/oracle/sweeps/directed.json")
         p = run("bash", "./check.sh", cwd=root / g, env=env, probe=True)
         (stage / "check.log").write_text(p.stdout)
         if p.returncode:
             print(p.stdout[-3000:], flush=True)
             failures.append(f"{g}/check.sh exited {p.returncode}")
         else:
-            path = root / g / "evidence.json"
-            if path.exists():
-                data = json.loads(path.read_text())
-                if data.get("ok") is False:
-                    failures.append(g + " reported a failed check")
+            if g == "bidi":
+                shutil.copyfile(tmp/"target/exact-text-bidi/evidence.json", path)
+            if not path.exists():
+                failures.append(g + " wrote no evidence")
+                continue
+            data = json.loads(path.read_text())
+            if not data.get("ok"):
+                failures.append(g + " reported a failed check")
+                continue
             checked[g] = "passed"
-            if path.exists() and g in ["flow", *sections()] and data.get("ok"):
+            if g in ["flow", *sections()]:
                 # Record the local rerun here. Each lane owns its own evidence file.
                 checked[g] = dict(result="passed", vectors=data["rungs"]["2"]["vectors"],
                                   passed_per_arm=data["rungs"]["2"]["passed_per_arm"],

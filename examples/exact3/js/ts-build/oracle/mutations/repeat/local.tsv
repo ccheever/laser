@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+local.lsrk	50	1	t[p]!=10	true	refused	1	if t[p]!=10: return false
+local.lsrk	61	1	true	false	refused	1	if ts_converts(t:,text:,decl:,flags:): return true
+local.lsrk	125	1	mode>=3	false	refused	1	if mode>=3: n=ts_put(edit dst:,n:,s:b"{...v")
+local.lsrk	142	1	not ts_converts(t:,text:,decl:,flags:)	false	refused	1	if not ts_converts(t:,text:,decl:,flags:): continue
+local.lsrk	149	1	mode>=2	false	refused	1	if mode>=2: n=ts_put(edit dst:,n:,s:b"}")
+local.lsrk	156	1	or	and	SURVIVED	1	if decl.len%5!=0 or fields.len%5!=0 or decl.len/5>flags.len: return -2
+local.lsrk	200	1	true	false	SURVIVED	1	needed=true
+local.lsrk	247	1	==	!=	refused	1	if op==0: return 1

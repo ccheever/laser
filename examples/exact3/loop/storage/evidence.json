@@ -1,0 +1,179 @@
+{
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    "laser --version",
+    "rustc --version",
+    "laser build storage.lsrk --release --lean --emit-abi abi --static-lib libstorage.a --json",
+    "laser build storage.lsrk --release --lean --target=wasm32 -o storage.wasm --json",
+    "laser test replay.lsrk --pilot-fuel 50000000 --json",
+    "laser test replay.lsrk --pilot-fuel 50000000 --json",
+    "laser test replay.lsrk --pilot-fuel 50000000 --json",
+    "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=15 --lib -- storage_vectors",
+    "cargo test --offline --locked -p exact-loop --lib --no-run --message-format=json",
+    "rustc --edition=2021 -O bench.rs --extern regex=$CARGO_REGEX $CARGO_DEP_PATHS -L. -lstatic=storage -o bench",
+    "./bench generate",
+    "cargo test --offline --locked -p exact-loop --lib -- hourly::storage::tests:: hourly::log_tests:: --test-threads=2",
+    "cargo test --offline --locked -p exact-loop --test hourly_prune -- --test-threads=2",
+    "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --lib -- hourly::storage::tests:: hourly::log_tests:: --test-threads=2",
+    "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --test hourly_prune -- --test-threads=2",
+    "cargo test --offline --locked -p exact-loop --config profile.test.package.exact-loop.codegen-units=13 --lib --no-run --message-format=json",
+    "$CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_capture_row $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_destinations $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_failure_log $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_filename $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_message $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_minimum $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_same_volume $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_step $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage_ffi::storage_contract",
+    "LO_STORAGE_DISABLE=lo_storage_step $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage::tests::pruning_lists_only_the_root_and_the_removed_directories",
+    "LO_STORAGE_DISABLE=lo_storage_same_volume $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage::tests::pruning_lists_only_the_root_and_the_removed_directories",
+    "LO_STORAGE_DISABLE=lo_storage_message $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage::tests::free_space_floor_reads_hourly_when_present_and_refuses_an_unreadable_volume",
+    "LO_STORAGE_DISABLE=lo_storage_destinations $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::storage::tests::free_space_floor_refuses_before_dispatch_and_keeps_the_record",
+    "LO_STORAGE_DISABLE=lo_storage_failure_log $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
+    "LO_STORAGE_DISABLE=lo_storage_filename $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
+    "LO_STORAGE_DISABLE=lo_storage_capture_row $CARGO_TARGET_DIR/debug/build/exact-loop/9eb2e85982e28750/out/exact_loop-9eb2e85982e28750 --exact hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
+    "cargo metadata --offline --locked --no-deps --format-version 1"
+  ],
+  "passed": true,
+  "base": "007",
+  "group": "storage",
+  "inputs": {
+    "excerpt.lsrk": "256525056a33cdfabee5de5d0cc2051701a742a5a4b7fe41389f3d1512c1faf0",
+    "names.lsrk": "c2244c99e1593eed4876d59e89607231aed5aa0fe8765a7e079f6ab779c31e77",
+    "effects.lsrk": "cb0781760b35158d59b0eabb4c5de9b80f4aa863a3410949a2ccbd6f3bfaff3b",
+    "walk.lsrk": "2c5b1af320ab71c22908d498a9c401d80d05eb2459f07a4114d574ab27c8478c",
+    "protect.lsrk": "ad8e149515fdcee609ed1529ad0c8030320ca5f7605503b6a1465924fb0c298e",
+    "capture.lsrk": "d94c8cbc7767b5aa428a656b5324e14a694aa230306ab91502136a42291b2204",
+    "publish.lsrk": "bed4ad5bb2c16b33ae3bb3141a2101c76fa86c5efd1a5bd42b7e2dac6251434d",
+    "retention.lsrk": "9ae5bf0042bbf7d79c4f6b86b7597f2b57e37f71b04141e934eb748c4319d041",
+    "step.lsrk": "b45711816714df10ea52efa6e8142c092fa0aa353c44c47b31331a1761009b7b",
+    "messages.lsrk": "e63b6a5ff91dd7cc2d84ecfbff3a6fc032a7fbd59e89c063c06ec6f37e3d6adc",
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "order": "1b5b6228af22fb740dd0d1cfafabe53e0ddf67afabb6d84ed5dc60e0d44e78a4",
+    "../process/policy.lsrk": "432ffb56ed181eac4185ec9b405c11a36947584b377b12f889c99c2ab39a7d59",
+    "oracle/replay.lsrk": "31aa5c4fe60be409be9c2843589c74e6678e77b288711804397e949badc656ba",
+    "oracle/vectors.json": "7ebcfd3204f8b38f1eadffbb9f973b05e9c9d1242d9985406a0918416c898e52",
+    "oracle/traces.py": "9cb4867dec3c96d6e6b55448db662f258bda6ffdd40960a73c63fb9e9680c31a",
+    "oracle/fault.py": "4bc406dc89096362da1242a611a1bd3a644110f623344ec90b075152c156b903",
+    "oracle/probe.cjs": "4de791d82058dc6dc439011f1ded2d107b540fc733ff90a13c44a7a59ad13083",
+    "oracle/vectors.py": "fb114b9978db47bf94002338d5b936d5a83ce982629937cb588529976f8dcee1",
+    "check.sh": "9775f8bb1e9e7f925951ed7d100ac79f555aa28a6bd5fe979a4aa5bfdcddd1a8",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+  },
+  "rung1": {
+    "native": {
+      "approved": 764,
+      "residual": 653
+    },
+    "wasm32": {
+      "approved": 764,
+      "residual": 653
+    }
+  },
+  "rung2": {
+    "tests": 124,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "mutations": 2,
+    "sweep": {
+      "first_pass": 37,
+      "boundary_tests": [
+        "test_lo_storage_protected_message",
+        "test_lo_storage_protected_message",
+        "test_lo_storage_protected_message"
+      ],
+      "command": "kmutate SOURCE --root . --max 4 --jobs 2 --seed 147 --run bash check.sh fault --out RESULT.tsv",
+      "fragments": 10,
+      "refused": 40
+    },
+    "generated_sets": 1000000
+  },
+  "vectors": 77,
+  "rung3": {
+    "stock": [
+      14,
+      26
+    ],
+    "adapter": [
+      14,
+      26
+    ],
+    "cases": [
+      [
+        "hourly::log_tests::hourly_log_is_absent_for_passed_skipped_and_awaited_rows",
+        "hourly::log_tests::hourly_log_keeps_both_ends_within_sixteen_mib",
+        "hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
+        "hourly::log_tests::hourly_log_keeps_output_from_failed_preparation",
+        "hourly::log_tests::hourly_log_prunes_only_directories_of_records_older_than_the_newest_eight",
+        "hourly::log_tests::hourly_log_survives_the_deadline",
+        "hourly::storage::tests::a_lock_released_a_moment_late_is_still_taken",
+        "hourly::storage::tests::boundary_stops_one_stale_tree_and_prunes_the_other",
+        "hourly::storage::tests::directory_descent_refuses_a_real_mount_boundary",
+        "hourly::storage::tests::dispatcher_refuses_two_commands_with_the_same_private_target",
+        "hourly::storage::tests::free_space_floor_reads_hourly_when_present_and_refuses_an_unreadable_volume",
+        "hourly::storage::tests::free_space_floor_refuses_before_dispatch_and_keeps_the_record",
+        "hourly::storage::tests::pruning_every_tier_keeps_the_daily_target_and_omitting_daily_removes_it",
+        "hourly::storage::tests::pruning_lists_only_the_root_and_the_removed_directories"
+      ],
+      [
+        "an_hourly_prune_keeps_the_daily_rows_target_and_records",
+        "cargo_fixture_has_no_implicit_package_row_on_macos",
+        "hourly_accepts_configured_paths_under_foreign_names",
+        "hourly_command_identity_survives_reordering_and_changes_with_the_check",
+        "hourly_finishes_an_interrupted_prune_and_dispatches",
+        "hourly_holds_one_checkout_lock_from_prune_through_publication",
+        "hourly_keeps_digests_with_only_mac_rows_on_linux",
+        "hourly_keeps_digests_with_only_shell_rows",
+        "hourly_keeps_digests_without_declared_rows",
+        "hourly_no_prune_keeps_entries_and_records_match_main",
+        "hourly_protects_a_case_alias_on_a_case_insensitive_volume",
+        "hourly_protects_joined_cache_destinations",
+        "hourly_pruning_keeps_live_targets_and_retires_a_changed_command",
+        "hourly_pruning_preserves_shared_workspace_and_foreign_payloads",
+        "hourly_pruning_unlinks_links_and_reports_foreign_names",
+        "hourly_pruning_unlinks_live_workspace_links_and_removes_stale_workspace_targets",
+        "hourly_refuses_a_stale_cache_and_shared_preparation_directory",
+        "hourly_refuses_a_stale_cargo_target_from_config",
+        "hourly_refuses_a_stale_cargo_target_from_the_environment",
+        "hourly_refuses_every_duplicate_final_unit_id",
+        "hourly_refuses_pruning_from_a_subdirectory_of_the_worktree",
+        "hourly_refuses_symlinks_at_target_and_hourly",
+        "hourly_summary_counts_untraced_apple_simulator_rows",
+        "timing_paths_ignore_a_directory_at_an_alias_in_hourly",
+        "timing_paths_plan_private_targets_without_parsing_dispatch_timings",
+        "timing_paths_prune_without_parsing_dispatch_timings"
+      ]
+    ],
+    "bypasses_rejected": [
+      "lo_storage_capture_row",
+      "lo_storage_destinations",
+      "lo_storage_failure_log",
+      "lo_storage_filename",
+      "lo_storage_message",
+      "lo_storage_minimum",
+      "lo_storage_same_volume",
+      "lo_storage_step"
+    ],
+    "original_bypasses": {
+      "step": "hourly::storage::tests::pruning_lists_only_the_root_and_the_removed_directories",
+      "same_volume": "hourly::storage::tests::pruning_lists_only_the_root_and_the_removed_directories",
+      "message": "hourly::storage::tests::free_space_floor_reads_hourly_when_present_and_refuses_an_unreadable_volume",
+      "destinations": "hourly::storage::tests::free_space_floor_refuses_before_dispatch_and_keeps_the_record",
+      "failure_log": "hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
+      "filename": "hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit",
+      "capture_row": "hourly::log_tests::hourly_log_keeps_early_output_and_names_the_first_unit"
+    },
+    "dependents": [],
+    "claimed": false,
+    "reason": "Only storage scope. No dependent in the workspace at this pin."
+  }
+}

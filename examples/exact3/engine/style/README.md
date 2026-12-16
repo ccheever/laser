@@ -68,6 +68,19 @@ Each run must fail after emitting the matching marker. This includes
 bindings outside the vector example. The earlier ABI call must have
 returned successfully to qualify as a witness.
 
+The control also works per call site. Every `ffi::` call in the adapter
+outside a `#[test]` function must be reached by some run. For each site,
+the harness reruns a binary that reached it with `PORT_PROBE`. The probe
+first zeroes the result at that site alone, then flips it (the low bit
+of a status, or a bool). Some run that reached the site must then fail.
+It can exit nonzero, time out, or, for the example runs, print
+something other than what Rust printed. A site that answers in Rust
+whatever K says therefore fails the check. Every adapter function must
+also reach K through `ffi::` calls, directly or through other adapter
+functions, or be listed with a reason in
+[oracle/rust-paths.tsv](oracle/rust-paths.tsv). evidence.json records
+the outcome for each site under `adapter_site_probes.by_site`.
+
 Run `./check.sh build` with RUST_TREE unset for the independent K build.
 The normal command writes `$CARGO_TARGET_DIR/port_style/evidence.json`.
 The [committed evidence](evidence.json) is a reviewed copy. The build,
@@ -76,10 +89,20 @@ leaves the evidence untouched. Use fresh scratch when changing pins.
 Neither the reference nor this checkout receives generated files.
 
 Integration covers exact-style, exact-engine-origin-development and the
-session style fixtures. It compares six complete mounted traces and
+session style fixtures. It compares ten complete mounted traces and
 reruns the vector generator against K. The visit counter preserves the
 last successful increment on a checked overflow. The adapter raises the
 same panic after copying it out. Unchecked arithmetic wraps in K.
+
+Known limits. Row lookup is linear. Each `selection(key)` call runs
+es_lookup, which scans every row, while Rust's map lookup is
+logarithmic. A caller that looks up every row of an N-row table
+therefore costs O(N²) in K. The audit measured 64,000 lookups on 64,000
+rows at 14.6 ms in Rust and 138 s in K, with the same answers. This is a
+recorded performance debt (F3), not a wrong answer. The tape takes four
+u32 words per payload byte, and K slices are indexed by u32, so the
+adapter refuses a payload above about 1 GiB with "K slice length
+exceeds u32" where Rust would parse it.
 
 The 981 implementation lines exclude 4,586 vendored K lines, 663
 adapter lines, 1,205 harness and driver lines, 648 K helper and test lines,

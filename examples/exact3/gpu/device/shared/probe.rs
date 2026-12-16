@@ -733,6 +733,256 @@ fn created(c: &Command) -> (Kind, Handle<()>) {
     }
 }
 
+// Handle values against Rust's: the derived order, the reason texts for
+// every kind, and the preconditions that stand for Rust's types.
+fn handle_values(r: &mut Rng) -> usize {
+    let mut n = 0;
+    for _ in 0..100_000 {
+        let i = |r: &mut Rng| if r.below(2) == 0 { r.below(3) as u32 } else { r.u32() };
+        let (a, b): (Handle<()>, Handle<()>) = (Handle::new(i(r), i(r)), Handle::new(i(r), i(r)));
+        let want = a.cmp(&b) as i32 + 1;
+        let kind = r.pick(KINDS);
+        assert_eq!(k::gdp_handle_order(kh(kind, &a), kh(kind, &b)).unwrap() as i32, want, "{a:?} {b:?}");
+        assert_eq!(k::gdp_handle_same(kh(kind, &a), kh(kind, &b)).unwrap(), a == b);
+        n += 1;
+    }
+    for &kind in KINDS {
+        let x: Handle<()> = Handle::new(r.u32(), r.u32());
+        let g = r.u32();
+        assert_eq!(text(39, kh(kind, &x), g, false), format!("unknown {kind:?} handle {}; fix: create it before use", x.index));
+        assert_eq!(text(38, kh(kind, &x), g, false), format!("stale generation {} for {kind:?}; fix: rebuild in generation {g}", x.generation));
+        n += 2;
+    }
+    let bad = k::GdHandle { kind: 10, index: 0, generation: 0 };
+    let ok = k::GdHandle { kind: 6, index: 0, generation: 0 };
+    let other = k::GdHandle { kind: 5, index: 1, generation: 0 };
+    let mut t = k::gdp_handles_new(0, 0).unwrap();
+    let mut rows = vec![k::GdHandleSlot::default(); 8];
+    assert_eq!(k::gdp_handle_new(10, 0, 0), Err(k::LaserError::ContractViolation));
+    assert_eq!(k::gdp_handle_new(9, 0, 0).unwrap().kind, 9);
+    assert_eq!(k::gdp_handle_check(t, &rows, bad), Err(k::LaserError::ContractViolation));
+    assert_eq!(k::gdp_handle_replace(&mut t, &mut rows, ok, other, 0), Err(k::LaserError::ContractViolation));
+    assert_eq!(k::gdp_handle_replace(&mut t, &mut rows, bad, bad, 0), Err(k::LaserError::ContractViolation));
+    assert_eq!(k::gdp_handle_order(ok, other), Err(k::LaserError::ContractViolation));
+    assert_eq!(t, k::gdp_handles_new(0, 0).unwrap());
+    n + 6
+}
+
+type R = Result<u32, k::LaserError>;
+const CV: R = Err(k::LaserError::ContractViolation);
+fn hk(kind: u32) -> k::GdHandle {
+    k::GdHandle { kind, index: 1, generation: 1 }
+}
+// The last valid value is written; the first invalid one is refused as
+// Rust's type refuses it (a precondition, or 114 for a row), with the
+// stream unchanged.
+fn edge(name: &str, last: u32, first: u32, want: R, f: impl Fn(u32, &mut k::GdStream, &mut [u8]) -> R) -> usize {
+    let run = |v| {
+        let mut s = k::gdp_stream_new().unwrap();
+        let mut c = vec![0u8; 4096];
+        let r = f(v, &mut s, &mut c);
+        if r != Ok(0) {
+            assert_eq!(s, k::gdp_stream_new().unwrap(), "{name}");
+        }
+        r
+    };
+    assert_eq!(run(last), Ok(0), "{name} = {last}");
+    assert_eq!(run(first), want, "{name} = {first}");
+    1
+}
+// A handle parameter of kind `kind`: that kind is written, the kinds on
+// either side are refused.
+fn kinds(name: &str, kind: u32, want: R, f: impl Fn(u32, &mut k::GdStream, &mut [u8]) -> R) -> usize {
+    let mut n = edge(name, kind, kind + 1, want, &f);
+    if kind > 0 {
+        n += edge(name, kind, kind - 1, want, &f);
+    }
+    n
+}
+
+fn boundaries() -> usize {
+    use k::*;
+    let tex = GdTextureDesc { width: 1, height: 1, format: 0, usage: 0, samples: 1, layers: 0 };
+    let smp = GdSamplerDesc::default();
+    let key = GdShaderKey::default();
+    let pd = GdPipelineDesc { layout: hk(7), shader: hk(4), samples: 1, ..Default::default() };
+    let cpd = GdComputePipelineDesc { layout: hk(7), shader: hk(4), entry: Default::default() };
+    let dep = GdDepthAttachment { view: hk(2), ..Default::default() };
+    let pre = GdPresent { texture: hk(1), ..Default::default() };
+    let rect = GdRect::default();
+    let rng = GdByteRange::default();
+    let mut n = 0;
+    // Handle kinds of every typed parameter.
+    n += kinds("create_buffer", 0, CV, |v, s, c| gdp_cmd_create_buffer(s, c, hk(v), GdBufferDesc::default()));
+    n += kinds("create_texture", 1, CV, |v, s, c| gdp_cmd_create_texture(s, c, hk(v), &tex));
+    n += kinds("create_texture_view", 2, CV, |v, s, c| gdp_cmd_create_texture_view(s, c, hk(v), hk(1)));
+    n += kinds("create_texture_view texture", 1, CV, |v, s, c| gdp_cmd_create_texture_view(s, c, hk(2), hk(v)));
+    n += kinds("create_sampler", 3, CV, |v, s, c| gdp_cmd_create_sampler(s, c, hk(v), &smp));
+    n += kinds("create_anisotropic_sampler", 3, CV, |v, s, c| gdp_cmd_create_anisotropic_sampler(s, c, hk(v), &smp, 1));
+    n += kinds("create_shader_module", 4, CV, |v, s, c| gdp_cmd_create_shader_module(s, c, hk(v), rng, 0));
+    n += kinds("create_baked_shader_module", 4, CV, |v, s, c| gdp_cmd_create_baked_shader_module(s, c, hk(v), &key, 0));
+    n += kinds("create_bind_group_layout", 5, CV, |v, s, c| gdp_cmd_create_bind_group_layout(s, c, hk(v), &[]));
+    n += kinds("create_bind_group", 6, CV, |v, s, c| gdp_cmd_create_bind_group(s, c, hk(v), hk(5), &[]));
+    n += kinds("create_bind_group layout", 5, CV, |v, s, c| gdp_cmd_create_bind_group(s, c, hk(6), hk(v), &[]));
+    n += kinds("create_pipeline_layout", 7, CV, |v, s, c| gdp_cmd_create_pipeline_layout(s, c, hk(v), &[]));
+    n += kinds("create_render_pipeline", 8, CV, |v, s, c| gdp_cmd_create_render_pipeline(s, c, hk(v), &pd, &[], &[], &[]));
+    n += kinds("render_pipeline layout", 7, CV, |v, s, c| gdp_cmd_create_render_pipeline(s, c, hk(8), &GdPipelineDesc { layout: hk(v), ..pd }, &[], &[], &[]));
+    n += kinds("render_pipeline shader", 4, CV, |v, s, c| gdp_cmd_create_render_pipeline(s, c, hk(8), &GdPipelineDesc { shader: hk(v), ..pd }, &[], &[], &[]));
+    n += edge("destroy", 9, 10, CV, |v, s, c| gdp_cmd_destroy(s, c, hk(v)));
+    n += kinds("write_buffer", 0, CV, |v, s, c| gdp_cmd_write_buffer(s, c, hk(v), 0, rng));
+    n += kinds("write_texture", 1, CV, |v, s, c| gdp_cmd_write_texture(s, c, hk(v), rect, rng, 0, 0));
+    n += kinds("write_texture_mip", 1, CV, |v, s, c| gdp_cmd_write_texture_mip(s, c, hk(v), rect, rng, 0, 0, 0));
+    n += kinds("set_pipeline", 8, CV, |v, s, c| gdp_cmd_set_pipeline(s, c, hk(v)));
+    n += kinds("set_bind_group", 6, CV, |v, s, c| gdp_cmd_set_bind_group(s, c, 0, hk(v)));
+    n += kinds("set_vertex_buffer", 0, CV, |v, s, c| gdp_cmd_set_vertex_buffer(s, c, 0, hk(v), 0, 0));
+    n += kinds("set_index_buffer", 0, CV, |v, s, c| gdp_cmd_set_index_buffer(s, c, hk(v), 0, 0, 0));
+    n += kinds("draw_indirect", 0, CV, |v, s, c| gdp_cmd_draw_indirect(s, c, hk(v), 0));
+    n += kinds("draw_indexed_indirect", 0, CV, |v, s, c| gdp_cmd_draw_indexed_indirect(s, c, hk(v), 0));
+    n += kinds("read_texture", 1, CV, |v, s, c| gdp_cmd_read_texture(s, c, hk(v), 0));
+    n += kinds("create_mip_texture", 1, CV, |v, s, c| gdp_cmd_create_mip_texture(s, c, hk(v), &tex, 1));
+    n += kinds("copy_texture source", 1, CV, |v, s, c| gdp_cmd_copy_texture(s, c, hk(v), rect, hk(1), 0, 0));
+    n += kinds("copy_texture target", 1, CV, |v, s, c| gdp_cmd_copy_texture(s, c, hk(1), rect, hk(v), 0, 0));
+    n += kinds("create_compute_pipeline", 9, CV, |v, s, c| gdp_cmd_create_compute_pipeline(s, c, hk(v), &cpd));
+    n += kinds("compute_pipeline layout", 7, CV, |v, s, c| gdp_cmd_create_compute_pipeline(s, c, hk(9), &GdComputePipelineDesc { layout: hk(v), ..cpd }));
+    n += kinds("compute_pipeline shader", 4, CV, |v, s, c| gdp_cmd_create_compute_pipeline(s, c, hk(9), &GdComputePipelineDesc { shader: hk(v), ..cpd }));
+    n += kinds("set_compute_pipeline", 9, CV, |v, s, c| gdp_cmd_set_compute_pipeline(s, c, hk(v)));
+    n += kinds("set_compute_bind_group", 6, CV, |v, s, c| gdp_cmd_set_compute_bind_group(s, c, 0, hk(v)));
+    n += kinds("dispatch_workgroups_indirect", 0, CV, |v, s, c| gdp_cmd_dispatch_workgroups_indirect(s, c, hk(v), 0));
+    n += kinds("read_buffer", 0, CV, |v, s, c| gdp_cmd_read_buffer(s, c, hk(v), 0, 0, 0));
+    n += kinds("create_texture_view_mip", 2, CV, |v, s, c| gdp_cmd_create_texture_view_mip(s, c, hk(v), hk(1), 0, 1));
+    n += kinds("create_texture_view_mip texture", 1, CV, |v, s, c| gdp_cmd_create_texture_view_mip(s, c, hk(2), hk(v), 0, 1));
+    n += kinds("present texture", 1, CV, |v, s, c| gdp_cmd_present(s, c, &GdPresent { texture: hk(v), ..pre }));
+    // Enum tags of descriptor fields.
+    for (name, last, first) in [("format", 15, 16), ("samples", 4, 5), ("samples", 2, 3), ("samples", 1, 0)] {
+        n += edge(name, last, first, CV, |v, s, c| {
+            let d = if name == "format" { GdTextureDesc { format: v, ..tex } } else { GdTextureDesc { samples: v, ..tex } };
+            gdp_cmd_create_texture(s, c, hk(1), &d)
+        });
+        n += edge(name, last, first, CV, |v, s, c| {
+            let d = if name == "format" { GdTextureDesc { format: v, ..tex } } else { GdTextureDesc { samples: v, ..tex } };
+            gdp_cmd_create_mip_texture(s, c, hk(1), &d, 1)
+        });
+    }
+    let sampler_fields: [(&str, u32, fn(GdSamplerDesc, u32) -> GdSamplerDesc); 6] = [
+        ("address", 3, |d, v| GdSamplerDesc { address: v, ..d }),
+        ("mag", 2, |d, v| GdSamplerDesc { mag: v, ..d }),
+        ("min", 2, |d, v| GdSamplerDesc { min: v, ..d }),
+        ("mipmap", 2, |d, v| GdSamplerDesc { mipmap: v, ..d }),
+        ("has_compare", 2, |d, v| GdSamplerDesc { has_compare: v, ..d }),
+        ("compare", 8, |d, v| GdSamplerDesc { compare: v, ..d }),
+    ];
+    for (name, limit, set) in sampler_fields {
+        n += edge(name, limit - 1, limit, CV, |v, s, c| gdp_cmd_create_sampler(s, c, hk(3), &set(smp, v)));
+        n += edge(name, limit - 1, limit, CV, |v, s, c| gdp_cmd_create_anisotropic_sampler(s, c, hk(3), &set(smp, v), 1));
+    }
+    n += edge("anisotropy", 255, 256, CV, |v, s, c| gdp_cmd_create_anisotropic_sampler(s, c, hk(3), &smp, v));
+    n += edge("index format", 1, 2, CV, |v, s, c| gdp_cmd_set_index_buffer(s, c, hk(0), v, 0, 0));
+    let face = |f: GdStencilFace, i: usize, v: u32| match i {
+        0 => GdStencilFace { compare: v, ..f },
+        1 => GdStencilFace { on_fail: v, ..f },
+        2 => GdStencilFace { on_depth_fail: v, ..f },
+        _ => GdStencilFace { on_pass: v, ..f },
+    };
+    type Set = fn(GdPipelineDesc, u32) -> GdPipelineDesc;
+    let pipeline_fields: [(&str, u32, Set); 11] = [
+        ("has_fragment", 2, |d, v| GdPipelineDesc { has_fragment: v, ..d }),
+        ("has_depth", 2, |d, v| GdPipelineDesc { has_depth: v, ..d }),
+        ("topology", 5, |d, v| GdPipelineDesc { topology: v, ..d }),
+        ("has_strip", 2, |d, v| GdPipelineDesc { has_strip: v, ..d }),
+        ("strip_index", 2, |d, v| GdPipelineDesc { strip_index: v, ..d }),
+        ("cull", 3, |d, v| GdPipelineDesc { cull: v, ..d }),
+        ("front", 2, |d, v| GdPipelineDesc { front: v, ..d }),
+        ("depth.format", 16, |d, v| GdPipelineDesc { depth: GdDepthState { format: v, ..d.depth }, ..d }),
+        ("depth.write", 2, |d, v| GdPipelineDesc { depth: GdDepthState { write: v, ..d.depth }, ..d }),
+        ("depth.compare", 8, |d, v| GdPipelineDesc { depth: GdDepthState { compare: v, ..d.depth }, ..d }),
+        ("samples", 5, |d, v| GdPipelineDesc { samples: v, ..d }),
+    ];
+    for (name, limit, set) in pipeline_fields {
+        n += edge(name, limit - 1, limit, CV, |v, s, c| gdp_cmd_create_render_pipeline(s, c, hk(8), &set(pd, v), &[], &[], &[]));
+    }
+    for side in 0..2 {
+        for i in 0..4 {
+            n += edge("stencil", 7, 8, CV, |v, s, c| {
+                let mut d = pd;
+                if side == 0 {
+                    d.depth.front = face(d.depth.front, i, v);
+                } else {
+                    d.depth.back = face(d.depth.back, i, v);
+                }
+                gdp_cmd_create_render_pipeline(s, c, hk(8), &d, &[], &[], &[])
+            });
+        }
+    }
+    n += edge("present target", 2, 3, CV, |v, s, c| gdp_cmd_present(s, c, &GdPresent { target: v, ..pre }));
+    n += edge("present format", 15, 16, CV, |v, s, c| gdp_cmd_present(s, c, &GdPresent { target: 2, format: v, ..pre }));
+    n += edge("present format unused", 16, 16, Ok(0), |v, s, c| gdp_cmd_present(s, c, &GdPresent { target: 1, format: v, ..pre }));
+    n += edge("pass has_depth", 1, 2, CV, |v, s, c| gdp_cmd_begin_render_pass(s, c, &[], v, &dep, &[], 0));
+    n += edge("pass depth view unused", 0, 0, Ok(0), |v, s, c| gdp_cmd_begin_render_pass(s, c, &[], 0, &GdDepthAttachment { view: hk(v), ..dep }, &[], 0));
+    n += kinds("pass depth view", 2, CV, |v, s, c| gdp_cmd_begin_render_pass(s, c, &[], 1, &GdDepthAttachment { view: hk(v), ..dep }, &[], 0));
+    n += edge("pass depth load", 1, 2, CV, |v, s, c| gdp_cmd_begin_render_pass(s, c, &[], 1, &GdDepthAttachment { load: v, ..dep }, &[], 0));
+    n += edge("pass depth store", 1, 2, CV, |v, s, c| gdp_cmd_begin_render_pass(s, c, &[], 1, &GdDepthAttachment { store: v, ..dep }, &[], 0));
+    // Row fields: refused with 114.
+    let bl = GdBindingLayout::default();
+    n += edge("layout visibility", 3, 4, Ok(114), |v, s, c| gdp_cmd_create_bind_group_layout(s, c, hk(5), &[bl, GdBindingLayout { visibility: v, ..bl }]));
+    n += edge("layout kind", 12, 13, Ok(114), |v, s, c| gdp_cmd_create_bind_group_layout(s, c, hk(5), &[GdBindingLayout { kind: v, ..bl }, bl]));
+    for (resource, kind) in [(0, 0), (1, 2), (2, 3)] {
+        n += kinds("binding handle", kind, Ok(114), |v, s, c| {
+            gdp_cmd_create_bind_group(s, c, hk(6), hk(5), &[GdBinding { binding: 0, resource, handle: hk(v), offset: 0, size: 0 }])
+        });
+    }
+    n += edge("binding resource", 2, 3, Ok(114), |v, s, c| gdp_cmd_create_bind_group(s, c, hk(6), hk(5), &[GdBinding { binding: 0, resource: v, handle: hk(3), offset: 0, size: 0 }]));
+    n += kinds("pipeline layout group", 5, Ok(114), |v, s, c| gdp_cmd_create_pipeline_layout(s, c, hk(7), &[hk(5), hk(v)]));
+    let vl = GdVertexLayout { stride: 4, step: 0, attributes: 1 };
+    let va = GdVertexAttribute::default();
+    n += edge("vertex step", 1, 2, Ok(114), |v, s, c| gdp_cmd_create_render_pipeline(s, c, hk(8), &pd, &[GdVertexLayout { step: v, ..vl }], &[va], &[]));
+    n += edge("attribute format", 5, 6, Ok(114), |v, s, c| gdp_cmd_create_render_pipeline(s, c, hk(8), &pd, &[vl], &[GdVertexAttribute { format: v, ..va }], &[]));
+    n += edge("attributes owned", 1, 2, Ok(114), |v, s, c| gdp_cmd_create_render_pipeline(s, c, hk(8), &pd, &[GdVertexLayout { attributes: v, ..vl }], &[va], &[]));
+    n += edge("attributes owned", 1, 0, Ok(114), |v, s, c| gdp_cmd_create_render_pipeline(s, c, hk(8), &pd, &[GdVertexLayout { attributes: v, ..vl }], &[va], &[]));
+    let ct = GdColorTarget::default();
+    type SetT = fn(GdColorTarget, u32) -> GdColorTarget;
+    let target_fields: [(&str, u32, SetT); 8] = [
+        ("target format", 16, |t, v| GdColorTarget { format: v, ..t }),
+        ("has_blend", 2, |t, v| GdColorTarget { has_blend: v, ..t }),
+        ("color src", 12, |t, v| GdColorTarget { color: GdBlendComponent { src: v, ..t.color }, ..t }),
+        ("color dst", 12, |t, v| GdColorTarget { color: GdBlendComponent { dst: v, ..t.color }, ..t }),
+        ("color operation", 5, |t, v| GdColorTarget { color: GdBlendComponent { operation: v, ..t.color }, ..t }),
+        ("alpha src", 12, |t, v| GdColorTarget { alpha: GdBlendComponent { src: v, ..t.alpha }, ..t }),
+        ("alpha dst", 12, |t, v| GdColorTarget { alpha: GdBlendComponent { dst: v, ..t.alpha }, ..t }),
+        ("alpha operation", 5, |t, v| GdColorTarget { alpha: GdBlendComponent { operation: v, ..t.alpha }, ..t }),
+    ];
+    for (name, limit, set) in target_fields {
+        n += edge(name, limit - 1, limit, Ok(114), |v, s, c| gdp_cmd_create_render_pipeline(s, c, hk(8), &pd, &[], &[], &[ct, set(ct, v)]));
+    }
+    let ca = GdColorAttachment { view: hk(2), ..Default::default() };
+    n += kinds("color view", 2, Ok(114), |v, s, c| gdp_cmd_begin_render_pass(s, c, &[GdColorAttachment { view: hk(v), ..ca }], 0, &dep, &[], 0));
+    n += edge("has_resolve", 1, 2, Ok(114), |v, s, c| gdp_cmd_begin_render_pass(s, c, &[GdColorAttachment { has_resolve: v, resolve: hk(2), ..ca }], 0, &dep, &[], 0));
+    n += kinds("resolve view", 2, Ok(114), |v, s, c| gdp_cmd_begin_render_pass(s, c, &[GdColorAttachment { has_resolve: 1, resolve: hk(v), ..ca }], 0, &dep, &[], 0));
+    n += edge("resolve unused", 0, 0, Ok(0), |v, s, c| gdp_cmd_begin_render_pass(s, c, &[GdColorAttachment { has_resolve: 0, resolve: hk(v), ..ca }], 0, &dep, &[], 0));
+    n += edge("color load", 1, 2, Ok(114), |v, s, c| gdp_cmd_begin_render_pass(s, c, &[GdColorAttachment { load: v, ..ca }], 0, &dep, &[], 0));
+    n += edge("color store", 1, 2, Ok(114), |v, s, c| gdp_cmd_begin_render_pass(s, c, &[GdColorAttachment { store: v, ..ca }], 0, &dep, &[], 0));
+    n += kinds("pass reads", 1, Ok(114), |v, s, c| gdp_cmd_begin_render_pass(s, c, &[], 0, &dep, &[hk(1), hk(v)], 0));
+    n += kinds("compute reads", 2, Ok(114), |v, s, c| gdp_cmd_begin_compute_pass(s, c, &[hk(v)], &[], 0));
+    n += kinds("compute writes", 2, Ok(114), |v, s, c| gdp_cmd_begin_compute_pass(s, c, &[], &[hk(2), hk(v)], 0));
+    // Shader key and module table preconditions.
+    assert_eq!(gdp_shader_key_byte(&key, 31).unwrap(), 0);
+    assert_eq!(gdp_shader_key_byte(&key, 32), CV);
+    assert_eq!(gdp_shader_key_from(&[0u8; 31]), Err(k::LaserError::ContractViolation));
+    let mut m = gdp_shader_modules_new(1).unwrap();
+    let mut rows = vec![GdShaderModule::default(); 3];
+    for i in 0..2u8 {
+        let mut b = [0u8; 32];
+        b[0] = i;
+        let x = gdp_shader_key_from(&b).unwrap();
+        assert_eq!(gdp_shader_modules_bind(&mut m, &mut rows, &x, GdHandle { kind: 4, index: i as u32, generation: 1 }).unwrap(), 0);
+    }
+    assert_eq!(gdp_shader_modules_key(m, &rows, 1).unwrap().a, 1);
+    assert_eq!(gdp_shader_modules_key(m, &rows, 2), Err(k::LaserError::ContractViolation));
+    let forged = GdShaderModules { count: 4, generation: 1 };
+    assert_eq!(gdp_shader_modules_key(forged, &rows, 3), Err(k::LaserError::ContractViolation));
+    assert_eq!(gdp_shader_modules_bind(&mut m, &mut rows, &key, GdHandle { kind: 3, index: 0, generation: 1 }), Err(k::LaserError::ContractViolation));
+    n + 7
+}
+
 fn keys(r: &mut Rng) -> (usize, usize) {
     let key = |r: &mut Rng| {
         let mut b = [0u8; 32];
@@ -879,6 +1129,10 @@ fn main() {
     println!("commands: {single} single commands of all {} variants at exact and short loans, {frames} frames equal to encode and encode_live", seen.len());
     let (ops, grown, outcomes) = handles(&mut r);
     println!("handles: {ops} operations answered as Rust's validator answers ({outcomes:?}); rows grew {grown} times");
+    let edges = boundaries();
+    println!("type boundaries: {edges} fields take their last valid value and refuse the first invalid one");
+    let values = handle_values(&mut r);
+    println!("handle values: {values} orders, texts and preconditions as Rust's types give them");
     let (compared, rebuilt) = keys(&mut r);
     println!("keys: {compared} key pairs ordered as Rust orders them; {rebuilt} rebuilds kept the key order");
 }

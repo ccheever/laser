@@ -1,0 +1,116 @@
+{
+  "groups": [
+    {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": "./check.sh sweep",
+      "source": {
+        "data.lsrk": "437ef2e83a38385418b1abf0b7cafdf5d9fe42408373e7c823f21e2d2629893c",
+        "codec.lsrk": "1f97e48e562dd311eaa490479b784b5219b2b7b720fc289e43a2beecf6ae7bda",
+        "evolve.lsrk": "dafddd8926c90228480896be5d5d2f13d90d90e5043179821dc24b9967f516e0"
+      },
+      "modules": "79304959d1e008f64e2be01f6acb05628d7614fd4efef0448347a9bbf1aeccf8",
+      "vendor": "cec20040ce5e718ad52e2681c5c0c8557fe304a0d1cc30dd221d1ab0c79c85e8",
+      "vectors": "0985edfb4dc33e293d82c334fd3df63de06a5381388fb9bbd39ce9bb26cc9ce3",
+      "tests": "8f4e15a721b61a079f1a83eee493a5fb983e6263fcba6e6eb02d88d364595e77",
+      "sha256": "fe1e296cf2b2b97ec6389edd0c53fa86a6d904d5999fa09d7958fdb5bd7c91af",
+      "campaign": "historical codec",
+      "observed": {
+        "refused": 80,
+        "SURVIVED": 39,
+        "timeout": 1
+      }
+    },
+    {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": "./check.sh sweep small",
+      "source": {
+        "attributes.lsrk": "aa5c31909be7bd169a2be12285eed7d98ce19b71309ca982098de19903e0fdbc",
+        "list.lsrk": "a50e903651af6969323c16676dd454482082c2cec77850bac0197443b167f8ff",
+        "assets.lsrk": "1ecc2fcd4a6d45fb3e372781477898c1643b91ec5210ec91af6cc765c78d45f5",
+        "development.lsrk": "493ac4c3355aeb22e14166d304caf74c5a116e8759ce87f4f97adf25dca3b706"
+      },
+      "modules": "010bf59c003e496929639e9edf72c977a3a930eacbfabd3f744480d750f6f654",
+      "vendor": "cec20040ce5e718ad52e2681c5c0c8557fe304a0d1cc30dd221d1ab0c79c85e8",
+      "vectors": "631d22ae38be436cf31025bc660eab909975fda13b05f2589ff92cb052d199fd",
+      "tests": "d2a6c1ebbab206873bb4f619f6b74891d6b0f838b451d09c01f696cb9712ed8d",
+      "sha256": "971df38c74762a5b1cd0ff2766e2176ebe48a2896709dfc993694d9e8b5b4007",
+      "campaign": "historical declarations",
+      "observed": {
+        "refused": 146,
+        "SURVIVED": 14
+      }
+    },
+    {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": "./check.sh own",
+      "source": {
+        "calls.lsrk": "c57dfefb7568c9701b7dbabe3aee4fdd505d9f5894d8f34160d2dd010226dfb3",
+        "types.lsrk": "2813cffcaca45dae0e4544056d01b03aebfdc1e3bae33aded8e9184f996fa85b",
+        "dispatch.lsrk": "5ae5fd2a62b8428f887d76051d1899e571476dbcf84b99ce8df545ab4b46dffe"
+      },
+      "modules": "650d959503bc3979e4850d7da0cbf8b3157636ff0c0cd4cbaf4110f3f578d31f",
+      "vendor": "cec20040ce5e718ad52e2681c5c0c8557fe304a0d1cc30dd221d1ab0c79c85e8",
+      "vectors": "631d22ae38be436cf31025bc660eab909975fda13b05f2589ff92cb052d199fd",
+      "tests": "cbe1811d16f117f63749ead77ac7ac052f0f2bfc443ce2922ba50969841f9fc5",
+      "sha256": "d1a49d0cbdaee9df8e1d5d885c8e23ed9f42c6ed9bbc2a26bea5065e26c6eea5",
+      "campaign": "slots",
+      "observed": {
+        "refused": 45
+      }
+    },
+    {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": "./check.sh own",
+      "source": {
+        "bindings.lsrk": "917c8438a135b1b30ab9a16dad82f5278dbd55d573ba21cb5ee71e4bd4129e26"
+      },
+      "modules": "895ad5773aa8c0980869c15dfcb3556bedf3bc7216bbfe70449932ed05cb8b3a",
+      "vendor": "cec20040ce5e718ad52e2681c5c0c8557fe304a0d1cc30dd221d1ab0c79c85e8",
+      "vectors": "631d22ae38be436cf31025bc660eab909975fda13b05f2589ff92cb052d199fd",
+      "tests": "d8517075dc28dc6d56d76fab3e47536b11641f77f85b3e30f3b6db427177821a",
+      "sha256": "5ce4eb1b5246cd31e74c51e19e24b95e54d536255323c59e9763554e4fa96b57",
+      "campaign": "paths",
+      "observed": {
+        "refused": 40
+      }
+    },
+    {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": "./check.sh own",
+      "source": {
+        "kinds.lsrk": "cd55d8da2795a1644d40ffa294f22d64ff54732731a2422f7cbb16f0dcf068d5"
+      },
+      "modules": "bf2399962fa8bb40ce46245ac9ced730542fcd7ae1ba408755b1d569a5b0c661",
+      "vendor": "cec20040ce5e718ad52e2681c5c0c8557fe304a0d1cc30dd221d1ab0c79c85e8",
+      "vectors": "631d22ae38be436cf31025bc660eab909975fda13b05f2589ff92cb052d199fd",
+      "tests": "5729e7e52205d1fd908171c75a5a57466c15c1f7f5f2114f850df308344ff901",
+      "sha256": "28ae86ad53a469cec28497b03f15d93c9fff8ca7ed722482e77c8e2885c15ac6",
+      "campaign": "kinds",
+      "observed": {
+        "refused": 21
+      }
+    },
+    {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": "./check.sh sweep small",
+      "source": {
+        "development.lsrk": "cbb9f5bb46ad0fdbb84dd73dbc4decedab2793d44fd98dd48c816bc7d8076e0e"
+      },
+      "modules": "bf2399962fa8bb40ce46245ac9ced730542fcd7ae1ba408755b1d569a5b0c661",
+      "vendor": "cec20040ce5e718ad52e2681c5c0c8557fe304a0d1cc30dd221d1ab0c79c85e8",
+      "vectors": "631d22ae38be436cf31025bc660eab909975fda13b05f2589ff92cb052d199fd",
+      "tests": "5729e7e52205d1fd908171c75a5a57466c15c1f7f5f2114f850df308344ff901",
+      "sha256": "fb7e06b3c335cb0b86957f033660bde82c3ea61f209a9cc7670c47fb1666451d",
+      "campaign": "package",
+      "observed": {
+        "refused": 39,
+        "SURVIVED": 1
+      }
+    }
+  ],
+  "results": {
+    "mutations.tsv": "3b0f20e6276ab32d0bd0914d1587dcc6c8353ae9a5e77900e9615dbcf90e8a53",
+    "rechecked.tsv": "9483b7ab0601e5cda6b8d3adfae6e77815824d9c38666aeada7602e5f858730c",
+    "refresh.tsv": "a0301c1bfb7dbd2c043607af3afca417a7fe456ef5fc706626495355eb7e1697"
+  }
+}

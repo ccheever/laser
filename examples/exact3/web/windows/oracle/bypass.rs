@@ -4,6 +4,16 @@ include!(env!("CHECKED_BINDINGS"));
 use ffi::*;
 fn main() {
     let x=u32::MAX;
+    let shape=[1,x,x,0,0,1,0,0,1,0,x,0,1,1,0,1];
+    let columns=[0,4,0,6,1,0,7,6,6,1];
+    let mut live=[0;2];
+    assert_eq!(web_height_scan(&shape,&[],&[],&columns,&[14,0,0,0],&[],&[],7,&mut live).unwrap(),3);
+    let mut size=[0];
+    let name=WebWindowsWord{start:0,size:1};
+    assert_eq!(web_height_view(&shape,&[],&[],&columns,&[2,0,0,0,0,40,2,1,0,0,0,40],
+        &live,&[1,1],&[4,7],&[name,name],b"a",&mut [0;2],&mut [0;2],&mut [0;12],
+        &mut [0;4],&mut [0;2],&mut size).unwrap(),1);
+    assert_eq!(size[0],1);
     let site=[4,x,x,0,0,1,0,1];
     let binds=[0,37,0,6,1];
     let event=[19,0,0,0];

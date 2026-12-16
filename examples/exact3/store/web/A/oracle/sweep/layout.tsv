@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+layout.lsrk	10	1	<	<=	refused	2	if files<overflow or listed!=(overflow>0): return false
+layout.lsrk	10	1	or	and	refused	3	if files<overflow or listed!=(overflow>0): return false
+layout.lsrk	10	1	files<overflow or listed!=(overflow>0)	true	refused	5	if files<overflow or listed!=(overflow>0): return false
+layout.lsrk	11	1	listed	true	refused	3	if listed: return files-overflow<=as_u64(SW_LISTED_FILES)
+layout.lsrk	21	1	<	<=	SURVIVED	3	if numbers[mid]<file:
+layout.lsrk	29	1	b.len<base+100	true	refused	3	if b.len<base+100: return 0
+layout.lsrk	34	1	>	>=	SURVIVED	2	if end>4092: end=4092
+layout.lsrk	35	1	end>b.len	true	refused	2	if end>b.len: return 0
+layout.lsrk	37	1	n>SW_LISTED_FILES or b.read_u32_le(pos)==0 or b.read_u32_le(pos+16)==0	true	refused	3	if n>SW_LISTED_FILES or b.read_u32_le(pos)==0 or b.read_u32_le(pos+16)==0: return 0
+layout.lsrk	37	1	or	and	refused	3	if n>SW_LISTED_FILES or b.read_u32_le(pos)==0 or b.read_u32_le(pos+16)==0: return 0
+layout.lsrk	45	1	b.read_u32_le(at)==0	false	refused	3	if b.read_u32_le(at)==0:
+layout.lsrk	45	1	b.read_u32_le(at)==0	true	refused	3	if b.read_u32_le(at)==0:
+layout.lsrk	46	1	not sw_zero(b:, pos: at+4, end: at+16)	true	refused	3	if not sw_zero(b:, pos: at+4, end: at+16): return SW_NONE
+layout.lsrk	46	1	not	(removed)	refused	4	if not sw_zero(b:, pos: at+4, end: at+16): return SW_NONE
+layout.lsrk	77	1	<	<=	refused	0	for i in 4..<27:
+layout.lsrk	80	1	>	>=	refused	2	if used>pos:
+layout.lsrk	80	1	used>pos	false	refused	2	if used>pos:
+layout.lsrk	93	1	==	!=	refused	3	if used==0: return false
+layout.lsrk	95	1	tables==SW_NONE	false	refused	3	if tables==SW_NONE: return false
+layout.lsrk	95	1	==	!=	refused	3	if tables==SW_NONE: return false
+layout.lsrk	95	1	tables==SW_NONE	true	refused	3	if tables==SW_NONE: return false
+layout.lsrk	97	1	<	<=	refused	2	if fields.len<27+n*5: return false
+layout.lsrk	97	1	fields.len<27+n*5	false	refused	2	if fields.len<27+n*5: return false
+layout.lsrk	111	1	fields.len<27	true	refused	4	if fields.len<27: return SW_NONE
+layout.lsrk	111	1	<	<=	refused	2	if fields.len<27: return SW_NONE
+layout.lsrk	113	1	n>as_u64((fields.len-27)/5)	true	refused	2	if n>as_u64((fields.len-27)/5): return SW_NONE
+layout.lsrk	114	1	!=	==	refused	2	let listed=fields[4]!=0
+layout.lsrk	115	1	listed and not hydrated	true	refused	3	if listed and not hydrated:
+layout.lsrk	116	1	==	!=	refused	3	if fields[7]==0: return SW_NONE
+layout.lsrk	116	1	fields[7]==0	false	refused	2	if fields[7]==0: return SW_NONE
+layout.lsrk	121	1	<	<=	refused	1	for i in 0..<total:
+layout.lsrk	124	1	>	>=	refused	3	if count>SW_SLOT_FILES or (listed and count>SW_LISTED_FILES): return SW_NONE
+layout.lsrk	124	1	and	or	refused	4	if count>SW_SLOT_FILES or (listed and count>SW_LISTED_FILES): return SW_NONE
+layout.lsrk	124	1	>	>=	refused	3	if count>SW_SLOT_FILES or (listed and count>SW_LISTED_FILES): return SW_NONE
+layout.lsrk	137	1	sw_held(numbers: held, file:)	true	refused	2	if sw_held(numbers: held, file:): continue
+layout.lsrk	139	1	!=	==	refused	2	if fields[j+4]!=0: stated=stated|SW_VALUES
+layout.lsrk	139	1	fields[j+4]!=0	false	refused	2	if fields[j+4]!=0: stated=stated|SW_VALUES
+layout.lsrk	144	1	fields[4]!=0	false	refused	3	if fields[4]!=0:
+layout.lsrk	144	1	fields[4]!=0	true	refused	3	if fields[4]!=0:
+layout.lsrk	147	1	true	false	refused	3	return true

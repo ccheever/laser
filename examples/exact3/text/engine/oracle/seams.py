@@ -49,6 +49,7 @@ def published(ledger, groups, coverage):
 
 def check(run):
     from groups import inventory
+    from workspace import src
     groups = inventory()
     rows = {}
     for table in [here/"coverage.csv", *here.glob("*/coverage.csv")]:
@@ -64,7 +65,7 @@ def check(run):
         paths = row["rows waiting"].split(",")
         assert len(paths)==len(set(paths)) and row["state"] in ("open","published","adopted")
         assert row["kind"] in ("storage","payload","map","object","callback")
-        total = sum(int(rows[p]["rust_lines"]) for p in paths)
+        total = sum((src/p).read_bytes().count(b"\n") for p in paths)
         assert total==int(row["lines waiting"])
         totals.append(total)
         covered.update(paths)

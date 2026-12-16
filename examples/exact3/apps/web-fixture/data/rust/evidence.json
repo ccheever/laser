@@ -1,0 +1,93 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "laser verify port.lsrk --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "laser build port.lsrk --target=native64 --lean --release --emit-abi abi --static-lib libport.a",
+        "exit": 0
+      },
+      {
+        "command": "laser build port.lsrk --target=wasm32 --lean --release --wasm-export laser_wf_query -o port.wasm",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "command": "cargo build --locked --offline --message-format=json --release -p exact-logic-abi",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O ./oracle/main.rs -L dependency=deps -L native=. -lstatic=port -Cpanic=abort --extern exact_logic_abi=$CARGO_TARGET_DIR/release/libexact_logic_abi.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/release/build/exact-data-seam/8a72c3fa7981517b/out/libexact_data_seam-8a72c3fa7981517b.rlib -o compare",
+        "exit": 0
+      },
+      {
+        "command": "./compare",
+        "exit": 0
+      },
+      {
+        "command": "./compare compare",
+        "exit": 0,
+        "results": [
+          "matched 1000000 calls"
+        ]
+      },
+      {
+        "command": "./compare compare",
+        "exit": -6,
+        "expected": "negative control"
+      },
+      {
+        "command": "laser test tests.lsrk --json",
+        "exit": 0
+      },
+      {
+        "command": "laser build tests.lsrk --target=wasm32 --lean --release --wasm-export laser_test_wf_invalid --wasm-export laser_test_wf_0_0 --wasm-export laser_test_wf_0_1 --wasm-export laser_test_wf_0_2 --wasm-export laser_test_wf_0_3 --wasm-export laser_test_wf_0_4 --wasm-export laser_test_wf_0_5 --wasm-export laser_test_wf_1_0 --wasm-export laser_test_wf_1_1 --wasm-export laser_test_wf_1_2 --wasm-export laser_test_wf_1_3 --wasm-export laser_test_wf_1_4 --wasm-export laser_test_wf_1_5 --wasm-export laser_test_wf_2_0 --wasm-export laser_test_wf_2_1 --wasm-export laser_test_wf_2_2 --wasm-export laser_test_wf_2_3 --wasm-export laser_test_wf_2_4 --wasm-export laser_test_wf_2_5 --wasm-export laser_test_wf_3_0 --wasm-export laser_test_wf_3_1 --wasm-export laser_test_wf_3_2 --wasm-export laser_test_wf_3_3 --wasm-export laser_test_wf_3_4 --wasm-export laser_test_wf_3_5 --wasm-export laser_test_wf_4_0 --wasm-export laser_test_wf_4_1 --wasm-export laser_test_wf_4_2 --wasm-export laser_test_wf_4_3 --wasm-export laser_test_wf_4_4 --wasm-export laser_test_wf_4_5 --wasm-export laser_test_wf_5_0 --wasm-export laser_test_wf_5_1 --wasm-export laser_test_wf_5_2 --wasm-export laser_test_wf_5_3 --wasm-export laser_test_wf_5_4 --wasm-export laser_test_wf_5_5 --wasm-export laser_test_wf_6_0 --wasm-export laser_test_wf_6_1 --wasm-export laser_test_wf_6_2 --wasm-export laser_test_wf_6_3 --wasm-export laser_test_wf_6_4 --wasm-export laser_test_wf_6_5 --wasm-export laser_test_wf_7_0 --wasm-export laser_test_wf_7_1 --wasm-export laser_test_wf_7_2 --wasm-export laser_test_wf_7_3 --wasm-export laser_test_wf_7_4 --wasm-export laser_test_wf_7_5 -o tests.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node $EXACT3_K/engine/core-products/oracle/wasm.cjs test_wf_invalid test_wf_0_0 test_wf_0_1 test_wf_0_2 test_wf_0_3 test_wf_0_4 test_wf_0_5 test_wf_1_0 test_wf_1_1 test_wf_1_2 test_wf_1_3 test_wf_1_4 test_wf_1_5 test_wf_2_0 test_wf_2_1 test_wf_2_2 test_wf_2_3 test_wf_2_4 test_wf_2_5 test_wf_3_0 test_wf_3_1 test_wf_3_2 test_wf_3_3 test_wf_3_4 test_wf_3_5 test_wf_4_0 test_wf_4_1 test_wf_4_2 test_wf_4_3 test_wf_4_4 test_wf_4_5 test_wf_5_0 test_wf_5_1 test_wf_5_2 test_wf_5_3 test_wf_5_4 test_wf_5_5 test_wf_6_0 test_wf_6_1 test_wf_6_2 test_wf_6_3 test_wf_6_4 test_wf_6_5 test_wf_7_0 test_wf_7_1 test_wf_7_2 test_wf_7_3 test_wf_7_4 test_wf_7_5",
+        "exit": 0,
+        "results": [
+          "replayed 49"
+        ]
+      },
+      {
+        "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+        "exit": 0
+      }
+    ],
+    "3": []
+  },
+  "base": {
+    "text.lsrk": "007"
+  },
+  "lean": {
+    "approved": 82,
+    "residual": 51
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 48,
+  "comparison": "matched 1000000 calls",
+  "tests": {
+    "passed": 49,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "wasm": "replayed 49",
+  "mutations": "kmutate: port.lsrk: 73 possible faults, trying 3; unchanged copy passed in 116 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "passed": true
+}

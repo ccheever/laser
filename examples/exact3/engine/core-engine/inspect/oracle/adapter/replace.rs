@@ -3,7 +3,7 @@
         let mut admitted=None;
         let mut sites=None;
         loop {
-            command=k::ce_replace_design_plan(command,true,self.session.is_some()).unwrap();
+            command=k::ce_replace_design_plan(command,true,self.shell.session!=0).unwrap();
             match command {
                 1=>shared=Some(exact_core_plan::PlanRef::new(Plan::decode(bytes).map_err(|e|e.to_string())?)),
                 2=>admitted=Some(Admitted::<DATA,SELECT>::new(shared.as_ref().unwrap().clone(),self.links)?),

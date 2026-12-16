@@ -84,11 +84,12 @@
       "core/scan.lsrk",
       "core/owner.lsrk",
       "core/scan_owner.lsrk",
+      "core/inline.lsrk",
+      "core/edges.lsrk",
       "flow/whitespace.lsrk",
       "flow/items.lsrk",
       "flow/index.lsrk",
-      "flow/inline.lsrk",
-      "flow/edges.lsrk",
+      "flow/access.lsrk",
       "flow/paragraph.lsrk",
       "flow/store.lsrk",
       "flow/publish.lsrk",
@@ -96,10 +97,15 @@
       "flow/owner.lsrk",
       "flow/item_owner.lsrk",
       "bidi/bidi.lsrk",
-      "bidi/sequence.lsrk",
       "bidi/css.lsrk",
-      "bidi/visual.lsrk",
+      "bidi/sequence.lsrk",
       "bidi/embedding.lsrk",
+      "bidi/paragraph.lsrk",
+      "bidi/project.lsrk",
+      "bidi/tailor.lsrk",
+      "bidi/visual.lsrk",
+      "bidi/owner.lsrk",
+      "bidi/css_owner.lsrk",
       "itemize/scripts.lsrk",
       "itemize/shaping.lsrk",
       "prepare/prepared.lsrk",
@@ -116,13 +122,13 @@
       "edit/source.lsrk",
       "edit/edit.lsrk"
     ],
-    "symbols": 1430,
-    "sha256": "0eddd6303dadb4d4441ed338d047171132f2ea18037d0f17e86b370a9e4b35cb",
-    "approved": 1496,
-    "residual": 943,
+    "symbols": 1504,
+    "sha256": "8e49ea8b82c04c0f02fb4d6331c9edac2fcfe939c24847ffaacbfc29d33618fc",
+    "approved": 2023,
+    "residual": 1123,
     "wasm32": {
-      "approved": 1496,
-      "residual": 943
+      "approved": 2023,
+      "residual": 1123
     }
   }
 }

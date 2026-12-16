@@ -292,6 +292,12 @@ def once(program=None, part=None, verify=False):
             extra.append(fixed)
         else:
             unit = source() if program is None else program
+        # The additional private check proves byte progress before
+        # calling a possibly stalled mutated UTF-8 sizing loop.
+        drawing = part == Path("drawing.lsrk") and not verify
+        if drawing:
+            import drawing_audit
+            unit = drawing_audit.progress_copy(unit)
         (path / "selection.lsrk").write_text(unit)
         # A one-off fault never needs its emitted IR after this trial.
         # Bound the sweep's disk use even on a large joined library.
@@ -305,6 +311,12 @@ def once(program=None, part=None, verify=False):
             return result.returncode
         if verify:
             partition.verify_exports(work / "libselection.a", fixed, path / "libmutant.a")
+        if drawing:
+            subprocess.run(["cc", drawing_audit.folder/"drawing.o", "libmutant.a", "-o", "progress", "-lm"],
+                           cwd=path, check=True)
+            status = subprocess.run([path / "progress"], cwd=path, timeout=15).returncode
+            if status:
+                return status
         subprocess.run(["cc",work / "expected.o","libmutant.a",*extra,"-o","mutant","-lm"],cwd=path,check=True)
         try:
             return subprocess.run([path / "mutant"], cwd=path, timeout=15).returncode
@@ -342,6 +354,9 @@ def sweep(check_partitions=False):
         if check_partitions:
             print(f"Partition passed {name}", flush=True)
             continue
+        if name == "drawing.lsrk":
+            import drawing_audit
+            drawing_audit.prepare()
         out = work / (name + ".tsv")
         out.unlink(missing_ok=True)
         cmd = ["kmutate",f"selection/{name}","--root",".","--jobs","2","--max","1000",

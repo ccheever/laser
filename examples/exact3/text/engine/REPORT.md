@@ -1,18 +1,15 @@
 # Exact-text integration report
 
-The [core ledger](coverage.csv) now records two more completed files.
-K scans graphemes and line breaks with bounded input loans and u64
-positions. With the [paint end walk](paint/coverage.csv), **three
-source files covering 794 lines are complete at rung 3**. Keep
-shipping Rust. The measured layout still regresses.
+Six source files covering **2,673 physical lines** are complete at
+rung 3. They cover [graphemes and line breaks](coverage.csv),
+[direction, isolate sequences and CSS](bidi/coverage.csv) and the
+[paint end walk](paint/coverage.csv). Keep shipping Rust. The previous
+integrated layout comparison regressed and the changed owner graph
+still needs paired performance measurements.
 
-[Assignments](GROUPS.tsv) assign core and flow to the lead. All seven other
-groups are open and ready. Each has its own directory and existing
-partial work. No published path has moved.
-All 24 shared interfaces are published. One has a completed caller.
-The bounded scanner can retain the original str and does not require
-the snapshot module. The 29 paths in the original inventory cover
-14,737 distinct lines.
+[Assignments](GROUPS.tsv) keep core with the lead. Flow has its own
+lane. The eight group directories retain their owners' files.
+All 24 shared interfaces are published. Seven have completed callers.
 
 The [dependency ranking](SEAMS.tsv) counts overlapping callers in full.
 [Group instructions](LEAD-NOTES.md) map each import to its callers.
@@ -22,18 +19,20 @@ See the [fixed layouts and ownership contracts](EXPORTS.md) and
 ## Coverage
 
 The rung describes the work actually called in a file. The line
-count measures the whole file. Of 24 source files, three are complete,
-20 are partial and the module root remains Rust. Of 13 test files,
-six are replayed, six have partial coverage and one supplies fixtures.
+count measures the whole file using newline bytes. This removes
+one terminal empty field per file from the original brief. Counts in
+older group ledgers are normalized here. Six of 24 sources are
+complete, 17 partial and one untouched. Of 13 test files, six are
+replayed, six have partial coverage and one supplies fixtures.
 
 | Rung | Source files | Source lines | Test files | Test lines |
 |---|---:|---:|---:|---:|
-| 0 | 1 | 31 | 1 | 90 |
+| 0 | 1 | 30 | 1 | 89 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 0 | 0 | 1 | 230 |
-| 3 | 23 | 12656 | 11 | 3960 |
+| 2 | 0 | 0 | 1 | 229 |
+| 3 | 23 | 12633 | 11 | 3949 |
 | 4 | 0 | 0 | 0 | 0 |
-| Total | 24 | 12687 | 13 | 4280 |
+| Total | 24 | 12663 | 13 | 4267 |
 
 ## Shared interfaces by dependency size
 
@@ -45,113 +44,107 @@ and includes the author's design assessment.
 
 | Interface | Module | Waiting rows | Lines | State |
 |---|---|---:|---:|---|
-| Flow.cells | [flow](shared/flow.lsrk) | 17 | 10,130 | adopted |
-| Flow.sources / cell_styles / indices | [columns](shared/columns.lsrk) | 12 | 7,966 | published |
-| bidi::Paragraph | [levels](shared/levels.lsrk) | 12 | 7,763 | published |
-| PreparedCore / PreparedRef | [prepared_refs](shared/prepared_refs.lsrk) | 13 | 7,588 | published |
-| Shaper / IsolatedShape | [shape_wait](shared/shape_wait.lsrk) | 9 | 7,309 | published |
-| BreakPoint / CssBreak | [breaks](shared/breaks.lsrk) | 9 | 6,776 | published |
-| Itemization.runs / InlineBox | [runs](shared/runs.lsrk) | 9 | 6,671 | published |
-| CachedRun / SafeBits | [safety](shared/safety.lsrk) | 8 | 6,531 | published |
-| Work / checkpoint | [checkpoints](shared/checkpoints.lsrk) | 10 | 4,774 | published |
-| Line / PlacedGlyph / PlacedInline | [placements](shared/placements.lsrk) | 6 | 4,263 | published |
-| Items / ItemKind / AtomicCell | [item_rows](shared/item_rows.lsrk) | 7 | 3,970 | published |
-| PaintJob / Ends | [paint_state](shared/paint_state.lsrk) | 5 | 3,792 | published |
-| Parts&lt;T&gt; / retirement queue | [retirement](shared/retirement.lsrk) | 5 | 2,409 | published |
-| SpacedHyphen / Following | [discretionary](shared/discretionary.lsrk) | 3 | 2,341 | published |
-| BalanceSelector / BalanceSearch | [balance_poll](shared/balance_poll.lsrk) | 3 | 2,028 | published |
-| BreakInput / strict / segmentation | [projection](shared/projection.lsrk) | 3 | 1,902 | published |
-| Exclusions | [bands](shared/bands.lsrk) | 2 | 1,813 | published |
-| Alignment.groups / by_inline | [alignment_map](shared/alignment_map.lsrk) | 2 | 1,659 | published |
-| Pieces.indices / descendant_fragments | [piece_map](shared/piece_map.lsrk) | 2 | 1,644 | published |
-| bidi::Status / isolate links | [isolates](shared/isolates.lsrk) | 3 | 1,417 | published |
-| ParagraphState / CachedLine / Restart | [cache_rows](shared/cache_rows.lsrk) | 3 | 1,120 | published |
-| StyledSource.pieces | [source_pieces](shared/source_pieces.lsrk) | 3 | 1,120 | published |
-| LineCursor / visitor | [visitor](shared/visitor.lsrk) | 1 | 752 | published |
-| UTF8 scan loan | [utf8_loan](shared/utf8_loan.lsrk) | 2 | 457 | published |
+| Flow.cells | [flow](shared/flow.lsrk) | 17 | 10,113 | adopted |
+| Flow.sources / cell_styles / indices | [columns](shared/columns.lsrk) | 12 | 7,954 | adopted |
+| bidi::Paragraph | [levels](shared/levels.lsrk) | 12 | 7,751 | adopted |
+| PreparedCore / PreparedRef | [prepared_refs](shared/prepared_refs.lsrk) | 13 | 7,575 | published |
+| Shaper / IsolatedShape | [shape_wait](shared/shape_wait.lsrk) | 9 | 7,300 | published |
+| BreakPoint / CssBreak | [breaks](shared/breaks.lsrk) | 9 | 6,767 | adopted |
+| Itemization.runs / InlineBox | [runs](shared/runs.lsrk) | 9 | 6,662 | published |
+| CachedRun / SafeBits | [safety](shared/safety.lsrk) | 8 | 6,523 | published |
+| Work / checkpoint | [checkpoints](shared/checkpoints.lsrk) | 10 | 4,764 | adopted |
+| Line / PlacedGlyph / PlacedInline | [placements](shared/placements.lsrk) | 6 | 4,257 | published |
+| Items / ItemKind / AtomicCell | [item_rows](shared/item_rows.lsrk) | 7 | 3,963 | published |
+| PaintJob / Ends | [paint_state](shared/paint_state.lsrk) | 5 | 3,787 | published |
+| Parts&lt;T&gt; / retirement queue | [retirement](shared/retirement.lsrk) | 5 | 2,404 | published |
+| SpacedHyphen / Following | [discretionary](shared/discretionary.lsrk) | 3 | 2,338 | published |
+| BalanceSelector / BalanceSearch | [balance_poll](shared/balance_poll.lsrk) | 3 | 2,025 | published |
+| BreakInput / strict / segmentation | [projection](shared/projection.lsrk) | 3 | 1,899 | adopted |
+| Exclusions | [bands](shared/bands.lsrk) | 2 | 1,811 | published |
+| Alignment.groups / by_inline | [alignment_map](shared/alignment_map.lsrk) | 2 | 1,657 | published |
+| Pieces.indices / descendant_fragments | [piece_map](shared/piece_map.lsrk) | 2 | 1,642 | published |
+| bidi::Status / isolate links | [isolates](shared/isolates.lsrk) | 3 | 1,414 | adopted |
+| ParagraphState / CachedLine / Restart | [cache_rows](shared/cache_rows.lsrk) | 3 | 1,117 | published |
+| StyledSource.pieces | [source_pieces](shared/source_pieces.lsrk) | 3 | 1,117 | published |
+| LineCursor / visitor | [visitor](shared/visitor.lsrk) | 1 | 751 | published |
+| UTF8 scan loan | [utf8_loan](shared/utf8_loan.lsrk) | 2 | 455 | published |
 
 The [paint adapter](paint/oracle/adapter/ends.rs) supplies the requested
 flow row and existing trim lookup. K owns the cursor, work charge, trim
 restoration, end selection, discretionary position and skipped space.
 The [original paint-bound test](paint/evidence.json) passes the control
 and fails separately for a skipped call and a replaced charge. The
-other interfaces have import tests and no new completed caller claim.
+direction and CSS owners also use the shared columns, level rows,
+checkpoints, breaks, projection and isolate links.
 
 ## Evidence by group
 
 The [combined check](evidence.json) and [isolated group reruns](group-lean.json)
-use compiler 3214567e and Exact3 fa6a2bcc. Individual group
-directories keep their authors' evidence. The rerun hashes for all
-eight groups match. The native arms are optimized C, ASan/UBSan and
-Pilot. Replaying the same vectors in more modes adds tests only.
+use compiler 3214567e and Exact3 fa6a2bcc. Each lane keeps its own
+evidence. The lead builds scratch copies of all eight group directories.
+Counts below separate the three native arms, optimized C, ASan/UBSan
+and Pilot, from Wasm. Replaying a vector in more modes adds tests only.
 
 | Group | Rust vectors | Tests per native arm | Wasm tests | Targeted changes refused |
 |---|---:|---:|---:|---:|
 | core | 1,927 | 57 | 24 | 73 |
-| flow | 1,018 | 269 | 79 | 70 |
-| bidi | 3,524 | 47 | 47 | 35 |
+| flow | 762 | 238 | 34 | 81 |
+| bidi | 5,640 | 117 | 117 | 52 |
 | itemize | 401 | 14 | 14 | 16 |
 | prepare | 158 | 4 | 4 | 13 |
 | paint | 833 | 14 | 14 | 21 |
 | selection | 7,384 | 37 | 37 | 16 |
 | walk | 1,084 | 10 | 10 | 15 |
 | edit | 2,033 | 19 | 19 | 16 |
+| [Lead queries](queries.json) | 256 | 46 | 46 | 5 |
 | [Shared imports](shared/evidence.json) | 0 | 25 | 25 | 0 |
 | [Window replay](window-replay.json) | 0 | 42 | 42 | 0 |
 | [Frozen record transport](oracle/row_probe.py) | 0 | 78 | 78 | 0 |
 | [Sibling smoke test](oracle/imports/native.lsrk) | 0 | 1 | 0 | 0 |
 | [Arena refusal probe](oracle/budget_probe.lsrk) | 0 | 1 | 0 | 0 |
-| Total | 18,362 | 618 | 393 | 275 |
+| Total | 20,478 | 703 | 464 | 308 |
 
 The [build command](README.md#reproducing-the-combined-check)
-includes all four owner declarations in the same program. With only
-dc6c57eaec applied to aa4e82d684f, the [clean builds](research.md#joined-production-build-on-3214567e)
-took 17.11 seconds in the full clone and 17.74 seconds with just
-this crate. Both produced identical native and Wasm binaries without
-Rust compilation or tests. The lane also includes the inline stack
-and edge cursor. Its joined build took 20.17 seconds and has 1,430
-symbols on both targets. Lean approved
-1,496 sites and retained 943 runtime checks per target. There were
-zero counterexamples. All 78 frozen records crossed sibling calls
-as arguments, editable arguments, results and pairs of editable rows.
-The two transport builds each approved 838 sites with no remaining
-runtime checks. The transport, smoke and probe rows count executable tests
-separately from the recorded Rust vectors.
+joins six owners in one program. The [joined graph](shared/evidence.json)
+has 1,504 symbols on both targets. Lean approved 2,023 sites and
+kept 1,123 runtime checks per target. There were zero counterexamples.
+A clean, crate-only checkout reproduced the same source, native object
+and Wasm binary in 27.99 seconds, compared with 28.46 seconds in the
+working tree. Neither build ran Cargo or the Rust tests. All 78
+frozen records crossed sibling calls as arguments, editable arguments,
+results and pairs of editable rows. Both transport builds approved
+838 sites with zero residuals.
 
-The flow group now includes 96 sequences of 3,120 total operations.
-K matches opening and closing edges by index and generation, maintains
-the live prefix and distinguishes plain and decorated empty boxes.
-The [edge cursor](flow/edges.lsrk) additionally matched 160 stock
-queries over the public vector. These include ties, empty intervals,
-style changes and offsets through the native maximum. Rust supplies
-initialized slots, lends the typed rows and stores the output.
-The file remains partial.
+[Lead query tests](queries.json) preserve 96 inline sequences of
+3,120 operations and 160 public edge queries. Both recorded byte
+streams matched the original SHA-256 values. The same probes exercise
+changing generations, empty intervals, tied edges and full-width
+keys. The integrated inline stack now lives in TeItemsOwner. The lead
+uses the compact flow queries for bounded edge keys and its
+[full-width cursor](core/edges.lsrk) for the wide cases.
 
-The [targeted checks](mutation-checks.json) keep exact input digests
-for all 275 refusals. A positive test runs regardless of the cache.
-The separate kmutate sample refused 381 of 386 changes across all
-ledgers, including [12 stack and 16 edge changes](sample-inputs.json).
-The final 16 edge faults were refused in the fast stage. The first
-pass missed three faults. The [flow notes](BLOCKERS.md#flow-limitations)
-describe the additional checks.
-[Core and flow](mutation-survivors.tsv) and [walk](walk/mutation-survivors.tsv)
-explain five equivalent survivors. That total includes all 123
-[shared changes](shared/mutation-sample.tsv) and the eight changes
-to the [paint end walk](paint/mutation-sample.tsv). Unchanged files retain their original samples. See the
-[study](research.md#failed-and-inconclusive-checks-on-3214567e)
-for the interrupted run, missed cases, fixes and reassessment.
+[Targeted checks](mutation-checks.json) include the 81
+[flow tests](flow-directed.json), 52 bidi changes and five lead stack
+faults. Positive suites run on every check. The [historical samples](sample-inputs.json)
+cover 12 stack and 16 edge changes. The saved inline sample predates
+the move to core. The retained test suffix is byte-identical.
+Across the root and group mutation-sample.tsv files, 406 of 411
+historical changes were refused. [Core and former flow samples](mutation-survivors.tsv)
+and [walk](walk/mutation-survivors.tsv) explain five equivalent
+survivors. The current [flow sweep inputs](flow/oracle/sweeps/inputs.json)
+use a separate ledger. These samples are separate from the directed
+changes above.
 
 Stock and integrated suites each passed 81 default engine tests,
 three additional release tests, three balance tests and 12 typeset
 tests. The four external Unicode tests remain unavailable.
-The harness matched 321 supplemental values. Reusing four stack
-slots across six generations required four extensions, including
-cloning while open. All 110 required
-native returns were observed. [Fault injection](skips.json) refused
-110 skipped calls and six wrong answers. Four corrupted scanner
-results, one incorrect decoration and a reversed text-continuity
-decision each failed their witness. The old and
-new scanner paths each passed eight cancellation cases.
+The harness matched 325 supplemental values and observed all 139
+required returns. [Fault injection](skips.json) rejected 139 skipped
+calls and seven wrong answers. They cover four scanner modes, the
+paragraph descriptor, the public item projection and text continuity.
+The old and new scanner paths each passed eight cancellation cases.
+The [trial log](BLOCKERS.md#combined-flow-and-bidi-trials) explains the
+original missing calls and the change to the decoration witnesses.
 
 The [generator](generated.json) compared 1,000,137 valid inputs and
 31,378 malformed inputs. The scanner replay ran 2,479 executions
@@ -159,12 +152,14 @@ per backend from 1,611 recorded cases. The high-offset tests used
 small loans with virtual positions above 4 GiB.
 
 The [repository checks](BLOCKERS.md#repository-gate-on-3214567e)
-passed individually, including all 22 cap tests and 2,371 references
-across 337 LLP documents. The wrapper expired during the cap tests
-at 60.15 seconds. The blocker log also preserves earlier timeouts.
+passed individually. The wrapper timed out during the cap tests
+after 60.14 seconds. The separate runs passed seven budget categories,
+22 cap tests, issue formatting and 2,475 references in 337 LLP documents.
 
 ## Cost and blockers
 
+The following measurements predate the merge of the flow and bidi
+owners. Their source digest belongs to the earlier integration.
 [Raw pairs](bench.json) cover 31 workloads. The bounds are the fifth
 and seventeenth ordered changes among 21 pairs with alternating
 execution order. Peak bytes count requested heap allocations. The
@@ -204,7 +199,7 @@ Keep shipping Rust.
   executor and the remaining module exports. Flow needs durable
   payload storage, release of public borrows and segmented maps for
   lengths beyond a single u32 loan.
-* Bidi, itemization and preparation need caller-owned tables,
+* Itemization and preparation need caller-owned tables,
   shaper replies and cancellation through layout.
 * Paint, selection and walk still need emission, shape handling,
   measurements, exclusion providers and visitor lifetimes.
@@ -229,40 +224,40 @@ Each group has a disjoint coverage table. Paths omit text/engine/.
 
 | Path | Group | Kind | Lines | Status | Rung |
 |---|---|---|---:|---|---:|
-| `src/bidi.rs` | bidi | src | 1015 | partial | 3 |
-| `src/bidi/sequence.rs` | bidi | src | 172 | partial | 3 |
-| `src/edit.rs` | edit | src | 602 | partial | 3 |
-| `src/edit/source.rs` | edit | src | 180 | partial | 3 |
-| `src/grapheme.rs` | core | src | 119 | complete | 3 |
-| `src/itemize.rs` | itemize | src | 811 | partial | 3 |
-| `src/itemize/fallback_tests.rs` | itemize | test | 410 | replayed | 3 |
-| `src/items.rs` | flow | src | 788 | partial | 3 |
-| `src/lib.rs` | core | src | 31 | untouched | 0 |
-| `src/linebreak.rs` | core | src | 338 | complete | 3 |
-| `src/linebreak/css.rs` | bidi | src | 698 | partial | 3 |
-| `src/lines.rs` | selection | src | 1211 | partial | 3 |
-| `src/lines/balance.rs` | selection | src | 215 | partial | 3 |
-| `src/lines/hyphen.rs` | selection | src | 157 | partial | 3 |
-| `src/lines/paint.rs` | paint | src | 1277 | partial | 3 |
-| `src/lines/paint/alignment.rs` | paint | src | 382 | partial | 3 |
-| `src/lines/paint/ends.rs` | paint | src | 337 | complete | 3 |
-| `src/lines/paint/fast.rs` | paint | src | 620 | partial | 3 |
-| `src/lines/paint/tests.rs` | paint | test | 317 | replayed | 3 |
-| `src/lines/pieces.rs` | paint | src | 367 | partial | 3 |
-| `src/lines/prepare.rs` | prepare | src | 907 | partial | 3 |
-| `src/lines/prepared.rs` | prepare | src | 494 | partial | 3 |
-| `src/lines/scheduling_tests.rs` | prepare | test | 168 | partial | 3 |
-| `src/lines/tests.rs` | selection | test | 267 | partial | 3 |
-| `src/lines/walk.rs` | walk | src | 752 | partial | 3 |
-| `src/shaping.rs` | itemize | src | 668 | partial | 3 |
-| `src/whitespace.rs` | flow | src | 344 | partial | 3 |
-| `src/work.rs` | core | src | 202 | partial | 3 |
-| `tests/collapse_normal.rs` | flow | test | 66 | replayed | 3 |
-| `tests/css_text_and_shaping.rs` | selection | test | 866 | partial | 3 |
-| `tests/inline_edits.rs` | edit | test | 338 | partial | 3 |
-| `tests/place_rule.rs` | selection | test | 212 | partial | 3 |
-| `tests/prepared_footprint.rs` | prepare | test | 226 | replayed | 3 |
-| `tests/streaming_edits.rs` | edit | test | 445 | replayed | 3 |
-| `tests/support/mod.rs` | core | test | 90 | untouched | 0 |
-| `tests/unicode_conformance.rs` | core | test | 230 | partial | 2 |
-| `tests/walk_and_tight.rs` | walk | test | 645 | replayed | 3 |
+| `src/bidi.rs` | bidi | src | 1014 | complete | 3 |
+| `src/bidi/sequence.rs` | bidi | src | 171 | complete | 3 |
+| `src/edit.rs` | edit | src | 601 | partial | 3 |
+| `src/edit/source.rs` | edit | src | 179 | partial | 3 |
+| `src/grapheme.rs` | core | src | 118 | complete | 3 |
+| `src/itemize.rs` | itemize | src | 810 | partial | 3 |
+| `src/itemize/fallback_tests.rs` | itemize | test | 409 | replayed | 3 |
+| `src/items.rs` | flow | src | 787 | partial | 3 |
+| `src/lib.rs` | core | src | 30 | untouched | 0 |
+| `src/linebreak.rs` | core | src | 337 | complete | 3 |
+| `src/linebreak/css.rs` | bidi | src | 697 | complete | 3 |
+| `src/lines.rs` | selection | src | 1210 | partial | 3 |
+| `src/lines/balance.rs` | selection | src | 214 | partial | 3 |
+| `src/lines/hyphen.rs` | selection | src | 156 | partial | 3 |
+| `src/lines/paint.rs` | paint | src | 1276 | partial | 3 |
+| `src/lines/paint/alignment.rs` | paint | src | 381 | partial | 3 |
+| `src/lines/paint/ends.rs` | paint | src | 336 | complete | 3 |
+| `src/lines/paint/fast.rs` | paint | src | 619 | partial | 3 |
+| `src/lines/paint/tests.rs` | paint | test | 316 | replayed | 3 |
+| `src/lines/pieces.rs` | paint | src | 366 | partial | 3 |
+| `src/lines/prepare.rs` | prepare | src | 906 | partial | 3 |
+| `src/lines/prepared.rs` | prepare | src | 493 | partial | 3 |
+| `src/lines/scheduling_tests.rs` | prepare | test | 167 | partial | 3 |
+| `src/lines/tests.rs` | selection | test | 266 | partial | 3 |
+| `src/lines/walk.rs` | walk | src | 751 | partial | 3 |
+| `src/shaping.rs` | itemize | src | 667 | partial | 3 |
+| `src/whitespace.rs` | flow | src | 343 | partial | 3 |
+| `src/work.rs` | core | src | 201 | partial | 3 |
+| `tests/collapse_normal.rs` | flow | test | 65 | replayed | 3 |
+| `tests/css_text_and_shaping.rs` | selection | test | 865 | partial | 3 |
+| `tests/inline_edits.rs` | edit | test | 337 | partial | 3 |
+| `tests/place_rule.rs` | selection | test | 211 | partial | 3 |
+| `tests/prepared_footprint.rs` | prepare | test | 225 | replayed | 3 |
+| `tests/streaming_edits.rs` | edit | test | 444 | replayed | 3 |
+| `tests/support/mod.rs` | core | test | 89 | untouched | 0 |
+| `tests/unicode_conformance.rs` | core | test | 229 | partial | 2 |
+| `tests/walk_and_tight.rs` | walk | test | 644 | replayed | 3 |

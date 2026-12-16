@@ -7,12 +7,13 @@ Targets	storage	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
 IdSlots	map	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
 Calls	map	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
 Calls.visit	callback	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
-Refusal	payload	session/src/edit.rs,session/src/edit_component.rs	1959	published
-Edit	payload	session/src/edit.rs,session/src/edit_stage.rs	1575	published
-SelectedSite	payload	session/src/edit.rs	1442	published
+Refusal	payload	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
+Edit	payload	session/src/edit.rs,session/src/edit_stage.rs	1575	adopted
+EngineRegistry	callback	session/src/state.rs	1492	published
+SelectedSite	payload	session/src/edit.rs	1442	adopted
 StyleTarget	object	session/src/edit.rs	1442	published
 Targets.name	callback	session/src/edit.rs	1442	adopted
-compile.compiler	callback	session/src/edit.rs	1442	published
+compile.compiler	callback	session/src/edit.rs	1442	adopted
 Abandoned	payload	session/src/abandoned.rs	980	adopted
 AbandonedStore.borrows	storage	session/src/abandoned.rs	980	adopted
 SpillHandle	object	session/src/abandoned.rs	980	adopted

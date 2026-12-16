@@ -1,0 +1,27 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "command": "cargo rustc --offline --locked -p exact-apple-tool --example at_bench --message-format=json -- -C opt-level=3 -C debug-assertions=no -C overflow-checks=no -L native=$AT_WORK -l static=at",
+  "pairs": 21,
+  "rust_ns": 1146959,
+  "k_ns": 1396667,
+  "control_ns": 1147333,
+  "k_ns_paired_percent": [
+    21.00070794756076,
+    21.15615779696207,
+    22.190246793781597
+  ],
+  "control_ns_paired_percent": [
+    -0.016376882705659845,
+    0.0,
+    0.13089989036746408
+  ],
+  "rust_allocs": 0,
+  "rust_bytes": 0,
+  "k_host_allocs": 0,
+  "k_host_bytes": 0
+}

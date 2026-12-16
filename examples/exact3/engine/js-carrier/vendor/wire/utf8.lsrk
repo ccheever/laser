@@ -1,0 +1,5 @@
+fn wire_valid(s: Slice[u8], start,n: u32) -> bool:
+	if start>s.len or n>s.len-start: return false
+	let tail=s.tail(start)
+	let view=tail.take(n)
+	return base_validate(view)==as_u64(n)

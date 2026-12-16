@@ -1436,7 +1436,7 @@ publishes a partial row. This avoids a second mutable borrow of
 the active prefix. The public Rust API still owns the allocation,
 contiguous clones, payloads and layout release handles.
 
-The [Rust observer](flow/oracle/inline.rs) compared 3,120 operations in
+The [Rust observer](oracle/inline.rs) compared 3,120 operations in
 96 separate sequences against the unmodified collector. The K fixtures
 also check invalid kinds, invalid depth, short storage, unmatched closes
 and a position above the u32 range. All five targeted changes and all
@@ -1553,7 +1553,7 @@ component commands passed separately.
 ## Borrowed edge queries
 
 [scope] The integration branch remained at aa4e82d684. Flow now
-uses [a K cursor](flow/edges.lsrk) for the borrowed edge range,
+uses [a K cursor](core/edges.lsrk) for the borrowed edge range,
 opening and resumption tests, decoration and text continuity. Each
 query operates on one immutable borrow. The cursor requests a row
 by index. It never owns a pointer to a Rust Item. The typed
@@ -1561,7 +1561,7 @@ public vector can change before the next call. Reusing a private
 index across calls would require a new publication contract. Both
 implementations assume the edge vector is ordered by byte.
 
-[observed] The [Rust observer](flow/oracle/edges.rs) changes the
+[observed] The [Rust observer](oracle/edges.rs) changes the
 vector between 160 searches and records the range, the order of
 opening decorations, both predicates and the continuity decision.
 A missing key still has a precise insertion point. Equal byte
@@ -1569,7 +1569,7 @@ offsets include ties at the maximum native offset. The K tests
 also exercise a maximum u64 count without allocating a table
 that large. A query with different styles needs no row.
 
-The [adapter](flow/oracle/adapter/edges.rs) supplies byte offsets
+The [adapter](oracle/adapter/edges.rs) supplies byte offsets
 during binary search. Only phase 3 asks for an item kind and
 paint flag. The initial version projected both fields on every
 request. Both runs returned identical hashes for the [boxed
@@ -1698,3 +1698,42 @@ build before invoking Laser. A forced process exit of 73 on each
 target's build propagated with its diagnostic. The native failure
 prevented the Wasm invocation. No K implementation or vector changed,
 so no new mutation sample was taken.
+
+## Integrating the flow and bidi owners on 3214567e
+
+The merge from 9103dc16d5 keeps the two group trees unchanged. The
+[flow owner](flow/item_owner.lsrk) owns the integrated inline stack
+and publishes typed projections. The lead retains its borrowed stack
+as an independent comparison. The full-width cursor handles open and
+resume queries and public replacements with wide edge keys. An ordered
+list with a narrow last key can still use the compact group query.
+The supplemental probe replaces the list with one ending at usize::MAX.
+
+The old inline suite placed unrelated flow declarations before the
+stack. I verified the SHA-256 of the original program in scratch and
+compared its suffix byte for byte after dropping that 466,567-byte
+prefix. All 306,664 bytes matched. The edge suite matched in full.
+Both regenerated Rust vector files have their previous digests.
+No new random sweep was needed. The [lead checks](queries.json)
+exercise 96 sequences and 160 edge cases on all three arms and Wasm.
+All five directed changes to the stack failed their tests.
+
+The [joined program](shared/evidence.json) contains six owners and
+1,504 names. Both targets approved 2,023 sites and kept 1,123 runtime
+checks with zero counterexamples. The build-only command took 28.46 s
+on the shared machine. The separate sibling run took 52.03 s including
+the joined builds. These are build times. Existing performance and
+allocation comparisons used the earlier owner graph. Keep shipping Rust
+until the new integration has paired timing, uncertainty and memory
+results against the corresponding Rust paths and shipping Rust.
+
+The first combined adapter trial passed the stock suites but missed
+three returns. CSS now owns its incremental token history. The
+[private token test](oracle/token_probe.rs) drives the previous callers
+directly and compares their boundaries and terminal state with the
+public batch operation after the untouched suites. All 139 declared
+calls then returned successfully. A fault in the projected item left
+shaping unchanged because the paragraph reads the owner's descriptor
+directly. Corrupting these outputs separately tests the real consumers.
+The [negative harness](oracle/skip.py) caught 139 skipped calls and all
+seven wrong answers in a separate scratch build.

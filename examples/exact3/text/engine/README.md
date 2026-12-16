@@ -26,8 +26,8 @@ the named shared files beside a consumer in scratch. The compiler
 requires sibling basenames. Each publication has a result in
 [checks.tsv](shared/checks.tsv). The check verifies the catalog against
 the group assignments, waiting paths, exports and sibling tests.
-The paint end walk is the first integrated consumer. The other modules
-have import tests pending caller migration. Use the [caller contracts](EXPORTS.md#caller-contracts)
+The paint end walk, bidi and CSS use seven shared modules in
+completed source files. Use the [caller contracts](EXPORTS.md#caller-contracts)
 for sibling dependencies, optional values and lifetime rules.
 
 ## Integrated scope
@@ -38,21 +38,23 @@ links the K modules and stages the integrated Rust callers. The
 per-group coverage tables name the behavior exercised at each rung.
 The planned interface below is wider than the current bindings.
 See each group's oracle/native.txt for the measured engine exports.
-The joined source includes all four owners. The full check also
+The joined source includes all six owners. The full check also
 builds each native owner binding separately for the Rust callers.
 
 The [record transport test](oracle/row_probe.py) writes and reads all
 380 fields of the 78 frozen records across a sibling import. Use the
-[explicit import recipe](PLAN.md#shared-data-and-linkage). The
-[inline stack](flow/inline.lsrk) uses its own private backing row.
+[explicit import recipe](PLAN.md#shared-data-and-linkage). The separate
+[inline stack](core/inline.lsrk) uses its own private backing row.
 The K function commits a live prefix by depth and accepts the next
-operation on a fresh loan. No borrowed pointer survives a call.
+operation on a fresh loan. No borrowed pointer survives a call. The integrated
+item owner holds its own stack. [Query tests](queries.json) compare the
+borrowed operations and full-width edges with the Rust implementation.
 
 | Group | Work in K | Rust still needed |
 |---|---|---|
 | Core | Grapheme and line scans, pause, publication, work and page decisions | Module root, typed queues, future polling and projection to public vectors |
 | Flow | Run splitting, inline stack, borrowed edge search, decoration, whitespace, UTF-16 and byte indexes, cell and side-table construction | Typed payloads and borrowed views |
-| Bidi | Explicit embedding, sequence rules, level and visual operations, CSS break decisions | Run and isolate indexes, fast path and output vectors |
+| Bidi | Direction, sequence and isolate storage, level and visual operations, CSS projection and break decisions | Polling, typed output and external segmentation metadata |
 | Itemize | Script and shaping decisions | Shaper calls, glyph responses and range storage |
 | Prepare | Paragraph splitting, intrinsic breaks and preparation decisions | Suspended preparation and typed caches |
 | Paint | Piece placement, extents, end scans and cluster sums | Emission, shape replies and line construction |
@@ -84,18 +86,19 @@ the joined graph, the import probes and the staged Rust suites, and
 reruns the generated corpus and ABI fault controls.
 
 Only previously refused mutations are eligible for reuse. The
-[ledger](mutation-checks.json) binds each count to the exact mutant
-file, the ordered positive units that preceded it, the native test
-command and verifier, both compiler and source pins, host and every
-vendor byte. The generated units include the K, fixtures and vectors.
-The recorded command log labels a cache hit with its digest. A miss
-executes the three-arm test again. Set `ENGINE_REFRESH_FAULTS=1`
-only for a requested full targeted refresh at freeze. The [sample
-manifest](sample-inputs.json) covers the inline and borrowed edge
-samples separately. Earlier samples stay historical.
+[ledger](mutation-checks.json) binds the lead's results to the exact
+mutant, ordered positive suites, verifier, pins, host and vendored
+files. The flow check validates its own [directed tests](flow-directed.json)
+against joined code and recorded inputs in scratch. Bidi compiles
+each family of faults together with unchanged controls. The lead
+checks the resulting program and counts from that run. Every positive
+suite runs again. The [sample manifest](sample-inputs.json) keeps the
+original flow labels for the lead's inline and edge samples. The
+inline program dropped a prefix of unrelated flow declarations.
+Its retained test bytes and both sets of vectors are checked again.
 
 For a changed K file or changed vectors, set `TMPDIR` to the completed
-check directory. Use `python3 oracle/mutate.py 16 flow/edges` for that
+check directory. Use `python3 oracle/mutate.py 16 core/edges` for that
 file, or `python3 oracle/shared_mutate.py 5 flow` for the shared flow
 module. Both drivers require explicit file names, cap each sample at
 40 and use one worker. The fast stage compiles the fixed vectors with
@@ -107,7 +110,7 @@ links it with each changed K library. Neither path rerecords Rust.
 Inspect every survivor. Extend the cases or document equivalence
 before replacing the file's rows in its mutation-sample.tsv. Preserve
 the first seven columns of results.tsv and prefix the path with its
-group. Run `python3 oracle/sample_check.py --record flow/edges` with
+group. Run `python3 oracle/sample_check.py --record core/edges` with
 the same file key to check the results against the current inputs and
 save their hashes. The next combined run verifies those hashes.
 
@@ -194,7 +197,7 @@ Rust view and uses the Rust test shapers, closures and fixture providers.
 | `Items::items` | `te_items_items` | Item builder and flow |
 | `Items::utf16_offset` | `te_items_utf16_offset` | Item builder and flow |
 | `Items::push_text` | `te_items_push_text` | Item builder and flow |
-| `Items::push` | `te_items_push`, `te_inline_update` | Item builder and flow |
+| `Items::push` | `TeItemsOwner.insert` | Item builder and flow |
 | `Items::push_bidi_edge` | `TeItemsOwner.append` with virtual_edge and bidi controls | Item builder and flow |
 | `AtomicCell` | `TeAtomicCell` | Item builder and flow |
 | `Cell` | `TeCell` | Item builder and flow |
@@ -390,7 +393,7 @@ by item index. K owns the shape indices and byte index contents. Whitespace mode
 and normal-collapse APIs also build using sibling imports. The normal
 collapse result borrows the input or requests space for an owned string.
 
-The standalone TeItemsOwner holds its UTF-8 bytes, TeItem rows, inline
+The integrated TeItemsOwner holds its UTF-8 bytes, TeItem rows, inline
 stack and UTF-16 offsets. The owner refuses an incorrect release queue,
 reserves before handoff and permits only matching retirement steps.
 A failed in-progress append invalidates the private session. The Rust
@@ -414,11 +417,11 @@ the locked offline registry. The full check records the commands,
 input digests, both pins and the tiny-arena probe in [evidence.json](evidence.json).
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
-Across the oracle directories there are 2,631 lines of Rust recording
-and test code, 926 of timing and memory measurement and 1,076 of Rust
-adapters. The harness has 3,573 lines of Python including staging
-templates, 2,050 of K replay and probes, 110 of native export lists,
-38 of C headers and 17 of JavaScript. The nine check scripts have 163
+The oracle directories contain 1,622 lines of Rust under adapter/
+and 4,872 other Rust lines, including the timing harnesses. There
+are 5,265 Python lines including staging templates, 2,612 K replay
+and probe lines, 139 native export names, 38 C header lines, 11 C
+lines and 34 JavaScript lines. The nine check scripts total 176
 lines. Each full run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.
 Set EXACT_UCD_DIR only with the complete pinned external data. The check

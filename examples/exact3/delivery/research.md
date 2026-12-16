@@ -25,14 +25,31 @@ tree with Cargo's artifact list fixed both.
 [observed] The runner harvests both directional calls and safe-mode checks
 by redirecting call sites in a scratch copy of the test to a recording
 wrapper. A separate integrated run leaves the tests byte-identical.
-Forty-eight vectors include invalid ranges, stage precedence, optional
+Sixty-five vectors include invalid ranges, stage precedence, optional
 surfaces, a 128-bit mask, bad mask syntax and optional digest mismatches.
-They check refusal codes, surface names, reader/writer versions, missing
+They check refusal codes and messages, surface names, reader/writer versions, missing
 bits and remediation bytes. The ABI uses a typed Rust encoder and K byte
 offsets. K walks the two ordered collection lists once per direction.
-The table-digest and grant comparisons use the same ordered merge. Public Rust record construction, serde and formatting
-of refusal details remain outside this check. Hostile raw packets are outside
-the internal typed ABI. Never give these offsets to a network decoder.
+The table-digest and grant comparisons use the same ordered merge.
+K now emits the complete Format-7 refusal text, including decimal values,
+the offending key and digest, and Debug quoting for both invalid masks.
+It borrows a bounded destination, retains its byte position across calls
+and advances by complete scalars when escaping. Fixed replay uses 64-byte
+loans. The Rust adapter appends 256-byte loans into the returned String.
+Rust still constructs public records and enum values and handles serde.
+The internal packets assume well-formed typed inputs.
+
+[observed] [The Rust generator](oracle/debug_ranges.rs) finds transitions
+between Unicode-escaped and other characters in string Debug output.
+There was no corresponding Debug table in base 007. The full command
+regenerates [this constant](tables/debug_ranges.lsrk) with Rust 1.100.1
+and compares it byte for byte. K uses base_scalar and binary search,
+with separate branches for quotes, backslashes and short escapes.
+The native comparison embeds every scalar in an invalid mask and checks
+the whole Result from the public Rust function. The portable cases cover
+the exact ten-byte space needed by a six-digit escape and a following
+closing quote on the next loan.
+
 [observed] Workspace tests initially passed except for the Apple doctest
 (E0463, missing exact_delivery dependency). RUSTDOCFLAGS now supplies the
 generated bindings. The 126 passes include three fixtureless returns.
@@ -151,8 +168,13 @@ and checks metadata, contents, EOF and digest. A u64 cursor selects up
 to 16 MiB per ABI loan. K also writes the transfer name from the PID,
 seconds, nanoseconds and retry counter. Signed paths, real installed reads,
 missing assets, exact-zero backward seeks, C1 controls and decimal
-name boundaries supplied 35 vectors. Another 24 compare prefix-related
-keys and missing names with BTreeMap ordinals.
+name boundaries are part of the 73 asset vectors. They include 24
+BTreeMap comparisons for prefix-related and missing keys. K validates
+names in loans of at most 16 MiB. The retained state distinguishes an
+empty component, one dot, two dots, ordinary text and a pending C2 byte.
+The portable test tries every split of each path. The native generator
+tests a million splits. An adapter probe puts a boundary inside U+00A0
+and U+009F and before a trailing double dot.
 
 ## Faults
 
@@ -283,13 +305,14 @@ files, including the case of a successful rename followed by failed sync.
 
 | Component | Lines | What the count includes |
 | --- | ---: | --- |
-| Local K | 2,634 | All non-vendored product files |
+| Local K | 2,771 | Handwritten product files |
+| Generated K data | 1 | Unicode Debug range constant |
 | Borrowed K | 1,790 | Trust, SHA-256, SHA-512 and base 007 text |
-| Driver Rust | 3,655 | Includes both delivery and trust fragments |
-| Driver Python | 642 | Installer plus inline Rust replacements |
-| Integration and timing helpers | 1,050 | 570 Rust, 480 Python under adapter |
-| Remaining oracle and runner | 3,490 | 1,153 Rust, 1,812 K, 505 Python, 11 JavaScript and 9 shell |
-| Matching original delivery lines | 2,069 | Of 4,404 physical source lines |
+| Driver Rust | 3,652 | Includes both delivery and trust fragments |
+| Driver Python | 655 | Installer plus inline Rust replacements |
+| Integration and timing helpers | 1,217 | 683 Rust, 534 Python under adapter |
+| Remaining oracle and runner | 3,699 | 1,224 Rust, 1,882 K, 573 Python, 11 JavaScript and 9 shell |
+| Matching original delivery lines | 2,068 | Of 4,404 physical source lines |
 | Matching original trust lines | 197 | Of 269 lines in the replaced trust lib.rs. Sibling modules are unlinked |
 
 The two matching-line estimates use exact ordered blocks from Python
@@ -351,7 +374,7 @@ including the JSON codecs, other helper decisions and wider replay.
 
 ## Additional audit checks
 
-[observed] The third audit found two unresolved streaming SHA-256
+[observed] The review preceding 03cc742837 found two unresolved streaming SHA-256
 functions in the transfer and trust joins. The compiler accepted both
 and finalization wrote zeros. I reproduced this with a single undefined
 initializer on 335a4d45 and 3214567e. The [small example](../feedback/repro/delivery-undefined-call.md)
@@ -373,9 +396,10 @@ with the two navigation names. Receipt length compares eight bytes with
 u64::from_le_bytes. Those two controls use Rust primitives. The digest
 name reference comes directly from collection.rs. Seeking compares
 success and position with std::io::Cursor, including failed moves. The
-identity check uses two ordered slice comparisons. The two added checks
+identity check uses two ordered slice comparisons. The index checks
 compare installed prefix keys with BTreeMap and multi-batch digest unions
-and deletion decisions with BTreeSet. Each
+and deletion decisions with BTreeSet. A second path comparison splits
+the bytes at varying offsets, including inside UTF-8. Each
 operation has one million trials, including repeats. Inputs with invalid
 UTF-8 are possible for directory names and binary fields. The public str
 functions take valid UTF-8. This does not test the typed JSON decoders
@@ -405,24 +429,51 @@ library and tool fingerprints.
 
 [observed] The earlier six inversion tests missed a Rust decision at a
 second caller of the same symbol. The new comparison
-checks all 151 compiled sites in 127 consumers, including the two
+checks all 153 compiled sites in 127 consumers, including the two
 del_unreferenced calls and both del_dir_flags calls. The binding records
 the caller after K returns. Two fresh processes run a named test, first
 with the real answer and then with a single changed result or cleared
-output. A pass in the second process is a failure of the audit. Returning
+output. A pass in the second process is a failure of the audit. A third process
+replays the ordinary scalar and all edited slices in Rust, without
+calling K at that site. The missing marker must reject that substitution.
+In 146 cases the replay passed the underlying test and in seven it
+failed. All 153 lacked the live marker. The replay uses answers
+captured in the passing mixed run. It is a test
+of the call audit. The stock Cargo arm is the independent Rust reference. Returning
 the Rust flags after discarding K and computing the blob decision in Rust
 both gave two passes in scratch. Skipping the blob call gave no marker.
 All three violate the required outcomes. This shows dependence for the
 tested inputs. It cannot prove the absence of alternate branches.
 
-[observed] The external sample used 40 edits per local file. The
-[per-file records](oracle/mutation-runs.tsv) preserve 476 refusals and
-four equivalent edits on 91ed8193 for 12 unchanged files. I repeated
-assets, faults, transfer and both members of the collection join on
-3214567e. The new runs rejected 198 of 200 changes. Together they
-give 674 refusals, six [equivalent edits](mutation-survivors.tsv) and
-no timeouts. The 13 vendored files belong to the dependency ports.
-See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the new regression tests.
+[observed] The external sample used 40 edits per local file.
+The [per-file records](oracle/mutation-runs.tsv) retain 436 refusals and
+four equivalent changes for eleven files at 91ed8193. At 3214567e I
+kept 79 refusals and one equivalent change for faults and transfer.
+I repeated assets, collection, directory and evolution after changing
+the portable tests. All 160 edits in those four samples failed. In
+total there were 675 refusals, five [equivalent changes](mutation-survivors.tsv)
+and no timeouts. The previous asset equivalence at line 167 was absent
+from the new sample. The 13 vendored files belong to dependency ports.
+
+[observed] The first samples on the new code left five changes alive.
+New tests cover short and long snapshots, a missing staged blob, receipt
+completion after the length read and validation of a staged reader when
+the direct reader suffices. For the fifth, a zero-length mask could read
+the first count byte as a plus sign. The new vectors compare 42, 43 and
+44 map entries. The surviving change accepts the empty mask only at 43.
+The production guard rejects all three. The runner checks each retained
+sample's compiler, vendor inventory, joined source, generated tests,
+vector bytes and log through [mutation_inputs.py](oracle/mutation_inputs.py).
+
+[observed] In the independent audit on 03cc742837, C2 skipped compaction
+for a singleton in the second manifest. The native generator caught it.
+The new portable replay compares three names in each of five two-call
+BTreeSet states. In particular, 05 must still be retained after inserting
+03. A separate Rust substitution for SeekFrom::End passed the earlier
+checks. Each seek mode now has a reply inversion. The skipped invocation
+and a discarded result both fail their own tests. The adapter generator
+checks a million seeks against Cursor, including both refusal text and
+position after failure. [The response](AUDIT-RESPONSE.md) gives the cases.
 
 [observed] In the first archive at b94ff5aae the stock launch suite
 reported `1 passed; 12 failed` with `called Option::unwrap() on a None
@@ -433,16 +484,18 @@ the child harness. All 13 launch tests passed. Deleting the boot success
 line from the log gave `incomplete test log` with 125 names for 126
 passes. The counter excludes the nested filtered result.
 
-[observed] The standalone and full runs use a fresh archive of c20ce20ce3.
+[observed] The standalone and full runs use a fresh archive of ed5c086bf8.
 The K build reads committed K, the checkout's standard library and
 committed answers. Base text matches snapshots 005, 006 and 007. The
 runner compares the bytes with the latest publication independently of
 the vendor directory name. Before an earlier refresh the test for U+A7DD
 and U+0277 failed with `laser_test_del_unicode18`. It passed on 006.
-The current copy is from 007. Trust and crypto files match e8e8008207.
+The current copy is from 007. Trust and crypto files match 03cc742837.
 On Darwin the byte-name test uses the same Rust filter in memory and
 marks the non-UTF-8 disk probe unrun. The Linux injection matrix uses
-strace. No Darwin host was available for this rerun.
+strace. The independent reviewer ran 03cc742837 on Darwin arm64. That run
+passed 114 Cargo tests and ignored one. Its unrun items are recorded in
+the audit response. I ran the new changes on Linux only.
 
 [observed] Installed names exceeding a single u32 loan stay in owned
 rows. K keeps u64 bounds and asks for pairs of byte windows. The adapter
@@ -472,10 +525,10 @@ CLOCK_THREAD_CPUTIME_ID. The following medians are thread CPU milliseconds.
 
 | Rows | Rust map | K union | K manifest | K lookup of every key | Mixed admission |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2,000 | 0.034 | 0.807 | 0.290 | 0.622 | 0.141 |
-| 4,000 | 0.061 | 1.781 | 0.560 | 1.269 | 0.275 |
-| 8,000 | 0.125 | 3.948 | 1.143 | 2.679 | 0.895 |
-| 16,000 | 0.571 | 9.029 | 2.261 | 5.467 | 1.969 |
+| 2,000 | 0.031 | 0.822 | 0.295 | 0.669 | 0.127 |
+| 4,000 | 0.059 | 1.802 | 0.593 | 1.383 | 0.251 |
+| 8,000 | 0.119 | 4.014 | 1.190 | 2.882 | 0.900 |
+| 16,000 | 0.533 | 8.862 | 2.318 | 6.136 | 1.664 |
 
 The reference collects reverse-ordered digest slices and row ordinals
 into a BTreeMap. K builds a sorted, deduplicated packed array for union
@@ -483,8 +536,8 @@ and a separate stable permutation for manifests. The last two columns
 use ordered table keys. Each lookup must return its original ordinal,
 and admission must agree with the stock contract result. Bindings
 include the test instrumentation with recording disabled. At 16,000
-entries the median wall times were 0.828, 28.355, 7.603, 17.720 and
-7.626 ms in the same column order. The results include scheduling noise.
+entries the median wall times were 0.777, 10.679, 2.311, 6.373 and
+1.576 ms in the same column order. The results include scheduling noise.
 The Rust map and K union have different output representations.
 
 [inferred] The K union is still expensive. With room for the previous
@@ -498,8 +551,8 @@ Ordered contract comparisons advance one or both cursors on each step.
 ## Paired timing and memory
 
 [observed] [Current samples](oracle/paired.txt) on 3214567e and Rust
-1.100.1 gave median elapsed times of 11.076 ms Rust, 5.320 ms K and
-11.008 ms Rust control. The combined process peaked at 43,008 KiB.
+1.100.1 gave median elapsed times of 12.808 ms Rust, 7.017 ms K and
+12.810 ms Rust control. The combined process peaked at 45,112 KiB.
 Every run admitted 40,000 of 140,000 keys. The first historical run
 had quite different times on this shared machine.
 
@@ -515,18 +568,19 @@ excluded. The K run here includes all remaining Rust work.
 
 | Measurement | Rust | Mixed K and Rust |
 | --- | ---: | ---: |
-| Median elapsed | 28.216 ms | 42.670 ms |
-| Range | 18.092–74.479 ms | 32.635–58.734 ms |
-| Median peak RSS | 43,008 KiB | 43,008 KiB |
+| Median elapsed | 24.506 ms | 36.661 ms |
+| Range | 16.289–31.678 ms | 28.783–53.804 ms |
+| Median peak RSS | 45,112 KiB | 45,112 KiB |
 | Successful runs after warmup | 9 | 9 |
 
-The median within-pair increase was 11.698 ms. The wait4 high-water
+The median within-pair increase was 15.182 ms. The wait4 high-water
 mark can include memory inherited from the Python launcher before exec.
 These equal readings cannot resolve the memory used by delivery itself.
 A [separate Linux measurement](oracle/linux-rss.csv) with GNU time
 (`command time -f %M` on each release executable) measured 1,536 KiB
-for the combined telemetry run and 2,304 KiB on all three launches of
-each signed arm. Each launch used a new working directory and TMPDIR.
+for the combined telemetry run. Rust measured 2,304 KiB three times.
+The mixed arm measured 2,304 KiB twice and 3,072 KiB once. Each launch
+used a new working directory and TMPDIR.
 An initial manual measurement reused the reference store and returned
 `Err(Quarantined)` for the next launch. The paired runner always uses a
 fresh directory. Other lanes and the portable checks were active. The
@@ -545,49 +599,57 @@ would address this separate storage issue.
 
 ## Checked result
 
-[observed] The portable check at compiler 3214567e and Exact3 fa6a2bcc
-passed 17 module builds. Across those builds 2,271 sites were approved
-and 1,163 retained runtime checks. The previous totals were 2,222 and
-1,132. No module lost an approval. The additional SHA-256 code accounts
-for 15 more approvals and six additional runtime checks in each of trust
-and transfer. Faults gained nine approvals, assets eight, collection and
-startup one each. Startup lost one residual check with unchanged source.
-There were 457 Rust-derived vectors, 73 additional private checks and
-three tests from linked Beam sources. All 533 tests passed on native O3,
-native ASan/UBSan and Pilot. All 530 exported delivery tests passed on
-Wasm. Each of the 142 seeded changes caused a test to fail. The internal
-K controls include test-only probes. The ignored upstream Rust mutation
-driver and the external sample of 680 changes are separate.
+[observed] The full check at 3ed1867bc7 on compiler 3214567e
+covered the two audit gaps. It passed 555 tests per Laser arm, 552
+exported Wasm tests, 143 seeded changes and 1,404 signed schedules.
+The following run at ed5c086bf8 includes the additional work in the
+partial evolution.rs and lib.rs rows. Both use Exact3 fa6a2bcc.
+
+[observed] Across the 17 new builds Lean approved 2,394 sites and
+1,232 retained runtime checks. The previous totals were 2,271 and 1,163.
+The evolution join gained 124 approvals and 75 runtime checks, including
+the repeated base text source. The asset module lost one approval and
+six residuals. I verified the old path function separately at 6/12 and
+the new path functions at 5/5. Carrying the component state removed
+the subtractions and backwards lookups. The rest of the module stayed
+at 54/100. No approved operation became a residual check.
+
+[observed] There were 503 Rust-derived vectors, 75 additional private
+checks and three tests from linked Beam sources. All 581 tests passed
+on native O3, native ASan/UBSan and Pilot. All 578 exported delivery
+tests passed on Wasm. Each of the 154 seeded changes caused a test
+to fail. These fixed cases include private probes. The ignored upstream
+Rust mutation driver and the external sample of 680 changes are separate.
 
 [observed] The standalone run with RUST_TREE unset built 17 native
-libraries, executed 530 exported tests on Wasm and passed all 533 tests
-across the same joins on the three Laser arms. All 13 vendored K files
-matched the corresponding sources. The separate 64 MiB probe passed
-with explicit fuel. An exported arena still failed with
-`Wasm Arena, Pool and Handle values must stay inside a call`.
-The supplied slice interfaces work on Wasm.
+libraries, executed 578 exported tests on Wasm and passed all 581 tests
+on the three Laser arms. All 13 vendored K files matched the corresponding
+sources. The 64 MiB fuel test and Wasm arena diagnostic reported in
+the previous study used this compiler. Only internal arenas and borrowed
+slices are used by the portable implementation.
 
 [observed] The two Cargo suites each reported 126 passing tests and one
 ignored. The filtered subprocess repeat is excluded. Replacing the mixed
-result with the stock run failed the call audit. Omitting any of 121
+result with the stock run failed the call audit. Omitting any of 122
 expected entries from the observed set also failed, with all the other
 entries present. The evidence records completed calls for each dependent
 test and preserves the per-case delivery log. All three
-exact-apple-delivery tests passed and called K. In delivery, 120 of 124 declared tests completed a recorded K call. Three clean-machine
+exact-apple-delivery tests passed and called K. In delivery, 120 of 124 declared
+tests completed a recorded K call. Three clean-machine
 cases returned before using their absent fixtures. The ignored seeds
 driver compiles patched Rust. The helper module has no cases. Two test
 rows have focused rung 3 evidence, one has a rung 2 replay and eight have
 mixed native replay with only a conservative rung 1 claim. I lowered the signed
 Format-7 fixture to rung 1 because its complete input runs only through
-the mixed native adapter. These changes await independent review.
+the mixed native adapter. The reviewer confirmed the prior coverage at 03cc742837.
 
-[observed] The delivery test threads recorded 14 of the 16 exported
+[observed] The delivery test threads recorded 14 of the 17 exported
 asset functions, 12 of 15 collection functions, eight of ten directory
 functions and all four transfer functions. Calls inside K are invisible
 to that instrument. Windowed reads call del_read_asset, retention calls
 del_retention_length, the set operations call del_keep and del_digest_name,
 and directory traversal uses del_entry. Supplemental tests exercise
-del_wide_lookup and the fallback del_ancestor. The delivery threads
+del_path_window, del_wide_lookup and the fallback del_ancestor. The delivery threads
 recorded six of the eight exports in files.lsrk. The Apple dependent
 and the supplemental signed bundle test reached the other two,
 del_bundle and del_lookup. The host row remains partial.
@@ -600,7 +662,7 @@ single EIO faults and 701 process deaths. Each side ran a fresh
 restart and retry. The ordinary launch had 701 foreground calls and
 98 restart calls. Cancellation returned StaleRelease after 491
 calls and made 60 on restart. The runner matched multiple
-directory orders in 9 schedules. One injected error triggered the same closedir panic
+directory orders in 10 schedules. One injected error triggered the same closedir panic
 on both sides.
 
 The comparison normalizes temporary names, descriptor numbers and

@@ -102,7 +102,18 @@ def reachable(source, root):
 def joined():
     # The frozen base files keep their original import for native builds.
     # Both targets use one join because readers cross record boundaries.
-    src='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+    def source(path):
+        data=Path(path).read_text()
+        # Replay only decodes compact saves. Import the shared result
+        # helpers without the encoder's 16 KiB hash table. The save
+        # reader also needs only the version id from the roll provider.
+        cut={'vendor/core/base/lz.lsrk':'fn gc_lz_hash(',
+             'vendor/core/base/chance.lsrk':'fn gc_roll_utf8('}.get(path)
+        if cut:
+            assert data.count(cut)==1
+            return data.split(cut)[0]
+        return data
+    src='\n'.join(source(f) for f in Path('modules').read_text().split())
     return re.sub(r'(?m)^from "fields.lsrk" import base_Decimal, base_Width$', '', src).replace('pub record ', 'record ')
 
 def main():

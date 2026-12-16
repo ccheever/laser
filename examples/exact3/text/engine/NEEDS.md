@@ -25,3 +25,19 @@ records and host lifetimes cannot be imported as public siblings.
 Keep these requests open until the owner publishes that surface.
 Use layout/unit for LayoutUnit and text/tables for Unicode classes.
 No local duplicate of these external records is a stable export.
+
+## Flow and layout
+
+The [flow lane](flow/NOTES.md) needs the following operations for
+items.rs and whitespace.rs.
+
+* Layout must expose both coefficient words and the exponent of
+  AuthoredPercentage. A rounded fraction cannot reconstruct the input.
+* Retain the concrete ShapeParagraph and its UTF-8 data while a Flow
+  borrows them. Return the last release to the layout arena.
+* The engine needs an ordered typed Item loan and a text loan until the
+  next exclusive access. Public edge and cell changes must update or
+  invalidate the sealed columns before a later read.
+* Segmented item bytes and paragraph output need checked u64 positions.
+  The wide source mapping already preserves exceptional endpoints.
+  Current shared byte and column endpoints are still u32.

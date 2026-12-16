@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import runpy
 from assemble import here, scratch
 
 ledger = here / "mutation-checks.json"
@@ -66,6 +67,49 @@ def load(pin, rust):
     return Replays(group, env, rows)
 
 
+def flow_rows(root, data, env):
+    # The group binds each fault to the full joined suite, including the
+    # answers. Keep its new receipt outside the group's checkout.
+    folder = root / "flow/oracle/sweeps"
+    raw = (folder / "directed.json").read_bytes()
+    assert digest(raw) == data["directed"]["receipt"]
+    receipt = json.loads(raw)
+    base, tests = receipt["base"], receipt["tests"]
+    inputs = (folder / "inputs.json").read_bytes()
+    assert digest(inputs) == data["sweep_inputs"]
+    assert json.loads(inputs)["environment"] == base["environment"]
+    assert base["environment"]["pin"] == env["compiler"]
+    for path, expected in base["scripts"].items():
+        assert digest((root / path).read_bytes()) == expected, path
+    failed = data["mutations_refused"]
+    assert tests.keys() == failed.keys() and tests
+    rows = {}
+    for name, row in tests.items():
+        assert row["failed"] == failed[name] > 0
+        assert re.fullmatch("[0-9a-f]{64}", row["joined"])
+        rows[name] = [row["failed"], row["joined"]]
+    (here / "flow-directed.json").write_bytes(raw)
+    return rows
+
+
+def bidi_rows(root, data, env):
+    # Each fault family is a single test program with unchanged controls.
+    families = runpy.run_path(str(root / "bidi/oracle/mutations.py"))["families"]
+    directory = scratch / "group_checks/bidi/scratch/target/exact-text-bidi"
+    failed = data["mutations_refused"]
+    rows = {}
+    for family, names in families.items():
+        unit = "faults_" + family + ".lsrk"
+        assert data["commands"].count(env["command"].format(unit)) == 1
+        program = (directory / unit).read_bytes()
+        for name in names.split():
+            assert name not in rows and failed[name] > 0
+            assert ("__fault_" + name + "(").encode() in program
+            rows[name] = [failed[name], digest(name.encode() + b"\0" + program)]
+    assert rows.keys() == failed.keys() and rows
+    return rows
+
+
 def collect(group, root, tmp, env):
     folder = root if group == "core" else root/group
     ev = json.loads((folder/"evidence.json").read_text())
@@ -73,6 +117,10 @@ def collect(group, root, tmp, env):
     assert environment(ev["compiler_pin"], ev["rust_pin"], root) == env
     data = ev["rungs"]["2"]
     failed = data["mutations_refused"]
+    if group == "flow":
+        return flow_rows(root, data, env)
+    if group == "bidi":
+        return bidi_rows(root, data, env)
     stream = Replays(group, env, {})
     controls = set()
     for command in data["commands"]:
@@ -118,6 +166,8 @@ if __name__ == "__main__":
     for group in groups:
         root = scratch/"group_checks"/group/"examples/exact3/text/engine"
         rows[group] = collect(group, root, scratch/group, env)
+    import queries
+    rows["queries"] = queries.check()
     import sample_check
     sample_check.validate(env, scratch)
     write(env, rows)

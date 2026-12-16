@@ -1,0 +1,99 @@
+// One derived destination per registered entry. An input comes from
+// the read pass over Transform, Links and the Tree frame arena. Frame
+// indices stay valid until every sink has published or failed.
+pub record GcRebuildSource:
+	entity: u64
+	transform: bool
+	parented: bool
+	posed: bool
+	matrix: bool
+	frame: u64
+
+pub record GcRebuildCell:
+	entity: u64
+	value: u64
+
+pub record GcRebuildColumn:
+	body: u32
+	count: u32
+	limit: u32
+
+sum GcRebuildBody:
+	Saved
+	Empty
+	Cache
+	Membership
+	Pose
+	Matrix
+	Unknown
+
+fn gc_rebuild_body(tag: u32) -> GcRebuildBody:
+	if tag==0: return GcRebuildBody.Saved
+	if tag==1: return GcRebuildBody.Empty
+	if tag==2: return GcRebuildBody.Cache
+	if tag==3: return GcRebuildBody.Membership
+	if tag==4: return GcRebuildBody.Pose
+	if tag==5: return GcRebuildBody.Matrix
+	return GcRebuildBody.Unknown
+
+pub fn gc_rebuild_new(body, limit: u32) -> GcRebuildColumn:
+	return GcRebuildColumn(body:, count: 0, limit:)
+
+fn gc_rebuild_cached(transform, parented, posed, matrix: bool) -> bool:
+	return transform
+fn gc_rebuild_placed(transform, parented, posed, matrix: bool) -> bool:
+	return parented
+fn gc_rebuild_posed(transform, parented, posed, matrix: bool) -> bool:
+	return parented and posed
+fn gc_rebuild_matrix(transform, parented, posed, matrix: bool) -> bool:
+	return parented and posed and matrix
+
+fn gc_rebuild_write(edit col: GcRebuildColumn, edit cells: Arena[GcRebuildCell], edit rows: Arena[GcRebuildSource], n: u32, accept: fn(transform: bool, parented: bool, posed: bool, matrix: bool) -> bool, frame: bool) -> u32:
+	facets no_gc, fuel
+	requires n<=rows.len
+	var used: u32=0
+	for i in 0..<n:
+		let row=rows.at(i)
+		if not accept(transform: row.transform, parented: row.parented, posed: row.posed, matrix: row.matrix): continue
+		if used>=col.limit: return 4
+		var cell=GcRebuildCell(entity: row.entity, value: 0)
+		if frame: cell.value=row.frame
+		if used==cells.len:
+			if not cells.push(cell): return 4
+		else:
+			cells[used]=cell
+		used+=1
+	col.count=used
+	return 1
+
+// A missing callback preserves a saved column. Clear the selected
+// destination before running a derived body, even if it emits nothing.
+// On allocation failure the prefix remains private for the next retry.
+pub fn gc_rebuild_run(edit col: GcRebuildColumn, edit cells: Arena[GcRebuildCell], edit rows: Arena[GcRebuildSource], n: u32) -> u32:
+	facets no_gc, fuel
+	requires n<=rows.len
+	requires col.count<=cells.len
+	match gc_rebuild_body(col.body):
+		GcRebuildBody.Saved: return 1
+		GcRebuildBody.Unknown: return 3
+		GcRebuildBody.Empty:
+			col.count=0
+			return 1
+		GcRebuildBody.Cache:
+			col.count=0
+			return gc_rebuild_write(edit col:, edit cells:, edit rows:, n:, accept: gc_rebuild_cached, frame: false)
+		GcRebuildBody.Membership:
+			col.count=0
+			return gc_rebuild_write(edit col:, edit cells:, edit rows:, n:, accept: gc_rebuild_placed, frame: false)
+		GcRebuildBody.Pose:
+			col.count=0
+			return gc_rebuild_write(edit col:, edit cells:, edit rows:, n:, accept: gc_rebuild_posed, frame: true)
+		GcRebuildBody.Matrix:
+			col.count=0
+			return gc_rebuild_write(edit col:, edit cells:, edit rows:, n:, accept: gc_rebuild_matrix, frame: true)
+
+pub fn gc_rebuild_get(col: GcRebuildColumn, edit cells: Arena[GcRebuildCell], at: u32, edit result: GcRebuildCell) -> bool:
+	requires col.count<=cells.len
+	if at>=col.count: return false
+	result=cells.at(at)
+	return true

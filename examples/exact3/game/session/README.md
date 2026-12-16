@@ -495,7 +495,12 @@ Session owns the tape until detached.
 
 The private sealed::Sealed bound restricts the storage tag to indexed or single.
 
-Session owns slots, targets and the dirty index.
+The K owner GsViewSlots ([slots.lsrk](slots.lsrk)) owns the multi-view
+index: the id held by each slot, the table from id to slot, the sparse dirty
+list, each slot's place in it, the settled epoch and the development counters.
+It is a separate `--owner` build; the Rust `ViewIndex` keeps only its handle.
+Rust still owns the `View` values, seats and renderer target handles, which
+belong to core and render core.
 
 | Rust | K |
 |---|---|
@@ -521,6 +526,7 @@ Session owns slots, targets and the dirty index.
 | `Session::view_dirty_visits` | `gs_view_dirty_visits` |
 | `Session::seed_scanned_dirty_removal` | `gs_seed_scanned_dirty_removal` |
 | `Session::seed_shifted_view_removal` | `gs_seed_shifted_view_removal` |
+| private `ViewIndex` (`ViewSlots` impl) | `GsViewSlots` owner: `insert`, `find`, `remove`, `mark`, `settle`, `dirty_count`, `dirty_slot`, `rewrites`, `dirty_visits`, `shifts`, `seed_shifts`, `seed_scan` |
 
 ### Dependency reexports
 
@@ -548,7 +554,7 @@ implemented portions. Only the original Rust tests run in the overlay.
 | Contacts and tape | gs_store_move and gs_release_move write complete token order. Tape chooses retry, batching, attachment, rollback and release. | Adapter publishes the indicated permutation of borrowed event payloads and performs the callback. |
 | Settings and keys | K restores and encodes volume rows, sequences binding installation and decides shader recording and refusal. | Input owns binding text. Renderer owns shader payloads. |
 | Readers | K issues delivery requests, tracks retained ranges, loss, acknowledgement and work. Publication code selects full and incremental reads and edits a shared K name index. | The host lends identities, checkpoints and typed payloads and invokes readers. |
-| Rendering | K checks sizes, insets, sparse removal, generation, formats and arrival gates. gs_colours sorts, groups and paints. gs_report_bytes emits both formats. | Rust still manages targets, view lifetimes, renderer loans and arrival uploads. It projects report objects to token rows. |
+| Rendering | K checks sizes, insets, generation, formats and arrival gates. The GsViewSlots owner holds the whole multi-view index. gs_colours sorts, groups and paints. gs_report_bytes emits both formats. | Rust still manages targets, view lifetimes, renderer loans and arrival uploads. It projects report objects to token rows. |
 | Origin and reload | K parses and dispatches origin operations and chooses reconciliation. gs_refusal joins a native code and sentence. | Core owns typed argument codecs, saves, adoption and fork. Rust still constructs nested typed errors. |
 | Examples | gs_pending, gs_tick, gs_key and gs_walk own eligible time, level updates and actor input. | Host supplies Game resources, AppKit pointers, log replay and presentation. |
 

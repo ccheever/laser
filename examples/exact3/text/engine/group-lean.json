@@ -5,12 +5,12 @@
     "flow": {
       "lean": {
         "native64": {
-          "approved": 128,
-          "residual": 74
+          "approved": 150,
+          "residual": 73
         },
         "wasm32": {
-          "approved": 128,
-          "residual": 74
+          "approved": 150,
+          "residual": 73
         },
         "sibling": {
           "approved": 79,
@@ -18,12 +18,12 @@
         },
         "byte_queries": 9668,
         "owner": {
-          "approved": 285,
-          "residual": 202
+          "approved": 361,
+          "residual": 209
         },
         "store": {
-          "approved": 205,
-          "residual": 95,
+          "approved": 328,
+          "residual": 113,
           "retirement_traces": 6
         },
         "cancellations": 11,
@@ -58,12 +58,10 @@
         "$LASER build flow_tests.lsrk --target=wasm32 --lean --release -o replay.wasm",
         "node $ENGINE/oracle/wasm.mjs",
         "$LASER build index_cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
-        "node $ENGINE/oracle/wasm.mjs",
-        "$LASER build inline_cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
         "node $ENGINE/oracle/wasm.mjs"
       ],
-      "wasm": 79,
-      "passed_per_arm": 269,
+      "wasm": 34,
+      "passed_per_arm": 238,
       "vector_sha256": {
         "normal": "4193949a28aec3f1f1593b2e5c5609ca2d396c22501f8db78445f1a7e2d1a978",
         "modes": "628a42bbecd6f9529a5601b5590e5da4110fc77a6b6ed38037b13566adad50ce",
@@ -71,22 +69,30 @@
         "cells": "3f3c1260d19e94708b01c4831c672096b453aa7a75ac47c0c6e96a818ad33a11",
         "pushes": "37eb582d3ace051d1f8ccef9cf11e4ca22331644f212cade6d12aeb679d62379",
         "indices": "a957d82044621136e443f53c48347fd3ea0675a54d81c1543bb85f08fe816465",
-        "inline": "c87818d3811e0e3ffbdfe0f23a534f10c5413ef53e819e7915efdfe569ece6e4",
         "paragraph": "a301e68724b81d365b0502afffc2afe0eba458e78a637cccae3ccb1ef6bbca45",
         "publication": "95367500a6a32f2c324dc7eaf46a46e494a6c3623795d7386536f036838e6e0e",
-        "views": "3731894546b728853dd6f278f1acd900ec754d197e5026d6e65d8df333ccb85b",
-        "edges": "af616e6c9627b53da1ecdefece4bf1810c7a4141e0aa48d34b9936dc528d93c7"
+        "views": "3731894546b728853dd6f278f1acd900ec754d197e5026d6e65d8df333ccb85b"
       }
     },
     "bidi": {
       "lean": {
         "native64": {
-          "approved": 289,
-          "residual": 299
+          "approved": 811,
+          "residual": 499
         },
         "wasm32": {
-          "approved": 289,
-          "residual": 299
+          "approved": 811,
+          "residual": 499
+        },
+        "owners": {
+          "direction": {
+            "approved": 845,
+            "residual": 505
+          },
+          "css": {
+            "approved": 886,
+            "residual": 505
+          }
         }
       },
       "commands": [
@@ -95,16 +101,19 @@
         "$LASER verify engine.lsrk --target=wasm32 --lean --json",
         "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
         "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
-        "node $ENGINE/oracle/wasm.mjs"
+        "node $ENGINE/bidi/oracle/wasm.mjs"
       ],
-      "wasm": 47,
-      "passed_per_arm": 47,
+      "wasm": 117,
+      "passed_per_arm": 117,
       "vector_sha256": {
         "classes": "3cc8be7f1f477df01b056185a4a87050ab38dc8f1a9f8bbecb3a7526be44791e",
         "seq": "ae8c6a941f6c00c1a5d8713fa3fb5b17d9b3c6fee1430f351845d4cbba0b0415",
         "css": "cda2e074a1fd915c3892f693968b0c2b25ea9b9530c653d1dc644103b8ee6aca",
-        "visual": "703b7f4a218fa69f20cfb92642f254bea05a7ce616d8ed21597621ad5c672c5e",
-        "embedding": "4ebe440820595b184432819916efd64e15599b77f798e6cb083510917f497afa"
+        "visual": "27d9960fb9bcfee9b8dc0fed6fa79086b8bbd3147c5ab3508d433e214d31b1db",
+        "embedding": "4ebe440820595b184432819916efd64e15599b77f798e6cb083510917f497afa",
+        "paragraph": "fcc7bf47ddc4bd6430c3b3a7d1e9e7bab402f021095de92d8c85828715e55098",
+        "tailor": "3abd4ee30fc9177a032a24dd5a0ea98a00f717a8b79fa5a04f6e62a8aabc73fd",
+        "projection": "58c5a42d09a430387ce17ed99b8b601ee2027ebb3ca17078e64949ccbbcccebf"
       }
     },
     "itemize": {

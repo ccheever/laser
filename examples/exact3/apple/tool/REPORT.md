@@ -1,30 +1,28 @@
 # Apple tool lead handoff
 
-The crate remains incomplete. The lead owns controls, selection and catalogue. The interface,
-frozen types and writer manifest are in examples/exact3/apple/tool on
-branch lane/apple-tool-lead. The 97 shared records retain their original
-digest. The inventory check matched all 274 files and 117,666 lines
-exactly once across 34 groups in prerequisite order.
+Catalogue is the only retained group. All 33 other groups are open and
+ready in GROUPS.tsv. The 97 shared records and 646 fields still match
+the frozen interface. Aggregate coverage includes landed writer results.
+The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 
-| Highest rung | Lead files | Lead Rust lines |
-| --- | ---: | ---: |
-| 0 | 10 | 4,881 |
-| 1 | 0 | 0 |
-| 2 | 15 | 4,795 |
-| 3 | 0 | 0 |
-| 4 | 0 | 0 |
+| Highest rung | Catalogue files | Catalogue lines | All files | All lines |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 4 | 1,901 | 207 | 93,930 |
+| 1 | 0 | 0 | 5 | 1,772 |
+| 2 | 4 | 2,000 | 62 | 21,964 |
+| 3 | 0 | 0 | 0 | 0 |
+| 4 | 0 | 0 | 0 | 0 |
 
-Seven lead source files are complete at rung 2. They cover control_hooks.rs,
-gesture_hooks.rs, selection/fields.rs, selection/canvas.rs, selection.rs
-plus catalogue_remote.rs and catalogue_store.rs. Catalogue.rs is partial at rung 2. The lead has 25 paths and 9,676 lines across three tables. The
-other 249 paths and 107,990 lines are assigned to 31 open groups, 19
-marked ready. The windows and origin handoffs are in PLAN.md. Diagnostics, symbols and seeds have implementations.
-Admission can use the haptics completion in PLAN.md. Catalogue can begin
-with its store and the frozen host artifact handoff. Discovery and
-verification still require the catalogue input provider. Prebuilt can
-start on its independent registry, recipe and builder lease. Core can
-start on archive arguments and artifact selection. Swift can start
-on catalogue and argument selection, SDUI and row raster hooks.
+Catalogue store and remote are complete at rung 2. The main catalogue
+file and compiler input audit are partial. The shared interfaces are published or adopted.
+The planner fault review and publication port are in progress. Rung 3 remains open. The stock Swift
+size ratchet and iOS diagnostic mismatch still fail. Simulator qualification
+needs an isolated service. The process test targeting PID 1 stays excluded.
+
+## Historical checks and handoffs
+
+The following entries retain their original merge, compiler and ownership
+context. The aggregate above and aggregate.csv give the current totals.
 
 After merging 549c1a092f, 216 paths and 96,645 lines remain at rung 0.
 Rung 1 has 11 paths and 4,385 lines, one complete and ten partial.
@@ -1261,3 +1259,279 @@ The input writer identified two test blockers that depend on catalogue.rs.
 I added the root workspace projection and the three-stream artifact reader
 to SEAMS.tsv. The test files total 2,103 lines. Their writer has not
 credited either file. They remain untouched in the aggregate.
+
+## Catalogue retained, other groups released
+
+At 17:04 Pacific on December 15, commit 3ad8a18a36 opened controls and
+selection and marked all 33 other groups ready. Catalogue retains eight
+paths. The inventory audit still accounts for 274 files, 117,666 lines,
+34 groups and the original types hash. Both released groups already have
+their public types and implementations. The outstanding tests need platform
+fixtures. The root checker accepts controls/coverage.csv when supplied,
+checks both hook suites if a local one lands and isolates selection writes
+in a temporary checkout. A scratch handoff compared the six transformed
+controls rows, the unmodified aggregate and a failing local checker exit.
+
+The steering interruption stopped the 400-file build during selection and
+two mutation jobs before their final reports. No credit was taken for those
+partial runs. Both sweeps restarted from the beginning.
+
+## Original catalogue provider tests
+
+The staged 405-file join passed its five Wasm calls. The unmodified
+root_manifest_input_excludes_only_workspace_member_lists and
+host_inputs_are_read_from_cargo_records tests each passed against that
+native archive. All six skipped-call and replaced-result controls were
+refused with a failing original test, including the missing-stream
+diagnostic. The adapter and probe are under catalogue/oracle. These
+are staged checks pending final file sweeps. No row was promoted.
+
+## Rust result substitution controls
+
+The staged 405-file graph also passed the stronger provider check in
+catalogue/oracle/provider-check.json. For both adapter entries the runner
+generated a second path which executes the adapter and returns the
+original Rust answer. Both normal tests passed in both modes. All six
+skip and replacement cases failed in the K mode and passed with the Rust
+answer substituted. Thus the gate detected both substitutions. The
+adapter caps scratch growth at the u32 binding limit. Inputs requiring
+larger tapes or combined streams are still outstanding.
+
+## Lockfile table projection
+
+Published `catalogue_inputs::locked_packages(projected_record)` for `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines). 3 cases per target. The sweep refused 69 of 73 changes, with 4 equivalent survivors. Combined ./check.sh targets joined 400 files on native and wasm32, with 14279 Lean approvals and 8117 residuals on each. Five joined Wasm calls passed. 0 unchanged standalone native reports were revalidated. `oracle/lock_compare.py` compared the common document and 663 records from the pinned Cargo.lock. Both targets matched Rust for all 94,797 framed bytes. The earlier sweep exposed missing checks for the root unused key and cleared record fields. The rerun adds both and removes the redundant missing-package branch. The linker warned about a newer macOS deployment target but the executable ran successfully. The final sweep also exercises the 16-word minimum tape. Adoption and bypass and replacement checks remain. No coverage change.
+
+## Root Cargo manifest projection
+
+Published `catalogue::root_manifest_input(workspace)` for `apple/tool/src/build/catalogue.rs` (1,439 lines). 3 cases per target. The sweep refused 48 of 57 changes, with 9 equivalent survivors. Combined ./check.sh targets joined 401 files on native and wasm32, with 14305 Lean approvals and 8122 residuals on each. Five joined Wasm calls passed. 50 unchanged standalone native reports were revalidated. `oracle/manifest_compare.py` extracts `root_manifest_input` unchanged from the pinned checkout. Eight native and eight Wasm results matched Rust, including the entire 1,622-byte root projection, malformed TOML and three UTF-8 errors. The linker warned about the macOS deployment target and the binary ran. An initial survivor required a new regression for a 110-byte diagnostic in exactly 110 bytes of scratch. The nine equivalent changes concern unsigned values, nonzero counts and rejected array edits. Adoption and bypass and replacement checks remain. No coverage change.
+
+## Archive compiler callback
+
+Published `catalogue::publish_with_compiler(compile)` for `apple/tool/src/build/catalogue.rs` (1,439 lines). 3 cases per target. The sweep refused 78 of 78 changes, with 0 equivalent survivors. Combined ./check.sh targets joined 402 files on native and wasm32, with 14307 Lean approvals and 8123 residuals on each. Five joined Wasm calls passed. 0 unchanged standalone native reports were revalidated. The shared tests exercise both providers and stale completion refusal. Adoption and bypass and replacement checks remain. No coverage change.
+
+## Compiler input coverage
+
+Published `catalogue_audit::check_compiler_inputs(covers)` for `apple/tool/src/build/catalogue.rs` (1,439 lines). 2 cases per target. The sweep refused 36 of 36 changes, with 0 equivalent survivors. Combined ./check.sh targets joined 403 files on native and wasm32, with 14309 Lean approvals and 8128 residuals on each. Five joined Wasm calls passed. 0 unchanged standalone native reports were revalidated. Only the coverage decision is tested here. File discovery, parsing and the original audit caller are separate. Adoption and bypass and replacement checks remain. No coverage change.
+
+## Cargo JSON message rows
+
+Published `catalogue::cargo_messages(Value)` for `apple/tool/src/build/catalogue.rs` (1,439 lines). 3 cases per target. The sweep refused 72 of 73 changes, with 1 equivalent survivors. Combined ./check.sh targets joined 404 files on native and wasm32, with 14322 Lean approvals and 8137 residuals on each. Five joined Wasm calls passed. 52 unchanged standalone native reports were revalidated. A preliminary mutation stalled the unbounded line scan and was terminated. Its results were discarded. The published scan has a fixed iteration bound. The 136th state word is unobservable. Adoption and bypass and replacement checks remain. No coverage change.
+
+## Compiler input audit
+
+Four K sources replay 22 build environment cases, 29 make rules,
+39 normalization cases and 63 artifact path and error cases. All 418
+catalogue tests passed on three native arms and Wasm. Freshly compiled
+Rust functions reproduced the input and answer files. The four sweeps
+refused 417 of 420 mutations. Three unused initializers are documented.
+Earlier sweeps retain their recorded compiler identities. The new cache
+key includes the provider, compiler and checker hashes.
+
+The staged 409-source graph includes the host artifact reader under
+review. It passed 14,421 of 22,643 Lean sites on each target with
+8,222 residuals and five joined Wasm calls. The six adapter entries
+passed four distinct original cases, including the undeclared variable
+and unkeyed include tests. All 14 skip or replacement controls failed
+their original case. All 14 passed when the probe returned Rust after
+calling the adapter. The two dependency diagnostic writers have standalone
+error vectors only. See joined-compiler-audit.json, catalogue/oracle/audit-check.json
+and catalogue/oracle/provider-check.json.
+
+The audit row is partial at rung 2. The 23 complete rows cover 7,637 lines,
+26 replayed rows cover 7,155, 15 partial rows cover 8,022 and 210 untouched
+rows cover 94,852. The three open audit collections share one 228-line
+row. Ordered collection ownership, directory traversal, host requests and
+the full compiler message loop remain.
+
+## Publish catalogue watch state, resident locks and simulator loans
+
+Joined 420 sources on native and wasm32. Both recorded 14,432 approvals and 8,235 residual sites. Five Wasm calls passed. See joined-resident-and-devices.json. Each case count below applies to both targets.
+
+| Published interface | Cases | Mutations | Refused | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| `catalogue::ResidentInputs` | 2 | 63 | 63 | 0 |
+| `catalogue::ResidentInputs::hold(waiting)` | 2 | 62 | 62 | 0 |
+| `catalogue::compile_resident_with(export)` | 2 | 71 | 71 | 0 |
+| `catalogue::ReadFiles` | 1 | 66 | 66 | 0 |
+| `catalogue::DirWatch` | 2 | 92 | 92 | 0 |
+| `catalogue::WatchedDir` | 1 | 41 | 41 | 0 |
+| `catalogue::WatchedSymlink` | 1 | 45 | 45 | 0 |
+| `catalogue::ReadFiles::cargo_home_configs` | 2 | 66 | 66 | 0 |
+| `catalogue::ReadFiles::configured(keyed)` | 2 | 43 | 43 | 0 |
+| `catalogue::DeviceWrapper` | 3 | 100 | 99 | 1 |
+| `devices::command(std::process::Command)` | 2 | 82 | 82 | 0 |
+| `devices::inventory(serde_json::Value)` | 2 | 53 | 52 | 1 |
+
+The combined check revalidated unchanged native logs from the 422-file trial, rebuilt the Wasm tests and linked this exact 420-source graph independently. The final check excludes the unpublished host selection and package owner experiments. An earlier wrapper version missed a short header. The published test now checks that case and the final digest byte. Simulator command and inventory tests used inert process handles and recorded data. No device ran.
+
+No new coverage rung. Consumer adoption and full integration still need verification.
+
+## Publish native package storage and use the plan provider for module and view selection
+
+Joined 425 sources on native and wasm32. Both recorded 14,475 approvals and 8,245 residual sites. Five Wasm calls passed. See joined-native-package-loans.json. Each case count below applies to both targets.
+
+| Published interface | Cases | Mutations | Refused | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| `native_views::local::Packages` | 2 | 114 | 113 | 1 |
+| `native_views::select(Plan)` | 2 | 31 | 30 | 1 |
+| `native_views::select(Target)` | 2 | 71 | 70 | 1 |
+| `native_views::local::Build` | 1 | 35 | 35 | 0 |
+| `native_views::sdk::Graph` | 1 | 24 | 24 | 0 |
+
+The plan reader uses the original generated module and view accessors, table descriptors and text pool. The tests cover both wire and materialized rows. A first test let a module count stand in for a smaller view count. A view-only fixture now rejects that mutation. Distinct neighboring column lengths catch both legacy-index changes. The build and SDK maps retain the discovery job's byte storage through the last borrow. The combined check refreshed native evidence after the driver changed.
+
+No new coverage rung. Consumer adoption and full integration still need verification.
+
+## Publish three-stream host selection and native module schema loans
+
+Joined 432 sources on native and wasm32. Both recorded 14,531 approvals and 8,274 residual sites. Five Wasm calls passed. See joined-host-and-schema.json. Each case count below applies to both targets.
+
+| Published interface | Cases | Mutations | Refused | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| `catalogue::host_artifacts(outputs)` | 5 | 182 | 168 | 14 |
+| `native_views::schema(ModuleSchema)` | 4 | 56 | 56 | 0 |
+| `native_views::calls::Operation` | 1 | 36 | 36 | 0 |
+| `native_views::local::Packages::routes` | 1 | 20 | 20 | 0 |
+| `native_views::local::Packages::callbacks` | 1 | 9 | 8 | 1 |
+| `native_views::local::Provider` | 1 | 39 | 39 | 0 |
+| `native_views::local::Packages::purposes` | 1 | 6 | 6 | 0 |
+
+The host artifact reader now checks short reasons before comparing bytes. Scratch exhaustion has a separate status from the path offset. A previous version allowed an ambiguous offset near the u32 limit and was discarded. Joined provider probes passed four distinct original tests through six adapters. Each of 14 skip and replacement controls failed the expected case, and all 14 passed with a substituted Rust result. All 78 shared suites ran fresh on native and Wasm. The three distinct ModuleSchema products in the packages writer's six resolve cases exercise all four declaration classes. A truncated operation group can start at a nonzero offset. The added case rejects a parser which resets that cursor. An exhausted tape cannot read an old empty JSON string as a path.
+
+No new coverage rung. Consumer adoption and full integration still need verification.
+
+## Publish simulator state, event lifetimes and interactive choices
+
+Joined 444 sources on native and wasm32. Both recorded 14,575 approvals and 8,280 residual sites. Five Wasm calls passed. See joined-device-state.json. Each case count below applies to both targets.
+
+| Published interface | Cases | Mutations | Refused | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| `simulator::Simulator` | 1 | 68 | 68 | 0 |
+| `simulator::SimulatorPin` | 1 | 22 | 22 | 0 |
+| `simulator::Events` | 1 | 34 | 33 | 1 |
+| `simulator::Seen` | 1 | 13 | 13 | 0 |
+| `simulator::leases(Value)` | 1 | 21 | 21 | 0 |
+| `simulator::claim_lease(File)` | 1 | 17 | 17 | 0 |
+| `simulator::wait_for_simctl(Child)` | 1 | 48 | 45 | 3 |
+| `interactive::HumanSimulator` | 1 | 28 | 28 | 0 |
+| `interactive::Selection` | 1 | 45 | 45 | 0 |
+| `interactive::read_pool_udids(pool)` | 1 | 8 | 7 | 1 |
+| `interactive::installed_on(udids)` | 1 | 9 | 8 | 1 |
+| `interactive::list_available(candidates)` | 1 | 33 | 33 | 0 |
+
+All twelve new suites ran fresh. The other native logs were checked against unchanged inputs, compiler and driver before reuse. Wasm ran for every suite. The simulator checks use inert handles and in-memory observations. The child fixture now checks a terminal job that is short by one word. The candidate index checks truncation at every interior offset and refusal after the first complete row when only one slot is available. An earlier 444-source graph lacking the capacity check was discarded.
+
+No new coverage rung. Consumer adoption and full integration still need verification.
+
+## Publish immutable SDK maps, path indexes and host arguments
+
+Joined 448 sources on native and wasm32. Both recorded 14,599 approvals and 8,287 residual sites. Five Wasm calls passed. See joined-swift-storage.json. Each case count below applies to both targets.
+
+| Published interface | Cases | Mutations | Refused | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| `native_views::sdk::Graph::frameworks` | 1 | 61 | 59 | 2 |
+| `native_views::walk_swift(sources)` | 1 | 48 | 48 | 0 |
+| `native_views::frameworks::Framework` | 1 | 35 | 35 | 0 |
+| `native_views::reuse(cache_flags)` | 1 | 13 | 13 | 0 |
+
+Four shared suites cover eight interfaces. The same immutable map storage serves AtGraph.packages, AtGraph.frameworks and AtGraph.bundles. Both Swift discovery and SDK directory enumeration produce framed paths with the same completion contract. The argument assembler retains host and cache command bytes through the driver call. Every new suite ran fresh. Earlier native logs were revalidated against unchanged inputs and Wasm ran for all suites. No Swift compiler or signing process was launched by these tests.
+
+No new coverage rung. Consumer adoption and full integration still need verification.
+
+## Consumer recheck of the host and schema graph
+
+The 432-source snapshot at e3596947b0 passed all twelve local group
+build checks. Its native and Wasm graph hashes match joined-host-and-schema.json.
+The same archive passed 169 selected linked Rust cases across seven
+commands and refused all 111 selection bypasses. The commands and
+counts are in joined-432-consumers.json. The checks used one Cargo job
+for linked runs. This result covers the historical snapshot only.
+Full group suites, live qualification and dependent checks remain separate.
+
+## Publish manifest directories, dependency sets and a cancellable recipe queue
+
+Joined 451 sources on native and wasm32. Both recorded 14,605 approvals and 8,298 residual sites. Five Wasm calls passed. See joined-audit-and-queue.json. Each case count below applies to both targets.
+
+| Published interface | Cases | Mutations | Refused | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| `catalogue_audit::check_compiler_inputs(manifests)` | 1 | 26 | 26 | 0 |
+| `catalogue_audit::check_compiler_inputs(records)` | 1 | 15 | 15 | 0 |
+| `catalogue_recipe_runner::run(queue)` | 2 | 59 | 59 | 0 |
+
+The compiler audit uses a replacement map for IDs and two separate ordered sets for dependency records and explicit paths. The queue denies new dispatches after a failure and accepts outstanding completions in the same generation. The three new suites ran fresh. Earlier native logs were revalidated against unchanged inputs and Wasm ran for every suite. This publishes the last four outstanding shared interfaces. Publication does not credit the consuming Rust files.
+
+No new coverage rung. Consumer adoption and full integration still need verification.
+
+## Compiler input and record visits
+
+Joined 452 files with 14,616 approvals and 8,300 residual sites on both targets. The catalogue passed 497 cases on O3, ASan/UBSan, Pilot and Wasm. Of the 79 new cases, 60 use the pinned Rust functions in a private filesystem and 19 check call order and diagnostics. The visit sweep refused 135 of 136 faults with 1 documented equivalent. A previous unbounded scan stalled under a mutation and was discarded. Another sweep showed that output alone missed an unnecessary canonicalization. The new test includes a symlink from outside the build directory into it.
+
+The eight linked entries passed four distinct original cases. All 20 skips and replacements broke the selected case. Returning the original Rust result after K removed the effect of each fault. See joined-audit-visits.json and catalogue/oracle/provider-check.json. No test file or rung was promoted.
+
+## Cargo directive and location replay
+
+The joined graph has 454 sources, 14,634 approvals and 8,317 residual sites per target. All five Wasm calls passed. The catalogue passed 619 cases on O3, ASan/UBSan, Pilot and Wasm. Of those, 21 trace the pinned rerun directive loop and 101 check manifest parents, Unix joins, primary and fallback paths and invalid mode handling. The sweeps refused 56 of 57 and 65 of 66 faults respectively. Both equivalents have reasons in catalogue/mutation-survivors.tsv.
+
+The earlier scratch assembly lacked the directive vectors. Its standalone build failed and the target run covered only the older graph. Both results were discarded. The new evidence is in joined-audit-locations.json and catalogue/oracle/location-check.json. No integration or rung change.
+
+## Canvas integration at aa4e82d684
+
+The aggregate covers 274 files and 117,666 lines. Rung 0 has 207 files and 93,930 lines, rung 1 has 5 and 1,772, and rung 2 has 62 and 21,964. No rung 3 or 4. By status, 25 files are complete, 14 partial, 28 replayed and 207 untouched. The new canvas rows include three at rung 1. The other five are untouched.
+
+The 479-source join compiled with Lean on native and wasm32. Each reported 15,657 approvals and 8,836 residual sites. Five Wasm probes passed. npm run check passed, including all reference checks. The three decimal provider orders passed, and changing either the record shape or a reader signature failed the join.
+
+Separately, all twelve builds at 451 sources passed. Seven filtered linked runs passed 169 cases and rejected 111 selection bypasses. See joined-451-consumers.json for filters, exclusions and graph digest. These results precede the canvas merge.
+
+## Generated audit comparisons
+
+One million generated inputs per audit reader passed against pinned Rust. The first run failed at input 258. Rust maps a final ..x component to .., while ..x/ becomes ..d. K now preserves this difference, with 13 new direct regression cases. The 632 catalogue cases passed O3, ASan/UBSan, Pilot and Wasm. The path sweep rejected 170 of 172 faults. The two overwritten initializers are documented in catalogue/mutation-survivors.tsv. The unchanged visit and location projections compared byte for byte with their previous sweep inputs.
+
+The corrected 479-source graph passed both Lean builds, each with 15,658 approvals and 8,838 residual sites, and all five Wasm calls. Eight linked adapters passed four distinct original tests. Each of the 20 skips and replacements failed its test. All 20 controls passed when substituting Rust results. See joined-generated-audit.json and catalogue/oracle/provider-check.json. No coverage rung changed.
+
+## Hourly declarations
+
+The hourly declaration reader passed 54 cases, including absent and malformed environment values. The catalogue passed 686 cases on O3, ASan/UBSan, Pilot and Wasm. The first sweep exposed a missing case with one leading space. After adding two cases, 27 of 28 changes failed. The remaining edit reads continuation bytes whose invalid scalar is never whitespace.
+
+The generator compared one million cases each for declarations, Cargo argument spans, archive and directory paths, as well as the audit readers. The 480-source graph passed native and Wasm Lean builds and five Wasm probes. The eight linked adapter checks passed with all 20 controls. See joined-hourly.json and catalogue/oracle/generated.json. Hourly application tests remain uncredited.
+
+## Linked consumers after the canvas merge
+
+At aa4e82d684, all 13 individual group builds passed against the 479-source graph ending in ac6f. The seven filtered linked runs passed 169 cases, including 13 in exact-macos and the ignored store eviction test run explicitly. All 111 selection bypasses were refused. Filters and ignored counts are in joined-479-consumers.json. The build log summary is joined-aa4e82d684.json. This graph predates the final dot stem and hourly changes. No whole-crate rung 3 claim.
+
+## Compiler input planner
+
+The 482-source graph built on native and Wasm with 15,754 approved sites and 8,921 residual sites per target. All five Wasm calls passed. The standalone catalogue passed 686 cases plus 53 Rust traces and two private planner tests on O3, ASan/UBSan, Pilot and Wasm. The planner matched one million generated streams, including requests, errors, record counts and ordered path bytes. See joined-compiler-inputs.json and catalogue/oracle/plan-check.json.
+
+One original Cargo test passed through the planner, read, visit and normalize adapters. Ten skip or replacement controls all failed as required, and every control lost its effect when returning Rust after calling K. The first adapter build failed to convert Utf8Error and TryFromIntError to the crate Failure. The corrected shim checks ABI diagnostic encoding and reports an overflow. The first reference build used an incorrect dependency search path. The harvester now uses the actual Cargo artifact directories. Directory recursion still runs in Rust. Fault sweeps are in progress. No rung change.
+
+## Cargo reader fault checks
+
+The message reader passed four focused suites on O3, ASan/UBSan, Pilot and Wasm. The first sweep exposed gaps around short reason values and a cursor pointing to the array opener. The expanded suite rejected 123 of 129 faults. Six equivalent changes are explained in shared/mutation-survivors.tsv. See shared/auditwire-evidence.json for the exact inputs. This supersedes only the reader tests in joined-compiler-inputs.json.
+
+## Linked audit command
+
+The 482-source archive passed ./check.sh audit against a fresh offline Cargo build. Two independent overlays exercised eight provider entries and four planner or filesystem entries. Thirty controls rejected skips and changed results. All thirty lost their effect when returning Rust after K. The generated comparison passed one million streams. See catalogue/oracle/linked-audit.json. The two runs exercise overlapping cases.
+
+## Directory traversal and hourly selection
+
+The 484-source graph built natively and on Wasm with 15,775 approvals and 8,927 residual sites per target. Five Wasm probes passed. The standalone catalogue passed 852 cases and 55 planner cases on all three test arms and Wasm. The 46 new walk cases include 20 private filesystem traces. All 134 walker mutations failed. The 120 hourly tests refused 142 of 143 changes. The remaining initializer is overwritten on both branches.
+
+Three original tier cases exercised six adapters. The compiler input test exercised four adapters after replacing the recursive walk. All 22 skip and replacement controls failed the corresponding case, and all 22 returned to passing when substituting Rust results after K. The tier checks cover read routing, publication stamps, admission and private paths. They do not qualify a full hourly publish. See joined-walk-and-tier.json, catalogue/oracle/tier-check.json and catalogue/oracle/walk-check.json.
+
+## Cargo configuration
+
+The original device_inputs_tests.rs log test passed with the K reader and failed after either skipping or replacing it. Both controls passed when substituting the Rust result. All 100 seeded faults were refused. The 72 new cases include both pinned log formats, missing CLI records and Unicode whitespace.
+
+The catalogue passed 924 cases plus 55 planner cases on O3, ASan/UBSan, Pilot and Wasm. One million generated comparisons per reader passed, now including configuration logs and hourly products paths. The 485-source graph built natively and on Wasm with 15,784 approvals and 8,952 residual sites per target. All five Wasm calls passed. See joined-cargo-configuration.json and catalogue/oracle/configuration-check.json. No rung change.
+
+## Planner boundaries
+
+The initial 505-fault sweep rejected 387 changes and left 118 for review. The expanded planner suite passes 57 original-function traces and 21 private tests on O3, ASan/UBSan, Pilot and Wasm. The Wasm replay had 1,118 approvals and 583 residual sites. A fixture with an empty out_dir correctly refused to read a record outside the build tree. Its path request is now tested without servicing that read. The full fault sweep is running again. Earlier replay counts and the planner's partial status stand.
+
+## Archive receipt and compiler input checks on 3214567e
+
+The 486-source graph passed native and Wasm verification with 15,795 approved and 8,960 residual sites. Wasm exported 839 entries and the smoke test called five. Catalogue passed 924 ordinary checks, 78 planner checks and 60 archive receipt checks on all three native arms and Wasm. The new reader refused 85 of 91 seeded changes. The six equivalent cases are explained in catalogue/mutation-survivors.tsv.
+
+The joined driver matched one million generated archive receipts and one million planner streams against the pinned Rust functions. Twenty linked entries passed across three probe builds. All 46 skip or replacement controls failed and all 46 passed when the caller substituted the Rust answer. A separate build removed the whole original audit module. All seven linked invocations passed there, including repeated cases for shared entry points. These targeted runs do not establish crate-wide rung 3. See catalogue/oracle/fresh-check.json.
+
+The current compiler also reran all 436 mutations of catalogue/stream.lsrk, message.lsrk and lifecycle.lsrk. The checks refused 64/64, 49/50 and 319/322 respectively. The four survivors match the previously documented equivalent edits. The remaining historical store sweeps retain their own compiler identifiers.

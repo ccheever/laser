@@ -208,6 +208,382 @@ gm_test_batch(loaded: true, n: 3, bits: 60, first: 13, kind: 1, published: 1, tr
 gm_test_batch(loaded: true, n: 3, bits: 61, first: 12, kind: 2, published: 0, trace: 2)
 gm_test_batch(loaded: true, n: 3, bits: 62, first: 12, kind: 2, published: 0, trace: 2)
 gm_test_batch(loaded: true, n: 3, bits: 63, first: 12, kind: 1, published: 0, trace: 0)
+gm_test_dispatch(cursor: 0, limit: 0, tag: 0, wide: false, source: 0, value: 0, issued: false, next: 0, bound: 0, buffer: 0, offset: 0, dst: 0, maximum: 0)
+gm_test_dispatch(cursor: 0, limit: 0, tag: 22, wide: false, source: 0, value: 18446744073709551615, issued: true, next: 1, bound: 0, buffer: 0, offset: 18446744073709551615, dst: 0, maximum: 0)
+gm_test_dispatch(cursor: 1, limit: 0, tag: 16, wide: false, source: 0, value: 6, issued: false, next: 1, bound: 3, buffer: 0, offset: 0, dst: 0, maximum: 0)
+gm_test_dispatch(cursor: 1, limit: 3, tag: 0, wide: false, source: 0, value: 0, issued: false, next: 1, bound: 3, buffer: 0, offset: 0, dst: 0, maximum: 0)
+gm_test_dispatch(cursor: 1, limit: 3, tag: 22, wide: false, source: 4294967295, value: 4, issued: true, next: 2, bound: 3, buffer: 4294967295, offset: 4, dst: 1, maximum: 3)
+gm_test_dispatch(cursor: 2, limit: 3, tag: 22, wide: false, source: 3, value: 40, issued: true, next: 3, bound: 3, buffer: 3, offset: 40, dst: 2, maximum: 3)
+gm_test_dispatch(cursor: 3, limit: 3, tag: 16, wide: true, source: 0, value: 7, issued: false, next: 3, bound: 1, buffer: 0, offset: 0, dst: 0, maximum: 0)
+gm_test_dispatch(cursor: 3, limit: 1, tag: 0, wide: false, source: 0, value: 0, issued: false, next: 3, bound: 1, buffer: 0, offset: 0, dst: 0, maximum: 0)
+gm_test_dispatch(cursor: 3, limit: 1, tag: 22, wide: false, source: 4294967295, value: 4, issued: true, next: 4, bound: 1, buffer: 4294967295, offset: 4, dst: 3, maximum: 1)
+gm_test_dispatch(cursor: 4, limit: 1, tag: 22, wide: false, source: 3, value: 40, issued: true, next: 5, bound: 1, buffer: 3, offset: 40, dst: 4, maximum: 1)
+gm_test_dispatch(cursor: 5, limit: 1, tag: 16, wide: true, source: 0, value: 18446744073709551615, issued: false, next: 5, bound: 4294967295, buffer: 0, offset: 0, dst: 0, maximum: 0)
+gm_test_dispatch(cursor: 5, limit: 4294967295, tag: 0, wide: false, source: 0, value: 0, issued: false, next: 5, bound: 4294967295, buffer: 0, offset: 0, dst: 0, maximum: 0)
+gm_test_dispatch(cursor: 5, limit: 4294967295, tag: 22, wide: false, source: 4294967295, value: 4, issued: true, next: 6, bound: 4294967295, buffer: 4294967295, offset: 4, dst: 5, maximum: 4294967295)
+gm_test_dispatch(cursor: 6, limit: 4294967295, tag: 22, wide: false, source: 3, value: 40, issued: true, next: 7, bound: 4294967295, buffer: 3, offset: 40, dst: 6, maximum: 4294967295)
+gm_test_dispatch(cursor: 7, limit: 4294967295, tag: 16, wide: false, source: 0, value: 0, issued: false, next: 7, bound: 0, buffer: 0, offset: 0, dst: 0, maximum: 0)
+gm_test_dispatch(cursor: 7, limit: 0, tag: 0, wide: false, source: 0, value: 0, issued: false, next: 7, bound: 0, buffer: 0, offset: 0, dst: 0, maximum: 0)
+gm_test_dispatch(cursor: 7, limit: 0, tag: 22, wide: false, source: 4294967295, value: 4, issued: true, next: 8, bound: 0, buffer: 4294967295, offset: 4, dst: 7, maximum: 0)
+gm_test_dispatch(cursor: 8, limit: 0, tag: 22, wide: false, source: 3, value: 40, issued: true, next: 9, bound: 0, buffer: 3, offset: 40, dst: 8, maximum: 0)
+gm_test_lazy(success: 0, stop: 0, ok: true, charged: 1)
+gm_test_lazy(success: 0, stop: 1, ok: true, charged: 1)
+gm_test_lazy(success: 0, stop: 2, ok: true, charged: 1)
+gm_test_lazy(success: 0, stop: 3, ok: true, charged: 1)
+gm_test_lazy(success: 1, stop: 0, ok: false, charged: 0)
+gm_test_lazy(success: 1, stop: 1, ok: true, charged: 1)
+gm_test_lazy(success: 1, stop: 2, ok: true, charged: 1)
+gm_test_lazy(success: 1, stop: 3, ok: true, charged: 1)
+gm_test_lazy(success: 2, stop: 0, ok: false, charged: 0)
+gm_test_lazy(success: 2, stop: 1, ok: false, charged: 0)
+gm_test_lazy(success: 2, stop: 2, ok: true, charged: 1)
+gm_test_lazy(success: 2, stop: 3, ok: true, charged: 1)
+gm_test_lazy(success: 3, stop: 0, ok: false, charged: 0)
+gm_test_lazy(success: 3, stop: 1, ok: false, charged: 0)
+gm_test_lazy(success: 3, stop: 2, ok: false, charged: 0)
+gm_test_lazy(success: 3, stop: 3, ok: true, charged: 1)
+gm_test_stage(kind: 0, pending: false, budget: 0, flush: false, refused: false, left: 0)
+gm_test_stage(kind: 0, pending: true, budget: 0, flush: true, refused: false, left: 0)
+gm_test_stage(kind: 0, pending: false, budget: 1, flush: false, refused: true, left: 0)
+gm_test_stage(kind: 0, pending: true, budget: 1, flush: true, refused: true, left: 0)
+gm_test_stage(kind: 0, pending: false, budget: 2, flush: false, refused: false, left: 1)
+gm_test_stage(kind: 0, pending: true, budget: 2, flush: true, refused: false, left: 1)
+gm_test_stage(kind: 0, pending: false, budget: 18446744073709551615, flush: false, refused: false, left: 18446744073709551614)
+gm_test_stage(kind: 0, pending: true, budget: 18446744073709551615, flush: true, refused: false, left: 18446744073709551614)
+gm_test_stage(kind: 1, pending: false, budget: 0, flush: false, refused: false, left: 0)
+gm_test_stage(kind: 1, pending: true, budget: 0, flush: true, refused: false, left: 0)
+gm_test_stage(kind: 1, pending: false, budget: 1, flush: false, refused: true, left: 0)
+gm_test_stage(kind: 1, pending: true, budget: 1, flush: true, refused: true, left: 0)
+gm_test_stage(kind: 1, pending: false, budget: 2, flush: false, refused: false, left: 1)
+gm_test_stage(kind: 1, pending: true, budget: 2, flush: true, refused: false, left: 1)
+gm_test_stage(kind: 1, pending: false, budget: 18446744073709551615, flush: false, refused: false, left: 18446744073709551614)
+gm_test_stage(kind: 1, pending: true, budget: 18446744073709551615, flush: true, refused: false, left: 18446744073709551614)
+gm_test_stage(kind: 2, pending: false, budget: 0, flush: false, refused: false, left: 0)
+gm_test_stage(kind: 2, pending: true, budget: 0, flush: true, refused: false, left: 0)
+gm_test_stage(kind: 2, pending: false, budget: 1, flush: false, refused: false, left: 1)
+gm_test_stage(kind: 2, pending: true, budget: 1, flush: true, refused: false, left: 1)
+gm_test_stage(kind: 2, pending: false, budget: 2, flush: false, refused: false, left: 2)
+gm_test_stage(kind: 2, pending: true, budget: 2, flush: true, refused: false, left: 2)
+gm_test_stage(kind: 2, pending: false, budget: 18446744073709551615, flush: false, refused: false, left: 18446744073709551615)
+gm_test_stage(kind: 2, pending: true, budget: 18446744073709551615, flush: true, refused: false, left: 18446744073709551615)
+gm_test_stage(kind: 3, pending: false, budget: 0, flush: false, refused: false, left: 0)
+gm_test_stage(kind: 3, pending: true, budget: 0, flush: true, refused: false, left: 0)
+gm_test_stage(kind: 3, pending: false, budget: 1, flush: false, refused: true, left: 0)
+gm_test_stage(kind: 3, pending: true, budget: 1, flush: true, refused: true, left: 0)
+gm_test_stage(kind: 3, pending: false, budget: 2, flush: false, refused: false, left: 1)
+gm_test_stage(kind: 3, pending: true, budget: 2, flush: true, refused: false, left: 1)
+gm_test_stage(kind: 3, pending: false, budget: 18446744073709551615, flush: false, refused: false, left: 18446744073709551614)
+gm_test_stage(kind: 3, pending: true, budget: 18446744073709551615, flush: true, refused: false, left: 18446744073709551614)
+gm_test_stage(kind: 4, pending: false, budget: 0, flush: false, refused: false, left: 0)
+gm_test_stage(kind: 4, pending: true, budget: 0, flush: false, refused: false, left: 0)
+gm_test_stage(kind: 4, pending: false, budget: 1, flush: false, refused: false, left: 1)
+gm_test_stage(kind: 4, pending: true, budget: 1, flush: true, refused: false, left: 1)
+gm_test_stage(kind: 4, pending: false, budget: 2, flush: false, refused: false, left: 2)
+gm_test_stage(kind: 4, pending: true, budget: 2, flush: true, refused: false, left: 2)
+gm_test_stage(kind: 4, pending: false, budget: 18446744073709551615, flush: false, refused: false, left: 18446744073709551615)
+gm_test_stage(kind: 4, pending: true, budget: 18446744073709551615, flush: true, refused: false, left: 18446744073709551615)
+gm_test_stage(kind: 5, pending: false, budget: 0, flush: false, refused: false, left: 0)
+gm_test_stage(kind: 5, pending: true, budget: 0, flush: true, refused: false, left: 0)
+gm_test_stage(kind: 5, pending: false, budget: 1, flush: false, refused: false, left: 1)
+gm_test_stage(kind: 5, pending: true, budget: 1, flush: true, refused: false, left: 1)
+gm_test_stage(kind: 5, pending: false, budget: 2, flush: false, refused: false, left: 2)
+gm_test_stage(kind: 5, pending: true, budget: 2, flush: true, refused: false, left: 2)
+gm_test_stage(kind: 5, pending: false, budget: 18446744073709551615, flush: false, refused: false, left: 18446744073709551615)
+gm_test_stage(kind: 5, pending: true, budget: 18446744073709551615, flush: true, refused: false, left: 18446744073709551615)
+gm_test_stage(kind: 6, pending: false, budget: 0, flush: false, refused: false, left: 0)
+gm_test_stage(kind: 6, pending: true, budget: 0, flush: true, refused: false, left: 0)
+gm_test_stage(kind: 6, pending: false, budget: 1, flush: false, refused: false, left: 1)
+gm_test_stage(kind: 6, pending: true, budget: 1, flush: true, refused: false, left: 1)
+gm_test_stage(kind: 6, pending: false, budget: 2, flush: false, refused: false, left: 2)
+gm_test_stage(kind: 6, pending: true, budget: 2, flush: true, refused: false, left: 2)
+gm_test_stage(kind: 6, pending: false, budget: 18446744073709551615, flush: false, refused: false, left: 18446744073709551615)
+gm_test_stage(kind: 6, pending: true, budget: 18446744073709551615, flush: true, refused: false, left: 18446744073709551615)
+gm_test_stage(kind: 7, pending: false, budget: 0, flush: false, refused: false, left: 0)
+gm_test_stage(kind: 7, pending: true, budget: 0, flush: true, refused: false, left: 0)
+gm_test_stage(kind: 7, pending: false, budget: 1, flush: false, refused: false, left: 1)
+gm_test_stage(kind: 7, pending: true, budget: 1, flush: true, refused: false, left: 1)
+gm_test_stage(kind: 7, pending: false, budget: 2, flush: false, refused: false, left: 2)
+gm_test_stage(kind: 7, pending: true, budget: 2, flush: true, refused: false, left: 2)
+gm_test_stage(kind: 7, pending: false, budget: 18446744073709551615, flush: false, refused: false, left: 18446744073709551615)
+gm_test_stage(kind: 7, pending: true, budget: 18446744073709551615, flush: true, refused: false, left: 18446744073709551615)
+gm_test_stage(kind: 8, pending: false, budget: 0, flush: false, refused: false, left: 0)
+gm_test_stage(kind: 8, pending: true, budget: 0, flush: false, refused: false, left: 0)
+gm_test_stage(kind: 8, pending: false, budget: 1, flush: false, refused: true, left: 0)
+gm_test_stage(kind: 8, pending: true, budget: 1, flush: true, refused: true, left: 0)
+gm_test_stage(kind: 8, pending: false, budget: 2, flush: false, refused: false, left: 1)
+gm_test_stage(kind: 8, pending: true, budget: 2, flush: true, refused: false, left: 1)
+gm_test_stage(kind: 8, pending: false, budget: 18446744073709551615, flush: false, refused: false, left: 18446744073709551614)
+gm_test_stage(kind: 8, pending: true, budget: 18446744073709551615, flush: true, refused: false, left: 18446744073709551614)
+gm_test_stage(kind: 9, pending: false, budget: 0, flush: false, refused: false, left: 0)
+gm_test_stage(kind: 9, pending: true, budget: 0, flush: true, refused: false, left: 0)
+gm_test_stage(kind: 9, pending: false, budget: 1, flush: false, refused: true, left: 0)
+gm_test_stage(kind: 9, pending: true, budget: 1, flush: true, refused: true, left: 0)
+gm_test_stage(kind: 9, pending: false, budget: 2, flush: false, refused: false, left: 1)
+gm_test_stage(kind: 9, pending: true, budget: 2, flush: true, refused: false, left: 1)
+gm_test_stage(kind: 9, pending: false, budget: 18446744073709551615, flush: false, refused: false, left: 18446744073709551614)
+gm_test_stage(kind: 9, pending: true, budget: 18446744073709551615, flush: true, refused: false, left: 18446744073709551614)
+gm_resources_flush(count: 1, failed: false)==false
+gm_resources_flush(count: 1, failed: true)==true
+gm_resources_flush(count: 2, failed: false)==false
+gm_resources_flush(count: 2, failed: true)==true
+gm_resources_flush(count: 3, failed: false)==false
+gm_resources_flush(count: 3, failed: true)==true
+gm_resources_flush(count: 4, failed: false)==false
+gm_resources_flush(count: 4, failed: true)==true
+gm_resources_flush(count: 5, failed: false)==false
+gm_resources_flush(count: 5, failed: true)==true
+gm_resources_flush(count: 6, failed: false)==false
+gm_resources_flush(count: 6, failed: true)==true
+gm_resources_flush(count: 7, failed: false)==false
+gm_resources_flush(count: 7, failed: true)==true
+gm_resources_flush(count: 8, failed: false)==true
+gm_resources_flush(count: 8, failed: true)==true
+gm_resources_flush(count: 9, failed: false)==false
+gm_resources_flush(count: 9, failed: true)==true
+gm_resources_depth(write: true, compare: 0)==true
+gm_resources_depth(write: true, compare: 1)==true
+gm_resources_depth(write: true, compare: 2)==true
+gm_resources_depth(write: true, compare: 3)==true
+gm_resources_depth(write: true, compare: 4)==true
+gm_resources_depth(write: true, compare: 5)==true
+gm_resources_depth(write: true, compare: 6)==true
+gm_resources_depth(write: true, compare: 7)==true
+gm_resources_depth(write: false, compare: 0)==true
+gm_resources_depth(write: false, compare: 1)==true
+gm_resources_depth(write: false, compare: 2)==true
+gm_resources_depth(write: false, compare: 3)==true
+gm_resources_depth(write: false, compare: 4)==true
+gm_resources_depth(write: false, compare: 5)==true
+gm_resources_depth(write: false, compare: 6)==true
+gm_resources_depth(write: false, compare: 7)==false
+gm_resources_mask(mask: 0)==0
+gm_resources_mask(mask: 1)==8
+gm_resources_mask(mask: 2)==4
+gm_resources_mask(mask: 3)==12
+gm_resources_mask(mask: 4)==2
+gm_resources_mask(mask: 5)==10
+gm_resources_mask(mask: 6)==6
+gm_resources_mask(mask: 7)==14
+gm_resources_mask(mask: 8)==1
+gm_resources_mask(mask: 9)==9
+gm_resources_mask(mask: 10)==5
+gm_resources_mask(mask: 11)==13
+gm_resources_mask(mask: 12)==3
+gm_resources_mask(mask: 13)==11
+gm_resources_mask(mask: 14)==7
+gm_resources_mask(mask: 15)==15
+gm_resources_mask(mask: 16)==0
+gm_resources_mask(mask: 17)==8
+gm_resources_mask(mask: 18)==4
+gm_resources_mask(mask: 19)==12
+gm_resources_mask(mask: 20)==2
+gm_resources_mask(mask: 21)==10
+gm_resources_mask(mask: 22)==6
+gm_resources_mask(mask: 23)==14
+gm_resources_mask(mask: 24)==1
+gm_resources_mask(mask: 25)==9
+gm_resources_mask(mask: 26)==5
+gm_resources_mask(mask: 27)==13
+gm_resources_mask(mask: 28)==3
+gm_resources_mask(mask: 29)==11
+gm_resources_mask(mask: 30)==7
+gm_resources_mask(mask: 31)==15
+gm_resources_mask(mask: 4294967295)==15
+gm_test_bind(a: 0, b: 1, c: 2, d: 3, n: 0, expected: 0)
+gm_test_bind(a: 0, b: 1, c: 2, d: 3, n: 1, expected: 0)
+gm_test_bind(a: 0, b: 1, c: 2, d: 3, n: 2, expected: 256)
+gm_test_bind(a: 0, b: 1, c: 2, d: 3, n: 3, expected: 131328)
+gm_test_bind(a: 0, b: 1, c: 2, d: 3, n: 4, expected: 50462976)
+gm_test_bind(a: 3, b: 2, c: 1, d: 0, n: 0, expected: 0)
+gm_test_bind(a: 3, b: 2, c: 1, d: 0, n: 1, expected: 0)
+gm_test_bind(a: 3, b: 2, c: 1, d: 0, n: 2, expected: 1)
+gm_test_bind(a: 3, b: 2, c: 1, d: 0, n: 3, expected: 258)
+gm_test_bind(a: 3, b: 2, c: 1, d: 0, n: 4, expected: 66051)
+gm_test_bind(a: 0, b: 4294967295, c: 1, d: 2, n: 0, expected: 0)
+gm_test_bind(a: 0, b: 4294967295, c: 1, d: 2, n: 1, expected: 0)
+gm_test_bind(a: 0, b: 4294967295, c: 1, d: 2, n: 2, expected: 256)
+gm_test_bind(a: 0, b: 4294967295, c: 1, d: 2, n: 3, expected: 66048)
+gm_test_bind(a: 0, b: 4294967295, c: 1, d: 2, n: 4, expected: 16974336)
+gm_test_bind(a: 4, b: 2, c: 3, d: 0, n: 0, expected: 0)
+gm_test_bind(a: 4, b: 2, c: 3, d: 0, n: 1, expected: 0)
+gm_test_bind(a: 4, b: 2, c: 3, d: 0, n: 2, expected: 1)
+gm_test_bind(a: 4, b: 2, c: 3, d: 0, n: 3, expected: 513)
+gm_test_bind(a: 4, b: 2, c: 3, d: 0, n: 4, expected: 131331)
+gm_test_bind(a: 4294967295, b: 0, c: 2, d: 1, n: 0, expected: 0)
+gm_test_bind(a: 4294967295, b: 0, c: 2, d: 1, n: 1, expected: 0)
+gm_test_bind(a: 4294967295, b: 0, c: 2, d: 1, n: 2, expected: 1)
+gm_test_bind(a: 4294967295, b: 0, c: 2, d: 1, n: 3, expected: 513)
+gm_test_bind(a: 4294967295, b: 0, c: 2, d: 1, n: 4, expected: 131841)
+gm_test_view(mip: false, usage: 0, texture: 4294967295, base: 2, levels: 9, count: 4, first: 0, size: 9, transient: 0)
+gm_test_view(mip: true, usage: 0, texture: 4294967295, base: 2, levels: 9, count: 4, first: 2, size: 4, transient: 0)
+gm_test_view(mip: false, usage: 15, texture: 4294967295, base: 2, levels: 9, count: 4, first: 0, size: 9, transient: 0)
+gm_test_view(mip: true, usage: 15, texture: 4294967295, base: 2, levels: 9, count: 4, first: 2, size: 4, transient: 0)
+gm_test_view(mip: false, usage: 16, texture: 4294967295, base: 2, levels: 9, count: 4, first: 0, size: 9, transient: 1)
+gm_test_view(mip: true, usage: 16, texture: 4294967295, base: 2, levels: 9, count: 4, first: 2, size: 4, transient: 1)
+gm_test_view(mip: false, usage: 17, texture: 4294967295, base: 2, levels: 9, count: 4, first: 0, size: 9, transient: 1)
+gm_test_view(mip: true, usage: 17, texture: 4294967295, base: 2, levels: 9, count: 4, first: 2, size: 4, transient: 1)
+gm_test_view(mip: false, usage: 32, texture: 4294967295, base: 2, levels: 9, count: 4, first: 0, size: 9, transient: 0)
+gm_test_view(mip: true, usage: 32, texture: 4294967295, base: 2, levels: 9, count: 4, first: 2, size: 4, transient: 0)
+gm_test_view(mip: false, usage: 63, texture: 4294967295, base: 2, levels: 9, count: 4, first: 0, size: 9, transient: 1)
+gm_test_view(mip: true, usage: 63, texture: 4294967295, base: 2, levels: 9, count: 4, first: 2, size: 4, transient: 1)
+gm_test_bound(kind: 0, index: 0, binding: 27, offset: 18446744073709551573, size: 42, start: 18446744073709551573, length: 42)
+gm_test_bound(kind: 1, index: 0, binding: 27, offset: 18446744073709551573, size: 42, start: 0, length: 0)
+gm_test_bound(kind: 2, index: 0, binding: 27, offset: 18446744073709551573, size: 42, start: 0, length: 0)
+gm_test_bound(kind: 0, index: 4294967295, binding: 27, offset: 18446744073709551573, size: 42, start: 18446744073709551573, length: 42)
+gm_test_bound(kind: 1, index: 4294967295, binding: 27, offset: 18446744073709551573, size: 42, start: 0, length: 0)
+gm_test_bound(kind: 2, index: 4294967295, binding: 27, offset: 18446744073709551573, size: 42, start: 0, length: 0)
+gm_resources_enum(group: 0, tag: 0)==70
+gm_resources_enum(group: 0, tag: 1)==71
+gm_resources_enum(group: 0, tag: 2)==80
+gm_resources_enum(group: 0, tag: 3)==81
+gm_resources_enum(group: 0, tag: 4)==252
+gm_resources_enum(group: 0, tag: 5)==10
+gm_resources_enum(group: 0, tag: 6)==115
+gm_resources_enum(group: 0, tag: 7)==65
+gm_resources_enum(group: 0, tag: 8)==53
+gm_resources_enum(group: 0, tag: 9)==55
+gm_resources_enum(group: 0, tag: 10)==204
+gm_resources_enum(group: 0, tag: 11)==186
+gm_resources_enum(group: 0, tag: 12)==212
+gm_resources_enum(group: 0, tag: 13)==194
+gm_resources_enum(group: 0, tag: 14)==152
+gm_resources_enum(group: 0, tag: 15)==153
+gm_resources_enum(group: 1, tag: 0)==0
+gm_resources_enum(group: 1, tag: 1)==1
+gm_resources_enum(group: 1, tag: 2)==2
+gm_resources_enum(group: 1, tag: 3)==3
+gm_resources_enum(group: 1, tag: 4)==4
+gm_resources_enum(group: 1, tag: 5)==5
+gm_resources_enum(group: 1, tag: 6)==6
+gm_resources_enum(group: 1, tag: 7)==7
+gm_resources_enum(group: 2, tag: 0)==0
+gm_resources_enum(group: 2, tag: 1)==1
+gm_resources_enum(group: 2, tag: 2)==2
+gm_resources_enum(group: 2, tag: 3)==3
+gm_resources_enum(group: 2, tag: 4)==4
+gm_resources_enum(group: 2, tag: 5)==5
+gm_resources_enum(group: 2, tag: 6)==6
+gm_resources_enum(group: 2, tag: 7)==7
+gm_resources_enum(group: 2, tag: 8)==8
+gm_resources_enum(group: 2, tag: 9)==9
+gm_resources_enum(group: 2, tag: 10)==11
+gm_resources_enum(group: 2, tag: 11)==12
+gm_resources_enum(group: 3, tag: 0)==0
+gm_resources_enum(group: 3, tag: 1)==1
+gm_resources_enum(group: 3, tag: 2)==2
+gm_resources_enum(group: 3, tag: 3)==3
+gm_resources_enum(group: 3, tag: 4)==4
+gm_resources_enum(group: 4, tag: 0)==0
+gm_resources_enum(group: 4, tag: 1)==1
+gm_resources_enum(group: 4, tag: 2)==2
+gm_resources_enum(group: 4, tag: 3)==3
+gm_resources_enum(group: 4, tag: 4)==4
+gm_resources_enum(group: 5, tag: 0)==1
+gm_resources_enum(group: 5, tag: 1)==2
+gm_resources_enum(group: 5, tag: 2)==4
+gm_test_sampler(address: 0, low: 0, high: 0, mip: 0, mode: 0, a: 0, b: 0, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 0, high: 0, mip: 1, mode: 0, a: 0, b: 0, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 0, high: 1, mip: 0, mode: 0, a: 0, b: 1, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 0, high: 1, mip: 1, mode: 0, a: 0, b: 1, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 1, high: 0, mip: 0, mode: 0, a: 1, b: 0, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 1, high: 0, mip: 1, mode: 0, a: 1, b: 0, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 1, high: 1, mip: 0, mode: 0, a: 1, b: 1, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 1, high: 1, mip: 1, mode: 0, a: 1, b: 1, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 0, high: 0, mip: 0, mode: 2, a: 0, b: 0, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 0, high: 0, mip: 1, mode: 2, a: 0, b: 0, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 0, high: 1, mip: 0, mode: 2, a: 0, b: 1, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 0, high: 1, mip: 1, mode: 2, a: 0, b: 1, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 1, high: 0, mip: 0, mode: 2, a: 1, b: 0, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 1, high: 0, mip: 1, mode: 2, a: 1, b: 0, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 1, high: 1, mip: 0, mode: 2, a: 1, b: 1, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 1, high: 1, mip: 1, mode: 2, a: 1, b: 1, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 0, high: 0, mip: 0, mode: 3, a: 0, b: 0, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 0, high: 0, mip: 1, mode: 3, a: 0, b: 0, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 0, high: 1, mip: 0, mode: 3, a: 0, b: 1, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 0, high: 1, mip: 1, mode: 3, a: 0, b: 1, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 1, high: 0, mip: 0, mode: 3, a: 1, b: 0, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 1, high: 0, mip: 1, mode: 3, a: 1, b: 0, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 1, high: 1, mip: 0, mode: 3, a: 1, b: 1, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 1, high: 1, mip: 1, mode: 3, a: 1, b: 1, m: 2, compare: 0, anisotropy: 13)
+gm_indirect_count(b"\x00\x00")==0
+gm_indirect_count(b"\x00")==0
+gm_indirect_count(b"\x00\x00")==0
+gm_indirect_count(b"\x00")==0
+gm_indirect_count(b"\x00\x00\x00\x00")==0
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+gm_indirect_count(b"\x00\x00")==0
+gm_indirect_count(b"\x00")==0
+gm_indirect_count(b"\x00")==0
+gm_indirect_count(b"\x00")==0
+gm_indirect_count(b"\x00")==0
+gm_indirect_count(b"\x00")==0
+gm_resources_limit(wide: false, size: 6)==3
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x16\x10\x16\x00\x00")==3
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+gm_resources_limit(wide: true, size: 12)==3
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+gm_resources_limit(wide: false, size: 12)==6
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+gm_resources_limit(wide: true, size: 24)==6
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+gm_resources_limit(wide: false, size: 12)==6
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00")==0
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+gm_resources_limit(wide: false, size: 6)==3
+gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+gm_indirect_count(b"\x00")==0
+gm_indirect_count(b"\x00")==0
+gm_indirect_count(b"")==0
 gm_test_round(bytes: 18446744073709547519, code: 3, needed: 18446744073709547520)
 gm_test_round(bytes: 18446744073709547520, code: 3, needed: 18446744073709547520)
 gm_test_round(bytes: 18446744073709547521, code: 5, needed: 0)
@@ -245,147 +621,435 @@ gm_test_reserve(n: 1, cursor: 21, cap: 20, a: 2, bytes: 20, base: 0, next: 20)
 gm_test_reserve(n: 1, cursor: 18446744073709551615, cap: 18446744073709551615, a: 2, bytes: 20, base: 0, next: 20)
 gm_test_reserve(n: 922337203685477580, cursor: 0, cap: 18446744073709551615, a: 1, bytes: 18446744073709551600, base: 0, next: 18446744073709551600)
 gm_test_reserve(n: 922337203685477581, cursor: 0, cap: 0, a: 3, bytes: 0, base: 0, next: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 0, recycle: true, slot: 3, a: 0, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 0, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 0, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 1, recycle: true, slot: 3, a: 1, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 1, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 1, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 4095, recycle: true, slot: 3, a: 4095, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 4095, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 4095, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 4096, recycle: true, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 4096, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 4096, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 4097, recycle: true, slot: 3, a: 4097, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 4097, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 8192, recycle: true, slot: 3, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 8192, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 8193, recycle: true, slot: 3, a: 8193, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 8193, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 12288, recycle: true, slot: 3, a: 12288, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 12288, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 12289, recycle: true, slot: 3, a: 12289, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 0, bytes: 12289, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 0, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 0, recycle: true, slot: 3, a: 4096, b: 0, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 0, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 1, recycle: true, slot: 3, a: 4096, b: 1, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 1, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 4095, recycle: true, slot: 3, a: 4096, b: 4095, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 4095, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 4096, recycle: true, slot: 3, a: 4096, b: 4096, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 4096, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 4097, recycle: true, slot: 3, a: 4096, b: 4097, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 4097, recycle: false, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 8192, recycle: true, slot: 3, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 8192, recycle: false, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 8193, recycle: true, slot: 3, a: 4096, b: 8193, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 8193, recycle: false, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 12288, recycle: true, slot: 3, a: 4096, b: 12288, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 12288, recycle: false, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 12289, recycle: true, slot: 3, a: 4096, b: 12289, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 1, bytes: 12289, recycle: false, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 1, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 0, recycle: true, slot: 3, a: 4096, b: 8192, c: 0, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 0, recycle: false, slot: 0, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 1, recycle: true, slot: 3, a: 4096, b: 8192, c: 1, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 1, recycle: false, slot: 0, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 4095, recycle: true, slot: 3, a: 4096, b: 8192, c: 4095, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 4095, recycle: false, slot: 0, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 4096, recycle: true, slot: 3, a: 4096, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 4096, recycle: false, slot: 0, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 4097, recycle: true, slot: 3, a: 4096, b: 8192, c: 4097, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 4097, recycle: false, slot: 1, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 4097, selected: 1, needed: 8192, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 8192, recycle: true, slot: 3, a: 4096, b: 8192, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 8192, recycle: false, slot: 1, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 8192, selected: 1, needed: 8192, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 8193, recycle: true, slot: 3, a: 4096, b: 8192, c: 8193, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 8193, recycle: false, slot: 3, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 12288, recycle: true, slot: 3, a: 4096, b: 8192, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 12288, recycle: false, slot: 3, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 12289, recycle: true, slot: 3, a: 4096, b: 8192, c: 12289, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 2, bytes: 12289, recycle: false, slot: 3, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 2, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 0, recycle: true, slot: 4, a: 4096, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 0, recycle: false, slot: 0, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 0, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 1, recycle: true, slot: 4, a: 4096, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 1, recycle: false, slot: 0, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 1, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 4095, recycle: true, slot: 4, a: 4096, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 4095, recycle: false, slot: 0, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 4095, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 4096, recycle: true, slot: 4, a: 4096, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 4096, recycle: false, slot: 0, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 4096, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 4097, recycle: true, slot: 0, a: 4097, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 4097, recycle: false, slot: 1, a: 4096, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 4097, selected: 1, needed: 8192, pos: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 8192, recycle: true, slot: 0, a: 8192, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 8192, recycle: false, slot: 1, a: 4096, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 8192, selected: 1, needed: 8192, pos: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 8193, recycle: true, slot: 0, a: 8193, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 8193, recycle: false, slot: 3, a: 4096, b: 8192, c: 4096, n: 3, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 8193, selected: 3, needed: 12288, pos: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 12288, recycle: true, slot: 0, a: 12288, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 12288, recycle: false, slot: 3, a: 4096, b: 8192, c: 4096, n: 3, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 12288, selected: 3, needed: 12288, pos: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 12289, recycle: true, slot: 0, a: 12289, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 8192, z: 4096, count: 3, bytes: 12289, recycle: false, slot: 3, a: 4096, b: 8192, c: 4096, n: 3, cleared: 0)
 gm_test_pool(x: 4096, y: 8192, z: 4096, count: 3, bytes: 12289, selected: 3, needed: 16384, pos: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 0, recycle: true, slot: 3, a: 0, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 0, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 0, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 1, recycle: true, slot: 3, a: 1, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 1, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 1, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 4095, recycle: true, slot: 3, a: 4095, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 4095, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 4095, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 4096, recycle: true, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 4096, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 4096, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 4097, recycle: true, slot: 3, a: 4097, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 4097, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 8192, recycle: true, slot: 3, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 8192, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 8193, recycle: true, slot: 3, a: 8193, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 8193, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 12288, recycle: true, slot: 3, a: 12288, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 12288, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 12289, recycle: true, slot: 3, a: 12289, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 0, bytes: 12289, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 0, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 0, recycle: true, slot: 3, a: 4096, b: 0, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 0, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 1, recycle: true, slot: 3, a: 4096, b: 1, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 1, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 4095, recycle: true, slot: 3, a: 4096, b: 4095, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 4095, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 4096, recycle: true, slot: 3, a: 4096, b: 4096, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 4096, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 4097, recycle: true, slot: 3, a: 4096, b: 4097, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 4097, recycle: false, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 8192, recycle: true, slot: 3, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 8192, recycle: false, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 8193, recycle: true, slot: 3, a: 4096, b: 8193, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 8193, recycle: false, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 12288, recycle: true, slot: 3, a: 4096, b: 12288, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 12288, recycle: false, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 12289, recycle: true, slot: 3, a: 4096, b: 12289, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 1, bytes: 12289, recycle: false, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 1, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 0, recycle: true, slot: 3, a: 4096, b: 4096, c: 0, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 0, recycle: false, slot: 0, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 1, recycle: true, slot: 3, a: 4096, b: 4096, c: 1, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 1, recycle: false, slot: 0, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 4095, recycle: true, slot: 3, a: 4096, b: 4096, c: 4095, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 4095, recycle: false, slot: 0, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 4096, recycle: true, slot: 3, a: 4096, b: 4096, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 4096, recycle: false, slot: 0, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 4097, recycle: true, slot: 3, a: 4096, b: 4096, c: 4097, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 4097, recycle: false, slot: 3, a: 4096, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 8192, recycle: true, slot: 3, a: 4096, b: 4096, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 8192, recycle: false, slot: 3, a: 4096, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 8193, recycle: true, slot: 3, a: 4096, b: 4096, c: 8193, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 8193, recycle: false, slot: 3, a: 4096, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 12288, recycle: true, slot: 3, a: 4096, b: 4096, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 12288, recycle: false, slot: 3, a: 4096, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 12289, recycle: true, slot: 3, a: 4096, b: 4096, c: 12289, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 2, bytes: 12289, recycle: false, slot: 3, a: 4096, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 2, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 0, recycle: true, slot: 4, a: 4096, b: 4096, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 0, recycle: false, slot: 0, a: 8192, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 0, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 1, recycle: true, slot: 4, a: 4096, b: 4096, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 1, recycle: false, slot: 0, a: 8192, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 1, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 4095, recycle: true, slot: 4, a: 4096, b: 4096, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 4095, recycle: false, slot: 0, a: 8192, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 4095, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 4096, recycle: true, slot: 4, a: 4096, b: 4096, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 4096, recycle: false, slot: 0, a: 8192, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 4096, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 4097, recycle: true, slot: 0, a: 4097, b: 4096, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 4097, recycle: false, slot: 2, a: 4096, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 4097, selected: 2, needed: 8192, pos: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 8192, recycle: true, slot: 0, a: 8192, b: 4096, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 8192, recycle: false, slot: 2, a: 4096, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 8192, selected: 2, needed: 8192, pos: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 8193, recycle: true, slot: 0, a: 8193, b: 4096, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 8193, recycle: false, slot: 3, a: 4096, b: 4096, c: 8192, n: 3, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 8193, selected: 3, needed: 12288, pos: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 12288, recycle: true, slot: 0, a: 12288, b: 4096, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 12288, recycle: false, slot: 3, a: 4096, b: 4096, c: 8192, n: 3, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 12288, selected: 3, needed: 12288, pos: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 12289, recycle: true, slot: 0, a: 12289, b: 4096, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 4096, y: 4096, z: 8192, count: 3, bytes: 12289, recycle: false, slot: 3, a: 4096, b: 4096, c: 8192, n: 3, cleared: 0)
 gm_test_pool(x: 4096, y: 4096, z: 8192, count: 3, bytes: 12289, selected: 3, needed: 16384, pos: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 0, recycle: true, slot: 3, a: 0, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 0, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 0, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 1, recycle: true, slot: 3, a: 1, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 1, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 1, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 4095, recycle: true, slot: 3, a: 4095, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 4095, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 4095, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 4096, recycle: true, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 4096, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 4096, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 4097, recycle: true, slot: 3, a: 4097, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 4097, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 8192, recycle: true, slot: 3, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 8192, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 8193, recycle: true, slot: 3, a: 8193, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 8193, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 12288, recycle: true, slot: 3, a: 12288, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 12288, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 12289, recycle: true, slot: 3, a: 12289, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 0, bytes: 12289, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 0, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 0, recycle: true, slot: 3, a: 8192, b: 0, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 0, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 1, recycle: true, slot: 3, a: 8192, b: 1, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 1, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 4095, recycle: true, slot: 3, a: 8192, b: 4095, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 4095, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 4096, recycle: true, slot: 3, a: 8192, b: 4096, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 4096, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 4097, recycle: true, slot: 3, a: 8192, b: 4097, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 4097, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 4097, selected: 0, needed: 8192, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 8192, recycle: true, slot: 3, a: 8192, b: 8192, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 8192, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 8192, selected: 0, needed: 8192, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 8193, recycle: true, slot: 3, a: 8192, b: 8193, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 8193, recycle: false, slot: 3, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 12288, recycle: true, slot: 3, a: 8192, b: 12288, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 12288, recycle: false, slot: 3, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 12289, recycle: true, slot: 3, a: 8192, b: 12289, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 1, bytes: 12289, recycle: false, slot: 3, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 1, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 0, recycle: true, slot: 3, a: 8192, b: 4096, c: 0, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 0, recycle: false, slot: 0, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 1, recycle: true, slot: 3, a: 8192, b: 4096, c: 1, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 1, recycle: false, slot: 0, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 4095, recycle: true, slot: 3, a: 8192, b: 4096, c: 4095, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 4095, recycle: false, slot: 0, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 4096, recycle: true, slot: 3, a: 8192, b: 4096, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 4096, recycle: false, slot: 0, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 4097, recycle: true, slot: 3, a: 8192, b: 4096, c: 4097, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 4097, recycle: false, slot: 0, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 4097, selected: 0, needed: 8192, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 8192, recycle: true, slot: 3, a: 8192, b: 4096, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 8192, recycle: false, slot: 0, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 8192, selected: 0, needed: 8192, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 8193, recycle: true, slot: 3, a: 8192, b: 4096, c: 8193, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 8193, recycle: false, slot: 3, a: 8192, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 12288, recycle: true, slot: 3, a: 8192, b: 4096, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 12288, recycle: false, slot: 3, a: 8192, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 12289, recycle: true, slot: 3, a: 8192, b: 4096, c: 12289, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 2, bytes: 12289, recycle: false, slot: 3, a: 8192, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 2, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 0, recycle: true, slot: 4, a: 8192, b: 4096, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 0, recycle: false, slot: 0, a: 12288, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 0, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 1, recycle: true, slot: 4, a: 8192, b: 4096, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 1, recycle: false, slot: 0, a: 12288, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 1, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 4095, recycle: true, slot: 4, a: 8192, b: 4096, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 4095, recycle: false, slot: 0, a: 12288, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 4095, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 4096, recycle: true, slot: 4, a: 8192, b: 4096, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 4096, recycle: false, slot: 0, a: 12288, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 4096, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 4097, recycle: true, slot: 1, a: 8192, b: 4097, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 4097, recycle: false, slot: 0, a: 12288, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 4097, selected: 0, needed: 8192, pos: 1)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 8192, recycle: true, slot: 1, a: 8192, b: 8192, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 8192, recycle: false, slot: 0, a: 12288, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 8192, selected: 0, needed: 8192, pos: 1)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 8193, recycle: true, slot: 1, a: 8192, b: 8193, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 8193, recycle: false, slot: 2, a: 8192, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 8193, selected: 2, needed: 12288, pos: 1)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 12288, recycle: true, slot: 1, a: 8192, b: 12288, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 12288, recycle: false, slot: 2, a: 8192, b: 4096, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 12288, selected: 2, needed: 12288, pos: 1)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 12289, recycle: true, slot: 1, a: 8192, b: 12289, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 8192, y: 4096, z: 12288, count: 3, bytes: 12289, recycle: false, slot: 3, a: 8192, b: 4096, c: 12288, n: 3, cleared: 0)
 gm_test_pool(x: 8192, y: 4096, z: 12288, count: 3, bytes: 12289, selected: 3, needed: 16384, pos: 1)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 0, recycle: true, slot: 3, a: 0, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 0, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 0, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 1, recycle: true, slot: 3, a: 1, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 1, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 1, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 4095, recycle: true, slot: 3, a: 4095, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 4095, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 4095, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 4096, recycle: true, slot: 3, a: 4096, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 4096, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 4096, selected: 3, needed: 4096, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 4097, recycle: true, slot: 3, a: 4097, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 4097, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 4097, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 8192, recycle: true, slot: 3, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 8192, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 8192, selected: 3, needed: 8192, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 8193, recycle: true, slot: 3, a: 8193, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 8193, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 8193, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 12288, recycle: true, slot: 3, a: 12288, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 12288, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 12288, selected: 3, needed: 12288, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 12289, recycle: true, slot: 3, a: 12289, b: 0, c: 0, n: 1, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 0, bytes: 12289, recycle: false, slot: 3, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 0, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 0, recycle: true, slot: 3, a: 12288, b: 0, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 0, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 1, recycle: true, slot: 3, a: 12288, b: 1, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 1, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 4095, recycle: true, slot: 3, a: 12288, b: 4095, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 4095, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 4096, recycle: true, slot: 3, a: 12288, b: 4096, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 4096, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 4097, recycle: true, slot: 3, a: 12288, b: 4097, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 4097, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 4097, selected: 0, needed: 8192, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 8192, recycle: true, slot: 3, a: 12288, b: 8192, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 8192, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 8192, selected: 0, needed: 8192, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 8193, recycle: true, slot: 3, a: 12288, b: 8193, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 8193, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 8193, selected: 0, needed: 12288, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 12288, recycle: true, slot: 3, a: 12288, b: 12288, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 12288, recycle: false, slot: 0, a: 0, b: 0, c: 0, n: 0, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 12288, selected: 0, needed: 12288, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 12289, recycle: true, slot: 3, a: 12288, b: 12289, c: 0, n: 2, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 1, bytes: 12289, recycle: false, slot: 3, a: 12288, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 1, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 0, recycle: true, slot: 3, a: 12288, b: 8192, c: 0, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 0, recycle: false, slot: 0, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 0, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 1, recycle: true, slot: 3, a: 12288, b: 8192, c: 1, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 1, recycle: false, slot: 0, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 1, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 4095, recycle: true, slot: 3, a: 12288, b: 8192, c: 4095, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 4095, recycle: false, slot: 0, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 4095, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 4096, recycle: true, slot: 3, a: 12288, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 4096, recycle: false, slot: 0, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 4096, selected: 0, needed: 4096, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 4097, recycle: true, slot: 3, a: 12288, b: 8192, c: 4097, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 4097, recycle: false, slot: 0, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 4097, selected: 0, needed: 8192, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 8192, recycle: true, slot: 3, a: 12288, b: 8192, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 8192, recycle: false, slot: 0, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 8192, selected: 0, needed: 8192, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 8193, recycle: true, slot: 3, a: 12288, b: 8192, c: 8193, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 8193, recycle: false, slot: 0, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 8193, selected: 0, needed: 12288, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 12288, recycle: true, slot: 3, a: 12288, b: 8192, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 12288, recycle: false, slot: 0, a: 8192, b: 0, c: 0, n: 1, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 12288, selected: 0, needed: 12288, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 12289, recycle: true, slot: 3, a: 12288, b: 8192, c: 12289, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 2, bytes: 12289, recycle: false, slot: 3, a: 12288, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 2, bytes: 12289, selected: 3, needed: 16384, pos: 3)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 0, recycle: true, slot: 4, a: 12288, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 0, recycle: false, slot: 0, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 0, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 1, recycle: true, slot: 4, a: 12288, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 1, recycle: false, slot: 0, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 1, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 4095, recycle: true, slot: 4, a: 12288, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 4095, recycle: false, slot: 0, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 4095, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 4096, recycle: true, slot: 4, a: 12288, b: 8192, c: 4096, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 4096, recycle: false, slot: 0, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 4096, selected: 0, needed: 4096, pos: 4)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 4097, recycle: true, slot: 2, a: 12288, b: 8192, c: 4097, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 4097, recycle: false, slot: 0, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 4097, selected: 0, needed: 8192, pos: 2)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 8192, recycle: true, slot: 2, a: 12288, b: 8192, c: 8192, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 8192, recycle: false, slot: 0, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 8192, selected: 0, needed: 8192, pos: 2)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 8193, recycle: true, slot: 2, a: 12288, b: 8192, c: 8193, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 8193, recycle: false, slot: 0, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 8193, selected: 0, needed: 12288, pos: 2)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 12288, recycle: true, slot: 2, a: 12288, b: 8192, c: 12288, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 12288, recycle: false, slot: 0, a: 4096, b: 8192, c: 0, n: 2, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 12288, selected: 0, needed: 12288, pos: 2)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 12289, recycle: true, slot: 2, a: 12288, b: 8192, c: 12289, n: 3, cleared: 0)
+gm_test_loan(x: 12288, y: 8192, z: 4096, count: 3, bytes: 12289, recycle: false, slot: 3, a: 12288, b: 8192, c: 4096, n: 3, cleared: 0)
 gm_test_pool(x: 12288, y: 8192, z: 4096, count: 3, bytes: 12289, selected: 3, needed: 16384, pos: 2)

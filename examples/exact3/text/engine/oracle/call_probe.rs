@@ -43,12 +43,16 @@ fn te_witness_native() {
         }
         values.push(nested.items().len() as u32);
         match nested.items()[nested.items().len() - 5].kind {
-            ItemKind::EmptyInline { decorated } => values.push(decorated as u32),
+            ItemKind::EmptyInline { decorated } => {
+                assert_eq!(decorated, generation % 2 != 0);
+                values.push(decorated as u32);
+            }
             _ => panic!("missing empty inline"),
         }
     }
     let styles=[exact_layout::TextStyle::default()];
     let mut flow=crate::whitespace::phase_one(&crate::items::Items::plain("text"),&styles);
+    assert!(matches!(flow.cell_kind(0), ItemKind::Text));
     values.push(flow.styles_valid(&styles)as u32);
     values.push(flow.styles_valid(&[])as u32);
     let mut open = nested.items()[0].clone();
@@ -62,11 +66,22 @@ fn te_witness_native() {
     values.push(flow.opening_decorations_at(1).next().unwrap() as u32);
     values.push(flow.resumes_outer_text_at(1) as u32);
     values.push(flow.same_text_item(1, 2) as u32);
-    flow.edges = vec![close];
+    flow.edges = vec![close.clone()];
     assert!(flow.resumes_outer_text_at(1));
     values.push(flow.resumes_outer_text_at(1) as u32);
     values.push(flow.opens_inline_at(1) as u32);
     values.push(flow.same_text_item(0, 1) as u32);
+    // A public replacement can carry a full-width key. Exercise the same
+    // typed iterator and continuity checks as the compact representation.
+    let mut wide = nested.items()[0].clone();
+    wide.bytes = usize::MAX..usize::MAX;
+    flow.edges = vec![close, wide];
+    assert!(!flow.same_text_item(0, 1));
+    assert!(flow.same_text_item(1, 2));
+    values.push(flow.edges_at(usize::MAX).count() as u32);
+    values.push(flow.opening_decorations_at(usize::MAX).next().unwrap() as u32);
+    values.push(flow.same_text_item(0, 1) as u32);
+    values.push(flow.same_text_item(1, 2) as u32);
     for safe in [crate::shaping::SafeBits::Inline(0x8000_0000_0000_0001),crate::shaping::SafeBits::Heap(vec![1,2].into_boxed_slice())] {
         for i in [0,1,62,63,64,65,127,128] {values.push(safe.is_safe(i) as u32);}
     }

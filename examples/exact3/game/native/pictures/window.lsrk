@@ -1,0 +1,19 @@
+// The host performs the window call with the chosen tolerance. A failed
+// device operation takes precedence over a rejected surface loss.
+pub record GnwAttach:
+	tolerate: bool
+	outcome: u32
+
+@export_abi
+pub fn gnw_attach(renewal,strict,reject: bool, reply: u32) -> GnwAttach:
+	let tolerate=renewal and not strict
+	if reply>1: return GnwAttach(tolerate:,outcome: 3)
+	if reply==0 and reject: return GnwAttach(tolerate:,outcome: 2)
+	return GnwAttach(tolerate:,outcome: reply)
+
+@export_abi
+pub fn gnw_loss(edit dst: Slice[u8]) -> u32:
+	let reason=b"Vulkan native surface lost before it was attached (ERROR_SURFACE_LOST_KHR); fix: retry the call"
+	if dst.len<reason.len: return 0
+	for i in 0..<reason.len: dst[i]=reason[i]
+	return reason.len

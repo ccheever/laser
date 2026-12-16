@@ -1,0 +1,131 @@
+// Replay of the shared group (oracle/harvest.rs, mod shared_rows) through
+// the vendored modules only, as a consumer imports them. Each row is a
+// program with Rust's step PCs and outcome, or a value pair with Rust's
+// equal. oracle/shared_cases.py copies this file next to shared/*.lsrk.
+from "eval_types.lsrk" import CeOutcome, CeTrapInfo
+from "eval.lsrk" import ce_eval_lower, ce_eval_job, ce_eval_resume, ce_eval_trap, ce_eval_message, ce_eval_equal, ce_linked_body
+
+// Result bytes compare with Rust's after every NaN becomes the quiet NaN
+// Rust's encoder writes (R4: NaN compares by class).
+fn ce_shared_same_value(got, want: Slice[u8]) -> bool:
+	facets fuel
+	if got.len!=want.len: return false
+	var p: u32=0
+	while p<got.len:
+		let tag=got[p]
+		if tag!=want[p]: return false
+		if tag==0:
+			if p+9>got.len: return false
+			let bits=got.read_u64_le(p+1)
+			let expect=want.read_u64_le(p+1)
+			if (bits&0x7fffffffffffffff)>0x7ff0000000000000:
+				if expect!=0x7ff8000000000000: return false
+			else:
+				if bits!=expect: return false
+			p+=9
+		else:
+			var size: u32=1
+			if tag==1: size=2
+			if tag==13 or tag==14: size=5
+			if tag==2:
+				if p+5>got.len: return false
+				let n=got.read_u32_le(p+1)
+				if n>got.len-p-5: return false
+				size=5+n
+			if tag>5 and tag!=13 and tag!=14: return false
+			if size>got.len-p: return false
+			for i in 0..<size:
+				if got[p+i]!=want[p+i]: return false
+			p+=size
+	return true
+
+fn ce_shared_text(want: Slice[u8], at: u32, got: Slice[u8]) -> u32:
+	if at+4>want.len: return 0xffffffff
+	let n=want.read_u32_le(at)
+	if n!=got.len or n>want.len-at-4: return 0xffffffff
+	for i in 0..<n:
+		if want[at+4+i]!=got[i]: return 0xffffffff
+	return at+4+n
+
+fn ce_shared_program(depth: u32, wire, plan, want: Slice[u8]) -> bool:
+	var steps: FixedArray[u64, 3072]=fixed_new()
+	var dst: FixedArray[u8, 2048]=fixed_new()
+	let r=ce_eval_lower(code: wire, edit steps: steps.as_mut_slice())
+	if (r>>32)!=0:
+		if want[0]!=1: return false
+		let t=ce_linked_body(s: wire, edit steps: steps.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if (t>>32)!=1 or as_u32(t)!=want.len-1: return false
+		for i in 0..<want.len-1:
+			if dst[i]!=want[i+1]: return false
+		return true
+	if want[0]!=0 or want.len<5: return false
+	let n=as_u32(r)
+	if want.read_u32_le(1)!=n or n>1024: return false
+	var at: u32=5
+	for i in 0..<n:
+		if at+8>want.len or steps[n*2+i]!=want.read_u64_le(at): return false
+		at+=8
+	var state: FixedArray[u64, 23]=fixed_new()
+	var mem: FixedArray[u32, 16384]=fixed_new()
+	var h: FixedArray[u8, 32768]=fixed_new()
+	var tmp: FixedArray[u8, 8192]=fixed_new()
+	var aux: FixedArray[u32, 2048]=fixed_new()
+	var text: FixedArray[u8, 256]=fixed_new()
+	var schema: FixedArray[u8, 64]=fixed_new()
+	if not ce_eval_job(edit state: state.as_mut_slice(), n:, depth:): return false
+	let o=ce_eval_resume(steps: steps.as_slice(), plan:, reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	if at>=want.len: return false
+	let tag=want[at]
+	let rest=want.tail(at+1)
+	if tag==0:
+		if o.status!=0 or o.end<o.start or o.end>32768: return false
+		let hs=h.as_slice()
+		let got=hs.tail(o.start)
+		return ce_shared_same_value(got: got.take(o.end-o.start), want: rest)
+	if tag!=2 or o.status==0 or o.status>26 or rest.len<26: return false
+	let t=ce_eval_trap(state: state.as_slice(), status: o.status)
+	if t.code!=rest.read_u32_le(0) or t.pc!=rest.read_u64_le(4) or t.detail!=rest.read_u64_le(16): return false
+	// Rust's Trap carries an opcode only in TypeMismatch; CeTrapInfo.op
+	// always holds the trapping instruction's opcode.
+	if t.code==4 and t.op!=rest.read_u32_le(12): return false
+	if t.refused!=(rest[24]!=0): return false
+	let m=ce_eval_message(trap: t, text: b"", request: false, edit dst: dst.as_mut_slice())
+	if m>2048: return false
+	let ds=dst.as_slice()
+	let next=ce_shared_text(want: rest, at: 25, got: ds.take(m))
+	if next==0xffffffff: return false
+	var asked: FixedArray[u8, 2048]=fixed_new()
+	let q=ce_eval_message(trap: t, text: b"", request: true, edit dst: asked.as_mut_slice())
+	if q>2048: return false
+	let qs=asked.as_slice()
+	return ce_shared_text(want: rest, at: next, got: qs.take(q))==rest.len
+
+// Rows in the corpus layout. Returns 0, or the one-based failing row.
+pub fn ce_shared_rows(rows: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	var count: u32=0
+	while p<rows.len:
+		if p+44>rows.len: return count+1
+		let op=rows.read_u32_le(p)
+		let x=rows.read_u64_le(p+4)
+		let na=rows.read_u32_le(p+28)
+		let nb=rows.read_u32_le(p+32)
+		let nc=rows.read_u32_le(p+36)
+		let nw=rows.read_u32_le(p+40)
+		p+=44
+		let sa=rows.tail(p)
+		let a=sa.take(na)
+		p+=na
+		let sb=rows.tail(p)
+		let b=sb.take(nb)
+		p+=nb+nc
+		let sw=rows.tail(p)
+		let want=sw.take(nw)
+		p+=nw
+		count+=1
+		var ok=false
+		if op==28: ok=ce_shared_program(depth: as_u32(x), wire: a, plan: b, want:)
+		if op==29: ok=want.len==1 and ce_eval_equal(a:, b:)==as_u32(want[0])
+		if not ok: return count
+	return 0

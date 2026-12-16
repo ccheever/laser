@@ -25,6 +25,10 @@ def commands(key):
 
 def inputs(key, tmp):
     from mutate import targets
+    # Old samples retain their original row labels. Both query suites now
+    # run in the lead scratch directory and require no flow sources.
+    if key in {"flow/inline", "flow/edges"}:
+        key = key.replace("flow/", "core/")
     group, name = key.split("/")
     files = {"source": digest((here/(key+".lsrk")).read_bytes())}
     if group == "shared":
@@ -50,7 +54,7 @@ def inputs(key, tmp):
             module = entry
         # The joined test unit embeds the recorded answer bytes and all K imports.
         files["suite"] = digest((folder/(module+".lsrk")).read_bytes())
-        if key in {"flow/inline","flow/edges"}:
+        if key in {"core/inline","core/edges"}:
             files["vectors"] = digest((folder/(name+".bin")).read_bytes())
     return files
 
@@ -73,12 +77,27 @@ def legacy(tmp):
 
 def current(key, tmp, env):
     book = json.loads(ledger.read_text())
+    # A path move alone must neither launch another sweep nor make a
+    # later replacement sample compete with its predecessor.
+    if key in {"core/inline", "core/edges"} and key not in book.get("sweeps", {}):
+        key = key.replace("core/", "flow/")
     if key=="flow/inline" and "inline" in book:
-        return book["inputs"]==env and book["inline"]==legacy(tmp)
+        original = dict(book["inline"])
+        # The old unit prefixed 466567 bytes of unrelated dependencies.
+        # Verify the retained suffix, including every test and answer byte.
+        original["suite"] = book["retained_inline"]["suite"]
+        return book["inputs"]==env and original==legacy(tmp)
     row = book.get("sweeps",{}).get(key)
     if not row:
         return False
-    return row == dict(inputs=env, files=inputs(key,tmp), scripts=commands(key), **result(records(key)))
+    scripts = commands(key)
+    if key == "flow/edges":
+        # Map the two renamed launch targets back to the recorded paths.
+        path = "oracle/mutate.py"
+        assert scripts[path] == book["relocated_launcher"]
+        old = (here / path).read_bytes().replace(b'"core/edges":', b'"flow/edges":')
+        scripts[path] = digest(old.replace(b'"core/inline":', b'"flow/inline":'))
+    return row == dict(inputs=env, files=inputs(key,tmp), scripts=scripts, **result(records(key)))
 
 
 def record(key, tmp, env):
@@ -90,8 +109,12 @@ def record(key, tmp, env):
     assert lines == records(key) and all(line.startswith((key+".lsrk\t").encode()) for line in lines)
     assert row == dict(inputs=env, files=inputs(key,tmp), scripts=commands(key), **result(lines))
     book = json.loads(ledger.read_text())
-    if key == "flow/inline":
+    if key == "core/inline":
         book.pop("inline", None)
+        book.pop("retained_inline", None)
+    if key == "core/edges":
+        book["sweeps"].pop("flow/edges", None)
+        book.pop("relocated_launcher", None)
     book.setdefault("sweeps",{})[key]=row
     ledger.write_text(json.dumps(book, indent=2)+"\n")
 

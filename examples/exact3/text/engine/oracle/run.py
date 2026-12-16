@@ -235,6 +235,7 @@ def main():
     commands.clear()
     integration = integrate(run)
     import runtime_calls
+    combined["bidi_owners"] = json.loads((scratch/"bidi_owners.json").read_text())
     combined["extra_calls"] = runtime_calls.extra(run, scratch/"stock", scratch/"integrated", False)
     combined['native'] = runtime_calls.audit(['core','flow',*groups.sections()])
     integrated_commands = commands.copy()
@@ -254,6 +255,7 @@ def main():
             "3": dict(commands=integrated_commands, tests=integration,
                       bypassed=["Unicode allocation and publication", "grapheme", "linebreak (excluding css)", "Work::due", "Work::due_chunk",
                                 "Items::push_text, inline stack, borrowed edge queries, item predicates, virtual scalars, UTF-16 map and cell predicates",
+                                "paragraph direction, isolate sequences, visual order and CSS projection",
                                 "plain and projected cells, side-table selection, shape indices and style queries",
                                 "byte index construction and lookup",
                                 "whitespace collapse, mode policies, phase_one, phase_two and collapse_normal",

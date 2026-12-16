@@ -3,7 +3,37 @@ use serde_json::json;
 
 mod bg_refusals;
 mod doors;
+fn codec<T: serde::de::DeserializeOwned + serde::Serialize>(shape: u32, data: &str) {
+    eprintln!("READ {shape}");
+    let value = serde_json::from_str::<T>(data).unwrap();
+    eprintln!("WRITE {shape}");
+    assert_eq!(serde_json::to_string(&value).unwrap(), data);
+    eprintln!("END {shape}");
+}
 fn main() {
+    codec::<TaskConstraints>(
+        1,
+        r#"{"unmetered":true,"charging":false,"discretionary":true}"#,
+    );
+    codec::<SyncRegistration>(
+        2,
+        r#"{"task_id":"z","min_interval_ms":1,"constraints":{"unmetered":true,"charging":false,"discretionary":true}}"#,
+    );
+
+    codec::<native::HeadlessWakeBudget>(3, r#"{"max_duration_ms":120,"max_items":8}"#);
+    codec::<native::AccountSchedule>(
+        4,
+        r#"{"account_id":"x","registration":{"task_id":"z","min_interval_ms":1,"constraints":{"unmetered":false,"charging":true,"discretionary":false}}}"#,
+    );
+    codec::<native::WakeOutcome>(6, r#"{"Drained":{"drained_count":1}}"#);
+    codec::<native::WakeOutcome>(
+        7,
+        r#"{"Unknown":{"reason":"🦋","drained_before_stop":3,"interrupted_items":4}}"#,
+    );
+    codec::<native::WakeOutcome>(
+        8,
+        r#"{"BudgetExhausted":{"drained_count":2,"remaining_items":1}}"#,
+    );
     doors::vectors();
     native_vectors();
     reducer();

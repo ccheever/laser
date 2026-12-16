@@ -1,0 +1,43 @@
+// Modes 0 and 1 project alias reads and canonical reads without
+// registering an override. Mode 2 owns an ordered list for one bind.
+// Span handles are occurrence ordinals in the caller's immutable loan.
+@export_abi
+pub fn cl_theme_role_rows(mode: u32, pool: Slice[u8], ends: Slice[u32], edit selected: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if mode>2 or ends.len>selected.len/2: return CL_NONE
+  var roles: Arena[ClRoleOverride]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var buf: FixedArray[u8,256]=fixed_new()
+  var start: u32=0
+  var pos: u32=0
+  var count: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>pool.len: return CL_NONE
+    let name=pool.tail(start).take(end-start)
+    start=end
+    if mode==2:
+      if cl_roles_add(edit roles:, edit data:, generation: 1, span: i, name:, edit dst: buf.as_mut_slice())==0xffffffffffffffff: return CL_NONE
+      continue
+    let answer=cl_theme_role_named(name:, edit dst: buf.as_mut_slice())
+    if answer==0xffffffffffffffff: return CL_NONE
+    if as_u32(answer>>32)==CL_NONE: continue
+    let row=buf.as_slice().take(as_u32(answer))
+    if mode==0:
+      if cl_same(a: name,b: row): continue
+      pos=cl_put(edit dst:, pos:, part: name)
+    else:
+      pos=cl_put(edit dst:, pos:, part: row)
+    if pos==CL_NONE: return CL_NONE
+    selected[count*2]=i
+    selected[count*2+1]=pos
+    count+=1
+  if start!=pool.len: return CL_NONE
+  for i in 0..<roles.len:
+    let n=cl_roles_read(roles:,data:,generation: 1,id: i, edit dst: dst.tail_mut(pos))
+    if n==CL_NONE: return CL_NONE
+    pos+=n
+    selected[count*2]=roles.at(i).span
+    selected[count*2+1]=pos
+    count+=1
+  return count

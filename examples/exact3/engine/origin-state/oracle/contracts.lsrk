@@ -809,3 +809,160 @@ fn os_contract_threshold(edit h:Arena[u32]) -> u32:
 	h[OS_LIVE_WORDS]=32768
 	if os_call(edit h:,op:57,a:0,b:0,c:0,d:0,e:0,x:0)!=1: return 5
 	return 0
+
+// A landed request remains outstanding below the commit, and settles
+// on either the same sequence or a later one (answers.rs, Ask::Landed).
+fn os_contract_landed(edit h:Arena[u32]) -> u32:
+	h[OS_PENDING]=1
+	h[OS_CURRENT]=2
+	h[OS_FAILURE]=3
+	let rows=os_vec(edit h:,tag:0)
+	let owed=h[OS_OWED]
+	let landed=os_head(edit h:,seq:4294967296,op:0)
+	h[OS_LANDED]=landed
+	for i in 0..<3:
+		h[owed]=0
+		h[OS_ASK]=3
+		let head=os_head(edit h:,seq:4294967295+as_u64(i),op:0)
+		let _=os_present(edit h:,head:,rows:,current:true)
+		let pending=os_lookup(h:,v:owed,key:1,off:0)
+		let failure=os_lookup(h:,v:owed,key:3,off:0)
+		if i==0:
+			if h[OS_ASK]!=3 or pending!=OS_NONE or failure!=OS_NONE: return 1
+		else:
+			if h[OS_ASK]!=0 or pending==OS_NONE or failure==OS_NONE: return 2
+			let val=h[os_at(h:,v:owed,i:failure)+1]
+			if h[val+3]!=6: return 3
+	return 0
+
+// The head is reachable only from OS_LANDED. Its old address sits
+// beyond the new high-water mark, so check the offset before following it.
+fn os_contract_roots(edit h:Arena[u32]) -> u32:
+	var weak:FixedArray[u32,2]=fixed_new()
+	let _=os_call(edit h:,op:56,a:0,b:0,c:0,d:0,e:0,x:0)
+	let empty=os_reclaim(edit h:,edit weak:weak.as_mut_slice())
+	if h[OS_LANDED]!=0 or h[OS_JOB]!=0: return 1
+	let _=os_alloc(edit h:,n:256)
+	let op=os_op(edit h:,epoch:11,counter:23)
+	let head=os_head(edit h:,seq:4294967296,op:)
+	h[OS_LANDED]=head
+	weak[0]=head
+	weak[1]=op
+	if os_reclaim(edit h:,edit weak:weak.as_mut_slice())!=empty+8: return 2
+	if weak[0]==0 or weak[0]!=h[OS_LANDED] or weak[0]==head or weak[1]==0: return 3
+	if os_load(h:,p:weak[0])!=4294967296 or h[weak[0]+2]!=weak[1]: return 4
+	if os_load(h:,p:weak[1]+2)!=23: return 5
+	let job=os_stage(edit h:)
+	h[OS_JOB]=job
+	// Verify the exact span before walking children, even when word 9 is zero.
+	var dst:Arena[u32]=arena_new(0)
+	var todo:Arena[u32]=arena_new(0)
+	let p=os_move(h:,edit dst:,edit todo:,old:job,kind:9)
+	if dst.len!=p+9: return 6
+	let overrides=os_vec(edit h:,tag:0)
+	h[job+8]=overrides
+	let val=os_text(edit h:,s:b"last")
+	let _=os_write(edit h:,v:overrides,slot:19,val:)
+	weak[0]=overrides
+	weak[1]=val
+	let _=os_reclaim(edit h:,edit weak:weak.as_mut_slice())
+	if weak[0]==0 or weak[1]==0 or h[h[OS_JOB]+8]!=weak[0]: return 7
+	let write=os_at(h:,v:weak[0],i:0)
+	if h[write]!=19 or h[write+1]!=weak[1] or not os_eq(h:,a:weak[1],s:b"last"): return 8
+	return 0
+
+// Exercise the actual shared Plan function with a non-literal needle.
+fn os_contract_needle(edit h:Arena[u32]) -> u32:
+	let data:Slice[u8]=b"!notes?"
+	let name=PlanText(offset:1,len:5,lent:true)
+	if not plan_collection_text(data:,name:,want:b"notes"): return 1
+	if plan_collection_text(data:,name:,want:b"noted"): return 2
+	if plan_collection_text(data:,name:,want:b"votes"): return 3
+	if plan_collection_text(data:,name:,want:b"note"): return 4
+	if plan_collection_text(data:,name:,want:b"notes?"): return 5
+	if not plan_collection_text(data:,name:,want:data.tail(1).take(5)): return 6
+	return 0
+
+// A caller applying a window without admission can supply unkeyed rows.
+// Each such row enters anew. None can count as a leaving keyed row.
+fn os_contract_unkeyed(edit h:Arena[u32]) -> u32:
+	let head=os_head(edit h:,seq:0,op:0)
+	let rows=os_vec(edit h:,tag:0)
+	let flag=os_bool(edit h:,b:true)
+	let number=os_number(edit h:,bits:f64_to_bits(1.0))
+	let row=os_vec(edit h:,tag:4)
+	let _=os_add(edit h:,v:row,x:flag)
+	let _=os_add(edit h:,v:row,x:number)
+	let _=os_add(edit h:,v:rows,x:row)
+	let _=os_sample_row(edit h:,v:rows,k:b"key",title:b"T")
+	for i in 0..<2:
+		let next=os_based(edit h:,head:,rows:)
+		h[OS_BASE]=next
+	if h[OS_ENTER]!=3 or h[OS_LEAVE]!=0 or h[OS_CHANGE]!=0: return 1
+	h[rows]=0
+	let _=os_based(edit h:,head:,rows:)
+	if h[OS_LEAVE]!=1: return 2
+	return 0
+
+// A missing part must never alias the header, even when the words at
+// offset zero happen to look like a numeric key.
+fn os_contract_parts(edit h:Arena[u32]) -> u32:
+	h[OS_ORDER]=1
+	let zero=os_number(edit h:,bits:0)
+	if os_equal_key(h:,a:0,b:zero) or os_equal_key(h:,a:zero,b:0): return 1
+	let rows=os_vec(edit h:,tag:0)
+	let _=os_sample_row(edit h:,v:rows,k:b"a",title:b"T")
+	let _=os_sample_row(edit h:,v:rows,k:b"b",title:b"U")
+	let row=os_at(h:,v:rows,i:0)
+	let key=os_key(h:,row:)
+	let title=os_at(h:,v:row,i:1)
+	// With five slots FNV gives bucket 0 for a and 1 for the pair a,T.
+	let t=os_table(edit h:,count:2)
+	if os_bucket(h:,t:,key:,second:0)!=h[t+1]: return 2
+	if os_bucket(h:,t:,key:,second:title)!=h[t+1]+3: return 3
+	if os_validate(edit h:,rows:)!=0: return 4
+	h[OS_DESC]=1
+	if os_validate(edit h:,rows:)!=15: return 5
+	h[OS_DESC]=0
+	h[h[row+1]]=zero
+	if os_validate(edit h:,rows:)!=15: return 6
+	h[h[row+1]]=key
+	let head=os_head(edit h:,seq:1,op:0)
+	h[OS_LIMIT]=3
+	let _=os_based(edit h:,head:,rows:)
+	if h[OS_COPY]!=2: return 7
+	h[OS_LIMIT]=2
+	let _=os_based(edit h:,head:,rows:)
+	if h[OS_COPY]!=5: return 8
+	return 0
+
+fn os_contract_held_steps(edit h:Arena[u32]) -> u32:
+	let head=os_head(edit h:,seq:1,op:0)
+	let next=os_head(edit h:,seq:2,op:0)
+	let rows=os_vec(edit h:,tag:0)
+	let _=os_sample_row(edit h:,v:rows,k:b"a",title:b"T")
+	let row=os_at(h:,v:rows,i:0)
+	let key=os_key(h:,row:)
+	let old=os_table(edit h:,count:1)
+	let _=os_map(edit h:,t:old,row:,x:row)
+	let fields=os_vec(edit h:,tag:0)
+	let updated=os_text(edit h:,s:b"U")
+	let _=os_add(edit h:,v:fields,x:1)
+	let _=os_add(edit h:,v:fields,x:updated)
+	let steps=os_vec(edit h:,tag:0)
+	let step=os_step(edit h:,kind:3,key:,data:fields)
+	let _=os_add(edit h:,v:steps,x:step)
+	let e=os_alloc(edit h:,n:6)
+	h[e+1]=steps
+	h[e+3]=head
+	let edits=h[OS_EDITS]
+	let _=os_add(edit h:,v:edits,x:e)
+	let _=os_repair(edit h:,old:,head:next,v:0,covered:true)
+	if h[old]!=1 or h[OS_COPY]!=1: return 1
+	let p=os_bucket(h:,t:old,key:,second:0)
+	if os_at(h:,v:h[p+2],i:1)!=updated: return 2
+	h[step]=4
+	h[step+2]=0
+	let _=os_repair(edit h:,old:,head:next,v:0,covered:true)
+	if h[old]!=0 or h[OS_COPY]!=1: return 3
+	return 0

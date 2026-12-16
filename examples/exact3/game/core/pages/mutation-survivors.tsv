@@ -1,5 +1,6 @@
 file	line	was	became	reason
-pool.lsrk	56	>=	>	At equality the next check rejects the zero remaining words before any read.
+pool.lsrk	141	<	<=	At prefix 4 the changed arm writes 4 to a variable that already holds 4. All other inputs take the same arm.
+pool.lsrk	145	<=	<	At minimum equal to twice the loan length both branches return that exact u32. The previous guard guarantees doubling fits.
 index.lsrk	34	true	false	All callers discard this private insertion helper's return value. Its writes are unchanged.
 index.lsrk	155	r.kind==3	false	For a valid directory and the local 40-word path only an invalid or poisoned handle can refuse the seek. Commit rejects that same handle before any write and returns the identical status and need.
 stream.lsrk	80	false	true	Consume discards the return kind. Reseek only changes the returned kind after advancing the same path.

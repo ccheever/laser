@@ -47,6 +47,7 @@ def integrated():
     """Use the same portable flow functions at the Rust ABI and in the joint build."""
     from groups import fragment, members, sections
     source = assemble() + "\n" + fragment(here / "shared/flow.lsrk") + "\n"
+    source += fragment(here/"core/inline.lsrk") + "\n" + fragment(here/"core/edges.lsrk") + "\n"
     source += "\n".join(fragment(p) for g in ["flow", *sections()] for p in members(g))
     (scratch / "engine.lsrk").write_text(source)
     return source

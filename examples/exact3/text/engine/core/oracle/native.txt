@@ -20,3 +20,7 @@ te_window_step
 te_work_due_wide
 te_visit_open
 te_visit_next
+te_inline_place
+te_edge_step
+te_edge_begin
+te_edge_decoration

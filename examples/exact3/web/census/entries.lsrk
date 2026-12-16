@@ -7,32 +7,58 @@ record WebCensusEntry:
 	end: u32
 	ordinal: u32
 
-fn web_census_entry_order(data: Slice[u8], a,b: WebCensusEntry) -> i32:
+// The input is validated before comparing it. Key 0 compares settlement
+// keys only, 1 compares a key and class, 2 includes the command site.
+fn web_census_order(data: Slice[u8], a,b: WebCensusEntry, mode: u32) -> i32:
 	facets no_gc, fuel
 	let key=base_compare(a: data.tail(a.start).take(a.middle-a.start), b: data.tail(b.start).take(b.middle-b.start))
-	if key!=0: return key
-	return base_compare(a: data.tail(a.middle).take(a.end-a.middle), b: data.tail(b.middle).take(b.end-b.middle))
+	if key!=0 or mode==0: return key
+	let value=base_compare(a: data.tail(a.middle).take(a.end-a.middle), b: data.tail(b.middle).take(b.end-b.middle))
+	if value!=0 or mode==1: return value
+	return web_census_command_order(store: data,a: a.start-17,b: b.start-17)
 
+// Bottom-up stable merge. Skip ordered runs and copy only the left half.
+// Width is bounded by the number of wire headers, at most data.len/9.
+fn web_census_sort(data: Slice[u8], mode: u32, edit rows: Arena[WebCensusEntry]) -> bool:
+	facets no_gc, fuel
+	var scratch: Arena[WebCensusEntry]=arena_new(0)
+	var width: u32=1
+	while width<rows.len:
+		var start: u32=0
+		while start+width<rows.len:
+			let mid=start+width
+			var end=mid+width
+			if end>rows.len: end=rows.len
+			if web_census_order(data:,a: rows.at(mid-1),b: rows.at(mid),mode:)>0:
+				for i in 0..<width:
+					let item=rows.at(start+i)
+					if i==scratch.len:
+						if not scratch.push(item): return false
+					else:
+						scratch[i]=item
+				var left: u32=0
+				var right=mid
+				var at=start
+				while left<width:
+					let item=scratch.at(left)
+					if right<end and web_census_order(data:,a: rows.at(right),b: item,mode:)<0:
+						let other=rows.at(right)
+						rows[at]=other
+						right+=1
+					else:
+						rows[at]=item
+						left+=1
+					at+=1
+			start=end
+		width+=width
+	return true
+
+// Collapse adjacent duplicates while ingesting, even at arena capacity.
+// Nonadjacent duplicates meet after the stable merge.
 fn web_census_insert(data: Slice[u8], entry: WebCensusEntry, edit rows: Arena[WebCensusEntry]) -> bool:
 	facets no_gc, fuel
-	var left: u32=0
-	var right=rows.len
-	while left<right:
-		let mid=left+(right-left)/2
-		let cmp=web_census_entry_order(data:,a: rows.at(mid),b: entry)
-		if cmp==0: return true
-		if cmp<0:
-			left=mid+1
-		else:
-			right=mid
-	var at=rows.len
-	if not rows.push(entry): return false
-	while at>left:
-		let prev=rows.at(at-1)
-		rows[at]=prev
-		at-=1
-	rows[left]=entry
-	return true
+	if rows.len>0 and web_census_order(data:,a: rows.at(rows.len-1),b: entry,mode: 1)==0: return true
+	return rows.push(entry)
 
 // Wire header shared with settlement. Tag 0 wants, 1 records, 4 starts a
 // new document, 5 and 6 replay only the publication or document cache.
@@ -77,7 +103,16 @@ fn web_census_read_entries(data: Slice[u8], destination: u32, edit rows: Arena[W
 			let entry=WebCensusEntry(start:,middle:,end: pos,ordinal:)
 			if not web_census_insert(data:,entry:,edit rows:): return -1
 		ordinal+=1
-	return as_i64(rows.len)
+	if not web_census_sort(data:,mode: 1,edit rows:): return -1
+	var kept: u32=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if kept!=0 and web_census_order(data:,a: rows.at(kept-1),b: row,mode: 1)==0: continue
+		rows[kept]=row
+		kept+=1
+	while rows.len>kept:
+		rows.pop()
+	return as_i64(kept)
 
 @export_abi
 pub fn web_census_entries(data: Slice[u8], destination: u32, edit order: Slice[u32]) -> i64:
