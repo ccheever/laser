@@ -30,9 +30,10 @@
         let n=k::web_viewport_list_walk(&plan.code,&raw,&c.derives,&c.args,&c.pages,&c.resources,
             &validated,&mut bodies,&mut inputs,&mut ends,&mut stack,&mut ins).unwrap();
         if n==-1 {
-            inputs.resize(2*inputs.len(),0);
-            stack.resize(2*stack.len(),0);
-            ins.resize(2*ins.len(),0);
+            assert!([inputs.len(),stack.len(),ins.len()].into_iter().any(|n|crate::vp::grow(n).is_some()));
+            inputs.resize(crate::vp::grow(inputs.len()).unwrap_or(inputs.len()),0);
+            stack.resize(crate::vp::grow(stack.len()).unwrap_or(stack.len()),0);
+            ins.resize(crate::vp::grow(ins.len()).unwrap_or(ins.len()),0);
             continue
         }
         ins.truncate(usize::try_from(n).unwrap());
