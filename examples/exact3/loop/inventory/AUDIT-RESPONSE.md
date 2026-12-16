@@ -85,3 +85,40 @@ tests, three CLI tests and the separately invoked ignored repository
 test. All 108 named mutations failed and all 27 fixed labels were
 reached and rejected both faults. The stock substitution map accounted
 for each label.
+
+## Continued work on tree.rs
+
+I found a mismatch outside the audit's confirmed row. For root
+`/repo/.` and canonical target `/repo/a`, Rust returned `a` and the old
+walk reported an escape. The new dot_prefix regression failed on native
+O3, sanitizers and Pilot before the change. Both operation 1 and the
+standalone link resolver now use the same component comparison in
+links.lsrk. The direct K entry also handles suffix validation and the
+three error messages. Rust calls canonicalize, supplies the OS message
+and projects the K bytes. The new entry is on the fixed control list.
+
+The generated oracle extracts the original resolve_link body and
+substitutes only the result of canonicalize. Inputs cover success and
+failure, empty and relative roots, component boundaries, dot and parent
+components, repeated separators and non-UTF-8 paths. The actual contract
+also calls the filesystem for an existing file and a missing file.
+
+The first sweep of links.lsrk timed out on a fault that skipped the
+separator branch. With an explicit advance over the first component
+byte and a repeated-slash case, that mutation fails normally. The two
+edited K files each rejected all 40 sampled faults in the fast stage
+with zero timeouts. The run used two jobs, with one file at a time.
+The stored commands need LO_TYPES set to the absolute path of the
+lead's types.lsrk. The check compares recorded input hashes and the
+compiler pin before reporting any current samples. Ten prior records
+remain historical because the launcher or replay driver has changed.
+Their K and fixed vectors were unchanged and were not swept again.
+
+After the link change, the full group check passed 241 tests per
+arm including 179 Rust vectors. Native and Wasm each recorded 1,661
+Lean approvals and 1,382 residual checks. Wasm replayed 133 cases.
+All 118 named mutations failed. The 28 required labels each failed both
+negative controls. The generated link comparison matched Rust on
+394,737 successful results and 605,263 errors. The partial tree
+row still includes Rust-owned Input values, stable byte loans, dirty
+and link maps and some diagnostics.

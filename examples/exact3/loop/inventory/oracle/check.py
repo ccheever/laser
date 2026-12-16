@@ -174,7 +174,7 @@ if mode=='build':
     print(json.dumps(targets))
     sys.exit()
 
-suite=P('oracle/selection.lsrk').read_text()+P('oracle/report.lsrk').read_text()+P('oracle/directories.lsrk').read_text()+P('oracle/catalog.lsrk').read_text()+P('oracle/prefetch.lsrk').read_text()+P('oracle/diagnostic.lsrk').read_text()+P('oracle/snapshot.lsrk').read_text()+P('oracle/walk.lsrk').read_text()+P('oracle/build.lsrk').read_text()+P('oracle/cache.lsrk').read_text()+P('oracle/tree.lsrk').read_text()+P('oracle/hash.lsrk').read_text()+P('oracle/work.lsrk').read_text()+P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
+suite=P('oracle/links.lsrk').read_text()+P('oracle/selection.lsrk').read_text()+P('oracle/report.lsrk').read_text()+P('oracle/directories.lsrk').read_text()+P('oracle/catalog.lsrk').read_text()+P('oracle/prefetch.lsrk').read_text()+P('oracle/diagnostic.lsrk').read_text()+P('oracle/snapshot.lsrk').read_text()+P('oracle/walk.lsrk').read_text()+P('oracle/build.lsrk').read_text()+P('oracle/cache.lsrk').read_text()+P('oracle/tree.lsrk').read_text()+P('oracle/hash.lsrk').read_text()+P('oracle/work.lsrk').read_text()+P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
 if mode=='fault':
     import fault
     rows,source,custom=fault.select(rows,source)
@@ -195,6 +195,8 @@ compiler=run([laser,'--version']).strip()
 report=dict(group='inventory',host=platform.platform(),exact3=env.get('EXACT3_PIN') or run(['git','rev-parse','HEAD'],tree).strip(),
     laser=re.search('git=(\\w+)',compiler)[1],rustc=run(['rustc','--version']).strip(),
     harvest=' '.join(harvest),vectors=len(rows),test='laser test replay.lsrk --json',passed_per_arm=count)
+import samples
+report["sweeps"]=samples.verify(report["laser"])
 build(report)
 shutil.copy(stage/'abi/inventory.rs',stage)
 src=tree/'loop/src'

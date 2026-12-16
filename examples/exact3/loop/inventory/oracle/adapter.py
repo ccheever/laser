@@ -49,6 +49,7 @@ fn main() {
     path.write_text(path.read_text().replace('pub(crate) type Inputs = BTreeMap<String, Input>;',P('oracle/adapter/catalog.rs').read_text()))
     path.write_text(path.read_text().split("pub(crate) fn digest<'a>")[0]+P('oracle/adapter/hash.rs').read_text())
     body=path.read_text()
+    body=body[:body.index("pub(crate) fn resolve_link(")]+P('oracle/adapter/link.rs').read_text()+body[body.index("pub(crate) fn inventory("):]
     body=body[:body.index("    let mut seen = BTreeSet::new();")]+P('oracle/adapter/prefetch.rs').read_text()+body[body.index("    let bytes = fs::read(output)"):]
     body=body[:body.index("        let end = rest.iter")] + P('oracle/adapter/batch.rs').read_text() + body[body.index("        input\n            .bytes"): ]
     body=body[:body.index("pub(crate) fn stat_changes")] + P('oracle/adapter/tree.rs').read_text() + body[body.index("// Keep unchanged"):]

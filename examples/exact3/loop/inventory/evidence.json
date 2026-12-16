@@ -7,16 +7,34 @@
   "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
   "vectors": 179,
   "test": "laser test replay.lsrk --json",
-  "passed_per_arm": 235,
+  "passed_per_arm": 241,
+  "sweeps": {
+    "current": {
+      "inventory_walk": 40,
+      "links": 40
+    },
+    "historical": [
+      "build",
+      "cache",
+      "catalog",
+      "directories",
+      "lock",
+      "lockfiles",
+      "project",
+      "report",
+      "selection",
+      "work"
+    ]
+  },
   "native": {
     "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
-    "approved": 1646,
-    "residual": 1370
+    "approved": 1661,
+    "residual": 1382
   },
   "wasm32": {
     "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
-    "approved": 1646,
-    "residual": 1370,
+    "approved": 1661,
+    "residual": 1382,
     "run": "node oracle/wasm.js inventory.wasm oracle/vectors.json",
     "vectors": 133
   },
@@ -28,6 +46,10 @@
     "rustc --edition=2021 -O counters.rs -L . -lstatic=inventory -Cdebug-assertions=no -Coverflow-checks=no": 16
   },
   "locks": {
+    "links": {
+      "ok": 394737,
+      "errors": 605263
+    },
     "selection": [
       1000000,
       1000000,
@@ -141,6 +163,9 @@
       "lo_inventory_report": [
         "report"
       ],
+      "lo_inventory_resolve_link": [
+        "links"
+      ],
       "lo_inventory_selection": [
         "selection"
       ],
@@ -201,6 +226,7 @@
       "lo_inventory_pending",
       "lo_inventory_project",
       "lo_inventory_report",
+      "lo_inventory_resolve_link",
       "lo_inventory_selection",
       "lo_inventory_stat",
       "lo_inventory_step_1",
@@ -214,7 +240,7 @@
       "lo_inventory_validate",
       "lo_inventory_step_5"
     ],
-    "refused_per_control": 27,
+    "refused_per_control": 28,
     "bypasses": [
       "lo_inventory_batch_argv",
       "lo_inventory_blob",
@@ -231,6 +257,7 @@
       "lo_inventory_pending",
       "lo_inventory_project",
       "lo_inventory_report",
+      "lo_inventory_resolve_link",
       "lo_inventory_selection",
       "lo_inventory_stat",
       "lo_inventory_step_1",
@@ -260,6 +287,7 @@
       "lo_inventory_pending",
       "lo_inventory_project",
       "lo_inventory_report",
+      "lo_inventory_resolve_link",
       "lo_inventory_selection",
       "lo_inventory_stat",
       "lo_inventory_step_1",
@@ -282,8 +310,68 @@
   },
   "mutations": {
     "command": "laser test mutants.lsrk --json",
-    "refused": 108,
+    "refused": 118,
     "faults": [
+      [
+        "relative",
+        "root.len==0",
+        "false",
+        "link_suffix"
+      ],
+      [
+        "relative",
+        "if n==1 and root[start]==46",
+        "if n==1 or root[start]==46",
+        "link_suffix"
+      ],
+      [
+        "relative",
+        "if n>target.len-at",
+        "if n>=target.len-at",
+        "link_suffix"
+      ],
+      [
+        "relative",
+        "if target[at]!=47",
+        "if false",
+        "link_errors"
+      ],
+      [
+        "resolve_link",
+        "if failed:",
+        "if false:",
+        "link_errors"
+      ],
+      [
+        "resolve_link",
+        "if cut>as_u64(target.len)",
+        "if cut>=as_u64(target.len)",
+        "link_suffix"
+      ],
+      [
+        "resolve_link",
+        "if base_validate(path)!=as_u64(path.len)",
+        "if false",
+        "link_errors"
+      ],
+      [
+        "walk",
+        "if cut>len",
+        "if cut!=len",
+        "dot_prefix"
+      ],
+      [
+        "walk",
+        "if s[4]==12: code=15",
+        "if false: code=15",
+        "walk_failures"
+      ],
+      [
+        "index",
+        "if cmp==0",
+        "if false",
+        "walk_duplicate"
+      ],
       [
         "selection",
         "+%amount",

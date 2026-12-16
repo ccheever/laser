@@ -13,7 +13,7 @@ omit the lo_inventory_ prefix. The rows describe the public interface and the pr
 | lib modules checks, hourly, hourly::defects, measure, owners, pieces, queue, units | Namespaces map to checks, dispatch, defects, cli, policy, policy, queue and units respectively. No inventory state. |
 | lib reexports reap_child_groups, gate, gate_report, AppendLine, Finding, GateOptions, GateReport, Pass, Verdict, BUILD_FILES | process and gate own these operations, rows and constant. |
 | tree::Input including executable, fingerprint, link, fixture, oid, visit, bytes, Inputs, LinkTargets | tree_entry, digest, count, pending and blob. K publishes an ordered chain and maintains the sorted input index with insert_input and find_input. Rust retains the fixture constructor, accessors, payload loans, visit closures and once-published bytes until snapshot release. |
-| tree::inventory, inventory_with, resolve_link, prefetch, stat_changes | step 1, tree_entry, tracked, pending, batch_argv, blob, stat. Work owns the listing. K picks pending objects and checks replies. The host owns the temporary directory and publishes completed reads individually. The standalone resolve_link still exists in Rust. |
+| tree::inventory, inventory_with, resolve_link, prefetch, stat_changes | step 1, tree_entry, tracked, pending, batch_argv, blob, stat. Work owns the listing. K picks pending objects and checks replies. The host owns the temporary directory and publishes completed reads individually. resolve_link and step 1 share K path component matching. Rust supplies canonicalize and OS error text. |
 | tree::sync_snapshot | step 2, snapshot. K decides per-path removal, creation and permissions. directories drives the directory cursor stack and cleanup. The host provides OS handles. |
 | tree::digest, content_key | digest, content. Caller owns ordered loans and receives the hex digest. |
 | work::Counts, Work::add, counts, listing, capture, capture_lossy | count, tally, listing, store, capture. K adds the selected deltas and manages sorted listing storage and Git argv. Work lends LoCounts fields in Rust order. Rust retains the debug closures, owner and process calls. |
@@ -34,9 +34,9 @@ The inventory check does not change pinned sources or shared declarations.
 The K build uses order, the frozen types and vendored snapshot 007.
 The process visitor can use the projection described in NOTES.md.
 
-The harness occupies 2,526 lines including check.sh and the top-level
+The harness occupies 2,726 lines including check.sh and the top-level
 oracle Rust, Python, JS and K sources. The Rust adapter fragments in
-oracle/adapter occupy another 992 lines. Neither count includes generated
+oracle/adapter occupy another 1,025 lines. Neither count includes generated
 bindings, data or production K. Rust supplies consumer-specific serde
 visitors and turns the lock report events into serde_json::Value. It
 also supplies OS calls, OS error text, backing storage for borrowed
@@ -44,10 +44,9 @@ inputs and the shared atomic cells. See research.md for capacity and
 compatibility limits. No rung 3 claim is made.
 
 The disposable test overlay compiles copies of the Rust methods under
-a test-only stock module. The fixed lists in oracle/controls.py require each
-binding and every step operation used by the adapter. The driver traces
-the public cases reaching each required binding. It tests a skipped call,
-an altered result and
+a test-only stock module. The fixed lists in oracle/controls.py require
+each binding and each step operation. The driver traces the public cases
+reaching each binding. It tests a skipped call, an altered result and
 substitution of the stock cases that reach that binding. Only this last
 route should keep passing with the altered K result enabled. See the
 rust_substitutions field in evidence.json for the exact mapping.

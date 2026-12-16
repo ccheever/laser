@@ -7,6 +7,7 @@ LIBRARY = (
     'lo_inventory_find_input', 'lo_inventory_format_error', 'lo_inventory_graph',
     'lo_inventory_input', 'lo_inventory_insert_input', 'lo_inventory_listing',
     'lo_inventory_pending', 'lo_inventory_project', 'lo_inventory_report',
+    'lo_inventory_resolve_link',
     'lo_inventory_selection', 'lo_inventory_stat', 'lo_inventory_step_1',
     'lo_inventory_step_2', 'lo_inventory_step_4', 'lo_inventory_step_6',
     'lo_inventory_store', 'lo_inventory_tally', 'lo_inventory_tracked',
