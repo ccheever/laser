@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+answers.lsrk	7	1	cli_fv_start(s:,i:)<2	true	refused	1	if cli_fv_start(s:,i:)<2: return -2
+answers.lsrk	7	1	cli_fv_start(s:,i:)<2	false	refused	1	if cli_fv_start(s:,i:)<2: return -2
+answers.lsrk	8	1	!=	==	refused	1	if i!=0 and cli_fv_same(s:,i: 0,j: i): icon=true
+answers.lsrk	8	1	i!=0 and cli_fv_same(s:,i: 0,j: i)	true	refused	1	if i!=0 and cli_fv_same(s:,i: 0,j: i): icon=true
+answers.lsrk	8	1	and	or	refused	1	if i!=0 and cli_fv_same(s:,i: 0,j: i): icon=true
+answers.lsrk	8	1	i!=0 and cli_fv_same(s:,i: 0,j: i)	false	refused	1	if i!=0 and cli_fv_same(s:,i: 0,j: i): icon=true
+answers.lsrk	11	1	not	(removed)	refused	1	if not icon: cli_fv_put(edit dst:,edit p:,v: b"no token ")
+answers.lsrk	15	1	icon	false	refused	1	if icon: cli_fv_put(edit dst:,edit p:,v: b" is an icon: \x60describe\x60, \x60resolve\x60 and \x60explain\x60 read an icon; \x60uses\x60 takes a token")
+answers.lsrk	15	1	icon	true	refused	1	if icon: cli_fv_put(edit dst:,edit p:,v: b" is an icon: \x60describe\x60, \x60resolve\x60 and \x60explain\x60 read an icon; \x60uses\x60 takes a token")
+answers.lsrk	34	1	!=	==	refused	1	if cli_fv_size(s)!=6: return -2
+answers.lsrk	34	1	cli_fv_size(s)!=6	false	refused	1	if cli_fv_size(s)!=6: return -2
+answers.lsrk	36	1	!=	==	refused	1	if cli_fv_start(s:,i: 1)!=1: file=1
+answers.lsrk	36	1	cli_fv_start(s:,i: 1)!=1	true	refused	1	if cli_fv_start(s:,i: 1)!=1: file=1
+answers.lsrk	43	1	n%4!=1	true	refused	1	if n%4!=1: return -2
+answers.lsrk	43	1	n%4!=1	false	refused	1	if n%4!=1: return -2
+answers.lsrk	46	1	<	<=	refused	0	for i in 0..<n/4:
+answers.lsrk	47	1	i!=0	true	refused	1	if i!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+answers.lsrk	60	1	<	<=	refused	1	while at<count:
+answers.lsrk	60	1	at<count	false	refused	1	while at<count:
+answers.lsrk	61	1	<	<=	SURVIVED	1	if count-at<2 or cli_fv_start(s:,i: at)<2: return -2
+answers.lsrk	61	1	count-at<2 or cli_fv_start(s:,i: at)<2	false	refused	1	if count-at<2 or cli_fv_start(s:,i: at)<2: return -2
+answers.lsrk	63	1	or	and	refused	1	if radix==0 or radix>count-at-2: return -2
+answers.lsrk	63	1	>	>=	refused	1	if radix==0 or radix>count-at-2: return -2
+answers.lsrk	63	1	radix==0 or radix>count-at-2	true	refused	1	if radix==0 or radix>count-at-2: return -2
+answers.lsrk	64	1	not axes.push(at)	true	refused	1	if not axes.push(at): return -3
+answers.lsrk	64	1	not axes.push(at)	false	refused	1	if not axes.push(at): return -3
+answers.lsrk	69	1	true	false	refused	1	while true:
+answers.lsrk	74	1	j>0	false	refused	1	while j>0:
+answers.lsrk	80	1	prior!=count and cli_fv_cmp(s:,i:,j: prior)<=0	true	refused	1	if prior!=count and cli_fv_cmp(s:,i:,j: prior)<=0: continue
+answers.lsrk	80	1	and	or	refused	1	if prior!=count and cli_fv_cmp(s:,i:,j: prior)<=0: continue
+answers.lsrk	80	1	<=	<	refused	6	if prior!=count and cli_fv_cmp(s:,i:,j: prior)<=0: continue
+answers.lsrk	81	1	>=	>	refused	1	if best!=count and cli_fv_cmp(s:,i:,j: best)>=0: continue
+answers.lsrk	81	1	and	or	refused	1	if best!=count and cli_fv_cmp(s:,i:,j: best)>=0: continue
+answers.lsrk	81	1	!=	==	refused	1	if best!=count and cli_fv_cmp(s:,i:,j: best)>=0: continue
+answers.lsrk	81	1	best!=count and cli_fv_cmp(s:,i:,j: best)>=0	true	refused	1	if best!=count and cli_fv_cmp(s:,i:,j: best)>=0: continue
+answers.lsrk	84	1	==	!=	refused	1	if best==count: break
+answers.lsrk	84	1	best==count	false	refused	2	if best==count: break
+answers.lsrk	84	1	best==count	true	refused	1	if best==count: break
+answers.lsrk	85	1	prior!=count	true	refused	1	if prior!=count: cli_fv_put(edit dst:,edit p:,v: b",")
+answers.lsrk	85	1	!=	==	refused	1	if prior!=count: cli_fv_put(edit dst:,edit p:,v: b",")

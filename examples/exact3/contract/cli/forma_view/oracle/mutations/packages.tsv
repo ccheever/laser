@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+packages.lsrk	2	1	<	<=	SURVIVED	2	if p<0: return
+packages.lsrk	4	1	!=	==	refused	1	if base_sha256(s:,edit dst: digest.as_mut_slice())!=32:
+packages.lsrk	4	1	base_sha256(s:,edit dst: digest.as_mut_slice())!=32	false	refused	0	if base_sha256(s:,edit dst: digest.as_mut_slice())!=32:
+packages.lsrk	4	1	base_sha256(s:,edit dst: digest.as_mut_slice())!=32	true	refused	0	if base_sha256(s:,edit dst: digest.as_mut_slice())!=32:
+packages.lsrk	8	1	n<0	true	refused	1	if n<0:
+packages.lsrk	8	1	n<0	false	SURVIVED	1	if n<0:
+packages.lsrk	16	1	!=	==	refused	1	if n%4!=0: return -2
+packages.lsrk	23	1	!=	==	refused	1	if j!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+packages.lsrk	23	1	j!=0	false	refused	1	if j!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+packages.lsrk	30	1	paths	false	refused	1	if paths:
+packages.lsrk	48	1	>=	>	SURVIVED	1	if first>=n: return 0
+packages.lsrk	48	1	first>=n	true	refused	1	if first>=n: return 0
+packages.lsrk	48	1	first>=n	false	SURVIVED	1	if first>=n: return 0
+packages.lsrk	52	1	n-k<2	true	refused	1	if n-k<2: return 0
+packages.lsrk	52	1	n-k<2	false	refused	1	if n-k<2: return 0
+packages.lsrk	52	1	<	<=	SURVIVED	1	if n-k<2: return 0
+packages.lsrk	55	1	>	>=	refused	1	if terms>(n-k)/2: return 0
+packages.lsrk	55	1	terms>(n-k)/2	true	refused	1	if terms>(n-k)/2: return 0
+packages.lsrk	64	1	!=	==	refused	1	if b!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+packages.lsrk	81	1	<	<=	refused	0	for j in 0..<count:
+packages.lsrk	82	1	j!=0	true	refused	1	if j!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+packages.lsrk	82	1	j!=0	false	refused	1	if j!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+packages.lsrk	97	1	<	<=	SURVIVED	1	if n<3 or cli_fv_start(s:,i: 1)<2: return -2
+packages.lsrk	97	1	<	<=	refused	1	if n<3 or cli_fv_start(s:,i: 1)<2: return -2
+packages.lsrk	101	1	<	<=	refused	0	for j in 0..<count:
+packages.lsrk	102	1	cli_fv_same(s:,i: 1,j: 3+j)	true	refused	1	if cli_fv_same(s:,i: 1,j: 3+j): defined=true
+packages.lsrk	106	1	n-i<5 or cli_fv_start(s:,i: i+1)<2	false	refused	1	if n-i<5 or cli_fv_start(s:,i: i+1)<2: return -2
+packages.lsrk	106	1	<	<=	refused	1	if n-i<5 or cli_fv_start(s:,i: i+1)<2: return -2
+packages.lsrk	108	1	next==0	false	refused	1	if next==0: return -2
+packages.lsrk	109	1	not	(removed)	refused	1	if not cli_fv_same(s:,i: 1,j: i+2):
+packages.lsrk	112	1	==	!=	refused	1	if op==8:
+packages.lsrk	112	1	op==8	false	refused	1	if op==8:
+packages.lsrk	113	1	not defined	true	refused	1	if not defined: break
+packages.lsrk	117	1	defined	true	refused	1	if defined: file=0
+packages.lsrk	120	1	op!=9	true	refused	1	if op!=9:
+packages.lsrk	120	1	op!=9	false	refused	1	if op!=9:
+packages.lsrk	120	1	!=	==	refused	1	if op!=9:
+packages.lsrk	128	1	op==10 and defined	true	refused	1	if op==10 and defined:
+packages.lsrk	128	1	op==10 and defined	false	refused	1	if op==10 and defined:
+packages.lsrk	146	1	own	false	refused	1	if own: return cli_fv_owner(s:,op: 10,edit dst:)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+reach.lsrk	5	1	false	true	refused	1	var holds=false
+reach.lsrk	6	1	>	>=	refused	1	while j>0:
+reach.lsrk	6	1	j>0	false	refused	1	while j>0:
+reach.lsrk	19	1	n<2	false	refused	1	if n<2: return -2
+reach.lsrk	19	1	n<2	true	refused	1	if n<2: return -2
+reach.lsrk	24	1	n-k<2	false	refused	1	if n-k<2: return -2
+reach.lsrk	24	1	n-k<2	true	refused	1	if n-k<2: return -2
+reach.lsrk	29	1	!=	==	refused	1	if cli_fv_when_end(s:,first: k)!=n: return -2
+reach.lsrk	29	1	cli_fv_when_end(s:,first: k)!=n	true	refused	1	if cli_fv_when_end(s:,first: k)!=n: return -2
+reach.lsrk	34	1	<	<=	refused	0	for i in 0..<rows:
+reach.lsrk	37	1	<	<=	refused	0	for j in 0..<terms:
+reach.lsrk	38	1	not	(removed)	refused	1	if not cli_fv_holds(s:,axes:,tuple:,key: k+2+2*j):
+reach.lsrk	39	1	false	true	refused	1	holds=false
+reach.lsrk	41	1	or	and	refused	1	if holds and (best==rows or terms>most):
+reach.lsrk	46	1	best==rows	false	refused	1	if best==rows:
+reach.lsrk	46	1	best==rows	true	refused	1	if best==rows:
+reach.lsrk	54	1	cli_fv_same(s:,i: ids.at(j),j: name)	true	refused	1	if cli_fv_same(s:,i: ids.at(j),j: name): return true
+reach.lsrk	70	1	>	>=	refused	1	if a>n-k-3 or b>n-k-3-a: return -2
+reach.lsrk	70	1	>	>=	refused	1	if a>n-k-3 or b>n-k-3-a: return -2
+reach.lsrk	70	1	a>n-k-3 or b>n-k-3-a	true	refused	1	if a>n-k-3 or b>n-k-3-a: return -2
+reach.lsrk	70	1	or	and	refused	1	if a>n-k-3 or b>n-k-3-a: return -2
+reach.lsrk	71	1	not rows.push(k)	false	refused	1	if not rows.push(k): return -3
+reach.lsrk	78	1	top>0	false	refused	1	while top>0:
+reach.lsrk	78	1	>	>=	refused	1	while top>0:
+reach.lsrk	81	1	cli_fv_seen(s:,ids: visited,name:)	false	refused	6	if cli_fv_seen(s:,ids: visited,name:): continue
+reach.lsrk	81	1	cli_fv_seen(s:,ids: visited,name:)	true	refused	1	if cli_fv_seen(s:,ids: visited,name:): continue
+reach.lsrk	82	1	not	(removed)	refused	1	if not visited.push(name): return -3
+reach.lsrk	85	1	not	(removed)	refused	2	if not cli_fv_same(s:,i: name,j: r): continue
+reach.lsrk	85	1	not cli_fv_same(s:,i: name,j: r)	true	refused	1	if not cli_fv_same(s:,i: name,j: r): continue
+reach.lsrk	92	1	<	<=	SURVIVED	1	if off<2: return -2
+reach.lsrk	92	1	off<2	false	refused	1	if off<2: return -2
+reach.lsrk	93	1	not	(removed)	refused	1	if j>=start+a and not cli_fv_scale_name(s.tail(off).take(cli_fv_word(s:,i: j))): continue
+reach.lsrk	93	1	>=	>	refused	1	if j>=start+a and not cli_fv_scale_name(s.tail(off).take(cli_fv_word(s:,i: j))): continue
+reach.lsrk	94	1	not cli_fv_seen(s:,ids: result,name: j)	true	refused	1	if not cli_fv_seen(s:,ids: result,name: j):
+reach.lsrk	94	1	not cli_fv_seen(s:,ids: result,name: j)	false	refused	1	if not cli_fv_seen(s:,ids: result,name: j):
+reach.lsrk	94	1	not	(removed)	refused	1	if not cli_fv_seen(s:,ids: result,name: j):
+reach.lsrk	98	1	top<stack.len	true	refused	1	if top<stack.len:
+reach.lsrk	100	1	not stack.push(child)	true	refused	1	else if not stack.push(child): return -3
+reach.lsrk	105	1	<	<=	refused	0	for j in 0..<result.len:
+reach.lsrk	106	1	j>0	false	refused	1	if j>0: cli_fv_put(edit dst:,edit p:,v: b",")

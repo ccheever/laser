@@ -111,3 +111,44 @@ NUL and invalid UTF-8. The original sort and digest blocks supply Rust
 answers. This comparison starts after confined reads. Insertion sort
 and the path selection scans are quadratic. No large graph timing is
 available. The parent graph and file request protocol are still needed.
+
+## Audit
+
+Each differential vector takes the generated binding and the adapter
+path. For each adapter call the harness verifies that K returned the
+same operation and value. One control substitutes the oracle answer
+without entering K. The second substitutes an incorrect answer after a
+real call. The controls run in the harness, separately from the
+unmodified integration tests. Trace logging in the integration tree
+also happens inside the generated binding after a successful return.
+
+The final matrix has 491 reference packets and 100 malformed or
+unsupported requests, with exact and short writes for valid responses.
+The Node run includes zero, one, near-prefix and one-byte-short capacities.
+The separate K checks add 22 cases for private cursors and shapes.
+Three scratch copies of the shadow writer force allocation failure
+at the prefix, expression and suffix pushes. All return -3. The
+million-case generator is confined to the filename recognizer. The
+other writers have fixtures and boundaries, with weaker coverage of
+long expressions, whole applications and memory exhaustion.
+
+The sampled Wasm mutation pass rejected 521 of 560 changes. Its 39
+survivors stay in the [ledger](mutation-survivors.tsv), including those
+with subsequent K-only boundary checks. These follow-ups are separate
+from the sampled count. No claim of exhaustive kill coverage follows.
+The tool tests the original first, then applies each change in isolation.
+A nonreturning mutant can trip the five-second Node subprocess timeout.
+The recorded kmutate runs themselves reported zero timeouts.
+
+The full suite aborts in the small-stack test. The harness resumes
+by listing the unreported names and starting a process per case.
+These isolated results lose suite ordering and shared-process state.
+The unchanged tests of exact-agent-mcp call the library while these
+four modules are private to the binary. This dependent run cannot
+show the view bindings were called. The isolated case traces and the
+stock failure comparison are the stronger evidence here.
+
+No compiler or language change is proposed. The two scratch staging
+renames are integration workarounds for embedded providers. The
+arena issue can be handled with an explicit lifetime across columns.
+The lane brief excludes independent reviewers.

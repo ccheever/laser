@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+temporary.lsrk	5	1	<	<=	refused	0	if name.len<11: return false
+temporary.lsrk	5	1	name.len<11	true	refused	0	if name.len<11: return false
+temporary.lsrk	5	1	name.len<11	false	refused	0	if name.len<11: return false
+temporary.lsrk	5	1	false	true	refused	0	if name.len<11: return false
+temporary.lsrk	5	3	11	10	refused	0	if name.len<11: return false
+temporary.lsrk	6	1	not name.eq_at(0,b"forma-")	false	refused	0	if not name.eq_at(0,b"forma-"): return false
+temporary.lsrk	6	1	false	true	refused	0	if not name.eq_at(0,b"forma-"): return false
+temporary.lsrk	6	1	not name.eq_at(0,b"forma-")	true	refused	0	if not name.eq_at(0,b"forma-"): return false
+temporary.lsrk	6	1	not	(removed)	refused	0	if not name.eq_at(0,b"forma-"): return false
+temporary.lsrk	6	3	0	1	refused	0	if not name.eq_at(0,b"forma-"): return false
+temporary.lsrk	7	2	-	+	refused	0	let end=name.len-4
+temporary.lsrk	7	3	4	3	refused	0	let end=name.len-4
+temporary.lsrk	8	1	false	true	refused	0	if not name.eq_at(end,b".tmp"): return false
+temporary.lsrk	8	1	not	(removed)	refused	0	if not name.eq_at(end,b".tmp"): return false
+temporary.lsrk	8	1	not name.eq_at(end,b".tmp")	true	refused	0	if not name.eq_at(end,b".tmp"): return false
+temporary.lsrk	8	1	not name.eq_at(end,b".tmp")	false	refused	0	if not name.eq_at(end,b".tmp"): return false
+temporary.lsrk	9	1	<	<=	refused	0	for i in 6..<end:
+temporary.lsrk	11	1	c==45	false	refused	0	if c==45: continue
+temporary.lsrk	11	1	==	!=	refused	0	if c==45: continue
+temporary.lsrk	11	1	c==45	true	refused	0	if c==45: continue
+temporary.lsrk	12	1	c>=48 and c<=57	true	refused	0	if c>=48 and c<=57: continue
+temporary.lsrk	12	1	<=	<	refused	0	if c>=48 and c<=57: continue
+temporary.lsrk	12	1	and	or	refused	0	if c>=48 and c<=57: continue
+temporary.lsrk	12	1	c>=48 and c<=57	false	refused	0	if c>=48 and c<=57: continue
+temporary.lsrk	12	1	>=	>	refused	0	if c>=48 and c<=57: continue
+temporary.lsrk	12	3	57	58	refused	0	if c>=48 and c<=57: continue
+temporary.lsrk	13	1	<=	<	refused	0	if c>=65 and c<=90: continue
+temporary.lsrk	13	1	and	or	refused	0	if c>=65 and c<=90: continue
+temporary.lsrk	13	1	c>=65 and c<=90	false	refused	0	if c>=65 and c<=90: continue
+temporary.lsrk	13	1	>=	>	refused	0	if c>=65 and c<=90: continue
+temporary.lsrk	13	1	c>=65 and c<=90	true	refused	0	if c>=65 and c<=90: continue
+temporary.lsrk	13	3	90	89	refused	0	if c>=65 and c<=90: continue
+temporary.lsrk	14	1	and	or	refused	0	if c>=97 and c<=122: continue
+temporary.lsrk	14	1	c>=97 and c<=122	true	refused	0	if c>=97 and c<=122: continue
+temporary.lsrk	14	1	>=	>	refused	0	if c>=97 and c<=122: continue
+temporary.lsrk	14	1	<=	<	refused	0	if c>=97 and c<=122: continue
+temporary.lsrk	14	1	c>=97 and c<=122	false	refused	0	if c>=97 and c<=122: continue
+temporary.lsrk	14	3	122	123	refused	0	if c>=97 and c<=122: continue
+temporary.lsrk	15	1	false	true	refused	0	return false
+temporary.lsrk	16	1	true	false	refused	0	return true

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pairs.lsrk	8	1	<	<=	refused	1	while k<n:
+pairs.lsrk	8	1	k<n	false	refused	1	while k<n:
+pairs.lsrk	9	1	<	<=	refused	1	if n-k<2 or cli_fv_start(s:,i: k)<2: return -2
+pairs.lsrk	9	1	<	<=	SURVIVED	1	if n-k<2 or cli_fv_start(s:,i: k)<2: return -2
+pairs.lsrk	9	1	n-k<2 or cli_fv_start(s:,i: k)<2	false	refused	1	if n-k<2 or cli_fv_start(s:,i: k)<2: return -2
+pairs.lsrk	9	1	or	and	refused	1	if n-k<2 or cli_fv_start(s:,i: k)<2: return -2
+pairs.lsrk	11	1	>	>=	refused	1	if count>(n-k-2)/3: return -2
+pairs.lsrk	12	1	not	(removed)	refused	1	if not rows.push(k): return -3
+pairs.lsrk	12	1	not rows.push(k)	false	refused	1	if not rows.push(k): return -3
+pairs.lsrk	12	1	not rows.push(k)	true	refused	1	if not rows.push(k): return -3
+pairs.lsrk	17	1	true	false	refused	1	while true:
+pairs.lsrk	21	1	cli_fv_word(s:,i: i+1)==0	true	refused	1	if cli_fv_word(s:,i: i+1)==0: continue
+pairs.lsrk	21	1	==	!=	refused	1	if cli_fv_word(s:,i: i+1)==0: continue
+pairs.lsrk	22	1	>=	>	SURVIVED	1	if cli_fv_word(s:,i:)>=6 and s.eq_at(cli_fv_start(s:,i:),b"param."): continue
+pairs.lsrk	22	1	cli_fv_word(s:,i:)>=6 and s.eq_at(cli_fv_start(s:,i:),b"param.")	false	refused	1	if cli_fv_word(s:,i:)>=6 and s.eq_at(cli_fv_start(s:,i:),b"param."): continue
+pairs.lsrk	22	1	and	or	refused	1	if cli_fv_word(s:,i:)>=6 and s.eq_at(cli_fv_start(s:,i:),b"param."): continue
+pairs.lsrk	22	1	cli_fv_word(s:,i:)>=6 and s.eq_at(cli_fv_start(s:,i:),b"param.")	true	refused	1	if cli_fv_word(s:,i:)>=6 and s.eq_at(cli_fv_start(s:,i:),b"param."): continue
+pairs.lsrk	23	1	prior!=n and cli_fv_cmp(s:,i:,j: prior)<=0	true	refused	1	if prior!=n and cli_fv_cmp(s:,i:,j: prior)<=0: continue
+pairs.lsrk	23	1	and	or	refused	1	if prior!=n and cli_fv_cmp(s:,i:,j: prior)<=0: continue
+pairs.lsrk	23	1	prior!=n and cli_fv_cmp(s:,i:,j: prior)<=0	false	refused	6	if prior!=n and cli_fv_cmp(s:,i:,j: prior)<=0: continue
+pairs.lsrk	24	1	or	and	refused	1	if best==n or cli_fv_cmp(s:,i:,j: best)<=0: best=i
+pairs.lsrk	24	1	best==n or cli_fv_cmp(s:,i:,j: best)<=0	false	refused	1	if best==n or cli_fv_cmp(s:,i:,j: best)<=0: best=i
+pairs.lsrk	25	1	==	!=	refused	1	if best==n: break
+pairs.lsrk	25	1	best==n	true	refused	1	if best==n: break
+pairs.lsrk	25	1	best==n	false	refused	1	if best==n: break
+pairs.lsrk	26	1	!=	==	refused	1	if prior!=n: cli_fv_put(edit dst:,edit p:,v: b",")
+pairs.lsrk	26	1	prior!=n	true	refused	1	if prior!=n: cli_fv_put(edit dst:,edit p:,v: b",")
+pairs.lsrk	26	1	prior!=n	false	refused	1	if prior!=n: cli_fv_put(edit dst:,edit p:,v: b",")
+pairs.lsrk	29	1	<	<=	refused	0	for t in 0..<cli_fv_word(s:,i: best+1):
+pairs.lsrk	31	1	<	<=	SURVIVED	1	if cli_fv_start(s:,i: key)<2: return -2
+pairs.lsrk	31	1	cli_fv_start(s:,i: key)<2	true	refused	1	if cli_fv_start(s:,i: key)<2: return -2
+pairs.lsrk	32	1	false	true	refused	1	var token=false
+pairs.lsrk	34	1	cli_fv_same(s:,i: rows.at(j),j: key)	true	refused	1	if cli_fv_same(s:,i: rows.at(j),j: key):
+pairs.lsrk	34	1	cli_fv_same(s:,i: rows.at(j),j: key)	false	refused	1	if cli_fv_same(s:,i: rows.at(j),j: key):
+pairs.lsrk	35	1	true	false	refused	1	token=true
+pairs.lsrk	39	1	or	and	refused	1	if token or cli_fv_start(s:,i: key+1)==1:
+pairs.lsrk	39	1	token or cli_fv_start(s:,i: key+1)==1	true	refused	1	if token or cli_fv_start(s:,i: key+1)==1:
+pairs.lsrk	39	1	==	!=	refused	1	if token or cli_fv_start(s:,i: key+1)==1:
+pairs.lsrk	50	1	token	false	refused	1	if token:
+pairs.lsrk	50	1	token	true	refused	1	if token:

@@ -7,3 +7,24 @@ See LLP 0041.004 for portable extents and LLP 0037 for checked publication.
 ## For the lead
 
 No shared record changes requested. The public interface is in README.md.
+
+The published boundary is the validated writer in dispatch.lsrk.
+Op 17 checks acceptance and incremental bytes, 18 writes token
+explanations and 19 writes description metadata. The caller still
+assembles server replies. These are partial entries for the plan.
+Use the order in sources.txt and stage the two providers as in
+oracle/stage.py. The group has no new shared schema.
+
+The forma_params directory contains a ledger only at the merged
+revision. The forma_edit packet reader handles request spelling
+and edits. This consumer begins with already decoded exact_forma
+operations and files_json results, neither of which that reader
+publishes as a view loan. The stand-ins in oracle/adapter/fv.rs
+pack completed callbacks, tokens, parsed lines and snapshot data.
+The CLI diagnostic producer stores compile errors. The answers here
+carry exact_forma diagnostics, which have a different wire shape.
+
+The remaining provider needs are relocation and shown names, graph
+and site leases, the typed fold and dual-scheme values, lookup and
+presentation on the server snapshot, and directory and confined
+file effects. No permission to change other groups was assumed.

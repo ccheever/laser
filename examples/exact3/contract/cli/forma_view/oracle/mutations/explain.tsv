@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+explain.lsrk	9	1	and	or	refused	1	if text>=2 and line>0 and col>0 and limit>=col:
+explain.lsrk	9	1	and	or	refused	1	if text>=2 and line>0 and col>0 and limit>=col:
+explain.lsrk	9	1	and	or	refused	1	if text>=2 and line>0 and col>0 and limit>=col:
+explain.lsrk	9	1	>	>=	refused	1	if text>=2 and line>0 and col>0 and limit>=col:
+explain.lsrk	9	1	text>=2 and line>0 and col>0 and limit>=col	false	refused	1	if text>=2 and line>0 and col>0 and limit>=col:
+explain.lsrk	9	1	>=	>	refused	1	if text>=2 and line>0 and col>0 and limit>=col:
+explain.lsrk	13	1	<	<=	refused	1	while start<length:
+explain.lsrk	15	1	and	or	refused	1	while last<length and bytes[last]!=10:
+explain.lsrk	18	1	last<length and last>start and bytes[last-1]==13	false	refused	1	if last<length and last>start and bytes[last-1]==13: last-=1
+explain.lsrk	19	1	limit-1>last-start	true	refused	1	if limit-1>last-start: break
+explain.lsrk	19	1	limit-1>last-start	false	refused	1	if limit-1>last-start: break
+explain.lsrk	22	1	<	<=	refused	1	if a<last and (bytes[a]&192)==128: break
+explain.lsrk	23	1	<	<=	refused	1	if b<last and (bytes[b]&192)==128: break
+explain.lsrk	26	1	==	!=	refused	1	if last==length: break
+explain.lsrk	34	1	<	<=	refused	0	for i in 0..<identity.len:
+explain.lsrk	35	1	==	!=	refused	1	if identity[i]==35: offset=i+1
+explain.lsrk	35	1	identity[i]==35	true	refused	1	if identity[i]==35: offset=i+1
+explain.lsrk	39	1	!=	==	refused	1	if candidate.len<=component.len or candidate.len-component.len-1!=name.len: return false
+explain.lsrk	39	1	candidate.len<=component.len or candidate.len-component.len-1!=name.len	false	refused	1	if candidate.len<=component.len or candidate.len-component.len-1!=name.len: return false
+explain.lsrk	40	1	!=	==	refused	1	if candidate[component.len]!=46: return false
+explain.lsrk	41	1	and	or	refused	1	return candidate.eq_at(0,component) and candidate.eq_at(component.len+1,name)
+explain.lsrk	47	1	n<13 or (n-13)%3!=0	false	refused	1	if n<13 or (n-13)%3!=0: return -2
+explain.lsrk	47	1	n<13 or (n-13)%3!=0	true	refused	1	if n<13 or (n-13)%3!=0: return -2
+explain.lsrk	47	1	or	and	refused	1	if n<13 or (n-13)%3!=0: return -2
+explain.lsrk	48	1	cli_fv_start(s:,i: 0)<2 or cli_fv_start(s:,i: 1)<2	true	refused	1	if cli_fv_start(s:,i: 0)<2 or cli_fv_start(s:,i: 1)<2: return -2
+explain.lsrk	72	1	cli_fv_start(s:,i: k)<2	false	refused	1	if cli_fv_start(s:,i: k)<2: return -2
+explain.lsrk	72	1	<	<=	SURVIVED	1	if cli_fv_start(s:,i: k)<2: return -2
+explain.lsrk	82	1	true	false	refused	1	found=true
+explain.lsrk	84	1	not	(removed)	refused	1	if not found: cli_fv_put(edit dst:,edit p:,v: b"null")
+explain.lsrk	84	1	not found	true	refused	1	if not found: cli_fv_put(edit dst:,edit p:,v: b"null")
+explain.lsrk	93	1	n%2!=0	false	refused	1	if n%2!=0: return -2
+explain.lsrk	97	1	true	false	refused	1	while true:
+explain.lsrk	97	1	true	false	refused	1	while true:
+explain.lsrk	99	1	<	<=	refused	0	for j in 0..<n/2:
+explain.lsrk	101	1	<=	<	refused	6	if prior!=n and cli_fv_cmp(s:,i:,j: prior)<=0: continue
+explain.lsrk	101	1	and	or	refused	1	if prior!=n and cli_fv_cmp(s:,i:,j: prior)<=0: continue
+explain.lsrk	102	1	or	and	refused	1	if best==n or cli_fv_cmp(s:,i:,j: best)<=0: best=i
+explain.lsrk	102	1	best==n or cli_fv_cmp(s:,i:,j: best)<=0	true	refused	1	if best==n or cli_fv_cmp(s:,i:,j: best)<=0: best=i
+explain.lsrk	103	1	best==n	true	refused	1	if best==n: break
+explain.lsrk	104	1	prior!=n	false	refused	1	if prior!=n: cli_fv_put(edit dst:,edit p:,v: b",")

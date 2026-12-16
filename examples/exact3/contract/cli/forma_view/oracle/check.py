@@ -1,10 +1,12 @@
 import os,sys,platform,shutil,subprocess,tempfile,json,resource,hashlib
 from pathlib import Path as P
 from refusals import refusals
+import edges
 env=os.environ
 laser=env["LASER"]
 work=P(env["CARGO_TARGET_DIR"]).resolve()/"forma_view"
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
+assert mode in ("check","record","bench","--k-only","fast","--vectors-only")
 vectors=P('oracle/vectors.jsonl')
 def run(args,cwd=work):
     p=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE)
@@ -64,8 +66,14 @@ def build(extra):
     return dict(command="laser "+" ".join(cmd[1:]+extra),approved=r["lean_approved"],residual=r["lean_total"]-r["lean_approved"])
 native=build(['--static-lib','libview.a','--emit-abi','abi'])
 wasm=build(['--target=wasm32','-o','view.wasm'])
+def run_wasm(raw):
+    (work/'rows.jsonl').write_text(raw+'\n'.join(refusals())+'\n')
+    return int(run(['node',P('oracle/wasm.mjs').resolve()]))
 if mode=='--k-only':
-    print(test(work,code,vectors.read_text().splitlines()))
+    raw=vectors.read_text()
+    result=test(work,code,raw.splitlines())
+    assert run_wasm(raw)==result['passed']
+    print(native,wasm,result,edges.run(work,code))
     sys.exit()
 rust=P(env["RUST_TREE"]).resolve()
 src=rust/"contract/cli/src"
@@ -149,12 +157,11 @@ version=run([laser,'--version']).strip()
 assert env['K_PIN'] in version
 report=dict(host=platform.platform(),compiler=version,exact3_pin=env['EXACT3_PIN'],rustc=run(['rustc','--version']).strip(),
             source_sha256=hashlib.sha256(code.encode()).hexdigest(),rung1=[native,wasm],
-            rung2=dict(cargo=' '.join(cargo),oracle='rustc -O main.rs -l static=view',replay=result,
+            rung2=dict(cargo=' '.join(cargo),oracle='rustc --edition=2021 -O -Cpanic=abort main.rs -o oracle -L . -l static=view -Awarnings plus Cargo artifact paths, then ./oracle and ./oracle stress',replay=result,
                        generated_temp_names=int(run([oracle,'stress']))),rung3=None)
-(work/'rows.jsonl').write_text(raw+'\n'.join(refusals())+'\n')
-wasm_count=int(run(['node',P('oracle/wasm.mjs').resolve()]))
+wasm_count=run_wasm(raw)
 assert wasm_count==result['passed']
-report['rung2'].update(wasm_replays=wasm_count,refusals=len(refusals()),reference_vectors=len(raw.splitlines()))
+report['rung2'].update(edges=edges.run(work,code),wasm_command='node oracle/wasm.mjs',wasm_replays=wasm_count,refusals=len(refusals()),reference_vectors=len(raw.splitlines()))
 bad=code.replace('if c==45: continue','if c==46: continue')
 assert bad!=code
 rows=[v for v in raw.splitlines() if json.loads(v)[0]=='temp']
@@ -165,4 +172,15 @@ assert mutant.returncode and result['failed']>0 and not result['ok'] and not res
 assert result['passed']+result['failed']==len(rows)
 report['rung2'].update(dash_mutation_failures=result['failed'],bypass_controls=len(raw.splitlines()),
                        replacement_controls=len(raw.splitlines()),operations=len({json.loads(v)[0] for v in raw.splitlines()}))
+print(report['rung2'])
+if mode!='check':sys.exit()
+from compare import compare
+from review import audit
+report['rung3']=compare()
+report['rung2']['mutations']=audit()
 P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+print('Mutation summary',report['rung2']['mutations'])
+print('Integration differences',report['rung3']['differences'])
+if not report['rung3']['passed']:
+    print('Rung 3 failed. See evidence.json and the stock and adapter logs under CARGO_TARGET_DIR/forma_view.')
+    sys.exit(2)
