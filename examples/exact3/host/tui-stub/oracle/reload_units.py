@@ -10,6 +10,7 @@ import sys
 
 UNITS = {
     "facade": ["facade", "facade_vectors"],
+    "retire": ["retire"],
 }
 
 

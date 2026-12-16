@@ -13,8 +13,15 @@ fn main() {
         let cfg = ["unix", "feature = \"dev-reload\"", "feature = \"builder\""]
             .iter()
             .zip([unix, dev, builder])
-            .map(|(key, enabled)| if enabled { key.to_string() } else { format!("not({key})") })
-            .collect::<Vec<_>>().join(", ");
+            .map(|(key, enabled)| {
+                if enabled {
+                    key.to_string()
+                } else {
+                    format!("not({key})")
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
         let manifest = String::from_utf8(bytes).unwrap();
         eprintln!("{bits} {manifest:?}");
         for entry in manifest.lines() {

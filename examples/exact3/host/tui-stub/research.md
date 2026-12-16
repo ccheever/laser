@@ -498,3 +498,20 @@ tests. Both skipping the K call and replacing its returned size
 produced empty manifests that failed comparison. All 20 available
 mutations were refused. There is no runtime cost in application code.
 Native K consumers still import from the defining module.
+
+### Release and cancellation
+
+The command frame in retire.lsrk directs root release, listener
+deletion, callback invocation and error continuation, timer cancellation
+and Promise settlement. The host borrows objects only for an action.
+A detached root stays live until an explicit unpin command. The first
+adapter compile reported Rust E0308, expected bool, found (). Unpin
+returns a flag. The command discards it after performing the effect.
+
+Five new native, Pilot and Wasm trace cases cover unknown and stale
+requests, absent roots, allocation failures and exception continuation.
+All 40 sampled changes failed. The private live comparison ran the
+original and adapted reload modules against Ibex and matched the full
+harvest. It also checked a removed listener, two replays of the same
+generation, a repeated settlement and thrown callbacks in each role.
+The visible effect sequence was 1234 and all three errors were logged.

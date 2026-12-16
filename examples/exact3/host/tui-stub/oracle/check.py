@@ -139,6 +139,8 @@ def integration(stock_answers):
     import facade
     interface = facade.install(tmp, crate / "src/lib.rs")
     install(crate, tmp, data["groups"]["checked"])
+    import reload_port
+    reload_port.install(crate/"src/reload.rs")
     adapted = test_names()
     assert adapted == stock
     tests = audit.observe(tmp)
@@ -153,10 +155,11 @@ def integration(stock_answers):
         if required.exists():
             missing = set(required.read_text().split()) - tests
             assert not missing, missing
+    runtime = reload_port.controls(tmp, target, stock_answers)
     bypass = audit.bypass(tmp, expected, stock_answers)
     import ownership
     helpers=ownership.helpers(tmp,target,cargo,run)
-    return dict(claimed=False, facade=interface, helpers=helpers, dependents=dependents, stock=len(stock), adapter=len(adapted),
+    return dict(claimed=False, runtime=runtime, facade=interface, helpers=helpers, dependents=dependents, stock=len(stock), adapter=len(adapted),
                 names=stock, calls=calls, adapter_vectors=answers.count("if not tui_"), bypass=bypass)
 
 
