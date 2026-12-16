@@ -1,0 +1,22 @@
+{
+  "sources": 157,
+  "sha256": "55d28d16254babaa7a89eb1051d20e3757859404974f92c922856baac8658300",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "native": {
+    "approved": 8986,
+    "total": 11988,
+    "residual": 3002
+  },
+  "wasm": {
+    "approved": 8986,
+    "total": 11988,
+    "residual": 3002
+  },
+  "rows": 19000,
+  "commands": [
+    "laser build $TMPDIR/joined.lsrk --release --lean --static-lib $TMPDIR/native/libjoined.a --emit-abi $TMPDIR/native --json",
+    "laser build $TMPDIR/joined.lsrk --release --lean --target=wasm32 -o $TMPDIR/joined.wasm --json",
+    "node captures/oracle/store-wasm.cjs $TMPDIR/joined.wasm"
+  ]
+}

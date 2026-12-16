@@ -83,10 +83,15 @@ A new failure or a different diagnostic fails the comparison.
 ```sh
 ./check.sh
 ./check.sh bench
+./check.sh joined
 ./check.sh replay
 ./check.sh challenge
 ./oracle/sweep.sh paths operations store protocol batches browser parse captures documents rows
 ```
+
+The optional joined command builds the full corpus manifest, reads all
+19,000 rows through the combined Wasm library using its default stack,
+and records the results in oracle/portable.json.
 
 The separate kmutate sample uses seed 1186 with four faults per source.
 It returns a nonzero exit for a survivor. The sample and explanation
@@ -99,7 +104,7 @@ stack. The production library builds with the default stack.
 The ten local implementation files contain 1,172 K lines. The group has
 809 lines of Rust adapter code in oracle/adapter.rs, browser.rs, store.rs
 and adapter/*.rs, plus 31 injected lines from the lead's geometry adapter
-and its import. The remaining 1,687 lines under oracle are test drivers,
+and its import. The remaining 1,781 lines under oracle are test drivers,
 probes, overlay setup and K replay helpers. These physical counts exclude
 generated bindings, fixtures, vendor copies, the shared group driver and
 the linked styles, generator and frames adapters.

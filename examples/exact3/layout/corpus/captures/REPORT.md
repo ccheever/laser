@@ -29,6 +29,9 @@ command and paired raw samples in bench.json.
 - The joined production build used the lead's manifest order, shared
   modules and bytewise deduplication in scratch. Both targets built
   with 157 sources, 8,986 of 11,988 sites approved and 3,002 residual.
+  The optional `./check.sh joined` reads all 19,000 rows through Wasm
+  with the default stack and checks each seed, tag, development box
+  count and held-out digest span.
 - Seven million seeded native inputs, 19,000 document keys, 9,500
   development rows, 952 rotation selections and 14 scripted child
   traces matched. The deliberate runtime field-parser bypass failed.

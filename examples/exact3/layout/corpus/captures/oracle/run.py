@@ -133,6 +133,10 @@ def challenges():
     tests=suite(list(map(json.loads,lzma.decompress((folder/'cases.jsonl.xz').read_bytes()).splitlines())))
     return challenge(imports+production('captures'),tests,faults)
 
+if sys.argv[1:]==['joined']:
+    from portable import joined
+    joined()
+    sys.exit()
 if sys.argv[1:]==['challenge']:
     print(len(challenges()),'rejected')
     sys.exit()
@@ -151,7 +155,7 @@ if sys.argv[1:]==['harvest']:
     (OUT/'fresh.xz').write_bytes(lzma.compress(run(exe)))
     sys.exit()
 if sys.argv[1:] not in ([],['full'],['replay']):
-    raise SystemExit('usage: check.sh [full|bench|replay|challenge|harvest|sweep MODULE]')
+    raise SystemExit('usage: check.sh [full|bench|replay|joined|challenge|harvest|sweep MODULE]')
 # The full test index contains 24,000 u64 words. This larger stack
 # is for the replay executable only. Production builds use the default.
 def replay_wasm(path):
