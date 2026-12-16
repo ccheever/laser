@@ -221,3 +221,38 @@ pub fn test_cp_clocks_stream_mismatch() -> bool:
 		if i<2 and status!=0: return false
 		if i==2 and status!=2: return false
 	return true
+
+pub fn test_cp_clocks_boot_error() -> bool:
+	var buf: FixedArray[u8, 25]=fixed_new()
+	if cp_clocks_boot_error(detail: b"MissingRouter", edit dst: buf.as_mut_slice().take_mut(24))!=25 or buf[0]!=0: return false
+	if cp_clocks_boot_error(detail: b"MissingRouter", edit dst: buf.as_mut_slice())!=25 or not buf.as_slice().eq_at(0,b"timer boot: MissingRouter"): return false
+	return cp_clocks_boot_error(detail: b"", edit dst: buf.as_mut_slice())==12
+
+pub fn test_cp_clocks_direct() -> bool:
+	var ids: FixedArray[u32, 4]=fixed_new()
+	ids[0]=4
+	ids[1]=7
+	ids[2]=4
+	return cp_clocks_direct(id: 4, ids: ids.as_slice())==0 and cp_clocks_direct(id: 7, ids: ids.as_slice())==1 and cp_clocks_direct(id: 0, ids: ids.as_slice())==3 and cp_clocks_direct(id: 8, ids: ids.as_slice())==4
+
+pub fn test_cp_clocks_timer_boundaries() -> bool:
+	facets fuel
+	let negative=f64_from_bits(0x8000000000000000)
+	if f64_to_bits(cp_clocks_later(a: negative, b: 0.0))!=0x8000000000000000: return false
+	if f64_to_bits(cp_clocks_later(a: 0.0, b: negative))!=0: return false
+	if cp_clocks_eval(flags: 31, phase: 2, gate_tag: 3, gate_bits: 1, failed: false)!=259: return false
+	if cp_clocks_eval(flags: 31, phase: 3, gate_tag: 3, gate_bits: 1, failed: false)!=5: return false
+	var before: FixedArray[u64,7]=fixed_new()
+	var after: FixedArray[u64,7]=fixed_new()
+	before[5]=1
+	after[5]=1
+	before[0]=1
+	after[0]=1
+	after[3]=f64_to_bits(14.0)
+	for i in 0..<4:
+		var flags: u32=0
+		if i==2: flags=2
+		if i==3: after[0]=0
+		if cp_clocks_finish(flags:, ms: 10, live: i!=0, ok: i!=1, nominal: 0.0, done: 50.0, cutoff: 100.0, advanced: before.as_slice(), old: b"", current: b"", edit slot: after.as_mut_slice())!=0: return false
+		if after[3]!=f64_to_bits(14.0) or after[6]!=0: return false
+	return true

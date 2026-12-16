@@ -29,6 +29,23 @@ suffix for the slash-prefix test. A native paged key handle in CpLiveImage
 would remove the extra host handle list. The generated owner limits
 each individual loan to i32::MAX. The turn still controls acceptance.
 
+The timer overlay now uses CpTimerStore, CpTimerEdit and CpTimerWords.
+It calls site 4 of cp_run_resolve through cp_session_run and uses
+cp_session_image and cp_session_image_candidate for values and reads.
+Please include cp_clocks_boot_error in the session exports. The direct
+lookup in this standalone overlay is for unsorted pending pairs. The
+full session can keep its existing action owner for that lookup.
+
+To relinquish the gate and key program vectors, the timer consumer
+needs a typed step-table handle from lower, evaluation against an
+Image loan including questions, and a tagged return with a Value or
+Trap payload. A K ActionError diagnostic writer needs the full variant
+and nested Trap data for Debug spelling. The current dispatcher yields
+a callback loan. It carries neither the program nor diagnostic data.
+The external Scope trait still requires a mutable BTreeSet read loan.
+The timer projection exposes armed and next_ms to Rust hooks. The
+standalone Rust session still invokes actions and lends change_key.
+
 ### Timer requests
 
 Timer flags in bits 0 through 4 are frame, once, change, gated and keyed.

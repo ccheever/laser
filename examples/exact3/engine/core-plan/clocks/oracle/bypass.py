@@ -9,7 +9,7 @@ from bounded import run
 # The return path skips the complete entry, including every K call.
 SKIPS = {
     "timers": dict(virtual_frame="0.", row_interval="0.", beat_after="0.",
-                   init="Ok(())", gate_step="Ok(Vec::new())", apply="()",
+                   init="Ok(())", gate_step="Ok(port::TimerBatch::default())", apply="()",
                    due="None", step="Ok(Vec::new())", reschedule_live="()"),
     "live_time": dict(instant="false", english="None", default="Self {epoch_at_zero:0.,utc_offset:0.,locale:String::new(),time_zone:String::new()}",
                       from_host_facts="Self::default()", due="None", has_text="false",
@@ -24,6 +24,20 @@ def instrument(body, file):
         skip = f'\nif std::env::var("CP_CLOCK_SKIP").as_deref()==Ok("{file}.{name}") {{ return {result}; }}\n'
         body = body[:brace]+skip+body[brace:]
     return body
+
+
+def publication_faults(root):
+    # Both cases deliver an empty image instead of the non-empty candidate.
+    # Only the second case actually enters K with the candidate first.
+    path=root/"src/live_bridge.rs"
+    body=path.read_text()
+    for marker, fault in [("let status = host.send(0, 0,", "skip"), ("Ok(Self(alloc::rc::Rc::new", "reply")]:
+        assert body.count(marker)==1
+        body=body.replace(marker, f'''if rows.len() > 1 && std::env::var("CP_PUBLISH_FAULT").as_deref() == Ok("{fault}") {{
+            return Self::new([0; 4], &mut [], &mut [0], &mut []);
+        }}
+        '''+marker)
+    path.write_text(body)
 
 
 def answers(log):
@@ -45,7 +59,10 @@ LIVE = set("""cp_clocks_instant cp_clocks_format_into cp_time_context cp_clocks_
               cp_clocks_prune cp_live_times_stage_context cp_clocks_advance""".split())
 TIMERS = set("""cp_clocks_virtual_frame cp_clocks_interval cp_clocks_beat_after cp_clocks_batch
                 cp_clocks_requests cp_clocks_init cp_clocks_eval cp_gate_step cp_clocks_apply
-                cp_clocks_due cp_clocks_step cp_clocks_invoke cp_clocks_finish cp_reschedule_live""".split())
+                cp_clocks_due cp_clocks_step cp_clocks_invoke cp_clocks_finish cp_reschedule_live
+                cp_timer_op_129 cp_timer_op_130 cp_timer_op_131 cp_timer_op_132 cp_timer_op_133
+                cp_timer_op_134 cp_timer_op_135 cp_timer_op_136 cp_session_run cp_session_image
+                cp_session_image_candidate cp_clocks_boot_error cp_clocks_direct""".split())
 
 
 def require_calls(required, observed):
@@ -99,7 +116,9 @@ def controls(dest, expected, results):
                 raise RuntimeError("skipped adapter entry survived: "+skip)
             refused.append(skip)
     faults_refused=[]
-    for variable, values in {"CP_LIVE_FAULT": ["skip","reply"]}.items():
+    for variable, values in {"CP_PUBLISH_FAULT": ["skip","reply"],
+                             "CP_LIVE_FAULT": ["skip","reply"], "CP_TIMER_FAULT": ["skip","reply"],
+                             "CP_IMAGE_FAULT": ["skip","reply","candidate"], "CP_RUN_FAULT": ["skip","reply"]}.items():
         for value in values:
             if probe(**{variable:value})[0]==expected:
                 raise RuntimeError(f"surviving owner fault {variable}={value}")

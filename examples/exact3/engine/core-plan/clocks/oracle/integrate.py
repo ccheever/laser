@@ -5,7 +5,7 @@ import re
 import shutil
 import subprocess
 import owners
-from bypass import instrument, trace_bindings
+from bypass import instrument, publication_faults, trace_bindings
 from bounded import run as bounded_run
 
 
@@ -13,7 +13,8 @@ def prepare(rust, dest, mode, abi=None):
     if not (dest/"Cargo.lock").exists():
         shutil.copytree(rust, dest, symlinks=True, ignore=shutil.ignore_patterns(".git","target","node_modules"))
     crate = Path("engine/core-plan")
-    for rel in ["src/state/timers.rs", "src/live_time.rs", "src/lib.rs", "build.rs", "Cargo.toml"]:
+    for rel in ["src/state/timers.rs", "src/live_time.rs", "src/lib.rs", "build.rs", "Cargo.toml",
+                "src/state.rs", "src/state/mount.rs", "src/state/settlement.rs", "src/state/data.rs"]:
         original = (rust/crate/rel).read_text()
         body = original
         if mode == "oracle":
@@ -42,7 +43,7 @@ def prepare(rust, dest, mode, abi=None):
                     body=body.replace('/clocks.rs','/probe.rs')
                 if mode!="oracle":
                     body=owners.link(body,abi,mode=="probe")
-            elif mode!="oracle":
+            elif mode!="oracle" and rel in ("src/live_time.rs", "src/state/timers.rs"):
                 marker = "#[cfg(test)]\nmod tests"
                 assert original.count(marker)==1
                 body = Path("oracle/adapter",Path(rel).name).read_text()+"\n"+original[original.index(marker):]
@@ -56,6 +57,7 @@ def prepare(rust, dest, mode, abi=None):
     if mode in ("probe","overlay"):
         owners.install(dest/crate)
         if mode=="probe":
+            publication_faults(dest/crate)
             for rel in ["src/live_time.rs", "src/state/timers.rs"]:
                 target=dest/crate/rel
                 target.write_text(instrument(target.read_text(),target.stem))

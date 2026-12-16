@@ -9,7 +9,7 @@ import subprocess
 from bounded import run as bounded_run
 import sys
 from integrate import prepare, integrated
-from owners import build_owners
+from owners import build_owners, dispatch
 from bypass import answers, controls
 from mutant import suite
 from pins import pins
@@ -128,7 +128,7 @@ def release():
 
 def check():
     impl = source()
-    library(impl)
+    library(dispatch(impl, work))
     if sys.argv[1:]==["unicode"]:
         shutil.copyfile("oracle/unicode.rs", work/"unicode.rs")
         run(2,"rustc","--edition=2021","-O","unicode.rs","-Lnative=abi","-lstatic=clocks","-o","unicode")
@@ -144,8 +144,9 @@ def check():
     build_owners(work,run,laser)
     shutil.copyfile("oracle/schema.lsrk", work/"schema.lsrk")
     run(1, laser, "test", "schema.lsrk", expected=Path("oracle/schema.lsrk").read_text().count("pub fn test_"))
-    (work/"loans.lsrk").write_text(impl+Path("oracle/loans.lsrk").read_text())
-    run(2, laser, "test", "loans.lsrk", expected=Path("oracle/loans.lsrk").read_text().count("pub fn test_"))
+    loans=Path("oracle/loans.lsrk").read_text()+Path("oracle/guards.lsrk").read_text()
+    (work/"loans.lsrk").write_text(impl+loans)
+    run(2, laser, "test", "loans.lsrk", expected=loans.count("pub fn test_"))
     release()
     data = harness()
     tests = suite(data)
@@ -187,6 +188,8 @@ def check():
         "exact context buffer": ("+1>as_u64(text.len)", "+1>=as_u64(text.len)"),
         "tag loss": ("if rows[p+1]==0:", "if rows[p+1]!=0:"),
         "context chunk": ("not a.eq_at(0,b)", "false"),
+        "boot diagnostic": ('b"timer boot: "', 'b"timer Boot: "'),
+        "direct subscription": ("if ids[i]==id: return i", "if ids[i]!=id: return i"),
         "presence": ("rows[p+8]!=0", "rows[p+8]==0"),
     }
     with ThreadPoolExecutor(max_workers=1) as pool:
