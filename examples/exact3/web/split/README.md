@@ -10,7 +10,7 @@ compiler, Oxc and the rest of the web publisher. Keep shipping Rust.
 | Rust item under web/src/regions | K implementation | Remaining input or owner |
 |---|---|---|
 | data_arms::ARM_EXPORT, ARM_BYTES | WEB_SPLIT_ARM_EXPORT, WEB_SPLIT_ARM_BYTES | K owns the export spelling and byte threshold |
-| data_arms::route_test, frame | web_split_route_test, web_split_frame | Rust decodes plan instructions, resolves tabs and supplies interned route names |
+| data_arms::route_test, frame | web_split_route_test, web_split_frame | K walks the shared plan view, decodes raw subjects and resolves tabs. Rust supplies route name ids, derive owners and test seeds |
 | data_arms::split, reach | web_split_arm_source, web_split_arms, web_split_reach | K checks the envelope, finds reachable views and emits stubs and deferred turn code. Oxc parses modules and reparses edits |
 | data_library::LIBRARY | WEB_SPLIT_LIBRARY | K owns the immutable name |
 | data_library::Use | Three-word reference rows checked by web_split_facts | Oxc resolves binding, byte position, write, shorthand, destructuring and call context |
@@ -42,13 +42,14 @@ survives a call. The library uses four u32 words per name and two words
 per module plus one end offset. Arm movement adds five words per statement
 and an end offset per route. Output is accepted only on success. Retry
 after capacity failure uses a fresh prefix. The host drops the buffers
-on return. K never publishes a file or mutates the census.
+on return. K returns a staged map. Rust installs it and mutates the census.
 
 Names are sorted UTF-8 spans. Module rows hold body bounds and a statement
 range. Statements hold byte bounds, flags and declaration and reference
 ranges. References hold offset, name ID and flags. Dispatches carry a
 test span, callee ID and offset. See [semantic.rs](oracle/adapter/semantic.rs)
-for the exact encoding. Optional node and arm slots start at one. Absent
+for the exact encoding. The shared plan view uses u32::MAX for absent nodes and arms.
+Router and successful selector results use slot plus one. Absent
 route indexes use u32::MAX. The producer must supply valid semantic facts.
 Shape checks cannot recover missing scope information.
 
@@ -69,18 +70,22 @@ directory, checks both test files byte for byte and changes only the copy.
   without a Rust tree. `./check.sh replay` runs the native and Pilot tests
   against the committed cases. The mutation worker uses that command in
   each isolated source copy.
-* `./check.sh verify` adds five million generated cases, every Unicode
+* `./check.sh verify` adds seven million generated cases, every Unicode
   scalar as an identifier neighbor, wasm test exports and bypass witnesses.
   `./check.sh harvest` refreshes the committed Rust vectors.
 * `./check.sh` also rejects seven executable mutations, compares a fresh
   harvest with the committed vectors, checks ten groups in the lead
-  join, samples source mutations and runs the adapter and reference
+  join, compares one million generated selector subjects with the original
+  Rust reader, samples source mutations and runs the adapter and reference
   suites. It writes [evidence.json](evidence.json) and exits nonzero on
   integration failures. See [audit response](AUDIT-RESPONSE.md).
 * `./check.sh bench` records the optimized paired loader and descending
   census measurements in [baseline.json](baseline.json) and
-  [scale.json](scale.json). [scale-before.json](scale-before.json)
+  [scale.json](scale.json), plus the [file-map crossing](file-cost.json). [scale-before.json](scale-before.json)
   preserves the original algorithm at 2117bd5c38.
+* `./check.sh selector-cost` compares the original route selector with
+  K using both the full adapter and an already converted plan. The
+  [raw timings](selector-cost.json) include the Cargo profile overrides.
 * The adapter links generated safe bindings in a separate Rust library.
   The trace adds the regions group's eligibility implementation in
   scratch for the two admission-only cases. It records completed calls
@@ -88,9 +93,9 @@ directory, checks both test files byte for byte and changes only the copy.
   The five-site comparison uses a separate test function in the scratch
   library to compare paths and bytes directly.
 
-The nine production K files contain 1,275 lines. The harness under oracle
-has 2,331 source lines plus 14 in check.sh. The adapter under oracle/adapter
-adds 452 lines. The separate repro directory has 81 lines. These counts
+The nine production K files contain 1,336 lines. The harness under oracle
+has 2,713 source lines plus 14 in check.sh. The adapter under oracle/adapter
+adds 438 lines. The separate repro directory has 81 lines. These counts
 exclude manifests, lockfiles, vectors, generated bindings and the unchanged
 base snapshot. None of the harness, adapter or reproducer lines counts as
 ported.

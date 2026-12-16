@@ -21,17 +21,32 @@ def audit(run):
 def collect_mutations():
     kept,files=sweep.plan()
     results={k:v['results'] for k,v in kept.items()}
+    with Path('mutation-survivors.tsv').open() as fp:
+        equivalents=list(csv.DictReader(fp,delimiter='\t'))
+    survivors=[]
     for stem in files:
         p=Path(stem+'.lsrk')
         with (work.parent/'split-audit'/(p.stem+'.tsv')).open() as fp:
             rows=list(csv.DictReader(fp,delimiter='\t'))
-        lines=p.read_text().splitlines()
+        source=p.read_text()
+        lines=source.splitlines()
+        expected=[hashlib.sha256(p.read_bytes()).hexdigest()]
         assert len(rows)==int(os.environ.get("MUTATIONS","8"))>0, (p,len(rows))
         for row in rows:
             assert row['file']==p.name and row['source'].strip()==lines[int(row['line'])-1].strip()
-            assert row['result']=='refused',row
-        results[p.name]=[[int(r['line']),r['was'],r['became']] for r in rows]
-    return results
+            if row['result']=='refused': continue
+            assert row['result']=='SURVIVED',row
+            matches=[e for e in equivalents if all(e[k]==row[k] for k in ('file','line','was','became'))
+                     and e['sha256']==hashlib.sha256(p.read_bytes()).hexdigest() and e['reason']]
+            assert len(matches)==1 and matches[0] not in survivors,row
+            before,after=matches[0]['change'].split(' to ')
+            assert source.count(before)==1 and before in row['source']
+            expected.append(hashlib.sha256(source.replace(before,after).encode()).hexdigest())
+            survivors.extend(matches)
+        passes=(work.parent/'split-audit'/(p.stem+'.passed')).read_text().splitlines()
+        assert sorted(expected)==sorted(r.split()[0] for r in passes),(p,passes)
+        results[p.name]=[[int(r['line']),r['was'],r['became']] for r in rows if r['result']=='refused']
+    return dict(mutations=results,equivalent_mutations=survivors)
 
 def joined(ev,record):
     ev['rung1']['joined']=record
@@ -39,7 +54,7 @@ def joined(ev,record):
     assert record['public_functions']['split']==len(ev['rung2']['bypass_witnesses'])
 
 def attach(ev,results,reference):
-    assert {'adapted','scroll','web','dependent','traced','sdui','sites','original-sites'}<=results.keys()
+    assert {'subjects','adapted','scroll','web','dependent','traced','sdui','sites','original-sites'}<=results.keys()
     assert set(reference)=={'routes','lib','scroll','fixtures','requests'}
     ev['rung3']=dict(adopted=False,adapter='partial',suites=results,reference=reference)
     for key,item in results.items():
@@ -76,7 +91,7 @@ def combine():
     vectors(ev,data)
     ev['rung2']['commands'].append('python3 -B oracle/ranges.py')
     ev['rung2']['range_mutations']=json.loads((work/'range-results.json').read_text())
-    ev['rung2']['mutations']=collect_mutations()
+    ev['rung2'].update(collect_mutations())
     ev['rung2']['commands'].append('./oracle/audit.sh '+' '.join(sweep.plan()[1]))
     joined(ev,json.loads((work/'joined.json').read_text()))
     results=json.loads((work/'integration.json').read_text())

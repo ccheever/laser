@@ -83,7 +83,8 @@ def text_cases(run,source):
     ref.write_text(rust)
     run('rustc','--edition=2021','-O','oracle/reads.rs','-L',work,'-lstatic=websplit','-o',work/'reads',
         env=dict(os.environ,BINDINGS=str(work/'websplit.rs'),REFERENCE=str(ref)))
-    wrapped,arrows,modules,scalars,tabs,maps=json.loads(run(work/'reads'))
+    wrapped,arrows,modules,scalars,tabs,maps,reads=json.loads(run(work/'reads'))
+    assert sum(reads)==1000000 and all(reads)
     assert sum(maps)==1000000 and all(maps)
     assert sum(tabs)==1000000 and all(tabs)
     assert sum(modules)==1000000 and all(modules)
@@ -93,5 +94,6 @@ def text_cases(run,source):
                 initializer=dict(zip(('inert','captured','utf8'),arrows)),
                 style_modules=dict(zip(('unchanged','rewritten','capacity','utf8'),modules)),
                 tab=dict(zip(('empty','written','capacity','utf8','no_panel'),tabs)),
+                activations=dict(zip(('copied','capacity','utf8','range','missing','truncated'),reads)),
                 file_map=dict(zip(('stored','capacity','utf8','truncated','bad_length'),maps)),
                 scalar_identifiers=dict(zip(('boundary','identifier'),scalars)))

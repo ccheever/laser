@@ -21,8 +21,8 @@ exited 1 as recorded under Friction. None counts as an acceptance test.
 
 * `repro/data_arms.lsrk` shows the envelope accepts a broken declaration
   `const x=;`. Validation belongs after reconstruction too. The chunks
-  fragment does not implement this parser. The host also decodes plan
-  operations for K's selector and resolves enclosing tabs.
+  fragment does not implement this parser. K decodes plan operations and
+  resolves enclosing tabs against the shared plan view.
 * `repro/data_library.lsrk` shows the two shape-valid reference streams
   for `function f(x){return {x}}` inside an activation with an outer x.
   Only the empty outer use list is correct. Tagged syntax rows now let K
@@ -127,6 +127,25 @@ guarded scan. The original Rust test remains authoritative.
 
 Keep both inputs unchanged. The fixture and test need reconciliation
 upstream. No compiler change.
+
+### Selector certificate
+
+The first isolated build imported the full plan reader. Its unused
+string routines require a joint no-allocation proof with base text.
+The standalone check now stages the original numeric reader definitions
+used by the plan decoder. The combined build uses the full facts sources.
+
+```text
+Lean certify gate failed on `plan_decode` (17 residual site(s)): plan_utf8 failed certify no_alloc, plan_reader_str failed certify no_alloc
+```
+
+The first version of web_split_frame used web_view_nodes and
+web_view_regions in the bounds. Lean reported a failed cutpoint check
+on this function, web_split_stack and web_split_route_test. I wanted
+to express all three counts with the shared accessors. The current
+walk uses the view's documented widths, checks arm and region indexes
+at each step and verifies the returned index before use. The two builds
+pass with these checks. No compiler defect is inferred.
 
 ### Smaller bounded traversals
 

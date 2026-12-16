@@ -150,6 +150,7 @@ fn main() {
         assert_eq!(out[cap],0xa5,"tab {i}: {input:?}");
         tabs[class]+=1;
     }
-    let maps=map_cases(next);
-    println!("[{:?},{:?},{styles:?},{scalars:?},{tabs:?},{maps:?}]",classes[0],classes[1]);
+    let maps=map_cases(&mut next);
+    let reads=activation_cases(next);
+    println!("[{:?},{:?},{styles:?},{scalars:?},{tabs:?},{maps:?},{reads:?}]",classes[0],classes[1]);
 }

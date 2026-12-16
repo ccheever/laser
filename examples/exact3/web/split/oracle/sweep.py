@@ -12,9 +12,12 @@ def signature(file):
         for p in sorted(Path('oracle').glob('*.lsrk')):
             if p.name not in ('files.lsrk','selector.lsrk'): h.update(p.read_bytes())
         for test in replay.cases():
-            if not re.search(r'fn test_web_split_(files|selector)_',test): h.update(test.encode())
+            if not re.search(r'fn test_web_split_(files|selector)_|const WEB_SPLIT_FIXTURE_',test): h.update(test.encode())
         h.update(Path('oracle/runtime.tsv').read_bytes())
         return h.hexdigest()
+    if kind=='files':
+        h.update(Path('oracle/files.lsrk').read_bytes())
+        h.update(Path('oracle/files.tsv').read_bytes())
     if kind=='runtime':
         h.update(Path('oracle/runtime.tsv').read_bytes())
         h.update(Path('oracle/runtime_tests.lsrk').read_bytes())

@@ -1,5 +1,5 @@
 import re, os, subprocess, json
-from prepare import tree, work, regions, prepare
+from prepare import tree, work, regions, prepare, view_import
 from pathlib import Path
 
 adapter=Path('oracle/adapter').resolve()
@@ -12,6 +12,7 @@ def install():
         f.write('\nmod split_map {\n'+shared.read_text()+'\n}\n')
     for file,name in [('data_library','semantic'),('data_arms','selector')]:
         with (regions/(file+'.rs')).open('a') as out:
+            if file=='data_arms': out.write('\n'+view_import())
             out.write('\n'+(adapter/(name+'.rs')).read_text())
     with (regions/'data_library.rs').open('a') as out:
         out.write('\n'+(adapter/'initializers.rs').read_text()+'\n'+(adapter/'move.rs').read_text())
@@ -68,9 +69,28 @@ if __name__=='__main__':
     install()
     suite('adapted',['-p','exact-static-web','--lib','data_split'])
 
+def subjects():
+    from prepare import root
+    path=regions/'data_arms.rs'
+    original=(root/'web/src/regions/data_arms.rs').read_text()
+    i=original.index('pub(crate) fn route_test')
+    j=original.index('\n}',i)+2
+    body=original[i:j].replace('fn route_test','fn original_route_test',1)
+    saved=path.read_text()
+    try:
+        path.write_text(saved+'\n#[cfg(test)]\n'+body+'\n'+Path('oracle/selector_cases.rs').read_text())
+        res=suite('subjects',['-p','exact-static-web','--lib','web_split_generated_subjects','--','--nocapture'])
+        if res['code']==0:
+            rows=json.loads(re.search(r'SPLIT-SUBJECTS (\[.*?\])',(work/'subjects.log').read_text())[1])
+            assert sum(rows)==1000000 and all(rows)
+            res['cases']=dict(zip(['matched','no_match','malformed'],rows))
+        return res
+    finally:
+        path.write_text(saved)
+
 def integrated():
     install()
-    results={}
+    results={'subjects':subjects()}
     for key,args in [
         ('adapted',['-p','exact-static-web','--lib','data_split']),
         ('scroll',['-p','exact-static-web','--test','delivery-cold-scroll']),

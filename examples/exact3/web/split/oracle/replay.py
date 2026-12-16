@@ -17,6 +17,14 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
 	return true
 '''
     data=vectors()
+    # One set of constants per compiled plan. Cases still run independently.
+    names=['nodes','regions','arms','strs','text','data','routes','derives']
+    ids={}
+    for j,(app,plan) in enumerate(data['plans'].items()):
+        ids[app]=j
+        for name,xs in zip(names,plan):
+            raw=bytes(xs) if name in ('text','data') else struct.pack('<'+'I'*len(xs),*xs)
+            yield f'\nconst WEB_SPLIT_FIXTURE_{j}_{name.upper()}: Slice[u8]={literal(raw)}\n'
     for i,case in enumerate(data['cases']):
         kind=case[0]
         lines=[f'\npub fn test_web_split_{kind}_{i}() -> bool:', 'facets no_gc, fuel']
@@ -59,10 +67,20 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
             _,tab,panel,text=case
             call=f'web_split_tab(tab: {literal(tab)}, panel: {panel}, edit dst: BUF)'
         elif kind=='selector':
-            _,app,index,args,expected=case
-            params=inputs('test routes nodes arms derives code',[args[0]]+data['plans'][app])
-            params+=', '+', '.join(k+': '+str(v) for k,v in zip('router parent arm seeds'.split(),args[1]))
-            lines.append(f'return web_split_route_test({params})=={expected}')
+            _,app,index,_,expected=case
+            args=[]
+            plan=data['plans'][app]
+            for name,xs in zip(names,plan):
+                key=f'WEB_SPLIT_FIXTURE_{ids[app]}_{name.upper()}'
+                if name in ('text','data'): args.append(f'{name}: {key}')
+                elif not xs: args.append(f'{name}: empty.as_slice().take(0)')
+                else:
+                    lines.append(f'var {name}: FixedArray[u32,{len(xs)}]=fixed_new()')
+                    lines.append(f'if not web_split_words(raw: {key}, edit words: {name}.as_mut_slice()): return false')
+                    args.append(f'{name}: {name}.as_slice()')
+            router,each,seeds=plan[-1]
+            params=', '.join(args)
+            lines.append(f'return web_split_route_test({params}, region: {index}, router: {router}, each: {each}, seeds: {seeds})=={expected}')
         elif kind=='library':
             params=inputs('names mods stmts decl refs symbols reserved',case[2:9])
             lines.append(f'var state: FixedArray[u32,{len(case[2])*2}]=fixed_new()')
@@ -162,20 +180,10 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
         yield '\n\t'.join(lines)+'\n'
 
 def normalize(selectors,examples):
-    # Keep the shared plan once per fixture. Only code slices whose length
-    # matches the three-op router projection can be inspected by K.
     tables={}
     cases=[]
     for kind,app,i,args,expected in selectors:
-        test,routes,nodes,arms,derives,code,params=args
-        compact=[]
-        for rows,width in [(arms,5),(derives,3)]:
-            for j in range(width-2,len(rows),width):
-                start,n=rows[j:j+2]
-                rows[j]=len(compact)
-                if n==6: compact+=code[start:start+n]
-        plan=[routes,nodes,arms,derives,compact]
-        if app not in tables: tables[app]=plan
-        assert plan==tables[app]
-        cases.append([kind,app,i,[test,params],expected])
+        if app not in tables: tables[app]=args
+        assert args==tables[app]
+        cases.append([kind,app,i,[],expected])
     return dict(plans=tables,cases=cases+examples)
