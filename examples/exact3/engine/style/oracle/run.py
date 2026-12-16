@@ -1,5 +1,5 @@
 """Build in a private tree, leaving the reference and the compiler untouched."""
-import json, os, platform, re, shutil, subprocess, sys, tempfile
+import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path.cwd()
@@ -120,6 +120,27 @@ def build():
             assert published[-1].name in equal, label+" is older than snapshot "+published[-1].name
             vendored[label] = published[-1].name
     e['vendored_base'] = vendored
+    # Every other vendored copy must equal its live source by content, or
+    # match both hashes recorded with the reason for the difference.
+    rules = [l.split('\t') for l in (oracle/'vendor-sources.tsv').read_text().splitlines() if l and not l.startswith('#')]
+    sources = {}
+    for copy in sorted((root/'vendor').rglob('*.lsrk')):
+        rel = copy.relative_to(root/'vendor').as_posix()
+        if rel.startswith(('base/','toml/')): continue
+        match = [r for r in rules if rel==r[0] or (r[0].endswith('/') and rel.startswith(r[0]))]
+        assert match, rel+" has no source in oracle/vendor-sources.tsv"
+        rule = max(match, key=lambda r: len(r[0]))
+        source = root.parents[1]/(rule[1]+rel[len(rule[0]):] if rule[0].endswith('/') else rule[1])
+        assert source.is_file(), rel+" source "+str(source)+" is missing"
+        if len(rule) > 2:
+            digest = lambda f: hashlib.sha256(f.read_bytes()).hexdigest()
+            assert (digest(copy), digest(source)) == (rule[2], rule[3]), rel+" or its source changed since the recorded difference"
+            sources[rel] = 'differs: '+rule[4]
+        else:
+            assert source.read_bytes() == copy.read_bytes(), rel+" differs from "+str(source.relative_to(root.parents[1]))
+            sources[rel] = 'equals '+str(source.relative_to(root.parents[1]))
+    print(len(sources), "other vendored copies checked", flush=True)
+    e['vendored_sources'] = sources
     src = name+'.lsrk'
     joined = join()
     names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', joined, re.M)
