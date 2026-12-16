@@ -126,7 +126,7 @@ compile_rs('vectors')
 data=run('./vectors',binary=True)
 section.update(division=len(data)//24,sha256=hashlib.sha256(data).hexdigest())
 tests='\nconst FX_DIV: Slice[u8]='+literal(data)+'\n' 
-for name,width in [('density',12),('rounding',8),('ties',8),('motion',32),('draw',92),('compact',0),('content',56),('history',96),('wide',28),('regions',16),('particle',380),('boundary',704),('admission',436),('sort_edges',884)]:
+for name,width in [('seed',40),('density',12),('rounding',8),('ties',8),('motion',32),('draw',92),('compact',0),('content',56),('history',96),('wide',28),('regions',16),('particle',380),('boundary',704),('admission',436),('sort_edges',884)]:
     v=(work/(name+'.bin')).read_bytes()
     tests+=f'const FX_{name.upper()}: Slice[u8]='+literal(v)+'\n'
     if width:
