@@ -747,3 +747,52 @@ fn test_ks_len_step_admission() -> bool:
 	if ks_len_step(s: b"\xff",mode: 0,reply: 0,value: b"",edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
 	if ks_len_step(s:,mode: 0,reply: 0,value: b"",edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
 	return ks_len_step(s:,mode: 0,reply: 2,value: b"\xff",edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+@export_abi
+fn test_ks_len_theme_limits() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	if not ks_len_declare(edit rows: rows.as_mut_slice(),pool: b"x",at: 0,name: 0,size: 1,length: 0,kind: 6,role: true,varies: true): return false
+	if ks_len_seek(rows: rows.as_slice(),pool: b"x",query: b"x",mode: 3,start: 0,inside: false)!=0x100000000: return false
+	rows[4]=7
+	if ks_len_seek(rows: rows.as_slice(),pool: b"x",query: b"x",mode: 3,start: 0,inside: false)!=~as_u64(0): return false
+	rows[4]=6
+	rows[5]=4
+	if ks_len_seek(rows: rows.as_slice(),pool: b"x",query: b"x",mode: 3,start: 0,inside: false)!=~as_u64(0): return false
+	var state: FixedArray[u64,3]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var pool: FixedArray[u8,1]=fixed_new()
+	state[1]=2
+	if ks_len_note(s: b"",recording: true,edit state: state.as_mut_slice(),edit ends: ends.as_mut_slice(),edit pool: pool.as_mut_slice())!=2: return false
+	state[1]=0
+	state[2]=2
+	if ks_len_note(s: b"",recording: true,edit state: state.as_mut_slice(),edit ends: ends.as_mut_slice(),edit pool: pool.as_mut_slice())!=2: return false
+	if ks_len_query(s: b"x",depth: 0,phase: 5,accepted: false,edit dst: rows.as_mut_slice())!=0: return false
+	if ks_len_query(s: b"\xff",depth: 0,phase: 0,accepted: false,edit dst: rows.as_mut_slice())!=0: return false
+	return ks_len_query(s: b"x",depth: 0,phase: 0,accepted: false,edit dst: rows.as_mut_slice().take_mut(1))==0
+
+@export_abi
+fn test_ks_len_store_capacity() -> bool:
+	var state: FixedArray[u64,3]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var pool: FixedArray[u8,5]=fixed_new()
+	if ks_len_store(name: b"x",value: b"10px",kind: 1,role: true,varies: false,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice().take_mut(4))!=1: return false
+	if state[0]!=0 or state[1]!=0 or state[2]!=5 or pool[0]!=0: return false
+	if ks_len_store(name: b"x",value: b"10px",kind: 1,role: true,varies: false,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0: return false
+	if state[0]!=1 or state[1]!=5 or rows[3]!=4 or rows[4]!=1 or rows[5]!=1 or not pool.as_slice().eq_at(0,b"x10px"): return false
+	return ks_len_store(name: b"",value: b"",kind: 1,role: true,varies: false,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())==1
+
+@export_abi
+fn test_ks_len_measure_bound() -> bool:
+	facets fuel
+	var state: FixedArray[u64,3]=fixed_new()
+	var child: FixedArray[u64,3]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var bounds: FixedArray[u32,2]=fixed_new()
+	let s=b"x space.md "
+	if not ks_len_declare(edit rows: rows.as_mut_slice(),pool: s,at: 0,name: 0,size: 1,length: 10,kind: 1,role: false,varies: true): return false
+	if ks_len_measure(rows: rows.as_slice(),pool: s,index: 0,depth: 7,edit bounds: bounds.as_mut_slice())!=2: return false
+	if bounds[0]!=1 or bounds[1]!=9: return false
+	if ks_len_measure(rows: rows.as_slice(),pool: s,index: 0,depth: 8,edit bounds: bounds.as_mut_slice())!=0: return false
+	state[0]=17
+	state[1]=2
+	return ks_len_record(saved: state.as_slice(),edit state: child.as_mut_slice()) and child[0]==17 and child[1]==0

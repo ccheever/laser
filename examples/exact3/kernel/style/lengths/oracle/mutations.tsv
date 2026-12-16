@@ -149,3 +149,14 @@ emptyStart	at!=0 or n!=0 or not num_utf8(s)	at!=0 and n!=0 or not num_utf8(s)
 emptyBytes	at!=0 or n!=0 or not num_utf8(s)	at!=0 or n!=0 and not num_utf8(s)
 replyBytes	if not num_utf8(value): return 0	if false: return 0
 terminalUnit	if column!=5: return ks_scale_substitute	if column==5: return ks_scale_substitute
+maxKind	rows[p+4]>6 or rows[p+5]>3	rows[p+4]>=6 or rows[p+5]>3
+maxFlags	rows[p+4]>6 or rows[p+5]>3	rows[p+4]>6 or rows[p+5]>=3
+readBounds	state[1]>as_u64(ends.len) or state[2]>as_u64(pool.len)	false
+queryOr	dst.len<2 or phase>4 or not num_utf8(s)	dst.len<2 and phase>4 or not num_utf8(s)
+queryUtf8	dst.len<2 or phase>4 or not num_utf8(s)	dst.len<2 or phase>4 and not num_utf8(s)
+storeBytes	pool[start+name.len+i]=value[i]	pool[start+name.len+i]=0
+storeCount	state[0]+=1	state[0]+=2
+storeLimit	end>as_u64(pool.len) or state[0]==	end>=as_u64(pool.len) or state[0]==
+measureEntry	return step.action-1	return step.action
+measureDepth	takes: 0x3ffc,depth:,edit reads:	takes: 0x3ffc,depth: 8,edit reads:
+readChild	state[0]=child.named	state[0]=0

@@ -88,8 +88,9 @@ def apply(dest):
     s=body(s,'note(', 'READS.with(|r|r.borrow_mut().push(name));')
     s=body(s,'take_named(', 'READS.with(|r|laser_style::ks_len_take(&mut r.borrow_mut().state).unwrap())')
     s=body(s,'recorded<','''let old=READS.with(|r|{
-        let state=r.borrow().state[0];
-        r.replace(Log{state:[state,0,0],active:true,..Default::default()})
+        let mut state=[0;3];
+        assert!(laser_style::ks_len_record(&r.borrow().state,&mut state).unwrap());
+        r.replace(Log{state,active:true,..Default::default()})
     });
     let out=f();
     (out,READS.with(|r|r.replace(old).names()))''')
@@ -105,9 +106,8 @@ def apply(dest):
     a=s.index('    let text = text.trim();',s.index('fn measure_at('))
     b=s.index('    let (found, defined)',a)
     s=s[:a]+'    '+(here/'query.inc').read_text()+s[b:]
-    s=s.replace('let alias = value.trim();','''let mut bounds=[0;2];
-        assert_eq!(laser_style::ks_len_query(value.as_bytes(),depth as u32,4,false,&mut bounds).unwrap(),4);
-        let alias=&value[bounds[0] as usize..bounds[1] as usize];''')
+    s=s.replace('if let Some((kind, name, value)) = found {','if let Some((kind, name, value, action, bounds)) = found {')
+    s=s.replace('let alias = value.trim();','let alias=&value[bounds[0] as usize..bounds[1] as usize];')
     s=s.replace('    if depth >= 8 {\n        return None;\n    }\n','')
     a=s.index('        let found = table',s.index('fn measure_at('))
     b=s.index('\n    });',a)
@@ -121,15 +121,17 @@ def apply(dest):
             assert!(index>=start);
             let e=&table.values[index as usize];
             if takes(e.kind,e.varies) {
-                return (Some((e.kind,e.name.clone(),e.value.clone())),defined);
+                let mut bounds=[0;2];
+                let action=laser_style::ks_len_measure(&table.rows,&table.pool,index,depth as u32,&mut bounds).unwrap();
+                assert!(action<=4);
+                return (Some((e.kind,e.name.clone(),e.value.clone(),action,bounds)),defined);
             }
             start=index+1;
         }'''+s[b:]
     s+='\n'+(here/'theme.inc').read_text()
     a=s.index('        if kind == Kind::Length && super::scale::is_base(alias)')
     b=s.index('            let length = |k:',a)
-    s=s[:a]+'''        let action=laser_style::ks_len_action(kind as u32,depth as u32,name.as_bytes(),alias.as_bytes()).unwrap();
-        if action==1{return Some((Kind::Length,super::scale::text(alias)?.into()))}
+    s=s[:a]+'''        if action==1{return Some((Kind::Length,super::scale::text(alias)?.into()))}
         if action==2{return measure_at(alias,takes,depth+1)}
         if action==3{
             let text=super::scale::substitute_with(alias, |base|measure_at(base,takes,depth+1).map(|(_,t)|t.into()))?;

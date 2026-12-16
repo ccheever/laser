@@ -7,23 +7,28 @@ impl Bound {
     fn new(values: &Table) -> Arc<Self> {
         let mut rows = vec![0; 6 * values.len()];
         let mut pool = Vec::new();
-        for (i, e) in values.iter().enumerate() {
-            let at = pool.len();
-            pool.extend(e.name.as_bytes());
-            pool.extend(e.value.as_bytes());
-            assert!(laser_style::ks_len_declare(
-                &mut rows,
-                &pool,
-                i as u32,
-                at as u32,
-                e.name.len() as u32,
-                e.value.len() as u32,
-                e.kind as u32,
-                e.role,
-                e.varies
-            )
-            .unwrap());
+        let mut state = [0; 3];
+        for e in values.iter() {
+            loop {
+                let status = laser_style::ks_len_store(
+                    e.name.as_bytes(),
+                    e.value.as_bytes(),
+                    e.kind as u32,
+                    e.role,
+                    e.varies,
+                    &mut state,
+                    &mut rows,
+                    &mut pool,
+                )
+                .unwrap();
+                match status {
+                    0 => break,
+                    1 if state[2] > pool.len() as u64 => pool.resize(state[2] as usize, 0),
+                    _ => unreachable!(),
+                }
+            }
         }
+        assert_eq!(state[0] as usize, values.len());
         Arc::new(Self {
             values: values.clone(),
             rows,

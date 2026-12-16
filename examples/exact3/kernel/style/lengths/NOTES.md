@@ -117,3 +117,14 @@ ks_calc_parse_dimension for the complete grammar after substitution.
 Static references to caller-supplied ScaleRow and ScaleCell remain
 with the schema owner. Add a public indexed ScaleSource borrow to
 its published table to retire the two argument strings.
+
+For theme.rs, KsThemeEntry, KsThemeTable and the shared scope,
+measurement and recording calls now participate in live lookups.
+The predicate is an arbitrary Fn and may count calls. Supplying
+all fourteen answers up front changes behavior. We use the selected
+single declaration after the callback. A resumable measurement
+that requests the next predicate and consumes its answer would
+let the provider own recursion too. ks_color_parse_light_dark
+returns a packed color. The public resolved<T> instead invokes a
+caller-supplied FnOnce on the original text and returns any T.
+Its parser and unwind lifetime cannot be replaced by a color parser.
