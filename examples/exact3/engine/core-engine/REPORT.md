@@ -25,7 +25,12 @@ These line counts include unported Rust.
 12,932 Lean approvals and 8,063 residual checks per target. The two
 consumers passed all 70 layouts, 335 fields, 70 arena edits and 70
 fixed-array edits. The 21 modules passed 60 tests on all three arms
-and Wasm. The full command started earlier on the 189-input snapshot.
+and Wasm. Across those 21 modules the final mutation sweeps refused
+817 of 834 seeds. The 17 equivalents have individual explanations
+in mutation-survivors.tsv. The first bounded canvas test still let a
+failed drawer insertion report success. A separate name-table memory
+limit caught that change in the replacement sweep. The shared audit
+passed. The full command started earlier on the 189-input snapshot.
 Its individual group checks continue independently. The top-level
 evidence.json describes a previous revision.
 
