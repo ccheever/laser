@@ -60,8 +60,8 @@ combined diagnostic build.
 
 ## Evidence and limits
 
-The reference run has 25 tests. The 1,553 unique vector rows contain
-1,008 directly encoded Rust answers and 545 additional intermediate
+The reference run has 25 tests. The 1,560 unique vector rows contain
+1,015 directly encoded Rust answers and 545 additional intermediate
 protocol observations. Empty replies use a dash. The latter observations
 pin ordering, spans, selected indices and requests whose final native
 outputs are checked against Rust. They are weaker than independent Rust
@@ -121,11 +121,11 @@ exports and missed four schema tests. It now exports and runs all tests.
 ## Final results
 
 On Linux x86-64, the lane compiler 335a4d45 and base snapshot 007
-approved 7,115 native library sites and left 4,000 residual. The Wasm
-test build approved 7,199 and left 4,012 residual. The combined source
-includes the dependencies in both counts. All 72 tests passed under
+approved 7,118 native library sites and left 4,002 residual. The Wasm
+test build approved 7,268 and left 4,022 residual. The combined source
+includes the dependencies in both counts. All 76 tests passed under
 optimized native, ASan/UBSan, Pilot and Wasm, including four imported
-schema tests. The checks caught all 33 targeted faults and all 40
+schema tests. The checks caught all 34 targeted faults and all 40
 sampled changes across the ten production files. Four changes per
 file with seed 2401 leave other potential mutations unexplored.
 
@@ -175,3 +175,13 @@ An [audit repeat](oracle/audit-bench.tsv) of the event benchmark gave
 with 4,608 KiB median peak RSS in both arms. Both implementations ran
 more slowly on this shared host. This sample predates the colour-only
 correction and uses the same event path.
+
+## Archived verification
+
+The complete check passed from `git archive` of f67c75679b on Linux
+x86-64. The 56,519 archived files and links had identical paths and
+contents before and after verification. Both LANE and LANE_ROOT were
+unset. A separate release build with RUST_TREE unset emitted the same
+joined K source as the full run. I checked the recorded hashes against
+the compiler binary, library source, shared types, tests, mutation
+results and vectors. I could not run the macOS arm64 check on this host.

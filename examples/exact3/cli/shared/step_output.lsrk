@@ -1,0 +1,38 @@
+// Field order belongs to the CLI writer. StepEvent stays with apple/stamp.
+// Field 6 requests one complete line. Field 7 flushes even on failure.
+pub record XcliStepOutput:
+	field: u32
+	status: bool
+	elapsed: bool
+
+pub fn xcli_step_output(status,elapsed: bool) -> XcliStepOutput:
+	return XcliStepOutput(field: 0,status:,elapsed:)
+
+fn xc_step_all(i: u32) -> bool:
+	return true
+
+fn xc_step_untimed(i: u32) -> bool:
+	return i!=5
+
+fn xc_step_no_status(i: u32) -> bool:
+	return i!=4
+
+fn xc_step_begin(i: u32) -> bool:
+	return i!=4 and i!=5
+
+fn xc_step_after(field: u32, accept: fn(u32) -> bool) -> u32:
+	requires field<8
+	facets fuel
+	var i=field+1
+	while i<8 and not accept(i): i+=1
+	return i
+
+pub fn xcli_step_next(edit state: XcliStepOutput) -> u32:
+	requires state.field<8
+	if state.status:
+		if state.elapsed: state.field=xc_step_after(state.field,xc_step_all)
+		else: state.field=xc_step_after(state.field,xc_step_untimed)
+	else:
+		if state.elapsed: state.field=xc_step_after(state.field,xc_step_no_status)
+		else: state.field=xc_step_after(state.field,xc_step_begin)
+	return state.field

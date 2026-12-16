@@ -164,3 +164,22 @@ An in-flight run using the earlier empty-field reader reported
 A fresh run read all 80 cases and passed them. Escaping only that last
 empty field is reversible. The recorded bytes matched the Rust output
 after reversing the escape.
+
+The feed ratchet tracked four totals in both runs. Raw HTML was 17,901
+bytes, compressed HTML 5,052, inline script 16,812 and compressed script
+4,777. The limits are 8,980, 2,641, 7,823 and 2,401 respectively. On
+a separate run of the three failing default feed tests the original
+engine schedule took 3.752346167 seconds for 12 schedules and 23 steps.
+The overlay took 2.362263291 seconds. Both failed the one-second limit.
+The schedule never calls the web publisher. Both forced-refresh runs
+reported "ReferenceError: structuredClone is not defined" before their
+first checkpoint. See oracle/controls.json for the two outputs. These
+are comparisons with the same lane's Rust build, independent of the
+lead's failure lists.
+
+The four missing library traces have concrete reasons. The two item
+tests inspect compiled mount counts and compress sources-keyed.js
+directly. The GraphQL integer test runs the engine. The session-origin
+test expects compilation to fail before projection. The resource group
+has no K replacement for these inputs. Counting the containing file
+as a successful replay would hide these gaps.

@@ -221,9 +221,30 @@ flat names. [The replacement list](oracle/vendor-aliases.tsv) pins
 both sides of each reviewed difference. The old color decimal parser
 has no replacement file because the current parser uses exact-num.
 An unlisted difference or changed replacement stops the join.
-The design group has a private reuse predicate with the same spelling
-as the shared job operation. Only the private predicate is qualified
+The design group has private reuse and publish helpers with the same
+spellings as shared job operations. Qualify those two private helpers
 during flattening. Public sibling names and signatures stay fixed.
+The e8e8008207 merge adds controls and diagnostics snapshots matching
+already reviewed color and motion hashes. Pin their paths too.
+
+### Elements and entry can start at e8e8008207
+
+All six elements dependencies have production slices. Begin the node
+walk with shared/views.lsrk and the frozen ClElementStep. Handle tags,
+control context and child requests in that order. Keep explicit
+requests for unresolved target, expression and Plan services.
+
+Entry can start against ClLowering, ClLowerCx, ClLowerCapture and the
+frozen ClElementStep while elements starts. Implement the checked job
+lifetime, package queries and refusal merge independently. Lend the
+same generation to every request. Defer a successful result until
+the real elements dispatcher and builder complete. A placeholder
+reply cannot be used to claim a replay or a successful lowering.
+
+The groups, graphics, controls and diagnostics ledgers now have
+complete or replayed rows at rung 3 throughout. Their group checks
+remain part of every combined check. Navigation still needs the
+higher rung.
 
 ### Components and graphics can start at 656e49ae2
 

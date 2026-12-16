@@ -164,6 +164,49 @@ fn requests() -> usize {
     }
     accepted
 }
+fn quaternions() -> usize {
+    use exact_game_math::Quat;
+    let tiny = f32::from_bits(1);
+    let pool = [
+        0.,
+        -0.,
+        1.,
+        -1.,
+        0.6,
+        -0.6,
+        0.8,
+        -0.8,
+        tiny,
+        -tiny,
+        f32::MAX,
+        f32::NAN,
+        f32::INFINITY,
+    ];
+    let mut count = 0;
+    for w in pool {
+        for x in pool {
+            for y in pool {
+                for z in pool {
+                    let raw = [x, y, z, w].map(f32::to_bits);
+                    let mut out = [0; 4];
+                    let status = pc_math(4, &raw, &mut out).unwrap();
+                    match math::canonical_quat(Quat { x, y, z, w }) {
+                        Ok(q) => {
+                            assert_eq!(status, 0, "{raw:?}");
+                            assert_eq!([q.x, q.y, q.z, q.w].map(f32::to_bits), out, "{raw:?}");
+                        }
+                        Err(exact_game_physics_core::StepError::Invalid("quaternion")) => {
+                            assert_eq!(status, 2)
+                        }
+                        Err(e) => panic!("unexpected {e:?}"),
+                    }
+                    count += 1;
+                }
+            }
+        }
+    }
+    count
+}
 fn main() {
     let chain = |n| (0..n).map(|i| (i, [Some(0), None])).collect::<Vec<_>>();
     let dup = |n| vec![(0, [None, None]); n];
@@ -209,5 +252,5 @@ fn main() {
         );
     }
     assert!(refused > 0 && refused < 20_000);
-    println!("20000 {refused} 1000000 {}", requests());
+    println!("20000 {refused} 1000000 {} {}", requests(), quaternions());
 }

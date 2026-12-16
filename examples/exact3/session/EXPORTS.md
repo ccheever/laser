@@ -221,3 +221,153 @@ ses_launch_new retains a successful builder result. ses_launch_start
 chooses a fresh executable (1) or registered command factory (2).
 It rejects overlapping and repeated generations. ses_launch_finish
 clears the pending request for the matching generation only.
+
+## Startup dispatch
+
+Import SesCarriers from `types.lsrk` and
+SesStartupChoice(kind, operation, verifier, consumed) from
+`shared/app_startup.lsrk`. ses_startup_choice retains a final process
+or module choice. ses_startup_take dispatches once. Missing module
+registration takes precedence over a missing collection link.
+
+## Module factories
+
+Import SesModuleFactory(kind, callback, app, plan, notice, state, result)
+from `shared/module_factory.lsrk`. ses_factory_new selects an inline
+worker (0) or registered factory (1). ses_factory_take transfers the
+request once. The inline worker already owns the plan. ses_factory_finish
+records an ask callback or error for the associated notice link.
+
+## Carrier posts
+
+Import SesAsked from `types.lsrk` and SesPost(kind, operation, current,
+pending) from `shared/module_ask.lsrk`. ses_post_new selects a process
+(0) or module (1). ses_post_begin takes one exclusive post for a saved
+request. ses_post_finish releases it after submission with the matching
+epoch and ticket. The mailbox owns the later answer.
+
+## Carrier notices
+
+Import SesNotice(epoch, ticket, tag, payload) from
+`shared/module_notice.lsrk`. Use ses_notice_empty for a free cell and
+ses_notice_bind to retain the host payload. ses_notice_take consumes
+it once, returning 1 for an answer, 2 for a write failure or 3 for
+termination. An epoch mismatch preserves the record. Answers also
+require their transport key.
+
+## Start counts
+
+Import SesStartCounter(enabled, narrow, value) from
+`shared/start_counter.lsrk`. ses_counter_new creates a shared observer
+for a 32-bit or 64-bit target. ses_counter_commit increments only on
+successful start and wraps at the selected width. ses_counter_read
+requires counting to be enabled.
+
+## Work slots
+
+Import SesWork from `types.lsrk` and SesWorkRecord(work, kind,
+started_ms, finished_ns, verdict, state) from `shared/work.lsrk`.
+ses_work_add follows admission order, with open kind 0 and verify
+kind 1. ses_work_finish records one verdict. ses_work_result returns
+it for a finish at or before the supplied monotonic deadline. A zero
+completion tick is valid.
+
+## Wait senders
+
+Import SesWaitSender(seq, sender, kind, checkpoint, result) from
+`shared/wait_sender.lsrk`. ses_sender_new retains the sender and request
+sequence. ses_sender_take consumes a sender token for rejection (1),
+completion (2) or a missed bound (3). For a queued wait the verdict's
+checkpoint wins when present, including a late finish.
+
+## Verification workers
+
+Import SesVerifyCall(verifier, app, flags, depth, states, merge, state,
+verdict) from `shared/verifier.lsrk`. ses_verify_call stores the walk
+bounds. Bits 0 and 1 retain depth and states presence. ses_verify_take
+returns a registered verifier, -1 if unavailable or -2 for a missing
+app. ses_verify_return records the unique verdict.
+
+## Open workers
+
+Import SesOpenWorker(task, host, url, directory, state, outcome) from
+`shared/open_worker.lsrk`. ses_open_new retains a detached task.
+ses_open_stage selects readoption (1) or launch (2). ses_open_return
+chooses a completed verdict (3) or panic recovery at a checkpoint (4).
+Zero rejects a repeated or incomplete event.
+
+## Cached designs
+
+Import SesSourcePath from `shared/source_path.lsrk` and
+SesDesign(path, names, host) from `shared/design.lsrk`.
+ses_design_empty creates a vacant cache. ses_design_bind stores the
+path with a Forma name index. ses_design_get invalidates the cache for
+an expired predecessor or different host. ses_design_clear detaches
+the index at a barrier.
+
+## Paint permits
+
+Import SesPermit(generation, state, live) from `shared/permit.lsrk`.
+ses_permit_new creates a preparing permit. ses_permit_claim selects
+supersession (1) or publication (2) once. ses_permit_superseded checks
+a live matching generation. ses_permit_drop invalidates the cell.
+The host must serialize access to a shared cell.
+
+## Fault admission
+
+Import SesDoor(ticket, rule, reply, phase, answer) from
+`shared/door.lsrk`. ses_door_new creates a request.
+ses_door_request calls the named test-delivery operation once, writing
+a ticket and reply reference. ses_door_complete returns the selected
+rule for admission, its negation for refusal or zero for an invalid
+completion.
+
+## Fault hits
+
+Import SesHit from `types.lsrk` and ses_hit_append and ses_hit_next
+from `shared/hits.lsrk`. The admitted event number must equal the
+next one-based slot. Each reader has its own zero-based observed
+count. The output remains unchanged at the end of the hit list.
+
+## Fault errors
+
+Import SesSpan from `types.lsrk` and ses_errors_add and
+ses_errors_read from `shared/fault_errors.lsrk`. Retain each rendered
+message once. Read by zero-based index. Negative values -1 and -2
+signal short output and absent or invalid input respectively.
+
+## Carrier ask counts
+
+Import SesAskCount(value) from `shared/ask_count.lsrk`. Use
+ses_asks_new, ses_asks_observe and ses_asks_read under the table lock.
+Count only a live unsaved call that bypassed fault delivery with a
+carrier present.
+
+## Request body views
+
+Import SesBody from `types.lsrk` and ses_body_view and ses_body_member
+from `shared/body_view.lsrk`. Use a completed parser tape with root
+offset 7. Scalar tags 0 through 2 have no extent. Tags 3 and 4 carry
+a byte extent, with signed scale for 4. Array and object tags 5 and 6
+hold a first-child word offset and count. ses_body_member traverses
+sibling links with parent validation and zero for absence.
+
+## Request JSON errors
+
+Import SesJsonError from `types.lsrk` and SesBodyError(error, size)
+from `shared/body_error.lsrk`. ses_body_error_empty creates an
+unpublished result. ses_body_error_store reads the status and byte
+count from ses_body_parse. ses_body_error_display copies only the
+published bytes. Invalid and unsupported use tags 1 and 2.
+
+## Provenance readers
+
+Import SesLocations from `types.lsrk` and SesReader(snapshot, engine,
+locations, serial, method, argument, answer) from
+`shared/provenance.lsrk`. ses_reader_new binds one scene.
+ses_reader_ask selects a read (1) or location-cache query (2) and
+returns zero for no request. ses_reader_result accepts one matching
+snapshot and serial, including an absent answer. Methods 1 through 12
+follow the trait in order. They are detail, declared, place, mounted,
+mounted_at, enclosing_callers, development_locations, plain_mounts,
+scene, selection_scene, located and excluded.

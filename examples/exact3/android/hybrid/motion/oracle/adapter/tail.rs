@@ -32,7 +32,7 @@
     for &id in gesture_nodes.iter(){
         let Some((g,_))=snapshot.row::<crate::Gesture>(id) else {continue};
         let values=[g.tx,g.ty,g.scale,g.rotate,g.opacity,g.height].map(f32::to_bits);
-        let prev=prev_gesture_styles.get(&id).copied().unwrap_or_default();
+        let prev=prev_gesture_styles.get(&id).unwrap_or_default();
         let mut row=[0;16];
         row[0]=id;row[1]=g.style_mask as u32;row[2..8].copy_from_slice(&values);
         row[8]=whole as u32;row[9]=prev.0.into();row[10..].copy_from_slice(&prev.1);

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/module_factory.lsrk	19	1	and	or	refused	5	requires kind<=1 and callback!=0
+shared/module_factory.lsrk	19	1	!=	==	refused	2	requires kind<=1 and callback!=0
+shared/module_factory.lsrk	23	1	or	and	refused	2	if f.state!=0 or app==0 or notice==0: return 0
+shared/module_factory.lsrk	23	1	==	!=	refused	2	if f.state!=0 or app==0 or notice==0: return 0
+shared/module_factory.lsrk	28	1	plan==0	false	refused	2	if plan==0: return 0
+shared/module_factory.lsrk	36	1	f.state!=1 or notice!=f.notice or result==0	true	refused	2	if f.state!=1 or notice!=f.notice or result==0: return false
+shared/module_factory.lsrk	39	1	ok	true	refused	2	if ok: f.state=2
+shared/module_factory.lsrk	39	1	ok	false	refused	1	if ok: f.state=2

@@ -1,0 +1,39 @@
+// Path handles belong to the discovery job. The optional executable
+// and its parent have independent absence, including root executables.
+pub record AtDispatcher:
+	target: u32
+	executable: u32
+	parent: u32
+
+pub fn at_dispatcher_new(target: u32) -> AtDispatcher:
+	requires target!=4294967295
+	return AtDispatcher(target:, executable: 4294967295, parent: 4294967295)
+
+pub fn at_dispatcher_executable(edit row: AtDispatcher, executable, parent: u32) -> bool:
+	if executable==4294967295 and parent!=4294967295: return false
+	row.executable=executable
+	row.parent=parent
+	return true
+
+pub fn at_dispatcher_publish(edit rows: Arena[AtDispatcher], row: AtDispatcher) -> bool:
+	facets fuel
+	return rows.push(row)
+
+pub fn at_dispatcher_find(rows: Arena[AtDispatcher], target: u32) -> u32:
+	facets no_gc, fuel
+	requires target!=4294967295
+	for i in 0..<rows.len:
+		if rows.at(i).target==target: return i
+	return 4294967295
+
+// Same bit assignments as catalogue_inputs/loader.lsrk. The dispatcher
+// slot is absent when EXACT_HOURLY_GUARD_ROOT is unset.
+pub fn at_dispatcher_options(rows: Arena[AtDispatcher], slot, target, home: u32) -> u32:
+	facets no_gc, fuel
+	var flags: u32=0
+	if slot<rows.len:
+		flags=1
+		if rows.at(slot).parent!=4294967295: flags=3
+	if target!=4294967295: flags=flags|4
+	if home!=4294967295: flags=flags|8
+	return flags

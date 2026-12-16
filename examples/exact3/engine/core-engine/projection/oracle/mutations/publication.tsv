@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publication.lsrk	5	1	facts.len!=15	true	refused	3	if facts.len!=15: return 0
+publication.lsrk	7	1	facts[4]!=0	true	refused	3	if facts[4]!=0: flags=flags|facts[2]
+publication.lsrk	8	1	(facts[3]!=0 or facts[4]!=0) and facts[5]!=0 and facts[6]!=0	true	refused	4	if (facts[3]!=0 or facts[4]!=0) and facts[5]!=0 and facts[6]!=0: flags=flags|262144
+publication.lsrk	8	1	and	or	refused	5	if (facts[3]!=0 or facts[4]!=0) and facts[5]!=0 and facts[6]!=0: flags=flags|262144
+publication.lsrk	8	1	!=	==	refused	3	if (facts[3]!=0 or facts[4]!=0) and facts[5]!=0 and facts[6]!=0: flags=flags|262144
+publication.lsrk	8	1	(facts[3]!=0 or facts[4]!=0) and facts[5]!=0 and facts[6]!=0	false	refused	10	if (facts[3]!=0 or facts[4]!=0) and facts[5]!=0 and facts[6]!=0: flags=flags|262144
+publication.lsrk	8	1	!=	==	refused	3	if (facts[3]!=0 or facts[4]!=0) and facts[5]!=0 and facts[6]!=0: flags=flags|262144
+publication.lsrk	9	1	facts[7]==1	false	refused	4	if facts[7]==1: flags=flags|16777216
+publication.lsrk	9	1	facts[7]==1	true	refused	1	if facts[7]==1: flags=flags|16777216
+publication.lsrk	11	1	facts[8]!=0 and facts[9]!=0 and facts[10]==0	false	refused	4	if facts[8]!=0 and facts[9]!=0 and facts[10]==0:
+publication.lsrk	14	1	!=	==	refused	2	if facts[13]!=0 and facts[14]!=0: flags=flags|2147483648
+publication.lsrk	14	1	facts[13]!=0 and facts[14]!=0	true	refused	2	if facts[13]!=0 and facts[14]!=0: flags=flags|2147483648
+publication.lsrk	22	1	!=	==	refused	3	if needs.len!=17: return 18446744073709551615
+publication.lsrk	25	1	!=	==	refused	7	if (select&mask&8388608)!=0 and needs[1]!=0: flags=flags|2
+publication.lsrk	25	1	(select&mask&8388608)!=0 and needs[1]!=0	true	refused	1	if (select&mask&8388608)!=0 and needs[1]!=0: flags=flags|2
+publication.lsrk	25	1	(select&mask&8388608)!=0 and needs[1]!=0	false	refused	4	if (select&mask&8388608)!=0 and needs[1]!=0: flags=flags|2
+publication.lsrk	26	1	and	or	refused	5	if (select&1073741824)!=0 and needs[2]!=0: flags=flags|4
+publication.lsrk	27	1	needs[3]!=0 or needs[4]!=0 or needs[5]!=0	true	refused	7	if needs[3]!=0 or needs[4]!=0 or needs[5]!=0: flags=flags|8
+publication.lsrk	30	1	or	and	refused	3	if needs[8]!=0 or needs[9]!=0 or needs[10]!=0: flags=flags|64
+publication.lsrk	30	1	!=	==	refused	5	if needs[8]!=0 or needs[9]!=0 or needs[10]!=0: flags=flags|64
+publication.lsrk	31	1	needs[11]!=0 and (needs[12]!=0 or needs[13]!=0)	true	refused	3	if needs[11]!=0 and (needs[12]!=0 or needs[13]!=0): flags=flags|128
+publication.lsrk	31	1	and	or	refused	1	if needs[11]!=0 and (needs[12]!=0 or needs[13]!=0): flags=flags|128
+publication.lsrk	32	1	needs[14]!=0	false	refused	3	if needs[14]!=0: flags=flags|256
+publication.lsrk	32	1	needs[14]!=0	true	refused	3	if needs[14]!=0: flags=flags|256
+publication.lsrk	33	1	needs[15]!=0 or needs[16]!=0	false	refused	5	if needs[15]!=0 or needs[16]!=0: flags=flags|512
+publication.lsrk	36	1	!=	==	refused	4	if authored[i]!=0:
+publication.lsrk	47	1	button and not current	false	refused	4	if button and not current: return 1
+publication.lsrk	47	1	button and not current	true	refused	3	if button and not current: return 1
+publication.lsrk	50	1	not paired	true	refused	6	if not paired: return result|2
+publication.lsrk	50	1	not paired	false	refused	4	if not paired: return result|2
+publication.lsrk	57	1	and	or	refused	2	if (select&65536)!=0 and decl==view: return 1
+publication.lsrk	57	1	(select&65536)!=0 and decl==view	false	refused	6	if (select&65536)!=0 and decl==view: return 1
+publication.lsrk	57	1	(select&65536)!=0 and decl==view	true	refused	10	if (select&65536)!=0 and decl==view: return 1
+publication.lsrk	63	1	inert	true	refused	4	if inert: result=result|131072
+publication.lsrk	64	1	focus	true	refused	4	if focus: result=result|2097152
+publication.lsrk	65	1	and	or	refused	4	if image and lazy: result=result|1048576
+publication.lsrk	72	1	hidden	false	refused	4	if hidden: state=state|1024
+publication.lsrk	73	1	progress	true	refused	3	if progress:
+publication.lsrk	84	1	!=	==	refused	5	if (flags&16)!=0: bits=1
+publication.lsrk	91	1	has_children	false	refused	1	if has_children: return 5

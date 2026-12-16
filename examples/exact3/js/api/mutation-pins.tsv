@@ -1,0 +1,8 @@
+file	compiler_pin	log
+decode.lsrk	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	oracle/km-decode.tsv
+dispatch.lsrk	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	oracle/km-dispatch.tsv
+execution_mode.lsrk	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	oracle/km-execution_mode.tsv
+faults.lsrk	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	oracle/km-faults.tsv
+owner.lsrk	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	oracle/km-owner.tsv
+plan.lsrk	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	oracle/km-plan.tsv
+types.lsrk	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	oracle/km-types.tsv

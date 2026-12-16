@@ -222,7 +222,8 @@ def replay(vectors,supplement=False):
         return
     (work/'vectors.txt').write_text(vectors)
     if mode=='quick': return
-    from mutate import mutants
+    from mutate import mutants,colour_overflow
+    evidence['offset_control']=colour_overflow(run,work,laser,src)
     killed=mutants(run,work,laser,src,checks,tests)
     evidence['rungs'][2]=dict(tests=passed,wasm=passed,vectors={k:len(v) for k,v in rows.items()},refused=killed)
 
@@ -240,6 +241,8 @@ if mode in ('mutant','pack'):
     replay((oracle/'vectors.txt').read_text()+(oracle/'captured.txt').read_text())
     sys.exit()
 if mode=='check':
+    if sys.platform=='darwin' and shutil.which('ld64.lld'):
+        evidence['lld_on_path']=run('ld64.lld','--version').strip()
     shutil.copytree(oracle/'adapter',work/'adapter')
     sys.path.insert(0,str(work))
 build()

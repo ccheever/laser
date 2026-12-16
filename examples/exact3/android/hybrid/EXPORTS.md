@@ -58,3 +58,54 @@ writes or `ah_buffer_write` for a separate section. The readable
 suffix length comes from `ah_buffer_view`. All ones rejects an
 invalid offset, a short loan or an unfinished frame. Release both
 loans on session drop.
+
+## Session diagnostics
+
+[shared/error.lsrk](shared/error.lsrk) exports
+`AhDiagnostic(source: u32, code: u32, used: u32)`. Create with
+`ah_diagnostic_create`, publish a completed message with
+`ah_diagnostic_publish` and get its readable length with
+`ah_diagnostic_find`. Keep one byte loan for the session.
+
+[shared/error_api.lsrk](shared/error_api.lsrk) supplies
+`ah_message_write` and `ah_message_view` on three words in field
+order. Join the model and location providers with the writer using
+[the label selector](shared/oracle/labels.py). Write returns the
+required length. On a short loan, grow and retry. A bad source,
+unknown provider code or overflow returns all ones. Either failure
+leaves the previous message untouched. Lend UTF-8 bytes for text
+and repair. Only pass the scheme description produced by
+`ah_window_url_named` for a refused URL.
+
+| Source | Code | Text | Repair |
+|---|---|---|---|
+| 0 | 0 | Engine message or empty to clear | Unused |
+| 1 | Model verdict ordinal | Pre-wake refusal, no input | Unused |
+| 2 | Model verdict ordinal | Post refusal, no input | Unused |
+| 3 | Model verdict ordinal | Wake refusal, no input | Unused |
+| 4 | 0 | Missing colour support, no input | Unused |
+| 5 | One-based location reason | Scheme description | Provider fix |
+
+## Node values
+
+[shared/rows_store.lsrk](shared/rows_store.lsrk) defines
+`AhNodeRows(count: u32, used: u32)` and
+`AhNodeRange(rank: u32, first: u32, after: u32, found: bool)`.
+Retain a directory containing a count followed by sorted
+(key, cumulative end) pairs and a second bank of packed value words.
+Keep the directory private. Reallocation preserves both prefixes.
+An empty value is present and occupies no words.
+
+| Function | Contract |
+|---|---|
+| `ah_rows_create` | Lend at least a count word. Reset both lengths and return the header. |
+| `ah_rows_find` | Lend the matching directory. Return the lower-bound rank, the half-open value range and a hit bit. |
+| `ah_rows_need`, `ah_rows_fits` | Compute and test packed directory and body lengths. All ones is reserved for refusal. |
+| `ah_rows_edit` | Supply both retained banks and an independent replacement slice. Erase ignores the slice. Zero means committed. Otherwise preserve both banks and retry with the requested lengths, unless all ones signals refusal. |
+
+[shared/rows_api.lsrk](shared/rows_api.lsrk) exports
+`ah_index_reset`, `ah_index_count`, `ah_index_key`,
+`ah_index_get` and `ah_index_set`. Key lookup takes a zero-based
+rank. Value lookup returns offset above length, with all ones for
+absence or an invalid range. The growth result places directory
+words above body words. Release both banks with the session.

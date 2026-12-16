@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/flight.rs,383,src,partial,2,state.lsrk take.lsrk,K chooses publication and settlement actions. The host carries the scene and engine effects.
+android/hybrid/src/flight.rs,383,src,partial,2,state.lsrk take.lsrk ../shared/error.lsrk ../shared/error_api.lsrk,K chooses publication and settlement actions. The host carries the scene and engine effects. K owns the joined session diagnostic.
 android/hybrid/tests/flight_1247.rs,555,test,replayed,2,state.lsrk take.lsrk,All six cases exercised K including stale settlement and refusal seeds.
 android/hybrid/tests/defect_inactive_route_paint_through.rs,790,test,untouched,0,,Requires building and driving an APK on an emulator.
 android/hybrid/tests/defect_assistive_tree.rs,954,test,untouched,0,,Requires emulator accessibility events. Host event filtering does not use publication.

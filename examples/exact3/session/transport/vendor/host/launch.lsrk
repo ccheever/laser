@@ -1,0 +1,194 @@
+const HOST_HEX: Slice[u8]=b"0123456789abcdef"
+fn host_hash(bytes: Slice[u8], seed: u64) -> u64:
+	facets no_gc, fuel
+	var h=seed
+	for i in 0..<bytes.len:
+		h=(h^as_u64(bytes[i]))*%0x100000001b3
+	return h
+
+fn host_digest(bytes: Slice[u8], seed: u64) -> u64:
+	facets no_gc, fuel
+	let h=host_hash(bytes:, seed:)
+	return (h^255)*%0x100000001b3
+
+pub fn host_revision(design, source: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<16: return false
+	let first=host_digest(bytes: design, seed: 0xcbf29ce484222325)
+	let value=host_digest(bytes: source, seed: first)
+	for i in 0..<16:
+		let shift: u32=(15-i)*4
+		dst[i]=HOST_HEX[as_u32(value>>shift)&15]
+	return true
+
+// The replacement is staged in caller scratch. Publish only on success.
+pub fn host_apply(before, was, written, sha: Slice[u8], start: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if start>as_u64(before.len) or sha.len!=64: return -2
+	let p=as_u32(start)
+	if was.len>before.len-p: return -2
+	if base_validate(before)!=as_u64(before.len) or base_validate(was)!=as_u64(was.len) or base_validate(written)!=as_u64(written.len): return -2
+	if not host_boundary(s: before, p:): return -2
+	for i in 0..<was.len:
+		if before[p+i]!=was[i]: return -2
+	let kept=before.len-was.len
+	if kept>dst.len or written.len>dst.len-kept: return -1
+	let n=kept+written.len
+	for i in 0..<p:
+		dst[i]=before[i]
+	for i in 0..<written.len:
+		dst[p+i]=written[i]
+	for i in p..<kept:
+		dst[i+written.len]=before[i+was.len]
+	let msg=dst.take(n)
+	let bits=dg_sha256_digest(msg)
+	for i in 0..<32:
+		if sha[i*2]!=HOST_HEX[as_u32(bits[i])>>4] or sha[i*2+1]!=HOST_HEX[as_u32(bits[i])&15]: return -2
+	return as_i64(n)
+
+// Plain, in place, candidate, staged, scoped, staged-at. Bits grant
+// calls, staging, staging at a place, replay candidate and replay copy.
+sum HostCarrierKind:
+	Plain
+	InPlace
+	Candidate
+	Staged
+	Scoped
+	StagedAt
+
+record HostDispatch:
+	kind: HostCarrierKind
+	slot: u32
+
+fn host_operations(d: HostDispatch) -> u32:
+	match d.kind:
+		HostCarrierKind.Plain: return 24
+		HostCarrierKind.InPlace: return 0
+		HostCarrierKind.Candidate: return 10
+		HostCarrierKind.Staged: return 2
+		HostCarrierKind.Scoped: return 3
+		HostCarrierKind.StagedAt: return 7
+
+pub fn host_carrier(tag: u32) -> u32:
+	if tag>5: return 0
+	var kind=HostCarrierKind.Plain
+	if tag==1: kind=HostCarrierKind.InPlace
+	if tag==2: kind=HostCarrierKind.Candidate
+	if tag==3: kind=HostCarrierKind.Staged
+	if tag==4: kind=HostCarrierKind.Scoped
+	if tag==5: kind=HostCarrierKind.StagedAt
+	return host_operations(HostDispatch(kind:, slot: tag))
+
+// Read the optional manifest, probe beside the app only on a miss,
+// then read the selected design and mandatory entry in that order.
+pub fn host_revision_request(previous: u32, found, ok: bool) -> u32:
+	if previous==0: return 1
+	if previous==1:
+		if found and ok: return 3
+		return 2
+	if previous==2:
+		if found: return 3
+		return 4
+	if not ok: return 5
+	if previous==3 and ok: return 4
+	if previous==4: return 0
+	return 5
+
+pub fn host_read_failure(path, error: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: b"Cannot read ")
+	let b=host_write(edit w:, edit dst:, s: path)
+	let c=host_write(edit w:, edit dst:, s: b" (")
+	let d=host_write(edit w:, edit dst:, s: error)
+	let e=host_write(edit w:, edit dst:, s: b"). Restore it.")
+	return host_result(w)
+
+// Each slot names one opaque callback in the host bank. The first word
+// counts occupied slots and the second counts UTF-8 bytes. Each further
+// triple holds an offset, length and kind. A rebind reuses the same slot.
+pub fn host_lookup(table: Slice[u32], names, key: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if table.len<2 or table[0]>(table.len-2)/3 or table[1]>names.len: return -2
+	if base_validate(key)!=as_u64(key.len): return -2
+	let used=table[0]
+	for i in 0..<used:
+		let start=table[2+3*i]
+		let n=table[3+3*i]
+		if start>table[1] or n>table[1]-start or table[4+3*i]>3: return -2
+		let rest=names.tail(start)
+		if host_equal(a: rest.take(n), b: key): return as_i64(i)
+	return -1
+
+pub fn host_register(edit table: Slice[u32], edit names: Slice[u8], key: Slice[u8], tag: u32) -> i64:
+	facets no_gc, fuel
+	if tag>3: return -2
+	let slot=host_lookup(table:, names:, key:)
+	if slot == -2: return -2
+	if slot>=0:
+		table[4+3*as_u32(slot)]=tag
+		return slot
+	let count=table[0]
+	let start=table[1]
+	if count>=(table.len-2)/3 or key.len>names.len-start: return -1
+	for j in 0..<key.len:
+		names[start+j]=key[j]
+	table[2+3*count]=start
+	table[3+3*count]=key.len
+	table[4+3*count]=tag
+	table[1]=start+key.len
+	table[0]=count+1
+	return as_i64(count)
+
+pub fn host_carries(table: Slice[u32], names, key: Slice[u8], in_place: bool) -> bool:
+	facets no_gc, fuel
+	let slot=host_lookup(table:, names:, key:)
+	if slot<0: return false
+	return not in_place or table[4+3*as_u32(slot)]==1
+
+// The last forma field wins. Fall back to app.forma on a manifest read
+// failure, a missing or non-string field, or a malformed JSON document.
+// Empty strings and embedded escapes are distinct from absence.
+pub fn host_design(s: Slice[u8], beside: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if dst.len<s.len: return -1
+	var result: i64= -2
+	// A manifest is a Value. Walk all events to preserve its depth and
+	// syntax errors. The last top-level forma assignment wins.
+	var st: FixedArray[u32, 135]=fixed_new()
+	if base_pull(s:, edit state: st.as_mut_slice())==3:
+		var forma=false
+		while true:
+			let event=base_pull(s:, edit state: st.as_mut_slice())
+			if event>=16:
+				result= -2
+				break
+			if event==0: break
+			if forma:
+				result= -2
+				if event==6:
+					let decoded=host_decode(s:, start: st[3], edit dst:)
+					if decoded!=0: result=as_i64(as_u32(decoded))
+				forma=false
+			if event==5 and st[1]==1:
+				var key: FixedArray[u8, 5]=fixed_new()
+				let span=host_decode(s:, start: st[3], edit dst: key.as_mut_slice())
+				forma=as_u32(span)==5 and host_equal(a: key.as_slice(), b: b"forma")
+	if result>=0 or not beside: return result
+	return host_copy(s: b"app.forma", edit dst:)
+
+pub fn host_launch_error(key, reported: Slice[u8], exists: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	if exists:
+		if host_equal(a: key, b: reported): return 0
+		let a=host_write(edit w:, edit dst:, s: b"\x60")
+		let b=host_write(edit w:, edit dst:, s: key)
+		let c=host_write(edit w:, edit dst:, s: b"\x60 states it is \x60")
+		let d=host_write(edit w:, edit dst:, s: reported)
+		let e=host_write(edit w:, edit dst:, s: b"\x60")
+	else:
+		let a=host_write(edit w:, edit dst:, s: b"no carrier \x60")
+		let b=host_write(edit w:, edit dst:, s: key)
+		let c=host_write(edit w:, edit dst:, s: b"\x60; register it before launching")
+	return host_result(w)

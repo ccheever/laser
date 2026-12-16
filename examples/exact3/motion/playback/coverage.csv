@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 motion/src/engine/animate.rs,485,src,complete,3,playback/engine_animate.lsrk,"Playback changes, interruption and pending clocks"
-motion/src/engine/clock.rs,280,src,partial,3,playback/engine_clock.lsrk vendor/base/libm,"Rust still stores named clock origins and pending times"
+motion/src/engine/clock.rs,280,src,complete,3,playback/engine_clock.lsrk shared/clock_rows.lsrk vendor/base/libm,"K owns named origins, pending starts, membership, phase, joining and signed Euclidean remainder"
 motion/src/engine/first_frame.rs,173,src,complete,3,playback/engine_first_frame.lsrk,First-frame and interrupted value selection
 motion/src/engine/path.rs,179,src,complete,3,playback/engine_path.lsrk,K snapshot and player decisions
 motion/src/engine/played.rs,249,src,complete,3,playback/engine_played.lsrk,K snapshot and player decisions

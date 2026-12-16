@@ -738,3 +738,70 @@ fields lent as Vecs.
 generated/typed.lsrk and codec/oracle/structure.lsrk call the same
 functions; the shared module serves them unchanged. builder.rs also
 waits on the Builder indices seam.
+
+## Other crates' needs (STEER, SEAMS.tsv rows 5 to 10)
+
+### All groups
+
+Two more generated modules join records, rows and tables under
+shared/. publish.py builds each from a hand-written API file and the
+production declarations it reaches (codec/oracle/source.py), so they
+run the joined build's text:
+- plan.lsrk (contract/cli's `Plan`) opens, reads, edits, admits and
+  saves one plan held in caller-owned K storage.
+- builder.lsrk (contract/lower's Asm and Code, BindingsRow, and admit
+  and encode) makes each PlanBuilder and Asm method public under its
+  production name. It adds plan_builder_save (finish, then encode).
+- values.lsrk (contract/cli's Value) publishes the value store.
+
+Group records that a public signature names (PlanCodecView,
+PlanCodePatch, PlanValuesSlot, PlanValuesBudget) are declared once, in
+records.lsrk, so consumers of two modules see one declaration.
+
+Rust oracles in shared/oracle print each module's tests: 3 for
+plan_test, 3 for builder_test (which also runs the builder scenario
+and finish tests) and 15 for values_test. All pass on the three native arms and on
+wasm32. Every public function is skipped by each constant answer
+(R9). EXPORTS.md maps each need to the files to vendor. No row of
+this crate changes state; the needs are other crates' rows.
+
+### builder (lead)
+
+builder.lsrk is generated from builder/*.lsrk, code/asm.lsrk and
+values/. After changing any public builder or Asm function's
+signature, run `python3 shared/publish.py`. The name and layout are
+then published, so change them only as a new function.
+builder/oracle/scenario.lsrk and finish.lsrk also run as an importing
+module against builder.lsrk. Keep them free of private helpers that
+builder.lsrk does not publish.
+
+### values
+
+shared/values.lsrk publishes contract/cli's `Value` (4870 lines): 53
+functions under their production names. They construct values, read
+them, hold and release them (aliases), compare, format, encode and
+decode. values_api.lsrk.in documents the store contract.
+oracle/value_fixture.rs prints 15 tests against Rust's Value; they pass
+on the three native arms and on wasm32. Lean approves 488 of 678 sites
+on both targets. Changing a published values function's signature now
+needs a new name. The plan-typed functions (conforms, typed, mismatch,
+field_index) and Page are not published: they take type-table
+projections no consumer has asked for.
+
+### collection
+
+contract/lower's `CollectionPlan` (781 lines) stays open. The K exists:
+plan_collection_plan_encode, plan_collection_plan_from_plan and
+plan_collection_plan_from_plan_account take an opened plan's storage
+(as plan.lsrk holds it), a PlanDeclaration with its write sites and
+served parts, and return PlanCollectionError with the encoded table
+appended to dst. To publish them as plan.lsrk entry points, add:
+- caller scratch for `body`, `scratch` and `map` (Arena[u32] and
+  Arena[u64] have no mutable slice; BLOCKERS.md);
+- a Rust oracle that builds tests/collection.rs's Notes plan and
+  declaration (ordinary, served, and an account partition), so K's
+  encode must equal `CollectionPlan::encode` and its refusals must
+  match `assert_refused`.
+
+The collection group's own oracles drive K through the Rust adapter's
+ABI, so they do not serve as importing tests.

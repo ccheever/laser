@@ -49,3 +49,14 @@ capacity without consuming a partial spelling. Requests 256 and
 257 on dimension output ask the segment and comparison owners
 for CSS. On relative output zero refuses the request and 256,
 257 and 258 select capped text, hairline and font math.
+
+The finite scanner uses shared/props.lsrk. ks_rows_snapshot takes
+the ordered active IDs from ks_rows_ids and the four written words.
+Width zero refuses malformed input. Supply 520 independent u64 words.
+Start ks_rows_request at 256. A result from 512 through 767 requests
+one projected row with that base subtracted. Read only that ID,
+then send its KsRowValue and validity. Zero means malformed input,
+one means success and 256 through 511 names the first failing ID.
+Discard the snapshot on completion or failure. The caller keeps all
+typed handles immutable for this scan. ks_rows_action maps RowValue
+ordinals into the scalar or nested request for ks_rows_finite.
