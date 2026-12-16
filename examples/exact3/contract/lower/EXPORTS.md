@@ -233,8 +233,13 @@ with a new destination directory. Vendor the resulting sibling files
 unchanged. All four services share the same frozen [types.lsrk](types.lsrk)
 and [fields.lsrk](vendor/base/fields.lsrk). Add `--check` to compile
 one consumer of all six CLI modules and run 30 direct tests plus
-690 comparisons to Rust in 48 groups on native and Wasm. With
+690 comparisons to Rust in 48 groups and four complete Plan byte
+comparisons on native and Wasm. With
 this flag omit `suite.*` and build outputs when vendoring.
+The four [wire responses](oracle/cli_bytes.tsv) come from
+[exact-plan at the Rust pin](oracle/cli_bytes.rs). The fixture uses
+the same constructor, delayed theme entry and query parameter. Boolean
+bodies exercise interning on the two temporary paths.
 The generator selects entire K declarations from the producing
 groups and their dependencies. Never concatenate the generated helpers
 into the aggregate lower build, which includes those bodies already.

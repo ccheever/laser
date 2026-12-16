@@ -1788,3 +1788,69 @@ These module tests use deterministic provider replies. Live file and
 builder integration, canonical name interning, font observations and
 streaming consumers for wide assets remain with the corresponding
 producers. The frozen 143-record schema is unchanged.
+
+## Checked Plans and source-linked results, 2026-12-16
+
+The 565-source join completed before the next group merge. It ran
+108 cases from 32 shared modules on each target, 104 refusal and 32
+capacity cases, 143 record layouts with 647 fields, 72 CLI cases
+including 690 Rust answers, three linked style tests and three joined
+Wasm calls. Verification and both releases certified 31,953 of 50,359
+sites. See join_565_components in evidence.json. Two later attempts
+at 568 and 580 inputs were interrupted during coordination. Neither
+counts as a passing join.
+
+The route, termination and parameter services now have direct evidence
+in shared_mutations_by_file. The triplets below count direct refusals,
+additional contract or capacity refusals, then equivalent changes.
+
+| Service | Cases per target | Guard | Capacity | Results of 40 seeds |
+|---|---:|---:|---:|---|
+| route_lower | 4 | 1 | 1 | 36 / 3 / 1 |
+| term_emit | 3 | 1 | 1 | 30 / 5 / 5 |
+| param_ranges | 4 | 1 | 1 | 38 / 1 / 1 |
+
+The route job calls the unmodified typed path expander. It needs the
+original guard's resource names from syntax. The warning writer appends
+site IDs, consecutive handler payloads, original spans and both message
+strings as a batch. Written parameter probing keeps declaration errors
+separate and orders new range and unit diagnostics by source location.
+An early mutation in the probe scheduler stalled after a phase change.
+The two transitions and tail rollback now have explicit iteration
+bounds. The recorded version had zero timeouts.
+
+At aa4e82d684 the assemblers share four records with Plan. The CLI
+generator compares the declarations before importing them from
+records.lsrk. The flat build uses one copy of each selected builder
+declaration. Its nine shared helpers agreed after removing the leading
+host annotation on the already exported version. The frozen lower
+types and checked record files did not change. Both refreshed Plan
+modules match the published sources byte for byte.
+
+The new phase-13 implementation consumes a sealed checked file and
+looks up each compiled expression by occurrence and lexical scope.
+Temporary plans enter at shape declaration and skip application surface,
+effects and selection. Both assertions and pages use the expression
+group's actual assembler. The private code pool interns identical
+bodies. The Plan owner validates the populated tables, flushes delayed
+strings and encodes the refreshed loan. The byte offset is private
+until the outer error merge, and a mapped result has to satisfy the
+Plan table counts and region checks first.
+
+Six fixtures passed native, ASan/UBSan, Pilot and release Wasm. Three
+contract refusals and an injected short label write passed separately.
+[The Rust vector producer](oracle/cli_bytes.rs) builds a delayed accent
+theme value and a query parameter using the pinned PlanBuilder. Compile
+the file against the same exact_plan rlib as the reference build. Its
+stdout is [the wire ledger](oracle/cli_bytes.tsv). Web and terminal
+give distinct surfaces. The two temporary plans have identical bytes,
+since the two assertion sides reuse the same boolean body. In the
+combined consumer oracle/cli_vectors.py inserts a byte comparison in
+the successful test path before the private output arena goes away.
+The Wasm development build matched all four byte strings in full.
+
+These tests supply checked rows, shape completions and application
+body replies. They establish the K result path and retry behavior.
+They do not run the full checker, fold an arbitrary source or supply
+the callbacks that populate every declaration, view and selection
+program. No consumer file was promoted from these cases.

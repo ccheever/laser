@@ -120,16 +120,19 @@ def sibling_ops(text,declarations,roots):
 
 def check_cli(src,work):
     """Compile a single consuming module against the actual exported siblings."""
+    from cli_vectors import plan_bytes, replay
     imports={}
     tests=[]
     for path in [*sorted((src/'shared').glob('cli_*_test.lsrk')),src/'oracle/cli_handoff.lsrk']:
-        for line in path.read_text().splitlines():
+        fixture=path.read_text()
+        if path.name=='cli_result_test.lsrk':
+            fixture=plan_bytes(src,fixture)
+        for line in fixture.splitlines():
             if line.startswith('from '):
                 prefix,names=line.split(' import ')
                 imports.setdefault(prefix,set()).update(n.strip() for n in names.split(','))
             else:
                 tests.append(line)
-    from cli_vectors import replay
     tests.extend(replay(src))
     header=[prefix+' import '+', '.join(sorted(names)) for prefix,names in imports.items()]
     return check_consumer(src,work,'\n'.join(header+tests)+'\n')

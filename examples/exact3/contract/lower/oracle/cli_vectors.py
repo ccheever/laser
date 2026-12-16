@@ -79,3 +79,32 @@ def replay(src):
                            *rows[i:i+16],'  return true',''])
     print('CLI Rust comparisons',sum(counts.values()),counts,flush=True)
     return result
+
+
+def plan_bytes(src,fixture):
+    """Add exact Rust wire checks to the combined consumer's successful calls."""
+    answers=[]
+    for row in (src/'oracle/cli_bytes.tsv').read_text().splitlines():
+        kind,encoded=row.split('\t')
+        assert int(kind)==len(answers)
+        data=bytes.fromhex(encoded)
+        assert data[:4]==b'EXPL'
+        answers.append(data)
+    assert len(answers)==4
+    # Observe the output in the test while its private arena is live.
+    # Preserve the separate native and Wasm fixture checks as well.
+    lookup='  let found=cl_cli_result_find(state:, job:, generation: 17, dst:)'
+    assert fixture.count(lookup)==1
+    checks=['  if mode==0:']
+    for i,answer in enumerate(answers):
+        checks.append(f'    if kind=={i} and not cli_wire_equal(dst:, first: state.first, expected: {literal(answer)}): return false')
+    compare="""
+fn cli_wire_equal(dst: Arena[u8], first: u32, expected: Slice[u8]) -> bool:
+  facets fuel
+  if first>dst.len or dst.len-first!=expected.len: return false
+  for i in 0..<expected.len:
+    if dst.at(first+i)!=expected[i]: return false
+  return true
+"""
+    print('CLI Rust Plan byte comparisons',len(answers),[len(x) for x in answers],flush=True)
+    return fixture.replace(lookup,'\n'.join([lookup,*checks]))+compare
