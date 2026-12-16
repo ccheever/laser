@@ -162,7 +162,28 @@ pub(crate) fn compile_in(
         .unwrap(),
         0
     );
-    let ranks = warnings.iter().map(warning_rank).collect::<Vec<_>>();
+    let mut ranks = vec![0; warnings.len()];
+    let mut data = Vec::new();
+    let mut ends = Vec::new();
+    let mut start = 0;
+    let flush = |data: &[u8], ends: &[u32], dst: &mut [u8]| {
+        let written = cli_k::ranking::cli_advice_ranks(data, ends, dst).unwrap();
+        assert_eq!(usize::try_from(written).unwrap(), dst.len());
+    };
+    for (i, row) in warnings.iter().enumerate() {
+        let bytes = row.id.len() + row.message.len();
+        if data.len() + bytes > u32::MAX as usize || ends.len() + 2 > u32::MAX as usize {
+            flush(&data, &ends, &mut ranks[start..i]);
+            data.clear();
+            ends.clear();
+            start = i;
+        }
+        data.extend_from_slice(row.id.as_bytes());
+        ends.push(data.len().try_into().unwrap());
+        data.extend_from_slice(row.message.as_bytes());
+        ends.push(data.len().try_into().unwrap());
+    }
+    flush(&data, &ends, &mut ranks[start..]);
     let mut ids = vec![u32::MAX; ranks.len()];
     let mut result = [u32::MAX; 3];
     assert_eq!(

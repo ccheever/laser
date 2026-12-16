@@ -1,0 +1,24 @@
+from "rank_provider.lsrk" import cl_warning_rank_rank
+
+// A diagnostic lends its UTF-8 id and message as adjacent byte ranges.
+// End coordinates alternate between ID and message. Reject the whole
+// batch on malformed input before exposing any warning ranks.
+@export_abi
+pub fn cli_advice_ranks(data: Slice[u8], ends: Slice[u32], edit ranks: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ends.len%2!=0: return -2
+	let count=ends.len/2
+	if count>ranks.len: return -1
+	var first: u32=0
+	for i in 0..<count:
+		let mid=ends[2*i]
+		let last=ends[2*i+1]
+		if first>mid or mid>last or last>data.len: return -2
+		let id=data.take(mid)
+		let text=data.take(last)
+		let value=cl_warning_rank_rank(id: id.tail(first),message: text.tail(mid))
+		if value>3: return -2
+		ranks[i]=as_u8(value)
+		first=last
+	if first!=data.len: return -2
+	return as_i64(count)

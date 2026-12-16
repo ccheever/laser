@@ -1,0 +1,1257 @@
+// Shared projections for contract-lower, Exact3 fa6a2bcc. See PLAN.md.
+// One declaration per type. Rows hold indices, scalar bits and flags only.
+// A tagged row's payload indexes cells in variant field order. Tags start at 0.
+// An empty payload and an absent reference use 4294967295.
+
+pub record ClRange:
+  start: u32
+  length: u32
+
+pub record ClRowHeader:
+  type_id: u32
+  first: u32
+  count: u32
+
+pub record ClStore:
+  generation: u64
+  rows: u32
+  cells: u32
+  edges: u32
+  ranges: u32
+  bytes: u32
+
+pub record ClProgress:
+  status: u32
+  value: u32
+  completed: u32
+  remaining: u64
+  charged: u64
+
+pub record ClRequest:
+  generation: u64
+  serial: u64
+  op: u32
+  handle: u32
+  path: u32
+  flags: u32
+  offset: u64
+  length: u32
+
+pub record ClCompletion:
+  generation: u64
+  serial: u64
+  error: i32
+  handle: u32
+  count: u32
+  data: u32
+
+pub record ClJob:
+  inputs: u32
+  options: u32
+  phase: u32
+  lowerer: u32
+  pending: u32
+  work: u32
+  errors: u32
+  warnings: u32
+  capture: u32
+  result: u32
+
+// Rows for the diagnostic byte-stream interface. The coordinate fields
+// project the source span without changing the syntax document.
+pub record ClDiagnostic:
+  id_start: u32
+  id_end: u32
+  message_start: u32
+  message_end: u32
+  source_id: u32
+  line: u32
+  col: u32
+  end_col: u32
+  expression: u32
+
+pub record ClStyle:
+  name: u32
+  provenance: u32
+  tag: u32
+  first: u32
+  count: u32
+
+pub record ClOperand:
+  status: u32
+  value: u64
+  maximum: u64
+
+pub record ClTextStyles:
+  entries: u32
+
+pub record ClFontFile:
+  path: u32
+  resolved: u32
+  size: u64
+  modified: u32
+
+// anatomy.rs, row 13
+pub record ClControlPart:
+  node: u32
+  mark: u32
+  part: u32
+  component: u32
+  control: u8
+
+// anatomy.rs, row 14
+pub record ClDescribed:
+  parts: u32
+  variants: u32
+  library: u8
+  chain: u32
+
+// anatomy/library.rs, row 15
+pub record ClControls:
+  refused: u32
+  buttons: u32
+
+// anatomy/slot.rs, row 16
+pub record ClSlotChain:
+  component: u32
+  nodes: u32
+
+// anatomy/slot.rs, row 17
+pub record ClSlotChains:
+  chains: u32
+  by_token: u32
+
+// asserts.rs, row 18
+pub record ClAssertItem:
+  span: u32
+  lhs: u32
+  rhs: u32
+
+// asserts.rs, row 19
+pub record ClRoutePagesItem:
+  route_name: u32
+  pattern: u32
+  span: u32
+  code: u32
+
+// atoms.rs, row 20
+pub record ClAtomDeclared:
+  row: u32
+  paint: u32
+
+// atoms/style.rs, row 21
+pub record ClAtomStyle:
+  paint: u32
+  padding: u32
+  icon_size: u32
+  gap: u32
+  border_width: u32
+  border_style: u32
+
+// components.rs, row 22
+pub record ClContextKey:
+  popover_child: u8
+  a11y_merged: u8
+
+// components.rs, row 23
+pub record ClCompiledDef:
+  id: u32
+  ci: u32
+  arm: u32
+  instance: u32
+  context: u32
+  props: u32
+  action_props: u32
+  slots: u32
+  local_actions: u32
+  framed: u8
+  derives: u32
+  component: u32
+
+// components.rs, row 24
+pub record ClMappings:
+  root: u32
+  slots: u32
+  derives: u32
+  actions: u32
+  slot_names: u32
+  action_names: u32
+  action_prop_types: u32
+  active: u32
+
+// components.rs, row 25
+pub record ClCompiled:
+  defs: u32
+  site_contexts: u32
+  active_component: u32
+  active_props: u32
+  active_action_prop_types: u32
+  active_instance: u32
+  active_def: u32
+  mappings: u32
+
+// components.rs, row 26
+pub record ClPrepared:
+  types: u32
+  expanded: u32
+  called: u32
+  defs: u32
+  site_contexts: u32
+  a11y_templates: u32
+
+// control_roles.rs, row 27
+pub record ClRows:
+  own: u32
+  branches: u32
+
+// cx.rs, row 28
+// 0 RetentionOnly
+// 1 BeforeView
+// 2 FirstRefusal
+pub record ClStopMode:
+  tag: u32
+  payload: u32
+
+// cx.rs, row 29
+pub record ClLowerOptions:
+  declared_views: u32
+  stop: u32
+  keep_design_scan: u8
+  offered_design_scan: u32
+  observe_icon_paths: u8
+
+// cx.rs, row 30
+pub record ClLowerCapture:
+  icon_paths: u32
+  retention: u32
+  synthetic_candidates: u32
+  rows: u32
+  left: u32
+  design_scan: u32
+
+// cx.rs, row 31
+pub record ClLowerCx:
+  icons: u32
+  icon_paths: u32
+  targets: u32
+  icons_used: u32
+  icons_computed: u8
+  icons_refused: u32
+  declared_views: u32
+  scale_declared: u32
+  package_sources: u32
+  accent_ink: u32
+  var_design: u32
+  roles: u32
+  axes: u32
+  candidates: u32
+  measures: u32
+  retention: u32
+  motion: u32
+  params: u32
+  shown: u32
+  stop: u32
+  keep_design_scan: u8
+  design_scan: u32
+  rows: u32
+  left: u32
+
+// edits.rs, row 32
+pub record ClRoleEdit:
+  word: u32
+  at: u32
+  fix: u32
+
+// entry.rs, row 33
+// 0 Inline
+// 1 Defs
+// 2 Frames
+pub record ClComponentTier:
+  tag: u32
+  payload: u32
+
+// entry.rs, row 34
+// 0 Ordinary(item0)
+// 1 Collection(item0, item1)
+pub record ClLoweredPlan:
+  tag: u32
+  payload: u32
+
+// error.rs, row 35
+pub record ClLowerError:
+  id: u32
+  message: u32
+  span: u32
+
+// expr.rs, row 36
+pub record ClLocalScope:
+  scope: u32
+  locals: u32
+
+// expr.rs, row 37
+pub record ClFnBudget:
+  depth: u32
+  expansions: u32
+  steps: u32
+  ternary_types: u32
+
+// fetches.rs, row 38
+pub record ClFetch:
+  method: u32
+  url: u32
+  origin: u32
+  params: u32
+  headers: u32
+  body: u32
+  document: u32
+  pointer: u32
+  paging: u32
+  secret: u32
+
+// fields.rs, row 39
+// 0 Web
+// 1 Terminal
+pub record ClProfile:
+  tag: u32
+  payload: u32
+
+// font_axes.rs, row 40
+pub record ClAxes:
+  wght: u32
+  wdth: u32
+
+// grouped.rs, row 41
+pub record ClClassRows:
+  rows: u32
+  without_inherited: u32
+  cx: u32
+
+// grouped/cell.rs, row 42
+pub record ClStray:
+  tag: u32
+  span: u32
+  flow: u32
+
+// grouped/inputs.rs, row 43
+// 0 Text
+// 1 Picker
+pub record ClField:
+  tag: u32
+  payload: u32
+
+// icon_svg.rs, row 44
+pub record ClSvg:
+  view_box: u32
+  path: u32
+  even_odd: u8
+  not_template: u32
+  fix: u32
+
+// icons.rs, row 45
+pub record ClResolved:
+  name: u32
+  sf: u32
+  view_box: u32
+  path: u32
+  svg: u32
+
+// icons.rs, row 46
+pub record ClHome:
+  root: u32
+  package: u32
+
+// icons.rs, row 47
+pub record ClTarget:
+  name: u32
+  from_id: u32
+
+// icons/confined.rs, row 48
+// 0 Missing(item0)
+// 1 Leaves
+// 2 Failed(item0)
+pub record ClUnread:
+  tag: u32
+  payload: u32
+
+// keyframes.rs, row 49
+// 0 Visits
+// 1 Depth
+// 2 Bytes
+pub record ClLimit:
+  tag: u32
+  payload: u32
+
+// lib.rs, row 50
+pub record ClLowerer:
+  authored_choices: u32
+  b: u32
+  window_margin_themes: u32
+  margin_values: u32
+  theme: u32
+  inherited_dials: u32
+  sites: u32
+  origin: u32
+  text_styles: u32
+  types: u32
+  sharing: u32
+  root: u32
+  reveal_view: u32
+  canvas_targets: u32
+  ty_ids: u32
+  slots: u32
+  derives: u32
+  static_data_derives: u32
+  in_early_root_slot_init: u8
+  resources: u32
+  mutations: u32
+  mutation_slots: u32
+  slot_names: u32
+  action_names: u32
+  mutation_names: u32
+  source_params: u32
+  source_secrets: u32
+  actions: u32
+  styles: u32
+  omitted_styles: u32
+  decorations: u32
+  decoration_scopes: u32
+  atoms: u32
+  atom_scopes: u32
+  keyframes: u32
+  fns: u32
+  arm_scopes: u32
+  declaration_arms: u32
+  carried_rows: u32
+  font_stacks: u32
+  declared_fonts: u32
+  font_files: u32
+  fn_budget: u32
+  fixed: u32
+  errors: u32
+  locale: u32
+  sets_locale: u8
+  format: u32
+  texts_used: u32
+  profile: u32
+  control_parts: u32
+  library_buttons: u32
+  part_names: u32
+  library_nodes: u32
+  svg_depth: u32
+  in_dl_group: u8
+  element_children: u8
+  row_depth: u8
+  parent_positioned: u8
+  site_parent: u32
+  site_slot_hosts: u32
+  parent_bounded_column: u8
+  parent_stacks: u8
+  parent_horizontal_flex: u32
+  button_context: u32
+  menu_parent: u32
+  nav_place: u32
+  declared_routes: u32
+  route_entry_var: u32
+  route_arm_name: u32
+  host_transforms: u32
+  inherited_styles: u32
+  components: u32
+  cx: u32
+
+// lib.rs, row 51
+pub record ClDeclaredFont:
+  stack: u32
+  faces: u32
+
+// lib.rs, row 52
+pub record ClFontUse:
+  font: u32
+  italic: u32
+
+// match_view.rs, row 53
+// 0 Resource(index, ok_ty, gate)
+// 1 Mutation(index, ok_ty)
+// 2 TaggedEnum(name)
+// 3 StringEnum
+pub record ClMatchSubject:
+  tag: u32
+  payload: u32
+
+// match_view.rs, row 54
+// 0 Subject
+// 1 MutationOk(item0)
+// 2 ResourceFailure(item0)
+// 3 MutationFailure(item0)
+// 4 EnumField(item0)
+pub record ClArmBindingSource:
+  tag: u32
+  payload: u32
+
+// media.rs, row 55
+// 0 Words(item0)
+// 1 Controls
+// 2 Offset
+// 3 Fraction
+// 4 Rate
+// 5 Nonnegative
+pub record ClLiteral:
+  tag: u32
+  payload: u32
+
+// menu_rows.rs, row 56
+// 0 Popover
+// 1 Section
+pub record ClParent:
+  tag: u32
+  payload: u32
+
+// motion.rs, row 57
+pub record ClMotionSite:
+  span: u32
+  attr: u32
+  component: u32
+  tokens: u32
+
+// native_typed.rs, row 58
+pub record ClDeclaredView:
+  extension: u32
+  props: u32
+  required: u32
+  defaults: u32
+  events: u32
+
+// nodes.rs, row 59
+pub record ClElementStep:
+  id: u32
+  children: u32
+  tag: u32
+  enters: u8
+  positioned: u8
+  button_context: u32
+  menu_parent: u32
+  bounded: u8
+  stacks: u8
+  horizontal_flex: u32
+  nav_place: u32
+  rows: u8
+
+// origin.rs, row 60
+pub record ClCollectionOrigin:
+  state: u32
+  finalize_account: u32
+
+// origin.rs, row 61
+pub record ClOriginState:
+  decl: u32
+  paging: u32
+  writes: u32
+  reads: u32
+  outcomes: u32
+  statuses: u32
+  types: u32
+  entities: u32
+  region: u32
+  pitch: u32
+  drafts: u32
+  sites: u32
+  action: u32
+
+// overflow.rs, row 62
+pub record ClOverflow:
+  item0: u32
+
+// params.rs, row 63
+pub record ClParamToken:
+  token: u32
+  full: u32
+  identity: u32
+  param: u32
+  package: u32
+  root: u32
+
+// params.rs, row 64
+pub record ClShown:
+  names: u32
+  lengths: u32
+
+// params.rs, row 65
+pub record ClFolded:
+  tokens: u32
+  icons: u32
+
+// params.rs, row 66
+pub record ClResolver:
+  folds: u32
+  index: u32
+  by_token: u32
+
+// params/rewrite.rs, row 67
+pub record ClOwned:
+  style: u32
+  name: u32
+  owner_id: u32
+  owner_name: u32
+
+// routes.rs, row 68
+pub record ClDeclaredRoutesMeta:
+  slot: u32
+  back: u32
+  scrolls: u32
+
+// routes.rs, row 69
+// 0 Outside
+// 1 RootChild(item0, item1)
+// 2 TabbedRootChild(item0, item1)
+// 3 PanelChild(item0, item1)
+// 4 InRoot(item0, item1)
+// 5 InRoute(item0)
+pub record ClNavPlace:
+  tag: u32
+  payload: u32
+
+// selection.rs, row 70
+pub record ClSelectionInput:
+  name: u32
+  condition: u32
+  attribute: u32
+
+// selection.rs, row 71
+pub record ClChoice:
+  candidates: u32
+  value: u32
+  inputs: u32
+
+// selection.rs, row 72
+pub record ClPending:
+  key: u64
+  choice: u32
+  scope: u32
+  locals: u32
+  def: u32
+
+// selection.rs, row 73
+pub record ClSelection:
+  key: u64
+  candidates: u32
+  winner: u32
+  guards: u32
+  inputs: u32
+
+// selection.rs, row 74
+pub record ClAttributeArms:
+  key: u64
+  attribute: u32
+  winner: u32
+  leaves: u32
+  condition: u32
+
+// selection.rs, row 75
+pub record ClAuthored:
+  file: u32
+  attrs: u32
+
+// sharing.rs, row 76
+pub record ClSharing:
+  thunks: u32
+  by_inst_span: u32
+  rows: u32
+  active: u32
+  body_depths: u32
+  root_scope: u32
+  arm: u32
+  instance: u32
+  regions: u32
+  parents: u32
+  svg_arm_owners: u32
+  svg_fold: u32
+
+// sharing.rs, row 77
+pub record ClSvgFold:
+  reserved: u32
+
+// sites.rs, row 78
+// 0 None
+// 1 Mapped
+// 2 WithOmissions
+// 3 Admission
+// 4 Verification
+// 5 Selection
+// 6 Publication(omissions)
+pub record ClCaptureSites:
+  tag: u32
+  payload: u32
+
+// sites.rs, row 79
+pub record ClBindingSpans:
+  literal_props: u8
+  props: u32
+  events: u32
+
+// sites.rs, row 80
+pub record ClSites:
+  capture_omissions: u8
+  capture_uses: u8
+  surface_signatures: u32
+  selections: u32
+  selection_program: u32
+  pending: u32
+  attribute_arms: u32
+  arm_program: u32
+  extents: u32
+  instances: u32
+  component_uses: u32
+  regions: u32
+  region_spans: u32
+  region_tags: u32
+  nodes: u32
+  slots: u32
+  derives: u32
+  resources: u32
+  actions: u32
+  timers: u32
+  sequences: u32
+  binding_spans: u32
+  tool_names: u32
+  translations: u32
+  commands: u32
+  writes: u32
+
+// sites.rs, row 81
+pub record ClNodeSite:
+  span: u32
+  end: u32
+  instance: u32
+  component_def: u32
+  parent: u32
+  slot_hosts: u32
+  rows: u32
+  omitted: u32
+  looks: u32
+  button: u32
+  part: u32
+  library: u32
+
+// sites.rs, row 82
+pub record ClButtonSite:
+  native: u8
+  bare_reason: u32
+  migrate: u8
+
+// sites.rs, row 83
+pub record ClDeclared:
+  name: u32
+  span: u32
+  instance: u32
+  component: u32
+
+// sites.rs, row 84
+pub record ClWritten:
+  span: u32
+  name: u32
+
+// sites.rs, row 85
+// 0 Own(item0)
+// 1 Class(item0, item1)
+// 2 Tag
+// 3 State(of, state, span)
+// 4 Folded(base, parts)
+pub record ClOrigin:
+  tag: u32
+  payload: u32
+
+// sounds.rs, row 86
+pub record ClWav:
+  frames: u32
+  rate: u32
+  channels: u8
+
+// states.rs, row 87
+// 0 NativeFocusOutline
+// 1 NativeControl
+// 2 NativeButton
+// 3 ListRow
+pub record ClStateTarget:
+  tag: u32
+  payload: u32
+
+// states.rs, row 88
+pub record ClStateFolded:
+  attrs: u32
+  looks: u32
+  disabled_look: u8
+  class_len: u32
+  base_len: u32
+  pressed: u32
+  early: u32
+  by_class: u32
+  folds: u32
+
+// states.rs, row 89
+pub record ClFold:
+  base: u32
+  parts: u32
+  selection: u32
+
+// surface_signatures.rs, row 90
+// 0 Number
+// 1 String
+// 2 Enum(item0)
+// 3 Bool
+// 4 Unit
+// 5 Option
+// 6 List(item0)
+// 7 Record(item0)
+// 8 NestedRecord
+// 9 NestedList
+// 10 Action
+// 11 Unknown
+pub record ClSurfaceType:
+  tag: u32
+  payload: u32
+
+// tags.rs, row 91
+// 0 Styles(item0)
+// 1 Prop(item0)
+// 2 InvertedBoolProp(item0)
+// 3 Handler(item0)
+// 4 Flex
+// 5 Shorthand
+// 6 Surface
+// 7 MediaMetadata
+// 8 DataTransfer
+pub record ClAttrTarget:
+  tag: u32
+  payload: u32
+
+// tags.rs, row 92
+pub record ClTag:
+  node_type: u32
+  fixed_styles: u32
+  fixed_props: u32
+  positional: u32
+
+// tags.rs, row 93
+// 0 Str
+// 1 Bool
+// 2 Int
+// 3 Float
+pub record ClPropTy:
+  tag: u32
+  payload: u32
+
+// termination.rs, row 94
+// 0 Reply(item0)
+// 1 Mutation(item0)
+// 2 Slot(item0)
+// 3 Snapshot(item0)
+// 4 PersistedState(item0)
+// 5 CarriedState(item0)
+// 6 LateState(item0)
+// 7 Locale(item0)
+// 8 Parameter(item0, item1)
+// 9 Route
+// 10 RouteStack
+// 11 RouteParameter(item0)
+// 12 Query(item0)
+// 13 Clock
+// 14 Geometry
+// 15 SharedFiles
+// 16 Row(item0)
+// 17 AnalysisSnapshotLimit
+// 18 AnalysisCallbackLimit
+// 19 AnalysisIncomplete
+// 20 PlanValue
+pub record ClTermInput:
+  tag: u32
+  payload: u32
+
+// termination.rs, row 95
+// 0 AtMost(item0)
+// 1 FromInput(item0)
+// 2 FromInputs(item0)
+pub record ClBound:
+  tag: u32
+  payload: u32
+
+// termination.rs, row 96
+// 0 Action(item0)
+// 1 Derive(item0)
+// 2 State(item0)
+// 3 Handler(item0, item1)
+// 4 Timer(item0)
+// 5 Sequence(item0)
+// 6 Resource(item0)
+// 7 RenderRegion(item0)
+// 8 RenderNode(item0)
+pub record ClTermSite:
+  tag: u32
+  payload: u32
+
+// termination.rs, row 97
+pub record ClSiteBound:
+  site: u32
+  steps: u32
+  instances: u32
+  assumptions: u32
+  remedies: u32
+  row_remedies: u32
+
+// termination.rs, row 98
+// 0 AdmittedValues
+pub record ClAssumptions:
+  tag: u32
+  payload: u32
+
+// termination.rs, row 99
+pub record ClCheck:
+  plan: u32
+  bounds: u32
+  visits: u32
+  iteration_sites: u32
+  coverage: u32
+
+// termination/code.rs, row 100
+pub record ClFrame:
+  region: u32
+  item: u32
+  index: u32
+  bound: u32
+
+// termination/code.rs, row 101
+pub record ClScope:
+  action: u32
+  frames: u32
+  member: u32
+  previous_cursor: u32
+  code_offset: u32
+
+// termination/code.rs, row 102
+pub record ClEvaluation:
+  value: u32
+  steps: u32
+
+// termination/code.rs, row 103
+pub record ClCached:
+  scopes: u32
+  general: u32
+
+// termination/coverage.rs, row 104
+// 0 Action
+// 1 Derive
+// 2 Binding
+// 3 Region
+// 4 Key
+// 5 Handler
+// 6 Argument
+// 7 Timer
+// 8 Sequence
+// 9 SurfaceArgument
+// 10 RouteGuard
+// 11 State
+// 12 Pages
+// 13 Resource
+pub record ClKind:
+  tag: u32
+  payload: u32
+
+// termination/coverage.rs, row 105
+pub record ClCoverage:
+  expected: u32
+  visited: u32
+
+// termination/coverage.rs, row 106
+pub record ClVisited:
+  bodies: u32
+  counts: u32
+
+// termination/values.rs, row 107
+// 0 Sum
+// 1 Product
+// 2 NumberSum
+// 3 NumberProduct
+// 4 Maximum
+// 5 Minimum
+pub record ClOp:
+  tag: u32
+  payload: u32
+
+// termination/values.rs, row 108
+// 0 List
+// 1 Range
+// 2 Split
+// 3 Flat
+pub record ClRemedy:
+  tag: u32
+  payload: u32
+
+// termination/values.rs, row 109
+pub record ClRemedies:
+  item0: u8
+
+// termination/values.rs, row 110
+// 0 Input(item0)
+// 1 Both(item0, item1)
+pub record ClCause:
+  tag: u32
+  payload: u32
+
+// termination/values.rs, row 111
+pub record ClInputs:
+  causes: u32
+  root: u32
+
+// termination/values.rs, row 112
+pub record ClVisits:
+  reserved: u32
+
+// termination/values.rs, row 113
+pub record ClGraph:
+  terms: u32
+  visits: u32
+  remedies: u32
+  causes: u32
+  leaves: u32
+  work: u32
+
+// termination/values.rs, row 114
+// 0 Typed(item0)
+// 1 List(item0)
+// 2 EmptyItem
+// 3 Absent
+// 4 Option(item0)
+// 5 Record(item0, item1)
+// 6 Number
+// 7 Nonnegative
+// 8 Text
+// 9 Other
+// 10 Unknown
+pub record ClForm:
+  tag: u32
+  payload: u32
+
+// termination/values.rs, row 115
+// 0 Number(item0)
+// 1 Text(item0)
+// 2 Other
+pub record ClTermValueLiteral:
+  tag: u32
+  payload: u32
+
+// termination/values.rs, row 116
+pub record ClValue:
+  size: u32
+  form: u32
+  input: u32
+  literal: u32
+
+// theme.rs, row 117
+pub record ClThemeEntry:
+  inherited: u8
+  name: u32
+  role: u32
+  value: u32
+  slices: u32
+  kind: u32
+  span: u32
+
+// theme.rs, row 118
+// 0 File(item0)
+// 1 Inline(item0)
+pub record ClThemeOrigin:
+  tag: u32
+  payload: u32
+
+// theme.rs, row 119
+pub record ClProfiled:
+  name: u32
+  value: u32
+
+// theme/bind.rs, row 120
+pub record ClLowering:
+  l: u32
+  synthetic: u32
+  retention: u32
+
+// theme/retained.rs, row 121
+pub record ClDesignScan:
+  declared: u32
+  views: u32
+  carried_rows: u32
+  read: u32
+  rows: u32
+
+// theme/rows.rs, row 122
+pub record ClLeft:
+  words: u32
+  roles: u32
+  computed: u8
+
+// theme/rows.rs, row 123
+pub record ClRow:
+  attr: u32
+  places: u32
+  fonts: u32
+  computed: u32
+  within: u32
+
+// theme/rows.rs, row 124
+pub record ClTyping:
+  scope: u32
+  shapes: u32
+
+// theme/rows.rs, row 125
+pub record ClFonts:
+  attrs: u32
+  children: u8
+  declared: u32
+
+// theme/rows.rs, row 126
+pub record ClDesignDeclared:
+  fonts: u32
+  files: u32
+
+// theme/rows.rs, row 127
+pub record ClPlace:
+  row: u32
+  at: u32
+  literal: u32
+  element: u32
+  order: u32
+  index: u32
+
+// theme/rows.rs, row 128
+pub record ClDesignSaid:
+  attr: u32
+  fonts: u32
+  computed: u32
+  within: u32
+  element: u32
+  order: u32
+  index: u32
+
+// theme/rows.rs, row 129
+pub record ClBroken:
+  row: u32
+  error: u32
+
+// theme/scan.rs, row 130
+pub record ClSynthetic:
+  expr: u32
+  span: u32
+  strict: u8
+
+// theme/scan.rs, row 131
+pub record ClScanSaid:
+  synthetic: u32
+  computed: u8
+  computed_measure: u8
+  words: u32
+  folded: u32
+
+// theme/scan.rs, row 132
+pub record ClRead:
+  literals: u32
+  computed: u8
+  computed_measure: u8
+  folded: u32
+  rows: u32
+  left: u32
+
+// values/prop_syntax.rs, row 133
+// 0 Value
+// 1 Atoms
+// 2 ImageHint(item0)
+// 3 Words(item0, item1)
+// 4 AriaWords(item0, item1)
+// 5 GlassGroup
+// 6 IntersectMargin
+// 7 Symbol
+// 8 Material
+// 9 Role
+// 10 Target
+// 11 StatusBarStyle
+// 12 Detent
+// 13 ParagraphDirs
+// 14 SplitWidth
+// 15 Integer
+// 16 AriaBool
+// 17 Media(item0)
+pub record ClPropSyntax:
+  tag: u32
+  payload: u32
+
+// values/style_syntax.rs, row 134
+// 0 Value
+// 1 Shorthand
+// 2 Sides
+// 3 FontFamily
+// 4 Motion
+// 5 Grid
+// 6 IntrinsicHeight
+// 7 ContentVisibility
+// 8 ModePins
+// 9 PortableKeywords
+// 10 EnumKeywords
+pub record ClStyleSyntax:
+  tag: u32
+  payload: u32
+
+// var_tokens.rs, row 135
+pub record ClTokens:
+  names: u32
+  designed: u8
+  parsed: u8
+
+// var_tokens.rs, row 136
+pub record ClRewritten:
+  refused: u32
+  fallbacks: u32
+
+// var_tokens.rs, row 137
+pub record ClNoted:
+  design: u32
+  packages: u32
+  theme: u32
+  tokens: u32
+
+// var_tokens.rs, row 138
+pub record ClFileTokens:
+  file: u32
+  tokens: u32
+  own: u32
+  carried_rows: u32
+
+// vocab.rs, row 139
+pub record ClCompileAttr:
+  name: u32
+  accepts: u32
+  only: u32
+  note: u32
+
+// vocab.rs, row 140
+pub record ClStyleHost:
+  host: u32
+  on: u32
+  none: u8
+  why: u32
+
+// warnings/own_list.rs, row 141
+pub record ClOwn:
+  fns: u32
+  walked: u32
+  shapes: u32
+  declared: u32
+  seen: u32
+  out_id: u32
+
+// warnings/roles.rs, row 142
+pub record ClControlled:
+  ids: u32
+  exprs: u32
+
+// warnings/text_styles.rs, row 143
+pub record ClTextStyle:
+  native: u32
+  font: u32
+  layout: u32
+  parent_horizontal_flex: u32

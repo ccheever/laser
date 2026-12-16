@@ -228,3 +228,12 @@ source and four public messages. Seven tests passed. A reduced pass
 matched 1,024 messages and 1,024 tables. The same inspector still
 owns the original Plans, Checks and map callbacks. A read-only snapshot
 of these inputs would eliminate the temporary flag vector.
+
+[observed] Advice now calls the lower group's own K implementation of
+warning rank. The emitted byte ranges are validated before the old
+stable order consumes them. The selected sources under vendor/contract
+are unchanged. The runner compares the base files byte for byte with
+the newest local snapshot. It selected 007. The check matched 32
+rank fixtures and 1,024 generated ID and message pairs. The bridge
+still copies UTF-8 into a batch. Batches split on row boundaries at
+the binding limit. This is not a measured optimization.

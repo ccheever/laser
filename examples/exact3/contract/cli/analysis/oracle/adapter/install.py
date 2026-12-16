@@ -151,6 +151,8 @@ for name in ['termination','collection','build_advice','lowered']:
     if name=='collection':
         s=s[:s.index('/// Compile `path`')]+(here/'collection.rs').read_text()
     if name=='build_advice':
+        if not skip_probes:
+            s=replace(s,'surface, warning_rank, CompileError','surface, CompileError')
         s=insert(s,'pub(crate) fn compile_in(', '/// Surface findings for a complete', (here/'advice.rs').read_text())
         s=insert(s,'/// Surface findings for a complete','fn surface_advice(', (here/'standalone.rs').read_text())
         s=insert(s,'/// Non-blocking advice for resource','fn clock_advice(', '')
