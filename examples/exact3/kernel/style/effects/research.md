@@ -94,3 +94,13 @@ picker. K now owns which grammar calls require a link and when each
 link is published. A Mutex protects the bytes across host calls.
 Repeated publication, independent slots, native and web admission,
 invalid slot and short state run in the focused K replay.
+
+[observed] The staged layer parser matches 3,456 stock records, including
+the order of color requests on failures. K stores accepted shadows in
+ten-word rows, shares identical colors through the common table and
+uses tag 8 for an absent color. On a fourth palette entry K continues
+resolving all words while retaining only the first three colors. The
+short-output test retries two transparent layers with one color slot.
+The first grouped edit parameter only made the first slice writable.
+Spelling edit on each slice eliminated LSR0105. The 149 tests passed
+on the three native and interpreter arms after that correction.

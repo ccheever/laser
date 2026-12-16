@@ -8,6 +8,9 @@ def tests():
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
     text=(here/'replay.lsrk').read_text()
     text+='\n'+(here/'links.lsrk').read_text()
+    text+='\n'+(here/'layers.lsrk').read_text()
+    marker='if not ks_fx_check_paint'
+    text=text.replace(marker, 'if not ks_fx_check_layers(kind: m-10,s:,r: body.tail(a+b).take(c),w:): return false\n\t\t\t'+marker)
     for i in range(0,len(vectors),24):
         raw=b''.join(vectors[i:i+24])
         word=''.join('\\x%02x'%c for c in raw)
@@ -24,7 +27,7 @@ def code():
     body+=runpy.run_path(str(root/"shapes/oracle/provider.py"))["providers"](source)
     from schema import provider as schema
     body+=schema()+runpy.run_path(str(here/"provider.py"))["providers"](source)
-    body+=source(['environment/cells']+['svg/'+p[:-5] for p in (root/'svg/SOURCES.txt').read_text().splitlines()])
+    body+=source(['shared/color','shared/linked/shadows','environment/cells']+['svg/'+p[:-5] for p in (root/'svg/SOURCES.txt').read_text().splitlines()])
     main=source(["effects/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
     return focus(body+main,main,tests())
 

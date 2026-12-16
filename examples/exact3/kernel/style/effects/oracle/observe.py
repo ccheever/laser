@@ -20,7 +20,17 @@ def install(root,integrated):
     # The observer returns the unmodified option and is off otherwise.
     import re
     pattern=r'ColorValue::parse_light_dark\((\w+)\)\s*\.or_else\(\|\| Color::parse\(\1\).map\(ColorValue::Fixed\)\)'
-    for name in (['fx'] if integrated else ['shadow','stroke','symbols']):
+    if integrated:
+        p=path/'fx.rs'
+        text=p.read_text()
+        marker='Color::parse(word).map(ColorValue::Fixed)\n                };'
+        assert text.count(marker)==1
+        p.write_text(text.replace(marker,marker+'''
+                if v.payload==2 || reply.is_some() {
+                    reply=super::fx_observe(word,reply);
+                }'''))
+        return
+    for name in ['shadow','stroke','symbols']:
         p=path/(name+'.rs')
         text,count=re.subn(pattern,r'super::fx_observe(\1,\g<0>)',p.read_text())
         assert count==(2 if name=='shadow' else 1),name

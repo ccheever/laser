@@ -93,33 +93,65 @@ pub fn backdrop_css(v: &BackdropFilter) -> String {
     render(|d| k::ks_fx_backdrop_css(&op, d).unwrap())
 }
 pub type Row = ([u32; 5], Option<ColorValue>);
+pub fn pack(value: Option<ColorValue>) -> k::KsPackedColor {
+    use ColorValue::*;
+    let (tag, bits) = match value {
+        None => (7, 0),
+        Some(Fixed(c)) => (0, u64::from(c.0)),
+        Some(LightDark(a, b)) => (1, u64::from(a.0) | (u64::from(b.0) << 32)),
+        Some(Role(id)) => (2, id.into()),
+        Some(Platform(id)) => (3, id.into()),
+        Some(Wide(id)) => (4, id.into()),
+        Some(Moving([a, b, c], d)) => (5, a as u16 as u64 | ((b as u16 as u64) << 16)
+            | ((c as u16 as u64) << 32) | (u64::from(d) << 48)),
+        Some(Profiled(id)) => (6, id.into()),
+    };
+    k::KsPackedColor { tag, bits }
+}
+
+pub fn unpack(c: k::KsPackedColor) -> Option<ColorValue> {
+    use ColorValue::*;
+    let v = c.bits;
+    Some(match c.tag {
+        0 => Fixed(Color(v as u32)),
+        1 => LightDark(Color(v as u32), Color((v >> 32) as u32)),
+        2 => Role(v as u8),
+        3 => Platform(v as u16),
+        4 => Wide(v as u16),
+        5 => Moving([v as i16, (v >> 16) as i16, (v >> 32) as i16], (v >> 48) as u8),
+        6 => Profiled(v as u16),
+        8 => return None,
+        _ => unreachable!(),
+    })
+}
+
 pub fn paint(kind: u32, s: &str) -> Result<Vec<Row>, &'static str> {
-    let mut rows = Vec::new();
-    let mut state = [0; 14];
-    let mut event = 0;
-    let mut color = None;
+    let (mut state, mut rows, mut tags, mut bits) = ([0; 18], [0; 80], [0; 8], [0; 8]);
+    let mut reply = None;
+    let mut start = true;
     loop {
-        event = match k::ks_fx_paint(kind, s.as_bytes(), event, &mut state).unwrap() {
-            0 => return Ok(rows),
-            1 => {
+        let v = k::ks_fx_layers(kind, s.as_bytes(), start, pack(reply),
+                               &mut state, &mut rows, &mut tags, &mut bits).unwrap();
+        if v.tag != u32::MAX {
+            assert_ne!(v.tag, 0);
+            return Ok((0..v.bits as u32).map(|i| {
+                let mut data = [0; 5];
+                let c = k::ks_fx_layer(v, &rows, i, &mut data).unwrap();
+                (data, unpack(c))
+            }).collect());
+        }
+        start = false;
+        match v.payload {
+            1 | 2 => {
                 let word = &s[state[11] as usize..state[12] as usize];
-                color = ColorValue::parse_light_dark(word)
-                    .or_else(|| Color::parse(word).map(ColorValue::Fixed));
-                if color.is_none() {
-                    2
+                reply = if v.payload == 1 {
+                    ColorValue::parse_light_dark(word)
                 } else {
-                    if kind == 4 {
-                        rows.push(([0; 5], color.take()))
-                    }
-                    1
-                }
-            }
-            2 => {
-                rows.push((state[6..11].try_into().unwrap(), color.take()));
-                3
+                    Color::parse(word).map(ColorValue::Fixed)
+                };
             }
             code => return Err(PAINT[code as usize]),
-        };
+        }
     }
 }
 pub fn stroke(s: &str) -> Result<(f32, Option<ColorValue>), &'static str> {

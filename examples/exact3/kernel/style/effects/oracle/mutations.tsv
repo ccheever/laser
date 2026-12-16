@@ -64,3 +64,11 @@ linkWrite	state[0]=state[0]|bit	state[0]=bit
 axisDefault	zBits: 0x3f800000	zBits: 0
 plane	return x!=0.0 or y!=0.0	return x!=0.0 and y!=0.0
 none	return filter.count==0	return filter.count!=0
+boxTag	tag: 19,payload: boxes.first	tag: 21,payload: boxes.first
+paletteTag	tag: 27,payload: palette.first	tag: 19,payload: palette.first
+glyphNone	var glyph=KS_FX_ABSENT	var glyph: u32=0
+strokeTag	tag: 29,payload: 0	tag: 27,payload: 0
+legacyRetry	state[15]=2	state[15]=0
+layerColor	rows[at+9]=as_u32(color.bits>>32)	rows[at+9]=0
+layerSpan	rows[at+5]=state[11]	rows[at+5]=state[12]
+layerCount	if n>=rows.len/10	if n>rows.len/10

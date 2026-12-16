@@ -67,3 +67,16 @@ Recompute SEAMS.tsv from the updated ledgers, including the seven
 effects rows whose actual wc -l sizes are one smaller apiece. The
 group check will join production through oracle/check.py and run its
 own overlay. No new shared records required.
+
+## Staged lists
+
+Use ks_fx_layers when the color registry is available. Provide 18
+scratch words, 10 words per row and parallel tag and u64 payload
+slices with one slot per distinct color. Pass start once. Tag
+0xffffffff requests the scheme-aware color reader with payload 1
+or the legacy reader with 2. Supply KsPackedColor tag 7 on failure.
+A larger payload is a terminal refusal. On short storage (21) discard
+the unpublished prefix and restart. Keep rows and colors live until
+the final read. Success returns row tag 19, 21, 27 or 29 for box,
+glyph, palette or width with the count in bits. ks_fx_layer projects
+a row, using 8 for absent color and 7 for bad index.
