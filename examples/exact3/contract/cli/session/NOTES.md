@@ -29,6 +29,17 @@ the Debug projection of Types, readout of LowerCapture and the backing
 objects still live in Rust. A mutable public Option cannot be rebased to
 the short arena without a return hook.
 
+For cache.rs the 2048-slot table must pair its upper 1024 slots with
+the active FileLoad on every call. Two loads can overlap, keep different
+evictions and survive SessionCache.clear(). A single persistent upper
+half yields the wrong File and can unwrap an empty slot. See oracle/loads.rs.
+The adapter lends just the selected live and private spill handles to
+cli_cache_apply. Please supply a persistent arena loan across ABI calls,
+a separate per-load spill arena, plus retain, clone, remap and release
+hooks for File, FileRefSummary, Design and Arc<str>. The numeric handles
+in CliCacheValue cannot yet own these objects. On this boundary reserving
+the arena for every transfer adds work even on hits.
+
 ## Call interface
 
 Read the modules in `order`. Hoist imports once when joining groups,

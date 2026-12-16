@@ -256,3 +256,45 @@ pub fn test_cli_shared_driver() -> bool:
 	if cli_driver_warnings(turn:, ranks: ranks.as_slice(), syntax_errors: false, edit order: order.as_mut_slice())!=3: return false
 	if order[0]!=1 or order[1]!=2 or order[2]!=0: return false
 	return cli_driver_warnings(turn:, ranks: ranks.as_slice(), syntax_errors: true, edit order: order.as_mut_slice())==0
+
+pub fn test_cli_file_load_detach() -> bool:
+	var stats: FixedArray[u64,7]=fixed_new()
+	var table: FixedArray[u64,21]=fixed_new()
+	var pool: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,4]=fixed_new()
+	var saved: FixedArray[u64,8]=fixed_new()
+	var names: FixedArray[u8,32]=fixed_new()
+	var short: FixedArray[u8,1]=fixed_new()
+	var load=cli_cache_start(stats.as_slice())
+	if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: short.as_mut_slice(), path: b"a/", src: b"1", limit: 1)!=CLI_PATH_GROW: return false
+	for i in 0..<2:
+		let pair=b"a/b/"
+		let path=pair.tail(i*2).take(2)
+		if i==1:
+			load=cli_cache_start(stats.as_slice())
+		if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path:, src: b"1", limit: 1)!=CLI_SESSION_NONE: return false
+		let action=cli_file_publish(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), pool: pool.as_slice(), ends: ends.as_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), limit: 1, promote: CLI_SESSION_NONE, clean: true)
+		if action!=i*8192: return false
+	if saved[0]!=1 or saved[1]!=2 or table[1]!=0 or not names.as_slice().eq_at(0,b"a/"): return false
+	if not cli_session_cache_clear(edit table: table.as_mut_slice()): return false
+	if cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"a", src: b"2", limit: 1)!=CLI_SESSION_NONE: return false
+	if cli_file_publish(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), pool: pool.as_slice(), ends: ends.as_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), limit: 1, promote: CLI_SESSION_NONE, clean: false)!=CLI_SESSION_NONE: return false
+	let again=cli_file_probe_at(edit stats: stats.as_mut_slice(), edit table: table.as_mut_slice(), edit load:, edit pool: pool.as_mut_slice(), edit ends: ends.as_mut_slice(), edit saved: saved.as_mut_slice(), edit names: names.as_mut_slice(), path: b"a", src: b"1", limit: 1)
+	return again==16785408 and saved[2]==4294967296 and stats[0]==1 and stats[1]==3 and stats[6]==3
+
+pub fn test_cli_artifact_loans() -> bool:
+	var owner=cli_owner_new()
+	if owner.files!=0 or owner.designs!=1 or owner.data!=2 or owner.stats!=3: return false
+	if cli_lease_reserve(files: true)!=2048 or cli_lease_clear(files: false)!=1024: return false
+	var movement=CliResult(status: 1, value: 29, progress: 0, remaining: 1023)
+	var r=cli_lease_apply(edit owner:, movement:, files: true, fresh: false, tick: 7)
+	if r.status!=1 or r.value!=1 or r.progress!=1 or r.remaining!=0 or owner.tick!=7: return false
+	r=cli_lease_apply(edit owner:, movement:, files: true, fresh: true, tick: 8)
+	if r.status!=1 or r.value!=2 or r.remaining!=0: return false
+	movement.status=2
+	r=cli_lease_apply(edit owner:, movement:, files: true, fresh: false, tick: 9)
+	if r.status!=2 or r.value!=1 or r.remaining!=CLI_SESSION_NONE: return false
+	if cli_lease_apply(edit owner:, movement:, files: false, fresh: true, tick: 10).status!=3: return false
+	movement.status=0
+	r=cli_lease_apply(edit owner:, movement:, files: false, fresh: true, tick: 11)
+	return r.status==0 and r.value==2 and r.progress==CLI_SESSION_NONE and owner.tick==11

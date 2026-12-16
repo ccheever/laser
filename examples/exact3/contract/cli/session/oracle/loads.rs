@@ -23,7 +23,11 @@ fn main() {
             let actual = port.parse_unit(&mut $k, &path, src, id).ok().unwrap();
             let a = rust.stats();
             let b = port.stats();
-            let same = expected.0 == actual.0;
+            let same = expected.0 == actual.0
+                && expected.1.bound == actual.1.bound
+                && expected.1.members_bound == actual.1.members_bound
+                && expected.1.called == actual.1.called
+                && expected.1.sources == actual.1.sources;
             let counts = (a.file_hits, a.file_misses) == (b.file_hits, b.file_misses);
             if !same || !counts {
                 eprintln!("{case} step {steps} file {id}: same unit {same}, Rust {a:?}, K {b:?}");
@@ -37,13 +41,28 @@ fn main() {
     }
     let (mut ra, mut ka) = (rust.file_load(), port.file_load());
     match case.as_str() {
-        "wrong" => read!(ra, ka, 5000),
+        "clear" | "switch" | "wrong" => read!(ra, ka, 5000),
         "panic" => read!(ra, ka, 1023),
         _ => unreachable!(),
     }
     let (mut rb, mut kb) = (rust.file_load(), port.file_load());
     read!(rb, kb, 5001);
+    if case == "clear" {
+        rust.clear();
+        port.clear();
+    }
     read!(ra, ka, 0);
+    if case == "clear" || case == "switch" {
+        read!(rb, kb, 1);
+        read!(ra, ka, 2);
+        read!(rb, kb, 3);
+        for i in 0..64 {
+            read!(ra, ka, 7000 + i);
+            read!(rb, kb, 8000 + i);
+            read!(ra, ka, 4 + 2 * i);
+            read!(rb, kb, 5 + 2 * i);
+        }
+    }
     if case == "wrong" {
         read!(ra, ka, 1);
     }

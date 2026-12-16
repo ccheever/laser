@@ -1,8 +1,14 @@
 cache.rs cli_cache_acquire 1
 cache.rs cli_cache_start 2
 cache.rs cli_cache_transfer 3
+cache.rs cli_file_complete 1
+cache.rs cli_file_probe 1
+cache.rs cli_lease_apply 1
+cache.rs cli_lease_clear 1
+cache.rs cli_lease_reserve 1
+cache.rs cli_owner_new 1
 cache.rs cli_session_cache_clear 1
-cache.rs cli_session_cache_complete 2
+cache.rs cli_session_cache_complete 1
 cache.rs cli_session_cache_parse_design 1
 cache.rs cli_session_cache_reset_stats 1
 cache.rs cli_session_cache_stats 1

@@ -203,6 +203,7 @@ def check():
             if before in saved: peer.write_text(saved)
 
     if modes!=['--k-only']:
+        loads.compare(root,work,rust,compile_rs,run,report)
         bypass.probe(root,work,compile_rs,run,report)
         compile_rs('generated','-L','.','-lstatic=session')
         summary=run(2,'generated',['./generated'])

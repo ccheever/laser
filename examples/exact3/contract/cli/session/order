@@ -4,6 +4,8 @@ observe
 cache
 cache_paths
 cache_loan
+file_load
+leases
 cx
 session
 retained

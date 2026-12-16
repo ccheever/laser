@@ -21,6 +21,6 @@ def prepare(root, work, rust, compile_rs):
 
 def compare(root,work,rust,compile_rs,run,report):
     prepare(root,work,rust,compile_rs)
-    for name in ('wrong','panic'):
+    for name in ('wrong','panic','clear','switch'):
         output=run(2,'load_'+name,['./loads',name])
         report['rungs']['2'][-1]['matching_reads']=int(output.split()[1])
