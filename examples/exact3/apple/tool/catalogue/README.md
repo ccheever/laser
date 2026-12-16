@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,517 Rust reference and probe lines, 1,892 Rust adapter lines and 4,713 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,567 Rust reference and probe lines, 1,995 Rust adapter lines and 4,962 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -268,3 +268,9 @@ The home section of the root audit removes and replaces the ancestor and freezin
 AtDirWatch holds the platform, queue descriptor and close cursor. AtWatchedDir and AtWatchedSymlink contain the observed identity and the indices of borrowed OS path buffers. The adapter lends filesystem and event results. K chooses whether to open a queue, register or skip a repeated path, close a failed descriptor, retry an interrupted poll and mark a matching token. Directory changes stay recorded even after restoration of the original inode. K checks directories before symlinks. A symlink requires both its own identity and the exact Unix components of its target.
 
 The watch reference compiles the three conditional branches of the pinned implementation with deterministic filesystem and syscall responses. Linux and fallback results are simulations. The separate watch overlay runs the original swap test against live Darwin calls, including cleanup of descriptors.
+
+## Loading a catalogue
+
+at_catalogue_load_step first asks at_catalogue_batch for the ordered arguments and the two sorted, deduplicated input sets. The input provider resolves the selected SDK, packages and targets once. The loader then requests each archive path and at_catalogue_key in recipe order. at_catalogue_entries_digest frames the version and all resulting keys, including duplicates. at_catalogue_label supplies the platform, SDK, resource and output paths.
+
+The root audit exercises the unchanged four- and 32-recipe SDK read-count test. Its linked binary is built with the Rust workspace pin. Set AT_CATALOGUE_DEVICE_TOOLCHAIN to an installed Rust toolchain with the iOS device libraries if the workspace pin lacks that target. In the probe run the harness records the pinned K and Rust results first, then compares both with the alternate runtime. The saved select-check.json reports the two versions explicitly. This machine used stable 1.99.1 for device library lookup only. A failure under the original toolchain remains a failure.

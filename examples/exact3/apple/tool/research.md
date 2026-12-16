@@ -643,3 +643,7 @@ Copying the configuration bytes alone would change relative paths and silently s
 ### Watch events and metadata
 
 Changing a directory's contents alone does not invalidate the watch. Its own move or removal does. The captured traces exercise kqueue, inotify and the metadata fallback. The inotify mask admits bits 10, 11 and 15. A short or failed metadata response is treated as a change. Symlink verification reads the target even when lstat fails, as both operands of the Rust match are evaluated. A failed Darwin registration closes that directory immediately and preserves the first OS error while the queue remains owned by the job.
+
+### Selection order and catalogue identity
+
+Catalogue membership and digest order have different semantics. Package names and targets are two ordered sets. The versioned SHA-256 stream retains the original command order and every duplicate. The joined adapter reuses the catalogue_inputs batch and key providers. The replay uses a deterministic input provider and the original load_recipes, frame, names and directory bodies. The size boundary test projects the production arithmetic over scalar lengths. Short versions of the same function bound the frame arena to one or 26 bytes, or the hash destination to 31. This exercises both allocation refusals and a failed hash without exhausting the machine.

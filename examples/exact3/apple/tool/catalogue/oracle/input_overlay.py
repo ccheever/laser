@@ -16,6 +16,7 @@ import tier_overlay
 import compile_overlay
 import wrapper_overlay
 import resident_overlay
+import select_overlay
 import watch_overlay
 import home_overlay
 import chain_overlay
@@ -26,6 +27,7 @@ entries = {
     **compile_overlay.entries,
     **wrapper_overlay.entries,
     **resident_overlay.entries,
+    **select_overlay.entries,
     **watch_overlay.entries,
     **home_overlay.entries,
     **chain_overlay.entries,
@@ -70,6 +72,14 @@ def install(tool, kinds, adapters, probes=False):
         target=build/"catalogue.rs"
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=watch_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if set(kinds).intersection(select_overlay.entries):
+        assert set(select_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=select_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+        target=build/"catalogue_inputs.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=select_overlay.keys(target.read_text(),probes)
     if "resident" in kinds:
         assert {"wrapper","configuration","fresh"} <= set(kinds)
         target=build/"catalogue.rs"
@@ -79,12 +89,12 @@ def install(tool, kinds, adapters, probes=False):
         target=build/"catalogue.rs"
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=wrapper_overlay.install(changed.get(target,target.read_text()),adapters,probes)
-    if set(kinds).intersection(compile_overlay.entries) or set(kinds).intersection(wrapper_overlay.entries):
+    if "select" in kinds or set(kinds).intersection(compile_overlay.entries) or set(kinds).intersection(wrapper_overlay.entries):
         target=build/"catalogue.rs"
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=compile_overlay.install(changed.get(target,target.read_text()),adapters,probes)
     for kind in kinds:
-        if kind in tier_overlay.entries or kind in compile_overlay.entries or kind in wrapper_overlay.entries or kind in chain_overlay.entries or kind in home_overlay.entries or kind in watch_overlay.entries or kind in resident_overlay.entries or kind in read_overlay.entries:
+        if kind in tier_overlay.entries or kind in compile_overlay.entries or kind in wrapper_overlay.entries or kind in chain_overlay.entries or kind in home_overlay.entries or kind in watch_overlay.entries or kind in select_overlay.entries or kind in resident_overlay.entries or kind in read_overlay.entries:
             continue
         target = build / ("catalogue_audit.rs" if kind in ("plan", "audit", "rule", "record", "normalize", "visit", "read") else "catalogue.rs")
         assert target.read_bytes() == (original / target.name).read_bytes()
@@ -226,6 +236,25 @@ def check(folder, kinds, adapters, info=None, *, probes=True):
     records = [json.loads(line) for line in output.stdout.splitlines()]
     binary, = [r["executable"] for r in records if r.get("executable") and r["profile"]["test"]]
     results = {}
+    device = {}
+    if "select" in kinds:
+        # The linked test binary stays on the workspace compiler. The
+        # test asks rustc to locate device libraries at run time.
+        device["binary_compiler"]=subprocess.check_output(["rustc","--version"],cwd=overlay.tool,env=env,text=True).strip()
+        toolchain=env.get("AT_CATALOGUE_DEVICE_TOOLCHAIN")
+        runtime={**env,"RUSTUP_TOOLCHAIN":toolchain} if toolchain else env
+        device["runtime_compiler"]=subprocess.check_output(["rustc","--version"],cwd=overlay.tool,env=runtime,text=True).strip()
+        if toolchain and probes:
+            for suffix, switches in [("k",{}),("stock",{"AT_RETURN_RUST_load_recipes":"1"})]:
+                child=subprocess.run([binary,"--test-threads=1","--ignored",select_overlay.case],cwd=overlay.tool,
+                                     env={**env,**switches},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+                (folder/("device-pin-"+suffix+".log")).write_text(child.stdout)
+                device[suffix+"_exit"]=child.returncode
+                if child.returncode:
+                    assert child.returncode==101 and "read Rust libraries for aarch64-apple-ios" in child.stdout and "No such file or directory" in child.stdout, child.stdout[-1400:]
+                    device[suffix+"_error"]=next(x for x in child.stdout.splitlines() if "read Rust libraries for" in x)
+            assert device["k_exit"]==device["stock_exit"]
+
     for kind in kinds:
         name, test, case = entries[kind]
         original = Path(os.environ["RUST_TREE"]) / "apple/tool/src/build" / test
@@ -234,7 +263,10 @@ def check(folder, kinds, adapters, info=None, *, probes=True):
             switches = dict(faults)
             if fallback:
                 switches["AT_RETURN_RUST_" + name] = "1"
-            proc = subprocess.run([binary, "--test-threads=1", case], cwd=overlay.tool, env={**env, **switches},
+            if kind=="select" and toolchain:
+                switches["RUSTUP_TOOLCHAIN"]=toolchain
+            opts = ["--ignored"] if kind=="select" else []
+            proc = subprocess.run([binary, "--test-threads=1", *opts, case], cwd=overlay.tool, env={**env, **switches},
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             (folder / (label + ".log")).write_text(proc.stdout)
             if not faults or fallback:
@@ -273,6 +305,7 @@ def check(folder, kinds, adapters, info=None, *, probes=True):
                                       sha256=results["compile_archive"]["sha256"])
     compiler_guard.verify(pin)
     stats = dict(**pin, graph=info["joined"]["sha256"], results=results)
+    if device: stats["device_runtime"]=device
     if not probes:
         source = (overlay.tool / "src/build/catalogue_audit.rs").read_bytes()
         assert b"at_stock_" not in source and b"at_audit_plan(" in source

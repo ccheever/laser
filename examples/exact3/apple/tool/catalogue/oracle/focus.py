@@ -13,6 +13,16 @@ import native_report
 
 
 def focused(unit):
+    if unit=="select.lsrk":
+        import select_tests
+        from projections import selected
+        return replay(list(select_tests.cases()),[
+            select_tests.providers(),
+            re.sub(r"^(?:  )+",lambda m: "\t"*(len(m[0])//2),Path("../vendor/base/digest.lsrk").read_text(),flags=re.M),
+            Path("../vendor/base/radix.lsrk").read_text(),
+            selected(Path("arguments.lsrk").read_text(),"at_cat_valid"),
+            selected(Path("dependency_path.lsrk").read_text(),"at_audit_path_emit"),
+            Path(unit).read_text()])
     if unit=="watch.lsrk":
         import watch_tests
         from projections import selected

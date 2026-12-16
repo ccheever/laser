@@ -88,3 +88,4 @@ catalogue/home.lsrk	33	0	1	The temporary snapshot slot is not used in the home m
 catalogue/home.lsrk	33	0	1	The directory watch slot is unused by the home mode.
 catalogue/home.lsrk	33	0	1	The configuration slot is unused by the home mode.
 catalogue/home.lsrk	34	0	1	Both ancestor tokens mark the presence of a pinned path. The actual path is supplied separately.
+catalogue/select.lsrk	43	32	33	The SHA-256 primitive writes exactly 32 bytes and the hex encoder reads just those 32. The unused extra scratch byte never escapes.

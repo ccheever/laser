@@ -1,0 +1,80 @@
+// Drive Catalogue::load_recipes using the input group's batch selection.
+// Requests 1 select both sets, 2 load inputs, 3 resolve archive,
+// 4 request archive key, 5 digest ordered keys, 6 return catalogue.
+// Failed input loads, archive paths and keys propagate at the boundary.
+// The first missing flag (7 package, 8 target) precedes all input I/O.
+@export_abi
+pub fn at_catalogue_load_step(phase, selection, count: u32, edit index: Slice[u32]) -> u32:
+	facets no_gc
+	if index.len==0: return 0
+	if phase==0:
+		index[0]=0
+		return 1
+	if phase==1:
+		if selection==1 or selection==2: return 6+selection
+		if selection!=0: return 0
+		return 2
+	if phase==3:
+		if index[0]>=count: return 0
+		return 4
+	if phase==5: return 6
+	if phase==4:
+		if index[0]>=count: return 0
+		index[0]+=1
+	else if phase!=2: return 0
+	if index[0]==count: return 5
+	return 3
+
+// Hash the version and the ordered key strings using the shared input
+// framing routine. Duplicate keys remain distinct frames.
+@export_abi
+pub fn at_catalogue_entries_digest(keys: Slice[u8], cuts: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not at_cat_valid(args: keys, cuts:): return 0
+	if dst.len<64: return -64
+	let version=b"apple-catalogue-v1"
+	let size=as_u64(version.len)+as_u64(keys.len)+8*as_u64(cuts.len)
+	if size>4294967295: return 0
+	var stream: Arena[u8]=arena_new(as_u32(size))
+	if not at_catalogue_frame(edit stream:, data: version): return 0
+	for i in 1..<cuts.len:
+		let key=keys.tail(cuts[i-1]).take(cuts[i]-cuts[i-1])
+		if not at_catalogue_frame(edit stream:, data: key): return 0
+	var hash: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: stream.as_slice(), edit dst: hash.as_mut_slice())!=32: return 0
+	for i in 0..<32:
+		dst[i*2]=base_hex_digit(n: as_u32(hash[i])>>4, upper: false)
+		dst[i*2+1]=base_hex_digit(n: as_u32(hash[i])&15, upper: false)
+	return 64
+
+// Roles 1 platform, 2 SDK, 3 hourly resource, 4 build scratch,
+// 5 publication, 6 and 7 first missing recipe field.
+@export_abi
+pub fn at_catalogue_label(role: u32, simulator: bool, root, key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if role==6: return at_audit_path_emit(a: b"archive recipe lacks its package", b: b"", c: b"", d: b"", edit dst:)
+	if role==7: return at_audit_path_emit(a: b"archive recipe lacks its target", b: b"", c: b"", d: b"", edit dst:)
+	if role==2:
+		if simulator: return at_audit_path_emit(a: b"iphonesimulator", b: b"", c: b"", d: b"", edit dst:)
+		return at_audit_path_emit(a: b"iphoneos", b: b"", c: b"", d: b"", edit dst:)
+	if simulator: return at_load_platform(role:, root:, key:, platform: b"simulator", edit dst:)
+	return at_load_platform(role:, root:, key:, platform: b"device", edit dst:)
+
+fn at_load_platform(role: u32, root, key, platform: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if role==1: return at_audit_path_emit(a: platform, b: b"", c: b"", d: b"", edit dst:)
+	if role==3: return at_audit_path_emit(a: b"cache:apple-", b: platform, c: b"", d: b"", edit dst:)
+	if role==4: return at_audit_path_emit(a: b"target/skelios/catalogue-build/", b: platform, c: b"", d: b"", edit dst:)
+	if role!=5: return 0
+	if key.len>0 and key[0]==47: return at_audit_path_emit(a: key, b: b"", c: b"", d: b"", edit dst:)
+	if root.len>0 and root[root.len-1]!=47:
+		return at_load_directory(root:, start: b"/target/skelios/published/", platform:, key:, edit dst:)
+	return at_load_directory(root:, start: b"target/skelios/published/", platform:, key:, edit dst:)
+
+fn at_load_directory(root, start, platform, key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=as_i64(root.len)+as_i64(start.len)+as_i64(platform.len)+1+as_i64(key.len)
+	if n>as_i64(dst.len): return n
+	let prefix=at_audit_path_emit(a: root, b: start, c: platform, d: b"/", edit dst:)
+	for i in 0..<key.len: dst[as_u32(prefix)+i]=key[i]
+	return n
