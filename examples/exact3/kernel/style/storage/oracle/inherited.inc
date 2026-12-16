@@ -57,10 +57,18 @@ impl InheritedStyle {
             }
         }
     }
+    fn loans(&self) -> ([laser_style::KsRows;63], Vec<u64>) {
+        let mut words = StorageWords::default();
+        let mut spans = [laser_style::KsRows::default();63];
+        /* loans */
+        (spans, words.0)
+    }
     pub fn changed_mask(&self, other: &Self) -> StyleMask {
-        let mut children = 0u64;
-        /* compare */
-        let diff=laser_style::ks_storage_delta(self.span,&self.rows,&other.rows,children).unwrap();
+        let (a, lhs) = self.loans();
+        let (b, rhs) = other.loans();
+        let diff = laser_style::ks_storage_typed(
+            self.span, other.span, &self.rows, &other.rows, &a, &b, &lhs, &rhs,
+        ).unwrap();
         let mut changed = StyleMask::EMPTY;
         assert!(laser_style::ks_inherited_style_changed_mask(diff, &mut changed.words).unwrap());
         changed

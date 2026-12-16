@@ -1,40 +1,28 @@
 #[doc(hidden)]
 pub fn diagnostic(args: std::fmt::Arguments<'_>) {
-    storage_diagnostic(3, "", 0, 0, Some(args))
+    if let Some(text) = args.as_str() {
+        storage_diagnostic(3, text, 0, 0);
+    } else {
+        // Preserve the formatter's chunk boundaries and stop calling
+        // Display implementations on a failed write.
+        storage_opaque(args);
+    }
 }
 
-fn storage_diagnostic(
-    kind: u32,
-    text: &str,
-    a: u32,
-    b: u32,
-    args: Option<std::fmt::Arguments<'_>>,
-) {
+fn storage_diagnostic(kind: u32, text: &str, a: u32, b: u32) {
     use std::io::Write;
     let mut guard = None;
     let mut body = Vec::new();
     let mut req = laser_style::KsRequest::default();
     let (mut status, mut written) = (0, 0);
     loop {
-        req = laser_style::ks_storage_stderr(&body, req, status, written).unwrap();
+        req = laser_style::ks_storage_stderr(&body, &req, status, written).unwrap();
         let reply = match req.op {
             1 => {
                 guard = Some(std::io::stderr().lock());
-                // Only an opaque caller-supplied formatter needs a Rust callback.
-                let owned;
-                let input = match args {
-                    None => text,
-                    Some(args) => match args.as_str() {
-                        Some(s) => s,
-                        None => {
-                            owned = std::fmt::format(args);
-                            &owned
-                        }
-                    },
-                };
                 body.resize(64, 0);
                 loop {
-                    let n = laser_style::ks_storage_render(kind, input.as_bytes(), a, b, &mut body)
+                    let n = laser_style::ks_storage_render(kind, text.as_bytes(), a, b, &mut body)
                         .unwrap();
                     let n = u32::try_from(n).expect("invalid diagnostic input") as usize;
                     let fits = n <= body.len();

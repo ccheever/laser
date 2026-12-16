@@ -12,7 +12,9 @@ def apply(dest):
     sizes=runpy.run_path(str(here/'limits.py'))
     lib=root/'src/lib.rs'
     text=lib.read_text()
-    lib.write_text(text[:text.index('struct DiagnosticHost(')]+(here/'diagnostic.inc').read_text())
+    assert text.count('pub fn diagnostic(')==1
+    lib.write_text(text.replace('pub fn diagnostic(', 'fn storage_opaque(')
+                   +'\n'+(here/'diagnostic.inc').read_text())
     entry=root/'k_build.rs'
     text=entry.read_text()
     start=text.index('    loop {')
@@ -34,8 +36,19 @@ def apply(dest):
         sizes['raw_adapter'](dest)
     for dest in (build/'cold.rs',build/'validate.rs',build/'defaults.rs',root/'examples/driver.inc'):
         dest.write_text(sizes['checked_result'](dest.read_text()))
-    for name in ('inherited','domain','decode','encode','read','words','dynamic'):
+    for name in ('inherited','loans','domain','decode','encode','read','words','dynamic'):
         shutil.copyfile(here/(name+'.inc'),build/(name+'.inc'))
+    position=root/'src/position_try.rs'
+    with position.open('a') as out:
+        out.write("""
+impl PositionTryFallbacks {
+    pub(crate) fn storage_bytes(&self) -> &[u8] { &self.0 }
+}
+""")
+    diff=build/'diff_adapter.inc'
+    previous='self.get(id) != patch.get(id)'
+    assert diff.read_text().count(previous)==1
+    diff.write_text(diff.read_text().replace(previous,'storage_different(id, self, patch)'))
     transfer=build/'transfer_adapter.inc'
     original='self.relative.copy(&from.relative, mask);'
     assert transfer.read_text().count(original)==1
@@ -76,8 +89,10 @@ def bind_resolved(dest):
                 storage_resolved_value(id, &new), &mut selected.words,
             ).unwrap();
             if action == 1 {
-                action = laser_style::ks_style_props_set_resolved(
-                    id.bit(), &self.mask.words, if old == new { 2 } else { 3 }, &mut selected.words,
+                let (live, a) = crate::storage_fields(self, id, &old);
+                let (patch, b) = crate::storage_fields(&patch, id, &new);
+                action = laser_style::ks_storage_set_fields(
+                    id.bit(), &self.mask.words, live, patch, &a, &b, &mut selected.words,
                 ).unwrap();
             }
         }
@@ -101,6 +116,6 @@ def bind_messages(dest):
     ]:
         path=style/file
         expr=r'crate::diagnostic\(format_args!\(\s*"'+re.escape(prefix)+r'[^"]*"\s*\)\);'
-        text,n=re.subn(expr,'crate::storage_diagnostic('+args+', None);',path.read_text())
+        text,n=re.subn(expr,'crate::storage_diagnostic('+args+');',path.read_text())
         assert n==1,(path,prefix)
         path.write_text(text)

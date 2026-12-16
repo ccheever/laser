@@ -15,7 +15,8 @@ changes = {
     'ks_storage_capture': 'for r in pool { if r.payload==64 { r.bits=0; } }',
     'ks_storage_project': 'data[9+2*64]=0;',
     'ks_storage_inherit': 'saved[2].bits=0;',
-    'ks_storage_delta': 'out_ret^=1;',
+    'ks_storage_set_fields': 'if out_ret==2 { out_ret=0; }',
+    'ks_storage_typed': 'out_ret^=1;',
     'ks_storage_relative': 'if out_ret.count>0 {dst[0].valueBits^=1;}',
 }
 
@@ -23,7 +24,7 @@ changes = {
 def instrument(path):
     text=path.read_text()
     exports={'ks_style_props_pixels','ks_style_props_set_resolved'}
-    for module in ('snapshot', 'relative', 'resolved', 'file', 'diagnostic'):
+    for module in ('snapshot', 'relative', 'resolved', 'file', 'diagnostic', 'typed'):
         code=Path('storage',module+'.lsrk').read_text()
         exports.update(re.findall(r'@export_abi\npub fn (\w+)\(',code))
     assert exports==changes.keys(),exports
@@ -50,12 +51,16 @@ def audit(target,expected):
     for name in changes:
         env=dict(os.environ,KS_CHANGE=name)
         if name in ('ks_storage_render','ks_storage_stderr'):
-            # The harvest example records stderr from a child process.
-            # Exercise the actual diagnostic call with a nonempty message.
-            probe=[exe.with_name('harvest'),'plain']
-            def stream(e):
-                return subprocess.run(probe,env=e,capture_output=True,check=True,timeout=45).stderr
-            assert stream(os.environ)==b'plain\n' and stream(env)!=b'plain\n',name
+            # Observe a successful write with different bytes, including
+            # one sample of each of the three internal formats.
+            for i in [1,9,17,25]:
+                def stream(e):
+                    return subprocess.run([exe,'messages',str(i)],env=e,capture_output=True,check=True,timeout=45).stderr
+                normal=stream(os.environ)
+                assert normal.endswith(b'\n') and stream(env)!=normal,(name,i)
+        elif name in ('ks_storage_set_fields','ks_style_props_set_resolved'):
+            resolver=[exe,'resolve']
+            assert subprocess.check_output(resolver,env=env,timeout=45)!=subprocess.check_output(resolver,timeout=45)
         elif name=='ks_storage_file':
             work=target/'ks-build'
             out=work/'changed-build'

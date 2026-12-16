@@ -254,7 +254,27 @@ fn resolved_rows() {
     }
 }
 
+mod messages {
+    include!("storage_messages.inc");
+}
+mod resolver {
+    include!("storage_resolver.inc");
+}
+
 fn main() {
+    match std::env::args().nth(1).as_deref() {
+        Some("messages") => return messages::run(),
+        Some("resolve") => return resolver::run(),
+        _ => {}
+    }
+    let stream = std::process::Command::new(std::env::current_exe().unwrap())
+        .arg("messages").output().unwrap();
+    assert!(stream.status.success(), "{:?}", stream.stderr);
+    assert_eq!(stream.stdout, include_bytes!("storage_messages.txt").as_slice());
+    let mut placed = StyleProps::default();
+    assert!(placed.set_resolved(StyleId::GridColumn, 1.));
+    assert!(placed.set_resolved(StyleId::GridColumn, 2.));
+    assert!(!placed.set_resolved(StyleId::GridColumn, 2.));
     resolved_rows();
     retained();
     fields();

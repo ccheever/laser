@@ -49,3 +49,6 @@ basis-m10	if ((x|y)&0x7fffffff)==0: return y	if ((x|y)&0x7fffffff)==0: return x
 file-retry	if n>=0: state=next	if true: state=next
 file-cancel	if n>=0: state=next	if n>0: state=next
 diagnostic-error	previous: state,completion:,written:)	previous: state,completion: 0,written:)
+typed-origin	view.first!=other.first or view.count!=other.count	view.first!=other.first and view.count!=other.count
+typed-fields	result: 3-equal,edit selected:	result: 2+equal,edit selected:
+typed-unset	result: 3-equal,edit selected:	result: 3+equal,edit selected:

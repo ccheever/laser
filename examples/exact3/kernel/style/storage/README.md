@@ -2,10 +2,9 @@
 
 This is the storage group in [PLAN](../PLAN.md). The lead has already
 published the parser, generator, diagnostic and patch modules at crate
-root. Each definition enters the join once. The [crate ledger](../coverage.csv)
-is the one table for these paths, as selected by oracle/groups.py.
-The local CSV contains only its header because the root check also
-opens every group CSV. The group runner scans the tables for duplicate
+root. Each definition enters the join once. The [storage ledger](coverage.csv)
+owns all twelve rows. The [crate ledger](../coverage.csv) aggregates
+group results. The group runner scans the tables for duplicate
 rows and counts newlines from pinned Rust. See [the audit response](AUDIT-RESPONSE.md)
 for how the generated code and the adapters divide the work.
 
@@ -40,8 +39,8 @@ publish no result. Callers drop staging buffers on traps.
 | generated | `AnimationDeclaration` | `KsRows` | schema and snapshot |
 | generated | `Ordinary` | `KsRows` | schema and snapshot |
 | generated | `StyleProps` (`mask`, `written`, `relative`, `ordinary`, `animation`) | `KsStyleProps` | schema and snapshot |
-| generated | `StyleProps::set_resolved` | `ks_style_props_pixels`, `ks_style_props_set_resolved`, `ks_storage_resolve` | The typed owner supplies the converted patch and applies the returned selection |
-| generated | `InheritedStyle::new`, `InheritedStyle::copy_rows`, `InheritedStyle::changed_mask` | `ks_inherited_style_new`, `ks_inherited_style_copy_rows`, `ks_inherited_style_changed_mask` | schema and snapshot |
+| generated | `StyleProps::set_resolved` | `ks_style_props_pixels`, `ks_style_props_set_resolved`, `ks_storage_resolve`, `ks_storage_set_fields` | The typed owner supplies the converted patch and applies the returned selection |
+| generated | `InheritedStyle::new`, `InheritedStyle::copy_rows`, `InheritedStyle::changed_mask` | `ks_inherited_style_new`, `ks_inherited_style_copy_rows`, `ks_inherited_style_changed_mask`, `ks_storage_typed` | schema and snapshot |
 | generated | `Rare::is_initial`, `Rare::rows`, `Rare::share` | `ks_rare_is_initial`, `ks_rare_rows`, `ks_rare_share` | schema and snapshot |
 | generated | `Cold::is_initial`, `Cold::rows`, `Cold::share` | `ks_cold_is_initial`, `ks_cold_rows`, `ks_cold_share` | schema and snapshot |
 | generated | `AnimationDeclaration::rows`, `AnimationDeclaration::share` | `ks_animation_declaration_rows`, `ks_animation_declaration_share` | schema and snapshot |
@@ -63,9 +62,9 @@ publish no result. Callers drop staging buffers on traps.
 | lib | `shape::ShapeOutside` | alias of defining row | provider |
 | lib | `style::{link_segments, uses_env, BoxShadow, Color, ColorValue, Dimension, Edge, Env, EnvRefusal, GridFitContent, GridLine, GridPlacement, GridRepeat, GridRepeatCount, GridTrack, GridTrackComponent, GridTrackMax, GridTrackMin, GridTracks, LineHeight, Rect, Region, RowValue, SegmentVar, StyleValue, TitleBarVar, Transitions, Vec2, ViewportUnit}` | alias of defining row | provider |
 | lib | `grouped`, `time`, `clip`, `control`, `corner`, `decorations`, `error`, `generated`, `gradient`, `mono_text`, `position_try`, `props`, `ratio`, `row_json`, `shape`, `style`, `style_tree`, `svg`, `timeline`, `wire` | module prefixes as below | defining group |
-| lib | `diagnostic` | `ks_lib_diagnostic` | host boundary |
+| lib | `diagnostic` | `ks_storage_render`, `ks_storage_stderr`, `ks_lib_diagnostic` | Rust retains the OS handle and opaque formatter callbacks |
 | error | Domain conversion, Debug, Display, equality and Error markers | `ks_decode_error_from_style_domain_error`, `ks_error_debug`, `ks_error_format`, `ks_error_equal`, ABI markers | K owns discriminants and formatting decisions. Rust lends static text and formats primitive fields. |
-| build | `main`, `generate` | `ks_build_action`, `ks_build_path`, `ks_build_schema`, `ks_generate` | K owns the request sequence, schema decode, staging and generation. Host performs IO. |
+| build | `main`, `generate` | `ks_storage_file`, `ks_build_file_requests`, `ks_build_schema`, `ks_generate` | K owns the request sequence, schema decode, staging and generation. Host performs IO. |
 | build/codec | `role_default` | `ks_role_default` role branch | K searches borrowed eight-column colors. |
 | build/rare, cold, validate | private emitters | `ks_emit_storage`, `ks_write_validate_domain` | K writes the schema and refusal text. |
 | ratio, position_try | Default | `ks_aspect_ratio_default`, `ks_position_try_fallbacks_default`, `ks_block_tactic_default` | K returns by value. |
@@ -74,8 +73,8 @@ The full type and field inventory appears in [the crate map](../README.md).
 Inherited snapshots keep only the inherited columns in schema order,
 independent of explicit and written masks. K owns the projection, copy
 selection and changed mask. A typed payload owner retains selected values
-until the snapshot is destroyed. K compares 43 inline values. The overlay supplies the other
-20 inherited values and compares them through their child types. The shared block primitives manage K slot holds.
+until the snapshot is destroyed. K compares 43 inline values and 20 field streams.
+The overlay borrows those fields from the two live snapshots. The shared block primitives manage K slot holds.
 Rust still provides Arc and references for public Rust field access.
 The six regression tests remain Rust.
 
@@ -91,10 +90,13 @@ and process peak RSS without a shipping decision.
 | Module | Operations in K | Boundary |
 |---|---|---|
 | basis | Choose a signed-zero tie policy for min and max of the selected viewport or screen | The host supplies the target policy |
-| inherit | Construct the list of 63 inherited IDs, filter copies and map changed fields to the schema mask | The owner lends comparisons and typed fields |
+| inherit | Construct the list of 63 inherited IDs, filter copies and map changed fields to the schema mask | The owner lends typed fields |
 | snapshot | `ks_storage_capture` and `ks_storage_project` fill four KsRows blocks and a KsPropertySnapshot. `ks_storage_inherit` and `ks_storage_delta` copy selected fields and compare the retained values | Rust lends immutable field and composite owners and provides the two independent masks. K writes the row arrays and returns the handles. |
+| typed | Check compact view alignment, compare inherited fields and resume the setter with the shared typed result | Owners retain strings, lists, interned comparisons and colors until the call returns |
+| diagnostic | Render three typed formats and borrowed UTF-8, direct retries and release the lock | Opaque Rust formatters use the streaming callback protocol |
+| file | Request the next build operation and return its path atomically | The host supplies path space and executes the requested I/O |
 | relative | `ks_storage_relative` validates and merges two sorted sequences, removes selected absences and preserves raw bits | The host provides comparison loans and installs the returned prefix |
-| resolved | Compare converted numbers, point dimensions and explicit line heights. Resume the shared setter with typed equality to choose a single row or leave the output alone | The owner lends two KsRowValue records, supplies remaining child comparisons on request and keeps the relative and written state |
+| resolved | Compare converted numbers, point dimensions and explicit line heights. Resume the shared setter with typed equality to choose a single row or leave the output alone | The owner lends two KsRowValue records, lends converted fields on request and keeps the relative and written state |
 | domain | Check the continuation, request the next applicable rule and select the first error | Finite scan and the individual child predicates are separate calls |
 | patch | Select ordered writes and the per-row source, schedule grid decoding exactly once | Reader, writer and grid owners operate on typed payloads |
 | fields | Classify all 256 IDs, widen scalar words, select absent keywords, request one conversion group and stage the mask | Child owners convert values and update relative data before the host installs the new mask |

@@ -10,7 +10,7 @@ fn storage_overlay(text: &mut String) {
     let mut load = String::new();
     let mut publish = String::new();
     let mut copy = String::new();
-    let mut compare = String::new();
+    let mut loans = String::new();
     let mut index = 0;
     for line in text[start..end].lines().map(str::trim) {
         if let Some(tail) = line.strip_prefix("if mask.has(") {
@@ -38,8 +38,8 @@ fn storage_overlay(text: &mut String) {
                 load.push_str(&format!("{id} => slot_{field}=Some({value}),\n"));
                 publish.push_str(&format!("{field}:slot_{field}.unwrap(),\n"));
                 copy.push_str(&format!("{id} => {action},\n"));
-                compare.push_str(&format!(
-                    "children |= u64::from(self.{field} != other.{field}) << {index};\n"
+                loans.push_str(&format!(
+                    "spans[{index}] = words.span(&self.{field});\n"
                 ));
                 format!("self.{field}")
             };
@@ -55,8 +55,9 @@ fn storage_overlay(text: &mut String) {
         .replace("/* load */", &load)
         .replace("/* publish */", &publish)
         .replace("/* copy */", &copy)
-        .replace("/* compare */", &compare);
+        .replace("/* loans */", &loans);
     text.replace_range(before..end, &inherited);
+    text.push_str(include_str!("loans.inc"));
 
     let start = text.find("    pub fn validate_domain(").unwrap();
     let end = start + text[start..].find("\n    }").unwrap() + 6;
