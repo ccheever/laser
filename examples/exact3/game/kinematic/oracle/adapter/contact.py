@@ -3,6 +3,7 @@ t=path.read_text()
 t=t.replace('    owners: Vec<u64>,','''    owners: Vec<u64>,
     seen_rows: Vec<[u64;2]>,
     keys: Vec<u64>,
+    selected: Vec<u64>,
     order: Vec<u32>,''')
 t=replace(t,'fn paged_difference(','''        let (mut a,mut b)=(self.pairs(),other.pairs());
         loop {
@@ -45,13 +46,14 @@ for name,indent in [('looked','    '),('live','    '),('near','        ')]:
     original=f'shared_sort_by_with(&mut d.{name}, &mut d.sort, Ord::cmp);\n{indent}d.{name}.dedup();'
     assert original in t
     to_key='u64::from' if name=='looked' else 'word'
-    from_key='d.keys[i as usize] as u32' if name=='looked' else 'entity(d.keys[i as usize])'
+    from_key='value as u32' if name=='looked' else 'entity(value)'
     t=t.replace(original,f'''d.keys.clear();
 {indent}d.keys.extend(d.{name}.iter().copied().map({to_key}));
 {indent}d.order.resize(d.keys.len(),0);
-{indent}let n=laser_k::kin_unique(&d.keys,&mut d.order).unwrap() as usize;
+{indent}d.selected.resize(d.keys.len(),0);
+{indent}let n=laser_k::kin_collect(&d.keys,&mut d.order,&mut d.selected).unwrap() as usize;
 {indent}d.{name}.clear();
-{indent}d.{name}.extend(d.order[..n].iter().map(|&i|{from_key}));''')
+{indent}d.{name}.extend(d.selected[..n].iter().map(|&value|{from_key}));''')
 a=t.index('    let mut grows =')
 b=t.index('    let early =',a)
 t=t[:a]+'''    let mut op=laser_k::KinDelta::default();
@@ -124,8 +126,10 @@ t=t[:a]+'''        let action=laser_k::kin_observed(at.is_some(),kept,was.is_som
         }'''+t[b:]
 t=t.replace('if seen.as_mut().and_then(Rc::get_mut).is_none() {','if laser_k::kin_seen_edit(seen.as_mut().and_then(Rc::get_mut).is_some(),seen.is_some()).unwrap()!=0 {')
 path.write_text(t)
-t=replace(t,'fn encode(&self, w:', '''        w.len(self.0.len());
-        let mut dst=[0;16];
+t=replace(t,'fn encode(&self, w:', '''        let mut dst=[0;16];
+        let used=laser_k::kin_pair_count(self.0.len() as u64,&mut dst).unwrap();
+        assert_ne!(used,0,"a length fits in 32 bits");
+        w.raw(&dst[..used as usize]);
         for (p,_) in self.0.iter() {
             let n=laser_k::kin_pair_bytes(word(p.low),word(p.high),&mut dst).unwrap();
             w.raw(&dst[..n as usize]);

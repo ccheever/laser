@@ -1,0 +1,130 @@
+@export_abi
+pub fn test_ah_packets_order() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	var meta: FixedArray[u64,16]=fixed_new()
+	var data: FixedArray[u8,7]=fixed_new()
+	var lengths: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	st[0]=1
+	st[1]=1
+	if not ah_packet_reset(edit st:st.as_mut_slice()) or st[0]!=0 or st[1]!=0: return false
+	lengths[0]=1
+	lengths[1]=2
+	lengths[3]=0
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:9,lengths:lengths.as_slice().take(4),src:b"ABC")!=0: return false
+	lengths[1]=1
+	lengths[2]=1
+	lengths[3]=1
+	lengths[4]=1
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:4,lengths:lengths.as_slice(),src:b"defg")!=0: return false
+	if st[0]!=16 or st[1]!=7 or meta[0]!=9 or meta[1]!=4 or meta[2]!=3 or meta[3]!=1 or meta[4]!=2: return false
+	if not ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:7,id:4,edit dst:dst.as_mut_slice()): return false
+	if dst[0]!=10 or dst[1]!=16 or dst[2]!=3 or dst[3]!=7: return false
+	if ah_packet_retire(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:5): return false
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:2,lengths:lengths.as_slice(),src:b"wxyz")!=0x190000000b: return false
+	if not ah_packet_retire(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:9): return false
+	if st[0]!=9 or st[1]!=4 or meta[0]!=4 or meta[1]!=6 or meta[2]!=4: return false
+	if data[0]!=100 or data[1]!=101 or data[2]!=102 or data[3]!=103: return false
+	if ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:7,id:9,edit dst:dst.as_mut_slice()): return false
+	if not ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:7,id:4,edit dst:dst.as_mut_slice()): return false
+	if dst[0]!=3 or dst[1]!=9 or dst[2]!=0 or dst[3]!=4: return false
+	if not ah_packet_retire(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:4): return false
+	return st[0]==0 and st[1]==0
+
+@export_abi
+pub fn test_ah_packets_lengths() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	var meta: FixedArray[u64,7]=fixed_new()
+	var data: FixedArray[u8,1]=fixed_new()
+	var sizes: FixedArray[u64,5]=fixed_new()
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:7,lengths:sizes.as_slice(),src:b"")!=0xffffffffffffffff: return false
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:7,lengths:sizes.as_slice().take(3),src:b"")!=0xffffffffffffffff: return false
+	sizes[2]=1
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:7,lengths:sizes.as_slice().take(4),src:b"")!=0xffffffffffffffff: return false
+	sizes[2]=0
+	sizes[3]=2
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:7,lengths:sizes.as_slice().take(4),src:b"x")!=0xffffffffffffffff: return false
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:7,lengths:sizes.as_slice().take(4),src:b"xy")!=0x700000002: return false
+	sizes[3]=0
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:7,lengths:sizes.as_slice().take(4),src:b"x")!=0xffffffffffffffff: return false
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:7,lengths:sizes.as_slice().take(4),src:b"")!=0: return false
+	return st[0]==7 and st[1]==0
+
+@export_abi
+pub fn test_ah_packets_bad_header() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	var meta: FixedArray[u64,7]=fixed_new()
+	var data: FixedArray[u8,1]=fixed_new()
+	var sizes: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	var small: FixedArray[u32,3]=fixed_new()
+	if ah_packet_reset(edit st:short.as_mut_slice()): return false
+	if ah_packet_start(edit st:short.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:7,lengths:sizes.as_slice(),src:b"")!=0xffffffffffffffff: return false
+	if ah_packet_read(st:short.as_slice(),meta:meta.as_slice(),size:1,id:7,edit dst:dst.as_mut_slice()): return false
+	if ah_packet_retire(edit st:short.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:7): return false
+	meta[0]=7
+	meta[1]=4
+	meta[2]=1
+	st[0]=8
+	st[1]=1
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:8,lengths:sizes.as_slice(),src:b"")!=0xffffffffffffffff: return false
+	if ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:1,id:7,edit dst:dst.as_mut_slice()): return false
+	if ah_packet_retire(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:7): return false
+	st[0]=7
+	st[1]=2
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:8,lengths:sizes.as_slice(),src:b"")!=0xffffffffffffffff: return false
+	if ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:1,id:7,edit dst:dst.as_mut_slice()): return false
+	if ah_packet_retire(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:7): return false
+	st[1]=1
+	if ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:1,id:7,edit dst:small.as_mut_slice()): return false
+	if not ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:1,id:7,edit dst:dst.as_mut_slice()): return false
+	meta[1]=5
+	if ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:1,id:7,edit dst:dst.as_mut_slice()): return false
+	meta[1]=4
+	meta[2]=2
+	if ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:1,id:7,edit dst:dst.as_mut_slice()): return false
+	st[0]=2
+	return not ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:1,id:7,edit dst:dst.as_mut_slice())
+
+@export_abi
+pub fn test_ah_packets_later_retirement() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	var meta: FixedArray[u64,14]=fixed_new()
+	var data: FixedArray[u8,2]=fixed_new()
+	var sizes: FixedArray[u64,4]=fixed_new()
+	sizes[0]=1
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:3,lengths:sizes.as_slice(),src:b"a")!=0: return false
+	if ah_packet_start(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:4,lengths:sizes.as_slice(),src:b"b")!=0: return false
+	if not ah_packet_retire(edit st:st.as_mut_slice(),edit meta:meta.as_mut_slice(),edit data:data.as_mut_slice(),id:4): return false
+	if st[0]!=7 or st[1]!=1 or meta[0]!=3 or data[0]!=97: return false
+	if ah_packets_fit(words:0xffffffff,bytes:1)!=0xffffffff00000001: return false
+	if ah_packets_fit(words:1,bytes:0xffffffff)!=0x1ffffffff: return false
+	if ah_packets_fit(words:0x100000000,bytes:1)!=0xffffffffffffffff: return false
+	return ah_packets_fit(words:2,bytes:0x100000000)==0xffffffffffffffff
+
+@export_abi
+pub fn test_ah_packets_truncated() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	var meta: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	st[0]=6
+	st[1]=2
+	meta[0]=1
+	meta[2]=2
+	meta[3]=2
+	if not ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:2,id:2,edit dst:dst.as_mut_slice()): return false
+	if dst[0]!=6 or dst[1]!=6 or dst[2]!=2 or dst[3]!=2: return false
+	meta[5]=1
+	if ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:2,id:2,edit dst:dst.as_mut_slice()): return false
+	meta[5]=0
+	meta[4]=1
+	if ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:2,id:2,edit dst:dst.as_mut_slice()): return false
+	meta[4]=0
+	st[0]=4
+	return not ah_packet_read(st:st.as_slice(),meta:meta.as_slice(),size:2,id:2,edit dst:dst.as_mut_slice())

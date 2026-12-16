@@ -65,12 +65,30 @@ adapter can implement op 24 with cli_module_query op 4. The order
 operation takes UTF-8 bytes, offsets including both endpoints and
 initialized output IDs. The result indexes the original names.
 
-The editor callback uses node tags 0–6 in Node declaration order,
-7 for pending and 8 for unavailable. On -5-i, fill row i from
-symbols::types and call again. On -4 the type cannot be written.
-On success or -4 copy found[0] new IDs from found[1..] and keep their
-names with the caller's Noted value. Pending and short results publish
-nothing. The Plan path resolves aliases through
+The published ts_nodes module covers the emitter callback. No new
+shared layout is needed. Stage it as lead_ts_nodes.lsrk alongside
+the other lead imports. Plan summaries borrow the existing ranges.
+The standalone scratch installation replaces the Checked callback
+in symbols/types.rs with [a raw loan](oracle/adapter/checked.rs).
+In the combined crate the symbols group should provide that loan.
+The owner still supplies the shape map, aliases and enum_record_fields.
+Send the original field labels, even for a tagged enum.
+
+cli_emit_editor takes a string-only packed view, a u32 response stream,
+the body flag and two output buffers. The original name dictionary
+includes the prior names indexed in table 10. Each response is the
+requested ID, raw tag, name ID, alias ID, count and that many label IDs.
+Absent names and aliases use UINT_MAX. Tags 0–6 are number, bool,
+string, unit, option, list and record. Tags 7–10 are number ID,
+string ID, enum and tagged enum. Higher tags are unsupported.
+Keep child handles in append order, starting with root 0, one for a
+container element or one per record field. Enum strings have no children.
+
+On -5-i append the owner response for i. On -4 the type cannot be
+written. On success or -4 consume found[0] pairs of child ID and
+selected name ID from found[1..] in discovery order. The caller keeps
+the corresponding handles and spellings with Noted. Pending and short
+results publish nothing. The Plan path resolves aliases through
 cli_emit_alias. Pass tagged dependency errors to cli_emit_invalid.
 
 The standalone install builds a single rlib. In a combined build join

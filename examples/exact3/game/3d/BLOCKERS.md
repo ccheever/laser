@@ -11,6 +11,12 @@ The release and development results are reported separately.
 
 ## Development suite
 
+With compiler 3214567e the unfiltered [development run](oracle/development.json)
+again passed 354 cases across eight programs, ignored 44 and failed
+only registration. This run has the same Bun diagnostic as the original
+suite below. The separately selected paused-owner failure is described
+at the end of this file.
+
 The stock Cargo invocation used the disposable game workspace and the
 pinned Rust toolchain with `cargo test --offline --locked -p exact-game-3d
 -p exact-game-mesh-gen`. Its suite stopped at

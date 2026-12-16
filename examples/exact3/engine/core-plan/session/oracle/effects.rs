@@ -2,6 +2,14 @@ mod effect_cases {
     include!("effects_reference.rs");
 
     pub fn cases() {
+        for n in 0..9 {
+            for reject in 0..=n {
+                for fail in [false, true] {
+                    let (calls,checks,result)=before_reference(n,reject,fail);
+                    super::record("before_settlement",147,"",&[],&[n as u64,reject as u64,fail.into()],0,&[calls,checks,result]);
+                }
+            }
+        }
         for mask in 0..32 {
             let select=if mask&1!=0 {exact_core_plan::TIMERS} else { !exact_core_plan::TIMERS };
             let data=mask&2!=0;

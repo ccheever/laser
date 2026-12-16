@@ -24,7 +24,7 @@ def reference():
     shutil.copyfile(rust/cli/'Cargo.toml',tree/cli/'Cargo.toml')
     shutil.rmtree(tree/cli/'fe_capture',ignore_errors=True)
     shutil.rmtree(tree/cli/'fe_route',ignore_errors=True)
-    for mod in modules+['main']:
+    for mod in modules+['main','lib']:
         shutil.copyfile(source/(mod+'.rs'),dest/(mod+'.rs'))
     for path in ['build.rs','src/fe.rs','src/emit.rs','src/designs.json']:
         (tree/cli/path).unlink(missing_ok=True)
@@ -129,12 +129,15 @@ def install():
     replace('forma_import_css','/// One custom property declaration read','/// The source\'s name','')
     replace('forma_import_css','fn without_block','/// A token\'s mark','')
     replace('forma_import_css','/// The indent of the',None,'')
+    append('lib','adapter/overlay.rs')
     css='forma_import_css'
     replace(css,'    let whole = !app.tokens', '    let canonical =', (adapter/'select_css.rs').read_text())
     replace(css,'        let (mut dropped, mut outside)', '    };\n    let say_refused', (adapter/'retry.rs').read_text())
     path=dest/(css+'.rs')
     path.write_text(path.read_text()
-        .replace('let block = first..first + tokens.len();','')
+        .replace('let block = first..first + tokens.len();','let mut lease=contract::FeCache::default();')
+        .replace('fn checked(', 'fn checked(lease: &mut contract::FeCache,')
+        .replace('match checked(&text,', 'match checked(&mut lease,&text,')
         .replace('let (said, folded) = match checked', 'let (said, folded, header) = match checked')
         .replace('Vec<exact_forma::Checked>), String>', 'Vec<exact_forma::Checked>, Vec<u8>), String>')
         .replace('said.collect(), Vec::new()', 'said.collect(), Vec::new(), css_header(app,false,12)')

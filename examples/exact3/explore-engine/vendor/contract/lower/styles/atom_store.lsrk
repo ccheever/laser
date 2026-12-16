@@ -1,0 +1,111 @@
+// One zeroed store per declaration. Header: byte cursor, row count,
+// three optional (length, offset) words, width bits, width present,
+// style, source handle of width, state count and three insertion keys.
+// Rows follow in source order: state, ID, literal kind, reference or bits.
+fn cl_atom_store_valid(state: Slice[u64], bytes: u32) -> bool:
+  facets no_gc, fuel
+  if state.len<13 or state[0]>as_u64(bytes) or state[9]>3: return false
+  if state[1]>as_u64((state.len-13)/4): return false
+  for i in 0..<as_u32(state[9]):
+    if state[10+i]>2: return false
+    for j in 0..<i:
+      if state[10+i]==state[10+j]: return false
+  return true
+
+fn cl_atom_state_add(key: u64, edit state: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  let count=as_u32(state[9])
+  for i in 0..<count:
+    if state[10+i]==key: return true
+  if count>=3: return false
+  state[10+count]=key
+  state[9]+=1
+  return true
+
+// Reply 1 publishes the row, 2 reports color failure and 3 reports
+// a parser refusal. Only the effects before that boundary are retained.
+@export_abi
+pub fn cl_styles_atom_store(plan: Slice[u64], payload: Slice[u8], span, reply: u32, edit state: Slice[u64], edit arena: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_atom_store_valid(state:, bytes: arena.len): return false
+  if plan.len<10 or plan[0]>2 or plan[3]>4 or plan[6]>6 or reply==0 or reply>3: return false
+  if plan[7]>1 or plan[8]>1 or plan[9]>1: return false
+  if plan[2]>255 or plan[2]+plan[3]>256 or plan[4]>255: return false
+  var extra: u32=0
+  if reply==1:
+    extra=as_u32(plan[3])
+    if plan[4]!=0: extra+=1
+  let first=as_u32(state[1])
+  if extra>(state.len-13)/4-first: return false
+  let op=as_u32(plan[6])
+  let start=as_u32(state[0])
+  let word=(as_u64(payload.len)<<32)|state[0]
+  if reply==1 and (plan[3]!=0 or (op>=1 and op<=3)):
+    if not cl_text(payload) or payload.len>arena.len-start: return false
+    if op>=1 and op<=3 and payload.len==0: return false
+    let finish=cl_put(edit dst: arena, pos: start, part: payload)
+    if finish==CL_NONE: return false
+    state[0]=as_u64(finish)
+  if plan[9]!=0 or extra!=0:
+    if not cl_atom_state_add(key: plan[0], edit state:): return false
+  if reply==3: return true
+  if op==5 or op==6: state[7]=plan[7]+1
+  if op==4 or op==6:
+    state[5]=plan[5]
+    state[6]=plan[8]
+    state[8]=as_u64(span)
+  if reply==2: return true
+  if op>=1 and op<=3: state[1+op]=word
+  for i in 0..<extra:
+    let at=13+4*(first+i)
+    state[at]=plan[0]
+    if i<as_u32(plan[3]):
+      state[at+1]=plan[2]+as_u64(i)
+      state[at+2]=1
+      state[at+3]=word
+    else:
+      state[at+1]=plan[4]
+      state[at+2]=2
+      state[at+3]=plan[5]
+  state[1]+=as_u64(extra)
+  return true
+
+@export_abi
+pub fn cl_styles_atom_summary(name: Slice[u8], state: Slice[u64], edit border: Slice[u64], edit message: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if state.len<13 or state[7]>2 or state[6]>1: return CL_TAGS_BAD
+  var fields: u32=0
+  if state[2]!=0: fields+=1
+  if state[3]!=0: fields+=2
+  if state[4]!=0: fields+=4
+  return cl_styles_atom_finish(name:, fields:, style: as_u32(state[7]), has_width: state[6]==1, width: state[5], edit border:, edit message:)
+
+// Publish one state's rows as the same binary literal stream used by
+// cl_decor_rows. A zero result means no further state.
+@export_abi
+pub fn cl_styles_atom_rows(state: Slice[u64], arena: Slice[u8], slot: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_atom_store_valid(state:, bytes: arena.len): return CL_TAGS_BAD
+  if slot>=as_u32(state[9]): return 0
+  let key=state[10+slot]
+  var cursor: FixedArray[u32,2]=fixed_new()
+  for i in 0..<as_u32(state[1]):
+    let at=13+4*i
+    if state[at]!=key: continue
+    let id=state[at+1]
+    let kind=state[at+2]
+    let value=state[at+3]
+    if id>255 or (kind!=1 and kind!=2): return CL_TAGS_BAD
+    if not base_write_le(edit dst:, edit state: cursor.as_mut_slice(), x: id, n: 1): return CL_TAGS_BAD
+    if not base_write_le(edit dst:, edit state: cursor.as_mut_slice(), x: kind, n: 1): return CL_TAGS_BAD
+    if kind==2:
+      if not base_write_le(edit dst:, edit state: cursor.as_mut_slice(), x: value, n: 8): return CL_TAGS_BAD
+    else:
+      let start=as_u32(value)
+      let count=as_u32(value>>32)
+      if start>as_u32(state[0]) or count>as_u32(state[0])-start: return CL_TAGS_BAD
+      let text=arena.tail(start).take(count)
+      if not cl_text(text): return CL_TAGS_BAD
+      if not base_write_le(edit dst:, edit state: cursor.as_mut_slice(), x: as_u64(count), n: 4): return CL_TAGS_BAD
+      if not base_append(s: text, edit dst:, edit state: cursor.as_mut_slice()): return CL_TAGS_BAD
+  return cl_tags_failure(p: as_u32(key)+1, size: cursor[0])

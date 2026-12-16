@@ -1,0 +1,68 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsFileView, CsVisitStep, CsFileVisit, cs_ast_resolve, cs_ast_span, cs_file_read, cs_file_declaration, cs_component_view, cs_visit_begin, cs_visit_next
+from "source_files.lsrk" import SesSourceFile, ses_files_find
+
+// A declaration is an authored element, never a component use. Keep
+// its original node ID even when the lease redirects the body.
+const SES_EDIT_NO_NODE: u32=4294967295
+// Each valid node occupies four words. Reserve a second out-of-range
+// ID to stop the whole search if visitor storage is unavailable.
+const SES_EDIT_WALK_FAILED: u32=4294967294
+
+fn ses_edit_component_at(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit frames: Arena[CsVisitStep], cells: Slice[u64], component: u32, line, col: u64) -> u32:
+	facets fuel
+	var index: u32=0
+	while index<links.len:
+		let root=cs_component_view(lease:,edit entries:,edit links:,node: component,index:)
+		if root==SES_EDIT_NO_NODE: break
+		var visit=cs_visit_begin(lease:,edit frames:,node: root)
+		if visit.failed!=0: return SES_EDIT_WALK_FAILED
+		while visit.depth!=0:
+			let node=cs_visit_next(lease:,edit entries:,edit links:,edit frames:,edit visit:)
+			if visit.failed!=0: return SES_EDIT_WALK_FAILED
+			if node==SES_EDIT_NO_NODE: break
+			let body=cs_ast_resolve(lease:,edit entries:,node:)
+			if body==SES_EDIT_NO_NODE: return SES_EDIT_WALK_FAILED
+			let item=entries.at(body)
+			if item.kind!=54 or item.tag!=0: continue
+			let span=cs_ast_span(lease:,edit entries:,cells:,node:)
+			if as_u64(span.line)==line and as_u64(span.col)==col: return node
+		index+=1
+	return SES_EDIT_NO_NODE
+
+// The Rust walk chains declared components and the optional members
+// component. Only their view roots can supply a declaration.
+pub fn ses_edit_element_at(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], line, col: u64) -> u32:
+	facets fuel
+	if cells.len<lease.cells or line==0 or col==0: return SES_EDIT_NO_NODE
+	let file=cs_file_read(lease:,edit entries:,edit links:)
+	if file.root==SES_EDIT_NO_NODE: return SES_EDIT_NO_NODE
+	var frames: Arena[CsVisitStep]=arena_new(0)
+	for i in 0..<file.components:
+		let component=cs_file_declaration(lease:,edit entries:,edit links:,field: 26,index: i)
+		let found=ses_edit_component_at(lease:,edit entries:,edit links:,edit frames:,cells:,component:,line:,col:)
+		if found==SES_EDIT_WALK_FAILED: return SES_EDIT_NO_NODE
+		if found!=SES_EDIT_NO_NODE: return found
+	if file.members==SES_EDIT_NO_NODE: return SES_EDIT_NO_NODE
+	let member=ses_edit_component_at(lease:,edit entries:,edit links:,edit frames:,cells:,component: file.members,line:,col:)
+	if member==SES_EDIT_WALK_FAILED: return SES_EDIT_NO_NODE
+	return member
+
+// Source files have already passed UTF-8 validation. A prefix ending
+// inside a character is absent. Columns count bytes, including CR.
+pub fn ses_edit_declaration_at(edit files: Arena[SesSourceFile], rank, revision, start: u32, pool: Slice[u8], lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64]) -> u32:
+	requires rank>0
+	facets fuel
+	let id=ses_files_find(edit files:,rank:)
+	if id==0 or lease.revision!=revision: return SES_EDIT_NO_NODE
+	let file=files.at(id-1)
+	if file.tree!=lease.generation or file.start>pool.len or file.size>pool.len-file.start: return SES_EDIT_NO_NODE
+	let text=pool.tail(file.start).take(file.size)
+	if start>text.len or (start<text.len and (text[start]&192)==128): return SES_EDIT_NO_NODE
+	var line: u64=1
+	var begin: u32=0
+	for i in 0..<start:
+		if text[i]==10:
+			line+=1
+			begin=i+1
+	let col=as_u64(start-begin)+1
+	return ses_edit_element_at(lease:,edit entries:,edit links:,cells:,line:,col:)
