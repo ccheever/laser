@@ -5,7 +5,7 @@ pub(crate) fn text(mut size: usize, mut f: impl FnMut(&mut [u8]) -> i64) -> Stri
         let mut buf = vec![0; size];
         let n = f(&mut buf);
         if n == -1 {
-            size *= 2;
+            size = grow(size);
             continue;
         }
         buf.truncate(n.try_into().unwrap());
@@ -153,10 +153,19 @@ pub fn matched(
     }
 }
 
-pub fn strata(node: &document::Node) -> [bool; 7] {
+pub(crate) fn bits(node: &document::Node) -> u32 {
     let mut tree = Tree::default();
     tree.push(node, 0);
     let bits = k::lc_ledger_strata(&tree.nodes, &tree.props, &tree.extra).unwrap();
     assert!(bits < 128);
+    bits
+}
+pub fn strata(node: &document::Node) -> [bool; 7] {
+    let bits = bits(node);
     std::array::from_fn(|i| bits & (1 << i) != 0)
+}
+pub(crate) fn grow(old: usize) -> usize {
+    let n = old.saturating_mul(2).min(u32::MAX as usize);
+    assert!(n > old);
+    n
 }

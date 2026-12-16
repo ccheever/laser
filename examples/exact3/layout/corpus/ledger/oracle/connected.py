@@ -8,7 +8,10 @@ from workspace import put
 def build():
     groups=['styles','generator','engine','captures','ledger']
     path=OUT/'connected.lsrk'
-    path.write_text(integrated_code(groups))
+    from inputs import shared
+    from check import SOURCES, join
+    remaining=[p for p in shared if str(p) not in SOURCES]
+    path.write_text(integrated_code(groups)+"\n"+join(remaining))
     return dict(groups=groups,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                 native=native(path),wasm32=wasm(path))
 

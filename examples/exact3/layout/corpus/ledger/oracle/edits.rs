@@ -25,7 +25,7 @@ fn choices(node: &Node, target: usize) -> Vec<[u32; 3]> {
         )
         .unwrap();
         if n == -1 {
-            buf.resize(buf.len() * 2, 0);
+            buf.resize(crate::lc_ledger::grow(buf.len()), 0);
             continue;
         }
         return buf[..usize::try_from(n).unwrap()]

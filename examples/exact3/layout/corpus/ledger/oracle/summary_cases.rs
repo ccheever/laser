@@ -44,7 +44,17 @@ pub fn summaries() {
                     .enumerate()
                     .fold(0, |s, (i, b)| s | ((b as i32) << i));
                 rows.extend([
-                    if recovered { 5 } else { outcome.index() as i32 },
+                    if recovered {
+                        5
+                    } else {
+                        match outcome {
+                            Outcome::Matched => 0,
+                            Outcome::Unpublished(_) => 1,
+                            Outcome::Differs(..) => 2,
+                            Outcome::Refused(_) => 3,
+                            Outcome::Trapped(_) => 4,
+                        }
+                    },
                     n as i32,
                     bits,
                 ]);

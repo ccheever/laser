@@ -12,3 +12,11 @@ tape operations for the affected calls.
 In shared/captures.lsrk change the mode 1 count check from 64 to 32.
 captures.rs uses the first 16 SHA-256 bytes as lowercase hex. The K
 producer lc_captures_is_digest also requires 32 bytes.
+
+The ledger manifest now depends directly on the canonical sources, without
+private copies. Please add shared/{files,digests,readings,captures,summaries,
+nodes,visitors,clusters,witnesses,session,declarations,html}.lsrk to SOURCES
+beside shared/keys.lsrk, or collect those paths from the import graph.
+The group check supplies those paths and aggregate.py already collects them.
+The shared capture tests also need their 63 and 64 byte boundaries changed
+to 31 and 32. The development side can use lc_capture_put today.

@@ -3,14 +3,16 @@
 // and 3 returns the first refusal or engine error. A negative return
 // leaves the disposition and row prefix uncommitted.
 @export_abi
-pub fn lc_ledger_accept(seed: u64, set_id, tag: u32, recovered: bool, row, reason: Slice[u8], edit disposition: Slice[u32], edit dst: Slice[u8]) -> i64:
+pub fn lc_ledger_accept(seed: u64, set_id, tag: u32, recovered: Slice[u64], row, reason: Slice[u8], edit disposition: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if disposition.len<1: return -1
 	if lc_ranges_containing(seed:, set_id:)==0xffffffff or tag>6: return -2
 	if base_validate(row)!=as_u64(row.len) or base_validate(reason)!=as_u64(reason.len): return -2
 	if tag==5:
 		disposition[0]=0
-		if set_id==1 and recovered: disposition[0]=1
+		if set_id==1:
+			for i in 0..<recovered.len:
+				if recovered[i]==seed: disposition[0]=1
 		return 0
 	let f=lc_generate_family(seed)
 	var label: FixedArray[u8, 64]=fixed_new()

@@ -2,7 +2,7 @@ fn accept(
     seed: u64,
     set: Set,
     tag: u32,
-    recovered: bool,
+    recovered: &[u64],
     row: &str,
     reason: &str,
 ) -> Result<(u32, String), String> {
@@ -38,7 +38,7 @@ fn run(corpus: Corpus) -> Result<[Replay; 2], String> {
         for (seed, expected) in captures {
             let document = generate(seed);
             let digest = document_digest(corpus, &document);
-            let (action, _) = accept(seed, set, 5, recoverable.contains(&seed), "", "")?;
+            let (action, _) = accept(seed, set, 5, &recoverable, "", "")?;
             if action == 1 {
                 summary.push(&document, &digest, None);
                 continue;
@@ -47,10 +47,10 @@ fn run(corpus: Corpus) -> Result<[Replay; 2], String> {
                 .and_then(|reading| scored(corpus, &digest, &expected, reading));
             let outcome = match result {
                 Ok(value) => value,
-                Err(error) => return Err(accept(seed, set, 6, false, &error, "").unwrap_err()),
+                Err(error) => return Err(accept(seed, set, 6, &[], &error, "").unwrap_err()),
             };
             let (tag, _, reason) = crate::lc_ledger::details(&outcome);
-            let (_, line) = accept(seed, set, tag, false, &outcome.row(), reason)?;
+            let (_, line) = accept(seed, set, tag, &[], &outcome.row(), reason)?;
             rows.push_str(&line);
             summary.push(&document, &digest, Some(&outcome));
         }

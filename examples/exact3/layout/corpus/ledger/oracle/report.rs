@@ -49,6 +49,7 @@ pub fn measure(expected: &Frames, reading: Reading) -> Option<(Frames, Differenc
         &tape(&actual),
         &[],
         &[],
+        &[],
         &mut result,
         &mut [],
         &mut [],

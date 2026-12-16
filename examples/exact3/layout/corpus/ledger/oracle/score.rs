@@ -74,6 +74,7 @@ pub fn score(
         &got,
         document.as_bytes(),
         digest.as_bytes(),
+        reason.as_bytes(),
         &mut result,
         &mut buf,
         &mut scratch,
@@ -110,8 +111,8 @@ pub fn score(
         0 => Outcome::Matched,
         1 => Outcome::Unpublished(result[5] as usize),
         2 => Outcome::Differs(difference_from_words(&result), result[5] as usize),
-        3 => Outcome::Refused(reason.into()),
-        4 => Outcome::Trapped(reason.into()),
+        3 => Outcome::Refused(reason[result[6] as usize..][..result[7] as usize].into()),
+        4 => Outcome::Trapped(reason[result[6] as usize..][..result[7] as usize].into()),
         _ => panic!("invalid K result {code}"),
     })
 }

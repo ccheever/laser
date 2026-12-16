@@ -138,7 +138,7 @@ pub fn declarations(corpus: Corpus) -> Declarations {
         )
         .unwrap();
         if n == -1 {
-            cap *= 2;
+            cap = grow(cap);
             continue;
         }
         let n = usize::try_from(n).unwrap();

@@ -1,4 +1,5 @@
-from "shared.lsrk" import LcOutcome
+from "shared.lsrk" import LcOutcome, LcReading
+from "readings.lsrk" import lc_reading_add, lc_reading_first
 from "digests.lsrk" import lc_digest_consistent
 
 fn lc_ledger_unpublished(rows: Slice[i32]) -> u32:
@@ -24,21 +25,38 @@ fn lc_ledger_digest(corpus: u32, document: Slice[u8], frames: Slice[i32], edit b
 // The comparison prefix is an eight-word LcComparison. Digest verdicts
 // always leave edge zero. Result tags follow the Rust enum, not the table.
 @export_abi
-pub fn lc_ledger_from_reading(corpus, tag, node, count: u32, held: bool, want, got: Slice[i32], document, digest: Slice[u8], edit result: Slice[i32], edit buf: Slice[u8], edit scratch: Slice[u8]) -> i32:
+pub fn lc_ledger_from_reading(corpus, tag, node, count: u32, held: bool, want, got: Slice[i32], document, digest, reason: Slice[u8], edit result: Slice[i32], edit buf: Slice[u8], edit scratch: Slice[u8]) -> i32:
 	facets fuel
 	if result.len<8: return -1
 	if corpus>=14 or tag>3 or base_validate(document)!=as_u64(document.len): return -2
 	for i in 0..<8: result[i]=0
-	if tag>1: return as_i32(tag+1)
-	if not held and not lc_geometry_valid(want): return -2
+	var rows: Arena[LcReading]=arena_new(20)
 	if tag==1:
+		var limit: u32=0xffffffff
 		if not held:
-			if node>=as_u32(want[0]): return -2
-			result[0]=as_i32(node)
+			if not lc_geometry_valid(want): return -2
+			limit=as_u32(want[0])
+		if not lc_reading_add(edit rows:, tag:, first: node, count:, limit:): return -2
+	else:
+		var length=got.len
+		if tag>1:
+			if base_validate(reason)!=as_u64(reason.len): return -2
+			length=reason.len
+		if not lc_reading_add(edit rows:, tag:, first: 0, count: length, limit: length): return -2
+	let index=lc_reading_first(edit rows:, tag:)
+	if index==rows.len: return -2
+	let reading=rows.at(index)
+	if reading.tag>1:
+		result[6]=as_i32(reading.first)
+		result[7]=as_i32(reading.length)
+		return as_i32(reading.tag+1)
+	if reading.tag==1:
+		if not held:
+			result[0]=as_i32(reading.node)
 			result[1]=3
 			result[2]=3
-			if want[1+17*node]!=0: result[3]=1
-			result[4]=as_i32(count)
+			if want[1+17*reading.node]!=0: result[3]=1
+			result[4]=as_i32(reading.count)
 		return 2
 	if held:
 		var actual: FixedArray[u8, 32]=fixed_new()

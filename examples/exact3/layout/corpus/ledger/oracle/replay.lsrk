@@ -146,7 +146,8 @@ fn lc_ledger_test_score(tag, node, count: u32, orig, key, got, reason: Slice[u8]
 	if not lc_ledger_unpack(s: got, edit dst: actual.as_mut_slice()): return false
 	let w=want.as_slice().take(orig.len/4)
 	let g=actual.as_slice().take(got.len/4)
-	let code=lc_ledger_from_reading(corpus: 2, tag:, node:, count:, held: key.len!=0, want: w, got: g, document: b"a", digest: key, edit result: result.as_mut_slice(), edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	let code=lc_ledger_from_reading(corpus: 2, tag:, node:, count:, held: key.len!=0, want: w, got: g, document: b"a", digest: key, reason:, edit result: result.as_mut_slice(), edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if tag>1 and as_u32(result[7])!=reason.len: return false
 	if code<0 or lc_ledger_index(as_u32(code))!=index: return false
 	let n=lc_ledger_row(tag: as_u32(code), result: result.as_slice(), reason:, edit dst: dst.as_mut_slice())
 	if not lcl_equal(dst: dst.as_slice(), n:, expected: row): return false
@@ -256,13 +257,15 @@ pub fn test_lc_disagreement() -> bool:
 pub fn test_lc_summary_missing() -> bool:
 	facets fuel
 	var r: FixedArray[u32, 8]=fixed_new()
-	var counts: FixedArray[u32, 210]=fixed_new()
+	var counts: Arena[LcCounts]=arena_new(2240)
+	for i in 0..<35:
+		if not counts.push(lc_counts_new()): return false
 	var reasons: FixedArray[u32, 3]=fixed_new()
 	var used: u32=0
-	var missing: u32=0
-	r[0]=1
-	if not lc_ledger_count(start: 6000, rows: r.as_slice(), data: b"", edit counts: counts.as_mut_slice(), edit reasons: reasons.as_mut_slice(), edit used:, edit missing:): return false
-	return missing==0 and counts[205]==1
+	r[0]=2
+	if not lc_ledger_count(start: 6000, rows: r.as_slice(), data: b"", edit counts:, edit reasons: reasons.as_mut_slice(), edit used:): return false
+	let total=counts.at(34)
+	return total.differing_unpublished==0 and total.differs==1
 
 fn lc_ledger_trace(actions: Slice[u8], count, failure, expected: u32) -> bool:
 	facets fuel
@@ -350,7 +353,20 @@ fn lc_ledger_test_recovery(corpus, count: u32, doc, digest, tape: Slice[u8], exp
 	var work: FixedArray[u8, 1024]=fixed_new()
 	if not lc_ledger_unpack(s: tape, edit dst: frames.as_mut_slice()): return false
 	ends[0]=tape.len/4
-	return lc_ledger_recoverable(corpus:, count:, document: doc, digest:, frames: frames.as_slice(), ends: ends.as_slice(), edit buf: buf.as_mut_slice(), edit scratch: work.as_mut_slice())==expected
+	var seeds: FixedArray[u64, 1]=fixed_new()
+	var held: FixedArray[u64, 1]=fixed_new()
+	var hits: FixedArray[u64, 1]=fixed_new()
+	var spans: FixedArray[u32, 3]=fixed_new()
+	var data: FixedArray[u8, 256]=fixed_new()
+	seeds[0]=lc_ranges_seeds(corpus:, set_id: 0)
+	held[0]=lc_ranges_seeds(corpus:, set_id: 1)
+	spans[0]=count
+	spans[1]=doc.len
+	spans[2]=doc.len+digest.len
+	for i in 0..<doc.len: data[i]=doc[i]
+	for i in 0..<digest.len: data[doc.len+i]=digest[i]
+	let n=lc_ledger_recoverable(corpus:, seeds: seeds.as_slice(), frames: frames.as_slice(), ends: ends.as_slice(), held: held.as_slice(), spans: spans.as_slice(), data: data.as_slice().take(spans[2]), edit buf: buf.as_mut_slice(), edit scratch: work.as_mut_slice(), edit hits: hits.as_mut_slice())
+	return n==as_i64(expected) and (n!=1 or hits[0]==held[0])
 
 pub fn test_lc_reduce_dev() -> bool:
 	return lc_reduce_inspect(seed: 3000)==-2 and lc_reduce_inspect(seed: 6001)==4294967297 and lc_reduce_inspect(seed: 6499)==4294967795 and lc_reduce_inspect(seed: 6500)==-2
@@ -433,14 +449,16 @@ pub fn test_lc_main_status() -> bool:
 
 pub fn test_lc_ledger_accept() -> bool:
 	facets fuel
+	var hits: FixedArray[u64,1]=fixed_new()
+	hits[0]=6500
 	var d: FixedArray[u32, 1]=fixed_new()
 	var dst: FixedArray[u8, 128]=fixed_new()
-	let n=lc_ledger_accept(seed: 17000, set_id: 0, tag: 3, recovered: false, row: b"refused\tbad", reason: b"bad", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let n=lc_ledger_accept(seed: 17000, set_id: 0, tag: 3, recovered: hits.as_slice().take(0), row: b"refused\tbad", reason: b"bad", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
 	let msg=b"seed 17000: expected refusal grid-line, got refused\tbad"
 	if d[0]!=3 or n!=as_i64(msg.len) or not dst.as_slice().eq_at(0,msg): return false
-	let a=lc_ledger_accept(seed: 6500, set_id: 1, tag: 5, recovered: true, row: b"", reason: b"", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let a=lc_ledger_accept(seed: 6500, set_id: 1, tag: 5, recovered: hits.as_slice(), row: b"", reason: b"", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if a!=0 or d[0]!=1: return false
-	let b=lc_ledger_accept(seed: 6000, set_id: 0, tag: 0, recovered: false, row: b"matched", reason: b"", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let b=lc_ledger_accept(seed: 6000, set_id: 0, tag: 0, recovered: hits.as_slice().take(0), row: b"matched", reason: b"", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
 	let line=b"6000\twrapping\tmatched\n"
 	return d[0]==2 and b==as_i64(line.len) and dst.as_slice().eq_at(0,line)
 
@@ -467,13 +485,15 @@ pub fn test_lc_representatives_reply() -> bool:
 
 pub fn test_lc_ledger_expected_reason() -> bool:
 	facets fuel
+	var hits: FixedArray[u64,1]=fixed_new()
+	hits[0]=6500
 	var d: FixedArray[u32, 1]=fixed_new()
 	var dst: FixedArray[u8, 128]=fixed_new()
-	let n=lc_ledger_accept(seed: 17500, set_id: 1, tag: 3, recovered: false, row: b"refused\tgrid-line", reason: b"grid-line", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let n=lc_ledger_accept(seed: 17500, set_id: 1, tag: 3, recovered: hits.as_slice().take(0), row: b"refused\tgrid-line", reason: b"grid-line", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if n!=0 or d[0]!=2: return false
-	let m=lc_ledger_accept(seed: 17500, set_id: 1, tag: 0, recovered: false, row: b"matched", reason: b"", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let m=lc_ledger_accept(seed: 17500, set_id: 1, tag: 0, recovered: hits.as_slice().take(0), row: b"matched", reason: b"", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if m!=0 or d[0]!=2: return false
-	let a=lc_ledger_accept(seed: 6500, set_id: 1, tag: 3, recovered: false, row: b"refused\tother", reason: b"other", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let a=lc_ledger_accept(seed: 6500, set_id: 1, tag: 3, recovered: hits.as_slice().take(0), row: b"refused\tother", reason: b"other", edit disposition: d.as_mut_slice(), edit dst: dst.as_mut_slice())
 	return a==0 and d[0]==2
 
 pub fn test_lc_reduce_rule() -> bool:

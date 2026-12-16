@@ -19,7 +19,7 @@ fn assess(t: &Tree, ids: &[u32], witness: &[u32]) -> Option<[u32; 4]> {
         {
             1 => return Some(score),
             0 => return None,
-            -1 => dst.resize(dst.len() * 2, 0),
+            -1 => dst.resize(grow(dst.len()), 0),
             code => panic!("assessment {code}"),
         }
     }

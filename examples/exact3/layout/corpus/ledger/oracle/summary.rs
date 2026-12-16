@@ -5,25 +5,11 @@ struct Summary {
 }
 impl Summary {
     fn push(&mut self, document: &Node, digest: &str, outcome: Option<&Outcome>) {
-        let (column, n, reason) = match outcome {
-            None => (RECOVERABLE, 0, ""),
-            Some(o) => (
-                o.index(),
-                match o {
-                    Outcome::Differs(_, n) => *n,
-                    _ => 0,
-                },
-                match o {
-                    Outcome::Refused(s) => s.as_str(),
-                    _ => "",
-                },
-            ),
-        };
-        let bits = strata(document)
-            .into_iter()
-            .enumerate()
-            .fold(0, |bits, (i, x)| bits | ((x as u32) << i));
-        self.rows.extend([column as u32, n as u32, bits]);
+        let (tag, row, reason) = outcome
+            .map(crate::lc_ledger::details)
+            .unwrap_or((5, [0; 8], ""));
+        let bits = crate::lc_ledger::bits(document);
+        self.rows.extend([tag, row[5] as u32, bits]);
         for s in [
             digest,
             &shape(document, true),
