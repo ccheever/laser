@@ -1,47 +1,41 @@
 file	line	class	was	became	result	seconds	source
-flight/take.lsrk	6	1	local	true	refused	2	if local: at=10
-flight/take.lsrk	16	1	or	and	refused	2	if s[8]!=0 or s[9]!=0:
-flight/take.lsrk	24	1	ah_flight_is_in_flight(s:)	true	refused	2	if ah_flight_is_in_flight(s:): return 0
-flight/take.lsrk	29	1	!=	==	refused	3	let force=s[8]!=0 or s[9]!=0
-flight/take.lsrk	29	1	or	and	refused	3	let force=s[8]!=0 or s[9]!=0
-flight/take.lsrk	29	1	!=	==	refused	2	let force=s[8]!=0 or s[9]!=0
-flight/take.lsrk	35	1	and	or	refused	2	if x[7]==0 and x[6]!=0: return 30
-flight/take.lsrk	35	1	x[7]==0 and x[6]!=0	true	refused	2	if x[7]==0 and x[6]!=0: return 30
-flight/take.lsrk	35	1	x[7]==0 and x[6]!=0	false	refused	3	if x[7]==0 and x[6]!=0: return 30
-flight/take.lsrk	40	1	x[8]==0	false	refused	3	if x[8]==0: return ah_fl_idle(edit s:,x:)
+flight/take.lsrk	6	1	local	true	refused	0	if local: at=10
+flight/take.lsrk	24	1	ah_flight_is_in_flight(s:)	true	refused	1	if ah_flight_is_in_flight(s:): return 0
+flight/take.lsrk	29	1	!=	==	refused	1	let force=s[8]!=0 or s[9]!=0
+flight/take.lsrk	29	1	or	and	refused	1	let force=s[8]!=0 or s[9]!=0
+flight/take.lsrk	29	1	!=	==	refused	1	let force=s[8]!=0 or s[9]!=0
+flight/take.lsrk	35	1	and	or	refused	0	if x[7]==0 and x[6]!=0: return 30
+flight/take.lsrk	35	1	x[7]==0 and x[6]!=0	true	refused	1	if x[7]==0 and x[6]!=0: return 30
+flight/take.lsrk	35	1	x[7]==0 and x[6]!=0	false	refused	0	if x[7]==0 and x[6]!=0: return 30
+flight/take.lsrk	40	1	x[8]==0	false	refused	0	if x[8]==0: return ah_fl_idle(edit s:,x:)
 flight/take.lsrk	41	1	==	!=	refused	1	if x[8]==1: return 21
-flight/take.lsrk	42	1	x[8]==3	true	refused	2	if x[8]==3: return 22
-flight/take.lsrk	42	1	x[8]==3	false	refused	2	if x[8]==3: return 22
-flight/take.lsrk	42	1	==	!=	refused	2	if x[8]==3: return 22
-flight/take.lsrk	44	1	op==21	false	refused	2	if op==21:
-flight/take.lsrk	45	1	x[8]==0	false	refused	2	if x[8]==0: return 23
-flight/take.lsrk	46	1	!=	==	refused	2	if x[9]!=0: return 25
-flight/take.lsrk	46	1	x[9]!=0	false	refused	3	if x[9]!=0: return 25
-flight/take.lsrk	49	1	==	!=	refused	2	if op==23: return 24
-flight/take.lsrk	49	1	op==23	false	refused	11	if op==23: return 24
+flight/take.lsrk	42	1	x[8]==3	true	refused	1	if x[8]==3: return 22
+flight/take.lsrk	42	1	x[8]==3	false	refused	0	if x[8]==3: return 22
+flight/take.lsrk	42	1	==	!=	refused	1	if x[8]==3: return 22
+flight/take.lsrk	44	1	op==21	false	refused	1	if op==21:
+flight/take.lsrk	45	1	x[8]==0	false	refused	1	if x[8]==0: return 23
+flight/take.lsrk	46	1	!=	==	refused	1	if x[9]!=0: return 25
+flight/take.lsrk	46	1	x[9]!=0	false	refused	1	if x[9]!=0: return 25
+flight/take.lsrk	49	1	==	!=	refused	1	if op==23: return 24
 flight/take.lsrk	50	1	==	!=	refused	1	if op==24:
-flight/take.lsrk	50	1	op==24	false	refused	2	if op==24:
-flight/take.lsrk	52	1	s[12]>=2	false	refused	2	if s[12]>=2: return ah_fl_idle(edit s:,x:)
-flight/take.lsrk	52	1	>=	>	refused	1	if s[12]>=2: return ah_fl_idle(edit s:,x:)
-flight/take.lsrk	52	1	s[12]>=2	true	refused	3	if s[12]>=2: return ah_fl_idle(edit s:,x:)
-flight/take.lsrk	55	1	op==25 or op==26	false	refused	2	if op==25 or op==26: return 27
-flight/take.lsrk	56	1	op==27	true	refused	2	if op==27: return 28
-flight/take.lsrk	57	1	op==28 and x[9]!=0	true	refused	2	if op==28 and x[9]!=0: return 29
-flight/take.lsrk	57	1	==	!=	refused	2	if op==28 and x[9]!=0: return 29
-flight/take.lsrk	57	1	op==28 and x[9]!=0	false	refused	3	if op==28 and x[9]!=0: return 29
-flight/take.lsrk	58	1	==	!=	refused	2	if op==28 or op==29: return ah_fl_after_sync(edit s:,x:)
+flight/take.lsrk	50	1	op==24	false	refused	1	if op==24:
+flight/take.lsrk	52	1	s[12]>=2	false	refused	1	if s[12]>=2: return ah_fl_idle(edit s:,x:)
+flight/take.lsrk	52	1	>=	>	refused	0	if s[12]>=2: return ah_fl_idle(edit s:,x:)
+flight/take.lsrk	52	1	s[12]>=2	true	refused	1	if s[12]>=2: return ah_fl_idle(edit s:,x:)
+flight/take.lsrk	55	1	op==25 or op==26	false	refused	1	if op==25 or op==26: return 27
+flight/take.lsrk	57	1	op==28 and x[9]!=0	true	refused	1	if op==28 and x[9]!=0: return 29
+flight/take.lsrk	57	1	==	!=	refused	0	if op==28 and x[9]!=0: return 29
+flight/take.lsrk	58	1	==	!=	refused	1	if op==28 or op==29: return ah_fl_after_sync(edit s:,x:)
 flight/take.lsrk	59	1	op==30	false	refused	1	if op==30: return ah_fl_encode(edit s:)
-flight/take.lsrk	60	1	op==31 or op==32	false	refused	2	if op==31 or op==32:
-flight/take.lsrk	60	1	==	!=	refused	2	if op==31 or op==32:
-flight/take.lsrk	62	1	==	!=	refused	2	return ah_fl_publish(edit s:,x:,local:false,whole:op==32 or x[3]!=0)
-flight/take.lsrk	62	1	!=	==	refused	2	return ah_fl_publish(edit s:,x:,local:false,whole:op==32 or x[3]!=0)
-flight/take.lsrk	62	1	false	true	refused	2	return ah_fl_publish(edit s:,x:,local:false,whole:op==32 or x[3]!=0)
-flight/take.lsrk	63	1	op==33 or op==34	false	refused	2	if op==33 or op==34:
-flight/take.lsrk	63	1	==	!=	refused	2	if op==33 or op==34:
-flight/take.lsrk	63	1	op==33 or op==34	true	refused	2	if op==33 or op==34:
-flight/take.lsrk	64	1	==	!=	refused	3	return ah_fl_publish(edit s:,x:,local:true,whole:op==33)
-flight/take.lsrk	65	1	==	!=	refused	2	if op==35:
+flight/take.lsrk	60	1	op==31 or op==32	false	refused	1	if op==31 or op==32:
+flight/take.lsrk	62	1	==	!=	refused	1	return ah_fl_publish(edit s:,x:,local:false,whole:op==32 or x[3]!=0)
+flight/take.lsrk	62	1	!=	==	refused	1	return ah_fl_publish(edit s:,x:,local:false,whole:op==32 or x[3]!=0)
+flight/take.lsrk	62	1	false	true	refused	0	return ah_fl_publish(edit s:,x:,local:false,whole:op==32 or x[3]!=0)
+flight/take.lsrk	63	1	op==33 or op==34	false	refused	1	if op==33 or op==34:
+flight/take.lsrk	63	1	==	!=	refused	1	if op==33 or op==34:
+flight/take.lsrk	64	1	==	!=	refused	0	return ah_fl_publish(edit s:,x:,local:true,whole:op==33)
+flight/take.lsrk	65	1	==	!=	refused	1	if op==35:
 flight/take.lsrk	65	1	op==35	false	refused	1	if op==35:
-flight/take.lsrk	68	1	op==36 and x[5]!=0	true	refused	2	if op==36 and x[5]!=0: return 34
-flight/take.lsrk	68	1	op==36 and x[5]!=0	false	refused	2	if op==36 and x[5]!=0: return 34
-flight/take.lsrk	68	1	==	!=	refused	2	if op==36 and x[5]!=0: return 34
+flight/take.lsrk	68	1	op==36 and x[5]!=0	true	refused	1	if op==36 and x[5]!=0: return 34
+flight/take.lsrk	68	1	op==36 and x[5]!=0	false	refused	0	if op==36 and x[5]!=0: return 34
+flight/take.lsrk	68	1	==	!=	refused	1	if op==36 and x[5]!=0: return 34

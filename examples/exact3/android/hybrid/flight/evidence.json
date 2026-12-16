@@ -4,6 +4,7 @@
     "failed": 0,
     "ignored": 2,
     "bypass_refused": [
+      "ah_flight_copy",
       "ah_flight_step",
       "ah_flight_step@1",
       "ah_flight_step@2",
@@ -29,14 +30,19 @@
   },
   "mechanical": {
     "results": {
+      "flight/copy.lsrk": {
+        "tried": 4,
+        "refused": 4,
+        "equivalent": 0
+      },
       "flight/state.lsrk": {
-        "tried": 42,
-        "refused": 42,
+        "tried": 40,
+        "refused": 40,
         "equivalent": 0
       },
       "flight/take.lsrk": {
-        "tried": 46,
-        "refused": 46,
+        "tried": 40,
+        "refused": 40,
         "equivalent": 0
       }
     },
@@ -44,6 +50,10 @@
     "fresh": false
   },
   "faults": [
+    [
+      "dst[i]=src[i]",
+      "dst[i]=0"
+    ],
     [
       "and s[1]==x[0]",
       "and s[1]!=x[0]"
@@ -112,14 +122,14 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "host": "macOS-27.3-arm64-arm-64bit",
   "reference": {
     "passed": 59,
     "failed": 0,
     "ignored": 2,
     "detail": {
-      "observed": 483,
-      "unique": 293
+      "observed": 555,
+      "unique": 364
     }
   },
   "native": {
@@ -135,23 +145,25 @@
     "vendor/scene/bytes.lsrk",
     "shared/error_api.lsrk",
     "flight/state.lsrk",
-    "flight/take.lsrk"
+    "flight/take.lsrk",
+    "flight/copy.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 92,
+      "approved": 94,
       "residual": 108
     },
     "wasm32": {
-      "approved": 92,
+      "approved": 94,
       "residual": 108
     }
   },
   "replay": {
-    "vectors": 293,
+    "vectors": 364,
     "cases": {
       "1": 150,
       "10": 25,
+      "11": 71,
       "2": 97,
       "3": 6,
       "4": 5,
@@ -159,10 +171,10 @@
       "7": 2,
       "9": 7
     },
-    "tests": 7,
+    "tests": 8,
     "arms": 3
   },
-  "wasm": 293,
+  "wasm": 364,
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
@@ -172,6 +184,7 @@
     "node $ROOT/oracle/group.js flight",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs --no-run --message-format=json",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test flight_1247 --test defect_inactive_route_paint_through --test defect_assistive_tree --test dialogs",
+    "AH_SKIP=ah_flight_copy exact_android ah_flight_seed_storage",
     "AH_SKIP=ah_flight_step flight_1247 one_in_flight_coalesces",
     "AH_SKIP=ah_flight_step@1 flight_1247 one_in_flight_coalesces",
     "AH_SKIP=ah_flight_step@2 flight_1247 one_in_flight_coalesces",

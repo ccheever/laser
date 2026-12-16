@@ -16,6 +16,7 @@ def prepare(pkg,oracle):
         sub(a,a+"\n"+b)
     def record(n,status="0",detail="false"):
         return f"log.event(self,{n},{status},{detail});"
+    after("let bytes = self.take_delta()?.to_vec();","emit(11, &self.delta_buf, &bytes);")
     after("Ok(Some(rev)) => {","log.id=[rev.header.session,rev.header.revision,rev.header.generation as u64,rev.header.whole as u64];"+record(20,1))
     sub("Ok(None) => break,","Ok(None) => {"+record(20)+"break},")
     after("Err(err) => {\n                        self.error = err;",record(20,2))
@@ -60,9 +61,10 @@ def install(pkg,oracle):
     header=s[:s.index("impl FlightState {")]
     clear=s[s.index("    pub(crate) fn invalidate_encoder_caches"):s.index("    /// Acknowledge the currently")]
     path.write_text(header+"impl Session {\n"+clear+"}\n"+(oracle/"loan.rs").read_text()+(oracle/"adapter/flight.rs").read_text())
-    return {"ah_flight_step":("0","flight_1247","one_in_flight_coalesces")}
+    return {"ah_flight_copy":("0","exact_android","ah_flight_seed_storage"), "ah_flight_step":("0","flight_1247","one_in_flight_coalesces")}
 
 CHANGES=[
+    ("dst[i]=src[i]","dst[i]=0"),
     ("and s[1]==x[0]","and s[1]!=x[0]"),
     ("and s[3]==x[1]","and s[3]!=x[1]"),
     ("and s[4]==x[2]","and s[4]!=x[2]"),

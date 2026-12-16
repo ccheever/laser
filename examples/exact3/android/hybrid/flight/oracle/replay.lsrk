@@ -1,5 +1,10 @@
 fn ah_flight_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
 	facets fuel
+	if tag==11:
+		var buf: FixedArray[u8,16384]=fixed_new()
+		if want.len>buf.len: return false
+		let n=ah_flight_copy(src:x,edit dst:buf.as_mut_slice().take_mut(want.len))
+		return n==want.len and buf.as_slice().eq_at(0,want)
 	var f: FixedArray[u64,13]=fixed_new()
 	for i in 0..<13: st[i]=0
 	if tag==9 or tag==10:
@@ -155,3 +160,13 @@ pub fn test_ah_flight_revision_identity() -> bool:
 	if ah_flight_step(edit s:s.as_mut_slice(),op:37,x:f.as_slice())!=1: return false
 	if ah_flight_step(edit s:s.as_mut_slice(),op:33,x:f.as_slice())!=1: return false
 	return s[1]==2 and s[2]==6 and s[3]==9 and s[4]==12 and s[5]==1 and s[6]==1
+
+@export_abi
+pub fn test_ah_flight_short_copy() -> bool:
+	var buf: FixedArray[u8,3]=fixed_new()
+	buf[0]=99
+	if ah_flight_copy(src:b"abcd",edit dst:buf.as_mut_slice())!=4 or buf[0]!=99: return false
+	if ah_flight_copy(src:b"",edit dst:buf.as_mut_slice())!=0 or buf[0]!=99: return false
+	if ah_flight_copy(src:b"abc",edit dst:buf.as_mut_slice())!=3: return false
+	if not buf.as_slice().eq_at(0,b"abc"): return false
+	return ah_flight_copy(src:b"xy",edit dst:buf.as_mut_slice())==2 and buf.as_slice().eq_at(0,b"xyc")

@@ -57,7 +57,15 @@ impl Session {
         step(&mut s, 5, &[0; 13]).unwrap() != 0 && self.acknowledge_delta(s[1], s[3], s[4] as u32)
     }
     pub fn take_and_acknowledge_delta(&mut self) -> Option<Vec<u8>> {
-        let buf = self.take_delta()?.to_vec();
+        let src = self.take_delta()?;
+        let mut buf = Vec::new();
+        loop {
+            let n = crate::ah_k::ah_flight_copy(src, &mut buf).unwrap() as usize;
+            if n == buf.len() {
+                break;
+            }
+            buf.resize(n, 0);
+        }
         self.acknowledge_in_flight();
         Some(buf)
     }
