@@ -39,6 +39,7 @@ def install(lower):
     use_leaves(lower/'anatomy/library.rs',3)
     from . import view
     view.install(a)
+    membership(a)
     platform=lower/'anatomy/platform.rs'
     text=platform.read_text()
     start=text.index('    fn viewport(')
@@ -175,7 +176,37 @@ def limits(tree,work,run,lib):
     end=slot.index('\n            }',branch)
     reference=('fn reference_det(row:&str,v:&str,det:f64)->Option<String>{\n'
                +unread+'\n'+slot[branch:end]+'\n}\n')
+    from private import package_filter
+    desc=source[source.index('pub fn described('):]
+    expr=desc[desc.index('    let library ='):desc.index('    let chain =')]
+    reference+=package_filter(source)
+    reference+='fn reference_flags(c:&Component,file:&File,parts:u8)->u8{\n'+expr
+    reference+='u8::from(library)+2*u8::from(c.slot && library)+4*parts}\n'
+    reference+=(here.parent/'membership_limits.rs').read_text()
     (work/'limits.rs').write_text(reference+groups+'\n'+word+'\n'+(here.parent/'limits.rs').read_text())
     run('rustc','--edition=2024','-O','limits.rs','-o','limits','-L','.', '-l','static='+lib)
-    storage,words,determinants=map(int,run('./limits',log='limits.log').split())
-    return dict(storage=storage,word=words,group=words,determinant=determinants)
+    storage,words,determinants,membership=map(int,run('./limits',log='limits.log').split())
+    return dict(storage=storage,word=words,group=words,determinant=determinants,membership=membership)
+
+
+def membership(path):
+    replace(path,'pub(crate) fn platform(','''pub(crate) fn platform(file: &File) -> Vec<LowerError> {
+        let (_, selected) = anatomy_selection(file, &file.components);
+        platform::check(file, &selected)
+    }''')
+    text=path.read_text().replace('for e in platform(file) {','''let (flags, selected) = anatomy_selection(file, &file.components);
+        for e in platform::check(file, &selected) {''')
+    start=text.index('        for c in &file.components {',text.index('fn check_anatomy('))
+    end=text.index('            if library {',start)
+    text=text[:start]+'''        for (c, flags) in file.components.iter().zip(flags) {
+            let library = flags & 1 != 0;
+'''+text[end:]
+    text=text.replace('if library && c.slot {','if flags & 2 != 0 {')
+    text=text.replace('if c.anatomy.is_empty() {','if flags & 4 == 0 {')
+    start=text.index('    let library = c',text.index('pub fn described('))
+    end=text.index('        slot::chain(c, file)',start)
+    text=text[:start]+'''    let (flags, _) = anatomy_selection(file, std::slice::from_ref(c));
+    let library = flags[0] & 1 != 0;
+    let chain = if flags[0] & 2 != 0 {
+'''+text[end:]
+    path.write_text(text+'\n'+(here/'membership.rs').read_text()+(here/'selection.rs').read_text())

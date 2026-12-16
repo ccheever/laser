@@ -94,7 +94,8 @@ fn main() {
     let storage = check_storage();
     let words = check_words();
     let determinants = check_determinants();
-    println!("{storage} {words} {determinants}");
+    let membership = check_membership();
+    println!("{storage} {words} {determinants} {membership}");
 }
 
 // The public Rust entry takes a transform string. The projected K entry

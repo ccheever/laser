@@ -256,3 +256,21 @@ Run `python3 -B oracle/seam_mutations.py --max 2 class_rows` and
 `python3 -B oracle/view_mutations.py --max 2` for the two changed
 checks. Run `bash repro/check.sh` after the production build to
 compare the four missing provider inputs described in NOTES.md.
+
+### Component membership
+
+`cl_anatomy_membership` supplies `platform`, `Lowerer::check_anatomy`
+and `described`. The conversion lends canonical UTF-8 bytes with exclusive
+ends and ordered package, export, name and identity IDs for one file.
+The public description also accepts a component outside the file list.
+That call lends the requested declaration alone with the file tables.
+No ID escapes the loan. A missing identity uses CL_NONE. Empty text
+has its own ID.
+
+K owns the shared ClComponentName arena, validates each addition and
+drops it at return. It publishes flags in declaration order and a
+separate dense list of component ordinals (high word) and package IDs
+(low word). Private library components can appear in the second list.
+The low three flag bits select library checks, slot checks and anatomy
+checks independently. On CL_NONE discard both buffers. The adapter
+retains the syntax objects and dispatches the remaining Rust work.

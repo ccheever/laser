@@ -31,11 +31,17 @@ def literal(data):
 
 def replay(raw):
     tests = ''.join((here/file).read_text() for file in
-                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk','parameter_test.lsrk','ir_test.lsrk','policy_test.lsrk','location_test.lsrk','declarations_test.lsrk','literal_test.lsrk','rounds_test.lsrk','visits_test.lsrk','classes_test.lsrk','viewport_test.lsrk','view_test.lsrk','placement_test.lsrk'])
+                    ['replay.lsrk','read_test.lsrk','provider_test.lsrk','written_test.lsrk','parameter_test.lsrk','ir_test.lsrk','policy_test.lsrk','location_test.lsrk','declarations_test.lsrk','literal_test.lsrk','rounds_test.lsrk','visits_test.lsrk','classes_test.lsrk','viewport_test.lsrk','view_test.lsrk','placement_test.lsrk','membership_test.lsrk'])
     bodies=[]
     for index,line in enumerate(raw.splitlines()):
         kind,*xs = line.split('\t')
-        if kind=='reach':
+        if kind=='membership':
+            fields='text ends packages exports names identities slots parts want rows'.split()
+            assert len(fields)==len(xs)
+            args=[(name,literal(bytes(data) if name in ('text','slots','parts','want') else data))
+                  for name,data in zip(fields,map(json.loads,xs))]
+            body='cl_anatomy_test_membership('+','.join(f'{k}: {v}' for k,v in args)+')'
+        elif kind=='reach':
             rows,edges,name,want=map(json.loads,xs)
             body=f'cl_anatomy_test_reach(rows: {literal(rows)}, edges: {literal(edges)}, name: {name}, want: {literal(want)})'
         elif kind=='deny':
@@ -229,7 +235,7 @@ def main():
     evidence=dict(exact3=env['EXACT3_PIN'],compiler=pin,host=platform.platform(),
         rustc=run('rustc','--version').strip(),source_sha256=digest(prod.encode()),
         imports={name:digest((work/name).read_bytes()) for name in
-                 ['views.lsrk','occurrences.lsrk','expansion.lsrk','classes.lsrk','table.lsrk','types.lsrk']},
+                 ['views.lsrk','occurrences.lsrk','expansion.lsrk','classes.lsrk','table.lsrk','types.lsrk','component_names.lsrk','component_name_ops.lsrk','text.lsrk']},
         compiler_sha256=digest(Path(laser).read_bytes()),vectors_sha256=digest(raw.encode()),
         rung1=dict(approved=approved,residual=total-approved),rung2=dict(vectors=len(raw.splitlines()),
         passed=len(names),arms=result['arms'],wasm=len(names),included_schema_tests=schema_tests,refused=refused),commands=commands)

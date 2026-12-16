@@ -314,3 +314,21 @@ key conversion now precedes the call. The intermediate 254-test build
 also failed the Wasm cutpoint check on the class list comparison. A
 separate comparison helper keeps the same exact and short-buffer trials.
 The resulting full suite passed 321 tests per engine on 2,419 vectors.
+
+### Component membership
+
+The standalone join now uses the lead's component name stage. Its
+transitive exports originally collided with the flat foundation join.
+Importing base_validate across the sibling boundary also lost the local
+no_alloc proof in the style lookups. Keeping the foundation text bodies
+private and importing the single staged cursor resolved both issues.
+The production join includes 2,175 approved sites out of 3,712 on
+3214567e. This count includes the staged dependencies.
+
+The comparison includes package order reversals, private and exported
+components, exact and near prefixes, Unicode, an empty string and absent
+identities. The File adapter still interns incoming strings, allocates
+the two output buffers and owns the job that consumes them. The
+synchronous arena does not retain generation identity after return.
+No speed comparison was made for naming. The reach16 baseline covers
+only slot reach.

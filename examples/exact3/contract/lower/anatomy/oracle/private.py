@@ -11,6 +11,7 @@ def stage(tree, work, here):
     def array(text,name):
         pos=text.index(name)
         return text[pos:text.index('];',pos)+2]+'\n'
+    projection=package_filter(a)
     (work/'platform.rs').write_text((path/'anatomy/platform.rs').read_text()+'\n'+(here/'viewport_cases.rs').read_text())
     (work/'private.rs').write_text(
         'use exact_kernel_style::StyleId;\n'
@@ -20,6 +21,7 @@ def stage(tree, work, here):
         +array(controls,'const NATIVE_ROWS:')+item(controls,'pub(crate) fn native_row(')+'}\n'
         +'use contract_lower::params; use contract_syntax::File;\n'
         +item(a,'pub(crate) fn param_lines(')+item(a,'pub(crate) fn unknown_params(')
+        +projection+(here/'adapter/membership.rs').read_text()+(here/'membership.rs').read_text()
         +(here/'parameter.rs').read_text()
         +item(a,'fn holds(')+item(a,'fn control_rows(')+item(a,'fn word(')
         +(here/'adapter/input.rs').read_text()
@@ -62,3 +64,11 @@ def stage(tree, work, here):
     (work/'denied.rs').write_bytes((here/'denied.rs').read_bytes())
     (work/'snapshot.rs').write_bytes((here/'snapshot.rs').read_bytes())
     (work/'bench.rs').write_text((here/'bench.rs').read_text())
+
+
+def package_filter(a):
+    selection=a[a.index('pub(crate) fn platform('):]
+    projection=("fn reference_packages(file: &File) -> Vec<(&Component, &str)> {\n"
+                +selection[selection.index('    let components:'):selection.index('    platform::check(')]
+                +"    components\n}\n")
+    return projection
