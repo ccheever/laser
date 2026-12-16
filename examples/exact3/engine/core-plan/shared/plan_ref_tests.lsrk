@@ -1,0 +1,129 @@
+from "plan_ref_types.lsrk" import CpPlanAllocation
+from "plan_ref.lsrk" import cp_plan_allocate
+from "plan_ref.lsrk" import cp_plan_payload
+from "plan_ref.lsrk" import cp_plan_retain
+from "plan_ref.lsrk" import cp_plan_release
+from "plan_ref.lsrk" import cp_plan_edit_request
+from "plan_ref.lsrk" import cp_plan_edit_answer
+from "plan_ref.lsrk" import cp_plan_take
+
+pub fn test_cp_plan_external_holders() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[CpPlanAllocation]=arena_new(0)
+	var drop_id: FixedArray[u32,1]=fixed_new()
+	let first=cp_plan_take(edit slots:, conversion: 0, handle: 0, payload: 81)
+	if first!=1 or cp_plan_edit_request(slots:, handle: first)!=1: return false
+	if cp_plan_edit_answer(edit slots:, handle: first, request: 1, clone: 0)!=first: return false
+	if cp_plan_take(edit slots:, conversion: 2, handle: first, payload: 0)!=first: return false
+	if cp_plan_take(edit slots:, conversion: 1, handle: first, payload: 0)!=first: return false
+	if slots.at(0).strong!=2: return false
+	if not cp_plan_release(edit slots:, handle: first, weak: false, edit dropped: drop_id.as_mut_slice()) or drop_id[0]!=0: return false
+	if not cp_plan_retain(edit slots:, handle: first, from_weak: false, weak: false): return false
+	if not cp_plan_retain(edit slots:, handle: first, from_weak: false, weak: true): return false
+	if cp_plan_edit_request(slots:, handle: first)!=2: return false
+	if cp_plan_edit_answer(edit slots:, handle: first, request: 2, clone: 0)!=0: return false
+	if cp_plan_edit_answer(edit slots:, handle: first, request: 2, clone: 81)!=0: return false
+	let changed=cp_plan_edit_answer(edit slots:, handle: first, request: 2, clone: 82)
+	if changed!=2 or cp_plan_payload(slots:, handle: changed)!=82 or cp_plan_payload(slots:, handle: first)!=81: return false
+	if not cp_plan_release(edit slots:, handle: changed, weak: false, edit dropped: drop_id.as_mut_slice()) or drop_id[0]!=82: return false
+	if not cp_plan_retain(edit slots:, handle: first, from_weak: true, weak: false): return false
+	if not cp_plan_release(edit slots:, handle: first, weak: false, edit dropped: drop_id.as_mut_slice()) or drop_id[0]!=0: return false
+	if not cp_plan_release(edit slots:, handle: first, weak: false, edit dropped: drop_id.as_mut_slice()) or drop_id[0]!=81: return false
+	if cp_plan_retain(edit slots:, handle: first, from_weak: true, weak: false): return false
+	if cp_plan_payload(slots:, handle: first)!=0: return false
+	if cp_plan_allocate(edit slots:, payload: 83)!=changed: return false
+	if not cp_plan_release(edit slots:, handle: first, weak: true, edit dropped: drop_id.as_mut_slice()) or drop_id[0]!=0: return false
+	return cp_plan_take(edit slots:, conversion: 3, handle: 0, payload: 84)==first and slots.len==2
+
+pub fn test_cp_plan_weak_only() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[CpPlanAllocation]=arena_new(0)
+	var drop_id: FixedArray[u32,1]=fixed_new()
+	let handle=cp_plan_allocate(edit slots:, payload: 0xffffffff)
+	if cp_plan_retain(edit slots:, handle:, from_weak: true, weak: true): return false
+	if not cp_plan_retain(edit slots:, handle:, from_weak: false, weak: true): return false
+	if not cp_plan_retain(edit slots:, handle:, from_weak: true, weak: true): return false
+	if cp_plan_edit_request(slots:, handle:)!=3: return false
+	if cp_plan_edit_answer(edit slots:, handle:, request: 1, clone: 0)!=0: return false
+	if cp_plan_edit_answer(edit slots:, handle:, request: 3, clone: 7)!=0: return false
+	let detached=cp_plan_edit_answer(edit slots:, handle:, request: 3, clone: 0)
+	if detached!=2 or slots.at(0).weak!=2: return false
+	if cp_plan_retain(edit slots:, handle:, from_weak: true, weak: false): return false
+	if cp_plan_payload(slots:, handle:)!=0 or cp_plan_payload(slots:, handle: detached)!=0xffffffff: return false
+	if cp_plan_release(edit slots:, handle:, weak: false, edit dropped: drop_id.as_mut_slice()): return false
+	for i in 0..<2:
+		if not cp_plan_release(edit slots:, handle:, weak: true, edit dropped: drop_id.as_mut_slice()) or drop_id[0]!=0: return false
+	if cp_plan_release(edit slots:, handle:, weak: true, edit dropped: drop_id.as_mut_slice()): return false
+	return cp_plan_release(edit slots:, handle: detached, weak: false, edit dropped: drop_id.as_mut_slice()) and drop_id[0]==0xffffffff
+
+pub fn test_cp_plan_refusal() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[CpPlanAllocation]=arena_new(24)
+	var drop_id: FixedArray[u32,1]=fixed_new()
+	if cp_plan_payload(slots:, handle: 0)!=0 or cp_plan_edit_request(slots:, handle: 1)!=0: return false
+	if cp_plan_retain(edit slots:, handle: 0, from_weak: false, weak: false): return false
+	if cp_plan_retain(edit slots:, handle: 1, from_weak: false, weak: false): return false
+	if cp_plan_release(edit slots:, handle: 1, weak: false, edit dropped: drop_id.as_mut_slice()): return false
+	if cp_plan_release(edit slots:, handle: 0, weak: true, edit dropped: drop_id.as_mut_slice()): return false
+	if cp_plan_take(edit slots:, conversion: 0, handle: 0, payload: 0)!=0: return false
+	if cp_plan_take(edit slots:, conversion: 3, handle: 1, payload: 2)!=0: return false
+	if cp_plan_take(edit slots:, conversion: 1, handle: 1, payload: 0)!=0: return false
+	let id=cp_plan_allocate(edit slots:, payload: 9)
+	if id!=1 or cp_plan_allocate(edit slots:, payload: 10)!=0: return false
+	if cp_plan_take(edit slots:, conversion: 1, handle: id, payload: 10)!=0: return false
+	if cp_plan_take(edit slots:, conversion: 4, handle: id, payload: 0)!=0: return false
+	if cp_plan_edit_answer(edit slots:, handle: id, request: 1, clone: 9)!=0: return false
+	if not cp_plan_retain(edit slots:, handle: id, from_weak: false, weak: false): return false
+	if cp_plan_edit_answer(edit slots:, handle: id, request: 2, clone: 10)!=0: return false
+	return slots.len==1 and slots.at(0).strong==2 and slots.at(0).payload==9
+
+pub fn test_cp_plan_count_edges() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[CpPlanAllocation]=arena_new(0)
+	var released: FixedArray[u32,2]=fixed_new()
+	let full: u64=0xffffffffffffffff
+	released[0]=99
+	if not slots.push(CpPlanAllocation(payload: 7, strong: full-1, weak: full-1)): return false
+	if cp_plan_edit_answer(edit slots:, handle: 1, request: 0, clone: 7)!=0: return false
+	if cp_plan_edit_answer(edit slots:, handle: 0, request: 0, clone: 0)!=0: return false
+	if cp_plan_retain(edit slots:, handle: 2, from_weak: true, weak: true): return false
+	if not cp_plan_retain(edit slots:, handle: 1, from_weak: true, weak: false): return false
+	if not cp_plan_retain(edit slots:, handle: 1, from_weak: false, weak: true): return false
+	if cp_plan_retain(edit slots:, handle: 1, from_weak: false, weak: false): return false
+	if cp_plan_retain(edit slots:, handle: 1, from_weak: true, weak: true): return false
+	if cp_plan_take(edit slots:, conversion: 2, handle: 1, payload: 0)!=0: return false
+	if slots.at(0).strong!=full or slots.at(0).weak!=full: return false
+	if cp_plan_release(edit slots:, handle: 2, weak: false, edit dropped: released.as_mut_slice()): return false
+	if released[0]!=99: return false
+	if not cp_plan_release(edit slots:, handle: 1, weak: true, edit dropped: released.as_mut_slice()): return false
+	if not cp_plan_release(edit slots:, handle: 1, weak: false, edit dropped: released.as_mut_slice()): return false
+	return released[0]==0 and slots.at(0).strong==full-1 and slots.at(0).weak==full-1
+
+pub fn test_cp_plan_lost_observer() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[CpPlanAllocation]=arena_new(0)
+	var released: FixedArray[u32,1]=fixed_new()
+	if cp_plan_allocate(edit slots:, payload: 5)!=1: return false
+	if cp_plan_allocate(edit slots:, payload: 6)!=2: return false
+	if not cp_plan_retain(edit slots:, handle: 2, from_weak: false, weak: true): return false
+	if not cp_plan_release(edit slots:, handle: 2, weak: false, edit dropped: released.as_mut_slice()): return false
+	if released[0]!=6 or cp_plan_edit_request(slots:, handle: 2)!=0: return false
+	if cp_plan_retain(edit slots:, handle: 2, from_weak: false, weak: true): return false
+	if not cp_plan_retain(edit slots:, handle: 2, from_weak: true, weak: true): return false
+	if cp_plan_take(edit slots:, conversion: 1, handle: 2, payload: 0)!=0: return false
+	if cp_plan_take(edit slots:, conversion: 2, handle: 2, payload: 0)!=0: return false
+	if cp_plan_take(edit slots:, conversion: 0, handle: 0, payload: 8)!=3: return false
+	if not cp_plan_release(edit slots:, handle: 2, weak: true, edit dropped: released.as_mut_slice()): return false
+	if cp_plan_allocate(edit slots:, payload: 9)!=4: return false
+	if not cp_plan_release(edit slots:, handle: 2, weak: true, edit dropped: released.as_mut_slice()): return false
+	if cp_plan_allocate(edit slots:, payload: 10)!=2: return false
+	return slots.len==4 and cp_plan_payload(slots:, handle: 2)==10 and cp_plan_payload(slots:, handle: 4)==9
+
+pub fn cp_plan_contract(op, n: u32) -> u32:
+	facets no_gc, fuel
+	var slots: Arena[CpPlanAllocation]=arena_new(0)
+	var result: FixedArray[u32,2]=fixed_new()
+	if op==0: return cp_plan_allocate(edit slots:, payload: n)
+	let handle=cp_plan_allocate(edit slots:, payload: 37)
+	if not cp_plan_release(edit slots:, handle:, weak: false, edit dropped: result.as_mut_slice().take_mut(n)): return 0
+	return result[0]

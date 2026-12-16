@@ -104,3 +104,69 @@ def check_runs(log, item):
                     requests[2, 0], requests[3, 0], requests[4, 0], requests[4, 1]) == 0:
         raise RuntimeError(f"incomplete evaluator history {sites} {requests} {stack[:3]}")
     item.update(run_sites=dict(sites), evaluator_replies={f"{k}/{v}":n for (k,v),n in requests.items()})
+
+
+def timer_faults(work, dest, env, records):
+    missing = "assertion failed: state.timers[1].armed"
+    exercise(work, dest, env, records,
+             "state::timers::tests::frame_timer_uses_frame_interval_across_init_gate_step_and_live_reschedule",
+             "CP_TIMER_FAULT", dict(skip=missing, reply=missing),
+             location="state/timers.rs")
+
+
+def style_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "tests::chained_and_resource_guarded_computed_styles_admit_and_refuse_open_arms",
+             "CP_STYLE_FAULT", dict(skip="skipped style binding", reply="InvalidPlan"),
+             location="tests.rs")
+
+
+def check_style_calls(log, item):
+    """Observe both callback choices during mount and two actions."""
+    from collections import Counter
+    retained = {}
+    counts = Counter()
+    for line in log.splitlines():
+        if line.startswith("K style prepare "):
+            binding, request, token = map(int, line.split()[3:])
+            kind = request & 255
+            if (kind not in (1, 2) or request != binding << 32 | kind << 8 | kind
+                    or token != (request & ~255) | 3 or binding in retained):
+                raise RuntimeError(f"unexpected style registration {line}")
+            retained[binding] = (kind, token)
+        if line.startswith("K style publish "):
+            binding, token, action = map(int, line.split()[3:])
+            if retained.get(binding) != (action - 3, token):
+                raise RuntimeError(f"unexpected style provider {line}")
+            counts[binding] += 1
+    if {kind for kind, token in retained.values()} != {1, 2} or any(counts[b]!=3 for b in retained):
+        raise RuntimeError(f"incomplete style applications {retained} {counts}")
+    item.update(style_applications=sum(counts.values()), style_bindings=len(retained))
+
+
+def region_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::list::work_tests::a_replacement_in_the_kept_order_changes_its_rows_in_place",
+             "CP_REGION_FAULT", dict(skip="InvalidPlan", reply="InvalidPlan"),
+             location="state/list/work_tests.rs")
+
+
+def live_faults(work, env, records):
+    """The countdown is a differential probe in the public session harness."""
+    for variant, answer in [("control", None), ("skip", "None"), ("reply", "Some((17.0, LiveTime))")]:
+        result = subprocess.run(["./harvest", "--clock-check"], cwd=work / "adapted_session",
+                                env=dict(env, CP_LIVE_FAULT=variant), text=True, capture_output=True)
+        (work / f"CP_LIVE_FAULT-{variant}.log").write_text(result.stderr)
+        if answer is None:
+            ok = result.returncode == 0 and "clock_context\t0\t" in result.stdout
+        else:
+            ok = (result.returncode != 0 and "countdown deadline after epoch" in result.stderr
+                  and "left: " + answer in result.stderr and "right: Some((1000.0, LiveTime))" in result.stderr)
+        entry = dict(command="./harvest --clock-check", fault_variable="CP_LIVE_FAULT", variant=variant,
+                     status=result.returncode, exit=int(not ok))
+        if answer is not None:
+            entry["mutation_refused"] = ok
+        records.append(entry)
+        print(entry, flush=True)
+        if not ok:
+            raise RuntimeError(f"deadline probe {variant} failed\n{result.stderr[-700:]}")
