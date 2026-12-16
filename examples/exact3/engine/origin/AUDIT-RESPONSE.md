@@ -1,6 +1,83 @@
-# Response to the two origin audits
+# Origin audit responses
 
-Both reviewers confirmed catalog, development and styled at rung 3 and
+## Review of fb2c34adc2 on 31a620780c
+
+The independent audit confirmed all three rung 3 files and found no
+difference from Rust on the audited inputs. The changes below cover
+the missed mutations and make partial use of a result observable.
+
+### G1 and the two surviving replay mutations
+
+Before the change both M11 and M12 passed 51 of 51 catalog tests.
+The unchanged catalog now passes 53 of 53 in python3 oracle/fault.py
+catalog. The two new [private tests](oracle/private/catalog.lsrk)
+use two strings at absolute field indices 7 and 8.
+
+* M12 changes index-start>=fields to index-start>fields. The last
+  legal key gives a 20-word descriptor and primary field 2. At index
+  9, shape, layout, position, descriptor and catalog must all return
+  zero. The output sentinel must survive. M12 now fails both tests,
+  including a bounds trap on the out-of-range second key.
+* M11 drops the field base from the second key. The served schema
+  must return primary fields and projections [1, 2] and the digest
+  of the two declared names. M11 now fails test_eo_second_key_with_base.
+  The generated comparison continues to cover varying field bases.
+
+### G2 and G3
+
+The supplemental origin_catalog_words test compiles the original
+served_forms.rs two-key contract and serializes the public view from
+both catalog and descriptor. [The harness](oracle/skip.py) first
+requires an unchanged successful run against the Rust observer output.
+It then changes one word at a time, with a separate process for every
+header word and each of the three field triples. All 23 changes per
+entry failed for the intended reason. Length and holding violations
+fail at the adapter. The other checks compare the public values or
+the two shape results. The earlier successful-result probes still run.
+
+A second control changes only the collection name lent to K, leaving
+the admitted Rust plan untouched. With EO_WRONG unset, the public
+shape and the descriptor must agree and change from 2781441385 to
+671872380 for this fixture. In a separate copy, I seeded the audit's
+Q1 change by calling K and then returning the body of the original
+Rust shape_id. The ordinary endpoint passed, but the changed loan
+failed with “shape did not follow the schema loan”, showing those
+two different values. The normal and linked checks both run this
+control and record the two shape values.
+
+### G4 and the full check
+
+The first full refresh after the audit completed on macOS arm64 in
+about 15 minutes using the lane's Cargo cache. It reached all the
+stages the reviewer could not observe, including the full harvest,
+fixtures, default and native endpoints, model tests, trace comparison
+and both skipped and changed calls. The control and integrated suites
+each passed 177 origin and five dependent tests. The comparison
+includes individual test names and outcomes, all nine fixtures and
+the three early Plan refusals. No stage or time limit was removed.
+
+### Limits and sample provenance
+
+* The original styled interface rejected a 2^32 site count with LSR0105.
+  The count and cursor now use u64. K reserves the upper half for
+  actions, beyond the maximum length of a Rust slice of nonempty sites.
+  test_eo_wide_sites crosses u32::MAX and reaches isize::MAX on a
+  64-bit target. The dynamic path still skips validation.
+* K reports field overflow. The host signals it using Rust's own
+  arithmetic setting. [The comparison](oracle/overflow.rs) checks
+  the scalar and write paths against the pinned field_number body
+  with debug assertions and overflow checks independently on and off.
+* [The manifest](oracle/mutation-inputs.json) distinguishes current
+  samples from history. reusable now requires the same compiler pin
+  and joined input. The five older files retain their original results
+  separately. Changes to the current pin, joined code, runner, tests
+  or recorded rows were rejected for all 14 modules.
+* All 19 shared base files equal the latest snapshot 007 byte for byte.
+  No path for origin appeared in the stale list.
+
+## Previous audits
+
+Earlier reviewers confirmed catalog, development and styled at rung 3 and
 found gaps in the tests and the partial rows. The implementation and test
 changes below apply to the origin crate. The nested development package
 has a separate owner.
@@ -28,8 +105,8 @@ the raw trailing colon, hidden empty ports, cleaned empty authority,
 explicit port and the long path controls. The driver also prints the
 separate compile failures for the remaining dependency and ABI gaps.
 
-The automatic audit covered 14 implementation files. Tests refused 542
-of 548 seeded changes. The six remaining changes are explained individually
+The earlier automatic audit covered 14 implementation files. The current
+sample and the separately archived rows have five equivalent changes in total, explained individually
 in [mutation-survivors.tsv](mutation-survivors.tsv). The raw outcomes
 are in [oracle/mutation-results.tsv](oracle/mutation-results.tsv).
 
