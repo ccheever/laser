@@ -5,7 +5,13 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
-History supplies wire once before Saves. The six group rows are unique after the lead cleanup.
+History supplies wire once before Saves. The tracked Game Data copy
+is vendor/game/data/current/wire.lsrk. The old path remains a generated
+bridge because oracle/base/wire_provider.py extracts gd_number and
+gd_describe there, shared/argwire.lsrk passes GDReader without separate
+offsets and Saves still calls gd_error_text and gd_number with u32.
+To retire the bridge update those three consumers together to the
+wide gd_describe signature and load the diagnostics once. The six group rows are unique after the lead cleanup.
 
 Edges — Signed and Uneven now use the registered scalar codec. Signed queues immutable Events handles via shared/pending.lsrk and the Cache fixture checks READS before invoking the empty rebuild. Still needed are actual Signed and Uneven game and error callbacks (including Lopsided’s asymmetric writer), Drift and Bell schemas, revision migrations, and the throwing Ledger destructor. Unknown game tags cannot stand in for these fixtures.
 
@@ -95,10 +101,8 @@ specialized owner. A complete join still needs closed games that wire
 the world, input and frame calls to the same roots and service the
 release and advance protocols.
 
-The assigned six files contain 3,004 newline-terminated lines,
-matching BRIEF and wc -l. PLAN and the aggregate ledger count the
-terminal empty line in each file too, giving 3,010. Preserve the
-aggregate convention when importing the group statuses.
+The six files contain 3,004 newline-terminated lines. The ledger run
+with --groups --newlines matches every path in coverage.csv.
 
-History now uses game/data/wire.lsrk unchanged for typed diagnostic
-details. Its reader, codec and shape inputs come from base/data.join.
+History routes wide offsets through the current Game Data formatter.
+The lead supplies the reader, codec, shape and traversal definitions.

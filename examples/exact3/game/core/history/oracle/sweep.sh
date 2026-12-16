@@ -42,3 +42,4 @@ if found != known:
     sys.exit(f'Unexpected survivors {found-known}, stale explanations {known-found}')
 print(sum(found.values()), 'documented survivors')
 PY
+python3 oracle/sweep_receipt.py "$out" "$@"
