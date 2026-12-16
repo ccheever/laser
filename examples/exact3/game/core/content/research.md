@@ -864,3 +864,27 @@ The fixed input uses header. Both entries must finish with every test
 passed. An initial mutation driver named a private test twice and
 stopped with LSR0102 before seeding. Its unique name now covers short
 outputs, mismatched counts and the unqualified list name.
+
+[Observed] The first seed 19 sweep on roots.lsrk caught five of eight
+edits. Changing the setup pause flag was invisible to the value-only
+query. A direct capture assertion now compares both pause flags. The
+other two edits change the response to an impossible failed third
+share and a failed release immediately after a four-claim lookup.
+The earlier equivalent returns moved down one line with wire decoding.
+The status of each is explained in mutation-survivors.tsv. The first
+Ordinary run and the corrected registration run each caught eight
+of eight mutations with the same seed.
+
+[Observed] The build without RUST_TREE matched the clean archive's K
+source and Wasm byte for byte. The Wasm probe compared all 48 steps,
+the four canonical setup words, both list IDs, the full Args shape
+and a rejected wrong list ID in addition to the prior 31 requests.
+The gate also passed 22 repository budget tests, issue formatting and
+2,305 references across 337 LLP documents in offline mode.
+
+[Observed] The final roots sample caught six mutations and retained
+only the two equivalent guard returns on lines 45 and 48. The result
+across the three changed production files was 22 of 24 detected with
+zero timeouts. The 245-source aggregate passed both targets and the
+Wasm export audit with 884 public functions. Its native and Wasm
+checks each approved 7,426 sites with 5,937 residual.

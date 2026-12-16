@@ -41,13 +41,13 @@ including Unicode and NUL, and retries each one byte short. A separate
 
 The integrated bindings can return a default result before calling K.
 The negative control sets GC_CONTENT_SKIP for all group bindings and
-then for 25 individual bindings. Each run must reach its selected
+then for 28 individual bindings. Each run must reach its selected
 bypass and either fail or differ from the stock vectors. The normal
 run must succeed with a byte-identical result. The tests do not use
-the bypass during the positive run. Three independent Cargo controls
-bypass the History publication call, the argument conversion and the
-digest. Run `repro/substitute.sh WORK` with the printed work directory
-to replace successful answers while keeping both K calls in place.
+the bypass during the positive run. Four independent Cargo controls
+bypass History publication, setup argument decoding, load argument
+conversion and resource hashing. Run `repro/substitute.sh WORK` with the printed work directory
+to replace successful answers while keeping the K calls in place.
 Files under repro are isolated demonstrations,
 excluded from both joins.
 
@@ -132,13 +132,46 @@ the live prefix. Scratch belongs to the operation, including on failure.
 Discard a detached candidate on failure or trap. The host owns allocation,
 retention and release of its backing buffers. See NOTES.md for the handoff.
 
+### Ordinary game binding
+
+`ordinary.lsrk` binds shared game tag 2 to Ordinary, with codec tag 2
+for the single u32 field of its Args record. Setup validates the input,
+fills the registered Blob and keeps its original size. The K argument
+queue admits the edit before tick. The driver reports tick, live byte
+count, sum and current argument on each observation, and returns the
+actual Blob. The test corpus includes zero, one, seven and 64 bytes.
+It compares the original game with the closed binding for 12 observations
+per size. A later edit must leave the Blob intact. The computed games
+and NoContentSetup have distinct behavior and keep their own tests.
+
+`registered.lsrk` uses that same game tag for registration. The caller
+lends the originating package and module name plus the compiled core
+and game list descriptors. K binds the two lists, checks IDs and counts,
+chooses the tick rate and page size, and emits the wire shape of Args.
+The authoring bridge uses that shape and the ordered list IDs. The
+wire format omits names, so the caller supplies the original derive's
+record name and the compiled field spelling. The full description digest
+must agree with the unmodified game's description. The shared body
+registers Blob as a regular resource. It has no computed maker.
+
+The closed operations run in the additional reference harness with
+an explicit binding. Their presence under `harness_bindings` gives
+no Cargo runtime credit. The unmodified Cargo tests still exercise
+the generic adapter. They call `gc_content_setup_word` before passing
+a four-byte value to a registered initializer and use the shared
+codec on both words when loading. Only the closed binding assumes
+those bytes represent Args.bytes. The generic bridge preserves all
+32 bits and leaves type checks to the actual game's decoder.
+
 ### Argument and payload ownership
 
 `oracle/imports.sh` exercises the shared providers through sibling
 imports. It creates a temporary directory in this writable group to
 link the original provider files and removes the links on exit.
-The production source uses the lead's shared join. No provider
-declaration is maintained by Content.
+Two entries import the lead's separate Game Data projections.
+The test requires both entries to complete successfully. Production
+uses the shared join and the lead's Game Data error projection.
+Content maintains no shared declaration.
 
 In the Cargo adapter, the save reader lends two four-byte spans to
 `gc_content_argument_words`. K creates the sealed state, admits the
@@ -222,7 +255,7 @@ whose generic implementation belongs to game data.
 | function `authoring::Listing::rows` | `gc_authoring_listing_rows` | Description | src/authoring.rs#45 |
 | function `authoring::Listing::looks` | `gc_authoring_listing_looks` | Description | src/authoring.rs#47 |
 | struct `authoring::Declared` (name, kind, code, path, facts, file, line) | `assets, 7 words per declaration` | Description | src/authoring.rs#61 |
-| function `authoring::describe` | `gc_authoring_describe` | Description | src/authoring.rs#80 |
+| function `authoring::describe` | `gc_content_registered` for Ordinary, `gc_authoring_describe` | Description | src/authoring.rs#80 |
 | constant `authoring::FORMAT` | `GC_AUTHORING_FORMAT` | Description | src/authoring.rs#97 |
 | struct `authoring::Description` (format, hz, chance, lists, columns, tools, nodes, assets) | `GcAuthoringDescription` | Description | src/authoring.rs#104 |
 | struct `authoring::Asset` (name, kind, code, path, facts, file, line) | `assets, 7 words per asset` | Description | src/authoring.rs#124 |
@@ -277,8 +310,8 @@ whose generic implementation belongs to game data.
 
 ## Size accounting
 
-The nine files in join total 2,227 lines of production K. The separate
-native owner adds 118 lines. The oracle harness is 3,982 lines across its top-level Rust, Python, shell, JavaScript
-and K test files. The adapter is another 1,635 lines including its overlay
+The eleven files in join total 2,301 lines of production K. The separate
+native owner adds 118 lines. The oracle harness is 4,223 lines across its top-level Rust, Python, shell, JavaScript
+and K test files. The adapter is another 1,706 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.

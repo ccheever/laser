@@ -191,3 +191,13 @@ resolved the earlier GcStatus probe failure. The 230-source join
 approved 7,255 of 13,035 checks per target and exported all 873 Wasm
 functions. The native GcLiveSeal specialization builds separately.
 Use shared/join once and leave native_owner.lsrk out of the flat join.
+
+## Setup, codec and registration integration
+
+At 03cc742837 the aggregate build used 245 sources with all 884
+Wasm exports and 7,426 of 13,363 checks approved on each target.
+The group join places ordinary.lsrk before registered.lsrk to share
+the game tag. The aggregate already has the Game Data wire operations
+through History. Only the standalone group needs to append the lead's
+wire error projection. The two sibling Game Data modules both provide
+GDReader, so our import check uses two separate test entries.
