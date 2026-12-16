@@ -7,7 +7,7 @@
     "LASER_LEAN_CHECK": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea"
   },
   "library_scan": {
-    "names": 706,
+    "names": 988,
     "largest_local_arrays": 16384,
     "function": "gc_lz_compress"
   },
@@ -32,12 +32,12 @@
     ],
     "sites": {
       "native64": {
-        "approved": 1892,
-        "residual": 1672
+        "approved": 2848,
+        "residual": 2539
       },
       "wasm32": {
-        "approved": 1892,
-        "residual": 1672
+        "approved": 2848,
+        "residual": 2539
       }
     }
   },
@@ -65,36 +65,63 @@
     }
   },
   "makers_import": {
-    "native": 2,
+    "native": 3,
     "wasm_build": true,
     "sha256": {
       "boundary.lsrk": "a14bc88cd0b628341d6b419397b2603f94ba8fc42b92dd60b9fcfc4c2119ff6a",
       "capability.lsrk": "07859e8ec6cc6235190aca7e6a5c88a33dc8a1d798af46f5892a21ae7e3031eb",
       "data_codec.lsrk": "a2dae42450406d348ae4c3ce4a7662e96db5f388ad53891e9e3ade8c610ab31f",
+      "factory.lsrk": "f5203b99297fd84ad5918352a71dfe01cb88158e360ef703587c6d2910db7074",
       "capwire.lsrk": "6f9642eb63f242d88c1d4d9ae3b59b57b92eec44526a55f4b72c8a9bcd4089c8"
     }
   },
   "declared_import": {
-    "native": 3,
+    "native": 5,
     "wasm_build": true,
     "sha256": {
+      "gdr_codec.lsrk": "f288f5e4a5b327dbcb8004ef50dd6b066f7dbfce9fb939ff616aee49a6fb957a",
+      "rowread.lsrk": "0287c7c8360bbdd7aa3b2aa63a0bc405faa617c106d4c12017c4c34ab282d203",
       "detached.lsrk": "49559336a3b463066d0712201093b5d6e044f9f8f2d74c3028f3318a55046f77",
       "versions.lsrk": "e1d9591782e2762b5d434e954eebca98a17427bab3c3cb6aea42c3eba37954b0",
       "shapes.lsrk": "a8b67a107d00be9ddaef64a6bf4b96bb3ca52b5b629d02ca8996130cfa954e3d",
+      "gdr_core.lsrk": "ebe73278e9a04e3e19c7cd22711b64ba8739622736ddc3059049141f54a598d1",
       "values.lsrk": "4156314b27f2ff30300c471ab5f237405c6bdf344b28b0f157b659a4e172ce3d",
       "kind.lsrk": "f5db923f6ab02e5e32a29d8926ca803a443acd53de0eecf32d232acbf449e14c",
-      "records.lsrk": "041ccd79c34a464a4f3ee0b0533d44fc0b6a870a6d0a979f06c0a152b856f408"
+      "gdr_fields.lsrk": "970017b4f02837715207dc212c1f37e928e6ade25c0e571edad6d6f7c3eb5940",
+      "columnkind.lsrk": "31893213c0cde0eb9c40172cd96a29feba3d70e2976e9aebc89a87d55dde0e6c",
+      "gdr_construct.lsrk": "e14365df682af14785b77f20dec97af2284ba9d1a540b046243cc97ef3fd37ee",
+      "records.lsrk": "041ccd79c34a464a4f3ee0b0533d44fc0b6a870a6d0a979f06c0a152b856f408",
+      "page_layout.lsrk": "16452d197efe84dbe1124fa0c69ef72e09600d33eaf3ae2bad603c015324f033"
     }
   },
   "windows_import": {
-    "native": 3,
+    "native": 5,
     "wasm_build": true,
     "sha256": {
       "fetch.lsrk": "f1ab3f233ac61d5d4612fcb171b6946de187d5c0a07e02dadf938dc271f4314c",
+      "gameterms.lsrk": "891282538d0d4c0f1a4939f399a11474ab7ec6e6aeee2f78e81b8bf474eb1f4e",
       "effective.lsrk": "533744566e740169aeeffebfc0af34ce6965a4eec00261edb4d8008e59c66af2",
+      "markcache.lsrk": "2587520845b38b4d95b903c177a08dc070d8416c0fe988f29807c95deb9d8e9d",
       "versions.lsrk": "e1d9591782e2762b5d434e954eebca98a17427bab3c3cb6aea42c3eba37954b0",
       "slot.lsrk": "acf121b10cb2a69bacaf6659ee145398779654ae33dacc41fe4dc79740109112",
       "loan.lsrk": "ceebbbaeba2f96a98aca3d78d46de92cbf6f479cfb6cdec7cfe195f4d67d524d"
+    }
+  },
+  "captured_import": {
+    "native": 2,
+    "wasm_build": true,
+    "sha256": {
+      "capture.lsrk": "15745c7f68230f6c8579def53aa1521d82e0f3b7f8e1669ec258601d32c1bc40",
+      "payload.lsrk": "1ef58638be35e798a3a48a2960d994a198fae78427f61943268d1fa69a63ee90",
+      "capture_ops.lsrk": "b693aa3f2af2a3b90002a8955ccea79e2d757ed52c139a66f05432964efe31c3"
+    }
+  },
+  "paged_import": {
+    "native": 3,
+    "wasm_build": true,
+    "sha256": {
+      "pagehash.lsrk": "ad9973e948d52ff1f14e530ee6632a30ed99cb98148a5366b2818618d502d0cb",
+      "pagehash_ops.lsrk": "50e9c5cea213a85095790579df4632b809f7e8cff8baa453917bc0c78fc1f447"
     }
   },
   "retained_import": {
@@ -158,9 +185,18 @@
   "declarations": {
     "pairs": 8,
     "metadata": 12,
-    "skip_refused": 2,
-    "alteration_refused": 2,
-    "discard_refused": 2
+    "captures": 4,
+    "skip_refused": 3,
+    "alteration_refused": 3,
+    "discard_refused": 3
+  },
+  "paged_hashes": {
+    "map": 240,
+    "vector": 240,
+    "scalar": 240,
+    "nested": 240,
+    "skip_refused": true,
+    "alteration_refused": true
   },
   "catalog": {
     "table": 38,
@@ -169,9 +205,9 @@
     "altered_refused": 2
   },
   "replay_scan": {
-    "names": 1015,
-    "largest_local_arrays": 16384,
-    "function": "gc_lz_compress"
+    "names": 1307,
+    "largest_local_arrays": 32804,
+    "function": "test_gc_schema_paged"
   },
   "rung2": {
     "commands": [
@@ -179,15 +215,15 @@
       "rustc oracle/harvest.rs and rustc --test cases.rs, compare oracle/vectors.txt",
       "laser test replay.lsrk --target=native64 --native-timeout-ms 3600000",
       "laser build portable.lsrk --lean --target=wasm32 --release -o replay.wasm",
-      "node oracle/wasm.mjs 228",
+      "node oracle/wasm.mjs 238",
       "laser test mutants_N.lsrk --target=native64",
       "python3 oracle/fuzz.py",
       "rustc oracle/limits.rs with stock and schema_compare"
     ],
     "vectors": 170,
-    "private": 58,
-    "three_arm": 228,
-    "wasm": 228,
+    "private": 68,
+    "three_arm": 238,
+    "wasm": 238,
     "cases": "test result: ok. 20 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out;",
     "by_operation": {
       "activity": 1,
@@ -212,8 +248,8 @@
       "write": 7
     },
     "mutations": {
-      "seeded": 180,
-      "refused": 180
+      "seeded": 193,
+      "refused": 193
     },
     "generated": {
       "windows": {
@@ -389,6 +425,11 @@
       "found": 362290,
       "absent": 40346,
       "refused": 597364
+    },
+    "identities": {
+      "ok": 520110,
+      "end": 320120,
+      "trailing": 159770
     }
   },
   "path_projection": {
@@ -466,6 +507,7 @@
           "gc_registration_saved_slot",
           "gc_registration_settings",
           "gc_registration_supplied_ids",
+          "gc_resource_hash_plan",
           "gc_schema_check_layouts",
           "gc_schema_columns",
           "gc_schema_decode_args",
@@ -483,6 +525,7 @@
           "gc_engine_resource_chunk",
           "gc_registration_append",
           "gc_registration_new",
+          "gc_resource_hash_plan",
           "gc_schema_check_layouts",
           "gc_schema_columns",
           "gc_schema_kinds",
@@ -504,7 +547,7 @@
           "gc_schema_kind"
         ],
         "rows_only": "No K return for gc_registration_plan_rows",
-        "stock_rust": "No K return for gc_engine_activity_step, gc_engine_denial, gc_engine_derived_capability_invalidate, gc_engine_marks_changed, gc_engine_marks_changed_pages, gc_engine_resource_chunk, gc_engine_window, gc_engine_write, gc_registration_append, gc_registration_new, gc_registration_plan_rows, gc_registration_saved_slot, gc_registration_settings, gc_registration_supplied_ids, gc_schema_check_layouts, gc_schema_columns, gc_schema_decode_args, gc_schema_encode_args, gc_schema_has_cue, gc_schema_kind, gc_schema_kinds, gc_schema_message, gc_schema_name, gc_schema_new, gc_schema_owner, gc_schema_rebuild, gc_schema_resource_slot",
+        "stock_rust": "No K return for gc_engine_activity_step, gc_engine_denial, gc_engine_derived_capability_invalidate, gc_engine_marks_changed, gc_engine_marks_changed_pages, gc_engine_resource_chunk, gc_engine_window, gc_engine_write, gc_registration_append, gc_registration_new, gc_registration_plan_rows, gc_registration_saved_slot, gc_registration_settings, gc_registration_supplied_ids, gc_resource_hash_plan, gc_schema_check_layouts, gc_schema_columns, gc_schema_decode_args, gc_schema_encode_args, gc_schema_has_cue, gc_schema_kind, gc_schema_kinds, gc_schema_message, gc_schema_name, gc_schema_new, gc_schema_owner, gc_schema_rebuild, gc_schema_resource_slot",
         "exact-game-core": [
           "gc_engine_activity_step",
           "gc_engine_denial",
@@ -517,6 +560,7 @@
           "gc_registration_new",
           "gc_registration_settings",
           "gc_registration_supplied_ids",
+          "gc_resource_hash_plan",
           "gc_schema_check_layouts",
           "gc_schema_columns",
           "gc_schema_decode_args",
@@ -596,6 +640,10 @@
             "supplied [1134746331002594312, 6864522905279127704]",
             "supplied []"
           ],
+          "gc_resource_hash_plan": [
+            "digest 11977783545536979386 11977783545536979386",
+            "digest 37 11977783545536979386"
+          ],
           "gc_schema_check_layouts": [
             "layout Ok(())",
             "layout Err(DuplicateId { name: \"Transform\", other: \"Transform\" })"
@@ -673,6 +721,7 @@
           "gc_registration_saved_slot": "Unused K answer for gc_registration_saved_slot: saved true",
           "gc_registration_settings": "Unused K answer for gc_registration_settings: settings 31",
           "gc_registration_supplied_ids": "Unused K answer for gc_registration_supplied_ids: supplied [1134746331002594312, 6864522905279127704]",
+          "gc_resource_hash_plan": "Unused K answer for gc_resource_hash_plan: digest 11977783545536979386 11977783545536979386",
           "gc_schema_check_layouts": "Unused K answer for gc_schema_check_layouts: layout Ok(())",
           "gc_schema_columns": "Unused K answer for gc_schema_columns: kinds 3125018470540532184 5",
           "gc_schema_decode_args": "Unused K answer for gc_schema_decode_args: decoded 17",
@@ -688,8 +737,8 @@
           "gc_schema_resource_slot": "Unused K answer for gc_schema_resource_slot: schema ok",
           "gc_schema_resource_value": "Unused K answer for gc_schema_resource_value: resource true [0, 255, 31, 1]"
         },
-        "entries": 29,
-        "fallbacks_refused": 29
+        "entries": 30,
+        "fallbacks_refused": 30
       },
       "custom": {
         "accepted": 593787,
@@ -803,10 +852,10 @@
     }
   },
   "sha256": {
-    "schema.lsrk": "e40e7f585ecc17f6c33608eaa98c8d7aea6ac72ac11f58934c4c59b2ed2779d4",
-    "replay.lsrk": "1fd7c10cd268223d93f466bb1a97a37a2bde7282cd77581db5d3bfe67ac1a62c",
+    "schema.lsrk": "2e37e07f269a320019c4022e6fd2f21c02280b2ee0e3be0fe5577442bf84ef68",
+    "replay.lsrk": "6402b61b7a7c266aec81fb1929d2969828781350a2b952c74c89d2146e02d3f3",
     "vectors.txt": "bd15b4f72d096f3c92759ff075b49732b1cf234b46f5bea32c052065e319ca52",
     "trace.txt": "dbfca0a4bf77deab36ae26c04413c51cce22f1fdd0643a78f3aef0f32a52c0f0",
-    "camp_test.lsrk": "2a56545ae7f9523f2bb610fc34757711af18af0ac3479a325c2e1851a0720476"
+    "camp_test.lsrk": "0f3a439ef45c247b3ba747ba46f928a76b52c80dbe29ed894194d77e3724795d"
   }
 }

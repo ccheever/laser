@@ -1362,3 +1362,35 @@ scratch bytes. The Rust median was 1751589 ns and the K median was
 12127605 ns. The median of paired K/Rust ratios was 4.889. Rust
 samples ranged from 1445951 to 28104268 ns while other builds ran.
 This measures name lookup alone and the host load limits comparisons.
+
+The integrated caller changed the first observed digest from
+11977783545536979386 to 37 when the hash plan returned that
+replacement. The discard control restored the original Rust digest
+and the check detected the loss of the change. All 30 entries
+detected both experiments. The budget probe still demonstrates that
+a Store rejection can hide a permissive K budget. The separate
+check compares the plan before Store runs. The custom saved reader
+probe compared 1000000 runs.
+
+The unmodified Core suite passed 887 cases with 19 ignored. All
+86 Rust files under core/tests matched the reference byte for byte.
+All 16 Drift tests passed. The separate ignored authored warning
+passed and both skip and alteration caused the expected failure.
+
+The fixed mutations rejected 193 of 193 substitutions. The Camp
+trace rejected eight. Seven snapshots covered 28 packed and 14
+compact sections, 14 Table reads and 119 column runs over 33033
+rows and 1581318 bytes. Three Gauge migrations ran on native
+and Wasm. Six Data tests and one derive_names test passed through
+the alternate entry. The generated total was 30400130 comparisons.
+It includes 23400130 grammar and codec inputs plus a million each
+of custom saved runs, sessions, path pairs, resources, recorder
+steps, save directory lookups and Identity inputs. It excludes
+six million paired scalar encodes. The path result still uses the
+same representation for equality and malformed input.
+
+Both coverage ledgers accounted for 166 distinct Core paths, with
+the expected difference of one terminal empty line per file. These
+are individual group receipts. The six Schema rows retain their
+prior rungs because the remaining live ownership requirements
+under For the lead in NOTES.md are still open.
