@@ -16,6 +16,7 @@ fn words<const N: usize>(s: &mut &[u8]) -> [u32; N] {
 }
 fn main() {
     let mut session = Session::new(1).unwrap();
+    windows(&mut session);
     for kind in ["paragraph", "views"] {
         let data = std::fs::read(format!("{kind}.bin")).unwrap();
         for page in [1, 7, 128, 257] {
@@ -28,11 +29,12 @@ fn main() {
                 session.create(0).unwrap();
                 assert!(session.begin(0, flags, steps as u8, 1).unwrap());
                 let mut paused = 0;
-                for _ in 0..items {
+                for id in 0..items {
                     let meta = words::<8>(&mut s);
                     let len = u(&mut s);
                     let text = take(&mut s, len as usize);
                     loop {
+                        assert_eq!(session.request(0,items).unwrap(),i64::from(id));
                         let status = session.ingest(0, text, &meta, u32::MAX).unwrap();
                         if status == 0 {
                             break;
@@ -44,6 +46,7 @@ fn main() {
                     }
                 }
                 loop {
+                    assert_eq!(session.request(0,items).unwrap(),-2);
                     let status = session.finish(0).unwrap();
                     if status == 0 {
                         break;
@@ -90,4 +93,65 @@ fn main() {
             println!("{kind} page={page} cases={cases} cells={total} yields={pending}");
         }
     }
+}
+
+fn windows(s: &mut Session) {
+    for (source,expected,borrowed) in [
+        ("","",true), ("a b","a b",true), ("a ","a",false), (" ","",false),
+        (" a","a",false), ("a  b","a b",false), ("a\tb","a b",false),
+        ("a\rb","a b",false), ("a\nb","a b",false), ("中🦀中","中🦀中",true),
+        ("a \u{2067}b","a \u{2067}b",true),
+        ("a \u{2067} \u{200f}\t b ","a \u{2067}\u{200f}b",false),
+        ("\u{200b} \n b","\u{200b}b",false), ("a \r\u{200b}","a\u{200b}",false),
+        ("a  \u{200b}","a \u{200b}",false), ("\u{200b}\t b","\u{200b} b",false),
+        ("a \u{200f}\u{200e} \u{61c}\r\n","a\u{200f}\u{200e}\u{61c}",false),
+        ("\u{200f} \u{2067}a\u{2069}  b","\u{200f}\u{2067}a\u{2069} b",false),
+    ] {
+        for size in [4,5,6,7,64] {
+            s.create(0).unwrap();
+            let mut dst=Vec::new();
+            let mut reply=[0;2];
+            let mut result=Vec::new();
+            let mut calls=0;
+            loop {
+                calls+=1;
+                assert!(calls<=4*source.len()+3);
+                let start=reply[0] as usize;
+                let end=source.floor_char_boundary((start+size).min(source.len()));
+                let part=&source.as_bytes()[start..end];
+                let status=s.window(0,part,source.len() as u64,&mut dst,&mut reply).unwrap();
+                result.extend_from_slice(&dst[..reply[1] as usize]);
+                match status {
+                    -3=>{assert!(borrowed); break;}
+                    -2=>{assert!(dst.is_empty() && !borrowed); dst.resize(size+1,0);}
+                    1=>(),
+                    0=>{assert!(!borrowed); assert_eq!(result,expected.as_bytes(),"{source:?}"); break;}
+                    _=>panic!("unexpected reply {status}"),
+                }
+            }
+            assert_eq!(s.window(0,b"",source.len() as u64,&mut dst,&mut reply).unwrap(),-1);
+            s.destroy(0).unwrap();
+        }
+    }
+    s.create(0).unwrap();
+    assert_eq!(s.request(0,0).unwrap(),-1);
+    assert_eq!(s.window(0,b"x",1,&mut [],&mut [0;1]).unwrap(),-1);
+    assert_eq!(s.window(0,b"x",0,&mut [],&mut [0;2]).unwrap(),-1);
+    assert_eq!(s.window(0,b"",1,&mut [],&mut [0;2]).unwrap(),-1);
+    assert_eq!(s.window(0,b"\xff",1,&mut [],&mut [0;2]).unwrap(),-1);
+    assert_eq!(s.window(0,b" ",1,&mut [],&mut [0;2]).unwrap(),-2);
+    assert_eq!(s.window(0,b" ",1,&mut [0],&mut [0;2]).unwrap(),-1);
+    s.destroy(0).unwrap();
+    s.create(0).unwrap();
+    assert!(s.begin(0,3,0,0).unwrap());
+    assert_eq!(s.window(0,b"x",1,&mut [],&mut [0;2]).unwrap(),-1);
+    assert_eq!(s.request(0,2).unwrap(),0);
+    assert_eq!(s.request(0,1).unwrap(),-3);
+    assert_eq!(s.request(0,1).unwrap(),0);
+    assert_eq!(s.ingest(0,b"x",&[0,0,0,0,0,1,0,0],1).unwrap(),0);
+    assert_eq!(s.request(0,0).unwrap(),-1);
+    assert_eq!(s.request(0,1).unwrap(),-2);
+    assert_eq!(s.finish(0).unwrap(),0);
+    assert_eq!(s.request(0,1).unwrap(),-1);
+    s.destroy(0).unwrap();
 }

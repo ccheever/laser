@@ -37,16 +37,33 @@ fn g_named_content(r: &mut GRng) -> (u64, Vec<u8>) {
             b
         }
         5 => {
+            // A selector, whole or with one field wrong under resealed sums
+            // (kmutate on selector.lsrk): magic, version and kind, header
+            // sum, the u32 at 48, a byte of 52..60, a zero store or a store
+            // with one zero half. Each variant has its own class.
+            let variant = r.below(12);
             let mut b = b"ExBS\r\n\x1a\0\x02\0\x04\0".to_vec();
+            match variant {
+                2 => b[r.below(8) as usize] ^= 1 << r.below(8),
+                3 => b[8 + r.below(4) as usize] ^= 1 << r.below(8),
+                _ => {}
+            }
             b.extend(g_crc(&b, 0x82f63b78).to_le_bytes());
+            if variant == 4 { b[12 + r.below(4) as usize] ^= 1 << r.below(8); }
             let x = r.next() as u128 | (r.next() as u128) << 64;
             b.extend(x.to_le_bytes());
-            b.extend((!x).to_le_bytes());
+            let store = match variant { 7 => 0, 8 => !x & !(u64::MAX as u128), 9 => !x & u64::MAX as u128, _ => !x };
+            b.extend(store.to_le_bytes());
             b.push(2);
             b.resize(60, 0);
+            match variant {
+                5 => b[48 + r.below(4) as usize] ^= 1 << r.below(8),
+                6 => b[52 + r.below(8) as usize] ^= 1 << r.below(8),
+                _ => {}
+            }
             b.extend(g_crc(&b, 0xedb88320).to_le_bytes());
-            if r.chance(30) { let i = r.below(64) as usize; b[i] ^= 1; }
-            b
+            if variant == 1 { let i = r.below(64) as usize; b[i] ^= 1; }
+            return (20 + variant, b);
         }
         6 => (0..r.below(40)).map(|_| r.next() as u8).collect(),
         7 => vec![],
@@ -143,7 +160,7 @@ fn generated_named_directories() {
                 *seen += 1;
                 let size: usize = image.iter().map(|(n, b)| n.len() + b.len()).sum();
                 if let Some(out) = out.as_mut() {
-                    if *seen <= 2 && size < 48_000 && kept < 1500 {
+                    if *seen <= 2 && size < 48_000 && kept < 5000 {
                         use std::io::Write;
                         for word in [code, bytes.len() as u32, image.len() as u32] { out.write_all(&word.to_le_bytes()).unwrap(); }
                         for (name, b) in &image {

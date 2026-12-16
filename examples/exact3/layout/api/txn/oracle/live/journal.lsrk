@@ -1,0 +1,24 @@
+pub fn test_la_txn_journal_member() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 320]=fixed_new()
+	var stack: FixedArray[u64, 5]=fixed_new()
+	var refs: FixedArray[u32, 2]=fixed_new()
+	var journal: FixedArray[LaFieldSave, 1]=fixed_new()
+	var leaf: FixedArray[LaLeafSave, 1]=fixed_new()
+	var tickets: FixedArray[LaNodeTicket, 1]=fixed_new()
+	if not la_txn_sample_row(edit m: m.as_mut_slice(), edit h: h.as_mut_slice()): return false
+	refs[0]=1
+	if la_txn_journal_push(m: m.as_slice(), edit h: h.as_mut_slice(), index: 0, generation: 3, transaction: 9, ordinal: 11, edit stack: stack.as_mut_slice(), edit refs: refs.as_mut_slice(), edit journal: journal.as_mut_slice(), edit leaf: leaf.as_mut_slice(), edit tickets: tickets.as_mut_slice()): return false
+	refs[0]=0
+	for i in 0..<3:
+		let ok=la_txn_journal_push(m: m.as_slice(), edit h: h.as_mut_slice(), index: 0, generation: 3, transaction: 9, ordinal: 11, edit stack: stack.as_mut_slice(), edit refs: refs.as_mut_slice(), edit journal: journal.as_mut_slice(), edit leaf: leaf.as_mut_slice(), edit tickets: tickets.as_mut_slice())
+		if ok!=(i==0): return false
+	if stack[0]!=1 or stack[1]!=8 or stack[2]!=0x300000000 or stack[3]!=0 or stack[4]!=2 or refs[0]!=1: return false
+	var wrong: FixedArray[LaLeafSave, 2]=fixed_new()
+	wrong[0]=leaf[0]
+	if la_txn_journal_take(identity: 8, transaction: 9, ordinal: 11, index: 0, generation: 3, depth: 1, commit: false, edit journal: journal.as_mut_slice(), edit leaf: wrong.as_mut_slice(), edit tickets: tickets.as_mut_slice()): return false
+	for i in 0..<5:
+		let ok=la_txn_journal_take(identity: 8, transaction: 9+as_u64(i==0), ordinal: 11+as_u64(i==1), index: 0, generation: 3, depth: as_u32(i!=2), commit: false, edit journal: journal.as_mut_slice(), edit leaf: leaf.as_mut_slice(), edit tickets: tickets.as_mut_slice())
+		if ok!=(i==3): return false
+	return journal[0].epoch==11 and journal[0].styles.key.identity==8 and leaf[0].live==0 and tickets[0].serial==0

@@ -79,3 +79,53 @@ def replay(src):
                            *rows[i:i+16],'  return true',''])
     print('CLI Rust comparisons',sum(counts.values()),counts,flush=True)
     return result
+
+
+def plan_bytes(src,fixture):
+    """Add exact Rust wire checks to the combined consumer's successful calls."""
+    answers=[]
+    for row in (src/'oracle/cli_bytes.tsv').read_text().splitlines():
+        kind,encoded=row.split('\t')
+        assert int(kind)==len(answers)
+        data=bytes.fromhex(encoded)
+        assert data[:4]==b'EXPL'
+        answers.append(data)
+    assert len(answers)==4
+    # Observe the output in the test while its private arena is live.
+    # Preserve the separate native and Wasm fixture checks as well.
+    lookup='  let found=cl_cli_result_find(state:, job:, generation: 17, dst:)'
+    assert fixture.count(lookup)==1
+    checks=['  if mode==0:']
+    for i,answer in enumerate(answers):
+        checks.append(f'    if kind=={i} and not cli_wire_equal(dst:, first: state.first, expected: {literal(answer)}): return false')
+    compare="""
+fn cli_wire_equal(dst: Arena[u8], first: u32, expected: Slice[u8]) -> bool:
+  facets fuel
+  if first>dst.len or dst.len-first!=expected.len: return false
+  for i in 0..<expected.len:
+    if dst.at(first+i)!=expected[i]: return false
+  return true
+"""
+    print('CLI Rust Plan byte comparisons',len(answers),[len(x) for x in answers],flush=True)
+    return fixture.replace(lookup,'\n'.join([lookup,*checks]))+compare
+
+
+def checked_vectors(src):
+    """Compare complete temporary plans with the pinned Rust lowerer."""
+    cases=[(src/'oracle/cli_checked.lsrk').read_text()]
+    lengths=[]
+    rows=(src/'oracle/cli_checked.tsv').read_text().splitlines()
+    assert len(rows)==3
+    for i,row in enumerate(rows):
+        *values,encoded=row.split('\t')
+        args=list(map(int,values))
+        assert args[:3]==[[2,1,3],[2,1,0],[3,2,3]][i] and len(args)==9
+        wire=bytes.fromhex(encoded)
+        assert wire[:4]==b'EXPL'
+        lengths.append(len(wire))
+        keys='kind left right kernel identity lo ln ro rn'.split()
+        call=', '.join(f'{name}: {v}' for name,v in zip(keys,args))
+        cases.extend([f'pub fn test_cl_cli_checked_{i}() -> bool:', '  facets fuel',
+                      f'  return cli_checked_case({call}, want: {literal(wire)})',''])
+    print('CLI checked lower comparisons',len(lengths),lengths,flush=True)
+    return cases

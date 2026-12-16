@@ -13,4 +13,4 @@ python3 "$here/vectors.py"
 "$LASER" test guard-tests.lsrk --target=native64 | tee tests.log
 "$LASER" build guards.lsrk --lean --release --target=wasm32 -o guards.wasm
 node "$here/wasm.mjs" | tee wasm.log
-python3 "$here/mutate.py" | tee mutations.log
+python3 "$here/../sweep.py" "$here/mutate.py" -- guard-tests.lsrk "$here/check.sh" | tee mutations.log

@@ -1,0 +1,95 @@
+// Match the physical loan against the actual candidate header. No loan
+// survives this call, even if the proposed scene is stale or malformed.
+fn apple_snapshot_identity(rows: Slice[u32], handle: u64) -> AppleRevision:
+	let session=as_u64(rows[2])|(as_u64(rows[3])<<32)
+	return AppleRevision(session:, generation: as_u64(rows[4]), revision: scene_held_version(rows), handle:)
+
+@export_abi
+pub fn apple_snapshot_install(edit held: AppleHeld, loan: AppleRevision, scene, grid: u64, rows, geom: Slice[u32], entries: u32, edit roots: Slice[u32]) -> bool:
+	facets fuel
+	if rows.len<8 or rows[5]>(rows.len-8)/8 or rows[5]>geom.len/5 or rows[7]>roots.len: return false
+	var loans: Arena[AppleRevision]=arena_new(0)
+	if not apple_shared_revision_lend(edit rows: loans, item: loan): return false
+	let candidate=apple_snapshot_identity(rows:, handle: loan.handle)
+	let valid=apple_shared_revision_live(rows: loans, item: candidate)
+	if not apple_shared_revision_drop(edit rows: loans, item: loan): return false
+	if not valid or apple_shared_revision_find(rows: loans, handle: loan.handle)!=loans.len: return false
+	var next=held
+	if not apple_shared_held_install(edit held: next, scene:, grid:): return false
+	next.roots=rows[7]
+	next.entries=entries
+	if apple_snapshot_modal(geom:): next.modals=1
+	for i in 0..<next.roots:
+		let p=apple_snapshot_child(rows:, parent: 0, rank: i)
+		if p==0: return false
+		roots[i]=rows[p]
+	held=next
+	return true
+
+@export_abi
+pub fn apple_snapshot_has_modal(held: AppleHeld) -> bool:
+	return held.modals!=0
+
+fn apple_snapshot_cached(held: AppleHeld, live: bool) -> bool:
+	if live: return (held.ready&1)!=0
+	return (held.ready&2)!=0
+
+fn apple_snapshot_cache(edit held: AppleHeld, live: bool, count: u32) -> unit:
+	if live:
+		held.order=count
+		held.ready=held.ready|1
+	else:
+		held.all_nodes=count
+		held.ready=held.ready|2
+
+// Query with an empty loan first. A cache hit must never touch the
+// borrowed array. -1 requests storage, 0 refuses, positive is length + 1.
+@export_abi
+pub fn apple_snapshot_list(edit held: AppleHeld, live: bool, rows, visible: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if apple_snapshot_cached(held:, live:):
+		if live: return as_i64(held.order)+1
+		return as_i64(held.all_nodes)+1
+	let n=rows[5]
+	if dst.len<n: return -1
+	var count: u32=0
+	if live:
+		if visible.len<n: return 0
+		count=apple_snapshot_walk(rows:, hidden: visible, edit dst:)
+	else:
+		count=apple_snapshot_walk(rows:, hidden: visible.take(0), edit dst:)
+	if count>n: return 0
+	apple_snapshot_cache(edit held:, live:, count:)
+	return as_i64(count)+1
+
+// Of active titles only the deepest group can force a lazy preorder.
+// Return -2 to request the order and -1 if the title is absent.
+@export_abi
+pub fn apple_snapshot_title(rows, titles, hidden, order: Slice[u32]) -> i64:
+	facets fuel
+	var winner: i64=-1
+	var deepest: u32=0
+	var tied=false
+	for i in 0..<titles.len:
+		let id=titles[i]
+		var at=scene_item(rows:, id:)
+		if at==0: continue
+		var depth: u32=0
+		while at!=0:
+			let slot=at/8-1
+			let mark=hidden[slot]
+			if (mark&2)!=0 or (mark&40)==8: break
+			if depth==0 and (mark&16)!=0: break
+			depth+=1
+			at=apple_snapshot_up(rows:, p: at)
+		if at!=0 or depth<deepest: continue
+		if depth>deepest:
+			winner=as_i64(id)
+			deepest=depth
+			tied=false
+		else:
+			tied=true
+			if apple_snapshot_place(order:, id:)>apple_snapshot_place(order:, id: as_u32(winner)):
+				winner=as_i64(id)
+	if tied and order.len==0: return -2
+	return winner

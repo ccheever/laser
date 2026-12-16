@@ -14,25 +14,840 @@
       "approved": 509,
       "residual": 407,
       "node": 3
+    },
+    "sourcemapnative64": {
+      "command": "laser build sourcemap.lsrk --lean --release --target=native64 --emit-abi abi",
+      "approved": 915,
+      "residual": 605
+    },
+    "sourcemapwasm32": {
+      "command": "laser build sourcemap.lsrk --lean --release --target=wasm32",
+      "approved": 915,
+      "residual": 605
+    },
+    "admissionnative64": {
+      "command": "laser build admission.lsrk --lean --release --target=native64 --emit-abi abi",
+      "approved": 714,
+      "residual": 384
+    },
+    "admissionwasm32": {
+      "command": "laser build admission.lsrk --lean --release --target=wasm32",
+      "approved": 714,
+      "residual": 384
+    },
+    "localnative64": {
+      "command": "laser build local.lsrk --lean --release --target=native64 --emit-abi abi",
+      "approved": 232,
+      "residual": 126
+    },
+    "localwasm32": {
+      "command": "laser build local.lsrk --lean --release --target=wasm32",
+      "approved": 232,
+      "residual": 126
+    },
+    "drivernative64": {
+      "command": "laser build driver.lsrk --lean --release --target=native64 --emit-abi abi",
+      "approved": 605,
+      "residual": 415
+    },
+    "driverwasm32": {
+      "command": "laser build driver.lsrk --lean --release --target=wasm32",
+      "approved": 605,
+      "residual": 415
+    },
+    "clinative64": {
+      "command": "laser build cli.lsrk --lean --release --target=native64 --emit-abi abi",
+      "approved": 958,
+      "residual": 544
+    },
+    "cliwasm32": {
+      "command": "laser build cli.lsrk --lean --release --target=wasm32",
+      "approved": 958,
+      "residual": 544
     }
   },
   "rung2": {
     "command": "laser test vectors.lsrk --json",
-    "passed": 79,
+    "passed": 80,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
+    "additional": {
+      "command": "laser test maps.lsrk rules.lsrk requests.lsrk bindings.lsrk flows.lsrk direct.lsrk harness.lsrk responses.lsrk format.lsrk --json",
+      "passed": 283,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "cases": {
+        "maps.lsrk": 73,
+        "rules.lsrk": 67,
+        "requests.lsrk": 4,
+        "bindings.lsrk": 11,
+        "flows.lsrk": 14,
+        "direct.lsrk": 26,
+        "harness.lsrk": 24,
+        "responses.lsrk": 24,
+        "format.lsrk": 40
+      }
+    },
     "reference": {
-      "command": "cargo test --offline --locked -p exact-js-ts-build --no-run --message-format=json && rustc env.rs && ./harvest",
-      "vectors": 78,
-      "sha256": "014afaf9f45b9aea577a7e5d663cce539387126cd2c931638e229a1214c6ac23"
+      "command": "cargo build --offline --locked -p exact-js-ts-build --lib --message-format=json then rustc --edition=2021 for each oracle and ./harvest",
+      "cases": {
+        "env": {
+          "vectors": 78,
+          "sha256": "014afaf9f45b9aea577a7e5d663cce539387126cd2c931638e229a1214c6ac23"
+        },
+        "maps": {
+          "vectors": 72,
+          "sha256": "30b689674db720d6de1d304a4f9c775ffe2894bb8c4d759fd2e617d6a66348ad"
+        },
+        "rules": {
+          "vectors": 66,
+          "sha256": "6598cb0c4dc8b6ff829f940af75740fbe3a1b0abf88901e7732e10c1891d173a"
+        },
+        "bindings": {
+          "vectors": 8,
+          "sha256": "df332b3c8ca0becc51f5bfa9c371f645e989dedc1962c78a7de28341bdef6268"
+        },
+        "flows": {
+          "vectors": 12,
+          "sha256": "33fc9e81b58d4ab7e66e7f6f03d5380d5ad48d618f620c51844dcedd5fdcc89b"
+        },
+        "direct": {
+          "vectors": 25,
+          "sha256": "010c955c9adaeeff7d6b281910aead4826bde1f22eb4f6ebfd0a0a7921af6771"
+        },
+        "harness": {
+          "vectors": 6,
+          "sha256": "1cb43257b993404ff46c70c08b572d58dc1b305733e7ff357821132f1588c1f7"
+        },
+        "responses": {
+          "vectors": 24,
+          "sha256": "d679390730f7e20bb5fc06dfcb1a8a7dea97710a07436a99c432616aac55d53c"
+        },
+        "format": {
+          "vectors": 37,
+          "sha256": "2d8cbf36c9e1df7b3194e7e30b80d2ebaa83da84e9eedc651d42882252918bc6"
+        },
+        "manifest": {
+          "vectors": 16,
+          "sha256": "9c7db69ac668c738d3cda5286c029a86357488e6b144cdbf7c38925ade97a16f"
+        }
+      }
     },
     "mutation": {
       "change": "key.len>128 to >=128",
       "failed": 3
+    },
+    "seeds": {
+      "command": "python3 oracle/recheck.py",
+      "results": [
+        {
+          "file": "admission.lsrk",
+          "line": 56,
+          "change": [
+            "false",
+            "true"
+          ],
+          "refused": true
+        },
+        {
+          "file": "admission.lsrk",
+          "line": 14,
+          "change": [
+            "and",
+            "or"
+          ],
+          "refused": true
+        },
+        {
+          "file": "admission.lsrk",
+          "line": 16,
+          "change": [
+            "sym.len==4 and sym.eq_at(0,b\"self\")",
+            "true"
+          ],
+          "refused": true
+        },
+        {
+          "file": "admission.lsrk",
+          "line": 16,
+          "change": [
+            "==",
+            "!="
+          ],
+          "refused": true
+        },
+        {
+          "file": "admission.lsrk",
+          "line": 62,
+          "change": [
+            "==",
+            "!="
+          ],
+          "refused": true
+        },
+        {
+          "file": "admission.lsrk",
+          "line": 68,
+          "change": [
+            ">",
+            ">="
+          ],
+          "refused": true
+        },
+        {
+          "file": "cli.lsrk",
+          "line": 13,
+          "change": [
+            "s.len==3 and s.eq_at(0,b\"dev\")",
+            "true"
+          ],
+          "refused": true
+        },
+        {
+          "file": "cli.lsrk",
+          "line": 175,
+          "change": [
+            "p==0xffffffff",
+            "false"
+          ],
+          "refused": true
+        },
+        {
+          "file": "cli.lsrk",
+          "line": 183,
+          "change": [
+            "n==0xffffffff",
+            "false"
+          ],
+          "refused": true
+        },
+        {
+          "file": "cli.lsrk",
+          "line": 131,
+          "change": [
+            "if located:",
+            "if not located:"
+          ],
+          "refused": true
+        },
+        {
+          "file": "cli.lsrk",
+          "line": 173,
+          "change": [
+            "if symbol.len==11",
+            "if symbol.len==12"
+          ],
+          "refused": true
+        },
+        {
+          "file": "cli.lsrk",
+          "line": 157,
+          "change": [
+            "if dep:",
+            "if not dep:"
+          ],
+          "refused": true
+        },
+        {
+          "file": "define.lsrk",
+          "line": 7,
+          "change": [
+            "key.len==0 or key.len>128",
+            "true"
+          ],
+          "refused": true
+        },
+        {
+          "file": "define.lsrk",
+          "line": 97,
+          "change": [
+            "and",
+            "or"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 43,
+          "change": [
+            "==",
+            "!="
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 8,
+          "change": [
+            ">",
+            ">="
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 33,
+          "change": [
+            ">=",
+            ">"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 103,
+          "change": [
+            "n==0xffffffff",
+            "false"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 118,
+          "change": [
+            "cuts[i]<last",
+            "false"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 167,
+          "change": [
+            "at>dst.len",
+            "false"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 148,
+          "change": [
+            "if expected==actual",
+            "if expected!=actual"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 211,
+          "change": [
+            "if ranged:",
+            "if not ranged:"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 235,
+          "change": [
+            "if env!=cuts.len-1",
+            "if env==cuts.len-1"
+          ],
+          "refused": true
+        },
+        {
+          "file": "driver.lsrk",
+          "line": 8,
+          "change": [
+            "s.len>",
+            "s.len>="
+          ],
+          "refused": true
+        },
+        {
+          "file": "local.lsrk",
+          "line": 35,
+          "change": [
+            "tag==9",
+            "false"
+          ],
+          "refused": true
+        },
+        {
+          "file": "local.lsrk",
+          "line": 156,
+          "change": [
+            "or",
+            "and"
+          ],
+          "refused": true
+        },
+        {
+          "file": "local.lsrk",
+          "line": 200,
+          "change": [
+            "true",
+            "false"
+          ],
+          "refused": true
+        },
+        {
+          "file": "local.lsrk",
+          "line": 250,
+          "change": [
+            "op==2 and not runtime",
+            "op==2 and runtime"
+          ],
+          "refused": true
+        },
+        {
+          "file": "local.lsrk",
+          "line": 278,
+          "change": [
+            "job[1]<count",
+            "job[1]<=count"
+          ],
+          "refused": true
+        },
+        {
+          "file": "local.lsrk",
+          "line": 236,
+          "change": [
+            "if browser:",
+            "if not browser:"
+          ],
+          "refused": true
+        },
+        {
+          "file": "origins.lsrk",
+          "line": 13,
+          "change": [
+            "digit<64 and TS_64[digit]!=s[i]",
+            "false"
+          ],
+          "refused": true
+        },
+        {
+          "file": "origins.lsrk",
+          "line": 38,
+          "change": [
+            "false",
+            "true"
+          ],
+          "refused": true
+        },
+        {
+          "file": "origins.lsrk",
+          "line": 23,
+          "change": [
+            "old<",
+            "old<="
+          ],
+          "refused": true
+        },
+        {
+          "file": "policy.lsrk",
+          "line": 21,
+          "change": [
+            "or",
+            "and"
+          ],
+          "refused": true
+        },
+        {
+          "file": "policy.lsrk",
+          "line": 118,
+          "change": [
+            "i>p",
+            "true"
+          ],
+          "refused": true
+        },
+        {
+          "file": "policy.lsrk",
+          "line": 282,
+          "change": [
+            "index>=11",
+            "index>=10"
+          ],
+          "refused": true
+        },
+        {
+          "file": "policy.lsrk",
+          "line": 337,
+          "change": [
+            "op==10 and skip",
+            "op==10 or skip"
+          ],
+          "refused": true
+        },
+        {
+          "file": "policy.lsrk",
+          "line": 405,
+          "change": [
+            "comma<=left",
+            "comma>=left"
+          ],
+          "refused": true
+        },
+        {
+          "file": "policy.lsrk",
+          "line": 361,
+          "change": [
+            "space=n!=0",
+            "space=n==0"
+          ],
+          "refused": true
+        },
+        {
+          "file": "policy.lsrk",
+          "line": 345,
+          "change": [
+            "reference or global",
+            "reference and global"
+          ],
+          "refused": true
+        },
+        {
+          "file": "policy.lsrk",
+          "line": 421,
+          "change": [
+            "start==left and stop==right",
+            "start==left or stop==right"
+          ],
+          "refused": true
+        },
+        {
+          "file": "policy.lsrk",
+          "line": 437,
+          "change": [
+            "i-start==2",
+            "i-start==3"
+          ],
+          "refused": true
+        },
+        {
+          "file": "policy.lsrk",
+          "line": 425,
+          "change": [
+            "if staged:",
+            "if not staged:"
+          ],
+          "refused": true
+        },
+        {
+          "file": "sourcemap.lsrk",
+          "line": 10,
+          "change": [
+            "s.len==7 and s.eq_at(0,b\"sources\")",
+            "true"
+          ],
+          "refused": true
+        },
+        {
+          "file": "sourcemap.lsrk",
+          "line": 110,
+          "change": [
+            "loc!=0",
+            "false"
+          ],
+          "refused": true
+        }
+      ]
+    },
+    "native": {
+      "command": "rustc --edition=2021 -O -Awarnings exercise.rs -Lnative=. -lstatic=tsbuild with reference libraries then ./exercise",
+      "iterations": 1000000
     }
   },
-  "rung3": "not run"
+  "rung3": {
+    "status": "mixed",
+    "complete": [
+      "src/define.rs"
+    ],
+    "test_inputs": [
+      "src/admit_tests.rs",
+      "src/tests.rs",
+      "tests/seeded.rs"
+    ],
+    "limitation": "The dependent enters tool resolution only. Other source files have incomplete replacements or no integrated calls."
+  },
+  "reach": {
+    "command": "cargo test --offline --locked -p exact-js-ts-build --lib --test seeded -- --show-output",
+    "tests": {
+      "admit::tests::admission_refusal_maps_back_to_source_location_and_hints_dynamic_indexing": [
+        "ts_admission",
+        "ts_error",
+        "ts_map"
+      ],
+      "admit::tests::formatted_export_range_counts_bytes_and_preserves_alias_order": [
+        "ts_export",
+        "ts_range"
+      ],
+      "admit::tests::seeded_export_range_must_name_the_only_real_clause": [
+        "ts_range"
+      ],
+      "admit::tests::seeded_intl_static_global_member_is_a_reference": [
+        "ts_intl_ref"
+      ],
+      "seeded_admission_bypass_is_refused": [
+        "ts_admission",
+        "ts_error",
+        "ts_map"
+      ],
+      "seeded_authored_strings_cannot_spoof_origin_or_intl": [
+        "ts_admission",
+        "ts_error",
+        "ts_intl_ref",
+        "ts_map"
+      ],
+      "seeded_build_ignores_unreferenced_assets_and_unimported_broken_sources": [
+        "ts_add",
+        "ts_admission",
+        "ts_argv",
+        "ts_build",
+        "ts_candidate",
+        "ts_define",
+        "ts_digest",
+        "ts_export",
+        "ts_exports",
+        "ts_intl_ref",
+        "ts_key",
+        "ts_manifest",
+        "ts_map",
+        "ts_normal",
+        "ts_normalize",
+        "ts_package",
+        "ts_range",
+        "ts_reserved",
+        "ts_spec",
+        "ts_strip",
+        "ts_tools"
+      ],
+      "seeded_build_passes_define_args_and_preserves_typeof_process_undefined": [
+        "ts_add",
+        "ts_admission",
+        "ts_argv",
+        "ts_build",
+        "ts_config",
+        "ts_define",
+        "ts_digest",
+        "ts_export",
+        "ts_exports",
+        "ts_harness",
+        "ts_insert",
+        "ts_intl_ref",
+        "ts_key",
+        "ts_manifest",
+        "ts_map",
+        "ts_normal",
+        "ts_normalize",
+        "ts_package",
+        "ts_range",
+        "ts_reserved",
+        "ts_schedule",
+        "ts_small",
+        "ts_tools"
+      ],
+      "seeded_intl_witnesses_are_references": [
+        "ts_admission",
+        "ts_intl_ref",
+        "ts_map"
+      ],
+      "seeded_malformed_source_map_refuses": [
+        "ts_map"
+      ],
+      "seeded_origin_attribution_separates_app_and_node_modules": [
+        "ts_admission",
+        "ts_error",
+        "ts_intl_ref",
+        "ts_map"
+      ],
+      "seeded_post_tree_shake_env_branch_admitted_while_bare_process_refused": [
+        "ts_admission",
+        "ts_error",
+        "ts_intl_ref",
+        "ts_map"
+      ],
+      "seeded_public_env_refuses_reserved_bare_process_and_invalid_keys": [
+        "ts_define",
+        "ts_env_error",
+        "ts_insert",
+        "ts_key"
+      ],
+      "seeded_tools_missing_refusal_names_tool_directory": [
+        "ts_tools"
+      ],
+      "seeded_unmapped_code_between_dependency_lines_stays_strict": [
+        "ts_admission",
+        "ts_error",
+        "ts_map"
+      ],
+      "seeded_w10_linear_admission_cost_law_and_excess_work_refused": [
+        "ts_admission",
+        "ts_intl_ref",
+        "ts_map"
+      ],
+      "tests::compile_to_ibc_emits_verified_ibex_bytecode_for_admitted_bundle": [
+        "ts_admission",
+        "ts_digest",
+        "ts_export",
+        "ts_intl_ref",
+        "ts_map",
+        "ts_range"
+      ],
+      "tests::define_args_are_mode_specific_sorted_json_literals": [
+        "ts_define",
+        "ts_insert",
+        "ts_key"
+      ],
+      "tests::public_env_bounds_and_replacement_are_atomic": [
+        "ts_define",
+        "ts_env_error",
+        "ts_insert",
+        "ts_key"
+      ],
+      "tests::seeded_checker_paths_stay_inside_the_snapshot": [
+        "ts_argv",
+        "ts_column",
+        "ts_config",
+        "ts_harness",
+        "ts_permit",
+        "ts_probe",
+        "ts_schedule",
+        "ts_site",
+        "ts_small"
+      ],
+      "tests::seeded_checker_uses_the_reachable_graph_and_rechecks_a_changed_dependency": [
+        "ts_add",
+        "ts_argv",
+        "ts_build",
+        "ts_candidate",
+        "ts_config",
+        "ts_harness",
+        "ts_normal",
+        "ts_normalize",
+        "ts_reserved",
+        "ts_schedule",
+        "ts_small",
+        "ts_spec",
+        "ts_strip"
+      ],
+      "tests::seeded_hoisting_is_opt_in_and_never_mixes_versions_of_one_package": [
+        "ts_add",
+        "ts_candidate",
+        "ts_normalize",
+        "ts_reserved",
+        "ts_spec",
+        "ts_split",
+        "ts_strip",
+        "ts_types"
+      ],
+      "tests::seeded_snapshot_confines_package_json_entries_within_package_dir": [
+        "ts_add",
+        "ts_candidate",
+        "ts_normalize",
+        "ts_reserved",
+        "ts_spec",
+        "ts_split",
+        "ts_strip",
+        "ts_types"
+      ],
+      "tests::seeded_tools_resolve_relative_paths_before_running_in_the_snapshot": [
+        "ts_tools"
+      ],
+      "tests::snapshot_refuses_imported_broken_source_with_sourcemap_and_strips_valid_maps": [
+        "ts_add",
+        "ts_candidate",
+        "ts_normalize",
+        "ts_reserved",
+        "ts_spec",
+        "ts_strip"
+      ],
+      "tests::snapshot_skips_unreferenced_assets_and_unimported_broken_sources": [
+        "ts_add",
+        "ts_candidate",
+        "ts_normalize",
+        "ts_reserved",
+        "ts_spec",
+        "ts_strip"
+      ],
+      "tests::snapshot_stages_reachable_dep_packages_and_skips_unrelated_dep_files": [
+        "ts_add",
+        "ts_candidate",
+        "ts_normalize",
+        "ts_reserved",
+        "ts_spec",
+        "ts_split",
+        "ts_strip",
+        "ts_types"
+      ]
+    }
+  },
+  "cli": {
+    "command": "rustc --edition=2021 src/main.rs then compare against cargo test binary exact-ts-build",
+    "cases": 8,
+    "ts_request": 8
+  },
+  "skip_test": {
+    "command": "cargo test --offline --locked -p exact-js-ts-build --lib define_args_are_mode_specific_sorted_json_literals -- --nocapture",
+    "change": "bypass ts_define and return no arguments",
+    "failed": 1
+  },
+  "mixed": {
+    "exact-js-ts-build": {
+      "command": "cargo test --offline --locked -p exact-js-ts-build -- --nocapture",
+      "exit": 0,
+      "passed": 47,
+      "failed": 0,
+      "ignored": 0,
+      "skip_messages": 16,
+      "calls": {
+        "ts_add": 45,
+        "ts_admission": 28,
+        "ts_argv": 28,
+        "ts_build": 137,
+        "ts_candidate": 386,
+        "ts_column": 1,
+        "ts_config": 15,
+        "ts_define": 13,
+        "ts_digest": 14,
+        "ts_env_error": 19,
+        "ts_error": 9,
+        "ts_export": 7,
+        "ts_exports": 10,
+        "ts_harness": 15,
+        "ts_insert": 26,
+        "ts_intl_ref": 850,
+        "ts_key": 12,
+        "ts_manifest": 5,
+        "ts_map": 33,
+        "ts_normal": 17,
+        "ts_normalize": 107,
+        "ts_package": 5,
+        "ts_permit": 3,
+        "ts_probe": 5,
+        "ts_range": 20,
+        "ts_reserved": 374,
+        "ts_schedule": 15,
+        "ts_site": 4,
+        "ts_small": 15,
+        "ts_spec": 17,
+        "ts_split": 5,
+        "ts_strip": 25,
+        "ts_tools": 86,
+        "ts_types": 5
+      }
+    },
+    "exact-macos": {
+      "command": "cargo test --offline --locked -p exact-macos -- --nocapture",
+      "exit": 0,
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77,
+      "skip_messages": 0,
+      "calls": {
+        "ts_tools": 40
+      }
+    }
+  },
+  "mixed_pass": true
 }

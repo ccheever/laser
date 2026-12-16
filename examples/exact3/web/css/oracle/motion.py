@@ -51,6 +51,9 @@ def tests(lines):
         elif op=="style":
             cases.append(f'web_css_test_style(id: {a}, kind: {b}, want: {lit(c)})')
         else:
+            if b=="4" and c:
+                digest=lit(hashlib.sha256(b"abc").hexdigest())
+                lines.append(f"pub fn test_web_css_assets_{a}() -> bool:\n\tfacets fuel\n\treturn web_css_test_assets(flags: {a}, js: {lit(c)}, digest: {digest})")
             cases.append(f'web_css_test_emit(flags: {a}, part: {b}, want: {lit(c)})')
     for data in [b"",b"abc",bytes(range(256))]:
         cases.append(f'web_css_test_digest(data: {lit(data.hex())}, want: {lit(hashlib.sha256(data).hexdigest())})')

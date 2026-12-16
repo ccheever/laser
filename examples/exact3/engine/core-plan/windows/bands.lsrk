@@ -1,0 +1,63 @@
+// This path borrows the lead's CpSizeIndex stores directly. For a host
+// index the same lead, trim and cut operations work on borrowed ranges.
+fn cp_windows_count(ranges: Arena[u64], before: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in 0..<ranges.len:
+		let band=ranges.at(i)
+		let start=as_u32(band>>32)
+		var stop=as_u32(band)
+		if stop>before: stop=before
+		if stop>start: n+=stop-start
+	return n
+
+fn cp_windows_row_window(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit ranges: Arena[u64], edit msg: Slice[u64], jump, slots: u32, estimate, above, below: f64) -> u32:
+	facets no_gc, fuel
+	if msg.len!=10: return 8
+	let offset=msg[0]
+	let height=msg[1]
+	var leads: FixedArray[u64,4]=fixed_new()
+	var total: f64=0.0
+	if jump==2: total=cp_size_index_total_height(edit s:, nodes:)
+	let trial=cp_windows_lead(jump:, offset: f64_from_bits(offset), height: f64_from_bits(height), estimate:, total:, above:, below:, edit dst: leads.as_mut_slice())
+	if trial==2: return 8
+	msg[2]=leads[0]
+	msg[3]=leads[1]
+	msg[4]=4294967295
+	msg[5]=4294967295
+	let status=cp_size_index_window_led(edit s:, nodes:, edit ranges:, edit msg:)
+	if status!=0 or trial==0: return status
+	let needed=cp_windows_count(ranges:, before: s.length)
+	if needed<=slots: return 0
+	var compact: Arena[u64]=arena_new(0)
+	let wider=msg[2]
+	msg[0]=offset
+	msg[1]=height
+	msg[2]=leads[2]
+	msg[3]=leads[3]
+	let base=cp_size_index_window_led(edit s:, nodes:, edit ranges: compact, edit msg:)
+	if base!=0: return base
+	let required=cp_windows_count(ranges: compact, before: s.length)
+	let prior=cp_windows_count(ranges:, before: as_u32(msg[2]>>32))
+	let choice=cp_windows_trim(needed:, slots:, required:, above: prior, wider:, base: msg[2])
+	if choice==1:
+		while ranges.len>0: ranges.pop()
+		for i in 0..<compact.len:
+			if not ranges.push(compact.at(i)): return 6
+		return 0
+	var cursor: FixedArray[u32,2]=fixed_new()
+	cursor[0]=as_u32(choice)
+	cursor[1]=slots
+	var n: u32=0
+	let count=ranges.len
+	for i in 0..<count:
+		let band=ranges.at(i)
+		let cut=cp_windows_cut(edit cursor: cursor.as_mut_slice(), first: as_u32(band>>32), end: as_u32(band))
+		if cut!=0:
+			ranges[n]=cut
+			n+=1
+	while ranges.len>n: ranges.pop()
+	if n==0: return 8
+	msg[2]=(ranges.at(0)&0xffffffff00000000)|(ranges.at(n-1)&0xffffffff)
+	msg[3]=as_u64(n)
+	return 0

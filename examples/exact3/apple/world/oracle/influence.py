@@ -18,8 +18,31 @@ CASES = {
     assert_eq!(aw_changed(&[a],&[a]),changed);'''),
     'ffi': ('aw_hid','usage>=4 and usage<=49','usage>=5 and usage<=49',
             'assert_eq!(hid_usage_to_w3c_code(4),if changed {None} else {Some("KeyA")});'),
+    'ffi_wake': ('aw_wake','AwWakeRequest(context:, slot: 1)','AwWakeRequest(context:, slot: 0)',
+                 '''static LAST:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
+    extern "C" fn signal(ctx:usize){LAST.store(ctx,std::sync::atomic::Ordering::SeqCst);}
+    let wake=WakeCallback{context:37,signal:Some(signal),release:None};
+    wake.fire();
+    assert_eq!(LAST.load(std::sync::atomic::Ordering::SeqCst),if changed{0}else{37});'''),
     'hosted': ('aw_origin','data: b"wake"','data: b"waKe"',
                r'''assert_eq!(with_origin("{}",Origin::Wake),if changed {r#"{"_origin":"waKe"}"#} else {r#"{"_origin":"wake"}"#});'''),
+    'hosted_keys': ('aw_keys','keys.count+=1\n\treturn 3','keys.count+=1\n\treturn 4',
+        '''let mut w=world(Seed::None);
+    let event=AppleDeviceEvent::Action{name:"jump".into(),down:true};
+    w.apply_batch(&[(HostTime(0),Message::Device{event,released:false})]);
+    assert_eq!(w.held.bytes[0].as_slice(),if changed{&b""[..]}else{&b"jump"[..]});'''),
+    'hosted_touch': ('aw_touch','state.y=y','state.y=x',
+        '''let mut w=world(Seed::None);
+    let event=AppleDeviceEvent::Pointer{phase:PointerPhase::Down,at:[12.,34.]};
+    w.apply_batch(&[(HostTime(0),Message::Device{event,released:false})]);
+    assert!(w.touch.down);
+    assert_eq!(w.touch.y,if changed{12.}else{34.});'''),
+    'lib_retry': ('aw_stash','for i in 0..<src.len: dst[i]=src[i]','for i in 0..<src.len: dst[i]=0',
+        '''let mut bytes=Vec::new();
+    let text="x".repeat(16_777_215)+"é!";
+    aw_stash_bytes(&mut bytes,text.len() as u64,&text);
+    if changed { assert!(bytes.iter().all(|v| *v==0)); }
+    else { assert_eq!(bytes,text.as_bytes()); }'''),
     'lib': ('aw_view','if n>8192: n=8192','if n>8192: n=8191',
             'assert_eq!(view_facts_with_safe([9000,10],1.,[0.;4]).points[0],if changed {8191.} else {8192.});'),
 }
@@ -40,7 +63,8 @@ def challenge(tree,work,run):
         dst=tree('integrated')
         prepare(dst,archive)
         for module,(_,_,_,body) in CASES.items():
-            path=dst/f'apple/world/src/{module}.rs'
+            stem='hosted_tests' if module.startswith('hosted_') else module.split('_')[0]
+            path=dst/'apple/world/src'/(stem+'.rs')
             with path.open('a') as out:
                 out.write('''
 #[cfg(test)]

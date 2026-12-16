@@ -11,6 +11,17 @@ fn emit(s: &str) {
     );
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--public") {
+        let list = " Image/PNG, .PDF";
+        let media = "video/*";
+        println!("39\t{}\t{}", hex(list), hex(&accept_tokens(list).join(",")));
+        println!("40\t{}\t{:02x}", hex(media), u8::from(media_accept(media)));
+        println!(
+            "41\t\t{:02x}",
+            u8::from(contract_lower::Profile::default() == contract_lower::Profile::Terminal)
+        );
+        return;
+    }
     for s in [
         "",
         "  ",

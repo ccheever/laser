@@ -1,6 +1,6 @@
 running 1 test
 
-thread 'forma_icons::a_grouped_row_carries_an_svg_only_icon' (1043678339) panicked at contract/cli/tests/it/forma_icons.rs:830:5:
+thread 'forma_icons::a_grouped_row_carries_an_svg_only_icon' (1052140945) panicked at contract/cli/tests/it/forma_icons.rs:830:5:
 assertion `left == right` failed
   left: Some("symbol:icon|bubble.left|0 -960 960 960|M760-200v-160H200Z|icons/reply.svg")
  right: Some("symbol:sf/bubble.left")
@@ -12,4 +12,4 @@ failures:
 failures:
     forma_icons::a_grouped_row_carries_an_svg_only_icon
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1927 filtered out; finished in 0.07s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1927 filtered out; finished in 0.06s

@@ -1,0 +1,262 @@
+from "origin.lsrk" import gr_origin_of, gr_valid_name
+
+const CLI_WEB_FIX: Slice[u8]=b"Add `auth.web` with kind `cookie-session` and same-origin `session`, `signIn` and `signOut` paths, remove the account declaration, or build for a native host"
+const CLI_WEB_PATHS: Slice[u8]=b"Give `auth.web` paths on the page's own origin, such as `/auth/session`"
+
+fn cli_valid_secret(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return gr_valid_name(name) and (name.len<15 or not name.eq_at(0,b"exact.presence."))
+
+fn cli_mf_url_text(s: Slice[u8], scope, schema: bool) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<s.len:
+		let step=base_scalar(s:, at: i)
+		let c=as_u32(step)
+		if base_whitespace(c) or base_control(c) or (not schema and c==65279): return false
+		if not scope and (c==35 or c==92): return false
+		i=as_u32(step>>32)
+	return true
+
+fn cli_mf_path_ok(s: Slice[u8], schema: bool) -> bool:
+	facets no_gc, fuel
+	if s.len==0 or s[0]!=47 or (s.len>=2 and s[1]==47): return false
+	if not cli_mf_url_text(s:, scope: false, schema:): return false
+	var start: u32=1
+	var query=false
+	for i in 1..<s.len:
+		if s[i]==37: return false
+		if not query and (s[i]==47 or s[i]==63):
+			let part=s.tail(start).take(i-start)
+			if cli_mf_eq(a: part, z: b".") or cli_mf_eq(a: part, z: b".."): return false
+			if s[i]==63: query=true
+			start=i+1
+	let last=s.tail(start)
+	return query or (not cli_mf_eq(a: last, z: b".") and not cli_mf_eq(a: last, z: b".."))
+
+fn cli_mf_endpoint(s: Slice[u8], schema: bool) -> bool:
+	facets no_gc, fuel
+	let split=base_find(s:, needle: b"://", start: 0)
+	if split<0 or not cli_mf_url_text(s:, scope: false, schema:): return false
+	let rest=s.tail(as_u32(split)+3)
+	var end=rest.len
+	var colon=rest.len
+	var bracket: u32=0
+	for i in 0..<rest.len:
+		let c=rest[i]
+		if c==47 or c==63:
+			end=i
+			break
+		if c==64 or c==42 or c==34 or c==39: return false
+		if c==58 and colon==rest.len: colon=i
+		if c==93 and bracket==0: bracket=i+1
+	if end==0: return false
+	if colon>end: colon=end
+	if bracket!=0: colon=bracket
+	let host=rest.take(colon)
+	let local=cli_mf_eq(a: host, z: b"127.0.0.1") or cli_mf_eq(a: host, z: b"[::1]") or cli_mf_fold(a: host, z: b"localhost")
+	if schema:
+		let scheme=s.take(as_u32(split))
+		if cli_mf_fold(a: scheme, z: b"https"): return true
+		if not local or not cli_mf_fold(a: scheme, z: b"http"): return false
+		if colon<end:
+			if rest[colon]!=58: return false
+			for i in colon+1..<end:
+				if rest[i]<48 or rest[i]>57: return false
+		return true
+	var buf: Arena[u8]=arena_new(0)
+	var tmp: Arena[u8]=arena_new(0)
+	let size=as_u64(s.len)*4+256
+	if size>4294967295: return false
+	for i in 0..<as_u32(size):
+		if not buf.push(0) or not tmp.push(0): return false
+	let tag=gr_origin_of(s:, edit dst: buf.as_mut_slice(), edit scratch: tmp.as_mut_slice())>>48
+	return tag==2 or (tag==1 and local)
+
+fn cli_mf_callback(s: Slice[u8], schema: bool) -> bool:
+	facets no_gc, fuel
+	let stop=base_find(s:, needle: b":/", start: 0)
+	if stop<1 or not cli_mf_url_text(s:, scope: false, schema:): return false
+	let end=as_u32(stop)
+	if s.len-end<=2 or s[end+2]==47: return false
+	let first=s[0]|32
+	if first<97 or first>122: return false
+	var dot=false
+	for i in 0..<end:
+		let c=s[i]
+		if c==46:
+			if i==0 or i+1==end or s[i-1]==46: return false
+			dot=true
+		else:
+			if c==45:
+				if i==0 or i+1==end or s[i-1]==46 or s[i+1]==46: return false
+			else:
+				if c>=48 and c<=57: continue
+				if (c|32)<97 or (c|32)>122: return false
+	return dot
+
+fn cli_mf_auth_field(t: Arena[CliMfNode], b: Slice[u8], id: u32, key: Slice[u8], web: bool, rule: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let i=cli_mf_get(t:, b:, obj: id, key:)
+	let s=b.tail(t.at(i).v).take(t.at(i).size)
+	var ok=false
+	if s.len>0:
+		if rule==0: ok=cli_mf_eq(a: s, z: b"oauth2-pkce")
+		if rule==1: ok=cli_mf_eq(a: s, z: b"cookie-session")
+		if rule==2: ok=cli_mf_path_ok(s:, schema: false)
+		if rule==3: ok=cli_mf_label(s:, swift: false)
+		if rule==4: ok=cli_mf_callback(s:, schema: false)
+		if rule==5: ok=cli_valid_secret(s)
+		if rule==6: ok=cli_mf_endpoint(s:, schema: false)
+	if ok: return 0
+	var n: u32=0
+	n=cli_mf_put(s: b"!app.json auth.", p: n, edit d:)
+	if web:
+		n=cli_mf_put(s: b"web.", p: n, edit d:)
+	n=cli_mf_put(s: key, p: n, edit d:)
+	if s.len==0:
+		n=cli_mf_put(s: b" needs a nonempty string", p: n, edit d:)
+		return n
+	if rule==0:
+		n=cli_mf_put(s: b" must be `oauth2-pkce`", p: n, edit d:)
+	if rule==1:
+		n=cli_mf_put(s: b" must be `cookie-session`", p: n, edit d:)
+	if rule==2:
+		n=cli_mf_put(s: b" needs a path on the page's own origin, such as `/auth/session`, without a scheme, host, `//`, `\\`, percent escape, `.` or `..` segment, or fragment", p: n, edit d:)
+	if rule==3:
+		n=cli_mf_put(s: b" must be a nonempty string without control characters", p: n, edit d:)
+	if rule==4:
+		n=cli_mf_put(s: b" needs a private-use reverse-DNS URI scheme, such as `com.example.app:/oauth`, without a fragment", p: n, edit d:)
+	if rule==5:
+		n=cli_mf_put(s: b" needs a valid `secret.keep` name", p: n, edit d:)
+	if rule==6:
+		n=cli_mf_put(s: b" needs an absolute HTTPS URL without userinfo or a fragment; HTTP is allowed only for localhost, 127.0.0.1 or [::1]", p: n, edit d:)
+	return n
+
+fn cli_mf_auth_extra(t: Arena[CliMfNode], b: Slice[u8], extra: u32, web: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	n=cli_mf_put(s: b"!app.json auth", p: n, edit d:)
+	if web:
+		n=cli_mf_put(s: b".web", p: n, edit d:)
+	n=cli_mf_put(s: b" has unknown key `", p: n, edit d:)
+	n=cli_mf_put(s: b.tail(t.at(extra).k).take(t.at(extra).v-t.at(extra).k), p: n, edit d:)
+	n=cli_mf_put(s: b"`; remove it", p: n, edit d:)
+	return n
+
+fn cli_web_auth(t: Arena[CliMfNode], b: Slice[u8], emit: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let auth=cli_mf_get(t:, b:, obj: 1, key: b"auth")
+	let id=cli_mf_get(t:, b:, obj: auth, key: b"web")
+	if id==0:
+		if emit: return cli_mf_put(s: b"null", p: 0, edit d:)
+		return 0
+	if t.at(id).tag!=3: return cli_mf_put(s: b"!app.json auth.web must be an object", p: 0, edit d:)
+	let kind=cli_mf_auth_field(t:, b:, id:, key: b"kind", web: true, rule: 1, edit d:)
+	if kind!=0: return kind
+	let issuer=cli_mf_get(t:, b:, obj: auth, key: b"issuer")
+	if not cli_mf_endpoint(s: b.tail(t.at(issuer).v).take(t.at(issuer).size), schema: false):
+		return cli_mf_put(s: b"!app.json auth.web needs auth.issuer, an absolute HTTPS URL (HTTP only for localhost, 127.0.0.1 or [::1])", p: 0, edit d:)
+	let check_session=cli_mf_auth_field(t:, b:, id:, key: b"session", web: true, rule: 2, edit d:)
+	if check_session!=0: return check_session
+	let check_signIn=cli_mf_auth_field(t:, b:, id:, key: b"signIn", web: true, rule: 2, edit d:)
+	if check_signIn!=0: return check_signIn
+	let check_signOut=cli_mf_auth_field(t:, b:, id:, key: b"signOut", web: true, rule: 2, edit d:)
+	if check_signOut!=0: return check_signOut
+	let extra=cli_mf_unknown(t:, b:, id:, keys: b"kind session signIn signOut")
+	if extra!=0: return cli_mf_auth_extra(t:, b:, extra:, web: true, edit d:)
+	if not emit: return 0
+	let session=cli_mf_get(t:, b:, obj: id, key: b"session")
+	let sign_in=cli_mf_get(t:, b:, obj: id, key: b"signIn")
+	let sign_out=cli_mf_get(t:, b:, obj: id, key: b"signOut")
+	var n: u32=0
+	n=cli_mf_put(s: b"[", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: issuer, p: n, edit d:)
+	n=cli_mf_put(s: b",", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: session, p: n, edit d:)
+	n=cli_mf_put(s: b",", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: sign_in, p: n, edit d:)
+	n=cli_mf_put(s: b",", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: sign_out, p: n, edit d:)
+	n=cli_mf_put(s: b"]", p: n, edit d:)
+	return n
+
+fn cli_manifest_auth(t: Arena[CliMfNode], b: Slice[u8], emit: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let id=cli_mf_get(t:, b:, obj: 1, key: b"auth")
+	if id!=0 and t.at(id).tag!=3:
+		return cli_mf_put(s: b"!app.json auth must be an object", p: 0, edit d:)
+	if t.at(id).count==0 or (t.at(id).count==1 and t.at(cli_mf_get(t:, b:, obj: id, key: b"scope")).tag==6):
+		return cli_mf_put(s: b"null", p: 0, edit d:)
+	let web=cli_web_auth(t:, b:, emit: false, edit d:)
+	if web!=0: return web
+	let check_kind=cli_mf_auth_field(t:, b:, id:, key: b"kind", web: false, rule: 0, edit d:)
+	if check_kind!=0: return check_kind
+	let check_clientId=cli_mf_auth_field(t:, b:, id:, key: b"clientId", web: false, rule: 3, edit d:)
+	if check_clientId!=0: return check_clientId
+	let check_callback=cli_mf_auth_field(t:, b:, id:, key: b"callback", web: false, rule: 4, edit d:)
+	if check_callback!=0: return check_callback
+	let check_secret=cli_mf_auth_field(t:, b:, id:, key: b"secret", web: false, rule: 5, edit d:)
+	if check_secret!=0: return check_secret
+	let check_issuer=cli_mf_auth_field(t:, b:, id:, key: b"issuer", web: false, rule: 6, edit d:)
+	if check_issuer!=0: return check_issuer
+	let check_authorizationEndpoint=cli_mf_auth_field(t:, b:, id:, key: b"authorizationEndpoint", web: false, rule: 6, edit d:)
+	if check_authorizationEndpoint!=0: return check_authorizationEndpoint
+	let check_tokenEndpoint=cli_mf_auth_field(t:, b:, id:, key: b"tokenEndpoint", web: false, rule: 6, edit d:)
+	if check_tokenEndpoint!=0: return check_tokenEndpoint
+	let extra=cli_mf_unknown(t:, b:, id:, keys: b"kind clientId callback secret issuer authorizationEndpoint tokenEndpoint scopes web")
+	if extra!=0: return cli_mf_auth_extra(t:, b:, extra:, web: false, edit d:)
+	let scopes=cli_mf_get(t:, b:, obj: id, key: b"scopes")
+	var valid=t.at(scopes).tag==1 and t.at(scopes).count>0
+	var i=t.at(scopes).first
+	while i!=0:
+		if t.at(i).size==0 or not cli_mf_url_text(s: b.tail(t.at(i).v).take(t.at(i).size), scope: true, schema: false): valid=false
+		i=t.at(i).next
+	if not valid:
+		return cli_mf_put(s: b"!app.json auth.scopes needs a nonempty array of nonempty strings without whitespace or control characters", p: 0, edit d:)
+	if not emit: return 0
+	let issuer=cli_mf_get(t:, b:, obj: id, key: b"issuer")
+	let authorization=cli_mf_get(t:, b:, obj: id, key: b"authorizationEndpoint")
+	let token=cli_mf_get(t:, b:, obj: id, key: b"tokenEndpoint")
+	let client=cli_mf_get(t:, b:, obj: id, key: b"clientId")
+	let callback=cli_mf_get(t:, b:, obj: id, key: b"callback")
+	let secret=cli_mf_get(t:, b:, obj: id, key: b"secret")
+	var n: u32=0
+	n=cli_mf_put(s: b"[", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: issuer, p: n, edit d:)
+	n=cli_mf_put(s: b",", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: authorization, p: n, edit d:)
+	n=cli_mf_put(s: b",", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: token, p: n, edit d:)
+	n=cli_mf_put(s: b",", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: client, p: n, edit d:)
+	n=cli_mf_put(s: b",", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: scopes, p: n, edit d:)
+	n=cli_mf_put(s: b",", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: callback, p: n, edit d:)
+	n=cli_mf_put(s: b",", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: secret, p: n, edit d:)
+	n=cli_mf_put(s: b"]", p: n, edit d:)
+	return n
+
+fn cli_manifest_web_account_refusal(t: Arena[CliMfNode], b: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let id=cli_mf_get(t:, b:, obj: 1, key: b"auth")
+	let kind=cli_mf_get(t:, b:, obj: id, key: b"kind")
+	if cli_mf_eq(a: b.tail(t.at(kind).v).take(t.at(kind).size), z: b"oauth2-pkce"):
+		if cli_mf_get(t:, b:, obj: id, key: b"web")==0:
+			var n: u32=0
+			n=cli_mf_put(s: b"!\x01`auth`: account sign-in is not yet supported on the web target. ", p: n, edit d:)
+			n=cli_mf_put(s: CLI_WEB_FIX, p: n, edit d:)
+			return n
+		if d.len<2: return CLI_MF_FULL
+		let problem=cli_web_auth(t:, b:, emit: false, edit d: d.tail_mut(1))
+		if problem!=0:
+			if problem==CLI_MF_FULL: return problem
+			d[0]=33
+			d[1]=2
+			var n=problem+1
+			n=cli_mf_put(s: b". ", p: n, edit d:)
+			n=cli_mf_put(s: CLI_WEB_PATHS, p: n, edit d:)
+			return n
+	return cli_mf_put(s: b"null", p: 0, edit d:)

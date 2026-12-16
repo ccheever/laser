@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+ibc.lsrk	15	1	atom==3	false	refused	19	if atom==3:
+ibc.lsrk	20	1	atom==4	true	refused	13	if atom==4:
+ibc.lsrk	30	1	atom==6	true	refused	13	if atom==6:
+ibc.lsrk	40	1	atom==8	false	refused	11	if atom==8:
+ibc.lsrk	40	1	atom==8	true	refused	9	if atom==8:
+ibc.lsrk	50	1	atom==10	true	refused	10	if atom==10:
+ibc.lsrk	96	1	<	<=	refused	1	for b in 0..<a:
+ibc.lsrk	98	1	size[i]==size[j] and w.eq_at(ends[j],word)	true	refused	15	if size[i]==size[j] and w.eq_at(ends[j],word): return 0
+ibc.lsrk	101	1	parent[j]!=j	true	refused	5	if parent[j]!=j: continue
+ibc.lsrk	109	1	<	<=	refused	3	for a in 0..<count:
+ibc.lsrk	111	1	!=	==	refused	16	if size[i]<=n or next[i]!=count or parent[i]!=i: continue
+ibc.lsrk	117	1	next[tail]!=count	false	SURVIVED	9	while next[tail]!=count: tail=next[tail]
+ibc.lsrk	118	1	tail==i	false	SURVIVED	12	if tail==i: continue
+ibc.lsrk	130	1	h==count	false	refused	20	if h==count: break
+ibc.lsrk	165	1	x==1	false	refused	17	if x==1: dst[pos]=112
+ibc.lsrk	167	1	x<=127	false	refused	13	if x<=127:
+ibc.lsrk	193	1	<	<=	SURVIVED	9	if base_compare(a:key,b:b"Symbol")<0: return 4
+ibc.lsrk	194	1	base_compare(a:key,b:b"create")<0	false	refused	22	if base_compare(a:key,b:b"create")<0: return 5
+ibc.lsrk	204	1	<	<=	refused	1	for i in 0..<name.len:
+ibc.lsrk	247	1	p%4!=0	false	refused	9	while p%4!=0:
+ibc.lsrk	253	1	true	false	refused	7	jic_func(edit dst:,p:p+24,off:lazy-code,length:ns-lazy,regs:18,name:file+3,flags:0x14105,handlers:true)
+ibc.lsrk	255	1	false	true	refused	20	jic_func(edit dst:,p:p+48,off:script-code,length:getter-script,regs:6+2*has,name:file+6,flags:0x102,handlers:false)
+ibc.lsrk	263	1	i>=4	false	refused	15	if i>=4: package=file+5
+ibc.lsrk	300	1	==	!=	refused	8	if c==32 or c==9 or c==10 or c==13:
+ibc.lsrk	300	1	c==32 or c==9 or c==10 or c==13	false	refused	10	if c==32 or c==9 or c==10 or c==13:
+ibc.lsrk	304	1	!=	==	refused	12	while p<s.len and s[p]!=10 and s[p]!=13:
+ibc.lsrk	311	1	<=	<	refused	11	return (c>=97 and c<=122) or (c>=65 and c<=90) or c==95 or c==36
+ibc.lsrk	311	1	>=	>	refused	6	return (c>=97 and c<=122) or (c>=65 and c<=90) or c==95 or c==36
+ibc.lsrk	318	1	words[i]!=32	true	refused	7	if words[i]!=32: continue
+ibc.lsrk	326	1	not ja_utf8(name) or not ja_utf8(s)	false	refused	13	if not ja_utf8(name) or not ja_utf8(s): return 2
+ibc.lsrk	340	1	or	and	refused	11	while p<s.len and (jic_name(s[p]) or (s[p]>=48 and s[p]<=57)): p+=1
+ibc.lsrk	340	1	and	or	refused	11	while p<s.len and (jic_name(s[p]) or (s[p]>=48 and s[p]<=57)): p+=1
+ibc.lsrk	340	1	and	or	refused	19	while p<s.len and (jic_name(s[p]) or (s[p]>=48 and s[p]<=57)): p+=1
+ibc.lsrk	344	1	not	(removed)	refused	13	if s.len-p<4 or not s.eq_at(p,b" = "): return JIC_EXTERNAL
+ibc.lsrk	348	1	>=	>	refused	9	while p<s.len and s[p]>=48 and s[p]<=57:
+ibc.lsrk	349	1	x>214748364	false	refused	9	if x>214748364: return JIC_EXTERNAL
+ibc.lsrk	352	1	==	!=	refused	9	if x>2147483647 or p==first or (p-first>1 and s[first]==48): return JIC_EXTERNAL
+ibc.lsrk	352	1	>	>=	refused	15	if x>2147483647 or p==first or (p-first>1 and s[first]==48): return JIC_EXTERNAL
+ibc.lsrk	358	1	not s.eq_at(p,key)	false	refused	9	if not s.eq_at(p,key): return JIC_EXTERNAL
+ibc.lsrk	360	1	not	(removed)	refused	16	if not s.eq_at(p,b"};"): return JIC_EXTERNAL

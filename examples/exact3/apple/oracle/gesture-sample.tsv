@@ -1,0 +1,145 @@
+file	line	class	was	became	first	with_boundaries	source
+bridge.lsrk	15	1	<	<=	refused	refused	for i in 0..<tags.len:
+bridge.lsrk	17	1	tag==0	false	refused	refused	if tag==0: state=APPLE_GESTURE_BRIDGE_STATE_BEGAN
+bridge.lsrk	18	1	==	!=	refused	refused	if tag==1: state=APPLE_GESTURE_BRIDGE_STATE_CHANGED
+bridge.lsrk	28	1	now>clock	false	refused	refused	if now>clock: return now
+bridge.lsrk	37	1	and	or	refused	refused	return (not height or registered) and not held and not same
+bridge.lsrk	50	1	ids.len==0	true	refused	refused	if ids.len==0: return 0
+bridge.lsrk	56	1	(mask&1)==0	true	refused	refused	if (mask&1)==0:
+bridge.lsrk	61	1	or	and	refused	refused	if not height or (mask&16)==0: values[5]=f64_from_bits(0x7ff8000000000000)
+bridge.lsrk	66	1	not	(removed)	refused	refused	if not present or dst.len<2: return false
+bridge.lsrk	66	1	<	<=	refused	refused	if not present or dst.len<2: return false
+bridge.lsrk	80	1	failure	false	refused	refused	if failure: bits=bits|APPLE_GESTURE_SCROLL_REQUIRE_FAILURE
+bridge.lsrk	87	1	phase>4	true	refused	refused	if phase>4: return 0
+bridge.lsrk	105	1	present	true	refused	refused	if present: return deadline
+bridge.lsrk	112	1	<	<=	refused	refused	for i in after..<4:
+bridge.lsrk	113	1	==	!=	refused	refused	if (mask&(1<<i))==0: return i+1
+bridge.lsrk	114	1	after<=4	true	refused	refused	if after<=4: return 5
+bridge.lsrk	122	1	or	and	refused	refused	if not success or step>=3: return 0
+bridge.lsrk	127	1	>	>=	refused	refused	if tag>3: return 0xffffffff
+bridge.lsrk	132	1	not	(removed)	refused	refused	if not success: return 0
+bridge.lsrk	161	1	not ok	false	refused	refused	if not ok: status= -2
+bridge.lsrk	161	1	not	(removed)	refused	refused	if not ok: status= -2
+bridge.lsrk	163	1	!=	==	refused	refused	if done!=0: return done
+bridge.lsrk	169	1	==	!=	refused	refused	if previous==0: return 306
+bridge.lsrk	170	1	==	!=	refused	refused	if previous==306: return 307
+payload.lsrk	19	1	or	and	refused	refused	if wire<9 or wire>17: return -1
+payload.lsrk	20	1	wire!=17	false	refused	refused	if wire!=17: return 0
+payload.lsrk	33	1	==	!=	refused	refused	if wire==11 or wire==12 or wire==16: n=2
+payload.lsrk	33	1	==	!=	refused	refused	if wire==11 or wire==12 or wire==16: n=2
+payload.lsrk	34	1	wire==13	true	refused	refused	if wire==13: n=6
+payload.lsrk	34	1	wire==13	false	refused	refused	if wire==13: n=6
+payload.lsrk	35	1	values.len<n	false	refused	refused	if values.len<n: return -1
+payload.lsrk	35	1	values.len<n	true	refused	refused	if values.len<n: return -1
+payload.lsrk	37	1	and	or	refused	refused	if not present and before.len!=0: return -1
+payload.lsrk	38	1	not num_utf8(item) or not num_utf8(before) or not num_utf8(src) or not num_utf8(dst)	false	refused	refused	if not num_utf8(item) or not num_utf8(before) or not num_utf8(src) or not num_utf8(dst): return -1
+payload.lsrk	38	1	or	and	refused	refused	if not num_utf8(item) or not num_utf8(before) or not num_utf8(src) or not num_utf8(dst): return -1
+payload.lsrk	38	1	not	(removed)	refused	refused	if not num_utf8(item) or not num_utf8(before) or not num_utf8(src) or not num_utf8(dst): return -1
+payload.lsrk	51	1	present	true	refused	refused	if present: words[5]=1
+payload.lsrk	56	1	>=	>	refused	refused	if words.len<7 or words[0]!=17 or field>=4: return 0xffffffffffffffff
+payload.lsrk	56	1	or	and	refused	refused	if words.len<7 or words[0]!=17 or field>=4: return 0xffffffffffffffff
+payload.lsrk	57	1	field==1 and words[5]==0	false	refused	refused	if field==1 and words[5]==0: return 0xffffffffffffffff
+payload.lsrk	60	1	r.start>capacity or r.len>capacity-r.start	true	refused	refused	if r.start>capacity or r.len>capacity-r.start: return 0xffffffffffffffff
+payload.lsrk	67	1	false	true	refused	refused	if ops.len>kinds.len: return false
+payload.lsrk	68	1	<	<=	refused	refused	for i in 0..<ops.len:
+payload.lsrk	74	1	or	and	refused	refused	else if at>=incoming.len or incoming[at]>3: return false
+payload.lsrk	75	1	<	<=	refused	refused	for i in 0..<ops.len:
+payload.lsrk	84	1	h.len<5 or h[0]==0 or h[3]>as_u64(nodes.len) or h[3]>as_u64(kinds.len)	true	refused	refused	if h.len<5 or h[0]==0 or h[3]>as_u64(nodes.len) or h[3]>as_u64(kinds.len): return -1
+payload.lsrk	84	1	h.len<5 or h[0]==0 or h[3]>as_u64(nodes.len) or h[3]>as_u64(kinds.len)	false	refused	refused	if h.len<5 or h[0]==0 or h[3]>as_u64(nodes.len) or h[3]>as_u64(kinds.len): return -1
+payload.lsrk	88	1	or	and	refused	refused	if n>ids.len or n>codes.len: return -2
+queues.lsrk	6	1	==	!=	refused	refused	if h.len<5 or engine==0 or runtime==0: return false
+queues.lsrk	6	1	==	!=	refused	refused	if h.len<5 or engine==0 or runtime==0: return false
+queues.lsrk	6	1	or	and	refused	refused	if h.len<5 or engine==0 or runtime==0: return false
+queues.lsrk	15	1	<	<=	refused	refused	for i in 0..<5: h[i]=0
+queues.lsrk	23	1	h.len<5	true	refused	refused	if h.len<5: return 0
+queues.lsrk	23	1	<	<=	refused	refused	if h.len<5: return 0
+queues.lsrk	32	1	not	(removed)	refused	refused	if not detach or nodes[i]!=node: size+=1
+queues.lsrk	42	1	detach and rows[i]==node	false	refused	refused	if detach and rows[i]==node: continue
+queues.lsrk	47	1	tags[i]!=kind	true	refused	refused	if tags[i]!=kind: continue
+queues.lsrk	55	1	<	<=	refused	refused	if h.len<5: return -1
+queues.lsrk	57	1	or	and	refused	refused	if g.engine==0 or tags.len!=batch.len or cues.len<g.haptics or commits.len<g.commits: return -1
+queues.lsrk	57	1	g.engine==0 or tags.len!=batch.len or cues.len<g.haptics or commits.len<g.commits	false	refused	refused	if g.engine==0 or tags.len!=batch.len or cues.len<g.haptics or commits.len<g.commits: return -1
+queues.lsrk	57	1	==	!=	refused	refused	if g.engine==0 or tags.len!=batch.len or cues.len<g.haptics or commits.len<g.commits: return -1
+queues.lsrk	60	1	a>as_u64(cues.len) or b>as_u64(commits.len)	true	refused	refused	if a>as_u64(cues.len) or b>as_u64(commits.len): return -2
+queues.lsrk	60	1	>	>=	SURVIVED	refused	if a>as_u64(cues.len) or b>as_u64(commits.len): return -2
+queues.lsrk	60	1	>	>=	SURVIVED	refused	if a>as_u64(cues.len) or b>as_u64(commits.len): return -2
+queues.lsrk	61	1	a>as_u64(cue_ops.len) or b>as_u64(commit_ops.len)	true	refused	refused	if a>as_u64(cue_ops.len) or b>as_u64(commit_ops.len): return -2
+queues.lsrk	61	1	or	and	refused	refused	if a>as_u64(cue_ops.len) or b>as_u64(commit_ops.len): return -2
+queues.lsrk	61	1	>	>=	refused	refused	if a>as_u64(cue_ops.len) or b>as_u64(commit_ops.len): return -2
+queues.lsrk	61	1	a>as_u64(cue_ops.len) or b>as_u64(commit_ops.len)	false	refused	refused	if a>as_u64(cue_ops.len) or b>as_u64(commit_ops.len): return -2
+queues.lsrk	71	1	h.len<5 or h[3]>as_u64(cues.len)	true	refused	refused	if h.len<5 or h[3]>as_u64(cues.len): return 0
+queues.lsrk	74	1	cap<n	true	refused	refused	if cap<n: n=cap
+queues.lsrk	75	1	n==0	true	refused	refused	if n==0: return 0
+queues.lsrk	76	1	<	<=	refused	refused	for i in n..<g.haptics: cues[i-n]=cues[i]
+reorder.lsrk	3	1	or	and	refused	refused	return phase==1 or phase==2
+reorder.lsrk	3	1	==	!=	refused	refused	return phase==1 or phase==2
+reorder.lsrk	7	1	input==0 and phase!=1	false	refused	refused	if input==0 and phase!=1: return 0
+reorder.lsrk	7	1	!=	==	refused	refused	if input==0 and phase!=1: return 0
+reorder.lsrk	11	1	phase==2	false	refused	refused	if phase==2: bits=bits|4
+reorder.lsrk	18	1	apple_gesture_touch(phase)	true	refused	refused	if apple_gesture_touch(phase): return 2
+reorder.lsrk	35	1	false	true	refused	refused	if not present or dst.len<3: return false
+reorder.lsrk	35	1	or	and	refused	refused	if not present or dst.len<3: return false
+reorder.lsrk	39	1	true	false	refused	refused	return true
+reorder.lsrk	43	1	false	true	refused	refused	if nodes.len<4 or vals.len<9 or rect.len<4: return false
+reorder.lsrk	43	1	<	<=	refused	refused	if nodes.len<4 or vals.len<9 or rect.len<4: return false
+reorder.lsrk	43	1	<	<=	refused	refused	if nodes.len<4 or vals.len<9 or rect.len<4: return false
+reorder.lsrk	43	1	or	and	refused	refused	if nodes.len<4 or vals.len<9 or rect.len<4: return false
+reorder.lsrk	43	1	or	and	refused	refused	if nodes.len<4 or vals.len<9 or rect.len<4: return false
+reorder.lsrk	43	1	nodes.len<4 or vals.len<9 or rect.len<4	true	refused	refused	if nodes.len<4 or vals.len<9 or rect.len<4: return false
+reorder.lsrk	47	1	has_hidden	true	refused	refused	if has_hidden: nodes[2]=hidden
+reorder.lsrk	47	1	has_hidden	false	refused	refused	if has_hidden: nodes[2]=hidden
+reorder.lsrk	49	1	<	<=	refused	refused	for i in 0..<4: vals[i]=rect[i]
+reorder.lsrk	55	1	true	false	refused	refused	return true
+reorder.lsrk	59	1	or	and	refused	refused	return active or settling
+reorder.lsrk	65	1	down	true	refused	refused	if down: mask=mask|2
+reorder.lsrk	70	1	kind>2	true	refused	refused	if kind>2: return 0
+reorder.lsrk	70	1	>	>=	refused	refused	if kind>2: return 0
+reorder.lsrk	70	1	kind>2	false	refused	refused	if kind>2: return 0
+snapshot.lsrk	8	1	==	!=	refused	refused	if q.len<6 or q[2]==0xffffffffffffffff: return 0
+snapshot.lsrk	8	1	q.len<6 or q[2]==0xffffffffffffffff	false	refused	refused	if q.len<6 or q[2]==0xffffffffffffffff: return 0
+snapshot.lsrk	26	1	not apple_shared_hook_finish(edit pending:, reply: c)	true	refused	refused	if not apple_shared_hook_finish(edit pending:, reply: c):
+snapshot.lsrk	26	1	not	(removed)	refused	refused	if not apple_shared_hook_finish(edit pending:, reply: c):
+snapshot.lsrk	28	1	<	<=	SURVIVED	refused	if c.status<0: return AppleProgress(status: c.status, published: 0, consumed: 1, remaining: 0)
+snapshot.lsrk	33	1	<	<=	refused	refused	if q.len<6: return -1
+snapshot.lsrk	37	1	p.consumed!=0	false	refused	refused	if p.consumed!=0: q[3]=0
+snapshot.lsrk	42	1	or	and	SURVIVED	refused	if not ok or g.len!=9: return false
+snapshot.lsrk	42	1	not ok or g.len!=9	true	refused	refused	if not ok or g.len!=9: return false
+snapshot.lsrk	42	1	not ok or g.len!=9	false	SURVIVED	refused	if not ok or g.len!=9: return false
+snapshot.lsrk	44	1	not apple_gesture_finite(g[i])	true	refused	refused	if not apple_gesture_finite(g[i]): return false
+snapshot.lsrk	45	1	and	or	refused	refused	return g[2]>0.0 and g[3]>0.0 and g[5]>=0.0 and g[6]>=0.0 and g[8]>=0.0
+snapshot.lsrk	57	1	(text[id_len]&192)==128	true	refused	refused	if (text[id_len]&192)==128: return as_i64(text.len)
+snapshot.lsrk	57	1	==	!=	refused	refused	if (text[id_len]&192)==128: return as_i64(text.len)
+snapshot.lsrk	73	1	rows.len%9!=0	false	SURVIVED	refused	if rows.len%9!=0: return -2
+snapshot.lsrk	77	1	not	(removed)	refused	refused	"if not apple_shared_reorder_collect(edit rows: staged, edit data: bytes, row: apple_gesture_row(rows:, i:), text: b""""): return -2"
+snapshot.lsrk	84	1	n==0 and not mounted	true	refused	refused	if n==0 and not mounted: return -1
+snapshot.lsrk	84	1	n==0 and not mounted	false	refused	refused	if n==0 and not mounted: return -1
+snapshot.lsrk	84	1	and	or	refused	refused	if n==0 and not mounted: return -1
+snapshot.lsrk	95	1	not	(removed)	refused	refused	if row.role!=1 or not apple_gesture_valid_y(row): continue
+snapshot.lsrk	96	1	or	and	refused	refused	if row.row_height==0 or row.row_height>=0x7f800000: continue
+snapshot.lsrk	102	1	!=	==	refused	refused	if visible and order[j*2]!=first: continue
+snapshot.lsrk	107	1	prev.index<=row.index	true	refused	refused	if prev.index<=row.index: break
+snapshot.lsrk	107	1	prev.index<=row.index	false	refused	refused	if prev.index<=row.index: break
+store.lsrk	29	1	!=	==	refused	refused	if words.len!=7 or live>=nodes.len or nodes.at(live)!=node: return false
+store.lsrk	29	1	!=	==	refused	refused	if words.len!=7 or live>=nodes.len or nodes.at(live)!=node: return false
+store.lsrk	30	1	>	>=	refused	refused	if as_u64(used)+as_u64(text.len)>as_u64(byte_limit): return false
+store.lsrk	34	1	not data.push(text[i])	true	refused	refused	else if not data.push(text[i]): return false
+store.lsrk	34	1	not data.push(text[i])	false	refused	refused	else if not data.push(text[i]): return false
+store.lsrk	34	1	false	true	SURVIVED	refused	else if not data.push(text[i]): return false
+store.lsrk	36	1	not rows.push(r)	true	refused	refused	else if not rows.push(r): return false
+store.lsrk	43	1	index>=live or words.len<8	true	refused	refused	if index>=live or words.len<8: return -1
+store.lsrk	59	1	h.len<5 or h[4]!=as_u64(live)	false	refused	refused	if h.len<5 or h[4]!=as_u64(live): return 0
+store.lsrk	69	1	<	<=	refused	refused	if ids.len<cues.len or codes.len<kinds.len or commits.len<nodes.len: return false
+store.lsrk	69	1	<	<=	refused	refused	if ids.len<cues.len or codes.len<kinds.len or commits.len<nodes.len: return false
+store.lsrk	69	1	false	true	refused	refused	if ids.len<cues.len or codes.len<kinds.len or commits.len<nodes.len: return false
+store.lsrk	78	1	<	<=	refused	refused	if ids.len<count or codes.len<count: return false
+store.lsrk	82	1	not	(removed)	refused	refused	if not cues.push(ids[i]) or not kinds.push(codes[i]): return false
+store.lsrk	90	1	<	<=	refused	refused	for i in 0..<ops.len:
+store.lsrk	91	1	ops[i]>=0x100000000	true	refused	refused	if ops[i]>=0x100000000: break
+store.lsrk	93	1	and	or	refused	refused	if src>=live or (i!=0 and src<=prev) or nodes.at(src)!=ids[i]: return -1
+store.lsrk	93	1	or	and	refused	refused	if src>=live or (i!=0 and src<=prev) or nodes.at(src)!=ids[i]: return -1
+store.lsrk	110	1	not nodes.push(ids[i])	false	refused	refused	if not nodes.push(ids[i]): return -2
+store.lsrk	124	1	>	>=	refused	refused	if tags[i]>6: return false
+store.lsrk	125	1	not	(removed)	refused	refused	if not batch.push(AppleGestureLoan(tag: tags[i]|0x80000000, node: ids[i], payload: as_u64(i))): return false
+store.lsrk	130	1	>=	>	refused	refused	if index>=events.len: return 0xffffffffffffffff
+store.lsrk	136	1	not	(removed)	refused	refused	if fields.len!=9 or not num_utf8(text): return false
+store.lsrk	136	1	or	and	refused	refused	if fields.len!=9 or not num_utf8(text): return false

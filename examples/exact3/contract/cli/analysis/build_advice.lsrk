@@ -1,0 +1,79 @@
+from "shared.lsrk" import CliAdvised, CliCompileError
+from "compile_call.lsrk" import CliCompileCall, CliRankedWarning, cli_compile_begin, cli_compile_warnings
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push
+
+// 0 advised, 1 admitted build, 2 surface only, 3 clock only.
+// Requests: root 21, read 22, entry read 23, partial/admitted/full load
+// 24/25/26, collection check 27, surface 28, clock 29, terminal 30,
+// lower 31, empty findings 32, recovered findings 33. A load refusal
+// belongs to both channels (1). Admission refusal (2) precedes them.
+@export_abi
+pub fn cli_advice_begin(kind: u32) -> u32:
+	if kind>3: return 3
+	if kind>=2: return 22
+	return 21
+
+pub fn cli_compile_path_advised() -> u32:
+	return cli_advice_begin(0)
+
+pub fn cli_compile_path_for_build() -> u32:
+	return cli_advice_begin(1)
+
+pub fn cli_surface_findings() -> u32:
+	return cli_advice_begin(2)
+
+pub fn cli_resource_clock_warnings() -> u32:
+	return cli_advice_begin(3)
+
+@export_abi
+pub fn cli_advice_resume(kind, op, failed: u32, collection, syntax, terminal: bool) -> u32:
+	if kind>3 or op<21 or op>33: return 3
+	if failed==2 and op==25: return 2
+	if failed>1: return 3
+	if failed==1 and (op<=27 or kind>=2): return 1
+	if op==21:
+		if kind>=2: return 26
+		if kind==1: return 23
+		return 22
+	if op==22:
+		if kind>=2: return 21
+		return 24
+	if op==23: return 25
+	if op==26: return 27
+	if op==27:
+		if kind==2: return 28
+		return 29
+	if op==24 or op==25:
+		if collection: return 32
+		if syntax: return 33
+		return 28
+	if kind>=2: return 0
+	if op==28: return 29
+	if op==31: return 0
+	if terminal and not collection and op!=30: return 30
+	return 31
+
+// The batch owns references to the incoming diagnostics. Return their
+// stable permutation so a bridge can move the original records once.
+@export_abi
+pub fn cli_advice_publish(compiled, surfaces, clocks: u32, syntax: bool, ranks: Slice[u8], edit ids: Slice[u32], edit result: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if result.len<3: return 2
+	if not syntax and ids.len<ranks.len: return 2
+	var errors: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows: errors,limit: ranks.len)
+	var rows: Arena[CliRankedWarning]=arena_new(0)
+	if not syntax:
+		for i in 0..<ranks.len:
+			let row=cli_diagnostic(phase: 0,id: i,message: i,span: i,file: 4294967295,related: 0)
+			if not cli_diagnostic_push(edit rows: errors,batch:,row:): return 2
+			if not rows.push(CliRankedWarning(row: errors.at(i),rank: as_u32(ranks[i]))): return 2
+	var turn=cli_compile_begin(kind: 6,path: 0,source: 0,mapped: true)
+	turn.stage=0
+	if not cli_compile_warnings(turn:,edit rows:,first: 0,syntax_errors: syntax): return 3
+	for i in 0..<rows.len: ids[i]=rows.at(i).row.id
+	let reply=CliAdvised(compiled:,surfaces:,clocks:)
+	result[0]=reply.compiled
+	result[1]=reply.surfaces
+	result[2]=reply.clocks
+	return 0

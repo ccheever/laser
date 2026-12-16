@@ -1,0 +1,180 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "package": "exact-gpu-web",
+  "tools": {
+    "commands": [
+      "rustc --version",
+      "$LASER --version"
+    ]
+  },
+  "source_sha256": "e323cac14f690fb8809a9a9311bded932df52aca037065956781332e1c12ee76",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rung2": {
+    "commands": [
+      "cargo run --quiet --offline --locked --manifest-path $JOB/gpu/web/Cargo.toml -p exact-gpu-web-fixture --example vectors",
+      "$LASER test $JOB/tests.lsrk --json --native-timeout-ms 3600000"
+    ],
+    "oracle_sha256": "b05bae6475b8006ab4d4cbe5ec0621b52e1892a74374d48d361b9ae69f9e8097",
+    "tests": 159,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "generated_per_entry": 1000000
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $JOB/port.lsrk --target=native64 --lean --json",
+      "$LASER build $JOB/port.lsrk --target=native64 --release --lean --emit-abi $JOB/abi --static-lib $JOB/abi/libport.a"
+    ],
+    "approved": 360,
+    "residual": 242
+  },
+  "wasm32": {
+    "commands": [
+      "rustc -vV",
+      "clang -dumpversion",
+      "$LASER build $JOB/tests.lsrk --target=wasm32 --lean --release --wasm-ld-arg=-zstack-size=4194304 -o $JOB/port.wasm",
+      "clang --target=wasm32 -ffreestanding -fno-strict-aliasing -ffp-contract=off -fno-fast-math -DLASER_FREESTANDING -ffunction-sections -fdata-sections -O3 -c $JOB/port.c -o $JOB/port.o",
+      "node oracle/wasm.js $JOB/port.wasm",
+      "cargo rustc --offline --locked --manifest-path $JOB/gpu/web/Cargo.toml --example exact_gpu_web_generate -- -Copt-level=3 -Lnative=$JOB/abi -lstatic=port",
+      "$CARGO_TARGET_DIR/debug/examples/exact_gpu_web_generate"
+    ],
+    "passed": 159
+  },
+  "integration": {
+    "commands": [
+      "cargo test --offline --locked --manifest-path $JOB/gpu/web/Cargo.toml",
+      "cargo run --quiet --offline --locked --manifest-path $JOB/gpu/web/Cargo.toml -p exact-gpu-web-fixture --example vectors",
+      "cargo rustc --offline --locked --manifest-path $JOB/gpu/web/Cargo.toml --lib --target wasm32-unknown-unknown -- -Clink-arg=$JOB/port.o",
+      "node oracle/exports.js $CARGO_TARGET_DIR/wasm32-unknown-unknown/debug/exact_gpu_web.wasm",
+      "cargo test --offline --locked --manifest-path $JOB/gpu/web/Cargo.toml --test reply_codec"
+    ],
+    "own_tests": 1,
+    "damage_cases": 5256,
+    "host_double_tests": 73,
+    "wasm_exports": {
+      "surface": [
+        "fixture",
+        "fixtureSurface",
+        "webdevice_adapter",
+        "webdevice_attach",
+        "webdevice_destroy",
+        "webdevice_detach",
+        "webdevice_failRecoveryOnce",
+        "webdevice_generation",
+        "webdevice_lost",
+        "webdevice_make",
+        "webdevice_pending",
+        "webdevice_poll",
+        "webdevice_recover",
+        "webdevice_resize",
+        "webdevice_seedExcessUpload",
+        "webdevice_seedLossGuard",
+        "webdevice_seedQueueOrder",
+        "webdevice_seedStaleHandle",
+        "webdevice_submit",
+        "webdevice_uploaded"
+      ],
+      "recordings": 2
+    },
+    "skip_refused": true
+  },
+  "mutations": {
+    "commands": [
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay"
+    ],
+    "rejected": [
+      [
+        "mode: 2, web: false)",
+        "mode: 0, web: false)",
+        "test_roundtrip"
+      ],
+      [
+        "return gd_encode(edit w:, edit dst:, mode: 2, web: true)",
+        "return gd_encode(edit w:, edit dst:, mode: 0, web: true)",
+        "test_roundtrip"
+      ],
+      [
+        "if kind==2: return 6",
+        "if kind==2: return 5",
+        "test_request_15"
+      ],
+      [
+        "if result==2: return wb_absent",
+        "if result==2: return wb_invalid",
+        "test_request_4"
+      ],
+      [
+        "if result==1: return wb_error",
+        "if result==1: return wb_busy",
+        "test_request_1"
+      ],
+      [
+        "if s[2]<5: s[0]=11",
+        "if s[2]<4: s[0]=11",
+        "test_request_36"
+      ],
+      [
+        "text: b\"isFallbackAdapter\"",
+        "text: b\"fallback\"",
+        "test_request_36"
+      ],
+      [
+        "w[w[c+1]+1]=generation",
+        "w[w[c+1]+1]=0",
+        "test_submit_8"
+      ],
+      [
+        "text: b\"frame refused: \"",
+        "text: b\"refused: \"",
+        "test_submit_2"
+      ],
+      [
+        "request==0 or s[0]!=request",
+        "request==0 and s[0]!=request",
+        "test_bad_completion"
+      ],
+      [
+        "request==0 or s[0]!=request",
+        "false",
+        "test_bad_completion"
+      ],
+      [
+        "return gd_decode(edit w:, src:, mode: 2, web: false)",
+        "return gd_decode(edit w:, src:, mode: 2, web: true)",
+        "test_native_only"
+      ],
+      [
+        "return gd_encode(edit w:, edit dst:, mode: 2, web: true)",
+        "return gd_encode(edit w:, edit dst:, mode: 2, web: false)",
+        "test_native_only"
+      ]
+    ],
+    "sweep": {
+      "commands": [
+        "kmutate browser.lsrk --root . --seed 17 --run './check.sh replay'",
+        "kmutate codec.lsrk --root . --seed 17 --run './check.sh replay'"
+      ],
+      "sampled": 46,
+      "initial_survivors": 4,
+      "log_sha256": "9d265d35874a4382858e3a5601baa7121271dab8bcd56027ef6f27317ff811f8"
+    }
+  }
+}

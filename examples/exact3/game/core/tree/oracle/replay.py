@@ -8,7 +8,7 @@ Under kmutate the tree is the working directory (KMUTATE_ROOT); shared K
 from the crate lead and the pose and world groups, which no mutation
 touches, comes from TREE_CORE (default: the tree's parent).
 """
-import os, re, struct, subprocess, sys
+import json, os, re, struct, subprocess, sys
 from pathlib import Path
 
 
@@ -20,8 +20,18 @@ def sources(folder, manifest="join"):
     return "".join((folder/p).read_text().rstrip()+"\n" for p in (folder/manifest).read_text().splitlines() if p)
 
 
+def look(core):
+    """The World's Shown publisher borrows the shared look buffer, joined
+    with its exports made private as the world group joins it."""
+    # Import from the crate lead's directory without writing bytecode there.
+    sys.dont_write_bytecode=True
+    sys.path.insert(0, str(core/"oracle"))
+    from shared import internal
+    return internal(core/"shared/look_buffer.lsrk").rstrip()+"\n"
+
+
 def join(tree, core):
-    pre=sources(core,"base/join")+sources(core,"base/data.join")+sources(core/"world")+sources(core/"pose")
+    pre=sources(core,"base/join")+sources(core,"base/data.join")+look(core)+sources(core/"world")+sources(core/"pose")
     return pre, pre+sources(tree)
 
 
@@ -60,6 +70,10 @@ def assemble(tree, core, vectors):
     for i,case in enumerate(forged):
         blob=literal(b"".join(struct.pack("<Q",int(x)) for x in case))
         tests+=f"\npub fn test_gc_tree_forged_{i}() -> u32:\n\treturn gc_tree_replay_forged({blob})\n"
+    encodings=[r.split()[1:] for r in vectors if r.startswith("e ")]
+    for i,(parent,prev,next_,first,last,present,raw) in enumerate(encodings):
+        tests+=(f"\npub fn test_gc_tree_encode_{i}() -> bool:\n\treturn gc_tree_encoded(parent: {parent}, prev: {prev}, "
+            f"next: {next_}, first: {first}, last: {last}, some: {present}, expected: {literal(bytes.fromhex(raw))})\n")
     charges=[r.split()[1:] for r in vectors if r.startswith("q ")]
     for n,query,plain in charges:
         tests+=f"\npub fn test_gc_tree_query_load_{n}() -> bool:\n\treturn gc_tree_fan(n: {n}, query: {query}, plain: {plain})\n"
@@ -79,8 +93,40 @@ def assemble(tree, core, vectors):
         tests+=f"\npub fn test_gc_tree_edits_{i}() -> u32:\n\treturn gc_tree_trace({blob})\n"
     counts=dict(cursors=len(rows),saved=len(saved),messages=len(messages),between=len(turns),
         registrations=len(registrations),signatures=len(signatures),edits=transitions,
-        forged=len(forged),query_loads=len(charges),capacities=len(capacities))
+        forged=len(forged),encodings=len(encodings),query_loads=len(charges),capacities=len(capacities))
     return tests, counts
+
+
+def laser_test(laser, path, cwd):
+    """One `laser test` call under the update 7 rules: the JSON report must
+    hold the one entry asked for, complete, with every test run in all
+    three arms. Returns the exit status, the report and the failed names."""
+    # An hour by default (COMPILER.md update 7: the machines are loaded).
+    wait=os.environ.get("TREE_NATIVE_TIMEOUT_MS","3600000")
+    cmd=[laser,"test",path,"--target=native64","--json","--native-timeout-ms",wait]
+    result=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    (Path(cwd)/(Path(path).stem+".json")).write_text(result.stdout)
+    report=json.loads(result.stdout)
+    assert report["test_report_version"]==2 and report["entry_errors"]==0, result.stderr[-2000:]
+    assert report["arms"]==["native-o3","native-asan-ubsan","pilot"]
+    [entry]=report["entries"]
+    assert entry["path"]==path and entry["status"]=="complete" and entry["error"] is None, entry
+    status={t["name"]:t["status"] for t in entry["tests"]}
+    assert set(status.values())<={"passed","failed"}, sorted(n for n,v in status.items() if v not in ("passed","failed"))
+    failed={n for n,v in status.items() if v=="failed"}
+    assert failed=={f["test"] for f in report["failures"]} and report["failed"]==len(failed)
+    assert report["passed"]==len(status)-len(failed)
+    assert (result.returncode==0)==(report["ok"] and not failed) and result.returncode in (0,1)
+    return result.returncode, report, failed
+
+
+def passes(laser, path, cwd, count):
+    """Exit status 0, ok true, and exactly count tests, each passed."""
+    code, report, failed=laser_test(laser, path, cwd)
+    ok=code==0 and report["ok"] and not failed and report["passed"]==count
+    if not ok:
+        print(json.dumps(report)[-2000:])
+    return ok
 
 
 def main():
@@ -94,13 +140,12 @@ def main():
     work=tree/"replay-work" if root else Path.cwd()
     work.mkdir(exist_ok=True)
     (work/"tests.lsrk").write_text(full+tests)
-    result=subprocess.run([laser,"test","tests.lsrk","--target=native64"],cwd=work,
-        stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    (work/"tests.log").write_text(result.stdout)
     count=tests.count("pub fn test_gc_")
-    ok=result.returncode==0 and f"{count}/{count} passed" in result.stdout
-    if not ok:
-        print(result.stdout[-2000:])
+    try:
+        ok=passes(laser, "tests.lsrk", work, count)
+    except (AssertionError, ValueError) as error:
+        print("laser test report refused:", repr(error)[-2000:])
+        ok=False
     sys.exit(0 if ok else 1)
 
 

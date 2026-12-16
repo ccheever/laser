@@ -1,0 +1,2073 @@
+{
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "name": "compiler",
+        "cwd": "$WORK",
+        "command": "$LASER --version",
+        "exit": 0
+      },
+      {
+        "name": "build_termination",
+        "cwd": "$WORK",
+        "command": "$LASER build termination.lsrk --release --lean --emit-abi abi --static-lib libtermination.a",
+        "exit": 0,
+        "approved": 13,
+        "residual": 3
+      },
+      {
+        "name": "build_collection",
+        "cwd": "$WORK",
+        "command": "$LASER build collection.lsrk --release --lean --emit-abi abi --static-lib libcollection.a",
+        "exit": 0,
+        "approved": 33,
+        "residual": 0
+      },
+      {
+        "name": "build_build_advice",
+        "cwd": "$WORK",
+        "command": "$LASER build build_advice.lsrk --release --lean --emit-abi abi --static-lib libbuild_advice.a",
+        "exit": 0,
+        "approved": 20,
+        "residual": 17
+      },
+      {
+        "name": "build_lowered",
+        "cwd": "$WORK",
+        "command": "$LASER build lowered.lsrk --release --lean --emit-abi abi --static-lib liblowered.a",
+        "exit": 0,
+        "approved": 24,
+        "residual": 1
+      },
+      {
+        "name": "build_placement",
+        "cwd": "$WORK",
+        "command": "$LASER build placement.lsrk --release --lean --emit-abi abi --static-lib libplacement.a",
+        "exit": 0,
+        "approved": 13,
+        "residual": 3
+      },
+      {
+        "name": "build_analysis_replay",
+        "cwd": "$WORK",
+        "command": "$LASER build analysis_replay.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_termination_invalid --wasm-export laser_test_cli_summary_100 --wasm-export laser_test_cli_summary_101 --wasm-export laser_test_cli_summary_102 --wasm-export laser_test_cli_summary_103 --wasm-export laser_test_cli_summary_104 --wasm-export laser_test_cli_summary_105 --wasm-export laser_test_cli_summary_106 --wasm-export laser_test_cli_summary_107 --wasm-export laser_test_cli_summary_108 --wasm-export laser_test_cli_summary_109 --wasm-export laser_test_cli_summary_110 --wasm-export laser_test_cli_summary_111 --wasm-export laser_test_cli_summary_112 --wasm-export laser_test_cli_summary_113 --wasm-export laser_test_cli_summary_114 --wasm-export laser_test_cli_summary_115 --wasm-export laser_test_cli_summary_116 --wasm-export laser_test_cli_summary_117 --wasm-export laser_test_cli_summary_118 --wasm-export laser_test_cli_summary_119 --wasm-export laser_test_cli_summary_120 --wasm-export laser_test_cli_summary_121 --wasm-export laser_test_cli_summary_122 --wasm-export laser_test_cli_summary_123 --wasm-export laser_test_cli_summary_0 --wasm-export laser_test_cli_summary_1 --wasm-export laser_test_cli_summary_2 --wasm-export laser_test_cli_summary_3 --wasm-export laser_test_cli_summary_4 --wasm-export laser_test_cli_summary_5 --wasm-export laser_test_cli_summary_6 --wasm-export laser_test_cli_summary_7 --wasm-export laser_test_cli_summary_8 --wasm-export laser_test_cli_summary_9 --wasm-export laser_test_cli_summary_10 --wasm-export laser_test_cli_summary_11 --wasm-export laser_test_cli_summary_12 --wasm-export laser_test_cli_summary_13 --wasm-export laser_test_cli_summary_14 --wasm-export laser_test_cli_summary_15 --wasm-export laser_test_cli_summary_16 --wasm-export laser_test_cli_summary_17 --wasm-export laser_test_cli_summary_18 --wasm-export laser_test_cli_summary_19 --wasm-export laser_test_cli_summary_20 --wasm-export laser_test_cli_summary_21 --wasm-export laser_test_cli_collection_request --wasm-export laser_test_cli_collection_publication --wasm-export laser_test_cli_collection_refusal --wasm-export laser_test_cli_advice_modes --wasm-export laser_test_cli_advice_stable --wasm-export laser_test_cli_advice_result_0 --wasm-export laser_test_cli_advice_result_1 --wasm-export laser_test_cli_advice_result_2 --wasm-export laser_test_cli_advice_result_3 --wasm-export laser_test_cli_advice_result_4 --wasm-export laser_test_cli_build_advice_order_0 --wasm-export laser_test_cli_build_advice_order_1 --wasm-export laser_test_cli_build_advice_order_2 --wasm-export laser_test_cli_build_advice_order_3 --wasm-export laser_test_cli_build_advice_order_4 --wasm-export laser_test_cli_build_advice_order_5 --wasm-export laser_test_cli_build_advice_order_6 --wasm-export laser_test_cli_build_advice_order_7 --wasm-export laser_test_cli_build_advice_order_8 --wasm-export laser_test_cli_build_advice_order_9 --wasm-export laser_test_cli_build_advice_order_10 --wasm-export laser_test_cli_build_advice_order_11 --wasm-export laser_test_cli_lowered_paths --wasm-export laser_test_cli_lowered_phases --wasm-export laser_test_cli_lowered_views --wasm-export laser_test_cli_lowered_paging --wasm-export laser_test_cli_original_digest --wasm-export laser_test_cli_lowered_order_0 --wasm-export laser_test_cli_lowered_order_1 --wasm-export laser_test_cli_lowered_order_2 --wasm-export laser_test_cli_lowered_order_3 --wasm-export laser_test_cli_lowered_order_4 --wasm-export laser_test_cli_lowered_order_5 --wasm-export laser_test_cli_lowered_order_6 --wasm-export laser_test_cli_lowered_order_7 --wasm-export laser_test_cli_lowered_order_8 --wasm-export laser_test_cli_lowered_order_9 --wasm-export laser_test_cli_lowered_order_10 --wasm-export laser_test_cli_lowered_order_11 --wasm-export laser_test_cli_placement_modes --wasm-export laser_test_cli_placement_retry --wasm-export laser_test_cli_placement_suffix --wasm-export laser_test_cli_placement_limit --wasm-export laser_test_cli_placement_order_0 --wasm-export laser_test_cli_placement_order_1 --wasm-export laser_test_cli_placement_order_2 --wasm-export laser_test_cli_placement_order_3 --wasm-export laser_test_cli_placement_order_4 --wasm-export laser_test_cli_placement_order_5 --wasm-export laser_test_cli_placement_order_6 --wasm-export laser_test_cli_placement_order_7 --wasm-export laser_test_cli_placement_order_8 --wasm-export laser_test_cli_placement_order_9 --wasm-export laser_test_cli_placement_order_10 --wasm-export laser_test_cli_placement_order_11 -o analysis_replay.wasm",
+        "exit": 0,
+        "approved": 2125,
+        "residual": 24
+      }
+    ],
+    "2": [
+      {
+        "name": "rustc",
+        "cwd": "$RUST_TREE",
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "name": "compile_edges",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 edges.rs",
+        "exit": 0
+      },
+      {
+        "name": "edges",
+        "cwd": "$WORK",
+        "command": "./edges",
+        "exit": 0,
+        "cases": 24
+      },
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo test --offline --locked -p contract --test termination_coverage --no-run --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "compile_oracle",
+        "cwd": "$WORK",
+        "command": "rustc @harvest.args",
+        "exit": 0
+      },
+      {
+        "name": "answers",
+        "cwd": "$WORK",
+        "command": "./harvest",
+        "exit": 0,
+        "cases": 22
+      },
+      {
+        "name": "collection_vectors",
+        "cwd": "$WORK",
+        "command": "./harvest collection",
+        "exit": 0,
+        "cases": 3
+      },
+      {
+        "name": "advice_vectors",
+        "cwd": "$WORK",
+        "command": "./harvest advice",
+        "exit": 0,
+        "cases": 5
+      },
+      {
+        "name": "paging_vector",
+        "cwd": "$WORK",
+        "command": "./harvest paging",
+        "exit": 0,
+        "cases": 1
+      },
+      {
+        "name": "build_orders",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 orders.rs",
+        "exit": 0
+      },
+      {
+        "name": "orders",
+        "cwd": "$WORK",
+        "command": "./orders",
+        "exit": 0,
+        "cases": 36
+      },
+      {
+        "name": "test_termination",
+        "cwd": "$WORK",
+        "command": "$LASER test termination_test.lsrk",
+        "exit": 0,
+        "passed": 47,
+        "tests": 47
+      },
+      {
+        "name": "test_collection",
+        "cwd": "$WORK",
+        "command": "$LASER test collection_test.lsrk",
+        "exit": 0,
+        "passed": 3,
+        "tests": 3
+      },
+      {
+        "name": "test_build_advice",
+        "cwd": "$WORK",
+        "command": "$LASER test build_advice_test.lsrk",
+        "exit": 0,
+        "passed": 19,
+        "tests": 19
+      },
+      {
+        "name": "test_lowered",
+        "cwd": "$WORK",
+        "command": "$LASER test lowered_test.lsrk",
+        "exit": 0,
+        "passed": 17,
+        "tests": 17
+      },
+      {
+        "name": "test_placement",
+        "cwd": "$WORK",
+        "command": "$LASER test placement_test.lsrk",
+        "exit": 0,
+        "passed": 16,
+        "tests": 16
+      },
+      {
+        "name": "wasm_analysis_replay",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js analysis_replay.wasm test_cli_termination_invalid test_cli_summary_100 test_cli_summary_101 test_cli_summary_102 test_cli_summary_103 test_cli_summary_104 test_cli_summary_105 test_cli_summary_106 test_cli_summary_107 test_cli_summary_108 test_cli_summary_109 test_cli_summary_110 test_cli_summary_111 test_cli_summary_112 test_cli_summary_113 test_cli_summary_114 test_cli_summary_115 test_cli_summary_116 test_cli_summary_117 test_cli_summary_118 test_cli_summary_119 test_cli_summary_120 test_cli_summary_121 test_cli_summary_122 test_cli_summary_123 test_cli_summary_0 test_cli_summary_1 test_cli_summary_2 test_cli_summary_3 test_cli_summary_4 test_cli_summary_5 test_cli_summary_6 test_cli_summary_7 test_cli_summary_8 test_cli_summary_9 test_cli_summary_10 test_cli_summary_11 test_cli_summary_12 test_cli_summary_13 test_cli_summary_14 test_cli_summary_15 test_cli_summary_16 test_cli_summary_17 test_cli_summary_18 test_cli_summary_19 test_cli_summary_20 test_cli_summary_21 test_cli_collection_request test_cli_collection_publication test_cli_collection_refusal test_cli_advice_modes test_cli_advice_stable test_cli_advice_result_0 test_cli_advice_result_1 test_cli_advice_result_2 test_cli_advice_result_3 test_cli_advice_result_4 test_cli_build_advice_order_0 test_cli_build_advice_order_1 test_cli_build_advice_order_2 test_cli_build_advice_order_3 test_cli_build_advice_order_4 test_cli_build_advice_order_5 test_cli_build_advice_order_6 test_cli_build_advice_order_7 test_cli_build_advice_order_8 test_cli_build_advice_order_9 test_cli_build_advice_order_10 test_cli_build_advice_order_11 test_cli_lowered_paths test_cli_lowered_phases test_cli_lowered_views test_cli_lowered_paging test_cli_original_digest test_cli_lowered_order_0 test_cli_lowered_order_1 test_cli_lowered_order_2 test_cli_lowered_order_3 test_cli_lowered_order_4 test_cli_lowered_order_5 test_cli_lowered_order_6 test_cli_lowered_order_7 test_cli_lowered_order_8 test_cli_lowered_order_9 test_cli_lowered_order_10 test_cli_lowered_order_11 test_cli_placement_modes test_cli_placement_retry test_cli_placement_suffix test_cli_placement_limit test_cli_placement_order_0 test_cli_placement_order_1 test_cli_placement_order_2 test_cli_placement_order_3 test_cli_placement_order_4 test_cli_placement_order_5 test_cli_placement_order_6 test_cli_placement_order_7 test_cli_placement_order_8 test_cli_placement_order_9 test_cli_placement_order_10 test_cli_placement_order_11",
+        "exit": 0,
+        "passed": 102,
+        "tests": 102,
+        "target": "wasm32"
+      },
+      {
+        "name": "audit_termination",
+        "cwd": "$WORK/audit",
+        "command": "kmutate termination.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/termination-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test termination_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "8afc48a97cbeda1fba2d0d0d8fd285108368278f1ac4fa8463bb433e21213991",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 89,
+        "seeded": 40,
+        "refused": 38,
+        "survivors": [
+          {
+            "file": "termination.lsrk",
+            "line": "16",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "6",
+            "source": "if (bits&1)==0 and n<=65536 and n>report.max_list_steps: report.max_list_steps=n"
+          },
+          {
+            "file": "termination.lsrk",
+            "line": "19",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "5",
+            "source": "if (bits&2)==0 and instances[i]>report.max_render_rows: report.max_render_rows=instances[i]"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_collection",
+        "cwd": "$WORK/audit",
+        "command": "kmutate collection.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/collection-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test collection_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "aabc510e10a626d55284b106f7e21bdd2e997f87a69e82682d4856d8bfb45e31",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 222,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_build_advice",
+        "cwd": "$WORK/audit",
+        "command": "kmutate build_advice.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/build_advice-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test build_advice_test.lsrk'",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "1168b08805e5d7aa510d22608fc52678b62b20f7928b98194a0f5274672abb25",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 237,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "build_advice.lsrk",
+            "line": "71",
+            "class": "1",
+            "was": "true",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "var turn=cli_compile_begin(kind: 6,path: 0,source: 0,mapped: true)"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_lowered",
+        "cwd": "$WORK/audit",
+        "command": "kmutate lowered.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/lowered-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test lowered_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "33dc0e9c459a616b682edf6ebfdeaf02673660b3bfd781cbb7a7137114ef5e56",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 266,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_placement",
+        "cwd": "$WORK/extent",
+        "command": "kmutate placement.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/placement-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test placement_test.lsrk && \"$LASER\" build placement.lsrk --release --lean --emit-abi abi --static-lib libplacement.a && cc -O3 -ffp-contract=off -Iabi extent.c libplacement.a -o extent && ./extent'",
+        "exit": 0,
+        "seeded": 40,
+        "refused": 40,
+        "extent_cases": 2,
+        "survivors": []
+      },
+      {
+        "name": "build_controls",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O $ANALYSIS/oracle/compare.rs --extern cli_k=libcli_k.rlib -Lnative=. -o compare",
+        "exit": 0
+      },
+      {
+        "name": "generated",
+        "cwd": "$WORK",
+        "command": "./compare",
+        "exit": 0,
+        "cases": 4096,
+        "seed": 107,
+        "operations": 5
+      },
+      {
+        "name": "control_views",
+        "cwd": "$WORK",
+        "command": "./compare views",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "control_gather",
+        "cwd": "$WORK",
+        "command": "./compare gather",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "control_advice",
+        "cwd": "$WORK",
+        "command": "./compare advice",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "control_id",
+        "cwd": "$WORK",
+        "command": "./compare id",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "control_collection",
+        "cwd": "$WORK",
+        "command": "./compare collection",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "control_summary",
+        "cwd": "$WORK",
+        "command": "./compare summary",
+        "exit": 101,
+        "refused": true
+      }
+    ],
+    "3": [
+      {
+        "name": "copy_stock",
+        "command": "python3 $CLI/oracle/adapter/integrate.py stock",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "stock",
+        "exit": 101,
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "cwd": "$WORK/tree",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "contract": {
+          "ok": 2275,
+          "ignored": 2,
+          "FAILED": 116,
+          "failures": [
+            "a_ported_entry_that_keeps_no_omissions_is_refused",
+            "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+            "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+            "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+            "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+            "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+            "borders::an_empty_font_family_keeps_its_written_bit",
+            "borders::two_value_shorthands_split_into_their_rows",
+            "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+            "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+            "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+            "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+            "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+            "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+            "compile_cost",
+            "compose::a_view_when_and_a_state_as_name_the_contract_form",
+            "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+            "current::a_refresh_and_a_with_value_leave_it_current",
+            "current::new_arguments_are_not_current_until_their_answer_lands",
+            "current::the_placeholder_is_not_current_and_the_answer_is",
+            "diagnostics::authored::authored_refusals_name_the_fix",
+            "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+            "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+            "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+            "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+            "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+            "document::routes_declare_their_render_and_activation_policies",
+            "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+            "document::the_innermost_active_head_wins_field_by_field",
+            "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+            "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+            "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+            "headings::font_inherit_clears_every_font_longhand",
+            "insets::dismiss_reaches_the_host_as_a_blur_command",
+            "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+            "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+            "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+            "lint::a_platform_colour_is_a_plan_literal_never_data",
+            "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+            "lint::the_element_lint_finds_nothing_in_any_app",
+            "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+            "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+            "lists::index_of_and_split_take_list_steps",
+            "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+            "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+            "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+            "live_time::live_time_advances_without_evaluating_the_app",
+            "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+            "llp1223_001::llp1223_first_class_typed_ast",
+            "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+            "llp1223_003::llp1223_real_app_vnext_dogfooding",
+            "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+            "miswiring::a_template_location_names_its_path",
+            "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+            "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+            "named_windows::a_rooted_router_survives_a_reload",
+            "named_windows::a_window_opened_at_a_route_is_rooted_there",
+            "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+            "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+            "packages::exact_content_draws_round_buttons_and_answer_tiles",
+            "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+            "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+            "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+            "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+            "plain_plans_keep_their_wire_image",
+            "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+            "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+            "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+            "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+            "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+            "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+            "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+            "rem::the_apps_percentage_follows_the_hosts_size",
+            "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+            "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+            "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+            "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+            "shared_derives::executable_call_limit_names_the_load_instruction",
+            "sheet_page::a_modal_route_is_on_the_pages_background",
+            "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+            "style_chrome_a11y_api_query",
+            "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+            "styles_rows::a_class_choice_is_the_class_it_chooses",
+            "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+            "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+            "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+            "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+            "tables::a_rows_cells_may_come_from_a_for",
+            "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+            "theme::a_refused_boot_keeps_the_threads_overrides",
+            "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+            "theme::a_reload_with_other_overrides_re_presents",
+            "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+            "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+            "theme::an_unbound_resolve_beside_another_session_asserts",
+            "theme::two_plans_each_read_their_own_names",
+            "theme::white_on_an_accent_fill_is_not_one_scheme",
+            "timelines::a_row_outside_its_grammar_is_refused_by_name",
+            "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+            "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+            "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+            "typography::text_box_trims_a_paragraph_to_its_edges",
+            "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+            "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+            "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+            "vocab::contextual_attributes_are_refused_elsewhere",
+            "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+            "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+            "vocab::no_name_prints_the_card_and_all_prints_every_table",
+            "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+            "when::a_refresh_while_idle_asks_nothing",
+            "when::a_store_write_settles_while_a_store_reader_sleeps",
+            "when::closing_lets_go_of_the_request_and_keeps_the_value",
+            "when::opening_asks_and_its_answer_is_current",
+            "when::waking_asks_again_and_is_not_current_until_it_answers"
+          ],
+          "aborted": [
+            "stack_depth::deep_whens_fit_a_small_stack"
+          ]
+        },
+        "exact-agent-mcp": {
+          "ok": 19,
+          "failures": [],
+          "aborted": []
+        },
+        "assigned": {
+          "collection_checks": {
+            "cases": 3,
+            "passed": 3,
+            "missing_or_failed": []
+          },
+          "collection_port": {
+            "cases": 5,
+            "passed": 5,
+            "missing_or_failed": []
+          },
+          "it/collection_bounds": {
+            "cases": 14,
+            "passed": 14,
+            "missing_or_failed": []
+          },
+          "ported": {
+            "cases": 9,
+            "passed": 7,
+            "missing_or_failed": [
+              "a_ported_entry_that_keeps_no_omissions_is_refused",
+              "every_app_compiles_to_the_same_plan_through_the_ported_entry"
+            ]
+          },
+          "termination_coverage": {
+            "cases": 12,
+            "passed": 12,
+            "missing_or_failed": []
+          },
+          "unit": {
+            "cases": 2,
+            "passed": 2,
+            "missing_or_failed": []
+          }
+        },
+        "original_contract": {
+          "ok": 1794,
+          "ignored": 1,
+          "FAILED": 82,
+          "failures": [
+            "a_ported_entry_that_keeps_no_omissions_is_refused",
+            "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+            "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+            "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+            "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+            "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+            "borders::an_empty_font_family_keeps_its_written_bit",
+            "borders::two_value_shorthands_split_into_their_rows",
+            "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+            "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+            "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+            "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+            "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+            "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+            "compile_cost",
+            "compose::a_view_when_and_a_state_as_name_the_contract_form",
+            "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+            "current::a_refresh_and_a_with_value_leave_it_current",
+            "current::new_arguments_are_not_current_until_their_answer_lands",
+            "current::the_placeholder_is_not_current_and_the_answer_is",
+            "diagnostics::authored::authored_refusals_name_the_fix",
+            "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+            "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+            "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+            "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+            "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+            "document::routes_declare_their_render_and_activation_policies",
+            "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+            "document::the_innermost_active_head_wins_field_by_field",
+            "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+            "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+            "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+            "headings::font_inherit_clears_every_font_longhand",
+            "insets::dismiss_reaches_the_host_as_a_blur_command",
+            "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+            "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+            "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+            "lint::a_platform_colour_is_a_plan_literal_never_data",
+            "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+            "lint::the_element_lint_finds_nothing_in_any_app",
+            "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+            "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+            "lists::index_of_and_split_take_list_steps",
+            "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+            "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+            "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+            "live_time::live_time_advances_without_evaluating_the_app",
+            "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+            "llp1223_001::llp1223_first_class_typed_ast",
+            "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+            "llp1223_003::llp1223_real_app_vnext_dogfooding",
+            "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+            "miswiring::a_template_location_names_its_path",
+            "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+            "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+            "named_windows::a_rooted_router_survives_a_reload",
+            "named_windows::a_window_opened_at_a_route_is_rooted_there",
+            "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+            "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+            "packages::exact_content_draws_round_buttons_and_answer_tiles",
+            "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+            "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+            "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+            "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+            "plain_plans_keep_their_wire_image",
+            "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+            "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+            "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+            "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+            "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+            "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+            "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+            "rem::the_apps_percentage_follows_the_hosts_size",
+            "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+            "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+            "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+            "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+            "shared_derives::executable_call_limit_names_the_load_instruction",
+            "sheet_page::a_modal_route_is_on_the_pages_background",
+            "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+            "style_chrome_a11y_api_query"
+          ],
+          "aborted": []
+        },
+        "stack_overflow": true
+      },
+      {
+        "name": "stock_recovery",
+        "command": "python3 $ANALYSIS/oracle/recover.py tree/target/debug/build/contract/*/out/analysis-stock-it stock.log",
+        "cwd": "$WORK",
+        "exit": 0,
+        "unreported": 517
+      },
+      {
+        "name": "install",
+        "cwd": "$WORK",
+        "command": "python3 $ANALYSIS/oracle/adapter/install.py termination collection build_advice lowered placement",
+        "exit": 0
+      },
+      {
+        "name": "adapted",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp",
+          "RUSTC_WRAPPER": "$CLI/oracle/adapter/compiler.py",
+          "CLI_WORK": "$WORK",
+          "RUSTDOCFLAGS": "-L dependency=$WORK --extern cli_k=$WORK/libcli_k.rlib",
+          "CLI_ANALYSIS_TRACE": "$WORK/calls.tsv"
+        },
+        "exit": 101,
+        "original_contract": {
+          "ok": 1794,
+          "ignored": 1,
+          "FAILED": 82,
+          "failures": [
+            "a_ported_entry_that_keeps_no_omissions_is_refused",
+            "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+            "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+            "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+            "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+            "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+            "borders::an_empty_font_family_keeps_its_written_bit",
+            "borders::two_value_shorthands_split_into_their_rows",
+            "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+            "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+            "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+            "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+            "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+            "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+            "compile_cost",
+            "compose::a_view_when_and_a_state_as_name_the_contract_form",
+            "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+            "current::a_refresh_and_a_with_value_leave_it_current",
+            "current::new_arguments_are_not_current_until_their_answer_lands",
+            "current::the_placeholder_is_not_current_and_the_answer_is",
+            "diagnostics::authored::authored_refusals_name_the_fix",
+            "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+            "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+            "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+            "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+            "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+            "document::routes_declare_their_render_and_activation_policies",
+            "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+            "document::the_innermost_active_head_wins_field_by_field",
+            "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+            "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+            "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+            "headings::font_inherit_clears_every_font_longhand",
+            "insets::dismiss_reaches_the_host_as_a_blur_command",
+            "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+            "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+            "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+            "lint::a_platform_colour_is_a_plan_literal_never_data",
+            "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+            "lint::the_element_lint_finds_nothing_in_any_app",
+            "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+            "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+            "lists::index_of_and_split_take_list_steps",
+            "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+            "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+            "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+            "live_time::live_time_advances_without_evaluating_the_app",
+            "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+            "llp1223_001::llp1223_first_class_typed_ast",
+            "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+            "llp1223_003::llp1223_real_app_vnext_dogfooding",
+            "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+            "miswiring::a_template_location_names_its_path",
+            "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+            "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+            "named_windows::a_rooted_router_survives_a_reload",
+            "named_windows::a_window_opened_at_a_route_is_rooted_there",
+            "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+            "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+            "packages::exact_content_draws_round_buttons_and_answer_tiles",
+            "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+            "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+            "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+            "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+            "plain_plans_keep_their_wire_image",
+            "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+            "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+            "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+            "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+            "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+            "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+            "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+            "rem::the_apps_percentage_follows_the_hosts_size",
+            "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+            "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+            "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+            "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+            "shared_derives::executable_call_limit_names_the_load_instruction",
+            "sheet_page::a_modal_route_is_on_the_pages_background",
+            "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+            "style_chrome_a11y_api_query"
+          ],
+          "aborted": []
+        },
+        "contract": {
+          "ok": 2275,
+          "ignored": 2,
+          "FAILED": 116,
+          "failures": [
+            "a_ported_entry_that_keeps_no_omissions_is_refused",
+            "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+            "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+            "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+            "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+            "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+            "borders::an_empty_font_family_keeps_its_written_bit",
+            "borders::two_value_shorthands_split_into_their_rows",
+            "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+            "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+            "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+            "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+            "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+            "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+            "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+            "compile_cost",
+            "compose::a_view_when_and_a_state_as_name_the_contract_form",
+            "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+            "current::a_refresh_and_a_with_value_leave_it_current",
+            "current::new_arguments_are_not_current_until_their_answer_lands",
+            "current::the_placeholder_is_not_current_and_the_answer_is",
+            "diagnostics::authored::authored_refusals_name_the_fix",
+            "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+            "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+            "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+            "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+            "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+            "document::routes_declare_their_render_and_activation_policies",
+            "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+            "document::the_innermost_active_head_wins_field_by_field",
+            "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+            "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+            "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+            "headings::font_inherit_clears_every_font_longhand",
+            "insets::dismiss_reaches_the_host_as_a_blur_command",
+            "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+            "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+            "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+            "lint::a_platform_colour_is_a_plan_literal_never_data",
+            "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+            "lint::the_element_lint_finds_nothing_in_any_app",
+            "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+            "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+            "lists::index_of_and_split_take_list_steps",
+            "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+            "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+            "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+            "live_time::live_time_advances_without_evaluating_the_app",
+            "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+            "llp1223_001::llp1223_first_class_typed_ast",
+            "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+            "llp1223_003::llp1223_real_app_vnext_dogfooding",
+            "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+            "miswiring::a_template_location_names_its_path",
+            "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+            "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+            "named_windows::a_rooted_router_survives_a_reload",
+            "named_windows::a_window_opened_at_a_route_is_rooted_there",
+            "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+            "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+            "packages::exact_content_draws_round_buttons_and_answer_tiles",
+            "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+            "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+            "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+            "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+            "plain_plans_keep_their_wire_image",
+            "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+            "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+            "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+            "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+            "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+            "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+            "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+            "rem::the_apps_percentage_follows_the_hosts_size",
+            "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+            "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+            "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+            "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+            "shared_derives::executable_call_limit_names_the_load_instruction",
+            "sheet_page::a_modal_route_is_on_the_pages_background",
+            "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+            "style_chrome_a11y_api_query",
+            "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+            "styles_rows::a_class_choice_is_the_class_it_chooses",
+            "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+            "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+            "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+            "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+            "tables::a_rows_cells_may_come_from_a_for",
+            "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+            "theme::a_refused_boot_keeps_the_threads_overrides",
+            "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+            "theme::a_reload_with_other_overrides_re_presents",
+            "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+            "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+            "theme::an_unbound_resolve_beside_another_session_asserts",
+            "theme::two_plans_each_read_their_own_names",
+            "theme::white_on_an_accent_fill_is_not_one_scheme",
+            "timelines::a_row_outside_its_grammar_is_refused_by_name",
+            "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+            "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+            "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+            "typography::text_box_trims_a_paragraph_to_its_edges",
+            "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+            "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+            "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+            "vocab::contextual_attributes_are_refused_elsewhere",
+            "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+            "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+            "vocab::no_name_prints_the_card_and_all_prints_every_table",
+            "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+            "when::a_refresh_while_idle_asks_nothing",
+            "when::a_store_write_settles_while_a_store_reader_sleeps",
+            "when::closing_lets_go_of_the_request_and_keeps_the_value",
+            "when::opening_asks_and_its_answer_is_current",
+            "when::waking_asks_again_and_is_not_current_until_it_answers"
+          ],
+          "aborted": [
+            "stack_depth::deep_whens_fit_a_small_stack"
+          ],
+          "added_failures": [],
+          "cleared_failures": []
+        },
+        "exact-agent-mcp": {
+          "ok": 19,
+          "failures": [],
+          "aborted": [],
+          "added_failures": [],
+          "cleared_failures": []
+        },
+        "stack_overflow": true,
+        "assigned": {
+          "collection_checks": {
+            "cases": 3,
+            "passed": 3,
+            "missing_or_failed": [],
+            "calls": {
+              "every_check_of_the_ordinary_compile_refuses_on_the_collection_entry": {
+                "cli_compile_publication_in": 10,
+                "cli_compile_loaded": 16,
+                "cli_analysis_types": 2,
+                "cli_compile_file_lowered": 8,
+                "cli_collection_begin": 5
+              },
+              "the_collection_entry_alone_admits_each_defect": {
+                "cli_compile_publication_in": 5,
+                "cli_compile_loaded": 8,
+                "cli_analysis_types": 1,
+                "cli_compile_file_lowered": 4
+              },
+              "an_omitted_style_row_is_in_both_maps": {
+                "cli_compile_path_warned_in": 1,
+                "cli_compile_loaded": 4,
+                "cli_analysis_types": 2,
+                "cli_compile_file_lowered": 8,
+                "cli_analysis_views": 2,
+                "cli_collection_begin": 1,
+                "cli_compile_publication_in": 1,
+                "cli_analysis_envelope": 1,
+                "cli_collection_finish": 2
+              }
+            }
+          },
+          "collection_port": {
+            "cases": 5,
+            "passed": 5,
+            "missing_or_failed": [],
+            "calls": {
+              "every_web_and_apple_entry_refuses_the_collection_port": {
+                "cli_compile_path_warned_in": 4,
+                "cli_compile_loaded": 10,
+                "cli_analysis_types": 5,
+                "cli_compile_publication_in": 1
+              },
+              "the_port_admitted_on_compile_path_mapped_is_refused": {
+                "cli_compile_path_warned_in": 3,
+                "cli_compile_loaded": 10,
+                "cli_analysis_types": 5,
+                "cli_collection_begin": 1,
+                "cli_compile_publication_in": 2,
+                "cli_compile_file_lowered": 4,
+                "cli_analysis_views": 1,
+                "cli_analysis_envelope": 1,
+                "cli_collection_finish": 2
+              },
+              "the_development_entry_admits_the_port_with_its_source_map": {
+                "cli_collection_begin": 1,
+                "cli_compile_publication_in": 1,
+                "cli_compile_loaded": 2,
+                "cli_analysis_types": 1,
+                "cli_compile_file_lowered": 4,
+                "cli_analysis_views": 1,
+                "cli_analysis_envelope": 1,
+                "cli_collection_finish": 2
+              },
+              "manifest_finalization_keeps_collection_paging": {
+                "cli_collection_begin": 3,
+                "cli_compile_publication_in": 3,
+                "cli_compile_loaded": 6,
+                "cli_analysis_types": 3,
+                "cli_compile_file_lowered": 12,
+                "cli_analysis_views": 3,
+                "cli_analysis_envelope": 3,
+                "cli_collection_finish": 6
+              },
+              "the_development_entry_refuses_an_app_with_no_collection": {
+                "cli_compile_path_warned_in": 1,
+                "cli_compile_loaded": 4,
+                "cli_analysis_types": 2,
+                "cli_compile_file_lowered": 8,
+                "cli_analysis_views": 2,
+                "cli_collection_begin": 1,
+                "cli_compile_publication_in": 1,
+                "cli_collection_finish": 1,
+                "cli_collection_error": 1
+              }
+            }
+          },
+          "it/collection_bounds": {
+            "cases": 14,
+            "passed": 14,
+            "missing_or_failed": [],
+            "calls": {
+              "collection_bounds::literal_auto_and_zero_flex_are_not_vertical_bounds": {
+                "cli_analysis_types": 13,
+                "cli_compile_file_lowered": 52
+              },
+              "collection_bounds::expanded_style_bounds_follow_the_same_rule_and_inline_override_wins": {
+                "cli_analysis_types": 2,
+                "cli_compile_file_lowered": 8
+              },
+              "collection_bounds::bake_checks_computed_auto_height_and_zero_flex_on_virtual_lists": {
+                "cli_analysis_types": 3,
+                "cli_compile_file_lowered": 12
+              },
+              "collection_bounds::eager_lists_and_actual_parent_stretch_remain_valid": {
+                "cli_analysis_types": 2,
+                "cli_compile_file_lowered": 8
+              },
+              "collection_bounds::nested_virtual_templates_compile_through_branches_and_eager_rows": {
+                "cli_analysis_types": 4,
+                "cli_compile_file_lowered": 16
+              },
+              "collection_bounds::expanded_components_can_hold_a_nested_virtual_collection": {
+                "cli_analysis_types": 1,
+                "cli_compile_file_lowered": 4
+              },
+              "collection_bounds::ordinary_sheet_and_eager_outer_list_can_contain_virtual_collections": {
+                "cli_analysis_types": 2,
+                "cli_compile_file_lowered": 8
+              },
+              "collection_bounds::disabled_lists_and_ordinary_scrolls_remain_valid_inside_virtual_rows": {
+                "cli_analysis_types": 2,
+                "cli_compile_file_lowered": 8
+              },
+              "collection_bounds::virtual_container_vertical_padding_takes_lengths_not_percentages": {
+                "cli_analysis_types": 35,
+                "cli_compile_file_lowered": 140
+              },
+              "collection_bounds::horizontal_container_padding_and_measured_row_spacing_still_compile": {
+                "cli_analysis_types": 9,
+                "cli_compile_file_lowered": 36
+              },
+              "collection_bounds::the_flex_shorthand_text_bounds_as_its_longhands_do": {
+                "cli_analysis_types": 30,
+                "cli_compile_file_lowered": 120
+              },
+              "collection_bounds::scroll_padding_applies_to_any_scroller_and_takes_lengths": {
+                "cli_analysis_types": 11,
+                "cli_compile_file_lowered": 44
+              },
+              "collection_bounds::scroll_margins_take_signed_lengths_and_refuse_percentages": {
+                "cli_analysis_types": 30,
+                "cli_compile_file_lowered": 120
+              },
+              "collection_bounds::a_scroll_bounded_by_its_parent_or_its_own_longhands_compiles": {
+                "cli_analysis_types": 19,
+                "cli_compile_file_lowered": 76
+              }
+            }
+          },
+          "ported": {
+            "cases": 9,
+            "passed": 7,
+            "missing_or_failed": [
+              "a_ported_entry_that_keeps_no_omissions_is_refused",
+              "every_app_compiles_to_the_same_plan_through_the_ported_entry"
+            ],
+            "calls": {
+              "every_app_compiles_to_the_same_plan_through_the_ported_entry": {
+                "cli_compile_path_warned_in": 85,
+                "cli_compile_loaded": 340,
+                "cli_analysis_types": 170,
+                "cli_compile_file_lowered": 672,
+                "cli_analysis_router": 88,
+                "cli_analysis_views": 168,
+                "cli_collection_begin": 85,
+                "cli_compile_publication_in": 85,
+                "cli_collection_finish": 87,
+                "cli_analysis_envelope": 1
+              },
+              "a_ported_entry_whose_plan_differs_is_refused": {
+                "cli_compile_path_warned_in": 85,
+                "cli_compile_loaded": 340,
+                "cli_analysis_types": 170,
+                "cli_compile_file_lowered": 672,
+                "cli_analysis_router": 88,
+                "cli_analysis_views": 168,
+                "cli_collection_begin": 85,
+                "cli_compile_publication_in": 85,
+                "cli_collection_finish": 87,
+                "cli_analysis_envelope": 1
+              },
+              "a_ported_entry_that_keeps_no_omissions_is_refused": {
+                "cli_compile_path_warned_in": 85,
+                "cli_compile_loaded": 340,
+                "cli_analysis_types": 170,
+                "cli_compile_file_lowered": 672,
+                "cli_analysis_router": 88,
+                "cli_analysis_views": 168,
+                "cli_collection_begin": 85,
+                "cli_compile_publication_in": 85,
+                "cli_collection_finish": 87,
+                "cli_analysis_envelope": 1
+              },
+              "a_collection_app_in_the_corpus_is_accepted_and_an_envelope_that_does_not_open_refused": {
+                "cli_compile_path_warned_in": 4,
+                "cli_compile_loaded": 16,
+                "cli_analysis_types": 8,
+                "cli_compile_file_lowered": 24,
+                "cli_analysis_views": 6,
+                "cli_collection_begin": 4,
+                "cli_compile_publication_in": 4,
+                "cli_collection_finish": 6,
+                "cli_analysis_envelope": 2
+              },
+              "an_account_app_in_the_corpus_is_opened_through_its_account_framing": {
+                "cli_compile_path_warned_in": 2,
+                "cli_compile_loaded": 10,
+                "cli_analysis_types": 5,
+                "cli_compile_file_lowered": 16,
+                "cli_analysis_views": 4,
+                "cli_collection_begin": 3,
+                "cli_compile_publication_in": 3,
+                "cli_collection_finish": 5
+              },
+              "an_app_with_an_origin_collection_compiles_to_its_envelope": {
+                "cli_compile_path_warned_in": 1,
+                "cli_compile_loaded": 4,
+                "cli_analysis_types": 2,
+                "cli_collection_begin": 1,
+                "cli_compile_publication_in": 1,
+                "cli_compile_file_lowered": 4,
+                "cli_analysis_views": 1,
+                "cli_analysis_envelope": 1,
+                "cli_collection_finish": 2
+              },
+              "an_ordered_collection_compiles_and_opens_in_both_directions": {
+                "cli_collection_begin": 5,
+                "cli_compile_publication_in": 5,
+                "cli_compile_loaded": 10,
+                "cli_analysis_types": 5,
+                "cli_compile_file_lowered": 20,
+                "cli_analysis_views": 5,
+                "cli_analysis_envelope": 5,
+                "cli_collection_finish": 10
+              },
+              "the_implicit_collection_order_has_the_primary_order_plan_bytes": {
+                "cli_collection_begin": 3,
+                "cli_compile_publication_in": 3,
+                "cli_compile_loaded": 6,
+                "cli_analysis_types": 3,
+                "cli_compile_file_lowered": 12,
+                "cli_analysis_views": 3,
+                "cli_analysis_envelope": 3,
+                "cli_collection_finish": 6
+              },
+              "collection_order_refusals_name_the_fix_at_the_order_line": {
+                "cli_collection_begin": 7,
+                "cli_compile_publication_in": 7,
+                "cli_compile_loaded": 8,
+                "cli_analysis_types": 4
+              }
+            }
+          },
+          "termination_coverage": {
+            "cases": 12,
+            "passed": 12,
+            "missing_or_failed": [],
+            "calls": {
+              "admitted_list_maxima_cover_each_body_input_and_operation": {
+                "cli_analysis_types": 53,
+                "cli_compile_file_lowered": 212,
+                "cli_termination_warning": 10,
+                "cli_compile_file_warned": 22,
+                "cli_compile_path_warned_in": 30,
+                "cli_compile_loaded": 60,
+                "cli_analysis_views": 30,
+                "cli_termination_summary": 20,
+                "cli_check_termination": 30,
+                "cli_termination_gather": 1
+              },
+              "maxima_apply_to_host_observations_and_published_baked_answers": {
+                "cli_analysis_types": 6,
+                "cli_compile_file_lowered": 24
+              },
+              "row_cardinality_is_a_separate_verification_finding": {
+                "cli_analysis_types": 3,
+                "cli_compile_file_lowered": 12,
+                "cli_compile_file_warned": 1,
+                "cli_termination_summary": 2,
+                "cli_check_termination": 3,
+                "cli_compile_path_warned_in": 2,
+                "cli_compile_loaded": 4,
+                "cli_analysis_views": 2
+              },
+              "expanded_copies_share_one_row_finding": {
+                "cli_compile_path_warned_in": 3,
+                "cli_compile_loaded": 6,
+                "cli_analysis_types": 3,
+                "cli_compile_file_lowered": 12,
+                "cli_analysis_views": 3,
+                "cli_termination_summary": 2,
+                "cli_check_termination": 3
+              },
+              "replacement_growth_names_both_action_inputs": {
+                "cli_analysis_types": 2,
+                "cli_compile_file_lowered": 8,
+                "cli_termination_warning": 1,
+                "cli_compile_file_warned": 1,
+                "cli_compile_path_warned_in": 1,
+                "cli_compile_loaded": 2,
+                "cli_analysis_views": 1,
+                "cli_termination_summary": 1,
+                "cli_check_termination": 1
+              },
+              "analysis_snapshot_limit_names_a_liftable_conditional": {
+                "cli_analysis_types": 2,
+                "cli_compile_file_lowered": 8,
+                "cli_termination_warning": 1,
+                "cli_compile_file_warned": 2
+              },
+              "range_and_route_row_remedies_clear_their_findings": {
+                "cli_compile_path_warned_in": 6,
+                "cli_compile_loaded": 12,
+                "cli_analysis_types": 6,
+                "cli_compile_file_lowered": 24,
+                "cli_analysis_views": 6,
+                "cli_termination_summary": 4,
+                "cli_check_termination": 6,
+                "cli_analysis_router": 3
+              },
+              "outlet_names_the_retained_visits_that_multiply_nested_rows": {
+                "cli_compile_path_warned_in": 5,
+                "cli_compile_loaded": 10,
+                "cli_analysis_types": 5,
+                "cli_compile_file_lowered": 20,
+                "cli_analysis_router": 5,
+                "cli_analysis_views": 5,
+                "cli_termination_summary": 3,
+                "cli_check_termination": 5
+              },
+              "length_guard_covers_only_its_true_arm": {
+                "cli_compile_path_warned_in": 3,
+                "cli_compile_loaded": 6,
+                "cli_analysis_types": 3,
+                "cli_compile_file_lowered": 12,
+                "cli_analysis_views": 3,
+                "cli_termination_summary": 2,
+                "cli_check_termination": 3
+              },
+              "constant_outer_loop_keeps_the_inner_region_obligation": {
+                "cli_compile_path_warned_in": 3,
+                "cli_compile_loaded": 6,
+                "cli_analysis_types": 3,
+                "cli_compile_file_lowered": 12,
+                "cli_analysis_views": 3,
+                "cli_termination_summary": 2,
+                "cli_check_termination": 3
+              },
+              "entry_build_collapses_repeated_render_warnings_at_the_authored_loop": {
+                "cli_advice_begin": 6,
+                "cli_advice_resume": 34,
+                "cli_compile_loaded": 12,
+                "cli_analysis_types": 16,
+                "cli_compile_file_lowered": 40,
+                "cli_analysis_views": 2,
+                "cli_advice_publish": 6
+              },
+              "hoisting_a_snapshot_limited_conditional_names_the_hidden_list_input": {
+                "cli_analysis_types": 2,
+                "cli_compile_file_lowered": 8,
+                "cli_termination_warning": 2,
+                "cli_compile_file_warned": 2
+              }
+            }
+          },
+          "unit": {
+            "cases": 2,
+            "passed": 2,
+            "missing_or_failed": [],
+            "calls": {
+              "build_advice::tests::shared_loading_keeps_the_independent_passes_results": {
+                "cli_advice_begin": 15,
+                "cli_advice_resume": 68,
+                "cli_compile_loaded": 16,
+                "cli_analysis_types": 8,
+                "cli_compile_file_lowered": 16,
+                "cli_analysis_views": 4,
+                "cli_advice_publish": 4,
+                "cli_compile_path_warned_in": 4
+              },
+              "termination::tests::warning_placement_retries_without_attribute_programs": {
+                "cli_analysis_types": 3,
+                "cli_compile_file_lowered": 12,
+                "cli_termination_warning": 2,
+                "cli_compile_file_warned": 1,
+                "cli_termination_gather": 1
+              }
+            }
+          }
+        },
+        "binding_calls": {
+          "cli_analysis_types": 9081,
+          "cli_compile_file_lowered": 31002,
+          "cli_advice_begin": 363,
+          "cli_advice_resume": 1937,
+          "cli_compile_loaded": 9533,
+          "cli_analysis_views": 3150,
+          "cli_advice_publish": 279,
+          "cli_compile_path_warned_in": 3985,
+          "cli_compile_publication_in": 520,
+          "cli_analysis_router": 617,
+          "cli_collection_begin": 385,
+          "cli_analysis_envelope": 28,
+          "cli_collection_finish": 381,
+          "cli_termination_warning": 441,
+          "cli_compile_file_warned": 715,
+          "cli_termination_gather": 19,
+          "cli_collection_error": 1,
+          "cli_check_app_termination": 2,
+          "cli_termination_summary": 40,
+          "cli_check_termination": 56
+        },
+        "unattributed_cases": []
+      },
+      {
+        "name": "adapted_recovery",
+        "cwd": "$WORK",
+        "command": "python3 $ANALYSIS/oracle/recover.py $WORK/tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 adapted.log",
+        "env": {
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "isolate_0",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact entry_build_collapses_repeated_render_warnings_at_the_authored_loop",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/isolated0.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "corrupt_cli_collection_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_collection_begin.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_collection_begin",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_collection_finish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_collection_finish.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_collection_finish",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_collection_error",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact the_development_entry_refuses_an_app_with_no_collection",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_collection_error.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_collection_error",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_compile_publication_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_compile_publication_in.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_publication_in",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_compile_path_warned_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_compile_path_warned_in.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_path_warned_in",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_analysis_types",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_analysis_types.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_analysis_types",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_analysis_views",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_analysis_views.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_analysis_views",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_compile_loaded",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_compile_loaded.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_loaded",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_compile_file_lowered",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_compile_file_lowered.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_file_lowered",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_analysis_envelope",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact manifest_finalization_keeps_collection_paging",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_analysis_envelope.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_analysis_envelope",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_analysis_router",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact range_and_route_row_remedies_clear_their_findings",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_analysis_router.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_analysis_router",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_advice_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_advice_begin.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_advice_begin",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_advice_resume",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_advice_resume.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_advice_resume",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_advice_publish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_advice_publish.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_advice_publish",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_termination_warning",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_termination_warning.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_termination_warning",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_compile_file_warned",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_compile_file_warned.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_compile_file_warned",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_termination_gather",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_termination_gather.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_termination_gather",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_check_app_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_check_app_termination.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_check_app_termination",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_termination_summary",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_termination_summary.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_termination_summary",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "corrupt_cli_check_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/cli_check_termination.tsv",
+          "CLI_ANALYSIS_CORRUPT": "cli_check_termination",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "install_skip",
+        "cwd": "$WORK",
+        "command": "python3 $ANALYSIS/oracle/adapter/install.py --skip-probes termination collection build_advice lowered placement",
+        "exit": 0
+      },
+      {
+        "name": "build_skip",
+        "cwd": "$WORK/tree",
+        "command": "cargo test --offline --locked --no-run --message-format=json -p contract --lib --test collection_checks --test collection_port --test compiled_components --test termination_coverage",
+        "env": {
+          "RUSTC_WRAPPER": "$CLI/oracle/adapter/compiler.py",
+          "CLI_WORK": "$WORK",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "positive_cli_collection_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_begin.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_collection_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_begin.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_collection_begin",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_collection_finish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_finish.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_collection_finish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_finish.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_collection_finish",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_collection_error",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact the_development_entry_refuses_an_app_with_no_collection",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_error.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_collection_error",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact the_development_entry_refuses_an_app_with_no_collection",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_collection_error.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_collection_error",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_publication_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_publication_in.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_compile_publication_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_publication_in.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_publication_in",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_path_warned_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_path_warned_in.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_compile_path_warned_in",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_path_warned_in.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_path_warned_in",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_analysis_types",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_types.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_analysis_types",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_types.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_analysis_types",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_analysis_views",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_views.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_analysis_views",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_views.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_analysis_views",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_loaded",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_loaded.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_compile_loaded",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_loaded.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_loaded",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_file_lowered",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_lowered.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_compile_file_lowered",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/7cbdb46e9f9b9607/out/collection_checks-7cbdb46e9f9b9607 --exact an_omitted_style_row_is_in_both_maps",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_lowered.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_file_lowered",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_analysis_envelope",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact manifest_finalization_keeps_collection_paging",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_envelope.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_analysis_envelope",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/228e7e483d28019b/out/collection_port-228e7e483d28019b --exact manifest_finalization_keeps_collection_paging",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_envelope.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_analysis_envelope",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_analysis_router",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact range_and_route_row_remedies_clear_their_findings",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_router.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_analysis_router",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact range_and_route_row_remedies_clear_their_findings",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_analysis_router.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_analysis_router",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_advice_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_begin.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_advice_begin",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_begin.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_advice_begin",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_advice_resume",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_resume.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_advice_resume",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_resume.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_advice_resume",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_advice_publish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_publish.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_advice_publish",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact build_advice::tests::shared_loading_keeps_the_independent_passes_results",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_advice_publish.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_advice_publish",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_termination_warning",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_warning.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_termination_warning",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_warning.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_termination_warning",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_compile_file_warned",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_warned.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_compile_file_warned",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_compile_file_warned.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_compile_file_warned",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_termination_gather",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_gather.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_termination_gather",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4fa28fef71046088/out/contract-4fa28fef71046088 --exact termination::tests::warning_placement_retries_without_attribute_programs",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_gather.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_termination_gather",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_check_app_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_app_termination.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_check_app_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/4746402b485d4cff/out/compiled_components-4746402b485d4cff --exact reviewed::widget_paragraph_check_omits_callers_for_repeated_uses",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_app_termination.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_check_app_termination",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_termination_summary",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_summary.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_termination_summary",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_termination_summary.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_termination_summary",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "positive_cli_check_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_termination.tsv",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 0
+      },
+      {
+        "name": "skip_cli_check_termination",
+        "cwd": "$WORK/tree/contract/cli",
+        "command": "$WORK/tree/target/debug/build/contract/5d92450600fc7dc2/out/termination_coverage-5d92450600fc7dc2 --exact row_cardinality_is_a_separate_verification_finding",
+        "env": {
+          "CLI_ANALYSIS_TRACE": "$WORK/skip_cli_check_termination.tsv",
+          "CLI_ANALYSIS_SKIP": "cli_check_termination",
+          "CARGO_TARGET_DIR": "$WORK/tree/target",
+          "TMPDIR": "$CARGO_TARGET_DIR/../tmp"
+        },
+        "exit": 101,
+        "refused": true
+      }
+    ]
+  },
+  "env": {
+    "CARGO_MANIFEST_DIR": "$RUST_TREE/contract/cli",
+    "TMPDIR": "$WORK"
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "failed_steps": [
+    "stock",
+    "adapted"
+  ],
+  "integration_tests_passed": false
+}

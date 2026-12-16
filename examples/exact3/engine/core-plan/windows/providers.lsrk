@@ -1,0 +1,58 @@
+from "types.lsrk" import CpMountedRegion
+from "types.lsrk" import CpWindowFeedback
+
+// Acquire a renderer, payload and matching instances loan from the same
+// committed region. A zero nested handle means no resolved child.
+fn cp_session_windows(region: CpMountedRegion, selected: bool, nested: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len<3 or region.program>2: return false
+	let payload=cp_mounted_member(region:, member: 1, windows: selected)
+	if payload==0: return false
+	dst[0]=cp_mounted_member(region:, member: 0, windows: selected)
+	dst[1]=payload
+	dst[2]=cp_mounted_instances(region:, window: nested)
+	return dst[2]!=0
+
+// For component arguments only, equal reformatted strings count as
+// unchanged. Frame values keep the rows group's identity semantics.
+fn cp_windows_same(a, b: u32, left, right: u64, x, y: Slice[u8], argument: bool) -> bool:
+	facets no_gc, fuel
+	if cp_rows_identical(a:, b:, left:, right:, x:, y:): return true
+	if not argument or (a!=2 and a!=3) or (b!=2 and b!=3): return false
+	return x.len==y.len and x.eq_at(0,y) and base_validate(x)==as_u64(x.len)
+
+// The margin window and overscan window have different consumers.
+// Retain the overscan ranges for placement until the next request.
+// Only update edge arms after both window operations succeed.
+fn cp_windows_evaluate(edit s: CpIndexState, nodes: Arena[CpIndexNode], edit ranges: Arena[u64], offset, height, estimate, above, below: f64, jump, slots: u32, margin: Slice[u64], handles_start, handles_end: bool, old_leading, old_extent: f64, edit arms: u32, edit answer: CpWindowFeedback) -> u32:
+	facets no_gc, fuel
+	if arms>3: return 8
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=f64_to_bits(offset)
+	msg[1]=f64_to_bits(height)
+	let status=cp_windows_row_window(edit s:, nodes:, edit ranges:, edit msg: msg.as_mut_slice(), jump:, slots:, estimate:, above:, below:)
+	if status!=0: return status
+	let first=as_u32(msg[2]>>32)
+	let end=as_u32(msg[2])
+	let measured=first>=end or cp_index_min_epoch(edit s:, nodes:, start: first, end:)>=s.epoch
+	var leads: FixedArray[u64,2]=fixed_new()
+	if cp_margin_resolve(m: margin, port: f64_to_bits(height), edit dst: leads.as_mut_slice())!=0: return 8
+	msg[0]=f64_to_bits(offset)
+	msg[1]=f64_to_bits(height)
+	msg[2]=leads[0]
+	msg[3]=leads[1]
+	var edges: Arena[u64]=arena_new(0)
+	let fault=cp_size_index_window_led(edit s:, nodes:, edit ranges: edges, edit msg: msg.as_mut_slice())
+	if fault!=0: return fault
+	var start=false
+	var last=false
+	if edges.len>0 and s.length>0:
+		start=(edges.at(0)>>32)==0
+		last=as_u32(edges.at(edges.len-1))==s.length
+	let total=cp_size_index_total_height(edit s:, nodes:)
+	let leading=f64_from_bits(s.leading)
+	let trailing=f64_from_bits(s.trailing)
+	let maximum=cp_index_max(total:, trailing:, leading:, viewport: height)
+	let result=cp_window_feedback(flags: arms, measured:, within_start: start, within_end: last, handles_start:, handles_end:, offset:, leading:, maximum:, extent: total+trailing, old_leading:, old_extent:, edit dst: leads.as_mut_slice())
+	arms=result&3
+	answer=CpWindowFeedback(offset_bits: leads[0], maximum_bits: leads[1], measured: as_u8((result>>4)&1), reached_start: as_u8((result>>2)&1), reached: as_u8((result>>3)&1))
+	return 0

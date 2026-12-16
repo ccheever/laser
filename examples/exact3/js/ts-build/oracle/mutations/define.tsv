@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+define.lsrk	7	1	key.len==0 or key.len>128	true	refused	33	if key.len==0 or key.len>128: return -1
+define.lsrk	7	1	or	and	refused	40	if key.len==0 or key.len>128: return -1
+define.lsrk	7	1	>	>=	refused	73	if key.len==0 or key.len>128: return -1
+define.lsrk	10	1	<=	<	refused	53	if (c>=65 and c<=90) or (c>=97 and c<=122) or c==95: continue
+define.lsrk	10	1	<=	<	refused	37	if (c>=65 and c<=90) or (c>=97 and c<=122) or c==95: continue
+define.lsrk	10	1	(c>=65 and c<=90) or (c>=97 and c<=122) or c==95	true	refused	50	if (c>=65 and c<=90) or (c>=97 and c<=122) or c==95: continue
+define.lsrk	11	1	i==0 or c<48 or c>57	false	refused	54	if i==0 or c<48 or c>57: return -1
+define.lsrk	11	1	<	<=	refused	35	if i==0 or c<48 or c>57: return -1
+define.lsrk	11	1	or	and	refused	30	if i==0 or c<48 or c>57: return -1
+define.lsrk	12	1	key.len==8 and key.eq_at(0,b"NODE_ENV")	false	refused	80	if key.len==8 and key.eq_at(0,b"NODE_ENV"): return -1
+define.lsrk	13	1	==	!=	refused	33	if key.len==7 and key.eq_at(0,b"process"): return -1
+define.lsrk	13	1	and	or	refused	79	if key.len==7 and key.eq_at(0,b"process"): return -1
+define.lsrk	13	1	key.len==7 and key.eq_at(0,b"process")	true	refused	59	if key.len==7 and key.eq_at(0,b"process"): return -1
+define.lsrk	15	1	base_validate(value)!=as_u64(value.len)	false	refused	1	if base_validate(value)!=as_u64(value.len): return -3
+define.lsrk	25	1	<	<=	refused	5	for i in 0..<s.len:
+define.lsrk	33	1	err!=0	true	refused	36	if err!=0: return as_i64(err)
+define.lsrk	33	1	!=	==	refused	74	if err!=0: return as_i64(err)
+define.lsrk	36	1	p<data.len	false	refused	61	while p<data.len:
+define.lsrk	36	1	<	<=	refused	73	while p<data.len:
+define.lsrk	41	1	==	!=	refused	25	if order==0: after=stop
+define.lsrk	41	1	order==0	true	refused	31	if order==0: after=stop
+define.lsrk	45	1	<	<=	SURVIVED	61	if dst.len<p or dst.len-p<3+key.len: return -4
+define.lsrk	45	1	dst.len<p or dst.len-p<3+key.len	true	refused	66	if dst.len<p or dst.len-p<3+key.len: return -4
+define.lsrk	50	1	<	<=	refused	37	if dst.len-end<data.len-after: return -4
+define.lsrk	60	1	p>=data.len	false	refused	35	if p>=data.len: return 0
+define.lsrk	71	1	dev	false	refused	83	if dev:
+define.lsrk	72	1	dst.len<TS_DEV.len	true	refused	34	if dst.len<TS_DEV.len: return -4
+define.lsrk	72	1	dst.len<TS_DEV.len	false	refused	60	if dst.len<TS_DEV.len: return -4
+define.lsrk	75	1	dst.len<TS_PROD.len	false	refused	32	if dst.len<TS_PROD.len: return -4
+define.lsrk	81	1	dst.len-n<TS_PREFIX.len+(end-p)-1	true	refused	74	if dst.len-n<TS_PREFIX.len+(end-p)-1: return -4
+define.lsrk	81	1	dst.len-n<TS_PREFIX.len+(end-p)-1	false	refused	66	if dst.len-n<TS_PREFIX.len+(end-p)-1: return -4
+define.lsrk	97	1	and	or	SURVIVED	41	if status== -1 and dst.len>=TS_KEY_ERROR.len:
+define.lsrk	97	1	status== -1 and dst.len>=TS_KEY_ERROR.len	false	refused	27	if status== -1 and dst.len>=TS_KEY_ERROR.len:
+define.lsrk	97	1	status== -1 and dst.len>=TS_KEY_ERROR.len	true	refused	93	if status== -1 and dst.len>=TS_KEY_ERROR.len:
+define.lsrk	97	1	>=	>	refused	66	if status== -1 and dst.len>=TS_KEY_ERROR.len:
+define.lsrk	97	1	==	!=	refused	35	if status== -1 and dst.len>=TS_KEY_ERROR.len:
+define.lsrk	99	1	status== -2 and dst.len>=TS_VALUE_ERROR.len	false	refused	35	if status== -2 and dst.len>=TS_VALUE_ERROR.len:
+define.lsrk	99	1	and	or	refused	90	if status== -2 and dst.len>=TS_VALUE_ERROR.len:
+define.lsrk	99	1	status== -2 and dst.len>=TS_VALUE_ERROR.len	true	refused	69	if status== -2 and dst.len>=TS_VALUE_ERROR.len:
+define.lsrk	99	1	==	!=	refused	75	if status== -2 and dst.len>=TS_VALUE_ERROR.len:

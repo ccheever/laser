@@ -25,29 +25,87 @@ pub fn cli_retention_surfaces(stop: u32) -> bool:
 
 // A single loan names the offered object. Rebase only the tentative
 // state so a mismatch leaves the caller's offer and scan untouched.
-pub fn cli_retention_reuse(edit state: CliRetentionState, offer: CliKept, file, strings: u32, mapped: u8, parses: bool) -> bool:
-	facets no_gc
-	if state.offered==CLI_SESSION_NONE or mapped>1: return false
+pub fn cli_take_loan(edit state: CliRetentionState, offer: CliKept, file, strings: u32, mapped: u8, parses: bool) -> CliKeptCapture:
+	let none=CLI_SESSION_NONE
+	let empty=cli_kept_capture(types: none, expanded: none, scan: none)
+	if state.offered==none or mapped>1 or offer.file==none: return empty
 	var entries: Arena[CliKept]=arena_new(0)
-	if not entries.push(offer): return false
+	if not entries.push(offer): return empty
 	var trial=state
 	trial.offered=0
-	let at=cli_retention_try(entries:, edit state: trial, parses:, file:, strings:, mapped: mapped==1)
-	if at==CLI_SESSION_NONE: return false
+	let loan=cli_kept_reuse(entries:, edit state: trial, parses:, file:, strings:, mapped: mapped==1)
+	if loan.types==none or loan.expanded==none: return empty
 	state=trial
-	return true
+	return loan
 
-pub fn cli_save_loan(edit state: CliRetentionState, row: CliKept) -> bool:
-	facets no_gc
-	if state.keep==0: return false
+pub fn cli_retention_reuse(edit state: CliRetentionState, offer: CliKept, file, strings: u32, mapped: u8, parses: bool) -> bool:
+	let loan=cli_take_loan(edit state:, offer:, file:, strings:, mapped:, parses:)
+	return loan.types!=CLI_SESSION_NONE
+
+fn cli_empty_loan() -> CliKept:
+	let none=CLI_SESSION_NONE
+	return CliKept(file: none, strings: none, mapped: 0, types: none, expanded: none, scan: none)
+
+// Slot zero is the offered backing, one the newly kept backing. Vector
+// replays can name other slots. Payload IDs live in separate typed pools.
+fn cli_save_loan(edit state: CliRetentionState, edit capture: CliKeptCapture, file, strings, slot: u32, mapped: bool) -> CliKept:
 	var entries: Arena[CliKept]=arena_new(0)
-	if not cli_retention_save(edit entries:, edit state:, row:): return false
-	state.kept=entries.at(state.kept).types
-	return true
+	var trial=state
+	if not cli_kept_save(edit entries:, edit state: trial, edit capture:, file:, strings:, mapped:): return cli_empty_loan()
+	// A disabled keep is a successful no-op in the shared API.
+	if entries.len==0: return cli_empty_loan()
+	let row=entries.at(trial.kept)
+	trial.kept=slot
+	state=trial
+	return row
 
 pub fn cli_retention_keep(edit state: CliRetentionState, kept: u32) -> bool:
-	let row=CliKept(file: kept, strings: kept, mapped: 0, types: kept, expanded: kept, scan: CLI_SESSION_NONE)
-	return cli_save_loan(edit state:, row:)
+	var capture=cli_kept_capture(types: kept, expanded: kept, scan: CLI_SESSION_NONE)
+	let row=cli_save_loan(edit state:, edit capture:, file: kept, strings: kept, slot: kept, mapped: false)
+	return row.file!=CLI_SESSION_NONE
+
+// Advance beyond both the session cursor and a loan from another
+// session. Reserve zero for a different value and NONE for absence.
+pub fn cli_next_check(previous, offered: u32) -> u32:
+	var last=previous
+	if offered>last: last=offered
+	if last>=4294967294: return CLI_SESSION_NONE
+	return last+1
+
+// Rust currently lends one opaque authored File, at root zero. The
+// checked borrow names its actual root independently. No child nodes
+// are exposed here. Only the syntax owner can project the whole tree.
+fn cli_borrow_checked(edit capture: CliKeptCapture, generation, checked, authored, types, expanded: u32) -> bool:
+	if generation==0 or generation==CLI_SESSION_NONE: return false
+	var rows: Arena[CsAstEntry]=arena_new(0)
+	var edges: Arena[CsAstEdge]=arena_new(0)
+	var cells: FixedArray[u64,29]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	var doc=cs_ast_empty()
+	let root=CsAstEntry(kind: 20, tag: 0, start: 0, end: 29, first: 0, count: 0, site: CLI_SESSION_NONE, body: 0, staged: CLI_SESSION_NONE)
+	if not rows.push(root): return false
+	doc.generation=generation
+	doc.rows=1
+	doc.cells=29
+	if not cs_file_publish(edit lease: doc, edit entries: rows, edit links: edges, cells: cells.as_slice(), root: 0, diagnostics: empty.as_slice().take(0)): return false
+	var header: FixedArray[u32,7]=fixed_new()
+	if not ct_checked_create(edit file: header.as_mut_slice(), generation: checked, authored:, expanded:, types:): return false
+	if not ct_checked_seal(edit file: header.as_mut_slice(), generation: checked): return false
+	var trial=capture
+	let ok=cli_kept_checked(edit capture: trial, document: doc, edit rows:, edit edges:, header: header.as_slice())
+	if not ct_checked_release(edit file: header.as_mut_slice(), generation: checked): return false
+	if not ok: return false
+	capture=trial
+	return true
+
+pub fn cli_save_checked(edit state: CliRetentionState, generation, authored: u32, strings_present, mapped, scan_present: bool) -> CliKept:
+	var scan=CLI_SESSION_NONE
+	if scan_present: scan=generation
+	var strings=CLI_SESSION_NONE
+	if strings_present: strings=generation
+	var capture=cli_kept_capture(types: CLI_SESSION_NONE, expanded: CLI_SESSION_NONE, scan:)
+	if not cli_borrow_checked(edit capture:, generation:, checked: generation, authored:, types: generation, expanded: generation): return cli_empty_loan()
+	return cli_save_loan(edit state:, edit capture:, file: generation, strings:, slot: 1, mapped:)
 
 pub fn cli_retention_keep_paths(edit state: CliRetentionState, paths: u32) -> bool:
 	return cli_retention_paths(edit state:, paths:)

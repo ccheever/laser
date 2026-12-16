@@ -24,7 +24,7 @@ fn game_space_set(edit index: SpaceIndex, edit rows: Arena[SpaceRow], edit direc
 			row.first=old.first
 			rows[id]=row
 			return true
-		let removed=game_space_take(edit index:, rows:, edit cells:, edit links:, row: old)
+		game_space_take(edit index:, rows:, edit cells:, edit links:, row: old)
 	index.moved+=1
 	index.dirty=true
 	if row.live:

@@ -111,35 +111,38 @@ pub fn ses_driver_hits(observed: u32, http: Slice[u8], edit selected: Slice[u32]
 
 // Invalid body sequences use the length reported by the UTF-8 decoder.
 // The last non-whitespace scalar determines the trimmed display boundary.
-pub fn ses_driver_http(method, url, body: Slice[u8], edit dst: Slice[u8]) -> i64:
-	var at=ses_driver_write(edit dst:,at: 0,s: method)
-	at=ses_driver_write(edit dst:,at:,s: b" ")
-	at=ses_driver_write(edit dst:,at:,s: url)
-	at=ses_driver_write(edit dst:,at:,s: b" ")
-	at=ses_driver_write(edit dst:,at:,s: body)
-	if at<0: return -1
+fn ses_driver_piece(s: Slice[u8], edit at: u64, prior: u64, edit dst: Slice[u8]) -> u64:
+	var end=prior
 	var p: u32=0
-	var limit=as_u32(at)
-	var end: u32=0
-	while p<limit:
-		let next=base_scalar(s: dst.take(limit),at: p)
+	while p<s.len:
+		let next=base_scalar(s:,at: p)
 		let cp=as_u32(next)
 		if cp==0xffffffff:
-			var count=as_u32(next>>32)
-			if count==0: count=limit-p
-			let grow=3-count
-			if grow>dst.len-limit: return -1
-			let tail=limit-p-count
-			for j in 0..<tail:
-				let i=limit-1-j
-				dst[i+grow]=dst[i]
-			limit+=grow
-			dst[p]=239
-			dst[p+1]=191
-			dst[p+2]=189
-			p+=3
-			end=p
+			let count=as_u32(next>>32)
+			if count==0: p=s.len
+			else: p+=count
+			if at+3<=as_u64(dst.len):
+				dst[as_u32(at)]=239
+				dst[as_u32(at+1)]=191
+				dst[as_u32(at+2)]=189
+			at+=3
+			end=at
 		else:
-			p=as_u32(next>>32)
-			if not base_whitespace(x: cp): end=p
+			let finish=as_u32(next>>32)
+			for j in p..<finish:
+				if at<as_u64(dst.len): dst[as_u32(at)]=s[j]
+				at+=1
+			p=finish
+			if not base_whitespace(x: cp): end=at
+	return end
+
+pub fn ses_driver_http(method, url, body: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var at: u64=0
+	var end: u64=0
+	end=ses_driver_piece(s: method,edit at:,prior: end,edit dst:)
+	end=ses_driver_piece(s: b" ",edit at:,prior: end,edit dst:)
+	end=ses_driver_piece(s: url,edit at:,prior: end,edit dst:)
+	end=ses_driver_piece(s: b" ",edit at:,prior: end,edit dst:)
+	end=ses_driver_piece(s: body,edit at:,prior: end,edit dst:)
+	if end>as_u64(dst.len): return -1
 	return as_i64(end)

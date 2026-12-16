@@ -1,12 +1,15 @@
 file	line	was	became	reason
 frame.lsrk	130	<=	<	Equivalent. f.y is zero only when lx_fit returned (side, 0) for a negative side, so f.x<=0 still returns the zero corner; f.x zero with f.y positive gives 0*r/f.y, the same zero corner.
-frame.lsrk	384	<	<=	Equivalent. At col 16 the mask 32768>>16 is zero, so the extra column draws nothing.
+frame.lsrk	388	<	<=	Equivalent. At col 16 the mask 32768>>16 is zero, so the extra column draws nothing.
 frame.lsrk	(audit m07)	<=limit	<limit	Equivalent. dx and dy are odd multiples of ry and rx, and dx*dx+dy*dy never equals 4*rx*rx*ry*ry: with rx=2^p*a and ry=2^q*b (a, b odd) the two sides have 2-adic valuations 2*min(p,q) or 2p+1 against 2+2p+2q.
 keys.lsrk	54	base_validate(chord)!=as_u64(chord.len)	false	Equivalent for every input. Malformed bytes cannot equal an ASCII modifier, alias or named key; for a scalar candidate base_case repeats validation and returns -2, which never matches. The generated stage still compares 499,968 malformed chords.
-bdf.lsrk	180	>	>=	Equivalent. The branch is entered with index equal to duplicate only when that slot is empty, and a duplicate slot was written at least twice, so it is never empty.
+bdf.lsrk	202 (round 1)	>	>=	Equivalent. The branch is entered with index equal to duplicate only when that slot is empty, and a duplicate slot was written at least twice, so it is never empty.
 pointer.lsrk	30	seen==2	false	Equivalent. lx_contains_status is called on an intersection that already fit; its right and bottom edges are the smaller of two edges that fit, so it never reports an overflow.
-bdf.lsrk	32	>	>=	Not equivalent at a bitmap row of 2^30-1 digits, which no replay can hold (a K test has no 1 GiB slice). Refused by the gigabyte-row comparison in oracle/fonts.rs, part of the ordinary check.
-bdf.lsrk	272	tag==13	true	Differs only for tags 14 and 10: a row of at least 2^30 digits or a table past u32. Refused by the 2^30-digit row in oracle/fonts.rs.
-bdf.lsrk	273	==	!=	Differs only for tags 14 and 10, as above. Refused by the 2^30-digit row in oracle/fonts.rs.
+bdf.lsrk	32 (round 1)	>	>=	Not equivalent at a bitmap row of 2^30-1 digits, which no replay can hold (a K test has no 1 GiB slice). Refused by the gigabyte-row comparison in oracle/fonts.rs, part of the ordinary check.
+bdf.lsrk	295 (round 1)	tag==13	true	Differs only for tags 14 and 10: a row of at least 2^30 digits, refused by the 2^30-digit row in oracle/fonts.rs, or a table past 4 GiB, refused by test_lx_font_over_4gib, which expects the 4 GiB text.
+bdf.lsrk	296 (round 1)	==	!=	Differs only for tags 14 and 10, as above: the 2^30-digit row and test_lx_font_over_4gib.
 paint.lsrk	68	<	<=	Equivalent. base_sort_signed orders by (key, index), a total order, so its permutation is the stable order; on a tie, or on any prefix already in order, sorting earlier yields the same permutation as the identity fast path.
 paint.lsrk	68	i>0 and as_i64(ranks[i])<as_i64(ranks[i-1])	true	Equivalent for the same reason: sorting every list gives the identity on ordered input and the stable order otherwise. order.len>=ranks.len is checked first, so the sort never refuses. Only the cost changes.
+frame.lsrk	422	>	>=	Equivalent. k*k never equals 4294967295, which is not a perfect square (65535^2 = 4294836225, 65536^2 = 4294967296).
+bdf.lsrk	85	<	<=	Equivalent. The cursor only passes src.len at the last line, where the loop condition cursor<src.len ends the scan either way.
+bdf.lsrk	123	>	>=	Equivalent. low is a lower bound that leaves out the header (at least 100 bytes), so low+11+3*rows equal to the limit already means the output passes it; the table is refused at the end in both programs.

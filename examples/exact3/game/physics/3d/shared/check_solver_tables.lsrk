@@ -1,0 +1,95 @@
+from "solver_tables.lsrk" import P3VelocitySlot, P3PoseSlot, P3RowOrder, P3BatchSpan, p3_motion_append, p3_motion_velocity, p3_motion_pose, p3_order_append, p3_batch_range_append, p3_batch_complete
+
+fn velocity() -> P3VelocitySlot:
+	return P3VelocitySlot(x: 1.0, y: 2.0, z: 3.0, wx: 4.0, wy: -5.0, wz: 6.0)
+
+fn pose() -> P3PoseSlot:
+	return P3PoseSlot(x: 3.0, y: 4.0, z: 5.0, qx: 0.0, qy: 0.0, qz: 1.0, qw: 0.0)
+
+pub fn test_motion_arrays() -> bool:
+	facets fuel
+	var v: Arena[P3VelocitySlot]=arena_new(0)
+	var p: Arena[P3PoseSlot]=arena_new(0)
+	var tv: Arena[P3VelocitySlot]=arena_new(1)
+	var tp: Arena[P3PoseSlot]=arena_new(1)
+	if p3_motion_append(edit velocities: v, edit poses: tp, velocity: velocity(), pose: pose()) or v.len!=0: return false
+	if p3_motion_append(edit velocities: tv, edit poses: p, velocity: velocity(), pose: pose()) or p.len!=0: return false
+	for i in 0..<2:
+		if not p3_motion_append(edit velocities: v, edit poses: p, velocity: velocity(), pose: pose()): return false
+	var a=velocity()
+	a.wx=123.0
+	var b=pose()
+	b.qw=1.0
+	if not p3_motion_velocity(edit velocities: v, index: 0, velocity: a): return false
+	if not p3_motion_pose(edit poses: p, index: 1, pose: b): return false
+	if v.at(0).wx!=123.0 or v.at(1).wx!=4.0 or p.at(0).qw!=0.0 or p.at(1).qw!=1.0: return false
+	return v.len==2 and p.len==2 and v.at(0).wy== -5.0 and p.at(1).y==4.0
+
+pub fn test_order_array() -> bool:
+	facets fuel
+	var words: FixedArray[u32, 24]=fixed_new()
+	var order: Arena[P3RowOrder]=arena_new(0)
+	var tiny: Arena[P3RowOrder]=arena_new(1)
+	for j in 0..<12: words[12+j]=j
+	words[23]=1
+	if p3_order_append(edit order:, words: words.as_slice().take(23), index: 1): return false
+	if p3_order_append(edit order: tiny, words: words.as_slice(), index: 1): return false
+	if not p3_order_append(edit order:, words: words.as_slice(), index: 1): return false
+	let k=order.at(0)
+	if k.source!=1 or k.has_joint!=1 or k.island!=0 or k.bucket!=0x80000002: return false
+	if k.low!=0x300000004 or k.high!=0x500000006 or k.parts!=0x700000008 or k.joint!=0x90000000a: return false
+	words[23]=2
+	if p3_order_append(edit order:, words: words.as_slice(), index: 1): return false
+	words[23]=0
+	words[13]=2
+	if p3_order_append(edit order:, words: words.as_slice(), index: 1): return false
+	words[2]=0xffffffff
+	if not p3_order_append(edit order:, words: words.as_slice(), index: 0): return false
+	return order.len==2 and order.at(1).bucket==0x7fffffff and order.at(1).has_joint==0
+
+pub fn test_batch_spans() -> bool:
+	facets fuel
+	var ranges: Arena[P3BatchSpan]=arena_new(0)
+	var tiny: Arena[P3BatchSpan]=arena_new(1)
+	if not p3_batch_complete(ranges:, rows: 0) or p3_batch_complete(ranges:, rows: 1): return false
+	if p3_batch_range_append(edit ranges: tiny, span: 1, rows: 1): return false
+	if p3_batch_range_append(edit ranges:, span: 0, rows: 1) or p3_batch_range_append(edit ranges:, span: 0x100000002, rows: 2): return false
+	if not p3_batch_range_append(edit ranges:, span: 2, rows: 3) or p3_batch_complete(ranges:, rows: 3): return false
+	if p3_batch_range_append(edit ranges:, span: 0x200000004, rows: 3): return false
+	if p3_batch_range_append(edit ranges:, span: 0x200000001, rows: 3): return false
+	if not p3_batch_range_append(edit ranges:, span: 0x200000003, rows: 3): return false
+	return p3_batch_complete(ranges:, rows: 3) and ranges.len==2 and ranges.at(1).start==2 and ranges.at(0).start==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_motion_arrays(): return 1
+	if not test_order_array(): return 2
+	if not test_batch_spans(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_motion_append(n: u32) -> u32:
+	facets fuel
+	var v: Arena[P3VelocitySlot]=arena_new(0)
+	var p: Arena[P3PoseSlot]=arena_new(0)
+	if n==1:
+		if not p.push(pose()): return 1
+	if p3_motion_append(edit velocities: v, edit poses: p, velocity: velocity(), pose: pose()): return 0
+	return 1
+
+@export_abi
+pub fn p3_guard_motion_pose(n: u32) -> u32:
+	facets fuel
+	var p: Arena[P3PoseSlot]=arena_new(0)
+	if not p.push(pose()): return 1
+	if p3_motion_pose(edit poses: p, index: n, pose: pose()): return 0
+	return 1
+
+@export_abi
+pub fn p3_guard_motion_velocity(n: u32) -> u32:
+	facets fuel
+	var v: Arena[P3VelocitySlot]=arena_new(0)
+	if not v.push(velocity()): return 1
+	if p3_motion_velocity(edit velocities: v, index: n, velocity: velocity()): return 0
+	return 1

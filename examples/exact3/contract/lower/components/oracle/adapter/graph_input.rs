@@ -29,7 +29,7 @@ pub fn graph<'a>(file: &'a File, keep: &BTreeSet<String>) -> (Vec<&'a str>, Vec<
             ]
             .map(|x| u32::try_from(x).unwrap()),
         );
-        for node in Node::walk(&c.view) {
+        for node in crate::components::view_projection(c,false).0 {
             match node {
                 Node::Children { .. } => {
                     events.push(u32::MAX);
