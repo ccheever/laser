@@ -29,7 +29,7 @@ def submit(text):
         (result!=0).then(||Verdict::ALL[result as usize])''')
     text=span(text,'        if request != 0 || value.len() > 64','        let Some(id) = self.displayed','''
         let mut size=[0;2];
-        let size=match input_k::ce_input_size(request,value.as_bytes(),&mut size).unwrap(){
+        let size=match input_k::ce_input_size(request,value.as_bytes().chunks(65).next().unwrap_or_default(),&mut size).unwrap(){
             0=>None,1=>Some((f32::from_bits(size[0]),f32::from_bits(size[1]))),
             _=>return Verdict::AppRefused,
         };''')

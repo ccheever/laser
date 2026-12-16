@@ -353,3 +353,17 @@ pub fn ce_input_haptic(name:Slice[u8]) -> bool:
 @export_abi
 pub fn ce_input_seek(name:Slice[u8],arity:u32) -> bool:
 	return arity==7 and name.len==14 and name.eq_at(0,b"scrollIntoView")
+
+// Low byte is EventKind, bit 8 checks eligibility and bit 9 brackets
+// the cancel handler with a command drain. 255 rejects non-dialog events.
+@export_abi
+pub fn ce_input_dialog_action(kind:u32) -> u32:
+	if kind==0: return 256
+	if kind==1: return 63
+	if kind==2: return 550
+	return 255
+
+@export_abi
+pub fn ce_input_record_decision(verdict:u32,request:u64,node,generation,allowed:u32,edit dst:Slice[u64]) -> bool:
+	if verdict!=0: return false
+	return ce_native_decision(request:,node:,generation:,allowed:,edit dst:)
