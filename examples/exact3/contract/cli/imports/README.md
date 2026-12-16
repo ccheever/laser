@@ -38,3 +38,65 @@ pin and cache variables from PORTING. The planned benchmark is ordered recovery
 of diagnostics with repeated keys, comparing paired alternating warm optimized
 loops and a Rust repeat control. Report raw times, spread and storage. A tie
 or missing integrated measurement leaves replacement undecided.
+
+## Building and interpreting the result
+
+Run `./check.sh` for the local Rust oracles, native release libraries,
+Lean site counts, three-arm tests, Wasm, mutations, the control and
+adapter suites and an instrumented run of the assigned cases. Run
+`./check.sh bench` for paired samples. Both commands take their tool
+and tree paths from the environment. Products go in
+`$CARGO_TARGET_DIR/cli-imports`. A test-only Rust workspace there
+contains the adapter. The check restores the original source first.
+The unmodified integration tests run under Cargo with two test threads.
+If the integration binary aborts on a small-stack case, the harness
+runs each interrupted stack test separately and then all remaining
+identities, preserving failures. A successful comparison can include
+pre-existing failures. Read `integrated_clean` and each suite's exit,
+failure names and aborts before drawing conclusions.
+
+The K library build needs no Rust checkout. Stage the modules listed in
+[order](order) via [stage.py](oracle/stage.py), then build imports.lsrk
+with `laser build imports.lsrk --lean --release --emit-abi abi --static-lib libimports.a`.
+The member list library stages the syntax provider, member_join.lsrk
+and its own tests via [member_join.py](oracle/member_join.py). This
+keeps the syntax owner's declarations separate from the CLI schema.
+The main root uses the paths group's workspace_policy and the lead's
+shared context and diagnostics unchanged. The test-only wrappers for
+both libraries use the generated Rust ABI.
+
+## Current implementation
+
+| Module | K decisions | Retained Rust responsibilities |
+|---|---|---|
+| entry_file | Root containment, canonical before raw overlay, policy dispatch and each child or leaf request | Opening and canonicalizing, missing-parent fallback, host handles, read errors and payloads |
+| helpers | Status and intrinsic lookup, use descriptions and diagnostic row assembly | Plan roster, declarations, choices, related locations, messages and conversion to CompileError |
+| home | Package boundary, manifest containment, slash normalization and prefix | Ancestor enumeration, canonicalization, lossy conversion, JSON and linked-root identity |
+| library | Private design admission, self subpaths, relative eligibility and deepest owner | Parse cache, re-export recursion, alias search, ordering and publication |
+| members | Relative admission, owner errors, duplicate pair, shared names, listing map, splice order, eight splice lists, deferred actions and pathless refusal | Loader and resolution, interning, collecting declarations, moving typed payloads, constructing action sets and some diagnostic text |
+| packages | First-root retention, optional design and containment, namespace collision | Discovery, manifest data, reads, digesting, source IDs and watcher effects |
+| refused | Message and declaration matching, interval, passed actions, suppression, phase order and hash-table deduplication | Rust owns Refused storage, string and path interning, single-error iteration over hidden declarations and payload transfer |
+| uses | Reachability, iterative dependency order, collision policy, BOM and comment preserving edits | Declarations and maps, resolution, edge admission and diagnostics, scope insertion, fix grouping, directory search and retries |
+
+K-owned workspaces use local arenas and initialized output loans. Index
+IDs refer to their input tables until the adapter copies the answer.
+The adapter still depends on valid in-memory Rust sizes and uses checked
+conversions or assertions for unsupported capacities. It does not
+stream fields beyond one u32 loan. This rules out production adoption.
+
+## Evidence scope
+
+The test harness has 290 lines of Rust and 592 lines of Python outside
+the adapter. The adapter has 208 Rust lines and 243 Python lines,
+including the replacement fragments embedded in install.py. These
+figures exclude generated bindings, vectors, shared CLI utilities,
+the shell entry point and all K. None count toward port coverage.
+
+The case trace in [entries.json](oracle/entries.json) is the set of calls
+observed per test, independent of Cargo's pass count. The formatting
+case in members.rs calls only the separate syntax crate. The all-arm
+vectors contain specific operations from fixtures and generated inputs.
+They do not encode whole compiler runs. The probe harness requires a
+real FFI call for each of five entries under Rust-answer bypass controls.
+Coverage remains conservative because other entries still lack such
+controls and many graph operations are still Rust.
