@@ -172,6 +172,58 @@ used the committed sources and vectors. The scratch mirror compiled
 with the state-schema feature. Cargo warned that the engine's original
 optional exact-plan-observe dependency was unused after replacement.
 
+## Ownership comparison at 3214567e
+
+K now owns the file pool, the sorted ledger and its text, cursor and
+grant reuse, the complete mount traversal and the exclusion worklist.
+These changes affect the one partial row. The Rust API still requires
+borrowed objects. The coverage classification stays partial.
+
+The full run and the K-only run with a nonexistent Rust tree built
+identical inspection and replay sources. Both passed 410 tests on
+optimized native, sanitizer, Pilot and wasm32. All 22 targeted mutations
+failed a K test. The stock and adapted engines agreed on the original
+114 observations and the additional 18 in oracle/ownership.tsv. All
+27 independent ABI bypasses produced Fail(9091). The normal comparison
+passed again after clearing both traces. An initial scratch run had
+kept partial observations from the bypasses in the second trace.
+This check covers calls exercised by the three applications. Tests for
+the internal helpers separately challenge masking, matching, indexing,
+stack pushes, selection and lexical reads.
+
+The comparisons use the unmodified private methods extracted from the
+pinned source. The inputs replace the external reader, log and plan
+providers in deterministic drivers. The original methods and the K
+operations receive matching data.
+
+* Each of portable and exact_native ran one million history and path
+  iterations. These include optional and empty fields, repeated turns,
+  replacements, evictions, masked refusals, raw Unix bytes and first
+  spellings. The driver also passed intentionally short grants to the
+  exported ABI and required ContractViolation where requires failed.
+* Each mode compared 16,384 visitor results, including the debug work
+  count and a depth of 4,096. A stale key skips a whole branch. The
+  application captures independently use the real session.
+* Each mode compared one million complete canonical images to Rust.
+  All four f32 fields see both zeros, both infinities, quiet and signaling
+  NaN payloads, positive and negative subnormals and generated bit
+  patterns. The entire result, including the encoded bits, must match.
+  This additional Rust driver leaves the canonical K replay unchanged.
+* The subject driver compared 1,000,001 bytecode and scope inputs,
+  including every tag, truncation, duplicate names, caller shadowing,
+  cyclic references and a final 4,096-derive chain. It calls the original
+  subject_reads with exact_plan's actual instruction decoder.
+* The new four sweeps rejected 154 of 160 mutations. Five survivors
+  weaken requires and only affect calls outside the valid input space
+  of the Wasm tests. One selects a different path to the same zero arm.
+  The native ABI guards run separately. Across eleven pinned sweeps the
+  total is 421 of 437. See [survivors](mutation-survivors.tsv).
+
+At 03cc742837 the lead's inspection subset including the Contract
+refresh passed laser check with zero diagnostics. The complete join
+stopped at the duplicate CeProjection declaration in types.lsrk and
+snapshot/mount.lsrk. Neither declaration belongs to inspection.
+
 ## Integration limits
 
 The complete engine development command exits 101 before running the
