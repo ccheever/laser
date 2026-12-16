@@ -182,5 +182,117 @@ pub fn test_cl_params_live_file() -> bool:
   if cl_params_file(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit present: p.as_mut_slice().take_mut(1), edit params: q.as_mut_slice(), edit designs: d.as_mut_slice())!=0: return false
   if cl_params_file(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit present: p.as_mut_slice(), edit params: q.as_mut_slice().take_mut(5), edit designs: d.as_mut_slice())!=0: return false
   if cl_params_file(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit present: p.as_mut_slice(), edit params: q.as_mut_slice(), edit designs: d.as_mut_slice().take_mut(1))!=0: return false
+  var extra: FixedArray[u32,7]=fixed_new()
+  if cl_params_file(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit present: p.as_mut_slice(), edit params: extra.as_mut_slice(), edit designs: d.as_mut_slice())!=0: return false
+  if cl_params_file(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit present: p.as_mut_slice(), edit params: q.as_mut_slice(), edit designs: extra.as_mut_slice())!=0: return false
+  if cl_params_file(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit present: p.as_mut_slice(), edit params: q.as_mut_slice(), edit designs: d.as_mut_slice().take_mut(0))!=0: return false
+  cells[131]=4294967295
+  if cl_params_file(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit present: p.as_mut_slice(), edit params: q.as_mut_slice(), edit designs: d.as_mut_slice().take_mut(1))!=1 or d[0]!=18: return false
   rows[0]=99
+  if cl_params_file(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit present: p.as_mut_slice().take_mut(0), edit params: q.as_mut_slice(), edit designs: d.as_mut_slice())!=0: return false
   return cl_params_file(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit present: p.as_mut_slice(), edit params: q.as_mut_slice(), edit designs: d.as_mut_slice())==0
+
+pub fn test_cl_params_live_scan() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,80]=fixed_new()
+  var cells: FixedArray[u64,144]=fixed_new()
+  var ranges: FixedArray[u32,22]=fixed_new()
+  var kinds: FixedArray[u8,11]=fixed_new()
+  var edges: FixedArray[u32,9]=fixed_new()
+  if not cl_params_fixture(edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  var check: FixedArray[u32,3]=fixed_new()
+  var parents: FixedArray[u32,6]=fixed_new()
+  var context: FixedArray[u32,6]=fixed_new()
+  var found: FixedArray[u32,9]=fixed_new()
+  parents[0]=7
+  parents[2]=1
+  parents[3]=7
+  parents[4]=1
+  parents[5]=1
+  if cl_var_tokens_scan(own: false, checked: check.as_slice().take(0), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=2: return false
+  if found[0]!=0 or found[1]!=0 or found[2]!=1: return false
+  if found[3]!=1 or found[4]!=0 or found[5]!=3: return false
+  if cl_var_tokens_scan(own: true, checked: check.as_slice().take(0), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=3 or found[7]!=1: return false
+  if cl_var_tokens_scan(own: false, checked: check.as_slice(), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=CL_NONE: return false
+  if cl_var_tokens_scan(own: false, checked: check.as_slice().take(0), parents: parents.as_slice().take(3), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=CL_NONE: return false
+  if cl_var_tokens_scan(own: false, checked: check.as_slice().take(0), parents: parents.as_slice().take(5), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=CL_NONE: return false
+  if cl_var_tokens_scan(own: false, checked: check.as_slice().take(0), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice().take_mut(5), edit found: found.as_mut_slice())!=CL_NONE: return false
+  if cl_var_tokens_scan(own: false, checked: check.as_slice().take(0), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice().take_mut(5))!=CL_NONE: return false
+  parents[2]=0
+  if cl_var_tokens_scan(own: false, checked: check.as_slice().take(0), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=1 or found[0]!=1: return false
+  parents[4]=0
+  return cl_var_tokens_scan(own: false, checked: check.as_slice().take(0), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())==CL_NONE
+
+pub fn test_cl_params_checked_scan() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,84]=fixed_new()
+  var cells: FixedArray[u64,173]=fixed_new()
+  var ranges: FixedArray[u32,22]=fixed_new()
+  var kinds: FixedArray[u8,11]=fixed_new()
+  var edges: FixedArray[u32,9]=fixed_new()
+  if not cl_params_fixture(edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  var check: FixedArray[u32,3]=fixed_new()
+  var parents: FixedArray[u32,6]=fixed_new()
+  var context: FixedArray[u32,6]=fixed_new()
+  var found: FixedArray[u32,9]=fixed_new()
+  parents[0]=7
+  parents[2]=1
+  parents[3]=7
+  parents[4]=1
+  parents[5]=1
+  rows[80]=20
+  rows[82]=144
+  rows[83]=173
+  for i in 0..<29: cells[144+i]=cells[115+i]
+  check[0]=19
+  check[1]=20
+  check[2]=7
+  if cl_var_tokens_scan(own: false, checked: check.as_slice(), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=2: return false
+  check[2]=CL_NONE
+  if cl_var_tokens_scan(own: false, checked: check.as_slice(), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=CL_NONE: return false
+  check[2]=7
+  check[1]=19
+  if cl_var_tokens_scan(own: false, checked: check.as_slice(), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=CL_NONE: return false
+  check[0]=20
+  if cl_var_tokens_scan(own: false, checked: check.as_slice(), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=CL_NONE: return false
+  check[0]=18
+  if cl_var_tokens_scan(own: false, checked: check.as_slice(), parents: parents.as_slice(), rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", edit contexts: context.as_mut_slice(), edit found: found.as_mut_slice())!=CL_NONE: return false
+  return true
+
+pub fn test_cl_params_publish_batch() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,80]=fixed_new()
+  var cells: FixedArray[u64,144]=fixed_new()
+  var ranges: FixedArray[u32,22]=fixed_new()
+  var kinds: FixedArray[u8,11]=fixed_new()
+  var edges: FixedArray[u32,9]=fixed_new()
+  if not cl_params_fixture(edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice()): return false
+  var changes: FixedArray[u32,8]=fixed_new()
+  var bodies: FixedArray[u32,2]=fixed_new()
+  changes[0]=7
+  changes[2]=3
+  changes[3]=1
+  changes[4]=7
+  changes[5]=1
+  changes[6]=3
+  changes[7]=3
+  if cl_params_publish(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", changes: changes.as_slice(), edit bodies: bodies.as_mut_slice())!=1: return false
+  if bodies[0]!=3 or bodies[1]!=CL_NONE: return false
+  changes[3]=0
+  changes[7]=1
+  if cl_params_publish(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", changes: changes.as_slice(), edit bodies: bodies.as_mut_slice())!=1: return false
+  if bodies[0]!=CL_NONE or bodies[1]!=3: return false
+  changes[3]=4
+  if cl_params_publish(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", changes: changes.as_slice(), edit bodies: bodies.as_mut_slice())!=0: return false
+  changes[3]=1
+  changes[2]=2
+  if cl_params_publish(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", changes: changes.as_slice(), edit bodies: bodies.as_mut_slice())!=0: return false
+  changes[2]=5
+  if cl_params_publish(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", changes: changes.as_slice(), edit bodies: bodies.as_mut_slice())!=0: return false
+  changes[2]=4
+  changes[7]=0
+  if cl_params_publish(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", changes: changes.as_slice(), edit bodies: bodies.as_mut_slice())!=0: return false
+  changes[2]=3
+  changes[5]=0
+  if cl_params_publish(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: b"VaR(--a)colorease.in", changes: changes.as_slice(), edit bodies: bodies.as_mut_slice())!=0: return false
+  return true

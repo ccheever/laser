@@ -49,6 +49,7 @@ def install(lower,tree,overlay,log=None):
             let mut probe=probe_tables(design,at,&stem);
     """+text[b:]
     path.write_text(text.replace('#[cfg(test)]',(adapter/'file.rs').read_text()+'\n'+(adapter/'probe.rs').read_text()+'\n#[cfg(test)]',1))
+    path.write_text(path.read_text().replace("mod rewrite;", "mod rewrite;\npub(crate) mod live {\n"+(adapter/"live.rs").read_text()+"\n}",1))
     replaced.append('params::written_ranges probe tables')
     replace('params/rewrite','word')
     replace('params/rewrite','owner')
@@ -181,10 +182,18 @@ def install(lower,tree,overlay,log=None):
     begin=s.index('fn is_carried_candidate(')
     end=s.index('/// Rewrite carried',begin)
     s=s[:begin]+(adapter/'storage.rs').read_text()+'\n'+(adapter/'carry.rs').read_text()+'\n'+s[end:]
+    a=s.index('            let literal = |e:',s.index('fn own_literals('))
+    b=s.index('        })\n    }',a)
+    s=s[:a]+'''            let mut doc=live::View::new();
+            doc.project(self.file.components.iter().chain(&self.file.members).map(|c|c.view.as_slice()),tags::style);
+            doc.scan(true,&[]).into_iter().map(|(_,s,_)|s).collect()
+'''+s[b:]
+    s=s.replace('use crate::{tags, LowerError};','use crate::{tags, LowerError};\nuse crate::params::live;')
     for view in ['view','&checked.expanded.root.view']:
+        original='None' if view=='view' else 'Some(checked.file)'
         begin=s.index('    let has_candidate = Node::walk('+view+')')
         end=s.index('    if !has_candidate {',begin)
-        s=s[:begin]+f'''    let selected=carried_visits({view},own);
+        s=s[:begin]+f'''    let selected=carried_visits({view},own,{original});
     let mut visits=selected.iter().copied().peekable();
     let mut ordinal=0u32;
     if selected.is_empty() {{'''+s[end+len('    if !has_candidate {'):]
@@ -204,6 +213,40 @@ def install(lower,tree,overlay,log=None):
             let fresh=carried_ids(own,&extra,&rows).into_iter().map(|i|out.fallbacks[i as usize].clone())
                 .filter(|(span,_)|!said.contains(span)).collect::<Vec<_>>();
 ''' + s[end:]
+    for view in ['view','&mut next.expanded.root.view']:
+        a=s.index('    rewrite_element_attrs('+view+', &mut |attrs| {',s.index('pub(crate) fn carry_view('))
+        b=s.index('    });',a)+len('    });')
+        fresh=''
+        attach=''
+        if view!='view':
+            fresh='if refused.is_none(){\n'+s[s.index('            let extra=',a):s.index('            fallbacks.extend(fresh);',a)]+'            fallbacks.extend(fresh);\n            }'
+            attach='carried_rows.push(a.clone());'
+        s=s[:a]+f"""
+    let mut batch=live::Batch::new();
+    rewrite_element_attrs({view}, &mut |attrs| {{
+        batch.group(attrs,|a| {{
+            let current=ordinal;
+            ordinal+=1;
+            if visits.peek()!=Some(&current) {{return None;}}
+            visits.next();
+            let mut written=a.value.clone();
+            let (mut out,mut refused)=(Rewritten::default(),None);
+            value(&mut written,tokens,Mode::Row,&mut out,&mut refused);
+            {fresh}
+            Some((written,refused.is_some()))
+        }});
+    }});
+    assert!(visits.next().is_none());
+    let mut changes=batch.commit();
+    rewrite_element_attrs({view},&mut |attrs| {{
+        for a in attrs {{
+            if let Some(e)=changes.next().unwrap() {{
+                a.value=e;
+                {attach}
+            }}
+        }}
+    }});
+    assert!(changes.next().is_none());"""+s[b:]
     replaced.extend(['var_tokens::note and lazy publication','var_tokens::carry and carry_view membership'])
     begin=s.index('            let names = folding')
     end=s.index('            return Tokens',begin)

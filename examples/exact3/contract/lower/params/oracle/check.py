@@ -258,6 +258,8 @@ if __name__=='__main__':
         ('if kind==2: return 1\n  if base_find(s: value', 'if kind==1: return 1\n  if base_find(s: value'),
     ])
     for before,after in [
+        ('if status==1:\n      if replacement==', 'if status==3:\n      if replacement=='),
+        ('if first: flags=flags|2','if first: flags=flags|1'),
         ('params[n+1]=param.index','params[n+1]=0'),
         ('plan[index+2]=i','plan[index+2]=0'),
         ('job[5]=as_u32(row.designed)','job[5]=0'),

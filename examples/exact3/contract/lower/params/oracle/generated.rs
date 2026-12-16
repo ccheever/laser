@@ -13,6 +13,10 @@ mod cl_ffi {
     include!("faults.rs");
     include!(concat!(env!("CL_ADAPTER"), "/abi.rs"));
 }
+mod live {
+    use crate::cl_ffi;
+    include!(concat!(env!("CL_ADAPTER"), "/live.rs"));
+}
 mod names {
     include!(concat!(env!("CL_ADAPTER"), "/shown.rs"));
     use super::*;
@@ -612,6 +616,25 @@ fn witnesses() {
     }
 
     use cl_ffi::*;
+    {
+        use contract_syntax::{Attr,Expr,Node};
+        let span=Span::at(1,2,3,4);
+        let attr=|value|Attr{name:"color".into(),value,span,written:true};
+        let word=Expr::Str("VAR(--x)".into(),span);
+        let binding=Expr::Let{name:"t".into(),value:Box::new(word.clone()),body:Box::new(Expr::Str("y".into(),span)),span};
+        let node=Node::Element{tag:"box".into(),attrs:vec![attr(word),attr(binding)],positional:vec![],children:vec![],span,instance:0};
+        let Node::Element{attrs,..}=&node else{unreachable!()};
+        let mut batch=live::Batch::new();
+        batch.group(attrs,|a|Some((Expr::Str("changed".into(),span),matches!(a.value,Expr::Let{..}))));
+        let mut written=batch.commit();
+        assert_eq!(written.next(),Some(Some(Expr::Str("changed".into(),span))));
+        assert_eq!(written.next(),Some(None));
+        let mut doc=live::View::new();
+        let root=doc.project(std::iter::once(std::slice::from_ref(&node)),|_|true);
+        assert_eq!(doc.scan(true,&[]).len(),3);
+        let expanded=doc.project(std::iter::once(std::slice::from_ref(&node)),|_|true);
+        assert_eq!(doc.scan(false,&[root,expanded,0]),[(0,span,1),(1,span,3)]);
+    }
     let mut file=contract_syntax::parse("component App\n  params\n    x: length = \"4px\"\n    y: number = \"2\"\n  view\n    text \"t\"\n").unwrap();
     file.components[0].params.identity = Some("app.forma#App".into());
     assert_eq!(names::identities(&file), params::identities(&file));

@@ -23,3 +23,5 @@ class_sources.lsrk
 visits.lsrk
 motion_job.lsrk
 file.lsrk
+scan.lsrk
+publish.lsrk

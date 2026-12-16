@@ -4,8 +4,8 @@ import os, runpy, sys
 root = Path(__file__).resolve().parents[1]
 parts = (root/'sources.txt').read_text().splitlines()
 vendored = (root/'vendor.txt').read_text().splitlines()
-services = ['design','occurrences','expansion','classes','syntax_index']
-contracts=['syntax/shared/document']
+services = ['design','occurrences','expansion','classes','syntax_index','facts']
+contracts=['syntax/shared/document']+['types/shared/'+x for x in ['lexical','inferred','checked','checked_shapes','ternaries']]
 def body(standalone=False):
     files = vendored+parts if standalone else parts
     lead = runpy.run_path(str(root.parent/'oracle/join.py'))

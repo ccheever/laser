@@ -15,6 +15,15 @@ Use the original numeric sources only once per aggregate.
   The projection elides unobserved fields. To finish, supply a Forma
   metadata converter for design_tokens, checked override materialization
   and tuple folding. File IDs alone cannot answer these queries.
+* var_tokens.rs now distinguishes authored and expanded file handles
+  via CtFileLease. It indexes real literal, let and template bodies,
+  checks duplicate attributes by ordinal and commits proposed carried
+  writes in K. The type table is an opaque loan. Please expose the
+  checked root writer and the role, row-kind and token-name providers
+  over that loan, plus an owned FileTokens cache of name payloads.
+  The remaining Rust pass projects Node children and Expr operands,
+  resolves token kinds, supplies candidate values and attaches them
+  to a Checked clone. The K syntax document cannot edit that clone.
 
 On 3214567e the params installer is callable with
 `runpy.run_path(str(adapter / "run.py"))["install"](lower, tree, overlay)`.
