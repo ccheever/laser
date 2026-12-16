@@ -320,3 +320,8 @@ pub fn test_bg_segments_denied() -> bool:
 	if bg_segment(state: 0, url: b"https://y", cap: b"net.fetch", scheme: b"https", host: b"x", port: 443, last: false)!=4295229883: return false
 	if bg_segment(state: 262587, url: b"/", cap: b"net.fetch", scheme: b"https", host: b"", port: 443, last: true)!=2: return false
 	return true
+
+pub fn test_bg_segments_wrong_scheme() -> bool:
+	facets fuel
+	if bg_segment(state: 0, url: b"http://X", cap: b"net.fetch", scheme: b"http", host: b"x", port: 80, last: true)!=3: return false
+	return bg_segment(state: 0, url: b"abcd://X", cap: b"net.fetch", scheme: b"http", host: b"x", port: 80, last: true)==1

@@ -193,6 +193,7 @@ seeds=[
 ('segment','port==value','port!=value',209),
 ('segment','same and gr_eq','same or gr_eq',209),
 ('segment','if same: value','if not same: value',209),
+('segment','url.len<7 or not gr_ci(a: url.take(7), b: b"http://")','false',210),
 ]
 
 def mutation_group(src,tests,start,end):

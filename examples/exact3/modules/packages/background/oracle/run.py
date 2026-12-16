@@ -178,6 +178,8 @@ swift=swift_probes(tree,run)
 from trace_calls import trace
 observed=trace(tmp,tree,src,run,cargo,vectors,rust,pkg,scale_cmd,scale_reference)
 evidence['rung3']=dict(commands=commands,crates=counts,limit_tests=limit_count,adapter_vectors=len(rows),swift_probes=swift,**observed,**independent)
+from sweep import verify_sweeps
+evidence["rung2"]["automatic"]=verify_sweeps(compiler_pin)
 assert compiler_pin==pin("compiler",compiler_dir)
 assert evidence["rust_pin"]==pin("exact3",rust)
 assert evidence["compiler_sha256"]==sha(Path(laser).read_bytes())

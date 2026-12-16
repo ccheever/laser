@@ -439,7 +439,7 @@ There is no lazy lookup or invalidation. This costs a second representation
 of the published history and projects it again on each new revision.
 Growing flat snapshots retain the previously reported quadratic cost.
 
-### Latest checks
+### Update 7 checks before the third review
 
 [observed] The joined module verifies 138 functions. Lean approved
 1,080 of 1,463 sites with 383 runtime checks. Each arm passed

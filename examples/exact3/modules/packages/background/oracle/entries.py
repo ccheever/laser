@@ -45,4 +45,7 @@ def controls(pkg,tmp,run):
             rejected.append(name)
     (pkg/'examples/bg_entries.rs').unlink()
     print('independent Rust answers and K skips refused',len(rejected),flush=True)
-    return dict(public_entries=len(names),stock_substitutions_refused=rejected,scoped_skips_refused=rejected)
+    return dict(public_entries=len(names),
+                entry_probe=dict(command='../release/examples/bg_entries <entry> <mode>',
+                                 modes=['stock','adapter','skip'],runs=3*len(names)),
+                stock_substitutions_refused=rejected,scoped_skips_refused=rejected)
