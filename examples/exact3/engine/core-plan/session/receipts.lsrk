@@ -1,0 +1,31 @@
+// The caller holds CoreSession and lends its HostPublication words.
+// Freeze only a numbered revision. Recovery must supply its prior epoch,
+// including epoch zero. A failed freeze must leave every host bit intact.
+pub fn cp_session_take_request(host: Slice[u64], made: bool, edit freeze: Slice[u64]) -> u32:
+	facets no_gc
+	if host.len!=CORE_HP_WORDS or freeze.len!=2: return 8
+	if not made: return 0
+	freeze[0]=host[CORE_HP_RECOVERING]
+	freeze[1]=host[CORE_HP_RECOVERY]
+	return 1
+
+pub fn cp_session_taken(edit host: Slice[u64], made, accepted: bool, revision, epoch: u64) -> u32:
+	facets no_gc
+	if host.len!=CORE_HP_WORDS: return 8
+	if made and not accepted: return 16+CORE_STALE_BASE
+	core_host_taken(edit h: host, made:, revision:, epoch:)
+	return 0
+
+// 0 confirms an earlier acknowledgement. 1 requests acknowledge,
+// 2 requests republish_whole. The core owns both operations.
+pub fn cp_session_settle_receipt(host: Slice[u64], revision: u64, present: bool, edit epoch: Slice[u64]) -> u32:
+	facets no_gc
+	return core_host_settle(h: host, revision:, present:, edit res: epoch)
+
+pub fn cp_session_receipt_reply(edit host: Slice[u64], revision: u64, request, status: u32, recovery: u64) -> u32:
+	facets no_gc
+	if host.len!=CORE_HP_WORDS or (request!=1 and request!=2): return 8
+	if host[CORE_HP_FLYING]==0 or host[CORE_HP_REVISION]!=revision: return 8
+	if status!=0: return status
+	core_host_settled(edit h: host, revision:, present: request==1, recovery:)
+	return 0

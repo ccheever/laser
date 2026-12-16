@@ -829,7 +829,7 @@ fn validate<const DATA: bool>(scope: &SendProbe) -> Result<(), exact_core_plan::
     state_inputs.fixtures(pin, work)
     maximum, = re.findall(r"^pub const MAX_CLOCK: .*?;", state, re.M)
     (work / "max_clock.rs").write_text(maximum + "\n")
-    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "data_reads.rs", "curry.rs", "guard_sets.rs", "derive_table.rs", "effects.rs","agenda.rs","region_work.rs","leaf.rs","pack_values.rs","values.rs"]:
+    for name in ["harvest.rs", "boot_reference.rs", "queues.rs", "turns.rs", "live.rs", "site.rs", "canonical.rs", "components.rs", "visits.rs", "order.rs", "parameters.rs", "pages.rs", "gates.rs", "intents.rs", "reads.rs", "settings.rs", "viewport_cases.rs", "viewport.rs", "mount.rs", "boot_order.rs", "parent.rs", "marked.rs", "forward_cases.rs", "changes.rs", "urls.rs", "answers.rs", "door.rs", "data_reads.rs", "curry.rs", "guard_sets.rs", "derive_table.rs", "effects.rs","agenda.rs","region_work.rs","leaf.rs","receipts.rs","pack_values.rs","values.rs"]:
         shutil.copy(Path(__file__).with_name(name), work)
     shutil.copy(Path(__file__).with_name("adapter") / "params.rs", work)
     shutil.copy(Path(__file__).with_name("adapter") / "forward.rs", work)

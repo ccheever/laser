@@ -1467,3 +1467,43 @@ numbers permit 0 through 100. Invalid precision requests preserve
 the typed evaluator's trap path. A string conversion of existing
 text keeps the input's identity. The private test checks the
 source reference, length and embedded NUL.
+
+## Borrowed plan value inputs
+
+cp_session_pack_value encodes one borrowed node. Start with a
+zeroed 35-word cursor and keep its destination across calls.
+The first three words hold the byte count, depth and next child
+index. Each of the next 31 holds a count and cursor for one
+parent. Return 1 requests its next child. Return 0 completes
+exactly one tree. Return 6 with a nonzero last word gives the
+minimum capacity for retrying this node. With a zero last word
+the walk cannot proceed at this depth. Return 8 rejects malformed
+input. A rejected or unfinished tree cannot be published.
+
+The tags are 0 number bits, 1 Boolean, 2 UTF-8 bytes, 3 unit,
+4 absent, 5 present, 6 list and 7 record. Pass byte length for
+text, child count for lists and records, and zero for tags 3–5.
+The caller lends child references and preserves the original
+source of each top-level loan. The K evaluator tracks up to 256
+requests, including widths and names. The command queue can
+borrow a slice as a list without allocating a temporary Value.
+The typed direct and command paths allow 65,536 bytes per tree
+and fall back to a borrowed view for larger inputs.
+
+## Host revision loans
+
+The nine HostPublication words use the upstream engine/core
+scene layout. cp_session_take_request returns 1 for a numbered
+revision and lends the recovery marker and epoch to freeze_reader.
+Use cp_session_taken with its result. On refusal the previous
+flight, recovery, dirty and route flags all survive.
+
+cp_session_settle_receipt returns 0 for an already acknowledged
+nonzero revision, 34 for a stale base, 1 for an acknowledgement
+and 2 for a whole republication. Only the latter two issue a
+reader operation. Pass the original revision, request, provider
+status and recovery epoch to cp_session_receipt_reply. A failed
+operation keeps the previous flight. The separate core ABI in
+oracle/host_provider.py compiles these same functions with the
+upstream owner for the disposable Exact3 overlay. It keeps the
+provider's accessor methods and the Rust core's reader loans.

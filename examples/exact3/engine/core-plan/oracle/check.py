@@ -192,6 +192,8 @@ def main():
         '--symbol-prefix','cps_','--emit-abi','session_abi','--static-lib','session_abi/libsession.a')
     import regions
     regions.build(WORK, run, LASER)
+    import host_provider
+    host_provider.build(WORK, run, LASER)
     if int(os.environ.get("CARGO_BUILD_JOBS", "4")) > 2:
         seeds()
         integrated(WORK, RUST, TARGET, evidence["rungs"]["3"])

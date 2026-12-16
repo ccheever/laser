@@ -11,12 +11,12 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,924 production K lines. The index handoff preserves 1,770
+with 4,955 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
 lead answered their notes without changing the shared layout. All
-516 vendored K files and three bridge files match upstream. All
+516 vendored K files and four bridge files match upstream. All
 53 group base copies match snapshot 007. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
@@ -2271,3 +2271,28 @@ and wasm32. LEAN approved 9,659/13,416 wasm32 sites. The seven
 focused suites passed 58/58 on both targets and rejected 66/66
 seeded changes over 5,727 observations. Metadata passed with
 15 warnings. Adapter integration is still running.
+
+## Integration through 95783a7e11
+
+The integrated run matched 34,209 stock session observations
+and 29 live observations and caught all 40 injected faults. The
+40-read result was exactly 120 and the oversized command called
+the access guard once. The 241 compact actions, 443 stores and
+six commands matched. Both cost runs passed 25 and ignored six.
+The overlay held 154,556 bytes at one row and 81,682,732 at
+10,000 rows, 8,153 per added row. Both core-plan runs passed
+457 tests and failed only app_and_declared_fixture_plans at
+tests/census.rs:344 with "census differs at line 1" and identical
+SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The final error remained "2 integration runs failed or diverged."
+
+## Host publication
+
+The real session wrappers supplied 256 new stock observations.
+All 752 tests passed on native and wasm32 with 34,375 default
+and 90 AppKit observations. LEAN approved 9,743/13,510 wasm32
+sites and 46/46 in the standalone host ABI. The eight focused
+suites passed 63/63 on each target and caught 74/74 changes over
+5,983 observations. Core-plan metadata passed with the previous
+dependency libraries and 15 warnings. The new core dependency
+adapter still needs the integrated run.

@@ -2317,3 +2317,17 @@ the plan encoding, where lists and records are 6 and 7. The
 evaluation heap uses 14 and 13, so its retag step still matters.
 The new bridge also accepts up to the evaluator's 256 instructions
 worth of requests. The value workspace remains 2,304 bytes.
+
+## Revision acknowledgements
+
+The state belongs to the HostPublication supplied by the caller.
+It can outlive one session operation, so a private mirror stored
+by Session would not work. The upstream core owner is a nine-word
+loan. The core adapter in the disposable build uses the upstream
+view with two session continuations. The ordinary session ABI
+can use the same operations on the same nine words. Distinct
+symbol prefixes allow the generated host and session libraries
+to coexist. The actual tests use Session::taken and settle_receipt
+with zero, one, seven and the maximum revision, a blocking external
+reader and both presentation and whole recovery. They compare
+every intermediate public flag and the exact acknowledged id.

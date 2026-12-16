@@ -45,7 +45,7 @@
         "command": "$LASER build mutation_step.lsrk --release --lean --target=wasm32 -o mutation_step.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 165,
+        "lean_approved": 169,
         "lean_residual": 86
       },
       {
@@ -54,6 +54,13 @@
         "exit": 0,
         "lean_approved": 93,
         "lean_residual": 62
+      },
+      {
+        "command": "$LASER build receipts.lsrk --release --lean --target=wasm32 -o receipts.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 93,
+        "lean_residual": 32
       }
     ],
     "2": [
@@ -842,11 +849,109 @@
         "test_report_version": 2,
         "seed": "pack_values_index",
         "mutation_refused": true
+      },
+      {
+        "command": "$LASER test receipts.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operation": 189,
+        "observations": 256,
+        "passed": 5,
+        "tests": 5,
+        "test_report_version": 2
+      },
+      {
+        "command": "node wasm.js receipts.wasm --suite receipts.lsrk 5",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 5,
+        "tests": 5
+      },
+      {
+        "command": "$LASER test mut_receipts_epoch.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "receipts_epoch",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_receipts_pending.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "receipts_pending",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_receipts_empty.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "receipts_empty",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_receipts_reject.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "receipts_reject",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_receipts_revision.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "receipts_revision",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_receipts_present.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "receipts_present",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_receipts_recovery.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "receipts_recovery",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_receipts_refusal.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 0,
+        "tests": 5,
+        "test_report_version": 2,
+        "seed": "receipts_refusal",
+        "mutation_refused": true
       }
     ],
     "3": []
   },
   "scope": "Committed session turn vectors and seeded mutations only",
-  "vectors_sha256": "5f15d1892d338d2c45c3c1b816e659360921ecc08ca95eb09829dd6e61847df3",
-  "implementation_sha256": "c446ed9fc0c915048c8a59a9b4618606591e5c8aea9c2b2fdb397f1a23157263"
+  "vectors_sha256": "774d04f77677c705df333aca2a8f662ec2ff4b348fd3c892d01cee6282eb69f2",
+  "implementation_sha256": "614dd5b0026d85fa3bba339bd32a371e8a3d6860d76ad77abc082ed351bbfef3"
 }

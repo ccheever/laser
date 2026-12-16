@@ -1155,3 +1155,14 @@ EDITS.update({
     "pack_values_text": ("edit w:, s: text): return 6", 'edit w:, s: b""): return 6'),
     "pack_values_index": ("msg[2]=index\n\t\t\treturn 1", "msg[2]=0\n\t\t\treturn 1"),
 })
+
+EDITS.update({
+    "receipts_epoch": ("freeze[1]=host[CORE_HP_RECOVERY]", "freeze[1]=0"),
+    "receipts_pending": ("freeze[0]=host[CORE_HP_RECOVERING]", "freeze[0]=0"),
+    "receipts_empty": ("if not made: return 0", "if made: return 0"),
+    "receipts_reject": ("if made and not accepted: return 16+CORE_STALE_BASE", "if made and not accepted: return 0"),
+    "receipts_revision": ("edit h: host, made:, revision:, epoch:", "edit h: host, made:, revision: 1, epoch:"),
+    "receipts_present": ("revision:, present:, edit res: epoch", "revision:, present: not present, edit res: epoch"),
+    "receipts_recovery": ("present: request==1, recovery:", "present: request==2, recovery:"),
+    "receipts_refusal": ("if status!=0: return status\n\tcore_host_settled", "if status==0: return status\n\tcore_host_settled"),
+})

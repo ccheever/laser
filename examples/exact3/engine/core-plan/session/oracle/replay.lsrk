@@ -224,6 +224,7 @@ fn cp_session_loan_trace(op: u32, key: Slice[u8], args: Slice[u64], edit state: 
 	if op==126: return cp_admission_trace(key:, args:, edit state:, edit msg:)
 	if op==127: return cp_image_trace(args:, edit msg:)
 	if op==128: return cp_run_trace(edit msg:)
+	if op==189: return cp_receipts_trace(args:, edit msg:)
 	if op==188: return cp_pack_values_trace(key:, args:, edit msg:)
 	if op==187: return cp_mutation_step_trace(edit msg:)
 	if op==186: return cp_route_gate_trace(args:, edit msg:)
@@ -297,7 +298,7 @@ fn cp_session_replay(data: Slice[u8]) -> u32:
 		if not cp_trace_decode(data:, edit pos:, count: a, edit dst: msg.as_mut_slice()): return step*100+99
 		var answer: u32=0
 		if (op>=76 and op<=102 and op!=94) or (op>=109 and op<=112): answer=cp_session_abi_trace(op:, key:, args: args.as_slice().take(n), edit msg: msg.as_mut_slice())
-		else if (op>=126 and op<=128) or op==137 or (op>=142 and op<=159) or (op>=170 and op<=172) or op==181 or op==182 or op==183 or op==184 or op==185 or op==186 or op==187 or op==188: answer=cp_session_loan_trace(op:, key:, args: args.as_slice().take(n), edit state: admitted.as_mut_slice(), edit msg: msg.as_mut_slice())
+		else if (op>=126 and op<=128) or op==137 or (op>=142 and op<=159) or (op>=170 and op<=172) or op==181 or op==182 or op==183 or op==184 or op==185 or op==186 or op==187 or op==188 or op==189: answer=cp_session_loan_trace(op:, key:, args: args.as_slice().take(n), edit state: admitted.as_mut_slice(), edit msg: msg.as_mut_slice())
 		else: answer=OWNER_SEND()
 		if answer!=status: return step*100+80+answer
 		let diff=cp_trace_compare(data:, edit pos:, count: m, msg: msg.as_slice())

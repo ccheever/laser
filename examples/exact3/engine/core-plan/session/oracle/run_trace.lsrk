@@ -791,6 +791,10 @@ pub fn test_cp_mutation_step_invalid() -> bool:
 		m[1]=3
 		if cp_session_mutation_step(data: true, book: true, submitted: 1, reply: 0, edit msg: m.as_mut_slice())!=8: return false
 	m[0]=3
+	m[1]=1
+	if cp_session_mutation_step(data: true, book: false, submitted: 1, reply: 0, edit msg: m.as_mut_slice())!=8: return false
+	if cp_session_mutation_step(data: false, book: true, submitted: 1, reply: 0, edit msg: m.as_mut_slice())!=8: return false
+	m[0]=3
 	m[1]=0x100000000
 	if cp_session_mutation_step(data: true, book: true, submitted: 0xffffffff, reply: 0, edit msg: m.as_mut_slice())!=8: return false
 	m[1]=0xffffffff
@@ -881,3 +885,57 @@ pub fn test_cp_pack_values_invalid() -> bool:
 	if cp_session_pack_value(tag: 3, bits: 0, text: b"", edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())!=0: return false
 	if walk[0]!=32 or walk[1]!=0: return false
 	return cp_session_pack_value(tag: 3, bits: 0, text: b"", edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())==8
+
+fn cp_receipts_trace(args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var host: FixedArray[u64,9]=fixed_new()
+	var freeze: FixedArray[u64,2]=fixed_new()
+	var epoch: FixedArray[u64,1]=fixed_new()
+	var busy=msg[0]!=0
+	var status: u32=0
+	for i in 0..<args.len/2:
+		let op=args[2*i]
+		let revision=args[2*i+1]
+		status=0
+		if op==0:
+			core_host_changed(edit h: host.as_mut_slice(), route: revision!=0)
+		else if op<3:
+			let made=op==1
+			let request=cp_session_take_request(host: host.as_slice(), made:, edit freeze: freeze.as_mut_slice())
+			if (made and request!=1) or (not made and request!=0): return 8
+			let accepted=not made or (busy==(freeze[0]!=0) and (not busy or freeze[1]==17))
+			status=cp_session_taken(edit host: host.as_mut_slice(), made:, accepted:, revision:, epoch: 17)
+			if made and accepted: busy=true
+		else:
+			let request=cp_session_settle_receipt(host: host.as_slice(), revision:, present: op==3, edit epoch: epoch.as_mut_slice())
+			status=request
+			if request==1 or request==2:
+				if not busy or epoch[0]!=17: return 8
+				status=cp_session_receipt_reply(edit host: host.as_mut_slice(), revision:, request:, status: 0, recovery: 17)
+				if request==1: busy=false
+	if status!=0 and status!=34: return 8
+	msg[0]=0
+	if status==34: msg[0]=1
+	msg[1]=host[0]
+	msg[2]=host[1]
+	msg[3]=0
+	if core_host_recovering(h: host.as_slice()): msg[3]=1
+	msg[4]=host[3]
+	msg[5]=host[8]
+	return 0
+
+pub fn test_cp_receipt_invalid() -> bool:
+	facets no_gc, fuel
+	var host: FixedArray[u64,9]=fixed_new()
+	var freeze: FixedArray[u64,2]=fixed_new()
+	if cp_session_take_request(host: host.as_slice().take(8), made: true, edit freeze: freeze.as_mut_slice())!=8: return false
+	if cp_session_take_request(host: host.as_slice(), made: true, edit freeze: freeze.as_mut_slice().take_mut(1))!=8: return false
+	if cp_session_taken(edit host: host.as_mut_slice().take_mut(8), made: true, accepted: true, revision: 1, epoch: 7)!=8: return false
+	if cp_session_receipt_reply(edit host: host.as_mut_slice(), revision: 0, request: 1, status: 0, recovery: 0)!=8: return false
+	if cp_session_taken(edit host: host.as_mut_slice(), made: true, accepted: true, revision: 9, epoch: 0)!=0: return false
+	for i in 0..<4:
+		if i==1 or i==2:
+			if cp_session_receipt_reply(edit host: host.as_mut_slice(), revision: 8, request: i, status: 0, recovery: 0)!=8: return false
+			if cp_session_receipt_reply(edit host: host.as_mut_slice(), revision: 9, request: i, status: 34, recovery: 0)!=34: return false
+		else if cp_session_receipt_reply(edit host: host.as_mut_slice(), revision: 9, request: i, status: 0, recovery: 0)!=8: return false
+	return host[3]==1 and host[4]==9 and host[5]==0 and host[8]==0

@@ -167,6 +167,7 @@ def fault_declarations():
     """Use the core's error variants and allocation rules for both sites."""
     vendor = Path(__file__).resolve().parents[2] / "vendor/engine/core"
     types = (vendor / "types.lsrk").read_text()
+    yield "vendor/engine/core/scene/host.lsrk", (vendor / "scene/host.lsrk").read_text().replace("@export_abi\n", "")
     for start, end in [("const CORE_OK:", "fn core_fault_code("),
                        ("fn core_fault(code:", "// Indices are local"),
                        ("record CoreSpan:", "record CoreText:"),

@@ -8,6 +8,7 @@ import shutil
 import shlex
 import subprocess
 import regions
+import host_provider
 
 
 def overlay(rust, dest, target):
@@ -31,6 +32,7 @@ def overlay(rust, dest, target):
     from session.oracle.adapter.overlay import install
     install(dest / "engine/core-plan")
     regions.install(dest)
+    host_provider.install(dest)
     build = dest / "engine/core-plan/build.rs"
     source = build.read_text()
     assert source.count("fn main() {") == 1
@@ -778,6 +780,7 @@ def integrated(work, rust, target, records):
         if mode == "overlay":
             env["CARGO_TARGET_DIR"] = str(target / "cp_integration")
             regions.configure(env, work / "regions_abi")
+            host_provider.configure(env, work / "regions_abi")
         census = work / (mode + ".tsv")
         env["EXACT_CORE_PLAN_CENSUS_OUTPUT"] = str(census)
         for package in ["exact-core-plan", "exact-core-cost"]:

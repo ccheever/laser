@@ -1,5 +1,7 @@
+mod receipts;
 mod pack_values;
 fn value_actions() {
+    receipts::cases();
     pack_values::cases();
     pack_values::repeated_reads();
     pack_values::oversized_command();
