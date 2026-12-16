@@ -19,14 +19,14 @@ whole compile or release parity.
 
 ```
 warm-terminal 1048576 lookups, Rust_ns K_ns
-41620656 3066509 3008263813210112
-41653017 2865019 3008263813210112
-41977287 2779379 3008263813210112
-40124853 2994122 3008263813210112
-39628518 2756395 3008263813210112
-40677462 2779779 3008263813210112
-41021700 2818902 3008263813210112
-Combined process peak RSS (host units) 18564
+29387702 2366141 3008263813210112
+29416897 3052422 3008263813210112
+20414983 1991336 3008263813210112
+28980866 2162147 3008263813210112
+23067693 2475968 3008263813210112
+28705388 2524940 3008263813210112
+26015498 2691072 3008263813210112
+Combined process peak RSS (host units) 19204
 ```
 
 ## Manifest orientation
@@ -174,41 +174,46 @@ published prefix immediately. The automatic run uses the default 40
 mutations or all available edits if fewer, with seed one. Surviving equivalent
 changes and their arguments are in mutation-survivors.tsv. The separate
 targeted faults exercise positive and negative branches. Each requires
-a concrete witness with all three arms returning false. The fresh run on compiler 335a4d45
-caught 290 of 297 edits directly. The other seven are equivalent on
-the documented domain. The earlier run needed 35 rechecks after new
-tests were added. On the final sample the recheck stage had no work.
-The 45 targeted mutations, ten fixture edits and a separate writer edit
-all had a witness. These samples leave untested combinations.
+a concrete witness with all three arms returning false. The check preserves the compiler pin for each sweep whose staged
+implementation, dependencies and tests remain byte-identical. The tests
+for picker, share, watch and compile_watch now carry the additional
+Rust answers. The other four input digests match the stages from
+335a4d45. The four new samples refused 158 of 160 changes and the
+retained samples refused 132 of 137. All seven remaining edits have
+equivalence arguments. The 47 targeted mutations, ten fixture edits and a separate
+writer edit all had a witness. These samples leave untested combinations.
 
 ## Final differential counts
 
 The native and Wasm builds each approved 992 of 1,494 CheckIr
-sites under Lean. The other 502 sites keep their checks. All 412
+sites under Lean. The other 502 sites keep their checks. All 431
 profile tests passed on the optimized native, sanitizer and Pilot
-arms. The 380 data cases cover 143 orientation, 34 picker, 26
-terminal, 70 watch, three handler lists, two loaded entries, 28
+arms. The 399 data cases cover 143 orientation, 49 picker, 26
+terminal, 74 watch, three handler lists, two loaded entries, 28
 control, six wake, 36 path and 32 state-prefix observations. Three
 tests check 582 schema rows and additional IDs. The other 29 cover
 callback traces and private boundary cases. The Wasm replay matched
-all 380 data cases and 582 schema rows. Each of the eleven adapter
-probes accepted its control and rejected an early return.
+all 399 data cases and 582 schema rows. Each of the eleven adapter
+probes accepted its control and rejected an early return. The probe
+binding counts visits by export. Replacing the entry with the original
+Rust function preserved the expected answer but failed the visit check
+for all eleven entries. The first probe link missed the counter inside
+the generated module. Qualifying it at the crate root fixed the link.
 
 The independent three-arm cases add 28 control apps, six wake
 compilation inputs, seven scripts and one scenario JSON projection.
-The projection uses the sibling group's unchanged Rust packer and three
-K modules. Changing the operation name makes the JSON comparison fail.
+The projection uses the sibling group's unchanged Rust packer, five K
+projection modules, the Unicode table and core_eval number helpers. Changing the operation name makes the JSON comparison fail.
 
 ## Compiler refresh
 
-The stock run started with compiler 91ed8193 available. That run has
-no dependency on K. Update 6 landed before the adapter installation.
-I reran the K stages, including the Rust comparison, fixture projections,
-mutation checks, benchmark and adapter probes, with 335a4d45. The
-adapter uses the refreshed archive. Its digest and the Rust binding and
-link library hashes are in evidence.json. The production join is still
-needed for private functions and freestanding Wasm. No public record
-has a second definition in this group.
+The audited checkout had identical base bytes in snapshots 006 and 007.
+The version label alone blocked the old check. The refresh checks actual
+bytes against the recorded and newest snapshots. The new comparison and
+adapter use compiler 3214567e and snapshot 007. The evidence includes
+hashes for the Rust binding, static library and adapter link library. The
+production join is still needed for private functions and freestanding
+Wasm. No public record has a second definition in this group.
 
 The silent-result review found one dynamic needle in cli_pr_is. Its
 length guard is present. The regression compares same-length byte strings
@@ -221,24 +226,32 @@ large fixed Wasm local needed rewriting.
 
 | Unmodified tests | Passed | Failed | Ignored |
 |---|---:|---:|---:|
-| contract, stock | 2,273 | 118 | 4 |
+| contract, stock | 2,275 | 116 | 4 |
 | contract, K adapter | 2,275 | 116 | 4 |
 | exact-agent-mcp, stock | 19 | 0 | 0 |
 | exact-agent-mcp, K adapter | 19 | 0 | 0 |
 
-The sorted test-name hashes agree in both packages. Every adapter
-failure was present on stock. Two forma_limits timing assertions failed
-only on stock. The design and megabyte cases took 16.926 and 9.334
-seconds respectively. The growth ratio test failed in both runs, with
-5.8x and 5.1x for four times the uses. The host was heavily loaded.
-These differences do not establish a speed change. All 27 assigned tests
-passed in both runs. Byte comparisons confirmed the original three
-integration test files and two inline test modules remained intact.
+The test-name hashes agree for both packages. All 27 assigned tests
+passed twice. The three integration files and both embedded test modules
+were byte-identical to their originals. The two contract runs shared 115
+failures. Each logged thirteen format-7 refusals, including
+routes.activate.idle. There were also runner and assertion failures.
 
-Both Cargo commands exited 101. The reporting stage exits 1 and retains
-all 118 and 116 failure names and diagnostic output blocks. Thirteen
-format-7 refusals appeared in each log, including routes.activate.idle.
-Other failures include runner table refusals and assertion mismatches.
-The red crate gate precludes rung 3. Only the four assigned source
-modules are replaced in the scratch tree. The additional fixture
-projections run independently from the Cargo adapter.
+Two timing assertions differed. Only stock failed the megabyte refusal
+deadline in forma_limits.rs, taking 7.268 seconds. Only the adapter
+failed growth.rs line 104. It measured 807.75 ms of thread CPU for
+250 uses and 5.934 seconds for 1,000 uses. The observed ratio of 7.3
+exceeded the 4.6 limit. I alternated three isolated runs per build with
+one test thread and the exact filter
+`four_times_the_uses_compile_in_about_four_times_as_long`. I used the
+adapted Cargo binary and compiled the unmodified growth.rs against the
+stock dev artifacts with rustc --test. Each passed twice and failed
+once, at 4.9 for stock and 5.3 for the adapter. This does not rule out
+a scaling regression. The original comparison remains red.
+
+I ran the check stages separately so the stock baseline could overlap
+the differential work. Both Cargo commands exited 101. The reporting
+stage exited 1 for stock, adapter and contract_comparison. It retains
+the names and diagnostic output for all failures. The full crate gate
+precludes rung 3. Only the four assigned modules are replaced in the
+scratch tree. Fixture replays run independently of that adapter.

@@ -34,8 +34,12 @@ group's spelling and property tables. It evaluates the initial binding,
 compares each test ID and prop with the original runner assertions, and
 reads the positive script and six refusals. These functions are limited to the fixture inputs.
 
-The final suite comparison found no new failures. All 27 assigned cases
-and all 19 dependent tests passed in both suites. Cargo still returned
-101 with 116 adapted failures and 118 stock failures. Two
-forma_limits timing assertions account for the difference. See the
-two suite entries in evidence.json for the original output.
+Both stock and adapter Cargo suites exited 101 with 2,275 passed,
+116 failed and four ignored in contract. The same 27 assigned tests
+and 19 exact-agent-mcp tests passed in both runs. The test-name hashes
+agree. Of the failures, 115 were common, including format-7 refusals.
+Only stock exceeded the megabyte refusal deadline. Only the adapter
+failed the 4.6 growth ratio limit, measuring 7.3. Three isolated
+repeats on each build passed twice and failed once. The original
+adapter failure remains in the comparison. The report exits 1 for
+stock, adapter and contract_comparison. No rung 3 claim.
