@@ -1,6 +1,6 @@
 from check import *
 from adapter.install import install
-filters=["receipt::tests::","tests::controls::","tests::receipts::","tests::receipt_audit::"]
+filters=["receipt::tests::","tests::controls::","tests::receipts::","hourly::receipt_audit::"]
 def launch():
     dst=overlay("adapter")
     entries=install(dst,work)

@@ -16,11 +16,21 @@ def controls(binary,dst):
         denied.append(name)
     return dict(contracts=contracts,bypasses_refused=denied,command="LO_RECEIPT_SKIP=$ENTRY receipt_suite --exact "+" ".join(contracts))
 
+def expected():
+    result=set()
+    for name in ["controls","receipts","receipt_audit","key_compatibility"]:
+        path=tree/f"loop/src/tests/{name}.rs"
+        prefix={"receipt_audit":"hourly::receipt_audit","key_compatibility":"receipt::tests"}.get(name,"tests::"+name)
+        names=re.findall(r"^#\[test\]\n(?:#\[.*?\]\n)*fn (\w+)\(",path.read_text(),re.M)
+        assert len(names)==path.read_text().splitlines().count("#[test]") and names
+        result.update(prefix+"::"+n for n in names)
+    return result
+
 def tally(output):
     cases=dict(re.findall(r"^test ([\w:]+) \.\.\. (ok|FAILED)$",output,re.M))
-    counts=re.search(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",output)
-    assert counts and int(counts[1])+int(counts[2])==len(cases) and int(counts[3])==0
-    assert len(cases)==sum((tree/f"loop/src/tests/{name}.rs").read_text().count("#[test]") for name in ["controls","receipts","receipt_audit","key_compatibility"])
+    counts=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",output)
+    assert counts and sum(int(a)+int(b) for a,b,_ in counts)==len(cases) and all(int(c)==0 for _,_,c in counts)
+    assert set(cases)==expected(),set(cases)^expected()
     return cases
 
 def compare(stock,adapter):
