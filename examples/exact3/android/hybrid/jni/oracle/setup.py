@@ -136,6 +136,23 @@ def patch(pkg,oracle,capture):
         w=replace(w,app,'super::vm::plan(true,&refusal)')
         w=replace(w,'&refusal.to_string()', '&refusal')
         j=replace(j,session,'vm::plan(false,&refusal)')
+    if capture:
+        pair=cut(j,"let pair = [scheduled.delay_ms", ";")
+        token=cut(j,"scheduled.token as JLong","\n}")
+        helper+="pub fn schedule(token:u64,at_ms:f64,delay_ms:f64)->(i64,[f64;2]){use super::JLong;let scheduled=crate::ScheduledDeadline{token,at_ms,delay_ms};"+pair+";("+token+",pair)}"
+    else:
+        j=replace(j,"    match session.take_delta() {\n        Some(bytes) => new_byte_array(env, bytes),\n        None => ptr::null_mut(),\n    }","""
+    let bytes=session.take_delta();
+    if crate::ah_k::ah_jni_publish(true,bytes.is_some(),0).unwrap() {
+        new_byte_array(env,bytes.unwrap())
+    } else {ptr::null_mut()}""")
+        for key in ("reqs","aborted","bytes"):
+            before="if "+key+".is_empty() {"
+            assert j.count(before)==(2 if key=="reqs" else 1), key
+            j=replace(j,before,"if !crate::ah_k::ah_jni_publish(false,true,"+key+".len() as u64).unwrap() {")
+        j=replace(j,"    if !out_arr.is_null() {\n        let pair = [scheduled.delay_ms, scheduled.at_ms];","""    let (token,pair)=vm::schedule(scheduled.token,scheduled.at_ms,scheduled.delay_ms);
+    if !out_arr.is_null() {""")
+        j=replace(j,"scheduled.token as JLong","token")
     j=replace(j,units,"let units=vm::units(s);")
     j=replace(j,frame,"let frame=vm::frame(aborted);\n")
     r=replace(r,safe,"let safe=super::vm::safe(message);")
@@ -217,6 +234,8 @@ def install(pkg,oracle):
         "ah_jni_notice":("0","exact_android","ah_vm_palette"),
         "ah_jni_copy":("false","exact_android","ah_vm_bytes"),
         "ah_jni_throw":("0","exact_android","ah_vm_strings"),
+        "ah_jni_schedule":("0","exact_android","ah_vm_schedule"),
+        "ah_jni_publish":("false","exact_android","ah_vm_delivery"),
         "ah_jni_sample":("0","exact_android","ah_vm_layout"),
         "ah_jni_columns":("0","exact_android","ah_vm_projection"),
         "ah_jni_hits":("0","exact_android","ah_vm_projection"),

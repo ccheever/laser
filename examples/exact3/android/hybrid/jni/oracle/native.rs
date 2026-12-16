@@ -168,6 +168,10 @@ fn ah_generated() {
             } else {
                 v.rotate_left(23)
             };
+            let (token, pair) = convert::schedule(v, f64::from_bits(a), f64::from_bits(b));
+            let (expected, values) = vm::schedule(v, f64::from_bits(a), f64::from_bits(b));
+            assert_eq!(token, expected);
+            assert_eq!(pair.map(f64::to_bits), values.map(f64::to_bits));
             assert_eq!(
                 convert::select(4, a, b),
                 vm::original_select(4, a, b),
@@ -269,7 +273,7 @@ fn ah_generated() {
     std::fs::write(
         path,
         format!(
-            "utf16 {total} {} {}\nrefusal {total} {} {}\nintents {total}\nplan {total}\nnotices {total}\ngestures {total}\nmaximum {total}\ndecode {total}\naborts {total}\ndecimal {total}\n",
+            "utf16 {total} {} {}\nrefusal {total} {} {}\nintents {total}\nplan {total}\nnotices {total}\ngestures {total}\nschedule {total}\nmaximum {total}\ndecode {total}\naborts {total}\ndecimal {total}\n",
             counts[1], counts[0], counts[1], counts[0]
         ),
     )

@@ -57,7 +57,16 @@ selected=set(name.partition("@")[0] for name in data["adapter"]["bypass_refused"
 exports=set(re.findall(r"@export_abi\npub fn (ah_\w+)\(",(work/"hybrid.lsrk").read_text()))
 vendor_calls=set(re.findall(r"k::(motion_\w+)\(",(root/"oracle/adapter/convert.rs").read_text()))
 exports.update(vendor_calls)
-assert exports==selected, (exports-selected,selected-exports)
+import seams
+delegated=seams.imports()-selected
+assert exports==selected|delegated, (exports-selected-delegated,selected-exports)
+owned=set(re.findall(r"@export_abi\npub fn (ah_\w+)\(","\n".join(f.read_text() for f in root.glob("*.lsrk"))))
+assert owned<=selected
+joined=json.loads((work.parents[1]/"joined.json").read_text())
+assert set(joined["bypass_refused"])==set(" ".join(seams.providers.values()).split())
+data["joined"]=joined
+data["adapter"]["provider_exports"]=sorted(delegated)
+exports=selected
 data["adapter"]["exports"]=len(exports)
 # Run the matching original Rust fixture under each fault selection too.
 # The bypass gate requires a failing test. An adapter returning the Rust

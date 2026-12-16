@@ -27,4 +27,5 @@ esac
 python3 jni/oracle/vendor.py
 python3 jni/oracle/focus.py test
 python3 jni/oracle/run.py "$group"
+TMPDIR="$CARGO_TARGET_DIR/android_hybrid" python3 jni/oracle/joined.py
 python3 jni/oracle/receipt.py "${1:-check}"

@@ -2,7 +2,7 @@
 
 ## For the lead
 
-No change to the shared declarations is needed. Keep the JNI
+Keep the JNI
 join.txt after the window group. It includes the original shared
 handle, loans, envguard, measurer and wakebox definitions alongside
 their APIs. The joined builder coalesces them and the lead UTF-16
@@ -16,6 +16,12 @@ generation and ticket. A Java long still holds a host pointer. Replacing
 it with a durable handle would require a registry with the same lifetime
 as the VM or a change to the Java allocation interface. No process-wide
 mutable registry has been added.
+
+The frame, diagnostic, paragraph, pending, arm, clock, packet and
+abort APIs operate on provider-owned storage. JNI uses the joined
+provider views. They do not supply dispatch for Session::boot or
+the engine methods called by the Java exports. The direct handle API
+checks admissibility but cannot replace pointer storage or release.
 
 ## Remaining ownership
 
@@ -101,3 +107,10 @@ its first report. A rustc -O host probe covers both orders of signed
 zero. AArch64 also quiets the first signaling NaN when both arguments
 are NaNs. The fixed selector preserved payloads across one million
 maximum comparisons. The generated VM stream still checks byte regions.
+
+Full check after jni.rs on 3214567e passed 198 reference and 197 adapter
+tests with 12 ignored. Both targets recorded 739 approved and 373 residual.
+The harness checked 11 million-case comparisons, 368 vectors, 10 joined
+and 8 focused tests, 49 bypass and stock controls and 39 directed edits.
+The mutation reports have 410 refusals and 3 documented equivalents.
+Joined package passed 179 with 12 ignored and rejected 14 provider bypasses.

@@ -28,3 +28,17 @@ vendor/gesture_commit.lsrk
 columns.lsrk
 launch.lsrk
 notices.lsrk
+delivery.lsrk
+../shared/frame_api.lsrk
+../shared/error_api.lsrk
+../shared/paragraph_api.lsrk
+../shared/pending.lsrk
+../shared/pending_api.lsrk
+../shared/arm.lsrk
+../shared/arm_api.lsrk
+../shared/clock.lsrk
+../shared/clock_api.lsrk
+../shared/packets.lsrk
+../shared/packets_api.lsrk
+../shared/aborted.lsrk
+../shared/aborted_api.lsrk

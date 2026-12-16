@@ -205,3 +205,9 @@ pub(crate) fn notice(tag: u32, label: &str, n: usize, got: i32) -> String {
     bytes.truncate(size as usize);
     String::from_utf8(bytes).unwrap()
 }
+
+pub(crate) fn schedule(token: u64, at_ms: f64, delay_ms: f64) -> (i64, [f64; 2]) {
+    let mut words = [0; 2];
+    let token = k::ah_jni_schedule(token, at_ms.to_bits(), delay_ms.to_bits(), &mut words).unwrap();
+    (token as i64, words.map(f64::from_bits))
+}
