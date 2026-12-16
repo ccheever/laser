@@ -10,3 +10,7 @@ shared/part.lsrk	30	4	5	store kind	p3_part_index requires kind at most four befo
 shared/part.lsrk	38	4	5	select kind	p3_part_create checks the original kind bound before any ordinal edit.
 shared/slots.lsrk	10	1	2	presence	p3_slot_create always passes the same loan to p3_proxy_create, which checks presence again before reading the masks.
 shared/solver_bodies.lsrk	34	<	<=	end slot	p3_body_edit immediately checks slot against the same arena length. The slot at the end receives the same refusal.
+shared/tree_nodes.lsrk	18	<=	<	node start	The second conjunct requires eleven available words. Equality with the end already refuses the loan.
+shared/tree_hits.lsrk	11	<	<=	moved predecessor	The first disjunct always skips the identical id before inspecting the moved predecessor.
+shared/tree_hits.lsrk	22	false	true	collect moved	p3_hit_collect uses only other, slot and the destination. The moved indicator only affects the relist sink.
+shared/tree_hits.lsrk	22	0	1	collect id	p3_hit_collect emits other, independent of the query id, which only the relist sink reads.

@@ -944,3 +944,20 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 14 sites and retained 1.
 Wasm rejected 3 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## Shared interfaces after handoff
+
+All 72 names in SEAMS.tsv have K interfaces. At this revision 12
+are adopted and 60 have direct evidence pending adoption. The
+direct clients exercise arena ownership, ordered callbacks, short
+output and invalid input. The first pack-store Wasm join exposed
+a private arena helper as a host entry. That build refused
+`p3_batch_append` with "Wasm Arena, Pool and Handle values must
+stay inside a call". The corrected test keeps the helper inside
+the joined invocation, as in the production join. Both targets
+then approved 729 sites with 134 residuals.
+
+Automatic mutation checks rejected all 43 Narrow and 61 region
+edits. The two tree modules rejected 77 of 78 node edits and 37
+of 40 hit edits. The four equivalent edits are described in
+`shared/mutation-survivors.tsv`. There were no timeouts.
