@@ -79,6 +79,9 @@ def local(pkg,oracle):
 
 
 def install(pkg, oracle):
+    import subprocess
+    import sys
+    subprocess.run([sys.executable,oracle/"launch.py",pkg.resolve()],check=True)
     src = pkg/"src"
     def adapter(name):
         return (oracle/"adapter"/(name+".rs")).read_text()
@@ -175,3 +178,14 @@ for name,default in [
 FAULTS["ah_local_calls_complete_local_call"]=("0","native_views","local_presentation_activation")
 
 FAULTS["ah_local_next"]=("0","exact_android","ah_local_script_serial")
+
+
+def provider_evidence(work):
+    import json
+    from pathlib import Path
+    import os
+    import subprocess
+    cmd = ["cargo","tree","--locked","--offline","--workspace","-i","exact-android","--depth","1"]
+    output = subprocess.check_output(cmd,cwd=os.environ["RUST_TREE"],text=True)
+    return dict(launch=json.loads((work/"effects-providers/providers.json").read_text()),
+                workspace_dependents=len(output.strip().splitlines())-1, command=" ".join(cmd))

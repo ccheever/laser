@@ -48,3 +48,14 @@ nanosecond input. Correcting that input to 1,000,000 and testing short
 storage and retry gave 15/15 across all three builds. The engine sample
 in captured wake traces is already in milliseconds and uses the manual
 override. These observations cannot establish real Android scheduling.
+
+## Launch dependencies
+
+The loader port now supplies launch, routing, derivation and the plan
+decoder. vendor/loader preserves its three manifests and source paths.
+The adapter uses its typed carrier constructor in a scratch copy of
+exact-plan. The loader's full request API strips the origin. Android's
+bare URL API calls resolve with the original input. The scratch carrier
+therefore passes the original URL in bare mode. All three K providers
+have independent symbol prefixes to coexist with the joined hybrid
+release. Their separate Wasm builds establish compilation only.

@@ -108,7 +108,7 @@ pub fn preload_stands_in(method: &str, h: &[(String, String)]) -> bool {
     k::ah_http_preload_stands_in(method.as_bytes(), &meta[1..], &data).unwrap()
 }
 pub fn launch_requests(b: &[u8], url: &str) -> Vec<PendingHttp> {
-    exact_loader::launch::requests(b, url)
+    crate::ah_launch::requests(b, url)
         .into_iter()
         .enumerate()
         .filter_map(|(i, r)| {
@@ -128,28 +128,26 @@ pub fn launch_requests(b: &[u8], url: &str) -> Vec<PendingHttp> {
         .collect()
 }
 pub fn launch_urls(b: &[u8], url: &str) -> Vec<String> {
-    let Ok(plan) = Plan::decode(b) else {
+    let Some((_, rows)) = crate::ah_launch::collect(b, url, true) else {
         return Vec::new();
     };
     let (mut previous, mut ends, mut out) = (Vec::new(), Vec::new(), Vec::new());
-    for row in &LaunchSet::derive(&plan).rows {
-        if let Some(r) = exact_loader::launch::resolve(&plan, row, url) {
-            let (meta, data) = pairs(&r.headers);
-            if k::ah_http_launch_urls(
-                r.method.as_bytes(),
-                &meta[1..],
-                &data,
-                r.body.len() as u64,
-                r.url.as_bytes(),
-                &previous,
-                &ends,
-            )
-            .unwrap()
-            {
-                previous.extend_from_slice(r.url.as_bytes());
-                ends.push(u32::try_from(previous.len()).unwrap());
-                out.push(r.url);
-            }
+    for r in rows {
+        let (meta, data) = pairs(&r.headers);
+        if k::ah_http_launch_urls(
+            r.method.as_bytes(),
+            &meta[1..],
+            &data,
+            r.body.len() as u64,
+            r.url.as_bytes(),
+            &previous,
+            &ends,
+        )
+        .unwrap()
+        {
+            previous.extend_from_slice(r.url.as_bytes());
+            ends.push(u32::try_from(previous.len()).unwrap());
+            out.push(r.url);
         }
     }
     out
