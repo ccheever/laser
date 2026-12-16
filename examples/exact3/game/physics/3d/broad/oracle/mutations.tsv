@@ -1,21 +1,21 @@
-grow@tree	25*(id+1)	25*id
+grow@tree	return as_u64(id)+1	return as_u64(id)
 stale@tree	if stale or not tree.listed:	if not tree.listed:
-drop@tree	8*t.moved>=t.slots	8*t.moved>t.slots
-slot@tree	if s[at+8]==old:	if s[at+8]!=old:
-height@tree	if s[y+9]>height:	if false:
-lowest@tree	if s[y+10]<first:	if false:
+drop@tree	8*as_u64(t.moved)>=as_u64(t.slots)	8*as_u64(t.moved)>as_u64(t.slots)
+slot@tree	if upper.right==old:	if upper.right!=old:
+height@tree	if y.height>height:	if false:
+lowest@tree	if y.first<first:	if false:
 balance@tree	if ha>hb+1 or hb>ha+1:	if false:
-rotation@tree	if p3_tree_nearer(s:, a: r, b: l, short:):	if false:
-leaf_removed@tree	if leaf==0xffffffff: return tree	if true: return tree
-root_removed@tree	t.root=0xffffffff	t.root=leaf
-reuse@tree	if tree.free>0: return s[p3_tree_at(tree.free-1)+11]	if false: return s[p3_tree_at(tree.free-1)+11]
+rotation@tree	if p3_tree_nearer(edit s:, a: r, b: l, short:):	if false:
+leaf_removed@tree	if leaf==0xffffffffffffffff: return tree	if true: return tree
+root_removed@tree	t.root=0xffffffffffffffff	t.root=leaf
+reuse@tree:0	if tree.free>0:	if false:
 sibling@tree	if x<y or (x==y	if x>y or (x==y
-capacity@tree	if id>=s.len/25:	if id>s.len/25:
+capacity@tree	if id>=s.len:	if id>s.len:
 margin@tree	gm_v3_splat(0.05)	gm_v3_splat(0.0)
-contain@tree	if old!=0xffffffff and p3_tree_contains	if false and p3_tree_contains
+contain@tree	if old!=0xffffffffffffffff and p3_tree_contains	if false and p3_tree_contains
 suspend@query	r.count<ids.len	r.count<=ids.len
 prune@query	r.prior==parent and p3_mesh_overlaps	r.prior==parent and not p3_mesh_overlaps
-resume@query	r.prior==left and s[at+9]!=0	false
+resume@query	r.prior==left and row.height!=0	false
 admission@query	other<id and p3_tree_gone	other>id and p3_tree_gone
 retain@query	if not p3_tree_gone(s: moves, n:, id: a) and	if true and
 unique@query	if count==0 or value!=s[(count-1)]:	if true:
@@ -23,7 +23,7 @@ partial@query	t.partial=t.partial+1	t.partial=t.partial+2
 relist@query	t.listed=kept<=bound	t.listed=kept<bound
 bound@query	if seed: return limit	if false: return limit
 stack@list	stack.len<512	stack.len<=512
-split@list	if s[left+9]>=s[right+9]:	if s[left+9]>s[right+9]:
+split@list	if left.height>=right.height:	if left.height>right.height:
 order@list	depth: x, a:, b:)	depth: x, a: b, b: a)
 replay@list	first: pairs[2*r.skip]	first: pairs[2*r.skip+1]
 cache@list	if r.t.pairs<=r.bound:	if r.t.pairs<r.bound:
@@ -69,13 +69,13 @@ slot_origin@slots	ids[n]=next	ids[n]=n
 slot_start@slots	start=next+1	start=next
 slot_count@slots	count: n, extent:	count: 0, extent:
 node_height@nodes	if row.height==0:	if row.height!=0:
-node_parent@nodes	var next=row.parent	var next=0xffffffff
+node_parent@nodes	var next=row.parent	var next: u64=0xffffffffffffffff
 node_left@nodes	else: next=row.left	else: next=row.right
 node_right@nodes	row.height!=0: next=row.right	row.height!=0: next=row.left
 node_leaf@nodes	other: row.first	other: 0
 node_charge@nodes	r.visits=r.visits+1	r.visits=r.visits+2
 node_failure@nodes	refused.count=0xffffffff	refused.count=0
-node_end@nodes	if r.at!=0xffffffff: r.count=0xffffffff	if false: r.count=0xffffffff
+node_end@nodes	if r.at!=0xffffffffffffffff: r.count=0xffffffff	if false: r.count=0xffffffff
 hit_cursor@nodes	slot: r.count	slot: 0
 hit_count@nodes	r.count=p3_hit_id	let dropped=p3_hit_id
 hit_self@../shared/tree_hits	other==id or	false or
@@ -103,9 +103,9 @@ slot_presence@slots	row.proxy.present>1	row.proxy.present>=1
 slot_present@slots	row.proxy.present>1	row.proxy.present>0
 node_two@nodes	3*count	2*count
 node_four@nodes	3*count	4*count
-node_stop@nodes	r.at==0xffffffff	r.at==0xfffffffe
-node_exhaust@nodes	if r.at!=0xffffffff:	if true:
-node_finish@nodes	if r.at!=0xffffffff:	if r.at!=0xfffffffe:
+node_stop@nodes	r.at==0xffffffffffffffff	r.at==0xfffffffffffffffe
+node_exhaust@nodes	if r.at!=0xffffffffffffffff:	if true:
+node_finish@nodes	if r.at!=0xffffffffffffffff:	if r.at!=0xfffffffffffffffe:
 pair_first@list	pairs[2*slot]=row.first	pairs[2*slot]=row.second
 pair_second@list	pairs[2*slot+1]=row.second	pairs[2*slot+1]=row.first
 pair_slot@list	let slot=base+k	let slot=k
@@ -180,11 +180,11 @@ heap_mid@query	let mid=lo+(hi-lo)/2	let mid=lo+(hi+lo)/2
 query_start@query	count: 0, visits: 0	count: 1, visits: 0
 query_leaf@query	var child=2*root+1	var child=root+1
 query_right@query	child+1<end	child+1<=end
-query_ratio@query	16*t.slots+64	15*t.slots+64
+query_ratio@query	16*as_u64(t.slots)+64	15*as_u64(t.slots)+64
 query_failed@query	if kept==0xffffffff:	if false:
 query_retry@query	t.listed=false	t.listed=true
-node_loan@nodes	if count>(words.len/25)*2:	if count>words.len/25:
-node_index@nodes	at: p3_tree_at(r.at)	at: p3_tree_at(0)
+node_loan@nodes	if count>as_u64(words.len)*2:	if count>as_u64(words.len):
+node_index@nodes	s: words, i: r.at	s: words, i: 0
 neighbor_ordinal@neighbors	index: as_u32(packed&0xffffffff)	index: 0
 neighbor_generation@neighbors	generation: as_u32(packed>>32)	generation: 0
 neighbor_mode@neighbors	if mode>2:	if mode>=2:
@@ -440,3 +440,10 @@ saved_feature@saved	row.second=0	row.second=1
 saved_full@saved	pending.len>edits.len	pending.len>=edits.len
 saved_delivery@saved	edits[j]=pending.at(j)	edits[j]=pending.at(0)
 saved_count@saved	count: pending.len	count: 0
+wide_slot@tree	return as_u32(i/2)	return as_u32(i/3)
+wide_parity@tree	if (i&1)==0: return slot.even	if (i&1)!=0: return slot.even
+wide_free@tree	if (i&1)==0: slot.first=node	if (i&1)!=0: slot.first=node
+wide_leaf@tree	slot.leaf=node	slot.leaf=0
+wide_move@tree	as_u64(n)+7	as_u64(n)+6
+wide_links@tree	row.parent=parent	row.parent=0xffffffffffffffff
+wide_height@tree	upper.parent=parent	upper.parent=0xffffffffffffffff

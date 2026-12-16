@@ -64,25 +64,40 @@ fn p3_tb_read(d: Slice[u8], i: u32) -> u32:
 fn p3_tb_vec(d: Slice[u8], i: u32) -> GMV3:
 	return GMV3(x: f32_from_bits(p3_tb_read(d:, i:)), y: f32_from_bits(p3_tb_read(d:, i: i+1)), z: f32_from_bits(p3_tb_read(d:, i: i+2)))
 
-fn p3_tb_hash(t: P3Tree, s, moves, pairs: Slice[u32]) -> u32:
+fn p3_tb_low(v: u64) -> u32:
+	return as_u32(v&0xffffffff)
+
+fn p3_tb_hash(t: P3Tree, s: Slice[P3TreeSlot], moves, pairs: Slice[u32]) -> u32:
 	facets fuel
 	var h: u32=2166136261
-	for i in 0..<t.nodes:
-		let at=p3_tree_at(i)
-		for k in 0..<11: h=(h^s[at+k])*%16777619
-	for i in 0..<t.free: h=(h^s[p3_tree_at(i)+11])*%16777619
-	for i in 0..<t.slots: h=(h^s[25*i+24])*%16777619
+	for i in 0..<as_u32(t.nodes):
+		let row=p3_tree_branch(s:, i: as_u64(i))
+		let a=row.box.lo
+		let b=row.box.hi
+		h=(h^f32_to_bits(a.x))*%16777619
+		h=(h^f32_to_bits(a.y))*%16777619
+		h=(h^f32_to_bits(a.z))*%16777619
+		h=(h^f32_to_bits(b.x))*%16777619
+		h=(h^f32_to_bits(b.y))*%16777619
+		h=(h^f32_to_bits(b.z))*%16777619
+		h=(h^p3_tb_low(row.parent))*%16777619
+		h=(h^p3_tb_low(row.left))*%16777619
+		h=(h^p3_tb_low(row.right))*%16777619
+		h=(h^row.height)*%16777619
+		h=(h^row.first)*%16777619
+	for i in 0..<as_u32(t.free): h=(h^p3_tb_low(p3_tree_free(s:, i: as_u64(i))))*%16777619
+	for i in 0..<t.slots: h=(h^p3_tb_low(s[i].leaf))*%16777619
 	for i in 0..<t.moved: h=(h^moves[i])*%16777619
 	for i in 0..<t.pairs:
 		h=(h^pairs[2*i])*%16777619
 		h=(h^pairs[2*i+1])*%16777619
 	return h
 
-fn p3_tb_state(d: Slice[u8], i: u32, t: P3Tree, s, moves, pairs: Slice[u32]) -> u32:
+fn p3_tb_state(d: Slice[u8], i: u32, t: P3Tree, s: Slice[P3TreeSlot], moves, pairs: Slice[u32]) -> u32:
 	facets fuel
-	if t.root!=p3_tb_read(d:, i:): return 1
-	if t.nodes!=p3_tb_read(d:, i: i+1): return 2
-	if t.free!=p3_tb_read(d:, i: i+2): return 3
+	if p3_tb_low(t.root)!=p3_tb_read(d:, i:): return 1
+	if p3_tb_low(t.nodes)!=p3_tb_read(d:, i: i+1): return 2
+	if p3_tb_low(t.free)!=p3_tb_read(d:, i: i+2): return 3
 	if t.slots!=p3_tb_read(d:, i: i+3): return 4
 	if t.moved!=p3_tb_read(d:, i: i+4): return 5
 	if t.pairs!=p3_tb_read(d:, i: i+5): return 6
@@ -92,9 +107,9 @@ fn p3_tb_state(d: Slice[u8], i: u32, t: P3Tree, s, moves, pairs: Slice[u32]) -> 
 	if p3_tb_hash(t:, s:, moves:, pairs:)!=p3_tb_read(d:, i: i+9): return 10
 	return 0
 
-fn p3_tb_list(d: Slice[u8], i, end: u32, t: P3Tree, s: Slice[u32], edit moves: Slice[u32], edit pairs: Slice[u32]) -> P3Tree:
+fn p3_tb_list(d: Slice[u8], i, end: u32, t: P3Tree, s: Slice[P3TreeSlot], edit moves: Slice[u32], edit pairs: Slice[u32]) -> P3Tree:
 	facets fuel
-	var stack: FixedArray[u32, 512]=fixed_new()
+	var stack: FixedArray[u64, 512]=fixed_new()
 	var hits: FixedArray[u32, 6]=fixed_new()
 	let bound=p3_tree_pair_limit(t:, seed: p3_tb_read(d:, i: 0)!=0, limit: p3_tb_read(d:, i: 1))
 	let size=p3_tree_cache_words(tree: t, bound:)
@@ -124,13 +139,13 @@ fn p3_tb_list(d: Slice[u8], i, end: u32, t: P3Tree, s: Slice[u32], edit moves: S
 	if pos!=end: return bad
 	return state.t
 
-fn p3_tb_query(d: Slice[u8], i, end: u32, t: P3Tree, s: Slice[u32], b: P3Box) -> P3Tree:
+fn p3_tb_query(d: Slice[u8], i, end: u32, t: P3Tree, s: Slice[P3TreeSlot], b: P3Box) -> P3Tree:
 	facets fuel
 	var ids: FixedArray[u32, 3]=fixed_new()
 	var walk=p3_tree_begin(t)
 	var pos=i
 	var r=t
-	while walk.at!=0xffffffff:
+	while walk.at!=0xffffffffffffffff:
 		var check: FixedArray[u32, 3]=fixed_new()
 		let actual=p3_tree_node_batch(count: t.nodes, walk:, words: s, bound: b, edit ids: check.as_mut_slice())
 		walk=p3_tree_query(walk:, s:, bound: b, edit ids: ids.as_mut_slice())
@@ -147,8 +162,9 @@ fn p3_tb_query(d: Slice[u8], i, end: u32, t: P3Tree, s: Slice[u32], b: P3Box) ->
 	r.visits=r.visits+walk.visits
 	return r
 
-fn p3_tb_run(d: Slice[u8], edit s: Slice[u32]) -> u32:
+fn p3_tb_run(d: Slice[u8]) -> u32:
 	facets fuel
+	var words: FixedArray[P3TreeSlot, 24]=fixed_new()
 	var changes: FixedArray[u32, 3]=fixed_new()
 	var pairs: FixedArray[u32, 552]=fixed_new()
 	var t=p3_tree_empty()
@@ -162,13 +178,13 @@ fn p3_tb_run(d: Slice[u8], edit s: Slice[u32]) -> u32:
 		let n=p3_tb_read(d:, i: p+8)
 		let end=p+9+n
 		if op==0:
-			if p3_tree_words(id)!=25*(id+1): return 101
-			t=p3_tree_update(tree: t, id:, bound: b, stale:, edit s:, edit moves: changes.as_mut_slice().take_mut(p3_tree_move_words(tree: t, id:)))
-		else if op==1: t=p3_tree_remove(tree: t, id:, stale:, edit s:, edit moves: changes.as_mut_slice().take_mut(p3_tree_move_words(tree: t, id:)))
-		else if op==2: t=p3_tb_query(d:, i: p+9, end:, t:, s:, b:)
-		else if op==3: t=p3_tb_list(d:, i: p+9, end:, t:, s:, edit moves: changes.as_mut_slice(), edit pairs: pairs.as_mut_slice())
+			if p3_tree_slots(id)!=as_u64(id)+1: return 101
+			t=p3_tree_update(tree: t, id:, bound: b, stale:, edit s: words.as_mut_slice(), edit moves: changes.as_mut_slice().take_mut(p3_tree_move_words(tree: t, id:)))
+		else if op==1: t=p3_tree_remove(tree: t, id:, stale:, edit s: words.as_mut_slice(), edit moves: changes.as_mut_slice().take_mut(p3_tree_move_words(tree: t, id:)))
+		else if op==2: t=p3_tb_query(d:, i: p+9, end:, t:, s: words.as_slice(), b:)
+		else if op==3: t=p3_tb_list(d:, i: p+9, end:, t:, s: words.as_slice(), edit moves: changes.as_mut_slice(), edit pairs: pairs.as_mut_slice())
 		else: return 102
-		let why=p3_tb_state(d:, i: end, t:, s:, moves: changes.as_slice(), pairs: pairs.as_slice())
+		let why=p3_tb_state(d:, i: end, t:, s: words.as_slice(), moves: changes.as_slice(), pairs: pairs.as_slice())
 		if why!=0: return step*100+why
 		p=end+10
 	if p*4!=d.len: return 103
@@ -299,34 +315,43 @@ pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 		return 0
 	if p3_tb_read(d:, i: 0)>=9: return p3_tb_predict(d)
 	if not p3_tb_heap(): return 287
+	if not p3_tb_tree_slots(): return 104
 	if not p3_tb_relist_short(): return 288
-	var words: FixedArray[u32, 600]=fixed_new()
-	if p3_tree_words(0xffffffff)!=0xffffffff: return 104
+	var words: FixedArray[P3TreeSlot, 1]=fixed_new()
 	let a=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
 	var moves: FixedArray[u32, 3]=fixed_new()
 	var empty=p3_tree_begin(p3_tree_empty())
-	let refused=p3_tree_node_batch(count: 1, walk: empty, words: words.as_slice().take(0), bound: a, edit ids: moves.as_mut_slice())
+	let refused=p3_tree_node_batch(count: 3, walk: empty, words: words.as_slice(), bound: a, edit ids: moves.as_mut_slice())
 	if refused.count!=0xffffffff or refused.at!=empty.at: return 231
-	let done=p3_tree_node_batch(count: 0, walk: empty, words: words.as_slice().take(0), bound: a, edit ids: moves.as_mut_slice())
-	if done.count!=0 or done.at!=0xffffffff: return 236
-	let ended=p3_tree_node_batch(count: 1, walk: empty, words: words.as_slice().take(25), bound: a, edit ids: moves.as_mut_slice())
-	if ended.count!=0 or ended.at!=0xffffffff: return 237
+	let done=p3_tree_node_batch(count: 0, walk: empty, words: words.as_slice(), bound: a, edit ids: moves.as_mut_slice())
+	if done.count!=0 or done.at!=0xffffffffffffffff: return 236
+	let ended=p3_tree_node_batch(count: 1, walk: empty, words: words.as_slice(), bound: a, edit ids: moves.as_mut_slice())
+	if ended.count!=0 or ended.at!=0xffffffffffffffff: return 237
+	empty.at=0xfffffffffffffffe
+	let high=p3_tree_node_batch(count: 1, walk: empty, words: words.as_slice(), bound: a, edit ids: moves.as_mut_slice())
+	if high.count!=0xffffffff or high.visits!=0: return 245
+	var listed=p3_tree_empty()
+	listed.listed=true
+	if p3_tree_move_words(tree: listed, id: 0)!=1 or p3_tree_move_words(tree: listed, id: 8)!=2 or p3_tree_move_words(tree: listed, id: 0xfffffffe)!=536870912: return 246
 	empty.at=0xfffffffe
-	let past=p3_tree_node_batch(count: 1, walk: empty, words: words.as_slice().take(25), bound: a, edit ids: moves.as_mut_slice())
+	let past=p3_tree_node_batch(count: 1, walk: empty, words: words.as_slice(), bound: a, edit ids: moves.as_mut_slice())
 	if past.count!=0xffffffff: return 238
 	empty.at=0
 	// A malformed self-parent must exhaust the traversal budget.
-	let cycle=p3_tree_node_batch(count: 1, walk: empty, words: words.as_slice().take(25), bound: a, edit ids: moves.as_mut_slice())
+	let cycle=p3_tree_node_batch(count: 1, walk: empty, words: words.as_slice(), bound: a, edit ids: moves.as_mut_slice())
 	if cycle.count!=0xffffffff or cycle.visits!=3: return 239
 	empty.at=2
-	let wrong=p3_tree_node_batch(count: 2, walk: empty, words: words.as_slice().take(25), bound: a, edit ids: moves.as_mut_slice())
+	let wrong=p3_tree_node_batch(count: 2, walk: empty, words: words.as_slice(), bound: a, edit ids: moves.as_mut_slice())
 	if wrong.count!=0xffffffff: return 232
 	empty.at=0
-	let stalled=p3_tree_node_batch(count: 2, walk: empty, words: words.as_slice().take(25), bound: a, edit ids: moves.as_mut_slice().take_mut(0))
+	let stalled=p3_tree_node_batch(count: 2, walk: empty, words: words.as_slice(), bound: a, edit ids: moves.as_mut_slice().take_mut(0))
 	if stalled.count!=0 or stalled.at!=0 or stalled.visits!=0: return 233
-	let short=p3_tree_update(tree: p3_tree_empty(), id: 24, bound: a, stale: false, edit s: words.as_mut_slice(), edit moves: moves.as_mut_slice())
+	var full: FixedArray[P3TreeSlot, 24]=fixed_new()
+	let full_short=p3_tree_update(tree: p3_tree_empty(), id: 24, bound: a, stale: false, edit s: full.as_mut_slice(), edit moves: moves.as_mut_slice())
+	if full_short.slots!=0: return 106
+	let short=p3_tree_update(tree: p3_tree_empty(), id: 1, bound: a, stale: false, edit s: words.as_mut_slice(), edit moves: moves.as_mut_slice())
 	if short.slots!=0: return 105
-	return p3_tb_run(d:, edit s: words.as_mut_slice())
+	return p3_tb_run(d:)
 
 fn p3_tb_family_pass(d: Slice[u8], pass, root_index, start: u32) -> u32:
 	facets fuel
@@ -669,7 +694,7 @@ fn p3_tb_heap() -> bool:
 // the private relist helper a short loan to test its fallback.
 fn p3_tb_relist_short() -> bool:
 	facets fuel
-	var words: FixedArray[u32, 50]=fixed_new()
+	var words: FixedArray[P3TreeSlot, 2]=fixed_new()
 	var moves: FixedArray[u32, 2]=fixed_new()
 	var pairs: FixedArray[u32, 2]=fixed_new()
 	let area=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
@@ -1362,3 +1387,17 @@ fn p3_tb_saved(d: Slice[u8]) -> u32:
 		if dest[j].low!=999 or dest[j].high!=888: return 454
 	if not p3_tb_saved_check(d:, at: 6+8*count, r:, edits: dest.as_slice()): return 455
 	return 0
+
+fn p3_tb_tree_slots() -> bool:
+	if p3_tree_slots(0xffffffff)!=4294967296 or p3_tree_at(8589934589)!=0xfffffffe: return false
+	var slots: FixedArray[P3TreeSlot, 2]=fixed_new()
+	let area=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
+	let head=P3TreeBranch(box: area, parent: 0, left: 0, right: 0, height: 0, first: 47)
+	let placed=p3_tree_put(edit s: slots.as_mut_slice(), i: 2, node: head)
+	if p3_tree_branch(s: slots.as_slice(), i: placed).first!=47 or p3_tree_branch(s: slots.as_slice(), i: 3).first!=0: return false
+	let parent=p3_tree_parent(edit s: slots.as_mut_slice(), i: 2, parent: 8589934588)
+	if p3_tree_branch(s: slots.as_slice(), i: parent).parent!=8589934588: return false
+	let next=p3_tree_push_free(edit s: slots.as_mut_slice(), i: 2, node: 8589934587)
+	if p3_tree_free(s: slots.as_slice(), i: next-1)!=8589934587: return false
+	let leaf=p3_tree_leaf(edit s: slots.as_mut_slice(), id: 1, node: 8589934586)
+	return slots[1].leaf==leaf and leaf==8589934586

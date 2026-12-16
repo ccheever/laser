@@ -1,16 +1,16 @@
 {
   "inputs": {
-    "replay": "39a37671fd52f63eb0d9fdd0eda83dd538e0f7fd4d3f3edf76e38b72d0b064c6",
+    "replay": "8e905496fc17b4b3d0ce43c5ff18b8cad3fa9fd61eeda3c3d297a9e3b6138b01",
     "files": {
-      "broad/oracle/replay.lsrk": "9f580976a6381041a462c05655cb1838ee46debc99048c0c294d037f832dac39",
-      "broad/oracle/mutations.tsv": "e740267c48413439ebd777d952395164c8a64e977cfe7d70d4aa503208cf3870",
+      "broad/oracle/replay.lsrk": "6db94f0b9483349b3091c1c5949ee47533b324ffd4418c59386399c22bc4fb87",
+      "broad/oracle/mutations.tsv": "e43340f995d47adf82a32d0285cfbfa2abe411869e406b252134f7b49e1e05e8",
       "broad/oracle/vectors.txt": "b197c5fa4d7f18ede20a1250500c9e05a9bbec2c1f24c0de77f4e96300a89f15",
       "oracle/group.mjs": "53cc06ab486766a3e03250c6da04f18dcf76c8dd61565b47316d21cd05938c41"
     }
   },
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "production": "1c8a0becf6bdaae483da8ff5ae54b23c869ffb051ba86fcdb22cd277bc6e1bb4",
+  "production": "c64969ec905357667f20b63a8cee00033a6ea031dacec108a1b41f72398fe55d",
   "rejected": [
     "grow",
     "stale",
@@ -453,6 +453,13 @@
     "saved_feature",
     "saved_full",
     "saved_delivery",
-    "saved_count"
+    "saved_count",
+    "wide_slot",
+    "wide_parity",
+    "wide_free",
+    "wide_leaf",
+    "wide_move",
+    "wide_links",
+    "wide_height"
   ]
 }

@@ -20,13 +20,13 @@ fn p3_tree_cache_words(tree: P3Tree, bound: u32) -> u32:
 	if cap>0x7fffffff: return 0xffffffff
 	return as_u32(2*cap)
 
-fn p3_tree_push(edit stack: Slice[u32], depth, a, b: u32) -> u32:
+fn p3_tree_push(edit stack: Slice[u64], depth: u32, a, b: u64) -> u32:
 	stack[2*depth]=a
 	stack[2*depth+1]=b
 	return depth+1
 
 @export_abi
-fn p3_tree_list(tree: P3Tree, bound: u32, s: Slice[u32], edit moves: Slice[u32], edit pairs: Slice[u32], edit stack: Slice[u32]) -> P3TreeList:
+fn p3_tree_list(tree: P3Tree, bound: u32, s: Slice[P3TreeSlot], edit moves: Slice[u32], edit pairs: Slice[u32], edit stack: Slice[u64]) -> P3TreeList:
 	facets fuel
 	var r=P3TreeList(t: tree, bound:, mode: 3, depth: 0, skip: 0, count: 0)
 	let need=p3_tree_cache_words(tree:, bound:)
@@ -38,24 +38,24 @@ fn p3_tree_list(tree: P3Tree, bound: u32, s: Slice[u32], edit moves: Slice[u32],
 	else:
 		r.t.pairs=0
 		r.mode=2
-		if tree.root!=0xffffffff: r.depth=p3_tree_push(edit stack:, depth: 0, a: tree.root, b: tree.root)
+		if tree.root!=0xffffffffffffffff: r.depth=p3_tree_push(edit stack:, depth: 0, a: tree.root, b: tree.root)
 	return r
 
-fn p3_tree_descend(s: Slice[u32], edit stack: Slice[u32], depth, i, j, left, right: u32) -> u32:
-	let a=s[left+7]
-	let b=s[left+8]
+fn p3_tree_descend(edit stack: Slice[u64], depth: u32, i, j: u64, left, right: P3TreeBranch) -> u32:
+	let a=left.left
+	let b=left.right
 	if i==j:
 		let x=p3_tree_push(edit stack:, depth:, a: b, b:)
 		let y=p3_tree_push(edit stack:, depth: x, a:, b:)
 		return p3_tree_push(edit stack:, depth: y, a:, b: a)
-	if s[left+9]>=s[right+9]:
+	if left.height>=right.height:
 		let x=p3_tree_push(edit stack:, depth:, a: b, b: j)
 		return p3_tree_push(edit stack:, depth: x, a:, b: j)
-	let x=p3_tree_push(edit stack:, depth:, a: i, b: s[right+8])
-	return p3_tree_push(edit stack:, depth: x, a: i, b: s[right+7])
+	let x=p3_tree_push(edit stack:, depth:, a: i, b: right.right)
+	return p3_tree_push(edit stack:, depth: x, a: i, b: right.left)
 
 @export_abi
-fn p3_tree_next(state: P3TreeList, s: Slice[u32], edit pairs: Slice[u32], edit stack: Slice[u32], edit output: Slice[u32]) -> P3TreeList:
+fn p3_tree_next(state: P3TreeList, s: Slice[P3TreeSlot], edit pairs: Slice[u32], edit stack: Slice[u64], edit output: Slice[u32]) -> P3TreeList:
 	facets fuel
 	var r=state
 	r.count=0
@@ -79,14 +79,14 @@ fn p3_tree_next(state: P3TreeList, s: Slice[u32], edit pairs: Slice[u32], edit s
 		let i=stack[2*r.depth]
 		let j=stack[2*r.depth+1]
 		r.t.visits=r.t.visits+1
-		let left=p3_tree_at(i)
-		let right=p3_tree_at(j)
-		let leaf=s[left+9]==0
+		let left=p3_tree_branch(s:, i:)
+		let right=p3_tree_branch(s:, i: j)
+		let leaf=left.height==0
 		if i==j and leaf: continue
 		if i!=j and not p3_mesh_overlaps(a: p3_tree_box(s:, i: i), b: p3_tree_box(s:, i: j)): continue
-		if leaf and s[right+9]==0:
-			let a=s[left+10]
-			let b=s[right+10]
+		if leaf and right.height==0:
+			let a=left.first
+			let b=right.first
 			let row=p3_overlap(first: a, second: b)
 			r.count=p3_overlap_emit(row:, kept: r.count, edit dst: output)
 			if r.t.pairs<=r.bound:
@@ -96,7 +96,7 @@ fn p3_tree_next(state: P3TreeList, s: Slice[u32], edit pairs: Slice[u32], edit s
 					return r
 				r.t.pairs=r.t.pairs+1
 		else:
-			r.depth=p3_tree_descend(s:, edit stack:, depth: r.depth, i:, j:, left:, right:)
+			r.depth=p3_tree_descend(edit stack:, depth: r.depth, i:, j:, left:, right:)
 	if r.t.pairs>pairs.len/2:
 		r.mode=3
 		r.count=0

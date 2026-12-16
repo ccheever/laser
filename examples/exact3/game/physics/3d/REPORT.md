@@ -1477,3 +1477,24 @@ The replacement for the parent link needed an explicit u64 type.
 The next focused check showed that node_stop survived (`1511`).
 I added a check for 0xfffffffffffffffe, a malformed cursor that
 must be refused even though it differs from the sentinel by one.
+
+The first direct wide-link run cycled while testing a slot index
+divided by three and then while testing the replacement of a leaf
+link with zero. Both scratch runs were interrupted, the first at 54
+seconds. These interruptions do not count as rejections. I moved
+direct link checks ahead of traversal. The next focused run rejected
+22 node and link edits. The complete rerun rejected all 449 edits.
+All 1,511 vectors passed on native bindings, optimized K, sanitized K,
+Pilot and Wasm. Each of 46 native bypasses changed results. The two
+Lean targets each approved 3,485 sites with 1,369 residual. The old
+packed representation had 112 more checked sites overall. The tree,
+refresh and topology suites passed 11, 10 and 10 tests respectively.
+Hulls passed four with one ignored. Terrain, Search and Drift verified
+again. The new tree still borrows its persistent backing arrays.
+
+An isolated rerun of the shared graph stopped during pack_store
+with `FileNotFoundError: rotation/join` because my scratch copy
+lacked the rotation source link. No aggregate pass from that run.
+The initial prediction sweep rejected 66 of 86, with no timeouts.
+It missed edits in the point reduction, endpoint comparisons, finite
+guards and angular trace. This remains a partial source file.

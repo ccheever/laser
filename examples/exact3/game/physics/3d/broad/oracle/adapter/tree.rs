@@ -14,7 +14,7 @@ pub(crate) fn union(a:Aabb,b:Aabb)->Aabb{
 #[derive(Clone)]
 pub(crate) struct Tree{
     state:kt::P3Tree,
-    words:Vec<u32>,
+    words:Vec<kt::P3TreeSlot>,
     pairs:Vec<u32>,
     moves:Vec<u32>,
     pub(crate) visits:std::cell::Cell<u64>,
@@ -46,7 +46,8 @@ impl Tree{
     }
     pub fn update(&mut self,id:u32,bound:Aabb){
         let t=self.loan();
-        lend(&mut self.words,kt::p3_tree_words(id).unwrap());
+        let size=usize::try_from(kt::p3_tree_slots(id).unwrap()).unwrap();
+        if size>self.words.len(){self.words.resize(size,Default::default());}
         lend(&mut self.moves,kt::p3_tree_move_words(&t,id).unwrap());
         let r=kt::p3_tree_update(&t,id,&bounds_in(bound),self.stale,&mut self.words,&mut self.moves).unwrap();
         self.accept(r);
@@ -60,7 +61,7 @@ impl Tree{
     pub fn query(&self,bound:Aabb,mut hit:impl FnMut(u32)){
         let mut q=kt::p3_tree_begin(&self.loan()).unwrap();
         let mut ids=[0;64];
-        while q.at!=u32::MAX{
+        while q.at!=u64::MAX{
             q=kt::p3_tree_node_batch(self.state.nodes,&q,&self.words,&bounds_in(bound),&mut ids).unwrap();
             assert_ne!(q.count,u32::MAX);
             ids[..q.count as usize].iter().copied().for_each(&mut hit);

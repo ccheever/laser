@@ -41,3 +41,4 @@ shared/worklists.lsrk	15	2	3	lower bound pivot	At a8a3b0ad82 this changes only t
 shared/flights.lsrk	76	>=	>	first limit	At equality the capacity is zero by subtraction. A second endpoint over budget still takes the early return.
 shared/flights.lsrk	76	>=	>	second limit	At equality the capacity is zero by subtraction. A first endpoint over budget still takes the early return.
 shared/flights.lsrk	77	>	>=	equal advances	Either subtraction has the same operands when the two advances agree.
+shared/known.lsrk	10	2	3	known-directory pivot at 0210e3a1fa	The original search continues until the half-open interval is empty. The altered pivot stays in that interval and both branches shrink.
