@@ -159,6 +159,23 @@ fn extra(rng: &mut Rng, i: u32, name: &str, cell: &str) {
         k::ks_env_decode(kind.into(), x.into(), y.into(), env::linked()).unwrap(),
         "decode {i} {kind} {x} {y}"
     );
+    let wire = k::ks_env_wire_segment(
+        u32::from(env::linked()),
+        kind.into(),
+        1f32.to_bits(),
+        x.into(),
+        y.into(),
+    )
+    .unwrap();
+    if decode == u32::MAX {
+        assert_eq!(wire.tag, 10, "wire refusal {i} {kind} {x} {y}");
+    } else {
+        assert_eq!(
+            (wire.tag, wire.kind, wire.aBits, wire.x, wire.y),
+            (7, decode, 1f32.to_bits(), x.into(), y.into()),
+            "wire {i} {kind} {x} {y}"
+        );
+    }
     let a = x.to_string();
     let b = y.to_string();
     let idx = [a.as_str(), b.as_str(), "3"];
@@ -290,4 +307,13 @@ fn browser(i: u32) {
     let n = k::ks_style_env_browser_css(text.as_bytes(), &mut stack, &mut dst).unwrap();
     assert_eq!(want.len() as u64, n, "browser {i} {text:?} {want:?}");
     assert_eq!(want.as_bytes(), &dst[..n as usize], "browser {i} {text:?}");
+    dst.fill(0);
+    stack.fill(0);
+    let n = k::ks_env_emit_regions(text.as_bytes(), &mut stack, &mut dst).unwrap();
+    assert_eq!(want.len() as u64, n, "linked browser {i} {text:?}");
+    assert_eq!(
+        want.as_bytes(),
+        &dst[..n as usize],
+        "linked browser {i} {text:?}"
+    );
 }

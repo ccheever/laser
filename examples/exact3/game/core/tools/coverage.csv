@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/diff.rs,622,src,partial,3,clip.lsrk diff.lsrk text.lsrk value.lsrk rows.lsrk,Save selection and detail. Host reborrows typed sections and owns errors input codecs and retained page callbacks.
-game/core/src/order.rs,65,src,partial,3,order.lsrk,Trial protocol. History holds the private simulations.
-game/core/src/warn.rs,143,src,partial,3,warn.lsrk text.lsrk view.lsrk,Ordered warning storage and policies. At and Debug values from host.
-game/core/src/watch.rs,261,src,partial,3,watch.lsrk view.lsrk,Directory routing restore and byte history. Typed mirror and column loans in adapter.
-game/core/src/why.rs,116,src,partial,3,why.lsrk,Queue grouping and wake counts. Typed owners borrowed.
+game/core/src/diff.rs,622,src,partial,3,clip.lsrk diff.lsrk text.lsrk value.lsrk rows.lsrk view.lsrk detail.lsrk,"K selects, unpacks and renders section detail. Rust retains registered page comparators, typed Pending decode, equality and Debug, shape metadata and public error conversion."
+game/core/src/order.rs,65,src,partial,3,order.lsrk trial.lsrk,"K owns the cursor, scheduling, paired commands and first mismatch. Rust retains History copies, input payloads, Game dispatch and save operations."
+game/core/src/warn.rs,143,src,partial,3,warn.lsrk text.lsrk view.lsrk sites.lsrk,"K scans writes, formats sites and dependencies and stores warnings. Rust supplies static Location and name references, resource encoding and live observations."
+game/core/src/watch.rs,261,src,partial,3,watch.lsrk view.lsrk subscriptions.lsrk,"K keeps subscription records, codec selection, routing and history. Store supplies lifetime and column hooks. Rust retains the typed RowChange mirror."
+game/core/src/why.rs,116,src,partial,3,why.lsrk activity.lsrk detail.lsrk,"K groups raw marks and input, limits entities, counts waiting and resolves look names. Rust supplies live iterators, Rc key loans and public report values."
 game/core/tests/content_difference.rs,128,test,replayed,3,oracle/content.rs oracle/adapter/integration.py,4 original cases reached K.
 game/core/tests/tools.rs,1339,test,replayed,3,oracle/cases.lsrk oracle/adapter/integration.py,37 original cases reached K including the seeded checks.

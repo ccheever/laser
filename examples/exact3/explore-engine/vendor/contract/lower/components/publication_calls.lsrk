@@ -1,0 +1,49 @@
+from "publication.lsrk" import ClThunkReceipt, cl_publication_thunk, ClRegionReceipt, cl_publication_region, cl_publication_reply
+
+// A thunk has at most one committed result. Borrow only that slot of
+// the builder ledger so cache hits do not scan all earlier publications.
+@export_abi
+pub fn cl_sharing_publish(generation, builder, op, id, arm, instance, derive, ty, body, site: u32, edit cache, edit stack, edit state, edit types, edit ledger: Slice[u32]) -> u32:
+  facets fuel
+  if builder==CL_NONE or id>=ledger.len/6 or id>=types.len: return 5
+  let p=id*6
+  var rows: Arena[ClThunkReceipt]=arena_new(0)
+  if types[id]!=0:
+    if types[id]!=1 or op!=0: return 5
+    let old=ClThunkReceipt(generation: as_u64(ledger[p]),builder: ledger[p+1],thunk: id,derive: ledger[p+2],ty: ledger[p+3],body: ledger[p+4],site: ledger[p+5])
+    if not rows.push(old): return 2
+  let item=ClThunkReceipt(generation: as_u64(generation),builder:,thunk: id,derive:,ty:,body:,site:)
+  let status=cl_publication_thunk(edit rows:,edit cache:,edit stack:,edit state:,edit types:,generation: item.generation,builder:,op:,arm:,instance:,item:)
+  if status!=1: return status
+  let row=rows.at(state[3])
+  if op==1:
+    ledger[p]=generation
+    ledger[p+1]=row.builder
+    ledger[p+2]=row.derive
+    ledger[p+3]=row.ty
+    ledger[p+4]=row.body
+    ledger[p+5]=row.site
+  state[3]=row.ty
+  return 1
+
+// Replay at most nine (action, handle) replies from one private
+// builder job. Publish the completed receipt only after the last reply.
+@export_abi
+pub fn cl_sharing_dispatch(generation, builder, kind: u32, origin, sites, route: bool, replies: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if kind>2 or builder==CL_NONE or replies.len%2!=0 or replies.len>18 or dst.len<9: return CL_NONE
+  let gen=as_u64(generation)
+  var job=cl_publication_region(generation: gen,builder:,kind:,origin:,sites:,route:)
+  for i in 0..<replies.len/2:
+    if not cl_publication_reply(edit job:,generation: gen,builder:,action: replies[2*i],handle: replies[2*i+1]): return CL_NONE
+  if job.action!=0: return job.action
+  dst[0]=job.subject
+  dst[1]=job.inner
+  dst[2]=job.key
+  dst[3]=job.region
+  dst[4]=job.association
+  dst[5]=job.site
+  dst[6]=job.first
+  dst[7]=job.second
+  dst[8]=job.restore
+  return 0

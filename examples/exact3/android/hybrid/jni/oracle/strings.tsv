@@ -1,43 +1,41 @@
 file	line	class	was	became	result	seconds	source
-jni/strings.lsrk	12	1	!=	==	refused	3	if op!=1 and op!=2: return -1
-jni/strings.lsrk	12	1	and	or	refused	3	if op!=1 and op!=2: return -1
-jni/strings.lsrk	12	1	op!=1 and op!=2	true	refused	3	if op!=1 and op!=2: return -1
-jni/strings.lsrk	12	1	op!=1 and op!=2	false	refused	2	if op!=1 and op!=2: return -1
-jni/strings.lsrk	12	1	!=	==	refused	2	if op!=1 and op!=2: return -1
-jni/strings.lsrk	15	1	at<src.len	false	refused	2	while at<src.len:
-jni/strings.lsrk	15	1	<	<=	refused	3	while at<src.len:
-jni/strings.lsrk	18	1	c==0xffffffff	true	refused	3	if c==0xffffffff: return -1
-jni/strings.lsrk	18	1	c==0xffffffff	false	refused	2	if c==0xffffffff: return -1
+jni/strings.lsrk	12	1	!=	==	refused	1	if op!=1 and op!=2: return -1
+jni/strings.lsrk	12	1	and	or	refused	1	if op!=1 and op!=2: return -1
+jni/strings.lsrk	12	1	op!=1 and op!=2	true	refused	0	if op!=1 and op!=2: return -1
+jni/strings.lsrk	12	1	op!=1 and op!=2	false	refused	1	if op!=1 and op!=2: return -1
+jni/strings.lsrk	12	1	!=	==	refused	1	if op!=1 and op!=2: return -1
+jni/strings.lsrk	15	1	at<src.len	false	refused	1	while at<src.len:
+jni/strings.lsrk	15	1	<	<=	refused	1	while at<src.len:
+jni/strings.lsrk	18	1	c==0xffffffff	true	refused	1	if c==0xffffffff: return -1
+jni/strings.lsrk	18	1	c==0xffffffff	false	refused	1	if c==0xffffffff: return -1
 jni/strings.lsrk	18	1	==	!=	refused	1	if c==0xffffffff: return -1
-jni/strings.lsrk	20	1	==	!=	refused	2	if op==2:
-jni/strings.lsrk	20	1	op==2	false	refused	2	if op==2:
-jni/strings.lsrk	20	1	op==2	true	refused	4	if op==2:
-jni/strings.lsrk	21	1	==	!=	refused	3	if n==dst.len: return -2
-jni/strings.lsrk	21	1	n==dst.len	true	refused	3	if n==dst.len: return -2
+jni/strings.lsrk	20	1	==	!=	refused	1	if op==2:
+jni/strings.lsrk	20	1	op==2	false	refused	1	if op==2:
+jni/strings.lsrk	20	1	op==2	true	refused	1	if op==2:
+jni/strings.lsrk	21	1	==	!=	refused	1	if n==dst.len: return -2
+jni/strings.lsrk	21	1	n==dst.len	true	refused	1	if n==dst.len: return -2
 jni/strings.lsrk	21	1	n==dst.len	false	refused	1	if n==dst.len: return -2
-jni/strings.lsrk	23	1	c==0	true	refused	2	if c==0: dst[n]=32
-jni/strings.lsrk	23	1	==	!=	refused	4	if c==0: dst[n]=32
-jni/strings.lsrk	23	1	c==0	false	refused	3	if c==0: dst[n]=32
-jni/strings.lsrk	24	1	c<128	true	refused	2	else if c<128: dst[n]=as_u8(c)
-jni/strings.lsrk	24	1	c<128	false	refused	2	else if c<128: dst[n]=as_u8(c)
-jni/strings.lsrk	24	1	<	<=	refused	3	else if c<128: dst[n]=as_u8(c)
-jni/strings.lsrk	26	1	<	<=	refused	2	else if c<65536:
-jni/strings.lsrk	26	1	c<65536	false	refused	2	else if c<65536:
-jni/strings.lsrk	26	1	c<65536	true	refused	4	else if c<65536:
-jni/strings.lsrk	27	1	<	<=	refused	22	if dst.len-n<2: return -2
-jni/strings.lsrk	27	1	dst.len-n<2	true	refused	2	if dst.len-n<2: return -2
-jni/strings.lsrk	27	1	dst.len-n<2	false	refused	3	if dst.len-n<2: return -2
-jni/strings.lsrk	27	2	-	+	refused	2	if dst.len-n<2: return -2
-jni/strings.lsrk	27	2	-	+	refused	0	if dst.len-n<2: return -2
-jni/strings.lsrk	31	1	<	<=	refused	3	if dst.len-n<4: return -2
-jni/strings.lsrk	31	1	dst.len-n<4	false	refused	2	if dst.len-n<4: return -2
-jni/strings.lsrk	31	1	dst.len-n<4	true	refused	2	if dst.len-n<4: return -2
-jni/strings.lsrk	34	2	&	|	refused	2	ah_vm_pair(edit dst:,i:n+2,v:56320+(body&1023))
-jni/strings.lsrk	34	2	+	-	refused	3	ah_vm_pair(edit dst:,i:n+2,v:56320+(body&1023))
-jni/strings.lsrk	43	1	x>=10	false	refused	3	while x>=10:
-jni/strings.lsrk	43	1	>=	>	refused	3	while x>=10:
-jni/strings.lsrk	46	1	n>dst.len	true	refused	2	if n>dst.len: return 0
-jni/strings.lsrk	46	1	n>dst.len	false	refused	2	if n>dst.len: return 0
-jni/strings.lsrk	46	1	>	>=	refused	3	if n>dst.len: return 0
+jni/strings.lsrk	23	1	c==0	true	refused	1	if c==0: dst[n]=32
+jni/strings.lsrk	23	1	==	!=	refused	0	if c==0: dst[n]=32
+jni/strings.lsrk	23	1	c==0	false	refused	1	if c==0: dst[n]=32
+jni/strings.lsrk	24	1	c<128	true	refused	1	else if c<128: dst[n]=as_u8(c)
+jni/strings.lsrk	24	1	c<128	false	refused	1	else if c<128: dst[n]=as_u8(c)
+jni/strings.lsrk	24	1	<	<=	refused	1	else if c<128: dst[n]=as_u8(c)
+jni/strings.lsrk	26	1	<	<=	refused	1	else if c<65536:
+jni/strings.lsrk	26	1	c<65536	false	refused	1	else if c<65536:
+jni/strings.lsrk	26	1	c<65536	true	refused	1	else if c<65536:
+jni/strings.lsrk	27	1	<	<=	refused	1	if dst.len-n<2: return -2
+jni/strings.lsrk	27	1	dst.len-n<2	true	refused	1	if dst.len-n<2: return -2
+jni/strings.lsrk	27	1	dst.len-n<2	false	refused	1	if dst.len-n<2: return -2
+jni/strings.lsrk	27	2	-	+	refused	1	if dst.len-n<2: return -2
+jni/strings.lsrk	31	1	<	<=	refused	1	if dst.len-n<4: return -2
+jni/strings.lsrk	31	1	dst.len-n<4	false	refused	1	if dst.len-n<4: return -2
+jni/strings.lsrk	31	1	dst.len-n<4	true	refused	1	if dst.len-n<4: return -2
+jni/strings.lsrk	34	2	&	|	refused	1	ah_vm_pair(edit dst:,i:n+2,v:56320+(body&1023))
+jni/strings.lsrk	43	1	x>=10	false	refused	1	while x>=10:
+jni/strings.lsrk	43	1	>=	>	refused	1	while x>=10:
+jni/strings.lsrk	46	1	n>dst.len	true	refused	1	if n>dst.len: return 0
+jni/strings.lsrk	46	1	n>dst.len	false	refused	1	if n>dst.len: return 0
+jni/strings.lsrk	46	1	>	>=	refused	1	if n>dst.len: return 0
 jni/strings.lsrk	48	1	<	<=	refused	0	for i in 0..<n:
-jni/strings.lsrk	49	2	-	+	refused	2	dst[n-i-1]=48+as_u8(x%10)
+jni/strings.lsrk	49	2	-	+	refused	1	dst[n-i-1]=48+as_u8(x%10)

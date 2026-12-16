@@ -30,8 +30,8 @@ entire returned message size before exposing bytes. A short destination
 is scratch. The Rust API erases the origin of a boxed Starts. A channel receiving
 that value registers it as a supplied factory, including when the engine
 produced the executable. A failed build supplies only a diagnostic.
-The adapter retains its backing allocation at the high water
-mark. The extra BTreeMap exists only under cfg(test) to support the
+The host retains the high-water allocation until retire, then releases
+the reply vector and shrinks the loan to K's reset header. The extra BTreeMap exists only under cfg(test) to support the
 unmodified seeded scan in Work::lookup.
 
 ## Reproduction
@@ -61,7 +61,7 @@ downloads are attempted. Only unfiltered parent test binaries receive
   counts or child summaries, missing results, build errors or a changed
   public trace. The integrated flag also requires both suites to pass.
 - `./check.sh pipe` repeats the supplemental isolated comparison using the
-  debug serde and serde_json artifacts from the session build. It uses
+  debug serde and serde_json artifacts reported by Cargo. It uses
   projected engine values. `./check.sh pipe-opt` adds optimization to
   both Rust projections and retains debug assertions and overflow checks.
   See oracle/pipe-shared.txt and oracle/pipe-shared-opt.txt.
@@ -69,20 +69,32 @@ downloads are attempted. Only unfiltered parent test binaries receive
 
 ## Mutation inputs
 
-The startup sample and the directed batch have a receipt in
-oracle/km/startup.inputs.json. Each replay verifies the pin, joined
-providers, vendor bytes, test generators, vectors and raw sweep.
-A change to the directed faults or their generator reruns the batch.
-A stale startup sample fails the check. Set SES_STARTUP to the absolute
-path of ../types.lsrk and TMPDIR to private scratch. To measure startup
-use `kmutate startup.lsrk --root . --max 40 --jobs 2 --run 'python3 oracle/mutate.py' --out OUTPUT.tsv`.
-Review all survivors before recording a new sample.
+Run `./check.sh refresh` to measure the directed batch without the
+receipt. Regular replay compares the compiler pin, generated program,
+shared providers, local and vendored sources, vectors and harness files
+against oracle/km/directed.inputs.json. A miss runs the batch again.
+`python3 oracle/receipt_test.py` checks invalidation after refresh.
+Stale sample receipts are listed as historical and contribute no counts.
+
+To sweep the channel set SES_STARTUP to the absolute path of ../types.lsrk
+and TMPDIR to private scratch. Set LASER and LASER_CACHE_DIR as for the
+portable replay. Run the following from this directory.
+
+```sh
+kmutate channel.lsrk --root . --max 40 --jobs 2 \
+  --fast 'python3 oracle/channel_mutate.py' \
+  --run 'python3 oracle/mutate.py' --out "$TMPDIR/channel.tsv"
+```
+
+Check the survivors against mutation-survivors.tsv. Record the reviewed
+sample and its sweep.sample_inputs hashes together. The exact audit
+controls are described in [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
 ## Size
 
 The four implementation files total 607 lines, excluding the unchanged
-base text provider. Scaffolding includes 711 lines of Rust oracle code,
-770 of Rust adapter code, 309 of Python harness code, 536 of Python
-adapter and probe code, 448 of K test helpers and 15 of JavaScript.
+base text provider. Scaffolding includes 746 lines of Rust oracle code,
+770 of Rust adapter code, 399 of Python harness code, 594 of Python
+adapter and probe code, 496 of K test helpers and 15 of JavaScript.
 Generated ABI bindings, frozen data, scripts and scaffolding earn no
 ported lines.

@@ -624,3 +624,18 @@ own read result per mesh and cluster ordinals for an XZ window.
 | `p3_cluster_visit(edit ids, grid, id, intersects)` | Preserve repeated in-range intersections. Return 0 skipped, 1 appended, 2 refused. |
 | `p3_names_append(edit names, ordinals, exposed)` | Append seven rigid feature ordinals and a seven-bit exposure mask together. Restore the old length on refusal. |
 | `p3_feature_name(names, raw)` | Return the ordinal at the live raw feature index across triangle rows. |
+
+## Retained children in the Broad projection
+
+P3ResidentFamilies in broad/families.lsrk uses the shared
+P3ChildLink. The portable implementations in broad/children.lsrk
+use a caller-owned arena of P3ChildPage. A consumer can also borrow
+a result from a single host call without keeping the session open
+across an edit. The destination belongs to the caller.
+
+| Session method | Result and caller obligation |
+|---|---|
+| `change(root, child, add)` | Use distinct admitted indices. Zero means success, including removal of an absent link. One means the child already has a parent. Two means invalid indices or failed growth. A refusal leaves the family unchanged. |
+| `count(root)` | Number of direct children, excluding the root. An absent list returns zero. |
+| `collect(root, dst)` | Copy the children in installation order. A short destination returns u32::MAX before writing. |
+| `find(start)` | Inclusive search for the next nonempty root. At exhaustion the result is u32::MAX. |

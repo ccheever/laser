@@ -28,15 +28,25 @@ Generated reports and vector captures go to
 is a copy of the successful run. No mode rewrites the source checkout.
 
 The bench command prints raw paired samples. The scale command adds
-descending map inserts and export generation at the audit sizes. The optional long audit
-repeats the [mutation plan](oracle/mutation-plan.tsv) using kmutate on
-fresh copies. The normal check validates each archived edit against its
-source line and checks the [per-file key](oracle/mutation-pins.tsv)
-over the source, compiler pin, report, test driver, fixtures, vectors and
-every vendor file. The [input manifest](oracle/mutation-inputs.json)
-separates historical hashes from the current checkout. Only entries in
-`matching_inputs` match the running compiler and inputs. The normal
-check also executes targeted faults and bypasses.
+descending map inserts and export generation at the audit sizes.
+The normal check validates every archived edit against its source line
+and verifies the [per-file key](oracle/mutation-pins.tsv) over the
+source, compiler pin, report, replay scripts, fixtures, vectors and
+every vendor file. It rejects a foreign compiler even if that compiler
+produced an otherwise consistent key. The [input manifest](oracle/mutation-inputs.json)
+contains the exact inputs required by this checkout.
+
+The audit mode checks the [mutation plan](oracle/mutation-plan.tsv)
+with the same keys. It reuses valid reports. To update invalidated
+reports, run `./oracle/mutate.sh`, inspect the TSVs under
+`$CARGO_TARGET_DIR/aim/mutations`, then run
+`python3 oracle/mutation_inputs.py publish` and `./check.sh audit`.
+Only the explicit publish command writes reports into the source tree.
+Each invalidated file gets at most 40 faults and two workers. The first
+stage replays focused K fixtures in Wasm. Survivors run the complete
+fixed replay or the native owner and constrained arena checks. The
+ordinary full comparison still runs the targeted faults and bypasses.
+
 The driver uses Python 3, Node, rustc, Cargo and the pinned Laser tools.
 The native library and Wasm inputs are identical on both host platforms.
 
@@ -82,7 +92,7 @@ Rows with several suffixes identify every member of that family.
 | exact_images_sizes, exact_images_snapshot_source | size_start, size_range, size_source, size_result and source_slot validate and dispatch sizes. Rust lends the source row until apply. |
 | exact_images_run, run_shown, drain_input, exact_images_wake, deliver_alert | run_step, query_posted, ignore and flush order front, parked and later work. Drain before wake or live alert. |
 | scroll (scrolled) | scroll_step validates before draining, preserves dropped observations |
-| exact_images_shown_identity, exact_images_press, exact_images_text, exact_images_native | input_step, capture, identity, live, read, post, reserve and transfer. Rust stores the shown credential and event objects. |
+| exact_images_shown_identity, exact_images_press, exact_images_text, exact_images_native | input_step, capture, identity, live, read, post, reserve and transfer. Rust converts typed effects and holds the private credential stamp. |
 | exact_images_clock_shown_submit, exact_images_clock_shown_text_with_capture, exact_images_clock_shown_field_edit_queued | field_step, submit, secure, field_search and edit_queued preserve receiver checks, privacy and node generation |
 | snapshot::{Held, ExactPixelRect}, revision, observation | shared Apple consumer instantiated by exports. Snapshot owns applied scene, revision owns borrowed arrays. |
 
@@ -96,7 +106,7 @@ selects `exact_images_` at link time for these unsafe exports. The safe
 | snapshot_grid_update, snapshot_pixel_rect, snapshot_header, snapshot_node, snapshot_parent, snapshot_font, snapshot_text, snapshot_name, snapshot_role, snapshot_inert, snapshot_accepts_target | Rust snapshot grid, rows and target |
 | snapshot_order, snapshot_has_modal, snapshot_scroll_extent, snapshot_entries, snapshot_all, snapshot_place, snapshot_children, snapshot_row, snapshot_node_table_mask, snapshot_side_text, snapshot_visit_reorders, snapshot_title | Rust snapshot traversal and row views. K reorder selects reorder geometry. |
 | snapshot_observe | Rust observation validation |
-| revision_wrong_base, revision_fixture, revision_header, revision_rows, revision_release | Rust revision fixtures and reads. apple_revision_release checks release. |
+| revision_wrong_base, revision_fixture, revision_header, revision_rows, revision_release | Rust supplies fixtures and lends the typed catalogue. apple_revision_header, apple_revision_rows and apple_revision_loan select reads. apple_revision_release checks release. |
 
 Expected refusals return status and progress. A trap discards unpublished
 work with charge unknown. The host must supply live exclusive handles,
@@ -122,7 +132,10 @@ its used length has retired. If either native borrow exceeds i32::MAX
 elements or either arena lacks u32 address space, K selects successive
 parts held in additional K owners. Rust retains their opaque handles,
 the unexported ReplyStamp values,
-the captured session, its loader and events parked inside the engine. The Rust producer accepts typed
+the captured session and its loader. A second K queue holds engine
+events during a captured callback. The host consumes the engine input
+vector before dispatch and creates the return vector after it. K keeps
+the earlier payloads ahead of new arrivals. The Rust producer accepts typed
 tables and creates revisions. Rust still constructs the side tables,
 calls the registry, invokes callbacks and maps raw pointers into borrows.
 The adapter assembles the mixed implementation in temporary storage.
@@ -141,7 +154,10 @@ projection remain partial.
 
 The harness and adapter under oracle/ are excluded from coverage. The
 float check compares each projected node against stock Rust, including
-all four field bit patterns or the complete rejection text. It also
+all four field bit patterns or the complete rejection text. Nonfinite
+coordinates including all NaN classes are refused by the stock projection.
+The checks compare that refusal. No computed NaN is returned. Opaque
+event bytes are compared exactly. It also
 tests numerical equality and finiteness on all the scroll parameters.
 Use `./check.sh floats` for a reduced projection run, `./check.sh owner`
 for the native methods and `./check.sh paired` for the reports fixture.
@@ -169,6 +185,6 @@ mixed caller to reject the reply. A panic hook records invalid replies
 before an extern C abort. No ordinary answer may panic. The normal full
 run performs these checks before tracing the unchanged test suites.
 
-`./check.sh entry` compares the same 123 observations again with a
+`./check.sh entry` compares the same 125 observations again with a
 three-element limit on each native queue transfer. This exercises splits
 inside text and nested layers without a multi-gigabyte fixture.

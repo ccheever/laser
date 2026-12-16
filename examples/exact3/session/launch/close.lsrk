@@ -103,3 +103,12 @@ pub fn ses_after_close(run_ok, closed_ok, checked: bool, left: SesLaunchEnd, why
 		p=ses_launch_write(edit dst:,pos:p,text:b": What the writer answered as saved stays saved; the next launch recovers the store.")
 	result.size=p
 	return result
+
+// Copy one bounded loan into the diagnostic hole. Validate the logical
+// extent before writing so a short or stale loan leaves the field intact.
+@export_abi
+pub fn ses_launch_piece(offset, total: u64, src: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if offset>total or as_u64(src.len)>total-offset or dst.len!=src.len: return false
+	for i in 0..<src.len: dst[i]=src[i]
+	return true

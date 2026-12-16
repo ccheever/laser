@@ -102,7 +102,19 @@ def declarations(root, rust, game):
             assert ('altered ' in trial.stdout)==(mode in ('alter','discard')),trial.stdout
             assert ('1 passed' in trial.stdout and trial.returncode==0) if mode in ('normal','discard') else (
                 '1 failed' in trial.stdout and 'assertion' in trial.stdout and trial.returncode),trial.stdout
-    return dict(pairs=8,metadata=12,skip_refused=2,alteration_refused=2,discard_refused=2)
+    for mode in ('normal','skip','alter','discard'):
+        trial = subprocess.run([command,'--nocapture','--exact','schema_projection::retained_paths'],
+            env=dict(env,CAPTURE_CONTROL=mode,PROJECTION_CONTROL='normal'),
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        (source/('capture-'+mode+'.log')).write_text(trial.stdout)
+        assert ('altered capture' in trial.stdout)==(mode in ('alter','discard')),trial.stdout
+        if mode in ('normal','discard'):
+            assert trial.returncode==0 and '1 passed' in trial.stdout,trial.stdout
+            captures=trial.stdout.count('verified capture')
+            assert captures==4
+        else:
+            assert trial.returncode and 'assertion' in trial.stdout and '1 failed' in trial.stdout,trial.stdout
+    return dict(pairs=8,metadata=12,captures=captures,skip_refused=3,alteration_refused=3,discard_refused=3)
 
 
 def paired(root):
@@ -142,3 +154,20 @@ def catalog(root, rust, game):
         else:
             assert run.returncode and 'assertion' in run.stdout,run.stdout
     return dict(table=counts[0],blob=counts[1],seen=counts[2],altered_refused=2)
+
+
+def paged(root, rust, game):
+    work = Path.cwd()
+    subprocess.run([sys.executable, root.parent/'oracle/base/pagehash_fixture.py'], check=True)
+    (work/'paged.rs').write_bytes((root/'oracle/adapter/paged.rs').read_bytes())
+    env = dict(os.environ, CARGO_PKG_NAME='exact-game-core', SCHEMA_ABI=str(work/'abi/schema.rs'))
+    command = work/'paged'
+    subprocess.run([*rust, '-O', '-Lnative='+str(work), '-lstatic=schema',
+                    work/'paged.rs', '-o', command], cwd=game, env=env, check=True)
+    counts = json.loads(subprocess.check_output([command],text=True))
+    assert len(counts)==4 and min(counts)>0
+    for mode in ('skip','alter'):
+        trial = subprocess.run([command,mode],capture_output=True,text=True)
+        Path('paged-'+mode+'.log').write_text(trial.stderr)
+        assert trial.returncode and 'body 1 pass 0' in trial.stderr
+    return dict(zip(('map','vector','scalar','nested'), counts), skip_refused=True, alteration_refused=True)

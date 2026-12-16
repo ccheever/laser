@@ -16,11 +16,21 @@ def stage(unit,source):
             (unit.parent/name).write_bytes(publisher.read_bytes())
     unit.write_text(source)
 
-def ir_hashes(folder):
-    # Multi-module JSON gives the aggregate Lean totals. Each ABI header
-    # identifies the corresponding module's complete IR digest.
-    names=['records.lsrk',*modules()]
-    return {name:re.search(r'lsri_hash=([0-9a-f]{64})', (folder/Path(name).with_suffix('.h')).read_text())[1] for name in names}
+def build_hashes(folder):
+    # lsri_hash in the ABI header can survive changes to function bodies.
+    # Hash each emitted C translation unit too, omitting only the command
+    # comment, whose absolute input path varies across checkouts.
+    headers={}
+    bodies={}
+    for name in ['records.lsrk',*modules()]:
+        header=(folder/Path(name).with_suffix('.h')).read_text()
+        headers[name]=re.search(r'lsri_hash=([0-9a-f]{64})',header)[1]
+        source=(folder/Path(name).with_suffix('.c')).read_bytes()
+        code,n=re.subn(rb'^\* command: laser build [^\n]*\n',b'',source,count=1,flags=re.M)
+        assert n==1,name
+        bodies[name]=hashlib.sha256(code).hexdigest()
+    return dict(header_lsri=headers,generated_c_sha256=bodies,
+                archive_sha256=hashlib.sha256((folder.parent/'librecords.a').read_bytes()).hexdigest())
 
 
 def join(files, integrated=False):

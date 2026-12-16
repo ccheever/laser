@@ -12,6 +12,9 @@ sed -n '11,30p;57,66p;78,87p;99,110p' "$RUST_TREE/game/durable/src/lib.rs" >"$ds
 cat "$common/adapter/slices.rs" "$S/backing.rs" "$dir/oracle/adapter/lib.rs" >>"$dst/lib.rs"
 clang -std=c11 -O3 -ffp-contract=off -Igdur "$dir/oracle/adapter/table.c" libgdur.a -o gdur-table
 ./gdur-table > "$dst/refusal.rs"
+clang -std=c11 -O3 -Igdur "$dir/oracle/adapter/edge.c" libgdur.a -o gdur-edge
+./gdur-edge
+echo "gdur inspect terminal u32 cursor passed"
 cd "$root/game"
 python3 "$dir/oracle/adapter/isolate.py"
 source "$common/adapter/trace.sh" "$root/game/durable"

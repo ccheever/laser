@@ -1,0 +1,128 @@
+from "source_pieces.lsrk" import TeSourcePiece, TeInsertion, te_source_piece, te_source_split
+from "shared.lsrk" import TeAtomicCell
+from "item_rows.lsrk" import te_atomic_add
+
+// EmptyInline is synthesized by Items on every pass through the edges.
+// Status 1 and 2 distinguish the original constructor's two panics.
+fn te_edit_collect(edit rows: Arena[TeSourcePiece], text, flat: Slice[u8], a,b: u64, style,kind,payload: u32) -> u32:
+	if kind==3: return 0
+	if a>b or not te_edit_edge(text:, pos: a) or not te_edit_edge(text:, pos: b): return 1
+	let start=as_u32(a)
+	let end=as_u32(b)
+	if kind>8: return 3
+	var tag=kind
+	if kind!=1 and kind!=2 and kind!=4:
+		if end-start==flat.len and text.eq_at(start,flat): tag=0
+		else if kind==0: return 2
+	if not te_source_piece(edit rows:, start:, end:, style:, kind: tag, payload:): return 3
+	return 0
+
+fn te_edit_clear(edit rows: Arena[TeSourcePiece]) -> bool:
+	facets no_gc, fuel
+	while rows.len>0:
+		rows.pop()
+	return true
+
+// A failed allocation only dirties scratch. The owner clears that arena
+// on retry and never selects it for publication on failure.
+fn te_edit_splice(rows: Arena[TeSourcePiece], edit dst: Arena[TeSourcePiece], start, stop, length: u32) -> bool:
+	facets no_gc, fuel
+	if start>stop or length>0xffffffff-start: return false
+	if not te_edit_clear(edit rows: dst): return false
+	let n=rows.len
+	let finish=start+length
+	var run=TeInsertion(first: n, cut: n, end: n, style: 0)
+	if start==stop: run=te_source_split(rows:, byte: start)
+	var state: FixedArray[u64,3]=fixed_new()
+	for side in 0..<2:
+		for i in 0..<n:
+			let p=rows.at(i)
+			if p.end>stop and p.end-stop>0xffffffff-finish: return false
+			var split: u32=0
+			if run.first<=i and i<run.end:
+				if i<run.cut: split=1
+				else: split=2
+			if te_edit_piece_part(a: as_u64(p.start), b: as_u64(p.end), tag: as_u64(p.kind), style: as_u64(p.style), start: as_u64(start), stop: as_u64(stop), finish: as_u64(finish), side:, split:, edit state: state.as_mut_slice()):
+				if not te_source_piece(edit rows: dst, start: as_u32(state[0]), end: as_u32(state[1]), style: p.style, kind: p.kind, payload: p.payload): return false
+		if side==0 and length!=0:
+			var style=as_u32(state[2])
+			if run.first<n: style=run.style
+			if not te_source_piece(edit rows: dst, start:, end: finish, style:, kind: 0, payload: 0): return false
+	return true
+
+// The result is a cursor after the returned call. Zero closes the stream.
+fn te_edit_window(rows: Arena[TeSourcePiece], index,start,end,size: u32, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if start>end or end>size or index>rows.len or dst.len<5: return -1
+	var pair: FixedArray[u64,2]=fixed_new()
+	let n=rows.len
+	for i in index..<n:
+		let p=rows.at(i)
+		let code=te_clip_piece(a: as_u64(p.start), b: as_u64(p.end), tag: as_u64(p.kind), start: as_u64(start), end: as_u64(end), size: as_u64(size), edit pair: pair.as_mut_slice())
+		if code<0: return -1
+		if code==1:
+			dst[0]=as_u32(pair[0])
+			dst[1]=as_u32(pair[1])
+			dst[2]=p.style
+			dst[3]=p.kind
+			dst[4]=p.payload
+			return as_i64(i)+1
+	return 0
+
+record TeEditBox:
+	node: u32
+	generation: u32
+	padding: u32
+	border: u32
+	margin: u32
+	align: u32
+	paint: u32
+	bits: u32
+
+fn te_edit_item(edit rows: Arena[TeSourcePiece], edit boxes: Arena[TeEditBox], edit cells: Arena[TeAtomicCell], text, flat: Slice[u8], a,b: u64, style,kind: u32, fields: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if fields.len!=8: return 3
+	var payload: u32=0
+	if kind==1 or kind==2:
+		payload=boxes.len
+		if not boxes.push(TeEditBox(node: fields[0], generation: fields[1], padding: fields[2], border: fields[3], margin: fields[4], align: fields[5], paint: fields[6], bits: fields[7])): return 3
+	if kind==4:
+		payload=cells.len
+		let cell=TeAtomicCell(node_index: fields[0], node_generation: fields[1], width: as_i32(fields[2]), height: as_i32(fields[3]), baseline: as_i32(fields[4]), vertical_align: fields[5], out_of_flow: as_u8(fields[6]))
+		if not te_atomic_add(edit cells:, cell:): return 3
+	if kind==8: payload=fields[0]
+	let code=te_edit_collect(edit rows:, text:, flat:, a:, b:, style:, kind:, payload:)
+	if code!=0:
+		if kind==1 or kind==2: boxes.pop()
+		if kind==4: cells.pop()
+	return code
+
+fn te_edit_project(rows: Arena[TeSourcePiece], boxes: Arena[TeEditBox], cells: Arena[TeAtomicCell], index,start,end,size: u32, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if dst.len!=13: return -1
+	let next=te_edit_window(rows:, index:, start:, end:, size:, edit dst:)
+	if next<=0: return next
+	let payload=dst[4]
+	if dst[3]==1 or dst[3]==2:
+		if payload>=boxes.len: return -1
+		let box=boxes.at(payload)
+		dst[5]=box.node
+		dst[6]=box.generation
+		dst[7]=box.padding
+		dst[8]=box.border
+		dst[9]=box.margin
+		dst[10]=box.align
+		dst[11]=box.paint
+		dst[12]=box.bits
+	if dst[3]==4:
+		if payload>=cells.len: return -1
+		let atom=cells.at(payload)
+		dst[5]=atom.node_index
+		dst[6]=atom.node_generation
+		dst[7]=as_u32(atom.width)
+		dst[8]=as_u32(atom.height)
+		dst[9]=as_u32(atom.baseline)
+		dst[10]=atom.vertical_align
+		dst[11]=as_u32(atom.out_of_flow)
+	if dst[3]==8: dst[5]=payload
+	return next

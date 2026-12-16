@@ -867,3 +867,126 @@ longer in each pair. Times below are seconds for the three runs.
 | 140338 | 10.328 | 13.492 |
 | 152324 | 7.335 | 11.134 |
 | 177602 | 11.202 | 18.799 |
+
+## Fourth review on 3214567e
+
+The independent rerun at 31a620780c confirmed the previous scalar row
+on native macOS arm64, with 2,601 replays passing on all three arms
+and wasm. I promoted that file to partial at rung 2. Persistent
+solver storage stays in Rust. This leaves 15 partial implementation
+files at rung 2, 31 replayed tests at rung 1 and 36 entries at rung 0.
+The following additions ran on Linux x86-64 after that review.
+
+### Segment cover and clearance search
+
+The first lower projection can be unordered even when the opposite
+one is negative. A direct call with x and radius both positive
+infinity showed that the old early return inverted the wrong
+predicate. This is a helper input, outside the finite shape contract.
+The inclusive tests now reject unordered projections in either
+position. The original zero endpoint case is a separate check gap
+on ordinary finite inputs. See [R4-1](AUDIT-RESPONSE.md).
+
+In the CCD clearance search, Hull::separating_axis used to loop in
+Rust and call K to find support points and the nearest edge points.
+K now owns both loops, the initial candidate, sign, normalization,
+projection, and strict improvement rule. It walks the first hull and
+then the second. The axis with the largest gap wins. On a tie the
+previous direction survives. The new trace expects a direct search
+call and the nested support and closest calls in the same case.
+Twenty traced cases reached the search and three reached cover.
+The Rust caller still owns the vertex tables and the binary64
+support-plane calculation for a sampled body.
+
+### Tests and fault controls
+
+Both Lean targets approved 1,051 sites with 458 residual checks. The
+native differential matched 2,844 Rust vectors, 15 alternate zero
+fixtures, 30 ABI boundary cases and 64,718 generated inputs. Three
+K builds and wasm each passed 2,859 replays. The optimized minimum
+and maximum probe matched all eight results. Platform log2f differed
+from libm by one ulp on five of 262 inputs. The Rust-free source
+build produced identical modules, joined K and C and Rust bindings.
+
+All 180 named faults, 82 missing ABI calls and 82 substitutions
+of a recorded Rust answer were rejected. The latter are negative
+Rust tests and the test process deliberately returns 101. The driver
+requires every expected test name and the changed-answer assertion
+for each failure. Both independently compiled variants call K. The
+ordinary variant must pass first. The [runtime trace](oracle/calls.jsonl)
+and installed module checks separately cover the actual scratch
+adapter. Reverting bounce_point_2d in a copy failed the module check.
+
+The old quick audit passed m3 on 2,631 inputs. After the changes
+the quick audit passed 2,889 inputs on unmodified K. Reintroducing
+each reviewer mutation separately produced the following counts.
+
+| Change | m1 | m2 | m3 | m4 | m5 | m6 | m7 | D | n2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Differences | 1 | 2 | 18 | 247 | 43 | 1 | 25 | 2 | 8 |
+
+The old samples lacked input identities. I ran all 24 files again
+on the current pin. Fast comparison selects the operations reaching
+each file and joins their K dependencies. It stops on the first
+difference. Every survivor then runs the full native comparison.
+The total was 179 refused and three equivalent out of 182. I used
+one job for hull and two for the remaining files. The new manifest
+also covers source files that contain no mutation candidates.
+No timed-out result can be reused.
+
+### Allocation and timing
+
+The initial allocation probe did no heap work because the ordinary
+inputs fit the 1,024-byte inline arenas. I added 300 unused bodies
+or identical sort keys per probe to cross that threshold. The
+instrumented copy of the emitted runtime acquired 320 blocks in
+256 calls. It had two simultaneously live blocks at peak and zero
+outstanding after each group. This measures native K scratch only.
+
+The medians over nine runs of 200,000 topology validations were
+6.442 ms Rust, 7.643 ms K and 6.473 ms Rust repeat. Combined peak
+RSS was 12,256 KiB. The bare ignored unit runs took 539.27 seconds
+stock and 580.52 seconds adapted. These measurements include shared
+host contention and adapter copies.
+
+### Final comparison
+
+I ran the full check in stages on Linux. The reference and latest
+Cargo targets were separate. I used differential, audit, the mutation
+driver, trace, the three intermediate adapters, extra, bench and report.
+I also ran the standalone build without a Rust tree and repro/run.py.
+The five dependency tests passed and the three diagnostics reproduced.
+A fresh scratch directory restored all 24 sample records from the new
+evidence after validating their hashes.
+
+All 16 paired groups matched test names, results and assertion text.
+The combined report exited 0 for parity. Rung 3 remains false. Both
+default planar runs had 305 passes, one earlier_rows failure and 119
+ignored tests. Wharf passed 20 tests on each side. Both isolated
+contact runs had 45 passes and the ignored clamp control failure.
+Admission had 50 passes, the same saved flags failure and one ignored
+test. The bare ignored unit runs had 91 passes and seven failures.
+Six were generators without SWEEP_CASES. All 66 configured invocations
+passed and all 40 captured files agreed. The two ignored drawn controls
+for warm-start energy and the chain-end crossing still failed on both
+sides. All nine release tests and three profile tests passed per build.
+
+Wide adjudication matched the record on 200,000 in-domain and 20,000
+outside-domain scenes per build. Both reported 793 in-domain findings,
+including seven slow scenes, and zero outside-domain findings. The
+reports were identical after removing elapsed times. I ran each slow
+seed in the two release binaries using DRAWN_SEED and
+`--ignored --exact drawn::one --show-output --test-threads=1`.
+All 14 replays passed. The output for each pair agreed after removing
+the three-run, judge and libtest timers. The following times are
+seconds for three runs.
+
+| Seed | Rust | Adapter |
+|---:|---:|---:|
+| 12048 | 11.610 | 12.934 |
+| 28465 | 7.389 | 7.451 |
+| 109678 | 10.807 | 11.083 |
+| 123643 | 10.138 | 13.497 |
+| 140338 | 9.358 | 12.116 |
+| 152324 | 7.916 | 8.331 |
+| 177602 | 12.568 | 13.627 |

@@ -37,7 +37,7 @@ def integration(root, work, flags, features, record, jvm=False):
     path = package / "src/fields.rs"
     original = path.read_text()
     assert original == (Path(os.environ["RUST_TREE"]) / "android/hybrid/src/fields.rs").read_text()
-    source = (root / "oracle/adapter/fields.rs").read_text()
+    source = (root / "lead/oracle/adapter/fields.rs").read_text()
     consts = re.findall(r"^const AH_(\w+): u32=(\d+)$",
                          (root / "lead/traits.lsrk").read_text(), re.M)
     assert len(consts)==original.count("pub const ")-original.count("pub const fn ")
@@ -45,8 +45,10 @@ def integration(root, work, flags, features, record, jvm=False):
     adapter = constants + source + declarations(original)
     for added in ("harvest.rs","compare.rs"):
         (package/"examples"/added).unlink(missing_ok=True)
-    env = dict(os.environ, RUSTFLAGS=flags, AH_ADAPTER=str(work), AH_ABI=str(work / "abi"), RUST_TEST_THREADS="2")
-    cargo = ["cargo","test","--offline","--locked","-p","exact-android",*features]
+    env = dict(os.environ, RUSTFLAGS=flags, AH_ADAPTER=str(work), AH_ABI=str(work / "abi"),
+               AH_OVERFLOW_CHECKS="true", RUST_TEST_THREADS="2")
+    cargo = ["cargo","test","--offline","--locked","-p","exact-android",*features,
+             "--config","profile.test.package.exact-android.overflow-checks=true"]
     cmd = [*cargo,"--no-fail-fast"]
     if not jvm:
         original_visit = navigation.check_visits(

@@ -1,0 +1,54 @@
+fn advance(states:&[u64],base:u64,ids:&[u64;6],mask:u64,save:bool){
+    let mut d=Queue{completed:base,..Default::default()};
+    let mut q=vec![7,base,states.len() as u64,0,0,0,0];
+    let mut slots=vec![];
+    for (i,&state) in states.iter().enumerate(){
+        let serial=base+1+i as u64;
+        let id=u64::MAX-i as u64;
+        let transfers=ids[2*i..2*i+((mask>>(2*i))%3) as usize].to_vec();
+        slots.extend_from_slice(&transfers);
+        let dedicated=(mask>>i)&1;
+        let pool=if dedicated==1 {id} else {1<<47};
+        q.extend([serial,id,serial,pool,dedicated,1,transfers.len() as u64,state,serial,i as u64,pool,dedicated,0]);
+        d.flight.push_back(Flight{serial,id:SubmissionId(id),transfers,timestamps:None});
+        d.cx.status.insert(serial,state);
+    }
+    q.extend(slots);
+    let answer=d.reap();
+    let mut out=q.clone();
+    out[1]=d.completed;
+    out[3]=d.cx.calls.get();
+    out[4]=answer.err().unwrap_or_default().as_raw() as u32 as u64;
+    out[5]=(states.len()-d.flight.len()) as u64;
+    out[6]=d.replies.len() as u64;
+    for i in 0..out[5] as usize{out[19+13*i]=1;}
+    for r in d.replies{
+        let ReplyBody::BufferReadback{id,..}=r.body else{unreachable!()};
+        out.extend([r.submission.0,id]);
+    }
+    if save{out.resize(64,0);}
+    q.resize(out.len(),0);
+    if save{compare!(gv_queue_advance,q,out,answer.is_err() as u32);}
+    else{
+        let mut a=q.clone();
+        let code=bridge::gv_queue_advance(&mut a).unwrap();
+        assert_eq!((code,a),(answer.is_err() as u32,out),"differential gv_queue_advance {q:?}");
+    }
+}
+#[test]
+fn ordered_loans(){
+    for st in [&[][..],&[1],&[1,0,1],&[2,1],&[1,1,1],&[1,4294967292,1],&[4294967295]]{
+        for mask in [0,5,41,26]{advance(st,1<<40,&[0,u64::MAX,7,7,1<<48,99],mask,true);}
+    }
+    if std::env::var_os("GV_CAPTURE").is_none(){return;}
+    let mut seed=1187u64;
+    let mut next=||{seed^=seed<<13;seed^=seed>>7;seed^=seed<<17;seed};
+    let mut count=0;
+    for _ in 0..GENERATED{
+        let states=[0,1,1,1,2,4294967295,4294967292];
+        let st:[u64;3]=std::array::from_fn(|_|states[next() as usize%states.len()]);
+        advance(&st[..next() as usize%4],next()>>1,&std::array::from_fn(|_|next()),next(),false);
+        count+=1;
+    }
+    println!("generated {count}");
+}

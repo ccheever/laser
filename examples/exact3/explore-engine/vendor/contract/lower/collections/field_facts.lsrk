@@ -1,0 +1,52 @@
+from "checked.lsrk" import ct_checked_create, ct_checked_seal, ct_checked_release
+from "checked_shapes.lsrk" import ct_shapes_create, ct_shape_declare, ct_shape_edit
+from "inferred.lsrk" import CtInferred, ct_ty_find
+from "facts.lsrk" import cl_facts_match, cl_facts_field
+
+// Recode only the six wire carriers supported by collection schemas.
+// The entity spelling belongs to the same type loan as the carrier.
+fn cl_col_carrier(ty: CtInferred) -> u32:
+  if ty.tag==4: return 1
+  if ty.tag==3: return 2
+  if ty.tag==5: return 3
+  if ty.tag==0: return 4
+  if ty.tag==1 and ty.first!=CL_NONE and ty.aux<=1: return 5+ty.aux
+  return 0
+
+// A loan has one authored file, one checked expansion and one type
+// table. Field order is the declaration order, independent of queries.
+// Each returned triple holds the operand, carrier and spelling handle.
+// Missing field returns zero. Invalid generation or capacity returns
+// CL_NONE. No caller reads a result plane until all queries succeeded.
+@export_abi
+pub fn cl_col_shape(generation, entity: u32, names, ids, types, queries: Slice[u32], edit fields, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if generation==0 or generation==CL_NONE or entity==CL_NONE: return CL_NONE
+  if names.len!=ids.len or names.len>fields.len/2 or queries.len>dst.len/3: return CL_NONE
+  if types.len<3 or types[0]!=generation: return CL_NONE
+  var file: FixedArray[u32,7]=fixed_new()
+  var shapes: FixedArray[u32,6]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation:, authored: 0, expanded: 0, types: 0): return CL_NONE
+  if not ct_shapes_create(file: file.as_slice(), edit shapes: shapes.as_mut_slice(), generation:): return CL_NONE
+  let shape=ct_shape_declare(file: file.as_slice(), edit shapes: shapes.as_mut_slice(), generation:, name: entity)
+  for i in 0..<names.len:
+    if not ct_shape_edit(file: file.as_slice(), edit shapes: shapes.as_mut_slice(), edit fields:, generation:, shape:, position: i, name: names[i], ty: ids[i]): return CL_NONE
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation:): return CL_NONE
+  if not cl_facts_match(file: file.as_slice(), generation:, syntax: 0, expanded: 0, types: 0): return CL_NONE
+  for i in 0..<queries.len:
+    let hit=cl_facts_field(file: file.as_slice(), shapes: shapes.as_slice(), fields:, types:, generation:, entity:, name: queries[i])
+    if hit==0xffffffffffffffff: return 0
+    if hit>=0xfffffffffffffffd: return CL_NONE
+    var ty=ct_ty_find(types:, generation:, ty: as_u32(hit&0xffffffff))
+    var prefix: u32=0
+    if ty.tag==7:
+      ty=ct_ty_find(types:, generation:, ty: ty.first)
+      if ty.status!=2: return CL_NONE
+      prefix=8
+    let at=i*3
+    dst[at]=as_u32(hit>>32)
+    dst[at+1]=prefix+cl_col_carrier(ty:)
+    dst[at+2]=CL_NONE
+    if ty.tag==1: dst[at+2]=ty.first
+  if not ct_checked_release(edit file: file.as_mut_slice(), generation:): return CL_NONE
+  return queries.len+1

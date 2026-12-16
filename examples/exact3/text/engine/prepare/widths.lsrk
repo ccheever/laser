@@ -1,0 +1,113 @@
+from "prepare.lsrk" import te_measure_cell
+from "prepared.lsrk" import te_trim_first, te_trim_last
+from "analysis.lsrk" import te_prepare_spaces
+
+// A row is a loan for one call. A suspended paragraph keeps only the
+// scan, including the uncommitted BreakSpaces item at a batch boundary.
+pub record TePrepareMeasure:
+	advance: f64
+	left: f64
+	right: f64
+	letter: f64
+	word: f64
+	cp: u32
+	style: u32
+	level: u32
+	trailing: u32
+	text: u8
+	preserve: u8
+	forced: u8
+	same_item: u8
+	empty: u8
+	bare: u8
+	source: u8
+	undecorated: u8
+	collapses: u8
+	place: u8
+
+pub record TePrepareOutput:
+	prefix: f64
+	edges: f64
+	removed: f64
+	first: u32
+	last: u32
+	begin: u32
+	limit: u32
+
+pub record TePrepareScan:
+	prefix: f64
+	edges: f64
+	removed: f64
+	count: u32
+	last: u32
+	first: u32
+	begin: u32
+	limit: u32
+	style: u32
+	level: u32
+	cp: u32
+	text: u8
+	complex: u8
+	trim_front: u8
+	trim_back: u8
+
+@export_abi
+pub fn te_prepare_forward(edit scan: TePrepareScan, rows: Slice[TePrepareMeasure], edit dst: Slice[TePrepareOutput], leading: bool) -> bool:
+	facets no_gc, fuel
+	if rows.len>dst.len or rows.len>0xffffffff-scan.count: return false
+	var v: FixedArray[f64,8]=fixed_new()
+	for j in 0..<rows.len:
+		let c=rows[j]
+		v[0]=c.advance
+		v[1]=c.left
+		v[2]=c.right
+		v[3]=c.letter
+		v[4]=c.word
+		v[5]=scan.prefix
+		v[6]=scan.edges
+		v[7]=scan.removed
+		let space=c.cp==32
+		if not te_measure_cell(edit row: v.as_mut_slice(), text: c.text!=0, space:, removed: space and c.trailing==0): return false
+		let i=scan.count
+		let end=i+1
+		let edge=c.left!=0.0 or c.right!=0.0
+		let first=te_trim_first(cp: c.cp, collapses: c.collapses!=0, place: c.place!=0, leading:, edges: edge, i: 0, next: 1)
+		let last=te_trim_last(cp: c.cp, trailing: c.trailing, forced: c.forced!=0, empty: c.empty!=0, bare: c.bare!=0, source: c.source!=0, undecorated: c.undecorated!=0, edges: edge, end:, previous: scan.last)
+		if first!=0: scan.trim_front=1
+		if last!=end: scan.trim_back=1
+		if c.text==0 or c.cp==173: scan.complex=1
+		let action=te_prepare_spaces(text: c.text!=0, preserve: c.preserve!=0, forced: c.forced!=0, adjacent: scan.limit!=0 and scan.limit==i, prev_text: scan.text!=0, same_style: scan.style==c.style, same_level: scan.level==c.level, prev_space: scan.cp==32, same_item: c.same_item!=0)
+		var begin: u32=0
+		var limit: u32=0
+		if action!=2:
+			begin=scan.begin
+			limit=scan.limit
+			scan.begin=i
+			scan.limit=0
+		if action!=0: scan.limit=end
+		dst[j]=TePrepareOutput(prefix: v[5], edges: v[6], removed: v[7], first:, last:, begin:, limit:)
+		scan.prefix=v[5]
+		scan.edges=v[6]
+		scan.removed=v[7]
+		scan.last=last
+		scan.first=end
+		scan.count=end
+		scan.style=c.style
+		scan.level=c.level
+		scan.text=c.text
+		scan.cp=c.cp
+	return true
+
+// The forward pass wrote a skip flag in each leading-trim slot.
+// Consume contiguous suffixes in reverse after the last forward batch.
+@export_abi
+pub fn te_prepare_backward(edit scan: TePrepareScan, edit flags: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if flags.len>scan.count: return false
+	var n=flags.len
+	while n>0:
+		n-=1
+		scan.count-=1
+		if flags[n]==0: scan.first=scan.count
+		flags[n]=scan.first
+	return true

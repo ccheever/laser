@@ -1,0 +1,155 @@
+pub fn test_web_split_scope() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,8]=fixed_new()
+	if web_split_scope(store: b"", rows: rows.as_slice().take(0))!=1: return false
+	if web_split_scope(store: b"", rows: rows.as_slice().take(7))!=-3: return false
+	rows[5]=2
+	rows[6]=17
+	if web_split_scope(store: b"$c", rows: rows.as_slice())!=0: return false
+	if web_split_scope(store: b"$v", rows: rows.as_slice())!=0: return false
+	if web_split_scope(store: b"$a", rows: rows.as_slice())!=1: return false
+	if web_split_scope(store: b"$", rows: rows.as_slice())!=-2: return false
+	rows[6]=16
+	if web_split_scope(store: b"$l", rows: rows.as_slice())!=0: return false
+	if web_split_scope(store: b"$C", rows: rows.as_slice())!=1: return false
+	rows[5]=13
+	if web_split_scope(store: b"regionLibrary", rows: rows.as_slice())!=0: return false
+	if web_split_scope(store: b"regionLibrarY", rows: rows.as_slice())!=1: return false
+	rows[6]=18
+	if web_split_scope(store: b"regionLibrary", rows: rows.as_slice())!=1: return false
+	rows[6]=15
+	return web_split_scope(store: b"regionLibrary", rows: rows.as_slice())==1
+
+pub fn test_web_split_bindings() -> u32:
+	facets fuel
+	var rows: FixedArray[u32,48]=fixed_new()
+	var order: FixedArray[u32,12]=fixed_new()
+	var names: FixedArray[u32,24]=fixed_new()
+	var stmts: FixedArray[u32,14]=fixed_new()
+	var refs: FixedArray[u32,18]=fixed_new()
+	var decl: FixedArray[u32,1]=fixed_new()
+	var symbols: FixedArray[u32,2]=fixed_new()
+	var extra: FixedArray[u32,1]=fixed_new()
+	var dispatch: FixedArray[u32,4]=fixed_new()
+	rows[1]=1
+	rows[2]=17
+	rows[4]=1
+	rows[5]=1
+	rows[6]=18
+	rows[9]=1
+	rows[10]=8
+	rows[11]=3
+	rows[12]=3
+	rows[13]=1
+	rows[14]=16
+	rows[15]=2
+	rows[16]=2
+	rows[17]=1
+	rows[18]=19
+	rows[20]=3
+	rows[21]=1
+	rows[22]=20
+	rows[24]=2
+	rows[25]=1
+	rows[26]=1
+	rows[27]=1
+	rows[29]=1
+	rows[31]=6
+	rows[32]=3
+	rows[33]=1
+	rows[37]=1
+	rows[39]=4
+	rows[40]=1
+	rows[41]=1
+	rows[42]=2
+	rows[43]=3
+	rows[44]=1
+	rows[45]=1
+	rows[47]=3
+	stmts[1]=2
+	stmts[7]=3
+	stmts[8]=6
+	// Shorten each destination independently. Keep the same scratch
+	// arrays across retries to exercise partially initialized storage.
+	for fault in 0..<17:
+		var r: u32=48
+		var o: u32=12
+		var k: u32=24
+		var t: u32=14
+		var u: u32=18
+		var d: u32=1
+		var m: u32=2
+		var x: u32=1
+		var c: u32=4
+		let pool=b"zaabxx\xff"
+		rows[12]=3
+		var expected: i64=-1
+		rows[2]=17
+		stmts[7]=3
+		if fault==0:
+			r=47
+			expected=-3
+		if fault==1: o=11
+		if fault==2: k=23
+		if fault==3:
+			t=13
+			expected=-3
+		if fault==4: u=17
+		if fault==5: d=0
+		if fault==6: m=1
+		if fault==7: x=0
+		if fault==8:
+			c=3
+			expected=-3
+		if fault==9: c=0
+		if fault==10:
+			rows[12]=7
+			expected=-2
+		if fault==11:
+			rows[12]=6
+			expected=-2
+		if fault==12:
+			rows[2]=21
+			expected=-3
+		if fault==13:
+			stmts[7]=1
+			expected=-3
+		if fault==14:
+			stmts[7]=6
+			expected=-3
+		if fault==15:
+			r=0
+			t=0
+			expected=1
+		if fault==16: expected=4
+		if web_split_bindings(store: pool, rows: rows.as_slice().take(r), edit order: order.as_mut_slice().take_mut(o), edit names: names.as_mut_slice().take_mut(k), edit stmts: stmts.as_mut_slice().take_mut(t), edit refs: refs.as_mut_slice().take_mut(u), edit decl: decl.as_mut_slice().take_mut(d), edit symbols: symbols.as_mut_slice().take_mut(m), edit extra: extra.as_mut_slice().take_mut(x), edit dispatch: dispatch.as_mut_slice().take_mut(c))!=expected: return fault+1
+	if names[0]!=1 or names[1]!=1 or names[2]!=3 or names[3]!=1 or names[4]!=0 or names[5]!=1: return 30
+	if refs[0]!=0 or refs[1]!=1 or refs[2]!=0 or refs[3]!=1 or refs[4]!=0 or refs[5]!=1 or refs[6]!=3 or refs[7]!=0 or refs[8]!=0 or refs[9]!=3 or refs[10]!=0 or refs[11]!=2 or refs[12]!=3 or refs[13]!=2 or refs[14]!=8 or refs[15]!=4 or refs[16]!=2 or refs[17]!=0: return 31
+	if decl[0]!=0: return 32
+	if symbols[0]!=2 or symbols[1]!=1: return 33
+	if extra[0]!=0: return 34
+	if dispatch[0]!=0 or dispatch[1]!=0 or dispatch[2]!=1 or dispatch[3]!=0: return 35
+	if stmts[0]!=0 or stmts[1]!=2 or stmts[2]!=0 or stmts[3]!=0 or stmts[4]!=0 or stmts[5]!=0 or stmts[6]!=2 or stmts[7]!=3 or stmts[8]!=6 or stmts[9]!=0 or stmts[10]!=0 or stmts[11]!=0 or stmts[12]!=2 or stmts[13]!=6: return 36
+	return 0
+
+pub fn test_web_split_global_site() -> bool:
+	facets fuel
+	var raw: FixedArray[u32,4]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var names: FixedArray[u32,2]=fixed_new()
+	var stmt: FixedArray[u32,7]=fixed_new()
+	var refs: FixedArray[u32,3]=fixed_new()
+	var decl: FixedArray[u32,1]=fixed_new()
+	var symbols: FixedArray[u32,1]=fixed_new()
+	var extra: FixedArray[u32,1]=fixed_new()
+	var dispatch: FixedArray[u32,4]=fixed_new()
+	raw[1]=1
+	stmt[1]=1
+	for flag in 15..<17:
+		raw[2]=flag
+		symbols[0]=7
+		if web_split_bindings(store: b"g", rows: raw.as_slice(), edit order: order.as_mut_slice(), edit names: names.as_mut_slice(), edit stmts: stmt.as_mut_slice(), edit refs: refs.as_mut_slice(), edit decl: decl.as_mut_slice(), edit symbols: symbols.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dispatch: dispatch.as_mut_slice())!=2: return false
+		if stmt[5]!=0 or stmt[6]!=1 or refs[2]!=flag: return false
+		if flag==15 and symbols[0]!=7: return false
+		if flag==16 and symbols[0]!=0: return false
+	return true

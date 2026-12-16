@@ -1,0 +1,61 @@
+pub fn test_lo_cli_catalog() -> bool:
+	var w: FixedArray[u64, 61]=fixed_new()
+	var ids: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u64, 15]=fixed_new()
+	w[0]=2
+	for j in 0..<2:
+		let at=5+28*j
+		for i in 0..<12:
+			w[at+i]=LO_CLI_EMPTY
+		w[at]=lo_cli_span(at: j,size: 1)
+		w[at+2]=0x200000002
+		w[at+16]=LO_CLI_EMPTY
+		w[at+26]=as_u64(j+1)
+	w[6]=0x400000001
+	w[36]=0x500000000
+	let text=b"abgof"
+	ids[0]=0x100000001
+	ids[1]=1
+	for i in 0..<7:
+		var flags: u64=3
+		var n: u32=15
+		var want: u64=LO_CLI_EMPTY
+		if i==0: flags=4
+		if i==1: w[0]=1
+		if i==2:
+			w[0]=2
+			ids[1]=6
+		if i==3:
+			ids[1]=1
+			w[31]=3
+		if i>=4:
+			w[31]=1
+			want=15
+			if i==4: n=0
+			if i==5: n=14
+		if lo_cli_project(w: w.as_slice(),text:,ids: ids.as_slice(),flags:,edit dst: dst.as_mut_slice().take_mut(n))!=want: return false
+		if i<6 and dst[0]!=0: return false
+	let base: u64=120<<32
+	if dst[0]!=3 or dst[1]!=2 or dst[2]!=2 or dst[3]!=base+ids[0] or dst[4]!=base+1: return false
+	if dst[5]!=base+1 or dst[6]!=LO_CLI_EMPTY or dst[7]!=base+w[7] or dst[8]!=base+w[6] or dst[9]!=0: return false
+	return dst[10]==base+ids[0] and dst[11]==base+w[36] and dst[12]==base+w[7] and dst[13]==LO_CLI_EMPTY and dst[14]==1
+
+pub fn test_lo_cli_project_bounds() -> bool:
+	facets no_gc, fuel
+	if lo_cli_project_size(ids: 0,units: 0,bytes: 0xffffffe7)!=3: return false
+	if lo_cli_project_size(ids: 0,units: 0,bytes: 0xffffffe8)!=LO_CLI_EMPTY: return false
+	if lo_cli_project_size(ids: 0x1ffffffd,units: 0,bytes: 0)!=LO_CLI_EMPTY: return false
+	if lo_cli_project_size(ids: 0xffffffff,units: 0xffffffff,bytes: 1)!=LO_CLI_EMPTY: return false
+	return lo_cli_project_size(ids: 0x1ffffffc,units: 0,bytes: 7)==0x1fffffff
+
+pub fn test_lo_cli_catalog_capacity() -> bool:
+	var w: FixedArray[u64, 23]=fixed_new()
+	var ids: FixedArray[u64, 1]=fixed_new()
+	var dst: FixedArray[u64, 4]=fixed_new()
+	w[1]=2
+	w[2]=2
+	w[5]=1
+	w[9]=0x100000001
+	ids[0]=2
+	if lo_cli_project(w: w.as_slice(),text: b"ab",ids: ids.as_slice(),flags: 0,edit dst: dst.as_mut_slice())!=4: return false
+	return dst[0]==0 and dst[1]==1 and dst[2]==0 and dst[3]==0x2000000002

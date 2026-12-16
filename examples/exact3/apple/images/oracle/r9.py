@@ -86,12 +86,17 @@ ops={
 # Two generated consumers live in apple/src, outside the coverage table.
 # Both are edited by the adapter, so challenge those operations as well.
 shared={
+    'exact_revision_header':('apple_revision_header',REGULAR),
+    'exact_revision_rows':('apple_revision_rows',REGULAR),
     'exact_revision_release':('apple_revision_release',REGULAR),
     'exact_snapshot_visit_reorders':('aim_reorder','image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated'),
 }
-ops.update(apple_revision_release=('true','0'),aim_reorder=('1,2,true,3,4','0'))
+ops.update(apple_revision_header=('true','0'),apple_revision_rows=('0,1','0'),
+           apple_revision_release=('true','0'),aim_reorder=('1,2,true,3,4','0'))
 
 def inventory(root):
+    revisions=re.findall(r'fn (exact_revision_\w+)\(', (root.parent/'src/revision.rs').read_text())
+    assert set(revisions)=={n for n in shared if n.startswith('exact_revision_')}
     src=root/'src'
     entries=(src/'entries.rs').read_text().split('#[cfg(all(test,')[0]
     factories=re.findall(r'constructor!\((?:@entry )?(?:\$prefix|"[^"]+"),\s*(\w+),\s*"([^"]+)"',entries)
@@ -195,7 +200,7 @@ def compile_controls(run,work,tree,entries):
                 install(root)
             scope(out/'snapshot.rs',['exact_snapshot_visit_reorders'])
             revision=out/'revision.rs'
-            scope(revision,['exact_revision_release'])
+            scope(revision,[n for n in shared if n.startswith('exact_revision_')])
             drop='drop(Box::from_raw(revision.cast::<Revision>()));'
             text=revision.read_text()
             assert text.count(drop)==1

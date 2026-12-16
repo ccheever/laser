@@ -9,7 +9,7 @@ fn written<'a>(slot: usize, slots: usize, old: impl FnOnce() -> &'a exact_plan::
         _ => u64::MAX,
     };
     let other = |left: &Value, right: &Value| {
-        let reply = native::ffi::cp_session_other(&mut left.to_bytes(), &mut right.to_bytes()).unwrap();
+        let reply = native::ffi::cp_session_other(&mut live_bytes(left), &mut live_bytes(right)).unwrap();
         assert!(reply <= 1);
         reply == 1
     };

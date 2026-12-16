@@ -11,7 +11,7 @@ static int check_finish(uint64_t length, uint32_t capacity, int64_t expected) {
     return status == 0 && answer == expected;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
     if (!check_finish(UINT32_MAX, UINT32_MAX, UINT32_MAX) ||
         !check_finish(UINT32_MAX, UINT32_MAX-1, -1) ||
         !check_finish((uint64_t)UINT32_MAX+1, UINT32_MAX, -3)) {
@@ -29,6 +29,17 @@ int main(void) {
     // Empty code and message followed by an all-NUL reason string.
     // Output length is input length plus five bytes.
     uint8_t dst[2] = {0};
+    // 12 + 40 * 107374182 is the last representable whole ancestor
+    // loan. The checked count must reach the short-scratch refusal.
+    uint64_t nodes[1];
+    uint32_t rows[1];
+    int64_t answer = 0;
+    uint32_t len = UINT32_MAX-3;
+    uint32_t status = laser_cli_layout_computed((LaserSliceU8){input, len},
+        (LaserMutSliceU8){dst, 2}, (LaserMutSliceU64){nodes, 1},
+        (LaserMutSliceU32){rows, 1}, &answer);
+    printf("%" PRIu32 " %" PRIu32 " %" PRId64 "\n", len, status, answer);
+    if (argc>1) return munmap(input, (size_t)UINT32_MAX) == 0 ? 0 : 2;
     for (uint32_t extra = 0; extra <= 1; extra++) {
         uint32_t len = UINT32_MAX - 5 + extra;
         uint32_t reason = len - 17;

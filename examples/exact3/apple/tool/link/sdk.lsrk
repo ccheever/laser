@@ -1,0 +1,196 @@
+// Do not decode the SDK version into an owned string. Settings borrows
+// its value. An escape can spell the key, but cannot spell the value.
+fn at_link_component(part: Slice[u8]) -> i64:
+	facets fuel
+	if part.len==0: return -1
+	var pos: u32=0
+	if part[0]==43: pos=1
+	if pos==part.len: return -2
+	var n: i64=0
+	for i in pos..<part.len:
+		let x=part[i]
+		if x<48 or x>57: return -2
+		n=n*10+as_i64(x)-48
+		if n>4294967295: return -3
+	return n
+
+fn at_link_version(v: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	while p<v.len and v[p]!=46: p+=1
+	let a=at_link_component(v.take(p))
+	if a<0: return as_u32(-a)+40
+	var minor: i64=0
+	if p<v.len:
+		let start=p+1
+		p=start
+		while p<v.len and v[p]!=46: p+=1
+		minor=at_link_component(v.tail(start).take(p-start))
+		if minor<0: return as_u32(-minor)+40
+	if a>27 or (a==27 and minor>=1): return 2
+	return 1
+
+fn at_link_settings(s: Slice[u8], edit st: Slice[u32], edit scratch: Slice[u8]) -> u32:
+	facets fuel
+	let first=base_pull(s:, edit state: st)
+	if first>=16: return first
+	if first==11: return 51
+	if first!=1 and first!=3: return 48
+	var answer: u32=0
+	while true:
+		let key=base_pull(s:, edit state: st)
+		if key>=16: return key
+		if key==4 or key==2: break
+		var val=key
+		if first==3:
+			if key!=5: return 48
+			var end: FixedArray[u32,1]=fixed_new()
+			let n=base_unquote(s:, start: st[3], edit next: end.as_mut_slice(), edit dst: scratch)
+			if n<0: return 36
+			var same=n==7
+			let expected: Slice[u8]=b"Version"
+			if same:
+				for k in 0..<7:
+					if scratch[k]!=expected[k]: same=false
+			if not same:
+				if base_skip_field(s:, edit state: st, edit stack: scratch)<0:
+					// Only rewalk invalid ignored values, preserving the
+					// offset and error category of the bad token.
+					while true:
+						let event=base_pull(s:, edit state: st)
+						if event>=16: return event
+						if event==0 or st[1]<=1: return 24
+				continue
+			if answer!=0: return 45
+			val=base_pull(s:, edit state: st)
+		else:
+			if answer!=0:
+				st[0]=st[3]+1
+				return 33
+		if val>=16: return val
+		// Serde peeks at a container before rejecting its type.
+		if val==1 or val==3: st[0]=st[3]
+		if val==11: return 50
+		if val!=6: return 46
+		let v=s.tail(st[3]+1).take(st[4]-st[3]-2)
+		if base_find(s: v, needle: b"\\", start: 0)>=0: return 47
+		answer=at_link_version(v)
+	if answer==0 and first==1: return 49
+	if answer==0: return 44
+	let done=base_pull(s:, edit state: st)
+	if done!=0: return done
+	return answer
+
+fn at_link_sdk_reason(code: u32, edit b: Arena[u8]) -> bool:
+	if code==16: return at_link_add(edit b:, s: b"EOF while parsing a list")
+	if code==17: return at_link_add(edit b:, s: b"EOF while parsing an object")
+	if code==18: return at_link_add(edit b:, s: b"EOF while parsing a string")
+	if code==19: return at_link_add(edit b:, s: b"EOF while parsing a value")
+	if code==20: return at_link_add(edit b:, s: b"expected \x60:\x60")
+	if code==21: return at_link_add(edit b:, s: b"expected \x60,\x60 or \x60]\x60")
+	if code==22: return at_link_add(edit b:, s: b"expected \x60,\x60 or \x60}\x60")
+	if code==23: return at_link_add(edit b:, s: b"expected ident")
+	if code==25: return at_link_add(edit b:, s: b"invalid escape")
+	if code==26: return at_link_add(edit b:, s: b"invalid number")
+	if code==27: return at_link_add(edit b:, s: b"number out of range")
+	if code==28: return at_link_add(edit b:, s: b"invalid unicode code point")
+	if code==29: return at_link_add(edit b:, s: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==30: return at_link_add(edit b:, s: b"key must be a string")
+	if code==31: return at_link_add(edit b:, s: b"lone leading surrogate in hex escape")
+	if code==32: return at_link_add(edit b:, s: b"trailing comma")
+	if code==33: return at_link_add(edit b:, s: b"trailing characters")
+	if code==34: return at_link_add(edit b:, s: b"unexpected end of hex escape")
+	if code==35: return at_link_add(edit b:, s: b"recursion limit exceeded")
+	if code==49: return at_link_add(edit b:, s: b"invalid length 0, expected struct Settings with 1 element")
+	if code==44: return at_link_add(edit b:, s: b"missing field \x60Version\x60")
+	if code==45: return at_link_add(edit b:, s: b"duplicate field \x60Version\x60")
+	return at_link_add(edit b:, s: b"expected value")
+
+// Match the JSON visitor's shortest round-tripping spelling. The
+// caller has already excluded infinities. Preserve signed zero.
+fn at_link_float(bits: u64, edit b: Arena[u8]) -> bool:
+	facets fuel
+	let mag=bits&0x7fffffffffffffff
+	if bits!=mag and not b.push(45): return false
+	if mag==0: return at_link_add(edit b:, s: b"0.0")
+	let f=num_format_width(single: false)
+	let digits=num_shortest(d: num_decode(mag:, f:), f:, js: true)
+	var buf: FixedArray[u8,20]=fixed_new()
+	let start=num_ascii(edit buf:, v: digits.value)
+	let s=buf.as_slice().tail(start)
+	var printed: FixedArray[u8,32]=fixed_new()
+	var n: u64=0
+	if digits.point<= -5 or digits.point>16:
+		n=num_exponential(edit dst: printed.as_mut_slice(), pos: 0, s:, point: digits.point, js: true)
+	else:
+		n=num_decimal_text(edit dst: printed.as_mut_slice(), pos: 0, s:, point: digits.point, force_dot: true)
+	if n>32: return false
+	return at_link_add(edit b:, s: printed.as_slice().take(as_u32(n)))
+
+fn at_link_sdk_error(code: u32, s: Slice[u8], st: Slice[u32], edit scratch: Slice[u8], edit b: Arena[u8]) -> bool:
+	facets fuel
+	if code==41: return at_link_add(edit b:, s: b"cannot parse integer from empty string")
+	if code==42: return at_link_add(edit b:, s: b"invalid digit found in string")
+	if code==43: return at_link_add(edit b:, s: b"number too large to fit in target type")
+	if code==46 or code==47 or code==48 or code==50 or code==51:
+		let raw=s.tail(st[3]).take(st[4]-st[3])
+		if not at_link_add(edit b:, s: b"invalid type: "): return false
+		if code==50 or code==51:
+			let bits=as_u64(st[5])|(as_u64(st[6])<<32)
+			if not at_link_add(edit b:, s: b"floating point \x60"): return false
+			if not at_link_float(bits:, edit b:) or not b.push(96): return false
+		else if raw[0]==34:
+			var end: FixedArray[u32,1]=fixed_new()
+			let n=base_unquote(s:, start: st[3], edit next: end.as_mut_slice(), edit dst: scratch)
+			if n<0 or not at_link_add(edit b:, s: b"string \""): return false
+			for i in 0..<as_u32(n):
+				if not b.push(scratch[i]): return false
+			if not b.push(34): return false
+		else if raw[0]==110:
+			if not at_link_add(edit b:, s: b"null"): return false
+		else if raw[0]==123:
+			if not at_link_add(edit b:, s: b"map"): return false
+		else if raw[0]==91:
+			if not at_link_add(edit b:, s: b"sequence"): return false
+		else:
+			if raw[0]==116 or raw[0]==102:
+				if not at_link_add(edit b:, s: b"boolean \x60"): return false
+			else:
+				if not at_link_add(edit b:, s: b"integer \x60"): return false
+			if not at_link_add(edit b:, s: raw) or not b.push(96): return false
+		if code==48 or code==51:
+			if not at_link_add(edit b:, s: b", expected struct Settings"): return false
+		else:
+			if not at_link_add(edit b:, s: b", expected a borrowed string"): return false
+	else:
+		if not at_link_sdk_reason(code:, edit b:): return false
+	var line: u64=1
+	var col: u64=0
+	for i in 0..<st[0]:
+		if s[i]==10:
+			line+=1
+			col=0
+		else: col+=1
+	if not at_link_add(edit b:, s: b" at line "): return false
+	if not at_ordering_number(edit buf: b, value: line, radix: 10): return false
+	if not at_link_add(edit b:, s: b" column "): return false
+	return at_ordering_number(edit buf: b, value: col, radix: 10)
+
+// Publish a path relative to root, or the detail after the SDK path.
+@export_abi
+pub fn at_fold_sdk_source(s: Slice[u8], edit scratch: Slice[u8], edit status: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if scratch.len<s.len or status.len==0: return 0
+	var st: FixedArray[u32,135]=fixed_new()
+	let code=at_link_settings(s:, edit st: st.as_mut_slice(), edit scratch:)
+	if code==36: return 0
+	var b: Arena[u8]=arena_new(0)
+	if code==1:
+		if not at_link_add(edit b:, s: b"apple/swift/FoldContinuous.swift"): return 0
+	else if code==2:
+		if not at_link_add(edit b:, s: b"apple/swift/FoldHinge.swift"): return 0
+	else:
+		if not at_link_sdk_error(code:, s:, st: st.as_slice(), edit scratch:, edit b:): return 0
+	let n=at_ordering_publish(s: b.as_slice(), edit dst:)
+	if n>0: status[0]=code
+	return n

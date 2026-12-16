@@ -58,6 +58,17 @@ def render(src):
             (control/"render.in").read_text()+"}\n")
 
 
+def live(src):
+    context=(here.parent/"cache.in").read_text().split("    // include legacy")[0]
+    context=context.replace('#[path="../src/convert.rs"] mod convert;', 'mod convert {\n'+(src/"convert.rs").read_text()+'\n}')
+    legacy=(src/"legacy.rs").read_text().replace("//!", "//").replace("use crate::{","use super::{")
+    legacy=legacy.replace('crate::trace::','super::trace::')
+    legacy=legacy.replace('#[cfg(all(test, feature = "corpus"))]',"")
+    using="use super::super::gv_objects_bridge; use std::cell::{RefCell,Cell}; use super::trace::Seed;"
+    if "use ash::vk::Handle;" not in legacy:
+        using+="use ash::vk::Handle;"
+    return "pub mod live {"+context+using+legacy+(control/"live.in").read_text()+"} pub use legacy::histories;}"
+
 def extract(src):
     res=(src/"resources.rs").read_text()
     legacy=(src/"legacy.rs").read_text()
@@ -65,10 +76,15 @@ def extract(src):
     def before(s,a,b):
         at=s.index(a)
         return s[at:s.index(b,at)]
+    if "gv_objects_minimums" in res:
+        sizes=res[res.index("fn minimums("):]
+    else:
+        limits=(src/"preflight/limits.rs").read_text()
+        sizes="type Minimums=BTreeMap<(u32,u32),u64>;\n"+before(limits,"pub(crate) fn minimums(","\n}")+"\n}\n"
     mem=(src/"ffi/resources.rs").read_text()
     layout=before(mem,"    pub fn set_layout(","    pub fn descriptor_set(")
     return "".join([
-        transient(src), render(src),
+        transient(src), render(src), live(src),
         "pub mod layout { use super::gv_objects_bridge;\n",
         (control/"layout.in").read_text().replace("// layout body",layout),"}\n",
         "use super::*;\nstruct View {desc:Desc,base_mip:u32}\n",
@@ -77,8 +93,8 @@ def extract(src):
         before(res,"#[derive(Clone, Copy, Default)]\nstruct Feedback","fn reads_constant"),
         before(tr,"pub(crate) fn select_lazily","\n}")+"\n}\n",
         before(legacy,"pub(super) const BOUND","/// A cached object"),
-        before(legacy,"fn evict<","impl Cache {"),
-        (control/"helpers.in").read_text(),
+        before(legacy,"fn evict<","\n}")+"\n}\n",
+        sizes,(control/"minimums.in").read_text(),(control/"helpers.in").read_text(),
     ])
 
 
@@ -88,6 +104,8 @@ def audit(work,rust,overlay,run,entries,quick=False):
     checks=re.findall(r'check!\("([^"]+)"',program)
     assert {x.split(".")[0] for x in checks}=={x[2] for x in entries}
     changes={
+        "live": 'match (WHICH.get(),q[0]) {("live.lookup",0) if q[5]!=0=>q[5]^=1, ("live.insert",1)=>{let mut p=7;while p<7+q[4] as usize {if q[p+1]==q[2] {q[p+1]^=1;}p+=6+q[p+5] as usize;}}, ("live.commit",2) if q[4]>0=>{let mut p=7;while p<7+q[4] as usize {q[p+2]=99;p+=6+q[p+5] as usize;}}, ("live.evict",3)|("live.retire",4)=>q[5]=0, ("live.counts",5)=>q[6]^=1,_=>{}}',
+        "minimums":"if q[0]>0 {q[3]^=1;}",
         "hash":"q[0]^=1;",
         "trim":"q[0]=0;",
         "feedback":"q[1]^=1;",
@@ -132,7 +150,7 @@ def audit(work,rust,overlay,run,entries,quick=False):
     assert totals==[count]*3
     generated=dict(zip(["bytes","u32","u64"],totals))
     native=re.findall(r"native (\w+) (\d+)",log)
-    assert {name for name,_ in native}=={"render","transient","lazy","feedback","mip","evict","layout"}
+    assert {name for name,_ in native}=={"render","transient","lazy","feedback","mip","evict","layout","minimums","live"}
     for name,n in native:
         assert int(n)==count
         generated[name]=int(n)

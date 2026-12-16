@@ -8,8 +8,13 @@ if [[ ${1:-} == matrix ]]; then
     "$LASER" lower-k scan.lsrk | "$EA_PILOT"
     exit
 fi
-python3 oracle/join.py scan.lsrk
-python3 oracle/pack.py --committed >/dev/null
+if [[ ${1:-} == fast ]]; then
+    python3 oracle/focus.py "$2"
+    python3 oracle/pack.py --committed --focus "$2" >/dev/null
+else
+    python3 oracle/join.py scan.lsrk
+    python3 oracle/pack.py --committed >/dev/null
+fi
 if [[ ${1:-} == bounds ]]; then cat oracle/fault-guards.lsrk >> scan.lsrk; fi
 cat oracle/replay.lsrk stock.lsrk >> scan.lsrk
 "$LASER" lower-k scan.lsrk | "$EA_PILOT"

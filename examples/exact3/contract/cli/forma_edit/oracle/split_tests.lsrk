@@ -1,0 +1,18 @@
+
+
+pub fn test_cli_fe_number_and_target_guards() -> bool:
+	if cli_fe_place(s: b"\x03\x0e\x00\x00\x00\x03\x00\x00\x00col\x04\x02\x00\x00\x0010",p: 0,key: b"col")!=10: return false
+	if cli_fe_place(s: b"\x03\x16\x00\x00\x00\x03\x00\x00\x00col\x04\x0a\x00\x00\x004294967295",p: 0,key: b"col")!=4294967295: return false
+	if cli_fe_place(s: b"\x03\x16\x00\x00\x00\x03\x00\x00\x00col\x04\x0a\x00\x00\x004294967297",p: 0,key: b"col")!=0: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	var w=CliFeWriter(n: 0,status: 0)
+	let bad=b"\x03+\x00\x00\x00\x03\x00\x00\x00row\x01\x01\x00\x00\x00x\x05\x00\x00\x00value\x01\x01\x00\x00\x00y\x05\x00\x00\x00style\x04\x01\x00\x00\x001"
+	if cli_fe_set_row(s: bad,p: 0,edit w:,edit dst: dst.as_mut_slice().take_mut(5)): return false
+	if w.status!=2: return false
+	w=CliFeWriter(n: 0,status: 0)
+	if cli_fe_set_row(s: bad,p: 0,edit w:,edit dst: dst.as_mut_slice()): return false
+	if w.status!=1: return false
+	w=CliFeWriter(n: 0,status: 0)
+	let file=b"\x03`\x00\x00\x00\x03\x00\x00\x00row\x01\x01\x00\x00\x00x\x05\x00\x00\x00value\x01\x01\x00\x00\x00y\x02\x00\x00\x00at\x03\x1b\x00\x00\x00\x04\x00\x00\x00line\x04\x01\x00\x00\x002\x03\x00\x00\x00col\x04\x01\x00\x00\x003\x04\x00\x00\x00file\x04\x01\x00\x00\x001\x06\x00\x00\x00sha256\x01\x01\x00\x00\x00h"
+	if cli_fe_set_row(s: file,p: 0,edit w:,edit dst: dst.as_mut_slice()): return false
+	return w.status==1

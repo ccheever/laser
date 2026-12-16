@@ -1,7 +1,9 @@
 use exact_game_math::floor;
 include!(concat!(env!("S"),"/wrap.rs"));
 use exact_game_steer::*;
+mod look_tie;
 fn main(){
+    look_tie::look_tie();
     format_vectors();
     tick_cases();
     for v in [0u64,0x266073a91a09ee08,u64::MAX] {
@@ -12,11 +14,18 @@ fn main(){
         println!("st_diagnostic(slot: {slot},arity: {arity})=={code}");
     }
     moves();
+    look::cases();
     // The goal is perpendicular to identity's forward vector. Exercise the
     // exact quarter-turn and one binary32 step on each side.
     for rate in [0x3fc90fda,0x3fc90fdb,0x3fc90fdc] {
         use exact_game_math::{Pose,Vec3};
         let l=Limits::new(4.,f32::from_bits(rate),1);
+        // In XY identity points east. The exact limit must preserve the
+        // requested +Y vector instead of rebuilding it through sin/cos.
+        let s=arrive(Pose::IDENTITY,Vec3::Y,4.,0.,l.with_plane(Some(Plane::Xy)));
+        let (d,q)=(s.velocity,s.facing);
+        let lit=[0.,1.,0.,d.x,d.y,d.z,q.x,q.y,q.z,q.w].into_iter().flat_map(f32::to_le_bytes).map(|x|format!("\\x{x:02x}")).collect::<String>();
+        println!("st_rate_case(op: 0,p: 1,bytes: b\"{lit}\",roll: 0,rate: {rate},hz: 1)");
         for (x,y) in [(1.,0.),(0.,1.),(-1.,0.),(3.,0.)] {
             let a=Pose::IDENTITY;
             let t=Vec3::new(x,y,0.);
@@ -54,6 +63,23 @@ fn main(){
             }
         };
         println!("st_case(s: {},r: {},h: {h},code: {code},dt: {dt})",s.to_bits(),r.to_bits());
+    }
+}
+mod look {
+    use exact_game_math::{asin,atan2,Vec3,Quat};
+    use exact_game_core::data::refusal::clamp_f32;
+    include!(concat!(env!("S"),"/look.rs"));
+    pub fn cases(){
+        for bits in [0x358637bc,0x358637bd,0x358637be] {
+            let x=f32::from_bits(bits);
+            if bits==0x358637bd {assert_eq!((x*x).to_bits(),1e-12f32.to_bits());}
+            for (v,prev) in [(Vec3::Y,Vec3::new(x,1.,0.)),(Vec3::new(x,1.,0.),Vec3::Z)] {
+                let q=look_3d(v,prev);
+                let bytes=[v.x,v.y,v.z,prev.x,prev.y,prev.z,q.x,q.y,q.z,q.w].into_iter()
+                    .flat_map(f32::to_le_bytes).map(|x|format!("\\x{x:02x}")).collect::<String>();
+                println!("st_look_case(b\"{bytes}\")");
+            }
+        }
     }
 }
 fn moves(){

@@ -27,6 +27,10 @@ def verify(src):
         assert body.count(before)==1 and body in src
         yield file,src.replace(body,body.replace(before,after))
 
+    boundary='if visit>=4294967294: return 4294967295'
+    assert src.count(boundary)==1
+    yield 'audit_m1.lsrk',src.replace(boundary,boundary.replace('7294','7293'))
+
     rule='if detail==back: skip=front'
     assert src.count(rule)==1
     yield 'audit_m6.lsrk',src.replace(rule,'if detail==back: skip=0')
@@ -56,7 +60,7 @@ def load_pins():
     with pins.open() as stream:
         return {r['file']:r for r in csv.DictReader(stream,delimiter='\t')}
 
-def inputs(file,compiler):
+def inputs(file,compiler,prior=False):
     # Bind the named implementation's own fixtures. A sweep run with an
     # older compiler remains evidence only for that pin.
     name=P(file).stem
@@ -70,19 +74,47 @@ def inputs(file,compiler):
         'reader':['reader_test.lsrk','reader.rs'],
     }
     paths=[P(file)]+[P('oracle',f) for f in fixtures.get(name,[name+'_test.lsrk'])]
-    paths.extend(p for p in P('vendor').rglob('*') if p.is_file())
+    files={p:digest(p) for p in paths}
+    files.update({p:digest(p) for p in P('vendor').rglob('*') if p.is_file()
+                  and not (prior and p.parts[1]=='core-route')})
+    if prior:
+        # The canonical provider was never joined into a mutation graph.
+        # Reproduce the original all-vendor key for the retained runs only.
+        with P('oracle/prior-canonical.tsv').open() as stream:
+            for path,sha in csv.reader(stream,delimiter='\t'):
+                assert path.startswith('vendor/core-route/')
+                files[P(path)]=sha
+    return key(compiler,files)
+
+def key(compiler,files):
     h=hashlib.sha256(compiler.encode('ascii'))
-    for p in sorted(paths):
-        h.update(b'\0'+p.as_posix().encode()+b'\0'+digest(p).encode('ascii'))
+    for p,sha in sorted(files.items()):
+        h.update(b'\0'+p.as_posix().encode()+b'\0'+sha.encode('ascii'))
     return h.hexdigest()
+
+def graph(file,compiler):
+    # Include the runner, vector generator, every imported source and
+    # fallback suite. Refreshing a different Cargo dependency alone
+    # does not change the K code a sweep runs.
+    paths={P('oracle',s) for s in ('mutations.sh','mutate.py','providers.py','cases.py','check.py')}
+    if file not in ('packet.lsrk','reader.lsrk','visits.lsrk','spelling.lsrk'):
+        paths.update([P('check.sh'),P('join.list'),P('../types.lsrk')])
+        paths.update(P(f) for f in P('join.list').read_text().splitlines())
+        paths.update(P('../shared',f+'.lsrk') for f in ['commands','visit_store','shown'])
+        paths.update(P('oracle').glob('*_test.lsrk'))
+        paths.update(P('oracle',s) for s in ['tests.lsrk','links.lsrk','replay.lsrk','coverage.jsonl','captured.json'])
+    if file in ('visits.lsrk','reader.lsrk'):
+        paths.update([P('../types.lsrk'),P('../shared/visit_store.lsrk'),P('routing.lsrk')] if file=='visits.lsrk'
+                     else [P('../types.lsrk'),P('../shared/shown.lsrk'),P('cache.lsrk'),P('reader_row.lsrk')])
+    return key(compiler,{p:digest(p) for p in paths})
 
 def record(files,compiler):
     rows=load_pins() if pins.exists() else {}
     for file in files:
         result=P('oracle',P(file).stem+'.tsv')
-        rows[file]=dict(file=file,compiler=compiler,source=digest(file),sweep=digest(result),inputs=inputs(file,compiler))
+        rows[file]=dict(file=file,compiler=compiler,source=digest(file),sweep=digest(result),inputs=inputs(file,compiler),runner=graph(file,compiler))
     with pins.open('w') as stream:
-        writer=csv.DictWriter(stream,['file','compiler','source','sweep','inputs'],delimiter='\t',lineterminator='\n')
+        writer=csv.DictWriter(stream,['file','compiler','source','sweep','inputs','runner'],delimiter='\t',lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows[file] for file in sorted(rows))
 
@@ -107,8 +139,12 @@ def results():
         saved=records.pop(file)
         assert saved['source']==digest(file) and saved['sweep']==digest(path),file
         assert re.fullmatch('[a-f0-9]{40}',saved['compiler'])
-        assert saved['inputs']==inputs(file,saved['compiler']),file
-        summary[file]=dict(inputs_sha256=saved['inputs'],compiler=saved['compiler'],seeded=len(rows),
+        runner=saved['runner']
+        prior=runner=='retained'
+        if not prior: assert runner==graph(file,saved['compiler']),file
+        assert saved['compiler']==(os.environ.get('K_PIN') or os.environ['LASER_PIN']),file
+        assert saved['inputs']==inputs(file,saved['compiler'],prior),file
+        summary[file]=dict(runner=runner,inputs_sha256=saved['inputs'],compiler=saved['compiler'],seeded=len(rows),
             refused=sum(r['result']=='refused' for r in rows),sha256=saved['source'],sweep_sha256=saved['sweep'])
     assert not records
     assert not +known

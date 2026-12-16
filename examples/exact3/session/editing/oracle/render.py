@@ -17,6 +17,41 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()+"\n"+Path("oracle/restore.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="check":
+            _,text,name,prop,value,host,result=row
+            failed={"location":1,"entry":2,"compile":3,"ok":0}[result[0]]
+            ops={1:[1,5],2:[1,2,5],3:[1,2,3,4,5],0:[1,2,3,6]}[failed]
+            s+=f"""
+pub fn test_ses_edit_preflight_{i}() -> bool:
+"""
+            step=0
+            for op in ops:
+                error=failed!=0 and step>=failed
+                s+=f"\tif ses_edit_preflight(previous: {step},failed: {b(error)})!={op}: return false\n"
+                step=op
+            s+="\treturn true\n"
+            continue
+        if row[0]=="dispatch":
+            _,mode,after,staged,result=row
+            fresh=mode!=2
+            design=fresh and staged is not None
+            if result[0]=="ok":
+                assert result[1]==("app.contract" if mode==0 else "other.contract")
+                assert dict(result[2])["app.contract"]==after
+                if staged is not None:
+                    assert dict(result[2])["app.forma"]==staged
+            failed=result[0]=="error"
+            ops=([1] if fresh else [])+([2] if design else [])+[4294967299,5 if failed else 4]
+            s+=f"""
+pub fn test_ses_edit_dispatch_{i}() -> bool:
+"""
+            step=0
+            for op in ops:
+                error=step==3 and failed
+                s+=f"\tif ses_edit_dispatch(fresh: {b(fresh)},design: {b(design)},previous: {step},failed: {b(error)},errors: {int(error)})!={op}: return false\n"
+                step=op&0xffffffff
+            s+="\treturn true\n"
+            continue
         if row[0]=="compile_range":
             _,path,file,after,original,line,col,end_col,result=row
             if result is not None:
@@ -137,6 +172,17 @@ pub fn test_ses_edit_record_choice_{i}() -> bool:
 	return ses_edit_test_record_choice(kinds: {lit(kinds)},expected: {code})
 """
             continue
+        if row[0]=="site_refs":
+            _,index,packet,refs=row
+            assert len(refs)==8
+            match=" and ".join(f"slots[{i}]=={ref}" for i,ref in enumerate(refs))
+            s+=f"""
+pub fn test_ses_edit_site_refs_{index}() -> bool:
+	var slots: FixedArray[u32,8]=fixed_new()
+	if not ses_edit_site_refs(packet: {lit(packet)},edit refs: slots.as_mut_slice()): return false
+	return {match}
+"""
+            continue
         if row[0]=="site":
             _,index,fields,failed,error,label,(success,text,detail)=row
             pack=lambda seq: lit(b"".join(int(x).to_bytes(4,"little") for x in seq))
@@ -209,6 +255,17 @@ pub fn test_ses_edit_overlay_{i}() -> bool:
 	return ses_edit_overlay_case(path: {lit(path)},names: {lit(names)},data: {words(spans)},expected: {words(pairs)},mapped: {b(mapped)})
 """
             continue
+        if row[0]=="retain":
+            _,name,flags,kept=row
+            s+=f"""
+pub fn test_ses_edit_graph_retain_{i}() -> bool:
+	var kept: FixedArray[u32,{max(1,len(flags))}]=fixed_new()
+	if ses_edit_retain(excluded: {lit(bytes(flags))},edit kept: kept.as_mut_slice().take_mut({len(kept)}))!={len(kept)}: return false
+"""
+            for at,slot in enumerate(kept):
+                s+=f"\tif kept[{at}]!={slot}: return false\n"
+            s+="\treturn true\n"
+            continue
         if row[0]=="exclude":
             _,p,raw,derives,slots,text,cases=row
             def words(items):
@@ -271,6 +328,176 @@ pub fn test_ses_edit_candidates_loans_{i}() -> bool:
                 s+=f"""
 pub fn test_ses_edit_candidates_{i}_{j}() -> bool:
 	return ses_edit_test_candidates(plan: {lit(words(p))},bytes: {lit(raw)},aliases: {lit(words(derives))},sites: {lit(words(nodes))},authored: {lit(words(authored))},expr: {lit(expr)},replies: {lit(answers)},id: {lit(key)},expected: {lit(want)})
+"""
+            continue
+        if row[0]=="before":
+            _,text,count,staged,answer=row
+            design=staged is not None
+            if not answer[0]:
+                assert "has no value" in answer[1]
+            s+=f"""
+pub fn test_ses_edit_before_{i}() -> bool:
+"""
+            sent=previous=0
+            for op in [1]*count+([2] if design else [])+[3,4 if answer[0] else 5]:
+                code=op+(sent<<32 if op==1 else 0)
+                s+=f"\tif ses_edit_before(count: {count},sent: {sent},previous: {previous},design: {b(design)},failed: {b(op==5)})!={code}: return false\n"
+                previous=op
+                sent+=op==1
+            s+="\treturn true\n"
+            continue
+        if row[0]=="timing":
+            _,kind,enabled,ok,size,rows=row
+            assert len(rows)<=1
+            if rows:
+                stage,obj=rows[0]
+                work=json.dumps(obj,sort_keys=True,separators=(",",":"))
+            else:
+                stage=work=""
+            ans=(len(stage)<<32)+len(work)
+            s+=f"""
+pub fn test_ses_edit_timing_{i}() -> bool:
+	var name: FixedArray[u8,32]=fixed_new()
+	var work: FixedArray[u8,64]=fixed_new()
+	if ses_edit_timing(kind: {kind},start: true,enabled: {b(enabled)},accepted: false,size: 0,edit stage: name.as_mut_slice(),edit work: work.as_mut_slice())!={int(enabled)}: return false
+	if ses_edit_timing(kind: {kind},start: false,enabled: {b(enabled)},accepted: {b(ok)},size: {size},edit stage: name.as_mut_slice(),edit work: work.as_mut_slice())!={ans}: return false
+	if ses_edit_timing(kind: {kind},start: false,enabled: {b(enabled)},accepted: {b(ok)},size: {size},edit stage: name.as_mut_slice().take_mut({len(stage)}),edit work: work.as_mut_slice().take_mut({len(work)}))!={ans}: return false
+	return name.as_slice().eq_at(0,{lit(stage)}) and work.as_slice().eq_at(0,{lit(work)})
+"""
+            continue
+        if row[0] in ("structure","compare"):
+            _,left,a,right,d,expected=row
+            words=lambda seq:lit(b"".join(x.to_bytes(8,"little") for x in seq))
+            assert max(len(left),len(right))<=512
+            s+=f"""
+pub fn test_ses_edit_structure_{i}() -> bool:
+	return ses_edit_test_structure(l: {words(left)},a: {lit(a)},r: {words(right)},b: {lit(d)})=={b(expected)}
+"""
+            continue
+        if row[0]=="publish":
+            _,before,after,start,stop,at,replacement,place=row
+            arg=replacement is not None
+            if arg:
+                lo=start
+                hi=start+len(replacement.encode())
+                assert after.encode()[lo:hi]==replacement.encode() and place is None
+            else:
+                _,lo,hi=place
+            head,extent=at or ([],[])
+            s+=f"""
+pub fn test_ses_edit_publish_{i}() -> bool:
+	var head: FixedArray[u32,4]=fixed_new()
+	var extent: FixedArray[u32,4]=fixed_new()
+	var result: FixedArray[u32,2]=fixed_new()
+"""
+            for key,seq in [("head",head),("extent",extent)]:
+                for j,num in enumerate(seq or []):
+                    s+=f"\t{key}[{j}]={num}\n"
+            s+=f"""
+	if not ses_edit_publish(before: {lit(before)},after: {lit(after)},start: {start},stop: {stop},argument: {b(arg)},head: head.as_slice().take({len(head)}),extent: extent.as_slice().take({len(extent or [])}),edit result: result.as_mut_slice()): return false
+	return result[0]=={lo} and result[1]=={hi}
+"""
+            continue
+        if row[0]=="open":
+            _,app,root,error,keys,result=row
+            s+=f"""
+pub fn test_ses_edit_open_{i}() -> bool:
+	var job: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+"""
+            def request(raw,resolved,reason,ok,op,slot,want):
+                call=f"ses_edit_open(count: {len(keys)},raw: {lit(raw)},resolved: {lit(resolved)},reason: {lit(reason)},ok: {b(ok)},edit job: job.as_mut_slice(),edit dst: dst.as_mut_slice())"
+                size=len(want.encode() if isinstance(want,str) else want)
+                return f"\tif {call}!={size}: return false\n\tif job[0]!={op} or job[1]!={slot} or not dst.as_slice().eq_at(0,{lit(want)}): return false\n"
+            s+=request(None,None,None,True,1,0,[])
+            if root is None:
+                s+=request(app,None,error,False,5,0,result[1])
+            else:
+                entry=result[1] if result[0] else root+list(b"/app.contract")
+                s+=request(app,root,None,True,2 if keys else 3,0,entry)
+                for slot,(raw,resolved) in enumerate(keys,1):
+                    s+=request(raw,resolved,None,resolved is not None,3 if slot==len(keys) else 2,slot,result[2][slot-1])
+                s+=request(None,None,None,result[0],4 if result[0] else 6,len(keys),[])
+            s+="\treturn true\n"
+            continue
+        if row[0]=="outside":
+            _,file,name,line,col,msg=row
+            s+=f"""
+pub fn test_ses_edit_graph_outside_{i}() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	let expected={lit(msg)}
+	let n=ses_edit_location_text(code: -9,file: {lit(file)},id: {lit(name)},detail: b"",argument: false,first: {line},end: {col},edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+"""
+            continue
+        if row[0]=="files":
+            _,keys,observed=row
+            names=bytearray()
+            spans=bytearray()
+            for at,key in enumerate(keys):
+                for value in (len(names),len(key),len(str(at))):
+                    spans.extend(value.to_bytes(4,"little"))
+                names.extend(key)
+            s+=f"""
+pub fn test_ses_edit_files_{i}() -> bool:
+	var data: FixedArray[u32,36]=fixed_new()
+	var dst: FixedArray[u32,36]=fixed_new()
+	let packed={lit(spans)}
+	for i in 0..<packed.len/4: data[i]=packed.read_u32_le(i*4)
+	if ses_edit_files(data: data.as_slice().take(packed.len/4),paths: {lit(names)},edit dst: dst.as_mut_slice().take_mut(packed.len/4))!={len(observed)//2}: return false
+"""
+            for at,value in enumerate(observed):
+                s+=f"\tif dst[{len(keys)+at}]!={value}: return false\n"
+            s+="\treturn true\n"
+            continue
+        if row[0]=="rank":
+            _,keys,query,rank=row
+            names=bytearray()
+            spans=bytearray()
+            for key in keys:
+                spans.extend(len(names).to_bytes(4,"little")+len(key).to_bytes(4,"little"))
+                names.extend(key)
+            s+=f"""
+pub fn test_ses_edit_rank_{i}() -> bool:
+	var keys: FixedArray[u32,64]=fixed_new()
+	let packed={lit(spans)}
+	for i in 0..<packed.len/4: keys[i]=packed.read_u32_le(i*4)
+	return ses_edit_rank(keys: keys.as_slice().take(packed.len/4),bytes: {lit(names)},key: {lit(query)})=={0 if rank is None else rank+1}
+"""
+            continue
+        if row[0]=="walk":
+            _,text,moved,members,roots,edges,order=row
+            pack=lambda seq:b"".join(x.to_bytes(4,"little") for x in seq)
+            assert len(edges)==2*len(order) and len(order)<=256
+            s+=f"""
+pub fn test_ses_edit_walk_{i}() -> bool:
+	return ses_edit_test_walk(members: {members},roots: {roots},edges: {lit(pack(edges))},wanted: {lit(pack(order))})
+"""
+            continue
+        if row[0]=="mounted_site":
+            _,source,root,path,resolved,mapped,called,named,bound,message,diagnostic=row
+            assert diagnostic=="session.no-target"
+            s+=f"""
+pub fn test_ses_edit_mounted_site_{i}() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let reason=ses_edit_mounted_site(root: {lit(root)},path: {lit(path)},resolved: {b(resolved)},mapped: {b(mapped)},called: {b(called)},named: {b(named)},bound: {b(bound)})
+	let count=ses_edit_argument_error(reason:,property: b"opacity",prop: b"",edit dst: dst.as_mut_slice())
+	return count=={len(message.encode())} and dst.as_slice().eq_at(0,{lit(message)})
+"""
+            continue
+        if row[0]=="mounted_range":
+            _,source,line,col,last,stop,start,end,ln,column=row
+            s+=f"""
+pub fn test_ses_edit_mounted_range_{i}() -> bool:
+	var position: FixedArray[u64,4]=fixed_new()
+	if not ses_edit_argument_range(text: {lit(source)},line: {line},col: {col},last: {last},stop: {stop},edit position: position.as_mut_slice()): return false
+	return position[0]=={start} and position[1]=={end} and position[2]=={ln} and position[3]=={column}
+
+pub fn test_ses_edit_spelling_location_{i}() -> bool:
+	var place: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	if ses_edit_expectation(file: b"app.contract",text: {lit(source)},first: {start},end: {end},edit position: place.as_mut_slice(),edit dst: dst.as_mut_slice())<=0: return false
+	return place[0]=={start} and place[1]=={end} and place[2]=={ln} and place[3]=={column}
 """
             continue
         if row[0]=="arg":

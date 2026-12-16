@@ -1,0 +1,8 @@
+kmutate: cli.lsrk: 971 possible faults, trying 40; unchanged copy passed in 39 s
+kmutate: cli.lsrk: 40 seeded, 34 refused, 0 timed out, 6 SURVIVED
+  SURVIVED cli.lsrk:115  `gv_first(t:, n: by)!=0` -> `false`   if gv_first(t:, n: by)!=0: note=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: note, z: gv_str(ed
+  SURVIVED cli.lsrk:184  `false` -> `true`   let id=gv_pad(edit p:, edit b:, a: gv_val(t:, b:, n: q, key: b"id"), width:, left: false)
+  SURVIVED cli.lsrk:214  `t[link]==0` -> `false`   if t[link]==0: t[list+4]=as_u64(i)
+  SURVIVED cli.lsrk:214  `t[link]==0` -> `true`   if t[link]==0: t[list+4]=as_u64(i)
+  SURVIVED cli.lsrk:256  `c!=95 and not gv_digit(x: c) and (c<97 or c>122)` -> `false`   if c!=95 and not gv_digit(x: c) and (c<97 or c>122): return 0
+  SURVIVED cli.lsrk:291  `and` -> `or`   if t[i+8]==t[k+8] and gv_same(b:, a: head, z: t[k+7]): t[k+9]=1

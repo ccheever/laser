@@ -2,7 +2,7 @@ use crate::{ast, wire};
 use exact_plan::Plan;
 pub fn needed(p: &Plan) -> bool {
     let nodes: Vec<_> = p.nodes.iter().map(|n| n.node_type).collect();
-    let n = ast::ast_choose(&wire::candidates(p), &mut []).unwrap();
+    let n = ast::ast_choose_for_count(&wire::candidates(p), &mut []).unwrap();
     ast::ast_needed(&nodes, &[u8::from(n > 0)]).unwrap()
 }
 
@@ -29,7 +29,7 @@ pub fn bake(p: &Plan) -> Result<Vec<u8>, String> {
     let sites = loan(|tmp, dst| ast::ast_drawings(&records, &refusals, tmp, dst).unwrap())?;
     let data = wire::candidates(p);
     let mut selected = vec![0; data.len()];
-    let n = ast::ast_choose(&data, &mut selected).unwrap();
+    let n = ast::ast_choose_for_select(&data, &mut selected).unwrap();
     selected.truncate(usize::try_from(n).unwrap());
     let mut order = vec![0; 2 * p.icons.len()];
     loan(|tmp, dst| {

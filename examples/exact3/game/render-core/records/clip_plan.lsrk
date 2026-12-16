@@ -1,0 +1,45 @@
+from "clip.lsrk" import RcClipCut, rc_clip_split
+
+pub record RcClipRun:
+	start: u32
+	end: u32
+	slot: u32
+
+pub record RcClipPlan:
+	span: u32
+	at: u32
+	used: u32
+	clipped: u8
+	status: u8
+
+// Inputs encode (start << 32) | end. Status 0 preserves the input,
+// 1 publishes cuts, 2 asks for another output loan, 3 rejects a bad
+// mirror. The host publishes only after the complete list is admitted.
+@export_abi
+pub fn rc_clip_plan(active: bool, spans: Slice[u64], order,rows: Slice[u8], cursor: RcClipPlan, edit output: Slice[RcClipRun]) -> RcClipPlan:
+	facets no_gc, fuel
+	var p=cursor
+	p.used=0
+	p.status=0
+	if not active: return p
+	while p.span<spans.len:
+		let pair=spans[p.span]
+		let start=as_u32(pair>>32)
+		let end=as_u32(pair)
+		if p.at<start: p.at=start
+		while p.at<end:
+			if p.used==output.len:
+				p.status=2
+				return p
+			let cut=rc_clip_split(order:,rows:,start: p.at,end:,previous: p.clipped!=0)
+			if cut.invalid!=0:
+				p.status=3
+				return p
+			output[p.used]=RcClipRun(start: p.at,end: cut.end,slot: cut.clip)
+			p.used+=1
+			p.at=cut.end
+			p.clipped=cut.any_clipped
+		p.span+=1
+		p.at=0
+	if p.clipped!=0: p.status=1
+	return p

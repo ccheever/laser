@@ -216,28 +216,19 @@ impl Store for Memory {
         self.info()[6] != 0
     }
     fn get(&self, key: &[u8]) -> Result<Option<Value>, Refusal> {
-        Ok(decode(&self.dirs.call(8, &mut self.args(), key, &[])?)
-            .pop()
-            .unwrap())
+        Ok(decode(
+            &self
+                .dirs
+                .call(8, &mut self.args(), key_loan(key), &[])
+                .map_err(|e| key_error(e, &[key]))?,
+        )
+        .pop()
+        .unwrap())
     }
     fn get_many(&self, keys: &[&[u8]]) -> Result<Vec<Option<Value>>, Refusal> {
-        let mut packed = Vec::new();
-        for k in keys {
-            if k.len() > u32::MAX as usize {
-                return Err(Refusal::KeyOutOfBounds { bytes: k.len() });
-            }
-            if packed.len() as u64 + 4 + k.len() as u64 > u32::MAX as u64 {
-                return Err(Refusal::Full);
-            }
-            packed.extend((k.len() as u32).to_le_bytes());
-            packed.extend(*k);
-        }
-        Ok(decode(&self.dirs.call(
-            9,
-            &mut self.args(),
-            &packed,
-            &[],
-        )?))
+        read_windows(keys, |packed, _| {
+            Ok(decode(&self.dirs.call(9, &mut self.args(), packed, &[])?))
+        })
     }
     fn range(
         &self,
@@ -255,7 +246,9 @@ impl Store for Memory {
             0,
             0,
         ];
-        self.dirs.call(10, &mut a, x, y)?;
+        self.dirs
+            .call(10, &mut a, key_loan(x), key_loan(y))
+            .map_err(|e| key_error(e, &[x, y]))?;
         let mut cursor = Cursor(&self.dirs, a);
         loop {
             let row = self.dirs.call(11, &mut cursor.1, &[], &[])?;

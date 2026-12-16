@@ -44,6 +44,14 @@ for the combined tests and negative controls.
   original sweep. See [the additional sweeps](../shared/sweeps.tsv)
   and [two equivalent changes](../shared/mutation-survivors.tsv).
 
+The [extended check](extended.json) runs the hourly gather and range
+case, then all checked pointer and read_work cases with observe enabled.
+It ties all 28 names to calls after K dispatch. The runner compares
+the distinct observations with Rust and replays them on the three K
+arms. The first run yielded 49 observations in seven tests. These
+overlap the default replay and are counted separately. Descriptor
+numbers and counts may vary across runs.
+
 ## For the lead
 
 The initial shared declarations remain frozen. The native retirement

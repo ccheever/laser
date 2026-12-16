@@ -25,6 +25,8 @@ impl Stream {
 fn main() {
     let seed = 0x9e3779b97f4a7c15_u64;
     let mut rng = Stream(seed);
+    let mut font_cases = 0usize;
+    let mut fonts = Stream(0x63d0_5618_73be_401c);
     let mut counts = [0u64; 9];
     let mut text = String::new();
     let mut words = Vec::new();
@@ -51,6 +53,8 @@ fn main() {
         if case % 16384 == 0 {
             text = "x".repeat(rng.pick(&[65535, 65536, 65537, 131073]));
         }
+        compare_fonts(&text, &mut fonts);
+        font_cases += 1;
         let n = text.len();
         let mut bytes = text.as_bytes().to_vec();
         match case % 6 {
@@ -254,6 +258,8 @@ fn main() {
         counts[6] += 1;
         counts[7] += u64::from(accept);
     }
+    assert_eq!(font_cases, 1_000_000);
+    std::fs::write("font_cases.txt", font_cases.to_string()).unwrap();
     println!("{seed} {} 1000000 {}", counts.map(|n| n.to_string()).join(" "),compare_text_frames());
 }
 
@@ -307,4 +313,34 @@ fn compare_text_frames() -> usize {
         }
     }
     refused
+}
+
+fn compare_fonts(text: &str, rng: &mut Stream) {
+    let mut shaper = DeterministicShaper { em: rng.number() };
+    let style = FontStyle {
+        font: FontId(rng.next()).at_size(rng.number()), size: rng.number(),
+        weight: rng.next() as u16, features: FeatureSetId(rng.next()),
+    };
+    let lang = Lang(rng.next());
+    let (index, size) = (style.font.0, style.font.size().to_bits());
+    let m = shaper.metrics(style.font);
+    let mut row = [0; 7];
+    k::la_jobs_font_metrics(shaper.em.to_bits(), index, size, &mut row).unwrap();
+    let expected = [m.ascent, m.descent, m.line_gap, m.x_height, m.alphabetic_baseline,
+                    m.ideographic_baseline, m.hanging_baseline].map(|v| u64::from(v.to_bits()));
+    assert_eq!(row, expected, "em bits {:x}", shaper.em.to_bits());
+    let mut response = [0; 5];
+    k::la_jobs_font_fallback(text.len() as u64, index, size, style.size.to_bits(),
+        style.weight.into(), style.features.0, lang.0, &mut response).unwrap();
+    let fallback = shaper.fallback(text, &style, lang);
+    let expected = match fallback.as_slice() {
+        [] => [0; 5],
+        [(span, f)] => [1, span.start as u64, span.end as u64, f.0.into(), f.size().to_bits().into()],
+        _ => panic!("unexpected deterministic fallback"),
+    };
+    assert_eq!(response, expected);
+    let c = shaper.capabilities();
+    let flags = k::la_jobs_font_capabilities().unwrap();
+    assert_eq!([flags&1!=0, flags&2!=0, flags&4!=0],
+               [c.range_in_context, c.unsafe_to_break, c.unsafe_to_concat]);
 }

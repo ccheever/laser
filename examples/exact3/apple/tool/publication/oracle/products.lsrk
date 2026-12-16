@@ -1,0 +1,83 @@
+pub fn test_publication_lease() -> bool:
+	var slot=AtOutput(path: 6, lock: 0)
+	let bad=at_publication_commit(edit output: slot, product: 1, build: 2, app: 3, manifest: 0xffffffff)
+	if bad._output!=0xffffffff or slot.lock!=0: return false
+	var p=at_publication_commit(edit output: slot, product: 1, build: 2, app: 3, manifest: 4)
+	if slot.lock!=0xffffffff or slot.path!=6 or p.data_app!=3: return false
+	if at_publication_product(p)!=1 or at_publication_build(p)!=2 or at_publication_manifest(p)!=4: return false
+	if at_publication_drop_product(edit p:)!=0: return false
+	if at_publication_product(p)!=0xffffffff or at_publication_build(p)!=0xffffffff or at_publication_manifest(p)!=0xffffffff: return false
+	return at_publication_drop_product(edit p:)==0xffffffff
+
+pub fn test_publication_invalid_slots() -> bool:
+	var slot=AtOutput(path: 0xffffffff, lock: 3)
+	for i in 0..<6:
+		var product: u32=0
+		var build: u32=0
+		var app: u32=0
+		var manifest: u32=0
+		if i>0: slot.path=2
+		if i==1: product=0xffffffff
+		if i==2: build=0xffffffff
+		if i==3: app=0xffffffff
+		if i==4: manifest=0xffffffff
+		if i==5: slot.lock=0xffffffff
+		let p=at_publication_commit(edit output: slot, product:, build:, app:, manifest:)
+		if p.product!=0xffffffff or p.build!=0xffffffff or p._output!=0xffffffff or p.data_app!=0xffffffff or p.manifest!=0xffffffff: return false
+		if i<5 and slot.lock!=3: return false
+	return true
+
+pub fn test_publication_replacement() -> bool:
+	var slots: FixedArray[u32,7]=fixed_new()
+	let s=slots.as_mut_slice()
+	if at_publication_replace_in(previous: 0, lock: 0, data_app: 4, session: 1, output: 2, source: 3, compiler: 0xffffffff, input: 6, edit stamp: s.take_mut(6)): return false
+	for i in 0..<6:
+		var ids: FixedArray[u32,6]=fixed_new()
+		ids[i]=0xffffffff
+		if at_publication_replace_in(previous: ids[0], lock: ids[1], data_app: ids[2], session: ids[3], output: ids[4], source: ids[5], compiler: 0, input: 6, edit stamp: s): return false
+	if not at_publication_replace_in(previous: 5, lock: 0, data_app: 4, session: 1, output: 2, source: 3, compiler: 0, input: 6, edit stamp: s): return false
+	for i in 0..<7:
+		if s[i]!=i: return false
+	let action=at_publication_audit(5)
+	return action.tag==2 and action.payload==5
+
+pub fn test_publication_actions() -> bool:
+	for i in 0..<3:
+		if at_publication_claim(last: i, ok: true)!=i+1 or at_publication_claim(last: i, ok: false)!=90: return false
+	if at_publication_claim(last: 3, ok: false)!=4 or at_publication_claim(last: 3, ok: true)!=0: return false
+	if at_publication_claim(last: 4, ok: true)!=99: return false
+	for i in 0..<5:
+		if at_outcome(last: i, exists: true)!=i+1: return false
+		if at_publication_finalize(last: i, simulator: true)!=i+1: return false
+		if i!=3 and at_publication_prepare(last: i, present: false)!=i+1: return false
+	if at_publication_prepare(last: 3, present: false)!=5: return false
+	if at_publication_prepare(last: 1, present: true)!=91 or at_publication_prepare(last: 2, present: true)!=4: return false
+	if at_publication_prepare(last: 3, present: true)!=4 or at_publication_prepare(last: 5, present: false)!=0: return false
+	if at_outcome(last: 4, exists: false)!=0 or at_outcome(last: 5, exists: true)!=0: return false
+	if at_publication_finalize(last: 2, simulator: false)!=5 or at_publication_finalize(last: 5, simulator: true)!=0: return false
+	for i in 0..<4:
+		if at_publication_sources(last: i, reference: true, simulator: true, marks: true, audit: true)!=i+1: return false
+	if at_publication_sources(last: 0, reference: false, simulator: true, marks: false, audit: true)!=90: return false
+	if at_publication_sources(last: 0, reference: false, simulator: false, marks: true, audit: true)!=3: return false
+	if at_publication_sources(last: 3, reference: false, simulator: false, marks: true, audit: true)!=90: return false
+	return at_publication_sources(last: 0, reference: false, simulator: false, marks: false, audit: false)==0
+
+pub fn test_publication_plan() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	var bindings: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=11
+	for i in 0..<4:
+		if at_publication_scenes(windows: i>=2, router: i==1, pool: b"#openWindow", ends: ends.as_slice(), bindings: bindings.as_slice(), prop: 3, target: 4)!=(i!=0): return false
+	bindings[0]=3
+	bindings[1]=4
+	return at_publication_scenes(windows: false, router: false, pool: b"", ends: ends.as_slice(), bindings: bindings.as_slice(), prop: 3, target: 4)
+
+pub fn test_publication_sum() -> bool:
+	var ledger: FixedArray[u64,2]=fixed_new()
+	var totals: FixedArray[u64,1]=fixed_new()
+	ledger[0]=4294967296
+	ledger[1]=3
+	if at_publication_record(bytes: 3, ledger: ledger.as_slice(), edit totals: totals.as_mut_slice()): return false
+	if totals[0]!=4294967299: return false
+	return at_publication_record(bytes: 4294967299, ledger: ledger.as_slice(), edit totals: totals.as_mut_slice())

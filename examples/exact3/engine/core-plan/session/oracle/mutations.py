@@ -35,7 +35,7 @@ EDITS.update({
     "unknown": ("if action>=total:", "if action>total:"),
     "arity": ("if actual!=expected:", "if actual>expected:"),
     "snapshot": ("value=cp_session_snapshot(roots.at(as_u32(arg)))", "value=roots.at(as_u32(arg)).value"),
-    "declared": ("if not declared:", "if false:"),
+    "declared": ("if not declared:\n\t\t\t\t\tmsg[0]=as_u64(pc)", "if false:\n\t\t\t\t\tmsg[0]=as_u64(pc)"),
     "pc": ("(action<<32)|as_u64(pc)", "(action<<32)|as_u64(frame.next)"),
     "literal": ("steps: steps.as_slice(), arg:)", "steps: steps.as_slice(), arg: 0)"),
     "direct": ("slot.pending=value", "slot.pending=0"),
@@ -1229,7 +1229,7 @@ EDITS.update({
     "boot_step_kept": ("if kept: request=4", "if not kept: request=4"),
     "boot_step_fallback": ("else if carry and not guarded: request=6", "else if carry: request=6"),
     "boot_step_replace": ("if phase==4 and reply==2: request=5", "if phase==4 and reply==2: request=0"),
-    "boot_step_carry": ("if phase==4 or phase==5:", "if phase==4:"),
+    "boot_step_carry": ("if phase==4 or phase==5:\n\t\t\tif carry", "if phase==4:\n\t\t\tif carry"),
     "boot_step_apply": ("if phase==6 and reply==2: request=7", "if phase==6 and reply==2: request=0"),
     "boot_step_dispatch": ("if data and index>=derives:", "if data and index>derives:"),
     "boot_step_id": ("cursor[2]=index-derives", "cursor[2]=index"),
@@ -1332,3 +1332,153 @@ EDITS.update({
     "event_step_take": ("cursor[1]=words[0]\n\tcursor[0]=3", "cursor[1]=offered\n\tcursor[0]=3"),
     "event_step_drop": ("if mode>=3 and offered!=0: return 8", "if mode>=3 and offered==0: return 8"),
 })
+
+EDITS.update({
+    "region_position_parent": ("s.region_parent=msg[3]", "s.region_parent=msg[4]"),
+    "region_position_cut": ("s.region_cut=msg[4]", "s.region_cut=as_u64(as_u32(msg[4]))"),
+    "region_position_present": ("let present=region.position!=0", "let present=region.position==0"),
+    "region_position_static": ("if phase==1: msg[0]=1", "if phase==1: msg[0]=0"),
+    "region_position_lookup": ("present and (phase==0 or phase==2)", "present and (phase==1 or phase==2)"),
+    "region_position_visit": ("if phase==2: msg[0]=2", "if phase==2: msg[0]=1"),
+    "region_position_loan": ("msg[1]=s.region_parent", "msg[1]=s.region_cut"),
+    "region_position_ordinal": ("msg[2]=s.region_cut", "msg[2]=0"),
+})
+
+EDITS.update({
+    "pane_props_ignored": ("if old[i]==0 and next[i]==0: continue", "if old[i]==0 or next[i]==0: continue"),
+    "pane_props_author": ("old[i]==0 or live[i]!=old[i]", "old[i]==0 and live[i]!=old[i]"),
+    "pane_props_saved": ("saved[i]=live[i]", "saved[i]=old[i]"),
+    "pane_props_clear": ("if next[i]==0: values[i]=saved[i]", "if next[i]!=0: values[i]=saved[i]"),
+    "pane_props_changed": ("if live[i]!=values[i]: changed=", "if live[i]==values[i]: changed="),
+    "pane_props_fit": ("i-start==11 and detents.eq_at", "i-start==10 and detents.eq_at"),
+    "pane_props_suffix": ("detents.len-start==11", "detents.len-start==10"),
+    "pane_props_saturate": ("if width>33554431: return 2147483647", "if width>=33554431: return 2147483647"),
+})
+
+EDITS.update({
+    "snapshot_step_gate": ("(data or kind==2) and (book or kind!=0)", "data and (book or kind!=0)"),
+    "snapshot_step_book": ("book or kind!=0", "book or kind==2"),
+    "snapshot_step_page": ("phase==3 and book: next=10", "phase==3: next=10"),
+    "snapshot_step_lookup": ("if phase==1: next=4", "if phase==1: next=5"),
+    "snapshot_step_current": ("if reply==3: cursor[1]=cursor[1]|4", "if reply!=3: cursor[1]=cursor[1]|4"),
+    "snapshot_step_message": ("if reply!=1: cursor[1]=cursor[1]|2", "if reply==1: cursor[1]=cursor[1]|2"),
+    "snapshot_step_value": ("if reply!=1: next=7", "if reply==1: next=7"),
+    "snapshot_step_failure": ("if reply==1: next=14", "if reply!=1: next=14"),
+    "snapshot_step_address": ("index:, failed: next==9", "index:, failed: next==8"),
+    "snapshot_step_length": ("if cursor[3]<as_u64(CD_PAGE_CELLS):", "if cursor[3]<as_u64(CD_PAGE_CELLS-1):"),
+})
+
+EDITS.update({
+    "failure_step_book": ("data and mounted and book and cursor[1]<count", "data and mounted and cursor[1]<count"),
+    "failure_step_mount": ("mounted and book and cursor[1]<count", "book and cursor[1]<count"),
+    "failure_step_list": ("if mode==2: cursor[1]=0", "if mode==2: cursor[1]=1"),
+    "failure_step_tail": ("if reply==3 and mode!=1:", "if reply==3 and mode==1:"),
+    "failure_step_head": ("cursor[2]=1\n\t\t\tnext=2", "cursor[2]=2\n\t\t\tnext=2"),
+    "failure_step_slot": ("cell=cp_data_failure_cell(start:,", "cell=cp_data_failure_cell(start: start+1,"),
+    "failure_step_order": ("if reply==1: next=4", "if reply==1: next=6"),
+    "failure_step_fallback": ("if reply==1: next=6", "if reply==2: next=6"),
+    "failure_step_continue": ("if cursor[1]<count: next=1", "if cursor[1]+1<count: next=1"),
+})
+
+EDITS.update({
+    "book_step_data": ("if data and (mode==1 or (mounted and book)):", "if mode==1 or (mounted and book):"),
+    "book_step_raw": ("mode==1 or (mounted and book)", "mounted and book"),
+    "book_step_enable": ("if mode==4: next=8", "if mode==4: next=7"),
+    "book_step_seal": ("if mode==3: next=7", "if mode==3: next=8"),
+    "book_step_arguments": ("if mode==0: next=4", "if mode==0: next=5"),
+    "book_step_failed": ("if reply!=3: next=3", "if reply==3: next=3"),
+    "book_step_pending": ("cursor[1]=as_u64(reply==3)", "cursor[1]=as_u64(reply!=3)"),
+    "book_step_settled": ("if mode==2: next=6", "if mode==2: next=9"),
+})
+
+EDITS.update({
+    "read_step_priority": ("if resource: next=1", "if resource and not mutation: next=1"),
+    "read_step_range": ("mutation and data and index<mutations", "mutation and data and index<=mutations"),
+    "read_step_cell": ("index: as_u32(index), failed: true)", "index: as_u32(index), failed: false)"),
+    "read_step_present": ("if reply==2 and slots!=0: next=3", "if reply!=2 and slots!=0: next=3"),
+    "read_step_evaluate": ("if visit[6]!=0: next=5", "if visit[6]==0: next=5"),
+    "read_step_continue": ("if cursor[1]<slots: next=3", "if cursor[1]+1<slots: next=3"),
+    "read_step_result": ("if reply==2: next=6\n\t\t\telse if reply==3: next=7", "if reply==2: next=7\n\t\t\telse if reply==3: next=6"),
+    "read_step_next": ("else if visit[0]!=0: next=4\n\t\tif next==0:", "else if visit[0]!=0: next=0\n\t\tif next==0:"),
+})
+
+EDITS.update({
+    "observer_step_budget": ("cursor[2]=65536", "cursor[2]=65535"),
+    "observer_step_comp": ("if pick==0: next=3", "if pick==0: next=1"),
+    "observer_step_hit": ("if reply==2 and hit: next=13", "if reply==2 and not hit: next=13"),
+    "observer_step_bound": ("if reply==3: next=14", "if reply==3: next=12"),
+    "observer_step_chain": ("if mode==1: cursor[3]=(pick>>32)-1", "if mode==1: cursor[3]=(pick>>32)"),
+    "observer_step_restore": ("cursor[3]=cursor[4]\n\t\t\tnext=7", "cursor[3]=0\n\t\t\tnext=7"),
+    "observer_step_select": ("mode==2 and reply==2 and not unsettled", "mode==2 and reply==2 and unsettled"),
+    "observer_step_fallback": ("if reply==1 and phase==4: next=7", "if reply==2 and phase==4: next=7"),
+    "observer_step_derive": ("present: mode==1 or present", "present: mode==1 or not present"),
+})
+
+EDITS.update({
+    "encode_step_mounted": ("if not mounted: next=14", "if mounted: next=14"),
+    "encode_step_book": ("let cells=data and book", "let cells=data or book"),
+    "encode_step_resources": ("if cursor[1]>=resources:", "if cursor[1]>resources:"),
+    "encode_step_zero": ("if mutations==0: next=11", "if mutations==1: next=11"),
+    "encode_step_page": ("if omit or reply==2: next=6", "if omit and reply==2: next=6"),
+    "encode_step_mutation": ("if cursor[1]<mutations: next=9", "if cursor[1]<=mutations: next=9"),
+    "encode_step_copy": ("if not cells: next=13", "if cells: next=13"),
+    "encode_step_pair": ("failed: next==10)", "failed: next==9)"),
+    "encode_step_span": ("if omit or facts[i-1]==1: continue", "if omit and facts[i-1]==1: continue"),
+})
+
+EDITS.update({
+    "hook_step_ready": ("if not s.ready or msg.len<3 or msg[0]>2:", "if msg.len<3 or msg[0]>2:"),
+    "hook_step_length": ("msg.len<3 or msg[0]>2:", "msg.len<=3 or msg[0]>2:"),
+    "hook_step_mode": ("if s.mounted and request!=0:", "if s.mounted and request==0:"),
+    "hook_step_retire": ("msg[1]=as_u64(s.action_hook)", "msg[1]=0"),
+    "hook_step_install": ("s.action_hook=request==1", "s.action_hook=request==2"),
+    "hook_step_replace": ("msg[2]=as_u64(s.action_hook)", "msg[2]=0"),
+    "hook_step_read": ("msg[0]=as_u64(s.action_hook)", "msg[0]=0"),
+})
+
+EDITS.update({
+    "design_scan_empty": ("if fact!=0: next=2", "if fact==0: next=2"),
+    "design_scan_style": ("if fact!=0: next=3", "if fact==0: next=3"),
+    "design_scan_terminal": ("else if phase==3 and terminal: next=4", "else if phase==3 and not terminal: next=4"),
+    "design_scan_literal": ("literal: (fact&1)!=0", "literal: (fact&1)==0"),
+    "design_scan_display": ("display: (fact&2)!=0", "display: (fact&2)==0"),
+    "design_scan_grid": ("grid: (fact&4)!=0", "grid: (fact&4)==0"),
+    "design_scan_field": ("field: (fact&8)!=0", "field: (fact&8)==0"),
+    "design_scan_refuse": ("phase==7 and fact!=0: next=8", "phase==7 and fact==0: next=8"),
+    "design_scan_advance": ("if cursor[2]<cursor[3]: next=2", "if cursor[2]<=cursor[3]: next=2"),
+})
+
+EDITS.update({
+    "direct_step_width": ("msg.len!=35 and msg.len!=68", "msg.len!=35 and msg.len!=67"),
+    "direct_step_bound": ("msg[1]>as_u64(last-3)", "msg[1]>=as_u64(last-3)"),
+    "direct_step_retry": ("msg[last]=needed", "msg[last]=needed+1"),
+    "direct_step_clear": ("msg[last]=0\n\tif last==34", "msg[last]=1\n\tif last==34"),
+    "direct_step_depth": ("depth==64 and count!=0", "depth==63 and count!=0"),
+    "direct_step_loan": ("last==34 and depth==31", "last!=34 and depth==31"),
+})
+
+EDITS.update({
+    "runtime_step_parent": ("if kind!=5: bits=as_u64(data.read_u32_le(header+1))", "if kind!=5: bits=0"),
+    "runtime_step_bits": ("code==1: v=plan_value_number(bits)", "code==1: v=plan_value_number(0)"),
+    "runtime_step_order": ("dst[as_u32(pos)+1]=bits", "dst[as_u32(pos)+1]=0"),
+    "runtime_step_frame": ("and depth==last-3 and count!=0", "and depth==last-4 and count!=0"),
+    "runtime_step_tail": ("if r.pos!=data.len: return 12", "if r.pos!=data.len: return 0"),
+    "runtime_step_bool": ("if bits>1: return 12", "if bits>2: return 12"),
+    "runtime_step_utf8": ("if not plan_utf8(data:, offset: r.pos, len: n): return 12", "if n==0: return 12"),
+    "runtime_step_record": ("kind: code-1, borrow: false", "kind: 6, borrow: false"),
+    "runtime_step_cleanup": ("let discarded=plan_values_discard(edit slots:, cells:, stack: values)", "let discarded=false"),
+})
+
+EDITS.update({
+    "batch_step_state": ("msg[0]=0\n\tif not mounted: return 0\n\tif pairs.len", "msg[0]=0\n\tif mounted: return 0\n\tif pairs.len"),
+    "batch_step_room": ("if count>=msg.len: return 6\n\tvar expected", "if count>msg.len: return 6\n\tvar expected"),
+    "batch_step_bool": ("tag==2 and word>1", "tag==2 and word>3"),
+    "batch_step_end": ("if expected!=as_u64(data.len): return 8", "if expected>as_u64(data.len): return 8"),
+    "batch_step_offset": ("pos+=size\n\t\tvar update", "pos+=0\n\t\tvar update"),
+    "batch_step_position": ("var update=call[0]", "var update: u64=0"),
+    "batch_step_view": ("if append: update=update|0x100000000", "if not append: update=update|0x100000000"),
+    "batch_step_identity": ("let id=pairs[i*2]&0xffffffff", "let id=pairs[i*2]&0xff"),
+})
+
+from queue_mutations import QUEUE_EDITS
+EDITS.update(QUEUE_EDITS)

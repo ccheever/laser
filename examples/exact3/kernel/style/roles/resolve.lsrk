@@ -1,0 +1,92 @@
+// A missing role is distinct from a transparent pair.
+@export_abi
+fn ks_style_roles_role_of(id: u32) -> u32:
+	return sc_child(p: sc_group(b"colors"),i: id)
+
+fn ks_role_name(id: u32) -> u32:
+	return sc_child(p: ks_style_roles_role_of(id),i: 0)
+
+@export_abi
+fn ks_style_roles_accent() -> u32:
+	return ks_role_flat(input: b"AccentColor",web: false)
+
+@export_abi
+fn ks_style_roles_tint(id: u32) -> bool:
+	let row=ks_style_roles_role_of(id)
+	return sc_is(p: sc_child(p: row,i: 2),s: b"@tint") or sc_is(p: sc_child(p: row,i: 3),s: b"@tint")
+
+@export_abi
+fn ks_color_value_system_name(c: KsPackedColor) -> u32:
+	if c.tag!=2 or c.bits>255: return 0
+	let row=ks_style_roles_role_of(as_u32(c.bits))
+	if sc_len(sc_child(p: row,i: 1))>0: return 1
+	if sc_is(p: sc_child(p: row,i: 0),s: b"fill"): return 2
+	return 0
+
+@export_abi
+fn ks_style_roles_role_pair(id: u32,neutral: bool) -> KsPackedColor:
+	if ks_style_roles_role_of(id)==0: return KsPackedColor(tag: 0,bits: 0)
+	return KsPackedColor(tag: 1,bits: ks_role_pair(id:,neutral:))
+
+@export_abi
+fn ks_style_roles_authored_accent(current,next: KsPackedColor,restore: bool) -> KsPackedColor:
+	if not restore and next.tag==2 and next.bits==as_u64(ks_style_roles_accent()): return current
+	return next
+
+@export_abi
+fn ks_style_roles_painted_accent(c,scoped: KsPackedColor) -> KsPackedColor:
+	if c.tag!=2 or c.bits>255: return ks_role_absent()
+	let row=ks_style_roles_role_of(as_u32(c.bits))
+	if row==0 or not ks_role_web(row): return ks_role_absent()
+	return scoped
+
+@export_abi
+fn ks_style_roles_accented(c,current,next: KsPackedColor) -> KsPackedColor:
+	let scope=ks_style_roles_authored_accent(current:,next:,restore: false)
+	let painted=ks_style_roles_painted_accent(c:,scoped: scope)
+	if painted.tag==7: return c
+	return painted
+
+@export_abi
+fn ks_color_value_themed(c,replacement: KsPackedColor) -> KsPackedColor:
+	if c.tag!=2 or c.bits>255 or ks_style_roles_tint(as_u32(c.bits)) or replacement.tag==7: return c
+	return replacement
+
+@export_abi
+fn ks_style_roles_painted_override(c,replacement,design: KsPackedColor) -> KsPackedColor:
+	if c.tag!=2 or c.bits>255: return ks_role_absent()
+	let accent=ks_style_roles_accent()
+	var id=as_u32(c.bits)
+	var candidate=replacement
+	if id!=accent and ks_style_roles_tint(id) and design.tag!=7:
+		id=accent
+		candidate=design
+	if candidate.tag!=2: return candidate
+	if candidate.bits==as_u64(id): return ks_role_absent()
+	if ks_style_roles_tint(as_u32(candidate.bits)):
+		if id==accent: return ks_role_absent()
+		if design.tag!=7 and (design.tag!=2 or not ks_style_roles_tint(as_u32(design.bits))): return design
+	return candidate
+
+fn ks_role_lane(bits: u64) -> u64:
+	var n=as_i64(bits&65535)
+	if n>=32768: n-=65536
+	return f64_to_bits(i64_to_f64(n)/2048.0)
+
+// Registry-backed answers request their provider by tag. The provider
+// supplies a concrete pair or absence, then the same call finishes.
+@export_abi
+fn ks_color_value_fallback(c,replacement: KsPackedColor,neutral: bool,ready: bool,registry: KsPackedColor) -> KsPackedColor:
+	var v=c
+	if c.tag==2 and replacement.tag!=7: v=replacement
+	if v.tag==2: return ks_style_roles_role_pair(id: as_u32(v.bits),neutral:)
+	if v.tag==3 or v.tag==4:
+		if not ready: return v
+		if registry.tag<=1: return registry
+		return KsPackedColor(tag: 0,bits: 0)
+	if v.tag==5:
+		let a=i64_to_f64(as_i64(v.bits>>48))/255.0
+		let rgba=ks_color_from_linear_srgb(r: ks_role_lane(v.bits),g: ks_role_lane(v.bits>>16),b: ks_role_lane(v.bits>>32),a: f64_to_bits(a))
+		return KsPackedColor(tag: 0,bits: as_u64(rgba))
+	if v.tag==6: return KsPackedColor(tag: 0,bits: 0)
+	return v

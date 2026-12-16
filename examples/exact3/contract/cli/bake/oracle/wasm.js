@@ -14,6 +14,12 @@ function slice(bytes) {
   pos = (p + bytes.length + 7) & ~7
   return descriptor
 }
+function computedStatus(a,d,n,shortNodes=0,shortRows=0) {
+  const nodes=slice(Buffer.alloc(n*16)), rows=slice(Buffer.alloc(n*16))
+  data.setUint32(nodes+4,2*n-shortNodes,true)
+  data.setUint32(rows+4,4*n-shortRows,true)
+  return w.laser_cli_layout_computed(a,d,nodes,rows,start)
+}
 function batchStatus(a,d,len,shortKids=false,short="") {
   function loan(n,width){
     const ptr=slice(Buffer.alloc(n*width))
@@ -31,7 +37,9 @@ for (const line of vectors) {
     pos = start+8
     const a = slice(input), d = slice(Buffer.alloc(n,0xaa))
     data.setBigInt64(start,-999n,true)
-    if(kind==="text_leaf"){
+    if(kind==="computed"){
+      assert.equal(computedStatus(a,d,Math.floor(input.length/40)),0)
+    }else if(kind==="text_leaf"){
       assert.equal(textStatus(a,d,input.length-48,input.length-48),0)
     }else if(kind==="batch"){
       assert.equal(batchStatus(a,d,input.length),0)
@@ -43,6 +51,7 @@ for (const line of vectors) {
   }
 }
 console.log("Wasm vectors",vectors.length)
+if (process.argv[3] === "fast") process.exit(0)
 // Invalid loans are an ABI concern. A Rust Plan cannot represent these.
 function malformed(kind, input) {
   pos = start+8
@@ -459,6 +468,10 @@ for(const badLocale of [false,true]){
 const invalidPage=Buffer.from(vectors.find(x=>x.startsWith("page\t")).split("\t")[1],"hex")
 invalidPage.writeUInt32LE(0xffffffff,88)
 malformed("page_answer",invalidPage)
+const invalidKey=Buffer.from(press)
+invalidKey.writeUInt32LE(0xffffffff,192+invalidKey.readUInt32LE(104+84)+4)
+malformed("lint_at",invalidKey)
+malformed("lint_at",Buffer.concat([Buffer.alloc(16,255),Buffer.of(0xff)]))
 const prop=Buffer.from(press)
 prop.writeUInt32LE(0xffffffff,192+prop.readUInt32LE(104+84)+12)
 malformed("lint_at",prop)
@@ -729,5 +742,36 @@ for(const [field,code] of [["ops",-1n],["nodes",-2n]]){
   const a=slice(input),d=slice(Buffer.alloc(96))
   assert.equal(batchStatus(a,d,input.length,false,field),0)
   assert.equal(data.getBigInt64(start,true),code)
+}
+// Document, child, parent. Distinct carriers check each mask, own
+// precedence, written flags, two-pass starts and the document fallback.
+function inherited(input,expected,shortNodes=0,shortRows=0) {
+  pos=start+8
+  const a=slice(input),d=slice(Buffer.alloc(8))
+  const n=Math.floor(input.length/40)
+  assert.equal(computedStatus(a,d,n,shortNodes,shortRows),0)
+  assert.equal(Number(data.getBigInt64(start,true)),typeof expected==="number"?expected:8)
+  if(Buffer.isBuffer(expected)) assert.deepEqual(Buffer.from(w.memory.buffer,d+8,8),expected)
+}
+const origin=words(0,0,0,0,1,0x80000000,0,11,0,13)
+const parentRow=words(1,0,0,0,0,23,1,29,1,31)
+const cascade=Buffer.concat([words(2,1,37),origin,parentRow])
+inherited(cascade.subarray(0,52),words(1,37))
+inherited(cascade,words(0,37))
+inherited(cascade, -1,1,0)
+inherited(cascade, -1,0,1)
+for(let length=0;length<52;length++) inherited(cascade.subarray(0,length),-2)
+inherited(cascade.subarray(0,53),-2)
+for(const [field,value,dir,font] of [[12,3,1,0x80000000],[20,2,0,11],[24,3,0,13],[60,2,0,29],[64,2,0,31],[0,0,0,0x80000000]]) {
+  const b=Buffer.from(cascade)
+  b.writeUInt32LE(value,field)
+  inherited(b,words(dir,font))
+  b.writeUInt32LE(2,16)
+  if(field===20 || field===24) inherited(b,words(0,37))
+}
+for(const at of [0,4,12,16,20,24,28,36,44,52,68]){
+  const b=Buffer.from(cascade)
+  b.writeUInt32LE(4,at)
+  inherited(b,-2)
 }
 treeOverflow()

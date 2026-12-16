@@ -9,6 +9,14 @@ It copies the test blocks verbatim and adds the private dr_view module.
 Call it before a replacement of either original theme file. The
 standalone library aliases dr_ffi instead.
 
+The new cl_rows_font_class export receives concatenated attribute
+names, exclusive ends and syntax tags. It returns 1 for no class, 2
+for an invalid value, 3 for a named lookup and 4 for paired lookup.
+The last two publish the selected ordinal. A malformed loan returns
+CL_NONE without changing it. The adapter still calls class::rows for
+conditional side defaults, shorthand pairing and choice construction.
+Use the same expression identities across style and class requests.
+
 After 9103dc16d5 both newly published services have runtime
 consumers. The row stays partial at rung 3. The missing providers
 below also affect the earlier Design and Folding work.

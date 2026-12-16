@@ -47,5 +47,24 @@ fn te_record_flow() {
                           c.is_undecorated_empty() as usize,output.style(i)]);
         }
     }
+    // Materialize a multi-page identity prefix, then copy, edit and
+    // clone the fully mapped result. Neither copy may change the original.
+    let mut graph=crate::items::Flow::default();
+    for _ in 0..257 {
+        let at=graph.text.len();
+        graph.push_raw('😀',at..at+4,0,ItemKind::Text);
+    }
+    graph.push_raw('x',100..3,1,ItemKind::Text);
+    graph.push_raw('y',u32::MAX as usize..0,0,ItemKind::Text);
+    let mut copy=graph.clone();
+    assert_eq!(graph,copy);
+    copy.push_copied_cell(&graph,257);
+    assert_ne!(graph,copy);
+    for f in [&graph,&copy] {
+        trace.extend([f.cells.len(),f.styles_valid(&styles) as usize,f.styles_valid(&styles[..1]) as usize]);
+        for i in [0,127,128,256,257,258,f.cells.len()-1] {
+            trace.extend([f.source_start(i),f.source_end(i),f.style(i)]);
+        }
+    }
     println!("FLOW_TRACE {trace:?}");
 }

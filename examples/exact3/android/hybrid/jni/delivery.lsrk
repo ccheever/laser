@@ -1,0 +1,15 @@
+// The provider already selected the flight or drained its queue. An
+// empty selected frame is a Java byte[0]. Empty drains return null.
+@export_abi
+pub fn ah_jni_publish(flight,present: bool,count: u64) -> bool:
+	if flight: return present
+	return count!=0
+
+// Only the VM representation changes here. The alarm remains in the
+// provider's arm bank until a wake consumes the original token.
+@export_abi
+pub fn ah_jni_schedule(token,due,delay: u64,edit pair: Slice[u64]) -> u64:
+	if pair.len<2: return 0
+	pair[0]=delay
+	pair[1]=due
+	return token

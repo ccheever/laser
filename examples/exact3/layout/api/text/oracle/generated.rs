@@ -320,20 +320,23 @@ fn float_matrix() -> usize {
             k::la_text_call(&[3, bits, 3], b"", &mut d, &mut []).unwrap(),
             13
         );
-        assert_eq!(
-            &d[..7],
-            &[
-                m.ascent,
-                m.descent,
-                m.line_gap,
-                m.x_height,
-                m.alphabetic_baseline,
-                m.ideographic_baseline,
-                m.hanging_baseline
-            ]
-            .map(f32::to_bits),
-            "metric bits {bits:x}"
-        );
+        // A folded product may canonicalize NaNs. runtime_metrics.rs
+        // separately checks all seven fields bit for bit on runtime inputs.
+        let expected = [
+            m.ascent,
+            m.descent,
+            m.line_gap,
+            m.x_height,
+            m.alphabetic_baseline,
+            m.ideographic_baseline,
+            m.hanging_baseline,
+        ];
+        for (&actual, want) in d[..7].iter().zip(expected) {
+            assert!(
+                fp(actual, want) || (want.is_nan() && f32::from_bits(actual).is_nan()),
+                "metric bits {bits:x}"
+            );
+        }
         let style = FontStyle {
             font: FontId(3),
             size: value,

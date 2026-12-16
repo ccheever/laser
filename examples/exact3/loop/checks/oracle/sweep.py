@@ -21,15 +21,21 @@ def run():
     for name in files:
         if name=="word.lsrk": continue  # Unicode data, verified by exhaustive regeneration
         tsv=out/(Path(name).stem+".tsv")
-        cmd=["kmutate",name,"--root",".","--run",command,"--max","4","--jobs","1","--timeout","300","--out",str(tsv)]
+        extra={}
+        runner=command
+        if name=="index.lsrk":
+            runner="python3 -B oracle/boundary.py"
+            extra={f:hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in ["oracle/boundary.py","oracle/boundary.c"]}
+        cmd=["kmutate",name,"--root",".","--run",runner,"--max","4","--jobs","1","--timeout","1200" if extra else "300","--out",str(tsv)]
         if not (name in cache["results"] and cache["results"][name]["command"]==cmd and tsv.exists()
-            and cache["results"][name]["sha256"]==hashlib.sha256(tsv.read_bytes()).hexdigest()):
+            and cache["results"][name].get("additional",{})==extra and cache["results"][name]["sha256"]==hashlib.sha256(tsv.read_bytes()).hexdigest()):
             subprocess.run(cmd,check=True,env=dict(os.environ,CHECKS_LOOP=str(Path('..').resolve())))
         rows=list(csv.DictReader(tsv.open(),delimiter="\t"))
         bad=[row for row in rows if row["result"]!="refused"]
         assert rows and not bad, (name,bad)
         n+=len(rows)
         cache["results"][name]=dict(command=cmd,sha256=hashlib.sha256(tsv.read_bytes()).hexdigest(),refused=len(rows))
+        if extra: cache["results"][name]["additional"]=extra
         assert identity()==info
         if not manifest.exists() or json.loads(manifest.read_text())!=cache:
             manifest.write_text(json.dumps(cache,indent=2)+"\n")

@@ -42,7 +42,7 @@ impl SparseSlots {
     fn probe_run(&mut self, start: u32, len: u32) {
         for page in (start >> 12)..=((start + len - 1) >> 12) {
             self.lookups.set(self.lookups.get() + 1);
-            std::hint::black_box(k::rc_index_read(&self.tree, &self.nodes, page, false).unwrap());
+            std::hint::black_box(k::rc_sparse_has(&self.tree, &self.nodes, &self.data, page << 12).unwrap());
         }
     }
     fn commit(&mut self, tree: k::GDTree, counts: [u64; 4]) -> usize {

@@ -1,0 +1,4 @@
+pub record WarningSite:
+	file: Slice[u8]
+	line: u32
+	column: u32

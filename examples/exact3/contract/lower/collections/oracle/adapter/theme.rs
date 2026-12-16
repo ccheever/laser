@@ -150,3 +150,39 @@ fn collection_style(value: &StyleValue) -> Option<f32> {
         k::cl_col_style(StyleId::MarginTop as u32, tag, bits, text.as_bytes(), x, y).unwrap();
     (word != 0).then(|| f32::from_bits(word as u32))
 }
+
+fn window_margin(value: &StyleValue) -> Result<WindowMargin, &'static str> {
+    // Preserve the full authored f64 until after the sign check. Converting
+    // negative subnormals to f32 here would turn them into accepted zeros.
+    let (kind, n) = if let StyleValue::Number(n) = value {
+        (0, *n)
+    } else if let Some(px) = collection_style(value) {
+        (0, f64::from(px))
+    } else {
+        let row = StyleId::MarginTop;
+        let mut style = StyleProps::default();
+        let (set, _) = theme::recorded(|| style.set_dynamic(row, value));
+        if set.is_err() {
+            (3, 0.0)
+        } else {
+            let margin = point_margin(style.margin_top.clone());
+            match (margin, style.relative.get(row)) {
+                (_, Some((relative::Unit::Hairline, n))) => {
+                    debug_assert!(n == 1.0);
+                    (1, f64::from(n))
+                }
+                (Dimension::Points(n), None) => (0, f64::from(n)),
+                _ => (2, 0.0),
+            }
+        }
+    };
+    match k::cl_col_margin(kind, n.to_bits()).unwrap() {
+        0 if kind == 1 => Ok(WindowMargin::Hairline),
+        0 => Ok(WindowMargin::Points(n as f32)),
+        1 => Err("is negative"),
+        2 => Err("is outside the range of layout lengths"),
+        3 => Err("does not resolve to a length"),
+        4 => Err("depends on layout"),
+        _ => unreachable!(),
+    }
+}

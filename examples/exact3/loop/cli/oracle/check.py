@@ -23,7 +23,8 @@ def capture():
     return data
 
 def test(folder, source):
-    from wasm import vectors
+    from wasm import vectors,test_source
+    source=test_source(source)
     (folder/'replay.lsrk').write_text(source+'\n'+vectors('all'))
     report = json.loads(run([laser,'test','replay.lsrk','--json'], folder))
     assert report['ok'] and not report['entry_errors'] and report['passed'] and len(report['arms'])==3
@@ -44,6 +45,17 @@ def build(folder):
         builds[name]=dict(command='laser '+' '.join(cmd[1:]),approved=b['lean_approved'],
                           residual=b['lean_total']-b['lean_approved'])
     return builds
+
+def overflow(folder):
+    shutil.copy('oracle/overflow.rs',folder)
+    rows=[]
+    for checked,debug in [('yes','no'),('no','yes')]:
+        flags=['--cfg','cli_checked'] if checked=='yes' else []
+        command=['rustc','--edition=2021','-O','-C','overflow-checks='+checked,
+                 '-C','debug-assertions='+debug,*flags,'overflow.rs','-L','.','-lstatic=cli']
+        run(command,folder)
+        rows.append(dict(command=' '.join(command)+' && ./overflow',cases=int(run(['./overflow'],folder))))
+    return rows
 
 def main(mode):
     if not __debug__ or mode not in ('fault','record','bench','full','check'):
@@ -74,8 +86,8 @@ def main(mode):
             path=Path('oracle/'+name+'.json')
             if mode=='record': path.write_text(content+'\n')
             assert path.read_text()==content+'\n',path
-        assert all(stats[n]>=1_000_000 for n in ('argv','drift','document','quote'))
-        assert all(stats['diagnostics'][key]>0 for key in ('finish','hourly','queue'))
+        assert all(stats[n]>=1_000_000 for n in ('argv','drift','document','quote','historical'))
+        assert all(stats['diagnostics'][key]>0 for key in ('finish','hourly','queue','timings'))
         from audit import inventory,mutations
         from bypass import controls
         evidence['inventory']=inventory(tree,run)
@@ -85,6 +97,7 @@ def main(mode):
         assert fresh==vec.read_text().splitlines()
         evidence['rung2']=dict(vectors=len(fresh),capture=' '.join(cargo+['--bin','exact-loop','--','--nocapture','--test-threads=1']),**test(folder,source))
         evidence['rung2'].update(generated=stats,generate='cargo rustc --release --offline --locked -p exact-loop --example generate --message-format=json -- -L $BUILD -lstatic=cli && generate',wasm=execute(folder,source,vectors('all')))
+        evidence['rung2']['test_library']='laser build cli.lsrk --release --lean --static-lib libcli.a --emit-abi abi (including test-only historical.lsrk)'
         evidence['rung2']['vectors_by_source']=dict(responses=len(json.loads(responses)))
         argv,quotes=json.loads(Path('oracle/args.json').read_text())
         docs,logs,times=json.loads(Path('oracle/measurements.json').read_text())
@@ -99,6 +112,7 @@ def main(mode):
             approved=replay['lean_approved'],residual=replay['lean_total']-replay['lean_approved'])
         evidence['rung2']['mutations']=mutations()
         evidence['rung2']['controls']=controls(folder,run)
+        evidence['rung2']['overflow']=overflow(folder)
         evidence['rung3']=dict(claimed=False,reason='No dependent at this pin')
         from integrate import suites
         lib=work/'focus-lib'
@@ -106,11 +120,21 @@ def main(mode):
         shutil.copytree(folder/'abi',lib/'abi',dirs_exist_ok=True)
         shutil.copy(folder/'libcli.a',lib)
         evidence['rung3']['suites']=suites(cargo,overlay,lib)
+        from operation import operation
+        projection=operation(cargo,overlay,lib)
+        cases=set(re.findall(r'^fn (\w+)\(\) \{', (tree/'loop/tests/operation.rs').read_text(), re.M))
+        for label in ('stock','adapter'):
+            native=evidence['rung3']['suites'][label][0]
+            assert not native['failures']
+            replayed=cases.intersection(native['cases'])
+            if 'results' in projection: replayed.update(projection['results'][label])
+            assert replayed==cases and cases
+        evidence['rung2']['operation']=dict(projection,covered=sorted(cases))
         if mode=='full':
             from full import full
             evidence['rung3']['full']=full(tree,work,lib,cargo)
         else:
-            evidence['rung3']['full_run']='Separate run in oracle/full.json. Use bash check.sh full to repeat.'
+            evidence['rung3']['full_run']='See oracle/full.json and research.md for the separate indexed package comparison. Use bash check.sh full to repeat.'
         print('Differential',counts,'checks',evidence['rung2']['passed'])
         print('Adapter controls',evidence['rung2']['controls']['counts'])
         Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

@@ -76,6 +76,8 @@ For hitstop_10000, 11 paired release samples had matching checksums. Rust took a
 
 ## Update 7 measurements
 
-On Laser 3214567e, 115 Rust vectors and 20 private cases passed on each of native, sanitizer, Pilot and Wasm. All 58 fixed mutations were detected. The 40 new state mutations were also detected after targeted tests. The [evidence](evidence.json) records 11 default tests in both the reference and the overlay, plus 7 passing tests in chronobounce. Native integration reached 36 distinct binding targets. The source checks separately rejected 50 missing calls and 50 Rust-answer substitutions.
+See the [audit response](AUDIT-RESPONSE.md) for the new boundary cases, the observed mutation failures and the host limitations. The fixed-mutation runner checks a clean Wasm build first, then stops on the first failing case or K trap. The full positive suite still exercises every arm.
 
-Lean approved 568 of 923 sites per target under entry assumptions. The other 355 sites retain runtime checks. The [paired release samples](oracle/bench.txt) for hitstop_10000 gave medians of 898,042 ns for Rust and 298,708 ns for K including the ABI. Peak RSS was 2,129,920 bytes for the shared process. The machine was busy and these samples do not predict whole-game performance.
+On Laser 3214567e, 123 Rust vectors and 23 private cases passed on each of native, sanitizer, Pilot and Wasm. All 64 fixed mutations were detected. The audit sample rejected 80 of 80 changes. No sample survived. The [evidence](evidence.json) records 11 default tests in both the reference and the overlay, plus 7 passing tests in chronobounce. Native integration reached 37 distinct binding targets. The source checks separately rejected 51 missing calls and 51 Rust-answer substitutions.
+
+Lean approved 569 of 924 sites per target under entry assumptions. The other 355 sites retain runtime checks. The [paired release samples](oracle/bench.txt) for hitstop_10000 gave medians of 298,791 ns for Rust and 298,333 ns for K including the ABI. Peak RSS was 2,113,536 bytes for the shared process. The machine was busy and these samples do not predict whole-game performance.

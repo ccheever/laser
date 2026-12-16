@@ -2,6 +2,20 @@
 
 Run `./check.sh` with the pinned environment and Rust checkout. `./check.sh k` builds the committed K without that checkout.
 
+## Round three
+
+**Finding 1.** I first linked oracle/bounded.rs to the old adapter. A 4,294,967,297-byte bundle aborted inside the C entry at the ad_step unwrap with OverflowTrap. Stock returned false and the exact error `signed update metadata (4294967297 bytes) exceeds limit (67108864 bytes)`.
+
+The adapter now asks ad_window for at most 65,536 bytes and passes ad_document the original size and cursor as u64. K checks host state and clock order, applies the vendored delivery limits and formats the oversized diagnostic. A valid request still lends the original bytes to the session. The same change covers stage_metadata.
+
+The public fixture compares 72 results with Rust, including output clearing and diagnostic text. It covers the 256 KiB and 64 MiB limits and their neighbors, the window edge, 2^32 and its neighbors, failed hosts and zero clocks. The allocation is real and zero filled. The OS can supply its pages lazily. The bounded_abi stage repeats those calls with every generated slice conversion capped at 65,536 bytes. Both mixed omission checks and the direct stubs refuse skipping either new entry. The original host still owns signed decoding, storage and C allocations. The row remains partial.
+
+**Finding 4.** The two Swift cases require macOS. The local stock and mixed runs each passed all five tests. The Linux audit observed the three portable cases. The check still records platform_cases separately.
+
+**Finding 2.** The new sweeps on 3214567e cover `document.lsrk`, `file.lsrk`, `host.lsrk`. I kept the existing 3214567e samples for `publication.lsrk` after checking their original input hashes. The expanded manifest distinguishes the two groups. Across this crate 102 of 104 mutations failed the replay, with no timeouts. See mutation-survivors.tsv for equivalent changes.
+
+Each check compares the compiler pin to K_PIN and verifies the digest of the compiler and replay inputs. These include all local and vendored K, tests, vectors, check.sh, check.py, sweep.py, wasm.js and the individual TSV. In scratch copies I changed the compiler and each input category independently. The evidence writer refused each change. All base files still match snapshot 007.
+
 ## Round two
 
 **Finding 1, bypasses Q1X and Q1Y.** The ordinary open, open with prior and bootstrap now run in separate processes. The check links oracle/open.rs to the unmodified stock library and separately to the actual mixed adapter. That probe makes no direct K calls. For each route the mixed process must complete ad_open. This detects Q1Y. A second run substitutes a default result for that call and must change the public error bytes after removing the diagnostic markers. This detects Q1X even when the call still runs. The original null and empty input test must also fail with ad_open omitted.

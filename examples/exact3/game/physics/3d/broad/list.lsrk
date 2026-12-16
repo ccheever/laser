@@ -43,14 +43,14 @@ fn p3_cache_at(index: u64) -> u32:
 	requires index<73014444015
 	return as_u32(index/17)
 
-fn p3_cache_read(edit pairs: Arena[P3CacheBlock], index: u64) -> P3Overlap:
-	let value=p3_cache_pick(block: pairs[p3_cache_at(index)], offset: index%17)
+fn p3_cache_read(edit pairs: Arena[P3PairPage], index: u64) -> P3Overlap:
+	let value=p3_cache_pick(block: p3_block_read(pairs:, index: p3_cache_at(index)), offset: index%17)
 	return p3_overlap(first: as_u32(value>>32), second: as_u32(value&0xffffffff))
 
-fn p3_cache_write(edit pairs: Arena[P3CacheBlock], index: u64, row: P3Overlap) -> u64:
+fn p3_cache_write(edit pairs: Arena[P3PairPage], index: u64, row: P3Overlap) -> u64:
 	let value=pc_entity_key(index: row.first, generation: row.second)
 	let at=p3_cache_at(index)
-	var block=pairs[at]
+	var block=p3_block_read(pairs:, index: at)
 	let offset=index%17
 	if offset==0: block.p0=value
 	else if offset==1: block.p1=value
@@ -69,7 +69,7 @@ fn p3_cache_write(edit pairs: Arena[P3CacheBlock], index: u64, row: P3Overlap) -
 	else if offset==14: block.p14=value
 	else if offset==15: block.p15=value
 	else: block.p16=value
-	pairs[at]=block
+	let _=p3_block_write(edit pairs:, index: at, block:)
 	return index+1
 
 // The caller only has to lend storage for the possible pairs.
@@ -108,11 +108,11 @@ fn p3_tree_push(edit stack: Slice[u64], depth: u32, a, b: u64) -> u32:
 	stack[2*depth+1]=b
 	return depth+1
 
-fn p3_tree_list(tree: P3Tree, bound: u64, s: Arena[P3TreeSlot], edit moves: Arena[u32], edit pairs: Arena[P3CacheBlock], capacity: u64, edit stack: Slice[u64]) -> P3TreeList:
+fn p3_tree_list(tree: P3Tree, bound: u64, s: Arena[P3NodePage], edit moves: Arena[u32], edit pairs: Arena[P3PairPage], capacity: u64, edit stack: Slice[u64]) -> P3TreeList:
 	facets fuel
 	var r=P3TreeList(t: tree, bound:, mode: 3, depth: 0, skip: 0, count: 0)
 	let need=p3_tree_cache_size(tree:, bound:)
-	if capacity<need or capacity>17*as_u64(pairs.len) or stack.len<512: return r
+	if capacity<need or capacity>17*as_u64(p3_pair_count(pairs)) or stack.len<512: return r
 	r.t=p3_tree_relist(tree:, s:, edit moves:, edit pairs:, capacity:, bound:)
 	if r.t.listed:
 		r.t.visits=r.t.visits+r.t.pairs
@@ -136,11 +136,11 @@ fn p3_tree_descend(edit stack: Slice[u64], depth: u32, i, j: u64, left, right: P
 	let x=p3_tree_push(edit stack:, depth:, a: i, b: right.right)
 	return p3_tree_push(edit stack:, depth: x, a: i, b: right.left)
 
-fn p3_tree_next(state: P3TreeList, s: Arena[P3TreeSlot], edit pairs: Arena[P3CacheBlock], capacity: u64, edit stack: Slice[u64], edit output: Slice[u32]) -> P3TreeList:
+fn p3_tree_next(state: P3TreeList, s: Arena[P3NodePage], edit pairs: Arena[P3PairPage], capacity: u64, edit stack: Slice[u64], edit output: Slice[u32]) -> P3TreeList:
 	facets fuel
 	var r=state
 	r.count=0
-	if capacity>17*as_u64(pairs.len):
+	if capacity>17*as_u64(p3_pair_count(pairs)):
 		r.mode=3
 		return r
 	if r.mode==1:

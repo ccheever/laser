@@ -66,10 +66,11 @@ def check(e):
     snapshots = Path(os.environ.get("BASE_SNAPSHOTS", here.parents[2]/"base/snapshot"))
     e["base"] = vendor_check(snapshots=snapshots)
     mode = sys.argv[1:]
-    assert mode in ([], ["build"], ["bench"], ["adapter"], ["mutate"])
+    assert mode in ([], ["build"], ["bench"], ["adapter"], ["mutate"], ["seeded"])
     if mode == ["mutate"]:
         from sweep import scan
-        scan(out, prod)
+        only = os.environ.get("SCENE_MUTATE_FILES", "").split() or None
+        scan(out, prod, compiler_pin(), only)
         return
     e["rung1"] = dict(commands=[
         "laser verify scene.lsrk --target={native64,wasm32} --lean --json",
@@ -84,6 +85,10 @@ def check(e):
     bindings = library(src, out, build, run, out)
     if mode == ["adapter"]:
         integrate(out, bindings, True)
+        return
+    if mode == ["seeded"]:
+        from seeded import seeded
+        e["seeded"] = seeded(prod, src, out, build, run, library)
         return
     flags = rust(checkout(RUST, out/"reference"), env=dict(os.environ, CARGO_PROFILE_RELEASE_LTO="false"))
     if mode == ["bench"]:
@@ -132,6 +137,12 @@ def confirm(e, test, tests, raw, vectors, roots, wasm, counts, suites):
         vector_tests=sum(counts.values())+len(roots), private_tests=result["passed"]-sum(counts.values())-len(roots), test=result)
     e["rung2"]["mutations"] = mutations.check(LASER, out, prod, tests)
     e["rung2"]["mutations_rejected"] = e["rung2"]["mutations"]["rejected"]
+    # The kmutate sweep is not rerun: its tables name the hashes they were
+    # computed on, and these must equal the current ones.
+    from ledger import verify
+    files = [Path(p) for p in Path("SOURCES").read_text().split()]
+    suffix = "\n".join(p.read_text() for p in files)
+    e["rung2"]["sweep"] = verify(prod[:-len(suffix)], compiler_pin())
     commands = [
         "rustc --edition=2024 --crate-type=rlib --crate-name=scene_k -Copt-level=3 scene.rs -Lnative=. -lstatic=scene"]
     results = suites.result()
@@ -154,8 +165,7 @@ try:
 finally:
     if not sys.argv[1:]:
         report = json.dumps(evidence, indent=2)+"\n"
+        # The check never writes into the source tree. Compare this scratch
+        # report with the committed evidence.json by hand.
         (out / "evidence.json").write_text(report)
-        # The lead removes the report only in its scratch copy.
-        if not Path("evidence.json").exists():
-            Path("evidence.json").write_text(report)
         print("Evidence written to", out / "evidence.json")

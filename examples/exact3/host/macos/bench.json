@@ -9,96 +9,96 @@
       "language": "Rust",
       "calls": 470000,
       "output_bytes": 3595000,
-      "elapsed_ns": 76413500,
-      "peak_rss_bytes": 3047424
+      "elapsed_ns": 26883583,
+      "peak_rss_bytes": 2949120
     },
     {
       "pair": 0,
       "language": "K",
       "calls": 470000,
       "output_bytes": 3595000,
-      "elapsed_ns": 114478708,
+      "elapsed_ns": 27303458,
+      "peak_rss_bytes": 2899968
+    },
+    {
+      "pair": 1,
+      "language": "K",
+      "calls": 470000,
+      "output_bytes": 3595000,
+      "elapsed_ns": 25415666,
       "peak_rss_bytes": 2883584
     },
     {
       "pair": 1,
-      "language": "K",
-      "calls": 470000,
-      "output_bytes": 3595000,
-      "elapsed_ns": 99728542,
-      "peak_rss_bytes": 2867200
-    },
-    {
-      "pair": 1,
       "language": "Rust",
       "calls": 470000,
       "output_bytes": 3595000,
-      "elapsed_ns": 72787042,
-      "peak_rss_bytes": 2818048
+      "elapsed_ns": 20363500,
+      "peak_rss_bytes": 2965504
     },
     {
       "pair": 2,
       "language": "Rust",
       "calls": 470000,
       "output_bytes": 3595000,
-      "elapsed_ns": 39899667,
-      "peak_rss_bytes": 2834432
+      "elapsed_ns": 20262958,
+      "peak_rss_bytes": 2768896
     },
     {
       "pair": 2,
       "language": "K",
       "calls": 470000,
       "output_bytes": 3595000,
-      "elapsed_ns": 73967459,
-      "peak_rss_bytes": 2801664
+      "elapsed_ns": 26826667,
+      "peak_rss_bytes": 2883584
     },
     {
       "pair": 3,
       "language": "K",
       "calls": 470000,
       "output_bytes": 3595000,
-      "elapsed_ns": 118844833,
-      "peak_rss_bytes": 2801664
+      "elapsed_ns": 27033208,
+      "peak_rss_bytes": 2785280
     },
     {
       "pair": 3,
       "language": "Rust",
       "calls": 470000,
       "output_bytes": 3595000,
-      "elapsed_ns": 34862709,
-      "peak_rss_bytes": 3014656
+      "elapsed_ns": 27808584,
+      "peak_rss_bytes": 2916352
     },
     {
       "pair": 4,
       "language": "Rust",
       "calls": 470000,
       "output_bytes": 3595000,
-      "elapsed_ns": 78578292,
-      "peak_rss_bytes": 3014656
+      "elapsed_ns": 32626292,
+      "peak_rss_bytes": 2785280
     },
     {
       "pair": 4,
       "language": "K",
       "calls": 470000,
       "output_bytes": 3595000,
-      "elapsed_ns": 133130792,
-      "peak_rss_bytes": 2801664
+      "elapsed_ns": 27978834,
+      "peak_rss_bytes": 2752512
     },
     {
       "pair": 5,
       "language": "K",
       "calls": 470000,
       "output_bytes": 3595000,
-      "elapsed_ns": 197007958,
-      "peak_rss_bytes": 3014656
+      "elapsed_ns": 43753917,
+      "peak_rss_bytes": 2899968
     },
     {
       "pair": 5,
       "language": "Rust",
       "calls": 470000,
       "output_bytes": 3595000,
-      "elapsed_ns": 113737125,
-      "peak_rss_bytes": 3031040
+      "elapsed_ns": 33173708,
+      "peak_rss_bytes": 2785280
     }
   ]
 }

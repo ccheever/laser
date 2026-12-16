@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-surfaces/gm_surface_slots.lsrk	26	1	not	(removed)	refused	15	if not gm_object_write(edit rows: objects,at: 0,object: live): return 3
-surfaces/gm_surface_slots.lsrk	29	1	texture.data!=index	false	refused	18	if texture.data!=index: return 0
-surfaces/gm_surface_slots.lsrk	29	1	!=	==	refused	16	if texture.data!=index: return 0
-surfaces/gm_surface_slots.lsrk	41	1	not	(removed)	refused	19	if not gm_pending_append(edit rows:,value: update): return 4
-surfaces/gm_surface_slots.lsrk	41	1	not gm_pending_append(edit rows:,value: update)	true	refused	1	if not gm_pending_append(edit rows:,value: update): return 4
-surfaces/gm_surface_slots.lsrk	43	1	gm_pending_get(rows:,at: 0).drawable!=0	true	refused	1	if gm_pending_get(rows:,at: 0).drawable!=0: held=2
-surfaces/gm_surface_slots.lsrk	43	1	!=	==	refused	16	if gm_pending_get(rows:,at: 0).drawable!=0: held=2
-surfaces/gm_surface_slots.lsrk	43	1	gm_pending_get(rows:,at: 0).drawable!=0	false	refused	2	if gm_pending_get(rows:,at: 0).drawable!=0: held=2
-surfaces/gm_surface_slots.lsrk	49	1	pacing.kind==2	false	refused	21	if pacing.kind==2: return 62
-surfaces/gm_surface_slots.lsrk	55	1	probe	true	refused	9	if probe: sink.offscreen_probe=1
-surfaces/gm_surface_slots.lsrk	65	1	ticket	true	refused	6	if ticket: mask=1
-surfaces/gm_surface_slots.lsrk	65	1	ticket	false	refused	18	if ticket: mask=1
-surfaces/gm_surface_slots.lsrk	66	1	logging	false	refused	26	if logging: mask=mask+2
-surfaces/gm_surface_slots.lsrk	74	1	result==0	false	refused	17	if result==0: return 0
-surfaces/gm_surface_slots.lsrk	74	1	==	!=	refused	12	if result==0: return 0
-surfaces/gm_surface_slots.lsrk	76	1	==	!=	refused	19	if result==3: return actions+4
-surfaces/gm_surface_slots.lsrk	83	1	<	<=	SURVIVED	14	requires log.count<=600 and log.head<600
-surfaces/gm_surface_slots.lsrk	83	1	and	or	SURVIVED	28	requires log.count<=600 and log.head<600
-surfaces/gm_surface_slots.lsrk	84	1	gm_surfaces_evict(count: as_u64(log.count))	false	refused	0	if gm_surfaces_evict(count: as_u64(log.count)):
-surfaces/gm_surface_slots.lsrk	84	1	gm_surfaces_evict(count: as_u64(log.count))	true	refused	1	if gm_surfaces_evict(count: as_u64(log.count)):
-surfaces/gm_surface_slots.lsrk	86	1	log.head==600	true	refused	13	if log.head==600: log.head=0
-surfaces/gm_surface_slots.lsrk	86	1	log.head==600	false	refused	20	if log.head==600: log.head=0
-surfaces/gm_surface_slots.lsrk	86	1	==	!=	refused	24	if log.head==600: log.head=0
-surfaces/gm_surface_slots.lsrk	98	1	gm_surfaces_window(upgraded:,completed: false,failed: false)!=1	true	refused	17	if gm_surfaces_window(upgraded:,completed: false,failed: false)!=1: return false
-surfaces/gm_surface_slots.lsrk	98	1	false	true	SURVIVED	13	if gm_surfaces_window(upgraded:,completed: false,failed: false)!=1: return false
-surfaces/gm_surface_slots.lsrk	100	1	true	false	refused	29	return true
-surfaces/gm_surface_slots.lsrk	104	1	!=	==	refused	12	if row.state!=1: return false
-surfaces/gm_surface_slots.lsrk	104	1	false	true	refused	18	if row.state!=1: return false
-surfaces/gm_surface_slots.lsrk	104	1	row.state!=1	true	refused	24	if row.state!=1: return false
-surfaces/gm_surface_slots.lsrk	107	1	error!=0	true	refused	30	if error!=0: row.state=3
-surfaces/gm_surface_slots.lsrk	112	1	!=	==	refused	18	if gm_surfaces_window(upgraded: true,completed: row.state==3,failed: row.error!=0)==2: return row.error
-surfaces/gm_surface_slots.lsrk	117	1	!=	==	refused	20	return gm_surfaces_unseen(present: session.present!=0,console: session.on_console!=0,asleep: session.asleep!=0)
-surfaces/gm_surface_slots.lsrk	123	1	==	!=	refused	19	requires counts.len==2
-surfaces/gm_surface_slots.lsrk	125	1	or	and	refused	8	if owner.thread!=1 or counts[0]==0: return 3
-surfaces/gm_surface_slots.lsrk	125	1	==	!=	refused	8	if owner.thread!=1 or counts[0]==0: return 3
-surfaces/gm_surface_slots.lsrk	130	1	owner.thread!=0	true	refused	23	if owner.thread!=0: return 3
-surfaces/gm_surface_slots.lsrk	132	1	result==0	true	refused	26	if result==0:
-surfaces/gm_surface_slots.lsrk	132	1	==	!=	refused	23	if result==0:
-surfaces/gm_surface_slots.lsrk	142	1	layer.hosted!=1	false	refused	6	if layer.hosted!=1: return false
-surfaces/gm_surface_slots.lsrk	143	1	and	or	refused	19	return gm_surfaces_release(main:) and gm_layer_raw(layer:,main:)!=0
+surfaces/gm_surface_slots.lsrk	19	1	staged	true	refused	3	if staged: marks[0]=2
+surfaces/gm_surface_slots.lsrk	23	1	chosen!=0	false	refused	2	if chosen!=0: return 0
+surfaces/gm_surface_slots.lsrk	26	1	!=	==	refused	2	if live.data!=index: return 0
+surfaces/gm_surface_slots.lsrk	33	1	<=	<	SURVIVED	13	requires source<=2
+surfaces/gm_surface_slots.lsrk	37	1	!=	==	refused	2	if update.drawable!=0: held=2
+surfaces/gm_surface_slots.lsrk	42	1	pacing.kind==1	true	refused	3	if pacing.kind==1: return 60
+surfaces/gm_surface_slots.lsrk	43	1	pacing.kind==2	true	refused	3	if pacing.kind==2: return 62
+surfaces/gm_surface_slots.lsrk	49	1	probe	false	refused	3	if probe: sink.offscreen_probe=1
+surfaces/gm_surface_slots.lsrk	49	1	probe	true	refused	4	if probe: sink.offscreen_probe=1
+surfaces/gm_surface_slots.lsrk	59	1	ticket	false	refused	3	if ticket: mask=1
+surfaces/gm_surface_slots.lsrk	60	1	logging	true	refused	2	if logging: mask=mask+2
+surfaces/gm_surface_slots.lsrk	66	1	signal.tag!=1 or signal.destination>3	true	refused	4	if signal.tag!=1 or signal.destination>3: return 0
+surfaces/gm_surface_slots.lsrk	67	1	true	false	SURVIVED	19	let result=gm_signal_finish(edit signal:,ticket: submission,ok: shown,listening: true,status: 0,completed: 0)
+surfaces/gm_surface_slots.lsrk	68	1	==	!=	refused	3	if result==0: return 0
+surfaces/gm_surface_slots.lsrk	70	1	==	!=	refused	2	if result==3: return actions+4
+surfaces/gm_surface_slots.lsrk	77	1	<	<=	refused	19	requires log.count<=600 and log.head<600
+surfaces/gm_surface_slots.lsrk	78	1	gm_surfaces_evict(count: as_u64(log.count))	true	refused	1	if gm_surfaces_evict(count: as_u64(log.count)):
+surfaces/gm_surface_slots.lsrk	80	1	log.head==600	false	refused	3	if log.head==600: log.head=0
+surfaces/gm_surface_slots.lsrk	90	1	row.state!=0	true	refused	3	if row.state!=0: return false
+surfaces/gm_surface_slots.lsrk	90	1	row.state!=0	false	refused	3	if row.state!=0: return false
+surfaces/gm_surface_slots.lsrk	92	1	gm_surfaces_window(upgraded:,completed: false,failed: false)!=1	false	refused	3	if gm_surfaces_window(upgraded:,completed: false,failed: false)!=1: return false
+surfaces/gm_surface_slots.lsrk	92	1	gm_surfaces_window(upgraded:,completed: false,failed: false)!=1	true	refused	3	if gm_surfaces_window(upgraded:,completed: false,failed: false)!=1: return false
+surfaces/gm_surface_slots.lsrk	98	1	row.state!=1	true	refused	4	if row.state!=1: return false
+surfaces/gm_surface_slots.lsrk	98	1	!=	==	refused	3	if row.state!=1: return false
+surfaces/gm_surface_slots.lsrk	101	1	error!=0	true	refused	3	if error!=0: row.state=3
+surfaces/gm_surface_slots.lsrk	106	1	!=	==	refused	3	if gm_surfaces_window(upgraded: true,completed: row.state==3,failed: row.error!=0)==2: return row.error
+surfaces/gm_surface_slots.lsrk	111	1	!=	==	refused	3	return gm_surfaces_unseen(present: session.present!=0,console: session.on_console!=0,asleep: session.asleep!=0)
+surfaces/gm_surface_slots.lsrk	111	1	!=	==	refused	3	return gm_surfaces_unseen(present: session.present!=0,console: session.on_console!=0,asleep: session.asleep!=0)
+surfaces/gm_surface_slots.lsrk	111	1	!=	==	refused	4	return gm_surfaces_unseen(present: session.present!=0,console: session.on_console!=0,asleep: session.asleep!=0)
+surfaces/gm_surface_slots.lsrk	117	1	==	!=	refused	3	requires counts.len==2
+surfaces/gm_surface_slots.lsrk	118	1	release	false	refused	3	if release:
+surfaces/gm_surface_slots.lsrk	119	1	==	!=	refused	3	if owner.thread!=1 or counts[0]==0: return 3
+surfaces/gm_surface_slots.lsrk	119	1	or	and	refused	3	if owner.thread!=1 or counts[0]==0: return 3
+surfaces/gm_surface_slots.lsrk	120	1	true	false	refused	3	let code=gm_surfaces_claim(edit state: counts,host: owner.host!=0,main:,release: true)
+surfaces/gm_surface_slots.lsrk	124	1	owner.thread!=0	false	refused	3	if owner.thread!=0: return 3
+surfaces/gm_surface_slots.lsrk	125	1	false	true	refused	3	let result=gm_surfaces_claim(edit state: counts,host:,main:,release: false)
+surfaces/gm_surface_slots.lsrk	126	1	result==0	false	refused	3	if result==0:
+surfaces/gm_surface_slots.lsrk	136	1	layer.hosted!=1	false	refused	3	if layer.hosted!=1: return false
+surfaces/gm_surface_slots.lsrk	137	1	and	or	refused	2	return gm_surfaces_release(main:) and gm_layer_raw(layer:,main:)!=0
+surfaces/gm_surface_slots.lsrk	137	1	!=	==	refused	3	return gm_surfaces_release(main:) and gm_layer_raw(layer:,main:)!=0

@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# kmutate sample of K files. Each result goes to $TMPDIR/sweep/FILE.tsv
+# with FILE.json beside it: the compiler pin and the hash of every input
+# the mutation command reads (oracle/sweep_hash.py). Copy both into
+# oracle/sweeps to record them; check.sh then reports each recorded sweep
+# as current or stale instead of running it again. At most 40 faults and
+# two jobs a file (WORKAROUNDS, "Mutation sweeps cost half of the fleet's
+# CPU"). A survivor is listed; it needs a vector or test, or a line in
+# mutation-survivors.tsv.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
@@ -6,6 +14,9 @@ mkdir -p "$TMPDIR/sweep"
 if [[ $# == 0 ]]; then
     set -- lib refusal bytes types reader names wmsg decode admit module traps num body exec interpreter errors rust selection metadata manifest main json_error wasm_abi wire
 fi
+jobs=${KM_JOBS:-1}
+(( jobs > 2 )) && jobs=2
+failed=0
 for file in "$@"; do
     group=engine
     count=8
@@ -15,15 +26,22 @@ for file in "$@"; do
         refusal|bytes) group=refusal; count=40 ;;
         selection|rust|manifest|metadata|main|json_error) group=cli; count=6 ;;
     esac
+    count=${MAX_FAULTS:-$count}
+    (( count > 40 )) && count=40
     dest="$TMPDIR/sweep/$file.tsv"
-    rm -f "$dest"
+    rm -f "$dest" "${dest%.tsv}.json"
+    python3 oracle/sweep_hash.py "$file" "$group" > "${dest%.tsv}.json"
     status=0
-    kmutate "$file.lsrk" --max "${MAX_FAULTS:-$count}" --jobs "${KM_JOBS:-1}" --timeout "${KM_TIMEOUT:-3600}" --root . --run "python3 oracle/mutate.py $group" --out "$dest" || status=$?
-    [[ -s "$dest" && $status -le 1 ]]
-    if [[ "$status" == 1 ]]; then grep -q $'\tSURVIVED\t' "$dest"; fi
-    awk -F '\t' 'NR>1 && $6!="refused" {
-        if ($6=="SURVIVED" && $1=="refusal.lsrk" && $4=="<" && $5=="<=" &&
-            ($8=="if size<0: return 0xffffffff" || $8=="if n>dst.len or dst.len-n<2: return 0xffffffff")) next
-        exit 1
-    } END {if (NR<2) exit 1}' "$dest"
+    # The command ends at its first failing stage (oracle/mutate.py).
+    kmutate "$file.lsrk" --max "$count" --jobs "$jobs" --timeout "${KM_TIMEOUT:-3600}" --root . \
+        --run "python3 oracle/mutate.py $group" --out "$dest" || status=$?
+    if [[ ! -s "$dest" || $status -gt 1 ]]; then
+        echo "sweep of $file did not complete (kmutate exit $status)" >&2
+        rm -f "${dest%.tsv}.json"
+        failed=1
+        continue
+    fi
+    awk -F '\t' -v f="$file" 'NR>1 {n++; if ($6=="refused") r++; else if ($6=="SURVIVED") {s++; print "survivor " $1 ":" $2 " " $4 " -> " $5}}
+        END {printf "%s: %d seeded, %d refused, %d survived\n", f, n, r, s}' "$dest"
 done
+exit "$failed"

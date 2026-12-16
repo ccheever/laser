@@ -1,6 +1,6 @@
 """Use the lead's real assembler in scratch without writing group-level reports."""
 import os, sys, tempfile, subprocess, json, hashlib
-from render import replay
+from rows import replay
 from pathlib import Path
 sys.path.insert(0,str(Path("../oracle").resolve()))
 from combined import assemble

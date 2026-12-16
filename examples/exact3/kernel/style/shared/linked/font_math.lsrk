@@ -1,0 +1,56 @@
+pub fn ks_relative_payload_create(old,source: Slice[KsRelativeEntry],mask,ids,index: Slice[u64],edit merged: Slice[KsRelativeEntry],edit fields: Slice[u64],edit children: Slice[KsRows],edit pool: Slice[u64],edit owners: Slice[KsByteOwner]) -> u32:
+	facets fuel
+	let no: u32=0xffffffff
+	let span=ks_storage_relative(old:,source:,mask:,edit dst: merged)
+	if span.first!=0: return no
+	let end=2+6*span.count
+	if fields.len<end: return no
+	fields[0]=0
+	fields[1]=as_u64(span.count)
+	for i in 0..<span.count:
+		let row=merged[i]
+		let p=2+6*i
+		fields[p]=0
+		fields[p+1]=as_u64(row.row)|(as_u64(row.unit)<<8)
+		fields[p+2]=1
+		fields[p+3]=as_u64(row.valueBits)
+		if row.unit==7:
+			if row.argument>=ids.len: return no
+			fields[p+4]=3
+			fields[p+5]=ids[row.argument]
+		else:
+			fields[p+4]=0
+			fields[p+5]=as_u64(row.argument)
+	return ks_row_payload_create(fields: fields.take(end),index:,edit children:,edit pool:,edit owners:)
+
+// These rows use storage's unit tags. A FontMath argument names the
+// position within this retained copy, never an old Rust loan index.
+pub fn ks_relative_payload_count(view: KsRows,pool: Slice[u64]) -> u32:
+	if view.refs==0 or view.first>pool.len or view.count>pool.len-view.first or view.count<2: return 0xffffffff
+	let n=pool[view.first+1]
+	if pool[view.first]!=0 or n>256 or view.count!=2+6*as_u32(n): return 0xffffffff
+	return as_u32(n)
+
+pub fn ks_relative_payload_row(view: KsRows,pool: Slice[u64],position: u32) -> KsRelativeEntry:
+	let bad=KsRelativeEntry(row: 256,unit: 8,argument: 0,valueBits: 0)
+	let n=ks_relative_payload_count(view:,pool:)
+	if n>256 or position>=n: return bad
+	let p=view.first+2+6*position
+	let key=pool[p+1]
+	if key>=2048 or pool[p]!=0 or pool[p+2]!=1 or pool[p+3]>0xffffffff: return bad
+	let unit=as_u32(key>>8)
+	let arg=pool[p+5]
+	var value=as_u32(arg)
+	if unit==7:
+		if pool[p+4]!=3 or arg==0: return bad
+		value=position
+	else:
+		if pool[p+4]!=0 or arg>0xffffffff: return bad
+		if unit==6 and arg>=10: return bad
+		if (unit==2 or unit==4 or unit==5) and arg>255: return bad
+	return KsRelativeEntry(row: as_u32(key)&255,unit:,argument: value,valueBits: as_u32(pool[p+3]))
+
+pub fn ks_relative_payload_identity(view: KsRows,pool: Slice[u64],position: u32) -> u64:
+	let e=ks_relative_payload_row(view:,pool:,position:)
+	if e.unit!=7: return 0
+	return pool[view.first+7+6*position]

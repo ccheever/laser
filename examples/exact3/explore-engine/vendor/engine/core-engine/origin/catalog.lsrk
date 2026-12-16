@@ -1,0 +1,81 @@
+from "types.lsrk" import CeTerminalNodeMeta
+from "terminal_companion.lsrk" import ce_origin_order, ce_origin_strings, ce_origin_metadata_change
+
+pub record CeOriginEntry:
+	number:u32
+	meta:CeTerminalNodeMeta
+
+pub record CeOriginText:
+	first:u32
+	count:u32
+	present:u8
+
+// The provider lends nine fields per node in declaration order followed
+// by the role name. Publish only eight fields per winning host number.
+// A present empty test ID suppresses the fallback. An empty href vanishes.
+fn ce_origin_label(fields:Slice[CeOriginText], base,index:u32) -> CeOriginText:
+	let label=fields[base+index]
+	let mask=ce_origin_strings(test_id:fields[base+1].present!=0,href_length:as_u64(fields[base+2].count))
+	if index==1 and (mask&1)!=0: return fields[base+8]
+	if index==2 and (mask&2)==0: return CeOriginText(first:0,count:0,present:0)
+	return label
+
+// The low word counts the published prefix. No rows transfer on failure.
+// The caller lends separate initialized result storage for the API copy.
+@export_abi
+pub fn ce_origin_catalog(source:Slice[CeOriginEntry], fields:Slice[CeOriginText], bytes:Slice[u8], edit order:Slice[u64], edit rows:Slice[CeOriginEntry], edit labels:Slice[CeOriginText], edit text:Slice[u8]) -> u64:
+	facets fuel
+	if source.len>fields.len/9 or source.len*9!=fields.len: return 8589934592
+	if order.len<source.len: return 4294967296
+	for i in 0..<source.len:
+		order[i]=(as_u64(source[i].number)<<32)|as_u64(i)
+	let count=ce_origin_order(edit order:,size:source.len)
+	if count>as_u64(rows.len) or count>as_u64(labels.len/8): return 4294967296
+	var used:u32=0
+	for i in 0..<as_u32(count):
+		let pos=as_u32(order[i])
+		var entry=source[pos]
+		var meta=entry.meta
+		meta.strings=i+1
+		entry.meta=meta
+		for j in 0..<8:
+			var field=ce_origin_label(fields:,base:pos*9,index:j)
+			if field.present==0:
+				field.count=0
+			else:
+				if field.first>bytes.len or field.count>bytes.len-field.first: return 8589934592
+				if field.count>text.len-used: return 4294967296
+				let raw=bytes.tail(field.first).take(field.count)
+				if base_validate(raw)!=as_u64(field.count): return 8589934592
+				for p in 0..<raw.len:
+					text[used+p]=raw[p]
+			field.first=used
+			used+=field.count
+			labels[i*8+j]=field
+		rows[i]=entry
+	return count
+
+pub record CeOriginPrior:
+	number:u32
+	opacity:u32
+	negative:u8
+
+// Previous published rows are sorted by host number. A missing row
+// cannot create a metadata-only revision. Only request paint if needed.
+@export_abi
+pub fn ce_origin_prior(rows:Slice[CeOriginPrior], held:bool, number:u32, negative:bool) -> u64:
+	facets fuel
+	if not held: return 0
+	var lo:u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=rows[mid]
+		if row.number==number:
+			if ce_origin_metadata_change(held:true,previous:true,negative:,was_negative:row.negative!=0,site:false,opacity:0,old:0): return 2
+			return (as_u64(row.opacity)<<32)|1
+		if row.number<number:
+			lo=mid+1
+		else:
+			hi=mid
+	return 0

@@ -1,9 +1,9 @@
 {
   "seed": 1,
-  "seeded": 680,
-  "rechecked": 177,
+  "seeded": 720,
+  "rechecked": 168,
   "final": {
-    "refused": 664,
+    "refused": 704,
     "equivalent": 16
   },
   "sources": {
@@ -127,11 +127,42 @@
     },
     "url_rows.lsrk": {
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "sha256": "88e278f86029c36468943a1cd7c4082197eb015f6884bef3d0bdf61d90a2a013",
+      "sha256": "08307ac21c3cc0f6ca6ab543781e5414ddcd670a1dc10034e34165e14a3b527a",
       "seeded": 40,
       "refused": 34,
-      "equivalent": 6,
-      "rechecked": 9
+      "equivalent": 6
+    },
+    "chunks.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "6efcaa38e051512707f997a3aa1012827a6c0030b540c00ffb4f82165c7dc124",
+      "seeded": 40,
+      "refused": 40
     }
-  }
+  },
+  "inputs": {
+    "../history/route_moves.lsrk": "98026ce1913a325075b6719c445c59afabf48b4dfb2cd681d6611a45285d3546",
+    "../shared/plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+    "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+    "oracle/cases/chunks.lsrk": "3a4b739b520776a3a9f29d54fefbb71b850448d30c700977347a52ee83c21c27",
+    "oracle/cases/url_rows.lsrk": "d7621c2f49bf864d24cb11b0abda14ca32ee53b25fd1fbd40d7ce0e39a33f6ae",
+    "oracle/fast.mjs": "d9e6712070f5525b9090e75e0f20300419c98930d88ccdb71eef786d2b1a1f69",
+    "oracle/fixture.jsonl": "540b53b5600dfdf1e337128ca04d7ef206ca902c37780ed2743edfa281ac7929",
+    "oracle/limits.py": "5f7bacf64abe0888e4528e8fd7b573d86383bbf60613344df083a02e94929346",
+    "oracle/manifests.jsonl": "bcc751205be27b241564e977cf3adf243ba5722199642bca46f30377e8c789fa",
+    "oracle/mutate.py": "102c6b44dbd70f31ad560bff7924404b71b1238596fe943f29fa39f0e35df251",
+    "oracle/options.tsv": "4675440d27e646047a3a0a166faa88e2c1b07e6076111ac3bbc24ead6266cb5d",
+    "oracle/private.lsrk": "3b47987ef9b6c1c300e519ea3580af595dd7dd26f1989b05736e8da345228dc5",
+    "oracle/sweep.py": "6934b6130db5d60b63a1c48e318c64787bac63c29e5ec3a67d33937b1040cbcd",
+    "oracle/vectors.tsv": "fe54a181f6bb7e50e6bd1275c1e60e0c438f34da83d89259a85c9c9b863b887d",
+    "oracle/wasm.mjs": "0a6dcda6ad971bdd24999c3b55101c97eda35fff1eb89001101453a3022a4904",
+    "vendor/base/006/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/006/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "vendor/base/006/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/006/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "vendor/base/006/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/006/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/route/routing_route.lsrk": "6c76975356ac55d27be2c2b359de62b865b36179ba3871a72a63a116e2584dab"
+  },
+  "ledger_sha256": "e8aa7eaf91fa96ee4f023fcba4bff8882c5b9bb3ebe0bc55de4931cb819630e2",
+  "reasons_sha256": "a3980a984358b4d505a29f8fd1e25d8e66578400272edbe23137b6f6812f6360"
 }

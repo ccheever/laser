@@ -17,9 +17,9 @@
     "typography"
   ],
   "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-  "sha256": "fa0c2ff1c5551fd5dc1b742da630a175197bd4b2727d7f8517d75ded633e2c25",
-  "approved": 16774,
-  "residual": 9570,
+  "sha256": "04983d9d4c6d06547a124bf591001e81b8aea8834f198ad4c6deb0701139caa2",
+  "approved": 16780,
+  "residual": 9576,
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "paths": 508,
   "local": [

@@ -158,8 +158,11 @@ it with Lean and builds both the native archive and the wasm32 module
 with Lean. The build uses no Rust workspace, test fixtures or test runs.
 
 Use [production.assemble](oracle/production.py) for the complete group
-graph. It stages the published dependencies of storage and transport
-under their original names in a temporary search path. It reads
+graph. It follows each selected group's shared imports, including
+imports made by another shared module. A sibling named xtc_name.lsrk
+comes from shared/name/xtc_name.lsrk. The two older names resolve to
+shared/lease.lsrk and shared/paths/paths.lsrk. Only the build's
+temporary search path gets those copies. The assembler reads
 storage/imports.lsrk once before the group bodies. The underlying
 source.py and the groups' isolated replay recipes retain their pinned
 bytes. [assembly.py](oracle/assembly.py) exposes this same entry to
@@ -168,8 +171,9 @@ imports too.
 
 The [whole-crate assembler](oracle/joined.py) also joins the 13 modules
 that still lack callers. It combines their imports because K rejects
-unused imports. A shared module already in the graph stays a sibling,
-even when another operation in it awaits adoption. In particular the
+unused imports. A shared module already imported directly or through
+another shared module stays a sibling, even when another operation
+in it awaits adoption. In particular the
 stamp index is live, while the Files and qualification users of that
 index are still pending. The normal adapter uses the production graph.
 Rotation links the whole archive. The full check also runs the probes

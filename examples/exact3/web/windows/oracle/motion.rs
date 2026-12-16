@@ -54,6 +54,7 @@ fn main() {
     ];
     let space = [" ", "  ", "\t", "\n", "\r\n", "\u{a0}", ""];
     let mut accepted = 0;
+    let mut inputs=0;
     for i in 0..1_000_000 {
         let mut text = String::new();
         for j in 0..(if i % 83 == 0 { 9 } else { 1 + pick(3) }) {
@@ -83,6 +84,7 @@ fn main() {
         assert_eq!(observed, expected, "seeded input {i}: {text:?}");
         if let Ok(t)=&expected { assert_eq!(&decode_transitions(&encode_transitions(t)),t); }
         accepted += expected.is_ok() as usize;
+        inputs+=1;
     }
     let mut curves = 0;
     let mut scripts = 0;
@@ -142,5 +144,5 @@ fn main() {
             scripts += 1;
         }
     }
-    println!("{accepted} {curves} {scripts}");
+    println!("{accepted} {curves} {scripts} {inputs}");
 }

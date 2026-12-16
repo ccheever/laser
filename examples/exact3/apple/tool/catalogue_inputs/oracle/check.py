@@ -14,14 +14,19 @@ def run(*args,cwd=w,native=False):
         raise RuntimeError((args,p.stdout[-4000:]))
     return p.stdout
 
+def manifest_provider():
+    return Path(os.environ.get("AT_CI_PROVIDER",".."))/"shared/root_manifest.lsrk"
+
 def source():
     join.stage(w)
     for path in Path('vendor/base').rglob('*.lsrk'): shutil.copyfile(path,w/path.name)
     body=''.join(Path(f).read_text()+'\n' for f in Path('order').read_text().splitlines())
 
-    return join.join(body)
+    return join.join(manifest_provider().read_text()+'\n'+body)
 
 def tests():
+    for path in sorted(Path('oracle/bounds').glob('*.lsrk')):
+        yield path.read_text()
     yield Path("oracle/queue.lsrk").read_text()
     yield Path("oracle/projection.lsrk").read_text()
     yield Path("oracle/recipe.lsrk").read_text()
@@ -79,4 +84,5 @@ def wasm():
     passed=int(run('node',root/'oracle/wasm.js',str(count)))
     assert passed==count
     good,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
-    return dict(command="laser "+" ".join(cmd),approved=good,residual=total-good,replay=f"node oracle/wasm.js {count}",passed=passed)
+    return dict(command="laser "+" ".join(cmd),approved=good,residual=total-good,replay=f"node oracle/wasm.js {count}",passed=passed,
+                wrapper=Path(os.environ['LASER_WASM_CC']).name, clang=run(os.environ['LA_WASM_CLANG'],'--version').splitlines()[0])

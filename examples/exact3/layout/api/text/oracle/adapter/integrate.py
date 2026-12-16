@@ -47,14 +47,12 @@ def install_shape(src):
     patch("size","f32::from_bits(text_k::la_text_defaults(7,self.0.into(),self.1.into()).unwrap().try_into().unwrap())")
     patch("default","let x=text_k::la_text_defaults(8,0,0).unwrap(); Self((x>>32) as _,x as _)")
     patch("collector","assert_eq!(text_k::la_text_defaults(0,0,0).unwrap(),0);None")
-    patch("poll_shape","assert_eq!(call(&encode(14,req),req.paragraph)[0],1);core::task::Poll::Ready(self.shape(req))")
+    patch("poll_shape",'assert_eq!(call(&encode(14,req),"")[0],1);core::task::Poll::Ready(self.shape(req))')
     patch("poll_text","assert_eq!(text_k::la_text_defaults(3,0,0).unwrap(),0);core::task::Poll::Ready(None)")
     patch("fallback_window_limit","text_k::la_text_defaults(1,0,0).unwrap().try_into().unwrap()")
     patch("fallback_is_edit_local","text_k::la_text_defaults(2,0,0).unwrap()!=0")
-    patch("fallback_window", """let d=call(&[15,index(target.start),index(target.end)],text);
-        assert_eq!(d[0],3,"invalid fallback window");
-        self.fallback(&text[d[1] as usize..d[2] as usize],style,lang)""")
-    patch("hash","text_k::la_text_defaults(14,0,self.0.store.borrow_mut().hash(0).unwrap()).unwrap()")
+    patch("fallback_window", "self.fallback(checked_slice(text,target),style,lang)")
+    patch("hash","text_k::la_text_defaults(14,0,self.0.pages.borrow_mut().last_mut().unwrap().hash(0).unwrap()).unwrap()")
     text=text.replace("h.write_u64(self.0.hash)","h.write_u64(text_k::la_text_defaults(5,self.hash(),0).unwrap())")
     patch("with_capacity","reserve_paragraph(capacity,false)")
     patch("default","reserve_paragraph(0,true)","impl Default for ShapeParagraph")
@@ -64,8 +62,8 @@ def install_shape(src):
     patch("push","append(self,ch)")
     patch("from","paragraph(text)")
     patch("from","paragraph_owned(text)","impl From<String>")
-    patch("eq","text_k::la_text_pair(16,&[],self.as_bytes(),other.as_bytes(),self.hash(),other.hash(),self.ptr_eq(other)).unwrap()!=0")
-    patch("eq","text_k::la_text_pair(11,&[],self.as_bytes(),other.as_bytes(),0,0,false).unwrap()!=0","impl PartialEq<&str>")
+    patch("eq","paragraph_eq(16,self,other,self.hash(),other.hash(),self.ptr_eq(other))")
+    patch("eq","paragraph_eq(11,self,other,0,0,false)","impl PartialEq<&str>")
     patch("fmt","debug_paragraph(self,f)")
     patch("cmp","compare(self,other,9)")
     patch("partial_cmp","Some(compare(self,other,17))")
@@ -79,8 +77,7 @@ def install_shape(src):
         "fallback_is_edit_local":'call(&[3,0,0],"")[10]!=0',
         "shape":"shape_run(self.em,req)",
         "metrics":"metrics_for(self.em)",
-        "fallback":'''let d=call(&[4,style.font.0,style.size.to_bits(),0,index(text.len())],text);
-            if d[0]==0{vec![]}else{vec![(d[1] as usize..d[2] as usize,FontInstance(d[3],d[4]))]}''',
+        "fallback":"fallback_span(text,style)",
         "word_boundaries":'assert_eq!(call(&[3,0,0],"")[11],0);None',
         "capabilities":'''let d=call(&[3,0,0],"");
             ShaperCapabilities{range_in_context:d[7]!=0,unsafe_to_break:d[8]!=0,unsafe_to_concat:d[9]!=0}'''
@@ -144,8 +141,33 @@ def routes(work,env,link):
         assert len(observed)==i+1 and observed[:-1]==adapted[:i],name
         assert observed[i][:2]==[name,"true"] and observed[i][2]!=value,("discarded K answer",name)
         rejected.append(name)
+    entries=[name.split("@")[0] for name in rejected if name.endswith("@0")]
+    assert len(set(entries))==len(entries)
+    assert rejected==[f"{name}@{case}" for case in range(4) for name in entries]
     print("Rust-only substitutions rejected",len(rejected),flush=True)
-    return dict(wide_cases=n,skips_rejected=len(rejected),answers_rejected=len(rejected),entries=rejected)
+    return dict(wide_cases=n,skips_rejected=len(rejected),answers_rejected=len(rejected),entries=entries,scenarios=len(rejected)//len(entries))
+
+def runtime_metrics(work,env,link):
+    import struct
+    seed,count=20261216,1_000_000
+    def measure(tree,opts,label):
+        binary=OUT/f"{label}-metrics"
+        run("rustc",*rust(tree,opts,debug=True),*link,"-Copt-level=3",
+            HERE/"oracle/runtime_metrics.rs","-o",binary,cwd=RUST,env=opts)
+        data=subprocess.check_output([binary,str(seed),str(count),label])
+        assert len(data)==32*(count+1)
+        return data
+    control=measure(RUST,os.environ,"stock")
+    overlay=measure(work,env,"adapted")
+    if control!=overlay:
+        offset=next(i for i,(a,b) in enumerate(zip(control,overlay)) if a!=b)//32*32
+        raise AssertionError([hex(n) for n in struct.unpack_from("<8I",control,offset)]+
+                             [hex(n) for n in struct.unpack_from("<8I",overlay,offset)])
+    assert struct.unpack_from("<I",control)[0]==0x7fc12345
+    nans=sum((n&0x7fffffff)>0x7f800000 for n, in struct.iter_unpack("<I28x",memoryview(control)[32:]))
+    assert 0<nans<count
+    return dict(seed=seed,random=count,random_nan=nans,explicit="0x7fc12345",
+                traced=len(overlay)//32,fields=7,bit_exact=True)
 
 def integrated():
     work=mirror("text-ffi")
@@ -172,7 +194,7 @@ def integrated():
         os.environ["PATH"]=str(tools)+os.pathsep+os.environ["PATH"]
     env={**os.environ,"CARGO_NET_OFFLINE":"true","CARGO_TARGET_DIR":str(OUT/"cargo-k"),
          "CARGO_ENCODED_RUSTFLAGS":flags,"CARGO_ENCODED_RUSTDOCFLAGS":flags}
-    results={"routes":routes(work,env,link)}
+    results={"routes":routes(work,env,link),"runtime_metrics":runtime_metrics(work,env,link)}
     for package in ["exact-layout","exact-text-typeset"]:
         control=suite(RUST,package,{**os.environ,"CARGO_NET_OFFLINE":"true"},"stock")
         adapted=suite(work,package,env,"adapted")

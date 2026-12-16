@@ -2,3 +2,8 @@ space.lsrk
 backdrop.lsrk
 paint.lsrk
 border.lsrk
+links.lsrk
+layers.lsrk
+sides.lsrk
+pigments.lsrk
+dispatch.lsrk

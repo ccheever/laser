@@ -1,0 +1,19 @@
+// Fold each quadrant onto the top left before measuring the two arcs.
+// The join follows Rust's half-open range. It is narrower than a pixel.
+@export_abi
+pub fn at_appearance_corner(x, y, w, h, radius, border: f64, corners: u32) -> bool:
+	if radius==0.0: return false
+	var bit: u32=0
+	var u=x
+	var v=y
+	if x>w/2.0:
+		u=w-x
+		bit=1
+	if y>h/2.0:
+		v=h-y
+		bit+=2
+	if (corners&(1<<bit))==0 or u>radius or v>radius: return false
+	let curve=f64_from_bits(base_hypot(x: f64_to_bits(u-radius), y: f64_to_bits(v-radius)))
+	let inner=radius-border
+	if border>0.0 and curve>=inner and curve<radius and base_m_abs(u-v)<=0.7071067811865476: return true
+	return base_m_abs(curve-radius)<=1.0 or (border>0.0 and base_m_abs(curve-inner)<=1.0)

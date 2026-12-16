@@ -1,5 +1,10 @@
 // Every comparison includes its seed position. No result comes from K.
 fn generated() {
+    let limit = u32::MAX as usize;
+    assert_eq!(retry::larger(0), Some(1));
+    assert_eq!(retry::larger(limit/2), Some(limit - 1));
+    assert_eq!(retry::larger(limit/2+1), Some(limit));
+    assert_eq!(retry::larger(limit), None);
     let mut state = 0x4168_7071u32;
     let mut next = || {
         state ^= state << 13;
@@ -93,6 +98,7 @@ fn generated() {
         trials += 1;
         let Ok(text) = std::str::from_utf8(&bytes) else {
             bad += 1;
+            assert_eq!(web_derives_field_part(&bytes, auto, sense, 1, &mut [0;22]).unwrap(), -2, "{i} {bytes:?}");
             assert_eq!(
                 (batch, single, len, unique),
                 (-2, -2, -2, -2),
@@ -115,6 +121,7 @@ fn generated() {
             ((!expected) as i64, expected as i32, expected as u8),
             "{i} {text:?}"
         );
+        assert_eq!(field_parts(text, auto, sense, 4 + i % 23), expected, "{i} {text:?}");
         let projected = validators::projection(text, &ops);
         assert_eq!(len, projected.len() as i64, "{i} {text:?} {ops:?}");
         assert_eq!(
@@ -195,6 +202,9 @@ fn generated() {
             src += "/*turn.validate*/prepared=view();"
         }
         let rust = leaf::generated(&plan, mode, &src);
+        if i % 997 < 5 {
+            assert_eq!(retry::emit(mode,plan.flags,&src,&plan.selected), rust, "{i} {mode} {src:?}");
+        }
         let got = web_leaf_updates_emit(
             mode,
             plan.flags,

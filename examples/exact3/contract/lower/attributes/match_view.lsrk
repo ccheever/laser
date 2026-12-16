@@ -1,8 +1,11 @@
 from "publication.lsrk" import ClRegionReceipt, cl_publication_region, cl_publication_reply
 from "records.lsrk" import PlanAsm, PlanCode
 from "asm.lsrk" import plan_asm_new, plan_asm_bool, plan_asm_failed_mutation, plan_asm_failed_resource, plan_asm_failure_mutation, plan_asm_failure_resource, plan_asm_field, plan_asm_load_slot, plan_asm_pending_mutation, plan_asm_pending_resource, plan_asm_simple, plan_asm_str
-from "inferred.lsrk" import ct_ty_create, ct_ty_intern
-from "lexical.lsrk" import ct_scope_create
+from "inferred.lsrk" import CtInferred, ct_ty_find, ct_ty_create, ct_ty_intern
+from "lexical.lsrk" import CtResolution, ct_scope_create, ct_scope_resolve
+from "component_lookup.lsrk" import ct_component_begin, ct_component_scope, ct_component_child, ct_component_find, ct_infer_occurrence
+from "checked.lsrk" import CtCheckedExpr, ct_checked_create, ct_checked_edit, ct_checked_seal
+from "pool.lsrk" import ClPool, cl_pool_begin, cl_pool_add
 from "scope_walk.lsrk" import ClScopeWalk, ClWalkFrame, cl_walk_open, cl_walk_step, cl_walk_resolve
 from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push, cl_locals_find
 from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_add, cl_occ_resolve, cl_occ_begin, cl_occ_infer, cl_occ_clear
@@ -191,7 +194,7 @@ pub fn cl_emit_arm_binding_value(source: u32,edit dst: Slice[u8]) -> u32:
 @export_abi
 pub fn cl_attributes_subject(outcome,reference,inferred: u32,optional: bool,name,display: Slice[u8],edit reply: Slice[u32],edit dst: Slice[u8]) -> u64:
   facets fuel
-  if outcome>2 or reference>2 or inferred>3 or not cl_text(name) or not cl_text(display) or reply.len<2: return CL_TAGS_BAD
+  if outcome>2 or (reference>10 and reference!=CL_NONE) or inferred>3 or not cl_text(name) or not cl_text(display) or reply.len<2: return CL_TAGS_BAD
   var visits: Arena[ClOccurrence]=arena_new(0)
   var memo=cl_occ_begin(generation:1)
   let subject=cl_occ_add(edit rows:visits,generation:1,node:0,parent:CL_NONE,scope:0)
@@ -200,7 +203,10 @@ pub fn cl_attributes_subject(outcome,reference,inferred: u32,optional: bool,name
     if not cl_occ_infer(edit rows:visits,edit memo:,scope:0,id:subject,type_id:inferred): return CL_TAGS_BAD
   let answer=visits.at(subject)
   if not cl_occ_clear(edit rows:visits,edit memo:): return CL_TAGS_BAD
-  let k=cl_classify_subject(outcome:,reference:,inferred:answer.inferred_type,payload:0)
+  var source: u32=0
+  if reference==2: source=1
+  if reference==3: source=2
+  let k=cl_classify_subject(outcome:,reference:source,inferred:answer.inferred_type,payload:0)
   if k.tag==CL_NONE:
     if outcome==0:
       return cl_attributes_diag(p:1,fmt:b"lower-match-subject\x00exhaustive `match` needs a declared `enum`, string `enum<...>`, `string`, or outcome, given `\x01`",a:display,b:b"",c:b"",edit dst:)
@@ -358,3 +364,171 @@ pub fn cl_match_region(builder: u32,sites: bool,replies: Slice[u32],edit result:
   result[4]=job.first
   result[5]=job.second
   return 0
+
+// Text references point to length-prefixed UTF-8. Intern declarations,
+// type labels and the query in one generation, including empty spellings.
+fn cl_attributes_scope_word(edit pool: ClPool,edit bytes: Arena[u8],edit spans: Arena[u32],text: Slice[u8],p: u32) -> u32:
+  facets fuel
+  if p>text.len or text.len-p<4: return CL_NONE
+  let n=text.read_u32_le(p)
+  if n>text.len-p-4: return CL_NONE
+  return cl_pool_add(edit pool:,generation:1,edit bytes:,edit spans:,word:text.tail(p+4).take(n))
+
+// A postorder type row holds tag, first, aux and a vector range.
+// Replace the tag in the scratch loan with the shared interned ID.
+fn cl_attributes_types(edit pool: ClPool,edit bytes: Arena[u8],edit spans: Arena[u32],text: Slice[u8],edit tape,edit items,edit types,edit edges: Slice[u32]) -> bool:
+  facets fuel
+  if types.len<3 or tape.len%5!=0: return false
+  if not ct_ty_create(edit types:,generation:1): return false
+  var cursor: u32=0
+  for i in 0..<tape.len/5:
+    let p=5*i
+    let tag=tape[p]
+    var first=tape[p+1]
+    let n=tape[p+4]
+    if tape[p+3]!=cursor or n>items.len-cursor: return false
+    if tag==1 or tag==2 or tag==10:
+      first=cl_attributes_scope_word(edit pool:,edit bytes:,edit spans:,text:,p:first)
+    if tag>=7 and tag<=9:
+      if first>=i: return false
+      first=tape[first*5]
+    for j in cursor..<cursor+n:
+      let v=items[j]
+      if tag==0:
+        items[j]=cl_attributes_scope_word(edit pool:,edit bytes:,edit spans:,text:,p:v)
+      else:
+        if v>=i: return false
+        items[j]=tape[5*v]
+    let id=ct_ty_intern(edit types:,edit edges:,generation:1,tag:,first:,aux:tape[p+2],items:items.tail(cursor).take(n))
+    if id>=CL_NONE-2: return false
+    tape[p]=id
+    cursor+=n
+  return cursor==items.len
+
+// The declaration loan is already in component source order. Leave
+// holes for omitted synthetic resource and router slot before actions.
+fn cl_attributes_pairs(rows: Slice[u32],count: u32,edit counts,edit pairs: Slice[u32]) -> u32:
+  facets fuel
+  if counts.len!=6 or count>rows.len/4 or pairs.len<4 or count>(pairs.len-4)/2: return CL_NONE
+  var explicit: u32=0
+  var group: u32=0
+  for i in 0..<count:
+    let kind=rows[4*i+1]
+    let idx=rows[4*i+2]
+    if kind>5: return CL_NONE
+    if idx==CL_NONE:
+      if kind!=0 and kind!=2: return CL_NONE
+      group=5
+      continue
+    let next=(kind+1)%6
+    if next<group or idx!=counts[next]: return CL_NONE
+    group=next
+    counts[next]+=1
+    if next<5: explicit+=1
+  let base=2*explicit
+  for j in 0..<4: pairs[base+j]=CL_NONE
+  for i in 0..<count:
+    let kind=rows[4*i+1]
+    var pos=2*i
+    if rows[4*i+2]==CL_NONE: pos=base+2-kind
+    if kind==4: pos=base+4+2*rows[4*i+2]
+    if pos>=pairs.len-1: return CL_NONE
+    pairs[pos]=rows[4*i]
+    pairs[pos+1]=rows[4*i+3]
+  return base+4+2*counts[5]
+
+// One synchronous query owns a private directory. Frames contain region
+// bit and count, entries contain spelling, Ref kind, index and type row.
+// The first frame of a component has two optional synthetic positions.
+@export_abi
+pub fn cl_attributes_scope(component,name,checked: u32,text: Slice[u8],frames: Slice[u32],edit rows,edit tape,edit items,edit types,edit edges,edit scopes,edit bindings,edit pairs,edit result: Slice[u32]) -> u32:
+  facets fuel
+  let bad=CL_NONE-2
+  if frames.len%2!=0 or rows.len%4!=0 or result.len<4 or scopes.len<7 or types.len<3: return bad
+  var pool=cl_pool_begin(generation:1)
+  var bytes: Arena[u8]=arena_new(0)
+  var spans: Arena[u32]=arena_new(0)
+  if not cl_attributes_types(edit pool:,edit bytes:,edit spans:,text:,edit tape:,edit items:,edit types:,edit edges:): return bad
+  if not cl_attributes_names(edit pool:,edit bytes:,edit spans:,text:,tape:,edit rows:): return bad
+  var directory: FixedArray[u32,4]=fixed_new()
+  if ct_component_begin(edit directory:directory.as_mut_slice(),edit scopes:,generation:1)!=1: return bad
+  var counts: FixedArray[u32,6]=fixed_new()
+  var count: u32=0
+  var start: u32=0
+  var owner: u32=0
+  if component!=CL_NONE:
+    owner=cl_attributes_scope_word(edit pool:,edit bytes:,edit spans:,text:,p:component)
+    if owner==CL_NONE or frames.len<2 or frames[0]!=0: return bad
+    count=frames[1]
+    start=1
+  let pos=cl_attributes_pairs(rows:,count:,edit counts:counts.as_mut_slice(),edit pairs:)
+  if pos==CL_NONE or pos>pairs.len: return bad
+  let base=ct_component_scope(edit directory:directory.as_mut_slice(),edit scopes:,edit bindings:,types:,generation:1,component:owner,counts:counts.as_slice(),rows:pairs.take(pos))
+  var scope=ct_component_find(directory:directory.as_slice(),generation:1,component:owner)
+  if base>=bad or scope!=base or scopes[2]!=count: return bad
+  scope=cl_attributes_children(rows:,types:,frames:,parent:scope,initial:count,start:,edit scopes:,edit bindings:)
+  if scope>=bad: return bad
+  var query=CL_NONE
+  if name!=CL_NONE:
+    query=cl_attributes_scope_word(edit pool:,edit bytes:,edit spans:,text:,p:name)
+    if query==CL_NONE: return bad
+  let resolved=ct_scope_resolve(scopes:,bindings:,generation:1,scope:,name:query)
+  if resolved.status==3: return bad
+  // Occurrence zero is local to this borrow. A checker reply is admitted
+  // only at the exact leaf scope, before sealing and reading it back.
+  var file: FixedArray[u32,7]=fixed_new()
+  var entries: FixedArray[u32,9]=fixed_new()
+  if not ct_checked_create(edit file:file.as_mut_slice(),generation:1,authored:0,expanded:0,types:0): return bad
+  if checked!=CL_NONE:
+    var ty=CL_NONE-1
+    if checked!=ty:
+      if checked>=tape.len/5: return bad
+      ty=tape[5*checked]
+    let row=CtCheckedExpr(occurrence:0,scope:,ty:,purity:0,external:CL_NONE,expanded:0,span:0,kind:resolved.kind,index:resolved.index)
+    if not ct_checked_edit(edit file:file.as_mut_slice(),edit entries:entries.as_mut_slice(),generation:1,row:): return bad
+  if not ct_checked_seal(edit file:file.as_mut_slice(),generation:1): return bad
+  let ty=ct_infer_occurrence(file:file.as_slice(),entries:entries.as_slice(),scopes:,bindings:,types:,generation:1,occurrence:0,scope:,name:query)
+  if ty>=bad: return ty
+  let t=ct_ty_find(types:,generation:1,ty:)
+  if t.status!=2: return bad
+  result[0]=resolved.kind
+  result[1]=resolved.index
+  result[2]=t.tag
+  result[3]=CL_NONE
+  return cl_attributes_source(tape:,t:,edit result:)
+
+fn cl_attributes_source(tape: Slice[u32],t: CtInferred,edit result: Slice[u32]) -> u32:
+  facets fuel
+  if result.len<4: return CL_NONE-2
+  var answer=CL_NONE
+  for i in 0..<tape.len/5:
+    if tape[i*5]==t.ty: answer=i
+    if t.tag==7 and tape[i*5]==t.first: result[3]=i
+  if answer==CL_NONE: return CL_NONE-2
+  return answer
+
+fn cl_attributes_children(rows,types,frames: Slice[u32],parent,initial,start: u32,edit scopes,edit bindings: Slice[u32]) -> u32:
+  facets fuel
+  let bad=CL_NONE-2
+  if scopes.len<7 or types.len<3 or initial>rows.len/4: return bad
+  var scope=parent
+  var count=initial
+  for i in start..<frames.len/2:
+    let n=frames[i*2+1]
+    if n>rows.len/4-count: return bad
+    scope=ct_component_child(edit scopes:,edit bindings:,types:,generation:1,parent:scope,kind:frames[2*i],rows:rows.tail(count*4).take(n*4))
+    if scope>=bad: return bad
+    count+=n
+  if count!=rows.len/4: return bad
+  return scope
+
+fn cl_attributes_names(edit pool: ClPool,edit bytes: Arena[u8],edit spans: Arena[u32],text: Slice[u8],tape: Slice[u32],edit rows: Slice[u32]) -> bool:
+  facets fuel
+  for i in 0..<rows.len/4:
+    let p=4*i
+    let id=cl_attributes_scope_word(edit pool:,edit bytes:,edit spans:,text:,p:rows[p])
+    let ty=rows[p+3]
+    if id==CL_NONE or ty>=tape.len/5: return false
+    rows[p]=id
+    rows[p+3]=tape[5*ty]
+  return true

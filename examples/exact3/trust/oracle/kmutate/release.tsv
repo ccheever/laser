@@ -1,0 +1,354 @@
+file	line	class	was	became	result	seconds	source
+release.lsrk	3	3	64	65	refused	4	fn trust_release(data,stamp,targets,answers: Slice[u8],root: Slice[u64],keys: Slice[u8],edit r: FixedArray[u64,56],edit epoch: FixedArray[u8,64],edit dst: Slice[u8]) -> u32:
+release.lsrk	3	3	64	63	refused	4	fn trust_release(data,stamp,targets,answers: Slice[u8],root: Slice[u64],keys: Slice[u8],edit r: FixedArray[u64,56],edit epoch: FixedArray[u8,64],edit dst: Slice[u8]) -> u32:
+release.lsrk	3	3	56	57	refused	2	fn trust_release(data,stamp,targets,answers: Slice[u8],root: Slice[u64],keys: Slice[u8],edit r: FixedArray[u64,56],edit epoch: FixedArray[u8,64],edit dst: Slice[u8]) -> u32:
+release.lsrk	3	3	56	55	refused	2	fn trust_release(data,stamp,targets,answers: Slice[u8],root: Slice[u64],keys: Slice[u8],edit r: FixedArray[u64,56],edit epoch: FixedArray[u8,64],edit dst: Slice[u8]) -> u32:
+release.lsrk	5	3	104	103	refused	45	let now=data.read_u64_le(104)
+release.lsrk	5	3	104	105	refused	34	let now=data.read_u64_le(104)
+release.lsrk	6	3	9	10	SURVIVED	45	var floor=r[9]
+release.lsrk	6	3	9	8	SURVIVED	25	var floor=r[9]
+release.lsrk	7	3	32	31	refused	4	var ts: FixedArray[u64,32]=fixed_new()
+release.lsrk	7	3	32	33	refused	4	var ts: FixedArray[u64,32]=fixed_new()
+release.lsrk	8	3	3168	3167	refused	1	var tb: FixedArray[u8,3168]=fixed_new()
+release.lsrk	8	3	3168	3169	refused	1	var tb: FixedArray[u8,3168]=fixed_new()
+release.lsrk	9	3	32	31	refused	25	var ts_hash: FixedArray[u8,32]=fixed_new()
+release.lsrk	9	3	32	33	SURVIVED	18	var ts_hash: FixedArray[u8,32]=fixed_new()
+release.lsrk	10	1	false	true	SURVIVED	16	var reset=false
+release.lsrk	11	1	==	!=	refused	19	let automated=root[10]==1
+release.lsrk	11	3	10	9	refused	16	let automated=root[10]==1
+release.lsrk	11	3	1	2	refused	67	let automated=root[10]==1
+release.lsrk	11	3	1	0	refused	30	let automated=root[10]==1
+release.lsrk	11	3	10	11	refused	16	let automated=root[10]==1
+release.lsrk	12	3	18	17	SURVIVED	16	let key_count=as_u32(root[18])
+release.lsrk	12	3	18	19	refused	35	let key_count=as_u32(root[18])
+release.lsrk	13	1	automated	true	refused	15	if automated:
+release.lsrk	13	1	automated	false	refused	19	if automated:
+release.lsrk	14	1	data.read_u64_le(120)==0	true	refused	17	if data.read_u64_le(120)==0: return 54
+release.lsrk	14	1	==	!=	refused	17	if data.read_u64_le(120)==0: return 54
+release.lsrk	14	1	data.read_u64_le(120)==0	false	refused	21	if data.read_u64_le(120)==0: return 54
+release.lsrk	14	3	0	1	refused	15	if data.read_u64_le(120)==0: return 54
+release.lsrk	14	3	54	53	refused	25	if data.read_u64_le(120)==0: return 54
+release.lsrk	14	3	120	121	refused	51	if data.read_u64_le(120)==0: return 54
+release.lsrk	14	3	120	119	SURVIVED	36	if data.read_u64_le(120)==0: return 54
+release.lsrk	14	3	54	55	refused	33	if data.read_u64_le(120)==0: return 54
+release.lsrk	16	1	!=	==	refused	27	if err!=0: return trust_parse_error(edit r:,code: err,role: 3,limit: TRUST_TIMESTAMP_LIMIT)
+release.lsrk	16	1	err!=0	false	refused	18	if err!=0: return trust_parse_error(edit r:,code: err,role: 3,limit: TRUST_TIMESTAMP_LIMIT)
+release.lsrk	16	1	err!=0	true	refused	15	if err!=0: return trust_parse_error(edit r:,code: err,role: 3,limit: TRUST_TIMESTAMP_LIMIT)
+release.lsrk	16	3	3	4	refused	19	if err!=0: return trust_parse_error(edit r:,code: err,role: 3,limit: TRUST_TIMESTAMP_LIMIT)
+release.lsrk	16	3	0	1	refused	22	if err!=0: return trust_parse_error(edit r:,code: err,role: 3,limit: TRUST_TIMESTAMP_LIMIT)
+release.lsrk	16	3	3	2	refused	44	if err!=0: return trust_parse_error(edit r:,code: err,role: 3,limit: TRUST_TIMESTAMP_LIMIT)
+release.lsrk	18	1	mismatch!=0	false	SURVIVED	19	if mismatch!=0: return mismatch
+release.lsrk	18	1	!=	==	refused	17	if mismatch!=0: return mismatch
+release.lsrk	18	1	mismatch!=0	true	refused	21	if mismatch!=0: return mismatch
+release.lsrk	18	3	0	1	refused	33	if mismatch!=0: return mismatch
+release.lsrk	19	1	trust_future(issued: ts[8],now:)	true	refused	18	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	1	trust_future(issued: ts[8],now:)	false	SURVIVED	21	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	8	9	SURVIVED	16	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	8	7	refused	16	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	47	48	SURVIVED	17	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	3	2	SURVIVED	20	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	8	7	SURVIVED	24	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	47	46	SURVIVED	28	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	0	1	SURVIVED	47	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	8	9	refused	47	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	19	3	3	4	SURVIVED	19	if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3,a: ts[8],b: now,c: 0)
+release.lsrk	20	2	-	+	refused	17	let span=ts[9]-ts[8]
+release.lsrk	20	3	9	8	refused	57	let span=ts[9]-ts[8]
+release.lsrk	20	3	9	10	refused	67	let span=ts[9]-ts[8]
+release.lsrk	20	3	8	7	refused	44	let span=ts[9]-ts[8]
+release.lsrk	20	3	8	9	refused	31	let span=ts[9]-ts[8]
+release.lsrk	21	1	>	>=	refused	20	if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
+release.lsrk	21	1	span>root[11]	true	refused	15	if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
+release.lsrk	21	1	span>root[11]	false	refused	21	if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
+release.lsrk	21	3	0	1	refused	14	if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
+release.lsrk	21	3	11	10	refused	26	if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
+release.lsrk	21	3	60	61	refused	19	if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
+release.lsrk	21	3	11	12	refused	48	if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
+release.lsrk	21	3	11	10	refused	29	if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
+release.lsrk	21	3	11	12	refused	29	if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
+release.lsrk	21	3	3	2	refused	32	if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
+release.lsrk	21	3	3	4	refused	33	if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
+release.lsrk	21	3	60	59	refused	25	if span>root[11]: return trust_fail(edit r:,code: 60,role: 3,a: span,b: root[11],c: 0)
+release.lsrk	22	3	2	1	refused	21	let signed=trust_threshold(role: 3,group: 2,m: root,keys:,data:,env: tb.as_slice(),msg: stamp.take(as_u32(ts[1])),count: as_u32(ts[2]),answers:,edit r:,edit dst:)
+release.lsrk	22	3	1	2	refused	19	let signed=trust_threshold(role: 3,group: 2,m: root,keys:,data:,env: tb.as_slice(),msg: stamp.take(as_u32(ts[1])),count: as_u32(ts[2]),answers:,edit r:,edit dst:)
+release.lsrk	22	3	1	0	refused	57	let signed=trust_threshold(role: 3,group: 2,m: root,keys:,data:,env: tb.as_slice(),msg: stamp.take(as_u32(ts[1])),count: as_u32(ts[2]),answers:,edit r:,edit dst:)
+release.lsrk	22	3	2	3	SURVIVED	49	let signed=trust_threshold(role: 3,group: 2,m: root,keys:,data:,env: tb.as_slice(),msg: stamp.take(as_u32(ts[1])),count: as_u32(ts[2]),answers:,edit r:,edit dst:)
+release.lsrk	22	3	2	3	refused	45	let signed=trust_threshold(role: 3,group: 2,m: root,keys:,data:,env: tb.as_slice(),msg: stamp.take(as_u32(ts[1])),count: as_u32(ts[2]),answers:,edit r:,edit dst:)
+release.lsrk	22	3	2	1	SURVIVED	29	let signed=trust_threshold(role: 3,group: 2,m: root,keys:,data:,env: tb.as_slice(),msg: stamp.take(as_u32(ts[1])),count: as_u32(ts[2]),answers:,edit r:,edit dst:)
+release.lsrk	22	3	3	4	refused	21	let signed=trust_threshold(role: 3,group: 2,m: root,keys:,data:,env: tb.as_slice(),msg: stamp.take(as_u32(ts[1])),count: as_u32(ts[2]),answers:,edit r:,edit dst:)
+release.lsrk	22	3	3	2	refused	17	let signed=trust_threshold(role: 3,group: 2,m: root,keys:,data:,env: tb.as_slice(),msg: stamp.take(as_u32(ts[1])),count: as_u32(ts[2]),answers:,edit r:,edit dst:)
+release.lsrk	23	1	signed!=0	true	refused	18	if signed!=0: return signed
+release.lsrk	23	1	!=	==	refused	19	if signed!=0: return signed
+release.lsrk	23	1	signed!=0	false	refused	16	if signed!=0: return signed
+release.lsrk	23	3	0	1	refused	12	if signed!=0: return signed
+release.lsrk	24	1	now>=ts[9]	true	refused	15	if now>=ts[9]: return trust_fail(edit r:,code: 55,role: 0,a: ts[9],b: now,c: 0)
+release.lsrk	24	1	now>=ts[9]	false	refused	18	if now>=ts[9]: return trust_fail(edit r:,code: 55,role: 0,a: ts[9],b: now,c: 0)
+release.lsrk	24	1	>=	>	refused	21	if now>=ts[9]: return trust_fail(edit r:,code: 55,role: 0,a: ts[9],b: now,c: 0)
+release.lsrk	24	3	0	1	refused	15	if now>=ts[9]: return trust_fail(edit r:,code: 55,role: 0,a: ts[9],b: now,c: 0)
+release.lsrk	24	3	9	10	refused	14	if now>=ts[9]: return trust_fail(edit r:,code: 55,role: 0,a: ts[9],b: now,c: 0)
+release.lsrk	24	3	9	8	refused	16	if now>=ts[9]: return trust_fail(edit r:,code: 55,role: 0,a: ts[9],b: now,c: 0)
+release.lsrk	24	3	55	56	refused	20	if now>=ts[9]: return trust_fail(edit r:,code: 55,role: 0,a: ts[9],b: now,c: 0)
+release.lsrk	24	3	0	1	refused	47	if now>=ts[9]: return trust_fail(edit r:,code: 55,role: 0,a: ts[9],b: now,c: 0)
+release.lsrk	24	3	9	8	refused	47	if now>=ts[9]: return trust_fail(edit r:,code: 55,role: 0,a: ts[9],b: now,c: 0)
+release.lsrk	24	3	55	54	refused	36	if now>=ts[9]: return trust_fail(edit r:,code: 55,role: 0,a: ts[9],b: now,c: 0)
+release.lsrk	24	3	9	10	refused	35	if now>=ts[9]: return trust_fail(edit r:,code: 55,role: 0,a: ts[9],b: now,c: 0)
+release.lsrk	25	1	and	or	refused	17	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	1	not	(removed)	refused	21	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	1	>	>=	SURVIVED	23	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	1	and	or	refused	24	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	1	>	>=	SURVIVED	20	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	1	and	or	refused	20	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	1	>	>=	refused	18	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	1	and	or	refused	17	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	1	!=	==	refused	16	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	3	11	10	refused	15	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	3	0	1	SURVIVED	14	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	3	11	10	refused	20	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	3	11	12	refused	32	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	3	11	12	refused	36	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	3	7	6	SURVIVED	34	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	3	0	1	refused	30	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	3	0	1	refused	34	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	25	3	7	8	refused	13	reset=r[7]>0 and key_count>0 and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap(data:,r:,root:)
+release.lsrk	26	1	not reset and ts[7]<r[7]	true	refused	15	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	1	not reset and ts[7]<r[7]	false	refused	15	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	1	not	(removed)	refused	16	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	1	and	or	refused	18	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	1	<	<=	refused	17	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	3	56	57	refused	15	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	3	7	6	refused	16	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	3	0	1	refused	13	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	3	7	6	refused	15	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	3	7	8	refused	19	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	3	7	6	refused	25	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	3	7	8	refused	20	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	3	7	6	refused	49	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	3	7	8	refused	48	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	3	56	55	refused	44	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	3	7	8	refused	22	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	26	3	0	1	refused	16	if not reset and ts[7]<r[7]: return trust_fail(edit r:,code: 56,role: 0,a: ts[7],b: r[7],c: 0)
+release.lsrk	28	1	!=	==	refused	20	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	1	not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32)	false	refused	16	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	1	and	or	refused	16	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	1	and	or	refused	19	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	1	not	(removed)	refused	19	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	1	not	(removed)	refused	19	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	1	and	or	refused	17	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	1	==	!=	refused	16	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	1	not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32)	true	refused	16	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	3	7	8	refused	16	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	3	0	1	refused	14	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	3	0	1	refused	15	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	3	7	6	refused	22	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	3	32	31	SURVIVED	23	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	3	0	1	refused	61	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	3	10	9	refused	68	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	3	7	8	SURVIVED	29	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	3	10	11	refused	17	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	3	32	33	refused	15	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	28	3	7	6	refused	15	if not reset and ts[7]==r[7] and r[10]!=0 and not trust_equal(a: ts_hash.as_slice(),x: 0,b: epoch.as_slice(),y: 0,n: 32):
+release.lsrk	29	3	0	1	refused	15	return trust_fail(edit r:,code: 59,role: 0,a: ts[7],b: 0,c: 0)
+release.lsrk	29	3	59	60	refused	13	return trust_fail(edit r:,code: 59,role: 0,a: ts[7],b: 0,c: 0)
+release.lsrk	29	3	7	6	refused	23	return trust_fail(edit r:,code: 59,role: 0,a: ts[7],b: 0,c: 0)
+release.lsrk	29	3	59	58	refused	45	return trust_fail(edit r:,code: 59,role: 0,a: ts[7],b: 0,c: 0)
+release.lsrk	29	3	0	1	refused	28	return trust_fail(edit r:,code: 59,role: 0,a: ts[7],b: 0,c: 0)
+release.lsrk	29	3	0	1	refused	30	return trust_fail(edit r:,code: 59,role: 0,a: ts[7],b: 0,c: 0)
+release.lsrk	29	3	7	8	refused	17	return trust_fail(edit r:,code: 59,role: 0,a: ts[7],b: 0,c: 0)
+release.lsrk	30	3	8	7	refused	13	floor=trust_advance(floor:,issued: ts[8],now:)
+release.lsrk	30	3	8	9	refused	49	floor=trust_advance(floor:,issued: ts[8],now:)
+release.lsrk	31	3	32	31	refused	4	var tg: FixedArray[u64,32]=fixed_new()
+release.lsrk	31	3	32	33	refused	1	var tg: FixedArray[u64,32]=fixed_new()
+release.lsrk	32	3	3168	3169	refused	1	var gb: FixedArray[u8,3168]=fixed_new()
+release.lsrk	32	3	3168	3167	refused	5	var gb: FixedArray[u8,3168]=fixed_new()
+release.lsrk	34	1	!=	==	refused	15	if parse!=0: return trust_parse_error(edit r:,code: parse,role: 2,limit: TRUST_TARGETS_LIMIT)
+release.lsrk	34	1	parse!=0	true	refused	17	if parse!=0: return trust_parse_error(edit r:,code: parse,role: 2,limit: TRUST_TARGETS_LIMIT)
+release.lsrk	34	1	parse!=0	false	refused	16	if parse!=0: return trust_parse_error(edit r:,code: parse,role: 2,limit: TRUST_TARGETS_LIMIT)
+release.lsrk	34	3	0	1	refused	13	if parse!=0: return trust_parse_error(edit r:,code: parse,role: 2,limit: TRUST_TARGETS_LIMIT)
+release.lsrk	34	3	2	3	refused	47	if parse!=0: return trust_parse_error(edit r:,code: parse,role: 2,limit: TRUST_TARGETS_LIMIT)
+release.lsrk	34	3	2	1	refused	34	if parse!=0: return trust_parse_error(edit r:,code: parse,role: 2,limit: TRUST_TARGETS_LIMIT)
+release.lsrk	36	1	!=	==	refused	18	if identity!=0: return identity
+release.lsrk	36	1	identity!=0	true	refused	16	if identity!=0: return identity
+release.lsrk	36	1	identity!=0	false	SURVIVED	19	if identity!=0: return identity
+release.lsrk	36	3	0	1	refused	36	if identity!=0: return identity
+release.lsrk	37	1	trust_future(issued: tg[8],now:)	false	refused	23	if trust_future(issued: tg[8],now:): return trust_fail(edit r:,code: 47,role: 2,a: tg[8],b: now,c: 0)
+release.lsrk	37	1	trust_future(issued: tg[8],now:)	true	refused	15	if trust_future(issued: tg[8],now:): return trust_fail(edit r:,code: 47,role: 2,a: tg[8],b: now,c: 0)
+release.lsrk	37	3	47	46	refused	16	if trust_future(issued: tg[8],now:): return trust_fail(edit r:,code: 47,role: 2,a: tg[8],b: now,c: 0)
+release.lsrk	37	3	0	1	refused	22	if trust_future(issued: tg[8],now:): return trust_fail(edit r:,code: 47,role: 2,a: tg[8],b: now,c: 0)
+release.lsrk	37	3	2	1	refused	38	if trust_future(issued: tg[8],now:): return trust_fail(edit r:,code: 47,role: 2,a: tg[8],b: now,c: 0)
+release.lsrk	37	3	47	48	refused	49	if trust_future(issued: tg[8],now:): return trust_fail(edit r:,code: 47,role: 2,a: tg[8],b: now,c: 0)
+release.lsrk	37	3	8	7	refused	54	if trust_future(issued: tg[8],now:): return trust_fail(edit r:,code: 47,role: 2,a: tg[8],b: now,c: 0)
+release.lsrk	37	3	2	3	refused	44	if trust_future(issued: tg[8],now:): return trust_fail(edit r:,code: 47,role: 2,a: tg[8],b: now,c: 0)
+release.lsrk	37	3	8	7	refused	29	if trust_future(issued: tg[8],now:): return trust_fail(edit r:,code: 47,role: 2,a: tg[8],b: now,c: 0)
+release.lsrk	37	3	8	9	refused	17	if trust_future(issued: tg[8],now:): return trust_fail(edit r:,code: 47,role: 2,a: tg[8],b: now,c: 0)
+release.lsrk	37	3	8	9	refused	15	if trust_future(issued: tg[8],now:): return trust_fail(edit r:,code: 47,role: 2,a: tg[8],b: now,c: 0)
+release.lsrk	38	3	2	1	SURVIVED	23	let checked=trust_threshold(role: 2,group: 1,m: root,keys:,data:,env: gb.as_slice(),msg: targets.take(as_u32(tg[1])),count: as_u32(tg[2]),answers:,edit r:,edit dst:)
+release.lsrk	38	3	2	3	refused	12	let checked=trust_threshold(role: 2,group: 1,m: root,keys:,data:,env: gb.as_slice(),msg: targets.take(as_u32(tg[1])),count: as_u32(tg[2]),answers:,edit r:,edit dst:)
+release.lsrk	38	3	1	2	refused	18	let checked=trust_threshold(role: 2,group: 1,m: root,keys:,data:,env: gb.as_slice(),msg: targets.take(as_u32(tg[1])),count: as_u32(tg[2]),answers:,edit r:,edit dst:)
+release.lsrk	38	3	1	2	refused	45	let checked=trust_threshold(role: 2,group: 1,m: root,keys:,data:,env: gb.as_slice(),msg: targets.take(as_u32(tg[1])),count: as_u32(tg[2]),answers:,edit r:,edit dst:)
+release.lsrk	38	3	2	1	refused	43	let checked=trust_threshold(role: 2,group: 1,m: root,keys:,data:,env: gb.as_slice(),msg: targets.take(as_u32(tg[1])),count: as_u32(tg[2]),answers:,edit r:,edit dst:)
+release.lsrk	38	3	1	0	refused	29	let checked=trust_threshold(role: 2,group: 1,m: root,keys:,data:,env: gb.as_slice(),msg: targets.take(as_u32(tg[1])),count: as_u32(tg[2]),answers:,edit r:,edit dst:)
+release.lsrk	38	3	2	3	SURVIVED	19	let checked=trust_threshold(role: 2,group: 1,m: root,keys:,data:,env: gb.as_slice(),msg: targets.take(as_u32(tg[1])),count: as_u32(tg[2]),answers:,edit r:,edit dst:)
+release.lsrk	38	3	1	0	refused	17	let checked=trust_threshold(role: 2,group: 1,m: root,keys:,data:,env: gb.as_slice(),msg: targets.take(as_u32(tg[1])),count: as_u32(tg[2]),answers:,edit r:,edit dst:)
+release.lsrk	39	1	checked!=0	false	refused	19	if checked!=0: return checked
+release.lsrk	39	1	checked!=0	true	refused	16	if checked!=0: return checked
+release.lsrk	39	1	!=	==	refused	18	if checked!=0: return checked
+release.lsrk	39	3	0	1	refused	21	if checked!=0: return checked
+release.lsrk	40	2	-	+	refused	17	let duration=tg[9]-tg[8]
+release.lsrk	40	3	9	8	refused	23	let duration=tg[9]-tg[8]
+release.lsrk	40	3	9	10	refused	28	let duration=tg[9]-tg[8]
+release.lsrk	40	3	8	7	refused	21	let duration=tg[9]-tg[8]
+release.lsrk	40	3	8	9	refused	21	let duration=tg[9]-tg[8]
+release.lsrk	41	3	12	13	refused	51	var max_span=root[12]
+release.lsrk	41	3	12	11	refused	14	var max_span=root[12]
+release.lsrk	42	1	and	or	refused	17	if not automated and root[11]<max_span: max_span=root[11]
+release.lsrk	42	1	not automated and root[11]<max_span	true	refused	24	if not automated and root[11]<max_span: max_span=root[11]
+release.lsrk	42	1	not	(removed)	refused	20	if not automated and root[11]<max_span: max_span=root[11]
+release.lsrk	42	1	<	<=	SURVIVED	18	if not automated and root[11]<max_span: max_span=root[11]
+release.lsrk	42	1	not automated and root[11]<max_span	false	refused	22	if not automated and root[11]<max_span: max_span=root[11]
+release.lsrk	42	3	11	10	refused	13	if not automated and root[11]<max_span: max_span=root[11]
+release.lsrk	42	3	11	10	SURVIVED	32	if not automated and root[11]<max_span: max_span=root[11]
+release.lsrk	42	3	11	12	refused	20	if not automated and root[11]<max_span: max_span=root[11]
+release.lsrk	42	3	11	12	refused	20	if not automated and root[11]<max_span: max_span=root[11]
+release.lsrk	43	1	duration>max_span	false	refused	20	if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)
+release.lsrk	43	1	duration>max_span	true	refused	16	if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)
+release.lsrk	43	1	>	>=	refused	16	if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)
+release.lsrk	43	3	2	1	refused	25	if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)
+release.lsrk	43	3	60	59	refused	43	if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)
+release.lsrk	43	3	0	1	refused	34	if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)
+release.lsrk	43	3	60	61	refused	18	if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)
+release.lsrk	43	3	2	3	refused	16	if duration>max_span: return trust_fail(edit r:,code: 60,role: 2,a: duration,b: max_span,c: 0)
+release.lsrk	44	1	now>=tg[9]	false	refused	18	if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)
+release.lsrk	44	1	>=	>	refused	20	if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)
+release.lsrk	44	1	now>=tg[9]	true	refused	28	if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)
+release.lsrk	44	3	0	1	refused	15	if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)
+release.lsrk	44	3	0	1	refused	15	if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)
+release.lsrk	44	3	57	58	refused	16	if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)
+release.lsrk	44	3	9	10	refused	18	if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)
+release.lsrk	44	3	9	8	refused	25	if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)
+release.lsrk	44	3	57	56	refused	23	if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)
+release.lsrk	44	3	9	8	refused	22	if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)
+release.lsrk	44	3	9	10	refused	15	if now>=tg[9]: return trust_fail(edit r:,code: 57,role: 0,a: tg[9],b: now,c: 0)
+release.lsrk	46	1	automated	false	refused	16	if automated:
+release.lsrk	46	1	automated	true	refused	24	if automated:
+release.lsrk	47	1	tg[7]!=ts[23]	true	refused	16	if tg[7]!=ts[23]: return 43
+release.lsrk	47	1	tg[7]!=ts[23]	false	refused	17	if tg[7]!=ts[23]: return 43
+release.lsrk	47	1	!=	==	refused	19	if tg[7]!=ts[23]: return 43
+release.lsrk	47	3	23	22	refused	15	if tg[7]!=ts[23]: return 43
+release.lsrk	47	3	43	42	refused	20	if tg[7]!=ts[23]: return 43
+release.lsrk	47	3	7	8	refused	20	if tg[7]!=ts[23]: return 43
+release.lsrk	47	3	23	24	refused	66	if tg[7]!=ts[23]: return 43
+release.lsrk	47	3	43	44	refused	26	if tg[7]!=ts[23]: return 43
+release.lsrk	47	3	7	6	refused	20	if tg[7]!=ts[23]: return 43
+release.lsrk	48	1	not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32)	true	refused	15	if not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32): return 44
+release.lsrk	48	1	not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32)	false	refused	19	if not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32): return 44
+release.lsrk	48	1	not	(removed)	refused	18	if not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32): return 44
+release.lsrk	48	3	32	31	SURVIVED	15	if not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32): return 44
+release.lsrk	48	3	0	1	refused	22	if not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32): return 44
+release.lsrk	48	3	44	43	refused	20	if not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32): return 44
+release.lsrk	48	3	32	33	refused	28	if not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32): return 44
+release.lsrk	48	3	0	1	refused	63	if not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32): return 44
+release.lsrk	48	3	44	45	refused	14	if not trust_equal(a: hash.as_slice(),x: 0,b: tb.as_slice(),y: 0,n: 32): return 44
+release.lsrk	49	1	<	<=	refused	20	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	1	tg[7]<r[8]	true	refused	17	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	1	tg[7]<r[8]	false	refused	18	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	3	58	59	refused	16	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	3	7	6	refused	14	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	3	7	6	refused	17	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	3	58	57	refused	14	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	3	7	8	refused	13	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	3	0	1	refused	25	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	3	0	1	refused	23	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	3	7	8	refused	32	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	3	8	7	refused	53	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	3	8	9	refused	60	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	3	8	7	SURVIVED	47	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	49	3	8	9	refused	35	if tg[7]<r[8]: return trust_fail(edit r:,code: 58,role: 0,a: tg[7],b: r[8],c: 0)
+release.lsrk	50	1	true	false	refused	19	var zero=true
+release.lsrk	51	1	<	<=	refused	2	for i in 32..<64:
+release.lsrk	51	3	64	63	SURVIVED	17	for i in 32..<64:
+release.lsrk	51	3	64	65	refused	13	for i in 32..<64:
+release.lsrk	52	1	!=	==	refused	20	if epoch[i]!=0: zero=false
+release.lsrk	52	1	epoch[i]!=0	true	refused	24	if epoch[i]!=0: zero=false
+release.lsrk	52	1	false	true	refused	17	if epoch[i]!=0: zero=false
+release.lsrk	52	1	epoch[i]!=0	false	refused	16	if epoch[i]!=0: zero=false
+release.lsrk	52	3	0	1	refused	13	if epoch[i]!=0: zero=false
+release.lsrk	53	1	and	or	refused	20	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	1	tg[7]==r[8] and (r[8]>0 or not zero)	false	refused	17	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	1	>	>=	refused	16	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	1	or	and	refused	19	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	1	tg[7]==r[8] and (r[8]>0 or not zero)	true	refused	18	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	1	not	(removed)	refused	18	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	1	==	!=	refused	19	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	3	0	1	refused	15	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	3	8	9	refused	13	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	3	8	7	SURVIVED	13	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	3	8	7	SURVIVED	27	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	3	7	8	refused	27	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	3	8	9	refused	18	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	53	3	7	6	refused	15	if tg[7]==r[8] and (r[8]>0 or not zero):
+release.lsrk	54	1	zero or not trust_equal(a: hash.as_slice(),x: 0,b: epoch.as_slice(),y: 32,n: 32)	false	refused	24	if zero or not trust_equal(a: hash.as_slice(),x: 0,b: epoch.as_slice(),y: 32,n: 32):
+release.lsrk	54	1	not	(removed)	refused	20	if zero or not trust_equal(a: hash.as_slice(),x: 0,b: epoch.as_slice(),y: 32,n: 32):
+release.lsrk	54	1	or	and	refused	17	if zero or not trust_equal(a: hash.as_slice(),x: 0,b: epoch.as_slice(),y: 32,n: 32):
+release.lsrk	54	1	zero or not trust_equal(a: hash.as_slice(),x: 0,b: epoch.as_slice(),y: 32,n: 32)	true	refused	16	if zero or not trust_equal(a: hash.as_slice(),x: 0,b: epoch.as_slice(),y: 32,n: 32):
+release.lsrk	54	3	32	31	SURVIVED	13	if zero or not trust_equal(a: hash.as_slice(),x: 0,b: epoch.as_slice(),y: 32,n: 32):
+release.lsrk	54	3	32	33	refused	12	if zero or not trust_equal(a: hash.as_slice(),x: 0,b: epoch.as_slice(),y: 32,n: 32):
+release.lsrk	54	3	32	33	refused	25	if zero or not trust_equal(a: hash.as_slice(),x: 0,b: epoch.as_slice(),y: 32,n: 32):
+release.lsrk	54	3	0	1	refused	39	if zero or not trust_equal(a: hash.as_slice(),x: 0,b: epoch.as_slice(),y: 32,n: 32):
+release.lsrk	54	3	32	31	refused	66	if zero or not trust_equal(a: hash.as_slice(),x: 0,b: epoch.as_slice(),y: 32,n: 32):
+release.lsrk	55	3	0	1	refused	17	return trust_fail(edit r:,code: 59,role: 0,a: tg[7],b: 0,c: 0)
+release.lsrk	55	3	7	6	refused	13	return trust_fail(edit r:,code: 59,role: 0,a: tg[7],b: 0,c: 0)
+release.lsrk	55	3	59	60	refused	27	return trust_fail(edit r:,code: 59,role: 0,a: tg[7],b: 0,c: 0)
+release.lsrk	55	3	59	58	refused	58	return trust_fail(edit r:,code: 59,role: 0,a: tg[7],b: 0,c: 0)
+release.lsrk	55	3	0	1	refused	34	return trust_fail(edit r:,code: 59,role: 0,a: tg[7],b: 0,c: 0)
+release.lsrk	55	3	0	1	refused	19	return trust_fail(edit r:,code: 59,role: 0,a: tg[7],b: 0,c: 0)
+release.lsrk	55	3	7	8	refused	16	return trust_fail(edit r:,code: 59,role: 0,a: tg[7],b: 0,c: 0)
+release.lsrk	56	1	automated	false	refused	15	if automated:
+release.lsrk	56	1	automated	true	refused	16	if automated:
+release.lsrk	57	1	==	!=	refused	16	if reset or r[7]==0:
+release.lsrk	57	1	or	and	refused	20	if reset or r[7]==0:
+release.lsrk	57	1	reset or r[7]==0	false	refused	19	if reset or r[7]==0:
+release.lsrk	57	1	reset or r[7]==0	true	refused	21	if reset or r[7]==0:
+release.lsrk	57	3	7	8	refused	15	if reset or r[7]==0:
+release.lsrk	57	3	7	6	refused	21	if reset or r[7]==0:
+release.lsrk	57	3	0	1	refused	51	if reset or r[7]==0:
+release.lsrk	58	3	0	1	refused	31	r[11]=0
+release.lsrk	58	3	11	10	refused	56	r[11]=0
+release.lsrk	58	3	11	12	refused	19	r[11]=0
+release.lsrk	60	3	11	10	refused	37	r[11]=merged
+release.lsrk	60	3	11	12	refused	19	r[11]=merged
+release.lsrk	61	3	7	8	refused	15	r[7]=ts[7]
+release.lsrk	61	3	7	8	refused	18	r[7]=ts[7]
+release.lsrk	61	3	7	6	refused	28	r[7]=ts[7]
+release.lsrk	61	3	7	6	refused	55	r[7]=ts[7]
+release.lsrk	62	3	10	9	refused	58	r[10]=1
+release.lsrk	62	3	1	2	refused	33	r[10]=1
+release.lsrk	62	3	1	0	refused	15	r[10]=1
+release.lsrk	62	3	10	11	refused	16	r[10]=1
+release.lsrk	63	1	<	<=	refused	2	for i in 0..<32:
+release.lsrk	63	3	32	33	refused	17	for i in 0..<32:
+release.lsrk	63	3	32	31	refused	29	for i in 0..<32:
+release.lsrk	65	1	duration>TRUST_DEFAULT_SIGNED_HEAD_MAX_AGE	true	refused	16	else if duration>TRUST_DEFAULT_SIGNED_HEAD_MAX_AGE:
+release.lsrk	65	1	duration>TRUST_DEFAULT_SIGNED_HEAD_MAX_AGE	false	refused	29	else if duration>TRUST_DEFAULT_SIGNED_HEAD_MAX_AGE:
+release.lsrk	65	1	>	>=	refused	18	else if duration>TRUST_DEFAULT_SIGNED_HEAD_MAX_AGE:
+release.lsrk	66	3	15	16	refused	14	r[15]=1
+release.lsrk	66	3	15	14	refused	62	r[15]=1
+release.lsrk	66	3	1	0	refused	57	r[15]=1
+release.lsrk	66	3	1	2	refused	34	r[15]=1
+release.lsrk	67	1	<	<=	refused	2	for i in 0..<32:
+release.lsrk	67	3	32	33	refused	30	for i in 0..<32:
+release.lsrk	67	3	32	31	refused	47	for i in 0..<32:
+release.lsrk	68	2	+	-	refused	17	epoch[i+32]=hash[i]
+release.lsrk	68	3	32	33	refused	30	epoch[i+32]=hash[i]
+release.lsrk	68	3	32	31	refused	65	epoch[i+32]=hash[i]
+release.lsrk	69	3	5	6	refused	25	r[5]=0
+release.lsrk	69	3	5	4	refused	27	r[5]=0
+release.lsrk	69	3	0	1	refused	16	r[5]=0
+release.lsrk	70	3	8	7	refused	12	r[8]=tg[7]
+release.lsrk	70	3	7	6	refused	24	r[8]=tg[7]
+release.lsrk	70	3	8	9	refused	37	r[8]=tg[7]
+release.lsrk	70	3	7	8	refused	22	r[8]=tg[7]
+release.lsrk	71	3	9	8	refused	16	r[9]=trust_advance(floor:,issued: tg[8],now:)
+release.lsrk	71	3	9	10	refused	64	r[9]=trust_advance(floor:,issued: tg[8],now:)
+release.lsrk	71	3	8	9	refused	27	r[9]=trust_advance(floor:,issued: tg[8],now:)
+release.lsrk	71	3	8	7	refused	19	r[9]=trust_advance(floor:,issued: tg[8],now:)
+release.lsrk	72	3	0	1	refused	22	return 0

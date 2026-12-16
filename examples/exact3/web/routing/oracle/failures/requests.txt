@@ -1,4 +1,3 @@
-    Blocking waiting for file lock on package cache
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
 warning: unused import: `serde_json::json`
   --> web/src/routing_linked.rs:10:5
@@ -21,15 +20,15 @@ warning: unused imports: `active` and `resource::quote`
   |             ^^^^^^                                 ^^^^^^^^^^^^^^^
 
 warning: unused imports: `RoutesRow` and `Stdlib`
-   --> web/src/routing_linked.rs:425:43
+   --> web/src/routing_linked.rs:422:43
     |
-425 |     use exact_plan::{BindingKind, Opcode, RoutesRow, Stdlib};
+422 |     use exact_plan::{BindingKind, Opcode, RoutesRow, Stdlib};
     |                                           ^^^^^^^^^  ^^^^^^
 
 warning: variable does not need to be mutable
-   --> web/src/routing_linked.rs:463:9
+   --> web/src/routing_linked.rs:460:9
     |
-463 |     let mut source = scroll_session(
+460 |     let mut source = scroll_session(
     |         ----^^^^^^
     |         |
     |         help: remove this `mut`
@@ -57,15 +56,15 @@ warning: function `url_prelude_with` is never used
     |    ^^^^^^^^^^^^^^^^
 
 warning: constant `HEADING_CHILD` is never used
-   --> web/src/routing_linked.rs:399:7
+   --> web/src/routing_linked.rs:396:7
     |
-399 | const HEADING_CHILD: &str = "const heading=routeHeading(child,within);if(heading)return heading;";
+396 | const HEADING_CHILD: &str = "const heading=routeHeading(child,within);if(heading)return heading;";
     |       ^^^^^^^^^^^^^
 
 warning: constant `PLAIN_HEADING` is never used
-   --> web/src/routing_linked.rs:400:7
+   --> web/src/routing_linked.rs:397:7
     |
-400 | const PLAIN_HEADING: &[(&str, &str)] = &[
+397 | const PLAIN_HEADING: &[(&str, &str)] = &[
     |       ^^^^^^^^^^^^^
 
 warning: enum `RouterOperand` is never used
@@ -141,7 +140,7 @@ warning: function `transport_with_headers` is never used
     |    ^^^^^^^^^^^^^^^^^^^^^^
 
 warning: `exact-static-web` (lib) generated 22 warnings (run `cargo fix --lib -p exact-static-web` to apply 5 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 28.64s
+    Finished `test` profile [unoptimized] target(s) in 40.88s
      Running tests/route_requests.rs ($TMPDIR/linked-target/debug/build/exact-static-web/3bc9681412acf6c3/out/route_requests-3bc9681412acf6c3)
 
 running 5 tests
@@ -151,7 +150,7 @@ failures:
 
 ---- publish_route_requests stdout ----
 
-thread 'publish_route_requests' (1045558777) panicked at web/tests/route_requests.rs:292:5:
+thread 'publish_route_requests' (1069414126) panicked at web/tests/route_requests.rs:292:5:
 $TMPDIR/linked-site/control/development index.html raw: 52523 exceeds 51231
 $TMPDIR/linked-site/control/development index.html brotli: 15065 exceeds 14659
 $TMPDIR/linked-site/control/development protected/index.html raw: 52238 exceeds 50946
@@ -168,14 +167,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     publish_route_requests
 
-test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.37s
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.89s
 
 error: test failed, to rerun pass `-p exact-static-web --test route_requests`
      Running tests/support/routed_items-test.rs ($TMPDIR/linked-target/debug/build/exact-static-web/7715dd11c768938c/out/routed_items-7715dd11c768938c)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
 
 error: 1 target failed:
     `-p exact-static-web --test route_requests`

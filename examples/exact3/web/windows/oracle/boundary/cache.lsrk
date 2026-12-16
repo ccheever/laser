@@ -1,0 +1,52 @@
+pub fn test_web_windows_boundary_store() -> bool:
+	facets fuel
+	var rows: FixedArray[WebWindowsEntry,3]=fixed_new()
+	var draft: FixedArray[u64,6]=fixed_new()
+	for i in 0..<6: draft[i]=as_u64(1<<i)
+	if web_window_publish(edit rows: rows.as_mut_slice(), length: 0,site: 0,root: 1,draft: draft.as_slice().take(5),tag: 2,before: 3,after: 4): return false
+	for i in 0..<3:
+		if not web_window_publish(edit rows: rows.as_mut_slice(), length: i,site: 2*i,root: 1,draft: draft.as_slice(),tag: 2,before: 3,after: 4): return false
+		let row=rows[i]
+		if row.site!=2*i or row.root!=1 or row.pitch!=1 or row.port!=2 or row.flags!=33554460: return false
+		if row.tag!=2 or row.before!=3 or row.after!=4: return false
+		if web_window_store(edit rows: rows.as_mut_slice(),length: i+1,value: row): return false
+	let smaller=rows[0]
+	if web_window_store(edit rows: rows.as_mut_slice(),length: 2,value: smaller): return false
+	if web_window_store(edit rows: rows.as_mut_slice(),length: 4,value: smaller): return false
+	if web_window_find(rows: rows.as_slice(),site: 7)!=0: return false
+	for i in 0..<7:
+		let found=web_window_find(rows: rows.as_slice(),site: i)
+		if i%2==0 and i<6:
+			if found!=1+i/2: return false
+		else if found!=0: return false
+	rows[1].flags=4
+	return web_window_mixed(rows.as_slice())==0xfffffffb
+
+pub fn test_web_windows_boundary_chain() -> bool:
+	facets fuel
+	var nodes: FixedArray[WebWindowsLink,3]=fixed_new()
+	var arms: FixedArray[WebWindowsLink,1]=fixed_new()
+	var rows: FixedArray[WebWindowsEntry,1]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	let x: u32=0xffffffff
+	nodes[0]=WebWindowsLink(parent: x,arm: x,kind: 4)
+	nodes[1]=WebWindowsLink(parent: 0,arm: x,kind: 3)
+	nodes[2]=WebWindowsLink(parent: x,arm: 0,kind: 4)
+	arms[0]=WebWindowsLink(parent: 1,arm: x,kind: 2)
+	if web_window_candidates(nodes.as_slice(),edit ids: ids.as_mut_slice())!=2 or ids[0]!=0 or ids[1]!=2: return false
+	if web_window_candidates(nodes.as_slice(),edit ids: ids.as_mut_slice().tail_mut(1))!= -1: return false
+	for p in 0..<6:
+		let through=web_window_chain(nodes: nodes.as_slice(),arms: arms.as_slice(),rows: rows.as_slice(),parent: 2,owner: x,policy: p,edit path: ids.as_mut_slice())
+		let nested=web_window_chain(nodes: nodes.as_slice(),arms: arms.as_slice(),rows: rows.as_slice(),parent: x,owner: 0,policy: p,edit path: ids.as_mut_slice())
+		if p==0 and (through!=1 or nested!=1): return false
+		if p==1 and (through!=0 or nested!=1): return false
+		if p==2 and (through!=0 or nested!=0): return false
+		if p==3 and (through!=1 or nested!=1): return false
+		if p==4 and (through!= -1 or nested!=2 or ids[0]!=1 or ids[1]!=0): return false
+		if p==5 and (through!= -3 or nested!= -3): return false
+	if web_window_chain(nodes: nodes.as_slice(),arms: arms.as_slice(),rows: rows.as_slice(),parent: 3,owner: x,policy: 0,edit path: ids.as_mut_slice())!= -2: return false
+	if web_window_chain(nodes: nodes.as_slice(),arms: arms.as_slice(),rows: rows.as_slice(),parent: x,owner: 1,policy: 0,edit path: ids.as_mut_slice())!= -2: return false
+	arms[0].kind=1
+	if web_window_chain(nodes: nodes.as_slice(),arms: arms.as_slice(),rows: rows.as_slice(),parent: x,owner: 0,policy: 3,edit path: ids.as_mut_slice())!=0: return false
+	nodes[1].parent=1
+	return web_window_chain(nodes: nodes.as_slice(),arms: arms.as_slice(),rows: rows.as_slice(),parent: 1,owner: x,policy: 0,edit path: ids.as_mut_slice())== -2

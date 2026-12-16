@@ -49,6 +49,15 @@ for module in ('routes','tool_schema','schema','agent_manifest'):
         short=prepare.replace('face.as_mut_slice()', 'face.as_mut_slice().take_mut(5)')
         body=body.replace('if d>0:\n\t\t\tif cli_prepare_face',
                           f'if d>0:\n\t\t\tif {short}!=-1: return false\n\t\t\tif cli_prepare_face')
+        # An exact-size retry must rewrite every byte of a refusal.
+        # Otherwise the initial, larger loan could mask omitted bytes.
+        exact='if '+prepare.replace('err.as_mut_slice()', 'err.as_mut_slice().take_mut(answer.len)')+'!=d: return false'
+        assert body.count(exact)==1
+        body=body.replace(exact, """var poison: u32=0
+			while poison<answer.len:
+				err[poison]=255
+				poison+=1
+			"""+exact)
         append=head.split('let appended=')[1].splitlines()[0]
         checks=[]
         for short_plan in ('plan.take(7)', 'plan.take(pn-1)'):

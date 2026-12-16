@@ -1,0 +1,246 @@
+pub fn test_record_0() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,3]=fixed_new()
+	var numbers: FixedArray[u64,2]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	numbers[0]=0
+	numbers[1]=0
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 0,\n  \"bundle_bytes\": 0,\n  \"ledger\": {}\n}")
+pub fn test_record_1() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,4]=fixed_new()
+	var numbers: FixedArray[u64,3]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	ends[3]=28
+	numbers[0]=18446744073709551615
+	numbers[1]=1
+	numbers[2]=8856188544108161113
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 1,\n  \"ledger\": {\n    \"\": 8856188544108161113\n  }\n}")
+pub fn test_record_2() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,5]=fixed_new()
+	var numbers: FixedArray[u64,4]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	ends[3]=28
+	ends[4]=29
+	numbers[0]=18446744073709551615
+	numbers[1]=2
+	numbers[2]=6703511968732053158
+	numbers[3]=12384153838588435759
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5a", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 2,\n  \"ledger\": {\n    \"\": 6703511968732053158,\n    \"a\": 12384153838588435759\n  }\n}")
+pub fn test_record_3() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,6]=fixed_new()
+	var numbers: FixedArray[u64,5]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	ends[3]=28
+	ends[4]=29
+	ends[5]=31
+	numbers[0]=18446744073709551615
+	numbers[1]=3
+	numbers[2]=7726006350714696260
+	numbers[3]=10194256299953770997
+	numbers[4]=1570148305696453394
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5aaa", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 3,\n  \"ledger\": {\n    \"\": 7726006350714696260,\n    \"a\": 10194256299953770997,\n    \"aa\": 1570148305696453394\n  }\n}")
+pub fn test_record_4() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,7]=fixed_new()
+	var numbers: FixedArray[u64,6]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	ends[3]=28
+	ends[4]=29
+	ends[5]=31
+	ends[6]=33
+	numbers[0]=18446744073709551615
+	numbers[1]=4
+	numbers[2]=9161908268294318123
+	numbers[3]=2594200831160149136
+	numbers[4]=18238683264154180945
+	numbers[5]=235178254157010494
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5aaa\xcf\x81", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 4,\n  \"ledger\": {\n    \"\": 9161908268294318123,\n    \"a\": 2594200831160149136,\n    \"aa\": 18238683264154180945,\n    \"\xcf\x81\": 235178254157010494\n  }\n}")
+pub fn test_record_5() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,8]=fixed_new()
+	var numbers: FixedArray[u64,7]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	ends[3]=28
+	ends[4]=29
+	ends[5]=31
+	ends[6]=33
+	ends[7]=37
+	numbers[0]=18446744073709551615
+	numbers[1]=5
+	numbers[2]=2123814403592710887
+	numbers[3]=16938607898245620636
+	numbers[4]=17579235827387328109
+	numbers[5]=16099043935445488682
+	numbers[6]=8851204328581947747
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5aaa\xcf\x81\xf0\x9f\x90\xb3", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 5,\n  \"ledger\": {\n    \"\": 2123814403592710887,\n    \"a\": 16938607898245620636,\n    \"aa\": 17579235827387328109,\n    \"\xcf\x81\": 16099043935445488682,\n    \"\xf0\x9f\x90\xb3\": 8851204328581947747\n  }\n}")
+pub fn test_record_6() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,9]=fixed_new()
+	var numbers: FixedArray[u64,8]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	ends[3]=28
+	ends[4]=30
+	ends[5]=31
+	ends[6]=33
+	ends[7]=35
+	ends[8]=39
+	numbers[0]=18446744073709551615
+	numbers[1]=6
+	numbers[2]=11039510707239697256
+	numbers[3]=14935879892326064613
+	numbers[4]=4130693338509969737
+	numbers[5]=7061788809125517526
+	numbers[6]=8159724211030247327
+	numbers[7]=6156534358286137332
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5\x0d\naaa\xcf\x81\xf0\x9f\x90\xb3", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 6,\n  \"ledger\": {\n    \"\": 11039510707239697256,\n    \"\\r\\n\": 14935879892326064613,\n    \"a\": 4130693338509969737,\n    \"aa\": 7061788809125517526,\n    \"\xcf\x81\": 8159724211030247327,\n    \"\xf0\x9f\x90\xb3\": 6156534358286137332\n  }\n}")
+pub fn test_record_7() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,3]=fixed_new()
+	var numbers: FixedArray[u64,2]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	numbers[0]=18446744073709551615
+	numbers[1]=7
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 7,\n  \"ledger\": {}\n}")
+pub fn test_record_8() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,4]=fixed_new()
+	var numbers: FixedArray[u64,3]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	ends[3]=28
+	numbers[0]=18446744073709551615
+	numbers[1]=8
+	numbers[2]=15595415674554159170
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 8,\n  \"ledger\": {\n    \"\": 15595415674554159170\n  }\n}")
+pub fn test_record_9() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,5]=fixed_new()
+	var numbers: FixedArray[u64,4]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	ends[3]=28
+	ends[4]=29
+	numbers[0]=18446744073709551615
+	numbers[1]=9
+	numbers[2]=13067729114195663259
+	numbers[3]=16299287747812320576
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5a", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 9,\n  \"ledger\": {\n    \"\": 13067729114195663259,\n    \"a\": 16299287747812320576\n  }\n}")
+pub fn test_record_10() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,6]=fixed_new()
+	var numbers: FixedArray[u64,5]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	ends[3]=28
+	ends[4]=29
+	ends[5]=31
+	numbers[0]=18446744073709551615
+	numbers[1]=10
+	numbers[2]=15414485066701933633
+	numbers[3]=6054057806965532270
+	numbers[4]=1025379833918821207
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5aaa", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 10,\n  \"ledger\": {\n    \"\": 15414485066701933633,\n    \"a\": 6054057806965532270,\n    \"aa\": 1025379833918821207\n  }\n}")
+pub fn test_record_11() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,7]=fixed_new()
+	var numbers: FixedArray[u64,6]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	ends[3]=28
+	ends[4]=29
+	ends[5]=31
+	ends[6]=33
+	numbers[0]=18446744073709551615
+	numbers[1]=11
+	numbers[2]=10197511588153986892
+	numbers[3]=11679196297658262621
+	numbers[4]=10701724178587764570
+	numbers[5]=12073930204771299539
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5aaa\xcf\x81", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 11,\n  \"ledger\": {\n    \"\": 10197511588153986892,\n    \"a\": 11679196297658262621,\n    \"aa\": 10701724178587764570,\n    \"\xcf\x81\": 12073930204771299539\n  }\n}")
+pub fn test_record_12() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,8]=fixed_new()
+	var numbers: FixedArray[u64,7]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	ends[3]=28
+	ends[4]=29
+	ends[5]=31
+	ends[6]=33
+	ends[7]=37
+	numbers[0]=18446744073709551615
+	numbers[1]=12
+	numbers[2]=4261651148985254424
+	numbers[3]=7149040425013216825
+	numbers[4]=4005465745192279814
+	numbers[5]=1687386476822179343
+	numbers[6]=12234144096005589412
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5aaa\xcf\x81\xf0\x9f\x90\xb3", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 12,\n  \"ledger\": {\n    \"\": 4261651148985254424,\n    \"a\": 7149040425013216825,\n    \"aa\": 4005465745192279814,\n    \"\xcf\x81\": 1687386476822179343,\n    \"\xf0\x9f\x90\xb3\": 12234144096005589412\n  }\n}")
+pub fn test_record_13() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,9]=fixed_new()
+	var numbers: FixedArray[u64,8]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	ends[3]=28
+	ends[4]=30
+	ends[5]=31
+	ends[6]=33
+	ends[7]=35
+	ends[8]=39
+	numbers[0]=18446744073709551615
+	numbers[1]=13
+	numbers[2]=16151923173288119765
+	numbers[3]=17797783576382775966
+	numbers[4]=14499194686743320946
+	numbers[5]=15314006299410892555
+	numbers[6]=7900192157003526640
+	numbers[7]=4707795016309167921
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5\x0d\naaa\xcf\x81\xf0\x9f\x90\xb3", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 13,\n  \"ledger\": {\n    \"\": 16151923173288119765,\n    \"\\r\\n\": 17797783576382775966,\n    \"a\": 14499194686743320946,\n    \"aa\": 15314006299410892555,\n    \"\xcf\x81\": 7900192157003526640,\n    \"\xf0\x9f\x90\xb3\": 4707795016309167921\n  }\n}")
+pub fn test_record_14() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,3]=fixed_new()
+	var numbers: FixedArray[u64,2]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	numbers[0]=18446744073709551615
+	numbers[1]=14
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 14,\n  \"ledger\": {}\n}")
+pub fn test_record_15() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,4]=fixed_new()
+	var numbers: FixedArray[u64,3]=fixed_new()
+	ends[0]=8
+	ends[1]=19
+	ends[2]=28
+	ends[3]=28
+	numbers[0]=18446744073709551615
+	numbers[1]=15
+	numbers[2]=8251670979434379207
+	return compare_record(text: b"A/\xc3\x9f.appA.app/foo\"\n\x00\x1f\\a\x09\xf0\x9f\x8e\xb5", ends: ends.as_slice(), numbers: numbers.as_slice(), expected: b"{\n  \"bundle\": \"A/\xc3\x9f.app\",\n  \"executable\": \"A.app/foo\\\"\\n\",\n  \"identifier\": \"\\u0000\\u001f\\\\a\\t\xf0\x9f\x8e\xb5\",\n  \"executable_bytes\": 18446744073709551615,\n  \"bundle_bytes\": 15,\n  \"ledger\": {\n    \"\": 8251670979434379207\n  }\n}")

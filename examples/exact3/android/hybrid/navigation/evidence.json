@@ -11,7 +11,8 @@
     "vendor/scene/entry_index.lsrk",
     "navigation/vendor/route/project.lsrk",
     "navigation/wire.lsrk",
-    "navigation/entries.lsrk"
+    "navigation/entries.lsrk",
+    "shared/visits_api.lsrk"
   ],
   "reference": {
     "native": {
@@ -32,11 +33,11 @@
   },
   "rung1": {
     "native": {
-      "approved": 338,
+      "approved": 344,
       "residual": 272
     },
     "wasm32": {
-      "approved": 338,
+      "approved": 344,
       "residual": 272
     }
   },

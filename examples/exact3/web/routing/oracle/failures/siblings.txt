@@ -1,4 +1,3 @@
-    Blocking waiting for file lock on package cache
    Compiling ring v0.17.14
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
    Compiling exact-trust v0.1.0 ($TMPDIR/linked/trust)
@@ -24,9 +23,9 @@ warning: unused imports: `active` and `resource::quote`
   |             ^^^^^^                                 ^^^^^^^^^^^^^^^
 
 warning: unused imports: `RoutesRow` and `Stdlib`
-   --> web/src/routing_linked.rs:432:43
+   --> web/src/routing_linked.rs:429:43
     |
-432 |     use exact_plan::{BindingKind, Opcode, RoutesRow, Stdlib};
+429 |     use exact_plan::{BindingKind, Opcode, RoutesRow, Stdlib};
     |                                           ^^^^^^^^^  ^^^^^^
 
 warning: variable does not need to be mutable
@@ -48,9 +47,9 @@ warning: unused variable: `tail_length`
      = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
 
 warning: variable does not need to be mutable
-   --> web/src/routing_linked.rs:470:9
+   --> web/src/routing_linked.rs:467:9
     |
-470 |     let mut source = scroll_session(
+467 |     let mut source = scroll_session(
     |         ----^^^^^^
     |         |
     |         help: remove this `mut`
@@ -88,21 +87,21 @@ warning: function `url_prelude_with` is never used
     |    ^^^^^^^^^^^^^^^^
 
 warning: constant `HEADING_CHILD` is never used
-   --> web/src/routing_linked.rs:406:7
+   --> web/src/routing_linked.rs:403:7
     |
-406 | const HEADING_CHILD: &str = "const heading=routeHeading(child,within);if(heading)return heading;";
+403 | const HEADING_CHILD: &str = "const heading=routeHeading(child,within);if(heading)return heading;";
     |       ^^^^^^^^^^^^^
 
 warning: constant `PLAIN_HEADING` is never used
-   --> web/src/routing_linked.rs:407:7
+   --> web/src/routing_linked.rs:404:7
     |
-407 | const PLAIN_HEADING: &[(&str, &str)] = &[
+404 | const PLAIN_HEADING: &[(&str, &str)] = &[
     |       ^^^^^^^^^^^^^
 
 warning: function `session_template` is never used
-   --> web/src/routing_linked.rs:550:15
+   --> web/src/routing_linked.rs:549:15
     |
-550 | pub(crate) fn session_template() -> Result<String,String> {
+549 | pub(crate) fn session_template() -> Result<String,String> {
     |               ^^^^^^^^^^^^^^^^
 
 warning: function `session` is never used
@@ -184,7 +183,7 @@ warning: function `transport_with_headers` is never used
     |    ^^^^^^^^^^^^^^^^^^^^^^
 
 warning: `exact-static-web` (lib) generated 28 warnings (run `cargo fix --lib -p exact-static-web` to apply 7 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 33.29s
+    Finished `test` profile [unoptimized] target(s) in 44.91s
      Running tests/route_requests.rs ($TMPDIR/linked-target/debug/build/exact-static-web/3bc9681412acf6c3/out/route_requests-3bc9681412acf6c3)
 
 running 5 tests
@@ -198,7 +197,7 @@ failures:
 
 ---- publish_route_requests stdout ----
 
-thread 'publish_route_requests' (1049940594) panicked at web/tests/route_requests.rs:292:5:
+thread 'publish_route_requests' (1074190664) panicked at web/tests/route_requests.rs:292:5:
 $TMPDIR/siblings-site/control/development index.html raw: 52523 exceeds 51231
 $TMPDIR/siblings-site/control/development index.html brotli: 15065 exceeds 14659
 $TMPDIR/siblings-site/control/development protected/index.html raw: 52238 exceeds 50946
@@ -215,7 +214,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     publish_route_requests
 
-test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 59.19s
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 62.58s
 
 error: test failed, to rerun pass `-p exact-static-web --test route_requests`
      Running tests/support/routed_items-test.rs ($TMPDIR/linked-target/debug/build/exact-static-web/7715dd11c768938c/out/routed_items-7715dd11c768938c)
@@ -225,7 +224,7 @@ test list_default_fixture_publishes ... ok
 test navigation_only_shell_fixture_publishes ... ok
 test routed_item_resource_fixture_publishes ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.60s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
 
 error: 1 target failed:
     `-p exact-static-web --test route_requests`

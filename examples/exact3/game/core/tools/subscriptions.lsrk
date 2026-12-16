@@ -1,0 +1,83 @@
+pub record GcToolsSubscription:
+	labels: u32
+	first: u32
+	used: u32
+	changes: u32
+
+// Each live history begins with the shape wire and its labels. The
+// bytes from first to used are complete RowChanges in write order.
+// The companion six-word directory owns serials and column bindings.
+pub record GcToolsVisit:
+	which: u32
+	slot: u32
+	index: u32
+	fallback: u32
+	route: u32
+
+@export_abi
+pub fn gc_tools_codec(known: bool, component, pose, matrix: u64) -> u32:
+	if known: return 1
+	if component==pose: return 2
+	if component==matrix: return 3
+	return 0
+
+@export_abi
+pub fn gc_tools_subscribe(edit directory: Slice[u64], edit owners: Slice[GcToolsSubscription], count, serial, slot, index: u32, component: u64, fallback: u32, alternate: u64, shape, names: Slice[u8], edit history: Slice[u8]) -> GcWatchId:
+	var request=GcWatchId(status: 3, serial:, next: serial, slot:)
+	if count>=owners.len: return request
+	if shape.len>history.len or names.len>history.len-shape.len: return request
+	request=gc_sim_watch(edit rows: directory, count:, serial:, slot:, index:, component:, fallback:, alternate:, codec: shape.len>0)
+	if request.status!=0: return request
+	let labels=gd_copy(edit dst: history, at: 0, src: shape)
+	let first=gd_copy(edit dst: history, at: labels, src: names)
+	owners[count]=GcToolsSubscription(labels:, first:, used: first, changes: 0)
+	return request
+
+// Only a candidate for the fallback column needs a presence query.
+// For snapshots, visit every binding without reading the columns here.
+@export_abi
+pub fn gc_tools_visit(directory: Slice[u64], start: u32, all: bool, component: u64, index: u32) -> GcToolsVisit:
+	let count=directory.len/6
+	var visit=GcToolsVisit(which: GD_NONE, slot: 0, index: 0, fallback: GD_NONE, route: 0)
+	if start>=count: return visit
+	for i in start..<count:
+		var route: u32=1
+		if not all: route=gc_tools_match(rows: directory, i:, component:, index:)
+		if route==0: continue
+		let k=i*6
+		visit.which=i
+		visit.slot=as_u32(directory[k+1])
+		visit.index=as_u32(directory[k+3])
+		visit.fallback=as_u32(directory[k+4])
+		visit.route=route
+		break
+	return visit
+
+@export_abi
+pub fn gc_tools_unsubscribe(edit directory: Slice[u64], edit owners: Slice[GcToolsSubscription], same, foreign: bool, serial: u32) -> GcToolsVisit:
+	requires directory.len==owners.len*6
+	let i=gc_sim_watched(rows: directory, same:, foreign:, serial:)
+	var removed=gc_tools_visit(directory:, start: i, all: true, component: 0, index: 0)
+	if i>=owners.len:
+		removed.which=i
+		return removed
+	let pos=gc_sim_unwatch(edit rows: directory, same:, foreign:, serial:)
+	for j in pos+1..<owners.len:
+		owners[j-1]=owners[j]
+	owners[owners.len-1]=GcToolsSubscription(labels: 0, first: 0, used: 0, changes: 0)
+	return removed
+
+// header is a read-only loan into the shape prefix. The exclusive
+// tail contains the existing changes and space to publish one more.
+@export_abi
+pub fn gc_tools_change(edit owners: Slice[GcToolsSubscription], which: u32, header: Slice[u8], tick: u64, how: u32, had, has: bool, before, after: Slice[u8], edit nodes: Slice[u64], edit tail: Slice[u8]) -> GcRowChange:
+	requires which<owners.len
+	var owner=owners[which]
+	if tail.len>GD_NONE-owner.first or owner.first!=header.len or owner.labels>owner.first or owner.used<owner.first:
+		return GcRowChange(tick:, how:, before: 0, after: 0, end: 0, status: 1)
+	let result=gc_tools_enter(shape: header.take(owner.labels), names: header.tail(owner.labels), tick:, how:, had:, has:, before:, after:, edit nodes:, edit dst: tail, used: owner.used-owner.first)
+	if result.status==0:
+		owner.used=owner.first+result.end
+		owner.changes+=1
+		owners[which]=owner
+	return result

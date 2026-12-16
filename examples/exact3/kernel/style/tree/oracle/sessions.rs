@@ -155,13 +155,14 @@ fn main() {
         .unwrap();
         for field in StyleMask::ALL.iter() {
             let value = n.computed(field);
+            let snapshot = own.get(field);
             let source = n.source_of(field);
             let starts = n.starts(field);
             let says = n.says(field);
             let borrowed = n.computed_row(field, |s| s.mask.has(field));
             writeln!(
                 out,
-                "{} {source:?} {} {value:?}",
+                "{} {source:?} {} {value:?} {snapshot:?}",
                 field.bit(),
                 u8::from(starts) + 2 * u8::from(says) + 4 * u8::from(borrowed)
             )

@@ -91,7 +91,10 @@ fn ms_token_suffix(s: Slice[u8], start: u32, edit dst: Slice[u8], edit n: u32) -
 		if not ms_put(edit dst:, edit n:, v: s.tail(start).take(i-start)): return -1
 	else:
 		var i=ms_contract_name(s:, at: start)
-		if i==start: i=as_u32(base_scalar(s:, at: start)>>32)
+		if i==start:
+			let op=cs_match_operator(src: s, pos: start)
+			if op==0: i=as_u32(base_scalar(s:, at: start)>>32)
+			else: i=start+op
 		if s[start]>=127 or (s[start]<32 and not cs_space(s[start])):
 			n=0
 			if not ms_put(edit dst:, edit n:, v: b"unexpected "): return -1
@@ -120,13 +123,17 @@ fn ms_prefix_check(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 		let raw=s.tail(p).take(end-p)
 		let row=raw.take(ms_rtrim(s: raw, i: raw.len))
 		if ms_is_text(a: row, b: b"module:"):
-			if bad==0: return 0
+			if bad==0: return as_i64(p)
 			var n: u32=0
 			if not ms_put(edit dst:, edit n:, v: b"line "): return -1
 			if not ms_dec(edit dst:, edit n:, value: as_u64(bad)): return -1
 			if not ms_put(edit dst:, edit n:, v: b": expected a type or use declaration"): return -1
 			return -3-as_i64(n)
-		if bad==0 and row.len!=0 and row[0]!=32 and row[0]!=125:
-			if not ((row.len>=2 and row.eq_at(0,b"//")) or (row.len>=4 and row.eq_at(0,b"use ")) or (row.len>=5 and row.eq_at(0,b"type "))): bad=line
+		var len=raw.len
+		if len>0 and raw[len-1]==13: len-=1
+		if len>0 and raw[len-1]==13: len-=1
+		let head=raw.take(len)
+		if bad==0 and head.len!=0 and head[0]!=32 and head[0]!=125:
+			if not ((head.len>=2 and head.eq_at(0,b"//")) or (head.len>=4 and head.eq_at(0,b"use ")) or (head.len>=5 and head.eq_at(0,b"type "))): bad=line
 		p=end+1
 	return ms_parse_fail(msg: b"expected a module: block", edit dst:)

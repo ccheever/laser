@@ -341,3 +341,16 @@ also passed on Wasm with 103,512 packets. Native and Wasm each matched
 103,512 packets and one million scalar rows. The native generator ran
 one million inputs per entry. All 101 named mutations were rejected.
 All 2^32 native square roots matched software libm.
+
+### Subsequent ownership pass on 3214567e
+
+The [current receipt](evidence.json) supersedes the round 3 counts.
+The shader adapter now uses one K batch for five constant outputs, and
+K owns join boundaries and cumulative offsets. The three Pose child
+callbacks have individual controls. There are 137 cases over 109
+bindings. All 137 Rust substitutions and the separate X1 build failed
+as intended. The new assembly sample rejected 38 of 40 edits. Both
+equivalent local buffer sizes are listed in mutation-survivors.tsv.
+The [sweep record](oracle/sweeps.json) contains the measured results
+and input hashes. See [the ownership study](research.md#moving-shader-assembly-and-cursors-to-k-on-3214567e)
+for the pre-edit comparison, guard inputs and remaining compiler limit.

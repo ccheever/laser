@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+schedule_owner.lsrk	7	3	0	1	refused	1	work: TeSchedule=TeSchedule(steps: 0, scheduled: 0, pending: 0)
+schedule_owner.lsrk	10	3	0	1	refused	2	closed: u32=0
+schedule_owner.lsrk	13	1	!=	==	refused	2	if work.pending!=0 or steps>255: return 0xffffffff
+schedule_owner.lsrk	13	1	work.pending!=0 or steps>255	true	refused	1	if work.pending!=0 or steps>255: return 0xffffffff
+schedule_owner.lsrk	13	1	>	>=	refused	2	if work.pending!=0 or steps>255: return 0xffffffff
+schedule_owner.lsrk	13	1	work.pending!=0 or steps>255	false	refused	2	if work.pending!=0 or steps>255: return 0xffffffff
+schedule_owner.lsrk	13	1	or	and	refused	2	if work.pending!=0 or steps>255: return 0xffffffff
+schedule_owner.lsrk	13	3	255	254	refused	1	if work.pending!=0 or steps>255: return 0xffffffff
+schedule_owner.lsrk	13	3	0xffffffff	0x100000000	refused	0	if work.pending!=0 or steps>255: return 0xffffffff
+schedule_owner.lsrk	16	1	te_charge_poll(edit work:, n:)	false	refused	2	if te_charge_poll(edit work:, n:): return as_u32(work.steps)
+schedule_owner.lsrk	16	1	te_charge_poll(edit work:, n:)	true	refused	1	if te_charge_poll(edit work:, n:): return as_u32(work.steps)
+schedule_owner.lsrk	17	2	+	-	refused	2	return as_u32(work.steps)+256
+schedule_owner.lsrk	25	1	closed!=0 or head.next!=pages.len	true	refused	2	if closed!=0 or head.next!=pages.len: return 0xffffffffffffffff
+schedule_owner.lsrk	25	1	or	and	refused	2	if closed!=0 or head.next!=pages.len: return 0xffffffffffffffff
+schedule_owner.lsrk	25	1	!=	==	refused	2	if closed!=0 or head.next!=pages.len: return 0xffffffffffffffff
+schedule_owner.lsrk	25	1	!=	==	refused	2	if closed!=0 or head.next!=pages.len: return 0xffffffffffffffff
+schedule_owner.lsrk	25	1	closed!=0 or head.next!=pages.len	false	refused	2	if closed!=0 or head.next!=pages.len: return 0xffffffffffffffff
+schedule_owner.lsrk	26	1	>	>=	refused	1	if tail>256: return 0xffffffffffffffff
+schedule_owner.lsrk	26	1	tail>256	true	refused	1	if tail>256: return 0xffffffffffffffff
+schedule_owner.lsrk	26	1	tail>256	false	refused	2	if tail>256: return 0xffffffffffffffff
+schedule_owner.lsrk	27	1	==	!=	refused	2	let last=full==0
+schedule_owner.lsrk	28	3	256	255	refused	1	var count: u32=256
+schedule_owner.lsrk	29	1	last	true	refused	1	if last: count=tail
+schedule_owner.lsrk	29	1	last	false	refused	2	if last: count=tail
+schedule_owner.lsrk	31	1	not	(removed)	refused	2	if not te_retire_page(edit rows: pages, id:, count:, last:): return 0xffffffffffffffff
+schedule_owner.lsrk	31	1	not te_retire_page(edit rows: pages, id:, count:, last:)	true	refused	1	if not te_retire_page(edit rows: pages, id:, count:, last:): return 0xffffffffffffffff
+schedule_owner.lsrk	31	1	not te_retire_page(edit rows: pages, id:, count:, last:)	false	refused	2	if not te_retire_page(edit rows: pages, id:, count:, last:): return 0xffffffffffffffff
+schedule_owner.lsrk	32	1	last	false	refused	2	if last: closed=1
+schedule_owner.lsrk	32	1	last	true	refused	2	if last: closed=1
+schedule_owner.lsrk	32	3	1	2	refused	2	if last: closed=1
+schedule_owner.lsrk	33	2	<<	>>	refused	1	return as_u64(te_retire_front(rows: pages, head:))|(as_u64(closed)<<32)
+schedule_owner.lsrk	33	2	|	&	refused	2	return as_u64(te_retire_front(rows: pages, head:))|(as_u64(closed)<<32)
+schedule_owner.lsrk	37	1	slot>=pages.len	false	refused	2	if slot>=pages.len: return false
+schedule_owner.lsrk	37	1	false	true	refused	3	if slot>=pages.len: return false
+schedule_owner.lsrk	37	1	>=	>	refused	2	if slot>=pages.len: return false
+schedule_owner.lsrk	37	1	slot>=pages.len	true	refused	1	if slot>=pages.len: return false
+schedule_owner.lsrk	38	1	pages.at(slot).count!=count	false	refused	2	if pages.at(slot).count!=count: return false
+schedule_owner.lsrk	38	1	pages.at(slot).count!=count	true	refused	2	if pages.at(slot).count!=count: return false
+schedule_owner.lsrk	38	1	false	true	refused	2	if pages.at(slot).count!=count: return false
+schedule_owner.lsrk	38	1	!=	==	refused	2	if pages.at(slot).count!=count: return false

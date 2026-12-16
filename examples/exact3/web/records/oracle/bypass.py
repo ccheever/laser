@@ -48,6 +48,7 @@ fn main(){
     source=literal(json.dumps(doc,separators=(',',':')))
     empty='{"version":0,"inputs_sha256":"","elements":{}}'
     probes={
+        'web_records_diag_part':'web_records_diag_part(b"app",b"/: ",&mut pos,&mut buf).unwrap()==3 && pos==[3,1,1,3] && &buf[..3]==b"/: "',
         'web_records_table':f'web_records_table(0,b"",b"",&[],&mut buf).unwrap()=={len(empty)} && &buf[..{len(empty)}]=={literal(empty)}',
         'web_records_build_fields':f'web_records_build_fields({source},&mut [0;128],&mut buf).unwrap()>0 && &buf[..4]==b"dest"',
         'web_records_write_error':'web_records_write_error(b"io",&mut m,&mut buf).unwrap()>0 && &m[..6]==b"Cannot"',

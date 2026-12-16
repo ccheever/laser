@@ -81,11 +81,36 @@ The adapter translates the public Rust enum, lends storage, performs
 requested engine, scene, delta and feature operations, and propagates
 Rust's configured overflow panic. K detects the carry and performs
 wrapping arithmetic where allowed. No original flight method body
-is installed. The engine and scene remain separate owners. See
-[NOTES.md](NOTES.md) for shared storage adoption and remaining Rust
-feature banks. The joined check exercises the providers' frame extent,
-invoker queue, dialog projection and live media bank APIs. The
-standalone check also tests K bank resets on supplied headers.
+is installed. The engine and scene remain separate owners.
+
+## Shared state in the joined package
+
+[The provider installer](oracle/joined.py) composes text, motion,
+colours, media, views, navigation, dialogs, delta and flight. Each
+row below points to the shared API in [the release list](join.txt).
+The owning group holds the backing loan. Flight borrows it or
+dispatches the retirement request. An engine acknowledgement
+is a separate operation from lending a frame.
+
+| Session data | K operations at the boundary |
+|---|---|
+| Frame and last dialog tail | ah_buffer_view at offset zero, ah_buffer_begin on invalidation |
+| Error | ah_message_write for engine and scene errors or the unsupported colour diagnostic |
+| Roots | ah_flight_roots reads the actual directory with ah_index_get at key zero |
+| Generations, children, quiet rows, gesture styles | ah_retained_update or ah_index_set by the writer, ah_index_reset on refusal |
+| Entry and inert membership, covered roots | Distinct row directories cleared by ah_index_reset |
+| Gesture, media, dialog and native view membership | ah_live_reset on the owner's node bank |
+| Path flags | ah_path_reset alongside native view membership |
+| Accent subscribers and ancestors | One ah_accent_reset clears both directions |
+| Tier-2 sent faces | ah_face_reset discards both sent count and pending write |
+| Open dialogs | ah_modal_view and ah_modal_publish in command order |
+| Deferred invokers | ah_invoker_view and ah_invoker_detach before callbacks |
+| Popped visits | ah_popped_publish after the engine reply or on an empty update, ah_popped_view during encoding |
+
+In the isolated group check the reference session still exposes its
+own Vec fields. Its one-row conversion and chunked visit publication
+are excluded from the joined package. See [NOTES.md](NOTES.md)
+for limits on shared prefixes.
 
 ## Reproduction
 
@@ -100,8 +125,40 @@ Run `./check.sh audit` to regenerate the sampled mutation receipts.
 Use `./check.sh bench` for paired sequence timings. Results and
 limitations are in [research.md](research.md).
 
-The five K sources total 282 lines. Scaffolding comprises 317 lines
-of Rust adapter code, 411 lines of Rust observation, conversion, probes
-and generated cases (the adapter also uses the FlightState conversion
-from loan.rs), 318 Python lines, 20 shell lines and 374 K replay lines.
-The parent runner, shared providers and generated bindings are separate.
+The five release K sources total 282 lines. The table counts physical
+lines of scaffolding separately. FlightState conversion in loan.rs is
+also used by the adapter. Shared providers, the parent runner and
+generated bindings are outside these counts.
+
+| Scaffolding | Lines |
+|---|---:|
+| Rust adapter files | 317 |
+| Rust observation, conversion and native tests under oracle/ including standalone conversion | 531 |
+| Python under oracle/ excluding probes | 666 |
+| Shell | 20 |
+| K trace replay | 374 |
+| Test-only K consumers and fixed cases | 461 |
+| Test-only Rust comparison code in probes | 481 |
+| Probe Python and JavaScript | 147 |
+| K host input reproducers | 23 |
+
+## Device test consumers
+
+The group check builds these modules separately from join.txt.
+No application process or adb command is started by a host comparison.
+
+| Rust test helper | Test-only K entry | Data and lifetime |
+|---|---|---|
+| filter_pkg_event_line, has_pkg_content_event, required_event_checks | ah_flight_events | One borrowed UTF-8 log. Returns matching flags and API-level verdict. |
+| parse_uiautomator_xml, parse_bounds, by_id, verify_outside_process_journey | ah_flight_tree | K writes decoded ranges, flags, signed bounds and one-based parents in a per-dump loan. The result packs the count above a stage verdict. |
+| capture_framebuffer, sample_region, verify_home_beacon_visible, verify_active_route_paint | ah_flight_paint | Borrow the raw screenshot and rectangle. Return counts, ratio bits, readiness flags and first failure in eleven words. |
+
+The comparison harness can run one consumer with
+`python3 oracle/probes/run.py paint 500` or
+`python3 oracle/probes/run.py assistive 500`. Set TMPDIR to a private
+build directory and RUST_TREE to the original tree. Normal checks
+verify the stored hashes. To refresh a changed consumer only, export
+the K_PIN reported by the compiler and run
+`python3 oracle/probes/sweep.py paint` or
+`python3 oracle/probes/sweep.py assistive`. The full audit command
+is for the coordinated freeze.

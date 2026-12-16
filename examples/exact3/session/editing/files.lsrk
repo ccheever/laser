@@ -1,0 +1,50 @@
+from "source_files.lsrk" import SesSourceFile, ses_files_bind
+
+// Each input triple names a path slice and the byte count of the
+// corresponding source. The compiler retains the tree for input i+1.
+// Stable sorting preserves the spelling of the first key and lets the
+// last binding replace both the source and tree for an equivalent path.
+fn ses_edit_file_cmp(data: Slice[u32], paths: Slice[u8], i, j: u32) -> i32:
+	facets fuel
+	let left=paths.tail(data[3*i]).take(data[3*i+1])
+	let right=paths.tail(data[3*j]).take(data[3*j+1])
+	return ses_edit_path_cmp(left:,right:)
+
+fn ses_edit_file_order(data: Slice[u32], paths: Slice[u8], edit order: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<data.len/3:
+		let start=data[3*i]
+		if start>paths.len or data[3*i+1]>paths.len-start: return false
+		var j=i
+		while j>0:
+			let prev=order[j-1]
+			if ses_edit_file_cmp(data:,paths:,i: prev,j: i)<=0: break
+			order[j]=prev
+			j-=1
+		order[j]=i
+	return true
+
+// The first n words are scratch. Each output pair selects a path
+// and a parsed tree by one-based input ordinal. Readers borrow that
+// exact file through the final proof or publication.
+@export_abi
+pub fn ses_edit_files(data: Slice[u32], paths: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	let n=data.len/3
+	if data.len%3!=0: return -2
+	if dst.len/3<n: return -1
+	if not ses_edit_file_order(data:,paths:,edit order: dst): return -2
+	var files: Arena[SesSourceFile]=arena_new(0)
+	var first: u32=0
+	var rank: u32=0
+	for i in 0..<n:
+		let tree=dst[i]
+		if i==0 or ses_edit_file_cmp(data:,paths:,i: first,j: tree)!=0:
+			first=tree
+			rank+=1
+			dst[n+2*files.len]=first+1
+		let size=data[3*tree+2]
+		if not ses_files_bind(edit files:,rank:,tree: tree+1,start: 0,size:,capacity: size): return -1
+	for i in 0..<files.len:
+		dst[n+2*i+1]=files.at(i).tree
+	return as_i64(files.len)

@@ -1,11 +1,15 @@
 comment	s[i+1]!=42: break	s[i+1]==42: break
 hex	return lower-87	return lower-86
 leading	c==95 or (c>=65	c==94 or (c>=65
-escape	c!=10 and c!=12 and c!=13	c!=10 or c!=12 or c!=13
+escape	"if s.len-at==1: return true
+	let c=s[at+1]
+	return c!=10 and c!=12 and c!=13"	"if s.len-at==1: return true
+	let c=s[at+1]
+	return c!=10 or c!=12 or c!=13"
 unicode	i-start<6	i-start<5
 replacement	cp=65533	cp=65532
 null	if c==0: p=num_char(edit dst:,pos: p,c: 65533)	if c==0: p=num_char(edit dst:,pos: p,c: 65532)
-ident	ks_grid_eq(s: name,word: b"revert-layer")	ks_grid_eq(s: name,word: b"revert-layers")
+ident	"ks_grid_eq(s: name,word: b""revert-layer"")"	"ks_grid_eq(s: name,word: b""revert-layers"")"
 digit	leading and ks_grid_digit(c)	not leading and ks_grid_digit(c)
 singleDash	c!=45 or name.len==1	c!=45 or name.len==2
 bound	(value&0x7fffffff)>10000	(value&0x7fffffff)>=10000
@@ -17,17 +21,19 @@ duplicate	if auto: return 0	if not auto: return 0
 span	if (n>>31)!=0: return 0	if (n>>31)==0: return 0
 second	i+1,offset: as_u32(a)	i+1,offset: 0
 copy	pair[0]==2 and pair[1]==0	pair[0]==2 and pair[1]!=0
-slash	pos: p,s: b" / "	pos: p,s: b" /-"
+slash	"else if b==0: return p
+	p=num_bytes(edit dst:,pos: p,s: b"" / """	"else if b==0: return p
+	p=num_bytes(edit dst:,pos: p,s: b"" /-"""
 omit	first.eq_at(0,last)	not first.eq_at(0,last)
-dense	b"dense"): return 3	b"dense"): return 2
-baseline	b"first baseline"	b"first baselinE"
+dense	"b""dense""): return 3"	"b""dense""): return 2"
+baseline	"b""first baseline"""	"b""first baselinE"""
 safe	add=9	add=8
 unsafe	add=18	add=19
 flow	return b+3	return b+2
-none	word: b"none"): return 1	word: b"none"): return 0
-autoFit	b"auto-fit"): return 6	b"auto-fit"): return 7
-calc	b"clamp"): return 12	b"clamp"): return 0
-flex	b"fr"): return 14	b"fr"): return 13
+none	"word: b""none""): return 1"	"word: b""none""): return 0"
+autoFit	"b""auto-fit""): return 6"	"b""auto-fit""): return 7"
+calc	"b""clamp""): return 12"	"b""clamp""): return 0"
+flex	"b""fr""): return 14"	"b""fr""): return 13"
 percent	let v=f32_from_bits(bits)*100.0	let v=f32_from_bits(bits)*99.0
 fit	if context==2: return 0	if context==1: return 0
 negativeFr	context==0 and (bits>>31)==0	context==0 and (bits>>31)!=0
@@ -40,4 +46,31 @@ finite	(bits&0x7fffffff)<0x7f800000	(bits&0x7fffffff)<=0x7f800000
 automatic	if automatic: return false	if not automatic: return false
 fixed	return tag==1 or tag==2 or tag==7	return tag==3 or tag==2 or tag==7
 expanded	if count>10000: return false	if count>=10000: return false
-scalar	mode: 1,frac: 0)	mode: 6,frac: 0)
+scalar	let p=num_float(edit dst:,pos: 0,bits: as_u64(bits),mode: 1,frac: 0)	let p=num_float(edit dst:,pos: 0,bits: as_u64(bits),mode: 6,frac: 0)
+whole	value=value*10.0+u32_to_f64(as_u32(s[j])-48)	value=value*11.0+u32_to_f64(as_u32(s[j])-48)
+fraction	scale=scale*0.1	scale=scale*0.2
+power	x: 10.0,y: exponent	x: 11.0,y: exponent
+proportion	if tag==18: value=value/100.0	if tag==18: value=value/10.0
+signedzero	bits=bits|0x80000000	bits=bits|0
+closure	if as_u32(c)!=(closes&255)	if as_u32(c)==(closes&255)
+wrap	"var cursor=num_bytes(edit dst: data,pos: as_u64(p),s: b""calc("")"	"var cursor=num_bytes(edit dst: data,pos: as_u64(p),s: b""minx("")"
+calculation	mode: 1,linked: false,edit raw:	mode: 7,linked: false,edit raw:
+canonical	mode: 7,linked: false,edit raw:	mode: 1,linked: false,edit raw:
+fragment	shape[opener]=as_u64(inner)<<32	shape[opener]=as_u64(outer)<<32
+boundary	if opener==0xffffffff: return outer	if opener==0xffffffff: return inner
+size	if tag==12: continue	if tag==13: continue
+flags	bits=bits|4	bits=bits|8
+fitClose	if tag==8 or tag==9: p=num_byte(edit dst:,pos: p,c: 41)	if tag==8 or tag==9: p=num_byte(edit dst:,pos: p,c: 93)
+nonfinite	(value&0x7fffffff)>=0x7f800000	(value&0x7fffffff)>0x7f800000
+validity	if not finite: return false	if not finite: return true
+equal	count<10000: n=as_u32(count)	count<10000: n=0
+fractionTrack	events[i]=0x3f80000000000003	events[i]=0x4000000000000003
+repeatWord	if count==65536: p=num_bytes	if count==65537: p=num_bytes
+lineClose	if prev==13: p=num_byte(edit dst:,pos: p,c: 93)	if prev==13: p=num_byte(edit dst:,pos: p,c: 90)
+pairGap	if pair==1: p=num_bytes	if pair==2: p=num_bytes
+linked	return links|1	return links|2
+route	id<36 or id>41	id<37 or id>41
+scanMask	as_u64(1)<<(36+i)	as_u64(1)<<(35+i)
+enumFlow	op==1 and value<5	op==1 and value<=5
+enumJustify	op==6 and value<30	op==6 and value<=30
+both	ks_grid_valid_line(kind: a,value: x,name: first) and ks_grid_valid_line	ks_grid_valid_line(kind: a,value: x,name: first) or ks_grid_valid_line

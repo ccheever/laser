@@ -1,0 +1,282 @@
+from "records.lsrk" import GdsGraph, GdsEvent, GdsCursor
+from "kind.lsrk" import GsRegistration
+from "shapes.lsrk" import gds_graph
+from "columnkind.lsrk" import GcColumnKind, GcColumnSpec, gc_column_unbound, gc_column_kind
+from "versions.lsrk" import GsColumnPage, GsColumnValue, gs_column_allocate
+from "detached.lsrk" import GsStagedRow, GsDetached
+from "rowread.lsrk" import GcRowBuffer, GcReadRow
+from "stagebatch.lsrk" import GcStageBatch, GcStageTarget, GcStageResult, gc_batch_encode
+from "worldbatch_ops.lsrk" import GcEntity, gc_world_new, gc_world_spawn, gc_world_despawn, gc_world_len, gc_world_alive, gc_staging_entity, gc_world_release_breaks, gc_world_break
+from "worldbatch_inputs.lsrk" import gc_batch_registry, gc_batch_unpack, gc_batch_shape
+from "worldbatch.lsrk" import gc_worldbatch_begin, gc_worldbatch_place, gc_worldbatch_stage, gc_worldbatch_commit, gc_worldbatch_cancel
+
+fn gc_made_readback(entity: GcEntity, first: Slice[u32], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], edit rows: Arena[GcReadRow], graph: GdsGraph, words: Slice[u64], state: GcRowBuffer, edit events: Arena[GdsEvent], heap: Slice[u8], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var data: FixedArray[u8,256]=fixed_new()
+	var stack: FixedArray[u32,96]=fixed_new()
+	for col in 0..<2:
+		let page=pages.at(first[col]+entity.index/64)
+		let value=values.at(page.start+entity.index%64)
+		let n=gc_batch_encode(value:, id: page.kind, generation: entity.generation, edit rows:, graph:, words:, state:, edit events:, heap:, edit stack: stack.as_mut_slice(), edit dst: data.as_mut_slice())
+		let at=col*2
+		dst[at]=0
+		dst[at+1]=0
+		if value.present==0:
+			if n!=4294967295: return false
+			continue
+		if n>256: return false
+		var h: u64=0
+		for i in 0..<n: h=h*%257+%as_u64(data[i])
+		dst[at]=as_u64(n)
+		dst[at+1]=h
+	return true
+
+fn gc_made_setup(edit store: Slice[u32], src: Slice[u64], edit pos: u32, edit graph: GdsGraph, edit words: Slice[u64], edit saved: Slice[u64], edit kinds: Arena[GcColumnKind], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], edit first: Slice[u32]) -> bool:
+	facets fuel
+	var trial: Arena[GsColumnPage]=arena_new(0)
+	var empty: Arena[GsColumnValue]=arena_new(0)
+	if not gc_batch_registry(src:, edit pos:, edit graph:, edit words:, edit saved:, edit kinds:, edit pages: trial, edit values: empty): return false
+	for i in 0..<2:
+		let column=1-i
+		first[column]=pages.len
+		for page in 0..<2:
+			if gs_column_allocate(edit pages:, edit values:, column:, page:, rows: 64, kind: kinds.at(column).item.id, version: 3, limit: 256)!=i*2+page: return false
+	if not gc_world_new(edit store:): return false
+	for i in 0..<63:
+		if gc_world_spawn(edit store:, bytes: b"").index!=i: return false
+	if not gc_world_despawn(edit store:, entity: GcEntity(index: 45, generation: 0)): return false
+	if not gc_world_despawn(edit store:, entity: GcEntity(index: 2, generation: 0)): return false
+	return gc_world_release_breaks(edit store:)
+
+fn gc_made_next(store: Slice[u32], count: u32, edit dst: Slice[u64], edit written: u32) -> bool:
+	facets fuel
+	for k in 0..<count:
+		let entity=gc_staging_entity(store: store, k:)
+		if gc_world_alive(store: store, entity:): return false
+		dst[written]=as_u64(entity.index)
+		dst[written+1]=as_u64(entity.generation)
+		written+=2
+	return true
+
+fn gc_made_published(store: Slice[u32], start, count: u32, first: Slice[u32], edit pages: Arena[GsColumnPage], edit values: Arena[GsColumnValue], edit rows: Arena[GcReadRow], graph: GdsGraph, words: Slice[u64], state: GcRowBuffer, edit events: Arena[GdsEvent], heap: Slice[u8], edit dst: Slice[u64], edit written: u32) -> bool:
+	facets fuel
+	if dst.len-written<count*6: return false
+	for k in 0..<count:
+		let entity=gc_world_break(store: store, i: start+k)
+		if not gc_world_alive(store: store, entity:): return false
+		dst[written]=as_u64(entity.index)
+		dst[written+1]=as_u64(entity.generation)
+		if not gc_made_readback(entity:, first: first, edit pages:, edit values:, edit rows:, graph:, words: words, state:, edit events:, heap: heap, edit dst: dst.tail_mut(written+2)): return false
+		written+=6
+	return true
+
+fn gc_made_submit(src: Slice[u64], edit pos: u32, attempts: u32, store: Slice[u32], batch: GcStageBatch, saved: Slice[u64], first: Slice[u32], edit kinds: Arena[GcColumnKind], edit pages: Arena[GsColumnPage], edit journal: Arena[GsStagedRow], graph: GdsGraph, words: Slice[u64], edit state: GcRowBuffer, edit events: Arena[GdsEvent], edit heap: Slice[u8], edit rows: Arena[GcReadRow], edit dst: Slice[u64], edit written: u32) -> bool:
+	facets fuel
+	var stack: FixedArray[u32,96]=fixed_new()
+	var data: FixedArray[u8,256]=fixed_new()
+	for i in 0..<attempts:
+		if src.len-pos<2 or dst.len-written<6: return false
+		let id=src[pos]
+		let ordinal=as_u32(src[pos+1])
+		pos+=2
+		let n=gc_batch_unpack(src: src.tail(pos), edit data: data.as_mut_slice())
+		if n>256: return false
+		pos+=1+(n+7)/8
+		let r=gc_worldbatch_stage(store: store, batch:, owner: 11, saved: saved, id:, ordinal:, first: first, edit kinds:, edit pages:, edit journal:, graph:, words: words, src: data.as_slice().take(n), edit stack: stack.as_mut_slice(), edit state:, edit events:, edit heap: heap, edit rows:, limit: 32)
+		dst[written]=as_u64(r.code)
+		dst[written+1]=as_u64(r.at)
+		dst[written+2]=as_u64(r.why)
+		dst[written+3]=r.ty
+		dst[written+4]=as_u64(r.tag)
+		written+=5
+	return true
+
+@export_abi
+pub fn gc_worldbatch_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	var pos: u32=0
+	var written: u32=0
+	var graph=gds_graph()
+	var words: FixedArray[u64,1536]=fixed_new()
+	var saved: FixedArray[u64,6]=fixed_new()
+	var store: FixedArray[u32,2726]=fixed_new()
+	var first: FixedArray[u32,2]=fixed_new()
+	var kinds: Arena[GcColumnKind]=arena_new(0)
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var journal: Arena[GsStagedRow]=arena_new(0)
+	var events: Arena[GdsEvent]=arena_new(0)
+	var rows: Arena[GcReadRow]=arena_new(0)
+	var state=GcRowBuffer(events: 0, used: 0)
+	var heap: FixedArray[u8,1024]=fixed_new()
+	if not gc_made_setup(edit store: store.as_mut_slice(), src:, edit pos:, edit graph:, edit words: words.as_mut_slice(), edit saved: saved.as_mut_slice(), edit kinds:, edit pages:, edit values:, edit first: first.as_mut_slice()): return false
+	for pass in 0..<3:
+		if src.len-pos<3 or src[pos]>7: return false
+		let count=as_u32(src[pos])
+		let commit=src[pos+1]!=0
+		let attempts=as_u32(src[pos+2])
+		pos+=3
+		if dst.len-written<2+count*2: return false
+		let start=store[4]
+		var batch=gc_worldbatch_begin(edit store: store.as_mut_slice(), owner: 11, count:, state:, edit rows:, edit journal:)
+		if batch.pending.open!=1: return false
+		dst[written]=as_u64(gc_world_len(store: store.as_slice()))
+		written+=1
+		if not gc_made_next(store: store.as_slice(), count:, edit dst:, edit written:): return false
+		if not gc_made_submit(src:, edit pos:, attempts:, store: store.as_slice(), batch:, saved: saved.as_slice(), first: first.as_slice(), edit kinds:, edit pages:, edit journal:, graph:, words: words.as_slice(), edit state:, edit events:, edit heap: heap.as_mut_slice(), edit rows:, edit dst:, edit written:): return false
+		if store[4]!=start: return false
+		if not commit:
+			if not gc_worldbatch_cancel(edit store: store.as_mut_slice(), edit batch:, owner: 11, edit journal:, edit state:, edit rows:): return false
+			if store[4]!=start: return false
+		else:
+			if not gc_worldbatch_commit(edit store: store.as_mut_slice(), edit batch:, owner: 11, first: first.as_slice(), edit kinds:, edit journal:, edit rows:, edit pages:, edit values:): return false
+			if store[4]!=start+count: return false
+		dst[written]=as_u64(gc_world_len(store: store.as_slice()))
+		written+=1
+		if store[3]!=0 or journal.len!=0 or batch.pending.open!=0: return false
+		if commit:
+			if not gc_made_published(store: store.as_slice(), start:, count:, first: first.as_slice(), edit pages:, edit values:, edit rows:, graph:, words: words.as_slice(), state:, edit events:, heap: heap.as_slice(), edit dst:, edit written:): return false
+	return pos==src.len and written==dst.len
+
+@export_abi
+pub fn test_gc_worldbatch_exclusive() -> bool:
+	facets fuel
+	var store: FixedArray[u32,74]=fixed_new()
+	if not gc_world_new(edit store: store.as_mut_slice()): return false
+	var journal: Arena[GsStagedRow]=arena_new(0)
+	var rows: Arena[GcReadRow]=arena_new(0)
+	var state=GcRowBuffer(events: 0, used: 0)
+	let large=gc_worldbatch_begin(edit store: store.as_mut_slice(), owner: 10, count: 3, state:, edit rows:, edit journal:)
+	if large.pending.open!=0 or store[3]!=0: return false
+	var batch=gc_worldbatch_begin(edit store: store.as_mut_slice(), owner: 11, count: 0, state:, edit rows:, edit journal:)
+	if batch.pending.open!=1: return false
+	var other=gc_worldbatch_begin(edit store: store.as_mut_slice(), owner: 12, count: 1, state:, edit rows:, edit journal:)
+	if other.pending.open!=0: return false
+	if gc_worldbatch_cancel(edit store: store.as_mut_slice(), edit batch: other, owner: 12, edit journal:, edit state:, edit rows:): return false
+	if gc_world_spawn(edit store: store.as_mut_slice(), bytes: b"").index!=4294967295: return false
+	if gc_worldbatch_cancel(edit store: store.as_mut_slice(), edit batch:, owner: 12, edit journal:, edit state:, edit rows:): return false
+	if not gc_worldbatch_cancel(edit store: store.as_mut_slice(), edit batch:, owner: 11, edit journal:, edit state:, edit rows:): return false
+	return gc_world_spawn(edit store: store.as_mut_slice(), bytes: b"").index==0
+
+fn gc_made_control(fault: u32) -> bool:
+	facets fuel
+	var graph=gds_graph()
+	var words: FixedArray[u64,256]=fixed_new()
+	let shape=gc_batch_shape(edit graph:, edit words: words.as_mut_slice(), wire: b"\x0f\x09\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x0b\x02\x00\x00\x00\x00", fighter: false)
+	if shape==4294967295: return false
+	var kind=gc_column_unbound()
+	let spec=GcColumnSpec(id: 9, body: 2, stride: 32, alignment: 8, drops: true, shape:)
+	if not gc_column_kind(entry: spec, rows: 64, ceiling: 4294967295, edit result: kind): return false
+	var saved: FixedArray[u64,3]=fixed_new()
+	saved[0]=9
+	saved[2]=1
+	var stack: FixedArray[u32,16]=fixed_new()
+	var heap: FixedArray[u8,16]=fixed_new()
+	var kinds: Arena[GcColumnKind]=arena_new(0)
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var journal: Arena[GsStagedRow]=arena_new(0)
+	var events: Arena[GdsEvent]=arena_new(0)
+	var rows: Arena[GcReadRow]=arena_new(0)
+	var state=GcRowBuffer(events: 0, used: 0)
+	if not kinds.push(kind): return false
+	if gs_column_allocate(edit pages:, edit values:, column: 0, page: 0, rows: 64, kind: 9, version: 3, limit: 64)!=0: return false
+	let page=pages.at(0)
+	var store: FixedArray[u32,2250]=fixed_new()
+	if not gc_world_new(edit store: store.as_mut_slice()): return false
+	var first: FixedArray[u32,2]=fixed_new()
+	var batch=gc_worldbatch_begin(edit store: store.as_mut_slice(), owner: 11, count: 65, state:, edit rows:, edit journal:)
+	if batch.pending.open!=1: return false
+	let src=b"\x03\x00\x00\x00abc\x01"
+	var ordinal: u32=1
+	var id: u64=9
+	var code: u32=9
+	var directory: u32=2
+	var changed=page
+	if fault==0: first[0]=1
+	if fault==1: changed.column=1
+	if fault==2: changed.page=1
+	if fault==3: changed.rows=512
+	if fault==4: ordinal=64
+	if fault==5: directory=0
+	if fault==6: saved[1]=1
+	if fault==7:
+		kind.item.rows=0
+		kinds[0]=kind
+	if fault==8:
+		ordinal=65
+		code=11
+		// Even an inconsistent directory must not turn a past
+		// handle into a placement for the reserved sentinel.
+		kind.item.rows=4294967295
+		kinds[0]=kind
+		var fake=page
+		fake.rows=4294967295
+		fake.page=1
+		if not pages.push(fake): return false
+	if fault==9:
+		id=17
+		ordinal=65
+		code=10
+	if fault>=10: code=0
+	if fault==19:
+		first[0]=4294967295
+		code=9
+	pages[0]=changed
+	let chosen=gc_worldbatch_place(store: store.as_slice(), ordinal:, column: as_u32(saved[1]), first: first.as_slice().take(directory), edit kinds:, edit pages:)
+	if (fault<9 or fault==19) and chosen.page!=4294967295: return false
+	if fault==10:
+		store[2]=64
+		let refused=gc_worldbatch_stage(store: store.as_slice(), batch:, owner: 11, saved: saved.as_slice(), id:, ordinal:, first: first.as_slice().take(directory), edit kinds:, edit pages:, edit journal:, graph:, words: words.as_slice(), src:, edit stack: stack.as_mut_slice(), edit state:, edit events:, edit heap: heap.as_mut_slice(), edit rows:, limit: 32)
+		if refused.code!=9 or journal.len!=0 or rows.len!=0: return false
+		if gc_worldbatch_cancel(edit store: store.as_mut_slice(), edit batch:, owner: 11, edit journal:, edit state:, edit rows:): return false
+		store[2]=65
+	let r=gc_worldbatch_stage(store: store.as_slice(), batch:, owner: 11, saved: saved.as_slice(), id:, ordinal:, first: first.as_slice().take(directory), edit kinds:, edit pages:, edit journal:, graph:, words: words.as_slice(), src:, edit stack: stack.as_mut_slice(), edit state:, edit events:, edit heap: heap.as_mut_slice(), edit rows:, limit: 32)
+	if r.code!=code: return false
+	if code!=0:
+		if journal.len!=0 or rows.len!=0 or store[4]!=0: return false
+		return gc_worldbatch_cancel(edit store: store.as_mut_slice(), edit batch:, owner: 11, edit journal:, edit state:, edit rows:)
+	if fault==11:
+		var shifted=batch
+		shifted.first=rows.len
+		if gc_worldbatch_cancel(edit store: store.as_mut_slice(), edit batch: shifted, owner: 11, edit journal:, edit state:, edit rows:): return false
+		if journal.len!=1 or store[3]!=1 or rows.len!=1: return false
+	let staged=journal.at(0)
+	var bad=staged
+	var broken=batch
+	if fault==10: bad.id=1
+	if fault==11: bad.row=0
+	if fault==12: bad.value.generation=1
+	if fault==13: bad.version=2
+	if fault==14: broken.pending.count=1
+	if fault==15: broken.pending.owner=12
+	if fault==16: broken.pending.open=0
+	if fault==17: store[3]=0
+	if fault==18:
+		var temporary: FixedArray[u32,74]=fixed_new()
+		if not gc_world_new(edit store: temporary.as_mut_slice()): return false
+		let other=gc_worldbatch_begin(edit store: temporary.as_mut_slice(), owner: 99, count: 1, state:, edit rows:, edit journal:)
+		if other.pending.open!=0 or temporary[3]!=0: return false
+		first[0]=1
+	journal[0]=bad
+	if gc_worldbatch_commit(edit store: store.as_mut_slice(), edit batch: broken, owner: 11, first: first.as_slice(), edit kinds:, edit journal:, edit rows:, edit pages:, edit values:): return false
+	if journal.len!=1 or store[0]!=0 or store[4]!=0 or values.at(1).present!=0 or pages.at(0).version!=3: return false
+	store[3]=1
+	first[0]=0
+	journal[0]=staged
+	if not gc_worldbatch_commit(edit store: store.as_mut_slice(), edit batch:, owner: 11, first: first.as_slice(), edit kinds:, edit journal:, edit rows:, edit pages:, edit values:): return false
+	return journal.len==0 and store[0]==65 and store[4]==65 and values.at(1).present==1 and pages.at(0).version==4
+
+@export_abi
+pub fn test_gc_worldbatch_directory() -> bool:
+	facets fuel
+	for i in 0..<10:
+		if not gc_made_control(i): return false
+	return true
+
+@export_abi
+pub fn test_gc_worldbatch_atomic() -> bool:
+	facets fuel
+	for i in 10..<20:
+		if not gc_made_control(i): return false
+	return true

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-surfaces/gm_surfaces.lsrk	6	1	false	true	refused	6	if not hosted and (width==0 or height==0): return false
-surfaces/gm_surfaces.lsrk	7	1	<=	<	refused	4	return width<=maximum and height<=maximum
-surfaces/gm_surfaces.lsrk	15	1	true	false	refused	3	if hosted and (width==0 or height==0): return true
-surfaces/gm_surfaces.lsrk	16	1	or	and	refused	9	if w==0 or h==0 or w>width or h>height: return false
-surfaces/gm_surfaces.lsrk	16	1	==	!=	refused	7	if w==0 or h==0 or w>width or h>height: return false
-surfaces/gm_surfaces.lsrk	17	1	and	or	refused	10	return source==target or (source==0 and target==2 and conversion)
-surfaces/gm_surfaces.lsrk	23	1	not	(removed)	refused	9	if not same: return 0
-surfaces/gm_surfaces.lsrk	23	1	not same	true	refused	7	if not same: return 0
-surfaces/gm_surfaces.lsrk	26	1	misses[0]<255	false	refused	4	if misses[0]<255: misses[0]=misses[0]+1
-surfaces/gm_surfaces.lsrk	60	1	!=	==	refused	6	if backend!=other_backend or vendor!=other_vendor or device!=other_device: return 2
-surfaces/gm_surfaces.lsrk	60	1	or	and	refused	10	if backend!=other_backend or vendor!=other_vendor or device!=other_device: return 2
-surfaces/gm_surfaces.lsrk	87	1	exists	false	refused	10	if exists: return 1
-surfaces/gm_surfaces.lsrk	88	1	not gm_surfaces_extent(width: config.width,height: config.height,maximum:,hosted:)	false	refused	9	if not gm_surfaces_extent(width: config.width,height: config.height,maximum:,hosted:): return 2
-surfaces/gm_surfaces.lsrk	90	1	tag!=2 and tag!=3 and tag!=6	true	refused	7	if tag!=2 and tag!=3 and tag!=6: return 3
-surfaces/gm_surfaces.lsrk	96	1	observed!=expected	false	refused	11	if observed!=expected: return 0
-surfaces/gm_surfaces.lsrk	110	1	not orphaned	false	refused	8	if not orphaned: return 2
-surfaces/gm_surfaces.lsrk	125	1	ticket or log	false	refused	8	if ticket or log: mask=mask+2
-surfaces/gm_surfaces.lsrk	130	1	==	!=	refused	5	return count==600
-surfaces/gm_surfaces.lsrk	136	1	and	or	refused	6	return enabled and probe
-surfaces/gm_surfaces.lsrk	162	1	op==11 and not ok and first!=0	true	refused	9	if op==11 and not ok and first!=0: return 13
-surfaces/gm_surfaces.lsrk	166	1	not	(removed)	refused	8	if op==24 and not ok: return 25
-surfaces/gm_surfaces.lsrk	166	1	==	!=	refused	10	if op==24 and not ok: return 25
-surfaces/gm_surfaces.lsrk	166	1	op==24 and not ok	true	refused	10	if op==24 and not ok: return 25
-surfaces/gm_surfaces.lsrk	167	1	op==25	false	refused	8	if op==25:
-surfaces/gm_surfaces.lsrk	172	1	gm_restore_layer(applied: ok,restored: false,restore_ok: false)==1	true	refused	10	if gm_restore_layer(applied: ok,restored: false,restore_ok: false)==1: return 71
-surfaces/gm_surfaces.lsrk	172	1	==	!=	refused	8	if gm_restore_layer(applied: ok,restored: false,restore_ok: false)==1: return 71
-surfaces/gm_surfaces.lsrk	174	1	==	!=	refused	9	if op==71: return gm_restore_layer(applied: false,restored: true,restore_ok: ok)
-surfaces/gm_surfaces.lsrk	176	1	==	!=	refused	7	if op==5 or op==6 or op==11: return op+1
-surfaces/gm_surfaces.lsrk	181	1	first==0	false	refused	9	if first==0: return 31
-surfaces/gm_surfaces.lsrk	182	1	!=	==	refused	8	if first!=1: return 0
-surfaces/gm_surfaces.lsrk	186	1	op==40	true	refused	9	if op==40:
-surfaces/gm_surfaces.lsrk	193	1	op==50 or op==52	true	refused	8	if op==50 or op==52:
-surfaces/gm_surfaces.lsrk	194	1	!=	==	refused	9	if (second&1)!=0: return 53
-surfaces/gm_surfaces.lsrk	195	1	op==50 or op==52 or op==53	true	refused	5	if op==50 or op==52 or op==53:
-surfaces/gm_surfaces.lsrk	196	1	!=	==	refused	9	if (second&2)!=0: return 54
-surfaces/gm_surfaces.lsrk	200	1	op==60	false	refused	9	if op==60: return 61
-surfaces/gm_surfaces.lsrk	201	1	op==61 or op==62	true	refused	8	if op==61 or op==62:
-surfaces/gm_surfaces.lsrk	202	1	second!=0	true	refused	10	if second!=0: return 63
-surfaces/gm_surfaces.lsrk	209	1	!=	==	refused	9	if request.operation<GM_SURFACES_BASE or request.generation!=reply.generation or request.ticket!=reply.ticket: return 4
-surfaces/gm_surfaces.lsrk	222	1	or	and	refused	9	return seeded or (hosted and source==2 and matches)
+surfaces/gm_surfaces.lsrk	6	1	false	true	refused	4	if not hosted and (width==0 or height==0): return false
+surfaces/gm_surfaces.lsrk	7	1	<=	<	refused	3	return width<=maximum and height<=maximum
+surfaces/gm_surfaces.lsrk	15	1	true	false	refused	4	if hosted and (width==0 or height==0): return true
+surfaces/gm_surfaces.lsrk	16	1	or	and	refused	3	if w==0 or h==0 or w>width or h>height: return false
+surfaces/gm_surfaces.lsrk	16	1	==	!=	refused	4	if w==0 or h==0 or w>width or h>height: return false
+surfaces/gm_surfaces.lsrk	17	1	and	or	refused	4	return source==target or (source==0 and target==2 and conversion)
+surfaces/gm_surfaces.lsrk	23	1	not	(removed)	refused	3	if not same: return 0
+surfaces/gm_surfaces.lsrk	23	1	not same	true	refused	3	if not same: return 0
+surfaces/gm_surfaces.lsrk	26	1	misses[0]<255	false	refused	2	if misses[0]<255: misses[0]=misses[0]+1
+surfaces/gm_surfaces.lsrk	60	1	!=	==	refused	4	if backend!=other_backend or vendor!=other_vendor or device!=other_device: return 2
+surfaces/gm_surfaces.lsrk	60	1	or	and	refused	3	if backend!=other_backend or vendor!=other_vendor or device!=other_device: return 2
+surfaces/gm_surfaces.lsrk	87	1	exists	false	refused	3	if exists: return 1
+surfaces/gm_surfaces.lsrk	88	1	not gm_surfaces_extent(width: config.width,height: config.height,maximum:,hosted:)	false	refused	3	if not gm_surfaces_extent(width: config.width,height: config.height,maximum:,hosted:): return 2
+surfaces/gm_surfaces.lsrk	90	1	tag!=2 and tag!=3 and tag!=6	true	refused	4	if tag!=2 and tag!=3 and tag!=6: return 3
+surfaces/gm_surfaces.lsrk	96	1	observed!=expected	false	refused	3	if observed!=expected: return 0
+surfaces/gm_surfaces.lsrk	110	1	not orphaned	false	refused	3	if not orphaned: return 2
+surfaces/gm_surfaces.lsrk	125	1	ticket or log	false	refused	3	if ticket or log: mask=mask+2
+surfaces/gm_surfaces.lsrk	130	1	==	!=	refused	3	return count==600
+surfaces/gm_surfaces.lsrk	136	1	and	or	refused	3	return enabled and probe
+surfaces/gm_surfaces.lsrk	162	1	op==11 and not ok and first!=0	true	refused	3	if op==11 and not ok and first!=0: return 13
+surfaces/gm_surfaces.lsrk	166	1	not	(removed)	refused	3	if op==24 and not ok: return 25
+surfaces/gm_surfaces.lsrk	166	1	==	!=	refused	3	if op==24 and not ok: return 25
+surfaces/gm_surfaces.lsrk	166	1	op==24 and not ok	true	refused	3	if op==24 and not ok: return 25
+surfaces/gm_surfaces.lsrk	167	1	op==25	false	refused	3	if op==25:
+surfaces/gm_surfaces.lsrk	172	1	gm_restore_layer(applied: ok,restored: false,restore_ok: false)==1	true	refused	4	if gm_restore_layer(applied: ok,restored: false,restore_ok: false)==1: return 71
+surfaces/gm_surfaces.lsrk	172	1	==	!=	refused	3	if gm_restore_layer(applied: ok,restored: false,restore_ok: false)==1: return 71
+surfaces/gm_surfaces.lsrk	174	1	==	!=	refused	3	if op==71: return gm_restore_layer(applied: false,restored: true,restore_ok: ok)
+surfaces/gm_surfaces.lsrk	176	1	==	!=	refused	4	if op==5 or op==6 or op==11: return op+1
+surfaces/gm_surfaces.lsrk	181	1	first==0	false	refused	4	if first==0: return 31
+surfaces/gm_surfaces.lsrk	182	1	!=	==	refused	4	if first!=1: return 0
+surfaces/gm_surfaces.lsrk	186	1	op==40	true	refused	3	if op==40:
+surfaces/gm_surfaces.lsrk	193	1	op==50 or op==52	true	refused	3	if op==50 or op==52:
+surfaces/gm_surfaces.lsrk	194	1	!=	==	refused	3	if (second&1)!=0: return 53
+surfaces/gm_surfaces.lsrk	195	1	op==50 or op==52 or op==53	true	refused	2	if op==50 or op==52 or op==53:
+surfaces/gm_surfaces.lsrk	196	1	!=	==	refused	3	if (second&2)!=0: return 54
+surfaces/gm_surfaces.lsrk	200	1	op==60	false	refused	4	if op==60: return 61
+surfaces/gm_surfaces.lsrk	201	1	op==61 or op==62	true	refused	3	if op==61 or op==62:
+surfaces/gm_surfaces.lsrk	202	1	second!=0	true	refused	4	if second!=0: return 63
+surfaces/gm_surfaces.lsrk	209	1	!=	==	refused	4	if request.operation<GM_SURFACES_BASE or request.generation!=reply.generation or request.ticket!=reply.ticket: return 4
+surfaces/gm_surfaces.lsrk	222	1	or	and	refused	3	return seeded or (hosted and source==2 and matches)

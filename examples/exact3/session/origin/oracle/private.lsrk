@@ -10,6 +10,12 @@ fn ses_origin_step(edit q: SesRequest, payload, expected: u32) -> bool:
 
 @export_abi
 pub fn test_ses_origin_start() -> bool:
+	// A direct hit must not create even a completed canonicalization request.
+	let cursor=SesTransportCursor(at: 0,phase: 0)
+	var scan=SesTransportRoot(left: cursor,right: cursor,pending: 0)
+	var choice=SesRootCheck(request: SesRequest(session: 0,epoch: 0,serial: 0,op: 0,resource: 0,payload: 0,capacity: 0),contained: false)
+	if ses_origin_root(edit scan:, edit choice:, default_path: false, phase: 1, root: b"/app", path: b"/app/db", root_end: true, path_end: true)!=1: return false
+	if choice.request.serial!=0 or choice.contained: return false
 	for i in 0..<4:
 		let parent=i>=2
 		let carrier=i%2==1
@@ -82,19 +88,23 @@ pub fn test_ses_origin_modes() -> bool:
 @export_abi
 pub fn test_ses_origin_paths() -> bool:
 	let start=SesTransportCursor(at: 0,phase: 0)
-	let empty=SesTransportRoot(left: start,right: start,pending: 0,retried: 0)
+	let empty=SesTransportRoot(left: start,right: start,pending: 0)
+	let initial=SesRootCheck(request: SesRequest(session: 0,epoch: 0,serial: 0,op: 0,resource: 0,payload: 0,capacity: 0),contained: false)
+	var choice=initial
 	var scan=empty
-	if ses_origin_root(edit scan:, default_path: true, phase: 0, root: b"", path: b"", root_end: true, path_end: true)!=1: return false
-	if ses_origin_root(edit scan:, default_path: false, phase: 0, root: b"", path: b"", root_end: true, path_end: true)!=4: return false
-	if ses_origin_root(edit scan:, default_path: false, phase: 2, root: b"/a", path: b"/a", root_end: true, path_end: true)!=0: return false
-	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"/a", path: b"/ab", root_end: true, path_end: true)!=3: return false
-	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"/a", path: b"/ab", root_end: true, path_end: true)!=0: return false
+	if ses_origin_root(edit scan:, edit choice:, default_path: true, phase: 0, root: b"", path: b"", root_end: true, path_end: true)!=1: return false
+	if ses_origin_root(edit scan:, edit choice:, default_path: false, phase: 0, root: b"", path: b"", root_end: true, path_end: true)!=4: return false
+	if ses_origin_root(edit scan:, edit choice:, default_path: false, phase: 2, root: b"/a", path: b"/a", root_end: true, path_end: true)!=0: return false
+	if ses_origin_root(edit scan:, edit choice:, default_path: false, phase: 1, root: b"/a", path: b"/ab", root_end: true, path_end: true)!=3: return false
+	if ses_origin_root(edit scan:, edit choice:, default_path: false, phase: 1, root: b"/a", path: b"/ab", root_end: true, path_end: true)!=0: return false
 	scan=empty
-	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"/a", path: b"/a/b", root_end: true, path_end: true)!=1: return false
+	choice=initial
+	if ses_origin_root(edit scan:, edit choice:, default_path: false, phase: 1, root: b"/a", path: b"/a/b", root_end: true, path_end: true)!=1: return false
 	scan=empty
-	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"/ab", path: b"/a", root_end: true, path_end: false)!=2: return false
+	choice=initial
+	if ses_origin_root(edit scan:, edit choice:, default_path: false, phase: 1, root: b"/ab", path: b"/a", root_end: true, path_end: false)!=2: return false
 	if scan.left.at!=3 or scan.right.at!=2: return false
-	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"", path: b"b", root_end: true, path_end: true)!=1: return false
+	if ses_origin_root(edit scan:, edit choice:, default_path: false, phase: 1, root: b"", path: b"b", root_end: true, path_end: true)!=1: return false
 	var dst: FixedArray[u8,4]=fixed_new()
 	if ses_origin_path(path: b"", edit dst: dst.as_mut_slice())!= -2: return false
 	if ses_origin_path(path: b"a", edit dst: dst.as_mut_slice())!= -2: return false
@@ -154,6 +164,8 @@ pub fn test_ses_origin_diagnostic() -> bool:
 	var buf: FixedArray[u8,128]=fixed_new()
 	if ses_origin_error(s: b"", code: 19, cursor: 1, edit dst: buf.as_mut_slice())!= -2: return false
 	if ses_origin_error(s: b"", code: 36, cursor: 0, edit dst: buf.as_mut_slice())!= -2: return false
+	for cap in 0..<43:
+		if ses_origin_error(s: b"", code: 19, cursor: 0, edit dst: buf.as_mut_slice().take_mut(cap))!= -1: return false
 	for i in 16..<36:
 		let n=ses_origin_error(s: b"\n [", code: i, cursor: 3, edit dst: buf.as_mut_slice())
 		if n<=19 or n>128: return false
@@ -186,6 +198,20 @@ pub fn test_ses_origin_diagnostic_limits() -> bool:
 	if ses_origin_message(tag: 1, name: b"", path: b"", id: b"", detail: b"\xff", file: b"", generated: b"", edit dst: dst.as_mut_slice())!=18446744073709551615: return false
 	if ses_origin_message(tag: 1, name: b"", path: b"", id: b"", detail: b"", file: b"\xff", generated: b"", edit dst: dst.as_mut_slice())!=18446744073709551615: return false
 	if ses_origin_message(tag: 1, name: b"", path: b"", id: b"", detail: b"", file: b"", generated: b"\xff", edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if ses_origin_message(tag: 21, name: b"N", path: b"P", id: b"I", detail: b"D", file: b"F", generated: b"", edit dst: dst.as_mut_slice())!=48: return false
+	if not dst.as_slice().eq_at(0,b"the app declares no origin collection; reopen it"): return false
+	if ses_origin_message(tag: 25, name: b"N", path: b"P", id: b"I", detail: b"D", file: b"F", generated: b"", edit dst: dst.as_mut_slice())!=45: return false
+	if not dst.as_slice().eq_at(0,b"the collection writer did not drain and close"): return false
+	if ses_origin_message(tag: 26, name: b"N", path: b"P", id: b"I", detail: b"D", file: b"F", generated: b"", edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,b"P: D"): return false
+	if ses_origin_message(tag: 27, name: b"N", path: b"P", id: b"I", detail: b"D", file: b"F", generated: b"", edit dst: dst.as_mut_slice())!=56: return false
+	if not dst.as_slice().eq_at(0,b"the platform's secure source refused a key's 16 bytes: D"): return false
+	if ses_origin_message(tag: 160, name: b"N", path: b"P", id: b"I", detail: b"D", file: b"F", generated: b"", edit dst: dst.as_mut_slice())!=68: return false
+	if not dst.as_slice().eq_at(0,b"the collection `N` is kept under the app's id, and app.json states `"): return false
+	if ses_origin_message(tag: 161, name: b"N", path: b"P", id: b"I", detail: b"D", file: b"F", generated: b"", edit dst: dst.as_mut_slice())!=26: return false
+	if not dst.as_slice().eq_at(0,b"` where the compile read `"): return false
+	if ses_origin_message(tag: 162, name: b"N", path: b"P", id: b"I", detail: b"D", file: b"F", generated: b"", edit dst: dst.as_mut_slice())!=34: return false
+	if not dst.as_slice().eq_at(0,b"` from `F`: make both state one id"): return false
 	let m=ses_origin_message(tag: 6, name: b"N", path: b"P", id: b"", detail: b"D", file: b"", generated: b"", edit dst: dst.as_mut_slice())
 	return m==35 and dst.as_slice().eq_at(0,b"the collection `N` cannot open P: D")
 
@@ -226,6 +252,8 @@ pub fn test_ses_origin_walk() -> bool:
 	walk.op=0
 	if ses_origin_directory(edit walk:, kind: 0, path: b"/1234567", edit normalized: buf.as_mut_slice())!=30: return false
 	if ses_origin_directory(edit walk:, kind: 0, path: b"/1234567", edit normalized: buf.as_mut_slice())!=31 or walk.length!=8: return false
+	if ses_origin_directory(edit walk:, kind: 3, path:, edit normalized: buf.as_mut_slice())!=32: return false
+	if ses_origin_directory(edit walk:, kind: 0, path:, edit normalized: buf.as_mut_slice())!=19: return false
 	walk.length=9
 	return ses_origin_directory(edit walk:, kind: 0, path:, edit normalized: buf.as_mut_slice())==6
 
@@ -235,6 +263,8 @@ pub fn test_ses_origin_read() -> bool:
 	let doc=b"{\"app\":{\"id\":\"x\"}}"
 	let ok=ses_origin_read(status: 0, text: doc, compiled: b"x", edit buf: buf.as_mut_slice())
 	if ok.tag!=0 or ok.count!=0: return false
+	let none=ses_origin_read(status: 0, text: b"{}", compiled: b"x", edit buf: buf.as_mut_slice())
+	if none.tag!=1: return false
 	let conflict=ses_origin_read(status: 0, text: doc, compiled: b"y", edit buf: buf.as_mut_slice())
 	if conflict.tag!=16 or conflict.count!=1 or buf[0]!=120: return false
 	let absent=ses_origin_read(status: 1, text: doc, compiled: b"x", edit buf: buf.as_mut_slice())
@@ -295,3 +325,109 @@ pub fn test_ses_origin_observer() -> bool:
 	if ses_origin_ready(edit opening: door, failed: true): return false
 	if ses_origin_observe(edit door:)!=4294967295: return false
 	return door.slot==0 and door.action==0 and ses_origin_observe(edit door:)==0
+
+@export_abi
+pub fn test_ses_origin_position() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=ses_origin_location(code: 19, line: 4294967297, column: 4294967296, edit dst: dst.as_mut_slice())
+	let text=b"EOF while parsing a value at line 4294967297 column 4294967296"
+	return n==as_i64(text.len) and dst.as_slice().eq_at(0,text)
+
+fn ses_origin_new_page() -> SesOriginPage:
+	return SesOriginPage(lines: 0,column: 0,at: 0,emitted: 0,reset: 0,pending: 0,inside: 0,want: 0,quoted: 0,key: 0,size: 0,number: 0,value: 0,scale: 0,exponent: 0,minus: 0,full: 0)
+
+@export_abi
+pub fn test_ses_origin_page() -> bool:
+	var stack: FixedArray[u32,135]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var p=ses_origin_new_page()
+	let s=b"{\n\t\"app\":{\"id\":\"first\",\"i\\u0064\":\"\\ud83d\\ude00\"},\"pad\": [0,1.5e-2,1e308]}\n"
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: s.take(28), last: false, edit dst: dst.as_mut_slice())!=1: return false
+	if p.at==0 or p.lines!=1: return false
+	let tail=s.tail(p.at)
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: tail, last: true, edit dst: dst.as_mut_slice())!=0: return false
+	if p.lines!=2 or p.column!=0 or p.emitted!=4 or p.reset!=1: return false
+	return dst.as_slice().eq_at(0,b"\xf0\x9f\x98\x80")
+
+@export_abi
+pub fn test_ses_origin_paged_errors() -> bool:
+	var stack: FixedArray[u32,135]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var p=ses_origin_new_page()
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1.,", last: true, edit dst: dst.as_mut_slice())!=26: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"-x", last: true, edit dst: dst.as_mut_slice())!=26: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"9e308", last: true, edit dst: dst.as_mut_slice())!=27: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e-9999999999", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"{\x22app\x22:{\x22id\x22:\x22first\x22},\x22a\x5cu0070p\x22:{\x22id\x22:1e", last: true, edit dst: dst.as_mut_slice())!=19: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1.", last: true, edit dst: dst.as_mut_slice())!=19: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e+", last: true, edit dst: dst.as_mut_slice())!=19: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1E-", last: true, edit dst: dst.as_mut_slice())!=19: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e,", last: true, edit dst: dst.as_mut_slice())!=26: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1.1", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e+1", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e-1", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e308", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"0.0e9999999999", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"{\x22abcd\x22:0}", last: true, edit dst: dst.as_mut_slice())!=0: return false
+	if p.size!=4 or p.key!=0x616263: return false
+	p=ses_origin_new_page()
+	stack[1]=0
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"1e309", last: true, edit dst: dst.as_mut_slice())!=27: return false
+	p=ses_origin_new_page()
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"\"\\u0", last: true, edit dst: dst.as_mut_slice())!=18: return false
+	p=ses_origin_new_page()
+	stack[2]=0
+	if ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"\"\\udc00\"", last: true, edit dst: dst.as_mut_slice())!=31: return false
+	p=ses_origin_new_page()
+	stack[2]=0
+	return ses_origin_page(edit p:, edit stack: stack.as_mut_slice(), s: b"\"unfinished", last: true, edit dst: dst.as_mut_slice())==18
+
+@export_abi
+pub fn test_ses_origin_plural_count() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let size=ses_origin_sentence(unsaved: 12, refused: 12, unconfirmed: 0, wait: 0, edit dst: dst.as_mut_slice())
+	return size==61 and dst.as_slice().eq_at(0,b"12 edits the app took were refused by the collection's writer")

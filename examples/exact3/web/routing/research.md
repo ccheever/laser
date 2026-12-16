@@ -391,3 +391,73 @@ The isolated encoder checked 1,480 documents across 501 accepted
 publications. The history writer, routespec reader and expression
 wrapper all ran. The joined trial still relies on Rust for planning,
 conversion, carried sources and the parent publication transaction.
+
+## After the second audit
+
+[observed] The new byte windows let href, template choices, single
+replacements and encoded manifest rows cross the slice limit. Only
+the interrupted marker prefix needs to be lent a second time. The
+link cursor occupies eight u64 words, with a one-MiB output loan.
+The route-owner lookup and plan-view tables still require contiguous
+indexable data. A bounded writer for one field cannot fix those tables.
+
+[observed] The following [new baseline](baseline.json) uses compiler
+3214567e. The previous tables are historical. Each row reports medians
+of 15 paired samples in nanoseconds per operation. A Rust repeat follows
+each alternating pair. The interval is the paired median bootstrap
+described above. Large cases run twice per timed sample, tabs 100 times
+and the other cases 500 times. The href comparison includes the same
+provider stub. The manifest comparison charges serialization of the
+individual host rows to the K path. Duplicate lookup borrows prebuilt
+filename tables and checks the final element. Rust uses string equality,
+and K validates the entire index and UTF-8 before lookup.
+
+| Workload | Rust ns | K ns | Repeat ns | K/Rust | 95% interval |
+|---|---:|---:|---:|---:|---:|
+| URL row | 1,157 | 1,448 | 1,144 | 1.252 | 1.207–1.277 |
+| Retention key | 114 | 575 | 112 | 4.921 | 4.828–5.227 |
+| Parameter positions | 272 | 5,580 | 253 | 21.074 | 17.199–22.990 |
+| Href, one MiB | 210,208 | 1,848,417 | 215,791 | 8.346 | 8.045–10.002 |
+| Template, one MiB | 114,333 | 782,646 | 110,666 | 6.874 | 5.034–7.049 |
+| Manifest, one MiB | 285,979 | 351,437 | 284,583 | 1.234 | 1.154–1.252 |
+| Last of 512 prior files | 194 | 11,327 | 235 | 55.309 | 52.321–58.664 |
+| Tabs | 6,150 | 93,281 | 5,278 | 14.157 | 13.174–18.879 |
+
+[observed] With 80,000 parameter names, K/Rust measured 1.047 on one
+route (0.625–1.067) and 0.615 across many routes (0.493–1.802). This
+does not establish parity. The duplicate workload lends a 7,570-byte
+pool with 513 u32 boundaries on the K side. The host retains the
+original filenames and this additional projection. The segmented
+template can return a full-size String. Segmentation caps each loan,
+not the final allocation. The launch probe compares the expanded bytes
+for an argument larger than two MiB with the flat rendering.
+
+[inferred] A validated, reusable file index would remove repeated input
+validation from duplicate detection. A compiled route query that
+borrows the shared table could avoid two full JSON projections on each
+lookup. Both need ownership and lifetime agreements with the providers.
+Keep these optimizations separate from the audit fixes.
+
+### Integrated publication after the second audit
+
+[observed] Four alternating [pairs](publication-cost.json) ran the
+same publish_route_requests test with the joined K providers and
+stock Rust. Both executables used Cargo's test profile with debug
+information disabled. K used its release build. Each arm exceeded
+the same size ceilings. All 505 files matched in the separate
+correctness comparison.
+
+| Joined / stock | Median paired ratio | Observed range |
+|---|---:|---:|
+| CPU time | 1.220 | 1.213–1.230 |
+| Elapsed time | 1.388 | 1.112–1.434 |
+| Peak RSS | 1.009 | 0.973–1.037 |
+
+[observed] Median peak RSS was 203.90 MiB for the joined executable
+and 201.35 MiB for stock. The ranges are sample extrema. Four pairs
+under shared load leave substantial uncertainty in elapsed time.
+CPU time rose in every pair. This measurement includes history,
+expressions, mutation and routespec alongside routing. It cannot
+isolate routing's contribution or demonstrate optimized parity.
+Keep the Rust implementation while the owner interfaces and the
+optimized integrated comparison remain open.

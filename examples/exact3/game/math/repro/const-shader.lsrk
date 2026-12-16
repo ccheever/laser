@@ -1,0 +1,5 @@
+fn gm_size(text: Slice[u8]) -> u32:
+	return text.len
+const GM_SIZE: u32=gm_size(b"1u32")
+pub fn gm_length() -> u32:
+	return GM_SIZE

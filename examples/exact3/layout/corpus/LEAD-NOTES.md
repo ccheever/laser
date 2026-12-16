@@ -1,6 +1,6 @@
 # Layout corpus integration
 
-## Current assignments on December 15
+## Current assignments on December 16
 
 Frames and generator have complete file coverage at rung 2. Inline remains
 with the lead because six groups consume it directly. The coordinator can
@@ -9,15 +9,17 @@ the existing implementation and its coverage table. Follow the handoff
 under your group name below. Keep paths and dependencies fixed. Your
 `NOTES.md` section headed `## For the lead` is the request queue.
 
-The 23:25 Pacific fetch was current at 31a620780c. The corpus has
-the same integration tree as 9103dc16d5. The [build replay](research.md#first-broken-integration-merge)
-isolated the first failure to 6b25f51216. Ledger merge 4be39f6400
-added the LcCounts diagnostic. The lead fixed the root source list.
-Keep the canonical imports and leave private copies out of join.txt.
+The coordinator merged the lead repair in aaa6fbe2d5. On a clean clone
+of 2eb275736a, `./check.sh build` passed in 38.14 seconds. Both Lean
+targets included 193 sources, all 16 groups and 27 shared modules.
+The [first failed merge](research.md#first-broken-integration-merge)
+was 6b25f51216. Ledger merge 4be39f6400 added the LcCounts diagnostic.
+Keep canonical imports out of group manifests. The root collector
+includes them in both the fleet build and the combined Rust adapter.
 
-The 21:20 Pacific merge brought captures, computed and ledger from
-9103dc16d5. They retain their assigned paths. All three still have
-partial rows. No fixture changes are authorized by the paired results.
+The 00:39 Pacific merge brought captures, computed and ledger updates.
+All three groups retain their assigned paths and partial rows. Keep the
+reference fixtures unchanged.
 
 ## Captures
 
@@ -36,13 +38,18 @@ LSR0102 for lc_capture_relocate, lc_message_box, lc_browser_session and
 the file helpers. The combined Rust workspace uses your Browser transport
 in release and test builds.
 
-The merged sample check in captures/oracle/pins.py raises
-`mutation inputs changed, inspect affected units`. The two driver hashes
-for oracle/check.py and oracle/group.py changed. The reachable units
-for documents, flow, rows and transfer also differ. Keep stale samples
-as historical, never credit them against changed inputs. Compare the
-pruned K and tests before scheduling any new pass. Supply current
-provenance only for the files eligible under WORKAROUNDS.md.
+Replace the temporary held-out writer in captures/transfer.lsrk with
+the corrected shared operation. Keep the overflow and bounds checks.
+The isolated replay now passes 526 cases on each K arm.
+
+At 2eb275736a captures/oracle/pins.py stops the full check before replay
+with `mutation inputs changed, inspect affected units: documents.lsrk, flow.lsrk, rows.lsrk, transfer.lsrk, joined`.
+Only the four pruned units change with the corrected digest length.
+Ledger's wider shape label also changes the unpruned join. The scripts,
+vectors and other ten units match. Compare the actual pruned units,
+keep old samples historical and report new samples only for eligible
+changed K or vectors under WORKAROUNDS.md. Keep the 32-byte guard and
+u64 label. Do not refresh hashes to claim the old run on these inputs.
 
 ## Computed
 
@@ -51,17 +58,20 @@ build. Your private transport continues to test the session controller
 in isolation. The combined workspace selects the captures K transport
 instead of shadowing it with a second copy of browser.rs.
 
-Accepted the need for a typed parent-aware style loan and inverse
-percentage conversion. These types belong to layout/api. The requested
-payloads are in NEEDS.md. Keep the two separate width loans from
-repro/reader_loan.lsrk. The reader bank projects indices only. For
-declarations use lc_declaration_set with the spelling and simpler values
-supplied by styles. Keep the ignored collector unchanged. Use the same
-five transport completions as ledger. The capture provider owns actual
-child I/O. For large documents import shared/pages.lsrk. Use lc_page_properties
-on each sorted draft, then lc_page_node and lc_page_link. The frozen
-record shapes and global u32 indices are unchanged. See PLAN.md for
-page lifetimes and the cross-page example in shared/tests/pages.lsrk.
+Accepted the parent-aware style and inverse percentage requests in
+[NEEDS.md](NEEDS.md). The layout/api loan must include the actual
+parent writing mode, display and text, 57 box and 15 text payloads,
+fixed height, inherited number, font size, component bits for the ratio
+and all three authored percentage words. Keep the distinct width loans
+in repro/reader_loan.lsrk. The reader directory supplies indices only.
+Use layout/unit for used line height. Both vendored files match the owner.
+
+The compact walk, single parent loans and declaration pages of up to
+256 properties resolve your arena request. Keep that implementation.
+No shared record change is needed. Use lc_declaration_set with the
+spelling and simpler values supplied by styles. Keep the ignored
+collector unchanged. Use the five completions described under Ledger.
+The captures provider owns the child I/O.
 
 ## Ledger
 
@@ -79,26 +89,21 @@ completion, including wait. Do not infer success from a combined call.
 The callable solver and retained frame owner belong to the engine and
 layout/api. Apply seed shifts once at frame publication. See NEEDS.md.
 
-The full group check reaches a separate problem first. The replay
-returns one rejected entry and zero executed tests. Both errors are
-LSR0102, unknown identifiers LC_CAPTURES_SAMPLE and LC_CAPTURES_ROTATIONS.
-In ledger/oracle/inputs.py insert `captures/paths.lsrk` immediately
-before `captures/captures.lsrk` in imports. I added that source to the
-rejected scratch unit and all 504 cases passed on each K arm and Wasm.
-Keep the constants with captures. The connected build already reads
-its complete manifest and needs only the messages change below.
+Your imports of captures/paths.lsrk and shared/messages.lsrk resolve
+both earlier failures. I verified 538 isolated replay cases per K arm
+and built the connected library on native and Wasm. The root adapter
+includes all requested shared modules, including messages.
 
-On the merged tree ledger/oracle/provenance.py fails with
-`stale mutation sample: ledger_batch`. The same mismatch affects
-representative_rows and witness_context. The recorded compiler binary
-is from Linux. The shared imports, both root drivers and inventory of
-vendor files differ too. Scope the cache to the reachable dependencies,
-including the actual compiler binary, and report the earlier samples as
-historical. Do not relabel the current hashes as a new pass. Separately
-ledger/oracle/connected.py fails with `[LSR0102] unknown K function
-lc_message_box`. Include shared/messages.lsrk in that connected build.
-I tried the extra entry in scratch without changing your files. Both
-native and Wasm then built with 5,630 of 8,210 sites approved.
+At 2eb275736a ledger/oracle/provenance.py now reports
+`stale mutation sample: ledger_batch (inputs)`. All four snapshots
+also differ in shared_and_producers. The vendor scan includes two
+unrelated computed/vendor/layout/unit files, lib.lsrk and types.lsrk.
+The shared hash changes solely with the corrected 32-byte digest
+guard. Bind the vendor list to the modules actually consumed. Separate
+historical samples from current evidence, including the previous shape
+sample at lines 79 and 84. Preserve the platform check and use the
+current digest guard. Only sweep changed K or vectors as permitted
+by WORKAROUNDS.md. Keep stale hashes out of current results.
 
 ## All groups
 

@@ -36,8 +36,24 @@ def join(core, root):
     shared = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(shared)
     base += runpy.run_path(str(core/'oracle/base/wire_provider.py'))['source'](core, False)
-    for name in ('payload','registration','rebuild','argwire','capability','boundary','capwire','kind','versions','detached','records','shapes','values','fetch','effective','loan','slot','page_layout','columnkind','resourcewire','resourceinfo'):
+    for name in ('payload','registration','rebuild','argwire','capability','boundary','capwire','kind','versions','detached','records','shapes','values','fetch','effective','loan','slot','page_layout','columnkind','resourcewire','resourceinfo','factory','gdr_fields','gdr_codec','gdr_construct','gdr_core','rowread','markcache','gameterms'):
         base += shared.internal((core/'shared'/(name+'.lsrk')).resolve())
+    page = runpy.run_path(str(core/'oracle/base/pagehash_provider.py'))['source'](core)
+    # Base already includes the current Game Data hash primitives. Keep
+    # World's public plan entry exported for the integrated resource path.
+    page = page[page.index('// The caller lends zeroed storage'):].replace('pub fn ', 'fn ').replace('pub record ', 'record ')
+    plan = (core/'world/hash_plan.lsrk').read_text()
+    assert page.endswith(plan.replace('@export_abi\n','').replace('pub fn ','fn '))
+    page = page[:page.index('// Opaque registered resources.')]
+    for entry in ('gc_pages_create', 'gc_pages_write', 'gc_pages_drop'):
+        marker='fn '+entry+'('
+        assert '@export_abi\npub '+marker in (core/'pages/map.lsrk').read_text()
+        page=page.replace(marker,'@export_abi\npub '+marker)
+    base += page+plan
+    base += shared.internal((core/'shared/pagehash.lsrk').resolve())
+    capture = runpy.run_path(str(core/'oracle/base/capture_provider.py'))['source'](core)
+    base += capture.split('\n',1)[1].replace('pub record ', 'record ').replace('pub fn ', 'fn ')
+    base += shared.internal((core/'shared/capture.lsrk').resolve())
     reads = runpy.run_path(str(core/'oracle/base/recording_provider.py'))['source'](core)
     base += reads[reads.index('pub fn gc_read_before('):].replace('pub record ', 'record ').replace('pub fn ', 'fn ')
     base += shared.internal((core/'shared/recording.lsrk').resolve())
@@ -104,16 +120,15 @@ def fixtures(root):
     begin = wire.index('fn gd_number(')
     add = wire.index('@export_abi\npub fn gd_wire_add(')
     describe = wire.index('@export_abi\npub fn gd_describe(')
-    live = (core/'history/vendor/game/data/wire.lsrk').read_text()
-    start = live.index('fn gd_number(')
-    stop = live.index('@export_abi\npub fn gd_wire_add(')
-    end = live.index('@export_abi\npub fn gd_describe(')
-    assert live[start:stop] + live[end:] in prelude
+    history = runpy.run_path(str(core/'history/oracle/wire.py'))
+    history['verify']()
+    projection = runpy.run_path(str(core/'oracle/base/wire_provider.py'))['source'](core, False)
+    assert projection in prelude and wire[describe:].strip() in prelude
     private += wire[:begin] + wire[add:describe]
     private += ''.join((vendor/(name+'.lsrk')).read_text()+'\n' for name in ['fixed','slots','escape','view'])
     private += (pinned/'description.lsrk').read_text()
     return private + ''.join((root/'oracle'/name).read_text() for name in
-                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk','scalar_test.lsrk','makers_test.lsrk','declared_test.lsrk','windows_test.lsrk','retained_test.lsrk','catalog_test.lsrk','observations_test.lsrk','sections_test.lsrk'))
+                             ('private.lsrk','resource_test.lsrk','closed_test.lsrk','scalar_test.lsrk','makers_test.lsrk','declared_test.lsrk','windows_test.lsrk','paged_test.lsrk','retained_test.lsrk','catalog_test.lsrk','observations_test.lsrk','sections_test.lsrk','captured_test.lsrk'))
 
 
 def focus(text, subject, entries=None):

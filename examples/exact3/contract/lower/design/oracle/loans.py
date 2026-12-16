@@ -29,6 +29,12 @@ def main():
     suite=(root/'oracle/providers.lsrk').read_text()
     checked['providers']=exercise(provider,suite,pin)
     checked['providers']['imports']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(provider.glob('*.lsrk')) if p.name!='suite.lsrk'}
+    color=work/'color'
+    color.mkdir(exist_ok=True)
+    for name in ('scale_ops.lsrk','types.lsrk'):
+        shutil.copyfile(provider/name,color/name)
+    checked['color']=exercise(color,(root/'oracle/colors.lsrk').read_text(),pin)
+    checked['color']['imports']={n:hashlib.sha256((color/n).read_bytes()).hexdigest() for n in ('scale_ops.lsrk','types.lsrk')}
     checked['preview']=preview(work/'preview',pin)
     (work/'evidence.json').write_text(json.dumps(checked,indent=2)+'\n')
 

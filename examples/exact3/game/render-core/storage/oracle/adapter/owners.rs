@@ -1,22 +1,14 @@
 type ScopedOwner = (Scope, Owner);
-type Bucket = Vec<u32>;
 
+// Backing allocations only. K edits the digest directory, retained rows,
+// key bytes, claim counts and pending links.
 #[derive(Default)]
 struct Owners {
-    buckets: Index<Bucket>,
+    directory: Vec<u64>,
     book: k::RcStorageBook,
     rows: Vec<k::RcStorageClaim>,
-    // Opaque Rc payloads. K decides when both claims are gone.
-    keys: Vec<Option<ScopedOwner>>,
-}
-
-// A private probe result is consumed by one get, acquire or release.
-// No directory edit or callback may intervene before it is consumed.
-struct Location {
-    payload: Option<usize>,
-    bucket: u32,
-    row: usize,
-    found: bool,
+    names: Vec<k::RcStorageKey>,
+    bytes: Vec<Vec<u8>>,
 }
 
 fn owner_columns(key: &ScopedOwner) -> (u64, u32, u32, u32, &[u8]) {
@@ -26,90 +18,108 @@ fn owner_columns(key: &ScopedOwner) -> (u64, u32, u32, u32, &[u8]) {
         Owner::Instance { scope: (a, b), key } => (view, 1, *a, *b, key.as_ref()),
     }
 }
+
 impl Owners {
-    fn locate(&self, key: &ScopedOwner) -> Location {
-        let (v, t, a, b, s) = owner_columns(key);
-        let bucket = k::rc_owner_bucket(v, t, a, b, s).unwrap();
-        let payload = self.buckets.locate(bucket);
-        let rows = payload.map_or(&[][..], |at| {
-            self.buckets.values[at].as_ref().unwrap().as_slice()
-        });
-        let n = u32::try_from(rows.len()).unwrap();
-        let mut step = k::rc_owner_probe(n, 0, 2).unwrap();
-        while step >> 32 == 0 {
-            let (vv, tt, aa, bb, ss) = owner_columns(
-                self.keys[rows[step as usize] as usize - 1]
-                    .as_ref()
-                    .unwrap(),
-            );
-            let cmp = k::rc_order_cmp(v, t, a, b, s, 0, vv, tt, aa, bb, ss, 0).unwrap();
-            step = k::rc_owner_probe(n, step as u32, cmp).unwrap();
+    fn locate(&self, key: &ScopedOwner) -> (u32, u32, u32) {
+        let (view, kind, a, b, bytes) = owner_columns(key);
+        let digest = k::rc_owner_bucket(view, kind, a, b, bytes).unwrap();
+        let mut at = k::rc_storage_find(&self.directory, digest).unwrap();
+        loop {
+            let id = k::rc_storage_candidate(&self.directory, digest, at).unwrap();
+            if id == 0 {
+                return (digest, at, 0);
+            }
+            let index = id as usize - 1;
+            let name = &self.names[index];
+            let cmp = k::rc_storage_compare(
+                name,
+                &self.bytes[index],
+                name.view,
+                view,
+                0,
+                kind,
+                a,
+                b,
+                bytes,
+                0,
+            )
+            .unwrap();
+            assert_ne!(cmp, 2);
+            if cmp == 0 {
+                return (digest, at, id);
+            }
+            at += 1;
         }
-        assert_ne!(step, u64::MAX);
-        Location {
-            payload,
-            bucket,
-            row: step as u32 as usize,
-            found: step >> 32 == 1,
-        }
-    }
-    fn id(&self, pos: &Location) -> u32 {
-        self.buckets.values[pos.payload.unwrap()].as_ref().unwrap()[pos.row]
     }
 
-    fn bind(&mut self, pos: Location, key: &ScopedOwner, slot: u32) {
+    fn bind(&mut self, digest: u32, at: u32, key: &ScopedOwner, slot: u32) {
         if self.book.free == 0 {
             self.rows.push(Default::default());
-            self.keys.push(None);
+            self.names.push(Default::default());
+            self.bytes.push(Vec::new());
         }
-        let id = k::rc_owner_bind(&mut self.book, &mut self.rows, slot).unwrap();
+        self.directory.push(0);
+        let id = k::rc_storage_bind(
+            &mut self.book,
+            &mut self.rows,
+            &mut self.directory,
+            digest,
+            at,
+            slot,
+        )
+        .unwrap();
         assert_ne!(id, 0);
-        self.keys[id as usize - 1] = Some(key.clone());
-        let bucket = if let Some(at) = pos.payload {
-            self.buckets.values[at].as_mut().unwrap()
-        } else {
-            self.buckets.set(pos.bucket, Vec::new());
-            self.buckets.get_mut(pos.bucket).unwrap()
-        };
-        bucket.push(0);
-        let n = k::rc_owner_links(bucket, pos.row as u32, id, true).unwrap();
-        assert_eq!(n as usize, bucket.len());
+        let (v, t, a, b, s) = owner_columns(key);
+        let dst = &mut self.bytes[id as usize - 1];
+        dst.resize(s.len(), 0);
+        assert!(k::rc_storage_keep(&mut self.names, id - 1, dst, v, t, a, b, s).unwrap());
     }
-
-    fn release(&mut self, pos: Location) -> Option<u32> {
-        let id = self.id(&pos);
-        let r = self.rows[id as usize - 1];
-        let result = k::rc_pose_use(r.slot, r.users, false).unwrap();
-        let action = k::rc_owner_retire(&mut self.book, &mut self.rows, id, result).unwrap();
-        assert_ne!(action, 0);
-        if result >> 32 != 0 {
-            return None;
-        }
-        let bucket = self.buckets.values[pos.payload.unwrap()].as_mut().unwrap();
-        let step = k::rc_owner_forget(bucket.len() as u32, pos.row as u32).unwrap();
-        let n = k::rc_owner_links(bucket, pos.row as u32, id, false).unwrap();
-        assert_eq!(n, step as u32);
-        bucket.truncate(n as usize);
-        if step >> 32 == 1 {
-            self.buckets.erase(pos.bucket);
-        }
+    fn forget(&mut self, id: u32) {
+        assert!(k::rc_storage_drop(&mut self.names, id - 1).unwrap());
+        self.bytes[id as usize - 1] = Vec::new();
+    }
+    fn change(&mut self, at: u32, id: u32, acquire: bool) -> u64 {
+        let action = k::rc_storage_use(
+            &mut self.book,
+            &mut self.rows,
+            &mut self.directory,
+            at,
+            id,
+            acquire,
+        )
+        .unwrap();
+        assert_ne!(action, u64::MAX);
         if action >> 32 != 0 {
-            self.keys[id as usize - 1] = None;
+            self.directory.pop();
         }
-        Some(r.slot)
+        if action >> 32 == 2 {
+            self.forget(id);
+        }
+        action
     }
-
     fn taken(&mut self) -> Vec<ScopedOwner> {
         let mut output = Vec::with_capacity(self.book.pending as usize);
         while self.book.pending != 0 {
             let action = k::rc_owner_drain(&mut self.book, &mut self.rows).unwrap();
             assert_ne!(action, 0);
-            let key = &mut self.keys[action as u32 as usize - 1];
-            output.push(if action >> 32 != 0 {
-                key.take().unwrap()
-            } else {
-                key.as_ref().unwrap().clone()
-            });
+            let id = action as u32;
+            let i = id as usize - 1;
+            let n = self.names[i];
+            let owner = match n.tag {
+                1 => Owner::Entity(exact_game_core::Entity {
+                    index: n.first,
+                    generation: n.second,
+                }),
+                2 => Owner::Instance {
+                    scope: (n.first, n.second),
+                    key: self.bytes[i].as_slice().into(),
+                },
+                _ => unreachable!(),
+            };
+            output.push((ScopeKey::unpack(n.view).0, owner));
+            if action >> 32 != 0 {
+                self.forget(id);
+            }
         }
         output
     }

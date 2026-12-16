@@ -1,0 +1,32 @@
+RUST_TEST_THREADS=2 sandbox-exec -p '(version 1)(allow default)(deny network*)' $CARGO_TARGET_DIR/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3
+exit 101
+
+running 10 tests
+test an_inert_key_or_holder_does_not_count_as_a_declaration ... ok
+test repaired_scalar_visit_handlers_match_the_copied_runner ... ok
+test seeded_an_empty_publication_names_its_case ... ok
+test seeded_matrix_coverage_refuses_a_missing_pair_and_repeated_publication ... ok
+test seeded_matrix_refuses_a_missing_half_and_internal_seam_failure ... ok
+test seeded_short_repeat_after_an_apostrophe_in_a_comment_is_refused ... ok
+test seeded_short_repeat_after_the_url_encoder_is_refused ... ok
+test seeded_short_repeat_in_a_deferred_view_is_refused ... ok
+test seeded_short_repeat_in_a_holder_document_is_refused ... ok
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+test every_mechanism_and_pair_publishes ... FAILED
+
+failures:
+
+---- every_mechanism_and_pair_publishes stdout ----
+MATRIX mechanisms=73 pairs=2628 accepted=2693/2701 documents=6484 wall_ms=102077
+
+thread 'every_mechanism_and_pair_publishes' (thread) panicked at web/tests/mechanism_matrix.rs:208:5:
+assertion `left == right` failed: head+design-mode: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Style(BadColor { style: TextColor })", range: Some(Range { file: "app/app.contract", start: 205, end: 210, line: 10, column: 20 }), lost: Some("No site is published."), expected: None, actual: Some("style `color` (binding:7)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 2700
+ right: 2701
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_mechanism_and_pair_publishes
+
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 102.10s

@@ -1,0 +1,36 @@
+pub fn test_gv_present_registry_capacity() -> bool:
+	var s: FixedArray[u64,14]=fixed_new()
+	if gv_present_registry(edit q: s.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,24]=fixed_new()
+	q[3]=2
+	if gv_present_registry(edit q: q.as_mut_slice())!=3: return false
+	q[3]=0
+	q[1]=1
+	if gv_present_registry(edit q: q.as_mut_slice())!=4: return false
+	q[2]=1
+	q[13]=3
+	if gv_present_registry(edit q: q.as_mut_slice())!=4: return false
+	q[13]=2
+	q[5]=4294967296
+	if gv_present_registry(edit q: q.as_mut_slice())!=4: return false
+	q[5]=8
+	q[6]=18446744073709551615
+	if gv_present_registry(edit q: q.as_mut_slice())!=0: return false
+	q[5]=9
+	if gv_present_registry(edit q: q.as_mut_slice())!=3: return false
+	q[0]=3
+	if gv_present_registry(edit q: q.as_mut_slice())!=2: return false
+	q[5]=8
+	q[6]=0
+	if gv_present_registry(edit q: q.as_mut_slice())!=4: return false
+	q[0]=5
+	if gv_present_registry(edit q: q.as_mut_slice())!=4: return false
+	return q[3]==1 and q[16]==18446744073709551615
+
+pub fn test_gv_present_registry_no_slots() -> bool:
+	var q: FixedArray[u64,15]=fixed_new()
+	q[0]=2
+	q[14]=1
+	if gv_present_registry(edit q: q.as_mut_slice())!=0 or q[14]!=0: return false
+	q[0]=0
+	return gv_present_registry(edit q: q.as_mut_slice())==3

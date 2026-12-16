@@ -1,0 +1,10 @@
+// The missing-parent seed runs only create_dir. Its body must be
+// supplied by the original test if that test is to exercise this K.
+fn prebuilt_workspace_probe(parent: bool, create: fn(bool) -> bool) -> bool:
+	return create(parent)
+
+fn prebuilt_create(parent: bool) -> bool:
+	return parent
+
+pub fn prebuilt_workspace_seed(parent: bool) -> bool:
+	return prebuilt_workspace_probe(parent:,create: prebuilt_create)

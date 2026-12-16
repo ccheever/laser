@@ -1,0 +1,5 @@
+file	line	was	became	reason
+close.lsrk	17	<	<=	base_padded writes at least one decimal digit even for zero. Its only failure is -1. No input returns offset zero.
+engine.lsrk	86	n>as_u64(dst.len)	false	A failed count leaves the cursor past the end. Without a commit the final check rejects it. With a commit the next put advances two bytes without writing and line 89 rejects it.
+engine.lsrk	89	>	>=	At equality the commit starts at the end of storage. Every commit emits a nonempty label and still needs the closing parenthesis. Either version returns -1 without publishing a label.
+engine.lsrk	91	end==0xffffffff	false	The failed commit cursor widens to 4294967295. Adding the closing parenthesis gives 4294967296 in u64, larger than every u32 slice length. The put writes nothing and the final check returns -1.

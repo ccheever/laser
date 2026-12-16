@@ -21,6 +21,7 @@ printf 'Outputs in %s\n' "$S"
 export TMPDIR="$S/" PYTHONDONTWRITEBYTECODE=1
 if [[ $# == 0 ]]; then
     python3 oracle/check.py
-    exec python3 oracle/adapter/substitutions.py
+    python3 oracle/adapter/substitutions.py
+    exec python3 oracle/sweeps.py
 fi
 exec python3 oracle/check.py "$@"

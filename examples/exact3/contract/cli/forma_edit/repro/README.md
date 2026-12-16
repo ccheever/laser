@@ -1,29 +1,30 @@
-# Missing provider checks
+# Dependency probes
 
-Run `python3 -B repro/providers.py` from this group with the lane environment.
-It runs the syntax group's own join in scratch, stages the shared schema
-and the available files from driver and forma_params, then verifies
-five small consumers with Lean. Each imports a public name from the
-provider's interface and declares a sample argument. This tests symbol
-availability without guessing a future ABI. A consumer that still cannot
-import its symbol should report LSR0203. See [providers.json](providers.json)
-for the source inventory, pin and observed diagnostics.
+Run `python3 -B repro/providers.py` here with the compiler and scratch
+environment set. [providers.json](providers.json) records the observed
+signatures, diagnostic text, source inventory and compiler pin.
 
-| Consumer | Missing result | First affected caller |
+The probe runs the syntax owner's production join. If the join fails,
+it records that error and inventories matching declarations directly.
+It never imports a previous build from the scratch directory. The CLI
+probes use the driver's own staging code, sibling modules and import
+order, with the available forma_params declarations.
+
+| Probe | Result at this revision | Remaining work |
 |---|---|---|
-| graph.lsrk | App, package and source roots | forma_contract.rs, owned |
-| session.lsrk | Compilation of overlays against the complete app | forma_contract.rs, plan |
-| params.lsrk | App parameter index, files and packages | forma_ops.rs, params |
-| parse.lsrk | Contract file, attributes, components and spans or syntax error | forma_param_lines.rs, add and remove. Also forma_rows.rs, splice and style_row, and forma_history.rs, read |
-| format.lsrk | Canonical Contract source or format error | forma_contract.rs, edit and state_edit |
+| rows.lsrk | The request helper asks for the 102 judgements, and then for the prior design if a row failed | Evaluate the actual rows under a checked design and its prior version |
+| graph.lsrk | cli_source_graph missing | Load app sources, packages and roots |
+| params.lsrk | cli_params_of missing | Load the complete app parameter index and design payloads |
+| session.lsrk | cli_compile_path_all imports and returns a CliCompileCall | Supply the producers that complete the request with a checked plan or diagnostics |
+| parse.lsrk | Syntax join fails on cs_norm_row7, no cs_parse declaration found | Return component, style, attribute and expression spans or the original parse error |
+| format.lsrk | Same failed join, cs_format() returns a request code | Complete the parser and formatter requests with the canonical source or error |
 
-The session group now publishes a call request for compile_path_all. The
-session probe checks for the driver that must answer that request. The
-lead graph and AppParams records hold references, while graph discovery
-and the loaded declaration and design payloads still require providers.
+The combined adapter uses the separate Forma design grammar. Success
+there does not establish a complete Contract source parser.
 
-The Forma design grammar and the Contract component grammar are distinct.
-The vendored Forma parser supplies designs. The syntax cursor and assembly
-operations do not provide the complete Contract file needed at these sites.
-The compiler correctly rejects the imports. The failing files stay outside
-sources.txt and the production replay.
+
+The row probe extracts the published cl_rows_request body and CL_NONE
+from the staged lowerer. It exercises the empty, passing and failing
+after arrays on the three native test arms. The adjacent cl_rows_check
+accepts the after and before verdicts and orders failures. The Rust
+budget fixture starts earlier, with a design and 102 unevaluated rows.

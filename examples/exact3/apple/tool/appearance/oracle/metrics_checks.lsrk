@@ -1,0 +1,17 @@
+@export_abi
+pub fn test_at_appearance_parity_order() -> bool:
+	for i in 0..<32:
+		var matched: u32=1999
+		if (i&1)!=0: matched=2000
+		let mismatched=(i>>1)&1
+		let callback_ok=(i&4)==0
+		let empty_ok=(i&8)==0
+		let edges_ok=(i&16)==0
+		var code: u32=0
+		if not edges_ok: code=5
+		if not empty_ok: code=4
+		if not callback_ok: code=5
+		if matched==1999: code=3
+		if mismatched==1: code=2
+		if at_appearance_parity(matched:, mismatched:, callback_ok:, empty_ok:, edges_ok:)!=code: return false
+	return true

@@ -1,0 +1,42 @@
+9132282df7da2b9720062c87590f39d7751013d2d90e0bdc8f4cdce2860f1068
+file	line	class	was	became	result	seconds	source
+borrow.lsrk	10	1	tag>=3 and tag<=6	true	refused	3	if tag>=3 and tag<=6:
+borrow.lsrk	10	1	and	or	refused	4	if tag>=3 and tag<=6:
+borrow.lsrk	10	1	tag>=3 and tag<=6	false	refused	3	if tag>=3 and tag<=6:
+borrow.lsrk	13	1	tag==25 and region<5 and edge<4	false	refused	4	else if tag==25 and region<5 and edge<4:
+borrow.lsrk	13	1	<	<=	SURVIVED	3	else if tag==25 and region<5 and edge<4:
+borrow.lsrk	13	1	and	or	refused	4	else if tag==25 and region<5 and edge<4:
+borrow.lsrk	13	1	<	<=	SURVIVED	4	else if tag==25 and region<5 and edge<4:
+borrow.lsrk	13	1	and	or	refused	3	else if tag==25 and region<5 and edge<4:
+borrow.lsrk	13	1	==	!=	refused	4	else if tag==25 and region<5 and edge<4:
+borrow.lsrk	33	1	or	and	SURVIVED	4	if n==0 or n>as_u64(storage.len): return 0
+borrow.lsrk	33	1	==	!=	refused	3	if n==0 or n>as_u64(storage.len): return 0
+borrow.lsrk	35	1	==	!=	refused	3	if span.key==0: return 0
+borrow.lsrk	35	1	span.key==0	true	refused	5	if span.key==0: return 0
+borrow.lsrk	35	1	span.key==0	false	SURVIVED	4	if span.key==0: return 0
+borrow.lsrk	37	1	mode==0	true	refused	4	if mode==0: return 2+(ks_comparison_inputs(pairs)&1)
+borrow.lsrk	37	1	mode==0	false	refused	3	if mode==0: return 2+(ks_comparison_inputs(pairs)&1)
+borrow.lsrk	37	1	==	!=	refused	5	if mode==0: return 2+(ks_comparison_inputs(pairs)&1)
+borrow.lsrk	38	1	<	<=	refused	3	if ctx.len<5 or work.len<tree.len or stack.len<tree.len/2: return 0
+borrow.lsrk	38	1	<	<=	refused	3	if ctx.len<5 or work.len<tree.len or stack.len<tree.len/2: return 0
+borrow.lsrk	38	1	ctx.len<5 or work.len<tree.len or stack.len<tree.len/2	false	refused	3	if ctx.len<5 or work.len<tree.len or stack.len<tree.len/2: return 0
+borrow.lsrk	38	1	or	and	SURVIVED	3	if ctx.len<5 or work.len<tree.len or stack.len<tree.len/2: return 0
+borrow.lsrk	38	1	<	<=	refused	3	if ctx.len<5 or work.len<tree.len or stack.len<tree.len/2: return 0
+borrow.lsrk	43	1	not ks_dimension_set(edit data: slots.as_mut_slice(),at: 0,v: d)	false	refused	4	if not ks_dimension_set(edit data: slots.as_mut_slice(),at: 0,v: d): return 0
+borrow.lsrk	43	1	not ks_dimension_set(edit data: slots.as_mut_slice(),at: 0,v: d)	true	refused	4	if not ks_dimension_set(edit data: slots.as_mut_slice(),at: 0,v: d): return 0
+borrow.lsrk	43	1	not	(removed)	refused	3	if not ks_dimension_set(edit data: slots.as_mut_slice(),at: 0,v: d): return 0
+borrow.lsrk	45	1	mode==1	true	refused	3	if mode==1:
+borrow.lsrk	47	1	==	!=	refused	3	if status==1: return 1
+borrow.lsrk	47	1	status==1	true	refused	4	if status==1: return 1
+borrow.lsrk	47	1	status==1	false	refused	3	if status==1: return 1
+borrow.lsrk	49	1	and	or	refused	3	if mode==2 and ks_calc_execute(tree: pairs,ctx:,fields:,edit projection: work,edit stack:): return 1
+borrow.lsrk	49	1	mode==2 and ks_calc_execute(tree: pairs,ctx:,fields:,edit projection: work,edit stack:)	false	refused	4	if mode==2 and ks_calc_execute(tree: pairs,ctx:,fields:,edit projection: work,edit stack:): return 1
+borrow.lsrk	49	1	mode==2 and ks_calc_execute(tree: pairs,ctx:,fields:,edit projection: work,edit stack:)	true	refused	4	if mode==2 and ks_calc_execute(tree: pairs,ctx:,fields:,edit projection: work,edit stack:): return 1
+borrow.lsrk	49	1	==	!=	refused	3	if mode==2 and ks_calc_execute(tree: pairs,ctx:,fields:,edit projection: work,edit stack:): return 1
+borrow.lsrk	56	1	<	<=	refused	4	if slots.len>=768 and id<256:
+borrow.lsrk	56	1	slots.len>=768 and id<256	false	refused	4	if slots.len>=768 and id<256:
+borrow.lsrk	56	1	>=	>	refused	3	if slots.len>=768 and id<256:
+borrow.lsrk	56	1	and	or	refused	4	if slots.len>=768 and id<256:
+borrow.lsrk	56	1	slots.len>=768 and id<256	true	refused	4	if slots.len>=768 and id<256:
+borrow.lsrk	57	1	ks_style_value_store(edit data: slots,at: id,value:)	true	refused	3	if ks_style_value_store(edit data: slots,at: id,value:):
+borrow.lsrk	57	1	ks_style_value_store(edit data: slots,at: id,value:)	false	refused	4	if ks_style_value_store(edit data: slots,at: id,value:):

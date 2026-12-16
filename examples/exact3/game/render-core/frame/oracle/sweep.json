@@ -1,0 +1,26 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "inputs": {
+    "draw.lsrk": "cc50a9eb24850f6a2530a10dbe51a73f700be29a14de7c706703e68b4280df15",
+    "plan.lsrk": "1f0525f4d4344969843c70eac16839b2ebf092c9b5fbc0b165adea6729593f76",
+    "present.lsrk": "b1a619ecd55041649f51d5aeeeef2aa0cf13106ed13ac217a1e369ad9bb235a0",
+    "report.lsrk": "24c7f3d69da14e73a9237e347178583d1974a7884d9f03bace431e7dfff44ac8",
+    "placed.lsrk": "2fba59e47f4c66ba56ebd5afb5c36099f18efb3f9b4595fc05ceb72fa39b1821",
+    "targets.lsrk": "435cd3d188e49f4ad14e8cab1e3159df5702f2c5f14aa720aa45ee4f3e188be3",
+    "count.lsrk": "39ad372df54348fb36c7d721bcb6cc725e2ddf9086e9c17c445622ee818c04c7",
+    "admission.lsrk": "db20e5f330b6bb9aefb3dc811a6ef488f9424a8760417f22a14001523ac83d61",
+    "globals.lsrk": "76abc7171ebf2891075da13da09e0fe1552e29256a4a4174ec37ca5ababe80bc",
+    "sources.order": "3f2ffb5f886680084516031de5d22ad1a84e30f27d5339c221295ef7221d40e2",
+    "../types.lsrk": "aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8",
+    "../oracle/schedule/wasm.js": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690",
+    "../oracle/group.py": "0fb1fa4c7e1ec967ca79b4c3365b30b63bb535c53cb13bbff8d330c688497596",
+    "../oracle/test_report.py": "db9796e2964995770006e1bb915a91125ba6b48ae29e30cf19f4693bdcd7bf14",
+    "oracle/mutant.py": "85855399407a6cf7bd5c1f73ec62a90353ba74c9a8d80e576d4cbf4a57e3b449",
+    "oracle/replay.lsrk": "0fc5976b723a16d956435528c7a012229c9b1ef5c7dcc392114a802f03db5d7a",
+    "oracle/reference.rs": "facc1712e777216c26c06c6848e5242240b67c719fde51b39c7b70d1728c4e77",
+    "oracle/original.py": "888bff4762905707834e15a1caf7790fa6e4026f1293e70837796d3dcd4155a4",
+    "oracle/vectors.txt": "608736450db231fca2e8ec63610b02cb65f23eb6d0a45b0e87b15a6fcb03cbd5",
+    "oracle/sweep.py": "e792fd6f749628864cbce1d546de2707b9f9c276ae141f5b6d4e21d727ebba74"
+  },
+  "results": "360905651840366ddc05d631287f5ccb925ba2b40303b87737817b2e4d7b105e"
+}

@@ -1,0 +1,16 @@
+mean_khz,100000 calls per batch,ns
+first,rust,k,rust_control
+rust,442750,481417,230542
+k,233041,455917,235209
+rust,234792,477541,234709
+k,235500,477625,235167
+rust,234958,477500,235167
+k,235250,477500,235125
+rust,235334,490584,233250
+k,223417,472916,223459
+rust,223417,473334,223459
+k,224041,473459,224417
+rust,224000,472500,223834
+input payload bytes 64 per side, K header and result 16, no heap growth in either batch
+rust,peak process RSS bytes,1589248
+k,peak process RSS bytes,1589248

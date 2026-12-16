@@ -1,7 +1,7 @@
 from "rows.lsrk" import GmDeviceThread
 from "shared.lsrk" import GmPresented
 from "gm_callbacks.lsrk" import GmSignal
-from "gm_surface_actions.lsrk" import GmSurfacesReservations, gm_surfaces_reservation, gm_surfaces_wrong_device, GmSurfacesWindow, gm_surfaces_install, gm_surfaces_remove_view, gm_surfaces_window_error, gm_surfaces_conversion, GmSurfacesSettings, gm_surfaces_settings, gm_surfaces_batch, gm_surfaces_register, gm_surfaces_record, gm_surfaces_mismatch, gm_surfaces_rollback
+from "gm_surface_actions.lsrk" import gm_surfaces_claim_error, GmSurfacesReservations, gm_surfaces_reservation, gm_surfaces_wrong_device, GmSurfacesWindow, gm_surfaces_install, gm_surfaces_remove_view, gm_surfaces_window_error, gm_surfaces_conversion, GmSurfacesSettings, gm_surfaces_settings, gm_surfaces_batch, gm_surfaces_register, gm_surfaces_record, gm_surfaces_mismatch, gm_surfaces_rollback
 
 pub fn test_gm_surfaces_payloads() -> bool:
 	facets fuel
@@ -146,3 +146,14 @@ pub fn test_gm_surfaces_adapter_text() -> bool:
 	if gm_surfaces_wrong_device(words: words.as_slice(),edit dst: dst.as_mut_slice().take_mut(0))!=expected.len: return false
 	if gm_surfaces_wrong_device(words: words.as_slice(),edit dst: dst.as_mut_slice())!=expected.len: return false
 	return dst.as_slice().eq_at(0,expected)
+
+pub fn test_gm_surfaces_claim_error() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,80]=fixed_new()
+	let busy=b"frame thread already owns a device; fix: detach and drop it first"
+	let main=b"host device needs a frame thread; fix: make it off main"
+	if gm_surfaces_claim_error(code: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if gm_surfaces_claim_error(code: 1,edit dst: dst.as_mut_slice().take_mut(0))!=busy.len: return false
+	if gm_surfaces_claim_error(code: 1,edit dst: dst.as_mut_slice())!=busy.len or not dst.as_slice().eq_at(0,busy): return false
+	if gm_surfaces_claim_error(code: 2,edit dst: dst.as_mut_slice())!=main.len or not dst.as_slice().eq_at(0,main): return false
+	return gm_surfaces_claim_error(code: 3,edit dst: dst.as_mut_slice())==0

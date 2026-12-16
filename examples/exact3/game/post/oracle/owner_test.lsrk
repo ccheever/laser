@@ -1,0 +1,56 @@
+pub fn test_gp_store() -> bool:
+	var s: GpStore=GpStore()
+	var data: FixedArray[u8,272]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	if s.declare(id: 99,time: true,depth: true,coverage: true,multi: true)!=0: return false
+	if s.mode(lit: true)!=7 or s.lookup(id: 99)!=1: return false
+	if s.begin(view: 5,tick: 1)!=1: return false
+	if not s.put(view: 5,ordinal: 8,entry: 0,handle: 7,invalidate: true,src: data.as_slice()): return false
+	if not s.put(view: 5,ordinal: 2,entry: 0,handle: 3,invalidate: true,src: data.as_slice()): return false
+	if s.count(view: 5)!=2 or s.count(view: 4)!=0 or s.count(view: 6)!=0: return false
+	if s.ordered(view: 5,index: 0)!=4 or s.ordered(view: 5,index: 1)!=8: return false
+	if not s.publish(view: 5,index: 1,edit bytes: data.as_mut_slice(),edit ids: ids.as_mut_slice()): return false
+	if data[260]!=0 or data[264]!=1 or ids[1]!=7: return false
+	for i in 0..<260: data[i]=as_u8(i)
+	data[264]=0
+	if s.change(view: 5,ordinal: 8,entry: 0,kept: true,edit bytes: data.as_mut_slice())!=8: return false
+	if data[264]!=1 or not s.moving(view: 5): return false
+	if s.settle(view: 5,cursor: 0,edit bytes: data.as_mut_slice(),edit handle: ids.as_mut_slice())!=2: return false
+	for i in 0..<128:
+		if data[i]!=as_u8(i+128) or data[i]!=data[i+128]: return false
+	if s.moving(view: 5) or not s.forget(view: 5): return false
+	if not s.drain(view: 5,edit ids: ids.as_mut_slice()) or ids[1]!=3: return false
+	if s.erase(view: 5,ordinal: 8,entry: 0,invalidate: true)!=8: return false
+	return s.finish(view: 5)
+
+pub fn test_gp_views() -> bool:
+	var s: GpStore=GpStore()
+	var data: FixedArray[u8,272]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	if s.contains(view: 9) or s.linear(view: 9) or s.finish(view: 9): return false
+	if s.schedule(view: 9,count: 0,width: 0,height: 0,reversed: false,skipped: false,hud: false): return false
+	if s.begin(view: 9,tick: 0)!=0 or not s.dirty(view: 9): return false
+	if s.finish(view: 9) or s.linear(view: 9): return false
+	if not s.schedule(view: 9,count: 0,width: 0,height: 0,reversed: false,skipped: false,hud: false): return false
+	if s.begin(view: 9,tick: 1)!=1 or s.dirty(view: 9): return false
+	if s.put(view: 9,ordinal: 0,entry: 0,handle: 0,invalidate: true,src: data.as_slice()): return false
+	if s.declare(id: 1,time: true,depth: true,coverage: false,multi: false)!=0: return false
+	if not s.put(view: 9,ordinal: 0,entry: 0,handle: 0,invalidate: true,src: data.as_slice()): return false
+	if s.ordered(view: 9,index: 1)!=0 or s.change(view: 9,ordinal: 1,entry: 0,kept: false,edit bytes: data.as_mut_slice())!=0: return false
+	if s.publish(view: 9,index: 1,edit bytes: data.as_mut_slice(),edit ids: ids.as_mut_slice()): return false
+	if s.publish(view: 9,index: 0,edit bytes: data.as_mut_slice(),edit ids: ids.as_mut_slice().take_mut(1)): return false
+	if s.automatic(view: 9,entry: 0)!=0 or not s.until(view: 9,dropped: false): return false
+	if not s.schedule(view: 9,count: 1,width: 4,height: 4,reversed: false,skipped: false,hud: true): return false
+	if s.schedule(view: 9,count: 1,width: 4,height: 4,reversed: false,skipped: false,hud: true): return false
+	if not s.schedule(view: 9,count: 1,width: 4,height: 4,reversed: false,skipped: false,hud: false): return false
+	if s.erase(view: 9,ordinal: 0,entry: 0,invalidate: true)!=1: return false
+	if not s.dirty(view: 9): return false
+	if not s.schedule(view: 9,count: 1,width: 4,height: 4,reversed: false,skipped: false,hud: false): return false
+	if not s.scene(view: 7,linear: true) or s.automatic(view: 7,entry: 0)!=1: return false
+	if not s.put(view: 7,ordinal: 4294967295,entry: 0,handle: 5,invalidate: true,src: data.as_slice()): return false
+	if not s.forget(view: 9) or not s.finish(view: 9): return false
+	if not s.set_scale(view: 1,percent: 50) or not s.set_scale(view: 2,percent: 100): return false
+	if s.scale_pass(view: 1,width: 32,height: 32,skip: false,hud: false,edit size: ids.as_mut_slice())!=2 or ids[0]!=16: return false
+	if s.scale_pass(view: 1,width: 32,height: 32,skip: false,hud: false,edit size: ids.as_mut_slice())!=0: return false
+	if s.scale_pass(view: 2,width: 32,height: 32,skip: false,hud: false,edit size: ids.as_mut_slice())!=1: return false
+	return s.forget_scale(view: 2)

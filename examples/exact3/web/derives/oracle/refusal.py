@@ -11,13 +11,13 @@ import os
 # Line numbers are local to each file. A missing operation in a mutated
 # copy removes the injection point, never the corresponding assertion.
 SITES = {
-    'inputs': [77,91],
+    'inputs': [77,91,172],
     'selection': [133],
     'visit': [94,153],
     'graph': [33,40,41,42,43,62,73,97,113,139,159,174,210,228,229,243,244,
               255,259,268,271,278,281,305,308,310],
 }
-PROPAGATE = re.compile(r'\b(web_derives_(?:edge|value|join|close|writes|leaf_reads|seeds|sinks)|web_visit_writes)\(')
+PROPAGATE = re.compile(r'\b(web_derives_(?:edge|value|join|close|writes|inputs|sorted|leaf_reads|seeds|sinks)|web_visit_writes)\(')
 SITE = re.compile(r'\b(?:[a-z]+\.push|web_derives_edge)\(')
 
 

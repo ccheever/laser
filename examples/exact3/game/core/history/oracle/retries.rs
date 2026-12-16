@@ -16,6 +16,7 @@ pub fn record_retries() {
         PANIC_IN.set("view");
         assert_eq!(panics(|| { sim.view(&mut view, &settings); }).unwrap(), "a view panics");
         PANIC_IN.set("");
+        let held_x = view.camera().unwrap().0.pose.translation.x.to_bits();
         let held = *view.camera().unwrap().0 == camera;
         VIEW_LOOKS.set(&["steady", "touchy"]);
         PANIC_ON_COMPARE.set(true);
@@ -34,7 +35,8 @@ pub fn record_retries() {
         for entity in &entities {
             shown = shown * 31 + u64::from(sim.looks().get::<Shown>(*entity).unwrap().0);
         }
-        println!("retry {ticks} {} {delta} {shown} {held} {changed} {armed} {reset} {empty} {}",
+        let final_x = view.camera().unwrap().0.pose.translation.x.to_bits();
+        println!("retry {ticks} {} {delta} {shown} {held} {changed} {armed} {reset} {empty} {} {held_x} {final_x}",
                  report.scopes_rerun, sim.tick().0);
     }
 }

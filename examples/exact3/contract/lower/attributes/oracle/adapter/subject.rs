@@ -2,12 +2,12 @@
         None=>(0,""),
         Some(o)=>(1+u32::from(o.is_mutation),o.name.as_str())
     };
-    let (reference,index,inner)=match outcome.and_then(|o|scope.lookup(&o.name)){
-        Some((Ref::Mutation(i),ty))=>(2,i as usize,match ty{Ty::Option(t)=>Some(&**t),_=>None}),
-        Some((Ref::Resource(i),_))=>(1,i as usize,None),
-        _=>(0,0,None)
+    let resolved=outcome.and_then(|o|crate::attribute_scope::resolve(scope,Some(&o.name),None));
+    let (reference,index,inner)=match resolved{
+        Some(r)=>(r.kind,r.index as usize,r.inner),
+        None=>(u32::MAX,0,None)
     };
-    let infer=||contract_types::infer(subject,scope,&l.types.shapes).map_err(|e|LowerError{id:e.id,message:e.message,span:e.span});
+    let infer=||crate::attribute_scope::infer(subject,scope,&l.types.shapes).map_err(|e|LowerError{id:e.id,message:e.message,span:e.span});
     let inferred=if outcome.is_none(){Some(infer()?)}else{None};
     let (kind,display)=match &inferred{
         Some(Ty::TaggedEnum(_))=>(1,String::new()),

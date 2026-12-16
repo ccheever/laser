@@ -59,7 +59,7 @@ def exercise(work,ws,run,section,src):
                for f in ("record.rs","state/between.rs","state/replies.rs","state/layout.rs")}
     try:
         methods=substitutions(ws)
-        src.write_text(src.read_text()+"\n"+Path("oracle/adapter/probe.rs").read_text())
+        src.write_text(src.read_text()+"\n"+Path("oracle/short.rs").read_text()+"\n"+Path("oracle/adapter/probe.rs").read_text())
         build=run("cargo","test","--offline","--locked","-p","exact-session","--lib","--no-run",
                   cwd=ws,log="original-build.log")
     finally:

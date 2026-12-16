@@ -1,0 +1,120 @@
+owner RcSyncSession:
+	seats: Arena[RcSeatSlot]=arena_new(0)
+	hooks: RcPassHooks=RcPassHooks(post: 0,layers: 0)
+	entities: Arena[RcSyncPose]=arena_new(0)
+	instances: Arena[RcSyncPose]=arena_new(0)
+	counts: RcSyncCounts=RcSyncCounts(total: 0,free: 0)
+	users: Arena[RcSyncUser]=arena_new(0)
+	pool: GcPayloadPool=GcPayloadPool(used: 0,limit: 4294967295)
+	cells: Arena[GcPayloadCell]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	moves: Arena[RcSyncMove]=arena_new(0)
+	queued: u32=0
+	known_entities: Arena[RcInstanceLook]=arena_new(0)
+	known_instances: Arena[RcInstanceLook]=arena_new(0)
+	ne: u32=0
+	ni: u32=0
+
+	fn take(view: u32, token: u64) -> u64:
+		facets no_gc, fuel
+		return rc_sync_take(edit seats:,view:,token:)
+
+	fn publish(view: u32, token: u64, action: u32, serial,epoch: u64) -> bool:
+		return rc_sync_publish(edit seats:,view:,token:,action:,serial:,epoch:)
+
+	fn visible(view: u32, token,serial: u64) -> bool:
+		return rc_sync_visible(seats:,view:,token:,serial:)
+
+	fn forget(view: u32, token: u64) -> bool:
+		return rc_renderer_forget(edit seats:,view:,token:)
+
+	fn post(lit,multi: bool) -> u32:
+		return rc_sync_post(edit hooks:,lit:,multi:)
+
+	fn layer(mips: bool) -> bool:
+		return rc_sync_layer(edit hooks:,mips:)
+
+	fn get(slot: u32, edit dst: Slice[u32]) -> bool:
+		if rc_sync_entity(slot): return rc_sync_read_pose(rows: entities,index: rc_sync_index(slot),edit dst:)
+		return rc_sync_read_pose(rows: instances,index: rc_sync_index(slot),edit dst:)
+
+	fn set(slot: u32, pose: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if rc_sync_entity(slot): return rc_sync_write(edit rows: entities,index: rc_sync_index(slot),pose:)
+		return rc_sync_write(edit rows: instances,index: rc_sync_index(slot),pose:)
+
+	fn headers(slot: u32, edit dst: Slice[u32]) -> u32:
+		if rc_sync_entity(slot): return rc_sync_headers(rows: entities,index: rc_sync_index(slot),edit dst:)
+		return rc_sync_headers(rows: instances,index: rc_sync_index(slot),edit dst:)
+
+	fn commit_inline(slot: u32, words: Slice[u32]) -> bool:
+		return rc_sync_inline(edit rows: entities,edit counts:,index: rc_sync_index(slot),words:)
+
+	fn extent() -> u32:
+		return entities.len
+
+	fn subscriptions() -> u64:
+		return counts.total
+
+	fn clear_entities() -> bool:
+		facets no_gc, fuel
+		return rc_sync_clear(edit rows: entities)
+
+	fn change(slot,producer: u32, scope: u64, instance: bool, hi,lo: u32, key: Slice[u8], kind,item: u32, add: bool) -> u32:
+		facets no_gc, fuel
+		if rc_sync_entity(slot):
+			return rc_sync_change(edit rows: entities,edit users:,edit counts:,edit pool:,edit cells:,edit bytes:,index: rc_sync_index(slot),producer:,scope:,instance:,hi:,lo:,key:,kind:,item:,add:)
+		return rc_sync_change(edit rows: instances,edit users:,edit counts:,edit pool:,edit cells:,edit bytes:,index: rc_sync_index(slot),producer:,scope:,instance:,hi:,lo:,key:,kind:,item:,add:)
+
+	fn user(link: u32, edit dst: Slice[u64]) -> bool:
+		return rc_sync_user(users:,link:,edit dst:)
+
+	fn queue(link: u32) -> bool:
+		facets no_gc, fuel
+		return rc_sync_queue(edit moves:,edit count: queued,users:,edit cells:,edit bytes:,link:)
+
+	fn span(producer: u32, scope: u64, all: bool) -> u64:
+		facets no_gc, fuel
+		var first=scope
+		var last=scope
+		if all:
+			first=0
+			last=4294967296
+		let start=rc_sync_bound(moves:,count: queued,producer:,scope: first,upper: false)
+		let end=rc_sync_bound(moves:,count: queued,producer:,scope: last,upper: true)
+		return (as_u64(end)<<32)|as_u64(start)
+
+	fn moved(index: u32, edit dst: Slice[u32]) -> bool:
+		return rc_sync_owner(moves:,count: queued,index:,edit cells:,edit dst:)
+
+	fn key(index: u32, edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if index>=queued: return false
+		let row=moves.at(index)
+		if row.owner.tag!=2: return false
+		return gc_payload_read(edit cells:,edit bytes:,root: row.owner.key.claim,edit dst:)
+
+	fn drain(first,end: u32) -> bool:
+		facets no_gc, fuel
+		return rc_sync_drain(edit moves:,edit count: queued,edit pool:,edit cells:,edit bytes:,first:,end:)
+
+	fn known(instance: bool, hi,lo: u32, key: Slice[u8], look: u64, add: bool) -> u32:
+		facets no_gc, fuel
+		if instance:
+			return rc_sync_known(edit rows: known_instances,edit used: ni,edit pool:,edit cells:,edit bytes:,instance:,hi:,lo:,key:,look:,add:)
+		return rc_sync_known(edit rows: known_entities,edit used: ne,edit pool:,edit cells:,edit bytes:,instance:,hi:,lo:,key:,look:,add:)
+
+	fn known_len() -> u64:
+		return as_u64(ne)+as_u64(ni)
+
+	fn known_row(index: u64, edit dst: Slice[u64]) -> bool:
+		return rc_sync_known_row(entities: known_entities,instances: known_instances,ne:,ni:,edit cells:,index:,edit dst:)
+
+	fn known_key(index: u64, edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if index<as_u64(ne) or index-as_u64(ne)>=as_u64(ni): return false
+		let row=known_instances.at(as_u32(index-as_u64(ne)))
+		return gc_payload_read(edit cells:,edit bytes:,root: row.key.claim,edit dst:)
+
+	fn remaining() -> u32:
+		return pool.limit-pool.used

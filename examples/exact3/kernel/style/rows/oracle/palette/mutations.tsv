@@ -1,0 +1,2 @@
+palette_named	selected.tag!=2: return 256	selected.tag!=1: return 256
+palette_session	v.tag>=2 and v.tag<=4	v.tag>=3 and v.tag<=4

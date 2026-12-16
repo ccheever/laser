@@ -182,5 +182,18 @@ fn main() {
     tag[1]=0;
     assert!(!s.insert(0,&tag,b"\t\t",0,0,0,5).unwrap());
     assert!(s.insert(0,&tag,b"\t",0,0,0,4).unwrap());
+    let mut s=session();
+    let m=u32::MAX as u64;
+    let cases=[[m,0,1],[m+1,2,m],[9,3,0],[0,m+3,m+1],[m,m,0],[5,6,9]];
+    for [lo,hi,style] in cases {
+        assert!(s.insert(0,&tag,b"\t",lo,hi,style,6).unwrap());
+    }
+    for start in 0..=cases.len() {
+        for end in start..=cases.len() {
+            let mut page=vec![0;3*(end-start)];
+            assert!(s.spans(0,start as u32,&mut page).unwrap());
+            assert_eq!(page,cases[start..end].concat());
+        }
+    }
     println!("6");
 }

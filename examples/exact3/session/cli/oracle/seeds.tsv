@@ -1,0 +1,130 @@
+refused>unsaved	refused>=unsaved
+unconfirmed>unsaved-refused	unconfirmed>=unsaved-refused
+why.len!=0	why.len==0
+base_validate(why)!=	base_validate(why)==
+counts[0]=refused	counts[0]=unconfirmed
+counts[1]=unconfirmed	counts[1]=refused
+counts[2]=unsaved-refused-unconfirmed	counts[2]=unsaved-refused
+counts[3]=replies	counts[3]=0
+if closed: counts[4]=1	if not closed: counts[4]=1
+if count==0: continue	if count==1: continue
+if at!=0: at=	if at==0: at=
+s: b" edit the app took "	s: b" edits the app took "
+s: b"were "	s: b"was "
+wait%1000==0	wait%1000!=0
+count: wait/1000	count: wait/100
+s: b" ms"	s: b" s"
+reply of the collection	reply from the collection
+replies of the collection	replies from the collection
+let msg=ses_cli_put(at:,s: b"session.refused"	let msg=ses_cli_put(at:,s: b"session.failed"
+Read the rule for session.refused	Read the rule for session.failed
+\x05\x00\x00\x00exact\x07\x00\x00\x00explain	\x05\x00\x00\x00exact\x06\x00\x00\x00explain
+row.severity=2	row.severity=1
+if kind<3:	if kind<2:
+loss=ses_cli_sentence(kind:,	loss=ses_cli_sentence(kind: 0,
+doc=ses_cli_loss(kind:,	doc=ses_cli_loss(kind: 0,
+rows.len<used*9+9	rows.len<=used*9+9
+if end<=as_u64(dst.len)	if end<as_u64(dst.len)
+if at>as_u64(dst.len): return -1	if at>=as_u64(dst.len): return -1
+if end<0: return as_u64(dst.len)+1	if end<0: return 0
+base_validate(word)!=	base_validate(word)==
+word.len==6	word.len==5
+word[0]!=43	word[0]==43
+is_signed: false	is_signed: true
+word.tail(1)	word.tail(0)
+value[0]>9007199254740991	value[0]>=9007199254740991
+cause.len!=ms.len	cause.len==ms.len
+accepted.len!=ms.len	accepted.len==ms.len
+result.len!=1	result.len==1
+cause[i]>3	cause[i]>=3
+accepted[i]>1	accepted[i]>=1
+cause[i]==1	cause[i]==2
+cause[i]==3	cause[i]==2
+accepted[i]==1	accepted[i]==0
+now+f64_from_bits	now-f64_from_bits
+if high==0: break	if high==0: return -1
+n=ses_cli_put(at: n,s: b"\xef\xbf\xbd"	n=ses_cli_put(at: n,s: b"?"
+s: body.tail(i).take(high-i)	s: body.tail(i).take(high-i-1)
+if size<0: return -1	if size<=0: return -1
+if forced: n=	if not forced: n=
+s: b"{\"body\":"	s: b"{\"data\":"
+x: count, hex: false	x: count, hex: true
+if display: n=	if not display: n=
+if k==verdict:	if k!=verdict:
+if verdict==21: n=	if verdict==15: n=
+if verdict!=22: m=	if verdict==22: m=
+verdict>22	verdict>=22
+verdict==22 and named	verdict==21 and named
+sizes.len!=2	sizes.len==2
+s: b",\"commit\":{"	s: b",\"refusal\":{"
+end<=prev	end<prev
+end>work.len	end>=work.len
+prev!=work.len	prev==work.len
+if i!=0: n=	if i==0: n=
+if m>as_u64(text.len)	if m>=as_u64(text.len)
+sizes[0]=as_u32(n)	sizes[0]=as_u32(m)
+sizes[1]=as_u32(m)	sizes[1]=as_u32(n)
+kind>13	kind>=13
+number>21	number>=21
+words.len!=14	words.len==14
+not named and host.len!=0	not named and host.len==0
+base_validate(detail)!=	base_validate(detail)==
+base_validate(host)!=	base_validate(host)==
+s: b"session.not-running"	s: b"session.not-started"
+s: b"cli.internal"	s: b"session.internal"
+s: b"session.unknown-checkpoint"	s: b"session.unknown"
+s: b"session.not-reproduced"	s: b"session.not-running"
+s: b"session.wait-missed"	s: b"session.missed"
+s: b"cli.host-unsupported"	s: b"session.host-unsupported"
+s: b"session.conflicting-arguments"	s: b"session.conflict"
+s: b"session.no-target"	s: b"session.no-app"
+s: b"session.no-app"	s: b"session.no-target"
+s: b"the session failed: "	s: b"session failed: "
+names: MODEL_FIXES	names: MODEL_VERDICTS
+if kind==10: row.applicability=1	if kind==10: row.applicability=2
+if kind==0: row.applicability=2	if kind==0: row.applicability=3
+size: host.len	size: 0
+flags=12	flags=0
+flags=3	flags=1
+s: b"an app directory"	s: b"app directory"
+s: b"Nothing ran."	s: b"Nothing ran"
+current[i]==tickets[j]	current[i]!=tickets[j]
+if found!=fresh:	if found==fresh:
+kept[n]=i	kept[n]=i+1
+job[1]=start	job[1]=start+1
+if given: job[2]=1	if not given: job[2]=1
+job[3]=ticket	job[3]=ticket+1
+job[0]=6	job[0]=5
+turns[pos+2]==1	turns[pos+2]==0
+turns[pos+3]==job[3]	turns[pos+3]!=job[3]
+if v!=0 and	if v==0 and
+mine and model_delivered(as_u32(v))	mine or model_delivered(as_u32(v))
+job[4]=as_u64(i)+1	job[4]=as_u64(i)
+turns[pos+4]<nr	turns[pos+4]<=nr
+turns[pos+5]<nc	turns[pos+5]<=nc
+job[6]=nr	job[6]=nr+1
+job[7]=nc	job[7]=nc+1
+records[i]==index	records[i]!=index
+job[5]=as_u64(i)+1	job[5]=as_u64(i)
+job[5]=as_u64(n)	job[5]=as_u64(n)+1
+s: b"turn ",edit dst:	s: b"Turn ",edit dst:
+if commit.len!=0:	if commit.len==0:
+if reply: state[1]=1	if not reply: state[1]=1
+state[2]=22	state[2]=0
+if tag!=7: action=12	if tag==7: action=12
+if tag==1 or tag==2: state[3]=tag	if tag==1 and tag==2: state[3]=tag
+if verdict!=0: action=7	if verdict==0: action=7
+else: state[3]=3	else: state[3]=0
+verdict==8 and state[1]==1	verdict==8 or state[1]==1
+not model_delivered(verdict)	model_delivered(verdict)
+state[2]=verdict	state[2]=0
+if tag==5: state[2]=15	if tag==5: state[2]=21
+if tag==6: state[2]=21	if tag==6: state[2]=15
+current: after,fresh: true	current: after,fresh: false
+state[4]=as_u32(n)	state[4]=as_u32(n)+1
+if tag==8: state[5]=1	if tag==8: state[5]=0
+state[5]!=1 or tag!=9	state[5]!=1 and tag!=9
+s: b"engine: ",edit dst: scratch	s: b"engine:",edit dst: scratch
+s: b"\"platform\""	s: b"\"Platform\""
+s: b"\"now_ms\":"	s: b"\"now\":"
+s: b"\"position\":"	s: b"\"place\":"

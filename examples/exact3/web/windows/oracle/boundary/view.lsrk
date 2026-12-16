@@ -1,0 +1,50 @@
+pub fn test_web_windows_boundary_view_links() -> bool:
+	facets fuel
+	var n: FixedArray[u32,8]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
+	var b: FixedArray[u32,1]=fixed_new()
+	var pairs: FixedArray[u32,4]=fixed_new()
+	var compact: FixedArray[u32,5]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	n[1]=0xffffffff
+	n[2]=0xffffffff
+	r[2]=0xffffffff
+	if web_window_view_index(nodes: n.as_slice(),regions: r.as_slice(),baked: b.as_slice(),component: b"",edit pairs: pairs.as_mut_slice(),edit compact: compact.as_mut_slice(),edit rows: rows.as_mut_slice())!= -1: return false
+	if web_window_view_index(nodes: n.as_slice(),regions: r.as_slice(),baked: b.as_slice(),component: b"\x00",edit pairs: pairs.as_mut_slice(),edit compact: compact.as_mut_slice(),edit rows: rows.as_mut_slice())!=8: return false
+	n[7]=1
+	pairs[0]=19
+	let empty=b.as_slice().take(0)
+	return web_window_view_events(nodes: n.as_slice(),handlers: pairs.as_slice(),actions: empty,inputs: empty,site: 0,tag: 1,before: 0,after: 0,measured: false)==4096
+
+pub fn test_web_windows_boundary_view_style() -> bool:
+	facets fuel
+	var n: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var strs: FixedArray[u32,2]=fixed_new()
+	var keys: FixedArray[u32,6]=fixed_new()
+	var row: FixedArray[u32,7]=fixed_new()
+	var rows: FixedArray[u64,3]=fixed_new()
+	let code=b"\x02\x00\x00\x00\x00\x28"
+	b[0]=1
+	b[1]=1
+	b[3]=5
+	keys[5]=1
+	let empty=keys.as_slice().take(0)
+	n[5]=1
+	strs[1]=4
+	if web_window_view_margin(nodes: n.as_slice(),bindings: b.as_slice(),code:,site: 0,prop: 1)!= -1: return false
+	for i in 0..<3:
+		let status=web_window_view_node(nodes: n.as_slice(),bindings: b.as_slice(),strs: strs.as_slice(),derives: empty,keys: keys.as_slice(),code:,text: b"none",site: web_windows_test_bit(i==0),edit row: row.as_mut_slice())
+		if i==0 and status!= -1: return false
+		if i==1:
+			if status!=0 or row[6]!=1: return false
+			b[3]=4
+		if i==2 and (status!=0 or row[6]!=0): return false
+	b[3]=6
+	for i in 0..<4:
+		let status=web_window_view_styles(nodes: n.as_slice(),bindings: b.as_slice(),strs: strs.as_slice(),code:,text: b"none",site: web_windows_test_bit(i==0),edit rows: rows.as_mut_slice().tail_mut(web_windows_test_bit(i==1)))
+		if i==0 and status!= -2: return false
+		if i==1 and status!= -1: return false
+		if i>=2 and (status!=3 or rows[1]!=9): return false
+		if i==2: b[1]=2
+	return true

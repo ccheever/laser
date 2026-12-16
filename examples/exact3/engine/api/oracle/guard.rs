@@ -17,6 +17,20 @@ fn observe() -> String {
     let id=collection_id("app","a💡").unwrap();
     let page=PageRefused::DifferentRows.to_string();
     let why=ReplaceRefusal::Port(OriginRefusal::ProductLinks{name:"a💡".into()}).to_string();
-    format!("{error:?} {segment:?} {valid} {edges:?} {kind:?} {id} {page} {why}")
+    let sample=ViewportSample::default();
+    let rectangle=f.segments[1];
+    [
+        format!("ea_valid_segment {valid}"),
+        format!("ea_view_project {rectangle:?}"),
+        format!("ea_view_default {:?}",sample.width),
+        format!("ea_lookup_edges {edges:?}"),
+        format!("ea_lookup_segment {segment:?}"),
+        format!("ea_sample_status {error:?}"),
+        format!("ea_view_message {error:?}"),
+        format!("ea_collection_kind {kind:?}"),
+        format!("ea_collection_id {id}"),
+        format!("ea_page_message {page}"),
+        format!("ea_origin_detail {why}"),
+    ].join("\n")
 }
 fn main(){print!("{}",observe())}

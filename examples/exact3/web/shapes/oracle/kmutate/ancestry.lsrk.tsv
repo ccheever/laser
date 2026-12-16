@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+ancestry.lsrk	6	1	a.len<12	true	refused	3	if a.len<12: return -3
+ancestry.lsrk	6	1	a.len<12	false	SURVIVED	3	if a.len<12: return -3
+ancestry.lsrk	9	1	<	<=	SURVIVED	5	if a[i]<prior or a[i]>a.len: return -3
+ancestry.lsrk	9	1	a[i]<prior or a[i]>a.len	true	refused	3	if a[i]<prior or a[i]>a.len: return -3
+ancestry.lsrk	17	1	or	and	refused	3	if nodes.len%8!=0 or regions.len%10!=0 or types.len%3!=0 or fields.len!=e.len-1: return -3
+ancestry.lsrk	17	1	nodes.len%8!=0 or regions.len%10!=0 or types.len%3!=0 or fields.len!=e.len-1	false	refused	2	if nodes.len%8!=0 or regions.len%10!=0 or types.len%3!=0 or fields.len!=e.len-1: return -3
+ancestry.lsrk	17	1	nodes.len%8!=0 or regions.len%10!=0 or types.len%3!=0 or fields.len!=e.len-1	true	refused	2	if nodes.len%8!=0 or regions.len%10!=0 or types.len%3!=0 or fields.len!=e.len-1: return -3
+ancestry.lsrk	17	1	!=	==	refused	3	if nodes.len%8!=0 or regions.len%10!=0 or types.len%3!=0 or fields.len!=e.len-1: return -3
+ancestry.lsrk	17	1	!=	==	refused	3	if nodes.len%8!=0 or regions.len%10!=0 or types.len%3!=0 or fields.len!=e.len-1: return -3
+ancestry.lsrk	26	1	!=	==	refused	3	while parent!=none or arm!=none:
+ancestry.lsrk	26	1	parent!=none or arm!=none	false	refused	2	while parent!=none or arm!=none:
+ancestry.lsrk	26	1	or	and	refused	5	while parent!=none or arm!=none:
+ancestry.lsrk	27	1	==	!=	refused	5	if budget==0: return -3
+ancestry.lsrk	29	1	!=	==	refused	2	if parent!=none:
+ancestry.lsrk	32	1	nodes[at]==a[4]	false	refused	2	if nodes[at]==a[4]:
+ancestry.lsrk	38	1	arm>=arms.len or arms[arm]>=nr	false	refused	2	if arm>=arms.len or arms[arm]>=nr: return -3
+ancestry.lsrk	38	1	>=	>	refused	3	if arm>=arms.len or arms[arm]>=nr: return -3
+ancestry.lsrk	38	1	arm>=arms.len or arms[arm]>=nr	true	refused	5	if arm>=arms.len or arms[arm]>=nr: return -3
+ancestry.lsrk	45	1	n>0	false	refused	2	while n>0:
+ancestry.lsrk	45	1	>	>=	refused	4	while n>0:
+ancestry.lsrk	51	1	a[2]!=none and code[0]==none	false	SURVIVED	3	if a[2]!=none and code[0]==none:
+ancestry.lsrk	51	1	and	or	refused	5	if a[2]!=none and code[0]==none:
+ancestry.lsrk	55	1	and	or	refused	3	if a[2]!=none and code[0]==3 and code[7]==5 and code[3]==0 and code[6]==0:
+ancestry.lsrk	55	1	and	or	refused	3	if a[2]!=none and code[0]==3 and code[7]==5 and code[3]==0 and code[6]==0:
+ancestry.lsrk	57	1	==	!=	refused	3	if code[1]==1 and code[2]==a[2]:
+ancestry.lsrk	59	1	code[1]==2 and code[2]<path.len-1-n	false	refused	3	else if code[1]==2 and code[2]<path.len-1-n:
+ancestry.lsrk	62	1	and	or	refused	3	if code[1]==1 and code[4]==4 and code[5]==a[6]: continue
+ancestry.lsrk	62	1	code[1]==1 and code[4]==4 and code[5]==a[6]	true	refused	2	if code[1]==1 and code[4]==4 and code[5]==a[6]: continue
+ancestry.lsrk	62	1	==	!=	refused	3	if code[1]==1 and code[4]==4 and code[5]==a[6]: continue
+ancestry.lsrk	64	1	code[4]==3 and code[5]<types[ty*3+1]	false	refused	3	if code[4]==3 and code[5]<types[ty*3+1]:
+ancestry.lsrk	64	1	<	<=	refused	4	if code[4]==3 and code[5]<types[ty*3+1]:
+ancestry.lsrk	64	1	code[4]==3 and code[5]<types[ty*3+1]	true	refused	3	if code[4]==3 and code[5]<types[ty*3+1]:
+ancestry.lsrk	64	1	and	or	refused	2	if code[4]==3 and code[5]<types[ty*3+1]:
+ancestry.lsrk	64	1	==	!=	refused	2	if code[4]==3 and code[5]<types[ty*3+1]:
+ancestry.lsrk	66	1	>=	>	refused	3	if first>fields.len or code[5]>=fields.len-first: return -3
+ancestry.lsrk	66	1	first>fields.len or code[5]>=fields.len-first	false	refused	2	if first>fields.len or code[5]>=fields.len-first: return -3
+ancestry.lsrk	66	1	or	and	refused	2	if first>fields.len or code[5]>=fields.len-first: return -3
+ancestry.lsrk	70	1	or	and	refused	2	if (name.len==4 and name.eq_at(0,b"tabs")) or (name.len==5 and name.eq_at(0,b"stack")):
+ancestry.lsrk	70	1	(name.len==4 and name.eq_at(0,b"tabs")) or (name.len==5 and name.eq_at(0,b"stack"))	false	refused	5	if (name.len==4 and name.eq_at(0,b"tabs")) or (name.len==5 and name.eq_at(0,b"stack")):
+ancestry.lsrk	72	1	item==none	false	refused	2	if item==none:

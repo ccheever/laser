@@ -1,0 +1,110 @@
+// The session retains two immutable loans. The original envelope backs
+// the declaration. Its normalized copy backs the ordinary codec view.
+fn plan_collection_opened(d: PlanDeclaration, source: Slice[u8]) -> PlanCollectionPlan:
+	facets no_gc
+	let order=plan_declaration_projected_order(d:, data: source)
+	return PlanCollectionPlan(declaration: d, account: PLAN_NONE, projected: as_u32(order), descending: (order>>32)==1, paging: PLAN_NONE, classification: 0)
+
+// plan_collection_opened(d, source), written into opened a field at a
+// time. A whole-record copy from the parameter d into opened is one C
+// copy between two pointers that C cannot prove distinct, and clang
+// lowers it to memmove, which a wasm32 module cannot link (BLOCKERS.md).
+fn plan_collection_open(d: PlanDeclaration, source: Slice[u8], edit opened: PlanCollectionPlan) -> bool:
+	facets no_gc
+	let order=plan_declaration_projected_order(d:, data: source)
+	opened.declaration.name=d.name
+	opened.declaration.shape=d.shape
+	opened.declaration.key=d.key
+	opened.declaration.authority=d.authority
+	opened.declaration.order=d.order
+	opened.declaration.region=d.region
+	opened.declaration.pitch=d.pitch
+	opened.declaration.pending=d.pending
+	opened.declaration.current=d.current
+	opened.declaration.failure=d.failure
+	opened.declaration.sites=d.sites
+	opened.declaration.entities=d.entities
+	opened.declaration.served=d.served
+	opened.account=PLAN_NONE
+	opened.projected=as_u32(order)
+	opened.descending=(order>>32)==1
+	opened.paging=PLAN_NONE
+	opened.classification=0
+	return true
+
+fn plan_collection_plan_declaration(p: PlanCollectionPlan) -> PlanDeclaration:
+	facets no_gc
+	return p.declaration
+
+fn plan_collection_plan_projected_order(p: PlanCollectionPlan) -> u64:
+	facets no_gc
+	if p.projected==PLAN_NONE: return PLAN_COLLECTION_NO_ORDER
+	if p.descending: return as_u64(p.projected)|4294967296
+	return as_u64(p.projected)
+
+fn plan_collection_plan_paging(p: PlanCollectionPlan) -> u32:
+	facets no_gc
+	return p.paging
+
+fn plan_collection_plan_account_partition(p: PlanCollectionPlan) -> u32:
+	facets no_gc
+	return p.account
+
+// The workspace selector in a capacity diagnostic is local to this
+// call. 0 requests normalized bytes, 1 requests u32 projection words
+// and 2 requests u64 map words. Arena exhaustion has no selector.
+fn plan_collection_room(which: u32, need: u64, have: u32) -> PlanCollectionError:
+	facets no_gc
+	var e=plan_error(tag: PLAN_CAPACITY, x: need, y: as_u64(have))
+	e.table=which
+	return plan_collection_format(e)
+
+fn plan_collection_load_body(source, body: Slice[u8], d: PlanDeclaration, extended, projected: bool, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit visits, edit instructions: u32) -> PlanCollectionError:
+	facets no_gc, fuel
+	let space=plan_collection_body_space(d)
+	if map.len<space: return plan_collection_room(which: 2, need: as_u64(space), have: map.len)
+	var at=PLAN_NONE
+	let first=plan_collection_body_check(data: body, source:, d:, sites:, edit work:, parts:, texts:, extended:, projected:, expected: PLAN_COLLECTION_EACH, edit scratch: map, edit at:)
+	if first.tag!=0: return first
+	if normalized.len<body.len: return plan_collection_room(which: 0, need: as_u64(body.len), have: normalized.len)
+	for i in 0..<body.len: normalized[i]=body[i]
+	normalized[at]=PLAN_COLLECTION_ORDINARY_EACH
+	let data=normalized.take(body.len)
+	let e=plan_decode_admitted(data:, admitted: plan_schema_base_mask(), mode: PLAN_CODEC_GUI, entry: b"", lent: false, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)
+	if e.tag==PLAN_CAPACITY and e.x>as_u64(scratch.len): return plan_collection_room(which: 1, need: e.x, have: scratch.len)
+	if e.tag!=PLAN_OK: return plan_collection_format(e)
+	let pages=scratch.take(tables.at(PLAN_TABLE_RESOURCE_PAGES).rows)
+	let code=data.tail(view.code.offset).take(view.code.len)
+	let checked=plan_collection_check_decoded(tables:, cells:, data:, spans:, text: data, code:, source:, d:, sites:, edit work:, parts:, texts:, extended:, pages:, edit map:, edit visits:, edit instructions:)
+	let error=checked.refusal.error
+	if error.tag==PLAN_CAPACITY: return plan_collection_room(which: 2, need: error.x, have: map.len)
+	return checked
+
+fn plan_collection_plan_decode_with(source: Slice[u8], admission: u32, extended, projected, charged: bool, edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit opened: PlanCollectionPlan, edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit sites: Arena[PlanWriteSite], edit work: Arena[u64], edit parts: Arena[PlanServedPart], edit texts: Arena[PlanText], edit visits, edit instructions: u32) -> PlanCollectionError:
+	facets no_gc, fuel
+	if spans.len!=0 or tables.len!=0 or cells.len!=0 or sites.len!=0 or parts.len!=0 or texts.len!=0:
+		return plan_collection_format(plan_error(tag: PLAN_INVALID, x: 0, y: 0))
+	var d=plan_collection_empty()
+	var span=PlanBytes(offset: 0, len: 0)
+	let err=plan_collection_frame(data: source, admission:, extended:, projected:, edit d:, edit body: span, edit sites:, edit texts:, edit parts:)
+	if err.tag!=0: return err
+	let mark=work.len
+	d.sites=plan_write_sites_from(rows: d.sites.rows, charged:, edit work:)
+	var candidate=plan_codec_view()
+	var result=plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 2, y: 0))
+	if d.sites.rows.start!=PLAN_NONE:
+		let body=source.tail(span.offset).take(span.len)
+		result=plan_collection_load_body(source:, body:, d:, extended:, projected:, sites:, edit work:, parts:, texts:, edit normalized:, edit scratch:, edit map:, edit view: candidate, edit spans:, edit tables:, edit cells:, edit visits:, edit instructions:)
+	if result.tag==0:
+		view=candidate
+		opened=plan_collection_opened(d:, source:)
+	else:
+		while work.len>mark:
+			work.pop()
+		spans.clear()
+		tables.clear()
+		cells.clear()
+		sites.clear()
+		parts.clear()
+		texts.clear()
+	return result

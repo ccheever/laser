@@ -5,6 +5,8 @@ fn main() {
         seed
     };
     let mut matched = 0;
+    let mut trials = 0;
+    let mut multi = 0;
     for trial in 0..65_536 {
         let n = (random() >> 55) as usize;
         let mut roots: Vec<u64> = (0..n).map(|_| random()).collect();
@@ -26,7 +28,13 @@ fn main() {
         if expected < n {
             matched += 1;
         }
-        let got = txn_k::la_txn_find_root(&roots, (key >> 32) as u32, key as u32).unwrap();
+        let mut got = 0;
+        for block in roots.chunks(256) {
+            if got > 0 { multi += 1; }
+            let end = got + block.len() as u64;
+            got = txn_k::la_txn_find_root(block, (key >> 32) as u32, key as u32, got).unwrap();
+            if got < end { break; }
+        }
         assert_eq!(
             got as usize, expected,
             "trial {trial} key {key} roots {roots:?}"
@@ -37,9 +45,11 @@ fn main() {
         assert_eq!(batch >> 32, u64::from(length <= 64));
         let count = (random() as u32).max(1);
         assert_eq!(txn_k::la_txn_chain_debit(count).unwrap(), count - 1);
+        trials += 1;
     }
+    assert!(multi > 0 && matched > 0 && matched < trials);
     println!(
-        "65536 lookups, {matched} present, {} missing. 65536 batches and debits.",
-        65536 - matched
+        "{trials} lookups, {matched} present, {} missing, {multi} continuation windows. {trials} batches and debits.",
+        trials - matched
     );
 }

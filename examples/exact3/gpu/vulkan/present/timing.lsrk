@@ -1,0 +1,108 @@
+// Sorted surface rows. Header: operation, count, view, submission, time,
+// answer, present, loss, reply count. Each row has view, present, pending,
+// the 32 core queue words, native poll result, record count and ten
+// (tag,actual time) pairs. Each row reserves ten (submission,kind,time)
+// answers in one ordered tail. Empty rows keep their view for reuse.
+fn gv_present_reply(edit q: Slice[u64], start: u32, id, kind, at: u64) -> u32:
+	let p=start+3*as_u32(q[8])
+	q[p]=id
+	q[p+1]=kind
+	q[p+2]=at
+	q[8]+=1
+	return 0
+
+fn gv_present_flush(edit q: Slice[u64], p, start: u32) -> u32:
+	facets fuel
+	let n=as_u32(q[p+4])
+	for j in 0..<n:
+		let id=q[p+6+3*j]
+		let posted=gv_present_reply(edit q:, start:, id:, kind: 1, at: 0)
+	for j in 1..<35:
+		q[p+j]=0
+	return 0
+
+fn gv_present_poll_row(edit q: Slice[u64], p, start: u32, now: u64) -> u32:
+	facets fuel
+	var queue: FixedArray[u64,32]=fixed_new()
+	var reply: FixedArray[u64,11]=fixed_new()
+	for j in 0..<32:
+		queue[j]=q[p+3+j]
+	if q[p+35]==0:
+		let records=as_u32(q[p+36])
+		for j in 0..<records:
+			let id=as_u32(q[p+37+2*j])
+			let at=q[p+38+2*j]
+			let status=gv_timing_step(edit q: queue.as_mut_slice(), op: 8, present: id, submission: 0, at:, edit reply: reply.as_mut_slice())
+			if status!=0:
+				let posted=gv_present_reply(edit q:, start:, id: reply[1], kind: as_u64(status), at:)
+	else if as_i32(as_u32(q[p+35]))==-4: q[7]=1
+	let expired=gv_timing_step(edit q: queue.as_mut_slice(), op: 7, present: 0, submission: 0, at: now, edit reply: reply.as_mut_slice())
+	let count=as_u32(reply[0])
+	for j in 0..<count:
+		let posted=gv_present_reply(edit q:, start:, id: reply[1+j], kind: 1, at: 0)
+	let live=2+3*as_u32(queue[1])
+	if live==2: q[p+2]=0
+	for j in 0..<32:
+		q[p+3+j]=0
+		if j<live: q[p+3+j]=queue[j]
+	return 0
+
+// 1 flush one, 2 flush all, 3 poll, 4 replace expiry, 5 earliest,
+// 6 pending count, 7 push a timed picture. Preserve BTreeMap order.
+@export_abi
+pub fn gv_present_timing(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<9 or q[1]>as_u64((q.len-9)/87): return 3
+	let n=as_u32(q[1])
+	let op=q[0]
+	if op==0 or op>7: return 4
+	for i in 0..<n:
+		let p=9+57*i
+		if q[p+4]>10 or q[p+36]>10 or q[p+3]>4294967295: return 4
+		if i!=0 and q[p]<=q[p-57]: return 4
+		if op==7 and q[p]==q[2] and (q[p+1]==0 or q[p+3]==0): return 4
+	let start=9+57*n
+	let now=q[4]
+	let id=q[3]
+	for j in 5..<9:
+		q[j]=0
+	if op==4: q[5]=now
+	for i in 0..<n:
+		let p=9+57*i
+		if q[p+1]==0: continue
+		if op==2 or (op==1 and q[p]==q[2]):
+			let cleared=gv_present_flush(edit q:, p:, start:)
+		else if op==6: q[5]+=q[p+4]
+		else if op==7 and q[p]==q[2]:
+			var queue: FixedArray[u64,32]=fixed_new()
+			var reply: FixedArray[u64,11]=fixed_new()
+			for j in 0..<32:
+				queue[j]=q[p+3+j]
+			let tag=as_u32(queue[0])
+			let status=gv_timing_step(edit q: queue.as_mut_slice(), op: 4, present: tag, submission: id, at: now, edit reply: reply.as_mut_slice())
+			if status==1:
+				let posted=gv_present_reply(edit q:, start:, id: reply[1], kind: 1, at: 0)
+			q[p+2]=1
+			for j in 0..<32:
+				q[p+3+j]=queue[j]
+		else if q[p+2]!=0:
+			if op==3:
+				let polled=gv_present_poll_row(edit q:, p:, start:, now:)
+				if q[7]!=0: break
+			else if op==4 or op==5:
+				let count=as_u32(q[p+4])
+				for j in 0..<count:
+					let at=p+7+3*j
+					if op==4 and q[at-1]==id:
+						let deadline=gv_core_deadline(now)
+						q[at]=deadline
+						q[5]=deadline
+						return 0
+					if op==5 and (q[6]==0 or q[at]<q[5]):
+						q[6]=1
+						q[5]=q[at]
+	if q[7]!=0:
+		for i in 0..<n:
+			let p=9+57*i
+			let cleared=gv_present_flush(edit q:, p:, start:)
+	return 0

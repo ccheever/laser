@@ -5,8 +5,8 @@ from "text.lsrk" import base_validate
 fn web_css_join(initial, text: Slice[u8], ends: Slice[u32], begin: u32, inline: bool, edit dst: Slice[u8]) -> i64:
 	facets fuel
 	var buf: Arena[u8]=arena_new(0)
-	if initial.len>0xffffffff-text.len: return -1
-	if not web_css_space(edit buf:, n: initial.len+text.len): return -1
+	if initial.len>0xffffffff-text.len: return -4
+	if not web_css_space(edit buf:, n: initial.len+text.len): return -4
 	let _=web_css_put(edit dst: buf.as_mut_slice(), pos: 0, s: initial)
 	var size=initial.len
 	var pending=size!=0
@@ -47,7 +47,7 @@ pub fn web_css_js(edit s: Slice[u32], edit data: Slice[u8], text: Slice[u8], end
 	if used.len==0: return -1
 	used[0]=0
 	var literals: Arena[u8]=arena_new(0)
-	if not web_css_space(edit buf: literals, n: text.len): return -1
+	if not web_css_space(edit buf: literals, n: text.len): return -4
 	var size: u32=0
 	var split: u32=0
 	var start: u32=0
@@ -67,7 +67,7 @@ pub fn web_css_js(edit s: Slice[u32], edit data: Slice[u8], text: Slice[u8], end
 	if not eligible: return web_css_join(initial: b"", text:, ends:, begin: 0, inline: true, edit dst:)
 	let all=literals.as_slice().take(size)
 	var normalized: Arena[u8]=arena_new(0)
-	if size==0xffffffff or not web_css_space(edit buf: normalized, n: size+1): return -1
+	if size==0xffffffff or not web_css_space(edit buf: normalized, n: size+1): return -4
 	let length=web_css_normalize(prefix: all.take(split), body: all.tail(split), excluded:, edit dst: normalized.as_mut_slice())
 	if length<0: return length
 	let css=normalized.as_slice().take(as_u32(length))
@@ -76,7 +76,7 @@ pub fn web_css_js(edit s: Slice[u32], edit data: Slice[u8], text: Slice[u8], end
 		return web_css_attr(edit s:, edit data:, tag: 74, css:, edit used:, edit dst:)
 	if hoist==2 and live<ends.len and length>0:
 		var suffix: Arena[u8]=arena_new(0)
-		if not web_css_space(edit buf: suffix, n: dst.len): return -1
+		if not web_css_space(edit buf: suffix, n: dst.len): return -4
 		let extra=web_css_join(initial: b"", text:, ends:, begin: live, inline: false, edit dst: suffix.as_mut_slice())
 		if extra<0: return extra
 		let room=dst.len-as_u32(extra)

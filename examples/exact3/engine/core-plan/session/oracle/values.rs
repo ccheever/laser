@@ -5,6 +5,7 @@ fn value_actions() {
     pack_values::cases();
     pack_values::repeated_reads();
     pack_values::oversized_command();
+    pack_values::wide_actions();
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {eprintln!("K value start");}
     let mut serial=0;
     let mut run=|plan:&Plan, action:u32, params:&[Value]| {

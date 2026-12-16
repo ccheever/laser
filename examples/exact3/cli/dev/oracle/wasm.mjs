@@ -244,10 +244,10 @@ for(const [task,op,last,initial,size,generation,pid,want] of [
     [0,6,6,0,9,max64-1n,0n,7],[0,11,11,0,9,1,4294967297n,0],
     [0,11,11,0,9,1,4294967296n,16]]){
     runnerWords(last,generation,1,0,0,0,initial)
-    step(k.laser_xcli_ios(task,op,1,0,pid,view(4,size),base),want)
+    step(k.laser_xcli_dev_ios(task,op,1,0,pid,view(4,size),base),want)
 }
 runnerWords(11,1,1,0,0,1,0)
-step(k.laser_xcli_ios(0,11,1,0,91n,view(4,9),base),16)
+step(k.laser_xcli_dev_ios(0,11,1,0,91n,view(4,9),base),16)
 // Compare raw path retention and compaction failures across the ABI.
 const probeRows=words(0,Array(10).fill(0))
 const probes=view(1,10)

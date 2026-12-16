@@ -42,13 +42,18 @@ impl Uses {
         k::kh_is_empty(self.0).unwrap()
     }
     pub fn iter(self) -> impl Iterator<Item = Capability> {
+        // K walks the set while the call runs; the iterator holds its answer.
+        let mut all = vec![];
         let mut start = 0;
-        std::iter::from_fn(move || {
+        loop {
             let next = k::kh_next(self.0, start).unwrap();
-            let c = Capability::ALL.get(next as usize)?;
+            let Some(c) = Capability::ALL.get(next as usize) else {
+                break;
+            };
+            all.push(*c);
             start = next + 1;
-            Some(*c)
-        })
+        }
+        all.into_iter()
     }
 }
 impl fmt::Display for Uses {

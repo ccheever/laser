@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-scope.lsrk	9	1	split>text.len or hex.len<64	true	refused	14	if split>text.len or hex.len<64: return 0x8000000000000000
+scope.lsrk	9	1	split>text.len or hex.len<64	true	refused	69	if split>text.len or hex.len<64: return 0x8000000000000000
 scope.lsrk	30	1	lo_policy_row(paths:, text:, path: file)!=0xffffffff	true	refused	1	if lo_policy_row(paths:, text:, path: file)!=0xffffffff: return 0xffffffff
-scope.lsrk	32	1	file[i]==47	false	refused	18	if file[i]==47: return i
-scope.lsrk	32	1	file[i]==47	true	refused	16	if file[i]==47: return i
+scope.lsrk	32	1	file[i]==47	false	refused	125	if file[i]==47: return i
+scope.lsrk	32	1	file[i]==47	true	refused	126	if file[i]==47: return i

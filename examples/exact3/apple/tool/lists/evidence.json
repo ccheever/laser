@@ -1,0 +1,112 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "sha256": "49e53ce0fa67815cc8cb63ac01bd68dd270a395059527c94f3637b6e1d7e13ce",
+  "rung1": {
+    "command": [
+      "laser",
+      "build",
+      "lists.lsrk",
+      "--lean",
+      "--release",
+      "--static-lib",
+      "liblists.a",
+      "--emit-abi",
+      "abi"
+    ],
+    "approved": 173,
+    "residual": 76
+  },
+  "rung3": {
+    "claimed": false
+  },
+  "rung2": {
+    "command": [
+      "laser",
+      "test",
+      "tests.lsrk",
+      "--json",
+      "--pilot-fuel",
+      "200000000"
+    ],
+    "passed": 488,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": {
+      "build": {
+        "command": [
+          "laser",
+          "build",
+          "portable.lsrk",
+          "--release",
+          "--lean",
+          "--target=wasm32",
+          "-o",
+          "tests.wasm"
+        ],
+        "approved": 8155,
+        "residual": 76
+      },
+      "command": "node oracle/wasm.js <count>",
+      "passed": 488
+    },
+    "claimed": false,
+    "vectors": {
+      "cadence": 35,
+      "walk": 75,
+      "counts": 30,
+      "sessions": 16,
+      "corpus": 49,
+      "parent": 45,
+      "requests": 10,
+      "scroll": 7,
+      "child": 14,
+      "symbol": 13,
+      "probe": 48,
+      "wake": 60,
+      "width": 36,
+      "chrome": 6,
+      "trees": 38
+    },
+    "misuse": 6,
+    "faults": {
+      "build": {
+        "command": [
+          "laser",
+          "build",
+          "faults.lsrk",
+          "--dev",
+          "--lean",
+          "--target=wasm32",
+          "-o",
+          "faults.wasm"
+        ],
+        "approved": 8251,
+        "residual": 132
+      },
+      "refused": {
+        "cadence": "laser_test_at_lists_cadence_4",
+        "qualify": "laser_test_at_lists_qualify_35",
+        "counts": "laser_test_at_lists_counts_126",
+        "sessions": "laser_test_at_lists_sessions_151",
+        "corpus": "laser_test_at_lists_corpus_156",
+        "parenting": "laser_test_at_lists_parenting_205",
+        "requests": "laser_test_at_lists_requests_250",
+        "trees": "laser_test_at_lists_trees_462",
+        "width": "laser_test_at_lists_width_408",
+        "chrome": "laser_test_at_lists_chrome_438",
+        "scroll": "laser_test_at_lists_scroll_261",
+        "child": "laser_test_at_lists_child_271",
+        "wake": "laser_test_at_lists_wake_394",
+        "symbol": "laser_test_at_lists_symbol_282",
+        "probe": "laser_test_at_lists_probe_300"
+      }
+    }
+  }
+}

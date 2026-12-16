@@ -9,6 +9,9 @@ prefix=prelude(g)
 production=join(g,'join')
 assert prefix+production==Path('pages.lsrk').read_text()
 cases=[
+    ('loan_epoch','if p[3]==4294967295: p[3]=0','if false: p[3]=0','private_epoch'),
+    ('loan_extent','if pages>2147483647/width','if pages>=2147483647/width','extent'),
+    ('loan_copy','if p[node]!=1: r.action=3','if false: r.action=3','loan_work'),
     ('owned_poison','state.poison=request.poison','state.poison=0','owned_poison'),
     ('rollover','if fresh==0: p[3]=4294967295','if false: p[3]=4294967295','private_rollover'),
     ('capacity_limit','if n>2147483647: return 4294967295','if n>2147483647: return 0','capacity_limit'),

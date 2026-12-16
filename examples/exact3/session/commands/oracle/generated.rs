@@ -1,12 +1,15 @@
 mod k { include!("commands.rs"); }
 
+use exact_engine_api::Ticket;
+include!("row_inputs.rs");
 fn generated(){
+    page_edges();
     let mut seed=0x70ba835b0019u64;
     let mut tick=||{seed^=seed<<13;seed^=seed>>7;seed^=seed<<17;seed};
     let pieces=["","+",".","-","0","\n","\0","1e-","🐾","NaN","inf","e+","e","_","\u{3000}"];
     let mut valid=[0u32;6];
     let mut count=0;
-    for i in 0..1_000_000 {
+    for i in 0..std::env::args().nth(1).unwrap().parse::<usize>().unwrap() {
         let n=tick();
         let short=n>>12;
         let s=match i%18{
@@ -51,8 +54,9 @@ fn generated(){
         let first=tick()%(raw.len() as u64+2);
         let end=tick()%(raw.len() as u64+2);
         assert_eq!(k::ses_cli_inspect(raw,first as u32,end as u32).unwrap(),s.get(first as usize..end as usize).is_some(),"range {s:?}");
+        generated_rows(i,n,n.rotate_left(21)^0xc118a2d949363531,&s);
         count+=1;
     }
     assert!(valid.iter().all(|n|*n>0 && *n<count));
-    println!("{}",json!({"each":count,"accepted":valid,"entries":["wait","scroll","clock","ticket","ready","set_token"],"ranges":count}));
+    println!("{}",json!({"each":count,"accepted":valid,"entries":["wait","scroll","clock","ticket","ready","set_token"],"ranges":count,"rows_each":count,"rows":["clock_time","fold","refusal","filter","capability","losses","delivery","detail","summary","answering","invalid_utf8"]}));
 }

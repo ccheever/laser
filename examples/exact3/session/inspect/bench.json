@@ -22,12 +22,12 @@
       "$LASER build inspect.lsrk --release --lean --target=wasm32 -o inspect.wasm"
     ],
     "native64": {
-      "approved": 1745,
-      "residual": 843
+      "approved": 1778,
+      "residual": 858
     },
     "wasm32": {
-      "approved": 1745,
-      "residual": 843
+      "approved": 1778,
+      "residual": 858
     }
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -59,45 +59,45 @@
     "rust_max_rss_bytes": 1703936,
     "k_max_rss_bytes": 1703936,
     "median_ns": {
-      "rust": 10409750,
-      "k": 21531167
+      "rust": 8102542,
+      "k": 27038375
     },
     "pairs_ns": [
       {
-        "rust": 5792584,
-        "k": 25019708
+        "rust": 6038167,
+        "k": 40734709
       },
       {
-        "k": 26822542,
-        "rust": 10706334
+        "k": 66341291,
+        "rust": 17071542
       },
       {
-        "rust": 6054042,
-        "k": 25471667
+        "rust": 7099334,
+        "k": 21597500
       },
       {
-        "k": 23645500,
-        "rust": 9687583
+        "k": 24330292,
+        "rust": 14308208
       },
       {
-        "rust": 10981417,
-        "k": 18612583
+        "rust": 14129916,
+        "k": 24685792
       },
       {
-        "k": 19973625,
-        "rust": 13629792
+        "k": 28976542,
+        "rust": 18579000
       },
       {
-        "rust": 10409750,
-        "k": 16368209
+        "rust": 6156125,
+        "k": 17787667
       },
       {
-        "k": 14744667,
-        "rust": 9962250
+        "k": 27038375,
+        "rust": 6018209
       },
       {
-        "rust": 10929167,
-        "k": 21531167
+        "rust": 8102542,
+        "k": 35331792
       }
     ],
     "calls_per_sample": 460000,

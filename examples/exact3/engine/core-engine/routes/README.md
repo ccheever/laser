@@ -68,7 +68,8 @@ EXACT3_PIN and the pinned Rust toolchain. Cargo uses offline locked builds.
 Use a fresh target directory when changing the Rust checkout.
 
 * `./check.sh` verifies and builds both targets, replays the vectors and
-  runs 18 targeted mutations including m6 plus eight shared-call bypasses. It checks recorded sweep results,
+  runs 19 targeted mutations including m1 and m6 plus eight shared-call
+  bypasses. It checks recorded sweep results,
   regenerates the observed Rust data in scratch, compares the original
   tests under the adapter and runs the extended native comparisons.
   evidence.json records the highest verified rung and the separate
@@ -79,12 +80,18 @@ Use a fresh target directory when changing the Rust checkout.
 * `./check.sh k` builds and runs the K suite without Rust source.
   `./check.sh refresh` rewrites the two vector files from the pin.
   Run the normal check after inspecting any vector change.
-* `./oracle/mutations.sh dialogs guards spelling reader`
-  regenerates the four sweeps updated for the audit. The others keep
-  their recorded TSVs and compiler pins. Each trial uses a private copy.
-  oracle/sweep-pins.tsv ties each result to the file, its compiler,
-  its own test and vector inputs, and all vendored files. The script keeps kmutate's nonzero exit on survivors.
-  The normal check requires every survivor to have a recorded explanation.
+* `./oracle/mutations.sh covered cursor diagnostic names navigation packet routing selection`
+  regenerates the eight sweeps updated for the second review. Each
+  trial uses a private copy and first runs only that file's K vectors.
+  Use only the names whose inputs changed for subsequent sweeps.
+  All 17 records use the Update 7 compiler. The script keeps kmutate's
+  nonzero exit on survivors. The normal check requires every survivor
+  to have an explanation for that exact change.
+  oracle/sweep-pins.tsv binds the compiler, implementation, tests,
+  vectors, vendor inputs and result. The eight refreshed records also
+  hash the scripts and shared inputs. The other nine retain the old
+  all-vendor key using the historical hashes of the unrelated canonical
+  provider in oracle/prior-canonical.tsv.
 * `./check.sh bench` runs the live entry selector. See research.md for
   the paired measurements and limitations.
 
@@ -93,7 +100,11 @@ and direct K calls. oracle/entries.py verifies the installed modules
 before building each substitution and matches the rejected entry by
 name. Review source changes before updating the corresponding manifest
 rows with entries.inventory over the scratch engine src directory.
-AUDIT-RESPONSE.md separates these checks from runtime corruption tests.
+The guard stays active during integration. The 22 runtime controls
+corrupt one binding result at a time. Eight extra Cargo tests exercise
+the stock and adapted routing methods for ten of the controls.
+oracle/query_limits.lsrk checks the provider's query bound on all
+three native arms. See AUDIT-RESPONSE.md for the failure names.
 
 The original tests stay Rust. The portable and native cargo filters
 include two local_drag cases assigned to input. The coverage ledger
@@ -102,7 +113,7 @@ submodule and nine in declarative_scene_1209.rs. The brief treats
 heading.rs as kind src even though it contains only tests.
 
 Scaffolding counts use newline counts. The top-level py, rs, lsrk,
-js and sh files in oracle contain 4,200 lines, plus nine in check.sh.
+js and sh files in oracle contain 4,427 lines, plus nine in check.sh.
 Direct files in oracle/adapter contain 1,389 lines. The two unchanged
 core-route adapter files contribute 540 more. These counts exclude
 vectors, measurements, mutation logs, vendored production sources,

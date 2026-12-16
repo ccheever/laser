@@ -1,1 +1,7 @@
-file	line	change	reason
+file	line	was	became	reason
+diagnostic.lsrk	49	after>as_u64(dst.len)	false	The offset is bounded by the longest label plus 37 bytes. On overflow of the loan base_padded also returns -1 before writing because at exceeds dst.len. The offset always fits u32.
+paging.lsrk	164	tag==0	false	Only a completed top-level value at EOF yields tag 0. No key or quote is pending and the empty token consumes zero bytes. Falling through updates no fields and returns the same 0.
+reading.lsrk	17	>=	>	Only n=-2 changes branch. Diagnostic code 2 has no label and returns -2 without writing. The caller returns the same tag 29 and count 0.
+reading.lsrk	17	n>= -2	false	Inside n<0 this only redirects -1 and -2. Neither code 1 nor 2 has a label. Both return a negative written count without modifying the buffer and produce tag 29 with count 0.
+oracle/sentences.lsrk	26	false	true	The seeded flag is upper. The hex flag stays false. Decimal formatting emits only digits so changing the case of hex letters has no effect.
+oracle/sentences.lsrk	27	<	<=	base_padded returns -1 for a short loan or an offset after at least one digit. Its result cannot be zero.

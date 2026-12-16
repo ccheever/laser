@@ -31,19 +31,25 @@ inside a failed constructor.
 
 ## Checks and missed cases
 
-The group has 130 tests and its providers have six. Each suite runs on optimized native,
+The group has 131 tests and its providers have six. Each suite runs on optimized native,
 ASan/UBSan, Pilot and wasm32. The two provider archives have separate
 builds. Wasm covers the suites only. See evidence.json for the native64
 and wasm32 Lean counts.
 
-Nine implementations have sweeps on 3214567e49. Eight retain their
-results on 335a4d4504. The declaration files have no executable behavior.
-oracle/sweep-pins.tsv records both the source and output digests and a
-digest over the compiler pin, file, associated tests and vectors and
-all vendor inputs. The four audit sweeps rejected 159 of 160 seeded
-changes. All 17 together rejected 661 of 673. The twelve equivalent
-mutations appear in mutation-survivors.tsv. Each sweep passed its
-unchanged control.
+All 17 implementation sweeps now use compiler 3214567e49. The second
+audit prompted fresh runs for the eight older results. Fixed K vectors
+alone refused 302 of 313 changes. Of the 11 packet changes sent to
+the Rust probe, nine more failed. The two equivalent packet changes
+were already documented. The nine other implementation sweeps retain
+their Update 7 results. The total is 661 refusals from 673 changes.
+mutation-survivors.tsv explains the other twelve. The declaration
+files have no executable behavior.
+
+The eight refreshed records hash the scripts, joined fallback sources
+and vectors alongside each result. The previous all-vendor hashes on
+the nine retained records include a canonical provider never joined by
+those sweeps. oracle/prior-canonical.tsv supplies its old file digests.
+Every build still checks the current canonical files against the owner.
 
 The initial new sweeps exposed two missing assertions. The portable
 placeholder must keep stack zero even with a selected tab. When every
@@ -51,8 +57,10 @@ dialog prefix exactly fills its buffer a show in the last prefix must
 still be visible. After adding those cases both mutants failed.
 
 There are 18 targeted implementation faults and eight substitutions
-at shared call sites. In the adapter, twelve controls short-circuit one
-call at a time and require a named original Rust test to fail. The
+at shared call sites. The adapter has 22 controls that short-circuit one
+binding at a time. Twelve require a named original Rust test to fail.
+Ten use eight test-only Cargo probes against the installed methods.
+Those probes must first pass on the stock and adapted engine. The
 test-only projection takes its selector and slot set from the pin.
 There are also 119 source substitutions checked at build time.
 AUDIT-RESPONSE.md describes how they differ from the runtime checks.
@@ -132,7 +140,10 @@ archives. The route archive adds packet.lsrk and spelling.lsrk, using
 rtLocation and the loc_reason and loc_display family from location's
 study.lsrk. The provider reads typed field and UTF-8 loans directly.
 The group uses base 007 for the unsigned integer reader and route text
-support. The two base files match 006 byte for byte. The shared graph
+support. The canonical archive now also includes core-route's base
+text dependency, location index, hooks and input. The provider's
+widened query capacity check is exercised on both sides of the
+largest representable result. All three base copies match 007. The shared graph
 provides state geometry and window attachment policy. Standalone
 checks use the same functions from unchanged local copies. There is no
 private fork of a dependency. The name pool, cache ordering and guard

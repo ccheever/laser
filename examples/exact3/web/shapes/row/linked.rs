@@ -48,4 +48,7 @@ component Reader:
         format!("[[91,{children}],[12,{children}]]")
     );
     assert!(rows.content(site, "Hello **baked**").unwrap().is_some());
+    assert_eq!(rows.content.documents.len(),1);
+    assert!(rows.content(site,"other document").is_err());
+    assert!(rows.content.get(site+1,"Hello **baked**").is_none());
 }

@@ -1,5 +1,90 @@
 # Android shell study
 
+## Independent audit on compiler 3214567e49
+
+The earlier Update 7 archive below records the pre-audit measurements.
+The current sample and commands are in [evidence.json](evidence.json).
+See [the review response](AUDIT-RESPONSE.md) for the individual faults.
+
+### Clean archive at 67c16e5ead
+
+The K-only, full and benchmark gates passed from an archive containing
+the crate and base snapshots. The 122 crate files and 149 base files
+kept the same hashes after each stage. The K-only run had no RUST_TREE.
+Lean approved 546 sites, left 540 residual and emitted 532 checks.
+The 23 harvested groups matched the committed corpus. All 73 groups
+passed in each of native-o3, native-asan-ubsan, Pilot and WebAssembly.
+The host hypot comparison matched for all 80 pairs.
+
+The gate rejected 183 directed faults. For each edit in
+[the directed cases](oracle/faults.tsv), faults() in oracle/check.py
+calls wasm_test() in oracle/replay.py. That helper directly invokes
+`laser build mutant.lsrk --target=wasm32 --lean --dev -o test.wasm --json`
+and `node oracle/wasm.js test.wasm mutant.lsrk`. The evidence counts
+the refusals separately from the commands run through the main driver.
+Each of the nine additional reviewer changes also failed in WebAssembly.
+
+The unmodified shell and dependent suites matched by name with 242
+and 80 passes respectively. All 136 required runtime bindings were
+observed. The supplementary Darwin thermal fixture passed 30 tests.
+Generated comparisons comprised five million direct K cases, three
+million public view calls, three million JNI calls, one million queue
+operations and one million distance decisions. All 16 stock-answer
+controls and the nine per-caller stream perturbations were detected.
+
+The [nine paired samples](oracle/bench-r3.csv) agreed on checksum.
+Median time per million wall_at calls was 0.418 ms for Rust and
+0.866 ms through the K ABI. The second Rust control measured 0.418 ms.
+Both carriers occupy 16 bytes and neither loop allocates. Individual
+times vary substantially on the shared machine.
+
+### What an adapter test establishes
+
+A trace can show that K ran even when the caller discarded its answer.
+A10 called the projection binding and then ran the pinned Rust body.
+Both that edit and the same substitution for valid_extent passed the
+old public check. Changing the reply after the ABI returns exposes
+both errors. A validity flag can be ignored independently of any one
+destination word. The new probes test both directions of the flag and
+compare all nine words, including floating-point payloads by bits.
+Two isolated edits ignored just the flag or just the first pixel.
+Each hit the corresponding changed-result assertion. The clock probe
+uses distinct fake readings for the three host clocks to expose wrong
+requests even on Darwin. The JNI controls test each caller separately.
+
+The normal Exact3 profiles both check overflow. With checks explicitly
+disabled, a timestamp one nanosecond past u64::MAX should wrap to zero
+and a held button released with usize::MAX spare should be refused.
+Both previously panicked. The checked result in the first word remains
+unchanged on failure. A second u64 now carries the wrapped time. Tests
+independently toggle overflow checks and debug assertions and compare
+continued use of the device table after a panic or a refusal.
+
+### Sparse gamepad directory
+
+Each branch borrows four u64 words for 256 occupancy bits. K edits the
+bit, determines the required backing length and signals release when
+the last bit clears. An ordered scan stops at 256. The final leaf can
+hold 256 sorted device and mask pairs plus two header words. The new
+tests exercise every bitmap word as the last occupied word, an empty
+and a short loan, the 63 to 64 transition, the last legal child, the
+first illegal one, and a fully emptied directory used again after a
+snapshot. The host still supplies the Vec backing and copy-on-write
+Arc pins. An index into a borrowed array cannot preserve the lifetime
+of a shared snapshot across a call.
+
+### Reproducibility
+
+An executable Metal launcher did not establish that the compiler
+component was installed. A real compilation and library link now
+precede Cargo. A stub that succeeded at discovery failed this check.
+The sample driver now derives its key from the compiler, complete
+vendor tree, shared declarations, replay tooling and selected program
+for each implementation. Repeating the audit on the current compiler
+removed the 21 older module results. After the clock and directory
+edits, renewal selected only those two modules across two invocations.
+All 16 remaining survivors have a reason in the equivalence table.
+
 ## Launch clocks
 
 The sign plus the low word distinguishes all differences of two u64

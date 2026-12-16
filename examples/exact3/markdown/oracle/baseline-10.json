@@ -1,0 +1,1645 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER verify $D/md.lsrk --lean",
+        "exit": 0,
+        "counts": [
+          "verify $D/md.lsrk: PROVED (portable K claims and postconditions only) (7885.24 ms)"
+        ]
+      },
+      {
+        "command": "$LASER build $D/md.lsrk --target=native64 --release --lean --emit-abi $D/k",
+        "exit": 0,
+        "counts": [
+          "  1972/4580 CheckIr sites approved by Lean, 2608 residual, output writes completed"
+        ]
+      },
+      {
+        "command": "$LASER build $D/mw.lsrk --target=native64 --release --lean --emit-abi $D/k --static-lib $D/k/libmw.a",
+        "exit": 0,
+        "counts": [
+          "  3042/4458 CheckIr sites approved by Lean, 1416 residual, output writes completed"
+        ]
+      },
+      {
+        "command": "$LASER build $D/mx.lsrk --target=native64 --release --lean --emit-abi $D/k --static-lib $D/k/libmx.a",
+        "exit": 0,
+        "counts": [
+          "  3142/5251 CheckIr sites approved by Lean, 2109 residual, output writes completed"
+        ]
+      }
+    ],
+    "2": [
+      {
+        "command": "bash oracle/ref.sh",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.00s",
+          "test result: ok. 68 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.30s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s"
+        ]
+      },
+      {
+        "command": "bash oracle/capture.sh",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 92 filtered out; finished in 0.00s",
+          "test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.94s"
+        ]
+      },
+      {
+        "command": "rustc --edition 2021 -O oracle/unicode.rs -o $D/unicode",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "bash oracle/refusals.sh",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+        ]
+      },
+      {
+        "command": "python3 oracle/vectors.py",
+        "exit": 0,
+        "counts": [
+          "84872 vectors Counter({'original': 81276, 'smaller': 3596}) in 2215 tests over 32 shards"
+        ]
+      },
+      {
+        "command": "python3 oracle/parity.py $D/boundary.lsrk",
+        "exit": 0,
+        "counts": [
+          "3-arm parity test $D/boundary.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ]
+      },
+      {
+        "command": "clang -O3 -ffp-contract=off -shared -fPIC $D/k/md.c -o $D/libmd.so",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "python3 oracle/check.py",
+        "exit": 0,
+        "counts": [
+          "matched 84872 Counter({2: 14471, 1: 10220, 5: 9613, 3: 9588, 10: 8726, 7: 8724, 8: 8720, 9: 8712, 37: 1049, 21: 976, 32: 966, 31: 965, 27: 960, 30: 960, 12: 37, 0: 29, 23: 22, 22: 15, 24: 13, 25: 12, 4: 12, 33: 9, 17: 8, 38: 8, 11: 5, 13: 5, 14: 5, 15: 5, 19: 5, 6: 4, 40: 4, 41: 4, 39: 4, 26: 3, 34: 3, 36: 2, 35: 2, 42: 2, 28: 1, 29: 1, 18: 1, 20: 1}) failed 0 Counter()"
+        ]
+      },
+      {
+        "command": "python3 oracle/reach.py",
+        "exit": 0,
+        "counts": [
+          "matched 203/203 function entries, replayed 84872 vectors"
+        ]
+      },
+      {
+        "command": "$LASER build $D/md.lsrk --target=wasm32 --release --lean -o $D/md.wasm",
+        "exit": 0,
+        "counts": [
+          "built md (wasm32 freestanding, -O3, 296294 bytes, 8953.30 ms, elided=610, emitted=2531, LEAN 1972/4580)"
+        ]
+      },
+      {
+        "command": "node oracle/wasm.js $D/md.wasm $D/vectors.bin 53646336 84872",
+        "exit": 0,
+        "counts": [
+          "replayed 84872 vectors on Wasm32"
+        ]
+      },
+      {
+        "command": "$LASER build $D/md.lsrk --target=native64 --release --lean --force-all-checks --emit-abi $D/checked",
+        "exit": 0,
+        "counts": [
+          "  1972/4580 CheckIr sites approved by Lean, 2608 residual, output writes completed"
+        ]
+      },
+      {
+        "command": "clang -O1 -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -I $D/checked $D/checked/md.c oracle/replay.c -o $D/checked-test",
+        "exit": 0,
+        "counts": []
+      },
+      {
+        "command": "$D/checked-test $D/vectors.bin 53646336 84872",
+        "exit": 0,
+        "counts": [
+          "replayed 84872 vectors"
+        ]
+      },
+      {
+        "command": "python3 oracle/generate.py",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 5.50s",
+          "replayed 198656 vectors",
+          "replayed 198656 vectors",
+          "replayed 198656 vectors on Wasm32",
+          "198656 vectors from 65536 generated documents"
+        ]
+      },
+      {
+        "command": "python3 oracle/pilot.py",
+        "exit": 0,
+        "counts": [
+          "3-arm 2215 of 2215 batches in 32 shards"
+        ]
+      },
+      {
+        "command": "python3 oracle/audit.py",
+        "exit": 0,
+        "counts": [
+          "matched 93 test names, 42 operations, 2215 batches, 81276 original inputs and 3596 oversized companions"
+        ]
+      },
+      {
+        "command": "python3 oracle/mutations.py",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.04s",
+          "replayed 1107 vectors on Wasm32",
+          "replayed 1107 vectors",
+          "replayed 85979 vectors on Wasm32",
+          "matched 1107 additional Rust boundaries in 81 batches and 55 private checks",
+          "refused 52/52 mutations at 1-based cases pair=85956 caret=85957 empty=85963 face-index=1012 reply-bytes=1103 bad-name=1060 blocked=431 heading-max=1062 nesting=1052 surrogate=195 suffix=533 utf16=221 heading=109 emphasis=134 code-space=224 mail=1562 title=1209 autolink=1581 reveal=1 ordinal=25 plain=74 provider=15 widget=576 table=171 relative=414 prefix=138 role=1009 scale=5 limit=135 quoting=208 formats=2484 command=114 bold=114 italic=114 strike=2055 ticks=335 level=109 bullet=2032 outdent=2041 link=223 task=2034 toggle=2035 indent=1085 quote=2038 ordered=2033 fence=229 figure=262 footnote=434 renumber=209 apply=85908 spoken=85946 styled=404"
+        ]
+      },
+      {
+        "command": "python3 oracle/corpus.py",
+        "exit": 0,
+        "counts": [
+          "matched 72586 committed vectors 37d4645d7e700215f6d4f3e1b61d2f845fc28c77092f6d21c763e0729e650417"
+        ]
+      },
+      {
+        "command": "python3 oracle/wide_check.py",
+        "exit": 0,
+        "counts": [
+          "matched 72586 committed vectors on 8 banks, retry and all bank crossings",
+          "matched 72586 committed vectors on 128 banks, retry and all bank crossings"
+        ]
+      },
+      {
+        "command": "python3 oracle/fault.py",
+        "exit": 0,
+        "counts": [
+          "built fault (wasm32 freestanding, -O3, 345502 bytes, 10039.06 ms, elided=791, emitted=2663, LEAN 2586/5349)",
+          "replayed 72586 vectors on Wasm32",
+          "matched private guards"
+        ]
+      },
+      {
+        "command": "python3 oracle/recheck.py",
+        "exit": 0,
+        "counts": [
+          "refused 96/96 previously accepted mutations"
+        ]
+      }
+    ],
+    "3": [
+      {
+        "command": "bash oracle/adapter/run.sh",
+        "exit": 0,
+        "counts": [
+          "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 68 filtered out; finished in 0.01s",
+          "test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.00s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s",
+          "matched exact-markdown runtime request 5",
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s",
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "matched llp-terminal runtime request 5",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "matched large 8506923 bytes style Rust 49867 us K 6246 us",
+          "matched large 9000000 bytes segments Rust 819 us K 607 us",
+          "matched pipes 1000 bytes segments Rust 3 us K 17 us",
+          "matched pipes 1000 bytes style Rust 17 us K 5 us",
+          "matched stars 1000 bytes segments Rust 1 us K 1 us",
+          "matched stars 1000 bytes style Rust 2 us K 77 us",
+          "matched ticks 1000 bytes segments Rust 3 us K 12 us",
+          "matched ticks 1000 bytes style Rust 1 us K 21 us",
+          "matched prose 994 bytes segments Rust 0 us K 1 us",
+          "matched prose 994 bytes style Rust 11 us K 2 us",
+          "matched emphasis 996 bytes style Rust 83 us K 119 us",
+          "matched pipes 10000 bytes segments Rust 1 us K 2 us",
+          "matched pipes 10000 bytes style Rust 36 us K 6 us",
+          "matched stars 10000 bytes segments Rust 10 us K 1 us",
+          "matched stars 10000 bytes style Rust 10 us K 261 us",
+          "matched ticks 10000 bytes segments Rust 8 us K 100 us",
+          "matched ticks 10000 bytes style Rust 3 us K 176 us",
+          "matched prose 9996 bytes segments Rust 1 us K 1 us",
+          "matched prose 9996 bytes style Rust 37 us K 7 us",
+          "matched emphasis 9996 bytes style Rust 2640 us K 1278 us",
+          "matched pipes 100000 bytes segments Rust 7 us K 13 us",
+          "matched pipes 100000 bytes style Rust 355 us K 41 us",
+          "matched stars 100000 bytes segments Rust 104 us K 10 us",
+          "matched stars 100000 bytes style Rust 103 us K 3017 us",
+          "matched ticks 100000 bytes segments Rust 113 us K 1399 us",
+          "matched ticks 100000 bytes style Rust 45 us K 2196 us",
+          "matched prose 99995 bytes segments Rust 11 us K 8 us",
+          "matched prose 99995 bytes style Rust 624 us K 45 us",
+          "matched emphasis 99996 bytes style Rust 238926 us K 15417 us",
+          "matched plain 1000000 -> 500000",
+          "matched plain 16000000 -> 8000000",
+          "matched plain 80000000 -> 40000000",
+          "matched plain 256000000 -> 128000000",
+          "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 111.89s",
+          "matched six operations on 1000000 bytes",
+          "matched six operations on 16000000 bytes",
+          "matched six operations on 80000000 bytes",
+          "matched six operations on 256000000 bytes",
+          "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 296.00s",
+          "matched validation and both case mappings on 1112064 scalars",
+          "matched 15 staged adapter results",
+          "matched prefix overflow checks=true debug=true",
+          "matched prefix overflow checks=true debug=false",
+          "matched prefix overflow checks=false debug=true",
+          "matched prefix overflow checks=false debug=false",
+          "refused 5 adapter bypasses against stock Rust",
+          "matched 30 public functions to completed K calls and changed results",
+          "refused 30 of 30 stock answers after completed K calls",
+          "refused stock wire::json_string after matching its output",
+          "refused partial bypass reply_runs",
+          "refused partial bypass plain",
+          "matched 1000000 generated inputs per typed entry and raw UTF-8 pair"
+        ]
+      }
+    ]
+  },
+  "complete": true,
+  "compiler_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vendor": [
+    "vendor/base/text.lsrk\t005,006,007",
+    "vendor/base: 1 files match 007, copied 0"
+  ],
+  "source_sha256": "09bd8c2c3e22ac951ea529629b60bae5a7ae16d11d6623e9d34447bc08a5fc94",
+  "wide": {
+    "mw": {
+      "banks": 8,
+      "source_sha256": "0f41e41902ad6e1ae8e1896b9b88810e85996a61afc994cef4e8be89ffd6ea47"
+    },
+    "mx": {
+      "banks": 128,
+      "source_sha256": "39661b77a8ce742294e4408ceeb23589a364f371ed2e7adc80e53b574f848dbb"
+    }
+  },
+  "unicode_check": "matched all Rust scalar boundaries",
+  "vectors": {
+    "total": 84872,
+    "words": 53646336,
+    "pilot": {
+      "original": 81276,
+      "smaller": 3596
+    },
+    "groups": {
+      "other": {
+        "original": 668,
+        "smaller": 21
+      },
+      "atom_tests": {
+        "original": 91
+      },
+      "autolinks": {
+        "original": 335,
+        "smaller": 39
+      },
+      "code_spans": {
+        "original": 59
+      },
+      "commands": {
+        "original": 175
+      },
+      "reply_tests": {
+        "original": 22
+      },
+      "seeded_boundaries": {
+        "original": 69632
+      },
+      "segment_test": {
+        "original": 2
+      },
+      "documents": {
+        "smaller": 3528,
+        "original": 10233
+      },
+      "titles": {
+        "original": 59,
+        "smaller": 8
+      }
+    },
+    "tests": 2215,
+    "shards": [
+      {
+        "file": "pilot_0.lsrk",
+        "tests": 70,
+        "sha256": "466f808e2a65e2ba313f0f743e6d1d82654b789ca5f41bc2fdabd59c376164cc"
+      },
+      {
+        "file": "pilot_1.lsrk",
+        "tests": 70,
+        "sha256": "ef5d43b2ce93a4e25180cec06b01d5c148b8f657e6bf3b796642236a03a1fd51"
+      },
+      {
+        "file": "pilot_2.lsrk",
+        "tests": 70,
+        "sha256": "5cc1ccf0e9d50be317756d8972ae49f3b74fb9b95abf6848899e916ee53bf47b"
+      },
+      {
+        "file": "pilot_3.lsrk",
+        "tests": 70,
+        "sha256": "3ed4027dca2305c6c7bc1578aff8847cc9f2bdb0441ca1679d7b2ea989ab58f2"
+      },
+      {
+        "file": "pilot_4.lsrk",
+        "tests": 70,
+        "sha256": "8e698f06d5aca36028cf7478e7b359968ceddfdaca2461b2ac8fd7307f427006"
+      },
+      {
+        "file": "pilot_5.lsrk",
+        "tests": 70,
+        "sha256": "b87ecb58c523ec80699c19dca8c8172176cd097a5190d93a9288af50fa36510a"
+      },
+      {
+        "file": "pilot_6.lsrk",
+        "tests": 70,
+        "sha256": "3f6d13dab0ff6173163f291fd9de99fb8858a4c9436b25587381042a6085781a"
+      },
+      {
+        "file": "pilot_7.lsrk",
+        "tests": 69,
+        "sha256": "512b9facd9d78102f386f45e536b5fdf24807275de69b81aa2e06dc9005ebad1"
+      },
+      {
+        "file": "pilot_8.lsrk",
+        "tests": 69,
+        "sha256": "54c987817838a67379226b3e4a5164c5762cacdc7705f1830719e33c506ddcee"
+      },
+      {
+        "file": "pilot_9.lsrk",
+        "tests": 69,
+        "sha256": "2f53509e0efb75a770420f5224a749472f3a49c1005f4d773d871e6f691aa85a"
+      },
+      {
+        "file": "pilot_10.lsrk",
+        "tests": 69,
+        "sha256": "b8ae030b738e8b7b22ed702546c53616e58f1e81694faf88a91d92b6b2b2c10e"
+      },
+      {
+        "file": "pilot_11.lsrk",
+        "tests": 69,
+        "sha256": "e50f3ebb7c89efc927c0750e2e281ffe866b339fbbfada59c40909c90e5de1c4"
+      },
+      {
+        "file": "pilot_12.lsrk",
+        "tests": 69,
+        "sha256": "55f170f2a14114d31115588fdb0c0bb17734dc3e41fd44c057afd4c1f5f0a0f4"
+      },
+      {
+        "file": "pilot_13.lsrk",
+        "tests": 69,
+        "sha256": "2f9093dc5006904f32fd1ef0542fceb46cd032fe60f2c822516be5fcac8ec419"
+      },
+      {
+        "file": "pilot_14.lsrk",
+        "tests": 69,
+        "sha256": "65b9997e2a573e17b3710250a1bcc9445c5100befe6e577bc6a2c6a19978cc5a"
+      },
+      {
+        "file": "pilot_15.lsrk",
+        "tests": 69,
+        "sha256": "1641dcda1b9b92d7b347293bbdd49ba7c920bd0c8097deb4c28a358e9d3ca770"
+      },
+      {
+        "file": "pilot_16.lsrk",
+        "tests": 69,
+        "sha256": "b46e5d46cf3fee8d2275108c04c5a4957dc33503f5fd396fe43a0677478b1188"
+      },
+      {
+        "file": "pilot_17.lsrk",
+        "tests": 69,
+        "sha256": "12092e172ef49fb0dd4755cb0a5d26959d79525e631fdbb30beba9f3d0b99368"
+      },
+      {
+        "file": "pilot_18.lsrk",
+        "tests": 69,
+        "sha256": "8c6b3acdd5dd548b23ab6e8675a02418f16bcdc64d5a203fae987e77e2088a23"
+      },
+      {
+        "file": "pilot_19.lsrk",
+        "tests": 69,
+        "sha256": "7618b5b904c82bd4d6385bc8e29ebf9cb7692b1b180c3944f5ac388a220e8004"
+      },
+      {
+        "file": "pilot_20.lsrk",
+        "tests": 69,
+        "sha256": "13da2dfca0a19f5f2c2cac319c5735d119b3ab9665013e923a139c41db324a72"
+      },
+      {
+        "file": "pilot_21.lsrk",
+        "tests": 69,
+        "sha256": "f1244a9125c989337903cda38638d89ceb309fc042a05144bdca8ec03c045940"
+      },
+      {
+        "file": "pilot_22.lsrk",
+        "tests": 69,
+        "sha256": "18d04f43150f8326e1d65ebac16ba613aad3c6bd8e5a07193c170a01a142a1bd"
+      },
+      {
+        "file": "pilot_23.lsrk",
+        "tests": 69,
+        "sha256": "8fd85e57f0fb52040964d5c127eb905c44734342edb0cc81dddb086f54c9e5e2"
+      },
+      {
+        "file": "pilot_24.lsrk",
+        "tests": 69,
+        "sha256": "7c820ddffee90a5e0e0945fb61cfa46ce99c0dd6190ba0c9824427da69678aa2"
+      },
+      {
+        "file": "pilot_25.lsrk",
+        "tests": 69,
+        "sha256": "4e78d22c7b928030b868601e8ed0d12868c23941c3153a7f9ccea9607d03412c"
+      },
+      {
+        "file": "pilot_26.lsrk",
+        "tests": 69,
+        "sha256": "4f272623608723aaba63ec211b65262c8d93c00c7230e7cc1706132a7c03879e"
+      },
+      {
+        "file": "pilot_27.lsrk",
+        "tests": 69,
+        "sha256": "2c381675654790eb2dd62427452643258667ffd2d9c950a2a9ffa1fdb62b3fc7"
+      },
+      {
+        "file": "pilot_28.lsrk",
+        "tests": 69,
+        "sha256": "f3668f66cfc836465291bf4e1b278c9a458e8b7bee1d761b6c80a139ee6185f8"
+      },
+      {
+        "file": "pilot_29.lsrk",
+        "tests": 69,
+        "sha256": "afab09648089576dbdc47a947af18988e00859ca5b0054621bcc2608ed648a83"
+      },
+      {
+        "file": "pilot_30.lsrk",
+        "tests": 69,
+        "sha256": "cbf614aac4d555e21cc34d2e15c42e6e1d617d98b1f3093ed5f6322e9662836d"
+      },
+      {
+        "file": "pilot_31.lsrk",
+        "tests": 69,
+        "sha256": "9c81cc65c25d7742f4b4a346f758fd7cd978e6fb8deb461e8cfd5ba77e7aa072"
+      }
+    ],
+    "cases": [
+      "a_fenced_block_is_a_group_revealed_together",
+      "a_figure_command_makes_its_own_paragraph_with_the_caret_in_the_caption",
+      "a_limit_cuts_text_between_blocks_and_never_inside_a_fence",
+      "a_line_ending_ends_a_link_destination",
+      "a_list_item_hangs_its_marker_in_its_indent_as_the_browser_does",
+      "a_reader_is_spoken_as_its_pieces_draw_it",
+      "adversarial_input_stays_linear",
+      "an_empty_link_caption_keeps_its_toolbar_target",
+      "angle_destinations_keep_parentheses_spaces_and_escapes",
+      "angle_embed_targets_with_spaces_or_parentheses_stay_inline",
+      "angle_figure_destinations_match_inline_targets",
+      "atom_tests::a_gated_token_needs_whitespace_around_it",
+      "atom_tests::a_lone_image_atom_is_a_line_of_text_not_a_figure",
+      "atom_tests::a_quoted_token_takes_escapes_and_a_prefix_may_name_several_characters",
+      "atom_tests::a_relative_link_has_no_scheme_but_may_name_a_windows_drive",
+      "atom_tests::a_scheme_link_is_an_atom_without_a_face_and_its_syntax_is_not_hidden_inside",
+      "atom_tests::a_scheme_link_wins_over_a_relative_one_and_a_link_over_a_token",
+      "atom_tests::a_token_inside_emphasis_strong_or_strikethrough_is_an_atom",
+      "atom_tests::a_token_is_never_in_code_a_link_an_autolink_or_a_footnote",
+      "atom_tests::an_atom_is_one_piece_with_its_label_in_the_formats_around_it",
+      "atom_tests::gated_forms_are_atoms_only_when_a_face_names_their_source",
+      "atom_tests::no_atom_crosses_a_line_break",
+      "atom_tests::plain_copy_of_a_selection_finds_atoms_in_the_whole_source",
+      "atom_tests::plain_copy_of_a_selection_reads_it_as_the_whole_source_does",
+      "atom_tests::plain_copy_writes_each_atom_as_its_label",
+      "atom_tests::spoken_atoms_read_each_face_by_its_accessible_name",
+      "atom_tests::the_compiled_kinds_and_the_faces_parse",
+      "autolink_search_boundaries_preserve_nested_starts_and_labels",
+      "autolinks::a_bare_url_in_a_link_label_opens_the_links_destination",
+      "autolinks::bare_urls_just_inside_emphasis_markers_link_per_gfm",
+      "autolinks::marker_preceded_bare_urls_refuse_brackets_opaque_spans_and_bad_hosts",
+      "autolinks::marker_preceded_bare_urls_stay_linear_and_reveal_cleanly",
+      "autolinks::marker_preceded_bare_urls_strip_gfm_trailing_punctuation",
+      "code_search_preserves_escapes_skipped_openers_and_label_boundaries",
+      "code_spans::an_all_spaces_code_span_keeps_its_spaces",
+      "code_spans::code_spans_follow_the_commonmark_examples_this_dialect_covers",
+      "code_spans::return_beside_a_literal_backtick_keeps_both_halves_code",
+      "code_spans::return_in_a_padded_span_keeps_what_each_half_shows",
+      "code_spans::stripped_edge_spaces_are_hidden_syntax_that_stays_in_the_source",
+      "code_spans::the_code_command_pads_content_at_a_backtick",
+      "commands::a_footnote_command_numbers_itself_and_opens_its_definition",
+      "commands::block_commands_toggle_lines",
+      "commands::inline_commands_toggle",
+      "commands::inline_formats_leave_block_prefixes_outside_the_markers",
+      "commands::return_after_code_whitespace_keeps_the_nesting_order",
+      "commands::return_before_code_whitespace_keeps_the_nesting_order",
+      "commands::return_continues_a_list_and_ends_it_on_an_empty_item",
+      "commands::return_preserves_an_autolinks_destination",
+      "commands::return_preserves_inline_constructs_across_block_breaks",
+      "commands::return_replaces_a_selection_through_an_inline_edge",
+      "commands::return_splits_each_inline_format_in_lists_quotes_and_headings",
+      "deeply_nested_link_labels_stay_literal_after_the_bound",
+      "documents",
+      "editing_wire_keeps_source_offsets_and_escapes_data",
+      "embeds_are_lone_urls_of_known_providers",
+      "figure_commands_encode_url_syntax_for_inline_and_block_readers",
+      "figures_carry_captions_and_videos_are_images_by_extension",
+      "footnote_u64_max_and_crlf_fenced_code_block_boundaries",
+      "footnotes_ignore_literal_and_split_openers_before_numbering_definitions",
+      "footnotes_in_later_content_ranges_keep_utf16_positions_and_reference_order",
+      "footnotes_number_by_first_reference_whatever_the_selection",
+      "indexed_unmatched_code_runs_preserve_later_partial_runs_and_links",
+      "inline_delimiters_keep_matched_pairs_separate_from_literal_runs",
+      "link_commands_escape_destination_syntax_on_insert_and_update",
+      "links_autolinks_and_bare_urls",
+      "lists_tasks_quotes_and_rules",
+      "literal_command_inputs",
+      "malformed_angle_destinations_do_not_become_bare_destinations",
+      "malformed_angle_figures_and_other_refused_shapes_stay_text",
+      "many_distinct_footnotes_keep_first_reference_order",
+      "nested_emphasis_flattens_into_spans_that_never_overlap",
+      "pieces_flatten_a_document_into_runs_one_engine_paints",
+      "pieces_keep_unicode_sources_and_replacements_across_many_blocks",
+      "ranges_are_utf16_code_units",
+      "reading_hides_every_marker",
+      "reading_many_blocks_matches_their_individual_styles",
+      "repeated_mixed_emphasis_preserves_partial_runs_and_nested_styles",
+      "reply_tests::preserve_unsupported_sources_and_bound_work",
+      "reply_tests::same_vectors_as_the_browser",
+      "seeded_boundaries",
+      "segment_borrows",
+      "segment_test::standalone_figure_and_inline_image_decode_escaped_destination_identically",
+      "segments_cut_out_what_text_cannot_be",
+      "streamed_widget_and_fence_segments_split_mid_stream_and_on_close",
+      "the_defects_astra_traced_are_fixed",
+      "the_selection_reveals_its_paragraph_and_no_other",
+      "titles::titles_keep_parentheses_and_escapes",
+      "titles::unclosed_titles_do_not_rescan_the_suffix",
+      "toolbar_facts_use_utf16_and_distinguish_mixed_content",
+      "unmatched_destinations_keep_text_and_balanced_escaped_links_work",
+      "value_boundaries",
+      "value_projections",
+      "words_with_underscores_and_loose_stars_are_not_emphasis"
+    ],
+    "policy": "Both native arms and Wasm run every original input. Each call also runs through laser test. A conservative 1,048,576-byte replay budget covers 2,688 source bytes at 96 words per byte plus 4,096 fixed words. Only larger calls use a fresh Rust answer for a smaller input on the same operation. Reduce periodic runs, preserve nesting beyond 32, and keep footnote order. For corpus reads use the document's block and inline families. For edit and reveal keep the local line, UTF-16 caret and fence context. Full-document interactions and stress scale are tested on the full-input arms."
+  },
+  "entries": {
+    "md_after": {
+      "source": "block.lsrk",
+      "visited": 1
+    },
+    "md_alignment": {
+      "source": "block.lsrk",
+      "visited": 1
+    },
+    "md_alnum": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_alpha": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_apply": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_argument": {
+      "source": "fields.lsrk",
+      "visited": 1
+    },
+    "md_atom_piece": {
+      "source": "pieces.lsrk",
+      "visited": 1
+    },
+    "md_atom_rows": {
+      "source": "atoms.lsrk",
+      "visited": 1
+    },
+    "md_atoms": {
+      "source": "json.lsrk",
+      "visited": 1
+    },
+    "md_auth": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_auto": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_auto_half": {
+      "source": "newline.lsrk",
+      "visited": 1
+    },
+    "md_bars": {
+      "source": "pieces.lsrk",
+      "visited": 1
+    },
+    "md_bit": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_block": {
+      "source": "block.lsrk",
+      "visited": 1
+    },
+    "md_block_edit": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_blocks": {
+      "source": "block.lsrk",
+      "visited": 1
+    },
+    "md_body": {
+      "source": "atoms.lsrk",
+      "visited": 1
+    },
+    "md_borrow": {
+      "source": "segment.lsrk",
+      "visited": 1
+    },
+    "md_bounds": {
+      "source": "style.lsrk",
+      "visited": 1
+    },
+    "md_bracket": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_caret": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_case": {
+      "source": "video.lsrk",
+      "visited": 1
+    },
+    "md_cells": {
+      "source": "segment.lsrk",
+      "visited": 1
+    },
+    "md_changed": {
+      "source": "newline.lsrk",
+      "visited": 1
+    },
+    "md_ci": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_cm_index": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_cm_step": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_code_block": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_code_edge": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_coded": {
+      "source": "selection.lsrk",
+      "visited": 1
+    },
+    "md_colon": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_command": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_compare": {
+      "source": "json.lsrk",
+      "visited": 1
+    },
+    "md_config": {
+      "source": "json.lsrk",
+      "visited": 1
+    },
+    "md_construct": {
+      "source": "inline.lsrk",
+      "visited": 1
+    },
+    "md_continued": {
+      "source": "newline.lsrk",
+      "visited": 1
+    },
+    "md_copy": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_decode_target": {
+      "source": "dest.lsrk",
+      "visited": 1
+    },
+    "md_delete": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_delimiter": {
+      "source": "inline.lsrk",
+      "visited": 1
+    },
+    "md_destination": {
+      "source": "dest.lsrk",
+      "visited": 1
+    },
+    "md_digit": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_digits": {
+      "source": "segment.lsrk",
+      "visited": 1
+    },
+    "md_done": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_draw": {
+      "source": "pieces.lsrk",
+      "visited": 1
+    },
+    "md_edge": {
+      "source": "newline.lsrk",
+      "visited": 1
+    },
+    "md_edit": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_embed": {
+      "source": "segment.lsrk",
+      "visited": 1
+    },
+    "md_emphasis": {
+      "source": "inline.lsrk",
+      "visited": 1
+    },
+    "md_empty": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_encode": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_endline": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_eq": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_equal": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_face": {
+      "source": "atoms.lsrk",
+      "visited": 1
+    },
+    "md_face_value": {
+      "source": "pieces.lsrk",
+      "visited": 1
+    },
+    "md_facts": {
+      "source": "selection.lsrk",
+      "visited": 1
+    },
+    "md_fence": {
+      "source": "block.lsrk",
+      "visited": 1
+    },
+    "md_fenced": {
+      "source": "block.lsrk",
+      "visited": 1
+    },
+    "md_field": {
+      "source": "segment.lsrk",
+      "visited": 1
+    },
+    "md_figure": {
+      "source": "segment.lsrk",
+      "visited": 1
+    },
+    "md_figure_edit": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_figures": {
+      "source": "segment.lsrk",
+      "visited": 1
+    },
+    "md_find": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_finish": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_flatten": {
+      "source": "pieces.lsrk",
+      "visited": 1
+    },
+    "md_foot": {
+      "source": "inline.lsrk",
+      "visited": 1
+    },
+    "md_footnote": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_formats": {
+      "source": "selection.lsrk",
+      "visited": 1
+    },
+    "md_found": {
+      "source": "atoms.lsrk",
+      "visited": 1
+    },
+    "md_frame_init": {
+      "source": "inline.lsrk",
+      "visited": 1
+    },
+    "md_gap": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_gated": {
+      "source": "atoms.lsrk",
+      "visited": 1
+    },
+    "md_gfm": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_glyph": {
+      "source": "pieces.lsrk",
+      "visited": 1
+    },
+    "md_half": {
+      "source": "newline.lsrk",
+      "visited": 1
+    },
+    "md_has": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_hex": {
+      "source": "wire.lsrk",
+      "visited": 1
+    },
+    "md_hidden_end": {
+      "source": "style.lsrk",
+      "visited": 1
+    },
+    "md_hide": {
+      "source": "block.lsrk",
+      "visited": 1
+    },
+    "md_host": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_indent": {
+      "source": "pieces.lsrk",
+      "visited": 1
+    },
+    "md_index": {
+      "source": "inline.lsrk",
+      "visited": 1
+    },
+    "md_init": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_inline_edit": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_insert": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_json": {
+      "source": "wire.lsrk",
+      "visited": 1
+    },
+    "md_json_part": {
+      "source": "fields.lsrk",
+      "visited": 1
+    },
+    "md_key": {
+      "source": "json.lsrk",
+      "visited": 1
+    },
+    "md_label": {
+      "source": "atoms.lsrk",
+      "visited": 1
+    },
+    "md_layers": {
+      "source": "inline.lsrk",
+      "visited": 1
+    },
+    "md_left": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_line": {
+      "source": "block.lsrk",
+      "visited": 1
+    },
+    "md_link_edit": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_link_end": {
+      "source": "inline.lsrk",
+      "visited": 1
+    },
+    "md_lit": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_literal": {
+      "source": "reply.lsrk",
+      "visited": 1
+    },
+    "md_lower": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_matches": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_materialized": {
+      "source": "values.lsrk",
+      "visited": 1
+    },
+    "md_max": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_member": {
+      "source": "atoms.lsrk",
+      "visited": 1
+    },
+    "md_min": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_movie": {
+      "source": "segment.lsrk",
+      "visited": 1
+    },
+    "md_name": {
+      "source": "fields.lsrk",
+      "visited": 1
+    },
+    "md_named": {
+      "source": "json.lsrk",
+      "visited": 1
+    },
+    "md_need": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_newline": {
+      "source": "newline.lsrk",
+      "visited": 1
+    },
+    "md_next": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_note": {
+      "source": "style.lsrk",
+      "visited": 1
+    },
+    "md_notes": {
+      "source": "style.lsrk",
+      "visited": 1
+    },
+    "md_num": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_num64": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_paint": {
+      "source": "inline.lsrk",
+      "visited": 1
+    },
+    "md_pair": {
+      "source": "wire.lsrk",
+      "visited": 1
+    },
+    "md_param": {
+      "source": "segment.lsrk",
+      "visited": 1
+    },
+    "md_path": {
+      "source": "fields.lsrk",
+      "visited": 1
+    },
+    "md_piece": {
+      "source": "pieces.lsrk",
+      "visited": 1
+    },
+    "md_pieces": {
+      "source": "pieces.lsrk",
+      "visited": 1
+    },
+    "md_plain": {
+      "source": "style.lsrk",
+      "visited": 1
+    },
+    "md_plain_cut": {
+      "source": "stream.lsrk",
+      "visited": 1
+    },
+    "md_plain_stream": {
+      "source": "stream.lsrk",
+      "visited": 1
+    },
+    "md_point": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_prefix": {
+      "source": "block.lsrk",
+      "visited": 1
+    },
+    "md_prefix_piece": {
+      "source": "pieces.lsrk",
+      "visited": 1
+    },
+    "md_prev": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_prose": {
+      "source": "pieces.lsrk",
+      "visited": 1
+    },
+    "md_provider": {
+      "source": "segment.lsrk",
+      "visited": 1
+    },
+    "md_punct": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_punctuation": {
+      "source": "inline.lsrk",
+      "visited": 1
+    },
+    "md_put": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_quote": {
+      "source": "block.lsrk",
+      "visited": 1
+    },
+    "md_quoted": {
+      "source": "wire.lsrk",
+      "visited": 1
+    },
+    "md_range": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_read": {
+      "source": "values.lsrk",
+      "visited": 1
+    },
+    "md_read_string": {
+      "source": "json.lsrk",
+      "visited": 1
+    },
+    "md_read_text": {
+      "source": "values.lsrk",
+      "visited": 1
+    },
+    "md_recognize": {
+      "source": "atoms.lsrk",
+      "visited": 1
+    },
+    "md_relative": {
+      "source": "atoms.lsrk",
+      "visited": 1
+    },
+    "md_remember": {
+      "source": "newline.lsrk",
+      "visited": 1
+    },
+    "md_remove": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_rep": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_repeat": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_replace": {
+      "source": "block.lsrk",
+      "visited": 1
+    },
+    "md_reply": {
+      "source": "reply.lsrk",
+      "visited": 1
+    },
+    "md_request": {
+      "source": "entry.lsrk",
+      "visited": 1
+    },
+    "md_right": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_rule": {
+      "source": "block.lsrk",
+      "visited": 1
+    },
+    "md_run": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_same": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_sample": {
+      "source": "selection.lsrk",
+      "visited": 1
+    },
+    "md_save": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_scale": {
+      "source": "pieces.lsrk",
+      "visited": 1
+    },
+    "md_scan": {
+      "source": "inline.lsrk",
+      "visited": 1
+    },
+    "md_scheme": {
+      "source": "dest.lsrk",
+      "visited": 1
+    },
+    "md_scheme_match": {
+      "source": "atoms.lsrk",
+      "visited": 1
+    },
+    "md_segments": {
+      "source": "segment.lsrk",
+      "visited": 1
+    },
+    "md_select": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_selection": {
+      "source": "selection.lsrk",
+      "visited": 1
+    },
+    "md_shift": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_simple": {
+      "source": "entry.lsrk",
+      "visited": 1
+    },
+    "md_skip": {
+      "source": "dest.lsrk",
+      "visited": 1
+    },
+    "md_space": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_span_end": {
+      "source": "style.lsrk",
+      "visited": 1
+    },
+    "md_split_inline": {
+      "source": "newline.lsrk",
+      "visited": 1
+    },
+    "md_stage": {
+      "source": "fields.lsrk",
+      "visited": 1
+    },
+    "md_start": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_starts": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_store": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_store_row": {
+      "source": "json.lsrk",
+      "visited": 1
+    },
+    "md_str": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_strict_auto": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_strict_email": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_string": {
+      "source": "wire.lsrk",
+      "visited": 1
+    },
+    "md_style": {
+      "source": "style.lsrk",
+      "visited": 1
+    },
+    "md_styled": {
+      "source": "values.lsrk",
+      "visited": 1
+    },
+    "md_suffix": {
+      "source": "fields.lsrk",
+      "visited": 1
+    },
+    "md_term": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_text_line": {
+      "source": "entry.lsrk",
+      "visited": 1
+    },
+    "md_ticks": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_title": {
+      "source": "dest.lsrk",
+      "visited": 1
+    },
+    "md_to8": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_token": {
+      "source": "selection.lsrk",
+      "visited": 1
+    },
+    "md_touched": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_touches": {
+      "source": "selection.lsrk",
+      "visited": 1
+    },
+    "md_track": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_trim_url": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_txt": {
+      "source": "wire.lsrk",
+      "visited": 1
+    },
+    "md_unavailable": {
+      "source": "selection.lsrk",
+      "visited": 1
+    },
+    "md_unconfigured": {
+      "source": "entry.lsrk",
+      "visited": 1
+    },
+    "md_unhex": {
+      "source": "json.lsrk",
+      "visited": 1
+    },
+    "md_units": {
+      "source": "edit.lsrk",
+      "visited": 1
+    },
+    "md_url": {
+      "source": "url.lsrk",
+      "visited": 1
+    },
+    "md_utf": {
+      "source": "json.lsrk",
+      "visited": 1
+    },
+    "md_val": {
+      "source": "wire.lsrk",
+      "visited": 1
+    },
+    "md_valid": {
+      "source": "offsets.lsrk",
+      "visited": 1
+    },
+    "md_video": {
+      "source": "video.lsrk",
+      "visited": 1
+    },
+    "md_white": {
+      "source": "json.lsrk",
+      "visited": 1
+    },
+    "md_widget": {
+      "source": "segment.lsrk",
+      "visited": 1
+    },
+    "md_wire": {
+      "source": "style.lsrk",
+      "visited": 1
+    },
+    "md_word": {
+      "source": "base.lsrk",
+      "visited": 1
+    },
+    "md_ws": {
+      "source": "base.lsrk",
+      "visited": 1
+    }
+  },
+  "wasm": {
+    "bytes": 296294,
+    "sha256": "ccdf996f7d65c0e18b38449f7600d67e42a2b21e351248b86c1451921eaaca3b",
+    "tools": {
+      "clang": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+      "wasm-ld": "Homebrew LLD 22.1.8"
+    }
+  },
+  "pilot_results": [
+    {
+      "command": "laser test pilot_0.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 70,
+      "expected": 70,
+      "sha256": "466f808e2a65e2ba313f0f743e6d1d82654b789ca5f41bc2fdabd59c376164cc"
+    },
+    {
+      "command": "laser test pilot_1.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 70,
+      "expected": 70,
+      "sha256": "ef5d43b2ce93a4e25180cec06b01d5c148b8f657e6bf3b796642236a03a1fd51"
+    },
+    {
+      "command": "laser test pilot_2.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 70,
+      "expected": 70,
+      "sha256": "5cc1ccf0e9d50be317756d8972ae49f3b74fb9b95abf6848899e916ee53bf47b"
+    },
+    {
+      "command": "laser test pilot_3.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 70,
+      "expected": 70,
+      "sha256": "3ed4027dca2305c6c7bc1578aff8847cc9f2bdb0441ca1679d7b2ea989ab58f2"
+    },
+    {
+      "command": "laser test pilot_4.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 70,
+      "expected": 70,
+      "sha256": "8e698f06d5aca36028cf7478e7b359968ceddfdaca2461b2ac8fd7307f427006"
+    },
+    {
+      "command": "laser test pilot_5.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 70,
+      "expected": 70,
+      "sha256": "b87ecb58c523ec80699c19dca8c8172176cd097a5190d93a9288af50fa36510a"
+    },
+    {
+      "command": "laser test pilot_6.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 70,
+      "expected": 70,
+      "sha256": "3f6d13dab0ff6173163f291fd9de99fb8858a4c9436b25587381042a6085781a"
+    },
+    {
+      "command": "laser test pilot_7.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "512b9facd9d78102f386f45e536b5fdf24807275de69b81aa2e06dc9005ebad1"
+    },
+    {
+      "command": "laser test pilot_8.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "54c987817838a67379226b3e4a5164c5762cacdc7705f1830719e33c506ddcee"
+    },
+    {
+      "command": "laser test pilot_9.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "2f53509e0efb75a770420f5224a749472f3a49c1005f4d773d871e6f691aa85a"
+    },
+    {
+      "command": "laser test pilot_10.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "b8ae030b738e8b7b22ed702546c53616e58f1e81694faf88a91d92b6b2b2c10e"
+    },
+    {
+      "command": "laser test pilot_11.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "e50f3ebb7c89efc927c0750e2e281ffe866b339fbbfada59c40909c90e5de1c4"
+    },
+    {
+      "command": "laser test pilot_12.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "55f170f2a14114d31115588fdb0c0bb17734dc3e41fd44c057afd4c1f5f0a0f4"
+    },
+    {
+      "command": "laser test pilot_13.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "2f9093dc5006904f32fd1ef0542fceb46cd032fe60f2c822516be5fcac8ec419"
+    },
+    {
+      "command": "laser test pilot_14.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "65b9997e2a573e17b3710250a1bcc9445c5100befe6e577bc6a2c6a19978cc5a"
+    },
+    {
+      "command": "laser test pilot_15.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "1641dcda1b9b92d7b347293bbdd49ba7c920bd0c8097deb4c28a358e9d3ca770"
+    },
+    {
+      "command": "laser test pilot_16.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "b46e5d46cf3fee8d2275108c04c5a4957dc33503f5fd396fe43a0677478b1188"
+    },
+    {
+      "command": "laser test pilot_17.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "12092e172ef49fb0dd4755cb0a5d26959d79525e631fdbb30beba9f3d0b99368"
+    },
+    {
+      "command": "laser test pilot_18.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "8c6b3acdd5dd548b23ab6e8675a02418f16bcdc64d5a203fae987e77e2088a23"
+    },
+    {
+      "command": "laser test pilot_19.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "7618b5b904c82bd4d6385bc8e29ebf9cb7692b1b180c3944f5ac388a220e8004"
+    },
+    {
+      "command": "laser test pilot_20.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "13da2dfca0a19f5f2c2cac319c5735d119b3ab9665013e923a139c41db324a72"
+    },
+    {
+      "command": "laser test pilot_21.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "f1244a9125c989337903cda38638d89ceb309fc042a05144bdca8ec03c045940"
+    },
+    {
+      "command": "laser test pilot_22.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "18d04f43150f8326e1d65ebac16ba613aad3c6bd8e5a07193c170a01a142a1bd"
+    },
+    {
+      "command": "laser test pilot_23.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "8fd85e57f0fb52040964d5c127eb905c44734342edb0cc81dddb086f54c9e5e2"
+    },
+    {
+      "command": "laser test pilot_24.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "7c820ddffee90a5e0e0945fb61cfa46ce99c0dd6190ba0c9824427da69678aa2"
+    },
+    {
+      "command": "laser test pilot_25.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "4e78d22c7b928030b868601e8ed0d12868c23941c3153a7f9ccea9607d03412c"
+    },
+    {
+      "command": "laser test pilot_26.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "4f272623608723aaba63ec211b65262c8d93c00c7230e7cc1706132a7c03879e"
+    },
+    {
+      "command": "laser test pilot_27.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "2c381675654790eb2dd62427452643258667ffd2d9c950a2a9ffa1fdb62b3fc7"
+    },
+    {
+      "command": "laser test pilot_28.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "f3668f66cfc836465291bf4e1b278c9a458e8b7bee1d761b6c80a139ee6185f8"
+    },
+    {
+      "command": "laser test pilot_29.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "afab09648089576dbdc47a947af18988e00859ca5b0054621bcc2608ed648a83"
+    },
+    {
+      "command": "laser test pilot_30.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "cbf614aac4d555e21cc34d2e15c42e6e1d617d98b1f3093ed5f6322e9662836d"
+    },
+    {
+      "command": "laser test pilot_31.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0,
+      "passed": 69,
+      "expected": 69,
+      "sha256": "9c81cc65c25d7742f4b4a346f758fd7cd978e6fb8deb461e8cfd5ba77e7aa072"
+    }
+  ],
+  "adapter_tests": 90
+}

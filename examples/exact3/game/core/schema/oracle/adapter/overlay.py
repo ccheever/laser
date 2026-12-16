@@ -166,10 +166,29 @@ path.write_text(s.replace(needle, '''encode_args: |a, w| match schema_tag::<G::A
                 None => args::<G>(a).encode(w),
             },'''))
 
-# The cache lookup, typed encoding and work counter remain with Resources.
+# K selects sealed and cached hits, typed page callbacks or canonical encoding.
 # Reuse one state across windows. The length prefix belongs to the stream.
 path = src/'resources.rs'
 s = path.read_text().replace('use crate::data::{Hasher, Writer};','use crate::data::Writer;')
+begin=s.index('        if content && !rehash {',s.index('pub fn hash('))
+end=s.index('        scratch.clear();',begin)
+s=s[:begin]+'''        let plan = crate::gc::gc_resource_hash_plan(content, rehash, cached, cell.get().is_some(),
+            self.slots[slot].paged_hash.is_some(), cell.get().unwrap_or_default()).unwrap();
+        match plan.action {
+            0 => panic!("sealed content has a digest"),
+            1 | 2 => return plan.digest,
+            3 => {
+                if let Some(value) = self.slots[slot].value.borrow().as_ref() {
+                    let hash = self.slots[slot].paged_hash.unwrap();
+                    let digest = hash(&**value, cached);
+                    cell.set(Some(digest));
+                    return digest;
+                }
+            }
+            4 => {}
+            _ => unreachable!(),
+        }
+''' +s[end:]
 before = '''        let mut hash = Hasher::new();
         hash.bytes(scratch.as_bytes());'''
 assert s.count(before) == 1

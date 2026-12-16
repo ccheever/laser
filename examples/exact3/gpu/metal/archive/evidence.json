@@ -3,12 +3,12 @@
     "Darwin",
     "arm64"
   ],
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
     {
-      "command": "$LASER build $TMPDIR/gm_archive.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libcandidate.a",
+      "command": "$LASER build $TMPDIR/link.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libcandidate.a",
       "exit": 0
     },
     {
@@ -28,32 +28,112 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "$LASER build $TMPDIR/challenge/link.lsrk --release --lean --emit-abi $TMPDIR/challenge/abi --static-lib $TMPDIR/challenge/libchallenge.a",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "$TMPDIR/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "$TMPDIR/probe",
+      "exit": 101
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/cases.lsrk --json",
-      "exit": 1
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $TMPDIR/probe.rs -L $TMPDIR/challenge -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
     },
     {
       "command": "rustc --version",
@@ -61,18 +141,21 @@
     }
   ],
   "rung1": {
-    "approved": 173,
-    "residual": 24
+    "approved": 190,
+    "residual": 54
   },
   "rung2": {
     "vectors": {
-      "archive": 165
+      "archive": 286
     },
     "generated": {
       "keys": 1000000,
       "envelopes": 1000000,
       "payloads": 1000000,
-      "misses": 874500
+      "misses": 874500,
+      "streamed_bytes": 4294967425,
+      "chunk_boundaries": 7,
+      "streamed": 1000000
     },
     "refused": {
       "record[73]=as_u8(families>>8) -> record[73]=as_u8(families>>7)": 1,
@@ -81,14 +164,41 @@
       "if bytes[n+i]!=hash[i] -> if bytes[n+i]==hash[i]": 10,
       "dev==nowdev and ino==nowino -> dev==nowdev or ino==nowino": 7,
       "if previous==8: return 0 -> if previous==8: return 18": 3,
-      "0..<32:\n\t\tif bytes[8+i] -> 0..<31:\n\t\tif bytes[8+i]": 4
+      "0..<32:\n\t\tif bytes[8+i] -> 0..<31:\n\t\tif bytes[8+i]": 4,
+      "not same_path -> same_path": 8,
+      "0..<32 -> 0..<31": 1,
+      "0..<8 -> 0..<7": 1,
+      "if current.len==0 -> if current.len!=0": 3,
+      "  if n>=56: ->   if n>56:": 6,
+      "return prior+as_u64(data.len) -> return as_u64(data.len)": 35,
+      "header[40+i]=gpu[i] -> header[39+i]=gpu[i]": 4,
+      "if total<72: -> if total<=72:": 1,
+      "and seal.eq_at(0,expected) -> or seal.eq_at(0,expected)": 4
     },
+    "seeded": "verified",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 83,
-    "failed": 0
+    "passed": 144,
+    "failed": 0,
+    "adapter_controls": {
+      "entries": 12,
+      "refused": [
+        "cached_open",
+        "serialized_result",
+        "key_for",
+        "envelope",
+        "payload",
+        "publish",
+        "discard_after",
+        "matches",
+        "stream_hash",
+        "wide_key",
+        "wide_envelope",
+        "wide_payload"
+      ]
+    }
   }
 }

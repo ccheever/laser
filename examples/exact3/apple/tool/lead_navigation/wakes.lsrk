@@ -1,0 +1,25 @@
+// Presence bits are in before-wakes, after-wakes, before-revision,
+// quiet-revision, after-revision order. Missing is not numeric zero.
+fn at_navigation_finding(error,document: Slice[u8], edit d: Slice[u8], p: u32) -> u32:
+	facets fuel
+	let a=at_devices_put(edit d:, p:, s: error)
+	let b=at_devices_put(edit d:, p: a, s: b": ")
+	let c=at_devices_put(edit d:, p: b, s: document)
+	return at_devices_put(edit d:, p: c, s: b"\x00")
+
+@export_abi
+pub fn at_navigation_wakes(hello,cancel: bool, present: u32, before,after,revision,quiet,published: u64, raw: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(raw): return at_devices_bad
+	var p: u32=0
+	if not hello:
+		p=at_navigation_finding(error: b"the initial label is missing", document: raw, edit d:, p:)
+	if not cancel:
+		p=at_navigation_finding(error: b"the second wake did not change the label", document: raw, edit d:, p:)
+	if (present&3)!=3 or after<before or after-before!=2:
+		p=at_navigation_finding(error: b"the deadlines must fire in separate wakes", document: raw, edit d:, p:)
+	if (present&12)!=12 or quiet!=revision:
+		p=at_navigation_finding(error: b"the first wake must not publish", document: raw, edit d:, p:)
+	if (present&16)==0 or ((present&4)!=0 and published==revision):
+		p=at_navigation_finding(error: b"the second wake must publish", document: raw, edit d:, p:)
+	return at_devices_put(edit d:, p:, s: b"\x00")

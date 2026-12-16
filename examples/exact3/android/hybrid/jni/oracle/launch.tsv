@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+jni/launch.lsrk	5	1	op==6	false	refused	0	if op==6:
+jni/launch.lsrk	5	1	==	!=	refused	0	if op==6:
+jni/launch.lsrk	5	1	op==6	true	refused	0	if op==6:
+jni/launch.lsrk	6	1	tier	true	refused	0	if tier: return 8
+jni/launch.lsrk	6	1	tier	false	refused	0	if tier: return 8
+jni/launch.lsrk	6	3	8	9	refused	0	if tier: return 8
+jni/launch.lsrk	7	3	7	6	refused	0	return 7
+jni/launch.lsrk	8	1	not ok	false	refused	0	if not ok: return 0
+jni/launch.lsrk	8	1	not	(removed)	refused	0	if not ok: return 0
+jni/launch.lsrk	8	1	not ok	true	refused	0	if not ok: return 0
+jni/launch.lsrk	9	1	<	<=	refused	0	if op<4: return op+1
+jni/launch.lsrk	9	1	op<4	false	refused	0	if op<4: return op+1
+jni/launch.lsrk	9	1	op<4	true	refused	0	if op<4: return op+1
+jni/launch.lsrk	9	2	+	-	refused	0	if op<4: return op+1
+jni/launch.lsrk	9	3	4	3	refused	0	if op<4: return op+1
+jni/launch.lsrk	9	3	1	2	refused	0	if op<4: return op+1
+jni/launch.lsrk	10	1	==	!=	refused	0	if op==4:
+jni/launch.lsrk	10	1	op==4	false	refused	0	if op==4:
+jni/launch.lsrk	10	1	op==4	true	refused	0	if op==4:
+jni/launch.lsrk	11	1	flags==8	true	refused	0	if flags==8: return 9
+jni/launch.lsrk	11	1	flags==8	false	refused	0	if flags==8: return 9
+jni/launch.lsrk	11	1	==	!=	refused	0	if flags==8: return 9
+jni/launch.lsrk	13	1	==	!=	refused	0	if op==5: return 6
+jni/launch.lsrk	13	1	op==5	true	refused	0	if op==5: return 6
+jni/launch.lsrk	13	1	op==5	false	refused	0	if op==5: return 6
+jni/launch.lsrk	13	3	6	5	refused	0	if op==5: return 6
+jni/launch.lsrk	19	1	dst.len<prefix.len or dst.len-prefix.len<detail.len	true	refused	0	if dst.len<prefix.len or dst.len-prefix.len<detail.len: return 0
+jni/launch.lsrk	19	1	<	<=	refused	0	if dst.len<prefix.len or dst.len-prefix.len<detail.len: return 0
+jni/launch.lsrk	19	1	or	and	refused	0	if dst.len<prefix.len or dst.len-prefix.len<detail.len: return 0
+jni/launch.lsrk	19	1	<	<=	refused	0	if dst.len<prefix.len or dst.len-prefix.len<detail.len: return 0
+jni/launch.lsrk	19	1	dst.len<prefix.len or dst.len-prefix.len<detail.len	false	refused	0	if dst.len<prefix.len or dst.len-prefix.len<detail.len: return 0
+jni/launch.lsrk	19	2	-	+	refused	0	if dst.len<prefix.len or dst.len-prefix.len<detail.len: return 0
+jni/launch.lsrk	20	3	0	1	refused	0	var n: u32=0
+jni/launch.lsrk	21	1	<	<=	refused	0	for i in 0..<prefix.len:
+jni/launch.lsrk	24	1	<	<=	refused	0	for j in 0..<detail.len:
+jni/launch.lsrk	31	1	not	(removed)	refused	0	if not first: return ah_plan_copy(prefix:b"",detail:,edit dst:)
+jni/launch.lsrk	31	1	not first	true	refused	0	if not first: return ah_plan_copy(prefix:b"",detail:,edit dst:)
+jni/launch.lsrk	31	1	not first	false	refused	0	if not first: return ah_plan_copy(prefix:b"",detail:,edit dst:)
+jni/launch.lsrk	32	1	app	true	refused	0	if app: return ah_plan_copy(prefix:b"the app refused the plan: ",detail:,edit dst:)
+jni/launch.lsrk	32	1	app	false	refused	0	if app: return ah_plan_copy(prefix:b"the app refused the plan: ",detail:,edit dst:)

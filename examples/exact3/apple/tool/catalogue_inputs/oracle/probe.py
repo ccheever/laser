@@ -6,7 +6,7 @@ import workspace as ws
 from workspace import src,work,tool,copy
 
 frames=[('actual','vectors'),('more','more'),('scope','scope'),('config','config')]
-tests=['at_ci_probe_projection','at_ci_probe_storage','at_ci_reference','at_ci_more_reference','at_ci_scope_reference','at_ci_config_reference',
+tests=['at_ci_probe_manifest','at_ci_probe_projection','at_ci_probe_storage','at_ci_reference','at_ci_more_reference','at_ci_scope_reference','at_ci_config_reference',
        'recipe_runner_tests::','at_ci_probe_outcomes','at_ci_probe_host','at_ci_probe_jobs','at_ci_probe_payload','at_ci_probe_batch','at_ci_probe_discovery','at_ci_probe_snapshot','at_ci_probe_walk','at_ci_probe_output','at_ci_stream_reference']
 
 def instrument():
@@ -68,7 +68,9 @@ def run():
         harvest=harvest.replace(b'source_groups(name,&roots,&owners)',b'source_groups(name,&SourceMap::new(&roots.iter().cloned().collect::<Vec<_>>(),&owners.iter().cloned().collect::<Vec<_>>()))')
         harvest=harvest.replace(b'inputs.bypass=bypass;',b'inputs.job=Discovery::open(bypass).rows;')
         harvest=harvest.replace(b'inputs.packages.get_mut("pkg").unwrap().hash',b'inputs.packages.hashes[0]').replace(b'inputs.targets.get_mut("device").unwrap().0',b'inputs.targets.hashes[0]')
-        path.write_bytes(body+stream+harvest+Path('oracle/probe.rs').read_bytes())
+        import manifest
+        reference=manifest.original().replace('pub(super) fn root_manifest_input','fn reference_manifest')
+        path.write_bytes(body+stream+harvest+Path('oracle/probe.rs').read_bytes()+reference.encode())
         bridge.write_bytes(old+b'\n'+''.join(probes.values()).encode())
         args=['cargo','test','--offline','--locked','--lib','-p','exact-apple-tool','--no-run','--message-format=json-render-diagnostics']
         with (work/'probe-build.log').open('w') as log:
@@ -82,6 +84,7 @@ def run():
             outcomes[name]=observe(exe,name)
             print(name,outcomes[name],flush=True)
         changed=set(re.findall(r"pub fn (at_catalogue_\w+)\(",Path("queue.lsrk").read_text()+Path("projection.lsrk").read_text()+Path("storage.lsrk").read_text()+Path("watch.lsrk").read_text()))
+        changed.add('at_catalogue_manifest')
         assert changed<=set(probes)
         replacements={name:observe(exe,name,"AT_CI_REPLACE") for name in sorted(changed)}
         assert "pass" not in replacements.values(),replacements

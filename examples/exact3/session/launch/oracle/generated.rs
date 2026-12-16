@@ -18,6 +18,24 @@ fn main() {
         0xff7fffff,
     ];
     let mut compared = 0;
+    let mut nans = 0;
+    for size in [65535, 65536, 65537, 1048576] {
+        let name = "a".repeat(size - 1) + "δ";
+        let end = exact_session::api::Ended {
+            store_close: Some(name.clone()),
+            unstored_replies: 1,
+            ..Default::default()
+        };
+        assert_eq!(
+            projected::after_close(Ok(5), Ok(end.clone())),
+            exact_session::after_close(Ok(5), Ok(end))
+        );
+        let scene = Tables::default();
+        assert_eq!(
+            projected::resolved(&scene, 1, &name),
+            resolved(&scene, 1, &name)
+        );
+    }
     let mut names = String::new();
     let mut seed = 43u64;
     let mut word = || {
@@ -49,13 +67,27 @@ fn main() {
             (
                 TextColour {
                     node: 1,
+                    light: !light,
+                    dark: 77,
+                },
+                String::new(),
+            ),
+        );
+        colours.insert(
+            key,
+            (
+                TextColour {
+                    node: 1,
                     light,
                     dark: 77,
                 },
                 String::new(),
             ),
         );
-        let rows = [k::SesLaunchColour { key, light }];
+        let rows = [
+            k::SesLaunchColour { key, light: !light },
+            k::SesLaunchColour { key, light },
+        ];
         let children = [9, 2, if !edge && i % 11 == 0 { 2 } else { 3 }];
         let n = if edge { 3 } else { (word() % 4) as usize };
         scene.items[0].children.clear();
@@ -149,7 +181,12 @@ fn main() {
             .unwrap();
             let gap =
                 f32::from_bits(b.y) - (f32::from_bits(data[1].y) + f32::from_bits(data[1].height));
-            assert_eq!(v.bits, gap.to_bits(), "{i} {data:?}");
+            if gap.is_nan() {
+                assert!(f32::from_bits(v.bits).is_nan(), "{i} {data:?}");
+                nans += 1;
+            } else {
+                assert_eq!(v.bits, gap.to_bits(), "{i} {data:?}");
+            }
             compared += 1;
         }
         let code = k::ses_launch_resolved(
@@ -183,12 +220,13 @@ fn main() {
         );
     }
     println!(
-        "{} {} {} {} {} {}",
+        "{} {} {} {} {} {} {}",
         counts[0],
         counts[1],
         counts[2],
         compared,
         special.len() * 6,
-        ended
+        ended,
+        nans
     );
 }

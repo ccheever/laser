@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-mcp.lsrk	32	1	false	true	refused	3	if not cli_finish_value(at: item10, used:, edit rows:): return false
-mcp.lsrk	40	1	not cli_finish_value(at: item22, used:, edit rows:)	true	refused	3	if not cli_finish_value(at: item22, used:, edit rows:): return false
-mcp.lsrk	45	1	not	(removed)	refused	4	if not cli_finish_value(at: item26, used:, edit rows:): return false
-mcp.lsrk	45	1	false	true	SURVIVED	3	if not cli_finish_value(at: item26, used:, edit rows:): return false
-mcp.lsrk	49	1	not	(removed)	refused	4	if not cli_finish_value(at: item32, used:, edit rows:): return false
-mcp.lsrk	51	1	not	(removed)	refused	4	if not cli_finish_value(at: item5, used:, edit rows:): return false
-mcp.lsrk	52	1	not	(removed)	refused	3	if not cli_finish_value(at: item2, used:, edit rows:): return false
-mcp.lsrk	52	1	false	true	SURVIVED	3	if not cli_finish_value(at: item2, used:, edit rows:): return false
-mcp.lsrk	67	1	not cli_finish_value(at: item50, used:, edit rows:)	true	refused	8	if not cli_finish_value(at: item50, used:, edit rows:): return false
-mcp.lsrk	67	1	not cli_finish_value(at: item50, used:, edit rows:)	false	refused	4	if not cli_finish_value(at: item50, used:, edit rows:): return false
-mcp.lsrk	75	1	not cli_finish_value(at: item57, used:, edit rows:)	false	refused	4	if not cli_finish_value(at: item57, used:, edit rows:): return false
-mcp.lsrk	75	1	not cli_finish_value(at: item57, used:, edit rows:)	true	refused	3	if not cli_finish_value(at: item57, used:, edit rows:): return false
-mcp.lsrk	79	1	false	true	SURVIVED	3	if not cli_finish_value(at: item43, used:, edit rows:): return false
-mcp.lsrk	79	1	not cli_finish_value(at: item43, used:, edit rows:)	false	refused	4	if not cli_finish_value(at: item43, used:, edit rows:): return false
-mcp.lsrk	98	1	not cli_finish_value(at: item76, used:, edit rows:)	true	refused	4	if not cli_finish_value(at: item76, used:, edit rows:): return false
-mcp.lsrk	98	1	not cli_finish_value(at: item76, used:, edit rows:)	false	refused	3	if not cli_finish_value(at: item76, used:, edit rows:): return false
-mcp.lsrk	104	1	not cli_finish_value(at: item74, used:, edit rows:)	true	refused	8	if not cli_finish_value(at: item74, used:, edit rows:): return false
-mcp.lsrk	105	1	not cli_finish_value(at: item71, used:, edit rows:)	true	refused	3	if not cli_finish_value(at: item71, used:, edit rows:): return false
+mcp.lsrk	32	1	false	true	refused	2	if not cli_finish_value(at: item10, used:, edit rows:): return false
+mcp.lsrk	40	1	not cli_finish_value(at: item22, used:, edit rows:)	true	refused	2	if not cli_finish_value(at: item22, used:, edit rows:): return false
+mcp.lsrk	45	1	not	(removed)	refused	2	if not cli_finish_value(at: item26, used:, edit rows:): return false
+mcp.lsrk	45	1	false	true	SURVIVED	15	if not cli_finish_value(at: item26, used:, edit rows:): return false
+mcp.lsrk	49	1	not	(removed)	refused	3	if not cli_finish_value(at: item32, used:, edit rows:): return false
+mcp.lsrk	51	1	not	(removed)	refused	2	if not cli_finish_value(at: item5, used:, edit rows:): return false
+mcp.lsrk	52	1	not	(removed)	refused	2	if not cli_finish_value(at: item2, used:, edit rows:): return false
+mcp.lsrk	52	1	false	true	SURVIVED	15	if not cli_finish_value(at: item2, used:, edit rows:): return false
+mcp.lsrk	67	1	not cli_finish_value(at: item50, used:, edit rows:)	true	refused	2	if not cli_finish_value(at: item50, used:, edit rows:): return false
+mcp.lsrk	67	1	not cli_finish_value(at: item50, used:, edit rows:)	false	refused	2	if not cli_finish_value(at: item50, used:, edit rows:): return false
+mcp.lsrk	75	1	not cli_finish_value(at: item57, used:, edit rows:)	false	refused	2	if not cli_finish_value(at: item57, used:, edit rows:): return false
+mcp.lsrk	75	1	not cli_finish_value(at: item57, used:, edit rows:)	true	refused	2	if not cli_finish_value(at: item57, used:, edit rows:): return false
+mcp.lsrk	79	1	false	true	SURVIVED	15	if not cli_finish_value(at: item43, used:, edit rows:): return false
+mcp.lsrk	79	1	not cli_finish_value(at: item43, used:, edit rows:)	false	refused	1	if not cli_finish_value(at: item43, used:, edit rows:): return false
+mcp.lsrk	98	1	not cli_finish_value(at: item76, used:, edit rows:)	true	refused	2	if not cli_finish_value(at: item76, used:, edit rows:): return false
+mcp.lsrk	98	1	not cli_finish_value(at: item76, used:, edit rows:)	false	refused	2	if not cli_finish_value(at: item76, used:, edit rows:): return false
+mcp.lsrk	104	1	not cli_finish_value(at: item74, used:, edit rows:)	true	refused	2	if not cli_finish_value(at: item74, used:, edit rows:): return false
+mcp.lsrk	105	1	not cli_finish_value(at: item71, used:, edit rows:)	true	refused	2	if not cli_finish_value(at: item71, used:, edit rows:): return false
 mcp.lsrk	105	1	not	(removed)	refused	3	if not cli_finish_value(at: item71, used:, edit rows:): return false
-mcp.lsrk	105	1	not cli_finish_value(at: item71, used:, edit rows:)	false	refused	6	if not cli_finish_value(at: item71, used:, edit rows:): return false
-mcp.lsrk	105	1	false	true	SURVIVED	5	if not cli_finish_value(at: item71, used:, edit rows:): return false
-mcp.lsrk	117	1	not cli_finish_value(at: item100, used:, edit rows:)	true	refused	3	if not cli_finish_value(at: item100, used:, edit rows:): return false
+mcp.lsrk	105	1	not cli_finish_value(at: item71, used:, edit rows:)	false	refused	2	if not cli_finish_value(at: item71, used:, edit rows:): return false
+mcp.lsrk	105	1	false	true	SURVIVED	17	if not cli_finish_value(at: item71, used:, edit rows:): return false
+mcp.lsrk	117	1	not cli_finish_value(at: item100, used:, edit rows:)	true	refused	2	if not cli_finish_value(at: item100, used:, edit rows:): return false
 mcp.lsrk	117	1	not cli_finish_value(at: item100, used:, edit rows:)	false	refused	2	if not cli_finish_value(at: item100, used:, edit rows:): return false
-mcp.lsrk	121	1	not	(removed)	refused	3	if not cli_unsigned(key: b"maxLength", number: 64, edit used:, edit rows:, edit buf:): return false
-mcp.lsrk	122	1	not cli_finish_value(at: item103, used:, edit rows:)	true	refused	4	if not cli_finish_value(at: item103, used:, edit rows:): return false
-mcp.lsrk	139	1	not cli_finish_value(at: item122, used:, edit rows:)	true	refused	3	if not cli_finish_value(at: item122, used:, edit rows:): return false
-mcp.lsrk	149	1	not cli_unsigned(key: b"minimum", number: 256, edit used:, edit rows:, edit buf:)	true	refused	4	if not cli_unsigned(key: b"minimum", number: 256, edit used:, edit rows:, edit buf:): return false
-mcp.lsrk	152	1	false	true	SURVIVED	3	if not cli_finish_value(at: item121, used:, edit rows:): return false
-mcp.lsrk	156	1	false	true	refused	3	if not cli_finish_value(at: item138, used:, edit rows:): return false
+mcp.lsrk	121	1	not	(removed)	refused	2	if not cli_unsigned(key: b"maxLength", number: 64, edit used:, edit rows:, edit buf:): return false
+mcp.lsrk	122	1	not cli_finish_value(at: item103, used:, edit rows:)	true	refused	2	if not cli_finish_value(at: item103, used:, edit rows:): return false
+mcp.lsrk	139	1	not cli_finish_value(at: item122, used:, edit rows:)	true	refused	1	if not cli_finish_value(at: item122, used:, edit rows:): return false
+mcp.lsrk	149	1	not cli_unsigned(key: b"minimum", number: 256, edit used:, edit rows:, edit buf:)	true	refused	2	if not cli_unsigned(key: b"minimum", number: 256, edit used:, edit rows:, edit buf:): return false
+mcp.lsrk	152	1	false	true	SURVIVED	20	if not cli_finish_value(at: item121, used:, edit rows:): return false
+mcp.lsrk	156	1	false	true	refused	2	if not cli_finish_value(at: item138, used:, edit rows:): return false
 mcp.lsrk	156	1	not	(removed)	refused	3	if not cli_finish_value(at: item138, used:, edit rows:): return false
-mcp.lsrk	158	1	not cli_finish_value(at: item119, used:, edit rows:)	false	refused	3	if not cli_finish_value(at: item119, used:, edit rows:): return false
-mcp.lsrk	165	1	not cli_finish_value(at: item116, used:, edit rows:)	true	refused	3	if not cli_finish_value(at: item116, used:, edit rows:): return false
-mcp.lsrk	167	1	true	false	refused	3	return true
-mcp.lsrk	182	1	used.len<3	true	refused	3	if used.len<3: return -2
+mcp.lsrk	158	1	not cli_finish_value(at: item119, used:, edit rows:)	false	refused	2	if not cli_finish_value(at: item119, used:, edit rows:): return false
+mcp.lsrk	165	1	not cli_finish_value(at: item116, used:, edit rows:)	true	refused	2	if not cli_finish_value(at: item116, used:, edit rows:): return false
+mcp.lsrk	167	1	true	false	refused	2	return true
+mcp.lsrk	182	1	used.len<3	true	refused	2	if used.len<3: return -2
 mcp.lsrk	186	1	not summary	false	refused	3	if not summary:
-mcp.lsrk	187	1	not cli_descriptors(key: b"", edit used:, edit rows:, edit buf:)	true	refused	3	if not cli_descriptors(key: b"", edit used:, edit rows:, edit buf:): return -1
-mcp.lsrk	196	1	not cli_finish_value(at: resources, used:, edit rows:)	false	refused	6	if not cli_finish_value(at: resources, used:, edit rows:): return -1
-mcp.lsrk	199	1	not cli_member(src:, data:, obj: 0, index: 2, key: b"manifest_digest", edit used:, edit rows:, edit buf:)	false	refused	3	if not cli_member(src:, data:, obj: 0, index: 2, key: b"manifest_digest", edit used:, edit rows:, edit buf:): return -1
-mcp.lsrk	201	1	not	(removed)	refused	3	if not cli_unsigned(key: b"tool_count", number: cli_count_items(src:, index: 6), edit used:, edit rows:, edit buf:): return -1
+mcp.lsrk	187	1	not cli_descriptors(key: b"", edit used:, edit rows:, edit buf:)	true	refused	2	if not cli_descriptors(key: b"", edit used:, edit rows:, edit buf:): return -1
+mcp.lsrk	196	1	not cli_finish_value(at: resources, used:, edit rows:)	false	refused	3	if not cli_finish_value(at: resources, used:, edit rows:): return -1
+mcp.lsrk	199	1	not cli_member(src:, data:, obj: 0, index: 2, key: b"manifest_digest", edit used:, edit rows:, edit buf:)	false	refused	2	if not cli_member(src:, data:, obj: 0, index: 2, key: b"manifest_digest", edit used:, edit rows:, edit buf:): return -1
+mcp.lsrk	201	1	not	(removed)	refused	2	if not cli_unsigned(key: b"tool_count", number: cli_count_items(src:, index: 6), edit used:, edit rows:, edit buf:): return -1
 mcp.lsrk	204	1	not cli_finish_value(at: obj, used:, edit rows:)	true	refused	3	if not cli_finish_value(at: obj, used:, edit rows:): return -1

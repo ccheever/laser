@@ -1,9 +1,41 @@
 file	line	class	was	became	result	seconds	source
-diagnostics.lsrk	89	1	id<4	false	refused	30	if id<4: return cl_put(edit dst:,pos: n,part: b"checkboxes")
-diagnostics.lsrk	93	1	id==9	true	refused	25	if id==9: return cl_put(edit dst:,pos: n,part: b"spinners")
-diagnostics.lsrk	123	1	any	true	refused	20	if any: n=cl_put(edit dst:,pos: n,part: b"; ")
-diagnostics.lsrk	149	1	seen	true	refused	28	if seen: n=cl_put(edit dst:,pos: n,part: b"; ")
-diagnostics.lsrk	167	1	n==CL_NONE	false	SURVIVED	25	if n==CL_NONE: return CL_NONE
-diagnostics.lsrk	187	1	end>as_u64(dst.len)	true	refused	23	if end>as_u64(dst.len): return CL_NONE
-diagnostics.lsrk	217	1	!=	==	refused	19	if node[6]!=CL_NONE:
-diagnostics.lsrk	230	1	(u.bits&6144)==0 or u.accent!=CL_NONE	true	refused	31	if (u.bits&6144)==0 or u.accent!=CL_NONE: continue
+diagnostics.lsrk	25	1	pass==0 and part.hosts!=hm	false	SURVIVED	42	if pass==0 and part.hosts!=hm: continue
+diagnostics.lsrk	26	1	and	or	refused	10	if pass==1 and part.controls!=cm: continue
+diagnostics.lsrk	26	1	pass==1 and part.controls!=cm	true	refused	9	if pass==1 and part.controls!=cm: continue
+diagnostics.lsrk	39	1	and	or	refused	11	if (id==8 and h==2) or (id==9 and h!=2): mask=mask|524288
+diagnostics.lsrk	39	1	!=	==	refused	9	if (id==8 and h==2) or (id==9 and h!=2): mask=mask|524288
+diagnostics.lsrk	42	1	(u.bits&mask)==0	false	refused	7	if (u.bits&mask)==0: continue
+diagnostics.lsrk	44	1	span==CL_NONE	true	refused	10	if span==CL_NONE: span=accent
+diagnostics.lsrk	45	1	==	!=	refused	9	if id==13: span=field
+diagnostics.lsrk	45	1	id==13	true	refused	9	if id==13: span=field
+diagnostics.lsrk	46	1	span==CL_NONE	true	refused	8	if span==CL_NONE: continue
+diagnostics.lsrk	50	1	==	!=	refused	10	if g.span==span and g.field==(id==13):
+diagnostics.lsrk	77	1	==	!=	refused	9	if (left&bit)==0: continue
+diagnostics.lsrk	79	1	left==bit	true	refused	11	if left==bit: n=cl_put(edit dst:,pos: n,part: b" and ")
+diagnostics.lsrk	89	1	id<4	false	refused	10	if id<4: return cl_put(edit dst:,pos: n,part: b"checkboxes")
+diagnostics.lsrk	93	1	id==9	true	refused	10	if id==9: return cl_put(edit dst:,pos: n,part: b"spinners")
+diagnostics.lsrk	93	1	==	!=	refused	11	if id==9: return cl_put(edit dst:,pos: n,part: b"spinners")
+diagnostics.lsrk	100	1	==	!=	refused	8	if native==0: return pos
+diagnostics.lsrk	123	1	any	true	refused	10	if any: n=cl_put(edit dst:,pos: n,part: b"; ")
+diagnostics.lsrk	129	1	not missing	false	refused	11	if not missing: return n
+diagnostics.lsrk	149	1	seen	true	refused	9	if seen: n=cl_put(edit dst:,pos: n,part: b"; ")
+diagnostics.lsrk	157	1	not first	true	refused	12	if not first: n=cl_put(edit dst:,pos: n,part: b" and ")
+diagnostics.lsrk	167	1	n==CL_NONE	false	SURVIVED	38	if n==CL_NONE: return CL_NONE
+diagnostics.lsrk	177	1	present	true	refused	9	if present:
+diagnostics.lsrk	187	1	end>as_u64(dst.len)	true	refused	10	if end>as_u64(dst.len): return CL_NONE
+diagnostics.lsrk	194	1	n==CL_NONE	true	refused	9	if n==CL_NONE: return CL_NONE
+diagnostics.lsrk	206	1	and	or	refused	11	if h!=CL_NONE and (hosts&(1<<h))==0:
+diagnostics.lsrk	215	1	>	>=	refused	9	if not cl_dr_range(text:,a: node[0],b: node[1]) or node[2]>node[3] or node[3]>attrs.len/5: return CL_NONE-1
+diagnostics.lsrk	215	1	not cl_dr_range(text:,a: node[0],b: node[1]) or node[2]>node[3] or node[3]>attrs.len/5	true	refused	11	if not cl_dr_range(text:,a: node[0],b: node[1]) or node[2]>node[3] or node[3]>attrs.len/5: return CL_NONE-1
+diagnostics.lsrk	217	1	!=	==	refused	9	if node[6]!=CL_NONE:
+diagnostics.lsrk	218	1	node[6]>=i	false	refused	8	if node[6]>=i: return CL_NONE-1
+diagnostics.lsrk	227	1	ratio<3.0 and accent!=CL_NONE	true	refused	10	if ratio<3.0 and accent!=CL_NONE:
+diagnostics.lsrk	227	1	<	<=	refused	11	if ratio<3.0 and accent!=CL_NONE:
+diagnostics.lsrk	230	1	(u.bits&6144)==0 or u.accent!=CL_NONE	true	refused	9	if (u.bits&6144)==0 or u.accent!=CL_NONE: continue
+diagnostics.lsrk	240	1	>=	>	refused	14	if count>=records.len/3: return CL_NONE
+diagnostics.lsrk	243	1	==	!=	refused	12	if n==CL_NONE: return CL_NONE
+diagnostics.lsrk	245	1	n==CL_NONE	true	refused	12	if n==CL_NONE: return CL_NONE
+diagnostics.lsrk	262	1	<	<=	refused	1	for i in 0..<roles.len/3:
+diagnostics.lsrk	264	1	not cl_dr_range(text:,a: roles[p],b: roles[p+1])	false	refused	11	if not cl_dr_range(text:,a: roles[p],b: roles[p+1]): return CL_NONE-1
+diagnostics.lsrk	266	1	accent==CL_NONE and cl_same(a: name,b: b"AccentColor")	true	refused	9	if accent==CL_NONE and cl_same(a: name,b: b"AccentColor"): accent=roles[p+2]
+diagnostics.lsrk	266	1	accent==CL_NONE and cl_same(a: name,b: b"AccentColor")	false	refused	11	if accent==CL_NONE and cl_same(a: name,b: b"AccentColor"): accent=roles[p+2]

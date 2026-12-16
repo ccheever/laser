@@ -27,6 +27,7 @@ if [[ ${1:-check} == build ]]; then exit; fi
 export CARGO_PROFILE_RELEASE_LTO=false
 python3 "$VIEWS/oracle/lens_wasm.py" | tee lens-wasm.log
 python3 "$VIEWS/oracle/workspace.py"
+python3 "$VIEWS/oracle/adapter/registered.py"
 if [[ ${1:-check} == adapter ]]; then source "$VIEWS/oracle/adapter/test.sh"; exit; fi
 cd "$VIEWS"
 source oracle/harvest.sh
@@ -34,7 +35,8 @@ if [[ ${1:-check} == record ]]; then echo "Recorded $TMPDIR/vectors"; exit; fi
 cmp vectors "$VIEWS/oracle/vectors"
 source "$VIEWS/oracle/parity.sh"
 source "$VIEWS/oracle/modules.sh"
-(source "$VIEWS/oracle/graph.sh" layer snapshot scene directory pending)
+(source "$VIEWS/oracle/graph.sh" layer snapshot scene directory pending reading)
+(source "$VIEWS/oracle/providers.sh")
 source "$VIEWS/oracle/bytes.sh"
 if [[ ${1:-check} == replay ]]; then exit; fi
 (source "$VIEWS/oracle/adapter/test.sh")

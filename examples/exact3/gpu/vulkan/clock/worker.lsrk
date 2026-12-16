@@ -1,0 +1,47 @@
+from "worker_control.lsrk" import GvPacingWorker, gv_worker_control_stop, gv_worker_control_collect
+
+// Worker loan = live, stopping, event, input. A close asks for one signal
+// before collecting. Even a panicking thread has surrendered its handle.
+@export_abi
+pub fn gv_clock_worker(edit q: Slice[u64]) -> u32:
+	if q.len<4: return 3
+	let event=q[2]
+	let reply=q[3]
+	if event==0:
+		if q[0]!=0: return 4
+		q[0]=1
+		q[1]=0
+		return 0
+	if q[0]==0:
+		if event==2 or event==3: return 0
+		return 4
+	if event==1:
+		if reply==0: return 1
+		if reply==1: return 0
+		if reply==2: return 2
+		return 5
+	var row=GvPacingWorker(run: 0, thread: 1, control: 0, opened: 1, stopping: as_u32(q[1]), collected: 0)
+	if event==2 or event==3:
+		if gv_worker_control_stop(edit row:):
+			q[1]=as_u64(row.stopping)
+			return 6
+		if event==3: return 7
+		return 0
+	if event!=4 or row.stopping==0: return 4
+	if reply==2: return 8
+	if not gv_worker_control_collect(edit row:, returned: reply!=0): return 1
+	q[0]=0
+	if reply==3: return 9
+	return 0
+
+// Release arithmetic follows the wrapping Rust release build. Preserve
+// output on failure so the caller can raise the CLOCK_MONOTONIC assertion.
+@export_abi
+pub fn gv_clock_ns(edit q: Slice[u64]) -> u32:
+	if q.len<5: return 3
+	if q[0]==1:
+		q[4]=q[2]*%1000000
+		return 0
+	if q[1]!=0: return 2
+	q[4]=(q[2]*%1000000000)+%q[3]
+	return 0

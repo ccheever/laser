@@ -34,11 +34,13 @@ def run(cmd,name,env=None,allowed=(0,)):
 
 
 ENTRIES = [
+        ("resources","crate::preflight::minimums(","minimums"),
         ("ffi/transient","pub(crate) fn select_lazily_allocated_type","lazy"),
         ("ffi/resources","pub fn set_layout(","layout"),
         ("ffi/transient","struct LazyMemory","transient"),
         ("ffi/render_pass","pub fn render_pass(","render"),
         ("legacy","fn evict<","evict"),
+        ("legacy","#[derive(Default)]\npub(super) struct Cache","live"),
         ("resources","impl Hasher for FxHasher","hash"),
         ("resources","pub fn mip_size","mip"),
         ("resources","fn read(whole: FeedbackFlags","feedback"),
@@ -50,6 +52,31 @@ def install(src):
         path = src/(file+".rs")
         body = path.read_text()
         start = body.index(marker)
+        if name=="live":
+            begin=body[body.index("    pub fn begin("):body.index("    fn framebuffer(")]
+            fragment=(here/"live.in").read_text().replace("    // borrowed begin",begin)
+            # Keep the original generic eviction comparison available in
+            # the audit. Live owners now go directly through the K cache.
+            prefix=body[:start].replace("collections::{BTreeMap, BTreeSet}","collections::BTreeMap")
+            helper=body[body.index("fn evict<"):body.index("impl Cache {")]
+            path.write_text(prefix+"#[allow(dead_code)]\n"+helper+fragment)
+            continue
+        if name=="minimums":
+            # Keep validation's own staged maps. Lend the same iterator of
+            # key/value references for retained K rows at its two readers.
+            assert body.count(marker)==2 and body.count("BTreeMap<(u32, u32), u64>")==4
+            rows="Vec<((u32, u32), u64)>"
+            body=body.replace("BTreeMap<(u32, u32), u64>",rows).replace("crate::preflight::Minimums",rows)
+            body=body.replace(marker,"minimums(")
+            path.write_text(body+"\n"+(here/"minimums.in").read_text())
+            consumer=src/"preflight.rs"
+            old=consumer.read_text()
+            assert old.count("Option<&Minimums>")==old.count("Some(&p.minimums)")==2
+            old=old.replace("Option<&Minimums>", "Option<Box<dyn Iterator<Item=(&(u32,u32),&u64)> + '_>>")
+            old=old.replace("(Some(m), _) => Some(m),","(Some(m), _) => Some(Box::new(m.iter())),")
+            old=old.replace("Some(&p.minimums)", "Some(Box::new(p.minimums.iter().map(|(k,v)|(k,v))))")
+            consumer.write_text(old)
+            continue
         end = body.index("\n}",start)+2
         if name=="transient":
             end=body.index("#[cfg(test)]\nmod tests",start)
@@ -63,8 +90,15 @@ def install(src):
 
 
 def build():
-    parts = [Path(x+".lsrk").read_text() for x in ["objects","hash","trim","memory","create","refusal","render_pass"]]
-    headers = sorted({line for part in parts for line in part.splitlines() if line.startswith("from ")})
+    parts = [Path(x+".lsrk").read_text() for x in ["objects","hash","trim","memory","create","refusal","render_pass","minimums","cache","live"]]
+    owner=Path("ownership.lsrk").read_text()
+    a=owner.index("fn gv_objects_observe(")
+    parts.append(owner[a:owner.index("\n\n",a)])
+    imports={}
+    for part in parts:
+        for module,names in re.findall(r'^from "(.+?)" import (.+)$',part,re.M):
+            imports.setdefault(module,set()).update(names.split(", "))
+    headers=[f'from "{file}" import '+", ".join(sorted(names)) for file,names in sorted(imports.items())]
     for line in headers:
         dep = line.split('"')[1]
         path = Path("..")/dep if dep=="shared.lsrk" else Path("../shared")/dep

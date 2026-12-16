@@ -30,6 +30,7 @@ fi
 if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 case ${1:-} in
     controls) exec python3 -B oracle/controls.py ;;
+    timing) exec python3 -B oracle/timing.py ;;
     editor) exec python3 -B oracle/editor.py ;;
     bake) exec python3 -B oracle/assigned.py ;;
 esac

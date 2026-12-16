@@ -1,0 +1,10 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "clears.lsrk": "6e5a455734825e28a41b1dd1eeae36a9f2cf49e56d2f282d19a70ab3f6cc92e9",
+    "oracle/cases/clears.lsrk": "bcf87b73a2108e53964734e2e85f19ab0a2e29d9b77926b033c5216f0754b9f1",
+    "oracle/fault.py": "7280141878bbf77a75ea25d5ebcd566542275a53b186b36e5b78a333bcdf2649",
+    "oracle/run-wasm.js": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690",
+    "oracle/cases/clears.tsv": "62f8708f083497b0bc39ed59022b825626f08886017189e8d6b876afb6e451f1"
+  }
+}

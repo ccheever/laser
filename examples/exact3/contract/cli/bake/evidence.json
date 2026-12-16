@@ -21,16 +21,16 @@
         "cwd": "$WORK",
         "name": "build",
         "exit": 0,
-        "approved": 1713,
-        "residual": 1079
+        "approved": 1824,
+        "residual": 1100
       },
       {
-        "command": "$LASER build bake.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_midi_shape --wasm-export laser_cli_activities_shape --wasm-export laser_cli_bake_reads_store --wasm-export laser_cli_bake_deps_ready --wasm-export laser_cli_resources_reading_clock --wasm-export laser_cli_page_answer --wasm-export laser_cli_host_fact_answer --wasm-export laser_cli_lint_at --wasm-export laser_cli_tree_builder_new --wasm-export laser_cli_layout_measure --wasm-export laser_cli_bake_schedule --wasm-export laser_cli_bake_store_closure --wasm-export laser_cli_bake_check_finite_args --wasm-export laser_cli_bake_preorder_ids --wasm-export laser_cli_lint_request --wasm-export laser_cli_tree_frames --wasm-export laser_cli_layout_dimension --wasm-export laser_cli_bake_scope --wasm-export laser_cli_bake_read --wasm-export laser_cli_tree_slot --wasm-export laser_cli_layout_leaf --wasm-export laser_cli_layout_fragments --wasm-export laser_cli_layout_text --wasm-export laser_cli_bake_turn --wasm-export laser_cli_bake_live --wasm-export laser_cli_bake_projection --wasm-export laser_cli_bake_batch --wasm-export laser_cli_bake_leases --wasm-export laser_cli_bake_memo_entry --wasm-export laser_cli_tree_members_entry --wasm-export laser_cli_bake_flags --wasm-export laser_cli_bake_catalog_entry -o bake.wasm",
+        "command": "$LASER build bake.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_midi_shape --wasm-export laser_cli_activities_shape --wasm-export laser_cli_bake_reads_store --wasm-export laser_cli_bake_deps_ready --wasm-export laser_cli_resources_reading_clock --wasm-export laser_cli_page_answer --wasm-export laser_cli_host_fact_answer --wasm-export laser_cli_lint_at --wasm-export laser_cli_tree_builder_new --wasm-export laser_cli_layout_measure --wasm-export laser_cli_bake_schedule --wasm-export laser_cli_bake_store_closure --wasm-export laser_cli_bake_check_finite_args --wasm-export laser_cli_bake_preorder_ids --wasm-export laser_cli_lint_request --wasm-export laser_cli_tree_frames --wasm-export laser_cli_layout_dimension --wasm-export laser_cli_bake_scope --wasm-export laser_cli_bake_read --wasm-export laser_cli_tree_slot --wasm-export laser_cli_layout_leaf --wasm-export laser_cli_layout_fragments --wasm-export laser_cli_layout_text --wasm-export laser_cli_bake_turn --wasm-export laser_cli_bake_live --wasm-export laser_cli_bake_projection --wasm-export laser_cli_bake_batch --wasm-export laser_cli_bake_leases --wasm-export laser_cli_bake_memo_entry --wasm-export laser_cli_tree_members_entry --wasm-export laser_cli_bake_flags --wasm-export laser_cli_bake_catalog_entry --wasm-export laser_cli_layout_computed -o bake.wasm",
         "cwd": "$WORK",
         "name": "wasm",
         "exit": 0,
-        "approved": 1713,
-        "residual": 1079
+        "approved": 1824,
+        "residual": 1100
       }
     ],
     "2": [
@@ -78,9 +78,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 33",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 34",
         "cwd": "$WORK",
         "name": "replace_midi",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 67",
+        "cwd": "$WORK",
+        "name": "substitute_midi",
         "exit": 101,
         "refused": true
       },
@@ -92,9 +99,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 34",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 35",
         "cwd": "$WORK",
         "name": "replace_activities",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 68",
+        "cwd": "$WORK",
+        "name": "substitute_activities",
         "exit": 101,
         "refused": true
       },
@@ -106,9 +120,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 35",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 36",
         "cwd": "$WORK",
         "name": "replace_store",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 69",
+        "cwd": "$WORK",
+        "name": "substitute_store",
         "exit": 101,
         "refused": true
       },
@@ -120,9 +141,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 36",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 37",
         "cwd": "$WORK",
         "name": "replace_ready",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 70",
+        "cwd": "$WORK",
+        "name": "substitute_ready",
         "exit": 101,
         "refused": true
       },
@@ -134,9 +162,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 37",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 38",
         "cwd": "$WORK",
         "name": "replace_clock",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 71",
+        "cwd": "$WORK",
+        "name": "substitute_clock",
         "exit": 101,
         "refused": true
       },
@@ -148,9 +183,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 38",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 39",
         "cwd": "$WORK",
         "name": "replace_page",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 72",
+        "cwd": "$WORK",
+        "name": "substitute_page",
         "exit": 101,
         "refused": true
       },
@@ -162,9 +204,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 39",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 40",
         "cwd": "$WORK",
         "name": "replace_facts",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 73",
+        "cwd": "$WORK",
+        "name": "substitute_facts",
         "exit": 101,
         "refused": true
       },
@@ -176,9 +225,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 40",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 41",
         "cwd": "$WORK",
         "name": "replace_lint",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 74",
+        "cwd": "$WORK",
+        "name": "substitute_lint",
         "exit": 101,
         "refused": true
       },
@@ -190,9 +246,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 41",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 42",
         "cwd": "$WORK",
         "name": "replace_tree",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 75",
+        "cwd": "$WORK",
+        "name": "substitute_tree",
         "exit": 101,
         "refused": true
       },
@@ -204,9 +267,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 42",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 43",
         "cwd": "$WORK",
         "name": "replace_measure",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 76",
+        "cwd": "$WORK",
+        "name": "substitute_measure",
         "exit": 101,
         "refused": true
       },
@@ -218,9 +288,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 43",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 44",
         "cwd": "$WORK",
         "name": "replace_schedule",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 77",
+        "cwd": "$WORK",
+        "name": "substitute_schedule",
         "exit": 101,
         "refused": true
       },
@@ -232,9 +309,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 44",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 45",
         "cwd": "$WORK",
         "name": "replace_closure",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 78",
+        "cwd": "$WORK",
+        "name": "substitute_closure",
         "exit": 101,
         "refused": true
       },
@@ -246,9 +330,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 45",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 46",
         "cwd": "$WORK",
         "name": "replace_finite",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 79",
+        "cwd": "$WORK",
+        "name": "substitute_finite",
         "exit": 101,
         "refused": true
       },
@@ -260,9 +351,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 46",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 47",
         "cwd": "$WORK",
         "name": "replace_preorder",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 80",
+        "cwd": "$WORK",
+        "name": "substitute_preorder",
         "exit": 101,
         "refused": true
       },
@@ -274,9 +372,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 47",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 48",
         "cwd": "$WORK",
         "name": "replace_request",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 81",
+        "cwd": "$WORK",
+        "name": "substitute_request",
         "exit": 101,
         "refused": true
       },
@@ -288,9 +393,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 48",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 49",
         "cwd": "$WORK",
         "name": "replace_frames",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 82",
+        "cwd": "$WORK",
+        "name": "substitute_frames",
         "exit": 101,
         "refused": true
       },
@@ -302,9 +414,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 49",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 50",
         "cwd": "$WORK",
         "name": "replace_dimension",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 83",
+        "cwd": "$WORK",
+        "name": "substitute_dimension",
         "exit": 101,
         "refused": true
       },
@@ -316,9 +435,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 50",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 51",
         "cwd": "$WORK",
         "name": "replace_scope",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 84",
+        "cwd": "$WORK",
+        "name": "substitute_scope",
         "exit": 101,
         "refused": true
       },
@@ -330,9 +456,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 51",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 52",
         "cwd": "$WORK",
         "name": "replace_resource",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 85",
+        "cwd": "$WORK",
+        "name": "substitute_resource",
         "exit": 101,
         "refused": true
       },
@@ -344,9 +477,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 52",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 53",
         "cwd": "$WORK",
         "name": "replace_slot",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 86",
+        "cwd": "$WORK",
+        "name": "substitute_slot",
         "exit": 101,
         "refused": true
       },
@@ -358,9 +498,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 53",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 54",
         "cwd": "$WORK",
         "name": "replace_leaf",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 87",
+        "cwd": "$WORK",
+        "name": "substitute_leaf",
         "exit": 101,
         "refused": true
       },
@@ -372,9 +519,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 54",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 55",
         "cwd": "$WORK",
         "name": "replace_fragments",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 88",
+        "cwd": "$WORK",
+        "name": "substitute_fragments",
         "exit": 101,
         "refused": true
       },
@@ -386,9 +540,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 55",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 56",
         "cwd": "$WORK",
         "name": "replace_text_leaf",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 89",
+        "cwd": "$WORK",
+        "name": "substitute_text_leaf",
         "exit": 101,
         "refused": true
       },
@@ -400,9 +561,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 56",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 57",
         "cwd": "$WORK",
         "name": "replace_turn",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 90",
+        "cwd": "$WORK",
+        "name": "substitute_turn",
         "exit": 101,
         "refused": true
       },
@@ -414,9 +582,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 57",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 58",
         "cwd": "$WORK",
         "name": "replace_live",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 91",
+        "cwd": "$WORK",
+        "name": "substitute_live",
         "exit": 101,
         "refused": true
       },
@@ -428,9 +603,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 58",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 59",
         "cwd": "$WORK",
         "name": "replace_projection",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 92",
+        "cwd": "$WORK",
+        "name": "substitute_projection",
         "exit": 101,
         "refused": true
       },
@@ -442,9 +624,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 59",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 60",
         "cwd": "$WORK",
         "name": "replace_batch",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 93",
+        "cwd": "$WORK",
+        "name": "substitute_batch",
         "exit": 101,
         "refused": true
       },
@@ -456,9 +645,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 60",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 61",
         "cwd": "$WORK",
         "name": "replace_leases",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 94",
+        "cwd": "$WORK",
+        "name": "substitute_leases",
         "exit": 101,
         "refused": true
       },
@@ -470,9 +666,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 61",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 62",
         "cwd": "$WORK",
         "name": "replace_memo",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 95",
+        "cwd": "$WORK",
+        "name": "substitute_memo",
         "exit": 101,
         "refused": true
       },
@@ -484,9 +687,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 62",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 63",
         "cwd": "$WORK",
         "name": "replace_members",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 96",
+        "cwd": "$WORK",
+        "name": "substitute_members",
         "exit": 101,
         "refused": true
       },
@@ -498,9 +708,16 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 63",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 64",
         "cwd": "$WORK",
         "name": "replace_flags",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 97",
+        "cwd": "$WORK",
+        "name": "substitute_flags",
         "exit": 101,
         "refused": true
       },
@@ -512,11 +729,45 @@
         "refused": true
       },
       {
-        "command": "./harvest skip $BAKE/oracle/vectors.tsv 64",
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 65",
         "cwd": "$WORK",
         "name": "replace_catalog",
         "exit": 101,
         "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 98",
+        "cwd": "$WORK",
+        "name": "substitute_catalog",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 33",
+        "cwd": "$WORK",
+        "name": "skip_computed",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 66",
+        "cwd": "$WORK",
+        "name": "replace_computed",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest skip $BAKE/oracle/vectors.tsv 99",
+        "cwd": "$WORK",
+        "name": "substitute_computed",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "command": "./harvest scale",
+        "cwd": "$WORK",
+        "name": "lint_scale",
+        "exit": 0
       },
       {
         "command": "./harvest generate 1000000",
@@ -535,24 +786,15 @@
         "cwd": "$WORK",
         "name": "replay",
         "exit": 0,
-        "passed": 2832,
-        "tests": 2832
+        "passed": 2970,
+        "tests": 2970
       },
       {
         "command": "node $BAKE/oracle/wasm.js $BAKE/oracle/vectors.tsv",
         "cwd": "$WORK",
         "name": "wasm_replay",
         "exit": 0,
-        "passed": 2756
-      },
-      {
-        "command": "$LASER test fault_sent.lsrk",
-        "cwd": "$WORK",
-        "name": "reject_sent",
-        "exit": 1,
-        "passed": 13,
-        "tests": 68,
-        "refused": true
+        "passed": 2894
       },
       {
         "command": "$LASER test fault_activity_token.lsrk",
@@ -561,6 +803,15 @@
         "exit": 1,
         "passed": 55,
         "tests": 57,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_sent.lsrk",
+        "cwd": "$WORK",
+        "name": "reject_sent",
+        "exit": 1,
+        "passed": 13,
+        "tests": 68,
         "refused": true
       },
       {
@@ -595,8 +846,8 @@
         "cwd": "$WORK",
         "name": "reject_midi_grant",
         "exit": 1,
-        "passed": 147,
-        "tests": 148,
+        "passed": 151,
+        "tests": 152,
         "refused": true
       },
       {
@@ -604,8 +855,8 @@
         "cwd": "$WORK",
         "name": "reject_viewport",
         "exit": 1,
-        "passed": 146,
-        "tests": 148,
+        "passed": 150,
+        "tests": 152,
         "refused": true
       },
       {
@@ -622,8 +873,8 @@
         "cwd": "$WORK",
         "name": "reject_surface",
         "exit": 1,
-        "passed": 134,
-        "tests": 148,
+        "passed": 138,
+        "tests": 152,
         "refused": true
       },
       {
@@ -631,8 +882,8 @@
         "cwd": "$WORK",
         "name": "reject_scroll",
         "exit": 1,
-        "passed": 52,
-        "tests": 55,
+        "passed": 56,
+        "tests": 61,
         "refused": true
       },
       {
@@ -640,8 +891,8 @@
         "cwd": "$WORK",
         "name": "reject_zero",
         "exit": 1,
-        "passed": 23,
-        "tests": 55,
+        "passed": 25,
+        "tests": 61,
         "refused": true
       },
       {
@@ -766,8 +1017,8 @@
         "cwd": "$WORK",
         "name": "reject_half_point",
         "exit": 1,
-        "passed": 51,
-        "tests": 55,
+        "passed": 57,
+        "tests": 61,
         "refused": true
       },
       {
@@ -775,8 +1026,8 @@
         "cwd": "$WORK",
         "name": "reject_fraction",
         "exit": 1,
-        "passed": 49,
-        "tests": 55,
+        "passed": 55,
+        "tests": 61,
         "refused": true
       },
       {
@@ -784,8 +1035,8 @@
         "cwd": "$WORK",
         "name": "reject_list_lint",
         "exit": 1,
-        "passed": 53,
-        "tests": 55,
+        "passed": 59,
+        "tests": 61,
         "refused": true
       },
       {
@@ -802,8 +1053,8 @@
         "cwd": "$WORK",
         "name": "reject_font_scale",
         "exit": 1,
-        "passed": 142,
-        "tests": 148,
+        "passed": 146,
+        "tests": 152,
         "refused": true
       },
       {
@@ -931,6 +1182,42 @@
         "passed": 60,
         "tests": 85,
         "refused": true
+      },
+      {
+        "command": "$LASER test fault_nan_edge.lsrk",
+        "cwd": "$WORK",
+        "name": "reject_nan_edge",
+        "exit": 1,
+        "passed": 59,
+        "tests": 61,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_negative_zero.lsrk",
+        "cwd": "$WORK",
+        "name": "reject_negative_zero",
+        "exit": 1,
+        "passed": 60,
+        "tests": 61,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_bare_cr.lsrk",
+        "cwd": "$WORK",
+        "name": "reject_bare_cr",
+        "exit": 1,
+        "passed": 151,
+        "tests": 152,
+        "refused": true
+      },
+      {
+        "command": "$LASER test fault_computed.lsrk",
+        "cwd": "$WORK",
+        "name": "reject_computed",
+        "exit": 1,
+        "passed": 54,
+        "tests": 128,
+        "refused": true
       }
     ],
     "3": [
@@ -945,7 +1232,7 @@
         "cwd": "$WORK/tree",
         "name": "reference",
         "exit": 101,
-        "error": "t-agent-mcp/3d3e42774f81699b/out/eval-3d3e42774f81699b)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "t-agent-mcp/3d3e42774f81699b/out/eval-3d3e42774f81699b)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
           "passed": 2275,
           "failed": 116,
@@ -1116,7 +1403,7 @@
         "cwd": "$WORK/tree",
         "name": "adapter",
         "exit": 101,
-        "error": "t-agent-mcp/3d3e42774f81699b/out/eval-3d3e42774f81699b)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "t-agent-mcp/3d3e42774f81699b/out/eval-3d3e42774f81699b)\n\nrunning 1 test\ntest seeded_eval_harness_verifies_workflow_and_byte_budgets ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
           "passed": 2275,
           "failed": 116,
@@ -1264,24 +1551,45 @@
         "scoped_output": [
           "---- baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same stdout ----\n\nthread 'baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same' (thread) panicked at contract/cli/tests/it/baked_release.rs:134:5:\nthe baked record is released, and the replaced row with it",
           "---- refreshes::a_forced_re_ask_or_a_different_request_is_never_kept stdout ----\n\nthread 'refreshes::a_forced_re_ask_or_a_different_request_is_never_kept' (thread) panicked at contract/cli/tests/it/refreshes.rs:242:5:\nassertion failed: second[0].forced && !r.holds(first)",
-          "---- refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit stdout ----\n\nthread 'refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit' (thread) panicked at contract/cli/tests/it/refreshes.rs:310:5:\nassertion failed: sent[0].forced && !r.holds(loading)",
           "---- refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands stdout ----\n\nthread 'refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands' (thread) panicked at contract/cli/tests/it/refreshes.rs:291:37:\ncalled `Result::unwrap()` on an `Err` value: \"ReplyRefused\"",
+          "---- refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit stdout ----\n\nthread 'refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit' (thread) panicked at contract/cli/tests/it/refreshes.rs:310:5:\nassertion failed: sent[0].forced && !r.holds(loading)",
           "---- refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered stdout ----\n\nthread 'refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered' (thread) panicked at contract/cli/tests/it/refreshes.rs:194:5:\nassertion `left == right` failed\n  left: \"0\"\n right: \"1\"",
           "---- refreshes::an_argument_change_keeps_the_identical_request_in_flight stdout ----\n\nthread 'refreshes::an_argument_change_keeps_the_identical_request_in_flight' (thread) panicked at contract/cli/tests/it/refreshes.rs:215:5:\nnothing new is sent"
         ]
       }
     ]
   },
-  "failed_steps": [
-    "reference",
-    "adapter"
-  ],
+  "failed_steps": [],
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "mutation_records": {
+    "manifest": "2339d42aea187cd0455a30604aed5a0c3882b510fbb7828a454c41402ca7efc6",
+    "records_by_pin": {
+      "91ed8193ec878057442a32463ff2c33e4a7b57be": {
+        "files": 14,
+        "trials": 560,
+        "refused": 554,
+        "equivalent": 6
+      },
+      "3214567e49a7c269f30b969994aa3e2fde1541a2": {
+        "files": 10,
+        "trials": 400,
+        "refused": 396,
+        "equivalent": 4
+      },
+      "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039": {
+        "files": 7,
+        "trials": 280,
+        "refused": 280,
+        "equivalent": 0
+      }
+    }
+  },
   "base": {
     "text.lsrk": "007"
   },
   "vectors": {
     "midi": 68,
+    "computed": 128,
     "frames": 162,
     "leaf": 144,
     "slot": 120,
@@ -1294,9 +1602,9 @@
     "clock": 83,
     "store": 30,
     "ready": 30,
-    "facts": 148,
+    "facts": 152,
     "page": 32,
-    "lint": 55,
+    "lint": 61,
     "preorder": 10,
     "request": 16,
     "members": 324,
@@ -1314,6 +1622,36 @@
     "catalog": 170,
     "flags": 85
   },
+  "bypass": {
+    "entries": 33,
+    "refused": 99
+  },
+  "lint_scale": [
+    {
+      "buttons": 1000,
+      "rows": 2001,
+      "rust_ns": 2381335,
+      "k_ns": 345208
+    },
+    {
+      "buttons": 4000,
+      "rows": 8001,
+      "rust_ns": 9251607,
+      "k_ns": 1395104
+    },
+    {
+      "buttons": 16000,
+      "rows": 32001,
+      "rust_ns": 27908451,
+      "k_ns": 3204901
+    },
+    {
+      "buttons": 32000,
+      "rows": 64001,
+      "rust_ns": 59778220,
+      "k_ns": 6529611
+    }
+  ],
   "generated": {
     "midi": 1000000,
     "activities": 1000000,
@@ -1346,12 +1684,14 @@
     "memo": 1000000,
     "members": 16000000,
     "flags": 1000000,
-    "catalog": 2000000
+    "catalog": 2000000,
+    "computed": 1000000
   },
   "generator": "generated seed 0x5ae71dcb opcodes 256",
   "guard_tests": 76,
   "integration_delta": {
     "new": [],
     "removed": []
-  }
+  },
+  "stock_green": false
 }

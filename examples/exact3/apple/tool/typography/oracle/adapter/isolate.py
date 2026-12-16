@@ -18,4 +18,5 @@ for side in ("linked-after-control","stock"):
         case=name,exit=run.returncode,k_calls=log.count("K returned"),
         diagnostics=[s for s in log.splitlines() if "Precondition failed" in s or "test result:" in s]))
     print(data[-1],flush=True)
-(group/"oracle/isolation.json").write_text(json.dumps(data,indent=2)+"\n")
+(Path(os.environ["TYPO_OUT"])/"isolation.json").write_text(json.dumps(data,indent=2)+"\n")
+assert data[0]["exit"]==data[1]["exit"],"isolated scroll case differs from stock"

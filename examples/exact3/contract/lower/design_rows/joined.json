@@ -6,8 +6,8 @@
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "joined_files": 642,
-  "sha256": "f8831d01d0895e4e3469a3d51430c86abc6be4ebf74affcf0c457ea7550d8f2b",
-  "lean": "38926/61716",
+  "sha256": "907de2a7b8994e215636621cd019296bbd84e09dc81f79e1e664ff1c0b7b67bb",
+  "lean": "38931/61722",
   "command": "./check.sh joined",
   "parent_exit": 0,
   "checks": {

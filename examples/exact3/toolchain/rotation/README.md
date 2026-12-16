@@ -9,6 +9,9 @@ into the toolchain. Rust still controls the outer recovery protocol.
 The check builds the current graph in a private work directory. It verifies
 the test file hashes, runs both suites unchanged in the original workspace
 and a scratch overlay, then runs each test separately in the overlay.
+The two builds use separate cargo-stock and cargo-overlay targets
+under the rotation work directory. This keeps the storage-only build
+script out of both runs.
 Each run must use the current archive and bindings. Each case must reach
 the K marker parser and directory scanner. The trace records inputs at
 the Rust boundary and checks the per-case totals against the binding log.

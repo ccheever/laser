@@ -1,0 +1,49 @@
+#[test]
+fn generated_words(){
+    use Format::*;
+    let all=[Rgba8Unorm,Rgba8UnormSrgb,Bgra8Unorm,Bgra8UnormSrgb,Depth32Float,R8Unorm,
+        Rgba16Float,Rg16Float,R32Uint,R32Float,Astc4x4Unorm,Astc4x4UnormSrgb,
+        Astc8x8Unorm,Astc8x8UnormSrgb,Bc7RgbaUnorm,Bc7RgbaUnormSrgb];
+    let tags=[0,1,10,11,12,24,25,26,27,30,32,37,38];
+    let mut seed=0xa11c_e4d3;
+    let mut n=0;
+    for _ in 0..crate::trials(){
+        let x=crate::next(&mut seed);
+        let format=all[(x%16) as usize];
+        let block=zero_compressed_block(format);
+        let mut out=[format as u64,0,0];
+        for i in 0..2{out[i+1]=u64::from_le_bytes(block[8*i..8*i+8].try_into().unwrap());}
+        compare!(gv_commands_zero,[format as u64,17,18],out,0);
+        let mut cmds=Vec::new();
+        for _ in 0..x%9{
+            let r=crate::next(&mut seed);
+            let tag=tags[r as usize%tags.len()];
+            let payload=match tag{25=>(r>>8)&1,10 if r&128==0=>0,_=>(r>>16) as u32 as u64};
+            cmds.push((tag,payload,(r>>9)&1));
+        }
+        check(&cmds);
+        n+=1;
+    }
+    println!("generated classify {n}\ngenerated zero {n}");
+}
+
+#[test]
+fn generated_viewports(){
+    let mut seed=0x5b88_a212;
+    let edge=[0,0x80000000,1,0x80000001,0x7f800000,0xff800000,0x7fc01234,0xff800042,0x7f7fffff];
+    let mut n=0;
+    for i in 0..crate::trials(){
+        let x:[u32;6]=std::array::from_fn(|j|if (i as usize)<edge.len(){edge[(i as usize+j)%edge.len()]}else{crate::next(&mut seed) as u32});
+        let [a,b,c,d,e,f]=x.map(f32::from_bits);
+        let v=viewport(a,b,c,d,e,f);
+        let expected=[v.x,v.y,v.width,v.height,v.min_depth,v.max_depth];
+        let mut q=x.map(u64::from);
+        assert_eq!(bridge::gv_commands_viewport(&mut q).unwrap(),0);
+        for (k,(word,value)) in q.into_iter().zip(expected).enumerate(){
+            let got=f32::from_bits(word as u32);
+            assert!(word==value.to_bits() as u64 || (value.is_nan() && got.is_nan()),"viewport {x:?} slot {k} {word} vs {}",value.to_bits());
+        }
+        n+=1;
+    }
+    println!("generated viewport {n}");
+}
