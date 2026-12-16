@@ -31,15 +31,20 @@ data["commands"].append(" ".join(cmd))
 data["source_hashes"]="oracle/sources.json"
 data["workspace"]=dict(packages=len(packages),dependents=sorted(p["name"] for p in packages
     if any(d["name"]=="exact-android" for d in p["dependencies"])))
+original_cases={}
 for phase,name in [("capture","reference"),("integrated","adapter")]:
     log=(work/f"{phase}.log").read_text()
     ran=re.findall(r"^test (\S+) \.\.\. ok$",log,re.M)
     extra=[test for test in ran if test.split("::")[-1].startswith("ah_")]
     assert len(ran)==data[name]["passed"]
+    labels=sorted((n,r) for n,r in re.findall(r"^test (\S+) \.\.\. (ok|ignored)",log,re.M)
+                  if n not in extra)
+    original_cases[name]=labels
+    data[name]["case_sha256"]=hashlib.sha256(json.dumps(labels).encode()).hexdigest()
     data[name]["additional_tests"]=extra
     data[name]["original_passed"]=len(ran)-len(extra)
     data[name]["skipped"]=re.findall(r"^test (\S+) \.\.\. ignored",log,re.M)
-assert data["reference"]["original_passed"]==data["adapter"]["original_passed"]
+assert original_cases["reference"]==original_cases["adapter"]
 selected=set(name.partition("@")[0] for name in data["adapter"]["bypass_refused"])
 exports=set(re.findall(r"@export_abi\npub fn (ah_\w+)\(",(work/"hybrid.lsrk").read_text()))
 assert exports==selected, (exports-selected,selected-exports)
