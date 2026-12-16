@@ -84,3 +84,55 @@ fn design_retention_vectors() {
         }
     }
 }
+
+#[test]
+fn design_carried() {
+    use contract_syntax::{Expr, Span};
+    let file = contract_syntax::parse("component App\n  view\n    text \"hello\"\n").unwrap();
+    let root = &file.components[0];
+    let d = exact_forma::Design::default();
+    let blank = || rows::Typing::new(Default::default(), Default::default());
+    let attr = Attr {
+        name: "color".into(),
+        value: Expr::Str("ink".into(), Span::default()),
+        span: Span::point(3, 1),
+        written: true,
+    };
+    for change in 0..6 {
+        let mut cx = LowerCx::default();
+        cx.keep_design_scan = true;
+        let original = Arc::new(rows::Declared::default());
+        let current = Arc::new(rows::Declared::default());
+        let mut attrs = vec![attr.clone()];
+        scan(
+            &mut cx,
+            &file,
+            root,
+            &d,
+            &original,
+            blank,
+            &HashSet::new(),
+            &attrs,
+        );
+        match change {
+            1 => attrs[0].name = "other".into(),
+            2 => attrs[0].span = Span::point(3, 2),
+            3 => attrs[0].written = false,
+            4 => attrs[0].value = Expr::Str("paper".into(), Span::default()),
+            5 => attrs.clear(),
+            _ => {}
+        }
+        scan(
+            &mut cx,
+            &file,
+            root,
+            &d,
+            &current,
+            blank,
+            &HashSet::new(),
+            &attrs,
+        );
+        let reused = Arc::ptr_eq(&cx.design_scan.unwrap().declared, &original);
+        println!("DESIGN {}", serde_json::json!(["carry", change, reused]));
+    }
+}

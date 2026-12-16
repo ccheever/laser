@@ -344,9 +344,10 @@ payload conversion, script generation and real publication.
 
 [observed] The [publication trial](page-baseline.json) uses the same
 Update 6 K implementation, adapter sources and original Rust modules as
-the direct comparison. The harness fingerprint dates to the measurement,
-before the extra focus and numeric-key regression tests and sweep
-bookkeeping. Only the web package uses opt-level 3. Dependencies retain
+the direct comparison. The final run uses the same source fingerprint
+as evidence.json. The earlier measurement at 8938a49eb had a combined
+median of +69.29% with bounds +66.79% to +135.82%. Only the web
+package uses opt-level 3. Dependencies retain
 their test profile. K uses its Lean-checked release archive. The timing
 build omits the recorder and fault switches. Each path checks observable
 outputs first, warms three times and then alternates Rust and K order
@@ -356,14 +357,14 @@ Deltas and bounds use paired ratios, independent of the time medians.
 
 | Workload | Rust ns | K ns | Delta | Fourth to twelfth | Control |
 |---|---:|---:|---:|---:|---:|
-| Press rows | 820 | 1,021 | +21.07% | +6.80% to +75.21% | −1.56% |
-| Haptic batch | 1,848 | 20,244 | +976.33% | +965.98% to +1,487.02% | −0.02% |
-| Shortcuts | 1,567 | 2,323 | +124.51% | +6.18% to +140.39% | −1.50% |
-| Tooltip | 11,683 | 2,592 | −77.92% | −78.58% to −77.47% | +0.92% |
-| Combined | 15,324 | 25,756 | +69.29% | +66.79% to +135.82% | −0.02% |
+| Press rows | 866 | 999 | +15.83% | +1.34% to +26.86% | −2.72% |
+| Haptic batch | 1,793 | 19,506 | +988.07% | +975.36% to +1,009.10% | −0.87% |
+| Shortcuts | 999 | 2,234 | +122.68% | +117.74% to +125.88% | −0.36% |
+| Tooltip | 11,337 | 2,574 | −77.22% | −77.82% to −77.06% | −0.10% |
+| Combined | 15,203 | 25,629 | +69.01% | +68.30% to +70.63% | −0.24% |
 
 [observed] Peak resident memory for the combined process, including
-fixtures, was 27,033,600 bytes. Equality includes emitted bytes, inline
+fixtures, was 26,984,448 bytes. Equality includes emitted bytes, inline
 script state, markers, part rules, source maps, aliases and single-row
 status. Measurements include transport and drops. They exclude contract
 compilation, the rest of the publisher and separate peak memory by path.

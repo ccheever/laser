@@ -1,9 +1,9 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "e76deefcf060bdbe516d5d6d5dab19d305183bb11b8012908cc1e48c4d2e3057",
+  "source_sha256": "b5bf9da73f92505dbea12da52009b9c6fc8b4c3dee5297be726ae9e093c51f32",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -213,16 +213,16 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 60,
-        "lean_total_sites": 177,
-        "lean_approved_sites": 139,
-        "residual_sites": 38
+        "verified_fns": 61,
+        "lean_total_sites": 178,
+        "lean_approved_sites": 141,
+        "residual_sites": 37
       },
       "wasm32": {
-        "verified_fns": 60,
-        "lean_total_sites": 177,
-        "lean_approved_sites": 139,
-        "residual_sites": 38
+        "verified_fns": 61,
+        "lean_total_sites": 178,
+        "lean_approved_sites": 141,
+        "residual_sites": 37
       }
     },
     "2": {
@@ -262,7 +262,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
+      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -289,8 +289,8 @@
           "pixel_clear_and_sprites_draw_in_the_selected_format",
           "pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
           "pixel_clear_color_only_between_depth_passes_keeps_both_named_attachments",
-          "pixel_clear_lit_scene_without_prepass_occludes_encoded_sprite",
           "pixel_clear_lit_scene_with_prepass_antialiases_diagonal_edges",
+          "pixel_clear_lit_scene_without_prepass_occludes_encoded_sprite",
           "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
           "pixel_clear_mixed_sampling_preserves_near_depth_for_the_colour_load",
           "pixel_clear_refuses_pipeline_format_before_preparing_uploads",
@@ -310,8 +310,8 @@
           "a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
           "a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one",
           "lit_scene_keeps_its_samples_when_nothing_draws_in_the_encoded_pass",
-          "pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
           "pixel_clear_clears_the_bars_once_per_colour_attachment",
+          "pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
           "pixel_clear_encoded_pass_uses_the_prepass_resolved_depth",
           "pixel_clear_later_or_recleared_prepass_cannot_replace_scene_depth",
           "pixel_clear_prepass_without_the_scene_wall_cannot_replace_scene_depth",

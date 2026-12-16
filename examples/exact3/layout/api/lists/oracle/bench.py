@@ -65,6 +65,8 @@ def binding(command,folder,rust,entries=None):
         }
     }
 """+code[end:]
+        from abi_trace import inject_rust
+        code,_=inject_rust(code)
         src=folder/'instrumented.rs'
         src.write_text(code)
     lib=folder/'liblists_k.rlib'

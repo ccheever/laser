@@ -1,0 +1,202 @@
+file	line	was	became	result
+append.lsrk	12	not	(removed)	refused
+append.lsrk	31	args[0]==47	true	refused
+append.lsrk	40	==	!=	refused
+append.lsrk	52	not ends.push(id)	false	refused
+append.lsrk	53	op!=7 and op!=8	false	refused
+append.lsrk	63	op==8	true	refused
+append.lsrk	63	==	!=	refused
+append.lsrk	66	>=	>	refused
+append.lsrk	66	id>deriving or id>=flats.len/2	false	refused
+append.lsrk	83	not	(removed)	refused
+append.lsrk	102	==	!=	refused
+append.lsrk	106	sizes[i]>18446744073709551615-total	false	refused
+index.lsrk	24	<	<=	refused
+index.lsrk	29	prefix==0	true	refused
+index.lsrk	35	==	!=	refused
+index.lsrk	45	erase	false	refused
+index.lsrk	47	==	!=	refused
+index.lsrk	47	count==0	true	refused
+index.lsrk	47	count==0	false	refused
+index.lsrk	48	not cp_rows_link(edit tree:, edit store:, edit nodes:, edge:, value: 0)	true	refused
+index.lsrk	48	not	(removed)	refused
+index.lsrk	50	not	(removed)	refused
+index.lsrk	50	not cp_rows_link(edit tree:, edit store:, edit nodes:, edge: free, value: as_u64(spare)+1)	true	refused
+index.lsrk	54	prefix==0	true	refused
+index.lsrk	54	prefix==0	false	refused
+index.lsrk	55	==	!=	refused
+index.lsrk	55	spare==0	false	refused
+index.lsrk	56	issued==CP_ROWS_NONE	true	refused
+index.lsrk	56	issued==CP_ROWS_NONE	false	refused
+index.lsrk	64	not cp_rows_link(edit tree:, edit store:, edit nodes:, edge: free, value: 0)	true	refused
+index.lsrk	64	not	(removed)	refused
+index.lsrk	64	not cp_rows_link(edit tree:, edit store:, edit nodes:, edge: free, value: 0)	false	refused
+index.lsrk	66	not cp_rows_link(edit tree:, edit store:, edit nodes:, edge:, value: cp_rows_pair(hi: count, lo: prefix))	true	refused
+index.lsrk	66	not	(removed)	refused
+index.lsrk	73	true	false	refused
+index.lsrk	73	true	false	refused
+index.lsrk	75	replacing	true	refused
+index.lsrk	80	false	true	refused
+index.lsrk	81	==	!=	refused
+index.lsrk	81	i==key.len	false	refused
+index.lsrk	85	false	true	SURVIVED
+index.lsrk	89	value>4294967296 or base_validate(key)!=as_u64(key.len)	true	refused
+index.lsrk	89	!=	==	refused
+index.lsrk	89	>	>=	refused
+index.lsrk	89	or	and	refused
+index.lsrk	91	==	!=	refused
+index.lsrk	91	old==value	false	refused
+index.lsrk	91	old==value	true	refused
+index.lsrk	95	not cp_rows_write(edit tree:, edit store:, edit nodes:, edit issued:, edit spare:, cell:, key:, value:, replacing: old!=0 and value!=0)	false	refused
+index.lsrk	95	not	(removed)	refused
+index.lsrk	95	not cp_rows_write(edit tree:, edit store:, edit nodes:, edit issued:, edit spare:, cell:, key:, value:, replacing: old!=0 and value!=0)	true	refused
+index.lsrk	95	!=	==	refused
+install.lsrk	9	explicit_order	false	refused
+install.lsrk	13	==	!=	refused
+install.lsrk	13	and	or	refused
+install.lsrk	15	>=	>	refused
+install.lsrk	20	==	!=	refused
+install.lsrk	28	!=	==	refused
+install.lsrk	28	or	and	refused
+install.lsrk	39	<	<=	refused
+install.lsrk	43	n==changes.len	true	refused
+install.lsrk	43	==	!=	refused
+install.lsrk	44	i<before.len and (j==after.len or before[i]<after[j])	false	refused
+install.lsrk	63	and	or	refused
+owner.lsrk	17	not cp_rows_live(roots:, token:)	false	refused
+owner.lsrk	25	not cp_rows_live(roots:, token:) or base_validate(key)!=as_u64(key.len)	false	refused
+owner.lsrk	25	not cp_rows_live(roots:, token:) or base_validate(key)!=as_u64(key.len)	true	refused
+owner.lsrk	25	!=	==	refused
+owner.lsrk	25	not	(removed)	refused
+owner.lsrk	31	not cp_rows_live(roots:, token:)	true	refused
+owner.lsrk	31	not cp_rows_live(roots:, token:)	false	refused
+owner.lsrk	37	not	(removed)	refused
+owner.lsrk	37	not cp_rows_live(roots:, token:)	false	refused
+owner.lsrk	37	not cp_rows_live(roots:, token:)	true	refused
+owner.lsrk	43	not cp_rows_live(roots:, token:)	true	refused
+owner.lsrk	43	not	(removed)	refused
+readers.lsrk	4	>>	<<	refused
+readers.lsrk	11	iter.top==0	false	refused
+readers.lsrk	11	iter.top==0	true	refused
+readers.lsrk	11	==	!=	refused
+readers.lsrk	11	0	1	refused
+readers.lsrk	12	-	+	refused
+readers.lsrk	12	-	+	refused
+readers.lsrk	13	item.key>4294967295	true	refused
+readers.lsrk	13	>	>=	refused
+readers.lsrk	13	item.key>4294967295	false	refused
+readers.lsrk	14	+	-	refused
+readers.lsrk	21	rank>=as_u32(entry.value>>32)	true	refused
+readers.lsrk	21	rank>=as_u32(entry.value>>32)	false	refused
+readers.lsrk	21	>=	>	refused
+readers.lsrk	21	>>	<<	refused
+readers.lsrk	21	32	31	refused
+readers.lsrk	25	0	1	refused
+readers.lsrk	26	true	false	refused
+readers.lsrk	26	true	false	refused
+readers.lsrk	28	true	false	refused
+readers.lsrk	28	true	false	refused
+readers.lsrk	30	-	+	refused
+readers.lsrk	32	label==0	true	refused
+readers.lsrk	32	==	!=	refused
+readers.lsrk	32	label==0	false	refused
+readers.lsrk	33	skip==0	false	refused
+readers.lsrk	33	skip==0	true	refused
+readers.lsrk	33	==	!=	refused
+readers.lsrk	33	+	-	refused
+readers.lsrk	33	1	2	refused
+readers.lsrk	33	0	1	refused
+readers.lsrk	36	>>	<<	refused
+readers.lsrk	37	skip<size	true	refused
+readers.lsrk	37	skip<size	false	refused
+readers.lsrk	37	<	<=	refused
+readers.lsrk	38	n<dst.len	false	refused
+readers.lsrk	38	n<dst.len	true	refused
+readers.lsrk	38	<	<=	refused
+readers.lsrk	38	-	+	refused
+readers.lsrk	39	1	0	refused
+remade.lsrk	7	dst.len==0	false	refused
+remade.lsrk	13	>	>=	refused
+remade.lsrk	22	!=	==	refused
+remade.lsrk	53	not cp_rows_under(path:, site: address, separator: 58)	false	refused
+remade.lsrk	53	not cp_rows_under(path:, site: address, separator: 58)	true	refused
+remade.lsrk	55	==	!=	refused
+remade.lsrk	60	n>4294967295	false	refused
+remade.lsrk	64	n>as_u64(address.len-i)	false	refused
+remade.lsrk	73	not parent or not admitted or not turned	true	refused
+remade.lsrk	82	not	(removed)	refused
+remade.lsrk	96	children[i]==1	true	refused
+remade.lsrk	96	==	!=	refused
+roots.lsrk	5	false	true	refused
+roots.lsrk	5	at>=roots.len	true	refused
+roots.lsrk	5	at>=roots.len	false	refused
+roots.lsrk	5	>=	>	refused
+roots.lsrk	7	and	or	refused
+roots.lsrk	7	==	!=	refused
+roots.lsrk	7	>>	<<	refused
+roots.lsrk	7	32	31	refused
+roots.lsrk	7	32	33	refused
+roots.lsrk	11	token!=0	false	refused
+roots.lsrk	11	token!=0	true	refused
+roots.lsrk	11	!=	==	refused
+roots.lsrk	11	0	1	refused
+roots.lsrk	12	not cp_rows_live(roots:, token:)	false	refused
+roots.lsrk	12	not	(removed)	refused
+roots.lsrk	12	not cp_rows_live(roots:, token:)	true	refused
+roots.lsrk	12	0	1	refused
+roots.lsrk	15	==	!=	refused
+roots.lsrk	15	at==CP_ROWS_NONE	false	refused
+roots.lsrk	15	at==CP_ROWS_NONE	true	refused
+roots.lsrk	17	not roots.push(cp_rows_blank())	false	refused
+roots.lsrk	17	not roots.push(cp_rows_blank())	true	refused
+roots.lsrk	17	not	(removed)	refused
+roots.lsrk	17	0	1	refused
+roots.lsrk	22	+	-	refused
+roots.lsrk	22	1	0	refused
+roots.lsrk	22	1	2	refused
+roots.lsrk	23	true	false	refused
+roots.lsrk	30	false	true	refused
+roots.lsrk	30	not	(removed)	refused
+roots.lsrk	30	not cp_rows_live(roots:, token:)	true	refused
+roots.lsrk	30	not cp_rows_live(roots:, token:)	false	refused
+roots.lsrk	36	false	true	refused
+roots.lsrk	37	root.epoch!=CP_ROWS_NONE	true	refused
+roots.lsrk	37	root.epoch!=CP_ROWS_NONE	false	refused
+roots.lsrk	37	!=	==	refused
+roots.lsrk	41	true	false	refused
+runs.lsrk	16	<	<=	refused
+runs.lsrk	71	>	>=	refused
+runs.lsrk	73	selectors[b+j]!=CP_ROWS_NONE	false	refused
+runs.lsrk	77	>=	>	refused
+runs.lsrk	96	>=	>	refused
+runs.lsrk	107	end>1	false	refused
+runs.lsrk	122	a>old_len or size>old_len-a or b>length or size>length-b or b<right	false	refused
+runs.lsrk	123	m!=0 and a==left and b==right	true	refused
+runs.lsrk	178	<	<=	refused
+runs.lsrk	186	>=	>	refused
+runs.lsrk	206	not	(removed)	refused
+runs.lsrk	239	==	!=	refused
+turn.lsrk	6	false	true	refused
+turn.lsrk	8	a==4 or a==5	false	refused
+turn.lsrk	19	state[3]==0	false	refused
+turn.lsrk	21	state[1]!=as_u64(width)	false	refused
+turn.lsrk	23	==	!=	refused
+turn.lsrk	32	==	!=	refused
+turn.lsrk	45	not	(removed)	refused
+turn.lsrk	45	subject and not indexed	true	refused
+turn.lsrk	45	and	or	refused
+turn.lsrk	46	and	or	refused
+turn.lsrk	62	flags.len!=values.len	false	refused
+turn.lsrk	68	v==CP_ROWS_NONE	false	refused
+walk.lsrk	10	work.len<4 or reply>3	false	refused
+walk.lsrk	10	<	<=	refused
+walk.lsrk	19	or	and	refused
+walk.lsrk	22	and	or	refused
+walk.lsrk	23	reply==1	false	refused
+walk.lsrk	23	reply==1	true	refused
+walk.lsrk	24	base_validate(key)!=as_u64(key.len)	true	refused
+walk.lsrk	24	!=	==	refused
+walk.lsrk	26	==	!=	refused
+walk.lsrk	28	or	and	refused
+walk.lsrk	37	end==head	false	refused
+walk.lsrk	47	search	false	refused

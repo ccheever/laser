@@ -1,0 +1,42 @@
+// A value can outlive a borrowed frame. Its key must resolve to that
+// frame in the same snapshot before using the ordinal against storage.
+pub record P3PartRow:
+	key: u64
+	kind: u32
+	ordinal: u64
+
+pub fn p3_part_create(key: u64, kind: u32, ordinal: u64) -> P3PartRow:
+	requires kind<=4
+	return P3PartRow(key:, kind:, ordinal:)
+
+pub fn p3_part_index(part: P3PartRow, clusters: u32) -> u32:
+	requires part.kind<=4
+	if part.kind==0: return 0xffffffff
+	if part.kind==4:
+		if part.ordinal>=as_u64(clusters): return 0xffffffff
+		return as_u32(part.ordinal)
+	if part.ordinal!=0: return 0xffffffff
+	return 0
+
+pub fn p3_part_find(rows: Arena[P3PartRow], key, ordinal: u64) -> u32:
+	facets fuel
+	for slot in 0..<rows.len:
+		let row=rows.at(slot)
+		if row.key==key and row.ordinal==ordinal: return slot
+	return rows.len
+
+pub fn p3_part_store(edit rows: Arena[P3PartRow], part: P3PartRow, clusters: u32) -> bool:
+	facets fuel
+	requires part.kind<=4
+	if p3_part_index(part:, clusters:)==0xffffffff: return false
+	let slot=p3_part_find(rows:, key: part.key, ordinal: part.ordinal)
+	if slot==rows.len: return rows.push(part)
+	rows[slot]=part
+	return true
+
+pub fn p3_part_select(edit part: P3PartRow, ordinal: u64, clusters: u32) -> bool:
+	requires part.kind<=4
+	let next=p3_part_create(key: part.key, kind: part.kind, ordinal:)
+	if p3_part_index(part: next, clusters:)==0xffffffff: return false
+	part.ordinal=ordinal
+	return true

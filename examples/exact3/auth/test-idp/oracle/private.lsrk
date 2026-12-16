@@ -688,3 +688,64 @@ pub fn test_id_respond_short_header() -> bool:
 	var saved: FixedArray[u8, 1024]=fixed_new()
 	if id_respond(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), edit outbuf: outbuf.as_mut_slice(), edit saved: saved.as_mut_slice(), cfg: b"\x01\x00\x00\x00", method: b"GET", target: b"/x", bearer: b"", form: b"", random: b"", status: b"", body: b"", flags: 2048, now: 10)!= -2: return false
 	return id_test_respond(edit m: m.as_mut_slice(), target: b"/x", flags: 2048)>0
+
+// Each fault flag sets its own bit of state[2] (the order of the Rust
+// FaultConfig fields). An unknown flag returns 5.
+fn id_test_flag(arg: Slice[u8]) -> u32:
+	var state: FixedArray[u32, 3]=fixed_new()
+	if id_arg(edit state: state.as_mut_slice(), arg:, done: false)!=0: return 99
+	return state[2]
+pub fn test_id_arg_fault_bits() -> bool:
+	if id_test_flag(b"--wrong-state")!=1 or id_test_flag(b"--wrong-iss")!=2 or id_test_flag(b"--access-denied")!=4: return false
+	if id_test_flag(b"--http-500-token")!=8 or id_test_flag(b"--malformed-token-json")!=16 or id_test_flag(b"--expired-token")!=32: return false
+	var state: FixedArray[u32, 3]=fixed_new()
+	if id_arg(edit state: state.as_mut_slice(), arg: b"--wrong-iss", done: false)!=0: return false
+	if id_arg(edit state: state.as_mut_slice(), arg: b"--expired-token", done: false)!=0 or state[2]!=34: return false
+	if id_arg(edit state: state.as_mut_slice(), arg: b"--nope", done: false)!=5: return false
+	return id_test_chain(forward: true)==63 and id_test_chain(forward: false)==63
+
+// Apply all six flags after a port, in order or reversed. Every step must
+// keep the earlier bits and the port.
+fn id_test_chain(forward: bool) -> u32:
+	var state: FixedArray[u32, 3]=fixed_new()
+	if id_arg(edit state: state.as_mut_slice(), arg: b"--port", done: false)!=0: return 99
+	if id_arg(edit state: state.as_mut_slice(), arg: b"7", done: false)!=0: return 99
+	var want: u32=0
+	for i in 0..<6:
+		var k=i
+		if not forward: k=5-i
+		want=want|(as_u32(1)<<k)
+		if id_test_apply(edit state: state.as_mut_slice(), k:)!=0 or state[2]!=want or state[1]!=7: return 99
+	return state[2]
+
+fn id_test_apply(edit state: Slice[u32], k: u32) -> u32:
+	if k==0: return id_arg(edit state:, arg: b"--wrong-state", done: false)
+	if k==1: return id_arg(edit state:, arg: b"--wrong-iss", done: false)
+	if k==2: return id_arg(edit state:, arg: b"--access-denied", done: false)
+	if k==3: return id_arg(edit state:, arg: b"--http-500-token", done: false)
+	if k==4: return id_arg(edit state:, arg: b"--malformed-token-json", done: false)
+	return id_arg(edit state:, arg: b"--expired-token", done: false)
+
+// A tag needs five bytes plus its value after p. One byte short is refused
+// before anything is written.
+pub fn test_id_register_bounds() -> bool:
+	var cfg: FixedArray[u8, 16]=fixed_new()
+	if id_register(edit cfg: cfg.as_mut_slice().take_mut(8), p: 4, tag: 4, value: b"")!=0: return false
+	if id_register(edit cfg: cfg.as_mut_slice().take_mut(9), p: 4, tag: 4, value: b"")!=9: return false
+	if id_register(edit cfg: cfg.as_mut_slice().take_mut(10), p: 2, tag: 4, value: b"abcd")!=0: return false
+	if cfg[2]!=0 or cfg[3]!=0: return false
+	if id_register(edit cfg: cfg.as_mut_slice().take_mut(11), p: 2, tag: 4, value: b"abcd")!=11: return false
+	if cfg[2]!=4 or cfg[3]!=4 or cfg[7]!=97: return false
+	return id_register(edit cfg: cfg.as_mut_slice().take_mut(8), p: 9, tag: 4, value: b"")==0
+
+// A held access row (kind 5) still sorts as kind 2 by deadline.
+pub fn test_id_held_order() -> bool:
+	var m: FixedArray[u64, 20]=fixed_new()
+	var d: FixedArray[u8, 512]=fixed_new()
+	if not id_insert(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), kind: 2, until: 7, key: b"x", client: b"", subject: b"", uri: b"", challenge: b""): return false
+	if id_control(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), event: 1)!=37: return false
+	if d[4]!=5: return false
+	if not id_insert(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), kind: 2, until: 9, key: b"y", client: b"", subject: b"", uri: b"", challenge: b""): return false
+	if d[20]!=120 or d[57]!=121: return false
+	if not id_insert(edit m: m.as_mut_slice(), edit d: d.as_mut_slice(), kind: 2, until: 3, key: b"z", client: b"", subject: b"", uri: b"", challenge: b""): return false
+	return d[20]==122 and d[57]==120 and d[94]==121

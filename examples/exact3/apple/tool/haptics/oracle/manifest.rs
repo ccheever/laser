@@ -5,6 +5,7 @@ fn haptic_vectors_generated_manifest() {
     mod k {
         include!(concat!(env!("AH_WORK"), "/abi/haptic.rs"));
     }
+    let mut corpus = Vec::new();
     let mut state = 0x2e79140au32;
     let mut accepted = 0;
     let mut refused = 0;
@@ -45,6 +46,12 @@ fn haptic_vectors_generated_manifest() {
         };
         let (mut cells, mut text) = (Vec::new(), Vec::new());
         value_fields(&value, &mut cells, &mut text);
+        if i < 1024 {
+            field(&mut corpus, bytes.as_bytes());
+            field(&mut corpus, &cells.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<_>>());
+            field(&mut corpus, &text);
+            field(&mut corpus, &expected);
+        }
         dst.fill(255);
         let n = k::at_haptics_for_value(&cells, &text, &[], &mut dst).unwrap();
         assert_eq!(n, expected.len() as i64, "{bytes}");
@@ -54,5 +61,6 @@ fn haptic_vectors_generated_manifest() {
         assert_eq!(n, expected.len() as i64, "{bytes}");
         assert_eq!(&dst[..n as usize], &expected, "{bytes}");
     }
+    std::fs::write(concat!(env!("AH_WORK"), "/manifest.corpus"), corpus).unwrap();
     println!("MANIFEST {accepted} {refused}");
 }

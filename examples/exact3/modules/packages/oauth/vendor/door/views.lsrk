@@ -22,6 +22,8 @@ fn door_view(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	let retired=door_first(r:,t: 42,a: target)!=0
 	if op==41:
 		if x[5]==0: return 0
+		// Check admission before asking the caller to convert the name.
+		if x[6]!=0: return 1
 		var clock=door_nth(r:,t: 45,n: 0)
 		if clock==0: clock=door_put(edit r:,v: door_row(t: 45,a: 0,b: 0))
 		let prev=r.at(clock)
@@ -89,6 +91,7 @@ fn door_snapshot(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 		if p==0: return 0
 		let found=r.at(p)
 		r[0]=found
+		if x[2]!=0: return as_u64(p)
 		return found.c
 	if p==0: p=door_put(edit r:,v: door_row(t: 47,a: x[0],b: x[1]))
 	let payload=x[2]

@@ -96,6 +96,7 @@ def run_integrated(c, target):
     results['commands'].append(' '.join(args))
     capture = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True)
     probe.unlink()
+    (c.scratch / "capture.log").write_text(capture.stderr)
     assert capture.returncode == 0, capture.stderr[-2500:]
     assert capture.stdout == Path('engine/oracle/cases.jsonl').read_text(), capture.stdout[-1200:]
     results['engine_trace_rows'] = len(capture.stdout.splitlines())
@@ -130,7 +131,10 @@ def run_integrated(c, target):
             assert unit.returncode == 0, unit.stdout[-2000:]
             tested, skipped = re.search(r'test result: ok\. (\d+) passed; 0 failed; (\d+) ignored', unit.stdout).groups()
             results['packages'][package + ' --lib'] = dict(passed=int(tested), ignored=int(skipped))
-            print('unmodified --lib', tested, 'passed,', skipped, 'ignored', flush=True)
+            from . import roster
+            results['commands'].append('stock ' + ' '.join(lib) + ' -- --list')
+            results['library_roster'] = roster.check(c, lib, stock_env, unit.stdout)
+            print('library roster', results['library_roster'], flush=True)
             # Exercise all test bodies with the repository generator's output
             # as a separate diagnostic. This does not qualify as rung three.
             examples = root / 'engine/core-engine/examples'

@@ -10,3 +10,10 @@ actions.lsrk	62	>	>=	When count equals the recorded maximum, assigning count to 
 served.lsrk	89	>	>=	When mid equals n, assigning n to mid leaves the same split point and all subsequent merge bounds unchanged.
 symbols.lsrk	50	ticket==0	false	cl_col_symbols allocates 2n+1 empty rows before at most n probes that can insert. A full-cycle miss with no empty slot is impossible. Tickets start at 1 and n is at most 2^31-1, so a new ticket cannot wrap to zero.
 symbols.lsrk	85	<	<=	A three-word slots header has n=0, so write>=n always rejects. A three-word statuses header has room for zero pairs, so ordinal>=(statuses.len-3)/2 always rejects. Either earlier header rejection has the same result and leaves pair unchanged. The two-word pair boundary is exercised by a successful write.
+session.lsrk	36	id==CL_NONE	false	The default is checked before cl_theme_add, which rejects absent tuple IDs. The row, values and generation are unchanged after the successful count lookup.
+session.lsrk	97	handle==CL_NONE	false	The sentinel exceeds the slot count and cl_classes_find then returns the same sentinel. The slot plane has at most one handle per five declaration words.
+bodies.lsrk	16	id==CL_NONE	false	If insertion fails, cl_occ_resolve rejects an absent load visit. Otherwise cl_typed_emit rejects the absent visit before writing a body.
+bodies.lsrk	37	or	and	The first disjunction checks type and occurrence. An absent type is also the returned failure word. A nonzero occurrence fails cl_typed_commit for occurrence zero.
+margin.lsrk	23	==	!=	This exchanges row and index tags only. Both referents set the same reads-row bit, and the private arena is discarded with no tag exported.
+arguments.lsrk	23	id==CL_NONE	false	An absent child makes the immediately following cl_occ_resolve fail on the same ID before any output.
+arguments.lsrk	43	id==CL_NONE	false	A missing load visit fails resolution and any missing visit fails cl_typed_emit before instruction output.

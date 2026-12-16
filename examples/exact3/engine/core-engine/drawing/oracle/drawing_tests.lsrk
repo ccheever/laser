@@ -43,3 +43,17 @@ pub fn test_ce_drawing_authority() -> bool:
 	if ce_lifecycle_acknowledge_canvas(13) or not ce_lifecycle_acknowledge_canvas(0): return false
 	if ce_drawing_drain(2)!=0 or ce_drawing_drain(0)!=1: return false
 	return ce_drawing_drain(7)==2 and ce_drawing_drain(20)==2 and ce_drawing_drain(15)==2
+
+pub fn test_ce_drawing_out_of_order() -> bool:
+	var c: FixedArray[u64,12]=fixed_new()
+	var h: FixedArray[u64,3]=fixed_new()
+	if ce_drawing_source(c:c.as_slice().take(11),core:true,ready:true)!=0: return false
+	if ce_core_drawing_acknowledge_canvas(edit c:c.as_mut_slice(),revision:0,result:0)!=13: return false
+	if ce_core_drawing_refuse_canvas(edit c:c.as_mut_slice(),revision:0,result:0)!=13: return false
+	if ce_drawing_publish_clock(edit c:c.as_mut_slice(),core:true,revision:1,generation:2,native:true,whole:false,base:0,edit header:h.as_mut_slice().take_mut(2)): return false
+	if not ce_drawing_publish_clock(edit c:c.as_mut_slice(),core:true,revision:1,generation:2,native:true,whole:false,base:0,edit header:h.as_mut_slice()): return false
+	if ce_drawing_source(c:c.as_slice(),core:true,ready:true)!=0: return false
+	if ce_core_drawing_acknowledge_canvas(edit c:c.as_mut_slice(),revision:2,result:0)!=13: return false
+	if ce_core_drawing_refuse_canvas(edit c:c.as_mut_slice(),revision:2,result:0)!=13: return false
+	if ce_core_drawing_refuse_canvas(edit c:c.as_mut_slice().take_mut(11),revision:1,result:0)!=13: return false
+	return c[7]==1 and c[3]==0

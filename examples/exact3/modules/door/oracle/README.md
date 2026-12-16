@@ -69,6 +69,11 @@ word 6 set checks acceptance before calling Into. Command 49 with a
 nonzero package and word 2 set returns the matching snapshot row even
 when only staged data is present.
 
+The validation_path method reads the current failure and its parent
+rows. Call it with an empty output for the required size, then with that
+many bytes. The status distinguishes a nested field from an error in a
+buffer or a top-level declaration. Collection invalidates these rows.
+
 The owner applies maintenance commands after consumers read the result.
 These commands and cursor 7 have direct [native ABI tests](native_checks.py).
 The K replay also tests allocation failures in [storage](private/storage.lsrk).

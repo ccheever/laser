@@ -1,0 +1,12 @@
+// Permanently retained history. Each name is a permanent owner symbol.
+// Extra carries the request on issue, error text on refusal or the
+// caller's owner on a callback, including stale callback attempts.
+pub record DoorTrace:
+	kind: u64
+	id: u64
+	package_id: u64
+	name: u64
+	detail: u64
+	extra: u64
+	lease: u64
+	has_lease: u64
