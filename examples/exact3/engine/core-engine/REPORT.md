@@ -130,12 +130,26 @@ The export, ledger and mutation audit passed.
 The joined 236-input graph built on both targets with 14,110 approved
 and 8,810 residual sites on each. Its source digest is
 `0d6f2af606b253363340048c7815e0238e001da7f72fd0af8fca6479ada170a8`.
+[The fresh integration run](shared/integration-evidence.json) checked
+the assembly against that source digest and used the same native archive.
 The original public trace matched 551 rows through the sixteen adapters.
-All 41 worker tests passed. The library retry passed 89 original tests
+All 41 worker tests passed. The library passed 89 original tests
 and two adapter probes with four ignored. The stock executable's
 test list accounts for all 93 originals. The pinned engine contract build again
 reported E0063 at engine/core-link/tests/fixtures/body.expr:1:1 for
-the missing Links.clipboard field.
+the missing Links.clipboard field. In the separate diagnostic the
+regenerated external fixture differed only by the missing field.
+The joined engine then passed 328 tests with six ignored, including
+the two passing adapter probes. The three mirror cases that fail under
+native selection passed in this default build. The integrated gate
+remains failed. The evidence records coverage both at launch and
+after verifying the new contract ledger.
+
+`npm run check` passed, including 22 policy checks and 2,305 document
+references. Comparing the branch against origin with `git diff --check`
+reports a trailing blank line in geometry's copies of
+contract/lower/values/edits.lsrk and plan/generated/typed.lsrk. Both
+copies match their upstream files byte for byte and remain unchanged.
 
 The full group command on the earlier graph was interrupted during
 fields. State and windows had both encountered the pinned E0063. The
@@ -157,7 +171,7 @@ passed. The full command started earlier on the 189-input snapshot.
 It did not complete the individual group checks. The top-level
 evidence.json describes a previous revision.
 
-[The integration result](shared/integration-evidence.json) uses the
+The previous integration result used the
 195-input archive with all fourteen landed group adapters and the
 facts update request protocol. The public
 trace matched 551 rows. All 41 worker tests passed. The original engine

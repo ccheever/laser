@@ -41,6 +41,11 @@
           "publication::helpers::fields_probes::fields_adapter_probe": "ok",
           "publication::helpers::fields_probes::fields_navigation_probe": "ok"
         }
+      },
+      "diagnostic_fixture": {
+        "stock": "6db7d209ea1dd0bb6a1d1f680cbfcebdf25d3993e373116ceab0620920c8865e",
+        "generated": "8ca6a887ed0ce50da709b7261c367aa45808a15e9ec226d43bce1bbb7bd356d4",
+        "added": "    clipboard: None,\n"
       }
     }
   },
@@ -53,16 +58,16 @@
   ],
   "coverage": {
     "0": {
-      "files": 53,
-      "lines": 26007
+      "files": 5,
+      "lines": 2473
     },
     "1": {
-      "files": 2,
-      "lines": 1325
+      "files": 0,
+      "lines": 0
     },
     "2": {
-      "files": 61,
-      "lines": 34068
+      "files": 111,
+      "lines": 58927
     },
     "3": {
       "files": 0,
@@ -75,9 +80,9 @@
   },
   "source_sha256": "579d3f9fa765317c1731ea69e321018d612f4702db58ff56cf3e490d8a3993e3",
   "files": 116,
-  "combined_sha256": "d3f4a09ec14b0e87c03884ad63ccc9808f6e0f2a4c96cadd5c0ac1a0771cb6ec",
-  "archive_sha256": "6c4d1694ebb9eaf35d134bd608ef3797739fea6b1f897061fca913c2466f6634",
   "mode": "integrated",
+  "combined_sha256": "0d6f2af606b253363340048c7815e0238e001da7f72fd0af8fca6479ada170a8",
+  "archive_sha256": "48ac571383537b1fa42b58ba0adc1f77100f0bfc6d70b2562c18438b5880932c",
   "adapter_groups": [
     "paint",
     "engine",
@@ -92,6 +97,31 @@
     "input",
     "projection",
     "publish",
-    "drawing"
-  ]
+    "drawing",
+    "origin",
+    "inspect"
+  ],
+  "coverage_at_start": {
+    "0": {
+      "files": 18,
+      "lines": 7747
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 98,
+      "lines": 53653
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
+    }
+  },
+  "input_count": 236
 }
