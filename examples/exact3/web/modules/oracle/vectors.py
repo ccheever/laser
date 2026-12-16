@@ -15,6 +15,7 @@ def harvest(run, tmp, save):
     preview=(src/"preview.rs").read_text()
     policy=preview[preview.index("fn declared_origins("):preview.index("fn frame_origin(")]
     head=preview[preview.index("    pub fn document_head("):]
+    (tmp/"original_frame.rs").write_text(preview[preview.index("fn frame_origin("):preview.index("impl Previews {")])
     (tmp/"frames.rs").write_text("use std::collections::BTreeSet;\n"+policy+"struct Previews { origins:BTreeSet<String>, live:bool }\nimpl Previews {\n"+head)
     shutil.copy(src/"world_message.rs",tmp/"message.rs")
     for script in ("world","preview","modules","world-mount","world-send"):
@@ -88,6 +89,49 @@ def message_case(names, layout, lengths):
     yield '\t\t\tif (which==0 and size>1024) or (which==1 and size>512) or (which==2 and size>128): return false'
     yield '\treturn true\n'
 
+def sizes(name,call,answer,setup=''):
+    """A separate test: every shorter dst asks for more space, the exact one answers."""
+    n=len(answer.encode())
+    # The body of the enclosing test is still open; finish it first.
+    yield f'\tvar buf: FixedArray[u8, {n}]=fixed_new()'
+    yield '\tlet n='+call+'edit dst: buf.as_mut_slice())'
+    yield f'\treturn n=={n} and buf.as_slice().eq_at(0,{literal(answer)})\n'
+    yield f'pub fn {name}() -> bool:\n\tfacets fuel'
+    if setup: yield setup
+    yield f'\tvar buf: FixedArray[u8, {n}]=fixed_new()'
+    yield f'\tfor size in 0..<{n}:'
+    yield '\t\tif '+call+f'edit dst: buf.as_mut_slice().take_mut(size))!= -1: return false'
+    yield '\tlet n='+call+'edit dst: buf.as_mut_slice())'
+    yield f'\treturn n=={n} and buf.as_slice().eq_at(0,{literal(answer)})\n'
+
+def admit_codes():
+    """The adapter's own table from K results to Rust's messages."""
+    import re
+    text=Path('oracle/adapter/frame.rs').read_text()
+    return {json.loads(m[2]):int(m[1]) for m in re.finditer(r'(-\d+)=>Err\(("(?:[^"\\]|\\.)*")\)',text)}
+
+def admit(r):
+    codes=admit_codes()
+    answer=r['answer']
+    tag=0 if r['sandbox'] is None else 1
+    sandbox=r['sandbox'] or ''
+    yield from array('declared_ends',[9,25] if r['declared'] else [])
+    handlers=r['handlers']
+    yield f'\tvar handlers: FixedArray[u8, {max(1,len(handlers))}]=fixed_new()'
+    for j,h in enumerate(handlers):
+        if h: yield f'\thandlers[{j}]={h}'
+    yield '\tvar buf: FixedArray[u8, 64]=fixed_new()'
+    call=(f'web_preview_admit(standalone: {int(r["standalone"])}, partition: {int(r["partition"])}, kind: {r["kind"]}, policy: {tag}, '
+          f'sandbox: {literal(sandbox)}, handlers: handlers.as_slice().take({len(handlers)}), src: {literal(r["src"] if r["kind"]==2 else "")}, '
+          f'declared: {literal("https://ahttp://localhost" if r["declared"] else "")}, ends: declared_ends.as_slice().take({2 if r["declared"] else 0}), edit dst: buf.as_mut_slice())')
+    yield '\tlet n='+call
+    if isinstance(answer,str) and answer in codes:
+        yield f'\treturn n== {codes[answer]}\n'
+    elif answer==0:
+        yield '\treturn n==0\n'
+    else:
+        yield f'\treturn n=={len(answer.encode())} and buf.as_slice().eq_at(0,{literal(answer)})\n'
+
 def replay():
     for i,line in enumerate(Path("oracle/vectors.jsonl").read_text().splitlines()):
         r=json.loads(line)
@@ -138,12 +182,19 @@ def replay():
                 yield '\tvar buf: FixedArray[u8, 1]=fixed_new()'
                 yield '\treturn '+call+'edit dst: buf.as_mut_slice())==0\n'
                 continue
+            yield from sizes(f'test_web_modules_head_sizes_{i}',call,answer,'\tvar order: FixedArray[u32, '+str(max(1,len(entries)))+']=fixed_new()\n'+'\n'.join(array('ends',[len(''.join(entries[:j+1]).encode()) for j in range(len(entries))])))
+            continue
         if op=='origin':
             call=f'web_preview_origin(source: {literal(r["source"])}, '
             if answer is None:
                 yield '\tvar buf: FixedArray[u8, 256]=fixed_new()'
                 yield '\treturn '+call+'edit dst: buf.as_mut_slice())== -5\n'
                 continue
+            yield from sizes(f'test_web_modules_origin_sizes_{i}',call,answer)
+            continue
+        if op=='admit':
+            yield from admit(r)
+            continue
         if op=='runtime':
             parts=[s for pair in sorted(r['loaders'].items()) for s in pair]
             yield from array('offsets',[len(''.join(parts[:j+1]).encode()) for j in range(len(parts))])

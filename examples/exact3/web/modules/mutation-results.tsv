@@ -32,15 +32,15 @@ common.lsrk	31	1	span.count==name.len and data.eq_at(span.start,name)	false	refu
 common.lsrk	31	1	span.count==name.len and data.eq_at(span.start,name)	true	refused	3	if span.count==name.len and data.eq_at(span.start,name): return true	525b7b0d72eb06f2
 common.lsrk	31	1	true	false	refused	3	if span.count==name.len and data.eq_at(span.start,name): return true	525b7b0d72eb06f2
 common.lsrk	32	1	false	true	refused	3	return false	525b7b0d72eb06f2
-common.lsrk	36	1	false	true	SURVIVED	3	let n=base_digits(bits: as_u64(s), is_signed: false, edit dst: dst.tail_mut(pos))	525b7b0d72eb06f2
-common.lsrk	37	3	0	1	SURVIVED	3	if n<0: return false	525b7b0d72eb06f2
-common.lsrk	37	1	<	<=	SURVIVED	2	if n<0: return false	525b7b0d72eb06f2
+common.lsrk	36	1	false	true	SURVIVED	3	let n=base_digits(bits: as_u64(s), is_signed: false, edit dst: dst.tail_mut(pos))	17048ce6cffc6e24
+common.lsrk	37	3	0	1	SURVIVED	3	if n<0: return false	17048ce6cffc6e24
+common.lsrk	37	1	<	<=	SURVIVED	2	if n<0: return false	17048ce6cffc6e24
 common.lsrk	37	1	false	true	refused	4	if n<0: return false	525b7b0d72eb06f2
 common.lsrk	37	1	n<0	false	refused	3	if n<0: return false	525b7b0d72eb06f2
 common.lsrk	37	1	n<0	true	refused	3	if n<0: return false	525b7b0d72eb06f2
 common.lsrk	39	1	true	false	refused	3	return true	525b7b0d72eb06f2
-common.lsrk	44	3	0	1	SURVIVED	3	if n<0: return false	525b7b0d72eb06f2
-common.lsrk	44	1	<	<=	SURVIVED	3	if n<0: return false	525b7b0d72eb06f2
+common.lsrk	44	3	0	1	SURVIVED	3	if n<0: return false	17048ce6cffc6e24
+common.lsrk	44	1	<	<=	SURVIVED	3	if n<0: return false	17048ce6cffc6e24
 common.lsrk	44	1	false	true	refused	3	if n<0: return false	525b7b0d72eb06f2
 common.lsrk	44	1	n<0	false	refused	3	if n<0: return false	525b7b0d72eb06f2
 common.lsrk	44	1	n<0	true	refused	3	if n<0: return false	525b7b0d72eb06f2
@@ -51,15 +51,15 @@ common.lsrk	51	1	false	true	refused	3	if n<0: return false	525b7b0d72eb06f2
 common.lsrk	51	1	n<0	false	refused	3	if n<0: return false	525b7b0d72eb06f2
 common.lsrk	51	1	n<0	true	refused	3	if n<0: return false	525b7b0d72eb06f2
 common.lsrk	53	1	true	false	refused	3	return true	525b7b0d72eb06f2
-common.lsrk	59	3	0	1	SURVIVED	3	if n<0: return false	525b7b0d72eb06f2
-common.lsrk	59	1	<	<=	SURVIVED	3	if n<0: return false	525b7b0d72eb06f2
+common.lsrk	59	3	0	1	SURVIVED	3	if n<0: return false	17048ce6cffc6e24
+common.lsrk	59	1	<	<=	SURVIVED	3	if n<0: return false	17048ce6cffc6e24
 common.lsrk	59	1	false	true	refused	3	if n<0: return false	525b7b0d72eb06f2
 common.lsrk	59	1	n<0	false	refused	3	if n<0: return false	525b7b0d72eb06f2
 common.lsrk	59	1	n<0	true	refused	3	if n<0: return false	525b7b0d72eb06f2
 common.lsrk	60	3	0	1	refused	2	var raw: Arena[u8]=arena_new(0)	525b7b0d72eb06f2
 common.lsrk	62	1	<	<=	refused	0	for i in 0..<count:	525b7b0d72eb06f2
 common.lsrk	63	2	+	-	refused	3	if not raw.push(dst[pos+i]): return false	525b7b0d72eb06f2
-common.lsrk	63	1	false	true	SURVIVED	3	if not raw.push(dst[pos+i]): return false	525b7b0d72eb06f2
+common.lsrk	63	1	false	true	SURVIVED	3	if not raw.push(dst[pos+i]): return false	17048ce6cffc6e24
 common.lsrk	63	1	not	(removed)	refused	3	if not raw.push(dst[pos+i]): return false	525b7b0d72eb06f2
 common.lsrk	63	1	not raw.push(dst[pos+i])	false	refused	3	if not raw.push(dst[pos+i]): return false	525b7b0d72eb06f2
 common.lsrk	63	1	not raw.push(dst[pos+i])	true	refused	3	if not raw.push(dst[pos+i]): return false	525b7b0d72eb06f2
@@ -120,14 +120,14 @@ message.lsrk	7	3	0	1	refused	7	var depth: u32=0	525b7b0d72eb06f2
 message.lsrk	8	1	false	true	refused	25	var quoted=false	525b7b0d72eb06f2
 message.lsrk	10	1	<	<=	refused	8	while at<doc.len:	525b7b0d72eb06f2
 message.lsrk	10	1	at<doc.len	false	refused	9	while at<doc.len:	525b7b0d72eb06f2
-message.lsrk	12	1	quoted	false	SURVIVED	9	if quoted:	525b7b0d72eb06f2
+message.lsrk	12	1	quoted	false	refused	9	if quoted:	17048ce6cffc6e24
 message.lsrk	12	1	quoted	true	refused	6	if quoted:	525b7b0d72eb06f2
-message.lsrk	13	3	1	0	SURVIVED	5	if c==92: at+=1	525b7b0d72eb06f2
-message.lsrk	13	3	1	2	SURVIVED	7	if c==92: at+=1	525b7b0d72eb06f2
-message.lsrk	13	3	92	91	SURVIVED	3	if c==92: at+=1	525b7b0d72eb06f2
-message.lsrk	13	3	92	93	SURVIVED	5	if c==92: at+=1	525b7b0d72eb06f2
+message.lsrk	13	3	1	0	refused	5	if c==92: at+=1	17048ce6cffc6e24
+message.lsrk	13	3	1	2	refused	7	if c==92: at+=1	17048ce6cffc6e24
+message.lsrk	13	3	92	91	refused	3	if c==92: at+=1	17048ce6cffc6e24
+message.lsrk	13	3	92	93	refused	5	if c==92: at+=1	17048ce6cffc6e24
 message.lsrk	13	1	==	!=	refused	7	if c==92: at+=1	525b7b0d72eb06f2
-message.lsrk	13	1	c==92	false	SURVIVED	11	if c==92: at+=1	525b7b0d72eb06f2
+message.lsrk	13	1	c==92	false	refused	11	if c==92: at+=1	17048ce6cffc6e24
 message.lsrk	13	1	c==92	true	refused	8	if c==92: at+=1	525b7b0d72eb06f2
 message.lsrk	14	3	34	33	refused	6	else if c==34: quoted=false	525b7b0d72eb06f2
 message.lsrk	14	3	34	35	refused	8	else if c==34: quoted=false	525b7b0d72eb06f2
@@ -135,12 +135,12 @@ message.lsrk	14	1	==	!=	refused	19	else if c==34: quoted=false	525b7b0d72eb06f2
 message.lsrk	14	1	c==34	false	refused	9	else if c==34: quoted=false	525b7b0d72eb06f2
 message.lsrk	14	1	c==34	true	refused	9	else if c==34: quoted=false	525b7b0d72eb06f2
 message.lsrk	14	1	false	true	refused	7	else if c==34: quoted=false	525b7b0d72eb06f2
-message.lsrk	15	3	34	33	SURVIVED	4	else if c==34: quoted=true	525b7b0d72eb06f2
-message.lsrk	15	3	34	35	SURVIVED	7	else if c==34: quoted=true	525b7b0d72eb06f2
+message.lsrk	15	3	34	33	refused	4	else if c==34: quoted=true	17048ce6cffc6e24
+message.lsrk	15	3	34	35	refused	7	else if c==34: quoted=true	17048ce6cffc6e24
 message.lsrk	15	1	==	!=	refused	10	else if c==34: quoted=true	525b7b0d72eb06f2
-message.lsrk	15	1	c==34	false	SURVIVED	10	else if c==34: quoted=true	525b7b0d72eb06f2
+message.lsrk	15	1	c==34	false	refused	10	else if c==34: quoted=true	17048ce6cffc6e24
 message.lsrk	15	1	c==34	true	refused	18	else if c==34: quoted=true	525b7b0d72eb06f2
-message.lsrk	15	1	true	false	SURVIVED	8	else if c==34: quoted=true	525b7b0d72eb06f2
+message.lsrk	15	1	true	false	refused	8	else if c==34: quoted=true	17048ce6cffc6e24
 message.lsrk	16	3	1	0	refused	8	else if c==123 or c==91: depth+=1	525b7b0d72eb06f2
 message.lsrk	16	3	1	2	refused	3	else if c==123 or c==91: depth+=1	525b7b0d72eb06f2
 message.lsrk	16	3	123	122	refused	6	else if c==123 or c==91: depth+=1	525b7b0d72eb06f2
@@ -190,14 +190,14 @@ message.lsrk	28	1	!=	==	refused	28	if object and doc[start]!=123: return doc.len
 message.lsrk	28	3	123	122	refused	6	if object and doc[start]!=123: return doc.len	525b7b0d72eb06f2
 message.lsrk	28	3	123	124	refused	6	if object and doc[start]!=123: return doc.len	525b7b0d72eb06f2
 message.lsrk	28	1	and	or	refused	7	if object and doc[start]!=123: return doc.len	525b7b0d72eb06f2
-message.lsrk	28	1	object and doc[start]!=123	false	SURVIVED	16	if object and doc[start]!=123: return doc.len	525b7b0d72eb06f2
+message.lsrk	28	1	object and doc[start]!=123	false	SURVIVED	16	if object and doc[start]!=123: return doc.len	17048ce6cffc6e24
 message.lsrk	28	1	object and doc[start]!=123	true	refused	6	if object and doc[start]!=123: return doc.len	525b7b0d72eb06f2
 message.lsrk	29	1	!=	==	refused	12	if not object and doc[start]!=91: return doc.len	525b7b0d72eb06f2
 message.lsrk	29	3	91	90	refused	7	if not object and doc[start]!=91: return doc.len	525b7b0d72eb06f2
 message.lsrk	29	3	91	92	refused	4	if not object and doc[start]!=91: return doc.len	525b7b0d72eb06f2
 message.lsrk	29	1	and	or	refused	23	if not object and doc[start]!=91: return doc.len	525b7b0d72eb06f2
 message.lsrk	29	1	not	(removed)	refused	12	if not object and doc[start]!=91: return doc.len	525b7b0d72eb06f2
-message.lsrk	29	1	not object and doc[start]!=91	false	SURVIVED	14	if not object and doc[start]!=91: return doc.len	525b7b0d72eb06f2
+message.lsrk	29	1	not object and doc[start]!=91	false	SURVIVED	14	if not object and doc[start]!=91: return doc.len	17048ce6cffc6e24
 message.lsrk	29	1	not object and doc[start]!=91	true	refused	11	if not object and doc[start]!=91: return doc.len	525b7b0d72eb06f2
 message.lsrk	30	2	+	-	refused	7	var at=start+1	525b7b0d72eb06f2
 message.lsrk	30	3	1	0	refused	3	var at=start+1	525b7b0d72eb06f2
@@ -205,18 +205,18 @@ message.lsrk	30	3	1	2	refused	4	var at=start+1	525b7b0d72eb06f2
 message.lsrk	31	3	0	1	refused	3	var n: u32=0	525b7b0d72eb06f2
 message.lsrk	32	1	!=	==	refused	7	while at<doc.len and doc[at]!=93 and doc[at]!=125:	525b7b0d72eb06f2
 message.lsrk	32	1	!=	==	refused	16	while at<doc.len and doc[at]!=93 and doc[at]!=125:	525b7b0d72eb06f2
-message.lsrk	32	3	125	124	SURVIVED	8	while at<doc.len and doc[at]!=93 and doc[at]!=125:	525b7b0d72eb06f2
-message.lsrk	32	3	125	126	SURVIVED	4	while at<doc.len and doc[at]!=93 and doc[at]!=125:	525b7b0d72eb06f2
-message.lsrk	32	3	93	92	SURVIVED	3	while at<doc.len and doc[at]!=93 and doc[at]!=125:	525b7b0d72eb06f2
-message.lsrk	32	3	93	94	SURVIVED	3	while at<doc.len and doc[at]!=93 and doc[at]!=125:	525b7b0d72eb06f2
-message.lsrk	32	1	<	<=	SURVIVED	7	while at<doc.len and doc[at]!=93 and doc[at]!=125:	525b7b0d72eb06f2
+message.lsrk	32	3	125	124	SURVIVED	8	while at<doc.len and doc[at]!=93 and doc[at]!=125:	17048ce6cffc6e24
+message.lsrk	32	3	125	126	SURVIVED	4	while at<doc.len and doc[at]!=93 and doc[at]!=125:	17048ce6cffc6e24
+message.lsrk	32	3	93	92	SURVIVED	3	while at<doc.len and doc[at]!=93 and doc[at]!=125:	17048ce6cffc6e24
+message.lsrk	32	3	93	94	SURVIVED	3	while at<doc.len and doc[at]!=93 and doc[at]!=125:	17048ce6cffc6e24
+message.lsrk	32	1	<	<=	SURVIVED	7	while at<doc.len and doc[at]!=93 and doc[at]!=125:	17048ce6cffc6e24
 message.lsrk	32	1	and	or	refused	3	while at<doc.len and doc[at]!=93 and doc[at]!=125:	525b7b0d72eb06f2
 message.lsrk	32	1	and	or	refused	2	while at<doc.len and doc[at]!=93 and doc[at]!=125:	525b7b0d72eb06f2
 message.lsrk	32	1	at<doc.len and doc[at]!=93 and doc[at]!=125	false	refused	11	while at<doc.len and doc[at]!=93 and doc[at]!=125:	525b7b0d72eb06f2
 message.lsrk	33	1	object	false	refused	7	if object:	525b7b0d72eb06f2
 message.lsrk	33	1	object	true	refused	15	if object:	525b7b0d72eb06f2
-message.lsrk	35	1	>=	>	SURVIVED	17	if end>=doc.len: break	525b7b0d72eb06f2
-message.lsrk	35	1	end>=doc.len	false	SURVIVED	17	if end>=doc.len: break	525b7b0d72eb06f2
+message.lsrk	35	1	>=	>	SURVIVED	17	if end>=doc.len: break	17048ce6cffc6e24
+message.lsrk	35	1	end>=doc.len	false	SURVIVED	17	if end>=doc.len: break	17048ce6cffc6e24
 message.lsrk	35	1	end>=doc.len	true	refused	23	if end>=doc.len: break	525b7b0d72eb06f2
 message.lsrk	36	2	+	-	refused	7	if end-at==key.len and doc.eq_at(at,key): return end+1	525b7b0d72eb06f2
 message.lsrk	36	2	-	+	refused	8	if end-at==key.len and doc.eq_at(at,key): return end+1	525b7b0d72eb06f2
@@ -236,26 +236,26 @@ message.lsrk	40	1	!=	==	refused	6	if at>=doc.len or doc[at]!=44: break	525b7b0d7
 message.lsrk	40	3	44	43	refused	4	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
 message.lsrk	40	3	44	45	refused	4	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
 message.lsrk	40	1	>=	>	refused	6	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
-message.lsrk	40	1	at>=doc.len or doc[at]!=44	false	SURVIVED	6	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
+message.lsrk	40	1	at>=doc.len or doc[at]!=44	false	SURVIVED	6	if at>=doc.len or doc[at]!=44: break	17048ce6cffc6e24
 message.lsrk	40	1	at>=doc.len or doc[at]!=44	true	refused	5	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
 message.lsrk	40	1	or	and	refused	6	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
 message.lsrk	41	3	1	0	refused	5	at+=1	525b7b0d72eb06f2
 message.lsrk	41	3	1	2	refused	4	at+=1	525b7b0d72eb06f2
 message.lsrk	42	3	1	0	refused	6	n+=1	525b7b0d72eb06f2
 message.lsrk	42	3	1	2	refused	7	n+=1	525b7b0d72eb06f2
-message.lsrk	47	3	0	1	SURVIVED	7	return web_modules_child(doc:, start:, key:, index: 0)	525b7b0d72eb06f2
+message.lsrk	47	3	0	1	SURVIVED	7	return web_modules_child(doc:, start:, key:, index: 0)	17048ce6cffc6e24
 message.lsrk	55	2	+	-	refused	6	var at=start+1	525b7b0d72eb06f2
 message.lsrk	55	3	1	0	refused	6	var at=start+1	525b7b0d72eb06f2
 message.lsrk	55	3	1	2	refused	3	var at=start+1	525b7b0d72eb06f2
 message.lsrk	56	1	!=	==	refused	27	while at<doc.len and doc[at]!=93:	525b7b0d72eb06f2
-message.lsrk	56	3	93	92	SURVIVED	3	while at<doc.len and doc[at]!=93:	525b7b0d72eb06f2
-message.lsrk	56	3	93	94	SURVIVED	6	while at<doc.len and doc[at]!=93:	525b7b0d72eb06f2
-message.lsrk	56	1	<	<=	SURVIVED	9	while at<doc.len and doc[at]!=93:	525b7b0d72eb06f2
-message.lsrk	56	1	and	or	SURVIVED	8	while at<doc.len and doc[at]!=93:	525b7b0d72eb06f2
+message.lsrk	56	3	93	92	SURVIVED	3	while at<doc.len and doc[at]!=93:	17048ce6cffc6e24
+message.lsrk	56	3	93	94	SURVIVED	6	while at<doc.len and doc[at]!=93:	17048ce6cffc6e24
+message.lsrk	56	1	<	<=	SURVIVED	9	while at<doc.len and doc[at]!=93:	17048ce6cffc6e24
+message.lsrk	56	1	and	or	SURVIVED	8	while at<doc.len and doc[at]!=93:	17048ce6cffc6e24
 message.lsrk	56	1	at<doc.len and doc[at]!=93	false	refused	7	while at<doc.len and doc[at]!=93:	525b7b0d72eb06f2
 message.lsrk	57	3	0	1	refused	3	let first=web_modules_at(doc:, start: at, index: 0)	525b7b0d72eb06f2
 message.lsrk	58	2	-	+	refused	7	if first<doc.len and web_modules_end(doc:, start: first)-first==key.len and doc.eq_at(first,key):	525b7b0d72eb06f2
-message.lsrk	58	1	<	<=	SURVIVED	6	if first<doc.len and web_modules_end(doc:, start: first)-first==key.len and doc.eq_at(first,key):	525b7b0d72eb06f2
+message.lsrk	58	1	<	<=	SURVIVED	6	if first<doc.len and web_modules_end(doc:, start: first)-first==key.len and doc.eq_at(first,key):	17048ce6cffc6e24
 message.lsrk	58	1	==	!=	refused	7	if first<doc.len and web_modules_end(doc:, start: first)-first==key.len and doc.eq_at(first,key):	525b7b0d72eb06f2
 message.lsrk	58	1	and	or	refused	8	if first<doc.len and web_modules_end(doc:, start: first)-first==key.len and doc.eq_at(first,key):	525b7b0d72eb06f2
 message.lsrk	58	1	and	or	refused	15	if first<doc.len and web_modules_end(doc:, start: first)-first==key.len and doc.eq_at(first,key):	525b7b0d72eb06f2
@@ -266,10 +266,10 @@ message.lsrk	59	3	1	2	refused	5	return web_modules_at(doc:, start: at, index: 1)
 message.lsrk	61	1	!=	==	refused	8	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
 message.lsrk	61	3	44	43	refused	7	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
 message.lsrk	61	3	44	45	refused	6	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
-message.lsrk	61	1	>=	>	SURVIVED	16	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
-message.lsrk	61	1	at>=doc.len or doc[at]!=44	false	SURVIVED	6	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
+message.lsrk	61	1	>=	>	SURVIVED	16	if at>=doc.len or doc[at]!=44: break	17048ce6cffc6e24
+message.lsrk	61	1	at>=doc.len or doc[at]!=44	false	SURVIVED	6	if at>=doc.len or doc[at]!=44: break	17048ce6cffc6e24
 message.lsrk	61	1	at>=doc.len or doc[at]!=44	true	refused	7	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
-message.lsrk	61	1	or	and	SURVIVED	17	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
+message.lsrk	61	1	or	and	SURVIVED	17	if at>=doc.len or doc[at]!=44: break	17048ce6cffc6e24
 message.lsrk	62	3	1	0	refused	18	at+=1	525b7b0d72eb06f2
 message.lsrk	62	3	1	2	refused	4	at+=1	525b7b0d72eb06f2
 message.lsrk	67	3	0	1	refused	4	var n: u32=0	525b7b0d72eb06f2
@@ -279,7 +279,7 @@ message.lsrk	68	3	1	2	refused	5	var at=start+1	525b7b0d72eb06f2
 message.lsrk	69	1	!=	==	refused	6	while at<doc.len and doc[at]!=93:	525b7b0d72eb06f2
 message.lsrk	69	3	93	92	refused	5	while at<doc.len and doc[at]!=93:	525b7b0d72eb06f2
 message.lsrk	69	3	93	94	refused	4	while at<doc.len and doc[at]!=93:	525b7b0d72eb06f2
-message.lsrk	69	1	<	<=	SURVIVED	8	while at<doc.len and doc[at]!=93:	525b7b0d72eb06f2
+message.lsrk	69	1	<	<=	SURVIVED	8	while at<doc.len and doc[at]!=93:	17048ce6cffc6e24
 message.lsrk	69	1	and	or	refused	7	while at<doc.len and doc[at]!=93:	525b7b0d72eb06f2
 message.lsrk	69	1	at<doc.len and doc[at]!=93	false	refused	6	while at<doc.len and doc[at]!=93:	525b7b0d72eb06f2
 message.lsrk	70	3	1	0	refused	3	n+=1	525b7b0d72eb06f2
@@ -287,15 +287,15 @@ message.lsrk	70	3	1	2	refused	4	n+=1	525b7b0d72eb06f2
 message.lsrk	72	1	!=	==	refused	6	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
 message.lsrk	72	3	44	43	refused	4	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
 message.lsrk	72	3	44	45	refused	3	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
-message.lsrk	72	1	>=	>	SURVIVED	7	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
+message.lsrk	72	1	>=	>	SURVIVED	7	if at>=doc.len or doc[at]!=44: break	17048ce6cffc6e24
 message.lsrk	72	1	at>=doc.len or doc[at]!=44	false	refused	19	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
 message.lsrk	72	1	at>=doc.len or doc[at]!=44	true	refused	11	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
 message.lsrk	72	1	or	and	refused	6	if at>=doc.len or doc[at]!=44: break	525b7b0d72eb06f2
 message.lsrk	73	3	1	0	refused	18	at+=1	525b7b0d72eb06f2
 message.lsrk	73	3	1	2	refused	4	at+=1	525b7b0d72eb06f2
 message.lsrk	78	3	0	1	refused	5	var i: u32=0	525b7b0d72eb06f2
-message.lsrk	79	3	0	1	SURVIVED	7	if plus and s.len>0 and s[0]==43: i=1	525b7b0d72eb06f2
-message.lsrk	79	3	0	1	refused	3	if plus and s.len>0 and s[0]==43: i=1	525b7b0d72eb06f2
+message.lsrk	79	3	0	1	SURVIVED	7	if plus and s.len>0 and s[0]==43: i=1	17048ce6cffc6e24
+message.lsrk	79	3	0	1	refused	3	if plus and s.len>0 and s[0]==43: i=1	17048ce6cffc6e24
 message.lsrk	79	3	1	0	refused	3	if plus and s.len>0 and s[0]==43: i=1	525b7b0d72eb06f2
 message.lsrk	79	3	1	2	refused	4	if plus and s.len>0 and s[0]==43: i=1	525b7b0d72eb06f2
 message.lsrk	79	3	43	42	refused	4	if plus and s.len>0 and s[0]==43: i=1	525b7b0d72eb06f2
@@ -313,10 +313,10 @@ message.lsrk	80	1	i==s.len	true	refused	7	if i==s.len: return false	525b7b0d72eb
 message.lsrk	81	3	0	1	refused	7	n=0	525b7b0d72eb06f2
 message.lsrk	82	1	<	<=	refused	6	while i<s.len:	525b7b0d72eb06f2
 message.lsrk	82	1	i<s.len	false	refused	8	while i<s.len:	525b7b0d72eb06f2
-message.lsrk	83	3	48	47	SURVIVED	7	if s[i]<48 or s[i]>57: return false	525b7b0d72eb06f2
+message.lsrk	83	3	48	47	refused	7	if s[i]<48 or s[i]>57: return false	17048ce6cffc6e24
 message.lsrk	83	3	48	49	refused	7	if s[i]<48 or s[i]>57: return false	525b7b0d72eb06f2
 message.lsrk	83	3	57	56	refused	4	if s[i]<48 or s[i]>57: return false	525b7b0d72eb06f2
-message.lsrk	83	3	57	58	SURVIVED	5	if s[i]<48 or s[i]>57: return false	525b7b0d72eb06f2
+message.lsrk	83	3	57	58	refused	5	if s[i]<48 or s[i]>57: return false	17048ce6cffc6e24
 message.lsrk	83	1	<	<=	refused	18	if s[i]<48 or s[i]>57: return false	525b7b0d72eb06f2
 message.lsrk	83	1	>	>=	refused	5	if s[i]<48 or s[i]>57: return false	525b7b0d72eb06f2
 message.lsrk	83	1	false	true	refused	7	if s[i]<48 or s[i]>57: return false	525b7b0d72eb06f2
@@ -368,9 +368,9 @@ message.lsrk	94	1	==	!=	refused	16	if shape.len==4 and (shape[1]==85 or shape[1]
 message.lsrk	94	1	==	!=	refused	16	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1	525b7b0d72eb06f2
 message.lsrk	94	1	==	!=	refused	14	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1	525b7b0d72eb06f2
 message.lsrk	94	1	==	!=	refused	9	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1	525b7b0d72eb06f2
-message.lsrk	94	1	and	or	SURVIVED	7	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1	525b7b0d72eb06f2
-message.lsrk	94	1	and	or	SURVIVED	7	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1	525b7b0d72eb06f2
-message.lsrk	94	1	and	or	SURVIVED	17	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1	525b7b0d72eb06f2
+message.lsrk	94	1	and	or	refused	7	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1	17048ce6cffc6e24
+message.lsrk	94	1	and	or	refused	7	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1	17048ce6cffc6e24
+message.lsrk	94	1	and	or	refused	17	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1	17048ce6cffc6e24
 message.lsrk	94	1	or	and	refused	12	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1	525b7b0d72eb06f2
 message.lsrk	94	1	shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34	false	refused	15	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1	525b7b0d72eb06f2
 message.lsrk	94	1	shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34	true	refused	6	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1	525b7b0d72eb06f2
@@ -387,9 +387,9 @@ message.lsrk	95	3	4	3	refused	4	if shape.len!=5 or shape[0]!=34 or shape[4]!=34:
 message.lsrk	95	3	4	5	refused	4	if shape.len!=5 or shape[0]!=34 or shape[4]!=34: return 0	525b7b0d72eb06f2
 message.lsrk	95	3	5	4	refused	5	if shape.len!=5 or shape[0]!=34 or shape[4]!=34: return 0	525b7b0d72eb06f2
 message.lsrk	95	3	5	6	refused	3	if shape.len!=5 or shape[0]!=34 or shape[4]!=34: return 0	525b7b0d72eb06f2
-message.lsrk	95	1	or	and	SURVIVED	7	if shape.len!=5 or shape[0]!=34 or shape[4]!=34: return 0	525b7b0d72eb06f2
-message.lsrk	95	1	or	and	SURVIVED	6	if shape.len!=5 or shape[0]!=34 or shape[4]!=34: return 0	525b7b0d72eb06f2
-message.lsrk	95	1	shape.len!=5 or shape[0]!=34 or shape[4]!=34	false	SURVIVED	17	if shape.len!=5 or shape[0]!=34 or shape[4]!=34: return 0	525b7b0d72eb06f2
+message.lsrk	95	1	or	and	SURVIVED	7	if shape.len!=5 or shape[0]!=34 or shape[4]!=34: return 0	17048ce6cffc6e24
+message.lsrk	95	1	or	and	refused	6	if shape.len!=5 or shape[0]!=34 or shape[4]!=34: return 0	17048ce6cffc6e24
+message.lsrk	95	1	shape.len!=5 or shape[0]!=34 or shape[4]!=34	false	refused	17	if shape.len!=5 or shape[0]!=34 or shape[4]!=34: return 0	17048ce6cffc6e24
 message.lsrk	95	1	shape.len!=5 or shape[0]!=34 or shape[4]!=34	true	refused	18	if shape.len!=5 or shape[0]!=34 or shape[4]!=34: return 0	525b7b0d72eb06f2
 message.lsrk	96	3	1	0	refused	4	let float=shape[1]==70	525b7b0d72eb06f2
 message.lsrk	96	3	1	2	refused	5	let float=shape[1]==70	525b7b0d72eb06f2
@@ -410,7 +410,7 @@ message.lsrk	97	3	85	86	refused	9	if not float and shape[1]!=85 and shape[1]!=73
 message.lsrk	97	1	and	or	refused	8	if not float and shape[1]!=85 and shape[1]!=73: return 0	525b7b0d72eb06f2
 message.lsrk	97	1	and	or	refused	25	if not float and shape[1]!=85 and shape[1]!=73: return 0	525b7b0d72eb06f2
 message.lsrk	97	1	not	(removed)	refused	6	if not float and shape[1]!=85 and shape[1]!=73: return 0	525b7b0d72eb06f2
-message.lsrk	97	1	not float and shape[1]!=85 and shape[1]!=73	false	SURVIVED	40	if not float and shape[1]!=85 and shape[1]!=73: return 0	525b7b0d72eb06f2
+message.lsrk	97	1	not float and shape[1]!=85 and shape[1]!=73	false	refused	40	if not float and shape[1]!=85 and shape[1]!=73: return 0	17048ce6cffc6e24
 message.lsrk	97	1	not float and shape[1]!=85 and shape[1]!=73	true	refused	9	if not float and shape[1]!=85 and shape[1]!=73: return 0	525b7b0d72eb06f2
 message.lsrk	98	3	1	0	refused	6	"if shape.eq_at(2,b""32"") or (not float and shape.eq_at(2,b""16"")): return 1"	525b7b0d72eb06f2
 message.lsrk	98	3	1	2	refused	4	"if shape.eq_at(2,b""32"") or (not float and shape.eq_at(2,b""16"")): return 1"	525b7b0d72eb06f2
@@ -445,16 +445,16 @@ message.lsrk	103	3	2	1	refused	4	if kind==2:	525b7b0d72eb06f2
 message.lsrk	103	3	2	3	refused	3	if kind==2:	525b7b0d72eb06f2
 message.lsrk	103	1	==	!=	refused	10	if kind==2:	525b7b0d72eb06f2
 message.lsrk	103	1	kind==2	false	refused	18	if kind==2:	525b7b0d72eb06f2
-message.lsrk	103	1	kind==2	true	SURVIVED	9	if kind==2:	525b7b0d72eb06f2
+message.lsrk	103	1	kind==2	true	refused	9	if kind==2:	17048ce6cffc6e24
 message.lsrk	104	3	1	0	refused	7	"if web_modules_eq(x: shape, y: b""\""Str\""""): return 1"	525b7b0d72eb06f2
 message.lsrk	104	3	1	2	refused	4	"if web_modules_eq(x: shape, y: b""\""Str\""""): return 1"	525b7b0d72eb06f2
 message.lsrk	104	1	"web_modules_eq(x: shape, y: b""\""Str\"""")"	false	refused	23	"if web_modules_eq(x: shape, y: b""\""Str\""""): return 1"	525b7b0d72eb06f2
 message.lsrk	104	1	"web_modules_eq(x: shape, y: b""\""Str\"""")"	true	refused	6	"if web_modules_eq(x: shape, y: b""\""Str\""""): return 1"	525b7b0d72eb06f2
 message.lsrk	105	3	0	1	refused	7	"let at=web_modules_get(doc: shape, start: 0, key: b""\""str\"""")"	525b7b0d72eb06f2
-message.lsrk	106	1	<	<=	SURVIVED	9	if at<shape.len:	525b7b0d72eb06f2
+message.lsrk	106	1	<	<=	SURVIVED	9	if at<shape.len:	17048ce6cffc6e24
 message.lsrk	106	1	at<shape.len	false	refused	14	if at<shape.len:	525b7b0d72eb06f2
-message.lsrk	106	1	at<shape.len	true	SURVIVED	17	if at<shape.len:	525b7b0d72eb06f2
-message.lsrk	108	3	0	1	SURVIVED	7	var n: u64=0	525b7b0d72eb06f2
+message.lsrk	106	1	at<shape.len	true	SURVIVED	17	if at<shape.len:	17048ce6cffc6e24
+message.lsrk	108	3	0	1	SURVIVED	7	var n: u64=0	17048ce6cffc6e24
 message.lsrk	109	2	-	+	refused	8	if web_modules_uint(s: shape.tail(at).take(end-at), plus: false, max: 0xffffffffffffffff, edit n:): return 1	525b7b0d72eb06f2
 message.lsrk	109	3	0xffffffffffffffff	0x10000000000000000	refused	1	if web_modules_uint(s: shape.tail(at).take(end-at), plus: false, max: 0xffffffffffffffff, edit n:): return 1	525b7b0d72eb06f2
 message.lsrk	109	3	0xffffffffffffffff	0xfffffffffffffffe	refused	4	if web_modules_uint(s: shape.tail(at).take(end-at), plus: false, max: 0xffffffffffffffff, edit n:): return 1	525b7b0d72eb06f2
@@ -478,16 +478,16 @@ message.lsrk	116	3	2	3	refused	4	"if v==2: return web_modules_put(edit dst:, edi
 message.lsrk	116	1	==	!=	refused	12	"if v==2: return web_modules_put(edit dst:, edit pos:, s: b""item"")"	525b7b0d72eb06f2
 message.lsrk	116	1	v==2	false	refused	7	"if v==2: return web_modules_put(edit dst:, edit pos:, s: b""item"")"	525b7b0d72eb06f2
 message.lsrk	116	1	v==2	true	refused	8	"if v==2: return web_modules_put(edit dst:, edit pos:, s: b""item"")"	525b7b0d72eb06f2
-message.lsrk	117	1	false	true	SURVIVED	19	"if not web_modules_put(edit dst:, edit pos:, s: b""r[""): return false"	525b7b0d72eb06f2
+message.lsrk	117	1	false	true	SURVIVED	19	"if not web_modules_put(edit dst:, edit pos:, s: b""r[""): return false"	17048ce6cffc6e24
 message.lsrk	117	1	not	(removed)	refused	15	"if not web_modules_put(edit dst:, edit pos:, s: b""r[""): return false"	525b7b0d72eb06f2
 message.lsrk	118	2	-	+	refused	8	if not web_modules_digits(edit dst:, edit pos:, s: v-3): return false	525b7b0d72eb06f2
 message.lsrk	118	3	3	2	refused	5	if not web_modules_digits(edit dst:, edit pos:, s: v-3): return false	525b7b0d72eb06f2
 message.lsrk	118	3	3	4	refused	5	if not web_modules_digits(edit dst:, edit pos:, s: v-3): return false	525b7b0d72eb06f2
-message.lsrk	118	1	false	true	SURVIVED	11	if not web_modules_digits(edit dst:, edit pos:, s: v-3): return false	525b7b0d72eb06f2
+message.lsrk	118	1	false	true	SURVIVED	11	if not web_modules_digits(edit dst:, edit pos:, s: v-3): return false	17048ce6cffc6e24
 message.lsrk	118	1	not	(removed)	refused	9	if not web_modules_digits(edit dst:, edit pos:, s: v-3): return false	525b7b0d72eb06f2
 message.lsrk	118	1	not web_modules_digits(edit dst:, edit pos:, s: v-3)	false	refused	6	if not web_modules_digits(edit dst:, edit pos:, s: v-3): return false	525b7b0d72eb06f2
 message.lsrk	118	1	not web_modules_digits(edit dst:, edit pos:, s: v-3)	true	refused	9	if not web_modules_digits(edit dst:, edit pos:, s: v-3): return false	525b7b0d72eb06f2
-message.lsrk	123	1	false	true	SURVIVED	11	"if not web_modules_put(edit dst:, edit pos:, s: b""Contract ""): return false"	525b7b0d72eb06f2
+message.lsrk	123	1	false	true	refused	11	"if not web_modules_put(edit dst:, edit pos:, s: b""Contract ""): return false"	17048ce6cffc6e24
 message.lsrk	123	1	not	(removed)	refused	8	"if not web_modules_put(edit dst:, edit pos:, s: b""Contract ""): return false"	525b7b0d72eb06f2
 message.lsrk	123	1	"not web_modules_put(edit dst:, edit pos:, s: b""Contract "")"	false	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b""Contract ""): return false"	525b7b0d72eb06f2
 message.lsrk	123	1	"not web_modules_put(edit dst:, edit pos:, s: b""Contract "")"	true	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b""Contract ""): return false"	525b7b0d72eb06f2
@@ -495,7 +495,7 @@ message.lsrk	124	3	0	1	refused	4	if kind==0:	525b7b0d72eb06f2
 message.lsrk	124	1	==	!=	refused	18	if kind==0:	525b7b0d72eb06f2
 message.lsrk	124	1	kind==0	false	refused	10	if kind==0:	525b7b0d72eb06f2
 message.lsrk	124	1	kind==0	true	refused	7	if kind==0:	525b7b0d72eb06f2
-message.lsrk	125	1	false	true	SURVIVED	8	"if not web_modules_put(edit dst:, edit pos:, s: b""Number""): return false"	525b7b0d72eb06f2
+message.lsrk	125	1	false	true	refused	8	"if not web_modules_put(edit dst:, edit pos:, s: b""Number""): return false"	17048ce6cffc6e24
 message.lsrk	125	1	not	(removed)	refused	8	"if not web_modules_put(edit dst:, edit pos:, s: b""Number""): return false"	525b7b0d72eb06f2
 message.lsrk	125	1	"not web_modules_put(edit dst:, edit pos:, s: b""Number"")"	false	refused	8	"if not web_modules_put(edit dst:, edit pos:, s: b""Number""): return false"	525b7b0d72eb06f2
 message.lsrk	125	1	"not web_modules_put(edit dst:, edit pos:, s: b""Number"")"	true	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b""Number""): return false"	525b7b0d72eb06f2
@@ -504,7 +504,7 @@ message.lsrk	126	3	1	2	refused	4	else if kind==1:	525b7b0d72eb06f2
 message.lsrk	126	1	==	!=	refused	8	else if kind==1:	525b7b0d72eb06f2
 message.lsrk	126	1	kind==1	false	refused	16	else if kind==1:	525b7b0d72eb06f2
 message.lsrk	126	1	kind==1	true	refused	14	else if kind==1:	525b7b0d72eb06f2
-message.lsrk	127	1	false	true	SURVIVED	17	"if not web_modules_put(edit dst:, edit pos:, s: b""Bool""): return false"	525b7b0d72eb06f2
+message.lsrk	127	1	false	true	refused	17	"if not web_modules_put(edit dst:, edit pos:, s: b""Bool""): return false"	17048ce6cffc6e24
 message.lsrk	127	1	not	(removed)	refused	31	"if not web_modules_put(edit dst:, edit pos:, s: b""Bool""): return false"	525b7b0d72eb06f2
 message.lsrk	127	1	"not web_modules_put(edit dst:, edit pos:, s: b""Bool"")"	false	refused	11	"if not web_modules_put(edit dst:, edit pos:, s: b""Bool""): return false"	525b7b0d72eb06f2
 message.lsrk	127	1	"not web_modules_put(edit dst:, edit pos:, s: b""Bool"")"	true	refused	9	"if not web_modules_put(edit dst:, edit pos:, s: b""Bool""): return false"	525b7b0d72eb06f2
@@ -513,7 +513,7 @@ message.lsrk	128	3	2	3	refused	4	else if kind==2:	525b7b0d72eb06f2
 message.lsrk	128	1	==	!=	refused	14	else if kind==2:	525b7b0d72eb06f2
 message.lsrk	128	1	kind==2	false	refused	8	else if kind==2:	525b7b0d72eb06f2
 message.lsrk	128	1	kind==2	true	refused	6	else if kind==2:	525b7b0d72eb06f2
-message.lsrk	129	1	false	true	SURVIVED	10	"if not web_modules_put(edit dst:, edit pos:, s: b""String""): return false"	525b7b0d72eb06f2
+message.lsrk	129	1	false	true	refused	10	"if not web_modules_put(edit dst:, edit pos:, s: b""String""): return false"	17048ce6cffc6e24
 message.lsrk	129	1	not	(removed)	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b""String""): return false"	525b7b0d72eb06f2
 message.lsrk	129	1	"not web_modules_put(edit dst:, edit pos:, s: b""String"")"	false	refused	15	"if not web_modules_put(edit dst:, edit pos:, s: b""String""): return false"	525b7b0d72eb06f2
 message.lsrk	129	1	"not web_modules_put(edit dst:, edit pos:, s: b""String"")"	true	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b""String""): return false"	525b7b0d72eb06f2
@@ -522,7 +522,7 @@ message.lsrk	130	3	3	4	refused	5	else if kind==3:	525b7b0d72eb06f2
 message.lsrk	130	1	==	!=	refused	9	else if kind==3:	525b7b0d72eb06f2
 message.lsrk	130	1	kind==3	false	refused	6	else if kind==3:	525b7b0d72eb06f2
 message.lsrk	130	1	kind==3	true	refused	27	else if kind==3:	525b7b0d72eb06f2
-message.lsrk	131	1	false	true	SURVIVED	7	"if not web_modules_put(edit dst:, edit pos:, s: b""Unit""): return false"	525b7b0d72eb06f2
+message.lsrk	131	1	false	true	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b""Unit""): return false"	17048ce6cffc6e24
 message.lsrk	131	1	not	(removed)	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b""Unit""): return false"	525b7b0d72eb06f2
 message.lsrk	131	1	"not web_modules_put(edit dst:, edit pos:, s: b""Unit"")"	false	refused	17	"if not web_modules_put(edit dst:, edit pos:, s: b""Unit""): return false"	525b7b0d72eb06f2
 message.lsrk	131	1	"not web_modules_put(edit dst:, edit pos:, s: b""Unit"")"	true	refused	19	"if not web_modules_put(edit dst:, edit pos:, s: b""Unit""): return false"	525b7b0d72eb06f2
@@ -540,23 +540,23 @@ message.lsrk	134	3	5	6	refused	4	else if kind==5:	525b7b0d72eb06f2
 message.lsrk	134	1	==	!=	refused	11	else if kind==5:	525b7b0d72eb06f2
 message.lsrk	134	1	kind==5	false	refused	7	else if kind==5:	525b7b0d72eb06f2
 message.lsrk	134	1	kind==5	true	refused	18	else if kind==5:	525b7b0d72eb06f2
-message.lsrk	135	1	false	true	SURVIVED	13	"if not web_modules_put(edit dst:, edit pos:, s: b""List""): return false"	525b7b0d72eb06f2
+message.lsrk	135	1	false	true	refused	13	"if not web_modules_put(edit dst:, edit pos:, s: b""List""): return false"	17048ce6cffc6e24
 message.lsrk	135	1	not	(removed)	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b""List""): return false"	525b7b0d72eb06f2
 message.lsrk	135	1	"not web_modules_put(edit dst:, edit pos:, s: b""List"")"	false	refused	31	"if not web_modules_put(edit dst:, edit pos:, s: b""List""): return false"	525b7b0d72eb06f2
 message.lsrk	135	1	"not web_modules_put(edit dst:, edit pos:, s: b""List"")"	true	refused	9	"if not web_modules_put(edit dst:, edit pos:, s: b""List""): return false"	525b7b0d72eb06f2
-message.lsrk	137	1	false	true	SURVIVED	9	"if not web_modules_put(edit dst:, edit pos:, s: b""Record""): return false"	525b7b0d72eb06f2
+message.lsrk	137	1	false	true	refused	9	"if not web_modules_put(edit dst:, edit pos:, s: b""Record""): return false"	17048ce6cffc6e24
 message.lsrk	137	1	not	(removed)	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b""Record""): return false"	525b7b0d72eb06f2
 message.lsrk	137	1	"not web_modules_put(edit dst:, edit pos:, s: b""Record"")"	false	refused	9	"if not web_modules_put(edit dst:, edit pos:, s: b""Record""): return false"	525b7b0d72eb06f2
 message.lsrk	137	1	"not web_modules_put(edit dst:, edit pos:, s: b""Record"")"	true	refused	14	"if not web_modules_put(edit dst:, edit pos:, s: b""Record""): return false"	525b7b0d72eb06f2
-message.lsrk	138	1	false	true	SURVIVED	6	"if not web_modules_put(edit dst:, edit pos:, s: b"" does not match game shape ""): return false"	525b7b0d72eb06f2
+message.lsrk	138	1	false	true	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"" does not match game shape ""): return false"	17048ce6cffc6e24
 message.lsrk	138	1	not	(removed)	refused	14	"if not web_modules_put(edit dst:, edit pos:, s: b"" does not match game shape ""): return false"	525b7b0d72eb06f2
 message.lsrk	138	1	"not web_modules_put(edit dst:, edit pos:, s: b"" does not match game shape "")"	false	refused	15	"if not web_modules_put(edit dst:, edit pos:, s: b"" does not match game shape ""): return false"	525b7b0d72eb06f2
 message.lsrk	138	1	"not web_modules_put(edit dst:, edit pos:, s: b"" does not match game shape "")"	true	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"" does not match game shape ""): return false"	525b7b0d72eb06f2
-message.lsrk	150	3	0	1	SURVIVED	5	return WebModulesFrame(ty:, wire:, v:, next: 0, mark: 0, path:)	525b7b0d72eb06f2
-message.lsrk	150	3	0	1	refused	5	return WebModulesFrame(ty:, wire:, v:, next: 0, mark: 0, path:)	525b7b0d72eb06f2
+message.lsrk	150	3	0	1	SURVIVED	5	return WebModulesFrame(ty:, wire:, v:, next: 0, mark: 0, path:)	17048ce6cffc6e24
+message.lsrk	150	3	0	1	refused	5	return WebModulesFrame(ty:, wire:, v:, next: 0, mark: 0, path:)	17048ce6cffc6e24
 message.lsrk	155	2	-	+	refused	1	if not web_modules_put(edit dst: why, edit pos:, s:): return -1	525b7b0d72eb06f2
-message.lsrk	155	3	1	0	SURVIVED	6	if not web_modules_put(edit dst: why, edit pos:, s:): return -1	525b7b0d72eb06f2
-message.lsrk	155	3	1	2	SURVIVED	8	if not web_modules_put(edit dst: why, edit pos:, s:): return -1	525b7b0d72eb06f2
+message.lsrk	155	3	1	0	refused	6	if not web_modules_put(edit dst: why, edit pos:, s:): return -1	17048ce6cffc6e24
+message.lsrk	155	3	1	2	refused	8	if not web_modules_put(edit dst: why, edit pos:, s:): return -1	17048ce6cffc6e24
 message.lsrk	155	1	not	(removed)	refused	38	if not web_modules_put(edit dst: why, edit pos:, s:): return -1	525b7b0d72eb06f2
 message.lsrk	155	1	not web_modules_put(edit dst: why, edit pos:, s:)	false	refused	18	if not web_modules_put(edit dst: why, edit pos:, s:): return -1	525b7b0d72eb06f2
 message.lsrk	155	1	not web_modules_put(edit dst: why, edit pos:, s:)	true	refused	21	if not web_modules_put(edit dst: why, edit pos:, s:): return -1	525b7b0d72eb06f2
@@ -568,11 +568,11 @@ message.lsrk	163	3	0	1	refused	9	var stack: Arena[WebModulesFrame]=arena_new(0)	
 message.lsrk	164	3	0	1	refused	9	let initial=web_modules_frame_new(ty:, wire: root, v: 0, path: 0)	525b7b0d72eb06f2
 message.lsrk	164	3	0	1	refused	4	let initial=web_modules_frame_new(ty:, wire: root, v: 0, path: 0)	525b7b0d72eb06f2
 message.lsrk	165	3	66	65	refused	8	for i in 0..<66:	525b7b0d72eb06f2
-message.lsrk	165	3	66	67	SURVIVED	3	for i in 0..<66:	525b7b0d72eb06f2
+message.lsrk	165	3	66	67	SURVIVED	3	for i in 0..<66:	17048ce6cffc6e24
 message.lsrk	165	1	<	<=	refused	5	for i in 0..<66:	525b7b0d72eb06f2
 message.lsrk	166	2	-	+	refused	1	if not stack.push(initial): return -1	525b7b0d72eb06f2
-message.lsrk	166	3	1	0	SURVIVED	3	if not stack.push(initial): return -1	525b7b0d72eb06f2
-message.lsrk	166	3	1	2	SURVIVED	4	if not stack.push(initial): return -1	525b7b0d72eb06f2
+message.lsrk	166	3	1	0	SURVIVED	3	if not stack.push(initial): return -1	17048ce6cffc6e24
+message.lsrk	166	3	1	2	SURVIVED	4	if not stack.push(initial): return -1	17048ce6cffc6e24
 message.lsrk	166	1	not	(removed)	refused	7	if not stack.push(initial): return -1	525b7b0d72eb06f2
 message.lsrk	166	1	not stack.push(initial)	false	refused	7	if not stack.push(initial): return -1	525b7b0d72eb06f2
 message.lsrk	166	1	not stack.push(initial)	true	refused	7	if not stack.push(initial): return -1	525b7b0d72eb06f2
@@ -585,9 +585,9 @@ message.lsrk	172	3	64	65	refused	3	"if depth>64: return web_modules_reason(edit 
 message.lsrk	172	1	>	>=	refused	7	"if depth>64: return web_modules_reason(edit why:, at: path, s: b""payload nests deeper than 64"")"	525b7b0d72eb06f2
 message.lsrk	172	1	depth>64	false	refused	8	"if depth>64: return web_modules_reason(edit why:, at: path, s: b""payload nests deeper than 64"")"	525b7b0d72eb06f2
 message.lsrk	172	1	depth>64	true	refused	7	"if depth>64: return web_modules_reason(edit why:, at: path, s: b""payload nests deeper than 64"")"	525b7b0d72eb06f2
-message.lsrk	173	3	5	4	SURVIVED	4	"if frame.ty>=types.len/5: return web_modules_reason(edit why:, at: path, s: b""unknown Contract payload type"")"	525b7b0d72eb06f2
+message.lsrk	173	3	5	4	refused	4	"if frame.ty>=types.len/5: return web_modules_reason(edit why:, at: path, s: b""unknown Contract payload type"")"	17048ce6cffc6e24
 message.lsrk	173	3	5	6	refused	7	"if frame.ty>=types.len/5: return web_modules_reason(edit why:, at: path, s: b""unknown Contract payload type"")"	525b7b0d72eb06f2
-message.lsrk	173	1	>=	>	SURVIVED	6	"if frame.ty>=types.len/5: return web_modules_reason(edit why:, at: path, s: b""unknown Contract payload type"")"	525b7b0d72eb06f2
+message.lsrk	173	1	>=	>	refused	6	"if frame.ty>=types.len/5: return web_modules_reason(edit why:, at: path, s: b""unknown Contract payload type"")"	17048ce6cffc6e24
 message.lsrk	173	1	frame.ty>=types.len/5	false	refused	8	"if frame.ty>=types.len/5: return web_modules_reason(edit why:, at: path, s: b""unknown Contract payload type"")"	525b7b0d72eb06f2
 message.lsrk	173	1	frame.ty>=types.len/5	true	refused	8	"if frame.ty>=types.len/5: return web_modules_reason(edit why:, at: path, s: b""unknown Contract payload type"")"	525b7b0d72eb06f2
 message.lsrk	174	3	5	4	refused	4	let row=frame.ty*5	525b7b0d72eb06f2
@@ -630,18 +630,18 @@ message.lsrk	188	1	elem==0xffffffff	false	refused	8	"if elem==0xffffffff: return
 message.lsrk	188	1	elem==0xffffffff	true	refused	9	"if elem==0xffffffff: return web_modules_reason(edit why:, at: path, s: b""option element"")"	525b7b0d72eb06f2
 message.lsrk	189	3	4	3	refused	8	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	525b7b0d72eb06f2
 message.lsrk	189	3	4	5	refused	3	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	525b7b0d72eb06f2
-message.lsrk	189	3	5	4	refused	7	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	525b7b0d72eb06f2
-message.lsrk	189	3	5	4	SURVIVED	4	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	525b7b0d72eb06f2
-message.lsrk	189	3	5	6	SURVIVED	3	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	525b7b0d72eb06f2
-message.lsrk	189	3	5	6	refused	4	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	525b7b0d72eb06f2
-message.lsrk	189	1	<	<=	SURVIVED	8	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	525b7b0d72eb06f2
+message.lsrk	189	3	5	4	SURVIVED	7	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	17048ce6cffc6e24
+message.lsrk	189	3	5	4	refused	4	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	17048ce6cffc6e24
+message.lsrk	189	3	5	6	SURVIVED	3	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	17048ce6cffc6e24
+message.lsrk	189	3	5	6	refused	4	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	17048ce6cffc6e24
+message.lsrk	189	1	<	<=	SURVIVED	8	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	17048ce6cffc6e24
 message.lsrk	189	1	==	!=	refused	5	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	525b7b0d72eb06f2
 message.lsrk	189	1	and	or	refused	31	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	525b7b0d72eb06f2
 message.lsrk	189	1	elem<types.len/5 and types[elem*5]==4	false	refused	7	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	525b7b0d72eb06f2
 message.lsrk	189	1	elem<types.len/5 and types[elem*5]==4	true	refused	19	"if elem<types.len/5 and types[elem*5]==4: return web_modules_reason(edit why:, at: path, s: b""nested options need a tagged representation"")"	525b7b0d72eb06f2
 message.lsrk	191	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b""(o=>o==null?null:""): return -1"	525b7b0d72eb06f2
-message.lsrk	191	3	1	0	SURVIVED	4	"if not web_modules_put(edit dst:, edit pos:, s: b""(o=>o==null?null:""): return -1"	525b7b0d72eb06f2
-message.lsrk	191	3	1	2	SURVIVED	3	"if not web_modules_put(edit dst:, edit pos:, s: b""(o=>o==null?null:""): return -1"	525b7b0d72eb06f2
+message.lsrk	191	3	1	0	refused	4	"if not web_modules_put(edit dst:, edit pos:, s: b""(o=>o==null?null:""): return -1"	17048ce6cffc6e24
+message.lsrk	191	3	1	2	refused	3	"if not web_modules_put(edit dst:, edit pos:, s: b""(o=>o==null?null:""): return -1"	17048ce6cffc6e24
 message.lsrk	191	1	not	(removed)	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b""(o=>o==null?null:""): return -1"	525b7b0d72eb06f2
 message.lsrk	193	3	2	1	refused	3	arg=2	525b7b0d72eb06f2
 message.lsrk	193	3	2	3	refused	6	arg=2	525b7b0d72eb06f2
@@ -658,21 +658,21 @@ message.lsrk	198	1	and	or	refused	8	"if inner<doc.len and elem==0xffffffff: retu
 message.lsrk	198	1	inner<doc.len and elem==0xffffffff	false	refused	6	"if inner<doc.len and elem==0xffffffff: return web_modules_reason(edit why:, at: path, s: b""list element"")"	525b7b0d72eb06f2
 message.lsrk	198	1	inner<doc.len and elem==0xffffffff	true	refused	20	"if inner<doc.len and elem==0xffffffff: return web_modules_reason(edit why:, at: path, s: b""list element"")"	525b7b0d72eb06f2
 message.lsrk	199	2	-	+	refused	1	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
-message.lsrk	199	3	1	0	SURVIVED	6	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
-message.lsrk	199	3	1	2	SURVIVED	4	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
+message.lsrk	199	3	1	0	refused	6	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	17048ce6cffc6e24
+message.lsrk	199	3	1	2	refused	4	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	17048ce6cffc6e24
 message.lsrk	199	1	not	(removed)	refused	20	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	199	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	false	refused	10	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	199	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	true	refused	7	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	201	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b"".map(item=>""): return -1"	525b7b0d72eb06f2
-message.lsrk	201	3	1	0	SURVIVED	7	"if not web_modules_put(edit dst:, edit pos:, s: b"".map(item=>""): return -1"	525b7b0d72eb06f2
-message.lsrk	201	3	1	2	SURVIVED	6	"if not web_modules_put(edit dst:, edit pos:, s: b"".map(item=>""): return -1"	525b7b0d72eb06f2
+message.lsrk	201	3	1	0	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b"".map(item=>""): return -1"	17048ce6cffc6e24
+message.lsrk	201	3	1	2	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"".map(item=>""): return -1"	17048ce6cffc6e24
 message.lsrk	201	1	not	(removed)	refused	14	"if not web_modules_put(edit dst:, edit pos:, s: b"".map(item=>""): return -1"	525b7b0d72eb06f2
 message.lsrk	202	1	==	!=	refused	14	if inner==doc.len:	525b7b0d72eb06f2
 message.lsrk	202	1	inner==doc.len	false	refused	19	if inner==doc.len:	525b7b0d72eb06f2
 message.lsrk	202	1	inner==doc.len	true	refused	26	if inner==doc.len:	525b7b0d72eb06f2
 message.lsrk	203	1	true	false	refused	19	mismatch=true	525b7b0d72eb06f2
 message.lsrk	205	3	1	0	refused	7	frame.next=1	525b7b0d72eb06f2
-message.lsrk	205	3	1	2	SURVIVED	5	frame.next=1	525b7b0d72eb06f2
+message.lsrk	205	3	1	2	SURVIVED	5	frame.next=1	17048ce6cffc6e24
 message.lsrk	207	3	1	0	refused	3	depth+=1	525b7b0d72eb06f2
 message.lsrk	207	3	1	2	refused	5	depth+=1	525b7b0d72eb06f2
 message.lsrk	210	2	-	+	refused	7	"else if kind==5 and pos-frame.mark==15 and dst.eq_at(frame.mark,b"".map(item=>item""):"	525b7b0d72eb06f2
@@ -682,28 +682,28 @@ message.lsrk	210	3	5	4	refused	4	"else if kind==5 and pos-frame.mark==15 and dst
 message.lsrk	210	3	5	6	refused	4	"else if kind==5 and pos-frame.mark==15 and dst.eq_at(frame.mark,b"".map(item=>item""):"	525b7b0d72eb06f2
 message.lsrk	210	1	==	!=	refused	9	"else if kind==5 and pos-frame.mark==15 and dst.eq_at(frame.mark,b"".map(item=>item""):"	525b7b0d72eb06f2
 message.lsrk	210	1	==	!=	refused	8	"else if kind==5 and pos-frame.mark==15 and dst.eq_at(frame.mark,b"".map(item=>item""):"	525b7b0d72eb06f2
-message.lsrk	210	1	and	or	refused	6	"else if kind==5 and pos-frame.mark==15 and dst.eq_at(frame.mark,b"".map(item=>item""):"	525b7b0d72eb06f2
-message.lsrk	210	1	and	or	SURVIVED	22	"else if kind==5 and pos-frame.mark==15 and dst.eq_at(frame.mark,b"".map(item=>item""):"	525b7b0d72eb06f2
+message.lsrk	210	1	and	or	SURVIVED	6	"else if kind==5 and pos-frame.mark==15 and dst.eq_at(frame.mark,b"".map(item=>item""):"	17048ce6cffc6e24
+message.lsrk	210	1	and	or	refused	22	"else if kind==5 and pos-frame.mark==15 and dst.eq_at(frame.mark,b"".map(item=>item""):"	17048ce6cffc6e24
 message.lsrk	213	3	4	3	refused	4	if kind==4:	525b7b0d72eb06f2
 message.lsrk	213	3	4	5	refused	4	if kind==4:	525b7b0d72eb06f2
 message.lsrk	213	1	==	!=	refused	10	if kind==4:	525b7b0d72eb06f2
 message.lsrk	213	1	kind==4	false	refused	7	if kind==4:	525b7b0d72eb06f2
 message.lsrk	213	1	kind==4	true	refused	19	if kind==4:	525b7b0d72eb06f2
 message.lsrk	214	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	525b7b0d72eb06f2
-message.lsrk	214	3	1	0	SURVIVED	4	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	525b7b0d72eb06f2
-message.lsrk	214	3	1	2	SURVIVED	7	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	525b7b0d72eb06f2
+message.lsrk	214	3	1	0	refused	4	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	17048ce6cffc6e24
+message.lsrk	214	3	1	2	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	17048ce6cffc6e24
 message.lsrk	214	1	not	(removed)	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	525b7b0d72eb06f2
 message.lsrk	214	1	"not web_modules_put(edit dst:, edit pos:, s: b"")("")"	false	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	525b7b0d72eb06f2
 message.lsrk	214	1	"not web_modules_put(edit dst:, edit pos:, s: b"")("")"	true	refused	16	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	525b7b0d72eb06f2
 message.lsrk	215	2	-	+	refused	1	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
-message.lsrk	215	3	1	0	SURVIVED	3	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
-message.lsrk	215	3	1	2	SURVIVED	7	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
+message.lsrk	215	3	1	0	refused	3	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	17048ce6cffc6e24
+message.lsrk	215	3	1	2	refused	7	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	17048ce6cffc6e24
 message.lsrk	215	1	not	(removed)	refused	10	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	215	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	false	refused	8	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	215	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	true	refused	31	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	216	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
-message.lsrk	216	3	1	0	SURVIVED	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
-message.lsrk	216	3	1	2	SURVIVED	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
+message.lsrk	216	3	1	0	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	17048ce6cffc6e24
+message.lsrk	216	3	1	2	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	17048ce6cffc6e24
 message.lsrk	216	1	not	(removed)	refused	12	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
 message.lsrk	217	3	6	5	refused	4	else if kind==6:	525b7b0d72eb06f2
 message.lsrk	217	3	6	7	refused	6	else if kind==6:	525b7b0d72eb06f2
@@ -718,12 +718,12 @@ message.lsrk	219	1	items==doc.len or doc[items]!=91	false	refused	13	if items==d
 message.lsrk	219	1	items==doc.len or doc[items]!=91	true	refused	5	if items==doc.len or doc[items]!=91:	525b7b0d72eb06f2
 message.lsrk	219	1	or	and	refused	11	if items==doc.len or doc[items]!=91:	525b7b0d72eb06f2
 message.lsrk	220	1	true	false	refused	8	mismatch=true	525b7b0d72eb06f2
-message.lsrk	222	2	-	+	SURVIVED	7	if first>fields.len or count>fields.len-first: return -3	525b7b0d72eb06f2
-message.lsrk	222	2	-	+	refused	1	if first>fields.len or count>fields.len-first: return -3	525b7b0d72eb06f2
+message.lsrk	222	2	-	+	SURVIVED	7	if first>fields.len or count>fields.len-first: return -3	17048ce6cffc6e24
+message.lsrk	222	2	-	+	refused	1	if first>fields.len or count>fields.len-first: return -3	17048ce6cffc6e24
 message.lsrk	222	3	3	2	refused	3	if first>fields.len or count>fields.len-first: return -3	525b7b0d72eb06f2
 message.lsrk	222	3	3	4	refused	4	if first>fields.len or count>fields.len-first: return -3	525b7b0d72eb06f2
-message.lsrk	222	1	>	>=	SURVIVED	8	if first>fields.len or count>fields.len-first: return -3	525b7b0d72eb06f2
-message.lsrk	222	1	>	>=	refused	40	if first>fields.len or count>fields.len-first: return -3	525b7b0d72eb06f2
+message.lsrk	222	1	>	>=	SURVIVED	8	if first>fields.len or count>fields.len-first: return -3	17048ce6cffc6e24
+message.lsrk	222	1	>	>=	refused	40	if first>fields.len or count>fields.len-first: return -3	17048ce6cffc6e24
 message.lsrk	222	1	first>fields.len or count>fields.len-first	false	refused	5	if first>fields.len or count>fields.len-first: return -3	525b7b0d72eb06f2
 message.lsrk	222	1	first>fields.len or count>fields.len-first	true	refused	9	if first>fields.len or count>fields.len-first: return -3	525b7b0d72eb06f2
 message.lsrk	222	1	or	and	refused	6	if first>fields.len or count>fields.len-first: return -3	525b7b0d72eb06f2
@@ -735,26 +735,26 @@ message.lsrk	224	1	!=	==	refused	8	"if web_modules_array_len(doc:, start: items)
 message.lsrk	224	1	web_modules_array_len(doc:, start: items)!=count	false	refused	13	"if web_modules_array_len(doc:, start: items)!=count: return web_modules_reason(edit why:, at: path, s: b""the game and Contract payloads declare different fields"")"	525b7b0d72eb06f2
 message.lsrk	224	1	web_modules_array_len(doc:, start: items)!=count	true	refused	8	"if web_modules_array_len(doc:, start: items)!=count: return web_modules_reason(edit why:, at: path, s: b""the game and Contract payloads declare different fields"")"	525b7b0d72eb06f2
 message.lsrk	225	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b""(r=>({""): return -1"	525b7b0d72eb06f2
-message.lsrk	225	3	1	0	SURVIVED	5	"if not web_modules_put(edit dst:, edit pos:, s: b""(r=>({""): return -1"	525b7b0d72eb06f2
-message.lsrk	225	3	1	2	SURVIVED	6	"if not web_modules_put(edit dst:, edit pos:, s: b""(r=>({""): return -1"	525b7b0d72eb06f2
+message.lsrk	225	3	1	0	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b""(r=>({""): return -1"	17048ce6cffc6e24
+message.lsrk	225	3	1	2	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b""(r=>({""): return -1"	17048ce6cffc6e24
 message.lsrk	225	1	not	(removed)	refused	17	"if not web_modules_put(edit dst:, edit pos:, s: b""(r=>({""): return -1"	525b7b0d72eb06f2
 message.lsrk	226	1	<	<=	refused	37	if frame.next<count:	525b7b0d72eb06f2
 message.lsrk	226	1	frame.next<count	false	refused	9	if frame.next<count:	525b7b0d72eb06f2
 message.lsrk	226	1	frame.next<count	true	refused	8	if frame.next<count:	525b7b0d72eb06f2
 message.lsrk	227	2	+	-	refused	7	let field=first+frame.next	525b7b0d72eb06f2
 message.lsrk	231	2	-	+	refused	1	if n<0: return -1	525b7b0d72eb06f2
-message.lsrk	231	3	0	1	SURVIVED	6	if n<0: return -1	525b7b0d72eb06f2
+message.lsrk	231	3	0	1	SURVIVED	6	if n<0: return -1	17048ce6cffc6e24
 message.lsrk	231	3	1	0	refused	3	if n<0: return -1	525b7b0d72eb06f2
 message.lsrk	231	3	1	2	refused	8	if n<0: return -1	525b7b0d72eb06f2
-message.lsrk	231	1	<	<=	SURVIVED	9	if n<0: return -1	525b7b0d72eb06f2
+message.lsrk	231	1	<	<=	SURVIVED	9	if n<0: return -1	17048ce6cffc6e24
 message.lsrk	231	1	n<0	false	refused	6	if n<0: return -1	525b7b0d72eb06f2
 message.lsrk	231	1	n<0	true	refused	17	if n<0: return -1	525b7b0d72eb06f2
 message.lsrk	233	1	==	!=	refused	13	if inner==doc.len:	525b7b0d72eb06f2
 message.lsrk	233	1	inner==doc.len	false	refused	10	if inner==doc.len:	525b7b0d72eb06f2
 message.lsrk	233	1	inner==doc.len	true	refused	7	if inner==doc.len:	525b7b0d72eb06f2
 message.lsrk	234	2	-	+	refused	1	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game payload has no field ""): return -1"	525b7b0d72eb06f2
-message.lsrk	234	3	1	0	SURVIVED	7	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game payload has no field ""): return -1"	525b7b0d72eb06f2
-message.lsrk	234	3	1	2	SURVIVED	3	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game payload has no field ""): return -1"	525b7b0d72eb06f2
+message.lsrk	234	3	1	0	refused	7	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game payload has no field ""): return -1"	17048ce6cffc6e24
+message.lsrk	234	3	1	2	refused	3	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game payload has no field ""): return -1"	17048ce6cffc6e24
 message.lsrk	234	1	not	(removed)	refused	8	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game payload has no field ""): return -1"	525b7b0d72eb06f2
 message.lsrk	234	1	"not web_modules_put(edit dst: why, edit pos: path, s: b""game payload has no field "")"	false	refused	11	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game payload has no field ""): return -1"	525b7b0d72eb06f2
 message.lsrk	234	1	"not web_modules_put(edit dst: why, edit pos: path, s: b""game payload has no field "")"	true	refused	6	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game payload has no field ""): return -1"	525b7b0d72eb06f2
@@ -763,36 +763,36 @@ message.lsrk	236	3	0	1	refused	4	if frame.next!=0:	525b7b0d72eb06f2
 message.lsrk	236	1	frame.next!=0	false	refused	6	if frame.next!=0:	525b7b0d72eb06f2
 message.lsrk	236	1	frame.next!=0	true	refused	17	if frame.next!=0:	525b7b0d72eb06f2
 message.lsrk	237	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	525b7b0d72eb06f2
-message.lsrk	237	3	1	0	SURVIVED	3	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	525b7b0d72eb06f2
-message.lsrk	237	3	1	2	SURVIVED	3	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	525b7b0d72eb06f2
+message.lsrk	237	3	1	0	SURVIVED	3	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	17048ce6cffc6e24
+message.lsrk	237	3	1	2	SURVIVED	3	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	17048ce6cffc6e24
 message.lsrk	237	1	not	(removed)	refused	9	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	525b7b0d72eb06f2
 message.lsrk	237	1	"not web_modules_put(edit dst:, edit pos:, s: b"","")"	false	refused	9	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	525b7b0d72eb06f2
 message.lsrk	237	1	"not web_modules_put(edit dst:, edit pos:, s: b"","")"	true	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	525b7b0d72eb06f2
 message.lsrk	238	2	-	+	refused	2	"if not web_modules_put(edit dst:, edit pos:, s: b""[""): return -1"	525b7b0d72eb06f2
-message.lsrk	238	3	1	0	SURVIVED	4	"if not web_modules_put(edit dst:, edit pos:, s: b""[""): return -1"	525b7b0d72eb06f2
-message.lsrk	238	3	1	2	SURVIVED	5	"if not web_modules_put(edit dst:, edit pos:, s: b""[""): return -1"	525b7b0d72eb06f2
+message.lsrk	238	3	1	0	SURVIVED	4	"if not web_modules_put(edit dst:, edit pos:, s: b""[""): return -1"	17048ce6cffc6e24
+message.lsrk	238	3	1	2	SURVIVED	5	"if not web_modules_put(edit dst:, edit pos:, s: b""[""): return -1"	17048ce6cffc6e24
 message.lsrk	238	1	not	(removed)	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b""[""): return -1"	525b7b0d72eb06f2
 message.lsrk	239	2	-	+	refused	1	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1	525b7b0d72eb06f2
-message.lsrk	239	3	1	0	SURVIVED	4	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1	525b7b0d72eb06f2
-message.lsrk	239	3	1	2	SURVIVED	7	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1	525b7b0d72eb06f2
+message.lsrk	239	3	1	0	refused	4	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1	17048ce6cffc6e24
+message.lsrk	239	3	1	2	refused	7	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1	17048ce6cffc6e24
 message.lsrk	239	1	not	(removed)	refused	15	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1	525b7b0d72eb06f2
 message.lsrk	239	1	not web_modules_quote(edit dst:, edit pos:, s: name)	false	refused	15	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1	525b7b0d72eb06f2
 message.lsrk	239	1	not web_modules_quote(edit dst:, edit pos:, s: name)	true	refused	8	if not web_modules_quote(edit dst:, edit pos:, s: name): return -1	525b7b0d72eb06f2
 message.lsrk	240	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b""]:""): return -1"	525b7b0d72eb06f2
-message.lsrk	240	3	1	0	SURVIVED	3	"if not web_modules_put(edit dst:, edit pos:, s: b""]:""): return -1"	525b7b0d72eb06f2
-message.lsrk	240	3	1	2	SURVIVED	5	"if not web_modules_put(edit dst:, edit pos:, s: b""]:""): return -1"	525b7b0d72eb06f2
+message.lsrk	240	3	1	0	refused	3	"if not web_modules_put(edit dst:, edit pos:, s: b""]:""): return -1"	17048ce6cffc6e24
+message.lsrk	240	3	1	2	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b""]:""): return -1"	17048ce6cffc6e24
 message.lsrk	240	1	not	(removed)	refused	9	"if not web_modules_put(edit dst:, edit pos:, s: b""]:""): return -1"	525b7b0d72eb06f2
 message.lsrk	240	1	"not web_modules_put(edit dst:, edit pos:, s: b""]"	false	refused	2	"if not web_modules_put(edit dst:, edit pos:, s: b""]:""): return -1"	525b7b0d72eb06f2
 message.lsrk	240	1	"not web_modules_put(edit dst:, edit pos:, s: b""]"	true	refused	3	"if not web_modules_put(edit dst:, edit pos:, s: b""]:""): return -1"	525b7b0d72eb06f2
 message.lsrk	241	2	-	+	refused	1	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	525b7b0d72eb06f2
-message.lsrk	241	3	1	0	SURVIVED	4	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	525b7b0d72eb06f2
-message.lsrk	241	3	1	2	SURVIVED	6	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	525b7b0d72eb06f2
+message.lsrk	241	3	1	0	refused	4	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	17048ce6cffc6e24
+message.lsrk	241	3	1	2	refused	6	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	17048ce6cffc6e24
 message.lsrk	241	1	not	(removed)	refused	8	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	525b7b0d72eb06f2
 message.lsrk	241	1	not web_modules_put(edit dst: why, edit pos: path, s: name)	false	refused	22	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	525b7b0d72eb06f2
 message.lsrk	241	1	not web_modules_put(edit dst: why, edit pos: path, s: name)	true	refused	7	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	525b7b0d72eb06f2
 message.lsrk	242	2	-	+	refused	1	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	525b7b0d72eb06f2
-message.lsrk	242	3	1	0	SURVIVED	3	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	525b7b0d72eb06f2
-message.lsrk	242	3	1	2	SURVIVED	6	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	525b7b0d72eb06f2
+message.lsrk	242	3	1	0	refused	3	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	17048ce6cffc6e24
+message.lsrk	242	3	1	2	refused	6	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	17048ce6cffc6e24
 message.lsrk	242	1	not	(removed)	refused	7	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	525b7b0d72eb06f2
 message.lsrk	242	1	"not web_modules_put(edit dst: why, edit pos: path, s: b"": "")"	false	refused	5	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	525b7b0d72eb06f2
 message.lsrk	242	1	"not web_modules_put(edit dst: why, edit pos: path, s: b"": "")"	true	refused	16	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	525b7b0d72eb06f2
@@ -804,18 +804,18 @@ message.lsrk	244	3	1	2	refused	3	frame.next+=1	525b7b0d72eb06f2
 message.lsrk	246	3	1	0	refused	4	depth+=1	525b7b0d72eb06f2
 message.lsrk	246	3	1	2	refused	4	depth+=1	525b7b0d72eb06f2
 message.lsrk	249	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b""}))(""): return -1"	525b7b0d72eb06f2
-message.lsrk	249	3	1	0	SURVIVED	4	"if not web_modules_put(edit dst:, edit pos:, s: b""}))(""): return -1"	525b7b0d72eb06f2
-message.lsrk	249	3	1	2	SURVIVED	3	"if not web_modules_put(edit dst:, edit pos:, s: b""}))(""): return -1"	525b7b0d72eb06f2
+message.lsrk	249	3	1	0	refused	4	"if not web_modules_put(edit dst:, edit pos:, s: b""}))(""): return -1"	17048ce6cffc6e24
+message.lsrk	249	3	1	2	refused	3	"if not web_modules_put(edit dst:, edit pos:, s: b""}))(""): return -1"	17048ce6cffc6e24
 message.lsrk	249	1	not	(removed)	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b""}))(""): return -1"	525b7b0d72eb06f2
 message.lsrk	250	2	-	+	refused	1	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
-message.lsrk	250	3	1	0	SURVIVED	4	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
-message.lsrk	250	3	1	2	SURVIVED	8	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
+message.lsrk	250	3	1	0	refused	4	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	17048ce6cffc6e24
+message.lsrk	250	3	1	2	refused	8	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	17048ce6cffc6e24
 message.lsrk	250	1	not	(removed)	refused	18	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	250	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	false	refused	9	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	250	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	true	refused	24	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	251	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
-message.lsrk	251	3	1	0	SURVIVED	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
-message.lsrk	251	3	1	2	SURVIVED	4	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
+message.lsrk	251	3	1	0	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	17048ce6cffc6e24
+message.lsrk	251	3	1	2	refused	4	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	17048ce6cffc6e24
 message.lsrk	251	1	not	(removed)	refused	15	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
 message.lsrk	254	3	0	1	refused	4	mismatch=policy==0	525b7b0d72eb06f2
 message.lsrk	254	1	==	!=	refused	32	mismatch=policy==0	525b7b0d72eb06f2
@@ -825,39 +825,39 @@ message.lsrk	255	1	==	!=	refused	14	if policy==2:	525b7b0d72eb06f2
 message.lsrk	255	1	policy==2	false	refused	8	if policy==2:	525b7b0d72eb06f2
 message.lsrk	255	1	policy==2	true	refused	8	if policy==2:	525b7b0d72eb06f2
 message.lsrk	256	2	-	+	refused	2	"if not web_modules_put(edit dst:, edit pos:, s: b""(Number.isSafeInteger(""): return -1"	525b7b0d72eb06f2
-message.lsrk	256	3	1	0	SURVIVED	3	"if not web_modules_put(edit dst:, edit pos:, s: b""(Number.isSafeInteger(""): return -1"	525b7b0d72eb06f2
-message.lsrk	256	3	1	2	SURVIVED	4	"if not web_modules_put(edit dst:, edit pos:, s: b""(Number.isSafeInteger(""): return -1"	525b7b0d72eb06f2
+message.lsrk	256	3	1	0	refused	3	"if not web_modules_put(edit dst:, edit pos:, s: b""(Number.isSafeInteger(""): return -1"	17048ce6cffc6e24
+message.lsrk	256	3	1	2	refused	4	"if not web_modules_put(edit dst:, edit pos:, s: b""(Number.isSafeInteger(""): return -1"	17048ce6cffc6e24
 message.lsrk	256	1	not	(removed)	refused	9	"if not web_modules_put(edit dst:, edit pos:, s: b""(Number.isSafeInteger(""): return -1"	525b7b0d72eb06f2
 message.lsrk	257	2	-	+	refused	1	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
-message.lsrk	257	3	1	0	SURVIVED	6	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
-message.lsrk	257	3	1	2	SURVIVED	7	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
+message.lsrk	257	3	1	0	refused	6	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	17048ce6cffc6e24
+message.lsrk	257	3	1	2	refused	7	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	17048ce6cffc6e24
 message.lsrk	257	1	not	(removed)	refused	10	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	257	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	false	refused	7	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	257	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	true	refused	11	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	258	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b"")?BigInt(""): return -1"	525b7b0d72eb06f2
-message.lsrk	258	3	1	0	SURVIVED	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")?BigInt(""): return -1"	525b7b0d72eb06f2
-message.lsrk	258	3	1	2	SURVIVED	3	"if not web_modules_put(edit dst:, edit pos:, s: b"")?BigInt(""): return -1"	525b7b0d72eb06f2
+message.lsrk	258	3	1	0	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")?BigInt(""): return -1"	17048ce6cffc6e24
+message.lsrk	258	3	1	2	refused	3	"if not web_modules_put(edit dst:, edit pos:, s: b"")?BigInt(""): return -1"	17048ce6cffc6e24
 message.lsrk	258	1	not	(removed)	refused	8	"if not web_modules_put(edit dst:, edit pos:, s: b"")?BigInt(""): return -1"	525b7b0d72eb06f2
 message.lsrk	258	1	"not web_modules_put(edit dst:, edit pos:, s: b"")?BigInt("")"	false	refused	44	"if not web_modules_put(edit dst:, edit pos:, s: b"")?BigInt(""): return -1"	525b7b0d72eb06f2
 message.lsrk	258	1	"not web_modules_put(edit dst:, edit pos:, s: b"")?BigInt("")"	true	refused	19	"if not web_modules_put(edit dst:, edit pos:, s: b"")?BigInt(""): return -1"	525b7b0d72eb06f2
 message.lsrk	259	2	-	+	refused	1	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
-message.lsrk	259	3	1	0	SURVIVED	4	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
-message.lsrk	259	3	1	2	SURVIVED	4	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
+message.lsrk	259	3	1	0	refused	4	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	17048ce6cffc6e24
+message.lsrk	259	3	1	2	refused	4	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	17048ce6cffc6e24
 message.lsrk	259	1	not	(removed)	refused	9	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	259	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	false	refused	16	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	259	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	true	refused	17	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	260	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b""):""): return -1"	525b7b0d72eb06f2
-message.lsrk	260	3	1	0	SURVIVED	4	"if not web_modules_put(edit dst:, edit pos:, s: b""):""): return -1"	525b7b0d72eb06f2
-message.lsrk	260	3	1	2	SURVIVED	5	"if not web_modules_put(edit dst:, edit pos:, s: b""):""): return -1"	525b7b0d72eb06f2
+message.lsrk	260	3	1	0	refused	4	"if not web_modules_put(edit dst:, edit pos:, s: b""):""): return -1"	17048ce6cffc6e24
+message.lsrk	260	3	1	2	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b""):""): return -1"	17048ce6cffc6e24
 message.lsrk	260	1	not	(removed)	refused	18	"if not web_modules_put(edit dst:, edit pos:, s: b""):""): return -1"	525b7b0d72eb06f2
 message.lsrk	260	1	"not web_modules_put(edit dst:, edit pos:, s: b"")"	false	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b""):""): return -1"	525b7b0d72eb06f2
 message.lsrk	260	1	"not web_modules_put(edit dst:, edit pos:, s: b"")"	true	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b""):""): return -1"	525b7b0d72eb06f2
 message.lsrk	261	1	not	(removed)	refused	27	if not mismatch:	525b7b0d72eb06f2
 message.lsrk	261	1	not mismatch	false	refused	9	if not mismatch:	525b7b0d72eb06f2
-message.lsrk	261	1	not mismatch	true	SURVIVED	8	if not mismatch:	525b7b0d72eb06f2
+message.lsrk	261	1	not mismatch	true	SURVIVED	8	if not mismatch:	17048ce6cffc6e24
 message.lsrk	262	2	-	+	refused	1	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
-message.lsrk	262	3	1	0	SURVIVED	7	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
-message.lsrk	262	3	1	2	SURVIVED	8	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
+message.lsrk	262	3	1	0	refused	7	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	17048ce6cffc6e24
+message.lsrk	262	3	1	2	refused	8	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	17048ce6cffc6e24
 message.lsrk	262	1	not	(removed)	refused	9	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	262	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	false	refused	5	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
 message.lsrk	262	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	true	refused	12	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1	525b7b0d72eb06f2
@@ -867,14 +867,14 @@ message.lsrk	263	1	==	!=	refused	5	if policy==2:	525b7b0d72eb06f2
 message.lsrk	263	1	policy==2	false	refused	8	if policy==2:	525b7b0d72eb06f2
 message.lsrk	263	1	policy==2	true	refused	10	if policy==2:	525b7b0d72eb06f2
 message.lsrk	264	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
-message.lsrk	264	3	1	0	SURVIVED	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
-message.lsrk	264	3	1	2	SURVIVED	4	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
+message.lsrk	264	3	1	0	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	17048ce6cffc6e24
+message.lsrk	264	3	1	2	refused	4	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	17048ce6cffc6e24
 message.lsrk	264	1	not	(removed)	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
 message.lsrk	265	1	mismatch	false	refused	7	if mismatch:	525b7b0d72eb06f2
 message.lsrk	265	1	mismatch	true	refused	14	if mismatch:	525b7b0d72eb06f2
 message.lsrk	266	2	-	+	refused	2	if not web_modules_mismatch(kind:, shape:, edit dst: why, edit pos: path): return -1	525b7b0d72eb06f2
-message.lsrk	266	3	1	0	SURVIVED	6	if not web_modules_mismatch(kind:, shape:, edit dst: why, edit pos: path): return -1	525b7b0d72eb06f2
-message.lsrk	266	3	1	2	SURVIVED	3	if not web_modules_mismatch(kind:, shape:, edit dst: why, edit pos: path): return -1	525b7b0d72eb06f2
+message.lsrk	266	3	1	0	refused	6	if not web_modules_mismatch(kind:, shape:, edit dst: why, edit pos: path): return -1	17048ce6cffc6e24
+message.lsrk	266	3	1	2	refused	3	if not web_modules_mismatch(kind:, shape:, edit dst: why, edit pos: path): return -1	17048ce6cffc6e24
 message.lsrk	266	1	not	(removed)	refused	9	if not web_modules_mismatch(kind:, shape:, edit dst: why, edit pos: path): return -1	525b7b0d72eb06f2
 message.lsrk	266	1	not web_modules_mismatch(kind:, shape:, edit dst: why, edit pos: path)	false	refused	6	if not web_modules_mismatch(kind:, shape:, edit dst: why, edit pos: path): return -1	525b7b0d72eb06f2
 message.lsrk	266	1	not web_modules_mismatch(kind:, shape:, edit dst: why, edit pos: path)	true	refused	10	if not web_modules_mismatch(kind:, shape:, edit dst: why, edit pos: path): return -1	525b7b0d72eb06f2
@@ -889,11 +889,11 @@ message.lsrk	268	1	depth==0	true	refused	17	if depth==0: return as_i64(pos)	525b
 message.lsrk	269	3	1	0	refused	4	depth-=1	525b7b0d72eb06f2
 message.lsrk	269	3	1	2	refused	6	depth-=1	525b7b0d72eb06f2
 message.lsrk	270	2	-	+	refused	1	return -3	525b7b0d72eb06f2
-message.lsrk	270	3	3	2	SURVIVED	4	return -3	525b7b0d72eb06f2
-message.lsrk	270	3	3	4	SURVIVED	6	return -3	525b7b0d72eb06f2
+message.lsrk	270	3	3	2	SURVIVED	4	return -3	17048ce6cffc6e24
+message.lsrk	270	3	3	4	SURVIVED	6	return -3	17048ce6cffc6e24
 message.lsrk	274	2	-	+	refused	2	if not base_accept(s): return -2	525b7b0d72eb06f2
 message.lsrk	274	3	2	1	refused	3	if not base_accept(s): return -2	525b7b0d72eb06f2
-message.lsrk	274	3	2	3	SURVIVED	3	if not base_accept(s): return -2	525b7b0d72eb06f2
+message.lsrk	274	3	2	3	SURVIVED	3	if not base_accept(s): return -2	17048ce6cffc6e24
 message.lsrk	274	1	not	(removed)	refused	14	if not base_accept(s): return -2	525b7b0d72eb06f2
 message.lsrk	274	1	not base_accept(s)	false	refused	12	if not base_accept(s): return -2	525b7b0d72eb06f2
 message.lsrk	274	1	not base_accept(s)	true	refused	6	if not base_accept(s): return -2	525b7b0d72eb06f2
@@ -901,38 +901,38 @@ message.lsrk	275	3	0	1	refused	3	var start: u32=0	525b7b0d72eb06f2
 message.lsrk	276	3	1	0	refused	18	while start<s.len and s[start]<=32: start+=1	525b7b0d72eb06f2
 message.lsrk	276	3	1	2	refused	6	while start<s.len and s[start]<=32: start+=1	525b7b0d72eb06f2
 message.lsrk	276	3	32	31	refused	6	while start<s.len and s[start]<=32: start+=1	525b7b0d72eb06f2
-message.lsrk	276	3	32	33	SURVIVED	6	while start<s.len and s[start]<=32: start+=1	525b7b0d72eb06f2
-message.lsrk	276	1	<	<=	SURVIVED	8	while start<s.len and s[start]<=32: start+=1	525b7b0d72eb06f2
+message.lsrk	276	3	32	33	SURVIVED	6	while start<s.len and s[start]<=32: start+=1	17048ce6cffc6e24
+message.lsrk	276	1	<	<=	SURVIVED	8	while start<s.len and s[start]<=32: start+=1	17048ce6cffc6e24
 message.lsrk	276	1	<=	<	refused	12	while start<s.len and s[start]<=32: start+=1	525b7b0d72eb06f2
 message.lsrk	276	1	and	or	refused	9	while start<s.len and s[start]<=32: start+=1	525b7b0d72eb06f2
 message.lsrk	276	1	start<s.len and s[start]<=32	false	refused	10	while start<s.len and s[start]<=32: start+=1	525b7b0d72eb06f2
 message.lsrk	277	3	1	0	refused	1	var next: FixedArray[u32, 1]=fixed_new()	525b7b0d72eb06f2
-message.lsrk	277	3	1	2	SURVIVED	4	var next: FixedArray[u32, 1]=fixed_new()	525b7b0d72eb06f2
+message.lsrk	277	3	1	2	SURVIVED	4	var next: FixedArray[u32, 1]=fixed_new()	17048ce6cffc6e24
 message.lsrk	285	3	0	1	refused	6	"if argc<4: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs a surface, topic and typed payload"")"	525b7b0d72eb06f2
-message.lsrk	285	3	4	3	SURVIVED	5	"if argc<4: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs a surface, topic and typed payload"")"	525b7b0d72eb06f2
+message.lsrk	285	3	4	3	refused	5	"if argc<4: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs a surface, topic and typed payload"")"	17048ce6cffc6e24
 message.lsrk	285	3	4	5	refused	4	"if argc<4: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs a surface, topic and typed payload"")"	525b7b0d72eb06f2
 message.lsrk	285	1	<	<=	refused	10	"if argc<4: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs a surface, topic and typed payload"")"	525b7b0d72eb06f2
 message.lsrk	285	1	argc<4	false	refused	8	"if argc<4: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs a surface, topic and typed payload"")"	525b7b0d72eb06f2
 message.lsrk	285	1	argc<4	true	refused	9	"if argc<4: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs a surface, topic and typed payload"")"	525b7b0d72eb06f2
 message.lsrk	286	2	-	+	refused	1	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
-message.lsrk	286	3	2	1	SURVIVED	6	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
-message.lsrk	286	3	2	3	SURVIVED	5	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
+message.lsrk	286	3	2	1	SURVIVED	6	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	17048ce6cffc6e24
+message.lsrk	286	3	2	3	SURVIVED	5	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	17048ce6cffc6e24
 message.lsrk	286	1	not	(removed)	refused	6	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
 message.lsrk	286	1	not	(removed)	refused	6	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
 message.lsrk	286	1	not	(removed)	refused	7	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
 message.lsrk	286	1	not	(removed)	refused	11	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
 message.lsrk	286	1	not	(removed)	refused	11	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
-message.lsrk	286	1	not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request)	false	SURVIVED	17	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
+message.lsrk	286	1	not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request)	false	SURVIVED	17	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	17048ce6cffc6e24
 message.lsrk	286	1	not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request)	true	refused	6	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
-message.lsrk	286	1	or	and	SURVIVED	5	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
-message.lsrk	286	1	or	and	SURVIVED	9	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
-message.lsrk	286	1	or	and	SURVIVED	18	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
-message.lsrk	286	1	or	and	SURVIVED	10	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	525b7b0d72eb06f2
+message.lsrk	286	1	or	and	SURVIVED	5	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	17048ce6cffc6e24
+message.lsrk	286	1	or	and	SURVIVED	9	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	17048ce6cffc6e24
+message.lsrk	286	1	or	and	SURVIVED	18	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	17048ce6cffc6e24
+message.lsrk	286	1	or	and	SURVIVED	10	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2	17048ce6cffc6e24
 message.lsrk	287	2	-	+	refused	1	if not web_modules_table(data: names, ends:): return -2	525b7b0d72eb06f2
-message.lsrk	287	3	2	1	SURVIVED	4	if not web_modules_table(data: names, ends:): return -2	525b7b0d72eb06f2
-message.lsrk	287	3	2	3	SURVIVED	4	if not web_modules_table(data: names, ends:): return -2	525b7b0d72eb06f2
+message.lsrk	287	3	2	1	SURVIVED	4	if not web_modules_table(data: names, ends:): return -2	17048ce6cffc6e24
+message.lsrk	287	3	2	3	SURVIVED	4	if not web_modules_table(data: names, ends:): return -2	17048ce6cffc6e24
 message.lsrk	287	1	not	(removed)	refused	8	if not web_modules_table(data: names, ends:): return -2	525b7b0d72eb06f2
-message.lsrk	287	1	not web_modules_table(data: names, ends:)	false	SURVIVED	12	if not web_modules_table(data: names, ends:): return -2	525b7b0d72eb06f2
+message.lsrk	287	1	not web_modules_table(data: names, ends:)	false	SURVIVED	12	if not web_modules_table(data: names, ends:): return -2	17048ce6cffc6e24
 message.lsrk	287	1	not web_modules_table(data: names, ends:)	true	refused	8	if not web_modules_table(data: names, ends:): return -2	525b7b0d72eb06f2
 message.lsrk	288	1	!=	==	refused	7	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3	525b7b0d72eb06f2
 message.lsrk	288	1	!=	==	refused	12	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3	525b7b0d72eb06f2
@@ -943,30 +943,30 @@ message.lsrk	288	3	3	4	refused	7	if types.len%5!=0 or fields.len!=ends.len or no
 message.lsrk	288	3	5	4	refused	8	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3	525b7b0d72eb06f2
 message.lsrk	288	3	5	6	refused	4	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3	525b7b0d72eb06f2
 message.lsrk	288	1	not	(removed)	refused	7	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3	525b7b0d72eb06f2
-message.lsrk	288	1	or	and	refused	5	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3	525b7b0d72eb06f2
-message.lsrk	288	1	or	and	SURVIVED	8	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3	525b7b0d72eb06f2
+message.lsrk	288	1	or	and	SURVIVED	5	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3	17048ce6cffc6e24
+message.lsrk	288	1	or	and	refused	8	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3	17048ce6cffc6e24
 message.lsrk	288	1	types.len%5!=0 or fields.len!=ends.len or not base_accept(doc)	false	refused	27	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3	525b7b0d72eb06f2
 message.lsrk	288	1	types.len%5!=0 or fields.len!=ends.len or not base_accept(doc)	true	refused	14	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3	525b7b0d72eb06f2
 message.lsrk	290	2	-	+	refused	1	if a== -1: return -1	525b7b0d72eb06f2
-message.lsrk	290	3	1	0	SURVIVED	4	if a== -1: return -1	525b7b0d72eb06f2
-message.lsrk	290	3	1	0	SURVIVED	4	if a== -1: return -1	525b7b0d72eb06f2
-message.lsrk	290	3	1	2	refused	3	if a== -1: return -1	525b7b0d72eb06f2
-message.lsrk	290	3	1	2	SURVIVED	3	if a== -1: return -1	525b7b0d72eb06f2
+message.lsrk	290	3	1	0	refused	4	if a== -1: return -1	17048ce6cffc6e24
+message.lsrk	290	3	1	0	refused	4	if a== -1: return -1	17048ce6cffc6e24
+message.lsrk	290	3	1	2	refused	3	if a== -1: return -1	17048ce6cffc6e24
+message.lsrk	290	3	1	2	refused	3	if a== -1: return -1	17048ce6cffc6e24
 message.lsrk	290	1	==	!=	refused	6	if a== -1: return -1	525b7b0d72eb06f2
-message.lsrk	290	1	a== -1	false	SURVIVED	12	if a== -1: return -1	525b7b0d72eb06f2
+message.lsrk	290	1	a== -1	false	refused	12	if a== -1: return -1	17048ce6cffc6e24
 message.lsrk	290	1	a== -1	true	refused	8	if a== -1: return -1	525b7b0d72eb06f2
-message.lsrk	291	3	0	1	refused	6	"if a<0: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs literal surface and topic names"")"	525b7b0d72eb06f2
-message.lsrk	291	3	0	1	SURVIVED	4	"if a<0: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs literal surface and topic names"")"	525b7b0d72eb06f2
-message.lsrk	291	1	<	<=	SURVIVED	6	"if a<0: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs literal surface and topic names"")"	525b7b0d72eb06f2
+message.lsrk	291	3	0	1	SURVIVED	6	"if a<0: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs literal surface and topic names"")"	17048ce6cffc6e24
+message.lsrk	291	3	0	1	refused	4	"if a<0: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs literal surface and topic names"")"	17048ce6cffc6e24
+message.lsrk	291	1	<	<=	SURVIVED	6	"if a<0: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs literal surface and topic names"")"	17048ce6cffc6e24
 message.lsrk	291	1	a<0	false	refused	27	"if a<0: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs literal surface and topic names"")"	525b7b0d72eb06f2
 message.lsrk	291	1	a<0	true	refused	28	"if a<0: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs literal surface and topic names"")"	525b7b0d72eb06f2
 message.lsrk	293	2	-	+	refused	2	if b== -1: return -1	525b7b0d72eb06f2
-message.lsrk	293	3	1	0	refused	3	if b== -1: return -1	525b7b0d72eb06f2
-message.lsrk	293	3	1	0	SURVIVED	3	if b== -1: return -1	525b7b0d72eb06f2
-message.lsrk	293	3	1	2	refused	5	if b== -1: return -1	525b7b0d72eb06f2
-message.lsrk	293	3	1	2	SURVIVED	3	if b== -1: return -1	525b7b0d72eb06f2
+message.lsrk	293	3	1	0	refused	3	if b== -1: return -1	17048ce6cffc6e24
+message.lsrk	293	3	1	0	refused	3	if b== -1: return -1	17048ce6cffc6e24
+message.lsrk	293	3	1	2	refused	5	if b== -1: return -1	17048ce6cffc6e24
+message.lsrk	293	3	1	2	refused	3	if b== -1: return -1	17048ce6cffc6e24
 message.lsrk	293	1	==	!=	refused	16	if b== -1: return -1	525b7b0d72eb06f2
-message.lsrk	293	1	b== -1	false	SURVIVED	6	if b== -1: return -1	525b7b0d72eb06f2
+message.lsrk	293	1	b== -1	false	refused	6	if b== -1: return -1	17048ce6cffc6e24
 message.lsrk	293	1	b== -1	true	refused	6	if b== -1: return -1	525b7b0d72eb06f2
 message.lsrk	294	3	0	1	refused	4	"if b<0: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs literal surface and topic names"")"	525b7b0d72eb06f2
 message.lsrk	294	3	0	1	refused	3	"if b<0: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs literal surface and topic names"")"	525b7b0d72eb06f2
@@ -975,51 +975,51 @@ message.lsrk	294	1	b<0	false	refused	13	"if b<0: return web_modules_reason(edit 
 message.lsrk	294	1	b<0	true	refused	24	"if b<0: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs literal surface and topic names"")"	525b7b0d72eb06f2
 message.lsrk	297	3	0	1	refused	3	var pos: u32=0	525b7b0d72eb06f2
 message.lsrk	299	2	-	+	refused	2	if quoted<0: return -1	525b7b0d72eb06f2
-message.lsrk	299	3	0	1	SURVIVED	4	if quoted<0: return -1	525b7b0d72eb06f2
-message.lsrk	299	3	1	0	SURVIVED	5	if quoted<0: return -1	525b7b0d72eb06f2
-message.lsrk	299	3	1	2	SURVIVED	4	if quoted<0: return -1	525b7b0d72eb06f2
-message.lsrk	299	1	<	<=	SURVIVED	12	if quoted<0: return -1	525b7b0d72eb06f2
-message.lsrk	299	1	quoted<0	false	SURVIVED	11	if quoted<0: return -1	525b7b0d72eb06f2
+message.lsrk	299	3	0	1	SURVIVED	4	if quoted<0: return -1	17048ce6cffc6e24
+message.lsrk	299	3	1	0	refused	5	if quoted<0: return -1	17048ce6cffc6e24
+message.lsrk	299	3	1	2	refused	4	if quoted<0: return -1	17048ce6cffc6e24
+message.lsrk	299	1	<	<=	SURVIVED	12	if quoted<0: return -1	17048ce6cffc6e24
+message.lsrk	299	1	quoted<0	false	refused	11	if quoted<0: return -1	17048ce6cffc6e24
 message.lsrk	299	1	quoted<0	true	refused	6	if quoted<0: return -1	525b7b0d72eb06f2
 message.lsrk	300	3	0	1	refused	7	let bundle=web_modules_get(doc:, start: 0, key: dst.take(as_u32(quoted)))	525b7b0d72eb06f2
 message.lsrk	301	1	==	!=	refused	6	if bundle==doc.len:	525b7b0d72eb06f2
 message.lsrk	301	1	bundle==doc.len	false	refused	8	if bundle==doc.len:	525b7b0d72eb06f2
 message.lsrk	301	1	bundle==doc.len	true	refused	9	if bundle==doc.len:	525b7b0d72eb06f2
 message.lsrk	302	2	-	+	refused	2	"if not web_modules_put(edit dst: why, edit pos:, s: b""sendGameMessage needs an app-local game bundle for ""): return -1"	525b7b0d72eb06f2
-message.lsrk	302	3	1	0	SURVIVED	4	"if not web_modules_put(edit dst: why, edit pos:, s: b""sendGameMessage needs an app-local game bundle for ""): return -1"	525b7b0d72eb06f2
-message.lsrk	302	3	1	2	SURVIVED	3	"if not web_modules_put(edit dst: why, edit pos:, s: b""sendGameMessage needs an app-local game bundle for ""): return -1"	525b7b0d72eb06f2
+message.lsrk	302	3	1	0	refused	4	"if not web_modules_put(edit dst: why, edit pos:, s: b""sendGameMessage needs an app-local game bundle for ""): return -1"	17048ce6cffc6e24
+message.lsrk	302	3	1	2	refused	3	"if not web_modules_put(edit dst: why, edit pos:, s: b""sendGameMessage needs an app-local game bundle for ""): return -1"	17048ce6cffc6e24
 message.lsrk	302	1	not	(removed)	refused	7	"if not web_modules_put(edit dst: why, edit pos:, s: b""sendGameMessage needs an app-local game bundle for ""): return -1"	525b7b0d72eb06f2
 message.lsrk	302	1	"not web_modules_put(edit dst: why, edit pos:, s: b""sendGameMessage needs an app-local game bundle for "")"	false	refused	8	"if not web_modules_put(edit dst: why, edit pos:, s: b""sendGameMessage needs an app-local game bundle for ""): return -1"	525b7b0d72eb06f2
 message.lsrk	302	1	"not web_modules_put(edit dst: why, edit pos:, s: b""sendGameMessage needs an app-local game bundle for "")"	true	refused	9	"if not web_modules_put(edit dst: why, edit pos:, s: b""sendGameMessage needs an app-local game bundle for ""): return -1"	525b7b0d72eb06f2
 message.lsrk	305	2	-	+	refused	1	if tag<0: return -1	525b7b0d72eb06f2
-message.lsrk	305	3	0	1	SURVIVED	5	if tag<0: return -1	525b7b0d72eb06f2
+message.lsrk	305	3	0	1	SURVIVED	5	if tag<0: return -1	17048ce6cffc6e24
 message.lsrk	305	3	1	0	refused	4	if tag<0: return -1	525b7b0d72eb06f2
 message.lsrk	305	3	1	2	refused	6	if tag<0: return -1	525b7b0d72eb06f2
-message.lsrk	305	1	<	<=	SURVIVED	7	if tag<0: return -1	525b7b0d72eb06f2
+message.lsrk	305	1	<	<=	SURVIVED	7	if tag<0: return -1	17048ce6cffc6e24
 message.lsrk	305	1	tag<0	false	refused	6	if tag<0: return -1	525b7b0d72eb06f2
 message.lsrk	305	1	tag<0	true	refused	7	if tag<0: return -1	525b7b0d72eb06f2
 message.lsrk	307	1	==	!=	refused	16	if root==doc.len:	525b7b0d72eb06f2
 message.lsrk	307	1	root==doc.len	false	refused	14	if root==doc.len:	525b7b0d72eb06f2
 message.lsrk	307	1	root==doc.len	true	refused	14	if root==doc.len:	525b7b0d72eb06f2
 message.lsrk	308	2	-	+	refused	1	if not web_modules_put(edit dst: why, edit pos:, s: name): return -1	525b7b0d72eb06f2
-message.lsrk	308	3	1	0	SURVIVED	3	if not web_modules_put(edit dst: why, edit pos:, s: name): return -1	525b7b0d72eb06f2
-message.lsrk	308	3	1	2	SURVIVED	3	if not web_modules_put(edit dst: why, edit pos:, s: name): return -1	525b7b0d72eb06f2
+message.lsrk	308	3	1	0	refused	3	if not web_modules_put(edit dst: why, edit pos:, s: name): return -1	17048ce6cffc6e24
+message.lsrk	308	3	1	2	refused	3	if not web_modules_put(edit dst: why, edit pos:, s: name): return -1	17048ce6cffc6e24
 message.lsrk	308	1	not	(removed)	refused	8	if not web_modules_put(edit dst: why, edit pos:, s: name): return -1	525b7b0d72eb06f2
 message.lsrk	308	1	not web_modules_put(edit dst: why, edit pos:, s: name)	false	refused	6	if not web_modules_put(edit dst: why, edit pos:, s: name): return -1	525b7b0d72eb06f2
 message.lsrk	308	1	not web_modules_put(edit dst: why, edit pos:, s: name)	true	refused	16	if not web_modules_put(edit dst: why, edit pos:, s: name): return -1	525b7b0d72eb06f2
 message.lsrk	309	2	-	+	refused	1	"if not web_modules_put(edit dst: why, edit pos:, s: b"" has no declared inbound topic ""): return -1"	525b7b0d72eb06f2
-message.lsrk	309	3	1	0	SURVIVED	3	"if not web_modules_put(edit dst: why, edit pos:, s: b"" has no declared inbound topic ""): return -1"	525b7b0d72eb06f2
-message.lsrk	309	3	1	2	SURVIVED	3	"if not web_modules_put(edit dst: why, edit pos:, s: b"" has no declared inbound topic ""): return -1"	525b7b0d72eb06f2
+message.lsrk	309	3	1	0	refused	3	"if not web_modules_put(edit dst: why, edit pos:, s: b"" has no declared inbound topic ""): return -1"	17048ce6cffc6e24
+message.lsrk	309	3	1	2	refused	3	"if not web_modules_put(edit dst: why, edit pos:, s: b"" has no declared inbound topic ""): return -1"	17048ce6cffc6e24
 message.lsrk	309	1	not	(removed)	refused	7	"if not web_modules_put(edit dst: why, edit pos:, s: b"" has no declared inbound topic ""): return -1"	525b7b0d72eb06f2
 message.lsrk	309	1	"not web_modules_put(edit dst: why, edit pos:, s: b"" has no declared inbound topic "")"	false	refused	16	"if not web_modules_put(edit dst: why, edit pos:, s: b"" has no declared inbound topic ""): return -1"	525b7b0d72eb06f2
 message.lsrk	309	1	"not web_modules_put(edit dst: why, edit pos:, s: b"" has no declared inbound topic "")"	true	refused	13	"if not web_modules_put(edit dst: why, edit pos:, s: b"" has no declared inbound topic ""): return -1"	525b7b0d72eb06f2
 message.lsrk	310	2	-	+	refused	2	if not web_modules_put(edit dst: why, edit pos:, s: key): return -1	525b7b0d72eb06f2
-message.lsrk	310	3	1	0	SURVIVED	3	if not web_modules_put(edit dst: why, edit pos:, s: key): return -1	525b7b0d72eb06f2
-message.lsrk	310	3	1	2	SURVIVED	3	if not web_modules_put(edit dst: why, edit pos:, s: key): return -1	525b7b0d72eb06f2
+message.lsrk	310	3	1	0	refused	3	if not web_modules_put(edit dst: why, edit pos:, s: key): return -1	17048ce6cffc6e24
+message.lsrk	310	3	1	2	refused	3	if not web_modules_put(edit dst: why, edit pos:, s: key): return -1	17048ce6cffc6e24
 message.lsrk	310	1	not	(removed)	refused	8	if not web_modules_put(edit dst: why, edit pos:, s: key): return -1	525b7b0d72eb06f2
 message.lsrk	310	1	not web_modules_put(edit dst: why, edit pos:, s: key)	false	refused	11	if not web_modules_put(edit dst: why, edit pos:, s: key): return -1	525b7b0d72eb06f2
 message.lsrk	310	1	not web_modules_put(edit dst: why, edit pos:, s: key)	true	refused	7	if not web_modules_put(edit dst: why, edit pos:, s: key): return -1	525b7b0d72eb06f2
-message.lsrk	312	3	0	1	SURVIVED	3	var ty: u64=0	525b7b0d72eb06f2
+message.lsrk	312	3	0	1	SURVIVED	3	var ty: u64=0	17048ce6cffc6e24
 message.lsrk	313	3	0	1	refused	6	"if not web_modules_uint(s: id, plus: true, max: 4294967295, edit n: ty): return web_modules_reason(edit why:, at: 0, s: b""invalid game message type"")"	525b7b0d72eb06f2
 message.lsrk	313	3	4294967295	4294967294	refused	3	"if not web_modules_uint(s: id, plus: true, max: 4294967295, edit n: ty): return web_modules_reason(edit why:, at: 0, s: b""invalid game message type"")"	525b7b0d72eb06f2
 message.lsrk	313	3	4294967295	4294967296	refused	6	"if not web_modules_uint(s: id, plus: true, max: 4294967295, edit n: ty): return web_modules_reason(edit why:, at: 0, s: b""invalid game message type"")"	525b7b0d72eb06f2
@@ -1028,69 +1028,69 @@ message.lsrk	313	1	not web_modules_uint(s: id, plus: true, max: 4294967295, edit
 message.lsrk	313	1	not web_modules_uint(s: id, plus: true, max: 4294967295, edit n: ty)	true	refused	8	"if not web_modules_uint(s: id, plus: true, max: 4294967295, edit n: ty): return web_modules_reason(edit why:, at: 0, s: b""invalid game message type"")"	525b7b0d72eb06f2
 message.lsrk	313	1	true	false	refused	9	"if not web_modules_uint(s: id, plus: true, max: 4294967295, edit n: ty): return web_modules_reason(edit why:, at: 0, s: b""invalid game message type"")"	525b7b0d72eb06f2
 message.lsrk	314	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b""browserCommands.push([gameSend,""): return -1"	525b7b0d72eb06f2
-message.lsrk	314	3	1	0	SURVIVED	3	"if not web_modules_put(edit dst:, edit pos:, s: b""browserCommands.push([gameSend,""): return -1"	525b7b0d72eb06f2
-message.lsrk	314	3	1	2	SURVIVED	4	"if not web_modules_put(edit dst:, edit pos:, s: b""browserCommands.push([gameSend,""): return -1"	525b7b0d72eb06f2
+message.lsrk	314	3	1	0	refused	3	"if not web_modules_put(edit dst:, edit pos:, s: b""browserCommands.push([gameSend,""): return -1"	17048ce6cffc6e24
+message.lsrk	314	3	1	2	refused	4	"if not web_modules_put(edit dst:, edit pos:, s: b""browserCommands.push([gameSend,""): return -1"	17048ce6cffc6e24
 message.lsrk	314	1	not	(removed)	refused	9	"if not web_modules_put(edit dst:, edit pos:, s: b""browserCommands.push([gameSend,""): return -1"	525b7b0d72eb06f2
 message.lsrk	315	2	-	+	refused	2	if not web_modules_put(edit dst:, edit pos:, s: surface): return -1	525b7b0d72eb06f2
-message.lsrk	315	3	1	0	SURVIVED	4	if not web_modules_put(edit dst:, edit pos:, s: surface): return -1	525b7b0d72eb06f2
-message.lsrk	315	3	1	2	SURVIVED	6	if not web_modules_put(edit dst:, edit pos:, s: surface): return -1	525b7b0d72eb06f2
+message.lsrk	315	3	1	0	refused	4	if not web_modules_put(edit dst:, edit pos:, s: surface): return -1	17048ce6cffc6e24
+message.lsrk	315	3	1	2	refused	6	if not web_modules_put(edit dst:, edit pos:, s: surface): return -1	17048ce6cffc6e24
 message.lsrk	315	1	not	(removed)	refused	6	if not web_modules_put(edit dst:, edit pos:, s: surface): return -1	525b7b0d72eb06f2
 message.lsrk	315	1	not web_modules_put(edit dst:, edit pos:, s: surface)	false	refused	11	if not web_modules_put(edit dst:, edit pos:, s: surface): return -1	525b7b0d72eb06f2
 message.lsrk	315	1	not web_modules_put(edit dst:, edit pos:, s: surface)	true	refused	8	if not web_modules_put(edit dst:, edit pos:, s: surface): return -1	525b7b0d72eb06f2
 message.lsrk	316	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b"",[""): return -1"	525b7b0d72eb06f2
-message.lsrk	316	3	1	0	SURVIVED	5	"if not web_modules_put(edit dst:, edit pos:, s: b"",[""): return -1"	525b7b0d72eb06f2
-message.lsrk	316	3	1	2	SURVIVED	8	"if not web_modules_put(edit dst:, edit pos:, s: b"",[""): return -1"	525b7b0d72eb06f2
+message.lsrk	316	3	1	0	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b"",[""): return -1"	17048ce6cffc6e24
+message.lsrk	316	3	1	2	refused	8	"if not web_modules_put(edit dst:, edit pos:, s: b"",[""): return -1"	17048ce6cffc6e24
 message.lsrk	316	1	not	(removed)	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b"",[""): return -1"	525b7b0d72eb06f2
 message.lsrk	317	2	-	+	refused	2	if not web_modules_put(edit dst:, edit pos:, s: topic): return -1	525b7b0d72eb06f2
-message.lsrk	317	3	1	0	SURVIVED	6	if not web_modules_put(edit dst:, edit pos:, s: topic): return -1	525b7b0d72eb06f2
-message.lsrk	317	3	1	2	SURVIVED	4	if not web_modules_put(edit dst:, edit pos:, s: topic): return -1	525b7b0d72eb06f2
+message.lsrk	317	3	1	0	refused	6	if not web_modules_put(edit dst:, edit pos:, s: topic): return -1	17048ce6cffc6e24
+message.lsrk	317	3	1	2	refused	4	if not web_modules_put(edit dst:, edit pos:, s: topic): return -1	17048ce6cffc6e24
 message.lsrk	317	1	not	(removed)	refused	10	if not web_modules_put(edit dst:, edit pos:, s: topic): return -1	525b7b0d72eb06f2
 message.lsrk	317	1	not web_modules_put(edit dst:, edit pos:, s: topic)	false	refused	7	if not web_modules_put(edit dst:, edit pos:, s: topic): return -1	525b7b0d72eb06f2
 message.lsrk	317	1	not web_modules_put(edit dst:, edit pos:, s: topic)	true	refused	29	if not web_modules_put(edit dst:, edit pos:, s: topic): return -1	525b7b0d72eb06f2
 message.lsrk	318	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b"",(v=>""): return -1"	525b7b0d72eb06f2
-message.lsrk	318	3	1	0	SURVIVED	3	"if not web_modules_put(edit dst:, edit pos:, s: b"",(v=>""): return -1"	525b7b0d72eb06f2
-message.lsrk	318	3	1	2	SURVIVED	6	"if not web_modules_put(edit dst:, edit pos:, s: b"",(v=>""): return -1"	525b7b0d72eb06f2
+message.lsrk	318	3	1	0	refused	3	"if not web_modules_put(edit dst:, edit pos:, s: b"",(v=>""): return -1"	17048ce6cffc6e24
+message.lsrk	318	3	1	2	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"",(v=>""): return -1"	17048ce6cffc6e24
 message.lsrk	318	1	not	(removed)	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"",(v=>""): return -1"	525b7b0d72eb06f2
 message.lsrk	319	3	0	1	refused	4	var path: u32=0	525b7b0d72eb06f2
 message.lsrk	320	2	-	+	refused	1	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game message ""): return -1"	525b7b0d72eb06f2
-message.lsrk	320	3	1	0	SURVIVED	5	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game message ""): return -1"	525b7b0d72eb06f2
-message.lsrk	320	3	1	2	SURVIVED	3	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game message ""): return -1"	525b7b0d72eb06f2
+message.lsrk	320	3	1	0	refused	5	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game message ""): return -1"	17048ce6cffc6e24
+message.lsrk	320	3	1	2	refused	3	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game message ""): return -1"	17048ce6cffc6e24
 message.lsrk	320	1	not	(removed)	refused	17	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game message ""): return -1"	525b7b0d72eb06f2
 message.lsrk	320	1	"not web_modules_put(edit dst: why, edit pos: path, s: b""game message "")"	false	refused	8	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game message ""): return -1"	525b7b0d72eb06f2
 message.lsrk	320	1	"not web_modules_put(edit dst: why, edit pos: path, s: b""game message "")"	true	refused	12	"if not web_modules_put(edit dst: why, edit pos: path, s: b""game message ""): return -1"	525b7b0d72eb06f2
 message.lsrk	321	2	-	+	refused	1	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	525b7b0d72eb06f2
-message.lsrk	321	3	1	0	SURVIVED	6	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	525b7b0d72eb06f2
-message.lsrk	321	3	1	2	SURVIVED	7	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	525b7b0d72eb06f2
+message.lsrk	321	3	1	0	refused	6	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	17048ce6cffc6e24
+message.lsrk	321	3	1	2	refused	7	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	17048ce6cffc6e24
 message.lsrk	321	1	not	(removed)	refused	7	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	525b7b0d72eb06f2
 message.lsrk	321	1	not web_modules_put(edit dst: why, edit pos: path, s: name)	false	refused	9	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	525b7b0d72eb06f2
 message.lsrk	321	1	not web_modules_put(edit dst: why, edit pos: path, s: name)	true	refused	16	if not web_modules_put(edit dst: why, edit pos: path, s: name): return -1	525b7b0d72eb06f2
 message.lsrk	322	2	-	+	refused	1	"if not web_modules_put(edit dst: why, edit pos: path, s: b"".""): return -1"	525b7b0d72eb06f2
-message.lsrk	322	3	1	0	SURVIVED	4	"if not web_modules_put(edit dst: why, edit pos: path, s: b"".""): return -1"	525b7b0d72eb06f2
-message.lsrk	322	3	1	2	SURVIVED	6	"if not web_modules_put(edit dst: why, edit pos: path, s: b"".""): return -1"	525b7b0d72eb06f2
+message.lsrk	322	3	1	0	refused	4	"if not web_modules_put(edit dst: why, edit pos: path, s: b"".""): return -1"	17048ce6cffc6e24
+message.lsrk	322	3	1	2	refused	6	"if not web_modules_put(edit dst: why, edit pos: path, s: b"".""): return -1"	17048ce6cffc6e24
 message.lsrk	322	1	not	(removed)	refused	18	"if not web_modules_put(edit dst: why, edit pos: path, s: b"".""): return -1"	525b7b0d72eb06f2
 message.lsrk	322	1	"not web_modules_put(edit dst: why, edit pos: path, s: b""."")"	false	refused	9	"if not web_modules_put(edit dst: why, edit pos: path, s: b"".""): return -1"	525b7b0d72eb06f2
 message.lsrk	322	1	"not web_modules_put(edit dst: why, edit pos: path, s: b""."")"	true	refused	7	"if not web_modules_put(edit dst: why, edit pos: path, s: b"".""): return -1"	525b7b0d72eb06f2
 message.lsrk	323	2	-	+	refused	1	if not web_modules_put(edit dst: why, edit pos: path, s: key): return -1	525b7b0d72eb06f2
-message.lsrk	323	3	1	0	SURVIVED	6	if not web_modules_put(edit dst: why, edit pos: path, s: key): return -1	525b7b0d72eb06f2
-message.lsrk	323	3	1	2	SURVIVED	4	if not web_modules_put(edit dst: why, edit pos: path, s: key): return -1	525b7b0d72eb06f2
+message.lsrk	323	3	1	0	refused	6	if not web_modules_put(edit dst: why, edit pos: path, s: key): return -1	17048ce6cffc6e24
+message.lsrk	323	3	1	2	refused	4	if not web_modules_put(edit dst: why, edit pos: path, s: key): return -1	17048ce6cffc6e24
 message.lsrk	323	1	not	(removed)	refused	7	if not web_modules_put(edit dst: why, edit pos: path, s: key): return -1	525b7b0d72eb06f2
 message.lsrk	323	1	not web_modules_put(edit dst: why, edit pos: path, s: key)	false	refused	6	if not web_modules_put(edit dst: why, edit pos: path, s: key): return -1	525b7b0d72eb06f2
 message.lsrk	323	1	not web_modules_put(edit dst: why, edit pos: path, s: key)	true	refused	6	if not web_modules_put(edit dst: why, edit pos: path, s: key): return -1	525b7b0d72eb06f2
 message.lsrk	324	2	-	+	refused	1	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	525b7b0d72eb06f2
-message.lsrk	324	3	1	0	SURVIVED	3	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	525b7b0d72eb06f2
-message.lsrk	324	3	1	2	SURVIVED	3	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	525b7b0d72eb06f2
+message.lsrk	324	3	1	0	refused	3	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	17048ce6cffc6e24
+message.lsrk	324	3	1	2	refused	3	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	17048ce6cffc6e24
 message.lsrk	324	1	not	(removed)	refused	8	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	525b7b0d72eb06f2
 message.lsrk	324	1	"not web_modules_put(edit dst: why, edit pos: path, s: b"": "")"	false	refused	36	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	525b7b0d72eb06f2
 message.lsrk	324	1	"not web_modules_put(edit dst: why, edit pos: path, s: b"": "")"	true	refused	8	"if not web_modules_put(edit dst: why, edit pos: path, s: b"": ""): return -1"	525b7b0d72eb06f2
 message.lsrk	326	2	-	+	refused	7	if n<= -10: return n-as_i64(path)	525b7b0d72eb06f2
-message.lsrk	326	3	10	11	SURVIVED	3	if n<= -10: return n-as_i64(path)	525b7b0d72eb06f2
-message.lsrk	326	3	10	9	SURVIVED	6	if n<= -10: return n-as_i64(path)	525b7b0d72eb06f2
-message.lsrk	326	1	<=	<	SURVIVED	7	if n<= -10: return n-as_i64(path)	525b7b0d72eb06f2
+message.lsrk	326	3	10	11	SURVIVED	3	if n<= -10: return n-as_i64(path)	17048ce6cffc6e24
+message.lsrk	326	3	10	9	SURVIVED	6	if n<= -10: return n-as_i64(path)	17048ce6cffc6e24
+message.lsrk	326	1	<=	<	SURVIVED	7	if n<= -10: return n-as_i64(path)	17048ce6cffc6e24
 message.lsrk	326	1	n<= -10	false	refused	7	if n<= -10: return n-as_i64(path)	525b7b0d72eb06f2
 message.lsrk	326	1	n<= -10	true	refused	9	if n<= -10: return n-as_i64(path)	525b7b0d72eb06f2
-message.lsrk	327	3	0	1	SURVIVED	6	if n<0: return n	525b7b0d72eb06f2
-message.lsrk	327	1	<	<=	SURVIVED	6	if n<0: return n	525b7b0d72eb06f2
-message.lsrk	327	1	n<0	false	SURVIVED	9	if n<0: return n	525b7b0d72eb06f2
+message.lsrk	327	3	0	1	SURVIVED	6	if n<0: return n	17048ce6cffc6e24
+message.lsrk	327	1	<	<=	SURVIVED	6	if n<0: return n	17048ce6cffc6e24
+message.lsrk	327	1	n<0	false	refused	9	if n<0: return n	17048ce6cffc6e24
 message.lsrk	327	1	n<0	true	refused	9	if n<0: return n	525b7b0d72eb06f2
 message.lsrk	329	3	0	1	refused	6	"if argc>5: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage accepts at most one request ID"")"	525b7b0d72eb06f2
 message.lsrk	329	3	5	4	refused	5	"if argc>5: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage accepts at most one request ID"")"	525b7b0d72eb06f2
@@ -1099,20 +1099,20 @@ message.lsrk	329	1	>	>=	refused	19	"if argc>5: return web_modules_reason(edit wh
 message.lsrk	329	1	argc>5	false	refused	11	"if argc>5: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage accepts at most one request ID"")"	525b7b0d72eb06f2
 message.lsrk	329	1	argc>5	true	refused	16	"if argc>5: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage accepts at most one request ID"")"	525b7b0d72eb06f2
 message.lsrk	330	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	525b7b0d72eb06f2
-message.lsrk	330	3	1	0	SURVIVED	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	525b7b0d72eb06f2
-message.lsrk	330	3	1	2	SURVIVED	4	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	525b7b0d72eb06f2
+message.lsrk	330	3	1	0	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	17048ce6cffc6e24
+message.lsrk	330	3	1	2	refused	4	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	17048ce6cffc6e24
 message.lsrk	330	1	not	(removed)	refused	8	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	525b7b0d72eb06f2
 message.lsrk	330	1	"not web_modules_put(edit dst:, edit pos:, s: b"")("")"	false	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	525b7b0d72eb06f2
 message.lsrk	330	1	"not web_modules_put(edit dst:, edit pos:, s: b"")("")"	true	refused	8	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"	525b7b0d72eb06f2
 message.lsrk	331	2	-	+	refused	1	if not web_modules_put(edit dst:, edit pos:, s: value): return -1	525b7b0d72eb06f2
-message.lsrk	331	3	1	0	SURVIVED	5	if not web_modules_put(edit dst:, edit pos:, s: value): return -1	525b7b0d72eb06f2
-message.lsrk	331	3	1	2	SURVIVED	3	if not web_modules_put(edit dst:, edit pos:, s: value): return -1	525b7b0d72eb06f2
+message.lsrk	331	3	1	0	refused	5	if not web_modules_put(edit dst:, edit pos:, s: value): return -1	17048ce6cffc6e24
+message.lsrk	331	3	1	2	refused	3	if not web_modules_put(edit dst:, edit pos:, s: value): return -1	17048ce6cffc6e24
 message.lsrk	331	1	not	(removed)	refused	7	if not web_modules_put(edit dst:, edit pos:, s: value): return -1	525b7b0d72eb06f2
 message.lsrk	331	1	not web_modules_put(edit dst:, edit pos:, s: value)	false	refused	5	if not web_modules_put(edit dst:, edit pos:, s: value): return -1	525b7b0d72eb06f2
 message.lsrk	331	1	not web_modules_put(edit dst:, edit pos:, s: value)	true	refused	11	if not web_modules_put(edit dst:, edit pos:, s: value): return -1	525b7b0d72eb06f2
 message.lsrk	332	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
-message.lsrk	332	3	1	0	SURVIVED	4	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
-message.lsrk	332	3	1	2	SURVIVED	7	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
+message.lsrk	332	3	1	0	refused	4	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	17048ce6cffc6e24
+message.lsrk	332	3	1	2	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	17048ce6cffc6e24
 message.lsrk	332	1	not	(removed)	refused	9	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"	525b7b0d72eb06f2
 message.lsrk	333	3	5	4	refused	5	if argc==5:	525b7b0d72eb06f2
 message.lsrk	333	3	5	6	refused	3	if argc==5:	525b7b0d72eb06f2
@@ -1120,18 +1120,18 @@ message.lsrk	333	1	==	!=	refused	13	if argc==5:	525b7b0d72eb06f2
 message.lsrk	333	1	argc==5	false	refused	20	if argc==5:	525b7b0d72eb06f2
 message.lsrk	333	1	argc==5	true	refused	12	if argc==5:	525b7b0d72eb06f2
 message.lsrk	334	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	525b7b0d72eb06f2
-message.lsrk	334	3	1	0	SURVIVED	6	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	525b7b0d72eb06f2
-message.lsrk	334	3	1	2	SURVIVED	6	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	525b7b0d72eb06f2
+message.lsrk	334	3	1	0	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	17048ce6cffc6e24
+message.lsrk	334	3	1	2	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	17048ce6cffc6e24
 message.lsrk	334	1	not	(removed)	refused	12	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	525b7b0d72eb06f2
 message.lsrk	334	1	"not web_modules_put(edit dst:, edit pos:, s: b"","")"	false	refused	11	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	525b7b0d72eb06f2
 message.lsrk	334	1	"not web_modules_put(edit dst:, edit pos:, s: b"","")"	true	refused	10	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"	525b7b0d72eb06f2
 message.lsrk	335	2	-	+	refused	1	if not web_modules_put(edit dst:, edit pos:, s: request): return -1	525b7b0d72eb06f2
-message.lsrk	335	3	1	0	SURVIVED	6	if not web_modules_put(edit dst:, edit pos:, s: request): return -1	525b7b0d72eb06f2
-message.lsrk	335	3	1	2	SURVIVED	3	if not web_modules_put(edit dst:, edit pos:, s: request): return -1	525b7b0d72eb06f2
+message.lsrk	335	3	1	0	refused	6	if not web_modules_put(edit dst:, edit pos:, s: request): return -1	17048ce6cffc6e24
+message.lsrk	335	3	1	2	refused	3	if not web_modules_put(edit dst:, edit pos:, s: request): return -1	17048ce6cffc6e24
 message.lsrk	335	1	not	(removed)	refused	15	if not web_modules_put(edit dst:, edit pos:, s: request): return -1	525b7b0d72eb06f2
 message.lsrk	335	1	not web_modules_put(edit dst:, edit pos:, s: request)	false	refused	6	if not web_modules_put(edit dst:, edit pos:, s: request): return -1	525b7b0d72eb06f2
 message.lsrk	335	1	not web_modules_put(edit dst:, edit pos:, s: request)	true	refused	9	if not web_modules_put(edit dst:, edit pos:, s: request): return -1	525b7b0d72eb06f2
 message.lsrk	336	2	-	+	refused	1	"if not web_modules_put(edit dst:, edit pos:, s: b""]]);""): return -1"	525b7b0d72eb06f2
-message.lsrk	336	3	1	0	SURVIVED	4	"if not web_modules_put(edit dst:, edit pos:, s: b""]]);""): return -1"	525b7b0d72eb06f2
-message.lsrk	336	3	1	2	SURVIVED	5	"if not web_modules_put(edit dst:, edit pos:, s: b""]]);""): return -1"	525b7b0d72eb06f2
+message.lsrk	336	3	1	0	refused	4	"if not web_modules_put(edit dst:, edit pos:, s: b""]]);""): return -1"	17048ce6cffc6e24
+message.lsrk	336	3	1	2	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b""]]);""): return -1"	17048ce6cffc6e24
 message.lsrk	336	1	not	(removed)	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b""]]);""): return -1"	525b7b0d72eb06f2

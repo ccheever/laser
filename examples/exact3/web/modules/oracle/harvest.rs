@@ -49,6 +49,67 @@ mod list_maximum {
     include!("limit.rs");
 }
 include!("select.rs");
+// The unchanged frame_origin body over a node that carries only the
+// literal, binding and handler facts it reads.
+mod admit {
+    use super::url_origin;
+    use std::collections::BTreeSet;
+    pub struct Plan<'a> {
+        pub partition: bool,
+        pub kind: u8,
+        pub src: &'a str,
+        pub sandbox: Option<&'a str>,
+    }
+    pub struct NodesRow {
+        pub handlers: Vec<u8>,
+    }
+    enum PropId {
+        Partition,
+        Src,
+        Sandbox,
+    }
+    enum EventKind {
+        Load,
+        Message,
+        Other,
+    }
+    struct Handler {
+        event: EventKind,
+    }
+    impl Plan<'_> {
+        fn handler(&self, id: &u8) -> Handler {
+            Handler {
+                event: match id {
+                    0 => EventKind::Load,
+                    1 => EventKind::Message,
+                    _ => EventKind::Other,
+                },
+            }
+        }
+    }
+    mod props {
+        use super::{Plan, PropId};
+        pub fn binding(plan: &Plan, _: usize, prop: PropId) -> Option<()> {
+            match prop {
+                PropId::Partition => plan.partition,
+                PropId::Src => plan.kind != 0,
+                _ => false,
+            }
+            .then_some(())
+        }
+    }
+    fn value<'a>(plan: &'a Plan, _: &NodesRow, prop: PropId) -> Option<&'a str> {
+        match prop {
+            PropId::Src => (plan.kind == 2).then_some(plan.src),
+            PropId::Sandbox => plan.sandbox,
+            _ => None,
+        }
+    }
+    include!("original_frame.rs");
+    pub fn answer(p: &Plan, n: &NodesRow, declared: Option<&BTreeSet<String>>, standalone: bool) -> Result<Option<String>, &'static str> {
+        frame_origin(p, 0, n, declared, standalone)
+    }
+}
 
 fn program(doc: &Value) -> Plan {
     let bundles = doc
@@ -342,6 +403,34 @@ fn main() {
         outer.insert("\"],".into(), Value::Object(decoy));
         outer.insert(surface.into(), Value::Object(inner));
         send(args, Value::Object(outer));
+    }
+    // Shapes of the wrong JSON type, siblings after the end of the looked-up
+    // object or array, and lists of lists that do not collapse.
+    for (id, shape) in [
+        ("2", json!(["str", 3])),
+        ("4", json!(["option", "U8"])),
+        ("5", json!({"array":["U8"],"x":"U8"})),
+        ("13", json!({"seq":{"seq":"U64"}})),
+        ("13", json!({"seq":{"seq":"U8"}})),
+        ("14", json!({"record":[["a","U8"]],"z":["x","U8"]})),
+        ("16", json!({"record":[{"items":1},["items","Unit"]]})),
+        ("16", json!({"record":[{"items":1},["items",{"seq":"U8"}],["unit",null]]})),
+    ] {
+        send(data(id), json!({"w":{"go":shape}}));
+    }
+    for (topic, doc) in [
+        ("z", json!({"w":{},"z":{"go":"U8"}})),
+        ("z", json!({"w":{"go":"U8"},"z":{"go":"U8"}})),
+        ("go", json!({"v":{"x":"U8"},"w":{},"z":{"go":"U8"}})),
+    ] {
+        let mut args = data("0");
+        args[1] = serde_json::to_string(topic).unwrap();
+        send(args, doc);
+    }
+    for surface in [" \"w\"", "\"w\" ", "\"\"", "\t\"w\""] {
+        let mut args = data("0");
+        args[0] = surface.into();
+        send(args, json!({"w":{"go":"U8"},"":{"go":"Bool"}}));
     }
     // Lookups must stop at the end of their own object or array.
     for doc in [
@@ -658,10 +747,92 @@ fn main() {
         "https://\u{5d0}1.test",
         "https://1\u{5d0}.test",
         "https://\u{5d0}\u{661}\u{6f1}.test",
+        // Boundaries an exhaustive kmutate sweep of preview.lsrk reached.
+        " https://a",
+        "https://a ",
+        "\u{1}https://a\u{1f}",
+        "\u{0}http://localhost\u{0}",
+        "!https://a",
+        "https://a!",
+        "https://_9",
+        "https://a._9",
+        "http://127.0.0.10",
+        "http://127.0.0.9",
+        "https://10.0.0.0",
+        "https:u@a",
+        "https:\\u@a",
+        "https:/\\u@a",
+        "https:///u@a",
+        "https:////u@a",
+        "https:",
+        "https://a/x@b",
+        "https://.a",
+        "https://a{",
+        "https://a`b",
+        "https://a\u{7f}",
+        "https://lo\tcal\u{8}host",
+        "https://lo\ncal\u{8}host",
+        "http://local\rhost",
+        "http://local\thost",
+        "http://local\nhost",
+        "http://local\u{b}host",
+        "http://local\u{c}host",
+        "http://local\u{e}host",
+        "http://localhost\t",
+        " \thttp://localhost\n ",
+        "https://a\u{8}\n",
+        "https://u\t@a",
+        "https://\t@a",
+        "https://:\n@a",
     ] {
         println!(
             "{}",
             json!({"op":"origin","source":source,"answer":url_origin(source)})
+        );
+    }
+    // frame_origin over every sandbox token class, handler list, source tag
+    // and declaration, with the three refusals that precede them.
+    let sandboxes = [
+        None,
+        Some(""),
+        Some("allow-scripts"),
+        Some("allow-forms"),
+        Some("allow-same-origin"),
+        Some("allow-scripts allow-same-origin"),
+        Some("allow-forms allow-same-origin"),
+        Some("allow-scripts\u{c}allow-forms\rallow-same-origin"),
+        Some(" allow-scripts\tallow-same-origin\n"),
+        Some("allow-popups"),
+        Some("allow-scripts\u{b}allow-same-origin"),
+    ];
+    let handlers: [&[u8]; 6] = [&[], &[0], &[1], &[2], &[0, 1], &[1, 2]];
+    let sources = ["https://a", "https://b", "http://localhost", "http://x", "https://u@a"];
+    let declared = BTreeSet::from(["https://a".to_owned(), "http://localhost".to_owned()]);
+    let mut cases = vec![(false, false, 2u8, 0usize, Some("allow-scripts"), 0usize, true)];
+    cases.push((true, true, 2, 0, Some(""), 0, true));
+    cases.push((true, true, 0, 0, None, 3, false));
+    for kind in 0..3u8 {
+        for (s, sandbox) in sandboxes.iter().enumerate() {
+            for h in 0..handlers.len() {
+                for d in [false, true] {
+                    let src = if kind == 2 { (s + h + d as usize) % sources.len() } else { 0 };
+                    cases.push((true, false, kind, src, *sandbox, h, d));
+                }
+            }
+        }
+    }
+    for (standalone, partition, kind, src, sandbox, h, d) in cases {
+        let p = admit::Plan { partition, kind, src: sources[src], sandbox };
+        let n = admit::NodesRow { handlers: handlers[h].to_vec() };
+        let answer = match admit::answer(&p, &n, d.then_some(&declared), standalone) {
+            Ok(None) => json!(0),
+            Ok(Some(origin)) => json!(origin),
+            Err(e) => json!(e),
+        };
+        println!(
+            "{}",
+            json!({"op":"admit","standalone":standalone,"partition":partition,"kind":kind,"src":sources[src],
+                   "sandbox":sandbox,"handlers":handlers[h],"declared":d,"answer":answer})
         );
     }
 }

@@ -592,3 +592,103 @@ pub fn test_web_modules_preview_limits() -> bool:
 	ends[0]=data.len
 	if web_preview_document_head(data:, ends: ends.as_slice(), literals: 1, bound: 0, live: 1, edit order: order.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
 	return web_preview_document_head(data:, ends: ends.as_slice(), literals: 1, bound: 0, live: 1, edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())>0
+
+// The send contract on inputs the adapter never builds: text that is not
+// UTF-8, inconsistent tables and a non-compact delivery table. Each refusal
+// has its own code, and every other argument stays valid.
+fn web_modules_private_send(surface, topic, value, id, request, doc: Slice[u8], types, fields: Slice[u32], names: Slice[u8], ends: Slice[u32], room: u32, edit why, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var scratch: FixedArray[u8, 64]=fixed_new()
+	return web_world_send(argc: 5, surface:, topic:, value:, id:, request:, doc:, types:, fields:, names:, ends:, edit scratch: scratch.as_mut_slice(), edit why:, edit dst: dst.take_mut(room))
+
+pub fn test_web_modules_message_contract_refusals() -> bool:
+	facets fuel
+	var types: FixedArray[u32, 5]=fixed_new()
+	var none: FixedArray[u32, 1]=fixed_new()
+	var why: FixedArray[u8, 256]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let doc=b"{\"g\":{\"t\":\"U8\"}}"
+	let t=types.as_slice()
+	let f=none.as_slice().take(0)
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!=55: return false
+	if web_modules_private_send(surface: b"\"\xff\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"\xff\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"\xff", id: b"0", request: b"1", doc:, types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"\xff", request: b"1", doc:, types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"\xff", doc:, types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	// A names table with bytes that are not UTF-8, ends that go backwards,
+	// or ends short of the names.
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=1
+	var fields: FixedArray[u32, 2]=fixed_new()
+	let one=fields.as_slice().take(1)
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: one, names: b"\xff", ends: ends.as_slice().take(1), room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: one, names: b"ab", ends: ends.as_slice().take(1), room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	ends[0]=2
+	ends[1]=1
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: fields.as_slice(), names: b"ab", ends: ends.as_slice(), room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	// Each malformed table alone: a partial type row, fields without names,
+	// a document that is not JSON, and JSON with whitespace between tokens.
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t.take(4), fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: t, fields: one, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"t\":\"U8\"}", types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\": {\"t\":\"U8\"}}", types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"t\":\"U8\"}}\n", types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"t\":\t\"U8\"}}", types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"t\":\r\"U8\"}}", types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	// Space and escaped quotes inside a string are text, not layout.
+	return web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"a\\\" b\":\"Bool\",\"t\":\"U8\"}}", types: t, fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())==55
+
+// Option elements outside the table, and a nested option past the first
+// fifth of the table rows.
+pub fn test_web_modules_message_option_rows() -> bool:
+	facets fuel
+	var types: FixedArray[u32, 20]=fixed_new()
+	types[0]=4
+	types[1]=4
+	var none: FixedArray[u32, 1]=fixed_new()
+	let f=none.as_slice().take(0)
+	var why: FixedArray[u8, 256]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let doc=b"{\"g\":{\"t\":{\"option\":\"U8\"}}}"
+	let unknown=b"game message g.t: unknown Contract payload type"
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: types.as_slice(), fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -10-as_i64(unknown.len): return false
+	if not why.as_slice().eq_at(0,unknown): return false
+	// Two rows: option of row 1, itself an option.
+	types[1]=1
+	types[5]=4
+	let nested=b"game message g.t: nested options need a tagged representation"
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: types.as_slice().take(10), fields: f, names: b"", ends: f, room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -10-as_i64(nested.len): return false
+	return why.as_slice().eq_at(0,nested)
+
+// A record with no fields may start at the end of the field table. A range
+// past the end is a malformed table.
+pub fn test_web_modules_message_field_rows() -> bool:
+	facets fuel
+	var types: FixedArray[u32, 5]=fixed_new()
+	types[0]=6
+	types[2]=1
+	var fields: FixedArray[u32, 1]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=1
+	var why: FixedArray[u8, 256]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let doc=b"{\"g\":{\"t\":{\"record\":[]}}}"
+	let answer=b"browserCommands.push([gameSend,\"g\",[\"t\",(v=>(r=>({}))(v))(x),1]]);"
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc:, types: types.as_slice(), fields: fields.as_slice(), names: b"x", ends: ends.as_slice(), room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_i64(answer.len): return false
+	if not dst.as_slice().eq_at(0,answer): return false
+	types[3]=1
+	return web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"t\":{\"record\":[[\"x\",\"U8\"]]}}}", types: types.as_slice(), fields: fields.as_slice(), names: b"x", ends: ends.as_slice(), room: 256, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())== -3
+
+// A mismatch needs no room in dst beyond the text written before it.
+pub fn test_web_modules_message_mismatch_room() -> bool:
+	facets fuel
+	var types: FixedArray[u32, 5]=fixed_new()
+	var none: FixedArray[u32, 1]=fixed_new()
+	let f=none.as_slice().take(0)
+	var why: FixedArray[u8, 256]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let prefix=b"browserCommands.push([gameSend,\"g\",[\"t\",(v=>"
+	let reason=b"game message g.t: Contract Number does not match game shape \"Bool\""
+	if web_modules_private_send(surface: b"\"g\"", topic: b"\"t\"", value: b"x", id: b"0", request: b"1", doc: b"{\"g\":{\"t\":\"Bool\"}}", types: types.as_slice(), fields: f, names: b"", ends: f, room: prefix.len, edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())!= -10-as_i64(reason.len): return false
+	return why.as_slice().eq_at(0,reason)
