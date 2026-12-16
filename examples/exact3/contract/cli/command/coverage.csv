@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/build.rs,637,build,partial,1,options.lsrk build.lsrk advice.lsrk,"K owns argument parsing, sequencing, refusal and warning order. Report rendering and publication wiring remain in Rust."
-contract/cli/src/build/ts.rs,197,src,partial,1,ts.lsrk ts_io.lsrk ts_reply.lsrk ts_request.lsrk,"K owns requests, reply bytes, driver path, IBC and sidecar selection. Typed diagnostics now cover malformed result variants. Invocation wiring remains."
-contract/cli/src/main.rs,951,src,partial,1,dispatch.lsrk main.lsrk report.lsrk messages.lsrk output.lsrk,"K selects commands, parses arguments and sequences command, property and output requests. K renders messages and graph documents. Full adapter wiring remains."
+contract/cli/src/build.rs,637,build,partial,1,options.lsrk build.lsrk advice.lsrk publication.lsrk messages.lsrk summary.lsrk,"K orders diagnostics, renders summaries and selects publication loans. The session, source map and publisher remain separate providers."
+contract/cli/src/build/ts.rs,197,src,partial,1,ts.lsrk ts_io.lsrk ts_reply.lsrk ts_request.lsrk messages.lsrk publication.lsrk,"K encodes driver input, decodes typed results, selects process failures and sequences sidecars. Host owns process I/O."
+contract/cli/src/main.rs,951,src,partial,1,dispatch.lsrk main.lsrk report.lsrk messages.lsrk output.lsrk preview.lsrk summary.lsrk,"K dispatches and sequences command effects, output streams, previews, source graphs, usage and diagnostics. Actual provider joins await the crate adapter."
 contract/cli/src/verify.rs,119,src,complete,1,verify.lsrk ts_io.lsrk,"K requests canonicalization, SDK metadata and the child job. The host supplies filesystem and process results."
 contract/cli/tests/it/ahead.rs,195,test,untouched,0,,command
 contract/cli/tests/it/build_refusals.rs,219,test,untouched,0,,command

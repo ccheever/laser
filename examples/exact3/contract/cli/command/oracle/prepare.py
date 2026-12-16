@@ -6,7 +6,7 @@ import sys
 import group_runner as g
 import verify_vectors,options_vectors,dispatch_vectors,ts_vectors,flow_vectors
 
-modules=('verify','options','dispatch','ts','ts_reply','ts_request','ts_io','build','advice','main','messages','output','report')
+modules=('verify','options','dispatch','ts','ts_reply','ts_request','ts_io','build','advice','main','messages','output','report','summary','publication','preview')
 w=g.work
 
 def copy_sources():
@@ -70,6 +70,12 @@ def generate():
     output_vectors.generate(g)
     import report_vectors
     report_vectors.generate(g)
+    import summary_vectors
+    summary_vectors.generate(g)
+    import publication_vectors
+    publication_vectors.generate(g)
+    import preview_vectors
+    preview_vectors.generate(g)
     for src,dest in [('requests','ts_request'),('io','ts_io'),('flow','build')]:
         shutil.copyfile(w/(src+'_test.lsrk'),w/(dest+'_test.lsrk'))
     shutil.copyfile(w/'ts_test.lsrk',w/'ts_reply_test.lsrk')

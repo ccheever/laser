@@ -1311,3 +1311,20 @@ own predicates and the source indices of module and fetch rows. The
 host retains canonicalization and process I/O. There is no native
 TypeScript tool pack in this environment. The gated test still reports
 its skip, and a separate probe captures the writes that follow it.
+
+Command rendering uses byte ranges into a retained result, an output
+loan and pairs of stream and end offset. Source graphs go through the
+base JSON writer. Driver type errors and lists of widget names use the
+layout producer's quoted-string routine. The scheme projection copies
+the lower producer's byte append and warning line functions, dropping
+the unused decimal import. These projections use committed K sources.
+No runtime table is taken from Rust.
+
+The raw driver response requires a typed check even after the generic
+JSON reader has accepted it. The comparison covers missing and extra
+payloads, malformed results, duplicate variants, nested location values,
+integer and floating diagnostics, invalid hex and unsupported bytecode.
+The trace suite checks completion ordering, including wait before
+reporting a write error, and stale session tokens. The browser-free
+preview harness captures stdout and stderr separately around the pinned
+loop. It checks the exit value independently of the human layout.
