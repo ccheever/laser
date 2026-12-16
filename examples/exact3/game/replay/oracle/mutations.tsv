@@ -177,3 +177,7 @@ inspection	if p.why==9:	if p.why==8:
 inspection	if p.why==760 or p.why==761:	if p.why==760 and p.why==761:
 token	if data[i]==43: hi=0	if false: hi=0
 token	at=end+3	at=end+2
+envelope	window.next=part.end	window.next=part.body
+envelope	if part.tag>=1 and part.tag<=13:	if part.tag>=1 and part.tag<13:
+envelope	window.used+=1	window.used+=0
+envelope	if part.code!=0: break	if part.code==0: break
