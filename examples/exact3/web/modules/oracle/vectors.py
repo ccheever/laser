@@ -249,6 +249,26 @@ def cases():
                    f'ids: ids.as_slice().take({len(r["ids"])}), local: {literal("".join(r["local"]))}, allowed: allowed.as_slice().take({len(r["local"])}), edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())')
             yield f'\treturn n=={len(answer.encode())} and dst.as_slice().eq_at(0,{literal(answer)}) and meta[0]=={int(r["clipboard"])} and meta[1]=={int(r["local_runtime"])}\n'
             continue
+        if op=='exports':
+            def table(name,items):
+                yield from array(name,[len(''.join(items[:j+1]).encode()) for j in range(len(items))])
+            yield from table('ends',r['exports'])
+            yield from table('req',r['required'])
+            yield (f'\treturn web_modules_local_exports(outputs: {r["outputs"]}, roster: {int(r["views"])}, exports: {literal("".join(r["exports"]))}, ends: ends.as_slice().take({len(r["exports"])}), '
+                   f'required: {literal("".join(r["required"]))}, req: req.as_slice().take({len(r["required"])}), imports: {r["imports"]})== {answer}\n')
+            continue
+        if op=='bundle':
+            body=r['bytes'].encode()
+            yield f'\tvar asset: FixedArray[u8, {len(body)}]=fixed_new()\n\tvar written: FixedArray[u32, 1]=fixed_new()'
+            yield f'\tvar dst: FixedArray[u8, {len(answer.encode())}]=fixed_new()'
+            yield f'\tif web_modules_local_bundle(slug: {literal(r["slug"])}, code: {literal(r["code"])}, api: {literal(r["api"])}, edit asset: asset.as_mut_slice().take_mut({len(body)-1}), edit written: written.as_mut_slice(), edit dst: dst.as_mut_slice())!= -1: return false'
+            yield f'\tlet n=web_modules_local_bundle(slug: {literal(r["slug"])}, code: {literal(r["code"])}, api: {literal(r["api"])}, edit asset: asset.as_mut_slice(), edit written: written.as_mut_slice(), edit dst: dst.as_mut_slice())'
+            yield f'\treturn n=={len(answer.encode())} and dst.as_slice().eq_at(0,{literal(answer)}) and written[0]=={len(body)} and asset.as_slice().eq_at(0,{literal(body)})\n'
+            continue
+        if op=='row':
+            call=f'web_modules_local_resource_row(initial: {literal(r["initial"])}, gate: {literal(r["gate"])}, call: {literal(r["call"])}, decode: {literal(r["decode"])}, name: {literal(r["name"])}, '
+        if op=='handler':
+            call=f'web_modules_local_handler(present: {int(r["present"])}, press: {literal(r["press"])}, name: {literal(r["name"])}, schema: {literal(r["schema"])}, '
         if op=='managed':
             yield f'\treturn web_preview_managed(webview: {r["webview"]}, handlers: {r["handlers"]}, literal: {int(r["literal"])}, sandbox: {literal(r["sandbox"])})=={str(answer).lower()}\n'
             continue

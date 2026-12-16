@@ -887,3 +887,29 @@ pub fn test_web_modules_admit_text_and_head() -> bool:
 // index.mjs before index.js, from the two file probes the host makes.
 pub fn test_web_modules_entry_choice() -> bool:
 	return web_modules_entry(mjs: 1, js: 1)==1 and web_modules_entry(mjs: 1, js: 0)==1 and web_modules_entry(mjs: 0, js: 1)==2 and web_modules_entry(mjs: 0, js: 0)==0
+
+// Local provider refusals: text that is not UTF-8 in each input, a missing
+// written slot, and a row without a provider call.
+pub fn test_web_modules_local_refusals() -> bool:
+	facets fuel
+	var asset: FixedArray[u8, 64]=fixed_new()
+	var written: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if web_modules_local_bundle(slug: b"\xff", code: b"", api: b"{}", edit asset: asset.as_mut_slice(), edit written: written.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_bundle(slug: b"a", code: b"\xff", api: b"{}", edit asset: asset.as_mut_slice(), edit written: written.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_bundle(slug: b"a", code: b"", api: b"\xff", edit asset: asset.as_mut_slice(), edit written: written.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_bundle(slug: b"a", code: b"", api: b"{}", edit asset: asset.as_mut_slice(), edit written: written.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
+	if web_modules_local_bundle(slug: b"a", code: b"", api: b"{}", edit asset: asset.as_mut_slice(), edit written: written.as_mut_slice(), edit dst: dst.as_mut_slice())!=86: return false
+	if web_modules_local_resource_row(initial: b"\xff", gate: b"", call: b"c", decode: b"", name: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_resource_row(initial: b"", gate: b"\xff", call: b"c", decode: b"", name: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_resource_row(initial: b"", gate: b"", call: b"\xff", decode: b"", name: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_resource_row(initial: b"", gate: b"", call: b"c", decode: b"\xff", name: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_resource_row(initial: b"", gate: b"", call: b"c", decode: b"", name: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_resource_row(initial: b"", gate: b"", call: b"", decode: b"", name: b"", edit dst: dst.as_mut_slice())!= -5: return false
+	if web_modules_local_handler(present: 1, press: b"\xff", name: b"", schema: b"[]", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_handler(present: 1, press: b"", name: b"\xff", schema: b"[]", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_modules_local_handler(present: 1, press: b"", name: b"", schema: b"\xff", edit dst: dst.as_mut_slice())!= -2: return false
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=1
+	if web_modules_local_exports(outputs: 1, roster: 0, exports: b"\xff", ends: ends.as_slice(), required: b"", req: ends.as_slice().take(0), imports: 0)!= -2: return false
+	return web_modules_local_exports(outputs: 1, roster: 0, exports: b"a", ends: ends.as_slice(), required: b"\xff", req: ends.as_slice(), imports: 0)== -2

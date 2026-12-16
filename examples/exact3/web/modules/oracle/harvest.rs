@@ -723,6 +723,95 @@ fn main() {
             json!({"op":"grants","lines":lines,"ids":ids,"local":local,"clipboard":clipboard,"local_runtime":local_runtime,"answer":grants})
         );
     }
+    // local.rs:68-114, the provider metadata checks in the reference's order.
+    // Codes are the adapter's (adapter/exports.rs): -5 outputs, -9-i missing
+    // required export i, -6 roster, -7 imports, -8 reserved __exact.
+    let export_sets: [&[&str]; 8] = [&[], &["implementation"], &["a", "b"], &["a"], &["b"],
+        &["roster", "a", "b"], &["__exact", "implementation"], &["implementation", "roster"]];
+    let mut cases = vec![(0u32, &["implementation"][..], &["a"][..], false, 0u32), (2, &["implementation"][..], &[][..], false, 0)];
+    for exports in export_sets {
+        for required in [&[][..], &["a", "b"][..]] {
+            for views in [false, true] {
+                for imports in [0, 1] {
+                    cases.push((1, exports, required, views, imports));
+                }
+            }
+        }
+    }
+    for (outputs, exports, required, views, imports) in cases {
+        let has = |name: &str| exports.iter().any(|v| *v == name);
+        let answer = (|| {
+            if outputs != 1 {
+                return -5i64;
+            }
+            if !has("implementation") {
+                for (i, name) in required.iter().enumerate() {
+                    if !has(name) {
+                        return -9 - i as i64;
+                    }
+                }
+            }
+            if views && !has("roster") {
+                return -6;
+            }
+            if imports != 0 {
+                return -7;
+            }
+            if has("__exact") {
+                return -8;
+            }
+            0
+        })();
+        println!(
+            "{}",
+            json!({"op":"exports","outputs":outputs,"exports":exports,"required":required,"views":views,"imports":imports,"answer":answer})
+        );
+    }
+    // local.rs:145-147, the published provider and its digest address.
+    for (slug, code, api) in [("one", "export default 1", "{}"), ("x-y", "", "{\"ops\":{}}"),
+                              ("z", "const s='\u{2028}</script>';", "{\"grants\":[\"a\"]}")] {
+        use sha2::{Digest, Sha256};
+        let bytes = format!("{code}\nexport const __exact = {api};\n");
+        let digest = Sha256::digest(bytes.as_bytes());
+        let name = format!("exact-pkg/local/{slug}/{digest:x}.mjs");
+        println!(
+            "{}",
+            json!({"op":"bundle","slug":slug,"code":code,"api":api,"bytes":bytes,"answer":name})
+        );
+    }
+    // local.rs:174-177, a module resource row.
+    for (initial, gate, call, decode, name) in [
+        ("null", "()=>true", "\"m\",\"op\",[]", "v", "local/one.read"),
+        ("{a:1}", "g", "c", "(v=>v)(v)", "a</script>\u{2028}\"b"),
+        ("", "", "x", "", ""),
+    ] {
+        let answer = format!(
+            "{{value:{initial},pending:false,failed:false,failure:null,active:null,gate:{gate},request:()=>moduleRequest({call}),decode:v=>{decode},source:{},origin:'module'}}",
+            quote(name)
+        );
+        println!(
+            "{}",
+            json!({"op":"row","initial":initial,"gate":gate,"call":call,"decode":decode,"name":name,"answer":answer})
+        );
+    }
+    // local.rs:225-238, a handler with or without a view event.
+    for (present, press, name, schema) in [
+        (false, "f", "", "[]"),
+        (true, "f", "changed", "[\"string\"]"),
+        (true, "g(1)", "a</script>\"", "[[\"record\",[[\"x\",\"</script>\"]]],null]"),
+        (true, "", "", "[]"),
+    ] {
+        let answer = if present {
+            let escaped = sanitize::escape_inline_script(schema);
+            format!("Object.assign({press},{{moduleEvent:{},moduleArgs:{escaped}}})", quote(name))
+        } else {
+            press.to_string()
+        };
+        println!(
+            "{}",
+            json!({"op":"handler","present":present,"press":press,"name":name,"schema":schema,"answer":answer})
+        );
+    }
     // preview.rs managed over node type, handler count, literal src and sandbox.
     for webview in [0u8, 1] {
         for handlers in [0u32, 2] {
