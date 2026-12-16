@@ -470,3 +470,22 @@ and kind, takes the table once, then calls the provider with handle,
 fragment arena, editable table and retirement buffer. Its u32 result
 is the transferred count. See oracle/storage/inline_cache_tests.lsrk
 for a binding to the block group's K operations.
+
+## Child cursors for layout/grid and layout/flex
+
+For BoxChildren and NodeKey vendor shared.lsrk and tree/children.lsrk.
+Keep the original index and generation together. Start with
+la_box_children_new for an ordinary cursor or la_box_children_measured
+for a measured cursor. After la_box_children_request returns 5 supply
+the node's raw text scan. On 6 resolve the requested ordinal against
+the same job tree. Use la_box_children_step and retry an insufficient
+loan with the same stack. The header is two u32 words and each frame
+uses three. Use la_box_children_restarted for a fresh walk.
+
+## OutOfFlow for layout/flex
+
+Vendor shared.lsrk for LaOutOfFlow and projection.lsrk for
+la_session_store_flow. Keep all 17 u64 words per slot and the nested
+presence bits. Use the same graph, observation and tree dependencies
+as the projection service in PLAN.md. Both flex requests already have
+vendored copies. Their additional waiting line count is zero.
