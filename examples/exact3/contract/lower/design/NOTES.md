@@ -23,7 +23,7 @@ the compiled child. The checked file must outlive these visits.
 The class owner must supply ternary pairing, side defaults and
 refusals. The SVG and grouped-style checks still need typed values.
 
-On e8e8008207, design imports occurrences, expansion, design and
+The design group imports occurrences, expansion, design and
 theme through imports.txt. Stage shared/design.lsrk as design_state
 to leave the root module name available. The shared occurrence and
 expansion indices now distinguish visits and first owners. For
@@ -120,13 +120,13 @@ still invokes the pinned rows provider for that grouped scan.
 
 ### Combined build
 
-At e8e8008207 the parent groups.assemble() stops in canonical_vendor
-on controls/vendor/color/common.lsrk versus vendor/color/common.lsrk.
-Please reconcile these copies or review the difference in the parent.
-The design group has no local vendor override. Its two private capture
-helpers are now cl_design_snapshot_equal and cl_design_capture_slots.
-The shared cl_design_reuse and cl_design_publish calls must retain
-their original names in the aggregate.
+The parent resolved the earlier vendor mismatch. The standalone
+graph stages scan_ops using the lead's production selector. The
+name cl_design_scan_policy distinguishes that sibling's copy of
+our decision from the root ABI entry. The matching call and import
+are qualified in scratch only. The flattened build keeps the
+published names. The params sibling includes the motion policy and
+reachable base functions, avoiding a second copy of the Forma types.
 
 No layout change requested. The group borrows the declared font, view,
 attribute and expansion generations. Intern structurally equal payloads

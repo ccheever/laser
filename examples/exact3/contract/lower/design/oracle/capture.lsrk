@@ -14,6 +14,9 @@ pub fn test_cl_design_cancel_bind() -> bool:
   var offer: FixedArray[u32,5]=fixed_new()
   var slots: FixedArray[u32,6]=fixed_new()
   var result: FixedArray[u32,3]=fixed_new()
+  var bad_slots: FixedArray[u64,1]=fixed_new()
+  var attr: FixedArray[u32,4]=fixed_new()
+  if cl_theme_retained_inputs(generation: 1,file: 0,stop: false,offer: offer.as_slice(),prior: b"",current: b"",old: attr.as_slice(),live: attr.as_slice(),edit slots: bad_slots.as_mut_slice(),edit capture: slots.as_mut_slice())!=CL_NONE: return false
   result[0]=99
   slots[0]=1
   offer[3]=1
