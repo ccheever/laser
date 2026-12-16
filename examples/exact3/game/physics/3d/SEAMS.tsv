@@ -37,7 +37,7 @@ Derived.retry	storage	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step
 TriMesh3D.incident	storage	game/physics/3d/src/geometry/mesh.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/source_mesh.rs	2067	published
 Drift.flight	storage	game/physics/3d/src/ccd.rs,game/physics/3d/src/ccd/search.rs,game/physics/3d/src/ccd/trajectory.rs	1814	published
 Drift.discovered	storage	game/physics/3d/src/ccd.rs,game/physics/3d/src/step.rs	1803	published
-Physics3D.kernel	callback	game/physics/3d/src/lib.rs,game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/step.rs	1580	open
+Physics3D.kernel	callback	game/physics/3d/src/lib.rs,game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/step.rs	1580	published
 Group	payload	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	open
 Op	payload	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	open
 Shadow.group.scalar	callback	game/physics/3d/src/solver.rs,game/physics/3d/src/solver/lanes/check.rs	1526	open

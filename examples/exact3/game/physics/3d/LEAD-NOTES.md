@@ -1007,3 +1007,19 @@ Use core's Pair constructor before calling `p3_discover`.
 In `src/step.rs` (1,063), call the walk once per delivered pair
 before `p3_rediscover`. Accumulate both return bits for retries.
 A refusal requires rollback. Drain the candidate list at the end.
+
+## Step dispatch
+
+### step
+
+In `src/lib.rs` (288) retain the chosen `P3KernelCall` from
+`shared/kernel.lsrk`. For `src/step.rs` (1,063) enter once
+before taking the workspace. Preserve the rolling choice across
+all retries. Return the capability and call `p3_kernel_leave`
+on both success and failure. Step still owns the actual solve.
+
+### terrain
+
+In `src/mesh_windows.rs` (229), choose kind 1 for either registration.
+When fields is true take the fields capability and clear extra once
+before the first attempt. The separate source path uses kind 2.

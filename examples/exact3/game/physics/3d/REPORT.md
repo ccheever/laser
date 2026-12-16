@@ -831,3 +831,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 11 sites and retained 0.
 Wasm rejected 2 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## Physics3D.kernel publication
+
+`shared/kernel.lsrk` covers Physics3D.kernel (1,580 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 3 sites and retained 0.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

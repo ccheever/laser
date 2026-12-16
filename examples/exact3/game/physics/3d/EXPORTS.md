@@ -422,3 +422,15 @@ and extra lists are independent arenas with full entity keys.
 | `p3_candidate_find(rows, start, pair)` | Return the first match from start, or length if missing. Start can equal length. |
 | `p3_rediscover(edit extra, pair, local, tested, culled)` | Local 0 falls back to tested and culled membership. Local 1 means unchanged, 2 means expanded. Return bit 0 on insertion and bit 1 on expansion even for a duplicate. A refusal yields 4 alone. |
 | `p3_discovery_clear(edit rows)` | Return the previous count and clear the list. |
+
+## Physics3D kernel selection
+
+Import `P3KernelCall` from `shared/kernel.lsrk` and keep one
+per active workspace. Registration selects 0 ordinary or 1 mesh
+windows. Use 2 only at explicit source entry.
+
+| Operation | Contract |
+|---|---|
+| `p3_kernel_create(kind, rolling)` | Require kind 0 through 2. Store the rolling choice independently. |
+| `p3_kernel_enter(edit call, subnormals, cached, current)` | Pass the result of the numerical check and the cached and current resource checks. Ordinary and windows accept either resource check. Sources require current resources. Return 0 on acquisition, 1 for numerical failure, 2 for missing resources, 3 for reentry. |
+| `p3_kernel_leave(edit call, status)` | Require a live invocation, clear the walk and ground loans and return the supplied status unchanged. |
