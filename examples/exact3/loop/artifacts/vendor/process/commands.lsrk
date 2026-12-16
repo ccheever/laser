@@ -1,0 +1,106 @@
+// Arguments are passed as Unix byte strings separated by NUL. The script
+// is already valid UTF-8 and is one argument even when it contains spaces.
+@export_abi
+pub fn lo_process_shell(script: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	// Rust exposes a printable placeholder but retains its spawn error.
+	// Bit 63 requires the host to submit the original rejected argument.
+	if base_find(s: script, needle: b"\x00", start: 0)>=0:
+		let bad=b"sh\x00-c\x00<string-with-nul>"
+		if dst.len>=bad.len:
+			let used=lo_process_put(edit dst:, at: 0, src: bad)
+		return 0x8000000000000000|as_u64(bad.len)
+	let size=as_u64(script.len)+6
+	if size>as_u64(dst.len): return size
+	let start=lo_process_put(edit dst:, at: 0, src: b"sh\x00-c\x00")
+	return as_u64(lo_process_put(edit dst:, at: start, src: script))
+
+@export_abi
+pub fn lo_process_capture_text(args, log: Slice[u8], success, timed: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if success and not timed:
+		if log.len<=dst.len:
+			let end=lo_process_put(edit dst:, at: 0, src: log)
+		return as_u64(log.len)
+	let lead=b"budget-exceeded: "
+	let suffix=b" was stopped with its process group"
+	let trim=lo_process_trim(log)
+	var count=as_u64(args.len)+as_u64(as_u32(trim))+2
+	if timed: count=as_u64(args.len)+as_u64(lead.len)+as_u64(suffix.len)
+	if count>as_u64(dst.len): return count
+	var i: u32=0
+	if timed: i=lo_process_put(edit dst:, at: 0, src: lead)
+	for j in 0..<args.len:
+		var c=args[j]
+		if c==0: c=32
+		dst[i]=c
+		i+=1
+	if timed: return as_u64(lo_process_put(edit dst:, at: i, src: suffix))
+	i=lo_process_put(edit dst:, at: i, src: b": ")
+	return as_u64(lo_process_put(edit dst:, at: i, src: log.tail(as_u32(trim>>32)).take(as_u32(trim))))
+
+// Path::parent skips repeated separators and trailing current-directory
+// components. Preserve the spelling of interior components in PATH.
+fn lo_process_path_end(s: Slice[u8], limit: u32) -> u32:
+	facets no_gc, fuel
+	var end=limit
+	while end>1:
+		if s[end-1]==47:
+			end-=1
+			continue
+		if s[end-1]==46 and s[end-2]==47:
+			end-=1
+			continue
+		break
+	return end
+
+// The host supplies is_file for the trimmed rustup answer. On success the
+// toolchain name follows PATH in dst. Return both u32 lengths in one word.
+@export_abi
+pub fn lo_process_resolve(answer, inherited: Slice[u8], regular: bool, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let span=lo_process_trim(answer)
+	let cargo=answer.tail(as_u32(span>>32)).take(as_u32(span))
+	if not regular or cargo.len==0 or cargo[0]!=47: return 0
+	var bin=lo_process_path_end(s: cargo, limit: cargo.len)
+	while bin>0 and cargo[bin-1]!=47: bin-=1
+	if bin<=1: return 1
+	bin=lo_process_path_end(s: cargo, limit: bin-1)
+	var end=bin
+	while end>0 and cargo[end-1]!=47: end-=1
+	if end<=1: return 1
+	end=lo_process_path_end(s: cargo, limit: end-1)
+	var start=end
+	while start>0 and cargo[start-1]!=47: start-=1
+	if start==end or (end-start==2 and cargo.eq_at(start,b"..")): return 1
+	for i in 0..<bin:
+		if cargo[i]==58: return 2
+	let path_size=as_u64(bin)+as_u64(inherited.len)+1
+	let required=path_size+as_u64(end-start)
+	if required>as_u64(dst.len): return 3
+	let sep=lo_process_put(edit dst:, at: 0, src: cargo.take(bin))
+	dst[sep]=58
+	let pos=lo_process_put(edit dst:, at: sep+1, src: inherited)
+	let next=lo_process_put(edit dst:, at: pos, src: cargo.tail(start).take(end-start))
+	return (path_size<<32)|as_u64(next-pos)
+
+@export_abi
+pub fn lo_process_io_error(context, error: Slice[u8], emfile, available: bool, limit: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not emfile:
+		let n=as_u64(context.len)+as_u64(error.len)+2
+		if n>as_u64(dst.len): return n
+		let last=lo_process_put(edit dst:, at: 0, src: context)
+		let pos=lo_process_put(edit dst:, at: last, src: b": ")
+		return as_u64(lo_process_put(edit dst:, at: pos, src: error))
+	var scratch: FixedArray[u8,128]=fixed_new()
+	let msg=scratch.as_mut_slice()
+	var i=lo_process_put(edit dst: msg, at: 0, src: LO_PROCESS_MACHINE)
+	i=lo_process_put(edit dst: msg, at: i, src: b" open-file limit reached")
+	if available:
+		i=lo_process_put(edit dst: msg, at: i, src: b" at ")
+		i=lo_process_dec(edit dst: msg, at: i, value: limit)
+	i=lo_process_put(edit dst: msg, at: i, src: b"; raise the limit")
+	if i<=dst.len:
+		let end=lo_process_put(edit dst:, at: 0, src: msg.take(i))
+	return as_u64(i)

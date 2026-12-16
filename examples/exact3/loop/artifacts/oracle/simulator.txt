@@ -1,0 +1,13 @@
+#!/bin/sh
+case "${1-}:${2-}" in
+ simctl:create|simctl:boot)
+  if [ "${EXACT_HOURLY_SIMULATOR-}" != 1 ]; then
+   echo "simulator-unreserved: declare simulator for this row before calling simctl $2" >&2
+   exit 125
+  fi ;;
+esac
+if [ "${1-}" = simctl ] && [ -n "${EXACT_HOURLY_TRACE_SIMCTL-}" ]; then
+ printf '%s %s\n' "${2-}" "${3-}" >> "$EXACT_HOURLY_TRACE_SIMCTL" || exit 125
+fi
+export PATH='/a path:/other'\''s bin'
+exec xcrun "$@"

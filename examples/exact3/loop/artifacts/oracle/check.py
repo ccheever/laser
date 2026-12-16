@@ -56,6 +56,8 @@ def lit(s):
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in [34,92] else '\\x%02x'%b for b in s.encode())+'"'
 
 def stage():
+    from stage import stage_process
+    stage_process(work)
     for f in Path('vendor/base').glob('*.lsrk'):
         shutil.copy(f,work)
     module.write_text('\n'.join(Path(f).read_text() for f in Path('order').read_text().splitlines()))
@@ -185,11 +187,24 @@ def build():
     return data
 
 stage()
+import verify
+if mode=='protocol':
+    print(verify.protocol(work,module,run,laser,lit))
+    sys.exit()
 def adapter(filters):
     from adapter.install import install
     root=overlay()
     install(root,work)
     return run(cargo+['--']+filters+['--include-ignored','--test-threads=1'],root)
+def controls():
+    from adapter.install import install
+    from controls import controls as verify
+    root=overlay()
+    install(root,work)
+    return verify(root,work,cargo)
+if mode=='controls':
+    print(controls())
+    sys.exit()
 if mode=='adapter':
     print(adapter(['hourly::artifacts::evidence_tests::']))
     sys.exit()

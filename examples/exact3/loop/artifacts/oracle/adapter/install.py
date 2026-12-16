@@ -49,3 +49,68 @@ pub(crate) fn directory(workspace: &Path) -> String {
         self.device_recipe=flags&2!=0;
         self.carrier_cache=flags&4!=0;
     }""")
+    splice(ws,'fn tracked_path','pub(crate) fn identify',(src/'discovery.rs').read_text())
+    splice(ws,'    let tracked = listing.','    let mut projects', '    let tracked = listing;')
+    splice(ws,'        unit.workspaces.mismatched = if','    Ok(())',"""
+        let flags=super::art_abi::lo_artifacts_identify(
+            check_root.map_or(&b""[..], |p| p.as_os_str().as_encoded_bytes()),
+            prepare_root.map_or(&b""[..], |p| p.as_os_str().as_encoded_bytes()),
+            check_root.is_some(),prepare_root.is_some(),has_prepare,
+            prepare.as_ref().is_some_and(|c| c.manifest.is_some()),
+            unit.prepare.is_some() && unit.builds.is_none() && unit.exclusive.is_empty(),
+            prepare.as_ref().is_some_and(|c| c.words[1]=="build")).unwrap();
+        unit.workspaces.mismatched=flags&1!=0;
+        if flags&1==0 {
+            unit.workspaces.check=(flags&2!=0).then(|| check_root.unwrap().into());
+            if flags&4!=0 {
+                unit.workspaces.shell_prepare=(flags&8!=0).then(||prepare_root.unwrap().into());
+            }
+        }
+    }""")
+    splice(path,'            let script = format!(', '            command\n', '''
+            let script = artifact_guard_script(0, "", "", "", false);''')
+    splice(path,'const PRIVATE_CARGO:', '/// A row cannot silently', '''
+fn artifact_guard_script(kind: u32, root: &str, directory: &str, real: &str, declared: bool) -> String {
+    let mut n=16384;
+    loop {
+        let mut dst=vec![0; n];
+        let used=art_abi::lo_artifacts_script(kind,root.as_bytes(),directory.as_bytes(),real.as_bytes(),
+            declared,cfg!(debug_assertions),&mut dst).unwrap();
+        if used==u32::MAX {n=evidence::grow(n);continue}
+        dst.truncate(used as usize);
+        return String::from_utf8(dst).unwrap();
+    }
+}
+''')
+    splice(path,'        let quote = |s:', '        let cargo = directory', '''
+        #[cfg(debug_assertions)]
+        let audit=directory.path().join("audit");
+        let script=artifact_guard_script(1, &physical.to_string_lossy(),
+            &directory.path().to_string_lossy(),real.trim(),declared);''')
+    splice(path,'            let path = quote(', '            std::fs::write(&xcrun', '''
+            let script=artifact_guard_script(2,"","",inherited_path.to_str().ok_or("PATH is not UTF-8")?,false);''')
+    splice(path,'            total.elapsed_ms += output.elapsed_ms;', '            total.log.push_str(header);',
+           '            let stopped=folded(&mut total,&output,false);')
+    splice(path,'            if total.timed_out {', '        Ok(total)', '''
+            if stopped {return Ok(total)}
+        }
+        if let Some(docs)=&self.documentation {
+            folded(&mut total,docs,true);
+            let mut dst=vec![0;docs.log.len()+1];
+            let used=art_abi::lo_artifacts_documentation(docs.log.as_bytes(),docs.success,&mut dst).unwrap();
+            total.log.push_str(std::str::from_utf8(&dst[..used as usize]).unwrap());
+        }''')
+    splice(path,'        let text = std::fs::read_to_string(&self.audit)', '    pub(super) fn shell_command(','''
+        let mut counts=[0;2];
+        let log=std::fs::read(&self.audit).unwrap_or_default();
+        assert!(art_abi::lo_artifacts_counts(&log,&mut counts).unwrap());
+        (counts[0],counts[1])
+    }
+    pub fn shell(&self, text:&str, deadline:Instant)->Result<Output,String>{
+        artifact_effect(self,Some((text,deadline)))
+    }
+    pub(super) fn finish(mut self)->Result<(),String>{
+        self.reaped=true;
+        artifact_effect(&self,None).map(drop)
+    }''')
+    path.write_text(path.read_text().replace('let _ = crate::process::reap_child_groups(&self.directory.path().join("groups"));','let _=artifact_effect(self,None);')+'\n'+(src/'lifetime.rs').read_text())

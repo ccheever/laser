@@ -7,3 +7,6 @@ evidence.lsrk
 chain.lsrk
 cargo.lsrk
 key.lsrk
+discovery.lsrk
+guard.lsrk
+lifetime.lsrk

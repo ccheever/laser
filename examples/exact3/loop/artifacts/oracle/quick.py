@@ -8,13 +8,15 @@ def files():
 
 def fingerprint():
     h=sha256(subprocess.check_output([os.environ['LASER'],'--version']))
-    for p in files()+sorted(Path('vendor/base').glob('*.lsrk'))+list(map(Path,['order','oracle/vectors.jsonl','oracle/quick.py','oracle/wasm.js'])):
+    for p in files()+sorted(Path('vendor').rglob('*.lsrk'))+list(map(Path,['order','oracle/stage.py','oracle/vectors.jsonl','oracle/quick.py','oracle/wasm.js'])):
         h.update(str(p).encode()+b'\0'+sha256(p.read_bytes()).digest())
     return h.hexdigest()
 
 def quick(source):
     with tempfile.TemporaryDirectory() as tmp:
         work=Path(tmp)
+        from stage import stage_process
+        stage_process(work)
         for f in Path('vendor/base').glob('*.lsrk'):
             shutil.copyfile(f,work/f.name)
         (work/'artifacts.lsrk').write_text(source)

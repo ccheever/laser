@@ -31,7 +31,7 @@ const span = (d,t) => t===none ? null : read(d,Number(t&0xffffffffn),Number(t>>3
 function call(op,...args) {
   const ret = alloc(8)
   assert.equal(api['laser_lo_artifacts_'+op](...args,ret),0,op)
-  return ['option','count','steps'].includes(op) ? bytes().readBigUInt64LE(ret) : bytes().readUInt32LE(ret)
+  return ['option','count','steps'].includes(op) ? bytes().readBigUInt64LE(ret) : bytes().readUIntLE(ret,op==='counts'?1:4)
 }
 function compare([op,s,n]) {
   at=base
@@ -115,3 +115,58 @@ for (const [i,row] of cases.entries()) {
   catch(e) { console.error(i,row); throw e }
 }
 console.log('Wasm vectors',cases.length)
+// A log can overflow even when both individual counts fit.
+at=base
+const overflowing=text('running 18446744073709551615 tests\nrunning 2 tests')
+assert.equal(call('count',overflowing,0),1n)
+assert.equal(api.laser_lo_artifacts_count(overflowing,1,alloc(8)),2)
+assert.equal(call('directory',text('a'),slice(Buffer.alloc(63))),0)
+assert.equal(call('directory',text('a'),slice(Buffer.alloc(64))),64)
+assert.equal(call('relative',text('Cargo.toml'),slice(Buffer.alloc(9))),0xffffffff)
+assert.equal(call('count',slice(Buffer.from([0xff])),0),0n)
+assert.equal(call('cache',text('cache:apple-auth'),1),1)
+assert.equal(call('cache',text('cache:carrier'),1),1)
+assert.equal(call('cache',text('cache:carrier'),0),4)
+assert.equal(call('cache',text('build:android-tool-apk'),1),2)
+assert.equal(call('cache',text('build:android-tool-apk'),0),0)
+assert.equal(call('cache',text('cache:apple'),1),0)
+for (const [file,mode,debug] of [['private',0,0],['wrapper',1,0],['wrapper-debug',1,1],['simulator',2,0]]) {
+  at=base
+  const expected=fs.readFileSync('oracle/'+file+'.txt','utf8')
+  const dest=slice(Buffer.alloc(expected.length))
+  const n=call('script',mode,text("/root's checkout"),text("/cache/child's guard"),
+    text(mode===2?"/a path:/other's bin":"/actual/cargo"),debug,debug,dest)
+  assert.equal(n,expected.length)
+  assert.equal(read(dest,n),expected)
+}
+at=base
+const totals = slice([1,0,0,1,2],8)
+assert.equal(call('accumulate',totals,slice([0,0,11,3,4],8),0,1),0)
+assert.deepEqual([0,1,2,3,4].map(i=>word(totals,i)),[0n,0n,11n,4n,6n])
+assert.equal(call('accumulate',totals,slice([0,1,7,1,1],8),1,1),0)
+assert.deepEqual([0,1,2,3,4].map(i=>word(totals,i)),[0n,0n,7n,4n,6n])
+assert.equal(call('accumulate',totals,slice([0,1,9,3,2],8),0,1),1)
+assert.equal(call('accumulate',totals,slice([1,0,0,1,1],8),0,1),1)
+assert.deepEqual([0,1,2,3,4].map(i=>word(totals,i)),[0n,1n,9n,7n,8n])
+const counts=slice([9,9],8)
+assert.equal(call('counts',text('build\r\nbuild\nxbuild\ndenied'),counts),1)
+assert.equal(word(counts,0),2n)
+assert.equal(word(counts,1),1n)
+const docs=text('{"json":1}\r\n\r\nlog')
+const output=slice(Buffer.alloc(64))
+assert.equal(read(output,call('documentation',docs,1,output)),'\nlog\n')
+assert.equal(read(output,call('documentation',docs,0,output)),'{"json":1}\r\n\r\nlog')
+function evidence(command,log,expected) {
+  at=base
+  const verdict=call('evidence',text(command),text(log),1,text(''),slice([],8),slice(Buffer.alloc(512)),slice({length:256},8))
+  assert.equal(verdict,expected)
+}
+const passed='test result: ok. 1 passed; 0 failed;\n'
+evidence('cargo test --bin tool_two','Running unittests src/main.rs (tool-two-abcd)\n'+passed,3)
+evidence('cargo test --bin tool-two','Running unittests src/main.rs (toolXtwo-abcd)\n'+passed,1)
+evidence('cargo test --bin tool_two','Running unittests src/main.rs (toolXtwo-abcd)\n'+passed,1)
+evidence('cargo test -- --skip abc',passed+'\nrunning 2 tests\ntest result: ok. 0 passed; 0 failed;\n',3)
+evidence('cargo test --lib','Running unittests src/lib.rs (leaf-xyz)\n'+passed,3)
+evidence('cargo test','',2)
+evidence('cargo test tiny','test tiny ... ignored\ntest result: ok. 0 passed; 0 failed; 1 ignored;\nrunning 1 test\ntest tiny ... ok\n'+passed,1)
+evidence('cargo test tiny','test tiny ... ignored\ntest result: ok. 0 passed; 0 failed;X1 ignored;\nrunning 1 test\ntest tiny ... ok\n'+passed,3)
