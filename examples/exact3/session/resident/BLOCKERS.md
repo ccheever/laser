@@ -41,6 +41,17 @@ operation. The provider still has to publish its typed result. The
 31 Rust controls reach resident operations but do not replay every
 input against K.
 
+### session/tests/fixtures.rs (446 lines)
+
+The immediate blocker is an authoritative matching diagnostic for
+verify.incomplete. The pinned CLI and record.json disagree on the
+actual field. Running `python3 -B repro/run.py fixture` compares the
+differing suffixes and exits 1 with `0/1 passed` on all three arms.
+The reduction preserves both strings from the stock output in
+evidence.json. An upstream decision on the expected advice is needed
+before exact replay can pass. The ignored web case is documented
+separately below.
+
 ## Replacing State
 
 At integration commit 03cc742837 the waits provider is present. There
