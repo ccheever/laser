@@ -16,5 +16,15 @@
       "oracle/tests.lsrk": "8ed2c900bd15e77a5b31495db2a0669d50065fe140ed640279e6d4822630ef2e",
       "oracle/vectors": "56b7cbd945286b977d2ad1032a5e5989d97120b209e6af2b3c469d0e0e696a97"
     }
+  },
+  "publication.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "oracle/publication.tsv": "c6ae97a231a3233fbf88b1ba29ffe8a9500304dc42cf5c85691318633354cf57",
+      "oracle/publication_tests.lsrk": "801f40e3974d6cdced0e9702f05bdb3b7d2d9fbb711b58355a1acdaa4614f7e9",
+      "oracle/tests.lsrk": "8ed2c900bd15e77a5b31495db2a0669d50065fe140ed640279e6d4822630ef2e",
+      "oracle/vectors": "56b7cbd945286b977d2ad1032a5e5989d97120b209e6af2b3c469d0e0e696a97",
+      "publication.lsrk": "9d9b743c83c79bc2296295375eea49cabe0a5aee4666fde6e685a82e703c9fe8"
+    }
   }
 }
