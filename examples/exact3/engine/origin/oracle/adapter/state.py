@@ -220,24 +220,21 @@ def callbacks(body):
     p=src/'links.rs'
     p.write_text(p.read_text().replace('hook::capture::<false>','false'))
     span('hook','use std::collections::{BTreeMap, BTreeSet};','use std::rc::Rc;', '''use std::collections::BTreeSet;
-pub(crate) struct Arguments { keys:Vec<u64>, heads:Vec<u32>, links:Vec<u32>, steps:Vec<Vec<Step>> }
+pub(crate) struct Arguments { rows:Vec<k::EoSite>, steps:Vec<Vec<Step>> }
 ''')
     p=src/'hook.rs'
     p.write_text(p.read_text().replace('BTreeMap<(u32, u32), Vec<Step>>','Arguments'))
-    span('hook','                    let arg_steps =','                    let mut snap', '''                    let index=k::eo_executable(&args.keys,&args.heads,&args.links,arg_code.offset,arg_code.len).unwrap();
+    span('hook','                    let arg_steps =','                    let mut snap', '''                    let index=k::eo_executable(&args.rows,arg_code.offset,arg_code.len).unwrap();
                     if index>>63!=0 {return Err(Trap::Malformed{pc:index as u32 as usize})}
                     let arg_steps=&args.steps[index as usize-1];
 ''')
-    span('hook','        let mut args = BTreeMap::new();','        Ok(Self {','''        let sites=&state.declaration().sites;
-        let mut args=Arguments{keys:vec![0;sites.len()],heads:vec![0;sites.len()],links:vec![0;sites.len()],steps:Vec::new()};
-        for site in sites {
-            let code=site.argument;
-            match k::eo_prepare(&mut args.keys,&mut args.heads,&mut args.links,args.steps.len().try_into().expect("argument count"),code.offset,code.len).unwrap(){
-                1=>continue,
-                2=>args.steps.push(exact_core_eval::lower(plan.code(code))?),
-                _=>unreachable!("one loan per site"),
-            }
-        }
+    span('hook','        let mut args = BTreeMap::new();','        Ok(Self {','''        let sites:Vec<_>=state.declaration().sites.iter().map(|site|
+            k::EoRange{offset:site.argument.offset,size:site.argument.len}).collect();
+        let mut rows=vec![k::EoSite::default();sites.len()];
+        let n=k::eo_prepare(&sites,&mut rows).unwrap() as usize;
+        let steps=rows[..n].iter().map(|row|exact_core_eval::lower(plan.code(
+            exact_plan::Code{offset:row.code.offset,len:row.code.size}))).collect::<Result<Vec<_>,_>>()?;
+        let args=Arguments{rows,steps};
 ''')
     body('hook','fn eval_marked(','''        let mut previous=0;
         let mut result=None;

@@ -157,12 +157,12 @@ def generate(trace, which=None):
                 size=max(1,n//2)
                 want=int(x[2])+1 if int(x[2])<n//2 else (1<<63)|int(x[0])
                 s+=f"""
-	var keys: FixedArray[u64, {size}]=fixed_new()
-	var heads: FixedArray[u32, {size}]=fixed_new()
-	var links: FixedArray[u32, {size}]=fixed_new()
+	var sites: FixedArray[EoRange, {size}]=fixed_new()
+	var rows: FixedArray[EoSite, {size}]=fixed_new()
 	for j in 0..<{n//2}:
-		if eo_prepare(edit keys: keys.as_mut_slice(), edit heads: heads.as_mut_slice(), edit links: links.as_mut_slice(), count: j, offset: ids[2*j], size: ids[2*j+1])!=2: return false
-	return eo_executable(keys: keys.as_slice(), heads: heads.as_slice(), links: links.as_slice(), offset: {x[0]}, size: {x[1]})=={want}
+		sites[j]=EoRange(offset: ids[2*j], size: ids[2*j+1])
+	if {n}>0 and eo_prepare(sites: sites.as_slice(), edit rows: rows.as_mut_slice())!={n//2}: return false
+	return eo_executable(rows: rows.as_slice(), offset: {x[0]}, size: {x[1]})=={want}
 """
             else:
                 s+=f'\treturn eo_override(ids: {view}, slot: {x[0]})=={x[1]}\n'

@@ -103,16 +103,15 @@ fn wide_inputs(){
         n
     }).max().unwrap()<32);
     for t in set {assert!(seen.contains(&t))}
-    let mut keys=vec![0;16000];
-    let mut heads=vec![0;16000];
-    let mut links=vec![0;16000];
+    let sites:Vec<_>=(0..16000).flat_map(|i|[k::EoRange{offset:i*256,size:7};2]).collect();
+    let mut rows=vec![k::EoSite::default();sites.len()];
+    assert_eq!(k::eo_prepare(&sites,&mut rows).unwrap(),16000);
+    assert!(k::eo_prepare(&sites,&mut rows[..16000]).is_err());
+    assert_eq!(k::eo_prepare(&[],&mut []).unwrap(),0);
+    assert_eq!(k::eo_executable(&[],1,7).unwrap(),(1<<63)|1);
     for i in 0..16000 {
-        let offset=i*256;
-        assert_eq!(k::eo_prepare(&mut keys,&mut heads,&mut links,i,offset,7).unwrap(),2);
-        assert_eq!(k::eo_prepare(&mut keys,&mut heads,&mut links,i+1,offset,7).unwrap(),1);
-    }
-    for i in 0..16000 {
-        assert_eq!(k::eo_executable(&keys,&heads,&links,i*256,7).unwrap(),1+u64::from(i));
+        assert_eq!(k::eo_executable(&rows,i*256,7).unwrap(),1+u64::from(i));
+        assert_eq!(rows[i as usize].code.offset,i*256);
     }
     let mut last=k::EoDoor{issued:u64::MAX-(1<<48)};
     let mut tail=vec![k::EoIssued::default();256];

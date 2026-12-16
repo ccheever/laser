@@ -4,6 +4,7 @@ from pathlib import Path
 
 # Perturb a successful result, leaving the real call and trace intact.
 wrong={
+    'eo_prepare':'u32::MAX','eo_executable':'0',
     'eo_bind':'{ let mut altered=value; altered.paging=3; altered }',
     'eo_index':'false','eo_page':'{ state.requests=99; 0 }','eo_candidate':'u32::MAX',
     'eo_source':'{ state.status=0; 0 }','eo_account':'false','eo_delivery':'u32::MAX',
@@ -19,7 +20,7 @@ def wrap(work):
     source=(work/'abi/origin.rs').read_text()
     code='''#[path="abi/origin.rs"] mod raw;
 use raw::ffi::LaserError;
-pub use raw::ffi::{EoDoor,EoIssued,EoFlight,EoPage,EoCursor,EoBindings};
+pub use raw::ffi::{EoDoor,EoIssued,EoFlight,EoPage,EoCursor,EoBindings,EoRange,EoSite};
 use std::io::Write;
 thread_local! {
     static HIT:std::cell::RefCell<std::collections::HashSet<&'static str>>=Default::default();
