@@ -922,3 +922,40 @@ and reuses held Style loans, teleports entities repeatedly across
 unpresented ticks, alternates live and proof calls, then reads a
 view. Its output includes the two Style words, the live changed
 and rerun counts and the ordered break list.
+
+### Receipt and release comparison
+
+The first run with the retry correction completed every test. Its
+last step failed an assertion in oracle/evidence.py. The writer
+still expected the input module name pending in the wasm log.
+The corrected writer requires the exact views_pending module name
+and its passing count. Reprocessing the unchanged logs produced
+an individual receipt accepted by the Core ledger.
+
+I also built the integrated crate in release mode and ran the same
+two-session trace with the debug-only outside_read assertion omitted.
+The 1,024 lines matched the unmodified crate byte for byte. Of these
+frames, 256 carried no notifications, 256 carried one and 512 carried
+two. The real game test of headless propagation covers generation
+reuse. The imported owner tests include u32::MAX in both fields.
+Neither case requires allocating a dense table at that index.
+
+### Clean verification through 31a620780c
+
+The second merge brought no Core source changes. The complete
+check.sh passed from a Git export of 2e205f7494 and wrote the same
+[evidence](evidence.json) byte for byte. The export retained all its
+source hashes. The 310-source Core join and npm run check passed.
+With RUST_TREE unset, all twenty compared artifacts matched.
+
+The check matched 835 vectors, 189 checks per execution path and
+one million generated inputs each for thirteen operations. The
+imported graphs added 31 tests per path, including three directory
+and seven pending cases. All 47 native sites returned. The harness
+rejected 44 skips, five individual site skips, 44 replacements and
+the separately built discard. The stock substitutions are source
+checks. Core passed 887 cases with 19 ignored across ten suites,
+Camera 147 across fourteen suites with none ignored. All 15 render
+traces reached K. Fourteen reached the break insertion call and
+eight reached the transfer. The 166-row Core ledger accepted the
+individual receipt. Both assigned source rows remain partial.
