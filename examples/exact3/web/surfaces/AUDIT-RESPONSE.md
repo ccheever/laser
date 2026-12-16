@@ -1,7 +1,8 @@
 # Web surfaces audit response
 
-The new replay uses the Rust compiler and tree recorded in
-[evidence.json](evidence.json). The five assignments still comprise one
+This section records the earlier audit at commit 9f367ca4e8. Its
+evidence.json is preserved there. See [research.md](research.md) for
+the later ownership and packed-input trials. The five assignments still comprise one
 complete source row, three partial source rows and one partial test row.
 The independent review confirmed the publication algorithm. Every
 production K file is unchanged in this round.
