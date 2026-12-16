@@ -91,3 +91,20 @@ fn destination(surfaces:&BTreeMap<u32,present::Surface>,offscreen:&BTreeMap<u32,
         if crate::bridge::gv_admission_destination(&mut q).unwrap()==1{return true;}
     }
 }
+
+// Rust lends stable backing slots. K maps each resource ID to the
+// current payload, keeping render and compute namespaces disjoint.
+#[derive(Default)]
+struct MinimumTable<const SPACE:u64>{
+    ids:Table<SPACE>,
+    rows:Vec<Minimums>,
+}
+impl<const SPACE:u64> MinimumTable<SPACE>{
+    fn insert(&mut self,id:u32,rows:Minimums){
+        self.ids.put(id,[self.rows.len() as u64,0,0,0,0]);
+        self.rows.push(rows);
+    }
+    fn get(&self,id:&u32)->Option<&Minimums>{
+        self.ids.read(*id).map(|p|&self.rows[p[0] as usize])
+    }
+}
