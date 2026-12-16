@@ -1,11 +1,11 @@
 from group import OUT, native, production, compile_oracle, json, os, run
-from source import folder, read, pack
+from source import folder, read, pack, bridge
 from inputs import imports
 
 path=OUT/'ledger.lsrk'
 path.write_text(imports+production('ledger'))
 native(path)
-exe=compile_oracle('ledger_bench','mod adapter {'+read('adapter')+pack+'}\n'+read('bench'),libraries=['ledger'])
+exe=compile_oracle('ledger_bench','mod adapter {'+read('adapter')+pack+bridge()+'}\n'+read('bench'),libraries=['ledger'])
 # Separate children give an independent peak per arm, including the shared input.
 samples=[]
 for i in range(5):

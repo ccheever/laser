@@ -6,13 +6,16 @@ def replace(s,name,body):
     return s[:i+1]+'\n    '+body+s[s.index('\n}',i):]
 
 def install(src,original):
+    bridge=runpy.run_path('ledger/oracle/score_source.py')
     read=runpy.run_path('ledger/oracle/source.py')['read']
     main=src/'main.rs'
     s=main.read_text()
     main.write_text(s[:s.index('fn run(')]+read('dispatch')+s[s.index('fn main('):]+'\nmod lc_ledger;\n')
-    (src/'lc_ledger.rs').write_text(read('adapter')+Path('styles/oracle/pack.rs').read_text())
+    (src/'lc_ledger.rs').write_text(read('adapter')+bridge['bridge']()+Path('styles/oracle/pack.rs').read_text())
     s=(original/'ledger.rs').read_text()
     for name,call in {
+        'scored':'crate::lc_ledger::score(corpus,document,expected,reading,true,None)',
+        'scored_by':'crate::lc_ledger::score(corpus,document,expected,reading,true,Some(digest))',
         'matched_seeds':'crate::lc_ledger::matched(corpus,set,ledger)',
         'ledger_difference':'crate::lc_ledger::difference(before,after)',
         'write_seed_runs':'output.push_str(&crate::lc_ledger::runs(seeds));',
@@ -20,7 +23,7 @@ def install(src,original):
         'strata':'crate::lc_ledger::strata(document)',
         'shape':'crate::lc_ledger::shape(node,kinds as u32,None)',
     }.items(): s=replace(s,name,call)
-    (src/'ledger.rs').write_text(s)
+    (src/'ledger.rs').write_text(bridge['replace_methods'](s))
     s=(original/'shape.rs').read_text()
     (src/'shape.rs').write_text(replace(s,'key','crate::lc_ledger::shape(document,2,Some(d))'))
     # Keep the reducer provenance check tied to exactly the pinned sources.

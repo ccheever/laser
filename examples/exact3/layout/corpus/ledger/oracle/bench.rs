@@ -1,4 +1,6 @@
-mod lc { include!(concat!(env!("LC_LIB"),"/ledger.rs")); }
+mod lc {
+    include!(concat!(env!("LC_LIB"), "/ledger.rs"));
+}
 
 fn main() {
     use std::{hint::black_box, time::Instant};
@@ -7,8 +9,14 @@ fn main() {
         let start = Instant::now();
         let mut sum = 0u64;
         for doc in &trees {
-            let flags = if k { adapter::strata(black_box(doc)) } else {ledger::strata(black_box(doc))};
-            for bit in flags { sum = sum.wrapping_mul(31).wrapping_add(bit as u64); }
+            let flags = if k {
+                adapter::strata(black_box(doc))
+            } else {
+                ledger::strata(black_box(doc))
+            };
+            for bit in flags {
+                sum = sum.wrapping_mul(31).wrapping_add(bit as u64);
+            }
         }
         (start.elapsed().as_nanos() as u64, sum)
     };

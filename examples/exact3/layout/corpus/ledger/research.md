@@ -71,3 +71,18 @@ were 27.4 ms for Rust and 65.1 ms for K. Both peaked at 106752 KiB.
 Scheduling variation and the large shared tree allocation obscure small
 differences. This measures the adapter too and cannot isolate K heap costs.
 The original Rust remains in place.
+
+## Command and verdict
+
+The K dispatcher expands capture and cluster commands using the shared
+file controller. One reply advances one sequence. The score reader uses
+the frames comparison and capture SHA-256 producer. Held-out responses
+leave the geometry prefix empty. Only the scored_by test seam can supply
+a changed digest function. The original masked-pieces test exercises it.
+The private Rust probe reuses the geometry adapter's tape packing.
+
+The first Wasm replay failed Lean at the two decoding loops in the test
+helper. Sharing one unpack loop keeps the same calls and checks. The
+first 20 named faults were caught by a batched replay. The driver makes
+a separate copy of the mutated function and all its transitive callers
+for each fault, then requires a failed test in every copy.

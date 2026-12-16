@@ -8,7 +8,10 @@ def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
     for i,(tag,*args) in enumerate(data):
         calls=[]
-        if tag=='label':
+        if tag=='score':
+            kind,node,count,orig,key,got,reason,index,row,err=args
+            calls.append(f'lc_ledger_test_score(tag: {kind}, node: {node}, count: {count}, orig: {words(orig)}, key: {raw(key)}, got: {words(got)}, reason: {raw(reason)}, index: {index}, row: {raw(row)}, err: {raw(err)})')
+        elif tag=='label':
             calls.append(f'lc_ledger_test_label(i: {args[0]}, s: {raw(args[1])})')
         elif tag=='strata':
             nodes,p,x,answer=args
@@ -42,13 +45,18 @@ def suite(data):
 def extra():
     adapter=read('adapter').replace('let mut t = Tree::default();','if std::env::args().len()>1{return String::new()}let mut t = Tree::default();')
     assert 'args().len()' in adapter
-    exe=compile_oracle('ledger_native',dry()+'mod adapter {'+adapter+pack+'}\n'+read('native'),native_modules,['ledger'])
+    exe=compile_oracle('ledger_native',dry()+'mod adapter {'+adapter+pack+bridge()+'}\n'+read('native'),native_modules,['ledger'])
     stats=json.loads(run(exe))
     assert b'shape bypass' in run(exe,'skip',failure=True)
     stats['bypass_refused']=True
     return stats
 
 faults={
+    'recapture':('b"Recaptured "','b"Replayed "'),
+    'dispatch':('if req.op!=13:', 'if req.op==13:'),
+    'digest':('base_compare(a: digest, b: actual.as_slice())!=0','base_compare(a: digest, b: actual.as_slice())==0'),
+    'refused':('return as_i32(tag+1)','return as_i32(tag)'),
+    'row':('b"unpublished\\t"','b"unpublished "'),
     'visible':('if boxes==1','if boxes==2'),
     'stratum':('b"right-to-left"','b"left-to-right"'),
     'splice':('children[2*i]!=target','children[2*i]==target'),
@@ -65,4 +73,18 @@ faults={
     'command':('b"refresh-ledger"','b"refresh"'),
     'seed':('action==5 or action==6','action==5 or action==7'),
 }
-verify('ledger',modules,suite,faults,extra,imports,support)
+def challenge():
+    from mutants import challenge
+    data=lzma.decompress((folder/'cases.jsonl.xz').read_bytes())
+    return challenge(imports+production('ledger'),suite(list(map(json.loads,data.splitlines()))),faults)
+
+if sys.argv[1:]==['mutants']:
+    challenge()
+else:
+    verify('ledger',modules,suite,{},extra,imports,support)
+    if sys.argv[1:] in ([],['full']):
+        path=folder.parent/'evidence.json'
+        report=json.loads(path.read_text())
+        report['mutations']=challenge()
+        report['commands']=COMMANDS
+        path.write_text(json.dumps(report,indent=2)+'\n')

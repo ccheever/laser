@@ -5,3 +5,8 @@ floor.lsrk
 representatives.lsrk
 reduce.lsrk
 strata.lsrk
+vendor/shared/files.lsrk
+vendor/shared/keys.lsrk
+vendor/shared/digests.lsrk
+command.lsrk
+outcome.lsrk

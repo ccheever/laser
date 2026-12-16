@@ -127,3 +127,50 @@ fn lc_ledger_test_strata(nodes, props, extra: Slice[u8], bits: u32) -> bool:
 	for i in 0..<props.len/4: p[i]=as_i32(props.read_u32_le(i*4))
 	for i in 0..<extra.len/4: x[i]=as_i32(extra.read_u32_le(i*4))
 	return lc_ledger_strata(nodes: n.as_slice().take(nodes.len/4), p: p.as_slice().take(props.len/4), x: x.as_slice().take(extra.len/4))==bits
+
+fn lc_ledger_unpack(s: Slice[u8], edit dst: Slice[i32]) -> bool:
+	facets fuel
+	if s.len/4>dst.len: return false
+	for i in 0..<s.len/4: dst[i]=as_i32(s.read_u32_le(i*4))
+	return true
+
+fn lc_ledger_test_score(tag, node, count: u32, orig, key, got, reason: Slice[u8], index: u32, row, err: Slice[u8]) -> bool:
+	facets fuel
+	var want: FixedArray[i32, 96]=fixed_new()
+	var actual: FixedArray[i32, 96]=fixed_new()
+	var result: FixedArray[i32, 8]=fixed_new()
+	var buf: FixedArray[u8, 512]=fixed_new()
+	var scratch: FixedArray[u8, 512]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if not lc_ledger_unpack(s: orig, edit dst: want.as_mut_slice()): return false
+	if not lc_ledger_unpack(s: got, edit dst: actual.as_mut_slice()): return false
+	let w=want.as_slice().take(orig.len/4)
+	let g=actual.as_slice().take(got.len/4)
+	let code=lc_ledger_from_reading(corpus: 2, tag:, node:, count:, held: key.len!=0, want: w, got: g, document: b"a", digest: key, edit result: result.as_mut_slice(), edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if code<0 or lc_ledger_index(as_u32(code))!=index: return false
+	let n=lc_ledger_row(tag: as_u32(code), result: result.as_slice(), reason:, edit dst: dst.as_mut_slice())
+	if not lcl_equal(dst: dst.as_slice(), n:, expected: row): return false
+	if key.len!=0 or tag!=0: return true
+	let e=lc_ledger_scored(corpus: 2, tag: as_u32(code), result: result.as_slice(), want: w, got: g, document: b"a", a: b"", b: b"", edit buf: buf.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return lcl_equal(dst: dst.as_slice(), n: e, expected: err)
+
+pub fn test_lc_command_trace() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	for i in 0..<15:
+		if lc_run(action: 7, payload: 0xffffffffffffffff, sequence: as_u64(i), value: 0, failed: false, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+		if i<14 and (state[1]!=as_u64(i) or state[3]!=7): return false
+	if state[3]!=10: return false
+	state[0]=0
+	if lc_run(action: 1, payload: 13, sequence: 0, value: 0, failed: false, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if state[1]!=13 or state[2]!=1: return false
+	if lc_run(action: 1, payload: 13, sequence: 0, value: 0, failed: false, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if lc_run(action: 1, payload: 13, sequence: 1, value: 0, failed: true, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or state[3]!=11: return false
+	state[0]=0
+	for i in 0..<4:
+		let n=lc_run(action: 2, payload: 0, sequence: as_u64(i), value: 33, failed: false, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n<0: return false
+		if i==1 and (state[3]!=8 or state[1]!=33): return false
+		if i==2 and (state[3]!=9 or not lcl_equal(dst: dst.as_slice(), n:, expected: b"Recaptured 33 documents\n")): return false
+	return state[3]==10

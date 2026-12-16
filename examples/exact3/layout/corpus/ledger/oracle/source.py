@@ -34,8 +34,11 @@ pub fn fields(line:&str)->Result<[&str;8],String>{
 }
 pub fn verdict(engine:&str,frames:&str,difference:&str,text:Option<String>,key:&str,recomputed:&str)->Result<(),String>{
 """+verify+'}\n'
-modules={'ledger.rs':read('record'),'representatives.rs':representatives}
-support=pack+'\n'+dry()
+import runpy
+bridge=runpy.run_path('ledger/oracle/score_source.py')['bridge']
+tape=bridge().split('use crate::')[0]+'use geometry::{Difference,Frame,Frames};'
+modules={'ledger.rs':read('record')+read('score_cases'),'representatives.rs':representatives}
+support=tape+pack+'\n'+dry()
 
 def candidates(s):
     i=s.index('        if node.children.len() > 1 {',s.index('fn collect_candidates'))
@@ -51,4 +54,4 @@ def probe(s):
     added=added.replace('fn collect_candidates','fn from_k').replace('alignment_in_scope(node, parent)','scope_from_k(node, parent)')
     return s+'\n'+added+'\n'+read('candidate_probe')
 
-native_modules={**modules,'reduce.rs':probe}
+native_modules={**modules,'ledger.rs':read('record'),'reduce.rs':probe}
