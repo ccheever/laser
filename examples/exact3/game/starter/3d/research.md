@@ -1,0 +1,1 @@
+The first adapter run passed all nine original scenarios. Skipping K tick failed three. There is no dependent of the starter in this workspace. The one million mood benchmark includes the call boundary. Results vary substantially on this shared host.

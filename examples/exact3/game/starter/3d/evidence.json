@@ -1,0 +1,109 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "commands": [
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify port.lsrk --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build port.lsrk --release --lean --emit-abi native",
+      "exit": 0
+    },
+    {
+      "command": "clang -O3 -ffp-contract=off -c native/port.c -o port.o",
+      "exit": 0
+    },
+    {
+      "command": "ar rcs libport.a port.o",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-starter-3d --lib harvest::vectors",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "command": "$LASER test suite.lsrk --json",
+      "exit": 0,
+      "passed": 10,
+      "failed": 0
+    },
+    {
+      "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $ROOT/oracle/wasm.js",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test fault0.lsrk --json",
+      "exit": 1,
+      "passed": 4,
+      "failed": 6
+    },
+    {
+      "command": "$LASER test fault1.lsrk --json",
+      "exit": 1,
+      "passed": 9,
+      "failed": 1
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-starter-3d --no-fail-fast",
+      "exit": 0,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-starter-3d --no-fail-fast",
+      "exit": 0,
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-game-starter-3d --test game",
+      "exit": 101,
+      "passed": 6,
+      "failed": 3,
+      "ignored": 0,
+      "failures": [
+        "the_first_tick_moves_the_explorer_and_tells_its_host",
+        "the_drive_plays_to_its_pins",
+        "a_press_sends_the_explorer_one_stride"
+      ]
+    }
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source": "73f1709040dc373fb4bc45c54799a057c5083f24fb96cc912cbbcd6390bbc13a",
+  "lean": {
+    "approved": 25,
+    "residual": 13
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "vectors": "91e365ba1b471eb161f1e8022ada37c41327d25769448bf16d497e7e20729a87",
+  "three_arm": 10,
+  "wasm": 10,
+  "mutations": 2,
+  "adapter": {
+    "reference": 9,
+    "passed": 9,
+    "dependent": null,
+    "failed": 0
+  }
+}
