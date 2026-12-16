@@ -17,6 +17,7 @@ with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as director
             tests=tests[:tests.index('pub fn test_ses_selection_style_publish')]+tests[tests.index('pub fn test_ses_selection_board_guard'):]
         else:
             tests=tests[tests.index('pub fn test_ses_selection_style_publish'):tests.index('pub fn test_ses_selection_board_guard')]
+            tests+=Path('oracle/style_extra.lsrk').read_text()
             shutil.copyfile('vendor/base/text.lsrk',dest/'text.lsrk')
             (dest/'editing.lsrk').write_text('from "text.lsrk" import base_scalar, base_validate, base_whitespace\n'+Path('vendor/session/lines.lsrk').read_text())
     for name in ('scene','style','board'):

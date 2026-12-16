@@ -1,2 +1,3 @@
 file	line	change	reason
 history.lsrk	56	>= to >	Equal lengths skip the zero-iteration loop and return the same count either way.
+style.lsrk	38	start<text.len and (text[start]&192)==128 to false	A nonempty matched valid UTF-8 string cannot start with a continuation byte. Empty matches have start equal to end and the next guard checks end.
