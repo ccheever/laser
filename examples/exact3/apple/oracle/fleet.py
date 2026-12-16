@@ -68,9 +68,11 @@ def assemble(root,folder,paths):
     modules={}
     definitions={}
     copies=0
+    exports=set()
     def unique(m):
         nonlocal copies
         name=m[1]
+        if m[0].startswith('@export_abi'): exports.add(name)
         text=m[0].removeprefix('@export_abi\n').removeprefix('pub ')
         if name not in definitions:
             definitions[name]=text
@@ -107,9 +109,11 @@ def assemble(root,folder,paths):
     header=[f'from "{path}" import '+', '.join(names) for path,names in imports.items()]
     # Arena loans are K-internal calls. Wasm exports cannot lend arenas.
     body=re.sub('^pub fn apple_shared_', 'fn apple_shared_', '\n'.join(parts),flags=re.M)
+    output=set(re.findall(r'^@export_abi\n(?:pub )?fn (\w+)',body,re.M))
+    if output!=exports: raise ValueError('Lost K exports '+str(sorted(exports-output)))
     source=folder/'all.lsrk'
     source.write_text('\n'.join([*header,body]))
-    return dict(units=len(paths),provider_files=providers,coalesced=copies,
+    return dict(units=len(paths),provider_files=providers,coalesced=copies,exports=len(output),
                 sha256=hashlib.sha256(source.read_bytes()).hexdigest())
 
 def build(root,work,libraries):
