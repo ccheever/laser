@@ -4,6 +4,7 @@ gc_saves_accept_hook
 gc_saves_anchors
 gc_saves_arrange
 gc_saves_bind
+gc_saves_candidate
 gc_saves_catalog
 gc_saves_change
 gc_saves_check_hook
@@ -51,7 +52,6 @@ gc_saves_scalar
 gc_saves_scalar_bytes
 gc_saves_select
 gc_saves_slot
-gc_saves_step
 gc_saves_target
 gc_saves_typed
 gc_saves_unpack

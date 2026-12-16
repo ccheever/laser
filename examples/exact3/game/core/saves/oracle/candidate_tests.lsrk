@@ -1,0 +1,21 @@
+pub fn test_gc_saves_candidate() -> bool:
+	var empty: FixedArray[u64, 1]=fixed_new()
+	let ids=empty.as_slice().take(0)
+	let description=b"ab"
+	var p=gc_saves_start(gc_saves_head(src: b""))
+	p.logic=3
+	p.content=4
+	for i in 0..<8:
+		if i==1: p.code=0
+		var action: u32=1
+		if i>=2 and i!=7: action=3
+		if i==4 or i==5: action=4
+		let r=gc_saves_candidate(p:, action:, ok: i<6, candidate_logic: 3, candidate_content: 4+as_u64(i==3), saved: b"a", current: description.take(1+as_u32(i==5)), records: ids, fields: ids)
+		if (i==0 or i==7) and (r.action!=7 or r.known): return false
+		if i==1 and (r.action!=2 or not r.known): return false
+		if i==2 and r.action!=4: return false
+		if i==3 and (r.action!=6 or not r.changed): return false
+		if i==4 and r.action!=5: return false
+		if i==5 and r.action!=6: return false
+		if i==6 and (r.action!=7 or not r.known): return false
+	return true

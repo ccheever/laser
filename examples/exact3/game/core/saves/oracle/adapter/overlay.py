@@ -83,6 +83,17 @@ s=replace(s,'        if let Some(hook) = &schema.registration.load_hook {','    
 s=replace(s,'        let p = Parsed::read(bytes)?;\n        let (pending, moves, anchors) = Pending::read','        Ok(SaveHeader {','''
         let p=Parsed::read_sections_k::<false>(bytes,&mut ||{},Some(capsule),None)?;
 ''')
+s=s.replace('    fn inspect_input(bytes: &[u8], capsule: bool) -> Result<SaveHeader, LoadError> {', """
+    fn inspect_input(bytes: &[u8], capsule: bool) -> Result<SaveHeader, LoadError> {
+        Self::inspect_origin(bytes,capsule).map(|(h,_)|h)
+    }
+    fn inspect_origin(bytes:&[u8],capsule:bool)->Result<(SaveHeader,crate::ks::GcSavesParsed),LoadError> {""")
+s=s.replace('        Ok(SaveHeader {','        Ok((SaveHeader {')
+s=replace(s,'        })\n    }\n\n    /// The pending input','    /// The pending input',"""
+        },p.catalog))
+    }
+
+""")
 s=replace(s,'        pending.delivery_checked()?;','        let resources = match schema.registration.content_ops','''
         input_gate(p.input,p.tick,p.version,false)?;
 ''')

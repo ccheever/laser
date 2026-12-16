@@ -46,7 +46,7 @@ TRANSCRIPTS = {
     'gc_saves_refusal': ('probe', 'dst[0]=88;'),
     'gc_saves_routes': ('messages', 'out_ret.code=1;'),
     'gc_saves_slot': ('providers', 'out_ret=ids.len() as u32;'),
-    'gc_saves_step': ('probe', 'if out_ret.action==7 { out_ret.changed=!out_ret.changed; }'),
+    'gc_saves_candidate': ('probe', 'if out_ret.action==7 { out_ret.changed=!out_ret.changed; }'),
     'gc_saves_target': ('routes', 'out_ret=0;'),
     'gd_added': ('routes', 'found[0]^=1;'),
     'gd_change': ('routes', 'rows[out_ret as usize*6+3]+=1;'),

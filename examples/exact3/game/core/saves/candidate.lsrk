@@ -1,0 +1,5 @@
+// The catalog remains pinned while a candidate is built. Consume the
+// original parsed identity and immutable description on every transition.
+@export_abi
+pub fn gc_saves_candidate(p: GcSavesParsed, action: u32, ok: bool, candidate_logic, candidate_content: u64, saved, current: Slice[u8], records, fields: Slice[u64]) -> GcSavesAdoption:
+	return gc_saves_step(action:, ok: ok and (action!=1 or p.code==0), logic: p.logic, content: p.content, candidate_logic:, candidate_content:, saved:, current:, records:, fields:)

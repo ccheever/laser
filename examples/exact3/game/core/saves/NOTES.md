@@ -44,6 +44,12 @@ encoded lists to K, which owns their directory and canonical output.
 Please expose the live primary and held prefixes and a typed install
 operation for Pending and Anchors.
 
+In src/save/adopt.rs the inspection result now lends its original
+GcSavesParsed identity through each candidate transition. To transfer
+ownership of the candidate, please publish the reported load result as
+a typed simulation and report handle with commit and release operations.
+The directory has section metadata but no candidate or report owner.
+
 In src/save/adopt.rs DecodeError and flat Fragment arguments now use
 shared diagnostics. The public Rust AdoptRefusal stores only the reason
 and identity flags. Its input has no site or scope field, so the adapter
