@@ -135,6 +135,8 @@ def main():
     audit('grant_text')
     if sys.argv[1:]==["--grant"]: return
     stage()
+    table = run(2,"schema_data",["python3",oracle/"schema_data.py"])
+    assert table == (repo/"schema_data.lsrk").read_text()
     from native import frames
     from grdeps import grants
     grants(repo.parent/"vendor",work)

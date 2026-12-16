@@ -87,6 +87,19 @@ fn answer(op: u32, input: Value, platform: &str, lang: &str) -> Result<Value, St
         17 => json!(m.appdrop_origin()?),
         18 => json!(m.activate()),
         19 => json!(m.store(platform)),
+        21 => {
+            let root = std::env::temp_dir().join(format!("manifest-check-{}", std::process::id()));
+            std::fs::create_dir_all(&root).unwrap();
+            std::fs::write(root.join("app.json"), m.json.to_string()).unwrap();
+            let found = Manifest::read_diagnostics(&root).err().unwrap_or_default();
+            std::fs::remove_dir_all(&root).unwrap();
+            Value::Array(
+                found
+                    .iter()
+                    .map(|d| json!([d.code, d.pointer, d.name, d.remedy]))
+                    .collect(),
+            )
+        }
         _ => unreachable!(),
     })
 }
@@ -623,4 +636,178 @@ fn main() {
         case(18, json!({"deploy":deploy}));
     }
     case(16, json!({}));
+
+    schema_cases();
+    for v in [
+        caltrain.clone(),
+        web.clone(),
+        account.clone(),
+        json!({}),
+        json!(true),
+        Value::Null,
+        json!({"app":{"ID":"","Name":false},"widget":{},"a~/b":2,"rust":{"platforms":{"tv":false}}}),
+        json!({"widgets":[widget.clone(),widget.clone()],"watch":watch,"live_activities":[activity]}),
+    ] {
+        case(21, v);
+    }
+    change(
+        21,
+        &account,
+        "/auth/issuer",
+        vec![
+            json!("https://a:abc"),
+            json!("http://example.com"),
+            json!("https://"),
+            json!("http://localhost:333"),
+        ],
+    );
+    change(
+        21,
+        &account,
+        "/auth/secret",
+        vec![
+            json!("_"),
+            json!("bad..key"),
+            json!("token."),
+            json!(""),
+            json!("a/b"),
+        ],
+    );
+    change(
+        21,
+        &account,
+        "/auth/scopes",
+        vec![json!(["one", "one"]), json!([]), json!(["a b"])],
+    );
+    for key in [
+        "name",
+        "app",
+        "version",
+        "strings",
+        "toolchain",
+        "watch",
+        "widgets",
+        "live_activities",
+        "auth",
+        "host",
+        "typescript",
+        "rust",
+        "deploy",
+        "links",
+        "permissions",
+        "fonts",
+    ] {
+        for v in [
+            json!({"n":1}),
+            json!(false),
+            json!(""),
+            json!([{}]),
+            Value::Null,
+        ] {
+            case(21, json!({key:v}));
+        }
+    }
+}
+
+fn schema_cases() {
+    let manifest = serde_json::json!({
+        "name": "Account",
+        "app": { "id": "test.account", "name": "Account" },
+        "auth": {
+            "kind": "oauth2-pkce",
+            "issuer": "http://example.com",
+            "authorizationEndpoint": "https://example.com/authorize",
+            "tokenEndpoint": "https://example.com/token",
+            "clientId": "client",
+            "scopes": ["openid"],
+            "callback": "com.example.app:/oauth",
+            "secret": "auth.access_token",
+            "extra": true
+        }
+    });
+
+    case(21, manifest);
+    let receipt = |sequence: i64, signed_at: Value| {
+        serde_json::json!({
+            "sequence": sequence,
+            "head_sha256": "b".repeat(64),
+            "signed_at": signed_at,
+        })
+    };
+    let manifest = |release: Value, verified: Value, migrated: Value| {
+        serde_json::json!({
+            "name": "Hello",
+            "app": { "id": "com.exact.hello", "name": "Hello" },
+            "toolchain": format!("sha256:{}", "a".repeat(64)),
+            "toolchainRelease": release,
+            "toolchainVerifiedRelease": verified,
+            "toolchainTrustMigrated": migrated,
+        })
+    };
+
+    case(
+        21,
+        manifest(
+            receipt(1, 1765000000.into()),
+            receipt(2, 1765003600.into()),
+            true.into(),
+        ),
+    );
+    let mut earlier = receipt(1, Value::Null);
+    earlier.as_object_mut().unwrap().remove("signed_at");
+    case(21, manifest(earlier, receipt(2, 0.into()), false.into()));
+    case(
+        21,
+        manifest(
+            receipt(1, Value::Null),
+            receipt(2, Value::Null),
+            true.into(),
+        ),
+    );
+    let mut extra = receipt(2, 1.into());
+    extra["signature"] = "c".repeat(128).into();
+    for (seed, _) in [
+        (
+            manifest(receipt(1, (-1).into()), receipt(2, 1.into()), true.into()),
+            "/toolchainRelease/signed_at",
+        ),
+        (
+            manifest(receipt(1, 1.into()), receipt(2, "1".into()), true.into()),
+            "/toolchainVerifiedRelease/signed_at",
+        ),
+        (
+            manifest(receipt(1, 1.5.into()), receipt(2, 1.into()), true.into()),
+            "/toolchainRelease/signed_at",
+        ),
+        (
+            manifest(receipt(1, 1.into()), receipt(0, 1.into()), true.into()),
+            "/toolchainVerifiedRelease/sequence",
+        ),
+        (
+            manifest(receipt(1, 1.into()), extra, true.into()),
+            "/toolchainVerifiedRelease/signature",
+        ),
+        (
+            manifest(receipt(1, 1.into()), receipt(2, 1.into()), "true".into()),
+            "/toolchainTrustMigrated",
+        ),
+    ] {
+        case(21, seed);
+    }
+    let text = |sequence: &str, signed_at: &str| -> Value {
+        let receipt = format!(
+            r#"{{"sequence":{sequence},"head_sha256":"{}","signed_at":{signed_at}}}"#,
+            "b".repeat(64)
+        );
+        serde_json::from_str(&format!(
+            r#"{{"name":"Hello","app":{{"id":"com.exact.hello","name":"Hello"}},"toolchain":"sha256:{}","toolchainRelease":{receipt},"toolchainVerifiedRelease":{receipt}}}"#,
+            "a".repeat(64)
+        ))
+        .unwrap()
+    };
+    let (max, over) = ("18446744073709551615", "18446744073709551616");
+
+    for (a, b) in [(max, max), (over, max), (max, over)] {
+        case(21, text(a, b));
+    }
 }

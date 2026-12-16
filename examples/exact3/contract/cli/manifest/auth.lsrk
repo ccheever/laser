@@ -181,7 +181,7 @@ fn cli_web_auth(t: Arena[CliMfNode], b: Slice[u8], emit: bool, edit d: Slice[u8]
 	n=cli_mf_put(s: b"]", p: n, edit d:)
 	return n
 
-fn cli_manifest_auth(t: Arena[CliMfNode], b: Slice[u8], edit d: Slice[u8]) -> u32:
+fn cli_manifest_auth(t: Arena[CliMfNode], b: Slice[u8], emit: bool, edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let id=cli_mf_get(t:, b:, obj: 1, key: b"auth")
 	if id!=0 and t.at(id).tag!=3:
@@ -214,6 +214,7 @@ fn cli_manifest_auth(t: Arena[CliMfNode], b: Slice[u8], edit d: Slice[u8]) -> u3
 		i=t.at(i).next
 	if not valid:
 		return cli_mf_put(s: b"!app.json auth.scopes needs a nonempty array of nonempty strings without whitespace or control characters", p: 0, edit d:)
+	if not emit: return 0
 	let issuer=cli_mf_get(t:, b:, obj: id, key: b"issuer")
 	let authorization=cli_mf_get(t:, b:, obj: id, key: b"authorizationEndpoint")
 	let token=cli_mf_get(t:, b:, obj: id, key: b"tokenEndpoint")

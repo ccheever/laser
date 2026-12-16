@@ -33,7 +33,7 @@ def integrate():
     for name in ['stock','adapter']:
         if name=='adapter':
             run(3,'install',['python3',oracle/'adapter/install.py'],cwd=tree,**env)
-            env.update(RUSTC_WRAPPER=str(oracle/'adapter/compiler.py'),RUSTDOCFLAGS='--extern manifest_k='+str(work/'libmanifest_k.rlib'))
+            env.update(RUSTC_WRAPPER=str(oracle/'adapter/compiler.py'),RUSTDOCFLAGS='-L dependency='+str(work)+' --extern manifest_k='+str(work/'libmanifest_k.rlib'))
         output=run(3,name,cmd,cwd=tree,exits=(0,101),**env)
         record=evidence['rungs']['3'][-1]
         parts=re.split(r'^ +Running unittests src/lib.rs \(.*exact[-_]agent[-_]mcp',output,maxsplit=1,flags=re.M)

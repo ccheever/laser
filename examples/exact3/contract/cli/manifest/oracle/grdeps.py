@@ -27,3 +27,5 @@ def grants(vendor, work):
 	return forma_debug(s:, edit dst:, pos:)
 ''']
     (work/'debug_name.lsrk').write_text('\n'.join(pieces))
+    spelling=(vendor/'contract/syntax/tree/spelling.lsrk').read_text()
+    (work/'spelling.lsrk').write_text('from "text.lsrk" import base_compare\n'+spelling.split('// Candidates are')[0])

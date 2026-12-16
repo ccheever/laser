@@ -39,13 +39,10 @@ fn cli_mf_policy(t: Arena[CliMfNode], b: Slice[u8], root: u32, ts: bool, edit d:
 			continue
 		nodes[depth]=t.at(id).next
 		if depth==0: nodes[depth]=0
-		var visit=false
 		var next=layer
 		let key=b.tail(t.at(id).k).take(t.at(id).v-t.at(id).k)
 		let tag=t.at(id).tag
-		if depth==0:
-			visit=true
-		else:
+		if depth!=0:
 			if layer==3:
 				if not cli_mf_one(s: key, names: CLI_MF_PLATFORMS):
 					if ts:
@@ -55,7 +52,6 @@ fn cli_mf_policy(t: Arena[CliMfNode], b: Slice[u8], root: u32, ts: bool, edit d:
 						n=cli_mf_put(s: b"!unknown Rust replacement platform: ", p: n, edit d:)
 						n=cli_mf_put(s: key, p: n, edit d:)
 					return n
-				visit=true
 				next=1
 			else:
 				if cli_mf_eq(a: key, z: b"placement") and layer>=1:
@@ -68,7 +64,6 @@ fn cli_mf_policy(t: Arena[CliMfNode], b: Slice[u8], root: u32, ts: bool, edit d:
 						if ts: return cli_mf_put(s: b"!typescript.platforms must be an object", p: 0, edit d:)
 						return cli_mf_put(s: b"!rust.platforms must be an object", p: 0, edit d:)
 					next=3
-					visit=true
 				else:
 					if ts:
 						if layer==2 and cli_mf_eq(a: key, z: b"sources"):
@@ -86,22 +81,20 @@ fn cli_mf_policy(t: Arena[CliMfNode], b: Slice[u8], root: u32, ts: bool, edit d:
 						continue
 					if (cli_mf_eq(a: key, z: b"dev") or cli_mf_eq(a: key, z: b"prod")) and layer>0:
 						next=0
-						visit=true
 					else:
 						n=cli_mf_put(s: b"!invalid rust policy key or value: ", p: n, edit d:)
 						n=cli_mf_put(s: key, p: n, edit d:)
 						return n
-		if visit:
-			if tag==3:
-				depth+=1
-				nodes[depth]=t.at(id).first
-				kinds[depth]=next
-				continue
-			if ts:
-				let at=cli_mf_path(t:, b:, id:, edit d:)
-				return cli_mf_put(s: b" must be an object", p: at, edit d:)
-			if tag!=8 and tag!=12 and not cli_mf_one(s: b.tail(t.at(id).v).take(t.at(id).size), names: CLI_MF_MODES):
-				return cli_mf_put(s: b"!rust policy must be boolean, auto/native/tiered/wasm/off, or an override object", p: 0, edit d:)
+		if tag==3:
+			depth+=1
+			nodes[depth]=t.at(id).first
+			kinds[depth]=next
+			continue
+		if ts:
+			let at=cli_mf_path(t:, b:, id:, edit d:)
+			return cli_mf_put(s: b" must be an object", p: at, edit d:)
+		if tag!=8 and tag!=12 and not cli_mf_one(s: b.tail(t.at(id).v).take(t.at(id).size), names: CLI_MF_MODES):
+			return cli_mf_put(s: b"!rust policy must be boolean, auto/native/tiered/wasm/off, or an override object", p: 0, edit d:)
 	return 0
 
 fn cli_manifest_rust_mode(t: Arena[CliMfNode], b: Slice[u8], platform: Slice[u8], dev: bool, edit d: Slice[u8]) -> u32:

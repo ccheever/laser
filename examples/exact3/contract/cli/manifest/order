@@ -5,4 +5,7 @@ watch
 auth
 manifest
 policy
+schema_data
+patterns
+schema
 query

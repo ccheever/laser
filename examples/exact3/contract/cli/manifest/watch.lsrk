@@ -11,7 +11,7 @@ fn cli_mf_stem(s: Slice[u8]) -> bool:
 		if c!=45 and c!=95: return false
 	return true
 
-fn cli_manifest_watch(t: Arena[CliMfNode], b: Slice[u8], edit d: Slice[u8]) -> u32:
+fn cli_manifest_watch(t: Arena[CliMfNode], b: Slice[u8], emit: bool, edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let id=cli_mf_get(t:, b:, obj: 1, key: b"watch")
 	if id==0: return cli_mf_put(s: b"null", p: 0, edit d:)
@@ -29,6 +29,7 @@ fn cli_manifest_watch(t: Arena[CliMfNode], b: Slice[u8], edit d: Slice[u8]) -> u
 	if acts!=0: return acts
 	if cli_mf_seen(t:, b:, list: cli_mf_get(t:, b:, obj: 1, key: b"widgets"), stop: 0, key: b"kind", value: CLI_WATCH_KIND, fold: true) or cli_mf_seen(t:, b:, list: cli_mf_get(t:, b:, obj: 1, key: b"live_activities"), stop: 0, key: b"kind", value: CLI_WATCH_KIND, fold: true):
 		return cli_mf_put(s: b"!a widget or activity has the kind `watch`, which names the watch entry's plan; rename it", p: 0, edit d:)
+	if not emit: return 0
 	let component=cli_mf_get(t:, b:, obj: id, key: b"component")
 	var n: u32=0
 	n=cli_mf_put(s: b"[", p: n, edit d:)
