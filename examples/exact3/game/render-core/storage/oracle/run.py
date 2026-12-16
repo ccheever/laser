@@ -26,7 +26,7 @@ def run(*args,cwd=work,negative=False,log=None,suite=False):
     p=subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     name=log or 'log'+str(len(commands))
     (work/name).write_text(p.stdout)
-    short=' '.join(cmd).replace(str(work),'$work').replace(str(target),'$CARGO_TARGET_DIR').replace(str(rust),'$RUST_TREE').replace(str(root),'$group').replace(laser,'$LASER')
+    short=' '.join(cmd).replace(str(work),'$work').replace(str(target),'$CARGO_TARGET_DIR').replace(str(rust),'$RUST_TREE').replace(str(root),'$group').replace(str(root.parent),'$group/..').replace(laser,'$LASER')
     commands.append(dict(command=short,exit=p.returncode,log=name))
     if suite and p.returncode==101 and 'test result: FAILED.' in p.stdout:
         return p.stdout

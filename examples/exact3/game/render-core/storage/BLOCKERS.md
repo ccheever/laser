@@ -126,3 +126,40 @@ allocation. The generated Rust slice bridge converts length to u32.
 Extending the protocol requires chunked byte loans and one logical dirty
 commit across them, including the contiguous writer callback. There is
 no claim for a larger backing or an allocation failure on this host.
+
+## Host and shared checks
+
+Before driver and Bun selection, the stock run had 60 failures and
+the first overlay reported `error: 13 targets failed:`. Initial output
+included `this machine has no usable adapter: no adapter` and
+`error: Bun 1.3.14 is older than the pinned Bun 1.4.5`. With the pinned
+Bun and a preinstalled Chromium SwiftShader CPU Vulkan driver the final
+two runs have no NOT RUN messages. Each still exits 101. The four
+failures below agree by name and output. All lie outside storage.
+
+```text
+gpu::the_fixture_is_drawn_headless_and_its_pixels_are_the_reports
+6578 pixels are [60, 90, 200, 255], and the report gives that colour 6412
+gpu::two_views_are_drawn_each_with_its_own_overlay
+6583 pixels are [60, 90, 200, 255], and the report gives that colour 6417
+mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows
+6583 pixels are [60, 90, 200, 255], and the sprites alone covered 6417
+mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives
+6583 pixels are [60, 90, 200, 255], and the report gives that colour 6417
+```
+
+The parent `../check.sh build` passed the 98 schema tests and then
+failed in oracle/loans.py at the Wasm build of together.lsrk. The linker
+printed the following line twice with the scratch object path.
+
+```text
+wasm-ld-18: error: --9e651a.o: undefined symbol: memmove
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+```
+
+A direct call of the parent oracle/join.py manifest() stopped with
+`AssertionError: game/render-core/src/faults.rs`. Its values ledger
+lists 237 lines and the lead inventory lists 238. Calling join() with
+the GROUPS.tsv order separately produced the native archive and Wasm
+module. Both have 2302/3075 approved Lean sites. Neither shared gate
+was edited. These findings are in NOTES.md for the lead.

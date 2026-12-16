@@ -393,3 +393,43 @@ add work, and the many small mirror calls remain costly. The settlement
 control differs by about 61% on this shared machine. These samples
 cannot separate allocator reuse, scheduling and implementation effects.
 A single peak per arm also cannot establish a memory improvement.
+
+## Current verification and misses
+
+[observed] The lead's game-data index and game-math pose definitions
+remain the only providers in the storage production build. The separate
+retention test stages the published game-core and instance_rows modules.
+For 36 Rust pairs with equal sort and two instance keys it holds each
+claim, drops the source, compares scope and canonical bytes, releases
+both and checks zero pool usage. Both K comparators agree with Rust.
+No look id participates. Arena parameters still yield C-only bindings.
+The observer, Users and encoder limitations are in [BLOCKERS.md](BLOCKERS.md).
+
+[observed] At 3214567e the production build has 782/871 Lean sites
+approved on both targets. The 89 residuals include 78 in providers,
+four in rc_owner_retire, three each in rc_owner_drain and rc_order_rows,
+and one in rc_owner_bind. These sites retain dynamic checks. The
+test-only Wasm joins report 1780/1967 for storage and 116/153 for the
+retained contract. Verification covers portable K under the entry
+assumptions. It does not certify the Rust projections or native code.
+
+[observed] There are 876 rows across 19 direct vector files, plus five
+native stream summaries. The differential run compares the entire
+adapted trace before the K replays. All 55 storage tests and 36
+provider tests pass under native O3, ASan/UBSan, Pilot and Wasm.
+The 170 selected changes each produced a failing Wasm assertion, with
+46 distinct positive controls. The 17-file automated sweep tried 667
+changes and refused 605. [The other 62](mutation-survivors.tsv) have
+individual equivalence arguments. The dirty count boundary assumes
+only the published prefix is observable. No allocation of a 32 GiB
+loan was attempted. The automated sweep samples up to 40 edits per
+file and tests reachable functions on Wasm. Its results do not prove
+that all possible changes are detected.
+
+[observed] On Linux both original Cargo suites exit 101 with the
+four matching SwiftShader diagnostics recorded in BLOCKERS.md. The
+stock comparison gate requires matching package counts, names and
+diagnostics and all 33 storage cases to pass. Two pose endpoint
+readbacks actually ran. A binding bypass returns an error before a
+K call in a fresh test process. This tests that the call is required.
+The value comparisons and seeded wrong answers test the semantics.
