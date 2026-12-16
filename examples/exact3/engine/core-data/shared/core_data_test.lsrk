@@ -1,0 +1,261 @@
+from "core_data.lsrk" import CdDataSpan
+from "core_data.lsrk" import CdSurface
+from "core_data.lsrk" import CdDeliveryFacts
+from "core_data.lsrk" import CdHostFacts
+from "core_data.lsrk" import CdKeptEntry
+from "core_data.lsrk" import CdKeptImage
+from "core_data.lsrk" import CdMountedData
+from "core_data.lsrk" import cd_data_save
+from "core_data.lsrk" import cd_data_read
+from "core_data.lsrk" import cd_data_equal
+from "core_data.lsrk" import cd_no_facts
+from "core_data.lsrk" import cd_facts_new
+from "core_data.lsrk" import cd_facts_place
+from "core_data.lsrk" import cd_facts_activities
+from "core_data.lsrk" import cd_facts_page
+from "core_data.lsrk" import cd_facts_interpret
+from "core_data.lsrk" import cd_facts_surface
+from "core_data.lsrk" import cd_facts_set_surface
+from "core_data.lsrk" import cd_no_image
+from "core_data.lsrk" import cd_image_new
+from "core_data.lsrk" import cd_image_add
+from "core_data.lsrk" import cd_image_add_decoded
+from "core_data.lsrk" import cd_image_seal
+from "core_data.lsrk" import cd_image_find
+from "core_data.lsrk" import cd_image_match
+from "core_data.lsrk" import cd_data_empty
+from "core_data.lsrk" import cd_data_mount
+from "core_data.lsrk" import cd_data_resize
+from "core_data.lsrk" import cd_data_viewport
+from "core_data.lsrk" import cd_data_update
+from "core_data.lsrk" import cd_facts_window
+from "core_data.lsrk" import cd_data_commit_resize
+
+fn shared_boot(locale, zone, stream, s, name, key, value, tag, modified: Slice[u8]) -> bool:
+	var pool: Arena[u8]=arena_new(0)
+	var rows: Arena[CdKeptEntry]=arena_new(0)
+	var views: Arena[u32]=arena_new(0)
+	let facts=cd_facts_new(owner: 7, edit pool:)
+	if facts.owner!=7 or facts.format_locale.len!=0 or facts.has_page!=0: return false
+	if not cd_data_equal(pool:, span: facts.locale, value: locale): return false
+	if not cd_data_equal(pool:, span: facts.resolved_locale, value: locale): return false
+	if not cd_data_equal(pool:, span: facts.time_zone, value: zone): return false
+	if not cd_data_equal(pool:, span: facts.delivery.stream, value: stream): return false
+	var image=cd_image_new(owner: 7, edit pool:, rows:, account: b"A")
+	var offsets: FixedArray[u32, 5]=fixed_new()
+	offsets[0]=11
+	offsets[1]=17
+	offsets[2]=49
+	offsets[3]=56
+	offsets[4]=61
+	if cd_image_add_decoded(edit image:, edit pool:, edit rows:, s:, offsets: offsets.as_slice(), index: 1, etag: 4294967300, modified: 3): return false
+	if cd_image_add_decoded(edit image:, edit pool:, edit rows:, s:, offsets: offsets.as_slice(), index: 0, etag: 0, modified: 3): return false
+	if not cd_image_add_decoded(edit image:, edit pool:, edit rows:, s:, offsets: offsets.as_slice(), index: 0, etag: 4294967300, modified: 3): return false
+	if cd_image_seal(edit image:, rows:, expected: 0): return false
+	if cd_image_find(image:, pool:, rows:, name:)!=0: return false
+	var mount=cd_data_empty()
+	var sample: FixedArray[u32, 34]=fixed_new()
+	var short: FixedArray[u32, 33]=fixed_new()
+	for i in 0..<34: sample[i]=i+100
+	if cd_data_mount(edit mount:, owner: 7, facts:, kept: image, edit views:, environment: 44, fallback: short.as_slice(), selected: sample.as_slice()): return false
+	if not cd_image_seal(edit image:, rows:, expected: 1): return false
+	if cd_image_seal(edit image:, rows:, expected: 1): return false
+	if cd_data_mount(edit mount:, owner: 8, facts:, kept: cd_no_image(), edit views:, environment: 44, fallback: short.as_slice(), selected: sample.as_slice()): return false
+	if cd_data_mount(edit mount:, owner: 8, facts: cd_no_facts(), kept: image, edit views:, environment: 44, fallback: short.as_slice(), selected: sample.as_slice()): return false
+	if views.len!=0 or mount.owner!=0: return false
+	if not cd_data_mount(edit mount:, owner: 7, facts:, kept: image, edit views:, environment: 44, fallback: short.as_slice(), selected: sample.as_slice()): return false
+	if cd_data_mount(edit mount:, owner: 7, facts:, kept: image, edit views:, environment: 99, fallback: short.as_slice(), selected: sample.as_slice()): return false
+	if mount.environment!=44 or mount.facts.owner!=7 or mount.kept.owner!=7 or views.len!=34: return false
+	if cd_image_match(image: mount.kept, pool:, rows:, account: b"B", name:, key:)!=0: return false
+	if cd_image_match(image: mount.kept, pool:, rows:, account: b"A", name:, key: b"")!=0: return false
+	let id=cd_image_match(image: mount.kept, pool:, rows:, account: b"A", name:, key:)
+	if id!=1: return false
+	let entry=rows.at(id-1)
+	if not cd_data_equal(pool:, span: entry.value, value:): return false
+	if not cd_data_equal(pool:, span: entry.etag, value: tag): return false
+	if not cd_data_equal(pool:, span: entry.last_modified, value: modified): return false
+	var next=mount
+	if cd_data_resize(edit mount: next, owner: 8, edit views:, environment: 1, sample: sample.as_slice()): return false
+	if cd_data_resize(edit mount: next, owner: 7, edit views:, environment: 1, sample: short.as_slice()): return false
+	for i in 0..<34: sample[i]=i+200
+	if not cd_data_resize(edit mount: next, owner: 7, edit views:, environment: 0, sample: sample.as_slice()): return false
+	if next.environment!=44 or views.len!=68: return false
+	if not cd_data_viewport(mount:, views:, edit sample: sample.as_mut_slice()): return false
+	for i in 0..<34:
+		if sample[i]!=i+100: return false
+	if cd_data_commit_resize(edit mount: next, owner: 7, edit views:, environment: 3, sample: sample.as_slice(), accepted: false): return false
+	if next.environment!=44 or views.at(34)!=200: return false
+	if not cd_data_commit_resize(edit mount: next, owner: 7, edit views:, environment: 3, sample: sample.as_slice(), accepted: true): return false
+	if not cd_data_viewport(mount: next, views:, edit sample: sample.as_mut_slice()): return false
+	for i in 0..<34:
+		if sample[i]!=i+100: return false
+	return views.len==68 and next.environment==3 and next.kept.entries.len==1
+pub fn test_cd_shared_rust() -> bool:
+	return shared_boot(locale: b"\x65\x6e\x2d\x55\x53", zone: b"\x55\x54\x43", stream: b"\x65\x6d\x62\x65\x64\x64\x65\x64", s: b"\x45\x58\x4b\x50\x04\x00\x01\x00\x41\x01\x00\x04\x00\x66\x65\x65\x64\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x05\x00\x20\x74\x61\x67\x20\x03\x00\x6e\x6f\x77\x09\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80", name: b"\x66\x65\x65\x64", key: b"\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24\x24", value: b"\x00\x00\x00\x00\x00\x00\x00\x00\x80", tag: b"\x74\x61\x67", modified: b"\x6e\x6f\x77")
+
+pub fn test_cd_shared_facts() -> bool:
+	var pool: Arena[u8]=arena_new(0)
+	var rows: Arena[CdSurface]=arena_new(0)
+	var strings: Arena[CdDataSpan]=arena_new(0)
+	var views: Arena[u32]=arena_new(0)
+	var mount=cd_data_empty()
+	var sample: FixedArray[u32, 34]=fixed_new()
+	sample[33]=77
+	var tiny: FixedArray[u32, 1]=fixed_new()
+	if cd_data_mount(edit mount:, owner: 0, facts: cd_no_facts(), kept: cd_no_image(), edit views:, environment: 0, fallback: sample.as_slice(), selected: tiny.as_slice()): return false
+	if not cd_data_mount(edit mount:, owner: 9, facts: cd_no_facts(), kept: cd_no_image(), edit views:, environment: 0, fallback: sample.as_slice(), selected: tiny.as_slice()): return false
+	if mount.environment!=0 or views.at(33)!=77 or mount.kept.owner!=0 or mount.facts.owner!=0: return false
+	var facts=cd_facts_new(owner: 9, edit pool:)
+	facts.epoch_at_zero=100.5
+	facts.utc_offset=90.0
+	facts.seed=0.25
+	var d=facts.delivery
+	d.seq=18446744073709551615
+	d.embedded_seq=99
+	d.staged=1
+	var field=d.version
+	if not cd_data_save(edit pool:, edit field:, value: b"abc"): return false
+	d.version=field
+	facts.delivery=d
+	if not cd_facts_place(edit facts:, edit pool:, locale: b"fr", format_locale: b"fr-FR", resolved_locale: b"fr-CA", time_zone: b"Europe/Paris"): return false
+	if not cd_facts_page(edit facts:, present: true, bits: 0): return false
+	if not cd_facts_window(edit facts:, edit pool:, present: true, name: b""): return false
+	if not cd_facts_activities(edit facts:, edit pool:, linked: true, present: true, json: b"[]"): return false
+	if not cd_facts_interpret(edit facts:, edit pool:, edit strings:, value: b"A"): return false
+	if not cd_facts_set_surface(edit facts:, edit pool:, edit rows:, name: b"abc", present: true, json: b"42"): return false
+	if not cd_facts_set_surface(edit facts:, edit pool:, edit rows:, name: b"ab", present: true, json: b"[]"): return false
+	if not cd_facts_set_surface(edit facts:, edit pool:, edit rows:, name: b"z", present: true, json: b"{}"): return false
+	if cd_data_update(edit mount:, owner: 8, facts:, accepted: true): return false
+	if cd_data_update(edit mount:, owner: 9, facts: cd_no_facts(), accepted: true): return false
+	if not cd_data_update(edit mount:, owner: 9, facts:, accepted: true): return false
+	let old=mount.facts
+	if old.has_page!=1 or old.page_bits!=0 or old.has_window!=1 or old.window_name.len!=0: return false
+	if old.has_activities!=1 or old.activities_linked!=1 or old.seed!=0.25 or old.utc_offset!=90.0: return false
+	if old.epoch_at_zero!=100.5 or old.delivery.seq!=18446744073709551615 or old.delivery.embedded_seq!=99: return false
+	if not cd_data_equal(pool:, span: old.time_zone, value: b"Europe/Paris"): return false
+	if not cd_data_equal(pool:, span: old.locale, value: b"fr"): return false
+	if not cd_data_equal(pool:, span: old.resolved_locale, value: b"fr-CA"): return false
+	if not cd_data_equal(pool:, span: old.format_locale, value: b"fr-FR"): return false
+	if not cd_data_equal(pool:, span: old.activities_json, value: b"[]"): return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	dst[3]=22
+	if not cd_data_read(pool:, span: old.delivery.version, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=97 or dst[2]!=99 or dst[3]!=22: return false
+	if cd_data_read(pool:, span: old.time_zone, edit dst: dst.as_mut_slice()): return false
+	if cd_data_read(pool:, span: CdDataSpan(at: pool.len, len: 1), edit dst: dst.as_mut_slice()): return false
+	if not cd_facts_set_surface(edit facts:, edit pool:, edit rows:, name: b"abc", present: true, json: b""): return false
+	if not cd_facts_set_surface(edit facts:, edit pool:, edit rows:, name: b"ab", present: false, json: b""): return false
+	if not cd_facts_set_surface(edit facts:, edit pool:, edit rows:, name: b"x", present: false, json: b""): return false
+	if not cd_facts_interpret(edit facts:, edit pool:, edit strings:, value: b"B"): return false
+	var other=old
+	if not cd_facts_interpret(edit facts: other, edit pool:, edit strings:, value: b"C"): return false
+	if other.delivery.interpreted.len!=2 or old.delivery.interpreted.len!=1: return false
+	if not cd_data_equal(pool:, span: strings.at(other.delivery.interpreted.at), value: b"A"): return false
+	if not cd_data_equal(pool:, span: strings.at(other.delivery.interpreted.at+1), value: b"C"): return false
+	if not cd_facts_activities(edit facts:, edit pool:, linked: false, present: false, json: b"bad"): return false
+	if not cd_facts_page(edit facts:, present: false, bits: 42): return false
+	if not cd_facts_window(edit facts:, edit pool:, present: false, name: b"x"): return false
+	if cd_data_update(edit mount:, owner: 9, facts:, accepted: false): return false
+	let before=cd_facts_surface(facts: mount.facts, pool:, rows:, name: b"abc")
+	if before!=old.surfaces.at+2 or not cd_data_equal(pool:, span: rows.at(before-1).json, value: b"42"): return false
+	if not cd_data_update(edit mount:, owner: 9, facts:, accepted: true): return false
+	let after=mount.facts
+	if after.has_activities!=0 or after.has_window!=0 or after.has_page!=0 or after.page_bits!=0: return false
+	if cd_facts_surface(facts: after, pool:, rows:, name: b"ab")!=0: return false
+	if cd_facts_surface(facts: after, pool:, rows:, name: b"zz")!=0: return false
+	let found=cd_facts_surface(facts: after, pool:, rows:, name: b"abc")
+	if found!=after.surfaces.at+1 or rows.at(found-1).json.len!=0: return false
+	return cd_facts_surface(facts: after, pool:, rows:, name: b"z")==found+1 and after.surfaces.len==2
+
+pub fn test_cd_shared_order() -> bool:
+	var pool: Arena[u8]=arena_new(0)
+	var rows: Arena[CdKeptEntry]=arena_new(0)
+	var key: FixedArray[u8, 32]=fixed_new()
+	var first=cd_image_new(owner: 3, edit pool:, rows:, account: b"")
+	if not cd_image_add(edit image: first, edit pool:, edit rows:, name: b"z", key: key.as_slice(), value: b"\x01", etag: b"", modified: b""): return false
+	if not cd_image_seal(edit image: first, rows:, expected: 1): return false
+	var image=cd_image_new(owner: 3, edit pool:, rows:, account: b"")
+	if not cd_image_add(edit image:, edit pool:, edit rows:, name: b"z", key: key.as_slice(), value: b"\x01", etag: b"", modified: b""): return false
+	if not cd_image_add(edit image:, edit pool:, edit rows:, name: b"aa", key: key.as_slice(), value: b"\x02", etag: b"", modified: b""): return false
+	if not cd_image_add(edit image:, edit pool:, edit rows:, name: b"a", key: key.as_slice(), value: b"\x01", etag: b"", modified: b""): return false
+	let mark=pool.len
+	if cd_image_add(edit image:, edit pool:, edit rows:, name: b"aa", key: key.as_slice(), value: b"\x01", etag: b"", modified: b""): return false
+	if cd_image_add(edit image:, edit pool:, edit rows:, name: b"b", key: b"", value: b"\x01", etag: b"", modified: b""): return false
+	if cd_image_add(edit image:, edit pool:, edit rows:, name: b"b", key: key.as_slice(), value: b"", etag: b"", modified: b""): return false
+	if not cd_image_seal(edit image:, rows:, expected: 3): return false
+	if cd_image_add(edit image:, edit pool:, edit rows:, name: b"b", key: key.as_slice(), value: b"\x01", etag: b"", modified: b""): return false
+	if rows.len!=4 or pool.len!=mark or image.entries.at!=1: return false
+	if cd_image_find(image: first, pool:, rows:, name: b"z")!=1: return false
+	if cd_image_find(image:, pool:, rows:, name: b"a")!=2: return false
+	if cd_image_find(image:, pool:, rows:, name: b"aa")!=3: return false
+	if cd_image_find(image:, pool:, rows:, name: b"z")!=4: return false
+	if cd_image_find(image:, pool:, rows:, name: b"b")!=0: return false
+	if cd_image_find(image:, pool:, rows:, name: b"zz")!=0: return false
+	return cd_data_equal(pool:, span: rows.at(2).value, value: b"\x02")
+
+pub fn test_cd_shared_limits() -> bool:
+	var pool: Arena[u8]=arena_new(64)
+	var rows: Arena[CdKeptEntry]=arena_new(1)
+	var surfaces: Arena[CdSurface]=arena_new(1)
+	var views: Arena[u32]=arena_new(64)
+	var mount=cd_data_empty()
+	var sample: FixedArray[u32, 34]=fixed_new()
+	if cd_data_mount(edit mount:, owner: 9, facts: cd_no_facts(), kept: cd_no_image(), edit views:, environment: 0, fallback: sample.as_slice(), selected: sample.as_slice()): return false
+	if views.len!=0 or mount.owner!=0: return false
+	if cd_facts_new(owner: 0, edit pool:).owner!=0 or pool.len!=0: return false
+	var facts=cd_facts_new(owner: 3, edit pool:)
+	if facts.owner!=3 or pool.len!=16: return false
+	var large: FixedArray[u8, 65]=fixed_new()
+	if cd_facts_place(edit facts:, edit pool:, locale: b"a", format_locale: b"b", resolved_locale: b"c", time_zone: large.as_slice()): return false
+	if pool.len!=16 or not cd_data_equal(pool:, span: facts.locale, value: b"en-US"): return false
+	if cd_facts_set_surface(edit facts:, edit pool:, edit rows: surfaces, name: b"a", present: true, json: b"[]"): return false
+	if pool.len!=16 or surfaces.len!=0 or facts.surfaces.len!=0: return false
+	var image=cd_image_new(owner: 3, edit pool:, rows:, account: b"")
+	var key: FixedArray[u8, 32]=fixed_new()
+	if cd_image_add(edit image:, edit pool:, edit rows:, name: b"a", key: key.as_slice(), value: b"\x01", etag: b"", modified: b""): return false
+	return pool.len==16 and rows.len==0 and image.entries.len==0
+
+pub fn test_cd_shared_invalid() -> bool:
+	var views: Arena[u32]=arena_new(0)
+	var sample: FixedArray[u32, 34]=fixed_new()
+	var large: FixedArray[u32, 35]=fixed_new()
+	var mount=cd_data_empty()
+	var pool: Arena[u8]=arena_new(0)
+	if cd_data_equal(pool:, span: CdDataSpan(at: 1, len: 0), value: b""): return false
+	if not cd_data_mount(edit mount:, owner: 1, facts: cd_no_facts(), kept: cd_no_image(), edit views:, environment: 0, fallback: sample.as_slice(), selected: sample.as_slice()): return false
+	if cd_data_viewport(mount:, views:, edit sample: large.as_mut_slice()): return false
+	var bad=mount
+	bad.owner=0
+	if cd_data_viewport(mount: bad, views:, edit sample: sample.as_mut_slice()): return false
+	bad=mount
+	bad.viewport=CdDataSpan(at: 0, len: 33)
+	if cd_data_viewport(mount: bad, views:, edit sample: sample.as_mut_slice()): return false
+	var rows: Arena[CdKeptEntry]=arena_new(0)
+	var image=cd_image_new(owner: 1, edit pool:, rows:, account: b"")
+	var s: FixedArray[u8, 64]=fixed_new()
+	var r: FixedArray[u32, 5]=fixed_new()
+	r[1]=2
+	r[2]=0xffffffff
+	r[3]=0xffffffff
+	r[4]=34
+	s[34]=1
+	s[38]=1
+	for i in 0..<3:
+		var j: u32=0
+		if i==1: j=1
+		if i==2: j=4
+		let old=r[j]
+		for k in 0..<3:
+			r[j]=63+k
+			if cd_image_add_decoded(edit image:, edit pool:, edit rows:, s: s.as_slice(), offsets: r.as_slice(), index: 0, etag: 0, modified: 0): return false
+		r[j]=old
+	if pool.len!=0 or rows.len!=0: return false
+	if not cd_image_add_decoded(edit image:, edit pool:, edit rows:, s: s.as_slice(), offsets: r.as_slice(), index: 0, etag: 0, modified: 0): return false
+	if rows.at(0).etag.len!=0 or rows.at(0).last_modified.len!=0: return false
+	// Isolate the span copier from the reader. The key and a zero
+	// validator end exactly at the buffer edge in these borrowed ranges.
+	s[0]=30
+	r[1]=32
+	r[2]=62
+	if not cd_image_add_decoded(edit image:, edit pool:, edit rows:, s: s.as_slice(), offsets: r.as_slice(), index: 0, etag: 0, modified: 0): return false
+	return rows.at(1).key.len==32 and rows.at(1).etag.len==0

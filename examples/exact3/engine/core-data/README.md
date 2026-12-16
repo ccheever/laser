@@ -6,6 +6,12 @@ See coverage.csv for implemented behavior and evidence. Names in groups
 expand individually with the stated prefix. Module reexports retain the
 same destination as the original.
 
+[EXPORTS.md](EXPORTS.md) lists the frozen K module for core-plan,
+core-engine and difftest. It owns the typed facts, sorted retained
+answers and mounted viewport snapshots. Core owns the corresponding
+layout environment. The standalone importer and linked reader test
+exercise these loans. No downstream checkout is changed.
+
 | Rust interface | K counterpart | State owner and publication |
 |---|---|---|
 | Lower, Run, DataLink, SOURCES, MEMBER_SOURCES, READS, MEMBER_READS, HTTP_SENDS, MEMBER_HTTP_SENDS, paginated | cd_lower with sends, calls, members and pages bits, cd_paginated | Book owns lowered programs and validated rows. Plan and evaluator lend input and return scope effects. |
@@ -32,9 +38,9 @@ same destination as the original.
 | terminal_reload.SettledResourceArgs (index, source, args), extract_settled_resources, drain_live_tickets, queued_work_count, set_initial_terminal_surface | CdSettled, cd_ methods | Terminal book lends snapshot and live ticket IDs. Reload owns copies. |
 | terminal_surface.Sample (mode, images, colors, log, printed, seq), Project, project | CdTerminal, cd_terminal_project | Book owns strings. Projection builds a fresh value. |
 | viewport.Sample (points, safe_area, keyboard_height, preferences, fold, ios_accessibility_text_size), with_host_body, resize, from_points, from_env, Project, project | CdViewport, cd_viewport_ methods | Book retains geometry and preference bits. Host lends layout sample. |
-| host_facts.MAX_SURFACE_BYTES, DeliveryFacts, HostFacts, Project, plan_reads_surface, validate_surface_record, is_host_resource, surface_name, project, reads_window, project_with_page, project_page | CD_MAX_SURFACE_BYTES, CdDelivery, CdFacts, cd_host_ methods | Book owns delivery, locales, clocks, activities, page and named surface text. Decoder owns temporary JSON storage. |
+| host_facts.MAX_SURFACE_BYTES, DeliveryFacts, HostFacts, Project, plan_reads_surface, validate_surface_record, is_host_resource, surface_name, project, reads_window, project_with_page, project_page | CD_MAX_SURFACE_BYTES, CdDeliveryFacts, CdHostFacts, cd_facts_ and cd_host_ methods | Book owns delivery, locales, clocks, activities, page and named surface text. Decoder owns temporary JSON storage. |
 | kept.KEPT_ENTRY_BYTES, KEPT_IMAGE_BYTES, KEPT_VALIDATOR_BYTES, kept_declared, has_kept_declared, fetch_uses_secret, request_key, request_key_scoped, valid_validator, extract_validators, says_no_store, says_vary_star, forbids_keep | CD_ constants, cd_ functions | Borrow plan and headers. Return owned key or validated ranges. |
-| kept.KeptEntry (key, value, etag, last_modified), KeptImage (account_key, entries), for_account, match_resource, match_entry, entry_by_key, remove_resource, update_validators, record, record_with_validators, encode, decode, decode_for_account | CdKeptEntry, CdKeptImage, cd_kept_ methods | Account image owns sorted entries. Decode publishes only after checking the full image. |
+| kept.KeptEntry (key, value, etag, last_modified), KeptImage (account_key, entries), for_account, match_resource, match_entry, entry_by_key, remove_resource, update_validators, record, record_with_validators, encode, decode, decode_for_account | CdKeptEntry, CdKeptImage, cd_image_ and cd_kept_ methods | Account image owns sorted entries. Decode publishes only after checking the full image. |
 
 Use u32 indices and lengths, u64 byte charges, tickets and generations.
 A trap discards unpublished work with unknown charge. The host never retains
