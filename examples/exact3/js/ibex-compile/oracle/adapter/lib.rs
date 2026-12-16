@@ -1,7 +1,4 @@
 use exact_js_api::{BytecodeFormat, CompiledModule, RuntimeFault};
-use ibex_compile::{
-    CompileOptions, ModuleFormat, ModuleResolver, ResolveError, ResolveRequest, ResolvedModule,
-};
 use std::ops::Range;
 
 #[allow(unused_imports)]
@@ -92,33 +89,6 @@ impl<'a> BundleInput<'a> {
     }
 }
 
-struct Graph<'a> {
-    modules: &'a [(&'a str, &'a str)],
-    names: Vec<u8>,
-}
-impl ModuleResolver for Graph<'_> {
-    fn resolve(&mut self, req: ResolveRequest<'_>) -> Result<ResolvedModule, ResolveError> {
-        let mut payload = vec![0; 16 + 10 * req.specifier.len()];
-        let r = k::jic_resolve(req.specifier.as_bytes(), &self.names, &mut payload).unwrap();
-        if r >> 32 == 7 {
-            return Err(ResolveError::new(text(&payload, r)));
-        }
-        assert_eq!(r >> 32, 1);
-        let (id, source) = self.modules[r as u32 as usize];
-        Ok(ResolvedModule {
-            id: id.into(),
-            source: source.into(),
-            format: match payload[0] {
-                0 => ModuleFormat::Esm,
-                _ => unreachable!(),
-            },
-            package_id: String::from_utf8(payload[3..6].to_vec()).unwrap(),
-            side_effects: payload[1] != 0,
-            inject_globals: vec![String::new(); payload[2] as usize],
-        })
-    }
-}
-
 pub fn compile_module(name: &str, source: &str) -> Result<CompiledModule, RuntimeFault> {
     let mut opts = [0; 4];
     let (status, _) = admission(source.len(), |t, b, r, d| {
@@ -164,18 +134,13 @@ pub fn compile_module_graph(
     backend(entry, "", modules, opts)
 }
 
-// Integration only. Calls to the unported external compiler count as Rust.
+// This adapter has no external compiler fallback.
 fn backend(
     name: &str,
     source: &str,
     modules: &[(&str, &str)],
     o: [u32; 4],
 ) -> Result<CompiledModule, RuntimeFault> {
-    let mut opts = CompileOptions::default();
-    opts.filename = name.into();
-    opts.is_typescript = o[0] != 0;
-    opts.return_module_namespace = o[1] != 0;
-    opts.limits.max_functions = o[3] as usize;
     let mut bytes = vec![0; 2048];
     let names = strings(modules.iter().map(|pair| pair.0));
     let input = if o[2] != 0 {
@@ -198,34 +163,24 @@ fn backend(
     } else {
         source
     };
-    let code = k::jic_lower(
-        name.as_bytes(),
-        input.as_bytes(),
-        opts.is_typescript,
-        &mut bytes,
-    )
-    .unwrap();
-    let result = if code >> 32 == 2 {
-        bytes.truncate(code as u32 as usize);
-        Ok(bytes)
-    } else if o[2] != 0 {
-        assert_eq!(code, 6);
-        ibex_compile::compile_with_resolver(name, &mut Graph { modules, names }, &opts)
-    } else {
-        assert_eq!(code, 6);
-        ibex_compile::compile_module_with_exports(source, &opts)
-    };
-    let ok = result.is_ok();
-    let data = result.unwrap_or_else(|err| err.to_string().into_bytes());
-    let mut dst = vec![0; name.len() + data.len() + 32];
-    let r = k::jic_finish(name.as_bytes(), ok, &data, &mut dst).unwrap();
+    let code = k::jic_lower(name.as_bytes(), input.as_bytes(), o[0] != 0, &mut bytes).unwrap();
+    if code == 6 {
+        return Err(RuntimeFault::InvalidBytecode {
+            detail: "outside the K compiler fragment".into(),
+        });
+    }
+    assert_eq!(code >> 32, 2);
+    let data = &bytes[..code as u32 as usize];
+    let mut dst = vec![0; name.len() + data.len()];
+    let r = k::jic_finish(name.as_bytes(), true, data, &mut dst).unwrap();
     if r >> 32 != 2 {
         return Err(fault(r, &dst));
     }
     let bytes = dst.split_off(name.len());
+    assert_eq!(bytes.len(), r as u32 as usize);
     Ok(CompiledModule {
         name: String::from_utf8(dst).unwrap(),
         format: BytecodeFormat::Ibex,
-        bytes: bytes[..r as u32 as usize].to_vec(),
+        bytes,
     })
 }

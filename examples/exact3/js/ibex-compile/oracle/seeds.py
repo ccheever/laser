@@ -24,6 +24,10 @@ def mutations():
         ('integer','dst[pos]=113','dst[pos]=112'),
         ('atom','dst[script+16]=as_u8(atom)','dst[script+16]=as_u8(10)'),
         ('packed','x:cursor-start','x:cursor-start+1'),
+        ('factor','body[used]=as_u8(as_u32(s[p])-48)','body[used]=as_u8(as_u32(s[p])-49)'),
+        ('sum','ops[18]=as_u8(factor)','ops[18]=as_u8(factor-1)'),
+        ('capture','body[9]=as_u8(inc)','body[9]=as_u8(inc-1)'),
+        ('shape','x:0x0d01','x:0x0c01'),
         ('metadata','x:0x90002','x:0x90003'),
     ]
     # Duplicate only the changed function and its callers under private
@@ -36,7 +40,7 @@ def mutations():
         if m:
             body=re.split(r'\n(?=[^ \t\n])',item,1)[0]
             funcs[m[1]]=body.replace('pub fn ','fn ',1)
-    targets = "check_0 admit_15 admit_31 bundle_78 module_87 module_83 limit_13 graph_116 missing_113 jic_miss_capacity jic_miss_capacity module_88 module_83 module_90 module_86 module_83 module_83".split()
+    targets = "check_0 admit_15 admit_31 bundle_78 module_87 module_83 limit_13 graph_116 missing_113 jic_miss_capacity jic_miss_capacity module_88 module_83 module_90 module_86 module_83 module_118 module_132 module_128 module_125 module_83".split()
     assert len(trials)==len(targets)
     extra=[]
     for idx,(label,old,new) in enumerate(trials):

@@ -199,4 +199,48 @@ fn main() {
             module("a.js", compile_module_graph("a.js", &items))
         );
     }
+    let file = include_str!(env!("APPLE"));
+    let source = file
+        .split_once("const MODULE: &str = r#\"")
+        .unwrap()
+        .1
+        .split_once("\"#;")
+        .unwrap()
+        .0;
+    let android = include_str!(env!("ANDROID")).split_once("const MODULE: &str = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+    let note = file.split_once("\"let turns").unwrap().1.split_once("\"",).unwrap().0;
+    let note = "let turns".to_owned() + &note.replace("\\n", "\n");
+    let count = file.split_once("let ts_src = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+    for s in [
+        source,
+        &source
+            .replace("countChars", "f")
+            .replace("text", "x")
+            .replace("spin", "stop")
+            .replace("* 2", "* 6"),
+        "export function size(x) { if (x === \"wait\") { while (true) {} } return x.length * 7; }",
+        "export function lengthOf(s) { return s.length * 3; }",
+        "export function lengthOf(s) { return s.length; }",
+        "export function label(x) { return x.length * 4; }",
+        "export function size(x) { if (x === \"stop\") { while (true) {} } return x.length * 3; }",
+        count,
+        &count.replace("formatCount","make").replace("count","n").replace("label","title").replace("items=","qty "),
+        &count.replace("label","z").replace("items=","msg"),
+        &note,
+        &note.replace("formatNote","next").replace("turns","i").replace("body","s").replace(" += 1"," += 4").replace(" = 0"," = 2").replace("}:", "}!"),
+        "export function A(s) { return s.length; }",
+        "export function zz(s) { return s.length; }",
+        android,
+        &android.replace("doubleLen","f").replace("label","q").replace("counter","z").replace("* 2","* 9").replace(" += 1"," += 3").replace(" = 0"," = 5"),
+        &android.replace("doubleLen","A").replace("label","q"),
+        &android.replace("doubleLen","z"),
+
+    ] {
+        println!(
+            "module\t{}\t{}\t{}",
+            hex(b"app.ts"),
+            hex(s.as_bytes()),
+            module("app.ts", compile_module("app.ts", s))
+        );
+    }
 }

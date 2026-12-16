@@ -133,6 +133,7 @@ fn jic_deferred(s:Slice[u8]) -> bool:
 fn test_jic_unsupported() -> bool:
   facets no_gc, fuel
   if not jic_deferred(b"export const x = ;"): return false
+  if not jic_deferred(b"export const x ! 1;"): return false
   if not jic_deferred(b"export const x = 2147483648;"): return false
   if not jic_deferred(b"export const x = 12345678901;"): return false
   if not jic_deferred(b"export const x = 01;"): return false
@@ -173,3 +174,83 @@ fn test_jic_miss_capacity() -> bool:
   if short!=5: return false
   let exact=jic_missing_entry(entry:b"a",reason:b"b",edit tmp:temp.as_mut_slice(),edit dst:dst.as_mut_slice())
   return jic_matches(r:exact,dst:dst.as_slice(),tag:7,expected:b"ibex-compile failed for a: a: b")
+
+fn test_jic_function_limits() -> bool:
+  facets no_gc, fuel
+  var lines:FixedArray[u8,12]=fixed_new()
+  var loc=JicLocation(at:0,line:1,col:1,used:0)
+  if not jic_loc(s:b"\n",stop:1,pc:3,edit loc:,edit lines:lines.as_mut_slice()): return false
+  if lines[0]!=131 or loc.used!=1: return false
+  var spaces:FixedArray[u8,65]=fixed_new()
+  var at=JicLocation(at:0,line:1,col:1,used:0)
+  if not jic_loc(s:spaces.as_slice(),stop:63,pc:1,edit loc:at,edit lines:lines.as_mut_slice()): return false
+  if lines[0]!=1 or lines[1]!=126: return false
+  var wide=JicLocation(at:0,line:1,col:1,used:0)
+  if jic_loc(s:spaces.as_slice(),stop:64,pc:1,edit loc:wide,edit lines:lines.as_mut_slice()): return false
+  var down=JicLocation(at:0,line:1,col:65,used:0)
+  if not jic_loc(s:b"\n",stop:1,pc:3,edit loc:down,edit lines:lines.as_mut_slice()): return false
+  if lines[1]!=127: return false
+  var left=JicLocation(at:0,line:1,col:66,used:0)
+  if jic_loc(s:b"\n",stop:1,pc:3,edit loc:left,edit lines:lines.as_mut_slice()): return false
+  for i in 0..<65: spaces[i]=10
+  var many=JicLocation(at:0,line:1,col:1,used:0)
+  if not jic_loc(s:spaces.as_slice(),stop:63,pc:3,edit loc:many,edit lines:lines.as_mut_slice()): return false
+  if lines[0]!=195 or lines[1]!=126: return false
+  var full=JicLocation(at:0,line:1,col:1,used:0)
+  return not jic_loc(s:spaces.as_slice(),stop:64,pc:3,edit loc:full,edit lines:lines.as_mut_slice())
+
+// A cycle of two overlapping strings must have exactly one head.
+fn test_jic_overlap_cycle() -> bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,3]=fixed_new()
+  ends[1]=3
+  ends[2]=6
+  var dst:FixedArray[u8,104]=fixed_new()
+  let n=jic_pack(w:b"abcbca",ends:ends.as_slice(),count:2,edit dst:dst.as_mut_slice())
+  return n==88 and dst.as_slice().eq_at(84,b"abca")
+
+fn test_jic_equal_atom() -> bool:
+  facets no_gc, fuel
+  return jic_atom(key:b"Symbol")==5
+
+// The three template families require every non-space token outside
+// string content. Corrupt each in isolation, including both bindings.
+fn jic_template_damage(s:Slice[u8],literal:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var buf:FixedArray[u8,256]=fixed_new()
+  var d:FixedArray[u8,2048]=fixed_new()
+  let n=ja_put(edit dst:buf.as_mut_slice(),pos:0,text:s)
+  var start:u32=0
+  if literal.len!=0: start=as_u32(base_find(s:,needle:literal,start:0))
+  for i in 0..<n:
+    if s[i]==32 or s[i]==10 or (i>=start and i<start+literal.len): continue
+    buf[i]=33
+    let r=jic_lower(name:b"a.ts",s:buf.as_slice().take(n),ts:true,edit dst:d.as_mut_slice())
+    if r!=6: return false
+    buf[i]=s[i]
+  return true
+
+fn test_jic_damage_object() -> bool:
+  facets no_gc, fuel
+  return jic_template_damage(s:b"export function show(x: number): { z: string } {\n return { z: \x60key=${x}\x60 }; }",literal:b"key=")
+
+fn test_jic_damage_capture() -> bool:
+  facets no_gc, fuel
+  return jic_template_damage(s:b"let c = 0;\nexport function f(x: string): string { c += 1; return \x60${c}|${x.toUpperCase()}\x60; }",literal:b"|")
+
+fn test_jic_damage_sum() -> bool:
+  facets no_gc, fuel
+  return jic_template_damage(s:b"let c = 0;\nexport function f(x: string): number { c += 1; return x.length * 2 + c; }",literal:b"")
+
+fn test_jic_literal_limits() -> bool:
+  facets no_gc, fuel
+  if jic_literal(s:b" \x1f",start:0)!=0: return false
+  if jic_literal(s:b" \x60",start:0)!=0: return false
+  if jic_literal(s:b" \\",start:0)!=0: return false
+  if jic_literal(s:b" $",start:0)!=1: return false
+  var a:FixedArray[u8,101]=fixed_new()
+  for i in 0..<101: a[i]=32
+  if jic_literal(s:a.as_slice(),start:1)!=101: return false
+  if jic_literal(s:a.as_slice(),start:0)!=0: return false
+  if jic_ascii(b"\x80") or jic_ascii(b"\r"): return false
+  return jic_ascii(b"\x7f")

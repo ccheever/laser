@@ -26,3 +26,22 @@ Measure successful bundle admission including source and local scans, range
 validation and result checks. Alternate release Rust and native K in separate
 processes on identical input batches. Report raw elapsed nanoseconds, peak RSS
 and a Rust repeat for noise. No shipping or parity decision follows.
+
+## Current compiler boundary
+
+The adapter in `oracle/adapter` calls K at run time. It lends slices, retries
+short workspace, retains the original source, looks up the source at the row
+K selected and constructs the public Rust types. A build probe reads the
+constant limit from K. The adapter has no Rust compiler fallback.
+
+`jic_lower` recognizes a subset of single-module ES and TS. It emits compact
+IBC v2 for empty exports, one nonnegative signed 32-bit constant and some
+one-parameter functions. The latter include length and scaling, a guarded
+loop, a captured counter, a shaped result and string interpolation. K writes
+atom references, pooled strings, instruction operands, exception records,
+function tables and source positions into caller storage. These paths can
+run through any of the three compilation APIs subject to admission and
+language options. No import traversal or general JS compiler is available.
+Unsupported inputs leave status 6 outstanding. The adapter surfaces this
+as an explicit unsupported-fragment error. This differs from the Rust API
+on those inputs. See research.md for bounds and evidence.

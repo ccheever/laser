@@ -40,4 +40,19 @@ def cases():
             else:
                 raise ValueError(op)
         code+=f'\nfn test_{op}_{i}() -> bool:\n  return {call}\n'
-    return code
+    return code+unsupported()
+
+def unsupported():
+    # Check that each unrecognized token leaves the request outstanding.
+    text=b'export function f(x) { if (x === "stop") { while (true) {} } return x.length * 3; }'
+    probes=[text[:i]+b'!'+text[i+1:] for i,c in enumerate(text)
+            if c not in b' ' and not (text.index(b'stop')<=i<text.index(b'stop')+4)]
+    for old,values in [(b' f(', [b' (',b' for(',b' 3(']),(b'f(x)',[b'f()',b'f(try)',b'f(9)']),
+                       (b'"stop"',[b'""',b'"\\n"',b'"abc',b'"\x01"',b'"'+b'x'*255+b'"']),
+                       (b' * 3',[b' * ',b' * 1',b' * :',b' * 10',b'']),
+                       (b'return x',[b'return ',b'return y',b'return \nx']),
+                       (b'while',[b'\rwhile',b'\xc2\x80while'])]:
+        probes.extend(text.replace(old,new) for new in values)
+    probes += [text+b'!',b'export function ',b'export function f(',b'export function f(x){return ']
+    return ''.join(f'\nfn test_defer_{i}() -> bool:\n  return jic_deferred({lit(s.hex())})\n'
+                   for i,s in enumerate(probes))

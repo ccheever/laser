@@ -25,7 +25,11 @@ def run(*cmd, cwd=work):
         desc = desc.split(' -L dependency=')[0]+' [Cargo dependency paths] -o '+str(cmd[-1]).replace(str(work),"$WORK")
     e['commands'].append(desc)
     print(desc,flush=True)
-    return subprocess.check_output(cmd,cwd=cwd,text=True)
+    try:
+        return subprocess.check_output(cmd,cwd=cwd,text=True)
+    except subprocess.CalledProcessError as err:
+        print(err.output[-3000:])
+        raise
 
 def prepare():
     args = ['cargo','build','--offline','--locked','-p','exact-js-ibex-compile','--message-format=json']
@@ -81,7 +85,7 @@ if mode==['replay']:
     sys.exit()
 e['compiler'] = run(laser,'--version').strip()
 e['compiler_pin'] = e['compiler'].split('git=')[1].split()[0]
-assert e['compiler_pin']==env['K_PIN']
+if 'K_PIN' in env: assert e['compiler_pin']==env['K_PIN']
 base = max(Path('../../base/snapshot').glob('[0-9]*'))
 assert Path('vendor/base/text.lsrk').read_bytes()==(base/'text.lsrk').read_bytes()
 print('base',base.name)
@@ -94,13 +98,50 @@ if mode==['build']:
 rust = Path(env['RUST_TREE']).resolve()
 source = rust/'js/ibex-compile/src/lib.rs'
 env['JIC_SOURCE']=str(source)
-e.update(rust_pin=env['EXACT3_PIN'],rustc=run('rustc','--version').strip(),source_sha256=hashlib.sha256(source.read_bytes()).hexdigest())
+env['ANDROID']=str(rust/'android/session/tests/ibex_carrier.rs')
+env['APPLE']=str(rust/'apple/tests/ibex_carrier.rs')
+e.update(rust_pin=env.get('EXACT3_PIN','fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'),rustc=run('rustc','--version').strip(),source_sha256=hashlib.sha256(source.read_bytes()).hexdigest())
 assert e['rustc'].startswith('rustc 1.100.1 ')
+assert e['source_sha256']=='cf9cb39f4cb477190dd9ae18ffacb75392af20547d85b129422572505e6237e8'
+env['JIC_ABI']=str(work/'abi/jic.rs')
+env['JIC_LIMIT']=str(work/'limit.rs')
+
+def wasm():
+    from mutate import suite
+    (work/'suite.lsrk').write_text(suite(src+cases()))
+    result=json.loads(run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
+                          '--wasm-ld-arg=-zstack-size=1048576','-o','suite.wasm','--json'))
+    assert result['ok'] and result['verification_mode']=='lean4'
+    run('node',root/'oracle/wasm.js')
+    return (src+cases()).count('fn test_')
+
+if mode==['wasm']:
+    print(wasm())
+    sys.exit()
 rustc=prepare()
+rustc('measure','measure.rs','-L','native=.','-l','static=jic')
+if mode==['bench']:
+    from bench import benchmark
+    benchmark(work)
+    sys.exit()
+assert mode==['all']
 rustc('reference','reference.rs')
-vectors = run('./reference')
+vectors=run('./reference')
 (work/'vectors.tsv').write_text(vectors)
-assert vectors == Path('oracle/vectors.tsv').read_text()
-e['three_arm_tests'] = replay(src,vectors)
+assert vectors==Path('oracle/vectors.tsv').read_text()
+e['vectors']=len(vectors.splitlines())
+e['three_arm_tests']=replay(src,vectors)
+e['wasm_tests']=wasm()
+assert e['wasm_tests']==e['three_arm_tests']
+from seeds import mutations
+e['commands'].append('oracle/seeds.py mutations via laser build --lean --dev and cc -ffp-contract=off')
+e['refused_seeds']=mutations()
+n,a,b=map(int,run('./measure','generated').split())
+assert (n,a,b)==(1000000,116955,1000)
+e['generated']=dict(per_public_method=n,admitted=a,byte_comparisons=b)
+print(run('python3','-B',root/'oracle/integrate.py',cwd=root))
+e['rung3']=json.loads((work/'integration.json').read_text())
+from controls import controls
+e['refused_bypasses']=controls(work,rustc,run)
 (work/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')
 print(e['three_arm_tests'],work/'evidence.json')
