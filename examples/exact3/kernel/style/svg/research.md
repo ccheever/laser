@@ -112,3 +112,15 @@ The third allowed tag 10 with finite input. Added a probe for that case.
 The initial focused benchmark lacked KsBlockTactic, ks_trim_start and
 ks_space (LSR0102). Selecting position_try before computing its provider
 dependencies resolved these errors.
+
+## Filter serialization
+
+[observed] The URL serializer in cssparser 0.37 uses a trailing
+space on every hexadecimal escape and short escapes for parentheses,
+quotes and backslash. K handles those bytes directly. Rust supplied
+1,994 records including a fragment covering all ASCII bytes and
+both modes of a manually constructed nonfinite list. The 95 K
+tests passed in the three native and interpreter arms. The first
+benchmark used wait4 from Python and inherited a 40,550,400-byte
+high-water mark. Discarded that memory measurement. The replacement
+uses the system time tool in a separate process.

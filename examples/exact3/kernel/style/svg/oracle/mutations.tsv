@@ -81,3 +81,8 @@ center_both	x==center and y==center	x==center or y==center
 finite_pair	ks_svg_finite_axis(x) and ks_svg_finite_axis(y)	ks_svg_finite_axis(x) or ks_svg_finite_axis(y)
 translate	if translate:	if not translate:
 vertical	top+b	top-b
+url_space	c<=32 or c==127	c<32 or c==127
+url_wire	if wire: p=num_bytes	if not wire: p=num_bytes
+blur_units	if k==2 or k==5: p=	if k==5: p=
+shadow_count	for arg in 2..<4	for arg in 2..<3
+filter_empty	return count==0	return count!=0

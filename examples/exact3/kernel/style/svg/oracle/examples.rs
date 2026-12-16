@@ -276,6 +276,7 @@ fn main() {
     }
     viewport_cases();
     origin_values();
+    filter_values();
 }
 
 fn viewport_cases() {
@@ -443,5 +444,76 @@ fn origin_values() {
             q.to_bits(),
         ]);
         emit(18, "", "", &[], &words);
+    }
+}
+fn filter_values() {
+    use filter::{FilterFn::*, FilterList};
+    let controls: String = (0..=127u8).map(char::from).collect();
+    for list in [
+        FilterList::default(),
+        FilterList(vec![Url(controls.into()), Url("深()\"'\\\x7f".into())]),
+        FilterList(vec![
+            Blur(-0.),
+            Brightness(0.5),
+            Contrast(2.),
+            Grayscale(0.25),
+            HueRotate(-12.),
+            Invert(1.),
+            Opacity(0.),
+            Saturate(7.),
+            Sepia(0.125),
+        ]),
+        FilterList(vec![
+            DropShadow(1., -2., 3., None),
+            DropShadow(
+                0.,
+                2.,
+                4.,
+                Some(exact_kernel_style::ColorValue::Fixed(
+                    exact_kernel_style::Color(0x12345678),
+                )),
+            ),
+        ]),
+        FilterList(vec![Blur(f32::INFINITY), Opacity(f32::NAN)]),
+        FilterList::parse("url('#soft shade')").unwrap(),
+    ] {
+        for wire in [false, true] {
+            let mut words = vec![wire as u32, list.is_finite() as u32, list.is_none() as u32];
+            let mut text = String::new();
+            for f in &list.0 {
+                let start = text.len() as u32;
+                let scalar = |k, x: f32| [k, x.to_bits(), 0, 0];
+                words.extend(match *f {
+                    Url(ref id) => {
+                        text.push_str(id);
+                        scalar(1, 0.)
+                    }
+                    Blur(x) => scalar(2, x),
+                    Brightness(x) => scalar(3, x),
+                    Contrast(x) => scalar(4, x),
+                    DropShadow(x, y, b, c) => {
+                        if let Some(c) = c {
+                            let p = Paint::Color(c);
+                            text.push_str(&if wire { p.wire() } else { p.css() });
+                        }
+                        [5, x.to_bits(), y.to_bits(), b.to_bits()]
+                    }
+                    Grayscale(x) => scalar(6, x),
+                    HueRotate(x) => scalar(7, x),
+                    Invert(x) => scalar(8, x),
+                    Opacity(x) => scalar(9, x),
+                    Saturate(x) => scalar(10, x),
+                    Sepia(x) => scalar(11, x),
+                });
+                words.extend([start, text.len() as u32]);
+            }
+            emit(
+                19,
+                &text,
+                &if wire { list.wire() } else { list.css() },
+                &[],
+                &words,
+            );
+        }
     }
 }

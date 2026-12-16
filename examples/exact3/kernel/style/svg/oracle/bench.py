@@ -18,17 +18,18 @@ def measure(bins):
         sample={}
         for key in order:
             exe=bins.get(key,bins['stock'])
-            # ru_maxrss has different units on Darwin and Linux.
-            with (c.work/'output').open('wb') as out:
-                p=subprocess.Popen([exe],stdout=out)
-                pid,status,rusage=os.wait4(p.pid,0)
-                p.returncode=os.waitstatus_to_exitcode(status)
-                assert p.returncode==0
-            *answers,total=(c.work/'output').read_text().splitlines()
+            # Measure the child in a fresh time process. The driver's own
+            # high water mark otherwise dominates these small executables.
+            import re
+            timer=shutil.which("time")
+            options=["-l"] if sys.platform=="darwin" else ["-f","%M"]
+            p=subprocess.run([timer,*options,exe],text=True,capture_output=True,check=True)
+            rss=int(re.search(r"(\d+)\s+maximum resident set size",p.stderr)[1]) if sys.platform=="darwin" else int(p.stderr.strip())*1024
+            *answers,total=p.stdout.splitlines()
             ns,checksum=map(int,total.split())
             if expected is None: expected=answers,checksum
             assert expected==(answers,checksum) and len(answers)==7
-            sample[key]=dict(ns=ns,peak_rss_bytes=int(rusage.ru_maxrss)*(1 if sys.platform=='darwin' else 1024))
+            sample[key]=dict(ns=ns,peak_rss_bytes=rss)
         print(sample,flush=True)
         samples.append(sample)
     return dict(calls=140000,warmup=7000,outputs=expected,samples=samples,

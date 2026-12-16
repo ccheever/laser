@@ -45,7 +45,14 @@ def apply(dest):
         bridge::render(|dst|laser_style::ks_svg_dash_css(&bits,dst).unwrap())'''),
         ('impl DashArray','pattern','bridge::pattern(self,scale)')
     ],'\nmod bridge;\n')
-    forward('filter',[('impl FilterList','grammar','super::bridge::filters(css)')])
+    (root/'filter_text.rs').write_text((here/'adapter/filter.inc').read_text())
+    with (root/'mod.rs').open('a') as f: f.write('mod filter_text;\n')
+    forward('filter',[
+        ('impl FilterList','grammar','super::bridge::filters(css)'),
+        ('impl FilterList','text','super::filter_text::text(self,mode)'),
+        ('impl FilterList','is_none','laser_style::ks_filter_list_is_none(self.0.len() as u64).unwrap()'),
+        ('impl FilterList','is_finite','laser_style::ks_filter_list_is_finite().unwrap()'),
+    ])
     forward('path',[('','parse_d_motion','super::bridge::motion(d)')])
     forward('shape',[
         ('','ellipse','super::bridge::shape(false,cx,cy,0.,0.,rx,ry)'),

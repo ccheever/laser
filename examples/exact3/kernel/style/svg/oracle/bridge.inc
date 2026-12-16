@@ -118,7 +118,7 @@ pub fn paint(s: &str) -> Option<Paint> {
 pub fn filters(s: &str) -> Option<FilterList> {
     let mut data = vec![0; 24];
     let n = loop {
-        let n = k::ks_svg_filter(s.as_bytes(), &mut data).unwrap();
+        let n = k::ks_filter_list_parse(s.as_bytes(), &mut data).unwrap();
         if n == u32::MAX {
             return None;
         }
