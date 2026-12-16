@@ -607,3 +607,7 @@ A missing private directory falls through to a keyed load. An invalid private st
 ## Discovering Cargo configuration
 
 The first marker and first following double quote delimit the path, including when the marker occurs inside other text. The reader reuses the hourly predicate for the same split_whitespace behavior on the suffix. Duplicate discovered paths retain their source positions. The pinned device input test provides both generations of the debug log.
+
+### First matching Cargo artifact
+
+Cargo may emit several receipts naming the same archive. The first matching artifact owns the answer even when its fresh field is absent or malformed. Matching a nested string, discarding a row with no flag, or comparing path spellings byte for byte would change that answer. The archive reader uses the shared Cargo decoder, base pull depth and the catalogue input component comparison. The private scratch arrays can be enlarged without changing the result. Three mutations suppress an early exit after the candidate array has closed. With the parser already in completed phase no later field can produce another string event.

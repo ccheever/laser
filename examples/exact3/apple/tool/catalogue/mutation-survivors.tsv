@@ -39,3 +39,9 @@ catalogue/audit_directives.lsrk	21	0	1	Both accepted prefixes overwrite the init
 catalogue/audit_location.lsrk	18	0	1	Changing the length guard only affects a single slash. The root has no manifest parent and is retained in full when joining either record name. The temporary parent width is never read in that case.
 catalogue/hourly.lsrk	11	i<next	false	On a continuation byte base_scalar returns the invalid scalar sentinel. base_whitespace returns false for it. The mutant visits those extra bytes but never changes the token start there.
 catalogue/tier.lsrk	16	false	true	Both simulator branches overwrite own before its first use. The initializer is never read.
+catalogue/fresh.lsrk	9	135	136	base_pull needs eight header words and at most 127 opening offsets. An extra word is never visited.
+catalogue/fresh.lsrk	10	1	2	base_unquote writes only end[0]. The private end offset is discarded after decoding.
+catalogue/fresh.lsrk	13	state[1]==0	false	Closing the outer array leaves depth zero in completed phase. Subsequent pulls return end or trailing-data error and never another string. The loop is bounded by the byte length.
+catalogue/fresh.lsrk	13	1	0	The byte cursor is positive after the first opening bracket. Continuing past the outer close can only pull end or trailing-data error and cannot visit another string.
+catalogue/fresh.lsrk	13	1	2	After an opening bracket phase is 2. Values and closes leave phase 1 and keys leave phase 3. Checking for phase zero never stops early. After the close only end or trailing-data error is possible.
+catalogue/fresh.lsrk	17	1	2	The sole caller of the private presence check distinguishes absent (0) and short buffer (3) from success. It treats 1 and 2 identically.

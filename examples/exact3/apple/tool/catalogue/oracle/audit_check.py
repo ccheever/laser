@@ -15,7 +15,7 @@ import plan_tests
 def run():
     pin=compiler_guard.identity()
     work=Path(os.environ["AT_WORK"]).resolve()
-    folder=work/"joined"
+    folder=Path(sys.argv[1]).resolve().parent/"joined"
     info=json.loads(Path(sys.argv[1]).read_bytes())
     import combined
     groups=[r["group"] for r in combined.manifest() if list(combined.sources(r["group"]))]
@@ -24,10 +24,11 @@ def run():
     assert body.encode()==(folder/"apple_join.lsrk").read_bytes()
     adapters=Path(__file__).resolve().parent/"adapter"
     records={}
-    for label,kinds in [("providers","manifest host audit rule normalize record read visit configuration"),
-                        ("planner","plan read visit normalize"), ("tier","permission stamp private products hourly routing")]:
+    for label,kinds in [("providers","manifest host audit rule normalize record read visit configuration fresh"),
+                        ("planner","plan read visit normalize"),
+                        ("complete_module","plan read audit normalize visit fresh configuration"), ("tier","permission stamp private products hourly routing")]:
         os.environ["AT_WORK"]=str(work)
-        input_overlay.check(folder,kinds.split(),adapters,info)
+        input_overlay.check(folder,kinds.split(),adapters,info,probes=label!="complete_module")
         records[label]=json.loads((folder/"provider-check.json").read_bytes())
     os.environ["AT_WORK"]=str(work)
     reference=work/"audit-reference"

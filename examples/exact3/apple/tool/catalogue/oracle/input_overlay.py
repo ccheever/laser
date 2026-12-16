@@ -19,7 +19,7 @@ entries = {
     "configuration": ("cargo_configuration", "device_inputs_tests.rs", "cargo_configuration_records_name_discovered_files"),
     **{k: (fn, "catalogue_tests.rs",
            "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file")
-       for k, fn in [("plan", "check_compiler_inputs"), ("visit", "check_path"), ("read", "read_record"), ("rule", "dependencies"), ("record", "dependency_record"), ("normalize", "normalize")]},
+       for k, fn in [("fresh", "archive_fresh"), ("plan", "check_compiler_inputs"), ("visit", "check_path"), ("read", "read_record"), ("rule", "dependencies"), ("record", "dependency_record"), ("normalize", "normalize")]},
     "audit": ("check_build_environment", "catalogue_tests.rs",
               "catalogue_cargo_records_reject_an_undeclared_environment_input"),
     "manifest": ("root_manifest_input", "catalogue_metadata_tests.rs",
@@ -44,7 +44,7 @@ def install(tool, kinds, adapters, probes=False):
         source = changed.get(target, target.read_text())
         name, test, _ = entries[kind]
         assert (build / test).read_bytes() == (original / test).read_bytes()
-        visibility = "" if kind in ("rule", "record", "visit", "read") else "pub(super) "
+        visibility = "" if kind in ("rule", "record", "visit", "read", "fresh") else "pub(super) "
         start = source.index(visibility + "fn " + name + "(")
         end = source.index("\n}", start) + 2
         body = (adapters / (kind + ".rs")).read_text().rstrip()
@@ -55,6 +55,8 @@ def install(tool, kinds, adapters, probes=False):
             stock = source[start:end].replace("fn " + name + "(", "fn at_stock_" + name + "(", 1)
             linked = instrument(body, kind).replace("fn " + name + "(", "fn at_linked_" + name + "(", 1)
             arg = "output, workspace, build, &covers" if kind == "plan" else re.search(r"fn \w+\((\w+):", body)[1]
+            if kind == "fresh":
+                arg = "archive, output"
             if kind == "visit":
                 arg = "path, build, covers"
             if kind == "read":
@@ -80,13 +82,23 @@ def install(tool, kinds, adapters, probes=False):
         target = build / "catalogue_audit.rs"
         helper = (adapters / "issue.rs").read_text()
         changed[target] += "\n" + (instrument(helper, "issue") if probes else helper)
+    if "plan" in kinds and not probes:
+        # Replace the entire file so no Rust planner or helper can run.
+        parts = ("plan", "read", "audit", "normalize", "visit", "issue")
+        assert set(parts[:-1]) <= set(kinds)
+        changed[build / "catalogue_audit.rs"] = "use super::*;\n" + "\n".join(
+            (adapters / (name + ".rs")).read_text() for name in parts)
     for target, source in changed.items():
         target.write_text(source)
 
 
 def instrument(body, kind):
     # Negative controls exist only in the temporary test build.
-    if kind == "configuration":
+    if kind == "fresh":
+        before = "let code = crate::at_bridge::at_catalogue_fresh"
+        after = '.expect("K archive freshness");'
+        name, result, bad = kind, "code", "0u32"
+    elif kind == "configuration":
         before = "let size = crate::at_bridge::at_catalogue_configuration"
         after = '.expect("K Cargo configuration");'
         name, result, bad = kind, "size", "0i64"
@@ -145,7 +157,7 @@ def instrument(body, kind):
     return body
 
 
-def check(folder, kinds, adapters, info=None):
+def check(folder, kinds, adapters, info=None, *, probes=True):
     pin = compiler_guard.identity()
     if info is None:
         info = json.loads((folder.parent / "joined-targets.json").read_text())
@@ -157,7 +169,7 @@ def check(folder, kinds, adapters, info=None):
     shutil.copyfile(folder / "abi/apple_join.rs", folder / "abi/apple_tool.rs")
     os.environ["AT_WORK"] = str(folder)
     overlay.install(folder)
-    install(overlay.tool, kinds, adapters, probes=True)
+    install(overlay.tool, kinds, adapters, probes=probes)
     command = ["cargo", "test", "--jobs", "1", "--offline", "--locked", "-p", "exact-apple-tool",
                "--lib", "--no-run", "--message-format=json-render-diagnostics"]
     env = overlay.isolated()
@@ -187,6 +199,9 @@ def check(folder, kinds, adapters, info=None):
         controls = ["AT_" + op + "_" + key for key in ([kind, "error"] if kind == "host" else [kind, "issue"] if kind == "visit" else [kind])
                     for op in ("SKIP", "REPLACE")]
         baseline = run(kind, {})
+        if not probes:
+            results[name] = dict(test=test,case=case,sha256=hashlib.sha256(original.read_bytes()).hexdigest(),exit=baseline)
+            continue
         refused = {c: run(c, {c: "1"}) for c in controls}
         stock = run(kind + "-rust", {}, fallback=True)
         substitutions = {c: run(c + "-rust", {c: "1"}, fallback=True) for c in controls}
@@ -195,6 +210,10 @@ def check(folder, kinds, adapters, info=None):
                              exit=baseline, controls=refused, calls_then_returns_rust=substitutions)
     compiler_guard.verify(pin)
     stats = dict(**pin, graph=info["joined"]["sha256"], results=results)
+    if not probes:
+        source = (overlay.tool / "src/build/catalogue_audit.rs").read_bytes()
+        assert b"at_stock_" not in source and b"at_audit_plan(" in source
+        stats["audit_adapter_sha256"] = hashlib.sha256(source).hexdigest()
     (folder / "provider-check.json").write_text(json.dumps(stats, indent=2) + "\n")
     print(results, flush=True)
 

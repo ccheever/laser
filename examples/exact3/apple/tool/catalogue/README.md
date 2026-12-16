@@ -55,7 +55,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 806 Rust reference and probe lines, 897 Rust adapter lines and 3,054 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 853 Rust reference and probe lines, 918 Rust adapter lines and 3,232 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -218,3 +218,9 @@ at_catalogue_prepare selects the read or publish route from the raw publisher ob
 ## Cargo configuration records
 
 at_catalogue_configuration borrows stderr as UTF-8. Each pair of returned words selects a path in the original log. Preserve duplicates and order. A return of -1 requests more scratch. Any smaller result encodes the negative error length minus one. The occurrence of the exact why_load=Cli word is required even if the log mentions a valid discovered file. The generated driver compares configuration entries and Unix hourly products paths in addition to the earlier readers.
+
+## Archive freshness
+
+`at_catalogue_fresh` consumes the archive's Unix bytes and Cargo JSON lines. K chooses the first compiler artifact with a matching string in its filenames array. A missing or nonboolean fresh field on that row ends the search. Codes 0, 1 and 2 report no boolean, compiled and fresh. Code 3 requests larger scratch buffers. The tape has at least one word per input byte. The caller discards canonical JSON and decoded names after each call.
+
+The standalone build replays 59 original answers and a capacity check. The joined audit compares another million generated receipts and a million planner streams. The complete_module pass replaces catalogue_audit.rs in full with forwarding adapters. The other passes retain original bodies only for negative controls. See oracle/fresh-check.json and ../joined-archive-fresh.json.

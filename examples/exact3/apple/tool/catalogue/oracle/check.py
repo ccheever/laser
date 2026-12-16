@@ -30,6 +30,7 @@ import hourly_tests
 import tier_tests
 import configuration_tests
 import plan_tests
+import fresh_tests
 import audit_generated
 import location_tests
 import directive_tests
@@ -58,7 +59,7 @@ def source():
     # Keep arena functions internal to K. A pub function flattened into
     # the root would also be exposed to the Wasm host.
     parts = [selected(Path(x).read_text(),"base_scalar base_validate BASE_PAGES BASE_FLAGS base_flags base_whitespace") if x=="../vendor/base/text.lsrk" else Path(x).read_text() for x in Path("order").read_text().splitlines()
-             if not x.startswith("../shared/") and x!="audit_plan.lsrk"]
+             if not x.startswith("../shared/") and x not in ("audit_plan.lsrk","fresh.lsrk")]
     parts.insert(0,selected((root/"catalogue_inputs/recipe.lsrk").read_text(),"at_ci_equal at_catalogue_declared"))
     parts.insert(0,(root/"shared/publication.lsrk").read_text())
     parts.insert(0,(root/"shared/restore.lsrk").read_text())
@@ -293,15 +294,16 @@ def trial(folder):
 
 
 def fingerprint(unit):
-    if unit=="audit_plan.lsrk":
+    if unit in ("audit_plan.lsrk","fresh.lsrk"):
         # The audit is a separate module because it imports arena readers.
         with tempfile.TemporaryDirectory(dir=work) as tmp:
             folder=Path(tmp)
-            n=plan_tests.stage(folder)
-            staged=(folder/"plan_test.lsrk").read_text()
+            suite,name=(fresh_tests,"fresh_test.lsrk") if unit=="fresh.lsrk" else (plan_tests,"plan_test.lsrk")
+            n=suite.stage(folder)
+            staged=(folder/name).read_text()
             body=Path(unit).read_text().replace("@export_abi\n","").replace("pub fn ","fn ")
             assert staged.count(body)==1
-            deps={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.glob("*.lsrk") if p.name!="plan_test.lsrk"}
+            deps={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in folder.glob("*.lsrk") if p.name!=name}
             return dict(source_sha256=hashlib.sha256(Path(unit).read_bytes()).hexdigest(),
                         providers=deps, **compiler_guard.identity(),
                         tests_sha256=hashlib.sha256(staged.replace(body,"").encode()).hexdigest(),
@@ -343,7 +345,7 @@ def mutations():
             continue
         output = work/(unit+".tsv")
         output.unlink(missing_ok=True)
-        check = "plan_once.py" if unit=="audit_plan.lsrk" else "check.py once"
+        check = "fresh_once.py" if unit=="fresh.lsrk" else "plan_once.py" if unit=="audit_plan.lsrk" else "check.py once"
         if unit in ("configuration.lsrk","audit_walk.lsrk","tier.lsrk","hourly.lsrk","audit_visit.lsrk","audit_location.lsrk","audit_directives.lsrk","dependency_path.lsrk","normalized_path.lsrk","dependency_rule.lsrk","audit_environment.lsrk","machine.lsrk","store_io.lsrk","lifecycle.lsrk","message.lsrk","stream.lsrk"):
             check = "focus.py " + unit
         cmd = ["kmutate", "catalogue/"+unit, "--root", ".", "--seed", "1",
@@ -382,6 +384,7 @@ def main():
         subprocess.run([sys.executable,"-B","oracle/workspace.py"], cwd=root, check=True)
         audit_ref=work/"plan-reference"
         audit_ref.mkdir(exist_ok=True)
+        assert fresh_tests.harvest(audit_ref,tree)==fresh_tests.vectors.read_text()
         assert plan_tests.harvest(audit_ref,tree)==plan_tests.vectors.read_text()
         assert walk_tests.harvest(work) == walk_tests.vectors.read_text()
         assert visit_tests.harvest(work) == visit_tests.vectors.read_text()
@@ -411,6 +414,7 @@ def main():
             (work/"generated.json").write_text(json.dumps(record,indent=2)+"\n")
             return
     n = native(work)
+    fresh=fresh_tests.replay(work/"fresh",env,True)
     plans=plan_tests.replay(work/"plan",env,True)
     tests, _ = cases()
     (work/"catalogue_wasm.lsrk").write_text(source()+"\n"+tests.replace("pub fn test_", "@export_abi\npub fn test_"))
@@ -430,7 +434,7 @@ def main():
                    scope="Non-Unix module compiled by path on the build host, plus Unix archive paths and Cargo flag helpers, digest, cache verification, lock path, entry names, eviction, machine cache resolution, file operations and complete cache lifecycle. No application build.",
                    library=lib, wasm=wasm, commands=[ref, adapter, native_report.command("catalogue_test.lsrk"),
                    f"node ../oracle/wasm.js catalogue.wasm {n}"], vectors=len(data.splitlines()),
-                   sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n, audit_plans_native=plans, audit_plans_wasm=plans,
+                   sha256=hashlib.sha256(data).hexdigest(), native=n, wasm_passed=n, fresh_native=fresh, fresh_wasm=fresh, audit_plans_native=plans, audit_plans_wasm=plans,
                    audit_generated=comparisons, linked=len(actual.splitlines()), store_overlay=store_tests_run, store_controls=controls, kmutate=matrix, rung3=False)
     Path("evidence.json").write_text(json.dumps(results,indent=2)+"\n")
 

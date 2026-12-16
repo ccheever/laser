@@ -377,5 +377,25 @@
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "a8e2a3074882feb15648562da58abb78bacc2610f5238c7076da1d787d96d18d",
     "comparisons": 72
+  },
+  "fresh.lsrk": {
+    "seeded": 91,
+    "refused": 85,
+    "equivalent": 6,
+    "source_sha256": "1285d74787ca7d571a1c1eeb51274ba4d7c9f8d71482b18f0e31db5489171d68",
+    "providers": {
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "4f4a6cb1c0d94ecce170b6e8ef58f45b6eb2b1f047aea2f4ed91287028448ab5",
+    "comparisons": 60
   }
 }

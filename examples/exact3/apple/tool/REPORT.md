@@ -1527,3 +1527,9 @@ The catalogue passed 924 cases plus 55 planner cases on O3, ASan/UBSan, Pilot an
 ## Planner boundaries
 
 The initial 505-fault sweep rejected 387 changes and left 118 for review. The expanded planner suite passes 57 original-function traces and 21 private tests on O3, ASan/UBSan, Pilot and Wasm. The Wasm replay had 1,118 approvals and 583 residual sites. A fixture with an empty out_dir correctly refused to read a record outside the build tree. Its path request is now tested without servicing that read. The full fault sweep is running again. Earlier replay counts and the planner's partial status stand.
+
+## Archive receipt and compiler input checks on 3214567e
+
+The 486-source graph passed native and Wasm verification with 15,795 approved and 8,960 residual sites. Wasm exported 839 entries and the smoke test called five. Catalogue passed 924 ordinary checks, 78 planner checks and 60 archive receipt checks on all three native arms and Wasm. The new reader refused 85 of 91 seeded changes. The six equivalent cases are explained in catalogue/mutation-survivors.tsv.
+
+The joined driver matched one million generated archive receipts and one million planner streams against the pinned Rust functions. Twenty linked entries passed across three probe builds. All 46 skip or replacement controls failed and all 46 passed when the caller substituted the Rust answer. A separate build removed the whole original audit module. All seven linked invocations passed there, including repeated cases for shared entry points. These targeted runs do not establish crate-wide rung 3. See catalogue/oracle/fresh-check.json.

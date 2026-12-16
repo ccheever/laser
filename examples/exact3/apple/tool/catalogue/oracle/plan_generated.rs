@@ -116,9 +116,56 @@ fn compare(output:&str) {
     }
 }
 
+fn compare_fresh(rng:&mut Random,i:usize) {
+    use serde_json::json;
+    use std::os::unix::ffi::OsStrExt;
+    let file=rng.text();
+    let other=rng.text();
+    let raw=match rng.next()%6 {
+        0=>other.as_bytes().to_owned(),
+        1=>format!("{file}/./").into_bytes(),
+        2=>[file.as_bytes(),b"\xff"].concat(),
+        _=>file.as_bytes().to_owned()
+    };
+    let archive=Path::new(std::ffi::OsStr::from_bytes(&raw));
+    let mut lines=Vec::new();
+    for _ in 0..1+rng.next()%4 {
+        let names=match rng.next()%8 {
+            0=>json!([other]),
+            1=>json!(file),
+            2=>json!([[file],null,{"name":file}]),
+            3=>json!([other,file,file]),
+            4=>json!([null,[],1,file]),
+            _=>json!([file])
+        };
+        let flag=match rng.next()%7 {
+            0=>json!(null),
+            1=>json!("true"),
+            2=>json!([false]),
+            _=>json!(rng.next()%2==0)
+        };
+        let reason=rng.pick(&["compiler-artifact","other","compiler-artifact","compiler-artifact"]);
+        let row=json!({"reason":reason,"filenames":names,"fresh":flag}).to_string();
+        lines.push(match rng.next()%10 {
+            0=>format!("{{\"reason\":null,\"fresh\":true,{}", &row[1..]),
+            1=>rng.text(),
+            2=>format!("{row}x"),
+            _=>row
+        });
+    }
+    let output=lines.join(rng.pick(&["\n","\r\n","\n\n"]));
+    let want=match archive_fresh(archive,&output) {None=>0,Some(false)=>1,Some(true)=>2};
+    let size=output.len()+512;
+    let got=k::at_catalogue_fresh(&raw,output.as_bytes(),&mut vec![0;size],
+        &mut vec![0;size],&mut vec![0;size]).unwrap();
+    assert_eq!(got,want,"freshness {i} archive={archive:?} output={output:?}");
+}
+
 fn main() {
+    let mut fresh_rng=Random(0x8e0c5f71b633cf02);
     let mut rng=Random(0xb70e83a5cc191112);
     for i in 0..1_000_000 {
+        compare_fresh(&mut fresh_rng,i);
         let input=rng.output(i);
         let content=(rng.pick(&["x: src","x: /a /b /a","x: src f\\ x /z\na: second", "x: ", "bad", "x: /w/src \0 x\u{1}"]).to_string(),
             rng.pick(&["","cargo:rerun-if-changed=abc\n","cargo::rerun-if-env-changed=x",
