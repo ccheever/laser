@@ -1525,3 +1525,35 @@ otherwise. The first test import had an unused ks_style_op_set
 LSR0203. The final test imports the type and only the calls it uses.
 The layout helper preserves every byte except the strut size and
 reruns neither the style cascade nor a string conversion on read.
+
+[observed] Each new implementation sweep seeded 40 edits. Each
+refused 37 immediately and timed out on none. In resolve, three
+survived. The new test for a synthetic-looking query beginning
+with a hash refused the changed branch. In computed, the first
+one-node malformed-parent test still accepted a removed range
+check because traversal ended before it could read that slot.
+The new case has two live nodes and a third slot beyond that
+prefix. It detected the skipped check. Giving the cycle a bare
+text fallback detected the other changed termination test.
+Both controls passed eight tests and each targeted change made
+one test fail. The two redundant role guards and one redundant
+direction check are in [the survivor table](shared/mutation-survivors.tsv).
+
+[observed] The 17 sweep tables now list 111 implementation
+paths and 4,087 edits across pins. There were 3,795 initial
+refusals, 15 timeouts, 190 later refusals and 87 equivalences.
+The nine linked APIs still use the published names and layouts.
+The combined lower import passed 29 tests with 665 elided and
+1,049 retained Wasm checks. The CLI import passed 16 tests with
+319 elided and 160 retained. These counts repeat the constituent
+tests. The new build without a Rust tree produced a 1,230,656-byte
+archive and a 1,237,903-byte Wasm module on 3214567e.
+
+[interruption] The previous check on the same compiler was
+interrupted during the rows mutations after thirteen focused
+groups. Its independent build was also interrupted. Neither
+contributes to the counts. The replacement check started on the
+same compiler before the two new modules were added. All fifteen
+focused group inputs are independent of shared/linked. The
+combined driver reads those modules and their import checks
+after the focused groups have finished.
