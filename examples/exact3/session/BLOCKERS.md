@@ -96,7 +96,7 @@ slot domains, test-ID disambiguation, compiler input repair, proof
 requests, public candidate coordinates, overlay ordering, mapped
 site exclusions, compiled literal admission, static test IDs, style
 lookup and ordinary property cuts now run in K. The adapter still
-relies on the parser, attribute removal and structural equality, CSS
+relies on the parser, executing a selected removal, structural equality, CSS
 validation, compilation and live source graph operations. All 30 cases in
 edit_tests.rs reached K in the linked replay. The full crate and
 dependent still need integration. The borrowed ABI limits a single image or
@@ -450,3 +450,15 @@ record fields directly. The shared refusal writer also needs a direct
 import of SesRefusal in the consumer as well as SesRefusalText.
 Omitting the direct import yielded LSR0203 even when the JSON
 lean_certify_ok flag was true. The check requires ok as well.
+
+
+### Selected-site arena and the joined replay stack
+
+The 16-group build succeeded on native and wasm32. The 871-edit
+replay then failed at the wasm32 build with
+`Wasm arena loans between modules exclude custom shims and linker arguments`.
+The archive replay needs the larger stack. ses_site_capture adds
+a new loan from the editing tests into selected.lsrk. The test
+assembler now includes that provider beside the other arena users.
+The library keeps the separate published provider. I would like
+to pass the same stack size on the multi-module test graph.

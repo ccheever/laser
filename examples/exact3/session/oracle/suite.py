@@ -46,7 +46,7 @@ def replay_source(dest):
                 "ses_engine_compare, ses_engine_dropped, ses_engine_post, ses_engine_posted, ses_engine_consumed\n")
     providers=[]
     staged=set()
-    for name in ("abandoned","calls","visit","targets","compiled","slots","candidate"):
+    for name in ("abandoned","calls","visit","targets","compiled","slots","candidate","selected"):
         header=f'from "{name}.lsrk" import '
         if not any(line.startswith(header) for line in imports):
             continue

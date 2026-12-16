@@ -212,7 +212,20 @@ comparison completed. No file reached rung 3.
   simulator test remains untouched. Median time for one million host
   name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
-* The selected-site adapter matched 743 answers. The newest standalone
+* The latest editing adapter matched 846 stock answers through 63
+  generated entries. All 913 standalone tests passed under native
+  O3, ASan/UBSan, Pilot and wasm32. These include recorded edits,
+  proof removals, ordinary and mounted source lookup, and changes to
+  the caller and declaration in the same graph. The 806-vector build
+  passed all 31 original tests with a recorded K return in each.
+* The 16-group replay failed once with status 1 before the runner
+  reported compiler stdout. A fresh assembly passed 2,873 group
+  tests under the three native arms. The subsequent 871-edit joined
+  run passed native replay but the wasm32 linker refused the extra
+  arena loan across modules with a custom stack. The rerun includes
+  the selected-site provider in the test module. The library still
+  uses the shared module directly.
+* The selected-site adapter matched 743 answers. Its standalone
   replay passed 800 cases on native O3, ASan/UBSan, Pilot and wasm32.
   It adds 21 source and caller cases, 24 diagnostic captures and six
   mounted, absent or stale answers. The original edit-only Rust run
@@ -222,8 +235,10 @@ comparison completed. No file reached rung 3.
   passed on both builds. Every case returned from at least one of
   42 distinct generated K bindings. This covers all 30 cases in
   edit_tests.rs and the component indexing case. See the [per-test
-  records](editing/oracle/history/743-tests.json). The targeted seed
-  sweep is in progress.
+  records](editing/oracle/history/743-tests.json). All 134 targeted
+  seeds were rejected against that replay. The archived [results
+  and hashes](editing/oracle/history/743-seeded.json) cover only
+  those earlier inputs.
 * Six of 20 sampled component faults survived the earlier 692-vector
   suite. The expanded 38-test subset rejected five. The remaining
   endpoint check is equivalent for every possible length. See
