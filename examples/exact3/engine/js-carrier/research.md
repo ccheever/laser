@@ -50,3 +50,22 @@ Ibex compilation, engine execution, the session and account door remain
 real Rust dependency calls. No K distribution of js/ts-build or js/ibex-compile
 exists in this checkout. Porting these large dependencies is outside the
 scope of a local stand-in for a single operation.
+
+## Differential and integration probes
+
+[observed] The stock library is linked to [vectors.rs](oracle/vectors.rs)
+using Cargo's JSON artifact list. It starts the real carrier for the
+admission matrix and drops accepted workers before an ask. It also records
+default settings, scope comparison, host ownership and stateless wire frames.
+The test source scan contributes export and call names. It cannot capture
+application execution. The 20 names give 60 frames. Error rendering uses
+the original format expressions extracted into a temporary Rust probe.
+The process and clock comparisons use the private original methods directly.
+
+[observed] The first native run on a deep TMPDIR hit the Darwin socket path
+limit. Shortening the runtime scratch path removed those errors. The stock
+and replacement binaries then had identical sets of 14 passing and 40 failing
+tests. The native_bundle unit returns early when tools cannot resolve.
+Missing external compilers and a missing runner manifest leave substantial
+parts of the system untested. Some seeded negative controls also fail when
+the setup fails first. An identical failure count is weak evidence.

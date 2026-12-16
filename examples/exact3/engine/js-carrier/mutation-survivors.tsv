@@ -1,0 +1,5 @@
+file	line	was	became	reason
+deadline.lsrk	8	>=	>	At equality the fallthrough subtracts equal subsecond values and returns zero.
+deadline.lsrk	13	>	>=	At equality the remaining credit is already the sleep cap.
+messages.lsrk	6	false	true	The subsecond millisecond value never sets the u64 sign bit so signed decimal emits the same digits.
+messages.lsrk	10	>	>=	At equality the second condition already refuses because zero bytes remain.

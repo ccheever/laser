@@ -36,7 +36,7 @@ def flags(out):
                 dirs.add('dependency='+str(Path(name).parent))
     extern=[]
     for name in re.findall(r'^([\w-]+) = ',(crate/'Cargo.toml').read_text(),re.M):
-        if name=='name': continue
+        if name in ('name','publish'): continue
         key=name.replace('-','_')
         extern+=['--extern',key+'='+libs[key]]
     common=['rustc','--edition=2021','-C','debuginfo=0','-L',str(work)]
@@ -66,14 +66,14 @@ def suite(exes,tag,timeout=600):
         print(tag,name,flush=True)
         with log.open('w') as f:
             try:
-                exit_code=sp.run([path],cwd=crate,env=env,stdout=f,stderr=sp.STDOUT,timeout=timeout).returncode
+                exit_code=sp.run([path],cwd=crate,env=dict(env,TMPDIR=str(tmp.parent.parent)),stdout=f,stderr=sp.STDOUT,timeout=timeout).returncode
             except sp.TimeoutExpired:
                 exit_code='timeout'
         text=log.read_text(errors='replace')
         totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',text)
-        counts=list(map(int,totals[0])) if totals else [0,0,0]
+        counts=list(map(int,totals[-1])) if totals else [0,0,0]
         passed,failed,ignored=counts
-        statuses=re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)$',text,re.M)
+        statuses=re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)$',text.split('\nfailures:\n')[0],re.M)
         if exit_code==0:
             assert len(totals)==1 and len(statuses)==sum(counts) and passed and not failed
         report[name]=dict(exit=exit_code,passed=passed,failed=failed,ignored=ignored,
@@ -105,3 +105,23 @@ def probes(out):
         print(result.stdout,flush=True)
         rows.append(dict(exit=result.returncode,observations=[l for l in result.stdout.splitlines() if l.startswith(('work ','fault ','large '))]))
     return rows
+
+def login(out):
+    base,reference,_=flags(out)
+    # Only this separate probe needs access to the private fixture functions.
+    # The stock account_ibex binary above always compiles the original file.
+    account=crate/'tests/account_ibex.rs'
+    support=(account.parent/'../../../auth/door/tests/support/mod.rs').resolve()
+    src=account.read_text().replace('"../../../auth/door/tests/support/mod.rs"',json.dumps(str(support)))
+    probe=work/'login.rs'
+    probe.write_text(src+'\n'+(here/'login.rs').read_text())
+    result={}
+    for tag,lib in [('stock',reference),('adapter',str(work/'libadapter.rlib'))]:
+        exe=work/('login-'+tag)
+        sp.run([*base,'--test',probe,'--extern','exact_engine_js_carrier='+lib,'-o',exe],env=env,cwd=work,check=True)
+        run=sp.run([exe,'--exact','jc_unconsumed_and_held_calls','--nocapture'],cwd=crate,
+                   env=dict(env,TMPDIR=str(tmp.parent.parent)),stdout=sp.PIPE,stderr=sp.STDOUT,text=True)
+        (work/(tag+'-login.log')).write_text(run.stdout)
+        print(tag,run.stdout,flush=True)
+        result[tag]=dict(exit=run.returncode,counts=re.findall(r'retired (\d+ \d+ \d+ \d+ \d+)',run.stdout))
+    return result

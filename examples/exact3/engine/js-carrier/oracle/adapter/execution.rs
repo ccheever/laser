@@ -3,8 +3,8 @@ use exact_js_api::RuntimeFault;
 use std::cell::OnceCell;
 
 pub(super) struct Compiled {
-    plan: Plan,
-    bytecode: Vec<u8>,
+    pub(super) plan: Plan,
+    pub(super) bytecode: Vec<u8>,
 }
 pub(super) struct Execution {
     pub(super) carrier: IbexAppCarrier,

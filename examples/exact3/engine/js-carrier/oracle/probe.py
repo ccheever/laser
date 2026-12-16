@@ -3,11 +3,8 @@ from pathlib import Path
 from join import source
 
 name=sys.argv[1]
-from clock import tests
-program=source([name])+'\n'+(tests() if name=='deadline' else Path('oracle',name+'.lsrk').read_text())
-if name=="messages":
-    from harvest import render
-    program+=render()
+from suites import checks
+program=source([name])+'\n'+checks(name)
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as d:
     path=Path(d)/'probe.lsrk'
     path.write_text(program)
