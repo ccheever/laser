@@ -20,17 +20,15 @@ e = dict(host=platform.platform(), commands=[])
 
 def run(*cmd, cwd=work):
     desc = shlex.join(map(str,cmd)).replace(laser,'$LASER').replace(str(work),'$WORK').replace(str(root),'$CRATE')
-    desc = desc.replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
+    desc = desc.replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').replace(env.get('RUST_TREE','~NONE~'),'$RUST_TREE')
     if ' -L dependency=' in desc:
-        desc = desc.split(' -L dependency=')[0]+' [Cargo dependency paths] -o '+str(cmd[-1])
+        desc = desc.split(' -L dependency=')[0]+' [Cargo dependency paths] -o '+str(cmd[-1]).replace(str(work),"$WORK")
     e['commands'].append(desc)
     print(desc,flush=True)
     return subprocess.check_output(cmd,cwd=cwd,text=True)
 
-def rustc(exe, source, *extra, release=False):
+def prepare():
     args = ['cargo','build','--offline','--locked','-p','exact-js-ibex-compile','--message-format=json']
-    if release:
-        args.append('--release')
     libs = {}
     paths = set()
     if 'JIC_ARTIFACTS' in env:
@@ -45,21 +43,26 @@ def rustc(exe, source, *extra, release=False):
                 if file.endswith(('.rlib','.so','.dylib')):
                     paths.add(Path(file).parent)
                     libs[row['target']['name']] = Path(file)
-    link = []
-    for name in ['exact_js_ibex_compile','exact_js_api']:
-        link.extend(['--extern',name+'='+str(libs[name])])
-    for parent in sorted(paths):
-        link.extend(['-L','dependency='+str(parent)])
-    run('rustc','--edition=2021',root/'oracle'/source,*link,*extra,'-o',exe)
+    # Keep the oracle and all its in-workspace admission code optimized.
+    # Reuse the exact external dependency graph and flags selected by Cargo.
+    paths.add(work)
+    search = [arg for parent in sorted(paths) for arg in ('-L','dependency='+str(parent))]
+    def links(names):
+        return [arg for n in names.split() for arg in ('--extern',n+'='+str(libs[n]))]
+    for part,deps in [('admit',''),('prelude','exact_js_admit exact_js_api'),('ibex-compile','exact_js_prelude exact_js_api ibex_compile')]:
+        name='exact_js_'+part.replace('-','_')
+        libs[name]=work/('lib'+name+'.rlib')
+        run('rustc','--edition=2021','-O','--crate-name',name,'--crate-type=rlib',
+            rust/'js'/part/'src/lib.rs',*links(deps),*search,'-o',libs[name])
+    def compile_program(exe,source,*extra):
+        run('rustc','--edition=2021','-O',root/'oracle'/source,*links('exact_js_ibex_compile exact_js_api'),
+            *extra,*search,'-o',exe)
+    return compile_program
 
-def lit(h):
-    return 'b"' + ''.join('\\x%02x'%b for b in bytes.fromhex(h)) + '"'
+from cases import cases
 
 def replay(src, vectors):
-    code = src + '\n' + Path('oracle/replay.lsrk').read_text()
-    for i, line in enumerate(vectors.splitlines()):
-        op,s,tag,expected = line.split('\t')
-        code += f'\nfn test_{op}_{i}() -> bool:\n  return jic_case(s:{lit(s)},tag:{tag},expected:{lit(expected)})\n'
+    code=src+cases()
     (work/'replay.lsrk').write_text(code)
     try:
         r = json.loads(run(laser,'test','replay.lsrk','--json'))
@@ -93,6 +96,7 @@ source = rust/'js/ibex-compile/src/lib.rs'
 env['JIC_SOURCE']=str(source)
 e.update(rust_pin=env['EXACT3_PIN'],rustc=run('rustc','--version').strip(),source_sha256=hashlib.sha256(source.read_bytes()).hexdigest())
 assert e['rustc'].startswith('rustc 1.100.1 ')
+rustc=prepare()
 rustc('reference','reference.rs')
 vectors = run('./reference')
 (work/'vectors.tsv').write_text(vectors)
