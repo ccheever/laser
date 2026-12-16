@@ -1,0 +1,30 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": {
+      "commands": [
+        "laser verify integration.lsrk --lean --target=TARGET --json",
+        "laser build integration.lsrk --lean --release --target=TARGET"
+      ],
+      "native64": {
+        "approved": 340,
+        "residual": 197
+      },
+      "wasm32": {
+        "approved": 340,
+        "residual": 197
+      }
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p exact-game-core -p exact-game-drift --message-format=json",
+        "laser test test.lsrk --json"
+      ],
+      "vectors": 818,
+      "passed": 27
+    }
+  }
+}
