@@ -6,6 +6,26 @@ outlive its backing slice. Byte lengths and offsets are little-endian
 u32 on both targets. See [the sibling tests](shared/test_origins.lsrk)
 for construction, exact capacity, lookup and retry.
 
+## Consumer index
+
+Run `python3 oracle/vendor.py "$destination"` from Forma to stage the
+shared modules, parser and dependencies together. The file in the last
+column defines the entry points. Follow each interface link for the
+supporting files, loan lifetime and failure statuses.
+
+| Consumer | Interface | Entry module |
+|---|---|---|
+| contract/lower | [Design](#design) | [design.lsrk](shared/design.lsrk) |
+| contract/lower | [Folding](#folding) | [folding.lsrk](shared/folding.lsrk) |
+| contract/cli | [Design and Folding](#design-and-folding) | [generation.lsrk](shared/generation.lsrk) |
+| contract/lower | [Design package and override materialization](#design-package-and-override-materialization) | [materialize.lsrk](shared/materialize.lsrk) |
+| contract/cli | [DTCG and Pen](#dtcg-and-pen) | [transfer.lsrk](shared/transfer.lsrk) |
+
+`./shared/check.sh lower` and `./shared/check.sh cli` exercise the
+consumer imports. The transfer journal handles requests, baseline
+selection and replies. Its provider test still uses Rust for document
+conversion and edit planning.
+
 ## Source groups
 
 [shared/origins.lsrk](shared/origins.lsrk) defines `FormaOrigins`.
