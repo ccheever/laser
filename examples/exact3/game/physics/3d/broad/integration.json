@@ -16,6 +16,7 @@
     "broad/oracle/adapter/proxy.rs": "b94ede0cc0eeab78401f128ad30fc9307c6065f63006a65f741f1744a9059e34",
     "broad/oracle/adapter/refresh.rs": "1131ffaa6f98bc5a047567df4affb4f0976e02d464c788b35ec3ec0ad10c8b5e",
     "broad/oracle/adapter/repair.rs": "f06142bca1e3ef9941b75c4413026fcda4ffee4ad13f9456e57791ab0aac978e",
+    "broad/oracle/adapter/selection.rs": "4717adb4c7ab364489cf97dd767960c30661e95621af15488fb044c8d6fb21d3",
     "broad/oracle/adapter/slots.rs": "a56f2e1fc1a3404bb86476f3f88a09304d8f1f01b5d82cc63dcfb53995c137d6",
     "broad/oracle/adapter/support.rs": "42bd7019897e4444e48abd639ed39e841044244c73022178cb33f6508cec9ff0",
     "broad/oracle/adapter/tree.rs": "bf509b863a08213dc89b9d3ecaf985abc363e047d77ae7dad2f8079eeeb76e68",
@@ -40,9 +41,9 @@
     "convex/oracle/adapter/seal.rs": "b4a93ad6889868887b1034a307995e665e872ddff387c181c0319db461305a76",
     "convex/oracle/adapter/views.rs": "de7c479e5e01233676723ee75fd165a4f737476a1f89cad8a760cbf45b1ed3a1"
   },
-  "bindings": "1fde95e229c1d52ad82fcc2f3e66d5a592a20618b9dccf0eba097757eef477ef",
-  "source": "32f847f53950eeaf116db3fdd3ea6d808f364ae2f5652381c0349548190d4b22",
-  "object": "1499f08b704033da3f97e86639a8375f793a7129d4b6c23d8beab70d666d1506",
+  "bindings": "f760a9e8395f6ffd0fcf98a273489e4179539024f56d647286c6fb0998f98cae",
+  "source": "0cf56005afd0335c16ba9b3a69e6cc6b8024c7f5cf4794d035453d60ae6e8567",
+  "object": "d9760b440809aa51a8e54b0c5cc6683830ded1474a455928c5add7917331f9dd",
   "results": {
     "tree": {
       "commands": [

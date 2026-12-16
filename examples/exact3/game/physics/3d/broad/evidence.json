@@ -117,6 +117,14 @@
       "exit": 0
     },
     {
+      "command": "env P3_FAULT=select_rows ./record",
+      "exit": 0
+    },
+    {
+      "command": "env P3_FAULT=live_proxy ./record",
+      "exit": 0
+    },
+    {
       "command": "env P3_FAULT=input_value ./record",
       "exit": 0
     },
@@ -2143,6 +2151,74 @@
     {
       "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_8_probe_broad",
       "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_9_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_10_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_11_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_probe_broad",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_0_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_1_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_2_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_3_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_4_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_5_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_6_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_7_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_8_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_9_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_10_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_11_probe_broad",
+      "exit": 1
     }
   ],
   "vectors": {
@@ -2156,6 +2232,7 @@
     "support": 64,
     "indexed": 138,
     "unchanged": 32,
+    "selection": 32,
     "family": 12,
     "owner": 54,
     "expand": 55,
@@ -2168,21 +2245,21 @@
     "slots": 40,
     "material": 56
   },
-  "sha256": "32f847f53950eeaf116db3fdd3ea6d808f364ae2f5652381c0349548190d4b22",
-  "vectors_sha256": "02d46208fe7f4e1d3dff04701e7b4b12485f16027fd3d917120b5e2fa44a270b",
-  "wasm_vectors": 1383,
-  "three_arm_tests": 1383,
+  "sha256": "0cf56005afd0335c16ba9b3a69e6cc6b8024c7f5cf4794d035453d60ae6e8567",
+  "vectors_sha256": "9a3f87d45e25e4573e34f9771a88c2e6b00deea77ee2e2acb38b39f31ad080f7",
+  "wasm_vectors": 1415,
+  "three_arm_tests": 1415,
   "native64": {
-    "approved": 3503,
-    "residual": 1440
+    "approved": 3509,
+    "residual": 1445
   },
   "wasm32": {
-    "approved": 3503,
-    "residual": 1440
+    "approved": 3509,
+    "residual": 1445
   },
-  "rust_vectors": 1383,
+  "rust_vectors": 1415,
   "native_adapter": {
-    "rows": 1383,
+    "rows": 1415,
     "bypass_differences": {
       "remove": 84,
       "update": 160,
@@ -2192,6 +2269,8 @@
       "resting_bound": 276,
       "endpoint_bound": 264,
       "allows": 82,
+      "select_rows": 394,
+      "live_proxy": 405,
       "input_value": 41,
       "unchanged": 2,
       "wake_support": 64,
@@ -2209,7 +2288,7 @@
       "cold_candidate": 24,
       "cold_reset": 24,
       "neighbors": 32,
-      "copy_ids": 32,
+      "copy_ids": 34,
       "filter_ids": 32,
       "filter_holds": 32,
       "unchanged_target": 16,
@@ -2633,6 +2712,21 @@
     "input_touches",
     "input_sensor",
     "input_old",
-    "input_now"
+    "input_now",
+    "select_rebuild",
+    "select_accepted",
+    "select_current",
+    "select_digest",
+    "select_table",
+    "select_mode",
+    "select_width",
+    "select_extra",
+    "select_first",
+    "select_second",
+    "select_retry",
+    "select_unique",
+    "select_live",
+    "select_rigid",
+    "select_collider"
   ]
 }

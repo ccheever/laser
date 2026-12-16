@@ -38,6 +38,7 @@ pub(super) fn run(){
     repair_cases();
     support_cases();
     indexed_cases();
+    selection_cases();
     family_cases();
     owner_cases();
     expansion_cases();
@@ -1144,6 +1145,58 @@ fn indexed_cases(){
                 emit("unchanged",vec![28,d.rows_current as u32,present as u32,live.is_some() as u32,
                     prior.index,prior.generation,live.map_or(0,|e|e.index),live.map_or(0,|e|e.generation),same as u32]);
             }
+        }
+    });
+}
+
+fn selection_cases(){
+    use exact_game_collide::{Collider,Shape};
+    fn ids(data:&mut Vec<u32>,src:&[u32]){
+        data.push(src.len() as u32);
+        data.extend_from_slice(src);
+    }
+    let mut sim=Sim::new::<Scene>((),0,Identity::default()).unwrap();
+    sim.edit(|w|{
+        w.resource_mut::<Limits>().max_entity_slots=128;
+        let root=w.spawn((Transform(Pose::IDENTITY),));
+        let make=||Collider::new(Shape::Sphere{radius:1.});
+        let both=w.spawn((Transform(Pose::IDENTITY),make()));
+        let shape=w.spawn((Transform(Pose::IDENTITY),make()));
+        let entry=w.spawn((Transform(Pose::IDENTITY),));
+        for e in [root,both]{set(w,e,RigidBody3D::default());}
+        for e in [shape,entry]{w.insert(e,ShapeRef::default());}
+        let key=w.capability::<Physics3D>().key;
+        let digest=engine::resource_digest::<Shapes3D>(w,&key);
+        let marks=engine::marks(w,&key);
+        let mut rigid=vec![];
+        let mut colliders=vec![];
+        let mut shapes=vec![];
+        w.query::<&RigidBody3D>().for_each_entity(|e,_|rigid.push(e.index));
+        w.query::<&Collider>().for_each_entity(|e,_|colliders.push(e.index));
+        w.query::<&ShapeRef>().for_each_entity(|e,_|shapes.push(e.index));
+        for i in 0..32u32{
+            let accepted=i&1!=0;
+            let current=i&2!=0;
+            let rebuild=i&4!=0;
+            let mut d=Derived::default();
+            if accepted{d.accepted(marks.revision());}
+            d.shape_digest=if i&8!=0{digest^(1u64<<44)}else{digest};
+            d.retry=vec![77,77,root.index];
+            d.retry_targets=vec![88,88,root.index];
+            if i&16!=0{d.retry.clear();d.retry_targets.clear();}
+            let mut data=vec![29,accepted as u32,current as u32,rebuild as u32,
+                digest as u32,(digest>>32) as u32,d.shape_digest as u32,(d.shape_digest>>32) as u32];
+            for list in [&rigid,&colliders,&shapes,&d.retry,&d.retry_targets]{ids(&mut data,list);}
+            let mut old=vec![];
+            d.select_rows(w,&key,current,rebuild,&mut old).unwrap();
+            ids(&mut data,&old);
+            for slot in [root.index,both.index,shape.index,entry.index,99]{
+                let e=marks.entity(slot);
+                data.extend([e.is_some() as u32,e.is_some_and(|x|w.has::<RigidBody3D>(x)) as u32,
+                    e.is_some_and(|x|w.has::<Collider>(x)) as u32,
+                    Derived::live_proxy(w,&marks,slot).is_some() as u32]);
+            }
+            emit("selection",data);
         }
     });
 }

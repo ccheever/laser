@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("input_value","unchanged","wake_support","retain_support","repair_set","sort_holds","retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
+extra=("select_rows","live_proxy","input_value","unchanged","wake_support","retain_support","repair_set","sort_holds","retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -330,6 +330,22 @@ def install(src,skip=False):
     a=s.index("    fn unchanged<T:")
     b=s.index("    fn sort_indices(",a)
     s=s[:a]+indexed+s[b:]
+    selection=(adapter/"selection.rs").read_text()
+    if skip:
+        for name,reply in [("select_rows","Ok(())"),("live_proxy","None")]:
+            at=selection.index("{",selection.index("fn "+name+"("))+1
+            selection=selection[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return '+reply+';}'+selection[at:]
+    s=s.replace("    pub fn accepted(",selection+"    pub fn accepted(")
+    a=s.index("                Self::copy_ids(old,&self.retry,false);",s.index("    pub fn refresh("))
+    b=s.index("            }\n        };",a)
+    s=s[:a]+"                (JointRead::all(w), self.select_rows(w,key,false,true,old))\n"+s[b:]
+    a=s.index("        match self.since.filter(|_| current)")
+    b=s.index("        let mut read = Vec::new();",a)
+    s=s[:a]+"        self.select_rows(w,key,current,false,&mut old)?;\n"+s[b:]
+    for prefix in ["let Some(e) = ", "let e = "]:
+        start=s.index(prefix+"marks\n                .entity(id)",s.index("    pub fn refresh("))+len(prefix)
+        end=s.index("w.has::<Collider>(e))",start)+len("w.has::<Collider>(e))")
+        s=s[:start]+"Self::live_proxy(w,&marks,id)"+s[end:]
     phase.write_text(s)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),

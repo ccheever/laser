@@ -403,3 +403,18 @@ input_touches@indexed	c.touches=cells[8]	c.touches=0
 input_sensor@indexed	c.sensor=cells[9]!=0	c.sensor=false
 input_old@indexed	y[i]=as_u64(prior[i])	y[i]=0
 input_now@indexed	x[i]=as_u64(now[i])	x[i]=0
+select_rebuild@selection	if rebuild:	if not rebuild:
+select_accepted@selection	not accepted or not current	not current
+select_current@selection	not accepted or not current	not accepted
+select_digest@selection	digest!=previous	digest==previous
+select_table@selection	return 2	return 1
+select_mode@selection	mode>3	mode>=3
+select_width@selection	need>as_u64(dst.len)	need<as_u64(dst.len)
+select_extra@selection:1	if mode>=2:	if mode>2:
+select_first@selection	dst[i]=first[i]	dst[i]=77
+select_second@selection	dst[n]=second[j]	dst[n]=88
+select_retry@selection	dst[n]=extra[k]	dst[n]=42
+select_unique@selection	return p3_tree_unique(edit s: dst, n:)	return n
+select_live@selection	present and (rigid or collider)	rigid or collider
+select_rigid@selection	rigid or collider	collider
+select_collider@selection	rigid or collider	rigid

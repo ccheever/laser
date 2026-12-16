@@ -272,6 +272,7 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==29: return p3_tb_selection(d)
 	if p3_tb_read(d:, i: 0)==28: return p3_tb_unchanged(d)
 	if p3_tb_read(d:, i: 0)==27: return p3_tb_indexed(d)
 	if p3_tb_read(d:, i: 0)==26: return p3_tb_support(d)
@@ -1254,4 +1255,49 @@ fn p3_tb_indexed(d: Slice[u8]) -> u32:
 	if p3_input_same(entity:, body:, column: 34, now: x.as_slice().take(10), prior: y.as_slice().take(9), placed:): return 437
 	if p3_input_same(entity:, body:, column: 32, now: x.as_slice(), prior: x.as_slice(), placed:): return 438
 	if p3_input_same(entity:, body:, column: 0, now: x.as_slice().take(1), prior: x.as_slice().take(1), placed:): return 439
+	return 0
+
+fn p3_tb_selection_live(d: Slice[u8], start: u32) -> bool:
+	facets fuel
+	if start==0 or (start+20)*4!=d.len: return false
+	for j in 0..<5:
+		let at=start+4*j
+		let found=p3_selection_live(present: p3_bt_u(d:, i: at)!=0, rigid: p3_bt_u(d:, i: at+1)!=0, collider: p3_bt_u(d:, i: at+2)!=0)
+		if found!=(p3_bt_u(d:, i: at+3)!=0): return false
+	return not p3_selection_live(present: false, rigid: true, collider: true)
+
+fn p3_tb_selection(d: Slice[u8]) -> u32:
+	facets fuel
+	let mode=p3_selection_mode(accepted: p3_bt_u(d:, i: 1)!=0, current: p3_bt_u(d:, i: 2)!=0, rebuild: p3_bt_u(d:, i: 3)!=0, digest: d.read_u64_le(16), previous: d.read_u64_le(24))
+	var rigid: FixedArray[u32, 4]=fixed_new()
+	var colliders: FixedArray[u32, 4]=fixed_new()
+	var shapes: FixedArray[u32, 4]=fixed_new()
+	var retry: FixedArray[u32, 4]=fixed_new()
+	var targets: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u32, 12]=fixed_new()
+	let a=p3_tb_repair_list(d:, start: 8, edit ids: rigid.as_mut_slice())
+	if a>4: return 440
+	let b=p3_tb_repair_list(d:, start: 9+a, edit ids: colliders.as_mut_slice())
+	if b>4: return 441
+	let c=p3_tb_repair_list(d:, start: 10+a+b, edit ids: shapes.as_mut_slice())
+	if c>4: return 442
+	let m=p3_tb_repair_list(d:, start: 11+a+b+c, edit ids: retry.as_mut_slice())
+	if m>4: return 443
+	let n=p3_tb_repair_list(d:, start: 12+a+b+c+m, edit ids: targets.as_mut_slice())
+	if n>4: return 444
+	let at=13+a+b+c+m+n
+	dst[0]=77
+	let one=rigid.as_slice().take(a)
+	let two=colliders.as_slice().take(b)
+	let three=retry.as_slice().take(m)
+	if p3_selection_names(mode: 4, first: one, second: two, extra: three, edit dst: dst.as_mut_slice())!=0xffffffff: return 445
+	if p3_selection_names(mode: 3, first: one, second: two, extra: three, edit dst: dst.as_mut_slice().take_mut(a+b+m-1))!=0xffffffff or dst[0]!=77: return 446
+	var size: u32=0
+	if mode==0 or mode==3:
+		size=p3_selection_names(mode:, first: one, second: two, extra: three, edit dst: dst.as_mut_slice())
+	else:
+		size=p3_selection_names(mode:, first: three, second: targets.as_slice().take(n), extra: shapes.as_slice().take(c), edit dst: dst.as_mut_slice())
+	if size>12: return 447
+	let next=p3_tb_retry_match(d:, start: at, ids: dst.as_slice().take(size))
+	if not p3_tb_selection_live(d:, start: next): return 448
 	return 0

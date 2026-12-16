@@ -265,3 +265,14 @@ has no cells. The projection uses pc_same_input, pc_same_pose and
 pc_same_collider from the vendored tier_inputs module. Tests cover
 root and child columns, stale and missing keys, quaternion sign,
 signed zero, NaN, primitive shape changes and reserved defaults.
+
+## Query and rebuild inputs
+
+For a current query K combines the marked names and targeted
+names. It adds live shape references if the table digest changed.
+A stale query enumerates bodies and colliders using an empty
+expansion index. A refresh with no saved revision also carries
+the retry list and uses its retained index for expansion. The
+merge checks capacity before writing, sorts and removes duplicates.
+The observer uses the original query and rebuild branches for
+the expected names, including duplicates and missing entities.

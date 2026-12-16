@@ -41,17 +41,17 @@
     "probes": 36,
     "grant": 480
   },
-  "sha256": "760af1f0644af565f7291c473fc889ddcd430b9200469727db05e27aa352abad",
+  "sha256": "0812b88397d3799e0775a41a009506cf95af3a02102211e36ae3b27a778897fc",
   "vectors_sha256": "cbc58d933ac3849dc77ffb2cdeee8aa32b7ee314de5fcdac28a0f9391db1fd01",
   "wasm_vectors": 1228,
   "three_arm_tests": 1228,
   "native64": {
-    "approved": 4064,
-    "residual": 1702
+    "approved": 4070,
+    "residual": 1707
   },
   "wasm32": {
-    "approved": 4064,
-    "residual": 1702
+    "approved": 4070,
+    "residual": 1707
   },
   "mode": "verify"
 }

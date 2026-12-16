@@ -704,3 +704,13 @@ revision, entity and generation checks in Derived::unchanged. The
 adapter still retains inputs::Inputs and asks the World for the
 row. It no longer runs the equality check in Rust. Input acquisition
 and persistent storage remain a separate provider dependency.
+
+## Selecting the query rows
+
+A query can be stale even when the index remembers a revision.
+In that case expansion must use the empty directory. A rebuilding
+refresh still needs the retry set and its prior family information.
+The provider digest is required only for a current query of an
+accepted index. The K merge consumes the two main loans and, on
+request, a shape or retry loan. The native layer still owns the
+World iterators and lends the old and current rows.

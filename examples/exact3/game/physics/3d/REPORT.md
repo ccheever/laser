@@ -1432,3 +1432,22 @@ probes and inserted a fourth row before all three existing rows.
 Both the stalled and incorrectly shifting edits now fail replay
 with `1 !== 0`. Three direct tests passed on all arms and Wasm with
 19 approved and no residual sites on either target.
+
+The 1,415-case query and rebuild run passed native, Wasm and all
+three arms. Both Lean targets approved 3,509 sites with 1,445
+residual. All 420 targeted edits were refused and all 44 native
+bypasses changed answers. The original 11 tree, 10 refresh and
+10 topology tests passed. Hulls passed four with one ignored.
+Terrain, Search and Drift verified again. Inventory passed with
+10,287 tests. The rungs are unchanged.
+
+The first typed tree check reported LSR0105 at line 8005,
+`argument s of p3_tree_branch: expected SlabView[P3TreeSlot],
+found Slice[P3TreeSlot]`. I passed the individual slot where
+only one row was needed and kept the edit loan for operations
+on several rows. The release build and binding generation passed.
+I interrupted the first Wasm audit after finding a nonadvancing
+cursor in p3_tree_relist. That loop still compared a 64-bit end
+marker with 0xffffffff. The log ended with `RuntimeError: unexpected
+exit status`. Changing the comparison to the full sentinel allowed
+all 1,511 vectors to pass the Wasm audit.

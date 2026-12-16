@@ -111,6 +111,29 @@ def sample(adapter=None,skip=False):
         T::same(p,now)
     }
 """
+            # Select the same source blocks used for rebuilds and queries.
+            a=raw.index("                old.clone_from(&self.retry);",raw.index("    pub fn refresh("))
+            b=raw.index("                (JointRead::all(w), self.expand",a)
+            c=raw.index("        match self.since.filter(|_| current)")
+            end=raw.index("        let mut read = Vec::new();",c)
+            live=raw.index("marks\n                .entity(id)",end)
+            done=raw.index("\n            else",live)
+            body+="""
+    pub(super) fn select_rows(&self,w:&World,key:&EngineKey,current:bool,rebuild:bool,ids:&mut Vec<u32>)->Result<(),StepError>{
+        if rebuild{
+            let old=ids;
+"""+raw[a:b]+"""
+            return self.expand(w,key,old);
+        }
+        let mut old=Vec::new();
+"""+raw[c:end]+"""
+        *ids=old;
+        Ok(())
+    }
+    pub(super) fn live_proxy(w:&World,marks:&engine::Marks<'_>,id:u32)->Option<Entity>{
+        """+raw[live:done]+"""
+    }
+"""
             raw=raw[:left]+body+raw[right:]+"\n"+(harness/"adapter/indexed.rs").read_text()
             raw=raw.replace("    fn unchanged<T:", "    pub(super) fn unchanged<T:")
             (src/"broadphase.rs").write_text(raw.replace("    fn unchanged_ancestor(", "    pub(super) fn unchanged_ancestor("))
