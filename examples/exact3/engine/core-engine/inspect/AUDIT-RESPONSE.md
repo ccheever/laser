@@ -115,10 +115,40 @@ same program.
   and no lane path; no script it calls names a lane or absolute path. The
   committed K builds with no Rust tree (`./check.sh k`).
 
-## Not seen by the reviewer
+## Not seen by the reviewer: the whole check, from a clean clone
 
-The rung 2 Rust-side stages and the rung 3 suites ran in full for this
-response; their results are in evidence.json and REPORT.md.
+`./check.sh` ran unedited from a fresh clone of commit a8e7adcf45 with
+`LANE_ROOT` unset and `RUST_TREE` defaulted to `EXACT3_BASE`, under load,
+in 18 min, and exited 0. From its evidence.json:
+
+- Lean approved 1,399 sites, 879 residual, on native64 and on wasm32.
+- 13 sweep pins verified against their inputs: 497 of 517 faults refused,
+  20 survivors each with a reason.
+- 92 Rust-recorded vectors equal the committed ones. The K replay passed
+  422 tests on each of native -O3, ASan/UBSan and Pilot, and 422 on
+  wasm32. All 26 targeted faults were refused.
+- 114 stock and 114 adapted observations agree, 27 ownership rows, 96
+  canonical inputs. 1,000,000 generated inputs per parser entry and
+  1,000,001 subjects. For both portable and native: 1,000,000 history and
+  path pairs, 16,384 walks, 1,000,000 token and turn pairs, and 1,000,000
+  canonical images.
+- R9: 37 skip controls and 4 replacement controls refused. The 4 altered
+  K answers were followed by the adapter (`canary`). In the application
+  capture they changed 96, 72 and 96 canonical results, and the altered
+  start count made K refuse (panic).
+- R12: 6 images from 4,294,967,290 to 4,294,967,362 bytes agree with
+  Rust. The work-count wrap agrees for 8 engines with overflow checks off
+  and 8 with them on.
+- Rung 3: the library and 19 other integration targets passed 254 tests
+  (6 ignored). The dependent `exact-engine-origin-development` passed 5.
+  Two suites fail exactly as the stock crate does: the `contract` target
+  does not compile (`E0063`, missing `Links.clipboard` in a core-link
+  fixture), and `exact_state` fails
+  `closed_statics_and_thread_local_inventory_covers_five_crates`
+  (`ACCOUNT_SOURCES` in core-link). Neither is in this group's files.
+  `rung3_clean` is false, so `verified_rung` stays 2.
+
+`npm run check` in the Laser checkout passed.
 
 ## Rows
 

@@ -67,7 +67,7 @@ present (`./check.sh k`). Node runs the WebAssembly replay.
 Every result is compared bit for bit; `canonical` carries float fields as
 their `to_bits` and never compares a NaN by value.
 
-The thirteen local production K files contain 1,199 lines, excluding
+The thirteen local production K files contain 1,229 lines, excluding
 suppliers and support excerpts. Production sources follow [join.list](join.list).
 The isolated driver also imports the shared shell, journal, projection and view modules and
 the same plan instruction decoder as the lead assembly.
