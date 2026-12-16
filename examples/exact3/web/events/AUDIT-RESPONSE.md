@@ -109,3 +109,21 @@ recorded Rust answers. Only surviving changes need the native,
 sanitized and Pilot pass. kmutate gets at most 40 faults per file and
 two jobs. See [inputs](oracle/kmutate/inputs.json) and the
 [equivalence notes](mutation-survivors.tsv).
+
+### Result
+
+All 22 source files were measured on 3214567e. The check rejected 838
+of 856 faults with no timeouts. The 18 equivalent results have
+individual explanations. The first eight projections completed before
+the full run reached its sweep stage. It verified their new hashes
+and ran the remaining 14. All 40 runtime mutations were rejected.
+
+The saved rung 2 report passed in the lane and a separate export with
+fresh caches. Changing only runtime.lsrk's recorded compiler back to
+335a4d45 in the export made the verifier exit 1 and identify just that
+file. The unchanged clean export also passed both census consumers
+and the 2,184-test replay without access to a Rust source tree.
+
+The event row is complete at rung 2. No row advances to integration or
+independent confirmation on the strength of this response. The full
+linked results and remaining ownership limits are in [REPORT.md](REPORT.md).

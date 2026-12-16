@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-press_rows.lsrk	7	1	>	>=	refused	6	if rows.len%5!=0 or redirects>1: return -3
-press_rows.lsrk	7	1	rows.len%5!=0 or redirects>1	false	refused	5	if rows.len%5!=0 or redirects>1: return -3
-press_rows.lsrk	7	1	rows.len%5!=0 or redirects>1	true	refused	3	if rows.len%5!=0 or redirects>1: return -3
-press_rows.lsrk	7	1	!=	==	refused	3	if rows.len%5!=0 or redirects>1: return -3
-press_rows.lsrk	9	1	<	<=	refused	5	if sources.len<count+2: return -1
-press_rows.lsrk	12	1	rows[at]>1	true	refused	3	if rows[at]>1: return -3
+press_rows.lsrk	7	1	>	>=	refused	5	if rows.len%5!=0 or redirects>1: return -3
+press_rows.lsrk	7	1	rows.len%5!=0 or redirects>1	false	refused	7	if rows.len%5!=0 or redirects>1: return -3
+press_rows.lsrk	7	1	rows.len%5!=0 or redirects>1	true	refused	9	if rows.len%5!=0 or redirects>1: return -3
+press_rows.lsrk	7	1	!=	==	refused	7	if rows.len%5!=0 or redirects>1: return -3
+press_rows.lsrk	9	1	<	<=	refused	9	if sources.len<count+2: return -1
+press_rows.lsrk	12	1	rows[at]>1	true	refused	4	if rows[at]>1: return -3
 press_rows.lsrk	12	1	rows[at]>1	false	refused	5	if rows[at]>1: return -3
 press_rows.lsrk	13	1	<	<=	refused	1	for j in 0..<2:
-press_rows.lsrk	16	1	end<begin or end>data.len	false	refused	7	if end<begin or end>data.len: return -3
-press_rows.lsrk	16	1	<	<=	refused	5	if end<begin or end>data.len: return -3
-press_rows.lsrk	16	1	>	>=	refused	4	if end<begin or end>data.len: return -3
-press_rows.lsrk	18	1	!=	==	refused	7	if base_validate(part)!=as_u64(part.len): return -2
-press_rows.lsrk	18	1	base_validate(part)!=as_u64(part.len)	true	refused	4	if base_validate(part)!=as_u64(part.len): return -2
-press_rows.lsrk	21	1	redirects==1	false	refused	3	if redirects==1:
-press_rows.lsrk	21	1	redirects==1	true	refused	3	if redirects==1:
-press_rows.lsrk	28	1	<	<=	refused	1	for i in 0..<count:
-press_rows.lsrk	30	1	rows[at]!=pass	true	refused	3	if rows[at]!=pass: continue
-press_rows.lsrk	31	1	>	>=	refused	6	if emitted>0:
-press_rows.lsrk	33	1	pass==1	true	refused	4	if pass==1:
-press_rows.lsrk	33	1	pass==1	false	refused	4	if pass==1:
+press_rows.lsrk	16	1	end<begin or end>data.len	false	refused	6	if end<begin or end>data.len: return -3
+press_rows.lsrk	16	1	<	<=	refused	7	if end<begin or end>data.len: return -3
+press_rows.lsrk	16	1	>	>=	refused	8	if end<begin or end>data.len: return -3
+press_rows.lsrk	18	1	!=	==	refused	5	if base_validate(part)!=as_u64(part.len): return -2
+press_rows.lsrk	18	1	base_validate(part)!=as_u64(part.len)	true	refused	6	if base_validate(part)!=as_u64(part.len): return -2
+press_rows.lsrk	21	1	redirects==1	false	refused	6	if redirects==1:
+press_rows.lsrk	21	1	redirects==1	true	refused	5	if redirects==1:
+press_rows.lsrk	28	1	<	<=	refused	2	for i in 0..<count:
+press_rows.lsrk	30	1	rows[at]!=pass	true	refused	6	if rows[at]!=pass: continue
+press_rows.lsrk	31	1	>	>=	refused	5	if emitted>0:
+press_rows.lsrk	33	1	pass==1	true	refused	9	if pass==1:
+press_rows.lsrk	33	1	pass==1	false	refused	6	if pass==1:
 press_rows.lsrk	40	1	==	!=	refused	5	if index==emitted:
-press_rows.lsrk	40	1	index==emitted	false	refused	4	if index==emitted:
-press_rows.lsrk	48	1	==	!=	refused	5	if pass==1: break
-press_rows.lsrk	48	1	pass==1	true	refused	3	if pass==1: break
-press_rows.lsrk	51	1	==	!=	refused	7	sources[count+1]=as_u32(distinct==1)
-press_rows.lsrk	58	1	true	false	refused	3	while true:
+press_rows.lsrk	40	1	index==emitted	false	refused	6	if index==emitted:
+press_rows.lsrk	48	1	==	!=	refused	6	if pass==1: break
+press_rows.lsrk	48	1	pass==1	true	refused	5	if pass==1: break
+press_rows.lsrk	51	1	==	!=	refused	6	sources[count+1]=as_u32(distinct==1)
+press_rows.lsrk	58	1	true	false	refused	5	while true:
 press_rows.lsrk	59	1	or	and	refused	5	if j==end or data[j]==47:
-press_rows.lsrk	59	1	==	!=	refused	4	if j==end or data[j]==47:
-press_rows.lsrk	59	1	j==end or data[j]==47	false	refused	3	if j==end or data[j]==47:
-press_rows.lsrk	62	1	and	or	refused	5	if j>begin and data[begin]==58:
-press_rows.lsrk	62	1	==	!=	refused	3	if j>begin and data[begin]==58:
-press_rows.lsrk	66	1	j==end	true	refused	5	if j==end: break
-press_rows.lsrk	66	1	j==end	false	refused	3	if j==end: break
-press_rows.lsrk	76	1	<	<=	refused	1	for j in 0..<count:
-press_rows.lsrk	77	1	==	!=	refused	4	if sources[j]==0xffffffff: continue
+press_rows.lsrk	59	1	==	!=	refused	6	if j==end or data[j]==47:
+press_rows.lsrk	59	1	j==end or data[j]==47	false	refused	6	if j==end or data[j]==47:
+press_rows.lsrk	62	1	and	or	refused	6	if j>begin and data[begin]==58:
+press_rows.lsrk	62	1	==	!=	refused	7	if j>begin and data[begin]==58:
+press_rows.lsrk	66	1	j==end	true	refused	6	if j==end: break
+press_rows.lsrk	66	1	j==end	false	refused	6	if j==end: break
+press_rows.lsrk	76	1	<	<=	refused	2	for j in 0..<count:
+press_rows.lsrk	77	1	==	!=	refused	5	if sources[j]==0xffffffff: continue
 press_rows.lsrk	77	1	sources[j]==0xffffffff	false	refused	5	if sources[j]==0xffffffff: continue
-press_rows.lsrk	77	1	sources[j]==0xffffffff	true	refused	4	if sources[j]==0xffffffff: continue
+press_rows.lsrk	77	1	sources[j]==0xffffffff	true	refused	6	if sources[j]==0xffffffff: continue
 press_rows.lsrk	79	1	==	!=	refused	5	if rows[j*5+4]-begin==path.len and data.eq_at(begin,path):
-press_rows.lsrk	79	1	rows[j*5+4]-begin==path.len and data.eq_at(begin,path)	true	refused	5	if rows[j*5+4]-begin==path.len and data.eq_at(begin,path):
-press_rows.lsrk	79	1	and	or	refused	4	if rows[j*5+4]-begin==path.len and data.eq_at(begin,path):
+press_rows.lsrk	79	1	rows[j*5+4]-begin==path.len and data.eq_at(begin,path)	true	refused	6	if rows[j*5+4]-begin==path.len and data.eq_at(begin,path):
+press_rows.lsrk	79	1	and	or	refused	6	if rows[j*5+4]-begin==path.len and data.eq_at(begin,path):
