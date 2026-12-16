@@ -31,6 +31,17 @@ shared/route_lower.lsrk and the route_sources selection in oracle/shared.py.
 The standalone route_ops sibling needs only the scalar schedule and ledger
 operations. The caller validates PlanCode before handing it to cl_guard_code.
 
+The 636-file combined.lsrk fails verification with eight LSR0102
+errors in collections. Please include plan_builder_empty and
+plan_builder_new from vendor/plan/shared/builder.lsrk and
+plan_bindings_of from tables.lsrk for collections/session.lsrk
+lines 87, 89 and 92. For collections/metrics.lsrk lines 17, 40
+and 80–83 include ks_scale_lookup, ks_style_value_new,
+ks_style_value_set and ks_style_validate with their dependencies
+from vendor/kernel/style/linked.lsrk. The flat builder selector
+and collections are outside the attributes group. See research.md
+for the control run and cutpoint diagnostics.
+
 For routes the checked path and guard operations are now in use. Keep the
 original expression array, Shapes, Scope, string pool, assembler and locals
 live until return. cl_routes_expand drives cl_route_path and passes through
@@ -71,8 +82,8 @@ A failed compile or child reply invalidates the receipt. The Rust
 lowerer discards the failed private Plan. No later arm is requested.
 The adapter appends branch-free K leaf bytes through the active Asm.
 Keep labels, patches and callbacks in one body. The parent flat join
-currently selects just plan_builder_code and plan_builder_bindings
-from the builder. Please include plan_builder_region and lend its
+selects plan_builder_code and plan_builder_bindings plus the CLI
+finalization helpers. Please include plan_builder_region and lend its
 tables, cells, capacity, site store and index mapping for the live job.
 SVG and thunk schedules belong to components, outside match_view. The let
 scan now uses ClValueScope to hold the queried capture, ClScopeWalk

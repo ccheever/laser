@@ -62,7 +62,7 @@ compiler and diagnostic argument inference from the live Rust scope.
 
 ## Workload and measurements
 
-The current replay has 1,523 observations. The private observer visits a
+The current replay has 1,536 observations. The private observer visits a
 real checked scope established by the reorderdrop regression and also
 uses constructed inputs. The largest sets are 240 arity decisions,
 229 table content results, 96 tab trees, 88 scroll cases, 78 inherited style orders
@@ -331,8 +331,8 @@ suite passed 25. These runs reached 31, 16 and 12 distinct exports
 respectively. The extra control matched all 1,368 observations and
 one million generated inputs. All 49 individual bypasses changed a
 result or failed a probe. No claim is made for live path compilation
-or the isolated guard helper from their local tests. The runtime
-guard schedule and row writer are separate functions.
+or the isolated guard helper from their local tests. At that point the runtime
+guard schedule and row writer were separate functions.
 
 ## Published lower services
 
@@ -409,7 +409,7 @@ available.
 The parent selects builder declarations using the imports of
 shared/admission.lsrk. I used the same selector after resolving the
 standalone join's existing aliases. The initial call on the unmerged
-prefix reported `AssertionError: PLAN_NONE`. The current 589-file
+prefix reported `AssertionError: PLAN_NONE`. The earlier 589-file
 parent includes plan_builder_code and plan_builder_bindings. Its
 flattened source does not include plan_builder_new, plan_builder_region,
 plan_builder_node or plan_builder_route_guard_full. These functions
@@ -500,3 +500,113 @@ million generated geometry cases. All 60 individual export skips
 changed an answer or failed a probe. The observer uses selected
 regression inputs and constructed cases. The stock suites ran
 separately. No macOS host was available.
+
+## Checked paths and guard requests at 9103dc16d5
+
+The flat join selects the same route_sources as the lead. The
+route_lower sibling uses stage_route_lower. K now checks the
+table, arity, argument carriers and query order before writing to
+the assembler. The typed projection in oracle/adapter/attribute_path.rs
+adapts the types group's path_input and table_input. The parent stages
+lower on its own, so the adapter keeps the conversion code locally.
+Rust supplies inferred types in the original scope. The compiler's
+actual carrier drives cl_route_encoding for each expression. Passing
+the piece prefix across the scalar ABI costs quadratic copying over
+a long path. A single K caller could retain the whole arena. The
+classification baseline does not measure this cost.
+
+The differential observer adds a two-route checked table in the private
+probe. Twelve calls cover literal and parameter paths, ordered queries,
+missing routes, arity, duplicate or unknown keys and type errors.
+The probe compares the live compiler's bytes or exact diagnostic and
+span against a separately expanded reference. The vector replay checks
+the packed provider reply, text bytes and ordered source ordinals.
+A separate K test checks inference requests, a short loan, malformed
+input and a changed carrier. The original observation order remains
+intact. Running the new cases earlier initially changed an unrelated
+interned string ID from 29 to 32.
+
+K now owns both guard cursors. It requests compilation before comparing
+the actual code range and target. It asks for resources only on a miss.
+Phase 3 advances only after the builder returns. The test replays the
+ancestor vectors through this loop and checks wrong generation, row,
+phase and cursor, overflow, capacity retry and duplicate code.
+Rust still resolves resource roots, compiles predicates and arguments,
+and applies the live builder and navigation edits. The route row stays
+partial. The resource operation and required handles are in NOTES.md.
+
+### Failures and fixes
+
+* Grouping writable parameters after one edit gave LSR0105 and LSR0107.
+  Each editable slice now declares its mode.
+* The shared route test initially failed with LSR0102, unknown K function
+  PlanCode in route_ops.lsrk. The sibling selector imports only scalar
+  dependencies. The caller now validates PlanCode before cl_guard_code
+  and lends the exact offset and length to the shared cursor. The
+  ledger still checks overflow. The unmodified stage_route_lower then
+  passed all four shared tests on three arms and Wasm.
+* The first sample reported 7 refused and 1 survivor. Changing the
+  tab write guard from < to <= escaped full-sized buffers. Each existing
+  tree now also checks zero capacity and a one-short prefix. The rerun
+  refused all eight. After moving PlanCode, the new sample reported
+  7 refused and 1 survivor at the single-window branch. Every single
+  value followed an earlier new field. One more Rust observation
+  isolates single. The first attempt held a mutable borrow across
+  compile_route_guards and produced E0502. Reborrowing after the call
+  fixed it. A sweep with the stale fixture repeated the survivor.
+  The final sweep refused all eight with zero timeouts. The other
+  six modules retained their 48 samples at the recorded compiler pins.
+* The route dependency adds two residual loop proof diagnostics in
+  rtLower and rtDecimal. Lean retained runtime checks on both loops.
+* The first read-only archive stopped in project(lower) with
+  PermissionError on attribute_path.rs. Copying its mode made the
+  scratch file read-only before the second install. e98937315e uses
+  copyfile to copy the contents and keep the scratch file writable.
+  This changes only the Rust installer. Both builds retain the same
+  sources, vectors and mutation pins.
+* The joined check also reports eight rejected callee precondition
+  certificates in base_shortest. Verification with only number.lsrk
+  and fields.lsrk from base snapshot 007 reproduces all eight.
+  The checker keeps these sites under runtime checks.
+
+### Parent verification
+
+I assembled the parent's 636-file library using groups.assemble and
+groups.import_records and ran laser verify combined.lsrk --lean.
+It exited 1 with CERTIFY_FAILED. The eight LSR0102 errors are missing
+functions used in collections/session.lsrk and collections/metrics.lsrk.
+See NOTES.md for the seven names and their provider files. This is
+separate from the attributes group check.
+
+I repeated verification in scratch with just the routes.lsrk fragment
+from 9103dc16d5 substituted into that library. The old and new builds
+both reported the same 141 functions with failed cutpoints. These
+include three callers in unchanged attributes files. cl_attrs_admit
+calls cl_admit_bindings, cl_handlers_literal calls cl_admit_pending
+and cl_attributes_reads calls cl_locals_find. No route function
+appeared on the list. Neither aggregate run earns a pass.
+The control also reproduced all eight LSR0102 messages at the
+same source offsets. The subsequent merge of 31a620780c changes
+only feedback and web. The lower inputs and snapshot files are
+identical across that merge.
+
+### Group verification
+
+The full check passed from e98937315e on Linux x86-64. The
+Rust-free and full runs each passed 265 tests on optimized native,
+ASan/UBSan, Pilot and Wasm. They rejected 60 seeded changes across
+two fault suites. Lean certified 3,129 of 4,572 sites and kept 1,443
+runtime checks. The K library, suite, both fault programs, portable
+source and Wasm binary matched byte for byte. All 82 files in each
+read-only group directory kept the same names and hashes.
+
+The stock lower suite passed 205 tests. All three explicitly requested
+operand-limit cases and all 25 exact-core-eval cases passed. Their
+traces reached 42, 20 and 12 distinct group exports respectively.
+The default suite reached cl_routes_expand, cl_routes_fragment and
+cl_routes_guards. The probe matched all 1,536 ordered observations
+and one million generated geometry cases. All 60 individual export
+skips changed an answer or failed a probe. I checked the reference
+and control logs, skips, source hashes and compiler pins against
+evidence.json. The repository checks passed, including 22 cap tests,
+issue formatting and LLP references. No macOS host was available.
