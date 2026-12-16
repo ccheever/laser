@@ -50,7 +50,7 @@ cases = [
 src = pathlib.Path("host.lsrk").read_text()
 def isolate(src,root):
     # Compile just the selected test and its transitive callees for each fault.
-    parts=re.split(r"(?m)(?=^(?:@export_abi|(?:pub )?fn |record |const ))",src)
+    parts=re.split(r"(?m)(?=^(?:@export_abi|(?:pub )?fn |(?:pub )?record |const ))",src)
     functions={}
     for part in parts:
         name=re.match(r"(?:pub )?fn (\w+)",part)

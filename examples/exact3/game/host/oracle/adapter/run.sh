@@ -32,3 +32,4 @@ cmp stock-constants.log integrated-constants.log
 cmp stock-rustc integrated-rustc
 cmp stock-cargo integrated-cargo
 python3 -u "$H/oracle/adapter/mutations.py" | tee integrated-mutations
+python3 -u "$H/oracle/adapter/skips.py" | tee skipped-entries
