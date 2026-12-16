@@ -34,5 +34,7 @@ else:
     extra.extra(data,mode)
     if mode=="check":
         data["extended_mutations"]={p:extra.sweep(p) for p in Path("join.txt").read_text().splitlines()[1:]}
+        import integrate
+        data["integration"]=integrate.integrated()
         data["commands"]=g.commands
         Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")

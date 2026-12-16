@@ -1,3 +1,6 @@
 commands.lsrk
 pool.lsrk
 render.lsrk
+compute.lsrk
+classify.lsrk
+upload.lsrk

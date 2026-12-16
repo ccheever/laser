@@ -1,0 +1,57 @@
+pub(crate) fn fields(c:&Command,native:impl Fn(SurfaceId)->bool)->[u64;3] {
+    use Command::*;
+    match c {
+        CreateBuffer(..)=>[0,0,0],
+        CreateTexture(_,d)=>[1,d.usage.0 as u64,0],
+        CreateMipTexture(_,d,_)=>[26,d.usage.0 as u64,0],
+        WriteBuffer{bytes,..}=>[10,bytes.length as u64,0],
+        WriteTexture(..)=>[11,0,0],
+        WriteTextureMip(..)=>[27,0,0],
+        CopyTexture{..}=>[30,0,0],
+        BeginRenderPass(..)=>[12,0,0],
+        BeginComputePass(..)=>[32,0,0],
+        ReadTexture{..}=>[24,0,0],
+        ReadBuffer{..}=>[38,0,0],
+        Present{target:PresentTarget::SharedTexture(_)}=>[25,1,0],
+        Present{target:PresentTarget::Surface{surface,..}}=>[25,0,native(*surface) as u64],
+        _=>[37,0,0],
+    }
+}
+pub(super) fn classify<'a>(commands:impl Iterator<Item=&'a Command>,native:impl Fn(SurfaceId)->bool)->Work {
+    let mut q=[0u64;7];
+    for cmd in commands {
+        q[4..].copy_from_slice(&fields(cmd,&native));
+        if ffi::k::gv_classify(&mut q).unwrap()==1 {break;}
+    }
+    match q[0] {
+        0=>Work::None,1=>Work::Surfaces,2=>Work::NativePresent{tail:q[1] as usize},
+        3=>Work::Commands,_=>unreachable!()
+    }
+}
+impl Work {
+    pub(super) fn records_after_skipped_acquires(&self,frame:&Frame)->bool {
+        let mut q=match *self {
+            Self::None=>[0;7],Self::Surfaces=>[1,0,0,0,0,0,0],
+            Self::NativePresent{tail}=>[2,tail as u64,0,0,0,0,0],
+            Self::Commands=>[3,0,0,0,0,0,0]
+        };
+        q[3]=1;
+        if ffi::k::gv_classify(&mut q).unwrap()==1 {return q[2]!=0;}
+        for cmd in &frame.commands[q[1] as usize..] {
+            q[4..].copy_from_slice(&fields(cmd,|_|false));
+            if ffi::k::gv_classify(&mut q).unwrap()==1 {break;}
+        }
+        q[2]!=0
+    }
+}
+pub(crate) fn zero_compressed_block(format:Format)->&'static [u8;16] {
+    static TABLE:[std::sync::OnceLock<[u8;16]>;16]=[const {std::sync::OnceLock::new()};16];
+    TABLE[format as usize].get_or_init(||{
+        let mut q=[format as u64,0,0];
+        assert_eq!(ffi::k::gv_commands_zero(&mut q).unwrap(),0);
+        let mut bytes=[0;16];
+        bytes[..8].copy_from_slice(&q[1].to_le_bytes());
+        bytes[8..].copy_from_slice(&q[2].to_le_bytes());
+        bytes
+    })
+}

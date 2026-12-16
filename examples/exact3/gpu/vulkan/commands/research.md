@@ -27,3 +27,27 @@ Five initial render mutations survived. A repeated group immediately
 followed by a draw revealed the missing rebind observation. An invalid
 tag after a pipeline tests the dispatch guard. The two remaining changes
 only introduce redundant scans under the admitted layout invariant.
+
+## Compute, classification and transfer
+
+The original compute pass runs against a recording Accesses and the
+original ffi/compute.rs methods against a raw call sink. The resulting
+trace compares every storage dependency, flush, set and indirect
+argument along with pass progress. The mocked driver returns null and
+non-null partial failures. No shader runs in this comparison. The
+resource loan includes the full group dependencies and the pass borrows
+core's slots implementation. Table capacity failures discard the private
+trace. The adapter materializes these rows before replay, so host allocation
+and lookup costs remain unmeasured.
+
+Both native-present lengths reach the streaming export. The oracle checks
+all repeated calls natively and captures prefix and suffix boundaries for
+replay. Replaying only the aggregate classification would miss an eager
+iterator. The stock and overlay tests check the seeded overrun too.
+
+Upload rows exercise seed 0x5ca1ab1e, touching and overlapping writes,
+reservations on another chunk, invalid input, allocation refusal and
+the two MiB split. A K test supplies 257 disjoint regions. The Rust oracle
+uses the shipping run size with the test-only LongCopy injection removed.
+A mutated empty-write check prompted a case with an out-of-range empty
+span. The actual mapped staging bytes still belong to the access provider.

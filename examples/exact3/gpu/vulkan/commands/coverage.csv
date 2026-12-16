@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/vulkan/src/encode.rs,723,src,partial,2,commands.lsrk,"K classifies frames, handles skipped acquisition and chooses ASTC and BC7 zero blocks. Rust still schedules transfer and render commands."
+gpu/vulkan/src/encode.rs,723,src,partial,2,commands.lsrk classify.lsrk upload.lsrk,Lazy Work and suffix decisions plus compressed zero blocks and buffer upload batching. Texture transfers and present routing still Rust.
 gpu/vulkan/src/render.rs,441,src,partial,2,commands.lsrk render.lsrk,K owns RenderState transitions and ordered calls. Attachment setup and access collection remain Rust.
-gpu/vulkan/src/compute.rs,129,src,untouched,0,,Compute dispatch requires object bindings and hazard flushes on a real encoder.
-gpu/vulkan/src/ffi/compute.rs,68,src,untouched,0,,"Native compute pipeline, binding and dispatch calls."
+gpu/vulkan/src/compute.rs,129,src,complete,2,compute.lsrk,K owns pass progress and binding maps plus ordered access and dispatch requests. Caller supplies admitted resources and executes effects.
+gpu/vulkan/src/ffi/compute.rs,68,src,complete,2,compute.lsrk,K selects compute binding and dispatch arguments and publishes or reclaims pipeline results. Host owns raw Vulkan dispatch.
 gpu/vulkan/src/ffi/commands.rs,249,src,partial,2,pool.lsrk,K owns both four-entry caches and overflow releases. Native begin and rollback still Rust.
 gpu/vulkan/src/ffi/copies.rs,241,src,partial,2,render.lsrk,Direct and indirect draw arguments compared at the native call. Copies remain Rust.
 gpu/vulkan/src/ffi/encode.rs,194,src,untouched,0,,Command buffer and barrier submission require native handles.

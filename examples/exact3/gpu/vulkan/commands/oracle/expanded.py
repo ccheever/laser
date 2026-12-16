@@ -6,6 +6,14 @@ def stage(crate):
     (src/"pool_body.rs").write_text(take("ffi/commands.rs","pub struct SharedPool","impl Context {"))
     (src/"state.rs").write_text(take("render.rs","fn rect("))
     (src/"draw_body.rs").write_text("impl Encoder {\n"+take("ffi/copies.rs","    pub fn draw(","fn region2("))
+    (src/"compute_ffi.rs").write_text(take("ffi/compute.rs","impl Context {"))
+    (src/"compute_pass.rs").write_text(take("compute.rs","pub(super) fn pass("))
+    (src/"compute_rows.rs").write_text(Path("oracle/compute_rows.rs").read_text())
+    (src/"classify_body.rs").write_text(take("encode.rs","pub(super) enum Work","/// Returns a valid 16-byte"))
+    (src/"fields.rs").write_text(Path("oracle/encode.rs").read_text().split("pub(super) fn classify")[0])
+    run=take("encode.rs","    fn write_run(","fn copy(")
+    run=run[:run.index("            #[cfg(test)]")]+run[run.index("            for (k, piece)"): ]
+    (src/"upload_body.rs").write_text(take("encode.rs","const COPY_REGIONS","pub(super) struct Recording")+"impl Recorder {\n"+run)
     mods=["use render::model;\n"]
     for p in sorted(Path("oracle").glob("*.in")):
         (src/f"gv_{p.stem}.rs").write_text(p.read_text())

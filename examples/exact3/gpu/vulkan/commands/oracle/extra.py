@@ -31,6 +31,8 @@ def extra(data,mode):
     (work/"oracle").mkdir(exist_ok=True)
     shutil.copyfile("../oracle/compare.in",work/"oracle/compare.in")
     shutil.copyfile("../shared.lsrk",work/"shared.lsrk")
+    shutil.copyfile("oracle/adapter/compute_rows.in",folder/"compute_rows.rs")
+    shutil.copyfile("oracle/adapter/encode.in",folder/"encode.rs")
     for p in Path("oracle").glob("*.in"):
         if p.stem!="commands":shutil.copyfile(p, folder/p.name)
     shutil.copyfile("oracle/expanded.py",folder/"stage.py")
@@ -38,15 +40,15 @@ def extra(data,mode):
     if mode!="record":shutil.copyfile(path,folder/"vectors")
     files=Path("join.txt").read_text().splitlines()[1:]
     prefix='from "shared.lsrk" import GvSlot\n'+Path("../core/slots.lsrk").read_text()+"\n"
-    source=prefix+join(files)
+    source=prefix+Path("commands.lsrk").read_text()+"\n"+join(files)
     (folder/"guards.lsrk").write_text("\n\n// Refusal tests\n"+join(sorted(Path("oracle").glob("*_guards.lsrk"))))
     g.S=work
     data["extended_lean"],entries=build(source)
     try:
         os.chdir(local)
-        data["extended"]=g.native(entries)
+        data["extended"]=g.native(entries[3:])
         if mode=="record": shutil.copyfile(folder/"vectors",root/path)
-        data["extended_replay"]=g.replay(entries)
+        data["extended_replay"]=g.replay(entries[3:])
     finally:
         os.chdir(root)
         g.S=orig
@@ -68,6 +70,7 @@ def sweep(file):
     if name in ("render","compute"):
         files["shared.lsrk"]=Path("../shared.lsrk").read_bytes()
         prefix='from "shared.lsrk" import GvSlot\n'+Path("../core/slots.lsrk").read_text()
+    if name=="classify":prefix=Path("commands.lsrk").read_text()
     if name=="compute":
         prefix+=Path("render.lsrk").read_text().split("@export_abi")[0]
     entries=re.findall(r"@export_abi\npub fn (gv_\w+)",source)
