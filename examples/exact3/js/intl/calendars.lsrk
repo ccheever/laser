@@ -13,16 +13,21 @@ fn intl_calendar_id(src: Slice[u8], index: Slice[u32], locale, calendar: Slice[u
 			end+=1
 		if base_compare(a: calendar, b: names.tail(p).take(end-p))==0:
 			if which<15: return which
-			if which==15: return 0
 			break
 		p=end+1
 		which+=1
+	// ICU loads the region's preferred calendars for an unset, ISO or
+	// unresolved Hijri calendar, and a failed load fails the formatter:
+	// 258 for a missing marker, 259 for a missing entry.
 	var resolved: FixedArray[u8, 64]=fixed_new()
 	var meta: FixedArray[u64, 4]=fixed_new()
 	var value: u8=59
-	if intl_load(src:, index:, hash: 659720015, locale:, attr: b"", prefix: false, priority: 2, edit resolved: resolved.as_mut_slice(), edit meta: meta.as_mut_slice())==0 and meta[1]>0:
+	let status=intl_load(src:, index:, hash: 659720015, locale:, attr: b"", prefix: false, priority: 2, edit resolved: resolved.as_mut_slice(), edit meta: meta.as_mut_slice())
+	if status==1: return 258
+	if status!=0: return 259
+	if meta[1]>0:
 		value=src[as_u32(meta[0])]
-	if p<names.len:
+	if p<names.len and which>15:
 		if value==57: return 14
 		return 8
 	if value==11: return 1
@@ -232,15 +237,22 @@ fn intl_japanese(eras, names: Slice[u8], edit fields: Slice[u32]) -> bool:
 	let day=fields[1]*512+fields[2]*32+fields[4]
 	if fields[0]==0 or fields[1]<1873: return true
 	var found: u32=0
+	// ICU keeps Meiji through Reiwa and at most one later era: the
+	// last row, if it starts in 2026 or later, with its code cut to 8.
+	var limit: u32=16
 	for i in 0..<count:
+		if i>=5 and i+1<count: continue
 		let at=p+22*i
+		if i>=5:
+			if eras.read_u32_le(at)<2026 or eras.read_u32_le(at)>=2090: break
 		let stamp=eras.read_u32_le(at)*512+as_u32(eras[at+4])*32+as_u32(eras[at+5])
 		if stamp>day: break
 		found=at
+		if i>=5: limit=8
 	if found==0: return true
 	fields[1]=fields[1]+1-eras.read_u32_le(found)
 	var n: u32=0
-	while n<16 and eras[found+6+n]!=0:
+	while n<limit and eras[found+6+n]!=0:
 		n+=1
 	let key=eras.tail(found+6).take(n)
 	c.at=1
