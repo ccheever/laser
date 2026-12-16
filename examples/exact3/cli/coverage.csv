@@ -54,11 +54,11 @@ cli/tests/hosts.rs,117,test,replayed,2,parse/parse.lsrk catalog/build.lsrk,All e
 cli/tests/module.rs,140,test,untouched,0,,admission
 cli/tests/output.rs,56,test,replayed,2,process/stream.lsrk process/envelope.lsrk process/render.lsrk,The three original stream tests reached K emit in the isolated CLI suite.
 cli/tests/panic.rs,48,test,replayed,2,process/panic.lsrk,The two original tests used the K location and panic projections.
-cli/tests/process.rs,913,test,untouched,0,,process
-cli/tests/render.rs,303,test,untouched,0,,process
+cli/tests/process.rs,913,test,replayed,2,process/invoke.lsrk process/finish.lsrk process/stream.lsrk process/arguments.lsrk,All 18 binary and link checks passed. The symbol predicate self-test remains Rust. No handler ownership inferred.
+cli/tests/render.rs,303,test,replayed,2,process/render.lsrk governs/cli.lsrk,Five tests. CLI calls replayed in the joined adapter. Direct governs calls replayed separately in governs/evidence.json under command 19.
 cli/tests/static_web.rs,226,test,untouched,0,,launch
 cli/tests/studio.rs,480,test,untouched,0,,dev
-cli/tests/support/mod.rs,204,test,untouched,0,,process
+cli/tests/support/mod.rs,204,test,replayed,2,process/invoke.lsrk process/render.lsrk,Shared Rust test harness only. No standalone cases. Replayed by original CLI suites including rendering and table checks.
 cli/tests/table.rs,1481,test,untouched,0,,manual. Budget and page replayed. Unrelated handlers still Rust.
 cli/tests/table/authored.rs,306,test,untouched,0,,admission
 cli/tests/update_releases.rs,68,test,replayed,2,release/update.lsrk,All four original requests ran through the K controller with the real local provider. Both handlers left the directory unchanged.

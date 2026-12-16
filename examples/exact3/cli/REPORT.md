@@ -6,9 +6,9 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 18:47 Pacific
+## December 15, 18:48 Pacific
 
-Manual, parse and fix are done at rung 2. Process is the lead group. The six open groups
+Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
 admission and release can inherit their existing directories. Publication
 and adoption are tracked separately in SEAMS.tsv.
@@ -40,8 +40,12 @@ and 100 JSON envelopes. The 48 tests on all three backends, 1,224
 Wasm calls and 31 directed mutations passed. The expanded Wasm
 probe passed 1,332 calls. JSON output regressed. The renderer
 integration matched all 200 named outcomes. The stream and panic run also matched all 200 outcomes. Four tests in render.rs
-call the separate governs provider directly. Leave the test file
-unclaimed. OS decoding matched 100,008 lists and all 19 replay cases. Both initial mutation survivors fell to boundary tests. The invocation controller passed 94 replay cases per backend, 5,279
+call the separate governs provider directly. Its full CLI replay at
+the same Rust pin reached command 19 and only the fixture failed.
+The CLI and governs adapters run separately. A refresh of the five
+render tests is queued behind the CLI suite. All 18 process tests
+matched with invocation installed. The support module is test-only
+with no independent cases. See process/suites.json. OS decoding matched 100,008 lists and all 19 replay cases. Both initial mutation survivors fell to boundary tests. The invocation controller passed 94 replay cases per backend, 5,279
 Wasm calls, 100 receipt projections, 64 decision comparisons and 15
 invocations. All 51 directed changes were refused. The extended probe passed 5,285 Wasm calls. Dispatch integration is running. Invalid bytes regressed
 and the dispatch interval is wide. Both timing studies are in
@@ -56,9 +60,9 @@ or unchecked references.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 29 | 12,078 | 14 source files and 15 Rust test files |
+| 0 | 26 | 10,658 | 14 source files and 12 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 34 | 6,638 | Sixteen complete sources, nine partial sources and nine replayed test files |
+| 2 | 37 | 8,058 | Sixteen complete sources, nine partial sources and twelve replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
