@@ -1353,3 +1353,35 @@ from the same production sources as the combined library.
   node or u32 max. Line, start and end column and source identify a
   span. Changing occurrence alone keeps a match. Discard these loans
   on a generation or revision change.
+
+## Element attribute callback
+
+Use [element_attrs.lsrk](shared/element_attrs.lsrk) with the original
+syntax document and contract-types checked siblings. The
+[example](shared/element_attrs_test.lsrk) opens the syntax tables and
+publishes a file before reading a component view.
+
+1. Supply the view's node IDs in order, for example from repeated
+   cs_component_view calls. Give `cl_element_begin` empty request
+   storage, a live document and either an empty checked slice for a
+   plain view or the seven-word sealed checked loan for its expansion.
+   Phase one means the entire traversal succeeded. Its count covers
+   Element attributes only, in preorder. Use arguments stay outside the
+   callback. Each row has its parent, local ordinal and full CsAttrView.
+2. Keep the entries, links, cells and text pools alive. Supply each
+   `cl_element_reply` in order with the current lease and index.
+   A changed value needs a separate syntax Attr, with the original name,
+   site and written flag. Use u32 max for unchanged. Supply zero or more
+   pairs of syntax span node and job string ID. A refusal ignores all
+   its proposals. Failed allocation rolls back only the pending reply.
+   Keep the private fallback arena until the whole pass is committed.
+3. Give `cl_element_publish` a copy of the input lease and an empty
+   destination arena. On success phase two exposes the accepted rows
+   and their fallback ranges. Only a nonzero changed count produces a
+   new document revision. Retain the same expansion and type handles
+   with the new entry table. The original entries remain available.
+   Use separate attribute IDs per occurrence and private replacement
+   IDs. The writer refuses conflicting aliases and uses the syntax
+   owner's cycle check. Distinct attributes can share an expression.
+   The caller still selects carried candidates, computes replacement
+   bodies and deduplicates fallback spans across accepted attributes.

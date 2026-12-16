@@ -2311,3 +2311,20 @@ Use cl_file_literal_find for the membership test in carry_view.
 The [examples](shared/file_tokens_test.lsrk) call your rewrite and
 refusal operations directly. The checked attribute writer, general
 Forma check and caller expansion still need their producers.
+
+## Element attribute callback
+
+### params
+
+Import [shared/element_attrs.lsrk](shared/element_attrs.lsrk) for
+rewrite_element_attrs. The [recipe](EXPORTS.md#element-attribute-callback)
+gives the view traversal and checked publication sequence. Feed the
+original view to cl_element_begin or give it the checked loan and
+expanded view. The ordinal and attribute arrive together. For a
+successful rewrite, stage an Attr with the new expression and original
+name and site, then pass its node and fallback pairs to cl_element_reply.
+A refusal discards both. cl_element_publish clones only the entry table
+when a write succeeded. Directing separate attributes to distinct
+replacement bodies keeps expressions shared elsewhere untouched.
+The group still needs to build those replacement nodes and filter
+fallbacks against the authored span set and earlier rows.

@@ -1,0 +1,112 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAttrView, cs_ast_open, cs_attr_read, cs_component_view, cs_file_publish
+from "checked.lsrk" import ct_checked_create, ct_checked_seal, ct_checked_release
+from "element_attrs.lsrk" import ClElementPass, ClElementAttr, ClAttrFallback, cl_element_begin, cl_element_reply, cl_element_publish
+
+fn cl_element_fill(edit rows, edit ranges, edit edges: Slice[u32], edit cells: Slice[u64]) -> bool:
+  facets fuel
+  let shape=b"\x02\x00\x05\x3a\x01\x02\x3a\x01\x02\x37\x00\x04\x37\x00\x04\x37\x00\x04\x37\x00\x04\x36\x00\x06\x36\x01\x04\x36\x00\x06\x8d\x00\x04\x0d\x00\x02\x86\x00\x03\x27\x00\x15\x11\x00\x01\x10\x00\x07\x14\x00\x1d\x14\x00\x1d"
+  let data=b"\x01\x02\x06\x00\x09\x01\x00\x02\x00\x00\x01\x00\x01\x00\x01\x00\x01\x00\x02\x00\x01\x00\x01\x00\x00\x00\x03\x04\x03\x00\x00\x00\x05\x06\x00\x00\x03\x07\x08\x00\x00\xff\xff\xff\x03\x03\x03\x03\x03\x03\x00\x03\x03\x03\x00\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x09\x0a\x0b\x0c\x00\x03\x03\x03\x03\x03\x0e\xff\xff\x0f\xff\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\xff\xff\x03\x03\x03\x03\x03\x03\x03\x03\x03\x0a\xff\x03\x0f\xff\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\xff\xff\x03\x03\x03\x03\x03\x03\x03\x03\x03\x0a\xff\x03"
+  let boundaries=b"\x00\x07\x07\x11\x11\x14\x00\x00\x00\x01\x01\x02\x02\x03\x03\x05\x05\x06\x06\x07\x07\x08"
+  let children=b"\x06\x04\x07\x03\x04\x08\x09\x0d"
+  var p: u32=0
+  for i in 0..<18:
+    rows[4*i]=as_u32(shape[3*i])
+    rows[4*i+1]=as_u32(shape[3*i+1])
+    rows[4*i+2]=p
+    p+=as_u32(shape[3*i+2])
+    rows[4*i+3]=p
+  for i in 0..<data.len:
+    cells[i]=as_u64(data[i])
+    if data[i]==255: cells[i]=4294967295
+  for i in 0..<boundaries.len: ranges[i]=as_u32(boundaries[i])
+  for i in 0..<children.len: edges[i]=as_u32(children[i])
+  return p==cells.len
+
+// Two original padding attributes use expression 1. Attribute 5 carries
+// its proposed rewrite. A Use has an argument and a child element.
+// Two File rows share a component. Only the expanded copy can change.
+pub fn cl_element_fixture(generation, mode: u32) -> bool:
+  facets fuel
+  if generation==0: return false
+  let none: u32=4294967295
+  let kinds=b"\x00\x00\x00\x01\x01\x01\x01\x01\x01\x01\x01"
+  var cells: FixedArray[u64,137]=fixed_new()
+  var rows: FixedArray[u32,72]=fixed_new()
+  var ranges: FixedArray[u32,22]=fixed_new()
+  var edges: FixedArray[u32,8]=fixed_new()
+  if not cl_element_fill(edit rows: rows.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit cells: cells.as_mut_slice()): return false
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var checked: FixedArray[u32,7]=fixed_new()
+  var roots: FixedArray[u32,2]=fixed_new()
+  var lease=cs_ast_open(generation:, edit entries:, edit links:, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds:, edges: edges.as_slice(), text: b"paddingvar(--gap)gap")
+  if lease.generation!=generation: return false
+  if not cs_file_publish(edit lease:, edit entries:, edit links:, cells: cells.as_slice(), root: 17, diagnostics: roots.as_slice().take(0)): return false
+  if not ct_checked_create(edit file: checked.as_mut_slice(), generation:, authored: 16, expanded: 17, types: 2): return false
+  if not ct_checked_seal(edit file: checked.as_mut_slice(), generation:): return false
+  roots[0]=cs_component_view(lease:, edit entries:, edit links:, node: 13, index: 0)
+  if roots[0]!=9: return false
+  roots[1]=7
+  var count: u32=1
+  if mode==3 or mode==6: count=2
+  if mode==6: roots[1]=4
+  var edits: Arena[ClElementAttr]=arena_new(0)
+  var fallbacks: Arena[ClAttrFallback]=arena_new(0)
+  var dst: Arena[CsAstEntry]=arena_new(0)
+  var size: u32=7
+  if mode==7: size=0
+  var pass=cl_element_begin(lease:, edit entries:, edit links:, cells: cells.as_slice(), checked: checked.as_slice().take(size), roots: roots.as_slice().take(count), edit rows: edits)
+  if mode==6 or generation==41: return pass.phase==0 and edits.len==0
+  if pass.phase!=1 or pass.count!=count+2 or edits.len!=pass.count: return false
+  if mode==7:
+    if pass.types!=none or pass.authored!=17: return false
+  else if pass.types!=2 or pass.authored!=16: return false
+  if edits.at(0).parent!=9 or edits.at(0).ordinal!=0 or edits.at(0).attr.node!=3: return false
+  if edits.at(1).parent!=9 or edits.at(1).ordinal!=1 or edits.at(1).attr.node!=4: return false
+  if edits.at(2).parent!=7 or edits.at(2).ordinal!=0 or edits.at(2).attr.node!=6: return false
+  var pairs: FixedArray[u32,4]=fixed_new()
+  pairs[1]=2
+  pairs[3]=3
+  if cl_element_publish(edit pass:, edit lease:, entries:, edit links:, checked: checked.as_slice().take(size), rows: edits, edit dst:): return false
+  if cl_element_reply(edit pass:, lease:, edit entries:, cells: cells.as_slice(), edit rows: edits, edit fallbacks:, index: 1, replacement: 5, refused: false, pairs: pairs.as_slice()): return false
+  if cl_element_reply(edit pass:, lease:, edit entries:, cells: cells.as_slice(), edit rows: edits, edit fallbacks:, index: 0, replacement: 6, refused: false, pairs: pairs.as_slice()): return false
+  if mode==4:
+    pairs[2]=1
+    if cl_element_reply(edit pass:, lease:, edit entries:, cells: cells.as_slice(), edit rows: edits, edit fallbacks:, index: 0, replacement: 5, refused: false, pairs: pairs.as_slice()): return false
+    if fallbacks.len!=0 or pass.next!=0 or pass.changed!=0: return false
+    pairs[2]=0
+  let ok=cl_element_reply(edit pass:, lease:, edit entries:, cells: cells.as_slice(), edit rows: edits, edit fallbacks:, index: 0, replacement: 5, refused: mode==1, pairs: pairs.as_slice())
+  if generation==42: return not ok and pass.next==0 and fallbacks.len==0 and edits.at(0).replacement==none
+  if not ok: return false
+  if not cl_element_reply(edit pass:, lease:, edit entries:, cells: cells.as_slice(), edit rows: edits, edit fallbacks:, index: 1, replacement: 5, refused: true, pairs: pairs.as_slice()): return false
+  if not cl_element_reply(edit pass:, lease:, edit entries:, cells: cells.as_slice(), edit rows: edits, edit fallbacks:, index: 2, replacement: none, refused: false, pairs: pairs.as_slice().take(2)): return false
+  if mode==3:
+    if not cl_element_reply(edit pass:, lease:, edit entries:, cells: cells.as_slice(), edit rows: edits, edit fallbacks:, index: 3, replacement: none, refused: false, pairs: pairs.as_slice().take(2)): return false
+  if mode==2:
+    if not ct_checked_release(edit file: checked.as_mut_slice(), generation:): return false
+  if mode==5: lease.revision+=1
+  let prior=lease.revision
+  let success=cl_element_publish(edit pass:, edit lease:, entries:, edit links:, checked: checked.as_slice().take(size), rows: edits, edit dst:)
+  if mode==2 or mode==3 or mode==5 or generation==43:
+    return not success and lease.revision==prior and dst.len==0 and pass.phase==1
+  if not success or pass.phase!=2: return false
+  if mode==1: return dst.len==0 and pass.changed==0 and fallbacks.len==1 and lease.revision==prior
+  if pass.changed!=1 or lease.revision!=prior+1 or dst.len!=entries.len: return false
+  if fallbacks.len!=3 or fallbacks.at(1).span!=0 or fallbacks.at(1).name!=3: return false
+  if edits.at(0).count!=2 or edits.at(1).count!=0 or edits.at(2).first!=2: return false
+  if entries.at(3).body!=3 or entries.at(1).body!=1: return false
+  let a=cs_attr_read(lease:, edit entries: dst, cells: cells.as_slice(), node: 3)
+  let b=cs_attr_read(lease:, edit entries: dst, cells: cells.as_slice(), node: 4)
+  return a.body==5 and a.value==2 and b.body==4 and b.value==1 and a.span==0 and b.span==0
+
+pub fn test_cl_element_write() -> bool:
+  return cl_element_fixture(generation: 8, mode: 0) and cl_element_fixture(generation: 8, mode: 7)
+
+pub fn test_cl_element_unchanged() -> bool:
+  return cl_element_fixture(generation: 8, mode: 1)
+
+pub fn test_cl_element_rollback() -> bool:
+  return cl_element_fixture(generation: 8, mode: 4) and cl_element_fixture(generation: 8, mode: 6)
+
+pub fn test_cl_element_stale() -> bool:
+  return cl_element_fixture(generation: 8, mode: 2) and cl_element_fixture(generation: 8, mode: 3) and cl_element_fixture(generation: 8, mode: 5)
