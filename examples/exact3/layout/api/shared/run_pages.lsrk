@@ -1,0 +1,58 @@
+from "exchange.lsrk" import LaSpan, LaRange, LaOptionalSpan, LaNodeKey, LaFontInstance, LaGlyph, LaFontMetrics, LaShapeParagraph, LaShapeInput, LaShapeTicket, LaShapedRun, LaShapeResult
+from "postings.lsrk" import LaPostedShape, la_post_retain
+from "resolved_text.lsrk" import LaResolvedFace, la_face_live
+
+// An owner keeps one face hold for the life of each checked posting.
+// The caller holds a reference to the posting while using its pages.
+pub record LaRunKey:
+	ticket: LaShapeTicket
+	host: u64
+	id: u32
+	face: u32
+
+pub record LaRunSample:
+	glyph: LaGlyph
+	metrics: LaFontMetrics
+	break_flag: u32
+	concat_flag: u32
+
+pub fn la_run_live(rows: Arena[LaPostedShape], faces: Arena[LaResolvedFace], key: LaRunKey) -> bool:
+	let t=key.ticket
+	if key.id>=rows.len or not la_face_live(faces:, owner: t.session, id: key.face): return false
+	let row=rows.at(key.id)
+	let answer: LaShapeResult=row.answer
+	if row.stage!=2 or not answer.ok or answer.run!=key.id: return false
+	let other=row.ticket
+	if t.session!=other.session or t.generation!=other.generation or t.job_id!=other.job_id: return false
+	if t.node.index!=other.node.index or t.node.generation!=other.node.generation: return false
+	if t.epoch!=other.epoch or t.run_index!=other.run_index: return false
+	let face=faces.at(key.face)
+	let run: LaShapedRun=row.run
+	let input: LaShapeInput=row.input
+	if face.host!=key.host or face.font.index!=run.font.index: return false
+	return face.font.size_bits==run.font.size_bits and run.font.size_bits==input.font.size_bits
+
+pub fn la_run_retain(edit rows: Arena[LaPostedShape], faces: Arena[LaResolvedFace], key: LaRunKey) -> bool:
+	if not la_run_live(rows:, faces:, key:): return false
+	return la_post_retain(edit rows:, session: key.ticket.session, generation: key.ticket.generation, id: key.id)
+
+// 0 absent, 1 safe, 2 unsafe, 3 malformed backing.
+fn la_run_flag(span: LaOptionalSpan, index: u32, flags: Slice[u8]) -> u32:
+	if not span.present: return 0
+	if index>=span.value.count or as_u64(span.value.start)+as_u64(span.value.count)>as_u64(flags.len): return 3
+	let f=as_u32(flags[span.value.start+index])
+	if f>1: return 3
+	return f+1
+
+pub fn la_run_read(rows: Arena[LaPostedShape], faces: Arena[LaResolvedFace], key: LaRunKey, index: u32, words: Slice[u32], flags: Slice[u8], edit dst: LaRunSample) -> bool:
+	if not la_run_live(rows:, faces:, key:): return false
+	let run=rows.at(key.id).run
+	let span=run.glyphs
+	if index>=span.count or as_u64(span.start)+as_u64(span.count)>as_u64(words.len/5): return false
+	let a=la_run_flag(span: run.unsafe_to_break, index:, flags:)
+	let b=la_run_flag(span: run.unsafe_to_concat, index:, flags:)
+	if a==3 or b==3: return false
+	let n=(span.start+index)*5
+	let glyph=LaGlyph(id: words[n], advance: words[n+1], x_offset: words[n+2], y_offset: words[n+3], cluster: words[n+4])
+	dst=LaRunSample(glyph:, metrics: faces.at(key.face).metrics, break_flag: a, concat_flag: b)
+	return true

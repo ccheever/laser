@@ -17,6 +17,7 @@ IDs. The caller must pass the same backing arenas on every access.
 | text/engine | 9,909 | TextStyle, FontStyle, FontId, Direction, VerticalAlign | shared/resolved_text.lsrk, exchange.lsrk |
 | text/engine | 9,172 | ShapeParagraph | shared/paragraph_loans.lsrk, exchange.lsrk, text/paragraph.lsrk |
 | text/engine | 8,007 | Shaper, ShapeRequest, ShapeTicket, ShaperCapabilities, ShapeFailure | shared/engine_shaping.lsrk, shared/postings.lsrk, shared/shape_dispatch.lsrk, exchange.lsrk |
+| text/engine | 6,468 | Glyph, FontMetrics, ShapedRun | shared/run_pages.lsrk, shared/postings.lsrk, shared/resolved_text.lsrk, exchange.lsrk |
 | gpu/metal | 4,188 | Binding, PipelineDesc, ComputePipelineDesc, TextureDesc, PassDesc, IndexFormat | shared/metal_device.lsrk |
 | layout/grid | 3,731 | ChildList | shared/grid_children.lsrk, lists/SOURCES |
 | gpu/metal | 3,340 | BakedMetalVariant, MetalStageSlots, MetalTarget | shared/metal_manifest.lsrk |
@@ -100,6 +101,26 @@ before any read. la_engine_cancel invalidates the batch immediately.
 Stop the host and give each remaining original posting hold to the
 release queue. Already retained runs stay live until their last drop.
 A terminal batch cannot be resumed or cancelled again.
+
+### Checked runs and glyph pages
+
+Vendor shared/run_pages.lsrk with shared/postings.lsrk,
+shared/resolved_text.lsrk and their common exchange.lsrk. Bind a
+LaRunKey to the exact ticket, posting row, host and resolved face.
+Hold the returned face at the request size on behalf of this run.
+A fallback may substitute the catalogue index. Keep the provider's
+five-word glyph store and safety bytes immutable until retirement.
+
+la_run_live rejects stale tickets, failed or unchecked replies and
+closed faces. It permits reading rows.at(key.id).run and
+faces.at(key.face).metrics while a hold is live. la_run_retain
+takes another posting reference before a yield. la_run_read
+checks both page lengths before copying a LaRunSample. It returns
+the original cluster, binary32 advance and offsets, all seven
+metrics and each safety flag as absent (0), safe (1) or unsafe (2).
+Use la_shape_dispose once per hold. On its final 2, retire the pages
+and call la_face_release. One publication or cancellation consumes
+the outstanding request through the batch protocol above.
 
 ## LayoutJob for contract/cli
 
