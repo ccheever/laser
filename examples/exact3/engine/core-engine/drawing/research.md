@@ -95,8 +95,9 @@ exports and their existing tests remain available for the lead.
 Rust retains the borrowed failure and caches the K name on first lookup.
 A stable loan from the K owner would remove that duplication.
 
-CeDrawLedger sorts Plan strings by byte order at insertion, freezes
-the handles at lookup and records membership separately from edges.
+CeDrawLedger registers Plan strings in one loan. ce_drawer_add sorts
+the spans in byte order. The ledger freezes the index on successful
+registration and records membership separately from edges.
 An empty intersection therefore stays empty. Each selected surface
 lends its argument ranges to the K core-plan reader. Edges retain only
 the common resources. K takes the smallest blocking handle, regardless
@@ -191,9 +192,10 @@ See REPORT.md and the diagnostics in evidence.json.
 
 ## Timing
 
-The seven paired samples gave a median 1,258,290 ns per batch for
-Rust and 5,039,518 ns for K including the binding. The combined Linux
-process peak was 23,040 KiB. See baseline.txt for all seven pairs.
+The seven paired samples gave a median 1,391,719 ns per batch for
+Rust and 24,245,671 ns for K including the binding. The combined Linux
+process peak was 23,040 KiB. See baseline.txt for all seven pairs. The shared machine was busy.
+The measurements varied substantially between successive calls.
 
 ## Shared drawing records
 
@@ -214,3 +216,10 @@ together. The bridge observes unchanged inputs again after delivery.
 An earlier comparison that ended before this observation could miss a
 skipped name comparison. The new trace also compares retirements and
 borrowed failures after the repeated observation.
+
+The ledger keeps its UTF-8 pool in a K arena across calls. Borrowing
+that field directly as a slice produces LSR1003. A temporary local
+arena lends the initialized bytes to ce_drawer_find. That adds linear
+copy cost in the size of the Plan string pool on each lookup. The
+selection microbenchmark excludes this copy. The million-case runs
+include it and compare empty names, duplicates and multi-byte names.

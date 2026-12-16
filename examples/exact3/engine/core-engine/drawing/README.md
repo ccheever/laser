@@ -121,6 +121,6 @@ Only scratch copies receive source substitutions and per-package cfg flags.
 The production K sources in this directory and retained/ total 1,385
 lines. The adapter directory holds 1,104 lines including 19 lines of
 K glue to the Plan value provider. The remaining harness and test code
-including check.sh totals 2,743 lines. The unchanged vendored Rust column
+including check.sh totals 2,747 lines. The unchanged vendored Rust column
 and transport helpers add 302 lines. These figures exclude vectors,
 generated bindings and vendored K code.
