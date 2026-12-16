@@ -30,6 +30,8 @@ pub fn test_unpublished_writes() -> bool:
 	var writes: Arena[SeamStateWrite]=arena_new(0)
 	var pool: Arena[u8]=arena_new(0)
 	let key=b"exact.state.a"
+	// Probe byte failure before any journal allocation can mask it.
+	if seam_state_grants(edit state:,edit pool:,text: b"\xfe") or pool.len!=0 or state.grants.size!=0: return false
 	if not seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 1,key:,value: b"A"): return false
 	if seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 1,key:,value: b"\xfe"): return false
 	if seam_state_edit(edit state:,edit rows:,edit writes:,edit pool:,op: 1,key:,value: b"B"): return false

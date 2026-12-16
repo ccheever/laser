@@ -125,7 +125,7 @@ snapshot by content (007 for this run). Both library builds check
 these copies against the repository's base inventory. Hosted replay runs
 in native mode and under Node on wasm32.
 
-The oracle has 6,598 lines of Rust, K, Python, shell and JavaScript at
+The oracle has 6,600 lines of Rust, K, Python, shell and JavaScript at
 its top level, with 1,644 more under adapter and a 29-line check script.
 These totals exclude data, logs, bindings and generated batches. None
 counts toward the port. The main mutation pass changes
