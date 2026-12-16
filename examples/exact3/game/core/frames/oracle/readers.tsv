@@ -1,12 +1,12 @@
 file	line	was	became
-readers.lsrk	19	0	1
-readers.lsrk	34	2	3
-readers.lsrk	45	scan	true
-readers.lsrk	94	unrelated	false
-readers.lsrk	100	base+row	row
-readers.lsrk	74	work.full_slots	0
-readers.lsrk	110	return loan.count	return 0
-readers.lsrk	116	loan.count	0
-readers.lsrk	95	fallback: second	fallback: first
-readers.lsrk	62	if reset and	if false and reset and
-readers.lsrk	115	if not gs_fetch_collect	if false and not gs_fetch_collect
+readers.lsrk	22	0	1
+readers.lsrk	35	if scan:	if true:
+readers.lsrk	48	c.scope	0
+readers.lsrk	125	unrelated	false
+readers.lsrk	127	hit.index	hit.index-base
+readers.lsrk	95	work.full_slots	0
+readers.lsrk	137	return loan.count	return 0
+readers.lsrk	143	loan.count	0
+readers.lsrk	117	fallback:,	fallback: primary,
+readers.lsrk	83	if reset and	if false and reset and
+readers.lsrk	142	if not gs_fetch_collect	if false and not gs_fetch_collect

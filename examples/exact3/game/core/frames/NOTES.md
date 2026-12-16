@@ -45,6 +45,17 @@ Read::shared_fold still needs a registered body and typed result slot
 to run an arbitrary game's operation. A function pointer has neither
 a Source or Element tag nor a representation of borrowed Copy fields.
 
+For tests/gather.rs the range now seeks by full dependency and scope
+with gc_dep_lower and gc_dep_next. The first nonmatching exact entry
+is free. The first out-of-range Before entry costs one step. The
+Disjoint word walk feeds both stamp windows into gc_marks_append,
+then filters the effective marks by membership. Please expose the
+raw primary and fallback windows including presence, their immutable
+read epoch, allocator generations and sparse page ranges from World.
+The live Store iterator exposes the merged result only. Reconstructing
+stamp windows from that iterator would lose probe counts and defeats
+the sparse member path.
+
 ### Frame recorder and publication
 
 For src/tests/present_prepare.rs the detached attempt now stops each
