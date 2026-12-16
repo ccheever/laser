@@ -3490,3 +3490,18 @@ gc_captured_finish. gc_captured_drop handles a checkpoint's own
 references. Keep slot loans, schema lifetime and concrete codecs with
 the registered provider. The new directory reuses the History hold
 and restore operations with their existing payloads.
+
+## Effective mark cache
+
+### Reads, Frames, World and Integration
+
+Use shared/markcache.lsrk alongside shared/effective.lsrk for the
+effective marked rows used by engine.rs, present/targets.rs, dense
+and gather. Call gc_marks_append with the actual primary and fallback
+windows from Store. Keep the sealed cache for repeated row, presence
+and page walks of the same column over the same revisions. A primary
+removal can still expose a live fallback. Only filter removals after
+merging the sources. EXPORTS.md describes the read key and cursors.
+
+This replaces the transient merged index. Keep Store's source windows,
+page scheduling and entity generation checks with their owners.

@@ -3285,3 +3285,27 @@ replacement failed comparison. Lean approved 51 of 153 sites per
 target. After strengthening the controls the fixed-vector sweep
 refused 39 of 40 faults. The remaining edit releases an empty
 displaced claim and is documented in shared/mutation-survivors.tsv.
+
+## Effective marks over two columns
+
+The cache stores only nonempty changed words. Each row keeps the
+effective presence mask separately so removal scans and present-only
+passes share one set of probes. Sorted bases support binary search.
+Separate iterators merge adjacent changed words into the enclosing
+page span and enumerate individual hits without a sentinel index.
+
+The Rust observer compiles MergeMarked and MergePages from Store's
+marks.rs. It supplies explicit ordered iterators and a presence-only
+Column fixture. Primary alone and both orders of the pair exercise
+same-index updates, removal, gaps, full words and u32::MAX. For each
+of two page widths it records counts and ordered folds of indices,
+presence, page spans and point queries. The K control also checks
+allocation refusal, duplicate and unaligned windows, malformed stamp
+lengths, immutable seals and all four causes of read expiry.
+
+One control test passed on all three native arms and Wasm. Native
+and Wasm matched 42 Rust observations. Both substituted and skipped
+calls failed the comparisons. Lean approved 46 of 101 sites on each
+target. The first sweep exposed missing stamp-length coverage. After
+adding both malformed sides, 39 of 40 faults were refused. An earlier
+equality return makes the remaining comparison equivalent.

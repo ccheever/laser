@@ -207,6 +207,8 @@ def shared_checks():
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
     assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('markcache', 1, 'words', 42, 'markcache observations')
+    assert digest(g/'oracle/base/markcache-input.txt') == digest('markcache-input.txt')
     verify_trace('capture', 1, 'words', 292, 'capture observations')
     assert digest(g/'oracle/base/capture-input.txt') == digest('capture-input.txt')
     from capture_provider import source as capture_source

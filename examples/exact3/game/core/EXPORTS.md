@@ -1140,3 +1140,25 @@ slots keep their cached state and mark. On success retain the displaced
 claims in changed rows until all installation work is complete, then
 call gc_captured_finish before reusing the moves arena. gc_captured_drop
 releases a saved set. Do not retain offsets across a release.
+
+## Effective marks
+
+Import shared/markcache.lsrk and the Store provider effective.lsrk
+from shared. Allocate one GcMarkWord arena per active GcMarkCache.
+Start a GcMarkRead with the world epoch, column, exclusive lower
+revision and current revision. Advance the nonzero epoch on load
+or restore. A caller can reuse the arena after ending all its reads.
+
+Call gc_marks_append once per pair of aligned windows in ascending
+order. Use 64 stamps for each side. Supply empty windows and zeros
+for a missing side. Even a quiet window supplies its live membership.
+Retain Store's page accounting around the word calls. A refused
+append does not consume visits or advance the cache.
+
+Call gc_marks_seal after the last word. On a matching read use
+gc_marks_at or gc_marks_next for 0 quiet or exhausted, 1 removal,
+2 effectively present or 3 invalid. Use a fresh gc_marks_begin
+cursor per pass and keep present_only fixed. For page spans use
+gc_marks_page with width 64 or 512. Code 1 carries a page number
+and a half-open range within that page. Code 0 ends a scan and
+3 refuses it. Refresh the read key at each access.

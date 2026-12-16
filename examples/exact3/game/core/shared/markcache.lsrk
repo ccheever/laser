@@ -1,0 +1,131 @@
+from "effective.lsrk" import GsMarkVisits, GsMarkWindow, GsEffectiveWord, gs_marks_probe, gs_marks_merge
+
+// A read is bound to the same world, column and revision interval.
+// Restore and load must advance the world epoch even for equal ticks.
+pub record GcMarkRead:
+	epoch: u64
+	column: u32
+	since: u64
+	revision: u64
+
+pub record GcMarkCache:
+	read: GcMarkRead
+	count: u32
+	last: u32
+	started: bool
+	sealed: bool
+
+pub record GcMarkWord:
+	base: u32
+	changed: u64
+	present: u64
+
+pub record GcMarkCursor:
+	word: u32
+	rest: u64
+
+pub record GcMarkHit:
+	code: u32
+	index: u32
+
+pub record GcMarkSpan:
+	code: u32
+	page: u32
+	first: u32
+	end: u32
+
+pub fn gc_marks_new(read: GcMarkRead) -> GcMarkCache:
+	return GcMarkCache(read:, count: 0, last: 0, started: false, sealed: false)
+
+pub fn gc_marks_live(cache: GcMarkCache, read: GcMarkRead) -> bool:
+	let key=cache.read
+	if not cache.sealed or key.epoch!=read.epoch or key.column!=read.column: return false
+	return key.since==read.since and key.revision==read.revision
+
+// Feed aligned words in index order. Missing sides supply an empty
+// window with zero stamps. A quiet fallback still supplies presence.
+pub fn gc_marks_append(edit cache: GcMarkCache, edit words: Arena[GcMarkWord], edit visits: GsMarkVisits, base: u32, primary, fallback: GsMarkWindow, a, b: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if cache.sealed or base%64!=0 or (cache.started and base<=cache.last): return false
+	if a.len!=64 or b.len!=64: return false
+	var work=visits
+	let x=gs_marks_probe(edit visits: work, window: primary, stamps: a, since: cache.read.since, every: false)
+	let y=gs_marks_probe(edit visits: work, window: fallback, stamps: b, since: cache.read.since, every: false)
+	let pair=gs_marks_merge(primary: x, fallback: y, primary_live: primary.presence, fallback_live: fallback.presence, members: 18446744073709551615)
+	if pair.changed!=0:
+		let row=GcMarkWord(base:, changed: pair.changed, present: pair.present)
+		if cache.count<words.len: words[cache.count]=row
+		else if not words.push(row): return false
+		cache.count+=1
+	visits=work
+	cache.last=base
+	cache.started=true
+	return true
+
+pub fn gc_marks_seal(edit cache: GcMarkCache) -> bool:
+	if cache.sealed or cache.read.epoch==0: return false
+	cache.sealed=true
+	return true
+
+// 0 unmarked, 1 marked and absent, 2 marked and effectively present,
+// 3 expired or unsealed. No allocator lookup is implied by presence.
+pub fn gc_marks_at(cache: GcMarkCache, read: GcMarkRead, edit words: Arena[GcMarkWord], index: u32) -> u32:
+	if not gc_marks_live(cache:, read:) or cache.count>words.len: return 3
+	var lo: u32=0
+	var hi=cache.count
+	let base=index-(index%64)
+	for i in 0..<32:
+		if lo==hi: break
+		let mid=lo+(hi-lo)/2
+		let row=words.at(mid)
+		if row.base==base:
+			let mask=as_u64(1)<<(index%64)
+			if (row.changed&mask)==0: return 0
+			if (row.present&mask)==0: return 1
+			return 2
+		if row.base<base: lo=mid+1
+		else: hi=mid
+	return 0
+
+pub fn gc_marks_begin() -> GcMarkCursor:
+	return GcMarkCursor(word: 0, rest: 0)
+
+pub fn gc_marks_next(cache: GcMarkCache, read: GcMarkRead, edit words: Arena[GcMarkWord], edit cursor: GcMarkCursor, present_only: bool) -> GcMarkHit:
+	let bad=GcMarkHit(code: 3, index: 0)
+	if not gc_marks_live(cache:, read:) or cache.count>words.len or cursor.word>cache.count: return bad
+	for i in cursor.word..<cache.count:
+		let row=words.at(i)
+		var bits=cursor.rest
+		if bits==0: bits=row.changed
+		if present_only: bits=bits&row.present
+		if bits==0:
+			cursor.rest=0
+			cursor.word+=1
+			continue
+		let bit=ctz64(bits)
+		cursor.rest=bits&(bits-1)
+		if cursor.rest==0: cursor.word+=1
+		var code: u32=1
+		if (row.present&(as_u64(1)<<bit))!=0: code=2
+		return GcMarkHit(code:, index: row.base+bit)
+	return GcMarkHit(code: 0, index: 0)
+
+// Use a separate cursor for page spans. The range is relative to the
+// page, includes removals and ends one past its final changed row.
+pub fn gc_marks_page(cache: GcMarkCache, read: GcMarkRead, edit words: Arena[GcMarkWord], edit cursor: GcMarkCursor, width: u32) -> GcMarkSpan:
+	var span=GcMarkSpan(code: 3, page: 0, first: 0, end: 0)
+	if not gc_marks_live(cache:, read:) or cache.count>words.len: return span
+	if cursor.rest!=0 or cursor.word>cache.count or (width!=64 and width!=512): return span
+	if cursor.word==cache.count:
+		span.code=0
+		return span
+	let first=words.at(cursor.word)
+	span.code=1
+	span.page=first.base/width
+	span.first=(first.base%width)+ctz64(first.changed)
+	for i in cursor.word..<cache.count:
+		let row=words.at(i)
+		if row.base/width!=span.page: break
+		span.end=(row.base%width)+64-clz64(row.changed)
+		cursor.word+=1
+	return span
