@@ -118,7 +118,17 @@ def replay(groups,full,incremental=False):
         dest=Path(scratch)
         def run(*cmd):
             report["commands"].append(shlex.join(cmd).replace(laser,"$LASER"))
-            return subprocess.check_output(cmd,cwd=dest,text=True,env={**os.environ,"TMPDIR":scratch})
+            try:
+                return subprocess.check_output(cmd,cwd=dest,text=True,env={**os.environ,"TMPDIR":scratch})
+            except subprocess.CalledProcessError as error:
+                # The compiler returns failed cases on stdout even on a nonzero exit.
+                try:
+                    details=json.loads(error.output)
+                    print("Joined replay failures",details.get("failures",[])[:10],
+                          details.get("entry_errors",[]),flush=True)
+                except (ValueError,AttributeError):
+                    print(error.output[-4000:],flush=True)
+                raise
         assemble(groups,dest,report)
         # Large archive replay frames need a custom stack. Borrowed
         # arena consumers must use the default linker on this compiler.
