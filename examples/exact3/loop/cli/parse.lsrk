@@ -1,0 +1,159 @@
+const LO_CLI_USAGE: Slice[u8]=b"usage: gate [--all] [--base REF] [--budget-ms N] [--build-budget-ms N] | gate selections [--margin-ms N] | gate measure ROW... [--check] | gate check [--range A..B] [--summary] | exact-loop locks | exact-loop defects [--platform PLATFORM] [--id ID] [--record FILE] | queue check BRANCH [--message-file FILE] [--admission] | queue submit BRANCH --message-file FILE | hourly [--tier hourly|daily|all] [--only UNIT[,UNIT\xe2\x80\xa6]] [--no-prune | --prune-only] (use separate checkouts for concurrent runs)"
+
+// OS arguments exclude embedded NUL. Preserve empty arguments.
+fn lo_cli_next(input: Slice[u8], edit state: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let at=as_u32(state[18])
+	if at>=input.len: return LO_CLI_EMPTY
+	var end=at
+	while end<input.len:
+		if input[end]==0:
+			state[18]=as_u64(end+1)
+			return lo_cli_span(at:, size: end-at)
+		end+=1
+	return LO_CLI_EMPTY
+
+fn lo_cli_kind(input: Slice[u8], arg: u64) -> u32:
+	if lo_cli_is(text: input, span: arg, word: b"gate"): return 1
+	if lo_cli_is(text: input, span: arg, word: b"check"): return 2
+	if lo_cli_is(text: input, span: arg, word: b"queue"): return 3
+	if lo_cli_is(text: input, span: arg, word: b"hourly"): return 6
+	if lo_cli_is(text: input, span: arg, word: b"selections"): return 7
+	if lo_cli_is(text: input, span: arg, word: b"measure"): return 8
+	if lo_cli_is(text: input, span: arg, word: b"locks"): return 9
+	if lo_cli_is(text: input, span: arg, word: b"defects"): return 10
+	return 0
+
+fn lo_cli_start(input: Slice[u8], edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if input.len==0: return 1
+	if input[input.len-1]!=0 or base_validate(input)!=as_u64(input.len): return 15
+	var op=lo_cli_next(input:, edit state:)
+	var kind=lo_cli_kind(input:, arg: op)
+	let mark=state[18]
+	let sub=lo_cli_next(input:, edit state:)
+	let extra=lo_cli_kind(input:, arg: sub)
+	if kind==1 and (extra==2 or extra==7 or extra==8):
+		kind=extra
+		op=sub
+	else if kind==6 and lo_cli_is(text: input, span: sub, word: b"refresh-apple-trace"):
+		kind=11
+	else if kind==3:
+		if lo_cli_is(text: input, span: sub, word: b"submit"): kind=4
+		else if extra!=2: return 1
+		let branch=lo_cli_next(input:, edit state:)
+		if branch==LO_CLI_EMPTY: return 2
+		state[29]=branch
+		if as_u32(branch)>=5 and input.eq_at(as_u32(branch>>32), b"lane/"):
+			state[30]=lo_cli_span(at: as_u32(branch>>32)+5, size: as_u32(branch)-5)
+	else:
+		state[18]=mark
+		if kind==9 and sub!=LO_CLI_EMPTY: kind=0
+	state[17]=as_u64(kind)
+	state[19]=op
+	state[20]=30000
+	state[21]=1200000
+	if kind==7:
+		let arg=lo_cli_next(input:, edit state:)
+		if arg==LO_CLI_EMPTY: return 0
+		if not lo_cli_is(text: input, span: arg, word: b"--margin-ms"): return 3
+		let value=lo_cli_next(input:, edit state:)
+		if value==LO_CLI_EMPTY: return 4
+		let s=input.tail(as_u32(value>>32)).take(as_u32(value))
+		if base_integer(s:, is_signed: false, edit dst: state.tail_mut(37))!=0: return 5
+		state[38]=1
+		if state[18]!=as_u64(input.len): return 3
+	return 0
+
+fn lo_cli_values(kind: u32, arg: Slice[u8], value: u64, s: Slice[u8], edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if lo_cli_eq(s: arg, word: b"--root"): state[23]=value
+	else if lo_cli_eq(s: arg, word: b"--cache"): state[24]=value
+	else if kind>=1 and kind<=5 and lo_cli_eq(s: arg, word: b"--deny"): state[25]=value
+	else if kind==1 and lo_cli_eq(s: arg, word: b"--base"): state[26]=value
+	else if kind==1 and lo_cli_eq(s: arg, word: b"--remeasure"): state[28]=value
+	else if kind==1 and (lo_cli_eq(s: arg, word: b"--budget-ms") or lo_cli_eq(s: arg, word: b"--build-budget-ms")):
+		var slot: u32=20
+		if lo_cli_eq(s: arg, word: b"--build-budget-ms"): slot=21
+		if base_integer(s:, is_signed: false, edit dst: state.tail_mut(slot))!=0: return 9
+		if state[slot]==0 or state[slot]>3600000: return 10
+	else if kind==2 and lo_cli_eq(s: arg, word: b"--range"): state[27]=value
+	else if kind>=3 and kind<=5:
+		if lo_cli_eq(s: arg, word: b"--message"):
+			state[32]=value
+			state[33]=LO_CLI_EMPTY
+		else if lo_cli_eq(s: arg, word: b"--message-file"):
+			state[32]=LO_CLI_EMPTY
+			state[33]=value
+			return 32
+		else if lo_cli_eq(s: arg, word: b"--owner"): state[30]=value
+		else if lo_cli_eq(s: arg, word: b"--owner-override"): state[31]=value
+		else: return 12
+	else if kind==6 and lo_cli_eq(s: arg, word: b"--only"):
+		if s.len==0 or (s.len>=2 and s.eq_at(0,b"--")): return 8
+		state[42+as_u32(state[39])]=value
+		state[39]+=1
+	else if kind==6 and lo_cli_eq(s: arg, word: b"--tier"): return 33
+	else: return 12
+	return 0
+
+fn lo_cli_options(input: Slice[u8], edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	while state[18]<as_u64(input.len):
+		let kind=as_u32(state[17])
+		let span=lo_cli_next(input:, edit state:)
+		let arg=input.tail(as_u32(span>>32)).take(as_u32(span))
+		if kind>=8:
+			if kind==8 and lo_cli_eq(s: arg, word: b"--check"):
+				state[22]=1
+				continue
+			state[42+as_u32(state[39])]=span
+			state[39]+=1
+			continue
+		if kind==6 and (lo_cli_eq(s: arg, word: b"--no-prune") or lo_cli_eq(s: arg, word: b"--prune-only")):
+			if state[34]!=0: return 6
+			state[34]=1
+			if lo_cli_eq(s: arg, word: b"--prune-only"): state[34]=2
+			continue
+		if lo_cli_eq(s: arg, word: b"--admission"):
+			if kind!=3 and kind!=5: return 7
+			state[17]=5
+			continue
+		if (kind==2 and lo_cli_eq(s: arg, word: b"--summary")) or (kind==1 and lo_cli_eq(s: arg, word: b"--all")):
+			state[22]=1
+			continue
+		state[40]=span
+		let value=lo_cli_next(input:, edit state:)
+		if value==LO_CLI_EMPTY: return 8
+		state[41]=value
+		let s=input.tail(as_u32(value>>32)).take(as_u32(value))
+		let code=lo_cli_values(kind:, arg:, value:, s:, edit state:)
+		if code!=0: return code
+	if state[17]==0: return 1
+	if (state[17]==3 or state[17]==5) and state[32]==LO_CLI_EMPTY and state[33]==LO_CLI_EMPTY: state[22]=1
+	return 0
+
+@export_abi
+pub fn lo_cli_reason(code: u32, input: Slice[u8], op, arg: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==1: return lo_cli_put(edit dst:, at: 0, s: LO_CLI_USAGE)
+	if code==2: return lo_cli_put(edit dst:, at: 0, s: b"queue needs a branch")
+	if code==3: return lo_cli_put(edit dst:, at: 0, s: b"selections [--margin-ms N]")
+	if code==4: return lo_cli_put(edit dst:, at: 0, s: b"--margin-ms needs a value")
+	if code==5: return lo_cli_put(edit dst:, at: 0, s: b"--margin-ms needs an integer")
+	if code==6: return lo_cli_put(edit dst:, at: 0, s: b"hourly accepts one of --no-prune and --prune-only")
+	if code==7: return lo_cli_put(edit dst:, at: 0, s: b"--admission requires queue check")
+	if code==11: return lo_cli_put(edit dst:, at: 0, s: b"hourly accepts one --tier")
+	if not lo_cli_valid(text: input, span: arg): return 0
+	let a=input.tail(as_u32(arg>>32)).take(as_u32(arg))
+	var at: u32=0
+	if code==12: at=lo_cli_put(edit dst:, at:, s: b"unknown option ")
+	at=lo_cli_put(edit dst:, at:, s: a)
+	if code==8: return lo_cli_put(edit dst:, at:, s: b" needs a value")
+	if code==9: return lo_cli_put(edit dst:, at:, s: b" requires a positive integer")
+	if code==10: return lo_cli_put(edit dst:, at:, s: b" must be within 1..3600000")
+	if code!=12 or not lo_cli_valid(text: input, span: op): return 0
+	at=lo_cli_put(edit dst:, at:, s: b" for ")
+	at=lo_cli_put(edit dst:, at:, s: input.tail(as_u32(op>>32)).take(as_u32(op)))
+	at=lo_cli_put(edit dst:, at:, s: b"; ")
+	return lo_cli_put(edit dst:, at:, s: LO_CLI_USAGE)

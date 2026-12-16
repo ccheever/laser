@@ -6,13 +6,13 @@
   "rung1": {
     "native": {
       "command": "laser build cli.lsrk --release --lean --static-lib libcli.a --emit-abi abi --json",
-      "approved": 74,
-      "residual": 105
+      "approved": 602,
+      "residual": 485
     },
     "wasm": {
       "command": "laser build cli.lsrk --release --lean --target=wasm32 -o cli.wasm --json",
-      "approved": 74,
-      "residual": 105
+      "approved": 602,
+      "residual": 485
     }
   },
   "rung2": {
@@ -28,6 +28,68 @@
   },
   "rung3": {
     "claimed": false,
-    "reason": "No dependent at this pin"
+    "reason": "No dependent at this pin",
+    "suites": {
+      "stock": [
+        {
+          "command": "cargo test --offline --locked -p exact-loop --bin exact-loop --test operation -- --test-threads=1",
+          "passed": 6,
+          "ignored": 0,
+          "failures": [],
+          "cases": [
+            "check_json_has_no_selection_counters",
+            "hourly_only_refusals_name_the_missing_value_and_unknown_unit",
+            "measure_writes_five_readings_and_only_budget_values_and_failed_checks_write_nothing",
+            "operation_errors_start_with_their_kind",
+            "ranking_visits_each_attempt_once_and_combines_confirmations",
+            "the_unavailable_integrate_operation_returns_usage"
+          ]
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-loop --lib -- historical_dispatcher_priority_is_keyed_by_command_and_preparation prepare_command_classification selection_cli_prices_and_renders_with_one_projection measuring_an_hourly_row_reads_a_shared_blocking_command_under_blocking_rules hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage each_bun_invocation_is_judged_by_its_last_summary --test-threads=1",
+          "passed": 6,
+          "ignored": 0,
+          "failures": [],
+          "cases": [
+            "hourly::artifacts::evidence_tests::each_bun_invocation_is_judged_by_its_last_summary",
+            "hourly::measurements::historical_dispatcher_priority_is_keyed_by_command_and_preparation",
+            "tests::budgets::hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage",
+            "tests::budgets::selection_cli_prices_and_renders_with_one_projection",
+            "tests::controls::measuring_an_hourly_row_reads_a_shared_blocking_command_under_blocking_rules",
+            "tests::day_two::prepare_command_classification"
+          ]
+        }
+      ],
+      "adapter": [
+        {
+          "command": "cargo test --offline --locked -p exact-loop --bin exact-loop --test operation -- --test-threads=1",
+          "passed": 6,
+          "ignored": 0,
+          "failures": [],
+          "cases": [
+            "check_json_has_no_selection_counters",
+            "hourly_only_refusals_name_the_missing_value_and_unknown_unit",
+            "measure_writes_five_readings_and_only_budget_values_and_failed_checks_write_nothing",
+            "operation_errors_start_with_their_kind",
+            "ranking_visits_each_attempt_once_and_combines_confirmations",
+            "the_unavailable_integrate_operation_returns_usage"
+          ]
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-loop --lib -- historical_dispatcher_priority_is_keyed_by_command_and_preparation prepare_command_classification selection_cli_prices_and_renders_with_one_projection measuring_an_hourly_row_reads_a_shared_blocking_command_under_blocking_rules hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage each_bun_invocation_is_judged_by_its_last_summary --test-threads=1",
+          "passed": 6,
+          "ignored": 0,
+          "failures": [],
+          "cases": [
+            "hourly::artifacts::evidence_tests::each_bun_invocation_is_judged_by_its_last_summary",
+            "hourly::measurements::historical_dispatcher_priority_is_keyed_by_command_and_preparation",
+            "tests::budgets::hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage",
+            "tests::budgets::selection_cli_prices_and_renders_with_one_projection",
+            "tests::controls::measuring_an_hourly_row_reads_a_shared_blocking_command_under_blocking_rules",
+            "tests::day_two::prepare_command_classification"
+          ]
+        }
+      ]
+    }
   }
 }

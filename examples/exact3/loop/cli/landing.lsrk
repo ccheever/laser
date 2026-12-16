@@ -1,0 +1,108 @@
+// Rust f64 as u64 saturates. For positive finite numbers use the
+// significand to avoid rounding a value just below half up to half.
+@export_abi
+pub fn lo_cli_millis(a, b: u64, nearest: bool) -> u64:
+	let bits=f64_to_bits((f64_from_bits(a)+f64_from_bits(b))*1000.0)
+	let exp=as_u32(bits>>52)
+	if exp>=2048 or bits>0x7ff0000000000000: return 0
+	if exp>=1087: return 0xffffffffffffffff
+	if exp<1022: return 0
+	let value=(bits&0x000fffffffffffff)|0x0010000000000000
+	if exp>=1075: return value<<(exp-1075)
+	let shift=1075-exp
+	if nearest: return (value+(as_u64(1)<<(shift-1)))>>shift
+	return value>>shift
+
+@export_abi
+pub fn lo_cli_landing(wall, run, reused, misses, seconds: u64, checked: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let push=lo_cli_millis(a: seconds, b: 0, nearest: false)
+	if checked and wall<push: return 0
+	var n=lo_cli_put(edit dst:, at: 0, s: b"landed: ")
+	n=lo_cli_num(edit dst:, at: n, value: wall)
+	n=lo_cli_put(edit dst:, at: n, s: b" ms, ")
+	n=lo_cli_num(edit dst:, at: n, value: run)
+	n=lo_cli_put(edit dst:, at: n, s: b" units run, ")
+	n=lo_cli_num(edit dst:, at: n, value: reused)
+	n=lo_cli_put(edit dst:, at: n, s: b" units reused, ")
+	n=lo_cli_num(edit dst:, at: n, value: misses)
+	n=lo_cli_put(edit dst:, at: n, s: b" budget misses (gate and integration ")
+	n=lo_cli_num(edit dst:, at: n, value: wall-%push)
+	n=lo_cli_put(edit dst:, at: n, s: b" ms, push ")
+	n=lo_cli_num(edit dst:, at: n, value: push)
+	return lo_cli_put(edit dst:, at: n, s: b" ms)")
+
+@export_abi
+pub fn lo_cli_cost(name: Slice[u8], total, steps, wait: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=lo_cli_put(edit dst:, at: 0, s: b"  ")
+	n=lo_cli_put(edit dst:, at: n, s: name)
+	n=lo_cli_put(edit dst:, at: n, s: b": ")
+	n=lo_cli_num(edit dst:, at: n, value: total)
+	n=lo_cli_put(edit dst:, at: n, s: b" ms, of which prerequisite steps ")
+	n=lo_cli_num(edit dst:, at: n, value: steps)
+	n=lo_cli_put(edit dst:, at: n, s: b" ms; estimated waiting ")
+	n=lo_cli_num(edit dst:, at: n, value: wait)
+	return lo_cli_put(edit dst:, at: n, s: b" ms")
+
+fn lo_cli_plain(c: u8) -> bool:
+	if c>=48 and c<=57: return true
+	if c>=65 and c<=90: return true
+	if c>=97 and c<=122: return true
+	return c==43 or c==45 or c==46 or c==47 or c==58 or c==64 or c==93 or c==95
+
+// The three bits record shlex 2's still possible unquoted, single and
+// double modes. A caret is legal immediately after an opening apostrophe.
+@export_abi
+pub fn lo_cli_quote(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if name.len==0: return lo_cli_put(edit dst:, at: 0, s: b"''")
+	var at: u32=0
+	var n: u32=0
+	while at<name.len:
+		let start=at
+		var mask: u32=7
+		if name[at]==94:
+			mask=2
+			at+=1
+		while at<name.len:
+			let c=name[at]
+			if c==0: return 0
+			var bits=mask
+			if not lo_cli_plain(c): bits=bits&6
+			if c==39 or c==94 or c==92: bits=bits&5
+			if c==96 or c==36 or c==33 or c==94: bits=bits&3
+			if bits==0: break
+			mask=bits
+			at+=1
+		if (mask&1)!=0:
+			n=lo_cli_put(edit dst:, at: n, s: name.tail(start).take(at-start))
+		else if (mask&2)!=0:
+			n=lo_cli_put(edit dst:, at: n, s: b"'")
+			n=lo_cli_put(edit dst:, at: n, s: name.tail(start).take(at-start))
+			n=lo_cli_put(edit dst:, at: n, s: b"'")
+		else:
+			n=lo_cli_put(edit dst:, at: n, s: b"\x22")
+			for i in start..<at:
+				if name[i]==34 or name[i]==92: n=lo_cli_put(edit dst:, at: n, s: b"\x5c")
+				n=lo_cli_put(edit dst:, at: n, s: name.tail(i).take(1))
+			n=lo_cli_put(edit dst:, at: n, s: b"\x22")
+	return n
+
+@export_abi
+pub fn lo_cli_miss(name: Slice[u8], observed, measured: u64, landed, ran: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if landed and not ran: return 0
+	if name.len>=8 and name.eq_at(0,b"default:"): return 0
+	if measured>0x5555555555555555 or observed<=measured*3: return 0
+	var n=lo_cli_put(edit dst:, at: 0, s: name)
+	n=lo_cli_put(edit dst:, at: n, s: b" used ")
+	n=lo_cli_num(edit dst:, at: n, value: observed)
+	n=lo_cli_put(edit dst:, at: n, s: b" ms processor time (declared ")
+	n=lo_cli_num(edit dst:, at: n, value: measured)
+	n=lo_cli_put(edit dst:, at: n, s: b" ms). Run scripts/gate measure ")
+	var p=n
+	if p>dst.len: p=dst.len
+	let size=lo_cli_quote(name:, edit dst: dst.tail_mut(p))
+	if size==0: return 0
+	return n+size

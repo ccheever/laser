@@ -1,0 +1,48 @@
+import os, shutil, re, subprocess
+from pathlib import Path
+
+def install(dest,folder):
+    src=dest/'loop/src'
+    shutil.copy(folder/'abi/cli.rs',src)
+    for path in Path('oracle/adapter').glob('*.rs'):
+        if path.name!='main.rs':
+            shutil.copy(path,src/('kmeasure.rs' if path.name=='measure.rs' else path.name))
+    # key_compatibility.rs hashes the shipping source as fixture data.
+    # Leave those bytes intact but change the compiled module path.
+    lib=src/'lib.rs'
+    lib.write_text(lib.read_text().replace('pub mod measure;', '#[path="kmeasure.rs"]\npub mod measure;'))
+    main=src/'main.rs'
+    stock=main.read_text()
+    main.write_text(Path('oracle/adapter/main.rs').read_text()+'\n'+stock[stock.index('#[derive(Default)]'):stock.index('fn main()')])
+    return dict(CARGO_TARGET_DIR=str(dest.parent/'adapter-build'),RUSTFLAGS='--cfg cli_checked -L native='+str(folder)+' -l static=cli')
+
+filters=['historical_dispatcher_priority_is_keyed_by_command_and_preparation',
+    'prepare_command_classification','selection_cli_prices_and_renders_with_one_projection',
+    'measuring_an_hourly_row_reads_a_shared_blocking_command_under_blocking_rules',
+    'hourly_format_drift_refuses_growth_and_errors_but_accepts_shrinkage',
+    'each_bun_invocation_is_judged_by_its_last_summary']
+
+def suites(cargo,overlay,folder,full=False):
+    reports={}
+    for name in ('stock','adapter'):
+        dest=overlay(name)
+        extra=install(dest,folder) if name=='adapter' else dict(CARGO_TARGET_DIR=str(dest.parent/'stock-build'))
+        reports[name]=[]
+        groups=[['--bin','exact-loop','--test','operation','--'],['--lib','--',*filters]]
+        if full: groups=[['--no-fail-fast','--']]
+        for args in groups:
+            cmd=[*cargo,*args,'--test-threads=1']
+            p=subprocess.run(cmd,cwd=dest,env=dict(os.environ,**extra),text=True,
+                             stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+            log=p.stdout
+            (dest.parent/(name+str(len(reports[name]))+'.log')).write_text(log)
+            found=re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)',log,re.M)
+            failed=sorted(n for n,r in found if r=='FAILED')
+            if not found or (p.returncode and not failed):
+                print(log[-3000:])
+                raise RuntimeError(cmd)
+            reports[name].append(dict(command=' '.join(cmd),passed=sum(r=='ok' for _,r in found),
+                ignored=sum(r=='ignored' for _,r in found),failures=failed,cases=sorted(n for n,_ in found)))
+            print(name,len(found),'tests, failures',failed,flush=True)
+    assert reports['stock']==reports['adapter']
+    return reports

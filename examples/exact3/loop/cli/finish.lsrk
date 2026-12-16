@@ -1,0 +1,60 @@
+fn lo_cli_escape(s: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	let hex=b"0123456789abcdef"
+	var n=at
+	for i in 0..<s.len:
+		let c=s[i]
+		if c==34 or c==92:
+			n=lo_cli_put(edit dst:, at: n, s: b"\x5c")
+			n=lo_cli_put(edit dst:, at: n, s: s.tail(i).take(1))
+		else if c==8: n=lo_cli_put(edit dst:, at: n, s: b"\x5cb")
+		else if c==9: n=lo_cli_put(edit dst:, at: n, s: b"\x5ct")
+		else if c==10: n=lo_cli_put(edit dst:, at: n, s: b"\x5cn")
+		else if c==12: n=lo_cli_put(edit dst:, at: n, s: b"\x5cf")
+		else if c==13: n=lo_cli_put(edit dst:, at: n, s: b"\x5cr")
+		else if c<32:
+			n=lo_cli_put(edit dst:, at: n, s: b"\x5cu00")
+			n=lo_cli_put(edit dst:, at: n, s: hex.tail(as_u32(c)/16).take(1))
+			n=lo_cli_put(edit dst:, at: n, s: hex.tail(as_u32(c)%16).take(1))
+		else: n=lo_cli_put(edit dst:, at: n, s: s.tail(i).take(1))
+	return n
+
+@export_abi
+pub fn lo_cli_failure(command, reason: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=lo_cli_put(edit dst:, at: 0, s: b"{\x22failures\x22:[{\x22command\x22:\x22")
+	if lo_cli_eq(s: command, word: b"hourly"): n=lo_cli_put(edit dst:, at: n, s: b"scripts/hourly")
+	else if lo_cli_eq(s: command, word: b"defects"): n=lo_cli_put(edit dst:, at: n, s: b"exact-loop defects")
+	else: n=lo_cli_put(edit dst:, at: n, s: b"scripts/gate")
+	n=lo_cli_put(edit dst:, at: n, s: b"\x22,\x22reason\x22:\x22check-failed: ")
+	n=lo_cli_escape(s: reason, edit dst:, at: n)
+	return lo_cli_put(edit dst:, at: n, s: b"\x22,\x22unit\x22:\x22operation\x22}],\x22passed\x22:false,\x22schema\x22:1}")
+
+@export_abi
+pub fn lo_cli_empty(prune, tier: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if prune==2: return 0
+	if tier==1: return lo_cli_put(edit dst:, at: 0, s: b"hourly: no daily commands are due here")
+	if tier==2: return lo_cli_put(edit dst:, at: 0, s: b"hourly: no all commands are due here")
+	return lo_cli_put(edit dst:, at: 0, s: b"hourly: no commands are due on Linux")
+
+// Flags 1/2/4 select stdout / record / gate.record. The low word
+// carries the exit code, including the low 32 bits of unavailable_exit.
+@export_abi
+pub fn lo_cli_finish(null_value, message, passed, direct, nested, has_exit: bool, exit_bits: u64) -> u64:
+	if null_value: return 0
+	if message: return as_u64(1)<<32
+	var flags: u64=1
+	if direct: flags=3
+	else if nested: flags=5
+	var code: u64=0
+	if not passed:
+		code=1
+		if has_exit: code=exit_bits&0xffffffff
+	return (flags<<32)|code
+
+@export_abi
+pub fn lo_cli_record(path: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=lo_cli_put(edit dst:, at: 0, s: b"failed qualification record: ")
+	return lo_cli_put(edit dst:, at: n, s: path)

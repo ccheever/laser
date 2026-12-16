@@ -1,0 +1,192 @@
+// First three words are check, number of requested IDs and number of
+// catalog rows. Next come ID spans and five words per catalog row
+// (id, optional prepare, check, optional source, gate). Spans address
+// the same input. The operation owns two index lists after word 36.
+fn lo_cli_unit(input: Slice[u8], row, field: u32) -> u64:
+	return input.read_u64_le(24+as_u32(input.read_u64_le(8))*8+row*40+field*8)
+
+fn lo_cli_match(input: Slice[u8], a, b: u32) -> bool:
+	facets no_gc, fuel
+	for i in 1..<3:
+		let x=lo_cli_unit(input:, row: a, field: i)
+		let y=lo_cli_unit(input:, row: b, field: i)
+		if x==y: continue
+		if x==LO_CLI_EMPTY or y==LO_CLI_EMPTY or lo_cli_compare(text: input, x:, y:)!=0: return false
+	return true
+
+fn lo_cli_receives(input: Slice[u8], a, b: u32) -> bool:
+	facets no_gc, fuel
+	let name=lo_cli_unit(input:, row: b, field: 0)
+	if as_u32(name)>=8 and input.eq_at(as_u32(name>>32),b"default:"): return false
+	return lo_cli_match(input:, a:, b:)
+
+fn lo_cli_prepare(input: Slice[u8], edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if input.len<24: return 15
+	let ids=input.read_u64_le(8)
+	let rows=input.read_u64_le(16)
+	let words=as_u64(input.len)/8-3
+	if input.read_u64_le(0)>3 or ids>words or rows>(words-ids)/5: return 15
+	if ids==0: return 16
+	if 36+ids+rows>as_u64(state.len):
+		state[6]=36+ids+rows
+		return 3
+	for i in 0..<as_u32(ids):
+		if not lo_cli_valid(text: input, span: input.read_u64_le(24+8*i)): return 15
+	for j in 0..<as_u32(rows):
+		for k in 0..<4:
+			let v=lo_cli_unit(input:, row: j, field: k)
+			if (k==1 or k==3) and v==LO_CLI_EMPTY: continue
+			if not lo_cli_valid(text: input, span: v): return 15
+		if lo_cli_unit(input:, row: j, field: 4)>1: return 15
+	return 0
+
+// Resolve in request order, including the implicit-row refusal before
+// deduplication. A shared command takes the first blocking recipient.
+fn lo_cli_choose(input: Slice[u8], edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(input.read_u64_le(16))
+	while state[17]<input.read_u64_le(8):
+		let id=input.read_u64_le(24+8*as_u32(state[17]))
+		state[17]+=1
+		state[34]=id
+		var row: u32=0
+		while row<n:
+			if lo_cli_compare(text: input, x: id, y: lo_cli_unit(input:, row:, field: 0))==0: break
+			row+=1
+		if row==n: return 17
+		let implicit=lo_cli_unit(input:, row:, field: 3)==LO_CLI_EMPTY
+		if implicit and (input.read_u64_le(0)&1)==0: return 18
+		var done=false
+		for i in 0..<as_u32(state[33]):
+			if lo_cli_match(input:, a: row, b: as_u32(state[36+i])):
+				done=true
+				break
+		if done: continue
+		state[36+as_u32(state[33])]=as_u64(row)
+		state[33]+=1
+		state[18]=as_u64(row)
+		state[19]=as_u64(row)
+		state[20]=0
+		state[26]=0
+		state[29]=0
+		if not implicit:
+			for i in 0..<n:
+				if lo_cli_unit(input:, row: i, field: 4)==1 and lo_cli_receives(input:, a: row, b: i):
+					state[19]=as_u64(i)
+					break
+		return 1
+	return 0
+
+fn lo_cli_file(input: Slice[u8], row: u32, edit state: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	let file=lo_cli_unit(input:, row:, field: 3)
+	let first=36+as_u32(input.read_u64_le(8))
+	var at=first
+	let end=first+as_u32(state[31])
+	while at<end:
+		let prev=lo_cli_unit(input:, row: as_u32(state[at]), field: 3)
+		let cmp=lo_cli_compare(text: input, x: file, y: prev)
+		if cmp==0: return
+		if cmp<0: break
+		at+=1
+	var i=end
+	while i>at:
+		state[i]=state[i-1]
+		i-=1
+	state[at]=as_u64(row)
+	state[31]+=1
+	return
+
+@export_abi
+pub fn lo_cli_budget(ms: u64, checked: bool) -> u64:
+	if ms==0: return 100
+	if ms>9223372036854775800:
+		if checked: return 0
+		return 84
+	return (((ms*2-1)/100)+1)*100
+
+fn lo_cli_measure(input: Slice[u8], edit state: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state[16]==0:
+		let code=lo_cli_prepare(input:, edit state:)
+		if input.len>=8: state[35]=input.read_u64_le(0)>>1
+		if code==3: return lo_cli_stop(edit state:, status: 3, code: 0)
+		if code!=0: return lo_cli_stop(edit state:, status: 1, code:)
+		state[16]=1
+		state[5]=30
+		return lo_cli_request(edit state:, op: 20, tag: 20, span: 0)
+	if state[16]==2:
+		state[16]=3
+		state[5]=1200
+		return lo_cli_request(edit state:, op: 20, tag: 22, span: 0)
+	if state[16]==3:
+		let ms=reply[1]
+		state[21+as_u32(state[20])]=ms
+		if ms>state[26]: state[26]=ms
+		if reply[5]==0: state[28]+=1
+		state[20]+=1
+		if state[20]<5:
+			state[16]=2
+			return lo_cli_request(edit state:, op: 20, tag: 21, span: 0)
+		state[27]=lo_cli_budget(ms: state[26], checked: state[35]!=0)
+		if state[27]==0: return lo_cli_stop(edit state:, status: 1, code: 19)
+		state[16]=4
+	if state[16]==4:
+		let row=as_u32(state[18])
+		if lo_cli_unit(input:, row:, field: 3)==LO_CLI_EMPTY:
+			state[16]=1
+			state[30]=state[18]
+			return lo_cli_request(edit state:, op: 20, tag: 23, span: 0)
+		while state[29]<input.read_u64_le(16):
+			let i=as_u32(state[29])
+			state[29]+=1
+			if not lo_cli_receives(input:, a: row, b: i): continue
+			let file=lo_cli_unit(input:, row: i, field: 3)
+			if file==LO_CLI_EMPTY: return lo_cli_stop(edit state:, status: 1, code: 15)
+			state[30]=as_u64(i)
+			lo_cli_file(input:, row: i, edit state:)
+			return lo_cli_request(edit state:, op: 3, tag: 24, span: file)
+		state[16]=1
+	if state[16]==1:
+		let chosen=lo_cli_choose(input:, edit state:)
+		if chosen>1: return lo_cli_stop(edit state:, status: 1, code: chosen)
+		if chosen==1:
+			state[16]=2
+			return lo_cli_request(edit state:, op: 20, tag: 21, span: 0)
+		state[16]=5
+	else if state[16]==5:
+		state[12]+=reply[5]
+		state[32]+=1
+	if state[28]==0 and (input.read_u64_le(0)&1)==0 and state[32]<state[31]:
+		let row=state[36+as_u32(input.read_u64_le(8))+as_u32(state[32])]
+		state[30]=row
+		let file=lo_cli_unit(input:, row: as_u32(row), field: 3)
+		return lo_cli_request(edit state:, op: 4, tag: 25, span: file)
+	return lo_cli_stop(edit state:, status: 0, code: 0)
+
+@export_abi
+pub fn lo_cli_margin(present: bool, requested, configured: u64) -> u64:
+	var ms=configured
+	if present: ms=requested
+	if ms==0 or ms>30000: return 0
+	return ms
+
+@export_abi
+pub fn lo_cli_sort(text: Slice[u8], rows: Slice[u64], edit indices: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=rows.len/2
+	if rows.len%2!=0 or indices.len<n: return false
+	for i in 0..<n:
+		let name=rows[i*2]
+		if not lo_cli_valid(text:, span: name): return false
+		let ms=rows[i*2+1]
+		var j=i
+		while j>0:
+			let p=indices[j-1]
+			if rows[p*2+1]>ms: break
+			if rows[p*2+1]==ms and lo_cli_compare(text:, x: rows[p*2], y: name)<=0: break
+			indices[j]=p
+			j-=1
+		indices[j]=i
+	return true

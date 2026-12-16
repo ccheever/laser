@@ -68,13 +68,7 @@ pub fn test_lo_cli_rank_{j}() -> bool:
         result.append('\treturn true')
     return '\n'.join(result)+'\n'
 
-def stage(folder):
-    paths = [Path(p) for p in Path('order').read_text().splitlines()]
-    for src in Path('vendor/base').glob('*.lsrk'):
-        shutil.copy(src,folder)
-    source = '\n'.join(p.read_text() for p in paths)
-    (folder/'cli.lsrk').write_text(source)
-    return source
+from stage import stage
 
 def test(folder, source, data):
     (folder/'replay.lsrk').write_text(source+'\n'+replay(data))
@@ -119,7 +113,13 @@ def main(mode):
         assert fresh==vec.read_text().splitlines()
         evidence['rung2']=dict(vectors=len(fresh),capture=' '.join(cargo+['--bin','exact-loop','--','--nocapture','--test-threads=1']),**test(folder,source,fresh))
         evidence['rung3']=dict(claimed=False,reason='No dependent at this pin')
-        print(evidence)
+        from integrate import suites
+        lib=work/'build'
+        lib.mkdir(exist_ok=True)
+        shutil.copytree(folder/'abi',lib/'abi',dirs_exist_ok=True)
+        shutil.copy(folder/'libcli.a',lib)
+        evidence['rung3']['suites']=suites(cargo,overlay,lib,mode=='full')
+        print(evidence['rung2'])
         Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 if __name__=='__main__':
     main(sys.argv[1] if len(sys.argv)>1 else 'check')
