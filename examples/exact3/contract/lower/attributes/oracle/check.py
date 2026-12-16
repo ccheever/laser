@@ -205,9 +205,9 @@ for name in re.findall(r'^pub fn (test_cl_attributes_\w+)',tests,re.M):
     wasm+=['--wasm-export','laser_'+name]
 run('wasm',*wasm)
 print(run('wasm_run','node',here/'wasm.js',str(total)))
+audit,pins,changed=record(work,deps,tests,parts)
 if mode==['k-only']: sys.exit(0)
 results=integrate(work,overlay,lower,run,entries,vectors.read_text())
-audit,pins,changed=record(work,deps,tests,parts)
 commands[2].append('python3 -B oracle/check.py sweep (only changed inputs)')
 commands[3].append('attribute_cases:: --nocapture --test-threads=1 (control and one bypass per export)')
 results['probe_entries']=entries
@@ -219,7 +219,10 @@ result=dict(host=platform.platform(),rust=run('rust','rustc','--version',rung=1)
     source_sha256=digest(source.encode()),tests_sha256=digest(tests.encode()),vectors_sha256=digest(vectors.read_bytes()),
     rung1=dict(commands=commands[1],approved=approved,residual=sites-approved),
     rung2=dict(commands=commands[2],audit_edits=audit_edits,tests=passed,vectors={g:len(v) for g,v in groups.items()},refused=len(faults)+len(publication_faults),wasm=total,
-        kmutate=dict(seed=1153,maximum=8,compiler=pins,swept=changed,refused=dict(collections.Counter(r['file'] for r in audit)))),
+        kmutate=dict(seed=1153,maximum=40,jobs=2,compiler=pins,swept=changed,
+            audit_sha256=digest((work/'audit.tsv').read_bytes()),inputs_sha256=digest((work/'mutation-pins.json').read_bytes()),
+            samples=dict(collections.Counter(r['file'] for r in audit)),
+            refused=dict(collections.Counter(r['file'] for r in audit if r['result']=='refused')))),
     rung3=dict(commands=commands[3],results=results))
 report=json.dumps(result,indent=2)+'\n'
 (work/'evidence.json').write_text(report)

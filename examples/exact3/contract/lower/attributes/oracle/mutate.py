@@ -94,6 +94,8 @@ def sweep(work,deps,tests,parts):
         print(part,p.stdout[-1500:],p.stderr[-500:],flush=True)
         if not out.exists(): sys.exit(p.stderr+p.stdout)
         with out.open() as f: rows=list(csv.DictReader(f,delimiter='\t'))
+        possible=int(re.search(r'(\d+) possible faults',p.stdout)[1])
+        assert len(rows)==min(40,possible),part
         assert rows and p.returncode==int(any(r['result']=='SURVIVED' for r in rows))
         audit.extend(rows)
     return audit

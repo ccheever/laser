@@ -1,0 +1,5 @@
+file	line	was	became	reason
+scroll_bounds.lsrk	34	display==1	display!=0	M14. The branch excludes 2 and the stack classifier returns only 0, 1 or 2.
+tables.lsrk	129	end<=i	end<i	M16. When end equals i, a leaf fails end!=i+1 and a region fails child!=end because child starts at i+1.
+tables.lsrk	64	n>=0.0	n>-1.0	M18. Only whole numbers reach this range test. None lie strictly between -1 and 0, and both comparisons admit negative zero.
+shared.lsrk	4	false	true	The lookup is used only for existence. The first and last occurrence are both absent or both present, including duplicate keys.
