@@ -71,7 +71,7 @@ def audit_seams(rows, combined, joined):
     assert stream['frames']==dict(frames=120,commands=1776,size=1146408)
     assert stream['refused']==39
     assert stream['wire_sha256']==json.loads(Path('device/stream/results.json').read_text())['wire_sha256']
-    for name,n in [('module_test.lsrk',4),('packet_test.lsrk',72)]:
+    for name,n in [('module_test.lsrk',4),('packet_test.lsrk',72),('install_test.lsrk',1)]:
         result=stream['tests'][name]
         assert result['native']==result['wasm']==n and result['arms']==3
     for name in Path('shared/sources.order').read_text().split():

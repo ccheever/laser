@@ -1812,3 +1812,15 @@ These fixtures exercise the real nonzero command cursor. None has
 a nonzero source offset or a baked key. The synthetic cases remain
 necessary for those conditions. The [packet receipt](device/stream/recorded.json)
 ties this trial to the saved input hashes and the expanded archive.
+
+### Installation and device loss
+
+A fifth ownership test links the shared session and the GPU command
+publisher as siblings. The caller prepares a canonical table with
+a pixel-clear row and one slot answer. After installation the test
+zeros the entire preparation buffer, emits both keys and compares
+all 64 encoded key bytes against the inputs. Generation one cancels.
+Generation two uses the same installation with fresh handles and
+commits both creations. Neither operation needs source arena space.
+All three native arms and Wasm passed. This is a new composition
+test. It changes neither sampled K body nor the fixed sweep inputs.

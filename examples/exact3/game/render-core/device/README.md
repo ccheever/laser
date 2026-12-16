@@ -101,3 +101,8 @@ and the lane environment set.
 ```sh
 python3 device/stream/recorded.py "$JOINED_WORK" "$CAPTURES/stock" oracle/adapter/readbacks.json
 ```
+
+The [installation handoff](stream/install_test.lsrk) pairs renderer
+keys with the device stream. After preparation the test clears its
+scratch image, cancels a submission and rebuilds a second generation.
+Both the producer and the pixel key must survive unchanged.

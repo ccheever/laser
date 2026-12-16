@@ -14,6 +14,7 @@ import sweep
 from sweep import ROOT, HERE
 sys.path.insert(0,str(ROOT/'oracle'))
 from test_report import OPTIONS, validate
+from key_contract import modules as key_modules
 
 
 def vectors(work):
@@ -59,6 +60,11 @@ def summarize(raw):
 def check(joined,bench):
     work=joined/('stream-bench' if bench else 'stream')
     sweep.stage(work)
+    for name,data in key_modules().items():
+        (work/name).write_bytes(data)
+    shutil.copyfile(ROOT/'types.lsrk',work/'types.lsrk')
+    shutil.copyfile(ROOT/'shared/contracts/key_sessions.lsrk',work/'key_sessions.lsrk')
+    shutil.copyfile(HERE/'install_test.lsrk',work/'install_test.lsrk')
     (work/'binding').mkdir()
     (work/'frames').mkdir()
     shutil.copyfile(joined/'joined-abi/joined.rs',work/'binding/module.rs')
@@ -87,7 +93,7 @@ def check(joined,bench):
     proof=dict(compiler=os.environ['K_PIN'],frames=frames,refused=sweep.verify(),
                tests={},archive_sha256=sha256((joined/'libjoined.a').read_bytes()).hexdigest(),
                wire_sha256=sha256(b''.join(p.read_bytes() for p in sorted((work/'frames').glob('*.bin')))).hexdigest())
-    for name in ('module_test.lsrk','packet_test.lsrk'):
+    for name in ('module_test.lsrk','packet_test.lsrk','install_test.lsrk'):
         count=validate(run(laser,'test',name,*OPTIONS),name)
         report=run(laser,'build',name,'--target=wasm32','--lean','--release','-o','tests.wasm')
         approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',report).groups())

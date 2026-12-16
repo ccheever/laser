@@ -19,7 +19,7 @@ passed on native and Wasm. Each verified 495 functions, approved
 2,886 of 3,906 sites with Lean and retained 1,020 runtime checks.
 
 The [stream check](device/stream/results.json) passed 72 packet
-replays and four ownership tests on three native configurations
+replays and five ownership tests on three native configurations
 and Wasm. Both linked targets matched all 120 Rust frame encodings,
 1,776 commands and 1,146,408 bytes. The revised copy lowered the
 live source median from 106.6 to 14.6 microseconds. Matched Rust

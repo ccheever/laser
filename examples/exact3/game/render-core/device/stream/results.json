@@ -20,6 +20,13 @@
       "arms": 3,
       "lean": 601,
       "sites": 757
+    },
+    "install_test.lsrk": {
+      "native": 1,
+      "wasm": 1,
+      "arms": 3,
+      "lean": 613,
+      "sites": 832
     }
   },
   "archive_sha256": "916dc3f94b81ed192f2f3da1b0c5664bba2e65cb29bc3de413d214c3925cb47e",
