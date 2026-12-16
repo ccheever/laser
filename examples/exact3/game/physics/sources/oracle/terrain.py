@@ -72,7 +72,27 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
             let mut result=[0.;3];
             ps::ps_lowest(up.x,up.y,up.z,&heights,&mut result).unwrap();
             result''')
-    span(f,'if self.bound(id, p).contains(&path)','match self.extra.binary_search_by_key','''if !ps::ps_path(self.bound(id,p).contains(&path),self.bases.iter().any(|s|s.allows(p)&&s.bound.intersects(&path))).unwrap(){continue;}
+    replace(f,'extra: Vec<(u32, Aabb)>,','extra:Vec<ps::PsTravel>,')
+    replace(f,'grew: bool,','grew:[u32;1],')
+    replace(f,'fn lowest(','''fn packed(a:Aabb)->[u32;6]{
+        [a.min.x,a.min.y,a.min.z,a.max.x,a.max.y,a.max.z].map(f32::to_bits)
+    }
+    fn lowest(''')
+    body(f,'fn bound(&self,','''let mut dst=[0;6];
+        ps::ps_travel_bound(&self.extra,id,&packed(p.bound),&mut dst).unwrap();
+        let [x,y,z,a,b,c]=dst.map(f32::from_bits);
+        Aabb{min:Vec3::new(x,y,z),max:Vec3::new(a,b,c)}''')
+    body(f,'pub fn paths(','''for &(id,path) in paths{
+        let Some(p)=d.get(id) else{continue};
+        let meets=self.bases.iter().any(|s|s.allows(p)&&s.bound.intersects(&path));
+        self.extra.push(Default::default());
+        let n=ps::ps_travel(id,&packed(p.bound),&packed(path),meets,&mut self.extra,&mut self.grew).unwrap();
+        self.extra.truncate(n as usize);
+    }''')
+    replace(f,'let mut swept = Vec::new();','let mut swept=Vec::new();let mut sweep_keys=Vec::new();')
+    replace(f,'swept.sort_unstable();','sweep_keys=order_rows(&mut swept,|&(e,i)|[encoded(EntityKey::from_entity(e)),i.into()]);')
+    span(f,'let start = swept.partition_point','} else {', '''let span=ps::ps_sweep_span(&sweep_keys,encoded(src.id)).unwrap();
+                candidates.extend(swept[(span>>32) as usize..span as u32 as usize].iter().map(|v|v.1));
             ''')
     span(f,'if p.source == 0 {\n            ManifoldKey','\n    }\n    pub fn merge','logical(k,p.source,patch)')
     replace(f,'r.patch_slot == slot && r.slot != slot','ps::ps_peer(r.patch_slot,r.slot,slot).unwrap()')
@@ -142,10 +162,7 @@ fn logical(mut key:ManifoldKey,side:usize,slot:u32)->ManifoldKey{
         self.root_ids=self.roots.iter().map(|r|r.0).collect();''')
     replace(f,'self.pairs.clear();','self.pairs.clear();self.pair_words.clear();')
     body(f,'fn pair(&self,','self.pairs.get(ps::ps_pair_index(&self.pair_words,encoded(p.low),encoded(p.high)).unwrap() as usize)')
-    body(f,'fn retry(','''let mut grew=[u32::from(self.grew)];
-        let r=ps::ps_retry(&mut grew).unwrap();
-        self.grew=grew[0]!=0;
-        r''')
+    body(f,'fn retry(', 'ps::ps_retry(&mut self.grew).unwrap()')
     body(f,'fn root(','''let i=ps::ps_first(&self.root_ids,id).unwrap() as usize;
         self.roots.get(i).map(|&(_,j)|&self.bases[j])''')
     body(f,'fn base(','''self.bases.get(ps::ps_lookup(&self.owners,encoded(id)).unwrap() as usize)''')

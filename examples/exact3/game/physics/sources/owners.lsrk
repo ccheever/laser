@@ -1,0 +1,84 @@
+from "rows.lsrk" import PsCoords, PsRange, PsTravel
+
+fn ps_coords(v: GMV3) -> PsCoords:
+	return PsCoords(x: v.x, y: v.y, z: v.z)
+
+fn ps_vector(v: PsCoords) -> GMV3:
+	return GMV3(x: v.x, y: v.y, z: v.z)
+
+fn ps_area(w: PsWindow) -> PsRange:
+	return PsRange(lo: ps_coords(w.lo), hi: ps_coords(w.hi))
+
+fn ps_volume(a: PsRange) -> PsWindow:
+	return PsWindow(lo: ps_vector(a.lo), hi: ps_vector(a.hi))
+
+fn ps_travel_at(rows: Slice[PsTravel], n, id: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[mid].id<id: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn ps_encloses(a, b: PsWindow) -> bool:
+	return a.lo.x<=b.lo.x and a.lo.y<=b.lo.y and a.lo.z<=b.lo.z and a.hi.x>=b.hi.x and a.hi.y>=b.hi.y and a.hi.z>=b.hi.z
+
+@export_abi
+pub fn ps_travel_bound(rows: Slice[PsTravel], id: u32, base: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	requires base.len>=6 and dst.len>=6
+	let i=ps_travel_at(rows:, n: rows.len, id:)
+	var b=ps_read(a: base, i: 0)
+	if i<rows.len and rows[i].id==id: b=ps_union(a: b, b: ps_volume(rows[i].area))
+	return ps_write(edit dst:, i: 0, b:)
+
+// The caller lends one spare row and the intersection result of its live
+// broadphase query. Only an accepted extension sets the one-shot retry.
+@export_abi
+pub fn ps_travel(id: u32, base, path: Slice[u32], meets: bool, edit rows: Slice[PsTravel], edit grew: Slice[u32]) -> u32:
+	facets fuel
+	requires base.len>=6 and path.len>=6 and rows.len>0 and grew.len>0
+	let n=rows.len-1
+	var at: u32=0
+	var end=n
+	while at<end:
+		let mid=at+(end-at)/2
+		if rows[mid].id<id: at=mid+1
+		else: end=mid
+	let found=at<n and rows[at].id==id
+	var original=ps_read(a: base, i: 0)
+	var extra=ps_read(a: path, i: 0)
+	if found: original=ps_union(a: original, b: ps_volume(rows[at].area))
+	if not ps_path(contains: ps_encloses(a: original, b: extra), meets:): return n
+	var count=n
+	if found:
+		extra=ps_union(a: ps_volume(rows[at].area), b: extra)
+	else:
+		var i=n
+		while i>at:
+			rows[i]=rows[i-1]
+			i=i-1
+		count=rows.len
+	rows[at]=PsTravel(id:, area: ps_area(extra))
+	grew[0]=1
+	return count
+
+// Return the half-open range of (entity, mover) rows for one source.
+@export_abi
+pub fn ps_sweep_span(words: Slice[u64], owner: u64) -> u64:
+	facets fuel
+	var lo: u32=0
+	var hi=words.len/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if words[2*mid]<owner: lo=mid+1
+		else: hi=mid
+	let start=lo
+	hi=words.len/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if words[2*mid]<=owner: lo=mid+1
+		else: hi=mid
+	return (as_u64(start)<<32)|as_u64(lo)

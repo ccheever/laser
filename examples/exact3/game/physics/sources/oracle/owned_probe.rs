@@ -1,0 +1,81 @@
+// This driver links the unmodified sources crate and the generated K ABI.
+use super::{bridge as k, Vec3, Window};
+use exact_game_physics_sources::union;
+fn bounds(a: [u32; 6]) -> Window {
+    let [x, y, z, u, v, w] = a.map(f32::from_bits);
+    Window {
+        min: Vec3::new(x, y, z),
+        max: Vec3::new(u, v, w),
+    }
+}
+fn bits(a: Window) -> [u32; 6] {
+    [a.min.x, a.min.y, a.min.z, a.max.x, a.max.y, a.max.z].map(f32::to_bits)
+}
+fn travel() -> usize {
+    let mut count = 0;
+    let mut seed = 0x83bed175u32;
+    for i in 0..6 {
+        for j in 0..512 {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let x = [
+                0u32, 0x80000000, 0xff800000, 0x7f800000, 0x7fc00001, 1, 0x80000001,
+            ]
+            .get(j)
+            .copied()
+            .unwrap_or(seed);
+            for flip in [false, true] {
+                let mut base = [
+                    0xbf800000, 0xbf800000, 0xbf800000, 0x3f800000, 0x3f800000, 0x3f800000,
+                ];
+                let mut path = [
+                    0xc0000000, 0xc0000000, 0xc0000000, 0x40000000, 0x40000000, 0x40000000,
+                ];
+                if flip {
+                    base[i] = x;
+                } else {
+                    path[i] = x;
+                }
+                let mut rows = [k::PsTravel::default()];
+                let mut grew = [0];
+                let n = k::ps_travel(13, &base, &path, true, &mut rows, &mut grew).unwrap();
+                let accept = !bounds(base).contains(&bounds(path));
+                assert_eq!(
+                    (n, grew[0]),
+                    (accept as u32, accept as u32),
+                    "{i} {j} {flip}"
+                );
+                let mut out = [0; 6];
+                assert_eq!(
+                    k::ps_travel_bound(&rows[..n as usize], 13, &base, &mut out).unwrap(),
+                    6
+                );
+                let expected = if accept {
+                    bits(union(bounds(base), bounds(path)))
+                } else {
+                    base
+                };
+                for (a, b) in out.into_iter().zip(expected) {
+                    assert!(
+                        a == b || f32::from_bits(a).is_nan() && f32::from_bits(b).is_nan(),
+                        "{i} {j} {flip} {a:08x} {b:08x}"
+                    );
+                }
+                count += 1;
+            }
+        }
+    }
+    let keys = [1u64, 7, 1, 8, 3, 4, 4, 5, 4, 6];
+    for id in 0..6 {
+        let rows = keys.as_chunks::<2>().0;
+        let lo = rows.partition_point(|r| r[0] < id);
+        let hi = rows.partition_point(|r| r[0] <= id);
+        assert_eq!(
+            k::ps_sweep_span(&keys, id).unwrap(),
+            ((lo as u64) << 32) | hi as u64
+        );
+    }
+    count
+}
+pub fn run() {
+    println!("travel comparisons {}", travel());
+}

@@ -1,0 +1,46 @@
+
+pub fn test_ps_travel_order() -> bool:
+	facets fuel
+	var one: FixedArray[PsTravel, 1]=fixed_new()
+	var two: FixedArray[PsTravel, 2]=fixed_new()
+	var three: FixedArray[PsTravel, 3]=fixed_new()
+	var grew: FixedArray[u32, 1]=fixed_new()
+	var base: FixedArray[u32, 6]=fixed_new()
+	var path: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u32, 6]=fixed_new()
+	if ps_travel(id: 5, base: base.as_slice(), path: path.as_slice(), meets: true, edit rows: one.as_mut_slice(), edit grew: grew.as_mut_slice())!=0: return false
+	path[4]=1
+	if ps_travel(id: 5, base: base.as_slice(), path: path.as_slice(), meets: false, edit rows: one.as_mut_slice(), edit grew: grew.as_mut_slice())!=0 or grew[0]!=0: return false
+	if ps_travel(id: 5, base: base.as_slice(), path: path.as_slice(), meets: true, edit rows: one.as_mut_slice(), edit grew: grew.as_mut_slice())!=1: return false
+	if not ps_retry(edit grew: grew.as_mut_slice()): return false
+	two[0]=one[0]
+	if ps_travel(id: 5, base: base.as_slice(), path: path.as_slice(), meets: true, edit rows: two.as_mut_slice(), edit grew: grew.as_mut_slice())!=1 or grew[0]!=0: return false
+	path[0]=0xff800000
+	if ps_travel(id: 1, base: base.as_slice(), path: path.as_slice(), meets: true, edit rows: two.as_mut_slice(), edit grew: grew.as_mut_slice())!=2: return false
+	if two[0].id!=1 or two[1].id!=5: return false
+	three[0]=two[0]
+	three[1]=two[1]
+	path[0]=0x80000000
+	path[4]=0
+	path[5]=0x7f800000
+	if ps_travel(id: 5, base: base.as_slice(), path: path.as_slice(), meets: true, edit rows: three.as_mut_slice(), edit grew: grew.as_mut_slice())!=2: return false
+	two[1]=three[1]
+	if ps_travel_bound(rows: two.as_slice(), id: 5, base: base.as_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	if dst[0]!=0x80000000 or dst[4]!=1 or dst[5]!=0x7f800000: return false
+	let _=ps_travel_bound(rows: two.as_slice(), id: 2, base: base.as_slice(), edit dst: dst.as_mut_slice())
+	if dst[0]!=0 or dst[5]!=0: return false
+	let _=ps_travel_bound(rows: two.as_slice(), id: 1, base: base.as_slice(), edit dst: dst.as_mut_slice())
+	return dst[0]==0xff800000 and dst[4]==1
+
+pub fn test_ps_sweep_span() -> bool:
+	facets fuel
+	var w: FixedArray[u64, 8]=fixed_new()
+	w[0]=7
+	w[2]=8
+	w[4]=8
+	w[6]=0xffffffffffffffff
+	if ps_sweep_span(words: w.as_slice(), owner: 8)!=0x100000003: return false
+	if ps_sweep_span(words: w.as_slice(), owner: 7)!=1: return false
+	if ps_sweep_span(words: w.as_slice(), owner: 9)!=0x300000003: return false
+	if ps_sweep_span(words: w.as_slice(), owner: 0)!=0: return false
+	return ps_sweep_span(words: w.as_slice(), owner: 0xffffffffffffffff)==0x300000004

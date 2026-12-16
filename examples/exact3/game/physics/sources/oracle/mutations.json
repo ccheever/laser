@@ -286,5 +286,13 @@
   [
     "pub fn ps_change(edit state: Slice[u64]) -> u32:\n\tif state[0]==PS_REFUSED:",
     "pub fn ps_change(edit state: Slice[u64]) -> u32:\n\tif false:"
+  ],
+  [
+    "if found: original=",
+    "if not found: original="
+  ],
+  [
+    "if words[2*mid]<=owner:",
+    "if words[2*mid]<owner:"
   ]
 ]
