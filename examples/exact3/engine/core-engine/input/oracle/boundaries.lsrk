@@ -960,3 +960,10 @@ pub fn test_ce_input_clock_modes() -> bool:
 	if ce_input_clock(explicit:true,live:false,bits:0x8000000000000001): return false
 	if ce_input_clock(explicit:true,live:false,bits:0x7ff0000000000000): return false
 	return ce_input_clock(explicit:true,live:false,bits:0x7fefffffffffffff)
+
+@export_abi
+pub fn test_ce_input_positive_transfers() -> bool:
+	if not ce_prepare_list_viewports(windows:true,mounted:true,ready:true): return false
+	if not ce_list_placement(windows:true,mounted:true,resolved:true): return false
+	if ce_take_host_commands(selected:false,flight:false): return false
+	return ce_take_host_commands(selected:true,flight:false)
