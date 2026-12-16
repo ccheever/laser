@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+events.lsrk	15	1	>=	>	refused	3	requires clock.len>=2
+events.lsrk	15	3	2	1	SURVIVED	1	requires clock.len>=2
+events.lsrk	17	3	1	2	refused	1	let want=clock[1]/128
+events.lsrk	17	3	128	129	refused	1	let want=clock[1]/128
+events.lsrk	17	3	128	127	refused	1	let want=clock[1]/128
+events.lsrk	17	3	1	0	refused	4	let want=clock[1]/128
+events.lsrk	18	1	page!=want or rows.len<128	false	refused	3	if page!=want or rows.len<128: return 4294967296+want
+events.lsrk	18	1	!=	==	refused	3	if page!=want or rows.len<128: return 4294967296+want
+events.lsrk	18	1	or	and	refused	1	if page!=want or rows.len<128: return 4294967296+want
+events.lsrk	18	1	page!=want or rows.len<128	true	refused	2	if page!=want or rows.len<128: return 4294967296+want
+events.lsrk	18	1	<	<=	refused	3	if page!=want or rows.len<128: return 4294967296+want
+events.lsrk	18	2	+	-	refused	3	if page!=want or rows.len<128: return 4294967296+want
+events.lsrk	18	3	4294967296	4294967295	refused	2	if page!=want or rows.len<128: return 4294967296+want
+events.lsrk	18	3	128	129	refused	4	if page!=want or rows.len<128: return 4294967296+want
+events.lsrk	18	3	128	127	refused	3	if page!=want or rows.len<128: return 4294967296+want
+events.lsrk	18	3	4294967296	4294967297	refused	3	if page!=want or rows.len<128: return 4294967296+want
+events.lsrk	19	3	1	0	refused	1	let pos=as_u32(clock[1]%128)
+events.lsrk	19	3	1	2	refused	3	let pos=as_u32(clock[1]%128)
+events.lsrk	19	3	128	127	refused	3	let pos=as_u32(clock[1]%128)
+events.lsrk	21	1	!=	==	refused	2	let n=dev_network_state_json(connection: event.connection, reachable: event.reachable, save: event.save!=0, edit dst:)
+events.lsrk	21	3	0	1	refused	3	let n=dev_network_state_json(connection: event.connection, reachable: event.reachable, save: event.save!=0, edit dst:)
+events.lsrk	22	1	>	>=	SURVIVED	4	if n>dst.len: return as_u64(n)
+events.lsrk	22	1	n>dst.len	false	refused	3	if n>dst.len: return as_u64(n)
+events.lsrk	22	1	n>dst.len	true	refused	1	if n>dst.len: return as_u64(n)
+events.lsrk	24	3	0	1	SURVIVED	6	let count=dev_event(edit published: clock, op: 1, incoming: 0)
+events.lsrk	24	3	1	0	refused	1	let count=dev_event(edit published: clock, op: 1, incoming: 0)
+events.lsrk	31	1	>=	>	SURVIVED	7	requires ids.len>=1
+events.lsrk	31	3	1	2	SURVIVED	4	requires ids.len>=1
+events.lsrk	31	3	1	0	SURVIVED	7	requires ids.len>=1
+events.lsrk	33	1	clear	false	refused	3	if clear: return dev_queue(edit q: ids, op: 4, id: 0, action: 0)
+events.lsrk	33	1	clear	true	refused	3	if clear: return dev_queue(edit q: ids, op: 4, id: 0, action: 0)
+events.lsrk	33	3	4	5	refused	3	if clear: return dev_queue(edit q: ids, op: 4, id: 0, action: 0)
+events.lsrk	33	3	4	3	refused	3	if clear: return dev_queue(edit q: ids, op: 4, id: 0, action: 0)
+events.lsrk	33	3	0	1	SURVIVED	4	if clear: return dev_queue(edit q: ids, op: 4, id: 0, action: 0)
+events.lsrk	33	3	0	1	SURVIVED	4	if clear: return dev_queue(edit q: ids, op: 4, id: 0, action: 0)
+events.lsrk	34	3	3	4	refused	1	let id=dev_queue(edit q: ids, op: 3, id: 0, action: 0)
+events.lsrk	34	3	0	1	SURVIVED	3	let id=dev_queue(edit q: ids, op: 3, id: 0, action: 0)
+events.lsrk	34	3	3	2	refused	3	let id=dev_queue(edit q: ids, op: 3, id: 0, action: 0)
+events.lsrk	35	3	0	1	SURVIVED	6	let removed=dev_queue(edit q: ids, op: 2, id:, action: 0)
+events.lsrk	35	3	2	1	refused	3	let removed=dev_queue(edit q: ids, op: 2, id:, action: 0)

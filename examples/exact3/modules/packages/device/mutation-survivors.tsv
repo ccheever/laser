@@ -2,3 +2,8 @@ file	line	column	was	became	source_sha256	reason
 wire.lsrk	50	51	false	true	247cf12dd4c13029421c033559735e67b8dc7717fdfdf23f73c3c98bdee9c10c	Only the upper flag changes. With hex false the decimal branch of Base base_padded writes ASCII 48 plus the remainder and never reads upper.
 lib.lsrk	55	10	<=	<	5cc1119f74f98cb1972f6962ebd05b34a73b7c224cd891bb93c58816d35299dd	The deadline is already u64::MAX. At equality now + 16 gives exactly that value.
 wire.lsrk	81	35	false	true	247cf12dd4c13029421c033559735e67b8dc7717fdfdf23f73c3c98bdee9c10c	A fresh arena holds s.len bytes and the loop pushes exactly s.len single bytes. Every push succeeds. A failure to create the arena traps before either program reaches this branch.
+units/events.lsrk	24	62	0	1	81ee40ab3d7c44104e2a0dde6a39d7042f1ded51aaadbd0b14d54f828ac3b80d	dev_event ignores incoming for publication op 1.
+units/events.lsrk	33	53	0	1	81ee40ab3d7c44104e2a0dde6a39d7042f1ded51aaadbd0b14d54f828ac3b80d	Queue clear returns before using either the id or the action.
+units/events.lsrk	33	64	0	1	81ee40ab3d7c44104e2a0dde6a39d7042f1ded51aaadbd0b14d54f828ac3b80d	Queue clear returns before using either the id or the action.
+units/events.lsrk	34	54	0	1	81ee40ab3d7c44104e2a0dde6a39d7042f1ded51aaadbd0b14d54f828ac3b80d	Queue peek returns the first stored id before reading either argument.
+units/events.lsrk	35	57	0	1	81ee40ab3d7c44104e2a0dde6a39d7042f1ded51aaadbd0b14d54f828ac3b80d	Removal uses the id and returns the old action without reading the input action.

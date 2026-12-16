@@ -6,7 +6,7 @@ Run `./check.sh` with LASER, LASER_LEAN_CHECK, CARGO_TARGET_DIR, LASER_CACHE_DIR
 
 The monitor owns two independent window deadlines, snapshots and settlement. The native session owns its monotonic clock, queued and waiting reads, replies and event log. The host supplies CPU and OS facts and the edge callbacks. ModuleDoor owns admission, leases and grants. Reducers consume a borrowed session and durable checkpoint, then publish a new pair and an ordered effect list. The caller supplies backing storage and drops it at teardown. K determines logical size and which updates commit. Text loans are UTF-8. Indices are u32, clocks and byte totals u64.
 
-K converts the DevReading record to and from the monitor header. The header holds start time, clock mode, destruction, settlement, packed network, battery bits and flags, then two armed/deadline pairs. Network uses bits 0–2 for connection, 3–4 for optional reachability, 5 for data saving and 6 for expense. Request tables are a count and sorted pairs. Wake loans are head, tail and FIFO pairs. K numbers live replies densely from one. Taking a reply removes its ID and retargets the last handle to the vacated slot. The adapter materializes event values, moves the corresponding opaque reply with swap_remove and uses Rust Debug for the pending HostReply pair. Logical reply length follows live requests and backing capacity follows their high-water mark.
+K converts the DevReading record to and from the monitor header. The header holds start time, clock mode, destruction, settlement, packed network, battery bits and flags, then two armed/deadline pairs. Network uses bits 0–2 for connection, 3–4 for optional reachability, 5 for data saving and 6 for expense. Request tables are a count and sorted pairs. Wake loans are head, tail and FIFO pairs. K numbers live replies densely from one. Taking a reply removes its ID and retargets the last handle to the vacated slot. The adapter materializes event values, moves the corresponding opaque reply with swap_remove and lends the projected fields to dev_finish for the pending HostReply pair. Logical reply length follows live requests and backing capacity follows their high-water mark.
 
 The driver joins the files in `order` after removing import lines and expanding tabs. This works for native and wasm32. No Rust sources generate package code or declarations. The schema operation returns a byte length or −1. Reducer input tags 1, 2 and 3 mean call, stimulus and stream tick. Other tags have no effect. Inputs include the compact, sorted JSON of each checkpoint component and payload. The result contains the replacement session and ordered effects. The original durable value is retained. Discard the output on 4294967295 (grow and retry) or 4294967294 (malformed input). A trap discards the unpublished step and leaves its charge unknown. Only the owner may construct or mutate a session header.
 
@@ -66,7 +66,7 @@ The adapter supplies storage, translates the public Rust types, uses serde to cr
 | `DeviceNativeHost::new` | Injected edge and empty queue loans |
 | `DeviceNativeHost::advance_clock` | dev_event op 0 and edge poll |
 | `DeviceNativeHost::observe_network` | dev_tick op 1 via edge |
-| `DeviceNativeHost::emitted_network_changes` | dev_event count and typed host event list |
+| `DeviceNativeHost::emitted_network_changes` | dev_append writes DevEvent pages and a borrowed JSON projection |
 | `DeviceNativeHost::is_destroyed` | Edge query, dev_tick op 9 |
 | `DeviceNativeHost::awaiting_count` | dev_queue op 0 on awaiting |
 | `DeviceNativeHost::take_reply` | dev_publish take |
@@ -81,7 +81,7 @@ The adapter supplies storage, translates the public Rust types, uses serde to cr
 
 ## Native protocol
 
-The dev_request frame keeps the action and request id while the edge or Door runs. dev_batch copies a complete pending batch before clearing it. A short loan leaves the live batch intact. A request woken during delivery goes into the next batch. K quotes raw OS and architecture strings with base_quote. The normalized battery level is compared by bits including signed zero, infinities, NaN payloads and subnormal inputs.
+The dev_request frame keeps the action and request id while the edge or Door runs. dev_shift removes a complete pair at each step. dev_batch copies a complete pending batch before clearing it. A short loan leaves the live batch intact. A request woken during delivery goes into the next batch. K quotes raw OS and architecture strings with base_quote. The normalized battery level is compared by bits including signed zero, infinities, NaN payloads and subnormal inputs.
 
 Rust still implements generic serde for ConnectionKind, NetworkSnapshot, BatterySnapshot, StaticDeviceInfo. These public trait implementations can receive arbitrary downstream serializers and visitors. The affected source rows remain partial.
 

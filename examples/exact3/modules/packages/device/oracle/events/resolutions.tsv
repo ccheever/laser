@@ -1,0 +1,11 @@
+file	line	was	became	resolution
+events.lsrk	15	2	1	compare.rs one clock word must give ContractViolation
+events.lsrk	22	>	>=	compare.rs exact capacity must publish the event
+events.lsrk	24	0	1	mutation-survivors.tsv
+events.lsrk	31	>=	>	compare.rs zero and one word queue guards
+events.lsrk	31	1	2	compare.rs zero and one word queue guards
+events.lsrk	31	1	0	compare.rs zero and one word queue guards
+events.lsrk	33	0	1	mutation-survivors.tsv
+events.lsrk	33	0	1	mutation-survivors.tsv
+events.lsrk	34	0	1	mutation-survivors.tsv
+events.lsrk	35	0	1	mutation-survivors.tsv

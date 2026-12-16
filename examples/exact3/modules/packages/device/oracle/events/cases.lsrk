@@ -1,0 +1,31 @@
+pub fn test_append_rows() -> bool:
+	var r=DevReading(level: 0, deadline: 0, charging: 0, low: 0, connection: 2, reachable: 1, save: 1, expensive: 1)
+	var c: FixedArray[u64,2]=fixed_new()
+	var a: FixedArray[DevEvent,128]=fixed_new()
+	var short: FixedArray[DevEvent,127]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	if dev_append(edit clock: c.as_mut_slice(), edit rows: short.as_mut_slice(), page: 0, reading: r, edit dst: dst.as_mut_slice())!=4294967296: return false
+	if dev_append(edit clock: c.as_mut_slice(), edit rows: a.as_mut_slice(), page: 0, reading: r, edit dst: tiny.as_mut_slice())!=4294967295: return false
+	if c[1]!=0 or a[0].connection!=0: return false
+	c[1]=127
+	let e=b"{\"connection\":\"wifi\",\"isInternetReachable\":false,\"saveData\":true}"
+	if dev_append(edit clock: c.as_mut_slice(), edit rows: a.as_mut_slice(), page: 0, reading: r, edit dst: dst.as_mut_slice())!=as_u64(e.len): return false
+	if not dst.as_slice().eq_at(0,e) or c[1]!=128 or a[127].connection!=2 or a[127].reachable!=1 or a[127].save!=1: return false
+	if dev_append(edit clock: c.as_mut_slice(), edit rows: a.as_mut_slice(), page: 0, reading: r, edit dst: dst.as_mut_slice())!=4294967297: return false
+	r.save=0
+	let f=b"{\"connection\":\"wifi\",\"isInternetReachable\":false,\"saveData\":false}"
+	if dev_append(edit clock: c.as_mut_slice(), edit rows: a.as_mut_slice(), page: 1, reading: r, edit dst: dst.as_mut_slice())!=as_u64(f.len): return false
+	return c[1]==129 and a[0].save==0 and a[0].connection==2 and dst.as_slice().eq_at(0,f)
+
+pub fn test_shift_ids() -> bool:
+	var a: FixedArray[u64,5]=fixed_new()
+	a[0]=2
+	a[1]=0
+	a[2]=1
+	a[3]=18446744073709551615
+	a[4]=1
+	if dev_shift(edit ids: a.as_mut_slice(), clear: false)!=0 or a[0]!=1: return false
+	if dev_shift(edit ids: a.as_mut_slice(), clear: false)!=18446744073709551615 or a[0]!=0: return false
+	a[0]=1
+	return dev_shift(edit ids: a.as_mut_slice(), clear: true)==0 and a[0]==0

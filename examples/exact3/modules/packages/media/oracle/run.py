@@ -182,7 +182,7 @@ overlay(rust,tree)
 # expectations independent of the adapter under test. In particular, a
 # reducer or schema call cannot stand in for a native operation.
 native_entries={
-    'device': 'dev_batch dev_command dev_device_info_json dev_event dev_network_state_json dev_queue dev_request dev_script dev_wakes',
+    'device': 'dev_batch dev_command dev_device_info_json dev_event dev_finish dev_network_state_json dev_shift dev_append dev_request dev_script dev_wakes',
     'media': 'med_admission med_bridge med_file med_filename med_host med_edge_error med_recording_json med_request med_scenario med_text',
     'photos': 'ph_publish ph_settle ph_call ph_cleanup ph_default ph_forward ph_message ph_mime ph_next ph_operation ph_queue ph_result ph_stage ph_wakes',
     'sign-in': 'si_assertion si_door si_host si_label si_next si_revocations si_scenario si_unbound',
@@ -191,7 +191,7 @@ native_entries={
 # Baseline inventory includes reducer, schema and native calls. Missing
 # calls fail even if a modified adapter never reaches the selected binding.
 package_entries={
-    'device': 'dev_batch dev_battery dev_command dev_device_info_json dev_event dev_initial dev_logical_cpus dev_tick dev_network_state_json dev_queue dev_request dev_schema dev_script dev_step dev_wakes',
+    'device': 'dev_batch dev_battery dev_command dev_device_info_json dev_event dev_finish dev_initial dev_logical_cpus dev_tick dev_network_state_json dev_shift dev_append dev_request dev_schema dev_script dev_step dev_wakes',
     'media': 'med_admission med_bridge med_capture med_take med_file med_filename med_host med_initial med_edge_error med_metadata med_profile_step med_offer med_recording_json med_request med_scenario med_schema med_text',
     'photos': 'ph_publish ph_settle ph_call ph_cleanup ph_default ph_forward ph_initial ph_load ph_message ph_mime ph_next ph_operation ph_queue ph_result ph_schema ph_stage ph_step ph_validate_android_media_uri ph_wakes',
     'sign-in': 'si_assertion si_grant_part si_login si_door si_host si_initial si_label si_next si_revocations si_scenario si_schema si_step si_unbound si_verify_assertion_nonce',

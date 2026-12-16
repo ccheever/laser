@@ -1,0 +1,49 @@
+from "../../media/units/debug.lsrk" import pkg_debug
+
+pub record DevPair:
+	info: u64
+	net: u64
+	cpus: u64
+	wait_info: u32
+	wait_net: u32
+	reachable: u32
+	save: u32
+
+fn dev_waiter(id: u64, at: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=dev_put(edit dst:, at:, v: b"Pending { request_id: ")
+	n=dev_num(edit dst:, at: n, x: id)
+	return dev_put(edit dst:, at: n, v: b" }")
+
+// The caller lends architecture then OS, in UTF-8 pieces. A pending
+// info reply has two empty fields. A successful pair has no message.
+@export_abi
+pub fn dev_finish(pair: DevPair, os, first, last: bool, part, connection: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pair.wait_info==0 and pair.wait_net==0: return 0
+	var n: u32=0
+	if not os and first:
+		n=dev_command(op: 4, detail: b"(", edit dst:)
+		if pair.wait_info==1: n=dev_waiter(id: pair.info, at: n, edit dst:)
+		else: n=dev_put(edit dst:, at: n, v: b"Done(Object {\"arch\": String(\"")
+	if pair.wait_info==0:
+		if os and first:
+			n=dev_put(edit dst:, at: 0, v: b"\"), \"logicalCpus\": Number(")
+			n=dev_num(edit dst:, at: n, x: pair.cpus)
+			n=dev_put(edit dst:, at: n, v: b"), \"os\": String(\"")
+		n=pkg_debug(s: part, edit dst:, at: n)
+		if n>dst.len: return n
+		if os and last: n=dev_put(edit dst:, at: n, v: b"\")})")
+	if not os or not last: return n
+	n=dev_put(edit dst:, at: n, v: b", ")
+	if pair.wait_net==1: n=dev_waiter(id: pair.net, at: n, edit dst:)
+	else:
+		n=dev_put(edit dst:, at: n, v: b"Done(Object {\"connection\": String(\"")
+		n=dev_put(edit dst:, at: n, v: connection)
+		n=dev_put(edit dst:, at: n, v: b"\"), \"isInternetReachable\": ")
+		if pair.reachable==0: n=dev_put(edit dst:, at: n, v: b"Null")
+		else if pair.reachable==1: n=dev_put(edit dst:, at: n, v: b"Bool(false)")
+		else: n=dev_put(edit dst:, at: n, v: b"Bool(true)")
+		if pair.save==0: n=dev_put(edit dst:, at: n, v: b", \"saveData\": Bool(false)})")
+		else: n=dev_put(edit dst:, at: n, v: b", \"saveData\": Bool(true)})")
+	return dev_put(edit dst:, at: n, v: b")")

@@ -48,14 +48,17 @@
     },
     "mutation_manifests": {
       "device": "597f2891dfdf6ba61ed15f0c66cc2077de9773be954b3b7e4d05163771fedfa1",
-      "device/units/readings.lsrk": "0dc60c18c668d61c23b521a09c06dd65216af03dcbb05d23ea096955957d40e8"
+      "device/units/readings.lsrk": "0dc60c18c668d61c23b521a09c06dd65216af03dcbb05d23ea096955957d40e8",
+      "device/units/events.lsrk": "887312dff9b4a0b91e61af1a31f34dd87fcd8cdbddec68d93bd39d51c9c6cb2d",
+      "media/units/debug.lsrk": "1e743a72e8e81f4ca1a4f5b922c00d6c4525086c3ae071f4cae22b24a3b809a0",
+      "device/units/pair.lsrk": "ad6b39410273418385911ca1875109fd13d943ea030f9c92dfe25e432b77a5ce"
     },
-    "definitions": 131,
-    "source_sha256": "4d8489a88423724b6337361281a95ac687fa6daaa9595750a9fed63810a6a927",
+    "definitions": 141,
+    "source_sha256": "7817cb8e8d2060ec7899a09d497fe1d49668ae431196ab59097324f7de61a6df",
     "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 766,
-    "residual": 491
+    "approved": 818,
+    "residual": 510
   },
   "rung2": {
     "commands": [
@@ -71,6 +74,8 @@
     ],
     "generated": {
       "additional": {
+        "events": 1000000,
+        "pair": 1000000,
         "readings": 1000000
       },
       "entries": {
@@ -110,15 +115,15 @@
       "text_bytes": 131080
     },
     "vectors_sha256": "0ffaa83995a33ede092ec3f48a7e7ad4319d0db42d0640496333ef4941abed85",
-    "unit_tests_sha256": "8f346968911787b27c84278f5bf9dd786047aba01f6a396da4d0259d4ac8bc2c",
-    "unit_tests": 2,
-    "private_tests": 23,
+    "unit_tests_sha256": "ba5a5dc9b6d6d86ac37c4d8434b53e0ffd449b09647054c615e494773e92ddc8",
+    "unit_tests": 7,
+    "private_tests": 28,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 75,
+    "passed": 80,
     "refused": {
       "@exact/device": 1,
       ">=dev_bound_ms": 1,
@@ -168,8 +173,8 @@
       "if op==7:": 1,
       "op==7: r.deadline": 1
     },
-    "wasm_passed": 75,
-    "mutation_sha256": "ebdc3a031d01ef564c10531cfb78f25fe09732adc6816c64e2caabd4daaa593d"
+    "wasm_passed": 80,
+    "mutation_sha256": "8ce0998a8ea0891fab2acf02a588c5780ec22a1b44316f001bbba20b8f2445bc"
   },
   "rung3": {
     "commands": [
@@ -178,18 +183,20 @@
       "EXACT_TEST_SKIP_K=1 cargo test --offline --locked -p exact-pkg-device --lib -- --test-threads=1",
       "EXACT_TRACE_K=$WORK/package.calls cargo test --offline --locked -p exact-pkg-device",
       "cargo test --offline --locked -p exact-pkg-device --lib --no-run --message-format=json",
+      "EXACT_TEST_WRONG_K=dev_append $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_batch $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_battery $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_command $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_device_info_json $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_event $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_finish $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_initial $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_logical_cpus $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_network_state_json $CARGO_LIB_TEST --test-threads=1",
-      "EXACT_TEST_WRONG_K=dev_queue $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_request $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_schema $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_script $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=dev_shift $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_step $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_tick $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TEST_WRONG_K=dev_wakes $CARGO_LIB_TEST --test-threads=1",
@@ -204,14 +211,16 @@
     },
     "additional_controls": [],
     "required_native_entries": [
+      "dev_append",
       "dev_batch",
       "dev_command",
       "dev_device_info_json",
       "dev_event",
+      "dev_finish",
       "dev_network_state_json",
-      "dev_queue",
       "dev_request",
       "dev_script",
+      "dev_shift",
       "dev_wakes"
     ],
     "native_control_calls": [
@@ -223,9 +232,16 @@
     "skip_k_refused": true,
     "matched_package_tests": 11,
     "wrong_answer_controls": {
-      "entries": 15,
-      "refused": 15,
+      "entries": 17,
+      "refused": 17,
       "failed_tests": {
+        "dev_append": [
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions",
+          "tests::network_changes_cost_law_holds_at_two_sizes_eight_times_apart",
+          "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
+          "tests::seeded_transport_based_settle_takes_a_vpn_offline",
+          "tests::seeded_uncoalesced_network_edge_breaks_the_cost_law"
+        ],
         "dev_batch": [
           "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
           "tests::seeded_transport_based_settle_takes_a_vpn_offline"
@@ -251,6 +267,9 @@
           "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
           "tests::seeded_transport_based_settle_takes_a_vpn_offline"
         ],
+        "dev_finish": [
+          "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions"
+        ],
         "dev_initial": [
           "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions"
         ],
@@ -260,16 +279,10 @@
         ],
         "dev_network_state_json": [
           "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions",
-          "tests::network_changes_cost_law_holds_at_two_sizes_eight_times_apart",
           "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
           "tests::queued_network_read_runs_when_the_holder_releases_and_leaks_no_lease",
           "tests::seeded_clock_clamped_to_the_bound_answers_before_the_first_callback",
           "tests::seeded_queued_read_answered_at_admission_waits_for_its_lease",
-          "tests::seeded_transport_based_settle_takes_a_vpn_offline",
-          "tests::seeded_uncoalesced_network_edge_breaks_the_cost_law"
-        ],
-        "dev_queue": [
-          "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
           "tests::seeded_transport_based_settle_takes_a_vpn_offline"
         ],
         "dev_request": [
@@ -293,6 +306,10 @@
         ],
         "dev_script": [
           "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions"
+        ],
+        "dev_shift": [
+          "tests::network_reads_wait_for_the_first_callback_and_keep_a_vpn_online",
+          "tests::seeded_transport_based_settle_takes_a_vpn_offline"
         ],
         "dev_step": [
           "tests::native_device_host_matches_l1_door_trace_parity_and_isolates_two_sessions"
@@ -318,18 +335,20 @@
       "passed": 11,
       "ignored": 0,
       "k_entries": {
+        "dev_append": 97,
         "dev_batch": 8,
         "dev_battery": 1,
         "dev_command": 18,
         "dev_device_info_json": 2,
-        "dev_event": 2379,
+        "dev_event": 2288,
+        "dev_finish": 2,
         "dev_initial": 1,
         "dev_logical_cpus": 3,
-        "dev_network_state_json": 105,
-        "dev_queue": 12,
+        "dev_network_state_json": 14,
         "dev_request": 82,
         "dev_schema": 16,
         "dev_script": 5,
+        "dev_shift": 8,
         "dev_step": 2,
         "dev_tick": 2291,
         "dev_wakes": 20
@@ -340,16 +359,18 @@
       "passed": 41,
       "ignored": 23,
       "k_entries": {
+        "dev_append": 8,
         "dev_command": 5,
         "dev_device_info_json": 3,
-        "dev_event": 12,
+        "dev_event": 8,
+        "dev_finish": 4,
         "dev_initial": 4,
         "dev_logical_cpus": 3,
-        "dev_network_state_json": 8,
-        "dev_queue": 2,
+        "dev_network_state_json": 4,
         "dev_request": 28,
         "dev_schema": 72,
         "dev_script": 10,
+        "dev_shift": 2,
         "dev_step": 6,
         "dev_tick": 18,
         "dev_wakes": 5
@@ -358,18 +379,20 @@
     "unreplayed": [],
     "base_entries": [],
     "direct_calls": [
+      "dev_append",
       "dev_batch",
       "dev_battery",
       "dev_command",
       "dev_device_info_json",
       "dev_event",
+      "dev_finish",
       "dev_initial",
       "dev_logical_cpus",
       "dev_network_state_json",
-      "dev_queue",
       "dev_request",
       "dev_schema",
       "dev_script",
+      "dev_shift",
       "dev_step",
       "dev_tick",
       "dev_wakes"
