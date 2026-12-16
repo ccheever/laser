@@ -26,11 +26,20 @@ with (here/"mutations.tsv").open() as inp:
     rows = list(csv.reader(inp, delimiter="\t"))
 assert rows and len(set(row[0] for row in rows)) == len(rows)
 
+extra=(here/"boundaries/replay.lsrk").read_text()
+extended={"invalidIndex"}
+stage["extended"]=sorted(extended)
+full=work/"extended_control.lsrk"
+full.write_text(body+fixture+extra)
+result=json.loads(c.run(c.laser,"test",full,"--json"))
+assert result["ok"] and result["arms"]==c.arms and result["passed"]>control["passed"]
+stage["extended_tests"]=result["passed"]
+
 def check(row):
     name, src, dest = row
     assert body.count(src)==1 and src!=dest, name
     path = work/(name+".lsrk")
-    path.write_text(body.replace(src, dest)+fixture)
+    path.write_text(body.replace(src, dest)+fixture+(extra if name in extended else ""))
     # Optional incremental runs may resume exact completed negatives.
     # Require the same compiler, sources, replay, path and complete report.
     fingerprint = hashlib.sha256(path.read_bytes()+compiler).hexdigest()

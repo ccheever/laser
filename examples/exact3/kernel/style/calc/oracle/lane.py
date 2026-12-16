@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path("oracle").resolve()))
 mode = sys.argv[1:]
 sys.argv = sys.argv[:1]
 import check as c
-import bypass
+import bypass, writers
 
 calc = runpy.run_path(str(here/"run.py"))
 work = c.work
@@ -163,8 +163,8 @@ def main():
     report["compiler_pin"]=run("git","rev-parse","--verify",os.environ["K_PIN"]+"^{commit}").strip()
     report["rustc"]=run("rustc","--version").strip()
     assert report["rust_pin"] and report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
-    if not mode:
-        global faults
+    global faults
+    if not mode and os.getenv("KS_RESUME_FAULTS")!="1":
         faults=subprocess.Popen([sys.executable,"-B",here/"faults.py"])
     env=bindings()
     if mode==["build"]:
@@ -187,6 +187,8 @@ def main():
     skips()
     c.stage=report["rung2"]
     runpy.run_path(str(here/"generated.py"))["generated"](c.cargo,stock,c.stage,env)
+    if faults is None:
+        faults=subprocess.Popen([sys.executable,"-B",here/"faults.py"])
     assert faults.wait()==0, "negative controls failed"
     result=json.loads((work/"calc-faults/results.json").read_text())
     c.stage["commands"].extend(result.pop("commands"))
@@ -196,6 +198,14 @@ def main():
     c.stage["refused"]=result["refused"]
     assert all(result["mismatches"].values()),[n for n,count in result["mismatches"].items() if not count]
     print(len(result["refused"]),"seeded changes refused",flush=True)
+    controls=here/"boundaries"
+    fixture=(controls/"replay.lsrk").read_text()
+    c.stage["boundaries"]=writers.mutation_pass(
+        controls,calc["code"](),fixture,run,las,c.arms,work)
+    path=work/"group_control.lsrk"
+    c.stage=report["wasm32"]
+    c.stage["boundaries"]=json.loads(run("node","oracle/wasm.mjs",wasm(path)))
+    assert len(c.stage["boundaries"])==report["rung2"]["boundaries"]["tests"]
 
 
 faults=None

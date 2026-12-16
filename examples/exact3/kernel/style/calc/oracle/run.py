@@ -33,11 +33,11 @@ if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()
     import check as c, writers, json
     c.work.mkdir(parents=True,exist_ok=True)
-    result=writers.mutation_pass(here,code(),tests(),c.run,c.laser,c.arms,c.work)
+    result=writers.mutation_pass(here,code(),tests()+(here/"boundaries/replay.lsrk").read_text(),c.run,c.laser,c.arms,c.work)
     result['commands']=c.stage['commands']
     (here.parent/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result['tests'],len(result['refused']))
 elif __name__=='__main__':
     path=Path(os.environ['KMUTATE_ROOT'])/'calc_replay.lsrk'
-    path.write_text(code()+'\n'+tests())
+    path.write_text(code()+'\n'+tests()+(here/'boundaries/replay.lsrk').read_text())
     os.execv(os.environ['LASER'],[os.environ['LASER'],'test',str(path),'--json'])
