@@ -631,3 +631,67 @@ render cases reached K, three through Tree alone. The projected
 workspace still warns about unused dependencies and Scopes::since.
 The K-only build and these tests establish the operations listed
 in coverage.csv. Neither partial source is promoted.
+
+## Audit follow-up on 3214567e
+
+The [review response](AUDIT-RESPONSE.md) covers F1 and G1 through
+G3. The first new long advance case exposed a replay budget issue.
+An admitted step can leave the clock unchanged and produce neither
+a tick nor an after-hook event. Allowing one more cursor transition
+lets replay reach Done while preserving the original event checks.
+After that correction M16 still failed two groups and the clean
+cursor passed all fifteen. The named test also runs on wasm32.
+
+For the retained mutation results I reconstructed each unmutated
+test program from the revision committing its sample. I checked
+the implementation digest and every sample row against the current
+pin and sample tables. The reconstruction used the prelude in that
+revision's mutate.sh, then the assembly stages in mutant.sh through
+test.lsrk and the local sibling copies. The three owner fixtures
+carry all their inputs in the programs. Their separate vector input
+is empty. Reassembling the new advance run in the same way yielded
+the exact 58,315 bytes of the direct control. See the [input
+hashes](oracle/mutation-inputs.tsv). The retained rows describe
+historical inputs. Only the advance sweep ran again.
+
+### Negative controls
+
+In an auxiliary run with the direct decision assertions removed,
+four zero defaults still passed. The small scene had no findings,
+resetting an interrupted overlay was unnecessary on ordinary calls,
+and both default tree requests meant Done. The probe now changes
+only registered native calls and confines direct assertions to the
+baseline. I forced an overflow refusal in the audit cursor, reset
+on every recovery and an invalid operation in each Tree request.
+The second control for every entry changes its result after the
+native operation, retaining owner or cursor edits. A separate
+process for each fault must observe a behavioral failure. The
+normal test suites have the fault switches disabled.
+
+I rebuilt the exact review pixel seed through the adapter path
+before automating it. The old check reached the expected error
+`RuntimeError: ('gc_views_pixels', 0, ...)`. The built-in fault
+now requires a successful instrumented probe at mask zero followed
+by `accepted skip gc_views_pixels`. No incidental failure counts.
+See [discard.py](oracle/adapter/discard.py).
+
+### Boundaries
+
+The stock Cargo workspace explicitly enables overflow checks in
+release and uses checked development arithmetic. The copy-audit
+occupancy refusal follows those settings, including the short
+circuit when no occupancy is required. Neither profile uses
+wrapping occupancy multiplication. The ordinal increment wraps
+explicitly in both. The wasm Lens comparison varies debug assertions
+while keeping overflow checks enabled. Rust supplies the target
+panic payload for a reason selected in K.
+
+The 64 KiB anchor and save loans avoid aggregate u32 narrowing.
+The newer layer owner has a separate bound. Its generated r#instance
+binding rejects a single input or output over i32::MAX bytes and
+the shared pool addresses at most u32::MAX bytes in total. I found
+this in the generated binding and provider source. No physical
+multi-GiB test was run. The [provider request](NOTES.md) describes
+why separate chunk identities would violate owner order. The
+slot and detached-scope probes still fail at line 4 and at LSR0106
+on line 16 respectively. Both source rows remain partial.

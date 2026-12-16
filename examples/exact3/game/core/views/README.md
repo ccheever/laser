@@ -125,9 +125,9 @@ a candidate vectors file in scratch. Review any changes before copying
 data into the checkout. The default check compares the recording with
 oracle/vectors and never rewrites it.
 
-The harness outside oracle/adapter has 6,024 physical lines in
+The harness outside oracle/adapter has 6,038 physical lines in
 oracle/ (2,615 driver and recorder lines, 1,876 K test lines and
-1,533 data lines). The adapter directory adds 1,606 lines including
+1,547 data lines). The adapter directory adds 1,606 lines including
 the probes and site contract. The top-level check.sh adds 42 lines.
 These counts use wc -l on tracked files. All are excluded from port
 coverage.
@@ -364,8 +364,11 @@ For mutation checks, set TMPDIR to an empty scratch directory and run
 `source oracle/around_mutate.sh` for the advance implementation or
 `source oracle/mutate.sh view.lsrk` for the optional broader sample.
 [Per-file pins](oracle/mutation-pins.tsv) distinguish retained samples
-from new sweeps. [The advance input receipt](oracle/mutation-inputs.tsv)
-hashes the complete generated test program and its raw vector rows.
-The combined SHA-256 covers the ASCII compiler pin without a newline,
-then the joined program, then the vector bytes. The regular check also refuses named faults on all four execution
+from new sweeps. [The input table](oracle/mutation-inputs.tsv)
+identifies the commit of each recorded sample. For an older sweep
+the inputs were reconstructed at that commit. The combined SHA-256
+covers the ASCII compiler pin without a newline, the joined test
+program, the raw vector bytes and the imported siblings in that
+order. Each sibling contributes its filename, a zero byte and the
+binary SHA-256 digest of its contents, sorted by filename. The regular check also refuses named faults on all four execution
 paths. See [research.md](research.md) for counts and remaining limits.
