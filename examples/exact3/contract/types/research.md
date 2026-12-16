@@ -1548,3 +1548,55 @@ Allocation traffic reached 687,559 and 208,121 bytes per check.
 The equivalent observations come from shipping Rust on both
 workloads. The measured K arms include Rust projections, so the
 measurements cannot isolate code generation costs.
+
+### Separate profile and buffer trial
+
+The [allocation profile](oracle/driver-allocations.txt) instruments
+named functions in a copy of the mixed checker. An inner scope
+charges its own allocations and restores the previous category
+on return. Totals matched all six uninstrumented counts and byte
+sums. Uninstrumented callees charge their nearest annotated caller.
+This measures allocation requests on one thread. It cannot identify
+peak resident storage, all copies, or time in a particular function.
+
+The call and component query helpers request a 64-word workspace
+and a 256-byte response on every call. They account for 269,312
+bytes of the checker and 58,880 of publication. The [trial](oracle/stack_trial.py)
+uses fixed arrays for the initial loans, copies only the used
+response prefix into the result, and doubles capacity on refusal.
+The retry copies the previous scratch state to preserve exactly
+what the heap version exposes to the next invocation. The arrays
+add 512 bytes of local storage per active initial request. The
+profile does not measure compiler stack layout or maximum depth.
+
+The [interleaved rerun](oracle/driver-stack-trial.txt) links both
+adapters over the same joined K archive. It checks the complete
+component comparison, two accepted and 16 refused refinement
+programs, and every ordered publication answer. Each row uses
+21 paired triples and 10,000 bootstrap resamples of the paired
+median. Intervals are 95%.
+
+| Workload | Current requests / bytes | Trial requests / bytes | Trial vs current | Trial vs Rust |
+|---|---:|---:|---:|---:|
+| 32 states, 16 actions | 7,662 / 687,559 | 6,664 / 423,465 | −4.94% [−11.81, +4.75] | +319.62% [+291.82, +388.97] |
+| 13 published expressions | 2,552 / 208,121 | 2,344 / 149,509 | −2.95% [−11.48, −1.19] | +205.49% [+198.85, +212.01] |
+
+Requested bytes fell 38.41% and 28.16%. Publication sped up
+relative to the current adapter. The checker comparison is
+inconclusive. Both remain substantially slower than shipping
+Rust. The trial is confined to the measurement harness. Adopting
+the optimization would also require the full group and joined
+gates on the alternative plus evidence about stack depth.
+
+#### Proposed language experiment on bounded response loans
+
+A caller should be able to lend a short fixed array for a
+non-escaping response and retry with a larger exclusive loan,
+without losing the used length or changing a refusal to a trap.
+Test the existing K slice API first. Compare the cost of copying
+the used prefix with a consumer that reads in place. Require the
+same output and refusal position across exact capacity, one byte
+short and repeated growth, including an empty successful reply.
+Check stack consumption over deeply nested calls before extending
+the size supported by local arrays. The results above isolate
+adapter storage only and cannot justify a language change alone.

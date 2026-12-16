@@ -400,6 +400,18 @@ operators, literals, templates, source arguments, members, name
 lookup and incompatible branches. A source lease cannot be shared
 across file generations.
 
+### Separate allocation experiment
+
+After `./check.sh bench-joined producer`, use the scratch directory
+printed on its first line as `work`. From this directory run
+`python3 oracle/profile_allocations.py "$work"` to split the
+single-threaded allocation totals by active adapter. Add `--trial`
+to compare shipping Rust, the original joined library and a
+scratch copy with stack buffers for call and component replies.
+The profile checks the original six archives against Cargo. Keep
+the source and target directories from the same build. The trial
+changes only the temporary copy and leaves the normal gate alone.
+
 ## Running the experiment
 
 Source lane-env.sh in the lane. A clean checkout can use the shared
@@ -463,6 +475,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust adapter including 37 lines for constant extraction | 1863 |
 | Rust benchmarks and allocator meter | 907 |
 | Rust producer and live checker fixtures | 915 |
-| Python runners | 2123 |
+| Python runners | 2370 |
 | K replay helpers and private state tests | 1046 |
 | Shell entry and Node Wasm runners | 23 + 158 |

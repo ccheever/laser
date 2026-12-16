@@ -2071,3 +2071,17 @@ separate allocation passes.
 The duplicate Rust arms changed by −0.30% [−2.73, +29.18] and
 −0.36% [−0.74, +0.56]. Even with this machine's contention the
 paired results rule out parity. Keep shipping Rust.
+
+### Allocation experiment
+
+The [profile](oracle/driver-allocations.txt) reproduced the measured
+heap totals. Early profiler builds reported `error[E0463]: can't
+find crate for contract_syntax`, `exact_plan` and `exact_route`.
+The tool now asks offline Cargo for the dependency paths and
+checks the six archives against the ones used by the benchmark.
+The [stack trial](oracle/driver-stack-trial.txt) reduced requested
+bytes by 38.41% for checking and 28.16% for publication. Compared
+with the existing adapter the timing changes were −4.94% [−11.81,
++4.75] and −2.95% [−11.48, −1.19]. Both still regress against
+Rust. Keep the alternative in the experiment only. The 512 bytes
+of initial local buffers per request need a stack-depth study.
