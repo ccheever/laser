@@ -38,7 +38,7 @@ def run(args, log, *, expected_failure=False, window=False, probe=False, **kwarg
     return p.stdout
 
 def generate():
-    expr = Path("oracle/vectors").read_text().splitlines()
+    expr = (Path("oracle/vectors").read_text()+Path("oracle/limits").read_text()).splitlines()
     pieces = [p.read_text() for p in sorted(Path("oracle").glob("*replay.lsrk"))]
     lines = "\n".join(pieces).splitlines()
     rows = sorted(lines,key=lambda line:not line.startswith("from "))
@@ -110,9 +110,12 @@ def main():
     run(["rustc","--edition=2024","-O",*spec.flags,work/"reference.rs","-o",work/"reference"],"rustc.log")
     observed=run([work/"reference"],"observed")
     saved=Path("oracle/vectors")
+    edges=spec.limits(work,run,"stock")
     if mode in ("record","harvest"):
         assert mac, "The resume seed requires an Apple host"
         saved.write_text(observed)
+        Path("oracle/limits").write_text(edges)
+    assert edges==Path("oracle/limits").read_text()
     expected=saved.read_text()
     if not mac:
         expected=spec.host_filter(expected)
@@ -128,10 +131,10 @@ def main():
     print("Startup diagnostics",generated,flush=True)
     entries=audit(work,root,run,observed)
     print("Verified binding results and refused correct-answer bypass:",len(entries),flush=True)
-    if mode=="audit":return
     n=generate()
     tests=test()
     print("pacing",n,tests,flush=True)
+    if mode=="audit":return
     wasm=work/"cases.wasm"
     built=run([laser,"build",work/"cases.lsrk","--target=wasm32","--release","--lean","-o",wasm],"cases-wasm.log")
     good,sites=map(int,re.search(r"LEAN (\d+)/(\d+)",built).groups())
