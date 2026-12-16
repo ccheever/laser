@@ -32,9 +32,14 @@ ASTs or a typed partial graph. For PureAssertScope the shared query
 and memo operations suffice. Execution still requires a K plan and
 evaluator supporting nested requests and typed results.
 
-The route consumer uses the same shared scope and memo via vnext.
+Both route entries in SEAMS.tsv are adopted. There is no missing
+owner or slug operation. The route consumer uses the same shared
+scope and memo via vnext.
 Its missing provider is an executable plan for the selected attributes
-with the checked types, VM traps and final route table checks. The
+with the checked types, VM traps and final route table checks.
+Please expose a plan lease from checked route attributes, an evaluator
+returning typed list values or trap details, and a table checker that
+accepts those K slug leases and returns the first public diagnostic. The
 published diagnostics suffice for all three consumers.
 
 The exported functions here are
@@ -198,6 +203,11 @@ The Rust `PureAssertScope` bridge also uses the shared payload rows for
 the values addressed by the K derive index.
 
 ## Evaluated page lists
+
+The owner table is the K store passed to `cli_pages_step`. The
+`cli_page_claim` chain checks the complete folded URL and returns
+the original owner's row in word 3 on collision. The adapter borrows
+that row's spelling for `cli_pages_diagnostic`. It keeps no owner map.
 
 The route evaluator converts each VM result to the common K value
 encoding. `cli_page_list` distinguishes malformed values, non-lists

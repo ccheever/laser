@@ -47,6 +47,12 @@ def run(level,name,args,cwd=work,mutant=False,env=None):
         skipped=name[len('skip_'):]
         ok=p.returncode!=0 and 'early return '+skipped+'\n' in s and 'panicked at' in s
         entry['refused']=ok
+    if name.startswith('change_route_'):
+        field=name.removeprefix('change_route_')
+        expected={'owner':'err.message.contains("first")','slug':'static route before literal'}[field]
+        ok=(p.returncode!=0 and 'changed route '+field in s and expected in s
+            and 'test result: FAILED.' in s and 'running 1 test' in s and 'index out of bounds' not in s)
+        entry['refused']=ok
     if name.startswith('change_query_'):
         field=name.removeprefix('change_query_')
         expected={'file':'parts.contract','providers':'expected App in providedBy'}[field]

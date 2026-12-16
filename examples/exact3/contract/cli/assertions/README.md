@@ -27,7 +27,7 @@ behind the target interface.
 
 | Area | Owned by K | Still owned by Rust |
 |---|---|---|
-| Route pages | `cl_compile_route_pages_plan` selects the first pure pages attribute per row, skipping rows whose first pages attribute is external. `cli_pages_step` drives lowering and evaluation requests, row and enum lookup, list charges, URL reservations, item leases, final table verification request and publication. K stores VM results, indexes string spans with `cli_page_list` and uses the shared memo and diagnostic batch. `cli_pages_diagnostic` writes pass, ID and message. | Checked file, external-call tags, repeated selection during lowering and plan publication, evaluator and trap detail, route table implementation, spans and materialization of the Rust map |
+| Route pages | `cl_compile_route_pages_plan` selects the first pure pages attribute per row, skipping rows whose first pages attribute is external. `cli_pages_step` drives lowering and evaluation requests, row and enum lookup, list charges, URL reservations, item leases, final table verification request and publication. K reserves folded keys in `cli_page_claim`, stores VM results, indexes strings with `cli_page_list` and resolves the output row with `cli_page_lease`. `cli_pages_diagnostic` writes pass, ID and message. | Checked file, external-call tags, repeated selection during lowering and plan publication, evaluator and trap detail, route table implementation, spans and materialization of the Rust map |
 | Constant assertions | `cli_assert_step` controls operand order, budget failures and diagnostics. `cli_constant` runs the shared scope and memo, `cli_payload_put` stores its values and `cli_report` publishes each diagnostic. K compares and formats typed prefix values, including NaNs. | Plan, evaluator, ABI conversion, host restrictions, trap details and conversion to public errors |
 | Scenarios | `cli_turn_step`, `cli_turn_binding` and `cli_turn_error` handle budgets, preconditions, arguments, action and expectation order, binding names and step errors. `cli_machine` drives the shared scenario and dispatches six VM operations. K also classifies effects, ranks lifted names, checks refinements, owns committed and staged slot bytes, compacts candidate snapshots, schedules derives, stores their values, commits or rolls back and renders changes. | AST walks, substitution, checking and lowering, VM steps and execution, argument conversion, conformance checks and error spans |
 | Previews | Event validation, option ordering and replacement, JSON quoting and number output, component selection and document writing | Syntax walk, fallback expression Debug, serde_json::Value conversion of result |
@@ -67,7 +67,7 @@ with Lean, linked Rust oracle, exact vector check, three-arm replay,
 Wasm replay in Node, one million generated iterations, one early
 return per generated K binding, changed shared answers, targeted mutations, kmutate audits and both
 unmodified suites. It then runs the linked suite controls and the
-repository gate. The suite also changes each diagnostic producer’s ID and changes the file and provider list after successful calls. It writes [evidence.json](evidence.json) and exits
+repository gate. The suite also changes each diagnostic producer’s ID and changes the file, provider list, route owner and slug after successful calls. It writes [evidence.json](evidence.json) and exits
 nonzero on failure, including the stock failures. Raw logs remain in
 `$CARGO_TARGET_DIR/assertions`. The two Cargo runs use the lead's
 scratch-copy and compiler helpers. Only the copy receives adapter edits.
@@ -82,7 +82,7 @@ over a fixed mixed corpus and records paired checksums, timings and
 peak process RSS in [baseline.json](baseline.json).
 
 The 17 implementations and one local record file total 1,907 lines of K
-excluding unchanged vendors and the lead’s shared files. The top-level oracle has 3,705 lines of
+excluding unchanged vendors and the lead’s shared files. The top-level oracle has 3,736 lines of
 scaffolding excluding vectors and retained results. The adapter has 1,137
 lines, including its installer. Generated bindings are build output. Numeric payloads
 cross the ABI as raw bits. The oracle compares NaNs by class and checks

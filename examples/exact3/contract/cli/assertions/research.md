@@ -1,7 +1,7 @@
 # Contract CLI assertion study
 
 The earlier verification and independent audit sections form a
-development log. The shared CLI integration sections and [evidence](evidence.json)
+development log. The final verification section and [evidence](evidence.json)
 record the current check.
 
 ## Route segments
@@ -24,8 +24,8 @@ the index after an encoded dot. These remain checked at runtime.
 
 [Raw pairs](baseline.json) cover 410,000 calls per sample including
 validation. Checksums all equal 734000. Across five pairs,
-Rust had a median of 26.21 ms (range 13.97–29.28 ms), peak RSS 9,216 KiB.
-K had a median of 22.20 ms (range 10.70–28.77 ms), peak RSS 9,216 KiB.
+Rust had a median of 31.41 ms (range 25.90–39.41 ms), peak RSS 9,984 KiB.
+K had a median of 23.58 ms (range 17.44–32.40 ms), peak RSS 9,984 KiB.
 RSS includes startup and fixture compilation. This measures only the segment
 validator on a busy shared host. The first link attempt using
 release/deps produced E0463 "can't find crate". Reading Cargo's JSON
@@ -605,9 +605,9 @@ effect. The twelve unchanged implementations on 91ed8193 and three
 on 335a4d45 kept their recorded sweeps. Together the 16 modules
 refused 634/640 changes. See [the survivor ledger](mutation-survivors.tsv).
 
-## Shared CLI results on 3214567e
+## Earlier shared CLI results on 3214567e
 
-The [complete evidence](evidence.json) records the new default run.
+This run preceded the provenance and component table changes.
 The standalone K run had identical verification, build, replay and
 Wasm entries. Lean approved 1,518/2,224 sites during verification and
 2,034/3,138 for each release target. The separate shared test Wasm
@@ -673,3 +673,58 @@ passed 1,074 tests, 1,046 Wasm vectors and 16 shared Wasm tests.
 The linked Rust run matched one million generated rounds with 32,259
 short writes. The two added bindings each failed the skip, replacement
 and original-test omission controls as expected.
+
+## Route ownership and slug checks
+
+The lead marked both entries adopted in SEAMS.tsv. The K page pass
+already claims the folded URL through cli_page_claim. The Rust table
+checker borrows the strings indexed by cli_page_list and selected by
+cli_page_lease. Only successful checks reach Rust map conversion.
+No route K implementation changed during this review.
+
+The linked generator rejects three changed results independently.
+Replacing the first owner with the second in a collision reports 8
+where the original map retains 7. A zero range suppresses a string
+item. Flipping the lease selects a different value. In the adapted
+suite the original crossing-routes test failed at line 494 after
+substitution of the current owner. The message must name both routes.
+Repeating the first range in a two-slug list produced the duplicate
+intro diagnostic at line 564 in the closed-domain test. Both cases
+passed before the substitutions. The checks require those specific
+failures and reject an out-of-bounds panic.
+
+## Final verification of both rows
+
+The [full check](evidence.json) on 3214567e and base 007 exited 1.
+The only failed steps were stock and adapted Cargo. Rust 1.100.1
+regenerated all 1,046 committed vectors from Exact3 fa6a2bcc. The
+standalone K results matched the full run for verification, builds,
+three-arm replay and both Wasm checks. Lean approved 1,542/2,259
+sites during verification, 2,132/3,296 on each release target and
+565/790 for the separate shared test Wasm module. Residual guards
+remain active.
+
+The full check agreed on 1,074 three-arm tests, 1,046 Wasm vectors,
+16 shared Wasm tests and 1,000,000 generated rounds with 32,259 short
+writes. All 50 binding skips, 10 answer replacements and 56 targeted
+mutations failed as intended. The per-file sweeps rejected 672/680.
+The [ledger](mutation-survivors.tsv) explains eight equivalent edits.
+Only provenance_pass.lsrk needed a new sweep. The other 16 retained
+their input hashes and original compiler pins.
+
+Fifteen isolated cases observed all 31 bindings reached by the adapted
+suite. Each omission failed its selected case. Seven additional runs
+rejected three changed diagnostic IDs and four changed query and
+route answers. The repository gate passed 22 caps tests, issue format
+and reference checks.
+
+Stock and adapted Cargo both exited 101 with 2,275 Contract passes,
+116 failures and four ignored. All failure names and panic locations
+matched. The first message lines differed only in the measured time
+for the worst-case write budget, 13.333936 ms and 12.855879 ms.
+Both runs passed all ten assigned cases, the inline transaction,
+ProductPicker and all 19 dependent tests. Six assigned cases reached
+K. The 382 CLI and four dependent test files matched the pinned
+tree byte for byte. The adapted build warned about unused icu_casemap.
+The two source rows remain partial at rung 2 for the dependencies in
+[the integration notes](NOTES.md).

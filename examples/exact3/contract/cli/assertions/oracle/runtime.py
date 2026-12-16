@@ -61,6 +61,18 @@ def link_source(work,bindings):
         dst[0]=0;
         eprintln!("changed query providers");
     }'''
+        if name=='cli_pages_step':
+            body+='''
+    if out_ret==10 && s[9]==17 && std::env::var("CLI_CHANGE_ROUTE").as_deref()==Ok("owner") {
+        h[3]=s[5];
+        eprintln!("changed route owner");
+    }'''
+        if name=='cli_page_list':
+            body+='''
+    if out_ret==2 && std::env::var("CLI_CHANGE_ROUTE").as_deref()==Ok("slug") {
+        ranges[1]=ranges[0];
+        eprintln!("changed route slug");
+    }'''
         return header+'''
     if std::env::var("CLI_OMIT_BINDING").as_deref()==Ok("NAME") {
         eprintln!("omitted NAME");
@@ -109,7 +121,7 @@ def controls(work,env,report,run,results):
         required={
             'seeded_static_data_root_state_init_never_uses_late_or_load_derive':['cli_constant','cli_payload_put'],
             'seeded_static_data_multifile_use_source_graph_and_1000_record_sharing':['cli_pages_step'],
-            'seeded_pure_pages_non_empty_closed_domain_parity_in_runner_and_core_route':['cli_pages_step'],
+            'seeded_pure_pages_non_empty_closed_domain_parity_in_runner_and_core_route':['cli_pages_step','cli_page_list','cli_page_lease'],
             'check_refuses_overlapping_siblings':['cli_pages_step'],
         }.get(name,[])
         cases['assigned_'+name]=('tests/it/main.rs',case,required)
@@ -134,6 +146,11 @@ def controls(work,env,report,run,results):
             report['failed_steps'].append('missing stock or adapted pass '+case)
         for name in hit:
             tested.setdefault(name,args)
+        if label=='pages' or label=='assigned_seeded_pure_pages_non_empty_closed_domain_parity_in_runner_and_core_route':
+            field='owner' if label=='pages' else 'slug'
+            directory=fresh(work,'change_route_'+field)
+            run(3,'change_route_'+field,args,tree/'contract/cli',
+                env=dict(env,CLI_CHANGE_ROUTE=field,CLI_RETURN_DIR=str(directory)))
         if label=='query':
             for field in ('file','providers'):
                 directory=fresh(work,'change_query_'+field)
