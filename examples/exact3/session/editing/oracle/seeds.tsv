@@ -64,3 +64,6 @@ if result== -1: kind=1	if result== -1: kind=0
 names[i]=cursor	names[i]=0
 b" is not literal"	b" is literal"
 b" is ambiguous at "	b" is ambiguous "
+if index==PLAN_NONE: return ses_edit_single	if index!=PLAN_NONE: return ses_edit_single
+nodes[n]=hits.at(cursor-1).node	nodes[n]=cursor
+if not ses_index_same(left: text	if ses_index_same(left: text

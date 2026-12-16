@@ -166,3 +166,18 @@ The mutation runner takes a scratch copy of editing, shared and
 oracle/replay_result.py. From that root run
 `kmutate editing/binding.lsrk --root . --run "cd editing && python3 oracle/sample.py binding" --jobs 1 --max 16`.
 The same driver accepts capture, header, failure, naming and choice.
+
+## Compiled values and source nodes
+
+The value reader shares the unmodified Plan unsettled-code resolver.
+A derive projection lends offset, length, owner, unsettled bit and
+type. Only the last resolved span is decoded. The 64-hop bound belongs
+to Plan. A bad span leaves the instruction loan untouched.
+
+The source map projects path offsets, sizes and start coordinates in
+node order. K selects the borrowed file by Unix component equality
+and records its mapped nodes in SesCompiled. A query returns all nodes
+at the exact line and byte column in original order. Missing source
+rows retain their ordinal. The Rust fixture uses the three-call
+component program and replaces its random directory with one fixed
+root in both the path table and the request.

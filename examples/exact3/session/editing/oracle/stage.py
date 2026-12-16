@@ -10,7 +10,7 @@ def stage(dest,mode,report):
             assert text.read_bytes()==(snapshot/text.name).read_bytes()
             report["base"]=snapshot.name
         shutil.copyfile(text,dest/text.name)
-    for name in ("source_path","staged","calls","visit","source_index","target_name","targets"):
+    for name in ("source_path","staged","calls","visit","source_index","target_name","targets","compiled"):
         provider=Path("../shared",name+".lsrk")
         shutil.copyfile(provider,dest/provider.name)
     files=Path("sources.order").read_text().splitlines()

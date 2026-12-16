@@ -18,7 +18,10 @@ def install(tree):
     path.write_text(edited[:edited.index("fn header_end(")]+Path("oracle/adapter/header.rs").read_text()+edited[edited.index("fn element_attrs("):])
     path=tree/"session/src/edit_component.rs"
     src=path.read_text()
-    path.write_text(src[:src.index("fn single_value(")]+Path("oracle/adapter/calls.rs").read_text()+src[src.index("#[cfg(test)]"):])
+    src=(src[:src.index("    fn nodes_at<")]+Path("oracle/adapter/nodes.rs").read_text()
+         +src[src.index("    pub(super) fn excludes_id("):src.index("    fn value_instruction(")]
+         +Path("oracle/adapter/code.rs").read_text()+src[src.index("    fn id_excludes("):])
+    path.write_text(src[:src.index("fn single_value(")]+Path("oracle/adapter/plan.rs").read_text()+Path("oracle/adapter/calls.rs").read_text()+src[src.index("#[cfg(test)]"):])
 
 
 def private(tree):
@@ -57,7 +60,14 @@ def prepare_calls(tree):
     helpers+="    source\n}\n"
     (examples/"fixture.rs").write_text(helpers)
     (examples/"component.rs").write_text(Path("oracle/component.rs").read_text())
-    (examples/"stock_calls.rs").write_text(source[source.index("fn single_value("):source.index("#[cfg(test)]")])
+    compiled=source[source.index("pub(super) struct Compiled"):source.index("impl Compiled",source.index("pub(super) struct Compiled"))]
+    (examples/"compiled.rs").write_text(compiled)
+    original=source[source.index("fn single_value("):source.index("#[cfg(test)]")]
+    original+=source[source.index("fn same_start("):source.index("impl Compiled")]
+    original+="impl Compiled<'_> {\n"+source[source.index("    fn nodes_at<"):source.index("    pub(super) fn excludes_id(")]
+    original+=source[source.index("    fn value_instruction("):source.index("    fn id_excludes(")]+"}\n"
+    (examples/"stock_calls.rs").write_text(original)
+    (examples/"resolution.rs").write_text(Path("oracle/resolution.rs").read_text())
 
 def prepare_choice(tree):
     examples=tree/"session/examples"

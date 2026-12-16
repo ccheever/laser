@@ -30,3 +30,5 @@ vendor/kernel/style/debug_data.lsrk
 vendor/kernel/style/debug.lsrk
 naming.lsrk
 choice.lsrk
+vendor/plan/code/unsettled.lsrk
+resolved.lsrk

@@ -17,6 +17,24 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="value":
+            _,rows,pool,body,answer=row
+            data=lit(b"".join(v.to_bytes(4,"little") for v in rows))
+            expected=lit(b"".join(v.to_bytes(8,"little") for v in answer or []))
+            s+=f"""
+pub fn test_ses_edit_value_{i}() -> bool:
+	return ses_edit_value_case(rows: {data},pool: {lit(pool)},body: {lit(body)},expected: {expected})
+"""
+            continue
+        if row[0]=="mapped":
+            _,rows,text,path,line,col,answer=row
+            data=lit(b"".join(v.to_bytes(4,"little") for v in rows))
+            expected=lit(b"".join(v.to_bytes(4,"little") for v in answer))
+            s+=f"""
+pub fn test_ses_edit_mapped_{i}() -> bool:
+	return ses_edit_mapped_case(rows: {data},text: {lit(text)},path: {lit(path)},line: {line},col: {col},expected: {expected})
+"""
+            continue
         if row[0]=="single":
             _,code,answer=row
             expected=lit(b"".join(v.to_bytes(8,"little") for v in answer or []))

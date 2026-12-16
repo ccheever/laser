@@ -49,6 +49,7 @@ pub fn cases() {
         (app, b"/missing-ses/app"),
         (app, b"/missing-ses/./app//./a//b/./"),
         (app, b"/missing-ses/apple"),
+        (Path::new("/missing-ses/app/./"), b"/missing-ses/"),
         (app, b"/"),
         (app, b"/missing-ses"),
         (app, b"/other//./x/../y/"),
@@ -113,6 +114,7 @@ pub fn cases() {
             vec![],
         ),
         ("forma-unreadable", "bad", main, vec![]),
+        ("forma-unreadable", "`: ", main, vec![]),
         ("forma-unreadable", "bad", None, vec![]),
         (
             "lower-font-unreadable",

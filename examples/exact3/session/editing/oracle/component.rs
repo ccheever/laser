@@ -5,6 +5,8 @@ use exact_plan::{Opcode, Operand};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 include!("fixture.rs");
+include!("compiled.rs");
+include!("resolution.rs");
 #[cfg(not(adapted))]
 include!("stock_calls.rs");
 #[cfg(adapted)]
@@ -91,6 +93,7 @@ fn numbers() {
 }
 
 pub fn cases() {
+    mapped();
     instructions();
     numbers();
     for count in [1, 3, 50, 400] {

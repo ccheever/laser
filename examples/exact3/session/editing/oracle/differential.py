@@ -17,6 +17,8 @@ def compare(run,tree,target,dest):
     (examples/'edit_projection.rs').write_text(lines)
     body+=lines
     calls=Path("oracle/adapter/calls.rs").read_text()
+    calls+=Path("oracle/adapter/plan.rs").read_text()
+    calls+="impl Compiled<'_> {\n"+Path("oracle/adapter/nodes.rs").read_text()+Path("oracle/adapter/code.rs").read_text()+"}\n"
     (examples/"call_projection.rs").write_text(calls)
     failure=Path("oracle/adapter/failure.rs").read_text()
     (examples/"failure_projection.rs").write_text(failure)

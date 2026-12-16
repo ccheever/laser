@@ -15,6 +15,7 @@ prefixes={
     "binding": ("instruction","numeric"),
     "capture": ("index","calls","capture"),
     "header": ("header",),
+    "resolved": ("mapped","value"),
     "choice": ("choice",),
     "naming": ("name",),
     "failure": ("compile","input"),
