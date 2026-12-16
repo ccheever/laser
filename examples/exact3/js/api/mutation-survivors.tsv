@@ -1,3 +1,4 @@
 file	line	was	became	reason
 plan.lsrk	45	tag>=5	true	plan_items_as_slice returns an empty range for all scalar tags. Neither the tag>=6 branch nor the nonempty span branch runs for these additional calls.
 plan.lsrk	68	not plan_value_release(edit slots:, cells:, v: root)	false	The freshly decoded list root has one live hold and no aliases or intervening writes. Release succeeds. Both local arenas end here in either case and no handle escapes.
+owner.lsrk	11	false	true	The seeded edit changes retired in the initial state. Only publish reads it after a step. Init replaces the whole state with ja_init before any step and the first step clears retired again.

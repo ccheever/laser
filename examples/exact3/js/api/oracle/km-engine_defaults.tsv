@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/engine_defaults.lsrk	5	1	true	false	refused	1	return EngineConfig(memory_limit_bytes: 67108864, runaway_timeout_ms: 2000, max_stack_bytes: 1048576, disable_eval: true, freeze_intrinsics: true, has_agent_seed: false, agent_seed: 0)
+shared/engine_defaults.lsrk	5	1	true	false	refused	1	return EngineConfig(memory_limit_bytes: 67108864, runaway_timeout_ms: 2000, max_stack_bytes: 1048576, disable_eval: true, freeze_intrinsics: true, has_agent_seed: false, agent_seed: 0)
+shared/engine_defaults.lsrk	5	1	false	true	refused	1	return EngineConfig(memory_limit_bytes: 67108864, runaway_timeout_ms: 2000, max_stack_bytes: 1048576, disable_eval: true, freeze_intrinsics: true, has_agent_seed: false, agent_seed: 0)
+shared/engine_defaults.lsrk	5	3	2000	2001	refused	1	return EngineConfig(memory_limit_bytes: 67108864, runaway_timeout_ms: 2000, max_stack_bytes: 1048576, disable_eval: true, freeze_intrinsics: true, has_agent_seed: false, agent_seed: 0)
+shared/engine_defaults.lsrk	5	3	67108864	67108863	refused	1	return EngineConfig(memory_limit_bytes: 67108864, runaway_timeout_ms: 2000, max_stack_bytes: 1048576, disable_eval: true, freeze_intrinsics: true, has_agent_seed: false, agent_seed: 0)
+shared/engine_defaults.lsrk	5	3	1048576	1048577	refused	1	return EngineConfig(memory_limit_bytes: 67108864, runaway_timeout_ms: 2000, max_stack_bytes: 1048576, disable_eval: true, freeze_intrinsics: true, has_agent_seed: false, agent_seed: 0)
+shared/engine_defaults.lsrk	5	3	1048576	1048575	refused	1	return EngineConfig(memory_limit_bytes: 67108864, runaway_timeout_ms: 2000, max_stack_bytes: 1048576, disable_eval: true, freeze_intrinsics: true, has_agent_seed: false, agent_seed: 0)
+shared/engine_defaults.lsrk	5	3	2000	1999	refused	1	return EngineConfig(memory_limit_bytes: 67108864, runaway_timeout_ms: 2000, max_stack_bytes: 1048576, disable_eval: true, freeze_intrinsics: true, has_agent_seed: false, agent_seed: 0)
+shared/engine_defaults.lsrk	9	1	field==0	true	refused	1	if field==0: return c.memory_limit_bytes
+shared/engine_defaults.lsrk	9	1	==	!=	refused	1	if field==0: return c.memory_limit_bytes
+shared/engine_defaults.lsrk	9	1	field==0	false	refused	1	if field==0: return c.memory_limit_bytes
+shared/engine_defaults.lsrk	10	1	==	!=	refused	1	if field==1: return c.runaway_timeout_ms
+shared/engine_defaults.lsrk	10	1	field==1	false	refused	1	if field==1: return c.runaway_timeout_ms
+shared/engine_defaults.lsrk	10	1	field==1	true	refused	1	if field==1: return c.runaway_timeout_ms
+shared/engine_defaults.lsrk	10	3	1	0	refused	1	if field==1: return c.runaway_timeout_ms
+shared/engine_defaults.lsrk	11	1	field==2	true	refused	1	if field==2: return c.max_stack_bytes
+shared/engine_defaults.lsrk	11	1	==	!=	refused	1	if field==2: return c.max_stack_bytes
+shared/engine_defaults.lsrk	11	1	field==2	false	refused	1	if field==2: return c.max_stack_bytes
+shared/engine_defaults.lsrk	11	3	2	1	refused	1	if field==2: return c.max_stack_bytes
+shared/engine_defaults.lsrk	11	3	2	3	refused	1	if field==2: return c.max_stack_bytes
+shared/engine_defaults.lsrk	12	1	field==3 and c.disable_eval	true	refused	1	if field==3 and c.disable_eval: return 1
+shared/engine_defaults.lsrk	12	1	and	or	refused	1	if field==3 and c.disable_eval: return 1
+shared/engine_defaults.lsrk	12	1	field==3 and c.disable_eval	false	refused	1	if field==3 and c.disable_eval: return 1
+shared/engine_defaults.lsrk	12	1	==	!=	refused	1	if field==3 and c.disable_eval: return 1
+shared/engine_defaults.lsrk	12	3	1	0	refused	1	if field==3 and c.disable_eval: return 1
+shared/engine_defaults.lsrk	13	1	field==4 and c.freeze_intrinsics	false	refused	1	if field==4 and c.freeze_intrinsics: return 1
+shared/engine_defaults.lsrk	13	1	field==4 and c.freeze_intrinsics	true	refused	1	if field==4 and c.freeze_intrinsics: return 1
+shared/engine_defaults.lsrk	13	1	and	or	refused	1	if field==4 and c.freeze_intrinsics: return 1
+shared/engine_defaults.lsrk	13	1	==	!=	refused	1	if field==4 and c.freeze_intrinsics: return 1
+shared/engine_defaults.lsrk	13	3	1	0	refused	1	if field==4 and c.freeze_intrinsics: return 1
+shared/engine_defaults.lsrk	13	3	1	2	refused	1	if field==4 and c.freeze_intrinsics: return 1
+shared/engine_defaults.lsrk	14	1	field==5 and c.has_agent_seed	true	refused	1	if field==5 and c.has_agent_seed: return 1
+shared/engine_defaults.lsrk	14	1	==	!=	refused	1	if field==5 and c.has_agent_seed: return 1
+shared/engine_defaults.lsrk	14	1	and	or	refused	1	if field==5 and c.has_agent_seed: return 1
+shared/engine_defaults.lsrk	14	1	field==5 and c.has_agent_seed	false	refused	1	if field==5 and c.has_agent_seed: return 1
+shared/engine_defaults.lsrk	14	3	5	4	refused	1	if field==5 and c.has_agent_seed: return 1
+shared/engine_defaults.lsrk	15	1	field==6	true	refused	1	if field==6: return c.agent_seed
+shared/engine_defaults.lsrk	15	1	field==6	false	refused	1	if field==6: return c.agent_seed
+shared/engine_defaults.lsrk	15	1	==	!=	refused	1	if field==6: return c.agent_seed
+shared/engine_defaults.lsrk	15	3	6	7	refused	1	if field==6: return c.agent_seed

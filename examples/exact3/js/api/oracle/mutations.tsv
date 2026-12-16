@@ -1,7 +1,7 @@
 mode==3 and actor	mode==3 and not actor
 0x0304040304	0x0304040404
 index-=1	index-=0
-return 67108864	return 67108865
+memory_limit_bytes: 67108864	memory_limit_bytes: 67108865
 tag==2 or tag==6	tag==2 or tag==7
 if tag==8: return 0	if tag==7: return 0
 [js:timeout]	[js:late]

@@ -13,14 +13,14 @@ owner JaSession:
 	bytes: Arena[u8]=arena_new(0)
 	handles: Arena[u32]=arena_new(0)
 	keys: Arena[JaSignature]=arena_new(0)
-	configs: Arena[JaConfig]=arena_new(0)
+	configs: Arena[EngineConfig]=arena_new(0)
 	modules: Arena[JaModule]=arena_new(0)
 
 	fn configure(words: Slice[u64], name, code: Slice[u8], format: u32) -> bool:
 		facets no_gc, fuel
 		if configs.len!=0 or words.len!=7 or format>2: return false
 		if not plan_utf8(data: name, offset: 0, len: name.len): return false
-		let config=JaConfig(memory: words[0], timeout: words[1], stack: words[2], disable_eval: words[3]!=0, freeze_intrinsics: words[4]!=0, seeded: words[5]!=0, seed: words[6])
+		let config=EngineConfig(memory_limit_bytes: words[0], runaway_timeout_ms: words[1], max_stack_bytes: words[2], disable_eval: words[3]!=0, freeze_intrinsics: words[4]!=0, has_agent_seed: words[5]!=0, agent_seed: words[6])
 		let title=ja_save(edit bytes:, src: name)
 		let data=ja_save(edit bytes:, src: code)
 		if title.len==4294967295 or data.len==4294967295: return false
@@ -30,16 +30,8 @@ owner JaSession:
 	fn config(edit words: Slice[u64]) -> bool:
 		if modules.len==0 or words.len<7: return false
 		let c=configs[0]
-		words[0]=c.memory
-		words[1]=c.timeout
-		words[2]=c.stack
-		words[3]=0
-		words[4]=0
-		words[5]=0
-		if c.disable_eval: words[3]=1
-		if c.freeze_intrinsics: words[4]=1
-		if c.seeded: words[5]=1
-		words[6]=c.seed
+		for i in 0..<7:
+			words[i]=ja_config_word(c:, field: i)
 		return true
 
 	fn module(edit name: Slice[u8], edit code: Slice[u8]) -> u32:

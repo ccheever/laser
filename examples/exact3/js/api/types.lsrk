@@ -1,14 +1,5 @@
 // PlanBytes is the shared offset/length descriptor. Engine-owned handles
 // in a signature refer to immutable shape storage for the session.
-record JaConfig:
-	memory: u64
-	timeout: u64
-	stack: u64
-	disable_eval: bool
-	freeze_intrinsics: bool
-	seeded: bool
-	seed: u64
-
 record JaBuffer:
 	owned: bool
 	bytes: PlanBytes

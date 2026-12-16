@@ -123,7 +123,15 @@ def link_library(folder,lib):
     (folder/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("K_LIB"));println!("cargo:rustc-link-lib=static='+lib+'");println!("cargo:rerun-if-changed={}/lib'+lib+'.a",env!("K_LIB"));}')
 def owner_build():
     src=work/'bridge.lsrk'
-    src.write_text(host_code+'\n'+Path('owner.lsrk').read_text())
+    # Native owner graphs can import a declaration-only sibling. Inline
+    # executable modules as before and use the exact same public record.
+    config=Path("shared/engine_config.lsrk")
+    shutil.copyfile(config,work/config.name)
+    definition=config.read_text()
+    assert host_code.count(definition)==1
+    src.write_text('from "engine_config.lsrk" import EngineConfig\n'+
+                   host_code.replace(definition,'')+'\n'+Path('owner.lsrk').read_text())
+    e['engine_config_sha256']=sha(config.read_bytes())
     e['bridge_sha256']=sha(src.read_bytes())
     run(laser,'build',src,'--lean','--release','--owner','JaSession','--emit-abi',work,
         '--static-lib',work/'libbridge.a')
@@ -327,7 +335,16 @@ if short=='jp':
 boundary=Path('oracle/boundaries.lsrk').read_text()
 assert Path('oracle/helpers.lsrk').read_text() in vectors
 extra=boundary
-if short=="ja": extra+="\n"+Path("oracle/mode_cases.lsrk").read_text()
+if short=="ja":
+    extra+="\n"+Path("oracle/mode_cases.lsrk").read_text()
+    # Test the public files as independent siblings just as a vendor would.
+    client=Path("oracle/config_client.lsrk").read_text()
+    shutil.copyfile('shared/engine_defaults.lsrk',work/'engine_defaults.lsrk')
+    result=positive(client,work/'config_client.lsrk')
+    e['config_client']=dict(tests=result['passed'],arms=result['arms'],sha256=sha(client.encode()))
+    session=code+'\n'+Path('owner.lsrk').read_text()+'\n'+Path('oracle/config_session.lsrk').read_text()
+    result=positive(session,work/'config_session.lsrk')
+    e['config_session']=dict(tests=result['passed'],arms=result['arms'],sha256=sha(session.encode()))
 if short=='jc':
     window, extra=boundary.split('\n',1)
     assert vectors.startswith(window+'\n')

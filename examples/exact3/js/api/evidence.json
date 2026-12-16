@@ -11,7 +11,7 @@
     "clang -dumpversion"
   ],
   "mutation_sweeps": {
-    "manifest_sha256": "58c89b178589257b581f4a49d09c3a20fd32de87437e4fc20dd2023348edd7d9",
+    "manifest_sha256": "d6d2af03e5b3eb2602346fb8636c45ba5dbf2495c6e95021d5428b387f15d6fe",
     "historical": {
       "decode.lsrk": {
         "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -28,18 +28,18 @@
         "refused": 40
       },
       "faults.lsrk": {
-        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "inputs_sha256": "0b909587e578e0bc63a6ac96ea07b8c250bf8b6f67a7d613382f5fcb25aefe15",
-        "log_sha256": "03201879a32787f647b7d4d04c3ff32764402da6c9fec03086fd5211b851f9e7",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "2bae0ab2093ebe21a2022d056dc4e5d887069a1bd17a4c6beac9b4cb1dd0be78",
+        "log_sha256": "71488ca2e9e1c1ff89a05be7339c65dd52a6673f155d68e90c72f9bf9afa82e0",
         "seeded": 40,
         "refused": 40
       },
       "owner.lsrk": {
-        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "inputs_sha256": "2b25db8c548445af803ea995f1d3e4f4a01fa5a1954147fe8abf8127ab939027",
-        "log_sha256": "9cd6113aaed44c96d2d0cbde456a48bfb80c7d7d0d661c45bf8e370e08f3f444",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "ee958e6302b26ecdf9ab336cd0bfe0334b03c5c7ee84acfb0b4014efaa21d9f1",
+        "log_sha256": "c87a760b1703537b8a4274711fad4b2f34d526b6b3e200e026fae5a645acc3ab",
         "seeded": 40,
-        "refused": 40
+        "refused": 39
       },
       "plan.lsrk": {
         "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -49,8 +49,8 @@
         "refused": 38
       },
       "types.lsrk": {
-        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "inputs_sha256": "e6d527a0716b115c34936f786d85400455245e40d6a0b3c206e5e6a4c8b7b845",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "0c84870d241aee4f994118a96e7ac534a1e10857f81e30864b5133a1842bdfb4",
         "log_sha256": "948a85238ce7675a212fe85f460d9cbd7dae266929fd388fc5d0a624ff3bc870",
         "seeded": 0,
         "refused": 0
@@ -61,32 +61,56 @@
         "log_sha256": "96c9acd099fb75724c43eb4e568d102707a01cadd2eac50fcedbe9fbcff94984",
         "seeded": 40,
         "refused": 40
+      },
+      "shared/engine_config.lsrk": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "adfeb0d61efac36d236bf9a4acf8c408bc0780424ecf0e12d37502119750a151",
+        "log_sha256": "948a85238ce7675a212fe85f460d9cbd7dae266929fd388fc5d0a624ff3bc870",
+        "seeded": 0,
+        "refused": 0
+      },
+      "shared/engine_defaults.lsrk": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "2a2327c5131afabedbfb0ec2cf917441db5116474b0f729210dde6d6bd99394d",
+        "log_sha256": "4356941bf0aa469e3a9db67a9eb736078481552fcb38885b0f186dd45a16ee4e",
+        "seeded": 40,
+        "refused": 40
       }
     }
   },
   "base_snapshot": "007",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "f4c1d261306942f90f55e5555386721b815c280334f64eac8131da2e6643133b",
+  "source_sha256": "ebd5712530b4d660449f5df9adec8dfcea119c440c274280e2ef197cf374c5bc",
   "rung1": [
     "$LASER build $WORK/ja.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libja.a --json",
     "$LASER build $WORK/ja.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/ja.wasm --json",
     "$LASER build $WORK/bridge.lsrk --lean --release --owner JaSession --emit-abi $WORK --static-lib $WORK/libbridge.a"
   ],
   "native64": {
-    "approved": 311,
+    "approved": 313,
     "residual": 211
   },
   "wasm32": {
-    "approved": 311,
+    "approved": 313,
     "residual": 211,
     "passed": 90
   },
-  "bridge_sha256": "b0235f54df58a6b0b4f742130984740fcbc04851bf6c4030664d467675538a24",
+  "engine_config_sha256": "474ff88e695d26a98f26786923319900fdfa0c0dbdaa7bf33518df201834bcc8",
+  "bridge_sha256": "8b7c13ba0cc1908aefbc3af64915783fa9b2e3ff7c1857c8ded33405b4f991cf",
   "rung2": [
     "cargo build --offline --locked --release -p exact-js-api --example ja_vectors",
+    "ENTRY_CASE=0 $WORK/cargo/release/examples/ja_vectors",
     "cargo build --offline --locked --release -p exact-js-api --example ja_generated",
     "$WORK/cargo/release/examples/ja_generated",
     "cargo build --offline --locked --release -p exact-js-api --example ja_entry",
+    "ENTRY_CASE=0 $WORK/cargo/release/examples/ja_entry",
+    "ENTRY_CASE=1 $WORK/cargo/release/examples/ja_entry",
+    "ENTRY_CASE=2 $WORK/cargo/release/examples/ja_entry",
+    "ENTRY_CASE=3 $WORK/cargo/release/examples/ja_entry",
+    "ENTRY_CASE=4 $WORK/cargo/release/examples/ja_entry",
+    "ENTRY_CASE=5 $WORK/cargo/release/examples/ja_entry",
+    "$LASER test $WORK/config_client.lsrk --json",
+    "$LASER test $WORK/config_session.lsrk --json",
     "$LASER test $WORK/ja_tests.lsrk --json",
     "$LASER build $WORK/ja_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/ja_tests.wasm --json",
     "node $RUNNER/wasm.js $WORK/ja_tests.wasm",
@@ -99,12 +123,12 @@
     "vectors": {
       "key": "7c57d021faf6bd4dab7ce98690ddff2e36fc2742e755561460904fb6030e0207",
       "sha256": "0424439632e4a6f85ec30728a61dac1b0d2bcf2a8eead2336b5c0b0c1584b4d8",
-      "cached": true
+      "cached": false
     },
     "entry": {
       "key": "bd96acda95e04d9b991b246621dca52425b28d7e74865e10f35826692aa9402f",
       "sha256": "987b91c57fd3cbb371d79369b6b4edbb69b16fcc8c51fc4c0265536c8c34662f",
-      "cached": true
+      "cached": false
     }
   },
   "generated": {
@@ -121,6 +145,24 @@
       "accepted": 1000000
     }
   },
+  "config_client": {
+    "tests": 1,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "sha256": "cc02ac2b6a72989609cd93f369b2f6999a75bde8668c4b44ed2226b606608936"
+  },
+  "config_session": {
+    "tests": 1,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "sha256": "3ed7aa8ba5a22c648c7aa11111a9bd70a2c7fbf4954afff7397b1fabcb59350f"
+  },
   "tests": 88,
   "arms": [
     "native-o3",
@@ -133,7 +175,7 @@
     "mode==3 and actor\tmode==3 and not actor",
     "0x0304040304\t0x0304040404",
     "index-=1\tindex-=0",
-    "return 67108864\treturn 67108865",
+    "memory_limit_bytes: 67108864\tmemory_limit_bytes: 67108865",
     "tag==2 or tag==6\ttag==2 or tag==7",
     "if tag==8: return 0\tif tag==7: return 0",
     "[js:timeout]\t[js:late]",
@@ -178,7 +220,7 @@
   "extra_cases": 2,
   "boundary_sha256": "d7062ef2a116c5b801421990546f8a7921749f88b17745daba5f6afcabd07b49",
   "native_plan": {
-    "approved": 610,
+    "approved": 612,
     "residual": 311,
     "tests": 89,
     "arms": [

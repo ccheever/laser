@@ -1,0 +1,10 @@
+// exact-js-api EngineConfig v1. Keep this module declaration-only so a
+// native K owner can import it. Both byte limits carry the full host width.
+pub record EngineConfig:
+	memory_limit_bytes: u64
+	runaway_timeout_ms: u64
+	max_stack_bytes: u64
+	disable_eval: bool
+	freeze_intrinsics: bool
+	has_agent_seed: bool
+	agent_seed: u64
