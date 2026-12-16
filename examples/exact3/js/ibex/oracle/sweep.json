@@ -294,19 +294,19 @@
     },
     "telemetry": {
       "inputs": {
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "implementation": "ca8c180452f3637481d838f49e714d55ec0c609b125c545fe37bec6bb80af3bf",
-        "tests": 3,
-        "replay": "952e09b67da52502e3261cff32fe16ca525229bbac3f28f4ab45b0e034b50bd6",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "implementation": "3ec2d31032f97ee4a7b42b564c4478a63dec0de71c17ff111f3119591ff2d616",
+        "tests": 5,
+        "replay": "d24bb96965d926e7909b9c3ac9aafa0d6a9887fc848969417e21636938ed9da9",
         "vectors": "124916f2e87a7f9b6662770719800e3e9c3c4cc7999f5be86bc2f1871145157c",
         "drivers": {
           "wasm.js": "80457621bd956f3e812ab126f72edc75c241142400845c0385472062e97a2054"
         },
         "vendor": "afa20f68359e73ae856780669712daaa67b4fb46539dd3239b3782cfbb90f2d4"
       },
-      "sha256": "74fcaac2a3ab54c3e5d211b1452a37750c727ffc1c3330fc7487edc5da78c39d",
-      "sample": "oracle/storage-final.tsv",
-      "sample_sha256": "c8dbd253fc7fe1889614d03a578325f5eeb449d0a28457f4132d0a92d4792ff8",
+      "sha256": "6bda30910c089507ed95b92098d31cfb6c05d017d163fccf7a7e2da8fced4dec",
+      "sample": "oracle/meter-final.tsv",
+      "sample_sha256": "79d3e100941a1834f737339b6073c7084a2f5ea27962438f4e94ddfb25114adf",
       "sampled": 40
     },
     "turn_host": {

@@ -457,6 +457,11 @@ def local_trace(adapted=False):
     test = Path("oracle/local_trace.rs").read_text()
     profile = Path("oracle/overflow.rs").read_text()
     if adapted:
+        for old, field in [("template_captures","captures"), ("template_resets","resets"),
+                           ("fresh_fallbacks","fallbacks"), ("last_used_template","reused")]:
+            assert profile.count(f"meter.{old} = ") == 1
+            profile = profile.replace(f"meter.{old} = ", f"meter.meter.{field} = ")
+        profile = profile.replace("meter.meter.reused = true", "meter.meter.reused = 1")
         profile=profile.replace("host.next","host.ids[0]").replace(
             "host.pending.keys().copied()", "host.rows.iter().filter(|r|r.live!=0).map(|r|r.id)")
     if adapted:
@@ -484,6 +489,14 @@ def name_storage():
         ("            );\n        }\n        Ok(host)", "            )?;\n        }\n        Ok(host)")])
 
 
+def meter_increment(event, field):
+    # K returns a candidate. Only a transition through MAX produces zero.
+    # Apply the package overflow setting before publishing any of its fields.
+    return f"""let next = k::ibx_meter(&self.meter,{event},0,0).unwrap();
+        if next.{field} == 0 {{ let _ = self.meter.{field} + 1; }}
+        self.meter = next;"""
+
+
 def meter_storage():
     path = src/'lib.rs'
     s = path.read_text()
@@ -496,11 +509,11 @@ def meter_storage():
     path.write_text(s)
     change('lib', [
         ("    last_pumps: u64,",""), ("            last_pumps: 0,",""),
-        ("self.template_captures += 1;", "self.meter = k::ibx_meter(&self.meter,1,0,0).unwrap();"),
+        ("self.template_captures += 1;", meter_increment(1, 'captures')),
         ("self.template_resets += 1;\n            self.last_used_template = true;",
-         "self.meter = k::ibx_meter(&self.meter,2,0,0).unwrap();"),
+         meter_increment(2, 'resets')),
         ("self.fresh_fallbacks += 1;\n        self.last_used_template = false;",
-         "self.meter = k::ibx_meter(&self.meter,3,0,0).unwrap();"),
+         meter_increment(3, 'fallbacks')),
         ("self.last_pumps = 0;", "self.meter = k::ibx_meter(&self.meter,4,0,0).unwrap();"),
         ("self.last_pumps = pumps;", "self.meter = k::ibx_meter(&self.meter,5,pumps,0).unwrap();"),
         ("self.last_fuel_spent = vm.fuel_spent();\n            self.last_charged_bytes = vm.heap.charged_bytes();",

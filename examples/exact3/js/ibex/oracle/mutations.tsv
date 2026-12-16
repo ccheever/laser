@@ -131,8 +131,6 @@ reader	if dst.len<size: return 0	if dst.len<=size: return 0
 reader	b"trailing "	b"trailing!"
 reader	used: 8,fault: 3	used: 0,fault: 3
 telemetry	event==1	event==2
-telemetry	after.resets+1	after.resets+0
-telemetry	after.fallbacks+1	after.fallbacks+0
 telemetry	after.reused=0	after.reused=1
 telemetry	after.pumps=0	after.pumps=a
 telemetry	after.pumps=a	after.pumps=b
@@ -171,3 +169,8 @@ carrier	counter[0]=0	counter[0]=1
 local	package.len<6	package.len<=6
 local	needle: b"#", start: 0)<0	needle: b"#", start: 0)<=0
 local	if ids.len!=2: return 4294967295	if ids.len<2: return 4294967295
+telemetry	ibx_meter_increment(after.captures)	after.captures
+telemetry	ibx_meter_increment(after.resets)	after.resets
+telemetry	ibx_meter_increment(after.fallbacks)	after.fallbacks
+telemetry	n==18446744073709551615	n==18446744073709551614
+telemetry	return 0	return 1
