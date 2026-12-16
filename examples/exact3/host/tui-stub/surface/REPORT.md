@@ -21,6 +21,8 @@ cleanup. The Rust package remains the reference.
   16, matched stock output and refused all 16 bypass controls.
 * The final kmutate samples refused 237 of 240 changes. Three equivalent
   boundary changes are documented in mutation-survivors.tsv.
+* npm run check passed, including 22 caps regressions, issue formatting
+  and LLP validation.
 * The parent replay passed 82 tests per arm. The seven-group archive
   passed 78 joint probes per native arm and 78 on Wasm.
 * Nine rotating benchmark triplets gave median times of 30.14 ms for

@@ -38,7 +38,7 @@ needs chunking. This is a remaining adapter limitation. The largest
 ordinary VM loan tested is much smaller. An example in wide.lsrk
 
     pub fn byte_at(raw: Slice[u8], i: u64) -> u8:
-    	return raw[i]
+        return raw[i]
 
     check wide.lsrk: FAILED (0.31 ms, 1 diags, 0/1 checks deleted)
       [LSR0105] Error line 2:2 (47..60): storage index or extent: expected `u32`, found `u64`
