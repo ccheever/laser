@@ -72,7 +72,7 @@ Disabling the sticky decoder error on writers.lsrk line 20 can leave
 a truncated instruction without forward progress. The process reached
 120 seconds. The timeout stays separate from a detected fault.
 
-Across all 19 files, 712 of 760 edits were refused and 47 survived
+At 7e30514cf9, 712 of 760 edits were refused and 47 survived
 the original sweeps. The current [recheck](oracle/recheck.json)
 resolves ambiguous operator locations. An empty range at the end
 of the buffer is valid. The raw writer test distinguishes it from
@@ -89,8 +89,39 @@ actual failed tests. A compiler rejection or timeout cannot pass that
 check. The [proof reader](proof-bits.json) also compares every accepted
 payload bit across a million inputs per entry point.
 
-On 3214567e the recheck refused 36 of 51 distinct edits. The 15
+At 7e30514cf9 the recheck refused 36 of 51 distinct edits. The 15
 survivors match the ledger. Three additions cover the early return on
 an equal route name and the minimum lengths of two quoted strings.
 The [initial sweeps](oracle/audits) stay pinned to their original
 compilers under the exception for unchanged files.
+
+## Constant arithmetic correction on Update 7
+
+The [failure at input 5,570](oracle/nan-failure.txt) was an addition
+with a negative NaN. K produced 0x7ff8000000000000. Rust produced
+0xfffc224d919a8a2d. The old NaN-class comparison concealed this
+difference. The harness now checks the complete wire bytes. The
+new K frame loop intercepts arithmetic on NaN operands, including
+inside map callbacks. The vendored evaluator remains unchanged.
+
+The additional 27 Rust vectors include the failing example. A separate
+405-pair comparison covers all ordered pairs of nine values for add,
+subtract, multiply, divide and remainder. Four new injected faults
+discard either payload or skip quieting either signaling operand.
+
+Only constants.lsrk changed after the first recheck. Its replacement
+[sweep](oracle/audits/constants.tsv) and [repeat](oracle/constant-after.tsv)
+used 3214567e49a7c269f30b969994aa3e2fde1541a2 with one job and a
+120-second limit. The new [scratch checks](oracle/constant_limits.lsrk)
+raised detections from 32 to 38 on the same 40 edits. The two
+equivalent edits affect a successful result range and a cached end.
+The previous constants sweep remains available at 7e30514cf9.
+
+The 19 initial files in oracle/audits now sum to 710 refusals, 49
+survivors and one timeout. Substituting the repeated constants sweep
+gives 716 refusals, 43 survivors and one timeout. Rechecking all 49
+initial survivors covered 53 distinct operator locations. The current
+[recheck](oracle/recheck.json) caught 42. The remaining 11 match
+[the ledger](mutation-survivors.tsv) exactly. Three unchanged files
+retain the original 9d7587d8 results, 15 retain 335a4d45 and constants
+uses 3214567e. No timeout counts as a refusal.

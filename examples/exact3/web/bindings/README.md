@@ -74,7 +74,7 @@ integration and benchmark count as scaffolding. The original Rust oracle tree st
 
 The 19 top-level K implementation files total 1,751 lines. The 69 lines
 of linked/inline.lsrk come from the sanitize group. Vendor files are
-counted separately. Scaffolding comprises 4,909 lines of top-level
+counted separately. Scaffolding comprises 4,950 lines of top-level
 oracle sources, 1,054 lines in oracle/adapter and 9 in check.sh.
 The repro directory adds 86 lines of diagnostic code. These are
 physical lines including comments, excluding inputs, logs, generated
@@ -230,7 +230,8 @@ The actual build, current differential and full suite results are in
 [evidence.json](evidence.json). The earlier focused run, standalone
 differential and initial rollback timings are available in the history
 at commit 72366ba27. The primary suite also runs the raw boundary cases.
-The separate limits run repeats them, so its count overlaps the suite.
+The separate limits run repeats them and adds append-failure and
+constant-scratch probes, so its count overlaps the suite.
 Each new direct test uses the original Rust body to produce its inputs
 and answers. Some policy probes compose original helper results in
 Rust. These test the decision table and do not establish full Site
@@ -242,7 +243,10 @@ The Wasm harness replaces each public bindings export in turn with
 an early return that leaves the result untouched. A missing assertion
 fails the check. The additional mutation tests in oracle/boundaries.lsrk
 exercise internal representation limits including invalid writer
-statuses, exact-fit values and unsettled derives. The complete test suite, the test-only Rust probe and each
+statuses, exact-fit values and unsettled derives.
+[The constant scratch probe](oracle/constant_limits.lsrk) also tests
+record bounds, NaN priority, operand tags and memo reuse. The complete
+test suite, the test-only Rust probe and each
 benchmark have separate scratch directories or run sequentially.
 
 See [coverage](coverage.csv) for the five partial sources and the

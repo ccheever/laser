@@ -113,59 +113,75 @@
   },
   {
     "file": "constants.lsrk",
-    "line": 50,
-    "column": 28,
-    "was": "or",
-    "became": "and",
-    "result": "SURVIVED"
-  },
-  {
-    "file": "constants.lsrk",
-    "line": 50,
-    "column": 7,
-    "was": "state[13]<=state[12] or state[13]>as_u64(heap.len)",
-    "became": "false",
-    "result": "SURVIVED"
-  },
-  {
-    "file": "constants.lsrk",
-    "line": 50,
-    "column": 16,
-    "was": "<=",
-    "became": "<",
-    "result": "SURVIVED"
-  },
-  {
-    "file": "constants.lsrk",
-    "line": 63,
-    "column": 25,
+    "line": 34,
+    "column": 19,
     "was": "<",
     "became": "<=",
-    "result": "SURVIVED"
+    "result": "refused"
   },
   {
     "file": "constants.lsrk",
-    "line": 98,
-    "column": 11,
-    "was": ">",
-    "became": ">=",
-    "result": "SURVIVED"
-  },
-  {
-    "file": "constants.lsrk",
-    "line": 98,
-    "column": 27,
+    "line": 37,
+    "column": 6,
     "was": ">",
     "became": ">=",
     "result": "refused"
   },
   {
     "file": "constants.lsrk",
-    "line": 106,
+    "line": 70,
+    "column": 8,
+    "was": "arg>=as_u64(plan.read_u32_le(12)) or arg>=as_u64((plan.len-24)/4)",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "constants.lsrk",
+    "line": 72,
+    "column": 14,
+    "was": "and",
+    "became": "or",
+    "result": "refused"
+  },
+  {
+    "file": "constants.lsrk",
+    "line": 72,
+    "column": 25,
+    "was": "and",
+    "became": "or",
+    "result": "refused"
+  },
+  {
+    "file": "constants.lsrk",
+    "line": 75,
+    "column": 8,
+    "was": "h[a]==0 and h[b]==0",
+    "became": "true",
+    "result": "refused"
+  },
+  {
+    "file": "constants.lsrk",
+    "line": 104,
+    "column": 19,
+    "was": "or",
+    "became": "and",
+    "result": "SURVIVED"
+  },
+  {
+    "file": "constants.lsrk",
+    "line": 122,
     "column": 7,
-    "was": "web_bindings_active_body(rows:, frames: frames.as_slice().take(depth), next:)",
+    "was": "end==CE_BAD",
     "became": "false",
     "result": "SURVIVED"
+  },
+  {
+    "file": "constants.lsrk",
+    "line": 161,
+    "column": 7,
+    "was": "memo[next]!=0 and (next>slots or cache.at(memo[next]-1)!=4)",
+    "became": "false",
+    "result": "refused"
   },
   {
     "file": "exclusions.lsrk",
