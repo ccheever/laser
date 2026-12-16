@@ -40,4 +40,20 @@ def parent(source,work):
             else:
                 live[name]=body
                 suffix.append(private(body))
-    return style(work)+source+'\n'+'\n'.join(suffix)
+    header=style(work)
+    api=work/'api.lsrk'
+    body=api.read_text()
+    _,decls=declarations(body.expandtabs(2))
+    public=set(header.strip().split(' import ')[1].split(', '))
+    collisions=set(re.findall(r'(?m)^(?:pub )?(?:record|sum) (\w+)',body)) & live.keys()
+    for name in collisions & public:
+        if normalized(decls[name])!=normalized(live[name]):
+            raise ValueError(f'Kernel style layout mismatch for {name}')
+        source=source.replace(live[name],'')
+    # Even private record names must be distinct across sibling modules.
+    # Rename type identifiers only, never payloads of string constants.
+    private_names=collisions-public
+    if private_names:
+        pattern=r'"(?:[^"\\]|\\.)*"|//[^\n]*|\b('+'|'.join(sorted(private_names))+r')\b'
+        api.write_text(re.sub(pattern,lambda m: 'ClCol'+m[1] if m[1] else m[0],body))
+    return header+source+'\n'+'\n'.join(suffix)

@@ -234,6 +234,9 @@ total=parity(source,replay,'parity')
 mutations=[('port','if decls[0]!=0 or decls[6]!=0','if decls[0]!=0 and decls[6]!=0'),
            ('port','at=7','at=1'),('port','if row.len<9: return 2','if row.len<9: return 5')]
 mutations.extend([
+    ('session','if id==CL_NONE: return CL_NONE\n    if cl_col_is_margin','if id!=CL_NONE: return CL_NONE\n    if cl_col_is_margin'),
+    ('session','inline>names.len or index.len<3','inline>names.len or index.len<=3'),
+    ('bodies','if at>pool.len or size==0 or size>pool.len-at','if false'),
     ('assembly','bind=true','bind=false'),
     ('assembly','label: fixups[2*i+1]','label: 0'),
     ('assembly','value: ty','value: 0'),
@@ -309,6 +312,11 @@ mutations.extend([
     ('origin','serial!=job[2]','serial==job[2]'),
     ('origin','if descending: dst[7]=1','if descending: dst[7]=0'),
 ])
+# Keep the complete Plan siblings in both production builds. Only the
+# repeated single-fault tests select their reachable declarations.
+plan_files=[work/name for name in ('builder.lsrk','tables.lsrk')]
+original_plan=[path.read_bytes() for path in plan_files]
+plan_focus(work)
 for i,(module,before,after) in enumerate(mutations):
     print(i,module,before,flush=True)
     piece=(src/(module+'.lsrk')).read_text()
@@ -319,6 +327,8 @@ for i,(module,before,after) in enumerate(mutations):
     else:
         selected=selected.replace(before,after)
     parity(selected,'',f'mut{i}',True)
+for path,data in zip(plan_files,original_plan):
+    path.write_bytes(data)
 wasm=replay.replace('pub fn test_cl_', '@export_abi\npub fn test_cl_')
 names=re.findall('pub fn (test_cl_\\w+)\\(',wasm)
 assert len(names)==total

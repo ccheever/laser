@@ -1,5 +1,37 @@
 # Collection lowering experiment
 
+## Code admission and style evaluation
+
+The live Rust builder can resume an existing code pool with an empty
+body index. Searching that byte prefix for a match would produce
+incorrect offsets. The projection lends the actual interned spans,
+and the shared Plan builder rehashes them on each synchronous call.
+The adapter installs K's result, appending bytes only at the old end.
+The cost of copying and rehashing the full index grows with the plan.
+The long-lived lowering job should retain its arenas and links across
+calls. The private binding builder likewise belongs in the shared
+job when the enclosing node can attach a PlanRange directly.
+
+The origin writer must keep the original insertion positions for
+branch targets. The provider passes its unfinished byte prefix, each
+label's offset plus one (zero if unplaced), and patch pairs. Shared
+Plan appends Record, patches the labels and emits one Return. The
+differential uses a forward jump over each kind of instruction and
+compares the entire result with Asm::finish, both with and without
+an index entry for an identical body.
+
+The style differential found two traps. At seed c077ec7116c, case 2,
+a depth-limited theme left space.xl in a substituted calc. A second
+lookup in the kernel evaluator returned 92.2px where Rust returned
+None. K now detects residual whole names before folding. Across all
+five hosts the initial lookup also returned 0px for terminal radius.sm,
+radius.md, radius.lg and radius.full. The Rust scale table gives 0ch.
+K selects cells for all successful terminal lookups. The unchanged
+kernel bundle was generated with the value, resolve, scale and shadows
+entries together. Status 9 requests the codec for the original value.
+The provider still handles mixed and relative lengths, hairlines,
+recursive theme callbacks and diagnostic rendering.
+
 ## Attribute selection after the standalone audit
 
 The two Rust paths disagree on purpose when a spelling occurs twice.

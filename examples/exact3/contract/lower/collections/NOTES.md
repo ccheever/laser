@@ -84,7 +84,8 @@ It does not use a private copy of ClStore or change the shared schema.
   only the builder roots from shared/admission. The helper adds the
   Plan initialization and table reader closure after checking the
   shared declarations. It stages the style API beside the root, keeping
-  its other exports private and separating two decimal record names.
+  its other exports private and separating colliding record names.
+  It checks the common KsStyleValue layout before using the import.
   The original bundle under vendor/kernel/style comes from
   `shared/vendor.py DEST value resolve scale shadows` in kernel/style.
 * cl_col_body opens a checked region, calls cl_checked_emit and lends

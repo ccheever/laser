@@ -106,6 +106,7 @@ pub fn test_cl_col_class_rows() -> bool:
   var picks: FixedArray[u32,3]=fixed_new()
   // Empty raw, kept and omitted planes, empty query and trailing IDs.
   if cl_col_visits(text: b"", ends: decls.as_slice().take(1), inline: 1, scope: 0, edit order: picks.as_mut_slice())!=0: return false
+  if cl_col_class(text: b"aa", decls: decls.as_slice().take(0), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 4, edit index: slots.as_mut_slice().take_mut(3), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=0: return false
   if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 5, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
   if cl_col_class(text: b"aa", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice().take_mut(2), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
   if cl_col_class(text: b"", decls: decls.as_slice(), ids: ids.as_slice().take(0), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=1: return false
@@ -145,6 +146,8 @@ pub fn test_cl_col_class_rows() -> bool:
   names[1]=5
   names[2]=4
   names[3]=6
+  if cl_col_class(text: b"aaa", decls: decls.as_slice().take(5), ids: ids.as_slice(), names: names.as_slice(), inline: 1, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
+  if cl_col_class(text: b"aaa", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 5, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=CL_NONE: return false
   if cl_col_class(text: b"aaa", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 1, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=2: return false
   if picks[0]!=3: return false
   if cl_col_class(text: b"abb", decls: decls.as_slice(), ids: ids.as_slice(), names: names.as_slice(), inline: 0, edit index: slots.as_mut_slice(), edit arena: arena.as_mut_slice(), edit dst: picks.as_mut_slice())!=3: return false
@@ -191,6 +194,7 @@ pub fn test_cl_col_typed_rows() -> bool:
   if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(0), pool: b"", parts: rows.as_slice().take(0))!=CL_NONE: return false
   receipt[3]=4
   var spans: FixedArray[u32,2]=fixed_new()
+  if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"(", parts: spans.as_slice())!=CL_NONE: return false
   spans[0]=1
   spans[1]=4
   if cl_col_commit(edit receipt: receipt.as_mut_slice(), generation: 1, scope: 4, input: dst.as_slice().take(4), pool: b"", parts: spans.as_slice().take(1))!=CL_NONE: return false
@@ -354,7 +358,7 @@ pub fn test_cl_col_token_rows() -> bool:
   facets fuel
   if cl_col_token(text: b"space.xs", column: 0)!=(as_u64(8)<<32): return false
   if cl_col_token(text: b"calc(space.lg * 3)", column: 1)!=(as_u64(13)<<32)+5: return false
-  if cl_col_token(text: b"space.sm_ space.smA space.sm0 space.sm- space.sm. xspace.sm", column: 0)!=0: return false
+  if cl_col_token(text: b"space.sm_ space.smA space.smZ space.sm0 space.sm9 space.sma space.smz space.sm- space.sm. xspace.sm", column: 0)!=0: return false
   if cl_col_token(text: b"space.md,space.xs", column: 4)!=(as_u64(8)<<32): return false
   if cl_col_token(text: b"\xe2\x98\x83 space.md", column: 2)!=(as_u64(12)<<32)+4: return false
   if cl_col_group(text: b"min(2px, calc(1px + 3px))"): return false
