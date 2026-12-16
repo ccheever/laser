@@ -47,3 +47,7 @@ shared/term_emit.lsrk	37	n>id.len	false	Only validated kinds 0 and 1 reach cl_te
 shared/term_emit.lsrk	40	false	true	This branch has not appended a finding. Even if traversal continues, the final count cannot reach m[55]. The callback rolls back the incomplete batch including the partial handler payload.
 shared/term_emit.lsrk	63	>	>=	A row at u32 maximum cannot fit seven words in a u32-length slice. cl_emit_one rejects it before any read and the cursor remains nonzero.
 shared/param_ranges.lsrk	93	>	>=	When row.first equals values.len the next clause already refuses every unsigned value, including zero.
+shared/cli_result.lsrk	71	>=	>	ct_checked_lookup returns a slot strictly below the expression count or one of two high sentinels. Both exceed that count after the checked storage bounds test.
+shared/cli_result.lsrk	144	true	false	The temporary surface is local to encode. plan_codec_owned_text always replaces it with plan_codec_relocate, which constructs a lent PlanText from just its offset and length.
+shared/fold_sources.lsrk	40	>=	>	Only rows admitted by cl_styles_state_source precede another write. Unmapped actions are 0 through 3. Mapped actions include a true branch of 32 or 64 plus a false branch of at least 4.
+shared/fold_sources.lsrk	53	>	>=	The maximum admitted action is 64 + 16 + 3. The only other result with a final class lookup reply is the all-ones refusal. No result equals 127.

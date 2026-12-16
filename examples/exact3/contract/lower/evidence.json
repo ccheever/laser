@@ -52997,6 +52997,101 @@
         "4 wasm tests passed",
         "param_ranges 1 contract refusals and capacity test passed"
       ]
+    },
+    "fold_sources": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "1cfdc2115933c71927f8f26c7a11d65f0bd41bd70859ddc1ad5cb24b3f8f1fe8",
+      "tests_sha256": "354a503d4120ec0b609d8ceff81f32ed6aae634775f17bbf5388fb6256e03b2f",
+      "seeded": 40,
+      "refused": 37,
+      "extra_refused": 1,
+      "equivalent": 2,
+      "equivalent_sites": [
+        [
+          9,
+          "40",
+          ">=",
+          ">"
+        ],
+        [
+          14,
+          "53",
+          ">",
+          ">="
+        ]
+      ],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 45,
+      "command": "kmutate fold_sources.lsrk with all direct Wasm tests in fold_sources_test.lsrk, then oracle/service_faults.py fold_sources on surviving variants",
+      "guard_refusals": [
+        [
+          32,
+          "96",
+          "part.previous>=id",
+          "false"
+        ]
+      ],
+      "guard_sha256": "3487a1082143b2c9428d63c969c0189e8befd1674aeb3e4232f13c4645160267",
+      "results": [
+        "3-arm parity test fold_sources_test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 6049.50 ms",
+        "built suite (wasm32 freestanding, -O3, 15006 bytes, 2852.36 ms, elided=61, emitted=47, LEAN 87/134)",
+        "  wasm: suite.wasm",
+        "4 wasm tests passed",
+        "fold_sources 1 contract refusals and capacity test passed"
+      ]
+    },
+    "cli_result": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "b4108d420bef4011500dfab5b9dbe9549c935d6ab7162b4f9bd26046fd4d6e97",
+      "tests_sha256": "646ee7d654c303080a7d6d1beaa6a47245398ca8ed242c7620075c1a4c59c441",
+      "seeded": 40,
+      "refused": 36,
+      "extra_refused": 2,
+      "equivalent": 2,
+      "equivalent_sites": [
+        [
+          10,
+          "71",
+          ">=",
+          ">"
+        ],
+        [
+          25,
+          "144",
+          "true",
+          "false"
+        ]
+      ],
+      "timed_out": 0,
+      "guard_cases": 3,
+      "capacity_cases": 1,
+      "timeout_seconds": 90,
+      "command": "kmutate cli_result.lsrk with all direct Wasm tests in cli_result_test.lsrk, then oracle/service_faults.py cli_result on surviving variants",
+      "guard_refusals": [
+        [
+          27,
+          "153",
+          "or",
+          "and"
+        ],
+        [
+          39,
+          "199",
+          "or",
+          "and"
+        ]
+      ],
+      "guard_sha256": "5befb713c6de7fde48f99e036d6e1a1608c8204a8034ca8d097d5f272a6bacb6",
+      "results": [
+        "3-arm parity test cli_result_test.lsrk: 6/6 passed (Native -O3 == ASan/UBSan == Pilot) in 89468.58 ms",
+        "built suite (wasm32 freestanding, -O3, 245942 bytes, 27435.53 ms, elided=1411, emitted=1522, LEAN 3012/4691)",
+        "  wasm: suite.wasm",
+        "6 wasm tests passed",
+        "cli_result 3 contract refusals and capacity test passed"
+      ],
+      "repeated_operators": "Checked all three disjunctions individually at line 153 and both at 199. All five replacements refused by oracle/cli_result_faults.lsrk."
     }
   },
   "foundation_3214567e": {
@@ -64583,5 +64678,56 @@
       "residual": 18406
     },
     "scope": "Shared sibling tests and joined native and Wasm builds. No Rust suites."
+  },
+  "cli_checked_wire_3214567e": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "command": "python3 -B oracle/cli.py DEST --check",
+    "modules": {
+      "builder.lsrk": "4120400470599c9bf19431f774b7813fcee9f38fdbecf2c04aa48b84885661d8",
+      "checked.lsrk": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
+      "cli_app.lsrk": "5768e99176ef4ac58c604b29077494aff93fab329fa0f0b8547b12eb3606d2d9",
+      "cli_params.lsrk": "8a18cbda2753a765f42cb8d06620b50049a3de6701b66460000f573fb8715288",
+      "cli_plan.lsrk": "01b5abf18eeedaddf9b0687a1721a2c729869e09ef6f0ec8325c06411bd408e4",
+      "cli_result.lsrk": "b4108d420bef4011500dfab5b9dbe9549c935d6ab7162b4f9bd26046fd4d6e97",
+      "cli_rows.lsrk": "c0f1322c17a5694afd631f0e74f7b19c847acdd2e70f7db56374e16efd88b108",
+      "cli_sites.lsrk": "4e0c54242a01fec2dd8ebd887ac543504c9aaa56d6c01da7daaac130c15d12ea",
+      "document.lsrk": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "lower_ops.lsrk": "c457ec65edec535195bb2caf665e5710734f98f003dc614b950837716bc6fb21",
+      "params_ops.lsrk": "c5667f7a0c51e1b4362bc197af7e1c1c8f6f76899139c6463716e37201676f62",
+      "records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+      "rows_ops.lsrk": "4ec9306c1eb64dde25aa6c4782c893c25c85de4c1124eac534b9e586fbc57120",
+      "sites_ops.lsrk": "6a0d57344a4bb10eb4ee1bbfc4db697904f0efc7a10900f05961842bb0a1a67d",
+      "suite.lsrk": "befd728b884afad8e566fc469c9a9fcc4d2e433aa2ef45d4ae754b3ec2c58870",
+      "table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+      "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638"
+    },
+    "rust": {
+      "oracle/cli_bytes.rs": "8ce62d504bad3f6759e5d13e4d6e990035b275fdfce7adbb1eb87ad9f4fbe508",
+      "oracle/cli_bytes.tsv": "4faab74973f8f3153564027b982327339bbb9b9d053603eb783fe28f247e4655"
+    },
+    "results": [
+      "CLI Rust Plan byte comparisons 4 [230, 225, 225, 225]",
+      "CLI Rust comparisons 690 {'valued': 520, 'resolve': 44, 'entries': 9, 'range': 14, 'evaluation': 4, 'tree': 58, 'route': 2, 'merge': 4, 'keep': 7, 'sites': 28}",
+      "3-arm parity test suite.lsrk: 78/78 passed in 163436.153 ms",
+      "built suite (wasm32 freestanding, -O3, 922730 bytes, 42693.02 ms, elided=1980, emitted=2188, LEAN 4703/7055)",
+      "  wasm: suite.wasm",
+      "78 wasm tests passed"
+    ],
+    "direct": 30,
+    "groups": 48,
+    "comparisons": 690,
+    "plan_wire_bytes": [
+      230,
+      225,
+      225,
+      225
+    ],
+    "native": 78,
+    "wasm": 78,
+    "sites": [
+      4703,
+      7055
+    ]
   }
 }

@@ -1201,3 +1201,58 @@ batches one at a time. Pass each finding and its original ClParamValue to
 cl_range_error. It retains kinds 1 (forma-param-range) and 2
 (forma-range-unit) in stable source order. The caller retains declaration
 errors and owns the referenced messages and probe designs.
+
+## Checked thunk index
+
+Use [shared/thunk_index.lsrk](shared/thunk_index.lsrk) with the component
+signature and equality siblings above. Copy the syntax [document](vendor/contract/syntax/shared/document.lsrk)
+and [expanded](vendor/contract/syntax/shared/expanded.lsrk) files, and
+copy [syntax equality](vendor/contract/syntax/shared/equality.lsrk)
+unchanged as syntax_equality.lsrk beside lower's equality.lsrk. Run
+stage_thunk_index in oracle/shared.py for the sites coordinate index.
+
+Call cl_thunk_index with a sealed CsExpandedView, its original lease,
+entries, thunk arena and the document cells, ranges, edges and text.
+Keep the u64 job generation and document ID with the result. For n
+thunks, reserve 4n coordinate words, n or more index words, 3n triple
+words, n class words and n predecessor words, all u32. Use the same
+4n u64 slot reservation as cl_equality_begin. Return 2 requests space,
+5 means invalid input. Discard scratch on failure.
+
+On zero, predecessors are one-based links per instance and span.
+Zero starts a chain. A reserved predecessor skips an equivalent
+expression for the same owner. Class IDs stay private to that pass.
+The four span coordinates exclude the private expression occurrence.
+Owners retain distinct arm IDs. [The cases](shared/thunk_index_test.lsrk)
+open a syntax file, add and publish real thunk rows and exercise these
+comparisons, short buffers and invalid views.
+
+## Folded state sources
+
+Use [shared/fold_sources.lsrk](shared/fold_sources.lsrk) with types.lsrk
+and fold_ops.lsrk from stage_fold_sources in oracle/shared.py. Allocate
+one Arena[ClFoldSource] per element and generation. Call cl_fold_write
+for each expanded longhand in checked (1), then disabled (2) order.
+Keep the interned longhand ID separate from the written row bytes.
+The base ID refers to the written name and span. Class choices come
+from the state-prefixed written name. Use u32 max for absence.
+
+Each write records the frozen ClFold and one predecessor. Its parts ID
+indexes the current history entry. For mapped rows the selection ID
+indexes the same entry. For an unmapped row a supplied base selection
+is carried through. A metric removes written attribution while retaining
+the earlier selection. The low action bits preserve the base (1) and
+written row (2). The yes ID denotes the longhand value (32) or selected
+class choice (64). The no ID denotes an existing selection (4), written
+base (8) or unwritten span (16). With bit 4 set, a predecessor gives
+the earlier selection in this history. Without a predecessor this
+ID refers to the external base choice.
+
+cl_fold_latest returns the most recent contribution to a name.
+cl_fold_heads returns the surviving longhands in final order.
+cl_fold_parts returns the full contributing chain in source order.
+Both list functions return a count, or u32 max for invalid or short
+scratch. For cl_fold_select lend the chosen branches, their candidate
+and input lists and the false branch expression to the sites selection
+walk. The new condition precedes both input lists. [The tests](shared/fold_sources_test.lsrk)
+cover source suppression, class overrides, repeated rows and rebasing.

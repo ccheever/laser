@@ -111,6 +111,19 @@ def stage_route_lower(src, work):
     (work/'route_ops.lsrk').write_text(ops.replace('@export_abi\n',''))
 
 
+def stage_thunk_index(src,work):
+    text=library()+'\n'+joined(src/'sites/choices.lsrk')
+    ops=reachable(import_records(text),['cl_selection_index','cl_selection_lookup'])
+    (work/'thunk_ops.lsrk').write_text(ops.replace('@export_abi\n',''))
+
+
+def stage_fold_sources(src,work):
+    text=library()+'\n'+'\n'.join(joined(src/(key+'.lsrk')) for key in
+                                ('tags/validation','styles/state_fold','sites/choices'))
+    ops=reachable(import_records(text),['cl_styles_state_source','cl_selection_choose'])
+    (work/'fold_ops.lsrk').write_text(ops.replace('@export_abi\n',''))
+
+
 def stage_term_emit(src, work):
     text='\n'.join(joined(src/'term'/(key+'.lsrk')) for key in ('tables','coverage','warnings'))
     (work/'term_emit_ops.lsrk').write_text(reachable(text,['cl_termination_warning_id']))
@@ -194,7 +207,7 @@ def stage_style_check(src, work):
     (work/'style_ops.lsrk').write_text(reachable(import_records(text),ops))
 
 
-CHECKED_MODULES = ['contract/syntax/shared/document'] + [
+CHECKED_MODULES = ['contract/syntax/shared/'+name for name in ('document','expanded','equality')] + [
     'contract/types/shared/'+name for name in
     ('lexical','inferred','checked','checked_shapes','ternaries')]
 
@@ -202,7 +215,7 @@ CHECKED_MODULES = ['contract/syntax/shared/document'] + [
 def shared_checks(run, src, work, laser):
     for key in CHECKED_MODULES:
         module=src/'vendor'/(key+'.lsrk')
-        shutil.copyfile(module,work/module.name)
+        shutil.copyfile(module,work/('syntax_equality.lsrk' if module.stem=='equality' else module.name))
     for key in ('records','builder','rows','tables'):
         path=src/'vendor/plan/shared'/(key+'.lsrk')
         shutil.copyfile(path,work/path.name)
@@ -213,6 +226,8 @@ def shared_checks(run, src, work, laser):
     stage_equality(src,work)
     stage_component_names(src,work)
     stage_asset_read(src,work)
+    stage_thunk_index(src,work)
+    stage_fold_sources(src,work)
     stage_term_emit(src,work)
     stage_route_lower(src,work)
     stage_forma(src,work)

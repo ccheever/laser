@@ -1,0 +1,13 @@
+from "thunk_index_test.lsrk" import cl_thunk_example
+
+@export_abi
+pub fn cl_thunk_index_guard(op, value: u32) -> bool:
+  facets fuel
+  return cl_thunk_example(document: value, mode: 0)
+
+@export_abi
+pub fn cl_thunk_index_capacity() -> bool:
+  facets fuel
+  for i in 10..<15:
+    if not cl_thunk_example(document: 0, mode: i): return false
+  return true

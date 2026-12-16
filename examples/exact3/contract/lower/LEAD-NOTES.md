@@ -2202,3 +2202,55 @@ origin IDs, source IDs, authored spans and folded token links of kind 10.
 Use the private lease at phase 41. Only read it once cl_cli_result_find
 succeeds, with the generation and high word it identifies. The builder
 reads node, use and region counts from the admitted Plan tables.
+
+## Group handoff after aa4e82d684
+
+### components and expressions
+
+The syntax owner supplied CsExpandedView, CsThunkView and cs_expr_equal.
+Use shared/thunk_index.lsrk with the staging and buffer recipe in
+EXPORTS.md. It fills the instance and span buckets from the expression
+itself and compares the syntax bodies using the owning lease. The
+declaration span can differ. The draft must be sealed. The producer
+still needs to populate substitutions, slots and lifted declarations.
+Keep callback-based cl_equality_reply when the only input is a native
+expression reference. A projection cannot reconstruct lost occurrences.
+
+### attributes, anatomy and warnings_content
+
+For the guard path request use shared/route_lower.lsrk with the path
+and guard operations in EXPORTS.md. cs_guard_root_resources is still
+requested from syntax. A ClCheckedRegion identifies a live reader.
+Neither its index nor a ClLocalScope entry establishes a Ref::Derive
+or an inferred condition. Keep the arm and declaration requests open
+until the component frame carries the actual tag, index and type.
+The current checked lookup consumes the file revision and active
+scope. It cannot infer an absent expression from the name table.
+
+### collections and vocabulary
+
+The ClCliBuild publication retains the same builder as the lowering
+job and checks the sealed input on return. It does not derive checked
+element attributes, origin operands, class-expanded style hosts or
+font clients. Keep the existing collection/account and style requests.
+The ordered view walk preserves empty branches. Use the original use
+ID for a repeated Attr and carry the typed expansion separately.
+
+### design, design_rows, assets and params
+
+Keep the before and current scan owners separate. Use the published
+range probe with the original component identity. It takes nonzero
+materialized design handles. Folded tuple checks and token naming
+still need the Forma and kernel inputs. A multi-window file reader
+cannot turn a u32 CsFile table into a wide declaration table.
+Retain u64 page and read offsets for the asset visitor and keep the
+wide syntax index request outstanding.
+
+### styles and sites
+
+Use shared/fold_sources.lsrk after each longhand has its original
+written name, value and source. It stores both same-state contributions,
+removes attribution from compiler metrics and passes the chosen branch
+IDs and condition to the sites selection walk. The adapter still needs
+the typed value and conditional-expression constructors and the final
+attachment to the element's live selection program.
