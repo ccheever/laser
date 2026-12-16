@@ -1536,3 +1536,13 @@ The effects adapter passed 77 tests with one ignored. It rejected
 bypasses of `ah_sample_next`. The K test passed on three arms and
 wasm32. A million native comparisons covered 500,280 skipped samples,
 249,713 decodes and 11,139 accepted publications.
+
+### Provider availability at 57161bf81b
+
+The window registry assembly uses the engine owner's unchanged types,
+including CeRoutesVisit and CeRouteFence from this merge. The script
+under shared/oracle accepts only a disposable scratch workspace.
+The isolated registration trial preceded the addition of those two
+unrelated records. The plan owner now has table loans, but boot still
+requires a live decoded Plan with product links and resolved launches.
+The scene port has no FieldHints catalogue in this merge.

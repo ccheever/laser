@@ -857,7 +857,11 @@ already represents the provider cue kind.
 Import `shared/appslot_api.lsrk`. In window.rs replace the construction
 and boot branches with `ah_app_begin`, `ah_app_reply` and
 `ah_app_register`. The public AndroidApp still contains only its Arc.
-Install the upstream registry using `window/oracle/provider.py`.
+Install the upstream registry with `shared/oracle/app_provider.py`.
+Pass the path to `$TMPDIR/app-provider` and the scratch Rust workspace
+root after the ordinary workspace setup. Keep AH_ADAPTER set to the
+parent of app-provider during the build. Use a fresh oracle workspace
+on each run. The script refuses to replace real engine sources.
 
 ### JNI
 
@@ -953,3 +957,12 @@ the accepted verdict.
 
 In lib.rs keep the outstanding ticket with LocalCalls until the engine
 has replied. A stale sample does not schedule another decode.
+
+### Motion provider refresh
+
+Merge 57161bf81b includes the motion owner's new timeline and clock
+rows. Refresh motion/vendor/motion from ../../motion as a unit,
+including both siblings in join, the playback modules, the assembly
+recipe and the matching adapter. The commit and cue types used by
+shared/oracle/motiontype.py are unchanged. The motion group owns
+this refresh after handoff.
