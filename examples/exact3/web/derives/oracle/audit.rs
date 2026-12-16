@@ -126,6 +126,8 @@ fn main() {
         ),
         (vec![2, 1], vec![(0, 0, "password"), (1, 1, "off")]),
         (vec![1, 3], vec![(0, 0, "text"), (1, 1, "username")]),
+        (vec![1], vec![(0, 1, "section-a TRANSACTION-amount")]),
+        (vec![1, 3], vec![(0, 1, "transaction-amounts"), (1, 1, "x\tTransaction-Currency")]),
     ] {
         let mut plan = Plan {
             nodes: kinds

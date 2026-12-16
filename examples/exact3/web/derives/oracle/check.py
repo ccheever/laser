@@ -209,6 +209,7 @@ def replay(negative=True):
         ('if op==43 or op==44:', 'if false:', 'derives_resource'),
         ('if not address: value=frame', 'if true: value=frame', 'derives_graph'),
         ('if not address: value=frame', 'if false: value=frame', 'derives_graph'),
+        ('sensitive: 1-credential','sensitive: credential','derives_sensitive'),
         ('if prop>=2:', 'if prop>2:', 'derives_sensitive'),
         ('if src==clean:', 'if src!=clean:', 'derives_graph'),
     ]:
@@ -217,6 +218,10 @@ def replay(negative=True):
         result = json.loads(run(laser, 'test', path, '--pilot-fuel', '200000000', '--json', refuse=True))
         assert result['failed'] > 0 and result['entry_errors']==0
         assert len(result['entries'])==1 and result['entries'][0]['status']=='complete'
+        if old=='sensitive: 1-credential':
+            failures=[t['name'] for t in result['entries'][0]['tests'] if t['status']=='failed']
+            assert len(failures)>=3,failures
+            stage['sensitivity_controls']=failures
         stage['refused'].append(old)
 
 
@@ -243,6 +248,7 @@ def mutations():
 def joined():
     import join
     path=join.combined(w)
+    stage["sha256"]=hashlib.sha256(path.read_bytes()).hexdigest()
     for name,flags in [('native',['--emit-abi',path.parent,'--static-lib',path.parent/'libwebjoined.a']),
                        ('wasm32',['--target=wasm32','-o',path.with_suffix('.wasm')])]:
         log=run(laser,'build',path,'--release','--lean',*flags)
