@@ -47,8 +47,15 @@ def attach(rows,events):
     pending=events[1:]
     for row in rows:
         before=row['source']
-        changes=[before[:m.start()]+row['became']+before[m.end():]
-                 for m in re.finditer(re.escape(row['was']),before)]
+        # kmutate prints a deletion as "(removed)" and consumes the
+        # following space together with the negation.
+        pattern=re.escape(row['was'])
+        after=row['became']
+        if (row['was'],after)==('not','(removed)'):
+            pattern=r'\bnot[ \t]+'
+            after=''
+        changes=[before[:m.start()]+after+before[m.end():]
+                 for m in re.finditer(pattern,before)]
         match=next((ev for ev in pending if len(ev['changes'])==1
                     and ev['changes'][0][0]==int(row['line'])
                     and ev['changes'][0][1] in changes),None)

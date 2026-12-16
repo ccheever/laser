@@ -24,6 +24,10 @@ def controls(work):
     rows=[dict(line='1',was='1',became='2',source='return 1',result='refused')]
     attach(rows,[dict(result='SURVIVED',changes=[],passed=1),dict(link,changes=[[1,'return 2']])])
     assert rows[0]['result']=='build_error'
+    deletion=dict(line='1',was='not',became='(removed)',source='if not x: return 1',result='refused')
+    attach([deletion],[dict(result='SURVIVED',changes=[],passed=1),
+        dict(result='refused',changes=[[1,'if x: return 1']],failed_tests=['test_control'])])
+    assert deletion['failed_tests']==['test_control']
     try:
         attach([], [dict(link,changes=[])])
     except ValueError:
