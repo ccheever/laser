@@ -1,0 +1,10 @@
+// The lifetime of one occurrence covers repeated placements.
+pub record CpRowsSlot:
+	number: u32
+	generation: u32
+
+pub record CpRowsCharge:
+	key: u64
+	body: u64
+	own: u32
+	ready: u32

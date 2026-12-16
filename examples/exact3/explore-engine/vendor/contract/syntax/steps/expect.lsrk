@@ -1,0 +1,203 @@
+fn cs_st_expect_perf(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], span: u32) -> u32:
+  if not cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"query built evaluated"):
+    var message0: u32=0
+    message0=cs_bytes(edit dst: msg, pos: message0, src: b"`expect perf` counts `query <resource>`, `built \x22<testId or component>\x22` or `evaluated \x22<testId or component>\x22`, found ")
+    message0=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message0)
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message0)
+    return CS_NONE
+  let subject=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: p.pos)
+  if s.code!=0: return CS_NONE
+  let t=cs_p_next(edit p:, tokens:)
+  var idx=CS_NONE
+  if cs_token_word(t: t, text:, word: b"query"):
+    idx=cs_st_ident(edit p:, edit s:, tokens:, text:, edit msg:)
+    if s.code!=0: return CS_NONE
+  else:
+    idx=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a testId or a component's name")
+    if s.code!=0: return CS_NONE
+  let target=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: idx)
+  if s.code!=0: return CS_NONE
+  let most=cs_p_eat_punct(edit p:, tokens:, text:, word: b"<=")
+  if not most:
+    cs_st_expect(edit p:, edit s:, tokens:, text:, edit msg:, punct: true, word: b"==")
+    if s.code!=0: return CS_NONE
+  let token=cs_p_peek(p:, tokens:)
+  let n=f64_from_bits(token.bits)
+  if token.kind!=CS_T_NUMBER or not cs_st_whole(n) or n>4294967295.0:
+    var message1: u32=0
+    message1=cs_bytes(edit dst: msg, pos: message1, src: b"`expect perf` compares with a whole count, found ")
+    message1=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message1)
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message1)
+    return CS_NONE
+  let value=as_u32(f64_to_i64_sat(n))
+  let consumed=cs_p_next(edit p:, tokens:)
+  var payload2: FixedArray[u64, 5]=fixed_new()
+  payload2[0]=as_u64(subject)
+  payload2[1]=as_u64(target)
+  payload2[2]=as_u64(cs_st_bool(most))
+  payload2[3]=as_u64(value)
+  payload2[4]=as_u64(span)
+  return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 43, payload: payload2.as_slice())
+
+const CS_ST_EXPECT: Slice[u8]=b"`expect` reads `tree`, `text`, `layout`, `state`, `disabled`, `enabled`, `focused`, `refusal`, `sound`, `midi`, `wakelock`, `mediasession`, `perf`, `request`, `no requests`, or `no failures`, not `"
+const CS_ST_TREE: Slice[u8]=b"`expect tree` takes `has \x22testId\x22` or `missing \x22testId\x22`"
+
+fn cs_st_expect_step(edit p: CsParser, edit s: CsSteps, tokens: Slice[u32], text: Slice[u8], src: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack: Slice[u32], edit lines: Slice[u32], start, span: u32) -> u32:
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_IDENT:
+    var message3: u32=0
+    message3=cs_bytes(edit dst: msg, pos: message3, src: b"`expect` reads `tree`, `text`, `layout`, `state`, `disabled`, `enabled`, `focused`, `refusal`, `sound`, `midi`, `wakelock`, `mediasession`, `perf`, or `no failures`, found ")
+    message3=cs_p_describe(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message3)
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message3)
+    return CS_NONE
+  let idx=p.pos
+  let what=cs_p_next(edit p:, tokens:)
+  if cs_token_word(t: what, text:, word: b"layout"): return cs_p_expect_layout(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:)
+  if cs_token_word(t: what, text:, word: b"sound"): return cs_p_expect_sound(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:)
+  if cs_token_word(t: what, text:, word: b"midi"): return cs_p_expect_midi(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:)
+  if cs_token_word(t: what, text:, word: b"mediasession"): return cs_p_expect_media_session(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:)
+  if cs_token_word(t: what, text:, word: b"perf"): return cs_st_expect_perf(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, span:)
+  if cs_token_word(t: what, text:, word: b"state"): return cs_st_state(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, start:, span:)
+  if cs_token_word(t: what, text:, word: b"refusal"):
+    let name=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a mutation name")
+    if s.code!=0: return CS_NONE
+    let mutation=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: name)
+    if s.code!=0: return CS_NONE
+    var payload4: FixedArray[u64, 2]=fixed_new()
+    payload4[0]=as_u64(mutation)
+    payload4[1]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 27, payload: payload4.as_slice())
+  if cs_token_word(t: what, text:, word: b"tree"):
+    let present=cs_st_eat(edit p:, tokens:, text:, word: b"has")
+    if not present and not cs_st_eat(edit p:, tokens:, text:, word: b"missing"):
+      if cs_p_peek_kind(p:, tokens:)!=CS_T_IDENT:
+        var message5: u32=0
+        message5=cs_bytes(edit dst: msg, pos: message5, src: CS_ST_TREE)
+        cs_st_error(edit s:, code: 501, idx: p.pos, end: message5)
+        return CS_NONE
+      if cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"lacks not absent excludes hasnt without"):
+        var message6: u32=0
+        message6=cs_bytes(edit dst: msg, pos: message6, src: CS_ST_TREE)
+        message6=cs_bytes(edit dst: msg, pos: message6, src: b", not `")
+        message6=cs_p_print_atom(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message6)
+        message6=cs_bytes(edit dst: msg, pos: message6, src: b"`; for a node that is not there, write `expect tree missing \x22<testId>\x22`")
+        cs_st_error(edit s:, code: 501, idx: p.pos, end: message6)
+        return CS_NONE
+      if cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"contains includes shows"):
+        var message7: u32=0
+        message7=cs_bytes(edit dst: msg, pos: message7, src: CS_ST_TREE)
+        message7=cs_bytes(edit dst: msg, pos: message7, src: b", not `")
+        message7=cs_p_print_atom(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message7)
+        message7=cs_bytes(edit dst: msg, pos: message7, src: b"`; it matches a testId only: for a node's text, write `expect text \x22<testId>\x22 == \x22the whole text\x22`")
+        cs_st_error(edit s:, code: 501, idx: p.pos, end: message7)
+        return CS_NONE
+      var message8: u32=0
+      message8=cs_bytes(edit dst: msg, pos: message8, src: CS_ST_TREE)
+      message8=cs_bytes(edit dst: msg, pos: message8, src: b", not `")
+      message8=cs_p_print_atom(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message8)
+      message8=cs_bytes(edit dst: msg, pos: message8, src: b"`")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message8)
+      return CS_NONE
+    let node=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a testId")
+    if s.code!=0: return CS_NONE
+    let test_id=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: node)
+    if s.code!=0: return CS_NONE
+    var payload9: FixedArray[u64, 3]=fixed_new()
+    payload9[0]=as_u64(test_id)
+    payload9[1]=as_u64(cs_st_bool(present))
+    payload9[2]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 28, payload: payload9.as_slice())
+  if cs_st_in(t: what, text:, words: b"disabled enabled focused text"):
+    let raw=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"a testId")
+    if s.code!=0: return CS_NONE
+    let target=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: raw)
+    if s.code!=0: return CS_NONE
+    if cs_token_word(t: what, text:, word: b"focused"):
+      var payload10: FixedArray[u64, 2]=fixed_new()
+      payload10[0]=as_u64(target)
+      payload10[1]=as_u64(span)
+      return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 30, payload: payload10.as_slice())
+    if not cs_token_word(t: what, text:, word: b"text"):
+      let disabled=cs_token_word(t: what, text:, word: b"disabled")
+      var payload11: FixedArray[u64, 3]=fixed_new()
+      payload11[0]=as_u64(target)
+      payload11[1]=as_u64(cs_st_bool(disabled))
+      payload11[2]=as_u64(span)
+      return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 29, payload: payload11.as_slice())
+    if cs_st_in(t: cs_p_peek(p:, tokens:), text:, words: b"contains includes has matches startsWith") or (cs_p_peek_kind(p:, tokens:)==CS_T_PUNCT and not cs_p_at_punct(p:, tokens:, text:, word: b"==")):
+      var message12: u32=0
+      message12=cs_bytes(edit dst: msg, pos: message12, src: b"`expect text` compares the whole text with `==`, not `")
+      message12=cs_p_print_atom(t: cs_token_at(tokens:, idx: p.pos), text:, edit dst: msg, pos: message12)
+      message12=cs_bytes(edit dst: msg, pos: message12, src: b"`: the node's text, else its descendants' joined (a row's buttons' labels included). Give the part you mean its own node and testId, and write `expect text \x22<that testId>\x22 == \x22its whole text\x22`")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message12)
+      return CS_NONE
+    cs_st_expect(edit p:, edit s:, tokens:, text:, edit msg:, punct: true, word: b"==")
+    if s.code!=0: return CS_NONE
+    let string=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the text")
+    if s.code!=0: return CS_NONE
+    let value=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: string)
+    if s.code!=0: return CS_NONE
+    var payload13: FixedArray[u64, 3]=fixed_new()
+    payload13[0]=as_u64(target)
+    payload13[1]=as_u64(value)
+    payload13[2]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 32, payload: payload13.as_slice())
+  if cs_token_word(t: what, text:, word: b"wakelock"):
+    let held=cs_st_eat(edit p:, tokens:, text:, word: b"held")
+    if not held and not cs_st_eat(edit p:, tokens:, text:, word: b"released"):
+      var message14: u32=0
+      message14=cs_bytes(edit dst: msg, pos: message14, src: b"`expect wakelock` takes `held` or `released`")
+      cs_st_error(edit s:, code: 501, idx: p.pos, end: message14)
+      return CS_NONE
+    var payload15: FixedArray[u64, 2]=fixed_new()
+    payload15[0]=as_u64(cs_st_bool(held))
+    payload15[1]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 40, payload: payload15.as_slice())
+  if cs_token_word(t: what, text:, word: b"request"):
+    let verb=cs_p_request_method(edit p:, edit s:, tokens:, text:, edit msg:)
+    if s.code!=0: return CS_NONE
+    let path=cs_p_str_lit(edit p:, edit s:, tokens:, text:, edit msg:, what: b"the full request URL")
+    if s.code!=0: return CS_NONE
+    let method=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: verb)
+    if s.code!=0: return CS_NONE
+    let url=cs_st_token(edit s:, edit ranges:, edit kinds:, edit buf:, tokens:, text:, idx: path)
+    if s.code!=0: return CS_NONE
+    var body=CS_NONE
+    if not cs_st_eol(cs_p_peek_kind(p:, tokens:)):
+      body=cs_p_json_value(edit p:, edit s:, tokens:, text:, src:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:, expected: true)
+      if s.code!=0: return CS_NONE
+    var payload16: FixedArray[u64, 4]=fixed_new()
+    payload16[0]=as_u64(method)
+    payload16[1]=as_u64(url)
+    payload16[2]=as_u64(body)
+    payload16[3]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 44, payload: payload16.as_slice())
+  if cs_token_word(t: what, text:, word: b"no"):
+    if cs_st_eat(edit p:, tokens:, text:, word: b"requests"):
+      var payload17: FixedArray[u64, 1]=fixed_new()
+      payload17[0]=as_u64(span)
+      return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 45, payload: payload17.as_slice())
+    cs_st_expect(edit p:, edit s:, tokens:, text:, edit msg:, punct: false, word: b"failures")
+    if s.code!=0: return CS_NONE
+    var payload18: FixedArray[u64, 1]=fixed_new()
+    payload18[0]=as_u64(span)
+    return cs_st_row(edit s:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 163, tag: 46, payload: payload18.as_slice())
+  if cs_token_word(t: what, text:, word: b"value") or cs_token_word(t: what, text:, word: b"checked"):
+    var message19: u32=0
+    message19=cs_bytes(edit dst: msg, pos: message19, src: CS_ST_EXPECT)
+    message19=cs_p_print_atom(t: cs_token_at(tokens:, idx: idx), text:, edit dst: msg, pos: message19)
+    message19=cs_bytes(edit dst: msg, pos: message19, src: b"`; `expect text` reads a control's value too (a checkbox with a `checked` binding reads `true` or `false`)")
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message19)
+    return CS_NONE
+  if cs_token_word(t: what, text:, word: b"focus"):
+    var message20: u32=0
+    message20=cs_bytes(edit dst: msg, pos: message20, src: CS_ST_EXPECT)
+    message20=cs_p_print_atom(t: cs_token_at(tokens:, idx: idx), text:, edit dst: msg, pos: message20)
+    message20=cs_bytes(edit dst: msg, pos: message20, src: b"`; for the node that holds the focus, write `expect focused \x22<testId>\x22`")
+    cs_st_error(edit s:, code: 501, idx: p.pos, end: message20)
+    return CS_NONE
+  var message21: u32=0
+  message21=cs_bytes(edit dst: msg, pos: message21, src: CS_ST_EXPECT)
+  message21=cs_p_print_atom(t: cs_token_at(tokens:, idx: idx), text:, edit dst: msg, pos: message21)
+  message21=cs_bytes(edit dst: msg, pos: message21, src: b"`")
+  cs_st_error(edit s:, code: 501, idx: p.pos, end: message21)
+  return CS_NONE

@@ -191,3 +191,30 @@ path slots and maps completion to a stamp result. The comparison
 replaces only the actual process launch with a recorder. It never
 executes codesign. Run the focused sweep with
 python3 -B release/oracle/sign_sample.py from the CLI root.
+
+## Android staging
+
+android.lsrk requests the app check, toolchain root, script check,
+output directory, private stage, builder, APK read and rename in
+order. K accepts an APK with the same four prefix bytes as the
+shipping handler. This is a signature check on the file format.
+Only a completed rename allows a digest and result. Android tests
+record the effects, including temporary directory release, without
+requiring an installed SDK. The normal adapter invokes the host.
+
+## Builder stderr
+
+The Android completion uses the last eighteen lines. K borrows the
+original bytes, locates the selected suffix, applies the same UTF-8
+repair used by catalog and removes CR only when followed by LF.
+stderr_cases.py extracts the shipping Rust expression verbatim apart
+from its byte argument. The generated run includes malformed UTF-8.
+
+## Migration file list
+
+files.lsrk stores the policy's ordered names in one byte buffer
+with a column of exclusive ends. Retry short appends before the
+directory reader releases the incoming path. The policy retains
+filesystem authority. K owns the names after the listing ends.
+Each walk uses its own buffers. The current ABI has a u32 limit
+on the combined path bytes.

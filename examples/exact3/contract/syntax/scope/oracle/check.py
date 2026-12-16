@@ -40,17 +40,17 @@ def compare(a,b):
             for i,(l,r) in enumerate(zip(left,right)):
                 if l!=r:
                     at=next((k for k,(x,y) in enumerate(zip(l,r)) if x!=y),min(len(l),len(r)))
-                    print('first difference',i+1,at,l[:16],l[max(0,at-45):at+80],r[max(0,at-45):at+80])
+                    print('first difference',i+1,at,l[:200],l[max(0,at-45):at+80],r[max(0,at-45):at+80])
                     break
         raise AssertionError((a,b))
 def report():
     doc=json.dumps(ev,indent=2)+'\n'
     Path("evidence.json").write_text(doc)
-    (src/'evidence.json').write_text(doc)
     print(work/'evidence.json',flush=True)
 def binding(negative):
     content=Path('abi/scope.rs').read_text()
     names=set(re.findall(r'scope_ffi::(cs_\w+)\(',''.join(p.read_text() for p in (oracle/'adapter').glob('*.rs'))))
+    assert names, 'no K calls found in adapter'
     for fn in sorted(names):
         head=re.search(rf'pub fn {fn}\(.*?\{{',content).group()
         if negative:
@@ -83,6 +83,7 @@ assert ev['compiler']==env['K_PIN']
 ev['exact3']=env['EXACT3_PIN']
 run('python3','-B',oracle/'vendor.py')
 ev['base']=run('python3','-B',src.parents[2]/'base/refresh.py',src.parent/'vendor/base').strip().splitlines()[-1].rsplit(': ',1)[-1]
+print('base',ev['base'],flush=True)
 code=join()
 Path('scope.lsrk').write_text(code)
 stage='rung1'
@@ -99,9 +100,12 @@ if not bench:
         result=run(laser,'build','graph.lsrk','--release','--lean','--target='+t,name=t+'.log')
         approved,sites=map(int,re.search('LEAN (\\d+)/(\\d+)',result).groups())
         ev['graph'][t]=dict(approved=approved,residual=sites-approved)
-if mode==['build']:sys.exit()
+if mode==['build']:
+    report()
+    sys.exit()
 root=Path(env['RUST_TREE']).resolve()
 ev['rustc']=run('rustc','--version').strip()
+assert ev['rustc'].split()[1]==env['RUSTUP_TOOLCHAIN'],ev['rustc']
 stage='oracle'
 libs=[Path(f) for r in artifacts(cargo('build','--release','-p','contract-syntax','--message-format=json',cwd=root,name='cargo.log')) for f in r.get('filenames',[]) if f.endswith('.rlib')]
 syntax,=[p for p in libs if p.name.startswith('libcontract_syntax')]

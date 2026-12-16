@@ -133,7 +133,12 @@ impl WidgetRegion {
                         let refs:Vec<_>=values.iter().map(|(k,v)|(*k,v)).collect();
                         emitted=Some((name.clone(),encode_widget_event_json(&refs)?));
                     }
-                    5=>changed=graph.cell_values()!=prev.as_ref().unwrap().cell_values(),
+                    5=>{
+                        let old=prev.as_ref().unwrap().cell_values();
+                        let mut packed=crate::bridge::Slots::default();
+                        for v in old.iter().chain(graph.cell_values()){packed.push(0,v)?;}
+                        changed=crate::k::sh_cells_changed(&packed.rows,crate::bridge::count(old.len())?,&packed.data).unwrap();
+                    }
                     6=>projected=Some(build_widget_nodes(&self.nodes,graph,&self.style_presets)?),
                     7=>{
                         rev=host.next_revision();

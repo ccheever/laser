@@ -14,47 +14,53 @@ to a completely replaced file.
 
 ## Shared provider results
 
-All four requested rows remain partial. The production overlay uses K
-to refresh pause and folding for arbitrary games. The new typed owners
-operate on closed games in the differential suite. Unmodified Core and
-Drift tests through the native overlay exercise mixed Rust and K code.
+The three requested rows gained coverage. None met the complete-file
+or whole-test replay requirements. K handles the six scalar codecs on
+the native adapter path. The differential suite exercises the closed
+game implementations, including failures and restore. The unchanged
+Core and Drift suites still execute mixed K and Rust.
 
 | Row | Additional K behavior | Missing for a whole row |
 |---|---|---|
-| tests/edges.rs | Signed changes and pending inputs from real saves, malformed input, equal ticks and Keeper branches with repeated restore | Remaining fixture worlds, migration hooks and failing resource drops |
-| src/sim.rs | Typed setup, current and pending values, paired event and argument ranks, admission and live pause preview | Complete game-specific dispatch, codecs and ownership of arbitrary Rc values |
-| tests/poison.rs | Staged Brittle frames, retained overlays, one-shot Touchy failure, empty retry and queued Dial retirement | Real unwinds through components, callbacks and destructors |
-| src/checkpoints.rs | Detached decoded roots, alias pins, retained typed payloads, rollback of partial installation and deferred release | Registered store pages, erased capabilities and custom clone and drop |
+| tests/edges.rs | Signed event batch and pending token recovery, scalar refusals, Cache rejection before an empty rebuild | Unbound game and error callbacks, custom migrations, asymmetric codecs and failing resource drops |
+| src/sim.rs | Registration, shapes, setup, admission, tick, restore, presentation and view for the published bindings, typed rebuild pass and live scalar codecs | Other registered games, typed stores, non-scalar evolution plans, supplied operations and custom rebuilds |
+| tests/poison.rs | Interrupted Field tick retains the guard and failed Resize view retains the camera for retry | Brittle and Touchy bodies, original panic payloads, real unwinds through components and destructors |
+
+The two other partial source files still need their providers.
+See NOTES.md under “For the lead” for the requested interfaces.
 
 ## Checks
 
 - The unchanged Update 6 run on 335a4d45 is archived in
   oracle/update6-baseline.json. The current Linux run used compiler
   3214567e and rustc 1.100.1. The default check rebuilt native64 and
-  wasm32 with Lean. Both targets have 549 approved and 292 residual
+  wasm32 with Lean. Both targets have 687 approved and 369 residual
   sites. See evidence.json for hashes and the exact pin.
-- 154 frozen observations, 39 private tests and 23 supplemental cases
+- 163 frozen observations, 45 private tests and 24 supplemental cases
   passed on optimized native, forced ASan/UBSan, Pilot and freestanding
-  Wasm. A second three-arm run passed all 216 using direct imports from
-  the lead modules. All 40 primary and 5 edge mutations failed named tests.
+  Wasm. A second three-arm run passed all 232 using direct imports from
+  the lead modules. All 46 primary and 6 edge mutations failed named tests.
 - The seeded differential checked one million inputs each for Identity
-  read, Identity write, Signed float decoding and diagnostic formatting.
+  read, Identity write, Signed float decoding, diagnostic formatting
+  and twelve scalar codec entries. It also checked the exact refusal
+  text for each scalar type.
   The production Wasm and native example each matched 26 Rust hashes.
   The release Wasm Content comparison invoked K and returned E0494.
-- The audit rejected 20 bypasses, covering each of the 19 source
+- The audit rejected 22 bypasses, covering each of the 21 source
   bindings and the example export. The actual suites used production
   bindings without the audit controls. Core passed 887 and ignored 19,
   including 24 passing edge cases and 14 passing poison cases. Drift
   passed 16 and ignored 0.
 - The prior 9d7587d8 Pilot sweep remains recorded for seven unchanged
   implementation files with 1,505 trials and 13 explained survivors.
-  Only arguments.lsrk, retries.lsrk and resources.lsrk were swept on
-  3214567e. Of 242 trials, 225 failed compilation or replay, 17 have
-  equivalent behavior documented in mutation-survivors.tsv and none
-  timed out. The two sweeps use different compiler pins.
-- The combined Core build joined 232 files. Lean approved 7,254 of
-  13,065 sites with 5,811 residual on both targets and Wasm exported
-  all 872 public functions. Rebuilding History from a tracked Core
+  The unchanged retries and resources files retain 156 trials and 9
+  explained survivors on 3214567e. The new sweep covered only the
+  changed implementations, arguments.lsrk and dispatch.lsrk. Of 257
+  mutations, 237 were rejected and 20 have equivalent behavior
+  documented in mutation-survivors.tsv. None timed out.
+- The combined Core build joined 244 files. Lean approved 7,421 of
+  13,339 sites with 5,918 residual on both targets and Wasm exported
+  all 884 public functions. Rebuilding History from a tracked Core
   archive without a Rust tree or existing cache produced identical K.
   Repository checks passed, including 22 budget tests, issue formatting
   and the LLP reference scan.
@@ -63,7 +69,7 @@ Drift tests through the native overlay exercise mixed Rust and K code.
   The earlier Python 3.9 grammar probe ran on Linux. No Python 3.9
   interpreter or Mac was available here.
 
-Nine paired batches of 128 empty Scenes had a median of 1,165,360 ns
+The earlier nine paired batches of 128 empty Scenes had a median of 1,165,360 ns
 for generic Rust and 3,605 ns for specialized K. The second Rust
 control had a median of 2,676,017 ns. The Rust allocator recorded
 1,005,056 bytes per Rust batch and zero for K. The timings apply to
@@ -80,7 +86,7 @@ the whole-file coverage totals.
 | src/checkpoints.rs | 189/292 (65%) | Restore the typed payload behind any registered checkpoint slot. Rust still holds the store pages, resources, arguments, content and capability values and executes their destructors. |
 | src/sim.rs | 616/868 (71%) | Supply each registered game's implementation. Schema construction, typed callbacks, world effects, frame transactions and counters still need concrete providers. |
 | src/sim/types.rs | 81/181 (45%) | Materialize provider metadata with the original derived traits. Rust still supplies live shapes, column stats, fragments and schema evolution. |
-| tests/edges.rs | 912/1,017 (90%) | Provide the remaining registered fixture worlds and their custom migrations. Signed, Uneven and Keeper have closed replays. Rust still runs the full loader and user hooks. |
+| tests/edges.rs | 878/1,017 (86%) | Provide the remaining registered fixture worlds and their custom migrations. Signed, Uneven and Keeper have closed replays. Rust still runs the full loader and user hooks. |
 | tests/poison.rs | 628/628 (100%) | Execute actual unwinds from fixture code. K compares failed completions, drop prefixes and recovery. Rust still unwinds through clone, drop, equality and presentation. |
 
 The next integration step needs closed game implementations and payload
@@ -278,3 +284,39 @@ exercise two shifted non-argument events, box tags and values,
 stale tokens, exact pool capacity, premature reset, nonvacant
 targets, staging reuse and rollback after an unchanged prefix.
 The repeated sweep checks every remaining survivor against the TSV.
+
+## Update 7 callback check history
+
+The following intermediate checks failed during integration.
+
+```text
+LSR0109 expected constructor field player
+LSR0203 duplicate native export base_scalar
+duplicate symbol: laser_gd_put
+LSR0202 unused import gd_describe
+shared type GDReader conflicts with a declaration in data_shape.lsrk
+LSR0102 unknown K function gc_game_register_new
+error[E0463]: can't find crate for exact_game_core
+AssertionError: 3-arm parity test edgefault.lsrk: 24/24 passed
+Unexpected survivors Counter
+error: wasm32 Lean certify gate failed (1693/2290 sites Lean-certified)
+tests.gc_history_game_trace (function 356), declared on K line 5126: Lean cutpoint check failed. Function not proved. See loops on K lines 5164, 5173, 5182.
+```
+
+The event constructor now follows the provider's field order.
+The test graph exposes the shared Game Data writer and reader once
+and resolves the registration dependencies used only by tests.
+The standalone rustc probe needed the dependency paths from Cargo's
+artifact messages. The regular check obtains those paths from Cargo.
+
+The first malformed Signed mutation slipped past the changed decoder
+and was refused by the later frame size check. A direct sentinel test
+now observes the decoder result. The first Pilot sweep left 22 argument
+and 11 dispatch mutations. New tests exercise mismatched tags, unbound
+input, malformed values, admission and capacity. The repeat matched
+the 20 documented survivors across those two implementations.
+
+The first Wasm replay failed certification after all 208 primary
+three-arm comparisons passed. Separate helpers for the presentation
+scan and checkpoint capture preserve the loop bodies. The updated
+Wasm replay build passed with 1,734 of 2,292 sites approved.

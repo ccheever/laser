@@ -100,7 +100,7 @@ update and module paths. It approved 5,150 sites with 2,891 residual.
 All 200 outcomes matched by test name and status. On each side
 exact-cli had 166 passes and one fixture failure. The session CLI
 had 24 passes, two failures and seven ignored. The same three
-failures are recorded below. See evidence.json and scratch/adapter15.
+failures are recorded below. See scratch/adapter15 for this earlier run.
 The overall run failed.
 The 13:52 Update 6 snapshot through symbolication and the new
 formatter range probes ran with RUST_TREE unset. All 5,774 tests
@@ -181,6 +181,67 @@ On 3214567e the combined check passed 6,706 tests per arm,
 50,245 Wasm calls, 13 layout cases and 22 shared tests.
 Native approved 6,838 checks and retained 3,890.
 Wasm approved 6,838 and retained 3,890.
+Android staging matched 192 cases and 1,064 packets. Skipping or
+replacing K changed 168 answers and 120 host traces each. The two
+sweeps each left a relaxation of requires outside its domain.
+The release Wasm rerun added 13 calls after the combined snapshot.
+The release row still needs its providers. Timing is unresolved.
+On 3214567e the combined check passed 7,018 tests per arm,
+52,745 Wasm calls, 13 layout cases and 25 shared tests.
+Native approved 6,902 checks and retained 3,896.
+Wasm approved 6,902 and retained 3,896.
+K now selects and repairs the Android diagnostic tail. It agreed
+with 130 examples and one million generated inputs. Skipping K changed
+127 answers. Replacing it changed 130. The delivery payload is still
+open for the owner. The timing comparison is unresolved.
+On 3214567e the combined check passed 7,148 tests per arm,
+53,398 Wasm calls, 13 layout cases and 28 shared tests.
+Native approved 6,918 checks and retained 3,902.
+Wasm approved 6,918 and retained 3,902.
+Migration names now live in K between list and read. All 48
+comparisons agreed. Both controls changed the six relevant results.
+The sweeps rejected 37 shared and three client mutations after adding
+zero-capacity loans to the Wasm driver. The combined snapshot preceded
+those extra checks. The walk is unresolved and inventory regresses.
+On 3214567e the combined check passed 7,148 tests per arm,
+53,521 Wasm calls, 13 layout cases and 30 shared tests.
+Native approved 6,921 checks and retained 3,909.
+Wasm approved 6,921 and retained 3,909.
+The admission map matched 15,625 generated maps and 1,000,000
+insertions. Each control changed 32 collections. The final sweeps
+rejected 38 of 40 shared changes and three of three client changes.
+Two tests of equality under inequality were equivalent. Larger maps
+regressed. The combined snapshot preceded seven more Wasm queries.
+On 3214567e the combined check passed 7,149 tests per arm,
+53,927 Wasm calls, 13 layout cases and 33 shared tests.
+Native approved 6,954 checks and retained 3,957.
+Wasm approved 6,954 and retained 3,957.
+The K platform guidance callback matched all 288 comparisons.
+Both controls changed 130 answers. The shared sweep rejected 40 of
+40. The fixed provider makes nine of the 35 client changes equivalent.
+Both timing comparisons regressed. The CLI keeps Rust.
+On 3214567e the combined check passed 7,437 tests per arm,
+54,772 Wasm calls, 13 layout cases and 35 shared tests.
+Native approved 6,988 checks and retained 3,966.
+Wasm approved 6,988 and retained 3,966.
+K retained both file name forms across scheduling and projection.
+All 4,007 lists, 48 decisions, 20 schedules, 40 path examples and 84
+handler cases matched. Both controls changed 14 schedules. The second
+sweep caught a high-byte fault at 16 MiB. The remaining shared change
+is equivalent. Projections and rehearsal regressed.
+On 3214567e the combined check passed 7,444 tests per arm,
+54,870 Wasm calls, 13 layout cases and 37 shared tests.
+Native approved 7,006 checks and retained 3,981.
+Wasm approved 7,006 and retained 3,981.
+K now binds the scheduled edits in order. The 4,007 lists, 48
+decisions, 20 schedules, 40 path examples and 84 handler cases
+matched. Both controls changed 14 schedules. The updated sweeps
+refused 38 of 40 shared changes and all three client changes. Two
+equivalent boundaries are recorded. Scheduling regressed.
+On 3214567e the combined check passed 7,464 tests per arm,
+55,298 Wasm calls, 13 layout cases and 40 shared tests.
+Native approved 7,022 checks and retained 4,005.
+Wasm approved 7,022 and retained 4,005.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed
@@ -357,6 +418,28 @@ individual groups include the previously recorded runs.
   scratch/target/xcli directory.
 
 ## Integration blockers
+
+The 16:23 Pacific rerun on 3214567e through migration storage passed
+the installer checks. It exercised both Android changes, list storage,
+signing, all earlier release, admission, fix, catalog, parse and manual
+adapters. The joined library approved 6,921 and retained 3,909 checks.
+All 200 named outcomes matched, with 166 CLI successes, one failure,
+24 verifier successes, two failures and seven ignored on each side.
+All eight bypass checks and 25 directed mutations were rejected.
+The root driver exited 1 for the Cargo failures. See evidence.json
+and scratch/files/stocklogs for the full test output. The separate
+combined K results are in k-only.json.
+
+At 16:13 Pacific the Update 7 integration through signing exited 1
+after all four Cargo suites. The installer check at integration.py:232
+raised AssertionError for the suffix of check.rs. The check and release
+installers had appended their session and signing helpers after the
+original test modules. Each original test suffix occurred once, but
+neither was at EOF. The two installers now put those functions before
+the tests. Independent installation into scratch copies passed both
+suffix checks. No test or assertion changed. Logs in scratch/sign/stocklogs
+show identical 167 CLI and 33 verifier outcomes in both builds, including
+the three failures below. This aborted run did not update evidence.json.
 
 No Cargo package depends directly on exact-cli. The real downstream
 client was exact-session-verify's cli suite, which invokes the CLI binary.

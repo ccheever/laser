@@ -1,0 +1,46 @@
+file	line	class	was	became	result	seconds	source
+shared/binding_api.lsrk	4	1	>=	>	refused	0	requires st.len>=4
+shared/binding_api.lsrk	4	3	4	5	refused	0	requires st.len>=4
+shared/binding_api.lsrk	4	3	4	3	SURVIVED	1	requires st.len>=4
+shared/binding_api.lsrk	5	3	0	1	refused	1	st[0]=0
+shared/binding_api.lsrk	5	3	0	1	refused	1	st[0]=0
+shared/binding_api.lsrk	6	1	s.named	false	refused	0	if s.named: st[0]=1
+shared/binding_api.lsrk	6	1	s.named	true	refused	0	if s.named: st[0]=1
+shared/binding_api.lsrk	6	3	0	1	refused	1	if s.named: st[0]=1
+shared/binding_api.lsrk	6	3	1	2	refused	0	if s.named: st[0]=1
+shared/binding_api.lsrk	6	3	1	0	refused	0	if s.named: st[0]=1
+shared/binding_api.lsrk	7	3	1	2	refused	1	st[1]=s.slot
+shared/binding_api.lsrk	7	3	1	0	refused	1	st[1]=s.slot
+shared/binding_api.lsrk	8	3	2	3	refused	1	st[2]=ah_binding_find(s:)
+shared/binding_api.lsrk	8	3	2	1	refused	0	st[2]=ah_binding_find(s:)
+shared/binding_api.lsrk	9	3	3	4	refused	1	st[3]=s.id
+shared/binding_api.lsrk	9	3	3	2	refused	1	st[3]=s.id
+shared/binding_api.lsrk	10	3	2	1	refused	1	return st[2]
+shared/binding_api.lsrk	10	3	2	3	refused	0	return st[2]
+shared/binding_api.lsrk	14	1	st.len<4	true	refused	0	if st.len<4: return 0
+shared/binding_api.lsrk	14	1	st.len<4	false	refused	1	if st.len<4: return 0
+shared/binding_api.lsrk	14	1	<	<=	refused	0	if st.len<4: return 0
+shared/binding_api.lsrk	14	3	0	1	refused	1	if st.len<4: return 0
+shared/binding_api.lsrk	14	3	4	3	refused	0	if st.len<4: return 0
+shared/binding_api.lsrk	14	3	4	5	refused	0	if st.len<4: return 0
+shared/binding_api.lsrk	19	1	st.len<4 or st[1]>4	false	refused	1	if st.len<4 or st[1]>4: return 0
+shared/binding_api.lsrk	19	1	or	and	refused	1	if st.len<4 or st[1]>4: return 0
+shared/binding_api.lsrk	19	1	<	<=	refused	0	if st.len<4 or st[1]>4: return 0
+shared/binding_api.lsrk	19	1	st.len<4 or st[1]>4	true	refused	0	if st.len<4 or st[1]>4: return 0
+shared/binding_api.lsrk	19	1	>	>=	refused	0	if st.len<4 or st[1]>4: return 0
+shared/binding_api.lsrk	19	3	1	2	refused	1	if st.len<4 or st[1]>4: return 0
+shared/binding_api.lsrk	19	3	1	0	refused	0	if st.len<4 or st[1]>4: return 0
+shared/binding_api.lsrk	19	3	4	3	refused	1	if st.len<4 or st[1]>4: return 0
+shared/binding_api.lsrk	19	3	4	5	refused	0	if st.len<4 or st[1]>4: return 0
+shared/binding_api.lsrk	19	3	4	5	refused	1	if st.len<4 or st[1]>4: return 0
+shared/binding_api.lsrk	19	3	0	1	refused	1	if st.len<4 or st[1]>4: return 0
+shared/binding_api.lsrk	19	3	4	3	refused	0	if st.len<4 or st[1]>4: return 0
+shared/binding_api.lsrk	20	1	!=	==	refused	1	var s=AhGestureBinding(named:st[0]!=0,slot:st[1],op:st[2],id:st[3])
+shared/binding_api.lsrk	20	3	2	3	refused	1	var s=AhGestureBinding(named:st[0]!=0,slot:st[1],op:st[2],id:st[3])
+shared/binding_api.lsrk	20	3	3	2	refused	1	var s=AhGestureBinding(named:st[0]!=0,slot:st[1],op:st[2],id:st[3])
+shared/binding_api.lsrk	20	3	2	1	refused	0	var s=AhGestureBinding(named:st[0]!=0,slot:st[1],op:st[2],id:st[3])
+shared/binding_api.lsrk	20	3	1	2	refused	1	var s=AhGestureBinding(named:st[0]!=0,slot:st[1],op:st[2],id:st[3])
+shared/binding_api.lsrk	20	3	0	1	refused	1	var s=AhGestureBinding(named:st[0]!=0,slot:st[1],op:st[2],id:st[3])
+shared/binding_api.lsrk	20	3	0	1	refused	1	var s=AhGestureBinding(named:st[0]!=0,slot:st[1],op:st[2],id:st[3])
+shared/binding_api.lsrk	20	3	1	0	refused	1	var s=AhGestureBinding(named:st[0]!=0,slot:st[1],op:st[2],id:st[3])
+shared/binding_api.lsrk	20	3	3	4	refused	0	var s=AhGestureBinding(named:st[0]!=0,slot:st[1],op:st[2],id:st[3])

@@ -11,11 +11,11 @@ for the scope of each claim.
 |---|---|---|
 | physics | Complete clock and canonical hash for unit arguments and empty registration. | None for this example. |
 | checkpoints | Generation and reference table, capture, open, detached argument queues, staged resource slots, trace window, fork, restore, provenance, admission and ordered teardown. | Bind each payload provider to the retained roots and run its actual capability, install and drop operations. |
-| sim | Construction over an admitted state, loan and poison transitions, empty steps, decoded argument admission, pause folding, advance phases, edit and rebuild boundaries, confirmation, delivery, digest, pending cues and discard. | General game registration, typed callbacks, codec, initialization, propagation, frame publication, counters and debug faults. |
+| sim | Construction over an admitted state, loan and poison transitions, registration and callbacks for four closed games, decoded argument admission, pause folding, advance phases, edit and rebuild boundaries, confirmation, delivery, digest, pending cues and discard. | General game registration, typed callbacks, codec, initialization, propagation, frame publication, counters and debug faults. |
 | types | Portable fields, finding and audit layouts, Identity bytes, unique stamps and typed diagnostics. | Rust owns the live reference graphs, generated traits, game-specific shapes and provider error details. |
 | tests | Signed, Uneven, Keeper, Brittle and Dialed observations plus frontier and delivery cases. | Full replay of every game, saved value, rendering effect and seeded provider fault. |
 
-The native adapter substitutes the complete example and 19 entries
+The native adapter substitutes the complete example and 21 entries
 in the three source modules. K selects the next request during open,
 restore, setup, tick, edit and rebuild. It decides confirmation, pause
 backlog, tick publication, frame selection, delivery policy, poison
@@ -37,12 +37,31 @@ integration targets. Schema supplies gc_schema_name and
 gc_schema_description. It needs the closed game's names, accepted
 layouts and immutable argument and event shape handles.
 
+For unit, bool, u32, u64, f32 and f64 the native adapter selects a
+codec by the registered argument type. It passes the input span or
+scalar bits to K and converts the returned word or DecodeError. The
+adapter writes the bytes K returned into the host Writer. An aggregate
+or custom codec still runs the original Rust implementation.
+
+The closed game driver in dispatch.lsrk keeps one registration, list
+arena, GcGameCalls and world arena per simulation. It binds the list
+before setup and checks both the game and tick on later operations.
+Field publishes its dense Seen rows against the same world. Separate
+views retain separate resize overlays. A failed tick leaves the guard
+armed. Presentation errors leave the simulation usable. The rebuild
+driver borrows the typed transform pass and runs pose, matrix and
+membership into disjoint destinations before setting the posed revision.
+The caller owns the final boundary on load.
+
 The native refresh_pause adapter converts chunks of up to 256 tick and
 flag pairs on the stack. K carries the paused and folded results across
 all chunks. The chunk size imposes no queue limit. The open game still
 owns Rc values in Rust. In the closed K game, History keeps setup,
 current and sorted pending values in the shared argument arena. Input
 and argument ranks must agree before the update becomes visible.
+Event tokens combine the slot and the generation of an immutable
+Events batch. The shared pending directory returns the decoded rank.
+A refused insertion preserves both live prefixes and any held move.
 
 The edge replay checks duplicate ticks in a real Signed save and
 independent Keeper writes across a checkpoint, open and repeated restore.
@@ -155,7 +174,10 @@ Other results, including refusal text, must match exactly.
   rejects a compiled bypass of the example. Only success writes the group
   evidence. The default check also runs all cases through the real
   sibling imports specified in oracle/imports.lsrk. The build stages the
-  defining modules unchanged in scratch. The first output line locates logs under CARGO_TARGET_DIR.
+  shared modules unchanged in scratch. The two generated Game Data
+  siblings share one reader and writer. The graph exposes only the
+  functions imported by the consumers. Each selected file must exit
+  successfully with a complete version 2 JSON report. The first output line locates logs under CARGO_TARGET_DIR.
   With the Rust wasm32-unknown-unknown target installed, the check also
   compares the release Content arm with an original Rust Fragment via
   the K Wasm export. Evidence reports whether this target was present.
@@ -163,16 +185,16 @@ Other results, including refusal text, must match exactly.
   frozen cases. `./check.sh record` refreshes the vectors deliberately.
   `./check.sh differential` stops before the adapter and writes a
   separate receipt in its build directory. Use `./check.sh edges` for
-  the supplemental Signed, Uneven and Keeper fixtures, or `./check.sh record-edges`
+  the supplemental Cache, Signed, Uneven and Keeper fixtures, or `./check.sh record-edges`
   to refresh only those vectors. The default check verifies both sets.
 - `bash oracle/sweep.sh` runs kmutate on every local implementation.
   It builds the checked Pilot interpreter from this Laser checkout and
   runs both frozen vector sets and the private tests in each copy.
   It rejects timeouts and compares passing edits with the explanations
   in mutation-survivors.tsv. Use the compiler checkout matching the pin.
-  To repeat the shared provider work only, run
-  `bash oracle/sweep.sh arguments.lsrk retries.lsrk resources.lsrk`.
-- `MUTATION_COUNT=5 bash oracle/mutate.sh checkpoints.lsrk sim.lsrk delivery.lsrk types.lsrk control.lsrk loaded.lsrk physics.lsrk arguments.lsrk retries.lsrk resources.lsrk`
+  To repeat the current two-file sweep run
+  `bash oracle/sweep.sh arguments.lsrk dispatch.lsrk`.
+- `MUTATION_COUNT=5 bash oracle/mutate.sh checkpoints.lsrk sim.lsrk delivery.lsrk types.lsrk control.lsrk loaded.lsrk physics.lsrk arguments.lsrk retries.lsrk resources.lsrk dispatch.lsrk`
   samples each implementation with kmutate seed 1. Inspect the TSV
   files in CARGO_TARGET_DIR. The regular check also runs targeted
   regressions including faults found through this sampling.
@@ -181,18 +203,20 @@ Other results, including refusal text, must match exactly.
 - `./check.sh bench` prints raw paired samples for 128 fresh Scenes.
 
 The local manifest order is the unchanged game/data/wire.lsrk,
-physics, control, types, checkpoints, sim, delivery, loaded, arguments, retries and resources. The root join supplies the shared prelude and providers
+physics, control, types, checkpoints, sim, delivery, loaded, arguments, retries, resources and dispatch. The root join supplies the shared prelude and providers
 once. Standalone replay selects whole declarations from the base,
-World, Delivery, Events, Queue and shared manifests. The edge replay adds Saves. See [NOTES.md](NOTES.md) for the
+World, Delivery, Events, Queue, Schema and shared sources. The edge replay adds Saves. See [NOTES.md](NOTES.md) for the
 session and release protocol.
 
 ## Scaffolding
 
-The recorder has 157 lines of Rust plus 116 for interruption fixtures,
-95 for edge fixtures, 19 for loaded Worlds and 94 for seeded inputs.
-The timing and Pilot drivers use 54 and 25 lines of Rust. The adapter
-uses 296 lines of Rust, 326 of Python, 35 of JavaScript and 51 of shell.
-The other tests and drivers use 1,560 lines of K, 505 of Python, 30 of
-JavaScript and 74 of shell including check.sh. These counts exclude
-generated code, unchanged Rust fixtures and negative probes under repro.
-None of the scaffolding contributes to the port total.
+The recorder has 164 lines of Rust plus 116 for interruption fixtures,
+100 for edges, 19 for loaded Worlds, 31 for registered games and 152
+for seeded inputs. The timing and Pilot drivers use 54 and 25 lines
+of Rust. The adapter uses 355 lines of Rust, 329 of Python, 35 of
+JavaScript and 51 of shell. The other tests and drivers use 1,871
+lines of K, 589 of Python, 30 of JavaScript and 74 of shell including
+check.sh. Counts use the source file extension, including the fixture
+accessors in check.py. They exclude generated code, original Rust
+fixtures and negative probes under repro. None of the scaffolding
+contributes to the port total.

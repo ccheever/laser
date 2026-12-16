@@ -9,6 +9,11 @@
     "ledger": "b6ddab8941021242d317a27798568f7db681abcc491389e11c65921024bc4d64",
     "source": "8d1e5a3cd607fb300590b2c358ebb4ed7478cdc3868e9651e32226caf9672de4"
   },
+  "conditional_map": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "ledger": "fb690e844fdd1863ebc85ea9bfaa62229fcc80984ccfa551d974ca75ec8ff964",
+    "source": "ecd22738f38b648a862d78d1b021d6c23edd7fd07074bb15bcdcfbd16f17df83"
+  },
   "delivery": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "ledger": "5b4eaecfbb2626956902f1d233fab5584f9552dd8205f70188c1664f5ef9a6e1",
@@ -35,9 +40,14 @@
     "source": "3970fc1ef685b75b46a5cfd7ada0d5229d8f90dccbe3650df7b0eabcd0cf2fe5"
   },
   "kept": {
-    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "ledger": "44d439bf3a1cfe9dbc53d4f543436804867e6240e9e2d10ce9abacd24da8e6d2",
-    "source": "f98ca5dfcef4c388494841261616e110522af32f12db36680d8fef24b7523819"
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "ledger": "d30a5203ca5e12c058f37652e2f362dd0bfbbc21416f6f203ebe8993b48223d6",
+    "source": "26b6fc72476a2de4be4ef85ce5170be4f0db55256cfc427c7a9621f528108ba4"
+  },
+  "paths": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "ledger": "ab3996ac500f990b86d27d6c95c613f59b457a1c85ff8605f626c6fa28ef3e6d",
+    "source": "350eff3a1ccde33dd769bbd719952dd66d97a03b5dd6ca7d2d77448a119c6bed"
   },
   "replies": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -53,6 +63,11 @@
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "ledger": "7f4c5e207d607b77ad90b5f1e14cdedaf67d68627fc0315248a19454349377c7",
     "source": "3cd891938cd6c5aaa341d2b541e6f857b29d0dbdccc53052f7972132e8faa53b"
+  },
+  "turns": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "ledger": "ffc9c0c01a144a4c4c345f42e7ab313874f6126b8c0975c5ab18021deb3d153b",
+    "source": "6440bf2aae628eefb6690fc0dc659ff498a906799fe1ca190f72d2b05214fe49"
   },
   "visits": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",

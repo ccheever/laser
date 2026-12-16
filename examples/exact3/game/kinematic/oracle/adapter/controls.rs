@@ -3,6 +3,11 @@
 fn abi_helpers() {
     use laser_k::*;
     assert_eq!(kin_deeper(2.,1.,9,0).unwrap(),-1);
+    let mut order=[0;3];
+    assert!(kin_walk_each(&[9,1,1],&mut order,false).unwrap());
+    assert_eq!(order,[1,2,0]);
+    assert_eq!(kin_unique(&[9,1,1],&mut order).unwrap(),2);
+    assert_eq!(&order[..2],&[1,0]);
     let zero=GMV3::default();
     let x=GMV3{x:1.,..zero};
     let y=GMV3{y:1.,..zero};

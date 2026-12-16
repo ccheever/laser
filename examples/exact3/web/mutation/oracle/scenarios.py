@@ -32,6 +32,11 @@ mod witness {
         with log.open('w') as out:
             code=subprocess.run(offline(cmd),cwd=tree,stdout=out,stderr=subprocess.STDOUT).returncode
     finally:target.unlink()
+    return observed(work,cmd,code)
+
+def observed(work,cmd,code):
+    tree=work/'workspace'
+    log=work/'witness.log'
     text=log.read_text()
     counts=totals(text)
     import history_results
@@ -53,7 +58,7 @@ mod witness {
     assert sum(decoded)==1000000 and min(decoded)>0
     walked=list(map(int,re.search(r'mutation_walk (\d+) (\d+)',text).groups()))
     assert sum(walked)==1000000 and min(walked)>0
-    return dict(exit=code,reports=reports,walk=walked,actions=decoded,histories=histories,product=product,command=' '.join(cmd),tests=counts,candidates=a,blocking=b,replies=c)
+    return dict(exit=code,reports=reports,walk=walked,view_walk=sum(walked),actions=decoded,histories=histories,product=product,command=' '.join(cmd),tests=counts,candidates=a,blocking=b,replies=c)
 
 def fixtures(work,run,refresh=False):
     import shutil

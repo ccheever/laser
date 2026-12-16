@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/drive_api.lsrk	9	1	mode>4	true	refused	0	if mode>4: return 0
+shared/drive_api.lsrk	9	1	mode>4	false	refused	0	if mode>4: return 0
+shared/drive_api.lsrk	9	1	>	>=	refused	0	if mode>4: return 0
+shared/drive_api.lsrk	9	3	0	1	refused	0	if mode>4: return 0
+shared/drive_api.lsrk	9	3	4	5	refused	0	if mode>4: return 0
+shared/drive_api.lsrk	9	3	4	3	refused	0	if mode>4: return 0
