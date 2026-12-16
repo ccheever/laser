@@ -1043,3 +1043,38 @@ file. The probe digest covers the actual native entry source including
 test code and vector bytes. The catalog ran before the unused GrTextCursor
 declaration was added. Removing that declaration from the current probe
 reproduces the original probe byte for byte.
+
+### Final checks and row attribution
+
+The archive of 3569bbc5a9 started with empty Cargo and Laser caches.
+The 130 source and fixture files inside the archived replay directory
+kept identical SHA-256 hashes. The standalone no-Rust build produced
+byte-identical K. All 28 providers matched the checkout. Each target
+has 2,019 Lean approvals and 1,264 residual sites. The 1,977 rows in
+69 families produced 83 passing native, sanitizer, Pilot and Wasm
+tests. Each of the 177 targeted mutations failed its named test.
+The release, debug and two-contact totals matched the baseline.
+
+The added stock control ran as a separate final stage from a fresh
+archive on the same traces. The only change to check.sh adds this
+invocation before the case report. Its 184 library and integration
+entries share one unmodified debug suite. Three example entries share
+the stock vector executable. Each corresponding Rust test must pass
+and the trace must reject its substitution for the observed K entry.
+The 16 reviewed source digests guard changes that leave calls visible
+but replace the result. These checks complement the 187 runtime
+early returns, the four private text bypasses, the discarded search
+comparison and five deliberately altered successful answers. The
+runtime substitutions do not independently corrupt every successful
+answer. A matching source digest requires review of the underlying code.
+
+The new text comparison catches loss of the active tick, the last byte
+of a rendered line and the first byte of a scalar field. The stock
+comparison and these controls support raising text.rs to rung 3.
+The inventory was regenerated against the measured traces after the
+promotion. Rung 3 now covers 21 files and 5,912 lines including 14
+replayed test files. The eight remaining partial files cover 3,332
+lines. Five test files totaling 1,225 lines have at least one missing
+case or no independent case. See coverage.csv and the reductions in
+repro/. The crate still needs public live-game operations and typed
+storage before it can claim full coverage.
