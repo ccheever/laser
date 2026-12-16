@@ -1163,3 +1163,29 @@ uses the existing shared K owner with the association read inside the
 SDK monitor. No production K or fixed vectors changed. The group keeps
 ffi.rs partial because dispatch, object retention and other callback
 work remain with the host.
+
+### Combined check at 27a75b4049
+
+The same committed code passed the full check in 477 seconds.
+[The aggregate evidence](evidence.json) includes the fresh and
+published hashes for all ten isolated groups. The two pacing cases
+for a competing device and release on detach, loss or drop both
+reached gm_layer_claim. Skipping acquisition failed the unchanged
+fresh-layer attachment case. Skipping release independently failed the
+reattachment case. Each reported the expected busy layer. The earlier
+intermittent first-poll assertion passed in this run.
+
+All 928 K tests passed on each of the three arms, including the 50
+frozen record tests. All 142 shared tests passed on wasm32. Nine Rust
+oracle tests passed. Metal passed 247 tests with five ignored and
+painter passed 60 with seven ignored. The check rejected 91 integrated
+bypasses and 52 stock-result substitutions. It verified 155 prior
+fault refusals by hash. All 36 Metal test and support files and 27
+painter Rust files were byte-identical to the pin.
+
+Of 78 shared interfaces, 14 now have native consumers and 64 are
+published for adoption. All 210 handoffs still match. There were no
+other Metal lanes or requests for type changes. The 34 rung-3 rows
+cover 14,806 lines including 19 partial files. The other 28 rows cover
+10,313 lines at rung 0. Native association storage, SDK object lifetime
+and the outstanding [provider interfaces](NEEDS.md) remain blockers.

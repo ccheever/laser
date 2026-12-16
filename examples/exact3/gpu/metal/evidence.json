@@ -3,8 +3,8 @@
     "seams": {
       "states": {
         "open": 0,
-        "published": 65,
-        "adopted": 13
+        "published": 64,
+        "adopted": 14
       },
       "owners": 78,
       "typed_arenas": 49,
@@ -320,7 +320,7 @@
       },
       "rung2": {
         "added_adapter_controls": {
-          "entries": 18,
+          "entries": 21,
           "refused": [
             "gm_native_sdk",
             "gm_compute_stamp",
@@ -339,7 +339,10 @@
             "on_completed",
             "on_main",
             "session_state",
-            "command_buffer_error"
+            "command_buffer_error",
+            "swap_claim",
+            "claim_layer",
+            "release_layer"
           ]
         },
         "vectors": {
@@ -414,8 +417,8 @@
           "short": 10
         }
       },
-      "evidence_sha256": "388eba2c93b764465f4c59645d56288993d75dcaa148914ad17a6519015e6e53",
-      "published_evidence_sha256": "388eba2c93b764465f4c59645d56288993d75dcaa148914ad17a6519015e6e53"
+      "evidence_sha256": "7f9605921093ee3107321c857e6c33486e40f4890b26dcc1619b205ccbbecbcd",
+      "published_evidence_sha256": "7f9605921093ee3107321c857e6c33486e40f4890b26dcc1619b205ccbbecbcd"
     },
     "pacing": {
       "exit": 0,
@@ -765,15 +768,15 @@
       "exit": 0
     },
     {
-      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --release --lean --emit-abi $GM_WORK/graph/abi --static-lib $GM_WORK/libgm_joined.a",
+      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --release --lean --emit-abi $GM_WORK/graph/abi --static-lib $GM_WORK/graph/libgm_joined.a",
       "exit": 0
     },
     {
-      "command": "nm -g $GM_WORK/libgm_joined.a",
+      "command": "nm -g $GM_WORK/graph/libgm_joined.a",
       "exit": 0
     },
     {
-      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $GM_WORK/metal_joined.wasm",
+      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $GM_WORK/graph/metal_joined.wasm",
       "exit": 0
     },
     {
@@ -1214,6 +1217,14 @@
     },
     {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_throwing_presented_handler_is_recorded",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test boundaries attachment_sizes_a_fresh_layer",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_link_without_updates_releases_its_claim_on_detach_loss_and_drop",
       "exit": 101
     },
     {
@@ -2260,6 +2271,7 @@
           "gm_feedback_collect",
           "gm_feedback_commit",
           "gm_feedback_ticket",
+          "gm_layer_claim",
           "gm_layer_drop",
           "gm_layer_open",
           "gm_layer_raw",
@@ -2267,7 +2279,6 @@
           "gm_layers_edit",
           "gm_layers_empty",
           "gm_layers_find",
-          "gm_native_claim",
           "gm_native_color",
           "gm_native_draw",
           "gm_native_handler",
@@ -2311,6 +2322,7 @@
           "gm_feedback_collect",
           "gm_feedback_commit",
           "gm_feedback_ticket",
+          "gm_layer_claim",
           "gm_layer_drop",
           "gm_layer_open",
           "gm_layer_raw",
@@ -2318,7 +2330,6 @@
           "gm_layers_edit",
           "gm_layers_empty",
           "gm_layers_find",
-          "gm_native_claim",
           "gm_native_handler",
           "gm_native_texture",
           "gm_object_resolve",
@@ -2352,6 +2363,7 @@
           "gm_feedback_collect",
           "gm_feedback_commit",
           "gm_feedback_ticket",
+          "gm_layer_claim",
           "gm_layer_drop",
           "gm_layer_open",
           "gm_layer_raw",
@@ -2359,7 +2371,6 @@
           "gm_layers_edit",
           "gm_layers_empty",
           "gm_layers_find",
-          "gm_native_claim",
           "gm_native_handler",
           "gm_native_texture",
           "gm_object_resolve",
@@ -2385,6 +2396,7 @@
       },
       "src/pacing_fault_tests.rs": {
         "a_layer_paced_by_one_device_is_refused_by_another": [
+          "gm_layer_claim",
           "gm_layer_drop",
           "gm_layer_open",
           "gm_layer_raw",
@@ -2394,7 +2406,6 @@
           "gm_link_begin",
           "gm_link_deliver",
           "gm_link_detached",
-          "gm_native_claim",
           "gm_pacing_join",
           "gm_pacing_rate",
           "gm_pacing_source",
@@ -2407,6 +2418,7 @@
           "gm_surfaces_extent"
         ],
         "a_host_drawable_is_refused_while_the_pacer_owns_the_layer": [
+          "gm_layer_claim",
           "gm_layer_drop",
           "gm_layer_open",
           "gm_layer_raw",
@@ -2416,7 +2428,6 @@
           "gm_link_begin",
           "gm_link_deliver",
           "gm_link_detached",
-          "gm_native_claim",
           "gm_pacing_join",
           "gm_pacing_rate",
           "gm_pacing_source",
@@ -2437,6 +2448,7 @@
           "gm_feedback_collect",
           "gm_feedback_commit",
           "gm_feedback_ticket",
+          "gm_layer_claim",
           "gm_layer_drop",
           "gm_layer_open",
           "gm_layer_raw",
@@ -2447,7 +2459,6 @@
           "gm_link_begin",
           "gm_link_deliver",
           "gm_link_detached",
-          "gm_native_claim",
           "gm_native_handler",
           "gm_native_message",
           "gm_native_texture",
@@ -2486,6 +2497,7 @@
           "gm_feedback_collect",
           "gm_feedback_commit",
           "gm_feedback_ticket",
+          "gm_layer_claim",
           "gm_layer_drop",
           "gm_layer_open",
           "gm_layer_raw",
@@ -2495,7 +2507,6 @@
           "gm_layers_find",
           "gm_link_begin",
           "gm_link_deliver",
-          "gm_native_claim",
           "gm_native_handler",
           "gm_native_texture",
           "gm_object_resolve",
@@ -2523,6 +2534,7 @@
           "gm_validation_texture"
         ],
         "a_refused_resume_is_a_fault_at_once": [
+          "gm_layer_claim",
           "gm_layer_drop",
           "gm_layer_open",
           "gm_layer_raw",
@@ -2532,7 +2544,6 @@
           "gm_link_begin",
           "gm_link_deliver",
           "gm_link_detached",
-          "gm_native_claim",
           "gm_native_message",
           "gm_pacing_join",
           "gm_pacing_rate",
@@ -2546,6 +2557,7 @@
           "gm_surfaces_extent"
         ],
         "a_rejected_frame_rate_is_reported": [
+          "gm_layer_claim",
           "gm_layer_drop",
           "gm_layer_open",
           "gm_layer_raw",
@@ -2555,7 +2567,6 @@
           "gm_link_begin",
           "gm_link_deliver",
           "gm_link_detached",
-          "gm_native_claim",
           "gm_native_message",
           "gm_pacing_join",
           "gm_pacing_rate",
@@ -2567,13 +2578,13 @@
           "gm_surfaces_extent"
         ],
         "a_throwing_presented_handler_is_recorded": [
+          "gm_layer_claim",
           "gm_layer_drop",
           "gm_layer_open",
           "gm_layer_raw",
           "gm_layers_capacity",
           "gm_layers_edit",
           "gm_layers_find",
-          "gm_native_claim",
           "gm_native_message",
           "gm_probe_step",
           "gm_signal_finish",
@@ -2584,6 +2595,7 @@
         ],
         "a_link_without_updates_releases_its_claim_on_detach_loss_and_drop": [
           "gm_directory_clear",
+          "gm_layer_claim",
           "gm_layer_drop",
           "gm_layer_open",
           "gm_layer_raw",
@@ -2592,7 +2604,6 @@
           "gm_layers_edit",
           "gm_layers_find",
           "gm_link_detached",
-          "gm_native_claim",
           "gm_pacing_claim",
           "gm_pacing_join",
           "gm_pacing_rate",
@@ -2750,6 +2761,8 @@
       "parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base",
       "gm_observe_compute_counter_attachment",
       "a_throwing_presented_handler_is_recorded",
+      "claim: attachment_sizes_a_fresh_layer",
+      "claim: a_link_without_updates_releases_its_claim_on_detach_loss_and_drop",
       "the_classifier_reads_only_metal_not_permitted",
       "layer_presents_on_the_frame_command_buffer",
       "seeded_pipeline_callback_delivers_one_error_when_error_description_throws",
