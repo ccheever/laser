@@ -1,0 +1,5 @@
+[".","",null,false,false,"",[],[],"{\"app_dir\":\".\",\"contract_dts\":\"\",\"dep_root\":null,\"dev\":false,\"skip_typecheck\":false,\"sources\":[]}"]
+["δ","\"\t\u0000\n","",true,true,"axab",[1,2,3,4],[2],"{\"app_dir\":\"δ\",\"contract_dts\":\"\\\"\\t\\u0000\\n\",\"dep_root\":\"\",\"dev\":true,\"skip_typecheck\":true,\"sources\":[\"x\",\"b\"]}"]
+["/","\\","deps",true,false,"xxexactAccountexactViewporty",[1,2,2,14,27,28],[5],"{\"app_dir\":\"/\",\"contract_dts\":\"\\\\\",\"dep_root\":\"deps\",\"dev\":true,\"skip_typecheck\":false,\"sources\":[\"x\",\"x\",\"\"]}"]
+["\u0001","\r\f\b",null,false,true,"\u0000👋",[0,1,5],[],"{\"app_dir\":\"\\u0001\",\"contract_dts\":\"\\r\\f\\b\",\"dep_root\":null,\"dev\":false,\"skip_typecheck\":true,\"sources\":[\"\",\"\\u0000\",\"👋\"]}"]
+["q","q","根",false,false,"firstsamelastsame",[5,9,13,17],[0,1,2],"{\"app_dir\":\"q\",\"contract_dts\":\"q\",\"dep_root\":\"根\",\"dev\":false,\"skip_typecheck\":false,\"sources\":[]}"]

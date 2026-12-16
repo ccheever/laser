@@ -1,0 +1,48 @@
+from "json.lsrk" import base_unquote
+
+// Recognize the externally tagged successful driver result. A non-Ok
+// result (-2) requires Serde's diagnostic path. -1 retries on larger loans.
+// Only the first three strings have consumers, but validate every element
+// before reporting its count. Embedded NUL is ordinary string content.
+fn cli_ts_space(raw: Slice[u8], pos: u32) -> u32:
+	var at=pos
+	while at<raw.len:
+		let c=raw[at]
+		if c!=32 and c!=9 and c!=10 and c!=13: break
+		at+=1
+	return at
+
+@export_abi
+pub fn cli_command_ts_reply(raw: Slice[u8], edit dst: Slice[u8], edit ends: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if ends.len<3: return -1
+	var next: FixedArray[u32,1]=fixed_new()
+	var i=cli_ts_space(raw:, pos: 0)
+	if i==raw.len or raw[i]!=123: return -2
+	i=cli_ts_space(raw:, pos: i+1)
+	let key=base_unquote(s: raw, start: i, edit next: next.as_mut_slice(), edit dst:)
+	if key==-1: return -1
+	if key!=2 or not dst.eq_at(0,b"Ok"): return -2
+	i=cli_ts_space(raw:, pos: next[0])
+	if i==raw.len or raw[i]!=58: return -2
+	i=cli_ts_space(raw:, pos: i+1)
+	if i==raw.len or raw[i]!=91: return -2
+	i=cli_ts_space(raw:, pos: i+1)
+	var count: u32=0
+	var written: u32=0
+	if i<raw.len and raw[i]!=93:
+		while i<raw.len:
+			let n=base_unquote(s: raw, start: i, edit next: next.as_mut_slice(), edit dst: dst.tail_mut(written))
+			if n<0: return n
+			written+=as_u32(n)
+			if count<3: ends[count]=written
+			count+=1
+			i=cli_ts_space(raw:, pos: next[0])
+			if i==raw.len or raw[i]!=44: break
+			i=cli_ts_space(raw:, pos: i+1)
+			if i==raw.len: return -2
+	if i==raw.len or raw[i]!=93: return -2
+	i=cli_ts_space(raw:, pos: i+1)
+	if i==raw.len or raw[i]!=125: return -2
+	if cli_ts_space(raw:, pos: i+1)!=raw.len: return -2
+	return as_i64(count)

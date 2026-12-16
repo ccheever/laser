@@ -17,6 +17,15 @@ fn main() {
     assert!(n==1 && bytes[0]==b'a' && job[3]==21,"cli_verify_run");
     let n=k_ts::cli_command_ts_build(3,b"494243300200",&mut bytes,&mut err,&mut size).unwrap();
     assert!(n==6 && bytes.starts_with(b"IBC0\x02\x00"),"cli_command_ts_build");
+    let n=k_ts_path::cli_command_ts_path(b"d",b"",b"",b"",false,false,false,&mut bytes).unwrap();
+    assert!(n==20 && bytes.starts_with(b"d/bin/exact-ts-build"),"cli_command_ts_path");
+    let n=k_ts_request::cli_command_ts_request(b".",b"",b"",b"x",&[1],&[],false,false,false,&mut bytes).unwrap();
+    assert!(n>0 && bytes[..n as usize].ends_with(b"[\x22x\x22]}"),"cli_command_ts_request");
+    let payload=k_ts::CliBuiltTs{bundle:2,manifest:1,bytecode:0};
+    let n=k_ts::cli_command_ts_publish(payload,&[],u32::MAX,&mut job).unwrap();
+    assert!(n==3 && job[..3]==[2,1,0],"cli_command_ts_publish");
+    let n=k_ts_reply::cli_command_ts_reply(br#"{"Ok":["a","b"]}"#,&mut bytes,&mut job).unwrap();
+    assert!(n==2 && job[..2]==[1,2] && bytes.starts_with(b"ab"),"cli_command_ts_reply");
     let n=k_build_flow::cli_build_report(b"{}\0",b"[]\0",false,&mut bytes).unwrap();
     assert!(n==8 && bytes.starts_with(b"[{},[]]\n"),"cli_build_report");
 }

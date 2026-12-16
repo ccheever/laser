@@ -1,0 +1,75 @@
+from "json.lsrk" import base_quote
+from "text.lsrk" import base_validate
+from "stdlib.lsrk" import plan_source_host_owned
+
+fn cli_ts_write(text: Slice[u8], edit dst: Slice[u8], edit at: u32) -> bool:
+	if text.len>dst.len-at: return false
+	for i in 0..<text.len:
+		dst[at+i]=text[i]
+	at+=text.len
+	return true
+
+fn cli_ts_quote(text: Slice[u8], edit dst: Slice[u8], edit at: u32) -> bool:
+	let n=base_quote(s: text, edit dst: dst.tail_mut(at))
+	if n<0: return false
+	at+=as_u32(n)
+	return true
+
+fn cli_ts_bool(value: bool, edit dst: Slice[u8], edit at: u32) -> bool:
+	if value: return cli_ts_write(text: b"true", edit dst:, edit at:)
+	return cli_ts_write(text: b"false", edit dst:, edit at:)
+
+// A module or fetch blocks every source with that name, even if its
+// source index differs. The producer lends only offsets and row IDs.
+fn cli_ts_excluded(name, names: Slice[u8], ends, blocked: Slice[u32]) -> bool:
+	if plan_source_host_owned(name): return true
+	for i in 0..<blocked.len:
+		let index=blocked[i]
+		var start: u32=0
+		if index!=0: start=ends[index-1]
+		if ends[index]-start==name.len and names.eq_at(start,name): return true
+	return false
+
+// Match the sorted keys of the pinned serde_json Map. Embedded NULs
+// belong to the field, so source names use end offsets, not separators.
+// -1 requests a larger output loan. -2 rejects malformed input rows.
+@export_abi
+pub fn cli_command_ts_request(dir, types, dep, names: Slice[u8], ends, blocked: Slice[u32], has_dep, dev, skip: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(dir)!=as_u64(dir.len) or base_validate(types)!=as_u64(types.len): return -2
+	if has_dep and base_validate(dep)!=as_u64(dep.len): return -2
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return -2
+		if base_validate(names.tail(start).take(end-start))!=as_u64(end-start): return -2
+		start=end
+	if start!=names.len: return -2
+	for i in 0..<blocked.len:
+		if blocked[i]>=ends.len: return -2
+	var at: u32=0
+	if not cli_ts_write(text: b"{\x22app_dir\x22:", edit dst:, edit at:): return -1
+	if not cli_ts_quote(text: dir, edit dst:, edit at:): return -1
+	if not cli_ts_write(text: b",\x22contract_dts\x22:", edit dst:, edit at:): return -1
+	if not cli_ts_quote(text: types, edit dst:, edit at:): return -1
+	if not cli_ts_write(text: b",\x22dep_root\x22:", edit dst:, edit at:): return -1
+	if has_dep:
+		if not cli_ts_quote(text: dep, edit dst:, edit at:): return -1
+	else if not cli_ts_write(text: b"null", edit dst:, edit at:): return -1
+	if not cli_ts_write(text: b",\x22dev\x22:", edit dst:, edit at:): return -1
+	if not cli_ts_bool(value: dev, edit dst:, edit at:): return -1
+	if not cli_ts_write(text: b",\x22skip_typecheck\x22:", edit dst:, edit at:): return -1
+	if not cli_ts_bool(value: skip, edit dst:, edit at:): return -1
+	if not cli_ts_write(text: b",\x22sources\x22:[", edit dst:, edit at:): return -1
+	var comma=false
+	start=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		let name=names.tail(start).take(end-start)
+		if not cli_ts_excluded(name:, names:, ends:, blocked:):
+			if comma and not cli_ts_write(text: b",", edit dst:, edit at:): return -1
+			if not cli_ts_quote(text: name, edit dst:, edit at:): return -1
+			comma=true
+		start=end
+	if not cli_ts_write(text: b"]}", edit dst:, edit at:): return -1
+	return as_i64(at)

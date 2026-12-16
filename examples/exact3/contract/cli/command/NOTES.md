@@ -67,3 +67,29 @@ last three. Canonicalize its candidate and check is_file before spawn.
 Return -1 requests capacity and -2 means no candidate. Do not fall
 back to another root if an explicit candidate fails its file probe.
 The vocabulary join passes argv.tail(job[9]) to cli_vocab_run.
+
+## Update 7 live adapter
+
+For a terminal cli_main action, words 0 and 1 carry stream (1 stdout
+or 2 stderr) and exit status. Discard the remaining operand words.
+On action zero, successful handlers borrow the offsets in the published
+route directly. Build and preflight no longer consume the verb twice.
+The build operation numbers above are now used by the scratch CLI.
+Rust records OS and producer receipts. The borrowed Options view holds
+the original text and the K word loan. Do not retain either beyond the
+command. The producer still owns compile failures, advice and publication
+payloads. Rust handles producer refusal at the live call sites.
+
+Stage both plan/shared files from vendor/plan plus base json, pull and
+radix from vendor/base. cli_command_ts_request takes raw source bytes,
+end offsets and the source indices from the plan's module and fetch
+rows. It filters by name, including duplicates, and emits the request.
+cli_command_ts_reply accepts an externally tagged Ok array and returns
+its length, the concatenated unescaped bytes and up to three end offsets.
+A -2 requires the diagnostic decoder. Only the pinned Rust error path
+is available for malformed input and Err objects. Successes that K
+rejects fail the adapter check. cli_command_ts_publish takes indices
+into the host publication loans and publishes the order once.
+
+No additional shared record required for these changes. The private
+command route and build operand view never leave their K modules.

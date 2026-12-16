@@ -7,7 +7,7 @@ tree = work/'tree'
 assert (tree/'.cli-scratch-copy').is_file()
 src = tree/'contract/cli/src'
 here = Path(__file__).resolve().parent
-modules = ['verify', 'ts', 'dispatch', 'usage', 'build_flow']
+modules = ['verify', 'ts', 'ts_path', 'ts_request', 'ts_reply', 'dispatch', 'usage', 'build_flow']
 
 
 def replace(file, first, after, code):
@@ -26,8 +26,15 @@ with (src/'main.rs').open('a') as main:
         main.write(f'\nmod k_{mod};\n#[link(name="{mod}", kind="static")]\nunsafe extern "C" {{}}\n')
 replace('verify.rs','pub(crate) const USAGE:', '#[cfg(test)]', (here/'verify.rs').read_text())
 replace('build/ts.rs','const IBC_MAGIC:', 'pub(super) struct BuiltTs', '')
-replace('build/ts.rs','fn decode_hex(', 'fn driver(', '')
-replace('build/ts.rs','    let mut parts = parts.into_iter();','    Ok(BuiltTs {', (here/'ts.rs').read_text())
+replace('build/ts.rs','fn decode_hex(', 'pub(super) fn build(', (here/'driver.rs').read_text())
+replace('build/ts.rs','    let request = json!', '    let mut child', (here/'request.rs').read_text())
+replace('build/ts.rs','    contract::publish_plan(', '\n}', (here/'publish.rs').read_text())
+replace('build/ts.rs','use serde_json::{json, Value};','use std::io::Write;', 'use serde_json::Value;')
+ts=(src/'build/ts.rs').read_text()
+start='    let response: Result<Vec<String>, Value>'
+diagnostic=ts[ts.index(start):ts.index('    let mut parts = parts.into_iter();')]
+diagnostic=diagnostic.replace('let parts = response.map_err','let _ = response.map_err')
+replace('build/ts.rs',start,'    Ok(BuiltTs {', (here/'ts.rs').read_text().replace('DRIVER_ERROR',diagnostic))
 
 # Keep producer calls. Each successful handler takes the selected operands.
 main = (src/'main.rs').read_text()

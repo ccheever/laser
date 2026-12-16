@@ -262,3 +262,44 @@ operand view replaced one redundant checked access, changing direct
 approval counts from 42/58 to 41/57, with 16 residuals in both.
 The producer's rich advice and failure paths still need their K owner.
 No syntax change proposed.
+
+## TypeScript wire data on update 7
+
+[observed] The accepted payload moves through K in the live process.
+Use the immutable plan shared stdlib and records to identify host sources.
+The driver lends contiguous names with end offsets plus the original
+source indices on module and fetch rows. K checks the range, searches
+by name and preserves multiplicity for unblocked names. The search costs
+O(sources × excluded rows), the same nested scan as the Rust lookups.
+Base 007 supplies JSON quoting, unquoting, radix and pull helpers.
+Rust no longer creates a serde_json::Value for the request or a
+Vec<String> for a successful reply. It performs canonicalization, file
+probing, spawn, pipe I/O and waiting. A returned Err object or malformed
+wire value still uses the original Serde diagnostic path. The response
+adapter fails if that path finds a valid success rejected by K.
+
+[observed] The initial request and reply runs passed 6 and 58 cases
+respectively, followed by 25,000 comparisons each. The reply grammar
+includes escaped tags, split surrogates, embedded NULs, malformed
+strings, truncations and trailing bytes. The request uses a doubling
+byte loan capped at u32::MAX. The reply's byte loan equals the input
+length, with three u32 end offsets. A source table needs four bytes per
+end and four per excluded index plus the spelling bytes. Crossing the
+single-slice ABI limit remains unproven. No timing parity claimed and
+no new language change proposed.
+
+[observed] The first consumer control changed the last digit of a byte
+to its existing value and therefore failed to distinguish the two
+processes. Changing the final digit from b to c exposed the result.
+The probes compile the installed command in scratch and alter exactly
+one entry per process after K returns. A second mode passes the argv
+to the original Cargo binary after that K call. This must lose the
+altered result and reproduce the original status, streams and bytecode.
+Separate early-return builds replace each wrapper with a default return.
+
+[observed] The request sweep left one equivalent comparison. A quoted
+string always has at least two bytes. The first reply sweep found two
+missing malformed delimiters. Truncation alone did not expose the
+wrong opening or closing character. Rust now supplies both bad cases.
+The reduced reply run passed all 60 fixed tests and 25,000 generated
+cases after that change.

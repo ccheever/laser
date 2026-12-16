@@ -26,8 +26,16 @@ def build(name):
 def replay(name, code):
     path = name+'_test.lsrk'
     (work/path).write_text(code)
-    run(2,'test_'+name,[laser,'test',path])
-    assert evidence['rungs']['2'][-1]['passed']==code.count('pub fn test_cli_')
+    text=run(2,'test_'+name,[laser,'test',path,'--json'])
+    report=json.loads(text)
+    assert report['test_report_version']==2 and report['ok'] and not report['entry_errors']
+    entry,=report['entries']
+    assert Path(entry['path']).name==path and entry['status']=='complete'
+    names=re.findall(r'^pub fn (test_cli_\w+)\(',code,re.M)
+    assert names and [test['name'] for test in entry['tests']]==names
+    assert all(test['status']=='passed' for test in entry['tests'])
+    assert report['passed']==len(names)
+    evidence['rungs']['2'][-1].update(passed=report['passed'],tests=len(names),status=entry['status'])
     wasm_replay(name+'_wasm',[name])
 
 
@@ -96,6 +104,10 @@ def main():
         assert p.read_bytes()==(latest/p.name).read_bytes()
         print(p.name,latest.name)
         shutil.copy(p,work)
+    for p in (repo/'vendor/plan').glob('*.lsrk'):
+        assert p.read_bytes()==(repo.parents[2]/'plan/shared'/p.name).read_bytes()
+        print(p.name,'plan/shared')
+        shutil.copy(p,work)
     for p in [repo.parent/'shared/shared.lsrk', *repo.glob('*.lsrk')]:
         shutil.copy(p,work)
     build('options')
@@ -110,6 +122,10 @@ def main():
         ts(build,replay,vectors,literal,src,deps)
         from path_cases import candidates
         candidates(build,replay,vectors,literal,src)
+        from request_replay import requests
+        requests(build,replay,vectors,literal)
+        from reply_replay import replies
+        replies(build,replay,vectors,literal)
         from flow import flow
         from dispatch import dispatch
         from controls import controls
@@ -120,7 +136,7 @@ def main():
         vocabulary()
         sweep("options")
         sweep("verify")
-        for module in ('ts','usage','build_flow','dispatch','ts_path'):
+        for module in ('ts','usage','build_flow','dispatch','ts_path','ts_request','ts_reply'):
             accelerated(module)
         from integration import suites
         suites()
