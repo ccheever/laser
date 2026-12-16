@@ -125,6 +125,13 @@ ALTER = {
 }
 
 OWNER_ALTER = {
+    'index_member_count': '0',
+    'index_member_size': 'pair+1',
+    'index_copy_member': 'u64::from(u32::MAX)',
+    'index_visit_member': 'u64::from(u32::MAX)',
+    'index_put_member': 'pair ^ 1',
+    'index_sweep_members': '0',
+    'index_issue_order': 'arg_ids.reverse(); pair',
     'index_number_ticket': 'pair ^ 1',
     'index_numbering_len': '0',
     'index_ticket_pairs': 'arg_ids[2] ^= 1; pair',
@@ -149,12 +156,12 @@ OWNER_ALTER = {
 }
 
 def paths(run,work,src):
-    for file,probe in [('lib.rs','path_book'),('lib.rs','path_directory'),('lib.rs','path_terminal'),('mutations.rs','path_mutations'),
+    for file,probe in [('lib.rs','path_book'),('members.rs','path_members'),('lib.rs','path_directory'),('lib.rs','path_terminal'),('mutations.rs','path_mutations'),
                        ('pages/projection.rs','path_projection')]:
         append(src,file,probe)
     log=run('cargo','test','--offline','--locked','-p','exact-core-data','--lib',
             'cd_path_','--','--nocapture','--test-threads=1',cwd=work)
-    for name in ("book", "projection", "mutations", "terminal", "directory"):
+    for name in ("book", "members", "projection", "mutations", "terminal", "directory"):
         assert "cd_path_"+name in log,log[-500:]
     return sorted(set(re.findall(r'CD_ENTER (\w+)',log)))
 

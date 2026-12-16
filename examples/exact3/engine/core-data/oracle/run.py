@@ -71,6 +71,9 @@ def build():
     run("rustc","--edition=2021",Path("oracle/directory.rs").resolve(),"-L",scratch,"-lstatic=directory","-o",scratch/"dirtest",cwd=work)
     assert run(scratch/"dirtest").strip()=="CD_DIRECTORY 2"
     report["directory"]["owner_sessions"]=2
+    from limited_directory import limited_directory
+    limited_directory()
+    report["directory"]["refusal_budget_bytes"]=256
     run("rustc","--edition=2021",Path("oracle/session.rs").resolve(),"-L",scratch,"-lstatic=owner","-o",scratch/"session",cwd=work)
     released=run(scratch/"session")
     slots=re.findall(r"^CD_DESTROYED (\d+)$",released,re.M)

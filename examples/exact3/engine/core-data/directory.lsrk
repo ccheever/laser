@@ -1,4 +1,4 @@
-from "index_types.lsrk" import CdBinding, CdIssuer, CdDestination, CdLive
+from "index_types.lsrk" import CdBinding, CdIssuer, CdDestination, CdLive, CdMemberKey
 
 const CD_MISSING: u32=4294967295
 
@@ -104,7 +104,27 @@ fn cd_write_live(row: CdLive, edit dst: Slice[u64]) -> bool:
 	dst[15]=row.target.fetch
 	return true
 
+fn cd_compare_member(data: Arena[u8], row: CdMemberKey, key: Slice[u8]) -> u32:
+	for i in 0..<row.size:
+		if i>=key.len: return 2
+		let a=data.at(row.start+i)
+		if a<key[i]: return 0
+		if a>key[i]: return 2
+	if row.size<key.len: return 0
+	return 1
+
+fn cd_member_position(data: Arena[u8], rows: Arena[CdMemberKey], key: Slice[u8]) -> u32:
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if cd_compare_member(data:, row: rows.at(mid), key:)==0: lo=mid+1
+		else: hi=mid
+	return lo
+
 owner CdDirectory:
+	members: Arena[CdMemberKey]=arena_new(0)
+	spelling: Arena[u8]=arena_new(0)
 	links: Arena[CdBinding]=arena_new(0)
 	ready: bool=false
 	live: Arena[CdLive]=arena_new(0)
@@ -238,5 +258,77 @@ owner CdDirectory:
 		for i in 0..<links.len:
 			let row=links.at(i)
 			keys[i]=row.key
+			ids[i]=row.ordinal
+		return true
+
+	// A draft starts from the previous sorted rows. The copy transmits
+	// only surviving bytes, so deleted spellings die with the old turn.
+	fn member_count() -> u32:
+		return members.len
+
+	fn member_size(index: u32) -> u32:
+		if index>=members.len: return CD_MISSING
+		let row=members.at(index)
+		return row.size
+
+	fn copy_member(index: u32, edit dst: Slice[u8]) -> u32:
+		if index>=members.len: return CD_MISSING
+		let row=members.at(index)
+		if row.size!=dst.len: return CD_MISSING
+		for i in 0..<row.size:
+			dst[i]=spelling.at(row.start+i)
+		return row.id
+
+	fn visit_member(key: Slice[u8]) -> u32:
+		let i=cd_member_position(data: spelling, rows: members, key:)
+		if i==members.len: return CD_MISSING
+		var row=members.at(i)
+		if cd_compare_member(data: spelling, row:, key:)!=1: return CD_MISSING
+		row.seen=true
+		members[i]=row
+		return row.id
+
+	fn put_member(key: Slice[u8], id: u32, seen: bool) -> bool:
+		if id==CD_MISSING: return false
+		let at=cd_member_position(data: spelling, rows: members, key:)
+		if at<members.len and cd_compare_member(data: spelling, row: members.at(at), key:)==1: return false
+		let start=spelling.len
+		let row=CdMemberKey(start:, size: key.len, id:, seen:)
+		for i in 0..<key.len:
+			if not spelling.push(key[i]):
+				while spelling.len>start: spelling.pop()
+				return false
+		if not members.push(row):
+			while spelling.len>start: spelling.pop()
+			return false
+		var j=members.len-1
+		while j>at:
+			members[j]=members.at(j-1)
+			j-=1
+		members[at]=row
+		return true
+
+	fn sweep_members(edit gone: Slice[u32]) -> u32:
+		let n=members.len
+		if gone.len<n: return CD_MISSING
+		var keep: u32=0
+		for i in 0..<n:
+			var row=members.at(i)
+			if row.seen:
+				row.seen=false
+				members[keep]=row
+				keep+=1
+			else: gone[i-keep]=row.id
+		while members.len>keep: members.pop()
+		return n-keep
+
+	fn issue_order(keys: Slice[u64], edit ids: Slice[u32]) -> bool:
+		if keys.len!=ids.len: return false
+		var order: Arena[CdBinding]=arena_new(0)
+		for i in 0..<keys.len:
+			if not order.push(CdBinding(key: keys[i], ordinal: i)): return false
+		if not cd_sort_links(edit links: order): return false
+		for i in 0..<keys.len:
+			let row=order.at(i)
 			ids[i]=row.ordinal
 		return true

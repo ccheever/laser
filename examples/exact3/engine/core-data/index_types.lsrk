@@ -27,3 +27,9 @@ pub record CdDestination:
 pub record CdLive:
 	identity: CdIssuer
 	target: CdDestination
+
+pub record CdMemberKey:
+	start: u32
+	size: u32
+	id: u32
+	seen: bool

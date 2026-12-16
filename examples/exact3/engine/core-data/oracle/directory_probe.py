@@ -10,3 +10,6 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run(['rustc','--edition=2021','oracle/directory.rs','-L',root,'-lstatic=directory',
                     '-o',root/'directory'],check=True)
     subprocess.run([root/'directory'],check=True)
+
+from limited_directory import limited_directory
+limited_directory()

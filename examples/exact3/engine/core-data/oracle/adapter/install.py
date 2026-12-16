@@ -122,6 +122,25 @@ def install(src):
     replace("pages.rs","let more = state.continuation().is_some();","let flags=crate::k::cd_page_flags(state.continuation().is_some(),count.try_into().unwrap(),self.max.try_into().unwrap()).unwrap();")
     replace("pages.rs","has_more: more && count < self.max","has_more: flags==1")
     replace("pages.rs","capped: more && count == self.max","capped: flags==2")
+    with (src/"members.rs").open("a") as f:
+        f.write(Path("oracle/adapter/member_keys.rs").read_text())
+    replace("members.rs","keys: BTreeMap<String, usize>", "keys: MemberKeys")
+    replace("members.rs","live.keys.get(&key) {\n                Some(&id)", "live.keys.visit(&key) {\n                Some(id)")
+    section("members.rs","        live.keys.retain(", "        // Keep the stable ordinals", """
+        for id in live.keys.sweep() {
+            if let Some(cap)=live.by_id[id as usize].take().and_then(|m|m.asked.active) {
+                cancel.push(cap);
+            }
+        }
+""")
+    section("members.rs","        issuing.sort_unstable_by_key", "            let target = Target::Member", """
+        let keys:Vec<_>=issuing.iter().map(|r|r.0 as u64).collect();
+        let mut order=vec![0;keys.len()];
+        assert!(Directory::default().0.get_mut().issue_order(0,&keys,&mut order).unwrap());
+        let mut slots:Vec<_>=issuing.into_iter().map(Some).collect();
+        for i in order {
+            let (_,at,family,id,work)=slots[i as usize].take().unwrap();
+""")
     shutil.copyfile("oracle/adapter/sweeps.rs",src/"members/sweeps.rs")
     shutil.copyfile("oracle/adapter/due.rs",src/"mutations/due.rs")
     section("polls.rs","fn find_number","#[cfg(test)]",Path("oracle/adapter/polls.rs").read_text()+"\n")

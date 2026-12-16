@@ -94,6 +94,37 @@ fn main() {
     assert_eq!(s.ticket_pairs(0,&mut dst[..4],&mut ids),Ok(true));
     assert_eq!(dst[..4],[0,5,7,u64::MAX]);
     assert_eq!(ids,[3,1,0,2]);
+    assert_eq!(s.issue_order(0,&[1],&mut []),Ok(false));
+    assert_eq!(s.issue_order(0,&[],&mut []),Ok(true));
+    assert_eq!(s.issue_order(0,&[9,u64::MAX,9,0],&mut ids),Ok(true));
+    assert_eq!(ids,[3,0,2,1]);
+    assert_eq!(s.member_size(0,0),Ok(u32::MAX));
+    assert_eq!(s.copy_member(0,0,&mut []),Ok(u32::MAX));
+    assert_eq!(s.visit_member(0,b""),Ok(u32::MAX));
+    assert_eq!(s.put_member(0,b"",u32::MAX,true),Ok(false));
+    let mut sorted=BTreeMap::new();
+    for (i,key) in [b"z".as_slice(),b"ab",b"a",b"",b"a\0",b"\xff",b"abc"].into_iter().enumerate(){
+        assert_eq!(s.put_member(0,key,i as u32,false),Ok(true));
+        assert_eq!(s.put_member(0,key,7,true),Ok(false));
+        sorted.insert(key,i as u32);
+    }
+    assert_eq!(s.member_count(0),Ok(7));
+    assert_eq!(s.member_count(1),Ok(0));
+    assert_eq!(s.copy_member(0,1,&mut []),Ok(u32::MAX));
+    for (i,(key,id)) in sorted.into_iter().enumerate(){
+        let mut bytes=vec![0;s.member_size(0,i as u32).unwrap() as usize];
+        assert_eq!(s.copy_member(0,i as u32,&mut bytes),Ok(id));
+        assert_eq!(bytes,key);
+        if i%2==0 { assert_eq!(s.visit_member(0,key),Ok(id)); }
+    }
+    assert_eq!(s.visit_member(0,b"aa"),Ok(u32::MAX));
+    assert_eq!(s.sweep_members(0,&mut ids),Ok(u32::MAX));
+    let mut gone=[99;7];
+    assert_eq!(s.sweep_members(0,&mut gone),Ok(3));
+    assert_eq!(gone[..3],[2,1,0]);
+    assert_eq!(s.sweep_members(0,&mut gone),Ok(4));
+    assert_eq!(gone[..4],[3,4,6,5]);
+    assert_eq!(s.sweep_members(0,&mut []),Ok(0));
     for i in 0..2 { s.destroy(i).unwrap(); }
     println!("CD_DIRECTORY 2");
 }
