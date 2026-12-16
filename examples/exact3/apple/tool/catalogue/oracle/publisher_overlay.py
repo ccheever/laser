@@ -44,7 +44,12 @@ def providers(changed,build,original,adapters):
     assert target.read_bytes()==(original/target.name).read_bytes() and target not in changed
     sibling=adapters.parents[2]/"catalogue_inputs/oracle/adapter"
     bridge=(sibling/"bridge.rs").read_text()
-    write=bridge[bridge.index("pub fn write(mut call:"):bridge.index("pub fn argv(")]
+    # The provider's string writer forwards to the byte writer. Project
+    # both complete functions without depending on the following helper.
+    def function(name):
+        a=bridge.index("pub fn "+name+"(")
+        return bridge[a:bridge.index("\n}",a)+2]
+    write=function("write")+"\n"+function("bytes")+"\n"
     changed[target]=("mod ci { pub use crate::at_bridge::*;\n"+write+"}\n"+
                      "fn entry_words(entry:&Entry)->&[String]{&entry.args}\n"+
                      (sibling/"runner.rs").read_text())

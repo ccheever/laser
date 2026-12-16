@@ -682,3 +682,20 @@ the pre-store stamp test exercise separate entry points. Both lose their
 expected result if their K call is skipped or replaced. Both regain it
 under each isolated Rust substitution. The ordinary replay omits those
 substitutions. Its 44 invocations have distinct keys.
+
+## Catalogue test adapters after integration
+
+Six of the catalogue library cases call target_libraries directly.
+Retaining the stock snapshot would let these pass without testing the
+K directory provider. The file runner borrows the sibling Libraries
+adapter and the K comparison of file observations. It also uses the
+sibling streaming digest, option checks and loader. A changed provider
+split write into a string front end and byte writer. The publisher now
+selects both complete functions.
+
+The source inventory covers 61 original functions. Seven forward calls,
+construct closures or initialize native storage. The recipe directory
+lookup moved into the recipe runner. Reintroducing each of the other
+54 original bodies independently caused the structural guard to fail.
+The guard checks for retained text and missing callers. The isolated
+runtime controls are still necessary to show that returned values matter.

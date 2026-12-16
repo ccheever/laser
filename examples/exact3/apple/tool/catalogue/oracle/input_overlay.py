@@ -362,6 +362,11 @@ def check(folder, kinds, adapters, info=None, *, probes=True):
         source = (overlay.tool / "src/build/catalogue_audit.rs").read_bytes()
         assert b"at_stock_" not in source and b"at_audit_plan(" in source
         stats["audit_adapter_sha256"] = hashlib.sha256(source).hexdigest()
+        if "handover" in kinds:
+            import catalogue_bodies
+            stats["catalogue_bodies"] = catalogue_bodies.verify(
+                (Path(os.environ["RUST_TREE"])/"apple/tool/src/build/catalogue.rs").read_text(),
+                (overlay.tool/"src/build/catalogue.rs").read_text())
     (folder / "provider-check.json").write_text(json.dumps(stats, indent=2) + "\n")
     print(results, flush=True)
 

@@ -58,7 +58,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,852 Rust reference and probe lines, 2,622 Rust adapter lines and 6,124 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,852 Rust reference and probe lines, 2,622 Rust adapter lines and 6,503 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -314,3 +314,33 @@ The isolated caller supplies filesystem observations, buffers and the
 process ID. The ordinary combined adapter has no stock override.
 The result recorder distinguishes ReadFiles::read from the hourly read
 and rejects duplicate keys before writing its report.
+
+## Replaying original catalogue files
+
+Run `./check.sh catalogue-tests` from the parent directory on macOS.
+The default parent check reuses its just-built graph for this step.
+The standalone mode rebuilds both targets first. It runs the stock and
+linked suites serially in private workspaces. Reserve space for the
+resident build and both archive stores. Cache roots are under AT_WORK.
+The checker never selects the machine store or boots a simulator.
+On other hosts it records the missing Darwin build step by name.
+
+Each libtest child must run exactly one original test. The enumerator
+checks every test attribute in the 31 catalogue tests, four publication
+tests and four hourly tests. This includes ignored cases. The original
+hourly helper is also called for both platforms with and without a
+declared prerequisite. File hashes must match the pin. The comparator
+checks names, exit codes, toolchains, failure causes and panic locations.
+An unexpected failure fails the comparison, even when stock also fails.
+When AT_CATALOGUE_DEVICE_TOOLCHAIN is set, the child processes repeat
+six cases with that runtime. The original pinned runs stay in the report.
+Find the comparison in AT_WORK/catalogue-files/catalogue-cases.json.
+
+The linked copy uses the sibling directory ordering, file observations,
+digest, argument, configuration and environment providers. Its Rust
+resolver and native storage still belong to catalogue_inputs. No sibling
+coverage follows from this replay. The structural guard compares the
+catalogue module with the original function inventory, flags stock
+fallbacks and verifies the seven forwarding or initialization functions.
+Entry::recipe_directory now calls through the K recipe runner. The guard
+supplements the return-value controls and cannot establish ownership alone.

@@ -1678,3 +1678,25 @@ mode. No new coverage follows from these dispatch checks.
 By status, 28 files are complete, 11 partial, 33 replayed and 202 untouched.
 The active catalogue runs started before this merge. Their receipts retain
 the older source order and graph digest.
+
+## Catalogue file gate and watch retry
+
+On 3214567e the initial clone test failed at catalogue_tests.rs:140
+with OS error 2. Its parent target directory was missing from the
+disposable workspace. Creating that directory before the first case
+restored the expected result. Both stock and linked passed that case.
+
+The combined audit on the 504-source graph stopped in the watch stock
+substitution at device_inputs_tests.rs:111. The failing command reported
+“rustc-LLVM ERROR: IO failure on output stream: No space left on device”.
+After reclaiming lane scratch I repeated all six watch invocations with
+the same executable. Both normal calls and both stock substitutions
+passed. Both controls failed as required. See catalogue/oracle/watch-retry.json.
+The interrupted full audit remains recorded as a failed run.
+
+The prebuilt simulator reader restored and verified 50 of 50 private
+archives in stock Rust. The stock resident test passed in 817.48 seconds.
+The original pinned device publisher reported the missing iOS library
+directory. The seven-archive snapshot passed with the supplemental runtime.
+The new case gate checks 39 original names plus four helper calls. These
+intermediate observations do not promote any test file.

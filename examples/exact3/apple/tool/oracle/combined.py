@@ -346,15 +346,53 @@ def aggregate(rows):
         writer.writerows(sorted(combined, key=lambda r:r["rust_path"]))
 
 
+def catalogue_tests(manifest_path=None):
+    """Replay the original file cases serially in two private Rust workspaces."""
+    import compiler_guard
+    pin = compiler_guard.identity()
+    # Rebuild the linked graph first. A receipt with a different input order
+    # cannot be used to replay a newly integrated group.
+    if sys.platform != "darwin":
+        reason = "catalogue-tests requires the Apple SDK and Darwin resident build"
+        print("Not run", reason, flush=True)
+        return {"not_run": reason}
+    if manifest_path is None:
+        subprocess.run([sys.executable, "-B", "oracle/combined.py", "targets"], check=True)
+        manifest_path = WORK / "joined-targets.json"
+    compiler_guard.verify(pin)
+    reports = WORK / "catalogue-files"
+    reports.mkdir(exist_ok=True)
+    program = Path("catalogue/oracle/file_replay.py")
+    for mode in ("stock", "linked"):
+        folder = reports / (mode + "-run")
+        folder.mkdir(exist_ok=True)
+        env = dict(os.environ, AT_WORK=str(folder), AT_CATALOGUE_RESULTS=str(reports),
+                   TMPDIR=str(folder), CARGO_TARGET_DIR=str(folder/"cargo"))
+        phases = ["initial", "publications", "helper"]
+        if mode == "linked":
+            phases.append("compare")
+        for phase in phases:
+            compiler_guard.verify(pin)
+            subprocess.run([sys.executable, "-B", program, mode, WORK/"joined", phase, manifest_path],
+                           env=env, check=True)
+    compiler_guard.verify(pin)
+    receipt = json.loads((reports/"catalogue-cases.json").read_text())
+    assert receipt["linked"]["graph"] == json.loads(manifest_path.read_text())["joined"]["sha256"]
+    print("Catalogue case evidence", reports/"catalogue-cases.json", flush=True)
+    return receipt
+
+
 def main():
     mode = sys.argv[1:]
     snapshots = published.verify(ROOT)
+    if mode == ["catalogue-tests"]:
+        return catalogue_tests()
     if mode == ["audit"]:
         raise SystemExit(subprocess.call([sys.executable,"-B","catalogue/oracle/audit_check.py",WORK/"joined-targets.json"]))
     if mode == ["bench"]:
         raise SystemExit(run_group("controls", mode))
     if mode not in ([], ["build"], ["joined"], ["integrate"], ["targets"]):
-        raise SystemExit("usage: ./check.sh [targets|build|joined|bench|integrate|audit]")
+        raise SystemExit("usage: ./check.sh [targets|build|joined|bench|integrate|audit|catalogue-tests]")
     rows = manifest()
     groups = [row["group"] for row in rows if list(sources(row["group"]))]
     # A coordinated compiler update can replace the executable while
@@ -392,6 +430,11 @@ def main():
             # Repeat every landed writer's check on a merge. The lead's
             # mutation sweeps run in the full check separately.
             args = ["build"] if group in ("controls", "selection", "catalogue") else []
+        elif group == "selection" and mode != ["build"]:
+            # This includes all regular replays, generated comparisons,
+            # bounded samples and integration. The additional exhaustive
+            # matrix in the selection runner is for the freeze.
+            args = ["verify"]
         elif mode == ["build"] and group == "packages":
             # The package writer names the release archive, native
             # parity, Wasm and hand-seeded fault checks "verify".
@@ -431,6 +474,12 @@ def main():
             failures.append("catalogue audit")
         else:
             results["audit"]=json.loads((WORK/"joined/audit-check.json").read_text())
+        if mode == []:
+            try:
+                results["catalogue_files"] = catalogue_tests(manifest_path)
+            except Exception as err:
+                print("Catalogue file replay failed", err, file=sys.stderr, flush=True)
+                failures.append("catalogue file replay")
     if compiler != hashlib.sha256(Path(LASER).read_bytes()).hexdigest():
         failures.append("compiler changed during check")
     if proof_hash != hashlib.sha256(checker.read_bytes()).hexdigest():

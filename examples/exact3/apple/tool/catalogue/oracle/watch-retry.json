@@ -1,0 +1,18 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "graph": "7b23117b7db79052f031b1615d8b2dba45862ab3ce7f2e9741ce3b71fdadfb98",
+  "case": "a_swapped_cargo_directory_is_refused_and_frozen_cargo_home_ignores_swaps",
+  "test": "device_inputs_tests.rs",
+  "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+  "results": {
+    "watch-rust": 0,
+    "AT_SKIP_watch-rust": 0,
+    "AT_REPLACE_watch-rust": 0,
+    "watch": 0,
+    "AT_SKIP_watch": 101,
+    "AT_REPLACE_watch": 101
+  },
+  "initial": "watch-rust exited 101. rustc-LLVM ERROR: IO failure on output stream: No space left on device"
+}
