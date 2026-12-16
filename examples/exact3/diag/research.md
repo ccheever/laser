@@ -7,8 +7,9 @@ deep rendering, quoting, SHA-256 and edit planning. A flat node pool holds
 objects and children by u32 index, with spans into a second byte pool.
 Parent links allow iterative walks. The parser checks required and unknown
 fields, duplicate keys, escaped surrogate pairs, enums and unsigned ranges.
-Each public builder accepts the current tree as JSON, changes it in K and
-publishes a new tree. Repeated serialization is a cost of the Rust adapter.
+The JSON interface accepts the current tree and publishes a new one.
+The Rust builders use a positional stream. Copying the tree for each
+call remains a cost of the adapter.
 
 A request pass establishes read order before the host supplies completions.
 The second pass verifies paths and revisions and checks overlapping edits,
@@ -41,8 +42,9 @@ arguments work inside K, but an exported host visitor gets LSR0105.
 The adapter converts fields to a positional stream. K builds and walks
 the linked nodes, validates the types and writes returned values.
 Checks compare a million native transports with the reference types.
-The external JSON codec accepts positional structs as well as maps. The four fixture source files
-contain only doc comments and are replayed as archive bytes. Shared
+The external JSON codec accepts positional structs as well as maps.
+The four fixture source files contain only doc comments and are
+replayed as archive bytes. Shared
 snapshot 007 supplies SHA-256, UTF-8, radix and number operations.
 The TOML reader is copied unchanged from base/snapshot/007/toml.
 Local helpers implement lossy decoding, JSON, trim, storage and formatting.
@@ -183,10 +185,28 @@ no cancellation API.
 
 `oracle/u7-faults.tsv` covers all eleven edited or new implementation
 modules. The first run refused 362 of 400 mutations. Added cases caught
-31 survivors in isolation. Five equivalent changes are documented in
+31 survivors in isolation. After whitespace cleanup the transport sweep
+ran again. It caught 39 of 40, including both previous survivors.
+The table uses that last run, giving 364 initial refusals and 29 more
+from follow-up tests. Five equivalent changes are documented in
 mutation-survivors.tsv. Two loop changes timed out and earn no credit.
+The record declarations in types.lsrk offered no mutation sites.
 The shared record sweep runs `bash oracle/shared/check.sh fault` from
 the crate root. It checks the imported file against committed web lists.
 Every other module uses oracle/fault.sh. Unedited modules retain their
 earlier sweeps in oracle/audit-faults.tsv (2f0700f0) and the round 3
 sample is preserved in oracle/round3-faults.tsv (9d7587d8).
+
+### Revision timing on 3214567e
+
+The clean archive's native release harness ran in `bench` mode on the
+shared host. Each sample hashed apply.rs 2,000 times per implementation.
+All samples produced the same digest. The process running both
+implementations peaked at 2,408,448 bytes RSS. These samples measure
+revision hashing only.
+
+| Rust ns | K ns |
+|---:|---:|
+| 42014500 | 64996250 |
+| 38546083 | 54580334 |
+| 39818083 | 56475875 |

@@ -147,3 +147,16 @@ New tests refused eight survivors in isolation. Two changes are
 equivalent on supported inputs, as recorded in mutation-survivors.tsv.
 Unedited modules retain their recorded sweeps in oracle/audit-faults.tsv
 (2f0700f0). The intervening round 3 sample used 9d7587d8.
+
+### Source counting on 3214567e
+
+The clean archive's native release harness ran in `bench` mode on the
+shared host. Each sample counted source.rs 2,000 times per implementation,
+yielding 276,000 lines each time. The process running both implementations
+peaked at 2,244,608 bytes RSS. K also checks UTF-8 in this workload.
+
+| Rust ns | K ns |
+|---:|---:|
+| 29674750 | 71351334 |
+| 25864750 | 78470958 |
+| 30194041 | 73791875 |

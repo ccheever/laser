@@ -2,8 +2,8 @@
 
 Experimental port of exact-piece-table at fa6a2bcc. The shipping crate remains the oracle.
 The table maps public items to their implementation. See coverage.csv for implementation status.
-[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) describes the independent review,
-the regressions and the remaining Rust work.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) records earlier audit findings and fixes.
+[Update 7](research.md#update-7) describes the current implementation and tests.
 
 | Rust item | K counterpart | Ownership and result |
 |---|---|---|
