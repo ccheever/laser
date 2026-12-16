@@ -375,10 +375,10 @@
   ],
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "extended_lean": {
-    "approved": 1486,
-    "total": 2559,
-    "residual": 1073,
-    "sha256": "9471841b012ae01abce069a3d33f6a2b3015fe6bbb171f03b36d25ea13d97af5"
+    "approved": 1488,
+    "total": 2572,
+    "residual": 1084,
+    "sha256": "5145ee966f2d883503c15b104f9d75af3b38582a79099579785fb15f952b3e6d"
   },
   "extended": {
     "cases": [
@@ -439,13 +439,13 @@
   },
   "extended_replay": {
     "vectors": 950,
-    "tests": 211,
+    "tests": 214,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 211
+    "wasm": 214
   },
   "extended_mutations": {
     "pool.lsrk": {
@@ -530,10 +530,11 @@
     "compute.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files": {
-        "compute.lsrk": "b7ea318d85f35cbfda36f1770ee8f812e9ef64ab642e845038aac5480a456e7a",
-        "prefix": "00cad55477695eea692275b6991adeb0f09891ed5e4a262ed596a67c2bcdfe0d",
+        "compute.lsrk": "729a087ec81a56928c9b565544204b9c5eeafb633934b8a7771747dda017e989",
+        "prefix": "399ba091f6059666531d98542490fdf93c41962c956d5ad65af8531dffa68bda",
         "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-        "tests": "4c5290df4a1d9231d20f155da73ce81cb1be78ae1102e5665bc35ae6b5a3c173",
+        "tests": "4cc032469726a8d9d9e7b2e951acfe6fe54fa1b8f88010d0951b6900a1fbf65a",
+        "validation_view.lsrk": "5c473a278ff6fe4d65c2b92e35e39008d5198028828dc044550036e0323178aa",
         "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
       },
       "command": [
@@ -556,7 +557,7 @@
         "--out",
         "../mutants.tsv"
       ],
-      "inputs_sha256": "3cfa02305b9d5d0dfd50d50309637eda3333534efcf52e803e0277f0ce8e4fde",
+      "inputs_sha256": "f9841504907d62383407888de162591f45c2bbca9c9635c1245ca72062f1f906",
       "seeded": 40,
       "refused": 40,
       "fast_refused": 40,
@@ -1251,6 +1252,7 @@
       "viewport": 1000000,
       "classify": 1000000,
       "zero": 1000000,
+      "compute": 1000000,
       "session": 1000000,
       "frame": 1000000,
       "graphics": 1000000,
@@ -1298,14 +1300,14 @@
   "manifest_graph": {
     "sources": 110,
     "native64": {
-      "approved": 5476,
-      "total": 8447,
-      "residual": 2971
+      "approved": 5478,
+      "total": 8460,
+      "residual": 2982
     },
     "wasm32": {
-      "approved": 5476,
-      "total": 8447,
-      "residual": 2971
+      "approved": 5478,
+      "total": 8460,
+      "residual": 2982
     }
   },
   "integration": {
@@ -1354,8 +1356,8 @@
   },
   "totals": {
     "vectors": 1336,
-    "tests": 252,
-    "wasm": 252,
+    "tests": 255,
+    "wasm": 255,
     "seeded": 800,
     "refused": 786,
     "bypasses_refused": 26

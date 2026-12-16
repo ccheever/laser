@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/vulkan/src/encode.rs,723,src,partial,2,commands.lsrk classify.lsrk upload.lsrk image.lsrk frame.lsrk recording.lsrk registry.lsrk,K indexes surfaces and readbacks and checks flow of descriptor errors and flight loans. The live queue still needs the immutable device cursor and resource directory.
 gpu/vulkan/src/render.rs,441,src,partial,2,commands.lsrk render.lsrk scopes.lsrk registry.lsrk legacy.lsrk,K checks pass bindings and attachment mip rows and selects live or pending legacy handles. The queue still needs owner keys and native miss replies.
-gpu/vulkan/src/compute.rs,129,src,complete,2,compute.lsrk,K owns pass progress and binding maps plus ordered access and dispatch requests. Caller supplies admitted resources and executes effects.
+gpu/vulkan/src/compute.rs,129,src,complete,2,compute.lsrk registry.lsrk,K reads admitted dependencies in slot order and owns access and dispatch requests. The minimum reader is tested separately before projection. The caller supplies live resources and executes effects.
 gpu/vulkan/src/ffi/compute.rs,68,src,complete,2,compute.lsrk,K selects compute binding and dispatch arguments and publishes or reclaims pipeline results. Host owns raw Vulkan dispatch.
 gpu/vulkan/src/ffi/commands.rs,249,src,complete,2,pool.lsrk encoder.lsrk lease.lsrk,K tracks one loan per acquisition and verifies pool identity and mode on completion. Native owners perform the actual release and cache destruction.
 gpu/vulkan/src/ffi/copies.rs,241,src,complete,2,copies.lsrk native.lsrk render.lsrk upload.lsrk image.lsrk,K owns region storage and structure types plus layouts and draw arithmetic. ash attaches native pointers and dispatches cmd_copy_* and cmd_blit_image and cmd_draw_* calls.

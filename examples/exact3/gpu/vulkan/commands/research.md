@@ -426,3 +426,28 @@ The two controls each refused 26 substitutions. Mutation campaigns
 refused 786 of 800. See mutation-survivors.tsv for the rest.
 Lean approved 1,486 of 2,559 extended and 5,476 of 8,447 manifest sites.
 The stock and overlay suites retained the same outcomes.
+
+## Compute descriptor reads
+
+A dispatch now walks the bound group directory in slot order and reads
+each dependency through a generation-pinned cursor. Error word 9
+preserves the first provider token. Unused or replaced groups do not
+report a read error. The admitted access list carries scope and storage
+information in a parallel arena. The pass admits only complete spans.
+The original shader binding numbers, sizes and minimums are consumed
+by gv_commands_minimums before this projection. That validation entry
+is exercised independently of the already admitted compute pass.
+
+An inline nested walk failed the compiler's Lean cutpoint check. The
+binding copy and the dispatch reader now have separate loop bodies.
+A new randomized differential uses the original Rust compute pass with
+direct and indirect work, pipeline changes, storage hazards, views
+and group replacement. The guards exercise out-of-range spans, stale
+generations, ordered faults and a missing terminator.
+
+The full check measured 1,336 fixed vectors and 255 tests on
+each native arm and Wasm, plus 20,000,000 generated comparisons.
+The two controls each refused 26 substitutions. Mutation campaigns
+refused 786 of 800. See mutation-survivors.tsv for the rest.
+Lean approved 1,488 of 2,572 extended and 5,478 of 8,460 manifest sites.
+The stock and overlay suites retained the same outcomes.

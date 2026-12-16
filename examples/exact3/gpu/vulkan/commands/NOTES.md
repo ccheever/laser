@@ -69,3 +69,9 @@ Borrowed submission requires a single SharedTexture. Surface targets
 are rejected before acquisition, so there is no GvPictureEntry to take
 for this path. The borrowed view release reads flights in serial order.
 The queue retains the encoder and supplies admission and reap results.
+
+The admitted compute access list supplies resource IDs and access
+masks, with descriptor generation and optional owner errors. Its local
+dependency ordinal and tag do not recover shader binding numbers.
+The preflight minimum reader must receive the original registry before
+that projection. No new fields are requested in GvBindingView.

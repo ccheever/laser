@@ -110,10 +110,10 @@ def sweep(file):
         prefix=prefix.replace("import GvSlot\n","import GvSlot, GvView\n")+Path("render.lsrk").read_text()
     if name=="compute":
         prefix+=Path("render.lsrk").read_text().split("\n",1)[1].split("@export_abi")[0]
-    if name in ("render","scopes"):
+    if name in ("render","scopes","compute"):
         # Keep all imports ahead of the mutation target and put its
         # body dependencies after it. Only the named file is mutated.
-        files["pass_bindings.lsrk"]=Path("../shared/pass_bindings.lsrk").read_bytes()
+        if name!="compute":files["pass_bindings.lsrk"]=Path("../shared/pass_bindings.lsrk").read_bytes()
         imports,helpers=[],[]
         for line in prefix.splitlines(keepends=True):
             (imports if line.startswith("from ") else helpers).append(line)
@@ -126,7 +126,7 @@ def sweep(file):
     tests="".join(p for p in fragments if p.startswith("fn gv_word") or any(e+"_" in p.split("(")[0] for e in entries))
     guards=Path("oracle/"+name+"_guards.lsrk")
     if guards.exists():tests+=guards.read_text()
-    if name in ("render","scopes"):tests="".join(helpers)+"\n"+tests
+    if name in ("render","scopes","compute"):tests="".join(helpers)+"\n"+tests
     if name=="lease":tests=join(["pool.lsrk","encoder.lsrk"])+"\n"+tests
     if name=="borrowed":tests=Path("../vendor/base/006/radix.lsrk").read_text()+"\n"+tests
     if name=="frame":tests=Path("../vendor/device/types.lsrk").read_text()+"\n"+tests

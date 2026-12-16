@@ -12,7 +12,7 @@ objects and lends admitted command data through recording.
 | encode · UPLOAD_RUN, Recording, new, run, access, transfers, present_held | GvRecording, gv_commands_frame, gv_commands_minimums, gv_commands_handoff, gv_commands_image, gv_record_step, gv_commands_upload | One private recording owns ordered effects, upload regions and leases until abort or transfer to flight. Access owns hazards, belt and query storage |
 | encode · zero_compressed_block | gv_commands_zero | Two immutable little-endian words per format |
 | render · pass | gv_commands_scopes, gv_commands_render, gv_commands_legacy, gv_commands_viewport | A pass owns changed bindings, layout, dynamic constants, draws and counters. Objects lends attachment and pipeline data |
-| compute · pass | gv_commands_compute | One pass owns descriptor and pipeline state and requests hazard operations from access before each dispatch |
+| compute · pass | gv_commands_compute, gv_commands_minimums | One pass owns descriptor and pipeline state and requests hazard operations from access before each dispatch |
 | ffi/commands · SharedPool, new, handle, PoolCache, InFlight, (), DedicatedPools, take, hold, recycle, destroy_cached | gv_commands_pool, GvEncoderLease | Context keeps shared cache, paced queue keeps dedicated pairs. Each encoder takes one loan until drop |
 | ffi/commands · Context::command_pool_info, begin, destroy_cached_commands, Encoder, cmd, cx, OwnedEncoder, commands, Drop | gv_commands_encoder, gv_commands_retire, gv_commands_session | K requests creation, allocation, reset, begin and release. A flight holds a submitted encoder through completion |
 | ffi/compute · Context::compute_pipeline, Encoder::bind_compute_pipeline, bind_compute_group, dispatch, dispatch_indirect | gv_commands_pipeline, gv_commands_compute | Publish success or destroy failed non-null pipeline. Dispatch borrows bound sets and native buffers |
@@ -78,7 +78,15 @@ The render walk receives pipeline and binding metadata. The scopes
 walk resolves unsorted view loans, sampled reads and per-group
 dependencies. Word 8 counts view rows and word 9 optionally points
 to the draw span. The combined walk emits the draw trace after the
-default scissor and before ending the pass. Compute uses the same event width. The frame planner takes a
+default scissor and before ending the pass. Compute uses the same event width.
+Compute word 8 pins the registry generation. On a descriptor failure,
+status 4 leaves its first error token in word 9. In a group row, words
+4 and 5 carry the descriptor generation and error. The last word of
+each dependency row is its read error. The live adapter takes an
+already admitted pass, whose dependencies have no pending read errors.
+The separate minimums reader needs the earlier immutable binding rows.
+
+The frame planner takes a
 thirteen-word header, unsorted picture rows and command rows, each
 twelve words, and emits four-word events. K builds a sorted GvPictureEntry arena
 and retains acquisition ordinals. GvSurfaceEntry holds the logical
@@ -181,9 +189,9 @@ The K tests import the lead's slots, device geometry, flight and picture
 records, view and encoder leases and the admission pass checks. No new dependency snapshot is
 maintained here. See [NOTES.md](NOTES.md) for missing connections.
 
-There are 1,937 production K lines. Scaffolding includes
-2,297 Rust fixture lines, 333 generator lines, 243 adapter lines,
-109 other Rust lines including the benchmark, 896 K guard lines,
+There are 1,984 production K lines. Scaffolding includes
+2,301 Rust fixture lines, 352 generator lines, 243 adapter lines,
+109 other Rust lines including the benchmark, 945 K guard lines,
 565 Python lines, 24 JavaScript lines and 26 shell lines.
 These counts exclude generated bindings, extractions, reproducers,
 vectors, saved reports and the parent harness.
