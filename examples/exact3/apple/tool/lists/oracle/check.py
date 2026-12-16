@@ -66,10 +66,10 @@ def replay(source,rows,extra=''):
 def main():
     import hashlib
     from collections import Counter
-    import integration,device,seeds,patches,generate,anchors
+    import integration,device,seeds,patches,generate,anchors,providers
     from adapter import compile as compile_adapter
     action=mode[0] if mode else 'all'
-    assert action in ('build','replay','bench','core','all','differential','integration','harvest','device','survey','faults','reference')
+    assert action in ('build','replay','bench','core','all','differential','integration','harvest','device','providers','survey','faults','reference')
     source='\n'.join(Path(f).read_text() for f in Path('order').read_text().splitlines())
     (work/'lists.lsrk').write_text(source)
     vectors=Path('oracle/vectors.jsonl')
@@ -81,6 +81,9 @@ def main():
     if action=='replay': return replay(source,rows,extra)
     if action=='device': return device.verify(work,run,laser,native)
     if action=='faults': return seeds.verify(source,rows,case,build,run,work,root)
+    if action=='providers':
+        tree,env=integration.setup(rust,work)
+        return providers.verify(tree,env,work,run,laser,native)
     if action=='integration':
         tree,env=integration.setup(rust,work)
         result=integration.linked(rust,work,tree,env,laser,native,run)
@@ -119,6 +122,7 @@ def main():
     result['patches']=patches.check(rust,work,run,laser,native)
     result['anchors']=anchors.check(rust,work,run,laser,native)
     result['devices']=device.verify(work,run,laser,native)
+    result['providers']=providers.verify(tree,env,work,run,laser,native)
     report=run([sys.executable,'-B','oracle/survey.py'],root)
     result['kmutate']=dict(command='./check.sh survey',refused=int(report.splitlines()[-1]))
     result.update(claimed=True,scope='Only the private observations listed in coverage.csv')
@@ -129,7 +133,7 @@ def main():
         observed=''.join(json.dumps(x,ensure_ascii=False)+'\n' for x in captures)
         if not trace.is_file(): trace.write_text(observed)
         if observed!=trace.read_text(): raise ValueError('changed engine capture')
-        result['engine']=dict(command=command,calls=len(captures),check=replay(Path('engine.lsrk').read_text(),captures))
+        result['engine']=dict(plan='Separate contract::compile experiment. Stock compile_path fails app-manifest.',command=command,calls=len(captures),check=replay(Path('engine.lsrk').read_text(),captures))
         Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
         data['compile_only']=compile_adapter.check(work,tree,env,integration.CARGO,captures)
         Path('evidence.json').write_text(json.dumps(data,indent=2)+'\n')

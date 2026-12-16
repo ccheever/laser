@@ -144,3 +144,40 @@ comparisons passed. The patch suite now has 14 observations plus one
 credit check shared with the core. The expanded three-fault sample
 refused 24 of 24 across all eight files. Fifteen targeted verdict faults
 failed on recorded observations. Patching is covered by the file sweep.
+
+## Cargo control and engine setup
+
+[observed] The native build with exact_native, exact_typography and
+exact_canvas_draw compiled all four test binaries. The first concurrent
+oracle run ended with "ValueError: changed Rust answers in oracle/vectors.jsonl".
+It had compiled the 444-row example before the 38 tree rows were added.
+All 444 rows were byte-identical. The rebuilt example matched the 482
+core and 60 event and cleanup records. Cargo used the locked offline
+dependencies. The local debug profile omitted debug information and
+lowered the wildcard dependency optimization setting for the shared host.
+
+[observed] The unmodified list binary produced three passes, one failure
+and six ignores. Its anchor assertion failed in row_recycle.rs:111 on
+the empty mode and seed. The nested_paging binary produced one pass, one
+failure and two ignores. The test at engine.rs:23 unwraps an app-manifest
+error because the app ID "nested-paging" is a single component. The
+successful selection test instead calls contract::compile on the same
+source string. A separate experiment uses that entry point as the engine
+input and retains both target assertions. Its Rust run observed eight
+widths, then target 9 against 9 and finally the refused 0 against 9.
+Both ordinary control and linked suites continue to use compile_path.
+
+## Provider join
+
+[observed] Merge de8eddd4b6 brought in products and swift. The product
+path inputs are the five names taken from the original tests with
+1245 as a deterministic PID. The reference calls product_directory
+with no override, a private output, and two shared exceptions. K sees
+the normalized workspace root, environment bytes and expected path.
+For the Swift selection check, Rust reads the apple-list and nested
+paging manifests. The K flag reader requests the environment and then
+the manifest only as needed. There are reports on and off, development
+and release, simulator and device cases. All 15 path and 36 raster
+checks passed across the three arms. This exercises the landed path
+and Swift policy operations. The product build, Swift emission and
+device life cycle are outside that result.

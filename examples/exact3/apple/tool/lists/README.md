@@ -36,7 +36,9 @@ for a missing property. Rust retains the JSON representation, numeric
 projections, diagnostics, XCTest logs, the application build and the
 CoreEngine and ImageScene implementations. The event comparison borrows
 the devices group's own K. The selection experiment uses the selection
-group's K and storage views. Neither counts as new lists code.
+group's K and storage views. The directory and row-raster comparisons call at_product_directory
+and at_row_raster_enabled from products and swift. No sibling sources
+count as new lists code.
 
 ## Checking
 
@@ -56,6 +58,7 @@ failing stock or linked test exits. It never acquires a simulator.
   checks, and verifies the cached mutation identities.
 - `./check.sh survey` samples three kmutate changes per source. The
   checker reruns changed identities and checks the unchanged records.
+- `./check.sh providers` verifies 15 product paths and 36 row-raster decisions.
 - `./check.sh integration` runs the focused stock, linked and bypass cases.
 - `./check.sh bench` prints six paired cadence timings and peak RSS.
   The Rust kernel and K see the same decoded intervals.
@@ -63,7 +66,7 @@ failing stock or linked test exits. It never acquires a simulator.
   The normal comparison refuses a change in recorded answers.
 
 The eight implementation files total 322 lines. Scaffolding is excluded
-from coverage. The oracle has 1,484 lines of Rust, Python, JavaScript and
-K test code outside adapter/. The adapter has 156 lines of Python and
+from coverage. The oracle has 1,599 lines of Rust, Python, JavaScript and
+K test code outside adapter/. The adapter has 163 lines of Python and
 Rust. check.sh adds eight lines. Data, generated bindings and logs are
 excluded from those counts.

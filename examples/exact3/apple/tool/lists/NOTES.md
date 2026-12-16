@@ -21,3 +21,14 @@ All 13 positive cases in list/row_recycle.rs reach the missing
 Reports.swift anchor in tests/list/row_recycle/xcrun.py. It expects
 `let (header, offset) = (snapshot.header, mainAxis(scroll).offset)`.
 The wrapper exits before Swift compilation. Keep the pinned failure.
+
+Stock exact_native nested_paging/engine.rs fails at line 23 with
+app-manifest. The supplied app.id is "nested-paging" and the validator
+requires at least two dot-separated components. The contract-only
+selection case passes. A separate engine experiment uses that case's
+compile entry. Both original stock and linked cases keep compile_path.
+
+After de8eddd4b6 the replay also calls the products directory writer
+and the Swift row-raster decision on the original test names and two
+app manifests. These are test-only joins. The lists production order
+has no new import and needs no record changes.

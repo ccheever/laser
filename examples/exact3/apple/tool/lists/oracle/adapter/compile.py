@@ -61,7 +61,7 @@ def check(work,tree,env,options,captures):
 
 def companion(tests):
     # Keep every stimulus, engine call, assertion and failure message.
-    engine=(tests/'nested_paging/engine.rs').read_text()
+    engine=contract_experiment((tests/'nested_paging/engine.rs').read_text())
     expr='(text.len() as f32 * size * 0.5).min(width)'
     compare='if retained == rebuilt {'
     assert engine.count(expr)==engine.count(compare)==1
@@ -75,3 +75,10 @@ def companion(tests):
         println!("K_CHROME {same}");
         if same {''')
     return 'use exact_apple_tool::root;\nmod engine {\n'+engine+'\n}\n'
+
+def contract_experiment(engine):
+    # Additional input to the engine, separate from both runs of the
+    # original failing compile_path test. Use the selection test's plan.
+    old='contract::compile_path(&super::root().join("apple/tool/tests/nested_paging/app.contract"))'
+    assert engine.count(old)==1
+    return engine.replace(old,'contract::compile(include_str!("nested_paging/app.contract"))')

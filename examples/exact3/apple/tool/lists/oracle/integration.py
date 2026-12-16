@@ -33,9 +33,10 @@ def cargo_reference(rust,tree,env,run):
     return ''.join(line+'\n' for line in raw.splitlines() if line.startswith('["')),cmd
 
 def engine_capture(tree,env,run):
-    # One observational copy. No change to the stock or linked test file.
+    # A separate contract-only plan. Both original runs retain the manifest failure.
+    from adapter.compile import contract_experiment
     tests=tree/'apple/tool/tests'
-    src=(tests/'nested_paging/engine.rs').read_text()
+    src=contract_experiment((tests/'nested_paging/engine.rs').read_text())
     src=src.replace('        Metrics {','''        println!("LISTS {}",serde_json::json!(["width",text,size.to_bits(),width.to_bits(),
             (0.0f32.min(-0.0)).is_sign_negative(),(text.len() as f32 * size * 0.5).min(width).to_bits()]));
         Metrics {''',1)
@@ -57,6 +58,7 @@ def test(work,tree,env,package,tests,label,bypass=None):
     cmd=['cargo','test',*CARGO,'-p',package,'--no-fail-fast']
     for name in tests: cmd.extend(['--test',name])
     cmd.extend(['--','--test-threads=1'])
+    if bypass: cmd.extend(['--exact','the_fixture_selects_uikit_scroll_reports'])
     print(label,cmd,flush=True)
     p=subprocess.run(cmd,cwd=tree,env=e,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     log=p.stdout
@@ -105,7 +107,7 @@ def linked(rust,work,tree,env,laser,native,run):
         a,b=[checks[phase+'_'+name] for phase in ('stock','linked')]
         return a['status']==b['status'] and a['cases']==b['cases'] and a['totals']==b['totals'] and a['totals']['passed']+a['totals']['failed']>0
     results['parity']=all(parity(name) for _,name in suites)
-    results['bypass_refused']=[key for key in ENTRIES if checks['bypass_'+key]['status']==0 and
+    results['bypass_refused']=[key for key in ENTRIES if checks['bypass_'+key]['status']==0 and checks['bypass_'+key]['totals']['passed']==1 and
         checks['bypass_'+key]['calls'][key]==0 and checks['linked_tool']['calls'][key]>0 and
         all(checks['bypass_'+key]['calls'][other]>0 for other in ENTRIES if other!=key)]
     results['observed']=checks['linked_macos']['calls']['navigation_chrome']>0 and len(results['bypass_refused'])==len(ENTRIES)
