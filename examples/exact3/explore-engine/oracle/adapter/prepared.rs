@@ -35,11 +35,8 @@ impl HostPolicy {
         }
     }
     pub fn as_str(self) -> &'static str {
-        match policy(self as u32).as_str() {
-            "discard" => "discard",
-            "keep" => "keep",
-            _ => unreachable!(),
-        }
+        static TEXT: [std::sync::OnceLock<String>; 2] = [const { std::sync::OnceLock::new() }; 2];
+        TEXT[self as usize].get_or_init(|| policy(self as u32))
     }
 }
 fn policy(v: u32) -> String {
@@ -70,23 +67,26 @@ impl Prepared {
         &self.plan
     }
     pub fn source(app: Fixture) -> &'static str {
-        let span = ee_source_span(app as _, SOURCES.as_bytes()).unwrap();
+        let span =
+            ee_source_span(app as _, SOURCES.as_bytes(), &mut vec![0; SOURCES.len()]).unwrap();
         assert_ne!(span, 0);
         &SOURCES[(span >> 32) as usize..][..span as u32 as usize]
     }
     pub fn compile(app: Fixture) -> Result<Self, String> {
-        let plan = compile_plan(app, None).map_err(|e| {
-            let mut dst = vec![0; 34 + e.len()];
-            let n = ee_fixture_error(app as _, e.as_bytes(), &mut dst).unwrap();
-            dst.truncate(n as usize);
-            String::from_utf8(dst).unwrap()
-        })?;
+        let plan = compile_plan(app, None).map_err(|e| fixture_error(app, &e))?;
         Ok(Self {
             app,
             plan: Arc::new(plan),
             config: ee_config(app as u32, 0).unwrap(),
         })
     }
+}
+
+pub(crate) fn fixture_error(app: Fixture, e: &str) -> String {
+    let mut dst = vec![0; 34 + e.len()];
+    let n = ee_fixture_error(app as _, e.as_bytes(), &mut dst).unwrap();
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
 }
 
 fn decode(text: &str) -> Result<Schedule, String> {
@@ -120,8 +120,8 @@ fn decode(text: &str) -> Result<Schedule, String> {
                     .collect(),
             });
         }
-        m.resize(m.len() * 2, 0);
-        dst.resize(dst.len() * 2, 0);
+        m.resize(crate::capacity::grow(m.len()), 0);
+        dst.resize(crate::capacity::grow(dst.len()), 0);
     }
 }
 
@@ -133,7 +133,7 @@ pub fn catalogue_replays() -> Result<Vec<(String, HostPolicy, Schedule, Schedule
         loop {
             match ee_replay_row(row, &mut fields, &mut dst).unwrap() {
                 0 => return Ok(result),
-                1 => dst.resize(dst.len() * 2, 0),
+                1 => dst.resize(crate::capacity::grow(dst.len()), 0),
                 2 => break,
                 _ => return Err(policy(2)),
             }
@@ -169,7 +169,7 @@ pub fn schedules(prepared: &Prepared, bound: usize) -> Vec<Schedule> {
             break n as usize;
         }
         for v in [&mut dst, &mut m, &mut obs, &mut abc] {
-            v.resize(v.len() * 2, 0)
+            v.resize(crate::capacity::grow(v.len()), 0)
         }
     };
     let mut result = vec![];

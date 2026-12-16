@@ -1,4 +1,5 @@
 include!(env!("K_BINDINGS"));
+mod capacity;
 mod check;
 mod fixture;
 mod host;

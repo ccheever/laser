@@ -1,0 +1,9 @@
+pub fn test_ee_seed_host() -> bool:
+	var dst: FixedArray[u8, 12]=fixed_new()
+	var pair: FixedArray[u64, 2]=fixed_new()
+	if ee_action(action: 65535, refuse: false, second: false, edit dst: dst.as_mut_slice().take_mut(11))!=0: return false
+	if ee_action(action: 65535, refuse: false, second: false, edit dst: dst.as_mut_slice())!=12 or not dst.as_slice().eq_at(0,b"a65535-false"): return false
+	if ee_serial(text: b"timer:-1", edit dst: pair.as_mut_slice())!=2: return false
+	if ee_serial(text: b"timer:18446744073709551615", edit dst: pair.as_mut_slice())!=1 or pair[0]!=18446744073709551615: return false
+	if ee_slot(name: b"p1", text: b"!", edit pair: pair.as_mut_slice()): return false
+	return ee_slot(name: b"p1", text: b"-9223372036854775808", edit pair: pair.as_mut_slice()) and pair[1]==9223372036854775808

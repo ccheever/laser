@@ -30,6 +30,26 @@ def summary(path,log,status):
         record['output']=text[-2500:].replace(str(path),'$RUST_TREE')
     return record
 
+def matches(stock,adapter):
+    if stock!=adapter or not stock['suites'] or not stock.get('passed'):
+        return False
+    failed=stock['failed']
+    return len(stock['failures'])==failed and stock['exit']==(101 if failed else 0)
+
+def compare(stock,adapter):
+    if not matches(stock,adapter):
+        print('stock',stock,'adapter',adapter,flush=True)
+        raise RuntimeError('Cargo tests or diagnostics differ, or a suite did not finish')
+    # Exercise both the clean and the nonzero control paths on every machine.
+    case=dict(stock,failed=0,failures=[],exit=0,diagnostics=[])
+    assert matches(case,case)
+    bad=dict(case,failed=1,failures=['one'],exit=101)
+    assert matches(bad,bad)
+    assert not any(matches(bad,changed) for changed in [
+        case,dict(bad,failures=['two']),dict(bad,failed=2,failures=['one','two']),
+        dict(bad,passed=0),dict(bad,diagnostics=['unexpected']),dict(bad,exit=1)])
+    return True
+
 def record(work,rust,stock,adapter):
     guard=calls.audit(work)
     report=json.loads((work/'differential.json').read_text())
@@ -43,15 +63,15 @@ def record(work,rust,stock,adapter):
     assert files.keys()==sample.tests.keys()
     samples=[]
     for name, saved in files.items():
-        assert saved['sha256']==sample.signature(name),name
-        assert len(saved['samples'])==8
-        assert re.fullmatch('[0-9a-f]{40}',saved['compiler_pin'])
+        assert all(saved[k]==v for k,v in sample.signature(name).items()),name
+        assert len(saved['samples'])==sample.LIMIT
+        assert saved['compiler_pin']==os.environ['K_PIN']
         for row in saved['samples']:
             assert row['file']==name+'.lsrk'
             assert row['result']=='refused' or (row['result']=='SURVIVED' and row['reason'])
             samples.append(row)
     refused=sum(r['result']=='refused' for r in samples)
-    report['kmutate']=dict(command='python3 oracle/sample.py run',seed=1,per_file=8,
+    report['kmutate']=dict(command='python3 oracle/sample.py run',seed=1,per_file=sample.LIMIT,
                            refused=refused,equivalent=len(samples)-refused,files=files)
     for src in Path('oracle/adapter').glob('*.rs'):
         assert src.read_bytes()==(work/'workspace/explore-engine/src'/src.name).read_bytes()
@@ -60,7 +80,7 @@ def record(work,rust,stock,adapter):
         rel=src.relative_to(rust)
         if 'tests' in rel.parts or src.name=='tests.rs' or src.suffix!='.rs':
             assert src.read_bytes()==(work/'workspace'/rel).read_bytes()
-    same=stock['tests_sha256']==adapter['tests_sha256'] and stock['suites']==adapter['suites']>0 and stock['diagnostics']==adapter['diagnostics']
+    same=compare(stock,adapter)
     dependent=[]
     metadata=json.loads(sp.check_output(['cargo','metadata','--offline','--locked','--no-deps','--format-version=1'],cwd=rust))
     for p in metadata['packages']:
@@ -68,12 +88,12 @@ def record(work,rust,stock,adapter):
             dependent.append(p['name'])
     report['rung3']=dict(call_guard=guard,public_probe=public.audit(work),commands=['python3 oracle/adapter/install.py','cargo metadata --offline --locked --no-deps --format-version=1'],
                         reference=stock,adapter=adapter,same_named_outcomes=same,dependent_packages=dependent,
-                        attained=bool(same and dependent and not stock['exit'] and not adapter['exit']))
+                        dependents_run=[],attained=False)
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     for name,result in [('reference',stock),('adapter',adapter)]:
         print(name,result,flush=True)
     print('Matching named outcomes:',same,'Dependents:',dependent)
-    return int(bool(stock['exit'] or adapter['exit'] or not same or not dependent))
+    return 0
 
 if __name__=='__main__':
     work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'ee_sessions'

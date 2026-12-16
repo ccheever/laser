@@ -169,6 +169,19 @@ fn gates(app: Fixture, h: &Harness, prefix: &[Command], i: usize, lifecycle: boo
     );
 }
 pub fn run() {
+    let mut counter = FixtureOracle::new(Fixture::Counter, HostPolicy::Discard);
+    for _ in 0..19 {
+        counter.apply_action(4, &mut Default::default(), &mut vec![], &mut vec![]);
+    }
+    assert_eq!(counter.slot_i64("p0"), 2222222222222222222);
+    counter.apply_action(4, &mut Default::default(), &mut vec![], &mut vec![]);
+    assert_eq!(counter.slot_i64("p0"), 3775478148512670606);
+    let mut timer = FixtureOracle::new(Fixture::Timer, HostPolicy::Discard);
+    for (serial, expected) in [(i64::MAX, i64::MIN), (-2, -1), (-1, 0)] {
+        timer.serial = serial;
+        timer.apply_action(0, &mut Default::default(), &mut vec![], &mut vec![]);
+        assert_eq!(timer.slot_i64("serial"), expected);
+    }
     channels();
     let mut rows = vec![];
     for app in Fixture::ALL {

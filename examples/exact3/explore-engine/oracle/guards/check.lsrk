@@ -1,0 +1,9 @@
+pub fn test_ee_seed_check() -> bool:
+	var m: FixedArray[u64, 96]=fixed_new()
+	if ee_target(app: 2, action: 1, occupied: 64)!=7 or ee_target(app: 1, action: 1, occupied: 64)!=6: return false
+	if ee_target(app: 2, action: 1, occupied: 0)!=6 or ee_target(app: 2, action: 0, occupied: 64)!=5: return false
+	if not ee_expect_new(edit m: m.as_mut_slice(), app: 5, policy: 1) or m[84]!=0: return false
+	if ee_expect_new(edit m: m.as_mut_slice(), app: 5, policy: 2): return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if ee_channel(channel: 3, edit dst: dst.as_mut_slice())!=9 or not dst.as_slice().eq_at(0,b"deadlines"): return false
+	return ee_channel(channel: 4, edit dst: dst.as_mut_slice())!=9

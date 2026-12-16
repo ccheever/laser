@@ -50,6 +50,7 @@ def rustc(name):
     deps=['exact_explore_engine','exact_explore','exact_model']
     if name=='grammar': deps.extend(['exact_plan','toml'])
     if name=='private':
+        extra=['-Coverflow-checks=off','-Cdebug-assertions=on']
         deps.extend('exact_plan contract_syntax contract_lower contract_types contract_analyze exact_core_engine exact_engine_api exact_scene exact_kernel_style toml'.split())
     for dep in deps:
         args.extend(['--extern',f'{dep}={rlibs[dep]}'])
@@ -81,6 +82,8 @@ if bench:
     rustc('bench')
     print(run(work/'bench'))
     sys.exit()
+run('rustc','--edition=2024',root/'oracle/capacity.rs','-o',work/'capacity',cwd=rust)
+run(work/'capacity')
 import harvest
 import mutate
 harvest.prepare(rust,work,root)
@@ -98,8 +101,8 @@ extra=run(work/'private')
 private_snapshot=Path('oracle/internal.txt')
 if 'record' in sys.argv: private_snapshot.write_text(extra)
 assert private_snapshot.read_text()==extra,'Private Rust output drift'
-vectors=Path('oracle/private.lsrk').read_text()+Path('oracle/misuse.lsrk').read_text()+Path('oracle/edges.lsrk').read_text()+vectors+extra
-group.update(public_cases=snapshot.read_text().count('pub fn test_'),edges=Path('oracle/edges.lsrk').read_text().count('pub fn test_'),private_cases=extra.count('pub fn test_'),misuse=Path('oracle/misuse.lsrk').read_text().count('pub fn test_'),sha256=hashlib.sha256(vectors.encode()).hexdigest())
+vectors=Path('oracle/private.lsrk').read_text()+Path('oracle/misuse.lsrk').read_text()+Path('oracle/edges.lsrk').read_text()+vectors+extra+join.guards()
+group.update(guards=join.guards().count('pub fn test_'),public_cases=snapshot.read_text().count('pub fn test_'),edges=Path('oracle/edges.lsrk').read_text().count('pub fn test_'),private_cases=extra.count('pub fn test_'),misuse=Path('oracle/misuse.lsrk').read_text().count('pub fn test_'),sha256=hashlib.sha256(vectors.encode()).hexdigest())
 grammar=json.loads(run(work/'grammar'))
 assert grammar['cases_per_entry']>=1000000
 print('Grammar',grammar,flush=True)
