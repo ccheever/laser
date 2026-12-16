@@ -11,7 +11,7 @@ if [[ ${1:-} == mutations ]]; then
     cat "$tmp/mutants.lsrk" >>"$tmp/replay.lsrk"
 fi
 cd "$tmp"
-"$LASER" test replay.lsrk --json | tee report.json
+"$LASER" test replay.lsrk --native-timeout-ms 3600000 --json | tee report.json
 python3 - <<'CHECK'
 import json, re
 from pathlib import Path
