@@ -2,7 +2,7 @@
 from collections import Counter, defaultdict
 import os
 import re
-from corpus import events, expected, inventory, digest, FILTERS, EXTRA
+from corpus import events, inventory, digest, FILTERS, EXTRA
 import adapter
 
 
@@ -26,12 +26,13 @@ def observations(output, config, cases, row):
         if name == EXTRA:
             continue
         required = set()
-        if name.startswith('eager_lists::'):
+        if inputs['plans'] or name.startswith('eager_lists::'):
             required.add('inspect')
-        else:
+        if not name.startswith('eager_lists::') or name.endswith((
+                '_cannot_read_a_component_carrier_as_a_match', '_reads_only_the_enclosing_item')):
             required.add('launch')
-            if inputs['windows']:
-                required.add('window')
+        if inputs['windows']:
+            required.add('window')
         missing = required - calls[name]
         if missing:
             problems.append(dict(test=name, missing=sorted(missing)))
@@ -48,33 +49,54 @@ def observations(output, config, cases, row):
     return not problems
 
 
-def suite(work, cwd, run, cargo, env, mode, records):
-    census = work / (mode+'.tsv')
-    census.unlink(missing_ok=True)
-    env = dict(env, EXACT_CORE_PLAN_CENSUS_OUTPUT=str(census))
-    out = run(3, *cargo, '-p', 'exact-core-cost', '--', '--test-threads=1', '--show-output',
-              cwd=cwd, env=env, log=mode+'.log', expect=None, mode=mode)
-    row = records[-1]
+def suite_result(out, row, census):
     row.update(diagnostics=diagnostic(out))
-    if census.is_file():
+    if census and census.is_file():
         row.update(census_sha256=digest(census.read_bytes()), first_line=census.read_text().splitlines()[0])
     packages = defaultdict(Counter)
     tests = Counter()
     package = None
-    for line in out.splitlines():
+    # The observer writes directly to stderr between the running test's
+    # name and its result. Only strip those lines for the harness parser.
+    text = re.sub(r'\nEVENT [^\n]*\n', '', out)
+    for line in text.splitlines():
         if line.strip().startswith(('Running ', 'Doc-tests ')):
             package = 'cost' if re.search('core[-_]cost', line) else 'plan'
+            binary = line.split(' (')[0].strip()
         m = re.match(r'^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored;', line)
         if m:
-            packages[package].update(dict(zip(('passed','failed','ignored'), map(int, m.groups()))))
-        m = re.match(r'^test (\S+) \.\.\.', line)
+            packages[package].update(dict(zip(('passed', 'failed', 'ignored'), map(int, m.groups()))))
+        m = re.match(r'^test (\S+) \.\.\. (ok|FAILED|ignored)\b', line)
         if m:
-            tests[package, m[1]] += 1
-    row.update(packages=packages)
-    failures = re.findall(r"^thread '([^']+)' .*?panicked at", out, re.M)
-    row.update(failures=[f for f in failures if f != '<unnamed>'])
-    print(mode, dict(packages), row['failures'], flush=True)
-    return out, tests
+            tests[package, binary, m[1], m[2]] += 1
+    row.update(packages=packages, tests_identified=sum(tests.values()),
+               failures=[name for _, _, name, result in tests if result == 'FAILED'])
+    print(dict(packages), row['failures'], flush=True)
+    return tests
+
+
+def compare(cases, records, stock, adapted):
+    names, others, actual = [
+        suite_result(out, row, census) for row, (out, census) in zip(records, [*stock, adapted], strict=True)]
+    plan, cost, step = records
+    same = (names + others == actual and bool(names) and bool(others)
+            and step['packages'] == {**plan['packages'], **cost['packages']}
+            and all(row['tests_identified'] == row['passed'] + row['failed'] + row['ignored']
+                    for row in records))
+    same_census = ('census_sha256' in step and step['census_sha256'] == plan.get('census_sha256'))
+    step.update(same_outcomes=same, same_census=same_census)
+    return observations(adapted[0], 'default', cases, step) and same and same_census
+
+
+def suite(work, cwd, run, cargo, env, mode):
+    census = None
+    if mode != 'stock-cost':
+        census = work / ('stock.tsv' if mode == 'stock-plan' else 'adapted.tsv')
+        census.unlink(missing_ok=True)
+        env = dict(env, EXACT_CORE_PLAN_CENSUS_OUTPUT=str(census))
+    out = run(3, *cargo, '--', '--test-threads=1', '--show-output',
+              cwd=cwd, env=env, log=mode+'.log', expect=None, mode=mode)
+    return out, census
 
 
 def controls(run, dest, env, cargo, records):
@@ -90,20 +112,17 @@ def controls(run, dest, env, cargo, records):
                   log='skip-'+entry+'.log', expect=101, bypass=entry)
         assert f'BYPASS {entry}' in out and records[-1]['failed'] == 1, entry
         assert 'test result: FAILED. 0 passed; 1 failed' in out, entry
+        records[-1].update(mutation_refused=True, diagnostics=diagnostic(out))
 
 
 def check(work, rust, target, run, cargo, cases, rungs, appkit):
     dest = adapter.install_adapter(work, rust, target)
     env = adapter.environment(work)
     inventory(rust, dest)
-    stock, names = suite(work, rust, run, cargo, os.environ, 'stock', rungs['3'])
-    adapted, actual = suite(work, dest, run, cargo, env, 'adapted', rungs['3'])
-    stock_step, step = rungs['3'][-2:]
-    same = (names == actual and bool(names) and step['failures'] == stock_step['failures']
-            and step['packages'] == stock_step['packages'])
-    same_census = ('census_sha256' in step and step['census_sha256'] == stock_step.get('census_sha256'))
-    step.update(same_outcomes=same, same_census=same_census)
-    matched = observations(adapted, 'default', cases, step)
+    stock = [suite(work, rust, run, [*cargo[:-1], 'exact-core-' + pkg], os.environ, 'stock-' + pkg)
+             for pkg in ['plan', 'cost']]
+    adapted = suite(work, dest, run, [*cargo, '-p', 'exact-core-cost'], env, 'adapted')
+    matched = compare(cases, rungs['3'], stock, adapted)
     controls(run, dest, env, cargo, rungs['2'])
     host = dict(env, RUSTC_WORKSPACE_WRAPPER=str(appkit), CP_INNER_WRAPPER=env['RUSTC_WORKSPACE_WRAPPER'])
     output = run(3, *cargo, '--lib', '--', '--test-threads=1', '--show-output', FILTERS[0],
@@ -111,5 +130,4 @@ def check(work, rust, target, run, cargo, cases, rungs, appkit):
     extra = rungs['3'][-1]
     extra.update(diagnostics=diagnostic(output))
     matched &= observations(output, 'appkit', cases, extra)
-    return (matched and same and same_census and not any(r['exit'] for r in rungs['3'])
-            and extra['passed'] == 27 and 'cost' in step['packages'])
+    return matched and not any(r['exit'] for r in rungs['3']) and extra['passed'] == 27

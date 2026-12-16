@@ -8,8 +8,8 @@ import re
 import struct
 import zlib
 
-from frames import batches, suite, windows
-from observe import HERE, PORT
+from frames import windows
+from observe import HERE
 
 FILTERS = ['state::list::revealed_tests::', 'state::list::work_tests::', 'eager_lists::']
 EXTRA = 'lists::index::cp_window_cases_boundaries'
@@ -56,7 +56,6 @@ def collect(logs, work, rust, evidence, vectors):
     cases = {}
     plans = {}
     by_name = {}
-    queries = []
     summary = {}
     for config, log in logs.items():
         names = expected(rows, config)
@@ -68,7 +67,6 @@ def collect(logs, work, rust, evidence, vectors):
         cases[config] = entries = {name:dict(events=trace.get(name, []), windows=[], plans=[])
                                    for name in sorted(names)}
         for name, args, reply in windows(log):
-            queries.append((name, args, reply))
             entries[name]['windows'].append([args, reply])
         for name, handle in re.findall(r'PLAN (\S+) ([a-f0-9]{16})$', log, re.M):
             if handle not in by_name:

@@ -10,7 +10,7 @@ import subprocess
 import sys
 import zlib
 
-from frames import batches, suite, windows
+from frames import windows
 from observe import install
 
 PORT = Path.cwd()
@@ -23,8 +23,6 @@ RUST = Path(os.environ['RUST_TREE']).resolve()
 LASER = os.environ['LASER']
 sys.path[:0] = [str(PORT / 'oracle'), str(PORT)]
 from pins import pins
-from trace import join
-from schema import imported_owner
 import parity_report
 
 identity = pins(RUST, LASER)
@@ -50,7 +48,12 @@ def run(rung, *cmd, cwd=None, env=None, log=None, expect=0, **info):
     out = proc.stdout
     if log:
         (WORK / log).write_text(out)
-    step = dict(command=command, cwd=label(str(cwd)), exit=proc.returncode, **info)
+    return result(rung, cmd, cwd, out, proc.returncode, expect, **info)
+
+
+def result(rung, cmd, cwd, out, code, expect, **info):
+    command = label(shlex.join(list(map(str, cmd))))
+    step = dict(command=command, cwd=label(str(cwd)), exit=code, **info)
     if rung:
         rungs[str(rung)].append(step)
     match = re.search(r'(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved by Lean)|LEAN (\d+)/(\d+)', out)
@@ -58,7 +61,7 @@ def run(rung, *cmd, cwd=None, env=None, log=None, expect=0, **info):
         good, total = [int(x) for x in match.groups() if x]
         step.update(lean_approved=good, lean_residual=total-good)
     if cmd[:2] == (LASER, 'test'):
-        passed, total = parity_report.counts(out, proc.returncode, cwd, cmd[2])
+        passed, total = parity_report.counts(out, code, cwd, cmd[2])
         step.update(passed=passed, tests=total, failed=total-passed)
         print(f'{passed}/{total} passed', flush=True)
     if cmd[0] == 'cargo':
@@ -66,7 +69,7 @@ def run(rung, *cmd, cwd=None, env=None, log=None, expect=0, **info):
         counts = [sum(int(v[i]) for v in rows) for i in range(3)]
         step.update(zip(['passed', 'failed', 'ignored'], counts))
         print(counts, flush=True)
-    if expect is not None and proc.returncode != expect:
+    if expect is not None and code != expect:
         step['diagnostic'] = label(out[-1200:])
         print(out[-1800:])
         raise RuntimeError(command)
@@ -147,6 +150,8 @@ def main():
     ok = integration.check(WORK, RUST, TARGET, run, cargo, cases, rungs, appkit)
     evidence['integrated'] = ok
     if not ok:
+        evidence['failure'] = [dict(command=row['command'], diagnostics=row['diagnostics'])
+                               for row in rungs['3'] if row['exit']]
         raise SystemExit('Integration failed. See evidence.json and the complete logs in $CARGO_TARGET_DIR/window_cases.')
 
 

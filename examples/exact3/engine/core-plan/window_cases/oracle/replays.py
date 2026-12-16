@@ -1,6 +1,4 @@
 """Use the published production K. Only fixtures are generated here."""
-from pathlib import Path
-import struct
 from adapter import list_directory
 from corpus import inputs, digest
 from frames import batches, suite
@@ -59,3 +57,4 @@ def mutations(work, run, laser, records):
         run(2, laser, 'test', path, '--json', '--pilot-fuel', '200000000',
             '--native-timeout-ms', '3600000', log=name+'.json', expect=1, mutation=name)
         assert records[-1]['failed'] > 0
+        records[-1]['mutation_refused'] = True

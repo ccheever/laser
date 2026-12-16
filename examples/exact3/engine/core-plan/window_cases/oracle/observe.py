@@ -51,8 +51,6 @@ def install(rust, dest):
     events(src)
 
 
-
-
 def events(src):
     """Observe the same public call boundaries on both sides of the comparison."""
     with (src / 'lib.rs').open('a') as f:
