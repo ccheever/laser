@@ -110,17 +110,17 @@ def source(body):
     replace('served','self.counts.converted += rows.len();','assert!(k::eo_account(&mut self.flight,0,0,0,rows.len() as u64,0).unwrap());')
 
 def page():
-    span('paged','    /// The load the last answer', '    /// The next page, staged', '    ledger: std::cell::Cell<[u64;13]>,\n')
+    span('paged','    /// The load the last answer', '    /// The next page, staged', '    ledger: std::cell::Cell<k::EoPage>,\n')
     replace('paged','    closed: bool,','')
     replace('paged','    pub(crate) counts: PageCounts,','')
-    span('paged','        let mut counts = PageCounts::default();','        let state = Box::new', '''        let mut ledger=[0;13];
+    span('paged','        let mut counts = PageCounts::default();','        let state = Box::new', '''        let mut ledger=k::EoPage::default();
         k::eo_page(&mut ledger,1,0,0,false).unwrap();
 ''')
     replace('paged','            answered: std::cell::Cell::new(None),','            ledger: std::cell::Cell::new(ledger),')
     replace('paged','            closed: false,\n            counts,','')
     replace('paged','        page.closed = true;','        page.event(2,0,0,false);')
     replace('paged','        self.counts\n    }','''        let s=self.ledger.get();
-        PageCounts { requests:s[1] as usize, commits:s[2] as usize, answered:s[3] as usize, most_out:s[4] as usize, out:s[5] as usize }
+        PageCounts { requests:s.requests as usize, commits:s.commits as usize, answered:s.answered as usize, most_out:s.high as usize, out:s.outstanding as usize }
     }
 
     fn event(&self, event:u32, value:u64, number:u32, last:bool) -> u32 {
@@ -135,7 +135,7 @@ def page():
     span('paged','    let final_page = page.next.is_none();','    page.committing =','    let final_page=page.event(5,0,0,false)==2;\n')
     replace('paged','            page.counts.requests += 1;\n            page.counts.minted();','''            // Preserve the original out-of-order test fault in the private ledger.
             let mut s=page.ledger.get();
-            s[0]+=1; s[1]+=1; s[5]+=1; s[4]=s[4].max(s[5]); s[9]=0;
+            s.number+=1; s.requests+=1; s.outstanding+=1; s.high=s.high.max(s.outstanding); s.staged=0;
             page.ledger.set(s);''')
     span('paged','    page.answered\n','    let (number, rows)', '''    let decision=match &result {
         Ok(ack)=>page.event(6,ack.load_id,ack.page,ack.final_page),
@@ -153,8 +153,8 @@ def page():
     if resume!=2 { return }
     let url=next.unwrap().url;
     let state=page.ledger.get();
-    page.load_id=Some(state[8]);
-    page.page=state[0].try_into().expect("page number");
+    page.load_id=Some(state.load);
+    page.page=state.number.try_into().expect("page number");
 ''')
 
     replace('paged','    page.counts.requests += 1;\n    page.counts.minted();','')

@@ -191,13 +191,13 @@ def generate(trace, which=None):
 '''
         elif tag=='ack':
             closed,commit,have,load,more,value,number,last,want=x
-            s+=f'''	var state: FixedArray[u64, 13]=fixed_new()
-	state[6]={int(closed=='true')}
-	state[7]={int(have=='true')}
-	state[8]={load}
-	state[9]={int(more=='true')}
-	state[10]={commit}
-	return eo_page(edit state: state.as_mut_slice(), event: 6, value: {value}, number: {number}, final_page: {last})=={want}
+            s+=f'''	var state=eo_ledger()
+	state.closed={int(closed=='true')}
+	state.loaded={int(have=='true')}
+	state.load={load}
+	state.staged={int(more=='true')}
+	state.committing={commit}
+	return eo_page(edit state: state, event: 6, value: {value}, number: {number}, final_page: {last})=={want}
 '''
         else: raise ValueError(line)
         result+=s

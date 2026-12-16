@@ -95,8 +95,13 @@ fn wide_inputs(){
         seen.insert(text.clone());
         set.insert(text);
     }
-    assert_eq!(seen.count,set.len()+6);
-    assert!(seen.bins.iter().map(Vec::len).max().unwrap()<32);
+    assert_eq!(seen.frames.len(),set.len()+6);
+    assert!(seen.rows.iter().map(|row|{
+        let mut p=row.head;
+        let mut n=0;
+        while p!=0 {p=seen.rows[p as usize-1].link; n+=1}
+        n
+    }).max().unwrap()<32);
     for t in set {assert!(seen.contains(&t))}
     let mut keys=vec![0;16000];
     let mut heads=vec![0;16000];
@@ -109,6 +114,11 @@ fn wide_inputs(){
     for i in 0..16000 {
         assert_eq!(k::eo_executable(&keys,&heads,&links,i*256,7).unwrap(),1+u64::from(i));
     }
+    let mut last=k::EoDoor{issued:u64::MAX-(1<<48)};
+    let mut tail=vec![k::EoIssued::default();256];
+    assert_eq!(k::eo_mint(&mut last,&mut tail,0xfffeffffffffff,3,0,0,41).unwrap(),u64::MAX);
+    assert_eq!(k::eo_read(&tail,u64::MAX).unwrap(),41);
+    assert_eq!(k::eo_mint(&mut last,&mut tail,0xffff0000000000,3,0,0,42).unwrap(),0);
     let mut book=k::EoDoor::default();
     let mut pages=vec![vec![k::EoIssued::default();k::eo_ticket_capacity().unwrap() as usize];3];
     for i in 0..768 {
