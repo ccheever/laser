@@ -101,6 +101,7 @@ documents, 2307 references in 60942 files, zero errors and zero unchecked.
 A second gate run reported `LLP references and metadata: spawnSync python3 ETIMEDOUT`
 and `2 check(s) failed in 60.01s.` The third invocation finished with
 `All checks passed in 25.68s.` It covered 60945 files after adding fixtures.
+A fourth invocation passed in 22.94s.
 
 ## Socket integration
 
@@ -129,6 +130,17 @@ The trickle test uses a separate stream and observes wall time and worker
 release directly. It produces no send-helper transcript row.
 
 ## Package checks and remaining work
+
+Both Cargo test binaries passed all five embedded cases, five capture
+copies and one transport test. They matched the committed vectors byte
+for byte after normalization. The transport trace has 22 operations on a
+local server and four startup diagnostics. The test modules share the
+temporary path redirect. The extra copies only collect evidence. They
+do not add to the upstream test count.
+
+The portable, Cargo and final replay phases ran separately. The final
+phase used saved integration results after adding the Wasm fixture check.
+The recorded exit code is 101 for the canvas target.
 
 The manifest registers the parent package's tests/canvas.rs as a separate
 target. The target passes five of seven tests here. The two failures are
