@@ -16,7 +16,14 @@ source map costs and check results. Snapshot must supply widget selection
 and admission. Edits owns revision-stable fixes, overlays and formatting.
 Symbols and gallery own partial reports, preview validation and gallery
 cells. Forma server owns request execution and native owns package binding.
-None of these groups supplied executable modules at interface freeze.
+The current driver starts compile requests and consumes supplied replies.
+It still needs the loaded graph and ordered diagnostic and plan results.
+Snapshot needs entry and plan IDs from the manifest and compiler. Edits
+can hash both fixture texts and count borrowed diagnostics but cannot
+yet produce check_path_source. The symbols element reader cannot
+serialize an editor report. Native packaging does not supply the
+TypeScript driver. Gallery and forma_server still lack the required jobs.
+Use repro/run.py for the driver and edits calls that are available.
 
 ### Verify
 
@@ -61,7 +68,7 @@ takes a decoded result count and optional hex bytes. On success it
 returns the decoded prefix length. A -2 publishes only the error
 prefix given by size[0]. A -1 permits a fresh attempt on larger loans.
 
-The stand-alone Unix driver probe uses cli_command_ts_path with raw
+Unix driver discovery uses cli_command_ts_path with raw
 tools, XDG, HOME and USERPROFILE OS bytes plus presence bits for the
 last three. Canonicalize its candidate and check is_file before spawn.
 Return -1 requests capacity and -2 means no candidate. Do not fall

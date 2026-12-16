@@ -1,0 +1,7 @@
+from "ts_reply.lsrk" import cli_command_ts_reply
+pub fn test_cli_needs_error_details() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	// One is malformed. The other is a valid refusal with a code.
+	if cli_command_ts_reply(raw:b"{",edit dst:dst.as_mut_slice(),edit ends:ends.as_mut_slice())!=-2: return false
+	return cli_command_ts_reply(raw:b"{\x22Err\x22:{\x22code\x22:\x22x\x22}}",edit dst:dst.as_mut_slice(),edit ends:ends.as_mut_slice())==-2

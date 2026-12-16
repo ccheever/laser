@@ -1,0 +1,9 @@
+from "replacements.lsrk" import cli_sha256_revision, cli_check_report_error_count
+from "text.lsrk" import base_compare
+pub fn test_cli_needs_edits() -> bool:
+	var old: FixedArray[u8,71]=fixed_new()
+	var new: FixedArray[u8,71]=fixed_new()
+	if cli_sha256_revision(src:b"component App\n  view\n    bobcat\n",edit dst:old.as_mut_slice())!=71: return false
+	if cli_sha256_revision(src:b"component App\n  view\n    hstack\n",edit dst:new.as_mut_slice())!=71: return false
+	// The missing source check would supply this one diagnostic.
+	return base_compare(a:old.as_slice(),b:new.as_slice())!=0 and cli_check_report_error_count(b"\x00")==1
