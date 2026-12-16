@@ -12,7 +12,8 @@ fn state_edit(text:&str,op:&ContractOp)->Result<String,String>{
     loop{
         let n=crate::fe::cli_state_edit(text.as_bytes(),&names,&attrs,header,state.as_bytes(),row.as_bytes(),value.unwrap_or("").as_bytes(),value.is_some(),&mut dst).unwrap();
         return match n{
-            -1=>{dst.resize(dst.len().checked_mul(2).unwrap(),0);continue}
+            -1 if dst.len()==u32::MAX as usize=>Err("state edit too large".into()),
+            -1=>{dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize),0);continue}
             -4=>Err(format!("`{row}` in `:{state}` is written over more than one line: edit it by hand")),
             -5=>Err(format!("`{row}` in `:{state}`: its parentheses close on another line: edit it by hand")),
             -6=>Err(format!("no `style {style}` in this file")),

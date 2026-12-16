@@ -65,3 +65,8 @@ pub fn cli_edit_plan(paths: Slice[u8], rows: Slice[u32], files,edits: u32, edit 
 				index=i-limit
 		if not tasks.push(CliFePlanRow(tag:, index:, start:, size:)): return -3
 	return cli_fe_schedule(paths:, rows: tasks, files:, limit:, edit dst:)
+
+// Fragments may split a UTF-8 scalar. Compare raw bytes before interning.
+@export_abi
+pub fn cli_fe_plan_piece(a,b: Slice[u8]) -> bool:
+	return cli_fe_same(a:,b:)

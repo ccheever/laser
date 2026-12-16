@@ -64,7 +64,7 @@ def install():
     start=s.index('            rows.push((')
     stop=s.index('            // The row',start)
     row=s[start:stop].replace('Lit::of(&a.value, &line),','Lit::of(&a.value, &line), end > at,')
-    s=s[:start]+"            let end=history_end(&lines,at);\n"+row+s[s.index('            for l in &mut lines[at..=end]'):]
+    s=s[:start]+"            let end=history_end(&lines,at)?;\n"+row+s[s.index('            for l in &mut lines[at..=end]'):]
     s=s.replace('rows, rest, spread','rows, rest')
     s=s[:s.index('            let edits: Vec<Value> = state_edits')]+"""            let (changed,stream)=state_edits(&a,&b);
             let edits: Vec<Value> = stream.map(|edit|edit.json()).collect();
@@ -79,6 +79,7 @@ def install():
     s=p.read_text().replace('all[r.line as usize - 1].replace_range(from..close, &r.value);','rewrite(&mut all[r.line as usize - 1],from,close,&r.value);').replace('all[a.span.line as usize - 1].replace_range(from..close, value);','rewrite(&mut all[a.span.line as usize - 1],from,close,value);')
     s=s[:s.index('    // The row, or the shorthand')]+'''    let a=style_attribute(decl,row)
 '''+s[s.index('        .ok_or_else(|| Refusal::at(format!("`style'): ]
+    s=s.replace('contract_lower::tags::rows(&bare(property))','fe_styles(&bare(property))')
     assert s.count('rewrite(&mut all')==2
     s=s[:s.index('    if property != row')]+(ad/'row_check.rs').read_text()+s[s.index('\n}',s.index('    if property != row')):]
     s=s[:s.index('    let digest = contract::plan_digest')]+(ad/'order.rs').read_text()+s[s.index('    let newline = text.ends_with'):]

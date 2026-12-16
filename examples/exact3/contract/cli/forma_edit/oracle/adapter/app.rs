@@ -43,7 +43,7 @@ impl FeShown{
         let mut dst=vec![0;message.len()+64];
         loop {
             let n=crate::fe::cli_fe_shown(message.as_bytes(),&self.data,&self.slots,&self.lengths,&mut dst).unwrap();
-            if n==-1 {dst.resize(dst.len().checked_mul(2).unwrap(),0);continue}
+            if n==-1 {dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize),0);continue}
             assert!((0..=dst.len() as i64).contains(&n));
             dst.truncate(n as usize);
             return String::from_utf8(dst).unwrap()

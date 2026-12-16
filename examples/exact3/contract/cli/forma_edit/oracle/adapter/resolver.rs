@@ -36,7 +36,8 @@ impl<'a> FeResolver<'a>{
                         id:if status==2 {"forma-param-unknown"}else{"forma-param-ambiguous"},
                         message:String::from_utf8(dst).unwrap(),span:Default::default()})
                 }
-                3=>dst.resize(2*dst.len()+self.data.len(),0),
+                3 if dst.len()==u32::MAX as usize=>return Err(contract_lower::LowerError{id:"forma-param-unknown",message:"resolution too large".into(),span:Default::default()}),
+                3=>dst.resize(dst.len().saturating_mul(2).saturating_add(self.data.len()).min(u32::MAX as usize),0),
                 _=>panic!("invalid K resolver result {status}"),
             }
         }

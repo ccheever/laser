@@ -41,6 +41,15 @@ let restore_ops=vec![("x.contract".to_string(),inverse(a,b)),("skip".into(),inve
 out!(plan(root,"d.forma",&files,&[],&restore_ops,true,&mut planned),planned);
 let set=split(&json!([{"op":"set-state","style":"S","state":"hover","row":"opacity","value":0.5}])).unwrap().1.remove(0).1;
 out!(plan(root,"d.forma",&files,&[("missing".into(),set.clone())],&[],true,&mut planned));
+// Split the UTF-8 sequence across a fragment boundary and vary only the tail.
+let prefix=format!("{}é","x".repeat(65535));
+let huge=format!("{prefix}a.contract");
+let other=format!("{prefix}b.contract");
+let long_files=vec![(huge.clone(),b.into(),"digest".into())];
+let mut long_plan=exact_forma::Planned{files:vec![],changed:vec![],class:exact_forma::Class::Live,
+    diff:String::new(),synthetic:vec![],values:vec![]};
+out!(plan(root,"d.forma",&long_files,&[(other,set.clone())],&[],true,&mut long_plan).is_err());
+out!(plan(root,"d.forma",&long_files,&[],&[(huge,inverse(a,b))],true,&mut long_plan).is_ok(),long_plan.files.len());
 let pos=split(&json!([{"op":"set-row","file":"x.contract","at":{"line":2,"col":3},"sha256":contract::plan_digest(b.as_bytes()),"row":"color","value":"green"}])).unwrap().1.remove(0).1;
 out!(plan(root,"d.forma",&files,&[("x.contract".into(),set),("x.contract".into(),pos)],&[],true,&mut planned),planned);
 let dir=std::env::temp_dir().join(format!("fe-probe-{}",std::process::id()));

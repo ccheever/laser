@@ -26,7 +26,8 @@ fn fe_runtime() {
                 skipped='Err(LaserError::OverflowTrap)' if name=='forma_lines' else 'Ok(Default::default())'
                 if name=='cli_fe_member':skipped='Ok(true)'
                 bad='true' if name=='cli_fe_member' else 'Default::default()'
-                return f'if std::env::var("FE_SKIP").as_deref()==Ok("{name}") {{return {skipped};}}\n'+m[1]+f'\n    println!("FE_HIT {name}");\n    if std::env::var("FE_BAD").as_deref()==Ok("{name}") {{out_ret={bad};}}'
+                replacement='return Err(LaserError::OverflowTrap);' if name=='forma_lines' else f'out_ret={bad};'
+                return f'if std::env::var("FE_SKIP").as_deref()==Ok("{name}") {{return {skipped};}}\n'+m[1]+f'\n    println!("FE_HIT {name}");\n    if std::env::var("FE_BAD").as_deref()==Ok("{name}") {{{replacement}}}'
             change(p,re.sub(r'(    let st = unsafe \{ laser_(cli_\w+)\(.*)',instrument,p.read_text()))
             design=src/'fe_design.rs'
             if design.exists():
@@ -53,10 +54,9 @@ fn fe_runtime() {
         status,changed,used=run(name)
         assert name not in used
         controls[name]='test failed' if status else 'answer changed' if answers!=changed else 'unchanged'
-        if name.startswith(('cli_fe_', 'cli_history_', 'cli_revert_', 'cli_param_')) or name in ('cli_line_of','cli_splice'):
-            status,changed,used=run('',name)
-            assert name in used
-            controls['replace '+name]='test failed' if status else 'answer changed' if answers!=changed else 'unchanged'
+        status,changed,used=run('',name)
+        assert name in used
+        controls['replace '+name]='test failed' if status else 'answer changed' if answers!=changed else 'unchanged'
     print(controls,flush=True)
     return answers,controls
 

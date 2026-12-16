@@ -37,12 +37,12 @@ fn state_edits<'a>(a:&'a SyntaxLoan,b:&'a SyntaxLoan)->(bool,EditStream<'a>){
     (code[0]!=0,EditStream{a,b,bytes,pos:0})
 }
 
-fn history_end(lines:&[String],at:usize)->usize{
+fn history_end(lines:&[String],at:usize)->Result<usize,String>{
     let mut depth=[0i64];
     for (i,line) in lines.iter().enumerate().skip(at){
-        match crate::fe::cli_fe_history_line(line.as_bytes(),&mut depth).unwrap(){
-            1=>return i, 2=>{}, other=>panic!("invalid K continuation {other}"),
+        match crate::fe::cli_fe_history_line(line.as_bytes(),&mut depth).map_err(|e|format!("history continuation: {e:?}"))?{
+            1=>return Ok(i), 2=>{}, other=>return Err(format!("invalid K continuation {other}")),
         }
     }
-    lines.len()-1
+    Ok(lines.len()-1)
 }
