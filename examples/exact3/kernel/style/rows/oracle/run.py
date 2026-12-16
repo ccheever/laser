@@ -44,7 +44,30 @@ if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()
     import check as c, writers, json
     c.work.mkdir(parents=True,exist_ok=True)
-    result=writers.mutation_pass(here,code(),tests(),c.run,c.laser,c.arms,c.work)
+    import csv,link,faults,shared_cases,dispatch,results
+    prod=link.production(c,c.stage)
+    path=c.work/"rows_joined.lsrk"
+    path.write_text(link.fixtures(c,prod))
+    control=json.loads(c.run(c.laser,"test",path,"--json"))
+    assert control["ok"] and control["arms"]==c.arms and control["passed"]>0
+    refused=[key for core in (True,False) for key in faults.check(core)["refused"]]
+    with (here/"mutations.tsv").open() as stream:
+        assert refused==[name for name,a,b in csv.reader(stream,delimiter="\t")]
+    files=(here.parent/"SOURCES.txt").read_text().splitlines()
+    link.previous(files[:8])
+    extra={}
+    for file in files[8:]:
+        key=Path(file).stem
+        if key=="dispatch":
+            dispatch.sweep()
+            parts,fixture=dispatch.inputs()
+            source=(here.parent/file).read_text().join(parts)
+        else:
+            shared_cases.sweep(c,prod,key)
+            source,fixture,_=shared_cases.cases(c,prod,key)
+        extra[key]=link.mutation_pass(here/key,source,fixture,c)
+    result=dict(tests=control['passed'],arms=c.arms,refused=refused,
+                providers=extra,sweeps=results.totals(files))
     result['commands']=c.stage['commands']
     (here.parent/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result['tests'],len(result['refused']))

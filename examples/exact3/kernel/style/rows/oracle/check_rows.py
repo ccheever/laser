@@ -148,11 +148,11 @@ def verify_rows(body,env):
         key=Path(file).stem
         shared_cases.sweep(c,body,key)
         source,case,_=shared_cases.cases(c,body,key)
-        c.stage["providers"][key]=writers.mutation_pass(here/key,source,case,c.run,c.laser,c.arms,work)
+        c.stage["providers"][key]=link.mutation_pass(here/key,source,case,c)
     dispatch.sweep()
     parts,fixture=dispatch.inputs()
     body=(here.parent/"dispatch.lsrk").read_text().join(parts)
-    c.stage["routing"]=writers.mutation_pass(here/"dispatch",body,fixture,c.run,c.laser,c.arms,work)
+    c.stage["routing"]=link.mutation_pass(here/"dispatch",body,fixture,c)
     import results
     c.stage["sweeps"]=results.totals(files)
     print("targeted faults",sum(len(d["refused"]) for d in c.stage["faults"])+len(c.stage["routing"]["refused"])+sum(len(p["refused"]) for p in c.stage["providers"].values()))

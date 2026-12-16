@@ -1,0 +1,42 @@
+de38e7a88eaaae572997ecb1543c54f4951b6d433d2618031636c10feb302cbd
+file	line	class	was	became	result	seconds	source
+render.lsrk	8	1	unit==1	true	refused	10	if unit==1: return 2
+render.lsrk	8	1	unit==1	false	refused	13	if unit==1: return 2
+render.lsrk	8	1	==	!=	refused	8	if unit==1: return 2
+render.lsrk	9	1	unit==2	true	refused	11	if unit==2: return 1
+render.lsrk	9	1	unit==2	false	refused	15	if unit==2: return 1
+render.lsrk	9	1	==	!=	refused	11	if unit==2: return 1
+render.lsrk	10	1	==	!=	refused	9	if unit==3: return 4
+render.lsrk	10	1	unit==3	true	refused	9	if unit==3: return 4
+render.lsrk	11	1	unit==4	false	refused	9	if unit==4: return 6
+render.lsrk	11	1	==	!=	refused	11	if unit==4: return 6
+render.lsrk	11	1	unit==4	true	refused	12	if unit==4: return 6
+render.lsrk	12	1	unit==5	true	refused	10	if unit==5: return 3
+render.lsrk	13	1	unit==6	true	refused	11	if unit==6: return 5
+render.lsrk	13	1	==	!=	refused	11	if unit==6: return 5
+render.lsrk	21	1	medium==0	false	SURVIVED	14	if medium==0: return 0.0
+render.lsrk	21	1	==	!=	refused	9	if medium==0: return 0.0
+render.lsrk	24	1	entry.unit==5	false	refused	13	if entry.unit==5: tag=4
+render.lsrk	24	1	entry.unit==5	true	refused	9	if entry.unit==5: tag=4
+render.lsrk	25	1	entry.unit==6	true	refused	8	if entry.unit==6: tag=5
+render.lsrk	30	1	>	>=	refused	9	if v.tag>2: return 0
+render.lsrk	30	1	v.tag>2	false	refused	13	if v.tag>2: return 0
+render.lsrk	30	1	v.tag>2	true	refused	13	if v.tag>2: return 0
+render.lsrk	37	1	>	>=	refused	9	if tag<8 or tag>13: return 0xffffffffffffffff
+render.lsrk	37	1	tag<8 or tag>13	true	refused	12	if tag<8 or tag>13: return 0xffffffffffffffff
+render.lsrk	37	1	<	<=	refused	15	if tag<8 or tag>13: return 0xffffffffffffffff
+render.lsrk	37	1	or	and	refused	11	if tag<8 or tag>13: return 0xffffffffffffffff
+render.lsrk	37	1	tag<8 or tag>13	false	refused	9	if tag<8 or tag>13: return 0xffffffffffffffff
+render.lsrk	45	1	linked	false	refused	11	if linked: state=ks_env_hooks(state)
+render.lsrk	47	1	==	!=	refused	11	if n== -1: return 0xffffffffffffffff
+render.lsrk	47	1	n== -1	true	refused	11	if n== -1: return 0xffffffffffffffff
+render.lsrk	47	1	n== -1	false	SURVIVED	11	if n== -1: return 0xffffffffffffffff
+render.lsrk	48	1	n<0	false	refused	9	if n<0: return as_u64(-2-n)
+render.lsrk	48	1	n<0	true	refused	7	if n<0: return as_u64(-2-n)
+render.lsrk	48	1	<	<=	refused	10	if n<0: return as_u64(-2-n)
+render.lsrk	56	1	tree.len==0	true	refused	8	if tree.len==0: return num_bytes(edit dst:,pos: 0,s: text)
+render.lsrk	56	1	==	!=	refused	14	if tree.len==0: return num_bytes(edit dst:,pos: 0,s: text)
+render.lsrk	59	1	n==0 or n>as_u64(data.len)	true	refused	11	if n==0 or n>as_u64(data.len): return 0xffffffffffffffff
+render.lsrk	59	1	==	!=	refused	11	if n==0 or n>as_u64(data.len): return 0xffffffffffffffff
+render.lsrk	59	1	n==0 or n>as_u64(data.len)	false	refused	10	if n==0 or n>as_u64(data.len): return 0xffffffffffffffff
+render.lsrk	59	1	or	and	refused	8	if n==0 or n>as_u64(data.len): return 0xffffffffffffffff

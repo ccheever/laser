@@ -1,16 +1,28 @@
 from "types.lsrk" import KsRelativeEntry, KsLineHeight
 from "api.lsrk" import ks_env_hooks, ks_env_hook_css, ks_env_region_css, ks_style_css
 
+// KsRelativeEntry follows Unit declaration order. The low-level
+// CSS writer groups em with rem and puts hairline after text sizes.
+@export_abi
+fn ks_rows_render_kind(unit: u32) -> u32:
+	if unit==1: return 2
+	if unit==2: return 1
+	if unit==3: return 4
+	if unit==4: return 6
+	if unit==5: return 3
+	if unit==6: return 5
+	return unit
+
 // The relative ID is local to its schema table. The output grammar
 // uses the root at medium size for text styles and active ramps.
 @export_abi
 fn ks_rows_relative_basis(entry: KsRelativeEntry,hair: bool) -> f32:
-	let medium=ks_rows_medium(kind: entry.unit,hairline: hair)
+	let medium=ks_rows_medium(kind: ks_rows_render_kind(unit: entry.unit),hairline: hair)
 	if medium==0: return 0.0
 	let size=f64_to_f32(u32_to_f64(medium))
 	var tag: u32=2
-	if entry.unit==3: tag=4
-	if entry.unit==5: tag=5
+	if entry.unit==5: tag=4
+	if entry.unit==6: tag=5
 	return ks_len_basis(tag:,id: entry.argument,root: size,reference: size,device: 1.0,sample: 0.0)
 
 @export_abi

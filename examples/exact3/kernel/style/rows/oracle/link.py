@@ -68,8 +68,28 @@ def previous(files):
         core=f in files[:5]
         old=run.code(core)+"\n"+run.tests(core)
         before='let zero: f32=0.0\n\treturn f32_to_bits(f64_to_f32(v)+zero)'
-        assert old.count(before)==1
-        old=old.replace(before,'return f32_to_bits(f64_to_f32(v)+0.0)')
         shell="""python3 -B -c 'from pathlib import Path as P; P("trial.lsrk").write_text(P("fixture").read_text().replace("\\n// Mutation target\\n",P("%s").read_text()))' && "$LASER" build trial.lsrk --target=wasm32 --lean --dev -o trial.wasm --json && node wasm.mjs trial.wasm"""%f
-        stamp=hashlib.sha256((os.environ['K_PIN']+shell+old).encode()+Path('oracle/wasm.mjs').read_bytes()+Path(sweep.__file__).read_bytes()).hexdigest()
-        assert (run.here/Path(f).with_suffix('.sweep')).read_text().splitlines()[0]==stamp,f
+        def matches(text):
+            stamp=hashlib.sha256((os.environ['K_PIN']+shell+text).encode()+Path('oracle/wasm.mjs').read_bytes()+Path(sweep.__file__).read_bytes()).hexdigest()
+            return (run.here/Path(f).with_suffix('.sweep')).read_text().splitlines()[0]==stamp
+        if not matches(old):
+            assert old.count(before)==1 and matches(old.replace(before,'return f32_to_bits(f64_to_f32(v)+0.0)')),f
+
+def mutation_pass(directory,body,fixture,c):
+    # The root refusal cache is indexed by group/oracle. These nested
+    # fixtures have separate controls and always run their own negatives.
+    import json,writers
+    original=c.work/(directory.name+"_control.lsrk")
+    original.write_text(body+"\n"+fixture)
+    control=json.loads(c.run(c.laser,"test",original,"--json"))
+    assert control["ok"] and control["arms"]==c.arms and control["passed"]>0
+    jobs=[]
+    with (directory/"mutations.tsv").open() as stream:
+        for name,a,b in csv.reader(stream,delimiter="\t"):
+            assert body.count(a)==1 and a!=b,(name,body.count(a))
+            trial=c.work/("fault_"+name+".lsrk")
+            trial.write_text(body.replace(a,b)+"\n"+fixture)
+            jobs.append((name,trial))
+    refused=writers.refuse(jobs,c.run,c.laser,c.arms)
+    assert refused==[name for name,path in jobs]
+    return dict(tests=control["passed"],arms=control["arms"],refused=refused)

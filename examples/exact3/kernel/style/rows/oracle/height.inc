@@ -24,7 +24,7 @@ impl LineHeight {
         let (tag, bits) = self.k_height();
         let v=laser_style::KsLineHeight{tag,valueBits:bits};
         let mut dst=[0;192];
-        let n=laser_style::ks_rows_line_css(&v,&mut dst).unwrap();
+        let n=laser_style::ks_rows_line_css(v,&mut dst).unwrap();
         String::from_utf8(dst[..n as usize].to_vec()).unwrap()
     }
 }

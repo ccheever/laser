@@ -454,6 +454,7 @@ fn heights() {
     }
 }
 fn finite() {
+    nested_payloads();
     for v in [
         0.,
         1.,
@@ -541,6 +542,7 @@ fn finite() {
     assert_eq!(s.check_finite(), Err(StyleId::LineHeight));
 }
 fn main() {
+    grid_fields();
     strings();
     boxes();
     dims();
@@ -707,4 +709,48 @@ fn inputs(){
         let d=style::ks_rows_length_info(StyleId::Width,StyleValue::Text(text.into()),true).unwrap();
         assert_eq!(d.at_basis(&env,100.),Dimension::parse_env(text).unwrap().at_basis(&env,100.))
     }
+}
+
+fn nested_payloads() {
+    use exact_motion::{Animations,Animation,Transition,TimingFunction,Easing};
+    for n in [0.,1.,-1.,f64::NAN,f64::INFINITY,f64::NEG_INFINITY] {
+        let t=Transitions(vec![Transition{duration:n,..Transition::INITIAL}]);
+        let a=Animations(vec![Animation{duration:n,..Default::default()}]);
+        assert_eq!(style::ks_rows_check(RowValue::Transitions(&t)),n.is_finite());
+        assert_eq!(style::ks_rows_check(RowValue::Animations(&a)),n.is_finite());
+        let t=Transitions(vec![Transition{timing:TimingFunction::Easing(
+            Easing::CubicBezier{x1:0.,y1:n,x2:0.5,y2:1.}),..Transition::INITIAL}]);
+        assert_eq!(style::ks_rows_check(RowValue::Transitions(&t)),n.is_finite());
+        let tracks=GridTracks::from_tracks(vec![GridTrack::Fr(n as f32)]);
+        assert_eq!(style::ks_rows_check(RowValue::Tracks(&tracks)),n.is_finite());
+        let blur=style::BackdropFilter(vec![style::BackdropOp::Blur(n as f32)]);
+        assert_eq!(style::ks_rows_check(RowValue::BackdropFilter(&blur)),n.is_finite() && n>=0.);
+    }
+}
+
+fn grid_fields(){
+    use exact_kernel_style::wire::codec::{Reader,Writer};
+    let mut s=StyleProps::default();
+    let mut mask=StyleMask::EMPTY;
+    for (id,text) in [(StyleId::GridAutoFlow,"column"),(StyleId::GridTemplateColumns,"1fr 2fr"),
+        (StyleId::GridTemplateRows,"none"),(StyleId::GridColumn,"1 / 2"),(StyleId::GridRow,"auto"),
+        (StyleId::JustifyItems,"start")]{
+        mask.set(id);
+        style::set_grid_dynamic(&mut s,id,&StyleValue::Text(text.into())).unwrap();
+    }
+    let mut w=Writer::new();
+    style::encode_grid_rows(&s,mask,&mut w);
+    let mut copy=StyleProps::default();
+    for cut in 0..w.len(){
+        let mut r=Reader::new(&w.as_slice()[..cut]);
+        assert!(style::decode_grid_rows(&mut copy,mask,&mut r).is_err());
+    }
+    let mut r=Reader::new(w.as_slice());
+    style::decode_grid_rows(&mut copy,mask,&mut r).unwrap();
+    assert!(r.is_empty());
+    let mut out=Writer::new();
+    style::encode_grid_rows(&copy,mask,&mut out);
+    assert_eq!(out.as_slice(),w.as_slice());
+    assert_eq!(copy.grid_auto_flow,s.grid_auto_flow);
+    assert_eq!(copy.justify_items,s.justify_items);
 }

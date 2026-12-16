@@ -1,6 +1,6 @@
 # Row interfaces
 
-## For the lead
+## Join inputs
 
 Keep this group after wire, lengths, shapes, calc and storage.
 The integrated copy of row_json exposes the dimension projection.
@@ -61,30 +61,23 @@ Discard the snapshot on completion or failure. The caller keeps all
 typed handles immutable for this scan. ks_rows_action maps RowValue
 ordinals into the scalar or nested request for ks_rows_finite.
 
-### Waiting ledger
-
-The shared oracle failed in shared.waiting with
-`KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
-Recompute SEAMS.tsv from the partial rows in the current group ledgers.
-Use 1087, 163, 49, 85 and 219 lines for the five rows paths in ledger
-order, matching the assignment. No change to types.lsrk requested.
-
-The joined overlay produced E0061 in env.rs and cells.rs. The environment
-adapter calls flattened(n, None) or flattened(n, Some(env)) while the
-calc adapter exposes flattened(n). In the disposable build only, rows
-supplies rows_projection to call flattened and the newly separate
-ks_calc_resolve with projected fields for Some(env). Remove this glue
-when the two groups agree on one signature.
+KsRelativeEntry.unit follows the declaration order in style/relative.rs.
+Use 0 for rem, 1 for viewport, 2 for em, 3 for text style, 4 for hairline,
+5 for ramp, 6 for capped text and 7 for a font expression. Pass the
+original entry to ks_rows_relative_basis. Only the lower level CSS
+writer takes the output of ks_rows_render_kind.
 
 ## For the lead
 
-At 2eb275736a the root check and shared/vendor.py stop at
+At 6af607bf61 the root check and shared/vendor.py stop at
 `AssertionError: storage` in oracle/groups.py. Please populate the
 header-only storage/coverage.csv from the twelve root assignments
 or let groups.py read those twelve paths from coverage.csv. The rows
 runner verifies that subset against the root table and uses every
 group manifest in GROUPS order. The root join now adapts both old
 environment calls. The earlier local rows_projection is gone.
+Please update SEAMS.tsv from the group ledgers as they land. The
+five rows assignments use 1087, 163, 49, 85 and 219 lines in ledger order.
 
 The new rows code consumes the linked value, dimension, calculation,
 insets and paint declarations in the production join. The scoped
@@ -110,3 +103,23 @@ The text arm of a comparison still needs an immutable authored string
 view. The current public accessor copies through Comparison::css.
 Please expose a single borrow of either the text span or the tree for
 the lifetime of a render operation.
+
+### Nested row checks
+
+The finite adapter now projects raw data and calls ks_rows_nested_finite
+and the two motion validators. For TransformOrigin the published check
+reads only two floats. The Rust payload contains two Dimensions. The
+local K check uses both scalar words on each axis including both Calc
+offsets. Please add that representation to the shared check. Pending
+projection tag 37 is private to the masked scan.
+
+### Grid cursors
+
+The rows overlay now drives ks_grid_check_decode, ks_grid_check_encode
+and ks_grid_parsers in the combined library. The reader lends its next
+bounded window without advancing and consumes the exact prefix returned
+by K, even on a string refusal. Status 7 lets the writer append an
+oversize canonical text after K supplies its four-byte prefix.
+GridTracks::parse_wire and GridPlacement::parse still borrow the
+external grid owner. An immutable token stream and held row blocks
+are still needed to eliminate its Rust constructors.

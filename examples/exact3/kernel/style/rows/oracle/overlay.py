@@ -15,6 +15,11 @@ def apply(dest):
         prefix=s[:s.index("/// The shorthands")]+'pub use crate::generated::FAMILIES;\n' if name=='sides' else ''
         tail=s[s.index('#[cfg(test)]'):] if '#[cfg(test)]' in s else ''
         code=(here/(name+'.inc')).read_text()
+        if name=='finite':
+            code+='\n'+(here/'children.inc').read_text()
+            for item in ('range','scroll'):
+                target=src/'timeline'/(item+'.rs')
+                target.write_text(target.read_text().replace("    fn words(&self)", "    pub(crate) fn words(&self)"))
         if name=='css':
             import json,re
             names=re.search(r'KS_ROWS_EDGES: Slice\[u8\]=b"([^"]+)"',(here.parent/'output.lsrk').read_text())[1]
@@ -64,7 +69,17 @@ def apply(dest):
     import runpy
     s=runpy.run_path(str(here/"color.py"))["apply"](s,body)
     s=runpy.run_path(str(here/"values.py"))["apply"](s,body)
-    p.write_text(s)
+    a=s.index("pub fn set_grid_dynamic(")
+    b=s.index("impl StyleProps {",a)
+    p.write_text(s[:a]+(here/"grid.inc").read_text()+"\n"+s[b:])
+    with (src/"wire/k_codec.rs").open("a") as out:
+        out.write("""
+impl Reader<'_>{
+    pub(crate) fn rows_input(&self)->&[u8]{
+        &self.bytes[self.pos..][..self.remaining().min(MAX_STRING_BYTES as usize+4)]
+    }
+}
+""")
     # The build still writes the exact production schema for byte comparison.
     # Only the separately compiled copy requests K's ordered traversal.
     p=src.parent/'k_build/mask_overlay.rs'

@@ -160,3 +160,125 @@ the sweep had been recorded. No promotion used that incomplete run.
 [observed] LSR0105 reported different integer types on the channel
 observer's shift by (3-i)*8. The packed channel word is now converted
 to u32 before the index expression. Values remain exact.
+
+## Published row types
+
+[design] The public module list comes from shared/vendor.py. The
+production join reads the root manifests and links the declarations
+once. The focused replay selects whole declarations from that same
+join. The lead's environment bridge now accounts for the two call
+forms. The earlier E0061 workaround has been removed. The root
+vendor check still reports `AssertionError: storage` because
+storage/coverage.csv has only a header. The group runner checks
+the twelve assignments against the root table before joining.
+
+[observed] In the borrowed comparison test, using a populated context
+when asking for an unresolved percentage led to a failed assertion.
+The two inputs now distinguish absent basis and empty fields from a
+basis of 80, for which 25 percent evaluates to 20. The palette
+fixture gave LSR0107 on take(0) for a record slice. The literal
+branch now passes one unused zero row. Reference colors go through
+the request loop with the owning thread. Motion validation needed
+parentheses around the shift to resolve LSR0010. The first generated
+binding build gave E0308 for records passed by reference instead of
+by value. A missing Animations import gave E0425.
+
+[observed] In the first CSS run the adapter and the renderer used
+the same local writer tags. They matched each other while disagreeing
+with the published unit field. An independent check of the order in
+style/relative.rs now covers all eight tags. The conversion to the
+writer's order belongs to K. The earlier verification run was stopped
+and restarted on the corrected source.
+
+[design] Only changed K files get new mutation sweeps. The first
+eight fingerprints predate a dependency edit in calc/value. The
+old focused source digest is checked by expanding just the typed
+f32 zero back into its original expression. The production library,
+replay and targeted checks use the merged dependency. The targeted
+Wasm results for the first eight modules are keyed by compiler,
+test, source, runner and every substitution.
+
+## Current baseline and mutation sweeps
+
+[observed] The [nine paired rounds](baseline.json) use the lead's
+position-try parsing, canonical CSS and drop workload. Each binary
+warms up for 7,000 calls and measures 140,000. Seven outputs and the
+4,200,000 checksum agree on every run. The two builds produced the
+same joined K source and native archive as the regular correctness
+run. The Rust benchmark uses the workspace release profile.
+
+| Arm | Minimum ms | Median ms | Maximum ms | Peak RSS MiB |
+|---|---:|---:|---:|---:|
+| Stock | 41.23 | 111.32 | 148.36 | 1.50 |
+| Integrated | 34.36 | 66.75 | 139.49 | 2.25 |
+| Stock control | 60.32 | 101.61 | 121.27 | 1.50 |
+
+[observed] Median paired change was -37.53 percent. The range of
+stock samples and the separate stock control show substantial timing
+variation. These samples cannot isolate the cost of the row operations.
+
+[observed] The [sweep ledger](oracle/sweeps.tsv) covers all fourteen
+production files with 559 edits. The replay caught 531. There were
+no timeouts. The [equivalence ledger](mutation-survivors.tsv)
+accounts for 28 accepted edits. The updated renderer caught 38 of 40.
+One survivor computes zero from a zero-sized basis. The other maps
+the legacy -1 return through the following length conversion to
+the same unsigned sentinel. The direct negative runs use the
+lead's refusal checker with separate controls for each nested fixture.
+
+## Joined replay and standalone build
+
+[observed] The lead's KS_JOINED_CHECK entry in a scratch copy ran
+the same replay bytes as the full check. It passed 152 cases on
+native O3, ASan with UBSan and Pilot. The Wasm negative records
+cover 142 named faults. The fresh three-arm controls caught nine
+dispatch, four borrow, two palette, four render, three nested and
+five grid edits, for 169 named faults in all.
+
+[observed] With RUST_TREE pointing at a nonexistent directory,
+`./check.sh build` produced byte-identical K source, a 1,709,902-byte
+archive and a 1,526,356-byte Wasm library. The native archive SHA-256
+is `5d7d6e665d3ca622dae14157da99fd277b3b3fbc925b3b08d5a30551b97aabde`.
+The Wasm SHA-256 is `944e3fbce6cebaaca96806adac0e24dafdcb18c552bd2098517cc9fa04d4f373`.
+
+[observed] The current stock example emitted 2,329 records and the
+integrated example reproduced them exactly. The grid assertions also
+round trip all six grid fields and reject every shorter prefix of the
+example message. All 152 cases ran in Node on the release replay.
+The stock grammar and projection comparison exercised 1,000,152
+inputs in each of thirteen streams. It also checked 4,515 mask
+replays. The Rust UTF-8 conversion excluded 128 malformed byte strings
+before comparison. These do not count as K test cases.
+
+## Current integration result
+
+[observed] The [group evidence](evidence.json) was produced on the
+merged 6af607bf61 integration base with compiler 3214567e and rustc
+1.100.1. Lean approved 9,388 sites on each target and left 4,213
+runtime checks. Stock and integrated builds each passed 153 style
+tests and 30 tests in exact-svg-file. Their integrated traces
+contain 47 and 9 distinct rows bindings respectively. The broader
+oracle and constant generator exposed 71 individual omissions and
+71 answer substitutions. A different byte stream or a failed
+assertion refuses a control. The substitution preserves the actual
+K buffer edits. The complete run reported zero failures.
+
+[design] The four CSS functions now publish K-selected bytes or an
+index into static strings projected from K. The provider lends a
+registered tree or the already authored comparison text. It still
+owns the lifetime of those inputs. The CSS adapter converts unit
+tags, lends buffers and returns the successful output.
+
+[design] RowValue::is_finite now dispatches all 37 tags through K.
+The Rust bridge converts the held payload into borrowed lanes, curve
+events, track data or dimension bits. K decides every numeric
+predicate, including both offsets on a transform origin and the
+finite flag returned by each motion validator. The masked reader
+checks the pending ID and reports the first failing row. The three
+original finite tests remain Rust.
+
+[design] style.rs stays partial. The [handoff](NOTES.md) specifies
+the held property blocks, thread-scoped tables, comparison leases
+and grid tokens still needed. The public const functions also
+cannot call the generated runtime bindings. This ledger concerns
+only the rows assignment. It makes no crate-wide promotion.

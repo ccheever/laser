@@ -8,3 +8,8 @@ output.lsrk	40	39	1
 color.lsrk	40	38	2
 values.lsrk	40	40	0
 dispatch.lsrk	40	40	0
+borrow.lsrk	40	35	5
+palette.lsrk	39	24	15
+render.lsrk	40	38	2
+nested.lsrk	40	39	1
+grid_io.lsrk	40	40	0

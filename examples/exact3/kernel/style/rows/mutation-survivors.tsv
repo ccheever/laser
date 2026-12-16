@@ -8,3 +8,21 @@ borrow.lsrk	13	< becomes <=	For both comparisons the extra value fails in ks_env
 borrow.lsrk	33	or becomes and	A rejected or short insertion leaves the new pool empty. The next lookup returns a zero key and the same refusal without editing the work buffers.
 borrow.lsrk	35	span.key==0 becomes false	The preceding successful insertion published key 1 into this local pool. Nothing removes or changes it before the lookup.
 borrow.lsrk	38	or becomes and	Both evaluator paths independently reject a short context or projection before editing. The stack length guard is unchanged.
+palette.lsrk	10	>= becomes >	Only phase 4 changes. Final fallbacks are Fixed or LightDark and either path selects the same channel. Reference tags always take the request branch.
+palette.lsrk	10	4 becomes 3	Phase 3 follows a report miss and still holds a reference. That tag was already on the request branch.
+palette.lsrk	10	4 becomes 5	The phase threshold changes only on a final fallback. Both selectors agree on Fixed and LightDark and reference tags still request resolution.
+palette.lsrk	10	2 becomes 1	Tag 1 is LightDark. The direct and shared selectors both return the chosen 32-bit lane.
+palette.lsrk	13	p.tag==7 becomes false	An invalid pack has tag 7. The shared fallback maps it to transparent too.
+palette.lsrk	13	7 becomes 8	The shared fallback for tag 7 is transparent. Tag 8 cannot result from packing.
+palette.lsrk	13	7 becomes 6	The shared fallback maps both invalid and profiled values to transparent.
+palette.lsrk	14	1 becomes 2	No registry reference reaches this branch. Adding an empty paint row cannot affect a literal or moving color.
+palette.lsrk	15	7 becomes 8	The scoped accent is read only for a role and roles already exited this function.
+palette.lsrk	15	7 becomes 6	No role reaches this call. The accent is never selected.
+palette.lsrk	15	0 becomes 1	The absent accent has tag 7 regardless of its payload.
+palette.lsrk	16	false becomes true	The neutral column affects role fallback only. A reference never reaches this call.
+palette.lsrk	25	1 becomes 2	The theme count is zero. No row word is read.
+palette.lsrk	26	true becomes false	Disabling recursive substitution sets an already empty table count to zero.
+palette.lsrk	26	0 becomes 1	Changing the handle preserves the empty theme table. This lookup reads only count.
+render.lsrk	21	medium==0 becomes false	Without the early return both the text style and ramp branches use root zero. sc_ramp scales the first size by zero. A missing style returns root and a missing ramp returns zero.
+render.lsrk	47	n== -1 becomes false	The next branch maps -1 to as_u64(-2-(-1)) which is the same all-ones sentinel.
+nested.lsrk	8	767 becomes 768	Step 768 asks for ID 256. The shared property table is at most 256 entries and returns the missing tag for that ID.

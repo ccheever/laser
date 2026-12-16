@@ -68,18 +68,30 @@ impl RowValue<'_> {
                 let (tag,bits)=v.k_height();
                 k::ks_rows_scalar(request,tag,bits,0).unwrap()
             },
-            (5, BackdropFilter(v)) => v.is_finite(),
+            (5, BackdropFilter(v)) => {
+                let op:Vec<u32>=v.0.iter().flat_map(|op|match op{
+                    super::BackdropOp::Blur(n)=>[2,n.to_bits()],
+                    super::BackdropOp::Saturate(n)=>[10,n.to_bits()]
+                }).collect();
+                k::ks_rows_nested(r,&op,&[],&[]).unwrap()
+            }
             (6, Dimension(v)) => {
                 let (tag,[a,b,_,_],_)=crate::row_json::dim(v);
                 k::ks_rows_scalar(request,tag,a as u32,b as u32).unwrap()
-            },
-            (7, Tracks(v)) => v.is_finite(),
-            (8, Transitions(v)) => v.is_finite(),
-            (9, Animations(v)) => v.is_finite(),
-            (10, Transform(v)) => v.is_finite(),
-            (11, TransformOrigin(v)) => v.is_finite(),
-            (12, AnimationRange(v)) => v.is_finite(),
-            (13, ViewTimelineInset(v)) => v.is_finite(),
+            }
+            (7, Tracks(v)) => {
+                let (words,pool)=tracks(v);
+                k::ks_rows_nested(r,&[],&words,&pool).unwrap()
+            }
+            (8, Transitions(v)) => k::ks_rows_nested(r,&[],&v.0.iter().map(transition).collect::<Vec<_>>(),&[]).unwrap(),
+            (9, Animations(v)) => k::ks_rows_nested(r,&[],&v.0.iter().map(animation).collect::<Vec<_>>(),&[]).unwrap(),
+            (10, Transform(v)) => k::ks_rows_nested(r,&v.matrix().map(f32::to_bits),&[],&[]).unwrap(),
+            (11, TransformOrigin(v)) => {
+                let project=|d|{let (t,[a,b,_,_],_)=crate::row_json::dim(d);[t,a as u32,b as u32]};
+                k::ks_rows_nested(r,&[project(&v.x),project(&v.y)].concat(),&[],&[]).unwrap()
+            }
+            (12, AnimationRange(v)) => k::ks_rows_nested(r,&[],&v.words(),&[]).unwrap(),
+            (13, ViewTimelineInset(v)) => k::ks_rows_nested(r,&[],&v.words(),&[]).unwrap(),
             _ => unreachable!(),
         };
         let valid = k::ks_rows_finite(request, r.bits, r.bits >> 32, lanes, answer).unwrap();
@@ -104,7 +116,7 @@ impl StyleProps {
                 1 => return Ok(()),
                 256..=511 => return Err(StyleId::from_bit(step - 256).unwrap()),
                 512..=767 => {
-                    let id = step - 512;
+                    let id = k::ks_rows_pending(table,&data,step).unwrap().checked_sub(1).unwrap();
                     let (row, valid) = self.get(StyleId::from_bit(id).unwrap()).k_check(id);
                     step = k::ks_rows_request(&mut table, &mut data, id, row, valid).unwrap();
                 }

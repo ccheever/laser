@@ -1,0 +1,56 @@
+@export_abi
+fn test_ks_rows_live_projection() -> bool:
+	facets fuel
+	var data: FixedArray[u64,520]=fixed_new()
+	var written: FixedArray[u64,4]=fixed_new()
+	let ids=b"\x00\x7f\xff"
+	var tab=ks_rows_snapshot(ids:,written: written.as_slice(),edit data: data.as_mut_slice())
+	for i in 0..<257:
+		let next=ks_rows_pending(table: tab,data: data.as_slice(),step: 512+i)
+		if i==0 or i==127 or i==255:
+			if next!=i+1: return false
+		else if next!=0: return false
+	if ks_rows_pending(table: tab,data: data.as_slice(),step: 511)!=0: return false
+	let row=KsStoredProperty(tag: 37,handle: 12,bits: 0,flags: 1)
+	if not ks_props_set(edit table: tab,edit data: data.as_mut_slice(),id: 127,value: row): return false
+	return ks_rows_pending(table: tab,data: data.as_slice(),step: 639)==0
+
+@export_abi
+fn test_ks_rows_motion_validation() -> bool:
+	facets fuel
+	var row: FixedArray[f64,11]=fixed_new()
+	var empty: FixedArray[f64,1]=fixed_new()
+	let none=empty.as_slice().take(0)
+	if (ks_rows_timing(animation: false,row: row.as_slice(),frames: none,values: none,curves: none)>>32)!=1: return false
+	if (ks_rows_timing(animation: true,row: row.as_slice().take(5),frames: none,values: none,curves: row.as_slice().take(8))>>32)!=1: return false
+	row[2]=f64_from_bits(0x7ff0000000000000)
+	if (ks_rows_timing(animation: false,row: row.as_slice(),frames: none,values: none,curves: none)>>32)!=0: return false
+	return (ks_rows_timing(animation: true,row: row.as_slice().take(5),frames: none,values: none,curves: row.as_slice().take(8))>>32)==0
+
+@export_abi
+fn test_ks_rows_nested_inputs() -> bool:
+	facets fuel
+	var bits: FixedArray[u32,7]=fixed_new()
+	var words: FixedArray[u64,5]=fixed_new()
+	let w=words.as_slice()
+	var row=KsRowValue(tag: 14,payload: 0,bits: 0)
+	bits[0]=7
+	bits[3]=7
+	for i in 0..<8:
+		if ks_rows_nested(row:,data: bits.as_slice().take(i),words: w,pool: w)!=(i==6): return false
+	for i in 0..<6:
+		if i==0 or i==3: continue
+		bits[i]=0x7f800000
+		if ks_rows_nested(row:,data: bits.as_slice().take(6),words: w,pool: w): return false
+		bits[i]=0
+	row.tag=13
+	if not ks_rows_nested(row:,data: bits.as_slice().take(6),words: w,pool: w): return false
+	row.tag=20
+	bits[1]=0xbf800000
+	if ks_rows_nested(row:,data: bits.as_slice().take(2),words: w,pool: w): return false
+	row.tag=33
+	if ks_rows_nested(row:,data: bits.as_slice(),words: w,pool: w): return false
+	row.tag=7
+	if not ks_rows_nested(row:,data: bits.as_slice(),words: w,pool: w): return false
+	row.tag=10
+	return not ks_rows_nested(row:,data: bits.as_slice(),words: w.take(4),pool: w)
