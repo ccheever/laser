@@ -363,3 +363,27 @@ if (name === 'columnkind') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 2048, 240)], values)
   console.log('Wasm matched', values.length, 'Rust column kind observations')
 }
+
+if (name === 'parsed') {
+  const input = readFileSync(new URL('../oracle/base/parsed-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(Number)
+  const values = readFileSync(new URL('../oracle/base/parsed.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 312)
+  let pos = 0
+  for (let i = 0; i < 6; i++) {
+    const n = input[pos++]
+    assert.ok(n > 0 && n < 4096 - 32)
+    const view = new DataView(k.memory.buffer)
+    view.setUint32(ret + 8, ret + 32, true)
+    view.setUint32(ret + 12, n, true)
+    view.setUint32(ret + 16, ret + 4096, true)
+    view.setUint32(ret + 20, 52, true)
+    new Uint8Array(k.memory.buffer, ret + 32, n).set(input.slice(pos, pos + n))
+    pos += n
+    new Uint8Array(k.memory.buffer, ret + 4096, 52 * 8).fill(0xff)
+    assert.equal(k.laser_gc_parsed_trace(ret + 8, ret + 16, ret), 0)
+    assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+    assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 4096, 52)], values.slice(i * 52, i * 52 + 52))
+  }
+  assert.equal(pos, input.length)
+  console.log('Wasm matched', values.length, 'Rust parsed section observations')
+}

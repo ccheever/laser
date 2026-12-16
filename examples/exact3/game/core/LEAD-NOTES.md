@@ -2759,3 +2759,27 @@ the caller supplies their dependencies. Views can keep calling joined()
 with the original World type file. World already uses with_meter and
 wire_helpers and selects both explicitly. The root production build
 continues to include both providers and to require one definition each.
+
+## Parsed save directory
+
+### Saves
+
+Use oracle/base/save_provider.py to expose GcSavesParsed and
+GcBlockResult in a sibling. Import GcParsedEntry, gc_parsed_read,
+gc_parsed_find and gc_parsed_section from shared/parsed.lsrk.
+The root join already provides the parser and decompressor. A standalone
+join with those implementations can request joined(saves=True).
+For save.rs replace the paired Entry and Cow vectors with this directory
+and one independent output loan per live compact section. For adopt.rs
+retain the saved description and identity through the decision. An
+invalid parse never publishes the directory. Keep decoded game values
+and schema migration in the typed provider for the selected game.
+
+### Schema, World and History
+
+For tests/data.rs, tests/dense.rs and tests/edges.rs use gc_parsed_find
+with the intended namespace. Column and resource IDs may coincide.
+Check the returned shape wire and digest before registration or
+adoption. Borrow packed bytes from the original capture. A compact
+section owns its separate decoded bytes. Release the capture only
+after the last borrowed section and capability name are gone.

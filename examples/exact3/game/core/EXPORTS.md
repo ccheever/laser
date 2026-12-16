@@ -624,3 +624,34 @@ previous result. gc_column_kinds fills a private directory in declaration
 order. A successful count selects its active prefix. Discard the build
 on u32::MAX, including any earlier writes. Keep the old directory live
 until all lists have succeeded. Neither operation constructs game values.
+
+## Parsed save directory
+
+Generate save_parser.lsrk in the consumer's scratch directory with
+`python3 "$core/oracle/base/save_provider.py" "$core"`. The provider
+exports GcSavesParsed and GcBlockResult using the original layouts.
+Copy [parsed.lsrk](shared/parsed.lsrk) alongside it. The production
+join uses the same Core decompressor and Saves parser once.
+
+- gc_parsed_read returns the parser header and builds a typed directory
+  in declaration order. On success retain the original bytes with the
+  prefix of columns + resources + caps entries. Keep the directory
+  private during construction. Discard its writes on any nonzero code.
+  Code 12 requests more triples, 13 requests more shape scratch and 14
+  requests room for the entry count in detail.
+- GcParsedEntry holds the ID, storage, digest, header offset and width,
+  body offset and encoded size. Storage 0 is packed, 1 content, 2 compact
+  and 3 a capability. A content digest occupies the digest field and has
+  no shape. For the other rows header and width locate the shape wire
+  or UTF-8 capability name. Offsets exclude length prefixes.
+- gc_parsed_find returns the first matching index in the requested
+  column or resource range. MAX denotes a miss or unusable range.
+- gc_parsed_section takes the row and its raw body loan. Status 1
+  keeps the input borrow. Status 0 uses the decoded prefix of the
+  caller's independent destination. Status 2 rejects a bad loan or
+  block. Status 3 requests more room. Do not reuse the destination
+  while the decoded value is live.
+
+The initial parse takes a single K byte slice. Use a separate loan
+for each expanded section. The 64-bit segmented input cursor remains
+an open interface for larger saves.

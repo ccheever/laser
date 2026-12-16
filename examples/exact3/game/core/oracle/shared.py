@@ -34,6 +34,8 @@ def internal(path):
             dependency = line.split('"')[1]
             if dependency == 'data_codec.lsrk':
                 assert (directory.parent/'history/vendor/game/data/wire.lsrk').is_file()
+            elif dependency == 'save_parser.lsrk':
+                assert (directory.parent/'saves/parse.lsrk').is_file()
             elif dependency == 'data_shape.lsrk':
                 assert (directory.parent/'base/data.join').is_file()
             else:
@@ -56,13 +58,15 @@ def with_meter(world_types):
     return world_types.replace(original, '\n' * original.count('\n'), 1)
 
 
-def joined(*, meter=False, wire=False):
+def joined(*, meter=False, wire=False, saves=False):
     """Project shared sources into a standalone group with the given dependencies.
 
     The default group has Store's original GsPresentWork and no History
     diagnostic helpers. The root join reads the full manifest separately.
     """
     excluded = set()
+    if not saves:
+        excluded.add('parsed.lsrk')
     if not meter:
         excluded.add('meter.lsrk')
     if not wire:

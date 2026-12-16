@@ -1,0 +1,122 @@
+from "save_parser.lsrk" import GcSavesParsed, GcBlockResult
+from "parsed.lsrk" import GcParsedEntry, gc_parsed_read, gc_parsed_find, gc_parsed_section
+
+fn gc_parsed_hash(bytes: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var h: u64=0
+	for i in 0..<bytes.len: h=h*%257+%as_u64(bytes[i])
+	return h
+
+fn gc_parsed_blob(src: Slice[u8], pos: u32) -> u64:
+	facets no_gc, fuel
+	return gc_parsed_hash(bytes: src.tail(pos+4).take(src.read_u32_le(pos)))
+
+@export_abi
+pub fn gc_parsed_trace(src: Slice[u8], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=52: return false
+	var entries: Arena[GcParsedEntry]=arena_new(0)
+	var nodes: FixedArray[u64, 96]=fixed_new()
+	var triples: FixedArray[u32, 18]=fixed_new()
+	var body: FixedArray[u8, 544]=fixed_new()
+	let p=gc_parsed_read(src:, scan: false, edit triples: triples.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit entries:)
+	if p.code!=0 or p.columns!=2 or p.resources!=2 or p.caps!=2: return false
+	if entries.len!=6: return false
+	if gc_parsed_find(p:, edit entries:, resource: false, id: 4)!=1: return false
+	if gc_parsed_find(p:, edit entries:, resource: true, id: 4)!=2: return false
+	if gc_parsed_find(p:, edit entries:, resource: true, id: 28)!=3: return false
+	if gc_parsed_find(p:, edit entries:, resource: false, id: 28)!=4294967295: return false
+	dst[0]=as_u64(p.version)
+	dst[1]=p.logic
+	dst[2]=p.content
+	dst[3]=as_u64(p.hz)
+	dst[4]=p.tick
+	dst[5]=p.seed
+	dst[6]=p.digest
+	dst[7]=as_u64(p.columns)
+	dst[8]=as_u64(p.resources)
+	dst[9]=as_u64(p.caps)
+	dst[10]=gc_parsed_blob(src:, pos: p.args)
+	dst[11]=gc_parsed_blob(src:, pos: p.content_args)
+	dst[12]=gc_parsed_blob(src:, pos: p.allocator)
+	dst[13]=gc_parsed_blob(src:, pos: p.input)
+	dst[14]=gc_parsed_blob(src:, pos: p.messages)
+	dst[15]=gc_parsed_blob(src:, pos: p.cues)
+	for i in 0..<entries.len:
+		let row=entries.at(i)
+		let raw=src.tail(row.body).take(row.size)
+		let section=gc_parsed_section(row:, raw:, edit dst: body.as_mut_slice())
+		if section.at!=0 or section.status>1: return false
+		let header=gc_parsed_hash(bytes: src.tail(row.header).take(row.width))
+		if i>=4:
+			if row.storage!=3 or row.digest!=0 or row.id!=0 or section.status!=1: return false
+			let n=44+(i-4)*4
+			dst[n]=as_u64(row.width)
+			dst[n+1]=header
+			dst[n+2]=as_u64(section.length)
+			dst[n+3]=gc_parsed_hash(bytes: raw)
+		else:
+			let n=16+i*7
+			dst[n]=row.id
+			dst[n+1]=as_u64(row.storage)
+			dst[n+2]=row.digest
+			dst[n+3]=header
+			dst[n+4]=as_u64(section.length)
+			if section.status==0:
+				dst[n+5]=gc_parsed_hash(bytes: body.as_slice().take(section.length))
+			else:
+				dst[n+5]=gc_parsed_hash(bytes: raw)
+			dst[n+6]=as_u64(section.status==0)
+	return true
+
+pub fn test_gc_parsed_retry() -> bool:
+	facets no_gc, fuel
+	let src=b"\x45\x58\x41\x43\x54\x33\x47\x53\x04\x00\x00\x00\x11\x00\x00\x00\x00\x00\x00\x00\x13\x00\x00\x00\x00\x00\x00\x00\x3c\x00\x00\x00\x4d\x02\xef\x25\x03\x9e\x81\x14\x00\x02\x00\x00\x00\x5b\x00\x00\x00\x00\x00\x00\x00\x02\x03\x04\x00\x00\x00\x00\x00\x00\x00\x00\x03\x02\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x02\x03\x1c\x00\x00\x00\x00\x00\x00\x00\x00\x03\x0f\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x00\x00\x01\x03\x00\x00\x00\x00\x01\x02\x15\x00\x00\x00\x20\x02\x00\x00\x5f\x07\x08\x09\x0a\x0b\x05\x00\xff\xff\x05\x50\x0b\x07\x08\x09\x0a\x03\x00\x00\x00\x09\x08\x07\x15\x00\x00\x00\x20\x02\x00\x00\x5f\x1d\x1e\x1f\x20\x21\x05\x00\xff\xff\x05\x50\x21\x1d\x1e\x1f\x20\x05\x00\x00\x00\x01\x02\x03\x04\x00\x02\x00\x00\x00\x03\x04\x01\x00\x00\x00\x05\x00\x00\x00\x00\x40\xe2\x01\x00\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x68\xc3\xa9\x05\x00\x00\x00\x00\x01\x02\x03\x04\x00\x00\x00\x00\x00\x00\x00\x00"
+	var entries: Arena[GcParsedEntry]=arena_new(0)
+	var tiny: Arena[GcParsedEntry]=arena_new(1)
+	var nodes: FixedArray[u64, 96]=fixed_new()
+	var triples: FixedArray[u32, 18]=fixed_new()
+	let short=gc_parsed_read(src: src.take(7), scan: false, edit triples: triples.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit entries:)
+	if short.code!=1 or entries.len!=0: return false
+	let late=gc_parsed_read(src: src.take(src.len-1), scan: false, edit triples: triples.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit entries:)
+	if late.code==0 or late.resources!=2 or entries.len!=0: return false
+	let small=gc_parsed_read(src:, scan: false, edit triples: triples.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit entries: tiny)
+	if small.code!=14 or small.detail!=6: return false
+	if gc_parsed_find(p: small, edit entries: tiny, resource: false, id: 91)!=4294967295: return false
+	let p=gc_parsed_read(src:, scan: false, edit triples: triples.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit entries:)
+	if p.code!=0 or p.order!=1 or entries.len!=6: return false
+	if gc_parsed_find(p:, edit entries: tiny, resource: true, id: 4)!=4294967295: return false
+	if gc_parsed_find(p:, edit entries: tiny, resource: false, id: 91)!=4294967295: return false
+	if gc_parsed_find(p:, edit entries:, resource: false, id: 91)!=0: return false
+	if gc_parsed_find(p: small, edit entries:, resource: false, id: 91)!=4294967295: return false
+	var slots: Arena[GcParsedEntry]=arena_new(0)
+	for i in 0..<4:
+		if not slots.push(entries.at(i)): return false
+	if gc_parsed_find(p:, edit entries: slots, resource: true, id: 28)!=3: return false
+	var invalid=p
+	invalid.resources=3
+	if gc_parsed_find(p: invalid, edit entries: slots, resource: true, id: 4)!=4294967295: return false
+	invalid.columns=4294967295
+	if gc_parsed_find(p: invalid, edit entries: slots, resource: true, id: 4)!=4294967295: return false
+	let row=entries.at(0)
+	entries[0]=entries.at(1)
+	if gc_parsed_find(p:, edit entries:, resource: false, id: 4)!=0: return false
+	let retry=gc_parsed_read(src:, scan: true, edit triples: triples.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit entries:)
+	if retry.code!=0 or entries.len!=6 or entries.at(0).id!=91: return false
+	let raw=src.tail(row.body).take(row.size)
+	var bytes: FixedArray[u8, 543]=fixed_new()
+	let result=gc_parsed_section(row:, raw:, edit dst: bytes.as_mut_slice())
+	return result.status==3 and result.length==0
+
+pub fn test_gc_parsed_section() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8, 2]=fixed_new()
+	bytes[0]=9
+	var row=GcParsedEntry(id: 0, storage: 0, digest: 0, header: 0, width: 0, body: 0, size: 2)
+	let bad=gc_parsed_section(row:, raw: b"x", edit dst: bytes.as_mut_slice())
+	if bad.status!=2 or bad.at!=0 or bad.length!=0: return false
+	let good=gc_parsed_section(row:, raw: b"ab", edit dst: bytes.as_mut_slice())
+	if good.status!=1 or good.at!=0 or good.length!=2 or bytes[0]!=9: return false
+	row.storage=2
+	let invalid=gc_parsed_section(row:, raw: b"ab", edit dst: bytes.as_mut_slice())
+	return invalid.status==2 and invalid.at==0 and invalid.length==0

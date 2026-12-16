@@ -2660,3 +2660,29 @@ providers with a second copy of shared code. The resulting duplicate
 GcLookBuffer and missing Data helper failures are recorded in
 LEAD-NOTES.md. Removing the extra copy in scratch passes 3/3 tests
 on all three native arms. This result is diagnostic only.
+
+### Parsed directory on 3214567e
+
+The shared provider consumes Saves' validated offset triples, keeps
+the original shape wire and capability names, and materializes each
+compact section independently with Core's decompressor. The sibling
+provider selects existing declarations and bodies from the production
+sources and exposes the two numeric result layouts. The aggregate
+join still defines the parser and decompressor only once.
+
+The private Rust Parsed::read and LZ code are copied from the pinned
+source into the oracle workspace. Six generated saves cover versions
+3–5, overlapping column and resource IDs, packed and compact sections,
+content digests, the setup argument fallback, an empty capability name
+and a multibyte name. Both targets matched 312 words, including hashes
+of the returned payloads and wire shapes and the Cow ownership modes.
+The native client refused both negative controls. Two tests passed on
+all three native arms and Wasm with 368/605 sites approved per target.
+
+Five of the first 89 edits survived. The new tests exercise a final
+truncation after reading the entries, a failed header with usable
+storage, an exact-fit directory and an oversized resource range.
+Widening the end calculation to u64 avoids a redundant empty-range
+branch. All 87 edits of the revised file were refused without timeout.
+Whole-save input beyond one K slice, game-specific value decoding and
+adoption are separate work. The five paths stay partial.

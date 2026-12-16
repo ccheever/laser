@@ -187,6 +187,10 @@ def shared_checks():
     verify_trace('capwire', 2, 'words', 300, 'capability wire observations')
     verify_trace('columnkind', 2, 'words', 240, 'column kind observations')
     assert digest(g/'oracle/base/columnkind-input.txt') == digest('columnkind-input.txt')
+    verify_trace('parsed', 2, 'words', 312, 'parsed section observations')
+    assert digest(g/'oracle/base/parsed-input.txt') == digest('parsed-input.txt')
+    from save_provider import source as save_source
+    assert Path('shared/save_parser.lsrk').read_text() == save_source(g)
     verify_trace('lerp', 4, 'words', 360, 'track observations')
     for provider, minimum in [('kind', 4), ('banks', 4), ('versions', 3), ('detached', 4),
                               ('fetch', 3), ('effective', 2), ('meter', 3)]:
