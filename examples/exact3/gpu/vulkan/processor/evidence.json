@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Darwin arm64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -94,15 +94,15 @@
       "exit": 0
     },
     {
-      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ca0e9bc557b79fd8/out/gv_processor-ca0e9bc557b79fd8 --test-threads=1",
+      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/24ce97fe256a8cf9/out/gv_processor-24ce97fe256a8cf9 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_processor_mean $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ca0e9bc557b79fd8/out/gv_processor-ca0e9bc557b79fd8 --test-threads=1",
+      "command": "GV_BYPASS=gv_processor_mean $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/24ce97fe256a8cf9/out/gv_processor-24ce97fe256a8cf9 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_processor_spread $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ca0e9bc557b79fd8/out/gv_processor-ca0e9bc557b79fd8 --test-threads=1",
+      "command": "GV_BYPASS=gv_processor_spread $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/24ce97fe256a8cf9/out/gv_processor-24ce97fe256a8cf9 --test-threads=1",
       "exit": 101
     },
     {

@@ -12,3 +12,15 @@ counter regression and release-mode sum wrapping. The column owner uses
 in-place insertion sort. This favors the short block columns used by
 the fixtures. Rust uses a faster general sort for long unsorted inputs.
 No speedup is claimed. No K entry decodes text or raw counter records.
+
+## Baseline
+
+On Darwin arm64, `./check.sh bench` ran the documented paired policy
+workload. [Raw samples](oracle/baseline.txt) include the Rust repeat.
+Median batches were 246,000 ns Rust and 636,833 ns K for 100,000 calls.
+Both borrow 64 bytes of input payload with no heap growth in the loop.
+K also uses a 16-byte header and result. This is a storage count, not
+peak RSS. The external call and checks are included. A preliminary
+measurement using the bypass-instrumented bridge (3.99–8.34 ms K) was
+confounded by an environment lookup. The benchmark now links the
+unaltered generated binding. There is no parity claim.
