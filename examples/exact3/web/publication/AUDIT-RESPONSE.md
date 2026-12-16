@@ -14,7 +14,10 @@ The two Bun missing-binding messages from the audit now pass inside
 matching failure blocks. Twelve negative controls include a build error,
 a missing Cargo failure trailer and changes to diagnostics, counts or
 exit status. The live run is on macOS. The Linux messages were replayed
-as test output. Matching failures do not confer rung 3.
+as test output. Four mixed web suites passed 506 tests with 134
+ignored. Stock and mixed routes each exited 101 with 86 passed, five
+failed and 21 ignored. All five diagnostic hashes matched. Matching
+failures do not confer rung 3.
 
 ## F2. Rust answers in a forwarding adapter
 
