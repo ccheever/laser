@@ -89,7 +89,7 @@ def public_cases(overlay=None):
     (work/"public.stdout").write_text(good.stdout)
     (work/"public.expected").write_text(expected)
     assert good.returncode==0 and good.stdout==expected,good.stderr[-800:]
-    entries=["remember","restore","count","acknowledgement","ce_drawing_posted","ce_drawing_event","ce_drawing_commit",
+    entries=["store_stamps","load_stamps","roster_load","roster_count","roster_row","ce_drawing_data","remember","restore","count","acknowledgement","ce_drawing_posted","ce_drawing_event","ce_drawing_commit",
              "ce_core_drawing_acknowledge_canvas","ce_core_drawing_drawing_only","ce_core_drawing_new",
              "ce_core_drawing_refuse_canvas","ce_core_drawing_take_canvas_revision","ce_core_drawing_deliver",
              "ce_drawing_ack","ce_drawing_clock","ce_drawing_coordinate","ce_drawing_publish_clock",
@@ -278,6 +278,7 @@ def sweeps():
     def key(row):
         return tuple(row[c] for c in ("file","line","was","became"))
     known={key(row) for row in read(Path("mutation-survivors.tsv"))}
+    seen=set()
     totals={}
     for file in Path("join.list").read_text().splitlines()+["oracle/adapter/values.lsrk"]+["retained/"+n+".lsrk" for n in owners.owners]:
         lines=Path(file).read_text().splitlines()
@@ -286,13 +287,13 @@ def sweeps():
         for row in rows:
             assert row["file"]==file and row["source"]==lines[int(row["line"])-1].strip(),row
             if row["result"]=="SURVIVED":
-                known.remove(key(row))
+                seen.add(key(row))
             else:
                 assert row["result"]=="refused",row
         pin=Path("oracle/sweeps")/Path(file).with_suffix(".pin").name
         if not pin.exists(): pin=Path("oracle/sweeps/compiler.txt")
         totals[file]=dict(compiler=pin.read_text().strip(),sample=len(rows),refused=sum(row["result"]=="refused" for row in rows))
-    assert not known
+    assert known==seen,known^seen
     return dict(command="./oracle/mutate.sh draw_resources draw_controls draw_records drawing inputs oracle/adapter/values actions events "+" ".join("retained/"+n for n in owners.owners),seed=1,results=totals)
 
 

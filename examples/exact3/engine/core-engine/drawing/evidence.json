@@ -428,6 +428,12 @@
       "public": {
         "passed": 99,
         "rejected": [
+          "store_stamps",
+          "load_stamps",
+          "roster_load",
+          "roster_count",
+          "roster_row",
+          "ce_drawing_data",
           "remember",
           "restore",
           "count",

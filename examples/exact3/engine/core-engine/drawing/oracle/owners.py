@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import shutil
 
-owners={"head":"CeDrawingHead","payload":"CeDrawPayload","ledger":"CeDrawLedger","registry":"CeDrawRegistry"}
+owners={"head":"CeDrawingHead","payload":"CeDrawPayload","ledger":"CeDrawLedger","registry":"CeDrawRegistry","roster":"CeDrawRoster"}
 
 
 def extras():
@@ -15,16 +15,41 @@ def extras():
 def stage(folder,name,tests):
     folder.mkdir(exist_ok=True,parents=True)
     file=folder/(name+".lsrk")
+    engine=Path(os.environ.get("CE_DRAW_SHARED","..")).resolve()
     if name=="actions":
-        engine=Path(os.environ.get("CE_DRAW_SHARED",".."))
+        import subprocess
+        publication=subprocess.check_output(["python3","-B","-c","import sys; sys.path.insert(0,'oracle'); import publication_link; print(publication_link.sibling())"],cwd=engine,text=True)
+        (folder/"publication.lsrk").write_text(publication)
         shutil.copy(engine/"types.lsrk",folder)
-        for dep in ["posted","shell","journal_store","hooks"]:
+        for dep in ["posted","shell","journal_store","hooks","services"]:
             shutil.copy(engine/"shared"/(dep+".lsrk"),folder)
         body=Path("actions.lsrk").read_text().replace("../shared/","")
     else:
         body=Path("retained",name+".lsrk").read_text()
         for row in re.findall(r'^from "([^"]+)" import',body,re.M):
-            shutil.copy(Path("retained",row),folder)
+            if row=="types.lsrk":
+                shutil.copy(engine/row,folder)
+            elif row=="canvas_store.lsrk":
+                shutil.copy(engine/"shared"/row,folder)
+            else:
+                shutil.copy(Path("retained",row),folder)
+    if not tests and 'from "canvas_store.lsrk"' in body:
+        # --owner accepts only records in dependencies. Join the imported
+        # routines privately in scratch, using the published declarations.
+        canvas=folder/"canvas_store.lsrk"
+        shared=canvas.read_text()
+        rows=re.findall(r'^pub record .*:\n(?:\t.*\n)+',shared,re.M)
+        assert len(rows)==2
+        canvas.write_text('from "types.lsrk" import CeSpan\n\n'+"\n".join(rows))
+        code=""
+        if name=="head":
+            code=shared[shared.index("pub fn ce_scene_retain"):]
+        elif name in ("ledger","roster"):
+            code=shared[shared.index("fn ce_canvas_compare"):shared.index("pub record CeSurfaceInputs")]
+        body=re.sub(r'^from "canvas_store.lsrk" import (.*)\n',
+                    lambda m: ('from "canvas_store.lsrk" import '+m[1].split(",")[0]+'\n') if m[1].startswith("Ce") else "",body,flags=re.M)
+        imports,methods=body.split("\n\n",1)
+        body=imports+"\n\n"+code.replace("pub fn ","fn ")+"\n"+methods
     if name=="registry":
         # Only the two retained buffers change representation. Layout
         # and live keys are still borrowed slices. Use the same kernels.
@@ -47,9 +72,14 @@ def stage(folder,name,tests):
         body+="\nowner CeLedgerTight:"+tight.replace("sequence: u64=0","sequence: u64=18446744073709551613")
     if tests and name=="payload":
         body+="\nowner CePayloadTight:"+body.split("owner CeDrawPayload:")[1].replace("arena_new(0)","arena_new(16)")
+    if tests and name=="roster":
+        body+="\nowner CeRosterTight:"+body.split("owner CeDrawRoster:")[1].replace("ids: Arena[u32]=arena_new(0)","ids: Arena[u32]=arena_new(4)")
     if tests and name=="head":
+        methods=body.split("owner CeDrawingHead:")[1]
+        tiny=methods.replace("arena_new(0)","arena_new(8)",1)
+        body+="\nowner CeDrawingTiny:"+tiny
         # A two-element budget makes failed growth observable without OOM.
-        body+="\nowner CeDrawingTight:"+body.split("owner CeDrawingHead:")[1].replace("arena_new(0)","arena_new(8)")
+        body+="\nowner CeDrawingTight:"+methods.replace("nodes: Arena[u32]=arena_new(0)","nodes: Arena[u32]=arena_new(8)")
     if tests:
         body+="\n"+Path("oracle",name+"_tests.lsrk").read_text().replace("pub fn test_ce_drawing_", "@export_abi\npub fn test_ce_drawing_")
     if tests and name=="ledger":

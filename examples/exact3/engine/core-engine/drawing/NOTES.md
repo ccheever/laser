@@ -1,12 +1,27 @@
 ## For the lead
 
-No shared layout changes requested. Supply types.lsrk once. The engine
+Supply types.lsrk once. Native --owner needs the record declarations
+separated from the routines in shared/canvas_store.lsrk. The private
+build joins those routines from the shared file in scratch. Portable
+tests import the published file directly.
+
+CeSceneHead now holds the live head and the outer and inner pairs for
+shown, previous and pending publications. There is no separate published
+PublicationStamp declaration. Header grant 1 refers to session metadata
+in K. The open exact_scene::Header and Revision seams need a producer
+loan for whole revisions and an authenticated acknowledgement handle.
+The evaluator still requires a temporary BTreeSet<String> derived from
+K-selected Plan IDs. Please expose evaluate_canvas_surfaces with a loan
+of those IDs, plus a reader for numbers and layout. ce_request_data
+selects the operation. Session work and delivery still need the host.
+
+The engine
 retains its inner revision and work capabilities through a drawing call.
 Draw publication has a separate outer clock. The CeDrawingHead owner
 holds the last scene header, its roots and the pending acknowledgement.
 
 The drawing join includes actions.lsrk and events.lsrk. The group builds
-the four private owners under retained/ with oracle/owners.py and links
+the five private owners under retained/ with oracle/owners.py and links
 their generated bindings to draw_k. Keep one session per engine instance.
 The slice exports remain available for the lead's aggregate compilation.
 The separate dependency archive in oracle/deps.py supplies private
