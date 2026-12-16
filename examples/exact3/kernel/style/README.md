@@ -808,3 +808,12 @@ the node index, parent and ordered child links, roots and DFS state.
 The [calling convention](tree/NOTES.md) covers growth and retries,
 batched edits and cascade queries. The [file table](tree/coverage.csv)
 lists the Rust ownership that remains.
+
+The [shared consumer check](shared/oracle/consumers.py) is a
+161-line supplemental driver for an integrated checkout. Run
+`python3 -B shared/oracle/consumers.py` to test the two
+[callbacks](EXPORTS.md#callbacks-requested-by-other-crates) with
+the requesting crates' own fixtures. The script assembles the CLI
+text function and its dependencies in temporary storage. It checks
+both native and Wasm results and rejects altered K providers.
+It does not update consumer sources or their coverage.

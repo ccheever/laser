@@ -18,6 +18,15 @@ the required providers. [SEAMS.tsv](SEAMS.tsv) tracks the first
 callback as `theme::resolved` and the second as
 `StyleNodeRef::computed_row`. Its totals also include local rows.
 
+In an integrated checkout, run `python3 -B shared/oracle/consumers.py`.
+The [consumer check](shared/oracle/consumers.py) reads the lower
+role fixtures and CLI layout cases from this checkout. It checks role
+IDs and canonical spellings. For CLI it supplies direction and font
+size from separate ancestors, replaces the font-size bytes in each
+input and compares the complete `cli_layout_text` result. It writes
+only temporary build and test data. Importers can adopt these calls
+without changing their copies of the shared layouts.
+
 ## Frozen records and environment
 
 [shared/types.lsrk](shared/types.lsrk) is the sibling import of the
@@ -208,6 +217,13 @@ ks_theme_role_named takes a bare theme key or a style role spelling.
 It writes the canonical row name. The high u32 is the ID, the low
 u32 the byte count required. All ones means absent. Ordinary role
 spellings and aliases take precedence over bare keys.
+
+The lower crate's `cl_theme_role_named` distinguishes an absent role
+from invalid storage. To keep that convention, validate UTF-8 first.
+For valid input translate an all-ones result to `0xffffffff00000000`.
+If the required byte count exceeds the destination length, return
+all ones and discard the partial output. In the style API the same
+short call returns the required length and role ID.
 
 ks_theme_color takes the emitter context, its thread ID, the table
 and storage, the query, declared profile names, property ID and

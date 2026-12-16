@@ -1669,3 +1669,30 @@ The repository run at f70677d1e7 passed 22/22 caps tests and issue
 format, then stopped at “LLP references and metadata: spawnSync
 python3 ETIMEDOUT” and “Gate exceeded its 60-second budget.”
 It reported “2 check(s) failed in 60.02s.”
+
+An independent run of shared/oracle/consumers.py read lower's
+design/oracle/private.jsonl and CLI's bake/oracle/vectors.tsv.
+The 176 role cases checked the packed ID, count and canonical
+bytes or absence. The 68 admission cases checked their role IDs
+or absence. This does not claim the subsequent lower policy check.
+All 244 passed on optimized native, ASan and UBSan, Pilot and Wasm
+(1,071 of 1,471 Lean sites approved). Reversing the bare-key
+condition caused 37 failures.
+
+For CLI, the three-slot graph supplies direction from the root
+and font size from the middle slot. The leaf uses the published
+loan. The 48-byte header starts with all four font bytes set to
+255. The test checks both properties and restores the header
+through ks_style_node_ref_layout. It then calls the actual
+cli_layout_text from the consumer's join, with the consumer's
+providers, and checks every output byte and one guard byte.
+All 96 cases matched on all arms and Wasm (586 of 790 approved).
+Changing the direction shift and the header offset separately
+caused 96 failures each. The helper used the local integration
+tree at 03cc742837. These are supplier tests, independent of
+the consumers' adoption decisions.
+
+The new Rust-free eleven-module build produced a 1,243,432-byte
+archive and a 1,247,305-byte Wasm module. The repeated repository
+check at e0a52301a0 passed in 56.83 seconds. It checked 22 caps
+cases, issue formatting and 2,305 references in 337 LLP documents.
