@@ -23,6 +23,8 @@ def exports(src):
 
 
 def providers(filename):
+    if filename=="faults.lsrk":
+        return b'from "device_fault.lsrk" import GvQueuedFault, gv_device_fault_publish\n'
     if filename=="timing.lsrk":
         return b'from "shared.lsrk" import GvTiming\n'+Path("../core/timing.lsrk").read_bytes()+b"\n"
     if filename=="ownership.lsrk":
@@ -37,7 +39,8 @@ def providers(filename):
 def build():
     src = "\n".join(Path(n).read_text() for n in ["present.lsrk", *modules])
     shutil.copyfile("../shared.lsrk",extra/"shared.lsrk")
-    src=('from "shared.lsrk" import GvRequest, GvCompletion, GvAcquireSlot, GvTiming\n'
+    shutil.copyfile("../shared/device_fault.lsrk",extra/"device_fault.lsrk")
+    src=providers("faults.lsrk").decode()+('from "shared.lsrk" import GvRequest, GvCompletion, GvAcquireSlot, GvTiming\n'
          +Path("../core/timing.lsrk").read_text()+"\n"+src)
     (extra / "unit.lsrk").write_text(src)
     result = g.run([g.laser, "build", extra/"unit.lsrk", "--release", "--lean",
@@ -126,6 +129,7 @@ def replay(filename, prior):
     source = Path(filename).read_bytes()
     prefix = providers(filename)
     shutil.copyfile("../shared.lsrk",work/"shared.lsrk")
+    shutil.copyfile("../shared/device_fault.lsrk",work/"device_fault.lsrk")
     (work/"unit.lsrk").write_bytes(prefix+source)
     shutil.copyfile(Path("oracle",stem+"-vectors"),work/"oracle/vectors")
     shutil.copyfile(Path("oracle",stem+".lsrk"),work/"oracle/guards.lsrk")
@@ -137,6 +141,8 @@ def replay(filename, prior):
     tests = faults.test_exports((work/"tests").read_bytes())
     files = {"prefix":prefix, filename:source, "tests":tests,
              "wasm.cjs":Path("../oracle/wasm.cjs").read_bytes()}
+    if filename=="faults.lsrk":
+        files["device_fault.lsrk"]=Path("../shared/device_fault.lsrk").read_bytes()
     if b'from "shared.lsrk"' in prefix:
         files["shared.lsrk"]=Path("../shared.lsrk").read_bytes()
     (work/"wasm.lsrk").write_bytes(prefix+source+b"\n"+tests)

@@ -1,0 +1,52 @@
+#[test]
+fn fault_delivery() {
+    for completed in [0,1,2,3,u64::MAX] {
+        for loss in [None,Some(R::ERROR_UNKNOWN),Some(R::ERROR_DEVICE_LOST)] {
+            for prior in 0..3u64 {
+                let mut d=VulkanDevice::new();
+                d.serial=3;d.completed=completed;
+                let mut b=Presentation::default();
+                b.loss=loss;
+                b.skipped=vec![4,0,8];
+                let text=|n:u64| format!("{n}; fix: recover and rebuild");
+                b.faults=vec![(7,text(42)),(2,text(43))];
+                let id=SubmissionId(u64::MAX);
+                let mut q=vec![3,completed,id.0,loss.is_some() as u64,3,2,prior,0,0,0,4,0,8,7,42,2,43];
+                let queue=q.len();
+                for i in 0..prior {
+                    let serial=i+1;
+                    d.faults.push_back((serial,SubmissionId(77+i),ReplyBody::Fault{
+                        command_index:Some(12),reason:text(13+i)
+                    }));
+                    q.extend([serial,77+i,12,13+i]);
+                }
+                let start=queue+4*(prior as usize+2);
+                q.resize(start+4*(prior as usize+5),0);
+                d.answer_presents(id,b);
+                let mut a=q.clone();
+                a[queue..].fill(0);
+                a[7]=d.faults.len() as u64;
+                let token=|s:&str|s.split(';').next().unwrap().parse::<u64>().unwrap();
+                for (j,(s,sub,body)) in d.faults.iter().enumerate() {
+                    let ReplyBody::Fault{command_index,reason}=body else{panic!()};
+                    let p=queue+4*j;
+                    a[p..p+4].copy_from_slice(&[*s,sub.0,command_index.unwrap() as u64,token(reason)]);
+                }
+                for r in &d.replies {
+                    let p=start+4*a[8] as usize;
+                    match &r.body {
+                        ReplyBody::PresentSkipped{surface}=>{a[p]=1;a[p+2]=surface.0 as u64;}
+                        ReplyBody::Fault{command_index,reason}=>{
+                            a[p]=2;a[p+2]=command_index.unwrap() as u64;a[p+3]=token(reason);
+                        }
+                        ReplyBody::DeviceLost{..}=>{a[9]=1;continue;}
+                        _=>unreachable!(),
+                    }
+                    a[p+1]=r.submission.0;
+                    a[8]+=1;
+                }
+                compare!(gv_present_answers,q,a,0);
+            }
+        }
+    }
+}

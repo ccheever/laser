@@ -108,3 +108,14 @@ implementation for push, report, expiry and deadline arithmetic. A
 poll processes native records first, expires the rest, stops inspecting
 after loss, and drains the remaining queues in view order. The native
 clock, raw records and generation loss notification are external.
+
+## Fault publication
+
+The K queue appends command and reason references to the serial FIFO,
+emits all skipped views first and compacts the unconfirmed suffix. The
+shared device_fault helper checks publication against the confirmed
+serial. On loss the generation observes the terminal notice after the
+queue drains. The differential uses real ReplyBody values and matches
+reason identities. Generation-specific rewriting of earlier text remains
+in the generation owner. The 30 distinct loans include no pending debt,
+partial completion and both known and unknown loss.
