@@ -28,3 +28,12 @@ v=json.loads(p.stdout)
 results.complete(v,out)
 assert v["ok"] and v["passed"]==body.count("pub fn test_ibx_") and len(tests)==14
 print(v["passed"],"boundary witnesses",v["arms"])
+
+rows = Path("repro/limits/label_rows.lsrk")
+p = subprocess.run([os.environ["LASER"], "test", rows, "--json"], capture_output=True, text=True)
+if p.returncode:
+    sys.exit(p.stderr + p.stdout)
+v = json.loads(p.stdout)
+results.complete(v, rows)
+assert v["ok"] and v["passed"] == 1
+print("fixed record loan", v["passed"], v["arms"])
