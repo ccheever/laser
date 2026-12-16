@@ -900,3 +900,33 @@ adapter matched the complete stock stream. In the unchanged Cargo
 save test, replacing the setup word after K succeeded failed with
 `left: 3` and `right: 1`. Replacing the sealed load word still gave
 ContentMismatch and substituting the digest gave `changed content loaded`.
+
+[Observed] The first full run at d66acaa203 stopped in the core suite.
+The two tests under hier::reads were
+`every_free_function_of_the_crate_that_takes_a_world_takes_a_key` and
+`seeded_a_free_function_that_reads_a_world_with_no_key_is_refused`.
+
+```
+core/tests/hier/reads.rs:476:55
+integrated/game/core/src/content_k.rs: No such file or directory (os error 2)
+test result: FAILED. 557 passed; 2 failed; 17 ignored; 0 measured; 0 filtered out
+```
+
+The overlay had put a public re-export from the inline content_k
+module in lib.rs. The source audit follows public functions into the
+corresponding files. Only the closed replay needed this entry. The
+binding now lives in a private module in oracle/reference.rs, enabled
+only in the adapted harness. The reduced replay passed all 455
+comparisons and detected all 29 bypasses. The full retry started by
+regenerating the stock stream and comparing it to both the original
+run and the committed vectors. It reused the same unmodified K
+library and reran the adapter from an archive of 4ebe7647f7.
+
+[Observed] Both unchanged hierarchy audits passed on retry. Core passed
+887 with 19 ignored, Scene passed 127 with two ignored and the selected
+Scene Text tests passed 27 of 27. The full harness and independent
+substitution run both matched the 455 stock rows before fault injection.
+The five wrong answers and all 29 bypasses were detected. Both archive
+hashes and the hashes of both pinned executables remained stable.
+The final receipt covers 55 assigned test cases and records the two
+closed calls separately from the Cargo calls.

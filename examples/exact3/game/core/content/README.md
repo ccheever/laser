@@ -311,7 +311,7 @@ whose generic implementation belongs to game data.
 ## Size accounting
 
 The eleven files in join total 2,301 lines of production K. The separate
-native owner adds 118 lines. The oracle harness is 4,223 lines across its top-level Rust, Python, shell, JavaScript
-and K test files. The adapter is another 1,706 lines including its overlay
+native owner adds 118 lines. The oracle harness is 4,227 lines across its top-level Rust, Python, shell, JavaScript
+and K test files. The adapter is another 1,704 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.
