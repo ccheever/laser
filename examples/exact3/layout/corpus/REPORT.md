@@ -3,6 +3,7 @@
 [All sixteen groups](GROUPS.tsv) have implementations. Frames and generator
 have complete file coverage at rung 2. Fourteen groups remain with the
 lead because they have open blockers. No group awaits staffing.
+
 The pinned corpus fails the paragraph checks in stock Rust and with K.
 That failure prevents rung 3. The tables below track the highest passing
 evidence for each file.
@@ -67,10 +68,10 @@ registration and exact raw fragment positions remain open in engine.rs.
 
 ### Final crate check
 
-On December 15 at 16:35 Pacific, `./check.sh` finished with exit 3 on
-compiler 3214567e. [All fifteen group scripts](combined.json) alongside
-frames returned zero. The joined libraries and the two job protocol
-tests passed. The [paired Rust suites](evidence.json) reported identical
+On December 15 at 19:29 Pacific, `./check.sh` finished with exit 3 on
+compiler 3214567e. [All fifteen group scripts](combined.json) returned
+zero. The frames replay passed, including both native owner checks.
+The joined libraries and the two job protocol tests passed. The [paired Rust suites](evidence.json) reported identical
 failures in stock Rust and the K adapter. These also occurred in the
 first full property run on 33fccc41a4. No fixture was changed.
 
@@ -92,7 +93,7 @@ measurement test passed all twelve work observations. Reproduce the
 counts below with `python3 -B oracle/results.py` after the root check.
 
 The repository check passed all 22 caps tests, issue validation and
-LLP validation. It checked 2,288 references in 58,249 files, with no
+LLP validation. It checked 2,371 references in 66,333 files, with no
 errors or unchecked references. The final evidence audit reproduced
 the table below. These checks do not override the suite failures.
 

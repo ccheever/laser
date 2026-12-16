@@ -9,6 +9,7 @@
       "shared.lsrk",
       "shared/properties.lsrk",
       "shared/cases.lsrk",
+      "shared/keys.lsrk",
       "frames/geometry.lsrk",
       "vendor/base/text.lsrk",
       "vendor/base/radix.lsrk",
@@ -33,7 +34,8 @@
       "generator/generate.lsrk",
       "generator/probe.lsrk",
       "generator/vendor/base/table.lsrk",
-      "generator/variety.lsrk"
+      "generator/variety.lsrk",
+      "generator/population.lsrk"
     ],
     "engine": [
       "engine/engine.lsrk",
@@ -379,6 +381,7 @@
   "shared_modules": [
     "shared/properties.lsrk",
     "shared/cases.lsrk",
+    "shared/keys.lsrk",
     "shared/builders.lsrk",
     "shared/captures.lsrk",
     "shared/case_index.lsrk",
@@ -392,7 +395,6 @@
     "shared/hooks.lsrk",
     "shared/html.lsrk",
     "shared/jobs.lsrk",
-    "shared/keys.lsrk",
     "shared/messages.lsrk",
     "shared/nodes.lsrk",
     "shared/paragraphs.lsrk",
@@ -404,8 +406,8 @@
     "shared/visitors.lsrk",
     "shared/witnesses.lsrk"
   ],
-  "joined_sources": 151,
-  "sha256": "451d1dbce1cd157eca774c83ef05f3fae7278503d53c85cbf5f6cef2ead0406f",
+  "joined_sources": 152,
+  "sha256": "c272fe85818be18c3cc67f9e5dda2a8157fcad0c088ffa1b22f1cca6924761e6",
   "shared": {
     "records": [
       "LcSpan",
@@ -451,14 +453,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 8591,
-    "total": 11405,
-    "residual": 2814
+    "approved": 8770,
+    "total": 11663,
+    "residual": 2893
   },
   "wasm32": {
-    "approved": 8591,
-    "total": 11405,
-    "residual": 2814
+    "approved": 8770,
+    "total": 11663,
+    "residual": 2893
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -497,12 +499,12 @@
     },
     "status": {
       "complete": {
-        "files": 19,
-        "lines": 3988
+        "files": 21,
+        "lines": 5002
       },
       "partial": {
-        "files": 81,
-        "lines": 25654
+        "files": 79,
+        "lines": 24640
       },
       "replayed": {
         "files": 2,

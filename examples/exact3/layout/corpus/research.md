@@ -380,7 +380,7 @@ The first paired suites had already reproduced the reference failures.
 I stopped that aggregate in the engine group and restarted the full
 command on the new pin. No mixed-compiler aggregate is used as evidence.
 
-## Compiler 3214567e
+## First check on compiler 3214567e
 
 The joined library gained one Lean approval on each target, from 8,590
 to 8,591 of 11,405. The root producer gained the same site, from 7,325
@@ -469,3 +469,22 @@ includes the source digest and both targets.
 | position | `deaf59d313` |
 | replaced | `c86c8ca8da` |
 | equivalence | `0c4ca03443` |
+
+## Final check with population and margin generation
+
+The full root run ended on December 15 at 19:29 Pacific. The integrated
+library verified 7,507 of 9,863 sites. The joined build covered all 152
+portable sources, verified 8,770 of 11,663 sites and retained 2,893
+runtime checks on each target. Both counts increased with the additional
+code. The compiler stayed at 3214567e through the merge of aa4e82d684.
+The merge supplied no new corpus changes. All 15 group scripts passed.
+The root returned 3 for the paired paragraph failures. The package and
+parity suites, the debug checks, counts by target and the timing sample
+are in [REPORT.md](REPORT.md).
+
+The two removal runs used the integrated library's source digest.
+The 12 draw removals passed. The separate named run reached 54 rules.
+It matched 42 with 2,046 edges and found exactly the 12 stale source
+anchors from the preflight scan. The original control target and both
+removal commands still fail. The corpus oracle and fixture files
+were left unchanged.
