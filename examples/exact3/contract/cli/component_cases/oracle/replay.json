@@ -1,0 +1,115 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build component.lsrk --release --lean --static-lib libcomponent.a --emit-abi abi",
+        "exit": 0,
+        "approved": 195,
+        "residual": 167
+      },
+      {
+        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_component_suite -o component.wasm",
+        "exit": 0,
+        "approved": 1398,
+        "residual": 168
+      },
+      {
+        "command": "$LASER build cost_suite.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_component_suite -o component.wasm",
+        "exit": 0,
+        "approved": 391,
+        "residual": 450
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --edition=2024 -O generated.rs -L . -l static=component",
+        "exit": 0
+      },
+      {
+        "command": "./generated",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 0,
+        "passed": 78,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test growth_fault.lsrk --json --pilot-fuel 200000000",
+        "exit": 1,
+        "passed": 77,
+        "failed": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "node $GROUP/oracle/wasm.js",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test cost_cases.lsrk --json --pilot-fuel 200000000",
+        "exit": 0,
+        "passed": 14,
+        "failed": 0,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "node $GROUP/oracle/wasm.js",
+        "exit": 0
+      }
+    ],
+    "3": []
+  },
+  "snapshot": "007",
+  "observations": {
+    "costs": 4,
+    "compile": 186,
+    "texts": 27,
+    "press": 15,
+    "front": 16,
+    "pair": 427,
+    "compare": 403,
+    "all": 1,
+    "alias": 2,
+    "warned": 3,
+    "style": 292,
+    "widget": 2
+  },
+  "vector_counts": {
+    "growth": 42,
+    "compile": 186,
+    "parity": 403,
+    "style": 292,
+    "request": 77
+  },
+  "binding_revision": "3214567e49a7",
+  "generated_pairs": {
+    "seed": 1191,
+    "by_route": [
+      362309,
+      562309,
+      25106,
+      21552,
+      28724
+    ],
+    "total": 1000000
+  },
+  "wasm_passed": 92
+}

@@ -80,3 +80,52 @@ or a property value was computed correctly. A per-source comparison
 also cannot exercise later operations in a Rust case after a failed
 assertion. Do not promote these partial rows without the missing driver
 and runner join.
+
+## Audit rerun
+
+The active compiler is Update 7. The build compares the revision in
+the generated binding header with the environment pin. The three
+vendored files match snapshot 007 by content. No f32 literals or
+unchecked loop invariants occur in the five local implementations. The earlier silent
+findings concerned other CLI sources. As a precaution I replaced the
+variable-needle equality operation in the refusal comparison with
+explicit indexing. No difference was observed on the active compiler.
+
+A seeded native generator exercises the entire byte alphabet, empty
+IDs, different lengths and equal-length inputs that differ at the
+last byte. Its one million decisions cover all five branches. The
+observable operation here is opaque byte equality and selection.
+The Rust compiler still parses the component source. The grouping of
+the costs is in the sibling locations module.
+
+The unmodified alias generator panics on zero links with overflow
+checks on. It formats the wrapped previous index when checks are
+off. The independent Rust program builds it both ways, with debug
+assertions set oppositely, and compares the strings or panic text.
+The K writer checks the input width before converting to a loop
+count. Its caller treats an insufficient loan as private scratch.
+The generated Rust bindings also check slice lengths. Neither the
+alias output nor a complete multi-column cost query above the u32
+slice limit is covered. Larger diagnostic batches can be chunked.
+
+Local counter rows now hold the mounted values for the duration of
+each trace. Helpers receive an exclusive row slice. A refused update
+preserves the published counter. The controls cover the last valid
+row, an invalid row, increments across 2^32, the final i64 increment,
+overflow and subsequent retirement. This local arithmetic limit is a
+property of the replay. It says nothing about general Exact numeric
+semantics. The runner still determines what to mount and when.
+
+The growth comparison, its emitted test and compiler did not change.
+The retained ten-result sweep includes the original input hashes and
+the exact unchanged joined-test digest. The other four implementations
+or their focused tests changed. Their sweeps used the fixed-vector
+stage first and the joined replay on survivors. The two remaining
+equivalences are documented in mutation-survivors.tsv. Sweep refresh
+writes to scratch. The regular check reads and verifies the record.
+
+The [source-free run](oracle/replay.json) used empty build and compiler
+cache directories, with RUST_TREE, LANE and LANE_ROOT unset. No Rust
+checkout is needed for this replay. It still uses rustc for the seeded
+native comparison. The joined benchmark again recorded ten pairs and
+1,654,784 bytes of peak RSS. No Linux host was available for this run.

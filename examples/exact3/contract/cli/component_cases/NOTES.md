@@ -25,3 +25,14 @@ and original test assertions in the Rust oracle.
 
 The lane brief counts physical lines. Its 4,017 lines omit seven
 terminal empty segments counted by the plan. The paths match GROUPS.tsv.
+
+## Audit handoff
+
+The writer's existing u32 entry uses checked subtraction. Its u64
+entry cli_component_alias_write takes the overflow setting explicitly.
+Counter traces use CliComponentCounter rows and cli_component_step.
+Keep these helpers in the lifetime join. Diagnostic loans can be
+submitted in independent chunks. The scratch costs forwarder checks
+the sibling's two name length conversions before calling K. The
+locations owner should apply the same checks to its own forwarding
+code. No sibling source or template was edited.
