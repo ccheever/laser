@@ -1,0 +1,86 @@
+from "shared.lsrk" import GvRequest
+
+// q = state, deadline, terminal, mode (advance/stop/retire), caller bound
+// tag/time, now, generation, ticket, outstanding, reply generation/ticket,
+// outcome (0 pending, 1 success, 2 error), second probe, deferred error,
+// request argument. Operation numbers use clock range 2304..2559.
+fn gv_clock_issue(edit q: Slice[u64], op: u32, arg: u64) -> u32:
+	if q[8]==18446744073709551615: return 7
+	let r=GvRequest(generation: as_u32(q[7]), ticket: q[8]+1, operation: 2304+op, target: q[0], first: arg, second: 0, start: 0, count: 0)
+	q[8]=r.ticket
+	q[9]=as_u64(r.operation)
+	q[15]=r.first
+	return r.operation
+
+fn gv_clock_bound(now: u64) -> u64:
+	if now>18446744072709551615: return 18446744073709551615
+	return now+1000000000
+
+fn gv_clock_collect_by(q: Slice[u64]) -> u64:
+	var until=q[6]
+	if q[4]!=0: until=q[5]
+	if until>q[1]: until=q[1]
+	return until
+
+@export_abi
+pub fn gv_source_step(edit q: Slice[u64]) -> u32:
+	if q.len<16: return 3
+	let now=q[6]
+	let op=q[9]
+	if op!=0:
+		if q[7]!=q[10] or q[8]!=q[11]: return 4
+		q[9]=0
+		if op==2309: return 0
+		if op==2305 or op==2306:
+			if q[12]==2: q[14]=2
+			if op==2306 and q[12]==0:
+				if now<q[1]:
+					q[15]=q[1]-now
+					return 1
+				if q[13]==0:
+					q[13]=1
+					return gv_clock_issue(edit q:, op: 2, arg: 0)
+				q[14]=5
+			if q[14]!=0: return gv_clock_issue(edit q:, op: 3, arg: 0)
+			if op==2306:
+				q[0]=3
+				return gv_clock_issue(edit q:, op: 5, arg: 0)
+		if op==2307:
+			q[0]=2
+			q[1]=gv_clock_bound(now)
+			if q[14]!=0: return as_u32(q[14])
+		if op==2308:
+			if q[12]==2: return 2
+			if q[12]==0:
+				if q[3]==0:
+					var until=q[1]
+					if q[4]!=0 and q[5]<until: until=q[5]
+					if until>now:
+						q[15]=until-now
+						return 1
+					if q[13]==0:
+						q[13]=1
+						let by=gv_clock_collect_by(q)
+						return gv_clock_issue(edit q:, op: 4, arg: by)
+				q[1]=gv_clock_bound(now)
+				return 6
+			q[0]=0
+			q[13]=0
+	else:
+		if q[10]!=0 or q[11]!=0: return 4
+		q[13]=0
+		q[14]=0
+		if (q[0]==3 and (q[2]!=0 or q[3]!=0)) or (q[0]==1 and q[3]!=0):
+			return gv_clock_issue(edit q:, op: 3, arg: 0)
+	if q[3]==2: return 0
+	if q[0]==2:
+		let by=gv_clock_collect_by(q)
+		return gv_clock_issue(edit q:, op: 4, arg: by)
+	if q[3]!=0: return 0
+	if q[0]==0:
+		q[0]=1
+		q[1]=gv_clock_bound(now)
+		q[2]=0
+		return gv_clock_issue(edit q:, op: 1, arg: 0)
+	if q[0]==1: return gv_clock_issue(edit q:, op: 2, arg: 0)
+	return 0
