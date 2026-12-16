@@ -1,7 +1,7 @@
 # Response to the independent game/fx audit
 
 The review of 3b5476346 found six gaps. It reproduced the native
-results and found no differing answer. The current checks use compiler
+results and found no differing answer. The checks for that audit used compiler
 9d7587d8 with the same pinned Rust 1.100.1 oracle. The three partial
 rows remain partial. The stable const-call limitation reproduced on
 this compiler.
@@ -19,7 +19,7 @@ All 129 targeted Wasm mutations returned false. The archive passed
 The separate neutral-binding run failed 81 of 102 as expected.
 Every archived crate file retained its hash and modification time.
 
-The current oracle/sweeps reports cover all 14 implementation files,
+The reports at 2f69f66d7 covered all 14 implementation files,
 including types.lsrk with no eligible edit. All 14 controls passed.
 Of 520 mutations, 509 failed without timing out and two hit the inner
 20-second test timeout. I reproduced both hangs separately at
@@ -208,4 +208,4 @@ edits. The final accounting is 509 non-timeout refusals, two hangs
 and nine edits with identical outputs. mutation-survivors.tsv records
 each identical result by file, line and column, including the reverse
 shortcut whose removal can cost more comparisons. The original reports
-are in the history at 98c0bbea3. The current reports replace them.
+are in the history at 98c0bbea3. See research.md and oracle/sweeps/PINS for the subsequent per-file runs.

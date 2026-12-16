@@ -1,0 +1,329 @@
+// CoreText loans are synchronous. K keeps the sorted name index and assigns
+// stable, insertion-order slots to the retained platform handles.
+const GOT_APPLE_FACES: u32=256
+
+pub record GotAppleFace:
+	start: u32
+	len: u32
+	slot: u32
+	color: u32
+
+pub record GotAppleBook:
+	count: u32
+	used: u32
+	insert: u32
+	length: u32
+	slot: u32
+	color: u32
+	size: u32
+
+@export_abi
+pub fn got_apple_info(rows: Slice[GotAppleFace], count, slot: u32) -> u64:
+	requires count<=rows.len
+	if slot>=count: return 0xffffffffffffffff
+	for i in 0..<count:
+		let row=rows[i]
+		if row.slot==slot: return (as_u64(row.start)<<32)|as_u64(row.len)
+	return 0xffffffffffffffff
+
+fn got_apple_name(raw: Slice[u8], edit names: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	if raw.len==0:
+		let system=b"system"
+		for i in 0..<system.len:
+			names[start+i]=system[i]
+		return system.len
+	var end: u32=0
+	while end<raw.len and raw[end]!=0:
+		end+=1
+	if end==raw.len: return 0
+	var pos: u32=0
+	var at=start
+	while pos<end:
+		let pair=base_scalar(s: raw, at: pos)
+		let high=as_u32(pair>>32)
+		let cp=as_u32(pair)
+		if cp==0xffffffff:
+			at=base_emit(edit dst: names, at:, x: 65533)
+			pos+=high
+		else:
+			at=base_emit(edit dst: names, at:, x: cp)
+			pos=high
+	return at-start
+
+fn got_apple_emoji(names: Slice[u8], start, len: u32) -> bool:
+	facets no_gc, fuel
+	let emoji=b"emoji"
+	var at: u32=0
+	while len-at>=5:
+		var j: u32=0
+		while j<5 and (as_u32(names[start+at+j])|32)==as_u32(emoji[j]):
+			j+=1
+		if j==5: return true
+		at+=1
+	return false
+
+fn got_apple_cmp(names: Slice[u8], row: GotAppleFace, start, len: u32) -> i32:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<row.len and i<len:
+		let a=names[row.start+i]
+		let b=names[start+i]
+		if a<b: return -1
+		if a>b: return 1
+		i+=1
+	if row.len<len: return -1
+	if row.len>len: return 1
+	return 0
+
+// First request storage for a PostScript name. A null name and a failed
+// conversion both use the system fallback. CFString lengths are signed.
+@export_abi
+pub fn got_apple_space(units: i64, raw: u32, used: u32) -> u64:
+	if raw==0xffffffff:
+		if units<=0: return 1
+		return as_u64(units)*4+1
+	if raw==0: return as_u64(used)+6
+	return as_u64(used)+as_u64(raw)*3
+
+// Lookup returns 1 for traits, 2 for retain and 0 for a ready run.
+// Only a successful retain commits the candidate row and its name.
+@export_abi
+pub fn got_apple_face(edit book: GotAppleBook, edit rows: Slice[GotAppleFace], edit names: Slice[u8], raw: Slice[u8], phase, result, fallback: u32, points: f64) -> u32:
+	facets no_gc, fuel
+	requires phase==0 or (rows.len>=GOT_APPLE_FACES and book.count<=GOT_APPLE_FACES)
+	if phase==0: return GOT_APPLE_FACES
+	if phase==1:
+		book.length=got_apple_name(raw:, edit names:, start: book.used)
+		let bits=f32_to_bits(f64_to_f32(points))
+		book.size=fallback
+		if got_metric(bits) and (bits&0x7fffffff)!=0: book.size=bits
+		var lo: u32=0
+		var hi=book.count
+		while lo<hi:
+			let mid=(lo+hi)/2
+			let row=rows[mid]
+			let cmp=got_apple_cmp(names:, row:, start: book.used, len: book.length)
+			if cmp==0:
+				book.slot=row.slot
+				book.color=row.color
+				return 0
+			if cmp<0:
+				lo=mid+1
+			else:
+				hi=mid
+		book.insert=lo
+		book.slot=0
+		return 1
+	if phase==2:
+		if book.count==GOT_APPLE_FACES:
+			for i in 0..<book.count:
+				if rows[i].slot==0: book.color=rows[i].color
+			return 0
+		book.color=0
+		if (result&8192)!=0 or got_apple_emoji(names:, start: book.used, len: book.length): book.color=1
+		return 2
+	if result!=0:
+		var i=book.count
+		while i>book.insert:
+			rows[i]=rows[i-1]
+			i-=1
+		book.slot=book.count
+		rows[i]=GotAppleFace(start: book.used, len: book.length, slot: book.slot, color: book.color)
+		book.used+=book.length
+		book.count+=1
+	return 0
+
+// Both halves of a surrogate pair name the start of the UTF-8 scalar.
+@export_abi
+pub fn got_apple_text(text: Slice[u8], edit units: Slice[u32], edit offsets: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires units.len>=text.len and offsets.len>text.len
+	var at: u32=0
+	var n: u32=0
+	while at<text.len:
+		let pair=base_scalar(s: text, at:)
+		let cp=as_u32(pair)
+		if cp==0xffffffff: return 0xffffffff
+		offsets[n]=at
+		if cp<65536:
+			units[n]=cp
+		else:
+			units[n]=55296+((cp-65536)>>10)
+			n+=1
+			offsets[n]=at
+			units[n]=56320+(cp&1023)
+		n+=1
+		at=as_u32(pair>>32)
+	offsets[n]=text.len
+	return n
+
+fn got_apple_max(a, b: f32) -> f32:
+	if a>b: return a
+	return b
+
+fn got_apple_finite(a: f32) -> f32:
+	if got_finite(f32_to_bits(a)): return a
+	return f32_from_bits(0)
+
+pub record GotAppleLine:
+	size: f32
+	kind: u32
+	baseline: f32
+	height: f32
+	used: f32
+	count: i64
+	cursor: i64
+	glyphs: i64
+	color: u32
+	deco: u32
+
+// Create font, string, dictionary, attributed string and line in order.
+// 6 measures it, 7 through 12 visit its runs. Null slots and empty
+// runs advance the cursor. Only operation 14 publishes a run.
+@export_abi
+pub fn got_apple_step(edit line: GotAppleLine, op: u32, reply: i64, size, color, deco: u32, a, d, l, w: f64) -> u32:
+	if op==0:
+		line.size=f32_from_bits(got_size(size))
+		line.kind=2
+		if reply!=0: line.kind=3
+		return 1
+	if op<=5:
+		if reply==0: return 0
+		return op+1
+	if op==6:
+		let scale: f32=0.8
+		let height: f32=1.15
+		let zero: f32=0.0
+		let ascent=got_apple_max(a: f64_to_f32(a), b: line.size*scale)
+		let descent=got_apple_max(a: f64_to_f32(d), b: zero)
+		let leading=got_apple_max(a: f64_to_f32(l), b: zero)
+		line.baseline=ascent
+		line.height=got_apple_max(a: ascent+descent+leading, b: line.size*height)
+		line.used=got_apple_max(a: got_apple_finite(f64_to_f32(w)), b: zero)
+		if reply==0: return 0
+		return 7
+	if op==7:
+		line.count=reply
+		line.cursor=0
+		if reply<=0: return 0
+		return 8
+	if op==8 and reply!=0: return 9
+	if op==9 and reply>0:
+		line.glyphs=reply
+		return 10
+	if op==10 and reply!=0: return 11
+	if op==11 and reply!=0: return 12
+	if op==10 or op==11: return 13
+	if op==12 or op==13:
+		line.color=color
+		line.deco=deco
+		if reply!=0:
+			line.color=0xffffffff
+			line.deco=0
+		return 14
+	line.cursor+=1
+	if line.cursor<line.count: return 8
+	return 0
+
+pub record GotAppleGlyph:
+	x: f32
+	y: f32
+	advance: f32
+	start: u32
+	end: u32
+
+fn got_apple_offset(offsets: Slice[u32], i: i64) -> u32:
+	if i<0: return offsets[0]
+	if as_u64(i)>=as_u64(offsets.len): return offsets[offsets.len-1]
+	return offsets[as_u32(i)]
+
+@export_abi
+pub fn got_apple_glyph(edit glyph: GotAppleGlyph, offsets: Slice[u32], indices: Slice[i64], i: u32, x, y, advance: f64) -> bool:
+	requires offsets.len>0 and i<indices.len
+	let zero: f32=0.0
+	glyph.x=got_apple_finite(f64_to_f32(x))
+	glyph.y=got_apple_finite(f32_from_bits(f32_to_bits(f64_to_f32(y))^0x80000000))
+	glyph.advance=got_apple_max(a: got_apple_finite(f64_to_f32(advance)), b: zero)
+	let start=got_apple_offset(offsets:, i: indices[i])
+	glyph.start=start
+	var end=offsets[offsets.len-1]
+	if i+1<indices.len:
+		end=got_apple_offset(offsets:, i: indices[i+1])
+		if end<start: end=start
+	glyph.end=end
+	return true
+
+pub record GotAppleBitmap:
+	width: u32
+	height: u32
+	stride: u32
+	color: u32
+	resized: u32
+	bearing_x: i32
+	bearing_y: i32
+	draw_x: f64
+	draw_y: f64
+
+fn got_apple_real(x: f64) -> bool:
+	return (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000
+
+fn got_apple_dim(n: i32) -> u32:
+	if n<1: return 1
+	if n>as_i32(GOT_MAX_GLYPH_DIM): return GOT_MAX_GLYPH_DIM
+	return as_u32(n)
+
+fn got_apple_bearing(n: i32) -> i32:
+	if n< -32768: return -32768
+	if n>32767: return 32767
+	return n
+
+fn got_apple_overflow(n: i64) -> bool:
+	return n< -2147483648 or n>2147483647
+
+// Match Rust's saturating casts before the padding arithmetic. All
+// workspace profiles signal the same i32 overflow before asking for a context.
+fn got_apple_box(edit dst: GotAppleBitmap, x, y, w, h: f64) -> u32:
+	if not got_apple_real(x) or not got_apple_real(y) or not got_apple_real(w) or not got_apple_real(h): return 0
+	if w<=0.0 or h<=0.0: return 0
+	let left=as_i64(f64_to_i32_sat(f64_floor(x)))-1
+	let bottom=as_i64(f64_to_i32_sat(f64_floor(y)))-1
+	let right=as_i64(f64_to_i32_sat(-f64_floor(-(x+w))))+1
+	let top=as_i64(f64_to_i32_sat(-f64_floor(-(y+h))))+1
+	if got_apple_overflow(left) or got_apple_overflow(bottom) or got_apple_overflow(right) or got_apple_overflow(top): return 6
+	if got_apple_overflow(right-left) or got_apple_overflow(top-bottom): return 6
+	if got_apple_overflow(-left) or got_apple_overflow(-bottom): return 6
+	let width=got_apple_dim(as_i32(right-left))
+	dst.width=width
+	dst.height=got_apple_dim(as_i32(top-bottom))
+	dst.stride=width
+	if dst.color!=0: dst.stride=width*4
+	dst.bearing_x=got_apple_bearing(as_i32(left))
+	dst.bearing_y=got_apple_bearing(as_i32(top))
+	dst.draw_x=i32_to_f64(as_i32(-left))
+	dst.draw_y=i32_to_f64(as_i32(-bottom))
+	return 4
+
+// 1 measures the font. 2 requests a resized copy. 3 asks for bounds
+// on the selected handle. 4 creates a context and 5 draws a glyph.
+@export_abi
+pub fn got_apple_raster(edit dst: GotAppleBitmap, rows: Slice[GotAppleFace], count, slot, bits, op: u32, ok: bool, x, y, w, h: f64) -> u32:
+	facets no_gc, fuel
+	requires count<=rows.len
+	if op==0:
+		if not got_metric(bits) or (bits&0x7fffffff)==0: return 0
+		for i in 0..<count:
+			if rows[i].slot==slot:
+				dst.color=rows[i].color
+				return 1
+		return 0
+	if op==1:
+		let threshold: f32=0.05
+		if got_abs(f64_to_f32(x)-f32_from_bits(bits))>threshold: return 2
+		return 3
+	if op==2:
+		if ok: dst.resized=1
+		return 3
+	if op==3: return got_apple_box(edit dst:, x:, y:, w:, h:)
+	if ok: return 5
+	return 0

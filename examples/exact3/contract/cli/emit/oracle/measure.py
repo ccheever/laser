@@ -18,6 +18,16 @@ def stage_sections(work,root):
     adapter=(root/'oracle/adapter/rust.rs').read_text()
     start=adapter.index('pub(crate) fn emit(')
     sections.append(adapter[start:adapter.index('/// Generate the default binding',start)])
+    # Time the same forwarding code that runs in the unmodified test.
+    # Stock compile_path_source_all is exactly compile_path_output.
+    driver=(root/'oracle/adapter/driver.rs').read_text()
+    sections.append("""mod snapshot {
+use super::{cli_k,Plan};
+use std::path::Path;
+use contract::CompileError;
+"""+driver[driver.index('fn id('):driver.index('fn loaded(')]+
+        driver[driver.index('fn publish('):driver.index('pub(super) fn compile(')].replace('fn publish(', 'pub(super) fn publish(')+
+        driver[driver.index('pub(crate) fn compile_source_all('):]+"\n}")
     dest=work/'bench_extra.rs'
     dest.write_text('\n'.join(sections))
     os.environ['EMIT_BENCH_EXTRA']=str(dest)
@@ -27,7 +37,7 @@ def bench(work,root,rustc):
     os.environ['EMIT_BINDINGS']=str(work/'abi/emit.rs')
     rustc(root/'oracle/bench.rs','bench',['-Awarnings','-L','.','-lstatic=emit'])
     samples={}
-    for case in ['rust','module','typescript','scale']:
+    for case in ['rust','module','typescript','snapshot','scale']:
         path=work/(case+'.csv')
         with path.open('w') as stream:
             job=subprocess.Popen(['./bench',case],cwd=work,stdout=stream)

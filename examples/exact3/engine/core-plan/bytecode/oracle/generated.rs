@@ -164,7 +164,7 @@ fn reads(seed: &mut u64, total: usize) {
     r.each = ArgsRange::default();
     r.gate = ArgsRange::default();
     r.source = StrId(0);
-    for size in [500u32, 1500, 3000, 6000] {
+    for size in [2u32, 3, 4, 5, 8, 9, 16, 17, 500, 1500, 3000, 6000] {
         let mut large = Plan::default();
         let mut stream = Vec::new();
         for i in 0..size {
@@ -190,6 +190,7 @@ fn reads(seed: &mut u64, total: usize) {
         assert_eq!(rc, 0);
         assert_eq!(expected.len(), output[0] as usize);
         for (i, name) in expected.iter().enumerate() {
+            assert_eq!(output[i + 1], u64::from(size) - i as u64 - 1, "size {size}, {i}");
             assert_eq!(large.str(StrId(output[i + 1] as u32)), name);
         }
         println!("reverse={size} rust_ns={rust_ns} k_ns={k_ns}");

@@ -1,0 +1,43 @@
+from "types.lsrk" import CpTimeContext
+
+// The provider sorts by slot then generation. Keep that ordering for
+// lookups in the immutable image without making a loan of the whole table.
+fn cp_session_live_text(rows: Arena[u64], id: u64) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=as_u32(rows.at(0))
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let at=1+mid*CP_CLOCKS_WORDS
+		let candidate=rows.at(at)
+		if candidate==id: return rows.at(at+8)!=0
+		if cp_clocks_before(a: candidate, b: id): lo=mid+1
+		else: hi=mid
+	return false
+
+fn cp_session_live(edit image: CpLiveImage, edit context: CpTimeContext, edit rows: Arena[u64], edit data: Arena[u8], edit names: Arena[u8], op: u32, edit words: Slice[u64], edit bytes: Slice[u8], edit key: Slice[u8], edit meta: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if meta.len!=4: return 2
+	if op==0:
+		if image.ready: return 2
+		var sizes: FixedArray[u32,3]=fixed_new()
+		if cp_clocks_layout(rows: words, writes: 0, edit sizes: sizes.as_mut_slice())!=0: return 2
+		if words.len!=sizes[0] or bytes.len!=sizes[1]: return 2
+		var due: FixedArray[u64,1]=fixed_new()
+		let has_due=cp_live_times_due(rows: words, edit due: due.as_mut_slice())
+		if not cp_live_keep(edit image:, edit context:, edit rows:, edit data:, edit names:, words:, bytes:, key:, meta:, has_due:, deadline: due[0]): return 1
+		return 0
+	if not image.ready: return 2
+	if op==1:
+		if not cp_live_sizes(image:, edit dst: meta): return 2
+		return 0
+	if op==2:
+		if not cp_live_lend(image:, context:, rows:, data:, names:, edit words:, edit bytes:, edit key:, edit meta:): return 2
+		return 0
+	if op==3:
+		if cp_live_deadline(image:, edit dst: meta): return 0
+		return 3
+	if op==4:
+		if cp_session_live_text(rows:, id: meta[0]): return 0
+		return 3
+	return 2

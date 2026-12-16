@@ -1,5 +1,6 @@
 import json, re, subprocess, os
 from pathlib import Path
+from entries import complete
 
 def wasm(run,work):
     path=work/'replay.lsrk'
@@ -34,6 +35,7 @@ def bypass(work):
     out=subprocess.run(cmd,capture_output=True,text=True)
     if not out.stdout.startswith('{'): raise RuntimeError(out.stderr[-1200:]+out.stdout[-1200:])
     r=json.loads(out.stdout)
+    complete(r,path)
     assert out.returncode and r['failed'] and not r['fuel_exhausted'],r
     for item in r['failures']:
         key,entry=item['test'].split('_skip_')

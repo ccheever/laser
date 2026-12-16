@@ -21,19 +21,38 @@ On compiler `335a4d45` the [inventory](SEAMS.tsv) ranks outstanding shared work 
 
 | Check | Result |
 |---|---|
-| Portable replay | 6,776 vectors across 54 families with 54 isolated positive controls |
-| Optimized native, sanitizers and Pilot | 83 main, 36 bounded and 7 shared client entries |
+| Portable replay | 6,808 vectors across 55 families with 55 isolated positive controls |
+| Optimized native, sanitizers and Pilot | 84 main, 36 bounded and 11 shared client entries |
 | Native owner sessions | Slab, directory, holds and work passed |
-| Wasm in Node | 119 exports including 29 dynamic owner tests, plus 39 record round trips and 7 shared client tests |
+| Wasm in Node | 120 exports including 29 dynamic owner tests, plus 39 record round trips and 11 shared client tests |
 | Generated comparisons | 7,000,000 inputs including refusals |
-| Deliberate faults | 284 targeted K mutations, 126 skipped calls and 5 replaced results detected |
+| Deliberate faults | 290 targeted K mutations, 128 skipped calls and 7 replaced results detected |
 | Rust store and core | Release checks passed. 370 and 887 tests passed, 5 and 19 ignored, none failed. |
 
-The joined native build compiled 485 declarations with 20 imports. Lean approved 523 of 718 sites in that entry and 463 of 623 on portable native, 463 of 623 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
+The joined native build compiled 497 declarations with 24 imports. Lean approved 523 of 718 sites in that entry and 463 of 623 on portable native, 463 of 623 on portable Wasm. Unproved sites retain runtime checks. The published modules have separate tests and proof counts in [evidence.json](evidence.json).
 
-The [latest rounded-key sample](bench.json) recorded a median paired K time change of +17.12% and a Rust repeat change of -0.00%. Peak RSS was 1,998,848 bytes for Rust and 1,998,848 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
+The [latest rounded-key sample](bench.json) recorded a median paired K time change of -20.27% and a Rust repeat change of -0.53%. Peak RSS was 1,998,848 bytes for Rust and 2,015,232 bytes for K. The [initial sample](bench-initial.json) gave +20.47%. These figures cover only one million rounded numeric keys. Shared-host timing varies.
 
-Repository checks passed all 22 cap cases, issue format and 1,707 references. The remaining sections preserve earlier measurements and failed checks. Use [evidence.json](evidence.json) for the current build.
+The first repository-wide rerun alongside the integrated check ended with `Gate exceeded its 60-second budget. 4 check(s) failed in 60.12s.` The budget scan passed. The cap tests, issue scan and reference scan reported `ETIMEDOUT`. The retry after the Rust suite passed in 25.14 seconds. All 22 cap tests, issue format and 2,169 references passed with zero unchecked references.
+
+## Consumer publication
+
+The six requests cover 27 distinct game/core paths. Their line counts come from the requesting lead's inventory and overlap. All six interfaces are published. Adoption and the status of those files belong to game/core. See the [contracts and required imports](EXPORTS.md) and [combined client](oracle/clients.lsrk).
+
+| Interface requested by game/core | Vendor file | Waiting lines |
+|---|---|---:|
+| `PreparedMap<K,V>` | [shared/core/banks.lsrk](shared/core/banks.lsrk) | 4,197 |
+| `Capture / Column` | [shared/core/versions.lsrk](shared/core/versions.lsrk) | 3,532 |
+| `Staged / Kind` | [shared/core/detached.lsrk](shared/core/detached.lsrk) | 3,359 |
+| `Fetch / Query / Holds` | [shared/core/fetch.lsrk](shared/core/fetch.lsrk) | 3,225 |
+| `Marks / ChangedPages` | [shared/core/effective.lsrk](shared/core/effective.lsrk) | 2,648 |
+| `Work / PresentWork` | [shared/core/meter.lsrk](shared/core/meter.lsrk) | 2,353 |
+
+The full store rerun included 20 consumer tests. Four more checks were added during the run. The expanded [consumer graph](shared/core/evidence.json) was then verified separately with `./check.sh providers` and passed 24 tests on each of optimized native, ASan/UBSan, Pilot and freestanding Wasm. It includes a single restore, lookup, mark scan, query and work-accounting scenario using all six modules. The graph also compares bank epochs, restore charges, canonical row hashes, sparse stamps, dense runs, all 77 fault controls and the presentation snapshot against the existing store entry points. The [stock Rust oracle](oracle/clients.rs) supplied order-sensitive results for 204 edits and 1,128 planned or committed reads across 12 epochs, plus 3,840 typed decodes. The map uses projected ordered keys, immutable key bytes and versioned value handles. Registered compound payloads require their owner’s decoder. A host visitor that can unwind can use the detached read path. A live mutable foreign callback still needs a host scope guard.
+
+The [provider mutation audit](shared/core/mutations.json) seeded 40 changes per implementation. The initial clients rejected 198 of 240. Additional boundary tests rejected 39 more on isolated reruns of surviving changes. The [three remaining cases](mutation-survivors.tsv) cover two equivalent bounds and a redundant break in a failed read batch. The last can change temporary work before rollback. No store coverage row was promoted by the consumer graph.
+
+The store itself now uses the shared registration in page.rs. K selects byte copy or the registered clone and checks the page's numeric layout. The native boundary still invokes the concrete component and owns aligned storage. Among the 60 store interfaces in SEAMS.tsv, two are adopted, one is published and 57 remain open. The new complete store row in this pass is paged_cursor.rs at 82 lines. The two completed sources together hold 182 lines.
 
 ## Results by group
 
@@ -41,7 +60,7 @@ All eight groups remain assigned to the lead. Each has passed its integrated che
 
 | Group ledger | Files reaching rung 3 | Portable families | Portable rows | Detected call skips |
 |---|---:|---:|---:|---:|
-| [base](base/coverage.csv) | 6 of 7 | 22 | 2,560 | 66 |
+| [base](base/coverage.csv) | 6 of 7 | 23 | 2,592 | 68 |
 | [index](index/coverage.csv) | 5 of 7 | 5 | 231 | 8 |
 | [holds](holds/coverage.csv) | 3 of 9 | 2 | 44 | 8 |
 | [store](store/coverage.csv) | 3 of 7 | 4 | 343 | 8 |
@@ -84,7 +103,7 @@ Earlier failed probes and their resolutions are in BLOCKERS.md and research.md. 
 
 ## Blockers and next ownership boundaries
 
-* K cannot retain or return the typed references required by guards, page readers, dense callbacks or sparse entries. It also lacks generic Rust trait and function parameters. The host owns registered native values, Clone, Drop, arbitrary comparisons, callbacks, lifetimes, panic unwinding and poison cleanup. A panicking destructor can leave a quarantined allocation unreclaimed.
+* K cannot retain or return the typed references required by guards, page readers, dense callbacks or sparse entries. Update 6 accepts named K operations with fixed scalar or scalar-slice inputs. A stored foreign closure or generic Rust trait implementation cannot cross that boundary. The host owns registered native values, Clone, Drop, arbitrary comparisons, callbacks, lifetimes, panic unwinding and poison cleanup. A panicking destructor can leave a quarantined allocation unreclaimed.
 * The adjacent game/data port is partial. The store now uses five unchanged modules from the merged game/data tree and three supporting files from base snapshot 006. General Data codecs, typed maps and arbitrary shape rendering remain in Rust.
 * The generated native owner binding limits a single debug key loan to i32::MAX bytes. The queue also uses u32 text offsets. Static source locations, panic delivery and refusal hooks remain host responsibilities.
 * Dynamic owners now work inside a Wasm invocation. A typed Rust page still needs stable addresses across calls. A host loan cannot be stored in a K record.

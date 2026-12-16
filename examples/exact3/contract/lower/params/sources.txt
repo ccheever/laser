@@ -16,3 +16,9 @@ owners.lsrk
 refusal.lsrk
 scale_plan.lsrk
 literals.lsrk
+probe.lsrk
+cache.lsrk
+carried.lsrk
+class_sources.lsrk
+visits.lsrk
+motion_job.lsrk

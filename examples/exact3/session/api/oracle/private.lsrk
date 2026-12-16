@@ -242,3 +242,38 @@ pub fn test_sa_verdict_spelling() -> bool:
 	if n<1 or not buf.as_slice().eq_at(0, b"{\"a\":[-0,1.00E+02,{},[0.10],-118446744073709551615],\"z\":[]}"): return false
 	if sa_wire(kind: 6, s: b"[1]", edit dst: buf.as_mut_slice().take_mut(2))!=-1: return false
 	return sa_wire(kind: 6, s: b"[1]", edit dst: buf.as_mut_slice().take_mut(3))==3
+
+pub fn test_owned_render() -> bool:
+	var empty: FixedArray[u8, 1]=fixed_new()
+	if sa_row_size(length: 1431655743)!=4294967293: return false
+	if sa_row_size(length: 1431655744)!=0: return false
+	var buf: FixedArray[u8, 256]=fixed_new()
+	let n=sa_render(kind: 6, s: b"{\x22node\x22:{\x22subject\x22:\x22\x5cu006eode 7\x22,\x22node\x22:7,\x22mount\x22:{\x22site\x22:1,\x22keys\x22:[]},\x22declared\x22:null,\x22mounted\x22:null,\x22handler\x22:null}}", edit row: empty.as_mut_slice().take_mut(0), edit dst: buf.as_mut_slice())
+	return n==60 and buf.as_slice().eq_at(0, b"node 7 (site 1 [])\x0a  declared at absent\x0a  mounted by absent\x0a")
+
+pub fn test_local_wire() -> bool:
+	var tape: FixedArray[u32, 1]=fixed_new()
+	var nodes: FixedArray[u64, 1]=fixed_new()
+	var text: FixedArray[u8, 1]=fixed_new()
+	var dst: FixedArray[u8, 258]=fixed_new()
+	var src: FixedArray[u8, 257]=fixed_new()
+	src[0]=34
+	for i in 1..<256:
+		src[i]=97
+	src[256]=34
+	if sa_encode(kind: 6, s: src.as_slice(), edit tape: tape.as_mut_slice().take_mut(0), edit nodes: nodes.as_mut_slice().take_mut(0), edit text: text.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-3: return false
+	src[255]=34
+	if sa_encode(kind: 6, s: src.as_slice().take(256), edit tape: tape.as_mut_slice().take_mut(0), edit nodes: nodes.as_mut_slice().take_mut(0), edit text: text.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=256: return false
+	return dst[0]==34 and dst[254]==97 and dst[255]==34
+
+pub fn test_checkpoint_and_frame_edges() -> bool:
+	var pair: FixedArray[u64, 2]=fixed_new()
+	var bytes: FixedArray[u8, 6]=fixed_new()
+	if sa_parse(id: b"0.+", edit pair: pair.as_mut_slice()): return false
+	if sa_parse(id: b"0.g", edit pair: pair.as_mut_slice()): return false
+	if sa_parse(id: b"0.10000000000000000", edit pair: pair.as_mut_slice()): return false
+	if not sa_parse(id: b"0.+9", edit pair: pair.as_mut_slice()) or pair[1]!=9: return false
+	if sa_refused(code: 8, message: b"denied", edit dst: bytes.as_mut_slice())!=8: return false
+	if not bytes.as_slice().eq_at(0,b"denied"): return false
+	if sa_receive(line: b"1")!=1: return false
+	return sa_send(value: b"1", edit line: bytes.as_mut_slice())==2 and bytes[0]==49 and bytes[1]==10

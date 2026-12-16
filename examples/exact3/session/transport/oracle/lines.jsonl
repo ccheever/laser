@@ -1,0 +1,51 @@
+{"answer":21,"code":null,"detail":null,"errors":0,"named":"first","op":99,"result":"Ok(Url(\"/\"))","saved":"first","sent":{"op":"url","seq":1},"seq":1}
+{"answer":21,"code":1,"detail":"the reply to request 18446744073709551615 came for 2","errors":0,"named":"discarded","op":99,"result":"Err(Refused { code: OutOfOrder, message: \"the reply to request 18446744073709551615 came for 2\" })","saved":"first","sent":{"op":"url","seq":2},"seq":18446744073709551615}
+{"answer":255,"code":5,"detail":"not within the bound","errors":0,"named":"kept","op":99,"result":"Err(Refused { code: Missed, message: \"not within the bound\" })","saved":"kept","sent":{"op":"url","seq":3},"seq":0}
+{"answer":21,"code":null,"detail":null,"errors":0,"named":"","op":99,"result":"Ok(Url(\"/\"))","saved":"kept","sent":{"op":"url","seq":4},"seq":4}
+{"answer":21,"code":1,"detail":"the reply to request 0 came for 5","errors":1,"named":"discarded","op":26,"result":"\"\"","saved":"kept","sent":{"op":"url","seq":5},"seq":0}
+{"answer":13,"code":null,"detail":null,"errors":1,"named":"µ","op":6,"result":"Accepted","saved":"µ","sent":{"op":{"post":"Back"},"seq":6},"seq":6}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":2,"named":"","op":6,"result":"Ended","saved":"µ","sent":{"op":{"post":"Back"},"seq":7},"seq":7}
+{"answer":255,"code":5,"detail":"not within the bound","errors":3,"named":"refused","op":6,"result":"Ended","saved":"refused","sent":{"op":{"post":"Back"},"seq":8},"seq":8}
+{"answer":13,"code":null,"detail":null,"errors":3,"named":"µ","op":7,"result":"Accepted","saved":"µ","sent":{"op":"run","seq":9},"seq":9}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":4,"named":"","op":7,"result":"Idle","saved":"µ","sent":{"op":"run","seq":10},"seq":10}
+{"answer":255,"code":5,"detail":"not within the bound","errors":5,"named":"refused","op":7,"result":"Idle","saved":"refused","sent":{"op":"run","seq":11},"seq":11}
+{"answer":13,"code":null,"detail":null,"errors":5,"named":"µ","op":8,"result":"Err(Accepted)","saved":"µ","sent":{"op":{"sync":{"Find":{"test_id":"reference"}}},"seq":12},"seq":12}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":6,"named":"","op":8,"result":"Err(Ended)","saved":"µ","sent":{"op":{"sync":{"Find":{"test_id":"reference"}}},"seq":13},"seq":13}
+{"answer":255,"code":5,"detail":"not within the bound","errors":7,"named":"refused","op":8,"result":"Err(Ended)","saved":"refused","sent":{"op":{"sync":{"Find":{"test_id":"reference"}}},"seq":14},"seq":14}
+{"answer":16,"code":null,"detail":null,"errors":7,"named":"µ","op":8,"result":"Ok(Node(None))","saved":"µ","sent":{"op":{"sync":{"Find":{"test_id":"reference"}}},"seq":15},"seq":15}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":8,"named":"","op":8,"result":"Err(Ended)","saved":"µ","sent":{"op":{"sync":{"Find":{"test_id":"reference"}}},"seq":16},"seq":16}
+{"answer":255,"code":5,"detail":"not within the bound","errors":9,"named":"refused","op":8,"result":"Err(Ended)","saved":"refused","sent":{"op":{"sync":{"Find":{"test_id":"reference"}}},"seq":17},"seq":17}
+{"answer":13,"code":null,"detail":null,"errors":9,"named":"µ","op":13,"result":"Accepted","saved":"µ","sent":{"op":{"answer":{"capability":{"generation":5,"kind":"OneShot","owner":11,"session":3,"ticket":1},"reply":{"Response":{"body":[],"headers":[],"status":200}}}},"seq":18},"seq":18}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":10,"named":"","op":13,"result":"Ended","saved":"µ","sent":{"op":{"answer":{"capability":{"generation":5,"kind":"OneShot","owner":11,"session":3,"ticket":1},"reply":{"Response":{"body":[],"headers":[],"status":200}}}},"seq":19},"seq":19}
+{"answer":255,"code":5,"detail":"not within the bound","errors":11,"named":"refused","op":13,"result":"Ended","saved":"refused","sent":{"op":{"answer":{"capability":{"generation":5,"kind":"OneShot","owner":11,"session":3,"ticket":1},"reply":{"Response":{"body":[],"headers":[],"status":200}}}},"seq":20},"seq":20}
+{"answer":17,"code":null,"detail":null,"errors":11,"named":"µ","op":15,"result":"[]","saved":"µ","sent":{"op":"take_work","seq":21},"seq":21}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":12,"named":"","op":15,"result":"[]","saved":"µ","sent":{"op":"take_work","seq":22},"seq":22}
+{"answer":255,"code":5,"detail":"not within the bound","errors":13,"named":"refused","op":15,"result":"[]","saved":"refused","sent":{"op":"take_work","seq":23},"seq":23}
+{"answer":18,"code":null,"detail":null,"errors":13,"named":"µ","op":16,"result":"[42]","saved":"µ","sent":{"op":"take_cancelled","seq":24},"seq":24}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":14,"named":"","op":16,"result":"[]","saved":"µ","sent":{"op":"take_cancelled","seq":25},"seq":25}
+{"answer":255,"code":5,"detail":"not within the bound","errors":15,"named":"refused","op":16,"result":"[]","saved":"refused","sent":{"op":"take_cancelled","seq":26},"seq":26}
+{"answer":19,"code":null,"detail":null,"errors":15,"named":"µ","op":17,"result":"Ok(None)","saved":"µ","sent":{"op":"take_revision","seq":27},"seq":27}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":16,"named":"","op":17,"result":"Err(\"the session refused the request\")","saved":"µ","sent":{"op":"take_revision","seq":28},"seq":28}
+{"answer":255,"code":5,"detail":"not within the bound","errors":17,"named":"refused","op":17,"result":"Err(\"the session refused the request\")","saved":"refused","sent":{"op":"take_revision","seq":29},"seq":29}
+{"answer":13,"code":null,"detail":null,"errors":17,"named":"µ","op":18,"result":"Accepted","saved":"µ","sent":{"op":{"resize":{"font":17.0,"height":568.0,"width":320.0}},"seq":30},"seq":30}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":18,"named":"","op":18,"result":"Ended","saved":"µ","sent":{"op":{"resize":{"font":17.0,"height":568.0,"width":320.0}},"seq":31},"seq":31}
+{"answer":255,"code":5,"detail":"not within the bound","errors":19,"named":"refused","op":18,"result":"Ended","saved":"refused","sent":{"op":{"resize":{"font":17.0,"height":568.0,"width":320.0}},"seq":32},"seq":32}
+{"answer":13,"code":null,"detail":null,"errors":19,"named":"µ","op":19,"result":"Accepted","saved":"µ","sent":{"op":{"acknowledge":{"generation":3,"revision":2,"session":1}},"seq":33},"seq":33}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":20,"named":"","op":19,"result":"Ended","saved":"µ","sent":{"op":{"acknowledge":{"generation":3,"revision":2,"session":1}},"seq":34},"seq":34}
+{"answer":255,"code":5,"detail":"not within the bound","errors":21,"named":"refused","op":19,"result":"Ended","saved":"refused","sent":{"op":{"acknowledge":{"generation":3,"revision":2,"session":1}},"seq":35},"seq":35}
+{"answer":13,"code":null,"detail":null,"errors":21,"named":"µ","op":20,"result":"Accepted","saved":"µ","sent":{"op":{"refuse":{"generation":3,"revision":2,"session":1}},"seq":36},"seq":36}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":22,"named":"","op":20,"result":"Ended","saved":"µ","sent":{"op":{"refuse":{"generation":3,"revision":2,"session":1}},"seq":37},"seq":37}
+{"answer":255,"code":5,"detail":"not within the bound","errors":23,"named":"refused","op":20,"result":"Ended","saved":"refused","sent":{"op":{"refuse":{"generation":3,"revision":2,"session":1}},"seq":38},"seq":38}
+{"answer":20,"code":null,"detail":null,"errors":23,"named":"µ","op":21,"result":"Ok(\"/notes/1\")","saved":"µ","sent":{"op":{"open":"/notes/1"},"seq":39},"seq":39}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":24,"named":"","op":21,"result":"Err(Refusal { reason: Table, detail: \"the session refused the request\", fix: \"Start the session again with `exact open`.\" })","saved":"µ","sent":{"op":{"open":"/notes/1"},"seq":40},"seq":40}
+{"answer":255,"code":5,"detail":"not within the bound","errors":25,"named":"refused","op":21,"result":"Err(Refusal { reason: Table, detail: \"the session refused the request\", fix: \"Start the session again with `exact open`.\" })","saved":"refused","sent":{"op":{"open":"/notes/1"},"seq":41},"seq":41}
+{"answer":21,"code":null,"detail":null,"errors":25,"named":"µ","op":26,"result":"\"/\"","saved":"µ","sent":{"op":"url","seq":42},"seq":42}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":26,"named":"","op":26,"result":"\"\"","saved":"µ","sent":{"op":"url","seq":43},"seq":43}
+{"answer":255,"code":5,"detail":"not within the bound","errors":27,"named":"refused","op":26,"result":"\"\"","saved":"refused","sent":{"op":"url","seq":44},"seq":44}
+{"answer":23,"code":null,"detail":null,"errors":27,"named":"µ","op":27,"result":"[]","saved":"µ","sent":{"op":{"turns":0},"seq":45},"seq":45}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":28,"named":"","op":27,"result":"[]","saved":"µ","sent":{"op":{"turns":0},"seq":46},"seq":46}
+{"answer":255,"code":5,"detail":"not within the bound","errors":29,"named":"refused","op":27,"result":"[]","saved":"refused","sent":{"op":{"turns":0},"seq":47},"seq":47}
+{"answer":17,"code":null,"detail":null,"errors":29,"named":"µ","op":30,"result":"[]","saved":"µ","sent":{"op":"outstanding","seq":48},"seq":48}
+{"answer":24,"code":2,"detail":"another answer: Held(\"Ideas\")","errors":30,"named":"","op":30,"result":"[]","saved":"µ","sent":{"op":"outstanding","seq":49},"seq":49}
+{"answer":255,"code":5,"detail":"not within the bound","errors":31,"named":"refused","op":30,"result":"[]","saved":"refused","sent":{"op":"outstanding","seq":50},"seq":50}
+{"code":0,"eof":"the session's transport failed: unexpected end of file","saved":"refused"}

@@ -1,0 +1,3 @@
+// contract/syntax/README.md. Full-file parse supplies the action diagnostic.
+pub fn cl_col_repro_parse(source: Slice[u8]) -> u32:
+  return cs_parse(source)

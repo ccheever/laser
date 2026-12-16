@@ -159,3 +159,14 @@ source edits and all 23 skipped binding calls were refused. The full
 portable rerun with the new slot boundaries again passed 25 cases per
 arm. Lean approved 148 of 289 sites on each target. The other 141 sites
 retain their checks.
+
+The first Darwin sandbox profile denied writes to the lane itself.
+The resulting stock report in oracle/guard-failure.json is invalid
+for comparison. The replacement grants the lane and /dev/null, and
+the runner verified a private directory and Unix-domain socket there.
+A later stock JS attempt stopped in an account fixture. Its cleanup
+connects to its own listener before joining the worker. Denying an IP
+connect but permitting its bind left that worker waiting for a wake.
+The final lane guard denies both operations, so the fixture reports
+the restriction during setup. The suites keep the upstream assertions.
+The separate host-engine run exercises another actual session dependent.

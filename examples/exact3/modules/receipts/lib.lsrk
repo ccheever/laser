@@ -202,7 +202,18 @@ fn rc_patterns(text: Slice[u8], asset: bool) -> u32:
     kind=rc_skip(s: RC_KINDS, at: kind, count: 1)
   return mask
 
-fn rc_scan(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+// The public Rust result contains owned strings. Transfer the offset to
+// the original item field once per leak, not the repeated item bytes.
+// The first use of each pattern also publishes its kind and fix strings.
+fn rc_reference(edit dst: Slice[u8], p, item, pattern: u32) -> u32:
+  facets fuel
+  if p>dst.len or dst.len-p<5: return RC_FULL
+  for j in 0..<4:
+    dst[p+j]=as_u8((item>>(8*j))&255)
+  dst[p+4]=as_u8(pattern)
+  return p+5
+
+fn rc_scan_output(s: Slice[u8], compact: bool, edit dst: Slice[u8]) -> i64:
   facets fuel
   var leaks: Arena[RcIndex]=arena_new(0)
   var at: u32=0
@@ -211,11 +222,12 @@ fn rc_scan(s: Slice[u8], edit dst: Slice[u8]) -> i64:
     if item>=s.len: return -2
     let mask=rc_patterns(text: s.tail(item+4).take(s.read_u32_le(item)), asset: rc_is(s:, at:, word: b"A"))
     if mask!=0:
-      if not leaks.push(RcIndex(key: item, mask:)): return -1
+      if not leaks.push(RcIndex(key: item, mask:)): return -4
     at=rc_skip(s:, at: item, count: 1)
   let count=rc_unique(s:, edit rows: leaks)
   let sorted=rc_sort(s:, edit rows: leaks, n: count, by_offset: true)
   var p: u32=0
+  var emitted: u32=0
   for k in 0..<count:
     let entry=leaks.at(k)
     let item=entry.key
@@ -225,17 +237,24 @@ fn rc_scan(s: Slice[u8], edit dst: Slice[u8]) -> i64:
     var needle: u32=0
     for i in 0..<15:
       if (entry.mask&(1<<i))!=0:
-        let pattern=RC_NEEDLES.tail(needle+4).take(RC_NEEDLES.read_u32_le(needle))
-        p=rc_put(edit dst:, p:, value: RC_KINDS.tail(kind+4).take(RC_KINDS.read_u32_le(kind)))
-        p=rc_put(edit dst:, p:, value: text)
-        if asset:
-          p=rc_put(edit dst:, p:, value: b"exclude fixture media from release bundle packaging (LLP 1172.008 E12)")
-        else:
-          var q=rc_append(edit dst:, p: rc_begin(p), value: b"remove ")
-          q=rc_append(edit dst:, p: q, value: pattern)
-          q=rc_append(edit dst:, p: q, value: b" from release dependency graph (LLP 1172.008 E12)")
-          p=rc_end(edit dst:, mark: p, p: q)
+        if compact: p=rc_reference(edit dst:, p:, item:, pattern: i)
+        if not compact or (emitted&(1<<i))==0:
+          emitted=emitted|(1<<i)
+          let pattern=RC_NEEDLES.tail(needle+4).take(RC_NEEDLES.read_u32_le(needle))
+          p=rc_put(edit dst:, p:, value: RC_KINDS.tail(kind+4).take(RC_KINDS.read_u32_le(kind)))
+          if not compact: p=rc_put(edit dst:, p:, value: text)
+          if asset:
+            p=rc_put(edit dst:, p:, value: b"exclude fixture media from release bundle packaging (LLP 1172.008 E12)")
+          else:
+            var q=rc_append(edit dst:, p: rc_begin(p), value: b"remove ")
+            q=rc_append(edit dst:, p: q, value: pattern)
+            q=rc_append(edit dst:, p: q, value: b" from release dependency graph (LLP 1172.008 E12)")
+            p=rc_end(edit dst:, mark: p, p: q)
       needle=rc_skip(s: RC_NEEDLES, at: needle, count: 1)
       kind=rc_skip(s: RC_KINDS, at: kind, count: 1)
     if p==RC_FULL: return -1
   return rc_size(p)
+
+fn rc_scan(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  return rc_scan_output(s:, compact: false, edit dst:)

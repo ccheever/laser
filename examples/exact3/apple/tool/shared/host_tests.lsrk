@@ -1,0 +1,188 @@
+from "types.lsrk" import AtHostInputs
+from "host_inputs.lsrk" import AtHostArtifact, at_host_inputs_new, at_host_artifact, at_host_offer, at_host_record, at_host_missing, at_host_inputs_find, at_host_inputs_publish, at_host_error
+
+@export_abi
+pub fn test_at_host_artifact_order() -> bool:
+	facets fuel
+	var all: Arena[AtHostInputs]=arena_new(0)
+	var inputs=at_host_inputs_new()
+	if inputs.check!=4294967295 or inputs.session!=4294967295 or inputs.development!=4294967295: return false
+	if at_host_missing(inputs:, outputs: 2)!=1 or at_host_missing(inputs:, outputs: 4)!=1: return false
+	if at_host_missing(inputs:, outputs: 3)!=2 or at_host_inputs_publish(edit rows: all, inputs:, outputs: 3): return false
+	var row=at_host_artifact(stream: 1, reason: b"compiler-artifact", name: b"input-core")
+	if row.stream!=0 or at_host_offer(edit row:, executable: true, path: b"core", handle: 3): return false
+	row=at_host_artifact(stream: 1, reason: b"compiler-artifact", name: b"input-check")
+	if row.stream!=1 or row.path!=4294967295 or at_host_record(edit inputs:, row:): return false
+	if at_host_offer(edit row:, executable: false, path: b"fake.a", handle: 5): return false
+	if not at_host_offer(edit row:, executable: true, path: b"", handle: 4294967294): return false
+	if not at_host_record(edit inputs:, row:): return false
+	row.path=8
+	if at_host_record(edit inputs:, row:) or inputs.check!=4294967294: return false
+	if at_host_missing(inputs:, outputs: 3)!=3: return false
+	row=at_host_artifact(stream: 2, reason: b"compiler-artifact", name: b"exact_apple_session")
+	if row.stream!=2 or at_host_offer(edit row:, executable: true, path: b"wrong.a", handle: 9): return false
+	if not at_host_offer(edit row:, executable: false, path: b"one.a", handle: 1): return false
+	if at_host_offer(edit row:, executable: false, path: b"other.a", handle: 2): return false
+	if not at_host_record(edit inputs:, row:) or inputs.session!=1: return false
+	row.path=2
+	if not at_host_record(edit inputs:, row:) or inputs.session!=2: return false
+	if at_host_missing(inputs:, outputs: 3)!=4: return false
+	row=at_host_artifact(stream: 3, reason: b"compiler-artifact", name: b"exact_apple_development")
+	if row.stream!=3 or not at_host_offer(edit row:, executable: false, path: b"dev.a", handle: 0): return false
+	if not at_host_record(edit inputs:, row:) or inputs.development!=0: return false
+	if at_host_missing(inputs:, outputs: 3)!=0 or at_host_inputs_publish(edit rows: all, inputs:, outputs: 4): return false
+	if not at_host_inputs_publish(edit rows: all, inputs:, outputs: 3): return false
+	inputs.check=0
+	if not at_host_inputs_publish(edit rows: all, inputs:, outputs: 3): return false
+	if at_host_inputs_find(rows: all, check: 4294967294)!=0 or at_host_inputs_find(rows: all, check: 0)!=1: return false
+	if at_host_record(edit inputs:, row: AtHostArtifact(stream: 4, path: 0)): return false
+	return at_host_inputs_find(rows: all, check: 7)==4294967295
+
+@export_abi
+pub fn test_at_host_ignore_nonmatches() -> bool:
+	facets fuel
+	let reason=b"compiler-artifact"
+	var row=at_host_artifact(stream: 1, reason: b"compiler-artifact!", name: b"input-check")
+	if row.stream!=0: return false
+	row=at_host_artifact(stream: 2, reason:, name: b"exact_apple_development")
+	if row.stream!=0: return false
+	row=at_host_artifact(stream: 3, reason:, name: b"exact_apple_session")
+	if row.stream!=0: return false
+	row=at_host_artifact(stream: 2, reason:, name: b"input-check")
+	if row.stream!=0: return false
+	row=at_host_artifact(stream: 1, reason: b"xxxxxxxxxxxxxxxxx", name: b"input-check")
+	if row.stream!=0: return false
+	row=at_host_artifact(stream: 1, reason:, name: b"input-check-2")
+	return row.stream==0
+
+@export_abi
+pub fn test_at_host_ext_0() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return not at_host_offer(edit row:, executable: false, path: b"", handle: 5)
+
+@export_abi
+pub fn test_at_host_ext_1() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return not at_host_offer(edit row:, executable: false, path: b".a", handle: 5)
+
+@export_abi
+pub fn test_at_host_ext_2() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return not at_host_offer(edit row:, executable: false, path: b"/p/.a", handle: 5)
+
+@export_abi
+pub fn test_at_host_ext_3() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return at_host_offer(edit row:, executable: false, path: b"x.a", handle: 5)
+
+@export_abi
+pub fn test_at_host_ext_4() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return at_host_offer(edit row:, executable: false, path: b"..a", handle: 5)
+
+@export_abi
+pub fn test_at_host_ext_5() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return not at_host_offer(edit row:, executable: false, path: b"x.A", handle: 5)
+
+@export_abi
+pub fn test_at_host_ext_6() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return at_host_offer(edit row:, executable: false, path: b"x.a//.", handle: 5)
+
+@export_abi
+pub fn test_at_host_ext_7() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return not at_host_offer(edit row:, executable: false, path: b"x.a/../", handle: 5)
+
+@export_abi
+pub fn test_at_host_ext_8() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return not at_host_offer(edit row:, executable: false, path: b"x.a/y", handle: 5)
+
+@export_abi
+pub fn test_at_host_ext_9() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return at_host_offer(edit row:, executable: false, path: b"foo/./a.a", handle: 5)
+
+@export_abi
+pub fn test_at_host_ext_10() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return not at_host_offer(edit row:, executable: false, path: b"x.a.tmp", handle: 5)
+
+@export_abi
+pub fn test_at_host_ext_11() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return not at_host_offer(edit row:, executable: false, path: b"a.a/..//./", handle: 5)
+
+@export_abi
+pub fn test_at_host_ext_12() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return at_host_offer(edit row:, executable: false, path: b"x.a/././", handle: 5)
+
+@export_abi
+pub fn test_at_host_ext_13() -> bool:
+	facets fuel
+	var row=AtHostArtifact(stream: 2, path: 4294967295)
+	return not at_host_offer(edit row:, executable: false, path: b"q.a/ab", handle: 5)
+
+@export_abi
+pub fn test_at_host_error_0() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1]=fixed_new()
+	dst[0]=41
+	if at_host_error(code: 0, edit dst: dst.as_mut_slice().take_mut(0))!=0: return false
+	return dst[0]==41 and dst.as_slice().eq_at(0,b"")
+
+@export_abi
+pub fn test_at_host_error_1() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 49]=fixed_new()
+	dst[48]=41
+	dst[0]=45
+	if at_host_error(code: 1, edit dst: dst.as_mut_slice().take_mut(47))!= -48 or dst[0]!=45: return false
+	if at_host_error(code: 1, edit dst: dst.as_mut_slice().take_mut(48))!=48: return false
+	return dst[48]==41 and dst.as_slice().eq_at(0,b"expected Cargo records of the three host recipes")
+
+@export_abi
+pub fn test_at_host_error_2() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 57]=fixed_new()
+	dst[56]=41
+	dst[0]=45
+	if at_host_error(code: 2, edit dst: dst.as_mut_slice().take_mut(55))!= -56 or dst[0]!=45: return false
+	if at_host_error(code: 2, edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
+	return dst[56]==41 and dst.as_slice().eq_at(0,b"Cargo reported no input-check example; run prebuild host")
+
+@export_abi
+pub fn test_at_host_error_3() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 65]=fixed_new()
+	dst[64]=41
+	dst[0]=45
+	if at_host_error(code: 3, edit dst: dst.as_mut_slice().take_mut(63))!= -64 or dst[0]!=45: return false
+	if at_host_error(code: 3, edit dst: dst.as_mut_slice().take_mut(64))!=64: return false
+	return dst[64]==41 and dst.as_slice().eq_at(0,b"Cargo reported no exact_apple_session archive; run prebuild host")
+
+@export_abi
+pub fn test_at_host_error_4() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 69]=fixed_new()
+	dst[68]=41
+	dst[0]=45
+	if at_host_error(code: 4, edit dst: dst.as_mut_slice().take_mut(67))!= -68 or dst[0]!=45: return false
+	if at_host_error(code: 4, edit dst: dst.as_mut_slice().take_mut(68))!=68: return false
+	return dst[68]==41 and dst.as_slice().eq_at(0,b"Cargo reported no exact_apple_development archive; run prebuild host")

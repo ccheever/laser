@@ -99,7 +99,9 @@ fn gc_saves_caps(src: Slice[u8], p: GcSavesParsed, edit r: GDReader, edit rows: 
 		let rest=src.tail(start+4)
 		for j in 0..<i:
 			let before=rows[(first+j)*3]
-			if src.read_u32_le(before)==n and src.eq_at(before+4, rest.take(n)):
+			if src.read_u32_le(before)!=n: continue
+			let previous=src.tail(before+4)
+			if gc_saves_name(saved: previous.take(n), current: rest.take(n)):
 				return gc_saves_bad(p: q, code: 9, at: start+4, why: n, detail: 0)
 		if i>=rows.len/3-first: return gc_saves_bad(p: q, code: 12, at: start, why: count, detail: as_u64(first)+as_u64(i)+1)
 		let k=(first+i)*3

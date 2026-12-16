@@ -1,0 +1,30 @@
+// A declared shape contains named field rows, each with one type child.
+const CA_SHAPE: u32=116
+const CA_FIELD: u32=117
+
+fn ca_ident_type(x: Slice[u8], c,key: u32) -> u32:
+	facets no_gc, fuel
+	let types=ca_find(x:, root: 1, tag: CA_TYPE, key: c)
+	var j=ca_child(x:, i: c)
+	while j!=0:
+		let tag=ca_tag(x:, i: j)
+		if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):
+			return ca_nth(x:, root: types, t: tag, index: ca_index(x:, node: j))
+		j=ca_next(x:, i: j)
+	return 0
+
+// Descend the receiver chain and use the parent links to visit fields
+// from left to right. Unknown bindings retain the generic advice.
+fn ca_path_type(x: Slice[u8], c,arg: u32) -> u32:
+	facets no_gc, fuel
+	var node=arg
+	while ca_tag(x:, i: node)==CA_MEMBER:
+		node=ca_child(x:, i: node)
+	if ca_tag(x:, i: node)!=CA_IDENT: return 0
+	var ty=ca_ident_type(x:, c:, key: node)
+	while node!=arg:
+		node=ca_parent(x:, i: node)
+		let shape=ca_find(x:, root: 1, tag: CA_SHAPE, key: ty)
+		let field=ca_find(x:, root: shape, tag: CA_FIELD, key: node)
+		ty=ca_child(x:, i: field)
+	return ty
