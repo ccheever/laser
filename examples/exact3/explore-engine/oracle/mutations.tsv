@@ -111,3 +111,6 @@ m[link]=m[t]	m[link]=0	publication_history
 m[r+5]=cursor[2*count+2]	m[r+5]=cursor[2*count+1]	publication_history
 pairs[0]+=1	pairs[0]+=0	slots_turn
 turns: 0, old:, fresh: fresh.take(n)	turns: 2, old:, fresh: fresh.take(n)	slots_turn
+fields[2]=name+a	fields[2]=name	audit_spans
+if a>dst.len-name: return 1	if a<dst.len-name: return 1	audit_spans
+let end=start+6*as_u32(histories[p])	let end=start+5*as_u32(histories[p])	audit_cursor

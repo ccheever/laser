@@ -3,7 +3,7 @@ from pathlib import Path
 import results, join, mutate, json, os, subprocess, sys, shutil, tempfile
 
 tests = {
-    'prepared': ['audit_config','audit_utf8','audit_toml','audit_restore','audit_error','decode_', 'exact_fit', 'policy_', 'document','cannot','config_'],
+    'prepared': ['audit_spans','audit_cursor','audit_config','audit_utf8','audit_toml','audit_restore','audit_error','decode_', 'exact_fit', 'policy_', 'document','cannot','config_'],
     'data': ['source_','catalogue_'],
     'bfs': ['bfs_0_1','bfs_1_1','bfs_7_1','bfs_5_2','frontier'],
     'host': ['audit_activity','audit_timer','delivery_order','directory','action_', 'reply_', 'slots_', 'bad_text', 'arm'],
@@ -88,7 +88,7 @@ if __name__=='__main__':
                 if any(e['status']=='invalidated' for e in report['entries']):
                     (Path(os.environ['CARGO_TARGET_DIR'])/'ee_sessions'/(sys.argv[1]+'.invalid')).touch()
                 sys.exit(result.returncode)
-        if 'locate_end' in tests[sys.argv[1]]:
+        if sys.argv[1]=='subject':
             # Catch an endpoint overrun before a broader search can fail to terminate.
             replay(['locate_end'])
         replay(tests[sys.argv[1]])

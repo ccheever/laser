@@ -1,7 +1,7 @@
 """Compare the complete unfiltered stock and adapter test logs."""
 from pathlib import Path
 import hashlib
-import calls
+import calls, public
 import join
 import json
 import os
@@ -66,7 +66,7 @@ def record(work,rust,stock,adapter):
     for p in metadata['packages']:
         if any(d['name']=='exact-explore-engine' for d in p['dependencies']):
             dependent.append(p['name'])
-    report['rung3']=dict(call_guard=guard,commands=['python3 oracle/adapter/install.py','cargo metadata --offline --locked --no-deps --format-version=1'],
+    report['rung3']=dict(call_guard=guard,public_probe=public.audit(work),commands=['python3 oracle/adapter/install.py','cargo metadata --offline --locked --no-deps --format-version=1'],
                         reference=stock,adapter=adapter,same_named_outcomes=same,dependent_packages=dependent,
                         attained=bool(same and dependent and not stock['exit'] and not adapter['exit']))
     Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
@@ -85,6 +85,7 @@ if __name__=='__main__':
             status=suite(path,work/(name+'.log'))
             (work/(name+'.status')).write_text(str(status))
             print(name,'Cargo exit',status,flush=True)
+        public.replay(work)
     else:
         rows=[summary(path,work/(name+'.log'),int((work/(name+'.status')).read_text()))
               for path,name in [(rust,'reference'),(work/'workspace','adapter')]]
