@@ -228,7 +228,13 @@ fn schema_vectors() {
     }
 }
 
+mod indices;
+
 fn impact_wire() {
+    for index in (0..=7).chain([u32::MAX as u64, 1 << 32, u64::MAX]) {
+        let answer = indices::decode::<ManifestImpact>(index);
+        println!("INDEX\t{index}\t{answer:?}");
+    }
     use ManifestImpact::*;
     for v in [
         StampPlist,

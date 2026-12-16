@@ -10,3 +10,5 @@ classify.lsrk	19	impact==6 to true	Only app and host can return in this block an
 host_manifest.lsrk	48	found<0 to found<=0	The only added branch has found equal to zero. The fallback returns zero and the original returns found, also zero.
 build.lsrk	170	n<0 to false	base_index already validated the Apple object and supplies offsets to string keys. key.len is at least apple.len, decoded UTF-8 cannot be longer than the input and next has one slot. base_unquote cannot fail here.
 privacy.lsrk	57	> to >=	The extra pass has one entry. It swaps slot zero with itself and sifts with zero children. The slot and the sorted order stay unchanged.
+privacy.lsrk	20	N4 r>t to r<t	Within a category the first row opens the category and every header is skipped. Moving the header past its own reasons emits identical bytes.
+privacy.lsrk	48	N9 rows.len>=limit to rows.len>limit	Each framed field consumes at least five bytes and adds at most one index, so the count cannot reach all.len/5 plus one at either push (lines 48 and 50).
