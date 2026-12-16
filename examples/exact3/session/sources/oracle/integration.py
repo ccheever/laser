@@ -1,5 +1,6 @@
 """Run unmodified whole packages with the actual K libraries linked in scratch."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -28,13 +29,23 @@ def style_build(run, dest):
             snap = sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
             assert path.read_bytes() == (snap/path.name).read_bytes(), name
         for line in path.read_text().splitlines():
+            # Session exports the same four base digest symbols. Keep
+            # style's calls internal to its own K module.
+            if name=="vendor/base/digest.lsrk" and line=="@export_abi":
+                continue
+            if name=="vendor/base/digest.lsrk":
+                line=line.removeprefix("pub ")
             if not line.startswith("from "):
                 code.append(re.sub(r"^(  )+", lambda m: "\t"*(len(m[0])//2), line))
     source = dest/"style.lsrk"
     source.write_text("\n".join(code)+"\n")
+    v=json.loads(run(os.environ["LASER"],"verify",source,"--lean","--target=native64","--json"))
+    assert v["ok"] and v["lean_certify_ok"]
+    approved=v["lean_approved_sites"]
     run(os.environ["LASER"],"build",source,"--lean","--release","--emit-abi",dest,
         "--static-lib",dest/"libkstyle.a")
-    return hashlib.sha256(source.read_bytes()).hexdigest()
+    return dict(sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+                approved=approved,residual=v["lean_total_sites"]-approved)
 
 
 def link(tree, dest):
@@ -50,6 +61,19 @@ def link(tree, dest):
         assert path.read_bytes()==(Path("../../engine/style/oracle/adapter")/path.name).read_bytes()
         target = "build.rs" if path.name=="link.rs" else "src/"+path.name
         shutil.copyfile(path,tree/"engine/style"/target)
+    style_link(tree,dest)
+
+
+def style_link(tree,dest):
+    # A reusable Cargo target can cache build-script output from another
+    # temporary K_ABI directory. Give each archive an unambiguous link name.
+    archive=dest/"libkstyle.a"
+    name="style_"+hashlib.sha256(archive.read_bytes()).hexdigest()[:32]
+    shutil.copyfile(archive,tree/"engine/style"/("libk"+name+".a"))
+    script=(STYLE/"oracle/adapter/link.rs").read_text()
+    script=script.replace('var("K_ABI")','var("CARGO_MANIFEST_DIR")')
+    script=re.sub(r'let name = .*?;',f'let name = "{name}";',script)
+    (tree/"engine/style/build.rs").write_text(script)
     # Retain the successful K entry names for each unmodified style test.
     binding=dest/"style.rs"
     def witness(m):
@@ -71,6 +95,7 @@ def integration(run, target, dest, report):
              EXACT_SESSION_TEST_PREBUILT="1",K_ABI=str(dest),CARGO_TARGET_DIR=str(target))
     env.pop("RUST_TEST_THREADS",None)
     configure(env,dest)
+    report["style_native64"]=style_build(run,dest)
     # Limit the prefix of Unix socket names. The Rust tree and all
     # generated sources, binaries and temporaries remain in scratch.
     with tempfile.TemporaryDirectory(dir=target.parent,prefix="s") as tmp:
@@ -86,15 +111,17 @@ def integration(run, target, dest, report):
             cmd=["cargo",args[0],"--locked","--offline",*args[1:]]
             result["commands"].append(shlex.join(cmd))
             p=subprocess.run(cmd,cwd=tree,env=env,capture_output=True,text=True)
+            label="fixtures" if "--test" in args else args[args.index("-p")+1]
+            (target/("sources-"+side+"-"+label+".log")).write_text(p.stdout+p.stderr)
             if p.returncode and (args[0]=="build" or "test result:" not in p.stdout or "could not compile" in p.stderr):
                 raise RuntimeError(p.stderr[-4000:])
             return p
         for side in ["stock","linked"]:
             result=report[side]={"commands":[]}
             if side=="linked":
-                result["style_sha256"]=style_build(run,dest)
                 link(tree,dest)
             cargo("build","-p","exact-cli","--bins")
+            print(side,"CLI ready",flush=True)
             for package in PACKAGES:
                 p=cargo("test","--no-fail-fast","-p",package,"--","--test-threads=1")
                 stats=totals(p.stdout)

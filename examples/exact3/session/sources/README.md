@@ -7,12 +7,14 @@ Only the [coverage table](coverage.csv) records credit.
 | Rust | K | Owner |
 |---|---|---|
 | Shift::range and new | ses_shift_range, ses_shift_new | Edit owns the range and revision pair. Offsets count bytes. |
-| Shift::apply and revert | ses_shift_apply | A selection owns its place, direct caller and outer callers. A failed movement retains the already advanced prefix. |
-| Shift::with_graph, advance_graph, with_held and held | ses_sources_capture, ses_sources_attach, ses_sources_advance and SesShiftCapture.row.held | Edit retains the optional graph and identity projections. |
-| design_path, Sources::read, read_contracts | ses_sources_read, ses_sources_include | Compiler lends the reached graph. K filters builtins and pins before host reads. |
-| Sources::name_at, text, file_revision, root, app_design, local_imports, contracts | ses_sources_find, ses_sources_entry, ses_sources_contract, ses_sources_path_rank | Snapshot owns an ordered index and validated text spans. |
-| Sources::accept, revision, contract_revision, publication_contract_revision | ses_sources_accept, ses_sources_revision, ses_sources_path_add, ses_sources_publish | Writer publishes new graph digests only after a successful update. The Contract provider supplies SHA-256 framing and the label. |
-| Sources::check_files_except, verify, public_error | ses_sources_check, ses_sources_verify | K chooses files, checks bytes and writes diagnostics. |
+| Shift::apply and revert | ses_sources_move, ses_shift_apply | A selection owns its place, direct caller and outer callers. A failed movement retains the already advanced prefix. |
+| Shift::with_graph, advance_graph, with_held and held | ses_sources_capture, ses_sources_attach, ses_sources_advance, ses_sources_hold and SesShiftCapture.row.held | Edit retains the optional graph and identity projections. |
+| design_path | Contract provider still required | Rust asks Contract for the selected design. |
+| Sources::read, read_contracts | ses_sources_open, ses_sources_read, ses_sources_include | Compiler lends the reached graph. K filters builtins and pins before host reads. |
+| Sources::name_at, text, file_revision, root, app_design, contracts | ses_sources_find, ses_sources_file, ses_sources_contract, ses_sources_path_rank | Snapshot owns an ordered index and validated text spans. |
+| Sources::accept, revision, contract_revision, publication_contract_revision | ses_sources_accept, ses_sources_seal, ses_sources_path_add, ses_sources_redirect, ses_sources_publish | Writer publishes new graph digests only after a successful update. The Contract provider supplies SHA-256 framing and the label. |
+| Sources::local_imports, public_error | Contract provider still required | Rust projects the import map and relabels compiler errors. |
+| Sources::check_files_except, verify | ses_sources_check, ses_sources_verify | K chooses files, checks bytes and writes diagnostics. |
 | Sources::identity, mounted_identity, caller, resolve, test_ids | ses_sources_resolve, ses_sources_anchor, ses_sources_unique, ses_sources_mounted, ses_sources_file | Selection owns its caller evidence. Syntax provider owns parsed extents. |
 | Sources::slice | ses_sources_slice | Snapshot lends only ranges on UTF-8 boundaries. |
 | Provenance for CoreEngine | ses_sources_query, ses_sources_result | One SesReader per engine borrow. A pending query owns a serial until the matching completion. |
@@ -24,12 +26,34 @@ Only the [coverage table](coverage.csv) records credit.
 
 ## Build and evidence
 
-Run `./check.sh` here for the stock Rust vectors, the three Laser test
-arms, wasm32 execution under Node, verification and seeded mutations.
-`./check.sh replay` needs no Rust tree. `./check.sh bench` records eleven
-paired Shift::range samples on the same UTF-8 input in bench.json.
-The [parent check](../check.sh) also installs the scratch overlay from
-oracle/adapter for unfiltered session and verifier tests.
+Run `./check.sh` from this directory. The script uses the parent
+environment, the pinned Rust tree and scratch Cargo target. It builds
+the optimized native library and Wasm, checks Lean, compares the
+original Rust outputs with the frozen vectors, runs the generated
+comparison, exercises the adapters and replays the cases in all three
+Laser arms and under Node. It then builds the CLI and runs the unfiltered
+session and host-engine tests twice in a disposable tree. The two
+runs must agree on test totals, exit status and failing names. The
+`rung3.passed` field requires both packages to pass. See
+[evidence.json](evidence.json) for the actual results.
+
+| Command | Scope |
+|---|---|
+| `./check.sh replay` | K and frozen observations without the Rust checkout |
+| `./check.sh portable` | Differential, seeded faults and sweep hash verification |
+| `./check.sh integrate` | Stock and linked packages plus per-test K style call witnesses |
+| `./check.sh sweep` | Refresh the recorded sample for this change's five edited implementation files |
+| `./check.sh bench` | Eleven paired Shift::range timings and process memory in bench.json |
+
+The 655 lines of local implementation K exclude dependencies. The
+oracle has 2,240 lines of Rust, Python and K including its replay.
+The adapter has another 835 lines, including its installer. There are
+663 lines of borrowed style adapter Rust. None count toward coverage.
+The linked style fixtures exercise the separate exact-style library.
+The host supplies live engine data and file I/O. See
+[research.md](research.md) for the remaining Rust behavior and limits.
+
+## Storage and calls
 
 A snapshot starts with two zero words and a byte loan. Each live row
 holds the name and contents as two offset-length pairs, then text and
@@ -115,3 +139,10 @@ A negative result rejects a stale completion. Zero means absent and a
 positive reference may point to an empty list. CoreEngine supplies the
 objects, and the adapter projects the borrowed Rust values and clones
 turn detail. K formats the three public location strings using base_digits.
+
+For ses_shift_range, a two-word output rejects arithmetic overflow.
+A three-word output also carries the wrapped values and the first fault
+code. Zero means no fault, one means subtraction overflow and two means
+addition overflow. The caller implements Rust's overflow policy using
+the indicated arithmetic operation. The check compares both policies
+independently of debug assertions.

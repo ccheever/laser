@@ -38,3 +38,12 @@ At 9103dc16d5 the root joined and k-only targets stop in checks at
 vendor/contract/syntax/members/test_steps.lsrk. The editing subset
 also stops at vendor/forma/edit/packet.lsrk. Both copies differ from
 their upstream providers. Please refresh the owners' vendor closures.
+
+For the lead join, stage the unchanged shared providers in scratch.
+The 1 MiB Wasm stack option conflicts with a cross-module arena loan.
+In joined mode oracle/stage.py resolves the shift capture import from
+shared/shift_capture.lsrk in the root module and gives its functions
+private visibility. The record still imports SesShift from types.lsrk.
+The normal build uses the explicit module import. The separate style
+test library keeps digest functions private so that only session exports
+the four base digest symbols.
