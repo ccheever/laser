@@ -4,6 +4,11 @@ for n in [62,63,64,126] {
     samples.push(format!("א{}b{}z","\u{202b}".repeat(n),"\u{202c}".repeat(n)));
     samples.push(format!("א{}b{}z","\u{2067}".repeat(n),"\u{2069}".repeat(n)));
 }
+// X5a to X6a. RLE inside an LRI on either side of the depth limit.
+for n in [61,62] {
+    let nested=format!("{}\u{2066}\u{202b}\u{2069}\u{202c}aא","\u{202a}\u{202b}".repeat(n));
+    samples.push(nested);
+}
 for text in samples {
     for base in [0,1] {
         let _=resolve(&text,Some(base));

@@ -7,9 +7,9 @@ from run import run,laser,scratch
 families={
     "classes":"removed isolate direction canonical implicit controls checkpoint",
     "seq":"nsm arabic comma currency depth preceding neutral budget capacity",
-    "css":"forced end wrap emergency sa loose digit uax nowrap",
-    "visual":"visual_reset visual_order visual_seek visual_hyphen visual_capacity visual_init",
-    "embedding":"override embedding_limit isolates bracket_overflow checkpoint_depth base",
+    "css":"forced end wrap emergency sa loose digit uax nowrap ascii_punctuation",
+    "visual":"visual_reset visual_order visual_seek visual_hyphen visual_capacity visual_init trailing_places",
+    "embedding":"override embedding_limit isolates bracket_overflow checkpoint_depth base overflow_isolate",
     "paragraph":"first_strong pair resume compact pure page_charges",
     "projection":"projection hanging split forced_map",
     "tailor":"history words request generation cj",

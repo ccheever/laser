@@ -6,7 +6,7 @@ for i in 0..24 {
         overflow_wrap:if i%7==0{OverflowWrap::Anywhere}else{OverflowWrap::Normal},
         ..Default::default()
     };
-    for text in ["a bc  d\t-e\nX\r\n", "漢〜字゠あ‐い–々〻ゝゞヽヾ・：；･‼⁇⁈⁉！？… …％", "a/b -> a-2 -1\u{ad}\u{ad}z", "ภาษาไทย","\t-a\t‐a\t-א\t-中\t?a\t)א\t,a\taה x-a x‐a", "אa中1！\n"] {
+    for text in [" >!>\">~>\u{7f}>","a bc  d\t-e\nX\r\n", "漢〜字゠あ‐い–々〻ゝゞヽヾ・：；･‼⁇⁈⁉！？… …％", "a/b -> a-2 -1\u{ad}\u{ad}z", "ภาษาไทย","\t-a\t‐a\t-א\t-中\t?a\t)א\t,a\taה x-a x‐a", "אa中1！\n"] {
         let words=[3,6,12];
         let expected=tailored(text,config,&words);
         let ts=crate::work::finish(tokens(text, |_|matches!(config.line_break,LineBreak::Strict|LineBreak::Normal),&mut Default::default()));

@@ -29,6 +29,11 @@ let alphabet:Vec<_>="אבa١1 $,ٻ\u{2068}\u{2069}\u{2067}\u{202c}\u{202d}\u{202
 for n in 1..41 {
     texts.push((0..n).map(|_|{rng=rng.wrapping_mul(1664525).wrapping_add(1013904223);alphabet[rng as usize%alphabet.len()]}).collect());
 }
+// X5a to X6a. RLE inside an LRI on either side of the depth limit.
+for n in [61,62] {
+    let nested=format!("{}\u{2066}\u{202b}\u{2069}\u{202c}aא","\u{202a}\u{202b}".repeat(n));
+    texts.push(nested);
+}
 for s in texts {
     for (b,w,c) in [(None,true,false),(Some(0),true,false),(Some(1),true,false),(Some(0),false,true)] {
         cases.push((s.clone(),b,None,w,c));

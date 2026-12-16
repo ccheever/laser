@@ -64,6 +64,9 @@ fn unpack(row:&[u32])->BreakState{ BreakState::from(engine_k::te_lb_restore(row[
     path.write_text(header+history+(adapter/"css.rs").read_text()+(adapter/"private.rs").read_text()+tests)
 
 mutations = [
+    ("overflow_isolate", "else if q[0]==0: q[1]+=1", "else: q[1]+=1"),
+    ("trailing_places", "abs<q[9]", "abs<=q[9]"),
+    ("ascii_punctuation", "before>=33", "before>33"),
     ("removed", "or c==TT_BC_BN","or c==TT_BC_B"),
     ("isolate", "or c==TT_BC_FSI","or c==TT_BC_PDF"),
     ("direction", "if (level&1)==0: return TT_BC_L","if (level&1)!=0: return TT_BC_L"),
