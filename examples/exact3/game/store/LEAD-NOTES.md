@@ -4,6 +4,8 @@ Base and index remain with the lead. Holds, store, save, marks, query and paged 
 
 See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk in scratch. The name, field order, widths and hash of types.lsrk have not changed. The join resolves direct fields.lsrk, operations.lsrk and callbacks.lsrk imports. The harness stages one copy of each provider even if several groups use it. For a standalone test put the imported modules and fields.lsrk beside your client in scratch.
 
+If a change to a group adapter produces `Review emitted Rust changes`, include the changed functions and intended Rust responsibilities in the group request. The lead reviews the emitted source against stock and updates oracle/adapter/consumers.tsv.
+
 ## base
 
 Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For reduce.rs, replace scalar key and position extraction with gs_best_key and gs_nearest_position. Continue through gs_best and gs_distance. Keep the concrete result loan in Rust. Use gs_key_clone and gs_value_drop only on a registered immutable bank.

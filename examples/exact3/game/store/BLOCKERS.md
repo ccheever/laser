@@ -60,6 +60,12 @@ A zero-length FixedArray is rejected. The shared publication operation takes a t
 
 ## Friction
 
+### Importing the complete record set on 3214567e
+
+Run the two [status and progress files](#public-nested-records-and-sums) below through `"$LASER" check progress.lsrk`. I repeated this with just Done, Absent and the status field. The provider failed with `[LSR0203] Error line 4:1 (28..50): public record GsProgress needs a nonempty Copy layout with fixed-width numbers, bool or public record fields`. Importing it failed with `public symbol status.GsProgress cannot be imported into K because this declaration is outside the supported import surface`. A private GsStatus still works inside its defining module. A public sum with the declared variant order would allow GsProgress to cross the same boundary intact. Changing status to a numeric field would break the frozen interface.
+
+Every other record now crosses the boundary, including the formerly blocked nested declarations. The joined fragment still provides the sum and its enclosing record, the host ABI entry points and private implementation helpers. The new callback operations import GsHandle, GsSpan and GsProjection directly. The [generic and callback reproducers](#group-reproductions-on-2f0700f0) and [current results](#ownership-probes-on-the-current-compiler) explain why projected operations do not dispatch arbitrary Rust methods. The first callback test also used `out` as a local name and got `[LSR0002] expected binding name`. Renaming that local fixed the test.
+
 * The first isolated audit of base/page/lifecycle.lsrk raised `AssertionError: base/page/lifecycle`. The wrapper assumed every nested page source was an owner. It now selects the normal portable inputs for this file. The rerun rejected all 16 changes.
 * Calling gs_page_next from a refused load had been incidental to the previous clone path. A trace without that marker ended with `test result: ok. 1 passed`. The page rehash test uses the real scan. The tests now check this call and the new lifetime operations separately.
 
