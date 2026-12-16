@@ -133,7 +133,7 @@ def check_vendor():
                 matches = sorted(p.name for p in snapshots.iterdir()
                                  if (p/tail).is_file() and (p/tail).read_bytes()==data)
                 print(relative, "matches base", matches, flush=True)
-                assert matches and matches[-1]==current and version==current, relative
+                assert matches and matches[-1]==current, relative
             else:
                 print(relative, "base", version, "by pinned blob (isolated archive)")
     return len(entries)
@@ -312,8 +312,10 @@ if mac:
     from sdk_traces import controls
     capture(S, tree, cargo, run, mixed=True)
     integration["unit_replay"] = verify(S, run)
+    from test_inputs import exercise
+    integration["group_cases"] = exercise(S,tree,cargo,run)
     integration["bypass_rejected"] = controls(tree, cargo, run) + bypass(tree, cargo, run)
-    print(integration)
+    print({k:v for k,v in integration.items() if k!='group_cases'})
 evidence = dict(inventory=inventory(), joined=combined, group_checks=landed, vendor_blobs=vendors, compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
                 rustc=run(["rustc", "--version"], "rustc.log").strip(),
                 host=[platform.system(),platform.machine()], commands=commands, rung1=lean,

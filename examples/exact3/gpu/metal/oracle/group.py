@@ -56,14 +56,16 @@ def generate():
 
 def mutations():
     results={}
-    for before,after in spec.faults:
-        original=module.read_text()
+    for target,before,after in [(module,*edit) for edit in spec.faults]+[
+            (work/file,before,after) for file,before,after in getattr(spec,"extra_faults",[])]:
+
+        original=target.read_text()
         assert original.count(before)==1, before
         try:
-            module.write_text(original.replace(before,after))
+            target.write_text(original.replace(before,after))
             results[before+" -> "+after]=test(True)
         finally:
-            module.write_text(original)
+            target.write_text(original)
     return results
 
 
@@ -71,11 +73,15 @@ module=work/("gm_"+group+".lsrk")
 for path in [Path("../shared.lsrk"),Path("../vendor/base/007/digest.lsrk"),Path("../reports/duration.lsrk"),
              *(Path(s) for s in Path("join.txt").read_text().splitlines())]:
     shutil.copyfile(path,work/path.name)
+entry=module
+if getattr(spec,"link",False):
+    entry=work/"link.lsrk"
+    shutil.copyfile("link.lsrk",entry)
 if mode=="replay":
     generate()
     print(test())
     sys.exit()
-out=run([laser,"build",module,"--release","--lean","--emit-abi",work/"abi",
+out=run([laser,"build",entry,"--release","--lean","--emit-abi",work/"abi",
          "--static-lib",work/"libcandidate.a"],"build.log")
 sites=re.search(r"(?:LEAN )?(\d+)/(\d+)(?: CheckIr sites approved by Lean|[)])",out)
 if sites:
@@ -109,10 +115,12 @@ generated={}
 if getattr(spec,"generated",False):
     generated=json.loads(run([work/"reference","generated"],"generated.log"))
     print(generated,flush=True)
+ownership=spec.ownership(work,laser,run) if hasattr(spec,"ownership") else None
 faults=mutations()
 report=dict(host=[platform.system(),platform.machine()],compiler=os.environ["K_PIN"],
             exact3=os.environ["EXACT3_PIN"],rustc=run(["rustc","--version"],"version.log").strip(),
             commands=commands,rung1=dict(approved=approved,residual=total-approved),
             rung2=dict(vectors={group:n},generated=generated,refused=faults,**tests))
+if ownership: report["rung2"]["adapter_controls"]=ownership
 if skipped: report["rung2"]["skipped"]=skipped
 Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

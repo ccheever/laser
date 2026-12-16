@@ -18,6 +18,7 @@ fn main() {
         return generate();
     }
     io_cases();
+    revisions();
     // A valid checksum cannot repair the wrong magic, nor a header
     // that aliases the first checksum byte with the last key byte.
     for n in [39, 40] {
@@ -178,13 +179,13 @@ fn event(op: u64) -> std::io::Result<()> {
         _ => Err(std::io::ErrorKind::PermissionDenied.into()),
     }
 }
-struct Metadata;
+struct Metadata([u64; 8]);
 impl Metadata {
     fn dev(&self) -> u64 {
-        SCRIPT.get()[3]
+        self.0[0]
     }
     fn ino(&self) -> u64 {
-        SCRIPT.get()[4]
+        self.0[1]
     }
 }
 fn hold(_: &Path) -> std::io::Result<()> {
@@ -194,7 +195,7 @@ mod fs {
     use super::*;
     pub fn metadata(_: &Path) -> std::io::Result<Metadata> {
         event(if START.get() == 0 { 2 } else { 8 })?;
-        Ok(Metadata)
+        Ok(Metadata(WORDS.get()))
     }
     pub fn rename(_: &Path, _: &Path) -> std::io::Result<()> {
         event(7)
@@ -215,6 +216,7 @@ fn io_cases() {
             START.set(start);
             TRACE.set(0);
             SCRIPT.set([a, b, c, d, i]);
+            WORDS.set([d, i, 0, 0, 0, 0, 0, 0]);
             let terminal = if start == 5 {
                 match publish(&origin.path, &origin.path) {
                     Ok(_) => 0,
@@ -237,5 +239,74 @@ fn io_cases() {
                 TRACE.get() * 100 + terminal
             );
         }
+    }
+}
+
+thread_local! {
+    static WORDS: Cell<[u64;8]>=Cell::new([0;8]);
+}
+impl Metadata {
+    fn len(&self) -> u64 {
+        self.0[2]
+    }
+    fn modified(&self) -> Result<std::time::SystemTime, ()> {
+        use std::time::{Duration, UNIX_EPOCH};
+        let d = Duration::new(self.0[4], self.0[5] as u32);
+        match self.0[3] {
+            1 => Ok(UNIX_EPOCH + d),
+            2 => Ok(UNIX_EPOCH - d),
+            _ => Err(()),
+        }
+    }
+    fn ctime(&self) -> i64 {
+        self.0[6] as i64
+    }
+    fn ctime_nsec(&self) -> i64 {
+        self.0[7] as i64
+    }
+}
+fn revisions() {
+    let mut original = [17, 43, 2050, 1, 8, 9, 125, 23];
+    for case in 0..17 {
+        let mut now = original;
+        let mut key = [5; 32];
+        match case {
+            0..=7 => now[case] += 1,
+            8 => key[0] ^= 1,
+            9 => key[31] ^= 1,
+            13 => now[3] = 0,
+            14 => {
+                original[3] = 0;
+                now[3] = 0;
+            }
+            15 => {
+                original[3] = 2;
+                now[3] = 2;
+            }
+            16 => now[3] = 1,
+            _ => (),
+        }
+        let saved = Saved {
+            path: "test".into(),
+            file: Metadata(original),
+            key: [5; 32],
+        };
+        let path = Path::new(if case == 10 { "other" } else { "test" });
+        START.set(0);
+        TRACE.set(0);
+        WORDS.set(now);
+        SCRIPT.set([0, u64::from(case == 11), 0, now[0], now[1]]);
+        let hit = saved.matches(path, key);
+        let field = if case < 8 { case } else { 3 };
+        println!(
+            "gm_test_revision(first: {}, last: {}, same: {}, missing: {}, field: {field}, prior: {}, value: {}, stat: {}, hit: {hit})",
+            key[0],
+            key[31],
+            path == saved.path,
+            case == 11,
+            original[field],
+            now[field],
+            TRACE.get() != 0
+        );
     }
 }

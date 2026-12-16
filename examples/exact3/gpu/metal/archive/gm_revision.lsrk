@@ -1,0 +1,14 @@
+// Saved::matches. The host compares Path components and supplies the two
+// metadata snapshots in the same format. Zero rejects reuse, one requests
+// stat and two admits the saved file. Never stat a different key or path.
+@export_abi
+pub fn gm_revision(previous, key: Slice[u8], same_path: bool, saved, current: Slice[u64]) -> u32:
+	facets fuel
+	if not same_path: return 0
+	for i in 0..<32:
+		if previous[i]!=key[i]: return 0
+	if saved.len==0: return 1
+	if current.len==0: return 0
+	for i in 0..<8:
+		if saved[i]!=current[i]: return 0
+	return 2

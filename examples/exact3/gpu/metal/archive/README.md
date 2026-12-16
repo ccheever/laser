@@ -21,5 +21,22 @@ The first sweep found that corrupting magic without resealing also
 failed the checksum. Two additional records have valid checksums with
 bad magic or a one-byte overlap between key and seal.
 
-Scaffolding includes 241 Rust oracle lines and 102 Rust adapter lines.
+Scaffolding includes 355 Rust oracle lines and 141 Rust adapter lines.
 The [parent inventory](../README.md#scaffolding) also counts overlay edits.
+
+## Saved files and adapter checks
+
+Saved::matches now calls gm_revision before a metadata request and after
+the response. The host supplies Path equality and eight metadata words
+including the sign, seconds and nanoseconds of modification time. A missing
+time has its own tag. The reference extracts the original Saved method,
+varies each field separately and observes whether it asked for metadata.
+
+The group check changes K replies in a scratch library and tests each
+production adapter against those replies. For each entry it then compiles
+a second adapter that calls the changed K and returns the original Rust
+body's answer. All six must fail their named assertions. The parent check
+runs each archive and registration case alone and observes completed
+bindings across threads. See oracle/cases.json for required calls. A
+registration case covers its command stream through the queue scan.
+This evidence does not transfer shader registration ownership to K.
