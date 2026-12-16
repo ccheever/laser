@@ -1,5 +1,34 @@
 ## For the lead
 
+The five SVG consumers now use the published contracts in
+[published.lsrk](published.lsrk). Please include these declarations
+in the selection made by shared/vendor.py when building the SVG
+client. The named callbacks leave the following frozen records
+unreachable, although the consumer needs them.
+
+- KsPropValue, KsPropList, KsVec2 and KsComparison
+- KsColorValue, KsPaint, KsPaintFallback, KsPaintOrder, KsMarkerRef and KsDashArray
+- KsAttributeLength, KsViewport, KsTransformOrigin, KsFilterFn and KsFilterList
+
+The local build selects those exact declarations from shared/types.lsrk
+into the generated sibling module once. The combined library already
+includes the frozen definitions. No extra production records are needed.
+
+The shared geometry resolver accepts numeric comparison trees only.
+For an Entry::Text it needs the calc owner's substitution and authored
+row conversion before it can read a dimension. The SVG overlay uses
+calc/oracle/overlay.py for that service. The segment validation in
+ks_svg_resolve_property also excludes constructed u8 coordinates of
+16 and above. The overlay uses ks_env_measure before that resolver
+for all segment values. Please retain this full range in a direct
+shared SVG resolver.
+
+The parent check now stops at oracle/groups.py with
+`AssertionError: storage`. The storage ledger has a header only.
+Restore the 12 assigned rows from the crate coverage ledger. The SVG
+check stages those exact rows in scratch and checks every assigned
+path before using the production join. It leaves the checkout intact.
+
 The SVG group shares the provider selected by shapes. Its
 oracle/inputs.py adds the unchanged transform and view box units.
 No shared types changed. The ABI uses little-endian packed words
@@ -77,46 +106,13 @@ projected at build time from the corresponding K definitions.
 A typed Length converts through ks_svg_to_dimension. ks_svg_prop
 retains the difference between absent and empty input.
 
-ks_svg_view chooses width, height, normalized diagonal or the
-supplied basis. Pass stage 0 and a KsDimension projection. A zero
-status preserves absence. A status of 1 publishes the raw f32
-bits. On 2, call Dimension::resolve with the current environment
-and submit its projection at stage 1. On 3, ask the remaining
-dimension for its value at the specified basis and submit its bits
-at stage 2. A 4 means invalid protocol. The input owner keeps the
-dimension and environment through the last request. Simple lengths
-and percentages use the same K basis arithmetic as the CSS rows.
-
-### Shared group check
-
-The lead check stopped in oracle/shared.py waiting() at the lookup
-for StyleValue and kernel/style/src/style/cells.rs. Please regenerate
-the waiting sets in SEAMS.tsv from the partial rows and consumers.
-The ledger comparison at 31a620780c plus the SVG promotions found
-nine stale paths and no missing paths. Under src/style these were
-cells.rs and calc/{substitute,text,simplify}.rs. The other five
-are under src/svg. Remove filter.rs from nine lists, mod.rs from
-ten, shape.rs from sixteen, length.rs from six and transform.rs
-from five. The lists overlap across 35 rows. Path was already clear.
-Recompute the line sums and sort by decreasing waiting size.
-
-The following entries have no waiting paths after those removals.
-Mark them adopted when refreshing the table.
-
-- svg::Viewport, svg::resolve_property and svg::AttributeLength
-- svg::MarkerRef and svg::FilterFn
-- svg::dash_scale and svg::polyline
-- exact_svg_parse::Affine and exact_svg_parse::ViewBox
-
-The SVG check uses the lead's production join, Cargo workspace
-and verification helpers independently of the dependency ledger.
-No shared types changed. Use the actual SVG symbols in the
-[interface table](README.md#interface-and-ownership) for calls.
-Several older operations in the parent public map share one
-ks_svg_ export, selected by a mode or tag. In particular
-ks_svg_view implements all six viewport reads with ks_svg_diagonal,
-and ks_svg_paint handles both paints and markers. Keep the packed
-transport tags in this note separate from zero-based snapshot enums.
+ks_svg_viewport takes KsViewport and the raw KsDimension. Modes 0
+through 4 select x, y, diagonal, fractional default and optional
+resolution. Status 1 publishes f32 bits. Zero preserves absence and
+4 reports invalid storage. A KsComparison keeps both halves of the
+identity through lookup. Detached authored text goes to the calc
+owner first. Keep its temporary tree alive during the read. The
+shared property resolver supplies the basis for numeric evaluation.
 
 ## Node and value calls
 
@@ -130,7 +126,11 @@ x, y, width and height in that order. Keep the replies in request
 order. Submit six words, with zero padding, to ks_svg_shape_geometry.
 It uses caller-owned scratch for commands or point pairs and publishes
 a count of seven-word segments. Discard both slices and retry on
-0xffffffff. Pass the exact published prefix to ks_svg_shape_dash_scale.
+0xffffffff. Read the resulting KsSpan with ks_svg_vertex. It writes one
+KsVec2 per valid index and preserves the receiver on a refusal.
+Use ks_svg_path_scale with the exact prefix and the PathLength
+position from ks_pt_position. The shared measurement reads only
+the Float case of KsPropValue.
 
 ks_svg_shape_radius asks for substitution with reply 2 and a viewport
 read with reply 3, encoded in the upper word. Continue with stage 1
@@ -159,5 +159,5 @@ Do not escape a fragment before calling the CSS writer.
 ks_transform_origin_point returns x in the low word and y in the
 high word. Set translate for point and clear it for resolve. Each
 coordinate starts with the packed origin tag and number, plus a
-separate Calc offset. ks_transform_origin_is_finite reads projected
-KsDimension fields, including the offset on environmental lengths.
+separate Calc offset. ks_svg_origin_snapshot reads both KsDimension fields through the
+shared nested row predicate, including environmental offsets.

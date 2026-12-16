@@ -142,7 +142,8 @@ impl Viewport<'_> {
         }
         let mut projection=vec![0;tree.len()];
         let mut stack=vec![0;(tree.len()/2).max(1)];
-        let op=k::ks_svg_viewport(vp,mode,d.is_some(),basis,default,&e,&raw,key,pool,&data,&ctx,&fields,&mut projection,&mut stack).unwrap();
+        let registration=k::KsComparison{entry:key as u32,generation:(key>>32) as u32};
+        let op=k::ks_svg_viewport(vp,mode,d.is_some(),basis,default,&e,&raw,registration,pool,&data,&ctx,&fields,&mut projection,&mut stack).unwrap();
         match op>>32 {0=>None,1=>Some(f32::from_bits(op as u32)),_=>unreachable!()}
     }
     /// Normalized diagonal.

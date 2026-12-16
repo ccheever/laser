@@ -1,4 +1,4 @@
-from "api.lsrk" import KsTransformOrigin, ks_rows_nested_finite
+from "api.lsrk" import KsSpan, KsVec2, KsComparison, KsRows, KsTransformOrigin, ks_rows_nested_finite
 from "api.lsrk" import KsViewport, KsAttributeLength, KsEnv, KsDimension, KsComparisonPool, KsComparisonView, ks_comparison_find, ks_env_region_substitution, ks_svg_resolve_property
 from "api.lsrk" import KsPropList, KsPropValue, KsStyleProps, KsStoredProperty, KsPropertySnapshot, KsRowValue, ks_props_new, ks_props_set, ks_style_props_row_projection, ks_svg_dash_scale
 from "api.lsrk" import KsFilterList, KsFilterFn, KsGrammar, KsEffectParse, KsClipPath, ks_grammar_new, ks_effects_grammar_link, ks_effects_picker
@@ -89,14 +89,17 @@ fn ks_svg_filter_row(v: KsFilterFn,end: u32,edit words: Slice[u32]) -> bool:
 // Materialize the borrowed dimension handles in StyleId order. The
 // compact input list follows the shape field selectors in geometry.lsrk.
 @export_abi
-fn ks_svg_style_input(style: KsStyleProps,ids: Slice[u32],field: u32) -> u32:
+fn ks_svg_style_input(style: KsStyleProps,source: Slice[KsRows],ids: Slice[u32],field: u32) -> u32:
 	facets fuel
+	if style.ordinary>=source.len: return 0
+	let span=source[style.ordinary]
+	if span.refs==0 or span.count!=ids.len: return 0
 	if field==0 or field>ids.len: return 0
 	var words: FixedArray[u64,520]=fixed_new()
 	var table=ks_props_new(width: 256,edit data: words.as_mut_slice())
 	for i in 0..<ids.len:
-		if i>=0xffffffff-style.ordinary: return 0
-		let entry=KsStoredProperty(tag: 28,handle: style.ordinary+i,bits: 0,flags: 0)
+		if i>=0xffffffff-span.first: return 0
+		let entry=KsStoredProperty(tag: 28,handle: span.first+i,bits: 0,flags: 0)
 		if not ks_props_set(edit table:,edit data: words.as_mut_slice(),id: ids[i],value: entry): return 0
 	let row=ks_style_props_row_projection(table:,data: words.as_slice(),id: ids[field-1])
 	if row.tag!=28: return 0
@@ -135,13 +138,14 @@ fn ks_svg_attribute_snapshot(kind: u32) -> KsAttributeLength:
 // Only detached comparison text needs the substitution owner. For
 // live expressions the pool is keyed by the original comparison ID.
 @export_abi
-fn ks_svg_viewport(vp: KsViewport,mode: u32,present: bool,basis,fraction: f32,e: KsEnv,value: KsDimension,key: u64,pool: KsComparisonPool,data,ctx: Slice[u64],fields: Slice[u32],edit projection: Slice[u64],edit stack: Slice[u64]) -> u64:
+fn ks_svg_viewport(vp: KsViewport,mode: u32,present: bool,basis,fraction: f32,e: KsEnv,value: KsDimension,registration: KsComparison,pool: KsComparisonPool,data,ctx: Slice[u64],fields: Slice[u32],edit projection: Slice[u64],edit stack: Slice[u64]) -> u64:
 	facets fuel
 	var d=ks_env_region_substitution(e:,words: fields,d: value)
 	var first: u32=0
 	var n: u32=0
 	if d.tag==9:
 		if pool.used>data.len: return 0x400000000
+		let key=as_u64(registration.entry)|(as_u64(registration.generation)<<32)
 		let view=ks_comparison_find(pool:,data:,key:)
 		if view.key==0: return 0x400000000
 		first=view.first
@@ -171,3 +175,16 @@ fn ks_svg_origin_snapshot(origin: KsTransformOrigin,axes: Slice[KsDimension]) ->
 	facets fuel
 	if origin.x>=axes.len or origin.y>=axes.len: return false
 	return ks_svg_dimension_finite(axes[origin.x]) and ks_svg_dimension_finite(axes[origin.y])
+
+// A polyline holds a span of seven-word path segments. Read only the
+// endpoint of the requested segment, preserving both raw coordinates.
+// An invalid span has no published point.
+@export_abi
+fn ks_svg_vertex(span: KsSpan,index: u32,rows: Slice[u32],edit dst: KsVec2) -> bool:
+	if index>=span.count: return false
+	let n=rows.len/7
+	if span.first>n or span.count>n-span.first: return false
+	let at=(span.first+index)*7
+	dst.xBits=rows[at+5]
+	dst.yBits=rows[at+6]
+	return true

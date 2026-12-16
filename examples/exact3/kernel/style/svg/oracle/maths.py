@@ -13,8 +13,9 @@ def reference(dest):
     assert original.count('.sqrt()')==1
     try:
         p.write_text(original.replace('.sqrt()','.ks_sqrt()')+'\n'+(here/'math.rs').read_text())
-        ex.write_text(text[:text.rfind('}')]+
-            'println!("platform {:?}",exact_kernel_style::svg::length::ks_sqrt_stats());\n}\n')
+        end=text.index('\n}',text.index('fn main() {'))
+        ex.write_text(text[:end]+
+            '\n    println!("platform {:?}",exact_kernel_style::svg::length::ks_sqrt_stats());'+text[end:])
         yield
     finally:
         p.write_text(original)

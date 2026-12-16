@@ -88,18 +88,31 @@ fn test_ks_svg_property_storage() -> bool:
 	ids[0]=255
 	ids[1]=0
 	ids[2]=9
-	var style=KsStyleProps(mask: 0,written: 0,ordinary: 7,rare: 0,cold: 0,animation: 0,relative: 0,kept: 0)
+	var style=KsStyleProps(mask: 0,written: 0,ordinary: 0,rare: 0,cold: 0,animation: 0,relative: 0,kept: 0)
+	var held: FixedArray[KsRows,1]=fixed_new()
+	held[0]=KsRows(first: 7,count: 3,refs: 1)
 	for i in 0..<5:
-		let h=ks_svg_style_input(style:,ids: ids.as_slice(),field: i)
+		let h=ks_svg_style_input(style:,source: held.as_slice(),ids: ids.as_slice(),field: i)
 		if (i==0 or i==4) and h!=0: return false
 		if i>=1 and i<=3 and h!=7+i: return false
 	ids[0]=256
-	if ks_svg_style_input(style:,ids: ids.as_slice(),field: 2)!=0: return false
+	if ks_svg_style_input(style:,source: held.as_slice(),ids: ids.as_slice(),field: 2)!=0: return false
 	ids[0]=255
-	style.ordinary=0xfffffffd
-	if ks_svg_style_input(style:,ids: ids.as_slice(),field: 3)!=0: return false
-	style.ordinary=0xfffffffc
-	return ks_svg_style_input(style:,ids: ids.as_slice(),field: 3)==0xffffffff
+	style.ordinary=1
+	if ks_svg_style_input(style:,source: held.as_slice(),ids: ids.as_slice(),field: 2)!=0: return false
+	style.ordinary=0
+	held[0].refs=0
+	if ks_svg_style_input(style:,source: held.as_slice(),ids: ids.as_slice(),field: 2)!=0: return false
+	held[0].refs=1
+	held[0].count=2
+	if ks_svg_style_input(style:,source: held.as_slice(),ids: ids.as_slice(),field: 2)!=0: return false
+	held[0].count=3
+	let high: u32=0xfffffffd
+	held[0].first=high
+	if ks_svg_style_input(style:,source: held.as_slice(),ids: ids.as_slice(),field: 3)!=0: return false
+	let low: u32=0xfffffffc
+	held[0].first=low
+	return ks_svg_style_input(style:,source: held.as_slice(),ids: ids.as_slice(),field: 3)==0xffffffff
 
 @export_abi
 fn test_ks_svg_prop_range() -> bool:
@@ -181,19 +194,40 @@ fn test_ks_svg_view_registration() -> bool:
 	var d=ks_dimension_new()
 	d.tag=5
 	d.aBits=0x40000000
-	data[0]=9
+	data[0]=0x100000009
 	data[1]=2
 	data[2]=256
 	data[3]=f64_to_bits(50.0)
-	for i in 0..<4:
+	for i in 0..<5:
 		if i==1:
 			d.tag=9
 			d.comparison=1
 			pool.used=5
 		if i==2: pool.used=4
 		if i==3: pool.count=1
-		let r=ks_svg_viewport(vp:,mode: 0,present: true,basis: 3.0,fraction: 0.0,e: env,value: d,key: 9,pool:,data: data.as_slice(),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: projection.as_mut_slice(),edit stack: stack.as_mut_slice())
+		// Even an absent prop cannot lend a stale comparison.
+		if i==4: pool.count=0
+		let r=ks_svg_viewport(vp:,mode: 0,present: i!=4,basis: 3.0,fraction: 0.0,e: env,value: d,registration: KsComparison(entry: 9,generation: 1),pool:,data: data.as_slice(),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: projection.as_mut_slice(),edit stack: stack.as_mut_slice())
 		if i==0 and r!=0x140c00000: return false
-		if (i==1 or i==2) and r!=0x400000000: return false
+		if (i==1 or i==2 or i==4) and r!=0x400000000: return false
 		if i==3 and r!=0x142480000: return false
 	return true
+
+@export_abi
+fn test_ks_svg_vertex() -> bool:
+	var rows: FixedArray[u32,22]=fixed_new()
+	rows[12]=12
+	rows[13]=13
+	rows[19]=19
+	rows[20]=20
+	var span=KsSpan(first: 1,count: 2)
+	var dst=KsVec2(xBits: 0,yBits: 0)
+	for i in 0..<3:
+		let ok=ks_svg_vertex(span:,index: i,rows: rows.as_slice(),edit dst:)
+		if ok!=(i<2): return false
+		if i<2 and (dst.xBits!=12+i*7 or dst.yBits!=13+i*7): return false
+	span.count=3
+	if ks_svg_vertex(span:,index: 0,rows: rows.as_slice(),edit dst:): return false
+	span.first=4
+	if ks_svg_vertex(span:,index: 0,rows: rows.as_slice(),edit dst:): return false
+	return dst.xBits==19 and dst.yBits==20

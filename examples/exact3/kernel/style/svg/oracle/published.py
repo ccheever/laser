@@ -59,7 +59,10 @@ def sweep():
     cmd=['kmutate','svg/published.lsrk','--root','.','--max','40','--jobs','2',
          '--fast','python3 -B svg/oracle/published.py fast','--run','python3 -B svg/oracle/published.py whole']
     output=work/'sweep.tsv'
+    output.unlink(missing_ok=True)
+    (work/'invalid').unlink(missing_ok=True)
     result=subprocess.run([*cmd,'--out',output],env=env)
+    assert not (work/'invalid').exists(), 'invalid or incomplete mutation replay'
     with output.open() as stream: rows=list(csv.DictReader(stream,delimiter='\t'))
     assert len(rows)==40 and key==digest(api)
     assert all(r['result'] in ('refused','SURVIVED') for r in rows)
@@ -81,5 +84,10 @@ def check_imports(c,work):
     c.stage['published_imports']=dict(passed=report['passed'],arms=c.arms,wasm=tests)
 
 if __name__=='__main__':
-    if len(sys.argv)>1: mutation(sys.argv[1]=='fast')
+    if len(sys.argv)>1:
+        try:
+            mutation(sys.argv[1]=='fast')
+        except Exception:
+            (Path(os.environ['SVG_API']).parent/'invalid').touch()
+            raise
     else: sweep()

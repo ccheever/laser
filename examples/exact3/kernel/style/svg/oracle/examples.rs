@@ -282,6 +282,18 @@ fn main() {
     geometry_values();
     provider_values();
     published();
+    // Public constructors allow all u8 indices, including positions
+    // above the authored 16-column limit.
+    {
+        use exact_kernel_style::style::env::{Rect, SegmentVar};
+        let cells=(0..255).map(|x|Rect::new(x as f32,0.,4.,5.)).collect();
+        let grid=Env::new(0.,0.,0.,0.).with_segments(255,1,cells);
+        let vp=Viewport{width:7.,height:8.,env:&grid};
+        for x in [0u8,15,16,254,255] {
+            let got=vp.resolve(D::Segment(SegmentVar::Right,x,0,1.),13.);
+            assert_eq!(got,(x<255).then_some(x as f32+5.));
+        }
+    }
     let mut width=exact_kernel_style::StyleProps::default();
     let set=|style:&mut exact_kernel_style::StyleProps, s:&str| style.set_dynamic(exact_kernel_style::StyleId::Width,&exact_kernel_style::StyleValue::Text(s.into()));
     assert!(set(&mut width,"-1px").is_err());

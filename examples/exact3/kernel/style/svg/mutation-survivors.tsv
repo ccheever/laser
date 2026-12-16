@@ -8,6 +8,3 @@ path.lsrk	8	result.segments==0 becomes false	The provider requires a move as the
 origin_value.lsrk	16	> becomes >= or 9 becomes 8	The previous branch already returns true when tag is 9. All remaining tags have the same ordering against either bound.
 paint_value.lsrk	41	unused 0 becomes 1 (two sites)	For a fixed color the shared packing routine reads only channel a. Changing either inactive channel leaves the returned tag and RGBA bits identical.
 geometry.lsrk	39	missing key guard becomes false	An absent key returns first and words both zero. ks_calc_value on the resulting empty slice returns false before writing the stack, giving the same absent result.
-published.lsrk	55	>= becomes >	Only tag 4 changes branches. For a wide color ks_color_resolve calls ks_color_fallback directly and reads the resulting fixed or light-dark pair. Precomputing that same fallback cannot change the chosen channel.
-published.lsrk	102	row.tag!=28 becomes false	The function reads a key it just successfully wrote to its private 256-slot snapshot. All writes including duplicate keys have tag 28. Failure exits before the read.
-published.lsrk	108	> becomes >=	When first equals the slice length a nonempty count fails the next length check. With zero count every unsigned index is out of range. Both paths return the absent tag.

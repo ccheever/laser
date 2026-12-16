@@ -1,14 +1,14 @@
 {
   "inputs": {
-    "svg/published.lsrk": "3595fb7e97f472b25e1a7abfbe69c34d55c3e87d83e97574a51a429260c97915",
-    "svg/oracle/live.lsrk": "86880363c8d0c37de19c713783c6f272e7e28adf997cf2eea0f067af7786f6d7",
-    "svg/oracle/published.py": "fcf2d08a56d0b9ffec4f6120735937139b504def8435f56c902c96405a0d45c7",
+    "svg/published.lsrk": "6fc97bb36162aeb290a59aceabfbb60c4be8279d15b0322a962e9c74af655de4",
+    "svg/oracle/live.lsrk": "9013dd52943eb65fa6d81214ee7d9e534e32bc75963512c641a91ce1f19258a5",
+    "svg/oracle/published.py": "d0c92235af88a6c045c9f5228f54ae3aa1694dfaa24707f6fe27c89c92c5a445",
     "svg/oracle/join.py": "eb4de0440a0613c4b3519afaed100ad35a0074944c970ea078eb445fb1e917d5",
     "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
     "oracle/test_report.py": "19bd8fb61893c432585d07b60ed68b954982f72ebe5df3f07c7525b22f347147",
     "svg/oracle/published.txt": "48803468c3346cd6c184f71707f21a0c0ead947a0798f9e1f1f8bc5060d50d99",
     "vendor": "9b18cffffd0c76bc1980dbe808335d3057140df9ee91e89a08621051bbf33022",
-    "api": "8c0e3875e728f3438f636d6d536fb785741f11143b1a0952566b72a5c754c21b",
+    "api": "74d2dc51ddd9dc97461d3ab3d59437470a737c4cc84dfd7fb276c381429c611f",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "binary": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35"
   },
@@ -16,13 +16,13 @@
   "results": [
     {
       "file": "svg/published.lsrk",
-      "line": "14",
+      "line": "13",
       "class": "1",
-      "was": ">",
-      "became": ">=",
+      "was": "<",
+      "became": "<=",
       "result": "refused",
-      "seconds": "1",
-      "source": "if p.tag!=3 or f.tag>3: return 0"
+      "seconds": "2",
+      "source": "if p.tag<3: return p.tag+1"
     },
     {
       "file": "svg/published.lsrk",
@@ -36,30 +36,80 @@
     },
     {
       "file": "svg/published.lsrk",
-      "line": "55",
+      "line": "19",
       "class": "1",
-      "was": ">=",
-      "became": ">",
-      "result": "SURVIVED",
-      "seconds": "53",
-      "source": "if v.tag>=4: v=ks_color_fallback(v:,rows:,neutral:)"
+      "was": "m.text==0xffffffff",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if m.text==0xffffffff: return 1"
+    },
+    {
+      "file": "svg/published.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "wire",
+      "became": "false",
+      "result": "refused",
+      "seconds": "22",
+      "source": "if wire: return ks_color_wire_text(v:,rows:,pool:,neutral:,edit dst:)"
+    },
+    {
+      "file": "svg/published.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "wire",
+      "became": "true",
+      "result": "refused",
+      "seconds": "25",
+      "source": "if wire: return ks_color_wire_text(v:,rows:,pool:,neutral:,edit dst:)"
+    },
+    {
+      "file": "svg/published.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "receiver==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "14",
+      "source": "if receiver==0: return 0"
     },
     {
       "file": "svg/published.lsrk",
       "line": "64",
       "class": "1",
       "was": "linked",
-      "became": "false",
+      "became": "true",
       "result": "refused",
-      "seconds": "12",
+      "seconds": "7",
       "source": "if linked:"
     },
     {
       "file": "svg/published.lsrk",
+      "line": "70",
+      "class": "1",
+      "was": "r.status!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "11",
+      "source": "if r.status!=0: return KsFilterList(first: 0,count: 0xffffffff)"
+    },
+    {
+      "file": "svg/published.lsrk",
+      "line": "70",
+      "class": "1",
+      "was": "r.status!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "12",
+      "source": "if r.status!=0: return KsFilterList(first: 0,count: 0xffffffff)"
+    },
+    {
+      "file": "svg/published.lsrk",
       "line": "76",
       "class": "1",
-      "was": "or",
-      "became": "and",
+      "was": "false",
+      "became": "true",
       "result": "refused",
       "seconds": "2",
       "source": "if words.len<6 or v.tag>10: return false"
@@ -76,23 +126,13 @@
     },
     {
       "file": "svg/published.lsrk",
-      "line": "76",
-      "class": "1",
-      "was": "words.len<6 or v.tag>10",
-      "became": "true",
-      "result": "refused",
-      "seconds": "1",
-      "source": "if words.len<6 or v.tag>10: return false"
-    },
-    {
-      "file": "svg/published.lsrk",
-      "line": "78",
+      "line": "79",
       "class": "1",
       "was": "==",
       "became": "!=",
       "result": "refused",
       "seconds": "2",
-      "source": "if v.tag==0: start=v.url"
+      "source": "if v.tag==4 and v.color!=0xffffffff: start=v.color"
     },
     {
       "file": "svg/published.lsrk",
@@ -101,152 +141,102 @@
       "was": "!=",
       "became": "==",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "2",
       "source": "if v.tag==4 and v.color!=0xffffffff: start=v.color"
     },
     {
       "file": "svg/published.lsrk",
       "line": "79",
       "class": "1",
-      "was": "==",
-      "became": "!=",
+      "was": "v.tag==4 and v.color!=0xffffffff",
+      "became": "true",
       "result": "refused",
       "seconds": "2",
       "source": "if v.tag==4 and v.color!=0xffffffff: start=v.color"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "80",
+      "line": "79",
       "class": "1",
-      "was": "start>end",
-      "became": "true",
+      "was": "v.tag==4 and v.color!=0xffffffff",
+      "became": "false",
       "result": "refused",
-      "seconds": "2",
-      "source": "if start>end: return false"
+      "seconds": "3",
+      "source": "if v.tag==4 and v.color!=0xffffffff: start=v.color"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "80",
+      "line": "87",
       "class": "1",
-      "was": ">",
-      "became": ">=",
-      "result": "refused",
-      "seconds": "2",
-      "source": "if start>end: return false"
-    },
-    {
-      "file": "svg/published.lsrk",
-      "line": "80",
-      "class": "1",
-      "was": "start>end",
+      "was": "true",
       "became": "false",
       "result": "refused",
       "seconds": "2",
-      "source": "if start>end: return false"
+      "source": "return true"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "94",
-      "class": "1",
-      "was": "field==0 or field>ids.len",
-      "became": "true",
-      "result": "refused",
-      "seconds": "1",
-      "source": "if field==0 or field>ids.len: return 0"
-    },
-    {
-      "file": "svg/published.lsrk",
-      "line": "94",
-      "class": "1",
-      "was": "or",
-      "became": "and",
-      "result": "refused",
-      "seconds": "1",
-      "source": "if field==0 or field>ids.len: return 0"
-    },
-    {
-      "file": "svg/published.lsrk",
-      "line": "94",
+      "line": "96",
       "class": "1",
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "3",
+      "seconds": "1",
+      "source": "if span.refs==0 or span.count!=ids.len: return 0"
+    },
+    {
+      "file": "svg/published.lsrk",
+      "line": "96",
+      "class": "1",
+      "was": "span.refs==0 or span.count!=ids.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if span.refs==0 or span.count!=ids.len: return 0"
+    },
+    {
+      "file": "svg/published.lsrk",
+      "line": "97",
+      "class": "1",
+      "was": "field==0 or field>ids.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
       "source": "if field==0 or field>ids.len: return 0"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "100",
+      "line": "101",
+      "class": "1",
+      "was": "i>=0xffffffff-span.first",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if i>=0xffffffff-span.first: return 0"
+    },
+    {
+      "file": "svg/published.lsrk",
+      "line": "103",
       "class": "1",
       "was": "not",
       "became": "(removed)",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "2",
       "source": "if not ks_props_set(edit table:,edit data: words.as_mut_slice(),id: ids[i],value: entry): return 0"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "102",
-      "class": "1",
-      "was": "row.tag!=28",
-      "became": "false",
-      "result": "SURVIVED",
-      "seconds": "34",
-      "source": "if row.tag!=28: return 0"
-    },
-    {
-      "file": "svg/published.lsrk",
-      "line": "102",
-      "class": "1",
-      "was": "!=",
-      "became": "==",
-      "result": "refused",
-      "seconds": "2",
-      "source": "if row.tag!=28: return 0"
-    },
-    {
-      "file": "svg/published.lsrk",
-      "line": "102",
-      "class": "1",
-      "was": "row.tag!=28",
-      "became": "true",
-      "result": "refused",
-      "seconds": "2",
-      "source": "if row.tag!=28: return 0"
-    },
-    {
-      "file": "svg/published.lsrk",
-      "line": "108",
-      "class": "1",
-      "was": ">",
-      "became": ">=",
-      "result": "SURVIVED",
-      "seconds": "34",
-      "source": "if list.first>values.len or (position>>32)!=1: return absent"
-    },
-    {
-      "file": "svg/published.lsrk",
-      "line": "108",
+      "line": "111",
       "class": "1",
       "was": "list.first>values.len or (position>>32)!=1",
-      "became": "true",
+      "became": "false",
       "result": "refused",
       "seconds": "2",
       "source": "if list.first>values.len or (position>>32)!=1: return absent"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "108",
-      "class": "1",
-      "was": "!=",
-      "became": "==",
-      "result": "refused",
-      "seconds": "3",
-      "source": "if list.first>values.len or (position>>32)!=1: return absent"
-    },
-    {
-      "file": "svg/published.lsrk",
-      "line": "109",
+      "line": "112",
       "class": "1",
       "was": ">",
       "became": ">=",
@@ -256,17 +246,7 @@
     },
     {
       "file": "svg/published.lsrk",
-      "line": "115",
-      "class": "1",
-      "was": "v.tag!=0",
-      "became": "true",
-      "result": "refused",
-      "seconds": "3",
-      "source": "if v.tag!=0: return 0"
-    },
-    {
-      "file": "svg/published.lsrk",
-      "line": "122",
+      "line": "125",
       "class": "1",
       "was": "==",
       "became": "!=",
@@ -276,97 +256,87 @@
     },
     {
       "file": "svg/published.lsrk",
-      "line": "128",
+      "line": "131",
       "class": "1",
-      "was": "kind==0",
-      "became": "true",
+      "was": "==",
+      "became": "!=",
       "result": "refused",
       "seconds": "2",
       "source": "if kind==0: attr.first=0xffffffff"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "129",
+      "line": "132",
       "class": "1",
-      "was": "==",
-      "became": "!=",
+      "was": "kind==2",
+      "became": "true",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "3",
       "source": "if kind==2: attr.list=1"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "130",
+      "line": "133",
       "class": "1",
-      "was": "==",
-      "became": "!=",
+      "was": "kind==3 or kind==5",
+      "became": "false",
       "result": "refused",
       "seconds": "2",
       "source": "if kind==3 or kind==5:"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "132",
+      "line": "146",
       "class": "1",
-      "was": "kind==5",
-      "became": "true",
+      "was": "d.tag==9",
+      "became": "false",
       "result": "refused",
-      "seconds": "2",
-      "source": "if kind==5: attr.first=3"
+      "seconds": "4",
+      "source": "if d.tag==9:"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "144",
+      "line": "147",
       "class": "1",
       "was": "pool.used>data.len",
       "became": "false",
       "result": "refused",
-      "seconds": "4",
+      "seconds": "6",
       "source": "if pool.used>data.len: return 0x400000000"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "146",
+      "line": "150",
       "class": "1",
-      "was": "==",
-      "became": "!=",
+      "was": "view.key==0",
+      "became": "false",
       "result": "refused",
-      "seconds": "4",
+      "seconds": "5",
       "source": "if view.key==0: return 0x400000000"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "157",
+      "line": "163",
       "class": "1",
-      "was": ">",
-      "became": ">=",
+      "was": "tag<2",
+      "became": "false",
       "result": "refused",
-      "seconds": "3",
-      "source": "if tag>9: return false"
+      "seconds": "2",
+      "source": "if tag<2: kind=0"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "157",
+      "line": "164",
       "class": "1",
-      "was": "tag>9",
-      "became": "true",
-      "result": "refused",
-      "seconds": "3",
-      "source": "if tag>9: return false"
-    },
-    {
-      "file": "svg/published.lsrk",
-      "line": "161",
-      "class": "1",
-      "was": "tag==4",
+      "was": "tag==3",
       "became": "true",
       "result": "refused",
       "seconds": "2",
-      "source": "if tag==4: kind=7"
+      "source": "if tag==3: kind=2"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "161",
+      "line": "165",
       "class": "1",
       "was": "==",
       "became": "!=",
@@ -376,27 +346,27 @@
     },
     {
       "file": "svg/published.lsrk",
-      "line": "162",
+      "line": "166",
       "class": "1",
       "was": "tag==9",
-      "became": "true",
+      "became": "false",
       "result": "refused",
       "seconds": "2",
       "source": "if tag==9: kind=24"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "172",
+      "line": "166",
       "class": "1",
-      "was": "origin.x>=axes.len or origin.y>=axes.len",
-      "became": "false",
+      "was": "==",
+      "became": "!=",
       "result": "refused",
       "seconds": "2",
-      "source": "if origin.x>=axes.len or origin.y>=axes.len: return false"
+      "source": "if tag==9: kind=24"
     },
     {
       "file": "svg/published.lsrk",
-      "line": "172",
+      "line": "176",
       "class": "1",
       "was": "or",
       "became": "and",
@@ -406,13 +376,43 @@
     },
     {
       "file": "svg/published.lsrk",
-      "line": "173",
+      "line": "176",
+      "class": "1",
+      "was": "origin.x>=axes.len or origin.y>=axes.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if origin.x>=axes.len or origin.y>=axes.len: return false"
+    },
+    {
+      "file": "svg/published.lsrk",
+      "line": "177",
       "class": "1",
       "was": "and",
       "became": "or",
       "result": "refused",
       "seconds": "3",
       "source": "return ks_svg_dimension_finite(axes[origin.x]) and ks_svg_dimension_finite(axes[origin.y])"
+    },
+    {
+      "file": "svg/published.lsrk",
+      "line": "184",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if index>=span.count: return false"
+    },
+    {
+      "file": "svg/published.lsrk",
+      "line": "186",
+      "class": "1",
+      "was": "span.first>n or span.count>n-span.first",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if span.first>n or span.count>n-span.first: return false"
     }
   ]
 }

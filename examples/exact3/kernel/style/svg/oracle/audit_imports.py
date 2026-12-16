@@ -19,5 +19,5 @@ def audit(api):
         assert r['result'] in ('refused','SURVIVED')
         if r['result']=='SURVIVED':
             survivors.append((r['line'],r['was'],r['became']))
-    assert survivors==[('55','>=','>'),('102','row.tag!=28','false'),('108','>','>=')],survivors
+    assert not survivors,survivors
     return dict(current=True,tried=len(rows),refused=len(rows)-len(survivors),equivalent=len(survivors))

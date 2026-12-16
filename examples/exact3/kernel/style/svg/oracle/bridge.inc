@@ -255,12 +255,17 @@ pub fn shape(
 pub(super) fn segments(data: &[u32]) -> Path {
     Path(
         data.chunks_exact(7)
-            .map(|r| {
+            .enumerate()
+            .map(|(index,r)| {
+                let span=k::KsSpan{first:0,count:(data.len()/7) as u32};
+                let mut point=k::KsVec2::default();
+                assert!(k::ks_svg_vertex(span,index as u32,data,&mut point).unwrap());
+                let (x,y)=(f32::from_bits(point.xBits),f32::from_bits(point.yBits));
                 let f = |i: usize| f32::from_bits(r[i]);
                 match r[0] {
-                    1 => Seg::Move(f(5), f(6)),
-                    2 => Seg::Line(f(5), f(6)),
-                    3 => Seg::Cubic(f(1), f(2), f(3), f(4), f(5), f(6)),
+                    1 => Seg::Move(x, y),
+                    2 => Seg::Line(x, y),
+                    3 => Seg::Cubic(f(1), f(2), f(3), f(4), x, y),
                     4 => Seg::Close,
                     _ => unreachable!(),
                 }
