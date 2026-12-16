@@ -1,0 +1,134 @@
+use ash::vk::Handle;
+
+pub(crate) struct TransientImage {
+    cx: Rc<Context>,
+    loan: [u64; 58],
+}
+
+impl TransientImage {
+    pub fn raw(&self) -> vk::Image {
+        vk::Image::from_raw(self.loan[9])
+    }
+}
+
+impl Drop for TransientImage {
+    fn drop(&mut self) {
+        self.loan[57] = 1;
+        drive(&self.cx, &mut self.loan, None).expect("retire transient allocation");
+    }
+}
+
+impl Context {
+    pub(crate) fn transient_image(
+        self: &Rc<Self>,
+        info: &vk::ImageCreateInfo<'_>,
+    ) -> std::result::Result<TransientImage, Error> {
+        #[cfg(test)]
+        crate::model::image(info);
+        let mut loan = [0; 58];
+        loan[0] = 3;
+        drive(self, &mut loan, Some(info))?;
+        Ok(TransientImage {
+            cx: self.clone(),
+            loan,
+        })
+    }
+}
+
+// Synchronous loans never leave the device thread. The loan is its own
+// ticket namespace. The native device stays alive through both releases.
+fn drive(
+    cx: &Context,
+    q: &mut [u64; 58],
+    info: Option<&vk::ImageCreateInfo<'_>>,
+) -> std::result::Result<(), Error> {
+    loop {
+        match gv_objects_bridge::gv_objects_memory(q).unwrap() {
+            0 => return Ok(()),
+            2 if q[15] == 4294967296 => {
+                let mut text = [0; 128];
+                text[0] = q[15];
+                assert_eq!(gv_objects_bridge::gv_objects_refusal(&mut text).unwrap(), 0);
+                let bytes = text[1..=text[0] as usize]
+                    .iter()
+                    .map(|b| *b as u8)
+                    .collect();
+                return Err(Error::Refused(String::from_utf8(bytes).unwrap()));
+            }
+            2 => return Err(Error::Vulkan(vk::Result::from_raw(q[15] as i32))),
+            1 => {}
+            _ => unreachable!(),
+        }
+        q[17] = q[1];
+        q[18] = q[2];
+        q[19] = effect(cx, q, info)
+            .err()
+            .map_or(0, |e| e.as_raw() as u32 as u64);
+    }
+}
+
+fn effect(cx: &Context, q: &mut [u64; 58], info: Option<&vk::ImageCreateInfo<'_>>) -> Result<()> {
+    // SAFETY: Preflight checked the descriptor. Queries borrow local
+    // output structures. The K owner orders bind, destroy and free.
+    unsafe {
+        match q[3] {
+            1537 => {
+                cx.inject(Point::CreateImage)?;
+                q[20] = cx.raw.create_image(info.unwrap(), None)?.as_raw();
+                cx.count(true);
+            }
+            1539 => {
+                let mut d = vk::MemoryDedicatedRequirements::default();
+                let mut req = vk::MemoryRequirements2::default().push_next(&mut d);
+                cx.raw.get_image_memory_requirements2(
+                    &vk::ImageMemoryRequirementsInfo2::default().image(vk::Image::from_raw(q[4])),
+                    &mut req,
+                );
+                q[20] = req.memory_requirements.size;
+                q[24] = req.memory_requirements.memory_type_bits.into();
+                q[21] = u64::from(d.requires_dedicated_allocation != 0);
+            }
+            1540 => {
+                let props = cx
+                    .instance
+                    .raw
+                    .get_physical_device_memory_properties(cx.physical);
+                q[23] = props.memory_type_count.into();
+                for (i, t) in props.memory_types.iter().enumerate() {
+                    q[25 + i] = t.property_flags.as_raw().into();
+                }
+            }
+            1541 => {
+                cx.inject(Point::Allocate)?;
+                let mut d =
+                    vk::MemoryDedicatedAllocateInfo::default().image(vk::Image::from_raw(q[4]));
+                let mut a = vk::MemoryAllocateInfo::default()
+                    .allocation_size(q[5])
+                    .memory_type_index((q[6] >> 32) as u32);
+                if q[6] & 4 != 0 {
+                    a = a.push_next(&mut d);
+                }
+                q[20] = cx.raw.allocate_memory(&a, None)?.as_raw();
+                cx.count(true);
+            }
+            1543 => {
+                cx.inject(Point::BindImage)?;
+                cx.raw.bind_image_memory(
+                    vk::Image::from_raw(q[4]),
+                    vk::DeviceMemory::from_raw(q[5]),
+                    q[6],
+                )?;
+            }
+            1545 => {
+                cx.raw.destroy_image(vk::Image::from_raw(q[4]), None);
+                cx.count(false);
+            }
+            1546 => {
+                cx.raw.free_memory(vk::DeviceMemory::from_raw(q[4]), None);
+                cx.count(false);
+            }
+            _ => unreachable!(),
+        }
+    }
+    Ok(())
+}

@@ -15,10 +15,17 @@ if mode not in ('prepare','test','proof','bench','page','rung2','rung2-report','
     sys.exit('unknown check '+mode)
 
 def fingerprint():
-    files=sorted([*shared(P.cwd()),*P('.').glob('*.lsrk'),*P('vendor').rglob('*.lsrk'),P('../types.lsrk'),
+    from census import provider_files
+    files=sorted([*provider_files(),*(P(os.path.relpath(p)) for p in shared(P.cwd())),*P('repro').glob('*.lsrk'),
+                  *[P('../regions',name+'.lsrk') for name in ('eligibility','name_guards','graph','bytes')],
+                  *[P('../windows',name+'.lsrk') for name in ('bytes','reach','reach_runtime')],
+                  P('../oracle/tempdir.cjs'),*P('.').glob('*.lsrk'),*P('vendor').rglob('*.lsrk'),P('../types.lsrk'),
                   *P('oracle/adapter').glob('*.rs'),P('oracle/vectors.jsonl'),P('check.sh'),
                   *[p for p in P('oracle').iterdir() if p.suffix in {'.py','.lsrk','.rs','.sh','.mjs'}]])
-    return hashlib.sha256(b''.join(p.read_bytes() for p in files)).hexdigest()
+    digest=hashlib.sha256()
+    for p in files:
+        digest.update(str(p).encode()+b'\0'+hashlib.sha256(p.read_bytes()).digest())
+    return digest.hexdigest()
 report['source_sha256']=fingerprint()
 
 def clean(s):
@@ -33,6 +40,11 @@ def run(*args, cwd=None, fail=False):
     print(cmd,flush=True)
     p = subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     if bool(p.returncode)!=fail:
+        if len(args)>1 and args[0]==laser and args[1]=='test' and p.stdout:
+            try:
+                bad=json.loads(p.stdout)
+                print(clean(str(bad.get('failures',[])[:4]))[:2000],flush=True)
+            except ValueError:pass
         raise RuntimeError(clean((p.stdout+p.stderr)[-4000:]))
     return p.stdout+p.stderr if fail else p.stdout
 
@@ -51,11 +63,16 @@ def harvest():
         if name=='event_oracle':code+='\n'+P('oracle/adapter/value.rs').read_text()
         path=src/(name+'.rs')
         if not path.exists() or path.read_text()!=code: path.write_text(code)
-    env['EVENT_VECTORS']=str(work/'actual.jsonl')
-    (work/'actual.jsonl').unlink(missing_ok=True)
-    output=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','--',
-        '--exact','event_oracle::harvest_web_events',cwd=tree)
-    assert '1 passed' in output and (work/'actual.jsonl').stat().st_size
+    with (work/'actual.jsonl').open('wb') as out:
+        for config in ('normal','audit'):
+            path=work/(config+'.jsonl')
+            path.unlink(missing_ok=True)
+            opts=['EXACT_CONTROL_AUDIT=1'] if config=='audit' else []
+            output=run('env','EVENT_VECTORS='+str(path),*opts,'cargo','test','--offline','--locked',
+                       '-p','exact-static-web','--lib','--','--exact','event_oracle::harvest_web_events',cwd=tree)
+            rows=path.read_bytes()
+            assert '1 passed' in output and rows
+            out.write(rows)
 
 def literal(s):
     return 'b"'+''.join(chr(c) if 32<=c<127 and c not in (34,92) else f'\\x{c:02x}' for c in s.encode())+'"'
@@ -174,6 +191,7 @@ def check():
             for key in ('rung1','rung2','rung3'):report[key].update(part[key])
             for key in ('controls','calls'):
                 if key in part:report[key]=part[key]
+        run('python3','-B','oracle/sweep.py','--verify')
         if mode=='report':
             assert report['rung3'] and report['rung2']['direct']['rejected']
             assert report['rung2']['provider_examples']['trace']
@@ -301,12 +319,15 @@ def conclude():
     assert r['ok'] and r['passed']==r['wasm'] and r['generated'] and r['binding_bypasses_refused']
     assert r['census']['passed']==r['census']['wasm'] and r['census']['ok']
     assert all(report['rung1'][t]['approved'] for t in ('native64','wasm32'))
+    assert report['source_sha256']==fingerprint(), 'inputs changed during check'
     report['gates']=dict(rung2='passed',rung3='not run')
     print('Rung 2 passed',flush=True)
     if mode in ('rung2','rung2-report'):return
     assert set(report['rung3'])=={'dependent','web','assigned','hourly','dialogs','press'}
-    failed=[k for k,v in report['rung3'].items() if v['exit'] or not v['passed']]
-    report['gates']['rung3']='failed' if failed else 'passed'
+    from status import compare_failures
+    failed=compare_failures(report)
+    report['gates']['rung3']=('failed' if failed else
+                              'matches stock failures' if report.get('controls') else 'passed')
     if failed:raise IntegrationFailed('Integration failed '+str(failed))
 
 try:

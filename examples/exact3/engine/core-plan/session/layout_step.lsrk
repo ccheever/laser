@@ -1,0 +1,43 @@
+// A core layout turn either pulls a single-pass measurement stream
+// or uncovers the leaving headers before covering the entering ones.
+// Cursor words hold the outstanding request and the header ordinal.
+// Replies are start (0), item or success (1), end (2), and fault (3).
+pub fn cp_session_layout_step(headers: bool, leaving, entering: u64, reply: u32, edit cursor: Slice[u64]) -> u32:
+	facets no_gc
+	if cursor.len!=2: return 8
+	let phase=cursor[0]
+	let index=cursor[1]
+	if phase==0:
+		if reply!=0 or index!=0: return 8
+	else if phase==1:
+		if headers or (reply!=1 and reply!=2): return 8
+		if reply==2:
+			cursor[0]=5
+			return 0
+		cursor[0]=2
+		return 2
+	else:
+		if phase>4 or (reply!=1 and reply!=3): return 8
+		if headers!=(phase>=3): return 8
+		if phase==3 and index>=leaving: return 8
+		if phase==4 and index>=entering: return 8
+		if reply==3:
+			cursor[0]=5
+			return 7
+	if not headers:
+		cursor[0]=1
+		return 1
+	var at: u64=0
+	if phase!=0: at=index+1
+	if phase!=4:
+		if at<leaving:
+			cursor[0]=3
+			cursor[1]=at
+			return 3
+		at=0
+	if at<entering:
+		cursor[0]=4
+		cursor[1]=at
+		return 4
+	cursor[0]=5
+	return 0

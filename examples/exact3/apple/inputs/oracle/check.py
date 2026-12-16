@@ -1,7 +1,7 @@
-import canvas
+import canvas,readers
 import owned
-from audit import audit,parity
-import csv, json, os, platform, re, subprocess, sys, tempfile
+from audit import audit,parity,guard_cases
+import csv, json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 import schedule,arm, linked, edge, integration, mutants, fixture
 
@@ -52,12 +52,28 @@ def build():
     data['graph']=dict(approved=approved,sites=sites,residual=sites-approved)
     return data
 
+def wasm_linker():
+    # Some Linux hosts have clang but no wasm linker. Do not treat an
+    # arbitrary failing K build as a missing tool. Probe the linker alone.
+    if not sys.platform.startswith('linux') or shutil.which('wasm-ld'):
+        return True
+    args=['clang','--target=wasm32','-nostdlib','-Wl,--no-entry','-x','c','-','-o',str(root/'link.wasm')]
+    commands.setdefault(stage,[]).append(' '.join(args).replace(str(root),'$BUILD'))
+    probe=subprocess.run(args,input='',text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    if probe.returncode and re.search(r'posix_spawn failed|unable to execute command: Executable "wasm-ld" doesn.t exist|wasm-ld.*No such file',probe.stderr):
+        print('wasm32 not run: wasm-ld unavailable',flush=True)
+        return False
+    probe.check_returncode()
+    return True
+
 def replay(work):
     program=work/'cases.lsrk'
     tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()+schedule.cases()+owned.lease_cases()
     program.write_text(audit(owned.stage(work,source()+tests)))
     passed=parity(run,laser,program,tests.count('pub fn test_'))
     if mode=='replay': return
+    if not wasm_linker():
+        return dict(three_arm=passed,wasm=None,records=None,not_run='wasm32: wasm-ld unavailable')
     wasm=work/'cases.wasm'
     run(laser,'build',program,'--release','--lean','--target=wasm32','-o',wasm)
     count=int(run('node','oracle/wasm.js',wasm).split()[0])
@@ -82,10 +98,11 @@ def main():
             return owned.replay(sys.argv[2],root,laser,run)
         return mutants.replay(sys.argv[2],root,laser,run)
     if mode=='seeds':
-        return mutants.seeds(root,run,refresh=True)
+        return mutants.seeds(root,run)
     if mode=='replay':
         with tempfile.TemporaryDirectory(dir=root) as d:
             return replay(Path(d))
+    assert 'git='+env['K_PIN'] in run(laser,'--version')
     for name in sorted(Path('vendor').rglob('*')):
         if name.suffix not in ('.lsrk','.rs','.py','.h'): continue
         path=name.relative_to('vendor')
@@ -95,7 +112,9 @@ def main():
             original=snapshots[-1]/path.name
         else: original=Path('../..')/path
         assert name.read_bytes()==original.read_bytes(),name
+    refused=guard_cases()
     proof=build()
+    proof['unsafe_needles_refused']=refused
     if mode!='bench': proof['json']=fixture.build(root,laser,run)
     if env.get('APPLE_LIBRARIES') and mode!='bench':
         Path(env['APPLE_LIBRARIES']).write_text(''.join(str(root/name)+'\n' for name in ('libinputs.a','libfixture.a')))
@@ -120,13 +139,14 @@ def main():
     diff['native_records']=owned.native(tree,root,run)
     diff['identifier_frames']=owned.projection(tree,root,run)
     diff['route_batches']=owned.routes(tree,root,run)
-    diff['json']=fixture.replay(root,laser,run)
+    diff['json']=fixture.replay(root,laser,run,wasm_available=diff['wasm'] is not None)
     evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),
                   host=platform.platform(),rust_lines=counts,rung1=proof,rung2=diff,rung3=None,commands_by_rung=commands)
     if mode in ('full','local'): diff['mutations']=mutants.seeds(root,run)
     if mode in ('full','integrate'):
         diff['linked_rust']=linked.compare(run,tree,root)
         flags,libs=linked.libraries(run,tree,'exact-apple-inputs')
+        diff['reader_frames']=readers.compare(run,tree,root)
         diff['module_transitions']=owned.leases(tree,root,flags,libs,run)
         diff['canvas']=canvas.compare(run,tree,root,flags,libs)
         diff['generated']=fixture.compare(tree,root,run,flags,libs)

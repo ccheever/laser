@@ -104,11 +104,12 @@ fn main(){
         counts[2]+=1;
         let mut path=format!("logic/{seed:x}").into_bytes();
         if tag!=0 && tag!=47 {path.push(tag)}
-        path.extend_from_slice([b".rs".as_slice(),b".rS",b"/Cargo.toml",b"/.rs",b"/x.rs"][i%5]);
+        path.extend_from_slice([b".rs".as_slice(),b".rS",b"/Cargo.toml",b"/.rs",b"/x.rs",b"/MyCargo.toml",b"/xCargo.toml"][i%7]);
+        if i==0 {path=b"logic/MyCargo.toml".to_vec()}
         let p=Path::new(OsStr::from_bytes(&path));
         let best=Path::new("logic/7.rs");
         let eligible=p.extension().is_some_and(|ext|ext=="rs")||p.ends_with("Cargo.toml");
-        let ns=seed%3;
+        let ns=if i==0 {2} else {seed%3};
         let expected=eligible && (ns>1 || (ns==1 && p<best));
         assert_eq!(k::cli_surface_newer_rust_than(&path,1,ns,b"logic/7.rs",1,1).unwrap(),expected,"mtime {i} {path:?}");
         counts[3]+=1;

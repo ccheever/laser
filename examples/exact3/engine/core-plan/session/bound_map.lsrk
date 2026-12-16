@@ -1,0 +1,45 @@
+// The styles provider lends its current ordered modal partition.
+// Keep saved pane loans outside this edit. Reserve one extra pair for
+// insertion and return the exact trial image for apply_column_styles.
+pub fn cp_session_bound_map(mounted: bool, edit words: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<7 or msg[0]>0xffffffff or msg[6]>=as_u64(words.len/2): return 8
+	let group=as_u32(msg[0])
+	let count=as_u32(msg[6])
+	var state=cp_pane_empty()
+	var rows: Arena[CpPaneRow]=arena_new(0)
+	state.staging=true
+	var last: u64=0
+	for i in 0..<count:
+		let key=words[2*i]
+		let value=words[2*i+1]
+		if key<=last or key>0xffffffff or value==0: return 8
+		if not cp_pane_modal(edit state:, edit rows:, group: as_u32(key), pair: value): return 8
+		last=key
+	msg[6]=cp_pane_bounds(state:, rows:, group:)
+	msg[5]=1
+	let status=cp_session_bounds(mounted:, edit msg:)
+	msg[6]=as_u64(count)
+	if status!=0 or msg[0]==0: return status
+	return cp_session_bound_publish(edit state:, edit rows:, group:, edit words:, edit msg:)
+
+fn cp_session_bound_publish(edit state: CpPaneStyleState, edit rows: Arena[CpPaneRow], group: u32, edit words: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let next=msg[1]
+	if not cp_pane_modal(edit state:, edit rows:, group:, pair: next): return 6
+	for i in 0..<rows.len:
+		let item=rows.at(i)
+		words[2*i]=item.key
+		words[2*i+1]=item.modal
+	msg[6]=as_u64(rows.len)
+	return 0
+
+// A failed layout also discards any style changes made by the
+// projection itself, including removal of stale modal groups.
+pub fn cp_session_bound_reply(applied: bool, edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	if msg.len<7 or msg[0]!=1 or msg[5]!=1: return 8
+	msg[5]=0
+	if applied: return 0
+	msg[0]=0
+	return 7

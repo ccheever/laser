@@ -28,7 +28,9 @@ pub fn p3_incident_lower(rows: Arena[P3IncidentRow], row: P3IncidentRow) -> u32:
 	facets fuel
 	var lo: u32=0
 	var hi=rows.len
-	while lo<hi:
+	// Halving a u32 range takes at most 32 probes.
+	for probe in 0..<32:
+		if lo>=hi: break
 		let mid=lo+(hi-lo)/2
 		if p3_incident_before(left: rows.at(mid), right: row): lo=mid+1
 		else: hi=mid
@@ -58,7 +60,7 @@ pub fn p3_incident_edit(edit rows: Arena[P3IncidentRow], row: P3IncidentRow, liv
 		rows[at]=row
 	else if present:
 		var end=at+1
-		while end<n:
+		for advance in end..<n:
 			if p3_incident_before(left: row, right: rows.at(end)): break
 			end=end+1
 		for i in end..<n:

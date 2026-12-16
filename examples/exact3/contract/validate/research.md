@@ -153,3 +153,46 @@ with a bad join; the first 384 lines are unchanged), and private tests
 for string loading rejections, a panic after a refusal, set order,
 declared-write refusal and an empty reference list. vl_less had no
 caller and was removed.
+
+## Third audit response on Laser 3214567e
+
+[observed] The audit of 549c1a092f rated validate VERIFIED WITH GAPS. It
+found no wrong result. It timed DagArena through the adapter as
+quadratic (G2): 1,000, 4,000 and 16,000 `mk` calls took 0.005, 0.062
+and 1.093 s, where Rust took at most 0.002 s. Each call copied the whole
+image into a new request, and K found a node by walking a list.
+
+The arena now stays in the adapter's loan between calls. `vl_resume`
+reserves the top 80 words of the loan for the header, copies only the
+request's own words (the operands and strings, never the arena) behind
+the arena, runs the call and keeps what it made. On a refusal it unlinks
+the nodes the call pushed, newest first, and restores the header, so a
+retry with a larger loan sees the arena as before; a hash table that
+grew during the refused call is kept, since it holds the same nodes. A
+node is found through an ID index (header words 6 and 20) that doubles
+when full, and the intern table (words 8 and 21) doubles plus one when
+it holds twice as many nodes as buckets. Each node keeps its full hash
+in word 6, so a rehash reads no children. Private tests test_vl_resume,
+test_vl_rehash and test_vl_resume_rehash cover refusal at every point,
+the restored header, the kept table and the retry.
+
+Timing (oracle/dag_growth.rs, release, two runs each, raw rows in
+oracle/dag_growth.txt) [observed, load average about 190 on a shared
+host, so only the shape is claimed]: `mk(Number(i))` for 16,000 nodes
+now takes 0.012 to 0.027 s through the adapter; 256,000 nodes take
+0.32 to 0.37 s with sharing and 0.18 to 0.21 s without, against Rust's
+0.12 to 0.13 s and 0.008 s. Time per node stays flat from 1,000 to
+256,000 nodes, so the growth is linear; the constant is 3 to 25 times
+Rust's. The remaining cost is the adapter's request (one tape per call)
+and K's fuel and bounds checks per word [inferred].
+
+G1 (certify's vendored analyze) does not touch validate. A5, the
+audit's surviving mutation (`n>vl_len(...)` made `n>vl_len(...)+1` in
+vl_pop_n), was already refused by the private test test_vl_vm_guards.
+Vectors 389 to 396 now also put a List on each side of the bound: the
+stack exactly full and one item short, for n=2 and n=1000 in both
+sharing modes. One short answers `underflow` with or without the guard,
+but without it K allocates n+1 words first, so the pinned smallest
+workspace refuses A5. Run through oracle/mutate.py, A5 fails
+test_vl_vm_guards. With that test set aside, it fails vector 391 (n=2,
+one short) at its 601-word minimum.

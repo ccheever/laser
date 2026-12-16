@@ -12,16 +12,21 @@ mod state {
         let mut positions=PositionMap::default();
         let mut readers=Readers::default();
         let mut seed=0x5b38139cu32;
-        let mut vectors=vec![(0,"",Some(0)),(0,"",Some(u32::MAX)),(0,"",Some(u32::MAX)),
+        let mut vectors:Vec<(usize,&str,Option<usize>)>=vec![(0,"",Some(0)),(0,"",Some(u32::MAX as usize)),(0,"",Some(u32::MAX as usize)),
             (0,"aa",Some(8)),(0,"a",Some(1)),(0,"a\0",Some(9)),(0,"a",None),
             (0,"é",Some(3)),(0,"aa",None),(0,"a\0",None),(0,"é",None),(0,"",None),
-            (u32::MAX,"𐀀",Some(9)),(1,"a",Some(12)),(1,"a",None),(1,"a",None)];
+            (u32::MAX as usize,"𐀀",Some(9)),(1,"a",Some(12)),(1,"a",None),(1,"a",None)];
         for i in walk {
             for id in lists[i] {
                 seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
                 let value=(seed&3!=0).then_some(seed>>8);
-                vectors.push(((seed>>5)%4,*id,value));
+                vectors.push((((seed>>5)%4) as usize,*id,value.map(|n|n as usize)));
             }
+        }
+        let edge=1usize<<32;
+        for v in [edge-1,edge,edge+3] {
+            vectors.push((v,"k",Some(v)));
+            vectors.push((v,"m",Some(v)));
         }
         let mut saved=None;
         for (i,(cell,id,value)) in vectors.into_iter().enumerate(){

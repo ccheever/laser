@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+scope.lsrk	5	1	<=	<	refused	0	requires at<=dst.len
+scope.lsrk	6	1	<	<=	refused	0	if dst.len-at<2: return CS_NONE
+scope.lsrk	6	1	dst.len-at<2	true	refused	1	if dst.len-at<2: return CS_NONE
+scope.lsrk	6	1	dst.len-at<2	false	refused	1	if dst.len-at<2: return CS_NONE
+scope.lsrk	6	2	-	+	refused	1	if dst.len-at<2: return CS_NONE
+scope.lsrk	9	1	true	false	refused	1	while true:
+scope.lsrk	9	1	true	false	refused	0	while true:
+scope.lsrk	11	1	name==CS_NONE	true	refused	1	if name==CS_NONE: break
+scope.lsrk	11	1	==	!=	refused	0	if name==CS_NONE: break
+scope.lsrk	11	1	name==CS_NONE	false	refused	1	if name==CS_NONE: break
+scope.lsrk	12	1	n>=dst.len-at-2	true	refused	0	if n>=dst.len-at-2: return CS_NONE
+scope.lsrk	12	1	>=	>	refused	0	if n>=dst.len-at-2: return CS_NONE
+scope.lsrk	12	1	n>=dst.len-at-2	false	refused	1	if n>=dst.len-at-2: return CS_NONE
+scope.lsrk	12	2	-	+	refused	0	if n>=dst.len-at-2: return CS_NONE
+scope.lsrk	12	2	-	+	refused	0	if n>=dst.len-at-2: return CS_NONE
+scope.lsrk	13	2	+	-	refused	0	dst[at+2+n]=name
+scope.lsrk	15	2	+	-	refused	0	dst[at+1]=n
+scope.lsrk	16	2	+	-	refused	0	return at+2+n
+scope.lsrk	16	2	+	-	refused	0	return at+2+n
+scope.lsrk	20	1	or	and	refused	0	if rows.len<4 or rows.len%4!=0: return 0xfffffffe
+scope.lsrk	20	1	rows.len<4 or rows.len%4!=0	false	refused	0	if rows.len<4 or rows.len%4!=0: return 0xfffffffe
+scope.lsrk	20	1	rows.len<4 or rows.len%4!=0	true	refused	0	if rows.len<4 or rows.len%4!=0: return 0xfffffffe
+scope.lsrk	20	1	!=	==	refused	0	if rows.len<4 or rows.len%4!=0: return 0xfffffffe
+scope.lsrk	20	1	<	<=	refused	1	if rows.len<4 or rows.len%4!=0: return 0xfffffffe
+scope.lsrk	21	2	-	+	refused	1	let root=rows.len/4-1
+scope.lsrk	22	1	==	!=	refused	0	if rows[root*4]==81:
+scope.lsrk	22	1	rows[root*4]==81	true	refused	0	if rows[root*4]==81:
+scope.lsrk	22	1	rows[root*4]==81	false	refused	0	if rows[root*4]==81:
+scope.lsrk	25	1	rows[root*4]!=58	false	refused	1	if rows[root*4]!=58: return 0xfffffffe
+scope.lsrk	25	1	!=	==	refused	0	if rows[root*4]!=58: return 0xfffffffe
+scope.lsrk	25	1	rows[root*4]!=58	true	refused	0	if rows[root*4]!=58: return 0xfffffffe
+scope.lsrk	28	1	true	false	refused	0	while true:
+scope.lsrk	28	1	true	false	refused	0	while true:
+scope.lsrk	29	1	false	true	SURVIVED	2	let item=cs_walk_next(edit cur:, reverse: false, rows:, cells:, ranges:, edges:)
+scope.lsrk	30	1	not	(removed)	refused	0	if not item.present: break
+scope.lsrk	30	1	not item.present	true	refused	0	if not item.present: break
+scope.lsrk	30	1	not item.present	false	refused	0	if not item.present: break
+scope.lsrk	32	1	at==CS_NONE	true	refused	0	if at==CS_NONE: return CS_NONE
+scope.lsrk	32	1	at==CS_NONE	false	refused	0	if at==CS_NONE: return CS_NONE
+scope.lsrk	32	1	==	!=	refused	1	if at==CS_NONE: return CS_NONE

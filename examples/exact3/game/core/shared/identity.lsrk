@@ -1,0 +1,80 @@
+from "root_ops.lsrk" import GcIdentity
+from "identity_ops.lsrk" import GcHistoryIdentityRead, gc_history_identity_read, gc_history_identity_write
+from "load_routes.lsrk" import GcSavesHead, gc_saves_head
+from "loadhook.lsrk" import GcLoadHook, gc_load_check
+from "paths.lsrk" import GcMigrations
+
+// Each registration holds an immutable range in the retained directory.
+// Invalid registrations still list the sources in declaration order.
+pub record GcIdentityProvider:
+	binding: u64
+	build: GcIdentity
+	first: u32
+	count: u32
+	code: u32
+
+pub record GcIdentityDecision:
+	known: bool
+	saved: GcIdentity
+	changed: bool
+	accepted: bool
+	continued: bool
+	target: GcIdentity
+
+pub fn gc_identity_fits(used, count, limit: u32) -> bool:
+	return used<=limit and count<=limit-used
+
+pub fn gc_identity_bind(binding: u64, limit: u32, m: GcMigrations, pairs: Slice[u64], edit directory: Arena[GcIdentity]) -> GcIdentityProvider:
+	facets no_gc, fuel
+	let build=GcIdentity(logic: m.hook.logic, content: m.hook.content)
+	var p=GcIdentityProvider(binding: 0, build:, first: directory.len, count: 0, code: gc_load_check(hook: m.hook))
+	if binding==0 or m.start!=m.used or m.count>pairs.len/2: return p
+	if not m.hook.installed and m.count!=0: return p
+	if not gc_identity_fits(used: directory.len, count: m.count, limit:): return p
+	for i in 0..<m.count:
+		if not directory.push(GcIdentity(logic: pairs[2*i], content: pairs[2*i+1])): return p
+	p.binding=binding
+	p.count=m.count
+	return p
+
+pub fn gc_identity_list(p: GcIdentityProvider, edit directory: Arena[GcIdentity], index: u32, edit dst: GcIdentity) -> bool:
+	if p.binding==0 or index>=p.count: return false
+	if p.first>directory.len or p.count>directory.len-p.first: return false
+	dst=directory.at(p.first+index)
+	return true
+
+fn gc_identity_same(a, b: GcIdentity) -> bool:
+	return a.logic==b.logic and a.content==b.content
+
+// Use the header probe for identity_of. Adoption calls this only after
+// full inspection. An invalid hook forbids a migration. Equal identities
+// still pass the identity gate, then registration may refuse the load.
+pub fn gc_identity_select(p: GcIdentityProvider, edit directory: Arena[GcIdentity], saved, current: GcIdentity) -> GcIdentityDecision:
+	facets no_gc, fuel
+	let none=GcIdentity(logic: 0, content: 0)
+	let bad=GcIdentityDecision(known: false, saved: none, changed: false, accepted: false, continued: false, target: none)
+	if p.binding==0 or p.first>directory.len or p.count>directory.len-p.first: return bad
+	let changed=not gc_identity_same(a: saved, b: current)
+	var result=GcIdentityDecision(known: true, saved:, changed:, accepted: not changed, continued: false, target: none)
+	if p.code!=0: return result
+	for i in 0..<p.count:
+		if gc_identity_same(a: directory.at(p.first+i), b: saved):
+			result.continued=true
+			result.target=p.build
+			if gc_identity_same(a: p.build, b: current): result.accepted=true
+			break
+	return result
+
+pub fn gc_identity_probe(p: GcIdentityProvider, edit directory: Arena[GcIdentity], src: Slice[u8], current: GcIdentity) -> GcIdentityDecision:
+	let head=gc_saves_head(src:)
+	let saved=GcIdentity(logic: head.logic, content: head.content)
+	if head.code==0: return gc_identity_select(p:, edit directory:, saved:, current:)
+	return GcIdentityDecision(known: false, saved:, changed: false, accepted: false, continued: false, target: saved)
+
+pub fn gc_identity_read(src: Slice[u8], edit dst: GcIdentity) -> GcHistoryIdentityRead:
+	let r=gc_history_identity_read(src:)
+	if r.code==0: dst=GcIdentity(logic: r.logic, content: r.content)
+	return r
+
+pub fn gc_identity_write(value: GcIdentity, edit dst: Slice[u8]) -> u32:
+	return gc_history_identity_write(edit dst:, logic: value.logic, content: value.content)

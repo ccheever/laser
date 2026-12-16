@@ -58,7 +58,15 @@ def test(src, name='suite', mutant=False):
     return data['passed']
 
 parts=(root/'order').read_text().split()
-src='\n'.join((root/p).read_text() for p in parts)
+def source_file(name):
+    body=(root/name).read_text()
+    if name=='vendor/base/number.lsrk':
+        return body[body.index('@export_abi\npub fn base_digits('):body.index('// Compare numerator plus upper margin')]
+    if name=='vendor/base/text.lsrk':
+        return body.split('// Case data')[0]
+    return body
+src='\n'.join(source_file(p) for p in parts)
+
 # Keep imports before declarations in the joined unit.
 lines=src.splitlines(keepends=True)
 src=''.join(sorted(lines,key=lambda line:not line.startswith('from "fields.lsrk"')))
@@ -70,6 +78,10 @@ if mode=='replay':
     test(src+'\n'+saved.read_text())
     sys.exit()
 e['compiler']=run(laser,'--version').split('git=')[1].split()[0]
+from pins import check_sweeps,check_base
+e['base']=check_base(root)
+if mode!='bench':
+    e['sweeps']=check_sweeps(e['compiler'])
 e['source']=hashlib.sha256(src.encode()).hexdigest()
 (work/'port.lsrk').write_text(src)
 v=json.loads(run(laser,'verify','port.lsrk','--lean','--json'))

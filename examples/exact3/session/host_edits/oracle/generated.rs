@@ -8,6 +8,20 @@ fn next(s: &mut u64) -> usize {
 }
 
 fn main() {
+    let file="aé\n";
+    let digest=plan_digest(file.as_bytes());
+    let hook=std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    for cut in [2..3,1..2] {
+        let rust=std::panic::catch_unwind(||changed_lines(file,cut.clone(),""));
+        assert!(rust.is_err());
+        for read in [parts::direct,parts::inverse] {
+            let k=std::panic::catch_unwind(||read(file.as_bytes(),&digest,"",cut.start,cut.end));
+            assert_eq!(k.is_err(),rust.is_err());
+            assert_eq!(read(file.as_bytes(),"","",cut.start,cut.end),None);
+        }
+    }
+    std::panic::set_hook(hook);
     let mut seed = 0x51cad42;
     let mut count = 0;
     let mut invalid = 0;
@@ -44,6 +58,11 @@ fn main() {
             written.len() as u32,&mut restored,&mut diff).unwrap();
         assert_eq!(n,expected.len() as i64,"{a:?} {b:?}");
         assert_eq!((&restored[..],&diff[..]),(a.as_bytes(),expected.as_bytes()),"{a:?} {b:?}");
+        assert_eq!(parts::design(&a,&b),(cut.start,cut.end),"{a:?} {b:?}");
+        let image=parts::image(&a,&b,cut.start,cut.end,(count%2==0).then_some(old));
+        assert_eq!((image.0.as_str(),image.1.as_str(),&image.2),(old,written,&digest),"{a:?} {b:?}");
+        let paged=parts::inverse(b.as_bytes(),&digest,old,cut.start,stop).unwrap();
+        assert_eq!((&paged.0[..],&paged.1[..]),(a.as_bytes(),expected.as_bytes()),"{a:?} {b:?}");
         hash[count%64]^=1;
         assert_eq!(ses_bindings::ses_host_inverse(b.as_bytes(),&hash,&was,cut.start as u32,
             written.len() as u32,&mut restored,&mut diff).unwrap(),-2,"{a:?} {b:?}");
@@ -51,34 +70,28 @@ fn main() {
         let held = mask & 1 != 0;
         let place = mask & 2 != 0;
         let app = mask & 4 != 0;
-        let want = if a.split('#').next() != Some("web") { 1 }
-            else if !held { 2 } else if !place { 1 } else if !app { 3 } else { 4 };
+        let want=reference::route(&a,held,place,app);
         assert_eq!(ses_host_undo(a.as_bytes(),held,place,app).unwrap(),want,"{a:?}");
-        let want = if !held { 1 } else if place && a!=b { 2 } else { 0 };
+        let want=reference::expect(held,place.then_some(&a),&b);
         assert_eq!(ses_host_expect(held,place,a.as_bytes(),b.as_bytes()).unwrap(),want);
+        assert_eq!(parts::expect(held,place.then_some(&a),&b),want,"{a:?} {b:?}");
         let permit = mask as u8;
-        let expected = if a != b { 1 } else if permit == 1 { 2 } else { 0 };
+        let expected=reference::revision(&a,&b,permit);
         assert_eq!(ses_bindings::ses_host_revision(a.as_bytes(),b.as_bytes(),permit).unwrap(),
             expected,"revision {a:?} {b:?} permit={permit}");
+        let (x,y)=parts::comparison(a.as_bytes(),b.as_bytes());
+        assert_eq!(ses_bindings::ses_host_revision(x,y,permit).unwrap(),expected,"{a:?} {b:?}");
         let verb = (mask % 8) as u32+1;
-        let start=seed;
-        let end=u64::MAX-seed;
+        let start=seed.min(u64::MAX-seed);
+        let end=seed.max(u64::MAX-seed);
         let suffix=if mask & 256 != 0 { Some(suffix) } else { None };
-        let expected=match verb {
-            1 => format!("This session has no accepted source edit to undo on `{a}`."),
-            2 => format!("The last edit cannot be taken back on `{a}` because its design file is outside the app's named sources. Revert that edit in source."),
-            3 => format!("The next edit is {a} at {b}:{start}..{end}. Retry with that edit id."),
-            4 => format!("{a} changed after {b}; re-read or revert it before undoing.{}",suffix.map_or(String::new(),|s|format!(" {s}"))),
-            5 => format!("The host answered `{a}` with {b}"),
-            6 => format!("`{a}` cannot stage a style edit by selection; give a test id"),
-            7 => format!("the style edit requires rollback through the accepted checkpoint: {a}"),
-            _ => format!("{a}{}",suffix.map_or(String::new(),|s|format!("; reopen the accepted checkpoint: {s}"))),
-        };
+        let expected=reference::message(verb,&a,&b,suffix,start as usize,end as usize);
         let mut bytes=vec![0;expected.len()];
         let n=ses_bindings::ses_host_refusal(verb,a.as_bytes(),b.as_bytes(),
             suffix.unwrap_or_default().as_bytes(),start,end,suffix.is_some(),&mut bytes).unwrap();
         assert_eq!(n,expected.len() as i64,"{verb} {expected:?}");
         assert_eq!(bytes,expected.as_bytes(),"{verb} {expected:?}");
+        assert_eq!(parts::message(verb,&a,&b,suffix,start,end),expected,"{verb} {a:?} {b:?}");
         let mut raw = a.into_bytes();
         raw.push(count as u8);
         if std::str::from_utf8(&raw).is_err() {

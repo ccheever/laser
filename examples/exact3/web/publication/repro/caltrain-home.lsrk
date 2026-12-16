@@ -1,0 +1,15 @@
+// trace() asserts boards[0][1] == "0" after advance(1_680_000).
+// Projection can escape the resulting text. It needs a settled row
+// from Runner for that instant, and another for advance(1_681_000).
+fn web_publication_board(text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	requires text.len>=3
+	var row: FixedArray[u32,13]=fixed_new()
+	row[0]=1
+	row[4]=3
+	row[9]=3
+	row[10]=text.len-3
+	return web_projection_page(rows: row.as_slice(), data: text, live: false, split: false, edit dst:)
+
+pub fn test_web_publication_trace_boundary() -> bool:
+	var dst: FixedArray[u8,12]=fixed_new()
+	return web_publication_board(text: b"div0", edit dst: dst.as_mut_slice())==12 and dst.as_slice().eq_at(0,b"<div>0</div>")

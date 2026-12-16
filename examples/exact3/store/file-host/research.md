@@ -1291,3 +1291,156 @@ The strict fill case called the bound branch in the observe suite.
 The [report](REPORT.md) gives the full counts, measured admission
 baseline, live Rust owners and host limitations. The file-host port
 remains experimental.
+
+## Checking the dispatch and the answer separately
+
+An entry marker proves that the generated binding was reached. A
+wrapper could still ignore its answer. In the scalar group comparisons
+the generated binding now also supports a separate negative trial.
+After K succeeds on the first recorded sample it inverts the returned
+boolean or integer. The ordinary bridge must forward that changed
+value. The Rust comparison must report a mismatch for that entry and
+input. A crash, an omitted-call assertion or a successful Rust fallback
+fails the trial. The omission and changed-answer cases run directly
+without replaying earlier generators on the way to the chosen sample.
+Neither switch is enabled in the positive comparisons or integrations.
+
+The first isolated store probe used a fresh scratch root. Creating
+its child failed with FileNotFoundError. The runner now creates the
+parent as well. With the root present, all ten altered store answers
+were caught. The new v2 checks inspect each test report for one
+complete entry at the specified path, including negative runs.
+
+## Fixed-vector mutation results
+
+A sweep uses the generated fixed tests after the unmodified program
+passes. It stops on the first surviving targeted edit. Only the
+positive comparison runs the seeded Rust generator. A group can reuse
+its targeted edit results when the source, vectors, scripts, test
+programs, vendor files, host, compiler pin and binaries match. The
+result digest also covers the counts by mutation name. The separate
+independent kmutate samples retain the pins of their original runs.
+
+A scratch test changed each of the source, imported K, vendor, vector,
+script, generated test and compiler inputs in isolation. Each change
+invalidated the result. Edits to the counts and digest also forced a
+fresh computation. Restoring the inputs allowed reuse. The explicit
+force flag overrode it. The group workers have separate Cargo targets.
+Two Unix file locks limit concurrent mutation runs within the root
+check. Its collection order is the order of GROUPS.tsv.
+
+## Repeating the admission comparison
+
+With the same 579 inputs and 592,896 admissions per arm the previous
+medians were 1,820,833 ns for Rust, 2,804,667 ns for K and 1,822,958 ns
+for Rust again. Both peaks were 2,260,992 bytes. On the pre-ledger run
+the three medians were 1,763,417 ns, 2,293,167 ns and 1,767,417 ns.
+The new peak measurements were 2,277,376 and 2,260,992 bytes for
+Rust and K respectively. There were long outliers on both sides.
+The admission code is unchanged. The variation across samples makes
+this a baseline for the shared host only.
+
+## Full check after the steering refresh
+
+The lane still supplied 3214567e. The integration branch and provider
+files had no changes. FH_JOBS=4 FH_RESUME=0 ./check.sh ran every group
+and all 46 shared module proofs. No targeted mutation result was
+reused in that run. Every group kept its previous Lean counts, replay
+count and observed input count. All 94 scalar binding comparisons
+beyond core rejected the deliberately changed answer. The 122
+omission checks include those same bindings and 28 core calls.
+
+The separate checks/mutation_inputs.py run regenerated the joins and
+fixed tests without compiling Rust. It matched all 556 recorded
+mutation results. checks/entries.py ran all 1,910 tests in a single
+v2 invocation. Both staged consumers for the imported web functions
+also passed their fixed vectors on wasm32 and the three test arms.
+No implementation K or committed fixed vector changed in this
+refresh. Fresh runtime observations changed some replay digests.
+All twelve match their new reports. The independent kmutate
+observations retain their original scope. A build in a fresh target
+with RUST_TREE absent from disk reproduced the shared results,
+proof counts and wasm32 digest.
+
+## Web-host debt from 9103dc16d5
+
+The web-host lane published its debt, pool, worker and session code.
+The store now joins the complete debt module from that provider and
+the unchanged web types file. SwPace is private to the joined source.
+Its type is defined once. The group also reads the API entry-header
+constant from the vendored store source. The existing joined build
+already takes that constant from the same provider. The previous
+wh_rate import works in both hosts. File-host imports web-host only
+for debt. It uses the production seed in both test and release code.
+
+The K ledger uses 14 words per handle. The adapter lends these words
+to wh_debt for open, charge, refusal, range and payment. No loan
+survives the call. The adapter has no code to calculate debt or
+select a worker state. wh_query uses the same words. The share path
+takes the final entries in Batch order, including deletes. The pinned
+Batch constructor limits the entire submitted batch to four MiB,
+so each length fits in u32. The bridge checks that conversion. K
+adds the header and computes both bounds. Rust still owns the web
+handle, its Pace readings, visitor and admission callbacks, pending
+batch, refusal payloads, ledger storage, service cells and dispatch.
+
+The differential compiles the original debt.rs and the file-host
+adapter in the same program. It takes the actual API crate source,
+Pace and its FULL constant from the pin. The Options projection has
+the two fields read by share. The test adds a read-only projection
+of the original private fields. Each case checks both the opaque
+ledger and owed and state at zero, 4096 and 4097 bytes. The original
+and replacement use separate state. The generator includes a key
+overwritten in the batch, a delete, zero and maximum bounds, changes
+in file size and payment at the unit boundary. It includes refused
+work, Busy and file failure. It compares 1,000,016 transitions
+across 62,501 batches. The first 32 histories and the last supply
+528 fixed snapshots. Each of four direct bindings is suppressed and separately
+given a wrong result or edited word. The check requires the ordinary
+Rust comparison to identify the discrepancy.
+
+The generator covers the file-host production seed. The web-host
+test-only controls belong to that provider. File-host does not
+expose them. Histories model monotone commit and maintenance counts
+with bounded per-call increments. They do not establish equivalence
+for arbitrary invented counters or overflows outside that domain.
+The earlier admission microbenchmark does not measure this path.
+
+### Credit earned before a charge
+
+The first independent store sweep raised an assertion on five changes
+to vendor/web-host/debt.lsrk. Four disabled provider fault modes with
+nonzero seeds. The fifth disabled the branch at line 91 that banks
+half of free maintenance. The 512 fixed snapshots did not distinguish
+that change. The final history now opens an empty ledger, starts
+work with a range, writes 4097 bytes with more work outstanding, then
+charges 4096 units at rate 11. The reference recorded 2048 units
+ahead and then zero, with 43008 owed. The 16 new observations leave
+all the previous histories intact. Two targeted edits disable
+credit or increase it on spending. The first repeats the surviving
+change exactly. See store/oracle/mutations.tsv.
+
+An early import of mutate in the sweep helper resolved to
+oracle/mutate.py, replaying the core boundary vectors and then
+failing with `AttributeError: module 'mutate' has no attribute
+'consumer_files'`. That temporary replay briefly overlapped the four
+scheduled runs. The helper now resolves checks/mutate.py first
+and acquires one of the two sweep locks.
+
+### Independent sweep and benchmark after adding the history
+
+The independent check refused 36 of 40 edits to the web-host
+debt provider, 39 of 40 to store, 26 of 27 to held and five of
+five to the rate. No edit timed out. The four seeds and two
+arithmetic equivalences are in store/mutation-survivors.tsv.
+The root check verifies the recorded graph and results on this
+compiler. The stock standalone suites reached open, charge, read,
+payment and both queries. The driver also exercises refusal, entry
+accumulation and share. The targeted check caught all 56 edits.
+
+The repeated admission benchmark on 3214567e measured 1,819,500 ns
+for Rust, 2,399,042 ns for K and 1,819,750 ns for the Rust repeat
+over eleven samples of 592,896 calls. Both processes peaked at
+2,260,992 bytes. The large outliers include 24,970,250 ns for K
+in round 9 and 13,051,333 ns for Rust in round 8. These results
+do not measure the browser ledger.

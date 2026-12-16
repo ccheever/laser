@@ -1,19 +1,19 @@
-file	line	class	was	became	result	seconds	source
-sessions.lsrk	105	1	tag==gd_ReplyBody_PipelineReady	true	refused	2	if tag==gd_ReplyBody_PipelineReady:
-sessions.lsrk	114	1	j.committed!=0	true	refused	1	if j.committed!=0: j.action=22
-sessions.lsrk	148	1	!=	==	refused	2	if j.action!=2: return j
-wire_pages.lsrk	65	1	==	!=	refused	2	else if k==11 or ref==gd_u8:
-wire_pages.lsrk	111	1	<	<=	refused	1	for i in 0..<s.len:
-wire_pages.lsrk	119	1	w[4]!=0	true	refused	2	if w[4]!=0: continue
-recordings.lsrk	10	1	<	<=	refused	4	if d.len<88: return 88
-recordings.lsrk	19	1	<	<=	refused	2	if d.len<52: return 52
-recordings.lsrk	39	1	>	>=	refused	3	if need>d.len: return need
-pipelines.lsrk	11	1	>=	>	refused	4	while v>=10:
-pipelines.lsrk	39	1	<	<=	refused	1	for i in 0..<24:
-pipelines.lsrk	50	1	<	<=	refused	0	for i in 0..<24:
-manifests.lsrk	34	1	painter	true	refused	2	if painter:
-manifests.lsrk	49	1	from_pos!=libraries.len	true	refused	1	if from_pos!=libraries.len: return 0
-manifests.lsrk	53	1	r.err!=0 or seen.end!=p	false	SURVIVED	3	if r.err!=0 or seen.end!=p: return 0
-wide.lsrk	11	1	!=	==	refused	2	return carry!=0
-wide.lsrk	47	1	hi<2	true	refused	2	if hi<2: return gm_halved(x: (lo>>1)|(hi<<63), half: as_u32(lo&1), edit d:)
-wide.lsrk	87	1	a==0 and b==0 and c==0 and e==0	false	refused	2	if a==0 and b==0 and c==0 and e==0:
+file	line	class	was	became	result	seconds	source	row_sha256
+sessions.lsrk	105	1	tag==gd_ReplyBody_PipelineReady	true	refused	2	if tag==gd_ReplyBody_PipelineReady:	ed98027b917beb6df3363dc3bf78f56e0ba1e2d366a5c1f693729027c251ce1b
+sessions.lsrk	114	1	j.committed!=0	true	refused	1	if j.committed!=0: j.action=22	40a894b53bc2bbafe3a36cbd2f1030521923cb0ed5c21aa636c783ed2d1cce96
+sessions.lsrk	148	1	!=	==	refused	2	if j.action!=2: return j	460cda6d1a0be62ca9c6f0d5a94da824508b63aa6766401337455bc312919c90
+wire_pages.lsrk	65	1	==	!=	refused	2	else if k==11 or ref==gd_u8:	25110599204cd2777425dbf792ffbb4a0cb6bd95ae8c4c3383dc18bea938aa53
+wire_pages.lsrk	111	1	<	<=	refused	1	for i in 0..<s.len:	f0259fe1c22155bd3e57a913ade551ec5ddacda269aca023a1c81fbdfaf905d9
+wire_pages.lsrk	119	1	w[4]!=0	true	refused	2	if w[4]!=0: continue	e7193d0648f07ab607df716cd718e7c756019fb172c5307024698aaa596d3431
+recordings.lsrk	10	1	<	<=	refused	4	if d.len<88: return 88	d281fcaf017253eb8b4a5a478e1393f24013ef3a16919f5d9a7083630921715b
+recordings.lsrk	19	1	<	<=	refused	2	if d.len<52: return 52	dcb00bc9ba9a79c75c456015d7cf400e1b7cca89fa5d3e18077ab712855b65ea
+recordings.lsrk	39	1	>	>=	refused	3	if need>d.len: return need	647cb61fb341d1ad120856300ecb8fab5db1b8df3df8f2ee469a83289e23b964
+pipelines.lsrk	11	1	>=	>	refused	4	while v>=10:	88e49cd91e7812cd7155a9e2dfb5ebee4c177b1c8dbc63e7fee51e12c63957e7
+pipelines.lsrk	39	1	<	<=	refused	1	for i in 0..<24:	4327b69796efc639ee1327ca9dcf9060cb9b7f2619cc4ed8d3da6803e8a45e58
+pipelines.lsrk	50	1	<	<=	refused	0	for i in 0..<24:	fd50def58639501d335c8a8cd4e0e5142f4f7754b486e46ce620b37bea544bdd
+manifests.lsrk	34	1	painter	true	refused	2	if painter:	1c0d3db10a7bbd055d8934f31ad9e61fbb29d473312b0a38fcbfa739c5f37251
+manifests.lsrk	49	1	from_pos!=libraries.len	true	refused	1	if from_pos!=libraries.len: return 0	c7bb70848866363f6033065dcaa673fd30b05a064abf5a47c4b543f454972dd2
+manifests.lsrk	53	1	r.err!=0 or seen.end!=p	false	SURVIVED	3	if r.err!=0 or seen.end!=p: return 0	0b3e3319503098b34113771cdc470f6bf6623554cbda8a70fcf8aa20c0da5752
+wide.lsrk	11	1	!=	==	refused	2	return carry!=0	1cc16b855c1a0a67d5b49bfa18f9539a8901f0b7a96f3e28055c1905c11793dc
+wide.lsrk	47	1	hi<2	true	refused	2	if hi<2: return gm_halved(x: (lo>>1)|(hi<<63), half: as_u32(lo&1), edit d:)	97becf763df94994d234823ffcb929ec30ff8d3cf32f96e62a043ec51b9b1405
+wide.lsrk	87	1	a==0 and b==0 and c==0 and e==0	false	refused	2	if a==0 and b==0 and c==0 and e==0:	88a869582648ec1c5078e4a5cbf311b85d64c5f0a48c76becf2d3631a00c3c20

@@ -24,8 +24,7 @@ fn at_origin_recipe(mode:OriginCollection)->(&'static str,&'static [&'static str
     assert!(n>0);
     let bytes=&data[..n as usize];
     let i=mode as usize;
-    let text=TEXT[i].get_or_init(||String::from_utf8(bytes.to_vec()).unwrap());
-    assert_eq!(text.as_bytes(),bytes);
+    let text=at_views::static_text(&TEXT[i], bytes);
     let fields=WORDS[i].get_or_init(||text.split('\0').collect());
     (fields[0],&fields[1..])
 }

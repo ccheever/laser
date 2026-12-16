@@ -20,8 +20,8 @@ for row in contract:
 def locate(sources, required=expected):
     found = {name: [] for name in expected}
     for path, text in sources.items():
-        for kind in ("layer","snapshot","scene"):
-            for m in re.finditer(rf"\b{kind}\s*\.(\w+)\(", text):
+        for kind in ("layer","snapshot","scene","directory","pending"):
+            for m in re.finditer(rf"(?<!\.)\b{kind}\s*\.(\w+)\(", text):
                 name = kind + "_" + m[1]
                 if name in expected:
                     assert expected[name][0] == path
@@ -77,7 +77,7 @@ for dim, first, last in [("height", "top", "bottom"), ("width", "left", "right")
         raise RuntimeError(f"accepted Rust fallback for {dim}")
 
 binding = Path("combined/combined.rs").read_text()
-owners = {name: Path(f"{name}-abi/{name}.rs").read_text() for name in ("layer","snapshot","scene")}
+owners = {name: Path(f"{name}-abi/{name}.rs").read_text() for name in ("layer","snapshot","scene","directory","pending")}
 # A zero skip matches valid no-op paths in these four entries. Use a
 # refusal, a forced reset or an impossible Tree request for those.
 early = {
@@ -110,6 +110,11 @@ substitutions = {
     "gc_owner_ordered_ordinal": "out_ret ^= 1;",
     "scene_resize": "arg_result[2] ^= 1;",
     "scene_present": "return Ok(3);",
+    "directory_read": "arg_result[0] ^= 1;",
+    "pending_push": "return Ok(2);",
+    "pending_count": "return Ok(0);",
+    "pending_transfer": "if !arg_dst.is_empty() { arg_dst[0] ^= 1; }",
+    "directory_put": "return Ok(2);",
 }
 labels = []
 repeated = 0

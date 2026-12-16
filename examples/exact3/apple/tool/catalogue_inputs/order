@@ -19,3 +19,5 @@ payload.lsrk
 execution.lsrk
 host.lsrk
 storage.lsrk
+projection.lsrk
+queue.lsrk

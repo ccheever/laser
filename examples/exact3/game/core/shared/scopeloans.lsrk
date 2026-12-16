@@ -1,0 +1,135 @@
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool
+from "proof.lsrk" import GcProofSnapshot, gc_proof_empty, gc_proof_snapshot, gc_proof_retire
+
+// Counts and offsets are in records, never in words. Each input
+// can stop independently on a complete row, dependency or turn.
+pub record GcProofCounts:
+	rows: u64
+	reads: u64
+	breaks: u64
+	turns: u64
+
+pub record GcProofStream:
+	serial: u64
+	revision: u64
+	total: GcProofCounts
+	done: GcProofCounts
+	pages: u64
+	claims: u64
+	state: u32
+
+pub record GcProofPage:
+	serial: u64
+	number: u64
+	first: GcProofCounts
+	turns: u32
+	snapshot: GcProofSnapshot
+
+pub fn gc_stream_zero() -> GcProofCounts:
+	return GcProofCounts(rows: 0, reads: 0, breaks: 0, turns: 0)
+
+pub fn gc_stream_begin(edit issued: u64, revision: u64, total: GcProofCounts) -> GcProofStream:
+	var s=GcProofStream(serial: 0, revision:, total:, done: gc_stream_zero(), pages: 0, claims: 0, state: 0)
+	if issued==18446744073709551615: return s
+	issued+=1
+	s.serial=issued
+	s.claims=1
+	s.state=1
+	return s
+
+pub fn gc_stream_empty() -> GcProofPage:
+	return GcProofPage(serial: 0, number: 0, first: gc_stream_zero(), turns: 0, snapshot: gc_proof_empty())
+
+fn gc_stream_room(first, limit: u64, n: u32) -> bool:
+	return first<=limit and as_u64(n)<=limit-first
+
+// Supply four new, distinct output arenas for each page. Retain
+// the pool and these four loans together until release or abort.
+// A refused page never consumes an ordinal or publishes a prefix.
+pub fn gc_stream_append(edit s: GcProofStream, revision: u64, edit page: GcProofPage, edit pool: GcLookPool, edit cells: Arena[GcLookBuffer], live, scopes, pending, groups: Slice[u64], edit rows, edit bank, edit breaks, edit turns: Arena[u64]) -> bool:
+	requires cells.len<=pool.limit
+	if s.state!=1 or s.revision!=revision or s.pages==18446744073709551615: return false
+	if page.serial!=0 or page.snapshot.active: return false
+	if live.len%10!=0 or scopes.len%4!=0 or groups.len%2!=0: return false
+	if live.len==0 and scopes.len==0 and pending.len==0 and groups.len==0: return false
+	let a=s.done
+	let b=s.total
+	if not gc_stream_room(first: a.rows, limit: b.rows, n: live.len/10): return false
+	if not gc_stream_room(first: a.reads, limit: b.reads, n: scopes.len/4): return false
+	if not gc_stream_room(first: a.breaks, limit: b.breaks, n: pending.len): return false
+	if not gc_stream_room(first: a.turns, limit: b.turns, n: groups.len/2): return false
+	for i in 0..<groups.len:
+		if i<turns.len: turns[i]=groups[i]
+		else if not turns.push(groups[i]): return false
+	var snapshot=gc_proof_empty()
+	if not gc_proof_snapshot(edit root: snapshot, edit pool:, edit cells:, live:, scopes:, pending:, edit rows:, edit bank:, edit breaks:): return false
+	page=GcProofPage(serial: s.serial, number: s.pages, first: a, turns: groups.len/2, snapshot:)
+	s.done=GcProofCounts(rows: a.rows+as_u64(live.len/10), reads: a.reads+as_u64(scopes.len/4), breaks: a.breaks+as_u64(pending.len), turns: a.turns+as_u64(groups.len/2))
+	s.pages+=1
+	return true
+
+pub fn gc_stream_seal(edit s: GcProofStream, revision: u64) -> bool:
+	if s.state!=1 or revision!=s.revision: return false
+	let a=s.done
+	let b=s.total
+	if a.rows!=b.rows or a.reads!=b.reads or a.breaks!=b.breaks or a.turns!=b.turns: return false
+	s.state=2
+	return true
+
+pub fn gc_stream_hold(edit s: GcProofStream, serial: u64) -> bool:
+	if s.state!=2 or serial!=s.serial or s.claims==18446744073709551615: return false
+	s.claims+=1
+	return true
+
+// Word access is bounded to the page's initialized prefix. The
+// page is readable only after the whole capture has been sealed.
+pub fn gc_stream_read(s: GcProofStream, page: GcProofPage, kind: u32, at: u64, edit data: Arena[u64], edit dst: Slice[u64]) -> u32:
+	if s.state!=2 or s.serial!=page.serial or page.number>=s.pages or not page.snapshot.active: return 0
+	var first=page.first.rows
+	var n=page.snapshot.row_words/10
+	var width: u32=10
+	if kind==1:
+		first=page.first.reads
+		n=page.snapshot.entries
+		width=4
+	else if kind==2:
+		first=page.first.breaks
+		n=page.snapshot.breaks
+		width=1
+	else if kind==3:
+		first=page.first.turns
+		n=page.turns
+		width=2
+	else if kind!=0: return 0
+	if at<first or at-first>=as_u64(n) or n>data.len/width: return 0
+	let offset=as_u32(at-first)
+	var count=n-offset
+	if count>dst.len/width: count=dst.len/width
+	for i in 0..<count*width:
+		dst[i]=data.at(offset*width+i)
+	return count
+
+// 0 stale, 1 still shared, 2 return pages in reverse order,
+// 3 empty and finished. Dropping an open stream aborts it.
+pub fn gc_stream_drop(edit s: GcProofStream, serial: u64) -> u32:
+	if s.serial!=serial or s.claims==0: return 0
+	s.claims-=1
+	if s.claims!=0: return 1
+	s.state=3
+	if s.pages!=0: return 2
+	s.state=0
+	s.serial=0
+	return 3
+
+pub fn gc_stream_retire(edit s: GcProofStream, edit page: GcProofPage, edit pool: GcLookPool, edit cells: Arena[GcLookBuffer], edit rows: Arena[u64]) -> bool:
+	requires cells.len<=pool.limit
+	if s.state!=3 or s.pages==0 or s.serial!=page.serial or page.number!=s.pages-1: return false
+	var snapshot=page.snapshot
+	if snapshot.row_words>rows.len: return false
+	if not gc_proof_retire(edit root: snapshot, edit pool:, edit cells:, edit rows:): return false
+	s.pages-=1
+	page=gc_stream_empty()
+	if s.pages==0:
+		s.state=0
+		s.serial=0
+	return true

@@ -3,6 +3,18 @@ mod k {
 }
 
 fn main() {
+    let arm = cfg!(target_arch = "aarch64");
+    for a in [0.0f32, -0.0] {
+        for b in [0.0f32, -0.0] {
+            let (x, y) = (std::hint::black_box(a), std::hint::black_box(b));
+            for (minimum, want) in [(true, x.min(y)), (false, x.max(y))] {
+                assert_eq!(
+                    k::ah_measure_zero(x.to_bits(), y.to_bits(), minimum, arm).unwrap(),
+                    want.to_bits()
+                );
+            }
+        }
+    }
     let (mut seed, mut checked, mut mismatches) = (0xb4e2f061u32, 0, 0);
     let mut ulps = 0;
     while checked < 1_000_000 {

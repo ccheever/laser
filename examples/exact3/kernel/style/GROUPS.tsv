@@ -14,4 +14,4 @@ properties_text	kernel/style/src/props.rs,kernel/style/src/control.rs,kernel/sty
 lengths	kernel/style/src/style/metrics.rs,kernel/style/src/style/theme.rs,kernel/style/src/style/theme/typeface.rs,kernel/style/src/style/scale.rs,kernel/style/src/style/relative.rs,kernel/style/src/style/relative/wire.rs	environment,calc,roles,effects,properties_text	yes	open
 wire	kernel/style/src/wire/mod.rs,kernel/style/src/wire/animation.rs,kernel/style/src/wire/codec.rs,kernel/style/src/row_json.rs	storage,calc,timelines,grid,svg,gradients,effects,lengths	yes	open
 rows	kernel/style/src/style.rs,kernel/style/src/style/css.rs,kernel/style/src/style/finite.rs,kernel/style/src/style/finite_tests.rs,kernel/style/src/style/sides.rs	storage,environment,calc,shapes,timelines,colors,roles,grid,svg,gradients,effects,properties_text,lengths,wire	yes	open
-tree	kernel/style/src/style_tree.rs	storage,properties_text,rows	yes	lead
+tree	kernel/style/src/style_tree.rs	storage,properties_text,rows	yes	open

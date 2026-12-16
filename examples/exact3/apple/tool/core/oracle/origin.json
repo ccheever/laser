@@ -1,0 +1,10 @@
+{
+  "pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "sha256": {
+    "apple/tool/src/build/core_product.rs": "8b330918bc08f1f72bd838c3476063a1e27d67509a6d883ed0b8a22f04998d39",
+    "apple/tool/src/build/core_product_tests.rs": "1e20cb06c82428c0f7eacd4f56dbf34dc5e9ea31600ea79afe064128997e304e",
+    "apple/tool/src/build/tier2_plan_check.rs": "f0cb5572f40a149b628234b7a9ade7ffa8e3f1e5f508073a1be8f263d90d6b52",
+    "apple/tool/tests/compile_products.rs": "80cd107aec52c21575b9f1f4e34b5959f97a13761db525aecc9159255865d4b1",
+    "apple/tool/tests/counted_loader.rs": "1f4cba26fecb060861004fb675053400b6f4e3b42a08c1ed65a62359dca281d1"
+  }
+}

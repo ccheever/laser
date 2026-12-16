@@ -1,0 +1,15 @@
+from "shared.lsrk" import CliSourceGraph
+
+// A sealed root is an ID into a source loan. There is no operation on
+// the record itself that can load a unit or observe its consulted paths.
+pub fn cli_probe_unit(graph: CliSourceGraph,units: Slice[u32]) -> u32:
+  if graph.sources>=units.len: return 4294967295
+  return units[graph.sources]
+
+pub fn test_cli_probe_graph() -> bool:
+  var units: FixedArray[u32,1]=fixed_new()
+  units[0]=7
+  var graph=CliSourceGraph(sources: 1,packages: 0,consulted: 0,errors: 0,owners: 0)
+  if cli_probe_unit(graph,units.as_slice())!=4294967295: return false
+  graph.sources=0
+  return cli_probe_unit(graph,units.as_slice())==7

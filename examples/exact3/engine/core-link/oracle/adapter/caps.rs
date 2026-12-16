@@ -1,3 +1,11 @@
+// A single ABI loan can have u32::MAX elements. Do not request
+// 2^32 when doubling a buffer that has just reached 2^31.
+pub(crate) fn larger(n: usize) -> usize {
+    let next = n.saturating_mul(2).min(u32::MAX as usize);
+    assert!(next > n, "a single K loan exceeds u32::MAX");
+    next
+}
+
 pub(crate) fn queries(p: &Plan) -> u32 {
     scan(p, ffi::cl_queries)
 }
@@ -14,7 +22,7 @@ fn scan(
     loop {
         match op(&q.p, &q.text, &p.code, &mut work, &mut output).unwrap() {
             u32::MAX => panic!("bad plan projection"),
-            n if n == u32::MAX - 1 => output.resize(output.len().checked_mul(2).unwrap(), 0),
+            n if n == u32::MAX - 1 => output.resize(crate::bridge::larger(output.len()), 0),
             n => return n,
         }
     }
@@ -121,7 +129,7 @@ pub(crate) fn bodies(p: &Plan, session: bool, development: bool) -> Result<Strin
                 let s = String::from_utf8(dst).unwrap();
                 return if result >> 32 == 0 { Ok(s) } else { Err(s) };
             }
-            2 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
+            2 => dst.resize(crate::bridge::larger(dst.len()), 0),
             _ => panic!("invalid body projection"),
         }
     }

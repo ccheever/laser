@@ -47,6 +47,33 @@ fn main() {
         assert_eq!(callback_scheme(raw), callback_scheme("https://example.org"));
     }
     cfg.validate().unwrap();
+    // The raw fragment is in the next suffix window. Both typed URLs
+    // must be refused before a socket can be requested.
+    for (root, local, message) in [
+        (
+            "http://localhost",
+            true,
+            "Use a loopback HTTP token URL for the fixture.",
+        ),
+        ("https://example.test", false, "Use an HTTPS token URL."),
+    ] {
+        let url = url::Url::parse(&format!("{root}/{}#fragment", "x".repeat(65535))).unwrap();
+        let result = if local {
+            LoopbackHttpTransport.exchange(&url, "")
+        } else {
+            HttpsTokenTransport.exchange(&url, "")
+        };
+        assert_eq!(result.err(), Some(AuthError::InvalidConfig(message)));
+    }
+    let mut large = cfg.clone();
+    large.callback_uri = format!("App:/x?source={}", "a".repeat(1 << 20));
+    large.validate().unwrap();
+    assert_eq!(callback_scheme(&large.callback_uri).unwrap(), "app");
+    large.callback_uri.push_str("&%73ource=duplicate");
+    assert_eq!(
+        large.validate().unwrap_err(),
+        callback_scheme("https://x").unwrap_err()
+    );
     let mut split = cfg.clone();
     split.client_id = format!("{}é", " ".repeat(65535));
     split.scopes = vec![format!("{}日", "a".repeat(65535))];
@@ -122,6 +149,7 @@ fn main() {
         );
     }
     let old = live.refresh().unwrap();
+    assert_eq!((old.revision(), old.turn()), (1, 0));
     let p = live.begin_sign_in().unwrap();
     assert_eq!(old, live.refresh().unwrap());
     assert!(live.cancel_sign_in(p.nonce_generation));

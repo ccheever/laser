@@ -7,7 +7,7 @@
         let mut spins=0;
         loop {
             let previous=p.step;
-            let op=crate::k::ns_receive(&mut p,taken,sent,ring.slots.len() as u32,waits,value.is_some(),spins).unwrap();
+            let op=crate::k::ns_receive(&mut p,taken,sent,ring.slots.len() as u64,waits,value.is_some(),spins).unwrap();
             match op {
                 1=>{
                     if previous==2{std::hint::spin_loop();}

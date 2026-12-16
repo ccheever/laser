@@ -2,12 +2,14 @@
 import re
 import check as q
 import stock
+import dirty
 
 
 def control_binding():
     names = (q.oracle/"native.txt").read_text().split()
     assert len(names)==len(set(names))
     code = (q.scratch/"abi/flow.rs").read_text()
+    code=dirty.inject(code)
     types={}
     special = {
         "te_flow_plain_page": "-1", "te_flow_raw_plan": "u64::MAX",
@@ -81,6 +83,7 @@ def controls(deps):
         eprintln!("comparison refused: {err}");
         std::process::exit(86);
     }));
+    assert_eq!(stock::collapse_normal("a  b"),flow::collapse_normal("a  b"),"dirty output");
     let arena=exact_layout::FragmentArena::default();
     let mut pending=items::Items::with_releases(arena.clone());
     pending.push_text(&"\\t".repeat(2049),0,0);
@@ -145,5 +148,10 @@ def controls(deps):
             else:
                 print(name,index,attempt.returncode,attempt.stdout[-250:],flush=True)
     assert len(refused)==2*len(names), refused
+    for i in [10001,10002]:
+        attempt=q.run("./controls","0",i,probe=True)
+        assert (attempt.returncode==86 and f"injected {i}\n" in attempt.stdout
+                and "dirty output" in attempt.stdout),attempt.stdout[-600:]
+    fallback=dirty.bypass(q,opts)
     restored=stock.build(names,types,opts)
-    return dict(entries=names,stock_refused=restored,skip=[i for i in refused if i>0],replace=[-i for i in refused if i<0])
+    return dict(dirty_output=["byte","length"],bypass_refused=fallback,entries=names,stock_refused=restored,skip=[i for i in refused if i>0],replace=[-i for i in refused if i<0])

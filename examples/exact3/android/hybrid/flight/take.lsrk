@@ -1,5 +1,6 @@
 fn ah_fl_publish(edit s: Slice[u64],x: Slice[u64],local,whole: bool) -> u64:
-	s[7]+=1
+	if s[7]==0xffffffffffffffff and s[12]!=44: return 44
+	s[7]=s[7]+%1
 	s[0]=1
 	s[1]=s[7]
 	var at: u32=0

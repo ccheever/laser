@@ -3,6 +3,7 @@
 pub fn gs_band_commit(total, before, after, limit: u64, edit answer: Slice[u64]) -> u32:
 	if before>total: return 1
 	let other=total-before
+	if other>limit: return 2
 	if after>limit-other: return 2
 	if answer.len==0: return 3
 	answer[0]=other+after

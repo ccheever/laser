@@ -1,0 +1,36 @@
+pub fn test_cli_loc_definitions() -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u32,40]=fixed_new()
+	for i in 0..<40: fields[i]=i+1
+	fields[6]=4
+	fields[14]=6
+	fields[22]=3
+	fields[30]=4
+	fields[38]=3
+	var t: FixedArray[u32,12]=fixed_new()
+	var a: FixedArray[u32,4]=fixed_new()
+	var d: FixedArray[u32,12]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	var small: FixedArray[u32,3]=fixed_new()
+	var tiny: FixedArray[u32,11]=fixed_new()
+	if cli_loc_definitions(source: 55,base: 100,fields: fields.as_slice(),edit tokens: t.as_mut_slice(),edit aliases: a.as_mut_slice(),edit dials: d.as_mut_slice(),edit decls: b.as_mut_slice())!=8589934594: return false
+	if t[0]!=55 or t[1]!=101 or t[2]!=2 or t[3]!=103 or t[4]!=4 or t[5]!=8 or a[0]!=5 or a[1]!=6: return false
+	if t[6]!=55 or t[7]!=125 or t[8]!=26 or t[9]!=127 or t[10]!=28 or t[11]!=32 or a[2]!=29 or a[3]!=30: return false
+	if d[0]!=55 or d[1]!=117 or d[2]!=18 or d[3]!=119 or d[4]!=20 or d[5]!=24 or b[0]!=21 or b[1]!=22: return false
+	if d[6]!=55 or d[7]!=133 or d[8]!=34 or d[9]!=135 or d[10]!=36 or d[11]!=40 or b[2]!=37 or b[3]!=38: return false
+	if cli_loc_definitions(source: 55,base: 100,fields: fields.as_slice().take(40),edit tokens: tiny.as_mut_slice(),edit aliases: a.as_mut_slice(),edit dials: d.as_mut_slice(),edit decls: b.as_mut_slice())!=-1: return false
+	if cli_loc_definitions(source: 55,base: 100,fields: fields.as_slice().take(40),edit tokens: t.as_mut_slice(),edit aliases: small.as_mut_slice(),edit dials: d.as_mut_slice(),edit decls: b.as_mut_slice())!=-1: return false
+	if cli_loc_definitions(source: 55,base: 100,fields: fields.as_slice().take(40),edit tokens: t.as_mut_slice(),edit aliases: a.as_mut_slice(),edit dials: tiny.as_mut_slice(),edit decls: b.as_mut_slice())!=-1: return false
+	if cli_loc_definitions(source: 55,base: 100,fields: fields.as_slice().take(40),edit tokens: t.as_mut_slice(),edit aliases: a.as_mut_slice(),edit dials: d.as_mut_slice(),edit decls: small.as_mut_slice())!=-1: return false
+	if cli_loc_definitions(source: 55,base: 100,fields: fields.as_slice().take(39),edit tokens: t.as_mut_slice(),edit aliases: a.as_mut_slice(),edit dials: d.as_mut_slice(),edit decls: b.as_mut_slice())!=-2: return false
+	if cli_loc_definitions(source: 55,base: 100,fields: fields.as_slice().take(0),edit tokens: t.as_mut_slice(),edit aliases: a.as_mut_slice(),edit dials: d.as_mut_slice(),edit decls: b.as_mut_slice())!=0: return false
+	if cli_loc_definitions(source: 55,base: 100,fields: fields.as_slice().take(8),edit tokens: t.as_mut_slice(),edit aliases: a.as_mut_slice(),edit dials: d.as_mut_slice(),edit decls: b.as_mut_slice())!=1: return false
+	if cli_loc_definitions(source: 55,base: 100,fields: fields.as_slice().take(24),edit tokens: t.as_mut_slice(),edit aliases: a.as_mut_slice(),edit dials: d.as_mut_slice(),edit decls: b.as_mut_slice())!=4294967297: return false
+	if cli_loc_definitions(source: 55,base: 4294967292,fields: fields.as_slice().take(8),edit tokens: t.as_mut_slice(),edit aliases: a.as_mut_slice(),edit dials: d.as_mut_slice(),edit decls: b.as_mut_slice())!=1: return false
+	if cli_loc_definitions(source: 55,base: 4294967293,fields: fields.as_slice().take(8),edit tokens: t.as_mut_slice(),edit aliases: a.as_mut_slice(),edit dials: d.as_mut_slice(),edit decls: b.as_mut_slice())!=-2: return false
+	fields[0]=4
+	fields[2]=3
+	if cli_loc_definitions(source: 55,base: 4294967292,fields: fields.as_slice().take(8),edit tokens: t.as_mut_slice(),edit aliases: a.as_mut_slice(),edit dials: d.as_mut_slice(),edit decls: b.as_mut_slice())!=-2: return false
+	fields[0]=3
+	if cli_loc_definitions(source: 55,base: 4294967292,fields: fields.as_slice().take(8),edit tokens: t.as_mut_slice(),edit aliases: a.as_mut_slice(),edit dials: d.as_mut_slice(),edit decls: b.as_mut_slice())!=1: return false
+	return t[1]==4294967295 and t[3]==4294967295

@@ -22,37 +22,37 @@ pub fn vm_equal_leaf(a,b: u32, x,y: u64) -> u32:
 // [caller,base) and output [first,next frame's first). Only the suffix
 // starting at the innermost base is accessible to its instructions.
 record VmCallback:
-	pc: u32
+	pc: u64
 	filter: u32
-	start: u32
-	end: u32
-	list: u32
-	len: u32
-	next: u32
+	start: u64
+	end: u64
+	list: u64
+	len: u64
+	next: u64
 	first: u32
-	extent: u32
-	locals: u32
+	extent: u64
+	locals: u64
 	caller: u32
 
 record VmPair:
 	child: u32
-	left: u32
-	right: u32
-	next: u32
-	len: u32
+	left: u64
+	right: u64
+	next: u64
+	len: u64
 
 record VmState:
-	pos: u32
+	pos: u64
 	mode: u32
 	phase: u32
 	base: u32
-	pc: u32
+	pc: u64
 	op: u32
 	a: u64
 	b: u64
 	c: u64
-	left: u32
-	right: u32
+	left: u64
+	right: u64
 	kind: u32
 	x: u64
 	mark: u32
@@ -127,9 +127,9 @@ const VM_MALFORMED: u64=10
 const VM_NO_RESULT: u64=11
 const VM_TOO_LONG: u64=12
 
-fn vm_trap(edit io: Slice[u64], code: u64, pc: u32, detail: u64) -> u32:
+fn vm_trap(edit io: Slice[u64], code: u64, pc: u64, detail: u64) -> u32:
 	io[0]=code
-	io[1]=as_u64(pc)
+	io[1]=pc
 	io[2]=detail
 	return VM_TRAP
 
@@ -141,20 +141,21 @@ fn vm_ask(edit s: VmState, edit io: Slice[u64], phase, tag: u32, a,b,c: u64) -> 
 	io[0]=a
 	io[1]=b
 	io[2]=c
-	io[3]=as_u64(s.pc)
+	io[3]=s.pc
 	io[4]=as_u64(s.op)
+	io[5]=0
 	return tag
 
-fn vm_push(edit stack: Arena[u32], value: u32) -> u32:
+fn vm_push(edit stack: Arena[u64], value: u64) -> u32:
 	if not stack.push(value): return VM_REFUSED
 	return VM_DONE
 
-fn vm_pop(edit stack: Arena[u32]) -> u32:
+fn vm_pop(edit stack: Arena[u64]) -> u64:
 	let value=stack.at(stack.len-1)
 	stack.pop()
 	return value
 
-fn vm_trim(edit stack: Arena[u32], mark: u32) -> unit:
+fn vm_trim(edit stack: Arena[u64], mark: u32) -> unit:
 	facets fuel
 	while stack.len>mark:
 		stack.pop()
@@ -187,7 +188,11 @@ const VM_EQ_CHILD_A: u32=23
 const VM_EQ_CHILD_B: u32=24
 
 fn vm_eq_start(edit s: VmState, edit io: Slice[u64]) -> u32:
-	return vm_ask(edit s:, edit io:, phase: VM_EQ_A, tag: VM_KIND, a: as_u64(s.left), b: 0, c: 0)
+	// Both children have been saved. This is a collection point.
+	let left=s.left
+	let tag=vm_ask(edit s:, edit io:, phase: VM_EQ_A, tag: VM_KIND, a: left, b: 0, c: 0)
+	io[5]=1
+	return tag
 
 // Keep only the path to the next pair. Even for long lists each sibling
 // comparison begins only after the previous pair compared equal.
@@ -200,7 +205,7 @@ fn vm_eq_finish(edit s: VmState, edit pairs: Arena[VmPair], edit io: Slice[u64],
 			let index=p.next
 			p.next+=1
 			pairs[i]=p
-			return vm_ask(edit s:, edit io:, phase: VM_EQ_CHILD_A, tag: p.child, a: as_u64(p.left), b: as_u64(index), c: 0)
+			return vm_ask(edit s:, edit io:, phase: VM_EQ_CHILD_A, tag: p.child, a: p.left, b: index, c: 0)
 		pairs.pop()
 	if s.mode==8:
 		io[0]=as_u64(result)
@@ -214,23 +219,24 @@ fn vm_eq_finish(edit s: VmState, edit pairs: Arena[VmPair], edit io: Slice[u64],
 fn vm_equal_items(edit s: VmState, edit pairs: Arena[VmPair], edit io: Slice[u64], child: u32, y: u64) -> u32:
 	facets fuel
 	if s.x!=y: return vm_eq_finish(edit s:, edit pairs:, edit io:, result: 0)
-	if not pairs.push(VmPair(child:, left: s.left, right: s.right, next: 0, len: as_u32(y))): return VM_REFUSED
+	if not pairs.push(VmPair(child:, left: s.left, right: s.right, next: 0, len: y)): return VM_REFUSED
 	return vm_eq_finish(edit s:, edit pairs:, edit io:, result: 1)
 
 fn vm_equal(edit s: VmState, edit pairs: Arena[VmPair], edit io: Slice[u64]) -> u32:
 	facets fuel
 	let v=as_u32(io[1])
 	if s.phase==VM_EQ_CHILD_A:
-		s.left=v
+		s.left=io[1]
 		let p=pairs.at(pairs.len-1)
-		return vm_ask(edit s:, edit io:, phase: VM_EQ_CHILD_B, tag: p.child, a: as_u64(p.right), b: as_u64(p.next-1), c: 0)
+		return vm_ask(edit s:, edit io:, phase: VM_EQ_CHILD_B, tag: p.child, a: p.right, b: p.next-1, c: 0)
 	if s.phase==VM_EQ_CHILD_B:
-		s.right=v
+		s.right=io[1]
 		return vm_eq_start(edit s:, edit io:)
 	if s.phase==VM_EQ_A:
 		s.kind=v
 		s.x=io[2]
-		return vm_ask(edit s:, edit io:, phase: VM_EQ_B, tag: VM_KIND, a: as_u64(s.right), b: 0, c: 0)
+		let right=s.right
+		return vm_ask(edit s:, edit io:, phase: VM_EQ_B, tag: VM_KIND, a: right, b: 0, c: 0)
 	if s.phase==VM_EQ_SCALAR:
 		return vm_eq_finish(edit s:, edit pairs:, edit io:, result: v)
 	let y=io[2]
@@ -238,7 +244,10 @@ fn vm_equal(edit s: VmState, edit pairs: Arena[VmPair], edit io: Slice[u64]) -> 
 	let answer=vm_equal_leaf(a: s.kind, b: v, x: s.x, y:)
 	if answer!=VM_COMPARE: return vm_eq_finish(edit s:, edit pairs:, edit io:, result: answer)
 	if v==VM_NUMBER: return vm_ask(edit s:, edit io:, phase: VM_EQ_SCALAR, tag: VM_NUM_EQ, a: x, b: y, c: 0)
-	if v==VM_STR: return vm_ask(edit s:, edit io:, phase: VM_EQ_SCALAR, tag: VM_STR_EQ, a: as_u64(s.left), b: as_u64(s.right), c: 0)
+	if v==VM_STR:
+		let left=s.left
+		let right=s.right
+		return vm_ask(edit s:, edit io:, phase: VM_EQ_SCALAR, tag: VM_STR_EQ, a: left, b: right, c: 0)
 	return vm_equal_items(edit s:, edit pairs:, edit io:, child: VM_CHILD, y:)
 
 const VM_MAP_LEN: u32=30
@@ -259,14 +268,14 @@ fn vm_jump(edit s: VmState, frames: Arena[VmCallback], edit io: Slice[u64], limi
 	var bad=s.a>limit
 	if frames.len!=0:
 		let f=frames.at(frames.len-1)
-		if s.a>as_u64(f.end): bad=true
+		if s.a>f.end: bad=true
 	if bad: return vm_trap(edit io:, code: VM_JUMP, pc: s.pc, detail: as_u64(as_u32(s.a)))
-	s.pos=as_u32(s.a)
+	s.pos=s.a
 	return VM_DONE
 
 fn vm_unary(edit s: VmState, edit io: Slice[u64], kind: u32, data: u64) -> u32:
 	let op=s.op
-	let id=as_u64(s.left)
+	let id=s.left
 	if op==VM_OP_FIELD and kind==VM_RECORD:
 		let field=s.a&as_u64(65535)
 		if field>=data: return vm_trap(edit io:, code: VM_FIELD, pc: s.pc, detail: field)
@@ -287,8 +296,8 @@ fn vm_unary(edit s: VmState, edit io: Slice[u64], kind: u32, data: u64) -> u32:
 fn vm_binary(edit s: VmState, edit io: Slice[u64], kind: u32, data: u64) -> u32:
 	let op=s.op
 	if kind!=s.kind: return vm_type(edit io:, s:)
-	let left=as_u64(s.left)
-	let right=as_u64(s.right)
+	let left=s.left
+	let right=s.right
 	if op==VM_OP_CONCAT:
 		if kind!=VM_STR: return vm_type(edit io:, s:)
 		return vm_ask(edit s:, edit io:, phase: VM_CHECK_CONCAT, tag: VM_CONCAT, a: left, b: right, c: 0)
@@ -303,7 +312,7 @@ fn vm_binary(edit s: VmState, edit io: Slice[u64], kind: u32, data: u64) -> u32:
 
 // Split arguments stay readable until the reply. Only Call retains them
 // after a host trap. Its host sees the whole current stack and the offset.
-fn vm_arguments(edit s: VmState, stack: Arena[u32], edit io: Slice[u64], count: u64) -> u32:
+fn vm_arguments(edit s: VmState, stack: Arena[u64], edit io: Slice[u64], count: u64) -> u32:
 	let op=s.op
 	let depth=stack.len-s.base
 	if count>as_u64(depth):
@@ -321,10 +330,12 @@ fn vm_arguments(edit s: VmState, stack: Arena[u32], edit io: Slice[u64], count: 
 	if op==VM_OP_NATIVE_PROPS: tag=VM_PROPS
 	return vm_ask(edit s:, edit io:, phase: VM_SPLIT, tag:, a:, b: 0, c: count)
 
-fn vm_exec(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], frames: Arena[VmCallback], edit io: Slice[u64], ins: PlanInstruction) -> u32:
+fn vm_exec(edit s: VmState, edit stack: Arena[u64], edit locals: Arena[u64], frames: Arena[VmCallback], edit io: Slice[u64], ins: PlanInstruction) -> u32:
 	let op=as_u32(ins.op)
 	let a=ins.arg0
-	let pc=ins.pc
+	// The plan record carries the low word. A generic Host may supply
+	// a wider PC than the plan wire format can encode.
+	let pc=(io[2]&0xffffffff00000000)|as_u64(ins.pc)
 	s.pc=pc
 	s.op=op
 	s.a=a
@@ -348,7 +359,7 @@ fn vm_exec(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], fra
 	if op==VM_OP_COMMAND: return vm_arguments(edit s:, stack:, edit io:, count: ins.arg1)
 	if op==VM_OP_JUMP: return vm_ask(edit s:, edit io:, phase: VM_JUMP_LEN, tag: VM_CODE_LEN, a: 0, b: 0, c: 0)
 	if op==VM_OP_MAP or op==VM_OP_FILTER:
-		if a<as_u64(s.pos): return vm_trap(edit io:, code: VM_JUMP, pc:, detail: as_u64(as_u32(a)))
+		if a<s.pos: return vm_trap(edit io:, code: VM_JUMP, pc:, detail: as_u64(as_u32(a)))
 		return vm_ask(edit s:, edit io:, phase: VM_MAP_LEN, tag: VM_CODE_LEN, a: 0, b: 0, c: 0)
 	if op==VM_OP_STORE_SLOT:
 		s.slot=a
@@ -368,14 +379,14 @@ fn vm_exec(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], fra
 	if op==VM_OP_DROP_LOCAL:
 		if frames.len!=0:
 			let f=frames.at(frames.len-1)
-			if as_u64(locals.len)<=as_u64(f.locals)+2: return vm_trap(edit io:, code: VM_MALFORMED, pc:, detail: 0)
+			if as_u64(locals.len)<=f.locals+%2: return vm_trap(edit io:, code: VM_MALFORMED, pc:, detail: 0)
 		if locals.len==0: return vm_trap(edit io:, code: VM_UNDERFLOW, pc:, detail: 0)
 		locals.pop()
 		return VM_DONE
 	if op==VM_OP_RETURN:
 		if frames.len!=0: return vm_trap(edit io:, code: VM_MALFORMED, pc:, detail: 0)
 		if stack.len==0: return vm_ask(edit s:, edit io:, phase: VM_UNIT_RETURN, tag: VM_NEW_UNIT, a: 0, b: 0, c: 0)
-		io[0]=as_u64(vm_pop(edit stack:))
+		io[0]=vm_pop(edit stack:)
 		return VM_RETURNED
 
 	// JumpIfNone peeks. Every other remaining instruction consumes its
@@ -385,20 +396,21 @@ fn vm_exec(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], fra
 	if op!=VM_OP_JUMP_IF_NONE: stack.pop()
 	if op==VM_OP_POP: return VM_DONE
 	if op==VM_OP_BIND_LOCAL: return vm_push(edit stack: locals, value: top)
-	if op==VM_OP_SOME: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_NEW_SOME, a: as_u64(top), b: 0, c: 0)
+	if op==VM_OP_SOME: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_NEW_SOME, a: top, b: 0, c: 0)
 	if op==VM_OP_FIELD or op==VM_OP_NEG or op==VM_OP_NOT or op==VM_OP_UNWRAP or op==VM_OP_JUMP_IF_FALSE or op==VM_OP_JUMP_IF_NONE:
 		s.left=top
-		return vm_ask(edit s:, edit io:, phase: VM_UNARY, tag: VM_KIND, a: as_u64(top), b: 0, c: 0)
+		return vm_ask(edit s:, edit io:, phase: VM_UNARY, tag: VM_KIND, a: top, b: 0, c: 0)
 	if stack.len==s.base: return vm_trap(edit io:, code: VM_UNDERFLOW, pc:, detail: 0)
 	s.right=top
 	s.left=vm_pop(edit stack:)
 	if op==VM_OP_EQ or op==VM_OP_NE: return vm_eq_start(edit s:, edit io:)
-	return vm_ask(edit s:, edit io:, phase: VM_LEFT, tag: VM_KIND, a: as_u64(s.left), b: 0, c: 0)
+	let left=s.left
+	return vm_ask(edit s:, edit io:, phase: VM_LEFT, tag: VM_KIND, a: left, b: 0, c: 0)
 
 // The original mem::take happens before begin, but the first callback is
 // published only after its item has been bound. Losing that first charge
 // also loses the caller stack. A failed later begin retains the frame.
-fn vm_abort_begin(edit s: VmState, edit stack: Arena[u32], edit frames: Arena[VmCallback]) -> unit:
+fn vm_abort_begin(edit s: VmState, edit stack: Arena[u64], edit frames: Arena[VmCallback]) -> unit:
 	facets fuel
 	let f=frames.at(frames.len-1)
 	if f.next==0:
@@ -407,41 +419,42 @@ fn vm_abort_begin(edit s: VmState, edit stack: Arena[u32], edit frames: Arena[Vm
 		frames.pop()
 	return
 
-fn vm_advance(edit s: VmState, edit locals: Arena[u32], edit frames: Arena[VmCallback], edit kept: Arena[u32], edit stack: Arena[u32], edit io: Slice[u64]) -> u32:
+fn vm_advance(edit s: VmState, edit locals: Arena[u64], edit frames: Arena[VmCallback], edit kept: Arena[u64], edit stack: Arena[u64], edit io: Slice[u64]) -> u32:
 	facets fuel
 	let i=frames.len-1
 	var f=frames.at(i)
-	vm_trim(edit stack: locals, mark: f.locals)
-	f.next+=1
+	vm_trim(edit stack: locals, mark: as_u32(f.locals))
+	f.next=f.next+%1
 	if f.next<f.len:
 		frames[i]=f
 		return vm_ask(edit s:, edit io:, phase: VM_CHARGED, tag: VM_STEPS, a: 1, b: 0, c: 0)
 	frames.pop()
 	s.base=f.caller
 	let n=kept.len-f.first
-	if f.filter!=0 and n==f.len:
+	if f.filter!=0 and as_u64(n)==f.len:
 		vm_trim(edit stack: kept, mark: f.first)
 		return vm_push(edit stack:, value: f.list)
 	s.mark=f.first
-	return vm_ask(edit s:, edit io:, phase: VM_BUILT, tag: VM_COLLECTED, a: as_u64(f.extent), b: as_u64(f.first), c: as_u64(n))
+	return vm_ask(edit s:, edit io:, phase: VM_BUILT, tag: VM_COLLECTED, a: f.extent, b: as_u64(f.first), c: as_u64(n))
 
-fn vm_step(edit s: VmState, edit stack: Arena[u32], locals: Arena[u32], frames: Arena[VmCallback], edit io: Slice[u64]) -> u32:
+fn vm_step(edit s: VmState, edit stack: Arena[u64], locals: Arena[u64], frames: Arena[VmCallback], edit io: Slice[u64]) -> u32:
 	if frames.len!=0:
 		let f=frames.at(frames.len-1)
 		if s.pos==f.end:
-			if stack.len-s.base!=1 or as_u64(locals.len)!=as_u64(f.locals)+2:
+			if stack.len-s.base!=1 or as_u64(locals.len)!=f.locals+%2:
 				return vm_trap(edit io:, code: VM_MALFORMED, pc: f.end, detail: 0)
 			let value=vm_pop(edit stack:)
 			s.pc=f.pc
 			s.op=VM_OP_MAP
 			if f.filter!=0:
 				s.op=VM_OP_FILTER
-				return vm_ask(edit s:, edit io:, phase: VM_FILTER_RESULT, tag: VM_KIND, a: as_u64(value), b: 0, c: 0)
+				return vm_ask(edit s:, edit io:, phase: VM_FILTER_RESULT, tag: VM_KIND, a: value, b: 0, c: 0)
 			s.left=value
-			return vm_ask(edit s:, edit io:, phase: VM_ACCEPTED, tag: VM_KEPT, a: as_u64(f.extent), b: as_u64(value), c: 0)
-	return vm_ask(edit s:, edit io:, phase: VM_FETCHED, tag: VM_FETCH, a: as_u64(s.pos), b: 0, c: 0)
+			return vm_ask(edit s:, edit io:, phase: VM_ACCEPTED, tag: VM_KEPT, a: f.extent, b: value, c: 0)
+	let pos=s.pos
+	return vm_ask(edit s:, edit io:, phase: VM_FETCHED, tag: VM_FETCH, a: pos, b: 0, c: 0)
 
-fn vm_callback(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], edit frames: Arena[VmCallback], edit kept: Arena[u32], edit io: Slice[u64]) -> u32:
+fn vm_callback(edit s: VmState, edit stack: Arena[u64], edit locals: Arena[u64], edit frames: Arena[VmCallback], edit kept: Arena[u64], edit io: Slice[u64]) -> u32:
 	facets fuel
 	let phase=s.phase
 	let reply=io[1]
@@ -451,7 +464,8 @@ fn vm_callback(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32],
 		if s.a>reply: return vm_trap(edit io:, code: VM_JUMP, pc: s.pc, detail: as_u64(as_u32(s.a)))
 		if stack.len==s.base: return vm_trap(edit io:, code: VM_UNDERFLOW, pc: s.pc, detail: 0)
 		s.left=vm_pop(edit stack:)
-		return vm_ask(edit s:, edit io:, phase: VM_LIST_KIND, tag: VM_KIND, a: as_u64(s.left), b: 0, c: 0)
+		let left=s.left
+		return vm_ask(edit s:, edit io:, phase: VM_LIST_KIND, tag: VM_KIND, a: left, b: 0, c: 0)
 	if phase==VM_LIST_KIND:
 		if v!=VM_LIST: return vm_type(edit io:, s:)
 		if data==0: return vm_ask(edit s:, edit io:, phase: VM_EMPTY_JUMP, tag: VM_CODE_LEN, a: 0, b: 0, c: 0)
@@ -462,38 +476,38 @@ fn vm_callback(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32],
 		if status!=VM_DONE: return status
 		return vm_push(edit stack:, value: s.left)
 	if phase==VM_GOT_EXTENT:
-		let f=VmCallback(pc: s.pc, filter: as_u32(s.op==VM_OP_FILTER), start: s.pos, end: as_u32(s.a), list: s.left, len: as_u32(s.x), next: 0, first: kept.len, extent: v, locals: locals.len, caller: s.base)
+		let f=VmCallback(pc: s.pc, filter: as_u32(s.op==VM_OP_FILTER), start: s.pos, end: s.a, list: s.left, len: s.x, next: 0, first: kept.len, extent: reply, locals: as_u64(locals.len), caller: s.base)
 		if not frames.push(f): return VM_REFUSED
 		s.base=stack.len
 		return vm_ask(edit s:, edit io:, phase: VM_CHARGED, tag: VM_STEPS, a: 1, b: 0, c: 0)
 	if phase==VM_BUILT:
 		vm_trim(edit stack: kept, mark: s.mark)
-		return vm_push(edit stack:, value: v)
+		return vm_push(edit stack:, value: reply)
 	let i=frames.len-1
 	var f=frames.at(i)
-	if phase==VM_CHARGED: return vm_ask(edit s:, edit io:, phase: VM_CHECK_ITEM, tag: VM_KIND, a: as_u64(f.list), b: 0, c: 0)
+	if phase==VM_CHARGED: return vm_ask(edit s:, edit io:, phase: VM_CHECK_ITEM, tag: VM_KIND, a: f.list, b: 0, c: 0)
 	if phase==VM_CHECK_ITEM or phase==VM_FILTER_LIST:
-		if v!=VM_LIST or as_u64(f.next)>=data:
+		if v!=VM_LIST or f.next>=data:
 			if phase==VM_CHECK_ITEM: vm_abort_begin(edit s:, edit stack:, edit frames:)
 			return vm_trap(edit io:, code: VM_MALFORMED, pc: f.pc, detail: 0)
 		var dest=VM_BIND_ITEM
 		if phase==VM_FILTER_LIST: dest=VM_FILTER_ITEM
-		return vm_ask(edit s:, edit io:, phase: dest, tag: VM_CHILD, a: as_u64(f.list), b: as_u64(f.next), c: 0)
+		return vm_ask(edit s:, edit io:, phase: dest, tag: VM_CHILD, a: f.list, b: f.next, c: 0)
 	if phase==VM_BIND_ITEM:
-		if not locals.push(v): return VM_REFUSED
-		return vm_ask(edit s:, edit io:, phase: VM_BIND_INDEX, tag: VM_INDEX, a: as_u64(f.next), b: 0, c: 0)
+		if not locals.push(reply): return VM_REFUSED
+		return vm_ask(edit s:, edit io:, phase: VM_BIND_INDEX, tag: VM_INDEX, a: f.next, b: 0, c: 0)
 	if phase==VM_BIND_INDEX:
-		if not locals.push(v): return VM_REFUSED
+		if not locals.push(reply): return VM_REFUSED
 		s.pos=f.start
 		return VM_DONE
 	if phase==VM_FILTER_RESULT:
 		if v!=VM_BOOL: return vm_type(edit io:, s:)
-		if data!=0: return vm_ask(edit s:, edit io:, phase: VM_FILTER_LIST, tag: VM_KIND, a: as_u64(f.list), b: 0, c: 0)
+		if data!=0: return vm_ask(edit s:, edit io:, phase: VM_FILTER_LIST, tag: VM_KIND, a: f.list, b: 0, c: 0)
 	if phase==VM_FILTER_ITEM:
-		s.left=v
-		return vm_ask(edit s:, edit io:, phase: VM_ACCEPTED, tag: VM_KEPT, a: as_u64(f.extent), b: reply, c: 0)
+		s.left=reply
+		return vm_ask(edit s:, edit io:, phase: VM_ACCEPTED, tag: VM_KEPT, a: f.extent, b: reply, c: 0)
 	if phase==VM_ACCEPTED:
-		f.extent=v
+		f.extent=reply
 		frames[i]=f
 		if not kept.push(s.left): return VM_REFUSED
 	return vm_advance(edit s:, edit locals:, edit frames:, edit kept:, edit stack:, edit io:)
@@ -501,7 +515,7 @@ fn vm_callback(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32],
 fn vm_ins(io: Slice[u64]) -> PlanInstruction:
 	return PlanInstruction(pc: as_u32(io[2]), op: as_u8(io[3]), arg0: io[4], arg1: io[5], arg2: io[6], number: io[7])
 
-fn vm_reply(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], edit frames: Arena[VmCallback], edit kept: Arena[u32], edit pairs: Arena[VmPair], edit io: Slice[u64]) -> u32:
+fn vm_reply(edit s: VmState, edit stack: Arena[u64], edit locals: Arena[u64], edit frames: Arena[VmCallback], edit kept: Arena[u64], edit pairs: Arena[VmPair], edit io: Slice[u64]) -> u32:
 	facets fuel
 	let phase=s.phase
 	if phase==VM_SPLIT or phase==VM_EFFECT: vm_trim(edit stack:, mark: s.mark)
@@ -513,11 +527,11 @@ fn vm_reply(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], ed
 	let data=io[2]
 	if phase==VM_FETCHED:
 		if reply==0: return vm_trap(edit io:, code: VM_NO_RESULT, pc: 0, detail: 0)
-		s.pos=as_u32(io[8])
+		s.pos=io[8]
 		let ins=vm_ins(io)
 		return vm_exec(edit s:, edit stack:, edit locals:, frames:, edit io:, ins:)
 	if phase==VM_CALLED: vm_trim(edit stack:, mark: s.mark)
-	if phase==VM_PUSH or phase==VM_CALLED or phase==VM_SPLIT: return vm_push(edit stack:, value:)
+	if phase==VM_PUSH or phase==VM_CALLED or phase==VM_SPLIT: return vm_push(edit stack:, value: reply)
 	if phase==VM_EFFECT or phase==VM_FINISH: return VM_DONE
 	if phase==VM_BOOL_PUSH: return vm_boolean(edit s:, edit io:, value: reply!=0)
 	if phase==VM_UNIT_RETURN:
@@ -527,11 +541,12 @@ fn vm_reply(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], ed
 	if phase==VM_LEFT:
 		s.kind=value
 		s.x=data
-		return vm_ask(edit s:, edit io:, phase: VM_RIGHT, tag: VM_KIND, a: as_u64(s.right), b: 0, c: 0)
+		let right=s.right
+		return vm_ask(edit s:, edit io:, phase: VM_RIGHT, tag: VM_KIND, a: right, b: 0, c: 0)
 	if phase==VM_RIGHT: return vm_binary(edit s:, edit io:, kind: value, data:)
 	if phase==VM_CHECK_CONCAT:
 		if reply==0: return vm_trap(edit io:, code: VM_TOO_LONG, pc: s.pc, detail: 0)
-		return vm_push(edit stack:, value: as_u32(data))
+		return vm_push(edit stack:, value: data)
 	if phase==VM_JUMP_LEN: return vm_jump(edit s:, frames:, edit io:, limit: reply)
 	if phase==VM_LENGTH: return vm_arguments(edit s:, stack:, edit io:, count: reply)
 	if phase==VM_SLOT_READY:
@@ -544,47 +559,47 @@ fn vm_reply(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], ed
 		if stack.len==s.base: return vm_trap(edit io:, code: VM_UNDERFLOW, pc: s.pc, detail: 0)
 		let id=vm_pop(edit stack:)
 		let slot=s.slot
-		return vm_ask(edit s:, edit io:, phase: VM_FINISH, tag: VM_STORE, a: slot, b: as_u64(id), c: 0)
+		return vm_ask(edit s:, edit io:, phase: VM_FINISH, tag: VM_STORE, a: slot, b: id, c: 0)
 	if phase<VM_MAP_LEN: return vm_equal(edit s:, edit pairs:, edit io:)
 	return vm_callback(edit s:, edit stack:, edit locals:, edit frames:, edit kept:, edit io:)
 
 // Loading a public Machine image proceeds from the outermost frame inwards.
 // Caller words precede that frame and its output words follow it.
-fn vm_image(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], edit frames: Arena[VmCallback], edit kept: Arena[u32], edit io: Slice[u64]) -> u32:
+fn vm_image(edit s: VmState, edit stack: Arena[u64], edit locals: Arena[u64], edit frames: Arena[VmCallback], edit kept: Arena[u64], edit io: Slice[u64]) -> u32:
 	requires io.len>=11
 	let cmd=io[0]
 	let n=as_u32(io[1])
 	if cmd==1:
-		if not stack.push(n): return VM_REFUSED
+		if not stack.push(io[1]): return VM_REFUSED
 	if cmd==2:
-		if not locals.push(n): return VM_REFUSED
+		if not locals.push(io[1]): return VM_REFUSED
 	if cmd==3:
-		if not kept.push(n): return VM_REFUSED
+		if not kept.push(io[1]): return VM_REFUSED
 	if cmd==4:
-		let f=VmCallback(pc: n, filter: as_u32(io[2]), start: as_u32(io[3]), end: as_u32(io[4]), list: as_u32(io[5]), len: as_u32(io[6]), next: as_u32(io[7]), first: kept.len, extent: as_u32(io[8]), locals: as_u32(io[9]), caller: s.base)
+		let f=VmCallback(pc: io[1], filter: as_u32(io[2]), start: io[3], end: io[4], list: io[5], len: io[6], next: io[7], first: kept.len, extent: io[8], locals: io[9], caller: s.base)
 		if not frames.push(f): return VM_REFUSED
 		s.base=stack.len
 	if cmd==10:
-		io[0]=as_u64(s.pos)
+		io[0]=s.pos
 		io[1]=as_u64(s.base)
 		io[2]=as_u64(stack.len)
 		io[3]=as_u64(locals.len)
 		io[4]=as_u64(frames.len)
 		io[5]=as_u64(kept.len)
-	if cmd==11: io[0]=as_u64(stack.at(n))
-	if cmd==12: io[0]=as_u64(locals.at(n))
-	if cmd==13: io[0]=as_u64(kept.at(n))
+	if cmd==11: io[0]=stack.at(n)
+	if cmd==12: io[0]=locals.at(n)
+	if cmd==13: io[0]=kept.at(n)
 	if cmd==14:
 		let f=frames.at(n)
-		io[0]=as_u64(f.pc)
+		io[0]=f.pc
 		io[1]=as_u64(f.filter)
-		io[2]=as_u64(f.start)
-		io[3]=as_u64(f.end)
-		io[4]=as_u64(f.list)
-		io[5]=as_u64(f.len)
-		io[6]=as_u64(f.next)
-		io[7]=as_u64(f.extent)
-		io[8]=as_u64(f.locals)
+		io[2]=f.start
+		io[3]=f.end
+		io[4]=f.list
+		io[5]=f.len
+		io[6]=f.next
+		io[7]=f.extent
+		io[8]=f.locals
 		// Return both half-open ranges. An inner frame, when present,
 		// marks the end of this frame's saved stack and output.
 		var caller_end=s.base
@@ -597,10 +612,50 @@ fn vm_image(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], ed
 		io[10]=(as_u64(output_end)<<32)|as_u64(f.first)
 	return VM_ACK
 
-fn vm_exchange(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], edit frames: Arena[VmCallback], edit kept: Arena[u32], edit pairs: Arena[VmPair], edit io: Slice[u64]) -> u32:
+// At a fetch or the start of a comparison these are all the live
+// handles. Emit one row across the arenas per call. A slice root has
+// side numbers instead of handles. The current equality pair keeps
+// row zero nonempty even when that root is the only pending pair.
+fn vm_roots(s: VmState, stack: Arena[u64], locals: Arena[u64], frames: Arena[VmCallback], kept: Arena[u64], pairs: Arena[VmPair], edit io: Slice[u64]) -> u32:
+	requires io.len>=11
+	let i=as_u32(io[1])
+	var n: u32=0
+	io[9]=0
+	if i<stack.len:
+		n+=1
+		io[n]=stack.at(i)
+	if i<locals.len:
+		n+=1
+		io[n]=locals.at(i)
+	if i<kept.len:
+		n+=1
+		io[n]=kept.at(i)
+	if i<frames.len:
+		let f=frames.at(i)
+		n+=1
+		io[n]=f.list
+		io[9]=1
+		io[10]=f.extent
+	if i<pairs.len:
+		let p=pairs.at(i)
+		if p.child==VM_CHILD:
+			n+=1
+			io[n]=p.left
+			n+=1
+			io[n]=p.right
+	if s.phase==VM_EQ_A and i==0:
+		n+=1
+		io[n]=s.left
+		n+=1
+		io[n]=s.right
+	io[0]=as_u64(n)
+	return VM_ACK
+
+fn vm_exchange(edit s: VmState, edit stack: Arena[u64], edit locals: Arena[u64], edit frames: Arena[VmCallback], edit kept: Arena[u64], edit pairs: Arena[VmPair], edit io: Slice[u64]) -> u32:
 	facets fuel
 	if io.len<11: return VM_REFUSED
 	let cmd=io[0]
+	if cmd==15: return vm_roots(s:, stack:, locals:, frames:, kept:, pairs:, edit io:)
 	if (cmd>=1 and cmd<=4) or cmd>=10:
 		return vm_image(edit s:, edit stack:, edit locals:, edit frames:, edit kept:, edit io:)
 	var status=VM_DONE
@@ -615,10 +670,10 @@ fn vm_exchange(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32],
 				s.x=io[1]
 				let y=io[2]
 				return vm_equal_items(edit s:, edit pairs:, edit io:, child: VM_ROOT_ITEM, y:)
-			s.left=as_u32(io[1])
-			s.right=as_u32(io[2])
+			s.left=io[1]
+			s.right=io[2]
 			return vm_eq_start(edit s:, edit io:)
-		s.pos=as_u32(io[1])
+		s.pos=io[1]
 		if cmd==5:
 			let ins=vm_ins(io)
 			status=vm_exec(edit s:, edit stack:, edit locals:, frames:, edit io:, ins:)

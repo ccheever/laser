@@ -1,7 +1,7 @@
 // The host only enumerates, reads, frames replies and writes the two
 // K-generated source files. Each LIST response produces new K requests.
 include!("src/abi.rs");
-use std::{fs, path::Path};
+use std::{ffi::OsStr, fs, os::unix::ffi::OsStrExt, path::Path};
 fn queue(op: u32, pending: &[u8], issued: &[u8]) -> Vec<u8> {
     let mut out = vec![0; wire_capacity(pending.len(), issued.len()).unwrap()];
     let n = k::dg_queue(op, pending, issued, &mut out).unwrap();
@@ -13,12 +13,13 @@ fn tree(root: &Path) -> Vec<u8> {
     let mut pending = queue(43, &[], &[]);
     let mut files = vec![];
     while let Some((&kind, mut request)) = pending.split_first() {
-        let rel = text(&mut request);
-        let path = root.join(&rel);
+        let rel = take(&mut request);
+        let path = root.join(OsStr::from_bytes(rel));
         let issued = match kind {
             1 => {
-                part(&mut files, rel.as_bytes());
-                part(&mut files, &fs::read(path).unwrap());
+                // include_bytes! opens the file at compile time, as in the original.
+                part(&mut files, rel);
+                part(&mut files, &[]);
                 vec![]
             }
             2 => {
@@ -36,13 +37,13 @@ fn tree(root: &Path) -> Vec<u8> {
                         }
                     }
                 }
-                run(25, &reply, rel.as_bytes()).expect("invalid directory reply")
+                run(25, &reply, rel).expect("invalid directory reply")
             }
             _ => unreachable!(),
         };
         pending = queue(44, &pending, &issued);
     }
-    run(21, &files, &[]).unwrap()
+    run(21, &files, b"source").unwrap()
 }
 fn build(table: &[u8], op: u32, payload: &[u8]) -> Vec<u8> {
     let mut cap =

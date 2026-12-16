@@ -30,7 +30,7 @@ def trace(doc,root,scalar,op):
         k,t,n,cap,start=doc[id:id+5]
         if op==27 and k==1:t=3
         yield struct.pack('<IIII',depth+65536,index,k+t*256,n)
-        if k in (1,7,2,180,199):refs=[k==1 and op!=27]*n
+        if k in (1,7,2,180,199):refs=[k==1 and t!=3]*n
         else:refs=layout[f'{k}.{t}']
         assert len(refs)==n
         for j,ref in enumerate(refs):

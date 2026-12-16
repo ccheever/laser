@@ -92,3 +92,19 @@ error. The other four files retained their sweeps from 335a4d45 after
 comparing exact staged inputs. Together the sweeps refused 290 of 297
 mutations. The seven equivalent edits and the separately sampled m8
 are documented in mutation-survivors.tsv.
+
+## Integration boundary
+
+Both stock and adapter Cargo suites exited 101 with 2,275 passed,
+116 failed and four ignored in contract. The same 27 assigned tests
+and 19 exact-agent-mcp tests passed in both runs. The test-name hashes
+agree. Of the failures, 115 were common, including format-7 refusals.
+Only stock exceeded the megabyte refusal deadline. Only the adapter
+failed the 4.6 growth ratio limit, measuring 7.3. Three isolated
+repeats on each build passed twice and failed once. The original
+adapter failure remains in the comparison. The report exits 1 for
+stock, adapter and contract_comparison. No rung 3 claim.
+
+See research.md for the timing samples and repeat method. The full
+check ran in stages to overlap stock testing with the K checks.
+Evidence retains the original failure output for each suite.

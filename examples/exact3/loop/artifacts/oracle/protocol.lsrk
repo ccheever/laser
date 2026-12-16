@@ -1,0 +1,67 @@
+fn test_lo_artifacts_discovery() -> bool:
+	var state: FixedArray[u64,20]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let input=b"\x02\x00\x00\x00\x00\x00\x00\x00\x0c\x00\x00\x00\x00\x00\x00\x00/ra/Cargo.tomla/Cargo.toml\x00"
+	if lo_artifacts_step(action: 0,operation: 3,input:,edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=6: return false
+	if state[1]!=1 or state[13]!=1: return false
+	if lo_artifacts_step(action: 1,operation: 3,input:,edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=0: return false
+	if state[11]!=4 or state[1]!=1: return false
+	let canonical=b"/r/a/Cargo.toml"
+	let end=lo_artifacts_put(edit dst: buf.as_mut_slice(),at: as_u32(state[9]),s: canonical)
+	reply[0]=1
+	reply[1]=1
+	reply[5]=as_u64(canonical.len)
+	if lo_artifacts_step(action: 1,operation: 3,input:,edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=12: return false
+	let expected=b"cargo\x00locate-project\x00--workspace\x00--manifest-path\x00a/Cargo.toml"
+	if not buf.as_slice().eq_at(0,expected) or state[8]!=as_u64(expected.len): return false
+	let doc=b"{\"root\":null,\"extra\":[],\"r\\u006fot\":\"/r/a/Cargo.toml\"}"
+	let at=lo_artifacts_put(edit dst: buf.as_mut_slice(),at: as_u32(state[9]),s: doc)
+	reply[0]=2
+	reply[5]=as_u64(doc.len)
+	if lo_artifacts_step(action: 1,operation: 3,input:,edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=6: return false
+	let last=lo_artifacts_put(edit dst: buf.as_mut_slice(),at: as_u32(state[9]),s: canonical)
+	reply[0]=3
+	reply[5]=as_u64(canonical.len)
+	let result=lo_artifacts_step(action: 1,operation: 3,input:,edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())
+	return result==0 and state[11]==0 and state[15]==0 and state[13]==3 and state[12]==1 and buf[0]==97
+
+fn test_lo_artifacts_cancel() -> bool:
+	var state: FixedArray[u64,20]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let input=b"\x02\x00\x00\x00\x00\x00\x00\x00\x0c\x00\x00\x00\x00\x00\x00\x00/ra/Cargo.tomla/Cargo.toml\x00"
+	if lo_artifacts_step(action: 0,operation: 3,input:,edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=6: return false
+	reply[0]=1
+	reply[2]=2
+	if lo_artifacts_step(action: 1,operation: 3,input:,edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=12: return false
+	if lo_artifacts_step(action: 2,operation: 3,input:,edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=0: return false
+	return state[11]==2 and state[12]==0 and state[13]==2
+
+fn test_lo_artifacts_drain() -> bool:
+	var state: FixedArray[u64,20]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let input=b"exit 1"
+	if lo_artifacts_step(action: 0,operation: 6,input:,edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=12: return false
+	if not buf.as_slice().eq_at(0,b"sh\x00-c\x00exit 1"): return false
+	let cancel=lo_artifacts_step(action: 2,operation: 6,input:,edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())
+	if cancel!=0 or state[11]!=4: return false
+	reply[0]=1
+	reply[2]=77
+	if lo_artifacts_step(action: 1,operation: 6,input:,edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=20: return false
+	reply[0]=2
+	reply[2]=88
+	if lo_artifacts_step(action: 1,operation: 6,input:,edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=0: return false
+	return state[11]==2 and state[15]==88 and state[17]==77 and state[13]==2
+
+fn test_lo_artifacts_reap_once() -> bool:
+	var state: FixedArray[u64,20]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	if lo_artifacts_step(action: 0,operation: 4,input: b"",edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=20: return false
+	reply[0]=1
+	reply[2]=88
+	if lo_artifacts_step(action: 1,operation: 4,input: b"",edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=0: return false
+	if lo_artifacts_step(action: 0,operation: 4,input: b"",edit state: state.as_mut_slice(),edit bytes: buf.as_mut_slice(),reply: reply.as_slice())!=0: return false
+	return state[11]==1 and state[15]==88 and state[13]==1

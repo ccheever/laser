@@ -40,7 +40,7 @@ pop requests. Tests include a high byte in a filename, an empty stack,
 the .forma dotfile, ignored .exact directories and a nested directory
 whose own name ends in .forma. The revision path uses host_design,
 host_revision_request, host_read_failure and host_revision at run time.
-The carrier performs the OS reads and holds open handles. All peer files match 03cc742837. The joined stage code uses
+The carrier performs the OS reads and holds open handles. All peer files match aa4e82d684. The joined stage code uses
 host/identity and base/007/ignore. The diagnostic SHA helper comes
 from the session host's own vendor tree.
 
@@ -49,12 +49,12 @@ That was also a possible f64 payload. The presence span is now separate
 from the bits. A private test replays the all-ones value and a missing
 clock event consecutively, checking both the scalar and span length.
 
-The 193 tests comprise 44 verdict checks, 16 seeded source hashes, 92
-observations and 41 private checks. The public cases are committed as
+The 194 tests comprise 44 verdict checks, 16 seeded source hashes, 92
+observations and 42 private checks. The public cases are committed as
 oracle/vectors.lsrk and checked against fresh answers before each run.
 Both integrated suites passed, with 14 and 36 cases. See evidence.json
 for verification, replay commands and mutation failures. Each of the
-73 directed mutations must fail at least one test. Wasm executes the same suite.
+74 directed mutations must fail at least one test. Wasm executes the same suite.
 Lean approved 1,209 sites and retained 636 runtime checks.
 
 The observer compares journal length, first secure index, applied and
@@ -109,9 +109,9 @@ arms include the Rust host predicate and the generated K boundary
 respectively. The relevant Rust crates and the caller use opt-level 3.
 Each pair checks the admitted count (90,907). Nine pairs alternate order.
 On compiler 3214567e the median took
-5.911 ms in Rust and 10.853 ms in K. The median paired change was
-+94.0%, ranging from -34.3% to +278.5%.
-Peak RSS was 2,304 KiB in Rust and 1,536 KiB in K. Each call
+3.754 ms in Rust and 5.997 ms in K. The median paired change was
++93.8%, ranging from -30.3% to +190.8%.
+Peak RSS was 1,536 KiB in Rust and 1,536 KiB in K. Each call
 uses scalar storage. This measures a very small predicate across an ABI
 and says little about full replay cost. No end-to-end speed or heap parity
 claim follows. See oracle/bench.csv for the raw samples.
@@ -260,3 +260,21 @@ a fresh value before publication. This preserves the ABI and lets
 the ordinary freestanding flags link without extra libraries. The
 repeat of seed 827 on this source refused all six edits. The direct
 Node replay of the rebuilt module passed 193 tests.
+
+## Fifth audit
+
+A successful se_digest call can still supply an unused output. The
+installed observer now changes all 16 mutable bindings after a successful
+call and checks the value at its use site. Two additional controls target
+the se_slice span and se_copy action. The reviewer's exact revision
+substitution failed the new digest comparison. The unmodified adapter
+passed all 18 changes, 36 skip tests and 36 scalar changes. The test
+module observes only finite comparisons or raw floating point words.
+The scroll check transports a NaN payload without arithmetic.
+
+The clean run used compiler 3214567e and base 007. Seed 971 sampled
+the changed storage tests. All six changes were refused. The 74
+directed changes stopped at a failed test, including the physical row
+limit and the reply header boundary. See oracle/directed.json for the
+first failure and oracle/sweep.json for the sample inputs. Older
+samples retain the pins reported above. They are historical records.

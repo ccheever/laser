@@ -28,7 +28,29 @@ Across 6 public traces the check rejected 78 early returns, observed 144 changed
 
 The full check from a Git archive took 554 seconds with a cold Cargo target. Each check compiles isolated changed functions and their callers together and requires the designated failing witnesses. Private K inputs and logs for the separate kmutate sweeps are identified in mutation-pins.tsv. The timings apply to this shared Linux machine. We could not repeat the Darwin load.
 
-## Measurements
+## Five-column transfer on 3214567e
+
+K now projects policy words into the declaration-order columns for the two constant tables and packs caller-supplied columns for runtime access. Rust maps enum values to and from ABI tags. The remaining limitation is the public const qualification. See repro/const_access.lsrk and the generated wrapper call in repro/const_access.rs. The ABI is callable only at runtime on rustc 1.100.1.
+
+The 25,000-case development pass enumerated all 3,125 policy rows with four modes and both actor contexts. The full check compared a million such calls, a million name lookups and a million decodes (545,805 accepted). The decoder cycles through both infinities, NaN, both zeros, the smallest positive normal and both signs of the least subnormal. Exact output bytes include the floating-point representation. Success and refusal are compared with the pinned Rust decoder.
+
+The Linux run took 104 seconds after a 345-second cold control. All 88 vectors and two additional ABI cases passed on the three arms and Wasm. Each portable build had 311 approved and 211 residual sites. The plan path had 610 approved, 311 residual and 89 passing cases. The check refused 21 seeded edits, ran two owner traces, passed six API and 170 Ibex tests with one upstream ignore, and detected 78 skips, 144 changed answers and 78 stock substitutions. The fast mode replay refused all 40 sampled edits. The other six files retain their historical logs and compiler pins.
+
+## Measurements after the ownership changes
+
+The seven alternating release pairs from `./check.sh bench` on Linux x86-64 gave a median of 1,155,514 ns for Rust and 14,258,069 ns for K. The combined process peak in wait4 was 23,808 KiB. This may include launcher memory and cannot attribute peak usage to either side. Shared load varied between samples. Times below are in nanoseconds, Rust then K.
+
+~~~text
+1123606,14008443
+1125048,14474893
+1165990,13810266
+4265902,10387409
+1155514,16256337
+1091498,14258069
+7046395,17103980
+~~~
+
+## Earlier measurements
 
 Seven alternating optimized pairs from `./check.sh bench` on a shared host. Median Rust time was 1,650,878 ns and median K time was 15,213,268 ns. The process checks agreement. A direct run under GNU time peaked at 2,304 KiB for the combined binary. The wait4 value below can include the launcher before exec. Neither separates the two implementations.
 

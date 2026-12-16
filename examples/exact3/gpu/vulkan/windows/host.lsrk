@@ -1,0 +1,39 @@
+// Closed fixture operations at the window boundary. Fault tags follow
+// host_window.rs. Injection sites follow native_result.rs including
+// test-only variants. Preserve full submission ids when completion stalls.
+@export_abi
+pub fn gv_windows_host(edit q: Slice[u64]) -> u32:
+	if q.len<16: return 3
+	if q[0]==0:
+		let tag=q[1]
+		if tag>9: return 4
+		var point: u64=29
+		if tag==2 or tag==3 or tag==5: point=30
+		if tag==6: point=1
+		if tag==7 or tag==9: point=23
+		if tag==8: point=27
+		var native: i32=-1000000000
+		if tag==1 or tag==9: native=2
+		if tag==3: native=-4
+		if tag==4 or tag==5: native=-1000001004
+		q[8]=point
+		q[9]=as_u64(as_u32(native))
+		q[10]=1
+		return 0
+	if q[0]==1:
+		if q[1]>1: return 4
+		q[8]=0
+		if q[1]!=0: q[8]=q[2]
+		q[9]=q[1]
+		return 0
+	if q[0]!=2 or q[1]>1: return 4
+	if q[7]!=0: return 2
+	q[8]=q[2]
+	q[9]=q[3]
+	q[10]=q[4]
+	q[11]=37
+	q[12]=q[5]
+	q[13]=q[6]
+	q[14]=q[1]
+	q[15]=1
+	return 0

@@ -1,0 +1,193 @@
+# CLI group observations
+
+The first differential captures the iterator in the original binary test
+and passes it to the original rank body under a new private name. K stores
+one row index per bucket and three totals per attempt, plus up to twelve
+result words. It resolves collisions by comparing complete names. The
+caller lends initialized storage. The count bounds the published prefix.
+The 19 cases in oracle/rank.jsonl include the repeated visits the test uses
+as a negative control. The first Lean builds approved 74 of 179 sites.
+The CLI uses snapshot 007 text validation and lexicographic comparison.
+
+For 5,000 rankings the first nine paired samples had medians of 7.366 ms
+in Rust and 4.588 ms through K. Whole-process ru_maxrss on Darwin was
+1,785,856 and 1,884,160 bytes respectively. Both memory probes first
+check one answer using both implementations. Startup, allocator reuse and
+a large first timing preclude a claim about the shipping binary. Raw pairs
+and Rust repeats are in oracle/initial-bench.csv. Repeating the same
+workload after the remaining CLI code landed gave 7.756 ms for Rust,
+6.159 ms for K and 7.196 ms for repeat Rust. Peak bytes were 1,785,856
+for Rust and 1,867,776 for K (oracle/bench.csv). The machine was shared
+during both runs.
+
+## Operation and measurement
+
+The first overlay built the initial 9 production fragments with 602 approvals
+and the remaining runtime checks recorded in evidence.json. The stock
+and adapter runs each passed one binary case, five operation cases and
+six selected library cases. One library case (historical timing lookup)
+only exercises Rust. The original named source for the compatibility
+digest stays as data. The overlay's lib.rs routes measure through
+kmeasure.rs instead. The executable links generated bindings at run
+time. The stock run uses a separate Cargo target to avoid stale binaries.
+
+A partial projection holds names and the prepare/check/source/gate
+columns rather than all fields of LoCatalogUnit. Rust still loads Units,
+builds GateOptions from K spans, looks up environment paths and calls the
+pinned external group bodies. K lends back the read/write sequence and
+the results of each accounting decision. In this early overlay toml_edit owned document nodes,
+sort execution and emission. Rust assembled the non-error JSON values.
+The next two sections describe the subsequent replacement of that work.
+
+## Byte-preserving edits
+
+The initial adapter used toml_edit. document.lsrk now consumes the 16-word
+event links from base 007. A first generated mismatch exposed the mutable
+indexing behavior of toml_edit on absent named keys. A second showed that
+replacing an array preserves the spacing before the equals sign. K creates
+the missing assignment and uses the original key suffix. The deterministic
+generator compares a million unit tables with mixed field order, comments
+and key spacing, a million logs, a million argument vectors and a million
+shell words. The first 15 state traces project measure.rs in a host with
+deterministic CPU samples. The observations include blocking reader, edited
+row and final file order. The script extracts Rust source only to run the
+oracle. No compiled K depends on Rust source.
+
+The comparison on copied rows is limited. The generator concentrates on
+unit declarations and the fixed rows include copied table headers and
+array indices. Inline insertion, dotted-key layouts, invalid document
+diagnostics, preservation of every CRLF pattern and revalidation of an
+already loaded file under a concurrent edit remain weak or incomplete.
+
+## Publication and integration
+
+The K response writer now escapes strings and emits the complete measurement
+and selection results in the original key order. Rust decodes those bytes
+at the public Value boundary. The library's caller and Units are still Rust.
+The historic priority fixture is projected from the exact Rust test into
+typed rows. K compares command and preparation in oracle/historical.lsrk.
+The two ignored dispatcher runs need actual worktrees, commands and
+dispatcher implementations. The priority replay covers neither ignored run.
+
+The bypass experiment enumerates calls in the adapters and instruments the
+generated binding immediately after each FFI call. In contract.rs the
+control suppresses that call and either returns an empty result or presents
+the original answer instead. A value comparison detects the first. An
+independent call count detects the second. These controls apply to the
+binding contracts. They do not prove each branch was reached by an
+unmodified end-to-end test.
+
+## What the check establishes
+
+On the host and pins recorded in evidence.json the differential has
+203 fixed observations in nine categories. The 190 test functions
+batch related assertions and add checks for private state and misuse.
+All passed on optimized native, ASan/UBSan, Pilot and the Node Wasm
+runner. Each Lean production build approved 1,300 sites with 937 residual.
+The Wasm build including the tests approved 4,428 with 1,081 residual.
+The generated workload matched on four million native comparisons,
+including 606,559 argv refusals. It does not claim four million replays
+on each arm. The argument and sampling capture replaces host effects with
+deterministic answers. The binary rank test calls the pinned Rust body.
+Documents use the pinned edit statements and toml_edit. The drift oracle
+uses the pinned function. The quote oracle uses shlex.
+
+The 12 unmodified focused cases passed on both builds. The adapter copy
+records successful returns from the FFI boundary. This run observed 470
+calls across 14 functions. The focused suite did not reach empty, cost,
+miss, landing, millis or record. Separate contracts exercised all 20 and
+rejected 20 suppressed calls with default answers and 20 suppressed
+calls with reference answers. This is evidence for the measured subset.
+Neither the historical fixture alone nor this callback projection counts
+as a full dispatch or queue implementation.
+
+The 11 source sweeps seeded 40 changes each. They refused 436. Four
+equivalences are in mutation-survivors.tsv. A first sweep exposed missing
+cases for zero times, digit quoting, UTF-8 log tails, copied rows, catalog
+bounds and the private response header. An endless line-walk mutant
+timed out. The final replay bounds each Wasm test and rejects a failure to
+return. The final sweeps have no outer timeouts. Repeated declarations of
+the edit mode on slice arguments and naming a byte slice before indexing
+it avoid compiler errors. Importing the base reader separately lost its
+no_alloc proof. Joining its unchanged dependencies in the lead's order
+restored the proof.
+
+The top-level inventory check stopped at
+`AssertionError: ('inventory', 'rows in both ledgers')` in a disposable
+copy. The top-level ledger includes four CLI placeholders for the lead to
+retire. Running the lead's joined.combined with launch=False independently
+built schedule, process, inventory, policy, storage, units and cli with
+Lean for native and Wasm (7,134 approved and 6,642 residual on each).
+The combined probe passed all three arms and Wasm over 89 shared records,
+503 fields and seven group round trips. Its 978 scheduler observations
+are separate from the CLI test counts.
+
+For the six entries missing from the focused trace, diagnostics.py
+extracts the two output branches and executes them on the same values.
+The Rust branch uses the pinned QueueVerdict, GateReport and BudgetMiss
+predicate. The adapter branch calls the K library with those projections.
+The generator captures stream order, text and the requested exit code in
+memory. All 4,096 queue cases, 146 exit and record cases and nine empty
+hourly outcomes agreed. The latter compare the pinned branch to the K
+empty-response formatter. This adds no live queue or Linux execution.
+
+The first stock suite used an existing Cargo target for a different copy
+of the same tree. Its test executable retained the previous manifest path
+and failed the git inventory probe. Top-level totals for that invalid
+baseline were 558 passed, 67 failed and 12 ignored. Dedicated build roots
+separate the focused overlays and each indexed workspace. Full-suite
+counts use the last libtest summary per Cargo target because subprocesses
+also print their own libtest reports.
+
+## Whole package comparison
+
+The two indexed workspaces each ran
+`cargo test --offline --locked -p exact-loop --no-fail-fast -- --test-threads=1`.
+Cargo exited 101 twice. Both runs finished 12 targets including doctests
+with **586 passed, 39 failed and 12 ignored**. There were no differences
+in the sets of failing names. The adapter executable used the same K
+archive as the focused check, confirmed by SHA-256. The Cargo graph
+contains zero packages depending on exact-loop. These results leave the
+integrated rung unclaimed.
+
+| Target | Passed on each | Failed on each | Ignored on each |
+| --- | ---: | ---: | ---: |
+| Library | 485 | 9 | 12 |
+| Binary | 1 | 0 | 0 |
+| apple_trace_refresh | 0 | 1 | 0 |
+| defects_census | 49 | 1 | 0 |
+| fixture_gate | 5 | 1 | 0 |
+| hourly_prune | 23 | 0 | 0 |
+| lockfiles | 3 | 0 | 0 |
+| module_registry_selection | 1 | 0 | 0 |
+| operation | 5 | 0 | 0 |
+| pieces | 1 | 0 | 0 |
+| queue_receipts | 13 | 27 | 0 |
+| Doc tests | 0 | 0 | 0 |
+
+See [failure names](oracle/full.json), [stock output](oracle/stock-failures.log)
+and [adapter output](oracle/adapter-failures.log). Observed messages
+include `sh: bun: command not found`, `xcrun: error: unable to find
+utility "simctl"`, wide process argument assertions, gate fixture
+failures, undeclared fixed lookups and the defects census. Matching
+failures do not establish equivalence on the paths those failures
+prevented from running.
+
+## Remaining work by owner
+
+- main.rs still requires queue and dispatch results, option and path
+  materialization and JSON conversions for gate, check and hourly records.
+  The K operations receive callback outcomes. No real submission ran.
+- measure.rs still requires the gate and artifact command builders,
+  Units loading, process execution, host storage of response objects,
+  file I/O and serde_json::Value conversion. Exact malformed TOML
+  diagnostics and arbitrary inline or dotted edits are unresolved.
+  The event reader lacks the editable key decoration and document model
+  expected by the pinned Rust code. Byte and index projections use u32.
+- operation.rs has a Linux-specific fixture. Its dispatch, filesystem
+  effects and cache assertions did not run on macOS.
+- hourly_measure.rs includes two ignored real dispatcher qualifications.
+  They require the original git baseline and a multi-worker execution
+  of the repository, or a supplied EXACT_LOOP_ROWS selection and runnable
+  tools. A disposable index has no original history. Running the entire
+  workload would exceed this lane's tool and process allowances.

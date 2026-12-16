@@ -5,14 +5,14 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 #[derive(Default)]
-struct Log(Mutex<(u8, u64)>);
+pub(super) struct Log(Mutex<(u8, u64)>);
 impl Log {
     fn add(&self, op: u64) -> u8 {
         let mut s = self.0.lock().unwrap();
         s.1 = s.1 * 10 + op;
         s.0
     }
-    fn begin(&self, flags: u8) {
+    pub(super) fn begin(&self, flags: u8) {
         *self.0.lock().unwrap() = (flags, 0);
     }
 }
@@ -43,7 +43,7 @@ impl AudioPull for Log {
         unreachable!()
     }
 }
-struct Stream(Arc<Log>);
+pub(super) struct Stream(pub(super) Arc<Log>);
 impl MobileAudioStream for Stream {
     fn sample_rate_hz(&self) -> u32 {
         48000

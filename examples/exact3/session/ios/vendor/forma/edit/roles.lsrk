@@ -25,14 +25,25 @@ pub fn forma_edit_role(roles, name: Slice[u8]) -> u32:
 		let n=roles.read_u32_le(i+1)
 		if n>roles.len-i-5: return FORMA_SHORT
 		if forma_edit_ascii(a: roles.tail(i+5).take(n), b: name.tail(start)):
-			if roles[i]==0:
-				if fallback==FORMA_SHORT: fallback=forma_edit_role_id(roles:, i:, id:, n:)
-				if start!=0: return fallback
-			else if start==0:
-				return forma_edit_role_id(roles:, i:, id:, n:)
+			let hit=forma_edit_role_hit(roles:, i:, id:, n:, exact: start!=0, fallback:)
+			if (hit>>32)!=0: return as_u32(hit)
+			fallback=as_u32(hit)
 		i+=n+5
 		id+=1
 	return fallback
+
+// A matching row: a plain row is the fallback, and ends the search
+// after `-exact-`; a system row answers a bare name at once. Bit 32
+// of the result asks the caller to return the low word.
+fn forma_edit_role_hit(roles: Slice[u8], i, id, n: u32, exact: bool, fallback: u32) -> u64:
+	facets no_gc, fuel
+	if roles[i]==0:
+		var found=fallback
+		if found==FORMA_SHORT: found=forma_edit_role_id(roles:, i:, id:, n:)
+		if exact: return 0x100000000|as_u64(found)
+		return as_u64(found)
+	if not exact: return 0x100000000|as_u64(forma_edit_role_id(roles:, i:, id:, n:))
+	return as_u64(fallback)
 
 // The Rust key is the authored string. Two rows with the same spelling
 // and different system bits must address the same declaration chain.
