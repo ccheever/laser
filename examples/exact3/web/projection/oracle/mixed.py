@@ -58,10 +58,15 @@ def mixed(run, work, report):
         # Keep all tests verbatim. The browser's socket and browser-driver cases need a separate environment.
         base = ["cargo","test","--offline","--locked","--no-fail-fast","-p"]
         webpkg = base+["exact-static-web"]
+        # Both controls can publish without a surviving viewport resource.
+        # Require the gated and select plans to reach the actual traversal.
+        painted_cases=["viewport_gate_without_facts_keeps_the_guard_bytes",
+                       "viewport_select_classes_can_omit_each_others_styles"]
         cases = [
             ("root",webpkg+["--test","root","--test","root-full","--test","root-multi","--test","scope_publications"]),
             ("viewport",webpkg+["--test","viewport","--","--exact",
-                "viewport_pointer_css_ignores_unread_topology","viewport_without_reads_has_no_helper_or_listener"]),
+                "viewport_pointer_css_ignores_unread_topology","viewport_without_reads_has_no_helper_or_listener",
+                *painted_cases]),
             ("dependent",base+["exact-web-routes-check"]),
             ("hatch",webpkg+["--lib","admission::hatch_plan_tests::"]),
             ("browser_files",webpkg+["--test","browser_fixture","--","--exact",
@@ -91,5 +96,7 @@ def mixed(run, work, report):
         for label in ("root","dependent"):
             assert stage[label]["tests_calling"].get("escape")
         assert any(stage[b]["tests_calling"].get("record_region_link") for b,_ in cases)
-        assert stage["viewport"]["tests_calling"].get("painted")
+        hits=stage["viewport"]["tests_calling"].get("painted",[])
+        assert set(painted_cases)<=set(hits), (painted_cases,hits)
+        assert stage["viewport"]["passed"]==4
         summarize(stage)

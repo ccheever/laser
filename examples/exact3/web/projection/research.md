@@ -313,3 +313,37 @@ on each arm. Lean approved 286 sites and left 201 residual checks on
 both targets. The stock phase matched four titles, 1,000,000 generated
 viewport comparisons and 96 viewport Wasm calls. The node group then
 added shared plan imports and events, requiring a fresh group check.
+
+### Integrated verification at aa4e82d684
+
+After the nodes merge the group passed all 64 tests on native-o3,
+native-asan-ubsan and Pilot. The version 2 report had one complete entry
+and no entry errors. The harness checks the exact path and requires
+executed tests for both the clean and seeded runs. Thirteen witnesses
+detected the simultaneous changes. Lean still reported 286 approved and
+201 residual sites per target. The stock comparison again matched the
+32 captured rows, 96 Wasm calls, one million generated plan and path
+combinations and four titles.
+
+The original two supplemental tests both passed but the mixed gate
+correctly stopped at the assertion requiring a painted call. The trace
+listed only escape for viewport_without_reads_has_no_helper_or_listener
+and viewport_pointer_css_ignores_unread_topology. Running the same
+unmodified binary with the gated-resource and select-style cases produced
+four passes and a painted trace for each new case. The mixed check now
+requires those two names and all four passes. This change affects only
+Rust test selection and tracing. Production K, K tests and vectors
+remain byte-identical to the roots mutation sample.
+
+Full web assembly failed on ten names. Excluding projection produced
+the same ten conflicts. An eight-group subset failed on missing event
+and hook declarations. A ten-group subset also needed controls.
+The resulting 11 groups and shared passed laser check with 0 diagnostics
+on 8 modules (3,949 of 10,237 checks removed). This checks composition,
+not a release build of the entire crate. See NOTES.md for the groups
+and conflicting definitions.
+
+The Node 24.18.0 repository wrapper timed out twice after 61.45 and
+60.43 seconds. The four underlying commands passed separately, covering
+seven budget categories, 22 tests, issue format and 337 LLP documents
+with 2,371 references in 66,348 files. No timeout was relaxed.
