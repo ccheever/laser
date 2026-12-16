@@ -63,6 +63,14 @@ resolve a handle or supply a missing body.
 
 ## For facts and active
 
+The combined module now takes web_active_walk, web_active_numeric,
+web_active_depends and web_active_resource_inputs from active. It uses
+web_address_control, web_address_credential_events, web_address_seeds
+and web_address_attach from facts. Rust lends the plan rows and maps
+each returned attachment request to the graph with the live lexical
+scope. The expression callback still belongs to Rust. It returns
+string bytes or a typed non-string tag to web_derives_first_sensitive.
+
 The graph ABI is in graph.lsrk. Edge rows borrow the slot, derive,
 resource, arm, clean, parameter, frame and sink vertex numbers assigned
 by the plan projection. Each call consumes one seed set. URL argument

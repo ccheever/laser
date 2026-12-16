@@ -39,7 +39,22 @@ def install():
     with (src/'lib.rs').open('a') as f:
         for m in ['reference_leaf','reference_derive','derives_reference']:
             f.write('#[cfg(test)] #[allow(dead_code)] mod '+m+';\n')
-    binding=(work/'webderives.rs').read_text()
+    # The executable and the generated ABI must come from the same join.
+    binding=(work/'combined/webjoined.rs').read_text()
+    walk=Path('../active/oracle/adapter/walk.rs').read_text()
+    active='use crate::{derives_k as k,plan::Plan}; use exact_plan::{Opcode,Code}; use std::collections::BTreeSet;\n'
+    active+=walk[walk.index('fn pack('):walk.index('pub(crate) fn handler_codes')]
+    active+=walk[walk.index('fn inputs('):walk.index('pub(crate) fn resource_inputs')]
+    active+=walk[walk.index('pub(crate) fn writable'):walk.index('pub(crate) fn changing_regions')]
+    active+='''
+pub(crate) fn numeric(plan: &Plan, id: exact_plan::TypesId) -> bool {
+    let ty=plan.type_(id);
+    let elem=ty.elem.map_or(u32::MAX, |e| plan.type_(e).kind as u32);
+    k::web_active_numeric(ty.kind as u32, elem).unwrap()
+}
+'''
+    (src/'derives_active.rs').write_text(active)
+    with (src/'lib.rs').open('a') as f:f.write('mod derives_active;\n')
     def observe(m):
         return m[0]+r"""
     if std::env::var_os("DERIVES_TRACE").is_some(){
@@ -51,15 +66,16 @@ def install():
     }""".replace('SYMBOL',m[1])
     (work/'observed.rs').write_text(re.sub(r'(?m)^pub fn (web_\w+)\([^\n]+\{',observe,binding))
     subprocess.run(['rustc','--edition=2021','--crate-name','derives_k','--crate-type=rlib','-O',
-                    '-L','native='+str(work),'-l','static=webderives',work/'observed.rs',
+                    '-L','native='+str(work/'combined'),'-l','static=webjoined',work/'observed.rs',
                     '-o',work/'libderives_k.rlib'],check=True)
     leaf=(original/'leaf_updates.rs').read_text()
+    leaf=leaf.replace('use crate::{active,','use crate::{derives_active as active,')
     hooks=leaf[leaf.index('const HOOKS'):leaf.index('pub(crate) fn turn')]
     hooks+='#[cfg(test)]\n'+leaf[leaf.index('const WORK'):leaf.index('fn instrument')]
     (src/'leaf_updates.rs').write_text(leaf[:leaf.index('pub(crate) fn flat_controls')]+
         (adapter/'leaf.rs').read_text()+'\n#[cfg(test)]\n'+hooks+leaf[leaf.index('#[cfg(test)]'):])
     visit=(original/'visit_writes.rs').read_text()
-    visit=visit[:visit.index('fn autofill(')]+(adapter/'visit.rs').read_text()+visit[visit.index("fn credential<'p>"):]
+    visit=visit[:visit.index('fn sensitive(')]+(adapter/'visit.rs').read_text()+visit[visit.index("fn credential<'p>"):]
     visit=visit.replace('value.eq_ignore_ascii_case("password")','password(value)')
     visit=visit[:visit.index('    Ok(reached')]+'''    let mask=slots.iter().map(|&b|b as u8).collect::<Vec<_>>();
     let mut dst=vec![0;reached.len()];
@@ -69,6 +85,17 @@ def install():
 }
 
 '''+visit[visit.index('pub(crate) type Excluded'):]
+    (src/'derives_payloads.rs').write_text((adapter/'payloads.rs').read_text())
+    visit=visit.replace('let fields = address_payloads::seeds(plan, sites);',
+                        'let mut tables=address_payloads::Tables::new(plan); let fields=tables.seeds(sites);')
+    visit=visit.replace('address_payloads::attach(&mut graph, plan)?;', 'tables.attach(&mut graph, plan)?;')
+    visit=visit[:visit.index('    for (site, origins) in fields')] + '''    let mut fields=fields.as_slice();
+    while !fields.is_empty() {
+        let site=fields[0] as usize;
+        let end=2+fields[1] as usize*2;
+        let seeds=fields[2..end].chunks_exact(2).map(|p| graph.actions[p[0] as usize].params+p[1] as usize).collect::<Vec<_>>();
+        fields=&fields[end..];
+'''+visit[visit.index('        let marked = graph.close(&seeds);'):]
     visit=visit.replace('struct Graph {','struct Graph {\n    program:Vec<u32>, urls:Vec<u32>,')
     visit=visit.replace('edges: vec![Vec::new(); next],','''edges: vec![Vec::new(); next],
             program:vec![derives as u32,resources as u32,arms as u32,clean as u32],urls:vec![],''')
@@ -76,6 +103,7 @@ def install():
     visit=visit[:visit.index('    fn close(')]+'}\n'+(adapter/'graph.rs').read_text()+visit[visit.index('#[cfg(test)]'):]
     original_excluded=visit.index('fn excluded(',visit.index("fn credential<'p>"))
     visit=visit[:original_excluded]+visit[visit.index('#[path = "address_payloads.rs"]',original_excluded):]
+    visit=visit.replace('#[path = "address_payloads.rs"]','#[path = "derives_payloads.rs"]')
     visit=visit.replace('collections::{BTreeMap, BTreeSet}', 'collections::BTreeMap')
     visit=visit.replace('let mut leaks = BTreeSet::new();','''let mut leaks=Vec::new();
     let rows=sink_rows(&graph);
@@ -106,6 +134,8 @@ def install():
         import runpy
         derive=runpy.run_path(str(adapter/'derive.py'))['patch'](derive)
     derive=derive.replace('    read: std::cell::','    pub(crate) read: std::cell::').replace('    candidate: std::cell::','    pub(crate) candidate: std::cell::')
+    for fn in ['walk','access','writable','depends','numeric']:
+        derive=derive.replace('crate::active::'+fn+'(', 'crate::derives_active::'+fn+'(')
     (src/'derive.rs').write_text(derive)
     for line in Path('coverage.csv').read_text().splitlines()[1:]:
         path,_,kind,*_=line.split(',')

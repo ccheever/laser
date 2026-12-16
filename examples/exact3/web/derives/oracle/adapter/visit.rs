@@ -60,3 +60,58 @@ fn sink_rows(graph: &Graph) -> Vec<u32> {
     }
     rows
 }
+
+// Only the expression owner can drive finite lowering on the live plan.
+// Feed each completion to K as it arrives to preserve short circuiting.
+fn sensitive(plan: &Plan, site: usize, node: &exact_plan::NodesRow) -> bool {
+    let kind = if node.node_type == NodeType::TextInput as u8 {
+        3
+    } else {
+        match crate::projection::nodes::plan_element(plan, node) {
+            Ok((tag, _)) if tag == "select" => 2,
+            Ok((tag, _)) if tag != "input" => return false,
+            _ => 1,
+        }
+    };
+    let property = |id, prop: u32| {
+        let Some(binding) = props::binding(plan, site, id) else {
+            return false;
+        };
+        let classify = |value: Option<&str>| {
+            let bytes = value.unwrap_or_default().as_bytes();
+            let row = [
+                0,
+                prop + 2 * value.is_none() as u32,
+                0,
+                u32::try_from(bytes.len()).unwrap(),
+            ];
+            let mut marked = [0];
+            match crate::derives_k::web_derives_first_sensitive(
+                &[kind],
+                &row,
+                bytes,
+                0,
+                &mut marked,
+            )
+            .unwrap()
+            {
+                0 => true,
+                1 => false,
+                n => panic!("invalid site classification {n}"),
+            }
+        };
+        let mut scope = props::site_scope(plan, node.parent, node.arm);
+        scope.finite_items = true;
+        let mut found = false;
+        let result = crate::expr::finite(plan, binding.expr, &scope, &mut |value| {
+            found = classify(value.as_str());
+            if found {
+                Err("field can be sensitive".into())
+            } else {
+                Ok(String::new())
+            }
+        });
+        found || (result.is_err() && classify(None))
+    };
+    (kind != 2 && property(PropId::Type, 0)) || property(PropId::Autocomplete, 1)
+}

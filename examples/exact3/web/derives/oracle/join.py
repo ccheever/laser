@@ -64,6 +64,8 @@ def combined(work):
                      Path('../active/auth.lsrk').read_text())[0]
     deps+='\n'+Path('../facts/payloads.lsrk').read_text()+'\n'+lookup
     deps+='\n'+Path('../active/walk.lsrk').read_text()
+    deps+='\n'+re.search(r'(?m)^@export_abi\npub fn web_active_numeric\([^\n]*(?:\n\t[^\n]*)*',
+                          Path('../active/active.lsrk').read_text())[0]
     ours=(work/'webderives.lsrk').read_text()
     base=(out/'text.lsrk').read_text()
     lines=[re.search(r'(?m)^pub fn base_compare\([^\n]*(?:\n\t[^\n]*)*',base)[0]]
