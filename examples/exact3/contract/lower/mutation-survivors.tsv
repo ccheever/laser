@@ -36,3 +36,4 @@ shared/publication.lsrk	38	or	and	The next check requires an in-range job index 
 shared/publication.lsrk	41	>	>=	The maximum schedule is the each case with eight entries. No nine-entry schedule exists.
 shared/publication.lsrk	56	job.index<n	true	After the last action index equals n, at most eight. The unused entry in the zero-initialized nine-word schedule holds exactly the required end marker zero.
 shared/publication.lsrk	56	<	<=	The sole additional read is jobs[n] at completion. The unused word is zero and every schedule has at most eight entries.
+shared/admission.lsrk	57	>	>=	The first comparison checks at against code.len. At equality the remaining length is zero, so either size is zero or size exceeds the remainder. Both guards reject before reading. The second comparison is strict and covered at exact capacity.

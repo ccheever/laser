@@ -26,11 +26,13 @@ pub fn cl_admission_capacity() -> bool:
   var links: Arena[u32]=arena_new(0)
   let none: u32=4294967295
   if not bytes.push(1) or not bytes.push(40): return false
-  for i in 0..<2:
-    if not bodies.push(ClTypedBody(generation: 1, scope: 0, occurrence: 42+i, type_id: 0, start: 0, length: 2, fragment: 0, code_id: none)): return false
-    let result=cl_admit_code(edit bodies:, bytes:, generation: 1, scope: 0, id: 42+i, body: i, edit code:, edit index:, edit links:)
-    if i==0 and (result.offset!=none or code.len!=0 or bodies.at(0).code_id!=none): return false
-    if i==1 and (result.offset!=0 or code.len!=2 or bodies.at(1).code_id!=0): return false
+  // A fragment can end with the same byte as Return. Never allow
+  // that payload to mutate the code pool, even when commit refuses.
+  for i in 0..<3:
+    if not bodies.push(ClTypedBody(generation: 1, scope: 0, occurrence: 41+i, type_id: 0, start: 0, length: 2, fragment: as_u32(i==0), code_id: none)): return false
+    let result=cl_admit_code(edit bodies:, bytes:, generation: 1, scope: 0, id: 41+i, body: i, edit code:, edit index:, edit links:)
+    if i<2 and (result.offset!=none or code.len!=0 or bodies.at(i).code_id!=none): return false
+    if i==2 and (result.offset!=0 or code.len!=2 or bodies.at(2).code_id!=0): return false
   var tables: Arena[PlanTable]=arena_new(0)
   var cells: Arena[u64]=arena_new(0)
   var capacity: Arena[u32]=arena_new(0)

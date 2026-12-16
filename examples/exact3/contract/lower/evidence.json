@@ -52560,6 +52560,20 @@
       "capacity_cases": 1,
       "timeout_seconds": 15,
       "command": "kmutate cli_sites.lsrk with all direct Wasm tests in cli_sites_test.lsrk, then oracle/service_faults.py cli_sites on surviving variants"
+    },
+    "admission": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "4bb3361cc0a6f4ad2370731fc09c999eb03892a1e97bb2bbb31511b828872be5",
+      "tests_sha256": "805fc50b4e7597f5ea7b7809ab6c016953d7f0256e7dadfdad22fe32981e6568",
+      "seeded": 40,
+      "refused": 38,
+      "extra_refused": 1,
+      "equivalent": 1,
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 45,
+      "command": "kmutate admission.lsrk with all direct Wasm tests in admission_test.lsrk, then oracle/service_faults.py admission on surviving variants"
     }
   },
   "foundation_3214567e": {
