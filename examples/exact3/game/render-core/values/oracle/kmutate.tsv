@@ -1,44 +1,44 @@
 file	line	was	became	result	reason
-values/view.lsrk	9	>	>=	refused	-
+values/view.lsrk	9	c.len<15 or c[10]>1	true	refused	-
+values/view.lsrk	9	c.len<15 or c[10]>1	false	refused	-
+values/view.lsrk	10	or	and	refused	-
 values/view.lsrk	10	>=	>	refused	-
-values/view.lsrk	11	c[10]==1	false	refused	-
-values/view.lsrk	11	c[10]==1	true	refused	-
-values/view.lsrk	14	(c[13]&0x7fffffff)>=0x7f800000	true	refused	-
+values/view.lsrk	12	>=	>	refused	-
+values/view.lsrk	12	c[11]>=0x40490fdb	true	refused	-
 values/view.lsrk	14	(c[13]&0x7fffffff)>=0x7f800000	false	refused	-
+values/view.lsrk	15	(c[14]&0x7fffffff)>=0x7f800000	true	refused	-
+values/view.lsrk	21	src.len<31 or mixed.len<15	false	refused	-
+values/view.lsrk	24	not	(removed)	refused	-
+values/view.lsrk	42	>	>=	refused	-
 values/view.lsrk	42	false	true	refused	-
-values/view.lsrk	47	true	false	refused	-
-values/view.lsrk	54	src.len<39 or m.len<26	false	refused	-
 values/view.lsrk	55	>	>=	refused	-
-values/view.lsrk	59	now!=0	true	refused	-
+values/view.lsrk	55	src[33]>2 or src[36]>1 or src[37]>1 or src[38]>4	false	refused	-
+values/view.lsrk	57	fault!=4	true	refused	-
+values/view.lsrk	59	now!=0	false	refused	-
+values/view.lsrk	61	old!=0	false	refused	-
 values/view.lsrk	64	!=	==	refused	-
-values/view.lsrk	64	status!=0 and src[10]==src[25]	true	refused	-
 values/view.lsrk	71	!=	==	refused	-
-values/view.lsrk	79	pixel	false	refused	-
 values/view.lsrk	82	snap	true	refused	-
-values/view.lsrk	83	c[10]!=0	true	refused	-
+values/view.lsrk	88	src[31]<width or src[32]<height	true	refused	-
 values/view.lsrk	88	<	<=	refused	-
 values/view.lsrk	88	<	<=	refused	-
-values/view.lsrk	90	src[32]/height<k	true	refused	-
-values/view.lsrk	97	<	<=	refused	-
-values/view.lsrk	99	src[33]!=0	false	refused	-
-values/view.lsrk	99	src[33]!=0	true	refused	-
-values/view.lsrk	110	<	<=	refused	-
-values/view.lsrk	112	c[10]==0	true	refused	-
-values/view.lsrk	113	fault!=3	false	refused	-
-values/view.lsrk	113	fault!=3	true	refused	-
-values/view.lsrk	114	==	!=	refused	-
+values/view.lsrk	98	<	<=	refused	-
+values/view.lsrk	100	src[33]!=0	false	refused	-
+values/view.lsrk	111	<	<=	refused	-
+values/view.lsrk	114	fault!=3	true	refused	-
 values/view.lsrk	115	==	!=	refused	-
-values/view.lsrk	117	not rc_axis(edit m:,r: 0,axis: right,t:,scale: one/(h*aspect),offset: sx)	true	refused	-
-values/view.lsrk	118	not rc_axis(edit m:,r: 1,axis: up,t:,scale: one/h,offset: sy)	false	refused	-
-values/view.lsrk	118	not	(removed)	refused	-
-values/view.lsrk	119	not	(removed)	refused	-
-values/view.lsrk	119	not rc_axis(edit m:,r: 2,axis: back,t:,scale: half/RC_ORTHOGRAPHIC_DEPTH,offset: half)	true	refused	-
+values/view.lsrk	116	==	!=	refused	-
+values/view.lsrk	118	not rc_axis(edit m:,r: 0,axis: right,t:,scale: one/(h*aspect),offset: sx)	true	refused	-
+values/view.lsrk	120	not rc_axis(edit m:,r: 2,axis: back,t:,scale: half/RC_ORTHOGRAPHIC_DEPTH,offset: half)	true	refused	-
+values/view.lsrk	124	not rc_axis(edit m:,r: 0,axis: right,t:,scale: f/aspect,offset: zero)	false	refused	-
+values/view.lsrk	124	not	(removed)	refused	-
 values/view.lsrk	125	not	(removed)	refused	-
-values/view.lsrk	127	<	<=	refused	-
+values/view.lsrk	128	<	<=	refused	-
+values/view.lsrk	131	fault==1	true	refused	-
 values/view.lsrk	134	or	and	refused	-
-values/view.lsrk	134	sy!=zero or fault==2	false	refused	-
-values/view.lsrk	141	camera.len<15	false	refused	-
-values/view.lsrk	150	status!=0	true	refused	-
+values/view.lsrk	134	sx!=zero or fault==2	false	refused	-
+values/view.lsrk	135	sy!=zero or fault==2	false	refused	-
+values/view.lsrk	142	camera.len<15	false	refused	-
 values/project.lsrk	2	m.len<16 or r>3	false	refused	-
 values/project.lsrk	2	m.len<16 or r>3	true	refused	-
 values/project.lsrk	2	>	>=	refused	-

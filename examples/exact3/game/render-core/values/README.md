@@ -4,12 +4,19 @@ Run `./check.sh` with the pin, Rust tree, compiler and scratch variables
 in [PORTING](../../../PORTING.md). The local command builds this group,
 checks the committed Rust vectors and seeded faults, builds the full
 production join, runs the original render-core and exact-game-2d suites
-in an isolated overlay and writes evidence.json. The parent runner uses
+in an isolated overlay and writes evidence.json in the scratch directory
+printed on success. It checks the ledger against wc -l and adapts the
+scratch copy to the shared inventory's extra terminal line. Both
+`CARGO_TARGET_DIR` and `LASER_CACHE_DIR` should be outside the checkout.
+Use a pinned Rust workspace in `RUST_TREE`. The parent runner uses
 `RC_JOIN_CHECK=1` in a disposable copy to share its integration build.
 
 * `./check.sh smoke` checks the Rust oracle, Lean on both targets, three
   native test arms and Wasm execution under Node.
-* `./check.sh build` verifies K without the Rust source tree.
+* `./check.sh build` builds the native static library and Wasm module
+  without the Rust source tree or a Rust environment variable.
+* `./check.sh record` writes freshly harvested vectors in scratch. Inspect
+  them before copying them into oracle/vectors.txt.
 * `./check.sh bench` rotates shipping Rust, K, a flat Rust control and a
   second shipping sample for 200,000 projections. Four warmups precede
   21 measured rounds. Compare the median paired percentage change using
@@ -77,12 +84,27 @@ associated constants bind the same literal IDs as K. All nonconstant
 operations run at call time. Rust keeps the public types, trait and
 callback ABI, static references, panic transport and delivery sidecar.
 
+## Audit controls
+
+The runner compares successful results for all 11 runtime calls, forces
+each binding to return before calling K, then substitutes an incorrect
+result after a successful call. Both changes must be detected separately.
+The serial Rust suite records actual joined entry names for every assigned
+test. Other renderer groups supply some of those operations. The dedicated
+probe exercises the values entries independently. Its 90 rejected view
+requests compare the panic contents in development and delivery profiles.
+
+The input is typed renderer data. There is no parser, deserializer or
+serde derive in this group. Encoders lend the entire payload to the sink.
+Length travels to K as u64. The low four wire bytes are part of the
+Rust receipt format, including when the payload exceeds u32::MAX.
+
 ## Scaffolding
 
-The group has 431 Rust lines for the oracle, probe, shared marshalling
-and timing, 355 Rust adapter lines and 361 K replay lines. Python adds
-49 lines for overlay generation and 243 for checks, harvesting and probes.
-The parent group runner contributes another 199 lines. Generated bindings,
+The group has 537 Rust lines for the oracle, probe, shared marshalling
+and timing, 357 Rust adapter lines and 367 K replay lines. Python adds
+49 lines for overlay generation and 338 for checks, harvesting and probes.
+The parent group runner contributes another 198 lines. Generated bindings,
 the scratch wrappers and the two vendored base files are excluded from
 the port totals.
 

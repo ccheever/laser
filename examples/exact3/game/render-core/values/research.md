@@ -131,7 +131,7 @@ Refusals rejected 39 with the single equivalence above. The 29 directed
 mutations are additional. The default sample is bounded, so a clean
 sample does not establish exhaustive mutation coverage.
 
-## Final integration
+## Integration before the audit
 
 The final [evidence](evidence.json) records an isolated joined archive
 and a fresh Cargo target. The 38 test programs passed 500 render-core
@@ -147,3 +147,55 @@ tested with an early return and a corrupted result. The probe detected
 all 22 changes. The probes cover this group's calls only. The Rust
 facade still supplies the types, static references, error transport
 and callbacks described in the [interface](README.md).
+
+## Audit preparation
+
+The newest compiler update in the lane environment was Update 7.
+Its JSON test report validated the single generated entry, all three
+native configurations, the completion status and the real test counts.
+The silent-findings table shows zero real findings in render-core.
+The unchecked invariant from the vendor scan is absent from this unit.
+Every f32 arithmetic literal in the group is typed. The Rust oracle
+normalizes only floating NaN results before committing vectors. The
+replay keeps both signed zeros distinct and the receipt retains raw bits.
+
+### A wrong refusal
+
+The original replay treated every zero virtual dimension with integer
+scaling as a fit error. In Rust a 0 by 2 virtual view on a 1 by 1
+surface fails the fit check. A 0 by 1 view fits and subsequently panics
+on division by zero. The new Rust cases failed test_rc_bad_lens_0 on
+all three configurations before the fix. K now checks fit first and
+returns a separate status for the zero divisor. The Rust adapter raises
+the original panic. With a snapping perspective camera the projection
+refusal precedes both. Invalid current and prior lenses and an invalid
+interpolated lens precede snapping. The oracle uses the actual panic
+to identify the refusal, including which field failed. The comparison
+also covers the maximum representable surface and checks receipt length
+bytes at 2^32 minus one, 2^32 and 2^32 plus one.
+
+### Mutation evidence
+
+The view, projection, mirroring and receipt inputs or tests changed.
+The new sweeps rejected 136 of 137 faults. The only survivor is the
+same equivalent catalog comparison. The other three files retain 117
+earlier results under the same compiler. [Sweep identities](oracle/sweeps.json)
+record the compiler, source and vector reference, SHA-256 of each
+implementation, the joined replay input and the generated tests.
+The vendor digest covers the output of `git ls-tree -r REV -- vendor ../vendor`
+from values. The first replay predates unrelated projection and axis
+guard tests in its source reference. Its recorded hashes use the actual
+generated suite from that run. No historical sweep counts as a fresh run.
+The current check also rejects 30 directed faults. The corresponding
+nonzero Node exits in the command list are expected.
+
+### Projection rerun
+
+The [archive benchmark](oracle/audit-paired.csv) gave 1.121 ms for Rust,
+1.377 ms for K, 2.088 ms for the flat control and 1.121 ms for repeated
+Rust. For 21 rounds of 200,000 projections, the K paired median changed
+by +22.42% against Rust (95% bootstrap interval +17.45% to +22.94%) and
+−33.61% against the flat control (−38.38% to −31.84%). The two Rust
+measurements agreed to 0.004% by paired median. Checksums and byte
+counts agreed with the first experiment. The shipping recommendation
+is unchanged.

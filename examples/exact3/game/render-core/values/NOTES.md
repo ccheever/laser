@@ -1,11 +1,17 @@
 # Values handoff
 
-This checkout already contains the lead's first port. The lane extends it
-in place. The brief counts 2,074 lines. The eight rows in inventory.csv
-count one additional terminal empty line each. Keep the inventory counts
-in coverage.csv because the production join checks them.
+The eight assigned files contain 2,074 newline characters. The latest
+steering requires wc -l, so coverage.csv now records those counts.
 
 ## For the lead
+
+The parent inventory uses 2,082 lines because it counts a terminal
+empty line in each file. Update inventory.csv, GROUPS.tsv totals where
+applicable and oracle/join.py's manifest counts together, or support
+both conventions by validating against the Rust files. The standalone
+check compares each physical count to its source and converts only the
+disposable copy of the ledger when invoking the existing join. A direct
+parent manifest check still expects the old numbers.
 
 No change to types.lsrk is needed. The frozen records refer to frame
 storage. Values also accepts direct, synchronous loans of those rows.
