@@ -77,3 +77,27 @@ mutation-survivors.tsv. No archived samples count toward this total.
   by curried arguments. `test_web_mutation_component_frames` checks order,
   duplicate frames, invalid ids and overruns. The remaining Rust
   responsibilities are listed in coverage.csv and NOTES.md.
+
+## Integration checks
+
+The clean archive at 47271493f0 verified 21 samples with zero new
+sweeps. With RUST_TREE pointing at an absent directory, the K-only
+check passed 563 cases on all three engines. Lean approved 1,911 sites
+and retained 1,042 runtime checks per target. Wasm replayed 251 vectors
+in addition to the two new boundary loops.
+
+The full web suites each had 1,037 passes, 47 failures and 250 ignored
+tests. The names differed. Only the linked run failed
+`window::window_mode_names_tokens_with_incompatible_shapes`. Only the
+stock run failed `every_mechanism_and_pair_publishes`. The dependent
+suites matched with 85 passes, six failures and 21 ignored tests.
+The default comparison must reject the web difference even though
+the totals agree.
+
+The window test failed 23 of 100 paired linked attempts and two of
+100 stock attempts. The browser parser case passed all five paired
+attempts on each side. See oracle/audit-repeats.json. The Rust-only
+probes described in research.md found cached answers for obsolete
+theme inputs in both failing tests. These probes use a disposable
+instrumented Rust workspace. They leave the reference and the main
+comparison untouched. The theme cache belongs to plan/kernel-helpers.

@@ -150,7 +150,7 @@ supplement the original integration result.
 
 The adapter has 498 physical source lines in 10 files, including 270
 lines of Python for scratch instrumentation. The rest of oracle has
-4,327 source lines across 64 Rust, Python, JavaScript and K files.
+4,481 source lines across 66 Rust, Python, JavaScript and K files.
 These counts exclude fixture data, output, the shell launcher and
 generated bindings. The 18 production K files in this group contain
 1,478 lines excluding vendor. No harness, adapter or vendor lines
