@@ -2419,3 +2419,34 @@ or records have no remaining waiting path. The parent now installs
 the storage continuation after the relative overlay and references
 the group's basis trials from the parent inventory. The num text
 provider was copied unchanged from the merged numeric crate.
+
+## Integration checks at 35e5e6c07e
+
+The archive passed `./check.sh build` in 53.03 seconds. The paired
+Rust overlay passed 153 style tests, 30 SVG tests and 80 inherited
+comparisons. Skipping typed equality failed on a changed pair. In the
+first additional setter experiment Cargo refused to change the stock
+lock file. Preparing the stock generator as in harvest() fixed the
+scratch setup. With offline locked builds, the 256 IDs and seven pixel
+values produced identical output for all 1,792 cases. Skipping the
+new storage resolver changed the output. The repository check passed
+22 capability cases, issue formatting and 2,549 references across
+337 documents.
+
+The new join invalidated the original script and vendor directory
+digests. The only change to the old sweep drivers was the assignment
+lookup in groups.py. The receipt now also covers style_ledger.py.
+The [comparison](shared/oracle/sweep-rechecks.tsv) names the previous
+and current receipt digests. All thirty originals verified in the
+clean ead0dc7224 tree. Twenty-two emitted API files matched byte for
+byte. The font_math difference was only comments and blank lines.
+These 23 retained the original trials. All clients, vectors, selector
+bodies, records, compiler digests and pins matched.
+
+Seven emitted K programs changed in executable code. Replaying those
+programs with kmutate --fast, two jobs and 40 faults each refused 273
+of 280 faults. The seven existing equivalences in insets, variables
+and scale recur at the same sites. The isolated programs reproduced
+the full selector bytes. Scale used the focused source builder. The
+unchanged programs passed first, and no fault timed out. Recomputing
+all thirty inputs and trial digests then showed zero differences.
