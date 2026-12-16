@@ -180,7 +180,9 @@ writable. The driver writes `$CARGO_TARGET_DIR/inputs-check-$K_PIN/evidence.json
 Publishing that file into the repository is a separate step. The Rust
 version comes from `rustc --version` and the compiler commit from `K_PIN`.
 Deadline NaN results compare by class. Other results compare bit for bit,
-including both signs of zero. The local K modules use f64 for time and
+including both signs of zero. A small optimized Rust probe records all
+four signed-zero min/max pairs. The adapter supplies the target architecture
+to K for the zero tie in SharedClock. Both tie rules run on every host. The local K modules use f64 for time and
 pass f32 measurements as raw u32 words.
 
 - `./check.sh` runs the build, all differential and seeded checks, then
@@ -188,27 +190,22 @@ pass f32 measurements as raw u32 words.
 - `./check.sh build` builds both libraries without the Rust tree.
 - `./check.sh verify` compares the isolated bodies and vectors on native
   optimized, ASan/UBSan, Pilot and wasm32. It updates portable evidence.
-- `./check.sh seeds` runs kmutate at its default limit for each local
-  implementation file, in up to three independent copies. Each copy builds
-  the changed module with the declarations its tests need. The unchanged
-  copy must pass first. The replay uses committed vectors and direct mutable loan probes. It checks all
-  Wasm test exports that depend on that module.
-  `./check.sh` and `./check.sh local` reuse each recorded sweep when
-  the SHA-256 of the file, joined tests and dependencies, and replay
-  driver matches. They check the raw per-site results against the
-  current source and equivalence notes. Compiler upgrades preserve the
-  pin of each original measurement. A changed replay triggers a fresh
-  sweep for each affected module. Use `./check.sh seeds` to explicitly
-  rerun all sweeps. Updated reports go to `mutations.json` in scratch.
-  For one independent sweep, run
-  `kmutate worker.lsrk --root . --run './check.sh mutant worker.lsrk'`
-  with the desired local filename in both positions.
-  `./check.sh local` combines verification with the same mutation checks.
+- `./check.sh seeds` checks the raw mutation reports against each source
+  line and the equivalence notes. A report is reusable only with the same
+  compiler pin, vendored sources, replay driver and selected test program.
+  Missing or stale reports trigger kmutate with seed 1 and at most 40
+  faults per implementation file. Two independent copies run one job each.
+  The fast stage runs the affected WebAssembly exports or typed loan
+  probes on a development build. Survivors also face a release build.
+  The unchanged copy must pass. New reports go to `mutations.json` in
+  scratch. The full check and `./check.sh local` use this same gate.
 - `./check.sh integrate` combines verification with linked and mixed checks.
   The adapter changes a scratch copy of implementation bodies. It checks
   test source identity, compares test names and results and observes
   successful runtime K calls by thread. A separate negative control refuses
   every arm call and requires the original leeway assertion to fail.
+  For each complete entry the harness perturbs a K answer, then restores
+  the Rust body with a discarded K call. Only the latter may match stock.
 - `./check.sh bench` runs nine pairs of 500,000 optimized deadline calls.
   The timings include K ABI overhead. See [research](research.md) for RSS.
 

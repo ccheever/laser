@@ -1,0 +1,15 @@
+pub fn test_ai_policy_settings() -> bool:
+	facets fuel
+	if apple_session_settings(app: b"", bundle: b"")!=0: return false
+	if apple_session_settings(app: b"ab", bundle: b"ab")!=1: return false
+	if apple_session_settings(app: b"ab", bundle: b"ac")!=2: return false
+	if apple_session_settings(app: b"ab", bundle: b"abc")!=2: return false
+	return apple_session_settings(app: b"ab", bundle: b"a")==2
+
+pub fn test_ai_policy_large_array() -> bool:
+	facets fuel
+	if apple_session_byte(s: b"/xy", index: 0, capacity: 32)!=0: return false
+	if apple_session_byte(s: b"/xy", index: 0, capacity: 2047)!=0: return false
+	if apple_session_byte(s: b"/xy", index: 0, capacity: 2048)!=48: return false
+	if apple_session_byte(s: b"/xy", index: 2, capacity: 2048)!=122: return false
+	return apple_session_byte(s: b"exact3:///x", index: 1, capacity: 2048)==121

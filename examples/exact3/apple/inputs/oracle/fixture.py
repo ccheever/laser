@@ -15,6 +15,10 @@ def stage(root):
     lines.extend(Path('location.lsrk').read_text().splitlines())
     api=Path('vendor/engine/api')
     lines.append('from "number.lsrk" import base_display')
+    # Arrival shares the clock validator. The rest of the clock codec
+    # has its own imports and is not part of the worker interface.
+    clock=(api/'clock.lsrk').read_text()
+    lines.extend(re.search(r'^fn ea_reading\(.*\n(?:\t.*\n)+',clock,re.M)[0].splitlines())
     for name in ['types','model','scene','arrival']:
         lines.extend((api/(name+'.lsrk')).read_text().splitlines())
     for name in ['capacity','state','mailbox']:
@@ -127,15 +131,17 @@ pub fn test_ai_need_space() -> bool:
 	return ai_fixture(s: b"[]", edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice().take_mut(1))==-1
 '''
 
-def replay(root,laser,run,mutating=False):
+def replay(root,laser,run,mutating=False,wasm_available=True):
     stage(root)
     src=root/'fixture_cases.lsrk'
-    tests=cases()
+    tests=cases()+Path('oracle/policy_cases.lsrk').read_text()
     src.write_text(audit((root/'fixture.lsrk').read_text()+'\n'+tests))
     n=tests.count('pub fn test_')
     if not mutating:
         from audit import parity
         parity(run,laser,src,n)
+    if not wasm_available:
+        return dict(three_arm=n,wasm=None)
     wasm=root/'fixture.wasm'
     run(laser,'build',src,'--target=wasm32','--lean','--dev' if mutating else '--release','-o',wasm)
     count=int(run('node','oracle/wasm.js',wasm).split()[0])

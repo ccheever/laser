@@ -20,12 +20,13 @@ pub fn ai_translate(value, origin: f64, aligned, to_host: bool) -> f64:
 	return value-origin
 
 @export_abi
-pub fn ai_sample(last, value, origin: f64, aligned: bool) -> f64:
+pub fn ai_sample(last, value, origin: f64, aligned, arm64: bool) -> f64:
 	let raw=ai_translate(value:, origin:, aligned:, to_host: false)
 	if not ai_finite(raw) or last>raw: return last
-	// max(finite, NaN) chooses the sample. Equal zeros keep the sign
-	// only when both operands are negative on the Apple host.
+	// Rust raw.max(last) takes the second operand on x86-64 zero
+	// ties. AArch64 preserves the sign only for two negative zeros.
 	if raw==0.0 and last==0.0:
+		if not arm64: return last
 		return f64_from_bits(f64_to_bits(raw)&f64_to_bits(last))
 	return raw
 

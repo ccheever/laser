@@ -200,7 +200,7 @@ def integrated(run,tree,root):
                 with_worker_k=combined,worker_ops=opcodes,scope='partial body replacement only')
 
 def producer_traces(run,tree,root):
-    from adapter.install import replace
+    import controls
     path=root/'commands.rs'
     path.write_bytes(Path('oracle/commands.rs').read_bytes())
     functions=[]
@@ -215,7 +215,7 @@ def producer_traces(run,tree,root):
                     functions.append(fn)
                     default='false' if fn.startswith('publish_') else '()'
                     skip='if std::env::var("INPUTS_SKIP").as_deref()==Ok("'+fn+'") {return '+default+';}'
-                    text=replace(text,fn,skip+'\n'+body)
+                    text=controls.inject(text,fn,skip+'\n'+body)
                 if name=='commands':
                     access=Path('oracle/adapter/lock.rs').read_text()
                     bypass='if std::env::var("INPUTS_SKIP").as_deref()==Ok("access") { return (result.unwrap_or_else(std::sync::PoisonError::into_inner),0) }'
@@ -250,4 +250,5 @@ def producer_traces(run,tree,root):
     finally:
         del os.environ['INPUTS_SKIP']
     return dict(traces=len(reference),bypass_detected=functions,
+                rust_substitution=controls.verify(run,exe,functions,reference),
                 poison_traces=len(poison),poison_panics=failures,poison_bypass_detected=True)
