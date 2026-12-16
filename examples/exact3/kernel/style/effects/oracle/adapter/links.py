@@ -44,5 +44,12 @@ fn route(publish:bool)->u32 {
     grammar(text)''')])
     forward('symbols',[('impl SymbolPalette','parse(','''if route(false)==0 {return None}
         Self::grammar(css)''')])
-    forward('shadow',[(owner,'parse(','''if route(false)==0 {return None}
-        Self::check(css).ok()''') for owner in ('impl BoxShadows','impl TextShadow')])
+    for owner,kind in [('impl BoxShadows',1),('impl TextShadow',2)]:
+        path=root/'shadow.rs'
+        s=path.read_text()
+        start=s.index('Ok(Self(super::fx::paint(',s.index(owner))
+        end=s.index('\n    }',start)
+        expression=s[start:end][3:-1].replace(f'super::fx::paint({kind},css)?','rows')
+        s=s[:start]+f'Ok(Self::project(super::fx::paint({kind},css)?))\n    }}\n    fn project(rows: Vec<super::fx::Row>) -> Self {{\n        '+expression+s[end:]
+        path.write_text(s)
+        forward('shadow',[(owner,'parse(',f'let flags=LINKED.lock().unwrap()[0];\n        super::fx::shadow({kind},css,flags).map(Self::project)')])

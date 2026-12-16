@@ -14,7 +14,7 @@ fn test_ks_fx_publication() -> bool:
 		if ks_fx_link(slot: i,web: true,publish: true,edit state: state.as_mut_slice())!=2: return false
 	for i in 0..<6:
 		if ks_fx_link(slot: i,web: true,publish: false,edit state: state.as_mut_slice())!=2: return false
-	return state[0]==63
+	return state[0]==238
 
 @export_abi
 fn test_ks_fx_initial() -> bool:

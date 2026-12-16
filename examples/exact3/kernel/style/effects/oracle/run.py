@@ -10,6 +10,7 @@ def tests():
     text+='\n'+(here/'links.lsrk').read_text()
     text+='\n'+(here/'layers.lsrk').read_text()
     text+='\n'+(here/'sides.lsrk').read_text()
+    text+='\n'+(here/'pigments.lsrk').read_text()
     marker='if not ks_fx_check_paint'
     text=text.replace(marker, 'if not ks_fx_check_layers(kind: m-10,s:,r: body.tail(a+b).take(c),w:): return false\n\t\t\t'+marker)
     for i in range(0,len(vectors),24):
@@ -17,6 +18,31 @@ def tests():
         word=''.join('\\x%02x'%c for c in raw)
         text+=f'\n@export_abi\nfn test_ks_effects_{i}() -> bool:\n\tfacets fuel\n\treturn ks_replay_effects(b"{word}")\n'
     return text
+
+def production(check):
+    import csv
+    from groups import group_paths
+    # storage's assignments are still in the top-level aggregate ledger.
+    names=set()
+    assigned=[]
+    modules=[]
+    with open('GROUPS.tsv') as stream:
+        for g in csv.DictReader(stream,delimiter='\t'):
+            d=Path(g['group'])
+            assert d.name not in names and set(g['needs'].split(','))-{'-'}<=names
+            names.add(d.name)
+            paths=g['paths'].split(',')
+            assigned.extend(paths)
+            ledger=d/'coverage.csv'
+            with ledger.open() as f:
+                rows=[r['rust_path'] for r in csv.DictReader(f)]
+            if d.name=='storage' and not rows:
+                with open('coverage.csv') as table:
+                    rows=[r['rust_path'] for r in csv.DictReader(table) if r['rust_path'] in paths]
+            assert sorted(rows)==sorted(paths),d.name
+            modules.extend(str(p.with_suffix('')) for p in group_paths(d))
+    assert len(assigned)==len(set(assigned))==80
+    return check.production(modules)
 
 def code():
     from focus import focus
@@ -29,7 +55,7 @@ def code():
         import check
     finally:
         sys.argv=saved
-    body=check.production(check.prepare(check.work,{},False))
+    body=production(check)
     main=check.source(['effects/'+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
     assert body.count(main)==1
     return focus(body,main,tests())

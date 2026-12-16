@@ -88,3 +88,8 @@ effects picker accepts only filter and clip-path. The public Rust
 parse<T> also accepts a caller-defined grammar with an arbitrary
 result. Please supply an ABI for a runtime-selected picker and its
 opaque result if this public API must move in full.
+
+At 2eb275736a the lead's groups.py asserts in groups() for storage.
+storage/coverage.csv has only a header. All twelve paths still have
+rows in the aggregate ledger. The local join verifies storage against
+that ledger until the separate one includes its assigned paths.

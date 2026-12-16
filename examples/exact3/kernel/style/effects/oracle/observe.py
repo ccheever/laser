@@ -5,6 +5,9 @@ def install(root,integrated):
     here=Path(__file__).parent
     shutil.copy(here/'errors.inc',root/'examples/effects_errors.inc')
     path=root/'src/style'
+    # Read the thread-local presentation flag without changing its lifetime.
+    with (path/'roles.rs').open('a') as f:
+        f.write('\n#[doc(hidden)] pub fn ks_fx_live()->bool { LIVE_PROPERTIES.with(|l|l.get()) }\n')
     # Exercise exactly the cfg-gated function table on the native runner.
     web=(path/'effects.rs').read_text()
     web=web.replace('cfg!(target_arch = "wasm32")','true')
@@ -27,7 +30,7 @@ def install(root,integrated):
     if integrated:
         p=path/'fx.rs'
         text=p.read_text()
-        marker='Color::parse(word).map(ColorValue::Fixed)\n                };'
+        marker='reply = request_color(v.payload, word);'
         assert text.count(marker)==1
         p.write_text(text.replace(marker,marker+'''
                 if v.payload==2 || reply.is_some() {

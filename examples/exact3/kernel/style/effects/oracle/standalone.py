@@ -91,7 +91,7 @@ def library():
     c.stage=report['rung1']
     shutil.rmtree(abi,ignore_errors=True)
     abi.mkdir()
-    body=c.production(c.prepare(work,{},False))
+    body=group.production(c)
     c.declared(body)
     path=work/'style.lsrk'
     path.write_text(body)

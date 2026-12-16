@@ -1,6 +1,6 @@
 use exact_kernel_style::{
-    gradient::{color_text, ColorText},
-    style::{BackdropFilter, BackdropOp},
+    gradient::ColorText,
+    style::{BackdropFilter, BackdropOp, roles, theme, wide, profiled},
     Color, ColorValue, StyleId, StyleValue, StyleValueError,
 };
 use laser_style as k;
@@ -125,6 +125,101 @@ pub fn unpack(c: k::KsPackedColor) -> Option<ColorValue> {
     })
 }
 
+fn pigment(op: u32, word: &str) -> Option<ColorValue> {
+    let c = k::ks_fx_pigment(op, word.as_bytes(), &mut vec![0; word.len()]).unwrap();
+    match c.tag {
+        3 => roles::parse_platform(word),
+        4 => wide::parse_wide(word),
+        6 => profiled::parse_profiled(word),
+        7 => None,
+        _ => unpack(c),
+    }
+}
+fn request_color(op: u32, word: &str) -> Option<ColorValue> {
+    if op == 1 {
+        if let Some(result) = theme::resolved(word, |replacement| {
+            pigment(1, replacement).or_else(|| pigment(2, replacement))
+        }) {
+            return result;
+        }
+    }
+    pigment(op, word)
+}
+fn project(v: k::KsRowValue, rows: &[u32]) -> Vec<Row> {
+    assert_ne!(v.tag, 0);
+    (0..v.bits as u32).map(|i| {
+        let mut data = [0; 5];
+        let c = k::ks_fx_layer(v, rows, i, &mut data).unwrap();
+        (data, unpack(c))
+    }).collect()
+}
+pub fn shadow(kind: u32, s: &str, flags: u32) -> Option<Vec<Row>> {
+    let mut rows = [0; 80];
+    let v = k::ks_fx_shadow(flags, cfg!(target_arch="wasm32"), kind==2, theme::bound(),
+                            s.as_bytes(), &mut rows).unwrap();
+    match (v.tag, v.payload) {
+        (u32::MAX, 23) => paint(kind, s).ok(),
+        (u32::MAX, _) => None,
+        _ => Some(project(v, &rows)),
+    }
+}
+
+// Borrow the registry's strings and return their ranges in one byte pool.
+pub fn resources(color: ColorValue) -> (Vec<k::KsPaintRow>, Vec<u8>) {
+    use ColorValue::*;
+    let mut rows = Vec::new();
+    let mut pool = Vec::new();
+    let mut current = color;
+    loop {
+        let v = pack(Some(current));
+        let mut row = k::KsPaintRow { tag:v.tag, id:v.bits as u32,
+            value:pack(None), ..Default::default() };
+        match current {
+            Role(id) => {
+                let Some(next) = roles::overridden(id) else { break };
+                if rows.iter().any(|r: &k::KsPaintRow| r.tag==2 && r.id==id as u32) { break }
+                row.value = pack(Some(next));
+                rows.push(row);
+                current = next;
+                continue;
+            }
+            Platform(id) => {
+                let Some(resource) = roles::platform(id) else { break };
+                row.value = pack(Some(resource.fallback));
+                pool.extend_from_slice(resource.text.as_bytes());
+                row.count = pool.len().try_into().unwrap();
+                if let Some(web) = &resource.web {
+                    row.flags = 4;
+                    row.web = row.count;
+                    row.size = web.len().try_into().unwrap();
+                    pool.extend_from_slice(web.as_bytes());
+                }
+            }
+            Wide(id) => {
+                let Some(resource) = wide::wide(id) else { break };
+                pool.extend_from_slice(resource.text.as_bytes());
+                row.count = pool.len().try_into().unwrap();
+            }
+            Profiled(id) => {
+                let Some(resource) = profiled::profiled(id) else { break };
+                pool.extend_from_slice(resource.text.as_bytes());
+                row.count = pool.len().try_into().unwrap();
+            }
+            _ => break,
+        }
+        rows.push(row);
+        break;
+    }
+    (rows, pool)
+}
+pub fn neutral() -> bool {
+    matches!(roles::column(), roles::Column::Neutral)
+}
+fn spelling(c: ColorValue, mode: ColorText) -> String {
+    let (rows, pool) = resources(c);
+    render(|dst| k::ks_fx_spelling(pack(Some(c)), &rows, &pool, neutral(),
+            roles::ks_fx_live(), mode == ColorText::Wire, dst).unwrap())
+}
 pub fn paint(kind: u32, s: &str) -> Result<Vec<Row>, &'static str> {
     let (mut state, mut rows, mut tags, mut bits) = ([0; 18], [0; 80], [0; 8], [0; 8]);
     let mut reply = None;
@@ -133,22 +228,13 @@ pub fn paint(kind: u32, s: &str) -> Result<Vec<Row>, &'static str> {
         let v = k::ks_fx_layers(kind, s.as_bytes(), start, pack(reply),
                                &mut state, &mut rows, &mut tags, &mut bits).unwrap();
         if v.tag != u32::MAX {
-            assert_ne!(v.tag, 0);
-            return Ok((0..v.bits as u32).map(|i| {
-                let mut data = [0; 5];
-                let c = k::ks_fx_layer(v, &rows, i, &mut data).unwrap();
-                (data, unpack(c))
-            }).collect());
+            return Ok(project(v, &rows));
         }
         start = false;
         match v.payload {
             1 | 2 => {
                 let word = &s[state[11] as usize..state[12] as usize];
-                reply = if v.payload == 1 {
-                    ColorValue::parse_light_dark(word)
-                } else {
-                    Color::parse(word).map(ColorValue::Fixed)
-                };
+                reply = request_color(v.payload, word);
             }
             code => return Err(PAINT[code as usize]),
         }
@@ -165,7 +251,7 @@ pub fn text(kind: u32, rows: impl Iterator<Item = Row>, mode: ColorText) -> Stri
         empty = false;
         let mut color = String::new();
         if let Some(c) = c {
-            color_text(&mut color, c, mode)
+            color = spelling(c, mode)
         }
         result += &render(|d| k::ks_fx_paint_css(kind, i > 0, &data, color.as_bytes(), d).unwrap());
     }
