@@ -1,4 +1,85 @@
-# Timeline checks
+# Timeline snapshots and placement
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Language, Compiler, Interop
+**Author:** Codex
+**Date:** 2026-12-15
+
+## Scope
+
+[observed] This group covers timeline.rs and its range and scroll
+modules at the pin in [evidence.json](evidence.json). Only a disposable
+adapter replaces the Rust bodies. The production source order comes
+from [SOURCES.txt](SOURCES.txt). See LLP 0042, “What K can own today”,
+LLP 0041.004, “Conversions”, and LLP 0037, “Can the writer describe
+its result?”. No changes to Laser or the shipping crate are proposed.
+
+## Ownership and authoring
+
+[observed] Parsing a declaration uses five words, borrowed UTF-8 and
+one exclusive byte slice. K computes an exact size for retry, including
+added spaces and default units. No tokens or names are kept on failure.
+The scratch prefix may be dirty. A caller can discard both buffers
+without walking or dropping any children. The successful bytes plus
+the packed words form a snapshot. For a drag the retained name is
+only the prefix. For a stored animation the canonical spelling can
+eliminate one signed zero. records.lsrk projects values and optional
+references into the lead's shared types without allocating another
+record store. The record and slice lifetimes coincide.
+
+[observed] The oracle still presents its original String, enum and
+closure types to callers. The host publishes a K grammar word with
+release/acquire ordering. Repeated publication is idempotent. K decides
+which modes require the link, including pre-link reads of stored
+anonymous values. The process has no function pointer table in the
+overlay. This tests observable linking behavior. Dead stripping of
+unused grammar in a web artifact has not been measured.
+
+[observed] Rust invokes a user closure for each K request. Even identical
+names can yield different intervals. K chooses the fallback independently
+for each end, resolves the offsets, then clamps the end. A four-bit
+host probe supplies the signed-zero tie convention. It never receives
+workload data. The static RangeName borrow uses an offset and length
+from K at runtime into the same literal in both languages. The adapter
+keeps RangeEdge constants and mirrors the clock strings. No handwritten
+Rust lookup, parser or geometry implementation is used.
+
+[observed] The port uses the lead's vendor/num decimal and shortest
+binary32 conversion and base 007 text routines. The axis spelling is
+a four-word local projection of the generated TimelineAxis grammar.
+The motion reexport is type-only. Shape tokens, Unicode trim and
+ASCII whitespace come from shapes, words and ratio. The control
+examples directory.lsrk and layout_graph.lsrk use explicit ownership
+for retained graphs. These declarations require no such graph.
+
+[inferred] Keep the span representation for static text and the
+explicit two-request boundary for a runtime resolver. The awkward
+parts are referencing the same literal in two languages and preserving
+the difference between absent slots, enum ordinals and packed names.
+Checked projections make those conventions local. No distinct language
+change emerged to propose in a sub-RFC. The lane brief disallows
+reviewers and remote commands. The Astra 6.3, Fable and Neon seats
+remain open. These observations are the author's assessment.
+
+## Limits and failures
+
+[observed] The first scratch Cargo run failed with “cannot update the
+lock file ... because --locked was passed”. Staging the dev dependencies
+from the lead's schema helper resolved the mismatch without changing
+the pinned packages. The [combined check](oracle/combined-failure.json)
+stopped in shared.waiting on a stale StyleValue dependency. See
+[the lead handoff](NOTES.md). The independent group build uses the
+same joined K library with only timeline Rust adapters. A passing group
+run grants no claim about the other 77 style files.
+
+[observed] Single calls are limited to the portable slice descriptor's
+u32 length. The generated binding refuses an oversized slice. No test
+allocated a multi-gigabyte declaration. No x86-64 measurement was
+made here.
+
+## Earlier implementation findings
+
 
 [observed] The first grouped compilation stopped at the reserved
 parameter name `out` with `[LSR0002] expected parameter name`.

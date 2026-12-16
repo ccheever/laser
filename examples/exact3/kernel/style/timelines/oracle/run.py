@@ -35,4 +35,9 @@ if __name__=='__main__' and sys.argv[1:]==['--joined']:
 elif __name__=='__main__':
     path=Path(os.environ['KMUTATE_ROOT'])/'timelines_replay.lsrk'
     path.write_text(code()+'\n'+tests())
+    if sys.argv[1:]==["--wasm"]:
+        import subprocess
+        wasm=path.with_suffix('.wasm')
+        subprocess.run([os.environ['LASER'],'build',path,'--release','--lean','--target=wasm32','-o',wasm],check=True)
+        os.execvp('node',['node',str(root/'oracle/wasm.mjs'),str(wasm)])
     os.execv(os.environ['LASER'],[os.environ['LASER'],'test',str(path),'--json'])
