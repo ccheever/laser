@@ -24,7 +24,7 @@ def instrument(work):
     for i,fn in enumerate(calls.values()):
         start=abi.index('pub fn '+fn+'(')
         brace=abi.index('{',start)+1
-        abi=abi[:brace]+f'VISITS.fetch_or(1 << {i}, std::sync::atomic::Ordering::Relaxed);'+abi[brace:]
+        abi=abi[:brace]+f'crate::VISITS.fetch_or(1 << {i}, std::sync::atomic::Ordering::Relaxed);'+abi[brace:]
     abi+="""
 static VISITS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 pub fn visited(name: &str) -> bool {
