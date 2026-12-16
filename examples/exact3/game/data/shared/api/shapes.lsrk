@@ -361,13 +361,25 @@ pub fn gds_shape_plan(graph: GdsGraph, words: Slice[u64], old, now: u32, mapping
 	s.read=r.reads
 	return s
 
-// Reader::evolving: read one value saved as old into now's encoding,
-// writing now's defaults for fields the save lacks.
+// Reader::evolving: read one value saved as old as now's type and write
+// now's encoding, as a typed caller decodes and encodes it: fields now
+// retires are stepped over, a Str or fixed Seq over capacity is
+// TooLong, floats are canonical, and a missing field's default is
+// decoded as its type. Code 8 asks for room: words is the offset slots
+// (one per saved node) and bytes the output size, known once the
+// offsets suffice.
 pub fn gds_shape_evolve(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], old, now: u32, src: Slice[u8], edit dst: Slice[u8], edit offsets: Slice[u32], fault, read_limit: u32) -> GdsStatus:
 	if not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsh_refuse(why: 1)
 	let x=gds_shape_read(graph:, words:, shape: old)
 	let y=gds_shape_read(graph:, words:, shape: now)
-	return gdsh_from(gd_decode(old: words.tail(x.nodes).take(x.node_words), now: words.tail(y.nodes).take(y.node_words), src:, defaults: bytes.tail(y.defaults).take(y.defaults_len), edit dst:, edit offsets:, fault:, read_limit:))
+	let r=gd_decode(old: words.tail(x.nodes).take(x.node_words), now: words.tail(y.nodes).take(y.node_words), retired: words.tail(y.retired).take(y.retired_words), src:, defaults: bytes.tail(y.defaults).take(y.defaults_len), edit dst:, edit offsets:, fault:, read_limit:)
+	var s=gdsh_from(r)
+	if r.code==8:
+		s.words=x.node_words/8
+		s.bytes=dst.len
+		if offsets.len>=s.words: s.bytes=r.written
+		if s.words<offsets.len: s.words=offsets.len
+	return s
 
 // Shape::convert (mode 0) and Shape::locate (1, or 2 to require every
 // hole) with now's retired tags and defaults.

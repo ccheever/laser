@@ -20,7 +20,7 @@ routes = {'gdsequal': 'gdr_replay_gdsequal', 'schema': 'gdr_replay_schema',
           'evolution': 'gdr_replay_evolution', 'convert': 'gdr_replay_convert',
           'pathname': 'gdr_replay_pathname', 'slot': 'gdr_replay_slot',
           'gdsvalue': 'gdr_replay_gdsvalue', 'gdsfragment': 'gdr_replay_gdsfragment',
-          'gdsdecode': 'gdr_replay_gdsdecode', 'gdssort': 'gdr_replay_gdssort', 'gdsfields': 'gdr_replay_gdsfields',
+          'gdsdecode': 'gdr_replay_gdsdecode', 'gdssort': 'gdr_replay_gdssort', 'gdsfields': 'gdr_replay_gdsfields', 'gdsevolve': 'gdr_replay_gdsevolve',
           'sort': 'gdr_replay_sort'}
 families = {}
 for line in (d / 'vectors.txt').read_text().splitlines():
@@ -51,9 +51,14 @@ pub fn test_gds_rust_{name}_{start}() -> bool:
 '''
 
 
+# GDS_ONLY=family GDS_PAGE=1 isolates rows while debugging.
+size = int(os.environ.get('GDS_PAGE', 128))
+only = os.environ.get('GDS_ONLY')
 for name, rows in families.items():
-    for start in range(0, len(rows), 128):
-        parts.append(page(name, routes[name], rows[start:start + 128], start))
+    if only and name != only:
+        continue
+    for start in range(0, len(rows), size):
+        parts.append(page(name, routes[name], rows[start:start + size], start))
 
 # One flipped payload byte per family must be refused.
 flips = [('gdsequal', 0, -9), ('gdsequal', 1, -9), ('schema', -2, -1), ('evolution', 0, -1),
@@ -62,6 +67,8 @@ flips = [('gdsequal', 0, -9), ('gdsequal', 1, -9), ('schema', -2, -1), ('evoluti
          ('gdssort', 100, -1), ('gdssort', 101, -1), ('gdssort', 60, 1), ('sort', 9, -1),
          ('gdsfields', 0, -1), ('gdsfields', 1, -4), ('gdsfields', 5, -13), ('gdsfields', 4, -6)]
 for i, (name, row, pos) in enumerate(flips):
+    if only:
+        break
     data = bytearray(families[name][row])
     data[pos] ^= 1
     literal = ''.join(f'\\x{x:02x}' for x in data)

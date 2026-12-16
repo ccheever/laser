@@ -550,3 +550,33 @@ fn gdr_replay_gdsfields(v: Slice[u8]) -> bool:
 	let tail=rest.tail(4+m)
 	if tail.len!=13 or (r.code==0)!=(tail[0]==1): return false
 	return r.code==tail.read_u32_le(1) and r.index==tail.read_u32_le(5) and r.field==tail.read_u32_le(9)
+
+// Typed evolution: declare the saved and current types, map them, then
+// read the input through gds_shape_evolve and compare with Rust's
+// evolving reader for the current type.
+fn gdr_replay_gdsevolve(v: Slice[u8]) -> bool:
+	var words: FixedArray[u64, 2048]=fixed_new()
+	var bytes: FixedArray[u8, 512]=fixed_new()
+	var t: FixedArray[u32, 1]=fixed_new()
+	var graph=gds_graph()
+	let n=v.read_u32_le(0)
+	let a=gdr_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), d: v.tail(4).take(n), edit t: t.as_mut_slice())
+	if a.code!=0 or t[0]!=n: return false
+	let rest=v.tail(4+n)
+	let m=rest.read_u32_le(0)
+	let b=gdr_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), d: rest.tail(4).take(m), edit t: t.as_mut_slice())
+	if b.code!=0 or t[0]!=m: return false
+	let tail=rest.tail(4+m)
+	let k=tail.read_u32_le(0)
+	let src=tail.tail(4).take(k)
+	let want=tail.tail(4+k)
+	var mapping: FixedArray[u32, 128]=fixed_new()
+	if gds_shape_evolved(graph:, words: words.as_slice(), old: a.shape, now: b.shape, ty: 0, edit mapping: mapping.as_mut_slice()).code!=0: return false
+	var dst: FixedArray[u8, 256]=fixed_new()
+	var offsets: FixedArray[u32, 128]=fixed_new()
+	let s=gds_shape_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old: a.shape, now: b.shape, src:, edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: 1000)
+	if not gdr_outcome(s:, read: s.read, v: want, p: 0): return false
+	let size=want.read_u32_le(28)
+	if want.len!=32+size: return false
+	if s.code!=0: return size==0
+	return s.written==size and gd_match(src: dst.as_slice().take(size), pat: want.tail(32), at: 0)

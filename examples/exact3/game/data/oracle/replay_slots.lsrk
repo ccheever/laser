@@ -27,7 +27,7 @@ fn gd_replay_slot(v: Slice[u8]) -> bool:
 	let wire=gd_evolved(old: prev, now: next, retired: retired.as_slice(), edit mapping: offsets.as_mut_slice(), ty: 0)
 	if manual==0 and wire.code!=0: return false
 	if manual==1 and (wire.code!=3 or wire.ty!=prev[1] or wire.tag!=1): return false
-	let got=gd_decode(old: prev, now: next, src:, defaults: extra.take(d), edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault:, read_limit: 1000)
+	let got=gd_decode(old: prev, now: next, retired: retired.as_slice(), src:, defaults: extra.take(d), edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault:, read_limit: 1000)
 	if not gd_outcome(r: got, v: want, p: 0): return false
 	if got.reads!=reads: return false
 	let n=want.read_u32_le(28)

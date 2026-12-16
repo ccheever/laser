@@ -42,7 +42,7 @@ pub fn test_gd_default_prefix() -> bool:
 	var offsets: FixedArray[u32, 1]=fixed_new()
 	let data=b"\xff\xff\xff\xff\x01\x00\x00\x00\x2a"
 	for i in 4..<10:
-		let r=gd_decode(old: old.as_slice(), now: now.as_slice(), src: b"", defaults: data.take(i), edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GD_NONE)
+		let r=gd_decode(old: old.as_slice(), now: now.as_slice(), retired: old.as_slice().take(0), src: b"", defaults: data.take(i), edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GD_NONE)
 		if i<9:
 			if r.code!=4 or r.ty!=1 or r.tag!=7 or r.written!=0: return false
 		else:

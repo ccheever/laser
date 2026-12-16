@@ -264,6 +264,7 @@ fn main() {
     shared::decode_errors();
     shared::sorts();
     shared::fields();
+    shared::evolves();
     // The limit probes deliberately catch a panic. Other panics still fail the command.
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));

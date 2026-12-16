@@ -269,6 +269,95 @@ mod typed {
         pub after: u8,
     }
 
+    // Saved and current declarations for typed evolution (gdsevolve).
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.pair")]
+    pub struct Pair {
+        #[data(tag = 1)]
+        pub a: u8,
+        #[data(tag = 2)]
+        pub b: u8,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.pair", retired = [1])]
+    pub struct Kept {
+        #[data(tag = 2)]
+        pub b: u8,
+    }
+
+    #[derive(Clone, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.pairs")]
+    pub struct Pairs {
+        #[data(tag = 1, owned)]
+        pub items: Vec<Pair>,
+        #[data(tag = 2)]
+        pub after: u8,
+    }
+
+    #[derive(Clone, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.pairs")]
+    pub struct KeptList {
+        #[data(tag = 1, owned)]
+        pub items: Vec<Kept>,
+        #[data(tag = 2)]
+        pub after: u8,
+    }
+
+    #[derive(Clone, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.text")]
+    pub struct Wide {
+        #[data(tag = 1, owned)]
+        pub s: String,
+        #[data(tag = 2)]
+        pub on: bool,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.text")]
+    pub struct Narrow {
+        #[data(tag = 1)]
+        pub s: Str<1>,
+        #[data(tag = 2)]
+        pub on: bool,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.real")]
+    pub struct Real {
+        #[data(tag = 1)]
+        pub x: f32,
+        #[data(tag = 2)]
+        pub y: f64,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.real")]
+    pub struct RealSwapped {
+        #[data(tag = 2)]
+        pub y: f64,
+        #[data(tag = 1)]
+        pub x: f32,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.grown")]
+    pub struct Bare {
+        #[data(tag = 1)]
+        pub a: u8,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.grown")]
+    pub struct Grown {
+        #[data(tag = 1)]
+        pub a: u8,
+        #[data(tag = 10, default)]
+        pub s: Str<4>,
+        #[data(tag = 11, default)]
+        pub x: f32,
+    }
+
     // A shader parameter record as render-core packs one.
     #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
     #[data(name = "gds.tint")]
@@ -666,4 +755,103 @@ pub fn fields() {
     lists(&typed::Tint::shape());
     lists(&typed::Unit::shape());
     lists(&typed::Inner::shape());
+}
+
+// One typed evolution: the saved and current declarations, the input,
+// and what Rust's evolving reader gives for the current type.
+fn evolve_row(old: &Shape, now: &Shape, input: &[u8], result: Result<Vec<u8>, DecodeError>, pos: usize) {
+    let mut w = Writer::new();
+    w.section(|w| declaration(old, w));
+    w.section(|w| declaration(now, w));
+    w.bytes(input);
+    outcome(&mut w, result.as_ref().err().cloned(), pos);
+    w.bytes(&result.unwrap_or_default());
+    emit("gdsevolve", w)
+}
+
+fn evolve_case<O: Data, N: Data>(input: &[u8]) {
+    let (a, b) = (O::shape(), N::shape());
+    let mut wire = Wire::default();
+    a.evolved(&b, 0, &mut wire).unwrap();
+    let mut r = Reader::evolving(input, &wire);
+    let decoded = N::decode(&mut r);
+    evolve_row(&a, &b, input, decoded.map(|v| encode(&v)), r.position());
+}
+
+/// Each input whole, cut at every length, and with each byte flipped by
+/// 0x01 and 0xff.
+fn evolve_inputs<O: Data, N: Data>(bytes: &[u8]) {
+    evolve_case::<O, N>(bytes);
+    for cut in 0..bytes.len() {
+        evolve_case::<O, N>(&bytes[..cut]);
+    }
+    for at in 0..bytes.len() {
+        for mask in [0x01u8, 0xff] {
+            let mut b = bytes.to_vec();
+            b[at] ^= mask;
+            evolve_case::<O, N>(&b);
+        }
+    }
+}
+
+fn d_xy(w: &mut Writer) {
+    w.str("xy");
+}
+fn d_x(w: &mut Writer) {
+    w.str("x");
+}
+fn d_nan(w: &mut Writer) {
+    w.raw(&[0x45, 0x23, 0x81, 0xff]);
+}
+fn d_long(w: &mut Writer) {
+    w.str("x");
+    w.u8(0);
+}
+
+pub fn evolves() {
+    use typed::*;
+    let bytes = |v: &dyn Fn(&mut Writer)| {
+        let mut w = Writer::new();
+        v(&mut w);
+        w.into_bytes()
+    };
+    // E01: a retired saved field is stepped over, also inside a list.
+    evolve_inputs::<Pair, Kept>(&[33, 99]);
+    let pairs = Pairs { items: vec![Pair { a: 1, b: 2 }, Pair { a: 3, b: 4 }], after: 5 };
+    evolve_inputs::<Pairs, KeptList>(&encode(&pairs));
+    // E02: a Str over its capacity is TooLong.
+    for s in ["", "x", "xy", "\u{e9}"] {
+        evolve_inputs::<Wide, Narrow>(&encode(&Wide { s: s.into(), on: true }));
+    }
+    // E03: floats are written as Writer writes them.
+    for (x, y) in [(0x7fc0_0000u32, 0x7ff8_0000_0000_0000u64), (0xff81_2345, 0xfff0_0000_0000_0001), (0x3f80_0000, 0x8000_0000_0000_0000)] {
+        let input = bytes(&|w| {
+            w.raw(&x.to_le_bytes());
+            w.raw(&y.to_le_bytes());
+        });
+        evolve_case::<Real, Real>(&input);
+        evolve_case::<Real, RealSwapped>(&input);
+    }
+    // Missing fields take their defaults, decoded as their types.
+    evolve_inputs::<Bare, Grown>(&[7]);
+    // E11: a default the field's type refuses, and other hand-made
+    // defaults, decoded as Cursor::or_default does (crate::decode).
+    let old = record(31, "Kept", vec![]);
+    let with = |d: fn(&mut Writer), s: Shape| {
+        let mut f = field(10, "s", s);
+        f.default = Some(d);
+        record(31, "Kept", vec![f])
+    };
+    let mut wire = Wire::default();
+    let str1 = with(d_xy, Shape::Str(Cap(1)));
+    old.evolved(&str1, 0, &mut wire).unwrap();
+    let s1 = |b: &[u8]| exact_game_data::decode::<Str<1>>(b).map(|v| encode(&v));
+    evolve_row(&old, &str1, &[], s1(&bytes(&|w| d_xy(w))), 0);
+    evolve_row(&old, &with(d_x, Shape::Str(Cap(1))), &[], s1(&bytes(&|w| d_x(w))), 0);
+    // A default with a byte after its value: Rust refuses it when read
+    // (Invalid 5). K's declaration refuses it earlier (shapes_test, why 4),
+    // so it has no evolve row.
+    assert!(s1(&bytes(&|w| d_long(w))).is_err());
+    let real = |b: &[u8]| exact_game_data::decode::<f32>(b).map(|v| encode(&v));
+    evolve_row(&old, &with(d_nan, Shape::F32), &[], real(&bytes(&|w| d_nan(w))), 0);
 }

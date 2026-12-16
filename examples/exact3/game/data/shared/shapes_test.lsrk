@@ -205,6 +205,9 @@ pub fn test_gds_shape_declare_streams() -> bool:
 	marks[0]=GDT_NONE
 	marks[1]=GDT_NONE
 	if gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDT_OLD, names: b"", types: b"", defaults: b"", retired: e.take(0), marks: marks.as_slice().take(2)).why!=6: return false
+	// A Str<1> default "x" with one byte after it. Rust's or_default
+	// refuses it as Invalid(5) when read; the declaration refuses it here.
+	if gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: b"\x0f\x1f\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x0a\x00\x00\x00\x0b", names: b"", types: b"", defaults: b"\xff\xff\xff\xff\x06\x00\x00\x00\x01\x00\x00\x00\x78\x00", retired: e.take(0), marks: e.take(0)).why!=4: return false
 	if graph.shapes!=0: return false
 	// A variant's field may have a default.
 	let v=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDT_ENUM, names: b"", types: b"", defaults: b"\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x00\x00\x07", retired: e.take(0), marks: e.take(0))
