@@ -51,4 +51,4 @@ impl Drop for SessionDrawing {
     let w=frame.words(index);
     *count=w[11] as usize;
     frame.messages.as_ptr().add(w[10] as usize)''')
-    return s.replace('let header = frame.scene.header;', 'let header = scene.header;').replace('            scene: frame.scene,\n            rows,\n            drawing_only,','            scene,loan:std::sync::Mutex::new(loan),commands,messages,').replace('lower, records','records').replace('DrawBox, DrawFailure','DrawFailure')
+    return s.replace('let header = frame.scene.header;', 'let header = scene.header;').replace('            scene: frame.scene,\n            rows,\n            drawing_only,','            scene,loan:std::sync::Mutex::new(loan),commands,messages,').replace('DrawBox, DrawFailure','DrawFailure')

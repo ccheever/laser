@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+build_record.lsrk	8	1	!=	==	refused	4	if slot==0 or loan.error!=0 or loan.build!=0: return 0
+build_record.lsrk	8	1	!=	==	refused	4	if slot==0 or loan.error!=0 or loan.build!=0: return 0
+build_record.lsrk	8	1	slot==0 or loan.error!=0 or loan.build!=0	false	refused	4	if slot==0 or loan.error!=0 or loan.build!=0: return 0
+build_record.lsrk	9	1	failed	true	refused	5	if failed:
+build_record.lsrk	9	1	failed	false	refused	4	if failed:
+build_record.lsrk	25	1	has	true	refused	4	if has:
+build_record.lsrk	45	1	==	!=	refused	4	if op==0:
+build_record.lsrk	45	1	op==0	true	refused	5	if op==0:
+build_record.lsrk	49	1	not	(removed)	refused	4	if not xcli_c_quoted(edit d: dst,edit p:,s: b): return -1
+build_record.lsrk	51	1	flags==0	false	refused	4	if flags==0: xcli_p_b(edit d: dst,edit p:,s: b"null")
+build_record.lsrk	52	1	not xcli_c_quoted(edit d: dst,edit p:,s: c)	false	refused	4	else if not xcli_c_quoted(edit d: dst,edit p:,s: c): return -1
+build_record.lsrk	54	1	==	!=	refused	4	else if op==1:
+build_record.lsrk	57	1	not xcli_c_quoted(edit d: dst,edit p:,s: a)	true	refused	4	if not xcli_c_quoted(edit d: dst,edit p:,s: a): return -1
+build_record.lsrk	57	1	not	(removed)	refused	4	if not xcli_c_quoted(edit d: dst,edit p:,s: a): return -1
+build_record.lsrk	57	1	not xcli_c_quoted(edit d: dst,edit p:,s: a)	false	refused	4	if not xcli_c_quoted(edit d: dst,edit p:,s: a): return -1
+build_record.lsrk	58	1	==	!=	refused	4	if flags==0: xcli_p_b(edit d: dst,edit p:,s: b",\"status\":\"rebuilt\"")
+build_record.lsrk	61	1	or	and	refused	4	else if op==2 or op==7:
+build_record.lsrk	61	1	==	!=	refused	4	else if op==2 or op==7:
+build_record.lsrk	61	1	==	!=	refused	4	else if op==2 or op==7:
+build_record.lsrk	62	1	==	!=	refused	4	if op==7: xcli_p_b(edit d: dst,edit p:,s: b",\"plan_replaced_in_place\":")
+build_record.lsrk	64	1	not xcli_record_range(a:,has: flags!=0,v:,edit dst:,edit p:)	false	refused	4	if not xcli_record_range(a:,has: flags!=0,v:,edit dst:,edit p:): return -1
+build_record.lsrk	65	1	op==3	true	refused	5	else if op==3:
+build_record.lsrk	67	1	(flags&1)!=0	false	refused	4	if (flags&1)!=0:
+build_record.lsrk	74	1	op==4	true	refused	5	else if op==4:
+build_record.lsrk	77	1	state[3]!=0	false	refused	4	if state[3]!=0: xcli_p_b(edit d: dst,edit p:,s: b",")
+build_record.lsrk	77	1	state[3]!=0	true	refused	4	if state[3]!=0: xcli_p_b(edit d: dst,edit p:,s: b",")
+build_record.lsrk	78	1	not xcli_c_quoted(edit d: dst,edit p:,s: a)	true	refused	4	if not xcli_c_quoted(edit d: dst,edit p:,s: a): return -1
+build_record.lsrk	80	1	not xcli_c_quoted(edit d: dst,edit p:,s: b)	false	refused	4	if not xcli_c_quoted(edit d: dst,edit p:,s: b): return -1
+build_record.lsrk	80	1	not xcli_c_quoted(edit d: dst,edit p:,s: b)	true	refused	4	if not xcli_c_quoted(edit d: dst,edit p:,s: b): return -1
+build_record.lsrk	81	1	==	!=	refused	4	else if op==6:
+build_record.lsrk	83	1	not	(removed)	refused	4	if not xcli_c_quoted(edit d: dst,edit p:,s: a): return -1
+build_record.lsrk	83	1	not xcli_c_quoted(edit d: dst,edit p:,s: a)	true	refused	5	if not xcli_c_quoted(edit d: dst,edit p:,s: a): return -1
+build_record.lsrk	83	1	not xcli_c_quoted(edit d: dst,edit p:,s: a)	false	refused	4	if not xcli_c_quoted(edit d: dst,edit p:,s: a): return -1
+build_record.lsrk	88	1	(flags&1)!=0	true	refused	4	if (flags&1)!=0:
+build_record.lsrk	93	1	op==8	true	refused	4	else if op==8:
+build_record.lsrk	96	1	==	!=	refused	4	if flags==2:
+build_record.lsrk	102	1	>	>=	refused	4	if p>dst.len: return -1
+build_record.lsrk	106	1	==	!=	refused	4	if op==2: state[2]+=1
+build_record.lsrk	107	1	op==5	true	refused	4	if op==5: state[3]+=1
+build_record.lsrk	107	1	==	!=	refused	4	if op==5: state[3]+=1

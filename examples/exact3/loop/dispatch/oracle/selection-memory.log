@@ -1,0 +1,24 @@
+
+running 1 test
+test hourly::subset::measured::lo_dispatch_selection_cost ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 506 filtered out; finished in 8.86s
+
+        9.10 real         0.91 user         0.62 sys
+            39092224  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               20569  page reclaims
+                 368  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 121  voluntary context switches
+               37129  involuntary context switches
+         15265902475  instructions retired
+          4739553892  cycles elapsed
+             6210040  peak memory footprint

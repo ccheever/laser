@@ -2,27 +2,30 @@
 // The high half selects a patch entry. Positions records which old
 // identities need writing into the next snapshot, biased by one.
 @export_abi
-pub fn cp_rows_transfers(offset: u32, runs, replacements, fresh: Slice[u32], edit sources: Slice[u64], edit positions: Slice[u32]) -> bool:
+pub fn cp_rows_transfers(offset: u64, runs: Slice[u64], replacements: Slice[u32], fresh: Slice[u64], edit sources: Slice[u64], edit positions: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	if runs.len%3!=0 or fresh.len%2!=0 or sources.len!=positions.len: return false
 	for i in 0..<sources.len:
 		sources[i]=0
 		positions[i]=0
 	for i in 0..<runs.len/3:
-		let a=runs[3*i]
-		let b=runs[3*i+1]
-		let n=runs[3*i+2]
-		if a>replacements.len or n>replacements.len-a: return false
-		if b>sources.len or n>sources.len-b: return false
+		let from_pos=runs[3*i]
+		let to_pos=runs[3*i+1]
+		let length=runs[3*i+2]
+		if from_pos>as_u64(replacements.len) or length>as_u64(replacements.len)-from_pos: return false
+		if to_pos>as_u64(sources.len) or length>as_u64(sources.len)-to_pos: return false
+		let a=as_u32(from_pos)
+		let b=as_u32(to_pos)
+		let n=as_u32(length)
 		for j in 0..<n:
 			if sources[b+j]!=0: return false
 			sources[b+j]=cp_rows_source(old: a+j, patch: replacements[a+j])
 			if a!=b: positions[b+j]=a+j+1
 	for i in 0..<fresh.len/2:
 		let at=fresh[2*i]
-		if at<offset or at-offset>=sources.len: return false
-		if sources[at-offset]!=0: return false
-		sources[at-offset]=cp_rows_source(old: CP_ROWS_NONE, patch: fresh[2*i+1])
+		if at<offset or at-offset>=as_u64(sources.len) or fresh[2*i+1]>=4294967295: return false
+		if sources[as_u32(at-offset)]!=0: return false
+		sources[as_u32(at-offset)]=cp_rows_source(old: CP_ROWS_NONE, patch: as_u32(fresh[2*i+1]))
 	for i in 0..<sources.len:
 		if sources[i]==0: return false
 	return true

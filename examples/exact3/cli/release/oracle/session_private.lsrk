@@ -1,0 +1,63 @@
+fn xcli_session_trial(data,expected: Slice[u8]) -> bool:
+	facets fuel
+	var s: FixedArray[u32,6]=fixed_new()
+	var tmp: FixedArray[u8,1024]=fixed_new()
+	var d: FixedArray[u8,4096]=fixed_new()
+	var rows=XcliSessionReplays(committed: 0,pending: 0,fact: 0,valid: 0)
+	var calls: u32=0
+	while true:
+		calls+=1
+		if calls>100: return false
+		let list=data.read_u32_le(s[0]*4)
+		var count=data.read_u32_le(list)
+		var pos: u32=0
+		var end: u32=0
+		if s[2]!=0:
+			let claim=xcli_elem(data:,list:,i: s[1])
+			let inputs=data.read_u32_le(claim+8)
+			count=data.read_u32_le(inputs)
+			if s[2]==1: pos=data.read_u32_le(claim)
+			else if s[2]==2: pos=data.read_u32_le(claim+4)
+			else: pos=xcli_elem(data:,list: inputs,i: s[4])
+			end=pos+4+data.read_u32_le(pos)
+			pos+=4
+		let status=xcli_session_step(edit rows:,edit cursor: s.as_mut_slice(),count:,value: data.take(end).tail(pos),edit tmp: tmp.as_mut_slice(),edit dst: d.as_mut_slice())
+		if status==0: break
+		if status!=1: return false
+		if s[2]==3 and (rows.valid!=1 or rows.fact!=rows.committed+4): return false
+		if rows.valid==0 and rows.fact!=0: return false
+	return s[0]==2 and rows.pending==rows.committed and rows.committed==expected.len and d.as_slice().eq_at(0,expected)
+
+pub fn test_xcli_session_short() -> bool:
+	facets fuel
+	var s: FixedArray[u32,6]=fixed_new()
+	var tmp: FixedArray[u8,16]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	var rows=XcliSessionReplays(committed: 0,pending: 0,fact: 0,valid: 0)
+	for i in 0..<7:
+		var n: u32=128
+		var m: u32=16
+		var status: i32=-2
+		if i==0: s[0]=2
+		if i==1:
+			s[0]=0
+			s[2]=4
+		if i==2:
+			s[2]=2
+			rows.pending=129
+		if i==3:
+			rows.pending=0
+			rows.committed=1
+		if i==4:
+			rows.committed=0
+			n=0
+			status=-1
+		if i==5:
+			s[2]=3
+			m=3
+			status=-1
+		if i==6:
+			n=19
+			status=-1
+		if xcli_session_step(edit rows:,edit cursor: s.as_mut_slice(),count: 1,value: b"back",edit tmp: tmp.as_mut_slice().take_mut(m),edit dst: d.as_mut_slice().take_mut(n))!=status: return false
+	return rows.committed==0 and rows.pending==0

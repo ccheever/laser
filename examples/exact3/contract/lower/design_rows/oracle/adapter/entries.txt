@@ -2,8 +2,10 @@ cl_control_roles
 cl_control_roles_all
 cl_control_roles_needs_styles
 cl_control_roles_note_accent
+cl_rows_ask
 cl_rows_calls
 cl_rows_capture
+cl_rows_catalog
 cl_rows_check
 cl_rows_class
 cl_rows_component
@@ -12,6 +14,7 @@ cl_rows_document
 cl_rows_expanded
 cl_rows_first_failing
 cl_rows_folded
+cl_rows_font_class
 cl_rows_font_row
 cl_rows_font_step
 cl_rows_fonts_of
@@ -28,7 +31,6 @@ cl_rows_preview
 cl_rows_refold
 cl_rows_request
 cl_rows_review
-cl_rows_service
 cl_rows_snapshot
 cl_rows_style
 cl_rows_theme

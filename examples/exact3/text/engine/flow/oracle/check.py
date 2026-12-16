@@ -42,6 +42,7 @@ def record():
     suite = (stock / "text/engine/tests/collapse_normal.rs").read_text()
     assert suite.count("#[test]") == 2
     code = (oracle / "record.rs").read_text() + suite[suite.index("#[test]"):].replace("#[test]", "")
+    shutil.copyfile(oracle / "audit_cases.rs", scratch / "audit_cases.rs")
     shutil.copyfile(oracle / "meta.rs", scratch / "meta.rs")
     code += (oracle / "paragraph.rs").read_text() + (oracle / "items.rs").read_text() + (oracle / "index.rs").read_text() + (oracle / "views.rs").read_text()
     code = code.replace('fn main() {', 'fn main() { paragraph_cases(); item_cases(); index_cases(); publication(); view_cases();')
@@ -139,6 +140,8 @@ def main():
     passed = test(source + body + item_tests, "flow_tests")
     passed += test(source + index_tests,"index_cases")
     trace, counts["paragraph"] = paragraph.cases(literal)
+    audit, counts["audit"] = paragraph.audit(literal)
+    passed += test(paragraph.source()+audit, "audit_tests")
     publication, counts["publication"] = paragraph.publication(literal)
     views, counts["views"] = paragraph.cases(literal, views=True)
     access, _ = paragraph.cases(literal, views=True, access=True)
@@ -172,7 +175,6 @@ def main():
         wasm += int(run("node", root / "oracle/wasm.mjs"))
     build_commands = commands.copy()
     commands.clear()
-    samples = receipts.verify_samples(env)
     refused = {}
     for key, old, new in mutations():
         assert source.count(old)==1, key
@@ -232,7 +234,11 @@ def main():
     for key, old, new in paragraph.mutations():
         assert paragraph.source().count(old)==1, key
         refused[key] = test(paragraph.source().replace(old, new)+small+publication, key, True)
+    for key, old, new in paragraph.audit_mutations():
+        assert paragraph.source().count(old)==1, key
+        refused[key] = test(paragraph.source().replace(old,new)+audit, key, True)
     assert pin == compiler_pin()
+    samples = receipts.verify_samples(env)
     rungs = {"1": dict(commands=build_commands, lean=proof, wasm=wasm),
              "2": dict(commands=replay+commands, vectors=counts, passed_per_arm=passed, mutations_refused=refused,
                        base=base, sweep_inputs=samples, directed=directed.save(refused),

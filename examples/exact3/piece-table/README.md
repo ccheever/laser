@@ -2,7 +2,7 @@
 
 Experimental port of exact-piece-table at fa6a2bcc. The shipping crate remains the oracle.
 The table maps public items to their implementation. See coverage.csv for implementation status.
-[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) records earlier audit findings and fixes.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) records the audit findings and regression checks.
 [Update 7](research.md#update-7) describes the current implementation and tests.
 
 | Rust item | K counterpart | Ownership and result |
@@ -48,7 +48,8 @@ generator checks both paths on one million tables.
 
 The adapter checks each input length against the u32 ABI. For parsed
 text the initial scratch estimate is capped at 65,536 units. A short
-buffer causes a checked doubling. Each event still needs 16 words.
+buffer causes a retry. Nodes, events and output grow up to the last
+representable slice. Each event still needs 16 words.
 It checks for the raw no-owner byte before decoding an escaped path. K parses
 text itself. The public API returns no floating point values. For TOML
 metadata, NaNs compare unequal and signed zeros compare equal as in Rust. Calendar
@@ -59,6 +60,21 @@ For parser errors K uses the shared diagnostic formatter. It finds the
 row from the last complete marker before the error and the first marker
 at or after the error. Unicode trimming and quote removal follow the
 original text, including an empty path or trailing comment.
+
+## Index construction
+
+K uses a stable bottom-up merge for path keys and growth pairs. Each
+node lends one link to the index. Equal keys mark later entries, allowing
+validation to report the same first error in input order as Rust. Sorting
+uses O(n log n) comparisons per list and O(1) extra space beyond those
+nodes. String comparisons also depend on their common prefix. Growth
+retention still sees the original sequence. Single path lookups currently
+walk the sorted list. The bound for index construction does not apply to
+a batch of repeated lookups or revision owner queries.
+
+The release harness compares complete maps with Rust on 20,000 and
+100,000 permuted paths and 20,000 distinct growths. A final repeated
+growth must return the same error on both sides.
 
 ## Reproduction
 
@@ -76,19 +92,25 @@ bash check.sh bench
 ```
 
 The check matches the files in both vendor/base and vendor/toml against the published
-snapshots under `../base/snapshot` and requires a match to the recorded
-version. This checkout uses 007. The check rebuilds the Rust reference and compares every harvested call
+snapshots under `../base/snapshot` and requires a byte match to the newest
+snapshot, currently 007. The check rebuilds the Rust reference and compares every harvested call
 with `oracle/vectors`. It runs the joined K tests in three native arms
 and WebAssembly, verifies both targets with Lean, tests seeded faults,
 and writes fresh evidence including the integration exit status to
 `$CARGO_TARGET_DIR/tmp/piece-table/evidence.json`. The committed copy is a
 snapshot. The check leaves the source tree unchanged.
-`bash oracle/fault.sh` uses only local K and committed test data. To
-repeat the fault search, run the following for each implementation file.
+The K-only replay uses `bash oracle/fault.sh`. For a changed module,
+run the focused replay before the full replay. For example,
 
 ```bash
-kmutate "$file" --root . --run 'bash oracle/fault.sh' --jobs 1 --timeout 40
+kmutate rows.lsrk --root . --fast 'bash oracle/fault.sh rows' \
+    --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80
 ```
+
+`oracle/round4/inputs.json` lists the input hashes, compiler pin and
+commands. The check verifies those and the original per-fault TSVs with
+`python3 oracle/sweep.py`. The named regressions run on every check.
+Earlier samples in the other tables remain historical.
 
 The stock and adapted exact-governs repository suites have three
 failures at this pin. The check compares their individual test names,
@@ -114,5 +136,5 @@ node oracle/trace.js "$work/test.wasm"
 ```
 
 The check script, top-level oracle files and private tests contain
-2,102 lines of scaffolding, plus 245 adapter lines and 287 generated
+2,380 lines of scaffolding, plus 246 adapter lines and 319 generated
 vector lines. These counts exclude the port and do not earn coverage.

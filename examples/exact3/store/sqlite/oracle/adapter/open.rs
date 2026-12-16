@@ -33,7 +33,7 @@ fn destroy_store(dir: &Path) -> Result<(), Refusal> {
     let (mut op, mut failure, mut value) = (0, 0, 0);
     let mut last = None;
     let mut version = 0;
-    let path = dir.join(FILE);
+    let path = dir.join(sidecar(true, 3).text());
     loop {
         op = sq_k::sq_destroy(&mut state, op, failure, value).unwrap();
         let i = state[0] as usize;
@@ -116,7 +116,7 @@ fn open_admitted(
     s[1] = requested.is_some() as u64;
     s[2] = requested.unwrap_or_default();
     s[3] = admit.is_some() as u64;
-    let path = dir.join(FILE);
+    let path = dir.join(sidecar(true, 3).text());
     let (mut lease, mut db, mut reader, mut layout) = (None, None, None, None);
     let mut reserve = Some(reserve);
     let mut parent_path = None;
@@ -269,7 +269,7 @@ fn open_admitted(
                 42 => {
                     assert!(sq_k::sq_attach(&mut handle, &s).unwrap());
                     stage(notice(7).text());
-                    set_journal(db.as_ref().unwrap(), query_text(20).text(), "wal")?;
+                    set_journal(db.as_ref().unwrap(), query_text(20).text(), true)?;
                 }
                 43 => {
                     stage(notice(8).text());

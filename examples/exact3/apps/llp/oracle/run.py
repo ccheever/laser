@@ -125,11 +125,13 @@ e['generated']=generated.strip()
 if int(generated.split()[1])<1_000_000: raise SystemExit(generated)
 save()
 test='\npub fn test_vectors() -> bool:\n'
-for i,line in enumerate(vectors.splitlines()):
+# '#adapter' lines echo an adapter answer and are compared only through it.
+for i,line in enumerate(v for v in vectors.splitlines() if not v.startswith('#')):
     if i<2: test+='\tif not ('+line+'): return false\n'
     else: test+=f'\npub fn test_case_{i}() -> bool:\n\treturn '+line+'\n'
 test=test.replace('\n\npub fn test_case_2()', '\n\treturn true\n\npub fn test_case_2()')
-e['vectors']=len(vectors.splitlines())
+e['vectors']=sum(not v.startswith('#') for v in vectors.splitlines())
+e['adapter_lines']=sum(v.startswith('#') for v in vectors.splitlines())
 if Path('oracle/test.lsrk').exists(): test+=Path('oracle/test.lsrk').read_text()
 audit(src+test)
 (work/'tests.lsrk').write_text(src+test)
@@ -159,6 +161,8 @@ def replace(crate,source,crates,*args):
     dest='lib'+crate+'.rlib'
     compile_rs(source,dest,crates,'--crate-name',crate,'--crate-type=rlib',*args)
     libs[crate]=str(work/dest)
+    # A run stopped part-way can leave the link behind.
+    (depdir/dest).unlink(missing_ok=True)
     (depdir/dest).symlink_to(work/dest)
 link=['-L','.','-lstatic=md']
 os.environ['APP_BINDINGS']=str(work/'md/md.rs')

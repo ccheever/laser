@@ -41,7 +41,14 @@ impl Slot {
 
     fn step(&mut self, op: u32, arg: u64, now: u64, flag: bool) -> u64 {
         let mut row = self.row();
-        let action = owner::gm_link_slot(&mut row, op, arg, now, flag).unwrap();
+        let mut overflow = owner::GmPacingOverflow::default();
+        let action = owner::gm_link_slot_profile(&mut row, op, arg, now, flag, &mut overflow).unwrap();
+        if overflow.raised != 0 {
+            self.apply(overflow.partial);
+            // Use the crate's actual -C overflow-checks setting. It is
+            // independent of debug_assertions and has no stable cfg.
+            let _ = std::hint::black_box(u64::MAX) + 1;
+        }
         self.apply(row);
         action
     }

@@ -1,0 +1,14 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "graph": {
+    "source": "a55bcfb769b6babf9025fc0dd303383cc36d2fce9df6458c9539367618b53f86",
+    "tests": "7e93d2deae147e71de4d2cd36a44a81ac22a52a17c5fbad7e0943e51e8fe3911",
+    "providers": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "runner": "b247d5373501f583e74b2a5cffc30b99593e94bd6cfb586dbb1f16aa7058cbb5",
+    "wasm": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+    "command": "475b47a3f17280a65a8ef68069dbc9208a332a689e6d81c458607c43e3c6df64"
+  },
+  "results": "a224ca3da7002a450567feb761a6333fa5949b8fc4cb69f2cab62ab361721031",
+  "seeded": 40,
+  "refused": 40
+}

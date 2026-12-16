@@ -1,3 +1,6 @@
+from "types.lsrk" import EaSerial, EaMinted
+from "serial.lsrk" import ea_reserve
+
 const EA_COMPARE_SESSION: u32=1
 const EA_COMPARE_GENERATION: u32=2
 const EA_COMPARE_STAMP: u32=4
@@ -205,3 +208,13 @@ pub fn ea_stamp_write(stamp: u64, edit dst: Slice[u8]) -> i64:
 pub fn ea_stamp_valid(value: u64) -> bool:
 	facets no_gc
 	return value!=0
+
+// One loan covers reservation and derivation. An exhausted counter stays
+// exhausted. The platform supplies synchronization and process entropy.
+@export_abi
+pub fn ea_mint_locked(edit counter: EaSerial, k0, k1: u64) -> EaMinted:
+	facets no_gc
+	let previous=counter.value
+	let stamp=ea_reserve(edit counter:)
+	if stamp==0: return EaMinted(stamp: 0, generation: 0)
+	return EaMinted(stamp:, generation: ea_generation_std(previous:, k0:, k1:))

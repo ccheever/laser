@@ -1,41 +1,106 @@
 file	line	class	was	became	result	seconds	source
-message.lsrk	6	1	not write	false	refused	5	if not write: return 3
-message.lsrk	7	1	current	true	refused	7	if current: return 2
-message.lsrk	15	1	!=	==	refused	7	if base_validate(s)!=as_u64(s.len): return 0xffffffff
-message.lsrk	15	1	base_validate(s)!=as_u64(s.len)	false	refused	5	if base_validate(s)!=as_u64(s.len): return 0xffffffff
-message.lsrk	16	1	false	true	refused	6	var w=VimWriter(pos: 0,failed: false)
-message.lsrk	17	1	code==1	false	refused	10	if code==1:
-message.lsrk	20	1	code==3	true	refused	4	else if code==3:
-message.lsrk	22	1	==	!=	refused	10	else if code==6:
-message.lsrk	22	1	code==6	false	refused	4	else if code==6:
-message.lsrk	24	1	==	!=	refused	12	else if code==7:
+message.lsrk	5	1	target	true	refused	5	if target: return 1
+message.lsrk	5	1	target	false	refused	5	if target: return 1
+message.lsrk	5	3	1	0	refused	8	if target: return 1
+message.lsrk	6	1	not	(removed)	refused	7	if not write: return 3
+message.lsrk	6	1	not write	false	refused	7	if not write: return 3
+message.lsrk	6	1	not write	true	refused	6	if not write: return 3
+message.lsrk	6	3	3	4	refused	6	if not write: return 3
+message.lsrk	6	3	3	2	refused	10	if not write: return 3
+message.lsrk	7	1	current	true	refused	5	if current: return 2
+message.lsrk	7	1	current	false	refused	5	if current: return 2
+message.lsrk	7	3	2	1	refused	6	if current: return 2
+message.lsrk	8	3	0	1	refused	6	return 0
+message.lsrk	15	1	!=	==	refused	6	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+message.lsrk	15	1	base_validate(s)!=as_u64(s.len)	false	refused	7	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+message.lsrk	15	1	base_validate(s)!=as_u64(s.len)	true	refused	5	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+message.lsrk	15	3	0xffffffff	0x100000000	refused	1	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+message.lsrk	15	3	0xffffffff	0xfffffffe	refused	8	if base_validate(s)!=as_u64(s.len): return 0xffffffff
+message.lsrk	16	1	false	true	refused	7	var w=VimWriter(pos: 0,failed: false)
+message.lsrk	16	3	0	1	refused	5	var w=VimWriter(pos: 0,failed: false)
+message.lsrk	17	1	==	!=	refused	6	if code==1:
+message.lsrk	17	1	code==1	false	refused	6	if code==1:
+message.lsrk	17	1	code==1	true	refused	7	if code==1:
+message.lsrk	17	3	1	0	refused	6	if code==1:
+message.lsrk	19	2	+	-	refused	6	let _=vim_dec(edit b:, edit w:, n: i+1)
+message.lsrk	20	1	code==3	true	refused	6	else if code==3:
+message.lsrk	20	1	code==3	false	refused	5	else if code==3:
+message.lsrk	20	1	==	!=	refused	6	else if code==3:
+message.lsrk	20	3	3	2	refused	6	else if code==3:
+message.lsrk	22	1	code==6	true	refused	8	else if code==6:
+message.lsrk	22	1	==	!=	refused	7	else if code==6:
+message.lsrk	22	1	code==6	false	refused	5	else if code==6:
+message.lsrk	22	3	6	7	refused	8	else if code==6:
+message.lsrk	24	1	==	!=	refused	8	else if code==7:
+message.lsrk	24	1	code==7	false	refused	5	else if code==7:
 message.lsrk	24	1	code==7	true	refused	6	else if code==7:
+message.lsrk	24	3	7	8	refused	9	else if code==7:
+message.lsrk	26	1	code==10	false	refused	7	else if code==10:
+message.lsrk	26	1	code==10	true	refused	7	else if code==10:
 message.lsrk	26	1	==	!=	refused	6	else if code==10:
-message.lsrk	26	1	code==10	true	refused	8	else if code==10:
-message.lsrk	29	1	code==11	false	refused	7	else if code==11:
-message.lsrk	29	1	==	!=	refused	8	else if code==11:
-message.lsrk	30	1	i==1	false	refused	10	if i==1:
-message.lsrk	34	1	==	!=	refused	8	else if code==12:
-message.lsrk	35	1	i==1	true	refused	8	if i==1:
-message.lsrk	35	1	i==1	false	refused	7	if i==1:
-message.lsrk	39	1	==	!=	refused	7	else if code==13 or code==14:
-message.lsrk	39	1	or	and	refused	7	else if code==13 or code==14:
-message.lsrk	39	1	==	!=	refused	7	else if code==13 or code==14:
+message.lsrk	29	1	code==11	false	refused	6	else if code==11:
+message.lsrk	29	1	==	!=	refused	5	else if code==11:
+message.lsrk	29	1	code==11	true	refused	6	else if code==11:
+message.lsrk	29	3	11	12	refused	7	else if code==11:
+message.lsrk	30	1	==	!=	refused	6	if i==1:
+message.lsrk	30	1	i==1	false	refused	5	if i==1:
+message.lsrk	30	1	i==1	true	refused	5	if i==1:
+message.lsrk	30	3	1	0	refused	6	if i==1:
+message.lsrk	30	3	1	2	refused	7	if i==1:
+message.lsrk	34	1	code==12	true	refused	5	else if code==12:
+message.lsrk	34	1	code==12	false	refused	6	else if code==12:
+message.lsrk	34	1	==	!=	refused	7	else if code==12:
+message.lsrk	34	3	12	11	refused	8	else if code==12:
+message.lsrk	35	1	==	!=	refused	5	if i==1:
+message.lsrk	35	1	i==1	true	refused	6	if i==1:
+message.lsrk	35	1	i==1	false	refused	6	if i==1:
+message.lsrk	35	3	1	0	refused	8	if i==1:
+message.lsrk	35	3	1	2	refused	7	if i==1:
+message.lsrk	39	1	or	and	refused	6	else if code==13 or code==14:
+message.lsrk	39	1	==	!=	refused	6	else if code==13 or code==14:
+message.lsrk	39	1	code==13 or code==14	true	refused	5	else if code==13 or code==14:
+message.lsrk	39	1	code==13 or code==14	false	refused	5	else if code==13 or code==14:
+message.lsrk	39	1	==	!=	refused	5	else if code==13 or code==14:
 message.lsrk	40	1	s.len==0	true	refused	7	if s.len==0:
+message.lsrk	40	1	s.len==0	false	refused	5	if s.len==0:
 message.lsrk	40	1	==	!=	refused	6	if s.len==0:
-message.lsrk	40	1	s.len==0	false	refused	11	if s.len==0:
-message.lsrk	41	1	code==14	true	refused	6	if code==14:
-message.lsrk	43	1	==	!=	refused	10	else if n==0:
-message.lsrk	43	1	n==0	true	refused	7	else if n==0:
-message.lsrk	43	1	n==0	false	refused	5	else if n==0:
+message.lsrk	40	3	0	1	refused	8	if s.len==0:
+message.lsrk	41	1	==	!=	refused	7	if code==14:
+message.lsrk	41	1	code==14	true	refused	8	if code==14:
+message.lsrk	41	1	code==14	false	refused	7	if code==14:
+message.lsrk	41	3	14	13	refused	6	if code==14:
+message.lsrk	43	1	n==0	false	refused	6	else if n==0:
+message.lsrk	43	1	n==0	true	refused	5	else if n==0:
+message.lsrk	43	1	==	!=	refused	5	else if n==0:
+message.lsrk	47	3	47	48	refused	6	let _=vim_tag(edit b:, edit w:, v: 47)
+message.lsrk	51	3	47	48	refused	7	let _=vim_tag(edit b:, edit w:, v: 47)
+message.lsrk	53	3	93	92	refused	6	let _=vim_tag(edit b:, edit w:, v: 93)
+message.lsrk	54	1	code==15	true	refused	6	else if code==15:
+message.lsrk	54	1	code==15	false	refused	5	else if code==15:
+message.lsrk	54	1	==	!=	refused	7	else if code==15:
 message.lsrk	55	1	i!=0	true	refused	7	if i!=0:
-message.lsrk	58	1	n!=1	true	refused	7	if n!=1:
-message.lsrk	58	1	!=	==	refused	6	if n!=1:
+message.lsrk	55	1	i!=0	false	refused	5	if i!=0:
+message.lsrk	55	1	!=	==	refused	5	if i!=0:
+message.lsrk	58	1	n!=1	false	refused	6	if n!=1:
+message.lsrk	58	1	n!=1	true	refused	8	if n!=1:
+message.lsrk	58	1	!=	==	refused	5	if n!=1:
+message.lsrk	58	3	1	0	refused	8	if n!=1:
+message.lsrk	60	3	32	33	refused	6	let _=vim_tag(edit b:, edit w:, v: 32)
+message.lsrk	62	1	==	!=	refused	5	else if code==16 or code==17:
 message.lsrk	62	1	==	!=	refused	6	else if code==16 or code==17:
-message.lsrk	62	1	or	and	refused	7	else if code==16 or code==17:
-message.lsrk	62	1	code==16 or code==17	true	refused	11	else if code==16 or code==17:
-message.lsrk	68	1	code==17	false	refused	8	if code==17:
-message.lsrk	68	1	code==17	true	refused	8	if code==17:
-message.lsrk	72	1	code==18	false	refused	4	else if code==18:
-message.lsrk	72	1	code==18	true	refused	12	else if code==18:
+message.lsrk	62	1	code==16 or code==17	true	refused	8	else if code==16 or code==17:
+message.lsrk	62	1	or	and	refused	8	else if code==16 or code==17:
+message.lsrk	62	1	code==16 or code==17	false	refused	6	else if code==16 or code==17:
+message.lsrk	62	3	17	16	refused	7	else if code==16 or code==17:
+message.lsrk	62	3	17	18	refused	6	else if code==16 or code==17:
+message.lsrk	68	1	code==17	true	refused	5	if code==17:
+message.lsrk	68	1	code==17	false	refused	5	if code==17:
+message.lsrk	68	1	==	!=	refused	8	if code==17:
+message.lsrk	68	3	17	18	refused	7	if code==17:
 message.lsrk	72	1	==	!=	refused	6	else if code==18:
+message.lsrk	72	1	code==18	false	refused	7	else if code==18:
+message.lsrk	72	1	code==18	true	refused	5	else if code==18:
+message.lsrk	72	3	18	19	refused	5	else if code==18:
+message.lsrk	74	1	w.failed	false	refused	8	if w.failed: return 0xffffffff
+message.lsrk	74	1	w.failed	true	refused	6	if w.failed: return 0xffffffff
+message.lsrk	74	3	0xffffffff	0xfffffffe	refused	8	if w.failed: return 0xffffffff

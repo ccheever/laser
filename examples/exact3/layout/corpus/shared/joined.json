@@ -49,15 +49,33 @@
     "captures": [
       "captures/vendor/base/digest.lsrk",
       "captures/vendor/base/json.lsrk",
+      "captures/paths.lsrk",
       "captures/captures.lsrk",
       "captures/parse.lsrk",
       "captures/browser.lsrk",
-      "captures/store.lsrk"
+      "captures/store.lsrk",
+      "captures/documents.lsrk",
+      "captures/rows.lsrk",
+      "captures/operations.lsrk",
+      "captures/protocol.lsrk",
+      "captures/batches.lsrk",
+      "captures/transfer.lsrk",
+      "captures/flow.lsrk",
+      "captures/admission.lsrk"
     ],
     "computed": [
       "computed/names.lsrk",
       "computed/computed.lsrk",
-      "computed/observe.lsrk"
+      "computed/observe.lsrk",
+      "computed/decimal.lsrk",
+      "computed/tracks.lsrk",
+      "computed/projection.lsrk",
+      "computed/percentage.lsrk",
+      "computed/controls.lsrk",
+      "computed/rows.lsrk",
+      "computed/declarations_index.lsrk",
+      "computed/session_driver.lsrk",
+      "computed/readers_bridge.lsrk"
     ],
     "ledger": [
       "ledger/shape.lsrk",
@@ -65,7 +83,25 @@
       "ledger/ledger.lsrk",
       "ledger/floor.lsrk",
       "ledger/representatives.lsrk",
-      "ledger/reduce.lsrk"
+      "ledger/reduce.lsrk",
+      "ledger/strata.lsrk",
+      "ledger/command.lsrk",
+      "ledger/outcome.lsrk",
+      "ledger/summary.lsrk",
+      "ledger/binding.lsrk",
+      "ledger/representative_html.lsrk",
+      "ledger/publication.lsrk",
+      "ledger/candidates.lsrk",
+      "ledger/recovery.lsrk",
+      "ledger/selection.lsrk",
+      "ledger/declaration_index.lsrk",
+      "ledger/replay_set.lsrk",
+      "ledger/report.lsrk",
+      "ledger/tree_plan.lsrk",
+      "ledger/browser_session.lsrk",
+      "ledger/ledger_batch.lsrk",
+      "ledger/witness_context.lsrk",
+      "ledger/representative_rows.lsrk"
     ],
     "controls": [
       "controls/client.lsrk",
@@ -223,7 +259,19 @@
       "006",
       "007"
     ],
+    "computed/vendor/base/libm/integral.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
     "computed/vendor/base/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "computed/vendor/base/table.lsrk": [
+      "003",
+      "004",
+      "005",
       "006",
       "007"
     ],
@@ -308,7 +356,7 @@
     "sources": {
       "shared.lsrk": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6",
       "shared/builders.lsrk": "3c82112a813cbc7dfa3192bd70a113471d562ec84dbbff82b831c2a75670a5a0",
-      "shared/captures.lsrk": "da365e7896ee2c5fa69f96f04bcf68e0b40d0fde7ee6d73e80f0f5aa05ba4bcd",
+      "shared/captures.lsrk": "8f39648e032260e3109a7e189e4ed7aba5ba64ca86827525fa5c7a814343ae8f",
       "shared/case_index.lsrk": "95153fd0c2556274787d6e775e42aa596641ca5095eb23f8ec787dc231d9cc92",
       "shared/cases.lsrk": "3bf83a94cdf6ae2133b5ef4670deae678a67ee82bc5368877c058bd0e6182df4",
       "shared/clusters.lsrk": "5b06f4a2bd6bd975434e8b9adf6702a3964d4386661c0bbd66c411300863f7fc",
@@ -324,6 +372,7 @@
       "shared/keys.lsrk": "2cc84327e726e85c7dadf4980d0e7c22b4f0dce3d285101c34b11088cd34b26e",
       "shared/messages.lsrk": "5738f1a4038b26924effad1a22bee0b7cfd7da5f3b52632f4a172099e42a4dcd",
       "shared/nodes.lsrk": "3cec27d24d779fd79b6ceb940cfbd3343fc473a2cf201e57a5881e1ccb55fc24",
+      "shared/pages.lsrk": "a7b3fc442bf13e72b8c2d19a194506735bd684d73a0860843005a58223c53854",
       "shared/paragraphs.lsrk": "7d370ca634747a341bc028c7334e1f2826ba19e78f3a23e39f245f078c98be1f",
       "shared/properties.lsrk": "279c6f6b6774cac0b80f8582c759b4c3c43db1405e449cb79fbbd67a4c5297ad",
       "shared/readers.lsrk": "60cf7e2f429a57fdaa76d293672a046c2ae954ca5552eb3cb682c963d4819ae7",
@@ -348,20 +397,20 @@
         "native-asan-ubsan",
         "pilot"
       ],
-      "passed": 47,
+      "passed": 50,
       "failed": 0
     },
     "native": {
-      "approved": 359,
-      "total": 558,
-      "residual": 199
+      "approved": 378,
+      "total": 590,
+      "residual": 212
     },
     "wasm32": {
-      "approved": 359,
-      "total": 558,
-      "residual": 199
+      "approved": 378,
+      "total": 590,
+      "residual": 212
     },
-    "wasm_tests": 47
+    "wasm_tests": 50
   },
   "shared_modules": [
     "shared/properties.lsrk",
@@ -382,6 +431,7 @@
     "shared/jobs.lsrk",
     "shared/messages.lsrk",
     "shared/nodes.lsrk",
+    "shared/pages.lsrk",
     "shared/paragraphs.lsrk",
     "shared/readers.lsrk",
     "shared/readings.lsrk",
@@ -391,8 +441,8 @@
     "shared/visitors.lsrk",
     "shared/witnesses.lsrk"
   ],
-  "joined_sources": 153,
-  "sha256": "2aaed0fe5511efbb95e100c60fd1395de7213f4f27f0455f51f51cca24106e37",
+  "joined_sources": 190,
+  "sha256": "034258e8cb487001f81da07cff8b8c15c2a7be8fe18a6f10673f53b823778be5",
   "shared": {
     "records": [
       "LcSpan",
@@ -480,14 +530,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 8773,
-    "total": 11666,
-    "residual": 2893
+    "approved": 11120,
+    "total": 15154,
+    "residual": 4034
   },
   "wasm32": {
-    "approved": 8773,
-    "total": 11666,
-    "residual": 2893
+    "approved": 11120,
+    "total": 15154,
+    "residual": 4034
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",
@@ -526,12 +576,12 @@
     },
     "status": {
       "complete": {
-        "files": 21,
-        "lines": 5002
+        "files": 22,
+        "lines": 5065
       },
       "partial": {
-        "files": 79,
-        "lines": 24640
+        "files": 78,
+        "lines": 24577
       },
       "replayed": {
         "files": 2,

@@ -1,0 +1,436 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "name_table.lsrk": "213805a728edf82ca025bbb2c25737b76c3694095158f0ebf4d17f8d47c071ff",
+    "name_table_test.lsrk": "f945efe7b9b0f64d64959c6423eaf2a0b48fbc7edc455e7cf960ac6cff679dbc",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "workspace_policy.lsrk": "aec039a2780933aaa7c323d24ee59566fc033f55c13979a91a9f8777b3d23043",
+    "keys.tsv": "d4389eebfd28ce132239340c13f1ec408b59e9e88a061beb6edfaecd7b774ea8",
+    "keys.rs": "af95873fba3908d543084c03d4b7cc50fadfc0604c7b352907cde66b3a2e7456",
+    "keys.py": "7493ca16fef655a9d781ba2b12052f2a39fa2cb16a6139f7c3fcc7052ac16cfe"
+  },
+  "mutations": [
+    {
+      "file": "name_table.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "14",
+      "source": "if pos==0 and path.len>0:"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "pos==0 and path.len>0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if pos==0 and path.len>0:"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)):"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)):"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47))",
+      "became": "true",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)):"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if path[0]==47 or (path[0]==46 and (path.len==1 or path[1]==47)):"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if value.len==0: return 0"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "value[0]==47",
+      "became": "false",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if value[0]==47: return 1"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "value[0]==46",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if value[0]==46: return 2"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "value[0]==46",
+      "became": "false",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if value[0]==46: return 2"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if value.len==2 and value.eq_at(0,b\"..\"): return 3"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "SURVIVED",
+      "seconds": "20",
+      "source": "if left.end<=x and right.end<=y: break"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "16",
+      "source": "if left.end<=x and right.end<=y: break"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "left.end<=x and right.end<=y",
+      "became": "true",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if left.end<=x and right.end<=y: break"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if ak<bk: return -1"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if ak>bk: return 1"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "c!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if c!=0: return c"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "c!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if c!=0: return c"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "50",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "seconds": "16",
+      "source": "requires width>0"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "seconds": "18",
+      "source": "requires rows.len>0"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "55",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for batch in 0..<batches:"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "width<rows.len-start",
+      "became": "true",
+      "result": "refused",
+      "seconds": "15",
+      "source": "if width<rows.len-start: mid=start+width"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "20",
+      "source": "if width<rows.len-start: mid=start+width"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "59",
+      "class": "1",
+      "was": "width<rows.len-mid",
+      "became": "true",
+      "result": "refused",
+      "seconds": "15",
+      "source": "if width<rows.len-mid: stop=mid+width"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "59",
+      "class": "1",
+      "was": "width<rows.len-mid",
+      "became": "false",
+      "result": "refused",
+      "seconds": "17",
+      "source": "if width<rows.len-mid: stop=mid+width"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "15",
+      "source": "if j==stop or (i<mid and cli_key_cmp(paths:,bytes:,rows:,a: order[i],b: order[j])<=0):"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "15",
+      "source": "if j==stop or (i<mid and cli_key_cmp(paths:,bytes:,rows:,a: order[i],b: order[j])<=0):"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "j==stop or (i<mid and cli_key_cmp(paths:,bytes:,rows:,a: order[i],b: order[j])<=0)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if j==stop or (i<mid and cli_key_cmp(paths:,bytes:,rows:,a: order[i],b: order[j])<=0):"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "73",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "SURVIVED",
+      "seconds": "15",
+      "source": "requires width<=n"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "SURVIVED",
+      "seconds": "17",
+      "source": "if width>=n-width: return n"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "83",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if ids.len<ends.len or order.len<ends.len: return -1"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "83",
+      "class": "1",
+      "was": "ids.len<ends.len or order.len<ends.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if ids.len<ends.len or order.len<ends.len: return -1"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "83",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if ids.len<ends.len or order.len<ends.len: return -1"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "83",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if ids.len<ends.len or order.len<ends.len: return -1"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "19",
+      "source": "if hi<lo or hi>bytes.len: return -2"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if hi<lo or hi>bytes.len: return -2"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "90",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if not rows.push(CliRange(start: lo,end: hi)) or not scratch.push(0): return -1"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "90",
+      "class": "1",
+      "was": "not rows.push(CliRange(start: lo,end: hi)) or not scratch.push(0)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if not rows.push(CliRange(start: lo,end: hi)) or not scratch.push(0): return -1"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "95",
+      "class": "1",
+      "was": "width<ends.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "14",
+      "source": "while width<ends.len:"
+    },
+    {
+      "file": "name_table.lsrk",
+      "line": "102",
+      "class": "1",
+      "was": "i==0 or cli_key_cmp(paths:,bytes:,rows:,a: first,b: index)!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if i==0 or cli_key_cmp(paths:,bytes:,rows:,a: first,b: index)!=0:"
+    }
+  ],
+  "command": [
+    "kmutate",
+    "name_table.lsrk",
+    "--root",
+    ".",
+    "--jobs",
+    "2",
+    "--max",
+    "40",
+    "--seed",
+    "1",
+    "--timeout",
+    "180",
+    "--out",
+    "$WORK/keys-audit.tsv",
+    "--fast",
+    "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat name_table.lsrk name_table_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk",
+    "--run",
+    "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat name_table.lsrk name_table_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk && cat name_table.lsrk keys_cases.txt > all.lsrk && \"$LASER\" test all.lsrk && \"$LASER\" build name_table.lsrk --release --lean --emit-abi abi --static-lib libname_table.a && rustc --edition=2024 -O keys.rs -L native=. -l static=name_table -o compare && ./compare 15000"
+  ],
+  "exit": 1
+}

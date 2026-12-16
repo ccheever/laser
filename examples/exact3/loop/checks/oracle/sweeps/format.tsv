@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+format.lsrk	84	1	and	or	refused	2	if (pair&3)==3 and marks[i]!=0:
+format.lsrk	101	1	<	<=	refused	0	for i in low..<added.len:
+format.lsrk	117	1	j<line.len and line[j]!=32	false	refused	2	while j<line.len and line[j]!=32: j+=1
+format.lsrk	173	1	==	!=	refused	5	return workers>1 and stops!=0 and machine==stops

@@ -1,0 +1,46 @@
+from "api.lsrk" import KsRequest, ks_build_file_start, ks_build_file_requests
+
+fn ks_bf_step(op: u32,key: u64,word: Slice[u8],result: u32,edit r: KsRequest) -> bool:
+	facets fuel
+	var path: FixedArray[u8,48]=fixed_new()
+	if word.len>0:
+		let old=r
+		let size=ks_build_file_requests(completion: result,edit state: r,edit path: path.as_mut_slice().take_mut(word.len-1))
+		if size!= -2-as_i64(word.len) or old.op!=r.op or old.key!=r.key or old.count!=r.count: return false
+	let n=ks_build_file_requests(completion: result,edit state: r,edit path: path.as_mut_slice().take_mut(word.len))
+	return r.op==op and r.key==key and r.first==0 and r.count==word.len and n==as_i64(word.len) and path.as_slice().eq_at(0,word)
+
+@export_abi
+pub fn test_build_paths() -> bool:
+	facets fuel
+	var r=ks_build_file_start()
+	if r.op!=0 or r.key!=0 or r.first!=0 or r.count!=0: return false
+	if not ks_bf_step(op: 1,key: 0,word: b"build",result: 0,edit r:): return false
+	if not ks_bf_step(op: 1,key: 1,word: b"../schema/build/schema_types.rs",result: 0,edit r:): return false
+	if not ks_bf_step(op: 1,key: 2,word: b"../tables/schema.json",result: 0,edit r:): return false
+	if not ks_bf_step(op: 1,key: 3,word: b"build.rs",result: 0,edit r:): return false
+	if not ks_bf_step(op: 2,key: 2,word: b"../tables/schema.json",result: 0,edit r:): return false
+	if not ks_bf_step(op: 3,key: 0,word: b"",result: 0,edit r:): return false
+	if not ks_bf_step(op: 4,key: 4,word: b"OUT_DIR",result: 0,edit r:): return false
+	if not ks_bf_step(op: 5,key: 5,word: b"schema.rs",result: 0,edit r:): return false
+	if not ks_bf_step(op: 6,key: 0,word: b"",result: 0,edit r:): return false
+	return ks_bf_step(op: 6,key: 0,word: b"",result: 1,edit r:)
+
+@export_abi
+pub fn test_build_failures() -> bool:
+	facets fuel
+	var r=KsRequest(op: 2,key: 2,first: 0,count: 21)
+	if not ks_bf_step(op: 7,key: 6,word: b"read ../tables/schema.json",result: 1,edit r:): return false
+	r.op=3
+	if not ks_bf_step(op: 7,key: 7,word: b"parse ../tables/schema.json",result: 1,edit r:): return false
+	r.op=4
+	if not ks_bf_step(op: 7,key: 8,word: b"OUT_DIR",result: 1,edit r:): return false
+	r.op=5
+	if not ks_bf_step(op: 7,key: 9,word: b"write generated schema.rs",result: 1,edit r:): return false
+	if not ks_bf_step(op: 7,key: 9,word: b"write generated schema.rs",result: 2,edit r:): return false
+	var path: FixedArray[u8,32]=fixed_new()
+	r.key=0x100000001
+	if ks_build_file_requests(completion: 0,edit state: r,edit path: path.as_mut_slice())!= -1: return false
+	r=ks_build_file_start()
+	if not ks_bf_step(op: 8,key: 0,word: b"",result: 2,edit r:): return false
+	return ks_bf_step(op: 8,key: 0,word: b"",result: 0,edit r:)

@@ -385,3 +385,271 @@ KsDecorationSpan for named UTF-16 ranges and KsSpan for byte ranges.
 Shapes, timelines, svg, effects and gradients retain their own lists
 and their referenced records through serialization. Wire borrows all
 of these tables while its cursors run. Provider types remain in NEEDS.md.
+
+## Decisions at aa4e82d684 on compiler 3214567e
+
+I reviewed the available group notes. No request changes the frozen
+layout. The 142-record client and both joined library targets passed.
+These decisions apply to the combined build and to sibling imports.
+
+| Group | Decision |
+|---|---|
+| storage | Use the root ledger, keep the digest inputs unchanged and use the shared relative operations for copy, equality and resolved transfers. |
+| environment | Use KsEnv, KsRect and the separate pool and view in shared/records.lsrk. The joined run at 463ab86fdb covered the cells request. |
+| calc | Keep the preorder u64 pairs, operand counts and absent flag. The Comparison owner retains the same node order. |
+| shapes | Select svg_parse_d and the segment provider once with shapes/oracle/provider.py. |
+| timelines | Keep the five-word interface and retain the lent text for as long as the result is live. |
+| colors | Keep both five-word halves with all channel bits. Reuse the common num, color and SVG definitions. |
+| roles | Use the existing immutable schema ROM and color rows. Keep the two light and dark pairs distinct. |
+| grid | Retain eight-word placements and decode identifiers before token classification. Allocate scratch as described in grid/NOTES.md. |
+| svg | Use the shapes provider and the additional declarations from svg/oracle/inputs.py. Preserve borrowed fragment text. |
+| gradients | Keep gradients/oracle/inputs.py alongside the shapes provider for interpolation, lines and scalar math. |
+| effects | Select sc_rotation and base_read_decimal from the unchanged vendors once. Retain the environment and SVG prerequisites. |
+| properties_text | Keep the schema font and text selection. Supply the current column at each metric query. The property map keeps its value handles. |
+| lengths | Reuse the metric and ramp ROM. Import the relative module for ks_relative_copy, ks_relative_equal, ks_style_props_pixels and ks_style_props_set_resolved. Replace the retained-row loop and resolved copy decisions. |
+| wire | Keep the codec and relative wire digest inputs untouched. Use the existing motion declarations, ks_len_read and ks_len_encode. |
+| rows | Keep the ordering after wire. Use the row_json projection and the schema provider's sc_next and sc_has. Alter only forwarded.rs inside the disposable build. |
+| tree | Keep all graph prefixes together. Use the relative module to publish resolved values without replacing the authored unit. |
+
+The [relative protocol](EXPORTS.md#relative-rows-and-stylepropsset_resolved)
+applies to storage, lengths and tree. Use the original unit ordinals in
+KsRelativeEntry. The length parser's compact wire order is separate.
+
+## Public parser helpers
+
+### lengths
+
+Select `grammar_ops` with `variables` for `ks_theme_scan`,
+`ks_theme_insert` and `ks_theme_admits`. The internal `ks_len_*`
+functions are private in a generated K import.
+
+### gradients
+
+Select `grammar_ops` with `gradient_ramp` for `ks_gradient_header`,
+`ks_gradient_read_stop` and `ks_gradient_finish`. The corresponding
+`ks_grad_*` declarations are private. EXPORTS.md shows the buffers.
+
+## Named callback imports
+
+From the style directory run `python3 -B shared/vendor.py out/api.lsrk MODULE ...`
+once with your module names. Import the listed functions from that single file.
+Use the same arena and payload owners as the group type index in EXPORTS.md.
+Published means a group can replace the indicated callback in its K path.
+The group's coverage ledger records which Rust calls still need an adapter.
+
+### calc
+
+- From `calculation` import `ks_calc_parse_dimension` for `calc::parse_dimension`, `ks_calc_substitution` for `calc::substitution`, `ks_calc_environment_lookup` for `calc::environment_lookup`, `ks_calc_canonical_reparse` for `calc::canonical_reparse`.
+- From `byte_keys` import `ks_intern_weak_upgrade` for `intern::Weak_upgrade`, `ks_intern_equal` for `intern::Eq`, `ks_intern_hash` for `intern::Hash`.
+
+### colors
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `paint` import `ks_color_fallback` for `ColorValue::fallback`, `ks_wire_parse_color` for `wire::parse_color`.
+- From `wide_values` import `ks_wide_lookup` for `wide::Lookup`, `ks_wide_available` for `wide::available`, `ks_wide_settle` for `wide::Settle`.
+- From `borders` import `ks_border_color_publication` for `border::color_publication`.
+
+### effects
+
+- From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`.
+- From `borders` import `ks_border_color_publication` for `border::color_publication`.
+- From `effect_link` import `ks_effects_grammar_link` for `effects::grammar_link`, `ks_effects_picker` for `effects::picker`.
+- From `entry_parsers` import `ks_shadow_parsers` for `shadow::Parsers`, `ks_space_parsers` for `space::Parsers`, `ks_backdrop_parse` for `backdrop::Parse`, `ks_symbols_linked` for `symbols::LINKED`, `ks_stroke_parse` for `stroke::Parse`.
+
+### environment
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `insets` import `ks_env_hooks` for `Env::Hooks`, `ks_env_region_substitution` for `Env::region_substitution`, `ks_env_root_font_readers` for `Env::root_font_readers`.
+- From `calculation` import `ks_calc_substitution` for `calc::substitution`, `ks_calc_environment_lookup` for `calc::environment_lookup`.
+
+### gradients
+
+- From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`.
+- From `role_sheet` import `ks_roles_theme_css` for `roles::theme_css`.
+- From `wide_values` import `ks_wide_lookup` for `wide::Lookup`.
+- From `gradient_ramp` import `ks_gradient_resolved_with` for `gradient::resolved_with`, `ks_gradient_linked` for `gradient::LINKED`, `ks_gradient_interpolated_with` for `gradient::interpolated_with`.
+
+### grid
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `calculation` import `ks_calc_parse_dimension` for `calc::parse_dimension`, `ks_calc_expression_lookup` for `calc::expression_lookup`, `ks_calc_canonical_reparse` for `calc::canonical_reparse`.
+- From `grid_wire` import `ks_grid_check_decode` for `grid::check_decode`, `ks_grid_check_encode` for `grid::check_encode`, `ks_grid_parsers` for `grid::Parsers`.
+- From `validation` import `ks_rows_nested_finite` for `RowValue::nested_finite`.
+- From `insets` import `ks_env_root_font_readers` for `Env::root_font_readers`.
+
+### lengths
+
+- From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`.
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `calculation` import `ks_calc_parse_dimension` for `calc::parse_dimension`, `ks_calc_expression_lookup` for `calc::expression_lookup`.
+- From `insets` import `ks_relative_unit_px` for `relative::unit_px`, `ks_metrics_override` for `metrics::override`.
+- From `variables` import `ks_scale_substitute` for `scale::substitute`, `ks_theme_measurement` for `theme::measurement`, `ks_theme_recorded` for `theme::recorded`.
+- From `box_controls` import `ks_control_metric_lookup` for `control::metric_lookup`.
+- From `family` import `ks_typeface_stack_lookup` for `typeface::stack_lookup`.
+
+### properties_text
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `box_controls` import `ks_control_metric_lookup` for `control::metric_lookup`.
+- From `font_rows` import `ks_mono_from_style_rows` for `mono_text::FromStyleRows`.
+
+### roles
+
+- From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`, `ks_wire_parse_color` for `wire::parse_color`.
+- From `role_sheet` import `ks_roles_theme_css` for `roles::theme_css`, `ks_roles_unbound` for `roles::unbound`.
+- From `insets` import `ks_metrics_override` for `metrics::override`.
+
+### rows
+
+- From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`.
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `grid_wire` import `ks_grid_check_decode` for `grid::check_decode`, `ks_grid_check_encode` for `grid::check_encode`, `ks_grid_parsers` for `grid::Parsers`.
+- From `insets` import `ks_env_hooks` for `Env::Hooks`, `ks_env_region_substitution` for `Env::region_substitution`.
+- From `calculation` import `ks_calc_substitution` for `calc::substitution`.
+- From `validation` import `ks_rows_nested_finite` for `RowValue::nested_finite`.
+
+### shapes
+
+- From `effect_link` import `ks_effects_grammar_link` for `effects::grammar_link`, `ks_effects_picker` for `effects::picker`.
+- From `entry_parsers` import `ks_corner_linked` for `corner::LINKED`.
+
+### storage
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `build_files` import `ks_build_file_requests` for `build::file_requests`.
+- From `dispatch` import `ks_diagnostic_arguments` for `fmt::Arguments`, `ks_diagnostic_stderr` for `stderr::lock_and_write`.
+- From `equivalence` import `ks_style_props_typed_equality` for `StyleProps::typed_equality`.
+
+### svg
+
+- From `paint` import `ks_color_parse_light_dark` for `ColorValue::parse_light_dark`, `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_color_resolve` for `ColorValue::resolve`, `ks_color_fallback` for `ColorValue::fallback`.
+- From `validation` import `ks_rows_nested_finite` for `RowValue::nested_finite`.
+- From `insets` import `ks_env_region_substitution` for `Env::region_substitution`.
+- From `effect_link` import `ks_effects_grammar_link` for `effects::grammar_link`, `ks_effects_picker` for `effects::picker`.
+- From `geometry` import `ks_svg_resolve_property` for `svg::resolve_property`, `ks_svg_dash_scale` for `svg::dash_scale`.
+
+### timelines
+
+- From `animation` import `ks_timeline_grammar` for `timeline::Grammar`.
+- From `arc_ranges` import `ks_range_resolver` for `AnimationRange::resolver`, `ks_range_opposite_zero` for `RangeName::opposite_zero`.
+
+### tree
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `insets` import `ks_relative_unit_px` for `relative::unit_px`.
+
+### wire
+
+- From `projection` import `ks_style_props_row_projection` for `StyleProps::row_projection`.
+- From `paint` import `ks_color_reference_css` for `ColorValue::reference_css`, `ks_color_wire_text` for `ColorValue::wire_text`, `ks_wire_parse_color` for `wire::parse_color`.
+- From `grid_wire` import `ks_grid_check_decode` for `grid::check_decode`, `ks_grid_check_encode` for `grid::check_encode`.
+- From `calculation` import `ks_calc_expression_lookup` for `calc::expression_lookup`.
+- From `insets` import `ks_env_hooks` for `Env::Hooks`.
+- From `validation` import `ks_wire_motion_validation` for `wire::motion_validation`.
+- From `wire_mask` import `ks_wire_patch_reserved_bits` for `wire::patch_reserved_bits`.
+
+## Decisions at 9103dc16d5 on compiler 3214567e
+
+The joined production build passed for native and wasm32 with Lean in
+48 seconds after removing four completed paths from the waiting lists.
+All 16 group directories have landed. The storage writer keeps its
+directory. The lead released the overlapping claim in 28fd386599.
+
+### calc
+
+`KS_JOINED_CHECK=1 ./check.sh` from calc in a clean archive completed
+its K control, then failed with `AssertionError` at
+`oracle/receipts.py:39` on `controls.json`, “mutation inputs changed”.
+Both receipts name compiler SHA-256 186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35.
+The executable here hashes to 831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe.
+The pin agrees. The core and action bodies and generated tests agree.
+The inputs differ for oracle/writers.py, shared/records.lsrk, the paint,
+projection, relative and tree entry points and tests, and motion vendor files.
+Please provide a local replay of affected controls on mismatched inputs.
+Keep the pin and the full vendor digest. Hash the shared declarations
+actually selected in each focused replay so unrelated new clients can land.
+
+Use the preorder pairs and local immutable pool as proposed. Keep the
+source text alive through the row conversion. A text key is the original
+byte span. A CSS reprint cannot substitute for it. Keep the generic Arc,
+Weak, hash, equality and final-drop carriers in the host until K can ask
+the host for each completion. Hold the lock until publication or retirement
+has checked the identity. A borrowed K snapshot does not give Rust a
+stable Node reference. Keep the slice limit explicit and refuse oversized
+sources before truncation. A windowed token reader needs a separate
+u64 cursor, token origin and end-of-source bit. The frozen layout stands.
+
+### environment
+
+`python3 -B environment/oracle/sweep_state.py` fails at line 40 under
+Python 3.9.6. For env.lsrk the observed Counter has 40 refused entries.
+The expected Counter also has an explicit SURVIVED key of zero.
+Python 3.9 considers them unequal. Use `counts == +Counter(...)` to
+omit zero counts on the expected side, or compare both counts and reject
+any unexpected keys. The same issue affects units, snapshot, names,
+session, readers and resolve. Verify the full manifest after the fix.
+
+Removed cells.rs and recounted env.rs at 936 lines. Keep the strict
+grid publisher and the detached input for inconsistent grids. Retain
+the 0xffffffff term sentinel and initialized, strict and warned states.
+Use calc's borrowed projection. For the grid walk take both comparisons
+and successive repetitions while the owning snapshot is pinned.
+
+### storage
+
+The aggregate now uses storage/coverage.csv for those twelve paths.
+The generator fixture keeps its existing name. Use the checked space
+requests and refuse an oversized image before allocation. A segmented
+image also needs cross-segment span reads. No narrowing is permitted.
+Use the target-specific basis fixture and both zero tie policies.
+The shared parser still needs offset, field, expected kind and reason
+across unknown-value skips. Keep the stock error carrier on failure.
+
+Use the projection import above and the relative selector for
+ks_style_props_set_resolved. Keep a source loan through each read.
+Select `hold_rows` for K-owned blocks of child handles. Use
+`ks_typed_rows_set` to detach and retain the new children and
+`ks_typed_rows_bind` to share a block or retire its last hold.
+Use separate tables for ordinary, cold, rare and animation rows.
+See [child holds](EXPORTS.md#shared-blocks-of-typed-child-handles).
+Include `block_pool` and `byte_keys` for field storage. Create the
+new stream with `ks_row_payload_create`, install its index and release
+the temporary child hold. `ks_row_payload_retire` releases the nested
+comparison IDs after the last child hold drops. See the [storage
+contract](EXPORTS.md#child-field-storage) for pending spans and lock scope.
+For with_rows pin the host Arc, detach the edited block, acquire all
+replacement children and stage kept colors and relative handles before
+changing either mask. Roll back the staged holds on failure. Keep
+unaffected rare and cold holds. Direct DerefMut edits must be synchronized
+before another projection. Use `equivalence` for the 20 inherited children. Pass typed
+field loans to `ks_inherited_typed_delta` for the compact mask.
+See [typed row equality](EXPORTS.md#typed-row-equality) for the layouts.
+Keep strong holds on the actual payload owners and any FontMath
+comparisons throughout the loan. The group adapter still owns those
+references. Keep the schema facade for the owner requests in NEEDS.md.
+
+## Rust overlay at 38c6a9cebf
+
+### environment
+
+The clean stock tests passed. The integrated cargo test for
+exact-kernel-style failed with E0061 in src/style/env.rs:659 and
+src/style/cells.rs:70. At environment/oracle/env.rs:219 replace
+`super::calc::bridge::flattened(n, None)` with
+`super::calc::bridge::flattened(n)`. At environment/oracle/cells.rs:51
+the old `flattened(node, Some(env))` requires sampled environment
+leaves. Use the same call to `cell_tree(node, env)` as in the
+[combined adapter](oracle/adapter/cell_tree.rs) once calc exports
+it. Dropping the environment argument there would retain zero
+payloads for defined insets. Until the writers update their adapters,
+the root join binds the old call sites in the scratch crate.
+
+### calc
+
+The flattened function in calc/oracle/bridge.rs:115 accepts only a
+node, which is correct for a dependency scan. Please export
+`pub(crate) fn cell_tree(n: &Node, env: &Env) -> Vec<u64>` beside
+it for the cell reader. The [root adapter](oracle/adapter/cell_tree.rs)
+borrows fields selected by ks_calc_dependencies and passes them to
+ks_calc_resolve. Preserve the missing-operand marker on status 2.
+Let the environment writer know when both functions are available.

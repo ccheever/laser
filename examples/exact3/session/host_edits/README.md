@@ -25,7 +25,7 @@ splice. SesHostVisit lends a batch of journal points and links to K.
 | source_moved, nothing_to_undo | ses_host_refusal, kinds 4 and 1 | K writes the message and recovery suffix into a caller loan. Rust supplies typed fix commands and diagnostics. |
 
 [Style](style.lsrk) holds the outstanding SesRequest, journal tag and route
-in a single SesHostOffer updated on completion. The adapter uses one local slot per synchronous invocation.
+in a single SesHostEditOffer updated on completion. The adapter uses one local slot per synchronous invocation.
 It cannot resume an offer in another process. A stale completion returns
 zero without advancing the request. [Splice](splice.lsrk) publishes a
 digest, cut and replacement only on success. Discard scratch output

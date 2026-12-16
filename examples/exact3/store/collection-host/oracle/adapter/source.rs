@@ -50,7 +50,10 @@ pub fn error(code: u32) -> &'static str {
     // as immutable backing for the bytes returned by this invocation.
     const TEXT: &str = concat!(
         include_str!(concat!(env!("CH_ROOT"), "/reason.lsrk")),
-        include_str!(concat!(env!("CH_ROOT"), "/vendor/collection-api/remedy.lsrk")),
+        include_str!(concat!(
+            env!("CH_ROOT"),
+            "/vendor/collection-api/remedy.lsrk"
+        )),
     );
     let mut bytes = [0; 128];
     let n = k::ch_reason(code, &mut bytes).unwrap() as usize;
@@ -67,9 +70,17 @@ fn refusal(e: Refusal) -> u32 {
 fn remedy(e: Refusal) -> &'static str {
     error(64 + refusal(e))
 }
+pub(crate) fn capacity(n: usize, extra: usize) -> usize {
+    n.saturating_add(extra).min(u32::MAX as usize)
+}
+pub(crate) fn grow<T: Default + Clone>(buffer: &mut Vec<T>) {
+    let next = capacity(buffer.len(), buffer.len());
+    assert!(next > buffer.len(), "K slice capacity exhausted");
+    buffer.resize(next, T::default());
+}
 fn bare(cmd: u32, present: bool, shape: u32, version: u32, fields: &[u8]) -> Answer {
-    let mut bytes = vec![0; fields.len() + 13];
-    let mut h = vec![0; 512 + fields.len()];
+    let mut bytes = vec![0; capacity(fields.len(), 13)];
+    let mut h = vec![0; capacity(fields.len(), 512)];
     loop {
         let r = k::ch_bare(cmd, present, shape, version, fields, &mut bytes, &mut h).unwrap();
         match r as u32 {
@@ -77,13 +88,22 @@ fn bare(cmd: u32, present: bool, shape: u32, version: u32, fields: &[u8]) -> Ans
                 bytes.truncate((r >> 32) as usize);
                 return Ok(bytes);
             }
-            13 => h.resize(h.len() * 2, 0),
-            61 => bytes.resize(bytes.len() * 2, 0),
+            13 => grow(&mut h),
+            61 => grow(&mut bytes),
             code => return Err(error(code)),
         }
     }
 }
 fn catalog(schema: &Descriptor<'_>) -> Vec<u32> {
+    // Only explicit caller descriptors need marshalling. SCHEMA is the
+    // static identity used to construct the external Rust Engine.
+    if std::ptr::eq(schema, &SCHEMA) {
+        let mut words = vec![0; 24];
+        let n = k::ch_schema(&mut words, false).unwrap() as usize;
+        assert_ne!(n, 0);
+        words.truncate(n);
+        return words;
+    }
     let mut spec = vec![schema.collections.len() as u32];
     for c in schema.collections {
         spec.extend([
@@ -121,8 +141,8 @@ pub fn frame<T: Record>(schema: &Descriptor<'_>, value: &T) -> Result<Vec<u8>, (
     let spec = catalog(schema);
     let mut body = Vec::new();
     value.write(&mut body).map_err(|_| ())?;
-    let mut bytes = vec![0; body.len() + 2];
-    let mut h = vec![0; 512 + body.len()];
+    let mut bytes = vec![0; capacity(body.len(), 2)];
+    let mut h = vec![0; capacity(body.len(), 512)];
     loop {
         let answer = k::ch_record_schema(T::TAG.into(), &spec, &body, &mut bytes, &mut h).unwrap();
         match answer as u32 {
@@ -130,19 +150,19 @@ pub fn frame<T: Record>(schema: &Descriptor<'_>, value: &T) -> Result<Vec<u8>, (
                 bytes.truncate((answer >> 32) as usize);
                 return Ok(bytes);
             }
-            13 => h.resize(h.len() * 2, 0),
+            13 => grow(&mut h),
             _ => return Err(()),
         }
     }
 }
 fn request(bytes: &[u8], decode: impl Fn(&mut [u64]) -> u32) -> (u32, [u64; 3]) {
-    let mut h = vec![0; 512 + bytes.len()];
+    let mut h = vec![0; capacity(bytes.len(), 512)];
     loop {
         let action = decode(&mut h);
         if action != 63 {
             return (action, h[5..8].try_into().unwrap());
         }
-        h.resize(h.len() * 2, 0);
+        grow(&mut h);
     }
 }
 fn synth(action: u32, a: u64, b: u64) -> Answer {
@@ -156,7 +176,10 @@ impl<S: SourceStore> Source<S> {
     pub fn open(store: S) -> Result<Self, &'static str> {
         let engine = Engine::new(&SCHEMA, store);
         let status = k::ch_lifetime(24, 1, engine.is_ok(), 0).unwrap();
-        engine.map(Self).map_err(|_| error(status))
+        if status != 0 {
+            return Err(error(status));
+        }
+        Ok(Self(engine.expect("K accepted a failed open")))
     }
     pub fn read(&self, op: u8, bytes: &[u8]) -> Answer {
         let (cmd, [id, _, _]) = request(bytes, |h| k::ch_read(op.into(), bytes, h).unwrap());
@@ -306,6 +329,7 @@ impl<S: SourceStore> Source<S> {
     pub fn end_grant(&mut self, grant: u64) {
         match k::ch_lifetime(26, 0, true, 0).unwrap() {
             26 => self.0.end_grant(grant),
+            0 => (),
             _ => unreachable!(),
         }
     }

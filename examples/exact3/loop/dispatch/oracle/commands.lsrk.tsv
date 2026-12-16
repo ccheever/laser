@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+commands.lsrk	33	1	!=	==	refused	3	if lo_catalog_compare(text:, a:a.tool_build,b:b.tool_build)!=1: return false
+commands.lsrk	34	1	lo_catalog_compare(text:, a:a.publishes,b:b.publishes)!=1	false	refused	3	if lo_catalog_compare(text:, a:a.publishes,b:b.publishes)!=1: return false
+commands.lsrk	51	1	lo_catalog_compare(text:,a:u.publishes,b:labels.at(reader.prebuilt.start+j))==1	false	refused	3	if lo_catalog_compare(text:,a:u.publishes,b:labels.at(reader.prebuilt.start+j))==1: return true
+commands.lsrk	66	1	titles.len!=units.len+3 or dst.len<units.len*3+6	false	SURVIVED	4	if titles.len!=units.len+3 or dst.len<units.len*3+6: return LO_DISPATCH_NONE
+commands.lsrk	93	1	lo_dispatch_due(text:,units:,labels:,platform:,tier:,u:)	false	refused	4	if lo_dispatch_due(text:,units:,labels:,platform:,tier:,u:):
+commands.lsrk	101	1	owner.at(id)==j	false	refused	3	if owner.at(id)==j:
+commands.lsrk	104	1	n==at+2 and not (j<3 and (platform==2 or platform==1 and tier!=1))	true	refused	2	if n==at+2 and not (j<3 and (platform==2 or platform==1 and tier!=1)):
+commands.lsrk	104	1	==	!=	refused	3	if n==at+2 and not (j<3 and (platform==2 or platform==1 and tier!=1)):

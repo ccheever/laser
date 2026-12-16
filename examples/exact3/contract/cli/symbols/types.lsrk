@@ -1,0 +1,101 @@
+// Graph shape rows arrive in (optional file, original name) key order.
+fn cli_symbol_shapes(edit w: CliSymbolWriter, edit dst: Slice[u8], p: Slice[u8], at, count: u32) -> unit:
+	facets fuel
+	cli_sym_put(edit w:, edit dst:, s: b",\"shapes\":[")
+	for i in 0..<count:
+		let row=at+i*16
+		if i!=0: cli_sym_put(edit w:, edit dst:, s: b",")
+		cli_sym_put(edit w:, edit dst:, s: b"{")
+		let alias=p.read_u32_le(row)
+		let file=p.read_u32_le(row+4)
+		if alias!=CLI_SYM_NONE:
+			cli_sym_property(edit w:, edit dst:, p:, key: b"\"as\":", id: alias)
+			cli_sym_put(edit w:, edit dst:, s: b",")
+		if file!=CLI_SYM_NONE:
+			cli_sym_property(edit w:, edit dst:, p:, key: b"\"file\":", id: file)
+			cli_sym_put(edit w:, edit dst:, s: b",")
+		cli_sym_put(edit w:, edit dst:, s: b"\"name\":")
+		cli_sym_quote(edit w:, edit dst:, p:, id: p.read_u32_le(row+8))
+		cli_sym_put(edit w:, edit dst:, s: b",\"type\":")
+		cli_sym_quote(edit w:, edit dst:, p:, id: p.read_u32_le(row+12))
+		cli_sym_put(edit w:, edit dst:, s: b"}")
+		if w.status!=0: return
+	cli_sym_put(edit w:, edit dst:, s: b"]")
+
+fn cli_sym_named(s: Slice[u8]) -> bool:
+	facets fuel
+	return cli_emit_parameter(s) and not cli_emit_word(s:, words: b"any bigint boolean never number object string symbol undefined unique unknown void")
+
+fn cli_sym_taken(p: Slice[u8], count: u32, prior, alias: Slice[u8]) -> bool:
+	facets fuel
+	if not cli_sym_named(alias): return true
+	for i in 0..<count:
+		if cli_sym_key(p:, id: p.read_u32_le(8+4*i), key: alias): return true
+	var start: u32=0
+	for i in 0..<prior.len:
+		if prior[i]==10:
+			if i-start==alias.len and prior.eq_at(start,alias): return true
+			start=i+1
+	return false
+
+// One optional alias per sorted key. LF is outside the identifier alphabet.
+// Build in the output loan so every failed suffix attempt is unpublished.
+@export_abi
+pub fn cli_symbol_aliases(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len<8: return -2
+	let editor=p.read_u32_le(0)
+	let count=p.read_u32_le(4)
+	if editor>1 or count>(p.len-8)/4: return -2
+	var pos: u32=0
+	for i in 0..<count:
+		let id=p.read_u32_le(8+i*4)
+		if not cli_sym_valid(p:, id:): return -2
+		let s=p.tail(id+4).take(p.read_u32_le(id))
+		if editor==1 and s.len!=0 and not cli_sym_named(s):
+			let start=pos
+			if cli_emit_digit(s[0]):
+				if pos==dst.len: return -1
+				dst[pos]=95
+				pos+=1
+			for j in 0..<s.len:
+				let c=s[j]
+				if c>=128 and c<192: continue
+				if pos==dst.len: return -1
+				if cli_emit_letter(c) or cli_emit_digit(c) or c==36:
+					dst[pos]=c
+				else:
+					dst[pos]=95
+				pos+=1
+			while cli_sym_taken(p:, count:, prior: dst.take(start), alias: dst.tail(start).take(pos-start)):
+				if pos==dst.len: return -1
+				dst[pos]=95
+				pos+=1
+		if pos==dst.len: return -1
+		dst[pos]=10
+		pos+=1
+	return as_i64(pos)
+
+// Parameters are either all usable or printed together as one rest tuple.
+@export_abi
+pub fn cli_symbol_signature(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len<12: return -2
+	let names=p.read_u32_le(0)
+	let count=p.read_u32_le(4)
+	if names>1 or count>(p.len-12)/8: return -2
+	let tuple=names==0 and count!=0
+	var w=CliSymbolWriter(pos: 0, status: 0)
+	cli_sym_put(edit w:, edit dst:, s: b"(")
+	if tuple: cli_sym_put(edit w:, edit dst:, s: b"...args: [")
+	for i in 0..<count:
+		if i!=0: cli_sym_put(edit w:, edit dst:, s: b", ")
+		if not tuple:
+			cli_sym_text(edit w:, edit dst:, p:, id: p.read_u32_le(12+i*8), raw: true)
+			cli_sym_put(edit w:, edit dst:, s: b": ")
+		cli_sym_text(edit w:, edit dst:, p:, id: p.read_u32_le(16+i*8), raw: true)
+		if w.status!=0: return w.status
+	if tuple: cli_sym_put(edit w:, edit dst:, s: b"]")
+	cli_sym_put(edit w:, edit dst:, s: b") => ")
+	cli_sym_text(edit w:, edit dst:, p:, id: p.read_u32_le(8), raw: true)
+	return cli_sym_length(w)

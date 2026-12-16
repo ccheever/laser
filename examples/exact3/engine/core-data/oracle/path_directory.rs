@@ -36,7 +36,7 @@ fn cd_path_directory() {
         scope_id:ScopeId::Durable{session_lineage:1,op_id:u64::MAX},
         class:CapabilityClass::Subscription,expected_seq:Some(0),
     }};
-    let targets=[Target::Resource(99),Target::Member{family:8,id:usize::MAX},
+    let targets=[Target::Resource(0),Target::Member{family:8,id:usize::MAX},
         Target::Mutation{index:7,source:exact_plan::StrId(8),fetch:Some(4)}];
     for (ticket,t) in [8,1,5].into_iter().zip(targets) {
         data.live.insert(ticket,(cap(ticket),t));
@@ -48,7 +48,9 @@ fn cd_path_directory() {
     let mut keys=terminal_reload::drain_live_tickets(&data);
     keys.sort_unstable();
     assert_eq!(keys,[1,5,8]);
+    #[cfg(debug_assertions)]
     let dump=data.retained_work();
+    #[cfg(debug_assertions)]
     assert!(dump.contains("ticket: 8") && dump.contains("op_id: 18446744073709551615"));
     data.resources.push(Resource {
         name:"test".into(),source:"read".into(),ty,context:0,placeholder:Value::NONE,
@@ -60,6 +62,10 @@ fn cd_path_directory() {
     assert_eq!(&bytes[11..19],&0u64.to_le_bytes());
     assert_eq!(map.get(&8),Some(&0));
     assert_eq!(map.get(&5),Some(&2));
+    data.spent(cap(8),Some(Failure::new("e","msg","")),Ok(()));
+    assert_eq!(data.pending_failures().len(),1);
+    assert_eq!(data.pending_failures()[0].0,targets[0]);
+    data.live.insert(8,(cap(8),targets[0]));
     assert!(data.live.remove(&5).is_some());
     assert_eq!(data.target(cap(5)),None);
     assert!(matches!(data.state(cap(5)),TicketState::Consumed));

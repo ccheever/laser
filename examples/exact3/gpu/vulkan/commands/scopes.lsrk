@@ -1,0 +1,141 @@
+// Inputs start with attachment rows in color/resolve/depth order, then
+// sampled textures, then commands. Group rows include their dependencies.
+// All rows are seven words. Barrier requests use native access masks.
+fn gv_commands_scope_buffer(edit seen: Arena[GvSlot], edit q: Slice[u64], id, stage, access, live: u64) -> u32:
+	facets fuel
+	for i in 0..<seen.len:
+		let row=seen.at(i)
+		if row.a==id and row.b==stage and row.c==access: return 0
+	if not seen.push(GvSlot(key:0, a:id, b:stage, c:access, d:0)): return 3
+	if live!=0:
+		if not gv_commands_emit(edit q:, tag:50, a:id, b:stage, c:access, d:0, e:0, f:0): return 3
+	return 0
+
+fn gv_commands_scope_walk(edit q: Slice[u64], edit reads: Arena[GvSlot], start_row, end: u32) -> u32:
+	facets fuel
+	var at=start_row
+	var groups: Arena[GvSlot]=arena_new(0)
+	var seen: Arena[GvSlot]=arena_new(0)
+	var closed=false
+	while at<end:
+		let tag=q[at]
+		let id=q[at+1]
+		let count=q[at+2]
+		at+=7
+		if tag==23:
+			closed=true
+			break
+		q[2]+=1
+		if tag==14:
+			if count>as_u64((end-at)/7): return 2
+			let start=at
+			at+=as_u32(count)*7
+			let change=gv_slot_set(edit rows:groups, item:GvSlot(key:as_u32(id), a:1,b:0,c:0,d:0))
+			if change==3: return 3
+			if change==0: continue
+			q[3]+=1
+			for i in 0..<as_u32(count):
+				let p=start+i*7
+				let resource=q[p+1]
+				let stages=q[p+2]
+				if q[p]==40:
+					let access=q[p+3]
+					let live=q[p+4]
+					if gv_commands_scope_buffer(edit seen:, edit q:, id:resource, stage:stages, access:, live:)!=0: return 3
+				else if q[p]==41:
+					let pos=gv_slot_get(rows:reads, key:as_u32(resource))
+					if pos!=4294967295:
+						var r=reads.at(pos)
+						r.c=r.c | stages
+						reads[pos]=r
+				else: return 2
+		else if tag==15 or tag==16 or tag==21 or tag==22:
+			var stages: u64=2
+			var access: u64=1
+			if tag==15:
+				stages=137438953472
+				access=4
+			else if tag==16:
+				stages=68719476736
+				access=2
+			if gv_commands_scope_buffer(edit seen:, edit q:, id:, stage:stages, access:, live:1)!=0: return 3
+	if not closed: return 2
+	return 0
+
+@export_abi
+pub fn gv_commands_scopes(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<12: return 3
+	if q[0]<12 or q[0]>as_u64(q.len) or (q[0]-12)%7!=0: return 2
+	let end=as_u32(q[0])
+	q[1]=0
+	q[2]=0
+	q[3]=0
+	q[4]=0
+	var reads: Arena[GvSlot]=arena_new(0)
+	var at: u32=12
+	while at<end:
+		let tag=q[at]
+		if tag>4 or tag==0: break
+		let id=q[at+1]
+		let mip=q[at+2]
+		if tag==4:
+			var layers=q[at+3]
+			if layers==0: layers=1
+			if not gv_commands_emit(edit q:, tag:45, a:id, b:0, c:mip, d:layers, e:0, f:0): return 3
+			if gv_slot_set(edit rows:reads, item:GvSlot(key:as_u32(id), a:mip, b:layers, c:0, d:1))==3: return 3
+		else if tag!=3 and q[at+3]==0:
+			if not gv_commands_emit(edit q:, tag:45, a:id, b:mip, c:1, d:1, e:0, f:0): return 3
+		at+=7
+	let attachments=(at-12)/7
+	for i in 0..<attachments:
+		let p=12+7*i
+		let tag=q[p]
+		if tag==4: continue
+		var layout: u64=2
+		if tag==2: layout=3
+		let id=q[p+1]
+		let mip=q[p+2]
+		if not gv_commands_emit(edit q:, tag:46, a:id, b:mip, c:layout, d:0, e:0, f:0): return 3
+	let status=gv_commands_scope_walk(edit q:, edit reads:, start_row:at, end:)
+	if status!=0: return status
+	for i in 0..<reads.len:
+		let r=reads.at(i)
+		if r.d==0: continue
+		var stages=r.c
+		if stages==0: stages=136
+		if not gv_commands_emit(edit q:, tag:51, a:as_u64(r.key), b:r.a, c:r.b, d:stages, e:0, f:0): return 3
+	if not gv_commands_emit(edit q:, tag:44, a:0,b:0,c:0,d:0,e:0,f:0): return 3
+	for i in 0..<attachments:
+		let p=12+7*i
+		if q[p]!=1 and q[p]!=2: continue
+		var resolve: u64=0
+		if i+1<attachments and q[p+7]==3: resolve=q[p+8]+1
+		let id=q[p+1]
+		let load=q[p+3]
+		let store=q[p+4]
+		var lo: u64=0
+		var hi: u64=0
+		if load!=0:
+			lo=q[p+5]
+			if q[p]==1: hi=q[p+6]
+		if not gv_commands_emit(edit q:, tag:54, a:id,b:load,c:store,d:lo,e:hi,f:resolve): return 3
+	let width=q[5]
+	let height=q[6]
+	let legacy=q[7]
+	if not gv_commands_emit(edit q:, tag:52, a:width, b:height, c:legacy,d:0,e:0,f:0): return 3
+	q[4]=1
+	let w=as_u64(f32_to_bits(f64_to_f32(u32_to_f64(as_u32(width)))))
+	let h=f64_to_f32(u32_to_f64(as_u32(height)))
+	if not gv_commands_emit(edit q:, tag:17, a:0,b:as_u64(f32_to_bits(h)),c:w,d:as_u64(f32_to_bits(-h)),e:0,f:1065353216): return 3
+	if not gv_commands_emit(edit q:, tag:18, a:width,b:height,c:0,d:0,e:0,f:0): return 3
+	if not gv_commands_emit(edit q:, tag:23, a:0,b:0,c:0,d:0,e:0,f:0): return 3
+	for i in 0..<attachments:
+		let p=12+7*i
+		if q[p]==4: continue
+		let id=q[p+1]
+		let mip=q[p+2]
+		var kept: u64=0
+		if q[p]==3 or q[p+4]==0: kept=1
+		if not gv_commands_emit(edit q:, tag:53, a:id,b:mip,c:kept,d:0,e:0,f:0): return 3
+	return 0

@@ -109,3 +109,50 @@ pub fn boundaries() {
         }
     }
 }
+
+// An action simple enough for a scalar store must still use a product's
+// private lowerer or interpreter. Force a distinct trap at each boundary.
+pub fn linked_actions(plan: &Plan) {
+    use exact_core_plan::{ActionError, StyleColumn};
+    use exact_plan::{ActionsId, Opcode};
+    const BODY: usize = usize::MAX - 15;
+    const RUN: usize = usize::MAX - 7;
+    fn stop(_: &mut exact_core_eval::Frame<'_>, step: &Step) -> Result<(), Trap> {
+        Err(Trap::Malformed { pc: step.pc })
+    }
+    fn lower(code: &[u8]) -> Result<Vec<Step>, String> {
+        let mut steps = exact_core_eval::lower(code)?;
+        let mut reader = exact_plan::bytes::Reader::new(code);
+        for step in &mut steps {
+            if exact_core_eval::instruction(&mut reader).unwrap().0 == Opcode::StoreSlot {
+                step.pc = BODY;
+                step.run = stop;
+            }
+        }
+        Ok(steps)
+    }
+    fn run(steps: &[Step], plan: &Plan, scope: &mut dyn Scope) -> Result<Value, Trap> {
+        let store = exact_core_eval::handler(Opcode::StoreSlot).unwrap();
+        if steps.iter().any(|s| s.pc == BODY || std::ptr::fn_addr_eq(s.run, store)) {
+            return Err(Trap::Malformed { pc: RUN });
+        }
+        exact_core_eval::run(steps, plan, scope)
+    }
+    for flags in 0..4 {
+        let mut links = exact_core_link::dynamic(StyleColumn::Web);
+        if flags & 1 != 0 { links.body = lower; }
+        if flags & 2 != 0 { links.run = Some(run); }
+        let mut session = exact_core_plan::boot_selected(plan, 1, Default::default(), "/", 0., links).unwrap();
+        let initial = session.slot(SlotsId(0)).cloned();
+        let result = session.action(ActionsId(0), &[]);
+        let failed = match result {
+            Ok(()) if flags == 0 => false,
+            Err(ActionError::Trap(Trap::Malformed { pc: BODY })) if flags == 1 => true,
+            Err(ActionError::Trap(Trap::Malformed { pc: RUN })) if flags >= 2 => true,
+            other => panic!("linked action {flags}: {other:?}"),
+        };
+        assert_eq!(initial.as_ref() == session.slot(SlotsId(0)), failed);
+        super::record("run_custom", 181, "", &[], &[flags, 6, failed.into()], 0,
+            &[failed.into(), if failed {6} else {5}]);
+    }
+}

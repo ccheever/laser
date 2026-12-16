@@ -1,0 +1,133 @@
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_digits
+from "replacements.lsrk" import cli_fix_applicability_as_str
+from "slate.lsrk" import cli_edits_append
+from "text.lsrk" import base_validate
+
+record CliEditsWire:
+	pos: u32
+	code: i64
+
+fn cli_wire_push(s: Slice[u8], edit w: CliEditsWire, edit dst: Slice[u8]) -> unit:
+	if w.code!=0: return
+	let end=cli_edits_append(pos: w.pos, s:, edit dst:)
+	if end==4294967295: w.code=-1
+	else: w.pos=end
+
+fn cli_wire_number(value: u64, edit w: CliEditsWire, edit dst: Slice[u8]) -> unit:
+	if w.code!=0: return
+	let n=base_digits(bits: value, is_signed: false, edit dst: dst.tail_mut(w.pos))
+	if n<0: w.code=n
+	else: w.pos+=as_u32(n)
+
+fn cli_wire_string(buf: Slice[u8], rows: Slice[u64], at: u32, edit w: CliEditsWire, edit dst: Slice[u8]) -> unit:
+	if w.code!=0: return
+	if at>=rows.len or rows.len-at<2 or rows[at]>as_u64(buf.len) or rows[at+1]>as_u64(buf.len)-rows[at]:
+		w.code=-2
+		return
+	let text=buf.tail(as_u32(rows[at])).take(as_u32(rows[at+1]))
+	let n=base_quote(s: text, edit dst: dst.tail_mut(w.pos))
+	if n<0: w.code=n
+	else: w.pos+=as_u32(n)
+
+@export_abi
+pub fn cli_edits_quote(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	return base_quote(s:, edit dst:)
+
+// Title range, applicability, then repeated file name range, revision
+// range, edit count and edits (start, end, replacement range).
+@export_abi
+pub fn cli_diagnostic_fix_to_json_value(buf: Slice[u8], rows: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if rows.len<3 or rows[2]>2: return -2
+	var w=CliEditsWire(pos: 0, code: 0)
+	cli_wire_push(s: b"{\"action\":{\"files\":[", edit w:, edit dst:)
+	var i: u32=3
+	while i<rows.len:
+		if rows.len-i<5: return -2
+		if i>3: cli_wire_push(s: b",", edit w:, edit dst:)
+		cli_wire_push(s: b"{\"file\":", edit w:, edit dst:)
+		cli_wire_string(buf:, rows:, at: i, edit w:, edit dst:)
+		cli_wire_push(s: b",\"replacements\":[", edit w:, edit dst:)
+		let file=i
+		let count=rows[i+4]
+		i+=5
+		if count>as_u64((rows.len-i)/4): return -2
+		for j in 0..<as_u32(count):
+			if j>0: cli_wire_push(s: b",", edit w:, edit dst:)
+			cli_wire_push(s: b"{\"end\":", edit w:, edit dst:)
+			cli_wire_number(value: rows[i+1], edit w:, edit dst:)
+			cli_wire_push(s: b",\"start\":", edit w:, edit dst:)
+			cli_wire_number(value: rows[i], edit w:, edit dst:)
+			cli_wire_push(s: b",\"text\":", edit w:, edit dst:)
+			cli_wire_string(buf:, rows:, at: i+2, edit w:, edit dst:)
+			cli_wire_push(s: b"}", edit w:, edit dst:)
+			i+=4
+		cli_wire_push(s: b"],\"revision\":", edit w:, edit dst:)
+		cli_wire_string(buf:, rows:, at: file+2, edit w:, edit dst:)
+		cli_wire_push(s: b"}", edit w:, edit dst:)
+	cli_wire_push(s: b"],\"kind\":\"edit\"},\"applicability\":\"", edit w:, edit dst:)
+	if w.code!=0: return w.code
+	let n=cli_fix_applicability_as_str(tag: as_u32(rows[2]), edit dst: dst.tail_mut(w.pos))
+	if n<0: return n
+	w.pos+=as_u32(n)
+	cli_wire_push(s: b"\",\"title\":", edit w:, edit dst:)
+	cli_wire_string(buf:, rows:, at: 0, edit w:, edit dst:)
+	cli_wire_push(s: b"}", edit w:, edit dst:)
+	if w.code!=0: return w.code
+	return as_i64(w.pos)
+
+// Context and expected type, count of in-scope name/type pairs,
+// followed by their ranges and all candidate ranges.
+@export_abi
+pub fn cli_hole_info_json(buf: Slice[u8], rows: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if rows.len<5 or rows.len%2==0 or rows[4]>as_u64((rows.len-5)/4): return -2
+	let start=5+4*as_u32(rows[4])
+	var w=CliEditsWire(pos: 0, code: 0)
+	cli_wire_push(s: b"{\"candidates\":[", edit w:, edit dst:)
+	for i in 0..<(rows.len-start)/2:
+		if i>0: cli_wire_push(s: b",", edit w:, edit dst:)
+		cli_wire_string(buf:, rows:, at: start+i*2, edit w:, edit dst:)
+	cli_wire_push(s: b"],\"context\":", edit w:, edit dst:)
+	cli_wire_string(buf:, rows:, at: 0, edit w:, edit dst:)
+	cli_wire_push(s: b",\"expected\":", edit w:, edit dst:)
+	cli_wire_string(buf:, rows:, at: 2, edit w:, edit dst:)
+	cli_wire_push(s: b",\"inScope\":[", edit w:, edit dst:)
+	for i in 0..<as_u32(rows[4]):
+		if i>0: cli_wire_push(s: b",", edit w:, edit dst:)
+		cli_wire_push(s: b"{\"name\":", edit w:, edit dst:)
+		cli_wire_string(buf:, rows:, at: 5+i*4, edit w:, edit dst:)
+		cli_wire_push(s: b",\"type\":", edit w:, edit dst:)
+		cli_wire_string(buf:, rows:, at: 7+i*4, edit w:, edit dst:)
+		cli_wire_push(s: b"}", edit w:, edit dst:)
+	cli_wire_push(s: b"]}", edit w:, edit dst:)
+	if w.code!=0: return w.code
+	return as_i64(w.pos)
+
+// Each diagnostic is already serialized by the shared error writer.
+// Consume complete borrowed values in report order.
+@export_abi
+pub fn cli_check_report_to_json_value(file: Slice[u8], ok: bool, errors: u64, diagnostics: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(diagnostics)!=as_u64(diagnostics.len): return -2
+	var w=CliEditsWire(pos: 0, code: 0)
+	cli_wire_push(s: b"{\"diagnostics\":[", edit w:, edit dst:)
+	var p: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<=p or ends[i]>diagnostics.len: return -2
+		if i>0: cli_wire_push(s: b",", edit w:, edit dst:)
+		cli_wire_push(s: diagnostics.tail(p).take(ends[i]-p), edit w:, edit dst:)
+		p=ends[i]
+	if p!=diagnostics.len: return -2
+	cli_wire_push(s: b"],\"errors\":", edit w:, edit dst:)
+	cli_wire_number(value: errors, edit w:, edit dst:)
+	cli_wire_push(s: b",\"file\":", edit w:, edit dst:)
+	if w.code!=0: return w.code
+	let n=base_quote(s: file, edit dst: dst.tail_mut(w.pos))
+	if n<0: return n
+	w.pos+=as_u32(n)
+	if ok: cli_wire_push(s: b",\"ok\":true}", edit w:, edit dst:)
+	else: cli_wire_push(s: b",\"ok\":false}", edit w:, edit dst:)
+	if w.code!=0: return w.code
+	return as_i64(w.pos)

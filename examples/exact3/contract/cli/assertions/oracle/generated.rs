@@ -117,6 +117,10 @@ fn special(i:usize, bits:u64)->f64 {
 include!("shared_cases.rs");
 include!("provenance_cases.rs");
 fn generated(count:usize) {
+    for n in [(1usize<<31)-1,1usize<<31,u32::MAX as usize-1] {
+        assert_eq!(loaned::grow_loan(n,0),(2*n).min(u32::MAX as usize));
+        assert_eq!(loaned::grow_loan(n,u32::MAX as usize),u32::MAX as usize);
+    }
     // Unit rows share one byte before the first transaction. A snapshot
     // must also fit when some or all of these slots have no initializer.
     for n in [0u32,1,2,7] {
@@ -464,10 +468,13 @@ fn generated(count:usize) {
         let n=k::cl_compile_route_pages_plan(labels.as_bytes(),&attributes,&mut selected).unwrap();
         assert_eq!(n as usize,pure.len(),"attributes {labels:?} {attributes:?}");
         assert_eq!(&selected[..n as usize],pure.as_slice(),"selection {labels:?} {attributes:?}");
+        label_case(i,r);
         let mode=(i%3) as u32;
         let owner=format!("C{}",r%313);
-        let query=match i%5 {
-            0=>s.clone(),1=>owner.clone(),2=>format!("{owner}.{s}"),3=>format!("{owner}/{s}"),_=>format!("{owner}.{s}x")
+        let query=match i%8 {
+            0=>s.clone(),1=>owner.clone(),2=>format!("{owner}.{s}"),3=>format!("{owner}/{s}"),
+            4=>format!("{owner}.{s}x"),5=>format!("{owner}x{s}"),6=>format!("{owner}-{s}"),
+            _=>format!("{owner}{}{s}",(r%128) as u8 as char)
         };
         let expected=match mode {
             0=>query==s,

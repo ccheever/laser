@@ -59,7 +59,7 @@
             }
         }
         match error {
-            Some(reason) => Err(Refusal { command_index: (state[4]-1) as u32, reason }),
+            Some(reason) => Err(Refusal { command_index: u32::try_from(state[4]-1).unwrap(), reason }),
             None => Ok(())
         }
     }

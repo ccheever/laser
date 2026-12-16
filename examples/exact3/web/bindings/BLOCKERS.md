@@ -90,7 +90,7 @@ assembling its source in the harness.
 
 ## Remaining source dependencies
 
-Each row identifies a single missing operation at 03cc742837. These
+Each row identifies a single missing operation at 9103dc16d5. These
 consumer signatures specify what the provider must expose. The
 compiler can express the calls once an implementation exists.
 `python3 -B repro/check.py` first searches production provider files
@@ -129,8 +129,26 @@ passed in the baseline. The historical comparison remains ignored.
 
 ## Assembly across groups
 
-At 03cc742837 the [42-group check](combined.json) passed with 43,848
-sites approved and 19,129 retained per target. The earlier missing
-names in images and cutpoint failures in expressions no longer block
-assembly. The five unavailable operations above are independent of
-the successful join.
+At 9103dc16d5 the [full join](combined.json) stopped on ten conflicting
+declarations. The unchanged core-eval route codec and location modules
+differ from routing/vendor/route/routing_route.lsrk at rtQuoted,
+rtParse, rtComponent, rtSegment, rtSearch, rtFragment, rtCanonical,
+rtIncoming and rtProtocol. Omitting routing still leaves the same nine
+names from regions/vendor/route/region_route.lsrk. The tenth conflict
+is web_split_stack in history/route_split_cold.lsrk and split/selector.lsrk.
+Reproduce with `./check.sh combined`. The 14-group dependency build
+including active, expressions, shapes and windows plus shared passed
+with 20,916 approved and 9,831 retained per target.
+
+## Cross-target verification
+
+The Linux audit showed that dispatching every constant using arm64
+NaN rules changed the bits at two reported inputs. The two K paths
+now run against explicit [target vectors](oracle/target-pairs.json).
+The optimized host probe matched all 39 arm64 cases. The adapter
+type-checked for x86_64-unknown-linux-gnu and the probe cross-compiled
+to an x86-64 ELF object. This macOS arm64 machine cannot run that
+object. It has no local x86-64 Linux runtime, and the lane excludes
+installs and remote commands. Native Linux verification of the harvest,
+bypasses and mutation stages remains open. Run `./check.sh` in a
+Linux x86-64 checkout with the pinned compiler and Rust tree.

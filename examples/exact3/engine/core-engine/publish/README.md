@@ -15,7 +15,7 @@ six files. Publisher and its public methods are crate-internal.
 | fold_behind, snapshot | CePublishQueue, CeShown, ce_shown_action, ce_shown_take | The K owner retains up to 64 unapplied deltas. A read drains them into the scene snapshot. |
 | CoreEngine::set_row_pairs, virtualized_list_node_ids_with, attach_row_pairs | ce_register_pairs, ce_request_pairs, ce_publish_parents, ce_publish_attach, ce_publish_pair_source | View owns optional callback handle. The engine group's collector borrows old numbering and the matching row index. |
 | settle | ce_settle, ce_publish_finish, CeReceiver, ce_command_ack | Check caller identity before session receipt. Clear matching command and dialog flights on refusal. Session owns epochs. |
-| take_whole_revision, walk_native, finish_native_delta, delta, freeze_revision | ce_take_revision, ce_publish_walk, ce_publish_effect, ce_publish_delta, ce_publish_freeze, ce_publish_headers, ce_publish_work, CePublishView, ce_projection_offer, ce_projection_finish | Projection lends candidate state. Install numbers only on success. Session freezes reader. Input owns text and commands. |
+| take_whole_revision, walk_native, finish_native_delta, delta, freeze_revision | ce_take_revision, ce_publish_walk, ce_publish_effect, ce_publish_delta, ce_publish_freeze, CeCoveredSlots, ce_headers_replace, ce_publish_work, CePublishView, ce_projection_offer, ce_projection_finish | Projection lends candidate state. Install numbers only on success. Session freezes reader. Input owns text and commands. |
 | Seed, compare_publication | Rust oracle | Seeds instrument production code only in tests. The oracle compares revisions, tables and installed numbers. |
 | kept_tests::{normal, seen, shown_agrees, settle, booted, first_difference, run, schedules, panic_text, Schedule} and generated, row_pairs | Rust oracle | Test schedules, fixtures and expected answers stay Rust. |
 
@@ -96,14 +96,23 @@ store and dialog flight gets its own owner session. The bridge borrows
 typed values only for the slot or span granted by K. Shared providers
 are read from the checkout. No generated projection data is committed.
 
-K selects the pair source and runs the engine's default collector.
-It reads monotone header ids in either direction. Mixed input uses
-base_sort64 and reuses the entering-index buffer to hold the permutation.
-K deduplicates adjacent ids, merges the sets, computes work charges
-and returns the settlement effects with
-the updated hold. Rust retains the optional application callback,
-typed sides and projection installation. These limits keep both
-production rows partial. See BLOCKERS.md for reproduction steps.
+K selects the pair source, runs the default collector, computes
+work charges and returns the settlement effects with the updated
+hold. Rust retains the optional application callback, typed sides
+and projection installation. These limits keep both production
+rows partial. See BLOCKERS.md for reproduction steps.
+
+One CePublishView session per header store holds the live
+CeCoveredSlots record and ordered keys. The publication adapter
+converts resolved slots to generation-high words. K traverses
+monotone input in either direction and sorts mixed input with
+base_sort64. It deduplicates the ordered keys and installs them
+through ce_headers_replace. A changed result carries ordered
+leaving and entering grants. Scroll tests membership through
+ce_headers_contains and erases individual keys with ce_headers_edit.
+Reset calls ce_headers_clear. The scratch buffers, including the
+permutation and count workspace, are meaningful only on success.
+A refused update preserves the live set and both difference grants.
 
 The default check also stages the Cargo oracle in scratch. The pinned
 tree must be present only for harvesting and integration. The k
@@ -140,8 +149,9 @@ limits.
 * `./check.sh bench` compares receipts and a whole plus four deltas
   against optimized Rust. It writes the timing files in run-bench.
 * `./check.sh headers` follows bench. It measures set construction
-  and differences after slot resolution. The timing rows include
-  the Rust conversion and allocation overhead of the K adapter.
+  and differences after slot resolution. Both arms alternate two
+  generations and retain the installed set. The meter separates
+  initial allocation from replacement and includes K on Darwin.
 * `./check.sh memory` follows bench on Darwin. It uses llvm-objcopy
   to meter malloc and realloc references in a separate scratch copy
   of the K archive. A large packet exercises the spill path.
@@ -150,8 +160,8 @@ limits.
   publication traces and records the projection calls in projection.json.
   The provider borrows visit rows and uses its own epoch and image
   owners. The projection manifests extend the original call list
-  and pin the changed consumer bodies. Direct access to entries.rows
-  in engine fuzz tests requires a cfg(test) view of the same rows.
+  and pin the changed consumer bodies. The route provider supplies
+  VisitRows to the engine and the tests.
 * After the default build, `./check.sh commands` runs five delayed
   command histories in another scratch tree. It compares ordered payloads
   against stock and requires the K flight operations in the adapted run.
@@ -162,7 +172,8 @@ limits.
   the audit separately. The positive controls must pass. Each changed
   engine must fail the specified assertion.
 * After projection, `./check.sh answers` substitutes an incorrect
-  queue settlement and projection result in the scratch binding.
+  queue settlement, projection result and header replacement decision
+  in the scratch binding.
   It requires the original Rust test to pass with the real result and
   fail with the substituted answer. The K call runs in both cases.
 
@@ -171,19 +182,17 @@ the sibling provider location for the copy, then run each sample.
 
 ```sh
 export CE_ENGINE_ROOT="$(cd .. && pwd)"
-for file in publish.lsrk publisher.lsrk rows.lsrk
-do
-    kmutate "$file" --root . --run './check.sh k' --out "$CARGO_TARGET_DIR/$file.tsv"
-done
+kmutate publish.lsrk --root . --max 40 --jobs 2 --fast './check.sh controller' \
+    --run './check.sh k' --out "$CARGO_TARGET_DIR/publish.tsv"
 ```
 
 `python3 -B oracle/sweep.py` prints the sample input hashes. The
 [mutation log](oracle/mutation/README.md) identifies each test version.
 
-The local implementation totals 1052 K lines in rows.lsrk,
+The local implementation totals 1102 K lines in rows.lsrk,
 publisher.lsrk and publish.lsrk. Sibling providers and unchanged
-vendor files are dependencies. The adapter totals 717 Rust and
-249 Python lines. Other oracle support including check.sh totals
-697 Rust, 1452 Python, 924 K, 27 shell and 14 JavaScript lines.
-Reproductions add 21 K and eight shell lines. Counts exclude generated
+vendor files are dependencies. The adapter directory totals 774 Rust
+and 259 Python lines. Other oracle support including check.sh totals
+765 Rust, 1567 Python, 1017 K, 28 shell and 14 JavaScript lines.
+Reproductions add 27 K and 15 shell lines. Counts exclude generated
 bindings, test inputs and stock Rust bodies.

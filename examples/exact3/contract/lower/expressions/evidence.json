@@ -9,7 +9,7 @@
     "number",
     "table"
   ],
-  "unique_declarations": 827,
+  "unique_declarations": 828,
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "pins": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -17,7 +17,7 @@
   },
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
-  "source_sha256": "f532bcf04767edee88bfb7ef9dc991b7f53d5dc634041266df75482e26ba0741",
+  "source_sha256": "701bcdb01daec68a0e8b22d049aa67f3ca0454244f9c7f24b45bff8fe98ec1c3",
   "modules_sha256": {
     "functions.lsrk": "94a7729011ae0dcc7a16ed4dd5fce29b8a676e884aa4d0c9ffcda93d231f8f28",
     "occurrences.lsrk": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
@@ -33,14 +33,14 @@
     "checked_shapes.lsrk": "c1e883d66530591cdc0f8596bb098a8f7a5ea3c9e0256f708778217967e7836f",
     "inferred.lsrk": "2f0f571a7116bdd9c57651b766791ec62c4e3848bcf25b55840ba8229ad114fb",
     "ternaries.lsrk": "9176ff0c479501861fad90010ab7e9fccf712fa065c6d26ba11b8d24e68cca6d",
-    "records.lsrk": "a29afebf026845efa38452fba69c17c809f4ea4744db639f49259e61b37c9b18",
-    "builder.lsrk": "35dbff62dea3ccbaaa660e0a5b0fe5e3ac355b1d35ae09f71286759c09d6f0b6",
+    "records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+    "builder.lsrk": "4120400470599c9bf19431f774b7813fcee9f38fdbecf2c04aa48b84885661d8",
     "rows.lsrk": "e1b362d4f3d9ccf0bb619331238d44f22942c789b449e503936a180f33c62ab5",
     "tables.lsrk": "fe44ed49fb826b8f180a6e1a922751bd9b0068fa0038d2111efe5e852cdd2fbf",
     "bindings.lsrk": "f74144b8da721499886017bafd1b7b88dca0b46b23beb123a72bf528494817d5",
-    "document.lsrk": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1",
+    "document.lsrk": "00f9375012ef1a83c41e407cf6505fc6f161a21d39be2c83d1653f663cfdf7e4",
     "visits.lsrk": "b935bbb5442394e78344de5e5e603db1012b3aad65ce7af9b23c3c435ffb811d",
-    "expressions.lsrk": "f532bcf04767edee88bfb7ef9dc991b7f53d5dc634041266df75482e26ba0741",
+    "expressions.lsrk": "701bcdb01daec68a0e8b22d049aa67f3ca0454244f9c7f24b45bff8fe98ec1c3",
     "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
     "table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa"
   },
@@ -50,8 +50,8 @@
       "laser build visits.lsrk --release --lean --static-lib libexpressions.a --emit-abi abi",
       "laser verify visits.lsrk --lean"
     ],
-    "approved": 5078,
-    "residual": 2377
+    "approved": 5110,
+    "residual": 2386
   },
   "rung2": {
     "commands": [
@@ -63,8 +63,7 @@
       "node oracle/wasm.js 16 visit_suite.wasm",
       "laser test fault.lsrk",
       "laser build suite.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cl_expressions_invalid_command --wasm-export laser_test_cl_expressions_assert_replies --wasm-export laser_test_cl_expressions_static_commit --wasm-export laser_test_cl_expressions_budget --wasm-export laser_test_cl_expressions_operands --wasm-export laser_test_cl_expressions_routes --wasm-export laser_test_cl_expressions_variant --wasm-export laser_test_cl_expressions_overrides --wasm-export laser_test_cl_expressions_invalid_shape --wasm-export laser_test_cl_expressions_zero_fields --wasm-export laser_test_cl_expressions_bad_static --wasm-export laser_test_cl_expressions_internal_scopes --wasm-export laser_test_cl_expressions_record_capacity --wasm-export laser_test_cl_expressions_binding_cache --wasm-export laser_test_cl_expressions_status_errors --wasm-export laser_test_cl_expressions_statement_boundary --wasm-export laser_test_cl_expressions_assert_commit --wasm-export laser_test_cl_expressions_shape_guards --wasm-export laser_test_cl_expressions_shape_ranges --wasm-export laser_test_cl_expressions_static_order --wasm-export laser_test_cl_expressions_data_messages --wasm-export laser_test_cl_expressions_static_emit --wasm-export laser_test_cl_expressions_static_fragments --wasm-export laser_test_cl_expressions_eval_lifecycle --wasm-export laser_test_cl_expressions_route_refusals --wasm-export laser_test_cl_expressions_eval_names --wasm-export laser_test_cl_expressions_eval_invalid --wasm-export laser_test_cl_expressions_enum_trace --wasm-export laser_test_cl_expressions_enum_requests --wasm-export laser_test_cl_expressions_statement_commands --wasm-export laser_test_cl_expressions_enum_stale --wasm-export laser_test_cl_expressions_statement_send --wasm-export laser_test_cl_expressions_statement_block --wasm-export laser_test_cl_expressions_statement_services --wasm-export laser_test_cl_expressions_picture_boundaries --wasm-export laser_test_cl_expressions_template_dynamic --wasm-export laser_test_cl_expressions_statement_ranges --wasm-export laser_test_cl_expressions_picture_ranges --wasm-export laser_test_cl_expressions_typed_binary --wasm-export laser_test_cl_expressions_ternary_cleanup --wasm-export laser_test_cl_expressions_callable --wasm-export laser_test_cl_expressions_statement_graph --wasm-export laser_test_cl_expressions_statement_validation_order --wasm-export laser_test_cl_expressions_enum_zero_depth --wasm-export laser_test_cl_expressions_statement_empty_package --wasm-export laser_test_cl_expressions_template_input_ranges --wasm-export laser_test_cl_expressions_limit_targets --wasm-export laser_test_cl_expressions_limit_buffers --wasm-export laser_test_cl_expressions_route_item --wasm-export laser_test_cl_expressions_command_empty_name --wasm-export laser_test_cl_expressions_expr_precedence --wasm-export laser_test_cl_expressions_expr_fragments --wasm-export laser_test_cl_expressions_callback_steps --wasm-export laser_test_cl_expressions_callback_refusals --wasm-export laser_test_cl_expressions_static_duplicate_binding --wasm-export laser_test_cl_expressions_static_load_boundary --wasm-export laser_test_cl_expressions_callback_limits --wasm-export laser_test_cl_expressions_checked_scope --wasm-export laser_test_cl_expressions_callback_0 --wasm-export laser_test_cl_expressions_callback_8 --wasm-export laser_test_cl_expressions_command_0 --wasm-export laser_test_cl_expressions_command_8 --wasm-export laser_test_cl_expressions_command_16 --wasm-export laser_test_cl_expressions_command_24 --wasm-export laser_test_cl_expressions_command_32 --wasm-export laser_test_cl_expressions_command_40 --wasm-export laser_test_cl_expressions_command_48 --wasm-export laser_test_cl_expressions_command_56 --wasm-export laser_test_cl_expressions_command_64 --wasm-export laser_test_cl_expressions_command_72 --wasm-export laser_test_cl_expressions_command_80 --wasm-export laser_test_cl_expressions_command_88 --wasm-export laser_test_cl_expressions_command_96 --wasm-export laser_test_cl_expressions_command_104 --wasm-export laser_test_cl_expressions_command_112 --wasm-export laser_test_cl_expressions_command_120 --wasm-export laser_test_cl_expressions_command_128 --wasm-export laser_test_cl_expressions_command_136 --wasm-export laser_test_cl_expressions_command_144 --wasm-export laser_test_cl_expressions_constant_0 --wasm-export laser_test_cl_expressions_constant_8 --wasm-export laser_test_cl_expressions_data_message_0 --wasm-export laser_test_cl_expressions_enum_case_0 --wasm-export laser_test_cl_expressions_evaluation_0 --wasm-export laser_test_cl_expressions_fragment_0 --wasm-export laser_test_cl_expressions_guards_0 --wasm-export laser_test_cl_expressions_limit_0 --wasm-export laser_test_cl_expressions_malformed_0 --wasm-export laser_test_cl_expressions_malformed_8 --wasm-export laser_test_cl_expressions_picture_0 --wasm-export laser_test_cl_expressions_route_0 --wasm-export laser_test_cl_expressions_shape_0 --wasm-export laser_test_cl_expressions_shape_8 --wasm-export laser_test_cl_expressions_status_0 --wasm-export laser_test_cl_expressions_status_8 --wasm-export laser_test_cl_expressions_template_0 --wasm-export laser_test_cl_expressions_tree_0 --wasm-export laser_test_cl_expressions_tree_8 --wasm-export laser_test_cl_expressions_tree_16 --wasm-export laser_test_cl_expressions_tree_24 --wasm-export laser_test_cl_expressions_tree_32 --wasm-export laser_test_cl_expressions_tree_40 --wasm-export laser_test_cl_expressions_tree_48 --wasm-export laser_test_cl_expressions_tree_56",
-      "node oracle/wasm.js 104",
-      "./check.sh mutate"
+      "node oracle/wasm.js 104"
     ],
     "vectors": {
       "callback": 12,
@@ -95,166 +94,180 @@
       "refused": 600764
     },
     "kmutate": {
-      "commands.lsrk": {
-        "sampled": 4,
-        "refused": 4,
-        "command": "kmutate commands.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../commands.lsrk.tsv"
-      },
-      "shape_types.lsrk": {
-        "sampled": 4,
-        "refused": 4,
-        "command": "kmutate shape_types.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../shape_types.lsrk.tsv"
-      },
-      "tagged_enums.lsrk": {
-        "sampled": 4,
-        "refused": 4,
-        "command": "kmutate tagged_enums.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../tagged_enums.lsrk.tsv"
-      },
-      "stmts.lsrk": {
-        "sampled": 4,
-        "refused": 4,
-        "command": "kmutate stmts.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../stmts.lsrk.tsv"
-      },
-      "static_data.lsrk": {
-        "sampled": 4,
-        "refused": 4,
-        "command": "kmutate static_data.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../static_data.lsrk.tsv"
-      },
-      "expr.lsrk": {
-        "sampled": 4,
-        "refused": 4,
-        "command": "kmutate expr.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../expr.lsrk.tsv"
-      },
       "asserts.lsrk": {
+        "command": "kmutate asserts.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" asserts.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" asserts.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../asserts.lsrk.tsv",
+        "focused_tests": 10,
         "sampled": 4,
-        "refused": 4,
-        "command": "kmutate asserts.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../asserts.lsrk.tsv"
-      },
-      "callbacks.lsrk": {
-        "sampled": 4,
-        "refused": 4,
-        "command": "kmutate callbacks.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../callbacks.lsrk.tsv"
-      },
-      "templates.lsrk": {
-        "sampled": 4,
-        "refused": 4,
-        "command": "kmutate templates.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../templates.lsrk.tsv"
-      },
-      "limits.lsrk": {
-        "sampled": 4,
-        "refused": 4,
-        "command": "kmutate limits.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../limits.lsrk.tsv"
-      },
-      "callback_scope.lsrk": {
-        "sampled": 4,
-        "refused": 4,
-        "command": "kmutate callback_scope.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../callback_scope.lsrk.tsv"
-      },
-      "stmts.lsrk_default": {
-        "sampled": 40,
-        "refused": 40,
-        "command": "kmutate stmts.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head stmts.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 2 --out ../statements.tsv"
-      },
-      "tagged_enums.lsrk_default": {
-        "sampled": 40,
-        "refused": 38,
-        "command": "kmutate tagged_enums.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head tagged_enums.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../tagged.tsv"
+        "refused": 4
       },
       "asserts.lsrk_default": {
+        "command": "kmutate asserts.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" asserts.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" asserts.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../asserts.lsrk_default.tsv",
+        "focused_tests": 10,
         "sampled": 40,
-        "refused": 40,
-        "command": "kmutate asserts.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head asserts.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../assertions.tsv"
+        "refused": 40
       },
-      "static_data.lsrk_default": {
-        "sampled": 40,
-        "refused": 40,
-        "command": "kmutate static_data.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head static_data.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../static.tsv"
-      },
-      "shape_types.lsrk_default": {
-        "sampled": 40,
-        "refused": 39,
-        "command": "kmutate shape_types.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head shape_types.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../shapes.tsv"
-      },
-      "expr.lsrk_default": {
-        "sampled": 40,
-        "refused": 40,
-        "command": "kmutate expr.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head expr.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../expr.tsv"
-      },
-      "callbacks.lsrk_default": {
-        "sampled": 40,
-        "refused": 40,
-        "command": "kmutate callbacks.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head callbacks.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../callbacks.tsv"
-      },
-      "commands.lsrk_default": {
-        "sampled": 40,
-        "refused": 40,
-        "command": "kmutate commands.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../commands.tsv"
-      },
-      "templates.lsrk_default": {
-        "sampled": 40,
-        "refused": 40,
-        "command": "kmutate templates.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head templates.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../templates.tsv"
-      },
-      "limits.lsrk_default": {
-        "sampled": 40,
-        "refused": 36,
-        "command": "kmutate limits.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head limits.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../limits.tsv"
+      "callback_scope.lsrk": {
+        "command": "kmutate callback_scope.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callback_scope.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callback_scope.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../callback_scope.lsrk.tsv",
+        "focused_tests": 3,
+        "sampled": 4,
+        "refused": 4
       },
       "callback_scope.lsrk_default": {
+        "command": "kmutate callback_scope.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callback_scope.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callback_scope.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../callback_scope.lsrk_default.tsv",
+        "focused_tests": 3,
         "sampled": 40,
-        "refused": 40,
-        "command": "kmutate callback_scope.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../callback_scope.tsv"
+        "refused": 40
+      },
+      "callbacks.lsrk": {
+        "command": "kmutate callbacks.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callbacks.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callbacks.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../callbacks.lsrk.tsv",
+        "focused_tests": 16,
+        "sampled": 4,
+        "refused": 4
+      },
+      "callbacks.lsrk_default": {
+        "command": "kmutate callbacks.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callbacks.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callbacks.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../callbacks.lsrk_default.tsv",
+        "focused_tests": 16,
+        "sampled": 40,
+        "refused": 40
+      },
+      "commands.lsrk": {
+        "command": "kmutate commands.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" commands.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" commands.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../commands.lsrk.tsv",
+        "focused_tests": 21,
+        "sampled": 4,
+        "refused": 4
+      },
+      "commands.lsrk_default": {
+        "command": "kmutate commands.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" commands.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" commands.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../commands.lsrk_default.tsv",
+        "focused_tests": 21,
+        "sampled": 40,
+        "refused": 40
+      },
+      "expr.lsrk": {
+        "command": "kmutate expr.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" expr.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" expr.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../expr.lsrk.tsv",
+        "focused_tests": 28,
+        "sampled": 4,
+        "refused": 4
+      },
+      "expr.lsrk_default": {
+        "command": "kmutate expr.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" expr.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" expr.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../expr.lsrk_default.tsv",
+        "focused_tests": 28,
+        "sampled": 40,
+        "refused": 40
+      },
+      "limits.lsrk": {
+        "command": "kmutate limits.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" limits.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" limits.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../limits.lsrk.tsv",
+        "focused_tests": 3,
+        "sampled": 4,
+        "refused": 4
+      },
+      "limits.lsrk_default": {
+        "command": "kmutate limits.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" limits.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" limits.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../limits.lsrk_default.tsv",
+        "focused_tests": 3,
+        "sampled": 40,
+        "refused": 36
+      },
+      "shape_types.lsrk": {
+        "command": "kmutate shape_types.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" shape_types.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" shape_types.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../shape_types.lsrk.tsv",
+        "focused_tests": 9,
+        "sampled": 4,
+        "refused": 4
+      },
+      "shape_types.lsrk_default": {
+        "command": "kmutate shape_types.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" shape_types.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" shape_types.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../shape_types.lsrk_default.tsv",
+        "focused_tests": 9,
+        "sampled": 40,
+        "refused": 39
+      },
+      "static_data.lsrk": {
+        "command": "kmutate static_data.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" static_data.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" static_data.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../static_data.lsrk.tsv",
+        "focused_tests": 28,
+        "sampled": 4,
+        "refused": 4
+      },
+      "static_data.lsrk_default": {
+        "command": "kmutate static_data.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" static_data.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" static_data.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../static_data.lsrk_default.tsv",
+        "focused_tests": 28,
+        "sampled": 40,
+        "refused": 40
+      },
+      "stmts.lsrk": {
+        "command": "kmutate stmts.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" stmts.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" stmts.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../stmts.lsrk.tsv",
+        "focused_tests": 29,
+        "sampled": 4,
+        "refused": 4
+      },
+      "stmts.lsrk_default": {
+        "command": "kmutate stmts.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" stmts.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" stmts.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../stmts.lsrk_default.tsv",
+        "focused_tests": 29,
+        "sampled": 40,
+        "refused": 40
+      },
+      "tagged_enums.lsrk": {
+        "command": "kmutate tagged_enums.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" tagged_enums.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" tagged_enums.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../tagged_enums.lsrk.tsv",
+        "focused_tests": 20,
+        "sampled": 4,
+        "refused": 4
+      },
+      "tagged_enums.lsrk_default": {
+        "command": "kmutate tagged_enums.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" tagged_enums.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" tagged_enums.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../tagged_enums.lsrk_default.tsv",
+        "focused_tests": 20,
+        "sampled": 40,
+        "refused": 38
+      },
+      "templates.lsrk": {
+        "command": "kmutate templates.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" templates.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" templates.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../templates.lsrk.tsv",
+        "focused_tests": 3,
+        "sampled": 4,
+        "refused": 4
+      },
+      "templates.lsrk_default": {
+        "command": "kmutate templates.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" templates.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" templates.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../templates.lsrk_default.tsv",
+        "focused_tests": 3,
+        "sampled": 40,
+        "refused": 40
       },
       "visits.lsrk": {
-        "service_faults": [
-          "push refused",
-          "lookup missing",
-          "clear refused",
-          "clear incomplete"
-        ],
+        "command": "kmutate visits.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; cat visits.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; cat visits.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../visits.lsrk.tsv",
+        "focused_tests": 17,
         "sampled": 4,
-        "refused": 4,
-        "command": "kmutate visits.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; cat visits.lsrk visits_test.lsrk > trial.lsrk && \"$LASER\" build trial.lsrk --release --lean --static-lib libtrial.a --emit-abi abi && cc trial_main.c libtrial.a -lm -o replay && ./replay' --jobs 2 --max 4 --seed 1243 --out ../visits.lsrk.tsv"
+        "refused": 4
       },
       "visits.lsrk_default": {
-        "service_faults": [
-          "push refused",
-          "lookup missing",
-          "clear refused",
-          "clear incomplete"
-        ],
+        "command": "kmutate visits.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; cat visits.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; cat visits.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../visits.lsrk_default.tsv",
+        "focused_tests": 17,
         "sampled": 40,
-        "refused": 39,
-        "command": "kmutate visits.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; cat visits.lsrk visits_test.lsrk > trial.lsrk && \"$LASER\" build trial.lsrk --release --lean --static-lib libtrial.a --emit-abi abi && cc trial_main.c libtrial.a -lm -o replay && ./replay' --jobs 2 --out ../visits.lsrk_default.tsv"
+        "refused": 39
       }
     },
     "retained_mutations": {
-      "commit": "e879b9dfc",
-      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "samples": [
-        "commands.lsrk",
-        "shape_types.lsrk",
-        "tagged_enums.lsrk",
-        "stmts.lsrk",
-        "static_data.lsrk",
-        "expr.lsrk",
         "asserts.lsrk",
-        "callbacks.lsrk",
-        "templates.lsrk",
-        "limits.lsrk",
-        "callback_scope.lsrk",
-        "stmts.lsrk_default",
-        "tagged_enums.lsrk_default",
         "asserts.lsrk_default",
-        "static_data.lsrk_default",
-        "shape_types.lsrk_default",
-        "expr.lsrk_default",
+        "callback_scope.lsrk",
+        "callback_scope.lsrk_default",
+        "callbacks.lsrk",
         "callbacks.lsrk_default",
+        "commands.lsrk",
         "commands.lsrk_default",
-        "templates.lsrk_default",
+        "expr.lsrk",
+        "expr.lsrk_default",
+        "limits.lsrk",
         "limits.lsrk_default",
-        "callback_scope.lsrk_default"
-      ]
+        "shape_types.lsrk",
+        "shape_types.lsrk_default",
+        "static_data.lsrk",
+        "static_data.lsrk_default",
+        "stmts.lsrk",
+        "stmts.lsrk_default",
+        "tagged_enums.lsrk",
+        "tagged_enums.lsrk_default",
+        "templates.lsrk",
+        "templates.lsrk_default",
+        "visits.lsrk",
+        "visits.lsrk_default"
+      ],
+      "manifest_sha256": "f75fe01ae37e4cd03c5dc35d8bc3aa94bd98ee2fd9b5540e078a4a28bf1f1341"
     }
   },
   "rung3": {
@@ -622,7 +635,7 @@
           "answers_changed": true
         }
       ],
-      "command": "cargo build --offline --locked -p contract-lower --example expressions_harvest --example expressions_live --message-format=json",
+      "command": "cargo build --offline --locked -p contract-lower --example expressions_harvest --example expressions_live --example expressions_split --message-format=json",
       "crate": {
         "compared": 285,
         "bypasses_rejected": [
@@ -982,6 +995,16 @@
             "answers_changed": true
           }
         ],
+        "case_probes": {
+          "records": 285,
+          "dependent_records": 219,
+          "calls": 3656,
+          "pairs": 1260,
+          "changed": 1115,
+          "second_only": 114,
+          "entries": 71,
+          "split_refusals": 11
+        },
         "offset_replacements_rejected": [
           {
             "name": "cl_expr_typed",
@@ -1002,6 +1025,7 @@
         ]
       }
     },
+    "num_debug_edges": 12,
     "contract-lower": {
       "command": "cargo test --offline --locked --no-fail-fast -p contract-lower",
       "passed": 205,

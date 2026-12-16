@@ -1,0 +1,10 @@
+pub fn test_large_report_counts() -> bool:
+	var digest:FixedArray[u8,32]=fixed_new()
+	var dst:FixedArray[u8,384]=fixed_new()
+	let high:u64=4294967296
+	let suffix=b"key_rows=4294967295\nshader_count=4294967296\nlayout_count=18446744073709551615\n"
+	let n=gb_meta(world:b"x",target:0,bundle:digest.as_slice(),manifest:digest.as_slice(),keys:high-1,shaders:high,layouts:0xffffffffffffffff,edit dst:dst.as_mut_slice())
+	if n>384 or n<suffix.len: return false
+	if not dst.as_slice().eq_at(n-suffix.len,suffix): return false
+	if gb_meta(world:b"x",target:0,bundle:digest.as_slice(),manifest:digest.as_slice(),keys:high-1,shaders:high,layouts:0xffffffffffffffff,edit dst:dst.as_mut_slice().take_mut(n))!=n: return false
+	return gb_meta(world:b"x",target:0,bundle:digest.as_slice(),manifest:digest.as_slice(),keys:high-1,shaders:high,layouts:0xffffffffffffffff,edit dst:dst.as_mut_slice().take_mut(n-1))==GM_NONE

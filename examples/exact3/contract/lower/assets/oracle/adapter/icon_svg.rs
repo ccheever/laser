@@ -24,7 +24,18 @@ pub(crate) fn read(text: &str) -> Result<Svg, String> {
         .unwrap();
         let field = |mut v: Vec<u8>, i: usize| {
             v.truncate(m[i] as usize);
-            String::from_utf8(v).unwrap()
+            let mut out = String::with_capacity(v.len());
+            let mut serial = 0;
+            while out.len() < v.len() {
+                let page = &v[out.len()..v.len().min(out.len().saturating_add(16384))];
+                let used =
+                    asset_ffi::cl_assets_text_page(page, v.len() as u64, out.len() as u64, serial)
+                        .unwrap() as usize;
+                assert!(used != 0 && used <= page.len());
+                out.push_str(std::str::from_utf8(&page[..used]).unwrap());
+                serial += 1;
+            }
+            out
         };
         match rc {
             2 => n = m[0] as usize,

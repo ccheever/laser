@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+traps.lsrk	20	1	code==WT_UNREACHABLE	false	refused	15	if code==WT_UNREACHABLE: return wb_put(edit dst:, at:, s: b"wasm `unreachable` instruction executed")
+traps.lsrk	21	1	code==WT_MEMORY	true	refused	17	if code==WT_MEMORY: return wb_put(edit dst:, at:, s: b"out of bounds memory access")
+traps.lsrk	21	1	==	!=	refused	16	if code==WT_MEMORY: return wb_put(edit dst:, at:, s: b"out of bounds memory access")
+traps.lsrk	25	1	==	!=	refused	12	if code==WT_OVERFLOW: return wb_put(edit dst:, at:, s: b"integer overflow")
+traps.lsrk	26	1	code==WT_CONVERSION	false	refused	14	if code==WT_CONVERSION: return wb_put(edit dst:, at:, s: b"invalid conversion to integer")
+traps.lsrk	27	1	code==WT_STACK	true	refused	12	if code==WT_STACK: return wb_put(edit dst:, at:, s: b"call stack exhausted")
+traps.lsrk	28	1	code==WT_SIGNATURE	true	refused	16	if code==WT_SIGNATURE: return wb_put(edit dst:, at:, s: b"indirect call type mismatch")
+traps.lsrk	28	1	code==WT_SIGNATURE	false	refused	17	if code==WT_SIGNATURE: return wb_put(edit dst:, at:, s: b"indirect call type mismatch")

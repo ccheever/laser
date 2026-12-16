@@ -10,21 +10,39 @@ before retry and publish only a successful prefix.
 | Rust interface (relative to build::native_views) | K interface | Owner |
 | --- | --- | --- |
 | NATIVE_VIEW_HOOKS | at_packages_fragment | immutable Swift bytes |
-| discover_swift_sources, walk_swift | at_discover_swift_sources, at_packages_native | traversal owns seen paths and sorted source indices, host supplies filesystem observations |
+| discover_swift_sources, walk_swift | at_discover_swift_sources, at_swift_paths_index, at_packages_native, at_packages_visit, at_packages_order | K owns traversal, duplicate detection and merge order. The host lends path storage and executes filesystem requests |
 | select | at_packages_native, at_packages_select | iOS build owns admission refusal |
 | calls::{WORKER, HEADER, HOST, VIEW_ONLY_ACK, pump} | at_packages_fragment, at_packages_pump | immutable fragments, links writer owns composition |
-| calls::Operation {key,module,name,grants}, registry | framed operation rows, at_packages_registry | registration job owns ordered operations and commands |
+| calls::Operation {key,module,name,grants}, registry | AtOperation, at_package_operation_add, at_packages_registry | registration job owns ordered operations and commands |
 | calls::{input,encode,adapter}, views::emit | at_packages_conversion, at_packages_adapter, at_packages_views | provider owns schema, byte layouts and generated bindings |
-| local::Packages including legacy, legacy_root, purposes, routes, callbacks, views, calls | AtPackages (shared handles), AtPackagesProvider, at_packages_providers | K owns the ordered provider rows. The build still supplies live plan and receipt data |
-| local::{has_calls,has_views} | at_packages_has_local | plan owns package strings |
-| local::{macos,resolve} | at_macos, at_packages_resolve | resolution owns selected package rows and first error |
-| local::Build {out,cache,resources,sdk,sdk_name,triple,clipboard} | AtPackageBuild (lead layout, Rust storage) | build lends inputs through compile completion |
+| local::Packages including legacy, legacy_root, purposes, routes, callbacks, views, calls | AtPackageOwner, AtPackages, AtNativeProvider, at_packages_job, at_packages_providers | K owns the ordered provider rows. The build still supplies live plan and receipt data |
+| local::{has_calls,has_views} | AtPackagePlan, at_package_plan_flags, at_packages_job, at_packages_has_local | plan owns package strings |
+| local::{macos,resolve} | at_macos, at_packages_resolve, at_packages_requested | resolution owns selected package rows and first error |
+| local::Build {out,cache,resources,sdk,sdk_name,triple,clipboard} | AtPackageBuild, at_packages_job | build lends inputs through compile completion |
 | Packages::{selected,local_views,can_reuse_host} | at_packages_selected, at_packages_local_views, at_packages_can_reuse | package owns lists and flags |
 | Packages::{attach,attach_development} | at_packages_attach, at_packages_providers | K owns ordered sources and compile jobs. The host invokes Swift |
 | Packages::{url_schemes,route_source} | at_packages_url_schemes, at_packages_route_source | package owns ordered routes and callbacks, writer owns registration and host windows |
-| sdk::{entries,Graph}, Graph::{select,frameworks,link,build} | AtPackagesSdk, at_packages_sdk_store, at_packages_entries, at_packages_sdk_select, at_packages_link, at_packages_sdk_build, at_packages_swiftpm | SDK job owns sorted maps, staging and command arguments |
-| frameworks::embed, sign_frameworks (re-exported) | at_packages_version, at_packages_image, at_packages_embed, at_packages_stage, at_packages_nested, at_packages_framework_name, at_sign_frameworks | K owns image rows and schedules effects through the first missing dependency. Rust inspects files and executes commands |
-| reuse::{cache_flags,sdk_directory,clock_object,host_object} | at_packages_reuse, at_packages_cache_flags, at_packages_driver, at_packages_artifact, at_packages_tool_args, at_packages_sdk_directory, at_packages_clock_object, at_packages_interfaces, at_host_object | compile job owns arguments, interface copies and object paths |
+| sdk::{entries,Graph}, Graph::{select,frameworks,link,build} | AtGraph, at_sdk_map_publish, at_packages_sdk_store, at_packages_entries, at_packages_sdk_select, at_packages_link, at_packages_sdk_build, at_packages_swiftpm | SDK job owns sorted maps, staging and command arguments |
+| frameworks::embed, sign_frameworks (re-exported) | AtSdkFramework, at_packages_version, at_packages_image, at_packages_embed, at_packages_stage, at_packages_nested, at_packages_framework_name, at_sign_frameworks | K owns image rows and schedules effects through the first missing dependency. Rust inspects files and executes commands |
+| reuse::{cache_flags,sdk_directory,clock_object,host_object} | at_swift_arguments, at_packages_reuse, at_packages_cache_flags, at_packages_driver, at_packages_artifact, at_packages_tool_args, at_packages_sdk_directory, at_packages_clock_object, at_packages_interfaces, at_host_object | compile job owns arguments, interface copies and object paths |
+
+## Shared package inputs
+
+The order file imports the lead's shared declarations and original plan
+reader. The standalone harness projects the same plan functions as the
+lead and keeps helpers private to the flattened Wasm module. There is
+no second declaration of the shared records. Mode zero of at_packages_job
+reads plan flags. Modes 1 and 2 read schema membership, 4 through 7 read
+build flags and 16 through 31 publish a package snapshot. The caller lends
+framed columns and retains the successful bytes. K applies purpose updates
+in provider order and removes callback schemes from protocol routes.
+AtPackageOwner releases its column spans before the discovery bytes.
+
+The reuse job keeps the original host prefix for the cache predicate.
+Mode 7 passes that prefix and the driver result to at_swift_arguments.
+The host executes the returned argv. Framework staging uses six spans
+per image and a separate fat flag. The missing version sentinel keeps
+unversioned frameworks out of the alias sequence.
 
 ## Production boundary
 
@@ -45,15 +63,21 @@ it are UTF-8. See oracle/paths.rs for non-UTF-8 and trailing separators.
 The host supplies ordered, admitted scheme names and URL templates.
 K merges them with the callback set, suppresses duplicates, quotes the
 templates and writes the registration and host sources. The route
-writer rejects control bytes outside that domain. K emits all five
+writer matches the pinned JSON escaping for control characters. K emits all five
 constant fragments. Only those constants are frozen by the adapter.
 
 The ABI uses borrowed bytes and scalar fields. Repeated text and paths
 use a little-endian u32 byte count followed by the payload. The
 directory job keeps OS paths as bytes. The host sends the request
-identity back with each filesystem result. K checks it, replays prior
-observations without performing effects, then stops at the next request
-or the first error. Abandoning the private log releases the job.
+identity back with each filesystem result. A nine-word directory request
+carries the generation and sequence. K returns accepted path frames. A ten-word request gives the shared
+index the successful terminal prefix, sequence and page capacity. K chooses the next operation or reports
+the first error. The host owns the directory iterators, path bytes and
+backing arrays. K probes the index with collision checks and selects
+each output path in a bottom-up merge using 64-bit cursors. The
+sixteen-word interface job transfers one 16 KiB chunk at a time. The
+host keeps one source file in memory through comparison and writing.
+Only the eight-word fixture reader still accepts a recorded transcript.
 
 For registration, bit 0 chooses a separate library and bit 1 enables
 the legacy view fallback. Modes 4 and 5 emit host imports without and
@@ -69,14 +93,16 @@ features. K requests the three interface copies and owns the read, compare, writ
 and close sequence. The host lends a single file slot and invokes
 the toolchain. Failures close the current file before publication.
 The interface job preserves any previously written file on error.
-See NOTES.md before connecting the shared records.
+See NOTES.md for the remaining resolver and publication requirements.
 
 ## Reproduction
 
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 RUST_TREE, EXACT3_PIN, K_PIN and the pinned Rust toolchain as in
-the lane environment. Run from this group on macOS with Xcode and
-an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
+the lane environment. RUST_TREE defaults to EXACT3_BASE. Use an offline Cargo cache.
+On macOS leave SDKROOT unset for Cargo and Swift. The Apple tool
+and fixture tests require Xcode. Other hosts record that omission and
+run the portable differential, scale, route and replay checks.
 
 * `./check.sh` builds the production archive in order, regenerates the
   vectors in a private copy of Exact3, compares them byte for byte,
@@ -86,9 +112,11 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   build if other compiles are sharing the machine.
 * `./check.sh replay` runs only native replay. `./check.sh verify`
   includes Wasm and hand-seeded faults without Cargo.
-* `./oracle/sweep.sh reuse sdk` samples four mutations per named
+* `./oracle/sweep.sh reuse sdk` samples five mutations per named
   implementation file with seed 1024. Use the basenames in order,
-  excluding vendor. Set LIMIT to change the sample size.
+  excluding vendor. Set LIMIT up to 40 and SWEEP_JOBS up to two.
+  The first stage runs the file's named Wasm tests. Only a survivor
+  runs the full native replay. See oracle/audit-samples/README.md.
 * `./check.sh bench` measures the eight pump flag combinations and
   replaces baseline.json. See research.md for interpretation.
 * `./check.sh extended ratchet` runs the Swift budget assertion against
@@ -107,7 +135,7 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   these fixtures. The product checks can take substantially longer than
   the scoped replay.
 
-The 820 adapter lines and 3,013 other lines of check scripts, Rust
+The 990 adapter lines and 4,342 other lines of check scripts, Rust
 probes and private tests are scaffolding. These counts exclude the
 vector data, generated bindings and measured results.
 
@@ -132,9 +160,8 @@ for a failed named case. An invalidated entry gets one retry.
 
 ### Provider storage
 
-AtPackagesProvider is the only production declaration of a provider
-row. The row contains offsets to its package ID, module, OS directory,
-binding text and ordered source paths. at_packages_providers takes
+The shared AtNativeProvider row references a package ID, module, OS
+directory, binding text and an ordered range of source IDs. at_packages_providers takes
 one of five requests. It checks a new name against prior owners,
 creates an admitted row, requests framework directories or emits
 inline or separate compile jobs. The jobs carry registration text,
@@ -146,23 +173,34 @@ the resulting K row.
 
 The generator in oracle/ownership.py uses the pinned Rust fragments
 in oracle/ownership.rs. The normal check runs the recorded examples
-and eleven million seeded native comparisons. Five million exercise
+and sixteen million seeded native comparisons. Four million cover the
+plan, build, schema and package map loans. Five million exercise
 the compiler job, one million for each entry operation. The rest
 cover discovery, iOS admission, provider jobs, image staging, SDK
-insertions and reads, and SwiftPM requests.
+insertions and reads, SwiftPM requests and requested view validation.
+The linked route probe separately tests one million generated maps
+against the original mapper, both platforms with and without separate
+registration, and the URL scheme set. See route-probe.json.
 The linked audit compares the installed source bodies to
 oracle/bodies.json and verifies actual successful ABI returns in a
 fresh run directory. Each body digest covers the scratch source
 after insertion, before expansion of includes. The generated bindings
 stay unchanged. A scratch copy logs successful returns for this
-check only. Every base dependency here, including 006/text.lsrk,
+check only. Six host writers are challenged by changing one returned
+byte and requiring the actual host answer to change. The binding
+controls in oracle/returns.py separately test each required scalar
+return against a reference and a compiled fallback specialization.
+See AUDIT-RESPONSE.md for the scope of these controls.
+
+Every base dependency here, including 006/text.lsrk,
 is byte-identical to snapshot 007. The check compares all four.
 
 
 ### SDK and framework effects
 
-The SDK job publishes one byte store. AtPackagesSdk names the offsets
-of three lists ordered by folded stem. A failed insertion leaves the
+The SDK job publishes one immutable byte store. AtGraph holds three
+handles to the map spans in packages, frameworks and bundles order.
+K orders each list by folded stem. A failed insertion leaves the
 previous graph intact. The host passes filesystem observations into
 the lock operation. SwiftPM build and product lookup use the same
 arguments with one extra option for lookup. Resource copy requests
@@ -175,3 +213,8 @@ same target directory and RUST_TREE. It checks the selected paths
 against the three original maps, then writes sdk-baseline.json. The
 timed executable and the allocation counter run separately. This
 benchmark excludes filesystem operations.
+
+After the linked run use `python3 -B oracle/costs.py` to measure
+host allocation requests for both walks and the interface copy, plus
+the cost of checking plan view tags including framing. The script
+uses the same generated Rust bodies as the check. See costs.json.

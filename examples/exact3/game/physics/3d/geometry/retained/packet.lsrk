@@ -1,0 +1,105 @@
+// Delivery to a typed visitor. The only caller loan is the final packed
+// hull. A short loan returns its required capacity without consuming a part.
+record P3GeoDelivery:
+	status: u32
+	next: u32
+	needed: u32
+	used: u32
+
+fn p3_geo_triple(edit bits: Arena[u64], v: PcPoint) -> bool:
+	return bits.push(f64_to_bits(v.x)) and bits.push(f64_to_bits(v.y)) and bits.push(f64_to_bits(v.z))
+
+fn p3_geo_sheet(edit topology: Arena[u32]) -> bool:
+	facets fuel
+	for j in 0..<3:
+		if not topology.push(j) or not topology.push((j+1)%3): return false
+	if not topology.push(3): return false
+	for j in 0..<3:
+		if not topology.push(j): return false
+	return true
+
+// Place the vertices directly in the order expected by physics-core.
+// Paired edge ids precede length-prefixed faces in the constructor.
+fn p3_geo_make_core(frame: P3ConvexFrame, s: Slice[u32], pose: GMPose, m: P3QueryCore, cast: bool, edit bits: Arena[u64], edit topology: Arena[u32]) -> u32:
+	facets fuel
+	let basis=p3_query_frame(frame:, pose:)
+	let g=p3_geometry(frame)
+	for i in 0..<m.vertices:
+		let v=p3_query_local(g:, s:, rounded: m.rounded, i:)
+		let point=p3_query_place(frame: basis, v:)
+		if cast:
+			var xyz: FixedArray[f64, 3]=fixed_new()
+			xyz[0]=point.x
+			xyz[1]=point.y
+			xyz[2]=point.z
+			if not p3_query_finite(xyz.as_slice()): return 1
+		if not p3_geo_triple(edit bits:, v: point): return 9
+	for i in 0..<m.edges:
+		let e=p3_convex_edge(g:, s:, i:)
+		if not topology.push(e.a) or not topology.push(e.b): return 9
+	for i in 0..<m.faces:
+		let n=p3_convex_face_len(g:, s:, face: i)
+		if not topology.push(n): return 9
+		for j in 0..<n:
+			if not topology.push(p3_convex_face(g:, s:, face: i, j:)): return 9
+	return 0
+
+@export_abi
+fn p3_geo_packet(frame: P3ConvexFrame, s: Slice[u32], pose: GMPose, area: P3Box, start: u32, cast: bool, edit dst: Slice[u64]) -> P3GeoDelivery:
+	facets fuel
+	requires frame.tag<=4
+	var delivery=P3GeoDelivery(status: 0, next: start, needed: 0, used: 0)
+	let part=p3_query_parts(frame:, s:, pose:, area:, start:)
+	if part.mode==0: return delivery
+	var bits: Arena[u64]=arena_new(0)
+	var topology: Arena[u32]=arena_new(0)
+	var kind: u32=2
+	var edges: u32=3
+	var radius: f64=0.0
+	var size=pc_hull_size(kind:, vertices: 3, topology: 10)
+	var core=P3QueryCore(vertices: 0, faces: 0, corners: 0, edges: 0, radius: 0.0, rounded: false)
+	delivery.status=9
+	if part.mode==1:
+		core=p3_query_core(frame:, s:)
+		edges=core.edges
+		radius=core.radius
+		if core.rounded: kind=0
+		let slots=2*as_u64(edges)+as_u64(core.faces)+as_u64(core.corners)
+		if slots>0xffffffff: return delivery
+		size=pc_hull_size(kind:, vertices: core.vertices, topology: as_u32(slots))
+	if size>0xffffffff: return delivery
+	delivery.needed=as_u32(size)
+	if dst.len<delivery.needed:
+		delivery.status=8
+		return delivery
+	if part.mode==1:
+		let code=p3_geo_make_core(frame:, s:, pose:, m: core, cast:, edit bits:, edit topology:)
+		if code!=0:
+			delivery.status=code
+			return delivery
+	else:
+		if not p3_geo_triple(edit bits:, v: part.a): return delivery
+		if not p3_geo_triple(edit bits:, v: part.b): return delivery
+		if not p3_geo_triple(edit bits:, v: part.c): return delivery
+		if not p3_geo_sheet(edit topology:): return delivery
+	let n=p3_geo_convex(kind:, vertices: bits, radius:, edges:, topology: topology, solid: part.mode==1, edit dst:)
+	if n==0: return delivery
+	delivery.next=part.next
+	delivery.used=n
+	delivery.status=0
+	return delivery
+
+// Rust Frame::reach maps f64::abs over each axis. A comparison with
+// zero misses both negative zero and a negative NaN.
+fn p3_geo_magnitude(v: PcPoint) -> PcPoint:
+	let x=f64_from_bits(f64_to_bits(v.x)&0x7fffffffffffffff)
+	let y=f64_from_bits(f64_to_bits(v.y)&0x7fffffffffffffff)
+	let z=f64_from_bits(f64_to_bits(v.z)&0x7fffffffffffffff)
+	return PcPoint(x:, y:, z:)
+
+@export_abi
+fn p3_geo_query_extent(frame: P3MeshFrame, h: PcPoint) -> PcPoint:
+	let x=pc_point_mul(a: p3_geo_magnitude(frame.x), k: h.x)
+	let y=pc_point_mul(a: p3_geo_magnitude(frame.y), k: h.y)
+	let z=pc_point_mul(a: p3_geo_magnitude(frame.z), k: h.z)
+	return pc_point_add(a: pc_point_add(a: x, b: y), b: z)

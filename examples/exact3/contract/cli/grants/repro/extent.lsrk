@@ -1,0 +1,4 @@
+@export_abi
+pub fn cli_grant_extent(src: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return as_u64(src.len)

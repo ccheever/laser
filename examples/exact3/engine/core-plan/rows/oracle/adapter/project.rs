@@ -10,7 +10,7 @@ fn cd_projection(p:&Plan) -> (Vec<u32>,Vec<u8>,Vec<u32>,Vec<u32>,Vec<u32>,Vec<u3
     let mut resources=Vec::new();
     for r in &p.resources { resources.extend([r.ty.0,r.args.start,r.args.len,0,0]); }
     let mut types=Vec::new();
-    for ty in &p.types {types.extend([ty.kind as u32,ty.elem.map_or(u32::MAX,|v|v.0),ty.fields.start,ty.fields.len]);}
+    for ty in &p.types {types.extend([u32::try_from(ty.kind as usize).unwrap(),ty.elem.map_or(u32::MAX,|v|v.0),ty.fields.start,ty.fields.len]);}
     let fields=p.fields.iter().map(|f|f.ty.0).collect();
     (rows,code,pages,resources,types,fields)
 }

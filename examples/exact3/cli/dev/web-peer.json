@@ -1,0 +1,74 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "command": "$LASER test peer.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build peer.lsrk --release --lean --static-lib libpeer.a --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build peer.lsrk --release --lean --target=wasm32 --wasm-export laser_test_xcli_web_commit --wasm-export laser_test_xcli_web_prepare_refusal --wasm-export laser_test_xcli_web_output_refusal --wasm-export laser_test_xcli_web_cancel --json",
+      "exit": 0
+    },
+    {
+      "command": "node test.mjs laser_test_xcli_web_commit laser_test_xcli_web_prepare_refusal laser_test_xcli_web_output_refusal laser_test_xcli_web_cancel",
+      "exit": 0
+    }
+  ],
+  "tests": {
+    "ok": true,
+    "passed": 4,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 5562.174,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "peer.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_xcli_web_commit",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_web_prepare_refusal",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_web_output_refusal",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_web_cancel",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  },
+  "native": {
+    "approved": 74,
+    "residual": 7
+  },
+  "wasm32": {
+    "approved": 74,
+    "residual": 7,
+    "calls": 4
+  }
+}
