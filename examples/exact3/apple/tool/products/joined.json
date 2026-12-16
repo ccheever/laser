@@ -17,8 +17,8 @@
     "products"
   ],
   "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-  "sha256": "b7dd23d7f483ee788f3b3488ddeb954dd2068310e975a31e86e8d5f710b3350e",
-  "approved": 16803,
+  "sha256": "ea2bba2b7e9e30c151adf22223aae2245a0b213b02d8aaa60c91d27d408d927e",
+  "approved": 16804,
   "residual": 9580,
   "file_count": 508,
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"

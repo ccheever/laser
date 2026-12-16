@@ -3,16 +3,16 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "cee70f0c1a976100d9ba97cb6e5c5b9d0f8e6a8afa2af3000809340116303929",
+  "source_sha256": "f03c69c8092226ef4c26438c800a2600d04e2dc589ba95932ae4ee36ee170f0a",
   "rung1": [
     {
       "command": "laser build products.lsrk --lean --release --static-lib libproducts.a --emit-abi abi",
-      "approved": 223,
+      "approved": 224,
       "residual": 109
     },
     {
       "command": "laser build portable.lsrk --lean --release --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o products.wasm",
-      "approved": 888,
+      "approved": 917,
       "residual": 145
     }
   ],
@@ -25,7 +25,7 @@
       "./paths",
       "rustc --edition=2021 oracle/entries.rs && ./entries <entry> <flags> <answer> <name>",
       "laser test replay.lsrk --json",
-      "node oracle/wasm.js products.wasm 496"
+      "node oracle/wasm.js products.wasm 521"
     ],
     "surveys": {
       "directory.lsrk": {
@@ -37,14 +37,14 @@
       },
       "entries.lsrk": {
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "sha256": "162d78b025a64f88a6427ff8df41f841d3bf6935211d319a91f90269f95f23a2",
+        "sha256": "bbef770f3d9159a35aae41f482e23136cbe3542d0ac256ab66527e1e7a3b1b14",
         "counts": {
           "refused": 40
         }
       },
       "build.lsrk": {
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "sha256": "fe6eff21971ba28a1feba5cd0019747c1e0645927233fe197a5bfd53a2db56ba",
+        "sha256": "15081d32c9190a1938a762e8aefd2137b0e4a4f3cbcf637379d216e22f026a2a",
         "counts": {
           "refused": 40
         }
@@ -58,7 +58,7 @@
       },
       "identity.lsrk": {
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "sha256": "083c07af89bf19578c60001296b16925bf62e2baed3f0b959b55aaeb44408d2d",
+        "sha256": "fe43b7b3cb77bbcecaf2232ec79d91c8376cc2332e6c8eb89eae53066db37a92",
         "counts": {
           "refused": 40
         }
@@ -84,12 +84,13 @@
       "carrier": 3,
       "target": 384,
       "fixture": 560,
-      "archive": 256
+      "archive": 256,
+      "output": 24
     },
     "session_vectors": 132,
     "dispatch_vectors": 70,
     "directory_vectors": 110,
-    "passed_per_arm": 496,
+    "passed_per_arm": 521,
     "arms": [
       "optimized",
       "sanitized",
@@ -104,11 +105,13 @@
       "build.lsrk or own==3": 1,
       "build.lsrk if file==2": 1,
       "fixtures.lsrk flags=flags|8192": 1,
+      "identity.lsrk if action==7:": 8,
       "identity.lsrk b\"-origin\"": 52,
       "identity.lsrk if identifier and resident:": 84,
       "directory.lsrk present and not": 99,
       "directory.lsrk if need>": 109,
       "directory.lsrk name[0]==47": 44,
+      "entries.lsrk return not present or": 1,
       "entries.lsrk action: 8,": 3,
       "entries.lsrk if linked:": 42,
       "entries.lsrk if failed: return 2": 24,
@@ -119,9 +122,9 @@
     "claimed": false,
     "linked_library": {
       "command": "laser build products.lsrk --lean --release --static-lib libproducts.a --emit-abi abi",
-      "approved": 1942,
+      "approved": 1943,
       "residual": 1204,
-      "sha256": "6d9e4b1603a10188a6d50147e106a79e4cf94294d164f5e45c1d3cae59d7b00c"
+      "sha256": "605f441b4900132385d42319808b603da3fa03906d02b785cd839d97db0bb070"
     },
     "entry_controls": {
       "rows": 71,
@@ -137,7 +140,9 @@
         "app_product",
         "app_product_at",
         "product_directory"
-      ]
+      ],
+      "path_trials": 110,
+      "root_forbidden": 57
     },
     "comparison": {
       "stock": [
@@ -182,6 +187,7 @@
           "ignored": 2,
           "output": "---- all_origin_seed_anchors_resolve_exactly_once stdout ----\nError: Internal(\"origin probe expected one anchor \\\"        DispatchQueue.main.asyncAfter(\\\\n          deadline: .now() + .nanoseconds(Int(exact_origin_deadline_ns(start))), execute: work)\\\", found 0\")",
           "calls": {
+            "at_products_need_root": 1,
             "at_product_directory": 2
           }
         },
@@ -218,6 +224,7 @@
           "ignored": 3,
           "output": "",
           "calls": {
+            "at_products_need_root": 2,
             "at_product_directory": 4
           }
         }

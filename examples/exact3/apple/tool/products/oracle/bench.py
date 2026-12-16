@@ -11,6 +11,9 @@ pub fn at_products_bench(names, name: Slice[u8]) -> bool:
     rust=Path(os.environ['RUST_TREE'])/'apple/tool/src/build/products.rs'
     text=rust.read_text()
     (work/'shipping.rs').write_text(text[text.index('pub fn product_directory'):text.index('/// Compile')])
+    adapter=Path('oracle/adapter/products.rs').read_text()
+    port=adapter[adapter.index('pub(super) fn bytes'):adapter.index('fn source(')]
+    (work/'port.rs').write_text(port.replace('pub(super) fn bytes','fn bytes').replace('pub fn product_directory','fn port'))
     (work/'bench.rs').write_bytes(Path('oracle/bench.rs').read_bytes())
     run(['rustc','--edition=2021','-O','bench.rs','-L','.','-lstatic=products','-o','measure'])
     rng=random.Random(193)

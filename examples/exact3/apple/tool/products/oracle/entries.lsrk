@@ -35,3 +35,10 @@ pub fn test_at_products_invalid_source() -> bool:
 	facets no_gc, fuel
 	var buf: FixedArray[u8,32]=fixed_new()
 	return at_products_source(request: at_build_app(), root: b"", app: b"\xff", edit dst: buf.as_mut_slice())== -9223372036854775807
+
+pub fn test_at_products_workspace_request() -> bool:
+	facets no_gc, fuel
+	if not at_products_need_root(names: b"", name: b"x", present: false): return false
+	if not at_products_need_root(names: b"target/skelios/x", name: b"x", present: true): return false
+	if at_products_need_root(names: b"target/skelios/x \xff", name: b"x", present: true): return false
+	return not at_products_need_root(names: b"target/skelios/xy", name: b"x", present: true)

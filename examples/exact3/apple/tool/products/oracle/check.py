@@ -101,9 +101,9 @@ def mutants():
         'inputs.lsrk':[('if j[5]!=0','if j[5]==0')],
         'build.lsrk':[('if action==5','if action==4'),('or own==3','or own==2'),('if file==2','if file==1')],
         'fixtures.lsrk':[('flags=flags|8192','flags=flags|4096')],
-        'identity.lsrk':[('b"-origin"','b"-origim"'),('if identifier and resident:', 'if identifier or resident:')],
+        'identity.lsrk':[('if action==7:', 'if action==6:'),('b"-origin"','b"-origim"'),('if identifier and resident:', 'if identifier or resident:')],
         'directory.lsrk':[('present and not','present and'),('if need>','if need>='),('name[0]==47','name[0]!=47')],
-        'entries.lsrk':[('action: 8,','action: 1,'),('if linked:', 'if not linked:'),('if failed: return 2','if failed: return 0'),('if (request&1024)!=0','if (request&1024)==0')],
+        'entries.lsrk':[('return not present or','return not present and'),('action: 8,','action: 1,'),('if linked:', 'if not linked:'),('if failed: return 2','if failed: return 0'),('if (request&1024)!=0','if (request&1024)==0')],
     }
     for file,pairs in seeds.items():
         files,tests=inputs(file)

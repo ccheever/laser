@@ -26,6 +26,8 @@ def harvest(tree,work,run):
         'FIXTURES': first+second,
         'OTHER': ',\n'.join(extra),
         'PREBUILD':section(rust,'pub fn prebuild(','pub(crate) use catalogue')+section(rust,'pub fn prebuild_resident','include!'),
+        'OUTPUT':section(rust,'let matrix =','fs::create_dir_all(&out)'),
+        'SDK':section(rust,'let sdk_name =','let (triple, minimum_os)'),
         'ARCHIVE':section(rust,'let archive_root','let appearance_acceptance'),
     }
     for marker,body in regions.items():
@@ -71,5 +73,8 @@ def replay(path,lit):
         for i,row in enumerate(r for r in rows if r[0]=='identity'):
             args=', '.join(k+': '+lit(v.encode()) for k,v in zip(['app','suffix','session','probe','name','identifier'],row[2:]))
             tests+=test('name_'+str(i),f'\treturn at_products_name_case(bits: {row[1]}, {args})')
+        for _,action,bits,answer in (r for r in rows if r[0]=='output'):
+            flags=[str(bool(int(bits)&k)).lower() for k in [1,2,4]]
+            tests+=test(f'output_{action}_{bits}',f'\treturn at_products_output(action: {action}, resident: {flags[0]}, simulator: {flags[1]}, reference: {flags[2]})=={answer}')
     else: raise ValueError(path)
     return files+[path], tests

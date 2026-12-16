@@ -41,6 +41,7 @@
       "ignored": 2,
       "output": "---- all_origin_seed_anchors_resolve_exactly_once stdout ----\nError: Internal(\"origin probe expected one anchor \\\"        DispatchQueue.main.asyncAfter(\\\\n          deadline: .now() + .nanoseconds(Int(exact_origin_deadline_ns(start))), execute: work)\\\", found 0\")",
       "calls": {
+        "at_products_need_root": 1,
         "at_product_directory": 2
       }
     },
@@ -77,6 +78,7 @@
       "ignored": 3,
       "output": "",
       "calls": {
+        "at_products_need_root": 2,
         "at_product_directory": 4
       }
     }

@@ -21,10 +21,20 @@ def probe(work,tree):
         adapter=adapter[:match.end()]+body+adapter[match.end():]
     driver=driver.replace('fn main() {','mod products {\n'+adapter+'\n}\nfn main() {')
     driver=driver.replace('let result = match entry {','if entry==10 { println!("{}", product_directory(app).display()); return; }\n    let result = match entry {')
+    driver=driver.replace('fn root() -> PathBuf {', r'''fn root() -> PathBuf {
+    assert!(std::env::var_os("DENY_ROOT").is_none(), "unexpected workspace lookup");''')
+    driver=driver.replace('if entry==10 {', r'''if entry==11 {
+        use std::os::unix::ffi::OsStrExt;
+        use std::io::Write;
+        std::io::stdout().write_all(product_directory(app).as_os_str().as_bytes()).unwrap();
+        return;
+    }
+    if entry==10 {''')
     (work/'probe.rs').write_text(driver)
     env=dict(os.environ,PRODUCTS_LIB=str(work),RUST_TREE=str(tree),
         EXACT_HOURLY_PRODUCTS='/private',EXACT_HOURLY_SHARED_PRODUCTS='')
     env.pop('BYPASS',None)
+    env.pop('DENY_ROOT',None)
     subprocess.run(['rustc','--edition=2021','probe.rs','-L','.','-lstatic=products'],cwd=work,env=env,check=True)
     rows=[line.split('\t') for line in Path('oracle/entries.tsv').read_text().splitlines()]
     rows.append(['10','0','0','hello','/private/hello'])
@@ -45,4 +55,21 @@ def probe(work,tree):
             elif 'at_'+name not in calls:
                 raise ValueError('K missing '+name)
     assert refused==entries
-    return dict(rows=len(rows),bypasses_refused=refused)
+    paths=Path('oracle/paths.tsv').read_text().splitlines()
+    denied=0
+    for line in paths:
+        app,names,private,present,want=line.split('\t')
+        expected=bytes.fromhex(want)
+        child=dict(env,EXACT_HOURLY_SHARED_PRODUCTS=os.fsdecode(bytes.fromhex(names)))
+        if present=='1':
+            child['EXACT_HOURLY_PRODUCTS']=os.fsdecode(bytes.fromhex(private))
+        else:
+            child.pop('EXACT_HOURLY_PRODUCTS',None)
+        # All private roots in this corpus are distinct from the reference root.
+        if not expected.startswith(b'/root/target/skelios/'):
+            child['DENY_ROOT']='1'
+            denied+=1
+        got=subprocess.check_output(['./probe','11','0','0',bytes.fromhex(app)],env=child,cwd=work)
+        assert got==expected,(line,got)
+    assert 0<denied<len(paths)
+    return dict(rows=len(rows),bypasses_refused=refused,path_trials=len(paths),root_forbidden=denied)

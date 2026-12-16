@@ -9,17 +9,7 @@ mod k;
 fn root() -> PathBuf { PathBuf::from("/work/tree") }
 include!("shipping.rs");
 
-fn port(name: &str) -> PathBuf {
-    let root = root();
-    let names = std::env::var_os("EXACT_HOURLY_SHARED_PRODUCTS").unwrap_or_default();
-    let private = std::env::var_os("EXACT_HOURLY_PRODUCTS");
-    let p = private.as_deref().unwrap_or(OsStr::new("")).as_bytes();
-    let mut bytes = vec![0; root.as_os_str().len().max(p.len()) + name.len() + 16];
-    let n = k::at_product_directory(root.as_os_str().as_bytes(), name.as_bytes(),
-        names.as_bytes(), p, private.is_some(), &mut bytes).unwrap();
-    bytes.truncate(n.try_into().unwrap());
-    OsString::from_vec(bytes).into()
-}
+include!("port.rs");
 
 fn main() {
     let args: Vec<_> = std::env::args().collect();

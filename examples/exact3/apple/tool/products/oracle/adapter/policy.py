@@ -122,6 +122,24 @@ pub fn prebuild_resident() -> Result<()> {
             app.as_bytes(),own.suffix().as_bytes(),resident.map_or("",|r|r.0).as_bytes(),
             probe.map_or("",|p|p.name).as_bytes(),dst).unwrap())).unwrap();
     let name=identity(false);''')
+    replace('let matrix =', 'fs::create_dir_all(&out)', '''
+    let output=k::at_products_output(tag,resident.is_some(),simulator,reference).unwrap();
+    let matrix=(output&4!=0).then(||product_directory("compile-only"));
+    let out=match output&3 {
+        0=>product_directory(&name),
+        1=>resident.unwrap().1.to_path_buf(),
+        2=>matrix.as_ref().unwrap().join(&name),
+        _=>unreachable!(),
+    };
+    #[cfg(test)]
+    let out=if output&8!=0 {
+        let BuildAction::OriginLinkSeed { out, .. }=&action else { unreachable!() };
+        out.to_path_buf()
+    } else { out };
+    let swift_cache_root=matrix.as_deref().unwrap_or(&out);''')
+    replace('let sdk_name =','let (triple, minimum_os)', '''
+    let sdk_name=if output&16!=0 { "iphonesimulator" } else { "iphoneos" };
+    let app_target=(output&32!=0).then_some(&manifest);''')
     replace('let identifier = format!','let executable =','let identifier=identity(true);')
     replace('let navigation_acceptance','let mut has_acceptance','''
     let navigation_acceptance=flags&32!=0;

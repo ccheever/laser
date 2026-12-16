@@ -52,3 +52,18 @@ pub fn at_products_identity(identifier, simulator, development, origin, resident
 	if origin:
 		return at_products_identity_parts(identifier:, simulator:, development:, resident:, probed:, app:, engine: b"-origin", session:, probe:, edit dst:)
 	return at_products_identity_parts(identifier:, simulator:, development:, resident:, probed:, app:, engine: suffix, session:, probe:, edit dst:)
+
+// The seed overrides the output after the ordinary lookup. A compile
+// keeps its cache root even when the resident supplies the output.
+@export_abi
+pub fn at_products_output(action: u32, resident, simulator, reference: bool) -> u32:
+	var result: u32=0
+	if resident:
+		result=1
+	else:
+		if action==0: result=2
+	if action==0: result=result|4
+	if action==7: result=result|8
+	if simulator: result=result|16
+	if not resident and not reference: result=result|32
+	return result

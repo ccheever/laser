@@ -193,3 +193,45 @@ harvest instead. The third local merge had no new prerequisites.
 The lane environment selects 3214567e, the compiler in update 7. The
 heading of COMPILER.md still names dc92ac9b. Evidence records the
 environment pin.
+
+## Paths and output choices
+
+[observed] The first adapter canonicalized the workspace on private
+products. The reference can skip that call. The K request now checks
+the shared names once and asks for the root only when needed. In the
+adapter control the root function panics when forbidden. All 110 raw
+paths matched, including 57 with that guard enabled. The private path
+may contain non-UTF-8 bytes. A second pass through the original dispatch
+module and the adapter checks 71 results and removes each of 11 K calls
+in turn to verify that the trace detects the bypass.
+
+[observed] Another 24 Rust projections compare Compile, Link and
+OriginLinkSeed under every combination of resident, simulator and
+reference. The harness records directory calls separately from the
+final path. OriginLinkSeed can replace a path after a directory request.
+The Swift cache can still use the compile matrix with a resident output.
+The K selector supplies these decisions and the SDK and manifest flags.
+Rust holds the resulting PathBuf and deployment target loans. These
+vectors add no evidence for the publication, SDK or link operations.
+
+[observed] benchmark-adapter.json repeats the eleven pairs with the
+directory implementation extracted from the updated adapter. The K
+variant now includes the root decision, exact allocation and second
+call to write the bytes. Both sides still use a fixed workspace root.
+For 80,000 calls the median Rust and K process timings were 30.90 and
+45.63 ms, with a median paired ratio of 1.48 and 95% interval 1.13
+to 2.00. Median peak RSS was 2,850,816 and 2,768,896 bytes respectively.
+Selection measured 5.95 and 15.51 ms, ratio 2.54 (2.47 to 2.65),
+with RSS 2,670,592 and 2,588,672 bytes. Rust/Rust control medians were
+0.96 and 1.00. The comparison does not qualify either path for adoption.
+
+[observed] Final evidence.json records 521 passing checks per arm,
+1,626 observations, 280 refused bounded mutations and 18 independently
+seeded source changes caught by tests. The final combined build added
+one Lean approval to the earlier count, for 16,804 approved and 9,580
+residual. The integrated suites exercised three root decisions, six
+directory calls including the two-pass writes, 28 world checks and four
+canvas plan checks. They did not reach the output selector. The adapter
+control replayed directory bytes separately. The five Rust test files
+in the overlay were identical to the pin. See REPORT.md for the failing
+stock fixture, ignored cases and gate timeouts.

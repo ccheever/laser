@@ -23,3 +23,9 @@ stamp completion owning the output lock. Origin supplies the ordinary
 or collection result described by PLAN.md. Capture supplies its optional
 descriptor and dialog edits. Distribution retains delivery and auth
 results through staging. Do not credit these absent providers to products.
+
+The at_products_need_root call consumes the raw shared list before
+looking up the workspace. Hand its inverse to at_product_directory as
+the private presence bit with an empty list. at_products_output exposes
+the output lookup and seed override separately. A resident compile still
+needs the compile matrix for its Swift cache. See README.md for bit values.

@@ -20,7 +20,7 @@ the record declarations in ../types.lsrk and the build order in ../PLAN.md.
 | build_image_field_probe | at_build_image_field_probe | Borrow name and source for probe linking. |
 | build_resident | at_build_resident | Build selects the notes source. |
 | build_resident_from | at_build_resident_from | Lend session, output and source to stamp. Publication owns the output lock. |
-| product_directory | at_product_directory | Borrow raw environment and root bytes. K selects and fills the exclusive result window, or reports required size before writing. |
+| product_directory | at_products_need_root, at_product_directory | Borrow raw environment and root bytes. K selects and fills the exclusive result window, or reports required size before writing. |
 | compile_app | at_compile_app | Build selects the default source. |
 | compile_app_from | at_compile_app_from | Compile consumes success without a Product. |
 | app_product | at_app_product | Retain caller transport and unused flags with the default source. |
@@ -68,9 +68,11 @@ has its own error. These rules live in entries.lsrk.
 
 The Rust adapter still owns OS environment access, converting OS strings
 and PathBuf, allocating the exact K-requested return window and holding
-foreign loans. It assumes the workspace root can be canonicalized and
-each complete byte window fits u32. It looks up root even for private
-paths. The shipping code can avoid this lookup. No chunked adapter for
+foreign loans. K asks for the workspace root only
+when the private path is absent or the name is declared shared. The
+adapter then passes that decision with an empty shared list, preserving
+the chosen branch without scanning twice. A complete byte window must
+fit u32. No chunked adapter for
 longer vectors has been qualified. Keep the entry file partial.
 
 The 23 words of at_products_inputs start with AtJob then AtRequest.
@@ -88,7 +90,7 @@ all acquired slots in reverse order through operation 33, including the
 result of an effect completed during cancellation. Cleanup is infallible
 and consumes no credit. A trap discards the job with unknown charge.
 
-Build policy, app-specific fixture flags, names and session selection
+Build policy, app-specific fixture flags, names, output and session selection
 live in build.lsrk, fixtures.lsrk, identity.lsrk and session.lsrk.
 The linked overlay borrows the landed world contact and canvas admission
 implementations in writer order. K owns their call decisions. Rust still
@@ -96,6 +98,14 @@ holds the typed values. The remainder of build_at includes substantial
 Rust work, particularly compilation, plan analysis, provider selection,
 Swift source and header assembly, file staging, the original link and
 stamp child implementations, and ownership after input transfer.
+
+The low two bits of at_products_output choose the named product (0),
+the resident output (1) or the compile matrix child (2). Bit 2 requests
+the matrix for the Swift cache. Bit 3 replaces the selected output
+with a test seed after lookup. Bit 4 selects the simulator SDK and bit
+5 passes the app manifest to the deployment target provider. The host
+retains the path handles, runs the requested operations and holds the
+manifest loan.
 
 ## Reproduction and scaffolding
 
@@ -114,7 +124,7 @@ stamp child implementations, and ownership after input transfer.
   produced joined.json. The group checker separately builds the smaller
   provider set used at runtime. The frozen shared declarations are unchanged.
 
-The five Rust oracle and benchmark sources total 416 lines. The three
-Rust adapter sources total 320 lines. Generated bindings, fixture drivers
+The five Rust oracle and benchmark sources total 439 lines. The three
+Rust adapter sources total 322 lines. Generated bindings, fixture drivers
 and original sibling adapters are excluded. None count as K. The Python
 scripts prepare and run the comparison. They carry no production K data.

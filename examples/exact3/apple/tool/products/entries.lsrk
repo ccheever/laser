@@ -72,3 +72,10 @@ pub fn at_products_finish(request: u32, failed, linked: bool, edit dst: Slice[u8
 	if (request&1024)!=0: return 1
 	if linked: return 0
 	return at_products_path(root: b"", prefix: b"", name: b"product build ended before linking", suffix: b"", edit dst:)
+
+// Ask the host for the workspace only when the chosen path needs it.
+// After selection, an empty names list preserves the chosen branch.
+@export_abi
+pub fn at_products_need_root(names, name: Slice[u8], present: bool) -> bool:
+	facets no_gc, fuel
+	return not present or at_products_declared(names:, name:)

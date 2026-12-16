@@ -27,14 +27,16 @@ pub fn product_directory(name: &str) -> PathBuf {
     let shared = std::env::var_os("EXACT_HOURLY_SHARED_PRODUCTS").unwrap_or_default();
     let private = std::env::var_os("EXACT_HOURLY_PRODUCTS");
     let p = private.as_deref().unwrap_or(OsStr::new("")).as_bytes();
-    let base = root();
+    let needs_root = k::at_products_need_root(shared.as_bytes(), name.as_bytes(), private.is_some())
+        .unwrap();
+    let base = needs_root.then(root).unwrap_or_default();
     path(bytes(|dst| {
         k::at_product_directory(
             base.as_os_str().as_bytes(),
             name.as_bytes(),
-            shared.as_bytes(),
+            &[],
             p,
-            private.is_some(),
+            !needs_root,
             dst,
         )
         .unwrap()
