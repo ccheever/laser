@@ -3,6 +3,8 @@ import re
 
 # Function, edit and the test that must fail. All cases also run unedited.
 seeds = [
+    ("svg_present", "bits)/100.0", "bits)*0.01", "audit_0"),
+    ("svg_pixels", "n<0.0", "n<=0.0", "audit_1"),
     ("svg_entity", "if x>1114111:", "if false:", "xml_entity_range"),
     ("svg_read", "b<a", "b<=a", "size_spans"),
     ("svg_read", "d<c", "d<=c", "size_spans"),

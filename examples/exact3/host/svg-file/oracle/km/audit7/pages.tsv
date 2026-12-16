@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pages.lsrk	10	1	or	and	refused	1	if q.len<8 or (not last and s.len<16): return 3
+pages.lsrk	13	1	not	(removed)	refused	1	if not last: end-=12
+pages.lsrk	19	1	svg_at(s:,p: i,t: b"<!--")	false	refused	0	if svg_at(s:,p: i,t: b"<!--"):
+pages.lsrk	24	1	sniff	false	refused	1	if sniff: i+=2
+pages.lsrk	46	1	c==39	true	refused	1	if c==39: q[2]=2
+pages.lsrk	50	1	q[5]==1	false	refused	0	if q[5]==1:
+pages.lsrk	58	1	q[7]!=47	false	refused	0	if q[7]!=47:
+pages.lsrk	60	1	and	or	refused	0	if q[5]==2 and q[4]==0: q[4]=q[3]
+pages.lsrk	60	1	q[5]==2 and q[4]==0	false	refused	0	if q[5]==2 and q[4]==0: q[4]=q[3]
+pages.lsrk	62	1	(mode==2 and c==39) or (mode==3 and c==34)	true	refused	0	if (mode==2 and c==39) or (mode==3 and c==34): q[2]=1
+pages.lsrk	62	1	and	or	refused	1	if (mode==2 and c==39) or (mode==3 and c==34): q[2]=1
+pages.lsrk	62	1	==	!=	refused	1	if (mode==2 and c==39) or (mode==3 and c==34): q[2]=1
+pages.lsrk	63	1	mode==7	true	refused	1	if mode==7:
+pages.lsrk	64	1	==	!=	refused	1	if not sniff and c==91: q[2]=8
+pages.lsrk	70	1	and	or	refused	1	if mode==4 and svg_at(s:,p: i,t: b"-->"):
+pages.lsrk	88	1	and	or	refused	0	let borrow=raw and q[4]==0
+pages.lsrk	89	1	==	!=	refused	1	let blank=(mode==0 and q[3]==0 and q[6]==0) or (mode==1 and q[5]!=1)
+pages.lsrk	89	1	or	and	refused	0	let blank=(mode==0 and q[3]==0 and q[6]==0) or (mode==1 and q[5]!=1)
+pages.lsrk	90	1	and	or	refused	0	let ignore=mode==4 or mode==5 or (sniff and mode==7 and c!=62)
+pages.lsrk	91	1	!=	==	refused	0	if (ignore or borrow or (blank and svg_ascii_space(c))) and c<128 and c!=10 and c!=38 and c!=59 and c!=93 and c!=45 and c!=63:
+pages.lsrk	91	1	(ignore or borrow or (blank and svg_ascii_space(c))) and c<128 and c!=10 and c!=38 and c!=59 and c!=93 and c!=45 and c!=63	true	refused	1	if (ignore or borrow or (blank and svg_ascii_space(c))) and c<128 and c!=10 and c!=38 and c!=59 and c!=93 and c!=45 and c!=63:
+pages.lsrk	91	1	(ignore or borrow or (blank and svg_ascii_space(c))) and c<128 and c!=10 and c!=38 and c!=59 and c!=93 and c!=45 and c!=63	false	refused	0	if (ignore or borrow or (blank and svg_ascii_space(c))) and c<128 and c!=10 and c!=38 and c!=59 and c!=93 and c!=45 and c!=63:
+pages.lsrk	91	1	and	or	refused	0	if (ignore or borrow or (blank and svg_ascii_space(c))) and c<128 and c!=10 and c!=38 and c!=59 and c!=93 and c!=45 and c!=63:
+pages.lsrk	91	1	and	or	refused	1	if (ignore or borrow or (blank and svg_ascii_space(c))) and c<128 and c!=10 and c!=38 and c!=59 and c!=93 and c!=45 and c!=63:
+pages.lsrk	96	1	blank and not svg_ascii_space(x)	false	refused	1	if blank and not svg_ascii_space(x): break
+pages.lsrk	97	1	==	!=	refused	1	if mode==0 and (x==60 or x==38): break
+pages.lsrk	97	1	==	!=	refused	0	if mode==0 and (x==60 or x==38): break
+pages.lsrk	97	1	and	or	refused	0	if mode==0 and (x==60 or x==38): break
+pages.lsrk	98	1	==	!=	refused	0	if mode==4 and x==45: break
+pages.lsrk	98	1	==	!=	refused	1	if mode==4 and x==45: break
+pages.lsrk	106	1	borrow	true	refused	1	if borrow: return 1
+pages.lsrk	125	1	rows[r]!=5	false	refused	1	if rows[r]!=5: continue
+pages.lsrk	130	1	and	or	refused	1	while k<offsets.len and offsets[k]<=end:
+pages.lsrk	133	1	p<at	false	refused	0	while p<at:
+pages.lsrk	134	1	false	true	refused	1	if p>=s.len or d>=data.len: return false
+pages.lsrk	137	1	>=	>	refused	1	if p>=at: return false
+pages.lsrk	154	1	s[i]==38 and start==valid	true	refused	1	if s[i]==38 and start==valid: start=i
+pages.lsrk	154	1	==	!=	refused	0	if s[i]==38 and start==valid: start=i
+pages.lsrk	165	1	<=	<	refused	0	if s.len-n<=3: return 2
+pages.lsrk	177	1	<	<=	refused	1	while lo<hi:

@@ -288,3 +288,54 @@ generated comparisons. Native and Wasm approvals rose from 1,431 to
 test report now records a status for each selected test. The inputs,
 test cases and implementation are unchanged, so the recorded Update 5
 mutation sample still applies.
+
+## Audit follow-up on Update 7
+
+The opacity test observes the decimal before it becomes a style patch.
+The f64 values of 57 / 100 and 57 * 0.01 differ. Checking only the
+published patch allowed the change. The font test checks the converted
+zero string against the literal with its unit still present. The two
+mutants failed at ordinals 76 and 40 in their respective focused runs.
+The new reply probes change a successful ABI output before the caller
+reads it, check the exact effect and reject replacement by the stock
+answer. A return marker alone cannot establish that dependency.
+
+For large documents the host lends 16 MiB at a time. K retains a
+representative byte for each long run of ordinary text and records
+the span to reinsert. The host keeps the original buffers alive.
+K translates the offsets after XML validation and entity decoding,
+then uses two binary searches per published range. This preserves
+the ordering of errors and avoids a u32 index over the whole file.
+An individual field, the retained XML, row arrays and diagnostic
+storage still need to fit their own u32 bounds. The kernel style
+provider still constructs StyleProps. All 15 vendor files match
+their sources, including the NumAction addition.
+
+The first nested stylesheet probe shrank a 1,048,618 byte document
+to 1,078 bytes and returned success instead of status 18. Keeping the
+outermost active style depth preserves all charged bytes. The fixed
+probe retained all 1,048,618 bytes. Other probes found that XML can
+accept a terminator overlapping the opener and that compaction of
+the original 4096-byte sniff prefix can move a scalar across the cut.
+The reader now preserves that prefix, and K applies the correct
+delimiter rule for each entry. Eleven documents exercise every page
+size from 16 to 128 bytes. A separate local comparison of paged and
+single-buffer XML on 100,000 generated inputs agreed on event payloads,
+error text and lines. The committed Rust comparisons cover a sparse
+4,294,967,341 byte input and 50,331,694 bytes of mixed text and CDATA.
+
+One sampled change to the binary search loop did not terminate. I
+stopped that process and added an empty range as the first search.
+A start tag shorter than its six-word row now distinguishes attribute
+cursors from text spans. The final uninterrupted samples rejected
+160 of 160 edits in the four changed families with no timeouts. The
+older samples keep their original compiler revision.
+
+At compiler 3214567e Lean approved 1,528 of 2,484 sites with 956
+residual checks. All 382 vectors and 29 private checks passed per
+arm and under Wasm. The full comparison matched 1,000,000 generated
+cases, both predicates on 1,112,064 scalars, 88 document dumps and
+all 30 original and 205 contract-lower tests. The 90 explicit and
+92 follow-up faults were refused. Eight 100,000-call sniff batches
+on the shared Linux host took 33.34–50.82 ms in K including
+bindings and 5.97–12.33 ms in Rust, with peak RSS of 10,752 KiB.

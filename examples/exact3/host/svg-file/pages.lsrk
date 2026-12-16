@@ -1,0 +1,187 @@
+// The XML tape uses u32 offsets, while the caller can hold a larger file.
+// Keep delimiters, newlines and a representative byte of long ordinary
+// text runs in the tape. Their original bytes remain in the caller's file.
+// Each call lends up to one page, with at least 16 bytes unless final.
+// Return a prefix to copy, bytes consumed, and an optional borrowed range.
+// Modes: 0 text, 1 tag, 2/3 quotes, 4 comment, 5 PI, 6 CDATA, 7/8 DTD.
+@export_abi
+pub fn svg_page(s: Slice[u8],last,header,sniff: bool,edit q: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if q.len<8 or (not last and s.len<16): return 3
+	var i: u32=0
+	var end=s.len
+	if not last: end-=12
+	while i<end:
+		let mode=q[2]
+		let c=s[i]
+		if mode==0 and c==60:
+			q[6]=0
+			if svg_at(s:,p: i,t: b"<!--"):
+				q[2]=4
+				// The sniff prefix strips "<!--" first. The tokenizer
+				// searches from '<', so even "<!-->" can close.
+				i+=2
+				if sniff: i+=2
+				continue
+			if svg_at(s:,p: i,t: b"<?"):
+				q[2]=5
+				if sniff: q[2]=7
+				i+=1
+				continue
+			if svg_at(s:,p: i,t: b"<![CDATA["):
+				q[2]=6
+				i+=9
+				continue
+			if svg_at(s:,p: i,t: b"<!"):
+				q[2]=7
+				i+=2
+				continue
+			q[2]=1
+			q[5]=0
+			if svg_at(s:,p: i,t: b"</"): q[5]=1
+			if svg_at(s:,p: i,t: b"<style") or svg_at(s:,p: i,t: b"<svg:style"): q[5]=2
+			i+=1
+			continue
+		if mode==1:
+			if c==39: q[2]=2
+			if c==34: q[2]=3
+			if c==62:
+				q[2]=0
+				if q[5]==1:
+					if q[3]==q[4]: q[4]=0
+					if q[3]!=0: q[3]-=1
+				else:
+					if header:
+						q[0]=i+1
+						q[1]=i+1
+						return 2
+					if q[7]!=47:
+						q[3]+=1
+						if q[5]==2 and q[4]==0: q[4]=q[3]
+			q[7]=as_u32(c)
+		if (mode==2 and c==39) or (mode==3 and c==34): q[2]=1
+		if mode==7:
+			if not sniff and c==91: q[2]=8
+			if c==62: q[2]=0
+		if mode==8 and svg_at(s:,p: i,t: b"]>"):
+			q[2]=0
+			i+=2
+			continue
+		if mode==4 and svg_at(s:,p: i,t: b"-->"):
+			q[2]=0
+			i+=3
+			continue
+		if mode==5 and svg_at(s:,p: i,t: b"?>"):
+			q[2]=0
+			i+=2
+			continue
+		if mode==6 and svg_at(s:,p: i,t: b"]]>"):
+			q[2]=0
+			i+=3
+			continue
+		if mode==0:
+			if c==38: q[6]=1
+			if c==59: q[6]=0
+		// Avoid cutting a reference, a UTF-8 scalar or a stylesheet
+		// whose byte count the XML scanner charges to its work limit.
+		let raw=(mode==0 and q[3]!=0 and q[6]==0) or mode==6
+		let borrow=raw and q[4]==0
+		let blank=(mode==0 and q[3]==0 and q[6]==0) or (mode==1 and q[5]!=1)
+		let ignore=mode==4 or mode==5 or (sniff and mode==7 and c!=62)
+		if (ignore or borrow or (blank and svg_ascii_space(c))) and c<128 and c!=10 and c!=38 and c!=59 and c!=93 and c!=45 and c!=63:
+			var j=i+1
+			while j<end:
+				let x=s[j]
+				if x==10 or x>=128: break
+				if blank and not svg_ascii_space(x): break
+				if mode==0 and (x==60 or x==38): break
+				if mode==4 and x==45: break
+				if mode==5 and x==63: break
+				if mode==7 and x==62: break
+				if mode==6 and x==93: break
+				j+=1
+			if j-i>=64:
+				q[0]=j
+				q[1]=i+1
+				if borrow: return 1
+				return 0
+			i=j
+			continue
+		i+=1
+	q[0]=i
+	q[1]=i
+	return 0
+
+// Translate compact input positions to decoded offsets once, in source
+// order. Text rows carry the raw start and end in their spare words.
+// Each borrowed span follows the representative byte at offsets[k].
+@export_abi
+pub fn svg_relocate(s,data: Slice[u8],rows: Slice[u32],edit offsets: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var k: u32=0
+	let n=rows.len/6
+	for i in 0..<n:
+		let r=i*6
+		if rows[r]!=5: continue
+		var p=rows[r+4]
+		var d=rows[r+2]
+		let end=rows[r+5]
+		let cdata=svg_at(s:,p: end,t: b"]]>")
+		while k<offsets.len and offsets[k]<=end:
+			let at=offsets[k]
+			if at<=p: return false
+			while p<at:
+				if p>=s.len or d>=data.len: return false
+				if s[p]==38 and not cdata:
+					p=svg_find(s:,i: p+1,c: 59)
+					if p>=at: return false
+					d=as_u32(base_scalar(s: data,at: d)>>32)
+				else:
+					d+=1
+				p+=1
+			offsets[k]=d
+			k+=1
+	return k==offsets.len
+
+// In decode mode only the final incomplete reference and scalar must
+// stay on the next page. A zero cut asks the caller for more input.
+@export_abi
+pub fn svg_decode_cut(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let valid=as_u32(base_validate(s))
+	var start=valid
+	for i in 0..<valid:
+		if s[i]==38 and start==valid: start=i
+		if s[i]==59: start=valid
+	return start
+
+// Sniff normally needs only 4096 bytes. A prefix ending inside a scalar
+// uses the entire valid prefix, which can include a long prologue.
+@export_abi
+pub fn svg_head_cut(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(base_validate(s))
+	if n==s.len: return 1
+	if s.len-n<=3: return 2
+	return 0
+
+@export_abi
+pub fn svg_long_head(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return svg_head(s.take(as_u32(base_validate(s))))
+
+fn svg_after(offsets: Slice[u32],pos: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=offsets.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if offsets[mid]<=pos: lo=mid+1
+		else: hi=mid
+	return lo
+
+// A fragment belongs to the preceding byte, including at the right edge.
+@export_abi
+pub fn svg_portions(offsets: Slice[u32],start,end: u32) -> u64:
+	facets no_gc, fuel
+	return as_u64(svg_after(offsets:,pos: start))|(as_u64(svg_after(offsets:,pos: end))<<32)

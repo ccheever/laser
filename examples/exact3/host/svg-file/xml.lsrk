@@ -185,7 +185,7 @@ fn svg_text(s: Slice[u8],cdata: bool,edit q: SvgScan,edit dst: Slice[u8],edit ro
 			if svg_trim(s: dst.take(q.used),i: start)!=q.used: return 19
 			return 0
 	let end=q.used
-	if not svg_emit(edit rows:,edit q:,kind: 5,a: start,b: end,c: 0,d: 0): return 1
+	if not svg_emit(edit rows:,edit q:,kind: 5,a: start,b: end,c: a,d: b): return 1
 	return 0
 
 fn svg_step(s: Slice[u8],edit q: SvgScan,edit dst: Slice[u8],edit rows: Slice[u32]) -> u32:

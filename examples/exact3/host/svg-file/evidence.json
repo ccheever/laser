@@ -89,6 +89,90 @@
       0
     ],
     [
+      "cargo build --offline --locked -p exact-svg-file --example answers",
+      0
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers ?",
+      0
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers ? discard",
+      1
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers !ine 7: x",
+      0
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers !ine 7: x discard",
+      1
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers false",
+      0
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers false discard",
+      1
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers false",
+      0
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers false discard",
+      1
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers false",
+      0
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers false discard",
+      1
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers 11",
+      0
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers 11 discard",
+      1
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers sv",
+      0
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers sv discard",
+      1
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers 19",
+      0
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers 19 discard",
+      1
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers false",
+      0
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers false discard",
+      1
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers 0",
+      0
+    ],
+    [
+      "$TMPDIR/cargo/debug/examples/answers 0 discard",
+      1
+    ],
+    [
       "cargo run --offline --locked -p exact-svg-file --config profile.dev.package.exact-svg-file.opt-level=2 --example generated",
       0
     ],
@@ -97,7 +181,7 @@
       101
     ],
     [
-      "cargo test --offline --locked -p exact-svg-file --lib -- --exact check_scan_capacity",
+      "cargo test --offline --locked -p exact-svg-file --lib -- --exact check_scan_capacity page_boundaries",
       0
     ]
   ],
@@ -110,8 +194,8 @@
     "text.lsrk": "007"
   },
   "rung1": {
-    "approved": 1433,
-    "residual": 931
+    "approved": 1528,
+    "residual": 956
   },
   "unicode_scalars": 1112064,
   "wide_bounds": [
@@ -140,11 +224,12 @@
     "TREE": 64,
     "WORK": 22,
     "MSG": 24,
-    "PROP": 19
+    "PROP": 19,
+    "AUDIT": 4
   },
   "rung2": {
     "ok": true,
-    "passed": 404,
+    "passed": 411,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -154,7 +239,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 19189.17,
+    "elapsed_ms": 20031.907,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -264,6 +349,18 @@
           },
           {
             "name": "test_svg_xml_entity_range",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_page_guards",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_page_offsets",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_page_delimiters",
             "status": "passed"
           },
           {
@@ -1777,6 +1874,22 @@
           {
             "name": "test_svg_prop_18",
             "status": "passed"
+          },
+          {
+            "name": "test_svg_audit_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_audit_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_audit_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_audit_3",
+            "status": "passed"
           }
         ],
         "imported_tests": [],
@@ -1785,8 +1898,8 @@
       }
     ]
   },
-  "wasm": 404,
-  "mutations": 88,
+  "wasm": 411,
+  "mutations": 90,
   "followup_mutations": 92,
   "documents": {
     "compared": 88,
@@ -1843,7 +1956,23 @@
       "xml-0"
     ]
   },
+  "discard_refused": [
+    "decode",
+    "fmt",
+    "islands",
+    "natural",
+    "parse",
+    "read",
+    "root_tag",
+    "size",
+    "sniff",
+    "tokenize"
+  ],
   "generated": 1000000,
+  "paged": {
+    "document_bytes": 4294967341,
+    "text_bytes": 50331694
+  },
   "bypass": [
     "decode",
     "fmt",
@@ -1857,6 +1986,17 @@
     "tokenize"
   ],
   "adapter_capacity": [
-    "check_scan_capacity"
-  ]
+    "check_scan_capacity",
+    "page_boundaries"
+  ],
+  "focused_samples": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "230196a05fd7b416df99c8aafe6933803c99d7ad068da7111993e310cb050247",
+    "refused": {
+      "natural": 40,
+      "pages": 40,
+      "values": 40,
+      "xml": 40
+    }
+  }
 }

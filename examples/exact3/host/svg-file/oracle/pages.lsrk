@@ -1,0 +1,126 @@
+fn svg_page_probe(s: Slice[u8],mode,depth: u32,last,header: bool,code,read,keep,next: u32) -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,8]=fixed_new()
+	q[2]=mode
+	q[3]=depth
+	let rc=svg_page(s:,last:,header:,sniff: false,edit q: q.as_mut_slice())
+	return rc==code and q[0]==read and q[1]==keep and q[2]==next
+
+@export_abi
+pub fn test_svg_page_guards() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,7]=fixed_new()
+	if svg_page(s: b"",last: true,header: false,sniff: false,edit q: q.as_mut_slice())!=3: return false
+	if not svg_page_probe(s: b"0123456789abcde",mode: 0,depth: 0,last: false,header: false,code: 3,read: 0,keep: 0,next: 0): return false
+	if not svg_page_probe(s: b"0123456789abcdef",mode: 0,depth: 0,last: false,header: false,code: 0,read: 4,keep: 4,next: 0): return false
+	if svg_decode_cut(b"abc&amp;")!=8 or svg_decode_cut(b"abc&am")!=3: return false
+	if svg_decode_cut(b"&bad&")!=0 or svg_decode_cut(b"a\xf0\x90")!=1: return false
+	if svg_head_cut(b"ok")!=1 or svg_head_cut(b"x\xf0\x90\x90")!=2 or svg_head_cut(b"x\xffabc")!=0: return false
+	return svg_long_head(b"  <svg/>") and not svg_long_head(b"<div>")
+
+@export_abi
+pub fn test_svg_page_offsets() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,24]=fixed_new()
+	var dst: FixedArray[u8,224]=fixed_new()
+	var meta: FixedArray[u32,5]=fixed_new()
+	// A start row ends with an attribute cursor, not a byte position.
+	// At offset four its value of six exceeds the text offset.
+	var short: FixedArray[u32,18]=fixed_new()
+	if svg_xml(s: b"<x>xxx</x>",mode: 0,limit: 1048576,edit dst: dst.as_mut_slice(),edit rows: short.as_mut_slice(),edit meta: meta.as_mut_slice())!=0: return false
+	var one: FixedArray[u32,1]=fixed_new()
+	one[0]=4
+	if not svg_relocate(s: b"<x>xxx</x>",data: dst.as_slice(),rows: short.as_slice(),edit offsets: one.as_mut_slice()) or one[0]!=1: return false
+	let s=b"<svg>&amp;xaz<![CDATA[&x]]></svg>"
+	if svg_xml(s:,mode: 0,limit: 1048576,edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit meta: meta.as_mut_slice())!=0: return false
+	var offsets: FixedArray[u32,3]=fixed_new()
+	offsets[0]=11
+	offsets[1]=13
+	offsets[2]=24
+	if not svg_relocate(s:,data: dst.as_slice(),rows: rows.as_slice(),edit offsets: offsets.as_mut_slice()): return false
+	if offsets[0]!=2 or offsets[1]!=4 or offsets[2]!=6: return false
+	if svg_portions(offsets: offsets.as_slice().take(0),start: 0,end: 0)!=0: return false
+	if svg_portions(offsets: offsets.as_slice(),start: 2,end: 5)!=0x200000001: return false
+	if svg_portions(offsets: offsets.as_slice(),start: 0,end: 6)!=0x300000000: return false
+	// Offset five is the start of the row. Nine is the semicolon.
+	// Neither can follow a retained representative byte.
+	offsets[0]=5
+	if svg_relocate(s:,data: dst.as_slice(),rows: rows.as_slice(),edit offsets: offsets.as_mut_slice().take_mut(1)): return false
+	offsets[0]=9
+	if svg_relocate(s:,data: dst.as_slice(),rows: rows.as_slice(),edit offsets: offsets.as_mut_slice().take_mut(1)): return false
+	offsets[0]=0
+	if svg_relocate(s:,data: dst.as_slice(),rows: rows.as_slice(),edit offsets: offsets.as_mut_slice()): return false
+	offsets[0]=6
+	if svg_relocate(s:,data: dst.as_slice(),rows: rows.as_slice(),edit offsets: offsets.as_mut_slice()): return false
+	offsets[0]=12
+	return not svg_relocate(s:,data: b"",rows: rows.as_slice(),edit offsets: offsets.as_mut_slice())
+
+// Recorded transitions include complete and incomplete delimiters.
+@export_abi
+pub fn test_svg_page_delimiters() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,8]=fixed_new()
+	if svg_page(s: b"<!-->",last: true,header: true,sniff: true,edit q: q.as_mut_slice())!=0 or q[2]!=4: return false
+	q[2]=0
+	if svg_page(s: b"<?[><svg/>",last: true,header: true,sniff: true,edit q: q.as_mut_slice())!=2 or q[0]!=10: return false
+	if svg_page(s: b"<!DOCTYPE [><svg/>",last: true,header: true,sniff: true,edit q: q.as_mut_slice())!=2 or q[0]!=18: return false
+	if svg_page(s: b"<?xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx><svg/>",last: true,header: true,sniff: true,edit q: q.as_mut_slice())!=0 or q[0]!=66 or q[1]!=3: return false
+	if svg_page(s: b">xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",last: true,header: true,sniff: true,edit q: q.as_mut_slice())!=0 or q[1]!=65 or q[2]!=0: return false
+	if not svg_page_probe(s: b"<!-->",mode: 0,depth: 1,last: true,header: false,code: 0,read: 5,keep: 5,next: 0): return false
+	if not svg_page_probe(s: b"<!--->",mode: 0,depth: 1,last: true,header: false,code: 0,read: 6,keep: 6,next: 0): return false
+	if not svg_page_probe(s: b"<?>",mode: 0,depth: 1,last: true,header: false,code: 0,read: 3,keep: 3,next: 0): return false
+	if not svg_page_probe(s: b"</x                                                                y>",mode: 0,depth: 1,last: true,header: false,code: 0,read: 69,keep: 69,next: 0): return false
+	if not svg_page_probe(s: b"<!--&-->xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",mode: 0,depth: 1,last: true,header: false,code: 1,read: 72,keep: 9,next: 0): return false
+	if not svg_page_probe(s: b"<svg><style><style></style>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</style></svg>",mode: 0,depth: 0,last: true,header: false,code: 0,read: 105,keep: 105,next: 0): return false
+	if not svg_page_probe(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\x80",mode: 0,depth: 1,last: true,header: false,code: 0,read: 64,keep: 64,next: 0): return false
+	if not svg_page_probe(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\x7f",mode: 0,depth: 1,last: true,header: false,code: 1,read: 64,keep: 1,next: 0): return false
+	if not svg_page_probe(s: b"<!--",mode: 0,depth: 0,last: true,header: false,code: 0,read: 4,keep: 4,next: 4): return false
+	if not svg_page_probe(s: b"<!--abc-->",mode: 0,depth: 0,last: true,header: false,code: 0,read: 10,keep: 10,next: 0): return false
+	if not svg_page_probe(s: b"--",mode: 4,depth: 0,last: true,header: false,code: 0,read: 2,keep: 2,next: 4): return false
+	if not svg_page_probe(s: b"<?",mode: 0,depth: 0,last: true,header: false,code: 0,read: 2,keep: 2,next: 5): return false
+	if not svg_page_probe(s: b"<?abc?>",mode: 0,depth: 0,last: true,header: false,code: 0,read: 7,keep: 7,next: 0): return false
+	if not svg_page_probe(s: b"?",mode: 5,depth: 0,last: true,header: false,code: 0,read: 1,keep: 1,next: 5): return false
+	if not svg_page_probe(s: b"<![CDATA[",mode: 0,depth: 0,last: true,header: false,code: 0,read: 9,keep: 9,next: 6): return false
+	if not svg_page_probe(s: b"<![CDATA[abc]]>",mode: 0,depth: 0,last: true,header: false,code: 0,read: 15,keep: 15,next: 0): return false
+	if not svg_page_probe(s: b"]]",mode: 6,depth: 0,last: true,header: false,code: 0,read: 2,keep: 2,next: 6): return false
+	if not svg_page_probe(s: b"<!DOCTYPE",mode: 0,depth: 0,last: true,header: false,code: 0,read: 9,keep: 9,next: 7): return false
+	if not svg_page_probe(s: b"<!DOCTYPEabc>",mode: 0,depth: 0,last: true,header: false,code: 0,read: 13,keep: 13,next: 0): return false
+	if not svg_page_probe(s: b"",mode: 7,depth: 0,last: true,header: false,code: 0,read: 0,keep: 0,next: 7): return false
+	if not svg_page_probe(s: b"<!DOCTYPE x [",mode: 0,depth: 0,last: true,header: false,code: 0,read: 13,keep: 13,next: 8): return false
+	if not svg_page_probe(s: b"<!DOCTYPE x [abc]>",mode: 0,depth: 0,last: true,header: false,code: 0,read: 18,keep: 18,next: 0): return false
+	if not svg_page_probe(s: b"]",mode: 8,depth: 0,last: true,header: false,code: 0,read: 1,keep: 1,next: 8): return false
+	if not svg_page_probe(s: b"<x",mode: 0,depth: 0,last: true,header: false,code: 0,read: 2,keep: 2,next: 1): return false
+	if not svg_page_probe(s: b"<xabc>",mode: 0,depth: 0,last: true,header: false,code: 0,read: 6,keep: 6,next: 0): return false
+	if not svg_page_probe(s: b"",mode: 1,depth: 0,last: true,header: false,code: 0,read: 0,keep: 0,next: 1): return false
+	if not svg_page_probe(s: b"<x a='",mode: 0,depth: 0,last: true,header: false,code: 0,read: 6,keep: 6,next: 2): return false
+	if not svg_page_probe(s: b"<x a='abc'>",mode: 0,depth: 0,last: true,header: false,code: 0,read: 11,keep: 11,next: 0): return false
+	if not svg_page_probe(s: b"'",mode: 2,depth: 0,last: true,header: false,code: 0,read: 1,keep: 1,next: 1): return false
+	if not svg_page_probe(s: b"<x a=\"",mode: 0,depth: 0,last: true,header: false,code: 0,read: 6,keep: 6,next: 3): return false
+	if not svg_page_probe(s: b"<x a=\"abc\">",mode: 0,depth: 0,last: true,header: false,code: 0,read: 11,keep: 11,next: 0): return false
+	if not svg_page_probe(s: b"\"",mode: 3,depth: 0,last: true,header: false,code: 0,read: 1,keep: 1,next: 1): return false
+	if not svg_page_probe(s: b"<svg x='>'>more",mode: 0,depth: 0,last: true,header: true,code: 2,read: 11,keep: 11,next: 0): return false
+	if not svg_page_probe(s: b"</svg>",mode: 0,depth: 1,last: true,header: true,code: 0,read: 6,keep: 6,next: 0): return false
+	if not svg_page_probe(s: b"<x/>                                                                ",mode: 0,depth: 0,last: true,header: false,code: 0,read: 68,keep: 5,next: 0): return false
+	if not svg_page_probe(s: b"<x>                                                                ",mode: 0,depth: 0,last: true,header: false,code: 1,read: 67,keep: 4,next: 0): return false
+	if not svg_page_probe(s: b"<x></x>                                                                ",mode: 0,depth: 0,last: true,header: false,code: 0,read: 71,keep: 8,next: 0): return false
+	if not svg_page_probe(s: b"<style>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</style>",mode: 0,depth: 0,last: true,header: false,code: 0,read: 79,keep: 79,next: 0): return false
+	if not svg_page_probe(s: b"<svg:style>xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</svg:style>",mode: 0,depth: 0,last: true,header: false,code: 0,read: 87,keep: 87,next: 0): return false
+	if not svg_page_probe(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",mode: 0,depth: 1,last: true,header: false,code: 0,read: 63,keep: 63,next: 0): return false
+	if not svg_page_probe(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",mode: 0,depth: 1,last: true,header: false,code: 1,read: 64,keep: 1,next: 0): return false
+	if not svg_page_probe(s: b"<!--xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-",mode: 0,depth: 0,last: true,header: false,code: 0,read: 68,keep: 5,next: 4): return false
+	if not svg_page_probe(s: b"<!--xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-",mode: 0,depth: 0,last: true,header: false,code: 0,read: 68,keep: 68,next: 4): return false
+	if not svg_page_probe(s: b"<?xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx?",mode: 0,depth: 0,last: true,header: false,code: 0,read: 66,keep: 3,next: 5): return false
+	if not svg_page_probe(s: b"<?xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx?",mode: 0,depth: 0,last: true,header: false,code: 0,read: 66,keep: 66,next: 5): return false
+	if not svg_page_probe(s: b"<![CDATA[xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]",mode: 0,depth: 0,last: true,header: false,code: 1,read: 73,keep: 10,next: 6): return false
+	if not svg_page_probe(s: b"<![CDATA[xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]",mode: 0,depth: 0,last: true,header: false,code: 0,read: 73,keep: 73,next: 6): return false
+	if not svg_page_probe(s: b"                                                                ",mode: 0,depth: 0,last: true,header: false,code: 0,read: 64,keep: 1,next: 0): return false
+	if not svg_page_probe(s: b"                                                               z",mode: 0,depth: 0,last: true,header: false,code: 0,read: 64,keep: 64,next: 0): return false
+	if not svg_page_probe(s: b"                                                               \n",mode: 0,depth: 0,last: true,header: false,code: 0,read: 64,keep: 64,next: 0): return false
+	if not svg_page_probe(s: b"&xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx;",mode: 0,depth: 1,last: true,header: false,code: 0,read: 66,keep: 66,next: 0): return false
+	if not svg_page_probe(s: b"&amp;xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",mode: 0,depth: 1,last: true,header: false,code: 1,read: 69,keep: 6,next: 0): return false
+	if not svg_page_probe(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa<",mode: 0,depth: 1,last: true,header: false,code: 0,read: 64,keep: 64,next: 1): return false
+	if not svg_page_probe(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&",mode: 0,depth: 1,last: true,header: false,code: 0,read: 64,keep: 64,next: 0): return false
+	if not svg_page_probe(s: b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",mode: 0,depth: 1,last: true,header: false,code: 0,read: 64,keep: 64,next: 0): return false
+	if not svg_page_probe(s: b"<x                                                                />",mode: 0,depth: 0,last: true,header: false,code: 0,read: 66,keep: 3,next: 1): return false
+	if not svg_page_probe(s: b"<x a='                                                                '/>",mode: 0,depth: 0,last: true,header: false,code: 0,read: 73,keep: 73,next: 0): return false
+	return true

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+values.lsrk	4	1	svg_ci(s:,t: b"bolder")	true	refused	1	if svg_ci(s:,t: b"bolder"):
+values.lsrk	11	1	<	<=	refused	1	if parent<550: return 100
+values.lsrk	32	1	num.status==0 and (num.bits&0x7fffffffffffffff)<0x7ff0000000000000	true	refused	1	if num.status==0 and (num.bits&0x7fffffffffffffff)<0x7ff0000000000000:
+values.lsrk	40	1	as_u32(base_validate(name))!=name.len or as_u32(base_validate(value))!=value.len	false	refused	1	if as_u32(base_validate(name))!=name.len or as_u32(base_validate(value))!=value.len: return 18446744073709551615
+values.lsrk	40	1	!=	==	refused	1	if as_u32(base_validate(name))!=name.len or as_u32(base_validate(value))!=value.len: return 18446744073709551615
+values.lsrk	51	1	not svg_at(s:,p: i,t: b"/*")	false	refused	1	if not svg_at(s:,p: i,t: b"/*"): break
+values.lsrk	61	1	or	and	refused	1	return c==0 or c>=128 or c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+values.lsrk	61	1	and	or	refused	1	return c==0 or c>=128 or c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+values.lsrk	64	1	>=	>	refused	1	if p>=s.len: return false
+values.lsrk	73	1	==	!=	refused	1	if i==s.len: return 65533
+values.lsrk	73	1	i==s.len	false	refused	1	if i==s.len: return 65533
+values.lsrk	80	1	<	<=	refused	1	for j in 0..<6:
+values.lsrk	83	1	c>=16	false	refused	1	if c>=16: break
+values.lsrk	86	1	i<s.len and svg_ascii_space(s[i])	true	refused	1	if i<s.len and svg_ascii_space(s[i]):
+values.lsrk	86	1	i<s.len and svg_ascii_space(s[i])	false	refused	1	if i<s.len and svg_ascii_space(s[i]):
+values.lsrk	86	1	and	or	refused	3	if i<s.len and svg_ascii_space(s[i]):
+values.lsrk	87	1	==	!=	refused	1	if s[i]==13 and i+1<s.len and s[i+1]==10: i+=1
+values.lsrk	87	1	s[i]==13 and i+1<s.len and s[i+1]==10	true	refused	2	if s[i]==13 and i+1<s.len and s[i+1]==10: i+=1
+values.lsrk	89	1	==	!=	refused	1	if x==0 or not num_scalar_valid(x): return 65533
+values.lsrk	94	1	and	or	refused	1	if quote==0 and not svg_ident(s:,p: i): return false
+values.lsrk	95	1	quote!=0	true	refused	1	if quote!=0: i+=1
+values.lsrk	96	1	i<s.len	false	refused	1	while i<s.len:
+values.lsrk	98	1	quote!=0	false	refused	1	if quote!=0:
+values.lsrk	98	1	quote!=0	true	refused	2	if quote!=0:
+values.lsrk	99	1	c==quote	true	refused	1	if c==quote:
+values.lsrk	99	1	==	!=	refused	2	if c==quote:
+values.lsrk	102	1	false	true	refused	1	if svg_newline(c): return false
+values.lsrk	105	1	i==s.len and quote!=0	false	refused	1	if i==s.len and quote!=0: break
+values.lsrk	114	1	not	(removed)	refused	1	if quote==0 and not svg_ident_initial(c) and c!=45 and (c<48 or c>57): break
+values.lsrk	134	1	<	<=	refused	1	for i in 0..<s.len:
+values.lsrk	139	1	==	!=	refused	1	if c==34 or c==39: quote=c
+values.lsrk	150	1	as_u32(base_validate(s))!=s.len	false	refused	2	if as_u32(base_validate(s))!=s.len: return 0
+values.lsrk	154	1	k<192	false	refused	1	while k<192:
+values.lsrk	161	1	n>as_u64(dst.len) or rows.len-k<3	true	refused	1	if n>as_u64(dst.len) or rows.len-k<3: return SVG_NONE
+values.lsrk	161	1	>	>=	refused	1	if n>as_u64(dst.len) or rows.len-k<3: return SVG_NONE
+values.lsrk	170	1	apple or svg_generic(dst.tail(first).take(size))	false	refused	1	if apple or svg_generic(dst.tail(first).take(size)):
+values.lsrk	172	1	apple	true	refused	1	if apple:
+values.lsrk	179	1	!=	==	refused	1	while i<s.len and s[i]!=44:
+values.lsrk	182	1	>	>=	refused	1	if n>as_u64(dst.len): return SVG_NONE
+values.lsrk	184	1	svg_reserved(dst.tail(a).take(as_u32(n)-a))	false	refused	2	if svg_reserved(dst.tail(a).take(as_u32(n)-a)): return 0

@@ -245,3 +245,20 @@ fn zzz_selector_and_view_box() {
     natural(b"<svg viewBox='0 0 10 20' viewBox='0 0 30 40'/>");
     natural(b"<svg viewBox='bad' viewBox='0 0 30 40'/>");
 }
+
+#[test]
+fn audited_presentation() {
+    for (text, want) in [
+        ("<svg><rect opacity='57%'/></svg>", "0.57"),
+        ("<svg><text font-size='0px'>x</text></svg>", "0"),
+        ("<svg><text font-size='-0px'>x</text></svg>", "-0"),
+        ("<svg><text font-size='-1px'>x</text></svg>", "-1px"),
+    ] {
+        let tokens = exact_svg_file::xml::tokenize(text).unwrap();
+        let Event::Start { attrs, .. } = &tokens.events[1] else { panic!("{text}") };
+        let (key, raw) = &attrs[0];
+        let got = values::presentation(key, raw, 0);
+        assert_eq!(got, want, "{text}");
+        println!("AUDIT {}:{}", hex(text.as_bytes()), hex(got.as_bytes()));
+    }
+}

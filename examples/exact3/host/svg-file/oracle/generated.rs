@@ -26,6 +26,14 @@ fn compare(text: &str, raw: &[u8], attrs: &[(String,String)], entity: &str, line
 }
 
 fn main() {
+    large_document();
+    large_text();
+    for doc in ["<svg><rect opacity='57%'/></svg>",
+            "<svg><text font-size='0px'>x</text></svg>",
+            "<svg><text font-size='-0px'>x</text></svg>",
+            "<svg><text font-size='-1px'>x</text></svg>"] {
+        compare(doc,doc.as_bytes(),&[],"",1);
+    }
     for entity in ["&#1114111;", "&#1114112;", "&#4294967361;", "&#x100000041;"] {
         let text = format!("<svg>{entity}</svg>");
         compare(&text, text.as_bytes(), &[], entity, 1);

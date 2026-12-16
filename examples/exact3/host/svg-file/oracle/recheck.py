@@ -12,14 +12,15 @@ groups = {
     "lib": "vector",
     "text": "vector xml font byte_edges",
     "xml": "xml budget",
-    "natural": "size",
+    "pages": "page",
+    "natural": "size audit",
     "css": "css work sheet",
     "types": "tree budget xml",
     "schema": "prop row",
     "attribute": "prop row patch font_index",
     "lower": "tree island",
     "cascade": "merge css",
-    "values": "value font",
+    "values": "value font audit",
     "diagnostics": "msg patch row",
 }
 

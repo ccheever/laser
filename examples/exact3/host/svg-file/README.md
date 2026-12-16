@@ -8,10 +8,10 @@
 | MAX_DEPTH, MAX_ELEMENTS | SVG_DEPTH, SVG_ELEMENTS | K enforces the document bounds. |
 | DEFAULT_SIZE | svg_size defaults | K owns both dimensions. |
 | Natural { width, height, view_box }, Default, read, size | svg_read_attr, svg_read and svg_size, optional f32 payloads | K reads the first matching attribute and resolves dimensions. Caller owns the returned metadata. |
-| sniff | svg_sniff | K borrows bytes and decides the UTF-8 prefix. |
+| sniff | svg_sniff, svg_head_cut, svg_long_head | K borrows bytes and decides the UTF-8 prefix. |
 | natural | svg_natural | K stops at the root tag. Caller discards scratch on failure. |
 | xml::Event (Start {name, attrs, empty, line}, End {name, line}, Text), xml::Tokens {events, has_doctype, has_cdata} | svg_xml event stream and flags | K allocates ordered spans and maintains the open stack. The caller owns backing buffers. |
-| xml::tokenize, xml::root_tag, xml::decode | svg_xml modes for full, prefix and references | K validates, charges raw style text, decodes entities and publishes only a completed result. |
+| xml::tokenize, xml::root_tag, xml::decode | svg_page, svg_decode_cut, svg_relocate, svg_portions and svg_xml modes for full, prefix and references | K validates, charges raw style text, decodes entities and publishes only a completed result. |
 | parse, lower::lower (reexported limits only) | svg_parse, svg_sheet, svg_cascade and svg_attribute | K tokenizes, cascades and traverses the document, selecting operations and warnings. |
 | SvgOp (CreateView, SetProp, SetStyle, SetChildren, AttachRoot) | operation tag, id and typed payload | K orders operations. The adapter materializes kernel types. |
 | Document {ops, root, svg, natural, warnings, text, fonts} | svg_parse result | K assigns node and font ids, owns the ordered children and warning budget. Caller releases published results. |
@@ -34,8 +34,8 @@ in scratch. The check compares their bytes and checks the SHA-256 of each
 document against oracle/documents.sha256. It replaces the SVG bodies only in
 the copy, checks the original three inline test modules are intact, then
 runs exact-svg-file and contract-lower. The nonzero mutation exit is
-required. Each named edited test must fail. Scaffolding comprises 1,931
-harness lines and 779 adapter lines, excluding generated bindings, the
+required. Each named edited test must fail. Scaffolding comprises 2,398
+harness lines and 946 adapter lines, excluding generated bindings, the
 shell entry point, vectors and the original Rust public types and tests.
 
 Run `./check.sh k-only` with RUST_TREE unset to build both the native
@@ -54,11 +54,27 @@ and sign. It also checks caller-constructed Natural values.
 
 ## Storage and request boundary
 
-Individual input, output and working array lengths and indices must fit
-u32. A scan reserves diagnostic room up to that limit. An oversized
-scan returns an error or None according to the API. Infallible methods
-require representable loans. The harness checks size arithmetic at the
-last representable length without allocating a multi-gigabyte array.
+Document length is independent of the u32 loan length. The adapter
+lends the input to svg_page in 16 MiB pieces for large documents.
+K keeps delimiter state across page boundaries. It retains line breaks,
+quotes and stylesheet content, skips redundant comment and whitespace
+bytes and defers runs of ordinary text. The caller owns the original
+bytes until publication. K maps the deferred runs to decoded offsets
+after XML validation and selects the spans for each output text range.
+Standalone decode cuts only at complete scalar and reference boundaries.
+Header-only reads stop at the end of the opening tag. K handles the
+different terminators used by sniff and XML. The caller preserves
+the first 4096 bytes for the repeated sniff in the root reader.
+
+The compact XML representation, row arrays, individual lexical fields
+that cannot be split and diagnostic buffers still use u32 indices.
+A compact representation above this limit can still fail. The wide
+comparison maps a sparse 4 GiB plus 45 byte document containing text
+after a large comment. A second document exercises long text, entities
+and CDATA. Small loans from 16 to 128 bytes exercise delimiter splits
+independently. The test for scan_capacity checks the limit of one
+loan after paging.
+
 Standalone Natural::read borrows one pair at a time and K retains the
 seen bits, including invalid first occurrences. Test-only Sheet limits
 above u32::MAX lend at most that much credit and keep the unspent
@@ -72,7 +88,7 @@ Status 1 on parsing or matching requests more space. Throw away the
 attempt and retry with larger buffers. A sheet append retains the
 previously published prefix. Drop unpublished results on a trap.
 
-An XML row has six words. Names index the original source and values
+An XML row has six words. Names index the XML tape and values
 index the decoded buffer. Each twelve-word lowering record carries an
 operation, node id, payload, event and spans, parent id, sibling and
 child links, flags and stack link. Process sheet requests before nodes.
@@ -98,13 +114,16 @@ To sample one file under the same environment, substitute the stem of
 any implementation file for css in this example. The replay uses the
 sources and committed vectors of the current copy.
 
-    kmutate css.lsrk --root . --run 'python3 oracle/recheck.py css' --timeout 100 --out "$TMPDIR/css.tsv"
+    kmutate css.lsrk --root . --max 40 --jobs 1 --fast 'python3 oracle/recheck.py css' --run 'python3 oracle/recheck.py' --out "$TMPDIR/css.tsv"
 
 With a stem, recheck joins the corresponding test families and their
 dependencies. A single K entry returns the ordinal of the first failure
 or zero. Without a stem it runs the full three-arm replay. Raw samples
 in oracle/km record what the tests missed before follow-up. The
-latest resampling is in oracle/km/update5. Some early
+latest samples for natural, values, XML and pages are in oracle/km/audit7.
+The full check verifies the SHA-256 manifest for the current compiler,
+source, vendor files, replay, inputs and four TSV files. Earlier samples
+are recorded separately under their original compiler pins. Some early
 samples used the three-arm command on the selected families. The table
 in mutation-survivors.tsv explains the equivalent edits. The regular
 check exercises the remaining edits, including timeouts, in isolated
@@ -133,3 +152,13 @@ The compiler's version 2 test report must list the selected file as
 complete. The checker verifies its path and status totals before
 replacing the scratch prefix with `$TMPDIR` in the evidence. Unchanged
 mutation samples retain their original pin in oracle/km/update5/compiler.txt.
+
+
+## Testing whether public entries use K results
+
+The calls test lists ten public probes. The answer control requires
+the same list. For each probe a separate process alters one successful
+binding reply, then checks the exact public effect. A second process
+executes that call and substitutes the answer from the original module.
+Each substitution must fail with the original answer visible in the log.
+These tests complement the original early-return and ABI marker controls.
