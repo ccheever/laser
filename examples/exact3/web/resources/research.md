@@ -203,3 +203,16 @@ error in Bun 1.3.12. That count excludes the separately seeded one-row
 test. Only the seeded error was independently reproduced with the
 original library. An HTML match on one fixture does not establish
 equivalence across this product.
+
+## Compiler refresh
+
+The 3214567e check stages the same webresources.lsrk as the 335a4d45
+run. The version 2 test report must contain one complete entry for the
+expected path and a status for every test, including each negative
+case in the mutation file. Both builds had 374 approvals and 142
+residual checks per target. On the new compiler 405 of 405 tests
+passed on all three arms, 529 Wasm calls passed and all twelve
+selected cases caught the seeded edits. The separately scheduled
+Cargo runs linked the earlier native archive. The pins distinguish
+the two runs. The mutation sample was retained for unchanged K,
+tests and vectors, following the compiler update guidance.

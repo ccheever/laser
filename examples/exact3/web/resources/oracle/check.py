@@ -67,6 +67,17 @@ def tests():
 \treturn web_resource_each_runtime(source: b"", flat: 0, scoped: 2, edit dst: buf.as_mut_slice())==-3
 '''
 
+def laser_test(path, expected, reject=False):
+    result=json.loads(run(laser,'test',path,'--json','--pilot-fuel','200000000',
+                          '--native-timeout-ms','3600000',reject=reject))
+    assert result['test_report_version']==2 and not result['entry_errors'],result
+    entry,=result['entries']
+    assert P(entry['path']).resolve()==path.resolve() and entry['status']=='complete',entry
+    assert len(entry['tests'])==expected and all(
+        t['status']==('failed' if reject else 'passed') for t in entry['tests']),entry
+    assert result['ok']==(not reject)
+    return result
+
 def main():
     global stage
     base=P('vendor/base/006')
@@ -133,10 +144,10 @@ def main():
     replay.write_text(body+'\n'+'\n'.join(cases))
     stage['plan_reference']=json.loads(P('oracle/plan-harvest.json').read_text())
     stage['vectors']={f.stem:len(f.read_text().splitlines()) for f in sorted(P('oracle').glob('*.tsv'))}
-    result=json.loads(run(laser,'test',replay,'--json','--pilot-fuel','200000000'))
+    result=laser_test(replay,len(cases))
     assert result['ok'] and result['passed']==len(cases) and result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'],arms=result['arms'])
-    print(result,flush=True)
+    print({k:v for k,v in result.items() if k!='entries'},flush=True)
     if mode=='replay': return
     bad=work/'fault.lsrk'
     faults=[('level==0: level=2','level==0: level=3','plan_tag_73'),('session==1 and uses==1','session==1 or uses==1','plan_keys_3'),
@@ -150,7 +161,7 @@ def main():
         changed=changed.replace(old,new,1)
         selected.append(next(t for t in cases if 'test_web_resources_'+case+'(' in t or 'test_web_resources_'+case+' ->' in t))
     bad.write_text(changed+'\n'+'\n'.join(selected))
-    rejected=json.loads(run(laser,'test',bad,'--json','--pilot-fuel','200000000',reject=True))
+    rejected=laser_test(bad,len(faults),True)
     assert not rejected['ok'] and rejected['failed']==len(faults),rejected
     stage['mutations_refused']=len(faults)
     stage['faults']=faults

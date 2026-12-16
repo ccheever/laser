@@ -74,7 +74,7 @@ conversion. The plan retains caches and borrowed arrays. No consumer
 should treat these staged calls as a full page builder. See research.md
 for evidence boundaries and coverage.csv for the two partial files.
 
-Scaffolding currently comprises 785 lines of Rust, JS and Python oracle
-and driver code, 823 adapter lines and 290 K test lines. This excludes
+Scaffolding currently comprises 796 lines of Rust, JS and Python oracle
+and driver code, 824 adapter lines and 290 K test lines. This excludes
 vectors, generated replay and bindings, the shell launcher and vendor
 files. None of that code contributes coverage.
