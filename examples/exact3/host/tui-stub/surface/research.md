@@ -236,3 +236,16 @@ and bad elements. A listener deletes a later slot and appends one while
 the array is running. The observed callback digits were 13, 13134,
 13134. Two thrown values produced matching stack reports. Disposal
 prevented a third delivery. The host checks root depth after each call.
+
+## Sampled mutations
+
+The final six focused samples ran in subsets with 40 changes each.
+The driver checked each staged input against its sources before
+writing [the sample hashes and counts](mutations.json). Of the 240
+changes, 237 were rejected. The three survivors in
+[mutation-survivors.tsv](mutation-survivors.tsv) select identical
+integer results at zero, u32::MAX or saturation to u64::MAX.
+An earlier 40-change sample on the shorter frames module had four
+survivors as described in the parent table. It is superseded by the
+sample on the expanded module. These samples cover a fraction of all
+possible edits.

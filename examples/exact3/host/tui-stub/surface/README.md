@@ -49,3 +49,17 @@ The six source names in [order](order) match the lead's fixed list.
 The group refreshes the terminal image and surface providers locally.
 The parent vendor check needs the same refresh. See [NOTES](NOTES.md).
 See [research](research.md) for traced paths and remaining limitations.
+
+## Accounting
+
+The six production files contain 522 lines of K. Exclude all vendor
+copies and scaffolding from ported lines. The group has 1,154 lines
+of Rust harness and benchmark code, 290 lines of Python drivers,
+884 lines of Rust and Python adapter code, and 430 lines of K test
+helpers. The driver also uses the parent sandbox, harvest, audit,
+fixture and source assembly helpers. Generated bindings stay in scratch.
+The stock oracle can be reproduced by the default command. The first
+part of its output must equal [the vectors](oracle/vectors.txt).
+The extra live VM traces are compared byte for byte with the adapted
+run. The VM, terminal provider, diagnostic formatting, thread-local
+context, loan allocation and bindings still involve Rust.
