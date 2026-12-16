@@ -1,0 +1,36 @@
+from "order.lsrk" import base_sort32, base_lower32
+
+@export_abi
+pub fn ah_delta_root_count(roots,children: u32) -> u32:
+	if roots<children: return roots
+	return children
+
+@export_abi
+pub fn ah_delta_track_moves(sent,scopes,accent: bool) -> bool:
+	return sent and (scopes or accent)
+
+@export_abi
+pub fn ah_delta_quiet(removed,changed,touched: bool) -> bool:
+	return removed or changed or touched
+
+// The previous list belongs to one parent or to the ordered root row.
+// Each candidate supplies its ID, current presence and generation, and
+// sent presence and generation. Preserve order and duplicate requests.
+@export_abi
+pub fn ah_delta_moves(previous,rows: Slice[u32],edit order: Slice[u32],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if rows.len%5!=0 or dst.len<rows.len/5: return 0xffffffff
+	if not base_sort32(keys:previous,edit p:order): return 0xffffffff
+	var n: u32=0
+	for i in 0..<rows.len/5:
+		let at=5*i
+		if rows[at+1]==0 or rows[at+3]==0: continue
+		if rows[at+2]!=rows[at+4]: continue
+		let id=rows[at]
+		let rank=base_lower32(keys:previous,p:order.take(previous.len),key:id)
+		if rank<0: return 0xffffffff
+		let j=as_u32(rank)
+		if j<previous.len and previous[order[j]]==id: continue
+		dst[n]=id
+		n+=1
+	return n

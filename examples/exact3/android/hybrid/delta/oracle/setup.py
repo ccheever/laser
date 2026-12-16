@@ -111,7 +111,11 @@ let whole=data[0]!=0;let removed=data[2..len].to_vec();
         lib.write_text(text)
         s=s.replace("let object_fit = self.snapshot","let _ = self.snapshot")
         s=s.replace("s.fit.saturating_sub(1) as u8","0u8")
-    path.write_text(s+"\nmod loan {\n"+(oracle/"adapter/loan.rs").read_text()+"\n}\n")
+    s=retained_source(pkg,oracle,s,capture)
+    loan=(oracle/"adapter/loan.rs").read_text()
+    if not capture:
+        loan=loan.replace("entries: &BTreeSet<u32>", "entries: &Rows")
+    path.write_text(s+"\nmod loan {\n"+loan+"\n}\n")
 
 def prepare(pkg,oracle):
     change(pkg,oracle,True)
@@ -129,6 +133,8 @@ def extra(pkg,oracle):
     with (pkg/"src/delta.rs").open("a") as out:
         tests=(oracle/"boundaries.rs").read_text()
         if 'pub(crate) struct Frame {' in (pkg/"src/delta.rs").read_text():
+            tests=tests.replace("&BTreeSet::new()","&Rows::default()")
+            tests+="\n"+(oracle/"banks.rs").read_text()
             tests=tests.replace('let mut b = vec![42];','let mut b=Frame::default(); b.extend(&[42]);')
         out.write("\n"+tests)
 
@@ -138,7 +144,22 @@ def install(pkg,oracle):
     compact=("exact_android","incremental_delta_omits")
     scroll=("regressions_1241","horizontal_scroll_container")
     value=("regressions_1241","wave3_accessibility_states")
-    return {
+    bank=("exact_android","ah_delta_retained")
+    moved=("exact_android","ah_delta_move_loan")
+    controls={
+        "ah_retained_update":("0",*bank),
+        "ah_delta_set_scan":("0","exact_android","ah_delta_merge"),
+        "ah_index_count":("1",*bank),
+        "ah_index_get":("u64::MAX",*bank),
+        "ah_index_set":("0",*bank),
+        "ah_index_reset":("true",*bank),
+        "ah_label_reset":("false",*bank),
+        "ah_label_put":("1",*bank),
+        "ah_label_find":("u64::MAX",*bank),
+        "ah_delta_track_moves":("false",*moved),
+        "ah_delta_quiet":("false",*moved),
+        "ah_delta_moves":("0",*moved),
+        "ah_delta_root_count":("0",*moved),
         "ah_buffer_begin":("true",*compact),
         "ah_buffer_reserve":("0",*compact),
         "ah_buffer_finish":("true",*compact),
@@ -164,6 +185,10 @@ def install(pkg,oracle):
         "ah_delta_children":("0",*value),
         "ah_delta_values":("0",*value),
     }
+    import re
+    calls=set(re.findall(r"\bk::(ah_\w+)\(",(pkg/"src/delta.rs").read_text()))
+    assert calls==set(controls),(calls-set(controls),set(controls)-calls)
+    return controls
 
 CHANGES=[
     ("((rgba&255)<<24)|(rgba>>8)","((rgba&255)<<16)|(rgba>>8)"),
@@ -187,3 +212,116 @@ CHANGES=[
     ("if (x[a+3]&x[2])!=0: continue","if (x[a+3]&x[2])==0: continue"),
     ("if x[5]!=0:\n\t\t\tlo=x[6]","if x[5]==0:\n\t\t\tlo=x[6]"),
 ]
+
+def retained_source(pkg,oracle,src,capture):
+    src+="\n"+(oracle/"changes.rs").read_text()
+    def sub(a,b):
+        nonlocal src
+        assert src.count(a)==1,(a,src.count(a))
+        src=src.replace(a,b)
+    start="if !self.sent_nodes.is_empty() && (track_scopes || has_accent_text) {"
+    quiet="if !removed.is_empty() || quiet_changed || touched_scrolls.contains(&id) {"
+    if capture:
+        union="for &id in self.sent_entry_nodes.union(&cur_entries) {"
+        sub(union,"record_sets(&self.sent_entry_nodes,&cur_entries,false);"+union)
+        xor="for &id in self.cover_roots.symmetric_difference(&covered) {"
+        sub(xor,"record_sets(&self.cover_roots,&covered,true);"+xor)
+        sub(start, """trace(21,&[(!self.sent_nodes.is_empty()) as u32, track_scopes as u32, has_accent_text as u32],
+            &[(!self.sent_nodes.is_empty() && (track_scopes || has_accent_text)) as u8]);
+                """+start)
+        mark="let prev_roots_set: Option<std::collections::HashSet<u32>> ="
+        sub(mark,"let before=moved.len();"+mark)
+        sub("                    for n in &rev.nodes {\n                        let Some(item) = snapshot.item(n.node) else {",
+            """                    record_moves(self,&self.roots,&rev.children[..root_count],&moved[before..]);
+                    for n in &rev.nodes {
+                        let before=moved.len();
+                        let Some(item) = snapshot.item(n.node) else {""")
+        mark="if prev == Some(item.children.as_slice()) {"
+        sub(mark,mark+"record_moves(self, prev.unwrap(), &item.children, &[]);")
+        mark="                    }\n                }\n                moved\n"
+        sub(mark,"                        record_moves(self,prev.unwrap_or_default(), &item.children, &moved[before..]);\n"+mark)
+        sub(quiet,"trace(22,&[(!removed.is_empty()) as u32,quiet_changed as u32,touched_scrolls.contains(&id) as u32],&[(!removed.is_empty()||quiet_changed||touched_scrolls.contains(&id)) as u8]);"+quiet)
+        mark="self.roots.extend_from_slice(&rev.children[..root_count]);"
+        sub(mark,mark+"trace(23,&[rev.header.roots as u32,rev.children.len() as u32],&words(&[root_count as u32]));")
+        return src
+    lib=pkg/"src/lib.rs"
+    text=lib.read_text()
+    for field,t,initial,store in [
+        ("roots","Vec<u32>","Vec::new()","Roots"),
+        ("prev_quiet","HashMap<u32, (u32, u32)>","HashMap::new()","Rows"),
+        ("sent_nodes","HashMap<u32, u32>","HashMap::with_capacity(512)","Generations"),
+        ("sent_children","HashMap<u32, Vec<u32>>","HashMap::with_capacity(256)","Rows"),
+        ("cover_roots","BTreeSet<u32>","BTreeSet::new()","Rows"),
+        ("scrollables","BTreeSet<u32>","BTreeSet::new()","Rows"),
+        ("sent_entry_nodes","BTreeSet<u32>","BTreeSet::new()","Rows"),
+        ("sent_inert","BTreeSet<u32>","BTreeSet::new()","Rows"),
+        ("test_ids","HashMap<u32, String>","HashMap::with_capacity(256)","Labels")]:
+        for before,after in [(t,"delta::"+store),(initial,"delta::"+store+"::default()")]:
+            key=" "+field+": "+before+","
+            assert text.count(key)==1,key
+            text=text.replace(key," "+field+": "+after+",")
+    lib.write_text(text)
+    sub("let cur_entries: BTreeSet<u32> =", "let cur_entries: Rows =")
+    sub("for &id in self.sent_entry_nodes.union(&cur_entries)", "for id in self.sent_entry_nodes.scan(&cur_entries,false)")
+    sub("let covered = self.snapshot.cover_roots().collect();","let covered: Rows = self.snapshot.cover_roots().collect();")
+    sub("for &id in self.cover_roots.symmetric_difference(&covered) {","let cover_changes=self.cover_roots.scan(&covered,true);for &id in &cover_changes {")
+    sub("self.cover_roots != covered","!cover_changes.is_empty()")
+    sub("self.scrollables.iter().copied().collect()","self.scrollables.keys()")
+    sub("entries: &BTreeSet<u32>", "entries: &Rows")
+    for filename in ["native_views.rs", "ah_nv_loan.rs"]:
+        source=pkg/"src"/filename
+        if source.exists():
+            t=source.read_text().replace("cover_roots: &BTreeSet<u32>", "cover_roots: &crate::delta::Rows")
+            source.write_text(t.replace("cover: &BTreeSet<u32>", "cover: &crate::delta::Rows"))
+    sub("self.prev_quiet.insert(id, qbits) != Some(qbits)", "self.prev_quiet.put(id,&[qbits.0,qbits.1])")
+    sub(quiet,"if k::ah_delta_quiet(!removed.is_empty(),quiet_changed,touched_scrolls.contains(&id)).unwrap() {")
+    a=src.index(start)
+    b=src.index("                moved\n",a)
+    src=src[:a]+"""if k::ah_delta_track_moves(!self.sent_nodes.is_empty(),track_scopes,has_accent_text).unwrap() {
+                    moved_children(self,&self.roots,root_prefix(rev),&mut moved);
+                    for n in &rev.nodes {
+                        if let Some(item) = snapshot.item(n.node) {
+                            let old=self.sent_children.get(&n.node).unwrap_or_default();
+                            moved_children(self,old,&item.children,&mut moved);
+                        }
+                    }
+                }
+"""+src[b:]
+    a=src.index("        self.roots.clear();")
+    b=src.index("self.roots.extend_from_slice(&rev.children[..root_count]);",a)
+    src=src[:a]+"        self.roots.0.put(0,root_prefix(rev));"+src[b+len("self.roots.extend_from_slice(&rev.children[..root_count]);"):]
+    sub("self.sent_children.insert(id, item.children.clone());","self.sent_children.put(id, &item.children);")
+    sub("let mut fresh = HashMap::new();","let mut fresh = Labels::default();")
+    sub("fresh.insert(id, name.to_owned());","fresh.put(id, name);")
+    sub('self.test_ids.get(&id).map_or("", String::as_str)','self.test_ids.get(&id).unwrap_or("")')
+    # Both the original dialog helper and its K replacement read
+    # directly from the published UTF-8 loan in the disposable package.
+    path=pkg/"src/dialogs.rs"
+    s=path.read_text().replace("&std::collections::HashMap<u32, String>","&crate::delta::Labels")
+    s=s.replace("Option<&HashMap<u32, String>>","Option<&crate::delta::Labels>")
+    s=s.replace("test_ids.get(&id).cloned()","test_ids.get(&id).map(str::to_owned)")
+    s=s.replace('map.get(&id).map_or("", |v| v.as_str())','map.get(&id).unwrap_or("")')
+    path.write_text(s)
+    return src+"\n"+(oracle/"adapter/retained.rs").read_text()
+
+CHANGES.extend([
+    ("if roots<children: return roots","if roots>children: return roots"),
+    ("sent and (scopes or accent)","sent and (scopes and accent)"),
+    ("removed or changed or touched","removed or changed"),
+    ("if rows.len%5!=0 or dst.len<rows.len/5", "if rows.len%5!=0 or dst.len<=rows.len/5"),
+    ("if rows[at+1]==0 or rows[at+3]==0", "if rows[at+1]==0 and rows[at+3]==0"),
+    ("if rows[at+2]!=rows[at+4]", "if rows[at+2]==rows[at+4]"),
+    ("previous[order[j]]==id","previous[order[j]]!=id"),
+])
+def provider_evidence(work):
+    from pathlib import Path
+    import runpy
+    root=Path(__file__).resolve().parents[2]
+    control=runpy.run_path(str(root/"delta/oracle/sweep.py"))
+    return {"sweeps":control["verify"](root)}
+
+CHANGES.extend([
+    ("if dst.len<a+b: return 0xffffffff","if dst.len<=a+b: return 0xffffffff"),
+    ("if exclusive: continue","if not exclusive: continue"),
+    ("left[l]<right[r]","left[l]<=right[r]"),
+])

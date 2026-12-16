@@ -1911,3 +1911,26 @@ The shared modules added 117 three-arm and Wasm tests, 36 million
 comparisons and 4,119 of 4,235 edits refused. The two samples track
 the remaining edits as equivalents. The next delta check uses this
 run as its baseline.
+
+## Delta maps and invalidation
+
+The original encoder produced 35 new observations from generation
+checks, root prefix lengths, quiet-band decisions and reparenting.
+Another 516 cases exercise the union and symmetric difference of
+node IDs from the original walks and all pairs of subsets of four
+IDs. The prior 2,579 vectors remain unchanged. The new ownership
+applies to retained state and the selection of moved nodes. Scene
+projection, the ordered feature callbacks and part of the ephemeral
+walk still use the Rust session. The source remains partial.
+
+The first private test used out as a binding and failed with
+LSR0002. Renaming the local fixed it. The first adapter compile
+reported E0624 because the original inertness test needs crate
+visibility on is_empty. The new shim exposes that read through
+the shared K count operation. All 37 K calls in the installed
+encoder have a matching bypass control. The new set sample rejected
+40 of 40 edits. The movement sample rejected 38 of 40 both before
+and after extending the vectors for the set operations. There
+were no timeouts. The two boundary equivalences are in the group
+ledger. The digests of all 71 inputs matched both final sweep
+directories.

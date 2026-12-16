@@ -1117,3 +1117,27 @@ already been visited can still be a notification recipient.
 Retry with the requested buffers before publishing any chain. The
 session reset forwards to `ah_accent_reset`, clearing both indexes
 even after a partially written draft.
+
+## Delta storage handoff
+
+### Delta and flight
+
+The delta group has adopted the five previously published stores
+for generations, child lists, quiet words, roots and test names.
+Use `shared/retained_api.lsrk` for compare and update and
+`shared/rows_api.lsrk` for presence, lookup, erase and reset.
+The entry and inert sets, covered roots and scrollable IDs also
+use directories with empty values. Keep them separate. Apply
+`ah_delta_set_scan` with exclusive true for the changed covered
+roots and false for the union of entry nodes. On refusal clear
+the same stores as the original flight reset. Leave the root
+row and engine identifier cursor available to recovery.
+
+### Dialogs and native views
+
+Read test IDs using `ah_label_find` on the published directory.
+A zero-length name can be present. The dialog projection now
+borrows UTF-8 bytes directly from this pool. A view path checks
+covered roots using `ah_index_get` on the cover directory. All
+ones indicates absence. The scratch adapter connects these two
+projections without requiring changes in either provider group.

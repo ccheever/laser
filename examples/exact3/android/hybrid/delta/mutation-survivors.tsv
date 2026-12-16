@@ -1,2 +1,4 @@
 file	line	was	became	reason
 delta/motion.lsrk	21	<	<=	An equal key returns the row at line 20. Both branches at line 21 therefore see only unequal keys.
+delta/retained.lsrk	5	<	<=	The sole additional input has equal root and child counts so both returns are the same.
+delta/retained.lsrk	31	rank<0	false	The lower bound search returns a negative rank only for a short or invalid permutation. The preceding successful sort initializes exactly the full range of valid indices and the scan never writes to the order loan.
