@@ -129,6 +129,9 @@ def vectors():
     cases=list(tests())+list(script.cases(lit))+list(regions.cases(lit))+list(shards.cases(lit))+list(plans.cases(lit))
     for file in sorted(P('oracle').glob('*.lsrk')):
         cases.extend('pub fn test_web_'+t for t in file.read_text().split('pub fn test_web_')[1:])
+    if mode!='audit':
+        for file in sorted(P('oracle/guards').glob('*.lsrk')):
+            cases.extend('pub fn test_web_'+t for t in file.read_text().split('pub fn test_web_')[1:])
     return cases
 
 def main():
@@ -141,7 +144,6 @@ def main():
         script.harvest(work,run,mode)
         regions.harvest(work,run,mode)
         shards.harvest(work,run,mode)
-        stage['reference']=plans.collect(mode=='plans')
     if mode!='replay':
         for target in ['native64','wasm32']:
             result=json.loads(run(laser,'verify',src,'--target='+target,'--lean','--json'))
@@ -152,6 +154,8 @@ def main():
         run(laser,'build',src,'--release','--lean','--target=wasm32','-o',work/'resources.wasm')
     if mode!='replay':
         stage['wasm_runtime']=json.loads(run('node','oracle/wasm.mjs',work/'resources.wasm'))
+    if mode not in ('bench','replay'):
+        stage['reference']=plans.collect(mode=='plans')
     if mode=='bench':
         shutil.copy('oracle/bench.rs',work)
         run('rustc','--edition=2021','-O',work/'bench.rs','-L',work,'-lstatic=resources','-o',work/'bench')
@@ -180,7 +184,7 @@ def check_faults(cases):
     faults=[('id: 52)==none','id: 53)==none','outlet()'),('selected[r]!=i','selected[r]==i','shell()'),('op>=53','op>53','pane()'),('ends[i]=used','ends[i]=0','inputs()'),('wanted: u32=34','wanted: u32=6','walk()'),('level==0: level=2','level==0: level=3','plan_tag_73'),('session==1 and uses==1','session==1 or uses==1','plan_keys_3'),
             ('web_escape_inline_script(raw: scratch.take(as_u32(n)),','web_escape_inline_script(raw: scratch.take(as_u32(n)-1),','plan_quote_6'),
             ('tag.len==6 and tag.eq_at','tag.len==6 or tag.eq_at','property()'),('code==31: return web_expr_print','code==99: return web_expr_print','fragment_31'),('code==6:', 'code==16:', 'projection_decisions()'),('control==2','control==3','nodes()'),('hit!=n','hit==n','each_3'),('level>6','level>=6','heading()'),
-            ('b==126','b==127','substitute_5'),('flags>7','flags>=7','region_15'),('order[prev]<=order[i]','order[prev]<order[i]','view_rows')]
+            ('b==126','b==127','substitute_5'),('flags>7','flags>=7','region_15'),('order[a]==order[b] and a>b','order[a]==order[b] and a<b','view_rows')]
     faults.extend([('cursor!=args.len: return -3','false: return -3','region_tail'),
                    ('selected==1 and empty==1','selected==1 or empty==1','skip'),
                    ('instances==1: flags=flags|instances_bit','instances==0: flags=flags|instances_bit','scope'),

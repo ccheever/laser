@@ -22,12 +22,16 @@ def receipt(path,tests,fast):
 
 def inputs(path,cases):
     names=re.findall(r'pub fn (web_resource\w+)\(',path.read_text())
+    extra=P('oracle/guards')/path
+    if extra.exists():
+        cases=cases+['pub fn test_web_'+t for t in extra.read_text().split('pub fn test_web_')[1:]]
     focused=[t for t in cases if any(f+'(' in t for f in names)]
     assert focused,path
     return '\n'.join(cases),'\n'.join(focused)
 
 def sweep():
     check.prepare()
+    check.mode='audit'
     cases=check.vectors()
     pilot.build(work,check.run)
     env=dict(os.environ,RESOURCE_STAGE=str(work))

@@ -1,0 +1,10 @@
+pub fn test_web_resources_quote_windows() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var state: FixedArray[u32,2]=fixed_new()
+	if web_resource_quote_part(s: b"ab-", first: 1, last: 0, edit state: state.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,b"\"ab-"): return false
+	if web_resource_quote_part(s: b"-", first: 0, last: 0, edit state: state.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if web_resource_quote_part(s: b">", first: 0, last: 1, edit state: state.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=7: return false
+	return dst.as_slice().eq_at(0,b"\\u003e\"")

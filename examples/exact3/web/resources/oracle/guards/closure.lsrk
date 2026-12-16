@@ -1,0 +1,23 @@
+pub fn test_web_resources_walk_limits() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,7]=fixed_new()
+	var roots: FixedArray[u64,2]=fixed_new()
+	var args: FixedArray[u64,1]=fixed_new()
+	var init: FixedArray[u64,3]=fixed_new()
+	var seed: FixedArray[u32,1]=fixed_new()
+	var spans: FixedArray[u64,3]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u64,12]=fixed_new()
+	var dst: FixedArray[u64,12]=fixed_new()
+	let data=b"\x22\x01\x00\x00\x00\x06\x02\x00\x00\x00\x06\x00\x00\x00\x00"
+	rows[2]=1
+	args[0]=21474836485
+	roots[0]=5
+	init[2]=42949672965
+	seed[0]=1
+	roots[1]=21474836485
+	if web_resource_walk(query: 4, router: 3, data:, roots: roots.as_slice(), derives: args.as_slice().take(0), args: args.as_slice(), pages: args.as_slice().take(0), rows: rows.as_slice().take(7), init: init.as_slice(), seeds: seed.as_slice(), edit spans: spans.as_mut_slice().take_mut(3), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_resource_walk(query: 1, router: 3, data:, roots: roots.as_slice(), derives: args.as_slice().take(0), args: args.as_slice(), pages: args.as_slice().take(0), rows: rows.as_slice().take(0), init: init.as_slice(), seeds: seed.as_slice(), edit spans: spans.as_mut_slice().take_mut(3), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if web_resource_walk(query: 1, router: 3, data:, roots: roots.as_slice(), derives: args.as_slice().take(0), args: args.as_slice(), pages: args.as_slice().take(0), rows: rows.as_slice().take(1), init: init.as_slice(), seeds: seed.as_slice(), edit spans: spans.as_mut_slice().take_mut(3), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_resource_walk(query: 2, router: 3, data:, roots: roots.as_slice(), derives: args.as_slice().take(0), args: args.as_slice(), pages: args.as_slice().take(0), rows: rows.as_slice().take(7), init: init.as_slice(), seeds: seed.as_slice(), edit spans: spans.as_mut_slice().take_mut(3), edit ends: ends.as_mut_slice(), edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	return spans[1]==5 and spans[2]==21474836485

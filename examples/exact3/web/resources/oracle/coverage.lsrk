@@ -45,12 +45,13 @@ pub fn test_web_resources_skip() -> bool:
 
 pub fn test_web_resources_region_tail() -> bool:
 	facets fuel
-	var bytes: FixedArray[u8,29]=fixed_new()
+	var bytes: FixedArray[u8,32]=fixed_new()
 	var dst: FixedArray[u8,80]=fixed_new()
 	if web_resource_region(kind: 0, count: 1, flags: 0, args: bytes.as_slice().take(28), edit dst: dst.as_mut_slice())<0: return false
 	if web_resource_region(kind: 0, count: 1, flags: 0, args: bytes.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	if web_resource_region(kind: 0, count: 1, flags: 0, args: bytes.as_slice().take(27), edit dst: dst.as_mut_slice())!=-3: return false
-	bytes[24]=2
+	if web_resource_region(kind: 0, count: 1, flags: 0, args: bytes.as_slice().take(29), edit dst: dst.as_mut_slice())!=-3: return false
+	bytes[24]=5
 	return web_resource_region(kind: 0, count: 1, flags: 0, args: bytes.as_slice(), edit dst: dst.as_mut_slice())==-3
 
 pub fn test_web_resources_finish() -> bool:
