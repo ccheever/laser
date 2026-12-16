@@ -1035,3 +1035,11 @@ encoding them. The original host graphs and contexts still supply
 Rust Values. Convert the owners together so borrowed heap values
 refer to the same store. The native integration has no change to
 the outstanding external loans.
+
+## session, guards and rows
+
+Alias cells use u64 to cover the provider's usize. CpDerived
+distinguishes a graph alias to cell zero from a computed slot.
+ActionHook providers can borrow the slot snapshot during a marked
+call. Keep one independent commit cursor per settlement, including
+turns without an action. See EXPORTS.md for the two callback paths.

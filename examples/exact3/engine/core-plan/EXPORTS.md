@@ -477,3 +477,58 @@ pending candidate indices. Use the index returned by op 116.
   Failed reads preserve the output.
 * `cp_loans_clear(edit loans, edit slots, cells)` releases all
   outstanding table holders. Clear with the pending prefix.
+
+## ActionHook
+
+Vendor `shared/hook_types.lsrk` and `shared/hooks.lsrk` alongside
+`shared/run_types.lsrk` and `shared/run.lsrk`. A provider is a
+session-local hook loan. Zero represents absence.
+
+`CpHookCommit` stores `provider` (u32) and `closed` (bool).
+Create one `cp_hook_commit(provider)` at each settlement boundary.
+After restoring pane styles on a failed turn, before installing
+an accepted turn, call `cp_hook_commit_concluded(edit commit,
+refused)`. High bits select the hook. The low word is 1 for
+success or 2 for refusal. Zero skips the notification. A second
+call returns zero. This applies even to turns with no marked action.
+
+`CpHookAction` stores `provider`, `action` and `phase` (u32).
+Use `cp_hook_action(provider, action)` for one action. Phase 1
+requests the provider's markers. Return the presence of the
+list through `cp_hook_markers(edit call, provider, action, present)`.
+A present empty list selects the marked path too.
+
+* Phase 2 selects an ordinary action. Phase 3 selects a marked
+  action. For phase 3 call `cp_hook_snapshot(call, roots, pending,
+  payloads, edit dst)` with root value loans in slot order and
+  parallel pending slot ids and value loans. Use the same length
+  for dst and roots. It ignores private slots.
+* Call `cp_hook_eval_marked(edit call, link, edit run)`. Request
+  4 lends the action, steps, scope, markers and snapshot to the
+  hook. Otherwise follow the normal evaluator requests.
+* Complete a marked action with `cp_hook_answer(edit call, edit run,
+  provider, action, trapped)`. Request 7 appends extra writes
+  and journal lines. Request 6 discards both and propagates the
+  trap. The settlement notification remains independent.
+
+## Derived slots and aliases
+
+Vendor `shared/derive_types.lsrk` and `shared/derives.lsrk`.
+`CpDerived` stores `kind`, `slot` (u32) and `cell` (u64).
+`cp_derived_start(edit rows, count)` allocates an absent row
+for every derive. Use one private arena per state.
+
+* `cp_derived_install(edit rows, id, slot, authored, paginated,
+  alias, cell)` writes a successful subscription or graph alias.
+  Pass zero for a computed row's cell. The full graph cell index
+  of an alias is independent of its slot.
+* `cp_derived_get(rows, id)` returns kind 0 computed, 1 slot
+  alias, 2 projection alias or 3 absent. `cp_derived_kind`
+  classifies installed rows by slot and pagination selection.
+* `cp_derived_flags(id, deriving, alias, linked)` takes the row
+  kind as alias. Bit 0 subscribes to the forward wait source
+  and bit 1 requests the projected value. An absent row returns
+  8 for malformed. A projection miss falls back to the slot.
+* `cp_derived_next(rows, edit cursor, edit cell)` visits alias
+  cells from cursor zero in declaration order. Retain each for
+  settlement and stop on the first refusal.
