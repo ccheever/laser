@@ -2,6 +2,11 @@
 set -euo pipefail
 ulimit -c 0
 export LA_WASM_CLANG=clang LASER_WASM_CC="$PWD/oracle/wasm-cc.sh"
+case "$1" in
+    resolved_text|paragraph_loans|engine_shaping|run_pages|corpus_style|line_publication|release_batches|corpus_views|corpus_session)
+        exec python3 -B oracle/export_check.py "$@"
+        ;;
+esac
 testfile="shared/${1}_tests.lsrk"
 if [[ $1 = postings ]]; then
     folder=$(mktemp -d "$TMPDIR/postings_XXXXXXXX")
