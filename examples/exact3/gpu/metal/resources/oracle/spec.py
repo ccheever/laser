@@ -33,7 +33,12 @@ def source(root):
     stage=stage.replace("/* MASK */", resource("t.write_mask.reverse_bits()", ") as usize"))
     stage=stage.replace("/* DEPTH */", resource("s.write ||", ")"))
     stage=stage.replace("// SORT",resource("list.sort_unstable_by_key", ";")+";")
-    return (stage+dispatch+lazy+"mod batch {"+Path("oracle/batch.rs").read_text()+"impl PipelineDevice {"+r[r.index("    fn finish_pipelines("):r.index("fn sampler(")]+"}"+r[r.index("#[derive(Default)]"):r.index("pub(super) type Map")] +
+    rows=Path("oracle/rows.rs").read_text()
+    views=r.split("Object::View(ViewData {")[1:]
+    for typ,v in zip(["FULL","MIP"],views):
+        rows=rows.replace("// "+typ,"Object::View(ViewData {"+v[:v.index("})")+2])
+    rows=rows.replace("// BOUND",resource("BindingResource::Buffer(h, off", "                            };"))
+    return (rows+stage+dispatch+lazy+"mod batch {"+Path("oracle/batch.rs").read_text()+"impl PipelineDevice {"+r[r.index("    fn finish_pipelines("):r.index("fn sampler(")]+"}"+r[r.index("#[derive(Default)]"):r.index("pub(super) type Map")] +
             part("pub(super) const INDIRECT_ARGS_BYTES","const CLAMP_METALLIB")+
             "impl IndirectClamp {"+part("    pub fn acquire(", "    #[cfg(debug_assertions)]")+"}"+
             part("fn index_bytes(","/// Scans")+
@@ -56,3 +61,7 @@ faults += [("kind!=8 and kind!=4","kind!=8 or kind!=4"), ("or kind==3","or kind=
            ("count==8","count==7"),("keys[at]<=keys[i]","keys[at]>=keys[i]"),
            ("mask&4","mask&2"),("compare!=7","compare==7"),("tag>=10","tag>10"),
            ("values[3]=mip+1","values[3]=mip"),("address!=0","address==0")]
+faults += [("request.operation=1798","request.operation=1799"),("reply.ticket!=request.ticket","reply.ticket==request.ticket"),
+           ("view.transient=(usage>>4)","view.transient=(usage>>3)"),("row.native=0","row.native=1"),
+           ("row.data=slot","row.data=0"),("row.index!=as_u32","row.index==as_u32"),
+           ("item.length=size","item.length=0"),("row.depth=row.state","row.depth=0")]

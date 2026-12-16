@@ -110,6 +110,38 @@
     {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-painter --no-fail-fast",
       "exit": 0
+    },
+    {
+      "command": "python3 oracle/frames.py check",
+      "exit": 0
+    },
+    {
+      "command": "$LASER check $GM_WORK/graph/shared.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_WORK/graph/schema_test.lsrk --release --lean --static-lib $GM_WORK/graph/libschema.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --release --lean --emit-abi $GM_WORK/graph/abi --static-lib $GM_WORK/libgm_joined.a",
+      "exit": 0
+    },
+    {
+      "command": "nm -g $GM_WORK/libgm_joined.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $GM_WORK/metal_joined.wasm",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --no-fail-fast",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-painter --no-fail-fast",
+      "exit": 0
     }
   ],
   "rung1": {
@@ -200,18 +232,18 @@
       "gm_queue",
       "gm_executor"
     ],
-    "exports": 173,
-    "approved": 586,
-    "residual": 478,
+    "exports": 185,
+    "approved": 630,
+    "residual": 492,
     "schema": {
       "records": 50,
       "fields": 261,
       "sha256": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
     },
     "wasm32": {
-      "approved": 586,
-      "residual": 478,
-      "size": 49035
+      "approved": 630,
+      "residual": 492,
+      "size": 50948
     }
   },
   "rung3": {

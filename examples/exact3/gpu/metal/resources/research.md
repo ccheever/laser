@@ -56,3 +56,21 @@ also linked an observation build into pacing, where the unnamed thread
 panicked at indirect.rs:197. Preserve the appended modules and use a
 distinct target for each tree. Disregard all earlier integrated counts
 until confirmed on the isolated targets.
+
+## Retained slots and encoder sequencing
+
+The K object row is published before disposing of a displaced retain.
+Detachment returns the old token and invalidates the row before the host
+takes the value. The token is slot plus one. Zero is reserved for nil and
+the key still admits index zero. The command adapter holds a synchronous
+encoder loan until K requests end. The request carries a device generation
+and local ticket. The protocol discards a stale reply without advancing.
+A driver error stops the sequence. Completed scratch reservations stay
+with transfers even when pipeline or encoder creation fails.
+
+The standalone release build and the joined graph share the frozen schema
+by import. The wasm32 K replay passed the same 111 tests. The separate
+sweep in [mutations](oracle/mutations.tsv) rejected 39 of 40 edits. The
+remaining tie cannot occur between distinct command positions. The sweep
+includes syntactic rejections. The hand-selected semantic mutations must
+each fail at least one test.

@@ -1,3 +1,5 @@
+from "shared.lsrk" import GmRequest, GmCompletion, GmIndirect, GmView, GmObject, GmBound, GmPipeline
+
 @export_abi
 pub fn gm_resources_word(h: u64, value: u32) -> u64:
 	return (((h<<5)|(h>>59))^as_u64(value))*%0x517cc1b727220a95
@@ -217,3 +219,116 @@ pub fn gm_resources_sampler(address, low, high, mip, compare, anisotropy: u32, e
 	if compare==0xffffffff: values[4]=0
 	values[5]=anisotropy
 	return true
+
+// Stack-local request identity. The owner issues a new ticket for each
+// effect, and only a matching response can release the previous one.
+// Local opcodes 1 acquire, 2 pipeline, 3 encoder, 4 bind destination,
+// 5 scan a command, 6 encode one clamp, 7 end. Zero means terminal.
+@export_abi
+pub fn gm_indirect_open(edit request: GmRequest, edit span: GmIndirect, generation, draws, commands: u32, cursor, capacity, slots: u64, bypass: bool, edit next: Slice[u64]) -> u32:
+	requires next.len==1
+	if bypass: return 0
+	var reply: FixedArray[u64,3]=fixed_new()
+	let plan=gm_resources_reserve(draws: as_u64(draws), cursor:, capacity:, edit reply: reply.as_mut_slice())
+	if plan==0: return 0
+	next[0]=reply[2]
+	span.buffer=slots
+	span.base_offset=reply[1]
+	span.count=draws
+	request.generation=generation
+	request.ticket=1
+	request.operation=1794
+	if plan==2:
+		span.buffer=slots+1
+		request.operation=1793
+	request.target=span.buffer
+	request.first=reply[0]
+	request.second=reply[1]
+	request.start=0
+	request.count=commands
+	return 1
+
+@export_abi
+pub fn gm_indirect_reply(edit request: GmRequest, reply: GmCompletion) -> u32:
+	let op=request.operation
+	if op==0 or reply.generation!=request.generation or reply.ticket!=request.ticket: return 4
+	if reply.status!=0:
+		request.operation=0
+		return 2
+	if op==1799:
+		request.operation=0
+		return 0
+	request.ticket=request.ticket+1
+	if op==1797:
+		request.start=request.start+1
+		if reply.count!=0:
+			request.operation=1798
+			return 1
+	if op<1796:
+		request.operation=op+1
+		return 1
+	request.operation=1797
+	if request.start==request.count: request.operation=1799
+	return 1
+
+@export_abi
+pub fn gm_resources_view(edit view: GmView, token: u64, texture, levels, usage, base, count: u32, mip: bool) -> bool:
+	view.native=token
+	view.texture=texture
+	view.base_mip=0
+	view.mip_count=levels
+	view.transient=(usage>>4)&1
+	if mip:
+		view.base_mip=base
+		view.mip_count=count
+	return mip
+
+// Map slots carry a row plus one opaque retain in a parallel registry.
+// Rebuilds publish a fresh token only after the destination slot exists.
+@export_abi
+pub fn gm_resources_commit(edit row: GmObject, key: u64, slot: u32) -> u64:
+	let displaced=row.native
+	row.kind=as_u32(key>>32)
+	row.index=as_u32(key&0xffffffff)
+	row.native=as_u64(slot)+1
+	row.data=slot
+	return displaced
+
+@export_abi
+pub fn gm_resources_abort(edit row: GmObject) -> u64:
+	let release=row.native
+	row.native=0
+	row.data=0xffffffff
+	return release
+
+@export_abi
+pub fn gm_resources_borrow(row: GmObject, key: u64) -> u32:
+	if row.native==0 or row.kind!=as_u32(key>>32) or row.index!=as_u32(key&0xffffffff): return 0xffffffff
+	return row.data
+
+// A bound token indexes the corresponding retained buffer, view or
+// sampler in this device generation. Only buffers have a byte range.
+@export_abi
+pub fn gm_resources_bound(edit item: GmBound, binding, kind, index: u32, offset, size: u64) -> u32:
+	item.binding=binding
+	item.kind=kind
+	item.native=as_u64(index)+1
+	item.offset=0
+	item.length=0
+	if kind==0:
+		item.offset=offset
+		item.length=size
+	return index
+
+// Render state, descriptors, stage lists and minima use the pipeline ID
+// within their respective tables. Workgroup rows belong to compute only.
+@export_abi
+pub fn gm_resources_pipeline(edit row: GmPipeline, id: u32, depth, archive: bool) -> bool:
+	row.state=as_u64(id)+1
+	row.depth=0
+	if depth: row.depth=row.state
+	row.desc=id
+	row.stages=id
+	row.minimums=id
+	row.workgroup=0xffffffff
+	return archive

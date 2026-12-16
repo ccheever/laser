@@ -47,6 +47,38 @@ def overlay(tree):
     section(p, "                    let entry = self\n                        .shaders", "                        .ok_or_else(",
             "                    let entry = lookup(&self.shaders, &(shader_key, empty_layouts), true)")
     section(p,"pub(super) fn samples(",binding("objects"),read("enum")+binding("visitors")+read("variant"))
+    # Same slots as the shared directory. Exchange an object row before
+    # touching the retained value, including rebuilds and early returns.
+    replace(p, "    keys: Vec<u64>,", "    keys: Vec<u64>,\n    rows: Vec<gm_resources::GmObject>,")
+    replace(p, "            keys: Vec::new(),", "            keys: Vec::new(),\n            rows: Vec::new(),")
+    replace(p,"        self.handles.clear();","        self.release();\n        self.handles.clear();")
+    replace(p,"self.handles[slot as usize].take().unwrap()", "self.detach(slot as usize).unwrap()")
+    replace(p,"            self.keys.resize(requested as usize, 0);",
+            "            self.keys.resize(requested as usize, 0);\n            self.rows.resize_with(requested as usize, Default::default);")
+    replace(p,"                let at = self.edit(key, false);\n                self.handles[at] = Some(object);",
+            "                self.publish(key, object);")
+    replace(p,"        let at = self.edit(key, false);\n        self.handles[at].replace(object)",
+            "        self.publish(key, object)")
+    replace(p,"self.handles.get(self.position(pair(*key)))?.as_ref()", "self.borrow(self.position(pair(*key)), pair(*key))")
+    replace(p,"self.handles.get_mut(at)?.take()", "self.detach(at)")
+    replace(p,"table.handles[at].as_ref()", "table.borrow(at, pair(key))")
+    p.write_text(p.read_text()+read("slots"))
+    section(p,"    pub texture: u32,","pub(super) type GroupEntries", """    metadata: gm_resources::GmView,
+}
+impl std::ops::Deref for ViewData {
+    type Target = gm_resources::GmView;
+    fn deref(&self) -> &Self::Target { &self.metadata }
+}""")
+    replace(root/"transfer.rs","let ordinary = !vd.transient;", "let ordinary = vd.transient == 0;")
+    section(p,"                Command::CreateTextureView(_, t)", "                Command::CreateSampler(_, d)",read("view"))
+    section(p,"                            let resource = match b.resource", "                        })\n                        .collect();",read("group"))
+    replace(p,"pub(super) struct Pipeline {","pub(super) struct Pipeline {\n    metadata: gm_resources::GmPipeline,")
+    replace(p,"        if let Some((seal, key)) = prepared.archive_key {",
+            """        let mut metadata = gm_resources::GmPipeline::default();
+        if gm_resources::gm_resources_pipeline(&mut metadata, id, prepared.depth.is_some(), prepared.archive_key.is_some()).unwrap() {
+            let (seal, key) = prepared.archive_key.unwrap();""")
+    replace(p,"(Kind::RenderPipeline as u32, id),", "(Kind::RenderPipeline as u32, metadata.desc),")
+    replace(p,"                depth: prepared.depth,", "                metadata,\n                depth: prepared.depth,")
     section(p,"    fn finish_pipelines(", "fn sampler(",Path("resources/oracle/adapter/batch.rs").read_text())
     section(p,"        for &b in bytes {","    fn finish(&self)", """        for part in bytes.chunks(u32::MAX as usize) {
             self.0=gm_resources::gm_resources_bytes(self.0,part).unwrap();
@@ -59,10 +91,10 @@ def overlay(tree):
     p=root/"indirect.rs"
     replace(p,"    free: Vec<Obj<dyn MTLBuffer>>,","    pool: [u64; 5],\n    pub(super) free: Vec<Obj<dyn MTLBuffer>>,")
     section(p,"    pub fn pipeline(", "/// Counts",read("pool")+"}\n")
-    section(p,"    if draw_count == 0", "    let pipeline = device",read("reserve"))
+
     section(p,"fn count_indexed_indirect(", "fn index_bytes(", read("count"))
     section(p,"fn index_bytes(", "/// Scans",binding("resources"))
-    section(p,"    let mut max_indices:", "    enc.end();", read("dispatch"))
+    p.write_text(p.read_text().split("    if draw_count == 0")[0]+read("dispatch"))
 
 
 def bypass(tree,cargo,run):
@@ -117,5 +149,5 @@ fn gm_compare_map_hash(){
          '        return Err(Refusal{command_index:0,reason:"skip pipeline".into()});',"registration","archive_does_not_publish_a_pipeline_from_an_aborted_batch")])+controls(tree,cargo,run,"resources",[
         ("indirect.rs",anchor,early,"indexed_indirect",test) for anchor,early,test in [
             ("        let slot = gm_resources::gm_indirect_acquire", '        return Err("skip acquire".into());', "steady_indexed_indirect_frames_make_zero_allocations"),
-            ("    let plan=gm_resources::gm_resources_reserve", "    return Ok(None);", "parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu"),
-            ("        if gm_resources::gm_indirect_step", "        return Err(String::new());", "parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base")]])
+            ("    let mut status = gm_resources::gm_indirect_open", "    return Ok(None);", "parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu"),
+            ("                reply.count = gm_resources::gm_indirect_step", "        return Err(String::new());", "parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base")]])

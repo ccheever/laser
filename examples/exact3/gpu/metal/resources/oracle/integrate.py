@@ -25,6 +25,9 @@ def run(args, log, expected_failure=False):
     p = subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/log).write_text(p.stdout)
     name = " ".join(map(str,args)).replace(str(work),"$GM_WORK").replace(os.environ["LASER"],"$LASER").replace(str(rust),"$RUST_TREE/gpu")
+    name=name.replace(str(work.parent),"$TMPDIR")
+    if "GM_REFUSE" in os.environ:
+        name = "GM_REFUSE="+os.environ["GM_REFUSE"]+" "+name
     commands.append(dict(command=name,exit=p.returncode))
     if bool(p.returncode)!=expected_failure:
         print(p.stdout[-3500:],file=sys.stderr)
@@ -48,10 +51,35 @@ def apple():
         cases=re.findall(r"^#\[test\]\nfn (\w+)\(",(rust/file).read_text(),re.M)
         assert cases and all(name in names("metal.log") for name in cases)
         results[f]=len(cases)
+    results["early_return"]=controls()
     return results
+
+def controls():
+    import controls as checks
+    return checks.verify(tree,work,cargo,run)
+
+if "controls" in sys.argv:
+    print(controls())
+    sys.exit()
+
+def wasm():
+    src=work.parent/"cases.lsrk"
+    output=work/"vectors.wasm"
+    expected=len(re.findall(r"^pub fn test_gm_resources_",src.read_text(),re.M))
+    assert expected>0
+    result=run([os.environ["LASER"],"build",src,"--target=wasm32","--release","--lean","-o",output],"vectors-build.log")
+    verified=json.loads(run(["node","resources/oracle/wasm.mjs",output,str(expected)],"vectors-wasm.log"))
+    verified["bytes"]=output.stat().st_size
+    return verified
+
+if "wasm" in sys.argv:
+    print(wasm())
+    sys.exit()
 
 report= json.loads((folder/"evidence.json").read_text())
 report["joined"]=joined(work,run,False)
+report["rung2"]["wasm32"]=wasm()
+assert report["rung2"]["wasm32"]["passed"]==report["rung2"]["passed"]
 if platform.system()=="Darwin":
     report["rung3"]=apple()
     stock=Path(os.environ["TMPDIR"])/"frames.log"
