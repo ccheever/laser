@@ -48,7 +48,7 @@ during this check.
 * Lean approved 3 sites and retained 9 checks.
 * All three arms replayed 526 fixed and seeded vectors and 283 distinct observations. The generated comparison ran 3,000,000 inputs.
 * The check rejected 31 targeted changes and 6 skipped calls.
-* The earlier independent kmutate sweep rejected 40 of 40 changes.
+* The new independent kmutate sweep rejected 40 of 40 changes.
 * File-host passed 1007 tests and SQLite passed 56.
   Together they skipped 124 by default.
 
