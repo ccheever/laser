@@ -251,6 +251,10 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
 mutations.append(('old=next\n\treturn changed', 'old=live\n\treturn changed'))
 mutations.append(('return f.receipt_len','return f.text_len'))
 mutations.extend([
+    ('keep: fault==14', 'keep: false'),
+    ('if row.tag!=6: continue', 'if row.tag==6: continue'),
+    ('let owner=candidate.source','let owner: u64=0'),
+    ('game: expected_game, expected:, delivery:, rows:, bytes:', 'game: expected_game, expected:, delivery: true, rows:, bytes:'),
     ('if request:\n\t\tlet code=gc_maker_check', 'if false:\n\t\tlet code=gc_maker_check'),
     ('if step.stage==1:', 'if step.stage==2:'),
     ('if seeded: cursor=0', 'if seeded: cursor=through'),

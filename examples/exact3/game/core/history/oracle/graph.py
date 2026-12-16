@@ -25,8 +25,18 @@ def check_graph(core, group, work, laser):
     project = runpy.run_path(str(core / 'oracle/shared.py'))['data_module']
     diagnostics.write_text(project(diagnostics, diagnostics.read_text()))
     for script in ('wire_provider.py', 'shape.py', 'save_provider.py', 'mail_provider.py',
-                   'maker_provider.py', 'seal_provider.py', 'loadhook_provider.py'):
+                   'bake_provider.py', 'loadcontent_provider.py', 'maker_provider.py', 'seal_provider.py', 'loadhook_provider.py'):
         subprocess.run([sys.executable, core / 'oracle/base' / script, core], cwd=work, check=True)
+    # Load and Make share the same Work record and resolver. Project
+    # their existing Content definitions once for this combined graph.
+    maker = work / 'maker.lsrk'
+    maker.write_text(maker.read_text().replace('maker_ops.lsrk', 'loadcontent_ops.lsrk'))
+    load = work / 'loadcontent_ops.lsrk'
+    text = load.read_text()
+    for symbol in ('gc_content_gate', 'gc_content_resolve'):
+        text = text.replace('\nfn ' + symbol + '(', '\npub fn ' + symbol + '(')
+    private_symbols = runpy.run_path(str(core / 'oracle/shared.py'))['private_symbols']
+    load.write_text(private_symbols(load, text, re.findall(r'^record (\w+)', text, re.M)))
     # As in the lead's Data projection, keep private helper records
     # local to the generated parser (in particular its GDReader).
     parser = work / 'save_parser.lsrk'

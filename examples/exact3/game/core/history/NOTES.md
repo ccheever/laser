@@ -5,6 +5,17 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
+Simulation — After pause validation K selects the static listing or
+propagates the callback refusal. Rust still produces the original
+Fragment and obtains the game-specific description digest. A custom
+unchecked listing retains its original reader if the K directory
+rejects its layout. The closed load path now uses a single borrowed
+Pending directory and a retained batch for content edits. Source checks
+precede the Blob makers and the installed session owns active and
+pending claims. Arbitrary games still need a shared event batch behind
+the public held_moves Vec and borrowed iterators, concrete non-Blob
+resolvers and install hooks, and typed Bake and About registrations.
+
 Checkpoints — Blob and the queued sealed edit now share immutable
 roots on capture and open. Seen clones on first write. The detached
 fixture uses the shared restore status to preserve unchanged revisions
