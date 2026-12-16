@@ -5,3 +5,5 @@ project.lsrk
 lockfiles.lsrk
 hash.lsrk
 work.lsrk
+tree.lsrk
+cache.lsrk

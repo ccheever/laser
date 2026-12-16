@@ -230,12 +230,14 @@ pub fn lo_inventory_step(action: u32, operation: u32, input: Slice[u8], edit sta
 	if action==0:
 		if state[39]!=0: return 0
 		state[39]=as_u64(operation)
+		if operation==6: return lo_inventory_cache_begin(input:,edit s:state,edit b:bytes)
 		if operation==4 and input.len==8 and input.read_u64_le(0)!=0:
 			state[16]=input.read_u64_le(0)
 			return lo_inventory_lock_drive(edit s:state,edit b:bytes,phase:40)
 		return lo_inventory_finish(edit s:state,code:4,start:0,size:0)
 	if state[39]!=as_u64(operation) or state[0]==0 or action>2: return 0
 	if reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
-	if action==2: return lo_inventory_finish(edit s:state,code:5,start:0,size:0)
 	if state[9]>as_u64(bytes.len) or reply[5]>as_u64(bytes.len)-state[9]: return lo_inventory_finish(edit s:state,code:3,start:0,size:0)
+	if operation==6: return lo_inventory_io(action:,input:,edit s:state,edit b:bytes,r:reply)
+	if action==2: return lo_inventory_finish(edit s:state,code:5,start:0,size:0)
 	return lo_inventory_locks(edit s:state,edit b:bytes,r:reply)

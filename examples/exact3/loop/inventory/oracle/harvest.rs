@@ -118,5 +118,47 @@ fn inventory_vectors() {
     selection.projection_builds(7);
     let sc=selection.counts();
     cases.push(json!(["selection",[sc.closures,sc.dependency_edges,sc.path_checks,sc.steps,sc.cargo_input_probes,sc.projection_builds]]));
+    let work=std::rc::Rc::new(crate::work::Work::default());
+    let root=repo.directory.path();
+    let files=work.listing(root,&tree,None).unwrap();
+    let inputs=crate::tree::inventory_with(root,&tree,None,work).unwrap();
+    for entry in files.split_terminator('\0') {
+        let (_,name)=entry.split_once('\t').unwrap();
+        let item=&inputs[name];
+        cases.push(json!(["entry",entry,name,item.oid(),item.executable,item.link.is_some()]));
+    }
+    let item=&inputs["leaf/src/lib.rs"];
+    crate::tree::prefetch([item,item]).unwrap();
+    let batch=std::process::Command::new("git").current_dir(root).args(["cat-file","blob",item.oid()]).output().unwrap();
+    assert!(batch.status.success());
+    let actual=std::str::from_utf8(item.bytes().unwrap()).unwrap();
+    let raw=format!("{} blob {}\n{}\n",item.oid(),batch.stdout.len(),String::from_utf8(batch.stdout).unwrap());
+    cases.push(json!(["blob",raw,item.oid(),actual]));
+    for listing in ["missing","missing\0","missing\0\n\n\n\n","missing\0\n\n\n\n\n","missing\01 2 3\n4 5 6\n7 8 9\n10\n\n"] {
+        let result=crate::tree::stat_changes(root,listing,Default::default());
+        let status=match result.as_ref().map_err(String::as_str) {
+            Err("invalid index stat entry")=>1,
+            Err("invalid index stat fields")=>2,
+            Ok(dirty) if dirty.contains("missing")=>4,
+            other=>panic!("{other:?}"),
+        };
+        cases.push(json!(["stat",listing,status]));
+    }
+    for text in ["","{","{\n\"pid\":", "{\n\"pid\": 0,\n}", "null", "{\"pid\":5,\"expires\":6}"] {
+        #[derive(serde::Deserialize)]
+        #[allow(dead_code)]
+        struct Holder {pid:u32,expires:u64}
+        let parsed=serde_json::from_slice::<Holder>(text.as_bytes());
+        let (status,line,column,message)=match parsed {
+            Ok(_)=>(0,0,0,String::new()),
+            Err(e)=>(3,e.line(),e.column(),e.to_string()),
+        };
+        let cursor=if line==0 {0} else {text.split_inclusive('\n').take(line-1).map(str::len).sum::<usize>()+column};
+        let holder=repo.directory.path().join("holder.json");
+        std::fs::write(&holder,text).unwrap();
+        let err=crate::read_json::<Holder>(&holder).err();
+        if status==3 {assert!(err.unwrap().contains(&message));}
+        cases.push(json!(["cache",text,status,cursor,message,line,column]));
+    }
     std::fs::write(std::env::var("LO_VECTORS").unwrap(),serde_json::to_string_pretty(&cases).unwrap()).unwrap();
 }

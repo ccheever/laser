@@ -5,18 +5,18 @@
   "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
-  "vectors": 147,
+  "vectors": 168,
   "test": "laser test replay.lsrk --json",
-  "passed_per_arm": 154,
+  "passed_per_arm": 183,
   "native": {
     "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
-    "approved": 1192,
-    "residual": 894
+    "approved": 1232,
+    "residual": 944
   },
   "wasm32": {
     "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
-    "approved": 1192,
-    "residual": 894
+    "approved": 1232,
+    "residual": 944
   },
   "path_comparisons": 1000000,
   "overlay": {
@@ -61,6 +61,258 @@
         "lockfiles_refuse_a_dependency_for_a_different_target",
         "lockfiles_refuse_every_stale_manifest_without_writing_and_allow_unused_packages"
       ]
-    }
-  }
+    },
+    "contract": "inventory_contract",
+    "bypasses": [
+      "lo_inventory_blob",
+      "lo_inventory_capture",
+      "lo_inventory_content",
+      "lo_inventory_digest",
+      "lo_inventory_graph",
+      "lo_inventory_input",
+      "lo_inventory_listing",
+      "lo_inventory_project",
+      "lo_inventory_snapshot",
+      "lo_inventory_stat",
+      "lo_inventory_step",
+      "lo_inventory_store",
+      "lo_inventory_tracked",
+      "lo_inventory_tree_entry",
+      "lo_inventory_under",
+      "lo_inventory_validate"
+    ]
+  },
+  "rung3": {
+    "claimed": false,
+    "reason": "No dependent crate at the reference pin"
+  },
+  "mutations": {
+    "command": "laser test mutants.lsrk --json",
+    "refused": 37,
+    "faults": [
+      [
+        "under",
+        "directory.len==0",
+        "directory.len==1",
+        27
+      ],
+      [
+        "validate",
+        "end-start==2",
+        "end-start==3",
+        5
+      ],
+      [
+        "input",
+        "Cargo.lock",
+        "Cargo.Lock",
+        15
+      ],
+      [
+        "packages",
+        "ev[v+8]!=3",
+        "ev[v+8]!=2",
+        104
+      ],
+      [
+        "packages",
+        "ev[name]!=14 or ev[version]!=14",
+        "ev[name]!=14 and ev[version]!=14",
+        118
+      ],
+      [
+        "packages",
+        "pos>as_u64(keys.len)",
+        "pos>=as_u64(keys.len)",
+        "graph_capacity"
+      ],
+      [
+        "resolve",
+        "if found!=n: return n",
+        "if found==n: return n",
+        87
+      ],
+      [
+        "project",
+        "if seen[i]==0: continue",
+        "if seen[i]!=0: continue",
+        87
+      ],
+      [
+        "project",
+        "rows[rows[j+2]+k]>=n",
+        "false",
+        "bad_edge"
+      ],
+      [
+        "debug",
+        "x==9",
+        "x==8",
+        115
+      ],
+      [
+        "find_lock",
+        "name.len>=10",
+        "name.len>=20",
+        120
+      ],
+      [
+        "lock_drive",
+        "s[35]+=1",
+        "s[35]+=2",
+        121
+      ],
+      [
+        "locks",
+        "s[28]=3",
+        "s[28]=0",
+        "failures"
+      ],
+      [
+        "quote",
+        "x==39",
+        "x==38",
+        "failures"
+      ],
+      [
+        "step",
+        "action==2",
+        "action==3",
+        "cancel"
+      ],
+      [
+        "digest",
+        "pos+8",
+        "pos+9",
+        "short_hash"
+      ],
+      [
+        "frame",
+        "at+8",
+        "at+7",
+        126
+      ],
+      [
+        "implementation",
+        "manifest=false",
+        "manifest=true",
+        "missing_manifest"
+      ],
+      [
+        "path_less",
+        "a[i]==47",
+        "a[i]==46",
+        141
+      ],
+      [
+        "content",
+        "+22>",
+        "+22>=",
+        "missing_manifest"
+      ],
+      [
+        "count",
+        "+%amount",
+        "-%amount",
+        146
+      ],
+      [
+        "listing",
+        "return value",
+        "return 0",
+        145
+      ],
+      [
+        "capture",
+        "slot:3",
+        "slot:4",
+        144
+      ],
+      [
+        "store",
+        "count>=rows.len/2",
+        "count>rows.len/2",
+        "malformed_store"
+      ],
+      [
+        "store",
+        "base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len)",
+        "false",
+        "malformed_store"
+      ],
+      [
+        "listing",
+        "not lo_inventory_fits(span:key,size:data.len) or not lo_inventory_fits(span:value,size:data.len)",
+        "false",
+        "malformed_store"
+      ],
+      [
+        "tree_entry",
+        "b\"blob\"",
+        "b\"glob\"",
+        147
+      ],
+      [
+        "blob",
+        "end+1",
+        "end+2",
+        156
+      ],
+      [
+        "stat",
+        "count==4 or count==5",
+        "true",
+        "stat_guard"
+      ],
+      [
+        "stat",
+        "result.len<2",
+        "false",
+        "stat_guard"
+      ],
+      [
+        "tracked",
+        "==47",
+        "==48",
+        "metadata"
+      ],
+      [
+        "snapshot",
+        "493",
+        "492",
+        "snapshot_actions"
+      ],
+      [
+        "cache",
+        "status==3",
+        "true",
+        "cache_io"
+      ],
+      [
+        "cache",
+        "result.len<6 or status>3",
+        "result.len<6 and status>3",
+        "cache_io"
+      ],
+      [
+        "cache",
+        "src[i]==10",
+        "src[i]==9",
+        164
+      ],
+      [
+        "under",
+        "base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len)",
+        "false",
+        "utf8"
+      ],
+      [
+        "under",
+        "base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len)",
+        "base_validate(path)!=as_u64(path.len) and base_validate(directory)!=as_u64(directory.len)",
+        "utf8"
+      ]
+    ]
+  },
+  "passed": true
 }

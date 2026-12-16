@@ -30,3 +30,30 @@ includes an ignored build.rs and an ordering inversion between a/b
 and a.z. Work owns the tree index, while Rust supplies growable memory
 and calls the process module. The selection helper exercises wrapping
 arithmetic in a serialized loan. It cannot provide concurrent AtomicU64.
+
+## Git and cache boundaries
+
+The Git inventory harness uses the crate's Repo and immutable objects.
+The blob parser preserves the original acceptance of a non-newline
+trailer and extra header tokens. A length outside the batch is refused
+without overflowing. Rust still owns the map, lazy cells, batch process,
+symlink canonicalization and directory walk. The cache projection tests
+use the original serde_json visitor's error text. They check the copied
+message, cursor-based position and distinction from no file. They cannot
+establish an independent schema decoder. A write trace exercises a first
+failure preserved through a second close error and successful rename
+racing cancellation.
+
+## Mutation record
+
+The sampled kmutate runs in oracle/kmutate.tsv are historical discovery
+runs, not reused verification counts. Use kmutate FILE.lsrk --root .
+--run 'bash check.sh fault' with LO_TYPES set to the absolute frozen
+types path for the disposable copy. The first paths run used 40 samples.
+Lock and project used 6 each. Other modules used 8 with LO_FAULT set to
+the module stem. The check replays individual changed functions on the
+path from a specific test to that function in one test program. It
+requires each named mutant to fail and every original test to pass.
+The trailing slash equivalence is in mutation-survivors.tsv. The Unicode
+constant is compared with the pinned Rust generator rather than mutated
+as executable logic.

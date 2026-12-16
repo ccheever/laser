@@ -38,3 +38,26 @@ It supplies base_sha256. Functions for file content use packed byte spans
 and caller-owned scratch. Work listings retain pairs of tree and listing
 spans in one append-only byte loan. A lookup returns the listing span,
 all ones on miss, or all ones minus one on invalid input.
+
+## Holder result
+
+After the process visitor, call lo_inventory_cache with status 0 for
+decoded, 1 for not found, 2 for IO, 3 for corrupt. Pass path, raw source,
+the visitor's message without the recovery suffix, and its byte cursor.
+The six result words are LoSpan(path start, count), LoSpan(message start,
+count), line and column. The spans address the returned text loan.
+Status 4 rejects invalid inputs or capacity. Success and absence clear all
+six words. lo_process_read_holder supplies the error cursor in word 3.
+The process visitor currently formats the recovery suffix itself. It
+needs a call before appending that suffix to use the projection directly.
+
+For operation 6 input starts with two LE u64s (0 read or 1 write,
+path byte count), then path and any serialized payload. Read (3)
+returns raw bytes, with completion error 2 reserved for not found.
+Open (2) creates a temporary beside the final path, returning the slot
+in result. Write (4) means write_all, sync (10) means flush, rename
+(8) consumes the temporary on success, and close (5) consumes and removes
+it otherwise. Echo request sequence, handle and generation. Bytes at
+s[9] hold any failure message. The first failure survives cleanup.
+Word 25 is 1 on missing read, 2 on committed rename. A cancellation
+arriving with a successful rename leaves it committed.

@@ -1,0 +1,93 @@
+file	line	class	was	became	result	seconds	source
+paths.lsrk	6	1	or	and	SURVIVED	3	if base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len): return false
+paths.lsrk	6	1	base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len)	false	SURVIVED	3	if base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len): return false
+paths.lsrk	6	1	!=	==	refused	4	if base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len): return false
+paths.lsrk	6	1	!=	==	refused	3	if base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len): return false
+paths.lsrk	6	1	base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len)	true	refused	0	if base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len): return false
+paths.lsrk	7	1	directory.len==0	false	refused	0	if directory.len==0: return true
+paths.lsrk	7	1	true	false	refused	0	if directory.len==0: return true
+paths.lsrk	7	1	directory.len==0	true	refused	0	if directory.len==0: return true
+paths.lsrk	8	1	not	(removed)	refused	0	if path.len<directory.len or not path.eq_at(0,directory): return false
+paths.lsrk	8	1	path.len<directory.len or not path.eq_at(0,directory)	true	refused	0	if path.len<directory.len or not path.eq_at(0,directory): return false
+paths.lsrk	8	1	false	true	refused	0	if path.len<directory.len or not path.eq_at(0,directory): return false
+paths.lsrk	8	1	<	<=	refused	0	if path.len<directory.len or not path.eq_at(0,directory): return false
+paths.lsrk	9	1	==	!=	refused	3	return path.len==directory.len or path[directory.len]==47
+paths.lsrk	14	1	or	and	refused	3	if path.len==0 or path[0]==47 or base_validate(path)!=as_u64(path.len): return false
+paths.lsrk	14	1	==	!=	refused	3	if path.len==0 or path[0]==47 or base_validate(path)!=as_u64(path.len): return false
+paths.lsrk	14	1	!=	==	refused	0	if path.len==0 or path[0]==47 or base_validate(path)!=as_u64(path.len): return false
+paths.lsrk	14	1	path.len==0 or path[0]==47 or base_validate(path)!=as_u64(path.len)	false	refused	0	if path.len==0 or path[0]==47 or base_validate(path)!=as_u64(path.len): return false
+paths.lsrk	16	1	<	<=	SURVIVED	3	while start<path.len:
+paths.lsrk	18	1	<	<=	refused	3	while end<path.len and path[end]!=47:
+paths.lsrk	18	1	and	or	refused	0	while end<path.len and path[end]!=47:
+paths.lsrk	20	1	==	!=	refused	3	if start==0 and end==1 and path[0]==46: return false
+paths.lsrk	20	1	and	or	refused	3	if start==0 and end==1 and path[0]==46: return false
+paths.lsrk	20	1	false	true	refused	0	if start==0 and end==1 and path[0]==46: return false
+paths.lsrk	20	1	and	or	refused	0	if start==0 and end==1 and path[0]==46: return false
+paths.lsrk	20	1	start==0 and end==1 and path[0]==46	true	refused	0	if start==0 and end==1 and path[0]==46: return false
+paths.lsrk	21	1	end-start==2 and path.eq_at(start,b"..")	true	refused	0	if end-start==2 and path.eq_at(start,b".."): return false
+paths.lsrk	21	1	end-start==2 and path.eq_at(start,b"..")	false	refused	0	if end-start==2 and path.eq_at(start,b".."): return false
+paths.lsrk	21	1	false	true	refused	0	if end-start==2 and path.eq_at(start,b".."): return false
+paths.lsrk	22	1	==	!=	refused	3	if end==path.len: break
+paths.lsrk	22	1	end==path.len	true	refused	4	if end==path.len: break
+paths.lsrk	24	1	true	false	refused	3	return true
+paths.lsrk	29	1	path.len<10 or base_validate(path)!=as_u64(path.len)	true	refused	0	if path.len<10 or base_validate(path)!=as_u64(path.len): return false
+paths.lsrk	29	1	<	<=	refused	0	if path.len<10 or base_validate(path)!=as_u64(path.len): return false
+paths.lsrk	29	1	!=	==	refused	0	if path.len<10 or base_validate(path)!=as_u64(path.len): return false
+paths.lsrk	31	1	and	or	refused	3	if at!=0 and path[at-1]!=47: return false
+paths.lsrk	31	1	at!=0 and path[at-1]!=47	false	refused	3	if at!=0 and path[at-1]!=47: return false
+paths.lsrk	31	1	!=	==	refused	0	if at!=0 and path[at-1]!=47: return false
+paths.lsrk	31	1	false	true	refused	0	if at!=0 and path[at-1]!=47: return false
+paths.lsrk	31	1	at!=0 and path[at-1]!=47	true	refused	0	if at!=0 and path[at-1]!=47: return false
+paths.lsrk	32	1	or	and	refused	3	return path.eq_at(at,b"Cargo.lock") or path.eq_at(at,b"Cargo.toml")
+lock.lsrk	37	1	or	and	SURVIVED	20	if ev[name]!=14 or ev[version]!=14: return -1
+lock.lsrk	38	1	source!=0 and ev[source]!=14	true	refused	25	if source!=0 and ev[source]!=14: return -1
+lock.lsrk	39	1	!=	==	refused	18	if deps!=0 and ev[deps]!=5 and ev[deps]!=6: return -1
+lock.lsrk	48	1	>	>=	SURVIVED	22	if pos>as_u64(keys.len): return -2
+lock.lsrk	82	1	size<0	true	refused	13	if size<0: return -1
+lock.lsrk	92	1	==	!=	refused	22	if deps==0: continue
+project.lsrk	24	1	x==10	false	refused	17	else if x==10: pos=lo_inventory_put(edit dst:,pos:,s:b"\\n")
+project.lsrk	54	1	i-start==as_u32(spans[k]) and names.eq_at(as_u32(spans[k]>>32),key.tail(start).take(i-start))	false	refused	16	if i-start==as_u32(spans[k]) and names.eq_at(as_u32(spans[k]>>32),key.tail(start).take(i-start)): return true
+project.lsrk	54	1	==	!=	refused	20	if i-start==as_u32(spans[k]) and names.eq_at(as_u32(spans[k]>>32),key.tail(start).take(i-start)): return true
+project.lsrk	74	1	rows[rows[j+2]+k]>=n	false	SURVIVED	16	if rows[rows[j+2]+k]>=n: return -1
+project.lsrk	79	1	==	!=	refused	24	if seen[i]==0: continue
+project.lsrk	87	1	seen[i]==0	true	refused	15	if seen[i]==0: continue
+hash.lsrk	7	1	!=	==	refused	5	if base_sha256(s:,edit dst:bin.as_mut_slice())!=32: return 0
+hash.lsrk	20	1	<	<=	refused	0	for i in 0..<8:
+hash.lsrk	30	1	or	and	refused	5	if not lo_inventory_fits(span:p,size:data.len) or pos+8+as_u64(as_u32(p))>as_u64(scratch.len): return 0
+hash.lsrk	39	1	a[i]!=b[i]	false	refused	4	if a[i]!=b[i]:
+hash.lsrk	52	1	false	true	SURVIVED	5	var manifest=false
+hash.lsrk	92	1	>	>=	SURVIVED	4	if as_u64(as_u32(p))+22>as_u64(absent.len): return 0
+hash.lsrk	95	1	!=	==	refused	5	if lo_inventory_hex(s:absent.take(as_u32(end)),edit dst:scratch.tail_mut(as_u32(pos)))!=64: return 0
+hash.lsrk	98	1	!=	==	refused	5	if not lo_inventory_fits(span:fingerprint,size:data.len) or as_u32(fingerprint)!=64: return 0
+work.lsrk	8	1	amount>0xffffffffffffffff-words[slot]	true	refused	3	if amount>0xffffffffffffffff-words[slot]: return false
+work.lsrk	10	1	true	false	refused	3	return true
+work.lsrk	22	1	!=	==	refused	3	if rows.len%2!=0 or base_validate(tree)!=as_u64(tree.len): return 0xfffffffffffffffe
+work.lsrk	26	1	not	(removed)	refused	3	if not lo_inventory_fits(span:key,size:data.len) or not lo_inventory_fits(span:value,size:data.len): return 0xfffffffffffffffe
+work.lsrk	26	1	not lo_inventory_fits(span:key,size:data.len) or not lo_inventory_fits(span:value,size:data.len)	false	SURVIVED	3	if not lo_inventory_fits(span:key,size:data.len) or not lo_inventory_fits(span:value,size:data.len): return 0xfffffffffffffffe
+work.lsrk	38	1	>=	>	SURVIVED	4	if count>=rows.len/2 or as_u64(used)+as_u64(tree.len)+as_u64(listing.len)>as_u64(data.len): return false
+work.lsrk	39	1	base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len)	false	SURVIVED	3	if base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len): return false
+work.lsrk	39	1	!=	==	refused	3	if base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len): return false
+tree.lsrk	25	1	tab==entry.len	false	refused	5	if tab==entry.len: return 1
+tree.lsrk	72	1	n>(0xffffffffffffffff-digit)/10	false	refused	4	if n>(0xffffffffffffffff-digit)/10: return 4
+tree.lsrk	76	1	as_u64(batch.len)-as_u64(end)<=n or as_u64(batch.len)-as_u64(end)-n<2	false	refused	4	if as_u64(batch.len)-as_u64(end)<=n or as_u64(batch.len)-as_u64(end)-n<2: return 5
+tree.lsrk	85	1	result.len<2	false	SURVIVED	5	if result.len<2: return 3
+tree.lsrk	89	1	==	!=	refused	5	if at==s.len: return 1
+tree.lsrk	101	1	false	true	refused	5	var overflow=false
+tree.lsrk	110	1	count==4 or count==5	true	SURVIVED	5	if count==4 or count==5: expected=expected&0xffffffff
+tree.lsrk	115	1	clean and count==10	true	refused	5	if clean and count==10: return 0
+lockfiles.lsrk	15	1	!=	==	refused	4	if code!=0: s[11]=1
+lockfiles.lsrk	44	1	<	<=	SURVIVED	5	while end<stop and b[end]!=0:
+lockfiles.lsrk	44	1	and	or	refused	5	while end<stop and b[end]!=0:
+lockfiles.lsrk	55	1	!=	==	refused	5	return best!=stop
+lockfiles.lsrk	157	1	s[31]!=0	false	SURVIVED	4	if s[31]!=0: size=s[19]-s[31]
+lockfiles.lsrk	180	1	r[2]!=0 or s[6]>as_u64(b.len)	false	SURVIVED	4	if r[2]!=0 or s[6]>as_u64(b.len): return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+lockfiles.lsrk	180	1	r[2]!=0 or s[6]>as_u64(b.len)	true	refused	5	if r[2]!=0 or s[6]>as_u64(b.len): return lo_inventory_finish(edit s:,code:3,start:0,size:0)
+lockfiles.lsrk	238	1	state[39]!=as_u64(operation) or state[0]==0 or action>2	false	SURVIVED	4	if state[39]!=as_u64(operation) or state[0]==0 or action>2: return 0
+cache.lsrk	7	1	result.len<6 or status>3 or cursor>src.len	true	refused	5	if result.len<6 or status>3 or cursor>src.len: return 4
+cache.lsrk	19	1	status==3	false	refused	5	if status==3:
+cache.lsrk	37	1	>	>=	SURVIVED	4	if s[6]>as_u64(b.len): return lo_inventory_request(edit s:,op:1,stage:60,start:0,size:0)
+cache.lsrk	51	1	==	!=	refused	4	if stage==66: return lo_inventory_finish(edit s:,code:s[15],start:s[23],size:s[24])
+cache.lsrk	55	1	==	!=	refused	3	if stage==62 and r[2]==0:
+cache.lsrk	58	1	==	!=	refused	4	if stage==65 and r[2]==0:
+cache.lsrk	72	1	==	!=	refused	4	if stage==60:
+cache.lsrk	73	1	<	<=	SURVIVED	4	if as_u64(b.len)<s[6]: return lo_inventory_finish(edit s:,code:3,start:0,size:0)

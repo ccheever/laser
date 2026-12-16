@@ -47,6 +47,7 @@ fn lo_inventory_replay_locks(list: Slice[u8], count, attempts, failures: u64, re
 	if scenario==4 or scenario==5: return state[15]==1
 	if scenario==6: return state[15]==2
 	if state[11]!=0 or cargo!=attempts or state[34]!=count or state[35]!=cargo or state[33]!=failures: return false
+	if count!=0 and (state[12]==0 or state[10]!=state[12]): return false
 	var row=as_u32(state[9])
 	var n: u64=0
 	while row!=0:
@@ -87,3 +88,24 @@ pub fn test_lo_inventory_failures() -> bool:
 	if not lo_inventory_replay_locks(list:,count:0,attempts:0,failures:0,reps:1,scenario:4,reason:b"",command:,fix:): return false
 	if not lo_inventory_replay_locks(list:,count:0,attempts:0,failures:0,reps:1,scenario:5,reason:b"",command:,fix:): return false
 	return lo_inventory_replay_locks(list:b"\xff",count:0,attempts:0,failures:0,reps:1,scenario:6,reason:b"",command:,fix:)
+
+pub fn test_lo_inventory_growth_error() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,40]=fixed_new()
+	var bytes: FixedArray[u8,128]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	let input=b"\x01\x00\x00\x00\x00\x00\x00\x00"
+	let _=lo_inventory_step(action:0,operation:4,input:,edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice().take_mut(0),reply:r.as_slice())
+	r[0]=1
+	r[4]=1
+	if lo_inventory_step(action:1,operation:3,input:,edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())!=0: return false
+	if state[1]!=1 or state[11]!=3: return false
+	r[2]=1
+	let _=lo_inventory_step(action:1,operation:4,input:,edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())
+	return state[15]==3 and state[13]==1
+
+pub fn test_lo_inventory_final_lock() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,40]=fixed_new()
+	state[18]=10
+	return lo_inventory_find_lock(b:b"Cargo.lock!",edit s:state.as_mut_slice()) and state[21]==10

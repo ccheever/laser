@@ -14,6 +14,8 @@ def select(rows,source):
     else:
         suite=P('oracle/'+('locks' if part=='lockfiles' else part)+'.lsrk').read_text()
     raw=P(part+'.lsrk').read_text()
+    if part in ('cache','lockfiles'):
+        raw=P('lockfiles.lsrk').read_text()+'\n'+P('cache.lsrk').read_text()
     if part in ('lockfiles','hash','work','cache'):
         raw+= '\nfn lo_inventory_put'+P('lock.lsrk').read_text().split('fn lo_inventory_put')[1].split('\nfn ')[0]
     if part=='hash': raw+='\n'+P('project.lsrk').read_text().splitlines()[0]+'\n'

@@ -27,7 +27,7 @@ def overlay(kind):
     shutil.copytree(tree/'loop',dest/'loop',symlinks=True)
     return dest
 
-if mode!='fault':
+if mode not in ('fault','mutate'):
     tree = P(env['RUST_TREE']).resolve()
     import adapter
     if mode=='adapter':
@@ -95,6 +95,27 @@ def tests(rows):
             for j,value in enumerate(args[0]):
                 yield f'\tif not lo_inventory_count(edit words:words.as_mut_slice(),slot:{12+j},amount:{3 if j==0 else j+2},debug:false) or words[{12+j}]!={value}: return false'
             yield '\treturn true'
+        elif kind=='entry':
+            entry,name,oid,exe,link=args
+            yield f'\tlet data={literal(entry)}'
+            yield '\tvar r: FixedArray[u32,5]=fixed_new()'
+            yield '\tif lo_inventory_tree_entry(entry:data,edit result:r.as_mut_slice())!=0: return false'
+            yield f'\tif r[0]!={len(entry.encode())-len(name.encode())-1} or r[2]!={len(oid)} or not data.eq_at(r[1],{literal(oid)}): return false'
+            yield f'\treturn r[3]=={int(exe)} and r[4]=={int(link)}'
+        elif kind=='blob':
+            raw,oid,actual=args
+            yield f'\tlet batch={literal(raw)}'
+            yield '\tvar r: FixedArray[u32,2]=fixed_new()'
+            yield f'\tif lo_inventory_blob(batch:,oid:{literal(oid)},edit result:r.as_mut_slice())!=0: return false'
+            yield f'\treturn r[1]=={len(actual.encode())} and batch.eq_at(r[0],{literal(actual)})'
+        elif kind=='stat':
+            listing,status=args
+            yield '\tvar meta: FixedArray[u64,1]=fixed_new()'
+            yield '\tvar r: FixedArray[u32,2]=fixed_new()'
+            yield f'\treturn lo_inventory_stat(s:{literal(listing)},metadata:meta.as_slice().take(0),edit result:r.as_mut_slice())=={status}'
+        elif kind=='cache':
+            text,status,cursor,msg,line,col=args
+            yield f'\treturn lo_inventory_check_cache(src:{literal(text)},status:{status},cursor:{cursor},message:{literal(msg)},line:{line},col:{col})'
         elif kind=='locks':
             listing,reps,result=args
             yield f'\treturn lo_inventory_replay_locks(list:{literal(listing)},count:{result["locks_found"]},attempts:{result["cargo_checks"]},failures:{len(result["failures"])},reps:{reps},scenario:0,reason:b"",command:b"",fix:b"")'
@@ -107,8 +128,9 @@ def tests(rows):
 rows=json.loads(vectors.read_text())
 stage=work/'library'
 stage.mkdir(exist_ok=True)
+shutil.copy(env.get('LO_TYPES','../types.lsrk'),stage)
 for path in P('vendor/base').rglob('*.lsrk'):
-    if mode!='fault':
+    if mode not in ('fault','mutate'):
         newest=max(P('../../base/snapshot').glob('[0-9]*'))
         assert path.read_bytes()==(newest/path.relative_to('vendor/base')).read_bytes()
         print(path,newest.name)
@@ -120,7 +142,7 @@ imports=re.findall('^from "(?:text|reader).lsrk" import (.*)$',source,re.M)
 source='from "base.lsrk" import '+', '.join(imports)+'\n'+re.sub('^from "(?:text|reader).lsrk" import .*$','',source,flags=re.M)
 source='\n'.join(sorted(source.splitlines(),key=lambda x:not x.startswith('from "')))+'\n'
 (stage/'inventory.lsrk').write_text(source)
-suite=P('oracle/hash.lsrk').read_text()+P('oracle/work.lsrk').read_text()+P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
+suite=P('oracle/cache.lsrk').read_text()+P('oracle/tree.lsrk').read_text()+P('oracle/hash.lsrk').read_text()+P('oracle/work.lsrk').read_text()+P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
 if mode=='fault':
     import fault
     rows,source,custom=fault.select(rows,source)
@@ -131,6 +153,10 @@ def exercise(body,reject=False):
     assert result['entries'][0]['status']=='complete' and len(result['arms'])==3
     assert (result['failed']>0 if reject else result['ok'] and result['passed']>=len(rows))
     return result['passed']
+if mode=="mutate":
+    import mutations
+    print(mutations.check(source,suite,stage,laser,run))
+    sys.exit()
 count=exercise(source)
 if mode=='fault': sys.exit()
 compiler=run([laser,'--version']).strip()
@@ -157,15 +183,17 @@ if mode=='bench':
     print(raw)
     P('oracle/bench.csv').write_text('pair,engine,ns,matches\n'+'\n'.join(raw.splitlines()[1:])+'\n')
     sys.exit()
-if mode=='integrate':
-    report['overlay']=adapter.exercise(run,tree,overlay,work,stage,cargo)
-    P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
-    sys.exit()
-faults=[('directory.len==0','directory.len==1'),('end-start==2','end-start==3'),('Cargo.lock','Cargo.Lock')]
-for old,new in faults:
-    assert old in source
-    exercise(source.replace(old,new,1),True)
-report['refused']=[a for a,b in faults]
+import generated
+report['locks']=generated.compare(run,root,work,stage)
+wasm_count=int(run(['node','oracle/wasm.js',stage/'inventory.wasm',vectors]))
+assert wasm_count==sum(r[0] in ('path','digest','lock') for r in rows)
+report['wasm32'].update(run='node oracle/wasm.js inventory.wasm oracle/vectors.json',vectors=wasm_count)
+run(['rustc','-O','oracle/unicode.rs','-o',stage/'unicode'])
+assert run([stage/'unicode'])==P('hidden.lsrk').read_text()
+report['overlay']=adapter.exercise(run,tree,overlay,work,stage,cargo)
+report['rung3']=dict(claimed=False,reason='No dependent crate at the reference pin')
+import mutations
+report['mutations']=mutations.check(source,suite,stage,laser,run)
 report['passed']=True
-print(report)
+print(count,'tests per arm',report['mutations']['refused'],'refused')
 P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

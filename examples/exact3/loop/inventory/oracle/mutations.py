@@ -1,0 +1,87 @@
+"""One independent fault per test. Only clone the path from the fault to that test."""
+import re
+import json
+
+faults=[
+    ('find_lock','end<stop and','end<=stop and','final_lock'),
+    ('lock_drive','if s[31]!=0: size','if false: size',120),
+    ('locks','r[2]!=0 or s[6]>as_u64(b.len)','false','growth_error'),
+    ('step','state[39]!=as_u64(operation) or state[0]==0 or action>2','false','growth_error'),
+    ('cache_begin','s[6]>as_u64(b.len)','s[6]>=as_u64(b.len)','cache_exact'),
+    ('io','as_u64(b.len)<s[6]','as_u64(b.len)<=s[6]','cache_exact'),
+    ('io','stage==66','stage==65','cache_cleanup'),
+    ('io','r[2]==2','r[2]==3','cache_read'),
+    ('under','directory.len==0','directory.len==1',27),
+    ('validate','end-start==2','end-start==3',5),
+    ('input','Cargo.lock','Cargo.Lock',15),
+    ('packages','ev[v+8]!=3','ev[v+8]!=2',104),
+    ('packages','ev[name]!=14 or ev[version]!=14','ev[name]!=14 and ev[version]!=14',118),
+    ('packages','pos>as_u64(keys.len)','pos>=as_u64(keys.len)','graph_capacity'),
+    ('resolve','if found!=n: return n','if found==n: return n',87),
+    ('project','if seen[i]==0: continue','if seen[i]!=0: continue',87),
+    ('project','rows[rows[j+2]+k]>=n','false','bad_edge'),
+    ('debug','x==9','x==8',115),
+    ('find_lock','name.len>=10','name.len>=20',120),
+    ('lock_drive','s[35]+=1','s[35]+=2',121),
+    ('locks','s[28]=3','s[28]=0','failures'),
+    ('quote','x==39','x==38','failures'),
+    ('step','action==2','action==3','cancel'),
+    ('digest','pos+8','pos+9','short_hash'),
+    ('frame','at+8','at+7',126),
+    ('implementation','manifest=false','manifest=true','missing_manifest'),
+    ('path_less','a[i]==47','a[i]==46',141),
+    ('content','+22>','+22>=','missing_manifest'),
+    ('count','+%amount','-%amount',146),
+    ('listing','return value','return 0',145),
+    ('capture','slot:3','slot:4',144),
+    ('store','count>=rows.len/2','count>rows.len/2','malformed_store'),
+    ('store','base_validate(tree)!=as_u64(tree.len) or base_validate(listing)!=as_u64(listing.len)','false','malformed_store'),
+    ('listing','not lo_inventory_fits(span:key,size:data.len) or not lo_inventory_fits(span:value,size:data.len)','false','malformed_store'),
+    ('tree_entry','b"blob"','b"glob"',147),
+    ('blob','end+1','end+2',156),
+    ('stat','count==4 or count==5','true','stat_guard'),
+    ('stat','result.len<2','false','stat_guard'),
+    ('tracked','==47','==48','metadata'),
+    ('snapshot','493','492','snapshot_actions'),
+    ('cache','status==3','true','cache_io'),
+    ('cache','result.len<6 or status>3','result.len<6 and status>3','cache_io'),
+    ('cache','src[i]==10','src[i]==9',164),
+    ('under','base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len)','false','utf8'),
+    ('under','base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len)','base_validate(path)!=as_u64(path.len) and base_validate(directory)!=as_u64(directory.len)','utf8'),
+]
+
+def program(source,suite):
+    pattern=r'^(?:pub )?fn (\w+)\(.*(?:\n(?:\t.*|//.*|$))*'
+    funcs={m[1]:m[0] for m in re.finditer(pattern,source+'\n'+suite,re.M)}
+    code=[source,suite]
+    expected=set()
+    for i,(entry,old,new,test) in enumerate(faults):
+        name='lo_inventory_'+entry
+        root='test_lo_inventory_'+str(test)
+        assert old in funcs[name],(entry,old)
+        sites={}
+        def clone(key):
+            body=funcs[key]
+            if key==name: body=body.replace(old,new,1)
+            else:
+                for child in set(re.findall(r'\b(lo_inventory_\w+)\(',body))-{key}:
+                    alias=clone(child)
+                    body=body.replace(child+'(',alias+'(')
+                if body==funcs[key]: return key
+            alias=key+'_fault'+str(i)
+            sites[key]=body.replace(key+'(',alias+'(')
+            return alias
+        testname=clone(root)
+        assert testname!=root,(root,name)
+        expected.add(testname)
+        code+=sites.values()
+    return '\n'.join(code)+'\n',expected
+
+def check(source,suite,stage,laser,run):
+    code,expected=program(source,suite)
+    (stage/'mutants.lsrk').write_text(code)
+    result=json.loads(run([laser,'test','mutants.lsrk','--json'],stage,True))
+    assert result['entries'][0]['status']=='complete' and result['entry_errors']==0
+    failed={r['test'] for r in result['failures']}
+    assert expected==failed,(expected-failed,failed-expected)
+    return dict(command='laser test mutants.lsrk --json',refused=len(failed),faults=faults)
