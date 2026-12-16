@@ -73,3 +73,4 @@ feedback/config.lsrk	232	tag!=6	false	The null case is handled separately. base_
 feedback/changed.lsrk	6	<	<=	The extra iteration validates the empty suffix and copies zero bytes. at==s.len breaks before any replacement character or further advance.
 feedback/wire.lsrk	28	and	or	Callers restrict i to the field count. Kinds 0 through 3 returned earlier. This branch sees only kind 4 with i below 4.
 feedback/wire.lsrk	96	i==9	true	Kind 0 has ten fields. Cases 0 through 8 already returned and the field count excludes every index above 9.
+feedback/collector.lsrk	35	<	<=	At the exact end the additional IPv6 iteration sees an empty suffix. It fails the dotted comparison and returns false at at==a before indexing. Reaching eight groups also cannot accept a ninth group.

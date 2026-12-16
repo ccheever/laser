@@ -505,4 +505,20 @@ for(const [n,want] of [[0,1],[1,-1],[4,-1],[5,-1],[8,-1],[9,1]]){
     if(n===9)assert.match(m.subarray(start(4),start(4)+length).toString(),/1\. \[\] \nNotes/)
     calls++
 }
+for(const [s,code] of [[Buffer.from([0xff]),1],['http://[0:0:0:0:0:0:0.0.0.1]',0],['http://[0:0:0:0:0:0.0.0.1]',4]]){
+    assert.equal(k.laser_xcli_endpoint(put(0,s),base),0)
+    assert.equal(m.readUInt32LE(base),code)
+    calls++
+}
+assert.equal(k.laser_xcli_confirm(put(0,[255]),base),0)
+assert.equal(m[base],0)
+assert.equal(k.laser_xcli_http_result(1,put(0,'ok\n200'),view(1,64),view(2,1),base),0)
+assert.equal(m.readBigInt64LE(base),-2n)
+calls+=2
+for(const [i,word] of [[7,'Send this exact3 feedback payload to collector? [y/N] '],[8,'EXACT3_FEEDBACK_ENDPOINT'],[9,'EXACT3_FEEDBACK_TOKEN']]){
+    assert.equal(k.laser_xcli_collector_word(i,view(0,128),base),0)
+    assert.equal(m.readBigInt64LE(base),BigInt(word.length))
+    assert.equal(m.subarray(start(0),start(0)+word.length).toString(),word)
+    calls++
+}
 console.log(calls)

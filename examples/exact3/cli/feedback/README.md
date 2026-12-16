@@ -119,3 +119,14 @@ caller buffers. xcli_confirm decodes an interactive answer.
 xcli_http_result converts a child output buffer into one span and
 a status. A negative three indicates a process error with a trimmed
 message. The child and its I/O are host operations.
+
+## Submission
+
+xcli_submit sequences send and delete. The caller holds three words
+from start through the terminal result. K decides whether to read
+a staged record, build, prompt, stage locally, queue, seal or record.
+A new submission may seal after publication. A cancellation or
+submission of a previous file does not seal the active session.
+xcli_receipt_matches selects the first match for the request and
+every matching ID after reacquiring the lock. Rust still projects
+responses and performs file and process operations.

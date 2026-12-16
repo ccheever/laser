@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 21:02 Pacific
+## December 15, 21:07 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -184,6 +184,12 @@ endpoints. Each backend passed 1,066 cases. Wasm passed 5,018
 calls. Thirteen directed changes failed. Isolated cost regressed.
 All 40 automatic local action mutations now fail after adding an
 empty final receipt field. Live collector operations were excluded.
+
+Send and delete matched Rust in 54 simulated scenarios. The 1,128
+cases passed per backend, 5,088 Wasm calls passed and all 16 new
+directed changes failed. Five new probes left one equivalent
+collector change. Stock passed the prior fix timeout case on
+rerun. The rest of the paired suite is running.
 
 ## File accounting
 

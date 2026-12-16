@@ -391,3 +391,24 @@ change of +83.1% [+60.2%, +313.0%]. Control drift was +4.9%
 [-44.2%, +83.7%]. Peak RSS was 2,949,120, 2,965,504 and 2,965,504
 bytes for Rust, K and control. The isolated path regressed. These
 costs include the Rust allocations at the ABI and exclude processes.
+
+## Send and delete
+
+Each of the 54 deterministic comparisons runs the original Rust
+handler with simulated I/O and the revised handler with the same
+observations. The assertion compares text, findings, result values,
+ordered effects, request bytes and final receipt arrays. Only then
+does the harness save the adapter trace for K replay. Trace replay
+tests the controller contract, not a second independent oracle.
+The calls use only synthetic values and local fixtures. All 1,128
+cases passed per backend, 5,088 Wasm calls passed and all 16 directed
+faults failed. Five of six surviving collector mutations failed with
+additional probes. The last one is equivalent at the loop boundary.
+
+[Submit measurements](oracle/submit-cost.json) repeat five simulated
+outcomes 400 times per process. Tracing internal K commands is
+disabled. Both sides still record the same external observations.
+Medians were 3.723 µs Rust and 4.488 µs K. Across 15 triples the
+paired median was +6.01% [-2.15%, +22.07%]. Control drift was
++6.34% [-12.43%, +23.50%]. Peak RSS was 3,571,712, 3,555,328 and
+3,538,944 bytes for Rust, K and control. Parity is unresolved.
