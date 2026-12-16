@@ -171,7 +171,7 @@ def binding_source():
 '''
     code=re.sub(r'pub fn (cli_\w+)\([^\n]+\n[\s\S]*?LaserError::from_status\(st\)\?;',inject,code)
     assert code.count('FW_SUCCESS_LOG')==code.count('pub fn cli_')
-    return code
+    return code+'\n'+(adapter/'pool.rs').read_text()
 
 def trace():
     log=(work/'adapted-focus.log').read_text()

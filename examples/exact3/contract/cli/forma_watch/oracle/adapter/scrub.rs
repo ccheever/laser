@@ -1,15 +1,6 @@
 use crate::fw;
 
-#[derive(Default)]
-struct Ids(Vec<String>);
-impl Ids {
-    fn id(&mut self, text:&str)->u32 {
-        if let Some(i)=self.0.iter().position(|s|s==text) {return i.try_into().unwrap()}
-        let i=self.0.len();
-        self.0.push(text.into());
-        i.try_into().unwrap()
-    }
-}
+type Ids=fw::WatchPool;
 
 fn stale_files<'a>(snap:&'a Snapshot, seen:&BTreeMap<String,String>)->Vec<&'a String> {
     let mut ids=Ids::default();
@@ -35,5 +26,5 @@ fn touched_names(design:&str, planned:&exact_forma::Planned,
     let mut dst=vec![0;planned.changed.len()+old.len()];
     let n=fw::cli_fw_touched(app,&changed,&old,&new,a,b,slots,&mut dst).unwrap();
     if n== -4 {return (vec![],true)}
-    (dst[..usize::try_from(n).unwrap()].iter().map(|&id|ids.0[id as usize].clone()).collect(),false)
+    (dst[..usize::try_from(n).unwrap()].iter().map(|&id|ids.text(id).to_owned()).collect(),false)
 }
