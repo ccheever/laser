@@ -103,24 +103,29 @@ def build():
     roots=['cl_put','CL_NONE','cl_theme_packages_band','cl_theme_packages_merge','cl_theme_packages_references','cl_merge_refusals']
     roots+=['cl_cli_plan_begin','cl_cli_build_begin','cl_cli_build_reply','cl_checked_open','cl_checked_finish','cl_cli_plan_finish','cl_cli_result_find','ct_checked_create','ct_checked_seal']
     roots+=['cl_bind_push','cl_bind_begin','cl_bind_read']
-    parts=[group/p for p in (group/'sources.txt').read_text().splitlines()]
+    parts=[group/p for p in (here/'baseline.txt').read_text().splitlines()]
     source=import_records(prefix(roots)+'\n'+'\n'.join(map(joined,parts)))
     (work/'entry.lsrk').write_text(source)
     return source
 
-if sys.argv[1:] in (['fast'],['sweep']):
-    from sweep import sweep
+if len(sys.argv)==3 and sys.argv[1] in ('focused','sweep'):
+    from owned import check
+    print(check(work,tree,laser,run,initial,sys.argv[2],sys.argv[1]))
+    require_unchanged(initial,'entry leaf')
+    sys.exit(0)
+if sys.argv[1:]==['fast']:
     source=build()
     tests=replay((here/'vectors.tsv').read_text())+'\n'+(here/'private.lsrk').read_text()
     suite(source+'\n'+tests)
-    if sys.argv[1:]==['sweep']: sweep(work,source,tests,initial,True)
     sys.exit(0)
 if sys.argv[1:]==['constants-fast']:
     from constants import library, replay
     print(replay(work,laser,run,library(work)))
     sys.exit(0)
 if sys.argv[1:] not in ([],['bench'],['constants']):
-    sys.exit('usage: ./check.sh [fast|sweep|bench|constants|constants-fast]')
+    sys.exit('usage: ./check.sh [fast|focused FILE|sweep FILE|bench|constants|constants-fast]')
+from baseline import snapshot,recorded
+base=snapshot()
 compiler=run(laser,'--version').strip()
 assert 'git='+initial['pins']['laser'] in compiler
 rust=run('rustc','--version',cwd=tree).strip()
@@ -191,17 +196,22 @@ shutil.copytree(tree,work/'reference',symlinks=True,ignore=shutil.ignore_pattern
 reference=harvest(work,work/'reference',run,'stock')
 assert (work/'stock.tsv').read_bytes()==(here/'fixtures.tsv').read_bytes(), 'fixture drift'
 print('Rust harvest',reference,flush=True)
+from owned import check,specs
+assert (group/'sources.txt').read_text().splitlines()==(here/'baseline.txt').read_text().splitlines()+[k+'.lsrk' for k in specs]
+owned={k:check(work,tree,laser,run,initial,k,'full') for k in specs}
+from children import generate
+owned['child']=generate(work,tree,run,1_000_000)
+print(owned['child'],flush=True)
 sys.path.insert(0,str(here/'adapter'))
 from run import integrate
 integration=integrate(work,tree,run,laser)
 comparison=harvest(work,work/'rust',run,'adapted')
 assert comparison==reference and (work/'adapted.tsv').read_bytes()==(work/'stock.tsv').read_bytes()
 integration['fixtures']=comparison
-from sweep import sweep
 from verify_sweep import verify
-campaign=verify(sweep(work,source,tests,initial,False))
+campaign=verify(recorded(source,tests,initial))
 require_unchanged(initial,'entry')
-ev=dict(**initial,host=platform.platform(),compiler=compiler,rust=rust,
+ev=dict(**initial,owned=owned,base=base,host=platform.platform(),compiler=compiler,rust=rust,
         source_sha256=hashlib.sha256(source.encode()).hexdigest(),
         rung1=dict(approved=approved,residual=total-approved),
         rung2=dict(tests=count,wasm=count,vectors=len(raw.splitlines()),refused=len(faults),kmutate=campaign),rung3=integration,

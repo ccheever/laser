@@ -24,8 +24,9 @@ def integrate(work,tree,run,laser):
         code=(work/p/(name+'.rs')).read_text()
         exports=re.findall(r'^pub fn (cl_\w+)\(',code,re.M)
         ffi+='mod '+name+' {\n'+code+'}\npub use '+name+'::{'+','.join(exports)+'};\n'
+    for name in ["memo"]:
+        ffi+="pub mod "+name+" {\n"+(work/(name+"_abi")/(name+".rs")).read_text()+"}\n"+(here/(name+"_ffi.rs")).read_text()
     # Record real calls separately per process.
-    ffi=re.sub(r'    let st = unsafe \{ laser_(cl_\w+)\(',r'    crate::trace("\1");\n\g<0>',ffi)
     ffi=instrument(ffi,keys)
     ffi+='''
 fn trace(key: &str) {
@@ -38,7 +39,7 @@ fn trace(key: &str) {
 '''
     (work/'ffi.rs').write_text(ffi)
     subprocess.run(['rustc','--edition=2024','--crate-name','cl_ffi','--crate-type=rlib','ffi.rs',
-                    '-O','-L',work,'-l','static=entry','-l','static=fold','-o','libcl_ffi.rlib'],cwd=work,check=True)
+                    '-O','-L',work,'-l','static=entry','-l','static=fold','-l','static=memo','-o','libcl_ffi.rlib'],cwd=work,check=True)
     # Only the disposable contract-lower build sees the generated ABI.
     wrapper=work/'entry_rustc'
     wrapper.write_text('''#!/usr/bin/env python3

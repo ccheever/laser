@@ -28,8 +28,9 @@ def capture(work,tree,laser,run,driver,source):
         if actual != expected {''')
     (work/'constant_compatibility.rs').write_text(test)
     adapter=lower/'styles/oracle/adapter'
+    import growth
     def project(name):
-        return re.sub(r'crate::tags::record\("[a-z_]+"\);','',(adapter/name).read_text())
+        return growth.project((adapter/name).read_text())
     (work/'lower_fold_graph.rs').write_text(project('fold_graph.rs'))
     body=project('fold.rs').split('pub(crate) fn constant_template')[0]
     body=body.replace('#[cfg(test)]\nuse exact_plan::strings::MAX_STRING;', 'enum Limit { Visits, Depth, Bytes }')

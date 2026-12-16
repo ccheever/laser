@@ -4,3 +4,4 @@ packages.lsrk
 refusals.lsrk
 entry.lsrk
 elements.lsrk
+memo.lsrk

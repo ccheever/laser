@@ -1,6 +1,11 @@
 #[cfg(test)]
 #[test]
 fn entry_adapter_probes() {
+    let mut m=entry_memo::Memo::default();
+    assert_eq!(m.read(1,"-0"),(3,1<<63));
+    m.put(0,"-0",u64::MAX);
+    assert_eq!(m.read(0,"-0"),(1,u64::MAX));
+    assert_eq!(m.ty("-0"),None);
     assert_eq!(package_line(268435457),Some((0,1)));
     assert!(ComponentTier::Frames.compiles_defs());
     assert!(ComponentTier::Frames.compiles_frames());

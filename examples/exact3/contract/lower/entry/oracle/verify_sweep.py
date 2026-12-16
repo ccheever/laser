@@ -2,9 +2,9 @@ import csv
 from pathlib import Path
 from collections import Counter
 
-def verify(data):
+def verify(data,files=None,command=None):
     group=Path(__file__).parent.parent
-    files=(group/'sources.txt').read_text().splitlines()
+    files=files or (group/'oracle/baseline.txt').read_text().splitlines()
     assert set(files)==set(data['results'])
     survivors=[]
     totals={}
@@ -18,6 +18,6 @@ def verify(data):
             if r['result']=='SURVIVED':
                 survivors.append((file,r['line'],r['was'],r['became']))
     with (group/'mutation-survivors.tsv').open() as f:
-        allowed=[(r['file'],r['line'],r['was'],r['became']) for r in csv.DictReader(f,delimiter='\t') if r['reason'].strip()]
+        allowed=[(r['file'],r['line'],r['was'],r['became']) for r in csv.DictReader(f,delimiter='\t') if r['reason'].strip() and r['file'] in files]
     assert sorted(allowed)==sorted(survivors),survivors
-    return dict(sha256=data['sha256'],results=totals,command='kmutate FILE --root . --max 40 --jobs 2 --run "python3 -B mutant.py"')
+    return dict(sha256=data['sha256'],results=totals,command=command or 'kmutate FILE --root . --max 40 --jobs 2 --run "python3 -B mutant.py"')

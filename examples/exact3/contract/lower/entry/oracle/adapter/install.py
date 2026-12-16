@@ -27,8 +27,7 @@ def install(root):
     text=replace(text,'fn finish_lower_result(','/// The output of compiling','fn pack('+pack+(here/'entry.rs').read_text())
     entry.write_text(policy(text))
     styles=lower/'styles/oracle/adapter'
-    def project(s):
-        return re.sub(r'crate::tags::record\("[a-z_]+"\);','',s)
+    from growth import project
     (root/'lower_fold_graph.rs').write_text(project((styles/'fold_graph.rs').read_text()))
     # Keep every other keyframe operation unchanged, including private
     # budget injection and its tests. Replace only the constant body.
@@ -45,6 +44,7 @@ def install(root):
         let below=next as u8;
 ''')
     lib.write_text(text.replace('parent_tag == Some("dl") && tables::is_div(step.tag)','next & 256 != 0'))
+    maps(root)
     return sorted(set(re.findall(r'cl_ffi::(cl_\w+)\(', '\n'.join(f.read_text() for f in root.glob('*.rs')))))
 
 def policy(text):
@@ -69,3 +69,28 @@ def policy(text):
     b=b.replace('if needs_chrome {','if repeat & 4 != 0 {')
     b=b.replace('if needs_a11y {','if repeat & 8 != 0 {')
     return a+'    let fallback_ex;'+b
+
+def maps(root):
+    (root/'entry_memo.rs').write_text((here/'memo.rs').read_text())
+    for name in ['lib','asserts','tagged_enums']:
+        p=root/(name+'.rs')
+        s=p.read_text()
+        if name=='lib':
+            s=s.replace('    pub ty_ids: BTreeMap<String, TypesId>,\n','')
+            s=s.replace("fixed: BTreeMap<(bool, &'static str), Code>,","memo: crate::entry_memo::Memo,")
+            s=replace(s,'    fn fixed(', '    pub(crate) fn expr_code(', (here/'fixed.rs').read_text())
+            s+='\nmod entry_memo;\n'
+        s=s.replace('        ty_ids: BTreeMap::new(),\n','').replace('fixed: BTreeMap::new(),','memo: Default::default(),')
+        s=re.sub(r'\.ty_ids.get\(name\) \{(\s+)return Ok\(\*id\)',r'.memo.ty(name) {\1return Ok(id)',s)
+        s=re.sub(r'\.ty_ids.insert\(name\.(clone|to_owned)\(\), id\)', '.memo.remember_type(name, id)',s)
+        assert 'ty_ids' not in s and 'self.fixed.get' not in s
+        p.write_text(s)
+    for name in ['lib','asserts','static_data']:
+        p=root/(name+'.rs')
+        s=p.read_text()
+        s=s.replace('static_data_derives: BTreeMap<String, exact_plan::DerivesId>', 'static_data_derives: crate::entry_memo::Memo')
+        s=s.replace('canvas_targets: std::collections::BTreeSet<String>', 'canvas_targets: crate::entry_memo::Memo')
+        s=s.replace('static_data_derives: BTreeMap::new()', 'static_data_derives: Default::default()')
+        s=s.replace('Some(&id) = self.static_data_derives.get(name)', 'Some(id) = self.static_data_derives.derive(name)')
+        s=s.replace('self.static_data_derives.insert(name.to_owned(), id)', 'self.static_data_derives.put(2, name, id.0 as u64)')
+        p.write_text(s)
