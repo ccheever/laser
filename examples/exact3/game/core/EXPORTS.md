@@ -1586,3 +1586,37 @@ gc_scope_retained calculates the native Rust directory and list
 charge. Pass the native Option<Scope>, RowKey and Dependency sizes.
 The result excludes the separate global. Inspect arena lengths
 separately for the K storage still in use, including free slots.
+
+## Authoring description builder
+
+Import shared/describe.lsrk and the describe_ops sibling produced
+by oracle/base/describe_provider.py. The new GcBuildDescription
+carries six committed counts and two state flags
+beside Content's header. Keep the existing GcDescription handles
+on the registered schema.
+
+Provide private list, column, tool, node, member and asset word
+banks of width 2, 6, 3, 9, 6 and 7 respectively. Names are a
+table of text spans. Use count in the high 32 bits and offset
+in the low 32 bits for ranges in bytes, name slots or members.
+The caller owns immutable UTF-8 bytes and raw default bytes for
+the lifetime of this build. Use all ones in u64 for an absent
+column node or unbounded string or sequence.
+
+Start gc_build_description with tick rate and chance id. Emit
+children before parents with gc_build_intern. Pass each member
+through gc_build_member before giving its range to the parent
+node. Node tags follow the eight Rust variants in order. Item is
+the leaf code or child, size the bound or array length, and
+hint numbers use IEEE bits. Reserve a candidate node slot, one
+end offset per prior node and scratch for the canonical nodes.
+Retry u32::MAX after correcting an invalid reference or growing
+the loans. Reuse an existing index on an equal node.
+
+Use gc_build_list and gc_build_column in registry order. Append
+tools with gc_build_tool, including the expanded look keys from
+gc_listing_export. Append assets with gc_build_declare every time
+the game's finalizer adds a declaration. Export with gc_build_export
+after validation. Zero means no export. Keep the scratch and
+destination separate. A positive length seals all six banks and
+includes the final eight bytes of digest.

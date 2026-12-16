@@ -3952,3 +3952,16 @@ ownership. The native retained byte comparison uses 96, 32 and
 24 bytes for a Scope slot, RowKey and Dep. The backing list
 allocations and reverse reader bank still belong to the caller.
 Measure the reverse bank through final release separately.
+
+## Description and asset declarations
+
+### Content, Saves and History
+
+Use GcBuildDescription and gc_build_intern from shared/describe.lsrk
+for authoring.rs, save/adopt.rs and sim/types.rs. The description
+uses Content's existing bank widths. Keep old and candidate banks
+apart during adoption. Export preserves field names, raw defaults, units and hint strings. Use gc_build_declare in the registered
+game finalizer for each asset in order, then gc_build_export for
+the complete description. A game still supplies its concrete
+Shape and About bindings and command extent validation. See
+EXPORTS.md for lifetimes and retry.

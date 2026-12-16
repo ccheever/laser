@@ -3753,3 +3753,22 @@ per target. The last sweep rejected 38 of 40 faults. The two
 remaining mutations assign an integer to its current value. The
 earlier runs led to controls for failed page reservations, absent
 siblings, inconsistent page lists and occupied repack targets.
+
+## Authoring node equality and export
+
+The private node interning method runs unchanged on actual public
+Rust Description values. Two equal record declarations return one
+node. Hint bounds of opposite signed zero also share an index.
+Two NaNs yield distinct nodes. The comparison covers all eight
+variants, every tool role and column sort, raw default bytes,
+units, an unbounded string, a maximum sequence bound, facts with
+non-ASCII text and two separate declare calls. The K builder
+uses Content's original node comparator and encoder. Scratch
+can be reused between intern calls. The fixture compares indices,
+intermediate digests and each of the 1,075 final bytes.
+
+The first test driver failed Lean cutpoint checking. Moving
+the interning and copy loops to helpers certified both builds.
+Three K tests and 1,095 observations matched on native and Wasm,
+with 322 of 496 sites approved on each. All 40 faults were refused
+after adding exact size, short bank and record form checks.

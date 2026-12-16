@@ -76,7 +76,7 @@ paged::typed block bindings	storage	game/core/src/paged.rs,game/core/src/paged_i
 paged_index::Node<K> tickets	map	game/core/src/paged.rs,game/core/src/paged_index.rs	1033	published
 paged_index::Ord comparisons	callback	game/core/src/paged.rs,game/core/src/paged_index.rs	1033	published
 present::ScopeTable	storage	game/core/src/present/scopes.rs,game/core/src/tests/present_table.rs,game/core/src/tests/scope_turns.rs	1015	published
-authoring::Description / Node / Asset	object	game/core/src/authoring.rs,game/core/src/save/adopt.rs,game/core/src/sim/types.rs	980	open
+authoring::Description / Node / Asset	object	game/core/src/authoring.rs,game/core/src/save/adopt.rs,game/core/src/sim/types.rs	980	published
 save::segmented section cursor	storage	game/core/src/save.rs	957	open
 present::Dep lower bound	map	game/core/src/present/driver.rs,game/core/src/present/scopes.rs,game/core/src/present/targets.rs	938	open
 present::Scopes segmented capture	storage	game/core/src/present/driver.rs,game/core/src/present/scopes.rs,game/core/src/sim/presentation.rs	877	open

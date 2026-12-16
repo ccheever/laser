@@ -207,6 +207,10 @@ def shared_checks():
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
     assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('describe', 3, 'words', 1095, 'describe observations')
+    assert digest(g/'oracle/base/describe-input.txt') == digest('describe-input.txt')
+    from describe_provider import source as describe_source
+    assert Path('shared/describe_ops.lsrk').read_text() == describe_source(g)
     verify_trace('scopetable', 4, 'words', 549, 'scopetable observations')
     assert digest(g/'oracle/base/scopetable-input.txt') == digest('scopetable-input.txt')
     verify_trace('ordkeys', 2, 'words', 715, 'ordkeys observations')

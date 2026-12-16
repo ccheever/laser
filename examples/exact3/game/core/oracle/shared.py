@@ -78,6 +78,8 @@ def internal(path):
                 assert (directory.parent/"pages/blocks.lsrk").is_file()
             elif dependency == "tickets_ops.lsrk":
                 assert (directory.parent/"pages/keycells.lsrk").is_file()
+            elif dependency == "describe_ops.lsrk":
+                assert (directory.parent/"content/authoring.lsrk").is_file()
             elif dependency == 'seal_hash.lsrk':
                 assert (directory.parent/'content/content.lsrk').is_file()
             elif dependency == 'load_routes.lsrk':
@@ -150,6 +152,7 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
     if not content:
         excluded.add('seal.lsrk')
         excluded.add("maker.lsrk")
+        excluded.add("describe.lsrk")
         excluded.add("listing.lsrk")
         excluded.add("bake.lsrk")
     if not loadhooks:
