@@ -23,12 +23,14 @@ builds leave `libcombined.a`, `combined.wasm` and `build.json` there.
 This mode runs no tests and requires no Rust tree or Rust build.
 
 Run `./check.sh shared` for direct sibling imports, the frozen records,
-the joined native and Wasm builds and the joined Wasm callback probe.
+the joined native and Wasm builds, a native client for the dataset
+parsers and the joined Wasm callback probe.
 This mode does not run the Rust suites. `./check.sh adapter` adds them.
 
 The shared check compares the [mutation inputs](oracle/mutation-inputs.tsv)
 for param_folded, file_tokens, element_attrs, pool, param_visit,
-collection_args, element_scope, host_rows, origin_job, dataset_writer and hints against the current
+collection_args, element_scope, host_rows, origin_job, dataset_writer,
+hints, scale_batch, frame_names and timing_sites against the current
 compiler pin, binaries, staged K dependencies, tests and guard drivers.
 A change identifies the affected input before the test run. Keep the
 original seed results for unchanged modules. When changing a module

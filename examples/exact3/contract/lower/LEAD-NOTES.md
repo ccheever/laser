@@ -2643,3 +2643,18 @@ case publishes inner sites first. See EXPORTS.md for staging.
 This uses a checked syntax lease. The caller still supplies the
 per-parent lists and publishes the selected syntax replacements.
 The motion payload is separate from the CLI link kinds.
+
+## Vocabulary motion provider at 31a620780c
+
+### vocabulary and graphics
+
+The parent now includes vocabulary/oracle/motion.py's selection after
+the main production inputs. It compares definitions with the existing
+graphics dependencies. The range-returning svg_trim and the standalone
+num_utf8 retain private names in this selection. Use motion_dsl_capacity,
+cl_dataset_gesture, cl_dataset_shadow and cl_dataset_transition from
+the combined ABI. The native integration probe uses the pinned
+dataset gesture cases and the group's transition and shadow cases.
+The shared shadow reader still needs the individual color answers.
+The standalone vocabulary adapter and generated constants stay in
+the group's own harness.

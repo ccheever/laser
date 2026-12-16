@@ -13,9 +13,15 @@ Counts use the group ledgers and overlap across requests.
 | `Theme role or color conversion` | exact-kernel-style | Enter a scoped theme, resolve a color or role and return its admitted value and first diagnostic. | `theme.rs` (1227), `theme/bind.rs` (459), `theme/scan.rs` (1303) | 2,989 |
 | `Route guard root resources` | contract-syntax | Expose cs_guard_root_resources on the original guard condition and file. Return the referenced names for one interned predicate, preserving the file generation. | `routes.rs` (1327) | 1327 |
 | `CollectionPlan` | exact-plan | Check the ordinary, paged or account declaration and return the first refusal or encoded table after the account callback. | `origin.rs` (781) | 781 |
-| `Style property and motion parser` | exact-motion | Parse a requested animation, transition or timing value and return its property IDs and diagnostic position. | `dataset.rs` (761) | 761 |
 
 ## What is already available
+
+The vocabulary group uses the motion and paint providers for
+transition properties, gestures and shadow parsing. Graphics uses
+the animation and keyframe parser. The joined driver shares the
+common definitions, qualifies the two differing private helpers
+and exports the dataset calls. Color acceptance still requires the
+actual color and profile context.
 
 The [Plan builder](../../plan/EXPORTS.md) now publishes assembly,
 code interning, string and type reservations, binding ranges and
