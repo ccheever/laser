@@ -59,3 +59,32 @@ former cutoff, offset and count overflow, the final growth step and an
 actual two-word refusal followed by success with a fresh loan. These
 are scaled storage tests and arithmetic checks. The run did not
 allocate a multi-gigabyte document.
+
+## Wider mutation sample
+
+All 14 implementation files share the changed corpus. At seed 41,
+`kmutate --fast` sampled 40 changes in each file except root.lsrk,
+which had nine possible changes. The raw [sweep](oracle/sweep.json)
+has 529 samples. Of the 442 initial nonzero results, two were caused
+by the replay time limit. I excluded those two from the 440 initial
+refusals and reproduced them with finite tests.
+
+| Result | Samples |
+| --- | ---: |
+| Initial check refused the edit within the time limit | 440 |
+| Additional focused test refused a survivor | 77 |
+| Additional finite test refused a slow edit | 2 |
+| Equivalent under the checked document contract | 10 |
+
+The [focused results](oracle/retests.tsv) name each changed site,
+its test and the outcome at every matching token on that line.
+The [equivalences](mutation-survivors.tsv) include the ten sampled
+changes and the separate zero-column sentinel control. All 15
+additional K tests run on the original code in all three modes.
+The normal check verifies the recorded sweep and focused results
+against hashes of the joined inputs before reusing them. It also
+regenerates and compares the committed Rust answers.
+
+The [coverage ledger](coverage.csv) retains three complete rows at
+rung 3. No other group or review rung is claimed. Integration still
+uses the group's local K implementation of the inline route pass.

@@ -84,9 +84,11 @@ in a single module. The native and Wasm graph builds use the lead's
 module join order.
 
 The 14 production K files total 1,693 lines. The separate adapter
-directory contains 339 lines including its test and installer. The
-remaining oracle programs and check.sh total 2,006 lines, excluding
-data and reports. The scratch adapter module expands to 1,112 lines
+directory contains 455 lines including the probe and controls. The
+remaining oracle programs and check.sh total 2,781 lines, including 436 in
+oracle/guards and excluding
+data and reports. The scratch adapter module
+expands to 1,155 lines
 including schema-derived codecs and shared wire support. These figures
 exclude compiler-generated bindings. Only the three Rust source rows
 are counted as coverage.

@@ -238,3 +238,49 @@ archive's complete regular-file inventory and SHA-256 digests agreed
 before and after running the checks. The host was Linux x86-64.
 The scripts use portable Bash syntax and Cargo artifact paths.
 The macOS arm64 path has not been executed in this lane.
+
+## Independent audit follow-up
+
+The independent review reproduced the original results and showed
+that the old bypass test accepted the stock Rust normalization body.
+A skipped call changed results, but stock Rust agreed with all the
+expected answers. The revised check varies the linked K answer and
+observes it through the public entry. Both stock Rust and an overlay
+that calls K and discards its result fail the new assertion.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) gives the cases and checks.
+
+The eighteen added files vary span line and column independently,
+including the repeated empty-section case. The generator also varies
+those fields. The old generator missed both changes. The new one
+exposes both in its first 64 trees. The public differential still
+projects private occurrence IDs away. The allocation boundary is
+tested using arithmetic and a short workspace, without a document
+requiring billions of words.
+
+The mutation driver now gives kmutate a fast native comparison first.
+It uses the first 200 inputs and every changed answer. Survivors
+run the complete corpus. The check binds these results to the compiler
+pin, K sources, scripts, vectors and generated loans. The raw sample
+does not distinguish build errors from comparison failures. A refusal
+count therefore does not imply that every faulty program compiled.
+Focused retests require compilation and check each matching token if
+the report omitted its column. They keep separate outcomes for a
+false predicate and a K trap. Their keys hash the complete mutated
+translation unit, test, runner and compiler pin.
+
+Two loop changes exceeded the replay subprocess deadline. The first
+kept walking a poisoned generation. A two-element source with a
+40-word scratch loan makes the second work-item allocation fail
+while one item remains. The other edit continued after an invalid
+with-style property. A later sibling was appended to a rejected
+view. The finite witnesses in progress.lsrk and progress_view.lsrk
+failed on the respective changes. No timeout counts as a successful
+test or as a mutation refusal.
+
+The focused assertions cover work-object bounds and identity, short
+emission buffers, page bindings, terminal metadata, routes and chrome,
+the vocabulary walk, inheritance and style reachability, floating
+point comparison, fragment copy semantics and list lowering. Some
+check internal allocation and sharing invariants that ordinary
+answer comparisons cannot observe. A future storage redesign should
+review those assertions together with the affected K helpers.
