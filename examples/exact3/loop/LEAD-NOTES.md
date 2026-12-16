@@ -262,6 +262,28 @@ Two original scheduler tests exercise hourly.rs without reaching admission.
 Please expose the worker_count failure and the absent browser_limit
 record default for rerunning the lead overlay once the dispatch group lands.
 
+### Seam: processor query (published)
+
+`hourly::worker_settings` is published as shared/hourly_workers.lsrk
+(contract in EXPORTS.md). It covers the three `setting` reads, their
+refusal messages, `worker_count` and the order of the closures. Import
+`from "hourly_workers.lsrk" import lo_workers`. In hourly.rs:
+
+| Rust | K |
+|---|---|
+| `worker_settings()` | read the three variables (`std::env::var`) into slots 0 to 2; call `lo_workers`; on 1, call `available_parallelism()` into slot 3 and call again; on 0 return `(counts[0], counts[1])`; on `TOP\|n` return `message[..n]` as the `Err` |
+| `setting(name, default)` for these names | slots 0 to 2: `NotPresent` is kind 0, `Ok(value)` is kind 1, `NotUnicode` is kind 2 with `e.to_string()` |
+| `worker_count(Err(e))` | slot 3 kind 2 with `e.to_string()` |
+
+K asks for the processor count at most once and reuses it for both
+counts. The Rust may query twice when no variable is set; both queries
+read the same host value. schedule_tests.rs
+`missing_processor_queries_are_refused` calls
+`worker_count(Err(..))` directly. Once this group routes worker_count
+through slot 3, add a bypass that answers a fixed count: that test must
+fail under it (R9/R10). The lead's scheduler rows then need only the
+old browser record for full-file replay.
+
 ## Units
 
 The lead owns this group. See units/README.md for the nine queries,

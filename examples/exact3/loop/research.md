@@ -894,3 +894,41 @@ the exact change. The committed evidence.json is still the passing
 The first attempt at 06:49 failed the stock hourly case on disk: the
 root volume had fallen to 9.4 GiB. The fixtures moved to the shared
 volume (BLOCKERS.md).
+
+### Worker settings (the processor query seam)
+
+The processor query seam (SEAMS.tsv: schedule_tests.rs, 453 lines,
+waits on dispatch's hourly.rs) is published as shared/hourly_workers.lsrk.
+It covers `deadlines::setting` for EXACT_HOURLY_WORKERS,
+EXACT_HOURLY_TEST_THREADS and RUST_TEST_THREADS, `hourly::worker_count`
+and the order in which the Rust closures run. The host reads each
+variable. K answers, asks for the processor count only when every
+variable before it is absent, or writes the refusal text.
+
+[observed] The Rust parse is `usize::from_str`: an optional `+`, ASCII
+digits only, overflow refused. The variable must be above 0. A refusal
+of EXACT_HOURLY_WORKERS comes before anything about threads. A failed
+processor query matters only when no variable before it is set. K reads
+the count once; the Rust may read it twice.
+
+Three K tests pass in native-o3, native-asan-ubsan and the Pilot. The
+wasm32 replay (shared/oracle/workers.js) matched a model of the Rust on
+41,899 calls in dev and in release (20,000 rounds). These included
+1,255 refused inputs, 1,899 calls a precondition stopped with no edit,
+1,715 asks for the processor count, 10,642 refusal texts, 1,812 short
+message loans left untouched and 4,576 answers.
+
+The sweep followed the fleet rule: `kmutate --fast 'bash shared/check.sh
+quick workers'` (the dev wasm32 replay alone, about 1 s), the whole
+`fault` run only for faults the fast stage accepts, 40 faults and two
+jobs. It seeded 40 of 255 possible faults, and the fast stage refused
+all 40 in 11 s; none survived. A fault reproduced by hand (`d>5` to
+`d>6` in the overflow test) fails the self-test. The ledger's stamp
+(shared/oracle/hourly_workers-kmutate.json) holds the compiler identity
+and the hashes of the module, its tests, its replay and types.lsrk.
+The shared check verifies the stamp instead of rerunning the sweep. The
+earlier five sweeps predate the rule and have no stamp.
+
+No row is freed yet. The test that waits on this seam is one of eight
+in schedule_tests.rs, and dispatch must route worker_count through it
+(LEAD-NOTES, Dispatch).

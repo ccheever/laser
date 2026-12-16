@@ -29,6 +29,7 @@
       },
       "sweep": {
         "command": "cd .. && kmutate shared/unit_catalog.lsrk --root . --max 500 --jobs 2 --timeout 120 --run 'bash shared/check.sh fault catalog'",
+        "stamp": null,
         "seeded": 500,
         "refused": 494,
         "explained": 5,
@@ -71,6 +72,7 @@
       },
       "sweep": {
         "command": "cd .. && kmutate shared/unit_controls.lsrk --root . --max 500 --jobs 2 --timeout 120 --run 'bash shared/check.sh fault controls'",
+        "stamp": null,
         "seeded": 388,
         "refused": 342,
         "explained": 42,
@@ -133,6 +135,7 @@
       },
       "sweep": {
         "command": "cd .. && kmutate shared/unit_load.lsrk --root . --max 500 --jobs 2 --timeout 120 --run 'bash shared/check.sh fault load'",
+        "stamp": null,
         "seeded": 458,
         "refused": 406,
         "explained": 50,
@@ -185,6 +188,7 @@
       },
       "sweep": {
         "command": "cd .. && kmutate shared/unit_owner.lsrk --root . --max 500 --jobs 2 --timeout 120 --run 'bash shared/check.sh fault owner'",
+        "stamp": null,
         "seeded": 147,
         "refused": 130,
         "explained": 17,
@@ -226,6 +230,7 @@
       },
       "sweep": {
         "command": "cd .. && kmutate shared/process_output.lsrk --root . --max 500 --jobs 2 --timeout 120 --run 'bash shared/check.sh fault output'",
+        "stamp": null,
         "seeded": 500,
         "refused": 461,
         "explained": 30,
@@ -320,15 +325,60 @@
       },
       "sweep": {
         "command": "cd .. && kmutate shared/tree_digest.lsrk --root . --max 500 --jobs 2 --timeout 120 --run 'bash shared/check.sh fault digest'",
+        "stamp": null,
         "seeded": 284,
         "refused": 262,
         "explained": 22,
         "timeout": 0,
         "timeouts": []
       }
+    },
+    "workers": {
+      "native": {
+        "command": "laser test hourly_workers_test.lsrk --json",
+        "passed": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      "wasm32": {
+        "command": "laser build hourly_workers_test.lsrk --{dev,release} --lean --target=wasm32 && node oracle/workers.js workers.wasm 20000",
+        "rounds": 20000,
+        "dev": {
+          "calls": 41899,
+          "refused_loads": 1255,
+          "stopped_calls": 1899,
+          "asks": 1715,
+          "messages": 10642,
+          "short_messages": 1812,
+          "answers": 4576
+        },
+        "release": {
+          "calls": 41899,
+          "refused_loads": 1255,
+          "stopped_calls": 1899,
+          "asks": 1715,
+          "messages": 10642,
+          "short_messages": 1812,
+          "answers": 4576
+        }
+      },
+      "sweep": {
+        "command": "cd .. && kmutate shared/hourly_workers.lsrk --root . --max 40 --jobs 2 --timeout 120 --fast 'bash shared/check.sh quick workers' --run 'bash shared/check.sh fault workers'",
+        "stamp": "oracle/hourly_workers-kmutate.json",
+        "seeded": 40,
+        "refused": 40,
+        "explained": 0,
+        "timeout": 0,
+        "timeouts": []
+      }
     }
   },
   "sources": {
+    "hourly_workers.lsrk": "a05dd8a5ce30ca20d9164421dfc496c3175c1532293815ddf5d99e8240952e13",
+    "hourly_workers_test.lsrk": "b210cf466ae7a348e9ba84a8912e4c7454ec5e02e533b1afb04d0fc1682d21b3",
     "process_output.lsrk": "debc789b27bc86f84ea1e235bdec05f5affff9ad3f9245b2023d8e2f4be1b8af",
     "process_output_test.lsrk": "ef82afbf7a6cf9d6261efadc2ec986864346a102724bdca11d0b61e05581e7bf",
     "tree_digest.lsrk": "473b2c2320bbf42b57d85ca3149ba1960ca22fd8a38b31fd181f0c7fb3da173b",

@@ -153,3 +153,27 @@ copy that file beside it.
 
 Host entries in shared/tree_digest_test.lsrk exercise the module on
 both targets; the replay compares node's own SHA-256.
+
+## shared/hourly_workers.lsrk
+
+`hourly::worker_settings` (loop/src/hourly.rs) with `deadlines::setting`
+and `hourly::worker_count`. Stable since 2026-12-16.
+
+* `lo_workers(kinds: Slice[u32], values: Slice[u64], text: Slice[u8],
+  edit counts: Slice[u64], edit message: Slice[u8]) -> u64`. Four slots:
+  EXACT_HOURLY_WORKERS, EXACT_HOURLY_TEST_THREADS, RUST_TEST_THREADS,
+  then the processor query. `kinds[i]` is 0 absent (slot 3: not asked
+  yet), 1 a value (`values[i]` spans the bytes in text; slot 3 holds the
+  count) or 2 an error (`values[i]` spans the host's text of the VarError
+  or io::Error). The result is one of:
+  * 0, with `counts[0]` workers and `counts[1]` test threads;
+  * 1 (ASK): query `available_parallelism`, fill slot 3, call again;
+  * 2: refused input (a kind above 2, a span outside text, a zero
+    count);
+  * `TOP|n`: an n-byte refusal written to message;
+  * `TOP|LONG|n` (`LONG` = 1<<62): message too short, nothing written.
+
+  Requires 4 kinds, 4 values and 2 counts. Only a 0 result writes
+  counts.
+* `lo_workers_parse(s: Slice[u8]) -> u64`: `usize::from_str` (64-bit)
+  and the positive filter. 0 means "{name} needs a positive integer".
