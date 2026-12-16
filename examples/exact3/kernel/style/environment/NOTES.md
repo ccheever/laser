@@ -44,3 +44,8 @@ per node. It calls ks_calc_value on basis zero and, when needed,
 the original dimension and four for invalid workspace. Grid and comparison reads supply the remaining
 font dependencies. Browser serialization needs the comparison CSS
 and its decoded identifier stream. See coverage.csv.
+
+The assignment counts 237 lines for cells.rs and 936 for env.rs
+(wc -l). SEAMS.tsv uses 238 and 937. Recompute the waiting totals
+for these paths and remove completed paths before the next parent
+audit. Only the lead may modify that ledger.

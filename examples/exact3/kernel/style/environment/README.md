@@ -29,3 +29,27 @@ The outer style module and the global interner remain partial.
 There are 724 lines of Rust examples, probes and generated-input
 code, 231 lines of Rust adapters and 72 lines of Python overlay and
 replay drivers. Neither is included in ported line counts.
+
+## Interface and ownership
+
+The [field inventory](../README.md) fixes the tag order and the
+[contracts](NOTES.md) describe publication. Names below include the
+planned extensions to the earlier partial adapter.
+
+| Rust surface | K counterpart | Owner |
+|---|---|---|
+| Edge, Region, SegmentVar, TitleBarVar and ALL, name or prefix, from_index, from_name | ks_edge_*, ks_region_*, ks_segment_var_*, ks_title_bar_var_* | K ordinal and spelling tables |
+| SegmentVar::MAX_INDEX, TitleBarVar::PREFIX, ENV_NAMES, LOCAL_PREFIX, KEYBOARD_BOTTOM | ks_segment_var_max_index, ks_title_bar_var_prefix, ks_style_env_env_names, ks_style_env_local_prefix, ks_style_env_keyboard_bottom | K immutable constants |
+| Rect::new, is_finite, SegmentVar::of, TitleBarVar::of | KsRect, ks_rect_new, ks_rect_is_finite, ks_segment_var_of, ks_title_bar_var_of | K value |
+| Env, default, new and with_{segments,cell_borders,cell_spaces,screen,regions,titlebar_area,insets,viewport} | KsEnv, ks_env_new, ks_env_with_* | K snapshot and exclusive payload words, caller retains backing through last read |
+| Env::{inset,root_inset,local_inset,region_inset,is_finite,segments_consistent,segment,titlebar} | ks_env_* | K selects and validates snapshot data |
+| EnvRefusal::reason, parse, reads_local_region, css, browser_css | ks_env_refusal_reason, ks_style_env_* | K grammar and output, calc supplies comparison text |
+| link, linked, enable_strict_local_insets | ks_style_env_* | K state transitions, host synchronization and diagnostic delivery |
+| uses_env, root_font_readers | ks_style_env_uses_env, ks_style_env_root_font_readers | K mask scan, borrowed row and expression projections |
+| COLUMN, ROW, border, space, gap, parse, of | ks_style_cells_* | K constants, rounding, numeric parser and row policy |
+| Dimension::spaced | ks_cells_request, ks_cells_comparison, ks_dimension_spaced | K sampling and rounding, enclosing Dimension supplies resolution |
+
+The group benchmark will compare optimized Rust and the adapter on the
+same env parsing, lookup, update and cell operations, checking the answers
+before timing. Alternate order, include a Rust control, and report raw
+pairs, median paired change and peak process RSS.
