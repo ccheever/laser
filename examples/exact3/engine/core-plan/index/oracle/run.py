@@ -32,8 +32,29 @@ def identify():
         raise ValueError('lead UTF-8 vendor differs from latest base')
     evidence['base'] = dict(snapshot=latest.name, text_sha256=hashlib.sha256(text).hexdigest())
     print('UTF-8 matches base', latest.name, flush=True)
-    run(1, 'python3', '-B', 'oracle/ledger.py', cwd=ROOT)
-    evidence['rungs']['1'][-1]['cwd'] = '$PORT'
+    rows = list(csv.DictReader((GROUP/'coverage.csv').read_text().splitlines()))
+    inventory = csv.DictReader(Path('inventory.tsv').read_text().splitlines(),delimiter='\t')
+    reference = {r['rust_path']:r for r in inventory if '/src/lists/index/' in r['rust_path']}
+    assert len(rows)==len(reference) and set(reference)=={r['rust_path'] for r in rows}
+    for row in rows:
+        path = row['rust_path']
+        assert row['rust_lines']==reference[path]['rust_lines']
+        assert len((parent.RUST/path).read_bytes().splitlines())==int(row['rust_lines'])
+        assert all(Path(f).is_file() for f in row['k_paths'].split(';'))
+    evidence['index_rows'] = len(rows)
+    ledger = subprocess.run(['python3','-B','oracle/ledger.py'],text=True,capture_output=True)
+    evidence['parent_ledger'] = dict(exit=ledger.returncode, diagnostic=ledger.stderr.splitlines()[-1:])
+    print(evidence['parent_ledger'], flush=True)
+
+
+def boundary_tests(with_reader=True):
+    oracle = GROUP / 'oracle'
+    frames, n = parent.suite((oracle/'boundary.tsv').read_text())
+    if not with_reader:
+        reader = parent.suite('')[0]
+        assert frames.startswith(reader)
+        frames = frames[len(reader):]
+    return (oracle/'boundaries.lsrk').read_text() + frames, n
 
 
 def differential():
@@ -42,10 +63,16 @@ def differential():
     run(2, 'rustc', '--edition=2024', '--cfg', 'test', '-Adead_code', oracle / 'charges.rs', '-o', 'charges')
     if run(2, './charges') != (oracle / 'charges.tsv').read_text():
         raise ValueError('constructor or max_offset vectors changed')
+    run(2, 'rustc', '--edition=2024', '--cfg', 'test', '-Adead_code', oracle / 'boundary.rs', '-o', 'boundary')
+    if run(2, './boundary') != (oracle/'boundary.tsv').read_text():
+        raise ValueError('measurement edges changed')
+    lead = join()
     for name,(old,new) in parent.EDITS.items():
-        if join().count(old)!=1:
+        if lead.count(old)!=1:
             raise ValueError('lead seed is ambiguous: '+name)
     suite, counts = tests()
+    extra, counts['extra_operations'] = boundary_tests(with_reader=False)
+    suite += extra
     counts['traces'] = len({s.split('\t')[1] for s in data.splitlines() if s.startswith('trace\t')})
     n = len(re.findall(r'^pub fn test_', suite, re.M))
     for narrow, file in [(False,'native.lsrk'), (True,'wasm.lsrk')]:
@@ -80,9 +107,30 @@ def mutations():
                    for r in csv.DictReader(f, delimiter='\t')}
     rows = report['kmutate']
     assert {r['file'] for r in rows} == {p.name for p in GROUP.glob('*.lsrk')}
+    # The fixed sweep is cached only for its original vector set. Rerun
+    # regressions that distinguish its survivors on every check.
+    extra, _ = boundary_tests()
+    candidate = body(True)
+    assert sweep.replay(candidate+extra)=='accepted'
+    followups = {
+        'past_last': ('if i>=s.length: return 0\n\tvar row=cp_index_leaf', 'if i>s.length: return 0\n\tvar row=cp_index_leaf'),
+        'epoch_noise': ('if row.measured!=epoch: return false', 'if false: return false'),
+        'compaction': ('not cp_index_copy_key(bytes:, edit dst: scratch, row:)', 'true'),
+        'splice_capacity': ('s.entries+=as_u64(start)\n\t\t\t\t\treturn 6', 'return 6'),
+        'partial_nodes': ('while nodes.len>first: nodes.pop()', 'while nodes.len<first: nodes.pop()'),
+    }
+    for name,(old,new) in followups.items():
+        assert candidate.count(old)==1 and sweep.replay(candidate.replace(old,new)+extra,name)=='refused', name
+    evidence['rungs']['2'].append(dict(command='Wasm boundary regressions', refused=list(followups)))
     refused = 0
     for row in rows:
-        if row['result']=='refused':
+        regression = {
+            ('storage.lsrk','297'): followups['compaction'],
+            ('updates.lsrk','20'): ('>=','>'),
+            ('updates.lsrk','68'): ('row.measured!=epoch','false')
+        }.get((row['file'],row['line']))
+        if row['result']=='refused' or (row['result'].lower()=='survived'
+                and (row['was'],row['became']) == regression):
             refused+=1
         else:
             key = tuple(row[f] for f in ('file','line','was','became'))

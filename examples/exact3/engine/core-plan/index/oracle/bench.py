@@ -1,6 +1,5 @@
 """Time the existing Rust fixture in fresh processes, including RSS on macOS."""
 import json
-import os
 import platform
 import random
 import re
@@ -8,9 +7,9 @@ import statistics
 import subprocess
 from pathlib import Path
 
-from check import WORK, ROOT, RUST, LASER, evidence, run
-from trace import join
-from schema import imported_owner
+from check import WORK, LASER, evidence, run
+from sources import owner
+from adapter.overlay import bridge
 
 
 def stats(data):
@@ -21,21 +20,23 @@ def stats(data):
 
 def measure():
     (WORK / 'types.lsrk').write_bytes(Path('types.lsrk').read_bytes())
-    (WORK / 'idx.lsrk').write_text(imported_owner(join()) + Path('index/owner.lsrk').read_text())
+    (WORK / 'idx.lsrk').write_text(owner())
     run(1, LASER, 'build', 'idx.lsrk', '--release', '--lean', '--owner', 'CpSizeIndex',
         '--emit-abi', 'abi', '--static-lib', 'abi/libcpindex.a')
     # Same keys, initialization, queries and checks. Widen only the timer.
     fixture = Path('oracle/bench.rs').read_text()
+    (WORK/'adapter').mkdir()
+    (WORK/'adapter/index.rs').write_text(bridge())
+    (WORK/'prefix.rs').write_text(fixture)
     for text in ['let start = Instant::now();', 'let mut index =', 'println!']:
         assert fixture.count(text) == 1
     integrated = fixture.replace('let start = Instant::now();', '').replace(
         'let mut index =', 'let start = Instant::now(); let mut index =').replace(
-        'println!', 'drop(index); println!').replace('include!("adapter/index.rs");',
-        'include!(concat!(env!("PORT"), "/oracle/adapter/index.rs"));')
+        'println!', 'drop(index); println!')
     (WORK / 'integrated.rs').write_text(integrated)
     output = {k:v for k,v in evidence.items() if k != 'rungs'}
-    for name, path in [('prefix', ROOT/'oracle/bench.rs'), ('integrated', WORK/'integrated.rs')]:
-        run(1, 'env', f'PORT={ROOT}', f'OUT_DIR={WORK}/abi', 'rustc', '--edition=2024',
+    for name, path in [('prefix', WORK/'prefix.rs'), ('integrated', WORK/'integrated.rs')]:
+        run(1, 'env', f'OUT_DIR={WORK}/abi', 'rustc', '--edition=2024',
             '-Copt-level=3', path, '-Lnative=abi', '-lstatic=cpindex', '-o', name)
         pairs = []
         digest = None

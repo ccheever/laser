@@ -1,0 +1,77 @@
+// A removed prefix is not the byte tail. Keeping it would leave the last
+// key at byte 8 even though the dead span exceeds the entire live set.
+pub fn test_cp_index_reclaim_prefix() -> bool:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var nodes: Arena[CpIndexNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var undo: Arena[CpIndexUndo]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	if cp_size_index_new(edit s:, edit nodes:, estimate: 0)!=0: return false
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"retiring", front: true)!=0: return false
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"z", front: false)!=0: return false
+	if cp_index_pop(edit s:, edit nodes:, edit bytes:, edit undo:, front: true, edit msg: msg.as_mut_slice())!=0: return false
+	if bytes.len!=1 or s.text_end!=1 or s.active_bytes!=1: return false
+	if bytes.at(0)!=122 or nodes.at(s.base+s.head).first!=0: return false
+	return cp_index_lookup(s:, nodes:, bytes:, key: b"z", hash: cp_index_hash(b"z"))==0
+
+pub fn test_cp_index_candidate_budget() -> u32:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var saved=cp_index_empty()
+	var nodes: Arena[CpIndexNode]=arena_new(200)
+	var bytes: Arena[u8]=arena_new(0)
+	var undo: Arena[CpIndexUndo]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	if cp_size_index_new(edit s:, edit nodes:, estimate: f64_to_bits(1.0))!=0: return 1
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"a", front: false)!=0: return 2
+	if cp_index_arm(edit s:, edit saved:)!=0: return 3
+	ends[0]=1
+	ends[1]=2
+	msg[0]=as_u64(CP_MISS)
+	// Three spare cells cannot hold a replacement tree of four.
+	if cp_size_index_replace_keys(edit s:, edit nodes:, edit bytes:, key_data: b"ab", ends: ends.as_slice(), edit msg: msg.as_mut_slice())!=6: return 4
+	if nodes.len!=2 or bytes.len!=1 or s.generation!=1 or s.start!=0: return 5
+	if cp_size_index_replace_keys(edit s:, edit nodes:, edit bytes:, key_data: b"b", ends: ends.as_slice().take(1), edit msg: msg.as_mut_slice())!=0: return 6
+	if nodes.len!=4 or bytes.len!=2 or s.generation!=2: return 7
+	if cp_index_rollback(edit s:, saved:, edit nodes:, edit bytes:, edit undo:)!=0: return 8
+	if nodes.len!=2 or bytes.len!=1 or s.generation!=1 or s.start!=0: return 9
+	if cp_index_lookup(s:, nodes:, bytes:, key: b"a", hash: cp_index_hash(b"a"))!=0: return 10
+	return 0
+
+pub fn test_cp_index_splice_budget() -> u32:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var nodes: Arena[CpIndexNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(3)
+	var undo: Arena[CpIndexUndo]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var moves: FixedArray[u32,4]=fixed_new()
+	if cp_size_index_new(edit s:, edit nodes:, estimate: 0)!=0: return 1
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"a", front: false)!=0: return 2
+	if cp_index_push(edit s:, edit nodes:, edit bytes:, edit undo:, key: b"b", front: false)!=0: return 3
+	msg[0]=1
+	msg[1]=2
+	moves[0]=1
+	moves[1]=1
+	moves[2]=3
+	moves[3]=CP_MISS
+	s.entries=0
+	if cp_size_index_splice_keys(edit s:, edit nodes:, edit bytes:, keys: b"bcd", moves: moves.as_slice(), edit msg: msg.as_mut_slice())!=6: return 4
+	if s.entries!=2 or bytes.len!=2 or s.back!=2 or nodes.len!=2*s.base: return 5
+	moves[2]=2
+	if cp_size_index_splice_keys(edit s:, edit nodes:, edit bytes:, keys: b"bc", moves: moves.as_slice(), edit msg: msg.as_mut_slice())!=0: return 6
+	if s.length!=3 or s.back!=0 or bytes.len!=3 or s.generation!=3: return 7
+	return 0
+
+// The caller of allocate may retry directly without an outer replace.
+pub fn test_cp_index_partial_tree() -> bool:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var nodes: Arena[CpIndexNode]=arena_new(200)
+	if not cp_index_allocate(edit s:, edit nodes:, n: 1): return false
+	s.entries=12
+	if cp_index_allocate(edit s:, edit nodes:, n: 2): return false
+	if nodes.len!=2 or s.base!=1 or s.length!=1 or s.start!=0 or s.entries!=12: return false
+	return cp_index_allocate(edit s:, edit nodes:, n: 1) and nodes.len==4 and s.start==2

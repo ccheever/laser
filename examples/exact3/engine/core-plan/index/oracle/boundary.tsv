@@ -1,0 +1,9 @@
+trace	index_measurement_edges	0			4607182418800017408	0	-
+trace	index_measurement_edges	20			0,1,0,4611686018427387904	0	0,0
+trace	index_measurement_edges	4	726f77	3	4294967295	0	4294967295,0,0,0,0,0,0,0,0,3
+trace	index_measurement_edges	18			0,4607182418800017408	0	0,4607182418800017408
+trace	index_measurement_edges	20			1,1,1,4611686018427387904	0	0,0
+trace	index_measurement_edges	20			0,1,1,4607182418800017408	0	1,5
+trace	index_measurement_edges	18			0,4607182418800017408	0	1,4607182418800017408
+trace	index_measurement_edges	21				0	-
+trace	index_measurement_edges	18			0,4607182418800017408	0	0,4607182418800017408

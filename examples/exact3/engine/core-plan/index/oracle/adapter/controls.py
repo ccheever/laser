@@ -1,5 +1,4 @@
 """Compile all bypasses in one private probe, select one per execution."""
-import os
 from pathlib import Path
 import re
 import shutil
@@ -11,7 +10,7 @@ from adapter.overlay import bridge
 
 def instrument(source):
     names = []
-    pattern = r'(?m)^    (?:pub(?:\(crate\))? fn |fn (?=fmt\(|drop\())(\w+)\([^{}]*?\)\s*(?:->\s*([^{}]*?))?\s*\{'
+    pattern = r'(?m)^    (?:pub(?:\(crate\))? fn |fn (?=fmt\(|drop\())(\w+)\([^{}]*\)\s*(?:->\s*([^{}]*?))?\s*\{'
 
     def replace(match):
         name, output = match.groups()
