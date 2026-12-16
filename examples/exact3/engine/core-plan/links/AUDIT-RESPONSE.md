@@ -1,7 +1,7 @@
 # Links group audit response
 
 This response describes the audit on Update 5. The [current
-measurements](research.md#compiler-update-7) and [evidence](evidence.json)
+measurements](research.md#shared-plan-ownership) and [evidence](evidence.json)
 supersede its counts. The fault controls remain in the default check.
 
 Both reviews confirmed the four file classifications. The findings below

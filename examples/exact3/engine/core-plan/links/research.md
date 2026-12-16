@@ -547,3 +547,64 @@ Nine alternating process pairs agreed on checksum 101753344 for
 2,097,152 carried_kind queries each. Median times were 3,047,667 ns
 for K and 17,918,666 ns for Rust, with a paired median ratio of
 0.154. Both median peak resident sizes were 2,032 KiB.
+
+## Shared plan ownership
+
+After the merge through 03cc742837 the lead published CpPlanAllocation
+and six operations needed by links.rs. This section supersedes the
+earlier description of the missing declaration. The group imports the
+record and operations in plan_store.lsrk. A single CpLinksPlans arena
+stores ownership across sessions. K allocates and reuses payload ids.
+A nonzero id indexes a pinned typed Plan in the exact-plan provider.
+The owner generates libplans.a with prefix cpl_. The two new tests
+use ordinary imports. The native owner build stages the lead's
+unchanged operations and the local owner body in a scratch unit with
+one shared record import. The verifier hashes all four units, including
+the source with ordinary imports. Sibling symlinks failed the unique
+sibling check. A positional recycle call required a named id.
+
+K chooses the IntoPlan transfer and applies it to the table. A moved
+holder keeps its allocation, a borrowed holder adds one strong claim
+and a borrowed bare Plan or foreign std Rc needs a provider copy.
+Only the last strong release returns a payload id to destroy. Request
+and answer for make_mut hold one exclusive loan. A second strong
+owner requires a clone. With only weak observers the payload moves
+to another allocation and old observers cannot revive it. The
+adapter uses a std Mutex to serialize the owner and an indexed
+collection of boxed exact_plan values. Its unsafe code depends on
+live borrows pinning strong references, address stability of boxes
+and the exclusivity granted by K before mutable access. Rust checks
+that the payload type implements Send and Sync. The implementation
+has no Rust reference counts for these allocations.
+
+The first dependent build reported E0599 in core-engine/src/data.rs
+at lines 1425 and 1429. The adapter lacked AsRef. Returning self
+through a coercion then tripped the per-call guard with
+`adapter as_ref skipped K`. Explicit dereferencing performs the K
+payload lookup before the check. The first owner mutation sweep
+rejected 39/40. Incrementing the in-use sentinel when reissuing a
+provider id survived until we added a second recycle and reserve.
+The new sweep of plan_store.lsrk refused all 40 changes without
+timeouts. The five implementation files now total 199 refusals in
+200 samples across the two recorded pins.
+
+The std experiments replace the public alias in a disposable overlay.
+They do not establish interchangeability with Arc<Plan>. A client
+that bypasses PlanRef can still clone an Arc without notifying K.
+A client that explicitly expects an Arc can also fail to compile.
+The no_std Rc path remains unintegrated. The one-based K ids have
+u32 capacity and the arena allocates by searching released slots.
+The provider refuses exhaustion and the infallible std entry points
+panic on that refusal. Exhaustion parity and large-table performance
+are unproven. The typed provider, external engine callers and the
+session must use one table before this 548-line row can advance.
+See [the integration request](NOTES.md#for-the-lead).
+
+A clean standalone build without Rust sources passed the 195 existing
+tests and two new owner tests on optimized native, sanitizer and Pilot.
+The new carried_kind baseline again uses nine pairs of 2,097,152
+lookups, each with checksum 101753344. Median elapsed time was
+5,987,708 ns for K and 46,532,417 ns for Rust. The median paired
+ratio was 0.096. Both median peaks were 2,032 KiB. Shared host load
+varied substantially between runs. These numbers apply only to the
+lookup and give no timing for the shared owner.
