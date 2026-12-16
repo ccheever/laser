@@ -1,0 +1,94 @@
+from "types.lsrk" import RcPassTarget, RcProgress
+
+// A schedule-local name indexes an initialized row. Zero tag is vacant.
+// Only a matching writer binds a depth texture. Aliases (a development
+// fault) must preserve the attachment of the first declaration.
+@export_abi
+pub fn rc_plan_target(edit prior: RcPassTarget, target: RcPassTarget, depth_role,foreign_depth,alias,bound: bool) -> u32:
+	if target.tag<1 or target.tag>3 or target.name==0: return 259
+	let depth=target.tag==1
+	let same=prior.tag==target.tag and prior.width==target.width and prior.height==target.height
+	let err=rc_frame_target_error(depth_role:,depth_target: depth,positive: target.width>0 and target.height>0,prior: prior.tag!=0,identical: same,alias:)
+	if err!=0: return 258+err
+	if prior.tag!=0 and prior.name!=target.name: return 261
+	if prior.tag==0: prior=target
+	if bound or not depth or not foreign_depth: return 1
+	return 0
+
+@export_abi
+pub fn rc_plan_clear(present: bool, red,green,blue,alpha: u32, colour,depth: bool) -> u32:
+	if present:
+		if (red&0x7f800000)==0x7f800000 or (green&0x7f800000)==0x7f800000: return 378
+		if (blue&0x7f800000)==0x7f800000 or (alpha&0x7f800000)==0x7f800000: return 378
+	if colour and depth: return 259
+	return 0
+
+// Step requirements may call an external producer. Ask only where the
+// original short circuit requires a loan, even for an invalid colour.
+@export_abi
+pub fn rc_plan_step(multi,colour,view: bool) -> bool:
+	return multi and not (colour and view)
+
+@export_abi
+pub fn rc_plan_pipeline(fixed,linear_target,colour_pipeline,linear_pipeline,step,step_colour,colour: bool) -> bool:
+	if colour_pipeline and linear_pipeline!=(not fixed and linear_target): return false
+	return not step or step_colour==colour
+
+@export_abi
+pub fn rc_plan_sample(tag: u32, depth: bool) -> bool:
+	if tag==1: return depth
+	return (tag==2 or tag==3) and not depth
+
+record RcFrameColour:
+	name: u32
+	written: u8
+
+// Each row is target id (zero for a view or depth), clear flag,
+// emitted primitive flag, number of reads. Reads are concatenated in
+// pass order. The failed read's index and pass select the two original
+// string loans for E0264. Nothing from this arena survives a refusal.
+@export_abi
+pub fn rc_plan_colours(rows,reads: Slice[u32], budget: u32) -> RcProgress:
+	facets no_gc, fuel
+	let count=rows.len/4
+	var result=RcProgress(status: 1,completed: 0,remaining: as_u64(count),detail: 0)
+	if rows.len%4!=0: return result
+	var targets: Arena[RcFrameColour]=arena_new(budget)
+	var cursor: u32=0
+	for i in 0..<count:
+		let at=i*4
+		let name=rows[at]
+		let clear=rows[at+1]
+		let draws=rows[at+2]
+		let n=rows[at+3]
+		if clear>1 or draws>1 or n>reads.len-cursor: return result
+		for j in 0..<n:
+			let read=reads[cursor]
+			for k in 0..<targets.len:
+				let prior=targets[k]
+				if prior.name==read and prior.written==0:
+					result.detail=cursor
+					return result
+			cursor+=1
+		if name!=0:
+			var wrote: u8=0
+			if clear!=0 or draws!=0: wrote=1
+			var found=false
+			for j in 0..<targets.len:
+				if targets[j].name==name:
+					found=true
+					if wrote==1: targets[j]=RcFrameColour(name:,written: wrote)
+					break
+			if not found:
+				if not targets.push(RcFrameColour(name:,written: wrote)):
+					result.status=2
+					return result
+		result.completed+=1
+		result.remaining-=1
+	if cursor==reads.len: result.status=0
+	return result
+fn rc_frame_target_error(depth_role,depth_target,positive,prior,identical,alias: bool) -> u32:
+	if depth_role!=depth_target: return 1
+	if not positive: return 2
+	if prior and not identical and not alias: return 3
+	return 0

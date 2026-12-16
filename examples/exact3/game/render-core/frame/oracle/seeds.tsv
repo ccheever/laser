@@ -23,3 +23,32 @@ tick	return tick-1	return tick
 bone	at>=len	at>len
 empty	if empty: return 1	if empty: return 0
 detach	if detach: return 2	if detach: return 1
+placed	tint: 0xffffffff	tint: 0
+layer	placed.layer=layer	placed.layer=0
+tint	placed.tint=tint	placed.tint=0
+colours	prior.written==0	prior.written==1
+publish	clear!=0 or draws!=0	clear!=0 and draws!=0
+new_target	if prior.tag==0: prior=target	if prior.tag!=0: prior=target
+clear	red&0x7f800000	red&0x7f000000
+step	multi and not (colour and view)	multi and not (colour or view)
+compat	step_colour==colour	step_colour!=colour
+sample_kind	if tag==1: return depth	if tag==1: return not depth
+schedule	if explicit: return 2	if explicit: return 1
+totals	totals.records+=as_u64(records)	totals.records+=0
+draw_count	totals.draws+=draws	totals.draws+=1
+scope	pos[1]+=1	pos[1]+=2
+rollover	pos[0]+=1	pos[0]+=2
+empty_report	if visit!=0:	if visit==0:
+retire_key	surface==old_surface	surface!=old_surface
+world	world!=serial	world==serial
+camera	if not camera: return 257	if camera: return 257
+phase	value<=1.0	value<1.0
+schedule_geometry	views>1 and not tracked	views>=1 and not tracked
+post	(actions&4)!=0	(actions&4)==0
+dimensions	if post: return 1	if post: return 0
+blend	not clips and not screen	not clips or not screen
+geometry	geometry!=0xffffffff	geometry==0xffffffff
+upload	base+start	base-start
+matrix	matrix.len!=16	matrix.len!=15
+instance	at: 76,value: instance	at: 76,value: phase
+all_reads	not two or i<32	not two or i<31
