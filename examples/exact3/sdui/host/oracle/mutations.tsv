@@ -24,13 +24,13 @@ f64_from_bits(a[i])!=f64_from_bits(old[i])	a[i]!=old[i]	test_sh_delta_ieee
 if n>65535: n=65535	if n>65535: n=n&65535	test_sh_assignment_limit
 if size>65535: return (size<<32)|5	if size>65536: return (size<<32)|5	test_sh_label_limit
 if xs[low]<pointer: idx+=1	if xs[low]<=pointer: idx+=1	test_sh_scrub_nan_neighbor
-if x<xmin or (x==xmin and f64_to_bits(x)>f64_to_bits(xmin)): xmin=x	if x<xmin: xmin=x	test_sh_zero_line
-if y<ymin or (y==ymin and f64_to_bits(y)>f64_to_bits(ymin)): ymin=y	if y<ymin: ymin=y	test_sh_zero_bar
+if x<xmin or (x==xmin and f64_to_bits(x)>f64_to_bits(xmin)): xmin=x	if x<xmin: xmin=x	test_sh_zero_a2_aarch64
+if y<ymin or (y==ymin and f64_to_bits(y)>f64_to_bits(ymin)): ymin=y	if y<ymin: ymin=y	test_sh_zero_a5_aarch64
 or old.len!=cur.len or old[3]!=as_u64(since)	or old.len!=cur.len	test_sh_delta_topology
 or cur[p+1]!=old[p+1] or cur[p+4]!=old[p+4]	or cur[p+1]!=old[p+1]	test_sh_delta_topology
 if dx<1.0e-12: dx=1.0	if dx<1.0e-13: dx=1.0	test_sh_plot_bounds
 if k>=128: k-=110	if k>=128: k-=109	test_sh_island_tags
-and ymin>0.0: ymin=0.0	and ymin>0.0: ymin=-0.0	test_sh_plot_bounds
+if ymin>0.0 or (not arm and ymin==0.0): ymin=0.0	if ymin>0.0 or (not arm and ymin==0.0): ymin=-0.0	test_sh_plot_bounds
 raw!=0 and raw%alignment==0	raw!=0 and raw%alignment!=0	test_sh_jni
 cell and value>65535	cell and value>=65535	test_sh_jni
 if probe and status==-5: return 1	if probe and status==-5: return 0	test_sh_jni
@@ -43,3 +43,11 @@ p.refused=s[12]	p.refused=s[11]	test_sh_receive
 words: as_u32(size),bytes: as_u32(size>>32)	words: as_u32(size),bytes: as_u32(size>>31)	test_sh_receive
 if step==0 or probe: return sh_result(c)	if step==0 and probe: return sh_result(c)	test_sh_reply
 rows[i*3+2]=state[i*2+2]	rows[i*3+2]=state[i*2+1]	test_sh_checkpoint
+sandbox and n>512	sandbox and n>513	test_sh_sandbox_header
+if len>65535:	if len>=65535:	test_sh_text_limit
+if ymin>0.0 or (not arm and ymin==0.0):	if ymin>=0.0 or (not arm and ymin==0.0):	test_sh_zero_a3_aarch64
+if ymin>0.0 or (not arm and ymin==0.0):	if ymin>0.0:	test_sh_zero_a3_x86_64
+if x<=xmin: xmin=x	if x<xmin: xmin=x	test_sh_zero_a1_x86_64
+if x>=xmax: xmax=x	if x>xmax: xmax=x	test_sh_zero_a2_x86_64
+if y<=ymin: ymin=y	if y<ymin: ymin=y	test_sh_zero_a12_x86_64
+if y>=ymax: ymax=y	if y>ymax: ymax=y	test_sh_zero_a6_x86_64

@@ -45,7 +45,7 @@ fn sh_compare_chart(mark: u32, raw: Slice[u64], wire,hits: Slice[u8], flags: u32
 	var b: FixedArray[u8,16384]=fixed_new()
 	var v: FixedArray[u8,65536]=fixed_new()
 	var s: FixedArray[u8,65536]=fixed_new()
-	let a=sh_lower_chart(mark:,series: 0,name: b"revenue",raw:,fmt: 4,vw: 300.0,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())
+	let a=sh_lower_chart(arm: true,mark:,series: 0,name: b"revenue",raw:,fmt: 4,vw: 300.0,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())
 	if not sh_check(answer: a,b: v.as_slice(),code: 0,want: wire): return false
 	if m[0]!=as_u64(flags): return false
 	let n=sh_hits(t: t.as_slice().take(as_u32(m[9])*7),labels: b.as_slice(),edit b: s.as_mut_slice())
@@ -61,7 +61,7 @@ fn sh_bad_chart_mark(mark: u32,raw: Slice[u64], w: f32, want: Slice[u8]) -> bool
 	var t: FixedArray[u64,840]=fixed_new()
 	var b: FixedArray[u8,16384]=fixed_new()
 	var v: FixedArray[u8,65536]=fixed_new()
-	let a=sh_lower_chart(mark:,series: 0,name: b"revenue",raw:,fmt: 4,vw: w,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())
+	let a=sh_lower_chart(arm: true,mark:,series: 0,name: b"revenue",raw:,fmt: 4,vw: w,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())
 	if sh_chart_error(status: a,edit b: b.as_mut_slice())!=want.len: return false
 	return sw_eq(b: b.as_slice(),p: 0,text: want)
 
@@ -244,13 +244,13 @@ pub fn test_sh_node_plan() -> bool:
 pub fn test_sh_bounds() -> bool:
 	var r: FixedArray[u64,4]=fixed_new()
 	r[2]=f64_to_bits(1.0e-12)
-	let d=sh_domain(mark: 1,raw: r.as_slice(),vw: 10.0,vh: 15.0)
+	let d=sh_domain(arm: true,mark: 1,raw: r.as_slice(),vw: 10.0,vh: 15.0)
 	if d.dx!=1.0e-12 or d.dy!=1.0: return false
 	var m: FixedArray[u64,18]=fixed_new()
 	var t: FixedArray[u64,14]=fixed_new()
 	var b: FixedArray[u8,1024]=fixed_new()
 	var v: FixedArray[u8,1024]=fixed_new()
-	if sh_lower_chart(mark: 6,series: 0,name: b"",raw: r.as_slice(),fmt: 0,vw: 15.0,vh: 15.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())!=6: return false
+	if sh_lower_chart(arm: true,mark: 6,series: 0,name: b"",raw: r.as_slice(),fmt: 0,vw: 15.0,vh: 15.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())!=6: return false
 	var c=sw_io()
 	sh_coord(edit b: b.as_mut_slice(),edit c:,bits: 0x7f7fffff)
 	if not b.as_slice().eq_at(0,b"340282346638528859811704183484516925440.00"): return false
@@ -659,7 +659,7 @@ fn sh_zero_domain(arm: bool,mark: u32,raw: Slice[u64],xmin,xmax,ymin,ymax: u64) 
 	var t: FixedArray[u64,14]=fixed_new()
 	var b: FixedArray[u8,1024]=fixed_new()
 	var wire: FixedArray[u8,2048]=fixed_new()
-	let result=sh_lower_chart(mark:,series: 0,name: b"revenue",raw:,fmt: 4,vw: 300.0,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: wire.as_mut_slice())
+	let result=sh_lower_chart(arm:,mark:,series: 0,name: b"revenue",raw:,fmt: 4,vw: 300.0,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: wire.as_mut_slice())
 	return as_u32(result)==0 and m[5]==xmin and m[6]==xmax and m[7]==ymin and m[8]==ymax
 
 fn sh_text_limit(n,expected: u32) -> bool:
@@ -745,7 +745,7 @@ pub fn test_sh_label_limit() -> bool:
 	var b: FixedArray[u8,512]=fixed_new()
 	var v: FixedArray[u8,65536]=fixed_new()
 	for i in 0..<3:
-		let result=sh_lower_chart(mark: 0,series: 3,name: name.as_slice().take(65518+i),raw: raw.as_slice(),fmt: 0,vw: 300.0,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())
+		let result=sh_lower_chart(arm: true,mark: 0,series: 3,name: name.as_slice().take(65518+i),raw: raw.as_slice(),fmt: 0,vw: 300.0,vh: 150.0,edit m: m.as_mut_slice(),edit t: t.as_mut_slice(),edit b: b.as_mut_slice(),edit wire: v.as_mut_slice())
 		if i==0 and result!=15: return false
 		if i>0 and (as_u32(result)!=5 or sw_len(result)!=65535+i): return false
 		if i==1:
@@ -809,12 +809,12 @@ pub fn test_sh_plot_bounds() -> bool:
 	raw[1]=f64_to_bits(1.0)
 	raw[2]=f64_to_bits(5.0e-13)
 	raw[3]=f64_to_bits(2.0)
-	let tiny=sh_domain(mark: 0,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
+	let tiny=sh_domain(arm: true,mark: 0,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
 	if tiny.dx!=1.0 or tiny.ymin!=1.0: return false
 	raw[2]=f64_to_bits(1.0e-12)
-	let edge=sh_domain(mark: 1,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
+	let edge=sh_domain(arm: true,mark: 1,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
 	if edge.dx!=1.0e-12 or f64_to_bits(edge.ymin)!=0: return false
-	let area=sh_domain(mark: 2,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
+	let area=sh_domain(arm: true,mark: 2,raw: raw.as_slice(),vw: 300.0,vh: 150.0)
 	return f64_to_bits(area.ymin)==0
 
 pub fn test_sh_jni() -> bool:

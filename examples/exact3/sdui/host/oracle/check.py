@@ -34,6 +34,11 @@ def run(rung,*cmd,cwd=work,fail=False,observe=False):
     return row,p.stdout
 cargo=['--offline','--locked','--release']
 def record():
+    run(2,'rustc','-O',root/'oracle/zprobe.rs','-o','zprobe')
+    row,probe=run(2,'./zprobe')
+    row['zero_bits']=probe.splitlines()
+    assert len(row['zero_bits'])==4
+    (work/'zeros.txt').write_text(probe)
     run(2,'python3','oracle/harvest.py',cwd=root)
     row,data=run(2,'cargo','run',*cargo,'-q','-p','exact-sdui-host','--example','sh_record',cwd=work/'stock')
     (work/'recorded.lsrk').write_text(data)
@@ -42,6 +47,8 @@ def record():
     cases=[name for path in tests.glob('*.rs') for name in re.findall(r'#\[test\]\s+fn (\w+)\(',path.read_text())]
     assert cases and sorted(row['fixture_frames'])==sorted(cases)
     row['observations']=data.count(': return false')
+    row['prj1_writer_cases']=re.findall(r'if not sh_large_scene\(([^)]+)\)',data)
+    assert len(row['prj1_writer_cases'])==3
     row,data_target=run(2,'cargo','run',*cargo,'-q','-p','exact-sdui-host','--example','sh_record','--','domains',cwd=work/'stock')
     arch={'arm64':'aarch64','aarch64':'aarch64','x86_64':'x86_64'}[platform.machine()]
     name=f'domains_{arch}.lsrk'
@@ -55,6 +62,8 @@ if mode==['record'] or full or bench:
     record()
     if mode==['record']: sys.exit()
 if full:
+    from sweep import verify
+    ev['sweeps']=verify()
     tree=Path(os.environ['RUST_TREE'])
     rows=list(csv.DictReader(Path('coverage.csv').read_text().splitlines()))
     files={p.relative_to(tree).as_posix() for folder in ('src','tests','examples')
@@ -74,7 +83,7 @@ if full:
     row['snapshots']=log.replace(str(root),'$CRATE').replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR').splitlines()
     for path in sorted(Path('vendor').rglob('*.lsrk')):
         if path.parts[1]!='base': assert path.read_bytes()==(Path('../..')/path.relative_to('vendor')).read_bytes(),path
-from join import joined
+from join import joined,focused
 code=joined(True)
 (work/'host.lsrk').write_text(code)
 tests=Path('oracle/stream.lsrk').read_text()+'\n'+Path('oracle/replay.lsrk').read_text()+'\n'+Path('oracle/vectors.lsrk').read_text()
@@ -85,6 +94,26 @@ test_code=joined(True,tests)
 (work/'suite.lsrk').write_text(test_code+'\n'+tests)
 ev['sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
               for p in (work/'host.lsrk',work/'suite.lsrk',root/'oracle/edges.lsrk')}
+wasm=bool(shutil.which('wasm-ld') and shutil.which('node'))
+focus=mode[0]=='focus'
+if focus:
+    group={'chart':'chart|zero_|scrub|plot_|scatter_|label_limit',
+           'prj1':'prj_|projection|sandbox_|text_limit|delta_|assignment_limit|island_tags'}[mode[1]]
+    names=re.findall(r'^pub fn (test_sh_(?:'+group+r')\w*)\(',tests,re.M)
+    (work/'suite.lsrk').write_text(focused(test_code+'\n'+tests,names))
+    if not wasm:
+        row,log=run(2,laser,'test','suite.lsrk','--pilot-fuel','200000000','--native-timeout-ms','3600000','--json')
+        checked(row,log,work/'suite.lsrk')
+    else:
+        exports=['laser_'+name for name in names]
+        run('sample',laser,'build','suite.lsrk','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608',*[v for name in exports for v in ('--wasm-export',name)])
+        row,log=run('sample','env','SH_WASM=suite.wasm','node',root/'oracle/wasm.mjs',*exports)
+        row['passed']=log.count('passed')
+        assert row['passed']==len(names)>0
+    ev['passed']=True
+    save()
+    sys.exit()
+if mode==['sample'] and not wasm: mode=['replay']
 if mode==['sample']:
     names=['laser_'+name for name in re.findall(r'^pub fn (test_sh_\w+)\(',tests,re.M)]
     run('sample',laser,'build','suite.lsrk','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608','--wasm-export','laser_probe_sh_publish',*[v for name in names for v in ('--wasm-export',name)])
@@ -112,7 +141,8 @@ if not bench:
         # at u16::MAX. Mutate only the named writer in this regression.
         body=Path('prj1.lsrk').read_text() if test=='test_sh_assignment_limit' else test_code
         assert new!=old and body.count(old)==1 and test_code.count(body)==1,old
-        (work/'fault.lsrk').write_text(test_code.replace(body,body.replace(old,new))+'\n'+tests)
+        fault=test_code.replace(body,body.replace(old,new))+'\n'+tests
+        (work/'fault.lsrk').write_text(focused(fault,[test]))
         result=replay('fault',test)
         ev['rungs']['2'][-1]['mutation']=[old,new,test]
         assert test in str(result['failures']),result
@@ -120,7 +150,10 @@ if not bench:
 row,log=run(1,laser,'build','host.lsrk','--release','--lean','--target=native64','--emit-abi','abi','--static-lib','abi/libhost.a')
 n,total=map(int,re.search(r'(\d+)/(\d+) CheckIr',log).groups())
 row.update(approved=n,residual=total-n)
-if not bench:
+if full and not wasm:
+    ev['wasm_unavailable']=[tool for tool in ('wasm-ld','node') if not shutil.which(tool)]
+    print("Wasm skipped, missing",ev['wasm_unavailable'],flush=True)
+if not bench and wasm:
     names=['laser_'+name for name in re.findall(r'^pub fn (test_sh_\w+)\(',tests,re.M)]
     row,log=run('wasm',laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608','--wasm-export','laser_probe_sh_publish',*[v for name in names for v in ('--wasm-export',name)])
     n,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
@@ -146,6 +179,6 @@ if full:
     from compare import compare
     compare(run,root,work)
     from integrate import integrate
-    integrate(run,root,work)
+    integrate(run,root,work,wasm)
 ev['passed']=True
 save()
