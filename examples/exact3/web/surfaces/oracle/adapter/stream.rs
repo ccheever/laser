@@ -9,22 +9,24 @@ pub fn sha256_b64(bytes: &[u8]) -> String {
 pub fn emit_streaming_document_head(
     cfg: &StreamingHeadConfig,
 ) -> Result<StreamingHeadOutput, CspError> {
-    let (mut store, mut rows) = (Vec::new(), Vec::new());
-    for item in [
+    let mut fields = vec![
         &cfg.stream_script_src[..],
         cfg.inline_css.as_deref().unwrap_or_default(),
-    ] {
-        super::span(&mut store, &mut rows, item.as_bytes());
-    }
+    ];
     for (key, (url, digest)) in &cfg.import_map {
-        for s in [key, url, digest] {
-            super::span(&mut store, &mut rows, s.as_bytes());
-        }
+        fields.extend([&key[..], url, digest]);
     }
-    for origin in &cfg.frame_origins {
-        super::span(&mut store, &mut rows, super::probe_bytes(origin));
+    let fields = fields.into_iter().map(str::as_bytes)
+        .chain(cfg.frame_origins.iter().map(|origin| super::probe_bytes(origin)));
+    // Fields beyond one packed slice go to K in windows.
+    if fields.clone().map(<[u8]>::len).fold(0usize, usize::saturating_add) > u32::MAX as usize - 1024 {
+        return head_windows(cfg, 1 << 20);
     }
-    let mut capacity = (store.len() + 1024).min(u32::MAX as usize);
+    let (mut store, mut rows) = (Vec::new(), Vec::new());
+    for field in fields {
+        super::span(&mut store, &mut rows, field);
+    }
+    let mut capacity = store.len() + 1024;
     loop {
         let mut dst = vec![0; capacity];
         let mut ends = [0; 4];
@@ -42,7 +44,9 @@ pub fn emit_streaming_document_head(
         match n {
             -1 => {
                 let next = capacity.saturating_mul(2).min(u32::MAX as usize);
-                assert!(next > capacity, "packed head exceeds the slice ABI");
+                if next == capacity {
+                    return head_windows(cfg, 1 << 20);
+                }
                 capacity = next;
                 continue;
             }
@@ -64,6 +68,65 @@ pub fn emit_streaming_document_head(
         });
     }
 }
+// K names the field and offset of each window it reads and the output
+// each written part belongs to. The host only lends bytes and appends.
+pub(crate) fn head_windows(
+    cfg: &StreamingHeadConfig,
+    window: usize,
+) -> Result<StreamingHeadOutput, CspError> {
+    let mut fields = vec![
+        cfg.stream_script_src.as_bytes(),
+        cfg.inline_css.as_deref().unwrap_or_default().as_bytes(),
+    ];
+    for (key, (url, digest)) in &cfg.import_map {
+        fields.extend([key.as_bytes(), url.as_bytes(), digest.as_bytes()]);
+    }
+    for origin in &cfg.frame_origins {
+        fields.push(super::probe_bytes(origin));
+    }
+    let window = window.max(surfaces::web_surfaces_head_part().unwrap() as usize);
+    let lend = |field: u64, offset: u64| match usize::try_from(field).ok().and_then(|f| fields.get(f)) {
+        None => (&[][..], true),
+        Some(bytes) => {
+            let start = usize::try_from(offset).unwrap().min(bytes.len());
+            let end = start.saturating_add(window).min(bytes.len());
+            (&bytes[start..end], end == bytes.len())
+        }
+    };
+    let mut state = [0u64; 32];
+    let (mut hold, mut work, mut dst) = (vec![0; 256], vec![0; 6 * window + 4096], vec![0; 6 * window + 4096]);
+    let status = surfaces::web_surfaces_head_start(
+        cfg.import_map.len() as u64,
+        cfg.frame_origins.len() as u64,
+        cfg.inline_css.is_some() as u8,
+        &mut state,
+    )
+    .unwrap();
+    assert_eq!(status, 0);
+    let mut outputs: [Vec<u8>; 4] = Default::default();
+    while surfaces::web_surfaces_head_finished(&state).unwrap() == 0 {
+        let (a, a_end) = lend(state[1], state[2]);
+        let (b, b_end) = lend(state[3], state[4]);
+        let n = surfaces::web_surfaces_head_step(
+            a, b, a_end as u8 | (b_end as u8) << 1, &mut state, &mut hold, &mut work, &mut dst,
+        )
+        .unwrap();
+        match n {
+            -5 => return Err(CspError::InvalidFrameOrigin),
+            n if n < 0 => panic!("unexpected head status {n}"),
+            n => outputs[state[5] as usize].extend_from_slice(&dst[..n as usize]),
+        }
+    }
+    let [head_html, csp_header, import_map_sha256, stream_script_sri] =
+        outputs.map(|bytes| String::from_utf8(bytes).unwrap());
+    Ok(StreamingHeadOutput {
+        head_html,
+        csp_header,
+        import_map_sha256,
+        stream_script_sri,
+    })
+}
+
 pub fn emit_deferred_slot_template(
     slot_id: &str,
     inner_html: &str,

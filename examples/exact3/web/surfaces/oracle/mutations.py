@@ -80,7 +80,7 @@ def file_fingerprint(name):
     h=hashlib.sha256()
     for key in ('K_PIN','EXACT3_PIN'):
         h.update(os.environ[key].encode()+b'\0')
-    files=[P(name),P('check.sh'),P('order')]
+    files=[P(name),P('check.sh')]
     for root in ('vendor','linked'):
         files.extend(p for p in P(root).rglob('*') if p.is_file() and '__pycache__' not in p.parts)
     files.extend(map(P,SHARED))

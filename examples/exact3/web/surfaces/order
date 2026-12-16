@@ -3,6 +3,7 @@ assets.lsrk
 attach.lsrk
 brotli.lsrk
 files.lsrk
+head.lsrk
 hoist.lsrk
 module.lsrk
 parts.lsrk

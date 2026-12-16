@@ -1,0 +1,15 @@
+{
+  "input_sha256": "45e3629e4828843960bed8c92ecfa726efd1eff48801fbd68bf4f60003b4eb4c",
+  "file_inputs": {
+    "assets.lsrk": "013b80af4639ade3958e3adb42c9bf0797fa4f59128b077a8e130cfc8970e4bb"
+  },
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "./check.sh audit assets.lsrk",
+  "files": {
+    "assets.lsrk": {
+      "seeded": 40,
+      "refused": 40
+    }
+  },
+  "survivors": []
+}

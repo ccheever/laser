@@ -36,3 +36,22 @@ def tests(lit):
         for index in range(4):
             body+=f'\tif ends[{index}]!={len("".join(parts[:index+1]))//2}: return false\n'
         yield body+f'\treturn n=={len(expected)//2} and dst.as_slice().eq_at(0,{lit(expected)})\n'
+
+def parts(lit):
+    # The same vectors through the windowed protocol, one window per field.
+    for i,row in enumerate(P('oracle/heads.tsv').read_text().splitlines()):
+        count,css,values,answer=row.split('\t')
+        raw,rows=pack(values.split(','))
+        body=f'''pub fn test_web_surfaces_head_parts_{i}() -> bool:
+\t{words("rows",rows)}var sink: FixedArray[u8,4096]=fixed_new()
+\tvar ends: FixedArray[u32,4]=fixed_new()
+\tlet n=web_surfaces_test_drive(store: {lit(raw)}, rows: rows.as_slice(), count: {count}, css: {css}, w: 512, edit sink: sink.as_mut_slice(), edit ends: ends.as_mut_slice())
+'''
+        if answer.startswith('-'):
+            yield body+'\treturn n=='+answer+'\n'
+            continue
+        parts=answer.split(',')
+        expected=''.join(parts)
+        for index in range(4):
+            body+=f'\tif ends[{index}]!={len("".join(parts[:index+1]))//2}: return false\n'
+        yield body+f'\treturn n=={len(expected)//2} and sink.as_slice().eq_at(0,{lit(expected)})\n'

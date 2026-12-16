@@ -1,0 +1,469 @@
+// The streaming head over fields of any length. The caller keeps every
+// field and lends windows of the two fields K names in state. K carries
+// the phase, the counters, the SHA-256 block and the script escape state
+// across calls in the caller's state and hold loans, which start zeroed.
+// Field order is that of web_emit_streaming_document_head: source, CSS,
+// (specifier, URL, digest) per import, then the frame origins.
+// Each call writes the bytes of one output, named by state[5]: 0 head,
+// 1 policy, 2 import map hash and 3 script integrity, in that order.
+
+const WEB_SURFACES_HEAD_PART: u32=512
+const WEB_SURFACES_HEAD_NONE: u64=0xffffffffffffffff
+const WEB_SURFACES_HEAD_DONE: u64=17
+// Rust's input cannot exceed these. They keep every counter in range.
+const WEB_SURFACES_HEAD_ITEMS: u64=0x100000000
+const WEB_SURFACES_HEAD_BYTES: u64=0x1000000000000000
+
+// The smallest window that is not the last of its field.
+@export_abi
+pub fn web_surfaces_head_part() -> u32:
+	return WEB_SURFACES_HEAD_PART
+
+// 1 once the four outputs are complete, otherwise 0.
+@export_abi
+pub fn web_surfaces_head_finished(state: Slice[u64]) -> i64:
+	if state.len<32: return -3
+	if state[0]==WEB_SURFACES_HEAD_DONE: return 1
+	return 0
+
+fn web_surfaces_head_spec(i: u64) -> u64:
+	return 2+3*i
+
+// Name the windows the next call needs from the phase and its counters.
+fn web_surfaces_head_plan(edit state: Slice[u64]) -> unit:
+	let phase=state[0]
+	let none=WEB_SURFACES_HEAD_NONE
+	let frame=2+3*state[6]+state[9]
+	var a=none
+	var a_off: u64=0
+	var b=none
+	var b_off: u64=0
+	if phase==0 and state[9]<state[8]:
+		a=frame
+	else if phase==1 and state[9]+1<state[6]:
+		a=web_surfaces_head_spec(state[9])
+		a_off=state[17]
+		b=a+3
+		b_off=state[17]
+	else if phase==3:
+		a=1
+		a_off=state[11]
+	else if phase==5 and state[9]<state[6] and (state[10]==1 or state[10]==3):
+		a=web_surfaces_head_spec(state[9])+(state[10]-1)/2
+		a_off=state[11]
+	else if phase==7 and state[13]<state[6]:
+		var other=none
+		if state[16]==0: other=state[15]
+		else: other=state[14]
+		if other!=none:
+			a=web_surfaces_head_spec(state[13])+1
+			a_off=state[17]
+			b=web_surfaces_head_spec(other)+1
+			b_off=state[17]
+	else if phase==8 and (state[10]==1 or state[10]==3):
+		a=web_surfaces_head_spec(state[14])+1+(state[10]-1)/2
+		a_off=state[11]
+	else if phase==10:
+		a=0
+		a_off=state[11]
+	else if phase==13 and state[9]<state[8]:
+		a=frame
+	state[1]=a
+	state[2]=a_off
+	state[3]=b
+	state[4]=b_off
+
+fn web_surfaces_head_go(edit state: Slice[u64], phase: u64) -> unit:
+	state[0]=phase
+	state[9]=0
+	state[10]=0
+	state[11]=0
+	state[17]=0
+
+// Zero the counters and load the SHA-256 initial state.
+@export_abi
+pub fn web_surfaces_head_start(count, frames: u64, css: u8, edit state: Slice[u64]) -> i64:
+	facets fuel
+	if state.len<32 or css>1 or count>=WEB_SURFACES_HEAD_ITEMS or frames>=WEB_SURFACES_HEAD_ITEMS: return -3
+	for i in 0..<state.len:
+		state[i]=0
+	state[6]=count
+	state[7]=as_u64(css)
+	state[8]=frames
+	state[14]=WEB_SURFACES_HEAD_NONE
+	state[15]=WEB_SURFACES_HEAD_NONE
+	web_surfaces_head_reset(edit state:)
+	web_surfaces_head_plan(edit state:)
+	return 0
+
+// Refuse a state the start and step functions could not have written.
+fn web_surfaces_head_sane(state: Slice[u64]) -> bool:
+	facets fuel
+	let count=state[6]
+	if state[0]>WEB_SURFACES_HEAD_DONE or count>=WEB_SURFACES_HEAD_ITEMS or state[8]>=WEB_SURFACES_HEAD_ITEMS: return false
+	if state[7]>1 or state[9]>count+state[8] or state[10]>4 or state[12]>count or state[13]>count: return false
+	if (state[14]>=count and state[14]!=WEB_SURFACES_HEAD_NONE) or (state[15]>=count and state[15]!=WEB_SURFACES_HEAD_NONE): return false
+	if state[16]>1 or state[19]>2 or state[11]>WEB_SURFACES_HEAD_BYTES or state[17]>WEB_SURFACES_HEAD_BYTES or state[18]>WEB_SURFACES_HEAD_BYTES: return false
+	for i in 20..<28:
+		if state[i]>0xffffffff: return false
+	return true
+
+fn web_surfaces_head_reset(edit state: Slice[u64]) -> unit:
+	let h=base_sha256_init_state()
+	for i in 0..<8:
+		state[20+i]=as_u64(h[i])
+	state[18]=0
+
+// Feed bytes to the SHA-256 state. hold[0..64] keeps a partial block.
+fn web_surfaces_head_hash(data: Slice[u8], edit state: Slice[u64], edit hold: Slice[u8]) -> unit:
+	facets fuel
+	var h: FixedArray[u32,8]=fixed_new()
+	for i in 0..<8:
+		h[i]=as_u32(state[20+i])
+	var block: FixedArray[u8,64]=fixed_new()
+	for i in 0..<64:
+		block[i]=hold[i]
+	var fill=as_u32(state[18]&63)
+	for i in 0..<data.len:
+		block[fill]=data[i]
+		fill+=1
+		if fill==64:
+			let _=base_sha256_compress(edit h:, block:)
+			fill=0
+	for i in 0..<64:
+		hold[i]=block[i]
+	for i in 0..<8:
+		state[20+i]=as_u64(h[i])
+	state[18]+=as_u64(data.len)
+
+// Pad, write the base64 digest to hold[at..at+44] and start a new hash.
+fn web_surfaces_head_digest(edit state: Slice[u64], edit hold: Slice[u8], at: u32) -> i64:
+	facets fuel
+	var h: FixedArray[u32,8]=fixed_new()
+	for i in 0..<8:
+		h[i]=as_u32(state[20+i])
+	var block: FixedArray[u8,64]=fixed_new()
+	let fill=as_u32(state[18]&63)
+	for i in 0..<fill:
+		block[i]=hold[i]
+	block[fill]=128
+	if fill>=56:
+		let _=base_sha256_compress(edit h:, block:)
+		for i in 0..<64:
+			block[i]=0
+	let _=base_pad256(edit block:, size: state[18])
+	let _=base_sha256_compress(edit h:, block:)
+	var digest: FixedArray[u8,32]=fixed_new()
+	for i in 0..<32:
+		digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+	web_surfaces_head_reset(edit state:)
+	return base_encode64(s: digest.as_slice(), edit dst: hold.tail_mut(at).take_mut(44))
+
+// The scalar-aligned prefix to consume, or -2. last marks a field's end.
+fn web_surfaces_head_cut(s: Slice[u8], last: bool) -> i64:
+	let valid=base_validate(s)
+	if valid==as_u64(s.len): return as_i64(valid)
+	if last or valid>as_u64(s.len): return -2
+	return as_i64(valid)
+
+// Escape import map JSON for the script element, hash it and append it.
+fn web_surfaces_head_json(text: Slice[u8], edit state: Slice[u64], edit hold, edit dst: Slice[u8], edit at: u32) -> i64:
+	var escape: FixedArray[u32,2]=fixed_new()
+	escape[1]=as_u32(state[19])
+	let n=web_escape_inline_script_part(raw: text, last: 1, edit state: escape.as_mut_slice(), edit dst: dst.tail_mut(at))
+	if n<0: return n
+	web_surfaces_head_hash(data: dst.tail(at).take(as_u32(n)), edit state:, edit hold:)
+	at+=as_u32(n)
+	state[19]=as_u64(escape[1])
+	return 0
+
+fn web_surfaces_head_raw(text: Slice[u8], edit dst: Slice[u8], edit at: u32) -> i64:
+	if not web_surfaces_put(edit dst:, edit at:, text:): return -1
+	return 0
+
+// One window of a JSON string body. Returns 1 when the field is complete.
+fn web_surfaces_head_body(a: Slice[u8], end: bool, edit state: Slice[u64], edit hold, edit work, edit dst: Slice[u8], edit at: u32) -> i64:
+	var size=a.len
+	if size>(work.len-2)/6: size=(work.len-2)/6
+	if size>(dst.len-at)/6: size=(dst.len-at)/6
+	let last=end and size==a.len
+	let cut=web_surfaces_head_cut(s: a.take(size), last:)
+	if cut<0: return cut
+	let q=base_quote(s: a.take(as_u32(cut)), edit dst: work)
+	if q<2: return -1
+	let body=web_surfaces_head_json(text: work.tail(1).take(as_u32(q)-2), edit state:, edit hold:, edit dst:, edit at:)
+	if body<0: return body
+	state[11]+=as_u64(cut)
+	if last: return 1
+	return 0
+
+// -1, 0 or 1 when the order of two fields is known. Otherwise advance
+// state[17] past the equal bytes and return 2.
+fn web_surfaces_head_order(a, b: Slice[u8], ends: u8, edit state: Slice[u64]) -> i64:
+	facets fuel
+	var m=a.len
+	if b.len<m: m=b.len
+	for i in 0..<m:
+		if a[i]<b[i]: return -1
+		if a[i]>b[i]: return 1
+	let a_done=(ends&1)!=0 and a.len==m
+	let b_done=(ends&2)!=0 and b.len==m
+	if a_done and b_done: return 0
+	if a_done: return -1
+	if b_done: return 1
+	state[17]+=as_u64(m)
+	return 2
+
+// Phase 0: refuse a frame origin before writing anything.
+fn web_surfaces_head_frames(a: Slice[u8], end: bool, edit state: Slice[u64], edit work: Slice[u8]) -> i64:
+	if state[9]==state[8]:
+		web_surfaces_head_go(edit state:, phase: 1)
+		return 0
+	if not end: return -3
+	var rows: FixedArray[u32,2]=fixed_new()
+	rows[1]=a.len
+	let n=web_build_document_csp_v2(store: a, rows: rows.as_slice(), scripts: 0, styles: 0, allow_self: 1, wasm: 0, workers: 0, edit dst: work)
+	if n<0: return n
+	state[9]+=1
+	return 0
+
+// Phase 1: specifiers arrive in strictly increasing order.
+fn web_surfaces_head_keys(a, b: Slice[u8], ends: u8, edit state: Slice[u64]) -> i64:
+	if state[9]+1>=state[6]:
+		web_surfaces_head_go(edit state:, phase: 2)
+		return 0
+	let r=web_surfaces_head_order(a:, b:, ends:, edit state:)
+	if r==2: return 0
+	if r>=0: return -3
+	state[9]+=1
+	state[17]=0
+	return 0
+
+// Phases 2 and 3: the optional style element and its digest.
+fn web_surfaces_head_css(a: Slice[u8], end: bool, edit state: Slice[u64], edit hold, edit dst: Slice[u8]) -> i64:
+	var at: u32=0
+	if state[0]==2:
+		if state[7]==0:
+			web_surfaces_head_go(edit state:, phase: 4)
+			return 0
+		web_surfaces_head_go(edit state:, phase: 3)
+		if web_surfaces_head_raw(text: b"<style>", edit dst:, edit at:)<0: return -1
+		return as_i64(at)
+	var size=a.len
+	if size>(dst.len-8)/2: size=(dst.len-8)/2
+	let last=end and size==a.len
+	var part: FixedArray[u32,1]=fixed_new()
+	var last_byte: u8=0
+	if last: last_byte=1
+	let n=web_escape_inline_style_part(raw: a.take(size), last: last_byte, edit state: part.as_mut_slice(), edit dst:)
+	if n<0: return n
+	at=as_u32(n)
+	web_surfaces_head_hash(data: dst.take(at), edit state:, edit hold:)
+	state[11]+=as_u64(part[0])
+	if not last: return as_i64(at)
+	if web_surfaces_head_digest(edit state:, edit hold:, at: 64)!=44: return -1
+	if web_surfaces_head_raw(text: b"</style>", edit dst:, edit at:)<0: return -1
+	web_surfaces_head_go(edit state:, phase: 4)
+	return as_i64(at)
+
+// Phases 4 and 5: the script element and the imports object.
+fn web_surfaces_head_imports(a: Slice[u8], end: bool, edit state: Slice[u64], edit hold, edit work, edit dst: Slice[u8]) -> i64:
+	var at: u32=0
+	if state[0]==4:
+		state[19]=0
+		if web_surfaces_head_raw(text: b"<script type=\"importmap\">", edit dst:, edit at:)<0: return -1
+		let n=web_surfaces_head_json(text: b"{\"imports\":{", edit state:, edit hold:, edit dst:, edit at:)
+		if n<0: return n
+		web_surfaces_head_go(edit state:, phase: 5)
+		return as_i64(at)
+	if state[9]==state[6]:
+		let n=web_surfaces_head_json(text: b"},\"integrity\":{", edit state:, edit hold:, edit dst:, edit at:)
+		if n<0: return n
+		web_surfaces_head_go(edit state:, phase: 7)
+		state[12]=0
+		state[13]=0
+		state[14]=WEB_SURFACES_HEAD_NONE
+		state[15]=WEB_SURFACES_HEAD_NONE
+		state[16]=1
+		return as_i64(at)
+	let sub=state[10]
+	var n: i64=0
+	if sub==0:
+		if state[9]>0: n=web_surfaces_head_json(text: b",\"", edit state:, edit hold:, edit dst:, edit at:)
+		else: n=web_surfaces_head_json(text: b"\"", edit state:, edit hold:, edit dst:, edit at:)
+	else if sub==2:
+		n=web_surfaces_head_json(text: b"\":\"", edit state:, edit hold:, edit dst:, edit at:)
+	else if sub==4:
+		n=web_surfaces_head_json(text: b"\"", edit state:, edit hold:, edit dst:, edit at:)
+	else:
+		n=web_surfaces_head_body(a:, end:, edit state:, edit hold:, edit work:, edit dst:, edit at:)
+	if n<0: return n
+	if sub%2==0 or n==1:
+		state[10]+=1
+		state[11]=0
+	if state[10]==5:
+		state[9]+=1
+		state[10]=0
+	return as_i64(at)
+
+// Phase 7: the least URL above the previous one. On a tie the later
+// specifier wins, as serde_json's map keeps the last value inserted.
+fn web_surfaces_head_select(a, b: Slice[u8], ends: u8, edit state: Slice[u64], edit hold, edit dst: Slice[u8]) -> i64:
+	var at: u32=0
+	if state[13]==state[6]:
+		if state[14]!=WEB_SURFACES_HEAD_NONE:
+			web_surfaces_head_go(edit state:, phase: 8)
+			return 0
+		let n=web_surfaces_head_json(text: b"}}", edit state:, edit hold:, edit dst:, edit at:)
+		if n<0: return n
+		if web_surfaces_head_digest(edit state:, edit hold:, at: 108)!=44: return -1
+		if web_surfaces_head_raw(text: b"</script><script type=\"module\" async src=\"", edit dst:, edit at:)<0: return -1
+		web_surfaces_head_go(edit state:, phase: 10)
+		return as_i64(at)
+	if state[16]==1 and state[14]==WEB_SURFACES_HEAD_NONE:
+		state[14]=state[13]
+		web_surfaces_head_next(edit state:)
+		return 0
+	let r=web_surfaces_head_order(a:, b:, ends:, edit state:)
+	if r==2: return 0
+	state[17]=0
+	if state[16]==0:
+		if r<=0: web_surfaces_head_next(edit state:)
+		else: state[16]=1
+		return 0
+	if r<=0: state[14]=state[13]
+	web_surfaces_head_next(edit state:)
+	return 0
+
+fn web_surfaces_head_next(edit state: Slice[u64]) -> unit:
+	state[13]+=1
+	state[17]=0
+	state[16]=0
+	if state[15]==WEB_SURFACES_HEAD_NONE: state[16]=1
+
+// Phase 8: write the selected URL and its integrity value.
+fn web_surfaces_head_integrity(a: Slice[u8], end: bool, edit state: Slice[u64], edit hold, edit work, edit dst: Slice[u8]) -> i64:
+	var at: u32=0
+	let sub=state[10]
+	var n: i64=0
+	if sub==0:
+		if state[12]>0: n=web_surfaces_head_json(text: b",\"", edit state:, edit hold:, edit dst:, edit at:)
+		else: n=web_surfaces_head_json(text: b"\"", edit state:, edit hold:, edit dst:, edit at:)
+	else if sub==2:
+		n=web_surfaces_head_json(text: b"\":\"sha256-", edit state:, edit hold:, edit dst:, edit at:)
+	else if sub==4:
+		n=web_surfaces_head_json(text: b"\"", edit state:, edit hold:, edit dst:, edit at:)
+	else:
+		n=web_surfaces_head_body(a:, end:, edit state:, edit hold:, edit work:, edit dst:, edit at:)
+	if n<0: return n
+	if sub%2==0 or n==1:
+		state[10]+=1
+		state[11]=0
+	if state[10]==5:
+		state[15]=state[14]
+		state[14]=WEB_SURFACES_HEAD_NONE
+		state[12]+=1
+		web_surfaces_head_go(edit state:, phase: 7)
+		state[13]=0
+		state[16]=0
+	return as_i64(at)
+
+// Phases 10 and 11: the bootstrap source attribute and its integrity.
+fn web_surfaces_head_source(a: Slice[u8], end: bool, edit state: Slice[u64], edit hold, edit work, edit dst: Slice[u8]) -> i64:
+	var size=a.len
+	if size>(dst.len-128)/6: size=(dst.len-128)/6
+	let last=end and size==a.len
+	let cut=web_surfaces_head_cut(s: a.take(size), last:)
+	if cut<0: return cut
+	var at: u32=0
+	if not web_surfaces_attr(s: a.take(as_u32(cut)), edit dst:, edit at:): return -1
+	state[11]+=as_u64(cut)
+	if not last: return as_i64(at)
+	let module=web_emit_module_js(source: WEB_SURFACES_JS7, edit dst: work)
+	if module<0: return module
+	if web_sha256_b64(bytes: work.take(as_u32(module)), edit dst: hold.tail_mut(152).take_mut(44))!=44: return -1
+	if web_surfaces_head_raw(text: b"\" integrity=\"sha256-", edit dst:, edit at:)<0: return -1
+	if web_surfaces_head_raw(text: hold.tail(152).take(44), edit dst:, edit at:)<0: return -1
+	if web_surfaces_head_raw(text: b"\"></script>", edit dst:, edit at:)<0: return -1
+	web_surfaces_head_go(edit state:, phase: 12)
+	return as_i64(at)
+
+// The policy without frames. Its frame-src 'none' marks where the frame
+// origins go, separated by spaces, as the chunks policy writes them.
+fn web_surfaces_head_policy(state: Slice[u64], hold: Slice[u8], edit work: Slice[u8]) -> i64:
+	var rows: FixedArray[u32,4]=fixed_new()
+	rows[0]=108
+	rows[1]=44
+	rows[2]=64
+	rows[3]=44
+	let styles=as_u32(state[7])
+	let n=web_build_document_csp_v2(store: hold, rows: rows.as_slice().take(2+2*styles), scripts: 1, styles:, allow_self: 1, wasm: 0, workers: 0, edit dst: work)
+	if n<0: return n
+	let mark=base_find(s: work.take(as_u32(n)), needle: b"; frame-src 'none'", start: 0)
+	if mark<0: return -3
+	return as_i64((as_u64(n)<<32)|as_u64(mark))
+
+// Phases 12 to 16: the policy, then the two digests.
+fn web_surfaces_head_tail(a: Slice[u8], end: bool, edit state: Slice[u64], edit hold, edit work, edit dst: Slice[u8]) -> i64:
+	var at: u32=0
+	let phase=state[0]
+	if phase==15:
+		state[5]=2
+		if web_surfaces_head_raw(text: hold.tail(108).take(44), edit dst:, edit at:)<0: return -1
+		web_surfaces_head_go(edit state:, phase: 16)
+		return as_i64(at)
+	if phase==16:
+		state[5]=3
+		if web_surfaces_head_raw(text: b"sha256-", edit dst:, edit at:)<0: return -1
+		if web_surfaces_head_raw(text: hold.tail(152).take(44), edit dst:, edit at:)<0: return -1
+		web_surfaces_head_go(edit state:, phase: WEB_SURFACES_HEAD_DONE)
+		return as_i64(at)
+	state[5]=1
+	if phase==13 and state[9]<state[8]:
+		if not end: return -3
+		if web_surfaces_head_raw(text: b" ", edit dst:, edit at:)<0: return -1
+		if web_surfaces_head_raw(text: a, edit dst:, edit at:)<0: return -1
+		state[9]+=1
+		return as_i64(at)
+	let policy=web_surfaces_head_policy(state:, hold:, edit work:)
+	if policy<0: return policy
+	let packed=as_u64(policy)
+	let size=as_u32(packed>>32)
+	let mark=as_u32(packed&0xffffffff)
+	var from: u32=0
+	var upto=size
+	if phase==12 and state[8]>0:
+		upto=mark+11
+		web_surfaces_head_go(edit state:, phase: 13)
+	else:
+		if phase==13: from=mark+18
+		web_surfaces_head_go(edit state:, phase: 15)
+	if web_surfaces_head_raw(text: work.take(upto).tail(from), edit dst:, edit at:)<0: return -1
+	return as_i64(at)
+
+// Bits 0 and 1 of ends mark windows that reach the end of their field.
+// Returns the bytes written to dst for output state[5], -5 for a refused
+// frame origin, -2 for malformed UTF-8 and -3 for a malformed call.
+@export_abi
+pub fn web_surfaces_head_step(a, b: Slice[u8], ends: u8, edit state: Slice[u64], edit hold, edit work, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<32 or hold.len<256 or work.len<4096 or dst.len<4096 or ends>3: return -3
+	if not web_surfaces_head_sane(state:): return -3
+	let a_end=(ends&1)!=0
+	if (not a_end and a.len<WEB_SURFACES_HEAD_PART) or ((ends&2)==0 and b.len<WEB_SURFACES_HEAD_PART): return -3
+	let phase=state[0]
+	state[5]=0
+	var n: i64=0
+	if phase==WEB_SURFACES_HEAD_DONE: return -3
+	if phase==0: n=web_surfaces_head_frames(a:, end: a_end, edit state:, edit work:)
+	else if phase==1: n=web_surfaces_head_keys(a:, b:, ends:, edit state:)
+	else if phase<=3: n=web_surfaces_head_css(a:, end: a_end, edit state:, edit hold:, edit dst:)
+	else if phase<=5: n=web_surfaces_head_imports(a:, end: a_end, edit state:, edit hold:, edit work:, edit dst:)
+	else if phase==7: n=web_surfaces_head_select(a:, b:, ends:, edit state:, edit hold:, edit dst:)
+	else if phase==8: n=web_surfaces_head_integrity(a:, end: a_end, edit state:, edit hold:, edit work:, edit dst:)
+	else if phase==10: n=web_surfaces_head_source(a:, end: a_end, edit state:, edit hold:, edit work:, edit dst:)
+	else if phase>=12: n=web_surfaces_head_tail(a:, end: a_end, edit state:, edit hold:, edit work:, edit dst:)
+	else: return -3
+	if n<0: return n
+	web_surfaces_head_plan(edit state:)
+	return n

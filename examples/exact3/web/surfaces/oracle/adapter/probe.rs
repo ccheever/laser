@@ -38,6 +38,7 @@ fn main() {
         ("emit_module_js", adapted::emit_module_js(src) == sdui::emit_module_js(src)),
         ("sha256_b64", adapted::stream::sha256_b64(body.as_bytes()) == sdui::stream::sha256_b64(body.as_bytes())),
         ("emit_streaming_document_head", adapted::stream::emit_streaming_document_head(&cfg) == sdui::stream::emit_streaming_document_head(&cfg)),
+        ("head_windows", adapted::stream::head_windows(&cfg, 512) == sdui::stream::emit_streaming_document_head(&cfg)),
         ("emit_deferred_slot_template", adapted::stream::emit_deferred_slot_template(id, body) == sdui::stream::emit_deferred_slot_template(id, body)),
         ("rewrite_dynamic_styles_to_cssom", adapted::publish::rewrite_dynamic_styles_to_cssom(js) == reference::rewrite_dynamic_styles_to_cssom(js)),
         ("plan_uses_sdui", adapted::publish::plan_uses_sdui(&plan) == plan_uses_sdui(&plan)),

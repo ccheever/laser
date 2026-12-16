@@ -59,7 +59,7 @@ def replay():
 \tif n<0: size=web_surfaces_error(code: n, edit dst: buf.as_mut_slice())
 \treturn size=={len(expected)//2} and buf.as_slice().eq_at(0,{lit(expected)})
 ''')
-    return '\n'.join(tests)+P('oracle/misuse.lsrk').read_text()+'\n'+P('oracle/windows.lsrk').read_text()
+    return '\n'.join(tests)+P('oracle/misuse.lsrk').read_text()+'\n'+P('oracle/windows.lsrk').read_text()+'\n'+P('oracle/headparts.lsrk').read_text()
 
 def test(src,tests):
     f=d/'replay.lsrk'
@@ -88,8 +88,11 @@ def main():
         for path in sys.argv[2:] or ['audit-payload.json']:
             mutations.verify_record(P(path))
         return
-    if mode=='check' and P('audit-payload.json').exists():
-        mutations.verify_record(P('audit-payload.json'))
+    if mode=='check':
+        # Per-file sweep records hold while their inputs are unchanged.
+        for path in sorted(P('.').glob('audit-*.json')):
+            if 'file_inputs' in json.loads(path.read_text()):
+                mutations.verify_record(path)
     if mode in ('mutant','probe'):
         tmp=tempfile.TemporaryDirectory(dir=d)
         d=P(tmp.name)
@@ -118,7 +121,7 @@ def main():
             noise=[100*abs(r[3]/r[1]-1) for r in rows]
             print(name,'K change percent median min max, median absolute Rust control change',*[round(x,2) for x in [median(ratios),min(ratios),max(ratios),median(noise)]])
         return
-    tests=replay()+'\n'+module_tests(lit)+'\n'+'\n'.join(heads.tests(lit))+'\n'+'\n'.join(publish.tests(lit))+'\n'+'\n'.join(measure.tests(lit))
+    tests=replay()+'\n'+module_tests(lit)+'\n'+'\n'.join(heads.tests(lit))+'\n'+'\n'.join(heads.parts(lit))+'\n'+'\n'.join(publish.tests(lit))+'\n'+'\n'.join(measure.tests(lit))
     if mode in ('mutant','probe'):
         mutations.probe(d,laser,src+'\n'+tests)
         if mode=='probe': return

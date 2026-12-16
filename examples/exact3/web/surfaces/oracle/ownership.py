@@ -12,6 +12,7 @@ ANSWERS = {
     'emit_module_js': 'crate::sdui::emit_module_js(source)',
     'sha256_b64': 'crate::sdui::stream::sha256_b64(bytes)',
     'emit_streaming_document_head': 'crate::sdui::stream::emit_streaming_document_head(cfg)',
+    'head_windows': 'crate::sdui::stream::emit_streaming_document_head(cfg)',
     'emit_deferred_slot_template': 'crate::sdui::stream::emit_deferred_slot_template(slot_id, inner_html)',
     'rewrite_dynamic_styles_to_cssom': 'crate::reference::rewrite_dynamic_styles_to_cssom(source)',
     'plan_uses_sdui': 'crate::plan_uses_sdui(plan)',
@@ -31,6 +32,7 @@ def fault_bindings(source):
         'web_surfaces_attach': 'heap[table[2] as usize] ^= 1;',
         'web_plan_uses_sdui': 'out_ret ^= 1;',
         'web_surfaces_limit': 'out_ret += 1;',
+        'web_surfaces_head_step': 'if out_ret > 0 { dst[0] ^= 1; }',
     }
     for name in ('web_emit_module_js','web_sha256_b64','web_emit_streaming_document_head',
                  'web_emit_deferred_slot_template','web_rewrite_dynamic_styles_to_cssom',
