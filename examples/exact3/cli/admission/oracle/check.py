@@ -4,6 +4,9 @@ sys.path[:0]=[str(Path('oracle').resolve()),str(Path('admission/oracle').resolve
 import collect,seams
 import run,join,guidance,site_map,reference,vectors_fmt,streams,vectors_stream,sites,vectors_site,modules,vectors_module,reports,vectors_report,locations,vectors_path,contexts,vectors_context
 
+version=run.run(run.laser,'--version').strip()
+assert 'git='+run.report['compiler'] in version, version
+run.report['laser_version']=version
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 if mode=='integration':
     from integrated import suites
@@ -34,7 +37,7 @@ if mode!='sample':
             (oracle.parent/'seams-comparison.json').write_text(json.dumps(report,indent=2)+'\n')
             shutil.rmtree(w)
             sys.exit(0)
-    tests=vectors_fmt.replay(oracle)+guidance.replay(oracle)+(oracle/'site_map_vectors.lsrk').read_text()
+    tests=(oracle/'capacity_edges.lsrk').read_text()+'\n'+vectors_fmt.replay(oracle)+guidance.replay(oracle)+(oracle/'site_map_vectors.lsrk').read_text()
     stream_tests=vectors_stream.replay(oracle)
     site_tests=vectors_site.replay(oracle)
     module_tests=vectors_module.replay(oracle)
@@ -61,6 +64,7 @@ if mode!='bench':
         '--wasm-export','laser_xcli_check_overlay','--wasm-export','laser_cli_overlay_put',
         '--wasm-export','laser_xcli_session_buffer','--wasm-export','laser_cli_cx_key_step',
         '--wasm-export','laser_xcli_session_call','--wasm-export','laser_xcli_session_done',
+        '--wasm-export','laser_xcli_admission_capacity',
         '--wasm-export','laser_xcli_platform_guidance','--wasm-export','laser_xcli_site_new','--wasm-export','laser_xcli_site_add',
         '--wasm-export','laser_xcli_site_ids','--wasm-export','laser_xcli_admit','--wasm-export','laser_xcli_admit_guidance',
         '--wasm-export','laser_xcli_admit_style','--wasm-export','laser_xcli_admit_duplicate',
@@ -80,6 +84,14 @@ if mode!='bench':
     report['wasm32']=dict(approved=data['lean_approved'],residual=data['lean_total']-data['lean_approved'],
         calls=int(run.run('node',oracle/'wasm.mjs')))
     print(report['wasm32'],flush=True)
+    if mode=='sample':
+        from growth import verify
+        report['growth_mutations']=verify(oracle.parent,report)
+        small='\n'.join((oracle.parent/file).read_text() for file in ('site_map.lsrk','capacity.lsrk'))
+        edges='\n'.join((oracle/file).read_text() for file in ('capacity_edges.lsrk','site_map_vectors.lsrk'))
+        report['tests']=run.replay(small,edges+'\n'+collect.replay())
+        report['scope']='Full Wasm vectors and focused site map, event and capacity replay'
+        (oracle.parent/'sample-comparison.json').write_text(json.dumps(report,indent=2)+'\n')
 if mode in ('all','bench'):
     os.environ['XCLI_BINDINGS']=str(w/'abi/manual.rs')
     report['rustc']=run.run('rustc','--version').strip()
@@ -109,6 +121,8 @@ if mode=='bench':
     measure(w,oracle,report,tasks=('one','many'),output='report-timing.json')
     measure(w,oracle,report,tasks=('paths','lookup'),output='path-timing.json')
 if mode=='all':
+    from growth import verify
+    report['growth_mutations']=verify(oracle.parent,report)
     from faults_fmt import mutations
     import faults_context,faults_stream,faults_site,faults_module,faults_report,faults_path
     report['mutations']=mutations(run,body,tests)+faults_stream.mutations(run,body,stream_tests)+faults_site.mutations(run,body,site_tests)+faults_module.mutations(run,body,module_tests)+faults_report.mutations(run,body,report_tests)+faults_path.mutations(run,body,path_tests)

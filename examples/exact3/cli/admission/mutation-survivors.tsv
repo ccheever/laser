@@ -1,0 +1,4 @@
+file	line	was	became	reason
+capacity.lsrk	9	>	>=	Doubling an unsigned integer cannot give the odd value 4294967295.
+capacity.lsrk	9	4294967295	4294967294	The threshold changes by one and doubled cannot be odd. The separate return constant mutation is refused by the 2147483648 case.
+capacity.lsrk	10	>	>=	At equality the narrowed doubled and required results are the same.

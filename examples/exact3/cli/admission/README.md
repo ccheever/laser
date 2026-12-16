@@ -259,9 +259,20 @@ text and span comparisons. Run ./check.sh integration for the two
 stock and adapted Cargo suites. See seams-comparison.json for the
 focused run. It does not certify the whole group.
 
-The Rust adapter has 1,392 lines. Top-level Rust, Python and JavaScript
-oracle sources have 5,003 lines.
+The Rust adapter has 1,391 lines. Top-level Rust, Python and JavaScript
+oracle sources have 5,078 lines.
 These exclude generated bindings, K fixtures and vendored dependencies.
 
 Run ./check.sh bench sites to repeat the projected site map benchmark.
 The full ./check.sh bench includes the Cargo provider types.
+
+The site adapter lends key bytes, four-word rows and ID output
+separately. K returns the capacity to supply on retry through
+xcli_admission_capacity. A positive request returning zero exceeds
+the single-loan interface. The adapter cannot represent that case
+and the row remains partial.
+
+Run python3 -B admission/oracle/growth.py from the CLI directory
+to check the mutation record. The script checks the compiler pin,
+standalone K file, tests, script, equivalence reasons and result
+digest. It reruns the isolated sweep on any change.

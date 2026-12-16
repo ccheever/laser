@@ -513,6 +513,13 @@ import {contextCalls} from "./context_wasm.mjs"
         }
     }
 }
+for (const [current,required,expected] of [
+    [0,7n,7],[7,7n,7],[7,8n,14],[7,15n,15],
+    [2147483648,2147483649n,4294967295],[4294967295,4294967296n,0]
+]) {
+    call(k.laser_xcli_admission_capacity(current,required,base+128))
+    assert.equal(mem.readUInt32LE(base+128),expected)
+}
 // Check two explicitly empty sets, all seven tags, repeated sites,
 // and a name that crosses the single-byte length boundary.
 {

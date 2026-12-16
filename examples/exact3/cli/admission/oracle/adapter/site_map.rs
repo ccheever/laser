@@ -19,10 +19,9 @@ pub(super) struct Sites {
 // A full row loan does not imply a full key loan. Grow only the
 // columns that could have refused this insertion, up to the ABI limit.
 fn site_capacity(current: usize, required: usize) -> usize {
-    if current >= required {
-        return current;
-    }
-    required.max(current.saturating_mul(2)).min(u32::MAX as usize)
+    let capacity = k::xcli_admission_capacity(current.try_into().unwrap(), required as u64).unwrap();
+    assert!(capacity != 0 || required == 0, "site map exceeds ABI");
+    capacity as usize
 }
 
 impl Sites {

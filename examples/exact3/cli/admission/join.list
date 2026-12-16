@@ -12,6 +12,7 @@ report.lsrk
 paths.lsrk
 context.lsrk
 session.lsrk
+capacity.lsrk
 site_map.lsrk
 vendor/macos/bytes.lsrk
 vendor/macos/admit.lsrk

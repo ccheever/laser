@@ -1,0 +1,22 @@
+file	line	class	was	became	result	seconds	source
+capacity.lsrk	6	1	required>4294967295	false	refused	20	if required>4294967295: return 0
+capacity.lsrk	6	1	required>4294967295	true	refused	27	if required>4294967295: return 0
+capacity.lsrk	6	1	>	>=	refused	27	if required>4294967295: return 0
+capacity.lsrk	6	3	4294967295	4294967294	refused	24	if required>4294967295: return 0
+capacity.lsrk	6	3	0	1	refused	26	if required>4294967295: return 0
+capacity.lsrk	6	3	4294967295	4294967296	refused	23	if required>4294967295: return 0
+capacity.lsrk	7	1	required<=as_u64(current)	false	refused	23	if required<=as_u64(current): return current
+capacity.lsrk	7	1	<=	<	refused	26	if required<=as_u64(current): return current
+capacity.lsrk	7	1	required<=as_u64(current)	true	refused	25	if required<=as_u64(current): return current
+capacity.lsrk	8	3	2	1	refused	27	let doubled=as_u64(current)*2
+capacity.lsrk	8	3	2	3	refused	21	let doubled=as_u64(current)*2
+capacity.lsrk	9	1	doubled>4294967295	true	refused	25	if doubled>4294967295: return 4294967295
+capacity.lsrk	9	1	doubled>4294967295	false	refused	22	if doubled>4294967295: return 4294967295
+capacity.lsrk	9	1	>	>=	SURVIVED	27	if doubled>4294967295: return 4294967295
+capacity.lsrk	9	3	4294967295	4294967294	refused	22	if doubled>4294967295: return 4294967295
+capacity.lsrk	9	3	4294967295	4294967296	refused	26	if doubled>4294967295: return 4294967295
+capacity.lsrk	9	3	4294967295	4294967294	SURVIVED	23	if doubled>4294967295: return 4294967295
+capacity.lsrk	9	3	4294967295	4294967296	refused	1	if doubled>4294967295: return 4294967295
+capacity.lsrk	10	1	doubled>required	false	refused	22	if doubled>required: return as_u32(doubled)
+capacity.lsrk	10	1	>	>=	SURVIVED	28	if doubled>required: return as_u32(doubled)
+capacity.lsrk	10	1	doubled>required	true	refused	23	if doubled>required: return as_u32(doubled)
