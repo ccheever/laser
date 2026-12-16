@@ -20,7 +20,7 @@
         for request in requests.split_terminator(';') {
             let mut words = request.split(',').map(|n| n.parse::<u32>().unwrap());
             let [id, button, text, action, first, count] = std::array::from_fn(|_| words.next().unwrap());
-            let n = &plan.nodes[id as usize];
+            let n = plan.node(NodesId(id));
             if !crate::regions::included(plan, n.parent, n.arm) { continue; }
             let nodes = [id as usize, button as usize, text as usize];
             if let Some(row) = column(plan, census, nodes, exact_plan::ActionsId(action), first, count) {

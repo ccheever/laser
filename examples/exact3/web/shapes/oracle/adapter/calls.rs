@@ -8,8 +8,8 @@ fn main() {
     #[cfg(bridge_checks)]
     {
         bridge::check_limits();
-        for len in [4095,4096,4097,32768] {
-            let s = format!("\"{}\"", "x".repeat(len-2));
+        for len in [4095, 4096, 4097, 32768] {
+            let s = format!("\"{}\"", "x".repeat(len - 2));
             assert_eq!(bridge::emit(67, &[], &[&s]), format!("S{s}"));
             assert_eq!(bridge::emit(67, &[], &[&format!("{s}x")]), "X");
         }
