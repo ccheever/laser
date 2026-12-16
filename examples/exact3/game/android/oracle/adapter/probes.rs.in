@@ -60,6 +60,7 @@ fn main() {
     assert!(ga_delay(&audio).unwrap());
     assert_eq!(ga_caps(0).unwrap(), reference::CAPABILITIES.0);
     assert_eq!(ga_detach(true, 0, false).unwrap(), 3);
+    assert_eq!(ga_target(true, true, 80, 40).unwrap().op, 3);
     assert!(ga_surface(false, 0, true).unwrap());
     let seq = GaSeq {
         valid: true,

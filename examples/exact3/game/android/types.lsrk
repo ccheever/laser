@@ -150,3 +150,9 @@ pub record GaOutputs:
 	start: u32
 	count: u32
 	dropped: u64
+
+pub record GaTarget:
+	op: u32
+	id: u32
+	width: u32
+	height: u32

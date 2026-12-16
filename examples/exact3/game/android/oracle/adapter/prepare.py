@@ -98,7 +98,32 @@ def surface():
             _=>unreachable!()
         };
     }''')
-    code=swap(code,'self.attached = true;', 'self.attached=crate::k::ga_surface(self.attached,0,true).unwrap();')
+    a=code.index('    #[cfg(target_os = "android")]\n    fn attach_owner')
+    b=code.index('\n}',a)
+    code=code[:a]+'''
+    fn target(&self,d:&mut PacedVulkanDevice,owner:Option<&Owner>,pixels:[u32;2])->Result<SurfaceId,Refusal>{
+        let q=crate::k::ga_target(cfg!(target_os="android"),owner.is_none(),pixels[0],pixels[1]).unwrap();
+        let id=SurfaceId(q.id);
+        let extent=size([q.width,q.height]);
+        match q.op {
+            #[cfg(not(target_os="android"))]
+            1=>d.offscreen_target(id,extent),
+            #[cfg(target_os="android")]
+            2=>d.attach_android_surface(id,extent,ANDROID_FORMAT,&(self.window)(owner.unwrap())),
+            #[cfg(target_os="android")]
+            3=>d.resize_window(id,extent),
+            _=>unreachable!()
+        }.map_err(Refusal)?;
+        Ok(id)
+    }'''+code[b:]
+    code=body(code,'attach(','''
+        let result=self.target(d,Some(window.owner()),pixels);
+        self.attached=crate::k::ga_surface(self.attached,0,result.is_ok()).unwrap();
+        result''')
+    code=body(code,'resize(','''
+        let result=self.target(d,None,pixels);
+        self.attached=crate::k::ga_surface(self.attached,1,result.is_ok()).unwrap();
+        result.map(drop)''')
     code=body(code,'fits(', 'crate::k::ga_surface(self.attached,2,true).unwrap()')
     code=body(code,'close_lost(', 'self.attached=crate::k::ga_surface(self.attached,3,true).unwrap();')
     path.write_text(code)

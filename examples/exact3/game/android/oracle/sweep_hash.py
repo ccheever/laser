@@ -5,12 +5,13 @@ import json
 
 index=Path('oracle/sweeps/index.json')
 def signature(stem,pin):
-    group={'carrier':'pump','outputs':'host'}.get(stem,stem)
+    group={'target':'vulkan','carrier':'pump','outputs':'host'}.get(stem,stem)
     files=[Path(stem+'.lsrk'),Path('oracle/sweeps/'+stem+'.tsv')]
     for suffix in ['.lsrk','.bin']:
         files.append(Path('oracle/'+group+suffix))
     if stem!=group and Path('oracle/'+stem+'.lsrk').exists():
         files.append(Path('oracle/'+stem+'.lsrk'))
+    if stem=='target': files.append(Path('vulkan.lsrk'))
     if stem=='ring': files.append(Path('hosted.lsrk'))
     if stem=='files': files.extend([Path('readings.lsrk'),Path('oracle/readings.lsrk'),Path('oracle/readings.bin')])
     if stem=='contacts': files.append(Path('oracle/contacts-invalid.lsrk'))
