@@ -93,7 +93,7 @@ a temporary directory and prints the evidence path.
   It checks successful returns for every entry in oracle/adapter/entries.txt
   and repeats a real witness for each entry with the binding skipped,
   with the exact scalar and output slices replayed from the successful
-  run in place of K, and with an error after a completed call. Fourteen
+  run in place of K, and with an error after a completed call. Sixteen
   entries also run with the actual K answer replaced by a refusal. Cargo uses offline
   locked resolution. All fresh reports and vectors are under
   `$CARGO_TARGET_DIR/design_rows`. An existing evidence.json in the
@@ -102,7 +102,7 @@ a temporary directory and prints the evidence path.
 * `env -u RUST_TREE -u EXACT3_BASE ./check.sh k` builds the K library,
   checks the compiler pin and verifies the linked base snapshot with no
   Rust inputs.
-* After either build, `python3 -B oracle/limits.py` runs seven native
+* After either build, `python3 -B oracle/limits.py` runs nine native
   storage stress tests against the generated static library. Keep
   CARGO_TARGET_DIR set to the build directory for this command.
 * ./check.sh sweep additionally runs kmutate on every production file.
@@ -110,6 +110,9 @@ a temporary directory and prints the evidence path.
   equivalent changes are documented in mutation-survivors.tsv.
 * ./check.sh joined invokes the parent in scratch. Assembly failure or
   the parent exit code is recorded in the scratch joined.json.
+  The scratch join uses the published collections and assets helpers
+  to include their standalone Plan writers and kernel-style module.
+  Two local params functions get private names to avoid collisions.
 * ./check.sh bench runs seven alternating optimized Rust and K batches
   of 200,000 plain places. Each pair checks the same six output words
   by checksum. The final line reports combined child peak RSS in KiB.
@@ -118,6 +121,10 @@ a temporary directory and prints the evidence path.
   before replacing the snapshot. Keep the ordinal selectors in
   oracle/seeds.py in sync.
 
+Each generated input also exercises the quiet row request loop and
+declared catalog. The reference sequence follows judge, with expansion
+and physical IDs supplied by the Rust tags module. The font lookup
+oracle uses Rust byte-slice eq_ignore_ascii_case on ordered aliases.
 The generated run compares 2,048 preview requests against the
 original fold loop, including refusal and the order of the surviving
 expressions. It also compares full diagnostics for 5,000, 10,000
