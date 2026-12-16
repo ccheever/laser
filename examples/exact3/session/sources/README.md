@@ -8,13 +8,19 @@ Only the [coverage table](coverage.csv) records credit.
 |---|---|---|
 | Shift::range and new | ses_shift_range, ses_shift_new | Edit owns the range and revision pair. Offsets count bytes. |
 | Shift::apply and revert | ses_shift_apply | A selection owns its place, direct caller and outer callers. A failed movement retains the already advanced prefix. |
-| Shift::with_graph, advance_graph, with_held and held | ses_shift_advance, SesShift.graph and held | Edit retains the optional graph and identity projections. |
+| Shift::with_graph, advance_graph, with_held and held | ses_sources_capture, ses_sources_attach, ses_sources_advance and SesShiftCapture.row.held | Edit retains the optional graph and identity projections. |
 | design_path, Sources::read, read_contracts | ses_sources_read, ses_sources_include | Compiler lends the reached graph. K filters builtins and pins before host reads. |
 | Sources::name_at, text, file_revision, root, app_design, local_imports, contracts | ses_sources_find, ses_sources_entry, ses_sources_contract, ses_sources_path_rank | Snapshot owns an ordered index and validated text spans. |
-| Sources::accept, revision, contract_revision, publication_contract_revision | ses_sources_accept, ses_sources_revision, ses_sources_path_add | Writer publishes new graph digests only after a successful update. Compiler owns its publication label. |
+| Sources::accept, revision, contract_revision, publication_contract_revision | ses_sources_accept, ses_sources_revision, ses_sources_path_add, ses_sources_publish | Writer publishes new graph digests only after a successful update. The Contract provider supplies SHA-256 framing and the label. |
 | Sources::check_files_except, verify, public_error | ses_sources_check, ses_sources_verify | K chooses files, checks bytes and writes diagnostics. |
 | Sources::identity, mounted_identity, caller, resolve, test_ids | ses_sources_resolve, ses_sources_anchor, ses_sources_unique, ses_sources_mounted, ses_sources_file | Selection owns its caller evidence. Syntax provider owns parsed extents. |
-| Provenance and DevelopmentLocations | ses_provenance_request, ses_provenance_callers | The engine owns its scene and development data. Readers receive projections without mutating a turn. |
+| Sources::slice | ses_sources_slice | Snapshot lends only ranges on UTF-8 boundaries. |
+| Provenance for CoreEngine | ses_sources_query, ses_sources_result | One SesReader per engine borrow. A pending query owns a serial until the matching completion. |
+| detail, declared, place | ses_detail, ses_sources_position, methods 1–3 | Engine retains the turn and declaration objects. K formats public positions. |
+| mounted, mounted_at, enclosing_callers | methods 4–6, ses_provenance_request, ses_provenance_callers | Caller owns site and position inputs. Engine loans are valid until the projection returns. K admits the column and validates the whole path chain. |
+| DevelopmentLocations, development_locations | SesLocations, method 7 | Development and optional component handles belong to the same snapshot. |
+| plain_mounts, scene, selection_scene | methods 8–10 | The engine lends ordered scene results with their keys and parents. |
+| located, excluded | methods 11–12, ses_sources_position | K distinguishes mutable location access from observation. The engine retains the cache and exclusions. |
 
 ## Build and evidence
 
