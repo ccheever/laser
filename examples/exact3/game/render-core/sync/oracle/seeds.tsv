@@ -23,3 +23,5 @@ cross	(dst[n-1]>>16)==start	(dst[n-1]>>16)!=start
 range	start+len	start+len+1
 whole	if reset or whole	if reset and whole
 epoch	counters and (changed or moved)	counters and (changed and moved)
+dense_removal	if dense: bits=word	if not dense: bits=word
+break_split	result.end=first+1	result.end=first+2

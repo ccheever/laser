@@ -2,8 +2,8 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "eef3dee0cb684602c242f54d1f66a2036f690274d570a0a8f4ac9dd7d35c062a",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "source_sha256": "11eecc82ef5bbd4ed3f114ddf314bb2844cc7b76f75bf48803ac63497ef5ee8d",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -238,6 +238,22 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -245,27 +261,29 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 14,
-        "lean_total_sites": 34,
-        "lean_approved_sites": 23,
-        "residual_sites": 11
+        "verified_fns": 15,
+        "lean_total_sites": 42,
+        "lean_approved_sites": 30,
+        "residual_sites": 12
       },
       "wasm32": {
-        "verified_fns": 14,
-        "lean_total_sites": 34,
-        "lean_approved_sites": 23,
-        "residual_sites": 11
+        "verified_fns": 15,
+        "lean_total_sites": 42,
+        "lean_approved_sites": 30,
+        "residual_sites": 12
       }
     },
     "2": {
       "cases": {
         "seat": 256,
         "subscription": 256,
-        "page": 96
+        "page": 96,
+        "marks": 50,
+        "split": 50
       },
       "native_arms": 3,
-      "tests": 7,
-      "wasm": 7,
+      "tests": 10,
+      "wasm": 10,
       "refused": [
         "format",
         "made",
@@ -291,11 +309,21 @@
         "cross",
         "range",
         "whole",
-        "epoch"
+        "epoch",
+        "dense_removal",
+        "break_split"
       ]
     },
     "3": {
-      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
+      "archive_sha256": "b0d08bd4210a7de17d61c3bf287a41a772c4c0f392a707aa28cffe069f62a63c",
+      "joined": "63be438426d97aae8d3b893ff10cedec4cb0615f70367637ccc1fdeac72c6481",
+      "commands": [
+        "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_7fae5b136c988ff3 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_7fae5b136c988ff3.rlib",
+        "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_7fae5b136c988ff3.rlib $work/constant.rs -o $work/constant",
+        "./constant",
+        "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
+        "$CARGO_TARGET_DIR/sync-adapter/debug/build/exact-game-render-core/bbbe4a6489ff1073/out/suite-bbbe4a6489ff1073 --show-output --test-threads=1"
+      ],
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -307,20 +335,15 @@
           "ignored": 2
         }
       },
-      "exact_game_post_selected": 1,
       "cases": {
+        "lifetime_and_unwind": [
+          "refused_read_view_preserves_seat_for_forget_and_resync",
+          "refused_read_world_preserves_known_looks_across_restore",
+          "view_overlay_pose_subscribers_reset_across_sim_lifetime_change"
+        ],
         "marked2": [
           "seeded_span_walk_is_refused",
           "ten_pose_marks_visit_ten_renderer_rows"
-        ],
-        "pose_filter": [
-          "reused_instance_slots_keep_only_their_current_subscriptions",
-          "seeded_probe_of_every_mover_is_refused",
-          "unrelated_movers_cost_zero_probes_and_visits"
-        ],
-        "pose_remove_order": [
-          "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement",
-          "removed_or_reordered_record_is_not_asked_for_pose_order_on_same_tick_move"
         ],
         "notification_cost": [
           "seeded_owner_subscription_is_refused",
@@ -329,6 +352,26 @@
           "x_only_moves_do_no_record_lookup_or_order_upload",
           "y_moves_reorder_only_subscribed_records"
         ],
+        "pose_filter": [
+          "reused_instance_slots_keep_only_their_current_subscriptions",
+          "seeded_probe_of_every_mover_is_refused",
+          "unrelated_movers_cost_zero_probes_and_visits"
+        ],
+        "pose_remove_order": [
+          "removed_or_reordered_record_is_not_asked_for_pose_order_on_same_tick_move",
+          "seeded_eager_pose_notification_is_refused_on_remove_and_key_replacement"
+        ],
+        "render_lens": [
+          "a_break_adds_only_its_pose_when_another_pose_changed",
+          "one_unmarked_break_visits_one_row_at_two_sizes",
+          "rebuilding_after_removal_uploads_only_live_records_and_order",
+          "restored_overlays_settle_in_every_view_and_new_simulation",
+          "same_tick_break_settles_the_previous_move",
+          "seeded_missing_restored_overlay_is_refused",
+          "seeded_second_break_traversal_is_refused",
+          "seeded_whole_world_break_work_is_refused",
+          "seeded_breaks_overlays_and_retained_upload_tails_are_refused"
+        ],
         "restarts": [
           "a_view_read_after_the_world_keeps_its_restore_tick",
           "a_view_receives_its_worlds_restore_tick",
@@ -336,81 +379,39 @@
           "seeded_load_reported_as_a_restore_is_refused",
           "three_restores_report_the_least_then_load_reports_another_history"
         ],
-        "lifetime_and_unwind": [
-          "refused_read_view_preserves_seat_for_forget_and_resync",
-          "refused_read_world_preserves_known_looks_across_restore",
-          "view_overlay_pose_subscribers_reset_across_sim_lifetime_change"
-        ],
-        "render_lens": [
-          "a_break_adds_only_its_pose_when_another_pose_changed",
-          "one_unmarked_break_visits_one_row_at_two_sizes",
-          "restored_overlays_settle_in_every_view_and_new_simulation",
-          "rebuilding_after_removal_uploads_only_live_records_and_order",
-          "same_tick_break_settles_the_previous_move",
-          "seeded_missing_restored_overlay_is_refused",
-          "seeded_second_break_traversal_is_refused",
-          "seeded_whole_world_break_work_is_refused",
-          "seeded_breaks_overlays_and_retained_upload_tails_are_refused"
-        ],
         "told_pose": [
-          "equal_break_does_no_ordinary_sync_or_order_work",
           "first_subscribed_record_reads_its_pose",
-          "only_the_record_that_asks_is_told",
+          "equal_break_does_no_ordinary_sync_or_order_work",
           "repeated_first_pose_reaches_each_subscriber",
           "seeded_equal_break_notifies_every_subscriber_is_refused",
           "seeded_equal_break_orders_unmoved_subscribers_is_refused",
           "seeded_missing_break_is_refused",
-          "seeded_uninitialized_pose_cache_is_refused",
           "seeded_producer_wide_notification_is_refused",
-          "unchanged_teleport_reaches_only_the_subscribed_owner"
+          "seeded_uninitialized_pose_cache_is_refused",
+          "unchanged_teleport_reaches_only_the_subscribed_owner",
+          "only_the_record_that_asks_is_told"
         ]
       },
-      "command": "./check.sh at render-core root",
-      "diagnostics": {
-        "rc_slot_find": "producer was not synced"
-      },
       "refused_bypasses": {
-        "rc_slot_find": "live_gpu_screen_hud_end_to_end_and_seeded_faults"
-      },
-      "shared": {
-        "sources": {
-          "binding.lsrk": "a9d52599d49a692ba1bcc341b966580ec4764ea73fb73e56690c6e6002e6a0d2",
-          "callback_test.lsrk": "253e3886b48a4dc70b7bf48e0a83686098da7c4d12b8fcdec3d123f7fe5da696",
-          "callbacks.lsrk": "c3d12ca1c8b65647d4354cf8f9d0e624ba9be8ae013db80d3adb74cef94493bb",
-          "epoch.lsrk": "ecf9193de6d4f8d4d14472cc79d33e322f0bbd6459d12ea3441667a8ec3381d3",
-          "epoch_test.lsrk": "f7e90febe09ec0ab33dca1e53a7d972cc3c4e46f95e3b72264d544d239f73386",
-          "payload.lsrk": "bc5ceb3bf5a1899513313926b5d1d0d12c72b8238614e02b2e543535a0e3858a",
-          "payload_test.lsrk": "3538dd5ae08d1f2f44bddb6af5c8b5733bb27b334f6940f2ff49ffd8ec2be506",
-          "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
-          "slot_test.lsrk": "b05e02e4f8b0f9fb217440be38b2bd9ed8105835465bc7d6b8071c479192e722",
-          "slots.lsrk": "7d30106fc91d7417652643272ec006da4506cab715c01048870dcf3f678caba1",
-          "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
-        },
-        "commands": [
-          "$LASER test callback_test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build callback_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/callback_edges.js",
-          "$LASER test epoch_test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build epoch_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/epoch_edges.js",
-          "$LASER test payload_test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build payload_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/payload_edges.js",
-          "$LASER test slot_test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build slot_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/slot_edges.js",
-          "$LASER test test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/edges.js"
-        ],
-        "native": 11,
-        "wasm": 11,
-        "native_arms": 3
+        "rc_admit_producer": "asset_geometry::capacity_is_not_uploaded_until_arrival_and_replays_afterwards",
+        "rc_advance_reset": "pose_filter::reused_instance_slots_keep_only_their_current_subscriptions",
+        "rc_break_row": "pose_reads::restored_page_counts_each_absence",
+        "rc_dense_page": "pose_reads::restored_page_counts_each_absence",
+        "rc_notify_extra": "pose_filter::reused_instance_slots_keep_only_their_current_subscriptions",
+        "rc_notify_order": "notification_cost::x_only_moves_do_no_record_lookup_or_order_upload",
+        "rc_page_runs": "pose_reads::restored_page_counts_each_absence",
+        "rc_read_overlay": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
+        "rc_sample_change": "round3::repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
+        "rc_seat_changed": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
+        "rc_seat_finish": "round3::a_target_name_has_one_size_and_kind_in_a_schedule",
+        "rc_subscription": "pose_filter::unrelated_movers_cost_zero_probes_and_visits",
+        "rc_subscription_used": "pose_filter::reused_instance_slots_keep_only_their_current_subscriptions",
+        "rc_sync_marks": "pose_reads::restored_page_counts_each_absence",
+        "rc_sync_read": "pose_filter::reused_instance_slots_keep_only_their_current_subscriptions",
+        "rc_sync_run": "pose_reads::restored_page_counts_each_absence",
+        "rc_sync_slot": "pose_filter::reused_instance_slots_keep_only_their_current_subscriptions",
+        "rc_target_change": "passes::the_first_pipeline_fixes_the_default_format",
+        "rc_view_key": "round3::a_target_name_has_one_size_and_kind_in_a_schedule"
       }
     }
   }

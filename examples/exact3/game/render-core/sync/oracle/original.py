@@ -44,3 +44,11 @@ fn update(&mut self,added:bool,producer:usize,rec:u32)->bool{
     original+=cut(p,'            let step =','            if let (0, None')
     original+=cut(p,'                let cur = self.world_sub','\n            }\n            self.extra').replace('continue;','return true;')+'false}}\n'
     (work/'original.rs').write_text(original)
+    marks=cut(w,'                    let mut bits = if dense', '                        visit(')
+    marks+='                        dst.push(row as u32 | (((presence>>row)&1) as u32)<<6);\n'
+    marks+=cut(w,'                        bits &= bits - 1;', '\n                }\n                if dense')
+    split=cut(w,'                            while break_at < breaks.len()', '                            let run = &values')
+    with (work/'original.rs').open('a') as out:
+        out.write('fn marks(word:u64,presence:u64,dense:bool)->Vec<u32>{let mut dst=vec![];'+marks+'dst}\n')
+        out.write('fn split(breaks:&[u32],mut break_at:usize,index:u32,end:u32,over:bool)->[u32;3]{'+split+
+                  '[break_at as u32,next,broken as u32]}\n')

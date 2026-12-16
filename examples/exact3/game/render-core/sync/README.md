@@ -2,7 +2,7 @@
 
 The disposable harness calls the original seat Drop implementation,
 missed-present guard, pose subscription transition and page scan,
-including the run across adjacent 64-bit words. It compares 608
+including the run across adjacent 64-bit words. It compares 708
 cases and separately exercises misuse. The page descriptor packs
 a start in the low half and an exclusive end in the high half.
 Each physical page has at most eight words. A dense scan writes
@@ -35,7 +35,7 @@ in progress. The ledger records only tested behavior.
 | sync, sync_view, read, starts_over, view_epoch | rc_sync_read, planned rc_renderer_sync | One world cursor precedes the overlay reads. Host lends Sim and View. Missing presents refuse before work. |
 | advance, advance_around | rc_advance_reset, planned rc_renderer_advance | Host steps Sim and invokes the supplied tape hook. K selects restart and pre-read. |
 | write_pose, write_entity_pose, moved, observed, settle_breaks, break_search | rc_break_row, records rc_break_search, storage endpoints and pose map | Pose storage owns both upload generations. Renderer consumes each pending break once. |
-| read_world, write_present_run | rc_dense_page, rc_page_runs, planned break-run split | Borrow changed pages. Write missing rows before dense runs. Host loans live page values. |
+| read_world, write_present_run | rc_dense_page, rc_page_runs, rc_sync_marks, rc_sync_run | Borrow changed pages. Write missing rows before dense runs. Host loans live page values. |
 | LookSource, Known, Given, read_looks, draw_looks, reorder_scope | rc_slot_find, rc_row_extent, rc_sync_slot | Known keys survive callback unwind. Rust retains live owner and look loans, sorting, producer calls and edit callbacks. |
 | forget, forget_with_changes, forget_view | rc_seat_forget, planned rc_renderer_forget | Remove one view and retire its records, subscriptions and waits. Host supplies cleanup callbacks. |
 | rebuild | rc_device_restore | Device keeps the high generation. Session invalidates frame stamps and requests replay of retained resources. |

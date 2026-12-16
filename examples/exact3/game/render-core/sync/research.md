@@ -27,3 +27,15 @@ words. Require the same range order, no allocation and no escaped
 page borrow. Compare a K consumer fused into the scan against the
 Rust closure and the packed protocol on both targets. Astra 6.3,
 Fable and Neon were left open under the lane rules.
+
+## Sync lane baseline and marked rows
+
+On the current pin the 21 triples in paired.csv agree on every digest.
+The paired median overhead is 31.56% (95% bootstrap interval 27.88 to
+36.46%) against immediate Rust consumption and -0.27% (-2.12 to 2.62%)
+against the same packed buffer in Rust. The second interval crosses zero.
+The page comparison measures neither the new singletons nor the callbacks.
+Singletons borrow a 64-word stack buffer (256 bytes) with no heap allocation.
+The Rust reference extracts the actual sparse loop and the break cursor
+from renderer/world.rs. The extra 100 cases include present and absent
+high bits, adjacent breaks, the final u32 boundary and restart runs.

@@ -80,6 +80,19 @@ def world(s):
                             for &span in &runs[..n]{
                                 copy((span&65535)as usize..(span>>16)as usize);
                             }''')
+    s=splice(s,'                    let mut bits = if dense','\n                }\n                if dense', """                    let mut rows=[0;64];
+                    let count=k::rc_sync_marks(word,presence,dense,&mut rows).unwrap();
+                    for &row in &rows[..count as usize] {
+                        let offset=w*64+(row&63) as usize;
+                        let values=if row&64==0 { &[][..] } else {
+                            std::slice::from_ref(page.as_ref().unwrap().get(offset).unwrap())
+                        };
+                        visit((number*per+offset) as u32,values);
+                    }""")
+    s=splice(s,'                            while break_at < breaks.len()', '                            let run = &values', """                            let step=k::rc_sync_run(&breaks,break_at,index,end,over).unwrap();
+                            break_at=step.cursor;
+                            let (next,broken)=(step.end,step.broken!=0);
+""")
     s=splice(s,'        if seat.serial != Some(looks.serial())','            self.read_looks(', '''        let read=k::rc_read_overlay(seat.serial==Some(looks.serial()),whole,moved,reset).unwrap();
         if read!=0{
             let since=seat.serial.filter(|_|read==1);
