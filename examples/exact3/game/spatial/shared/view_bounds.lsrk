@@ -1,0 +1,10 @@
+// Append to the spatial index module importing Aabb and game_space_aabb. The caller
+// keeps the directory and row chains together for the duration of a read.
+fn game_space_view_bounds(rows: Arena[SpaceRow], directory: Arena[u32], id, generation: u32, edit value: Aabb) -> bool:
+	facets no_gc, fuel
+	if directory.len==0: return false
+	let at=game_space_bounds(rows:, directory:, id:, generation:)
+	if at==0: return false
+	let box=rows.at(at-1).box
+	value=game_space_aabb(lo_x: box.lo.x, lo_y: box.lo.y, lo_z: box.lo.z, hi_x: box.hi.x, hi_y: box.hi.y, hi_z: box.hi.z)
+	return true

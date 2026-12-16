@@ -1,0 +1,32 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "seed": 2,
+  "maximum": 40,
+  "jobs": 2,
+  "sources": {
+    "oracle/aabb.sh": "4be7b3cc3d4ae308eb71ac9d19a6513dfe2728687fedfac0cc6f0e013304b0c9",
+    "oracle/aabb_sweep.py": "095d9e706d57a41e9b2883f128723232a348c97c4ac0a1712d06280b32782da6",
+    "oracle/clang": "99384fb8f05cde03be634aab27ae273bf1b51cf2f7fb55a58401d8075db887d4",
+    "oracle/view_bounds.rs": "8d1ea321548ca7e8698660b00de76baf971e5b50dc431f51683ece275e6d9d87",
+    "oracle/view_bounds.lsrk": "430b9d59ac1920a31e3bbc6f49e16faba637fc84ab19abeb1eba1fa84a35a14e",
+    "oracle/aabb_test.lsrk": "c85f17798787f7421c6f8e7646a20213e1b70b097e33e3bfb8be2232a0b2e054",
+    "shared/aabb.lsrk": "23708bff385b0834a948aa1fe354b2a12b0f532b920de02e97cfc536cde65fc8",
+    "shared/view_bounds.lsrk": "df81d006917a17ad5f455c3e304ebbd32941b3a35385ae6d619a34b4f94db7c2"
+  },
+  "replay": {
+    "view.bin": "7de90eb3ee2a94348ff4ab23cf72eb44ac8d5c2f3de37b35d047f78cdeb65080",
+    "before": "57d5367e46d9ee618cdb9a7bf7b5f8230786900b8370fdab13d39d9169c209f5",
+    "after": "2f9d2dd7a9a7a6925ac9fbcb0caed881909fd476af7ccc7f7f8fac43cb9887d3",
+    "view.lsrk": "0ef68b47be55327d656fd2f61d5cee3c42f340327f6a1b723af7800d28425d19"
+  },
+  "sweeps": {
+    "aabb": {
+      "refused": 13,
+      "sha256": "a239e3b1e2db3c5e95a3742610d5ee5251a7fc602072f4b56659229d50daec38"
+    },
+    "view_bounds": {
+      "refused": 14,
+      "sha256": "fd42e9df683954936cb44addc58c4da898d64ef436d4561eab17658df8494fd5"
+    }
+  }
+}

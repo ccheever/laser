@@ -81,7 +81,9 @@
         "bash oracle/contacts.sh",
         "bash oracle/caller.sh",
         "bash oracle/turn.sh spatial",
-        "bash oracle/generated.sh"
+        "bash oracle/generated.sh",
+        "bash oracle/aabb.sh",
+        "python3 oracle/aabb_sweep.py"
       ],
       "harvest_checks": 15,
       "three_arm_tests": 150,
@@ -187,7 +189,7 @@
         ],
         "mutations_rejected": 1
       },
-      "total_three_arm_tests_excluding_controls": 736,
+      "total_three_arm_tests_excluding_controls": 739,
       "portable_repeats": [
         "test_space_answers_every0"
       ],
@@ -222,7 +224,39 @@
         "utf8 1000000 inputs, 753598 successes, 246402 invalid or absent",
         "find 1000000 inputs, 752303 successes, 247697 invalid or absent",
         "readout 1000000 inputs, 756144 successes, 243856 invalid or absent"
-      ]
+      ],
+      "shared_bounds": {
+        "runs": {
+          "aabb_test": {
+            "three_arm_tests": 2,
+            "wasm_checks": 2,
+            "native_approved": 5,
+            "native_total": 5,
+            "wasm_approved": 6,
+            "wasm_total": 7
+          },
+          "view": {
+            "three_arm_tests": 1,
+            "wasm_checks": 1,
+            "native_approved": 207,
+            "native_total": 287,
+            "wasm_approved": 208,
+            "wasm_total": 289
+          }
+        },
+        "edits": 7,
+        "lookups": 9,
+        "sweeps": {
+          "aabb": {
+            "refused": 13,
+            "sha256": "a239e3b1e2db3c5e95a3742610d5ee5251a7fc602072f4b56659229d50daec38"
+          },
+          "view_bounds": {
+            "refused": 14,
+            "sha256": "fd42e9df683954936cb44addc58c4da898d64ef436d4561eab17658df8494fd5"
+          }
+        }
+      }
     },
     "3": {
       "commands": [

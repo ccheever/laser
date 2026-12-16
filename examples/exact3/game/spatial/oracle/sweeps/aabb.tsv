@@ -1,0 +1,14 @@
+file	line	class	was	became	result	seconds	source
+aabb.lsrk	18	1	slot>bounds.len	true	refused	1	if slot>bounds.len: return false
+aabb.lsrk	18	1	slot>bounds.len	false	refused	1	if slot>bounds.len: return false
+aabb.lsrk	18	1	>	>=	refused	1	if slot>bounds.len: return false
+aabb.lsrk	18	1	false	true	refused	1	if slot>bounds.len: return false
+aabb.lsrk	19	1	slot==bounds.len	true	refused	1	if slot==bounds.len: return bounds.push(value)
+aabb.lsrk	19	1	slot==bounds.len	false	refused	1	if slot==bounds.len: return bounds.push(value)
+aabb.lsrk	19	1	==	!=	refused	1	if slot==bounds.len: return bounds.push(value)
+aabb.lsrk	21	1	true	false	refused	1	return true
+aabb.lsrk	26	1	false	true	refused	1	if slot>=bounds.len: return false
+aabb.lsrk	26	1	slot>=bounds.len	false	refused	1	if slot>=bounds.len: return false
+aabb.lsrk	26	1	slot>=bounds.len	true	refused	1	if slot>=bounds.len: return false
+aabb.lsrk	26	1	>=	>	refused	1	if slot>=bounds.len: return false
+aabb.lsrk	28	1	true	false	refused	1	return true

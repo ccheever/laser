@@ -26,6 +26,7 @@ if ! command -v wasm-ld >/dev/null; then
 fi
 export K_BINDINGS="$dir/abi/spatial.rs"
 if [[ ${1:-} == k-only ]]; then
+  bash -eu -o pipefail oracle/aabb.sh k-only
   mkdir -p "$dir/standalone"
   cat "$dir/base.lsrk" $(cat modules) laws.lsrk >"$dir/standalone/spatial.lsrk"
   python3 oracle/audit.py "$dir/standalone" spatial
@@ -39,6 +40,8 @@ rustc --version >"$dir/rustc-version"
 grep -q '^rustc 1\.100\.1 ' "$dir/rustc-version"
 source oracle/rust.sh >"$dir/harvest.log"
 cat "$dir/harvest.log"
+bash -eu -o pipefail oracle/aabb.sh
+python3 oracle/aabb_sweep.py
 src="$dir/spatial.lsrk"
 cat "$dir/base.lsrk" $(cat modules) >"$src"
 "$LASER" verify "$src" --lean --target=native64 --json >"$dir/verification.json"

@@ -289,4 +289,9 @@ checks['persistent_graph']['migration_passes']=counts('migration.log')
 assert parity('pages.log')==read('pages_check.lsrk').count('pub fn test_')
 checks['persistent_graph']['page_tests']=parity('pages.log')
 checks['total_three_arm_tests_excluding_controls']+=parity('pages.log')
+bounds=json.loads(read('aabb/results.json'))
+assert set(bounds)=={'aabb_test','view'}
+checks['commands']+=['bash oracle/aabb.sh','python3 oracle/aabb_sweep.py']
+checks['shared_bounds']=dict(runs=bounds,edits=7,lookups=9,sweeps=json.loads(Path('oracle/sweeps/aabb.json').read_text())['sweeps'])
+checks['total_three_arm_tests_excluding_controls']+=sum(case['three_arm_tests'] for case in bounds.values())
 (root/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')
