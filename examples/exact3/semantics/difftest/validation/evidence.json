@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -7,8 +7,11 @@
     "rustc --version",
     "rustc --edition=2021 -O $BUILD/main.rs -L $BUILD -l static=unit -o $BUILD/ref",
     "$BUILD/ref hex",
+    "DT_ALTER_REPLY=1 $BUILD/ref hex",
     "$BUILD/ref category",
+    "DT_ALTER_REPLY=1 $BUILD/ref category",
     "$BUILD/ref verdict",
+    "DT_ALTER_REPLY=1 $BUILD/ref verdict",
     "$BUILD/ref",
     "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
     "node oracle/wasm.js $BUILD/test.wasm",
@@ -42,8 +45,8 @@
     "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
     "node oracle/wasm.js $BUILD/test.wasm"
   ],
-  "approved": 336,
-  "residual": 263,
+  "approved": 337,
+  "residual": 262,
   "source_sha256": "abc9e6f3df1c0bcd1213115a4123fa5d5f7d8ed1ec2581343d3e7dd30fba4079",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "comparisons": {
@@ -52,6 +55,11 @@
     "verdict": 1000000
   },
   "bypasses": [
+    "hex",
+    "category",
+    "verdict"
+  ],
+  "reply_controls": [
     "hex",
     "category",
     "verdict"
