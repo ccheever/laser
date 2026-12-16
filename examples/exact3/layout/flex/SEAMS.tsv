@@ -1,4 +1,6 @@
 seam	kind	rows waiting	lines waiting	state
 distribution::Target	storage	layout/flex/src/distribution.rs,layout/flex/src/fast_path.rs,layout/flex/src/layout.rs,layout/flex/src/layout/cold.rs	2821	adopted
+flex_factory and native flex rule targets	callback	layout/corpus/src/engine.rs,layout/corpus/src/controls/read.rs,layout/corpus/src/controls/tests.rs,layout/corpus/src/controls/drawn_flex.rs,layout/corpus/src/controls/paragraph_runs.rs,layout/corpus/tests/flex_rule_removals.rs	2333	open
 FlexExtras::pending_oof	storage	layout/flex/src/layout.rs,layout/flex/src/layout/cold.rs	2064	adopted
 FlexFrame::children	callback	layout/flex/src/lib.rs	287	adopted
+FlexFrame	object	layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/src/incremental/revalidate.rs	0	open
