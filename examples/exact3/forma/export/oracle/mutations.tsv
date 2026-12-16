@@ -98,3 +98,6 @@ workflow	mode_lookup	var id: u32=1	var id: u32=2
 workflow	header_under	b"dark"	b"light"
 workflow	new_cell	base and equal	base or equal
 operands	shape	and forma_numeric_equal	or forma_numeric_equal
+reconcile	provided	provided.len==0	provided.len!=0
+reconcile	prior_place	reports+=1	reports+=2
+reconcile	not_json	b"not JSON: "	b"JSON: "

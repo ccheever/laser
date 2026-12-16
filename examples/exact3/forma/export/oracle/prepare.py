@@ -133,8 +133,7 @@ fn written_colour(value:&Value)->Option<String>{
     s=p.read_text().replace('header(incoming).and_then','header(incoming).as_ref().and_then').replace('let axes = header(&base)','let axes = header(&base).as_ref()')
     s=s[:s.index("fn baseline_for(")]+(a/"baseline.rs").read_text()+s[s.index("/// Re-import a Forma export"):]
     c.write(p,s)
-    s=s[:s.index("            let axes = |d:")]+(a/"explicit.rs").read_text()+s[s.index("            b.to_string()"):]
-    s=s.replace("serde_json::from_str(&fresh)","decoded(&fresh)").replace("serde_json::from_str(&baseline)","decoded(&baseline)")
+    s=s[:s.index("    let baseline = match explicit")]+(a/"explicit.rs").read_text()+s[s.index("    let axes = header(&base)"):]
     s=s[:s.index("    let mut tuples:")]+(a/"tuples.rs").read_text()+s[s.index("    let base_of ="):]
     s=s[:s.index("    let mut names: Vec<String>")]+"""
     let all=theirs.values().chain(ours.values()).flatten().map(|(n,_)|n.as_str()).collect::<Vec<_>>();
@@ -175,7 +174,8 @@ fn written_colour(value:&Value)->Option<String>{
     s=s[:s.index("        let line =")]+(a/"line.rs").read_text()+s[s.index("        let candidate = crate::export_dials"):]
     s=s[:s.index("        if taken.unchanged {")]+(a/"verify.rs").read_text()+s[s.index("    };",s.index("        Planned::Pins(pins)")):]
     c.write(p,s)
-    s=s[:s.index("    for (i, (name, p))")]+(a/"disposition.rs").read_text()+s[s.index("    // Past the budget, nothing more is planned:"):]
+    s=s[:s.index("    let alone: std::collections::HashSet")]+(a/"disposition.rs").read_text()+s[s.index("    // Past the budget, nothing more is planned:"):]
+    s=s.replace("let i = place[token].0;","let i = place[token];").replace("alone.contains(&i)", "route[3*i+2]!=0")
     s=s[:s.index("        match &planned[i] {")]+(a/"literal.rs").read_text()+s[s.index("    let dialed = crate::export_dials::dials"):]
     s=s[:s.index("    let mut own: Vec<")]+(a/"settlement.rs").read_text()+s[s.index("    let counted = counted("):]
     c.write(p,s)

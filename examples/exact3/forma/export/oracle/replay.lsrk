@@ -31,7 +31,7 @@ fn forma_export_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
 		dst[0]=0
 		if yes: dst[0]=1
 		return 1
-	if op==7: return forma_export_baseline(s:,rows: x,edit dst:)
+	if op==7: return forma_ex_retained(s:,rows: x,edit dst:)
 	if op==4: return forma_export_sides(s:,dial: x[0]!=0,edit dst:)
 	if op==5: return forma_export_contexts(s:,tuple: as_u32(x[0]),side: as_u32(x[1]),edit dst:)
 	if op==6: return forma_write(edit dst:,pos: 0,v: forma_export_branch(s:,dark: x[0]!=0))

@@ -810,3 +810,50 @@ pub fn test_forma_export_operands() -> bool:
 	if forma_export_operands(left: b"foo",right: b"bar",x: zero,y: zero): return false
 	if forma_export_operands(left: b"foo",right: b"foo",x: nan,y: nan): return false
 	return not forma_export_operands(left: b"",right: b"",x: zero,y: b"")
+
+@export_abi
+pub fn test_forma_export_schedule() -> bool:
+	var routes: FixedArray[u32,15]=fixed_new()
+	var solo: FixedArray[u32,1]=fixed_new()
+	if forma_export_schedule(earlier: 0,plans: b"\x03",alone: solo.as_slice().take(0),edit route: routes.as_mut_slice())!=0 or routes[0]!=3: return false
+	let plans=b"\x00\x01\x02\x07\x0b"
+	solo[0]=3
+	if forma_export_schedule(earlier: 2,plans:,alone: solo.as_slice(),edit route: routes.as_mut_slice().take_mut(14))!=FORMA_SHORT: return false
+	if forma_export_schedule(earlier: 2,plans:,alone: solo.as_slice(),edit route: routes.as_mut_slice())!=4: return false
+	if routes[0]!=1 or routes[1]!=2 or routes[2]!=0 or routes[3]!=2 or routes[4]!=3 or routes[5]!=0: return false
+	if routes[6]!=3 or routes[7]!=3 or routes[8]!=0 or routes[9]!=4 or routes[10]!=3 or routes[11]!=1: return false
+	if routes[12]!=1 or routes[13]!=3 or routes[14]!=0: return false
+	solo[0]=5
+	if forma_export_schedule(earlier: 0,plans:,alone: solo.as_slice(),edit route: routes.as_mut_slice())!=FORMA_SHORT: return false
+	solo[0]=4
+	if forma_export_schedule(earlier: 0,plans:,alone: solo.as_slice(),edit route: routes.as_mut_slice())!=2: return false
+	return routes[11]==0 and routes[14]==1
+
+@export_abi
+pub fn test_forma_export_open() -> bool:
+	var tape: FixedArray[u8,512]=fixed_new()
+	var short_doc: FixedArray[u8,128]=fixed_new()
+	var left: FixedArray[u8,128]=fixed_new()
+	var right: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let raw=b"{\"modifiers\":{\"mode\":{\"contexts\":{}}},\"resolutionOrder\":[{\"$ref\":\"#/sets/exact\"},{\"$ref\":\"#/modifiers/mode\"}]}"
+	let n=forma_ex_probe_input(raw:,edit dst: tape.as_mut_slice())
+	let m=forma_ex_probe_input(raw: b"{}",edit dst: short_doc.as_mut_slice())
+	let s=tape.as_slice().take(n)
+	let bad=short_doc.as_slice().take(m)
+	if forma_export_choose(s:,provided: s,fresh: s,rows: b"",edit left: left.as_mut_slice(),edit right: right.as_mut_slice(),edit dst: dst.as_mut_slice())!=4 or dst[0]!=1: return false
+	if forma_export_choose(s:,provided: s,fresh: s,rows: b"",edit left: left.as_mut_slice(),edit right: right.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(3))!=FORMA_SHORT: return false
+	if forma_export_choose(s:,provided: s,fresh: s,rows: b"",edit left: left.as_mut_slice().take_mut(0),edit right: right.as_mut_slice(),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	let refused=forma_export_choose(s:,provided: bad,fresh: s,rows: b"",edit left: left.as_mut_slice(),edit right: right.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if refused==FORMA_SHORT or refused<5 or dst[0]!=0 or not dst.as_slice().eq_at(4,b"pull first:"): return false
+	let size=forma_export_choose(s:,provided: s,fresh: b"\x01\x00\x00\x00bad",rows: b"",edit left: left.as_mut_slice(),edit right: right.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if size==FORMA_SHORT or not dst.as_slice().eq_at(4,b"the design's export: bad"): return false
+	if forma_export_baseline_error(stage: 1,message: b"bad",edit dst: dst.as_mut_slice())==FORMA_SHORT or not dst.as_slice().eq_at(0,b"the baseline: bad"): return false
+	if forma_export_baseline_error(stage: 2,message: b"bad",edit dst: dst.as_mut_slice())==FORMA_SHORT or not dst.as_slice().eq_at(0,b"the baseline: not JSON: bad"): return false
+	if forma_export_baseline_error(stage: 3,message: b"",edit dst: dst.as_mut_slice())==FORMA_SHORT or not dst.as_slice().eq_at(0,b"the baseline is no Forma export"): return false
+	return true
+
+fn forma_ex_retained(s,rows: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var left: FixedArray[u8,1]=fixed_new()
+	var right: FixedArray[u8,1]=fixed_new()
+	return forma_export_choose(s:,provided: b"",fresh: b"",rows:,edit left: left.as_mut_slice(),edit right: right.as_mut_slice(),edit dst:)

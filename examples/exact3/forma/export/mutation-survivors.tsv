@@ -9,8 +9,8 @@ export/colour.lsrk	61	p==FORMA_SHORT	false	Component failure propagates through 
 export/dials.lsrk	19	at==s.len	false	At the final boundary only the empty needle can be tried. Advancing once after a failed match makes the loop guard false.
 export/directory.lsrk	50	p==FORMA_SHORT	false	Subsequent impact writes propagate the short offset. No partial list or state is published.
 export/document.lsrk	33	<	<=	The constant conversion list has no trailing separator. The last notice advances to length plus one.
-export/document.lsrk	64	p==FORMA_SHORT	false	An exhausted axis writer returns the same short sentinel through the enclosing container close. Discarded bytes are private.
-export/document.lsrk	91	p==FORMA_SHORT	false	A failed context write propagates through all remaining appends and the map close without publishing a prefix.
+export/document.lsrk	64	p==FORMA_SHORT	false	A failed context write propagates through all remaining appends and the map close without publishing a prefix.
+export/document.lsrk	91	p==FORMA_SHORT	false	An exhausted axis writer returns the same short sentinel through the enclosing container close. Discarded bytes are private.
 export/edits.lsrk	33	p==FORMA_SHORT	false	A failed pair block has no matching completed length. The backpatch cannot change the short cursor and the value write returns short.
 export/kinds.lsrk	70	a.len!=b.len	false	The first node in each complete exchange tape ends at its tape length. Its mandatory end comparison rejects different lengths.
 export/literal.lsrk	5	>	>=	Even a zero value needs one display byte. base_display returns a short result on an empty tail.

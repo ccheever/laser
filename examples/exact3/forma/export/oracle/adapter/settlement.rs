@@ -1,9 +1,9 @@
-    let positions=dialed.reported.iter().map(|(t,..)|place[t.as_str()].1 as u32).collect::<Vec<_>>();
+    let positions=dialed.reported.iter().map(|(t,..)|route[3*place[t.as_str()]+1]).collect::<Vec<_>>();
     let mut ids=vec![0;positions.len()+unmapped.len()];
     let n=laser_forma::forma_export_reports(unmapped.len() as u32,&positions,&mut ids).unwrap();
     assert_eq!(n as usize,ids.len());
     for (token,block,why) in &dialed.reported{
-        report(&mut unmapped,&place[token.as_str()].2,block,why.clone())
+        report(&mut unmapped,&names[place[token.as_str()]],block,why.clone())
     }
     let mut pool=unmapped.into_iter().map(Some).collect::<Vec<_>>();
     let mut unmapped=ids.into_iter().map(|id|pool[id as usize].take().unwrap()).collect::<Vec<_>>();
