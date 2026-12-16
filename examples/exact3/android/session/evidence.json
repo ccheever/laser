@@ -40,13 +40,17 @@
     "$BUILD/commit 1000000",
     "rustc --edition=2021 -O oracle/edges.rs -L $BUILD -lstatic=android_session -o $BUILD/edges",
     "$BUILD/edges 1000000",
+    "rustc --edition=2021 oracle/edges.rs -L $BUILD -lstatic=android_session -o $BUILD/edges-debug",
+    "$BUILD/edges-debug 1000000",
     "(cd $BUILD/workspace && cargo rustc --offline --locked -p exact-android-session --all-features --example generate --message-format=json -- -C opt-level=3 -L $BUILD -l static=android_session)",
     "rustc --edition=2021 -C opt-level=3 -C panic=abort --extern libm=$CARGO_TARGET_DIR/debug/build/libm/964b259b73f5c2b2/out/liblibm-964b259b73f5c2b2.rlib -L $BUILD -lstatic=android_session oracle/floats.rs -o $BUILD/floats",
     "$BUILD/floats",
     "(cd $BUILD/workspace && $CARGO_TARGET_DIR/debug/examples/generate)",
     "(cd $BUILD/workspace && cargo test --offline --locked --no-fail-fast -p exact-android-session --all-features)",
     "(cd $BUILD/workspace && cargo test --offline --locked --no-fail-fast -p exact-sdui-server)",
-    "(cd vendor/motion && $LASER build $BUILD/motion/motion.lsrk --lean --release --emit-abi $BUILD/motion/abi --static-lib $BUILD/motion/abi/libmotion.a)",
+    "(cd vendor/motion && $LASER build $BUILD/motion/motion.lsrk --lean --release --symbol-prefix laser_android_motion_ --emit-abi $BUILD/motion/abi --static-lib $BUILD/motion/abi/libmotion.a)",
+    "(cd vendor/motion && nm -g $BUILD/libandroid_session.a)",
+    "(cd vendor/motion && nm -g $BUILD/motion/abi/libmotion.a)",
     "(cd vendor/motion && rustc -O --edition=2021 --crate-name laser_motion --crate-type rlib $BUILD/motion/abi/motion.rs -Lnative=$BUILD/motion/abi -lstatic=motion --out-dir $BUILD/motion/abi)",
     "(cd vendor/motion && rustc --edition=2021 oracle/link_table.rs --extern laser_motion=$BUILD/motion/abi/liblaser_motion.rlib -Lnative=$BUILD/motion/abi -o $BUILD/motion/link_table)",
     "(cd vendor/motion && $BUILD/motion/link_table)",
@@ -56,17 +60,54 @@
     "$LASER build $BUILD/plan/image.lsrk --lean --release --emit-abi $BUILD/plan/imageabi --static-lib $BUILD/plan/libimage.a",
     "(cd $BUILD/plan && python3 -B $CRATE/vendor/plan/codec/oracle/adapter/overlay.py)",
     "(cd $BUILD/workspace && cargo test --offline --locked --no-fail-fast -p exact-android-session --all-features)",
-    "(cd $BUILD/workspace && cargo test --offline --locked --no-fail-fast -p exact-sdui-server)"
+    "(cd $BUILD/workspace && cargo test --offline --locked --no-fail-fast -p exact-sdui-server)",
+    "(cd $BUILD/workspace && cargo test --offline --locked -p exact-android-session --all-features --no-run --message-format=json)",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/db689316f4b94997/out/exact_android_session-db689316f4b94997 --exact session::tests::binary_back_returns_to_the_previous_route --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/db689316f4b94997/out/exact_android_session-db689316f4b94997 --exact session::tests::binary_back_returns_to_the_previous_route --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/3b2be0d5cbd0e046/out/delivery_ibex-3b2be0d5cbd0e046 --exact android_delivery_swaps_app_ibc_on_ota_and_reopens_embedded_on_rollback --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/3b2be0d5cbd0e046/out/delivery_ibex-3b2be0d5cbd0e046 --exact android_delivery_swaps_app_ibc_on_ota_and_reopens_embedded_on_rollback --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/db689316f4b94997/out/exact_android_session-db689316f4b94997 --exact gestures::tests::seeded_android_hybrid_slop_scroll_and_haptics --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/db689316f4b94997/out/exact_android_session-db689316f4b94997 --exact gestures::tests::seeded_android_hybrid_slop_scroll_and_haptics --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/db689316f4b94997/out/exact_android_session-db689316f4b94997 --exact jni::tests::shell_checks_kind_and_keeps_a_closed_address --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/db689316f4b94997/out/exact_android_session-db689316f4b94997 --exact jni::tests::shell_checks_kind_and_keeps_a_closed_address --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/db689316f4b94997/out/exact_android_session-db689316f4b94997 --exact jni::tests::delivery_shell_enforces_kind_and_close_isolation --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/db689316f4b94997/out/exact_android_session-db689316f4b94997 --exact jni::tests::delivery_shell_enforces_kind_and_close_isolation --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/db689316f4b94997/out/exact_android_session-db689316f4b94997 --exact session::tests::every_generated_side_table_exposes_its_native_byte_length --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/db689316f4b94997/out/exact_android_session-db689316f4b94997 --exact session::tests::every_generated_side_table_exposes_its_native_byte_length --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/4c2d521e7fc774ed/out/runtime_vector-4c2d521e7fc774ed --exact seeded_android_chart_scrub_is_logarithmic_with_zero_engine_wakes --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/4c2d521e7fc774ed/out/runtime_vector-4c2d521e7fc774ed --exact seeded_android_chart_scrub_is_logarithmic_with_zero_engine_wakes --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/4c2d521e7fc774ed/out/runtime_vector-4c2d521e7fc774ed --exact seeded_android_chart_scrub_is_logarithmic_with_zero_engine_wakes --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/4c2d521e7fc774ed/out/runtime_vector-4c2d521e7fc774ed --exact seeded_android_chart_scrub_is_logarithmic_with_zero_engine_wakes --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/4c2d521e7fc774ed/out/runtime_vector-4c2d521e7fc774ed --exact seeded_android_chart_scrub_is_logarithmic_with_zero_engine_wakes --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/4c2d521e7fc774ed/out/runtime_vector-4c2d521e7fc774ed --exact seeded_android_chart_scrub_is_logarithmic_with_zero_engine_wakes --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/db689316f4b94997/out/exact_android_session-db689316f4b94997 --exact jni::tests::packed_control_record_carries_optional_ticket_and_ordered_notices --nocapture --test-threads=1",
+    "$CARGO_TARGET_DIR/debug/build/exact-android-session/db689316f4b94997/out/exact_android_session-db689316f4b94997 --exact jni::tests::packed_control_record_carries_optional_ticket_and_ordered_notices --nocapture --test-threads=1",
+    "clang -arch x86_64 -std=c11 -O3 -ffp-contract=off -c $BUILD/abi/android_session.c -o $BUILD/x86/session.o",
+    "ar rcs $BUILD/x86/libandroid_session.a $BUILD/x86/session.o",
+    "rustup run stable rustc --version",
+    "rustup run stable rustc --target x86_64-apple-darwin --edition=2021 -O oracle/edges.rs -L $BUILD/x86 -lstatic=android_session -o $BUILD/x86/edges",
+    "$BUILD/x86/edges 1000000",
+    "rustup run stable rustc --target x86_64-apple-darwin --edition=2021 oracle/edges.rs -L $BUILD/x86 -lstatic=android_session -o $BUILD/x86/edges-debug",
+    "$BUILD/x86/edges-debug 1000000",
+    "zig cc -target x86_64-linux-musl -std=c11 -O0 -ffp-contract=off -c $BUILD/abi/android_session.c -o $BUILD/elf/android_session.o",
+    "zig cc -target x86_64-linux-musl -std=c11 -O0 -ffp-contract=off -c $BUILD/motion/abi/clock_rows.c -o $BUILD/elf/clock_rows.o",
+    "zig cc -target x86_64-linux-musl -std=c11 -O0 -ffp-contract=off -c $BUILD/motion/abi/motion.c -o $BUILD/elf/motion.o",
+    "zig cc -target x86_64-linux-musl -std=c11 -O0 -ffp-contract=off -c $BUILD/motion/abi/schema.c -o $BUILD/elf/schema.o",
+    "zig cc -target x86_64-linux-musl -std=c11 -O0 -ffp-contract=off -c $BUILD/motion/abi/timeline_rows.c -o $BUILD/elf/timeline_rows.o",
+    "ld.lld -r $BUILD/elf/android_session.o $BUILD/elf/clock_rows.o $BUILD/elf/motion.o $BUILD/elf/schema.o $BUILD/elf/timeline_rows.o -o $BUILD/elf/session-motion.o",
+    "zig version",
+    "ld.lld --version"
   ],
   "snapshot": "007",
+  "vendor_sha256": "3ab9dc2da912212d8bbd0d276d6b0c3ed2c915cda4bdde4a807e892b79806898",
   "rung1": {
     "native64": {
-      "approved": 859,
-      "residual": 661
+      "approved": 867,
+      "residual": 662
     },
     "wasm32": {
-      "approved": 859,
-      "residual": 661
+      "approved": 867,
+      "residual": 662
     },
     "owner": {
       "approved": 3,
@@ -102,13 +143,13 @@
     }
   },
   "differential": {
-    "tests": 220,
+    "tests": 223,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 220,
+    "wasm": 223,
     "vectors": {
       "measure": 9,
       "signed": 6,
@@ -120,12 +161,12 @@
       "release": 4,
       "range": 47,
       "control": 4,
-      "targets": 8,
+      "targets": 9,
       "slop": 7,
       "haptic": 4,
       "hex": 6,
       "wire": 3,
-      "scrub": 60
+      "scrub": 61
     }
   },
   "commit_traces": 1000000,
@@ -135,7 +176,15 @@
     "observe": 1000000,
     "slop": 1000000,
     "min_zero_rule": 3,
-    "max_zero_rule": 0
+    "max_zero_rule": 0,
+    "debug": {
+      "measure": 1000000,
+      "viewport": 1000000,
+      "observe": 1000000,
+      "slop": 1000000,
+      "min_zero_rule": 3,
+      "max_zero_rule": 0
+    }
   },
   "generated_native": {
     "targets": 1000000,
@@ -143,6 +192,11 @@
     "digest": 1000000,
     "input": 1000000,
     "extents": 1000008,
+    "adjacent_negative_targets": 250000,
+    "scrub_probes": {
+      "partitioned": 799007,
+      "unpartitioned": 200993
+    },
     "streamed_controls": 7,
     "wire_outcomes": [
       491262,
@@ -208,13 +262,16 @@
   "motion": {
     "sources": 78,
     "modules": 39,
-    "imports": 34
+    "imports": 34,
+    "android_symbols": 151,
+    "motion_symbols": 567,
+    "overlap": 0
   },
   "adapter_controls": {
-    "entries": 105,
+    "entries": 107,
     "discard_then_stock_refused": 78,
-    "early_exit_refused": 27,
-    "refused": 105,
+    "early_exit_refused": 29,
+    "refused": 107,
     "phase": "Cargo build script, before type checking"
   },
   "plan_codec_files": 9,
@@ -324,8 +381,83 @@
       "matches_stock": true
     }
   },
+  "runtime_faults_refused": {
+    "and_boot": {
+      "source": "boot.rs",
+      "test": "session::tests::binary_back_returns_to_the_previous_route"
+    },
+    "and_pair": {
+      "source": "delivery.rs",
+      "test": "android_delivery_swaps_app_ibc_on_ota_and_reopens_embedded_on_rollback"
+    },
+    "and_haptic": {
+      "source": "gestures.rs",
+      "test": "gestures::tests::seeded_android_hybrid_slop_scroll_and_haptics"
+    },
+    "and_handle": {
+      "source": "handles.rs",
+      "test": "jni::tests::shell_checks_kind_and_keeps_a_closed_address"
+    },
+    "and_signed": {
+      "source": "jni/delivery_entries.rs",
+      "test": "jni::tests::delivery_shell_enforces_kind_and_close_isolation"
+    },
+    "and_range": {
+      "source": "ranges.rs",
+      "test": "session::tests::every_generated_side_table_exposes_its_native_byte_length"
+    },
+    "and_draw": {
+      "source": "runtime_vector.rs",
+      "test": "seeded_android_chart_scrub_is_logarithmic_with_zero_engine_wakes"
+    },
+    "and_nearer": {
+      "source": "runtime_vector.rs",
+      "test": "seeded_android_chart_scrub_is_logarithmic_with_zero_engine_wakes"
+    },
+    "and_targets": {
+      "source": "runtime_vector.rs",
+      "test": "seeded_android_chart_scrub_is_logarithmic_with_zero_engine_wakes"
+    },
+    "and_control_head": {
+      "source": "session.rs",
+      "test": "jni::tests::packed_control_record_carries_optional_ticket_and_ordered_notices"
+    }
+  },
+  "supplemental": {
+    "x86_64-apple-darwin": {
+      "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+      "edges": {
+        "measure": 1000000,
+        "viewport": 1000000,
+        "observe": 1000000,
+        "slop": 1000000,
+        "min_zero_rule": 1,
+        "max_zero_rule": 1,
+        "debug": {
+          "measure": 1000000,
+          "viewport": 1000000,
+          "observe": 1000000,
+          "slop": 1000000,
+          "min_zero_rule": 1,
+          "max_zero_rule": 1
+        }
+      }
+    },
+    "x86_64-linux-musl": {
+      "relocatable_link": true,
+      "inputs": [
+        "android_session.c",
+        "clock_rows.c",
+        "motion.c",
+        "schema.c",
+        "timeline_rows.c"
+      ],
+      "zig": "0.16.0",
+      "linker": "LLD 23.1.5 (https://github.com/rust-lang/llvm-project.git 0a5579eb649d3634a9c30ac873300cc2944fa070) (compatible with GNU linkers)"
+    }
+  },
   "mutations_refused": {
-    "boot.lsrk": 11,
+    "boot.lsrk": 39,
     "control.lsrk": 12,
     "delivery.lsrk": 12,
     "gestures.lsrk": 6,
@@ -333,9 +465,9 @@
     "jni.lsrk": 6,
     "messages.lsrk": 6,
     "ranges.lsrk": 12,
-    "scrub.lsrk": 12,
+    "scrub.lsrk": 38,
     "session.lsrk": 12,
-    "targets.lsrk": 11,
+    "targets.lsrk": 39,
     "native/app.lsrk": 6,
     "native/packet.lsrk": 6,
     "native/queue.lsrk": 6,
@@ -351,7 +483,7 @@
     "ranges": 2,
     "scrub": 3,
     "session": 10,
-    "targets": 3
+    "targets": 4
   },
   "equivalent_mutations": {
     "boot.lsrk": [
@@ -361,6 +493,22 @@
         "was": ">",
         "became": ">=",
         "source": "if not (h>one): h=one"
+      }
+    ],
+    "scrub.lsrk": [
+      {
+        "file": "scrub.lsrk",
+        "line": "44",
+        "was": "m>=as_u64(xs.len)",
+        "became": "false",
+        "source": "if m>=as_u64(xs.len): return 4294967295"
+      },
+      {
+        "file": "scrub.lsrk",
+        "line": "47",
+        "was": "bounds[0]>as_u64(xs.len)",
+        "became": "false",
+        "source": "if bounds[0]>as_u64(xs.len): return 4294967295"
       }
     ],
     "targets.lsrk": [

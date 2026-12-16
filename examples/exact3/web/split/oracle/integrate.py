@@ -27,7 +27,12 @@ def install():
         j=s.index('\n}',i)
         path.write_text(s[:i]+body+s[j:])
     doc=regions/'data_split.rs'
+    # Only the staged caller needs a fallible chain. The original reader
+    # assumes an acyclic plan. K reports a malformed chain before it loops.
     s=doc.read_text()
+    signature="fn chain<'p>(plan: &'p Plan, route: usize) -> Vec<&'p str>"
+    assert s.count(signature)==1
+    s=s.replace(signature,signature.replace("Vec<&'p str>","Result<Vec<&'p str>,String>"))
     a=s.index('    let mut routes: BTreeMap')
     b=s.index('    let mut placed',a)
     s=s[:a]+'    let mut candidates=Vec::new();\n'+(adapter/'styles.rs').read_text()+(adapter/'activations.rs').read_text()+s[b:]
@@ -77,16 +82,26 @@ def subjects():
     j=original.index('\n}',i)+2
     body=original[i:j].replace('fn route_test','fn original_route_test',1)
     saved=path.read_text()
+    data=regions/'data_split.rs'
+    stock=(root/'web/src/regions/data_split.rs').read_text()
+    i=stock.index('fn boot(')
+    boot=stock[i:stock.index('\n}',i)+2].replace('fn boot(', 'fn original_boot(',1)
+    before=data.read_text()
     try:
+        data.write_text(before+'\n'+boot+'\n'+Path('oracle/boot_cases.rs').read_text())
         path.write_text(saved+'\n#[cfg(test)]\n'+body+'\n'+Path('oracle/selector_cases.rs').read_text())
-        res=suite('subjects',['-p','exact-static-web','--lib','web_split_generated_subjects','--','--nocapture'])
+        res=suite('subjects',['-p','exact-static-web','--lib','web_split_generated_','--','--nocapture'])
         if res['code']==0:
             rows=json.loads(re.search(r'SPLIT-SUBJECTS (\[.*?\])',(work/'subjects.log').read_text())[1])
             assert sum(rows)==1000000 and all(rows)
             res['cases']=dict(zip(['matched','no_match','malformed'],rows))
+            boots=json.loads(re.search(r'SPLIT-BOOT (\[.*?\])',(work/'subjects.log').read_text())[1])
+            assert sum(boots)==1000000 and all(boots)
+            res['boot_cases']=dict(zip(['success','capacity','utf8','span','shape'],boots))
         return res
     finally:
         path.write_text(saved)
+        data.write_text(before)
 
 def integrated():
     install()

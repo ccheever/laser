@@ -1,0 +1,65 @@
+from "positions.lsrk" import cli_edits_positions
+from "number.lsrk" import base_digits
+from "text.lsrk" import base_validate, base_compare
+from "slate.lsrk" import cli_edits_append
+
+fn cli_location_matches(src: Slice[u8], raw: Slice[u32], i,kind: u32, word: Slice[u8]) -> bool:
+	if raw[i]!=kind: return false
+	let s=src.tail(raw[i+1]).take(raw[i+2]-raw[i+1])
+	return base_compare(a: s, b: word)==0
+
+// Unique spellings can move. Repeated custom properties can move only
+// when the ordinal of the declaration is still meaningful.
+fn cli_location_index(before,after: Slice[u8], old,new: Slice[u32], site: u32) -> u32:
+	facets no_gc, fuel
+	let kind=new[site]
+	let word=after.tail(new[site+1]).take(new[site+2]-new[site+1])
+	var ordinal: u32=0
+	var count: u32=0
+	for i in 0..<new.len/5:
+		if site==i*5: ordinal=count
+		if cli_location_matches(src: after, raw: new, i: i*5, kind:, word:): count+=1
+	if count>1 and (kind!=5 or word.len<2 or not word.eq_at(0,b"--")): return old.len
+	var found: u32=0
+	var hit=old.len
+	for i in 0..<old.len/5:
+		if cli_location_matches(src: before, raw: old, i: i*5, kind:, word:):
+			if found==ordinal: hit=i*5
+			found+=1
+	if count!=found: return old.len
+	return hit
+
+@export_abi
+pub fn cli_edits_location(before, after, msg: Slice[u8], line, col, end_col: u32, edit old, edit new, edit stack, edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if meta.len<3: return -1
+	if base_validate(msg)!=as_u64(msg.len) or end_col<col: return -2
+	let n=cli_edits_positions(src: after, edit raw: new, edit stack:)
+	if n<0: return n
+	let m=cli_edits_positions(src: before, edit raw: old, edit stack:)
+	if m<0: return m
+	for i in 0..<as_u32(n)/5:
+		if new[i*5+3]!=line or new[i*5+4]!=col: continue
+		let hit=cli_location_index(before:, after:, old: old.take(as_u32(m)), new: new.take(as_u32(n)), site: i*5)
+		if hit==as_u32(m): break
+		let original=old[hit+4]
+		if end_col-col>4294967295-original: return -3
+		if dst.len<msg.len: return -1
+		meta[0]=old[hit+3]
+		meta[1]=original
+		meta[2]=original+(end_col-col)
+		return as_i64(cli_edits_append(pos: 0, s: msg, edit dst:))
+	var digits: FixedArray[u8,10]=fixed_new()
+	let a=base_digits(bits: as_u64(line), is_signed: false, edit dst: digits.as_mut_slice())
+	var pos=cli_edits_append(pos: 0, s: b"At line ", edit dst:)
+	pos=cli_edits_append(pos:, s: digits.as_slice().take(as_u32(a)), edit dst:)
+	pos=cli_edits_append(pos:, s: b", column ", edit dst:)
+	let b=base_digits(bits: as_u64(col), is_signed: false, edit dst: digits.as_mut_slice())
+	pos=cli_edits_append(pos:, s: digits.as_slice().take(as_u32(b)), edit dst:)
+	pos=cli_edits_append(pos:, s: b" after the syntax conversion, ", edit dst:)
+	pos=cli_edits_append(pos:, s: msg, edit dst:)
+	if pos==4294967295: return -1
+	meta[0]=1
+	meta[1]=1
+	meta[2]=1
+	return as_i64(pos)

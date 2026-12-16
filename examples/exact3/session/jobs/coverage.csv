@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/handles.rs,386,src,partial,2,handles.lsrk,K owns work lookup and ordering plus wait deadlines and wake decisions. Rust retains worker execution and metadata and verdict payloads and channels
-session/src/paint_requests.rs,355,src,partial,2,paint_requests.lsrk,K handles web offers and predecessor identity and permit transitions. Rust retains record and style decoding and Forma resolution and atomic storage
+session/src/handles.rs,386,src,partial,2,handles.lsrk registry.lsrk workers.lsrk jobs_rows.lsrk payloads.lsrk,K owns ticket and sender state plus directory URL stage timing text and checkpoint ranges. Session API JSON and diagnostics remain foreign. Host calls stage read/write/remove and clocks and thread spawn/join and mpsc send
+session/src/paint_requests.rs,355,src,partial,2,paint_requests.lsrk ingress.lsrk declarations.lsrk records.lsrk manifest.lsrk schema.lsrk,K selects Record fields and validates shape and reads app.json and emits the role table. K owns predecessor and permit lifetime and Forma lookup and cache. Rust calls edit::valid_offer for dynamic style validation. Host calls filesystem read and metadata and mutex lock and Arc and mpsc send
 session/tests/handles.rs,477,test,replayed,2,handles.lsrk,All three cases passed in both stock and K-linked session
 session/tests/handles_ios.rs,186,test,untouched,0,,Requires dedicated iOS simulators
 session/tests/handles_web.rs,150,test,replayed,2,handles.lsrk,Hourly browser and CLI equality passed on stock and K-linked session

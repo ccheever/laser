@@ -1,0 +1,46 @@
+from "number.lsrk" import base_integer, base_digits
+
+const LO_CLI_EMPTY: u64=0xffffffffffffffff
+
+fn lo_cli_span(at, size: u32) -> u64:
+	return (as_u64(at)<<32)|as_u64(size)
+
+fn lo_cli_eq(s, word: Slice[u8]) -> bool:
+	return s.len==word.len and s.eq_at(0, word)
+
+fn lo_cli_is(text: Slice[u8], span: u64, word: Slice[u8]) -> bool:
+	return as_u32(span)==word.len and text.eq_at(as_u32(span>>32), word)
+
+// Count through short loans. A writer publishes only if its final size fits.
+fn lo_cli_put(edit dst: Slice[u8], at: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len>0xffffffff-at: return 0xffffffff
+	let end=at+s.len
+	if end<=dst.len:
+		for i in 0..<s.len:
+			dst[at+i]=s[i]
+	return end
+
+fn lo_cli_num(edit dst: Slice[u8], at: u32, value: u64) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 20]=fixed_new()
+	let n=base_digits(bits: value, is_signed: false, edit dst: buf.as_mut_slice())
+	return lo_cli_put(edit dst:, at:, s: buf.as_slice().take(as_u32(n)))
+
+fn lo_cli_request(edit state: Slice[u64], op, tag: u32, span: u64) -> u32:
+	state[0]=as_u64(op)
+	state[1]+=1
+	state[2]=0
+	state[3]=state[1]&0xffffffff
+	state[4]=as_u64(tag)
+	state[7]=span>>32
+	state[8]=span&0xffffffff
+	state[11]=4
+	state[13]+=1
+	return op
+
+fn lo_cli_stop(edit state: Slice[u64], status, code: u32) -> u32:
+	state[0]=0
+	state[11]=as_u64(status)
+	if state[15]==0: state[15]=as_u64(code)
+	return 0

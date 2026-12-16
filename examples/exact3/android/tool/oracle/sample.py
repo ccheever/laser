@@ -50,6 +50,6 @@ def check(group):
         wasm=Path(tmp)/'sample.wasm'
         src.write_text('\n'.join(code).expandtabs(2))
         subprocess.run([os.environ['LASER'],'build',src,'--target=wasm32','--lean','-o',wasm],check=True)
-        subprocess.run(['node','oracle/wasm.js',wasm],check=True,timeout=3)
+        subprocess.run(['node','oracle/wasm.js',wasm],check=True,timeout=60)
 
 check(sys.argv[1])

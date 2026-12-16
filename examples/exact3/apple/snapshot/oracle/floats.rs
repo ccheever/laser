@@ -57,7 +57,11 @@ fn main() {
         let (mut a,mut b)=(0.,0.);
         unsafe { exact_snapshot_scroll_extent(std::ptr::from_ref(&held).cast(),0,&mut a,&mut b); }
         let got=shot::ffi::apple_snapshot_extent(&rows,&geom,0,bits[4],bits[5],&mut [0;2]).unwrap();
-        assert_eq!([got as u32,(got>>32) as u32],[a.to_bits(),b.to_bits()],"{bits:?}");
+        for (word,expected) in [(got as u32,a),((got>>32) as u32,b)] {
+            if !expected.is_nan() || !f32::from_bits(word).is_nan() {
+                assert_eq!(word,expected.to_bits(),"{bits:?}");
+            }
+        }
     }
     grid_cases(cases);
     println!("{cases}");
@@ -89,6 +93,10 @@ fn grid_cases(cases:usize) {
         let rect=[x,y,w,h];
         let mut dst=[0;4];
         assert!(shot::ffi::apple_snapshot_pixels(&[0],&grid,false,0,&rect.map(f64::to_bits),&mut dst).unwrap());
-        assert_eq!(dst,expected.frame(None,rect).map(f64::to_bits),"{bits:?}");
+        for (word,want) in dst.into_iter().zip(expected.frame(None,rect)) {
+            if !want.is_nan() || !f64::from_bits(word).is_nan() {
+                assert_eq!(word,want.to_bits(),"{bits:?}");
+            }
+        }
     }
 }

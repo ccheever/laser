@@ -1,0 +1,5 @@
+file	line	change	reason
+fields.lsrk	61	f.canvas!=0 to f.canvas==0	The guard only skips completion paths. Those require companion==0, which already makes the inner disjunction true. If companion is set there are no later source writes. The other != site on this line is checked independently.
+render.lsrk	17	and to or	The callee only writes on op==8, op==9 or op==10. Widening this outer guard calls a no-op for every other opcode.
+providers.lsrk	18	pc==CE_BAD to false	The validated plan never has a failed step. Even a failed step sets pc to u32::MAX and leaves ins unchanged. A second OR of the previous instruction cannot change the mask. No slice can extend beyond that pc.
+provider/swift.lsrk	20	start+size!=as_u32(written) to false	The immutable request has exactly one slice and package=false. On success ms_emit_file writes one path and one content field. ms_finish commits both lengths and ms_publish returns their exact total. The guard cannot fire without corruption inside the shared generator.

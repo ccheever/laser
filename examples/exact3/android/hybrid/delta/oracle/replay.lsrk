@@ -20,6 +20,27 @@ fn ah_dl_tree_case(tag: u32,x: Slice[u32],want: Slice[u8],edit store: Slice[u8])
 
 fn ah_dl_small(tag: u32,x: Slice[u32],want: Slice[u8],edit store: Slice[u8]) -> bool:
 	facets fuel
+	if tag==27:
+		var row: FixedArray[u32,13]=fixed_new()
+		if want.len!=52 or not ah_delta_channels(paint:x.tail(1),dark:x[0]!=0,edit row:row.as_mut_slice()): return false
+		for i in 0..<13:
+			if row[i]!=want.read_u32_le(i*4): return false
+		return true
+	if tag==28: return want.len==8 and ah_delta_ink(x:)==scene_wide(b:want,i:0)
+	if tag==29:
+		var ops: FixedArray[u32,10]=fixed_new()
+		let count=ah_delta_sections(features:x[0],whole:x[1]!=0,entries:x[2]!=0,edit dst:ops.as_mut_slice())
+		if count>10 or want.len!=4*count: return false
+		for i in 0..<count:
+			if ops[i]!=want.read_u32_le(i*4): return false
+		return true
+	if tag==26: return ah_dl_gesture_case(x:,want:)
+	if tag==25: return ah_delta_touch(stream:x[0])==want[0]
+	if tag==24: return ah_dl_set_case(x:,want:)
+	if tag==20: return ah_dl_move_case(x:,want:)
+	if tag==21: return ah_delta_track_moves(sent:x[0]!=0,scopes:x[1]!=0,accent:x[2]!=0)==(want[0]!=0)
+	if tag==22: return ah_delta_quiet(removed:x[0]!=0,changed:x[1]!=0,touched:x[2]!=0)==(want[0]!=0)
+	if tag==23: return ah_delta_root_count(roots:x[0],children:x[1])==want.read_u32_le(0)
 	if tag==19: return ah_delta_removed_mask(t:x.take(15),table:x[15])==want[0]
 	if tag==18:
 		var d: FixedArray[u32,4096]=fixed_new()
@@ -458,4 +479,256 @@ pub fn test_ah_delta_clip_presence() -> bool:
 	if ah_delta_clip(x:w.as_slice(),edit dst:b.as_mut_slice())!=17: return false
 	for i in 0..<17:
 		if b[i]!=0: return false
+	return true
+
+fn ah_dl_move_case(x: Slice[u32],want: Slice[u8]) -> bool:
+	facets fuel
+	var order: FixedArray[u32,4096]=fixed_new()
+	var dst: FixedArray[u32,4096]=fixed_new()
+	let n=ah_delta_moves(previous:x.tail(1).take(x[0]),rows:x.tail(1+x[0]),edit order:order.as_mut_slice(),edit dst:dst.as_mut_slice())
+	if n!=want.len/4: return false
+	for i in 0..<n:
+		if dst[i]!=want.read_u32_le(i*4): return false
+	return true
+
+@export_abi
+pub fn test_ah_delta_selection() -> bool:
+	for i in 0..<8:
+		let sent=(i&1)!=0
+		let scopes=(i&2)!=0
+		let accent=(i&4)!=0
+		if ah_delta_track_moves(sent:,scopes:,accent:)!=(i==3 or i==5 or i==7): return false
+		if ah_delta_quiet(removed:sent,changed:scopes,touched:accent)!=(i!=0): return false
+	if ah_delta_root_count(roots:0,children:1)!=0: return false
+	if ah_delta_root_count(roots:0xffffffff,children:1)!=1: return false
+	if ah_delta_root_count(roots:2,children:2)!=2: return false
+	return ah_delta_root_count(roots:3,children:7)==3
+
+@export_abi
+pub fn test_ah_delta_move_capacity() -> bool:
+	facets fuel
+	var old: FixedArray[u32,5]=fixed_new()
+	var order: FixedArray[u32,5]=fixed_new()
+	var result: FixedArray[u32,8]=fixed_new()
+	var rows: FixedArray[u32,40]=fixed_new()
+	old[0]=0xffffffff
+	old[1]=7
+	old[2]=3
+	old[3]=3
+	old[4]=11
+	for i in 0..<8:
+		rows[5*i]=i
+		rows[5*i+1]=1
+		rows[5*i+2]=0xffffffff
+		rows[5*i+3]=1
+		rows[5*i+4]=0xffffffff
+	rows[6]=0
+	rows[13]=0
+	rows[22]=0
+	rows[25]=0
+	rows[30]=42
+	result[0]=791
+	if ah_delta_moves(previous:old.as_slice(),rows:rows.as_slice().take(39),edit order:order.as_mut_slice(),edit dst:result.as_mut_slice())!=0xffffffff: return false
+	if ah_delta_moves(previous:old.as_slice(),rows:rows.as_slice(),edit order:order.as_mut_slice().take_mut(4),edit dst:result.as_mut_slice())!=0xffffffff: return false
+	if ah_delta_moves(previous:old.as_slice(),rows:rows.as_slice(),edit order:order.as_mut_slice(),edit dst:result.as_mut_slice().take_mut(7))!=0xffffffff: return false
+	if result[0]!=791: return false
+	if ah_delta_moves(previous:old.as_slice(),rows:rows.as_slice(),edit order:order.as_mut_slice(),edit dst:result.as_mut_slice())!=3: return false
+	if result[0]!=0 or result[1]!=0 or result[2]!=42: return false
+	for i in 0..<5:
+		rows[0]=old[i]
+		if ah_delta_moves(previous:old.as_slice(),rows:rows.as_slice().take(5),edit order:order.as_mut_slice(),edit dst:result.as_mut_slice())!=0: return false
+	rows[0]=0xffffffff
+	if ah_delta_moves(previous:old.as_slice().take(0),rows:rows.as_slice().take(5),edit order:order.as_mut_slice().take_mut(0),edit dst:result.as_mut_slice().take_mut(1))!=1: return false
+	return result[0]==0xffffffff
+
+fn ah_dl_set_case(x: Slice[u32],want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u32,4096]=fixed_new()
+	let split=2+2*x[1]
+	let n=ah_delta_set_scan(left:x.tail(1).take(split-1),right:x.tail(split),exclusive:x[0]!=0,edit dst:dst.as_mut_slice())
+	if n!=want.len/4: return false
+	for i in 0..<n:
+		if dst[i]!=want.read_u32_le(i*4): return false
+	return true
+
+@export_abi
+pub fn test_ah_delta_set_capacity() -> bool:
+	facets fuel
+	var keys: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	keys[0]=1
+	keys[1]=7
+	dst[0]=55
+	for i in 0..<3:
+		if ah_delta_set_scan(left:keys.as_slice().take(i),right:keys.as_slice(),exclusive:false,edit dst:dst.as_mut_slice())!=0xffffffff: return false
+		if ah_delta_set_scan(left:keys.as_slice(),right:keys.as_slice().take(i),exclusive:false,edit dst:dst.as_mut_slice())!=0xffffffff: return false
+	if ah_delta_set_scan(left:keys.as_slice(),right:keys.as_slice(),exclusive:true,edit dst:dst.as_mut_slice().take_mut(1))!=0xffffffff: return false
+	if dst[0]!=55: return false
+	if ah_delta_set_scan(left:keys.as_slice(),right:keys.as_slice(),exclusive:false,edit dst:dst.as_mut_slice())!=1: return false
+	return dst[0]==7
+
+fn ah_dl_gesture_case(x: Slice[u32],want: Slice[u8]) -> bool:
+	facets fuel
+	var keys: FixedArray[u32,4096]=fixed_new()
+	var order: FixedArray[u32,4096]=fixed_new()
+	var marks: FixedArray[u32,4096]=fixed_new()
+	if not ah_delta_gesture_plan(whole:x[0]!=0,x:x.tail(1),edit keys:keys.as_mut_slice(),edit order:order.as_mut_slice(),edit marks:marks.as_mut_slice()): return false
+	let edits=want.read_u32_le(0)
+	let removals=want.read_u32_le(4)
+	var a: u32=0
+	var b: u32=0
+	for i in 0..<(x.len-1)/5:
+		if marks[i]==1:
+			if a>=edits or want.read_u32_le(8+8*a)!=x[1+5*i]: return false
+			if want.read_u32_le(12+8*a)!=x[5+5*i]: return false
+			a+=1
+		else if marks[i]==2:
+			if b>=removals or want.read_u32_le(8+8*edits+4*b)!=x[1+5*i]: return false
+			b+=1
+		else if marks[i]!=0: return false
+	return a==edits and b==removals
+
+@export_abi
+pub fn test_ah_delta_sources() -> bool:
+	var masks: FixedArray[u8,25]=fixed_new()
+	for i in 0..<25:
+		masks[i]=ah_delta_touch(stream:i)
+	if masks[0]!=1 or masks[1]!=1 or masks[2]!=1 or masks[3]!=255: return false
+	if masks[4]!=16 or masks[5]!=33 or masks[6]!=1 or masks[7]!=1 or masks[8]!=1: return false
+	if masks[9]!=2 or masks[15]!=2: return false
+	for i in 10..<15:
+		if masks[i]!=4: return false
+	if masks[16]!=134 or masks[17]!=6 or masks[18]!=6 or masks[19]!=132: return false
+	if masks[20]!=8 or masks[21]!=64 or masks[22]!=128 or masks[23]!=128 or masks[24]!=4: return false
+	if ah_delta_touch(stream:25)!=0 or ah_delta_touch(stream:0xffffffff)!=0: return false
+	if ah_delta_retire(present:true)!=1 or ah_delta_retire(present:false)!=3: return false
+	for i in 0..<8:
+		let m=ah_delta_inert_tasks(was:(i&1)!=0,authored:(i&2)!=0,entries:(i&4)!=0)
+		if (i==0 or i==4) and m!=0: return false
+		if (i==2 or i==6) and m!=3: return false
+		if (i==1 or i==3) and m!=1: return false
+		if (i==5 or i==7) and m!=7: return false
+	if ah_delta_surface(present:false,dark:true,colour:0)!=0xfff8fafc: return false
+	if ah_delta_surface(present:false,dark:false,colour:0)!=0xff0f172a: return false
+	if ah_delta_surface(present:true,dark:true,colour:0)!=0: return false
+	return ah_delta_surface(present:true,dark:false,colour:33)==33
+
+@export_abi
+pub fn test_ah_delta_gesture_limits() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,10]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var marks: FixedArray[u32,2]=fixed_new()
+	marks[0]=91
+	if ah_delta_gesture_plan(whole:false,x:rows.as_slice().take(6),edit keys:ids.as_mut_slice(),edit order:order.as_mut_slice(),edit marks:marks.as_mut_slice()): return false
+	if ah_delta_gesture_plan(whole:false,x:rows.as_slice(),edit keys:ids.as_mut_slice().take_mut(1),edit order:order.as_mut_slice(),edit marks:marks.as_mut_slice()): return false
+	if ah_delta_gesture_plan(whole:false,x:rows.as_slice(),edit keys:ids.as_mut_slice(),edit order:order.as_mut_slice().take_mut(1),edit marks:marks.as_mut_slice()): return false
+	if ah_delta_gesture_plan(whole:false,x:rows.as_slice(),edit keys:ids.as_mut_slice(),edit order:order.as_mut_slice(),edit marks:marks.as_mut_slice().take_mut(1)): return false
+	if marks[0]!=91: return false
+	for i in 0..<192:
+		let kind=i%3
+		let whole=(i&4)!=0
+		let present=(i&8)!=0
+		let empty=(i&16)!=0
+		let full=(i&32)!=0
+		let duplicate=(i&64)!=0
+		for j in 0..<2:
+			rows[5*j]=0xffffffff-j
+			if duplicate: rows[5*j]=0
+			rows[5*j+1]=kind
+			rows[5*j+2]=254
+			if full: rows[5*j+2]=255
+			rows[5*j+3]=0
+			if present: rows[5*j+3]=1
+			rows[5*j+4]=0
+			if not empty: rows[5*j+4]=1
+		if not ah_delta_gesture_plan(whole:,x:rows.as_slice(),edit keys:ids.as_mut_slice(),edit order:order.as_mut_slice(),edit marks:marks.as_mut_slice()): return false
+		var want: u32=0
+		if kind==0 and not whole and present: want=1
+		if kind==1 and (whole or full) and present and not empty: want=1
+		if kind==2 and not whole and not present: want=2
+		if marks[0]!=want: return false
+		if duplicate and want==1 and not whole: want=0
+		if marks[1]!=want: return false
+	return true
+
+@export_abi
+pub fn test_ah_delta_channels() -> bool:
+	var paint: FixedArray[u32,18]=fixed_new()
+	var row: FixedArray[u32,13]=fixed_new()
+	var small: FixedArray[u32,12]=fixed_new()
+	for i in 0..<18: paint[i]=0x80000000+i
+	if ah_delta_channels(paint:paint.as_slice(),dark:true,edit row:small.as_mut_slice()): return false
+	if ah_delta_channels(paint:paint.as_slice().take(17),dark:false,edit row:row.as_mut_slice()): return false
+	for side in 0..<2:
+		if not ah_delta_channels(paint:paint.as_slice(),dark:side!=0,edit row:row.as_mut_slice()): return false
+		if row[0]!=paint[side]: return false
+		for i in 0..<4:
+			if row[i+1]!=paint[i+2] or row[i+5]!=paint[6+i*2+side] or row[i+9]!=paint[i+14]: return false
+	if not ah_delta_channels(paint:paint.as_slice().take(0),dark:true,edit row:row.as_mut_slice()): return false
+	for i in 0..<13:
+		if row[i]!=0: return false
+	return true
+
+@export_abi
+pub fn test_ah_delta_ink() -> bool:
+	var x: FixedArray[u32,10]=fixed_new()
+	if ah_delta_ink(x:x.as_slice().take(9))!=0xffffffffffffffff: return false
+	x[0]=6
+	x[1]=6
+	x[2]=1
+	x[4]=1
+	x[5]=0x11223344
+	x[6]=0x55667788
+	if ah_delta_ink(x:x.as_slice())!=0: return false
+	x[0]=7
+	if ah_delta_ink(x:x.as_slice())!=0x144112233: return false
+	x[0]=6
+	x[2]=2
+	x[4]=0
+	if ah_delta_ink(x:x.as_slice())!=0x200000000: return false
+	x[4]=1
+	x[3]=1
+	if ah_delta_ink(x:x.as_slice())!=0x388556677: return false
+	x[7]=1
+	x[8]=0xff
+	if ah_delta_ink(x:x.as_slice())!=0x300000000: return false
+	x[2]=1
+	x[3]=0
+	if ah_delta_ink(x:x.as_slice())!=0x1ff000000: return false
+	if ah_delta_symbol_fallback(symbol:true,present:true) or ah_delta_symbol_fallback(symbol:false,present:false): return false
+	if not ah_delta_symbol_fallback(symbol:true,present:false) or ah_delta_symbol_fallback(symbol:false,present:true): return false
+	return ah_delta_image(kind:2) and not ah_delta_image(kind:1) and not ah_delta_image(kind:3)
+
+@export_abi
+pub fn test_ah_delta_sections() -> bool:
+	var ops: FixedArray[u32,10]=fixed_new()
+	var small: FixedArray[u32,9]=fixed_new()
+	if ah_delta_sections(features:0,whole:true,entries:false,edit dst:small.as_mut_slice())!=0xffffffff: return false
+	for flags in 0..<256:
+		if ah_delta_scheme(mask:flags)!=((flags&2)!=0 or (flags&4)!=0 or flags>=128): return false
+		for variant in 0..<4:
+			let entries=(variant&2)!=0
+			let whole=(variant&1)!=0
+			let count=ah_delta_sections(features:flags,whole:,entries:,edit dst:ops.as_mut_slice())
+			var at: u32=0
+			for i in 1..<11:
+				if i==1 and (flags&1)==0: continue
+				if i==3 and ((flags&2)==0 or not entries): continue
+				if i>=5 and (flags&(1<<(i-3)))==0: continue
+				var code=i
+				if i==1 and whole: code=11
+				if at>=count or ops[at]!=code: return false
+				at+=1
+			if at!=count: return false
+	for bits in 0..<32:
+		let id=bits&1
+		var expect: u32=0
+		if (bits&12)==12:
+			expect=2
+			if (bits&16)!=0: expect=6
+		if (bits&3)==3: expect=1
+		let got=ah_delta_entry_flags(id:,hidden:(bits&2)!=0,top:(bits&4)!=0,first:(bits&8)!=0,guarded:(bits&16)!=0)
+		if got!=expect: return false
 	return true

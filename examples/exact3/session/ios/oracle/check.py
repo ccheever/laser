@@ -21,6 +21,9 @@ src=work/"ios.lsrk"
 mode=sys.argv[1:] or ["check"]
 bench=mode==["bench"]
 out=Path("bench.json" if bench else "evidence.json")
+if mode==["stock-resident"]:
+    out=Path("stock-resident.json")
+    env["TMPDIR"]=str(work)
 report=dict(compiler_pin=env["K_PIN"],rust_pin=env["EXACT3_PIN"],host=platform.platform(),
             rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
 phase="rung1"
@@ -97,6 +100,12 @@ def test(body,vectors):
     return run(laser,"test",suite,"--json",fail=False)
 def main():
     global phase
+    if mode==["stock-resident"]:
+        from stock import resident
+        phase="stock_resident"
+        if not resident(run,report.setdefault(phase,{})):
+            raise RuntimeError("Unmodified resident test failed, see stock-resident.json")
+        return
     build()
     save()
     if mode==["k-only"]:

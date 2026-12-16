@@ -1,6 +1,7 @@
 """A failure counts only if the selected assertion actually executes."""
 from pathlib import Path
-import re, os, subprocess, sys
+import json, re, os, subprocess, sys
+from sweeps import files, sha
 
 mutations=[
  ('nested_phase_limits','ops[limit]<=90','ops[limit]<90'),
@@ -125,6 +126,14 @@ mutations=[
  ('text_boundaries','if n<0: return EC_SHORT\n\treturn pos+as_u32(n)\n\n// UTF-8', 'if false: return EC_SHORT\n\treturn pos+as_u32(n)\n\n// UTF-8'),
  ('styled_runs','if prefer_width: measured=w','if false: measured=w'),
  ('styled_runs','runs.read_u32_le(0)','runs.read_u32_le(4)'),
+ ('address','if block>EC_PAGE: mask','if block>EC_PAGE*2: mask'),
+ ('waiting','if c>=44: return false','if c>=43: return false'),
+ ('summary_scratch','if scratch.len<n: return false','if scratch.len<n: return true'),
+ ('select_parts','state[1]=total/2','state[1]=(total-1)/2'),
+ ('select_parts','if state[1]<n:','if state[1]<=n:'),
+ ('text_parts','if (n&65535)!=0','if (n&65535)==0'),
+ ('text_parts','totals[0]+=count','totals[0]+=as_u64(text.len)'),
+ ('text_parts','totals[1]+=as_u64(text.len)','totals[1]+=count'),
 ]
 s=Path(os.environ['EC_DIR'])
 parts=re.split(r'(?m)(?=^(?:pub )?(?:fn|const|record|sum) )',(s/'replay.lsrk').read_text().replace('@export_abi\n',''))
@@ -145,22 +154,42 @@ def select(group):
                 wanted.add(x)
                 pending.append(x)
     return '\n'.join(src for k,src in defs.items() if k in wanted)
-bad=[]
+# Only executed negative tests count. Check the small Wasm replay first.
+# Compiler errors, failed links and timeouts cannot become test witnesses.
+cache=Path('oracle/targeted.json')
+old_results=json.loads(cache.read_text()) if cache.exists() else {}
+common=dict(compiler_pin=os.environ['K_PIN'],
+    vendor_sha256=files(Path('vendor').rglob('*.*')),
+    inputs_sha256=files([Path('oracle')/p for p in ('mutate.py','replay.py','sweeps.py','wasm.js','vectors.jsonl','host.jsonl')]+[Path('modules')]))
+results={}
 for i,(group,old,new) in enumerate(mutations):
     if len(sys.argv)>1 and str(i) not in sys.argv[1:]:continue
     src=select(group)
-    if old not in src:
-        print('missing',i,old)
-        bad.append(i)
-        continue
-    p=s/'mutant.lsrk'
-    p.write_text(src.replace(old,new,1))
-    r=subprocess.run([os.environ['LASER'],'test',p],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    (s/f'mutant{i}.log').write_text(r.stdout)
-    hit=re.search(r'FAIL (test_ec_\w+):',r.stdout)
-    if r.returncode and hit and '3-arm parity test' in r.stdout:
-        print('refused',i,hit[1],repr(old))
-    else:
-        print('SURVIVED or build error',i,repr(old),r.stdout[-200:])
-        bad.append(i)
-if bad: sys.exit('unconfirmed '+str(bad))
+    assert old in src,(i,old)
+    code=src.replace(old,new,1)
+    key=sha((src+'\0'+code).encode())
+    hit=None
+    if old_results.get('inputs')==common:
+        hit=old_results['results'].get(key)
+    if hit is None:
+        p=s/'mutant.lsrk'
+        p.write_text(code)
+        wasm=s/'mutant.wasm'
+        subprocess.run([os.environ['LASER'],'build',p,'--target=wasm32','--release','--lean','-o',wasm],
+                       check=True,stdout=subprocess.DEVNULL)
+        r=subprocess.run(['node','oracle/wasm.js',wasm],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=30)
+        if r.returncode:
+            name=re.search(r'^Error: laser_(test_ec_\w+)$',r.stdout,re.M)
+            assert name and 'fn '+name[1]+'(' in code,(i,r.stdout[:500])
+            hit=['wasm',name[1]]
+        else:
+            r=subprocess.run([os.environ['LASER'],'test',p],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+            name=re.search(r'FAIL (test_ec_\w+):',r.stdout)
+            assert r.returncode==1 and name and '3-arm parity test' in r.stdout,(i,old,r.stdout[:500])
+            hit=['three-arm',name[1]]
+        (s/f'mutant{i}.log').write_text(r.stdout)
+    assert 'fn '+hit[1]+'(' in code
+    results[key]=hit
+    print('refused',i,hit[1],hit[0],repr(old))
+if len(sys.argv)==1:
+    (s/'targeted.json').write_text(json.dumps(dict(inputs=common,results=results),indent=2,sort_keys=True)+'\n')

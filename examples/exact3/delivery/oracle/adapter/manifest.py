@@ -22,8 +22,19 @@ def install_manifest(body,here,read,write):
         }''')
     write("store",s)
     write("record",body(read("record"),"    pub(crate) fn same_recovery(",'''
-        delivery_k::manifest::del_recovery(self.activation,before.activation,self.active==before.active,
-            self.healthy==before.healthy,self.stable,before.stable).unwrap()'''))
+        let mut rows=[delivery_k::record::DelRelease::default();4];
+        let mut hashes=[0u8;256];
+        for (i,r) in [self.active,self.healthy,before.active,before.healthy].into_iter().enumerate(){
+            if let Some(r)=r {
+                rows[i]=delivery_k::record::DelRelease{present:1,sequence:r.id.sequence,
+                    low:r.schema.min_read.into(),high:r.schema.max_read.into(),writes:r.schema.writes.into(),
+                    envelope:r.envelope_bytes,manifest:r.manifest_bytes};
+                hashes[i*64..i*64+32].copy_from_slice(&r.id.manifest_sha256);
+                hashes[i*64+32..i*64+64].copy_from_slice(&r.envelope_sha256);
+            }
+        }
+        let m=delivery_k::record::del_match_recovery(&rows,&hashes).unwrap();
+        delivery_k::manifest::del_recovery(self.activation,before.activation,m&1!=0,m&2!=0,self.stable,before.stable).unwrap()'''))
     write("lib",body(read("lib"),"fn verify_manifest(",'''
     let mut op=0;
     let mut error=None;

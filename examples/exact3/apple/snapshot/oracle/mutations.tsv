@@ -23,6 +23,46 @@ branches.lsrk	61	1	false	true	refused	3	if not apple_branch_add(edit index:, row
 branches.lsrk	74	1	false	true	refused	2	if row.node!=parent: return false
 branches.lsrk	76	1	rank>=span.len	false	refused	2	if rank>=span.len: return false
 branches.lsrk	85	1	rows.len<8	false	refused	2	if rows.len<8: return false
+catalogue.lsrk	9	1	lo>=hi	false	refused	2	if lo>=hi: break
+catalogue.lsrk	12	1	key==as_u64(node)	true	refused	2	if key==as_u64(node): return true
+catalogue.lsrk	13	1	key<as_u64(node)	true	refused	2	if key<as_u64(node):
+catalogue.lsrk	22	1	cols.len%4!=0	true	refused	2	if cols.len%4!=0: return -1
+catalogue.lsrk	28	1	<	<=	refused	1	if end<at or end>keys.len: return -1
+catalogue.lsrk	29	1	cols[j+1]!=0 and apple_side_found(keys: keys.tail(at).take(end-at), node:)	true	refused	2	if cols[j+1]!=0 and apple_side_found(keys: keys.tail(at).take(end-at), node:):
+catalogue.lsrk	29	1	and	or	refused	1	if cols[j+1]!=0 and apple_side_found(keys: keys.tail(at).take(end-at), node:):
+catalogue.lsrk	30	1	used>=dst.len	false	refused	2	if used>=dst.len: return -1
+catalogue.lsrk	41	1	or	and	refused	2	if rank!=1 or isolated!=0: return 2
+catalogue.lsrk	41	1	!=	==	refused	1	if rank!=1 or isolated!=0: return 2
+catalogue.lsrk	43	1	name.len==9 and name.eq_at(0,b"BoxShadow")	false	refused	1	if name.len==9 and name.eq_at(0,b"BoxShadow"): return 1
+catalogue.lsrk	44	1	name.len==5 and name.eq_at(0,b"Paint")	false	refused	1	if name.len==5 and name.eq_at(0,b"Paint"): return 2
+catalogue.lsrk	45	1	name.len==8 and name.eq_at(0,b"ClipRect")	false	refused	2	if name.len==8 and name.eq_at(0,b"ClipRect"): return 2
+catalogue.lsrk	46	1	==	!=	refused	1	if name.len==6 and name.eq_at(0,b"Dialog"): return 2
+catalogue.lsrk	46	1	name.len==6 and name.eq_at(0,b"Dialog")	true	refused	1	if name.len==6 and name.eq_at(0,b"Dialog"): return 2
+catalogue.lsrk	47	1	==	!=	refused	2	if name.len==6 and name.eq_at(0,b"Effect"): return 2
+catalogue.lsrk	47	1	and	or	refused	1	if name.len==6 and name.eq_at(0,b"Effect"): return 2
+catalogue.lsrk	49	1	==	!=	refused	2	if name.len==7 and name.eq_at(0,b"Gesture"): return 2
+catalogue.lsrk	49	1	name.len==7 and name.eq_at(0,b"Gesture")	false	refused	1	if name.len==7 and name.eq_at(0,b"Gesture"): return 2
+catalogue.lsrk	50	1	==	!=	refused	2	if name.len==7 and name.eq_at(0,b"Reorder"): return 2
+catalogue.lsrk	50	1	name.len==7 and name.eq_at(0,b"Reorder")	true	refused	2	if name.len==7 and name.eq_at(0,b"Reorder"): return 2
+catalogue.lsrk	50	1	and	or	refused	2	if name.len==7 and name.eq_at(0,b"Reorder"): return 2
+catalogue.lsrk	53	1	and	or	refused	2	if name.len==6 and name.eq_at(0,b"TabBar"): return 2
+catalogue.lsrk	54	1	name.len==15 and name.eq_at(0,b"TabBarAccessory")	false	refused	2	if name.len==15 and name.eq_at(0,b"TabBarAccessory"): return 2
+catalogue.lsrk	54	1	name.len==15 and name.eq_at(0,b"TabBarAccessory")	true	refused	1	if name.len==15 and name.eq_at(0,b"TabBarAccessory"): return 2
+catalogue.lsrk	56	1	name.len==11 and name.eq_at(0,b"ColourScope")	false	refused	2	if name.len==11 and name.eq_at(0,b"ColourScope"): return 2
+catalogue.lsrk	57	1	and	or	refused	2	if name.len==9 and name.eq_at(0,b"DragOffer"): return 2
+catalogue.lsrk	57	1	name.len==9 and name.eq_at(0,b"DragOffer")	true	refused	1	if name.len==9 and name.eq_at(0,b"DragOffer"): return 2
+catalogue.lsrk	58	1	==	!=	refused	1	if name.len==10 and name.eq_at(0,b"DropTarget"): return 2
+catalogue.lsrk	59	1	==	!=	refused	1	if name.len==13 and name.eq_at(0,b"PressFeedback"): return 2
+catalogue.lsrk	60	1	and	or	refused	2	if name.len==12 and name.eq_at(0,b"KeyframeAnim"): return 2
+catalogue.lsrk	60	1	name.len==12 and name.eq_at(0,b"KeyframeAnim")	true	refused	2	if name.len==12 and name.eq_at(0,b"KeyframeAnim"): return 2
+catalogue.lsrk	61	1	name.len==14 and name.eq_at(0,b"LinearGradient")	false	refused	2	if name.len==14 and name.eq_at(0,b"LinearGradient"): return 2
+catalogue.lsrk	61	1	name.len==14 and name.eq_at(0,b"LinearGradient")	true	refused	2	if name.len==14 and name.eq_at(0,b"LinearGradient"): return 2
+catalogue.lsrk	62	1	name.len==13 and name.eq_at(0,b"TextSelection")	true	refused	2	if name.len==13 and name.eq_at(0,b"TextSelection"): return 2
+catalogue.lsrk	62	1	==	!=	refused	2	if name.len==13 and name.eq_at(0,b"TextSelection"): return 2
+catalogue.lsrk	70	1	false	true	refused	2	var tier=scene_tier(host: 0, kind: core, flags:, paint: false, clip: false, rank: 1, isolated: 0)
+catalogue.lsrk	70	1	false	true	refused	2	var tier=scene_tier(host: 0, kind: core, flags:, paint: false, clip: false, rank: 1, isolated: 0)
+catalogue.lsrk	80	1	raise>tier	false	refused	2	if raise>tier: tier=raise
+catalogue.lsrk	83	1	at!=keys.len or start!=names.len	true	refused	1	if at!=keys.len or start!=names.len: return 4294967295
 document.lsrk	33	1	not	(removed)	refused	6	if not data.push(tmp[j]): return false
 document.lsrk	52	1	not	(removed)	refused	5	if not apple_snapshot_bytes(edit data:, value: b",\"revision\":"): return false
 document.lsrk	79	1	not apple_snapshot_number(edit data:, n: as_u64(info[j]))	true	refused	4	if not apple_snapshot_number(edit data:, n: as_u64(info[j])): return false
@@ -35,18 +75,46 @@ document.lsrk	192	1	or	and	refused	7	if n!=order.len or n!=paint.len or n>inputs
 document.lsrk	209	1	id_at < -1	false	refused	6	if id_at < -1: return false
 document.lsrk	227	1	or	and	refused	5	if header.len!=8 or order.len>info.len/11 or order.len!=rows[5] or order.len>visible.len or order.len>geom.len/5: return -1
 document.lsrk	231	1	not	(removed)	refused	5	if not apple_snapshot_bytes(edit data:, value: b"],\"header\":"): return -1
-forest.lsrk	11	1	<	<=	refused	12	if wire.len<56 or wire.read_u32_le(40)!=rects.len/5 or (rects.len%5)!=0: return 7
-forest.lsrk	12	1	>	>=	refused	15	if held.len<8 or held[5]>prior.len/5: return 25
-forest.lsrk	17	1	n>geom.len/5	false	refused	8	if n>geom.len/5: return 25
-forest.lsrk	30	1	old==0	true	refused	11	if old==0: return 17
-forest.lsrk	38	1	==	!=	refused	15	if (table==0 or table==3) and removed[2*i+1]==id: modal=0
-forest.lsrk	54	1	p==0 or rows[p+5]==0	false	refused	15	if p==0 or rows[p+5]==0: return -1
-forest.lsrk	73	1	p==0	true	refused	28	if p==0: return 0
-forest.lsrk	75	1	<	<=	SURVIVED	8	while count<rows[5]:
-forest.lsrk	78	1	count<dst.len	true	refused	15	if count<dst.len: dst[count]=rows[next]
-forest.lsrk	84	1	==	!=	refused	11	if rows[p+5]==0: return 0
-forest.lsrk	98	1	seen>=n	true	refused	19	if seen>=n: return 4294967295
-forest.lsrk	134	1	==	!=	refused	20	if mode==1: return actual
+forest.lsrk	10	1	!=	==	refused	1	if (roles.len%2)!=0 or (removed.len%2)!=0: return 7
+forest.lsrk	10	1	!=	==	refused	1	if (roles.len%2)!=0 or (removed.len%2)!=0: return 7
+forest.lsrk	11	1	<	<=	refused	6	if wire.len<56 or wire.read_u32_le(40)!=rects.len/5 or (rects.len%5)!=0: return 7
+forest.lsrk	11	1	!=	==	refused	1	if wire.len<56 or wire.read_u32_le(40)!=rects.len/5 or (rects.len%5)!=0: return 7
+forest.lsrk	12	1	>	>=	refused	1	if held.len<8 or held[5]>prior.len/5: return 25
+forest.lsrk	12	1	or	and	refused	1	if held.len<8 or held[5]>prior.len/5: return 25
+forest.lsrk	15	1	check!=0	false	refused	8	if check!=0: return check
+forest.lsrk	17	1	n>geom.len/5	false	refused	7	if n>geom.len/5: return 25
+forest.lsrk	17	1	>	>=	refused	1	if n>geom.len/5: return 25
+forest.lsrk	27	1	<	<=	refused	7	if j<changed:
+forest.lsrk	30	1	old==0	true	refused	7	if old==0: return 17
+forest.lsrk	30	1	old==0	false	SURVIVED	22	if old==0: return 17
+forest.lsrk	31	1	<	<=	refused	0	for k in 0..<4: geom[g+k]=prior[apple_snapshot_slot(old)+k]
+forest.lsrk	38	1	==	!=	refused	1	if (table==0 or table==3) and removed[2*i+1]==id: modal=0
+forest.lsrk	38	1	==	!=	refused	1	if (table==0 or table==3) and removed[2*i+1]==id: modal=0
+forest.lsrk	54	1	p==0 or rows[p+5]==0	false	refused	1	if p==0 or rows[p+5]==0: return -1
+forest.lsrk	54	1	==	!=	refused	1	if p==0 or rows[p+5]==0: return -1
+forest.lsrk	54	1	==	!=	refused	1	if p==0 or rows[p+5]==0: return -1
+forest.lsrk	62	1	rows[p+4]!=rank	true	refused	1	if rows[p+4]!=rank: continue
+forest.lsrk	63	1	parent==0	false	refused	1	if parent==0:
+forest.lsrk	63	1	==	!=	refused	1	if parent==0:
+forest.lsrk	64	1	==	!=	refused	1	if rows[p+5]==0: return p
+forest.lsrk	73	1	p==0	true	refused	1	if p==0: return 0
+forest.lsrk	75	1	<	<=	SURVIVED	20	while count<rows[5]:
+forest.lsrk	77	1	next==0	false	refused	1	if next==0: break
+forest.lsrk	78	1	count<dst.len	true	refused	7	if count<dst.len: dst[count]=rows[next]
+forest.lsrk	78	1	count<dst.len	false	refused	1	if count<dst.len: dst[count]=rows[next]
+forest.lsrk	84	1	==	!=	refused	1	if rows[p+5]==0: return 0
+forest.lsrk	84	1	rows[p+5]==0	false	refused	1	if rows[p+5]==0: return 0
+forest.lsrk	93	1	dst.len<n	true	refused	1	if dst.len<n: return n
+forest.lsrk	98	1	seen>=n	true	refused	1	if seen>=n: return 4294967295
+forest.lsrk	98	1	seen>=n	false	refused	1	if seen>=n: return 4294967295
+forest.lsrk	101	1	slot>=hidden.len or (hidden[slot]&1)==0	true	refused	1	if slot>=hidden.len or (hidden[slot]&1)==0:
+forest.lsrk	105	1	child!=0	false	refused	1	if child!=0:
+forest.lsrk	128	1	<	<=	refused	0	for i in 0..<tables.len:
+forest.lsrk	129	1	!=	==	refused	7	if tables[i]!=template: mask=mask | scene_table_bit(tables[i])
+forest.lsrk	134	1	==	!=	refused	1	if mode==1: return actual
+forest.lsrk	135	1	mode==2	false	refused	1	if mode==2: return supplied+%1
+forest.lsrk	142	1	p==0	true	refused	1	if p==0: return 4294967295
+forest.lsrk	142	1	==	!=	refused	1	if p==0: return 4294967295
 geometry.lsrk	24	1	!=	==	refused	7	if at!=p and (rows[at+2]&8)!=0: break
 geometry.lsrk	24	1	and	or	refused	8	if at!=p and (rows[at+2]&8)!=0: break
 geometry.lsrk	37	1	scene_finite(f32_to_bits(x)) and scene_finite(geom[g+2])	false	refused	7	if scene_finite(f32_to_bits(x)) and scene_finite(geom[g+2]):
@@ -107,41 +175,125 @@ observation.lsrk	43	1	pass==1	false	refused	11	if pass==1:
 observation.lsrk	50	1	<	<=	refused	1	for i in 0..<width:
 observation.lsrk	51	1	==	!=	refused	11	let px=apple_snapshot_probe(origin: x, size: w, index: i, clip: pass==1)
 observation.lsrk	63	1	>=	>	refused	13	if dst.len>=document.len:
-offsets.lsrk	12	1	>	>=	refused	11	if b<48 or b>57: return -1
-offsets.lsrk	12	1	b<48 or b>57	false	refused	13	if b<48 or b>57: return -1
-offsets.lsrk	18	1	tag==11	true	refused	12	if tag==11:
-offsets.lsrk	20	1	==	!=	refused	9	if tag==10 or tag==9:
-offsets.lsrk	20	1	tag==10 or tag==9	true	refused	12	if tag==10 or tag==9:
-offsets.lsrk	22	1	and	or	refused	14	if tag==9 and (bits>>63)!=0:
-offsets.lsrk	30	1	>	>=	refused	12	if ids.len>dst.len/3: return 36
-offsets.lsrk	42	1	==	!=	refused	10	if tag==0 or tag>=16: return tag
-offsets.lsrk	44	1	tag==5	true	refused	11	if tag==5:
-offsets.lsrk	53	1	==	!=	refused	9	array=tag==1
-offsets.lsrk	55	1	depth==2 and array and axis<2 and target<ids.len and tag!=2	false	refused	12	if depth==2 and array and axis<2 and target<ids.len and tag!=2:
-offsets.lsrk	55	1	depth==2 and array and axis<2 and target<ids.len and tag!=2	true	refused	10	if depth==2 and array and axis<2 and target<ids.len and tag!=2:
-paint.lsrk	8	1	>	>=	refused	6	if n>ranks.len or n>dst.len or rows.len>scratch.len: return false
-paint.lsrk	8	1	>	>=	refused	6	if n>ranks.len or n>dst.len or rows.len>scratch.len: return false
-paint.lsrk	8	1	n>ranks.len or n>dst.len or rows.len>scratch.len	true	refused	5	if n>ranks.len or n>dst.len or rows.len>scratch.len: return false
-paint.lsrk	9	1	<	<=	refused	1	for i in 0..<rows.len: scratch[i]=rows[i]
-paint.lsrk	12	1	rows[p+5]==0	false	refused	6	if rows[p+5]==0: continue
-paint.lsrk	16	1	rows[q+5]==0 or rows[q+3]!=rows[p+3]	true	refused	6	if rows[q+5]==0 or rows[q+3]!=rows[p+3]: continue
-paint.lsrk	16	1	==	!=	refused	6	if rows[q+5]==0 or rows[q+3]!=rows[p+3]: continue
-paint.lsrk	17	1	ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4])	true	refused	6	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
-paint.lsrk	17	1	ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4])	false	refused	6	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
-paint.lsrk	17	1	and	or	refused	5	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
-paint.lsrk	17	1	<	<=	refused	4	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
-paint.lsrk	17	1	or	and	refused	4	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
-pixel.lsrk	10	1	rect.len!=4 or dst.len<4	false	refused	6	if rect.len!=4 or dst.len<4: return false
-pixel.lsrk	10	1	false	true	refused	3	if rect.len!=4 or dst.len<4: return false
-pixel.lsrk	10	1	or	and	refused	2	if rect.len!=4 or dst.len<4: return false
-pixel.lsrk	13	1	<	<=	refused	1	for i in 0..<4: local[i]=f64_from_bits(rect[i])
-pixel.lsrk	14	1	false	true	refused	3	if not scene_sparse_frame(keys:, grid:, present:, parent:, rect: local.as_slice(), edit dst: rounded.as_mut_slice()): return false
-pixel.lsrk	16	1	present	false	refused	3	if present: slot=scene_grid_slot(keys:, grid:, id: parent)
-pixel.lsrk	17	1	<	<=	refused	1	for i in 0..<4:
-pixel.lsrk	19	1	==	!=	refused	3	if grid[0]==0.0:
-pixel.lsrk	25	1	i>=2	true	refused	3	if i>=2: edge+=local[i]
-pixel.lsrk	25	1	i>=2	false	refused	4	if i>=2: edge+=local[i]
-pixel.lsrk	27	1	(bits&0x7fffffffffffffff)>=0x7ff0000000000000	false	refused	4	if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: dst[i]=apple_pixel_word(bits)
+offsets.lsrk	8	1	>	>=	refused	3	if n<=0 or (n>1 and key[0]==48): return -1
+offsets.lsrk	8	1	n<=0 or (n>1 and key[0]==48)	false	refused	2	if n<=0 or (n>1 and key[0]==48): return -1
+offsets.lsrk	8	1	==	!=	refused	3	if n<=0 or (n>1 and key[0]==48): return -1
+offsets.lsrk	10	1	<	<=	refused	0	for i in 0..<as_u32(n):
+offsets.lsrk	12	1	>	>=	refused	1	if b<48 or b>57: return -1
+offsets.lsrk	12	1	b<48 or b>57	false	refused	1	if b<48 or b>57: return -1
+offsets.lsrk	12	1	b<48 or b>57	true	refused	2	if b<48 or b>57: return -1
+offsets.lsrk	18	1	tag==11	true	refused	1	if tag==11:
+offsets.lsrk	20	1	==	!=	refused	1	if tag==10 or tag==9:
+offsets.lsrk	20	1	tag==10 or tag==9	true	refused	1	if tag==10 or tag==9:
+offsets.lsrk	20	1	==	!=	refused	2	if tag==10 or tag==9:
+offsets.lsrk	20	1	or	and	refused	2	if tag==10 or tag==9:
+offsets.lsrk	20	1	tag==10 or tag==9	false	refused	3	if tag==10 or tag==9:
+offsets.lsrk	22	1	and	or	refused	1	if tag==9 and (bits>>63)!=0:
+offsets.lsrk	22	1	!=	==	refused	2	if tag==9 and (bits>>63)!=0:
+offsets.lsrk	22	1	tag==9 and (bits>>63)!=0	true	refused	2	if tag==9 and (bits>>63)!=0:
+offsets.lsrk	30	1	>	>=	refused	1	if ids.len>dst.len/3: return 36
+offsets.lsrk	30	1	ids.len>dst.len/3	false	refused	2	if ids.len>dst.len/3: return 36
+offsets.lsrk	30	1	ids.len>dst.len/3	true	refused	3	if ids.len>dst.len/3: return 36
+offsets.lsrk	31	1	<	<=	refused	0	for i in 0..<ids.len:
+offsets.lsrk	37	1	false	true	SURVIVED	37	var array=false
+offsets.lsrk	39	1	true	false	refused	0	while true:
+offsets.lsrk	42	1	==	!=	refused	1	if tag==0 or tag>=16: return tag
+offsets.lsrk	42	1	or	and	refused	2	if tag==0 or tag>=16: return tag
+offsets.lsrk	42	1	>=	>	refused	2	if tag==0 or tag>=16: return tag
+offsets.lsrk	42	1	tag==0 or tag>=16	true	refused	2	if tag==0 or tag>=16: return tag
+offsets.lsrk	43	1	depth==1	false	refused	2	if depth==1:
+offsets.lsrk	44	1	tag==5	true	refused	1	if tag==5:
+offsets.lsrk	47	1	<	<=	refused	0	for i in 0..<ids.len:
+offsets.lsrk	48	1	as_i64(ids[i])==id	true	refused	2	if as_i64(ids[i])==id:
+offsets.lsrk	53	1	==	!=	refused	1	array=tag==1
+offsets.lsrk	55	1	depth==2 and array and axis<2 and target<ids.len and tag!=2	false	refused	1	if depth==2 and array and axis<2 and target<ids.len and tag!=2:
+offsets.lsrk	55	1	depth==2 and array and axis<2 and target<ids.len and tag!=2	true	refused	1	if depth==2 and array and axis<2 and target<ids.len and tag!=2:
+offsets.lsrk	55	1	==	!=	refused	2	if depth==2 and array and axis<2 and target<ids.len and tag!=2:
+offsets.lsrk	55	1	<	<=	refused	2	if depth==2 and array and axis<2 and target<ids.len and tag!=2:
+offsets.lsrk	55	1	and	or	refused	2	if depth==2 and array and axis<2 and target<ids.len and tag!=2:
+offsets.lsrk	55	1	!=	==	refused	2	if depth==2 and array and axis<2 and target<ids.len and tag!=2:
+offsets.lsrk	55	1	and	or	refused	2	if depth==2 and array and axis<2 and target<ids.len and tag!=2:
+offsets.lsrk	55	1	<	<=	refused	2	if depth==2 and array and axis<2 and target<ids.len and tag!=2:
+offsets.lsrk	55	1	and	or	refused	2	if depth==2 and array and axis<2 and target<ids.len and tag!=2:
+paint.lsrk	8	1	>	>=	refused	1	if n>ranks.len or n>dst.len or rows.len>scratch.len: return false
+paint.lsrk	8	1	>	>=	refused	1	if n>ranks.len or n>dst.len or rows.len>scratch.len: return false
+paint.lsrk	8	1	n>ranks.len or n>dst.len or rows.len>scratch.len	true	refused	1	if n>ranks.len or n>dst.len or rows.len>scratch.len: return false
+paint.lsrk	8	1	>	>=	refused	2	if n>ranks.len or n>dst.len or rows.len>scratch.len: return false
+paint.lsrk	8	1	n>ranks.len or n>dst.len or rows.len>scratch.len	false	refused	2	if n>ranks.len or n>dst.len or rows.len>scratch.len: return false
+paint.lsrk	8	1	or	and	refused	2	if n>ranks.len or n>dst.len or rows.len>scratch.len: return false
+paint.lsrk	8	1	or	and	refused	1	if n>ranks.len or n>dst.len or rows.len>scratch.len: return false
+paint.lsrk	8	1	false	true	refused	2	if n>ranks.len or n>dst.len or rows.len>scratch.len: return false
+paint.lsrk	9	1	<	<=	refused	0	for i in 0..<rows.len: scratch[i]=rows[i]
+paint.lsrk	10	1	<	<=	refused	0	for i in 0..<n:
+paint.lsrk	11	2	+	-	refused	1	let p=8+8*i
+paint.lsrk	11	3	8	7	refused	1	let p=8+8*i
+paint.lsrk	12	1	rows[p+5]==0	false	refused	5	if rows[p+5]==0: continue
+paint.lsrk	12	1	==	!=	refused	1	if rows[p+5]==0: continue
+paint.lsrk	12	1	rows[p+5]==0	true	refused	1	if rows[p+5]==0: continue
+paint.lsrk	12	2	+	-	refused	2	if rows[p+5]==0: continue
+paint.lsrk	14	1	<	<=	refused	0	for j in 0..<n:
+paint.lsrk	15	2	+	-	refused	2	let q=8+8*j
+paint.lsrk	15	3	8	9	refused	1	let q=8+8*j
+paint.lsrk	16	1	rows[q+5]==0 or rows[q+3]!=rows[p+3]	true	refused	1	if rows[q+5]==0 or rows[q+3]!=rows[p+3]: continue
+paint.lsrk	16	1	==	!=	refused	1	if rows[q+5]==0 or rows[q+3]!=rows[p+3]: continue
+paint.lsrk	16	1	or	and	refused	7	if rows[q+5]==0 or rows[q+3]!=rows[p+3]: continue
+paint.lsrk	16	1	rows[q+5]==0 or rows[q+3]!=rows[p+3]	false	refused	1	if rows[q+5]==0 or rows[q+3]!=rows[p+3]: continue
+paint.lsrk	16	1	!=	==	refused	2	if rows[q+5]==0 or rows[q+3]!=rows[p+3]: continue
+paint.lsrk	16	2	+	-	refused	2	if rows[q+5]==0 or rows[q+3]!=rows[p+3]: continue
+paint.lsrk	16	2	+	-	refused	2	if rows[q+5]==0 or rows[q+3]!=rows[p+3]: continue
+paint.lsrk	16	2	+	-	refused	1	if rows[q+5]==0 or rows[q+3]!=rows[p+3]: continue
+paint.lsrk	17	1	ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4])	true	refused	1	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
+paint.lsrk	17	1	ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4])	false	refused	1	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
+paint.lsrk	17	1	and	or	refused	1	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
+paint.lsrk	17	1	<	<=	refused	1	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
+paint.lsrk	17	1	or	and	refused	1	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
+paint.lsrk	17	1	<	<=	refused	1	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
+paint.lsrk	17	1	==	!=	refused	1	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
+paint.lsrk	17	2	+	-	refused	2	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
+paint.lsrk	17	2	+	-	refused	2	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
+paint.lsrk	17	3	4	3	refused	1	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
+paint.lsrk	17	3	4	5	refused	1	if ranks[j]<ranks[i] or (ranks[j]==ranks[i] and rows[q+4]<rows[p+4]): rank+=1
+paint.lsrk	18	2	+	-	refused	1	scratch[p+4]=rank
+paint.lsrk	19	1	==	!=	refused	1	return apple_snapshot_walk(rows: scratch, hidden: rows.take(0), edit dst:)==n
+pixel.lsrk	5	2	|	&	refused	1	return bits|0x0008000000000000
+pixel.lsrk	5	3	0x0008000000000000	0x7ffffffffffff	refused	1	return bits|0x0008000000000000
+pixel.lsrk	10	1	rect.len!=4 or dst.len<4	false	refused	1	if rect.len!=4 or dst.len<4: return false
+pixel.lsrk	10	1	false	true	refused	1	if rect.len!=4 or dst.len<4: return false
+pixel.lsrk	10	1	or	and	refused	1	if rect.len!=4 or dst.len<4: return false
+pixel.lsrk	10	1	!=	==	refused	1	if rect.len!=4 or dst.len<4: return false
+pixel.lsrk	10	1	rect.len!=4 or dst.len<4	true	refused	1	if rect.len!=4 or dst.len<4: return false
+pixel.lsrk	10	1	<	<=	refused	1	if rect.len!=4 or dst.len<4: return false
+pixel.lsrk	10	3	4	5	refused	1	if rect.len!=4 or dst.len<4: return false
+pixel.lsrk	10	3	4	3	refused	1	if rect.len!=4 or dst.len<4: return false
+pixel.lsrk	12	3	4	5	SURVIVED	2	var rounded: FixedArray[f64,4]=fixed_new()
+pixel.lsrk	12	3	4	3	refused	1	var rounded: FixedArray[f64,4]=fixed_new()
+pixel.lsrk	13	1	<	<=	refused	0	for i in 0..<4: local[i]=f64_from_bits(rect[i])
+pixel.lsrk	14	1	false	true	refused	1	if not scene_sparse_frame(keys:, grid:, present:, parent:, rect: local.as_slice(), edit dst: rounded.as_mut_slice()): return false
+pixel.lsrk	14	1	not scene_sparse_frame(keys:, grid:, present:, parent:, rect: local.as_slice(), edit dst: rounded.as_mut_slice())	true	refused	1	if not scene_sparse_frame(keys:, grid:, present:, parent:, rect: local.as_slice(), edit dst: rounded.as_mut_slice()): return false
+pixel.lsrk	14	1	not scene_sparse_frame(keys:, grid:, present:, parent:, rect: local.as_slice(), edit dst: rounded.as_mut_slice())	false	refused	1	if not scene_sparse_frame(keys:, grid:, present:, parent:, rect: local.as_slice(), edit dst: rounded.as_mut_slice()): return false
+pixel.lsrk	14	1	not	(removed)	refused	1	if not scene_sparse_frame(keys:, grid:, present:, parent:, rect: local.as_slice(), edit dst: rounded.as_mut_slice()): return false
+pixel.lsrk	16	1	present	false	refused	1	if present: slot=scene_grid_slot(keys:, grid:, id: parent)
+pixel.lsrk	16	1	present	true	refused	1	if present: slot=scene_grid_slot(keys:, grid:, id: parent)
+pixel.lsrk	17	1	<	<=	refused	0	for i in 0..<4:
+pixel.lsrk	19	1	==	!=	refused	1	if grid[0]==0.0:
+pixel.lsrk	19	1	grid[0]==0.0	false	refused	1	if grid[0]==0.0:
+pixel.lsrk	19	1	grid[0]==0.0	true	refused	0	if grid[0]==0.0:
+pixel.lsrk	22	2	&	|	refused	1	let axis=i&1
+pixel.lsrk	23	2	+	-	refused	1	let origin=grid[slot*3+1+axis]
+pixel.lsrk	23	2	+	-	refused	1	let origin=grid[slot*3+1+axis]
+pixel.lsrk	23	3	3	4	refused	1	let origin=grid[slot*3+1+axis]
+pixel.lsrk	24	2	+	-	refused	1	var edge=origin+local[axis]
+pixel.lsrk	25	1	i>=2	true	refused	1	if i>=2: edge+=local[i]
+pixel.lsrk	25	1	i>=2	false	refused	1	if i>=2: edge+=local[i]
+pixel.lsrk	25	1	>=	>	refused	1	if i>=2: edge+=local[i]
+pixel.lsrk	25	3	2	3	refused	1	if i>=2: edge+=local[i]
+pixel.lsrk	27	1	(bits&0x7fffffffffffffff)>=0x7ff0000000000000	false	refused	1	if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: dst[i]=apple_pixel_word(bits)
+pixel.lsrk	27	1	(bits&0x7fffffffffffffff)>=0x7ff0000000000000	true	refused	1	if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: dst[i]=apple_pixel_word(bits)
+pixel.lsrk	27	1	>=	>	refused	1	if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: dst[i]=apple_pixel_word(bits)
+pixel.lsrk	27	2	&	|	refused	1	if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: dst[i]=apple_pixel_word(bits)
+pixel.lsrk	27	3	0x7ff0000000000000	0x7fefffffffffffff	refused	1	if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: dst[i]=apple_pixel_word(bits)
+pixel.lsrk	27	3	0x7fffffffffffffff	0x8000000000000000	refused	1	if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: dst[i]=apple_pixel_word(bits)
+pixel.lsrk	27	3	0x7fffffffffffffff	0x7ffffffffffffffe	SURVIVED	2	if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: dst[i]=apple_pixel_word(bits)
 pixel.lsrk	28	1	true	false	refused	1	return true
 render.lsrk	5	1	span.start>text.len or span.len>text.len-span.start	false	refused	6	if span.start>text.len or span.len>text.len-span.start: return false
 render.lsrk	22	1	!=	==	refused	12	if (visible[slot]&1)!=0: continue

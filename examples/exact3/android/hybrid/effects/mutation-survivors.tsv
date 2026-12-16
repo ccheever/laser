@@ -1,4 +1,4 @@
 file	line	was	became	reason
 effects/http.lsrk	7	false	true	The second false is the upper argument to base_padded. Decimal formatting uses 48 plus each digit and only hexadecimal mode reads upper. The hex argument mutation failed.
-effects/transport.lsrk	5	<	<=	At length two there is no space for a triple. The next comparison against zero refuses every unsigned count.
-effects/transport.lsrk	66	>=	>	Only count equal to the full length can differ. The length includes one header word. ah_cancel_enqueue refuses count greater than the tail length before writing and ah_http_abort_fit maps that refusal to the same -2. An empty bank still fails the first guard.
+effects/deadlines.lsrk	112	>	>=	At equality the chosen raw word already encodes 9007199254740991.0. The guard returns the identical bits.
+effects/fragments.lsrk	11	<	<=	At equality the assignment sets n to dst.len which is already n. No other state changes.

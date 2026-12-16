@@ -6,8 +6,8 @@
             1|2=>left=expression_kind(&compile_value(l,asm,a,scope,locals,request==2)?),
             3|4=>right=expression_kind(&compile_value(l,asm,b,scope,locals,request==4)?),
             5=>{end=Some(asm.label());other=Some(asm.label());asm.bind_local();}
-            6|12=>{asm.load_local(*locals);}
-            7=>{asm.simple(Opcode::Not);}
+            6|12=>{instruction(asm,7,(*locals).into(),10,0);}
+            7=>{instruction(asm,12,1,0,1);}
             8=>{asm.jump_if_false(other.unwrap());}
             9=>{asm.drop_local();}
             10=>{asm.jump(end.unwrap());}
@@ -15,7 +15,7 @@
             13=>{asm.place(end.unwrap());}
             14=>{}
             15=>right=contract_types::infer(b,scope,&l.types.shapes).ok().as_ref().map_or(0,expression_kind),
-            16=>{asm.call(Stdlib::ToString);}
+            16=>{instruction(asm,10,Stdlib::ToString as u32,0,0);}
             17=>return Ok(Ty::Bool),
             18=>return Ok(Ty::String),
             19=>return Ok(Ty::Number),
@@ -30,7 +30,7 @@
 fn instruction(asm:&mut Asm,tag:u32,lo:u32,hi:u32,n:u32){
     let mut bytes=[0;16];
     let size=cl_ffi::cl_expr_fragment(tag,lo,hi,n,&mut bytes).unwrap();
-    assert!(size>0);
+    assert!(size>0 && size as usize<=bytes.len());
     asm.expressions_append(&bytes[..size as usize]);
 }
 

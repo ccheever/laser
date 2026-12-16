@@ -1,0 +1,47 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/feature_keys.lsrk",
+  "sha256": "1dc696d4f80a376bae3c984e5bab90a56e4b37cff46c5dafee9906520d48905d",
+  "command": [
+    "kmutate",
+    "shared/feature_keys.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit feature_keys",
+    "--max",
+    "150"
+  ],
+  "tried": 67,
+  "refused": 65,
+  "timed_out": 1,
+  "survivors": [
+    {
+      "line": "35",
+      "was": "2",
+      "became": "3"
+    }
+  ],
+  "timeouts": [
+    {
+      "line": "37",
+      "was": "1",
+      "became": "0",
+      "result": "interrupted",
+      "seconds": "164"
+    }
+  ],
+  "revision": "b1e300bd0c",
+  "rechecked": {
+    "sha256": "ccb9bf689137c28437f002c8e8938287514fb616411c12cddfe53590bebc06e8",
+    "edits": [
+      {
+        "line": 38,
+        "before": "lo=i+1",
+        "after": "lo=i+0",
+        "exit": 1
+      }
+    ]
+  }
+}

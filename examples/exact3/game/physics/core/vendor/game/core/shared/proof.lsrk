@@ -1,0 +1,76 @@
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_find, gc_buffer_retain, gc_buffer_release
+
+// One private arena per detached bank. Scopes have four words per
+// dependency. Preserve physical look slots, including holes. Pin both
+// current and previous claims until retirement, even if not visible.
+pub record GcProofSnapshot:
+	active: bool
+	settings: u32
+	faults: u64
+	row_words: u32
+	entries: u32
+	breaks: u32
+
+pub fn gc_proof_empty() -> GcProofSnapshot:
+	return GcProofSnapshot(active: false, settings: 32, faults: 0, row_words: 0, entries: 0, breaks: 0)
+
+fn gc_proof_words(edit bank: Arena[u64], src: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<src.len:
+		if i<bank.len: bank[i]=src[i]
+		else if not bank.push(src[i]): return false
+	return true
+
+fn gc_proof_retain(edit cells: Arena[GcLookBuffer], token, look: u64) -> bool:
+	let row=gc_buffer_find(edit rows: cells, token:)
+	if row.look!=look: return false
+	return gc_buffer_retain(edit rows: cells, token:)
+
+fn gc_proof_unpin(edit pool: GcLookPool, edit cells: Arena[GcLookBuffer], edit rows: Arena[u64], count: u32) -> bool:
+	facets no_gc, fuel
+	requires cells.len<=pool.limit
+	requires count<=rows.len
+	for i in 0..<(count/10):
+		let at=i*10
+		if rows.at(at+4)==0: continue
+		if not gc_buffer_release(edit pool:, edit rows: cells, token: rows.at(at+7)): return false
+		if rows.at(at+9)!=0:
+			if not gc_buffer_release(edit pool:, edit rows: cells, token: rows.at(at+8)): return false
+	return true
+
+fn gc_proof_pin(edit pool: GcLookPool, edit cells: Arena[GcLookBuffer], edit rows: Arena[u64], at: u32) -> bool:
+	requires cells.len<=pool.limit
+	if rows.at(at+4)==0: return true
+	let look=rows.at(at+3)
+	let current=rows.at(at+7)
+	if not gc_proof_retain(edit cells:, token: current, look:): return false
+	if rows.at(at+9)==0: return true
+	if gc_proof_retain(edit cells:, token: rows.at(at+8), look:): return true
+	let undone=gc_buffer_release(edit pool:, edit rows: cells, token: current)
+	return false
+
+// These banks accompany gc_looks_clone's log, order and free slots.
+// Keep them immutable until the separate proof run takes its loans.
+pub fn gc_proof_snapshot(edit root: GcProofSnapshot, edit pool: GcLookPool, edit cells: Arena[GcLookBuffer], live, scopes, pending: Slice[u64], edit rows: Arena[u64], edit bank: Arena[u64], edit breaks: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	requires cells.len<=pool.limit
+	if root.active or live.len%10!=0 or scopes.len%4!=0: return false
+	if not gc_proof_words(edit bank: rows, src: live): return false
+	if not gc_proof_words(edit bank:, src: scopes): return false
+	if not gc_proof_words(edit bank: breaks, src: pending): return false
+	for i in 0..<(live.len/10):
+		let at=i*10
+		if not gc_proof_pin(edit pool:, edit cells:, edit rows:, at:):
+			let undone=gc_proof_unpin(edit pool:, edit cells:, edit rows:, count: at)
+			return false
+	root=GcProofSnapshot(active: true, settings: 32, faults: 0, row_words: live.len, entries: scopes.len/4, breaks: pending.len)
+	return true
+
+pub fn gc_proof_retire(edit root: GcProofSnapshot, edit pool: GcLookPool, edit cells: Arena[GcLookBuffer], edit rows: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	requires cells.len<=pool.limit
+	requires root.row_words<=rows.len
+	if not root.active: return false
+	if not gc_proof_unpin(edit pool:, edit cells:, edit rows:, count: root.row_words): return false
+	root=gc_proof_empty()
+	return true

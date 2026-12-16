@@ -1,0 +1,98 @@
+// A canonicalized ancestor is pinned. Otherwise the keyed bytes are
+// written into a private home while the package cache locks stay shared.
+// Select the first matching ancestor, retaining the resolved target.
+@export_abi
+pub fn at_home_candidate(workspace: Slice[u8], index: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=workspace.len
+	for i in 0..<index:
+		let base=workspace.take(n)
+		let leaf=at_audit_last(file: base)
+		if leaf.end==0: return -1
+		n=at_cat_parent_length(path: base, leaf:)
+	return at_audit_join_path(base: workspace.take(n), name: b".cargo", edit dst:)
+
+@export_abi
+pub fn at_home_matches(target, candidate: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return at_ci_path(path: target, root: candidate, exact: true)
+
+// Enter with phase 0. 1 no home, 2 pin ancestor, 3 create private root,
+// 4 read parent, 5 next parent entry, 6 create private home, 7 read
+// home, 8 next home entry, 9 is directory, 10 shared lock link,
+// 11 write, 12 protect, 13 watch, 14 return private home.
+// Failure is 0 and success is 1. For entry reads, 0 includes EOF and
+// 2 skips an individual read failure. slot holds the lock or config ID.
+@export_abi
+pub fn at_freeze_step(phase, result, count: u32, present, ancestor: bool, edit slot: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if slot.len==0: return 0
+	if phase==0:
+		var id: u32=4294967295
+		if present: id=0
+		var row=at_read_files_new(snapshot: 0, dirs: 0, home: id, configs: 0)
+		if ancestor: row.ancestor_cargo_home=0
+		slot[0]=0
+		return 1+at_home_mode(row:)
+	if phase==5 or phase==8:
+		if result==0: return phase+1
+		if result==1 or result==2: return phase
+		return 0
+	if result>1: return 0
+	if phase==3 or phase==6 or phase==11 or phase==12:
+		if result==0: return phase+20
+		return phase+1
+	if phase==4 or phase==7:
+		if result==0: return phase+2
+		return phase+1
+	if phase==9:
+		if result==1: return 10
+	else if phase==10:
+		if slot[0]<2:
+			slot[0]+=1
+			return 10
+	else if phase==13:
+		if result==0: return 33
+		if slot[0]>=count: return 0
+		slot[0]+=1
+		if slot[0]==count: return 14
+		return 11
+	else: return 0
+	slot[0]=0
+	if count==0: return 14
+	return 11
+
+@export_abi
+pub fn at_freeze_path(role: u32, base, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if role==3: return at_audit_join_path(base:, name: b"cargo-home-root", edit dst:)
+	if role==4:
+		let leaf=at_audit_last(file: base)
+		if leaf.end==0: return -1
+		let n=at_cat_parent_length(path: base, leaf:)
+		return at_audit_path_emit(a: base.take(n), b: b"", c: b"", d: b"", edit dst:)
+	if role==6: return at_audit_join_path(base:, name: b".exact-cargo-home", edit dst:)
+	if role==10: return at_audit_join_path(base:, name: b".package-cache", edit dst:)
+	if role==11: return at_audit_join_path(base:, name: b".package-cache-mutate", edit dst:)
+	if role==12: return at_audit_join_path(base:, name: b".global-cache", edit dst:)
+	if role==5 or role==8 or role==13: return at_audit_join_path(base:, name:, edit dst:)
+	return -2
+
+@export_abi
+pub fn at_freeze_link(parent: bool, name, path, work: Slice[u8], exists: bool) -> bool:
+	facets no_gc, fuel
+	return at_home_link(name:, parent:, work: at_ci_path(path:, root: work, exact: true), exists:)
+
+@export_abi
+pub fn at_freeze_mode() -> u32:
+	return 292
+
+@export_abi
+pub fn at_freeze_error(issue: u32, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if issue==23: return at_audit_path_emit(a: b"create frozen CARGO_HOME root: ", b: detail, c: b"", d: b"", edit dst:)
+	if issue==26: return at_audit_path_emit(a: b"create frozen CARGO_HOME: ", b: detail, c: b"", d: b"", edit dst:)
+	if issue==31: return at_audit_path_emit(a: b"write frozen CARGO_HOME config: ", b: detail, c: b"", d: b"", edit dst:)
+	if issue==32: return at_audit_path_emit(a: b"protect frozen CARGO_HOME config: ", b: detail, c: b"", d: b"", edit dst:)
+	if issue==33: return at_audit_path_emit(a: b"watch frozen CARGO_HOME config: ", b: detail, c: b"", d: b"", edit dst:)
+	return 0

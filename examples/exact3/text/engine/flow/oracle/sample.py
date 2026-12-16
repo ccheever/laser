@@ -29,6 +29,24 @@ def fast(name):
     before = (Path(os.environ["FLOW_REFERENCE"])/(name+".lsrk")).read_text()
     after = (flow/(name+".lsrk")).read_text()
     joined = (scratch/(unit+".lsrk")).read_text()
+    if name in ("paragraph","publish","views","access"):
+        import re
+        def fragment(body):
+            body = re.sub(r'^from "[^"]+" import .+$', '', body, flags=re.M)
+            if name!="access":
+                body = re.sub("^@export_abi\n", "", body, flags=re.M).replace("pub fn ", "fn ")
+            return body
+        if name=="paragraph":
+            joined = (scratch/"audit_tests.lsrk").read_text()
+        else:
+            prefix = "publish" if name=="publish" else "paragraph"
+            joined = joined.split(f"pub fn test_te_{prefix}_1()")[0]
+        before,after=fragment(before),fragment(after)
+        assert joined.count(before)==1
+        Path("fast.lsrk").write_text(joined.replace(before,after))
+        subprocess.run([os.environ["LASER"],"test","fast.lsrk","--target=native64",
+                        "--native-timeout-ms","15000"],check=True,timeout=45)
+        return
     assert joined.count(before)==1
     Path(unit+".lsrk").write_text(joined.replace(before,after))
     owner = "TeItemsOwner" if name=="item_owner" else "TeFlowOwner"
@@ -62,6 +80,7 @@ def main():
             joined = (q.paragraph.source() if name=="owner" else q.item_cases.store_source())
             assert (scratch/(unit+".lsrk")).read_text()==joined+"\n"+(flow/(name+".lsrk")).read_text()
             driver(name)
+        if name in ("owner","item_owner","paragraph","publish","views","access"):
             cheap = command+"sample.py "+name
         else:
             cheap = full

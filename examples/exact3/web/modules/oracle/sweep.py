@@ -12,6 +12,9 @@ under a larger suite or explained in mutation-survivors.tsv.
 """
 import csv, hashlib, importlib.machinery, importlib.util, json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path as P
+sys.path.insert(0,str(P(__file__).resolve().parent))
+# Keys come from this checkout's staging code, also when reading a frozen copy.
+from stage import grants_text
 
 RESULTS=P('mutation-results.tsv')
 SURVIVORS=P('mutation-survivors.tsv')
@@ -36,8 +39,6 @@ def sources():
 
 def dependencies(group=None):
     group=group or P.cwd()
-    sys.path.insert(0,'oracle')
-    from stage import grants_text
     files=[group.parent/'types.lsrk',group.parent/'sanitize/sanitize.lsrk',group.parent/'shared/file_map.lsrk',
            *sorted(P('vendor/base').rglob('*.lsrk')),*sorted(P('vendor/contract').rglob('*.lsrk'))]
     # The grants module is keyed by its staged text, the same for either layout.
@@ -49,11 +50,15 @@ def suite():
     sys.path.insert(0,'oracle')
     from check import replay
     from vectors import replay as cases
-    tests='\n'.join([*replay(),*cases(),P('oracle/private.lsrk').read_text()])
     bodies=set()
-    for part in re.split(r'(?m)^(?=pub fn test_)',tests):
-        if part.startswith('pub fn test_'):
-            bodies.add(sha(part.split('\n',1)[1].strip().encode()))
+    for source in ['\n'.join(replay()),'\n'.join(cases()),P('oracle/private.lsrk').read_text()]:
+        # Each top-level item counts alone, so a changed helper never hides
+        # inside the test before it. Tests drop their numbered header line.
+        for part in re.split(r'(?m)^(?=\S)',source):
+            part=part.strip()
+            if not part or part.startswith('//'): continue
+            if part.startswith('pub fn test_'): part=part.split('\n',1)[1].strip()
+            bodies.add(sha(part.encode()))
     return sorted(bodies)
 
 def save_suite():
@@ -82,11 +87,12 @@ def ident(row):
     return (row['file'],row['line'],row['was'],row['became'])
 
 def command():
-    return 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B oracle/mutate.py --trial'
+    return 'python3 -B oracle/mutate.py --trial'
 
 def run(names,jobs):
     record=json.loads(RECORD.read_text()) if RECORD.exists() else {}
-    rows=[r for r in table(RESULTS) if r['file'] not in names]
+    # Rows without a suite predate exhaustive sweeps; a sweep supersedes them.
+    rows=[r for r in table(RESULTS) if r['file'] not in names and r.get('suite')]
     current=save_suite()
     for name in names:
         out=P(os.environ['TMPDIR'])/('sweep-'+P(name).stem+'.tsv')
@@ -103,7 +109,8 @@ def run(names,jobs):
 def adopt(frozen,results,names):
     """Take sweeps run by kmutate in a frozen copy of a committed revision."""
     record=json.loads(RECORD.read_text()) if RECORD.exists() else {}
-    rows=[r for r in table(RESULTS) if r['file'] not in names]
+    # Rows without a suite predate exhaustive sweeps; a sweep supersedes them.
+    rows=[r for r in table(RESULTS) if r['file'] not in names and r.get('suite')]
     here=P.cwd()
     os.chdir(frozen)
     try:
@@ -137,30 +144,55 @@ def variants(name):
         out.append(((name,str(line),src[s:e].strip(),rep.strip() or '(removed)'),src[:s]+rep+src[e:]))
     return out
 
-def trial(name,text):
+def trial(name,text,root='.'):
+    root=P(root).resolve()
     with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
         copy=P(d)/'modules'
-        shutil.copytree('.',copy,ignore=shutil.ignore_patterns('target','.git'))
+        shutil.copytree(root,copy,ignore=shutil.ignore_patterns('target','.git'))
         (copy/name).write_text(text)
-        env=dict(os.environ,MODULES_ROOT=str(P.cwd()),KMUTATE_ROOT=str(copy))
+        env=dict(os.environ,MODULES_ROOT=str(root),KMUTATE_ROOT=str(copy))
         return subprocess.run(command(),shell=True,cwd=copy,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode
 
-def recheck(names):
-    """Rerun every survivor of names under the current suite."""
-    rows=table(RESULTS)
+def snapshot():
+    """Freeze the group and the shared files staging reads, so every trial
+    of one recheck runs the suite its rows name."""
     current=save_suite()
+    base=P(os.environ['TMPDIR'])/('recheck-'+current)/'web'
+    if base.exists(): shutil.rmtree(base)
+    group=P.cwd()
+    shutil.copytree(group,base/'modules',ignore=shutil.ignore_patterns('target','.git'))
+    for item in ('sanitize','shared'):
+        shutil.copytree(group.parent/item,base/item)
+    shutil.copy(group.parent/'types.lsrk',base/'types.lsrk')
+    return current,base/'modules'
+
+def recheck(names):
+    """Rerun every survivor of names under the current suite.
+
+    Faults that share a line, text and replacement are one identity. All of
+    its variants run again, and its rows record how many still survive.
+    """
+    rows=[r for r in table(RESULTS) if r['file'] in names]
+    current,root=snapshot()
+    # A suite that fails on unchanged sources would count every mutant as refused.
+    for name in names:
+        assert trial(name,(root/name).read_text(),root)==0,('the unchanged suite fails',name)
     for name in names:
         pending={ident(r) for r in rows if r['file']==name and r['result']=='SURVIVED'}
+        survived={}
         for identity,text in variants(name):
             if identity not in pending: continue
-            code=trial(name,text)
+            code=trial(name,text,root)
             print(identity,'refused' if code else 'SURVIVED',flush=True)
-            for r in rows:
-                if ident(r)==identity and r['result']=='SURVIVED':
-                    r['result']='refused' if code else 'SURVIVED'
-                    r['suite']=current
-                    break
-    write(rows)
+            survived[identity]=survived.get(identity,0)+(code==0)
+        for identity,count in survived.items():
+            group=[r for r in rows if ident(r)==identity]
+            for i,r in enumerate(group):
+                r['result']='SURVIVED' if i<count else 'refused'
+                r['suite']=current
+    # Other files may have been adopted meanwhile; replace only these.
+    write([r for r in table(RESULTS) if r['file'] not in names]+rows)
+    shutil.rmtree(root.parent.parent)
 
 def verify():
     record=json.loads(RECORD.read_text()) if RECORD.exists() else {}

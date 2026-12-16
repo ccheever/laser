@@ -1,0 +1,15 @@
+    // Only test scaffolding needs addressable constants for the pin tests.
+    static PRESENT_VS_SPV:std::sync::LazyLock<Vec<u32>>=std::sync::LazyLock::new(||shader(0));
+    static PRESENT_FS_SPV:std::sync::LazyLock<Vec<u32>>=std::sync::LazyLock::new(||shader(1));
+    #[test]
+    #[ignore]
+    fn challenge() {
+        // The test binding changes the K answer AFTER dispatch. Returning the
+        // original Rust answer must now fail even when the adapter called K.
+        let t=vk::SurfaceTransformFlagsKHR::IDENTITY;
+        let caps=vk::SurfaceCapabilitiesKHR{current_transform:t,..Default::default()};
+        assert!(pre_transform(&caps,true).is_err(),"replacement pre_transform");
+        assert_eq!(PresentRotation::from_transform(t),Some(PresentRotation::Deg90),"replacement from_transform");
+        assert_eq!(PresentRotation::Deg0.chain_extent(Size{width:7,height:9}).width,8,"replacement chain_extent");
+        assert_eq!(shader(0)[0],0x07230202,"replacement shader");
+    }

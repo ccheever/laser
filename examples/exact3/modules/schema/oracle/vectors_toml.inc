@@ -6,6 +6,36 @@ fn toml_cases() {
         vector("module_schema_from_toml",raw,schema.map(|v|serde_json::to_string(&v).unwrap()));
         vector("protocol_schema_from_toml",raw,protocol.map(|v|serde_json::to_string(&v).unwrap()));
     }
+    // Audit F6. A TOML string passed to a non-string visitor is printed
+    // with Rust Debug escaping, including in flattened protocol fields.
+    for value in [r"\u0000",r"\e",r"gh\t\\\uE6F0",r"a\uFEFFb",r"a\u001fb",r"\u0008",r"\u000c",r"\u007f",r"\u0301",r#"\'"#,r#"a\"b"#] {
+        let header="package_id = 'local/demo'\nkind = 'app-local'\n";
+        check(&format!("{header}[[shapes]]\nname = 'S'\nfields = [{{ name = 'f', type = {{ kind = 'int', min = \"{value}\" }} }}]\n"));
+        check(&format!("{header}slices = \"{value}\"\nproviders = []\n"));
+        check(&format!("{header}slices = []\nproviders = [\"{value}\"]\n"));
+        check(&format!("{header}slices = []\nproviders = []\nresponse_predicates = \"{value}\"\n"));
+    }
+    // Reconstruct the reported 50-line F7 conflict. The original file
+    // wasn't distributed with the report. Keep the offending token at 41:7.
+    let base="package_id='local/demo'\nkind='app-local'\nslices=[]\nproviders=[]\n";
+    let root="[[activation_roots]]\nid='root'\nslice='main'\nkind='a'\n";
+    let predicate="[[response_predicates]]\nname='p'\noperation='op'\nlhs={kind='int-lit',value=1}\nop='eq'\nrhs={kind='bool-lit',value=true}\n";
+    for wide in ["-4123358719813231449998813623460944","18446744073709551616","340282366920938463463374607431768211455","340282366920938463463374607431768211456","1e400","1"] {
+        let input=format!("{base}{root}{predicate}{}\"k\" = {wide}\n{}","# pad\n".repeat(26),"# end\n".repeat(9));
+        assert_eq!(input.lines().count(),50);
+        assert!(input.lines().nth(40).unwrap().starts_with("\"k\" = "));
+        check(&input);
+        check(&format!("{base}{predicate}k = {wide}\n"));
+        check(&format!("{base}{root}{}",predicate.replace("name='p'",&format!("name={wide}"))));
+        check(&format!("{base}{root}{}",predicate.replace("op='eq'",&format!("op={wide}"))));
+        check(&format!("{base}{root}{predicate}admission={wide}\n"));
+        check(&format!("{base}{root}{predicate}k={wide}\n[[response_predicates]]\nname=1\n"));
+        check(&format!("{base}{root}{predicate}k={wide}\n[zzz]\nvalue=18446744073709551616\n"));
+        check(&format!("{base}extra = {wide}\n{root}{predicate}"));
+        check(&format!("{base}{root}[[response_predicates]]\nk = {wide}\n"));
+        check(&format!("{base}{root}{predicate}nested = {{ k = {wide} }}\n"));
+        check(&format!("{base}{root}{}",predicate.replace("value=1",&format!("value=1, k={wide}"))));
+    }
     for text in [
         "[[coordinators]\"]",
         "x-y = \"\\u",

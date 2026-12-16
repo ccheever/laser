@@ -1,3 +1,5 @@
+#[path = "../answers.rs"]
+mod answers;
 #[path = "../adapter/lib.rs"]
 mod port;
 use exact_layout::*;
@@ -24,15 +26,17 @@ fn main() {
         port::lines(&mut engine, &i, &t, &s, None).unwrap()
     };
     assert_eq!(expected, actual);
+    let calls = take_calls();
+    let mut count = calls.len();
     assert_eq!(
-        take_calls(),
+        calls,
         [
             "typeset_lines",
             "typeset_new",
             "typeset_paragraph",
             "typeset_prepared",
             "typeset_started",
-            "typeset_rest",
+            "typeset_opened",
             "typeset_next_line",
             "typeset_reply",
             "typeset_receive",
@@ -47,11 +51,16 @@ fn main() {
     let mut p = engine.paragraph(&i, &t, &s).unwrap();
     take_calls();
     p.rewind(&s);
+    let calls = take_calls();
+    count += calls.len();
     assert_eq!(
-        take_calls(),
+        calls,
         ["typeset_offer", "typeset_resolved", "typeset_started"]
     );
     port::law(&actual, &whitespace::phase_one(&i, &t), &t, s.direction).unwrap();
-    assert_eq!(take_calls(), ["typeset_law"]);
-    println!("18 binding calls matched for lines, rewind and law");
+    let calls = take_calls();
+    count += calls.len();
+    assert_eq!(calls, ["typeset_law"]);
+    println!("{count} binding calls matched for lines, rewind and law");
+    answers::check();
 }

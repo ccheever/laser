@@ -1,5 +1,6 @@
+use crate::ah_nv_index::{index, mark, Flags, Live};
 use exact_scene::{Authored, Kind, NativeViewData, Revision, Snapshot, Table};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 pub fn payload<'a>(s: &'a Snapshot, id: u32) -> (bool, u32, &'a str) {
     let item = s.item(id);
@@ -14,8 +15,8 @@ pub fn loan(
     s: &Snapshot,
     cover: &BTreeSet<u32>,
     rev: Option<&Revision>,
-    live: &BTreeSet<u32>,
-    flags: &BTreeMap<u32, (bool, bool)>,
+    live: &Live,
+    flags: &Flags,
     entries: &[(u32, u8)],
 ) -> (Vec<u32>, Vec<u8>) {
     let mut x = vec![
@@ -29,7 +30,7 @@ pub fn loan(
         0,
         0,
         0,
-        live.len() as u32,
+        0,
         0,
         0,
         0,
@@ -37,11 +38,10 @@ pub fn loan(
         entries.len() as u32,
         0,
     ];
-    let mut ids = live.clone();
-    ids.extend(flags.keys().copied());
+    let mut ids = Vec::new();
     ids.extend(entries.iter().map(|e| e.0));
     ids.extend(s.all_reading_order());
-    let mut stream: Vec<u32> = live.iter().copied().collect();
+    let mut stream = Vec::new();
     if let Some(r) = rev {
         x[7] = r.entries.len() as u32;
         x[8] = r.covered.len() as u32;
@@ -50,32 +50,32 @@ pub fn loan(
         x[13] = r.roles.len() as u32;
         x[14] = r.nodes.len() as u32;
         for row in &r.native_views {
-            ids.insert(row.node);
+            ids.push(row.node);
             stream.push(row.node);
         }
         for row in &r.removals {
-            ids.insert(row.key as u32);
+            ids.push(row.key as u32);
             stream.extend([row.table, row.key as u32]);
         }
         for row in &r.roles {
-            ids.insert(row.node);
+            ids.push(row.node);
             stream.push(row.node);
         }
         for row in &r.nodes {
-            ids.insert(row.node);
+            ids.push(row.node);
             stream.extend([row.node, row.kind]);
         }
     }
     stream.extend(entries.iter().map(|e| e.0));
+    let (ids, old) = index(live, flags, ids);
+    x[10] = old.len() as u32;
     x[9] = ids.len() as u32;
     let mut data = Vec::new();
     let mut edges = Vec::new();
     for id in ids {
         let (present, kind, text) = payload(s, id);
         let children = s.item(id).map_or(&[][..], |i| i.children.as_slice());
-        let sent = flags
-            .get(&id)
-            .map_or(0, |&(inert, covered)| 4 + inert as u32 + 2 * covered as u32);
+        let sent = mark(flags, id);
         let state = s.row::<Authored>(id).map_or(0, |(a, _)| a.state);
         x.extend([
             id,
@@ -95,6 +95,7 @@ pub fn loan(
         data.extend_from_slice(text.as_bytes());
     }
     x[16] = edges.len() as u32;
+    x.extend(old);
     x.extend(stream);
     x.extend(edges);
     (x, data)

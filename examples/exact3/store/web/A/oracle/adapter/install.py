@@ -111,6 +111,9 @@ def adapt_native(src):
     ]:
         i = s.index(begin)
         s = s[:i]+s[s.index(end,i):]
+    assert s.count("&layout_loan(layout)")==1
+    s=s.replace("&layout_loan(layout)", "&write_layout_loan(layout)")
+    s+="\n"+(here/"write_layout.rs").read_text()
     path.write_text(fixed_loans(selected_layout(s)))
 
 

@@ -1,0 +1,14 @@
+file	line	change	reason
+levels.lsrk	135	false	Absent answers always serialize as null. Following the unused name can add work but cannot change a published field.
+answers.lsrk	36	true	Only the high nibble of a byte below 32 is printed here. It is 0 or 1 in either case.
+answers.lsrk	144	<=	A valid loan includes the six-word header and the pointed-to parameter. It must exceed 24 bytes.
+queries.lsrk	7	false	No admitted line ID equals the absent sentinel. Completing the scan returns the same sentinel.
+queries.lsrk	17	false	An invalid UTF-8 key cannot equal a valid role spelling under ASCII-only folding or prefix insertion.
+queries.lsrk	19	false	No admitted role ID equals the absent sentinel. Completing the scan returns the same sentinel.
+sites.lsrk	44	and	Only adds idle passes. Every pass that changes the set adds at least one new member. After holds.len passes membership cannot change again.
+flow_rows.lsrk	14	true	Starting changed at true forces every pass. Held cells only change from zero to one and never reset. The extra idle passes cannot change the closure.
+flow_rows.lsrk	21	false	Removing early exit runs the remaining bounded passes on an unchanged set. No state can be added once an entire pass has made no change.
+instances.lsrk	15	>=	When r equals b.len the following length check sees zero remaining bytes and refuses before the read in either program.
+projection.lsrk	19	false	The only negative group count is -1. Its low word exceeds the available ends slice and the immediately following capacity test returns the same -1 for the staged ABI.
+projection.lsrk	19	<=	Zero groups implies an empty parameter list. Neither loop can write an output and both versions return zero.
+name_rows.lsrk	27	3	Using the lower third as the pivot still selects a position inside the remaining nonempty interval. Both branches strictly shrink it while preserving the lower bound.

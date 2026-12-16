@@ -5,6 +5,127 @@ test file at rung 1 and one untouched test at rung 0. The
 [coverage table](coverage.csv) and [ownership table](README.md) identify
 the Rust work. Keep Rust in production.
 
+## G1 — isolated line separators in boot
+
+The unchanged implementation agreed with the original Rust boot. The
+audit exposed missing tests. Existing quoted strings also contained
+angle brackets that independently forced the escape pass.
+
+[The Rust harvest](oracle/policies.rs) now supplies five more boots.
+Case 226 is E18, with U+2029 followed by U+0001, U+001F and DEL in
+the runtime, no angle brackets and one route. It produces 557 bytes.
+Cases 227 and 229 put U+2028 and U+2029 in a path. Case 230 puts
+U+2028 in the runtime. Case 228 includes neighboring U+2027. Each
+checks the full output and a one-byte-short destination. Mutation a4
+changes the trigger byte from 226 to 227 and fails 226, 227, 229 and
+230 on both native builds and Pilot. The [witness check](oracle/ranges.py)
+requires completed tests with false results on all three arms. The
+[boot comparison](oracle/boot_cases.rs) also exercises isolated separators
+against the pinned function, including combinations with control bytes.
+
+The a9 mutation used to reach the generated comparison. It now fails
+test_web_split_shape_limits during replay. The test checks both valid
+and invalid UTF-8 with and without a panel. The private subtraction
+in a8 cannot underflow. Its [equivalence record](mutation-survivors.tsv)
+pins the source and states the invariant. No check relies on the
+compiler's printed interface hash to identify a changed program.
+
+## G2 — stages after replay
+
+The reviewer stopped during the Rust build. The replacement run of
+`./check.sh` completed in 68 minutes and 17 seconds on this machine.
+It exited zero. The [ledger](evidence.json) retains the underlying
+exit codes. Six Rust harvest tests reproduced the inputs. All 276
+cases passed on the four execution targets, with eight direct wasm ABI
+checks. All 16 original split tests, both million-case subject tests
+and 40 SDUI cases passed. The five publications matched over 52 files
+and 833,455 bytes. Each of 22 bindings had both an early-return witness
+and a rejected Rust substitution.
+
+The full web comparison was 1,041 passed, 43 failed and 250 ignored
+on both sides. The names of the failing tests, the 23 failing targets
+and the cleaned panic messages matched. The routes dependent had 86
+passes, five failures and 21 ignored on both sides. Cold-scroll still
+failed before building in both runs.
+
+The gate compares web, routes and cold-scroll with local stock Rust,
+including each failed
+test name and target with multiplicity, suite counts, pass, fail and
+ignore totals and exit status. It rejects a build failure, an empty
+suite or a truncated failure list. Each raw suite still has its own
+exit status. The comparison does not grant rung 3.
+
+The first full run finished all nine executable mutations and
+re-harvested the Rust vectors. Then the earlier ten-group join failed
+native verification. It reported 208 diagnostics, including unknown
+web_events_put and web_hooks_actions. Adding events and hooks exposed
+187 diagnostics for missing WebControlsState and related controls
+functions. The [join list](oracle/joined.py) now includes all three
+owners in the lead's order. The next run rechecked the executable
+witnesses by input hash. They also matched a clean K-only export.
+
+Before the next merge, the 13-group build exported 581 functions
+on each target. After merging the new peer sources I reran
+`python3 -B oracle/joined.py` in fresh scratch. The result was 599 exports
+and 189 embed calls. Both builds include 21 split exports. The standalone
+production, script, test and provider hashes were unchanged.
+
+The [binding checks](oracle/skip.py) require an early return to break
+a real consumer and the restored call to pass. Replacing a completed
+K result must also break that consumer. For each binding separately,
+the [substitution control](oracle/substitute.py) runs the poisoned K
+path on disposable state and returns the pinned Rust answer at the
+enclosing adapter instead. The consumer must now pass, so this adapter
+fails the requirement that a poisoned answer break the test. An explicit
+document splice and runtime writer cover two internal calls. The extra
+eligibility provider accounts for the two admission-only cases.
+
+[Adapter limits](oracle/adapter_limits.rs) exercise a parent cycle on
+a compiled plan. The adapter now propagates error -3. It used to panic
+during unsigned conversion and the Rust traversal would not terminate.
+This is a defensive extension for a malformed plan. The test also checks
+growth across 2^31 up to u32::MAX, exhaustion and a real retry. Inputs
+larger than a single binding remain an integration gap.
+
+The shared library reader now checks the module count and opening
+header in K just before each parse, preserving the order of diagnostics.
+Oxc and mutable host publication remain in the [three partial rows](coverage.csv).
+All nine vendored files are checked against the newest base by content.
+
+### Sampled edits
+
+The first arms sample accepted four changes. [Three new tests](oracle/arm_guards.lsrk)
+check the missing and present routeTop binding, every short buffer
+and exact fit for an arm stub, and every truncated prefix of a minimal
+library plus the complete function. The fourth edit changes byte
+equality to inequality at line 13. The opening quote now forces the
+escape pass on every JSON string. This preserves all bytes and capacity
+results. It differs from a4, which suppresses a required pass.
+
+Repeating the same seed on arms refused 39 changes, including all
+three guards. Only the extra pass survived. The collector matched the
+two passing SHA-256 values to the original and that exact substitution.
+The sampler counts compiler refusals as well as behavioral ones.
+The nine explicit executable witnesses are independent of that sample.
+
+All 40 document changes failed the 88-case file replay, with zero
+timeouts. No mutant needed the second stage. Three new arms tests
+changed the full baseline while this sample ran. I compared the staged
+file replay byte for byte and checked the script, provider and input
+hashes. The retained record includes the earlier full baseline hash
+and the digest of the exact staged document replay.
+
+The [sampler](oracle/audit.sh) uses two jobs and up to 40 faults per
+changed file. It tries just the file's fixed replay first. Only a passing
+copy runs the full replay. [Content keys](oracle/fingerprint.py) cover
+the compiler, staged dependencies, vendored source, scripts, production
+source and replay cases. Earlier results for the other seven files are
+historical. In the clean export, unchanged inputs scheduled no sweeps.
+Separate changes to the compiler pin, replay script, test source, shared
+file map or vendored JSON source each invalidated both current samples.
+The nine refusals on 335a4d45 do not count as measurements
+on 3214567e. The next sections describe the earlier audit checkpoints.
+
 ## F1 — clean checkout and base snapshot
 
 The original gate stopped at
@@ -149,7 +270,7 @@ other comparison on the same line would yield a different hash.
 The intermediate sweep finished the eight cases but its shell exited
 127 after the script was edited during execution. The full gate repeated the sweep. The two passing hashes matched
 the unmodified source and the one equivalent change. Seven mutations
-were refused and none timed out. The ledger now has 56 refusals, including
+were refused and none timed out. That ledger had 56 refusals, including
 eight on files.lsrk, and one documented equivalent. Nine refusals date
 from 335a4d45. All other results are on 3214567e.
 
@@ -168,5 +289,5 @@ rows matched the full run apart from elapsed seconds, and both passing
 source hashes were identical. Running `python3 -B oracle/report.py`
 on these results and the completed stages returned one. The joined
 build record and all adapter and reference suite records matched the
-full run exactly. The [evidence](evidence.json) retains all seven failed
+full run exactly. That run retained all seven failed
 suite invocations and records the equivalent change separately.

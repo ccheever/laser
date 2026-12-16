@@ -61,7 +61,9 @@ def check(s,r,target,run,test,e,laser,math_deps):
     for row in run(s/'generated').splitlines():
         print(row)
         tag,*values=row.split()
-        if tag=='math':
+        if tag in ('gaussian','zero_bounds'):
+            e[tag]=int(values[0])
+        elif tag=='math':
             name,n,diff,ulp=values
             e['math'][name]=dict(libm='0.2.16',matched=int(n),platform_differences=int(diff),max_ulp=int(ulp))
         elif tag=='growth':
@@ -71,6 +73,7 @@ def check(s,r,target,run,test,e,laser,math_deps):
             enc,valid,bad,*versions=map(int,values)
             assert min(enc,valid+bad)>=1_000_000 and valid==sum(versions)
             e['grammar']=dict(seed=0x9ca8ba13,encoded=enc,decoded=valid,refused=bad,accepted_by_version=versions)
+    assert e['zero_bounds']==8 and e['gaussian']>=200000
     assert 'grammar' in e and e['growth'] and set(e['math'])=={'sin','cos','exp','hypot'}
 
 def verify_adapter(s,r,target,run,e):

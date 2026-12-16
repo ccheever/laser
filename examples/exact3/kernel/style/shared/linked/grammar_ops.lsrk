@@ -1,0 +1,25 @@
+pub fn ks_theme_scan(s: Slice[u8],mode,seen: u32,edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if mode>2 or not num_utf8(s): return 0xffffffff
+	return ks_len_scan(s:,mode:,seen:,edit dst:)
+
+pub fn ks_theme_insert(s: Slice[u8],math: bool,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if not num_utf8(s): return ~as_u64(0)
+	return ks_len_insert(s:,math:,edit dst:)
+
+pub fn ks_theme_admits(kind,id: u32) -> bool:
+	if kind>6 or id>=256: return false
+	return ks_len_admits(kind:,id:)
+
+pub fn ks_gradient_header(text: Slice[u8],edit words: Slice[u64],edit fields: Slice[u32]) -> u32:
+	facets fuel
+	return ks_grad_header(text:,edit words:,edit v: fields)
+
+pub fn ks_gradient_read_stop(s: Slice[u8],conic: bool,edit words: Slice[u64],edit text: Slice[u8],edit request: Slice[u64]) -> u32:
+	facets fuel
+	return ks_grad_stop(s:,conic:,edit words:,edit text:,edit request:)
+
+pub fn ks_gradient_finish(radial: bool,edit stops: Slice[u64]) -> u32:
+	facets fuel
+	return ks_grad_finish(radial:,edit stops:)

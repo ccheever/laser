@@ -1,0 +1,92 @@
+use ash::vk;
+use std::{cell::RefCell,rc::Rc};
+#[derive(PartialEq,Clone,Copy)]
+enum Path {Legacy,Core,Ext}
+#[derive(Clone,Copy,PartialEq)]pub enum Seed{Plain,ObjectPerPass}
+struct Trace {seed:Seed,buffer_copy_bytes:Vec<u64>}
+impl Trace{
+    fn barriers<'a>(&self,b:&[vk::BufferMemoryBarrier2<'a>],i:&[vk::ImageMemoryBarrier2<'a>])->(Vec<vk::BufferMemoryBarrier2<'a>>,Vec<vk::ImageMemoryBarrier2<'a>>){(b.to_vec(),i.to_vec())}
+}
+type Calls=Rc<RefCell<Vec<[u64;6]>>>;
+#[derive(Clone)]
+struct Sink(u64,Calls);
+impl Sink {
+    fn push(&self,t:u64,a:u64,b:u64,n:u64){self.1.borrow_mut().push([t,self.0,a,b,n,1]);}
+    fn cmd_pipeline_barrier2(&self,_:u32,_:&vk::DependencyInfo){self.push(0,0,0,0);}
+    fn cmd_fill_buffer(&self,_:u32,_:vk::Buffer,a:u64,n:u64,b:u32){self.push(1,a,b as u64,n);}
+    fn cmd_clear_color_image(&self,_:u32,_:vk::Image,l:vk::ImageLayout,_:&vk::ClearColorValue,_:&[vk::ImageSubresourceRange]){self.push(2,l.as_raw() as u64,0,0);}
+    fn cmd_clear_depth_stencil_image(&self,_:u32,_:vk::Image,l:vk::ImageLayout,_:&vk::ClearDepthStencilValue,_:&[vk::ImageSubresourceRange]){self.push(21,l.as_raw() as u64,0,0);}
+    fn cmd_begin_rendering(&self,_:u32,_:&vk::RenderingInfo){self.push(3,0,0,0);}
+    fn cmd_begin_render_pass(&self,_:u32,_:&vk::RenderPassBeginInfo,c:vk::SubpassContents){self.push(23,c.as_raw() as u64,0,0);}
+    fn cmd_end_render_pass(&self,_:u32){self.push(24,0,0,0);}
+    fn cmd_end_rendering(&self,_:u32){self.push(4,0,0,0);}
+    fn cmd_bind_vertex_buffers(&self,_:u32,s:u32,_:&[vk::Buffer],_:&[u64]){self.push(25,s as u64,0,0);}
+    fn cmd_bind_vertex_buffers2(&self,_:u32,s:u32,_:&[vk::Buffer],_:&[u64],n:Option<&[u64]>,_:Option<&[u64]>){self.push(5,s as u64,0,n.unwrap()[0]);}
+    fn cmd_bind_index_buffer(&self,_:u32,_:vk::Buffer,_:u64,_:vk::IndexType){self.push(26,0,0,0);}
+    fn cmd_bind_index_buffer2(&self,_:u32,_:vk::Buffer,_:u64,n:u64,_:vk::IndexType){self.push(6,0,0,n);}
+    fn cmd_copy_buffer(&self,_:u32,_:vk::Buffer,_:vk::Buffer,_:&[vk::BufferCopy]){self.push(27,0,0,0);}
+    fn cmd_copy_buffer2(&self,_:u32,_:&vk::CopyBufferInfo2){self.push(7,0,0,0);}
+    fn cmd_copy_buffer_to_image(&self,_:u32,_:vk::Buffer,_:vk::Image,b:vk::ImageLayout,_:&[vk::BufferImageCopy]){self.push(28,0,b.as_raw() as u64,0);}
+    fn cmd_copy_buffer_to_image2(&self,_:u32,v:&vk::CopyBufferToImageInfo2){self.push(8,0,v.dst_image_layout.as_raw() as u64,0);}
+    fn cmd_copy_image_to_buffer(&self,_:u32,_:vk::Image,a:vk::ImageLayout,_:vk::Buffer,_:&[vk::BufferImageCopy]){self.push(29,a.as_raw() as u64,0,0);}
+    fn cmd_copy_image_to_buffer2(&self,_:u32,v:&vk::CopyImageToBufferInfo2){self.push(9,v.src_image_layout.as_raw() as u64,0,0);}
+    fn cmd_copy_image(&self,_:u32,_:vk::Image,a:vk::ImageLayout,_:vk::Image,b:vk::ImageLayout,_:&[vk::ImageCopy]){self.push(30,a.as_raw() as u64,b.as_raw() as u64,0);}
+    fn cmd_copy_image2(&self,_:u32,v:&vk::CopyImageInfo2){self.push(10,v.src_image_layout.as_raw() as u64,v.dst_image_layout.as_raw() as u64,0);}
+    fn cmd_blit_image(&self,_:u32,_:vk::Image,a:vk::ImageLayout,_:vk::Image,b:vk::ImageLayout,_:&[vk::ImageBlit],f:vk::Filter){self.push(11,a.as_raw() as u64,b.as_raw() as u64,f.as_raw() as u64);}
+}
+struct Profile{copies:Path,barriers:Path,rendering:Path,vertex_binding:Path}
+struct Extensions{copies:Option<Sink>,sync:Option<Sink>,rendering:Option<Sink>,vertices:Option<Sink>,indices:Option<Sink>}
+struct Context{profile:Profile,extensions:Extensions,trace:RefCell<Trace>,raw:Sink}
+impl Context{fn sampler(&self,_:&vk::SamplerCreateInfo){}}
+struct Buffer;
+impl Buffer{fn raw(&self)->vk::Buffer{vk::Buffer::null()}}
+struct Image;
+impl Image{fn raw(&self)->vk::Image{vk::Image::null()}}
+struct Encoder{cmd:u32,cx:Context}
+impl Encoder {
+    fn legacy_barriers(&self,_:&[vk::BufferMemoryBarrier2],i:&[vk::ImageMemoryBarrier2])->u64{
+        let n=i.len() as u64;
+        self.cx.raw.1.borrow_mut().push([20,0,0,0,0,n]);n
+    }
+}
+macro_rules! native {($($x:tt)*)=>{}}
+include!("native_calls.rs");
+#[test]
+fn paths(){
+    for (number,path) in [Path::Legacy,Path::Core,Path::Ext].into_iter().enumerate(){
+        for enabled in [false,true] {
+            let log=Calls::default();
+            let ext=enabled.then_some(Sink(1,log.clone()));
+            let enc=Encoder{cmd:1,cx:Context{
+                raw:Sink(0,log.clone()),trace:RefCell::new(Trace{seed:Seed::Plain,buffer_copy_bytes:vec![]}),
+                profile:Profile{copies:path,barriers:path,rendering:path,vertex_binding:path},
+                extensions:Extensions{copies:ext.clone(),sync:ext.clone(),rendering:ext.clone(),vertices:ext.clone(),indices:ext}
+            }};
+            for (op,arg) in [(0,0),(0,3),(1,0),(2,1),(2,2),(2,3),(3,0),(4,0),(5,1<<35),(6,1<<40),(7,16),(7,17),(8,0),(9,0),(10,0),(11,0)]{
+                let b=&Buffer;
+                let image=Image.raw();
+                match op {
+                    0=>{enc.barrier(&[],&vec![Default::default();arg as usize]);}
+                    1=>enc.zero_buffer(b),
+                    2=>enc.zero_image(&Image,vk::ImageSubresourceRange::default().aspect_mask(vk::ImageAspectFlags::from_raw(arg as u32))),
+                    3 if path==Path::Legacy=>enc.start_legacy_pass(&Default::default()),
+                    3=>enc.start_pass(&Default::default()),
+                    4=>enc.end_pass(),
+                    5=>enc.bind_vertex(0,b,4,arg),
+                    6=>enc.bind_index(b,vk::IndexType::UINT32,4,arg),
+                    7=>enc.copy_buffer(b,b,&vec![Default::default();arg as usize]),
+                    8=>enc.write_image(b,&Image,Default::default()),
+                    9=>enc.read_image(image,b,Default::default()),
+                    10=>enc.copy_image(image,image,Default::default()),
+                    11=>enc.blit_window(image,image,Default::default(),exact_gpu_device::Size{width:3,height:4}),
+                    _=>unreachable!()
+                }
+                let q=[op,number as u64,enabled as u64,arg,99,99,99,99,99,99];
+                let mut out=q;
+                assert_eq!(log.borrow().len(),1);
+                out[4..].copy_from_slice(&log.borrow_mut().pop().unwrap());
+                compare!(gv_commands_native,q,out,0);
+            }
+        }
+    }
+}

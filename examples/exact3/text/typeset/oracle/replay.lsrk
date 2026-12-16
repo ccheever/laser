@@ -54,7 +54,7 @@ fn typeset_replay(v: Slice[u8]) -> u32:
 			else:
 				if reader.action!=TYPESET_CREATE_JOB: return p
 				reader=typeset_started(state: reader, handle: p)
-			if collection.action==TYPESET_OPEN: collection=typeset_rest(reason: reader.reason)
+			if collection.action==TYPESET_OPEN: collection=typeset_opened(state: collection, failure: reader.reason)
 			p+=err
 		else if tag==2:
 			let exclusions=v.read_u32_le(p)

@@ -1,0 +1,4 @@
+kmutate: frontier.lsrk: 29 possible faults, trying 29; unchanged copy passed in 11 s
+kmutate: frontier.lsrk: 29 seeded, 28 refused, 0 timed out, 1 SURVIVED
+kmutate: frontier.lsrk: the fast command refused 28; the whole command ran on the other 1
+  SURVIVED frontier.lsrk:8  `0` -> `1`   var first: u32=0

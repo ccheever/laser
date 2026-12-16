@@ -1,0 +1,12 @@
+from "types.lsrk" import LoSpan
+from "unit_catalog.lsrk" import LoCatalogUnit, LoCatalogPackage, LoCatalogCopy, lo_catalog_load
+
+@export_abi
+pub fn load(w:Slice[u64])->u64:
+	facets fuel
+	var units:Arena[LoCatalogUnit]=arena_new(0)
+	var packages:Arena[LoCatalogPackage]=arena_new(0)
+	var copies:Arena[LoCatalogCopy]=arena_new(0)
+	var labels:Arena[LoSpan]=arena_new(0)
+	var numbers:Arena[u64]=arena_new(0)
+	return lo_catalog_load(w:,text:b"",edit units:,edit packages:,edit copies:,edit labels:,edit numbers:)

@@ -1,0 +1,69 @@
+from "targets.lsrk" import SesAuthoredTarget, ses_targets_add, ses_targets_only, ses_targets_next
+
+// Ask the source graph for just the names needed in the diagnostic.
+// One-based requests follow authored order. The result is a one-based
+// accepted target or one of the shared refusal codes.
+@export_abi
+pub fn ses_edit_pick(kinds: Slice[u32], edit names: Slice[u32]) -> i64:
+	facets fuel
+	if names.len<kinds.len: return -3
+	var rows: Arena[SesAuthoredTarget]=arena_new(0)
+	for i in 0..<kinds.len:
+		if kinds[i]>1: return -3
+		if not ses_targets_add(edit rows:,rank: i+1,head: i+1,at: i+1,component: 0,argument: 0,literal: kinds[i]==1): return -3
+		names[i]=0
+	let result=ses_targets_only(edit rows:)
+	if result>=0: return result
+	var kind: u32=0
+	if result== -1: kind=1
+	var cursor: u32=0
+	for i in 0..<rows.len:
+		cursor=ses_targets_next(edit rows:,cursor:,kind:)
+		if cursor==0: break
+		names[i]=cursor
+	return result
+
+fn ses_edit_decimal(value, at: u32, edit dst: Slice[u8]) -> u32:
+	if at>dst.len: return 4294967295
+	let size=base_digits(bits: as_u64(value),is_signed: false,edit dst: dst.tail_mut(at))
+	if size<0: return 4294967295
+	return at+as_u32(size)
+
+// Each returned public name is preceded by its line, column and size.
+@export_abi
+pub fn ses_edit_explain(result: i64, id, sites: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(id)!=as_u64(id.len): return -2
+	if result>0 or result< -2 or ((result==0)!=(sites.len==0)): return -2
+	var n: u32=0
+	if result==0: n=ses_edit_copy(s: b"no element of the app's source writes ",at: n,edit dst:)
+	n=ses_edit_copy(s: b"testId ",at: n,edit dst:)
+	if n>dst.len: return -1
+	let end=ks_debug_str(edit dst:,pos: as_u64(n),value: id)
+	if end>as_u64(dst.len): return -1
+	n=as_u32(end)
+	if result==0:
+		n=ses_edit_copy(s: b"; give a literal test id, or select the node and omit the target",at: n,edit dst:)
+	else:
+		if result== -1:
+			n=ses_edit_copy(s: b" is ambiguous at ",at: n,edit dst:)
+		else:
+			n=ses_edit_copy(s: b" cannot be resolved: the testId at ",at: n,edit dst:)
+		var i: u32=0
+		while i<sites.len:
+			if sites.len-i<12: return -2
+			let line=sites.read_u32_le(i)
+			let col=sites.read_u32_le(i+4)
+			let len=sites.read_u32_le(i+8)
+			if len>sites.len-i-12: return -2
+			if i!=0: n=ses_edit_copy(s: b", ",at: n,edit dst:)
+			n=ses_edit_copy(s: sites.tail(i+12).take(len),at: n,edit dst:)
+			n=ses_edit_copy(s: b":",at: n,edit dst:)
+			n=ses_edit_decimal(value: line,at: n,edit dst:)
+			n=ses_edit_copy(s: b":",at: n,edit dst:)
+			n=ses_edit_decimal(value: col,at: n,edit dst:)
+			i+=12+len
+		if result== -2: n=ses_edit_copy(s: b" is not literal",at: n,edit dst:)
+		n=ses_edit_copy(s: b". Use a literal written by one element, or select the node and omit the target.",at: n,edit dst:)
+	if n==4294967295: return -1
+	return as_i64(n)

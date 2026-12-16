@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+resource.lsrk	7	1	info.len!=8	true	refused	3	if info.len!=8: return 0
+resource.lsrk	19	1	names.len<used	false	refused	3	if names.len<used: return 0
+resource.lsrk	19	1	<	<=	refused	3	if names.len<used: return 0
+resource.lsrk	19	1	names.len<used	true	refused	3	if names.len<used: return 0
+resource.lsrk	21	1	>	>=	refused	3	if n>wire.len: return 0
+resource.lsrk	22	1	<	<=	refused	0	for i in 0..<size: names[i]=types[4+i]
+resource.lsrk	23	1	<	<=	refused	0	for i in 0..<about.short_len: names[size+i]=types[about.root.name+i]
+resource.lsrk	24	1	<	<=	refused	0	for i in 0..<field.name_len: names[size+about.short_len+i]=bytes[field.name+i]

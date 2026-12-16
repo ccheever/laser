@@ -1,0 +1,104 @@
+// Token packet has a linked Token at 0, the dark-only axis list at 4
+// and the current tuple at 8. Conditions retain both identifiers.
+@export_abi
+pub fn forma_export_branch(s: Slice[u8],dark: bool) -> u32:
+	facets no_gc, fuel
+	return forma_ex_branch(s:,token: s.read_u32_le(0),under: 4,modes: 8,dark:)
+
+fn forma_ex_branch(s: Slice[u8],token,under,modes: u32,dark: bool) -> u32:
+	facets no_gc, fuel
+	let field=token+28
+	var best: u32=0
+	var result: u32=0
+	for i in 0..<forma_count(s:,field:):
+		let w=forma_entry(s:,field:,i:)
+		let terms=w+20
+		let n=forma_count(s:,field: terms)
+		if result!=0 and n<=best: continue
+		var holds=true
+		for j in 0..<n:
+			let pair=forma_entry(s:,field: terms,i: j)
+			if not dark and forma_xmember(s:,key: s.tail(forma_string_pos(data: s,field: pair)).take(forma_count(s:,field: pair)),field: under):
+				holds=false
+				break
+			var found=false
+			for k in 0..<forma_count(s:,field: modes):
+				let mode=forma_entry(s:,field: modes,i: k)
+				if forma_xeq(s:,a: pair,b: mode) and forma_xeq(s:,a: pair+4,b: mode+4):
+					found=true
+					break
+			if not found:
+				holds=false
+				break
+		if holds:
+			best=n
+			result=i+1
+	return result
+
+fn forma_ex_text(s: Slice[u8],field: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	return forma_add(edit dst:,pos:,s: s.tail(forma_string_pos(data: s,field:)).take(forma_count(s:,field:)))
+
+fn forma_ex_pair(s: Slice[u8],field: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	return forma_string(edit dst:,pos:,s: s.tail(forma_string_pos(data: s,field:)).take(forma_count(s:,field:)))
+
+// Mixed radix, last axis changes fastest. Label mode omits the scheme.
+@export_abi
+pub fn forma_export_contexts(s: Slice[u8],tuple: u32,side: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var chosen: FixedArray[u32,32]=fixed_new()
+	let axes=forma_count(s:,field: 4)
+	if axes>32: return FORMA_SHORT
+	var k=tuple
+	for i in 0..<axes:
+		let j=axes-i-1
+		let axis=forma_entry(s:,field: 4,i: j)
+		let n=forma_count(s:,field: axis+16)
+		if n==0: return FORMA_SHORT
+		chosen[j]=forma_xfield(s:,field: axis+16,i: k%n)
+		k=k/n
+	var p: u32=0
+	if side==2 and axes==0: return forma_add(edit dst:,pos: p,s: b"default")
+	if side!=2: p=forma_write(edit dst:,pos: p,v: 0)
+	for i in 0..<axes:
+		let axis=forma_entry(s:,field: 4,i:)
+		if i!=0: p=forma_add(edit dst:,pos: p,s: b", ")
+		p=forma_ex_text(s:,field: axis,edit dst:,pos: p)
+		p=forma_add(edit dst:,pos: p,s: b"=")
+		p=forma_ex_text(s:,field: chosen[i],edit dst:,pos: p)
+	if side==2: return p
+	if axes!=0: p=forma_add(edit dst:,pos: p,s: b", ")
+	if side==0: p=forma_add(edit dst:,pos: p,s: b"light")
+	else: p=forma_add(edit dst:,pos: p,s: b"dark")
+	if p==FORMA_SHORT: return p
+	let linked=forma_write(edit dst:,pos: 0,v: p-4)
+	for i in 0..<axes:
+		p=forma_ex_pair(s:,field: forma_entry(s:,field: 4,i:),edit dst:,pos: p)
+		p=forma_ex_pair(s:,field: chosen[i],edit dst:,pos: p)
+	return p
+
+fn forma_ex_trimmed(s: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	let a=forma_skip(s:,start: 0,stop: s.len)
+	let b=forma_trim(s:,start: a,end: s.len)
+	return forma_string(edit dst:,pos:,s: s.tail(a).take(b-a))
+
+// Dial marking trims before recognizing the wrapper and duplicates a
+// single value. Export itself asks for a pair only on an exact match.
+@export_abi
+pub fn forma_export_sides(s: Slice[u8],dial: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	var end=s.len
+	if dial:
+		start=forma_skip(s:,start: 0,stop: end)
+		end=forma_trim(s:,start:,end:)
+	if end-start>=12 and s.eq_at(start,b"light-dark(") and s[end-1]==41:
+		var depth: i32=0
+		for i in start+11..<end-1:
+			if s[i]==40: depth+=1
+			else if s[i]==41: depth-=1
+			else if depth==0 and s[i]==44:
+				let p=forma_ex_trimmed(s: s.tail(start+11).take(i-start-11),edit dst:,pos: 0)
+				return forma_ex_trimmed(s: s.tail(i+1).take(end-i-2),edit dst:,pos: p)
+	if not dial: return 0
+	let p=forma_string(edit dst:,pos: 0,s: s.tail(start).take(end-start))
+	return forma_string(edit dst:,pos: p,s: s.tail(start).take(end-start))

@@ -1,0 +1,2 @@
+entry	reason
+bridge::supported_opcode	The reference supports every opcode (handlers! lists all 61, Call included), so supported_opcode is true on its whole domain. Skipped, ce_instruction_width returns 0, which is not CE_BAD, so the answer is still true. audit_call_tables asserts true for all 61 on both sides.

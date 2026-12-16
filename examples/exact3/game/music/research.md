@@ -1,5 +1,35 @@
 # Music findings
 
+## Round 3 on compiler update 7
+
+The adapter handles a full track as a header and a sequence of block
+loans. The metadata check precedes allocation. The last step index of
+each channel is the next block's initial state. The K queue chooses a
+u64 offset before the adapter borrows any encoded bytes. The same
+protocol handles an early error with a previously committed prefix.
+
+Stereo windows introduce a separate timing problem. Fade gain is sampled
+once at the start of the scheduler's span. Repeatedly advancing the fade
+at ABI boundaries would change the rendered samples. The new part entry
+keeps elapsed time fixed until the last loan and then advances by the
+whole span. The small-loan run covers 22 tests and the same 137 records
+as the original driver. One 64-bit trial also uses zero-filled virtual
+storage beyond the portable length and reads the final encoded block.
+Full-length PCM encoding at that size remains unmeasured.
+
+The clean run had 58 distinct three-arm tests, 17 Wasm checks, 38
+deliberate mutation failures and 24 test cases sensitive to a missing K
+entry. All 28 adapter targets were individually disabled. The evidence
+file records Lean approvals, refusals and all five comparison families.
+The independent sample refused 70 of 80 mutations and the remaining
+ten have equivalent results. The earlier samples below have their own
+pins and input sets.
+
+Three alternating rounds of one million 44,100 Hz clock intervals at
+120 ticks per second each produced 367,500,000 frames. K took 2.265,
+2.268 and 2.262 ms. Rust took 2.980, 3.198 and 2.929 ms. Peak combined
+RSS was 1,949,696 bytes. The shared-host timing measures the clock only.
+
 ## Compiler update 5
 
 The two full edge transcripts now agree, including the precise panic

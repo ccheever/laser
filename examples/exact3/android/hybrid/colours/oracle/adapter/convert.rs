@@ -67,10 +67,16 @@ pub(crate) fn apply_paint_roles(
         .into_iter()
         .enumerate()
     {
-        let ink = if role == ColourRole::AccentColorText {
-            surface(snap, node, accent, dark, host, pal, i != 4)
+        let accent = if role_follows_accent(role) {
+            accent
         } else {
-            0
+            None
+        };
+        let ink = match k::ah_colour_backdrop(role as u32, i as u32).unwrap() {
+            0 => 0,
+            1 => surface(snap, node, accent, dark, host, pal, true),
+            2 => surface(snap, node, accent, dark, host, pal, false),
+            _ => unreachable!(),
         };
         let result = k::ah_colour_resolve(role as u32, dark, pal, encode(accent), ink).unwrap();
         if let Some(argb) = untag(result) {
@@ -100,11 +106,15 @@ pub(crate) fn apply_text_roles(
     });
     let role = k::ah_colour_text_role(symbol, image, tint, sr, typed, text).unwrap();
     let pal = palette(p);
-    let accent = effective_accent_argb(snap, node, dark);
-    let ink = if role == ColourRole::AccentColorText as u32 {
-        surface(snap, node, accent, dark, host, pal, true)
+    let accent = if k::ah_role_follows_accent(role).unwrap() {
+        effective_accent_argb(snap, node, dark)
     } else {
-        0
+        None
+    };
+    let ink = match k::ah_colour_backdrop(role, 5).unwrap() {
+        0 => 0,
+        1 => surface(snap, node, accent, dark, host, pal, true),
+        _ => unreachable!(),
     };
     if let Some(v) = untag(k::ah_colour_resolve(role, dark, pal, encode(accent), ink).unwrap()) {
         *colour = Some(v)

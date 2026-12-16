@@ -1,0 +1,187 @@
+from "text.lsrk" import base_scalar, base_validate, base_whitespace, base_compare
+from "integral.lsrk" import base_round
+
+// A preorder view loan has 21 words per node. Child count, node kind,
+// display:none, seven (offset,length) properties, x/y/width/height bits.
+// Absent text uses the length sentinel. State rows are exclusive subtree
+// end, flags, label start, label length. Flags are hidden (1), inside a
+// scroll (2), output (4), missing label (8), horizontal overflow (16).
+const CLI_VIEW_ABSENT: u32=4294967295
+
+@export_abi
+pub fn cli_preview_round(bits: u32) -> u64:
+	// Widen the payload and quiet a signaling NaN just as the host
+	// conversion does. Arithmetic in the portable backend canonicalizes.
+	if (bits&0x7fffffff)>0x7f800000:
+		let sign=as_u64(bits&0x80000000)<<32
+		let payload=as_u64(bits&0x7fffff)<<29
+		return sign|0x7ff8000000000000|payload
+	let v=f32_to_f64(f32_from_bits(bits))
+	return f64_to_bits(f64_from_bits(base_round(f64_to_bits(v*10.0)))/10.0)
+
+fn cli_view_bounds(text: Slice[u8], begin, n: u32) -> u64:
+	facets no_gc, fuel
+	// Never drive a scalar decoder beyond the view, even if a writer
+	// passes an unsuccessful extent. An invalid range has no text.
+	if begin>text.len or n>text.len-begin: return 0
+	var i=begin
+	let stop=begin+n
+	var first=stop
+	var end=stop
+	while i<stop:
+		let r=base_scalar(s: text, at: i)
+		if not base_whitespace(as_u32(r)):
+			if first==stop: first=i
+			end=as_u32(r>>32)
+		i=as_u32(r>>32)
+	return (as_u64(first)<<32)|as_u64(end)
+
+fn cli_view_nonblank(rows: Slice[u32], text: Slice[u8], p: u32) -> bool:
+	let n=rows[p+1]
+	if n==CLI_VIEW_ABSENT: return false
+	let r=cli_view_bounds(text:, begin: rows[p], n:)
+	return as_u32(r>>32)!=as_u32(r)
+
+fn cli_view_interactive(rows: Slice[u32], text: Slice[u8], p: u32) -> bool:
+	let kind=rows[p+1]
+	if kind==2 or kind==3: return true
+	if kind==4 and rows[p+16]!=CLI_VIEW_ABSENT:
+		let t=text.tail(rows[p+15]).take(rows[p+16])
+		if base_compare(a: t,b: b"button")==0 or base_compare(a: t,b: b"checkbox")==0: return true
+		if base_compare(a: t,b: b"radio")==0 or base_compare(a: t,b: b"range")==0: return true
+		if base_compare(a: t,b: b"switch")==0 or base_compare(a: t,b: b"select")==0: return true
+	if rows[p+4]==CLI_VIEW_ABSENT: return false
+	let role=text.tail(rows[p+3]).take(rows[p+4])
+	if base_compare(a: role,b: b"button")==0 or base_compare(a: role,b: b"link")==0: return true
+	if base_compare(a: role,b: b"tab")==0 or base_compare(a: role,b: b"radio")==0: return true
+	return base_compare(a: role,b: b"checkbox")==0
+
+fn cli_view_append(rows: Slice[u32], text: Slice[u8], p: u32, edit dst: Slice[u8], at: u32) -> u32:
+	let n=rows[p+1]
+	if n==CLI_VIEW_ABSENT: return at
+	if at>dst.len or n>dst.len-at: return CLI_VIEW_ABSENT
+	let start=rows[p]
+	for i in 0..<n:
+		dst[at+i]=text[start+i]
+	return at+n
+
+// A Text node concatenates its own runs without spaces. A non-Text
+// child cuts off that child's entire subtree, even if it contains Text.
+fn cli_view_runs(rows, state: Slice[u32], text: Slice[u8], id: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	let end=state[id*4]
+	var i=id
+	var n=at
+	while i<end:
+		if rows[i*21+1]==1:
+			n=cli_view_append(rows:, text:, p: i*21+13, edit dst:, at: n)
+			if n==CLI_VIEW_ABSENT: return n
+			i+=1
+		else:
+			i=state[i*4]
+	return n
+
+// Collapse one descendant part in place. The destination may overlap
+// the input to the left. Only a nonempty part contributes a separator.
+fn cli_view_trim(edit dst: Slice[u8], pos, begin, end: u32, separate: bool) -> u32:
+	if end==CLI_VIEW_ABSENT: return end
+	let r=cli_view_bounds(text: dst, begin:, n: end-begin)
+	let a=as_u32(r>>32)
+	let b=as_u32(r)
+	if a==b: return pos
+	var n=pos
+	if separate:
+		dst[n]=32
+		n+=1
+	let len=b-a
+	for i in 0..<len:
+		dst[n+i]=dst[a+i]
+	return n+len
+
+fn cli_view_label(rows, state: Slice[u32], text: Slice[u8], id: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	let p=id*21
+	for j in 0..<3:
+		let attr=p+7+j*2
+		if cli_view_nonblank(rows:, text:, p: attr):
+			return cli_view_append(rows:, text:, p: attr, edit dst:, at:)
+	if rows[p+1]==1:
+		let n=cli_view_runs(rows:, state:, text:, id:, edit dst:, at:)
+		if n==CLI_VIEW_ABSENT: return n
+		let r=cli_view_bounds(text: dst, begin: at, n: n-at)
+		if as_u32(r>>32)==as_u32(r): return at
+		return n
+	var i=id+1
+	var pos=at
+	while i<state[id*4]:
+		if (state[i*4+1]&1)!=0:
+			i=state[i*4]
+			continue
+		let start=pos+as_u32(pos!=at)
+		var end: u32=0
+		if rows[i*21+1]==1:
+			end=cli_view_runs(rows:, state:, text:, id: i, edit dst:, at: start)
+		else:
+			let label=i*21+7
+			if not cli_view_nonblank(rows:, text:, p: label):
+				i+=1
+				continue
+			end=cli_view_append(rows:, text:, p: label, edit dst:, at: start)
+		pos=cli_view_trim(edit dst:, pos:, begin: start, end:, separate: pos!=at)
+		if pos==CLI_VIEW_ABSENT: return pos
+		i=state[i*4]
+	return pos
+
+// Compute subtree ends backwards. The forward pass inherits display
+// and scroll facts, then publishes label spans and diagnostic flags.
+@export_abi
+pub fn cli_preview_inspect(rows: Slice[u32], text: Slice[u8], viewport: u32, edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if rows.len%21!=0: return -2
+	let count=rows.len/21
+	if state.len<count*4: return -1
+	var i=count
+	while i>0:
+		i-=1
+		let p=i*21
+		var end=i+1
+		let children=rows[p]
+		for j in 0..<children:
+			if end>=count: return -2
+			end=state[end*4]
+		state[i*4]=end
+		state[i*4+1]=rows[p+2]
+		for k in 0..<7:
+			let a=rows[p+3+2*k]
+			let n=rows[p+4+2*k]
+			if n==CLI_VIEW_ABSENT: continue
+			if a>text.len or n>text.len-a: return -2
+			if base_validate(text.tail(a).take(n))!=as_u64(n): return -2
+	var pos: u32=0
+	for id in 0..<count:
+		let p=id*21
+		let s=id*4
+		let kind=rows[p+1]
+		var flags=state[s+1]
+		var child=flags
+		if kind==5 or kind==6: child=child|2
+		var j=id+1
+		while j<state[s]:
+			state[j*4+1]=state[j*4+1]|child
+			j=state[j*4]
+		state[s+2]=pos
+		state[s+3]=0
+		if (flags&1)!=0: continue
+		let width=f32_from_bits(rows[p+19])
+		let right=f32_from_bits(rows[p+17])+width
+		if (flags&2)==0 and right>f32_from_bits(viewport)+1.0 and width>0.0: flags=flags|16
+		let interactive=cli_view_interactive(rows:, text:, p:)
+		if interactive or kind==1 or rows[p+4]!=CLI_VIEW_ABSENT or rows[p+6]!=CLI_VIEW_ABSENT or cli_view_nonblank(rows:, text:, p: p+7):
+			flags=flags|4
+			let n=cli_view_label(rows:, state:, text:, id:, edit dst:, at: pos)
+			if n==CLI_VIEW_ABSENT: return -1
+			if interactive and n==pos: flags=flags|8
+			state[s+3]=n-pos
+			pos=n
+		state[s+1]=flags
+	return as_i64(pos)

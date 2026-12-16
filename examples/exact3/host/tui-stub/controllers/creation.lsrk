@@ -1,0 +1,31 @@
+from "surface_js_context.lsrk" import TuiSurfaceJsContextRow
+
+// Initialize or reuse globalThis.tui. The scope publishes after the last
+// property store. A failed operation names its own diagnostic (100+op).
+@export_abi
+pub fn tui_surface_boot(last: u32,ok: bool) -> u32:
+	if last==0: return 1
+	if last==11:
+		if ok: return 12
+		return 13
+	if last==12 or last==14:
+		if not ok: return 100+last
+		return 15
+	if last>=16: return 0
+	if not ok: return 100+last
+	return last+1
+
+// Only handles and the staging snapshot cross a native invocation.
+// Check every root before publishing the context. Reinstallation assigns
+// fresh roots and resets both generation and staging.
+@export_abi
+pub fn tui_surface_context(listeners,methods,unsub: u64,edit state: Slice[u64]) -> bool:
+	if state.len!=5: return false
+	if listeners>0xffffffff or methods>0xffffffff or unsub>0xffffffff: return false
+	let row=TuiSurfaceJsContextRow(owner: 1,token: 0,store: 0,wake: 1,listeners: as_u32(listeners),methods: as_u32(methods),unsubscribe: as_u32(unsub),generation: 0,staging: 0,registrations: 0)
+	state[0]=row.generation
+	state[1]=as_u64(row.staging)
+	state[2]=as_u64(row.listeners)
+	state[3]=as_u64(row.methods)
+	state[4]=as_u64(row.unsubscribe)
+	return true

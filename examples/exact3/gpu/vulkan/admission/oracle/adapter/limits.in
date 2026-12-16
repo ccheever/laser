@@ -2,6 +2,17 @@ use crate::{bridge as k,*};
 #[cfg(test)] use crate::convert as cv;
 use ash::vk;
 
+// Only K detects overflow. On notification, let rustc enforce the
+// caller's overflow-checks setting before requesting the wrapping answer.
+pub(super) fn overflow(code:u32)->bool {
+    match code {
+        256=>{let _=std::hint::black_box(u32::MAX)+1;}
+        257=>{let _=std::hint::black_box(u32::MAX)*4;}
+        _=>return false,
+    }
+    true
+}
+
 pub(crate) struct Formats(std::cell::RefCell<Vec<u64>>);
 impl Default for Formats {
     fn default()->Self { Self(std::cell::RefCell::new(vec![0;14+12*(22+16*34)])) }
@@ -113,24 +124,75 @@ pub(super) fn binding(kind:BindingKind,offset:u64,size:u64,l:&vk::PhysicalDevice
     Ok(())
 }
 pub(super) fn layout_totals(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits)->Result<(),String>{
+    layout_pages(sets,l,4096)
+}
+pub(crate) fn layout_pages(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits,width:usize)->Result<(),String>{
     let mut q=vec![sets.len() as u64,l.max_bound_descriptor_sets as u64,l.max_per_stage_resources as u64];
     q.extend([l.max_per_stage_descriptor_uniform_buffers,l.max_per_stage_descriptor_storage_buffers,
         l.max_per_stage_descriptor_sampled_images,l.max_per_stage_descriptor_storage_images,
         l.max_per_stage_descriptor_samplers,l.max_descriptor_set_uniform_buffers,
         l.max_descriptor_set_storage_buffers,l.max_descriptor_set_sampled_images,
         l.max_descriptor_set_storage_images,l.max_descriptor_set_samplers].map(u64::from));
-    for e in sets.iter().flat_map(|s|s.iter()) {q.extend([e.kind as u64,e.visibility as u64]);}
-    match k::gv_admission_layout(&mut q).unwrap(){
-        0=>Ok(()),code=>Err(explain(4+code,&[])),
+    let mut rows=sets.iter().flat_map(|s|s.iter()).peekable();
+    let mut paged=false;
+    loop {
+        q.truncate(34);
+        let mut page=Vec::new();
+        for e in rows.by_ref().take(width){page.extend([e.kind as u64,e.visibility as u64]);}
+        let done=rows.peek().is_none();
+        let code=if done && !paged {
+            q.extend(page);
+            k::gv_admission_layout(&mut q).unwrap()
+        }else{
+            paged=true;
+            q.resize(34,0);
+            q[33]=2+done as u64;
+            q.extend(page);
+            let code=k::gv_admission_counts(&mut q).unwrap();
+            if overflow(code){q[33]-=2;k::gv_admission_counts(&mut q).unwrap()}else{code}
+        };
+        if code!=0{return Err(explain(4+code,&[]));}
+        if done{return Ok(());}
     }
 }
 pub(crate) fn minimums(entries:&[&ShaderEntryReflection])->Minimums {
-    let mut q=vec![];
-    for b in entries.iter().flat_map(|e|&e.bindings) {
-        q.extend([b.group as u64,b.binding as u64,b.min_binding_size]);
+    minimum_pages(entries,1024)
+}
+fn merge_runs(left:Minimums,right:Minimums)->Minimums{
+    let mut left=left.0.into_iter().peekable();
+    let mut right=right.0.into_iter().peekable();
+    let mut dst=Minimums::default();
+    while let (Some(&((g,b),x)),Some(&((h,c),y)))=(left.peek(),right.peek()){
+        let mut q=[g as u64,b as u64,x,h as u64,c as u64,y];
+        let advance=k::gv_admission_merge(&mut q).unwrap();
+        assert!((1..=3).contains(&advance));
+        dst.0.push(((q[0] as u32,q[1] as u32),q[2]));
+        if advance&1!=0 {left.next();}
+        if advance&2!=0 {right.next();}
     }
-    let count=k::gv_admission_minimums(&mut q).unwrap();
-    Minimums::from_words(&q,count as usize)
+    dst.0.extend(left);
+    dst.0.extend(right);
+    dst
+}
+pub(crate) fn minimum_pages(entries:&[&ShaderEntryReflection],width:usize)->Minimums{
+    let mut rows=entries.iter().flat_map(|e|&e.bindings).peekable();
+    let mut runs=Vec::new();
+    loop {
+        let mut q=vec![];
+        for b in rows.by_ref().take(width) {
+            q.extend([b.group as u64,b.binding as u64,b.min_binding_size]);
+        }
+        let count=k::gv_admission_minimums(&mut q).unwrap();
+        let mut run=Minimums::from_words(&q,count as usize);
+        let mut pages=1usize;
+        while matches!(runs.last(),Some((n,_)) if *n==pages){
+            run=merge_runs(runs.pop().unwrap().1,run);
+            pages*=2;
+        }
+        runs.push((pages,run));
+        if rows.peek().is_none(){break;}
+    }
+    runs.into_iter().map(|(_,r)|r).reduce(merge_runs).unwrap()
 }
 impl Minimums {
     pub(super) fn from_words(q:&[u64],count:usize)->Self {

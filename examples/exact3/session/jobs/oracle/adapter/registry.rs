@@ -1,14 +1,24 @@
 use ses_bindings as k;
 
+use std::os::unix::ffi::OsStrExt;
+
+fn region(data: &[u8], r: k::SesJobsRange) -> &[u8] {
+    &data[r.start as usize..][..r.size as usize]
+}
+
 #[derive(Default)]
 struct Registry {
     rows: Vec<u64>,
     data: Vec<u8>,
-    slots: Vec<Work>,
+    owners: Vec<k::SesJobsPayload>,
+    bytes: Vec<u8>,
+    // Only these two foreign types lack lossless typed session storage.
+    foreign: Vec<Option<(serde_json::Value, Vec<exact_diag::Diagnostic>)>>,
+    records: Vec<k::SesWorkRecord>,
 }
 impl Registry {
     fn len(&self) -> usize {
-        self.slots.len()
+        self.owners.len()
     }
     fn key(&self, session: &str, verify: bool) -> String {
         let mut bytes = vec![0; session.len() + 18];
@@ -28,17 +38,80 @@ impl Registry {
         )
         .unwrap();
         assert_eq!(id, self.len() as i64 + 1);
-        self.slots.push(work);
+        let ticket = u32::try_from(id).unwrap();
+        self.records.push(Default::default());
+        assert!(k::ses_jobs_admit(
+            &mut self.records,
+            ticket,
+            ticket,
+            u32::from(work.info.kind == "verify"),
+            work.info.started_at_ms
+        )
+        .unwrap());
+        self.owners.push(Default::default());
+        assert!(k::ses_jobs_attach(&mut self.owners, &self.rows, ticket).unwrap());
+        self.foreign.push(None);
+        self.store(ticket, 1, work.dir.as_os_str().as_bytes(), 0);
+        self.store(ticket, 2, work.info.url.as_bytes(), 0);
+        self.store(
+            ticket,
+            3,
+            work.info.stage.as_bytes(),
+            work.info.stage_elapsed_ms,
+        );
     }
-    fn get(&self, id: u32) -> &Work {
-        &self.slots[(id - 1) as usize]
+    fn store(&mut self, ticket: u32, field: u32, bytes: &[u8], elapsed: u64) {
+        let mut offset = 0;
+        loop {
+            let part = &bytes[offset..][..(bytes.len() - offset).min(u32::MAX as usize)];
+            let at = self.bytes.len();
+            self.bytes.resize(at + part.len(), 0);
+            assert!(k::ses_jobs_store(
+                &mut self.owners,
+                ticket,
+                field,
+                at as u64,
+                offset as u64,
+                elapsed,
+                part,
+                &mut self.bytes[at..]
+            )
+            .unwrap());
+            offset += part.len();
+            if offset == bytes.len() {
+                break;
+            }
+        }
+    }
+    fn get(&self, id: u32) -> &k::SesJobsPayload {
+        &self.owners[(id - 1) as usize]
+    }
+    fn directory(&self, r: &k::SesJobsPayload) -> &std::path::Path {
+        std::path::Path::new(std::ffi::OsStr::from_bytes(region(
+            &self.bytes,
+            r.directory,
+        )))
+    }
+    fn key_text(&self, r: k::SesJobsRange) -> &str {
+        std::str::from_utf8(region(&self.data, r)).unwrap()
+    }
+    fn text(&self, r: k::SesJobsRange) -> &str {
+        std::str::from_utf8(region(&self.bytes, r)).unwrap()
+    }
+    fn verdict(&self, id: u32) -> Option<OpenVerdict> {
+        let (result, findings) = self.foreign[(id.checked_sub(1)?) as usize].as_ref()?;
+        Some(OpenVerdict {
+            result: result.clone(),
+            findings: findings.clone(),
+            text: self.text(self.get(id).text).into(),
+        })
     }
 }
 
 pub(crate) struct Handles {
     work: Registry,
     waits: Vec<u64>,
-    waiting: Vec<Sender<Reply>>,
+    waiting: Vec<(k::SesWaitSender, Sender<Reply>)>,
     workers: Vec<JoinHandle<()>>,
     origin: Instant,
 }
@@ -78,7 +151,7 @@ impl Handles {
         (id != 0).then(|| {
             Refused::new(
                 Code::Busy,
-                message(1, &self.work.get(id).info.handle, host, 0),
+                message(1, self.work.key_text(self.work.get(id).key), host, 0),
             )
         })
     }
@@ -92,29 +165,66 @@ impl Handles {
             at,
         )
         .unwrap();
-        let work = &mut self.work.slots[(code as u32 - 1) as usize];
-        work.info.state = match code >> 32 {
-            1 => "passed",
-            2 => "refused",
-            _ => unreachable!(),
+        let ticket = code as u32;
+        let state = k::ses_jobs_complete(
+            &mut self.work.records,
+            ticket,
+            ticket,
+            u32::from(!verdict.findings.is_empty()),
+            at,
+        )
+        .unwrap();
+        let slot = self.work.records[(ticket - 1) as usize].work.directory;
+        assert_eq!(u64::from(state), code >> 32);
+        let path = self.work.directory(self.work.get(slot));
+        let stage = stage::read(path);
+        let now = now_ms();
+        stage::remove(path);
+        if let Ok(stage) = stage {
+            self.work.store(
+                slot,
+                3,
+                stage.name.as_bytes(),
+                elapsed(now, stage.started_at_ms),
+            );
         }
-        .into();
-        work.info.verdict = Some(verdict);
-        if let Ok(stage) = stage::read(&work.dir) {
-            work.info.stage = stage.name;
-            work.info.stage_elapsed_ms = elapsed(now_ms(), stage.started_at_ms);
+        self.work.store(slot, 4, verdict.text.as_bytes(), 0);
+        if let Some(v) = verdict.result["checkpoint"].as_str() {
+            self.work.store(slot, 5, v.as_bytes(), 0);
         }
-        stage::remove(&work.dir);
+        self.work.foreign[(slot - 1) as usize] = Some((verdict.result, verdict.findings));
     }
     pub fn list(&self) -> Result<Vec<WorkHandle>, Refused> {
         (0..self.work.len())
             .map(|i| {
                 let code = k::ses_handle_info(&self.work.rows, i as u32).unwrap();
-                let work = self.work.get(code as u32);
-                let mut info = work.info.clone();
-                if code >> 32 == 0 {
-                    let stage =
-                        stage::read(&work.dir).map_err(|e| Refused::new(Code::Malformed, e))?;
+                let record = self.work.records[(code as u32 - 1) as usize];
+                let work = self.work.get(record.work.directory);
+                let mut info = WorkHandle {
+                    handle: self.work.key_text(work.key).into(),
+                    host: self.work.key_text(work.host).into(),
+                    url: self.work.text(work.url).into(),
+                    stage: self.work.text(work.stage).into(),
+                    stage_elapsed_ms: work.elapsed,
+                    verdict: self.work.verdict(record.verdict),
+                    started_at_ms: record.started_ms,
+                    kind: match record.kind {
+                        0 => "open",
+                        1 => "verify",
+                        _ => unreachable!(),
+                    }
+                    .into(),
+                    state: match record.state {
+                        0 => "running",
+                        1 => "passed",
+                        2 => "refused",
+                        _ => unreachable!(),
+                    }
+                    .into(),
+                };
+                if record.work.finished == 0 {
+                    let stage = stage::read(self.work.directory(work))
+                        .map_err(|e| Refused::new(Code::Malformed, e))?;
                     info.stage = stage.name;
                     info.stage_elapsed_ms = elapsed(now_ms(), stage.started_at_ms);
                 }
@@ -142,17 +252,22 @@ impl Handles {
             &mut self.waits,
         )
         .unwrap();
+        let mut right = k::ses_jobs_sender(seq, 1).unwrap();
         let error = match tag {
             1 => {
-                self.waiting.push(tell);
+                self.waiting.push((right, tell));
                 return;
             }
             0 => Refused::new(Code::Busy, message(0, &handle, "", 0)),
             -2 => Refused::new(Code::Malformed, message(2, &handle, "", 0)),
             _ => panic!("invalid wait loan or session clock {tag}"),
         };
+        assert_eq!(
+            k::ses_jobs_take(std::slice::from_mut(&mut right), 0, tag, false).unwrap(),
+            1
+        );
         let _ = tell.send(Reply {
-            seq,
+            seq: right.seq,
             checkpoint,
             result: Err(error),
         });
@@ -176,31 +291,47 @@ impl Handles {
                 break;
             }
             let [seq, ticket] = event;
-            let tell = senders.next().expect("one sender per pending wait");
+            let (mut right, tell) = senders.next().expect("one sender per pending wait");
             let work = self.work.get(ticket as u32);
+            assert_eq!(right.seq, seq);
+            if action == 1 {
+                self.waiting.push((right, tell));
+                continue;
+            }
+            let observed = (work.observed != 0).then(|| self.work.text(work.checkpoint));
+            assert_eq!(
+                k::ses_jobs_take(
+                    std::slice::from_mut(&mut right),
+                    0,
+                    action,
+                    observed.is_some()
+                )
+                .unwrap(),
+                1
+            );
             let result = match action {
-                1 => {
-                    self.waiting.push(tell);
-                    continue;
+                2 => {
+                    let slot =
+                        k::ses_jobs_result(&self.work.records, ticket as u32, u64::MAX).unwrap();
+                    Ok(Answer::OpenDone(self.work.verdict(slot).unwrap()))
                 }
-                2 => Ok(Answer::OpenDone(work.info.verdict.clone().unwrap())),
                 3 | 4 => {
                     let last = if action == 3 {
-                        stage::read(&work.dir)
+                        stage::read(self.work.directory(work))
                     } else {
                         Ok(stage::Stage {
-                            name: work.info.stage.clone(),
-                            started_at_ms: elapsed(now_ms(), work.info.stage_elapsed_ms),
+                            name: self.work.text(work.stage).into(),
+                            started_at_ms: elapsed(now_ms(), work.elapsed),
                         })
                     };
                     let text = match last {
                         Ok(s) => message(
                             3,
-                            &work.info.handle,
+                            self.work.key_text(work.key),
                             &s.name,
                             elapsed(now_ms(), s.started_at_ms),
                         ),
-                        Err(e) => message(4, &work.info.handle, &e, 0),
+                        Err(e) => message(4, self.work.key_text(work.key), &e, 0),
                     };
                     Err(Refused::new(Code::Missed, text))
                 }
@@ -210,13 +341,12 @@ impl Handles {
                 }
                 _ => unreachable!(),
             };
-            let checkpoint = work
-                .info
-                .verdict
-                .as_ref()
-                .and_then(|v| v.result["checkpoint"].as_str())
-                .unwrap_or(checkpoint)
-                .into();
+            let checkpoint = match right.checkpoint {
+                1 => checkpoint,
+                2 => observed.unwrap(),
+                _ => unreachable!(),
+            }
+            .into();
             let _ = tell.send(Reply {
                 seq,
                 checkpoint,
@@ -229,8 +359,8 @@ impl Handles {
 
 impl Drop for Handles {
     fn drop(&mut self) {
-        for work in &self.work.slots {
-            stage::remove(&work.dir)
+        for work in &self.work.owners {
+            stage::remove(self.work.directory(work))
         }
         self.scan("", true);
     }

@@ -1,0 +1,7 @@
+from "other.lsrk" import lens
+
+@export_abi
+pub fn probe(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	return lens(s:)

@@ -1,0 +1,10 @@
+{
+  "hash": "101e95f20ec768329b1e03a55de0466c4fb6d89ce12c5fbc16d07fb55f07fe8b",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "table_hash": "6ac9a2cb06c4cf2722c2ccefd8eb5aafcee46eb9fc5cce4c22d66b5dd87041be",
+  "command": "kmutate history.lsrk --root . --seed 173 --max 40 --jobs 2 --fast python3 -B oracle/history.py fast --run python3 -B oracle/history.py test --out oracle/mutations/history.tsv",
+  "exit": 1,
+  "output": "kmutate: history.lsrk: 386 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: history.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: history.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED history.lsrk:126  `>` -> `>=`   if n>1844674407370955161 or (n==1844674407370955161 and d>5): return 0\n",
+  "seeded": 40,
+  "refused": 39
+}

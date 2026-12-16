@@ -1,0 +1,101 @@
+// The generated K binding and the actual adapter fragments are compiled
+// in this test program. Keep counters and perturbations out of production.
+#[path="abi/overlay.rs"] mod compiled;
+mod gv_objects_bridge {
+    use super::*;
+    use std::cell::Cell;
+    thread_local! {
+        pub static WHICH:Cell<&'static str>=const {Cell::new("")};
+        pub static TRACE:Cell<usize>=const {Cell::new(0)};
+        pub static DAMAGE:Cell<bool>=const {Cell::new(false)};
+    }
+    // wrappers
+}
+
+use ash::vk::{self, PipelineCreationFeedbackFlags as FeedbackFlags};
+use exact_gpu_device::Size;
+use std::{collections::BTreeMap,hash::Hasher};
+
+mod ffi { pub trait Destroy{} impl Destroy for (){} }
+type Entry<T>=(T,u64);
+struct Desc { size:Size }
+type Map=BTreeMap<usize,Entry<()>>;
+
+// definitions
+
+fn verify<T:std::fmt::Debug+PartialEq>(entry:&'static str,mut adapter:impl FnMut()->T,stock:impl Fn()->T) {
+    use gv_objects_bridge::{TRACE,DAMAGE};
+    let mutant=std::env::args().nth(1).unwrap();
+    gv_objects_bridge::WHICH.set(entry);
+    let expected=stock();
+    for damaged in [false,true] {
+        TRACE.set(0);
+        DAMAGE.set(damaged);
+        let got=match mutant.as_str(){
+            "skip"=>stock(),
+            "discard"=>{let _=adapter();stock()},
+            "active"=>adapter(),
+            _=>unreachable!()
+        };
+        assert!(TRACE.get()>0,"skipped K in {entry}");
+        if damaged {assert_ne!(got,expected,"discarded K in {entry}")}
+        else {assert_eq!(got,expected,"wrong answer in {entry}")}
+    }
+    DAMAGE.set(false);
+    println!("controlled {entry}");
+}
+
+fn main(){
+    let which=std::env::args().nth(2).unwrap();
+    macro_rules! check {
+        ($entry:literal,$name:ident $(:: $method:ident)? $(,$arg:expr)*)=>{
+            if which=="all" || which==$entry {
+                verify($entry,||port::$name $(:: $method)? ($($arg),*),||stock::$name $(:: $method)? ($($arg),*));
+            }
+        }
+    }
+    check!("hash.bytes",digest,5,b"abc",0);
+    check!("hash.u32",digest,8,b"x",1);
+    check!("hash.u64",digest,9,b"y",2);
+    check!("lazy",heap);
+    check!("evict",eviction);
+    check!("mip",dimensions);
+    check!("feedback",flags);
+    check!("layout",layout::layouts);
+    check!("transient.memory",transient_case::traces);
+    check!("transient.refusal",transient_case::traces);
+    check!("render.path",render_case::traces);
+    check!("render.create",render_case::traces);
+    if which!="all" {return}
+    let mut data=[0u8;64];
+    let mut seed=0x9e3779b97f4a7c15u64;
+    let count=std::env::var("GV_GENERATED").unwrap().parse::<usize>().unwrap();
+    let mut ran=[0usize;3];
+    let mut native=0;
+    for i in 0..count {
+        seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        assert_eq!(port::render_case::generated(seed),stock::render_case::generated(seed),"render {i} {seed}");
+        assert_eq!(port::transient_case::generated(seed),stock::transient_case::generated(seed),"transient {i} {seed}");
+        assert_eq!(port::heap_generated(seed),stock::heap_generated(seed),"lazy {i} {seed}");
+        assert_eq!(port::dimensions_generated(seed),stock::dimensions_generated(seed),"mip {i} {seed}");
+        assert_eq!(port::flags_generated(seed),stock::flags_generated(seed),"feedback {i} {seed}");
+        assert_eq!(port::layout::generated(seed),stock::layout::generated(seed),"layout {i} {seed}");
+        assert_eq!(port::eviction_generated(seed),stock::eviction_generated(seed),"evict {i} {seed}");
+        native+=1;
+        let n=(seed>>32) as usize%65;
+        data[i%64]=i as u8;
+        data[(seed&63) as usize]=(seed>>56) as u8;
+        for kind in 0..3 {
+            let input=&data[..n];
+            assert_eq!(port::digest(seed,input,kind),stock::digest(seed,input,kind),
+                "hash input {i} {seed} {kind} {input:?}");
+            ran[kind]+=1;
+        }
+    }
+    for n in [4095,4096,4097,8201] {
+        let v=vec![0xff;n];
+        assert_eq!(port::digest(1,&v,0),stock::digest(1,&v,0));
+    }
+    for tag in ["render","transient","lazy","mip","feedback","evict","layout"] {println!("native {tag} {native}");}
+    println!("hash comparisons {} {} {}",ran[0],ran[1],ran[2]);
+}

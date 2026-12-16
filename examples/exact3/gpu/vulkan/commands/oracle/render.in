@@ -1,0 +1,199 @@
+use ash::vk::{self, Handle as _};
+use exact_gpu_device::*;
+use std::{cell::{Cell,RefCell},rc::Rc};
+#[path="slots.rs"] mod slots;
+use slots::Slots;
+#[path="convert.rs"] mod cv;
+#[path="../tests/support/draw_states.rs"] mod fixtures;
+use Command::*;
+
+mod resources {
+    use super::*;
+    pub type FxMap<K,V> = std::collections::BTreeMap<K,V>;
+    pub struct Group { pub set:vk::DescriptorSet }
+}
+pub mod model {
+    pub fn index(_:ash::vk::IndexType) {}
+    pub fn sampling<'a>(_:impl Iterator<Item=&'a super::resources::Group>) {}
+}
+struct Raw<T> { raw:T }
+struct Layout { raw:Raw<vk::PipelineLayout> }
+struct Pipeline { raw:Raw<vk::Pipeline>, layout:Layout, constant:bool, slots:usize }
+impl Pipeline { fn groups(&self)->usize { self.slots } }
+struct Resources<'a>(&'a [Pipeline]);
+impl Resources<'_>{
+    fn pipeline(&self,i:u32)->&Pipeline { &self.0[i as usize] }
+    fn buffer(&self,i:u32)->&ffi::Buffer {const B:[ffi::Buffer;6]=[ffi::Buffer(0),ffi::Buffer(1),ffi::Buffer(2),ffi::Buffer(3),ffi::Buffer(4),ffi::Buffer(5)]; &B[i as usize]}
+}
+#[derive(Default)]
+struct Counters([u64;8]);
+macro_rules! counts { ($($f:ident=$n:literal),*) => {impl Counters {$(fn $f(&mut self,n:u64){self.0[$n]+=n;})*}} }
+counts!(pipeline_binds=0,descriptor_binds=1,vertex_binds=2,index_binds=3,draws=4,draw_vertices=5,draw_indices=6,draw_instances=7);
+mod ffi {
+    use super::*;
+    #[derive(Default)]
+    pub struct Laps {pub product:Cell<bool>}
+    #[derive(Default)]
+    pub struct Context {pub laps:Laps,pub raw:Sink}
+    pub struct Buffer(pub u32);
+    impl Buffer {fn raw(&self)->u32 { self.0 }}
+    macro_rules! native { ($($t:tt)*) => {} }
+    #[derive(Default)]
+    pub struct Sink(pub RefCell<Vec<u64>>);
+    impl Sink {
+        fn cmd_draw(&self,_:u32,v:u32,n:u32,x:u32,y:u32){self.0.borrow_mut().extend([19,v as u64,n as u64,x as u64,y as u64,0,0]);}
+        fn cmd_draw_indexed(&self,_:u32,v:u32,n:u32,x:u32,b:i32,y:u32){self.0.borrow_mut().extend([20,v as u64,n as u64,x as u64,y as u64,b as u32 as u64,0]);}
+        fn cmd_draw_indirect(&self,_:u32,b:u32,o:u64,n:u32,s:u32){self.0.borrow_mut().extend([21,b as u64,o,n as u64,s as u64,0,0]);}
+        fn cmd_draw_indexed_indirect(&self,_:u32,b:u32,o:u64,n:u32,s:u32){self.0.borrow_mut().extend([22,b as u64,o,n as u64,s as u64,0,0]);}
+    }
+    include!("draw_body.rs");
+    #[derive(Default)]
+    pub struct Encoder {pub cx:Context, cmd:u32}
+    impl Encoder {
+        fn emit(&self,v:&[u64]){let mut row=[0;7];row[..v.len()].copy_from_slice(v);self.cx.raw.0.borrow_mut().extend(row);}
+        pub fn bind_pipeline(&self,p:vk::Pipeline){self.emit(&[13,p.as_raw()]);}
+        pub fn bind_set(&self,l:vk::PipelineLayout,s:u32,t:vk::DescriptorSet){self.emit(&[14,l.as_raw(),s as u64,t.as_raw()]);}
+        pub fn bind_vertex(&self,s:u32,b:&Buffer,o:u64,n:u64){self.emit(&[15,s as u64,b.0 as u64,o,n]);}
+        pub fn bind_index(&self,b:&Buffer,k:vk::IndexType,o:u64,n:u64){self.emit(&[16,b.0 as u64,k.as_raw() as u64,o,n]);}
+        pub fn scissor(&self,r:vk::Rect2D){self.emit(&[18,r.offset.x as u32 as u64,r.offset.y as u32 as u64,r.extent.width as u64,r.extent.height as u64]);}
+        pub fn viewport(&self,v:vk::Viewport){let mut a=vec![17];a.extend([v.x,v.y,v.width,v.height,v.min_depth,v.max_depth].map(|x|x.to_bits() as u64)); self.emit(&a);}
+        pub fn blend_constants(&self,k:[f32;4]){let mut a=vec![29];a.extend(k.map(|x|x.to_bits() as u64));self.emit(&a);}
+    }
+}
+include!("state.rs");
+fn run(pass: &[Command], synthetic:bool) {
+    let pipelines:Vec<_>=(0..16).map(|i|Pipeline{
+        raw:Raw{raw:vk::Pipeline::from_raw((1<<40)+i)},
+        layout:Layout{raw:Raw{raw:vk::PipelineLayout::from_raw((1<<36)+if synthetic {i/2}else{0})}},
+        constant:synthetic && i>=2, slots:if synthetic && i>=4 {1}else{2}
+    }).collect();
+    let r=Resources(&pipelines);
+    let held:Vec<_>=(0..8).map(|i|Rc::new(resources::Group{set:vk::DescriptorSet::from_raw(u64::MAX-i)})).collect();
+    let groups=held.iter().enumerate().map(|(i,g)|(i as u32,g)).collect();
+    let enc=ffi::Encoder::default();
+    let mut state=RenderState::default();
+    let mut count=Counters::default();
+    let mut q=vec![0u64;12];
+    for cmd in pass {
+        let row=match cmd {
+            SetPipeline(h)=>{let p=r.pipeline(h.index);vec![13,h.index as u64,p.raw.raw.as_raw(),p.layout.raw.raw.as_raw(),p.groups() as u64,p.constant as u64]}
+            SetBindGroup(s,h)=>vec![14,*s as u64,h.index as u64,held[h.index as usize].set.as_raw()],
+            SetVertexBuffer(s,h,o,n)=>vec![15,*s as u64,h.index as u64,*o,*n],
+            SetIndexBuffer(h,k,o,n)=>vec![16,h.index as u64,*k as u64,*o,*n],
+            SetViewport(v)=>vec![17,v.x.0 as u64,v.y.0 as u64,v.width.0 as u64,v.height.0 as u64,v.min_depth.0 as u64,v.max_depth.0 as u64],
+            SetScissor(s)=>vec![18,s.x as u64,s.y as u64,s.width as u64,s.height as u64],
+            Draw(v,i)=>vec![19,v.start as u64,v.end as u64,i.start as u64,i.end as u64],
+            DrawIndexed(v,b,i)=>vec![20,v.start as u64,v.end as u64,i.start as u64,i.end as u64,*b as u32 as u64],
+            DrawIndirect(h,o)=>vec![21,h.index as u64,*o],
+            DrawIndexedIndirect(h,o)=>vec![22,h.index as u64,*o],
+            SetBlendConstant(k)=>vec![29,k.red.0 as u64,k.green.0 as u64,k.blue.0 as u64,k.alpha.0 as u64],
+            _=>unreachable!()
+        };
+        let mut a=[0;7];
+        a[..row.len()].copy_from_slice(&row);
+        q.extend(a);
+        state.command(&enc,&r,&groups,cmd,&mut count);
+    }
+    let log=enc.cx.raw.0.into_inner();
+    let end=q.len();
+    q[0]=end as u64;
+    q.resize(end+log.len(),0);
+    let mut out=q.clone();
+    out[1]=(log.len()/7) as u64;
+    out[2..10].copy_from_slice(&count.0);
+    out[end..].copy_from_slice(&log);
+    compare!(gv_commands_render,q,out,0);
+}
+#[test]
+fn draw_states(){
+    for f in [fixtures::changes(false),fixtures::changes(true),fixtures::launch_in(7,4)].into_iter().chain((1..=fixtures::WIDTH).map(fixtures::launch)) {
+        let start=f.commands.iter().position(|c|matches!(c,BeginRenderPass(_))).unwrap()+1;
+        run(&f.commands[start..f.commands.len()-2],false);
+    }
+    for strict in [true,false] { for wide in [true,false] { for indirect in [true,false] {
+        for case in fixtures::invalid(strict,wide,indirect) {
+            // The final draw is rejected by preflight, outside the encoder.
+            run(&case.pass[..case.pass.len()-1],false);
+        }
+    }}}
+}
+#[test]
+fn transitions(){
+    use fixtures::*;
+    let k=SetBlendConstant(BlendConstant{red:Scalar::new(0.25),green:Scalar::new(0.5),blue:Scalar::new(1.),alpha:Scalar::new(0.)});
+    let mut pass=start(128);
+    pass.extend([pipeline(0),group(0,0),draw(1,0..1),vertices(0,128),narrow(8),narrow(8),
+        SetVertexBuffer(u32::MAX, Handle::new(2,1),1<<36,32),
+        SetViewport(Viewport{x:Scalar::new(1.),y:Scalar::new(2.),width:Scalar::new(3.),height:Scalar::new(4.),min_depth:Scalar::new(0.),max_depth:Scalar::new(1.)}),
+        k.clone(),pipeline(2),indirect(),pipeline(3),DrawIndexedIndirect(Handle::new(5,1),1<<40),
+        pipeline(1),pipeline(2),indexed(3),k,DrawIndexed(Span{start:1,end:3},-2,Span{start:2,end:6}),
+        pipeline(4),group(1,1),draw(1,0..1),pipeline(0),draw(2,0..1)]);
+    run(&pass,true);
+}
+
+fn event(q:&mut Vec<u64>,tag:u64,args:&[u64]){
+    q.extend([tag,args.len() as u64]);
+    q.extend(args);
+}
+#[test]
+fn refused_draws(){
+    for strict in [false,true] { for wide in [false,true] { for indirect in [false,true] {
+        for case in fixtures::invalid(strict,wide,indirect) {
+            let frame=fixtures::frame(case.pass.clone());
+            let mut pipelines=Vec::new();
+            let mut buffers=Vec::new();
+            let mut bindings=Vec::new();
+            for c in &frame.commands {
+                match c {
+                    CreateBuffer(_,d)=>buffers.push(d.size),
+                    CreateBindGroup(_,_,b)=>if let BindingResource::Buffer(_,_,size)=b[0].resource{bindings.push(size)},
+                    CreateRenderPipeline(_,p)=>pipelines.push(p),
+                    _=>{}
+                }
+            }
+            let mut q=vec![99,0];
+            event(&mut q,12,&[1,0,16,4,1,1,16,4]);
+            let mut pipeline=0;
+            let mut bound=[0;2];
+            for cmd in &case.pass {
+                match cmd {
+                    SetPipeline(h)=>{pipeline=h.index as usize; event(&mut q,13,&[h.index as u64]);}
+                    SetBindGroup(s,h)=>{
+                        bound[*s as usize]=bindings[h.index as usize];
+                        event(&mut q,14,&[*s as u64,h.index as u64,h.generation as u64,2]);
+                    }
+                    SetIndexBuffer(_,k,_,n)=>event(&mut q,16,&[*k as u64,*n]),
+                    SetVertexBuffer(s,h,o,n)=>event(&mut q,15,&[*s as u64,h.index as u64,*o,*n,2,buffers[h.index as usize]]),
+                    _=>{
+                        let (op,mut a)=match cmd{
+                            Draw(v,i)=>(19,vec![v.start as u64,v.end as u64,i.start as u64,i.end as u64]),
+                            DrawIndexed(v,_,i)=>(20,vec![v.start as u64,v.end as u64,i.start as u64,i.end as u64]),
+                            DrawIndirect(..)=>(21,vec![0;4]),
+                            _=>unreachable!()
+                        };
+                        let desc=pipelines[pipeline];
+                        a.extend([0,wide as u64,strict as u64,strict as u64,strict as u64,1,2,16,bound[0],16,bound[1],0,desc.vertices.len() as u64]);
+                        for v in &desc.vertices {
+                            a.extend([v.stride,v.step as u64,v.attributes.len() as u64]);
+                            for attr in &v.attributes {a.extend([attr.format as u64,attr.offset]);}
+                        }
+                        event(&mut q,op,&a);
+                    }
+                }
+            }
+            let refused=match case.refusal {
+                "shader buffer binding too small"=>42,
+                "ungranted BaseInstance"=>46,
+                "fullDrawIndexUint32"=>47,
+                "index count exceeds the bound slice"=>49,
+                "GPU-selected vertices need the whole buffer"=>50,
+                "draw exceeds a bound vertex slice"=>51,
+                s=>panic!("{s}")
+            };
+            q[1]=q.len() as u64;
+            let mut out=q.clone();
+            out[0]=case.pass.len() as u64;
+            compare!(gv_preflight_begin,q,out,refused);
+        }
+    }}}
+}

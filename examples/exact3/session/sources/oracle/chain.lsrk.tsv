@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+sources/chain.lsrk	6	1	not	(removed)	refused	2	if not ses_sources_reader(edit reader: pending,snapshot: 1,engine: 1,locations:): return 0
+sources/chain.lsrk	6	1	not ses_sources_reader(edit reader: pending,snapshot: 1,engine: 1,locations:)	false	refused	2	if not ses_sources_reader(edit reader: pending,snapshot: 1,engine: 1,locations:): return 0
+sources/chain.lsrk	9	1	action!=0	true	refused	2	if action!=0: reader=pending
+sources/chain.lsrk	30	1	==	!=	refused	2	if chain.count==rows.len: return -1
+sources/chain.lsrk	30	1	chain.count==rows.len	false	refused	2	if chain.count==rows.len: return -1
+sources/chain.lsrk	30	1	chain.count==rows.len	true	refused	2	if chain.count==rows.len: return -1
+sources/chain.lsrk	32	1	not ses_path_store(edit row: path,edit pool: bytes,name:)	true	refused	2	if not ses_path_store(edit row: path,edit pool: bytes,name:): return -2
+sources/chain.lsrk	32	1	not ses_path_store(edit row: path,edit pool: bytes,name:)	false	refused	2	if not ses_path_store(edit row: path,edit pool: bytes,name:): return -2

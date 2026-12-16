@@ -5,7 +5,7 @@ def traced(s):
     src=(s/'abi/sc.rs').read_text()
     out=s/'observed.rs'
     code='''#[path="abi/sc.rs"] mod k;
-pub use k::{ScAuthored,ScScreen,ScTickSample,ScVerdict};
+pub use k::{ScAuthored,ScStored,ScSource,ScDriveItem,ScPinFacts,ScAnchor,ScScreen,ScTickSample,ScVerdict};
 use k::LaserError;
 thread_local! {
     static ENTERED: std::cell::RefCell<std::collections::BTreeSet<&'static str>> = Default::default();
@@ -32,10 +32,12 @@ fn observe(name:&'static str){
     });
 }
 '''
+    from pathlib import Path
+    code+=Path('oracle/adapter/returns.rs').read_text()
     for head,name,params in re.findall(r'^(pub fn (sc_\w+)\((.*?)\) -> Result<.*?>) \{',src,re.M):
         args=','.join(p.split(':')[0].strip() for p in params.split(','))
         code+=head+' {\n    if skipped("'+name+'"){return Err(LaserError::Fail(9709));}\n    let result=k::'+name+'('+args+');\n'
-        code+='    observe("'+name+'");\n    result\n}\n'
+        code+='    finish("'+name+'",result)\n}\n'
     out.write_text(code)
     return out
 

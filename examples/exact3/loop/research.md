@@ -822,3 +822,75 @@ No group has adopted it yet. The change for tree.rs and its callers is
 in LEAD-NOTES.md under Inventory. The units.rs row stays partial even
 after that, because `artifacts::identify` also runs `git ls-files` and
 resolves workspaces.
+
+## Combined run at 853f7d5c4 (compiler 3214567e)
+
+The full `bash check.sh` passed: exit 0 in 59 m 33 s, run from a
+snapshot of 853f7d5c4 with LOOP_FIXTURE_DIR on the root volume. It is
+the first complete pass since compiler 91ed8193 (evidence c06747c97).
+Every `laser test` reader required exit 0, `ok`, no entry errors and
+every entry complete (Update 7).
+
+* Schedule: native and wasm32 each had 77 Lean approvals and 40
+  residual sites, unchanged. Stock passed 13 of 13. The replay passed
+  79 tests in each of native-o3, native-asan-ubsan and the Pilot, with
+  782 distinct inputs. There were 1,954 wasm32 calls and 1,000,000
+  generated inputs for each of six entries. The checks refused 25
+  named mutations.
+* Shared: 45 K tests in three arms across six modules (9, 10, 9, 7, 7
+  and 3). The wasm32 replays made 762,825 calls in dev and in release.
+  All six sweep ledgers are explained.
+* Process (its own lane's check, run unchanged): 13 of 13 stock and
+  adapter cases, 72 replay tests, 27 named mutations and 278 wasm32
+  comparisons.
+* Units: 20 adapter cases and the registry case passed. The 50
+  bypasses each make the contract fail. The new `load`, `owner` and
+  `requirements` bypasses also fail the unmodified reader tests and
+  the followup test. Units native and wasm32 had 3,149 approvals and
+  3,049 residual sites each (853 and 903 on 91ed8193).
+* Joined: native and wasm32 had 4,197 approvals and 3,970 residual
+  sites each (1,914 and 1,778 at c06747c97). `laser test combined.lsrk`
+  passed in three arms. The records, scheduler (978), unit (4,897) and
+  process (278) replays passed, as did the 30 unit table replays
+  against loop.wasm. The services library had 2,064 approvals and
+  1,551 residual sites, and its probe passed five traversals with
+  1,100 aliases. The native adapter passed 28 cases and two contracts,
+  and both its bypasses failed.
+
+No Lean count fell. Each count that changed rose with the K added
+since 91ed8193.
+
+Three recipe faults had to be fixed before this pass (BLOCKERS.md,
+"The combined check on 9ce4b0bb98"). All three were in the lead's
+recipes, and none was a compiler fault.
+
+## Joined build mode and the six-group run at 4024997e9
+
+`bash check.sh build` builds every landed group's K as one graph, for
+native and wasm32 with Lean, plus the process services archives. It
+runs no test and no Rust. At 7b32edf6d it joined schedule, process,
+inventory, policy, storage and units: 6,579 approvals and 6,224
+residual sites on each target. It took 38 s from a clean archive with
+cold caches, and 22 to 37 s warm.
+
+The full check on 4024997e9 exited 1 after 90 m 33 s. Everything the
+lead owns passed:
+
+* schedule: 13/13 stock and 77 replay tests in three arms;
+* the shared check, plus the inventory, storage and units group checks;
+* the joined native and wasm32 builds (6,579/6,224), `laser test
+  combined.lsrk` in three arms, and the scheduler (978), unit (4,897)
+  and process (286) replays;
+* the native adapter, with 28 cases.
+
+Two group checks failed in their own files. Process's lib test does
+not compile (E0503 in oracle/holder_cases.rs, 2 errors). Policy's
+sweep stamp records the hash of one Laser executable. The fleet binary
+has the same git and source identity but different bytes:
+`AssertionError: ('core', ['LASER'])`. LEAD-NOTES.md gives each lane
+the exact change. The committed evidence.json is still the passing
+853f7d5c4 run.
+
+The first attempt at 06:49 failed the stock hourly case on disk: the
+root volume had fallen to 9.4 GiB. The fixtures moved to the shared
+volume (BLOCKERS.md).
