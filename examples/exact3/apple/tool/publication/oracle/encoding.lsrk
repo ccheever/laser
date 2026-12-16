@@ -1,0 +1,61 @@
+fn compare_record(text: Slice[u8], ends: Slice[u32], numbers: Slice[u64], expected: Slice[u8]) -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	dst[0]=99
+	let short=at_publication_json(text:, ends:, numbers:, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(expected.len-1))
+	if short!= -as_i64(expected.len) or dst[0]!=99: return false
+	let n=at_publication_json(text:, ends:, numbers:, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_malformed_record() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,5]=fixed_new()
+	var numbers: FixedArray[u64,4]=fixed_new()
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	for i in 0..<3:
+		if at_publication_json(text: b"", ends: ends.as_slice().take(i), numbers: numbers.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if at_publication_json(text: b"", ends: ends.as_slice(), numbers: numbers.as_slice().take(3), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	ends[3]=1
+	ends[4]=2
+	if at_publication_json(text: b"aa", ends: ends.as_slice(), numbers: numbers.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if at_publication_json(text: b"ba", ends: ends.as_slice(), numbers: numbers.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if at_publication_json(text: b"a", ends: ends.as_slice(), numbers: numbers.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if at_publication_json(text: b"abc", ends: ends.as_slice(), numbers: numbers.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if at_publication_json(text: b"\xffb", ends: ends.as_slice(), numbers: numbers.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	ends[1]=1
+	return at_publication_json(text: b"ab", ends: ends.as_slice(), numbers: numbers.as_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())==0 and dst[0]==0
+
+fn compare_preferences(id, manifest: Slice[u8], images, refresh, multiple: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,2048]=fixed_new()
+	var fields: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	let n=at_publication_preferences(id:, name: b"Hello", manifest:, images:, refresh:, multiple:, edit scratch: scratch.as_mut_slice(), edit dst: fields.as_mut_slice())
+	if n<=1: return false
+	let count=ast_info(data: fields.as_slice().take(as_u32(n)).tail(1), family: b"\x01\x02", flags: as_u32(fields[0]), edit dst: dst.as_mut_slice())
+	if count!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	fields[0]=99
+	if at_publication_preferences(id:, name: b"Hello", manifest:, images:, refresh:, multiple:, edit scratch: scratch.as_mut_slice(), edit dst: fields.as_mut_slice().take_mut(as_u32(n)-1))!= -n or fields[0]!=99: return false
+	return at_publication_preferences(id:, name: b"Hello", manifest:, images:, refresh:, multiple:, edit scratch: scratch.as_mut_slice(), edit dst: fields.as_mut_slice().take_mut(as_u32(n)))==n
+
+pub fn test_preferences_rejected() -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,16]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if at_publication_preferences(id: b"foo", name: b"\xff", manifest: b"{}", images: false, refresh: false, multiple: false, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if at_publication_preferences(id: b"foo", name: b"", manifest: b"[", images: false, refresh: false, multiple: false, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if at_publication_preferences(id: b"foo", name: b"", manifest: b"{}", images: false, refresh: false, multiple: false, edit scratch: scratch.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=0: return false
+	return at_publication_preferences(id: b"\xff", name: b"", manifest: b"{}", images: false, refresh: false, multiple: false, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())==0 and dst[0]==0
+
+pub fn test_stamp_credit() -> bool:
+	facets fuel
+	var w=AstWriter(n: 0)
+	var dst: FixedArray[u8,64]=fixed_new()
+	let expected=b"X&amp;&lt;&gt;&apos;&quot;Y"
+	if not ast_escape(edit w:, edit dst: dst.as_mut_slice().take_mut(expected.len), s: b"X&<>'\"Y"): return false
+	if w.n!=as_u64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	if ast_put(edit w:, edit dst: dst.as_mut_slice().take_mut(expected.len), s: b"!"): return false
+	if w.n!=as_u64(expected.len)+1 or dst[expected.len]!=0: return false
+	return ast_preferences(b"portrait-primary")==1 and ast_preferences(b"portrait-Primary")==0

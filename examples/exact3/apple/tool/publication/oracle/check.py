@@ -64,7 +64,10 @@ def replay(body):
     return dict(passed=len(names),arms=status['arms'],wasm=wasm,wasm_passed=len(names))
 
 def main():
-    latest=max(P('../../../base/snapshot').glob('[0-9]*'))
+    if mode not in ('build','bench','local','harvest','full'):
+        raise SystemExit('expected build, bench, local, harvest or full')
+    latest=max(P(env.get('AT_BASE_SNAPSHOTS','../../../base/snapshot')).glob('[0-9]*'))
+    print('Comparing vendored base with',latest.name,flush=True)
     for src in P('vendor/base').glob('*.lsrk'):
         assert src.read_bytes()==(latest/src.name).read_bytes()
         shutil.copy(src,work)
@@ -78,14 +81,35 @@ def main():
     print(native)
     if mode=='build': return
     harvest()
+    walking()
     if mode=="bench":
         import bench
         return bench.measure()
-    walking()
-    result=replay(body+''.join(P('oracle/'+t+'.lsrk').read_text()+'\n' for t in ['destinations','walk','private','vectors','products','markers','values','manifests','jobs']))
+    import audit,integrate,peers,extra
+    audit.vendor()
+    if mode in ('full','harvest'):
+        integrate.prepare()
+        integrate.examples(mode=='harvest')
+    result=replay(body+extra.preferences()+''.join(P('oracle/'+t+'.lsrk').read_text()+'\n' for t in ['destinations','walk','private','vectors','products','markers','values','manifests','jobs','encoding','records']))
     data=dict(exact3_pin=env['EXACT3_PIN'],compiler_pin=env['K_PIN'],version=version,
               rustc=run('rustc','--version').strip(),host=platform.platform(),base=latest.name,
               rung1=native,differential=result,commands=commands)
     print(result)
-    P('evidence.json').write_text(json.dumps(data,indent=2)+'\n')
+    data.update(mode=mode,input_sha256=audit.inputs(),coverage=audit.inventory())
+    errors=[]
+    if mode=='full':
+        data['mutations']=audit.mutations()
+        integrate.suites('stock')
+        data['joined']=integrate.join()
+        integrate.overlay()
+        integrate.suites('linked')
+        data['peer_lean']=peers.build(run,laser)
+        peers.run_tests()
+        data['sdk']=integrate.sdk_cases()
+        errors=audit.collect(work,data)
+    dest=P('evidence.json') if mode=='full' else work/'local.json'
+    dest.write_text(json.dumps(data,indent=2)+'\n')
+    if errors: raise SystemExit('comparison failed, see evidence.json')
+    if mode=='full' and any(row['status'] for row in data['checks']):
+        print('Stock failures also present through K. See evidence.json. No rung 3.')
 if __name__=='__main__': main()

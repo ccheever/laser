@@ -48,3 +48,59 @@ metadata. Each sample averages 100 scans after checking both answers. Use
 the same paired statistic, RSS measure, offsets and Rust control as for
 schemes. Measure setup outside the timed section. This covers metadata reads
 and the request boundary. It does not measure an iOS install or cold I/O.
+
+## What crosses the boundary
+
+K handles manifest traversal, scheme normalization, scheme ordering and
+deduplication, plist preference fields, world sorting and refusals, marker
+comparisons, product byte attribution and product.json encoding. It decides
+which SDK or filesystem operation comes next. A traversal owns a 12-word
+job until the last reply. The adapter retains a stack of open streams,
+native paths and the first OS error. See [the handoff](NOTES.md).
+The directory oracle checks tree contents as well as return values.
+
+The resident job validates IDs, chooses when to acquire and release the
+lock, orders provider calls and collects tagged refusals. Rust still owns
+the typed Publication, its returned references, the lock file itself,
+source maps, error formatting, the serde conversion of typed manifest
+inputs and the Outcome value. Rust calls the compiler, haptics, canvas,
+prebuilt, Swift, signing and bundle-ledger providers. The selection group
+supplies app_sources in the joined run. The separate symbols and images
+probes use K for map decoding and image queue state. The live app build
+and OS lifecycle still require Rust. None of these paths is adopted.
+
+## Reproduction
+
+Use the pinned environment described in [PORTING](../../../PORTING.md).
+Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
+EXACT3_PIN, RUSTUP_TOOLCHAIN and RUST_TREE. Use a dedicated target directory.
+All Cargo calls from the driver include --offline --locked. The full run
+requires the Apple toolchain on macOS.
+
+* `./check.sh build` builds the release library and ABI without Rust sources.
+* `./check.sh local` checks the Rust scheme and walk probes, the complete
+  committed vector set under all three laser test arms and the Wasm replay.
+  It writes a scratch local.json. It does not refresh the Cargo fixtures.
+* `./check.sh harvest` also builds a private Rust example and refreshes the
+  recorded answers. The example compiles the original private functions
+  with enclosing visibility lifted. It is removed before integration.
+* `./check.sh sweep scheme resident publication jobs` and
+  `./check.sh extra manifest record stamp_projection` refresh the two
+  sets of deterministic mutation samples. Refresh only affected units.
+  The first command runs fixed-vector native, sanitizer and Pilot tests.
+  The second builds and runs the fixed-vector Wasm tests. Both require an
+  unchanged pass before seeding. Each unit samples at most 40 faults.
+* `./check.sh` verifies the committed sweep input hashes, re-harvests
+  the reference for comparison, runs the local checks, stock and linked
+  suites, focused peer probes and offline SDK cases, and writes
+  evidence.json. It compares failing test names with stock. Equal
+  failures remain failures in the evidence. A difference, missing case,
+  stale proof or unclassified mutation fails the comparison.
+* `./check.sh bench` prints all raw pairs and writes benchmark.json and
+  walk-benchmark.json. The first scheme run is in initial-scheme.json.
+
+The linked test tree is a disposable clone in the target directory.
+Test modules, including the embedded resident test, are preserved.
+The unmodified library run excludes the unrelated PID 1 signal test.
+The carrier run excludes the socket test. The command runs no simulator
+session. Ignored cases count only where explicitly run.

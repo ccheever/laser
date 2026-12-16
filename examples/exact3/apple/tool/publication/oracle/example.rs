@@ -315,5 +315,66 @@ fn main() {
     std::fs::write(folder.join("manifests.lsrk"), out).unwrap();
     let mut out = String::new();
     marker_cases(&mut out);
+    let mut records = String::new();
+    record_cases(&mut records);
+    std::fs::write(folder.join("records.lsrk"), records).unwrap();
     std::fs::write(folder.join("markers.lsrk"), out).unwrap();
+}
+
+fn record_cases(out: &mut String) {
+    use exact_apple_tool::build::Product;
+    let mut seed = 184;
+    for i in 0..16 {
+        let mut product = Product {
+            bundle: "A/ß.app".into(),
+            executable: "A.app/foo\"\n".into(),
+            identifier: "\0\u{1f}\\a\t🎵".into(),
+            executable_bytes: if i == 0 { 0 } else { u64::MAX },
+            bundle_bytes: i,
+            ledger: Default::default(),
+        };
+        for key in ["", "a", "aa", "ρ", "🐳", "\r\n"]
+            .into_iter()
+            .take(i as usize % 7)
+        {
+            seed = u64::wrapping_add(u64::wrapping_mul(seed, 6364136223846793005), 1);
+            product.ledger.insert(key.into(), seed);
+        }
+        let mut text = String::new();
+        let mut ends = Vec::new();
+        for s in [
+            product.bundle.to_str().unwrap(),
+            product.executable.to_str().unwrap(),
+            &product.identifier,
+        ]
+        .into_iter()
+        .chain(product.ledger.keys().map(String::as_str))
+        {
+            text.push_str(s);
+            ends.push(text.len());
+        }
+        let mut numbers = vec![product.executable_bytes, product.bundle_bytes];
+        numbers.extend(product.ledger.values());
+        writeln!(out, "pub fn test_record_{i}() -> bool:\n\tfacets fuel").unwrap();
+        writeln!(
+            out,
+            "\tvar ends: FixedArray[u32,{}]=fixed_new()",
+            ends.len()
+        )
+        .unwrap();
+        writeln!(
+            out,
+            "\tvar numbers: FixedArray[u64,{}]=fixed_new()",
+            numbers.len()
+        )
+        .unwrap();
+        for (j, n) in ends.iter().enumerate() {
+            writeln!(out, "\tends[{j}]={n}").unwrap();
+        }
+        for (j, n) in numbers.iter().enumerate() {
+            writeln!(out, "\tnumbers[{j}]={n}").unwrap();
+        }
+        writeln!(out, "\treturn compare_record(text: {}, ends: ends.as_slice(), numbers: numbers.as_slice(), expected: {})",
+                 lit(text.as_bytes()),lit(&serde_json::to_vec_pretty(&product).unwrap())).unwrap();
+    }
 }
