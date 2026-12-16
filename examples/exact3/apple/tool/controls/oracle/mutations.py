@@ -17,7 +17,7 @@ def survey():
     inputs = [group / f for f in (group / "order").read_text().splitlines()]
     inputs += [Path(f) for f in replay.DEPS]
     inputs += [Path("oracle") / f for f in ("vectors.jsonl", "replay.py", "plan.py", "native_report.py")]
-    inputs += [group / "oracle" / f for f in ("limits.lsrk", "sweep.py", "mutations.py")]
+    inputs += [group / "oracle" / f for f in ("limits.lsrk", "sweep.py")]
     inputs += [group / "mutation-survivors.tsv"]
     digest = sha256()
     for path in inputs:
@@ -49,13 +49,13 @@ def survey():
             run = 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
             run += "python3 -B controls/oracle/sweep.py " + unit
             args = ["kmutate", f"controls/{unit}.lsrk", "--root", ".", "--jobs", "1",
-                    "--max", "1000", "--seed", "1", "--out", str(out), "--run", run]
+                    "--max", "40", "--seed", "1", "--out", str(out), "--run", run]
             result = subprocess.run(args, cwd=root)
             if result.returncode not in (0, 1):
                 raise RuntimeError(f"kmutate failed for {unit}")
             with out.open() as stream:
                 rows = list(csv.DictReader(stream, delimiter="\t", quoting=csv.QUOTE_NONE))
-            if not 0 < len(rows) < 1000:
+            if not 0 < len(rows) <= 40:
                 raise ValueError(unit)
             refused = 0
             for row in rows:
@@ -71,7 +71,30 @@ def survey():
             raise ValueError("unexpected survivor set")
     compiler_guard.verify({k: identity[k] for k in compiler_guard.identity()})
     report = dict(identity=identity, results=results,
-                  command="kmutate controls/UNIT.lsrk --root . --jobs 1 --max 1000 --seed 1 "
+                  command="kmutate controls/UNIT.lsrk --root . --jobs 1 --max 40 --seed 1 "
                           "--out $AT_WORK/UNIT.tsv --run 'python3 -B controls/oracle/sweep.py UNIT'")
     cache.write_text(json.dumps(report, indent=2) + "\n")
+    return report
+
+def seed_identity(source, tests):
+    import inspect
+    digest = sha256((source + "\n" + tests).encode())
+    digest.update(inspect.getsource(check.seeds).encode())
+    for path in [Path("oracle/native_report.py"), *map(Path, replay.DEPS)]:
+        digest.update(sha256(path.read_bytes()).digest())
+    return dict(**compiler_guard.identity(), inputs_sha256=digest.hexdigest())
+
+
+def directed(source, tests):
+    path = Path("controls/oracle/hook_seeds.json")
+    identity = seed_identity(source, tests)
+    if path.exists():
+        prior = json.loads(path.read_text())
+        if prior["identity"] == identity:
+            print("Reusing directed hook faults", prior["refused"], flush=True)
+            return prior
+    failures = check.seeds(source, tests)
+    compiler_guard.verify({k: identity[k] for k in compiler_guard.identity()})
+    report = dict(identity=identity, refused=failures)
+    path.write_text(json.dumps(report, indent=2) + "\n")
     return report

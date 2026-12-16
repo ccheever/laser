@@ -51,7 +51,11 @@ types, vendor tree, Rust example, replay generator and runtime bridge.
 The group adds fixtures and tests in [oracle](oracle). The automatic
 sweep reuses [mutations.json](mutations.json) only when the compiler,
 checker and the complete sweep inputs match. Delete that file to rerun
-the survey. Nine directed faults run on every full check.
+the survey. The nine directed
+hook faults have a separate cache in oracle/hook_seeds.json. Its key
+covers the compiled inputs, imports, toolchain and test runner. Every
+full check still tests for a missing or discarded K answer at all six
+production adapter entries.
 
 ### What the counts cover
 
@@ -68,7 +72,9 @@ Its five Rust files total 69 lines, including build and constant emission.
 The shared Rust oracle has 169 lines for reference, app inputs and
 generated comparisons, plus 69 for the benchmark. Local Rust scaffolding
 adds 44 lines for gesture fixtures, 18 for platform output and 42 for
-the negative adapter probe. The S2 Rust oracle adds 341 lines. Local Python orchestration totals 813 lines.
+the negative adapter probe. The S2 and gesture harnesses add 341 and
+265 Rust lines. Local Python orchestration totals 952 lines. The two
+test-only K drivers and their boundary tests total 461 lines.
 These counts exclude generated bindings. None of this scaffolding
 counts toward ported Rust lines.
 
@@ -79,8 +85,7 @@ A successful group gate requires an exact match on that diagnostic and
 failure name, or success on both sides. The other selected suites must
 pass. The unrelated library test that calls terminate(1) is excluded.
 The ignored gesture XCTest requires simulator state outside the lane,
-and the standalone S2 test can adopt an existing booted device. Neither
-device test enters the totals. See [research](research.md) for the
+and the standalone S2 test can adopt an existing booted device. Only scripted replays count for those two files. See [research](research.md) for the
 supplemental Swift checks and the limits of their evidence.
 
 ### S2 harness replay
@@ -110,3 +115,28 @@ The K driver, test functions and fixtures are outside production order.
 The test driver survey uses eight sampled kmutate sites plus directed
 faults. Its cache binds the compiler, checker, joined K, generated tests,
 base and runner. Delete oracle/s2_survey.json to repeat the sweep.
+
+### Gesture harness replay
+
+[oracle/gesture.lsrk](oracle/gesture.lsrk) uses AtOptions, AtProduct,
+AtSimulator and AtSpan from the lead. K orders the file requests,
+formats the PID, builds two app variants and two core apps, and lends
+the original image to the write request. It checks the bytes read from
+the spring-links bundle. Four shared product records stay in a K array
+until the job ends. A successful acquisition supplies the simulator ID
+handle. K selects each product for installation and builds the entire
+xcodebuild argument list. The eight-job option is only request data.
+
+After acquisition, the first install or command error takes precedence
+over a deletion error. Failure to remove the scratch directory is
+ignored as in Rust. The check separately observes read panics and image
+mismatches. The host clock and elapsed-time formatting stay in Rust.
+The K filter accepts the String returned by run and preserves Rust line
+break behavior. Its UTF-8 entry also has malformed byte checks.
+
+In scratch the Rust test body uses scripted file, build and simulator
+imports. A local print macro captures selected lines. The process ID
+is normalized to 419. [The fixture](oracle/gesture.json) supplies
+the original image, report, ordered requests, failure handles and
+outcomes. No real device or Xcode test is started. Delete
+oracle/gesture_survey.json to repeat its sampled and directed faults.

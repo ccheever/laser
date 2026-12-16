@@ -111,6 +111,7 @@ def main():
     result, tests = portable(source)
     if mode == ["build"]:
         drivers.textarea(both, False)
+        drivers.gestures(both, False)
         compiler_guard.verify(identity)
         return
     report = dict(**identity, exact3_pin=os.environ["EXACT3_PIN"], host=platform.platform(),
@@ -119,7 +120,10 @@ def main():
     try:
         result["rust"] = harvest()
         result["s2"] = drivers.textarea(both, True)
-        result["seeds"] = check.seeds(source, tests)
+        result["gestures"] = drivers.gestures(both, True)
+        directed = mutations.directed(source, tests)
+        result["seeds"] = directed["refused"]
+        result["seed_identity"] = directed["identity"]
         result["seed_command"] = check.native_report.command("mutant.lsrk")
         result["survey"] = mutations.survey()
         result["answer_checks"] = answers.verify(source)

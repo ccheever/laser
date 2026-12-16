@@ -21,7 +21,16 @@ def reference(name, original, compare=False, samples=1000000):
             raise ValueError("missing command seam")
         source = source.replace(command, "use Script as Command;")
     target = tests / ("controls_" + name + ".rs")
-    target.write_text(source + "\n" + (base / (name + ".rs")).read_text())
+    helper = (base / (name + ".rs")).read_text()
+    if name == "gesture":
+        for old, new in [("use exact_apple_tool::{", "use platform::{"),
+                         ("use std::{fs, time::Instant};", "use platform::fs; use std::time::Instant;")]:
+            if source.count(old) != 1:
+                raise ValueError("missing gesture host import")
+            source = source.replace(old, new)
+        target.write_text(helper + "\n" + source)
+    else:
+        target.write_text(source + "\n" + helper)
     cmd = ["cargo", "rustc", "--offline", "--locked", "-p", "exact-apple-tool",
            "--test", target.stem, "--message-format=json", "--", "-C", "opt-level=3"]
     if compare:
@@ -43,6 +52,10 @@ def reference(name, original, compare=False, samples=1000000):
         info = dict(command=" ".join(cmd).replace(str(work), "$AT_WORK"), test="--exact capture_controls")
         if compare:
             counts = json.loads((work / (name + "-counts.json")).read_text())
+            if name == "gesture":
+                info["invalid_utf8"] = counts.pop()
+                if info["invalid_utf8"] != (samples+9)//10:
+                    raise ValueError(info)
             if sum(counts) != samples:
                 raise ValueError(counts)
             info.update(generated=counts, samples=samples, comparison="--exact compare_controls")
@@ -55,6 +68,8 @@ def reference(name, original, compare=False, samples=1000000):
 def prepare(name):
     for p in Path("vendor/base").glob("*.lsrk"):
         shutil.copyfile(p, work / p.name)
+    if name == "gesture":
+        shutil.copyfile("types.lsrk", work / "types.lsrk")
     src = (base / (name + ".lsrk")).read_text()
     if name == "s2":
         # Keep the device group's private decoder and stable key order unchanged.
@@ -137,6 +152,8 @@ def survey(name, src, tests, faults):
     digest = sha256((src + tests + repr(faults)).encode())
     for path in [base / "trial.py", Path("oracle/wasm.js"), *sorted(Path("vendor/base").glob("*.lsrk"))]:
         digest.update(path.read_bytes())
+    if name == "gesture":
+        digest.update(Path("types.lsrk").read_bytes())
     signature = dict(**compiler_guard.identity(), inputs=digest.hexdigest())
     cache = base / (name + "_survey.json")
     if cache.exists():
@@ -155,6 +172,8 @@ def survey(name, src, tests, faults):
         (root / "assertions.txt").write_text(tests.replace("pub fn test_", "@export_abi\npub fn test_"))
         for path in [base / file, base / "trial.py", Path("oracle/wasm.js"), *Path("vendor/base").glob("*.lsrk")]:
             shutil.copyfile(path, root / path.name)
+        if name == "gesture":
+            shutil.copyfile("types.lsrk", root / "types.lsrk")
         trial = ["python3", "-B", "trial.py", name]
         check.run(trial, cwd=root, log=name + "-trial.log")
         directed = []
@@ -244,4 +263,97 @@ def textarea(both, full):
                   generated_text=result["oracle"]["samples"])
     result["swiftc"] = compile_five(record["files"], rows[0][0])
     result["survey"] = survey(name, src, tests, s2_faults)
+    return result
+
+def gesture_tests(record):
+    photo = bytes(record["photo"])
+    # The provider gives each successful build a distinct bundle path.
+    spans = [b"/bundle/5", b"/bundle/6", b"/bundle/10", b"/bundle/12", "sim λ".encode()]
+    values = b"".join(spans)
+    paths = [f"    spans[{i}]=AtSpan(start: {sum(map(len, spans[:i]))}, length: {len(x)})"
+             for i, x in enumerate(spans)]
+    tests = [f"""
+fn at_controls_short(job: AtControlsGesture, edit products: Slice[AtProduct], spans: Slice[AtSpan], photo: Slice[u8], limit: u32) -> bool:
+    facets fuel
+    var tiny: Arena[u8]=arena_new(0)
+    return not at_controls_gesture_request(job:, edit products:, root: b"/test repo", photo:, bytes: {replay.literal(values)}, spans:, pid: 419, limit:, edit buf: tiny)
+
+fn at_controls_event(edit job: AtControlsGesture, edit products: Slice[AtProduct], edit lines: Arena[u8], reply, code: u32, probe: bool, request, output: Slice[u8]) -> bool:
+    facets fuel
+    var buf: Arena[u8]=arena_new(0)
+    var spans: FixedArray[AtSpan,5]=fixed_new()
+""" + "\n".join(paths) + f"""
+    let photo={replay.literal(photo)}
+    if probe:
+        for limit in 0..<request.len:
+            if not at_controls_short(job:, edit products:, spans: spans.as_slice(), photo:, limit:): return false
+    if not at_controls_gesture_request(job:, edit products:, root: b"/test repo", photo:, bytes: {replay.literal(values)}, spans: spans.as_slice(), pid: 419, limit: request.len, edit buf:): return false
+    if buf.len!=request.len or not buf.as_slice().eq_at(0,request): return false
+    let product=AtProduct(bundle: reply, executable: 0, identifier: 0, executable_bytes: 0, bundle_bytes: 0, ledger: 0)
+    let device=AtSimulator(id: 4, owns_device: 1, pids: 0, bundles: 0, name: 0, pin: 0)
+    return at_controls_gesture_finish(edit job:, edit products:, product:, device:, code:, photo:, output:, edit lines:)
+"""]
+    for i, (steps, status, lines, mismatch) in enumerate(record["traces"]):
+        calls = []
+        for j, (op, args, code) in enumerate(steps):
+            request = "\0".join([op, *args]).encode()
+            reply = 0xffffffff
+            output = b""
+            if op in ("core", "build"):
+                reply = spans.index(f"/bundle/{j+1}".encode())
+            if op == "write":
+                request += b"\0" + photo
+            if op == "read":
+                output = bytes([photo[0] ^ mismatch]) + photo[1:]
+            if op == "xcodebuild":
+                output = record["report"].encode()
+            calls.append("    if not at_controls_event(edit job:, edit products: products.as_mut_slice(), edit lines:, "
+                         f"reply: {reply}, code: {code}, probe: {str(i==0).lower()}, request: {replay.literal(request)}, "
+                         f"output: {replay.literal(output)}): return false")
+        tests.append(f"""
+pub fn test_at_gesture_{i}() -> bool:
+    facets fuel
+    var job=AtControlsGesture(stage: 0, error: 0, device: 0xffffffff, count: 0)
+    var products: FixedArray[AtProduct,4]=fixed_new()
+    var lines: Arena[u8]=arena_new(0)
+""" + "\n".join(calls) + f"""
+    if job.stage!=20 or job.error!={status}: return false
+    return lines.len=={len(lines.encode())} and lines.as_slice().eq_at(0,{lit(lines)})
+""")
+    return "\n".join(tests).replace("    ", "\t")
+
+
+gesture_faults = {
+    "short_0": ("if not at_controls_byte(limit:, edit buf:, value: 48+opt.development) or not at_controls_byte(limit:, edit buf:, value: 0): return false",
+                "if not at_controls_byte(limit:, edit buf:, value: 48+opt.development) or not at_controls_byte(limit:, edit buf:, value: 0): return true"),
+    "short_1": ("if not at_controls_byte(limit:, edit buf:, value: 0) or not at_controls_scratch(limit:, edit buf:, root:, pid:): return false",
+                "if not at_controls_byte(limit:, edit buf:, value: 0) or not at_controls_scratch(limit:, edit buf:, root:, pid:): return true"),
+    "short_2": ("if not at_controls_put(limit:, edit buf:, s: b\"/Observe.xcodeproj\\x00-scheme\\x00Observe\\x00-derivedDataPath\\x00\") or not at_controls_scratch(limit:, edit buf:, root:, pid:): return false",
+                "if not at_controls_put(limit:, edit buf:, s: b\"/Observe.xcodeproj\\x00-scheme\\x00Observe\\x00-derivedDataPath\\x00\") or not at_controls_scratch(limit:, edit buf:, root:, pid:): return true"),
+    "project": ("Observe.xcscheme", "Other.xcscheme"),
+    "development": ("opt.development=1", "opt.development=0"),
+    "asset": ("not output.eq_at(0,photo)", "false"),
+    "install": ("products[n-13]", "products[0]"),
+    "parallel": ("-parallel-testing-enabled", "-parallel-testing-disabled"),
+    "filter": ('b"Executed "', 'b"Executed"'),
+    "precedence": ("if job.error==0", "if job.error!=0"),
+    "cleanup": ("else if n<18: job.stage=18", "else if n<18: job.stage=20"),
+}
+
+
+def gestures(both, full):
+    name = "gesture"
+    src = prepare(name)
+    record = json.loads((base / "gesture.json").read_text())
+    tests = gesture_tests(record) + (base / "gesture_bounds.lsrk").read_text()
+    result = both("gesture_replay", src, tests, tests.count("pub fn test_at_"))
+    if not full:
+        return result
+    result["build"] = archive(name)
+    result["oracle"] = reference(name, "gestures", True)
+    if json.loads((work / "gesture.json").read_text()) != record:
+        raise ValueError("Rust gesture traces changed")
+    result.update(traces=len(record["traces"]), photo_bytes=len(record["photo"]),
+                  simulated=True, device_executed=False)
+    result["survey"] = survey(name, src, tests, gesture_faults)
     return result

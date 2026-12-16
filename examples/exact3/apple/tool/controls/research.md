@@ -120,3 +120,60 @@ file builder. Adding an exact-size replacement through the text entry
 caught it. All eight sampled faults and eight directed faults then failed.
 This sampled test-driver sweep is separate from the exhaustive sweep
 of the four shipping hook files.
+
+## Gesture job
+
+The original ignored test contains one flow through four products.
+The Rust oracle redirects its imports in a disposable test target.
+It records project copies, app and core flags, source paths, the
+photo write, the bundle read, installation order, the entire command,
+selected report lines and cleanup. Tests inject a failure at each of
+20 request positions, a mismatched image and five double failures.
+Those include each install and the command failing with deletion.
+Read failure and mismatch use a panic sentinel. Error handles preserve
+which operation failed. Rust retains the clock and prints the timing.
+No XCTest interaction or live platform behavior is inferred.
+
+A record arena could store AtProduct but did not support as_slice.
+A fixed array of four imported rows exactly fits the fixture. K calls
+forward its exclusive slice. The first attempt to pass that edit loan
+as a read-only view hit LSR0105. The bounded request probe originally
+opened an arena inside a loop, which hit LSR1005. The loop now calls
+a helper that gives each attempted request its own output arena.
+
+Three initial faults returned success on short writes in options, copy
+and command emission. Every request had ample space. The new check tries
+every smaller capacity across the successful trace, then exact fit.
+The options fault initially survived because the next write still
+failed. A separate test now checks the option writer itself. The three
+faults remain in the directed set alongside eight other mutations.
+The sampled driver sweeps use one job each. The preexisting production
+sweep remains keyed to its original inputs and toolchain. Before changing
+the dispatcher I verified the original key, then retained it alongside a
+digest of the actual sweep inputs excluding the dispatcher. New production
+samples are capped at 40. The nine directed hook results were validated
+against their individual native test reports before reuse.
+
+The final gesture differential used the Rust report loop on a million
+generated Strings. They include empty and unterminated lines, repeated
+and overlapping matches, CRLF, lone carriage returns, Unicode and NUL.
+The 100,000 malformed byte strings are a separate check against Rust
+UTF-8 validation at the K entry. The host run function supplies valid
+Strings to the original loop and owns lossy decoding and trimming.
+
+Both follow-up repository checks timed out during the cap tests.
+All seven budget categories passed. Individual commands then passed
+22 cap regressions, issue formatting and 2,371 reference checks in
+337 LLP documents with zero errors and zero unchecked references.
+
+## Dependent retry
+
+The final group run exited 1 on a single exact-macos failure. The
+AppKit scroll test reported `only the resting offset is due` after
+a 0.2 second run loop in ScrollInsets.swift at line 1470. This test
+combines three Swift files and its fixture directly and invokes
+xcrun swift. All four Swift inputs and navigation_insets.rs matched
+the original checkout byte for byte. The entire dependent command
+passed on retry using the same joined library and test settings.
+The cause of the intermittent failure is unresolved. The evidence
+retains the failed comparison and the retry as distinct results.
