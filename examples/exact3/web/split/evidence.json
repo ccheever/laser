@@ -12,7 +12,6 @@
       "$TMPDIR/harvest",
       "$LASER build $TMPDIR/websplit.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebsplit.a",
       "$LASER build $TMPDIR/websplit.lsrk --release --lean --target=wasm32 -o $TMPDIR/websplit.wasm",
-      "python3 -B oracle/joined.py",
       "python3 -B oracle/joined.py"
     ],
     "source_audit": {
@@ -291,251 +290,7 @@
       "embed": {
         "calls": 189,
         "bytes": 1696824
-      },
-      "revision": "b7bf5293ad"
-    },
-    "joined_before_merge": {
-      "peer_groups": [
-        "shared",
-        "active"
-      ],
-      "identical_vendor_declarations": 201,
-      "sources": [
-        "sanitize/vendor/base/ascii.lsrk",
-        "routing/vendor/route/routing_route.lsrk",
-        "regions/vendor/route/region_route.lsrk",
-        "chunks/vendor/base/codec.lsrk",
-        "sanitize/vendor/contract/shared.lsrk",
-        "sanitize/vendor/contract/url.lsrk",
-        "embed/route_embed.lsrk",
-        "embed/windows.lsrk",
-        "chunks/imports.lsrk",
-        "chunks/chunk_api.lsrk",
-        "chunks/chunk_policy.lsrk",
-        "chunks/chunk_documents.lsrk",
-        "chunks/chunk_js.lsrk",
-        "chunks/chunk_closure.lsrk",
-        "chunks/unicode.lsrk",
-        "chunks/chunk_diagnostic.lsrk",
-        "chunks/chunk_semantic.lsrk",
-        "sanitize/sanitize.lsrk",
-        "facts/vendor/base/006/text.lsrk",
-        "facts/vendor/plan/types.lsrk",
-        "facts/vendor/plan/entry.lsrk",
-        "facts/vendor/plan/reader.lsrk",
-        "facts/vendor/plan/writer.lsrk",
-        "facts/vendor/plan/code/layout.lsrk",
-        "facts/vendor/plan/code/decode.lsrk",
-        "facts/vendor/plan/values/slots.lsrk",
-        "facts/vendor/plan/values/scalar.lsrk",
-        "facts/vendor/plan/values/shared.lsrk",
-        "facts/vendor/plan/values/text.lsrk",
-        "facts/vendor/plan/values/value.lsrk",
-        "facts/baked_arms.lsrk",
-        "facts/plan.lsrk",
-        "facts/vendor/base/006/pull.lsrk",
-        "facts/vendor/base/006/json.lsrk",
-        "facts/list_maximum.lsrk",
-        "facts/list_hint.lsrk",
-        "facts/snapshot.lsrk",
-        "facts/address.lsrk",
-        "facts/payloads.lsrk",
-        "data/vendor/base/fields.lsrk",
-        "data/vendor/base/radix.lsrk",
-        "data/vendor/base/number.lsrk",
-        "data/vendor/plan/sources.lsrk",
-        "data/vendor/plan/values/page.lsrk",
-        "data/vendor/plan/values/fields.lsrk",
-        "data/vendor/plan/values/encode.lsrk",
-        "data/vendor/plan/values/shape.lsrk",
-        "data/vendor/active/resource_inputs.lsrk",
-        "data/count.lsrk",
-        "data/entry.lsrk",
-        "data/evaluate.lsrk",
-        "data/registry.lsrk",
-        "data/fold.lsrk",
-        "data/requests.lsrk",
-        "data/types_check.lsrk",
-        "data/protocol.lsrk",
-        "data/esm.lsrk",
-        "data/wire.lsrk",
-        "data/runtime.lsrk",
-        "data/arguments.lsrk",
-        "data/assets.lsrk",
-        "data/selection.lsrk",
-        "data/files.lsrk",
-        "routing/bytes.lsrk",
-        "routing/document.lsrk",
-        "routing/expressions.lsrk",
-        "routing/facts.lsrk",
-        "routing/gates.lsrk",
-        "routing/href.lsrk",
-        "routing/launch.lsrk",
-        "routing/names.lsrk",
-        "routing/navigation.lsrk",
-        "routing/publication.lsrk",
-        "routing/route_view.lsrk",
-        "routing/scripts.lsrk",
-        "routing/session.lsrk",
-        "routing/startup.lsrk",
-        "routing/tables.lsrk",
-        "routing/transport.lsrk",
-        "routing/url_rows.lsrk",
-        "pages/vendor/plan/debug.lsrk",
-        "pages/common.lsrk",
-        "pages/head.lsrk",
-        "pages/native_route.lsrk",
-        "pages/publication.lsrk",
-        "pages/root.lsrk",
-        "pages/route_table.lsrk",
-        "pages/rows.lsrk",
-        "pages/static_pages.lsrk",
-        "events/arguments.lsrk",
-        "events/bytes.lsrk",
-        "events/command_walk.lsrk",
-        "events/commands.lsrk",
-        "events/destructive.lsrk",
-        "events/diagnostic.lsrk",
-        "events/edits.lsrk",
-        "events/encoding.lsrk",
-        "events/event_view.lsrk",
-        "events/events.lsrk",
-        "events/focus.lsrk",
-        "events/focus_view.lsrk",
-        "events/ink_view.lsrk",
-        "events/policy.lsrk",
-        "events/press.lsrk",
-        "events/press_haptic.lsrk",
-        "events/press_rows.lsrk",
-        "events/runtime.lsrk",
-        "events/scheme.lsrk",
-        "events/selection.lsrk",
-        "events/shortcuts.lsrk",
-        "events/tooltip.lsrk",
-        "controls/a_boundary.lsrk",
-        "controls/admission.lsrk",
-        "controls/bootstrap.lsrk",
-        "controls/cold.lsrk",
-        "controls/decisions.lsrk",
-        "controls/facts.lsrk",
-        "controls/flags.lsrk",
-        "controls/fragments.lsrk",
-        "controls/gesture_values.lsrk",
-        "controls/needs.lsrk",
-        "controls/ordinary.lsrk",
-        "controls/reader.lsrk",
-        "controls/report.lsrk",
-        "controls/rows.lsrk",
-        "controls/text_writer.lsrk",
-        "controls/writer.lsrk",
-        "hooks/emission.lsrk",
-        "hooks/cold.lsrk",
-        "hooks/hooks.lsrk",
-        "hooks/shared.lsrk",
-        "hooks/restore.lsrk",
-        "hooks/rows.lsrk",
-        "hooks/plan.lsrk",
-        "hooks/project.lsrk",
-        "hooks/publication.lsrk",
-        "surfaces/assets.lsrk",
-        "surfaces/attach.lsrk",
-        "surfaces/files.lsrk",
-        "surfaces/hoist.lsrk",
-        "surfaces/module.lsrk",
-        "surfaces/publish.lsrk",
-        "surfaces/regions.lsrk",
-        "surfaces/stream.lsrk",
-        "surfaces/template.lsrk",
-        "regions/access.lsrk",
-        "regions/bytes.lsrk",
-        "regions/cold.lsrk",
-        "regions/continuation.lsrk",
-        "regions/drafts.lsrk",
-        "regions/eligibility.lsrk",
-        "regions/graph.lsrk",
-        "regions/literal.lsrk",
-        "regions/loader.lsrk",
-        "regions/loader_values.lsrk",
-        "regions/name_guards.lsrk",
-        "regions/scalar.lsrk",
-        "regions/templates.lsrk",
-        "split/arms.lsrk",
-        "split/census.lsrk",
-        "split/documents.lsrk",
-        "split/files.lsrk",
-        "split/initializer.lsrk",
-        "split/library.lsrk",
-        "split/publication.lsrk",
-        "split/runtime.lsrk",
-        "split/selector.lsrk",
-        "shared/plan_view.lsrk",
-        "active/vendor/markdown/offsets.lsrk",
-        "active/vendor/markdown/video.lsrk",
-        "active/vendor/markdown/unicode.lsrk",
-        "active/vendor/markdown/base.lsrk",
-        "active/vendor/markdown/block.lsrk",
-        "active/vendor/markdown/dest.lsrk",
-        "active/vendor/markdown/inline.lsrk",
-        "active/vendor/markdown/url.lsrk",
-        "active/vendor/markdown/segment.lsrk",
-        "active/vendor/markdown/style.lsrk",
-        "active/vendor/markdown/json.lsrk",
-        "active/vendor/markdown/atoms.lsrk",
-        "active/vendor/markdown/pieces.lsrk",
-        "active/vendor/markdown/wire.lsrk",
-        "active/live_reader.lsrk",
-        "active/templates.lsrk",
-        "active/auth.lsrk",
-        "active/runtime.lsrk",
-        "active/live_replies.lsrk",
-        "active/build.lsrk",
-        "active/walk.lsrk",
-        "active/active.lsrk",
-        "active/effects.lsrk",
-        "active/stage.lsrk",
-        "active/state/active_fields.lsrk",
-        "active/active_store.lsrk",
-        "active/control.lsrk",
-        "active/state/reply_fields.lsrk",
-        "active/reply_store.lsrk",
-        "active/writer.lsrk"
-      ],
-      "sha256": {
-        "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
-        "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
-        "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
-        "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-        "web_events_location.lsrk": "bed130baf68887c3b77fc16928458f98ec85198e9edbb34bfc95b9c80be1beac",
-        "webjoined.lsrk": "f9c3752399236ebeb7f90d310cc752cdfe328bea2e9cfef463beb39f8a772a7d"
-      },
-      "native64": {
-        "approved": 16177,
-        "residual": 7564
-      },
-      "wasm32": {
-        "approved": 16177,
-        "residual": 7564
-      },
-      "public_functions": {
-        "embed": 10,
-        "chunks": 14,
-        "sanitize": 26,
-        "facts": 39,
-        "data": 58,
-        "routing": 57,
-        "pages": 62,
-        "events": 120,
-        "controls": 52,
-        "hooks": 31,
-        "surfaces": 11,
-        "regions": 80,
-        "split": 21
-      },
-      "embed": {
-        "calls": 189,
-        "bytes": 1650405
-      },
-      "revision": "0992de123b"
+      }
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -549,8 +304,7 @@
       "$TMPDIR/reads",
       "$LASER build $TMPDIR/replay.lsrk --lean --release --target=wasm32 --wasm-export laser_<each replay test> -o $TMPDIR/tests.wasm",
       "node oracle/wasm_tests.mjs $TMPDIR/tests.wasm",
-      "python3 -B oracle/ranges.py",
-      "./oracle/audit.sh arms"
+      "python3 -B oracle/ranges.py"
     ],
     "replay_sha256": "620f452dbbedac8fafa09a5ec9d74479c7b105fad7d2958a51c9bd8189908dd1",
     "complete_tests": 276,
@@ -776,6 +530,7 @@
       }
     },
     "retained_mutations": {
+      "arms.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "census.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "documents.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -786,13 +541,11 @@
       "selector.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2"
     },
     "sample_hashes": {
-      "documents.lsrk": "1bc63f554cc0cb672a9b829c72b26b897d3e55b9389fc25ea9b1172d596c0b9d",
-      "arms.lsrk": "fcb438302abe58c6702d3329f4eafff56761488112b3754c58c57165e18ebea0"
+      "arms.lsrk": "fcb438302abe58c6702d3329f4eafff56761488112b3754c58c57165e18ebea0",
+      "documents.lsrk": "1bc63f554cc0cb672a9b829c72b26b897d3e55b9389fc25ea9b1172d596c0b9d"
     },
     "fresh_mutations": {
-      "files": [
-        "arms"
-      ],
+      "files": [],
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
     },
     "vectors": {
@@ -821,6 +574,203 @@
     ],
     "harvest": "cargo test --offline --locked -p exact-static-web --lib web_split_",
     "mutations": {
+      "arms.lsrk": [
+        [
+          8,
+          "n<0",
+          "false"
+        ],
+        [
+          13,
+          "b==60 or b==62 or b==226",
+          "false"
+        ],
+        [
+          34,
+          "true",
+          "false"
+        ],
+        [
+          44,
+          "<",
+          "<="
+        ],
+        [
+          49,
+          "==",
+          "!="
+        ],
+        [
+          49,
+          "and",
+          "or"
+        ],
+        [
+          50,
+          "not",
+          "(removed)"
+        ],
+        [
+          50,
+          "not visit",
+          "false"
+        ],
+        [
+          50,
+          "not visit",
+          "true"
+        ],
+        [
+          59,
+          "dispatch[d+2]!=id or dispatch[d+3]!=at",
+          "false"
+        ],
+        [
+          69,
+          "<",
+          "<="
+        ],
+        [
+          71,
+          "==",
+          "!="
+        ],
+        [
+          78,
+          "!=",
+          "=="
+        ],
+        [
+          83,
+          "stmts[p+4]-stmts[p+3]!=1",
+          "false"
+        ],
+        [
+          85,
+          "==",
+          "!="
+        ],
+        [
+          88,
+          "true",
+          "false"
+        ],
+        [
+          98,
+          "==",
+          "!="
+        ],
+        [
+          99,
+          "==",
+          "!="
+        ],
+        [
+          105,
+          "next<end",
+          "false"
+        ],
+        [
+          126,
+          "<",
+          "<="
+        ],
+        [
+          137,
+          "!=",
+          "=="
+        ],
+        [
+          147,
+          "false",
+          "true"
+        ],
+        [
+          153,
+          "comma",
+          "true"
+        ],
+        [
+          155,
+          "not web_split_name(store:, names:, id: i, edit dst:, edit pos:)",
+          "true"
+        ],
+        [
+          164,
+          "not",
+          "(removed)"
+        ],
+        [
+          173,
+          "not",
+          "(removed)"
+        ],
+        [
+          173,
+          "false",
+          "true"
+        ],
+        [
+          182,
+          "not web_split_put(edit dst:, edit pos:, text: WEB_SPLIT_LIB_HEAD)",
+          "true"
+        ],
+        [
+          183,
+          "<",
+          "<="
+        ],
+        [
+          186,
+          "graph[g+3]!=0",
+          "true"
+        ],
+        [
+          194,
+          "==",
+          "!="
+        ],
+        [
+          199,
+          "not",
+          "(removed)"
+        ],
+        [
+          211,
+          "valid!=0",
+          "false"
+        ],
+        [
+          217,
+          "<",
+          "<="
+        ],
+        [
+          223,
+          "not",
+          "(removed)"
+        ],
+        [
+          230,
+          "not",
+          "(removed)"
+        ],
+        [
+          235,
+          "<",
+          "<="
+        ],
+        [
+          237,
+          "not web_split_export(store:, names:, stmts:, refs:, route: i+1, edit graph:, edit mark:, edit dst:, edit pos:)",
+          "true"
+        ],
+        [
+          248,
+          "library.len<=WEB_SPLIT_LIB_HEAD.len",
+          "false"
+        ]
+      ],
       "documents.lsrk": [
         [
           21,
@@ -1021,203 +971,6 @@
           173,
           "or",
           "and"
-        ]
-      ],
-      "arms.lsrk": [
-        [
-          8,
-          "n<0",
-          "false"
-        ],
-        [
-          13,
-          "b==60 or b==62 or b==226",
-          "false"
-        ],
-        [
-          34,
-          "true",
-          "false"
-        ],
-        [
-          44,
-          "<",
-          "<="
-        ],
-        [
-          49,
-          "==",
-          "!="
-        ],
-        [
-          49,
-          "and",
-          "or"
-        ],
-        [
-          50,
-          "not",
-          "(removed)"
-        ],
-        [
-          50,
-          "not visit",
-          "false"
-        ],
-        [
-          50,
-          "not visit",
-          "true"
-        ],
-        [
-          59,
-          "dispatch[d+2]!=id or dispatch[d+3]!=at",
-          "false"
-        ],
-        [
-          69,
-          "<",
-          "<="
-        ],
-        [
-          71,
-          "==",
-          "!="
-        ],
-        [
-          78,
-          "!=",
-          "=="
-        ],
-        [
-          83,
-          "stmts[p+4]-stmts[p+3]!=1",
-          "false"
-        ],
-        [
-          85,
-          "==",
-          "!="
-        ],
-        [
-          88,
-          "true",
-          "false"
-        ],
-        [
-          98,
-          "==",
-          "!="
-        ],
-        [
-          99,
-          "==",
-          "!="
-        ],
-        [
-          105,
-          "next<end",
-          "false"
-        ],
-        [
-          126,
-          "<",
-          "<="
-        ],
-        [
-          137,
-          "!=",
-          "=="
-        ],
-        [
-          147,
-          "false",
-          "true"
-        ],
-        [
-          153,
-          "comma",
-          "true"
-        ],
-        [
-          155,
-          "not web_split_name(store:, names:, id: i, edit dst:, edit pos:)",
-          "true"
-        ],
-        [
-          164,
-          "not",
-          "(removed)"
-        ],
-        [
-          173,
-          "not",
-          "(removed)"
-        ],
-        [
-          173,
-          "false",
-          "true"
-        ],
-        [
-          182,
-          "not web_split_put(edit dst:, edit pos:, text: WEB_SPLIT_LIB_HEAD)",
-          "true"
-        ],
-        [
-          183,
-          "<",
-          "<="
-        ],
-        [
-          186,
-          "graph[g+3]!=0",
-          "true"
-        ],
-        [
-          194,
-          "==",
-          "!="
-        ],
-        [
-          199,
-          "not",
-          "(removed)"
-        ],
-        [
-          211,
-          "valid!=0",
-          "false"
-        ],
-        [
-          217,
-          "<",
-          "<="
-        ],
-        [
-          223,
-          "not",
-          "(removed)"
-        ],
-        [
-          230,
-          "not",
-          "(removed)"
-        ],
-        [
-          235,
-          "<",
-          "<="
-        ],
-        [
-          237,
-          "not web_split_export(store:, names:, stmts:, refs:, route: i+1, edit graph:, edit mark:, edit dst:, edit pos:)",
-          "true"
-        ],
-        [
-          248,
-          "library.len<=WEB_SPLIT_LIB_HEAD.len",
-          "false"
         ]
       ]
     },
@@ -1576,7 +1329,7 @@
         "messages": {
           "cold_scroll_publications": "web/tests/delivery-cold-scroll.rs:28:5: assertion `left == right` failed"
         },
-        "output": "ARGO_TARGET_DIR/debug/build/exact-static-web/212601d4dce2012f/out/delivery_cold_scroll-212601d4dce2012f)\n\nrunning 1 test\ntest cold_scroll_publications ... FAILED\n\nfailures:\n\n---- cold_scroll_publications stdout ----\n\nthread 'cold_scroll_publications' (1060759028) panicked at web/tests/delivery-cold-scroll.rs:28:5:\nassertion `left == right` failed\n  left: 0\n right: 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    cold_scroll_publications\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`\nerror: 1 target failed:\n    `-p exact-static-web --test delivery-cold-scroll`\n"
+        "output": "ARGO_TARGET_DIR/debug/build/exact-static-web/212601d4dce2012f/out/delivery_cold_scroll-212601d4dce2012f)\n\nrunning 1 test\ntest cold_scroll_publications ... FAILED\n\nfailures:\n\n---- cold_scroll_publications stdout ----\n\nthread 'cold_scroll_publications' (1065807796) panicked at web/tests/delivery-cold-scroll.rs:28:5:\nassertion `left == right` failed\n  left: 0\n right: 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    cold_scroll_publications\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`\nerror: 1 target failed:\n    `-p exact-static-web --test delivery-cold-scroll`\n"
       },
       "dependent": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
@@ -1602,7 +1355,7 @@
           "routes_publication_awaits_named_lowering": "web/tests/routes/awaited.rs:12:85: missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder",
           "tabs::routes_tabs_script_cost": "web/tests/routes/tabs.rs:415:5: assertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize"
         },
-        "output": "search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (1060831017) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 39.20s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
+        "output": "search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (1065835080) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 14.58s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
       },
       "web": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
@@ -1658,9 +1411,9 @@
           "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
           "inherited_rows_awaiting_live_pin_projection_are_named",
           "changing_modes_refuse_incompatible_binding_shapes_by_name",
+          "repairs::total_pin_publications",
           "mode_delivery_is_selected_by_computed_pins_across_region_arms",
           "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
-          "repairs::total_pin_publications",
           "static_mode_pins_fold_to_the_engines_css_without_release_script",
           "window::window_mode_script_bytes",
           "release_publications_keep_every_byte",
@@ -1703,9 +1456,9 @@
           "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors": "web/tests/llp1184_regressions.rs:25:5: 110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;",
           "inherited_rows_awaiting_live_pin_projection_are_named": "web/tests/mode_pins.rs:1190:69: called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"style.caret_color\\\": 1}\"",
           "changing_modes_refuse_incompatible_binding_shapes_by_name": "web/tests/mode_pins.rs:749:5: 0/false: exit=1 messages=[\"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\", \"`color=\\\"ink\\\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) \u2014 `light-",
+          "repairs::total_pin_publications": "web/tests/mode-pins/repairs.rs:108:5: total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510",
           "mode_delivery_is_selected_by_computed_pins_across_region_arms": "web/tests/mode_pins.rs:1000:5: selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b",
           "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check": "web/tests/mode_pins.rs:111:40: called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:4px; in  class=\\\"e0\\\"\"",
-          "repairs::total_pin_publications": "web/tests/mode-pins/repairs.rs:108:5: total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510",
           "static_mode_pins_fold_to_the_engines_css_without_release_script": "web/tests/mode_pins.rs:90:40: called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:8px; in  style=\\\"flex-direction:column;gap:8px;display:flex;\\\"\"",
           "window::window_mode_script_bytes": "web/tests/mode-pins/window.rs:120:5: window-mode script exceeds its Brotli allowance: [(\"static\", false, \"document\", 279, 271), (\"controls\", false, \"script\", 526, 524), (\"changing-pin\", false, \"document\", 513, 505)]",
           "release_publications_keep_every_byte": "web/tests/omitted.rs:228:5: list tracked inputs for apps/chronobounce",
@@ -2240,7 +1993,7 @@
           "routes_publication_awaits_named_lowering": "web/tests/routes/awaited.rs:12:85: missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder",
           "tabs::routes_tabs_script_cost": "web/tests/routes/tabs.rs:415:5: assertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize"
         },
-        "output": "search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (1063039560) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 21.62s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
+        "output": "search/index.html\",\"raw\":3355}]\nroutes source: 5944 lines\n\nthread 'tabs::routes_tabs_script_cost' (1067122464) panicked at web/tests/routes/tabs.rs:415:5:\nassertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize\n\n\nfailures:\n    awaited::seeded_routes_awaited_stale_missing_and_wrong_reason\n    declared_split::declared_split_byte_record\n    keyboard::seeded_keyboard_hostless_comparison\n    routes_publication_awaits_named_lowering\n    tabs::routes_tabs_script_cost\n\ntest result: FAILED. 86 passed; 5 failed; 21 ignored; 0 measured; 0 filtered out; finished in 47.16s\n\nerror: test failed, to rerun pass `-p exact-web-routes-check --test routes`\nerror: 1 target failed:\n    `-p exact-web-routes-check --test routes`\n"
       },
       "scroll": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test delivery-cold-scroll",
@@ -2258,7 +2011,7 @@
         "messages": {
           "cold_scroll_publications": "web/tests/delivery-cold-scroll.rs:28:5: assertion `left == right` failed"
         },
-        "output": "ARGO_TARGET_DIR/debug/build/exact-static-web/212601d4dce2012f/out/delivery_cold_scroll-212601d4dce2012f)\n\nrunning 1 test\ntest cold_scroll_publications ... FAILED\n\nfailures:\n\n---- cold_scroll_publications stdout ----\n\nthread 'cold_scroll_publications' (1063050582) panicked at web/tests/delivery-cold-scroll.rs:28:5:\nassertion `left == right` failed\n  left: 0\n right: 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    cold_scroll_publications\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`\nerror: 1 target failed:\n    `-p exact-static-web --test delivery-cold-scroll`\n"
+        "output": "ARGO_TARGET_DIR/debug/build/exact-static-web/212601d4dce2012f/out/delivery_cold_scroll-212601d4dce2012f)\n\nrunning 1 test\ntest cold_scroll_publications ... FAILED\n\nfailures:\n\n---- cold_scroll_publications stdout ----\n\nthread 'cold_scroll_publications' (1067130188) panicked at web/tests/delivery-cold-scroll.rs:28:5:\nassertion `left == right` failed\n  left: 0\n right: 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    cold_scroll_publications\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`\nerror: 1 target failed:\n    `-p exact-static-web --test delivery-cold-scroll`\n"
       },
       "lib": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib",
@@ -2287,7 +2040,7 @@
           "snapshot_constant_data_preserves_delivery": "web/tests/authored_data.rs:1145:5: assertion `left == right` failed",
           "events_unchanged_pages_keep_all_main_artifacts": "web/tests/events.rs:317:5: apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts"
         },
-        "output": "on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts\napps/web-fixture/tabs/search/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    events_unchanged_pages_keep_all_main_artifacts\n\ntest result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 15.75s\n\nerror: test failed, to rerun pass `-p exact-static-web --test events`\nerror: 2 targets failed:\n    `-p exact-static-web --test authored_data`\n    `-p exact-static-web --test events`\n"
+        "output": "on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts\napps/web-fixture/tabs/search/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    events_unchanged_pages_keep_all_main_artifacts\n\ntest result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 14.12s\n\nerror: test failed, to rerun pass `-p exact-static-web --test events`\nerror: 2 targets failed:\n    `-p exact-static-web --test authored_data`\n    `-p exact-static-web --test events`\n"
       },
       "requests": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test route_requests",
@@ -2305,7 +2058,7 @@
         "messages": {
           "publish_route_requests": "web/tests/route_requests.rs:292:5: $CARGO_TARGET_DIR/.tmpXXXXXX/site/control/development index.html raw: 52523 exceeds 51231"
         },
-        "output": "14661\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/shared16/development index.html raw: 64060 exceeds 63509\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/shared16/development routes/1.html raw: 64641 exceeds 64090\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/controls/development routes/1.html raw: 70980 exceeds 70920\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/controls/development routes/1.html brotli: 19011 exceeds 18969\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    publish_route_requests\n\ntest result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.03s\n\nerror: test failed, to rerun pass `-p exact-static-web --test route_requests`\nerror: 1 target failed:\n    `-p exact-static-web --test route_requests`\n"
+        "output": "14661\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/shared16/development index.html raw: 64060 exceeds 63509\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/shared16/development routes/1.html raw: 64641 exceeds 64090\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/controls/development routes/1.html raw: 70980 exceeds 70920\n$CARGO_TARGET_DIR/.tmpXXXXXX/site/controls/development routes/1.html brotli: 19011 exceeds 18969\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    publish_route_requests\n\ntest result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.17s\n\nerror: test failed, to rerun pass `-p exact-static-web --test route_requests`\nerror: 1 target failed:\n    `-p exact-static-web --test route_requests`\n"
       },
       "web": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
@@ -2361,9 +2114,9 @@
           "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
           "inherited_rows_awaiting_live_pin_projection_are_named",
           "changing_modes_refuse_incompatible_binding_shapes_by_name",
+          "repairs::total_pin_publications",
           "mode_delivery_is_selected_by_computed_pins_across_region_arms",
           "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
-          "repairs::total_pin_publications",
           "static_mode_pins_fold_to_the_engines_css_without_release_script",
           "window::window_mode_script_bytes",
           "release_publications_keep_every_byte",
@@ -2406,9 +2159,9 @@
           "r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors": "web/tests/llp1184_regressions.rs:25:5: 110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;",
           "inherited_rows_awaiting_live_pin_projection_are_named": "web/tests/mode_pins.rs:1190:69: called `Result::unwrap()` on an `Err` value: \"implement missing format-7 constructs: {\\\"style.caret_color\\\": 1}\"",
           "changing_modes_refuse_incompatible_binding_shapes_by_name": "web/tests/mode_pins.rs:749:5: 0/false: exit=1 messages=[\"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\", \"`color=\\\"ink\\\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) \u2014 `light-",
+          "repairs::total_pin_publications": "web/tests/mode-pins/repairs.rs:108:5: total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510",
           "mode_delivery_is_selected_by_computed_pins_across_region_arms": "web/tests/mode_pins.rs:1000:5: selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b",
           "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check": "web/tests/mode_pins.rs:111:40: called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:4px; in  class=\\\"e0\\\"\"",
-          "repairs::total_pin_publications": "web/tests/mode-pins/repairs.rs:108:5: total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510",
           "static_mode_pins_fold_to_the_engines_css_without_release_script": "web/tests/mode_pins.rs:90:40: called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:8px; in  style=\\\"flex-direction:column;gap:8px;display:flex;\\\"\"",
           "window::window_mode_script_bytes": "web/tests/mode-pins/window.rs:120:5: window-mode script exceeds its Brotli allowance: [(\"static\", false, \"document\", 279, 271), (\"controls\", false, \"script\", 526, 524), (\"changing-pin\", false, \"document\", 513, 505)]",
           "release_publications_keep_every_byte": "web/tests/omitted.rs:228:5: list tracked inputs for apps/chronobounce",
