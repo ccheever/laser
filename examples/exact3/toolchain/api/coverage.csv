@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-toolchain/api/src/android_sdk.rs,84,src,complete,3,android_sdk.lsrk update.lsrk,K requests observations; OS calls in adapter/android.rs
-toolchain/api/src/cohort.rs,276,src,complete,3,schema.lsrk cohort.lsrk update.lsrk,Ordered plans and typed refusals
-toolchain/api/src/cohort_tests.rs,141,test,replayed,3,cohort.lsrk update.lsrk,All three groups from oracle/cases.py
-toolchain/api/src/lib.rs,308,src,complete,3,types.lsrk json.lsrk writer.lsrk core.lsrk schema.lsrk names.lsrk unicode.lsrk toolchain.lsrk,Checked records and host targets
-toolchain/api/src/release_matrix.rs,308,src,complete,3,names.lsrk release.lsrk schema.lsrk,Host decisions and exact grant XML
+toolchain/api/src/android_sdk.rs,84,src,complete,3,shared/android_sdk.lsrk shared/android.lsrk,K requests observations; OS calls in adapter/android.rs
+toolchain/api/src/cohort.rs,276,src,complete,3,shared/catalog.lsrk shared/rows.lsrk schema.lsrk cohort.lsrk update.lsrk shared/android_sdk.lsrk,Ordered plans and typed refusals
+toolchain/api/src/cohort_tests.rs,141,test,replayed,3,cohort.lsrk update.lsrk shared/android_sdk.lsrk,All three groups from oracle/cases.py
+toolchain/api/src/lib.rs,308,src,complete,3,shared/types.lsrk shared/jobs.lsrk shared/receipt.lsrk shared/manifest.lsrk shared/rows.lsrk shared/diagnostic.lsrk shared/decimal.lsrk shared/head.lsrk shared/refusal.lsrk shared/tags.lsrk shared/text.lsrk shared/json.lsrk shared/writer.lsrk shared/core.lsrk schema.lsrk shared/names.lsrk shared/unicode.lsrk toolchain.lsrk,Checked records and host targets
+toolchain/api/src/release_matrix.rs,308,src,complete,3,shared/names.lsrk release.lsrk schema.lsrk,Host decisions and exact grant XML
 toolchain/api/src/release_matrix_tests.rs,109,test,replayed,3,release.lsrk,All five groups from oracle/cases.py

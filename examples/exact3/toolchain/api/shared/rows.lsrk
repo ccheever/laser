@@ -1,0 +1,105 @@
+// One count followed by (name, digest, first, second) cells. The two
+// payloads stay u64 on both targets. A full table still permits replacement.
+pub fn tc_clear_rows(edit rows: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if rows.len==0: return false
+	rows[0]=0
+	return true
+
+pub fn tc_row_count(rows: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if rows.len==0: return 0
+	return as_u32(rows.at(0))
+
+fn tc_insert(s: Slice[u32], edit rows: Slice[u64], name, sha: u32, first, second: u64) -> bool:
+	facets no_gc, fuel
+	if rows.len==0: return false
+	let count=tc_row_count(rows)
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let k=as_u32(rows.at(1+mid*4))
+		if tc_cmp(s:, a: k, b: name)==0:
+			lo=mid+1
+		else:
+			hi=mid
+	let at=1+lo*4
+	if lo==count or tc_cmp(s:, a: as_u32(rows.at(at)), b: name)!=1:
+		if count>=(rows.len-1)/4: return false
+		var i=1+count*4
+		while i>at:
+			i-=1
+			rows[i+4]=rows.at(i)
+		rows[0]=as_u64(count)+1
+	rows[at]=as_u64(name)
+	rows[at+1]=as_u64(sha)
+	rows[at+2]=first
+	rows[at+3]=second
+	return true
+
+pub fn tc_put_file(s: Slice[u32], edit files: Slice[u64], file: tc_File) -> bool:
+	facets no_gc, fuel
+	return tc_insert(s:, edit rows: files, name: file.name, sha: file.sha256, first: file.bytes, second: as_u64(file.executable))
+
+pub fn tc_put_part(s: Slice[u32], edit parts: Slice[u64], part: tc_Part) -> bool:
+	facets no_gc, fuel
+	return tc_insert(s:, edit rows: parts, name: part.name, sha: part.sha256, first: part.archive_bytes, second: 0)
+
+pub fn tc_file_at(files: Slice[u64], i: u32) -> tc_File:
+	facets no_gc, fuel
+	if i>=tc_row_count(files): return tc_File(name: 0, sha256: 0, bytes: 0, executable: 0)
+	let p=1+i*4
+	return tc_File(name: as_u32(files.at(p)), sha256: as_u32(files.at(p+1)), bytes: files.at(p+2), executable: as_u32(files.at(p+3)))
+
+pub fn tc_part_at(parts: Slice[u64], i: u32) -> tc_Part:
+	facets no_gc, fuel
+	if i>=tc_row_count(parts): return tc_Part(name: 0, sha256: 0, archive_bytes: 0)
+	let p=1+i*4
+	return tc_Part(name: as_u32(parts.at(p)), sha256: as_u32(parts.at(p+1)), archive_bytes: parts.at(p+2))
+
+pub fn tc_find_file(s: Slice[u32], files: Slice[u64], name: Slice[u8]) -> tc_File:
+	facets no_gc, fuel
+	let n=tc_row_count(files)
+	for i in 0..<n:
+		let row=tc_file_at(files:, i:)
+		if tc_eq(s:, a: row.name, t: name): return row
+	return tc_file_at(files:, i: n)
+
+pub fn tc_find_part(s: Slice[u32], parts: Slice[u64], component: tc_ComponentTag) -> tc_Part:
+	facets no_gc, fuel
+	let n=tc_row_count(parts)
+	for i in 0..<n:
+		let row=tc_part_at(parts:, i:)
+		if component.id<12 and tc_Component_id(s:, a: row.name)==component.id: return row
+	return tc_part_at(parts:, i: n)
+
+// kind 0 is File, 1 is Part or CatalogPartPin, 2 is a Packed size pair.
+fn tc_write_rows(s: Slice[u32], rows: Slice[u64], kind: u32, edit d: Slice[u8], edit w: tc_Writer) -> bool:
+	facets no_gc, fuel
+	let begin=tc_char(edit d:, edit w:, b: 123)
+	let n=tc_row_count(rows)
+	for i in 0..<n:
+		if i!=0:
+			let sep=tc_char(edit d:, edit w:, b: 44)
+		let p=1+i*4
+		let key=tc_string(edit d:, edit w:, s:, a: as_u32(rows.at(p)))
+		if kind==2:
+			let raw=tc_emit_count(edit d:, edit w:, key: b":[", value: rows.at(p+2))
+			let packed=tc_emit_count(edit d:, edit w:, key: b",", value: rows.at(p+3))
+			let end=tc_char(edit d:, edit w:, b: 93)
+		else:
+			let digest=tc_emit_field(edit d:, edit w:, key: b":{\"sha256\":", s:, a: as_u32(rows.at(p+1)))
+			if kind==1:
+				let archive=tc_emit_count(edit d:, edit w:, key: b",\"archive_bytes\":", value: rows.at(p+2))
+			else:
+				let bytes=tc_emit_count(edit d:, edit w:, key: b",\"bytes\":", value: rows.at(p+2))
+				let flag=tc_put(edit d:, edit w:, t: b",\"executable\":")
+				let value=tc_boolean(edit d:, edit w:, value: rows.at(p+3)!=0)
+			let end=tc_char(edit d:, edit w:, b: 125)
+	return tc_char(edit d:, edit w:, b: 125)
+
+fn tc_boolean(edit d: Slice[u8], edit w: tc_Writer, value: bool) -> bool:
+	facets no_gc, fuel
+	if value: return tc_put(edit d:, edit w:, t: b"true")
+	return tc_put(edit d:, edit w:, t: b"false")

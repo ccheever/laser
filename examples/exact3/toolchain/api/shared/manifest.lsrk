@@ -1,0 +1,161 @@
+// Fields are visited in source order. A duplicate struct field is an error
+// at its closing quote. A repeated BTreeMap key replaces its previous row.
+fn tc_field_index(s: Slice[u32], name, shape: u32) -> u32:
+	facets no_gc, fuel
+	if shape==0:
+		if tc_eq(s:, a: name, t: b"version"): return 0
+		if tc_eq(s:, a: name, t: b"commit"): return 1
+		if tc_eq(s:, a: name, t: b"target"): return 2
+		if tc_eq(s:, a: name, t: b"files"): return 3
+		if tc_eq(s:, a: name, t: b"component"): return 4
+		if tc_eq(s:, a: name, t: b"parts"): return 5
+	else:
+		if tc_eq(s:, a: name, t: b"sha256"): return 0
+		if shape==1:
+			if tc_eq(s:, a: name, t: b"bytes"): return 1
+			if tc_eq(s:, a: name, t: b"executable"): return 2
+		if shape==2 and tc_eq(s:, a: name, t: b"archive_bytes"): return 1
+	return 6
+
+fn tc_problem(s: Slice[u32], edit err: tc_Problem, kind, shape, slot, node: u32) -> u32:
+	facets no_gc, fuel
+	var pos=s.at(node+4)
+	if kind==4 and s.at(node)>=6: pos=s.at(node+3)
+	if kind==7 or kind==17: pos=s.at(node+3)+1
+	err=tc_Problem(kind:, shape:, slot:, node:, pos:)
+	return 0
+
+fn tc_take_field(s: Slice[u32], a, shape, count, key, index: u32, edit fields: Slice[u32], edit err: tc_Problem) -> u32:
+	facets no_gc, fuel
+	var slot=index
+	var value=key
+	if s.at(a)==7:
+		slot=tc_field_index(s:, name: key, shape:)
+		if slot==6: return tc_problem(s:, edit err:, kind: 1, shape:, slot:, node: key)
+		if fields.at(slot)!=0: return tc_problem(s:, edit err:, kind: 2, shape:, slot:, node: key)
+		value=s.at(key+1)
+		if value>=s.at(a+1): return 0
+	else:
+		if slot>=count: return tc_problem(s:, edit err:, kind: 7, shape:, slot:, node: key)
+	fields[slot]=value
+	return slot+1
+
+fn tc_missing(s: Slice[u32], a, shape, count: u32, fields: Slice[u32], edit err: tc_Problem) -> u32:
+	facets no_gc, fuel
+	if s.at(a+4)==0: return 0
+	for i in 0..<count:
+		if fields.at(i)==0:
+			var kind: u32=3
+			if s.at(a)==6: kind=6
+			return tc_problem(s:, edit err:, kind:, shape:, slot: i, node: a)
+	return 2
+
+fn tc_read_entry(s: Slice[u32], a, name, shape: u32, edit rows: Slice[u64], edit err: tc_Problem) -> u32:
+	facets no_gc, fuel
+	if s.at(a)<6: return tc_problem(s:, edit err:, kind: 4, shape:, slot: 6, node: a)
+	var fields: FixedArray[u32, 3]=fixed_new()
+	let count=4-shape
+	var j=a+5
+	var i: u32=0
+	while j<s.at(a+1):
+		let id=tc_take_field(s:, a:, shape:, count:, key: j, index: i, edit fields: fields.as_mut_slice(), edit err:)
+		if id==0: return 0
+		let slot=id-1
+		let v=fields.at(slot)
+		let k=s.at(v)
+		if (slot==0 and k!=5) or (slot==1 and not tc_uint(s:, a: v, limit: ~as_u64(0))) or (slot==2 and k!=2 and k!=3):
+			return tc_problem(s:, edit err:, kind: 4, shape:, slot:, node: v)
+		j=s.at(v+1)
+		i+=1
+	if tc_missing(s:, a:, shape:, count:, fields: fields.as_slice(), edit err:)!=2: return 0
+	var flag: u64=0
+	if shape==1 and tc_yes(s:, a: fields.at(2)): flag=1
+	if not tc_insert(s:, edit rows:, name:, sha: fields.at(0), first: tc_num(s:, a: fields.at(1)), second: flag): return 1
+	return 2
+
+fn tc_read_map(s: Slice[u32], a, shape: u32, edit rows: Slice[u64], edit err: tc_Problem) -> u32:
+	facets no_gc, fuel
+	if not tc_clear_rows(edit rows:): return 1
+	var j=a+5
+	while j<s.at(a+1):
+		let v=s.at(j+1)
+		if v>=s.at(a+1): return 0
+		let status=tc_read_entry(s:, a: v, name: j, shape:, edit rows:, edit err:)
+		if status!=2: return status
+		j=s.at(v+1)
+	return 2
+
+pub fn tc_read_manifest(t: Slice[u8], edit s: Slice[u32], edit files: Slice[u64], edit parts: Slice[u64], edit manifest: tc_Manifest, edit err: tc_Problem) -> u32:
+	facets no_gc, fuel
+	let result=tc_parse_mode(t:, edit s:, locations: true, edit err:)
+	if result==1: return 1
+	// Close the completed prefix without manufacturing a closing token.
+	// An unknown or duplicate field wins even if its value is malformed.
+	if result==0:
+		if err.slot==5: return 0
+		var open=err.node
+		while open!=0:
+			let parent=s.at(open+3)
+			s[open+1]=err.slot
+			s[open+3]=s.at(open+4)
+			s[open+4]=0
+			open=parent
+	let a: u32=5
+	if s.at(a)<6: return tc_problem(s:, edit err:, kind: 4, shape: 0, slot: 6, node: a)
+	var fields: FixedArray[u32, 6]=fixed_new()
+	var i: u32=0
+	var j=a+5
+	var component: u32=12
+	while j<s.at(a+1):
+		let id=tc_take_field(s:, a:, shape: 0, count: 6, key: j, index: i, edit fields: fields.as_mut_slice(), edit err:)
+		if id==0: return 0
+		let slot=id-1
+		let v=fields.at(slot)
+		let k=s.at(v)
+		if (slot==0 and not tc_uint(s:, a: v, limit: 4294967295)) or ((slot==1 or slot==2) and k!=5) or ((slot==3 or slot==5) and k!=7):
+			return tc_problem(s:, edit err:, kind: 4, shape: 0, slot:, node: v)
+		if slot==3:
+			let status=tc_read_map(s:, a: v, shape: 1, edit rows: files, edit err:)
+			if status!=2: return status
+		if slot==5:
+			let status=tc_read_map(s:, a: v, shape: 2, edit rows: parts, edit err:)
+			if status!=2: return status
+		if slot==4:
+			var tag=v
+			if k==7:
+				tag=v+5
+				if tag==s.at(v+1):
+					if s.at(v+4)==0: return 0
+					return tc_syntax(edit err:, kind: 17, pos: s.at(v+4))
+			if s.at(tag)!=5: return tc_problem(s:, edit err:, kind: 17, shape: 0, slot:, node: v)
+			component=tc_Component_id(s:, a: tag)
+			if component>=12: return tc_problem(s:, edit err:, kind: 5, shape: 0, slot:, node: tag)
+			if k==7:
+				let unit=s.at(tag+1)
+				if unit>=s.at(v+1): return 0
+				if s.at(unit)!=1: return tc_problem(s:, edit err:, kind: 4, shape: 0, slot: 7, node: unit)
+				if s.at(unit+1)<s.at(v+1):
+					var pos=s.at(unit+4)
+					while pos<t.len and t.at(pos)!=44: pos+=1
+					if pos<t.len: return tc_syntax(edit err:, kind: 17, pos: pos)
+		i+=1
+		j=s.at(v+1)
+	if tc_missing(s:, a:, shape: 0, count: 6, fields: fields.as_slice(), edit err:)!=2: return 0
+	if result==0: return 0
+	manifest=tc_Manifest(version: as_u32(tc_num(s:, a: fields.at(0))), commit: fields.at(1), target: fields.at(2), component:)
+	return 2
+
+pub fn tc_write_manifest(manifest: tc_Manifest, s: Slice[u32], files, parts: Slice[u64], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=tc_Writer(n: 0, escape: false)
+	let version=tc_emit_count(edit d:, edit w:, key: b"{\"version\":", value: as_u64(manifest.version))
+	let commit=tc_emit_field(edit d:, edit w:, key: b",\"commit\":", s:, a: manifest.commit)
+	let target=tc_emit_field(edit d:, edit w:, key: b",\"target\":", s:, a: manifest.target)
+	let label=tc_put(edit d:, edit w:, t: b",\"files\":")
+	let listed=tc_write_rows(s:, rows: files, kind: 0, edit d:, edit w:)
+	let key=tc_put(edit d:, edit w:, t: b",\"component\":\"")
+	if not tc_Component(edit d:, edit w:, i: manifest.component): return 0
+	let rest=tc_put(edit d:, edit w:, t: b"\",\"parts\":")
+	let pins=tc_write_rows(s:, rows: parts, kind: 1, edit d:, edit w:)
+	let done=tc_char(edit d:, edit w:, b: 125)
+	return w.n+1

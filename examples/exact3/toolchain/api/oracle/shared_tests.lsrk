@@ -1,0 +1,267 @@
+fn tc_matches(d: Slice[u8], n: u64, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if n!=as_u64(expected.len)+1 or d.len<expected.len: return false
+	for i in 0..<expected.len:
+		if d.at(i)!=expected.at(i): return false
+	return true
+
+fn tc_empty_head() -> tc_ReleaseHead:
+	facets no_gc
+	return tc_ReleaseHead(sequence: 0, signed_at: 0, target: 0, commit: 0, record_sha256: 0, core_sha256: 0, signature: 0)
+
+fn tc_sample_head(t, expected: Slice[u8], message: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 800]=fixed_new()
+	var d: FixedArray[u8, 600]=fixed_new()
+	var head=tc_empty_head()
+	if tc_read_head(t:, edit s: s.as_mut_slice(), edit head:)!=2: return false
+	if message:
+		let n=tc_signed_message(head:, s: s.as_slice(), edit d: d.as_mut_slice())
+		if not tc_matches(d: d.as_slice(), n:, expected:): return false
+		if tc_check_head(head:, s: s.as_slice())!=2: return false
+		if tc_signature_bytes(head:, s: s.as_slice(), edit d: d.as_mut_slice())!=65: return false
+		for i in 0..<64:
+			if d.at(i)!=169: return false
+		if tc_finish_head(head:, s: s.as_slice(), verified: false)!=1: return false
+		if tc_finish_head(head:, s: s.as_slice(), verified: true)!=4: return false
+		let next=s.at(6)
+		head.target=tc_store_text(edit s: s.as_mut_slice(), start: next, t: b"other_0-Z")
+		if tc_finish_head(head:, s: s.as_slice(), verified: false)!=1: return false
+		if tc_finish_head(head:, s: s.as_slice(), verified: true)!=3: return false
+		head.signature=head.commit
+		if tc_check_head(head:, s: s.as_slice())!=1: return false
+		head.sequence=0
+		return tc_check_head(head:, s: s.as_slice())==0
+	let n=tc_write_head(head:, s: s.as_slice(), edit d: d.as_mut_slice())
+	return tc_matches(d: d.as_slice(), n:, expected:)
+
+pub fn test_tc_head_refusals() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 160]=fixed_new()
+	var tiny: FixedArray[u32, 5]=fixed_new()
+	var head=tc_empty_head()
+	if tc_read_head(t: b"{}", edit s: tiny.as_mut_slice(), edit head:)!=1: return false
+	if tc_read_head(t: b"{}", edit s: s.as_mut_slice(), edit head:)!=0: return false
+	if tc_read_head(t: b"[1,0,\"\",\"\",\"\",\"\",\"\"]", edit s: s.as_mut_slice(), edit head:)!=2: return false
+	if tc_check_head(head:, s: s.as_slice())!=0: return false
+	return tc_read_head(t: b"[1,0,\"\",\"\",\"\",\"\",0]", edit s: s.as_mut_slice(), edit head:)==0
+
+fn tc_sample_refusal(t, expected: Slice[u8], debug: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 96]=fixed_new()
+	var d: FixedArray[u8, 200]=fixed_new()
+	let a=tc_parse(t:, edit s: s.as_mut_slice())
+	let reason=s.at(a+6)
+	var remedy=s.at(reason+1)
+	if s.at(remedy)==1: remedy=0
+	let e=tc_refusal(code: a+5, reason:, remedy:)
+	if debug:
+		let n=tc_debug_refusal(e:, s: s.as_slice(), edit d: d.as_mut_slice())
+		return tc_matches(d: d.as_slice(), n:, expected:)
+	let n=tc_display(e:, s: s.as_slice(), edit d: d.as_mut_slice())
+	return tc_matches(d: d.as_slice(), n:, expected:)
+
+fn tc_sample_tag(t, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 25]=fixed_new()
+	let a=tc_parse_artifact(t)
+	let h=tc_parse_target(t)
+	let n=tc_format_artifact(target: a, edit d: d.as_mut_slice())
+	if not tc_matches(d: d.as_slice(), n:, expected:): return false
+	let m=tc_format_target(target: h, edit d: d.as_mut_slice())
+	if a.id>=4: return h.id==4 and m==0
+	return h.id==a.id and tc_matches(d: d.as_slice(), n: m, expected:)
+
+fn tc_sample_component(t, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 64]=fixed_new()
+	let c=tc_parse_component(t)
+	let n=tc_format_component(component: c, debug: false, edit d: d.as_mut_slice())
+	if not tc_matches(d: d.as_slice(), n:, expected: t): return false
+	let m=tc_format_component(component: c, debug: true, edit d: d.as_mut_slice())
+	var j=as_u32(m-1)
+	for i in 0..<8:
+		let target=tc_ArtifactTarget(id: i)
+		var b: u8=48
+		if tc_validate_pack(component: c, target:): b=49
+		d[j]=b
+		j+=1
+		for h in 0..<4:
+			b=48
+			if tc_accepts_host(component: c, target:, host: tc_Target(id: h)): b=49
+			d[j]=b
+			j+=1
+	return tc_matches(d: d.as_slice(), n: as_u64(j)+1, expected:)
+
+pub fn test_tc_shared_tags() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8, 32]=fixed_new()
+	let c=tc_parse_component(b"debug-Symbols")
+	let a=tc_parse_artifact(b"abcdefghijklmnopqrstuvwxyz")
+	let h=tc_parse_target(b"any")
+	if tc_format_artifact(target: a, edit d: d.as_mut_slice())!=0: return false
+	if tc_format_component(component: c, debug: false, edit d: d.as_mut_slice())!=0: return false
+	if tc_format_component(component: c, debug: true, edit d: d.as_mut_slice())!=0: return false
+	let any=tc_parse_artifact(b"any")
+	if tc_validate_pack(component: c, target: any): return false
+	return not tc_accepts_host(component: tc_parse_component(b"browser"), target: any, host: h)
+
+fn tc_sample_manifest(t, expected: Slice[u8], error: bool) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 650]=fixed_new()
+	var files: FixedArray[u64, 9]=fixed_new()
+	var parts: FixedArray[u64, 9]=fixed_new()
+	var d: FixedArray[u8, 480]=fixed_new()
+	var m=tc_Manifest(version: 0, commit: 0, target: 0, component: 0)
+	var err=tc_Problem(kind: 0, shape: 0, slot: 0, node: 0, pos: 0)
+	let status=tc_read_manifest(t:, edit s: s.as_mut_slice(), edit files: files.as_mut_slice(), edit parts: parts.as_mut_slice(), edit manifest: m, edit err:)
+	if error:
+		if status!=0: return false
+		let n=tc_manifest_error(t:, s: s.as_slice(), err:, edit d: d.as_mut_slice())
+		return tc_matches(d: d.as_slice(), n:, expected:)
+	if status!=2: return false
+	if files.at(0)!=0:
+		let a=tc_find_file(s: s.as_slice(), files: files.as_slice(), name: b"a")
+		let b=tc_find_part(s: s.as_slice(), parts: parts.as_slice(), component: tc_ComponentTag(id: 5))
+		if a.bytes!=2 or a.executable!=0 or b.archive_bytes!=4294967297: return false
+		if not tc_put_file(s: s.as_slice(), edit files: files.as_mut_slice(), file: a): return false
+		if not tc_put_part(s: s.as_slice(), edit parts: parts.as_mut_slice(), part: b): return false
+	let missing=tc_find_file(s: s.as_slice(), files: files.as_slice(), name: b"-")
+	let absent=tc_find_part(s: s.as_slice(), parts: parts.as_slice(), component: tc_ComponentTag(id: 12))
+	if missing.name!=0 or absent.name!=0: return false
+	let n=tc_write_manifest(manifest: m, s: s.as_slice(), files: files.as_slice(), parts: parts.as_slice(), edit d: d.as_mut_slice())
+	return tc_matches(d: d.as_slice(), n:, expected:)
+
+fn tc_sample_packed(t, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 23]=fixed_new()
+	var files: FixedArray[u64, 9]=fixed_new()
+	var d: FixedArray[u8, 160]=fixed_new()
+	let hash=tc_store_text(edit s: s.as_mut_slice(), start: 5, t:)
+	let z=tc_store_text(edit s: s.as_mut_slice(), start: 11, t: b"z")
+	let a=tc_store_text(edit s: s.as_mut_slice(), start: 17, t: b"a")
+	if not tc_put_size(s: s.as_slice(), edit files: files.as_mut_slice(), name: z, raw_bytes: ~as_u64(0), archive_bytes: 2): return false
+	if not tc_put_size(s: s.as_slice(), edit files: files.as_mut_slice(), name: a, raw_bytes: 0, archive_bytes: 0): return false
+	if tc_put_size(s: s.as_slice(), edit files: files.as_mut_slice(), name: hash, raw_bytes: 0, archive_bytes: 0): return false
+	if not tc_put_size(s: s.as_slice(), edit files: files.as_mut_slice(), name: a, raw_bytes: 7, archive_bytes: 3): return false
+	let result=tc_Packed(hash:, raw_bytes: ~as_u64(0), archive_bytes: 5)
+	let n=tc_write_packed(result:, s: s.as_slice(), files: files.as_slice(), edit d: d.as_mut_slice())
+	return tc_matches(d: d.as_slice(), n:, expected:)
+
+fn tc_sample_installed(t, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 60]=fixed_new()
+	var d: FixedArray[u8, 100]=fixed_new()
+	let a=tc_parse(t:, edit s: s.as_mut_slice())
+	let path=tc_store_text(edit s: s.as_mut_slice(), start: 32, t: b"a/\"b")
+	let row=tc_Installed(directory: path, fetched_bytes: tc_num(s: s.as_slice(), a:))
+	let n=tc_write_installed(result: row, s: s.as_slice(), edit d: d.as_mut_slice())
+	return tc_matches(d: d.as_slice(), n:, expected:)
+
+pub fn test_tc_job_edits() -> bool:
+	facets no_gc, fuel
+	var p=tc_pack_job(directory: 5, commit: 6, target: 7, origin: 8)
+	var f=tc_fetch_job(hash: 10, origin: 11, cache: 12, target: 13)
+	if tc_edit_pack(edit job: p, directory: 9, commit: 9, target: 9, origin: 4): return false
+	if tc_edit_fetch(edit job: f, hash: 8, origin: 8, cache: 4, target: 8): return false
+	if p.directory!=5 or p.commit!=6 or p.target!=7 or p.origin!=8: return false
+	if f.hash!=10 or f.origin!=11 or f.cache!=12 or f.target!=13: return false
+	if not tc_edit_pack(edit job: p, directory: 8, commit: 7, target: 6, origin: 5): return false
+	if not tc_edit_fetch(edit job: f, hash: 13, origin: 12, cache: 11, target: 10): return false
+	if p.directory!=8 or p.commit!=7 or p.target!=6 or p.origin!=5: return false
+	return f.hash==13 and f.origin==12 and f.cache==11 and f.target==10
+
+fn tc_sample_catalog(t, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 72]=fixed_new()
+	var parts: FixedArray[u64, 9]=fixed_new()
+	var retained: FixedArray[u64, 11]=fixed_new()
+	var page: FixedArray[u64, 21]=fixed_new()
+	var d: FixedArray[u8, 320]=fixed_new()
+	let a=tc_store_text(edit s: s.as_mut_slice(), start: 5, t: b"a")
+	let z=tc_store_text(edit s: s.as_mut_slice(), start: 11, t: b"z")
+	let v=tc_store_text(edit s: s.as_mut_slice(), start: 17, t: b"v")
+	let digest=tc_store_text(edit s: s.as_mut_slice(), start: 23, t: b"record")
+	let core=tc_store_text(edit s: s.as_mut_slice(), start: 34, t: b"core")
+	let tag=tc_store_text(edit s: s.as_mut_slice(), start: 43, t:)
+	let status=tc_catalog_status(s: s.as_slice(), a: tag)
+	let len=tc_status_name(status:, edit d: d.as_mut_slice())
+	if not tc_matches(d: d.as_slice(), n: len, expected: t): return false
+	var pin=tc_release_pin(sequence: ~as_u64(0), signed_at: 17, commit: a, version: 0, status: tc_CatalogReleaseStatusTag(id: 0), record_sha256: digest, core_sha256: core, core_bytes: 4294967296)
+	if not tc_catalog_add(edit page: page.as_mut_slice(), edit retained: retained.as_mut_slice(), pin:, parts: parts.as_slice()): return false
+	pin.version=v
+	pin.status=1
+	let last=tc_CatalogPartPin(name: z, sha256: z, archive_bytes: ~as_u64(0))
+	let first=tc_CatalogPartPin(name: a, sha256: a, archive_bytes: 5)
+	if not tc_put_pin_part(s: s.as_slice(), edit parts: parts.as_mut_slice(), part: last): return false
+	if not tc_put_pin_part(s: s.as_slice(), edit parts: parts.as_mut_slice(), part: first): return false
+	if not tc_catalog_add(edit page: page.as_mut_slice(), edit retained: retained.as_mut_slice(), pin:, parts: parts.as_slice()): return false
+	if not tc_clear_rows(edit rows: parts.as_mut_slice()): return false
+	if tc_catalog_add(edit page: page.as_mut_slice(), edit retained: retained.as_mut_slice(), pin:, parts: parts.as_slice()): return false
+	if tc_row_count(page.as_slice())!=2: return false
+	let row=tc_catalog_at(page: page.as_slice(), i: status.id)
+	let part=tc_catalog_part_at(retained: retained.as_slice(), pin: row, i: 0)
+	if row.status==0 and part.name!=0: return false
+	if row.status==1 and (part.name!=a or part.sha256!=a or part.archive_bytes!=5): return false
+	let n=tc_write_pin(pin: row, s: s.as_slice(), retained: retained.as_slice(), edit d: d.as_mut_slice())
+	return tc_matches(d: d.as_slice(), n:, expected:)
+
+fn tc_sample_android(t, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 90]=fixed_new()
+	var d: FixedArray[u8, 320]=fixed_new()
+	let path=tc_store_text(edit s: s.as_mut_slice(), start: 5, t: b"dir/app.apk")
+	let builder=tc_store_text(edit s: s.as_mut_slice(), start: 21, t: b"build.sh")
+	let staged=tc_store_text(edit s: s.as_mut_slice(), start: 34, t: b"tmp/app.apk")
+	let digest=tc_store_text(edit s: s.as_mut_slice(), start: 50, t: b"digest")
+	var stage=tc_android_stage(builder:, staged:, bundle: path, release: t.at(0)==49)
+	if stage.staged!=staged or stage.builder!=builder: return false
+	let magic=b"PK\x03\x04"
+	if tc_android_complete(edit stage:, prefix: b"PK", bytes: 4, revision: digest, renamed: true): return false
+	if tc_android_complete(edit stage:, prefix: magic, bytes: 3, revision: digest, renamed: true): return false
+	if tc_android_complete(edit stage:, prefix: magic, bytes: 4, revision: digest, renamed: false): return false
+	if tc_write_android(stage:, s: s.as_slice(), edit d: d.as_mut_slice())!=0: return false
+	if not tc_android_complete(edit stage:, prefix: magic, bytes: 4, revision: digest, renamed: true): return false
+	if tc_android_complete(edit stage:, prefix: magic, bytes: 8, revision: path, renamed: true): return false
+	if stage.revision!=digest or stage.bytes!=4: return false
+	let n=tc_write_android(stage:, s: s.as_slice(), edit d: d.as_mut_slice())
+	return tc_matches(d: d.as_slice(), n:, expected:)
+
+pub fn test_tc_shared_sdk() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 160]=fixed_new()
+	var d: FixedArray[u8, 120]=fixed_new()
+	let a=tc_sdk_observe(t: b"{}", edit s: s.as_mut_slice(), jar: false, edit d: d.as_mut_slice())
+	if not tc_matches(d: d.as_slice(), n: a, expected: b"?ANDROID_HOME"): return false
+	let b=tc_sdk_observe(t: b"{\"sdk\":\"x\",\"exact\":false,\"allow\":true,\"value\":[[\"android-37\",true]]}", edit s: s.as_mut_slice(), jar: true, edit d: d.as_mut_slice())
+	if not tc_matches(d: d.as_slice(), n: b, expected: b"x/platforms/android-37/android.jar"): return false
+	let sdk=tc_android_installation(root: 5, platform_jar: 12)
+	if not tc_android_ready(sdk) or sdk.target_sdk!=36: return false
+	return not tc_android_ready(tc_android_installation(root: 5, platform_jar: 0))
+
+fn tc_sample_receipt(t, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 180]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	var receipt=tc_ReleaseReceipt(sequence: 0, head_sha256: 0, signed_at: 0)
+	let status=tc_read_receipt(t:, edit s: s.as_mut_slice(), edit receipt:)
+	if expected.len==0: return status==0
+	if status!=2: return false
+	let n=tc_write_receipt(receipt:, s: s.as_slice(), edit d: d.as_mut_slice())
+	return tc_matches(d: d.as_slice(), n:, expected:)
+
+pub fn test_tc_text_lifetime() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 18]=fixed_new()
+	var d: FixedArray[u8, 3]=fixed_new()
+	let a=tc_store_text(edit s: s.as_mut_slice(), start: 5, t: b"one")
+	if a!=5: return false
+	let next=tc_text_end(s: s.as_slice(), a:)
+	if next!=13: return false
+	if tc_store_text(edit s: s.as_mut_slice(), start: next, t: b"x")!=1: return false
+	if tc_store_text(edit s: s.as_mut_slice(), start: next, t: b"\xff")!=0: return false
+	if tc_store_text(edit s: s.as_mut_slice(), start: next, t: b"")!=next: return false
+	if tc_copy_text(s: s.as_slice(), a: 0, edit d: d.as_mut_slice())!=0: return false
+	if tc_copy_text(s: s.as_slice(), a: next, edit d: d.as_mut_slice())!=1: return false
+	let n=tc_copy_text(s: s.as_slice(), a:, edit d: d.as_mut_slice())
+	return tc_matches(d: d.as_slice(), n:, expected: b"one")

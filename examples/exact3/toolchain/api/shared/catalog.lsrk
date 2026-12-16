@@ -1,0 +1,78 @@
+pub fn tc_catalog_status(s: Slice[u32], a: u32) -> tc_CatalogReleaseStatusTag:
+	facets no_gc, fuel
+	return tc_CatalogReleaseStatusTag(id: tc_CatalogReleaseStatus_id(s:, a:))
+
+pub fn tc_status_name(status: tc_CatalogReleaseStatusTag, edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=tc_Writer(n: 0, escape: false)
+	if not tc_CatalogReleaseStatus(edit d:, edit w:, i: status.id): return 0
+	return w.n+1
+
+pub fn tc_put_pin_part(s: Slice[u32], edit parts: Slice[u64], part: tc_CatalogPartPin) -> bool:
+	facets no_gc, fuel
+	return tc_insert(s:, edit rows: parts, name: part.name, sha: part.sha256, first: part.archive_bytes, second: 0)
+
+pub fn tc_release_pin(sequence, signed_at: u64, commit, version: u32, status: tc_CatalogReleaseStatusTag, record_sha256, core_sha256: u32, core_bytes: u64) -> tc_CatalogReleasePin:
+	facets no_gc
+	return tc_CatalogReleasePin(sequence:, signed_at:, commit:, version:, status: status.id, record_sha256:, core_sha256:, core_bytes:, parts_start: 0, parts_count: 0)
+
+// The page owns ten cells per release and a separate append-only buffer
+// of complete part maps. No offset or count changes until both fit.
+pub fn tc_catalog_add(edit page: Slice[u64], edit retained: Slice[u64], pin: tc_CatalogReleasePin, parts: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if pin.status>=2 or page.len==0 or retained.len==0: return false
+	let n=tc_row_count(page)
+	if n>=(page.len-1)/10: return false
+	let p=1+10*n
+	let start=tc_row_count(retained)+1
+	let count=tc_row_count(parts)
+	if start>=retained.len or count>(retained.len-start-1)/4: return false
+	let size=count*4
+	retained[start]=as_u64(count)
+	for i in 0..<size:
+		retained[start+1+i]=parts.at(1+i)
+	page[p]=pin.sequence
+	page[p+1]=pin.signed_at
+	page[p+2]=as_u64(pin.commit)
+	page[p+3]=as_u64(pin.version)
+	page[p+4]=as_u64(pin.status)
+	page[p+5]=as_u64(pin.record_sha256)
+	page[p+6]=as_u64(pin.core_sha256)
+	page[p+7]=pin.core_bytes
+	page[p+8]=as_u64(start)
+	page[p+9]=as_u64(count)
+	retained[0]=as_u64(start+size)
+	page[0]=as_u64(n)+1
+	return true
+
+pub fn tc_catalog_at(page: Slice[u64], i: u32) -> tc_CatalogReleasePin:
+	facets no_gc, fuel
+	if i>=tc_row_count(page):
+		return tc_CatalogReleasePin(sequence: 0, signed_at: 0, commit: 0, version: 0, status: 2, record_sha256: 0, core_sha256: 0, core_bytes: 0, parts_start: 0, parts_count: 0)
+	let p=1+10*i
+	return tc_CatalogReleasePin(sequence: page.at(p), signed_at: page.at(p+1), commit: as_u32(page.at(p+2)), version: as_u32(page.at(p+3)), status: as_u32(page.at(p+4)), record_sha256: as_u32(page.at(p+5)), core_sha256: as_u32(page.at(p+6)), core_bytes: page.at(p+7), parts_start: as_u32(page.at(p+8)), parts_count: as_u32(page.at(p+9)))
+
+pub fn tc_catalog_part_at(retained: Slice[u64], pin: tc_CatalogReleasePin, i: u32) -> tc_CatalogPartPin:
+	facets no_gc, fuel
+	if i>=pin.parts_count: return tc_CatalogPartPin(name: 0, sha256: 0, archive_bytes: 0)
+	let part=tc_part_at(parts: retained.tail(pin.parts_start), i:)
+	return tc_CatalogPartPin(name: part.name, sha256: part.sha256, archive_bytes: part.archive_bytes)
+
+pub fn tc_write_pin(pin: tc_CatalogReleasePin, s: Slice[u32], retained: Slice[u64], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if pin.parts_start==0: return 0
+	var w=tc_Writer(n: 0, escape: false)
+	let seq=tc_emit_count(edit d:, edit w:, key: b"{\"sequence\":", value: pin.sequence)
+	let time=tc_emit_count(edit d:, edit w:, key: b",\"signed_at\":", value: pin.signed_at)
+	let commit=tc_emit_field(edit d:, edit w:, key: b",\"commit\":", s:, a: pin.commit)
+	if pin.version!=0:
+		let version=tc_emit_field(edit d:, edit w:, key: b",\"version\":", s:, a: pin.version)
+	let label=tc_put(edit d:, edit w:, t: b",\"status\":\"")
+	if not tc_CatalogReleaseStatus(edit d:, edit w:, i: pin.status): return 0
+	let digest=tc_emit_field(edit d:, edit w:, key: b"\",\"record_sha256\":", s:, a: pin.record_sha256)
+	let core=tc_emit_field(edit d:, edit w:, key: b",\"core_sha256\":", s:, a: pin.core_sha256)
+	let size=tc_emit_count(edit d:, edit w:, key: b",\"core_bytes\":", value: pin.core_bytes)
+	let key=tc_put(edit d:, edit w:, t: b",\"parts\":")
+	let parts=tc_write_rows(s:, rows: retained.tail(pin.parts_start), kind: 1, edit d:, edit w:)
+	let done=tc_char(edit d:, edit w:, b: 125)
+	return w.n+1

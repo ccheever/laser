@@ -1,0 +1,21 @@
+pub fn tc_read_receipt(t: Slice[u8], edit s: Slice[u32], edit receipt: tc_ReleaseReceipt) -> u32:
+	facets no_gc, fuel
+	let a=tc_parse(t:, edit s:)
+	if a<5: return a
+	if not tc_shape(s:, a:, n: 3): return 0
+	let sequence=tc_slot(s:, a:, index: 0, key: b"sequence")
+	let digest=tc_slot(s:, a:, index: 1, key: b"head_sha256")
+	let signed_at=tc_slot(s:, a:, index: 2, key: b"signed_at")
+	if s.at(digest)!=5: return 0
+	if not tc_uint(s:, a: sequence, limit: ~as_u64(0)) or not tc_uint(s:, a: signed_at, limit: ~as_u64(0)): return 0
+	receipt=tc_ReleaseReceipt(sequence: tc_num(s:, a: sequence), head_sha256: digest, signed_at: tc_num(s:, a: signed_at))
+	return 2
+
+pub fn tc_write_receipt(receipt: tc_ReleaseReceipt, s: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=tc_Writer(n: 0, escape: false)
+	let seq=tc_emit_count(edit d:, edit w:, key: b"{\"sequence\":", value: receipt.sequence)
+	let digest=tc_emit_field(edit d:, edit w:, key: b",\"head_sha256\":", s:, a: receipt.head_sha256)
+	let time=tc_emit_count(edit d:, edit w:, key: b",\"signed_at\":", value: receipt.signed_at)
+	let end=tc_char(edit d:, edit w:, b: 125)
+	return w.n+1

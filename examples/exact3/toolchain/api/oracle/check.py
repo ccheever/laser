@@ -72,7 +72,7 @@ for f in (root/'oracle').iterdir():
 # Cargo must find the real workspace manifest for inherited settings.
 manifest=d/'Cargo.toml'
 manifest.write_text(manifest.read_text().replace('reference/',json.dumps(str(rust_tree))[1:-1]+'/'))
-files='types json writer names schema unicode update android_sdk core release cohort toolchain'.split()
+files='shared/types shared/json shared/writer shared/names schema shared/unicode update shared/android_sdk shared/core release cohort toolchain'.split()
 src=p+'.lsrk'
 (d/src).write_text('\n'.join((root/(f+'.lsrk')).read_text() for f in files))
 report['source_sha256']=hashlib.sha256((d/src).read_bytes()).hexdigest()
@@ -83,6 +83,25 @@ if not bench:
     run(2,'python3','cases.py',out='cases.jsonl')
     run(2,*cargo,'--','--cfg','harvest')
     run(2,exe,inp='cases.jsonl',out='answers.jsonl')
+    run(2,'rustc','-O','escape.rs','-o','escape')
+    run(2,'./escape',out='escape.txt')
+    escapes=(d/'escape.txt').read_text()
+    assert 'let data=b"'+escapes+'"' in (root/'shared/unicode.lsrk').read_text()
+    report['rungs']['2']['debug_transitions']=len(escapes)//16
+    run(2,exe,'shared',out='harvest-shared.jsonl')
+    assert (d/'harvest-shared.jsonl').read_bytes()==(root/'oracle/shared.jsonl').read_bytes()
+    run(2,'python3','shared_suite.py',str(root))
+    report['shared_sha256']=hashlib.sha256((d/'shared.lsrk').read_bytes()).hexdigest()
+    report['shared_vectors_sha256']=hashlib.sha256((d/'shared_vectors.lsrk').read_bytes()).hexdigest()
+    for target in ['native64','wasm32']:
+        msg=run(1,laser,'verify','shared.lsrk','--lean','--target='+target,out='shared-'+target+'.log')
+        n,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',msg).groups())
+        report['rungs']['1']['shared_'+target]={'approved':n,'residual':total-n}
+    msg=run(2,laser,'test','shared_vectors.lsrk','--target=native64',out='shared-test.log')
+    total=(d/'shared_vectors.lsrk').read_text().count('pub fn test_')
+    assert f'{total}/{total} passed' in msg
+    report['rungs']['2']['shared_tests']=total
+    report['rungs']['2']['shared_vectors']=len((d/'shared.jsonl').read_bytes().splitlines())
     for f in ['cases.jsonl','answers.jsonl']:
         report[f]=hashlib.sha256((d/f).read_bytes()).hexdigest()
     # Compare bytes so escaped text, key order and integers survive unchanged.

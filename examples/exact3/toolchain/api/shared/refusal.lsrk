@@ -1,0 +1,30 @@
+pub fn tc_refusal(code, reason, remedy: u32) -> tc_Refusal:
+	facets no_gc
+	return tc_Refusal(code:, reason:, remedy:)
+
+pub fn tc_display(e: tc_Refusal, s: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=tc_Writer(n: 0, escape: false)
+	let code=tc_text(edit d:, edit w:, s:, a: e.code)
+	let colon=tc_put(edit d:, edit w:, t: b": ")
+	let reason=tc_text(edit d:, edit w:, s:, a: e.reason)
+	let sep=tc_put(edit d:, edit w:, t: b"; ")
+	let remedy=tc_remedy(edit d:, edit w:, s:, why: 9, other: e.remedy)
+	return w.n+1
+
+pub fn tc_debug_refusal(e: tc_Refusal, s: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=tc_Writer(n: 0, escape: false)
+	let prefix=tc_put(edit d:, edit w:, t: b"Refusal { code: ")
+	let code=tc_debug(edit d:, edit w:, s:, a: e.code, lower: false)
+	let label=tc_put(edit d:, edit w:, t: b", reason: ")
+	let reason=tc_debug(edit d:, edit w:, s:, a: e.reason, lower: false)
+	let key=tc_put(edit d:, edit w:, t: b", remedy: ")
+	if e.remedy==0:
+		let absent=tc_put(edit d:, edit w:, t: b"None")
+	else:
+		let some=tc_put(edit d:, edit w:, t: b"Some(")
+		let remedy=tc_debug(edit d:, edit w:, s:, a: e.remedy, lower: false)
+		let close=tc_char(edit d:, edit w:, b: 41)
+	let done=tc_put(edit d:, edit w:, t: b" }")
+	return w.n+1

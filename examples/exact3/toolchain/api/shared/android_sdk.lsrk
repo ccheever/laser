@@ -1,3 +1,21 @@
+// Rust's unsigned decimal parser admits a leading plus and leading zeros.
+fn tc_number_part(s: Slice[u32], a, pos: u32) -> tc_Number:
+	facets no_gc, fuel
+	let bad=tc_Number(value: 0, end: 0)
+	let n=s.at(a+2)
+	var i=pos
+	if i<n and s.at(a+5+i)==43: i+=1
+	let start=i
+	var value: u64=0
+	while i<n:
+		let b=s.at(a+5+i)
+		if b<48 or b>57: break
+		value=value*10+as_u64(b-48)
+		if value>4294967295: return bad
+		i+=1
+	if i==start: return bad
+	return tc_Number(value: as_u32(value), end: i)
+
 // The OS may expose paths with no UTF-8 spelling. Transport them as
 // bytes on Unix or UTF-16 code units on Windows, never as lossy text.
 fn tc_path(s: Slice[u32], a: u32) -> bool:

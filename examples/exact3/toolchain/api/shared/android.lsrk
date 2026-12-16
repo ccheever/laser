@@ -1,0 +1,57 @@
+// Feed completed observations back to the existing SDK discovery logic.
+// A leading question mark requests another observation from the OS owner.
+pub fn tc_sdk_observe(t: Slice[u8], edit s: Slice[u32], jar: bool, edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let a=tc_parse(t:, edit s:)
+	if a==1: return ~as_u64(0)
+	if a==0 or s.at(a)!=7: return 0
+	var w=tc_Writer(n: 0, escape: false)
+	if jar:
+		let rows=tc_get(s:, a:, key: b"value")
+		let allow=tc_yes(s:, a: tc_get(s:, a:, key: b"allow"))
+		if not tc_jar(edit d:, edit w:, s:, a:, rows:, allow:): return 0
+	else:
+		if not tc_root(edit d:, edit w:, s:, a:): return 0
+	return w.n+1
+
+pub fn tc_android_installation(root, platform_jar: u32) -> tc_AndroidSdk:
+	facets no_gc
+	return tc_AndroidSdk(root:, platform_jar:, target_sdk: tc_TARGET_SDK)
+
+pub fn tc_android_ready(sdk: tc_AndroidSdk) -> bool:
+	facets no_gc
+	return sdk.root>=5 and sdk.platform_jar>=5
+
+pub fn tc_android_stage(builder, staged, bundle: u32, release: bool) -> tc_AndroidStage:
+	facets no_gc
+	var flag: u32=0
+	if release: flag=1
+	return tc_AndroidStage(builder:, staged:, bundle:, release: flag, build_mode: 1, revision: 0, bytes: 0, permits_native_code_ota: 1)
+
+// The CLI owns the temporary file, digest calculation and rename. It passes
+// the prefix and total separately so a large APK need not fit a single slice.
+pub fn tc_android_packaged(prefix: Slice[u8], bytes: u64) -> bool:
+	facets no_gc, fuel
+	return bytes>=4 and tc_lit(t: prefix, i: 0, word: b"PK\x03\x04")
+
+pub fn tc_android_complete(edit stage: tc_AndroidStage, prefix: Slice[u8], bytes: u64, revision: u32, renamed: bool) -> bool:
+	facets no_gc, fuel
+	if stage.revision!=0 or revision<5 or not renamed: return false
+	if not tc_android_packaged(prefix:, bytes:): return false
+	stage.revision=revision
+	stage.bytes=bytes
+	return true
+
+pub fn tc_write_android(stage: tc_AndroidStage, s: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if stage.revision==0: return 0
+	var w=tc_Writer(n: 0, escape: false)
+	let label=tc_put(edit d:, edit w:, t: b"{\"build_mode\":\"")
+	if not tc_HostBuildMode(edit d:, edit w:, i: stage.build_mode): return 0
+	let bundle=tc_emit_field(edit d:, edit w:, key: b"\",\"bundle\":", s:, a: stage.bundle)
+	let ota=tc_put(edit d:, edit w:, t: b",\"permits_native_code_ota\":")
+	let allowed=tc_boolean(edit d:, edit w:, value: stage.permits_native_code_ota!=0)
+	let profile=tc_put(edit d:, edit w:, t: b",\"privacy_manifest\":null,\"profile\":\"direct\",\"release\":")
+	let release=tc_boolean(edit d:, edit w:, value: stage.release!=0)
+	let end=tc_put(edit d:, edit w:, t: b",\"signing\":\"local-test\",\"symbol_archive\":null,\"target\":\"android\"}")
+	return w.n+1
