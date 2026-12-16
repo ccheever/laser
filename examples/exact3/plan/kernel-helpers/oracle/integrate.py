@@ -74,4 +74,22 @@ def integrate(rust,work,run):
     counts["adapter_vectors"]=len(data.splitlines())
     from skip import guard
     counts['early_returns']=guard(tmp,work,run,data)
+    # Rust's integer overflow follows overflow-checks, not debug-assertions
+    # (release Rust wraps). With each set off alone, the stock crate and
+    # the adapter must still print the same vectors.
+    target=Path(os.environ['CARGO_TARGET_DIR'])
+    saved=dict(os.environ)
+    try:
+        for checks,assertions in (('false','true'),('true','false')):
+            os.environ.update(CARGO_PROFILE_DEV_OVERFLOW_CHECKS=checks,CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=assertions,
+                              CARGO_TARGET_DIR=str(target/f'overflow-{checks}-assertions-{assertions}'))
+            pair=[run("cargo","run","--offline","--locked","-q","-p","exact-plan-kernel-helpers","--example","vectors",cwd=tree)
+                  for tree in (work/"stock",tmp)]
+            if pair[0]!=pair[1]:
+                (work/f"overflow-{checks}.tsv").write_text(pair[1])
+                raise ValueError(f"adapter differs with overflow-checks={checks} debug-assertions={assertions}")
+            counts[f'overflow_checks_{checks}_debug_assertions_{assertions}']=len(pair[0].splitlines())
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
     return counts
