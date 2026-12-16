@@ -10,7 +10,7 @@ new session. An unexpected trap discards unpublished work.
 |---|---|---|
 | create_links exported as exact_origin_links_create_flat, exact_origin_links_create_projected or exact_origin_links_create_notebook | product, bind | K selects the reader, collection, writer, clock bits and wake. Rust binds the pointers and holds the repr(C) registry at offset zero until take |
 | exact_origin_links_projected, exact_origin_links_account, exact_origin_links_account_projected | product, account | Selection changes the reader independently of writer when choosing account |
-| exact_origin_links_lists, exact_origin_links_list_seek, exact_origin_links_requests, exact_origin_links_requests_account | registry | K chooses the link action. Apple session owns callable entries |
+| exact_origin_links_lists, exact_origin_links_list_seek, exact_origin_links_requests, exact_origin_links_requests_account | register, check_links | K updates the projected switches and requests callback installation. Apple session owns callable entries |
 | Product::selected, new, for_plan, as_flat, into_raw, take | product, bind, start, style | K checks clock and archive agreement. Rust binds the selected pointers, boxes the product and consumes it once |
 | OriginEngine(pub Collecting), Collection::Capability, opening, take_collection_work, deliver_collection, close_served, unsaved, unconfirmed, rollbacks_owed, unstored_replies, unshown_refusals | Rust forwarders | Collecting owns capability, work queue and counts. K admission precedes creation of this engine |
 | exact_apple_origin_start, collection::start, PROJECTED, projected | entry, collection, partition, start, draw, style | K orders decoding, selection and checks before lease. Writer owns directory, styled session receives launch and secure draws |
@@ -88,6 +88,13 @@ when sharing a target directory.
 
 ## Boundary and size
 
+The product borrows seven fields of the current registry on each call.
+K imports the unchanged AppleRegistry declaration, builds the mask, edits
+the switches, and requests installation of the row-pair callback. On
+admission K scans the plan and requests account classification only when
+needed. The adapter flattens strings and node kinds for the scan and
+holds the actual pointer. External setters can mutate the same registry.
+
 The FIFO owner publishes only a complete row, rolls back partial payload
 allocation and retains the front on a short output loan. Cancel and the
 last pop clear both arenas. A failed allocation returns false. The test
@@ -111,10 +118,10 @@ The registry layout and presentation pointer returns remain partial. See
 [registry](repro/registry.lsrk) and [revision](repro/revision.lsrk) for
 the rejected types. No real dependent exists at the pin for rung 3.
 
-There are 621 local K lines including the shared types. Scaffolding is
-excluded from this count. The harness has 1,024 Rust lines, 1,059 Python,
-352 K test lines, 11 JavaScript, 9 C and 37 shell including check.sh. The
-adapter has 770 Rust and 319 Python lines. The unchanged origin-start
-carrier adds 1,089 vendored Rust lines. Generated bindings and staged
+There are 832 local K lines including the shared types. Scaffolding is
+excluded from this count. The harness has 1,275 Rust lines, 1,158 Python,
+468 K test lines, 11 JavaScript, 9 C and 38 shell including check.sh. The
+adapter has 816 Rust and 335 Python lines. The unchanged origin-start
+carrier adds 1,145 vendored Rust lines. Generated bindings and staged
 source copies live only in the build directory. See [research](research.md)
 for the provider list, measurements and open work.

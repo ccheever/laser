@@ -13,6 +13,7 @@ def inputs(source,replay):
         name=file.stem
         if name=='types': continue  # declarations only
         parts=[file.read_text()]
+        if name=='lib': parts.append(Path('vendor/apple/types.lsrk').read_text())
         if name in ('owner','queue'):
             parts.append(Path('types.lsrk').read_text())
             if name=='queue':

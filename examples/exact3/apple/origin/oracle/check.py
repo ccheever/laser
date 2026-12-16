@@ -204,9 +204,9 @@ def generated(tree):
     (work/'generated.rs').write_text('\n'.join(originals+[Path('oracle/floats.rs').read_text(),
                                                        Path('oracle/generated.rs').read_text()]))
     run(args)
-    n,converted,invalid,floats,scalars=map(int,run([work/'generated'],rung=2).split())
+    n,converted,invalid,floats,scalars,registry=map(int,run([work/'generated'],rung=2).split())
     assert n>=1000000
-    report['generated']=dict(per_entry=n,rewritten=converted,invalid_utf8=invalid,float_triples=floats,debug_scalars=scalars)
+    report['generated']=dict(per_entry=n,rewritten=converted,invalid_utf8=invalid,float_triples=floats,debug_scalars=scalars,registry_updates=registry)
 
 def wasm(suite):
     (work/'wt.lsrk').write_text(graph(suite).replace('pub fn test_ao_', '@export_abi\npub fn test_ao_'))
@@ -239,6 +239,7 @@ def mutate():
 def main():
     if mode=='mutate': return mutate()
     shutil.copyfile('types.lsrk',work/'types.lsrk')
+    shutil.copyfile('vendor/apple/types.lsrk',work/'apple_types.lsrk')
     src=source()
     if mode=='sample':
         import focus

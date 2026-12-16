@@ -99,11 +99,6 @@
       "exit": 23
     },
     {
-      "command": "$TMPDIR/negative ao_registry",
-      "rung": 0,
-      "exit": 23
-    },
-    {
       "command": "$TMPDIR/negative ao_start",
       "rung": 0,
       "exit": 23
@@ -120,6 +115,16 @@
     },
     {
       "command": "$TMPDIR/negative ao_style",
+      "rung": 0,
+      "exit": 23
+    },
+    {
+      "command": "$TMPDIR/negative ao_register",
+      "rung": 0,
+      "exit": 23
+    },
+    {
+      "command": "$TMPDIR/negative ao_check_links",
       "rung": 0,
       "exit": 23
     },
@@ -592,7 +597,7 @@
       "dynamic_eq_at": 0
     },
     "lib": {
-      "declarations": 173,
+      "declarations": 176,
       "max_numeric_locals_bytes": 1920,
       "signed_slices": 0,
       "dynamic_eq_at": 0
@@ -604,7 +609,7 @@
       "dynamic_eq_at": 0
     },
     "suite": {
-      "declarations": 425,
+      "declarations": 430,
       "max_numeric_locals_bytes": 4224,
       "signed_slices": 0,
       "dynamic_eq_at": 1
@@ -615,7 +620,7 @@
     "residual": 24
   },
   "lean": {
-    "approved": 553,
+    "approved": 570,
     "residual": 311
   },
   "provider_lean": {
@@ -651,29 +656,31 @@
     "scroll": 3
   },
   "test_report_version": 2,
-  "tests": 252,
+  "tests": 254,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "wasm": 252,
+  "wasm": 254,
   "generated": {
     "per_entry": 1000000,
     "rewritten": 472406,
     "invalid_utf8": 520270,
     "float_triples": 6840,
-    "debug_scalars": 1112064
+    "debug_scalars": 1112064,
+    "registry_updates": 512
   },
   "skipped_entries_refused": {
     "ao": [
       "ao_product",
       "ao_account",
-      "ao_registry",
       "ao_start",
       "ao_draw",
       "ao_bind",
       "ao_style",
+      "ao_register",
+      "ao_check_links",
       "ao_partition",
       "ao_collection",
       "ao_entry",
@@ -733,8 +740,8 @@
     ]
   },
   "seeds": {
-    "refused": 55,
-    "failures": 152
+    "refused": 59,
+    "failures": 157
   },
   "integration": {
     "default": {
@@ -781,6 +788,7 @@
     "ao_bind",
     "ao_boot",
     "ao_bracket",
+    "ao_check_links",
     "ao_collection",
     "ao_deadline",
     "ao_diagnostic",
@@ -798,7 +806,7 @@
     "ao_path",
     "ao_product",
     "ao_read",
-    "ao_registry",
+    "ao_register",
     "ao_remaining",
     "ao_retry",
     "ao_route",
@@ -811,9 +819,6 @@
     "ao_view",
     "ao_wall",
     "ao_zone",
-    "apple_links_install",
-    "apple_links_origin",
-    "apple_links_scan",
     "ea_location_of",
     "ea_scroll",
     "queue_base",
@@ -955,10 +960,15 @@
       "result": "consumer rejected",
       "exit": 86
     },
-    "ao_registry": {
+    "ao_register": {
       "case": "ao_samples_product",
       "result": "observation changed",
       "exit": 0
+    },
+    "ao_check_links": {
+      "case": "startup_tests::a_stale_registry_refuses_before_leasing_the_notebook_partition",
+      "result": "consumer rejected",
+      "exit": 86
     },
     "ao_start": {
       "case": "ao_samples_product",
@@ -1049,21 +1059,6 @@
       "case": "presentation::ao_samples_view",
       "result": "observation changed",
       "exit": 0
-    },
-    "apple_links_install": {
-      "case": "ao_samples_product",
-      "result": "observation changed",
-      "exit": 0
-    },
-    "apple_links_origin": {
-      "case": "startup_tests::a_stale_registry_refuses_before_leasing_the_notebook_partition",
-      "result": "consumer rejected",
-      "exit": 86
-    },
-    "apple_links_scan": {
-      "case": "startup_tests::a_stale_registry_refuses_before_leasing_the_notebook_partition",
-      "result": "consumer rejected",
-      "exit": 86
     },
     "apple_links_diagnostic": {
       "case": "startup_tests::a_stale_registry_refuses_before_leasing_the_notebook_partition",
@@ -1174,6 +1169,7 @@
       "ao_base",
       "ao_boot",
       "ao_bracket",
+      "ao_check_links",
       "ao_collection",
       "ao_deadline",
       "ao_diagnostic",
@@ -1201,8 +1197,6 @@
       "ao_view",
       "ao_wall",
       "ao_zone",
-      "apple_links_origin",
-      "apple_links_scan",
       "ea_scroll",
       "queue_base",
       "queue_calibrate",
@@ -1221,6 +1215,7 @@
     "ao_bind",
     "ao_boot",
     "ao_bracket",
+    "ao_check_links",
     "ao_collection",
     "ao_deadline",
     "ao_diagnostic",
@@ -1239,7 +1234,7 @@
     "ao_partition",
     "ao_product",
     "ao_read",
-    "ao_registry",
+    "ao_register",
     "ao_route",
     "ao_scheme",
     "ao_session",
@@ -1250,9 +1245,6 @@
     "ao_wall",
     "ao_zone",
     "apple_links_diagnostic",
-    "apple_links_install",
-    "apple_links_origin",
-    "apple_links_scan",
     "ea_location_of",
     "queue_base",
     "queue_calibrate",
@@ -1299,7 +1291,7 @@
       "collection.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
       "diagnostic.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "directory.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-      "lib.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "lib.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "location.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
       "owner.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "presentation.lsrk": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",

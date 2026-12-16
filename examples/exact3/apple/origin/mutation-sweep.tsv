@@ -239,46 +239,46 @@ directory.lsrk	23	1	request==3	false	refused	1	if request==3: return 3
 directory.lsrk	23	1	==	!=	refused	0	if request==3: return 3
 directory.lsrk	23	3	3	2	refused	0	if request==3: return 3
 directory.lsrk	24	3	4	3	refused	0	return 4
-lib.lsrk	5	1	stamps	false	refused	1	if stamps: return 0x12801
-lib.lsrk	5	1	stamps	true	refused	2	if stamps: return 0x12801
-lib.lsrk	6	1	projected	true	refused	1	if projected: return 0x10801
-lib.lsrk	6	1	projected	false	refused	1	if projected: return 0x10801
-lib.lsrk	6	3	0x10801	0x10802	refused	1	if projected: return 0x10801
-lib.lsrk	11	1	projected	true	refused	1	if projected: return 3
-lib.lsrk	11	1	projected	false	refused	1	if projected: return 3
-lib.lsrk	11	3	3	4	refused	1	if projected: return 3
-lib.lsrk	12	3	2	1	refused	1	return 2
-lib.lsrk	16	1	false	true	refused	3	return apple_links_select(flags:, action:, preferences: false)
-lib.lsrk	22	1	false	true	refused	1	if not selected: return false
-lib.lsrk	22	1	not	(removed)	refused	1	if not selected: return false
+lib.lsrk	6	1	stamps	true	refused	2	if stamps: return 0x12801
+lib.lsrk	7	1	projected	false	refused	2	if projected: return 0x10801
+lib.lsrk	16	1	false	true	refused	1	return apple_links_select(flags:, action:, preferences: false)
 lib.lsrk	22	1	not selected	false	refused	1	if not selected: return false
-lib.lsrk	22	1	not selected	true	refused	1	if not selected: return false
-lib.lsrk	24	1	==	!=	refused	1	return eo_unbits(bound)==expected and clock.wake==archive
-lib.lsrk	24	1	==	!=	refused	1	return eo_unbits(bound)==expected and clock.wake==archive
-lib.lsrk	24	1	and	or	refused	3	return eo_unbits(bound)==expected and clock.wake==archive
+lib.lsrk	22	1	not selected	true	refused	2	if not selected: return false
+lib.lsrk	22	1	false	true	refused	2	if not selected: return false
+lib.lsrk	22	1	not	(removed)	refused	2	if not selected: return false
+lib.lsrk	24	1	and	or	refused	2	return eo_unbits(bound)==expected and clock.wake==archive
 lib.lsrk	28	1	==	!=	refused	1	return status==0
-lib.lsrk	28	3	0	1	refused	1	return status==0
-lib.lsrk	34	1	false	true	refused	1	var word=eo_unbits(bits)|(apple_links_create(false)<<4)
-lib.lsrk	34	2	|	&	refused	1	var word=eo_unbits(bits)|(apple_links_create(false)<<4)
-lib.lsrk	34	2	<<	>>	refused	2	var word=eo_unbits(bits)|(apple_links_create(false)<<4)
-lib.lsrk	35	1	timer	true	refused	1	if timer: word=word|8
+lib.lsrk	35	1	timer	true	refused	2	if timer: word=word|8
 lib.lsrk	35	1	timer	false	refused	2	if timer: word=word|8
-lib.lsrk	35	2	|	&	refused	3	if timer: word=word|8
-lib.lsrk	42	1	previous==0	false	refused	1	if previous==0: return 1
-lib.lsrk	42	1	previous==0	true	refused	3	if previous==0: return 1
-lib.lsrk	42	1	==	!=	refused	1	if previous==0: return 1
-lib.lsrk	43	1	previous==1	true	refused	1	if previous==1:
-lib.lsrk	43	1	previous==1	false	refused	1	if previous==1:
-lib.lsrk	43	1	==	!=	refused	1	if previous==1:
-lib.lsrk	44	1	not ok	true	refused	1	if not ok: return 4
-lib.lsrk	44	1	not	(removed)	refused	1	if not ok: return 4
-lib.lsrk	44	1	not ok	false	refused	1	if not ok: return 4
-lib.lsrk	45	3	2	1	refused	1	return 2
-lib.lsrk	46	1	==	!=	refused	1	if previous==2: return 3
-lib.lsrk	46	1	previous==2	false	refused	1	if previous==2: return 3
-lib.lsrk	46	1	previous==2	true	refused	3	if previous==2: return 3
-lib.lsrk	46	3	3	4	refused	1	if previous==2: return 3
-lib.lsrk	47	3	99	100	refused	1	return 99
+lib.lsrk	42	1	==	!=	refused	2	if previous==0: return 1
+lib.lsrk	42	1	previous==0	false	refused	2	if previous==0: return 1
+lib.lsrk	43	1	previous==1	false	refused	2	if previous==1:
+lib.lsrk	44	1	not ok	true	refused	2	if not ok: return 4
+lib.lsrk	44	1	not	(removed)	refused	2	if not ok: return 4
+lib.lsrk	46	1	==	!=	refused	2	if previous==2: return 3
+lib.lsrk	46	1	previous==2	false	refused	2	if previous==2: return 3
+lib.lsrk	46	1	previous==2	true	refused	2	if previous==2: return 3
+lib.lsrk	54	1	fields[0]!=0	true	refused	1	if fields[0]!=0: flags=1
+lib.lsrk	54	1	fields[0]!=0	false	refused	2	if fields[0]!=0: flags=1
+lib.lsrk	55	1	!=	==	refused	4	if fields[1]!=0: flags=flags|512
+lib.lsrk	55	1	fields[1]!=0	false	refused	2	if fields[1]!=0: flags=flags|512
+lib.lsrk	55	1	fields[1]!=0	true	refused	2	if fields[1]!=0: flags=flags|512
+lib.lsrk	56	1	!=	==	refused	2	if fields[2]!=0: flags=flags|4
+lib.lsrk	56	1	fields[2]!=0	false	refused	2	if fields[2]!=0: flags=flags|4
+lib.lsrk	57	1	!=	==	refused	4	if fields[3]!=0: flags=flags|8
+lib.lsrk	58	1	fields[4]!=0	true	refused	1	if fields[4]!=0: flags=flags|16
+lib.lsrk	58	1	!=	==	refused	2	if fields[4]!=0: flags=flags|16
+lib.lsrk	59	1	!=	==	refused	1	if fields[5]!=0: flags=flags|32
+lib.lsrk	60	1	fields[6]!=0	true	refused	2	if fields[6]!=0: flags=flags|64
+lib.lsrk	60	1	fields[6]!=0	false	refused	2	if fields[6]!=0: flags=flags|64
+lib.lsrk	67	1	fields.len<7	true	refused	1	if fields.len<7: return 99
+lib.lsrk	74	1	false	true	refused	2	return apple_links_install(action:, preferences: false)
+lib.lsrk	81	1	fields.len<7	true	refused	1	if fields.len<7: return 99
+lib.lsrk	81	1	<	<=	refused	2	if fields.len<7: return 99
+lib.lsrk	81	1	fields.len<7	false	refused	2	if fields.len<7: return 99
+lib.lsrk	84	1	answer==0	true	refused	2	if answer==0: mask=apple_links_scan(kinds:, ends:, text:)
+lib.lsrk	85	1	!=	==	refused	2	return apple_links_origin(flags: snapshot.flags, lists: (mask&1)!=0, fetches:, mutations:, foreign: (mask&2)!=0, router:, resources:, answer:)
+lib.lsrk	85	1	!=	==	refused	2	return apple_links_origin(flags: snapshot.flags, lists: (mask&1)!=0, fetches:, mutations:, foreign: (mask&2)!=0, router:, resources:, answer:)
 location.lsrk	13	1	<	<=	refused	0	for i in 0..<url.len:
 location.lsrk	14	1	==	!=	refused	1	if url[i]==47: return false
 location.lsrk	14	1	url[i]==47	false	refused	1	if url[i]==47: return false
