@@ -1,0 +1,62 @@
+pub fn test_ses_jobs_attach() -> bool:
+	var owners: FixedArray[SesJobsPayload,2]=fixed_new()
+	var rows: FixedArray[u64,14]=fixed_new()
+	if ses_jobs_attach(edit owners: owners.as_mut_slice(),rows: rows.as_slice(),ticket: 0): return false
+	if ses_jobs_attach(edit owners: owners.as_mut_slice(),rows: rows.as_slice(),ticket: 3): return false
+	if ses_jobs_attach(edit owners: owners.as_mut_slice(),rows: rows.as_slice().take(1),ticket: 2): return false
+	if ses_jobs_attach(edit owners: owners.as_mut_slice(),rows: rows.as_slice(),ticket: 2): return false
+	rows[0]=2
+	rows[8]=11
+	rows[9]=3
+	rows[10]=4
+	if ses_jobs_attach(edit owners: owners.as_mut_slice(),rows: rows.as_slice().take(13),ticket: 2): return false
+	if not ses_jobs_attach(edit owners: owners.as_mut_slice(),rows: rows.as_slice(),ticket: 2): return false
+	if ses_jobs_attach(edit owners: owners.as_mut_slice(),rows: rows.as_slice(),ticket: 2): return false
+	let r=owners[1]
+	if r.ticket!=2 or r.key.start!=11 or r.key.size!=3 or r.host.start!=14 or r.host.size!=4 or r.observed!=0: return false
+	rows[0]=1
+	rows[2]=18446744073709551615
+	rows[3]=1
+	if ses_jobs_attach(edit owners: owners.as_mut_slice(),rows: rows.as_slice(),ticket: 1): return false
+	rows[2]-=1
+	return ses_jobs_attach(edit owners: owners.as_mut_slice(),rows: rows.as_slice(),ticket: 1) and owners[0].host.start==18446744073709551615
+
+pub fn test_ses_jobs_store() -> bool:
+	var owners: FixedArray[SesJobsPayload,1]=fixed_new()
+	var buf: FixedArray[u8,3]=fixed_new()
+	if ses_jobs_store(edit owners: owners.as_mut_slice(),ticket: 1,field: 1,at: 0,offset: 0,elapsed: 0,part: b"x",edit dst: buf.as_mut_slice()): return false
+	var row=owners[0]
+	row.ticket=1
+	owners[0]=row
+	for t in 0..<3:
+		if t==1: continue
+		if ses_jobs_store(edit owners: owners.as_mut_slice(),ticket: t,field: 1,at: 0,offset: 0,elapsed: 0,part: b"x",edit dst: buf.as_mut_slice()): return false
+	if ses_jobs_store(edit owners: owners.as_mut_slice(),ticket: 1,field: 1,at: 0,offset: 0,elapsed: 0,part: b"long",edit dst: buf.as_mut_slice()): return false
+	if ses_jobs_store(edit owners: owners.as_mut_slice(),ticket: 1,field: 1,at: 0,offset: 1,elapsed: 0,part: b"x",edit dst: buf.as_mut_slice()): return false
+	if ses_jobs_store(edit owners: owners.as_mut_slice(),ticket: 1,field: 1,at: 18446744073709551615,offset: 0,elapsed: 0,part: b"x",edit dst: buf.as_mut_slice()): return false
+	if buf[0]!=0: return false
+	for i in 0..<7:
+		let start=as_u64(i)+4294967295
+		let ok=ses_jobs_store(edit owners: owners.as_mut_slice(),ticket: 1,field: i,at: start,offset: 0,elapsed: 42,part: b"abc",edit dst: buf.as_mut_slice())
+		if i==0 or i==6:
+			if ok: return false
+			continue
+		if not ok or not buf.as_slice().eq_at(0,b"abc"): return false
+		if ses_jobs_store(edit owners: owners.as_mut_slice(),ticket: 1,field: i,at: start+4,offset: 3,elapsed: 42,part: b"x",edit dst: buf.as_mut_slice()): return false
+		if ses_jobs_store(edit owners: owners.as_mut_slice(),ticket: 1,field: i,at: start+2,offset: 2,elapsed: 42,part: b"x",edit dst: buf.as_mut_slice()): return false
+		if not ses_jobs_store(edit owners: owners.as_mut_slice(),ticket: 1,field: i,at: start+3,offset: 3,elapsed: 42,part: b"d",edit dst: buf.as_mut_slice()): return false
+		if buf[0]!=100: return false
+	let r=owners[0]
+	if r.directory.start!=4294967296 or r.url.start!=4294967297 or r.stage.start!=4294967298 or r.text.start!=4294967299 or r.checkpoint.start!=4294967300: return false
+	if r.directory.size!=4 or r.url.size!=4 or r.stage.size!=4 or r.text.size!=4 or r.checkpoint.size!=4 or r.elapsed!=42 or r.observed!=1: return false
+	if not ses_jobs_store(edit owners: owners.as_mut_slice(),ticket: 1,field: 5,at: 18446744073709551614,offset: 0,elapsed: 0,part: b"x",edit dst: buf.as_mut_slice()): return false
+	if not ses_jobs_store(edit owners: owners.as_mut_slice(),ticket: 1,field: 5,at: 0,offset: 0,elapsed: 0,part: b"",edit dst: buf.as_mut_slice()): return false
+	return owners[0].observed==1 and owners[0].checkpoint.size==0 and owners[0].elapsed==42
+
+pub fn test_ses_jobs_directory() -> bool:
+	var dst: FixedArray[u8,17]=fixed_new()
+	if ses_jobs_directory(ticket: 0,edit dst: dst.as_mut_slice())!= -1: return false
+	for i in 0..<17:
+		if ses_jobs_directory(ticket: 4294967295,edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
+	if ses_jobs_directory(ticket: 4294967295,edit dst: dst.as_mut_slice())!=17 or not dst.as_slice().eq_at(0,b"verify-4294967295"): return false
+	return ses_jobs_directory(ticket: 1,edit dst: dst.as_mut_slice())==8 and dst.as_slice().eq_at(0,b"verify-1")

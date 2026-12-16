@@ -24,8 +24,15 @@ for name in names:
         replay='python3 -B oracle/renderquick.py' if name=='render' else 'python3 -B oracle/quick.py '+name
         fast=['--fast',replay]
         replay+=' full'
+    elif name in ('forest','offsets','paint'):
+        replay='python3 -B oracle/fast.py '+name
+        fast=['--fast',replay]
+        replay+=' full'
+    else:
+        fast=['--fast',replay]
+        replay+=' && "$LASER" test exercise.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000'
     cmd=['kmutate',name+'.lsrk','--root','.', '--run',replay,*fast,
-        '--max','12','--seed','1','--timeout','600','--jobs','1','--out',str(out)]
+        '--max','40','--seed','1','--timeout','600','--jobs','2','--out',str(out)]
     result=subprocess.run(cmd,cwd=stage)
     if result.returncode not in (0,1) or not out.exists(): raise RuntimeError(name)
     with out.open() as f: rows=list(csv.DictReader(f,delimiter='\t'))

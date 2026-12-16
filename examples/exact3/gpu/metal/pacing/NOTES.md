@@ -9,6 +9,16 @@ test doubles or text join.
 
 ## For the lead
 
+The slot wrapper now calls gm_link_slot_profile under the same lock.
+The ordinary result wraps like Rust with unchecked arithmetic. K also
+supplies GmPacingOverflow with the visible writes before a checked
+panic. The adapter applies that state before a native increment using
+the crate's arithmetic mode. The direct gm_link_slot entry still has
+the same signature. At MAX it handles begin locally because the shared
+gm_link_begin increments with checked K arithmetic. A consumer needing
+the full counter range must use the slot entry. For the lead, please
+make gm_link_begin wrap begun at MAX if other groups call it directly.
+
 The store now holds one GmPending and its GmUpdate under the slot lock.
 GmPacingSlot.pending follows gm_visitors, with 0 empty and 1 occupied.
 An occupied GmPending.update is index 0 of the singleton update table.
@@ -120,11 +130,19 @@ cross-thread object lifetime. The joined Rust tests exercise the live
 row transfers described above. The host keeps the SDK objects,
 synchronization primitives and error storage.
 
-## Evidence still needed
+## Display evidence before the independent audit
 
-The final full display run failed the process thread limit during
+The pre-audit display run failed the process thread limit during
 lost-device cycles. The paired stock control also failed that limit.
 Rate and occlusion failed only on the joined side of the paired run.
-Keep the window row out of the passed total. The comparison in
-evidence.json is against the earlier full stock run. The subsequent
+That run did not earn window coverage. The original output is in
+oracle/window-before-audit.txt. The subsequent
 paired subset is recorded separately in oracle/events-comparison.json.
+
+## Display evidence after the audit
+
+The isolated joined window run passed with zero failures at a
+six-thread device-loss baseline. The earlier attempt at a five-thread
+baseline reached only six. Neither the test nor its thresholds changed.
+The successful original 535-line instrument now earns rung 3 on Apple.
+See oracle/window-first-audit.txt for the earlier failure.

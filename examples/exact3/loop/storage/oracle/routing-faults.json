@@ -1,0 +1,432 @@
+{
+  "inputs": {
+    "routing.lsrk": "a4174f73057622a7920c84b772b6b8b28604d9f04ea1948277ae4784c036088a",
+    "names.lsrk": "c2244c99e1593eed4876d59e89607231aed5aa0fe8765a7e079f6ab779c31e77",
+    "effects.lsrk": "cb0781760b35158d59b0eabb4c5de9b80f4aa863a3410949a2ccbd6f3bfaff3b",
+    "oracle/routing_test.lsrk": "70496cdb90b613961c8e10b19c9d60b731b882fdc3650957014caf5c19915c36",
+    "oracle/piece.py": "df17875b92f130ff9bb04127d192ce8a016f6d6cd3f3059e75684e7e4a48a4d4",
+    "oracle/probe.cjs": "4de791d82058dc6dc439011f1ded2d107b540fc733ff90a13c44a7a59ad13083",
+    "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+  },
+  "command": [
+    "kmutate",
+    "routing.lsrk",
+    "--root",
+    ".",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--seed",
+    "147",
+    "--fast",
+    "python3 -B oracle/piece.py routing",
+    "--run",
+    "python3 -B oracle/piece.py routing all",
+    "--out",
+    "RESULT.tsv"
+  ],
+  "rows": [
+    {
+      "file": "routing.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "let slash=parent.len!=0 and parent[parent.len-1]!=47"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "need>as_u64(dst.len)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if need>as_u64(dst.len): return need"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "need>as_u64(dst.len)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if need>as_u64(dst.len): return need"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "if need>as_u64(dst.len): return need"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "slash",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if slash:"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "slash",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if slash:"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "refused",
+      "seconds": "2",
+      "source": "requires count<=fields.len"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<count:"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "while p<src.len and src[p]!=0: p+=1"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "p<src.len and src[p]!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "5",
+      "source": "while p<src.len and src[p]!=0: p+=1"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "2",
+      "source": "while p<src.len and src[p]!=0: p+=1"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if p==src.len: return p"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "p==src.len",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if p==src.len: return p"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "p==src.len",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "5",
+      "source": "if p==src.len: return p"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if index==0: return lo_storage_fixed(name: b\"git\\x00rev-parse\\x00--show-toplevel\\x00--absolute-git-dir\", edit dst:)"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "index==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if index==0: return lo_storage_fixed(name: b\"git\\x00rev-parse\\x00--show-toplevel\\x00--absolute-git-dir\", edit dst:)"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if index==1: return lo_storage_join(prefix: b\"\", parent: root, name: b\"exact-hourly.lock\", edit dst:)"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "while p<list.len:"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "row<4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "11",
+      "source": "if row<4: count=1"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "row==index",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if row==index:"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if row==index:"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "48",
+      "class": "1",
+      "was": "row==2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if row==2: return lo_storage_join(prefix: label, parent: b\"\", name: target, edit dst:)"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "49",
+      "class": "1",
+      "was": "row==3",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if row==3: return lo_storage_join(prefix: label, parent: b\"\", name: build, edit dst:)"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "49",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if row==3: return lo_storage_join(prefix: label, parent: b\"\", name: build, edit dst:)"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "list[fields[1].start]==114",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if list[fields[1].start]==114: return lo_storage_join(prefix: label, parent: root, name:, edit dst:)"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "62",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "SURVIVED",
+      "seconds": "2",
+      "source": "requires s.len>=64 and header.len>=5"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "62",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "SURVIVED",
+      "seconds": "2",
+      "source": "requires s.len>=64 and header.len>=5"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "62",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "3",
+      "source": "requires s.len>=64 and header.len>=5"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "s[0]==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if s[0]==0:"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "s[0]==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if s[0]==0:"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if s[0]==0:"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "65",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for k in 0..<3: header[k+2]+=s[k+27]"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "70",
+      "class": "1",
+      "was": "flag==56",
+      "became": "true",
+      "result": "SURVIVED",
+      "seconds": "7",
+      "source": "if flag==56:"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "70",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if flag==56:"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "for i in 0..<as_u32(s[19]-1): need+=1+s[as_u32(s[30])+i*4+1]"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "73",
+      "class": "1",
+      "was": "need>as_u64(dst.len)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if need>as_u64(dst.len): return need"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "73",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "seconds": "5",
+      "source": "if need>as_u64(dst.len): return need"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "73",
+      "class": "1",
+      "was": "need>as_u64(dst.len)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if need>as_u64(dst.len): return need"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "flag==56",
+      "became": "true",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if flag==56:"
+    },
+    {
+      "file": "routing.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "flag==56",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if flag==56:"
+    }
+  ]
+}

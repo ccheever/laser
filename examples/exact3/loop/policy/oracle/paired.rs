@@ -58,6 +58,15 @@ fn stock_revision() -> Result<(), String> {
         &[],
     )
 }
+fn stock_read_error(message: &str) -> Result<(), String> {
+    stock_pieces::check_transition_with_changed(
+        &PIECE.replace("1", "2"),
+        PIECE,
+        "",
+        &inputs(Err(message.to_owned())),
+        &[],
+    )
+}
 fn shift(key: &str) -> bool {
     std::env::var("PAIR_SHIFT").as_deref() == Ok(key)
 }
@@ -69,6 +78,24 @@ fn witness(key: &str, changed: bool) -> bool {
         "parse" => {
             owners::Owners::parse("!").map(drop)
                 == stock_owners::Owners::parse(if changed { "owner=[]" } else { "!" }).map(drop)
+        }
+        "page" => {
+            let long = "z".repeat(65537);
+            own.row(&long).map(|o| o.owner.to_owned())
+                == original()
+                    .row(if changed { "leaf" } else { &long })
+                    .map(|o| o.owner.clone())
+        }
+        "borrowed" => {
+            // Without the returned ID the legacy one-byte span is the first
+            // byte of leaf/f.rs. The unchanged call must use the whole loan.
+            pieces::check_transition_with_changed(
+                &PIECE.replace("1", "2"),
+                PIECE,
+                "",
+                &inputs(Err("read failed".into())),
+                &[],
+            ) == stock_read_error(if changed { "l" } else { "read failed" })
         }
         "row" => {
             own.row("none").map(|o| o.owner.to_owned())
@@ -119,6 +146,10 @@ fn witness(key: &str, changed: bool) -> bool {
 
 fn main() {
     let args: Vec<_> = std::env::args().collect();
+    if args[1] == "review" {
+        review();
+        return;
+    }
     if args[1] == "probe" {
         let key = &args[2];
         assert!(witness(key, false), "stock mismatch {key}");
@@ -129,3 +160,4 @@ fn main() {
     generate(args[1].parse().unwrap());
 }
 include!("decisions.rs");
+include!("review.rs");

@@ -6,6 +6,8 @@ import subprocess
 import sys
 import tempfile
 
+from groups import joined_report
+
 
 def check(args):
     crate = Path.cwd()
@@ -33,11 +35,12 @@ def check(args):
         if output and (stage/output).exists():
             shutil.copyfile(stage/output, crate/output)
         if output == 'evidence.json' and result.returncode == 0:
-            for client in ("shared/core/evidence.json", "base/tools-evidence.json"):
+            for client in ("shared/core/evidence.json", "base/tools-evidence.json", "oracle/verified-faults.json"):
                 shutil.copyfile(stage/client, crate/client)
             for plan in stage.glob('*/checks.json'):
-                group = plan.parent.name
-                shutil.copyfile(plan.parent/output, crate/group/output)
+                path = joined_report(plan.parent.name)
+                (crate/path).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(stage/path, crate/path)
         if result.returncode == 0 and output and not (stage/output).exists():
             raise RuntimeError(f'check produced no {output}')
         return result.returncode

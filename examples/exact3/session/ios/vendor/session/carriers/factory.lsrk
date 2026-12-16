@@ -1,0 +1,51 @@
+from "../shared/carrying.lsrk" import SesCarrying, ses_carry_new, ses_carry_begin, ses_carry_done
+from "../shared/starts.lsrk" import SesLaunch, ses_launch_new, ses_launch_start, ses_launch_finish
+
+// Each registration owns its own handle space. Only the built-in
+// operation may request an executable from the engine.
+@export_abi
+pub fn ses_carrier_builder(operation: u32) -> SesCarrying:
+	return ses_carry_new(operation:)
+
+@export_abi
+pub fn ses_carrier_build(edit c: SesCarrying, app: u32, has_source: bool) -> SesRequest:
+	let action=ses_carry_begin(edit c:, app:, has_source:)
+	if action==1: return ses_built_carrier(session: 1, epoch: 1, serial: 1, app:)
+	return SesRequest(session: 1, epoch: 1, serial: 1, op: action, resource: c.app, payload: c.operation, capacity: 0)
+
+// The result handle denotes either the factory or its diagnostic.
+// Keep the diagnostic live even though it cannot produce a command.
+@export_abi
+pub fn ses_carrier_built(edit c: SesCarrying, app, result: u32, ok: bool) -> u32:
+	if not ses_carry_done(edit c:, app:, result:, ok:): return 0
+	return c.state
+
+@export_abi
+pub fn ses_carrier_factory(c: SesCarrying) -> SesLaunch:
+	return ses_launch_new(c:)
+
+// A supplied Starts is already a build result. Import it without
+// requesting another build. The same rule covers a hostless refusal.
+@export_abi
+pub fn ses_carrier_supplied(ok: bool) -> SesCarrying:
+	var c=ses_carry_new(operation: 1)
+	c.result=1
+	c.state=3
+	if ok: c.state=2
+	return c
+
+// Only the actor may issue a command. The mailbox lock covers issue
+// and completion separately and is never held across a host call.
+@export_abi
+pub fn ses_carrier_dispatch(edit h: Slice[u64], launch: SesLaunch, key: u64) -> u32:
+	return ses_carrier_ask(edit h:, key:, available: launch.factory!=0)
+
+@export_abi
+pub fn ses_carrier_command(edit launch: SesLaunch, h: Slice[u64]) -> u32:
+	if h[SES_C_MODE]!=3: return 0
+	return ses_launch_start(edit launch:, epoch: h[SES_C_EPOCH])
+
+@export_abi
+pub fn ses_carrier_spawned(edit h: Slice[u64], edit launch: SesLaunch, epoch: u64, ok: bool) -> bool:
+	if not ses_launch_finish(edit launch:, epoch:): return false
+	return ses_carrier_started(edit h:, epoch:, ok:)

@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/forma_levels.rs,417,src,partial,1,words.lsrk,Bare names
-contract/cli/src/forma_params.rs,711,src,untouched,0,,forma_params
-contract/cli/src/forma_uses.rs,930,src,partial,1,words.lsrk,Whole token names
-contract/cli/tests/it/forma_levels.rs,685,test,untouched,0,,forma_params
-contract/cli/tests/it/forma_native_params.rs,580,test,untouched,0,,forma_params
-contract/cli/tests/it/forma_package_params.rs,896,test,untouched,0,,forma_params
-contract/cli/tests/it/forma_params.rs,274,test,untouched,0,,forma_params
-contract/cli/tests/it/forma_params_scope.rs,623,test,untouched,0,,forma_params
-contract/cli/tests/it/forma_params_tools.rs,543,test,untouched,0,,forma_params
+contract/cli/src/forma_levels.rs,417,src,partial,2,words.lsrk index.lsrk levels.lsrk answers.lsrk queries.lsrk name_rows.lsrk steps.lsrk,K indexes names and walks 64-bit tuples and emits JSON. Rust holds exact_forma parse results and packet storage and applies serde_json Value updates
+contract/cli/src/forma_params.rs,711,src,partial,2,params.lsrk components.lsrk policy.lsrk diagnostic.lsrk projection.lsrk library.lsrk,K selects designs with graph and projects library JSON and component indices. Rust retains std::fs and exact_forma folding and lowerer and serde_json manifest and component IR
+contract/cli/src/forma_uses.rs,930,src,partial,2,words.lsrk uses.lsrk reads.lsrk sites.lsrk spans.lsrk flow_rows.lsrk plan_reads.lsrk node_ids.lsrk instances.lsrk visitors.lsrk,K owns read graph and via and state and node matching plus Expr visitors and digest map. Rust lends syntax and StyleId and Value plus std::fs and Path
+contract/cli/tests/it/forma_levels.rs,685,test,replayed,2,oracle/levels.lsrk,All ten cases. 23 fixture snapshots plus two extra inputs. Traces in oracle/integration.json
+contract/cli/tests/it/forma_native_params.rs,580,test,replayed,2,components.lsrk answers.lsrk params.lsrk,11 direct K traces. Seven native refusal snapshots for the final case compare located diagnostics and parameter chains
+contract/cli/tests/it/forma_package_params.rs,896,test,replayed,2,components.lsrk answers.lsrk params.lsrk,12 direct K traces. 5 more cases replay 13 package snapshots including compiler refusals via oracle/snapshots.rs
+contract/cli/tests/it/forma_params.rs,274,test,replayed,2,components.lsrk answers.lsrk params.lsrk,2 direct K traces. 3 more cases replay 16 fixtures including both formatter inputs and in-memory compilation
+contract/cli/tests/it/forma_params_scope.rs,623,test,replayed,2,components.lsrk answers.lsrk params.lsrk words.lsrk,2 direct K traces. 13 cases replay 32 fixtures with grouping and diagnostics or plan strings. Timed cases replay after measurement
+contract/cli/tests/it/forma_params_tools.rs,543,test,replayed,2,components.lsrk answers.lsrk params.lsrk,10 direct K traces. 4 cases replay five tool fixtures including a separately named design

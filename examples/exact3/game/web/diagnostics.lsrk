@@ -1,14 +1,14 @@
 // The reflection adapter supplies the Debug spelling, or raw labels for
 // collisions. A failure never publishes a partial diagnostic.
 @export_abi
-pub fn gw_reason(edit dst: Slice[u8], code: u32, table, label: Slice[u8], size: u32) -> u32:
+pub fn gw_reason(edit dst: Slice[u8], code: u32, table, label: Slice[u8], size: u64) -> u32:
 	facets fuel
 	if not gd_utf8(table) or not gd_utf8(label): return GW_BAD
 	var p=gd_copy(edit dst:, at: 0, src: table)
 	p=gd_copy(edit dst:, at: p, src: b": ")
 	if code==2:
 		p=gd_copy(edit dst:, at: p, src: b"name is ")
-		p=gw_num(edit dst:, pos: p, x: as_u64(size), hex: false)
+		p=gw_num(edit dst:, pos: p, x: size, hex: false)
 		return gd_copy(edit dst:, at: p, src: b" bytes; fix: shorten it to 65506 UTF-8 bytes")
 	if code==3: p=gd_copy(edit dst:, at: p, src: b"invalid ")
 	if code==4: p=gd_copy(edit dst:, at: p, src: b"reserved ")

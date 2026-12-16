@@ -185,7 +185,11 @@ fn write_node<T: Table>(
         let n =
             cli_k::cli_emit_editor(&dictionary, &loan.answers, body, &mut found, &mut dst).unwrap();
         match n {
-            -1 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
+            -1 => {
+                let next = dst.len().saturating_mul(2).min(u32::MAX as usize);
+                assert!(next > dst.len(), "answer exceeds K slice width");
+                dst.resize(next, 0);
+            }
             -3..=-2 => panic!("invalid owner response {n}"),
             -4 | 0.. => {
                 for pair in found[1..1 + 2 * found[0] as usize].chunks_exact(2) {

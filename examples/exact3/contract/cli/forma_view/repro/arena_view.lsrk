@@ -1,0 +1,11 @@
+pub record ViewRow:
+	id: u32
+
+fn first(rows: Slice[ViewRow]) -> u32:
+	requires rows.len>0
+	return rows[0].id
+
+pub fn test_record_view() -> bool:
+	var rows: Arena[ViewRow]=arena_new(0)
+	if not rows.push(ViewRow(id: 7)): return false
+	return first(rows.as_slice())==7

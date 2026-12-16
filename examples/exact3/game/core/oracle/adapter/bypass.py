@@ -185,6 +185,10 @@ def invoke(label, *args, target='run'):
 if invoke('control'):
     raise SystemExit(Path('control.log').read_text()[-1600:])
 assert Path('factories.txt').read_bytes() == (world/'construct/factories.txt').read_bytes()
+# The constructor observer appends on each invocation. A skipped
+# binding can emit a partial trace before the expected failure.
+# Keep the successful run independent of every injected fault.
+Path('factories.txt').rename('control-factories.txt')
 # Preserve the packed ABI checks in a second executable using the
 # earlier adapters. The ordinary suites use live owners.
 packed = set(re.findall(r'gc::(gc_pending_break_\w+)', (here/'packed.rs').read_text()))

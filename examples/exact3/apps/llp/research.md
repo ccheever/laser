@@ -107,12 +107,14 @@ empty needles and mixed case.
 
 ## Results at the pin
 
-At compiler 335a4d45 the three native arms and Wasm each passed
+At compiler 3214567e the three native arms and Wasm each passed
 439 tests. All 17 seeded mutations failed parity. The
-adapter matched 429 reference vectors. The main K unit has
-422 sites approved by Lean and 192 residual sites.
-Including Markdown, the integrated library has 2273 approved sites and
-2718 residual sites. This total includes the application.
+adapter matched 429 reference vectors. All 255 adapter invocations in
+the probe were answered by K. The main K unit has 426 sites approved by
+Lean and 188 residual sites (422 and 192 under 335a4d45; the K source
+did not change in this round). Including Markdown, the integrated
+library has 2282 approved sites and 2709 residual sites. This total
+includes the application.
 
 The paired timings below were measured at compiler 2f0700f0 and were not
 repeated in this round.

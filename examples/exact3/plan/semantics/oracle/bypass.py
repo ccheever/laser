@@ -6,12 +6,23 @@ import subprocess
 from pathlib import Path
 
 def check(tree, work, run):
+    import methods
+    checked=methods.check(tree,Path(os.environ['RUST_TREE']))
     binding=tree/'plan-semantics-k/lib.rs'
     original=binding.read_text()
     # Instrument only the public K bindings used by these two Rust files.
     modules=['lib','components','validation','diagnostics','edits','codec_k']
     calls='\n'.join((tree/'plan/src'/(m+'.rs')).read_text() for m in modules)
     names=set(re.findall(r'(?:ffi|k)::(plan_\w+)',calls))
+    operation_skips={'plan_semantics_lookup':(2,3,5,6,7,8,11),
+                     'plan_semantics_source':(0,1,2),
+                     'plan_semantics_call':(0,1,2,3,4,6),
+                     'plan_semantics_component_call':(1,2,3,4,5),
+                     'plan_semantics_apply':(1,2,3,4),
+                     'plan_semantics_catalog':(0,1),
+                     'plan_semantics_data':(0,1)}
+    selectors={'plan_semantics_catalog':'u32::from(list)','plan_semantics_data':'u32::from(all)'}
+    skips=set(names)
     edited=original
     for name in sorted(names):
         pattern=r'pub fn '+name+r'\([^\n]*?\) -> Result<(\w+), LaserError> \{'
@@ -19,7 +30,18 @@ def check(tree, work, run):
             value='false' if m[1]=='bool' else '0'
             if name in ('plan_is_portable_asset_path','plan_semantics_terminal'): value='true'
             if name=='plan_semantics_icon': value='u32::MAX'
-            return m[0]+f'''
+            checks=''
+            for tag in operation_skips.get(name,()):
+                skip=f'{name}:{tag}'
+                skips.add(skip)
+                selector=selectors.get(name,'op')
+                answer='1' if name=='plan_semantics_component_call' and tag==1 else value
+                checks+=f'''
+    if {selector}=={tag} && std::env::var("PLAN_OMIT").as_deref()==Ok("{skip}") {{
+        eprintln!("omitted {skip}");
+        return Ok({answer});
+    }}'''
+            return m[0]+checks+f'''
     if std::env::var("PLAN_OMIT").as_deref()==Ok("{name}") {{
         eprintln!("omitted {name}");
         return Ok({value});
@@ -60,7 +82,7 @@ def check(tree, work, run):
             assert good.returncode==0,(example,good.stderr[-512:])
             baseline[example]=good.stdout
         refused=stock_controls.check(bins['probes'],work,baseline['probes'])
-        for name in sorted(names):
+        for name in sorted(skips):
             for example in examples:
                 bad=launch(example,name)
                 if ('omitted '+name+'\n').encode() not in bad.stderr: continue
@@ -83,7 +105,7 @@ def check(tree, work, run):
                 refused[method]=dict(command=' '.join(cmd),exit=p.returncode,failed=case)
             finally:
                 path.write_text(before)
-        return refused
+        return checked,refused
     finally:
         binding.write_text(original)
         lib.write_text(base)

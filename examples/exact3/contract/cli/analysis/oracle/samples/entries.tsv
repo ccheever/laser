@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+entries.lsrk	13	1	reports.len<flags.len	true	refused	1	if reports.len<flags.len: return -1
+entries.lsrk	13	1	<	<=	refused	1	if reports.len<flags.len: return -1
+entries.lsrk	16	1	<	<=	refused	0	for i in 0..<flags.len:
+entries.lsrk	17	1	>	>=	refused	1	if flags[i]>3: return -2
+entries.lsrk	17	1	flags[i]>3	true	refused	1	if flags[i]>3: return -2
+entries.lsrk	17	1	flags[i]>3	false	refused	1	if flags[i]>3: return -2
+entries.lsrk	19	1	not	(removed)	refused	1	if not entries.push(row): return -1
+entries.lsrk	19	1	not entries.push(row)	true	refused	1	if not entries.push(row): return -1
+entries.lsrk	20	1	flags[i]==1 and not misses.push(i)	true	refused	1	if flags[i]==1 and not misses.push(i): return -1
+entries.lsrk	23	1	<	<=	refused	1	if refused.len<missing+errors: return -1
+entries.lsrk	23	1	refused.len<missing+errors	true	refused	1	if refused.len<missing+errors: return -1
+entries.lsrk	23	1	refused.len<missing+errors	false	refused	1	if refused.len<missing+errors: return -1
+entries.lsrk	34	1	!=	==	refused	1	if base_validate(kind)!=as_u64(kind.len) or base_validate(detail)!=as_u64(detail.len): return -2
+entries.lsrk	34	1	base_validate(kind)!=as_u64(kind.len) or base_validate(detail)!=as_u64(detail.len)	false	refused	0	if base_validate(kind)!=as_u64(kind.len) or base_validate(detail)!=as_u64(detail.len): return -2
+entries.lsrk	34	1	or	and	refused	1	if base_validate(kind)!=as_u64(kind.len) or base_validate(detail)!=as_u64(detail.len): return -2
+entries.lsrk	36	1	==	!=	refused	1	if code==0:
+entries.lsrk	37	1	not base_append(s: b"app.contract",edit dst:,edit state: state.as_mut_slice())	true	refused	1	if not base_append(s: b"app.contract",edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	37	1	not	(removed)	refused	1	if not base_append(s: b"app.contract",edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	38	1	code==1	true	refused	1	else if code==1:
+entries.lsrk	39	1	not	(removed)	refused	1	if not base_append(s: b"Cannot place termination warnings for main entry `app` (app.contract): ",edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	40	1	not	(removed)	refused	1	if not base_append(s: detail,edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	40	1	not base_append(s: detail,edit dst:,edit state: state.as_mut_slice())	true	refused	1	if not base_append(s: detail,edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	41	1	==	!=	refused	1	else if code==2:
+entries.lsrk	41	1	code==2	true	refused	1	else if code==2:
+entries.lsrk	42	1	not base_append(s: b"Cannot place termination warnings for ",edit dst:,edit state: state.as_mut_slice())	false	refused	1	if not base_append(s: b"Cannot place termination warnings for ",edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	43	1	not	(removed)	refused	1	if not base_append(s: kind,edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	45	1	not base_append(s: detail,edit dst:,edit state: state.as_mut_slice())	true	refused	1	if not base_append(s: detail,edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	45	1	not base_append(s: detail,edit dst:,edit state: state.as_mut_slice())	false	refused	1	if not base_append(s: detail,edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	46	1	not base_append(s: b"`: the compiler returned no source map. Run exact verify again.",edit dst:,edit state: state.as_mut_slice())	false	refused	1	if not base_append(s: b"`: the compiler returned no source map. Run exact verify again.",edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	46	1	not base_append(s: b"`: the compiler returned no source map. Run exact verify again.",edit dst:,edit state: state.as_mut_slice())	true	refused	1	if not base_append(s: b"`: the compiler returned no source map. Run exact verify again.",edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	47	1	==	!=	refused	1	else if code==3:
+entries.lsrk	47	1	code==3	true	refused	1	else if code==3:
+entries.lsrk	47	1	code==3	false	refused	1	else if code==3:
+entries.lsrk	48	1	not	(removed)	refused	1	if not base_append(s: b"The mapped compile failed. Resolve the diagnostic and run exact verify again. ",edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	49	1	not	(removed)	refused	1	if not base_append(s: detail,edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	49	1	not base_append(s: detail,edit dst:,edit state: state.as_mut_slice())	false	refused	1	if not base_append(s: detail,edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	49	1	not base_append(s: detail,edit dst:,edit state: state.as_mut_slice())	true	refused	1	if not base_append(s: detail,edit dst:,edit state: state.as_mut_slice()): return -1
+entries.lsrk	50	1	code==4	false	refused	1	else if code==4:
+entries.lsrk	50	1	code==4	true	refused	1	else if code==4:
+entries.lsrk	51	1	not base_append(s: b"the app changed while locating termination warnings. Run exact verify again.",edit dst:,edit state: state.as_mut_slice())	true	refused	1	if not base_append(s: b"the app changed while locating termination warnings. Run exact verify again.",edit dst:,edit state: state.as_mut_slice()): return -1

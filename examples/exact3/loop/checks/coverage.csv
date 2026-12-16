@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+loop/src/checks.rs,776,src,partial,2,inspect.lsrk common.lsrk privacy.lsrk scope.lsrk,Classification caps hosts trailers generators revision keys and coverage. Rust handles other patterns tables and revision driver
+loop/src/checks/declared.rs,179,src,partial,2,declared.lsrk scope.lsrk,Includes normalization and scope digest. Rust loops over units and persists results
+loop/src/checks/exemptions.rs,104,src,partial,2,exemptions.lsrk index.lsrk,Filters counts and header offsets. Rust TOML regex and report maps
+loop/src/checks/file_cache.rs,158,src,partial,2,file_cache.lsrk index.lsrk,Ordered key arenas lookup pack hashes thresholds and publication. Rust holds reports serde listing and compaction loop
+loop/src/checks/format.rs,309,src,partial,2,format.lsrk,Diff parsing conflicts hunk overlap and retry. Rust runs processes builds messages and orders files
+loop/src/checks/substitutes.rs,43,src,complete,2,substitutes.lsrk common.lsrk word.lsrk,190 fixed vectors plus seeded generator
+loop/src/checks/tests.rs,548,test,partial,1,substitutes.lsrk inspect.lsrk,Runtime substitute case and boundary vectors
+loop/src/checks/tests/conflicts.rs,152,test,partial,1,format.lsrk,Marker and diff replay. Original cases pending
+loop/src/checks/tests/file_cache.rs,290,test,partial,1,file_cache.lsrk,Hash and transition cases. Original cases pending
+loop/src/checks/tests/format.rs,609,test,partial,1,format.lsrk,Formatter hunk vectors. Original cases pending

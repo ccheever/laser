@@ -167,6 +167,15 @@ fn typeset_rest(reason: u32) -> TypesetCollection:
 		s.reason=reason
 	return s
 
+// A reply to the open request either starts reading or discards the collection.
+@export_abi
+fn typeset_opened(state: TypesetCollection, failure: u32) -> TypesetCollection:
+	var s=state
+	if state.action!=TYPESET_OPEN:
+		s.action=TYPESET_INVALID
+		return s
+	return typeset_rest(reason: failure)
+
 // The same cursor drives a K handle buffer or an external Line sink.
 // A pending object stays borrowed until its store is acknowledged.
 @export_abi

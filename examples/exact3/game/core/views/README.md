@@ -108,7 +108,7 @@ data and recordings stay in that directory.
 
 | Command | Work |
 |---|---|
-| `./check.sh build` | Assemble the standalone library without Rust. Verify both targets, emit a native static library, its Rust binding and freestanding wasm. Build the three native owners. |
+| `./check.sh build` | Assemble the standalone library without Rust. Verify both targets, emit a native static library, its Rust binding and freestanding wasm. Build the five native owners. |
 | `./check.sh replay` | Build, harvest the pinned Rust cases, compare with oracle/vectors and run all checks on native, sanitized native, Pilot and wasm. |
 | `./check.sh adapter` | Build and run the unchanged core and camera suites against the combined native library. Require a baseline, one failed bypass per tracked entry and a native trace for every render case. |
 | `./check.sh` | Run both replay and adapter, then write evidence.json. |
@@ -125,9 +125,9 @@ a candidate vectors file in scratch. Review any changes before copying
 data into the checkout. The default check compares the recording with
 oracle/vectors and never rewrites it.
 
-The harness outside oracle/adapter has 6,338 physical lines in
-oracle/ (2,709 driver and recorder lines, 2,040 K test lines and
-1,589 data lines). The adapter directory adds 2,016 lines including
+The harness outside oracle/adapter has 6,562 physical lines in
+oracle/ (2,790 driver and recorder lines, 2,099 K test lines and
+1,673 data lines). The adapter directory adds 2,386 lines including
 the probes and site contract. The top-level check.sh adds 42 lines.
 These counts use wc -l on tracked files. All are excluded from port
 coverage.
@@ -209,8 +209,9 @@ scope store and uses gc_frames_since to select the reported value.
 
 ## Shared look owners
 
-[GcViewsLayer](layer.lsrk), [GcViewsSnapshot](snapshot.lsrk) and
-[GcViewsScene](scene.lsrk) are
+[GcViewsLayer](layer.lsrk), [GcViewsSnapshot](snapshot.lsrk),
+[GcViewsScene](scene.lsrk), [GcViewsDirectory](directory.lsrk)
+and [GcViewsPending](pending.lsrk) are
 separate native sessions. Keep them out of the flat join per the
 [Core plan](../PLAN.md). They import the lead's providers directly.
 For the sibling tests [graph.sh](oracle/graph.sh) stages the original
@@ -220,6 +221,30 @@ uses Core's shared.internal projection in import order to build this
 entry and its generated Rust binding. No entry redeclares a look
 record. The standalone library keeps the earlier immutable-token
 operations for consumers of the portable join.
+
+### Session look rows and pending presentation breaks
+
+[ViewTick](oracle/adapter/visit.rs) borrows the active directory
+from LookRows. [The conversion](oracle/adapter/directory.rs)
+gives each concrete Rust TypeId a local token, reserving zero for
+missing types. K owns key spelling, ordering, typed lookup and
+probe counts. The registered Style projects to one u32 word. A
+value of u32::MAX is valid. The refusal sentinel is u64::MAX and
+is checked before narrowing. Other values use the index of the
+host's immutable typed projection. The original source rows feed
+Frames' change recording. Cloning and editing an input creates a
+new loan on demand. Live and detached presentation share the same
+directory. Games without a loan still read their static bake.
+
+[PendingBreaks](oracle/adapter/pending.rs) binds a single K owner
+to the world. The owner holds the ordered notifications and the
+index formerly stored on Epochs. Tree forwards live entities after
+hierarchy propagation. It still has its own queue of unfiltered
+requests. A preview uses gc_breaks_copy with take false. The detached
+proof retains its copy while the live pass consumes the list at
+publication. A failed transfer preserves the live list. On restore
+the world gets a new directory. The native adapter projects Entity
+arrays and retains the unindexed append used by the duplicate test.
 
 ### Scene registration
 
@@ -362,7 +387,11 @@ Two views interleave additions, substitutions, reuse, reordering and
 removal. Every frame also runs present_all. The trace compares reports,
 serials, owners, present and previous values and the seven shared
 fields of the live report on proof success. It also checks the
-absence of a debug-only outside read for this game.
+absence of a debug-only outside read for this game. A second
+session on every frame varies the number of unpresented ticks,
+teleports, held values and presentation mode. The comparison
+includes ordered break notifications, both Style projections,
+changed counts and scope reruns.
 The check suppresses each adapter entry separately. It also changes
 each result after the native operation returns, preserving edits to
 the cursor or session.

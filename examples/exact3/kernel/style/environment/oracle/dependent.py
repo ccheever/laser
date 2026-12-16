@@ -3,6 +3,7 @@ import json, os, re, shutil, sys
 from pathlib import Path
 sys.path.insert(0,str(Path('oracle').resolve()))
 import check as c
+import env_audit
 
 work = c.work = c.target/'environment-run'
 abi = work/'abi'
@@ -56,8 +57,7 @@ def test():
 if __name__=='__main__':
     c.stage=c.report['rung3']
     try:
-        c.report['compiler_pin']=c.run('git','rev-parse','--verify',os.environ['K_PIN']+'^{commit}').strip()
-        c.report['rustc']=c.run('rustc','--version').strip()
+        env_audit.identify(c)
         c.report['group']='environment'
         import hashlib
         c.report['library_source_sha256']=hashlib.sha256((work/'style.lsrk').read_bytes()).hexdigest()
@@ -66,4 +66,4 @@ if __name__=='__main__':
         c.report['failures'].append(repr(e))
         raise
     finally:
-        Path('environment/dependent.json').write_text(json.dumps(c.report,indent=2)+'\n')
+        env_audit.save(c,'dependent.json')

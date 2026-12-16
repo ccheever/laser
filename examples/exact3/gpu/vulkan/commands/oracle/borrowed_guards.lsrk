@@ -1,0 +1,14 @@
+pub fn test_gv_commands_borrowed_limits() -> bool:
+	var a: FixedArray[u64,10]=fixed_new()
+	if gv_commands_borrowed(edit q:a.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,11]=fixed_new()
+	if gv_commands_borrowed(edit q:q.as_mut_slice())!=3: return false
+	q[0]=6
+	if gv_commands_borrowed(edit q:q.as_mut_slice())!=4: return false
+	q[0]=3
+	q[8]=1
+	return gv_commands_borrowed(edit q:q.as_mut_slice())==0
+
+pub fn test_gv_commands_borrowed_exact() -> bool:
+	var a: FixedArray[u64,66]=fixed_new()
+	return gv_commands_borrowed(edit q:a.as_mut_slice())==2 and a[10]==55

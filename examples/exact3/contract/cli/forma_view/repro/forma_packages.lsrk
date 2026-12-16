@@ -1,0 +1,8 @@
+// A directory lookup that failed must be distinguished from no entry.
+// 0 absent, 1 resolved, 2 read failed.
+fn writable(outcome: u32, under_root: bool) -> bool:
+	if outcome==2: return false
+	return outcome==0 or not under_root
+
+pub fn test_read_error() -> bool:
+	return writable(outcome: 0,under_root: false) and not writable(outcome: 2,under_root: false)

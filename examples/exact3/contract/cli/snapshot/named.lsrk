@@ -1,0 +1,77 @@
+from "entry.lsrk" import cli_snapshot_components
+from "text.lsrk" import base_validate
+
+// Every occurrence is an end offset with the high-level role supplied
+// separately: zero for a component definition and one for a use.
+// Row zero names the selected root. All other order is syntax order.
+record CliSnapshotSymbol:
+	start: u32
+	size: u32
+	id: u32
+
+fn cli_snapshot_intern(text: Slice[u8], start, size: u32, edit slots: Arena[CliSnapshotSymbol], edit used: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires used.len>0
+	let s=text.tail(start).take(size)
+	var hash: u32=0
+	for j in 0..<s.len:
+		hash=(hash*%33)+%as_u32(s[j])
+	var index=hash%slots.len
+	for probe in 0..<slots.len:
+		let old=slots.at(index)
+		if old.id==4294967295:
+			let id=used[0]
+			slots[index]=CliSnapshotSymbol(start:, size:, id:)
+			used[0]=id+1
+			return id
+		if old.size==size and text.eq_at(old.start,s): return old.id
+		index+=1
+		if index==slots.len: index=0
+	return 4294967295
+
+// The table and dense IDs are local to this call. Scratch contains one
+// ID per occurrence, then two endpoints per use. Only keep is published.
+@export_abi
+pub fn cli_snapshot_named_components(text: Slice[u8], ends: Slice[u32], tags: Slice[u8], edit scratch: Slice[u32], edit keep: Slice[u8]) -> bool:
+	return cli_snapshot_names_limited(text:, ends:, tags:, edit scratch:, edit keep:, table: 0, flags: 0)
+
+pub fn cli_snapshot_names_limited(text: Slice[u8], ends: Slice[u32], tags: Slice[u8], edit scratch: Slice[u32], edit keep: Slice[u8], table, flags: u32) -> bool:
+	facets no_gc, fuel
+	if tags.len==0 or ends.len!=tags.len or tags[0]!=0: return false
+	if ends[ends.len-1]!=text.len or scratch.len<ends.len: return false
+	var slots: Arena[CliSnapshotSymbol]=arena_new(table)
+	var seen: Arena[u8]=arena_new(flags)
+	var used: FixedArray[u32, 1]=fixed_new()
+	let empty=CliSnapshotSymbol(start: 0, size: 0, id: 4294967295)
+	for i in 0..<ends.len:
+		if not slots.push(empty) or not seen.push(0): return false
+	var first: u32=0
+	var parent: u32=0
+	var count: u32=0
+	var next=ends.len
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<first or end>text.len: return false
+		let size=end-first
+		if base_validate(text.tail(first).take(size))!=as_u64(size): return false
+		let id=cli_snapshot_intern(text:, start: first, size:, edit slots:, edit used: used.as_mut_slice())
+		if id==4294967295: return false
+		scratch[i]=id
+		first=end
+		if i==0: continue
+		if tags[i]==0:
+			parent=id
+			count+=1
+		else:
+			if tags[i]!=1 or count==0 or scratch.len-next<2: return false
+			scratch[next]=parent
+			scratch[next+1]=id
+			next+=2
+	if keep.len<count: return false
+	if not cli_snapshot_components(root: 0, edges: scratch.tail(ends.len).take(next-ends.len), edit reached: seen.as_mut_slice()): return false
+	var cursor: u32=0
+	for i in 1..<ends.len:
+		if tags[i]==0:
+			keep[cursor]=seen.at(scratch[i])
+			cursor+=1
+	return true

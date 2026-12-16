@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+recipes.lsrk	6	1	==	!=	refused	2	if package==0:
+recipes.lsrk	6	1	package==0	true	refused	3	if package==0:
+recipes.lsrk	6	1	package==0	false	refused	4	if package==0:
+recipes.lsrk	8	1	==	!=	refused	3	else if package==1:
+recipes.lsrk	8	1	package==1	true	refused	3	else if package==1:
+recipes.lsrk	8	1	package==1	false	refused	5	else if package==1:
+recipes.lsrk	15	1	==	!=	refused	2	if tier==1: at_sources_add(edit w:, edit dst:, b"-typography")
+recipes.lsrk	15	1	tier==1	true	refused	3	if tier==1: at_sources_add(edit w:, edit dst:, b"-typography")
+recipes.lsrk	15	1	tier==1	false	refused	3	if tier==1: at_sources_add(edit w:, edit dst:, b"-typography")
+recipes.lsrk	16	1	tier==2	false	refused	3	if tier==2: at_sources_add(edit w:, edit dst:, b"-native")
+recipes.lsrk	16	1	tier==2	true	refused	5	if tier==2: at_sources_add(edit w:, edit dst:, b"-native")
+recipes.lsrk	16	1	==	!=	refused	3	if tier==2: at_sources_add(edit w:, edit dst:, b"-native")
+recipes.lsrk	17	1	tier==3	true	refused	5	if tier==3: at_sources_add(edit w:, edit dst:, b"-admission")
+recipes.lsrk	17	1	tier==3	false	refused	3	if tier==3: at_sources_add(edit w:, edit dst:, b"-admission")
+recipes.lsrk	17	1	==	!=	refused	4	if tier==3: at_sources_add(edit w:, edit dst:, b"-admission")
+recipes.lsrk	18	1	images	false	refused	2	if images: at_sources_add(edit w:, edit dst:, b"-images")
+recipes.lsrk	18	1	images	true	refused	3	if images: at_sources_add(edit w:, edit dst:, b"-images")
+recipes.lsrk	20	1	tier>=1	true	refused	3	if tier>=1: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_typography'")
+recipes.lsrk	20	1	tier>=1	false	refused	3	if tier>=1: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_typography'")
+recipes.lsrk	20	1	>=	>	refused	4	if tier>=1: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_typography'")
+recipes.lsrk	21	1	tier>=2	true	refused	2	if tier>=2: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_native'")
+recipes.lsrk	21	1	tier>=2	false	refused	3	if tier>=2: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_native'")
+recipes.lsrk	21	1	>=	>	refused	4	if tier>=2: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_native'")
+recipes.lsrk	22	1	>=	>	refused	3	if tier>=3: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_scene_admission'")
+recipes.lsrk	22	1	tier>=3	false	refused	3	if tier>=3: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_scene_admission'")
+recipes.lsrk	22	1	tier>=3	true	refused	3	if tier>=3: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_scene_admission'")
+recipes.lsrk	23	1	images	true	refused	4	if images: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_vector_images'")
+recipes.lsrk	23	1	images	false	refused	3	if images: at_sources_add(edit w:, edit dst:, b",'--cfg','exact_vector_images'")
+recipes.lsrk	31	1	<	<=	refused	0	for pass in 0..<2:
+recipes.lsrk	32	1	==	!=	refused	3	var w=AtSourcesWriter(n: 0, write: pass==1)
+recipes.lsrk	33	1	<	<=	refused	0	for tier in 0..<4:
+recipes.lsrk	34	1	<	<=	refused	0	for image in 0..<2:
+recipes.lsrk	35	1	<	<=	refused	0	for package in 0..<3:
+recipes.lsrk	36	1	!=	==	refused	3	at_sources_recipe(target: target.as_slice().take(as_u32(count)), tier:, package:, images: image!=0, edit w:, edit dst:)
+recipes.lsrk	37	1	w.n>as_u64(dst.len)	true	refused	3	if w.n>as_u64(dst.len): return -as_i64(w.n)
+recipes.lsrk	37	1	>	>=	refused	2	if w.n>as_u64(dst.len): return -as_i64(w.n)
+recipes.lsrk	37	1	w.n>as_u64(dst.len)	false	refused	4	if w.n>as_u64(dst.len): return -as_i64(w.n)
+recipes.lsrk	37	2	-	+	refused	0	if w.n>as_u64(dst.len): return -as_i64(w.n)
+recipes.lsrk	38	1	w.write	true	refused	2	if w.write: return as_i64(w.n)
+recipes.lsrk	38	1	w.write	false	refused	2	if w.write: return as_i64(w.n)

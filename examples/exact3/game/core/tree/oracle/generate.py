@@ -9,11 +9,14 @@ def generate(here, game, compile_driver, run):
     Path("original_relation.rs").write_text(links+relation)
     adapter = (here/"adapter/validate.rs").read_text()
     Path("candidate_relation.rs").write_text(adapter[adapter.index("pub(crate) fn relation"):adapter.index("pub(crate) fn check")])
-    compile_driver("generate",extra=("-O","-Lnative="+str(Path.cwd()),"-lstatic=tree"))
+    # The adapter's Data for Links and WorldMatrix, compiled as it stands,
+    # with the debug assertions under which WorldMatrix derives Data.
+    Path("candidate_codec.rs").write_text((here/"adapter/codec.rs").read_text())
+    compile_driver("generate",extra=("-O","-C","debug-assertions=on","-Lnative="+str(Path.cwd()),"-lstatic=tree"))
     counts = run("./generate",save="generated.log").splitlines()
     result = {}
-    assert len(counts)==2, counts
-    for entry,line in zip(("decode","relation"), counts):
+    assert len(counts)==4, counts
+    for entry,line in zip(("decode","relation","codec","matrix"), counts):
         accepted, refused = map(int,line.split())
         assert accepted and refused and accepted+refused>=1_000_000
         result[entry]=dict(accepted=accepted,refused=refused)

@@ -1,0 +1,19 @@
+// Lower word is the exact number of mover IDs. Bit 32 requests a live
+// broadphase query. A short loan is a sizing call and writes no prefix.
+@export_abi
+pub fn ps_frontier(owner: u64, tag: u32, changed: bool, movers: Slice[u32], swept: Slice[u64], edit ids: Slice[u32]) -> u64:
+	facets fuel
+	let moving=ps_moving(tag:, changed:)
+	let advance=tag==1 and moving
+	var first: u32=0
+	var n=movers.len
+	if advance:
+		let span=ps_sweep_span(words: swept, owner:)
+		first=as_u32(span>>32)
+		n=as_u32(span&0xffffffff)-first
+	if ids.len>=n:
+		for j in 0..<n:
+			if advance: ids[j]=as_u32(swept[(first+j)*2+1])
+			else: ids[j]=movers[j]
+	if moving: return PS_NONE|as_u64(n)
+	return as_u64(n)

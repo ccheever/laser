@@ -146,7 +146,7 @@ covers separate reexport tests for comparisons and supported text.
 The map remains partial. See the [generic type](repro/entry.lsrk)
 and [field loan](repro/borrow.lsrk) reproducers.
 
-The oracle has 3,342 source lines including K tests and measurement
+The oracle has 3,365 source lines including K tests and measurement
 code. The adapter has 1,930 lines including scripts. These counts
 exclude vectors and generated ABI files. Production K has 1,959 lines
 before the lead's prelude. Only the Rust paths in the ledger count

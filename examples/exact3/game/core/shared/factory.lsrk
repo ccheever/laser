@@ -1,0 +1,79 @@
+from "capability.lsrk" import GcCapability, GcCapabilityState, gc_capability_cost, gc_capability_checkpoint, gc_capability_write
+
+// Bind a trusted registration, body id and optional EngineKey list.
+// The wire name is checked separately and never selects a constructor.
+pub record GcFactoryKey:
+	registration: u64
+	body: u32
+	listed: u32
+	list: u64
+
+pub record GcFactoryGate:
+	key: GcFactoryKey
+	world: u64
+	slot: u32
+	issued: u64
+	active: u64
+
+pub record GcFactoryLoan:
+	key: GcFactoryKey
+	world: u64
+	ticket: u64
+	width: u32
+	word: u64
+
+pub fn gc_factory_same(a, b: GcFactoryKey) -> bool:
+	if a.registration!=b.registration or a.body!=b.body: return false
+	if a.listed!=b.listed or a.listed>1: return false
+	return a.listed==0 or a.list==b.list
+
+fn gc_factory_label(name, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len!=expected.len: return false
+	for i in 0..<name.len:
+		if name[i]!=expected[i]: return false
+	return true
+
+pub fn gc_factory_name(key: GcFactoryKey, name: Slice[u8]) -> bool:
+	if key.body==1: return gc_factory_label(name:, expected: b"a")
+	if key.body==2: return gc_factory_label(name:, expected: b"b")
+	if key.body==3: return gc_factory_label(name:, expected: b"boundary-dropper")
+	if key.body==4: return gc_factory_label(name:, expected: b"boundary-probe")
+	if key.body==5: return gc_factory_label(name:, expected: b"double")
+	if key.body==6: return gc_factory_label(name:, expected: b"tally")
+	return false
+
+// Keep exactly one gate per live slot, including detached candidates.
+// A fresh world id is required after retirement even on a repeated load.
+pub fn gc_factory_bind(key: GcFactoryKey, world: u64, slot: u32, edit rows: Arena[GcCapability]) -> GcFactoryGate:
+	var gate=GcFactoryGate(key:, world: 0, slot:, issued: 0, active: 0)
+	if key.listed>1 or key.registration==0 or slot>=rows.len: return gate
+	if gc_capability_cost(key.body)==4294967295 or rows.at(slot).body!=key.body: return gate
+	gate.world=world
+	return gate
+
+pub fn gc_factory_open(edit gate: GcFactoryGate, key: GcFactoryKey, edit rows: Arena[GcCapability]) -> GcFactoryLoan:
+	let bad=GcFactoryLoan(key:, world: 0, ticket: 0, width: 0, word: 0)
+	if gate.world==0 or gate.active!=0 or gate.issued==18446744073709551615: return bad
+	if not gc_factory_same(a: gate.key, b: key) or gate.slot>=rows.len: return bad
+	let row=rows.at(gate.slot)
+	if row.body!=key.body: return bad
+	let saved=gc_capability_checkpoint(row)
+	gate.issued+=1
+	gate.active=gate.issued
+	return GcFactoryLoan(key: gate.key, world: gate.world, ticket: gate.active, width: gc_capability_cost(key.body), word: saved.word)
+
+// 0 invalid token, 1 installed or empty, 2 aborted, 3 shape refusal.
+// Every authenticated completion releases the gate, including unwind.
+pub fn gc_factory_close(edit gate: GcFactoryGate, loan: GcFactoryLoan, edit rows: Arena[GcCapability], commit: bool) -> u32:
+	if gate.active==0 or gate.active!=loan.ticket or gate.world!=loan.world: return 0
+	if not gc_factory_same(a: gate.key, b: loan.key): return 0
+	gate.active=0
+	if not commit: return 2
+	if gate.slot>=rows.len or rows.at(gate.slot).body!=gate.key.body: return 3
+	if gc_capability_cost(gate.key.body)!=loan.width: return 3
+	if loan.width==0:
+		if loan.word!=0: return 3
+		return 1
+	if not gc_capability_write(edit rows:, slot: gate.slot, word: loan.word): return 3
+	return 1

@@ -25,7 +25,9 @@ mod adapter;
 mod ordered_probe;
 mod scaling;
 mod owned_probe;
+mod entry_probe;
 fn main() {
+    entry_probe::run();
     owned_probe::run();
     if std::env::var_os("PS_PROBE_ONLY").is_some() { return; }
     ordered_probe::ordered_probe();

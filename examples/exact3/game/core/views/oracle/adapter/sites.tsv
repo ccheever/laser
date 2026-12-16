@@ -37,3 +37,8 @@ sim/presentation.rs	scene_present	1
 looks.rs	snapshot_capture	1
 looks.rs	snapshot_resume	1
 looks.rs	gc_views_difference	1
+look_rows.rs	directory_put	1
+look_rows.rs	directory_read	1
+present.rs	pending_push	1
+present.rs	pending_count	1
+present.rs	pending_transfer	1

@@ -1,0 +1,141 @@
+pub fn test_gc_schema_columns() -> bool:
+	facets no_gc, fuel
+	var single=gc_column_unbound()
+	let spec=GcColumnSpec(id: 42, body: 2, stride: 128, alignment: 128, drops: true, shape: 1)
+	if not gc_column_kind(entry: spec, rows: 512, ceiling: 65664, edit result: single): return false
+	if single.item.size!=65664 or single.shape!=1: return false
+	var src: FixedArray[u64, 24]=fixed_new()
+	var dst: FixedArray[u64, 20]=fixed_new()
+	for i in 0..<4:
+		let at=6*i
+		src[at]=as_u64(41+i)
+		src[at+1]=16
+		src[at+2]=4
+		src[at+3]=as_u64(i/2)
+		src[at+4]=as_u64(i%2)
+		src[at+5]=as_u64(i%2)
+	src[7]=128
+	src[8]=128
+	src[23]=0
+	for k in 0..<2:
+		var rows: u32=64
+		if k==1: rows=512
+		let n=gc_schema_columns(src: src.as_slice(), rows:, ceiling: 65664, edit dst: dst.as_mut_slice())
+		if n!=4: return false
+		for i in 0..<4:
+			let p=5*i
+			var align: u64=8
+			var offset: u64=64
+			var shape=as_u64(i)
+			if i==1:
+				align=128
+				offset=128
+			if i>=2: shape=4294967295
+			if dst[p]!=as_u64(i+41) or dst[p+1]!=align or dst[p+2]!=offset or dst[p+3]!=offset+src[6*i+1]*as_u64(rows) or dst[p+4]!=shape: return false
+	for i in 0..<12:
+		var m: u32=24
+		var n: u32=20
+		var limit: u64=65664
+		if i==0: m=23
+		if i==1: n=19
+		if i==2: limit=65663
+		if i>=3:
+			for j in 3..<6:
+				src[j]=0
+			src[3+i%3]=2
+			if i==9 or i==10: src[3+i%3]=4294967296
+			if i==11: src[4]=1
+		if i==6:
+			src[3]=0
+			src[5]=1
+		dst[0]=77
+		if gc_schema_columns(src: src.as_slice().take(m), rows: 512, ceiling: limit, edit dst: dst.as_mut_slice().take_mut(n))!=4294967295 or dst[0]!=77: return false
+	return gc_schema_columns(src: src.as_slice().take(0), rows: 64, ceiling: 0, edit dst: dst.as_mut_slice())==0
+
+fn gc_schema_same(a, b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+pub fn test_gc_schema_catalog() -> bool:
+	facets no_gc, fuel
+	var wire: FixedArray[u8, 19]=fixed_new()
+	var names: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<3:
+		var id: u64=3709310847498637727
+		var short: u32=5
+		var field: u32=4
+		var declared: u32=5
+		var form: u32=0
+		var child: u32=3
+		var n: u32=19
+		if i!=0:
+			short=4
+			field=1
+			form=1
+		if i==1:
+			id=7398207432451092836
+			declared=22
+		if i==2:
+			id=6307533328888972554
+			declared=4
+			child=0
+			n=18
+		let length=short+field+declared
+		let s=gc_schema_info(body: i+1, id:, edit wire: wire.as_mut_slice().take_mut(n), edit names: names.as_mut_slice().take_mut(length))
+		if s.width!=n or s.declared!=declared or s.field!=field or s.short!=short or s.form!=form or s.child!=child: return false
+		if i==0 and not gc_schema_same(a: names.as_slice().take(length), b: b"TableTablerows"): return false
+		if i==1 and not gc_schema_same(a: names.as_slice().take(length), b: b"content-lifecycle.BlobBlob0"): return false
+		if i==2 and not gc_schema_same(a: names.as_slice().take(length), b: b"SeenSeen0"): return false
+		if wire[0]!=15 or wire.as_slice().read_u64_le(1)!=id or wire.as_slice().read_u32_le(9)!=1 or wire.as_slice().read_u32_le(13)!=0: return false
+		if i<2 and wire[17]!=12: return false
+		if wire[n-1]!=1 and i!=0: return false
+		if i==0 and wire[18]!=9: return false
+		for j in 0..<3:
+			var a=n
+			var b=length
+			var key=id
+			if j==0: a-=1
+			if j==1: b-=1
+			if j==2: key+=1
+			if gc_schema_info(body: i+1, id: key, edit wire: wire.as_mut_slice().take_mut(a), edit names: names.as_mut_slice().take_mut(b)).width!=0: return false
+	return true
+
+pub fn test_gc_schema_body() -> bool:
+	facets no_gc, fuel
+	var wire: FixedArray[u8, 19]=fixed_new()
+	var names: FixedArray[u8, 32]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	let id: u64=3709310847498637727
+	let src: Slice[u8]=b"s\x01\x00\x00\x00\x01\x00\xa0\xff!"
+	let info=gc_schema_info(body: 1, id:, edit wire: wire.as_mut_slice(), edit names: names.as_mut_slice())
+	if info.width!=19: return false
+	for i in 0..<10:
+		var pos: u32=1
+		var n: u32=19
+		var m=src.len
+		var size: u32=8
+		var key=id
+		if i==2: n=18
+		if i==3: key=0
+		if i==4: pos=11
+		if i==5: pos=10
+		if i==6: m=8
+		if i==7: size=7
+		if i==8: wire[0]=1
+		if i==9:
+			wire[0]=15
+			wire[18]=1
+		let got=gc_schema_open_resource(body: 1, id: key, wire: wire.as_slice().take(n), src: src.take(m), pos:, canonical: i==1, edit dst: dst.as_mut_slice().take_mut(size))
+		if i<2:
+			if got.code!=0 or got.pos!=9 or dst.as_slice().read_u32_le(0)!=1: return false
+			let bits=dst.as_slice().read_u32_le(4)
+			if i==0 and bits!=4288675841: return false
+			if i==1 and bits!=2143289344: return false
+		else if i==5 or i==6:
+			if got.code!=1 or got.at!=m: return false
+		else if i==7:
+			if got.code!=8: return false
+		else if got.code!=9 or got.pos!=pos or got.at!=pos: return false
+	return gc_schema_open_resource(body: 2, id:, wire: wire.as_slice().take(0), src:, pos: 0, canonical: false, edit dst: dst.as_mut_slice()).code==9

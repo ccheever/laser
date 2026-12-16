@@ -1,0 +1,40 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/known.lsrk",
+  "sha256": "caf924de76c97909eb7177529fde3455778b61ad24c3e2c9f37ec324e9b38a70",
+  "command": [
+    "kmutate",
+    "shared/known.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit known",
+    "--max",
+    "150"
+  ],
+  "tried": 73,
+  "refused": 70,
+  "timed_out": 1,
+  "survivors": [
+    {
+      "line": "10",
+      "was": "2",
+      "became": "3"
+    },
+    {
+      "line": "32",
+      "was": "-",
+      "became": "+"
+    }
+  ],
+  "timeouts": [
+    {
+      "line": "11",
+      "was": "1",
+      "became": "0",
+      "result": "interrupted",
+      "seconds": "161"
+    }
+  ]
+}

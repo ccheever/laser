@@ -2,6 +2,7 @@
 import csv
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import faults
 import json
 from test_report import test_arguments, complete
 import os
@@ -18,7 +19,7 @@ from base.harvest import prepare
 from extra import vectors
 from dependencies import verify_snapshots
 from owners import check_owner
-from shared import exercise_shared, check_place
+from shared import exercise_shared, check_place, check_callbacks
 from records import joined_fragment, stage, exercise, replay_graph
 from groups import manifest, group_checks, sources, combined, NATIVE
 from adapter.integrate import integrated
@@ -129,25 +130,51 @@ def portable_mutations(production, replay, tests, r2):
         label = re.match(r'fn gs_replay_(\w+)\(', entry)
         return not label or label[1] not in tests or label[1] == key
 
+    # The batch state machine is independent of other K entry points.
+    # Its own controls contain that unit plus the shared types. The joined
+    # positive run still executes every entry against the whole library.
+    from isolate import edit_fixture
+    edit_source = Path('index/edits.lsrk').read_text()
+    assert production.count(edit_source)==1
+    other = production.replace(edit_source+'\n', '', 1)
+    assert edit_source not in other
     lines = []
     for path in [oracle/'mutations.tsv', *sorted(Path('.').glob('*/oracle/mutations.tsv'))]:
-        lines.extend(path.read_text().splitlines())
+        lines.extend((path, line) for line in path.read_text().splitlines())
     cases = []
-    for line in lines:
+    for plan, line in lines:
         key, name, old, new = line.split('\t')
-        assert production.count(old) == 1, old
+        if production.count(old) > 1:
+            # Two groups use the same loan lookup. Identify the declaration
+            # by the group that published this mutation, keeping both callers.
+            candidates = [joined_fragment(p) for p in plan.parents[1].glob('*.lsrk')
+                          if old in p.read_text()]
+            assert len(candidates) == 1 and candidates[0].count(old) == 1, (plan, name)
+            old, new = candidates[0], candidates[0].replace(old, new)
+        assert production.count(old) == 1, (plan, name, old)
         mutant = work / (name+'.lsrk')
         # Keep the entire production join. Recompile just the replay entry
         # under mutation plus the shared test helpers.
         if key not in families:
             selected = ''.join(e for e in entries if keep(e, key))
-            families[key] = '\n' + selected + '\n' + tests[key]
+            if key == 'idxedits':
+                families[key] = edit_fixture()
+            else:
+                families[key] = other + '\n' + selected + '\n' + tests[key]
             control = work/('control_'+key+'.lsrk')
-            control.write_text(production + families[key])
-        mutant.write_text(production.replace(old, new) + families[key])
+            control.write_text(families[key])
+        assert families[key].count(old) == 1, old
+        mutant.write_text(families[key].replace(old, new))
         cases.append((name, mutant))
 
+    reusable = {key for key in families if faults.matches(work/('control_'+key+'.lsrk'), False)}
+    cached = {name for name, path in cases if faults.matches(path, True)}
+    r2['verified_inputs'] = dict(controls=sorted(reusable), mutations=sorted(cached))
+    print('Verified previous executions', len(reusable), 'controls and', len(cached), 'mutants', flush=True)
+
     def control(key):
+        if key in reusable:
+            return key
         path = work/('control_'+key+'.lsrk')
         baseline = json.loads(run(laser, 'test', path, '--json', bucket='controls'))
         assert baseline['ok'] and baseline['passed'] == 1, baseline
@@ -155,6 +182,8 @@ def portable_mutations(production, replay, tests, r2):
 
     def refuse(case):
         name, mutant = case
+        if name in cached:
+            return name
         raw_verdict = run(laser, 'test', mutant, '--json', reject=True, bucket='mutants')
         try:
             verdict = json.loads(raw_verdict)
@@ -166,9 +195,9 @@ def portable_mutations(production, replay, tests, r2):
     assert len({name for name, _ in cases}) == len(cases)
     with ThreadPoolExecutor(max_workers=2) as pool:
         controls.extend(pool.map(control, families))
-        steps['controls'].sort()
+        steps.setdefault('controls', []).sort()
         r2['rejected'].extend(pool.map(refuse, cases))
-    steps['mutants'].sort()
+    steps.setdefault('mutants', []).sort()
     print('Mutations', len(r2['rejected']), flush=True)
 
 
@@ -188,6 +217,22 @@ def check(bench):
         report['imports'] = exercise(work, run)
         phase = 'shared'
         report['place'] = check_place(work, run, digest)
+        report['callbacks'] = check_callbacks(run)
+        from isolate import environment
+        from audit import known
+        provenance = Path('index/oracle/edits-audit.json')
+        audit = json.loads(provenance.read_text())
+        assert audit['environment'] == environment(), 'Refresh index/edits.lsrk mutation evidence'
+        allowed = known()
+        file = 'index/edits.lsrk'
+        lines = Path(file).read_text().splitlines()
+        assert len(audit['edits']) == 40
+        for row in audit['edits']:
+            assert lines[int(row['line'])-1].strip()==row['source'] and row['was'] in row['source']
+            assert row['result']=='refused' or (row['result']=='SURVIVED' and
+                    (file,row['line'],row['was'],row['became']) in allowed)
+        report['indexed_edits'] = dict(audit_sha256=faults.sha(provenance),
+                seeded=len(audit['edits']), refused=sum(row['result']=='refused' for row in audit['edits']))
         report['shared'] = exercise_shared(work, run, verify, digest)
         phase = 'groups'
         sources(writers)
@@ -273,6 +318,9 @@ def check(bench):
         info['check'] = 'failed'
         print(run('./check.sh', '--joined', fresh, cwd=Path(group).resolve()).strip())
         info['check'] = 'passed'
+    faults.record(work, report)
+    from checkpoint import save
+    save(lane, work, dict(report,commands=steps))
     print(report['totals'])
 
 

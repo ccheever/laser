@@ -1,0 +1,109 @@
+fn cli_fv_namespace(package,name: Slice[u8]) -> bool:
+	var begin: u32=0
+	for i in 0..<package.len:
+		if package[i]==47: begin=i+1
+	let ns=package.tail(begin)
+	return name.len>ns.len and name[ns.len]==46 and name.eq_at(0,ns)
+
+// Replay prior edits backwards. The last insert, rename or removal
+// shadows both earlier operations and the app's parsed declarations.
+fn cli_fv_defined(s: Slice[u8], declarations,first,at,name: u32) -> bool:
+	facets fuel
+	var i=at
+	while i>first:
+		i-=5
+		if not cli_fv_same(s:,i: 0,j: i): continue
+		let tag=cli_fv_word(s:,i: i+1)
+		if tag==0: continue
+		if cli_fv_same(s:,i: name,j: i+2):
+			if tag==4: return false
+			if tag==2 or tag==3: return true
+			// Called only for a package/base token. A prior successful
+			// Set either kept its definition or inserted the override.
+			if tag==1: return true
+		if tag==3 and cli_fv_same(s:,i: name,j: i+3): return false
+	for j in declarations..<first:
+		if cli_fv_same(s:,i: name,j: j): return true
+	return false
+
+fn cli_fv_edit_error(s: Slice[u8], name,reason,ns: u32, edit dst: Slice[u8],edit p: i64) -> unit:
+	cli_fv_put(edit dst:,edit p:,v: b"{\"message\":\"`")
+	cli_fv_escape(edit dst:,edit p:,s:,i: name)
+	if reason==1:
+		cli_fv_put(edit dst:,edit p:,v: b"` isn't set for this app yet: set its value (no `when`) first, which takes the token whole")
+	else if reason==2:
+		cli_fv_put(edit dst:,edit p:,v: b"` is a package's or the base scale's: `set-token` sets it for this app")
+	else if reason==3:
+		cli_fv_put(edit dst:,edit p:,v: b"` is in the package `")
+		cli_fv_escape(edit dst:,edit p:,s:,i: ns)
+		cli_fv_put(edit dst:,edit p:,v: b"`'s namespace, which it doesn't define: the package owns its names")
+	else:
+		cli_fv_put(edit dst:,edit p:,v: b"` is a package's, the base scale's or in a package's namespace: rename to a name of the app's own")
+	cli_fv_put(edit dst:,edit p:,v: b"\"}")
+	return
+
+// Publish a prefix of decisions. A null keeps the op, a kind field
+// replaces Set by Add, a message stops the walk. File checks precede
+// applying each decision, including the first error.
+pub fn cli_fv_ops(s: Slice[u8], restoring: bool, edit dst: Slice[u8]) -> i64:
+	let n=cli_fv_size(s)
+	if n<4: return -2
+	let packages=cli_fv_word(s:,i: 1)
+	let tokens=cli_fv_word(s:,i: 2)
+	let local=cli_fv_word(s:,i: 3)
+	if packages>n-4 or tokens>(n-4-packages)/2: return -2
+	let declarations=4+packages+tokens*2
+	if local>n-declarations: return -2
+	let first=declarations+local
+	if (n-first)%5!=0: return -2
+	let count=(n-first)/5
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"[")
+	for j in 0..<count:
+		let at=first+5*j
+		let tag=cli_fv_word(s:,i: at+1)
+		if tag>4: return -2
+		if j!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+		if tag==0 or tag==4 or not cli_fv_same(s:,i: 0,j: at):
+			cli_fv_put(edit dst:,edit p:,v: b"null")
+			continue
+		let name=at+2
+		let offset=cli_fv_start(s:,i: name)
+		if offset<2: return -2
+		let key=s.tail(offset).take(cli_fv_word(s:,i: name))
+		var owner=n
+		for i in 0..<tokens:
+			let id=4+packages+i*2
+			if cli_fv_same(s:,i: id,j: name):
+				owner=id
+				break
+		let theirs=owner!=n or cli_fv_scale_name(key)
+		var ns=n
+		for i in 0..<packages:
+			let a=cli_fv_start(s:,i: 4+i)
+			if a<2: return -2
+			if cli_fv_namespace(package: s.tail(a).take(cli_fv_word(s:,i: 4+i)),name: key):
+				ns=4+i
+				break
+		let defined=theirs and cli_fv_defined(s:,declarations:,first:,at:,name:)
+		var reason: u32=0
+		if tag==1 and theirs and not defined:
+			if cli_fv_word(s:,i: at+4)!=0: reason=1
+			else:
+				cli_fv_put(edit dst:,edit p:,v: b"{\"kind\":")
+				if owner==n:
+					cli_fv_put(edit dst:,edit p:,v: b"null")
+				else:
+					cli_fv_field(edit dst:,edit p:,s:,i: owner+1)
+				cli_fv_put(edit dst:,edit p:,v: b"}")
+				continue
+		if tag==2:
+			if theirs and (not restoring or defined): reason=2
+			if not theirs and ns!=n: reason=3
+		if tag==3 and (theirs or ns!=n): reason=4
+		if reason!=0:
+			cli_fv_edit_error(s:,name:,reason:,ns:,edit dst:,edit p:)
+			break
+		cli_fv_put(edit dst:,edit p:,v: b"null")
+	cli_fv_put(edit dst:,edit p:,v: b"]")
+	return p

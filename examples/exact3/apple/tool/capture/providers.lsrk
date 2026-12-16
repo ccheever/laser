@@ -1,0 +1,78 @@
+// Inputs are the validated core-plan bytecode projection. Commands and
+// back guards share its code pool and resolve at-read aliases before use.
+// Bits 0..2 carry the sharing mask, 3 dialogs, 4 invalid clipboard arity.
+@export_abi
+pub fn at_capture_scan(p: Slice[u32], text, pool: Slice[u8]) -> u32:
+	facets fuel
+	var mask: u32=0
+	var at=p[26]
+	var ins=cp_bytecode_empty()
+	while at<p[27]:
+		let row=cp_bytecode_read(p:, pool:, expr: at)
+		let tail=pool.tail(p[row])
+		let body=tail.take(p[row+1])
+		at+=2
+		var pc: u32=0
+		while pc<body.len:
+			pc=cp_bytecode_step(code: body, pc:, edit ins:)
+			if pc==CE_BAD: break
+			if ins.op!=35: continue
+			let index=p[0]+2*ins.string_id
+			let rest=text.tail(p[index])
+			let name=rest.take(p[index+1])
+			mask=at_capture_command(seen: mask, name:, argc: ins.second)
+			if cp_bytecode_command(name:, argc: ins.second, kind: 2): mask=mask|8
+			if ins.second!=1 and cp_clipboard_command(p:, text:, name:, packages: true): mask=mask|16
+	return mask
+
+@export_abi
+pub fn at_capture_guards(p: Slice[u32], pool: Slice[u8]) -> bool:
+	facets fuel
+	if p[32]==CP_BC_NONE: return false
+	var at=p[5]
+	while at<p[6]:
+		if p[at]==0 and p[at+1]==52:
+			let expr=cp_bytecode_read(p:, pool:, expr: at+2)
+			let id=cp_bytecode_direct(p:, pool:, expr:, op: 2)
+			if id==CP_BC_NONE or p[p[0]+2*id+1]!=0: return true
+		at+=5
+	return false
+
+// Refresh belongs only to a scroll or list owner. A direct None binding
+// is absent. Keep the original unexpanded code for this comparison.
+@export_abi
+pub fn at_capture_host(nodes, bindings, events, pool: Slice[u8]) -> u32:
+	facets fuel
+	var result: u32=0
+	for i in 0..<nodes.len/33:
+		let at=i*33
+		let kind=nodes[at]
+		if kind==9: result=result|4096
+		if kind!=3 and kind!=4: continue
+		let h=nodes.read_u32_le(at+21)
+		for j in 0..<nodes.read_u32_le(at+25):
+			if events[h+j]==36: result=result|8192
+		let b=nodes.read_u32_le(at+13)
+		for j in 0..<nodes.read_u32_le(at+17):
+			let pos=(b+j)*12
+			if bindings[pos]!=0 or bindings.read_u16_le(pos+1)!=121: continue
+			let offset=bindings.read_u32_le(pos+3)
+			if bindings.read_u32_le(pos+7)!=2 or not pool.eq_at(offset,b"\x03\x28"): result=result|8192
+	return result
+
+// The bridge lends direct string elements of top-level array properties
+// of an already decoded Value. A nested value never grants permission.
+@export_abi
+pub fn at_capture_grant(key, value: Slice[u8]) -> bool:
+	return key.len==6 and key.eq_at(0,b"grants") and value.len==15 and value.eq_at(0,b"clipboard.write")
+
+@export_abi
+pub fn at_capture_writer(p: Slice[u32], text, pool: Slice[u8], granted: bool, edit seen: Slice[u32], edit actions: Slice[u64]) -> u32:
+	facets fuel
+	let n=(p[7]-p[6])/4
+	if seen.len<n or actions.len<=n: return 4
+	actions[0]=0
+	if not cp_clipboard_writer_required(p:, text:, pool:, packages: true, edit w: seen, edit dst: actions): return 0
+	if (at_capture_scan(p:, text:, pool:)&16)!=0: return 2
+	if not granted: return 3
+	return 1

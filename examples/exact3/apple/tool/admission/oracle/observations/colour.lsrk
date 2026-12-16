@@ -1,0 +1,10 @@
+// Each input contains the first observed edge followed by the other
+// shaded edges. The first edge must contain exactly four channels.
+@export_abi
+pub fn at_admission_inset(role,literal: Slice[u8], role_width,literal_width: u32) -> bool:
+	return role_width==4 and literal_width==4 and role.len>=4 and role.len==literal.len and role.eq_at(0,literal)
+
+// The decoder must accept the literal revision and refuse the role revision.
+@export_abi
+pub fn at_admission_colour_revisions(count: u32, first,second: Slice[u8]) -> bool:
+	return count==2 and first.len==8 and first.eq_at(0,b"accepted") and second.len==7 and second.eq_at(0,b"refused")

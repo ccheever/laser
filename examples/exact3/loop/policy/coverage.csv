@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/owners.rs,252,src,partial,2,lookup.lsrk owners.lsrk authorize.lsrk changes.lsrk unit.lsrk ledger.lsrk,K owns projections and callback state. Queue supplies submission and package. Borrowed Rust object ABI and u32 text limits remain
-loop/src/pieces.rs,93,src,partial,2,transition.lsrk bounds.lsrk vendor/piece_table,K batches reads and publishes ordered ceilings. tree::prefetch and Input::bytes supply Git data. TOML and metadata still require u32 slices
+loop/src/owners.rs,252,src,partial,2,lookup.lsrk owners.lsrk authorize.lsrk changes.lsrk unit.lsrk ledger.lsrk wide.lsrk,K owns projections and paged diagnostics. Queue supplies submission and package. Borrowed views replace mutable Vec fields and serde traits. TOML and combined text use u32 spans
+loop/src/pieces.rs,93,src,partial,2,transition.lsrk bounds.lsrk wide.lsrk vendor/piece_table,K batches reads and returns error IDs. tree::prefetch and Input::bytes supply Git data. TOML and metadata still require u32 slices
 loop/src/pieces/tests.rs,147,test,replayed,2,transition.lsrk,All eight cases including retirement and count refusals
 loop/tests/pieces.rs,7,test,replayed,2,vendor/piece_table/api.lsrk,Both public calls
 loop/src/queue/owner_coverage_tests.rs,13,test,replayed,2,owners.lsrk lookup.lsrk,Indexed Rust test calls K at runtime and 16067 paths replay
-loop/src/queue/tests/growth.rs,671,test,replayed,2,authorize.lsrk transition.lsrk bounds.lsrk vendor/toml,23 cases call K through the adapter. The Apple merge replays through K TOML
+loop/src/queue/tests/growth.rs,671,test,replayed,2,authorize.lsrk transition.lsrk bounds.lsrk vendor/toml,23 queue cases exercise K on Linux. Two stock gates failed in the macOS audit. Apple merge replays through K TOML

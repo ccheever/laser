@@ -1,20 +1,20 @@
-file	seeded	refused	timeout	survived
-admit.lsrk	40	40	0	0
-clock.lsrk	40	38	0	2
-command.lsrk	40	40	0	0
-facts.lsrk	40	40	0	0
-ledger.lsrk	40	40	0	0
-lib.lsrk	40	31	0	9
-mixer.lsrk	40	40	0	0
-modal.lsrk	40	39	0	1
-refusal.lsrk	40	39	0	1
-reverse.lsrk	40	39	0	1
-sampling.lsrk	40	40	0	0
-sound.lsrk	40	40	0	0
-types.lsrk	0	0	0	0
-voice.lsrk	40	40	0	0
-wire.lsrk	40	40	0	0
-world.lsrk	40	40	0	0
-oracle/digest.lsrk	8	8	0	0
-oracle/fixtures.lsrk	0	0	0	0
-oracle/replay.lsrk	40	33	0	7
+file	seeded	refused	timeout	survived	pin
+admit.lsrk	40	40	0	0	91ed8193
+clock.lsrk	40	38	0	2	91ed8193
+command.lsrk	40	40	0	0	3214567e
+facts.lsrk	40	40	0	0	3214567e
+ledger.lsrk	40	40	0	0	3214567e
+lib.lsrk	40	32	0	8	3214567e
+mixer.lsrk	40	40	0	0	91ed8193
+modal.lsrk	40	39	0	1	91ed8193
+refusal.lsrk	40	39	0	1	91ed8193
+reverse.lsrk	40	39	0	1	91ed8193
+sampling.lsrk	40	40	0	0	91ed8193
+sound.lsrk	40	38	0	2	3214567e
+types.lsrk	0	0	0	0	91ed8193
+voice.lsrk	40	40	0	0	91ed8193
+wire.lsrk	40	39	0	1	3214567e
+world.lsrk	40	40	0	0	91ed8193
+oracle/digest.lsrk	8	8	0	0	91ed8193
+oracle/fixtures.lsrk	0	0	0	0	91ed8193
+oracle/replay.lsrk	40	33	0	7	91ed8193

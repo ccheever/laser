@@ -189,7 +189,7 @@ impl DoorSnapshot {
         let mut digest = vec![0; 32];
         loop {
             match k::db_hash(&payload, &mut work, &mut digest).unwrap() {
-                -1 => work.resize(work.len().checked_mul(2).unwrap(), 0),
+                -1 => work.resize(crate::store::grow(work.len()), 0),
                 32 => return digest,
                 _ => unreachable!(),
             }
@@ -667,28 +667,35 @@ pub fn compare_door_traces(
     {
         Ok(())
     } else {
-        Err(format!(
-            "door-alphabet trace parity mismatch:\n  double: {a:?}\n  reference: {b:?}"
-        ))
+        Err(message(1, &format!("{a:?}"), &format!("{b:?}"), 0))
     }
+}
+fn message(code: u32, value: &str, second: &str, step: u32) -> String {
+    String::from_utf8(bytes(|d| {
+        k::db_message(code, value.as_bytes(), second.as_bytes(), step, d).unwrap()
+    }))
+    .unwrap()
 }
 pub fn bounded_reorder_schedules<T: Clone>(events: &[T], max_reorder: usize) -> Vec<Vec<T>> {
     let mut words = vec![0; events.len() + 1];
+    let mut checked = true;
     let count = loop {
         let n = k::db_bounded_reorder_schedules(
             events.len().try_into().unwrap(),
             u64::try_from(max_reorder).unwrap(),
-            cfg!(debug_assertions),
+            checked,
             &mut words,
         )
         .unwrap();
         if n == -2 {
-            panic!("attempt to add with overflow");
+            overflow();
+            checked = false;
+            continue;
         }
         if n >= 0 {
             break usize::try_from(n).unwrap();
         }
-        words.resize(words.len() * 2, 0)
+        words.resize(crate::store::grow(words.len()), 0)
     };
     let mut data = &words[..count];
     let mut rows = vec![];
@@ -717,13 +724,23 @@ pub fn verify_reducer_purity<R: L1Reducer>(
     loop {
         let action =
             k::db_purity(phase, i, schedule.len().try_into().unwrap(), fork, equal).unwrap();
-        match action{
-            3=>{phase=1;i=0;state=reducer.initial_state();continue}
-            4=>{phase=2;i=fork;state=checkpoint.clone();continue}
-            5=>return Ok(()),
-            6=>return Err(format!("reducer failed repeat-execution purity at step {}",i-1)),
-            7=>return Err(format!("reducer failed fork-versus-replay purity at step {} (hidden cross-step state detected)",i-1)),
-            2=>checkpoint=state.clone(),_=>{}
+        match action {
+            3 => {
+                phase = 1;
+                i = 0;
+                state = reducer.initial_state();
+                continue;
+            }
+            4 => {
+                phase = 2;
+                i = fork;
+                state = checkpoint.clone();
+                continue;
+            }
+            5 => return Ok(()),
+            6 | 7 => return Err(message(action, "", "", i - 1)),
+            2 => checkpoint = state.clone(),
+            _ => {}
         }
         let (env, input) = &schedule[usize::try_from(i).unwrap()];
         let entry = reducer.step(&state, input, env);
@@ -802,8 +819,14 @@ impl ProtocolCoverage {
 }
 
 fn checked_sum(previous: u64, total: u64) -> u64 {
-    if k::db_add_refused(previous, total, cfg!(debug_assertions)).unwrap() {
-        panic!("attempt to add with overflow")
+    if k::db_add_refused(previous, total, true).unwrap() {
+        overflow();
     }
     total
+}
+
+// K reports overflow before publication. Let this crate's own arithmetic
+// policy raise the Rust panic, or permit the wrapping K result.
+fn overflow() {
+    let _ = std::hint::black_box(u64::MAX) + 1;
 }

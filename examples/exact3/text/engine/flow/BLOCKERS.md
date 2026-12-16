@@ -62,7 +62,8 @@ if arg_text.len() > i32::MAX as usize { return Err(Error::Bounds); }
   debug assertions. The item byte arena, shared byte positions and
   one-shot layout publication still limit giant paragraphs. I want
   segmented native storage and publication over the Rust usize domain.
-  No physical multi-gigabyte test ran.
+  Both 2 GiB normal-collapse comparisons passed, including the second
+  pass for dirty text. These checks do not exercise a 2 GiB paragraph.
 * Two historical mutations stopped advancing. I used both a native
   timeout and an outer command limit. One wall limit over the three
   test arms would simplify the driver.
