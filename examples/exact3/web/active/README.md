@@ -143,5 +143,5 @@ ported lines. The audited files and the individual controls are detailed
 in [the audit response](AUDIT-RESPONSE.md).
 
 The adapter has 972 lines (946 Rust and 26 C). Oracle sources outside
-the adapter total 3,620 lines (1,526 Python, 1,170 Rust, 751 K and
+the adapter total 3,624 lines (1,530 Python, 1,170 Rust, 751 K and
 173 JavaScript). The shell launcher adds 14 lines.

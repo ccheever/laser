@@ -20,14 +20,15 @@ def verdict(info,log,control,stock):
         if re.search(r'(?m)^error: (?:could not|failed to|process didn.t exit)',text):
             errors.append(label+' infrastructure failure')
     def ran(text):
-        # A subprocess can print between the test name and its status.
+        # Cargo can write to the same descriptor before a test marker
+        # or between the name and status, without an intervening newline.
         # Fixture failures can also print a whole nested libtest transcript.
         # Count names in the outer listing only, with their Cargo targets.
         tests=[]
         for block in re.split(r'(?m)^(?=     Running |   Doc-tests )',text):
             listing=block.partition('\nfailures:\n')[0]
             target=re.match(r'\s*(?:Running|Doc-tests) (\S+)',listing)
-            for name,status in re.findall(r'(?m)^test (.+?) \.\.\. (.*)$',listing):
+            for name,status in re.findall(r'(?m)test (.+?) \.\.\. (.*)$',listing):
                 tests.append((target[1] if target else '',name,status.startswith('ignored')))
         # A fixture may launch itself under the same name (dimensions).
         return sorted(set(tests))
