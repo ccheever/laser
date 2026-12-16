@@ -6,6 +6,7 @@ import publish
 # Expressions are the real pinned answers, including the two private
 # predicates compiled against already-resolved plan fixtures.
 ANSWERS = {
+    'brotli_size': 'crate::sdui::brotli_size(source)',
     'emit_module_js': 'crate::sdui::emit_module_js(source)',
     'sha256_b64': 'crate::sdui::stream::sha256_b64(bytes)',
     'emit_streaming_document_head': 'crate::sdui::stream::emit_streaming_document_head(cfg)',
@@ -22,6 +23,7 @@ def fault_bindings(source):
     # Change a successful result at the ABI, after executing the real K.
     # Keep data well formed so a panic cannot count as a detection.
     edits = {
+        'web_surfaces_brotli_size': 'out_ret = 0;',
         'web_surfaces_attach': 'heap[table[2] as usize] ^= 1;',
         'web_plan_uses_sdui': 'out_ret ^= 1;',
         'web_surfaces_limit': 'out_ret += 1;',

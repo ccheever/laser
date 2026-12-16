@@ -31,6 +31,7 @@ fn main() {
     adapted::publish::push_surface_attr(&plan, 0, &mut a);
     adapted::publish::attach(&docs, &mut files).unwrap();
     let checks = [
+        ("brotli_size", adapted::brotli_size(src) == sdui::brotli_size(src)),
         ("emit_module_js", adapted::emit_module_js(src) == sdui::emit_module_js(src)),
         ("sha256_b64", adapted::stream::sha256_b64(body.as_bytes()) == sdui::stream::sha256_b64(body.as_bytes())),
         ("emit_streaming_document_head", adapted::stream::emit_streaming_document_head(&cfg) == sdui::stream::emit_streaming_document_head(&cfg)),

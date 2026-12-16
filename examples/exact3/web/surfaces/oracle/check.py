@@ -1,5 +1,5 @@
 from modules import module_tests
-import control, heads, link, publish, integrate, mutations, verify, tempfile
+import measure, control, heads, link, publish, integrate, mutations, verify, tempfile
 import json, os, platform, re, shutil, subprocess as sp, sys
 from pathlib import Path as P
 
@@ -59,7 +59,7 @@ def replay():
 \tif n<0: size=web_surfaces_error(code: n, edit dst: buf.as_mut_slice())
 \treturn size=={len(expected)//2} and buf.as_slice().eq_at(0,{lit(expected)})
 ''')
-    return '\n'.join(tests)+P('oracle/misuse.lsrk').read_text()
+    return '\n'.join(tests)+P('oracle/misuse.lsrk').read_text()+'\n'+P('oracle/windows.lsrk').read_text()
 
 def test(src,tests):
     f=d/'replay.lsrk'
@@ -112,7 +112,7 @@ def main():
             noise=[100*abs(r[3]/r[1]-1) for r in rows]
             print(name,'K change percent median min max, median absolute Rust control change',*[round(x,2) for x in [median(ratios),min(ratios),max(ratios),median(noise)]])
         return
-    tests=replay()+'\n'+module_tests(lit)+'\n'+'\n'.join(heads.tests(lit))+'\n'+'\n'.join(publish.tests(lit))
+    tests=replay()+'\n'+module_tests(lit)+'\n'+'\n'.join(heads.tests(lit))+'\n'+'\n'.join(publish.tests(lit))+'\n'+'\n'.join(measure.tests(lit))
     if mode=='mutant':
         mutations.probe(d,laser,src+'\n'+tests)
     if mode in ('check','differential','mutant'):

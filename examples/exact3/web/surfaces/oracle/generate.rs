@@ -95,6 +95,9 @@ fn main() {
         if i % 8 == 0 {
             src.push((i as u8) as char);
         }
+        assert_eq!(adapted::emit_windows(&src, 4 + i % 13), sdui::emit_module_js(&src).as_bytes(),
+                   "module windows {i} {src:?}");
+        assert_eq!(adapted::brotli_size(&src), sdui::brotli_size(&src), "brotli {i} {src:?}");
         let id = ids[next(&mut seed) % ids.len()];
         let mut bytes = src.as_bytes().to_vec();
         if i % 23 == 0 {

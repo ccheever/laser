@@ -33,13 +33,13 @@ def generated(d,laser,src,tree,libs):
     path.write_text(src.replace('fn web_surfaces_hoist(', '@export_abi\npub fn web_surfaces_hoist('))
     sp.run([laser,'build',path,'--lean','--release','--static-lib',d/'libgenerator.a','--emit-abi',d/'genabi'],check=True)
     src=publish.reference(tree).replace('fn main(){plans();','fn fixed_vectors(){plans();')
-    src+='\nmod surfaces {include!("genabi/generator.rs");}\nmod adapted {\n'+adapter_source().replace('surfaces::','crate::surfaces::')+'\n}\n'
+    src+='\nmod surfaces {include!("genabi/generator.rs");}\nmod adapted {\n'+adapter_source().replace('fn emit_windows(', 'pub fn emit_windows(').replace('surfaces::','crate::surfaces::')+'\n}\n'
     src+=P('oracle/combined.rs').read_text()+P('oracle/generate.rs').read_text()
     exe=link.compile_rs(d,libs+['-L',d,'-lstatic=generator'],'generated',src)
     n,documents,batches=map(int,sp.check_output([exe]).split())
     assert n>=1000000 and documents==n and batches>0
     return dict(command='laser build generator.lsrk --lean --release --static-lib libgenerator.a --emit-abi genabi + rustc -O generated.rs + ./generated',
-        seed=1184,per_entry=n,publication_documents=documents,publication_batches=batches,entries=['sha256_b64','emit_streaming_document_head','emit_module_js','emit_deferred_slot_template','rewrite_dynamic_styles_to_cssom','hoist_inline_styles','push_surface_attr','plan_uses_sdui'])
+        seed=1184,per_entry=n,publication_documents=documents,publication_batches=batches,entries=['brotli_size','emit_windows','sha256_b64','emit_streaming_document_head','emit_module_js','emit_deferred_slot_template','rewrite_dynamic_styles_to_cssom','hoist_inline_styles','push_surface_attr','plan_uses_sdui'])
 
 def adapter_probe(d,tree,libs):
     import ownership
@@ -69,7 +69,7 @@ join.assemble(['chunks','sanitize','surfaces'],Path(sys.argv[1]),{})
         return dict(command='lead oracle/join.py assemble chunks sanitize surfaces + laser build webjoined.lsrk --release --lean --static-lib libwebjoined.a --emit-abi abi',approved=r['lean_approved'],residual=r['lean_total']-r['lean_approved'])
 
 def adapter_source():
-    text=(P('oracle/adapter/module.rs').read_text()+'\nmod stream { use crate::sdui::stream::{StreamingHeadConfig,StreamingHeadOutput}; use crate::chunk_api::CspError;\n'+
+    text=(P('oracle/adapter/module.rs').read_text()+P('oracle/adapter/brotli.rs').read_text()+'\nmod stream { use crate::sdui::stream::{StreamingHeadConfig,StreamingHeadOutput}; use crate::chunk_api::CspError;\n'+
           P('oracle/adapter/stream.rs').read_text()+'\n}\nmod publish { use crate::exact_kernel_style;\n'+P('oracle/adapter/publish.rs').read_text()+'\n}')
     text=text.replace('mod stream {','pub mod stream {').replace('mod publish {','pub mod publish {')
     return text

@@ -1,0 +1,25 @@
+pub fn test_web_surfaces_module_offsets() -> bool:
+	var r: FixedArray[u64,3]=fixed_new()
+	if web_surfaces_module_scan(src: b"a", offset: 0, edit bounds: r.as_mut_slice().take_mut(2))!=-1: return false
+	if web_surfaces_module_scan(src: b"\xff", offset: 0, edit bounds: r.as_mut_slice())!=-2: return false
+	if web_surfaces_module_scan(src: b"x", offset: 0xffffffffffffffff, edit bounds: r.as_mut_slice())!=-3: return false
+	if web_surfaces_module_scan(src: b" a ", offset: 4294967294, edit bounds: r.as_mut_slice())!=3: return false
+	if r[0]!=4294967295 or r[1]!=4294967296 or r[2]!=0: return false
+	if web_surfaces_module_scan(src: b" b \nx", offset: 4294967297, edit bounds: r.as_mut_slice())!=4: return false
+	if r[0]!=4294967295 or r[1]!=4294967299 or r[2]!=1: return false
+	if web_surfaces_module_scan(src: b"x", offset: 0xfffffffffffffffe, edit bounds: r.as_mut_slice())!=1: return false
+	return r[1]==0xffffffffffffffff
+
+pub fn test_web_surfaces_module_pieces() -> bool:
+	var state: FixedArray[u8,5]=fixed_new()
+	var dst: FixedArray[u8,5]=fixed_new()
+	if web_surfaces_module_part(s: b"x", after: 0, last: 1, edit state: state.as_mut_slice().take_mut(4), edit dst: dst.as_mut_slice())!=-1: return false
+	if web_surfaces_module_part(s: b"\xff", after: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if web_surfaces_module_part(s: b"/", after: 47, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if web_surfaces_module_part(s: b"/x", after: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if web_surfaces_module_part(s: b"a ", after: 98, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"a "): return false
+	if web_surfaces_module_part(s: b"b'\\", after: 39, last: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	if web_surfaces_module_part(s: b"' .'", after: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=-1: return false
+	if web_surfaces_module_part(s: b"' .'", after: 0, last: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	return dst.as_slice().eq_at(0,b"' .'\n")

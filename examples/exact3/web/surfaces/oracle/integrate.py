@@ -16,7 +16,7 @@ def install(d,tree):
     shutil.copyfile(d/'active-auth.js',src/'auth.js')
     ref=tree/'web/src'
     mod=(ref/'sdui.rs').read_text()
-    mod=mod[:mod.index('pub fn emit_module_js')]+(adapter/'module.rs').read_text()+mod[mod.index('/// Compresses'):]
+    mod=mod[:mod.index('pub fn emit_module_js')]+(adapter/'module.rs').read_text()+(adapter/'brotli.rs').read_text()+mod[mod.index('#[cfg(test)]'):]
     stream=(ref/'sdui/stream.rs').read_text()
     stream=stream[:stream.index('/// Compute canonical')]+stream[stream.index('/// Build-closed'):stream.index('/// Emit the build')]+(adapter/'stream.rs').read_text()+stream[stream.index('/// Verify'): ]
     stream=stream.replace('build_document_csp_v2, ChunkCapabilities, CspError, DocumentCspPolicy','CspError')

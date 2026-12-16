@@ -3,6 +3,7 @@ import os, re, json, subprocess as sp, csv, tempfile
 from pathlib import Path as P
 
 SEEDS=[
+    ('options[1]=22','options[1]=21','compression_'),
     ('if tag==6: return 410','if tag==6: return 411','assets'),
     ('or b==36','or b==35','module_'),
     ('if close: return -8','if close: return -7','template_'),
