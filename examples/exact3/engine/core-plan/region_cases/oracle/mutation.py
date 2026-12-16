@@ -6,7 +6,7 @@ import sys
 
 plan = Path(os.environ['CP_REGION_PLAN'])
 sys.path[:0] = [str(plan),str(plan/'oracle')]
-import parity_report
+import re
 import replay
 
 stem, = sys.argv[1:]
@@ -20,6 +20,7 @@ else:
     source,_ = replay.steps(tsv)
 path = 'case.lsrk'
 Path(path).write_text(source)
-result = subprocess.run(parity_report.command(os.environ['LASER'],path),text=True,stdout=subprocess.PIPE)
-passed,total = parity_report.counts(result.stdout,result.returncode,Path.cwd(),path)
-sys.exit(int(passed!=total))
+n = len(re.findall(r'^pub fn test_\w+\(',source,re.M))
+subprocess.run([os.environ['LASER'],'build',path,'--release','--target=wasm32',
+                '--wasm-ld-arg','-zstack-size=1048576','-o','case.wasm'],check=True)
+subprocess.run(['node',plan/'oracle/wasm.js','case.wasm','--suite',path,str(n)],check=True)

@@ -59,8 +59,11 @@ def division(tsv):
         data.extend(struct.pack('<I13Q', len(code)//2, *map(int, fields)))
         data.extend(bytes.fromhex(code))
     base = select(implementation(), ['cp_session_roots', 'cp_session_derive_turn'])
+    initial = bytearray(data[:16])
+    struct.pack_into('<Q',initial,8,0x7ff0000000000001)
     return base + (HERE/'division.lsrk').read_text() + test('division', data) + corrupted(
-        'division',data[:124+len(turns[0].split('\t')[0])//2],[(76,2),(84,3),(92,4),(100,5)])
+        'division',data[:124+len(turns[0].split('\t')[0])//2],[(76,2),(84,3),(92,4),(100,5)]) + corrupted(
+        'division',initial,[(8,1)])
 
 
 def nan(tsv, plan=HERE.parents[1]):
@@ -72,9 +75,35 @@ def nan(tsv, plan=HERE.parents[1]):
         'nan',struct.pack('<32Q',*words[:32]),[(8,3)])
 
 
+def lower_edges():
+    # Exercise each refusal with the error detail, including precedence
+    # of a later wire error over validation of an earlier jump.
+    jump = lambda offset: bytes([29])+struct.pack('<I',offset)
+    send = lambda a,b: bytes([41])+struct.pack('<IIH',a,b,65535)
+    maximum = (1<<24)-1
+    space = 0xfffffffd
+    cases = [(b'',0,0,0), (bytes([40]),2,0,1), (bytes([40]),1,space,0),
+             (bytes([40,40]),2,space,1), (bytes([40,255]),2,1,1),
+             (bytes([255]),0,1,0), (bytes([33]),2,1,0),
+             (bytes([33,62]),2,0,1), (bytes([33,63]),2,2,0),
+             (bytes([33,25]),2,3,25), (bytes([33,255]),1,space,0),
+             (send(maximum,maximum),2,0,1), (send(maximum+1,0),2,4,0),
+             (send(0,maximum+1),2,4,0), (send(0,maximum+1)[:-1],2,1,0),
+             (jump(0),2,5,0), (jump(1),2,6,1), (jump(5),2,0,1),
+             (jump(6),2,6,6), (jump(0xffffffff),2,6,0xffffffff),
+             (jump(0)+bytes([255]),4,1,5), (jump(0)+bytes([33,255]),4,2,5)]
+    lines = ['pub fn test_cp_region_cases_lower_limits() -> u32:',
+             '\tfacets no_gc, fuel','\tvar lowered: FixedArray[u64,4]=fixed_new()']
+    for i,(raw,size,status,detail) in enumerate(cases,1):
+        data = ''.join(f'\\x{x:02x}' for x in raw)
+        expected = (status<<32)|detail
+        lines.append(f'\tif ce_lower(s: b"{data}", edit steps: lowered.as_mut_slice().take_mut({size}))!={expected}: return {i}')
+    return '\n'.join(lines+['\treturn 0',''])
+
+
 def steps(tsv):
     base = select(implementation(), ['ce_lower'])
-    code = base + (HERE/'steps.lsrk').read_text()
+    code = base + (HERE/'steps.lsrk').read_text() + lower_edges()
     batch = bytearray()
     total = 0
     rows = tsv.splitlines()
@@ -95,4 +124,9 @@ def steps(tsv):
             code += test('steps',batch).replace('test_cp_region_cases_steps(',f'test_cp_region_cases_steps_{i}(')
             batch.clear()
     assert total and not batch
+    # The corpus tops out at 67 instructions. Exercise the entire pair
+    # buffer independently and check its contents against Rust in wire.rs.
+    full = struct.pack('<II',256,256)+bytes([4])*256
+    full += b''.join(struct.pack('<IQ',pc,0) for pc in range(256))
+    code += test('steps',full).replace('test_cp_region_cases_steps(', 'test_cp_region_cases_steps_full(')
     return code, total
