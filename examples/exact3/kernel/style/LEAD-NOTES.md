@@ -341,3 +341,17 @@ the returned name bit and value span even on failure. Paint readers
 may use the borrowed platform, wide or profiled text to prepare a
 registry entry. A resolved token does not trigger a second lookup.
 For the canonical spelling of a role key use ks_theme_role_named.
+
+## Computed direction and font size
+
+### tree, properties_text and contract/cli
+
+Use [the computed entry](EXPORTS.md#stylenoderefcomputed_row-for-contractcli)
+with the same slots the staged graph published. Materialize the
+four-word projection when the receiving view's resolved local style
+and start candidates are ready. Lend the pair once for both reads.
+A wire ID needs ks_style_node_ref_find first. A caller with the
+one-based slot can use ks_style_node_ref_lend. The two-u32 call in
+the CLI reproducer requires argument labels. The named call
+`ks_style_node_ref_computed_row(node:,property:)` passed compilation.
+Keep the header and the returned direction together for layout.

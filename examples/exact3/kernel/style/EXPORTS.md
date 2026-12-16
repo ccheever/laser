@@ -85,7 +85,7 @@ file sizes at the time of those requests.
 | Importer | Command |
 |---|---|
 | contract/lower | `python3 -B shared/vendor.py /path/to/api.lsrk value resolve scale shadows` |
-| contract/cli | `python3 -B shared/vendor.py /path/to/api.lsrk tree mono theme` |
+| contract/cli | `python3 -B shared/vendor.py /path/to/api.lsrk tree computed mono theme` |
 
 Run `python3 -B shared/oracle/bundles.py` in this directory with
 the [compiler environment](README.md) to compile the examples for
@@ -259,6 +259,51 @@ min, max and clamp. Absolute lengths, cells and the schema base
 names are supported. A standalone base name goes through lookup.
 This reader does not resolve arbitrary CSS variables, relative
 fonts, container or environmental units.
+
+### StyleNodeRef::computed_row for contract/cli
+
+Vendor entry `computed` from [computed.lsrk](shared/linked/computed.lsrk).
+It includes the `tree` entry. The [example](shared/oracle/computed_tests.lsrk)
+uses KsTreeBatch, ks_style_node_ref_value, ks_style_node_ref_set,
+ks_style_node_ref_find, ks_style_node_ref_lend,
+ks_style_node_ref_computed_row and ks_style_node_ref_layout.
+The request covers 632 lines in bake/layout.rs.
+
+Allocate four u32 words per tree slot. Slots start at one. The CLI
+owns this buffer alongside the matching published graph and its
+payloads. Populate each slot with ks_style_node_ref_set. For each
+mask, bit 0 means Direction and bit 1 FontSize. Supply the own mask,
+written mask, first matching platform start mask and bare text start
+mask. The setter puts those masks at shifts 0, 2, 4 and 6 in word
+zero. Words 1 through 3 hold local, platform and bare text pairs.
+Each pair comes from ks_style_node_ref_value with direction 0 for
+Ltr or 1 for Rtl and raw finite nonnegative f32 font size bits.
+The direction occupies bit 31. Negative zero uses magnitude 0x7f800000.
+Use a valid pair, such as zero, for inactive providers.
+
+Pass the graph, its two-word node column, the projection, one-based
+slot and the document mask and pair to ks_style_node_ref_lend.
+To look up a wire ID directly, pass the graph index too and use
+ks_style_node_ref_find. K walks the parent slots independently for
+the two properties, respecting written rows and starts. Only after
+that walk misses does it check bare text, document and local defaults.
+A missing slot, failed graph, exhausted traversal or invalid pair
+returns 0xffffffff. Reacquire the loan after changing any input.
+
+The u32 returned by lend or find is a self-contained pair. Use it
+as `node` below. The two adjacent u32 arguments require labels.
+
+```
+let direction=ks_style_node_ref_computed_row(node:,property: 42)
+let emBits=ks_style_node_ref_computed_row(node:,property: 64)
+```
+
+Both getters return 0xffffffff for a bad loan or unknown property.
+Alternatively, ks_style_node_ref_layout returns the direction and
+writes just the font size at bytes 12 through 15 of the existing
+48-byte cli_layout_text header. Short storage or an invalid loan
+leaves it unchanged. The caller still supplies resolved local
+values and applicable platform and text-style candidates.
 
 ### Monospace for contract/cli
 

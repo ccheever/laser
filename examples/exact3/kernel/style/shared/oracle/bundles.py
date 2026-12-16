@@ -12,7 +12,7 @@ sys.path.insert(0, str(style / "oracle"))
 from test_report import complete
 
 laser = os.environ["LASER"]
-bundles = {"lower": ["value", "resolve", "scale", "shadows"], "cli": ["tree", "mono", "theme"]}
+bundles = {"lower": ["value", "resolve", "scale", "shadows"], "cli": ["tree", "computed", "mono", "theme"]}
 
 
 def client(entries):

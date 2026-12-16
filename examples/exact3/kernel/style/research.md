@@ -1515,3 +1515,13 @@ the reserved word out (LSR0002), then lacked explicit imports of
 KsThemeScope and KsThemeBinding (LSR0203). All three were entry
 errors. The corrected importer reads the returned buffer sizes
 and checks that a failed color lookup restores the enclosing scope.
+
+[observed] The seven computed-row import tests passed on all three
+native arms and Node Wasm, with 124 checks elided and 97 retained
+in Wasm. The caller's two-positional-argument reproducer reported
+LSR0108 on both arguments. Its copy with labels passed unchanged
+otherwise. The first test import had an unused ks_style_op_set
+(LSR0202). Removing the required KsTreeBatch type as well caused
+LSR0203. The final test imports the type and only the calls it uses.
+The layout helper preserves every byte except the strut size and
+reruns neither the style cascade nor a string conversion on read.

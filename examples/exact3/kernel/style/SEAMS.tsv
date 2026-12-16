@@ -61,7 +61,7 @@ calc::environment_lookup	callback	kernel/style/src/style/calc/mod.rs,kernel/styl
 exact_color::Wide	payload	kernel/style/src/gradient.rs,kernel/style/src/style/border.rs,kernel/style/src/style/wide.rs	1741	open
 roles::RolesScope	storage	kernel/style/src/style/roles.rs,kernel/style/src/style/roles/session.rs	1701	open
 roles::generation	storage	kernel/style/src/style/roles.rs,kernel/style/src/style/roles/session.rs	1701	open
-StyleNodeRef::computed_row	callback	contract/cli/src/bake/layout.rs,kernel/style/src/style_tree.rs	1684	open
+StyleNodeRef::computed_row	callback	contract/cli/src/bake/layout.rs,kernel/style/src/style_tree.rs	1684	published
 PropList	map	kernel/style/src/control.rs,kernel/style/src/props.rs,kernel/style/src/style_tree.rs,kernel/style/src/svg/shape.rs	1670	open
 PropValue	payload	kernel/style/src/control.rs,kernel/style/src/props.rs,kernel/style/src/style_tree.rs,kernel/style/src/svg/shape.rs	1670	open
 exact_schema::PropId	payload	kernel/style/src/control.rs,kernel/style/src/props.rs,kernel/style/src/style_tree.rs,kernel/style/src/svg/shape.rs	1670	open
