@@ -117,3 +117,20 @@ owner CpRowsBatch:
 			if not plan_value_release(edit slots:, cells:, v: stack.at(stack.len-1)): return false
 			stack.pop()
 		return cp_kept_release(edit batch:, generation:, edit rows:, edit frames:, edit loans:, edit slots:, cells:)
+
+	// Borrow a branch from a published batch. Return depth plus one,
+	// with room for an empty branch. Do not write a partial path.
+	fn lineage(generation: u64, head: u32, edit ids: Slice[u32]) -> u64:
+		facets no_gc, fuel
+		if not cp_kept_live(batch:, generation:) or head>frames.len: return 0
+		var depth: u32=0
+		var cursor=head
+		while cursor!=0:
+			depth+=1
+			cursor=frames.at(cursor-1).outer
+		if depth>ids.len: return 0
+		cursor=head
+		for i in 0..<depth:
+			ids[depth-i-1]=cursor
+			cursor=frames.at(cursor-1).outer
+		return as_u64(depth)+1

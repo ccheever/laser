@@ -66,3 +66,14 @@ before adding CpRowsBatch to the parent's joined owner list. join.txt
 only accepts group-local sources. The group builds this owner as a
 separate prefixed archive against the published modules. No second
 declaration of a shared record is needed.
+
+### rows/remade.rs
+
+Each nested occurrence now carries its last frame id. CpKeptFrame
+holds the outer links, region, optional value, optional position and
+context and lazy handles. Both remake paths retain the published
+batch during template::within. The missing operation is an invocation
+of within on a generation-scoped Scope that can resolve the provider's
+Context<Value> and Rc<Call> ids and restore the old scope and read set
+on every exit. The current provider accepts only a Rust slice of
+Enclosing. The bridge constructs that slice for the call.

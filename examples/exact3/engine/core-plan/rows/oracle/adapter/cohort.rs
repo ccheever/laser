@@ -8,6 +8,8 @@ struct Batch {
     store:core::cell::RefCell<cohort_ffi::host::Session>,
     generation:u64,
     heaps:Vec<Option<Value>>,
+    contexts:Vec<Context<Value>>,
+    calls:Vec<alloc::rc::Rc<exact_core_regions::template::Call>>,
 }
 impl Batch {
     fn new()->Self{
@@ -17,7 +19,7 @@ impl Batch {
         let mut store=cohort_ffi::host::Session::new(1).unwrap();
         store.create(0).unwrap();
         assert!(store.begin(0,generation).unwrap());
-        Self{store:core::cell::RefCell::new(store),generation,heaps:Vec::new()}
+        Self{store:core::cell::RefCell::new(store),generation,heaps:Vec::new(),contexts:Vec::new(),calls:Vec::new()}
     }
     fn part(&mut self,v:&Value){
         let (tag,bits,bytes)=match v {

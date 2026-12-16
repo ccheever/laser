@@ -37,6 +37,14 @@ fn main(){
     assert!(!store.row(0,g-1,&mut row).unwrap());
     assert!(store.row(0,g,&mut row).unwrap());
     assert_eq!(row,[3,4,u64::MAX,1,123,2]);
+    let mut ids=[99;2];
+    assert_eq!(store.lineage(0,g-1,1,&mut ids).unwrap(),0);
+    assert_eq!(store.lineage(0,g,0,&mut []).unwrap(),1);
+    assert_eq!(store.lineage(0,g,4,&mut ids).unwrap(),0);
+    assert_eq!(store.lineage(0,g,2,&mut ids[..1]).unwrap(),0);
+    assert_eq!(ids,[99;2]);
+    assert_eq!(store.lineage(0,g,3,&mut ids).unwrap(),3);
+    assert_eq!(ids,[1,3]);
     assert!(store.pin(0,g).unwrap());
     assert!(!store.release(0,g+1).unwrap());
     assert!(store.release(0,g).unwrap());
