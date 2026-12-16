@@ -120,7 +120,7 @@ fn p3_tb_shape(d: Slice[u8]) -> u32:
 fn p3_tb_tree_slots() -> bool:
 	facets fuel
 	if p3_tree_slots(0xffffffff)!=4294967296 or p3_tree_at(8589934589)!=0xfffffffe: return false
-	var slots: Arena[P3TreeSlot]=arena_new(0)
+	var slots: Arena[P3NodePage]=arena_new(0)
 	if not p3_reserve_slots(edit s: slots, need: 2): return false
 	let area=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
 	let head=P3TreeBranch(box: area, parent: 0, left: 0, right: 0, height: 0, first: 47)
@@ -131,7 +131,7 @@ fn p3_tb_tree_slots() -> bool:
 	let next=p3_tree_push_free(edit s: slots, i: 2, node: 8589934587)
 	if p3_tree_free(s: slots, i: next-1)!=8589934587: return false
 	let leaf=p3_tree_leaf(edit s: slots, id: 1, node: 8589934586)
-	return slots[1].leaf==leaf and leaf==8589934586
+	return p3_slot_read(s: slots, index: 1).leaf==leaf and leaf==8589934586
 
 fn p3_tb_cache() -> bool:
 	facets fuel
@@ -148,7 +148,7 @@ fn p3_tb_cache() -> bool:
 	if p3_tree_cache_size(tree: t, bound: 0xffffffffffffffff)!=9223372030412324865: return false
 	t.pairs=bound
 	if p3_tree_cache_size(tree: t, bound: 1)!=bound: return false
-	var pairs: Arena[P3CacheBlock]=arena_new(0)
+	var pairs: Arena[P3PairPage]=arena_new(0)
 	if not p3_reserve_pairs(edit pairs:, capacity: 34): return false
 	for i in 0..<34:
 		let row=p3_overlap(first: 0xfffffffe-i, second: 0x80000000+i)
@@ -157,7 +157,7 @@ fn p3_tb_cache() -> bool:
 		let row=p3_cache_read(edit pairs: pairs, index: as_u64(i))
 		if row.first!=0xfffffffe-i or row.second!=0x80000000+i: return false
 	var stack: FixedArray[u64, 512]=fixed_new()
-	var slots: Arena[P3TreeSlot]=arena_new(0)
+	var slots: Arena[P3NodePage]=arena_new(0)
 	var log: Arena[u32]=arena_new(0)
 	if not p3_reserve_slots(edit s: slots, need: 1): return false
 	var moves: FixedArray[u32, 1]=fixed_new()
@@ -172,8 +172,8 @@ fn p3_tb_cache() -> bool:
 
 fn p3_tb_storage() -> bool:
 	facets fuel
-	var slots: Arena[P3TreeSlot]=arena_new(136)
-	var cache: Arena[P3CacheBlock]=arena_new(136)
+	var slots: Arena[P3NodePage]=arena_new(416)
+	var cache: Arena[P3PairPage]=arena_new(416)
 	var tiny: Arena[u32]=arena_new(4)
 	if p3_reserve_slots(edit s: slots, need: 2) or slots.len!=0: return false
 	if p3_reserve_slots(edit s: slots, need: 4294967296): return false
@@ -304,3 +304,41 @@ fn p3_tb_keys(d: Slice[u8]) -> u32:
 	if not p3_keys_drop(edit pool: pool.as_mut_slice(), root: root): return 410
 	if gc_pages_room(pool.as_slice())!=28: return 411
 	return 0
+
+fn p3_tb_pages() -> bool:
+	facets fuel
+	let inline_rows=p3_tree_heap(nodes: 2, changes: 256, cache: 2, prior: 0)
+	if inline_rows.pairs!=0 or inline_rows.moves!=0 or inline_rows.bytes!=0: return false
+	let first=p3_tree_heap(nodes: 3, changes: 257, cache: 3, prior: 0)
+	if first.pairs!=3230 or first.moves!=512 or first.bytes!=55296: return false
+	let held=p3_tree_heap(nodes: 64, changes: 512, cache: 0, prior: 65)
+	if held.pairs!=6494 or held.moves!=512 or held.bytes!=81920: return false
+	if p3_native_rows(peak: 513, movement: true)!=1024: return false
+	if p3_native_rows(peak: 1073741824, movement: false)!=1073741824: return false
+	if p3_native_rows(peak: 1431655766, movement: false)!=2147483647: return false
+	// The last row of each page must be immediately followed by
+	// the first row of the next one. Check the physical page too.
+	if p3_tree_page(0)!=0 or p3_tree_page(1)!=1 or p3_tree_page(2)!=1: return false
+	if p3_tree_page(3)!=1 or p3_tree_page(4)!=2: return false
+	if p3_tree_pages(0)!=0 or p3_tree_pages(1)!=1 or p3_tree_pages(2)!=2 or p3_tree_pages(4)!=2 or p3_tree_pages(5)!=3: return false
+	if p3_tree_pages(4294967295)!=1431655766 or p3_tree_page(4294967294)!=1431655765: return false
+	if p3_tree_pages(4042322164)!=1347440722: return false
+	var s: Arena[P3NodePage]=arena_new(832)
+	var p: Arena[P3PairPage]=arena_new(832)
+	if not p3_reserve_slots(edit s:, need: 1) or not p3_reserve_pairs(edit pairs: p, capacity: 17): return false
+	if p3_reserve_slots(edit s:, need: 5) or p3_reserve_pairs(edit pairs: p, capacity: 69): return false
+	if p3_slot_count(s)!=1 or p3_pair_count(p)!=1 or s.len!=1 or p.len!=1: return false
+	for i in 0..<4:
+		if not p3_reserve_slots(edit s:, need: as_u64(i)+1): return false
+		if not p3_reserve_pairs(edit pairs: p, capacity: 17*(as_u64(i)+1)): return false
+		let stored=p3_tree_leaf(edit s:, id: i, node: 100+as_u64(i))
+		let written=p3_cache_write(edit pairs: p, index: 17*as_u64(i), row: p3_overlap(first: 400+i, second: i))
+		if written!=17*as_u64(i)+1 or stored!=100+as_u64(i): return false
+		if p3_slot_count(s)!=i+1 or p3_pair_count(p)!=i+1: return false
+	if not p3_reserve_slots(edit s:, need: 1) or not p3_reserve_pairs(edit pairs: p, capacity: 1): return false
+	if p3_slot_count(s)!=4 or p3_pair_count(p)!=4: return false
+	for i in 0..<4:
+		if p3_slot_read(s:, index: i).leaf!=100+as_u64(i): return false
+		let row=p3_cache_read(edit pairs: p, index: 17*as_u64(i))
+		if row.first!=400+i or row.second!=i: return false
+	return true

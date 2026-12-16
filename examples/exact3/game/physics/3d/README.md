@@ -41,7 +41,8 @@ to the caller. A span, iterator or table view expires with its loan.
 Clone and Copy of values preserve bits. Default yields the Rust default.
 Equality and Debug on public views compare or render fields in Rust order.
 The Rust reference remains the oracle. The test and adapter line counts
-are separate from ported lines.
+are separate from ported lines. The 51 lines in broad/oracle/heap.c
+are also test scaffolding.
 
 ## Reproduction
 
@@ -59,12 +60,12 @@ test inputs and copies of the original test files.
 
 | Harness | Rust oracle | Rust adapter | K tests | JavaScript | Python |
 |---|---:|---:|---:|---:|---:|
-| Root and rotation | 506 | 160 | 169 | 127 | 1944 |
+| Root and rotation | 506 | 160 | 169 | 127 | 1963 |
 | Mesh | 684 | 253 | 256 | 98 | 852 |
 | Convex | 708 | 465 | 358 | 0 | 92 |
 | Geometry | 683 | 478 | 604 | 0 | 524 |
 | Bodies | 343 | 219 | 222 | 0 | 52 |
-| Broad | 1670 | 874 | 1726 | 0 | 450 |
+| Broad | 1670 | 879 | 1765 | 0 | 450 |
 | Terrain | 405 | 188 | 374 | 0 | 77 |
 | Search | 245 | 123 | 139 | 0 | 70 |
 | Scalar rows | 247 | 354 | 108 | 0 | 30 |

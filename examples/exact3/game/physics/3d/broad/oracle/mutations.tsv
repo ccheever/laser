@@ -10,7 +10,7 @@ leaf_removed@tree	if leaf==0xffffffffffffffff: return tree	if true: return tree
 root_removed@tree	t.root=0xffffffffffffffff	t.root=leaf
 reuse@tree:0	if tree.free>0:	if false:
 sibling@tree	if x<y or (x==y	if x>y or (x==y
-capacity@tree	if id>=s.len:	if id>s.len:
+capacity@tree	if id>=p3_slot_count(s):	if id>p3_slot_count(s):
 margin@tree	gm_v3_splat(0.05)	gm_v3_splat(0.0)
 contain@tree	if old!=0xffffffffffffffff and p3_tree_contains	if false and p3_tree_contains
 suspend@query	r.count<ids.len	r.count<=ids.len
@@ -183,7 +183,7 @@ query_right@query	child+1<end	child+1<=end
 query_ratio@query	16*as_u64(t.slots)+64	15*as_u64(t.slots)+64
 query_failed@query	if kept>=capacity:	if false:
 query_retry@query	t.listed=false	t.listed=true
-node_loan@nodes	if count>as_u64(words.len)*2:	if count>as_u64(words.len):
+node_loan@nodes	if count>as_u64(p3_slot_count(words))*2:	if count>as_u64(p3_slot_count(words)):
 node_index@nodes	s: words, i: r.at	s: words, i: 0
 neighbor_ordinal@neighbors	index: as_u32(packed&0xffffffff)	index: 0
 neighbor_generation@neighbors	generation: as_u32(packed>>32)	generation: 0
@@ -456,7 +456,7 @@ block_fits@list	if capacity%17==0:	if false:
 block_active@list	if cap<tree.pairs:	if false:
 block_batch@list	if remaining>0xffffffff:	if false:
 block_short@list	capacity<need or	false or
-block_beyond@list:0	capacity>17*as_u64(pairs.len)	false
+block_beyond@list:0	capacity>17*as_u64(p3_pair_count(pairs))	false
 block_limit@list	cap=bound+1	cap=bound
 block_delta@query	if kept>bound:	if kept>=bound:
 reserve_node@storage	if need>0xffffffff:	if need>=1:
@@ -464,7 +464,7 @@ reserve_short@storage	while s.len>start: s.pop()	while s.len>start+1: s.pop()
 reserve_pair@storage	while pairs.len>start: pairs.pop()	while pairs.len>start+1: pairs.pop()
 reserve_move@storage	while moves.len>start: moves.pop()	while moves.len>start+1: moves.pop()
 reserve_missed@storage	while moves.len<need:	while moves.len<=need:
-reserve_round@storage	while as_u64(pairs.len)<blocks:	while as_u64(pairs.len)<=blocks:
+reserve_round@storage	while pairs.len<pages:	while pairs.len<=pages:
 radix_sign@storage	bit: u32=0x80000000	bit: u32=0x40000000
 radix_restore@storage	lo=starts[depth]	lo=ends[depth]
 radix_dedup@storage	if value!=moves[(count-1)]:	if true:
@@ -576,3 +576,30 @@ keys_hit@keys	found: true	found: false
 keys_unpack@keys	key: p3_neighbor_key(hit.key)	key: hit.key
 keys_drop@keys	return gc_pages_drop	return not gc_pages_drop
 keys_boundary@keys	if seek and hit.kind==0:	if false:
+pages_row_0@pages:0	(as_u64(index)+2)/3	(as_u64(index)+1)/3
+pages_count_0@pages:0	(count+1)/3	count/3
+pages_zero_0@pages:0	if count==0:	if count==1:
+pages_slot_0@pages:0	return s[0].size	return s.len
+pages_pair_0@pages:0	return pairs[0].size	return pairs.len
+pages_read_first_0@pages:0	return page.a	return page.b
+pages_read_first_1@pages:1	return page.a	return page.b
+pages_read_second_0@pages:0	return page.b	return page.c
+pages_read_second_1@pages:1	return page.b	return page.c
+pages_read_last_0@pages:0	return page.c	return page.a
+pages_read_last_1@pages:1	return page.c	return page.a
+pages_write_first_0@pages:0	page.a=slot	page.b=slot
+pages_write_second_0@pages:0	page.b=slot	page.c=slot
+pages_write_last_0@pages:0	page.c=slot	page.a=slot
+pages_cache_first_0@pages:0	page.a=block	page.b=block
+pages_cache_second_0@pages:0	page.b=block	page.c=block
+pages_cache_last_0@pages:0	page.c=block	page.a=block
+pages_heap_log@pages	peak<=256	peak<256
+pages_heap_inline@pages	peak<=2:	peak<2:
+pages_heap_first@pages	cap: u64=64	cap: u64=32
+pages_heap_bound@pages	cap>=as_u64(peak)	cap>as_u64(peak)
+pages_heap_saturate@pages	return 2147483647	return cap
+pages_heap_log_heap@pages	cap=512	cap=1024
+pages_heap_clear@pages	if prior>peak:	if prior<peak:
+pages_heap_size@pages	(3*pages-2)*17	3*pages*17
+pages_heap_stride@pages	(slots+pages)*416	(slots+pages)*408
+pages_heap_moves@pages	moves*4	moves*8

@@ -67,7 +67,7 @@ fn p3_tb_vec(d: Slice[u8], i: u32) -> GMV3:
 fn p3_tb_low(v: u64) -> u32:
 	return as_u32(v&0xffffffff)
 
-fn p3_tb_hash(t: P3Tree, s: Arena[P3TreeSlot], moves: Arena[u32], edit pairs: Arena[P3CacheBlock]) -> u32:
+fn p3_tb_hash(t: P3Tree, s: Arena[P3NodePage], moves: Arena[u32], edit pairs: Arena[P3PairPage]) -> u32:
 	facets fuel
 	var h: u32=2166136261
 	for i in 0..<as_u32(t.nodes):
@@ -86,7 +86,7 @@ fn p3_tb_hash(t: P3Tree, s: Arena[P3TreeSlot], moves: Arena[u32], edit pairs: Ar
 		h=(h^row.height)*%16777619
 		h=(h^row.first)*%16777619
 	for i in 0..<as_u32(t.free): h=(h^p3_tb_low(p3_tree_free(s:, i: as_u64(i))))*%16777619
-	for i in 0..<t.slots: h=(h^p3_tb_low(s[i].leaf))*%16777619
+	for i in 0..<t.slots: h=(h^p3_tb_low(p3_slot_read(s:, index: i).leaf))*%16777619
 	for i in 0..<t.moved: h=(h^moves[i])*%16777619
 	for i in 0..<as_u32(t.pairs):
 		let row=p3_cache_read(edit pairs:, index: as_u64(i))
@@ -94,7 +94,7 @@ fn p3_tb_hash(t: P3Tree, s: Arena[P3TreeSlot], moves: Arena[u32], edit pairs: Ar
 		h=(h^row.second)*%16777619
 	return h
 
-fn p3_tb_state(d: Slice[u8], i: u32, t: P3Tree, s: Arena[P3TreeSlot], moves: Arena[u32], edit pairs: Arena[P3CacheBlock]) -> u32:
+fn p3_tb_state(d: Slice[u8], i: u32, t: P3Tree, s: Arena[P3NodePage], moves: Arena[u32], edit pairs: Arena[P3PairPage]) -> u32:
 	facets fuel
 	if p3_tb_low(t.root)!=p3_tb_read(d:, i:): return 1
 	if p3_tb_low(t.nodes)!=p3_tb_read(d:, i: i+1): return 2
@@ -108,7 +108,7 @@ fn p3_tb_state(d: Slice[u8], i: u32, t: P3Tree, s: Arena[P3TreeSlot], moves: Are
 	if p3_tb_hash(t:, s:, moves:, edit pairs:)!=p3_tb_read(d:, i: i+9): return 10
 	return 0
 
-fn p3_tb_list(d: Slice[u8], i, end: u32, t: P3Tree, s: Arena[P3TreeSlot], edit moves: Arena[u32], edit pairs: Arena[P3CacheBlock]) -> P3Tree:
+fn p3_tb_list(d: Slice[u8], i, end: u32, t: P3Tree, s: Arena[P3NodePage], edit moves: Arena[u32], edit pairs: Arena[P3PairPage]) -> P3Tree:
 	facets fuel
 	var stack: FixedArray[u64, 512]=fixed_new()
 	var hits: FixedArray[u32, 6]=fixed_new()
@@ -140,7 +140,7 @@ fn p3_tb_list(d: Slice[u8], i, end: u32, t: P3Tree, s: Arena[P3TreeSlot], edit m
 	if pos!=end: return bad
 	return state.t
 
-fn p3_tb_query(d: Slice[u8], i, end: u32, t: P3Tree, s: Arena[P3TreeSlot], b: P3Box) -> P3Tree:
+fn p3_tb_query(d: Slice[u8], i, end: u32, t: P3Tree, s: Arena[P3NodePage], b: P3Box) -> P3Tree:
 	facets fuel
 	var ids: FixedArray[u32, 3]=fixed_new()
 	var walk=p3_tree_begin(t)
@@ -165,12 +165,12 @@ fn p3_tb_query(d: Slice[u8], i, end: u32, t: P3Tree, s: Arena[P3TreeSlot], b: P3
 
 fn p3_tb_run(d: Slice[u8]) -> u32:
 	facets fuel
-	var pairs: Arena[P3CacheBlock]=arena_new(0)
+	var pairs: Arena[P3PairPage]=arena_new(0)
 	return p3_tb_run_tree(d:, edit pairs: pairs)
 
-fn p3_tb_run_tree(d: Slice[u8], edit pairs: Arena[P3CacheBlock]) -> u32:
+fn p3_tb_run_tree(d: Slice[u8], edit pairs: Arena[P3PairPage]) -> u32:
 	facets fuel
-	var words: Arena[P3TreeSlot]=arena_new(0)
+	var words: Arena[P3NodePage]=arena_new(0)
 	var changes: Arena[u32]=arena_new(0)
 	var t=p3_tree_empty()
 	let stale=p3_tb_read(d:, i: 2)!=0
@@ -337,11 +337,12 @@ pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	if p3_tb_read(d:, i: 0)>=9: return p3_tb_predict(d)
 	if not p3_tb_heap(): return 287
 	if not p3_tb_snapshot(): return 251
+	if not p3_tb_pages(): return 412
 	if not p3_tb_storage(): return 250
 	if not p3_tb_cache(): return 249
 	if not p3_tb_tree_slots(): return 104
 	if not p3_tb_relist_short(): return 288
-	var words: Arena[P3TreeSlot]=arena_new(0)
+	var words: Arena[P3NodePage]=arena_new(0)
 	if not p3_reserve_slots(edit s: words, need: 1): return 109
 	let a=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
 	var moves: FixedArray[u32, 3]=fixed_new()
@@ -371,7 +372,7 @@ pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	empty.at=0
 	let stalled=p3_tree_node_batch(count: 2, walk: empty, words: words, bound: a, edit ids: moves.as_mut_slice().take_mut(0))
 	if stalled.count!=0 or stalled.at!=0 or stalled.visits!=0: return 233
-	var full: Arena[P3TreeSlot]=arena_new(0)
+	var full: Arena[P3NodePage]=arena_new(0)
 	var log: Arena[u32]=arena_new(0)
 	if not p3_reserve_slots(edit s: full, need: 24): return 110
 	let full_short=p3_tree_update(tree: p3_tree_empty(), id: 24, bound: a, stale: false, edit s: full, edit moves: log)
@@ -721,11 +722,11 @@ fn p3_tb_heap() -> bool:
 // the private relist helper a short loan to test its fallback.
 fn p3_tb_relist_short() -> bool:
 	facets fuel
-	var words: Arena[P3TreeSlot]=arena_new(0)
+	var words: Arena[P3NodePage]=arena_new(0)
 	if not p3_reserve_slots(edit s: words, need: 2): return false
 	var moves: Arena[u32]=arena_new(0)
 	if not p3_reserve_moves(edit moves:, need: 2): return false
-	var pairs: Arena[P3CacheBlock]=arena_new(0)
+	var pairs: Arena[P3PairPage]=arena_new(0)
 	if not p3_reserve_pairs(edit pairs:, capacity: 1): return false
 	let area=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
 	var t=p3_tree_empty()

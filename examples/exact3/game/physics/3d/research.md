@@ -735,13 +735,13 @@ u64 words for the current node, previous node and visit count. The
 listing stack belongs to the session. These changes remove the
 Rust vectors for nodes, moves and pairs from the projection.
 
-One tree slot and one 17-pair block each use 136 bytes. A movement
+In the initial layout a slot and a 17-pair block each used 136 bytes. A movement
 uses four bytes. A one-row byte budget lets the replay exercise
 allocation failure on the second insertion in each arena. It checks
 that the first insertion was undone and that the full remaining
 budget can still be used. Arena.len only accounts for initialized
-storage. The test observer cannot measure unused allocator capacity,
-so the tree row stays partial. Earlier measurements of the borrowed
+storage. That observer omitted unused capacity. The later page layout
+checks heap accounting against the actual native arenas. Earlier measurements of the borrowed
 word-array projection describe that revision only.
 
 The driver in broad/oracle/tree_bench.py accepts two native build
@@ -784,3 +784,34 @@ miss at a page end the search cursor may already point into the next
 subtree. The range reader takes a step on that path before reporting
 exhaustion. Twelve traces cover growth, cloning, independent edits,
 adjacent generations and removal of absent keys.
+
+## Wide tree storage and native capacity
+
+K packs three physical slots or cache blocks into a page. Page zero
+holds the first entry and the exact number published. All later
+pages hold three entries each. The normal maximum of 4,042,322,164
+cache blocks needs 1,347,440,722 pages and a directory of 4,294,967,295
+slots needs 1,431,655,766 pages. Both fit the signed arena limit.
+The move log already fits at 536,870,912 entries. These are checked
+index calculations. The largest actual allocation depends on the
+host and the target address space.
+
+K reports retained heap capacity from each high-water mark,
+including a cleared pair list. This is specific to the pinned
+native allocator. A separate test compiles the emitted C in scratch
+and compares K to the actual arena counters at 12,295 points during
+growth, retirement, reuse and overflow. The probe never links into
+the production library. Fixed inline owner space is excluded from
+the variable heap total.
+
+The proxy installation guard at broadphase.rs lines 751–755 checks
+one plus the larger slot against the u32 limit in physics-core.
+Consequently the maximum installed id is 4,294,967,294. The K
+reservation explicitly rejects 4,294,967,296 slots. The tests check
+the last valid mapping and the first invalid reservation.
+
+For the same 512 queries over 4,096 entries, paged-bench.json
+records medians of 450,057 ns with individual rows and 455,807 ns
+with pages. Both had a median peak of 19,648,512 process bytes,
+25,088 visits and checksum 17095096060162228480. The samples
+alternate between two builds and include setup in peak memory.

@@ -1764,3 +1764,27 @@ The fast sweep command on the paged tree passed the unmodified
 control with 100 tree vectors, including order, private state and
 allocation checks. The release command keeps the full Broad vector
 set for each survivor. The first tree pass is still running.
+
+## Wide tree storage and native capacity
+
+Broad matched 1,792 Rust vectors through the native adapter,
+all three test arms and release Wasm. Lean approved 3,950
+sites with 1,834 residual per target. The runner refused
+all 605 targeted edits and detected all 54 native bypasses.
+The tree, refresh and topology suites passed 11, 10 and 10 with
+ignored cases enabled. Physics-hulls passed four and ignored one.
+Terrain, Search and Drift passed 837, 1,228 and 480 with the
+updated dependency. Inventory covers 10,673 three-arm cases
+across 14 groups.
+
+The native allocator probe matched 12,295 observations.
+For 512 queries of the same 4,096 leaves, the median rose from
+450,057 ns to 455,807 ns. Peak process memory was 19,648,512
+bytes in both runs. Visit counts and output checksums matched.
+
+The first target guard check accepted targets_key. Its output
+was `p3_fault_3_probe_broad 1808` followed by
+`RuntimeError: unexpected exit status`. A second capacity
+refusal masked the missing index check. The changed fixture now
+fits both buffers with that check disabled. All 23 focused
+mutations were refused on the rerun.
