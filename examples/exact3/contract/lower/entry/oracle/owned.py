@@ -7,7 +7,8 @@ here=Path(__file__).parent
 group=here.parent
 lower=group.parent
 specs={'memo':(['base_float','cl_text'],'--owner ClEntryMemo'),
-       'batches':(['cl_diag','cl_valid_diag','cl_same'],'')}
+       'batches':(['cl_diag','cl_valid_diag','cl_same'],''),
+       'capture':(['cl_text'],'--owner ClEntryCapture')}
 
 def stage(work,tree,name):
     folder=work/name
@@ -16,6 +17,9 @@ def stage(work,tree,name):
     code=import_records(prefix(roots)).replace('@export_abi\npub fn base_','fn base_')
     if name=='batches':
         code+= (group/'refusals.lsrk').read_text().splitlines()[0]+'\n'
+    if name=='capture':
+        from link import subset
+        code+=subset((group/'memo.lsrk').read_text(),['cl_entry_memo_copy'])
     (folder/'prefix').write_text(code+'\n')
     (folder/'options').write_text(options)
     for path in [lower/'types.lsrk',here/'trial.py',here/'constants.js',group/(name+'.lsrk')]:
@@ -35,6 +39,9 @@ def stage(work,tree,name):
         stock+=entry[entry.index('fn finish_lower_result('):entry.index('/// The output of compiling')]
         projection=(lower/'oracle/adapter/error.rs').read_text()
         stock+=projection[projection.index('pub(crate) fn pack('):projection.index('fn select(')]
+    if name=='capture':
+        cx=(src/'cx.rs').read_text()
+        stock='impl LowerCx {\n'+cx[cx.index('    pub(crate) fn take_capture('):]
     (folder/'stock.rs').write_text(stock)
     return folder
 

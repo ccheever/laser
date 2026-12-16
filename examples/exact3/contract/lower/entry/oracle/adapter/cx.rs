@@ -7,7 +7,7 @@ impl LowerCx {
                     options.observe_icon_paths,&mut dst).unwrap(),0);
         let modes = [StopMode::RetentionOnly, StopMode::BeforeView, StopMode::FirstRefusal];
         Self {
-            icon_paths: (dst[4] != u32::MAX).then(Vec::new),
+            icon_paths: (dst[4] != u32::MAX).then(Default::default),
             declared_views: match dst[0] { 1=>options.declared_views,_=>unreachable!() },
             stop: modes.get(dst[1] as usize).copied(),
             keep_design_scan: dst[2] != 0,
@@ -31,9 +31,9 @@ impl LowerCx {
         assert_eq!(cl_ffi::cl_cx_drain(&mut state,&mut out).unwrap(),0);
         assert_eq!(state,[u32::MAX,u32::MAX,0,0,0,u32::MAX]);
         LowerCapture {
-            icon_paths: match out[0] { 0=>Vec::new(),1=>self.icon_paths.take().unwrap(),_=>unreachable!() },
+            icon_paths: match out[0] { 0=>Vec::new(),1=>self.icon_paths.take().unwrap().paths(),_=>unreachable!() },
             retention: match out[1] { u32::MAX=>None,2=>self.retention.take(),_=>unreachable!() },
-            synthetic_candidates: match out[2] { 3=>std::mem::take(&mut self.candidates),_=>unreachable!() },
+            synthetic_candidates: match out[2] { 3=>std::mem::take(&mut self.candidates).candidates(),_=>unreachable!() },
             rows: match out[3] { 4=>std::mem::take(&mut self.rows),_=>unreachable!() },
             left: match out[4] { 5=>std::mem::take(&mut self.left),_=>unreachable!() },
             design_scan: match out[5] { u32::MAX=>None,6=>self.design_scan.take(),_=>unreachable!() },

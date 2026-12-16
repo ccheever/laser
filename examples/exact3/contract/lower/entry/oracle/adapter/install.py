@@ -45,6 +45,7 @@ def install(root):
 ''')
     lib.write_text(text.replace('parent_tag == Some("dl") && tables::is_div(step.tag)','next & 256 != 0'))
     maps(root)
+    capture(root)
     return sorted(set(re.findall(r'cl_ffi::(cl_\w+)\(', '\n'.join(f.read_text() for f in root.glob('*.rs')))))
 
 def policy(text):
@@ -94,3 +95,14 @@ def maps(root):
         s=s.replace('Some(&id) = self.static_data_derives.get(name)', 'Some(id) = self.static_data_derives.derive(name)')
         s=s.replace('self.static_data_derives.insert(name.to_owned(), id)', 'self.static_data_derives.put(2, name, id.0 as u64)')
         p.write_text(s)
+
+def capture(root):
+    (root/'entry_capture.rs').write_text((here/'capture.rs').read_text())
+    with (root/'lib.rs').open('a') as f: f.write('\nmod entry_capture;\n')
+    cx=root/'cx.rs'
+    code=cx.read_text().replace('icon_paths: Option<Vec<std::path::PathBuf>>','icon_paths: Option<crate::entry_capture::Capture>')
+    code=code.replace('pub candidates: Vec<(String, bool)>','pub candidates: crate::entry_capture::Capture')
+    cx.write_text(code)
+    icons=root/'icons.rs'
+    icons.write_text(icons.read_text().replace('paths: Option<&mut Vec<std::path::PathBuf>>',
+                                              'paths: Option<&mut crate::entry_capture::Capture>'))

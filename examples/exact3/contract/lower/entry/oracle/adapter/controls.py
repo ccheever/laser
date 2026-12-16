@@ -15,7 +15,7 @@ def instrument(code,keys):
         bad='1'
         if key in ['cl_styles_fold_next','cl_component_tier_compiles_frames','cl_component_tier_compiles_defs','cl_styles_fold_grow','cl_cx_stops','cl_styles_class_find','cl_package_line']:
             bad='Default::default()'
-        if key in ['cl_entry_child','cl_entry_prepare','cl_entry_revisit','cl_entry_memo']: bad='u32::MAX'
+        if key in ['cl_entry_child','cl_entry_prepare','cl_entry_revisit','cl_entry_memo','cl_entry_capture']: bad='u32::MAX'
         if key in ['cl_entry_batches','cl_finish_lower_result']: bad='4294967296'
         def change(kind):
             return f'''    if std::env::var("ENTRY_FAULT").as_deref()==Ok("{kind}_{key}") {{

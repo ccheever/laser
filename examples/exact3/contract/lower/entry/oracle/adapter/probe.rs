@@ -14,7 +14,13 @@ fn entry_adapter_probes() {
     });
     assert!(c.stops_before_view());
     c.icon_paths.as_mut().unwrap().push("file".into());
-    assert_eq!(c.take_capture().icon_paths.len(),1);
+    c.candidates=[("old".to_owned(),false)].into_iter().collect();
+    c.candidates.clear();
+    c.candidates=[("x".to_owned(),true),("".to_owned(),false)].into_iter().collect();
+    let captured=c.take_capture();
+    assert_eq!(captured.icon_paths,vec![std::path::PathBuf::from("file")]);
+    assert_eq!(captured.synthetic_candidates,vec![("x".to_owned(),true),("".to_owned(),false)]);
+    assert!(c.take_capture().synthetic_candidates.is_empty());
     assert!(c.take_capture().icon_paths.is_empty());
     let f=contract_syntax::parse("component App\n  view\n    column\n      text \"hi\"\n").unwrap();
     let checked=contract_types::check_all(&f,true,tags::style,None).unwrap();

@@ -6,3 +6,4 @@ entry.lsrk
 elements.lsrk
 memo.lsrk
 batches.lsrk
+capture.lsrk
