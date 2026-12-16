@@ -1,0 +1,139 @@
+"""Group equal syntax loans so each K replay creates its tree once."""
+import json
+from collections import defaultdict
+
+
+def literal(data):
+    return 'b"'+''.join('\\x%02x'%b for b in data)+'"'
+
+
+def words(name,values):
+    n=len(values)
+    if max(values,default=0)<256:
+        raw=literal(values)
+        read=f'as_u32({name}_raw[i])'
+    else:
+        raw=literal(b''.join(x.to_bytes(4,'little') for x in values))
+        read=f'{name}_raw.read_u32_le(i*4)'
+    return [f'var {name}: FixedArray[u32, {max(n,1)}]=fixed_new()',
+            f'let {name}_raw={raw}', f'for i in 0..<{n}:',
+            f'\t{name}[i]={read}']
+
+
+def test(name,lines):
+    return '\npub fn test_cli_'+name+'() -> bool:\n\tfacets no_gc, fuel\n\t'+'\n\t'.join(lines+['return true'])+'\n'
+
+
+def inert(transcript,module):
+    trees=defaultdict(list)
+    for line in transcript.splitlines():
+        c,p,tree,offsets,text,answers=line.split('\t')
+        trees[(tree,offsets,text)].append((c,p,json.loads(answers)))
+    if module=='inert':
+        program='from "inert.lsrk" import cli_inert_sinks, cli_inert_compared\n'
+    else:
+        program='from "handler.lsrk" import cli_inert_handler\n'
+    for i,(key,rows) in enumerate(trees.items()):
+        tree,offsets,text=map(json.loads,key)
+        lines=words('tree',tree)
+        if module=='handler':
+            lines+=words('offsets',offsets)+['let text='+literal(text)]
+        lines+=[f'var buf: FixedArray[u32, {len(tree)+2}]=fixed_new()']
+        for c,p,(flags,eq,ne,sig) in rows:
+            args=f'component: {c}, prop: {p}'
+            if module=='inert':
+                lines+=[f'if cli_inert_sinks(tree: tree.as_slice(), {args}, edit queue: buf.as_mut_slice())!={flags[0]}: return false']
+                for b,keys in [('false',eq),('true',ne)]:
+                    call=f'cli_inert_compared(tree: tree.as_slice(), {args}, ne: {b}, edit dst: buf.as_mut_slice()'
+                    lines+=[f'if {call})!={len(keys)}: return false']
+                    lines += [f'if buf[{j}]!={k}: return false' for j,k in enumerate(keys)]
+                    if keys:
+                        lines+=[f'if {call}.take_mut({len(keys)-1}))!=-1: return false']
+            else:
+                call=f'cli_inert_handler(tree: tree.as_slice(), offsets: offsets.as_slice(), text:, {args}, edit signature: buf.as_mut_slice()'
+                lines+=[f'if {call})!={len(sig)}: return false']
+                lines += [f'if buf[{j}]!={v}: return false' for j,v in enumerate(sig)]
+                if sig:
+                    lines+=[f'if {call}.take_mut({len(sig)-1}))!=-1: return false']
+        if module=='inert':
+            lines += ['if cli_inert_sinks(tree: tree.as_slice(), component: 0, prop: 0, edit queue: buf.as_mut_slice().take_mut(1))!=-1: return false']
+        program+=test(module+'_'+str(i),lines)
+    return program
+
+
+def actions(rows):
+    program='from "actions.lsrk" import cli_inert_role, cli_inert_new, cli_inert_action, cli_inert_stem, cli_inert_declarations\n'
+    checks=[]
+    for i,row in enumerate(rows.splitlines()):
+        kind,*parts=row.split('\t')
+        if kind=='R':
+            name,k=parts
+            checks.append(f'if cli_inert_role({literal(name.encode())})!={k}: return false')
+            continue
+        signatures,labels,decls=map(json.loads,parts)
+        starts=[0]
+        data=[]
+        for s in signatures:
+            data+=s
+            starts.append(len(data))
+        lines=words('starts',starts)+words('data',data)
+        lines+=[f'var order: FixedArray[u32, {len(starts)}]=fixed_new()',
+                'var dst: FixedArray[u8, 512]=fixed_new()']
+        ds=decls.splitlines(keepends=True)
+        call=f'cli_inert_new(data: data.as_slice().take({len(data)}), starts: starts.as_slice(), edit order: order.as_mut_slice()'
+        lines+=[f'if {call})!={len(ds)}: return false']
+        for j,d in enumerate(ds):
+            name=d.split('(')[0].split()[-1]
+            at=labels.index(name)
+            lines+=[f'if order[{j}]!={at}: return false']
+            sig=f'data.as_slice().tail({starts[at]}).take({len(signatures[at])})'
+            for fn,expected in [('cli_inert_stem(',name.removesuffix('_3')),
+                                (f'cli_inert_declarations(name: b"{name}", ',d)]:
+                value=expected.encode()
+                expr=fn+f'signature: {sig}, edit dst: dst.as_mut_slice()'
+                lines+=[f'if {expr}.take_mut({len(value)}))!={len(value)}: return false',
+                        f'if not dst.as_slice().eq_at(0,{literal(value)}): return false',
+                        f'if {expr}.take_mut({len(value)-1}))!=-1: return false']
+        for j,s in enumerate(signatures):
+            if not s and j!=0: continue
+            index=signatures.index(s) if s else 4294967295
+            lines+=[f'if cli_inert_action(data: data.as_slice(), starts: starts.as_slice(), signature: data.as_slice().tail({starts[j]}).take({len(s)}))!={index}: return false']
+        if ds: lines+=[f'if {call}.take_mut({len(ds)-1}))!=-1: return false']
+        program+=test('actions_'+str(i),lines)
+    return program+test('roles',checks)
+
+
+def previews(rows):
+    program='from "previews.lsrk" import cli_preview_default, cli_preview_option, cli_preview_message, cli_preview_match\n'
+    keys=['','width','height','scheme','text-scale','reduced-motion','now']
+    lines=['var state: FixedArray[u64, 6]=fixed_new()','var dst: FixedArray[u8, 256]=fixed_new()']
+    msgs=set()
+    filters=[]
+    for i,line in enumerate(rows.splitlines()):
+        if line.startswith('F\t'):
+            _,name,pat,want=line.split('\t')
+            filters+=[f'if cli_preview_match(name: {literal(name.encode())}, filter: {literal(pat.encode())})!={want}: return false']
+            continue
+        inputs,state=map(json.loads,line.split('\t'))
+        checks=['if not cli_preview_default(edit state: state.as_mut_slice()): return false']
+        for key,kind,bits,text,msg in inputs:
+            tag=0 if not msg else keys.index(key) if key in keys[1:] else 7
+            name=literal(key.encode())
+            checks+=[f'if cli_preview_option(name: {name}, kind: {kind}, bits: {bits}, text: {literal(text.encode())}, edit state: state.as_mut_slice())!={tag}: return false']
+            if msg and msg not in msgs:
+                msgs.add(msg)
+                n=len(msg.encode())
+                call=f'cli_preview_message(key: {tag}, name: {name}, edit dst: dst.as_mut_slice()'
+                checks+=[f'if {call}.take_mut({n}))!={n}: return false',
+                         f'if not dst.as_slice().eq_at(0,{literal(msg.encode())}): return false',
+                         f'if {call}.take_mut({n-1}))!=-1: return false']
+        checks.append('if '+' or '.join(f'state[{j}]!={v}' for j,v in enumerate(state))+': return false')
+        program+=test('preview_'+str(i),lines+checks)
+    filters+=['if cli_preview_default(edit state: state.as_mut_slice().take_mut(5)): return false',
+              'if cli_preview_option(name: b"x", kind: 0, bits: 0, text: b"", edit state: state.as_mut_slice().take_mut(5))!=8: return false',
+              'if cli_preview_option(name: b"\\xff", kind: 0, bits: 0, text: b"", edit state: state.as_mut_slice())!=9: return false',
+              'if cli_preview_option(name: b"a", kind: 0, bits: 0, text: b"\\xff", edit state: state.as_mut_slice())!=9: return false',
+              'if cli_preview_option(name: b"reduced-motion", kind: 2, bits: 2, text: b"", edit state: state.as_mut_slice())!=5: return false',
+              'if cli_preview_message(key: 0, name: b"", edit dst: dst.as_mut_slice())!=-2: return false',
+              'if cli_preview_message(key: 8, name: b"", edit dst: dst.as_mut_slice())!=-2: return false']
+    return program+test('preview_filter',lines+filters)

@@ -47,3 +47,35 @@ The first sweep failed with `audit_cells`. It rejected 38/40 edits.
 Changing the overflow guard to >= or deleting it survived. Factoring
 the extent check lets a replay distinguish the last representable word
 and the next without allocating a 16 GiB destination.
+
+## Inert view and preview options
+
+[observed] The K view pass consumes preorder rows with exclusive ends.
+It skips shadowed subtrees, follows forwarded values with a deduplicated
+work queue and uses separate comparisons for enums and strings. A
+second walk resolves explicit arguments against list bindings. Action
+names follow the Contract type roster. The [Rust transport](oracle/adapter/tree.rs)
+still projects child lists, attr codecs, control kind and type shape.
+The scratch bridge keeps Rust's graph and type owners alive. This is
+partial. The role query uses lower's immutable spelling table, a local
+word lookup and base text from snapshot 007. The type roster, payload
+and support come from contract-types. K owns declaration order. Rust
+still iterates the selected components and reserves names.
+
+[observed] The first 77 property probes missed seven sink and ten
+handler mutations. Added mixed uses, member access, wrong arities,
+nested bindings and equalities at subtree ends. The first version of
+the new fixture failed with syntax-legacy-boolean-op. It now uses ||.
+The first declaration sweep missed six faults. See the equivalence
+ledger and subsequent audits. Native and Wasm checks include the
+actual parameter names and type IDs as well as the ordered literals.
+
+[observed] Initial scratch integration failed to build with
+`error: usage of an unsafe extern block` and `missing documentation
+for a function`. The generated bindings now live in their own rlib
+as in the lead's integration. Contract keeps its unsafe-code ban.
+The focused adapter run passed 5 gallery units, 19 gallery integration
+cases, 9 driver-only visual cases and the multifile verified preview.
+The unmodified suite aborted in the stack-depth section before the
+visual module. Focused runs preserve those cases. The stock CLI does
+not provide a clean full-suite baseline on this machine.

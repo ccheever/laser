@@ -35,6 +35,14 @@ def suite(mode):
     env=dict(os.environ,TMPDIR=str(root),CARGO_TARGET_DIR=str(tree/'target'),
              CARGO_PROFILE_TEST_DEBUG='0')
     env.pop('CARGO_MANIFEST_DIR',None)
+    if mode!='stock':
+        helper=Path(__file__).resolve().parents[2]/'oracle/adapter/compiler.py'
+        env.update(CLI_WORK=str(work),RUSTC_WRAPPER=str(helper),
+                   RUSTDOCFLAGS=f'-Ldependency={work} --extern cli_k={work}/libcli_k.rlib')
+    if len(sys.argv)>2:
+        cmd=['cargo','test','--offline','--locked','-p','contract','--lib','--test','it','--test','vnext','--',
+             'gallery::','visual::','llp1223_multifile_why_and_verified_previews','--test-threads=2']
+        sys.exit(subprocess.run(cmd,cwd=tree,env=env).returncode)
     result=subprocess.run(['cargo','test','--offline','--locked','--no-fail-fast',
                             '-p','contract','-p','exact-agent-mcp','--','--test-threads=2'],
                            cwd=tree,env=env)

@@ -1,0 +1,105 @@
+component Edges:
+  props:
+    icon: string
+    paint: string
+    keyName: string
+    sample: string
+    tap: action
+    many: action
+    mixed: action
+    extra: action
+    bind: action
+    strange: action
+    shadow: action
+    items: Entry[]
+  view:
+    column:
+      image `prefix:${icon}`
+      view width=paint color=paint
+      for other in ["x"] key=other:
+        image sample
+        if keyName == "active" || keyName == "active":
+          text "yes"
+      button press=tap(0,1,2,3,4,5,6,7):
+        text "eight"
+      button press=many(0,1,2,3,4,5,6,7,8):
+        text "nine"
+      button press=mixed(true):
+        text "bool"
+      button press=mixed(2):
+        text "number"
+      button press=extra(true):
+        text "one"
+      button press=extra(true,false):
+        text "two"
+      button press=strange(icon):
+        text "unknown"
+      for shadow in items key=shadow.id:
+        input type="range" change=shadow
+        button press=bind(shadow.id,shadow.on,shadow.title):
+          text "member"
+      if keyName == "last":
+        text "end"
+
+type Entry = {
+  id: number,
+  on: bool,
+  title: string,
+}
+
+component More:
+  props:
+    choose: action
+    scrollIt: action
+    file: action
+    accept: action
+    sub: action
+    invalid: action
+    prop: string
+  view:
+    column:
+      input type="file" change=file
+      input type="checkbox" change=choose
+      input type="checkbox" change=choose
+      input type="checkbox" change=accept
+      input type="range" change=accept
+      view scroll=scrollIt
+      button press=sub(true,true):
+        text "two"
+      button press=sub(true):
+        text "one"
+      button press=invalid:
+        text "none"
+      button press=invalid(true):
+        text "one"
+      if prop == "":
+        text "end"
+
+component Fields:
+  props:
+    rows: Entry[]
+    bad: action
+    agree: action
+    wrong: action
+    nest: action
+  view:
+    column:
+      for item in rows key=item.id:
+        button press=bad(item.missing):
+          text "missing"
+        button press=agree(item.id):
+          text "one"
+      button press=agree(5):
+        text "five"
+      button press=wrong(item.id):
+        text "scope"
+      for x in ["string"] key=x:
+        button press=nest(x.prop):
+          text "bad member"
+
+component NoElse:
+  props:
+    keyName: string
+  view:
+    if keyName == "active":
+      column

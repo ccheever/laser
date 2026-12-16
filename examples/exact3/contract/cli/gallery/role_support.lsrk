@@ -1,0 +1,20 @@
+from "text.lsrk" import base_validate
+
+const CL_NONE: u32=4294967295
+
+fn cl_text(data: Slice[u8]) -> bool:
+  return base_validate(data)==as_u64(data.len)
+
+// Local glue until lower exports its role query as a standalone module.
+// The spelling table is already lowercase and the query is case sensitive.
+fn plan_semantics_words(s, words: Slice[u8], fold: bool) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var ordinal: u32=0
+  for i in 0..<words.len:
+    if words[i]==32:
+      if i-start==s.len and words.eq_at(start,s): return ordinal
+      ordinal+=1
+      start=i+1
+  if words.len-start==s.len and words.eq_at(start,s): return ordinal
+  return CL_NONE

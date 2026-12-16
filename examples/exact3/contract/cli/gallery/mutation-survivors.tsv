@@ -1,1 +1,5 @@
 file	line	was	became	reason
+actions.lsrk	12	>	>=	The at>len edit only changes an empty write at the end. Every name and subsequent delimiter in a valid declaration is nonempty. The other comparison has exact-fit vectors.
+actions.lsrk	64	<=	<	The equal case already set found. Advancing through the remaining sorted suffix still discards the duplicate.
+actions.lsrk	94	>	>=	Every valid event term and explicit parameter is shorter than 64 bytes. The only invalid result is u32 MAX.
+actions.lsrk	98	>=	>	The finite type vocabulary contains no digit zero and no leading upper or lower A. Every character at the edited lower boundary is absent.

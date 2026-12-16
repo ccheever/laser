@@ -1,12 +1,13 @@
-"""Replace individual functions on the scratch copy only."""
+"""Install hand-written boundary shims only on the scratch copy."""
 from pathlib import Path
 import shutil
+import re
+import subprocess
 
 here=Path(__file__).resolve().parent
 
 
 def replace(src, name, body):
-    import re
     signature=re.search(r'(?m)^(?:pub(?:\(super\))? )?fn '+name+r'\b',src)
     assert signature,name
     end=src.index('\n}',signature.start())+2
@@ -16,19 +17,22 @@ def replace(src, name, body):
 def install(src,work):
     gallery=src/'gallery.rs'
     text=replace(gallery.read_text(),'cells','pub use gallery_cells::cells;')
-    shutil.copyfile(here/'cells.rs',src/'gallery_cells.rs')
+    cells=(here/'cells.rs').read_text().split('mod cell_abi;')[1]
+    (src/'gallery_cells.rs').write_text('use cli_k::cells as cell_abi;'+cells)
     abi=src/'abi'
     abi.mkdir(exist_ok=True)
-    shutil.copyfile(work/'abi/cells.rs',abi/'cells.rs')
-    gallery.write_text(text+'\n#[path="gallery_cells.rs"] mod gallery_cells;\n')
-    # Link against generated native archives without editing the lockfile.
-    build=src.parent/'build.rs'
-    body=build.read_text() if build.exists() else 'fn main() {}'
-    assert 'fn main()' in body
-    build.write_text(body.replace('fn main()', 'fn original_main()',1)+'''
-fn main() {
-    original_main();
-    println!("cargo:rustc-link-search=native={}","'''+str(work)+'''");
-    println!("cargo:rustc-link-lib=static=cells");
-}
-''')
+    modules=['cells','inert','handler','actions','previews']
+    preview=src/'previews.rs'
+    options=(here/'preview_options.rs').read_text()
+    body=replace(preview.read_text(),'parse_preview_options',options)
+    body=body.replace('p.name.contains(f)','kpreview::cli_preview_match(p.name.as_bytes(),f.as_bytes()).unwrap()')
+    preview.write_text(body+'\nuse cli_k::previews as kpreview;\n')
+    shutil.copyfile(here/'inert.rs',src/'gallery/inert.rs')
+    shutil.copyfile(here/'tree.rs',abi/'tree.rs')
+    (abi/'mod.rs').write_text('pub use cli_k::{inert,actions,handler};\npub mod tree;\n')
+    gallery.write_text(text+'\n#[path="gallery_cells.rs"] mod gallery_cells;\n#[path="abi/mod.rs"] mod bridge;\n')
+    bridge=work/'link.rs'
+    bridge.write_text(''.join(f'#[path="abi/{m}.rs"] pub mod {m};\n' for m in modules))
+    subprocess.run(['rustc','--edition=2024','--crate-name','cli_k','--crate-type','rlib',
+                    '-O','link.rs','-Lnative=.',*['-lstatic='+m for m in modules],
+                    '-o','libcli_k.rlib'],cwd=work,check=True)

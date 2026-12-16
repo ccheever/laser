@@ -1,0 +1,6 @@
+// Join after contract-types algebra support, event roster and payload.
+pub fn cli_inert_event(event, control: Slice[u8], index: u32) -> u32:
+	return ct_ev_parameter(e: ct_ev_handler_id(event), control:, i: index)
+
+pub fn cli_inert_term(id: u32, edit dst: Slice[u8]) -> u32:
+	return ct_ev_term(id:, pos: 0, edit dst:)

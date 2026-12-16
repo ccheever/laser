@@ -29,6 +29,7 @@ impl<'a> Text<'a> {
     }
 }
 
+/// Emit the default values followed by each single-property variation.
 pub fn cells(variants: &Variants) -> Rows {
     let mut text = Text::default();
     let data = text.pack(variants);

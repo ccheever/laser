@@ -1,0 +1,16 @@
+
+pub fn test_cli_actions_invalid() -> bool:
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	var data: FixedArray[u32, 1]=fixed_new()
+	var order: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if cli_inert_new(data: data.as_slice(), starts: offsets.as_slice().take(0), edit order: order.as_mut_slice())!=-2: return false
+	offsets[1]=2
+	if cli_inert_new(data: data.as_slice(), starts: offsets.as_slice(), edit order: order.as_mut_slice())!=-2: return false
+	offsets[0]=1
+	offsets[1]=0
+	if cli_inert_new(data: data.as_slice(), starts: offsets.as_slice(), edit order: order.as_mut_slice())!=-2: return false
+	data[0]=4294967295
+	if cli_inert_stem(signature: data.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_inert_declarations(name: b"", signature: data.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return true

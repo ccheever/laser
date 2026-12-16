@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/gallery.rs,1339,src,partial,2,cells.lsrk,Ordered cells only. Rust owns placement generation and host effects.
-contract/cli/src/gallery/inert.rs,534,src,untouched,0,,gallery
-contract/cli/src/previews.rs,986,src,untouched,0,,gallery
+contract/cli/src/gallery/inert.rs,534,src,partial,1,inert.lsrk handler.lsrk actions.lsrk,Scope traversal and signature and sink logic in K. Rust projects AST and reserves names.
+contract/cli/src/previews.rs,986,src,partial,1,previews.lsrk,K filters names and validates options. Rust still synthesizes compiles and inspects the layout.
 contract/cli/tests/it/gallery.rs,1398,test,untouched,0,,gallery
 contract/cli/tests/it/visual.rs,212,test,untouched,0,,gallery
