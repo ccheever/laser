@@ -1,0 +1,1226 @@
+// Generated public subset of the API. See oracle/shared.py.
+
+pub record EaCapabilityInfo:
+	ticket: u64
+	session: u64
+	generation: u64
+	owner: u64
+	kind: u32
+	recovery: u32
+
+pub record EaSource:
+	file: u32
+	start: u32
+	end: u32
+
+pub record EaIssuer:
+	serial: u64
+	salt: u64
+
+pub record EaReplyEpoch:
+	stamp: u64
+	generation: u64
+
+pub record EaConstruction:
+	session: u64
+	generation: u64
+	stamp: u64
+
+pub record EaCapability:
+	info: EaCapabilityInfo
+	stamp: u64
+
+pub record EaArrival:
+	ingress: u64
+	observed: u64
+
+pub record EaViewport:
+	width: f32
+	height: f32
+	font: f32
+
+pub record EaSafeAreaInsets:
+	top: f32
+	right: f32
+	bottom: f32
+	left: f32
+
+pub record EaContentOwnerId:
+	node: u32
+	generation: u32
+
+pub record EaOwnerSample:
+	width: f32
+	height: f32
+	safe_area: EaSafeAreaInsets
+	cover: u32
+
+pub record EaScrollTerms:
+	reach: EaSafeAreaInsets
+	overlap: EaSafeAreaInsets
+	keyboard: EaSafeAreaInsets
+
+pub record EaScrollClearance:
+	padding: EaSafeAreaInsets
+	credit: EaSafeAreaInsets
+
+pub record EaSegmentRect:
+	x: f32
+	y: f32
+	width: f32
+	height: f32
+
+pub record EaViewportFold:
+	posture: u8
+	cols: u8
+	rows: u8
+	separating: bool
+	hinge_x: f32
+	hinge_w: f32
+	hinge_y: f32
+	hinge_h: f32
+	segment_count: u8
+	a: EaSegmentRect
+	b: EaSegmentRect
+	c: EaSegmentRect
+	d: EaSegmentRect
+
+pub record EaLayoutRegions:
+	present: bool
+	a: EaSafeAreaInsets
+	b: EaSafeAreaInsets
+	c: EaSafeAreaInsets
+	d: EaSafeAreaInsets
+	e: EaSafeAreaInsets
+
+pub record EaLayoutEnv:
+	safe_area: EaSafeAreaInsets
+	width: f32
+	height: f32
+	regions: EaLayoutRegions
+	fold: EaViewportFold
+	keyboard_height: f32
+
+pub record EaViewportSample:
+	width: f32
+	height: f32
+	font: f32
+	safe_area: EaSafeAreaInsets
+	regions: EaLayoutRegions
+	keyboard_height: f32
+	fold: EaViewportFold
+	preferences: u32
+
+pub record EaRange:
+	start: u32
+	count: u32
+
+pub record EaTarget:
+	revision: u64
+	node: u32
+	generation: u32
+
+pub record EaAcknowledgement:
+	session: u64
+	revision: u64
+	generation: u32
+
+pub record EaObservation:
+	session: u64
+	revision: u64
+	generation: u32
+	node: u32
+	node_generation: u32
+	interaction: u32
+	kind: u32
+	phase: u32
+	value_offset: u32
+	value_count: u32
+
+pub record EaShownInput:
+	event: u32
+	secure_at_capture: bool
+
+pub record EaCaptured:
+	tag: u32
+	target: EaTarget
+	kind: u32
+	request: u64
+	value: EaRange
+	secure_at_capture: bool
+
+pub record EaDrawSession:
+	session: u64
+
+pub record EaDrawIncarnation:
+	session: u64
+	stamp: u64
+
+pub record EaCanvasAcknowledgement:
+	stamp: u64
+	shown: EaAcknowledgement
+
+pub record EaDrawIdentity:
+	session: u64
+	incarnation: u64
+	node: u32
+	generation: u32
+	version: u64
+
+pub record EaDrawBox:
+	x: f32
+	y: f32
+	width: f32
+	height: f32
+
+pub record EaDrawEnvironment:
+	has_color: bool
+	current_color: u32
+	rtl: bool
+	p3: bool
+
+pub record EaDrawRequest:
+	capability: EaCapability
+	identity: EaDrawIdentity
+	surface: EaRange
+	args: EaRange
+	names: EaRange
+	content: EaDrawBox
+	environment: EaDrawEnvironment
+	scale: f64
+	time_ms: f64
+	mounted_ms: f64
+	cause: u32
+	recorder: u64
+
+pub record EaDrawList:
+	lists: EaRange
+	wants_frame: bool
+
+pub record EaCanvasDrawing:
+	identity: EaDrawIdentity
+	content: EaDrawBox
+	scale: f64
+	revision: u64
+	reset: bool
+	list: EaDrawList
+
+pub record EaCanvasPublication:
+	scene: u32
+	drawings: EaRange
+	acknowledgement: EaCanvasAcknowledgement
+
+pub record EaRefusal:
+	reason: u32
+	detail: EaRange
+	fix: EaRange
+
+pub record EaWindowIntent:
+	open_window: bool
+	url: EaRange
+	has_target: bool
+	target_id: EaRange
+	reuse: bool
+	force: bool
+	issued_epoch: u64
+
+pub record EaScrollMotion:
+	tag: u32
+	amount: f64
+
+pub record EaScrollPosition:
+	offset: f64
+	maximum: f64
+
+pub record EaEvent:
+	capture: EaCaptured
+	modal_root_visit: u64
+	motion: EaScrollMotion
+	has_position: bool
+	position: EaScrollPosition
+	has_interval: bool
+	by_ms: f64
+	observation: EaObservation
+	input: u32
+
+pub record EaQuestion:
+	tag: u32
+	node: u32
+	name: EaRange
+	value: EaRange
+
+pub record EaAnswered:
+	tag: u32
+	has_node: bool
+	node: u32
+	texts: EaRange
+	site: u32
+
+pub record EaWork:
+	capability: EaCapability
+	target: EaRange
+	method: EaRange
+	url: EaRange
+	headers: EaRange
+	body: EaRange
+	forced: bool
+	cacheable: bool
+
+pub record EaCall:
+	capability: EaCapability
+	target: EaRange
+	source: EaRange
+	args: EaRange
+
+pub record EaCallFailure:
+	kind: u32
+	message: EaRange
+
+pub record EaDurableFailure:
+	kind: u32
+	message: EaRange
+
+pub record EaDurableWork:
+	capability: EaCapability
+	operation: u64
+	attempt: u64
+	recovery: u32
+	target: EaRange
+	source: EaRange
+	payload: EaRange
+
+pub record EaDurableCompletion:
+	operation: u64
+	attempt: u64
+	recovery: u32
+	ok: bool
+	value: EaRange
+	failure: EaDurableFailure
+
+pub record EaReply:
+	tag: u32
+	status: u32
+	headers: EaRange
+	body: EaRange
+	kind: u32
+	message: EaRange
+	ok: bool
+	payload: u32
+
+pub record EaCause:
+	tag: u32
+	text: EaRange
+	event: u32
+	ticket: u64
+	firing: u32
+
+pub record EaWrite:
+	slot: EaRange
+	value: EaRange
+	has_source: bool
+	source: EaSource
+
+pub record EaRead:
+	kind: u32
+	name: EaRange
+	scope: EaRange
+
+pub record EaTurn:
+	index: u64
+	cause: EaCause
+	reads: EaRange
+	writes: EaRange
+	verdict: u32
+	released: EaRange
+	cancelled: EaRange
+	url: EaRange
+	arrival: EaArrival
+
+pub record EaDeadline:
+	at_ms: f64
+	now_ms: f64
+	tolerance_ms: f64
+
+pub record EaArmedDeadline:
+	time: EaDeadline
+	construction: EaConstruction
+	owner: u64
+
+pub record EaClockStep:
+	scheduled: bool
+	scheduled_ms: f64
+	by_ms: f64
+
+pub record EaLiveClockStep:
+	cutoff_ms: f64
+	samples: EaRange
+
+pub record EaClockFiring:
+	arm: EaArmedDeadline
+	now_ms: f64
+	has_step: bool
+	step: EaClockStep
+	has_live: bool
+	live: EaLiveClockStep
+	arrival: EaArrival
+
+pub record EaDialogCommand:
+	target: u32
+	action: u32
+
+pub record EaSessionInput:
+	tag: u32
+	activity: u32
+	ticket: u64
+	arm: EaArmedDeadline
+	now_ms: f64
+
+pub record EaSessionRecord:
+	after_turns: u64
+	input: EaSessionInput
+	verdict: u32
+
+pub record EaEngineRequest:
+	method: u32
+	row: u32
+	argument: u64
+	arrival: EaArrival
+
+pub record EaEngineResult:
+	verdict: u32
+	present: bool
+	rows: EaRange
+	value: u64
+	arrival: EaArrival
+
+pub record EaDispatch:
+	serial: u64
+	outstanding: bool
+	method: u32
+	receiver: u32
+	payload: EaRange
+
+pub record EaClockFields:
+	mask: u32
+	ingress: u64
+	observed: u64
+
+sum EaRoute:
+	Absent
+	Host
+	Default
+
+// exact-model protocol.rs declaration order
+const EA_ACCEPTED: u32=0
+const EA_QUEUED: u32=1
+const EA_IDLE: u32=2
+const EA_DELAYED: u32=3
+const EA_DROPPED: u32=4
+const EA_WRONG_SESSION: u32=5
+const EA_STALE_GENERATION: u32=6
+const EA_SUSPENDED: u32=7
+const EA_OWNER_GONE: u32=8
+const EA_OWNER_PAUSED: u32=9
+const EA_OWNER_INACTIVE: u32=10
+const EA_UNKNOWN_CAPABILITY: u32=11
+const EA_CONSUMED: u32=12
+const EA_OUT_OF_ORDER: u32=13
+const EA_CANCELLED: u32=14
+const EA_COMMIT_REFUSED: u32=15
+const EA_APP_REFUSED: u32=16
+const EA_ENDED: u32=17
+const EA_NOT_ENDED: u32=18
+const EA_INVALID_OWNER: u32=19
+const EA_QUEUE_FULL: u32=20
+const EA_REPLY_REFUSED: u32=21
+
+const EA_ONE_SHOT: u32=0
+const EA_SUBSCRIPTION: u32=1
+const EA_DURABLE: u32=2
+const EA_IDEMPOTENT: u32=0
+const EA_UNKNOWN: u32=1
+
+pub fn ea_delivered(status: u32) -> bool:
+	facets no_gc
+	return status==EA_ACCEPTED or status==EA_COMMIT_REFUSED or status==EA_REPLY_REFUSED
+
+// serde supplies primitives and reads unknown values. Keep the complete
+// choice of untagged form, duplicate handling and error precedence here.
+pub fn ea_reading(bits: u64) -> bool:
+	facets no_gc
+	return bits<0x7ff0000000000000 or bits==0x8000000000000000
+
+pub fn ea_clock_field(state: EaClockFields, field: u32, value: EaClockFields) -> EaClockFields:
+	facets no_gc
+	if field>1: return state
+	var next=state
+	let bit: u32=1<<field
+	if value.mask!=4 or (state.mask&bit)!=0:
+		next.mask=8
+		return next
+	next.mask=state.mask|bit
+	if field==0: next.ingress=value.ingress
+	else: next.observed=value.ingress
+	return next
+
+// Result 0 denotes a shape mismatch and 1 an invalid clock reading.
+// A successful event has the public nonzero ingress and observed bits.
+pub fn ea_clock_finish(state: EaClockFields) -> EaClockFields:
+	facets no_gc
+	if state.mask!=3 and state.mask!=4: return EaClockFields(mask: 0, ingress: 0, observed: 0)
+	if not ea_reading(state.ingress) or (state.mask==3 and not ea_reading(state.observed)):
+		return EaClockFields(mask: 1, ingress: 0, observed: 0)
+	var next=state
+	next.ingress=~state.ingress
+	if state.mask==4: next.observed=0x7ff8000000000000
+	return next
+
+pub fn ea_clock_emit(ingress, observed: u64) -> EaClockFields:
+	facets no_gc
+	var mask: u32=4
+	if ea_reading(observed): mask=3
+	return EaClockFields(mask:, ingress: ~ingress, observed:)
+
+// Zero ingress is None, zero observed is the missing second reading.
+// Both store complemented finite bits so signed zero survives copying.
+pub fn ea_absent() -> EaArrival:
+	facets no_gc
+	return EaArrival(ingress: 0, observed: 0)
+
+pub fn ea_arrival(ms: f64) -> EaArrival:
+	facets no_gc
+	let bits=f64_to_bits(ms)
+	if not ea_reading(bits): return ea_absent()
+	return EaArrival(ingress: ~bits, observed: 0)
+
+pub fn ea_with_observation(a: EaArrival, ms: f64) -> EaArrival:
+	facets no_gc
+	let b=ea_arrival(ms)
+	if a.ingress==0 or b.ingress==0: return ea_absent()
+	return EaArrival(ingress: a.ingress, observed: b.ingress)
+
+pub fn ea_ms(a: EaArrival) -> f64:
+	facets no_gc
+	return f64_from_bits(~a.ingress)
+
+pub fn ea_observed_ms(a: EaArrival) -> f64:
+	facets no_gc
+	return f64_from_bits(~a.observed)
+
+pub fn ea_equal_arrival(a, b: EaArrival) -> bool:
+	facets no_gc
+	if a.ingress==0 or b.ingress==0: return a.ingress==b.ingress
+	if ea_ms(a)!=ea_ms(b): return false
+	if a.observed==0 or b.observed==0: return a.observed==b.observed
+	return ea_observed_ms(a)==ea_observed_ms(b)
+
+pub fn ea_checked_reading(bits: u64) -> u64:
+	facets no_gc
+	let a=ea_arrival(f64_from_bits(bits))
+	return a.ingress
+
+pub fn ea_default_viewport() -> EaViewport:
+	facets no_gc
+	return EaViewport(width: 390.0, height: 844.0, font: 17.0)
+
+pub fn ea_zero_edges() -> EaSafeAreaInsets:
+	facets no_gc
+	return EaSafeAreaInsets(top: 0.0, right: 0.0, bottom: 0.0, left: 0.0)
+
+pub fn ea_owner_sample() -> EaOwnerSample:
+	facets no_gc
+	return EaOwnerSample(width: 0.0, height: 0.0, safe_area: ea_zero_edges(), cover: 0)
+
+pub fn ea_scroll_terms() -> EaScrollTerms:
+	facets no_gc
+	let z=ea_zero_edges()
+	return EaScrollTerms(reach: z, overlap: z, keyboard: z)
+
+pub fn ea_scroll_clearance() -> EaScrollClearance:
+	facets no_gc
+	let z=ea_zero_edges()
+	return EaScrollClearance(padding: z, credit: z)
+
+pub fn ea_rect(x, y, width, height: f32) -> EaSegmentRect:
+	facets no_gc
+	return EaSegmentRect(x:, y:, width:, height:)
+
+pub fn ea_zero_rect() -> EaSegmentRect:
+	facets no_gc
+	return ea_rect(x: 0.0, y: 0.0, width: 0.0, height: 0.0)
+
+pub fn ea_finite(v: f32) -> bool:
+	facets no_gc
+	return (f32_to_bits(v)&0x7f800000)!=0x7f800000
+
+pub fn ea_nonnegative(v: f32) -> bool:
+	facets no_gc
+	return ea_finite(v) and v>=0.0
+
+pub fn ea_valid_rect(rect: EaSegmentRect) -> bool:
+	facets no_gc
+	return ea_finite(rect.x) and ea_finite(rect.y) and ea_nonnegative(rect.width) and ea_nonnegative(rect.height)
+
+pub fn ea_continuous() -> EaViewportFold:
+	facets no_gc
+	let z=ea_zero_rect()
+	return EaViewportFold(posture: 0, cols: 1, rows: 1, separating: false, hinge_x: 0.0, hinge_w: 0.0, hinge_y: 0.0, hinge_h: 0.0, segment_count: 0, a: z, b: z, c: z, d: z)
+
+pub fn ea_validate_fold(f: EaViewportFold) -> u32:
+	facets no_gc
+	if f.posture>1: return 5
+	if f.cols==0 or f.rows==0: return 6
+	let grid=as_u32(f.cols)*as_u32(f.rows)
+	if grid>4: return 7
+	if grid==1:
+		if f.segment_count!=0: return 8
+	else:
+		if grid!=as_u32(f.segment_count): return 9
+	if not ea_finite(f.hinge_x) or not ea_finite(f.hinge_y) or not ea_nonnegative(f.hinge_w) or not ea_nonnegative(f.hinge_h): return 10
+	if f.segment_count>0 and not ea_valid_rect(f.a): return 11
+	if f.segment_count>1 and not ea_valid_rect(f.b): return 11
+	if f.segment_count>2 and not ea_valid_rect(f.c): return 11
+	if f.segment_count>3 and not ea_valid_rect(f.d): return 11
+	return 0
+
+// Lookups on the wire share the record API's bounds and row order.
+// Copy the selected words directly to preserve all f32 payloads.
+pub fn ea_segment_index(cols, rows, count, x, y: u8) -> u32:
+	facets no_gc
+	if x>=cols or y>=rows: return 4
+	let i=as_u32(y)*as_u32(cols)+as_u32(x)
+	if i>=as_u32(count) or i>=4: return 4
+	return i
+
+pub fn ea_segment(f: EaViewportFold, x, y: u8, edit rect: EaSegmentRect) -> bool:
+	facets no_gc
+	let i=ea_segment_index(cols: f.cols, rows: f.rows, count: f.segment_count, x:, y:)
+	if i==4: return false
+	rect=f.a
+	if i==1: rect=f.b
+	if i==2: rect=f.c
+	if i==3: rect=f.d
+	return true
+
+pub fn ea_no_regions() -> EaLayoutRegions:
+	facets no_gc
+	let z=ea_zero_edges()
+	return EaLayoutRegions(present: false, a: z, b: z, c: z, d: z, e: z)
+
+pub fn ea_regions(a, b, c, d, e: EaSafeAreaInsets) -> EaLayoutRegions:
+	facets no_gc
+	return EaLayoutRegions(present: true, a:, b:, c:, d:, e:)
+
+pub fn ea_edges_or(regions: EaLayoutRegions, region: u8, safe_area: EaSafeAreaInsets) -> EaSafeAreaInsets:
+	facets no_gc
+	if regions.present:
+		if region==0: return regions.a
+		if region==1: return regions.b
+		if region==2: return regions.c
+		if region==3: return regions.d
+		if region==4: return regions.e
+	return safe_area
+
+pub fn ea_finite_edges(e: EaSafeAreaInsets) -> bool:
+	facets no_gc
+	return ea_finite(e.top) and ea_finite(e.right) and ea_finite(e.bottom) and ea_finite(e.left)
+
+pub fn ea_validate_regions(r: EaLayoutRegions) -> u32:
+	facets no_gc
+	if not r.present: return 0
+	if ea_finite_edges(r.a) and ea_finite_edges(r.b) and ea_finite_edges(r.c) and ea_finite_edges(r.d) and ea_finite_edges(r.e): return 0
+	return 4
+
+pub fn ea_sample(v: EaViewport) -> EaViewportSample:
+	facets no_gc
+	return EaViewportSample(width: v.width, height: v.height, font: v.font, safe_area: ea_zero_edges(), regions: ea_no_regions(), keyboard_height: 0.0, fold: ea_continuous(), preferences: 0)
+
+pub fn ea_viewport(s: EaViewportSample) -> EaViewport:
+	facets no_gc
+	return EaViewport(width: s.width, height: s.height, font: s.font)
+
+pub fn ea_layout_env(s: EaViewportSample) -> EaLayoutEnv:
+	facets no_gc
+	return EaLayoutEnv(safe_area: s.safe_area, width: s.width, height: s.height, regions: s.regions, fold: s.fold, keyboard_height: s.keyboard_height)
+
+pub fn ea_default_env() -> EaLayoutEnv:
+	facets no_gc
+	return ea_layout_env(ea_sample(EaViewport(width: 0.0, height: 0.0, font: 0.0)))
+
+pub fn ea_validate_sample(s: EaViewportSample) -> u32:
+	facets no_gc
+	if not ea_finite(s.width) or not ea_finite(s.height) or not ea_finite(s.font) or s.width<=0.0 or s.height<=0.0 or s.font<=0.0: return 1
+	let e=s.safe_area
+	if not ea_nonnegative(e.top) or not ea_nonnegative(e.right) or not ea_nonnegative(e.bottom) or not ea_nonnegative(e.left): return 2
+	if not ea_nonnegative(s.keyboard_height): return 3
+	let err=ea_validate_regions(s.regions)
+	if err!=0: return err
+	return ea_validate_fold(s.fold)
+
+// The receiver stages a full copy. A caller passes a private candidate
+// and publishes only after its own dependent layout succeeds.
+pub fn ea_resize_with_sample(edit staged: EaViewportSample, sample: EaViewportSample) -> u32:
+	facets no_gc
+	let err=ea_validate_sample(sample)
+	if err==0: staged=sample
+	return err
+
+const EA_COMPARE_SESSION: u32=1
+const EA_COMPARE_GENERATION: u32=2
+const EA_COMPARE_STAMP: u32=4
+const EA_COMPARE_OWNER: u32=8
+
+pub fn ea_epoch() -> EaReplyEpoch:
+	facets no_gc
+	return EaReplyEpoch(stamp: 0, generation: 0)
+
+pub fn ea_rotate(edit epoch: EaReplyEpoch) -> bool:
+	facets no_gc
+	epoch=ea_epoch()
+	return true
+
+// no_std mixer, with the per-process address salt supplied at initialization.
+// Serial zero is reserved as the unpublished exhaustion result.
+pub fn ea_generation(previous, salt: u64) -> u64:
+	facets no_gc
+	var z=(previous+%0x9e3779b97f4a7c15)^salt
+	z=(z^(z>>30))*%0xbf58476d1ce4e5b9
+	z=(z^(z>>27))*%0x94d049bb133111eb
+	return ((z^(z>>31))&0xfffffffffffff)|0x10000000000000
+
+pub fn ea_construction(edit issuer: EaIssuer, edit epoch: EaReplyEpoch, session: u64) -> EaConstruction:
+	facets no_gc
+	if epoch.stamp==0 and issuer.serial!=0xffffffffffffffff:
+		let generation=ea_generation(previous: issuer.serial, salt: issuer.salt)
+		issuer.serial+=1
+		epoch=EaReplyEpoch(stamp: issuer.serial, generation:)
+	return EaConstruction(session:, generation: epoch.generation, stamp: epoch.stamp)
+
+pub fn ea_issue(c: EaConstruction, ticket, owner: u64, kind, recovery: u32) -> EaCapability:
+	facets no_gc
+	let info=EaCapabilityInfo(ticket:, session: c.session, generation: c.generation, owner:, kind:, recovery:)
+	return EaCapability(info:, stamp: c.stamp)
+
+pub fn ea_issue_for_owner(edit issuer: EaIssuer, edit epoch: EaReplyEpoch, session, ticket, owner: u64) -> EaCapability:
+	facets no_gc
+	let c=ea_construction(edit issuer:, edit epoch:, session:)
+	return ea_issue(c:, ticket:, owner:, kind: EA_ONE_SHOT, recovery: 0)
+
+pub fn ea_issue_durable(edit issuer: EaIssuer, edit epoch: EaReplyEpoch, session, ticket, owner: u64, recovery: u32) -> EaCapability:
+	facets no_gc
+	let c=ea_construction(edit issuer:, edit epoch:, session:)
+	return ea_issue(c:, ticket:, owner:, kind: EA_DURABLE, recovery:)
+
+pub fn ea_check_construction(epoch: EaReplyEpoch, session: u64, c: EaConstruction, mask: u32) -> u32:
+	facets no_gc
+	if (mask&EA_COMPARE_SESSION)!=0 and c.session!=session: return EA_WRONG_SESSION
+	if epoch.stamp==0: return EA_STALE_GENERATION
+	if (mask&EA_COMPARE_GENERATION)!=0 and c.generation!=epoch.generation: return EA_STALE_GENERATION
+	if (mask&EA_COMPARE_STAMP)!=0 and c.stamp!=epoch.stamp: return EA_STALE_GENERATION
+	return EA_ACCEPTED
+
+pub fn ea_scene_generation(stamp: u64) -> u32:
+	facets no_gc
+	if stamp==0 or stamp>=4294967295: return 0
+	return as_u32(stamp)+1
+
+// Separate preflight from resolution so a sparse table also needs only one
+// query. The dense alternative below addresses a window starting at first.
+pub fn ea_preflight(epoch: EaReplyEpoch, session: u64, cap: EaCapability, durable: bool) -> u32:
+	facets no_gc
+	let i=cap.info
+	if durable and i.kind!=EA_DURABLE: return EA_COMMIT_REFUSED
+	let c=EaConstruction(session: i.session, generation: i.generation, stamp: cap.stamp)
+	return ea_check_construction(epoch:, session:, c:, mask: 7)
+
+pub fn ea_resolve(info: EaCapabilityInfo, owner: u64, status: u32) -> u32:
+	facets no_gc
+	if info.owner!=owner: return EA_OWNER_GONE
+	return status
+
+pub fn ea_shown_input(event: u32) -> EaShownInput:
+	facets no_gc
+	return EaShownInput(event:, secure_at_capture: false)
+
+pub fn ea_shown_text(node: u32, text: EaRange, secure: bool) -> EaCaptured:
+	facets no_gc
+	let target=EaTarget(revision: 0, node:, generation: 0)
+	return EaCaptured(tag: 2, target:, kind: 0, request: 0, value: text, secure_at_capture: secure)
+
+pub fn ea_shown_key(target: EaTarget, value: EaRange, secure: bool) -> EaCaptured:
+	facets no_gc
+	return EaCaptured(tag: 0, target:, kind: 6, request: 0, value:, secure_at_capture: secure)
+
+pub fn ea_shown_observation(event: u32, secure: bool) -> EaShownInput:
+	facets no_gc
+	return EaShownInput(event:, secure_at_capture: secure)
+
+pub fn ea_capture(event: EaCaptured) -> EaCaptured:
+	facets no_gc
+	var captured=event
+	captured.secure_at_capture=false
+	return captured
+
+pub fn ea_draw_session(session: u64) -> EaDrawSession:
+	facets no_gc
+	return EaDrawSession(session:)
+
+pub fn ea_advance(factory: EaDrawSession, edit issuer: EaIssuer) -> EaDrawIncarnation:
+	facets no_gc
+	var epoch=ea_epoch()
+	let c=ea_construction(edit issuer:, edit epoch:, session: factory.session)
+	return EaDrawIncarnation(session: c.session, stamp: c.stamp)
+
+pub fn ea_canvas_ack(incarnation: EaDrawIncarnation, shown: EaAcknowledgement) -> EaCanvasAcknowledgement:
+	facets no_gc
+	return EaCanvasAcknowledgement(stamp: incarnation.stamp, shown:)
+
+pub fn ea_for_incarnation(ack: EaCanvasAcknowledgement, incarnation: EaDrawIncarnation, edit result: EaAcknowledgement) -> u32:
+	facets no_gc
+	if ack.shown.session!=incarnation.session: return EA_WRONG_SESSION
+	if ack.stamp==0 or ack.stamp!=incarnation.stamp: return EA_STALE_GENERATION
+	result=ack.shown
+	return EA_ACCEPTED
+
+const EA_RUNNING: u32=0
+const EA_SUSPENDED_ACTIVITY: u32=1
+
+// Indexed event and reply variants include the optional families even in
+// configurations which do not select the corresponding receivers.
+const EA_NATIVE: u32=0
+const EA_PRESS: u32=1
+const EA_TEXT: u32=2
+const EA_BACK: u32=3
+const EA_DISMISS_MODAL: u32=4
+const EA_SCROLL_INPUT: u32=5
+const EA_CLOCK: u32=6
+const EA_OBSERVED: u32=7
+const EA_SHOWN: u32=8
+const EA_SUBMIT: u32=9
+const EA_RESPONSE: u32=0
+const EA_FAILED: u32=1
+const EA_CALLED: u32=2
+const EA_DURABLE_REPLY: u32=3
+const EA_DRAWN: u32=4
+
+pub fn ea_needs_firing(cause: EaCause) -> bool:
+	facets no_gc
+	return cause.tag==4
+
+pub fn ea_map_firing(cause: EaCause, mapped: u32) -> EaCause:
+	facets no_gc
+	var result=cause
+	if ea_needs_firing(cause): result.firing=mapped
+	return result
+
+pub fn ea_map_record(turn: EaTurn, firing: u32, arrival: EaArrival) -> EaTurn:
+	facets no_gc
+	var result=turn
+	result.cause=ea_map_firing(cause: turn.cause, mapped: firing)
+	result.arrival=arrival
+	return result
+
+// Each request refers to the named input table in the caller's epoch.
+// A drain returns an ordered row range. Absent results have present=false.
+const EA_METHOD_MEASURE: u32=0 // Platform
+const EA_METHOD_INFO: u32=1 // Engine
+const EA_METHOD_POST: u32=2 // Engine
+const EA_METHOD_POST_WORKER: u32=3 // Engine
+const EA_METHOD_RUN: u32=4 // Engine
+const EA_METHOD_SYNC: u32=5 // Engine
+const EA_METHOD_COMPLETIONS_HELD: u32=6 // Engine
+const EA_METHOD_DELIVER: u32=7 // Engine
+const EA_METHOD_REPLAY_DELIVERY: u32=8 // Engine
+const EA_METHOD_TAKE_WORK: u32=9 // Engine
+const EA_METHOD_TAKE_CANCELLED: u32=10 // Engine
+const EA_METHOD_RESIZE: u32=11 // Engine
+const EA_METHOD_RESIZE_RECORDED: u32=12 // Engine
+const EA_METHOD_ACKNOWLEDGE: u32=13 // Engine
+const EA_METHOD_REFUSE: u32=14 // Engine
+const EA_METHOD_TAKE_REVISION: u32=15 // Engine
+const EA_METHOD_OPEN: u32=16 // Engine
+const EA_METHOD_URL: u32=17 // Engine
+const EA_METHOD_TURNS: u32=18 // Engine
+const EA_METHOD_NEXT_TURN_INDEX: u32=19 // Engine
+const EA_METHOD_FORGET_TURNS: u32=20 // Engine
+const EA_METHOD_RETIRE_STEP: u32=21 // Engine
+const EA_METHOD_SHOWN_IDENTITY: u32=22 // ShownInputs
+const EA_METHOD_POST_SHOWN: u32=23 // ShownInputs
+const EA_METHOD_LIVE_CLOCK: u32=24 // Deadlines
+const EA_METHOD_DEADLINE: u32=25 // Deadlines
+const EA_METHOD_ARMED_DEADLINE: u32=26 // Deadlines
+const EA_METHOD_POST_DEADLINE: u32=27 // Deadlines
+const EA_METHOD_TAKE_CALLS: u32=28 // Calls
+const EA_METHOD_TAKE_DURABLE: u32=29 // Durable
+const EA_METHOD_ACKNOWLEDGE_DIALOGS: u32=30 // DialogCommands
+const EA_METHOD_SET_PRESENTED_DIALOGS: u32=31 // DialogCommands
+const EA_METHOD_RESIZE_WITH_INSETS: u32=32 // InsetViewport
+const EA_METHOD_POST_SESSION_ACTIVITY: u32=33 // SessionLifecycle
+const EA_METHOD_POST_VIEWPORT: u32=34 // SessionLifecycle
+const EA_METHOD_OPEN_KEPT: u32=35 // KeptAnswers
+const EA_METHOD_TAKE_KEPT: u32=36 // KeptAnswers
+const EA_METHOD_RESIZE_WITH_SAMPLE: u32=37 // EnvViewport
+const EA_METHOD_IMAGE_SIZES: u32=38 // ImageObservations
+const EA_METHOD_TAKE_DRAWS: u32=39 // Draws
+const EA_METHOD_TAKE_DRAW_RETIREMENTS: u32=40 // Draws
+const EA_METHOD_DRAW_FAILURE: u32=41 // Draws
+const EA_METHOD_TAKE_CANVAS_REVISION: u32=42 // Draws
+const EA_METHOD_ACKNOWLEDGE_CANVAS: u32=43 // Draws
+const EA_METHOD_REFUSE_CANVAS: u32=44 // Draws
+const EA_METHOD_COLLECTION_INFO: u32=45 // Collections
+const EA_METHOD_TAKE_COLLECTION_WORK: u32=46 // Collections
+const EA_METHOD_DELIVER_COLLECTION: u32=47 // Collections
+const EA_METHOD_MEASURE_STYLED: u32=48 // StyledPlatform
+const EA_METHOD_ORIGIN_OPEN: u32=49 // OriginPort
+const EA_METHOD_ORIGIN_HEAD: u32=50 // OriginPort
+const EA_METHOD_ORIGIN_EDIT: u32=51 // OriginPort
+const EA_METHOD_ORIGIN_READ: u32=52 // OriginPort
+
+// The default receiver handles untimed replay by issuing one ordinary
+// request. The caller checks this result before dispatching anything.
+pub fn ea_default_method(method: u32, timed: bool) -> u32:
+	facets no_gc
+	if method==EA_METHOD_REPLAY_DELIVERY:
+		if timed: return 4294967295
+		return EA_METHOD_DELIVER
+	if method==EA_METHOD_RESIZE_RECORDED:
+		if timed: return 4294967295
+		return EA_METHOD_RESIZE
+	return method
+
+pub fn ea_default_dispatch(request: EaEngineRequest) -> EaEngineRequest:
+	facets no_gc
+	var next=request
+	next.method=ea_default_method(method: request.method, timed: request.arrival.ingress!=0)
+	next.arrival=ea_absent()
+	return next
+
+pub fn ea_default_result(request: EaEngineRequest, turns: u32) -> EaEngineResult:
+	facets no_gc
+	let empty=EaRange(start: 0, count: 0)
+	var response=EaEngineResult(verdict: EA_ACCEPTED, present: false, rows: empty, value: 0, arrival: ea_absent())
+	let method=request.method
+	if method==EA_METHOD_POST_WORKER:
+		response.rows=EaRange(start: request.row, count: 1)
+		return response
+	if method==EA_METHOD_NEXT_TURN_INDEX:
+		response.value=as_u64(turns)
+		return response
+	if method==EA_METHOD_RETIRE_STEP:
+		response.value=1
+		return response
+	if method==EA_METHOD_FORGET_TURNS or method==EA_METHOD_COMPLETIONS_HELD: return response
+	response.verdict=EA_APP_REFUSED
+	return response
+
+// The receiver table has one slot per protocol entry. A nonzero value
+// names the implementation. Only methods with a declared default can
+// run without one. Keep the range live until matching completion or cancel.
+fn ea_route(table: Slice[u32], method: u32) -> EaRoute:
+	facets no_gc
+	if method>EA_METHOD_ORIGIN_READ or method>=table.len: return EaRoute.Absent
+	if table[method]!=0: return EaRoute.Host
+	if method==EA_METHOD_POST_WORKER or method==EA_METHOD_COMPLETIONS_HELD: return EaRoute.Default
+	if method==EA_METHOD_REPLAY_DELIVERY or method==EA_METHOD_RESIZE_RECORDED: return EaRoute.Default
+	if method==EA_METHOD_NEXT_TURN_INDEX or method==EA_METHOD_FORGET_TURNS or method==EA_METHOD_RETIRE_STEP: return EaRoute.Default
+	return EaRoute.Absent
+
+pub fn ea_closed_dispatch() -> EaDispatch:
+	facets no_gc
+	return EaDispatch(serial: 0, outstanding: false, method: 0, receiver: 0, payload: EaRange(start: 0, count: 0))
+
+pub fn ea_begin(edit state: EaDispatch, table: Slice[u32], request: EaEngineRequest, payload: EaRange, storage: Slice[u8]) -> u32:
+	facets no_gc
+	if state.outstanding: return EA_OUT_OF_ORDER
+	if state.serial==0xffffffffffffffff: return EA_ENDED
+	if payload.start>storage.len or payload.count>storage.len-payload.start: return EA_APP_REFUSED
+	var method=request.method
+	let route=ea_route(table:, method:)
+	match route:
+		EaRoute.Absent: return EA_APP_REFUSED
+		EaRoute.Default:
+			let next=ea_default_dispatch(request)
+			if next.method==method: return EA_IDLE
+			method=next.method
+			// Both real fallbacks use the preceding slot. ea_route already
+			// proved that the original method fits in the table.
+			if method==4294967295 or table[method]==0: return EA_APP_REFUSED
+		EaRoute.Host:
+			method=request.method
+	state=EaDispatch(serial: state.serial+1, outstanding: true, method:, receiver: table[method], payload:)
+	return EA_QUEUED
+
+pub fn ea_complete(edit state: EaDispatch, serial: u64, receiver, result: u32) -> u32:
+	facets no_gc
+	if not state.outstanding or serial!=state.serial or receiver!=state.receiver: return EA_OUT_OF_ORDER
+	if result>EA_REPLY_REFUSED: return EA_APP_REFUSED
+	state.outstanding=false
+	state.receiver=0
+	state.payload=EaRange(start: 0, count: 0)
+	return result
+
+// The external row remains in the adapter. K owns which mapping to
+// request and preserves all untouched handles.
+pub fn ea_firing_request(tag: u32) -> bool:
+	facets no_gc
+	let c=EaCause(tag:, text: EaRange(start: 0, count: 0), event: 0, ticket: 0, firing: 0)
+	return ea_needs_firing(c)
+
+pub fn ea_capture_policy(event: u32, from_event, secure: bool) -> bool:
+	facets no_gc
+	if from_event:
+		let item=ea_shown_input(event)
+		return item.secure_at_capture
+	let item=ea_shown_observation(event:, secure:)
+	return item.secure_at_capture
+
+// Retained engine operations
+pub record EaLiveViewport:
+	sample: EaViewportSample
+	owner: EaContentOwnerId
+	placement: EaOwnerSample
+
+pub fn ea_live_viewport() -> EaLiveViewport:
+	facets no_gc
+	return EaLiveViewport(sample: ea_sample(ea_default_viewport()), owner: EaContentOwnerId(node: 0, generation: 0), placement: ea_owner_sample())
+
+// Only an accepted dependent layout publishes. Idle also leaves the old
+// owner and placement intact. The returned status is a model verdict.
+pub fn ea_apply_viewport(edit live: EaLiveViewport, next: EaLiveViewport, verdict: u32) -> u32:
+	facets no_gc
+	var candidate=live.sample
+	if ea_resize_with_sample(edit staged: candidate, sample: next.sample)!=0: return EA_APP_REFUSED
+	if verdict>EA_REPLY_REFUSED: return EA_APP_REFUSED
+	if verdict==EA_ACCEPTED:
+		live=EaLiveViewport(sample: candidate, owner: next.owner, placement: next.placement)
+	return verdict
+
+pub fn ea_live_size(live: EaLiveViewport) -> EaViewport:
+	facets no_gc
+	return ea_viewport(live.sample)
+
+pub record EaEngine:
+	handle: u64
+	session: u64
+	epoch: EaReplyEpoch
+	dispatch: EaDispatch
+	request: EaEngineRequest
+
+pub fn ea_engine(handle, session: u64, epoch: EaReplyEpoch) -> EaEngine:
+	facets no_gc
+	return EaEngine(handle:, session:, epoch:, dispatch: ea_closed_dispatch(), request: EaEngineRequest(method: 0, row: 0, argument: 0, arrival: ea_absent()))
+
+// Dispatch borrows the registered receiver and payload through completion.
+pub fn ea_select(edit engine: EaEngine, table: Slice[u32], request: EaEngineRequest, payload: EaRange, storage: Slice[u8]) -> u32:
+	facets no_gc
+	if engine.handle==0: return EA_ENDED
+	var state=engine.dispatch
+	let status=ea_begin(edit state:, table:, request:, payload:, storage:)
+	engine.dispatch=state
+	if status==EA_QUEUED: engine.request=request
+	return status
+
+pub fn ea_finish(edit engine: EaEngine, serial: u64, receiver, verdict: u32) -> u32:
+	facets no_gc
+	var state=engine.dispatch
+	let result=ea_complete(edit state:, serial:, receiver:, result: verdict)
+	engine.dispatch=state
+	return result
+
+// One archive belongs to one engine. A slot can be recycled only after
+// release. Keep the host's original opaque ID separate from its projection.
+pub record EaKey:
+	slot: u32
+	generation: u64
+
+pub record EaAuthority:
+	engine: u64
+	original: u64
+	capability: EaCapability
+
+pub record EaSlot:
+	generation: u64
+	authority: EaAuthority
+	flight: u64
+	cancelled: bool
+	reply: EaReply
+
+pub fn ea_empty_range() -> EaRange:
+	facets no_gc
+	return EaRange(start: 0, count: 0)
+
+pub fn ea_response(status: u32, headers, body: EaRange) -> EaReply:
+	facets no_gc
+	return EaReply(tag: EA_RESPONSE, status:, headers:, body:, kind: 0, message: ea_empty_range(), ok: true, payload: 0)
+
+pub fn ea_failure(kind: u32, message: EaRange) -> EaReply:
+	facets no_gc
+	let empty=ea_empty_range()
+	return EaReply(tag: EA_FAILED, status: 0, headers: empty, body: empty, kind:, message:, ok: false, payload: 0)
+
+pub fn ea_called(ok: bool, value: EaRange, failure: EaCallFailure) -> EaReply:
+	facets no_gc
+	return EaReply(tag: EA_CALLED, status: 0, headers: ea_empty_range(), body: value, kind: failure.kind, message: failure.message, ok:, payload: 0)
+
+// The source and reason are already UTF-8. An insufficient output loan
+// leaves both the destination and the previous projected answer alone.
+pub fn ea_unavailable(source, why: Slice[u8], edit dst: Slice[u8], edit reply: EaReply) -> bool:
+	facets no_gc, fuel
+	if dst.len<2 or source.len>dst.len-2 or why.len>dst.len-2-source.len: return false
+	for i in 0..<source.len: dst[i]=source[i]
+	dst[source.len]=58
+	dst[source.len+1]=32
+	for i in 0..<why.len: dst[source.len+2+i]=why[i]
+	let message=EaRange(start: 0, count: source.len+2+why.len)
+	reply=ea_called(ok: false, value: ea_empty_range(), failure: EaCallFailure(kind: 2, message:))
+	return true
+
+pub fn ea_archive(edit slots: Arena[EaSlot], slot: u32, engine: EaEngine, original: u64, capability: EaCapability) -> EaKey:
+	facets no_gc
+	let invalid=EaKey(slot:, generation: 0)
+	if slot>slots.len or original==0 or engine.handle==0: return invalid
+	if ea_preflight(epoch: engine.epoch, session: engine.session, cap: capability, durable: false)!=EA_ACCEPTED: return invalid
+	var generation: u64=1
+	if slot<slots.len:
+		let old=slots.at(slot)
+		if old.authority.original!=0 or old.generation==0xffffffffffffffff: return invalid
+		generation=old.generation+1
+	let authority=EaAuthority(engine: engine.handle, original:, capability:)
+	let row=EaSlot(generation:, authority:, flight: 0, cancelled: false, reply: ea_failure(kind: 0, message: ea_empty_range()))
+	if slot==slots.len:
+		if not slots.push(row): return invalid
+	else: slots[slot]=row
+	return EaKey(slot:, generation:)
+
+pub fn ea_has_slot(slots: Arena[EaSlot], key: EaKey, handle: u64) -> bool:
+	facets no_gc
+	if key.slot>=slots.len: return false
+	let row=slots.at(key.slot)
+	return row.generation==key.generation and row.authority.original!=0 and row.authority.engine==handle
+
+pub fn ea_borrow_authority(slots: Arena[EaSlot], key: EaKey, engine: EaEngine, edit borrowed: EaAuthority) -> u32:
+	facets no_gc
+	if not ea_has_slot(slots:, key:, handle: engine.handle): return EA_UNKNOWN_CAPABILITY
+	let row=slots.at(key.slot)
+	if row.cancelled: return EA_CANCELLED
+	let status=ea_preflight(epoch: engine.epoch, session: engine.session, cap: row.authority.capability, durable: false)
+	if status==EA_ACCEPTED: borrowed=row.authority
+	return status
+
+pub fn ea_deliver_begin(edit slots: Arena[EaSlot], key: EaKey, edit engine: EaEngine, table: Slice[u32], owner: u64, status: u32, reply: EaReply, arrival: EaArrival) -> u32:
+	facets no_gc
+	if not ea_has_slot(slots:, key:, handle: engine.handle): return EA_UNKNOWN_CAPABILITY
+	var row=slots.at(key.slot)
+	var auth=row.authority
+	let check=ea_borrow_authority(slots:, key:, engine:, edit borrowed: auth)
+	if check!=EA_ACCEPTED: return check
+	if row.flight!=0: return EA_OUT_OF_ORDER
+	let admission=ea_resolve(info: auth.capability.info, owner:, status:)
+	if admission!=EA_ACCEPTED: return admission
+	var method=EA_METHOD_DELIVER
+	if arrival.ingress!=0: method=EA_METHOD_REPLAY_DELIVERY
+	let request=EaEngineRequest(method:, row: key.slot, argument: auth.original, arrival:)
+	let result=ea_select(edit engine:, table:, request:, payload: ea_empty_range(), storage: b"")
+	if result==EA_QUEUED:
+		row.flight=engine.dispatch.serial
+		row.reply=reply
+		slots[key.slot]=row
+	return result
+
+// Cancel prevents another lend. An outstanding receiver keeps its borrow
+// until its own matching completion returns.
+pub fn ea_cancel(edit slots: Arena[EaSlot], key: EaKey, handle: u64) -> bool:
+	facets no_gc
+	if not ea_has_slot(slots:, key:, handle:): return false
+	var row=slots.at(key.slot)
+	if row.cancelled: return false
+	row.cancelled=true
+	slots[key.slot]=row
+	return true
+
+pub fn ea_release_slot(edit slots: Arena[EaSlot], key: EaKey, handle: u64) -> u64:
+	facets no_gc
+	if not ea_has_slot(slots:, key:, handle:): return 0
+	var row=slots.at(key.slot)
+	if row.flight!=0: return 0
+	var auth=row.authority
+	let original=auth.original
+	auth.original=0
+	row.authority=auth
+	slots[key.slot]=row
+	return original
+
+pub fn ea_deliver_end(edit slots: Arena[EaSlot], key: EaKey, edit engine: EaEngine, serial: u64, receiver, verdict: u32, terminal: bool, edit released: u64) -> u32:
+	facets no_gc
+	if not ea_has_slot(slots:, key:, handle: engine.handle): return EA_UNKNOWN_CAPABILITY
+	var row=slots.at(key.slot)
+	if not engine.dispatch.outstanding or serial==0 or serial!=row.flight: return EA_OUT_OF_ORDER
+	let result=ea_finish(edit engine:, serial:, receiver:, verdict:)
+	if engine.dispatch.outstanding: return result
+	row.flight=0
+	slots[key.slot]=row
+	released=0
+	if terminal or row.cancelled: released=ea_release_slot(edit slots:, key:, handle: engine.handle)
+	return result
+
+// Queue entries travel with a key to the original capability. The ranges
+// continue to name the sender's retained payload until the receiver drains.
+pub record EaPending:
+	key: EaKey
+	work: EaWork
+
+pub record EaPendingCall:
+	key: EaKey
+	call: EaCall
+
+pub fn ea_same_capability(a, b: EaCapability) -> bool:
+	facets no_gc
+	let x=a.info
+	let y=b.info
+	return a.stamp==b.stamp and x.ticket==y.ticket and x.session==y.session and x.generation==y.generation and x.owner==y.owner and x.kind==y.kind and x.recovery==y.recovery
+
+pub fn ea_push_work(edit pending: Arena[EaPending], slots: Arena[EaSlot], engine: EaEngine, key: EaKey, work: EaWork) -> u32:
+	facets no_gc
+	var auth=EaAuthority(engine: 0, original: 0, capability: work.capability)
+	let status=ea_borrow_authority(slots:, key:, engine:, edit borrowed: auth)
+	if status!=EA_ACCEPTED: return status
+	if not ea_same_capability(a: auth.capability, b: work.capability): return EA_UNKNOWN_CAPABILITY
+	if not pending.push(EaPending(key:, work:)): return EA_QUEUE_FULL
+	return EA_ACCEPTED
+
+pub fn ea_push_call(edit pending: Arena[EaPendingCall], slots: Arena[EaSlot], engine: EaEngine, key: EaKey, call: EaCall) -> u32:
+	facets no_gc
+	var auth=EaAuthority(engine: 0, original: 0, capability: call.capability)
+	let status=ea_borrow_authority(slots:, key:, engine:, edit borrowed: auth)
+	if status!=EA_ACCEPTED: return status
+	if not ea_same_capability(a: auth.capability, b: call.capability): return EA_UNKNOWN_CAPABILITY
+	if not pending.push(EaPendingCall(key:, call:)): return EA_QUEUE_FULL
+	return EA_ACCEPTED
+
+pub fn ea_take_work(edit pending: Arena[EaPending], edit taken: Arena[EaPending]) -> bool:
+	facets no_gc, fuel
+	let mark=taken.len
+	for i in 0..<pending.len:
+		if not taken.push(pending.at(i)):
+			while taken.len>mark: taken.pop()
+			return false
+	while pending.len>0: pending.pop()
+	return true
+
+pub fn ea_take_calls(edit pending: Arena[EaPendingCall], edit taken: Arena[EaPendingCall]) -> bool:
+	facets no_gc, fuel
+	let mark=taken.len
+	for i in 0..<pending.len:
+		if not taken.push(pending.at(i)):
+			while taken.len>mark: taken.pop()
+			return false
+	while pending.len>0: pending.pop()
+	return true
+
+pub fn ea_take_cancelled(edit tickets: Arena[u64], edit taken: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=tickets.len
+	if taken.len<n: return n
+	for i in 0..<n: taken[i]=tickets.at(i)
+	while tickets.len>0: tickets.pop()
+	return n

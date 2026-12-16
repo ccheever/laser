@@ -4,6 +4,13 @@ The review confirmed nine replayed files and thirteen partial files.
 The native guard applies to the two partial source rows for viewport and
 collections. The other eleven partial rows remain at rung 2.
 
+The clean standalone export passed 336 checks per path. The full run
+on e55a5e78d5 passed 613, compared 58,759 vectors, rejected 97 targeted
+faults and matched nine million generated cases. Both Cargo profiles
+rejected all eleven substitutions. The enabled totals were 70 default,
+108 selected and 41 worker tests. The two ignored native failures matched
+on stock, instrumented Rust and the adapter.
+
 ## G1 and earlier F7
 
 The reviewer reached the stock dependency build and could not run the

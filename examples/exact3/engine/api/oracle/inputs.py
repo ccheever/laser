@@ -29,7 +29,7 @@ def verify():
     for pattern in ('**/*.lsrk','oracle/vectors/*','oracle/pilot.rs','oracle/pilot.sh','oracle/link.py',
                     'oracle/sweep.sh','oracle/fault-test.sh','oracle/faults.sh','oracle/results.py',
                     'oracle/join.py','oracle/pack.py','oracle/focus.py','oracle/group.py','oracle/mutate.py'):
-        inputs.update(str(p) for p in Path('.').glob(pattern) if p.is_file())
+        inputs.update(str(p) for p in Path('.').glob(pattern) if p.is_file() and 'shared' not in p.parts)
     manifest=Path('mutation-inputs.json')
     if sys.argv[1:]:
         assert sys.argv[1]=='--record' and sys.argv[2:]

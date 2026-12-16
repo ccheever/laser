@@ -9,12 +9,12 @@
       "command": "bash oracle/check.sh",
       "lean": {
         "native64": {
-          "approved": 3480,
-          "residual": 1037
+          "approved": 3536,
+          "residual": 1063
         },
         "wasm32": {
-          "approved": 3480,
-          "residual": 1037
+          "approved": 3536,
+          "residual": 1063
         },
         "matrix_native64": {
           "approved": 178,
@@ -30,8 +30,8 @@
         "wasm32 --release --lean"
       ],
       "wasm_with_vectors": {
-        "approved": 3955,
-        "residual": 1230
+        "approved": 4011,
+        "residual": 1256
       }
     },
     "2": {
@@ -165,15 +165,15 @@
       },
       "supplementary": 602,
       "chunks": 284,
-      "three_arm_passed": 608,
-      "wasm_passed": 608,
-      "mutations_refused": 95,
+      "three_arm_passed": 613,
+      "wasm_passed": 613,
+      "mutations_refused": 97,
       "native_comparisons": {
         "clock_forms": 2000000,
         "admission": 3072,
         "generations": 10002,
         "arrival": 10009,
-        "viewport_fields": 432,
+        "viewport_fields": 624,
         "viewport": 20000
       },
       "calls_by_test": {
@@ -393,6 +393,7 @@
           "changed_output_or_status": 21
         }
       },
+      "post_call_replacements": 85,
       "api": {
         "default": {
           "passed": 70,
@@ -407,6 +408,34 @@
       "cargo_native_calls": {
         "default": 11,
         "selected": 11
+      },
+      "cargo_answer_controls": {
+        "default": [
+          "ea_valid_segment",
+          "ea_view_project",
+          "ea_view_default",
+          "ea_lookup_edges",
+          "ea_lookup_segment",
+          "ea_sample_status",
+          "ea_view_message",
+          "ea_collection_kind",
+          "ea_collection_id",
+          "ea_origin_detail",
+          "ea_page_message"
+        ],
+        "selected": [
+          "ea_valid_segment",
+          "ea_view_project",
+          "ea_view_default",
+          "ea_lookup_edges",
+          "ea_lookup_segment",
+          "ea_sample_status",
+          "ea_view_message",
+          "ea_collection_kind",
+          "ea_collection_id",
+          "ea_origin_detail",
+          "ea_page_message"
+        ]
       },
       "cargo_guard_bypasses": [
         "ea_lookup_segment",
