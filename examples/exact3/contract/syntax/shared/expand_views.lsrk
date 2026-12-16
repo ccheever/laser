@@ -1,5 +1,5 @@
 from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_extend, cs_ast_field, cs_ast_shape
-from "expanded.lsrk" import CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_live, cs_expanded_publish, cs_expanded_retain, cs_instance_add
+from "expanded.lsrk" import CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_live, cs_expanded_publish, cs_expanded_retain, cs_instance_add, cs_expanded_refuse
 
 const CS_V_NONE: u32=4294967295
 
@@ -13,6 +13,7 @@ record CsExpandFrame:
   element: u32
   first: u32
   depth: u32
+  uses: u32
   lo: u32
   hi: u32
 
@@ -99,13 +100,60 @@ fn cs_v_plain(row: CsAstEntry, cells: Slice[u64], ranges: Slice[u32]) -> bool:
 // mode component IDs select bodies. With restrict_sites enabled, use
 // IDs additionally select individual authored calls in those bodies.
 pub fn cs_expand_views(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], compiled, sites: Slice[u32], restrict_sites: bool) -> u32:
+  var faults: Arena[CsVFault]=arena_new(0)
+  var root=CS_V_NONE
+  let status=cs_v_walk(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, compiled:, sites:, restrict_sites:, recover: false, edit faults:, edit expanded_root: root)
+  if status!=0: return status
+  if not cs_expanded_publish(edit view:, lease:, edit entries:, edit links:, edit owners:, root:): return 3
+  return 0
+
+record CsVFault:
+  code: u32
+  span: u32
+  name: u32
+  instance: u32
+  target: u32
+
+// The checked entry continues after a refused site. Store only source
+// IDs during the walk, then append messages outside the borrowed text.
+pub fn cs_expand_checked(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit errors: Arena[u32], compiled, sites: Slice[u32], restrict_sites: bool) -> u32:
+  if view.errors!=0 or errors.len!=0: return 3
+  var faults: Arena[CsVFault]=arena_new(0)
+  var root=CS_V_NONE
+  let status=cs_v_walk(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, compiled:, sites:, restrict_sites:, recover: true, edit faults:, edit expanded_root: root)
+  if status!=0: return status
+  let count=faults.len
+  for i in 0..<count:
+    let fault=faults.at(i)
+    let id=cs_v_diagnostic(fault:, edit lease:, edit entries:, edit links:, edit instances:, edit rows:, edit cells:, edit ranges:, edit kinds:, edges:, edit text:)
+    if id==CS_V_NONE: return 2
+    if not cs_expanded_refuse(edit view:, lease:, edit entries:, edit errors:, error: id): return 3
+  if not cs_expanded_publish(edit view:, lease:, edit entries:, edit links:, edit owners:, root:): return 3
+  return 0
+
+fn cs_v_ancestor(edit instances: Arena[CsInstanceView], current, target: u32) -> u32:
+  var id=current
+  while id!=CS_V_NONE:
+    let item=instances.at(id)
+    if item.component==target: return id
+    id=item.parent
+  return CS_V_NONE
+
+fn cs_v_refuse(edit faults: Arena[CsVFault], code, span, name, instance, target: u32) -> bool:
+  let count=faults.len
+  for i in 0..<count:
+    let prior=faults.at(i)
+    if prior.span==span and (prior.code==0)==(code==0): return true
+  return faults.push(CsVFault(code:, span:, name:, instance:, target:))
+
+fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], compiled, sites: Slice[u32], restrict_sites: bool, recover: bool, edit faults: Arena[CsVFault], edit expanded_root: u32) -> u32:
   if not cs_expanded_live(view:, lease:) or view.sealed!=0 or lease.revision!=0 or lease.generation==0: return 3
   if view.instances!=1 or instances.len!=1 or calls.len!=0 or entries.len!=lease.rows: return 3
   if lease.rows>rows.len/4 or lease.cells>cells.len or lease.ranges>ranges.len/2 or lease.ranges>kinds.len or lease.edges>edges.len or lease.bytes>text.len: return 3
   if cs_ast_field(lease:, edit entries:, cells:, node: lease.root, field: 1)!=4294967295: return 4
   let root=entries.at(view.original)
   let list=as_u32(cells[root.start+16])
-  var frame=CsExpandFrame(next: ranges[2*list], end: ranges[2*list+1], instance: 0, element: CS_V_NONE, first: 0, depth: 0, lo: 0, hi: 0)
+  var frame=CsExpandFrame(next: ranges[2*list], end: ranges[2*list+1], instance: 0, element: CS_V_NONE, first: 0, depth: 0, uses: 0, lo: 0, hi: 0)
   var work=CsExpandLengths(rows: lease.rows, cells: lease.cells, ranges: lease.ranges, edges: lease.edges, count: 0)
   var env: Arena[CsVBinding]=arena_new(0)
   var stack: Arena[CsExpandFrame]=arena_new(0)
@@ -143,17 +191,30 @@ pub fn cs_expand_views(edit view: CsExpandedView, edit lease: CsAstLease, edit e
     child.first=work.count
     var seq=CS_V_NONE
     if item.tag==0:
-      if frame.depth>=256: return 4
+      if frame.depth>=256:
+        if not recover: return 4
+        if not cs_v_refuse(edit faults:, code: 3, span: item.site, name: CS_V_NONE, instance: frame.instance, target: CS_V_NONE): return 2
+        continue
       seq=as_u32(cells[item.start+3])
       child.element=node
       child.depth=frame.depth+1
     else if item.tag==1:
       let name=as_u32(cells[item.start])
       let target=cs_v_find(lease:, edit entries:, edit links:, cells:, ranges:, text:, name:)
-      if target==CS_V_NONE: return 4
+      let retained=view.mode==2 and cs_v_contains(list: compiled, value: target) and (not restrict_sites or cs_v_contains(list: sites, value: node))
+      var issue=CS_V_NONE
+      var ancestor=CS_V_NONE
+      if not retained and frame.uses>32: issue=2
+      else if target==CS_V_NONE: issue=0
+      else if not retained:
+        ancestor=cs_v_ancestor(edit instances:, current: frame.instance, target:)
+        if ancestor!=CS_V_NONE: issue=1
+      if issue!=CS_V_NONE:
+        if not recover: return 4
+        if not cs_v_refuse(edit faults:, code: issue, span: item.site, name:, instance: frame.instance, target: ancestor): return 2
+        continue
       let children=as_u32(cells[item.start+2])
       if ranges[children*2]!=ranges[children*2+1]: return 4
-      let retained=view.mode==2 and cs_v_contains(list: compiled, value: target) and (not restrict_sites or cs_v_contains(list: sites, value: node))
       let component=entries.at(target)
       let list=as_u32(cells[item.start+1])
       var args=list
@@ -165,11 +226,7 @@ pub fn cs_expand_views(edit view: CsExpandedView, edit lease: CsAstLease, edit e
         let bound=cs_v_bind(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, args:, props: as_u32(cells[component.start+1]), typed: view.mode==3)
         if bound!=0: return bound
         child.hi=env.len
-        var ancestor=frame.instance
-        while ancestor!=CS_V_NONE:
-          let parent=instances.at(ancestor)
-          if parent.component==target: return 4
-          ancestor=parent.parent
+        child.uses=frame.uses+1
       let index=cs_instance_add(edit view:, lease:, edit entries:, cells:, edit instances:, component: target, parent: frame.instance, span: item.site)
       if index==CS_V_NONE: return 2
       if retained:
@@ -198,7 +255,7 @@ pub fn cs_expand_views(edit view: CsExpandedView, edit lease: CsAstLease, edit e
   let expanded=cs_v_copy(edit work:, edit rows:, edit cells:, source: root, field: 16, value: body, instance: 0)
   if expanded==CS_V_NONE: return 2
   if not cs_ast_extend(edit lease:, edit entries:, edit links:, rows: rows.take(4*work.rows), cells: cells.take(work.cells), ranges: ranges.take(2*work.ranges), kinds: kinds.take(work.ranges), edges: edges.take(work.edges), text: text.take(lease.bytes)): return 2
-  if not cs_expanded_publish(edit view:, lease:, edit entries:, edit links:, edit owners:, root: expanded): return 3
+  expanded_root=expanded
   return 0
 
 record CsVBinding:
@@ -365,3 +422,88 @@ fn cs_v_bind(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: A
         if value==CS_V_NONE: return 2
     if not env.push(CsVBinding(name:, value:)): return 2
   return 0
+
+fn cs_v_append(edit text: Slice[u8], pos: u32, word: Slice[u8]) -> u32:
+  if pos>text.len or word.len>text.len-pos: return CS_V_NONE
+  for i in 0..<word.len: text[pos+i]=word[i]
+  return pos+word.len
+
+fn cs_v_quote(edit text: Slice[u8], pos, name: u32, ranges: Slice[u32]) -> u32:
+  let lo=ranges[2*name]
+  let hi=ranges[2*name+1]
+  if pos>text.len or hi>pos or text.len-pos<2 or hi-lo>text.len-pos-2: return CS_V_NONE
+  text[pos]=96
+  let size=hi-lo
+  for i in 0..<size: text[pos+1+i]=text[lo+i]
+  text[pos+size+1]=96
+  return pos+size+2
+
+fn cs_v_unknown(edit text: Slice[u8], pos, name: u32, file: CsAstEntry, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32]) -> u32:
+  var end=cs_v_append(edit text:, pos:, word: b"unknown component ")
+  end=cs_v_quote(edit text:, pos: end, name:, ranges:)
+  end=cs_v_append(edit text:, pos: end, word: b"; declared components: ")
+  var first=true
+  let count=file.count
+  for i in 0..<count:
+    let edge=links.at(file.first+i)
+    if edge.field!=26: continue
+    let row=entries.at(edge.child)
+    if not first: end=cs_v_append(edit text:, pos: end, word: b", ")
+    first=false
+    end=cs_v_quote(edit text:, pos: end, name: as_u32(cells[row.start]), ranges:)
+  return end
+
+fn cs_v_depth(edit text: Slice[u8], pos: u32, fault: CsVFault, edit instances: Arena[CsInstanceView], ranges: Slice[u32]) -> u32:
+  if fault.code==3: return cs_v_append(edit text:, pos:, word: b"inlined views nest more than 256 sites deep")
+  var end=cs_v_append(edit text:, pos:, word: b"component ")
+  end=cs_v_quote(edit text:, pos: end, name: fault.name, ranges:)
+  if fault.code==2: return cs_v_append(edit text:, pos: end, word: b" nests too deeply (a cycle?)")
+  end=cs_v_append(edit text:, pos: end, word: b" uses itself")
+  if fault.instance!=fault.target:
+    end=cs_v_append(edit text:, pos: end, word: b" (through ")
+    var path: Arena[u32]=arena_new(0)
+    var id=fault.instance
+    while id!=fault.target:
+      let item=instances.at(id)
+      if not path.push(item.name): return CS_V_NONE
+      id=item.parent
+    let count=path.len
+    for i in 0..<count:
+      if i!=0: end=cs_v_append(edit text:, pos: end, word: b", ")
+      end=cs_v_quote(edit text:, pos: end, name: path.at(count-1-i), ranges:)
+    end=cs_v_append(edit text:, pos: end, word: b")")
+  return cs_v_append(edit text:, pos: end, word: b": a component cannot recurse (LLP 1017.002); draw a tree's levels as rows of a \x60for\x60 over its flattened list")
+
+fn cs_v_diagnostic(fault: CsVFault, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edges: Slice[u32], edit text: Slice[u8]) -> u32:
+  if lease.generation==0: return CS_V_NONE
+  let id=lease.rows
+  let start=lease.cells
+  let key=lease.ranges
+  if id>=rows.len/4 or start>cells.len or cells.len-start<3: return CS_V_NONE
+  if key>ranges.len/2 or ranges.len/2-key<2 or key>kinds.len or kinds.len-key<2: return CS_V_NONE
+  var mid: u32=0
+  var end: u32=0
+  if fault.code==0:
+    mid=cs_v_append(edit text:, pos: lease.bytes, word: b"syntax-unknown-component")
+    let file=entries.at(lease.root)
+    end=cs_v_unknown(edit text:, pos: mid, name: fault.name, file:, edit entries:, edit links:, cells:, ranges:)
+  else:
+    mid=cs_v_append(edit text:, pos: lease.bytes, word: b"syntax-inline-depth")
+    end=cs_v_depth(edit text:, pos: mid, fault:, edit instances:, ranges:)
+  if end==CS_V_NONE: return CS_V_NONE
+  ranges[2*key]=lease.bytes
+  ranges[2*key+1]=mid
+  ranges[2*key+2]=mid
+  ranges[2*key+3]=end
+  kinds[key]=0
+  kinds[key+1]=0
+  rows[4*id]=145
+  rows[4*id+1]=0
+  rows[4*id+2]=start
+  rows[4*id+3]=start+3
+  cells[start]=as_u64(key)
+  cells[start+1]=as_u64(key+1)
+  cells[start+2]=as_u64(fault.span)
+  let used=lease.edges
+  if not cs_ast_extend(edit lease:, edit entries:, edit links:, rows: rows.take(4*id+4), cells: cells.take(start+3), ranges: ranges.take(2*key+4), kinds: kinds.take(key+2), edges: edges.take(used), text: text.take(end)): return CS_V_NONE
+  return id

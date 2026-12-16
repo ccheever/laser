@@ -107,6 +107,7 @@ function run(input,mode=0) {
   const status=data.readUInt32LE(heap+32)
   const s=new Uint32Array(api.memory.buffer,heap+64,34)
   const word=(i,n)=>data.toString("utf8",heap+4096+i,heap+4096+i+n)
+  if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")
   if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-"].join(" ")
   if(status===0) return [0,...[0,1,2,3,6,7,8,17,24,27,29,30,33].map(i=>s[i])].join(" ")
   if(status===1) return [1,...s.slice(0,4),word(0,s[4]),word(s[4],s[5]).replaceAll("\n","\\n")].join(" ")
@@ -146,3 +147,20 @@ for(const [mode,kind] of [[9,"full"],[10,"typed"]]) {
   for(const [i,input] of uses.entries()) assert.equal(run(input,mode),values[i],input)
 }
 console.log(2*uses.length,"expanded operand paths, spellings and spans matched Rust")
+
+const refusals=[
+  'component App:\n  view:\n    Unknown()\n    div\n    Other()\n',
+  'component App:\n  view:\n    App()\n',
+  'component App:\n  view:\n    Child()\n    Missing()\ncomponent Child:\n  view:\n    App()\n',
+  'component App:\n  view:\n    Child()\n    Child()\ncomponent Child:\n  view:\n    Unknown()\n',
+]
+const reports=execFileSync("./oracle",["errors"],{input:refusals.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(reports.length,refusals.length)
+let checks=0
+for(const [i,input] of refusals.entries()) {
+  for(const [j,message] of reports[i].split("|").entries()) {
+    assert.equal(run(input,11+j),message,input)
+    checks++
+  }
+}
+console.log(checks,"ordered expansion refusals matched Rust")

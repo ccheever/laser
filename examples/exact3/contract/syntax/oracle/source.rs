@@ -14,6 +14,26 @@ fn main() {
                 } else {
                     inline::expand_all(&f, true)
                 };
+                if mode.as_deref() == Some("errors") {
+                    let mut line = Vec::new();
+                    for e in &errors {
+                        let s = e.span;
+                        line.push(format!(
+                            "{} {} {} {} {} {} {} {} {}",
+                            exp.instances.len(),
+                            exp.root.view.len(),
+                            errors.len(),
+                            s.line,
+                            s.col,
+                            s.end_col,
+                            s.source_id,
+                            e.id,
+                            e.message
+                        ));
+                    }
+                    println!("{}", line.join("|"));
+                    continue;
+                }
                 assert!(errors.is_empty(), "{src} {errors:?}");
                 let Node::Element {
                     positional,

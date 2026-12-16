@@ -2,8 +2,8 @@ from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsPars
 from "source.lsrk" import CsSourceReply, cs_source_read, cs_source_normalize
 from "equality.lsrk" import cs_file_cleared_equal
 
-from "expanded.lsrk" import CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_begin, cs_expanded_instance, cs_expanded_call
-from "expand_views.lsrk" import cs_expand_views
+from "expanded.lsrk" import CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_begin, cs_expanded_instance, cs_expanded_call, cs_expanded_error
+from "expand_views.lsrk" import cs_expand_views, cs_expand_checked
 
 @export_abi
 pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit output: Slice[u8], edit scratch: Slice[u64]) -> u32:
@@ -72,7 +72,7 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
     var calls: Arena[CsRetainedCall]=arena_new(0)
     var which=mode-4
     if mode>=6: which=2
-    if mode==9: which=0
+    if mode==9 or mode>=11: which=0
     if mode==10: which=3
     var view=cs_expanded_begin(lease: b, edit entries: right, edit links: lb, cells: payload.as_slice(), edit instances:, edit owners:, mode: which, capture_callers: true)
     var compiled: FixedArray[u32,1]=fixed_new()
@@ -80,6 +80,28 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
     compiled[0]=cs_file_declaration(lease: b, edit entries: right, edit links: lb, field: 26, index: 1)
     sites[0]=cs_component_view(lease: b, edit entries: right, edit links: lb, node: view.original, index: 0)
     if mode==7: sites[0]=4294967295
+    if mode>=11:
+      var faults: Arena[u32]=arena_new(0)
+      let check=cs_expand_checked(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst.as_mut_slice(), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), edit text: bytes.as_mut_slice(), edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7)
+      if check!=0: return check
+      if view.sealed!=1 or view.root==view.original: return 24
+      let error=cs_expanded_error(view:, lease: b, edit errors: faults, index: mode-11)
+      if error>=b.rows: return 25
+      let row=right.at(error)
+      let span=cs_ast_span(lease: b, edit entries: right, cells: payload.as_slice(), node: error)
+      let seq=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload.as_slice(), node: view.root, field: 16))
+      summary[0]=view.instances
+      summary[1]=spans[2*seq+1]-spans[2*seq]
+      summary[2]=view.errors
+      summary[3]=span.line
+      summary[4]=span.col
+      summary[5]=span.end_col
+      summary[6]=span.source_id
+      let n=cs_ast_text(lease: b, id: as_u32(payload[row.start]), ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), edit dst: output)
+      if n>=output.len: return 26
+      summary[7]=n
+      summary[8]=cs_ast_text(lease: b, id: as_u32(payload[row.start+1]), ranges: spans.as_slice(), kinds: types.as_slice(), text: bytes.as_slice(), edit dst: output.tail_mut(n))
+      return 44
     let status=cs_expand_views(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst.as_mut_slice(), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), text: bytes.as_slice(), compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: mode>=7)
     if status!=0: return status
     if mode==9 or mode==10:

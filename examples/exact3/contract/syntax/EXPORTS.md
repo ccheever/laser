@@ -406,17 +406,24 @@ preserves the original document IDs.
   slices. In selective mode, a use targeting a compiled component
   stays in the output. When restrict_sites is true it must also occur
   in the second slice. Other modes ignore both slices.
+* cs_expand_checked uses the same arguments with editable text
+  followed by an empty Arena[u32] for errors. It continues after
+  unknown components, recursion and depth refusals. Each refused
+  site contributes one SyntaxError ID in encounter order, even
+  when a repeated child reaches that site again. Check view.errors
+  and read cs_expanded_error before using the surviving siblings.
 * A result of 0 publishes the view. A result of 2 requests more
   capacity and 3 rejects invalid state. Retry from fresh storage.
-  A result of 4 leaves the view unpublished. It covers unresolved or
-  recursive uses, slot children, unsupported control nodes and
-  expansion requiring lifting, injections or traversal under local
-  binders. The automatic path handles nested elements and explicit
-  prop arguments without child declarations beyond props. Substitution
-  follows positional expressions, attributes and forwarded arguments.
-  Replacing a name preserves its reference span. Replacing it with an
-  expression preserves the caller expression. Mode 3 wraps supplied
-  values with their declared types. Full and verification modes also
-  wrap direct none, empty lists and enum values. Nested untyped leaves,
-  general caller hygiene and ordered refusal generation remain open. Use the draft operations above when supplying
-  expanded rows directly.
+  A result of 4 leaves the view unpublished. It covers slot children,
+  unsupported control nodes and expansion requiring lifting,
+  injections or traversal under local binders. cs_expand_views
+  also returns 4 on the refusals that cs_expand_checked collects.
+* Both handle nested elements and explicit prop arguments without
+  child declarations beyond props. Substitution follows positional
+  expressions, attributes and forwarded arguments. Replacing a name
+  preserves its reference span. Replacing it with an expression
+  preserves the caller expression. Mode 3 wraps supplied values
+  with their declared types. Full and verification modes also wrap
+  direct none, empty lists and enum values. Nested untyped leaves
+  and general caller hygiene remain open. Use the draft operations
+  above when supplying expanded rows directly.
