@@ -341,3 +341,16 @@ focused tests for module_sources, request and request_messages. Both
 request files replay operation 6. The check strips only final newlines
 left by empty test batches when hashing each focused program. It keeps
 the previous compiler pin for each unchanged implementation and replay.
+
+The 3214567e compiler is Update 7. The test driver invokes one file
+per command and checks exit status. It requires the complete three-arm
+summary for the positive case and a named failed test for each deliberate
+fault. The 103 positive tests also match the number of Wasm exports.
+Lean approvals rose from 1,788 to 1,791 of 2,958 sites. The clean
+archive had 60,626 files before and after both checks. The new
+per-file hashes match the final focused programs, so an unchanged run
+can validate all twelve samples without invoking kmutate again.
+The three fresh samples reproduced all prior outcomes, including the
+two equivalent edits to the compiled effect guards. The full command
+and [compiler pins](oracle/kmutate-inputs.json) are recorded with
+the [evidence](evidence.json).

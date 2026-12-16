@@ -1,0 +1,92 @@
+from "types.lsrk" import ClPlace, ClRow
+from "cli_rows.lsrk" import ClCliRow, ClCliPlace, ClCliRowKey, cl_cli_row_add, cl_cli_row_find, cl_cli_row_error, cl_cli_row_styles, cl_cli_row_controls
+
+pub fn test_cl_cli_rows_group() -> bool:
+  facets fuel
+  var rows: Arena[ClCliRow]=arena_new(0)
+  var places: Arena[ClCliPlace]=arena_new(0)
+  var slots: FixedArray[u64,2]=fixed_new()
+  var key=ClCliRowKey(name: 9, value: 4, node: 1, kind: 0, type_id: 4294967295)
+  for i in 0..<6:
+    let site=ClPlace(row: i+12, at: 0, literal: i+20, element: i, order: 1, index: 2)
+    if i==2: key.kind=1
+    if i==3: key.kind=2
+    if i==5: key.kind=0
+    if cl_cli_row_add(edit rows:, edit places:, edit slots: slots.as_mut_slice(), generation: 1, key:, attr: i, fonts: 3, computed: 4294967295, within: 1, written: i!=1, site:)!=i: return false
+  if rows.len!=4 or places.len!=6 or rows.at(0).tail!=5: return false
+  if rows.at(0).row.attr!=0 or rows.at(0).row.fonts!=3 or rows.at(0).row.within!=1: return false
+  if places.at(0).next!=1 or places.at(1).next!=5 or places.at(1).written or not places.at(5).written: return false
+  if places.at(1).site.at!=13 or places.at(2).site.at!=22: return false
+  if cl_cli_row_find(rows:, places:, generation: 2, id: 1)!=4294967295: return false
+  if cl_cli_row_find(rows:, places:, generation: 1, id: 6)!=4294967295: return false
+  if cl_cli_row_error(rows:, places:, generation: 1, id: 1, span: 20)!=21: return false
+  if cl_cli_row_error(rows:, places:, generation: 1, id: 5, span: 12)!=17: return false
+  return cl_cli_row_error(rows:, places:, generation: 1, id: 5, span: 50)==50
+
+pub fn test_cl_cli_rows_physical() -> bool:
+  facets fuel
+  var nodes: FixedArray[u32,3]=fixed_new()
+  var ids: FixedArray[u8,16]=fixed_new()
+  nodes[0]=6
+  if cl_cli_row_styles(name: b"flex", text: b"", nodes: nodes.as_slice(), edit ids: ids.as_mut_slice())!=3: return false
+  if ids[0]!=20 or ids[1]!=21 or ids[2]!=22: return false
+  if cl_cli_row_styles(name: b"padding", text: b"", nodes: nodes.as_slice(), edit ids: ids.as_mut_slice())!=4: return false
+  nodes[0]=2
+  return cl_cli_row_styles(name: b"resize", text: b"", nodes: nodes.as_slice(), edit ids: ids.as_mut_slice())==0
+
+pub fn test_cl_cli_rows_controls() -> bool:
+  facets fuel
+  let text=b"buttonbuttonStylefilledAccentColor"
+  var attrs: FixedArray[u32,5]=fixed_new()
+  attrs[0]=6
+  attrs[1]=17
+  attrs[3]=1
+  attrs[4]=44
+  var expr: FixedArray[u32,3]=fixed_new()
+  expr[0]=1
+  expr[1]=17
+  expr[2]=23
+  var nodes: FixedArray[u32,7]=fixed_new()
+  nodes[1]=6
+  nodes[3]=1
+  nodes[4]=17
+  nodes[6]=4294967295
+  var roles: FixedArray[u32,3]=fixed_new()
+  roles[0]=23
+  roles[1]=34
+  roles[2]=88
+  var records: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,512]=fixed_new()
+  let empty=roles.as_slice().take(0)
+  let count=cl_cli_row_controls(text:, attrs: attrs.as_slice(), expr: expr.as_slice(), classes: empty, nodes: nodes.as_slice(), targets: empty, roles: roles.as_slice(), ratio: 2.0, dark: false, edit records: records.as_mut_slice(), edit dst: dst.as_mut_slice())
+  return count==1 and records[0]==1 and records[1]==88 and records[2]>20
+
+pub fn test_cl_cli_rows_invalid() -> bool:
+  facets fuel
+  var rows: Arena[ClCliRow]=arena_new(0)
+  var places: Arena[ClCliPlace]=arena_new(0)
+  var slots: FixedArray[u64,2]=fixed_new()
+  let site=ClPlace(row: 1, at: 1, literal: 5, element: 0, order: 0, index: 0)
+  let original=ClCliRowKey(name: 2, value: 3, node: 1, kind: 0, type_id: 4294967295)
+  if cl_cli_row_add(edit rows:, edit places:, edit slots: slots.as_mut_slice(), generation: 1, key: original, attr: 8, fonts: 0, computed: 4294967295, within: 1, written: true, site:)!=0: return false
+  let row=rows.at(0)
+  let place=places.at(0)
+  for i in 0..<7:
+    var key=original
+    var item=row
+    var at=place
+    var generation: u64=1
+    if i==0: generation=2
+    if i==1: key.kind=3
+    if i==2: key.type_id=1
+    if i==3: item.key.value=4
+    if i==4: at.next=0
+    if i==5:
+      item.previous=0
+      key.node=2
+    if i==6: item.row.places=1
+    rows[0]=item
+    places[0]=at
+    if i==6 and cl_cli_row_error(rows:, places:, generation:, id: 0, span: 5)!=4294967295: return false
+    if cl_cli_row_add(edit rows:, edit places:, edit slots: slots.as_mut_slice(), generation:, key:, attr: 8, fonts: 0, computed: 4294967295, within: 1, written: true, site:)!=4294967295: return false
+  return rows.len==1 and places.len==1

@@ -1,0 +1,137 @@
+from "types.lsrk" import CeDetail, CeSpan
+
+// Turns and entries share a sorted live prefix. The tail of entries
+// holds reusable grants. A grant names its own cell and byte loans.
+pub record CeInspectLedger:
+	live: u32
+
+pub record CeInspectEntry:
+	slot: u32
+	body: CeDetail
+	used: u32
+	writes: u32
+
+fn ce_inspect_empty(slot: u32) -> CeInspectEntry:
+	return CeInspectEntry(slot:,body:CeDetail(target:0,handler:0,old_values:0,refusal:0),used:0,writes:0)
+
+fn ce_inspect_absent() -> CeSpan:
+	return CeSpan(first:4294967295,count:0)
+
+fn ce_inspect_store(edit row: CeInspectEntry, edit text: Slice[u8], edit cells: Slice[CeSpan], at: u32, present: bool, value: Slice[u8]) -> u32:
+	if not present:
+		cells[at]=ce_inspect_absent()
+		return 0
+	let pos=row.used
+	for i in 0..<value.len: text[pos+i]=value[i]
+	cells[at]=CeSpan(first:pos,count:value.len)
+	row.used+=value.len
+	return at+1
+
+fn ce_inspect_headers(edit row: CeInspectEntry, edit text: Slice[u8], edit cells: Slice[CeSpan], flags: u32, target, handler: Slice[u8], writes: u32) -> u32:
+	let t=ce_inspect_store(edit row:,edit text:,edit cells:,at:1,present:(flags&1)!=0,value:target)
+	let h=ce_inspect_store(edit row:,edit text:,edit cells:,at:2,present:(flags&2)!=0,value:handler)
+	var start: u32=0
+	if writes>0: start=4
+	row.body=CeDetail(target:t,handler:h,old_values:start,refusal:row.body.refusal)
+	row.writes=writes
+	return row.used
+
+fn ce_inspect_valid(flags: u32, target,handler: Slice[u8]) -> bool:
+	if (flags&1)==0 and target.len!=0: return false
+	if (flags&2)==0 and handler.len!=0: return false
+	return base_validate(target)==as_u64(target.len) and base_validate(handler)==as_u64(handler.len)
+
+// One spare entry is needed for the rank search. -1 asks for more
+// space, -2 rejects invalid input. Neither publishes a partial entry.
+@export_abi
+pub fn ce_inspect_assign(edit ledger: CeInspectLedger, edit turns: Slice[u64], edit rows: Slice[CeInspectEntry], index: u64, flags: u32, target, handler, refusal: Slice[u8], writes: u32, edit text: Slice[u8], edit cells: Slice[CeSpan]) -> i64:
+	requires ledger.live<=rows.len and ledger.live<=turns.len
+	let live=ledger.live
+	if live==rows.len or live==turns.len or cells.len<3 or writes>cells.len-3: return -1
+	if flags>7 or not ce_inspect_valid(flags:,target:,handler:): return -2
+	if (flags&4)==0 and refusal.len!=0: return -2
+	if base_validate(refusal)!=as_u64(refusal.len): return -2
+	if as_u64(target.len)+as_u64(handler.len)+as_u64(refusal.len)>as_u64(text.len): return -1
+	let rank=ce_inspect_record(edit turns:turns.take_mut(live+1),index:)
+	let at=as_u32(as_u64(rank)&4294967295)
+	var slot=rows[at].slot
+	if rank<4294967296:
+		slot=rows[live].slot
+		if slot==0: slot=live+1
+		var i=live
+		while i>at:
+			rows[i]=rows[i-1]
+			i-=1
+		ledger.live+=1
+	var row=ce_inspect_empty(slot)
+	let reason=ce_inspect_store(edit row:,edit text:,edit cells:,at:0,present:(flags&4)!=0,value:refusal)
+	row.body=CeDetail(target:0,handler:0,old_values:0,refusal:reason)
+	let written=ce_inspect_headers(edit row:,edit text:,edit cells:,flags:,target:,handler:,writes:)
+	for i in 0..<writes: cells[i+3]=ce_inspect_absent()
+	rows[at]=row
+	return as_i64(at)
+
+@export_abi
+pub fn ce_inspect_drop(edit ledger: CeInspectLedger, edit turns: Slice[u64], edit rows: Slice[CeInspectEntry], before: u64, edit released: Slice[u32]) -> u32:
+	requires ledger.live<=rows.len and ledger.live<=turns.len and ledger.live<=released.len
+	let live=ledger.live
+	let count=ce_inspect_forget(edit turns:turns.take_mut(live),before:)
+	if count==0: return 0
+	for i in 0..<count: released[i]=rows[i].slot
+	for i in count..<live: rows[i-count]=rows[i]
+	ledger.live-=count
+	for i in 0..<count: rows[ledger.live+i]=ce_inspect_empty(released[i])
+	return count
+
+@export_abi
+pub fn ce_inspect_last(turns: Slice[u64], index: u64) -> i64:
+	var i=turns.len
+	while i!=0:
+		i-=1
+		if turns[i]==index: return as_i64(i)
+	return -1
+
+// Resolve each write against the old snapshot before touching the
+// retained bytes. The refusal is always the first cell, so an unmasked
+// patch can keep it in place. The other cells are completely replaced.
+@export_abi
+pub fn ce_inspect_patch(edit row: CeInspectEntry, edit text: Slice[u8], edit cells: Slice[CeSpan], flags: u32, target, handler: Slice[u8], native, secure: bool, names: Slice[u8], ends: Slice[u32], input: Slice[u8], keys, values: Slice[CeSpan], edit hits: Slice[i64]) -> u32:
+	if flags>3 or not ce_inspect_valid(flags:,target:,handler:): return 2
+	if cells.len<3 or keys.len>cells.len-3 or hits.len<keys.len or ends.len!=values.len: return 2
+	if row.used>text.len or (row.body.refusal!=0 and (cells[0].first!=0 or cells[0].count>row.used)): return 2
+	let mask=ce_inspect_mask(native:,secure:,refusal:row.body.refusal!=0)
+	let hidden=b"\"\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2\""
+	let denied=b"secure input was refused"
+	var prefix: u32=0
+	if row.body.refusal!=0: prefix=cells[0].count
+	if mask==3: prefix=denied.len
+	var size=as_u64(prefix)+as_u64(target.len)+as_u64(handler.len)
+	for i in 0..<keys.len:
+		let key=keys[i]
+		if key.first>input.len or key.count>input.len-key.first: return 2
+		let at=ce_inspect_old(names:,ends:,key:input.tail(key.first).take(key.count),secure:(mask&1)!=0)
+		if at== -3: return 2
+		hits[i]=at
+		if at== -2: size+=as_u64(hidden.len)
+		if at>=0:
+			let value=values[as_u32(at)]
+			if value.first>input.len or value.count>input.len-value.first: return 2
+			if base_validate(input.tail(value.first).take(value.count))!=as_u64(value.count): return 2
+			size+=as_u64(value.count)
+	if size>as_u64(text.len): return 1
+	if mask==3:
+		for i in 0..<prefix: text[i]=denied[i]
+		cells[0]=CeSpan(first:0,count:prefix)
+	row.used=prefix
+	let written=ce_inspect_headers(edit row:,edit text:,edit cells:,flags:,target:,handler:,writes:keys.len)
+	for i in 0..<keys.len:
+		let hit=hits[i]
+		if hit== -1:
+			cells[i+3]=ce_inspect_absent()
+			continue
+		if hit== -2:
+			let masked=ce_inspect_store(edit row:,edit text:,edit cells:,at:i+3,present:true,value:hidden)
+		else:
+			let v=values[as_u32(hit)]
+			let copied=ce_inspect_store(edit row:,edit text:,edit cells:,at:i+3,present:true,value:input.tail(v.first).take(v.count))
+	return 0

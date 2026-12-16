@@ -1,0 +1,17 @@
+from "pending.lsrk" import pending_find, pending_insert, pending_remove
+@export_abi
+pub fn test_fh_pending_owner() -> bool:
+	facets fuel
+	var rows: Arena[u32]=arena_new(0)
+	if pending_remove(edit rows:,number: 0): return false
+	if not pending_insert(edit rows:,row: 4294967295) or not pending_insert(edit rows:,row: 0): return false
+	if not pending_insert(edit rows:,row: 4) or pending_insert(edit rows:,row: 4): return false
+	if pending_find(rows:,number: 0)!=0 or pending_find(rows:,number: 4)!=1 or pending_find(rows:,number: 4294967295)!=2: return false
+	if not pending_remove(edit rows:,number: 4) or rows.len!=2 or pending_find(rows:,number: 4294967295)!=1: return false
+	return pending_remove(edit rows:,number: 4294967295) and pending_remove(edit rows:,number: 0) and rows.len==0
+
+@export_abi
+pub fn test_fh_pending_capacity() -> bool:
+	facets fuel
+	var rows: Arena[u32]=arena_new(1)
+	return not pending_insert(edit rows:,row: 8) and rows.len==0

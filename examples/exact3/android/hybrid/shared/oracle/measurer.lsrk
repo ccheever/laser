@@ -1,0 +1,40 @@
+@export_abi
+pub fn test_ah_measurer_create() -> bool:
+	if ah_jm_begin(mode:0,inline_runs:true,has_runs:true)!=0: return false
+	if ah_jm_begin(mode:1,inline_runs:true,has_runs:false)!=1: return false
+	if ah_jm_complete(op:1,inline_runs:false,ok:false)!=0: return false
+	if ah_jm_complete(op:1,inline_runs:true,ok:true)!=2: return false
+	if ah_jm_complete(op:2,inline_runs:true,ok:false)!=3: return false
+	if ah_jm_complete(op:2,inline_runs:false,ok:true)!=4: return false
+	if ah_jm_complete(op:3,inline_runs:true,ok:false)!=5: return false
+	if ah_jm_complete(op:4,inline_runs:false,ok:true)!=6: return false
+	if ah_jm_complete(op:5,inline_runs:true,ok:true)!=0: return false
+	if ah_jm_complete(op:7,inline_runs:true,ok:false)!=0: return false
+	for op in 6..<11:
+		if ah_jm_complete(op:,inline_runs:true,ok:true)!=op+1: return false
+	return ah_jm_complete(op:11,inline_runs:true,ok:true)==0
+
+@export_abi
+pub fn test_ah_measurer_loans() -> bool:
+	if ah_jm_begin(mode:2,inline_runs:false,has_runs:false)!=12: return false
+	if ah_jm_complete(op:12,inline_runs:true,ok:false)!=13: return false
+	if ah_jm_complete(op:13,inline_runs:false,ok:true)!=14: return false
+	if ah_jm_begin(mode:3,inline_runs:true,has_runs:true)!=15: return false
+	if ah_jm_begin(mode:3,inline_runs:true,has_runs:false)!=19: return false
+	if ah_jm_begin(mode:3,inline_runs:false,has_runs:true)!=19: return false
+	if ah_jm_complete(op:15,inline_runs:true,ok:true)!=16: return false
+	if ah_jm_complete(op:16,inline_runs:true,ok:true)!=19: return false
+	if ah_jm_complete(op:16,inline_runs:true,ok:false)!=17: return false
+	if ah_jm_complete(op:17,inline_runs:true,ok:true)!=18: return false
+	if ah_jm_complete(op:18,inline_runs:true,ok:false)!=0: return false
+	if ah_jm_complete(op:19,inline_runs:false,ok:true)!=20: return false
+	if ah_jm_complete(op:20,inline_runs:true,ok:false)!=21: return false
+	return ah_jm_complete(op:0xffffffff,inline_runs:true,ok:false)==0
+
+@export_abi
+pub fn test_ah_measurer_admission() -> bool:
+	if not ah_jm_admit(status:0,vm:true,measurer:true): return false
+	if ah_jm_admit(status:-1,vm:true,measurer:true): return false
+	if ah_jm_admit(status:1,vm:true,measurer:true): return false
+	if ah_jm_admit(status:0,vm:true,measurer:false): return false
+	return not ah_jm_admit(status:0,vm:false,measurer:true)

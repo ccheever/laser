@@ -31,16 +31,18 @@ table.lsrk	48	m==0	false	private helper gd_find; every caller passes an initiali
 table.lsrk	234	off>limit	off>=limit	at off==limit the second disjunct size>limit-off is size>0, and every caller passes size>0 or has already refused size 0 (empty binding, zero readback), so both forms refuse exactly the same ranges
 table.lsrk	246	v==0	false	gd_get returns 0 only after setting w[15]; gd_texture(w[2]) then returns 0 at once, so line 248 returns 0 as line 246 did
 types.lsrk	7	1	2	gd_block(fmt) returns only 1, 4 or 8, so gd_block(fmt)>1 and gd_block(fmt)>2 agree for every u32
-vendor/base/003/radix.lsrk	43	<	<=	assigning size=width when size==width is a no-op
-vendor/base/003/radix.lsrk	44	>	>=	the digit loop always writes at least one digit (size>=1), so when at==dst.len, size>dst.len-at (size>0) already returns -1
+validate.lsrk	105	t==37	true	EndRenderPass also zeroing w[25] and w[26] is unobservable: render-only commands need w[23]!=0 and compute-only ones w[24]!=0 (lines 60-61), each pass re-initialises 23..38, drawing() checks w[23], compute_group() checks w[24] and group() reads the retained render map in w[39]
+vendor/base/007/radix.lsrk	18	>	>=	when at==s.len, s.len-at is 0 and the second test (<4) already returns 65536
+vendor/base/007/radix.lsrk	51	<	<=	assigning size=width when size==width is a no-op
+vendor/base/007/radix.lsrk	52	>	>=	the digit loop always writes at least one digit (size>=1), so when at==dst.len, size>dst.len-at (size>0) already returns -1
 view.lsrk	24	d==0	false	gd_view on line 15 already checked gd_texture(w, w[v+2])!=0 with w[15]==0 and no intervening table mutation, so d is always nonzero when line 16 does not return
 view.lsrk	33	c==0	false	gd_get returns 0 only after setting w[15]; the mutant then writes w[60]=w[2] (in bounds) and gd_inspect returns w[15] as before; callers read words 60-62 only on status 0 (oracle/adapter/view.in query)
-view.lsrk	39	group==0	false	gd_get returns 0 only after setting w[15]; the mutant then writes w[60]=w[3] (in bounds) and gd_inspect returns w[15] as before; callers read words 60-62 only on status 0 (oracle/adapter/view.in query)
-view.lsrk	63	>=	>	every candidate prefix "unknown <Kind> handle <n>;" has length at least 24, so line 74 (p<=msg.len) is false whenever msg.len==8
-view.lsrk	63	msg.len>=8 and msg.eq_at(0,b"unknown ")	true	fast path only: prefix is set solely when msg equals a generated text of at least 9 bytes that begins with "unknown ", which implies the guard; the loop reads only the decoded frame
-view.lsrk	81	msg.len>4294967295-offset	false	unreachable: line 55 bounds msg.len by w.len-w[0]-w[54] with w[0]>=gd_start, so msg.len<=4294967167 while offset<=21
-view.lsrk	157	q==0	false	every staged entry is in both the list and the map (gd_insert links each new entry); once q runs out, the entries already matched cover all of b's keys, so the next key of a has gd_find(b)==0 and line 160 returns 0, as line 157 did
-view.lsrk	169	n!=m	false	descriptor encodings are prefix-free (the codec decodes each from its own length), so two encodings of different length differ at some byte below min(n,m) and the loop returns 0 before reading past the shorter one
+view.lsrk	43	group==0	false	gd_get returns 0 only after setting w[15]; the mutant then writes w[60]=w[3] (in bounds) and gd_inspect returns w[15] as before; callers read words 60-62 only on status 0 (oracle/adapter/view.in query)
+view.lsrk	67	>=	>	every candidate prefix "unknown <Kind> handle <n>;" has length at least 24, so line 74 (p<=msg.len) is false whenever msg.len==8
+view.lsrk	67	msg.len>=8 and msg.eq_at(0,b"unknown ")	true	fast path only: prefix is set solely when msg equals a generated text of at least 9 bytes that begins with "unknown ", which implies the guard; the loop reads only the decoded frame
+view.lsrk	85	msg.len>4294967295-offset	false	unreachable: line 55 bounds msg.len by w.len-w[0]-w[54] with w[0]>=gd_start, so msg.len<=4294967167 while offset<=21
+view.lsrk	161	q==0	false	every staged entry is in both the list and the map (gd_insert links each new entry); once q runs out, the entries already matched cover all of b's keys, so the next key of a has gd_find(b)==0 and line 160 returns 0, as line 157 did
+view.lsrk	173	n!=m	false	descriptor encodings are prefix-free (the codec decodes each from its own length), so two encodings of different length differ at some byte below min(n,m) and the loop returns 0 before reading past the shorter one
 wire.lsrk	13	>	>=	differs only when p==limit and n==0; every caller asks for n>=1 (constants 2, 6, 12, buckets+2, n+1, and count+prefix where the schema has no zero-field record: checked over gd_meta), so both return 0
 wire.lsrk	34	>	>=	at p==dst.len the second test n>dst.len-p is n>0, and every caller passes n>=1 (scalar field sizes, the 4-byte header words, the 8-byte checksum), so both forms return false for exactly the same calls
 wire.lsrk	93	false	true	only gd_example reaches this helper, and oracle/committed/native-examples plus the frame corpus compare every ordinal of all four example sets (native and browser commands and replies) byte for byte; the mutant produces the same bytes for each

@@ -1,0 +1,55 @@
+from "data_codec.lsrk" import GDReader, gd_boundary, gd_describe, gd_inspect, gd_put
+
+// Erased Sim::Calls for games with scalar Args. The type is selected
+// at registration and never read from the untrusted argument bytes.
+sum GcArgCodec:
+	Unit
+	Bool
+	Count
+	Wide
+	Single
+	Double
+	Unknown
+
+fn gc_wire_kind(tag: u32) -> GcArgCodec:
+	if tag==0: return GcArgCodec.Unit
+	if tag==1: return GcArgCodec.Bool
+	if tag==2: return GcArgCodec.Count
+	if tag==3: return GcArgCodec.Wide
+	if tag==4: return GcArgCodec.Single
+	if tag==5: return GcArgCodec.Double
+	return GcArgCodec.Unknown
+
+fn gc_wire_leaf(tag: u32) -> u32:
+	match gc_wire_kind(tag):
+		GcArgCodec.Unit: return 4294967294
+		GcArgCodec.Bool: return 0
+		GcArgCodec.Count: return 3
+		GcArgCodec.Wide: return 4
+		GcArgCodec.Single: return 9
+		GcArgCodec.Double: return 10
+		GcArgCodec.Unknown: return 4294967295
+
+// The schema plan of an evolving Reader never changes a scalar leaf.
+// Reader.ty holds the decoded word on success, including raw NaN bits.
+pub fn gc_wire_decode(tag: u32, src: Slice[u8]) -> GDReader:
+	requires tag<=5
+	let kind=gc_wire_leaf(tag)
+	if kind==4294967294: return gd_boundary(src:, pos: 0, op: 6, size: 0)
+	let result=gd_inspect(src:, kind:, pos: 0)
+	if result.code!=0 or result.pos==src.len: return result
+	return gd_boundary(src:, pos: result.pos, op: 6, size: 0)
+
+pub fn gc_wire_reason(error: GDReader, edit dst: Slice[u8]) -> u32:
+	if error.code==0: return 0
+	if error.why==1: return gd_describe(error:, what: b"a bool", edit dst:)
+	return gd_describe(error:, what: b"the end of the value", edit dst:)
+
+pub fn gc_wire_encode(tag: u32, bits: u64, edit dst: Slice[u8], at: u32) -> u32:
+	let kind=gc_wire_leaf(tag)
+	if kind==4294967295 or at>dst.len: return 4294967295
+	if kind==4294967294:
+		if bits!=0: return 4294967295
+		return at
+	if (kind==3 or kind==9) and bits>4294967295: return 4294967295
+	return gd_put(edit dst:, at:, kind:, bits:)

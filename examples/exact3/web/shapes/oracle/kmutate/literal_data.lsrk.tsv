@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+literal_data.lsrk	5	1	!=	==	refused	10	if a.len!=0 or e.len!=2: return -3
+literal_data.lsrk	5	1	!=	==	refused	9	if a.len!=0 or e.len!=2: return -3
+literal_data.lsrk	5	1	or	and	refused	9	if a.len!=0 or e.len!=2: return -3
+literal_data.lsrk	5	1	a.len!=0 or e.len!=2	false	refused	12	if a.len!=0 or e.len!=2: return -3
+literal_data.lsrk	6	1	t.len>4096	true	refused	8	if t.len>4096: return -4
+literal_data.lsrk	6	1	t.len>4096	false	SURVIVED	13	if t.len>4096: return -4
+literal_data.lsrk	6	1	>	>=	SURVIVED	13	if t.len>4096: return -4
+literal_data.lsrk	15	1	tape.len<t.len	true	refused	5	if tape.len<t.len: return -4
+literal_data.lsrk	15	1	tape.len<t.len	false	SURVIVED	9	if tape.len<t.len: return -4
+literal_data.lsrk	16	1	d.len==0	true	refused	7	if d.len==0: return -1
+literal_data.lsrk	18	1	size== -2	false	refused	6	if size== -2:
+literal_data.lsrk	21	1	size<0	false	refused	13	if size<0: return -1
+literal_data.lsrk	21	1	size<0	true	refused	11	if size<0: return -1
+literal_data.lsrk	23	1	d[1]==34	true	refused	12	if d[1]==34: d[0]=83
+literal_data.lsrk	23	1	==	!=	refused	7	if d[1]==34: d[0]=83
+literal_data.lsrk	30	1	or	and	refused	8	if a.len!=5 or e.len<2: return -3
+literal_data.lsrk	30	1	a.len!=5 or e.len<2	false	refused	9	if a.len!=5 or e.len<2: return -3
+literal_data.lsrk	30	1	!=	==	refused	8	if a.len!=5 or e.len<2: return -3
+literal_data.lsrk	30	1	<	<=	refused	6	if a.len!=5 or e.len<2: return -3
+literal_data.lsrk	36	1	e[1]==0	false	refused	13	if e[1]==0:
+literal_data.lsrk	36	1	==	!=	refused	7	if e[1]==0:
+literal_data.lsrk	55	1	<	<=	refused	0	for i in 0..<a.len:
+literal_data.lsrk	56	1	a[i]>e.len-1-at	false	SURVIVED	9	if a[i]>e.len-1-at: return -3
+literal_data.lsrk	57	1	i!=0	false	refused	7	if i!=0: web_shapes_put(edit p:, edit d:, s: b",")
+literal_data.lsrk	57	1	!=	==	refused	12	if i!=0: web_shapes_put(edit p:, edit d:, s: b",")
+literal_data.lsrk	57	1	i!=0	true	refused	8	if i!=0: web_shapes_put(edit p:, edit d:, s: b",")
+literal_data.lsrk	59	1	<	<=	refused	1	for j in 0..<a[i]:
+literal_data.lsrk	60	1	j!=0	false	refused	5	if j!=0: web_shapes_put(edit p:, edit d:, s: b",")
+literal_data.lsrk	60	1	j!=0	true	refused	8	if j!=0: web_shapes_put(edit p:, edit d:, s: b",")
+literal_data.lsrk	64	1	at!=e.len-1	false	refused	8	if at!=e.len-1: return -3
+literal_data.lsrk	64	1	at!=e.len-1	true	refused	8	if at!=e.len-1: return -3
+literal_data.lsrk	71	1	!=	==	refused	8	if a.len%3!=0 or a.len/3!=e.len-1: return -3
+literal_data.lsrk	71	1	!=	==	refused	17	if a.len%3!=0 or a.len/3!=e.len-1: return -3
+literal_data.lsrk	71	1	or	and	refused	9	if a.len%3!=0 or a.len/3!=e.len-1: return -3
+literal_data.lsrk	75	1	i!=0	false	refused	6	if i!=0: web_shapes_put(edit p:, edit d:, s: b",")
+literal_data.lsrk	75	1	!=	==	refused	6	if i!=0: web_shapes_put(edit p:, edit d:, s: b",")
+literal_data.lsrk	75	1	i!=0	true	refused	8	if i!=0: web_shapes_put(edit p:, edit d:, s: b",")
+literal_data.lsrk	77	1	<	<=	refused	3	for j in 0..<3:
+literal_data.lsrk	80	1	e[i]==e[i+1]	true	refused	8	if e[i]==e[i+1]:
+literal_data.lsrk	80	1	==	!=	refused	10	if e[i]==e[i+1]:

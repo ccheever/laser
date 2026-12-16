@@ -152,4 +152,8 @@ fn sites() {
         .unwrap()
         .as_bytes();
     println!("sha\t{}\t{}", hex(msg), hex(&site_impl::digest(msg)));
+    for len in [55, 56, 57, 119, 120, 121] {
+        let bytes = vec![21; len];
+        println!("sha\t{}\t{}", hex(&bytes), hex(&site_impl::digest(&bytes)));
+    }
 }

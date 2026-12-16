@@ -1,0 +1,2 @@
+file	line	was	became	equivalence
+identity/header.lsrk	14	-	+	A completed prefix after open has 1+4n bytes for 0 through 7 reads. Both 4n and 4n+2 give n under integer division by four. The empty prefix returns before this line.

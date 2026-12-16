@@ -1,0 +1,69 @@
+// A registered column kind. Rust retains the static name and TypeId at
+// the host boundary. The numeric descriptor is the sole layout witness.
+pub record GsRegistration:
+	id: u64
+	class: u32
+	rows: u32
+	stride: u64
+	alignment: u64
+	offset: u64
+	size: u64
+	owned: u32
+	drops: u32
+	codec: u32
+
+pub fn gs_kind_empty() -> GsRegistration:
+	return GsRegistration(id: 0, class: 0, rows: 0, stride: 0, alignment: 0, offset: 0, size: 0, owned: 0, drops: 0, codec: 0)
+
+// layout is produced by gs_page_layout. Refuse a stale or mismatched
+// registration before changing the previously published descriptor.
+pub fn gs_kind_install(edit item: GsRegistration, id, stride: u64, rows, class, owned, drops, codec: u32, layout: Slice[u64]) -> bool:
+	requires layout.len==3
+	if rows!=64 and rows!=512: return false
+	if class>1 or owned>1 or drops>owned or codec>1: return false
+	if class+codec!=1: return false
+	let align=layout[0]
+	let offset=layout[1]
+	let size=layout[2]
+	if align<8 or (align&(align-1))!=0: return false
+	if offset<64 or offset<align or (offset&(align-1))!=0 or size<offset: return false
+	if stride>18446744073709551615/as_u64(rows): return false
+	if size-offset!=stride*as_u64(rows): return false
+	item=GsRegistration(id:, class:, rows:, stride:, alignment: align, offset:, size:, owned:, drops:, codec:)
+	return true
+
+// Only a saved declaration has an encoder. Look-only declarations have no
+// store slot. The compiler specializes the same search for both operations.
+fn gs_registered(class: u32) -> bool:
+	return class<=1
+fn gs_persistent(class: u32) -> bool:
+	return class==0
+
+fn gs_kind_search(edit items: Arena[GsRegistration], id: u64, accept: fn(u32) -> bool) -> u32:
+	for i in 0..<items.len:
+		let item=items.at(i)
+		if item.rows!=0 and item.id==id and accept(item.class): return i
+	return 4294967295
+
+pub fn gs_kind_find(edit items: Arena[GsRegistration], id: u64, saved: bool) -> u32:
+	if saved: return gs_kind_search(edit items:, id:, accept: gs_persistent)
+	return gs_kind_search(edit items:, id:, accept: gs_registered)
+
+sum GsTransfer:
+	Bytes
+	Clone
+	Invalid
+
+fn gs_kind_action(owned: u32) -> GsTransfer:
+	if owned==0: return GsTransfer.Bytes
+	if owned==1: return GsTransfer.Clone
+	return GsTransfer.Invalid
+
+// 1 requests an untyped allocation copy, 2 requests the registered clone.
+pub fn gs_kind_copy(item: GsRegistration) -> u32:
+	if item.rows==0: return 0
+	let action=gs_kind_action(item.owned)
+	match action:
+		GsTransfer.Bytes: return 1
+		GsTransfer.Clone: return 2
+		GsTransfer.Invalid: return 0

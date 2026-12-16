@@ -1,0 +1,43 @@
+pub fn test_gc_saves_registered() -> bool:
+	facets no_gc, fuel
+	var lists: FixedArray[u64, 8]=fixed_new()
+	lists[0]=3125018470540532184
+	lists[1]=5
+	lists[4]=7236171406996907694
+	lists[5]=1
+	lists[6]=1
+	var dst: FixedArray[u8, 24]=fixed_new()
+	let name=b"exact-game-core::registration::field"
+	if gc_saves_registered(game: 1, hz: 60, page_rows: 512, name:, retained: lists.as_slice(), edit dst: dst.as_mut_slice())!=1 or dst[0]!=3: return false
+	if gc_saves_registered(game: 1, hz: 61, page_rows: 512, name:, retained: lists.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if gc_saves_registered(game: 1, hz: 60, page_rows: 511, name:, retained: lists.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if gc_saves_registered(game: 1, hz: 60, page_rows: 512, name:, retained: lists.as_slice().take(7), edit dst: dst.as_mut_slice())!=0: return false
+	if gc_saves_registered(game: 1, hz: 60, page_rows: 512, name: b"bad", retained: lists.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if gc_saves_registered(game: 7, hz: 60, page_rows: 512, name:, retained: lists.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if gc_saves_registered(game: 0, hz: 60, page_rows: 512, name: b"", retained: lists.as_slice().take(4), edit dst: dst.as_mut_slice())!=6: return false
+	if not dst.as_slice().eq_at(0,b"\x0d\x00\x00\x00\x00\x01"): return false
+	for i in 0..<8:
+		let original=lists[i]
+		lists[i]=original+1
+		if gc_saves_registered(game: 1, hz: 60, page_rows: 512, name:, retained: lists.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+		lists[i]=original
+	lists[5]=0
+	lists[6]=0
+	lists[7]=1
+	if gc_saves_registered(game: 3, hz: 60, page_rows: 512, name:, retained: lists.as_slice(), edit dst: dst.as_mut_slice())!=1 or dst[0]!=0: return false
+	if gc_saves_registered(game: 2, hz: 60, page_rows: 512, name:, retained: lists.as_slice(), edit dst: dst.as_mut_slice().take_mut(17))!=4294967295: return false
+	return gc_saves_registered(game: 2, hz: 60, page_rows: 512, name:, retained: lists.as_slice(), edit dst: dst.as_mut_slice())==18 and dst[0]==15 and dst[17]==3
+
+pub fn test_gc_saves_members() -> bool:
+	facets no_gc, fuel
+	var entities: FixedArray[u64, 4]=fixed_new()
+	entities[0]=7
+	entities[1]=12
+	entities[2]=9
+	entities[3]=18446744073709551615
+	var dst: FixedArray[u64, 2]=fixed_new()
+	dst[0]=42
+	if gc_saves_members(entities: entities.as_slice(), parents: b"\x00\x01\x00", edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gc_saves_members(entities: entities.as_slice(), parents: b"\x01\x01\x00\x01", edit dst: dst.as_mut_slice())!=4294967295 or dst[0]!=42: return false
+	if gc_saves_members(entities: entities.as_slice(), parents: b"\x00\x00\x00\x00", edit dst: dst.as_mut_slice())!=0: return false
+	return gc_saves_members(entities: entities.as_slice(), parents: b"\x00\x01\x00\x01", edit dst: dst.as_mut_slice())==2 and dst[0]==12 and dst[1]==18446744073709551615

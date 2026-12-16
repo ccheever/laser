@@ -1,0 +1,60 @@
+// Input header: mode, source, line, span ID and five row counts.
+// Tables in order: declarations, owner lines, results, components, writes.
+// IDs are one based. Zero is an absent result.
+fn ct_collections_decl(p: Slice[u32],pool,name: Slice[u8],src: u32) -> u32:
+	for i in 0..<p[4]:
+		let r=9+5*i
+		if p[r+2]==src and ct_ag_eq(a: name,b: pool.tail(p[r]).take(p[r+1])): return i+1
+	return 0
+
+fn ct_collections_owner(p: Slice[u32],pool,component: Slice[u8],start,components: u32) -> u32:
+	if p[0]==2:
+		for i in 0..<p[7]:
+			let j=components+3*i
+			if ct_ag_eq(a: component,b: pool.tail(p[j]).take(p[j+1])): return p[j+2]
+		return 0
+	var owner: u32=0
+	for i in 0..<p[5]:
+		let j=start+3*i
+		if p[j]==p[1] and p[j+1]<=p[2]: owner=p[j+2]
+	return owner
+
+fn ct_collections_origin(p: Slice[u32],pool: Slice[u8],start: u32) -> bool:
+	for i in 0..<p[8]:
+		let j=start+6*i
+		if p[j]!=p[3]: continue
+		if p[j+1]!=1 or p[j+2]==0: return false
+		let row=ct_collections_decl(p:,pool:,name: pool.tail(p[j+4]).take(p[j+5]),src: p[j+3])
+		if row==0: return false
+		return p[9+5*(row-1)+4]==0
+	return false
+
+@export_abi
+pub fn ct_collections_lookup(p: Slice[u32],a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p.len<9: return 0xfffffffe00000000
+	let words=9+5*as_u64(p[4])+3*as_u64(p[5])+5*as_u64(p[6])+3*as_u64(p[7])+6*as_u64(p[8])
+	if words!=as_u64(p.len): return 0xfffffffe00000000
+	let mode=p[0]
+	if mode==5 and not ct_ag_eq(a: c,b: b"id"): return 0
+	if mode>5 or mode==4: return 0
+	let owners=9+5*p[4]
+	let results=owners+3*p[5]
+	let components=results+5*p[6]
+	if mode==3:
+		return as_u64(as_u32(ct_collections_origin(p:,pool: a,start: components+3*p[7])))<<32
+	if mode!=2:
+		let row=ct_collections_decl(p:,pool: a,name: b,src: p[1])
+		if mode==0: return as_u64(row)<<32
+		if row!=0:
+			if mode==5: return 0
+			return as_u64(p[9+5*(row-1)+3])<<33
+	let owner=ct_collections_owner(p:,pool: a,component: c,start: owners,components:)
+	if owner==0: return 0
+	for i in 0..<p[6]:
+		let j=results+5*i
+		if p[j]!=owner or not ct_ag_eq(a: b,b: a.tail(p[j+1]).take(p[j+2])): continue
+		if mode==2: return as_u64(as_u32(p[j+3]!=p[1]))<<32
+		if p[j+3]!=p[1]: return 0
+		if mode==5: return as_u64(p[j+4])<<32
+		return (as_u64(p[j+4])*2+1)<<32
+	return 0

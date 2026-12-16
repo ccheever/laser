@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-actions.lsrk	6	1	intent==1	true	refused	1	if intent==1: return 257
-actions.lsrk	6	1	==	!=	refused	1	if intent==1: return 257
-actions.lsrk	7	1	intent==2	true	refused	2	if intent==2:
-actions.lsrk	7	1	intent==2	false	refused	2	if intent==2:
-actions.lsrk	8	1	==	!=	refused	2	if ce_replace(keys)==2: return 770
-actions.lsrk	10	1	==	!=	refused	2	if intent==3: return 259
-actions.lsrk	10	1	intent==3	true	refused	2	if intent==3: return 259
-actions.lsrk	11	1	intent==5	false	refused	2	if intent==5:
-actions.lsrk	13	1	==	!=	refused	2	if action==2: return 2054
-actions.lsrk	13	1	action==2	false	refused	2	if action==2: return 2054
-actions.lsrk	13	1	action==2	true	refused	2	if action==2: return 2054
-actions.lsrk	14	1	action==1	true	refused	2	if action==1: return 1028
-actions.lsrk	16	1	intent==6	true	refused	2	if intent==6: return 2054
-actions.lsrk	17	1	intent==7	false	refused	1	if intent==7: return 4103
-actions.lsrk	17	1	intent==7	true	refused	1	if intent==7: return 4103
-actions.lsrk	22	1	width<=0	false	refused	2	if width<=0: return 0
-actions.lsrk	22	1	<=	<	SURVIVED	1	if width<=0: return 0
-actions.lsrk	30	1	reply.len<5 or words.len%3!=0	false	refused	2	if reply.len<5 or words.len%3!=0: return false
-actions.lsrk	30	1	!=	==	refused	2	if reply.len<5 or words.len%3!=0: return false
-actions.lsrk	30	1	<	<=	refused	2	if reply.len<5 or words.len%3!=0: return false
-actions.lsrk	30	1	reply.len<5 or words.len%3!=0	true	refused	1	if reply.len<5 or words.len%3!=0: return false
-actions.lsrk	30	1	false	true	refused	2	if reply.len<5 or words.len%3!=0: return false
-actions.lsrk	30	1	or	and	refused	2	if reply.len<5 or words.len%3!=0: return false
-actions.lsrk	32	1	push	false	refused	1	if push:
-actions.lsrk	32	1	push	true	refused	2	if push:
-actions.lsrk	33	1	==	!=	refused	2	if n==0: return false
-actions.lsrk	33	1	false	true	refused	2	if n==0: return false
-actions.lsrk	35	1	false	true	refused	2	if n>scratch.len: return false
-actions.lsrk	35	1	n>scratch.len	true	refused	1	if n>scratch.len: return false
-actions.lsrk	35	1	>	>=	refused	2	if n>scratch.len: return false
-actions.lsrk	35	1	n>scratch.len	false	refused	2	if n>scratch.len: return false
-actions.lsrk	41	1	ce_fence_last_queued_for_dialog(sequence:, count: queued, edit dst: seq.as_mut_slice())	true	refused	2	if ce_fence_last_queued_for_dialog(sequence:, count: queued, edit dst: seq.as_mut_slice()):
-actions.lsrk	44	1	expected	true	refused	2	if expected: words[3*n+1]=1
-actions.lsrk	47	1	true	false	refused	2	return true
-actions.lsrk	48	1	<	<=	refused	1	for i in 0..<n: scratch[i]=words[3*i]
-actions.lsrk	54	1	matched	true	refused	2	if matched:
-actions.lsrk	54	1	matched	false	refused	2	if matched:
-actions.lsrk	58	1	drop>0	false	refused	2	if drop>0: words.copy(0,3*drop,3*(n-drop))
-actions.lsrk	58	1	drop>0	true	SURVIVED	1	if drop>0: words.copy(0,3*drop,3*(n-drop))
-actions.lsrk	59	1	true	false	refused	2	return true
+actions.lsrk	9	1	intent==2	true	refused	1	if intent==2:
+actions.lsrk	10	1	==	!=	refused	1	if ce_replace(keys)==2: return 770
+actions.lsrk	12	1	==	!=	refused	1	if intent==3: return 259
+actions.lsrk	12	1	intent==3	true	refused	1	if intent==3: return 259
+actions.lsrk	12	1	intent==3	false	refused	1	if intent==3: return 259
+actions.lsrk	13	1	==	!=	refused	1	if intent==5:
+actions.lsrk	13	1	intent==5	false	refused	1	if intent==5:
+actions.lsrk	13	1	intent==5	true	refused	1	if intent==5:
+actions.lsrk	15	1	==	!=	refused	1	if action==2: return 2054
+actions.lsrk	16	1	action==1	true	refused	1	if action==1: return 1028
+actions.lsrk	16	1	action==1	false	refused	1	if action==1: return 1028
+actions.lsrk	18	1	intent==6	false	refused	1	if intent==6: return 2054
+actions.lsrk	18	1	==	!=	refused	1	if intent==6: return 2054
+actions.lsrk	19	1	intent==7	true	refused	1	if intent==7: return 4103
+actions.lsrk	24	1	width<=0	false	refused	1	if width<=0: return 0
+actions.lsrk	24	1	<=	<	SURVIVED	1	if width<=0: return 0
+actions.lsrk	24	1	width<=0	true	refused	1	if width<=0: return 0
+actions.lsrk	32	1	false	true	refused	1	if reply.len<5 or words.len%3!=0: return false
+actions.lsrk	32	1	<	<=	refused	1	if reply.len<5 or words.len%3!=0: return false
+actions.lsrk	32	1	!=	==	refused	1	if reply.len<5 or words.len%3!=0: return false
+actions.lsrk	32	1	reply.len<5 or words.len%3!=0	true	refused	1	if reply.len<5 or words.len%3!=0: return false
+actions.lsrk	35	1	false	true	refused	1	if n==0: return false
+actions.lsrk	35	1	==	!=	refused	1	if n==0: return false
+actions.lsrk	35	1	n==0	true	refused	1	if n==0: return false
+actions.lsrk	35	1	n==0	false	refused	1	if n==0: return false
+actions.lsrk	37	1	n>scratch.len	false	refused	1	if n>scratch.len: return false
+actions.lsrk	41	1	push	false	refused	1	if push:
+actions.lsrk	43	1	ce_fence_last_queued_for_dialog(sequence:, count: queued, edit dst: seq.as_mut_slice())	false	refused	1	if ce_fence_last_queued_for_dialog(sequence:, count: queued, edit dst: seq.as_mut_slice()):
+actions.lsrk	45	1	expected	true	refused	1	if expected: row.present=1
+actions.lsrk	46	1	not	(removed)	refused	1	if not ce_fence_store(edit words:,index:n,row:): return false
+actions.lsrk	46	1	not ce_fence_store(edit words:,index:n,row:)	true	refused	1	if not ce_fence_store(edit words:,index:n,row:): return false
+actions.lsrk	46	1	false	true	SURVIVED	1	if not ce_fence_store(edit words:,index:n,row:): return false
+actions.lsrk	46	1	not ce_fence_store(edit words:,index:n,row:)	false	refused	1	if not ce_fence_store(edit words:,index:n,row:): return false
+actions.lsrk	57	1	not	(removed)	refused	1	if not ce_fence_read(words:,index:drop-1,edit row:): return false
+actions.lsrk	57	1	not ce_fence_read(words:,index:drop-1,edit row:)	false	refused	1	if not ce_fence_read(words:,index:drop-1,edit row:): return false
+actions.lsrk	57	1	false	true	SURVIVED	1	if not ce_fence_read(words:,index:drop-1,edit row:): return false
+actions.lsrk	57	1	not ce_fence_read(words:,index:drop-1,edit row:)	true	refused	1	if not ce_fence_read(words:,index:drop-1,edit row:): return false
+actions.lsrk	61	1	>	>=	SURVIVED	1	if drop>0: words.copy(0,3*drop,3*(n-drop))
+actions.lsrk	61	1	drop>0	true	SURVIVED	1	if drop>0: words.copy(0,3*drop,3*(n-drop))
+actions.lsrk	62	1	true	false	refused	1	return true

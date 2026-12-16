@@ -1,0 +1,57 @@
+{
+  "files": [
+    [
+      "theme.json",
+      "{\"pad\":{\"$type\":\"dimension\",\"$value\":{\"value\":12,\"unit\":\"px\"}}}"
+    ]
+  ],
+  "incoming": "{\"description\":\"The Forma design `app` (LLP 1121 D14): one modifier, `mode`, whose contexts are the design's full tuples, each a complete set. Conversions: a colour token: `$type: color`, its folded value per context as a 2025.10 colour object, `hex` its 8-bit sRGB fallback; an expression (a reference, a function, `light-dark()`): its folded value, its source in `$extensions.exact.source`; a value that is a role: the role's fallback for the context, with `$extensions.exact.role`; a platform colour: its fallback for the context, with `$extensions.exact.platform`; a role override (`AccentColor = \u2026`): a token named for the role's row, with `$extensions.exact.overrides`; a colour outside DTCG's spaces or ranges: oklab; one past oklab's lightness (HDR) clipped, with its CSS in `$extensions.exact.lossy`; dials: this header's `dials`, each its source and folded value; icons: not tokens, not exported; a length: `$type: dimension`, px or `rem`; an `em`, a text style, the hairline or a base name the design leaves unset (its neutral column, the web's look) as px at the default root size (16), its source in `$extensions.exact.lossy`; a number: `$type: number`; a family: `$type: fontFamily`, its members unquoted; a type: `$type: typography`, every property written; what the token leaves unsaid (the text style's weight and leading, the family) as the web's default, named in `$extensions.exact.unsaid`; a style in `fontStyle`, a line height that is no number in `leading`; a shadow: `$type: shadow`, a text shadow marked `kind: text-shadow`, `currentcolor` as black marked `currentcolor`, a length over a base name the design leaves unset as a length's, the shadow's source in `lossy`; a duration: `$type: duration` in ms; an easing: `$type: cubicBezier`, a keyword as its curve, `steps()`, `linear()` and a spring as `linear`'s, the source in `lossy`.\",\"modifiers\":{\"mode\":{\"contexts\":{\"dark\":[{\"ink\":{\"$type\":\"color\",\"$value\":{\"colorSpace\":\"srgb\",\"components\":[1.0,0.0,0.0],\"hex\":\"#ff0000\"}}}],\"light\":[{\"ink\":{\"$type\":\"color\",\"$value\":{\"colorSpace\":\"srgb\",\"components\":[1.0,0.0,0.0],\"hex\":\"#ff0000\"}}}]},\"default\":\"light\"}},\"name\":\"app\",\"resolutionOrder\":[{\"$ref\":\"#/sets/exact\"},{\"$ref\":\"#/modifiers/mode\"}],\"sets\":{\"exact\":{\"sources\":[{\"$extensions\":{\"exact\":{\"axes\":[],\"contexts\":{\"dark\":{\"modes\":{},\"scheme\":\"dark\"},\"light\":{\"modes\":{},\"scheme\":\"light\"}},\"conversions\":[\"a colour token: `$type: color`, its folded value per context as a 2025.10 colour object, `hex` its 8-bit sRGB fallback\",\"an expression (a reference, a function, `light-dark()`): its folded value, its source in `$extensions.exact.source`\",\"a value that is a role: the role's fallback for the context, with `$extensions.exact.role`\",\"a platform colour: its fallback for the context, with `$extensions.exact.platform`\",\"a role override (`AccentColor = \u2026`): a token named for the role's row, with `$extensions.exact.overrides`\",\"a colour outside DTCG's spaces or ranges: oklab; one past oklab's lightness (HDR) clipped, with its CSS in `$extensions.exact.lossy`\",\"dials: this header's `dials`, each its source and folded value\",\"icons: not tokens, not exported\",\"a length: `$type: dimension`, px or `rem`; an `em`, a text style, the hairline or a base name the design leaves unset (its neutral column, the web's look) as px at the default root size (16), its source in `$extensions.exact.lossy`\",\"a number: `$type: number`; a family: `$type: fontFamily`, its members unquoted\",\"a type: `$type: typography`, every property written; what the token leaves unsaid (the text style's weight and leading, the family) as the web's default, named in `$extensions.exact.unsaid`; a style in `fontStyle`, a line height that is no number in `leading`\",\"a shadow: `$type: shadow`, a text shadow marked `kind: text-shadow`, `currentcolor` as black marked `currentcolor`, a length over a base name the design leaves unset as a length's, the shadow's source in `lossy`\",\"a duration: `$type: duration` in ms; an easing: `$type: cubicBezier`, a keyword as its curve, `steps()`, `linear()` and a spring as `linear`'s, the source in `lossy`\"],\"design\":\"app\",\"dials\":[],\"digest\":\"5e0360f361b22459\",\"export\":\"forma-dtcg/1\"}}}]}},\"version\":\"2025.10\"}",
+  "marks": [
+    "[]",
+    "[]"
+  ],
+  "output": "{\n  \"description\": \"The Forma design `app` (LLP 1121 D14): one modifier, `mode`, whose contexts are the design's full tuples, each a complete set. Conversions: a colour token: `$type: color`, its folded value per context as a 2025.10 colour object, `hex` its 8-bit sRGB fallback; an expression (a reference, a function, `light-dark()`): its folded value, its source in `$extensions.exact.source`; a value that is a role: the role's fallback for the context, with `$extensions.exact.role`; a platform colour: its fallback for the context, with `$extensions.exact.platform`; a role override (`AccentColor = \u2026`): a token named for the role's row, with `$extensions.exact.overrides`; a colour outside DTCG's spaces or ranges: oklab; one past oklab's lightness (HDR) clipped, with its CSS in `$extensions.exact.lossy`; dials: this header's `dials`, each its source and folded value; icons: not tokens, not exported; a length: `$type: dimension`, px or `rem`; an `em`, a text style, the hairline or a base name the design leaves unset (its neutral column, the web's look) as px at the default root size (16), its source in `$extensions.exact.lossy`; a number: `$type: number`; a family: `$type: fontFamily`, its members unquoted; a type: `$type: typography`, every property written; what the token leaves unsaid (the text style's weight and leading, the family) as the web's default, named in `$extensions.exact.unsaid`; a style in `fontStyle`, a line height that is no number in `leading`; a shadow: `$type: shadow`, a text shadow marked `kind: text-shadow`, `currentcolor` as black marked `currentcolor`, a length over a base name the design leaves unset as a length's, the shadow's source in `lossy`; a duration: `$type: duration` in ms; an easing: `$type: cubicBezier`, a keyword as its curve, `steps()`, `linear()` and a spring as `linear`'s, the source in `lossy`.\",\n  \"modifiers\": {\n    \"mode\": {\n      \"contexts\": {\n        \"dark\": [\n          {\n            \"ink\": {\n              \"$type\": \"color\",\n              \"$value\": {\n                \"colorSpace\": \"srgb\",\n                \"components\": [\n                  0.06666666666666667,\n                  0.13333333333333333,\n                  0.2\n                ],\n                \"hex\": \"#112233\"\n              }\n            }\n          }\n        ],\n        \"light\": [\n          {\n            \"ink\": {\n              \"$type\": \"color\",\n              \"$value\": {\n                \"colorSpace\": \"srgb\",\n                \"components\": [\n                  0.06666666666666667,\n                  0.13333333333333333,\n                  0.2\n                ],\n                \"hex\": \"#112233\"\n              }\n            }\n          }\n        ]\n      },\n      \"default\": \"light\"\n    }\n  },\n  \"name\": \"app\",\n  \"resolutionOrder\": [\n    {\n      \"$ref\": \"#/sets/exact\"\n    },\n    {\n      \"$ref\": \"#/modifiers/mode\"\n    }\n  ],\n  \"sets\": {\n    \"exact\": {\n      \"sources\": [\n        {\n          \"$extensions\": {\n            \"exact\": {\n              \"axes\": [],\n              \"contexts\": {\n                \"dark\": {\n                  \"modes\": {},\n                  \"scheme\": \"dark\"\n                },\n                \"light\": {\n                  \"modes\": {},\n                  \"scheme\": \"light\"\n                }\n              },\n              \"conversions\": [\n                \"a colour token: `$type: color`, its folded value per context as a 2025.10 colour object, `hex` its 8-bit sRGB fallback\",\n                \"an expression (a reference, a function, `light-dark()`): its folded value, its source in `$extensions.exact.source`\",\n                \"a value that is a role: the role's fallback for the context, with `$extensions.exact.role`\",\n                \"a platform colour: its fallback for the context, with `$extensions.exact.platform`\",\n                \"a role override (`AccentColor = \u2026`): a token named for the role's row, with `$extensions.exact.overrides`\",\n                \"a colour outside DTCG's spaces or ranges: oklab; one past oklab's lightness (HDR) clipped, with its CSS in `$extensions.exact.lossy`\",\n                \"dials: this header's `dials`, each its source and folded value\",\n                \"icons: not tokens, not exported\",\n                \"a length: `$type: dimension`, px or `rem`; an `em`, a text style, the hairline or a base name the design leaves unset (its neutral column, the web's look) as px at the default root size (16), its source in `$extensions.exact.lossy`\",\n                \"a number: `$type: number`; a family: `$type: fontFamily`, its members unquoted\",\n                \"a type: `$type: typography`, every property written; what the token leaves unsaid (the text style's weight and leading, the family) as the web's default, named in `$extensions.exact.unsaid`; a style in `fontStyle`, a line height that is no number in `leading`\",\n                \"a shadow: `$type: shadow`, a text shadow marked `kind: text-shadow`, `currentcolor` as black marked `currentcolor`, a length over a base name the design leaves unset as a length's, the shadow's source in `lossy`\",\n                \"a duration: `$type: duration` in ms; an easing: `$type: cubicBezier`, a keyword as its curve, `steps()`, `linear()` and a spring as `linear`'s, the source in `lossy`\"\n              ],\n              \"design\": \"app\",\n              \"dials\": [],\n              \"digest\": \"5e0360f361b22459\",\n              \"export\": \"forma-dtcg/1\"\n            }\n          }\n        }\n      ]\n    }\n  },\n  \"version\": \"2025.10\"\n}\n",
+  "pen": "{\"version\":\"2.21\",\"variables\":{\"fill\":{\"type\":\"color\",\"value\":\"#334455\"}}}",
+  "rows": [
+    [
+      "[SetToken { name: \"ink\", when: [], value: \"#ff0000\", at: None, comment: None }]",
+      "[]",
+      "[]",
+      [
+        1,
+        1,
+        0
+      ],
+      "[]",
+      "[]",
+      []
+    ],
+    [
+      "[AddToken { name: \"ui.pad\", kind: Some(\"length\"), value: \"12px\", meta: [], whens: [], comment: None, before: None }]",
+      "[]",
+      "[]",
+      [
+        1,
+        1,
+        0
+      ],
+      "[]",
+      "[]",
+      []
+    ],
+    [
+      "[AddToken { name: \"p.fill\", kind: None, value: \"#334455\", meta: [], whens: [], comment: None, before: None }]",
+      "[]",
+      "[]",
+      [
+        1,
+        1,
+        0
+      ],
+      "[]",
+      "[]",
+      []
+    ]
+  ],
+  "source": "forma app\ntheme\n  ink = #112233\n"
+}

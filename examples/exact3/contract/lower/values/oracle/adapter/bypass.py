@@ -1,5 +1,5 @@
 """Skip one ABI entry in a fresh process, then compare with Rust again."""
-import os, re, subprocess
+import hashlib, os, re, subprocess
 from pathlib import Path
 here=Path(__file__).resolve().parent
 
@@ -28,20 +28,48 @@ def binding_errors(files,installed):
             errors[path]={'missing':sorted(required-calls),'unexpected':sorted(calls-required)}
     return errors
 
+def changed_bodies(expected,installed):
+    return sorted(path for path,digest in expected.items()
+                  if hashlib.sha256(installed[path].encode()).hexdigest()!=digest)
+
 def check_install(lower,tree):
     files=required_bindings()
-    installed={file:(lower/file).read_text() for file in files}
+    # This independent record covers every module the reviewed installer
+    # changed, including the supporting projection and module declarations.
+    expected={}
+    for line in (here/'installed.sha256').read_text().splitlines():
+        digest,path=line.split()
+        assert path not in expected
+        expected[path]=digest
+    assert set(files)<=expected.keys()
+    installed={path:(lower/path).read_text() for path in expected}
     errors=binding_errors(files,installed)
     if errors: raise RuntimeError(f'installed K bindings differ from manifest: {errors}')
-    # Reproduce the audit seed on an in-memory copy of the actual overlay.
+    changed=changed_bodies(expected,installed)
+    if changed: raise RuntimeError(f'installed adapter differs from reviewed source: {changed}')
     original=(tree/'contract/lower/src/values.rs').read_text()
     pattern=r'(?ms)^fn target_literal\(.*?^\}'
     body=re.search(pattern,original)[0]
-    installed['values.rs'],n=re.subn(pattern,lambda _:body,installed['values.rs'])
-    assert n==1
-    assert binding_errors(files,installed)=={
-        'values.rs':{'missing':['cl_values_target_literal'],'unexpected':[]}}
-    return sorted(set.union(*files.values()))
+    clean=installed['values.rs']
+    call='cl_ffi::cl_values_target_literal(s.as_bytes()).unwrap()'
+    controls={
+        'retained_rust_target_literal':'',
+        'discarded_k_answer':f'    let _k = {call};\n',
+        'conditional_rust_fallback':f'    if s != "not-in-the-vectors" {{return {call};}}\n',
+    }
+    results={}
+    for name,prefix in controls.items():
+        mutant=body.replace('{\n','{\n'+prefix,1)
+        installed['values.rs'],n=re.subn(pattern,lambda _:mutant,clean)
+        assert n==1
+        errors=binding_errors(files,installed)
+        if prefix:
+            assert not errors  # The call is present, but its result can be ignored.
+        else:
+            assert errors=={'values.rs':{'missing':['cl_values_target_literal'],'unexpected':[]}}
+        assert changed_bodies(expected,installed)==['values.rs']
+        results[name]='refused'
+    return sorted(set.union(*files.values())),results
 
 def instrument(work,names):
     code=(work/'abi/values.rs').read_text()

@@ -7,7 +7,7 @@ import sys
 
 sys.dont_write_bytecode = True
 from paths import inventory
-from shared import internal
+from shared import internal, with_meter
 
 g = Path(__file__).resolve().parents[1]
 out = Path(sys.argv[1])
@@ -77,13 +77,16 @@ with (out / 'joined.lsrk').open('w') as stream, (out / 'locations').open('w') as
     references = {}
     for path in sources:
         s = internal(path).rstrip('\n') + '\n'
+        if path == g/'world/vendor/game/store/types.lsrk':
+            assert declared.get('GsPresentWork') == Path('shared/meter.lsrk')
+            s = with_meter(s)
         for name in re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', s, re.M):
             if name in declared:
                 raise ValueError(f'duplicate {name} in {path.relative_to(g)} and {declared[name]}')
             declared[name] = path.relative_to(g)
         # On dc92ac9b an unresolved helper in a condition can compile as false.
         for code in s.splitlines():
-            for name in re.findall(r'\b((?:gc|gd|gs)_[A-Za-z0-9_]+)\s*\(', code.partition('//')[0]):
+            for name in re.findall(r'\b((?:gc|gd|gs|gm)_[A-Za-z0-9_]+)\s*\(', code.partition('//')[0]):
                 references[name] = path.relative_to(g)
         print(line, path.relative_to(g), file=locations)
         stream.write(s)

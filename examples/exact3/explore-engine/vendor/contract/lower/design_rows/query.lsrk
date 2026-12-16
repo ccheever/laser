@@ -1,0 +1,242 @@
+from "classes.lsrk" import ClClassSource, cl_classes_add, cl_classes_span
+
+// The generation interns the names of tokens, references, bases and
+// literal words together. Construct the reverse adjacency lists once.
+@export_abi
+pub fn cl_rows_reach(touched,edges: Slice[u32],edit hit: Slice[u8]) -> u32:
+  if edges.len%2!=0: return CL_NONE
+  var head: Arena[u32]=arena_new(0)
+  var next: Arena[u32]=arena_new(0)
+  var todo: Arena[u32]=arena_new(0)
+  for i in 0..<hit.len:
+    hit[i]=0
+    if not head.push(CL_NONE): return CL_NONE
+  for i in 0..<edges.len/2:
+    let p=i*2
+    let name=edges[p]
+    if name>=hit.len or edges[p+1]>=hit.len: return CL_NONE
+    if not next.push(head.at(name)): return CL_NONE
+    head[name]=i
+  for i in 0..<touched.len:
+    let n=touched[i]
+    if n>=hit.len: return CL_NONE
+    if hit[n]==0:
+      if not todo.push(n): return CL_NONE
+      hit[n]=1
+  var i: u32=0
+  while i<todo.len:
+    let id=todo.at(i)
+    var edge=head.at(id)
+    while edge!=CL_NONE:
+      let name=edges[edge*2+1]
+      if hit[name]==0:
+        if not todo.push(name): return CL_NONE
+        hit[name]=1
+      edge=next.at(edge)
+    i+=1
+  return todo.len
+
+@export_abi
+pub fn cl_rows_left_reaches(computed: bool,hit: Slice[u8],words,roles: Slice[u32]) -> bool:
+  if computed: return true
+  for i in 0..<words.len:
+    if words[i]<hit.len and hit[words[i]]!=0: return true
+  for i in 0..<roles.len:
+    if roles[i]<hit.len and hit[roles[i]]!=0: return true
+  return false
+
+@export_abi
+pub fn cl_rows_reached(stale,fonts,computed,unbound: bool,styles,hit: Slice[u8],words: Slice[u32]) -> bool:
+  if stale and fonts: return false
+  if unbound: return true
+  if computed:
+    var number=true
+    for i in 0..<styles.len:
+      if not ks_len_admits(kind: 2,id: as_u32(styles[i])): number=false
+    if number: return true
+  for i in 0..<words.len:
+    if words[i]<hit.len and hit[words[i]]!=0: return true
+  return false
+
+// A quiet binding uses a supplied fold only for an unmodified design.
+@export_abi
+pub fn cl_rows_refold(supplied,synthetic,profiled: bool) -> bool:
+  return not supplied or synthetic or profiled
+
+// 0 accepts inherited, 1 defers, 2/3 request type/family, 4 expands,
+// 5 checks the computed type, 6/7 check Number/String respectively.
+@export_abi
+pub fn cl_rows_judge(name: Slice[u8],target: u32,inherited,unread,fonts,computed,numbers: bool) -> u32:
+  if inherited: return 0
+  if unread: return 1
+  if fonts:
+    if cl_same(a: name,b: b"font"): return 2
+    if cl_same(a: name,b: b"font-family"): return 3
+  if computed: return 5
+  if cl_rows_expanded(name:,target:): return 4
+  if numbers: return 6
+  return 7
+
+// After verdicts use CL_NONE for outside, CL_NONE-1 for a pass and
+// CL_NONE-2 for deferred. A failure holds its diagnostic span handle.
+// A place is representative ID followed by the six ClPlace words.
+fn cl_dr_places(after,places: Slice[u32]) -> bool:
+  if places.len%7!=0: return false
+  for i in 0..<places.len/7:
+    if places[i*7]>=after.len: return false
+  return true
+
+@export_abi
+pub fn cl_rows_before(after,places: Slice[u32],edit ids: Slice[u32]) -> u32:
+  if not cl_dr_places(after:,places:): return CL_NONE
+  var n: u32=0
+  let size=places.len/7
+  for r in 0..<after.len:
+    var needed=false
+    for i in 0..<size:
+      let p=i*7
+      if places[p]!=r: continue
+      for j in 0..<size:
+        let q=j*7
+        if after[places[q]]>=CL_NONE-2: continue
+        if places[p+1]==places[q+1] and places[p+4]==places[q+4]:
+          needed=true
+          break
+      if needed: break
+    if needed:
+      if n>=ids.len: return CL_NONE
+      ids[n]=r
+      n+=1
+  return n
+
+record ClDrFailure:
+  place: u32
+  span: u32
+  order: u32
+  own: u32
+  index: u32
+  row: u32
+
+// Coordinates are source, line, column and end. Span IDs also preserve
+// expression identity for exact authored-key and error-site comparisons.
+fn cl_dr_cmp(spans: Slice[u32],a,b,n: u32) -> i32:
+  for i in 0..<n:
+    let x=spans[a*4+i]
+    let y=spans[b*4+i]
+    if x<y: return -1
+    if x>y: return 1
+  return 0
+
+fn cl_dr_precedes(a,b: ClDrFailure,spans: Slice[u32]) -> bool:
+  if a.order!=b.order: return a.order<b.order
+  if a.own!=b.own: return a.own<b.own
+  if a.index!=b.index: return a.index<b.index
+  let cmp=cl_dr_cmp(spans:,a: a.span,b: b.span,n: 3)
+  if cmp!=0: return cmp<0
+  if a.own==0: return cl_dr_cmp(spans:,a: a.row,b: b.row,n: 4)<0
+  return false
+
+fn cl_dr_candidate(places: Slice[u32],i,span: u32) -> ClDrFailure:
+  let p=i*7
+  var site=span
+  for j in 0..<i+1:
+    let q=j*7
+    if places[q]!=places[p]: continue
+    if places[q+3]==span: site=places[p+3]
+    else if places[q+2]==span: site=places[p+2]
+    break
+  var own: u32=0
+  var order=places[p+4]
+  if order==0:
+    own=1
+    order=places[p+5]
+  return ClDrFailure(place: i,span: site,order:,own:,index: places[p+6],row: places[p+1])
+
+// A retained style place belongs to its original source, including
+// after another declaration has taken its name. The source points to
+// the winner slot, which may change when an earlier element arrives.
+fn cl_dr_store(edit found: Arena[ClDrFailure],edit sources: Arena[ClClassSource],edit attrs: Arena[u32],v: ClDrFailure,spans: Slice[u32]) -> bool:
+  if v.own!=0: return found.push(v)
+  if v.row==CL_NONE: return false
+  let id=cl_classes_span(sources:,generation: 1,span: v.row)
+  var slot=found.len
+  if id!=CL_NONE:
+    slot=sources.at(id).declaration
+  else:
+    // Direct ABI callers may use distinct span IDs for equal coordinates.
+    for i in 0..<sources.len:
+      let prior=sources.at(i)
+      if cl_dr_cmp(spans:,a: prior.span,b: v.row,n: 4)==0:
+        slot=prior.declaration
+        break
+    let empty=spans.take(0)
+    if cl_classes_add(edit sources:,edit attrs:,generation: 1,declaration: slot,span: v.row,raw: empty,kept: empty,omitted: empty)==CL_NONE: return false
+  if slot==found.len: return found.push(v)
+  let old=found.at(slot)
+  if v.order<old.order or (v.order==old.order and v.index<old.index): found[slot]=v
+  return true
+
+fn cl_dr_skip(before: Slice[u8],places: Slice[u32],p: u32) -> bool:
+  for j in 0..<places.len/7:
+    let q=j*7
+    if places[q+1]==places[p+1] and places[q+4]==places[p+4] and before[places[q]]!=1: return true
+  return false
+
+fn cl_dr_order(after,places,spans: Slice[u32],before: Slice[u8],first: bool,edit dst: Slice[u32]) -> u32:
+  if not cl_dr_places(after:,places:) or spans.len%4!=0: return CL_NONE
+  if not first and before.len!=after.len: return CL_NONE
+  var found: Arena[ClDrFailure]=arena_new(0)
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var attrs: Arena[u32]=arena_new(0)
+  let count=spans.len/4
+  for i in 0..<places.len/7:
+    let p=i*7
+    for j in 1..<4:
+      if places[p+j]>=count: return CL_NONE
+    let span=after[places[p]]
+    if span>=CL_NONE-2: continue
+    if span>=count: return CL_NONE
+    if not first and cl_dr_skip(before:,places:,p:): continue
+    let v=cl_dr_candidate(places:,i:,span:)
+    if not cl_dr_store(edit found:,edit sources:,edit attrs:,v:,spans:): return CL_NONE
+  for i in 1..<found.len:
+    let v=found.at(i)
+    var j=i
+    while j>0:
+      let prev=found.at(j-1)
+      if not cl_dr_precedes(a: v,b: prev,spans:): break
+      found[j]=prev
+      j=j-1
+    found[j]=v
+  var n=found.len
+  if first and n>1: n=1
+  if n>dst.len/2: return CL_NONE
+  for i in 0..<n:
+    let v=found.at(i)
+    dst[i*2]=v.place
+    dst[i*2+1]=v.span
+  return n
+
+@export_abi
+pub fn cl_rows_check(after,places,spans: Slice[u32],before: Slice[u8],edit dst: Slice[u32]) -> u32:
+  return cl_dr_order(after:,places:,spans:,before:,first: false,edit dst:)
+
+@export_abi
+pub fn cl_rows_first_failing(after,places,spans: Slice[u32],stale: bool,edit dst: Slice[u32]) -> u32:
+  if stale: return 0
+  for i in 0..<after.len:
+    if after[i]==CL_NONE-2: return 0
+  return cl_dr_order(after:,places:,spans:,before: b"",first: true,edit dst:)
+
+// Stop a query before asking for a second design. The same guard is
+// used when a lazy provider reports no fold or no prior design.
+@export_abi
+pub fn cl_rows_request(first,stale: bool,reached: u32,after: Slice[u32]) -> u32:
+  if first and stale: return 0
+  if after.len==0:
+    if reached==0 and not first: return 0
+    return 1
+  if first: return 3
+  for i in 0..<after.len:
+    if after[i]<CL_NONE-2: return 2
+  return 0

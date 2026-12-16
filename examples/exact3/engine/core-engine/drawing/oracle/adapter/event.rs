@@ -1,4 +1,4 @@
-        let clock = &self.clock;
+        let clock = &self.clock();
         let apply = |tag, session, generation, revision: &mut u64, secondary: Option<&mut u64>| {
             let mut stamps = [*revision, secondary.as_deref().copied().unwrap_or_default()];
             let rc = dk::ce_drawing_event(clock,tag,session,generation,&mut stamps).unwrap();

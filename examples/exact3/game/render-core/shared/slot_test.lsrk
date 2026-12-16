@@ -1,0 +1,47 @@
+from "registered.lsrk" import RcRegistrationState, rc_registration_new, rc_registration_set
+from "slots.lsrk" import RcSlotTable, RcSlotRoute, rc_slots_new, rc_slot_find, rc_slot_bind, rc_slot_commit
+
+pub fn test_rc_slot_routes() -> bool:
+	var table=rc_slots_new(renderer: 7)
+	var rows: FixedArray[RcSlotRoute,4]=fixed_new()
+	let foreign=rc_registration_new(renderer: 8,owner: 0)
+	var first=rc_registration_new(renderer: 7,owner: 0)
+	let next=rc_registration_new(renderer: 7,owner: 1)
+	if table.renderer!=7 or table.slots!=0 or table.used!=0 or table.external!=0: return false
+	if rc_slot_commit(edit table:,header: foreign) or rc_slot_commit(edit table:,header: next): return false
+	if rc_slot_bind(edit table:,edit rows: rows.as_mut_slice(),header: foreign,look: 5)!=0x100000001: return false
+	if rc_slot_bind(edit table:,edit rows: rows.as_mut_slice(),header: next,look: 6)!=0x100000001: return false
+	if rc_slot_find(table:,rows: rows.as_slice(),look: 0)!=0x100000000 or table.used!=0: return false
+	if rc_slot_bind(edit table:,edit rows: rows.as_mut_slice(),header: first,look: 7)!=0x100000000: return false
+	if rc_slot_bind(edit table:,edit rows: rows.as_mut_slice(),header: first,look: 7)!=0 or table.used!=1: return false
+	if not rc_registration_set(edit row: first,field: 1,enabled: true): return false
+	if not rc_slot_commit(edit table:,header: first) or table.slots!=1 or table.external!=1: return false
+	if rc_slot_commit(edit table:,header: first): return false
+	if rc_slot_bind(edit table:,edit rows: rows.as_mut_slice(),header: next,look: 0xffffffffffffffff)!=0x100000000: return false
+	if rc_slot_bind(edit table:,edit rows: rows.as_mut_slice(),header: next,look: 0)!=0x100000000: return false
+	if rc_slot_bind(edit table:,edit rows: rows.as_mut_slice(),header: next,look: 7)!=0: return false
+	if rc_slot_bind(edit table:,edit rows: rows.as_mut_slice(),header: next,look: 5)!=0x100000000: return false
+	if not rc_slot_commit(edit table:,header: next) or table.slots!=2 or table.used!=4 or table.external!=1: return false
+	if rc_slot_find(table:,rows: rows.as_slice(),look: 7)!=0: return false
+	if rc_slot_find(table:,rows: rows.as_slice(),look: 0xffffffffffffffff)!=1: return false
+	for key in 0..<7:
+		let owner=rc_slot_find(table:,rows: rows.as_slice(),look: as_u64(key))
+		if key==0 or key==5:
+			if owner!=1: return false
+		else:
+			if owner!=0x100000000: return false
+	return true
+
+pub fn test_rc_slot_table() -> bool:
+	var table=rc_slots_new(renderer: 7)
+
+	let foreign=rc_registration_new(renderer: 8,owner: 0)
+	var first=rc_registration_new(renderer: 7,owner: 0)
+	let next=rc_registration_new(renderer: 7,owner: 1)
+	if table.renderer!=7 or table.slots!=0 or table.used!=0 or table.external!=0: return false
+	if rc_slot_commit(edit table:,header: foreign) or rc_slot_commit(edit table:,header: next): return false
+	if not rc_registration_set(edit row: first,field: 1,enabled: true): return false
+	if not rc_slot_commit(edit table:,header: first) or table.slots!=1 or table.external!=1: return false
+	if rc_slot_commit(edit table:,header: first): return false
+	if not rc_slot_commit(edit table:,header: next) or table.slots!=2 or table.used!=0 or table.external!=1: return false
+	return true
