@@ -4,7 +4,7 @@ This is a **partial port** on `lane/game-store-lead`. The full crate has no rung
 
 ## History and retained schemas at 6af607bf61
 
-The build dispatch for the original failure at `9103dc16d5` has landed. Two later group updates at `2eb275736a` exposed a new failure in a clean integration checkout.
+The build dispatch for the original failure at `9103dc16d5` has landed. Two later group updates at `2eb275736a` exposed a new failure. At 01:21 Pacific on December 16 a fresh checkout of the published integration branch at `6af607bf61` still failed before invoking Laser, in 0.281 seconds.
 
 ```text
 ValueError: store/history_owner.lsrk: unresolved column.lsrk import gs_column_turn
@@ -19,6 +19,8 @@ The [driver](oracle/build.py) in `2dd887e83f` resolves a public declaration in t
 | `6af607bf61` fast-forwarded to the lead at `406cfba1b7` | 78,496 | 58,047 | 1,061 / 1,693 | 632 | 3.756 s |
 
 All three compiled 81 production K files and seven owners. The last run started with an empty cache and executed only two Lean release builds. Forcing either build to fail stopped the command. The checkout stayed clean. The coordinator still needs to merge the driver into the published branch.
+
+I verified a single-commit Git bundle, `game-store-build-2eb275736a.bundle`, in the lane root. It contains only `2dd887e83f` and requires its parent `2eb275736a`. Merging it into the failing checkout changed only `oracle/build.py` and both builds passed in 7.971 seconds. Merging the lead branch afterwards produced the exact tree of `82c71b2fbe`. A new clone of that tree passed in 9.238 seconds, with the same sizes and proof counts as the full lead build above. Each injected target failure still returned a failing exit status. The checkpoint check verified all 2,548 inputs and reproduced all 12 reports.
 
 The first full check then failed at `store/src/holds.rs:84:42` with `error[E0615]: attempted to take value of method fallback on type &column::Column`. The [combined adapter](oracle/adapter/overlay.py) now reads the retained schema through the column accessor. Each group can still apply its own adapter to stock Rust. The next release check passed for store and core without the two earlier warnings.
 

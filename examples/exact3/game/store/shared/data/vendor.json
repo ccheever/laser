@@ -1,0 +1,15 @@
+{
+  "revision": "2763c5cf7e8bf163a7afd3d5986f8baeffb01885",
+  "files": {
+    "shared/data/vendor/diagnostics.lsrk": "1a0e324910a6d7d77f72488330ea231b8f9d0bdbdfae0bba77f351482a2c1f8d",
+    "shared/data/vendor/diagnostics_test.lsrk": "0e1fe07a5eb36f5fd6ffdb3dd71e3aec90a5d8cf0ce1a9e081c198b9d48e23e8",
+    "shared/data/vendor/records.lsrk": "041ccd79c34a464a4f3ee0b0533d44fc0b6a870a6d0a979f06c0a152b856f408",
+    "shared/data/vendor/shapes.lsrk": "a8b67a107d00be9ddaef64a6bf4b96bb3ca52b5b629d02ca8996130cfa954e3d",
+    "shared/data/vendor/shapes_test.lsrk": "01c28a095db99b37f728b20a58e9a29eb8080d4b7d5fbf862b681c93713d8c9e",
+    "shared/data/vendor/sort.lsrk": "b76f28bf6b29616ffff9abf4b01eb9c272eafcf321796d8965ced61059d7b15c",
+    "shared/data/vendor/sort_test.lsrk": "fbd0a3d19493ce564cfa663beffa04c4307c896db8b29cd5744e0a508c34d4af",
+    "shared/data/vendor/values.lsrk": "4156314b27f2ff30300c471ab5f237405c6bdf344b28b0f157b659a4e172ce3d",
+    "shared/data/vendor/values_test.lsrk": "5ff1a550e5f6774800475c5cbef080080f9589e4b731f5084c393251a3553e9b",
+    "vendor/data/refusal.lsrk": "990307623c2e55a95b0d13e9f9ae434cc26bb8eb3b32809ce3eb5fbf4ee9322c"
+  }
+}
