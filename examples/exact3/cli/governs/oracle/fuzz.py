@@ -1,8 +1,8 @@
 """R11: compare K with the unmodified Rust crate on generated inputs.
 
-Builds oracle/fuzz.rs against the cargo-built exact-governs and the joined K
-static library, then runs every entry point on COUNT seeded inputs (one
-million by default). Rust items the comparisons need are private:
+Builds oracle/fuzz.rs, with its batch modules in oracle/fuzz/, against
+the cargo-built exact-governs and the joined K static library, then runs
+every entry point on COUNT seeded inputs (one million by default). Rust items the comparisons need are private:
 `discover::lex`, `discover::path_attribute`, `tree::Ignore::skips` and the
 package map of `checks::Workspace`. For them the pinned file is
 compiled as a module of the fuzzer, unchanged, with one accessor appended;
@@ -70,6 +70,9 @@ def build(s, rust, libs, run):
         out.unlink()
     out.mkdir()
     shutil.copy(Path(__file__).with_name("fuzz.rs"), out / "main.rs")
+    # The batches, one module per family, beside the root.
+    for module in sorted(Path(__file__).with_name("fuzz").glob("*.rs")):
+        shutil.copy(module, out / module.name)
     shutil.copy(Path(__file__).parent / "adapter/kjson.rs", out / "kjson.rs")
     private(rust, out)
     flags = ["--edition=2021", "-O", "-Cpanic=abort", "-L", str(s)]
@@ -80,7 +83,7 @@ def build(s, rust, libs, run):
     env = dict(os.environ, WORK_DIR=str(s))
     p = subprocess.run(["rustc", str(out / "main.rs"), *flags, "-o", str(out / "fuzz")],
                        cwd=rust, env=env, capture_output=True, text=True)
-    run.append(dict(cmd="rustc $WORK_DIR/fuzz/main.rs (oracle/fuzz.rs + unmodified discover.rs, tree.rs) -o $WORK_DIR/fuzz/fuzz", exit=p.returncode))
+    run.append(dict(cmd="rustc $WORK_DIR/fuzz/main.rs (oracle/fuzz.rs, oracle/fuzz/*.rs + unmodified discover.rs, tree.rs, checks.rs) -o $WORK_DIR/fuzz/fuzz", exit=p.returncode))
     if p.returncode:
         raise RuntimeError(p.stderr[-4000:])
     return out / "fuzz"

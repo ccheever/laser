@@ -55,7 +55,7 @@ In order, it:
    requires each suite to reach exactly its listed entries, and requires
    each skipped entry to make a test fail.
 9. R11: compares K with the unmodified crate on at least 1,000,000 seeded
-   generated inputs for each of 15 entry points (`oracle/fuzz.rs`).
+   generated inputs for each of 15 entry points (`oracle/fuzz.rs`, with one module per family in `oracle/fuzz/`).
 10. Seeds the mutations in `oracle/mutations.tsv` and requires each to be
     refused by a vector.
 
