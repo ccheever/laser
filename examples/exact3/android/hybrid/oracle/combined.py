@@ -227,7 +227,11 @@ def main():
     info = {"order": landed, "checks": {}}
     failures = []
     try:
+        import headers
+        import inventory
+        info["inventory"] = inventory.check(ROOT)
         info["shared"] = probe()
+        info["headers"] = headers.verify(ROOT, WORK)
     except Exception as error:
         failures.append(f"shared declarations {error}")
     for group,cmd,cwd,status,key,reused in execute_groups(landed,mode,cache):
