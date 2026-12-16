@@ -23,7 +23,16 @@ extern "C" {
     fn dlsym(h: *mut c_void, name: *const c_char) -> *mut c_void;
 }
 
+// `fuzz LIB TOTAL SEED wrap`, built with the `wrap` profile (overflow-checks
+// off), compares every plan with request cell 78 set: where the debug
+// build panics on a u32 overflow, Rust and K both wrap.
+static WRAP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 fn k_run(run: RunFn, input: &[u8]) -> Result<Vec<u8>, String> {
+    let mut input = input.to_vec();
+    if WRAP.load(std::sync::atomic::Ordering::Relaxed) {
+        input[312] = 1;
+    }
+    let input = &input[..];
     let mut cap = 4096.max(input.len() * 2);
     loop {
         let mut h = vec![0u32; cap];
@@ -423,6 +432,11 @@ fn main() {
         std::mem::transmute(f)
     };
     std::panic::set_hook(Box::new(|_| {}));
+    if args.next().as_deref() == Some("wrap") {
+        let wraps = std::panic::catch_unwind(|| std::hint::black_box(u32::MAX) + std::hint::black_box(1)).is_ok();
+        assert!(wraps, "`fuzz ... wrap` needs a build without overflow checks");
+        WRAP.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
     let mut g = Gen { r: Rng(seed), names: vec![] };
     let (mut inputs, mut programs, mut rejected, mut panics, mut reports) = (0usize, 0usize, 0usize, 0usize, 0usize);
     let mut kinds = [0usize; 3];
@@ -503,8 +517,9 @@ fn main() {
             }
         }
     }
+    let mode = if WRAP.load(std::sync::atomic::Ordering::Relaxed) { "without overflow checks" } else { "with overflow checks" };
     println!(
-        "validate fuzz: {inputs} plans from {programs} compiled programs ({rejected} rejected by the compiler), {panics} Rust panics, verdicts validated/mismatch/unknown {}/{}/{}, {reports} report selections, 0 differences",
+        "validate fuzz {mode}: {inputs} plans from {programs} compiled programs ({rejected} rejected by the compiler), {panics} Rust panics, verdicts validated/mismatch/unknown {}/{}/{}, {reports} report selections, 0 differences",
         kinds[0], kinds[1], kinds[2]
     );
 }

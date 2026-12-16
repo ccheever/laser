@@ -1,0 +1,258 @@
+// Derived Debug text of a syntax value, as `format!("{:?}")` prints it.
+// The tape holds field values in declaration order: a u32 word per u32,
+// NonZeroU32, bool, enum variant, Vec length and Option flag; two words
+// for f64 bits and usize; a length word and UTF-8 bytes per String; four
+// words per Span. debug_schema.lsrk, generated from the pinned syntax
+// crate, holds every name and shape. K picks all text, escapes and number
+// forms here.
+const cc_BAD_TAPE: u32=4294967294
+
+fn cc_schema(i: u32) -> u32:
+	facets no_gc, fuel
+	return cc_DEBUG_SCHEMA.read_u32_le(4*i)
+
+fn cc_name(edit dst: Slice[u8],pos,name: u32) -> u32:
+	facets no_gc, fuel
+	let s=cc_DEBUG_NAMES.tail(name>>8).take(name&255)
+	return cs_bytes(edit dst:, pos:, src: s)
+
+// Rust's f64 Debug: shortest round-trip digits, as a decimal with at least
+// one fractional digit when 1e-4 <= |x| < 1e16 or x is zero, otherwise as
+// d.ddde±x with no plus sign. NaN never prints a sign; -0.0 and -inf do.
+fn cc_f64(bits: u64,edit dst: FixedArray[u8, 40]) -> u32:
+	facets no_gc, fuel
+	let mag=bits&0x7fffffffffffffff
+	if mag>0x7ff0000000000000:
+		dst[0]=78
+		dst[1]=97
+		dst[2]=78
+		return 3
+	var at: u32=0
+	if (bits>>63)!=0:
+		dst[0]=45
+		at=1
+	if mag==0x7ff0000000000000:
+		dst[at]=105
+		dst[at+1]=110
+		dst[at+2]=102
+		return at+3
+	if mag==0:
+		dst[at]=48
+		dst[at+1]=46
+		dst[at+2]=48
+		return at+3
+	var buf: FixedArray[u8, 20]=fixed_new()
+	let hidden=as_u64(1)<<52
+	let exp=mag>>52
+	var m=mag&(hidden-1)
+	var e: i64=-1074
+	if exp!=0:
+		m=m|hidden
+		e+=as_i64(exp)-1
+	var k=base_shortest(m:, e:, narrow: exp>1 and m==hidden, json: false, edit buf:)
+	let count=as_u32(buf[19])
+	if count==0 or count>17: return 0
+	if k < -4 or k>=16:
+		dst[at]=buf[0]
+		at+=1
+		if count>1:
+			dst[at]=46
+			at+=1
+			for j in 1..<count:
+				dst[at]=buf[j]
+				at+=1
+		dst[at]=101
+		at+=1
+		if k<0:
+			dst[at]=45
+			at+=1
+			k=0-k
+		let size=base_digits(bits: as_u64(k), is_signed: false, edit dst: dst.as_mut_slice().tail_mut(at))
+		return at+as_u32(size)
+	if k<0:
+		dst[at]=48
+		dst[at+1]=46
+		at+=2
+		let zeros=as_u32(-1-k)
+		for i in 0..<zeros:
+			dst[at]=48
+			at+=1
+		for j in 0..<count:
+			dst[at]=buf[j]
+			at+=1
+		return at
+	let point=as_u32(k)+1
+	for j in 0..<count:
+		if j==point:
+			dst[at]=46
+			at+=1
+		dst[at]=buf[j]
+		at+=1
+	if point>=count:
+		for i in count..<point:
+			dst[at]=48
+			at+=1
+		dst[at]=46
+		dst[at+1]=48
+		at+=2
+	return at
+
+fn cc_word_at(tape: Slice[u8],at: u32) -> u64:
+	facets no_gc, fuel
+	if at>tape.len or tape.len-at<4: return ~as_u64(0)
+	return as_u64(tape.read_u32_le(at))
+
+// Renders one leaf at tape offset at into dst at pos. Returns the new tape
+// offset in the high word and the new output position in the low word, or
+// a malformed tape as a high word of cc_BAD_TAPE.
+fn cc_leaf(tag: u32,tape: Slice[u8],at: u32,edit dst: Slice[u8],pos: u32) -> u64:
+	facets no_gc, fuel
+	let bad=as_u64(cc_BAD_TAPE)<<32
+	var n: u32=1
+	if tag==2 or tag==4: n=2
+	if tag==6: n=4
+	if at>tape.len or tape.len-at<4*n: return bad
+	let a=tape.read_u32_le(at)
+	var next=at+4*n
+	var p=pos
+	if tag==1:
+		if a>tape.len-next: return bad
+		let s=tape.tail(next).take(a)
+		next+=a
+		p=cs_bytes(edit dst:, pos: p, src: b"\x22")
+		var i: u32=0
+		while i<s.len:
+			let ch=cs_decode(text: s, i:)
+			if ch.size==0: return bad
+			if p!=CS_NONE:
+				p=cs_debug_char(cp: ch.code, at: p, edit dst:)
+			i+=ch.size
+		p=cs_bytes(edit dst:, pos: p, src: b"\x22")
+	else if tag==2:
+		var text: FixedArray[u8, 40]=fixed_new()
+		let bits=as_u64(a)|(as_u64(tape.read_u32_le(at+4))<<32)
+		let size=cc_f64(bits:, edit dst: text)
+		if size==0: return bad
+		p=cs_bytes(edit dst:, pos: p, src: text.as_slice().take(size))
+	else if tag==3 or tag==4:
+		var text: FixedArray[u8, 24]=fixed_new()
+		var bits=as_u64(a)
+		if tag==4: bits=bits|(as_u64(tape.read_u32_le(at+4))<<32)
+		let size=base_digits(bits:, is_signed: false, edit dst: text.as_mut_slice())
+		p=cs_bytes(edit dst:, pos: p, src: text.as_slice().take(as_u32(size)))
+	else if tag==5:
+		if a>1: return bad
+		if a==1: p=cs_bytes(edit dst:, pos: p, src: b"true")
+		else: p=cs_bytes(edit dst:, pos: p, src: b"false")
+	else if tag==6:
+		let span=cs_span_at(line: a, col: tape.read_u32_le(at+4), end_col: tape.read_u32_le(at+8), source_id: tape.read_u32_le(at+12))
+		if p<=dst.len:
+			let size=cs_span_debug_fmt(span:, edit dst: dst.tail_mut(p))
+			if size==CS_NONE: p=CS_NONE
+			else: p+=size
+	else: return bad
+	return (as_u64(next)<<32)|as_u64(p)
+
+// A frame is [mode, ref, index, count]: mode 0 renders the value at ref;
+// 1 walks count (name ref) pairs, 2 count refs, 3 count copies of one ref.
+// Returns the text length, CS_NONE when dst or stack is too short, or
+// cc_BAD_TAPE when the tape does not hold exactly one value of root.
+fn cc_debug(root: u32,tape: Slice[u8],edit stack: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if stack.len<4: return CS_NONE
+	stack[0]=0
+	stack[1]=root
+	var depth: u32=1
+	var at: u32=0
+	var p: u32=0
+	while depth>0:
+		if p==CS_NONE: return CS_NONE
+		let f=(depth-1)*4
+		let mode=stack[f]
+		let r=stack[f+1]
+		if mode!=0:
+			let i=stack[f+2]
+			if i==stack[f+3]:
+				if mode==1: p=cs_bytes(edit dst:, pos: p, src: b" }")
+				else if mode==2: p=cs_bytes(edit dst:, pos: p, src: b")")
+				else: p=cs_bytes(edit dst:, pos: p, src: b"]")
+				depth-=1
+				continue
+			if i!=0: p=cs_bytes(edit dst:, pos: p, src: b", ")
+			stack[f+2]=i+1
+			var child=r
+			if mode==1:
+				p=cc_name(edit dst:, pos: p, name: cc_schema(i: r+2*i))
+				p=cs_bytes(edit dst:, pos: p, src: b": ")
+				child=cc_schema(i: r+2*i+1)
+			else if mode==2: child=cc_schema(i: r+i)
+			if stack.len-f-4<4: return CS_NONE
+			stack[f+4]=0
+			stack[f+5]=child
+			depth+=1
+			continue
+		depth-=1
+		let tag=cc_schema(i: r)
+		var open: u32=0
+		var first: u32=0
+		var count: u32=0
+		if tag<7:
+			let got=cc_leaf(tag:, tape:, at:, edit dst:, pos: p)
+			if as_u32(got>>32)==cc_BAD_TAPE: return cc_BAD_TAPE
+			at=as_u32(got>>32)
+			p=as_u32(got)
+		else if tag==9:
+			p=cs_bytes(edit dst:, pos: p, src: b"(")
+			open=2
+			first=r+2
+			count=cc_schema(i: r+1)
+		else if tag==10:
+			p=cc_name(edit dst:, pos: p, name: cc_schema(i: r+1))
+			count=cc_schema(i: r+2)
+			if count!=0:
+				p=cs_bytes(edit dst:, pos: p, src: b" { ")
+				open=1
+				first=r+3
+		else if tag==7 or tag==8 or tag==11:
+			let w=cc_word_at(tape:, at:)
+			if w>as_u64(cc_BAD_TAPE): return cc_BAD_TAPE
+			at+=4
+			let v=as_u32(w)
+			if tag==7:
+				if v>tape.len-at: return cc_BAD_TAPE
+				p=cs_bytes(edit dst:, pos: p, src: b"[")
+				open=3
+				first=cc_schema(i: r+1)
+				count=v
+				if v==0: p=cs_bytes(edit dst:, pos: p, src: b"]")
+			else if tag==8:
+				if v>1: return cc_BAD_TAPE
+				if v==0: p=cs_bytes(edit dst:, pos: p, src: b"None")
+				else:
+					p=cs_bytes(edit dst:, pos: p, src: b"Some(")
+					open=2
+					first=r+1
+					count=1
+			else:
+				if v>=cc_schema(i: r+1): return cc_BAD_TAPE
+				let variant=cc_schema(i: r+2+v)
+				p=cc_name(edit dst:, pos: p, name: cc_schema(i: variant+1))
+				count=cc_schema(i: variant+2)
+				first=variant+3
+				let shape=cc_schema(i: variant)
+				if shape==1:
+					p=cs_bytes(edit dst:, pos: p, src: b"(")
+					open=2
+				else if shape==2 and count!=0:
+					p=cs_bytes(edit dst:, pos: p, src: b" { ")
+					open=1
+		else: return cc_BAD_TAPE
+		if open!=0 and count!=0:
+			stack[f]=open
+			stack[f+1]=first
+			stack[f+2]=0
+			stack[f+3]=count
+			depth+=1
+	if p==CS_NONE: return CS_NONE
+	if at!=tape.len: return cc_BAD_TAPE
+	return p
