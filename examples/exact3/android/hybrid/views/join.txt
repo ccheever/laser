@@ -2,3 +2,6 @@ vendor/base/order.lsrk
 codec.lsrk
 paths.lsrk
 writer.lsrk
+../shared/nodes_api.lsrk
+../shared/rows_api.lsrk
+../shared/flags_api.lsrk

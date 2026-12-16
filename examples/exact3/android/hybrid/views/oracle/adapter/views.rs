@@ -1,3 +1,4 @@
+use crate::ah_nv_index::{Flags, Live};
 use crate::{
     ah_k as k,
     ah_nv_loan::{loan, payload},
@@ -60,8 +61,8 @@ pub(crate) fn live_native_view_payload(s: &Snapshot, id: u32) -> Option<&str> {
 }
 pub(crate) fn rev_touches_native_view_paths(
     s: &Snapshot,
-    live: &BTreeSet<u32>,
-    flags: &BTreeMap<u32, (bool, bool)>,
+    live: &Live,
+    flags: &Flags,
     r: &Revision,
 ) -> bool {
     let (x, _) = loan(s, &Default::default(), Some(r), live, flags, &[]);
@@ -71,8 +72,8 @@ pub(crate) fn collect_native_view_flag_updates(
     s: &Snapshot,
     cover: &BTreeSet<u32>,
     rev: Option<&Revision>,
-    live: &BTreeSet<u32>,
-    flags: &BTreeMap<u32, (bool, bool)>,
+    live: &Live,
+    flags: &Flags,
 ) -> Vec<u32> {
     let (x, _) = loan(s, cover, rev, live, flags, &[]);
     let mut dirty = vec![0; x.len()];
@@ -84,18 +85,18 @@ pub(crate) fn collect_native_view_flag_updates(
 pub(crate) fn record_native_view_path_flags(
     s: &Snapshot,
     cover: &BTreeSet<u32>,
-    live: &BTreeSet<u32>,
-    flags: &mut BTreeMap<u32, (bool, bool)>,
+    live: &Live,
+    flags: &mut Flags,
 ) {
     let (x, _) = loan(s, cover, None, live, flags, &[]);
     let mut work = vec![0; x[9] as usize];
     assert_eq!(k::ah_nv_paths(&x, true, &mut work, &mut []).unwrap(), 0);
-    flags.clear();
-    for (i, bits) in work.into_iter().enumerate() {
-        if bits & 8 != 0 {
-            flags.insert(x[17 + i * 12], (bits & 16 != 0, bits & 32 != 0));
-        }
-    }
+    let ids: Vec<_> = x[17..]
+        .chunks_exact(12)
+        .take(work.len())
+        .map(|r| r[0])
+        .collect();
+    flags.publish(&ids, &work);
 }
 pub(crate) fn encode_native_views_tail(
     buf: &mut Vec<u8>,
@@ -103,7 +104,7 @@ pub(crate) fn encode_native_views_tail(
     rev: Option<&Revision>,
     s: &Snapshot,
     entries: &[(u32, u8)],
-    live: &mut BTreeSet<u32>,
+    live: &mut Live,
 ) -> bool {
     let (x, data) = loan(
         s,
@@ -117,12 +118,12 @@ pub(crate) fn encode_native_views_tail(
     let mut dst = vec![0; 13 + 14 * work.len() + data.len()];
     let out = k::ah_nv_encode(&x, &data, whole, &mut work, &mut dst).unwrap();
     assert_ne!(out, u64::MAX);
-    live.clear();
-    for (i, bits) in work.into_iter().enumerate() {
-        if bits & 1 != 0 {
-            live.insert(x[17 + i * 12]);
-        }
-    }
+    let ids: Vec<_> = x[17..]
+        .chunks_exact(12)
+        .take(work.len())
+        .map(|r| r[0])
+        .collect();
+    live.publish(&ids, &work);
     buf.extend_from_slice(&dst[..out as u32 as usize]);
     out >> 32 != 0
 }

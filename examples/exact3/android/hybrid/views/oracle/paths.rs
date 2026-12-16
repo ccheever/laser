@@ -17,9 +17,10 @@ fn ah_view_paths_remember_cover() {
     let s = &session.snapshot;
     let live = &session.live_native_views;
     let id = *live.iter().next().unwrap();
+    assert!(crate::ah_nv_index::has(live, id));
     let parent = s.parent(id).unwrap();
     let mut cover = std::collections::BTreeSet::new();
-    let mut sent = std::collections::BTreeMap::new();
+    let mut sent = Default::default();
     super::record_native_view_path_flags(s, &cover, live, &mut sent);
     assert_eq!(sent[&parent], (false, false));
     assert!(super::collect_native_view_flag_updates(s, &cover, None, live, &sent).is_empty());
