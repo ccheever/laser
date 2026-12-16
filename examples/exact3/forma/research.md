@@ -1102,3 +1102,12 @@ zero, failure to allocate a reply or an out-of-range ordinal.
 The injected upstream failures use reserved scratch lengths only
 in the copied providers. The file being mutated stays verbatim
 in each run. The published modules contain none of those hooks.
+
+The [full shared check](shared/evidence.json) passed 64 module tests
+and the handoff and transfer consumers on native-o3, native-asan-ubsan,
+Pilot and Wasm. Bypassing the checker or substituting the wrong probe
+failed the guard. The four new modules rejected 157 of 160 independent
+mutations. The complete ledger rejected 548 of 560, with the [remaining
+cases](shared/mutation-survivors.tsv) explained individually. This
+provides the checker for the 8,160 lines of waiting lower rows. Only
+the consumer's integration can change its coverage ledger.
