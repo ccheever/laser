@@ -246,6 +246,10 @@ pub fn test_gc_frames_positioned() -> bool:
 	if not gs_banks_commit(edit state:, epoch: 1): return false
 	let bad=gc_dep_key(tag: 2, a: 9, b: 1, scope: 0)
 	if gc_frames_users(state:, edit cells:, key: bad, before: false, now: 0, scan: false, edit targets: ids).complete: return false
+	if gc_frames_users(state:, edit cells:, key: bad, before: false, now: 0, scan: true, edit targets: ids).complete: return false
+	let absent=gc_dep_key(tag: 2, a: 4, b: 0, scope: 0)
+	let missing=gc_frames_users(state:, edit cells:, key: absent, before: false, now: 0, scan: true, edit targets: ids)
+	if not missing.complete or ids.len!=0: return false
 	for pass in 0..<2:
 		ids.clear()
 		let key=gc_dep_key(tag: 3, a: 4294967296, b: 1, scope: 3)

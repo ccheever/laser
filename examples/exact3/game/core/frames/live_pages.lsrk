@@ -1,0 +1,73 @@
+// The host owns the typed RowKey and Dep vectors in stable boxes.
+// K maps each index to a slot and manages the order and lifetime of
+// the pages. A span's start is the slot of the typed allocation.
+owner GcFramePages:
+	tables: Arena[GcScopeTable]=arena_new(0)
+	links: Arena[GcScopeLink]=arena_new(0)
+	rows: Arena[GcScopeRow]=arena_new(0)
+	active: Arena[u32]=arena_new(0)
+	inactive: Arena[u32]=arena_new(0)
+
+	fn locate(id: u32) -> u32:
+		if tables.len==0: return 4294967295
+		let row=gc_scope_get(t: tables.at(0), edit links:, edit rows:, index: id)
+		if not row.present: return 4294967295
+		return gc_scope_slot(edit links:, index: id)
+
+	// A zero-length loan reserves a missing entry. Nine words replace
+	// the metadata at an existing slot. Removal returns its old address.
+	fn change(id: u32, remove: bool, data: Slice[u64], edit sizes: Slice[u32]) -> u32:
+		facets fuel
+		let bad: u32=4294967295
+		if id==bad or sizes.len!=2: return bad
+		if tables.len==0 and not tables.push(gc_scope_new()): return bad
+		var t=tables.at(0)
+		var row=gc_scope_empty()
+		let slot=gc_scope_slot(edit links:, index: id)
+		row.present=not remove
+		if data.len!=0:
+			if data.len!=9 or slot==bad or remove: return bad
+			row.stage=data[0]
+			row.epoch=data[1]
+			row.first=data[2]
+			row.keys=GcScopeSpan(start: slot, count: as_u32(data[3]), capacity: as_u32(data[4]))
+			row.own=GcScopeSpan(start: slot, count: as_u32(data[5]), capacity: as_u32(data[6]))
+			row.other=GcScopeSpan(start: slot, count: as_u32(data[7]), capacity: as_u32(data[8]))
+		if not gc_scope_put(edit t:, edit links:, edit rows:, edit active:, edit inactive:, index: id, row:): return bad
+		tables[0]=t
+		sizes[0]=active.len
+		sizes[1]=inactive.len
+		return gc_scope_slot(edit links:, index: id)
+
+	fn pages(edit dst: Slice[u32]) -> bool:
+		if dst.len!=active.len: return false
+		for i in 0..<active.len: dst[i]=active.at(i)
+		return true
+
+	fn reserve(n: u32) -> bool:
+		if tables.len==0 and not tables.push(gc_scope_new()): return false
+		var t=tables.at(0)
+		if not gc_scope_reserve(edit t:, edit inactive:, count: n): return false
+		tables[0]=t
+		return true
+
+	fn compact(budget: u32, edit freed: Slice[u32]) -> u32:
+		if tables.len==0: return budget
+		if freed.len!=inactive.len: return 4294967295
+		for i in budget..<inactive.len:
+			freed[i]=gc_scope_slot(edit links:, index: inactive.at(i)<<9)>>9
+		var t=tables.at(0)
+		let left=gc_scope_compact(edit t:, edit links:, edit rows:, edit inactive:, active: active.len, limit: budget)
+		tables[0]=t
+		return left
+
+	fn retained(size: u64) -> u64:
+		if tables.len==0: return 0
+		// The caller accounts for all three typed lists separately.
+		var n=gc_scope_retained(t: tables.at(0), edit links:, edit rows:, edit active:, inactive: inactive.len, scope_size: size, key_size: 0, dep_size: 0)
+		for i in 0..<active.len:
+			let slot=gc_scope_slot(edit links:, index: active.at(i)<<9)
+			for j in 0..<512:
+				let row=rows.at(slot+j)
+				if row.present: n-=as_u64(row.own.capacity)*8
+		return n

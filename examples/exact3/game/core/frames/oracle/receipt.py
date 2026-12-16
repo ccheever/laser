@@ -27,7 +27,7 @@ def sample_summary(refused):
 
     live={key(row) for row in refused}
     ledger=list(csv.DictReader((oracle.parent/'mutation-survivors.tsv').open(),delimiter='\t'))
-    ledger=[row for row in ledger if not (oracle/'session'/row['file']).exists()]
+    ledger=[row for row in ledger if not any((oracle/group/row['file']).exists() for group in ('session','banks'))]
     equivalent={key(row) for row in ledger if row['reason'].strip()}
     assert len(equivalent)==len(ledger) and live.isdisjoint(equivalent)
     summaries=[]

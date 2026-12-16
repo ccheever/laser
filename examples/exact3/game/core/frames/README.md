@@ -22,7 +22,10 @@ in the first column are Rust items in game/core/src/present.
 | Recorder, Dependencies | gc_frames_acquire, gc_frames_stop, gc_frames_external | A private frame pins the stopped banks until capture. |
 | LookRows | gc_frames_held | Read both directories while emitting new and changed keys before removals. |
 | Projection | gc_frames_project and gc_frames_resolve | A private directory pins the original names and resolves sets from the committed Looks slots. |
-| Scopes, Wake, wake_due | GcFramesScopes, gc_frames_due | Published world clocks and dependency tables survive failed attempts. |
+| Scopes, Wake, wake_due | GcFrameUsers.load and select, gc_frames_outside_due | Each group commits a sorted reader projection and an installed Wake index. Outside lends its minimum. |
+| ScopeTable | GcFramePages.change, locate, pages, reserve, compact, retained | K owns placement, active order and removal budget. The host lends metadata and owns typed allocations. |
+| Run declarations | GcFrameRun.prepare, declare, retire | The Run owns the declaration order, payload pool, birth cookies and AVL links. |
+| Owner::Instance comparison | gc_frames_piece and gc_frames_pair | Pinned byte pages supply the cursor. The published fallback compares a contiguous pair. |
 | Run::new, set, instance, ordered_instance | gc_frames_prepare, gc_frames_stage, gc_out_instance, gc_frames_ordered | Scratch remains private until preparation succeeds. |
 | Scopes::work, reset, inject, seed, since, each_staged | gc_frames_work, gc_frames_reset, gc_frames_inject, gc_sim_seed_present, gc_frames_since, gc_frames_changed | Development counters and staged rows belong to the frame. |
 | driver::present, judge_publish, cleanup | gc_frames_begin, gc_frames_publish, gc_frames_cleanup and gc_frames_retire | Commit rows, reads, deadlines and breaks together. Advance retirement before releasing a value. |
@@ -182,6 +185,30 @@ Withdrawals keep their names through removal. The immutable table
 of typed values and the World observer are still required for the
 general game. See [the six requests](NOTES.md#frame-recorder-and-publication).
 
+## Live declaration and reader directories
+
+The [Run owner](live_run.lsrk) uses the published payload, instance,
+owner and runindex operations. Prepare saves the previous declaration
+count. Declare returns a slot, a hint validity bit, the used prefix
+and the actual index work. A retry compares the previous publication
+when it differs from that prefix. [Key loans](run_loans.lsrk) resume
+at a u64 position and pin both byte owners through the comparison.
+The Run's own interned keys still have u32 lengths and offsets.
+
+The [page owner](live_pages.lsrk) gives each group a sparse table.
+The adapter keeps a stable box for each physical page and releases
+the boxes selected by compaction. The [reader owner](live_users.lsrk)
+keeps the dependency bank and Wake index across unchanged frames.
+The host projects the committed map on change. Exact searches use
+the whole key with scope last. The Before path charges the first
+out-of-range row. Both membership paths use the shared Reads mask.
+
+The [provider replays](oracle/banks/run.py) exercise the raw mark
+windows, concrete folds, proof pages and checkpoint pins separately.
+A live World still has to lend those stamp windows, closure captures
+and typed allocations. The [requests by row](NOTES.md#published-frame-operations-at-2eb275736a)
+describe what remains in the adapter.
+
 ## Running checks
 
 Source the coordinator environment to supply LASER, LASER_LEAN_CHECK,
@@ -201,7 +228,10 @@ reference checkout for the second command.
 
 The first command verifies and builds the release library and ten
 standalone games for native64 and wasm32 using committed sources.
-It also runs the three session replays. Use `./check.sh session`
+It also runs the session and provider replays. Use `./check.sh banks`
+for the nine providers, four changed answers and five pressure builds.
+The [provider manifest](oracle/banks/sweeps.json) covers the fixture
+inputs, generated graphs and recorded sweeps. Use `./check.sh session`
 to run just those replays and their five live fault controls.
 The input check verifies the [new samples](oracle/session/sweeps.json). The full command also rebuilds
 the Rust vectors, compares generated inputs and runs core and Drift in
@@ -244,12 +274,10 @@ resident memory of the combined sorting process. The results describe
 only the target-order workload. See [the audit notes](research.md) for
 mutation commands and the limits of the implementation.
 
-The core join includes 804 lines of Frames K. Twelve additional
-modules contain 1,112 lines of K. Separate scaffolding comprises
-990 lines of Rust harvesters, 3,176 lines of K tests and private
-providers, 1,277 lines of Python, 47 lines of JavaScript, 92 lines
-of C including the allocator header and a 60-line shell entry.
-The two Store sweep checks add 122 lines of Python.
-The adapter directory adds 854 lines of Rust, Python and shell.
-The session harness adds 544 lines of K tests and 235 lines of Python.
-Counts exclude generated bindings, vectors and upstream fixtures.
+The Core join includes 804 lines of Frames K. Another 16 modules
+contain 1,358 lines of K. The adapter adds 1,396 lines of Rust,
+Python and shell. Outside the adapter the oracle contains
+4,159 lines of K, 990 of Rust, 1,912 of Python,
+47 of JavaScript and 92 of C including the allocator header.
+The shell entry has 61 lines. Counts exclude generated bindings,
+vectors and upstream fixtures.

@@ -6,6 +6,8 @@ python3 -B "$script/audit.py"
 python3 -B "$script/notices.py" audit
 python3 -B "$script/run_owner.py" audit
 export RUN_ABI="$out/run_observed.rs"
+python3 -B "$script/directories.py" audit
+export PAGES_ABI="$out/pages_observed.rs" USERS_ABI="$out/users_observed.rs"
 export NOTIFICATIONS_ABI="$out/noticed.rs"
 export FRAME_CALLS="$out/calls"
 mkdir "$FRAME_CALLS"

@@ -125,7 +125,10 @@ def typed(name='typed'):
     env=dict(os.environ,CARGO_PKG_NAME='exact-game-core')
     src=here/'adapter'/(name+'.rs')
     stock=compile_fixture(game,env,'exact-game-core',src,'stock_'+name,True)
-    env.update(NOTIFICATIONS_ABI=str(bridge/'notify/notifications.rs'),CARGO_TARGET_DIR=str(bridge/'adapter-target'),FRAME_ABI=str(bridge/'abi/frames.rs'),
+    env.update(PAGES_ABI=str(bridge/'pages/live_pages.rs'),
+               USERS_ABI=str(bridge/'users/live_users.rs'),
+               RUN_ABI=str(bridge/'runs/live_run.rs'),
+               NOTIFICATIONS_ABI=str(bridge/'notify/notifications.rs'),CARGO_TARGET_DIR=str(bridge/'adapter-target'),FRAME_ABI=str(bridge/'abi/frames.rs'),
                CARGO_ENCODED_RUSTFLAGS=f'-Lnative={bridge}')
     if name=='retained':
         marker=work/'retained-completion'

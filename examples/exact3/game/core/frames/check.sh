@@ -6,7 +6,7 @@ export CARGO_PROFILE_RELEASE_LTO=false
 here=$(cd "$(dirname "$0")" && pwd -P)
 mode=${1:-check}
 case "$mode" in
-  session|pair|field|batch|staging|declarations|instances|readers|machine|cleanup|copies|warm|inputs|build|replay|extra|folds|mutation) ;;
+  banks|session|pair|field|batch|staging|declarations|instances|readers|machine|cleanup|copies|warm|inputs|build|replay|extra|folds|mutation) ;;
   bench|check) RUST_TREE=$(cd "${RUST_TREE:?}" && pwd -P); export RUST_TREE ;;
   *) exit 2 ;;
 esac
@@ -38,8 +38,8 @@ export CARGO_TARGET_DIR="$work" LASER_CACHE_DIR="${LASER_CACHE_DIR:-$TMPDIR/cach
 if [[ $mode == check ]]; then
     python3 -B "$here/oracle/adapter/bun.py" "$PWD/bin"
 fi
-if [[ $mode == session ]]; then
-    exec python3 -B "$here/oracle/session/check.py" session
+if [[ $mode == session || $mode == banks ]]; then
+    exec python3 -B "$here/oracle/$mode/check.py" "$mode"
 fi
 python3 -B "$here/oracle/run.py" "$mode"
 if [[ $mode == check || $mode == readers ]]; then
@@ -54,6 +54,7 @@ if [[ $mode == check ]]; then
 fi
 if [[ $mode == check || $mode == inputs || $mode == build ]]; then
     python3 -B "$here/oracle/session/check.py" "$mode"
+    python3 -B "$here/oracle/banks/check.py" "$mode"
 fi
 if [[ $mode == check ]]; then
     echo "Receipt saved in $PWD/evidence.json"

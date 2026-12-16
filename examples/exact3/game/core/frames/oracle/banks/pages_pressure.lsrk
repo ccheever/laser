@@ -1,0 +1,4 @@
+pub fn test_gc_frames_short_directory() -> bool:
+	facets fuel
+	var table: GcFramePages=GcFramePages()
+	return not table.reserve(n: 2)

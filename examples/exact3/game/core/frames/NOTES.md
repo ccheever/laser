@@ -64,6 +64,70 @@ capture the Outside iterator, its branch in the producer, the cell
 in Carried or the panic payload. Please lend the captured callback
 and the actual producer name and site for the proof failure.
 
+For src/present/scopes.rs the native GcFramePages session now owns
+the directory, slot placement, page order, removal reserve and
+compaction budget. The native GcFrameUsers session owns the immutable
+sorted projection and Wake index. It rebuilds from the committed
+PreparedMap on change. It seeks exact dependencies through the shared
+cursor. A cloned proof receives private page and reader roots.
+Please expose a single transferable root for the three typed lists,
+including allocation capacities, and an incremental projection from
+the same committed Store edit journal as PreparedMap. Current
+projection construction still enumerates every key of a changed
+group. The Rust map is visible to the original peak and replay
+observers. Removing that map needs the same spare replay, peak and
+contraction observations from K. The segmented proof loan pins Look
+claims but does not carry the typed list allocations or callbacks.
+
+For src/present/publish.rs the published-key shortcut uses the live
+Run owner's used, declared and same fields. After a reordered or
+aborted run the comparison against the committed list also uses K
+instance equality. Please supply a stable, ordered loan of the
+committed owner's key list with the same payload claims as the Run,
+including paged keys. The Rust publisher still owns its typed
+RowKey vector, value judgment and withdrawal callbacks. RunIndex
+indexes the current attempted declarations only.
+
+For src/tests/scope_turns.rs the scope group now uses the native K
+slot, Run and Wake owners. A checkpoint opened from the History pin
+table supplies stale to the sequence decision. A seeded loss of
+stale refuses the shorter sequence. Please supply the transferable
+World and presentation roots for Sim::restore, including the actual
+registered list payloads. GcRootIndex opens a child, with new identity.
+Opening a child and restoring a live Sim have different lifetimes.
+The 20,000-scope probes can see index creation but cannot inspect
+arena slack and final release of the K session allocations.
+
+For src/present/driver.rs each sealed proof page now supplies its
+own group turn and resource dependency loan after the caller clears
+the originals. The live driver asks K for both the observed and the
+staged epoch. Please supply the live proof callback environment
+and an ordered reader root that spans pages. Independent lower bounds
+on detached pages verify scope membership but cannot represent a
+single cross-page probe count for all readers. A proof root must
+also hold the published key directory and all typed list claims
+through the last callback.
+
+For src/present/targets.rs both live membership paths ask the Reads
+provider for the inline or spilled mask. The sealed group uses K
+lower bounds and Wake selection with the original tick. Please
+supply an immutable primary and fallback pair for each marked page,
+including the frontier for a sparse position and a stable allocator
+loan for that epoch. The cache has no source for a column's individual
+stamp pages or generation after a World restore. The current live
+adapter receives Store's merged iterators.
+
+For src/tests/present_table.rs the three real sparse-page cases
+now obtain their slot addresses and active list from GcFramePages.
+The page owner reserves before removal, compacts with a shared
+budget and returns the physical slots for freeing the typed boxes.
+The reported byte count is gc_scope_retained for the Rust layout,
+with the host counting all three nested lists. It is not a physical
+measurement of arena capacity, recycled storage or the temporary
+projection. Please expose K capacity, release and repack counters
+through the allocator and the live reverse bank's contraction and
+peak. The Shrinking test still observes PreparedMap directly.
+
 ### Frame recorder and publication
 
 For src/tests/present_prepare.rs the detached attempt now stops each

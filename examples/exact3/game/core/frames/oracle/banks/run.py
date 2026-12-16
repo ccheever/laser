@@ -15,6 +15,12 @@ def provider(part):
     return runpy.run_path(str(base/(part+'_provider.py')))['source'](core)
 
 def parts(name):
+    if name in ('live_users','live_pages'):
+        import directories
+        body=directories.source(name[5:])+'\n'
+        src=(here/(name+'.lsrk')).read_text()
+        if name=='live_users': return body+vector('depusers',src)
+        return body+(here/'inspect.lsrk').read_text()+'\n'+src
     if name=='mixed':
         first,mixed,entity,*_=(here.parent/'fixes.txt').read_text().splitlines()
         scope,raw=first.split('|')
@@ -55,6 +61,21 @@ def parts(name):
     # Keep the lead's trace driver intact. Compare each word here in
     # every arm, including order, work, refused calls and lifetimes.
     text=(shared/(name+'_test.lsrk')).read_text().replace('pub fn test_gc_','pub fn test_gc_frames_bank_')
+    if name=='scopeloans':
+        import directories
+        body=directories.source('users')+'\n'+(here/'proof_turn.lsrk').read_text()
+        marker='\tdst[0]=as_u64(p.first.rows'
+        assert text.count(marker)==1
+        text=text.replace(marker,'''	if not gc_frames_proof_turn(s:, page: p, edit turns: e, edit bank: b, expected: src): return false
+	if not gc_frames_proof_turn(s:, page: q, edit turns: j, edit bank: g, expected: src): return false
+'''+marker)+'\n'+body
+    if name in ('roots','scopeloans'):
+        import re
+        for file,fn in [('driver','reset_sequence'),('scopes','turn'),('attempt','decide')]:
+            code=(home/(file+'.lsrk')).read_text()
+            body,=re.findall(r'^pub fn gc_frames_'+fn+r'\(.*\n(?:\t.*\n)+',code,re.M)
+            text+='\n'+body
+        if name=='roots': text+='\n'+(here/'restore.lsrk').read_text()
     if name=='summary':
         words=(here.parent/'fold.txt').read_text().split()
         raw=b''.join(int(n).to_bytes(8,'little') for n in words)
@@ -77,9 +98,25 @@ pub fn test_gc_frames_{name}_check() -> bool:
 	return gc_frames_{name}_check(src: INPUT, expected: EXPECTED)
 ''')
 
+def graphs(name):
+    yield name,parts(name)
+    if name=='live_run':
+        yield 'pressure',parts('pressure')
+    if name in ('live_users','live_pages'):
+        import directories
+        part=name[5:]
+        body=directories.source(part)
+        test=(here/(part+'_pressure.lsrk')).read_text()
+        # A separate build restricts a single native arena to one byte.
+        for field in {'users':['cells','wake'], 'pages':['tables','inactive']}[part]:
+            prefix='\n\t'+field+': Arena['
+            assert body.count(prefix)==1
+            start=body.index('arena_new(0)',body.index(prefix))
+            yield field,body[:start]+body[start:].replace('arena_new(0)','arena_new(1)',1)+'\n'+test
+
 if __name__=='__main__':
     for name in sys.argv[1:]:
         print(name,flush=True)
         os.chdir(tempfile.mkdtemp(prefix='frames-'+name+'.'))
-        replay(parts(name),bool(os.environ.get('KMUTATE_ROOT')))
-        if name=='live_run': replay(parts('pressure'),bool(os.environ.get('KMUTATE_ROOT')))
+        for label,src in graphs(name):
+            replay(src,bool(os.environ.get('KMUTATE_ROOT')))

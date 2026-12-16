@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+live_users.lsrk	12	1	!=	==	refused	3	if published.len!=0 or bank.len%4!=0: return false
+live_users.lsrk	12	1	published.len!=0 or bank.len%4!=0	true	refused	4	if published.len!=0 or bank.len%4!=0: return false
+live_users.lsrk	12	1	false	true	refused	3	if published.len!=0 or bank.len%4!=0: return false
+live_users.lsrk	12	1	published.len!=0 or bank.len%4!=0	false	refused	3	if published.len!=0 or bank.len%4!=0: return false
+live_users.lsrk	16	1	not gs_banks_reserve(edit cells:, count: n, limit: n)	true	refused	6	if not gs_banks_reserve(edit cells:, count: n, limit: n): return false
+live_users.lsrk	16	1	false	true	SURVIVED	4	if not gs_banks_reserve(edit cells:, count: n, limit: n): return false
+live_users.lsrk	16	1	not	(removed)	refused	5	if not gs_banks_reserve(edit cells:, count: n, limit: n): return false
+live_users.lsrk	17	1	<	<=	refused	1	for i in 0..<n:
+live_users.lsrk	19	1	false	true	refused	3	if bank[at]>4294967295 or bank[at+1]>10: return false
+live_users.lsrk	19	1	>	>=	refused	6	if bank[at]>4294967295 or bank[at+1]>10: return false
+live_users.lsrk	19	1	or	and	SURVIVED	4	if bank[at]>4294967295 or bank[at+1]>10: return false
+live_users.lsrk	22	1	not	(removed)	refused	5	if op.key.tag>10 or not batch.push(op): return false
+live_users.lsrk	22	1	false	true	refused	5	if op.key.tag>10 or not batch.push(op): return false
+live_users.lsrk	22	1	op.key.tag>10 or not batch.push(op)	true	refused	3	if op.key.tag>10 or not batch.push(op): return false
+live_users.lsrk	22	1	op.key.tag>10 or not batch.push(op)	false	refused	3	if op.key.tag>10 or not batch.push(op): return false
+live_users.lsrk	23	1	not	(removed)	refused	6	if not gs_banks_batch(edit state:, edit cells:, pool: b"", epoch: 1, edit batch:): return false
+live_users.lsrk	23	1	not gs_banks_batch(edit state:, edit cells:, pool: b"", epoch: 1, edit batch:)	false	refused	4	if not gs_banks_batch(edit state:, edit cells:, pool: b"", epoch: 1, edit batch:): return false
+live_users.lsrk	24	1	not gs_banks_commit(edit state:, epoch: 1) or state.held!=n	false	refused	5	if not gs_banks_commit(edit state:, epoch: 1) or state.held!=n: return false
+live_users.lsrk	24	1	false	true	refused	5	if not gs_banks_commit(edit state:, epoch: 1) or state.held!=n: return false
+live_users.lsrk	24	1	not	(removed)	refused	6	if not gs_banks_commit(edit state:, epoch: 1) or state.held!=n: return false
+live_users.lsrk	24	1	not gs_banks_commit(edit state:, epoch: 1) or state.held!=n	true	refused	4	if not gs_banks_commit(edit state:, epoch: 1) or state.held!=n: return false
+live_users.lsrk	24	1	!=	==	refused	4	if not gs_banks_commit(edit state:, epoch: 1) or state.held!=n: return false
+live_users.lsrk	24	1	or	and	refused	4	if not gs_banks_commit(edit state:, epoch: 1) or state.held!=n: return false
+live_users.lsrk	26	1	not	(removed)	refused	5	if not deadlines.ready or not wake.push(deadlines): return false
+live_users.lsrk	26	1	false	true	SURVIVED	4	if not deadlines.ready or not wake.push(deadlines): return false
+live_users.lsrk	26	1	not	(removed)	refused	4	if not deadlines.ready or not wake.push(deadlines): return false
+live_users.lsrk	26	1	not deadlines.ready or not wake.push(deadlines)	true	refused	3	if not deadlines.ready or not wake.push(deadlines): return false
+live_users.lsrk	32	1	!=	==	refused	6	if published.len==0 or work.len!=1: return bad
+live_users.lsrk	32	1	or	and	refused	5	if published.len==0 or work.len!=1: return bad
+live_users.lsrk	32	1	==	!=	refused	3	if published.len==0 or work.len!=1: return bad
+live_users.lsrk	33	1	not	(removed)	refused	3	if tag==10 and not scan:
+live_users.lsrk	34	1	false	true	refused	6	let result=gc_wake_due(state: wake.at(0), edit users:, prior: a, now:, outside: false, group: 0, count: 0, edit targets: dst)
+live_users.lsrk	35	1	not result.ok	false	refused	7	if not result.ok: return bad
+live_users.lsrk	35	1	not result.ok	true	refused	5	if not result.ok: return bad
+live_users.lsrk	35	1	not	(removed)	refused	3	if not result.ok: return bad
+live_users.lsrk	40	1	==	!=	refused	6	let walk=gc_frames_users(state: published.at(0), edit cells:, key:, before: tag==10, now:, scan:, edit targets: hits)
+live_users.lsrk	41	1	not	(removed)	refused	6	if not walk.complete or hits.len>dst.len: return bad
+live_users.lsrk	41	1	>	>=	refused	6	if not walk.complete or hits.len>dst.len: return bad
+live_users.lsrk	41	1	or	and	refused	6	if not walk.complete or hits.len>dst.len: return bad
+live_users.lsrk	46	1	scan	false	refused	3	if scan: work[0]+=as_u64(walk.appended)

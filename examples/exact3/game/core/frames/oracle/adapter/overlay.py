@@ -256,3 +256,51 @@ section('present/scopes','#[derive(Default)]\npub(super) struct Declarations',
         Path(__file__).with_name('run_owner.rs').read_text())
 section('present','        (run.same, run.declared, run.published) =',
         '        // A run that aborted', '        run.prepare_directory();\n')
+
+change(s,'pub(super) type ScopeTable = exact_game_store::Sparse<Scope>;',
+       Path(__file__).with_name('pages.rs').read_text()+'\n'+Path(__file__).with_name('users.rs').read_text())
+change(s,'pub(super) users: PreparedMap', 'pub(super) readers: Readers,\n    pub(super) users: PreparedMap')
+change(s,'users: PreparedMap::default(),', 'readers: Readers::default(),\n                users: PreparedMap::default(),')
+change(s,'std::mem::swap(&mut old.reads, &mut run.reads);',
+       'std::mem::swap(&mut old.reads, &mut run.reads);\n                if run.scope.1!=u32::MAX { g.scopes.sync(run.scope.1); }')
+change('present/publish','g.scopes.resize(key, false, true);',
+       'g.scopes.resize(key, false, true);\n            } else {\n                g.scopes.sync(key);')
+change('present/publish','g.users.commit(self.scopes.epoch);','''g.users.commit(self.scopes.epoch);
+            g.publish_users(self.read.recorder.unwrap().wake.get().is_some());''')
+section(s,'    let now = crate::read::tick_key', '    let Some(group) = group else', '')
+section(s,'    let users = &scopes.groups[group].users;', '\n    None\n}', '''    if scopes.fault(PresentFault::ScanResourceUsers) {
+        for (dep, key) in scopes.groups[group].users.keys() {
+            scopes.count(|c| c.user_steps += 1);
+            if matches!(dep, Dep::Before(tick) if due(*tick)) { targets.push(*key); }
+        }
+    } else {
+        scopes.groups[group].select(Dep::Before(crate::read::tick_key(scopes.tick)),read.world.tick().0,scopes,targets);
+    }''')
+section(t,'        #[cfg(debug_assertions)]\n        let before = g.users.comparisons();',
+        '\n    }\n\n    pub(super) fn order','        g.select(dep,0,self.scopes,targets);')
+
+# Compare retained output against the previous publication, which can
+# differ from the attempted Run prefix after cancellation.
+change('present/publish','run.same && run.used == run.declared || assume_same',
+       'run.retains_keys() || assume_same')
+section('present/publish','                && !old\n                    .rows',
+        '\n            {\n                run.keys', '''                && !(old.rows.len() == run.used && old.rows.iter().zip(&run.rows[..run.used])
+                    .all(|(prior,(key,_,_))| prior.1 == key.1 && match (&prior.0,&key.0) {
+                        (Owner::Instance {scope: a,key: x},Owner::Instance {scope: b,key: y}) =>
+                            match k::gc_frames_pair(u32::MAX,a.0,a.1,x,b.0,b.1,y).unwrap() {
+                                1 | 3 => false,
+                                2 => true,
+                                _ => panic!("unavailable publication key"),
+                            },
+                        _ => prior.0 == key.0,
+                    }))''')
+change('present/driver','read.epochs.at.get(i as usize).copied().unwrap_or(0)',
+       'k::gc_frames_epoch(true,i,&read.epochs.at).unwrap()')
+
+# Use the same mask layout when walking sparse member pages and when
+# a marked row is encountered in the ordinary column iterator.
+path=src/'present/targets.rs'
+body=path.read_text()
+assert body.count('s.reads.has(slot)')==2
+path.write_text(body.replace('s.reads.has(slot)',
+    'k::gc_read_contains(s.reads.first,&s.reads.own,slot as u64).unwrap()'))

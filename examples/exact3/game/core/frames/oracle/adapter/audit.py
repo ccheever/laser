@@ -9,7 +9,7 @@ out=Path.cwd()
 here=Path(__file__).resolve().parent
 abi=out/'abi/frames.rs'
 src=abi.read_text()
-names=re.findall(r'^pub fn (gc_(?:frames_\w+|sim_seed_present))\(',src,re.M)
+names=re.findall(r'^pub fn (gc_(?:frames_\w+|read_contains|sim_seed_present))\(',src,re.M)
 assert names and len(names)==len(set(names))
 for name in names:
     start=src.index('pub fn '+name+'(')
