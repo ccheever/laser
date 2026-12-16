@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+state.lsrk	11	1	kind>3 or (kind==0 and size!=0)	true	refused	1	if kind>3 or (kind==0 and size!=0): return 4294967296
+state.lsrk	11	1	>	>=	refused	1	if kind>3 or (kind==0 and size!=0): return 4294967296
+state.lsrk	13	1	size>0xffffffff-candidate.length	false	refused	2	if size>0xffffffff-candidate.length: candidate.length=0
+state.lsrk	14	1	==	!=	refused	1	if candidate.count==0xffffffff and (kind==0 or (kind==2 and size!=0)): candidate.count=0
+state.lsrk	14	1	and	or	refused	2	if candidate.count==0xffffffff and (kind==0 or (kind==2 and size!=0)): candidate.count=0
+state.lsrk	16	1	==	!=	refused	2	if kind==2:
+state.lsrk	16	1	kind==2	false	refused	2	if kind==2:
+state.lsrk	19	1	==	!=	refused	2	offset=rc_writer_append(edit writer:candidate,command_limit:0xffffffff,byte_limit:0xffffffff,size:,emit:kind==0,upload:kind==3)
+state.lsrk	20	1	==	!=	refused	2	if offset==4294967296: return offset
+state.lsrk	20	1	offset==4294967296	false	refused	2	if offset==4294967296: return offset
+state.lsrk	34	1	and	or	refused	2	if slots[i].phase==0 and slots[i].seat.generation!=0xffffffff:
+state.lsrk	34	1	!=	==	refused	2	if slots[i].phase==0 and slots[i].seat.generation!=0xffffffff:
+state.lsrk	34	1	==	!=	refused	2	if slots[i].phase==0 and slots[i].seat.generation!=0xffffffff:
+state.lsrk	34	1	slots[i].phase==0 and slots[i].seat.generation!=0xffffffff	true	refused	2	if slots[i].phase==0 and slots[i].seat.generation!=0xffffffff:
+state.lsrk	38	1	==	!=	refused	2	if at==slots.len: return 0
+state.lsrk	40	1	at>=slots.len or slots[at].phase!=2	false	refused	3	if at>=slots.len or slots[at].phase!=2: return 0xffffffffffffffff
+state.lsrk	42	1	not rc_seat_take(edit row:,view:,generation:)	true	refused	0	if not rc_seat_take(edit row:,view:,generation:): return 0xffffffffffffffff
+state.lsrk	42	1	not	(removed)	refused	2	if not rc_seat_take(edit row:,view:,generation:): return 0xffffffffffffffff
+state.lsrk	42	1	not rc_seat_take(edit row:,view:,generation:)	false	refused	0	if not rc_seat_take(edit row:,view:,generation:): return 0xffffffffffffffff
+state.lsrk	49	1	>=	>	refused	1	if at>=slots.len: return false
+state.lsrk	49	1	at>=slots.len	false	refused	1	if at>=slots.len: return false
+state.lsrk	49	1	false	true	refused	2	if at>=slots.len: return false
+state.lsrk	49	1	at>=slots.len	true	refused	2	if at>=slots.len: return false
+state.lsrk	51	1	not rc_seat_publish(edit row:,generation:as_u32(ticket>>32),action:,serial:,epoch:)	false	refused	0	if not rc_seat_publish(edit row:,generation:as_u32(ticket>>32),action:,serial:,epoch:): return false
+state.lsrk	51	1	not rc_seat_publish(edit row:,generation:as_u32(ticket>>32),action:,serial:,epoch:)	true	refused	1	if not rc_seat_publish(edit row:,generation:as_u32(ticket>>32),action:,serial:,epoch:): return false
+state.lsrk	53	1	true	false	refused	1	return true
+state.lsrk	58	1	at>=slots.len	true	refused	2	if at>=slots.len: return false
+state.lsrk	58	1	>=	>	refused	3	if at>=slots.len: return false
+state.lsrk	63	1	==	!=	refused	1	if ticket==0: return true
+state.lsrk	63	1	true	false	refused	1	if ticket==0: return true
+state.lsrk	63	1	ticket==0	false	refused	2	if ticket==0: return true
+state.lsrk	65	1	at>=slots.len	true	refused	1	if at>=slots.len: return false
+state.lsrk	65	1	at>=slots.len	false	refused	1	if at>=slots.len: return false
+state.lsrk	65	1	>=	>	refused	2	if at>=slots.len: return false
+state.lsrk	65	1	false	true	refused	2	if at>=slots.len: return false
+state.lsrk	67	1	not	(removed)	refused	2	if not rc_seat_forget(edit row:,view:,generation:as_u32(ticket>>32)): return false
+state.lsrk	79	1	or	and	refused	2	return first or (mips and tag==2)
+state.lsrk	79	1	and	or	refused	3	return first or (mips and tag==2)
+state.lsrk	87	1	<=	<	refused	2	requires plan.batches<=rows.len
+state.lsrk	88	1	<=	<	refused	2	requires plan.count<=rows.len-plan.batches

@@ -95,6 +95,7 @@ def check():
                          for t in ['native64','wasm32']})
     contracts, = work.glob('contract.*')
     summary['contracts'] = dict(
+        controls=json.loads((contracts/"controls.json").read_text()),
         archive_sha256=hashlib.sha256((contracts/'libborrowed.a').read_bytes()).hexdigest(),
         source_sha256=hashlib.sha256((contracts/'borrowed.lsrk').read_bytes()).hexdigest(),
         build=(contracts/'laser.log').read_text().splitlines()[0],

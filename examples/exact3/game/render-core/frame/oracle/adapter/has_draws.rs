@@ -12,7 +12,7 @@
             batches: start.try_into().unwrap(),
             count: plan.batches.len().try_into().unwrap(),
         };
-        if c::rc_plan_draws(range, &rows).unwrap() {
+        if c::rc_frame_plan_draws(range, &rows).unwrap() {
             return true;
         }
     }

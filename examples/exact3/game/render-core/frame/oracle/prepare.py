@@ -172,3 +172,4 @@ def install(src):
         result=adapt(text)
         assert result!=text
         p.write_text(result if name=='producer/sync' else result.replace('k::rc_','crate::rc_native::rc_').replace('k::RcStamp','crate::rc_native::RcStamp'))
+    runpy.run_path(str(Path(__file__).parent/'adapter/lifecycle.py'))['install'](src)

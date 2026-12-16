@@ -1,0 +1,106 @@
+from "types.lsrk" import RcSeat, RcWriter, RcPlan, RcCheckedBatch
+from "writer.lsrk" import rc_writer_new
+from "seats.lsrk" import RcSeatSlot
+from "passes.lsrk" import RcPassHooks, rc_pass_hooks
+from "state.lsrk" import rc_frame_reserve, rc_frame_take, rc_frame_publish, rc_frame_forget, rc_frame_visible, rc_frame_install_post, rc_frame_install_layers, rc_frame_actions, rc_frame_plan_draws
+
+pub fn test_rc_frame_stream() -> bool:
+	var w=rc_writer_new(commands:3,bytes:5)
+	if rc_frame_reserve(edit w:,kind:0,size:1)!=4294967296: return false
+	if rc_frame_reserve(edit w:,kind:4,size:0)!=4294967296: return false
+	if rc_frame_reserve(edit w:,kind:0,size:0)!=0: return false
+	if w.count!=1 or w.length!=0 or w.written!=0: return false
+	if rc_frame_reserve(edit w:,kind:1,size:9)!=0: return false
+	if w.count!=1 or w.length!=9 or w.written!=0: return false
+	if rc_frame_reserve(edit w:,kind:2,size:0)!=9: return false
+	if w.count!=1 or w.length!=9 or w.written!=0: return false
+	if rc_frame_reserve(edit w:,kind:2,size:7)!=9: return false
+	if w.count!=2 or w.length!=16 or w.written!=7: return false
+	if rc_frame_reserve(edit w:,kind:3,size:3)!=16: return false
+	if w.count!=2 or w.length!=19 or w.written!=10: return false
+	w.length=0xfffffffe
+	w.count=0xfffffffe
+	if rc_frame_reserve(edit w:,kind:2,size:1)!=0xfffffffe: return false
+	if w.length!=0xffffffff or w.count!=0xffffffff: return false
+	if rc_frame_reserve(edit w:,kind:2,size:0)!=0xffffffff or w.count!=0xffffffff: return false
+	if rc_frame_reserve(edit w:,kind:1,size:0)!=0xffffffff or w.count!=0xffffffff: return false
+	w.written=0xffffffffffffffff
+	if rc_frame_reserve(edit w:,kind:2,size:1)!=4294967296: return false
+	if w.count!=0xffffffff or w.length!=0xffffffff or w.written!=0xffffffffffffffff: return false
+	w.written=0
+	if rc_frame_reserve(edit w:,kind:2,size:3)!=0: return false
+	return w.length==3 and w.count==1 and w.written==3 and w.commands==3 and w.bytes==5
+
+pub fn test_rc_frame_ticket() -> bool:
+	var slots:FixedArray[RcSeatSlot,2]=fixed_new()
+	let invalid:u64=0xffffffffffffffff
+	let key=rc_frame_take(edit slots:slots.as_mut_slice(),view:4,ticket:0)
+	if key!=4294967296: return false
+	if rc_frame_take(edit slots:slots.as_mut_slice(),view:4,ticket:key)!=invalid: return false
+	if rc_frame_take(edit slots:slots.as_mut_slice(),view:4,ticket:2)!=invalid: return false
+	if rc_frame_publish(edit slots:slots.as_mut_slice(),ticket:2,action:1,serial:9,epoch:6): return false
+	if rc_frame_publish(edit slots:slots.as_mut_slice(),ticket:0,action:1,serial:9,epoch:6): return false
+	if not rc_frame_publish(edit slots:slots.as_mut_slice(),ticket:key,action:1,serial:9,epoch:6): return false
+	if slots[0].seat.epoch!=6: return false
+	if not rc_frame_visible(slots:slots.as_slice(),ticket:key,view:4,serial:9): return false
+	if rc_frame_visible(slots:slots.as_slice(),ticket:2,view:4,serial:9): return false
+	if rc_frame_visible(slots:slots.as_slice(),ticket:key,view:4,serial:8): return false
+	if rc_frame_take(edit slots:slots.as_mut_slice(),view:5,ticket:key)!=invalid: return false
+	let other=rc_frame_take(edit slots:slots.as_mut_slice(),view:5,ticket:0)
+	if other!=key+1: return false
+	if rc_frame_take(edit slots:slots.as_mut_slice(),view:6,ticket:0)!=0: return false
+	if not rc_frame_publish(edit slots:slots.as_mut_slice(),ticket:other,action:0,serial:0,epoch:0): return false
+	if rc_frame_take(edit slots:slots.as_mut_slice(),view:4,ticket:key)!=key: return false
+	if not rc_frame_publish(edit slots:slots.as_mut_slice(),ticket:key,action:2,serial:9,epoch:7): return false
+	if rc_frame_visible(slots:slots.as_slice(),ticket:key,view:4,serial:9): return false
+	if not rc_frame_forget(edit slots:slots.as_mut_slice(),ticket:0,view:7): return false
+	if rc_frame_forget(edit slots:slots.as_mut_slice(),ticket:2,view:4): return false
+	if rc_frame_forget(edit slots:slots.as_mut_slice(),ticket:key,view:5): return false
+	if not rc_frame_forget(edit slots:slots.as_mut_slice(),ticket:key,view:4): return false
+	let fresh=rc_frame_take(edit slots:slots.as_mut_slice(),view:4,ticket:0)
+	if fresh!=8589934592: return false
+	if not rc_frame_publish(edit slots:slots.as_mut_slice(),ticket:fresh,action:1,serial:9,epoch:6): return false
+	if rc_frame_visible(slots:slots.as_slice(),ticket:key,view:4,serial:9): return false
+	return rc_frame_visible(slots:slots.as_slice(),ticket:fresh,view:4,serial:9)
+
+pub fn test_rc_frame_hooks() -> bool:
+	var hooks=rc_pass_hooks()
+	if rc_frame_actions(hooks:)!=0: return false
+	for i in 0..<4:
+		if rc_frame_install_post(edit hooks:,lit:i%2==1,multi:i>1)!=i+1: return false
+		if rc_frame_actions(hooks:)!=i+4: return false
+	if not rc_frame_install_layers(edit hooks:,mips:false): return false
+	if rc_frame_install_layers(edit hooks:,mips:false): return false
+	if not rc_frame_install_layers(edit hooks:,mips:true): return false
+	if not rc_frame_install_layers(edit hooks:,mips:true): return false
+	if rc_frame_install_layers(edit hooks:,mips:false): return false
+	return hooks.layers==2
+
+pub fn test_rc_frame_active_range() -> bool:
+	var rows:FixedArray[RcCheckedBatch,2]=fixed_new()
+	var row=rows[0]
+	row.span_count=1
+	row.count=3
+	rows[0]=row
+	var plan=RcPlan(producer:4,batches:1,count:1)
+	if rc_frame_plan_draws(plan:,rows:rows.as_slice()): return false
+	plan.batches=2
+	plan.count=0
+	if rc_frame_plan_draws(plan:,rows:rows.as_slice()): return false
+	plan.count=1
+	plan.batches=0
+	return rc_frame_plan_draws(plan:,rows:rows.as_slice())
+
+pub fn test_rc_frame_exhaustion() -> bool:
+	var slots:FixedArray[RcSeatSlot,2]=fixed_new()
+	var last=slots[0]
+	last.seat.generation=0xffffffff
+	slots[0]=last
+	let id=rc_frame_take(edit slots:slots.as_mut_slice(),view:0,ticket:0)
+	if id!=4294967297: return false
+	if rc_frame_take(edit slots:slots.as_mut_slice(),view:0,ticket:0)!=0: return false
+	if rc_frame_visible(slots:slots.as_slice(),ticket:id,view:0,serial:0): return false
+	if not rc_frame_publish(edit slots:slots.as_mut_slice(),ticket:id,action:1,serial:0,epoch:0): return false
+	if rc_frame_take(edit slots:slots.as_mut_slice(),view:0,ticket:1)!=0xffffffffffffffff: return false
+	if not rc_frame_visible(slots:slots.as_slice(),ticket:id,view:0,serial:0): return false
+	return rc_frame_forget(edit slots:slots.as_mut_slice(),ticket:id,view:0)

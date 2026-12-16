@@ -560,6 +560,16 @@
         "instance",
         "all_reads"
       ],
+      "consumers": {
+        "state": {
+          "tests": 5,
+          "wasm": 5,
+          "arms": 3,
+          "refused": 40,
+          "cache": "22ed1d3788c7308e30dae2ee0da7510af6f9915725654b3c46dbf4d57c9ae640",
+          "lean": "built state_test (wasm32 freestanding, -O3, 11027 bytes, 1028.94 ms, elided=20, emitted=16, LEAN 24/41)"
+        }
+      },
       "sweep": {
         "results": "360905651840366ddc05d631287f5ccb925ba2b40303b87737817b2e4d7b105e",
         "identity": "67252f026dc49c8bdc1606cf5ba505f9a4a5a38b03e118b04506e49285f75730",
@@ -573,12 +583,12 @@
     "3": {
       "commands": [
         {
-          "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_91a63f10be1e27d9 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_91a63f10be1e27d9.rlib",
+          "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_4ddb4dd8a3e5c2c9 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_4ddb4dd8a3e5c2c9.rlib",
           "exit": 0,
           "log": null
         },
         {
-          "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_91a63f10be1e27d9.rlib $work/constant.rs -o $work/constant",
+          "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_4ddb4dd8a3e5c2c9.rlib $work/constant.rs -o $work/constant",
           "exit": 0,
           "log": null
         },
@@ -603,197 +613,197 @@
           "log": "scenario.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --test-threads=1 --show-output hostless:: arena:: defects:: passes:: producer_time:: draw_builder_example",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --test-threads=1 --show-output hostless:: arena:: defects:: passes:: producer_time:: draw_builder_example",
           "exit": 101,
           "log": "trace.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_draw_new.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_draw_words.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
           "exit": 101,
           "log": "skip-rc_depth_ops.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
           "exit": 101,
           "log": "skip-rc_depth_live.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_plan_emits.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
           "exit": 101,
           "log": "skip-rc_plan_read.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_frame_copy.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_frame_msaa.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_frame_no_depth.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_frame_stamp.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
           "exit": 101,
           "log": "skip-rc_frame_wants.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
           "exit": 101,
           "log": "skip-rc_virtual_rect.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact producer_time::seeded_early_producer_deadline_is_refused",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact producer_time::seeded_early_producer_deadline_is_refused",
           "exit": 101,
           "log": "skip-rc_report_tick.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::a_strip_of_two_bones_is_drawn_between_its_last_two_ticks",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact passes::a_strip_of_two_bones_is_drawn_between_its_last_two_ticks",
           "exit": 101,
           "log": "skip-rc_report_bone.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
           "exit": 101,
           "log": "skip-rc_report_visit.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
           "exit": 101,
           "log": "skip-rc_retire_action.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
           "exit": 101,
           "log": "skip-rc_placed_new.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
           "exit": 101,
           "log": "skip-rc_placed_layer.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
           "exit": 101,
           "log": "skip-rc_placed_tint.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
           "exit": 101,
           "log": "skip-rc_plan_target.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
           "exit": 101,
           "log": "skip-rc_plan_clear.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_plan_step.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_plan_pipeline.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
           "exit": 101,
           "log": "skip-rc_plan_sample.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
           "exit": 101,
           "log": "skip-rc_plan_colours.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
           "exit": 101,
           "log": "skip-rc_report_schedule.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
           "exit": 101,
           "log": "skip-rc_renderer_report.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
           "exit": 101,
           "log": "skip-rc_report_next.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
           "exit": 101,
           "log": "skip-rc_retire_stamp.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_frame_admit.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_frame_phase.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_renderer_frame.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
           "exit": 101,
           "log": "skip-rc_renderer_frame_scheduled.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_frame_dimensions.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_frame_blend.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_frame_geometry.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_frame_upload.log"
         },
         {
-          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/e372d5ab7a81183a/out/suite-e372d5ab7a81183a --exact arena::a_steady_frame_does_not_reallocate_its_arena",
           "exit": 101,
           "log": "skip-rc_frame_globals.log"
         },
@@ -803,8 +813,8 @@
           "log": "measure.log"
         }
       ],
-      "source_sha256": "ca69e058458ef38afaac2942194d439c7c2a0885b93b0b008727a7244280050b",
-      "archive_sha256": "3f148f50915a01dc2de4dac0871cbe464e384c3b6e247b810b88afe7cc08cd24",
+      "source_sha256": "8259c54193fcc2ace6bbb0071501ed76d67609957f9b1ca3250aef6aa2def404",
+      "archive_sha256": "e716d4aedb439824fedb6220004f70760ce54845ced2ebd7b9833e41615d47dd",
       "packages": {
         "exact_game_2d": {
           "programs": 31,
@@ -882,22 +892,38 @@
       ],
       "lean": {
         "native64": {
-          "verified_fns": 398,
-          "lean_approved_sites": 2292,
-          "lean_total_sites": 3072,
-          "residual_sites": 780
+          "verified_fns": 403,
+          "lean_approved_sites": 2358,
+          "lean_total_sites": 3149,
+          "residual_sites": 791
         },
         "wasm32": {
-          "verified_fns": 398,
-          "lean_approved_sites": 2292,
-          "lean_total_sites": 3072,
-          "residual_sites": 780
+          "verified_fns": 403,
+          "lean_approved_sites": 2358,
+          "lean_total_sites": 3149,
+          "residual_sites": 791
         }
       },
       "contracts": {
-        "archive_sha256": "c3e25d849173de78406e4b3b04e7add2917deceb7f2801fa39383573f013ab28",
-        "source_sha256": "1e3d4e28ee2dabc8841596a7913029be9fa2317dc96a3d8e7e45a92a9f31f448",
-        "build": "built 2 modules (-O3, 2/2 CAS hits, 178.56 ms, elided=2, emitted=12, cache=9259 KiB, LEAN 5/18)",
+        "controls": {
+          "rounds": 1000000,
+          "skipped": 9,
+          "replaced": 9,
+          "entries": [
+            "rc_frame_reserve",
+            "rc_frame_take",
+            "rc_frame_publish",
+            "rc_frame_visible",
+            "rc_frame_forget",
+            "rc_frame_install_post",
+            "rc_frame_install_layers",
+            "rc_frame_actions",
+            "rc_frame_plan_draws"
+          ]
+        },
+        "archive_sha256": "bcc106c7b524aa6d829c8e1698f2630fb311f3dd549a35a82e1e76377d5d9bd4",
+        "source_sha256": "c69db9da7a8050c2de66893460e31a786d155c3b4e3cec11a0d9465692cc7003",
+        "build": "built 5 modules (-O3, 5/5 CAS hits, 1284.83 ms, elided=11, emitted=16, cache=13783 KiB, LEAN 15/32)",
         "command": "$LASER build borrowed.lsrk --release --lean --emit-abi abi --static-lib libborrowed.a"
       },
       "stock": {
@@ -978,8 +1004,8 @@
       "scenario": 68,
       "cases": {
         "arena": [
-          "arena::seeded_an_unreserved_arena_is_refused",
           "arena::a_steady_frame_does_not_reallocate_its_arena",
+          "arena::seeded_an_unreserved_arena_is_refused",
           "arena::seeded_one_reservation_for_every_view_is_refused"
         ],
         "defects": [
@@ -1038,8 +1064,8 @@
           "scheduled_pass_builder_example"
         ],
         "steady_alloc": [
-          "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
           "changing_scope_membership_allocates_nothing_after_warmup",
+          "a_world_allocates_its_identity_only_when_a_rig_first_reads_it",
           "every_transform_changes_without_presentation_allocations",
           "fixture_tick_and_sync_allocate_nothing_after_warmup",
           "parented_movers_allocate_nothing_after_warmup",
@@ -1051,13 +1077,13 @@
           "seeded_allocating_renderer_sort_is_refused_by_the_same_acceptance",
           "seeded_allocating_resource_walk_is_refused",
           "seeded_an_identity_made_with_the_world_is_refused",
-          "seeded_discarded_gather_scratch_is_refused_during_membership_changes",
           "tick_and_sync_sorts_allocate_nothing_after_warmup",
+          "seeded_discarded_gather_scratch_is_refused_during_membership_changes",
           "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup"
         ],
         "steady_alloc_all": [
-          "all_moving_steady_sync_allocates_nothing_after_warmup",
-          "seeded_allocating_pose_sets_are_refused_in_all_moving_steady_sync"
+          "seeded_allocating_pose_sets_are_refused_in_all_moving_steady_sync",
+          "all_moving_steady_sync_allocates_nothing_after_warmup"
         ],
         "measure": [
           "the_time_of_a_sync_and_of_a_frame_with_every_entity_moving",
@@ -1122,47 +1148,47 @@
         "adapter": 185
       },
       "failure_output": [
-        "test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
-        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: FAILED. 4 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.37s",
+        "test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "test result: FAILED. 4 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.87s",
         "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
-        "test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
-        "test result: FAILED. 2 passed; 16 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
-        "test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: FAILED. 11 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
-        "test result: FAILED. 9 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
-        "test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
-        "test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
-        "test result: FAILED. 398 passed; 17 failed; 5 ignored; 0 measured; 0 filtered out; finished in 16.23s"
+        "test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "test result: FAILED. 2 passed; 16 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s",
+        "test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: FAILED. 11 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "test result: FAILED. 9 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+        "test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+        "test result: FAILED. 398 passed; 17 failed; 5 ignored; 0 measured; 0 filtered out; finished in 29.17s"
       ],
       "readback_credit": false,
       "full_suite_passed": false,
       "measurements": [
         "verdict N=1000 cell=all: sync=no bar",
-        "cell=all, bar sync=Noneus: N = 1000, 1000 moving: sync 22.844\u00b5s (40000 bytes marked, 1000 poses written), frame 5.899\u00b5s; the first frame 418.498\u00b5s (152708 bytes written)",
+        "cell=all, bar sync=Noneus: N = 1000, 1000 moving: sync 21.883\u00b5s (40000 bytes marked, 1000 poses written), frame 5.088\u00b5s; the first frame 336.475\u00b5s (152708 bytes written)",
         "verdict N=64000 cell=all: sync=MISSED",
-        "cell=all, bar sync=Some(1000)us: N = 64000, 64000 moving: sync 1.561314ms (2560000 bytes marked, 64000 poses written), frame 422.955\u00b5s; the first frame 10.460052ms (9728612 bytes written)",
+        "cell=all, bar sync=Some(1000)us: N = 64000, 64000 moving: sync 1.456636ms (2560000 bytes marked, 64000 poses written), frame 229.454\u00b5s; the first frame 8.968744ms (9728612 bytes written)",
         "verdict N=128000 cell=all: sync=MISSED",
-        "cell=all, bar sync=Some(2200)us: N = 128000, 128000 moving: sync 3.220094ms (5120000 bytes marked, 128000 poses written), frame 909.856\u00b5s; the first frame 30.298271ms (19456612 bytes written)",
+        "cell=all, bar sync=Some(2200)us: N = 128000, 128000 moving: sync 7.136643ms (5120000 bytes marked, 128000 poses written), frame 573.851\u00b5s; the first frame 52.690395ms (19456612 bytes written)",
         "verdict N=1000 cell=all/y-x: sync=no bar",
-        "cell=all/y-x, bar sync=Noneus: N = 1000, 1000 moving: sync 63.996\u00b5s (40000 bytes marked, 1000 poses written), frame 6.3\u00b5s; the first frame 85.348\u00b5s (154756 bytes written)",
+        "cell=all/y-x, bar sync=Noneus: N = 1000, 1000 moving: sync 60.03\u00b5s (40000 bytes marked, 1000 poses written), frame 6.56\u00b5s; the first frame 67.812\u00b5s (154756 bytes written)",
         "verdict N=64000 cell=all/y-x: sync=no bar",
-        "cell=all/y-x, bar sync=Noneus: N = 64000, 64000 moving: sync 4.050631ms (2560000 bytes marked, 64000 poses written), frame 433.271\u00b5s; the first frame 1.435224ms (9982564 bytes written)",
+        "cell=all/y-x, bar sync=Noneus: N = 64000, 64000 moving: sync 4.114086ms (2560000 bytes marked, 64000 poses written), frame 269.685\u00b5s; the first frame 1.431569ms (9982564 bytes written)",
         "verdict N=128000 cell=all/y-x: sync=no bar",
-        "cell=all/y-x, bar sync=Noneus: N = 128000, 128000 moving: sync 8.129603ms (5120000 bytes marked, 128000 poses written), frame 567.331\u00b5s; the first frame 24.202359ms (19966564 bytes written)",
+        "cell=all/y-x, bar sync=Noneus: N = 128000, 128000 moving: sync 17.112859ms (5120000 bytes marked, 128000 poses written), frame 674.222\u00b5s; the first frame 17.293931ms (19966564 bytes written)",
         "verdict N=1000 cell=key: sync=no bar frame=met",
-        "cell=key, bar sync=67us at 64000, frame=17.5us: N = 1000, 10 moving: sync 3.546\u00b5s (400 bytes marked), frame 3.796\u00b5s; the first frame 190.365\u00b5s (152708 bytes written)",
+        "cell=key, bar sync=67us at 64000, frame=17.5us: N = 1000, 10 moving: sync 3.705\u00b5s (400 bytes marked), frame 4.167\u00b5s; the first frame 204.898\u00b5s (152708 bytes written)",
         "verdict N=64000 cell=key: sync=MISSED frame=MISSED",
-        "cell=key, bar sync=67us at 64000, frame=17.5us: N = 64000, 640 moving: sync 209.464\u00b5s (25600 bytes marked), frame 76.675\u00b5s; the first frame 8.437506ms (9728612 bytes written)",
+        "cell=key, bar sync=67us at 64000, frame=17.5us: N = 64000, 640 moving: sync 215.273\u00b5s (25600 bytes marked), frame 88.984\u00b5s; the first frame 14.514138ms (9728612 bytes written)",
         "verdict N=1000 cell=y/x: sync=no bar frame=met",
-        "cell=y/x, bar sync=90us at 64000, frame=17.5us: N = 1000, 10 moving: sync 4.086\u00b5s (400 bytes marked), frame 4.086\u00b5s; the first frame 65.488\u00b5s (154756 bytes written)",
+        "cell=y/x, bar sync=90us at 64000, frame=17.5us: N = 1000, 10 moving: sync 4.106\u00b5s (400 bytes marked), frame 4.507\u00b5s; the first frame 69.684\u00b5s (154756 bytes written)",
         "verdict N=64000 cell=y/x: sync=MISSED frame=MISSED",
-        "cell=y/x, bar sync=90us at 64000, frame=17.5us: N = 64000, 640 moving: sync 252.509\u00b5s (25600 bytes marked), frame 91.949\u00b5s; the first frame 10.542866ms (9982564 bytes written)",
+        "cell=y/x, bar sync=90us at 64000, frame=17.5us: N = 64000, 640 moving: sync 237.877\u00b5s (25600 bytes marked), frame 89.635\u00b5s; the first frame 8.672188ms (9982564 bytes written)",
         "verdict N=1000 cell=y/y: sync=no bar frame=met",
-        "cell=y/y, bar sync=160us at 64000, frame=17.5us: N = 1000, 10 moving: sync 8.813\u00b5s (400 bytes marked), frame 4.567\u00b5s; the first frame 61.442\u00b5s (154756 bytes written)",
+        "cell=y/y, bar sync=160us at 64000, frame=17.5us: N = 1000, 10 moving: sync 16.605\u00b5s (400 bytes marked), frame 4.767\u00b5s; the first frame 67.581\u00b5s (154756 bytes written)",
         "verdict N=64000 cell=y/y: sync=MISSED frame=MISSED",
-        "cell=y/y, bar sync=160us at 64000, frame=17.5us: N = 64000, 640 moving: sync 652.079\u00b5s (25600 bytes marked), frame 95.143\u00b5s; the first frame 1.487813ms (9982564 bytes written)"
+        "cell=y/y, bar sync=160us at 64000, frame=17.5us: N = 64000, 640 moving: sync 1.780453ms (25600 bytes marked), frame 109.795\u00b5s; the first frame 4.366555ms (9982564 bytes written)"
       ]
     }
   }

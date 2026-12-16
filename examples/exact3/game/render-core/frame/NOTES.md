@@ -1,30 +1,32 @@
 ## For the lead
 
-The group manifest counts terminal empty rows as required by PLAN.md.
-The new brief gives physical counts without them, 5652 lines versus
-5670 in inventory.csv. The frame ledger follows BRIEF.md like keys and values. The shared
-join.manifest currently aborts at faults.rs (237 vs 238). Please update
-inventory and the manifest total to use physical counts.
+The frame overlay now integrates the published shared/contracts modules
+directly. Keep them as sibling modules with types.lsrk. Add the consumer
+entry points in frame/contracts to the common graph once the shared
+driver can stage those imports. The lead inventory still uses 5,670
+lines here where the assigned physical count is 5,652. Align the manifest
+with physical line counts across all groups, including faults.rs.
 
-shared/sources.order currently omits contracts/writer.lsrk,
-contracts/passes.lsrk and contracts/seats.lsrk. Include these once in
-the production join when consumers can use them. The frame needs
-rc_writer_buffer, rc_writer_append, rc_plan_draws, rc_post_actions and
-rc_seat_visible. Please expose the actual published RcSeatSlot and
-RcPassHooks on the renderer through the sync and passes adapters.
+### frame.rs
 
-The scratch overlay now links the unchanged writer and passes bodies
-in a separate archive with their own types import. It uses
-rc_writer_append, rc_writer_buffer, rc_plan_draws, rc_post_install and
-rc_post_actions. For a common archive, import RcWriter, RcPlan and
-RcCheckedBatch from types once, resolve writer and passes after types,
-point the frame_contract alias at the joined ABI and retire the
-companion build. Shared payload, registration and callback operations
-are already in the main graph.
+The scratch lifecycle adapter lends real seats to rc_seat_take, feeds the
+sync owner's rc_seat_finish result to rc_seat_publish even on unwind and
+uses rc_seat_visible before consuming view resources. A seat holds its
+generation and slot in one ticket. rc_seat_forget retires the slot. The
+session keeps RcPassHooks for rc_post_install, rc_post_actions and
+rc_layer_install. The writer holds a single RcWriter. Buffer uploads,
+texture copies and shader bytes take their prefixes from rc_writer_buffer
+and rc_writer_append. The host still converts typed commands and lends
+Vec backing. Please give sync ownership of the session's frame_slots and
+frame_hooks fields once its adapter adopts these same steps. Do not
+reserve a seat twice.
 
-The sync adapter needs to lend the published slot plus expected view,
-generation and serial for rc_seat_visible before frame consumers use
-the view. The current frame checks actual lifetime, tick and serial
-and reconstructs hook availability from the installed callbacks.
-Inventing a synchronized slot from those fields would hide stale
-generation errors. Keep the missing generation check open.
+The shared epoch authorizes the device, but it does not allocate or
+encode exact_gpu_device::Command. Please publish a generation-checked
+command output table for typed attachments, pipelines and resource
+retirement. RcReachTable is an index reach cache. It lacks Geometry's
+per-view membership set, clear and insert operations and a way to report
+probes. RcProducerCalls currently covers pending and until. Frame still
+needs the draw, prepare and view_moving requests, live batch spans and
+the typed callback results. The existing overlay already routes uniform
+time through RcUniformState and rc_displayed_tick.
