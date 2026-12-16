@@ -60,8 +60,11 @@ outcome.lsrk: K line 2: public record fields require a fixed-width integer, floa
 K now drives all field selection, command validation and rollback
 without serializing the session outcome. Rust lends fields from
 exact_session::cli::verify and wait and constructs the caller's
-Next objects from one committed packet. A numeric page interface
-would work if both the provider and consumer adopted it.
+Next objects from individual K-selected spans. The total output can
+now exceed a single slice across groups. A single claim still needs
+a contiguous buffer and the provider exposes u32 collection sizes.
+Pages must retain the whole claim until validation, including a
+possible failure on the last input.
 
 ## cli/src/build_why.rs, 52 lines
 
@@ -90,9 +93,9 @@ Lean certify gate failed on `probe` (0 residual site(s)): probe failed certify n
 Lean certify gate failed on `position` (7 residual site(s)): base_toml_position failed certify no_alloc
 ```
 
-The release scratch build stages the actual definitions together
-and omits an unused import of base_Decimal and base_Width. The lead
-driver needs the same change. No allocation assertion was removed.
+The lead driver now stages the actual definitions together and omits
+an unused import of base_Decimal and base_Width. The release build
+uses this staging directly. No allocation assertion was removed.
 
 For two writable loans I initially used `edit keys,places: Slice[u8]`.
 The compiler reported LSR0105 and LSR0107 for places. I wrote

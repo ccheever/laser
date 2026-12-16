@@ -1003,3 +1003,28 @@ Rust outcome after K suppressed all 16. The fast sweep refused 38 of
 40 variants. With exactly four bytes after the first offset the
 second length cannot fit. With zero bytes the first cannot fit.
 Those equalities explain both survivors in mutation-survivors.tsv.
+
+## Draining committed counterexamples
+
+[ownership] xcli_session_next consumes XcliSessionReplays directly.
+It checks the explanation, command count, argv header, argument
+extents and last-command boundary before advancing. An invalid span
+leaves the publication cursor unchanged. The final command releases
+the whole claim. The provider lends input fields and the adapter
+copies each selected range into the caller's Next type. It no longer
+iterates an independently decoded command count or clones a temporary
+explanation. The destination still requires one owned string per Next.
+
+[observed] The focused run matched 196 original cases, 15,500 commands
+and 500 documents. The first sweep refused 31 of 40. Ten malformed
+inputs caught six more variants. The three remaining equalities cannot
+leave enough bytes for a nonempty argv. See mutation-survivors.tsv.
+The Wasm harness concatenates the individually drained claims and
+compares the result with the existing Rust packet.
+
+[measurement] The same 18 alternating triples measured the clean
+bindings. For claims the paired median change was +32.3% with a
+bootstrap interval of +19.5% to +41.1%. The second Rust run was
+5.0% faster than the first at the median. This noisy shared host
+does not isolate the cost of a single call. The small samples
+do not exercise the reduction in buffer size for large documents.

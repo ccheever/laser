@@ -1,0 +1,47 @@
+from "cli_transfers.lsrk" import XcliSessionReplays
+
+// Drain one validated claim before collecting the next. The committed
+// size is nonzero only once every input has passed. Position holds
+// the next argv offset and the number of commands left in this group.
+// Return half-open offsets for the shared explanation and one argv.
+@export_abi
+pub fn xcli_session_next(edit rows: XcliSessionReplays, packet: Slice[u8], edit position: Slice[u32], edit span: Slice[u32]) -> bool:
+	facets fuel
+	requires position.len==2
+	requires span.len==3
+	let end=rows.committed
+	if end<8 or end>packet.len or rows.pending!=end or rows.valid!=1 or rows.fact!=4: return false
+	let length=packet.read_u32_le(0)
+	if length>end-8: return false
+	let first=length+8
+	let count=packet.read_u32_le(length+4)
+	var at=position[0]
+	var remaining=position[1]
+	if at==0:
+		if remaining!=0: return false
+		at=first
+		remaining=count
+	else if at<=first or remaining>=count: return false
+	if remaining==0 or at>end-4: return false
+	let start=at
+	let argc=packet.read_u32_le(at)
+	if argc==0: return false
+	at+=4
+	for i in 0..<argc:
+		if at>end-4: return false
+		let bytes=packet.read_u32_le(at)
+		at+=4
+		if bytes>end-at: return false
+		at+=bytes
+	if (remaining==1)!=(at==end): return false
+	span[0]=first-4
+	span[1]=start
+	span[2]=at
+	if remaining==1:
+		rows=XcliSessionReplays(committed: 0,pending: 0,fact: 0,valid: 0)
+		position[0]=0
+		position[1]=0
+	else:
+		position[0]=at
+		position[1]=remaining-1
+	return true

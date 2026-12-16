@@ -47,6 +47,7 @@ OUTPUT = {
     'admit_ranges':'return Ok(0);',
     'admit_display':'return Ok(0);',
     'web_measure':'return Ok(2);', 'step_finish':'state.field=8; return Ok(8);',
+    'session_next':'span[0]=4; return Ok(out_ret);',
     'session_step':'rows.committed=0; return Ok(0);',
     'files_begin':'return Ok(XcliMigrationFiles{count:0,used:1});',
     'files_select':'let mut span=out_ret; span.end=span.first; return Ok(span);',

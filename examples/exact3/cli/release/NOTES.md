@@ -35,7 +35,7 @@ Please mark these cli_transfers.lsrk consumers adopted in SEAMS.tsv.
 |---|---|
 | XcliFaultAndArchive | xcli_archive_advance controls the two reads. xcli_archive_site stores a borrowed provider row without cloning. |
 | XcliProviderSuccess | xcli_update_success publishes steps 5 and 6. xcli_catalog_append publishes steps 7 through 12. |
-| XcliSessionReplays | xcli_session_step controls collection order, field selection, pending commands and rollback. |
+| XcliSessionReplays | xcli_session_step controls collection order, field selection, pending commands and rollback. xcli_session_next returns one command and releases a completed group. |
 | XcliReceiptLookup | xcli_lookup keeps the path, app, revision and exactly one completed build or error. xcli_record_append writes the typed build data. |
 
 For the joint history entry, please provide owner references for the
@@ -56,3 +56,11 @@ bytes exceed u32::MAX. Each range needs a page identity and offset
 and a total u64 length. The destination must keep pages alive through
 Outcome conversion. Signed fetch, verification and installation
 remain exact_toolchain provider calls.
+
+For verify.rs please supply a retained session result handle and
+a u64 collection ordinal for claims, properties and inputs. We need
+paged UTF-8 loans for the fact and each input and an atomic commit
+or discard operation for the corresponding Next group. Total output
+already streams one claim at a time. A single oversized claim cannot
+be split safely until the provider and Next consumer agree on lifetime
+and rollback. Both verify and wait need this contract.

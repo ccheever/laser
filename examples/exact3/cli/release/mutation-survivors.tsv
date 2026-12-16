@@ -4,3 +4,6 @@ success.lsrk	38	>	>=	When p equals the loan length there is no room for the next
 success.lsrk	38	<	<=	With exactly four bytes left the length fits but the toolchain writer receives zero bytes and returns 0. Both return -1 with reply unchanged. Unpublished scratch is discarded.
 provider_commit.lsrk	14	<	<=	With exactly four bytes after the first offset, the display offset is at least the end of the loan. The next guard rejects the missing four-byte display header before any state is written.
 provider_commit.lsrk	14	>	>=	An offset equal to the loan length leaves zero bytes. The adjacent length check returns false with the same untouched spans and completion fields.
+session_next.lsrk	13	<	<=	With exactly eight bytes there is room only for the explanation length and count. No argv header fits. Both paths return false before publication.
+session_next.lsrk	15	>	>=	When the explanation occupies end minus eight bytes, the first command starts at end. No starting or resumed command can fit. The cursor cannot advance.
+session_next.lsrk	25	>	>=	At end minus four, an empty argv is rejected by argc and a nonempty argv lacks the first argument length. Only the location of the refusal differs.

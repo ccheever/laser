@@ -26,9 +26,16 @@ borrowed fields by collection, claim and input ordinal. It visits
 claims before properties and accepts a counterexample only if every
 command can be issued. XcliSessionReplays holds the committed and
 pending extents, fact offset and validity. A bad input rolls the
-cursor back to the committed boundary. Only committed bytes reach
-the Next constructor. The compact JSON entries xcli_verify and
-xcli_wait remain available for callers with serialized documents. A packet is a sequence of length-prefixed explanations, each
+cursor back to the committed boundary. After each successful claim,
+xcli_session_next reads the committed count, validates the argument
+lengths and returns half-open offsets for one command and the shared
+explanation. The explanation starts at byte 4. A two-word cursor holds
+the next offset and remaining count. K clears that cursor and the
+record on the last command. The caller can reuse the bytes immediately
+after copying the last Next. Only one claim has to fit in the buffer.
+
+The compact JSON entries xcli_verify and xcli_wait remain available
+for serialized documents. A packet is a sequence of length-prefixed explanations, each
 followed by a count and a list of argument vectors. Counts and byte
 lengths are little-endian u32. A negative length of −1 requests space.
 Zero means no commands. The caller drops all bytes on a short result.
@@ -241,8 +248,8 @@ classification, resolved pack and product until the last call. Apple
 stamp owns its classification and publication. A retry on a short loan
 keeps the same completion. No signing or publication runs twice.
 
-The oracle has 7,122 lines of Rust, Python and JS outside adapter/,
-656 lines of K test helpers and 2,136 lines of Rust adapters. These
+The oracle has 7,189 lines of Rust, Python and JS outside adapter/,
+681 lines of K test helpers and 2,137 lines of Rust adapters. These
 are scaffolding. The ledger counts only the original Rust paths.
 Run from this directory with RUST_TREE set to the pinned workspace and
 the compiler and scratch variables described in PORTING.md.

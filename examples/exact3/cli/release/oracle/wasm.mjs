@@ -488,6 +488,7 @@ for (const [kind,raw,expected] of JSON.parse(fs.readFileSync('verify.json'))) {
     mem.fill(0,rows,rows+16)
     mem.fill(0,at(0),at(0)+24)
     const read=i=>mem.readUInt32LE(at(0)+4*i)
+    const published=[]
     for(let steps=0; ;steps++) {
         assert.ok(steps<4096)
         const list=doc?.[['claims','properties'][read(0)]], claim=list?.[read(1)]
@@ -497,10 +498,29 @@ for (const [kind,raw,expected] of JSON.parse(fs.readFileSync('verify.json'))) {
         call(k.laser_xcli_session_step(rows,slice(0,6),Array.isArray(items)?items.length:0,
              loan(1,typeof cell==='string'?cell:''),slice(2,2048),slice(3,4096),base+128))
         const next=mem.readInt32LE(base+128)
+        const committed=mem.readUInt32LE(rows)
+        if(committed){
+            const packet=mem.subarray(at(3),at(3)+committed)
+            const first=packet.readUInt32LE(0)+8
+            published.push(Buffer.from(packet.subarray(0,first)))
+            mem.fill(0,at(4),at(4)+8)
+            let offset=first
+            for(let i=0;i<packet.readUInt32LE(first-4);i++){
+                call(k.laser_xcli_session_next(rows,slice(3,committed),slice(4,2),slice(5,3),base+128))
+                assert.equal(mem[base+128],1)
+                const [why,from,to]=new Uint32Array(mem.buffer,at(5),3)
+                assert.equal(why,first-4)
+                assert.equal(from,offset)
+                published.push(Buffer.from(packet.subarray(from,to)))
+                offset=to
+            }
+            assert.equal(offset,committed)
+            assert.equal(mem.readUInt32LE(rows),0)
+        }
         if(next===0) break
         assert.equal(next,1)
     }
-    assert.deepEqual(mem.subarray(at(3),at(3)+mem.readUInt32LE(rows)),Buffer.from(expected))
+    assert.deepEqual(Buffer.concat(published),Buffer.from(expected))
 }
 {
     const state=base+176

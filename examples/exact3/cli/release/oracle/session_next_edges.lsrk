@@ -1,0 +1,25 @@
+fn xcli_next_invalid(packet: Slice[u8],size,pending,fact,valid,at,left: u32) -> bool:
+	facets fuel
+	var rows=XcliSessionReplays(committed: size,pending:,fact:,valid:)
+	var pos: FixedArray[u32,2]=fixed_new()
+	var span: FixedArray[u32,3]=fixed_new()
+	pos[0]=at
+	pos[1]=left
+	if xcli_session_next(edit rows:,packet:,edit position: pos.as_mut_slice(),edit span: span.as_mut_slice()): return false
+	return pos[0]==at and pos[1]==left and span[0]==0 and span[1]==0 and span[2]==0 and rows.committed==size and rows.pending==pending and rows.fact==fact and rows.valid==valid
+
+pub fn test_xcli_next_invalid_claim() -> bool:
+	facets fuel
+	let d=b"\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+	for i in 0..<16:
+		if not xcli_next_invalid(packet: d,size: i,pending: i,fact: 4,valid: 1,at: 0,left: 0): return false
+	if not xcli_next_invalid(packet: d,size: 17,pending: 17,fact: 4,valid: 1,at: 0,left: 0): return false
+	if not xcli_next_invalid(packet: d,size: 16,pending: 17,fact: 4,valid: 1,at: 0,left: 0): return false
+	if not xcli_next_invalid(packet: d,size: 16,pending: 16,fact: 3,valid: 1,at: 0,left: 0): return false
+	if not xcli_next_invalid(packet: d,size: 16,pending: 16,fact: 4,valid: 0,at: 0,left: 0): return false
+	if not xcli_next_invalid(packet: d,size: 16,pending: 16,fact: 4,valid: 1,at: 0,left: 1): return false
+	if not xcli_next_invalid(packet: d,size: 16,pending: 16,fact: 4,valid: 1,at: 8,left: 1): return false
+	var rows=XcliSessionReplays(committed: 16,pending: 16,fact: 4,valid: 1)
+	var pos: FixedArray[u32,2]=fixed_new()
+	var span: FixedArray[u32,3]=fixed_new()
+	return xcli_session_next(edit rows:,packet: d,edit position: pos.as_mut_slice(),edit span: span.as_mut_slice()) and span[0]==4 and span[1]==8 and span[2]==16

@@ -35,6 +35,7 @@ FAULT = {
     'xcli_android_reply': 's.step=99; return Ok(true);',
     'xcli_android_stderr': 'return Ok(0);',
     'xcli_archive_advance': 'return Ok(false);',
+    'xcli_session_next': 'return Ok(false);',
     'xcli_session_step': 'rows.committed=0; return Ok(0);',
     'xcli_replay': 'return Ok(0);',
     'xcli_why': 'return Ok(0);',
