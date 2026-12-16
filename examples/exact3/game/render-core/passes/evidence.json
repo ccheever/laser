@@ -271,5 +271,145 @@
         "blend_order"
       ]
     }
+  },
+  "integration_attempt": {
+    "packages": {
+      "exact_game_render_core": {
+        "passed": 499,
+        "ignored": 8
+      },
+      "exact_game_2d": {
+        "passed": 236,
+        "ignored": 2
+      }
+    },
+    "failed": [
+      "every_test_file_is_registered"
+    ],
+    "diagnostic": "run the registration check with the workspace's Bun: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }",
+    "stock_exit": 101,
+    "adapter_exit": 101,
+    "entered": [
+      "rc_batch_edit",
+      "rc_batch_extent",
+      "rc_batch_new",
+      "rc_batch_reach",
+      "rc_batch_shape",
+      "rc_batch_source",
+      "rc_blend_order",
+      "rc_blended_depth",
+      "rc_merge_depth",
+      "rc_pass_camera_resolve",
+      "rc_pass_draw",
+      "rc_pass_reads",
+      "rc_pass_target_color_format",
+      "rc_pass_target_extent",
+      "rc_phases_plan",
+      "rc_pixel_bars",
+      "rc_pixel_clear",
+      "rc_pixel_grid",
+      "rc_pixel_lookup",
+      "rc_pixel_option",
+      "rc_pixel_prepare",
+      "rc_pixel_raster",
+      "rc_pixel_resize",
+      "rc_pixel_scene",
+      "rc_post_sweep",
+      "rc_post_variant"
+    ],
+    "programs": 38,
+    "cases": {
+      "phases::depth_tests": [
+        "deferred_negative_zero_precedes_positive_zero",
+        "seeded_admitted_depth_ties_by_instance"
+      ],
+      "passes": [
+        "a_ground_is_shaded_where_a_depth_pass_from_another_camera_saw_a_blocker",
+        "a_mesh_shades_the_ground_through_its_depth_only_pipeline",
+        "a_pane_of_half_alpha_is_mixed_with_what_is_behind_it",
+        "a_strip_that_is_removed_frees_its_bones_for_the_next",
+        "a_strip_of_two_bones_is_drawn_between_its_last_two_ticks",
+        "pixel_clear_and_sprites_draw_in_the_selected_format",
+        "pixel_clear_caches_separate_pipelines_for_passes_with_and_without_depth",
+        "pixel_clear_color_only_between_depth_passes_keeps_both_named_attachments",
+        "pixel_clear_lit_scene_with_prepass_antialiases_diagonal_edges",
+        "pixel_clear_lit_scene_without_prepass_occludes_encoded_sprite",
+        "pixel_clear_multisampled_color_only_pass_allocates_no_depth",
+        "pixel_clear_mixed_sampling_preserves_near_depth_for_the_colour_load",
+        "pixel_clear_refuses_pipeline_format_before_preparing_uploads",
+        "pixel_clear_report_and_draw_refuse_the_same_offscreen_viewport",
+        "pixel_clear_named_depth_alias_occludes_the_colour_load",
+        "pixel_clear_scissor_and_viewport_fit_the_offscreen_attachment",
+        "seeded_a_blended_pipeline_that_replaces_what_is_there_is_refused",
+        "seeded_a_depth_only_pipeline_that_writes_no_depth_is_refused",
+        "seeded_a_depth_pass_drawn_from_the_views_camera_is_refused",
+        "seeded_a_producers_pose_written_into_both_generations_is_refused",
+        "seeded_a_mesh_whose_depth_only_pipeline_writes_no_depth_is_refused",
+        "the_first_pipeline_fixes_the_default_format",
+        "seeded_report_binding_validation_is_refused"
+      ],
+      "passes::attachments": [
+        "a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
+        "a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one",
+        "lit_scene_keeps_its_samples_when_nothing_draws_in_the_encoded_pass",
+        "pixel_clear_clears_the_bars_once_per_colour_attachment",
+        "pixel_clear_depth_passes_raster_like_the_pass_that_loads_their_depth",
+        "pixel_clear_encoded_pass_uses_the_prepass_resolved_depth",
+        "pixel_clear_later_or_recleared_prepass_cannot_replace_scene_depth",
+        "pixel_clear_prepass_without_the_scene_wall_cannot_replace_scene_depth",
+        "pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
+        "pixel_clear_prepass_requires_matching_face_coverage",
+        "seeded_rescan_of_the_encoded_pass_is_refused",
+        "seeded_retarget_in_place_is_refused",
+        "warm_frames_ask_no_pipeline_whether_it_draws_in_the_encoded_pass",
+        "pixel_clear_view_depth_masks_the_same_off_centre_pixels_as_colour"
+      ],
+      "round3": [
+        "a_target_name_has_one_size_and_kind_in_a_schedule",
+        "an_ordinary_view_does_not_probe_an_attached_pixel_views_configuration",
+        "every_batch_is_collected_before_preparation",
+        "repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
+        "retiring_one_views_target_visits_only_that_seat_and_keeps_shared_depth",
+        "seeded_conflicting_target_declarations_are_refused",
+        "refused_schedule_preserves_uploads_and_creation_commands",
+        "seeded_preparation_before_schedule_or_batch_validation_is_refused"
+      ]
+    },
+    "exact_game_post_selected": 1,
+    "archive_sha256": "b7f73006c79d3a5f361d768d7f66ed1af1fbb79dc283cb1296367572437c34fe",
+    "joined_sha256": "aa9007ab2a4118869878607ae090d02f3b29efde0f79655eb4c482af4a0ba6bc",
+    "commands": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2 --show-output",
+        "exit": 101
+      },
+      {
+        "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_61293d688897e5ce $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_61293d688897e5ce.rlib",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_61293d688897e5ce.rlib $work/constant.rs -o $work/constant",
+        "exit": 0
+      },
+      {
+        "command": "./constant",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2 --show-output",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-game-post --test suite cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga -- --exact",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-game-render-core --lib --test suite -- passes:: round3:: phases::depth_tests:: lit_scheduled:: --show-output --test-threads=1",
+        "exit": 0
+      }
+    ],
+    "native_readbacks": 140,
+    "command": "./check.sh"
   }
 }

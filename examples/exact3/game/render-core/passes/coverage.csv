@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/render-core/src/batch.rs,289,src,partial,2,passes/batch.lsrk passes/vendor/passes.lsrk shared/registered.lsrk,"K builds and compares batches, publishes checked plan rows and checks provenance, shape, extent and signed reach and counts spans. Host resolves typed handles, queries reach and invokes filters. Registration identity and selectors now use the K header"
-game/render-core/src/lit.rs,80,src,complete,3,passes/lit.lsrk,"K owns the request mask, first refusal, codes and text. Rust wraps Fragment and supplies the two words."
+game/render-core/src/lit.rs,80,src,complete,2,passes/lit.lsrk,"K owns the request mask, first refusal, codes and text. Rust wraps Fragment and supplies the two words."
 game/render-core/src/phases.rs,792,src,partial,2,passes/phases.lsrk passes/vendor/base/merge.lsrk,"K computes sort key and movement, invalidation and depth merge mode. K plans clear and tile insertion and orders non-spatial draws using base 007. Rust retains order and instance vectors, spatial ties and typed pass construction."
 game/render-core/src/pixel.rs,640,src,partial,2,passes/pixel.lsrk,"K owns grid indexing, growth, raster decisions, bar colour and clear encoding. Host lends storage, binds GPU resources and invokes uniform and view callbacks."
-game/render-core/src/post.rs,227,src,partial,3,passes/post.lsrk shared/slots.lsrk,"K chooses variant, retirement and sweep. Rust resolves the named tables and schedules and calls producers. K resolves the producer for each look id"
-game/render-core/tests/passes.rs,1497,test,replayed,3,passes/batch.lsrk passes/lit.lsrk passes/phases.lsrk passes/pixel.lsrk passes/post.lsrk,Unchanged passes (23) via combined adapter
-game/render-core/tests/passes/attachments.rs,791,test,replayed,3,passes/batch.lsrk passes/phases.lsrk passes/pixel.lsrk passes/post.lsrk,Unchanged passes::attachments (15) via combined adapter
-game/render-core/tests/round3.rs,324,test,replayed,3,passes/batch.lsrk passes/phases.lsrk passes/pixel.lsrk,Unchanged round3 (8) via combined adapter
-game/render-core/tests/unit/blended_depth.rs,79,test,replayed,3,passes/phases.lsrk,Unchanged phases::depth_tests (2) via combined adapter
+game/render-core/src/post.rs,227,src,partial,2,passes/post.lsrk passes/vendor/passes.lsrk shared/slots.lsrk,"K compares targets and selects variant, membership, retirement and sweep. Rust resolves the named tables and schedules and calls producers. K resolves the producer for each look id"
+game/render-core/tests/passes.rs,1497,test,replayed,2,passes/batch.lsrk passes/lit.lsrk passes/phases.lsrk passes/pixel.lsrk passes/post.lsrk,Unchanged passes (23) via combined adapter
+game/render-core/tests/passes/attachments.rs,791,test,replayed,2,passes/batch.lsrk passes/phases.lsrk passes/pixel.lsrk passes/post.lsrk,Unchanged passes::attachments (15) via combined adapter
+game/render-core/tests/round3.rs,324,test,replayed,2,passes/batch.lsrk passes/phases.lsrk passes/pixel.lsrk,Unchanged round3 (8) via combined adapter
+game/render-core/tests/unit/blended_depth.rs,79,test,replayed,2,passes/phases.lsrk,Unchanged phases::depth_tests (2) via combined adapter

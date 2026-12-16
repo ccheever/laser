@@ -31,3 +31,5 @@ pixel_remove	keys[at]=0x200000000	keys[at]=0
 pixel_grow	used>=cap/2	used>cap/2
 pixel_clear	j*8))	j*7))
 pixel_bars	if not clear or earlier	if not clear and earlier
+schedule_identity	a.width==b.width	a.width!=b.width
+post_present	same_owner and same_look	same_owner or same_look

@@ -80,4 +80,13 @@ pub struct Runtime { pub views:std::collections::HashMap<u32,PixelView>,pub allo
 '''
     original+=cut('pixel','impl PixelView {','#[derive(Clone, Copy)]\npub(crate) struct PixelConfig').replace('crate::refusal','refusal')
     original+='impl Runtime {\n    pub '+cut('pixel','impl PixelHook for PixelRuntime {','    fn raster(').split('{',1)[1].lstrip().replace('crate::refusal','refusal')+'}\n}\n'
+    original+='''
+mod retire {
+use exact_game_render_core::PassTarget;
+pub struct Row {pub target:PassTarget, pub color_only:bool}
+pub struct Seat {pub schedule:Vec<Row>}
+pub fn check<const MULTI:bool>(seat:Seat,schedule:Vec<Row>)->bool{
+'''
+    original+=cut('post','    let had_post =','    if let Some(schedule)').replace('crate::PassTarget','PassTarget')
+    original+=cut('post','        let has_named =','        seat.schedule =').replace('crate::PassTarget','PassTarget')+'retire}}\n'
     (work/'original.rs').write_text(original)

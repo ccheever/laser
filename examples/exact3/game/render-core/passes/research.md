@@ -81,3 +81,14 @@ same low bits exercise a wrapped chain, removal, and lookup past a hole.
 The oracle executes the original attach body on a Rust HashMap. The
 256 bar colours check channel order and the exact little-endian upload.
 The GPU still owns the clear pipeline, groups and buffers.
+
+## Post schedules
+
+The 512 transitions cover presence, all four hook tags, the colour-only
+bit and changes in kind, name or extent. A row loan plus a logical length
+replaces a sliced record window. Calling take on the record view gave
+LSR0107. The adapter interns static names by byte equality for the loan,
+then consumes K's retirement decision before replacing the schedule.
+K also folds successive changes for an unlisted effect. The registered
+slot lookup remains the shared K provider. Rust retains the active
+presentation, owner identity, external schedule callback and unwind guard.

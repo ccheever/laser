@@ -303,3 +303,55 @@ pub fn test_rc_pixel_rehash() -> bool:
 		if i==2: used=5
 		if rc_pixel_prepare(edit keys: keys.as_mut_slice(),edit grids: rows.as_mut_slice(),used:,view: 7,grid:,remove: false,width: 8,height: 9)!=5: return false
 	return true
+
+fn rc_case_retire(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let flags=v.read_u32_le(0)
+	let hooks=RcPassHooks(post: (flags&3)+1,layers: 0)
+	var old: FixedArray[RcPassTarget,2]=fixed_new()
+	var fresh: FixedArray[RcPassTarget,2]=fixed_new()
+	var colours: FixedArray[u8,2]=fixed_new()
+	var a: u32=0
+	var b: u32=0
+	if v[4]!=0: a=1
+	if v[4]>=4: a=2
+	if v[8]!=0: b=1
+	if v[8]>=4: b=2
+	let total=a+b
+	for i in 0..<total:
+		let p=12+i*20
+		let target=RcPassTarget(tag: v.read_u32_le(p),name: v.read_u32_le(p+4),width: v.read_u32_le(p+8),height: v.read_u32_le(p+12))
+		if i<a:
+			old[i]=target
+			colours[i]=v[p+16]
+		else: fresh[i-a]=target
+	let bits=rc_post_schedule(hooks:,old: old.as_slice(),fresh: fresh.as_slice(),before: a,after: b,colour_only: colours.as_slice().take(a))
+	if bits>63: return false
+	let retire=rc_post_retire(named: (bits&1)!=0,still_named: (bits&2)!=0,post: (bits&4)!=0,empty: (bits&8)!=0,multi: (bits&16)!=0,missing: (bits&32)!=0)
+	return retire==(v[12+20*total]!=0)
+
+pub fn test_rc_post_bad_route() -> bool:
+	facets no_gc, fuel
+	var old: FixedArray[RcPassTarget,1]=fixed_new()
+	var fresh: FixedArray[RcPassTarget,1]=fixed_new()
+	for i in 0..<5:
+		var tag=3
+		var prior=RcPassTarget(tag: 0,name: 0,width: 0,height: 0)
+		var next=prior
+		if i==0: tag=0
+		if i==1: tag=5
+		if i==2: prior.tag=4
+		if i==3: next.tag=4
+		old[0]=prior
+		fresh[0]=next
+		let hooks=RcPassHooks(post: tag,layers: 0)
+		if i==4:
+			if rc_post_schedule(hooks:,old: old.as_slice(),fresh: fresh.as_slice(),before: 1,after: 1,colour_only: b"")!=0xffffffff: return false
+			if rc_post_schedule(hooks:,old: old.as_slice(),fresh: fresh.as_slice(),before: 1,after: 1,colour_only: b"\x02")!=0xffffffff: return false
+		else:
+			if rc_post_schedule(hooks:,old: old.as_slice(),fresh: fresh.as_slice(),before: 1,after: 1,colour_only: b"\x00")!=0xffffffff: return false
+	for i in 0..<16:
+		var want=(i&1)!=0
+		if (i&6)==6: want=i<8
+		if rc_post_present(present: (i&1)!=0,same_owner: (i&2)!=0,same_look: (i&4)!=0,removed: (i&8)!=0)!=want: return false
+	return true

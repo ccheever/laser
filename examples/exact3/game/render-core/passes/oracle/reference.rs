@@ -93,6 +93,43 @@ fn main() {
         v.extend(rgba.to_le_bytes().map(|x|(f32::from(x)/255.0).to_bits()));
         row("bars",v);
     }
+    for old in 0..8 {
+        for fresh in 0..8 {
+            for flags in 0..8 {
+                let targets = |i: u32| {
+                    use exact_game_render_core::PassTarget::*;
+                    let mut rows = vec![];
+                    if i != 0 {
+                        rows.push(retire::Row{target: match i {
+                            1=>View, 2=>Depth("a",[2,3]),3=>Color("a",[2,3]),
+                            4=>Linear("a",[2,3]),5=>Linear("b",[2,3]),
+                            6=>Linear("a",[3,3]),_=>Linear("a",[2,4]),
+                        },color_only:flags&4!=0});
+                        if i>=4 { rows.insert(0,retire::Row{target:View,color_only:false}); }
+                    }
+                    rows
+                };
+                let seat=retire::Seat{schedule:targets(old)};
+                let next=targets(fresh);
+                let mut v=vec![flags,old,fresh];
+                for r in seat.schedule.iter().chain(&next) {
+                    use exact_game_render_core::PassTarget::*;
+                    let cols=match r.target {
+                        View=>[0;4],
+                        Depth(_,s)=>[1,1,s[0],s[1]],
+                        Color(_,s)=>[2,1,s[0],s[1]],
+                        Linear(name,s)=>[3,if name=="a" {1} else {2},s[0],s[1]],
+                        _=>unreachable!()
+                    };
+                    v.extend(cols);
+                    v.push(r.color_only as u32);
+                }
+                let answer=if flags&2!=0 {retire::check::<true>(seat,next)}else{retire::check::<false>(seat,next)};
+                v.push(answer as u32);
+                row("retire",v);
+            }
+        }
+    }
     for mask in 0..16 {
         let mut b = Batch::new(PipelineId(47), GeometryId(12, 13, 14));
         if mask & 1 != 0 { b = b.counted(PipelineId(99), 11).counted(PipelineId(0),u32::MAX); }

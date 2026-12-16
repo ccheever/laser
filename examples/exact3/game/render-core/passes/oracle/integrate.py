@@ -26,7 +26,9 @@ def run(*cmd, cwd=work, label=None, env=None, compare=False):
     args = list(map(str, cmd))
     proc = subprocess.run(args, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     (work/(label or f'log{len(commands)}')).write_text(proc.stdout)
-    short = ' '.join(args).replace(str(work), '$work').replace(str(target), '$CARGO_TARGET_DIR').replace(str(rust), '$RUST_TREE')
+    short = ' '.join(args).replace(str(target/'passes-adapter'), '$adapter').replace(str(work), '$work').replace(str(target), '$CARGO_TARGET_DIR').replace(str(rust), '$RUST_TREE')
+    if env and 'RC_CHECK_CALL' in env:
+        short = 'RC_CHECK_CALL='+env['RC_CHECK_CALL']+' '+short
     commands.append(dict(command=short, exit=proc.returncode))
     if compare:
         return proc.returncode, proc.stdout
@@ -92,13 +94,41 @@ trace = run(*cargo, '-p', 'exact-game-render-core', '--lib', '--test', 'suite',
             '--', 'passes::', 'round3::', 'phases::depth_tests::', 'lit_scheduled::',
             '--show-output', '--test-threads=1', cwd=game,
             env=dict(os.environ, RC_CHECK_CALL='trace'), label='trace.log')
+hud = run(*cargo, '-p', 'exact-game-2d', '--test', 'screen_hud', '--',
+          '--show-output', '--test-threads=1', cwd=game,
+          env=dict(os.environ, RC_CHECK_CALL='trace'), label='hud.log')
+assert 'NOT RUN:' not in hud and 'test live_gpu_screen_hud_end_to_end_and_seeded_faults ... ok' in hud
+routed = {}
+for case, body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|\Z)', trace, re.M|re.S):
+    routed[case] = sorted(set(re.findall(r'ENTERED (rc_\w+)', body)))
+assert all(routed.get(key+'::'+case) for key in cases for case in cases[key])
+trace += hud
 entered = sorted(set(re.findall(r'ENTERED (rc_(?:batch|pass_|post_|pixel_|blend|phases_|merge_|lit)\w*)', trace)))
-assert {'rc_pass_draw','rc_batch_new','rc_blend_order','rc_phases_plan','rc_pixel_prepare','rc_pixel_bars','rc_pixel_clear'} <= set(entered), entered
+assert {'rc_pass_draw','rc_batch_new','rc_blend_order','rc_phases_plan','rc_pixel_prepare','rc_pixel_bars','rc_pixel_clear','rc_post_schedule','rc_lit'} <= set(entered), entered
 assert 'NOT RUN:' not in trace and 'ADAPTER:' in trace
+# Suppress one call at a time in an unchanged positive case. Exclude
+# should-panic and fault cases, which could mistake a trap for success.
+witnesses = {}
+for program in re.findall(r'Running (?:unittests src/lib.rs|tests/suite.rs|tests/screen_hud.rs) \((.*)\)', log):
+    exe = Path(program)
+    if not exe.name.startswith(('exact_game_render_core-', 'suite-', 'screen_hud-')):
+        continue
+    directory = game/('2d' if exe.name.startswith('screen_hud-') else 'render-core')
+    section = hud if directory.name=='2d' else trace.split(hud)[0]
+    for name, body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|\Z)', section, re.M|re.S):
+        if name.split('::')[-1].startswith('seeded_') or f'test {name} ... ok' not in section: continue
+        if name.startswith('phases::') != exe.name.startswith('exact_game_render_core-'): continue
+        for entry in entered:
+            if entry in witnesses or 'ENTERED '+entry+'\n' not in body: continue
+            status, text = run(exe, '--exact', name, '--show-output', cwd=directory,
+                env=dict(os.environ, RC_CHECK_CALL=entry), compare=True, label='skip-'+entry+'.log')
+            if status and 'BYPASSED '+entry in text and 'test result: FAILED' in text:
+                witnesses[entry] = name
+assert set(entered)==set(witnesses), set(entered)-witnesses.keys()
 evidence = group/'evidence.json'
 report = json.loads(evidence.read_text())
 proof = dict(packages=packages, failed=failed, diagnostic=diagnostic, stock_exit=stock_exit, adapter_exit=adapter_exit,
-    entered=entered, programs=programs, cases=cases, exact_game_post_selected=1,
+    entered=entered, traced_cases=sum(map(len,cases.values())), refused_bypasses=witnesses, programs=programs, cases=cases, exact_game_post_selected=1,
     archive_sha256=digest, joined_sha256=joined['sha256'], commands=commands,
     native_readbacks=log.count('ADAPTER:'), command='./check.sh')
 if failed:

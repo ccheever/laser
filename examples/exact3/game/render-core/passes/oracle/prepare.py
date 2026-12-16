@@ -104,9 +104,10 @@ def post(s):
     s=splice(s,'        if change.change() == Change::Removed','            continue;', '''        if !k::rc_post_inspect(change.change()==Change::Removed,change.owner().ordered_ordinal("exact.post").is_some(),
             renderer.producer_of.contains_key(change.look())).unwrap(){
 ''')
-    s=splice(s,'        let retire = (had_named','        seat.schedule = schedule;', '''        let missing=MULTI && seat.schedule.iter().any(|old|old.color_only && !schedule.iter().any(|new|new.target==old.target));
-        let retire=k::rc_post_retire(had_named,has_named,had_post,schedule.is_empty(),MULTI,missing).unwrap();
+    s=splice(s,'            if entry.owner() == change.owner()', '        }\n        if present', '''            present=k::rc_post_present(present,entry.owner()==change.owner(),entry.look()==change.look(),entry.change()==Change::Removed).unwrap();
 ''')
+    s=splice(s,'    let had_post =', '    if let Some(schedule)', '')
+    s=splice(s,'        let has_named =', '        seat.schedule = schedule;', Path(__file__).with_name('adapter_post.rs').read_text())
     return splice(s,'    if (renderer.fault(RenderFault::PostSweepEveryFrame)', '        renderer.gpu.release_named(writer, id.0);','''    let sweep=renderer.fault(RenderFault::PostSweepEveryFrame);
     let targets=renderer.fault(RenderFault::PostTargetsEveryFrame);
     if k::rc_post_sweep(sweep,sweep && passes==SCHEDULE,targets,targets && passes.iter().any(|p|p.post.is_some())).unwrap(){
