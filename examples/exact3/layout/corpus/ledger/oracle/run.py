@@ -1,14 +1,20 @@
 from group import *
 from source import *
 
-imports=join(['vendor/base/'+m+'.lsrk' for m in ['fields','cursor','number','text']]+['shared.lsrk','frames/ranges.lsrk'])+'\n'+production('styles')+'\n'
+from inputs import imports
 
 def flag(x): return str(bool(x)).lower()
 def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
     for i,(tag,*args) in enumerate(data):
         calls=[]
-        if tag=='shape':
+        if tag=='label':
+            calls.append(f'lc_ledger_test_label(i: {args[0]}, s: {raw(args[1])})')
+        elif tag=='strata':
+            nodes,p,x,answer=args
+            bits=sum(1<<j for j,v in enumerate(answer) if v)
+            calls.append(f'lc_ledger_test_strata(nodes: {words(nodes)}, props: {words(p)}, extra: {words(x)}, bits: {bits})')
+        elif tag=='shape':
             nodes,p,x,node,edge,a,b,*answers=args
             assert len(nodes)<=1024 and len(p)<=2048 and len(x)<=1024
             for mode,answer in enumerate(answers):
@@ -43,6 +49,8 @@ def extra():
     return stats
 
 faults={
+    'visible':('if boxes==1','if boxes==2'),
+    'stratum':('b"right-to-left"','b"left-to-right"'),
     'splice':('children[2*i]!=target','children[2*i]==target'),
     'grid':('props[i]==43 and not item','props[i]==43 and not grid'),
     'delta':('return as_i64(actual)-as_i64(expected)','return as_i64(expected)-as_i64(actual)'),

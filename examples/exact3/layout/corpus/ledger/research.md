@@ -54,3 +54,20 @@ sample rejected all 12 mutations, including those three. The additional
 offline driver exercised two original ledger tests, three original reducer
 tests and two original representative tests, preserving their bodies.
 It also exercised CLI refusal through the host dispatcher.
+
+## Strata and baseline
+
+The seven document predicates now use a preorder scan over the style
+transfer. The outermost line-height and none depths suffice. Contents
+propagates line height without contributing a box. The flags for inexact
+percentages come from the styles writer, including grid tracks.
+
+The workload for `./check.sh bench` is one warm scan of the 19,000 trees
+followed by one timed scan, accumulating the same checksum in each arm.
+Five pairs alternate starting order. Both start from Rust Nodes so the K
+time includes flattening. [Raw pairs](bench.json) include process peak RSS
+(in KiB on Linux), input allocation and load. On the first run the medians
+were 27.4 ms for Rust and 65.1 ms for K. Both peaked at 106752 KiB.
+Scheduling variation and the large shared tree allocation obscure small
+differences. This measures the adapter too and cannot isolate K heap costs.
+The original Rust remains in place.

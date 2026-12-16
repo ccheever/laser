@@ -17,6 +17,7 @@ def install(src,original):
         'ledger_difference':'crate::lc_ledger::difference(before,after)',
         'write_seed_runs':'output.push_str(&crate::lc_ledger::runs(seeds));',
         'check_floor':'crate::lc_ledger::check_floor(set,recorded,current,refresh)',
+        'strata':'crate::lc_ledger::strata(document)',
         'shape':'crate::lc_ledger::shape(node,kinds as u32,None)',
     }.items(): s=replace(s,name,call)
     (src/'ledger.rs').write_text(s)

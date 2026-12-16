@@ -22,6 +22,7 @@ fn main() {
     };
     for seed in 0..19000 {
         let n = generate::generate(seed);
+        assert_eq!(ledger::strata(&n), adapter::strata(&n), "strata {seed}");
         if seed % 47 == 0 {
             reduce::candidates_against(n.clone(), seed as usize);
         }

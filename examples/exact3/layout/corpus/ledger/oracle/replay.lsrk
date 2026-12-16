@@ -111,3 +111,19 @@ pub fn test_lc_ledger_row_limits() -> bool:
 	if lc_representatives_fields(line: b"\xff", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
 	if lc_representatives_verify(engine: b"1", frames: b"2", difference: b"", text: b"", found: false, key: b"", recomputed: b"", edit dst: dst.as_mut_slice())!= -1: return false
 	return lc_representatives_verify(engine: b"1", frames: b"1", difference: b"x", text: b"x", found: true, key: b"old", recomputed: b"new", edit dst: dst.as_mut_slice())== -1
+
+fn lc_ledger_test_label(i: u32, s: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=lc_ledger_stratum(i:, edit dst: dst.as_mut_slice())
+	return lcl_equal(dst: dst.as_slice(), n:, expected: s)
+
+fn lc_ledger_test_strata(nodes, props, extra: Slice[u8], bits: u32) -> bool:
+	facets fuel
+	var n: FixedArray[i32, 1024]=fixed_new()
+	var p: FixedArray[i32, 2048]=fixed_new()
+	var x: FixedArray[i32, 1024]=fixed_new()
+	for i in 0..<nodes.len/4: n[i]=as_i32(nodes.read_u32_le(i*4))
+	for i in 0..<props.len/4: p[i]=as_i32(props.read_u32_le(i*4))
+	for i in 0..<extra.len/4: x[i]=as_i32(extra.read_u32_le(i*4))
+	return lc_ledger_strata(nodes: n.as_slice().take(nodes.len/4), p: p.as_slice().take(props.len/4), x: x.as_slice().take(extra.len/4))==bits

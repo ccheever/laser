@@ -152,3 +152,11 @@ pub fn matched(
         _ => panic!("bad reverse bridge {status}"),
     }
 }
+
+pub fn strata(node: &document::Node) -> [bool; 7] {
+    let mut tree = Tree::default();
+    tree.push(node, 0);
+    let bits = k::lc_ledger_strata(&tree.nodes, &tree.props, &tree.extra).unwrap();
+    assert!(bits < 128);
+    std::array::from_fn(|i| bits & (1 << i) != 0)
+}
