@@ -83,13 +83,19 @@ def bypass(results):
         assert attempt(suite) is None,('baseline failed',suite)
     checks={}
     for name in sorted(expected):
-        if name in ('cl_declare_theme','cl_theme_design','cl_theme_document'):
+        if name in ('cl_declare_theme','cl_theme_design'):
             suite='lower'
         else:
             assert name in results['adapted']['calls'],name
             suite='public' if exe(name)==targets['public'][0] else 'private'
         checks[name]=dict(suite=suite,skip=attempt(suite,name,'DESIGN_SKIP'),
                           replace=attempt(suite,name,'DESIGN_REPLACE'))
+        if name=='cl_theme_document':
+            # The lower regressions use external designs. Their inline
+            # count really is zero. Keep the stock skip control as well
+            # as both controls on the inline declaration fixture.
+            checks[name]['lower_skip']=attempt('lower',name,'DESIGN_SKIP')
+            assert checks[name]['lower_skip']
         print(name,checks[name],flush=True)
     missed=[n for n,r in checks.items() if not r['skip'] or not r['replace']]
     assert not missed,('undetected adapter controls',missed)
