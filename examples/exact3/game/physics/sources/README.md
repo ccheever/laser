@@ -88,7 +88,7 @@ limitations and the observed test failures.
 
 The fifteen top-level K files contain 1,672 physical lines, excluding
 vendor. Under oracle/ the Rust adapter snippets account for 896 lines.
-The other 4,958 lines of scaffolding include the Python overlays, Rust
+The other 5,080 lines of scaffolding include the Python overlays, Rust
 harness, K vectors and assertions, JavaScript and shell drivers. The Python overlay and Rust adapter hold typed storage and carry
 out callbacks. Their code and generated bindings are excluded from the
 implementation count. The slot replacement still relies on three typed
@@ -109,23 +109,25 @@ and are excluded from the production join.
 
 ## Failure injection
 
-The window probe bypasses each public operation and the internal planar
-projection. In the consumer binaries the harness skips one generated K
-entry at a time and requires a failed test after a passing control run.
-Two default ground methods also have a direct driver. The public binding
-and scratch probe compares the same example on stock Rust and the bridge,
-then bypasses each entry separately. It compares the exact refusals,
-required byte counts and remaining charge. See the skip records in
-evidence.json and the per-finding checks in AUDIT-RESPONSE.md.
-The harness leaves Cargo failures visible even when the same assertion
-failed with both implementations.
+The check discovers K calls in the generated adapter sources. It tests
+each entry separately with a forced early return after a passing control.
+The terrain binaries first run a single known witness, then the full
+suites on a miss. Two ordinary hook methods have a separate driver.
+Removing a call with a recorded witness fails the inventory check.
 
+The public binding and scratch example runs on stock Rust and on the
+bridge. It compares live and stale owners, a stale root, exact refusals,
+byte counts and remaining charge. The window probe compares the three
+bounds operations and planar projection to the original crate. Each
+comparison must change when the corresponding K call is skipped.
 
-The generated-ABI probe discovers every export in owners.lsrk and frontier.lsrk and checks
-that the driver exercises all of them. It runs the clean driver first and
-then skips each entry separately, including a separate control for the
-underlying ps_validate function. These are direct ABI checks. The native
-consumer checks described above exercise the integrated call sites.
+The generated ABI probe covers every export of owners.lsrk and
+frontier.lsrk, the underlying ps_validate function and the additional
+calls in entry_probe.rs. Some calls only have direct checks because
+the regular terrain cases can return the same result after a bypass.
+See adapter_entries and adapter_bypasses.direct_only in evidence.json.
+The direct checks establish individual operations. They do not establish
+full ownership of any partial file.
 
 ## Floating-point inputs
 

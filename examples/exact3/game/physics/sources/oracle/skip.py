@@ -1,5 +1,5 @@
 """Inject a returned default at individual K call sites, after the real run."""
-import os, re, subprocess
+import os, re, subprocess, json
 from pathlib import Path
 
 def instrument(path):
@@ -21,18 +21,38 @@ def challenges(game,log,evidence):
     assert paths, 'missing source_ground test executables'
     probe=ground_probe(game,log)
     evidence['skip']={}
-    def execute(path,entry):
-        return subprocess.run([path,'--test-threads=1'],cwd=game,env=dict(os.environ,PS_SKIP=entry),
+    def execute(path,entry,target=None):
+        args=[path,'--test-threads=1']
+        if target: args.extend(['--exact',target])
+        return subprocess.run(args,cwd=game,env=dict(os.environ,PS_SKIP=entry),
                  stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=120)
     for path in [*paths,probe]:
         p=execute(path,'')
         assert p.returncode==0 and 'test result: ok.' in p.stdout
-    for entry in ('ps_handle','ps_tag','ps_failure','ps_open','ps_answer','ps_settle','ps_install','ps_tick','ps_register','ps_kernel','ps_empty','ps_ends','ps_persistent','ps_depth','ps_ground',
-                  'ps_begin','ps_revise','ps_publish','ps_order','ps_lookup','ps_field','ps_saved_step','ps_intern','ps_valid',
-                  'ps_frontier','ps_travel','ps_travel_bound','ps_reverse','ps_reverse_picks','ps_add_polygon','ps_directions',
-                  'ps_feature','ps_tile','ps_pair_index','ps_pair_swaps','ps_first','ps_lowest','ps_unique'):
-        for path in ([probe,*reversed(paths)] if entry in ('ps_persistent','ps_ground') else reversed(paths)):
-            p=execute(path,entry)
+    # Inventory the generated Rust callers. New calls automatically enter
+    # the consumer run unless a focused probe already checks the entry.
+    src=game/'physics/sources/src'
+    inventory={p.stem:sorted(set(re.findall(r'\b(ps_\w+)\s*\(',p.read_text())))
+               for p in sorted(src.glob('*.rs')) if p.stem!='k' and p.stem!='slots_tests'}
+    evidence['adapter_entries']=inventory
+    calls=set().union(*inventory.values())
+    bridge=(src/'k.rs').read_text()
+    assert calls and all('pub fn '+name+'(' in bridge for name in calls)
+    special={'ps_root','ps_check_binding','ps_scratch','ps_bounds','ps_project'}
+    direct={'ps_invalid_order','ps_invalid_hit','ps_invalidate','ps_walk_fan','ps_change_slots'}
+    assert direct<=set(evidence['ordered_index']['owner_skips'])
+    direct.update(evidence['ordered_index']['entry_skips'])
+    assert special|direct<=calls
+    entries=calls-special-direct
+    targets=json.loads(Path(__file__).with_name('skip_targets.json').read_text())
+    assert targets.keys()<=entries, 'missing an adapter call with a recorded witness'
+    for entry in sorted(entries):
+        binaries=[probe] if entry in ('ps_persistent','ps_ground') else list(reversed(paths))
+        # Start with one named witness. New calls and misses fall back
+        # to both whole suites, each already checked without a bypass.
+        attempts=[(p,targets[entry]) for p in binaries] if entry in targets else []
+        for path,target in attempts+[(p,None) for p in binaries]:
+            p=execute(path,entry,target)
             failures=re.findall(r'^test (.+?) \.\.\. FAILED',p.stdout,re.M)
             if p.returncode==101 and failures:
                 evidence['skip'][entry]=dict(binary=Path(path).name,exit=p.returncode,failed=failures)

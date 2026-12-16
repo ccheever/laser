@@ -10,6 +10,7 @@ def probe(run):
     shutil.copyfile(root/'ordered_probe.rs',dest/'ordered_probe.rs')
     shutil.copyfile(root/'scaling.rs',dest/'scaling.rs')
     shutil.copyfile(root/'owned_probe.rs',dest/'owned_probe.rs')
+    shutil.copyfile(root/'entry_probe.rs',dest/'entry_probe.rs')
     from skip import instrument
     instrument(dest/'bridge.rs')
     wire=(root/'wire.rs').read_text().split('fn vector',1)[1]
@@ -36,10 +37,12 @@ def probe(run):
     driver=(root/'owned_probe.rs').read_text()
     assert set(entries)==set(re.findall(r'k::(ps_\w+)\(',driver))-{'ps_validate'}
     entries.append('ps_validate')
+    extra=sorted(set(re.findall(r'k::(ps_\w+)\(', (root/'entry_probe.rs').read_text())))
+    assert extra and not set(extra)&set(entries)
     refusals=[]
-    for entry in entries:
+    for entry in entries+extra:
         result=subprocess.run([work.parent/'debug/examples/adapter_probe'],cwd=game,
             env=dict(os.environ,PS_SKIP=entry,PS_PROBE_ONLY='1'),text=True,capture_output=True)
         assert result.returncode==101 and 'assertion' in result.stderr,(entry,result.stderr)
         refusals.append(entry)
-    return dict(owner_skips=refusals,travel=int(re.search(r'travel comparisons (\d+)',output)[1]),scaling_ns=times,accepted=passed,refused=refused,seed='0x511cb072')
+    return dict(owner_skips=refusals[:len(entries)],entry_skips=refusals[len(entries):],travel=int(re.search(r'travel comparisons (\d+)',output)[1]),scaling_ns=times,accepted=passed,refused=refused,seed='0x511cb072')
