@@ -18,15 +18,16 @@ sources.txt order. External syntax and Forma inputs borrow one generation.
 | measure_values, measure_written, measure_named, number_tokens, motion_tokens, leaves, names_measures, measure_row, token_error | cl_theme_ followed by Rust name | Borrow scope through return. Diagnostic owner retains selected error |
 | bind::{fold, profiles, bind, Lowering} | cl_theme_fold, cl_theme_profiles, cl_theme_entry_index, cl_theme_bind, ClLowering | Job owns retry list, profile queue, folded entries and sink |
 | Refusals::{push, span}, Sink::{said, plan, stacks, cx} | cl_theme_push, cl_theme_location, cl_theme_token_span, cl_theme_said, cl_theme_plan, cl_theme_stacks, edit ClLowerCx | Explicit job storage replaces trait dispatch |
-| retained::{DesignScan, scan} | ClDesignScan, cl_theme_retained_scan, cl_theme_retained_inputs, cl_theme_commit_scan | Consume offered scan once. Capture owns declared fonts, views, carried rows, read and grouped rows until release |
+| retained::{DesignScan, scan} | ClDesignScan, cl_theme_retained_scan, cl_theme_declared_changed, cl_theme_retained_inputs, cl_theme_commit_scan | Consume offered scan once. Capture owns declared fonts, views, carried rows, read and grouped rows until release |
 | scan::{Synthetic, Said, Read} | ClSynthetic, ClScanSaid, ClRead | Job owns literal occurrences, roots, folded names, computed flags and leftovers |
-| Read::{of_lite, of, bind} | cl_theme_view_walk, cl_theme_class_rows, cl_theme_literal_owners, cl_theme_scan_read, cl_theme_role_rows | Read owns unbound literals, bound result owns new candidates and words |
+| Read::{of_lite, of, bind} | cl_theme_view_walk, cl_theme_class_rows, cl_theme_literal_owners, cl_theme_scan_read, cl_theme_role_rows, cl_theme_scan_fonts, cl_theme_scan_font_row | Read owns unbound literals, bound result owns new candidates and words |
 | scan::{colour_codec, words, literal_leaves, stmts, dotted_name, literal_word} | cl_theme_scan_ followed by Rust name | Scratch belongs to one traversal. Occurrences retain original spans |
 | scheme::one_scheme_tokens | cl_theme_scheme_job | Private closure of fixed aliases. Publish app names in fold order |
 
 Run `bash check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, K_PIN and RUST_TREE set. Run `bash check.sh bench` for
-paired measurements of package line diagnostics. Measure elapsed time
+paired measurements of package line diagnostics. Use `bash check.sh bench-fonts`
+for font frame selection and declaration equality. Measure elapsed time
 per equal batch and peak process RSS, alternating order. No parity claim.
 
 ## Implemented boundary
@@ -39,12 +40,12 @@ the implemented subset. The shipping compiler still uses Rust.
 | Theme | Indexed File sources, inline string tokens and role shadowing, parameter fallback, role lookup and canonicalization, kind mapping, pin and setMode checks including diagnostic text, lexical visits, lint tuple storage and distinct measures, leaves, ClSourceMap location and authored span selection, profile stand-ins and measure lookup | Vocab construction, declaration and lint orchestration, token and measure diagnostics, scope and plan storage |
 | Bind | Synthetic names, failed-attempt reporting and compaction, ordered profile propagation, default-mode checks, reference sets and both profile diagnostics, CSS IDs, mixed inheritance and tuple checks, reserved and tint refusals, admitted entry and ordered override storage, motion routing, distinct measures and plan selection | Typed values, color parsing, full check and retry driver, remaining diagnostics, scale and stack resolution, sinks |
 | Packages | Package source IDs and library membership, band arithmetic, inverse, span, message rewriting, namespaces, base names, group rejection, override selection, checked ClSourceMap remapping of token, icon and conditional lines, message text and reference predicates | Parsing, typed refusal storage, merge publication, occurrence walk and resolution |
-| Retained | Ordered carried attribute and view packet comparison including nested JSON defaults, offer validation, lite versus full, post-bind publication and release of local slots | Font, span and expression equality, typed storage, grouped reads, capture and release |
-| Scan | View order, raw named-class filtering, word ranges, dotted names, nested color expressions, string and numeric branches, strict upgrade, original literal owners, declared name cache, sorted unique words, alias reads, canonical role names and expression binding | Scoped expansion, conditional classes, statement and attribute walks, template expansion, typed reads and diagnostics |
+| Retained | Declared font catalogs, ordered face and file snapshots, carried attribute and view packet comparison including nested JSON defaults, offer validation, lite versus full, post-bind publication and release of local slots | Span and expression equality, typed storage, grouped reads, capture and release |
+| Scan | View order, raw named-class filtering, font snapshot selection and font row deferral, word ranges, dotted names, nested color expressions, string and numeric branches, strict upgrade, original literal owners, declared name cache, sorted unique words, alias reads, canonical role names and expression binding | Scoped expansion, conditional classes, statement and attribute walks, template expansion, typed reads and diagnostics |
 | Scheme | File source selection, spelling and role interning, whole-value trimming, alias closure, scope of judgment, tagged alpha selection, tuple lookup by mode, name and CSS IDs and all-tuple flag | Parse, merge and check orchestration, CSS rendering |
 
-The production manifest has 1,788 K lines. The adapter directory has 1,324
-lines. The driver and oracle code outside the adapter have 4,292 lines
+The production manifest has 1,893 K lines. The adapter directory has 1,422
+lines. The driver and oracle code outside the adapter have 4,640 lines
 including private K tests. Neither scaffolding count includes data files,
 generated bindings or the negative examples in repro/. See [NOTES.md](NOTES.md)
 for the scratch sizes, return codes and ownership rules.
@@ -71,11 +72,20 @@ for audit cases m1, m2 and m9. This negative suite must produce exactly
 the requested test failures with a complete version 2 JSON report.
 A new sample can be forced by naming a file after mutate.
 
-This round resampled role_rows, origins, packages and index. For the other
-14 files, oracle/replays.json binds the original sample and compiler to
-the new joined graph and altered suites. The common boundary tests call
-the renamed cl_theme_banded. Every translated refusal must fail again
-in the live challenge. No fresh draw is claimed for those files.
+The font pass resamples scan_fonts and declared. For the other 18
+files, oracle/replays.json binds the original sample and compiler to
+the new joined graph and altered suites. Every translated refusal
+must fail again in the live challenge. No fresh draw is claimed for
+those files.
+
+The scan uses the design_rows predicates to select family and style
+attributes and decide whether to attach a snapshot. The K preview
+test stages shared/row_check against the same snapshot producer. The
+live preview belongs to the caller that has the checked design.
+Retained snapshots use separate before and current catalogs. The
+adapter lends original names, stack IDs, face ranges and the component
+bytes of both paths, file lengths and optional times. Only the K
+declaration mismatch bit participates in the offer decision.
 
 The separate provider tests in oracle/providers.lsrk stage the lead's
 Forma parser, source book, design and folding arenas, and Plan builder.
@@ -105,6 +115,7 @@ point result whose NaN payload could vary by architecture.
 | `./check.sh generated` | Run the seeded native comparison with original Rust bodies and invalid UTF-8 checks |
 | `./check.sh integrate` | Test the patched scratch crate and dependent, compare adapted vectors and require a caller failure for each skipped or replaced result |
 | `./check.sh overflow` | Compare the adapter with pinned Rust in all four overflow and debug assertion configurations |
+| `./check.sh bench-fonts` | Compare font snapshots and declaration equality, including adapter conversion and peak RSS |
 | `./check.sh bench` | Print optimized paired samples, Rust control and peak RSS for message rewriting |
 
 Use separate Cargo targets for concurrent drivers. Each invocation owns

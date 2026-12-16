@@ -89,6 +89,10 @@ if mode==['k-only']:
 store=oracle/'vectors.tsv'
 if mode[:1] not in (['replay'],['mutate']):
     stage()
+    if mode==['bench-fonts']:
+        from bench import fonts
+        fonts(run)
+        sys.exit()
     if mode==['bench']:
         from bench import bench
         bench(run)

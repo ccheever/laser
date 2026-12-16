@@ -693,3 +693,127 @@ names per call or the complete binding. Profile the whole job once
 the source book, checker and builder share one lifetime. Measure
 the effect of retaining a source map and reusing byte buffers there
 before making a performance or adoption decision.
+
+## Scan and declaration ownership at 9103dc16d5
+
+[observed] The Rust scan records prospective rows before grouping or
+checking a design. The row service owns the later preview request order.
+Giving that service an empty checked context during scan would change
+the point at which a row is deferred. Instead the scan consumes the
+design_rows font predicates. It lends class attributes followed by the
+node's written ones and retains their original positions. A missing
+class leaves the enclosing chain intact. An available family extends
+it. Both loops ask K whether a row receives a snapshot, gets no font
+context or must be left to the build.
+
+[observed] The row_preview test consumes two K scan results and stages
+ClRowCheck using the parent helper. It defers unreadable enclosing and
+own fonts independently. A successful lookup must keep the element's
+use list, then ask for the numeric leaves and publish the original
+failed span and error. The replies are explicit fixtures. Only the
+live design_rows caller can supply a checked design and observed files.
+
+[observed] Declared equality includes more than the spelling lookup.
+The adapter lends sorted family entries, stack ordinals, all face
+weights and italic bits in order, both path component sequences, u64
+lengths and optional modification times with nanoseconds. A path
+spelled with repeated separators or a redundant interior dot should
+retain the same scan. A symlink destination change should invalidate
+it. Before and current catalogs have separate generations and disjoint
+slot ranges. K preserves exact family names even when two keys fold
+to the same spelling. This matters when a later case variant changes
+its stack. The current declaration projection does not contain icons.
+
+[observed] The first combined decoder and comparator failed the Lean
+cutpoint check. Extracting the comparison into cl_design_compare_stacks
+kept the two arenas and face ranges borrowed. The release build then
+verified 848 of 1,530 root sites and 1,433 of 2,562 linked sites,
+leaving 682 and 1,129 residuals. The standalone library has 24 modules.
+
+[observed] Seed 1121 disabled the end-of-packet guard in declared.lsrk.
+All valid packets used their complete name and face buffers. A short
+buffer and an end past the buffer already failed, but an unused suffix
+passed. The new cases reduce just the final name end and then just the
+final face end. Both prefixes still decode. The guard must refuse each
+unused suffix. All four declared samples and all four scan_fonts samples
+now fail tests. Only those two files received fresh draws.
+
+[observed] The integrated parent at this revision cannot resolve eight
+collections calls. Staging the collections API and qualifying its two
+scale functions in scratch let the 638-source build finish. See
+[the parent assembly request](NOTES.md#parent-join-at-9103dc16d5).
+
+[observed] The unmodified lower suite reached 28 calls and passed 205
+tests with three ignored. The dependent reached three calls and passed
+25 tests. Neither suite exercised the new entry points. The adapted
+harvest reached all 51 and matched 100 public and 786 private vectors.
+For both skipping and replacing, the two scan calls changed private
+answer 697 and the declaration call failed a test. Across all bindings
+each control caused 26 failed tests and 25 changed answers. This gives
+direct evidence for the helpers. Rust still owns the typed expansion,
+the persistent offer and the syntax comparison.
+
+[observed] The native three-arm and Wasm runs passed 931 replay tests
+and five separate service checks. All 51 return inversions were detected.
+The live challenge rejected 78 executable samples and three audit faults.
+Two compiler rejections receive no test credit. The generated run made
+one million reference comparisons and one million invalid byte trials.
+The read oracle panicked on 1,784 UTF-8 boundaries. K returned the
+corresponding refusal. Four overflow settings agreed on 224 outcomes
+including 80 panics. The generated workload covers existing scan, package,
+role, scheme, pin and interning operations. New font behavior has
+separate, focused cases.
+
+### Font comparison protocol
+
+[observed] The font benchmark appends the release bindings and scan
+helpers only to the scratch Rust crate. It runs both arms in one
+binary. A frame takes four own rows including a family and style,
+children present and no class. Rust uses its family check and Fonts::of.
+K takes the same input through design_fonts. The declaration workload
+alternates equal file observations and a changed length. The two maps
+are independently allocated with three family keys and six faces each.
+Rust uses Arc equality on those distinct objects. K receives new
+conversion buffers, stacks and catalog slots for each comparison.
+Both arms must give identical answers before timing begins. Each
+workload has 13 alternating pairs of 50,000 calls with a Rust repeat.
+Peak process RSS comes from separate invocations of that same binary
+running both workloads for one arm. It includes binary and allocator
+costs. It does not isolate per-snapshot storage.
+
+[observed] [Raw pairs](oracle/bench-fonts.csv) give the following
+batch medians in nanoseconds. Ratios summarize individual pairs,
+using the fourth and tenth ordered ratios for the quartiles.
+
+| Workload | Optimized Rust | K through adapter | Rust repeat | K/Rust median | Quartiles | Range |
+|---|---:|---:|---:|---:|---|---|
+| Select snapshot | 4,673,459 | 15,214,750 | 4,638,625 | 3.248 | 3.219–3.273 | 2.324–3.396 |
+| Compare declarations | 1,113,375 | 55,064,084 | 1,097,750 | 48.447 | 44.773–49.792 | 36.564–59.423 |
+
+Rust won all 13 pairs in each case. The Rust repeat ratios ranged from
+0.529 to 1.071 for frames and 0.664 to 1.331 for declarations. Their
+medians were 0.973 and 0.995. The K process peaked at 3,112,960 bytes
+RSS and Rust at 2,801,664. One process measurement per arm gives no
+estimate of memory variance. The release build reported unused helper
+warnings in the disposable projection module.
+
+[inference] Reconstructing two catalogs, copying each path twice per
+comparison across the two snapshots, and folding names on every offer
+are plausible contributors to the declaration cost. Profile separately
+after the caller can retain immutable snapshot owners. Measure building
+each catalog once per generation and lending its key table to successive
+checks. Preserve exact case, separate slot lifetimes and fresh file
+observations even on a cache hit. Frame collection currently allocates
+an attribute list, byte pool, ends and selection buffer. Measure a
+borrow from the typed attribute store with a reusable selection buffer.
+These comparisons do not measure the full retained read or row preview.
+Keep shipping Rust.
+
+[observed] The [package diagnostic control](oracle/bench-catalog.csv)
+again used 13 alternating pairs of 50,000 rewrites. Median batch times
+were 3,846,750 ns for Rust, 4,387,083 ns for K and 4,290,375 ns for
+the Rust repeat. K took longer in all 13 pairs. K/Rust had median
+1.090, quartiles 1.075 and 1.197 and range 1.043 to 1.306. Rust repeat
+ratios had median 1.040 and range 0.846 to 2.373. Peak RSS was
+2,621,440 bytes for K and 2,605,056 for Rust. The repeat spread and
+single RSS readings limit the precision of this comparison.

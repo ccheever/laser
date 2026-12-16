@@ -95,6 +95,10 @@ def private(case):
             for index in (0,2,3,5):
                 value='CL_NONE' if index<3 else '0'
                 body+=[f'records[{index}]={value}',f'if {call}!=CL_NONE: return false',f'records[{index}]={records[index]}']
+            # Leave one valid byte or face outside the last stack.
+            for index in (len(records)-3,len(records)-1):
+                end=records[index]
+                body+=[f'records[{index}]={end-1}',f'if {call}!=CL_NONE: return false',f'records[{index}]={end}']
             body+=['faces[0]=131072',f'if {call}!=CL_NONE: return false',f'faces[0]={faces[0]}']
             for bad in (call.replace(f'old: {old}',f'old: {n+1}'),call.replace('records.as_slice().take(18)','records.as_slice().take(17)'),call.replace('names:,','names: names.take(names.len-1),')):
                 assert call!=bad
