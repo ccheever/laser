@@ -240,3 +240,21 @@ single test translation unit. Each test has an independent name and
 calls only its own changed functions or unchanged common functions.
 The driver requires a completed test report, no entry errors and a
 failed test for every named fault. No compiler error counts as a kill.
+
+The early three-arm replay rejected the generated shipping table on
+both platforms and the minimum, integer edge and debug cases. The
+first Wasm build failed the position module's no_alloc certification.
+The original 007 modules now stage together so the verifier sees
+base_validate. Wasm then measured 126,042 bytes versus 126,181
+expected for the Unix table. Its first differing field was engine.
+The missing offset is zero and the new reader keeps a child count at
+root word 8. Boolean generation must check absence before reading
+the payload. The new directed fault changes that default.
+
+The fixture archive contains 33 CLI ids. The original parse.rs,
+spec.rs and generated table supplied the preliminary parser capture
+for 44 invocations. In that local parser-only experiment the unused
+handler slots were traps. The full oracle links the real crate and
+checks this file independently. The unmodified fixture test exercises
+all actual dispatch paths. Process failures before parsing (panic,
+output error and bad argv) still belong to the process group.

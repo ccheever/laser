@@ -11,6 +11,7 @@ from metadata import capture_metadata,metadata
 from schema_cases import inputs,outputs
 import run
 import refusals
+from fixtures import fixtures
 import re
 version = run.run(run.laser,'--version').strip()
 run.report['compiler'] = re.search(r'git=([0-9a-f]{40})', version).group(1)
@@ -20,6 +21,9 @@ assert run.report['compiler'] == os.environ['LASER_PIN']
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 assert mode in ('all','k','replay','sample','bench','diff','integration','faults')
 oracle=Path('catalog/oracle').resolve()
+assert (oracle.parent/'vendor/base/dg_reader.lsrk').read_bytes()==b'\n'.join(
+    (oracle.parent/'vendor/toml'/(module+'.lsrk')).read_bytes()
+    for module in ('reader','position','diagnostic'))
 work=run.work
 print(work,flush=True)
 stitch(work,[r for r in groups() if r['group'] in ('manual','parse','catalog')])
@@ -28,6 +32,9 @@ if mode in ('all','bench','diff'):
     run.report['rustc']=run.run('rustc','--version').strip()
     run.link('../catalog/oracle/schemas.rs','schemas')
     run.link('../catalog/oracle/invalid.rs','invalid')
+    run.link('../catalog/oracle/fixtures.rs','fixtures-run')
+    run.run(work/'fixtures-run')
+    assert (oracle/'fixtures.json').read_bytes()==(work/'fixtures.json').read_bytes()
     assert refusals.capture_invalid(work/'invalid') == (oracle/'invalid.json').read_text()
     run.report['schema_failures']=len(json.loads((oracle/'invalid.json').read_text()))
     run.run(work/'schemas')
@@ -74,7 +81,7 @@ for index,(verb,args,target,want) in enumerate(cases):
     tests.append(f'\treturn dst.as_slice().eq_at(0,{lit(want)})')
 tests='\n'.join(tests)+'\n'
 if mode not in ('sample','integration','bench','faults'):
-    run.report['tests']=run.replay(body,tests+refusals.replay(oracle)+inputs(oracle)+outputs(oracle)+operations(oracle)+explanations(oracle)+tables(oracle)+metadata(oracle))
+    run.report['tests']=run.replay(body,tests+fixtures(oracle,run.report)+refusals.replay(oracle)+inputs(oracle)+outputs(oracle)+operations(oracle)+explanations(oracle)+tables(oracle)+metadata(oracle))
     print({k:v for k,v in run.report['tests'].items() if k!='entries'},flush=True)
 if mode in ('all','k','bench','diff','integration'):
     run.build(body)
@@ -144,15 +151,22 @@ if mode in ('all','bench','diff'):
     run.report['builder_adapter']=run.report['builder_vectors']
     run.report['row_calls']=verbs
     run.report['schema_calls']=2*verbs
+    from probe import typed
+    run.report['bypass_refused']=typed(oracle,run)
 if mode=='bench':
     from timing import measure
     measure(work,oracle,run.report)
 if mode in ('all','faults'):
     from batch import verify
+    from sweep import digest
+    run.report['directed_sha256']=digest()
     run.report['mutations']=verify(run,body,tests,oracle)
     print('Refused',len(run.report['mutations']),flush=True)
     if mode=='faults':
         (oracle/'directed.json').write_text(json.dumps(run.report,indent=2)+'\n')
+if mode=='all':
+    from sweep import recorded
+    run.report['sweep']=recorded()
 if mode in ('all','integration'):
     from suites import suites
     run.report['rustc']=run.run('rustc','--version').strip()

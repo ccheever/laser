@@ -247,6 +247,11 @@ assert.deepEqual(mem.subarray(start(9),start(9)+fileResult.length),fileResult)
             assert.equal(error(size-5),-1,name)
             continue
         }
+        if(actual!==size || !mem.subarray(start(9),start(9)+size).equals(want)){
+            const a=mem.subarray(start(9),start(9)+Math.max(actual,0))
+            const at=want.findIndex((b,j)=>a[j]!==b)
+            console.error(name,actual,size,at,a.subarray(at,at+90).toString(),want.subarray(at,at+90).toString())
+        }
         assert.equal(actual,size,name)
         assert.deepEqual(mem.subarray(start(9),start(9)+size),want,name)
         assert.equal(table(src,unix,size-1),-1,name)

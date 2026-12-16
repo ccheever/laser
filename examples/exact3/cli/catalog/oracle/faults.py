@@ -94,6 +94,7 @@ def build_mutations(body,oracle):
     prefix='pub fn test_xcli_build_'
     split=tables(oracle).split(prefix)
     seeds=[
+        ('optional Boolean defaults','if i==0: return 0\n\treturn e[i+8]', 'if i==0: return 1\n\treturn e[i+8]', 'minimum'),
         ('global requirement','if json and strict and help: return true','if strict and help: return true','need'),
         ('duplicate operation','stop: row, i: verb','stop: 0, i: verb','minimum'),
         ('integer interval','i: lo))<=as_i64','i: lo))>=as_i64','reverse'),
