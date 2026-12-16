@@ -99,3 +99,6 @@ fn original(s:Stages,count:u32)->Result<u32,String>{
     compact=stmt('fn compact_arena(', 'pub fn rewrite_frames(')
     (directory/'more_original.rs').write_text('fn effect(source:&str)->String{'+effect+'check}\n'
         +'fn denied(name:Option<&str>)->String{format!('+template+',name.unwrap_or("<unnamed>"))}\n'+compact)
+    text=(src/'lib.rs').read_text()
+    projection=stmt('.map(|(_, libraries)|', '\n}')
+    (directory/'projection_original.rs').write_text('fn project<T>(value:Result<(T,Vec<Vec<u8>>),String>)->Result<Vec<Vec<u8>>,String>{value'+projection+'}')

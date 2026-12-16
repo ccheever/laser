@@ -5,18 +5,19 @@
     },
     "sha256": "e17aa3a6beb80d2d3e47fed19adcf9ec031a766d32f1bd2732db7e69aa3fa09c"
   },
-  "compiler.compile_in": {
+  "compiler.compile_to": {
     "calls": {
       "gb_command": 1,
       "gb_compile": 1,
       "gb_load": 1,
       "gb_metal_abi": 1,
+      "gb_project": 1,
       "gb_save": 2,
       "gb_size": 1,
       "gb_temp": 1,
       "gb_version": 1
     },
-    "sha256": "7178b14f9b3a660c5f8d078b8b3392ace881c67c48e753cc60060178c8ad013e"
+    "sha256": "83d27c36302d3833d2aef252510ee201314b747e8597a538a707f4feaf700ff6"
   },
   "compiler.xcrun": {
     "calls": {
@@ -76,6 +77,12 @@
       "gb_lookup": 1
     },
     "sha256": "6c687aca003a353d2938ead8fd3b800bc8bbc0b9580462c7fd114e0cc4343f72"
+  },
+  "lib.compile_metal_source": {
+    "calls": {
+      "compile_to": 1
+    },
+    "sha256": "468bee523106210f23cff6c7b3ff467cc3ef8bc97a8efe3a1306f45c8ea1778b"
   },
   "metal.slot_text": {
     "calls": {

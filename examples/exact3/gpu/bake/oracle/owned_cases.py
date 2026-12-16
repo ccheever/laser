@@ -14,7 +14,9 @@ def suite(name):
     yield base.with_suffix('.lsrk').read_text()
     for i,line in enumerate(base.with_suffix('.vectors').read_text().splitlines()):
         kind,*a=line.split()
-        if kind=='reading':
+        if kind=='projection':
+            expr=f'gb_result_test(count: {a[0]}, full: {a[1]}, expected: {raw(a[2])})'
+        elif kind=='reading':
             expr=f'gb_paths_test(step: {a[0]}, nonce: {a[1]}, result: {a[2]}, expected: {raw(a[3])})'
         elif kind=='fixture':
             expr=f'gb_fixture_test(data: {pack(a[0])}, keys: {raw(a[1])}, sources: {raw(a[2])}, calls: {pack(a[3])}, order: {pack(a[4])})'

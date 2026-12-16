@@ -44,12 +44,13 @@ def collect():
     owners={}
     for p in sorted(work.glob('*.rs')):
         text=p.read_text()
-        calls=Counter(re.findall(r'\bgb_\w+(?=\()',text))
+        pattern=r'\b(?:gb_\w+|compile_to)(?=\()' if p.stem=='lib' else r'\bgb_\w+(?=\()'
+        calls=Counter(re.findall(pattern,text))
         if not calls: continue
         for name in re.findall(r'^ *(?:pub(?:\(\w+\))? )?(?:fn|const) (\w+)',text,re.M):
             if name!='ROUTE' and not re.search(r'^(?:    )?(?:pub(?:\(\w+\))? )?fn '+name+r'\b',text,re.M):continue
             chunk=body(text,name)
-            found=Counter(re.findall(r'\bgb_\w+(?=\()',chunk))
+            found=Counter(re.findall(pattern,chunk))
             if not found:continue
             key=p.stem+'.'+name
             assert key not in owners,key
@@ -66,6 +67,15 @@ def replace(file,name,live,stock):
     if name=='select':
         helper=Path('oracle/adapter/ledger.rs').read_text()
         return stock+'\n'+helper[helper.index('pub(crate) fn append_layouts'):]
+    if name=='compile_to':
+        prefix='use exact_gpu_manifest::MANIFEST_VERSION;\nconst TRANSLATOR:&str=exact_gpu_manifest::SHADER_TRANSLATOR;\n'+section(stock,'struct TempDir','/// What the bake')
+        original=body(stock,'compile_in').replace('fn compile_in(', 'fn original_compile_in(')
+        other=body(live,name).split('    use crate::ffi::*;')[0]+"""
+    let (abi,libs)=original_compile_in(sources,target,math_mode,env)?;
+    if let Some(place)=metadata {*place=Some(abi);}
+    Ok(libs)
+}"""
+        return prefix+original+'\n'+live.replace(body(live,name),other)
     if name=='layout_key':
         other='fn layout_key(layouts:&[VertexLayout])->[u8;32]{vertex_layouts_digest(layouts)}'
     elif name=='ordered':
@@ -83,8 +93,6 @@ def replace(file,name,live,stock):
     else:
         other=body(stock,name)
     prefix=''
-    if name=='compile_in':
-        prefix='use exact_gpu_manifest::MANIFEST_VERSION;\nconst TRANSLATOR:&str=exact_gpu_manifest::SHADER_TRANSLATOR;\n'+section(stock,'struct TempDir','/// What the bake')
     if name=='parse':
         prefix='use std::collections::BTreeSet;\n'+section(stock,'fn resolve_image_global(', 'pub(crate) fn binding_kind(').replace('filtered_texture_globals','stock_filter')
         other=other.replace('filtered_texture_globals','stock_filter')
@@ -115,7 +123,7 @@ def build(test=None):
     subprocess.run(cmd,check=True)
     if test:
         return
-    return Counter(re.findall(r'\b(gb_\w+)\(', (work/'check.mir').read_text()))
+    return Counter(re.findall(r'\b(gb_\w+|compile_to)\(', (work/'check.mir').read_text()))
 
 if sys.argv[1:]==['--hlsl']:
     reference=s/'original-hlsl'
@@ -158,4 +166,4 @@ for key,entry in expected.items():
     finally:
         p.write_text(orig)
 (s/'owner-controls.json').write_text(json.dumps(dict(entries=len(actual),refused=len(rejected),
-    names=rejected,bindings=sorted({c for r in actual.values() for c in r['calls']}))))
+    names=rejected,bindings=sorted({c for r in actual.values() for c in r['calls'] if c.startswith('gb_')}))))

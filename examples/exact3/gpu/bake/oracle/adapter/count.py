@@ -8,7 +8,7 @@ def results():
     report = {}
     names = ["exact-gpu-bake", "exact-gpu-painter", "painter-sweeps", "portable-dxil"]
     if os.uname().sysname == "Darwin":
-        names.append("compiler")
+        names.extend(["compiler","metal-hostile"])
     for name in names:
         log = (directory / (name + ".log")).read_text()
         stock = (directory / ("stock-" + name + ".log")).read_text()

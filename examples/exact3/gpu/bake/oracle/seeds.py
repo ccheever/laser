@@ -38,6 +38,7 @@ seeds=[
     ('return n<=4294967295-used','return n<4294967295-used'),
     ('jobs[2*i+1]=end-i','jobs[2*i+1]=1'),
     ('nonce+%(as_u64(step-1)*24)','nonce+%(as_u64(step-1)*23)'),
+    ('if job[1]<count:\n\t\tjob[0]=11','if job[1]<=count:\n\t\tjob[0]=11'),
     ('if group>=254: return 256','if group>254: return 256'),
     ('if stage==4:\n\t\tif dims[0]', 'if stage==3:\n\t\tif dims[0]'),
 ]

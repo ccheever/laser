@@ -17,6 +17,7 @@ run_cases() {
     done
     case_log "$S/${prefix}painter-sweeps.log" --manifest-path "$root/Cargo.toml" --offline --locked -p exact-gpu-painter --features exact-gpu-bake/vulkan --lib -- --ignored --test-threads=1
     if [[ $(uname -s) == Darwin ]]; then
+        case_log "$S/${prefix}metal-hostile.log" --manifest-path "$root/Cargo.toml" --offline --locked -p exact-gpu-metal --test hostile -- --test-threads=1
         case_log "$S/${prefix}compiler.log" --manifest-path "$root/Cargo.toml" --offline --locked -p exact-gpu-bake --features vulkan --lib -- compiler::tests --include-ignored --test-threads=1
     fi
 }

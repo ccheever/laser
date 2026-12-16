@@ -403,3 +403,17 @@ Two mutations of invalid input lengths survived the first pass. Cases
 with a partial final event, a complete short key table and a partial
 final key now refuse them. The retained sweep rejected 40 of 40 changes.
 The suite reached 685 cases. Lean approved 740 of 1,164 production sites.
+
+## Public library result
+
+The public shim now calls the same compiler driver without requesting
+metadata. gb_project walks the completed payloads once, requests a
+MetalAbi only for the internal call, and permits publication after the
+last copy. The Rust projection expression from lib.rs supplies a check
+on which values escape. Its generated comparisons vary the number of
+libraries. They do not launch a million real compilers. The eight vectors
+come from the original compile_in with recorded host tools. The live
+macOS run also exercises both original exact-gpu-metal hostile tests.
+The unchanged export declarations remain Rust. The row is an adapter.
+All 40 mutations of the publication code were rejected. The run passed
+694 cases on four execution modes with 752 of 1,177 sites approved.
