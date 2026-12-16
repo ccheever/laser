@@ -91,8 +91,12 @@ a deterministic order. Each encoder vector carries the incoming live
 IDs and the expected outgoing set and bytes. A separate generated
 comparison exercises the four readers on a million inputs each.
 `./media/check.sh bench` prints Rust and K nanoseconds and input bytes
-for 100,000 vector decodes in each of nine pairs. The Rust decoder
-materializes owned collections. The K decoder reuses a word loan.
+for 100,000 vector decodes in each of nine pairs. Both paths materialize the same owned Rust result. The sample
+columns are pair index, Rust ns, K ns and a second Rust control in ns.
+The first two runs alternate order. The header records the output
+collection capacities in bytes plus the K adapter's temporary draft.
+These are live payload capacities, excluding allocator metadata and
+stack. The workload is exvc-owned. Report medians without a speed gate.
 
 `./media/check.sh audit` repeats the mechanical samples. Changes to
 the four tail files run every tail and href comparison on Wasm.

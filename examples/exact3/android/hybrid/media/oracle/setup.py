@@ -10,6 +10,10 @@ def module(pkg,name,s):
 def prepare(pkg,oracle):
     module(pkg,"answers",(oracle/"answers.rs").read_text()+"\n"+(oracle/"capture.rs").read_text())
     module(pkg,"loan",(oracle/"index_reference.rs").read_text()+(oracle/"adapter/loan.rs").read_text())
+    # The benchmark pays the same owned return cost as the real adapter.
+    adapter=(oracle/"adapter/vectors.rs").read_text().replace("crate::ah_k::","super::k::")
+    (pkg/"src/ah_native").mkdir()
+    (pkg/"src/ah_native/decoded.rs").write_text("use crate::vectors::{VectorTail,VectorTailRow,VectorPartOverride};\n"+adapter)
     extra(pkg,oracle)
     for i,(name,ty,stem) in enumerate(MODULES,1):
         p=pkg/f"src/{name}.rs"
