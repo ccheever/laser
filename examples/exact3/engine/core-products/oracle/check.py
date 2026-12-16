@@ -106,6 +106,9 @@ def main():
     if mode=='k': return
     ev['rustc']=run(2,'rustc','--version',cwd=rust).strip()
     assert ev['rustc'].startswith('rustc 1.100.1 ')
+    if mode=='live':
+        exec((root/'oracle/live.py').read_text(),globals())
+        return
     exec((root/'oracle/run.py').read_text(),globals())
     if mode=='bench': return
     vectors=(root/'oracle/vectors.lsrk').read_text()

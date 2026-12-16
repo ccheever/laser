@@ -88,6 +88,6 @@
     ]
   },
   "wasm": "replayed 8",
-  "mutations": "kmutate: port.lsrk: 12 possible faults, trying 3; unchanged copy passed in 77 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "mutations": "kmutate: port.lsrk: 12 possible faults, trying 3; unchanged copy passed in 33 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
   "passed": true
 }

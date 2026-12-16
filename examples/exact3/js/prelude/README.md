@@ -13,9 +13,9 @@ Run ./check.sh for evidence, ./check.sh k for K alone and ./check.sh bench for p
 
 ## Evidence
 
-Local harness and private checks use 157 lines, generated replay
-vectors use 0 and adapter sources use 34. The seven packages
-share 180 more lines in engine/core-products/oracle. These counts
+Local harness and private checks use 174 lines, generated replay
+vectors use 68 and adapter sources use 34. The seven packages
+share 227 more lines in engine/core-products/oracle. These counts
 exclude compiler bindings and vendored dependencies. None counts as ported
 Rust. The runner takes LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN,
 LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE from the environment.
@@ -23,4 +23,6 @@ Builds use the pinned Rust toolchain, Python 3, Node and kmutate.
 The ordinary check compares the oracle with committed vectors and fails
 on differences. The authoring mode ./check.sh record regenerates those
 vectors. See evidence.json for commands, Lean counts, test arms and sampled
-mutations. See research.md for limitations.
+mutations. Each oracle/seeds.tsv row also pairs a targeted change with
+a witness. The three builds must accept the original and reject the
+modified behavior. See mutations.json and research.md for details.
