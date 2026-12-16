@@ -102,7 +102,8 @@ def generated():
         output = run("rung3", exe, "--nocapture", "--test-threads=1")
         n = int(re.search(r"compared (\d+) generations", output)[1])
         passed = re.findall(r"^test (\w+) \.\.\.", output, re.M)
-        assert n >= 1_000_000 and set(passed) == {"generated", "refusals", "overflow_policy"}
+        assert n >= 1_000_000 and set(passed) == {
+            "generated", "refusals", "overflow_policy", "order_after_apply", "order_twice", "split_boundary"}
         result[checks] = dict(generations=n, debug_assertions=debug, passed=passed)
         print("Overflow checks", checks, result[checks], flush=True)
     return result
