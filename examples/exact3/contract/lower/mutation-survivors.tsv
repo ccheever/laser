@@ -41,3 +41,8 @@ shared/asset_windows.lsrk	38	>	>=	At equality left is exactly the u32 capacity n
 shared/asset_windows.lsrk	71	>	>=	The enclosing condition requires valid!=as_u64(used). Equality never reaches this comparison.
 shared/asset_read.lsrk	54	or	and	Only the third or, between the two error bounds, survives individual replay. Before any page or path write error must be zero. cl_icons_read_confined independently rejects every error above 3 after unsigned conversion, including negative inputs, before editing the job.
 shared/route_lower.lsrk	38	kind>2 or n==0 or n>p[3]	false	The only writer is ct_routes_finish. Its non-text pieces have kind 1 with arg in 1..n-named or kind 2 with index+1 from the sorted named argument indices. Both ordinals are between 1 and p[3].
+shared/term_emit.lsrk	17	>	>=	The maximum u32 offset fails the next alignment test. Subtracting 41 leaves a remainder of 2 modulo 4.
+shared/term_emit.lsrk	34	false	true	This branch has not appended a finding. Advancing past it leaves fewer than the required m[55] findings, so the final count check rejects and rolls back all owners.
+shared/term_emit.lsrk	37	n>id.len	false	Only validated kinds 0 and 1 reach cl_termination_warning_id. Their lengths 23 and 21 both fit the 32-byte array.
+shared/term_emit.lsrk	40	false	true	This branch has not appended a finding. Even if traversal continues, the final count cannot reach m[55]. The callback rolls back the incomplete batch including the partial handler payload.
+shared/term_emit.lsrk	63	>	>=	A row at u32 maximum cannot fit seven words in a u32-length slice. cl_emit_one rejects it before any read and the cursor remains nonzero.

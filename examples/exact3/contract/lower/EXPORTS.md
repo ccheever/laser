@@ -1086,3 +1086,23 @@ the tags stream. Keep one immutable checked file, scope and builder.
   with cl_guard_committed. Phase 0 finishes. Status 5 rejects a
   mismatched operation or invalid chain. Abort on compiler or builder
   failure. See the [consumer tests](shared/route_lower_test.lsrk).
+
+## Termination warning callback
+
+Import [term_emit](shared/term_emit.lsrk), types.lsrk, messages.lsrk
+and vendor/base/text.lsrk. stage_term_emit in oracle/shared.py supplies
+the warning ID writer from term. Use cl_emit_warnings once on a
+successful cl_termination_check_warnings result with the original
+scratch words and text. Pass a root row followed by the spans in
+the order of the 18 mapped and checked tables. Each row has six words
+for the original handle, source, line, column, end column and expression.
+Offset 0 or 1 refers to root. Offset 41 starts the other spans.
+
+Keep the findings, u64 site cells, messages and byte arenas in the same
+generation. Each ClTermFinding contains a ClTermSite and message index.
+Use the payload offset for the site ID and, only for tag 3, read the
+handler ID from the next cell. The message owns both texts and the
+original span identity. The callback preserves the term group's order
+and deduplication. On false all four outputs keep their previous lengths.
+[Tests](shared/term_emit_test.lsrk) include both warning IDs, mapped and
+fallback sites, handler pairs, invalid links and interrupted batches.

@@ -52873,6 +52873,92 @@
         "4 wasm tests passed",
         "route_lower 1 contract refusals and capacity test passed"
       ]
+    },
+    "term_emit": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "9d0de61cba48625aee6e1826f37e33893abffddff206e645f56cbac238592658",
+      "tests_sha256": "555ff9f9def7d86521c77f04d1c7f765d914473949757efb795207b7a9d6bdd8",
+      "seeded": 40,
+      "refused": 30,
+      "extra_refused": 5,
+      "equivalent": 5,
+      "equivalent_sites": [
+        [
+          5,
+          "17",
+          ">",
+          ">="
+        ],
+        [
+          12,
+          "34",
+          "false",
+          "true"
+        ],
+        [
+          16,
+          "37",
+          "n>id.len",
+          "false"
+        ],
+        [
+          18,
+          "40",
+          "false",
+          "true"
+        ],
+        [
+          30,
+          "63",
+          ">",
+          ">="
+        ]
+      ],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 15,
+      "command": "kmutate term_emit.lsrk with all direct Wasm tests in term_emit_test.lsrk, then oracle/service_faults.py term_emit on surviving variants",
+      "guard_refusals": [
+        [
+          0,
+          "15",
+          "spans.len%6!=0",
+          "false"
+        ],
+        [
+          8,
+          "26",
+          "<",
+          "<="
+        ],
+        [
+          20,
+          "40",
+          ">",
+          ">="
+        ],
+        [
+          27,
+          "54",
+          "false",
+          "true"
+        ],
+        [
+          29,
+          "55",
+          "!=",
+          "=="
+        ]
+      ],
+      "guard_sha256": "523d5e0c054074a65b52fea4d5a3e034710c7b77708a368d19c96c2da615126d",
+      "results": [
+        "3-arm parity test term_emit_test.lsrk: 3/3 passed (Native -O3 == ASan/UBSan == Pilot) in 3899.17 ms",
+        "built suite (wasm32 freestanding, -O3, 17644 bytes, 1783.32 ms, elided=141, emitted=92, LEAN 174/268)",
+        "  wasm: suite.wasm",
+        "3 wasm tests passed",
+        "term_emit 1 contract refusals and capacity test passed"
+      ]
     }
   },
   "foundation_3214567e": {

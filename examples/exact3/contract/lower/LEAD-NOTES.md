@@ -2155,3 +2155,15 @@ and cl_guard_committed replace the route and pair dispatch in
 attributes/oracle/adapter/guards.rs. Supply the actual interned code,
 resource names and builder result. The syntax root-resource operation
 is requested in NEEDS.md. See EXPORTS.md for loan lifetimes.
+
+## Warning delivery from a termination check
+
+### term
+
+Use shared/term_emit.lsrk with shared/messages.lsrk, types.lsrk,
+vendor/base/text.lsrk and stage_term_emit from oracle/shared.py.
+cl_emit_warnings replaces deliver in term/oracle/adapter/bridge.rs.
+Supply your successful seed-zero warning output with the root and
+ordered original span rows. The callback owns site payloads, message
+bytes and rollback. See EXPORTS.md for the span layout. The remaining
+iteration, arithmetic and skip probes stay with the term group.

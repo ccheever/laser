@@ -120,6 +120,11 @@ def stage_route_lower(src, work):
     (work/'route_ops.lsrk').write_text(ops.replace('@export_abi\n',''))
 
 
+def stage_term_emit(src, work):
+    text='\n'.join(joined(src/'term'/(key+'.lsrk')) for key in ('tables','coverage','warnings'))
+    (work/'term_emit_ops.lsrk').write_text(reachable(text,['cl_termination_warning_id']))
+
+
 def stage_asset_read(src, work):
     text='\n'.join(joined(src/'assets'/(key+'.lsrk')) for key in ('bundled','confined'))
     ops=reachable(text,['cl_assets_file_begin','cl_assets_request','cl_icons_read_confined'])
@@ -217,6 +222,7 @@ def shared_checks(run, src, work, laser):
     stage_equality(src,work)
     stage_component_names(src,work)
     stage_asset_read(src,work)
+    stage_term_emit(src,work)
     stage_route_lower(src,work)
     stage_forma(src,work)
     stage_style_check(src,work)
