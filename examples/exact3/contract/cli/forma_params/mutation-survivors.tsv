@@ -1,0 +1,7 @@
+file	line	change	reason
+levels.lsrk	135	false	Absent answers always serialize as null. Following the unused name can add work but cannot change a published field.
+answers.lsrk	36	upper true	Only the high nibble of a byte below 32 is printed here. It is 0 or 1 in either case.
+answers.lsrk	144	<=	A valid loan includes the six-word header and the pointed-to parameter. It must exceed 24 bytes.
+queries.lsrk	7	false	No admitted line ID equals the absent sentinel. Completing the scan returns the same sentinel.
+queries.lsrk	17	false	An invalid UTF-8 key cannot equal a valid role spelling under ASCII-only folding or prefix insertion.
+queries.lsrk	19	false	No admitted role ID equals the absent sentinel. Completing the scan returns the same sentinel.

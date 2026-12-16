@@ -38,3 +38,15 @@ An early lexical sweep exposed an unbounded loop after flipping the
 empty needle branch. The revised counted loop always advances, and its
 40 sampled mutations were refused. The first benchmark preceded this
 change. The fresh pairs are in oracle/bench.json.
+
+## App and site inputs
+
+The published app_params operations keep failure distinct from absence.
+The lowerer provides the immutable spelling index and band decoding. The
+group copies the original lowerer files and stages the published consumer
+with the shown routines and band functions it lacks. The Rust adapter keeps
+the initialized spelling bytes and slots with the AppParams revision.
+The data for an alias closure is a sequence of names and their edges. K
+owns the stack, cycle checks, ordered insertion and capacity refusal. The
+Rust projection returns the indices through the required BTreeSet type.
+The ordered comparison in the K replay precedes that projection.

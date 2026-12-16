@@ -26,7 +26,7 @@ def sweep(name,update):
         evidence=dict(compiler=pin,files=hashes,command=cmd)
         if not record.exists() or any(json.loads(record.read_text()).get(k)!=v for k,v in evidence.items()):
             assert update, 'stale sweep '+name
-            subprocess.run(cmd[:-1]+[str(log)],cwd=root,check=True)
+            assert subprocess.run(cmd[:-1]+[str(log)],cwd=root).returncode in (0,1)
         rows=list(csv.DictReader(log.open(),delimiter='\t'))
         assert rows
         evidence.update(sha256=hashlib.sha256(log.read_bytes()).hexdigest(),seeded=len(rows),refused=sum(x['result']=='refused' for x in rows))

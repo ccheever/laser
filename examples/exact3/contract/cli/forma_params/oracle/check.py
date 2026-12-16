@@ -14,7 +14,7 @@ if mode == 'replay':
     temp = tempfile.TemporaryDirectory(dir=work)
     work = Path(temp.name)
 env['TMPDIR'] = str(work)
-modules = ['words','index','levels','answers','queries']
+modules = ['words','index','levels','answers','queries','params','uses']
 info = dict(host=platform.platform(), rungs={'1':[], '2':[], '3':[]})
 
 def run(cmd, cwd=work, rung=2, data=None):
@@ -80,6 +80,8 @@ def cases():
     return out+tests(oracle,literal)
 
 def stage():
+    import providers
+    providers.stage(work)
     for f in (here/'vendor/base').glob('*.lsrk'):
         if mode!='replay':
             latest=max((here/'../../../base/snapshot').glob('[0-9]*'))
@@ -95,7 +97,8 @@ def stage():
     assert 'approved' in info['rungs']['1'][-1]
 
 def replay():
-    s=(work/'forma.lsrk').read_text()+'\n'+cases()
+    import extra
+    s=(work/'forma.lsrk').read_text()+'\n'+cases()+'\n'+extra.tests(oracle,literal)
     (work/'cases.lsrk').write_text(s)
     expected=re.findall(r'^pub fn (test_\w+)\(',s,re.M)
     p=json.loads(run([laser,'test','cases.lsrk','--pilot-fuel','200000000','--json']))

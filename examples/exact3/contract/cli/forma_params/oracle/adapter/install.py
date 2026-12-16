@@ -11,7 +11,13 @@ def install(work,tree,rust):
     uses=(stock/'forma_uses.rs').read_text()
     start=uses.index('    let part =')
     uses=uses[:start]+'    cli_k::cli_names(text.as_bytes(),name.as_bytes()).unwrap()'+uses[uses.index('\n}',start):]
-    (src/'forma_uses.rs').write_text(uses)
+    import runpy
+    replace=runpy.run_path(str(here/'replace.py'))
+    (src/'forma_uses.rs').write_text(replace['uses'](uses))
+    params=replace['params']((stock/'forma_params.rs').read_text())
+    (src/'forma_params.rs').write_text(params+'\n'+(here/'params.rs').read_text())
+    shutil.copy(here/'loans.rs',src/'fp.rs')
+    (src/'lib.rs').write_text((stock/'lib.rs').read_text()+'\nmod fp;\n')
     (work/'link.rs').write_text('#[link(name="forma",kind="static")]\nunsafe extern "C" {}\ninclude!("abi/forma.rs");\n')
     subprocess.run(['rustc','--edition=2024','-O','--crate-name','cli_k','--crate-type','rlib','link.rs','-L','native=.'],cwd=work,check=True)
 

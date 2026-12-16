@@ -11,6 +11,10 @@ fn cli_fp_case(b, expected: Slice[u8]) -> bool:
 		if i!=0: cli_fp_byte(edit dst: result.as_mut_slice(),edit n:,c: 44)
 		let p=cli_fp_at(b:,list: ps,i:)
 		let x=cli_designs_levels(b:,p:)
+		if cli_fp_reference(b:,id: b.read_u32_le(p+8))!=x.present: return false
+		let setting=cli_fp_setting(b:,p:)
+		if setting==CLI_FP_NONE and x.param!=CLI_FP_NONE: return false
+		if setting!=CLI_FP_NONE and cli_fp_at(b:,list: b.read_u32_le(b.read_u32_le(12)+8),i: setting)!=x.param: return false
 		cli_fp_byte(edit dst: result.as_mut_slice(),edit n:,c: 91)
 		cli_designs_annotate(edit dst: result.as_mut_slice(),edit n:,b:,p:,count:,x:)
 		cli_fp_byte(edit dst: result.as_mut_slice(),edit n:,c: 44)
@@ -40,3 +44,11 @@ pub fn test_cli_fp_publish() -> bool:
 	if cli_fp_finish(n: 4294967296,capacity: 4294967295)!=-3: return false
 	if cli_fp_finish(n: 4294967295,capacity: 4294967295)!=4294967295: return false
 	return cli_fp_answer(b: b"",p: 0,op: 0,count: 0,edit dst: bytes.as_mut_slice())==-2
+
+// Empty axes are impossible after parsing. A corrupt internal document
+// must still stop before a modulo by zero. The bytes below are a
+// single zero-width axis and a condition that asks for it.
+@export_abi
+pub fn test_cli_fp_empty_axis() -> bool:
+	let b=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x20\x00\x00\x00\x01\x00\x00\x00\x28\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	return cli_fp_tuples(b)==0 and not cli_fp_holds(b:,axes: 32,cond: 0,tuple: 0,dark: false)
