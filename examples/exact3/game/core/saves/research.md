@@ -829,3 +829,30 @@ checks the selection error and both directory consumers.
 The remaining host ownership and requested interfaces are in
 [the lead notes](NOTES.md). None of the three source rows meets the
 ownership requirements for complete.
+
+### Published provider mutation coverage
+
+The changed sample contains 40 mutations each in catalog, roots and
+columns, 22 in continuation and seven in candidate. All available
+mutations were tried where there were fewer than 40. An earlier pass
+exposed missing cases for adjacent column runs, failed inspections and
+multiple contacts. Those vectors now exercise the affected operations.
+All 40 catalog faults and all seven candidate faults failed the check.
+Four column cleanup and page invariants, the two root invariants and
+four graph scratch sizes survived. Their bounds are recorded in the
+equivalence table. The first graph declaration uses at most 164 words
+and 47 name and type bytes. The column sample now uses the standalone
+import stage after fast replay. No unchanged file was swept again.
+
+The five older sample fingerprints still verify with their original
+inputs. The verifier skips the superseded column rows only after it
+finds the complete newer sample. A scratch check altered the hash input
+for twelve files individually, covering shared K and generator inputs,
+the join, local K, fixed vectors, scripts, both affected samples and
+the explanation table. Each change failed verification.
+
+The named fault generator originally found the same pending clause in
+two functions. A preflight identified both sites before the first
+archive reached its fault stage. The run was stopped and two explicit
+targets now exercise the two consumers independently. The repeated
+run refused all 53 named edits including both of these faults.

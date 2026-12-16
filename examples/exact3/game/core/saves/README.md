@@ -64,7 +64,7 @@ retain all 64 bits.
 A parser table uses three u32 offsets per entry, in column, resource
 and capability order. A successful entry selects its header, end of
 metadata and length-prefixed body. Codes 12 and 13 request more table
-or shape storage. The standalone inspection entry composes the parser
+or shape storage. Code 14 requests directory space. The standalone inspection entry composes the parser
 and input gate. Inspection failures inside pending input carry the offset relative to
 that section and the failed tag when applicable. For migration, the detached report uses
 six words per record and five per field. Rows become visible only after
@@ -166,9 +166,9 @@ kmutate arrange.lsrk --root . --max 40 --jobs 2 \
 
 The [group plan](../PLAN.md) determines the production order. The shared
 providers, base, reader, Events, Tree index and History Data wire helpers precede
-[join](join). The group has 1,622 K lines including the two Data
+[join](join). The group has 1,780 K lines including the two Data
 record projections, plus 217 unchanged
-vendored Data lines. The oracle has 4,068 lines of scripts, Rust and K tests,
-excluding generated tables. The adapter has 2,259 lines. Neither count
+vendored Data lines. The oracle has 4,526 lines of scripts, Rust and K tests,
+excluding generated tables. The adapter has 2,385 lines of code. Neither count
 contributes to the K port. See [research](research.md) for failure history,
 the mutation sample and the performance baseline.
