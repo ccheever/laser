@@ -61,4 +61,3 @@ impl Batch {
         self.edit(3, keys.start, keys.end, 0)
     }
 }
-

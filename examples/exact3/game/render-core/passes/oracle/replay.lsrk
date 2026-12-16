@@ -355,3 +355,46 @@ pub fn test_rc_post_bad_route() -> bool:
 		if (i&6)==6: want=i<8
 		if rc_post_present(present: (i&1)!=0,same_owner: (i&2)!=0,same_look: (i&4)!=0,removed: (i&8)!=0)!=want: return false
 	return true
+
+pub fn test_rc_pass_invalid_flags() -> bool:
+	var row=rc_batch_new(pipeline: 0,geometry: 0)
+	row.has_counted=2
+	if rc_batch_equal(a: row,b: row,owner_a: 0,owner_b: 0,renderer_a: 0,renderer_b: 0): return false
+	row.has_counted=1
+	row.has_range=2
+	return not rc_batch_equal(a: row,b: row,owner_a: 0,owner_b: 0,renderer_a: 0,renderer_b: 0)
+
+pub fn test_rc_pixel_short_loans() -> bool:
+	facets no_gc, fuel
+	var rgba: FixedArray[u32,4]=fixed_new()
+	var bytes: FixedArray[u8,16]=fixed_new()
+	bytes[0]=42
+	if rc_pixel_clear(colour: rgba.as_slice().take(3),edit bytes: bytes.as_mut_slice()): return false
+	if rc_pixel_clear(colour: rgba.as_slice(),edit bytes: bytes.as_mut_slice().take_mut(15)): return false
+	if bytes[0]!=42: return false
+	if rc_pixel_bars(scene: true,colour: true,clear: true,earlier: false,rgba: 99,edit dst: rgba.as_mut_slice().take_mut(3))!=3: return false
+	if rgba[0]!=0: return false
+	var keys: FixedArray[u64,1]=fixed_new()
+	var grids: FixedArray[RcPixelView,1]=fixed_new()
+	var ids: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[RcPixelView,8]=fixed_new()
+	let grid=RcPixelView(width: 2,height: 3,integer_scale: 0,bars: 0,snapping: 0)
+	if rc_pixel_prepare(edit keys: keys.as_mut_slice(),edit grids: grids.as_mut_slice(),used: 0,view: 0,grid:,remove: false,width: 0,height: 0)!=0x800000004: return false
+	if rc_pixel_lookup(keys: keys.as_slice().take(0),view: 0)!=0: return false
+	if rc_pixel_prepare(edit keys: keys.as_mut_slice().take_mut(0),edit grids: grids.as_mut_slice(),used: 0,view: 0,grid:,remove: false,width: 0,height: 0)!=5: return false
+	if rc_pixel_resize(keys: keys.as_slice().take(0),grids: grids.as_slice(),used: 0,edit ids: ids.as_mut_slice(),edit dst: dst.as_mut_slice()): return false
+	if rc_pixel_resize(keys: keys.as_slice(),grids: grids.as_slice(),used: 0,edit ids: ids.as_mut_slice().take_mut(7),edit dst: dst.as_mut_slice()): return false
+	if rc_pixel_resize(keys: ids.as_slice(),grids: dst.as_slice(),used: 0,edit ids: keys.as_mut_slice(),edit dst: grids.as_mut_slice()): return false
+	keys[0]=0x100000007
+	grids[0]=grid
+	if rc_pixel_prepare(edit keys: keys.as_mut_slice(),edit grids: grids.as_mut_slice(),used: 0,view: 7,grid:,remove: true,width: 0,height: 0)!=5: return false
+	if rc_pixel_prepare(edit keys: keys.as_mut_slice(),edit grids: grids.as_mut_slice(),used: 1,view: 7,grid:,remove: true,width: 0,height: 0)!=3: return false
+	return grids[0].width==0 and keys[0]==0x200000000
+
+pub fn test_rc_post_short_table() -> bool:
+	var old: FixedArray[RcPassTarget,1]=fixed_new()
+	var fresh: FixedArray[RcPassTarget,1]=fixed_new()
+	let hooks=RcPassHooks(post: 4,layers: 0)
+	if rc_post_schedule(hooks:,old: old.as_slice(),fresh: fresh.as_slice(),before: 2,after: 1,colour_only: b"\x00\x00")!=0xffffffff: return false
+	if rc_post_schedule(hooks:,old: old.as_slice(),fresh: fresh.as_slice(),before: 1,after: 2,colour_only: b"\x00")!=0xffffffff: return false
+	return rc_post_schedule(hooks:,old: old.as_slice(),fresh: fresh.as_slice(),before: 0,after: 0,colour_only: b"")==24

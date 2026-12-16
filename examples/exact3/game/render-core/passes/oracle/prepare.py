@@ -2,13 +2,15 @@
 from pathlib import Path
 import shutil
 
+adapter=Path(__file__).with_name('adapter')
+
 def splice(s,start,end,body):
     i=s.index(start)
     return s[:i]+body+s[s.index(end,i):]
 
 def batch(s):
-    s=splice(s,'impl PartialEq for Batch','pub(crate) type TargetFilter',Path(__file__).with_name('adapter_batch.rs').read_text())
-    s=splice(s,'        *self.draws += spans.len() as u64;', '    }\n}',Path(__file__).with_name('adapter_draw.rs').read_text())
+    s=splice(s,'impl PartialEq for Batch','pub(crate) type TargetFilter',(adapter/'batch.rs').read_text())
+    s=splice(s,'        *self.draws += spans.len() as u64;', '    }\n}',(adapter/'draw.rs').read_text())
     s=s.replace('self.pass.reads.contains(&name)', 'self.pass.reads.iter().any(|s|k::rc_pass_reads(s.as_bytes(),name.as_bytes()).unwrap())')
     s=s.replace('!self.pass.reads.contains(texture)', '!self.reads(texture)')
     s=splice(s,'        if phased && self.deferred','\n    }','''        let mut packed=[0;64];
@@ -67,7 +69,7 @@ fn pixel_raster(passes:&[ScheduledPass],n:usize,view_matrix:&[f32;16])->bool{
 }
 
 ''')
-    s=splice(s,'#[derive(Eq)]\nstruct PixelKey', 'impl Renderer {',Path(__file__).with_name('adapter_pixel.rs').read_text())
+    s=splice(s,'#[derive(Eq)]\nstruct PixelKey', 'impl Renderer {',(adapter/'pixel.rs').read_text())
     s=splice(s,'use std::collections::HashMap;', '#[cfg(debug_assertions)]','')
     s=s.replace('HashMap<PixelKey, PixelView>','Grids').replace('HashMap::new()', 'Grids::default()')
     s=splice(s,'        if virtual_size.contains(&0)', '\n    }', '''        self.views.change(view, k::RcPixelView {
@@ -107,7 +109,7 @@ def post(s):
     s=splice(s,'            if entry.owner() == change.owner()', '        }\n        if present', '''            present=k::rc_post_present(present,entry.owner()==change.owner(),entry.look()==change.look(),entry.change()==Change::Removed).unwrap();
 ''')
     s=splice(s,'    let had_post =', '    if let Some(schedule)', '')
-    s=splice(s,'        let has_named =', '        seat.schedule = schedule;', Path(__file__).with_name('adapter_post.rs').read_text())
+    s=splice(s,'        let has_named =', '        seat.schedule = schedule;', (adapter/'post.rs').read_text())
     return splice(s,'    if (renderer.fault(RenderFault::PostSweepEveryFrame)', '        renderer.gpu.release_named(writer, id.0);','''    let sweep=renderer.fault(RenderFault::PostSweepEveryFrame);
     let targets=renderer.fault(RenderFault::PostTargetsEveryFrame);
     if k::rc_post_sweep(sweep,sweep && passes==SCHEDULE,targets,targets && passes.iter().any(|p|p.post.is_some())).unwrap(){
@@ -120,7 +122,7 @@ def phases(s):
     if merge==0 {''')
     s=s.replace('(non_tiled_fitted == 0 || non_tiled_fitted == non_tiled) && passes[scene].reads.is_empty(),','merge!=1,')
     s=splice(s,'    let mut merged = passes[..scene].to_vec();','    merged.push(passes[scene].reads(reads));',
-             Path(__file__).with_name('adapter_depth.rs').read_text())
+             (adapter/'depth.rs').read_text())
     s=splice(s,'        order.matrix == *matrix','\n    }','''        k::rc_blend_holds(order.matrix==*matrix,order.moving.is_some(),order.moving.is_some_and(|x|x.0==r.tick),
             order.moving.is_some_and(|x|x.1==phase),now.eq(order.batches.iter().copied())).unwrap()''')
     s=s.replace('        let (mut drawn, mut moving) = (Vec::new(), false);','''        let (mut drawn, mut moving) = (Vec::new(), false);
@@ -139,7 +141,7 @@ def phases(s):
 ''')
 
 def install(src):
-    shutil.copyfile(Path(__file__).with_name('lit.rs'),src/'lit.rs')
+    shutil.copyfile(adapter/'lit.rs',src/'lit.rs')
     for name,adapt in [('phases',phases),('pixel',pixel),('batch',batch),('post',post)]:
         p=src/(name+'.rs')
         p.write_text(adapt(p.read_text()).replace('k::rc_','crate::rc_native::rc_').replace('k::Rc','crate::rc_native::Rc'))

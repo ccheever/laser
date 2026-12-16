@@ -26,7 +26,7 @@ def run(*cmd, cwd=work, label=None, env=None, compare=False):
     args = list(map(str, cmd))
     proc = subprocess.run(args, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     (work/(label or f'log{len(commands)}')).write_text(proc.stdout)
-    short = ' '.join(args).replace(str(target/'passes-adapter'), '$adapter').replace(str(work), '$work').replace(str(target), '$CARGO_TARGET_DIR').replace(str(rust), '$RUST_TREE')
+    short = ' '.join(args).replace(str(group),'$passes').replace(str(target/'passes-adapter'), '$adapter').replace(str(work), '$work').replace(str(target), '$CARGO_TARGET_DIR').replace(str(rust), '$RUST_TREE')
     if env and 'RC_CHECK_CALL' in env:
         short = 'RC_CHECK_CALL='+env['RC_CHECK_CALL']+' '+short
     commands.append(dict(command=short, exit=proc.returncode))
@@ -102,8 +102,10 @@ routed = {}
 for case, body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|\Z)', trace, re.M|re.S):
     routed[case] = sorted(set(re.findall(r'ENTERED (rc_\w+)', body)))
 assert all(routed.get(key+'::'+case) for key in cases for case in cases[key])
-trace += hud
-entered = sorted(set(re.findall(r'ENTERED (rc_(?:batch|pass_|post_|pixel_|blend|phases_|merge_|lit)\w*)', trace)))
+owned_abi = set()
+for file in group.glob('*.lsrk'):
+    owned_abi.update(re.findall(r'@export_abi\npub fn (rc_\w+)', file.read_text()))
+entered = sorted(owned_abi.intersection(re.findall(r'ENTERED (rc_\w+)', trace+hud)))
 assert {'rc_pass_draw','rc_batch_new','rc_blend_order','rc_phases_plan','rc_pixel_prepare','rc_pixel_bars','rc_pixel_clear','rc_post_schedule','rc_lit'} <= set(entered), entered
 assert 'NOT RUN:' not in trace and 'ADAPTER:' in trace
 # Suppress one call at a time in an unchanged positive case. Exclude
@@ -114,7 +116,7 @@ for program in re.findall(r'Running (?:unittests src/lib.rs|tests/suite.rs|tests
     if not exe.name.startswith(('exact_game_render_core-', 'suite-', 'screen_hud-')):
         continue
     directory = game/('2d' if exe.name.startswith('screen_hud-') else 'render-core')
-    section = hud if directory.name=='2d' else trace.split(hud)[0]
+    section = hud if directory.name=='2d' else trace
     for name, body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|\Z)', section, re.M|re.S):
         if name.split('::')[-1].startswith('seeded_') or f'test {name} ... ok' not in section: continue
         if name.startswith('phases::') != exe.name.startswith('exact_game_render_core-'): continue
@@ -125,12 +127,30 @@ for program in re.findall(r'Running (?:unittests src/lib.rs|tests/suite.rs|tests
             if status and 'BYPASSED '+entry in text and 'test result: FAILED' in text:
                 witnesses[entry] = name
 assert set(entered)==set(witnesses), set(entered)-witnesses.keys()
+run('rustc','--edition=2021','-O',group/'oracle/direct.rs','-Lnative='+str(work),'-lstatic=joined',
+    '-o',work/'direct',cwd=game,env=dict(os.environ,OUT_DIR=str(work)))
+direct = run('./direct',env=dict(os.environ,RC_CHECK_CALL='trace'))
+observed = set(re.findall(r'ENTERED (rc_\w+)',direct))
+assert set(entered)|observed == owned_abi, owned_abi-set(entered)-observed
+for entry in sorted(observed-set(entered)):
+    status, text = run('./direct',env=dict(os.environ,RC_CHECK_CALL=entry),compare=True)
+    assert status and 'BYPASSED '+entry in text, entry
+    witnesses[entry]='oracle/direct.rs'
 evidence = group/'evidence.json'
 report = json.loads(evidence.read_text())
+receipt = json.loads((group/'oracle/sweep.json').read_text())
+assert receipt['compiler'] == report['compiler'] and receipt['unit'] == report['source_sha256']
+with (group/'oracle/kmutate.tsv').open() as f:
+    results = [r['result'] for r in csv.DictReader(f, delimiter='\t')]
+report['rungs']['2']['mutation_sweep'] = dict(command='./check.sh sweep',
+    sampled=len(results), refused=results.count('refused'), equivalent=results.count('SURVIVED'),
+    receipt='oracle/sweep.json', explanations='mutation-survivors.tsv')
 proof = dict(packages=packages, failed=failed, diagnostic=diagnostic, stock_exit=stock_exit, adapter_exit=adapter_exit,
     entered=entered, traced_cases=sum(map(len,cases.values())), refused_bypasses=witnesses, programs=programs, cases=cases, exact_game_post_selected=1,
     archive_sha256=digest, joined_sha256=joined['sha256'], commands=commands,
-    native_readbacks=log.count('ADAPTER:'), command='./check.sh')
+    adapter_opens=log.count('ADAPTER:'), command='./check.sh')
+proof['lean']={t:{k:v for k,v in joined[t].items() if k!='residuals_by_function'} for t in ('native64','wasm32')}
+proof['package_runs']=len(totals(stock))
 if failed:
     report['integration_attempt'] = proof
 else:
