@@ -298,10 +298,7 @@ def scene(s):
         s=s.replace('self.'+field,'self.scene.'+('initial' if field=='initial_done' else field))
     s=change(s,'std::mem::take(&mut self.away) / 1_000_000','crate::k::aw_absent_ms(std::mem::take(&mut self.away)).unwrap()')
     s=change(s,'!self.focused && !matches!(event, AppleDeviceEvent::Step(_))','!crate::k::aw_accept_input(self.focused,matches!(event, AppleDeviceEvent::Step(_)),false,false).unwrap()')
-    s=change(s,'if *released && pressing {','if !crate::k::aw_accept_input(true,false,*released,pressing).unwrap() {')
     s=change(s,'if *released && *down {','if !crate::k::aw_accept_input(true,false,*released,*down).unwrap() {')
-    s=region(s,'                        if !pressing {','                        let pointer =','''                        self.contact=crate::k::aw_contact_stays(*phase==PointerPhase::Down,pressing,self.contact.is_some()).unwrap().then_some(*at);
-''')
     s=region(s,'                    let (origin, body) = Origin::read(text);','                    let message = Inbound', '''                    let projection=crate::k::aw_post(text.as_bytes(),origin_byte(self.origin) as u32).unwrap();
                     self.origin=[Origin::Device,Origin::Wake,Origin::Tool,Origin::App][projection.rank as usize];
                     let body=&text[projection.body as usize..];

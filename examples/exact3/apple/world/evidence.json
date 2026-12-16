@@ -512,6 +512,54 @@
       "unresolved": [],
       "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
       "inputs_sha256": "d9e3a65e96f1886ad3dc8236f78cc7d508daa56b7f6c2a3c431581575b1c16dc"
+    },
+    "wake.lsrk": {
+      "inputs_sha256": "de1ffaa2d2854ac80bd0f10ccdc6ea9b0b2c94ed285ee08508892a873013662e",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "wake.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--seed",
+        "17",
+        "--run",
+        "python3 -B oracle/fault.py wake.lsrk",
+        "--out",
+        "$WORK/wake.tsv"
+      ],
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "unresolved": []
+    },
+    "history.lsrk": {
+      "inputs_sha256": "13218be6dfad07e426ac693b89b354b2917c6a083e20596859b227ec04e5924b",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": [
+        "kmutate",
+        "history.lsrk",
+        "--root",
+        ".",
+        "--max",
+        "40",
+        "--jobs",
+        "2",
+        "--seed",
+        "17",
+        "--run",
+        "python3 -B oracle/fault.py history.lsrk",
+        "--out",
+        "$WORK/history.tsv"
+      ],
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1,
+      "unresolved": []
     }
   },
   "unresolved": [],

@@ -26,6 +26,12 @@ CASES = {
     assert_eq!(LAST.load(std::sync::atomic::Ordering::SeqCst),if changed{0}else{37});'''),
     'hosted': ('aw_origin','data: b"wake"','data: b"waKe"',
                r'''assert_eq!(with_origin("{}",Origin::Wake),if changed {r#"{"_origin":"waKe"}"#} else {r#"{"_origin":"wake"}"#});'''),
+    'hosted_touch': ('aw_touch','state.y=y','state.y=x',
+        '''let mut w=world(Seed::None);
+    let event=AppleDeviceEvent::Pointer{phase:PointerPhase::Down,at:[12.,34.]};
+    w.apply_batch(&[(HostTime(0),Message::Device{event,released:false})]);
+    assert!(w.touch.down);
+    assert_eq!(w.touch.y,if changed{12.}else{34.});'''),
     'lib': ('aw_view','if n>8192: n=8192','if n>8192: n=8191',
             'assert_eq!(view_facts_with_safe([9000,10],1.,[0.;4]).points[0],if changed {8191.} else {8192.});'),
 }
@@ -46,7 +52,8 @@ def challenge(tree,work,run):
         dst=tree('integrated')
         prepare(dst,archive)
         for module,(_,_,_,body) in CASES.items():
-            path=dst/'apple/world/src'/(module.split('_')[0]+'.rs')
+            stem='hosted_tests' if module=='hosted_touch' else module.split('_')[0]
+            path=dst/'apple/world/src'/(stem+'.rs')
             with path.open('a') as out:
                 out.write('''
 #[cfg(test)]

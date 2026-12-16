@@ -298,3 +298,17 @@ pairs stock failed the first trial and passed the other two. The
 integrated binary failed all three. This difference remains open.
 Each of the three anchor configurations passed all 20 isolated runs.
 The original tests, deadlines and callbacks are unchanged.
+
+### Hosted history under Update 7
+
+The fixture still needs the open Game type in repro/hosted.lsrk.
+The new nested numeric row and edit support does cover the private
+anchor history. The shared K state owns the count and writes the
+previous rows through an initialized 128-row loan. I tried borrowing
+a short list with rows.as_slice().take(2). This produced LSR0107
+(unknown method take for this receiver) and trailing LSR1003 alias
+errors. Separate one-, two- and three-row arrays work. A shorter
+read-only row window would let these tests use a single source.
+The focus bit, held pointer position and cancellation state now share
+one K record. The native host still instantiates the guest queue,
+lends strings and delivers the game and GPU commands.

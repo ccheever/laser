@@ -123,3 +123,22 @@ pub record AwResize:
 	height: u32
 	scale: f32
 	stage: u32
+
+pub record AwScreen:
+	x: f32
+	y: f32
+
+pub record AwAnchorRow:
+	id: u32
+	screen: AwScreen
+	depth: f32
+	visible: u8
+
+pub record AwHistory:
+	count: u32
+
+pub record AwTouch:
+	x: f64
+	y: f64
+	down: bool
+	focused: bool
