@@ -6,18 +6,19 @@
   "comparisons_per_reader": 1000000,
   "seed": "451a42cd6b170191",
   "recipe_seed": "18370977aa442019",
+  "compile_seed": "bc5289b530287cec",
   "config_seed": "827532807fc00611",
   "command": "rustc --edition=2021 -O audit_generated.rs -L. -lstatic=catalogue -o audit_generated",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "sha256": {
-    "audit_generated.rs": "98ceb5b68fd69ca7d18fe0e88c4ec7353e7a5615bca055550f8affe6ca3b516d",
+    "audit_generated.rs": "34d2b84c95e22426f2a9156c01f608157d254ae3e51bfbae0cf44b9cf045f53f",
     "catalogue_reference.rs": "3097c1e65061c904ff1a02be65166fe92b9608cf60e685295d479228008274e2",
     "recipe_reference.rs": "cd85169f9b4648945def33d8d1fbc05ace06d95a50c4d30767ace4a00f206863",
     "recipe_linked.rs": "2a6b8199ac9a6f5f3f532769147a77612b851907a9e62224ffa488b69549c11d",
     "environment_reference.rs": "949d557afaf4a926874c45e3d1ce3c9771f244b8b06a7a4942705e0549975546",
     "audit_reference.rs": "fa1c0e4b97971cb7daba82196386320ec2f46464e545caf4b466137b57f3ae99",
-    "catalogue.lsrk": "0ccdbe9a683be89418d89b7b8f2784980f2fdc5cc6af3ba9cb483b776cf80155",
-    "libcatalogue.a": "ea53876b705d71c82f0011ada9565071c933702bf869a022a7f11a7535eae985",
-    "abi/catalogue.rs": "14b3eaa62634961e588bfbfe1f4273022c3024cf880ed464704c6a7aef3eafe2"
+    "catalogue.lsrk": "07fa475f7b22285c0f1935989a2583c974f8524a166efbba9b95cc84b8cb68ca",
+    "libcatalogue.a": "2223c00625debf7f08c53203e3270dde265b3c346bbb483685c5c05b783c47d1",
+    "abi/catalogue.rs": "6110f6e573d8a71a47e0a2f3c8078fb75ba793089957d41f8d17f71f55efff89"
   }
 }

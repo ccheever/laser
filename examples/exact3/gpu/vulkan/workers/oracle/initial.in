@@ -18,3 +18,18 @@
 
 	fn reservations() -> u32:
 		return log.len
+
+	// A separate bounded loan drives the same reservation helper to
+	// failure without changing the product arena used by begin.
+	fn refusal(probe, previous: u32) -> bool:
+		facets fuel
+		var limited: Arena[GvWorkersProduct]=arena_new(1024)
+		for n in 0..<128:
+			let before=log.len
+			var record=probe
+			if n==0 and previous!=0: record=1
+			let ticket=gv_workers_reserve(edit m:, edit jobs:, edit log:, edit products: limited, pass: 7, warm: 0, probe: record)
+			if ticket==0:
+				return n>=2 and jobs.len==n and limited.len==n and log.len==before
+			if jobs.len!=n+1 or limited.len!=n+1 or log.len!=before+record: return false
+		return false

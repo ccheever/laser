@@ -1,0 +1,121 @@
+file	line	class	was	became	result	seconds	source
+pages.lsrk	12	1	kind==3	true	refused	1	if kind==3: return 0
+pages.lsrk	12	1	==	!=	refused	2	if kind==3: return 0
+pages.lsrk	12	1	kind==3	false	refused	2	if kind==3: return 0
+pages.lsrk	13	1	==	!=	refused	1	if kind==0 and id==target: return 1
+pages.lsrk	13	1	kind==0 and id==target	false	refused	1	if kind==0 and id==target: return 1
+pages.lsrk	13	1	kind==0 and id==target	true	refused	2	if kind==0 and id==target: return 1
+pages.lsrk	13	1	and	or	refused	2	if kind==0 and id==target: return 1
+pages.lsrk	13	1	==	!=	refused	2	if kind==0 and id==target: return 1
+pages.lsrk	14	1	and	or	refused	2	if kind==1 and frame.next<count:
+pages.lsrk	14	1	kind==1 and frame.next<count	false	refused	2	if kind==1 and frame.next<count:
+pages.lsrk	14	1	<	<=	refused	2	if kind==1 and frame.next<count:
+pages.lsrk	14	1	kind==1 and frame.next<count	true	refused	2	if kind==1 and frame.next<count:
+pages.lsrk	14	1	==	!=	refused	1	if kind==1 and frame.next<count:
+pages.lsrk	15	1	frame.next>CR_NONE-first	true	refused	1	if frame.next>CR_NONE-first: return 4
+pages.lsrk	15	1	>	>=	refused	1	if frame.next>CR_NONE-first: return 4
+pages.lsrk	15	1	frame.next>CR_NONE-first	false	refused	1	if frame.next>CR_NONE-first: return 4
+pages.lsrk	15	2	-	+	refused	1	if frame.next>CR_NONE-first: return 4
+pages.lsrk	16	2	+	-	refused	2	child.arm=first+frame.next
+pages.lsrk	19	3	1	2	refused	1	frame.next+=1
+pages.lsrk	30	1	a.len==0 or b.len==0	false	refused	1	if a.len==0 or b.len==0: return (as_u64(a.len)<<32)|as_u64(b.len)
+pages.lsrk	30	1	or	and	refused	1	if a.len==0 or b.len==0: return (as_u64(a.len)<<32)|as_u64(b.len)
+pages.lsrk	30	1	==	!=	refused	1	if a.len==0 or b.len==0: return (as_u64(a.len)<<32)|as_u64(b.len)
+pages.lsrk	30	1	a.len==0 or b.len==0	true	refused	1	if a.len==0 or b.len==0: return (as_u64(a.len)<<32)|as_u64(b.len)
+pages.lsrk	30	1	==	!=	refused	2	if a.len==0 or b.len==0: return (as_u64(a.len)<<32)|as_u64(b.len)
+pages.lsrk	30	2	<<	>>	refused	1	if a.len==0 or b.len==0: return (as_u64(a.len)<<32)|as_u64(b.len)
+pages.lsrk	30	2	|	&	refused	1	if a.len==0 or b.len==0: return (as_u64(a.len)<<32)|as_u64(b.len)
+pages.lsrk	33	2	-	+	refused	1	let end_a=a[i-1]
+pages.lsrk	34	2	-	+	refused	1	let end_b=b[j-1]
+pages.lsrk	35	1	>	>=	refused	1	while i>0 and a[i-1]>end_b: i-=1
+pages.lsrk	35	1	i>0 and a[i-1]>end_b	false	refused	1	while i>0 and a[i-1]>end_b: i-=1
+pages.lsrk	35	1	and	or	refused	2	while i>0 and a[i-1]>end_b: i-=1
+pages.lsrk	35	1	>	>=	refused	2	while i>0 and a[i-1]>end_b: i-=1
+pages.lsrk	35	2	-	+	refused	3	while i>0 and a[i-1]>end_b: i-=1
+pages.lsrk	36	1	>	>=	refused	1	while j>0 and b[j-1]>end_a: j-=1
+pages.lsrk	36	1	>	>=	refused	1	while j>0 and b[j-1]>end_a: j-=1
+pages.lsrk	36	1	j>0 and b[j-1]>end_a	false	refused	1	while j>0 and b[j-1]>end_a: j-=1
+pages.lsrk	36	1	and	or	refused	1	while j>0 and b[j-1]>end_a: j-=1
+pages.lsrk	36	2	-	+	refused	1	while j>0 and b[j-1]>end_a: j-=1
+pages.lsrk	37	2	<<	>>	refused	2	return (as_u64(i)<<32)|as_u64(j)
+pages.lsrk	37	2	|	&	refused	2	return (as_u64(i)<<32)|as_u64(j)
+forest.lsrk	6	1	<	<=	refused	0	for i in 0..<parents.len:
+forest.lsrk	10	1	<	<=	refused	0	for i in 0..<count:
+forest.lsrk	12	1	==	!=	refused	2	if arm==CR_NONE or uses[i*2+1]==CR_NONE: continue
+forest.lsrk	16	1	arm>=parents.len	false	refused	2	if arm>=parents.len: return CR_NONE
+forest.lsrk	28	1	<	<=	refused	2	return id<unsettled.len and unsettled[id]==0
+forest.lsrk	33	1	carrier	false	refused	2	if carrier: return true
+forest.lsrk	34	1	kind==0	false	refused	2	if kind==0: return count==1 or count==2
+forest.lsrk	34	1	or	and	refused	2	if kind==0: return count==1 or count==2
+forest.lsrk	35	1	==	!=	refused	2	if kind==1: return count==2
+forest.lsrk	36	1	==	!=	refused	2	return kind==2 and count==1
+forest.lsrk	40	1	children!=1 or not keyed	false	refused	2	if children!=1 or not keyed: return CR_NONE
+forest.lsrk	40	1	not	(removed)	refused	2	if children!=1 or not keyed: return CR_NONE
+forest.lsrk	46	1	stateful or children or count!=1	false	refused	2	if stateful or children or count!=1: return 0
+forest.lsrk	46	1	or	and	refused	2	if stateful or children or count!=1: return 0
+forest.lsrk	46	1	!=	==	refused	2	if stateful or children or count!=1: return 0
+forest.lsrk	47	1	kind==0 and id==target	false	refused	2	if kind==0 and id==target: return 1
+forest.lsrk	48	1	and	or	refused	2	if kind==1 and when_arm and not external: return 2
+forest.lsrk	48	1	not	(removed)	refused	2	if kind==1 and when_arm and not external: return 2
+forest.lsrk	57	1	<	<=	refused	2	if work.len<3 or offsets.len<2 or edges.len%4!=0: return false
+forest.lsrk	63	1	and	or	refused	3	while depth!=0 and remaining!=0:
+forest.lsrk	67	1	false	true	refused	2	if arm>=offsets.len-1: return false
+forest.lsrk	70	1	end<begin or end>edges.len/4	false	refused	2	if end<begin or end>edges.len/4: return false
+forest.lsrk	70	1	false	true	refused	3	if end<begin or end>edges.len/4: return false
+forest.lsrk	70	1	or	and	refused	3	if end<begin or end>edges.len/4: return false
+forest.lsrk	71	1	work[at+1]>=end-begin	true	refused	2	if work[at+1]>=end-begin:
+forest.lsrk	77	1	edges[e]==1 and index<edges[e+3]	true	refused	2	if edges[e]==1 and index<edges[e+3]:
+forest.lsrk	87	1	false	true	refused	2	return false
+forest.lsrk	92	1	literal	true	refused	2	if literal: return 1
+forest.lsrk	93	1	style	true	refused	2	if style: return 2
+forest.lsrk	93	1	style	false	refused	2	if style: return 2
+forest.lsrk	100	1	text	false	refused	2	if text: return 2
+forest.lsrk	101	1	==	!=	refused	2	if cached and prior==offset and size==len: return 1
+forest.lsrk	101	1	==	!=	refused	3	if cached and prior==offset and size==len: return 1
+forest.lsrk	108	1	links.len%2!=0	true	refused	2	if links.len%2!=0: return CR_NONE
+forest.lsrk	110	1	<	<=	refused	0	for i in 0..<count:
+forest.lsrk	112	1	links[2*i+1]==CR_NONE	false	refused	2	if links[2*i+1]==CR_NONE: return CR_NONE
+forest.lsrk	121	1	frames.len/2<lazy.len	false	refused	3	if frames.len/2<lazy.len: return false
+forest.lsrk	132	1	not	(removed)	refused	2	if not succeeded or was.len!=now.len: return false
+forest.lsrk	132	1	not succeeded or was.len!=now.len	false	refused	2	if not succeeded or was.len!=now.len: return false
+forest.lsrk	135	1	true	false	refused	2	return true
+mounted.lsrk	2	1	a.len!=b.len	false	refused	2	if a.len!=b.len: return false
+mounted.lsrk	2	1	!=	==	refused	2	if a.len!=b.len: return false
+mounted.lsrk	5	1	c>=65 and c<=90	false	refused	2	if c>=65 and c<=90: c+=32
+mounted.lsrk	5	1	c>=65 and c<=90	true	refused	2	if c>=65 and c<=90: c+=32
+mounted.lsrk	6	1	c!=b[i]	false	refused	2	if c!=b[i]: return false
+mounted.lsrk	10	1	cr_same_ascii(a: s, b: b"checkbox") or cr_same_ascii(a: s, b: b"radio")	true	refused	2	if cr_same_ascii(a: s, b: b"checkbox") or cr_same_ascii(a: s, b: b"radio"): return true
+mounted.lsrk	10	1	cr_same_ascii(a: s, b: b"checkbox") or cr_same_ascii(a: s, b: b"radio")	false	refused	2	if cr_same_ascii(a: s, b: b"checkbox") or cr_same_ascii(a: s, b: b"radio"): return true
+mounted.lsrk	11	1	cr_same_ascii(a: s, b: b"file") or cr_same_ascii(a: s, b: b"date")	true	refused	2	if cr_same_ascii(a: s, b: b"file") or cr_same_ascii(a: s, b: b"date"): return true
+mounted.lsrk	18	1	count<3 or count>rows.len	true	refused	2	if count<3 or count>rows.len: return CR_NONE
+mounted.lsrk	18	1	<	<=	refused	2	if count<3 or count>rows.len: return CR_NONE
+mounted.lsrk	22	1	mask<=stop	false	refused	2	if mask<=stop: return at
+mounted.lsrk	24	1	!=	==	refused	2	if (id&mask)!=0: link=rows[at+2]
+mounted.lsrk	25	1	link>as_u64(count-3)	false	refused	2	if link>as_u64(count-3): return CR_NONE
+mounted.lsrk	34	1	!=	==	refused	2	if at==CR_NONE or rows[at+1]!=id: return 0
+mounted.lsrk	34	1	at==CR_NONE or rows[at+1]!=id	false	refused	2	if at==CR_NONE or rows[at+1]!=id: return 0
+mounted.lsrk	41	1	or	and	refused	2	if at==CR_NONE or rows[at+1]!=id: return CR_NONE
+mounted.lsrk	47	1	>	>=	refused	2	if count>rows.len or (count!=0 and count%6!=3): return CR_NONE
+mounted.lsrk	48	1	not plan_utf8(data: text, offset: 0, len: text.len)	true	refused	2	if not plan_utf8(data: text, offset: 0, len: text.len): return CR_NONE
+mounted.lsrk	51	1	cr_control(text)	false	refused	2	if cr_control(text): tag=control
+mounted.lsrk	60	1	leaf==CR_NONE	true	refused	2	if leaf==CR_NONE: return CR_NONE
+mounted.lsrk	62	1	diff==0	false	refused	2	if diff==0:
+mounted.lsrk	62	1	diff==0	true	refused	2	if diff==0:
+mounted.lsrk	67	1	==	!=	refused	2	while (diff&mask)==0: mask=mask>>1
+mounted.lsrk	67	1	(diff&mask)==0	false	refused	2	while (diff&mask)==0: mask=mask>>1
+mounted.lsrk	69	1	at==CR_NONE	false	SURVIVED	2	if at==CR_NONE: return CR_NONE
+mounted.lsrk	90	1	==	!=	refused	2	if as_u32(events[i])==kind: return as_u64(first)+as_u64(i)+2
+mounted.lsrk	98	1	payload and control	false	refused	2	if payload and control: return 2
+mounted.lsrk	99	1	named	false	refused	2	if named: return 3
+mounted.lsrk	103	1	kind==13 or kind==87 or kind==68 or kind==90 or kind==69 or kind==49	true	refused	2	if kind==13 or kind==87 or kind==68 or kind==90 or kind==69 or kind==49:
+mounted.lsrk	103	1	or	and	refused	2	if kind==13 or kind==87 or kind==68 or kind==90 or kind==69 or kind==49:
+mounted.lsrk	103	1	or	and	refused	2	if kind==13 or kind==87 or kind==68 or kind==90 or kind==69 or kind==49:
+mounted.lsrk	103	1	==	!=	refused	2	if kind==13 or kind==87 or kind==68 or kind==90 or kind==69 or kind==49:
+mounted.lsrk	103	1	kind==13 or kind==87 or kind==68 or kind==90 or kind==69 or kind==49	false	refused	2	if kind==13 or kind==87 or kind==68 or kind==90 or kind==69 or kind==49:
+mounted.lsrk	103	1	==	!=	refused	2	if kind==13 or kind==87 or kind==68 or kind==90 or kind==69 or kind==49:
+mounted.lsrk	111	1	explicit	true	refused	2	if explicit: return occurrence
+mounted.lsrk	121	1	or	and	refused	2	if phase!=1 or not shown: return 0
+mounted.lsrk	122	1	==	!=	refused	2	if words==0: return 12884901890
+mounted.lsrk	123	1	!=	==	refused	2	if words%6!=3 or words>=CR_NONE-6: return 0
+mounted.lsrk	123	1	words%6!=3 or words>=CR_NONE-6	true	refused	2	if words%6!=3 or words>=CR_NONE-6: return 0
+mounted.lsrk	123	1	words%6!=3 or words>=CR_NONE-6	false	refused	2	if words%6!=3 or words>=CR_NONE-6: return 0

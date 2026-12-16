@@ -1,0 +1,7 @@
+// Slot offsets in the trace loan and a range in the read offset table.
+pub record CliFvTrace:
+	name: u32
+	first: u32
+	choices: u32
+	reads: u32
+	count: u32

@@ -1,0 +1,128 @@
+
+mod operations {
+    use super::{Turned,Surface};
+    use ash::vk::{self,Handle};
+    use std::{cell::Cell,num::NonZeroU32};
+    type Result<T>=std::result::Result<T,vk::Result>;
+    struct Owned<T>{raw:T}
+    enum Point{Acquire,Present}
+    struct Chain{cx:Context,raw:vk::SwapchainKHR,turned:Option<Turned>,_surface:Surface,script:vk::Result}
+    struct Context{chain:Driver,present_fences:bool,queue:vk::Queue}
+    impl Context{fn wsi(&self)->&Self{self}}
+    struct Driver{seen:Cell<Option<[u64;6]>>,answer:vk::Result}
+    impl Driver{
+        fn status(&self)->Result<bool>{
+            match self.answer{
+                vk::Result::SUCCESS=>Ok(false),vk::Result::SUBOPTIMAL_KHR=>Ok(true),e=>Err(e)
+            }
+        }
+        unsafe fn queue_present(&self,_:vk::Queue,info:&vk::PresentInfoKHR<'_>)->Result<bool>{
+            // The original ash builder owns every pointer through this synchronous callback.
+            unsafe{
+                let mut next=info.p_next.cast::<vk::BaseInStructure<'_>>();
+                let (mut fence,mut stamp)=(0,0);
+                while let Some(node)=next.as_ref(){
+                    if node.s_type==vk::StructureType::PRESENT_TIMES_INFO_GOOGLE{
+                        let times=&*next.cast::<vk::PresentTimesInfoGOOGLE>();
+                        stamp=(*times.p_times).present_id as u64;
+                        assert_eq!((*times.p_times).desired_present_time,0);
+                    }else{
+                        assert_eq!(node.s_type,vk::StructureType::SWAPCHAIN_PRESENT_FENCE_INFO_EXT);
+                        fence=(*(*next.cast::<vk::SwapchainPresentFenceInfoEXT>()).p_fences).as_raw();
+                    }
+                    next=node.p_next;
+                }
+                self.seen.set(Some([(*info.p_swapchains).as_raw(),(*info.p_wait_semaphores).as_raw(),
+                    fence,*info.p_image_indices as u64,stamp,0]));
+            }
+            self.status()
+        }
+    }
+    macro_rules! native {($cx:expr, $call:ident)=>{}}
+    impl Chain{
+        fn status(&self,_:Point)->Result<()>{self.script.result()}
+        fn next_image(&self,t:u64,s:&mut Owned<vk::Semaphore>,f:&mut Owned<vk::Fence>)->Result<(u32,bool)>{
+            self.cx.chain.seen.set(Some([self.raw.as_raw(),s.raw.as_raw(),f.raw.as_raw(),0,0,t]));
+            self.cx.chain.status().map(|sub|(5,sub))
+        }
+        // ORIGINAL CHAIN
+    }
+    struct Mode<const PACED:bool>;
+    impl<const P:bool> crate::Mode for Mode<P>{const PACED:bool=P;}
+    #[test]
+    fn enqueue(){
+        let codes=[0,1000001003,-1000001004,-1000000000,-1000255000,-1000208000,-1,-2,-4,-13,2];
+        for op in [1,2]{
+            for (i,script) in codes.into_iter().enumerate(){
+                for (j,driver) in [0,1000001003,-4,-1000001004].into_iter().enumerate(){
+                    let mut q=[0u64;30];
+                    q[0]=17;q[1]=1<<40;q[15]=op;q[16]=u64::MAX-2;q[17]=script as u32 as u64;
+                    q[18]=1<<45;q[19]=1<<46;q[20]=(j%2) as u64;q[21]=7;
+                    q[22]=(j!=2) as u64;q[23]=(j!=3) as u64;q[24]=42;
+                    q[27]=if i%2==0{2}else{0};q[28]=8;
+                    let turn=|n|(vk::SurfaceTransformFlagsKHR::from_raw(n),vk::Extent2D::default());
+                    let cx=Context{present_fences:q[20]!=0,queue:vk::Queue::null(),chain:Driver{
+                        seen:Cell::new(None),answer:vk::Result::from_raw(driver)}};
+                    let chain=Chain{cx,raw:vk::SwapchainKHR::from_raw(q[16]),script:vk::Result::from_raw(script),
+                        turned:(q[27]!=0).then(||turn(2)),_surface:Surface{raw:vk::SurfaceKHR::null(),suboptimal:Cell::new(Some(turn(8)))}};
+                    let sem=vk::Semaphore::from_raw(q[18]);
+                    let fence=vk::Fence::from_raw(q[19]);
+                    let stamp=Some((NonZeroU32::new(42).unwrap(),q[23]!=0));
+                    let result=if op==1{
+                        chain.acquire(&mut Owned{raw:sem},&mut Owned{raw:fence}).map(|(idx,s)|(idx as u64,s))
+                    }else if q[22]!=0{
+                        chain.present::<Mode<true>>(7,sem,Some(fence),stamp).map(|s|(0,s))
+                    }else{chain.present::<Mode<false>>(7,sem,Some(fence),stamp).map(|s|(0,s))};
+                    if let Some(args)=chain.cx.chain.seen.get(){
+                        let mut expected=q;expected[1]+=1;expected[2]=2048+op;
+                        expected[9..14].copy_from_slice(&args[..5]);expected[25]=args[5];
+                        compare!(gv_chain_step,q,expected,1);
+                        q=expected;q[3]=q[0];q[4]=q[1];q[5]=driver as u32 as u64;q[6]=5;
+                    }
+                    let mut expected=q;expected[2]=0;
+                    let status=match result{
+                        Ok((idx,sub))=>{expected[26]=sub as u64;expected[29]=idx;0},
+                        Err(e)=>{expected[14]=e.as_raw() as u32 as u64;2}
+                    };
+                    expected[28]=chain._surface.suboptimal.get().unwrap().0.as_raw() as u64;
+                    compare!(gv_chain_step,q,expected,status);
+                }
+            }
+        }
+    }
+}
+
+mod lists {
+    use ash::vk;
+    type Result<T>=std::result::Result<T,vk::Result>;
+    // ENUMERATE
+    #[test]
+    fn enumerate_calls(){
+        for op in [16,18,20]{
+            for trace in [vec![(0,0)],vec![(-4,0)],vec![(5,0)],vec![(0,2),(-1,0)],
+                vec![(0,2),(0,1)],vec![(0,2),(0,3)],vec![(0,1),(5,1),(0,3),(0,3)],
+                vec![(0,1),(5,1),(-4,0)],vec![(0,1),(5,1),(0,0)]]{
+                let mut q=[0u64;40];
+                q[0]=4;q[15]=op;q[16]=9;
+                let mut index=0;
+                let result=enumerate::<u64>(|n,p|{
+                    let mut expected=q;expected[1]+=1;expected[2]=2048+op+(!p.is_null()) as u64;
+                    expected[9]=9;expected[12]=32;expected[13]=*n as u64;
+                    compare!(gv_window_step,q,expected,1);
+                    q=expected;
+                    let (code,count)=trace[index];index+=1;
+                    q[3]=4;q[4]=q[1];q[5]=code as u32 as u64;q[7]=count as u64;
+                    *n=count;
+                    vk::Result::from_raw(code).result()
+                });
+                assert_eq!(index,trace.len());
+                let mut expected=q;expected[2]=0;
+                let status=match result{
+                    Ok(list)=>{expected[24]=list.len() as u64;0}
+                    Err(e)=>{expected[14]=e.as_raw() as u32 as u64;2}
+                };
+                compare!(gv_window_step,q,expected,status);
+            }
+        }
+    }
+}

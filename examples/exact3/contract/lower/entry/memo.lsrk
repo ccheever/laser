@@ -1,0 +1,80 @@
+// The fixed prop, fixed style and declared type namespaces share one
+// sorted index. Each invocation owns both the copied keys and the rows.
+record ClEntryMemoRow:
+  domain: u32
+  start: u32
+  length: u32
+  value: u64
+
+fn cl_entry_memo_cmp(row: ClEntryMemoRow, names: Arena[u8], domain: u32, key: Slice[u8]) -> i32:
+  facets fuel
+  if row.domain<domain: return -1
+  if row.domain>domain: return 1
+  for i in 0..<row.length:
+    if i>=key.len: return 1
+    let x=names.at(row.start+i)
+    if x<key[i]: return -1
+    if x>key[i]: return 1
+  if row.length<key.len: return -1
+  return 0
+
+// 0 miss, 1 hit, 2 capacity, 3 numeric style miss, 4 written, 5 invalid.
+// A miss tells the Plan builder which constant to emit. Only publish
+// the range after the builder returns. All 64 bits are payload.
+fn cl_entry_memo_access(edit rows: Arena[ClEntryMemoRow], edit names: Arena[u8], domain: u32, key: Slice[u8], write: bool, value: u64, edit result: Slice[u64]) -> u32:
+  facets fuel
+  if domain>2 or result.len==0 or not cl_text(key): return 5
+  var lo: u32=0
+  var hi=rows.len
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    var row=rows.at(mid)
+    let cmp=cl_entry_memo_cmp(row:, names:, domain:, key:)
+    if cmp==0:
+      if not write:
+        result[0]=row.value
+        return 1
+      row.value=value
+      rows[mid]=row
+      return 4
+    if cmp<0: lo=mid+1
+    else: hi=mid
+  if not write:
+    if domain==1 and base_float(s: key, single: false, edit dst: result)==0: return 3
+    return 0
+  let start=names.len
+  if not cl_entry_memo_fits(start:, length: key.len): return 2
+  let item=ClEntryMemoRow(domain:, start:, length: key.len, value:)
+  if not rows.push(item): return 2
+  if not cl_entry_memo_copy(edit names:, key:, limit: 4294967295):
+    rows.pop()
+    return 2
+  var pos=rows.len-1
+  while pos>lo:
+    let prior=rows.at(pos-1)
+    rows[pos]=prior
+    pos-=1
+  rows[lo]=item
+  return 4
+
+owner ClEntryMemo:
+  rows: Arena[ClEntryMemoRow]=arena_new(0)
+  names: Arena[u8]=arena_new(0)
+
+  fn access(domain: u32, key: Slice[u8], write: bool, value: u64, edit result: Slice[u64]) -> u32:
+    facets fuel
+    return cl_entry_memo_access(edit rows:, edit names:, domain:, key:, write:, value:, edit result:)
+
+
+fn cl_entry_memo_fits(start, length: u32) -> bool:
+  return length<=4294967295-start
+
+// Roll back the byte suffix even on a partial append.
+fn cl_entry_memo_copy(edit names: Arena[u8], key: Slice[u8], limit: u32) -> bool:
+  facets fuel
+  let start=names.len
+  for i in 0..<key.len:
+    if names.len>=limit or not names.push(key[i]):
+      while names.len>start: names.pop()
+      return false
+  return true

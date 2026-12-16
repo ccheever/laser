@@ -1,0 +1,96 @@
+// Inputs are RenderingAttachmentInfo projections, colors first and depth
+// last. The output has room for a resolve after every color, even a hole.
+// Return packed references with the depth reference after all resolves.
+fn gv_objects_attachment(edit q: Slice[u64], at: u32, format, samples, layout, load, store: u64) -> bool:
+	q[at]=0
+	q[at+1]=format
+	q[at+2]=samples
+	q[at+3]=load
+	q[at+4]=store
+	q[at+5]=2
+	q[at+6]=1
+	q[at+7]=layout
+	q[at+8]=layout
+	return true
+
+fn gv_objects_resolves(q: Slice[u64], colors: u32) -> u32:
+	if q[3]!=0: return 0
+	for i in 0..<colors:
+		if q[4+i*12+7]!=0: return colors
+	return 0
+
+fn gv_objects_clear_tail(edit q: Slice[u64], clears, last, count: u32) -> bool:
+	for i in last..<count:
+		q[clears+2*i]=0
+		q[clears+2*i+1]=0
+	return true
+
+@export_abi
+pub fn gv_objects_pass(edit q: Slice[u64]) -> u32:
+	if q.len<4: return 3
+	if q[1]>1: return 2
+	if q[0]>as_u64(q.len/12): return 3
+	let colors=as_u32(q[0])
+	let depth=as_u32(q[1])
+	let total=colors+depth
+	let cap=2*colors+depth
+	let wide_base=4+12*as_u64(total)
+	let required=wide_base+5+14*as_u64(cap)+4*as_u64(colors)
+	if required>as_u64(q.len): return 3
+	let base=as_u32(wide_base)
+	let desc=base+3
+	let refs=desc+9*cap
+	let views=refs+2*cap
+	let raw=views+4*colors+2
+	let clears=raw+cap
+	let limit=as_u32(required)
+	for i in base..<limit: q[i]=0
+	let pipeline=q[3]!=0
+	let resolves=gv_objects_resolves(q:, colors:)
+	var count: u32=0
+	var last: u32=0
+	for i in 0..<total:
+		let src=4+12*i
+		let format=q[src]
+		let samples=q[2]
+		var layout=q[src+1]
+		var load=q[src+2]
+		var store=q[src+3]
+		if pipeline:
+			load=1
+			store=0
+			if samples!=1: store=1
+			layout=2
+			if i==colors: layout=3
+		let _=gv_objects_attachment(edit q:, at: desc+9*count, format:, samples:, layout:, load:, store:)
+		var pos=refs+2*i
+		if i==colors: pos+=2*resolves
+		q[pos]=as_u64(count)
+		q[pos+1]=layout
+		if not pipeline:
+			q[views+4*i]=1
+			q[views+4*i+1]=q[src+4]
+			q[raw+count]=q[src+5]
+			q[clears+2*count]=q[src+10]
+			q[clears+2*count+1]=q[src+11]
+			if load==1: last=count+1
+		count+=1
+		if i>=resolves: continue
+		let refpos=refs+2*(colors+i)
+		if q[src+7]==0:
+			q[refpos]=4294967295
+			continue
+		let target=q[src+8]
+		q[refpos]=as_u64(count)
+		q[refpos+1]=target
+		let _=gv_objects_attachment(edit q:, at: desc+9*count, format:, samples: 1, layout: target, load: 2, store: 0)
+		if q[src+9]!=0:
+			q[views+4*i+2]=1
+			q[views+4*i+3]=q[src+6]
+		q[raw+count]=q[src+7]
+		count+=1
+	let _=gv_objects_clear_tail(edit q:, clears:, last:, count:)
+	q[base]=as_u64(count)
+	q[base+1]=as_u64(resolves)
+	q[base+2]=as_u64(last)
+	return 0

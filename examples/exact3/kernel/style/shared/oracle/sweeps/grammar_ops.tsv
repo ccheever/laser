@@ -1,0 +1,24 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/grammar_ops.lsrk	3	1	not	(removed)	refused	2	if mode>2 or not num_utf8(s): return 0xffffffff
+shared/linked/grammar_ops.lsrk	3	1	or	and	refused	2	if mode>2 or not num_utf8(s): return 0xffffffff
+shared/linked/grammar_ops.lsrk	3	1	mode>2 or not num_utf8(s)	true	refused	2	if mode>2 or not num_utf8(s): return 0xffffffff
+shared/linked/grammar_ops.lsrk	3	1	>	>=	refused	2	if mode>2 or not num_utf8(s): return 0xffffffff
+shared/linked/grammar_ops.lsrk	3	1	mode>2 or not num_utf8(s)	false	refused	2	if mode>2 or not num_utf8(s): return 0xffffffff
+shared/linked/grammar_ops.lsrk	3	3	0xffffffff	0x100000000	refused	0	if mode>2 or not num_utf8(s): return 0xffffffff
+shared/linked/grammar_ops.lsrk	3	3	2	1	refused	2	if mode>2 or not num_utf8(s): return 0xffffffff
+shared/linked/grammar_ops.lsrk	3	3	0xffffffff	0xfffffffe	refused	2	if mode>2 or not num_utf8(s): return 0xffffffff
+shared/linked/grammar_ops.lsrk	3	3	2	3	refused	2	if mode>2 or not num_utf8(s): return 0xffffffff
+shared/linked/grammar_ops.lsrk	8	1	not num_utf8(s)	true	refused	2	if not num_utf8(s): return ~as_u64(0)
+shared/linked/grammar_ops.lsrk	8	1	not	(removed)	refused	2	if not num_utf8(s): return ~as_u64(0)
+shared/linked/grammar_ops.lsrk	8	1	not num_utf8(s)	false	refused	2	if not num_utf8(s): return ~as_u64(0)
+shared/linked/grammar_ops.lsrk	8	3	0	1	refused	2	if not num_utf8(s): return ~as_u64(0)
+shared/linked/grammar_ops.lsrk	12	1	kind>6 or id>=256	false	refused	2	if kind>6 or id>=256: return false
+shared/linked/grammar_ops.lsrk	12	1	>=	>	refused	2	if kind>6 or id>=256: return false
+shared/linked/grammar_ops.lsrk	12	1	kind>6 or id>=256	true	refused	2	if kind>6 or id>=256: return false
+shared/linked/grammar_ops.lsrk	12	1	false	true	refused	2	if kind>6 or id>=256: return false
+shared/linked/grammar_ops.lsrk	12	1	or	and	refused	2	if kind>6 or id>=256: return false
+shared/linked/grammar_ops.lsrk	12	1	>	>=	refused	2	if kind>6 or id>=256: return false
+shared/linked/grammar_ops.lsrk	12	3	6	7	SURVIVED	3	if kind>6 or id>=256: return false
+shared/linked/grammar_ops.lsrk	12	3	256	257	refused	2	if kind>6 or id>=256: return false
+shared/linked/grammar_ops.lsrk	12	3	256	255	refused	2	if kind>6 or id>=256: return false
+shared/linked/grammar_ops.lsrk	12	3	6	5	refused	2	if kind>6 or id>=256: return false

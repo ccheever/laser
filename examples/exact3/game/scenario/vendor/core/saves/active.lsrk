@@ -1,0 +1,37 @@
+// The caller selects a compiled Args layout and lends the retained
+// schema summaries. Zero means this is an open registration. A failed
+// shape write is distinct from a list mismatch.
+@export_abi
+pub fn gc_saves_registered(game, hz, page_rows: u32, name: Slice[u8], retained: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var reg=gc_game_register_new(game)
+	if hz!=reg.hz or page_rows!=reg.page_rows: return 0
+	var lists: Arena[GcRegisteredList]=arena_new(0)
+	if not gc_game_register_bind(edit reg:, edit lists:, name:): return 0
+	if retained.len!=4*reg.count: return 0
+	var row=GcRegisteredList(id: 0, columns: 0, looks: 0, resources: 0)
+	for i in 0..<reg.count:
+		if not gc_game_register_list(reg:, edit lists:, index: i, edit result: row): return 4294967295
+		let at=4*i
+		if retained[at]!=row.id or retained[at+1]!=as_u64(row.columns): return 0
+		if retained[at+2]!=as_u64(row.looks) or retained[at+3]!=as_u64(row.resources): return 0
+	return gc_game_register_shape(game:, edit dst:)
+
+// Membership has no Tree frame dependency. Its destination holds only
+// the parented entities from this detached world's checked Links pass.
+@export_abi
+pub fn gc_saves_members(entities: Slice[u64], parents: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if entities.len!=parents.len: return 4294967295
+	var rows: Arena[GcRebuildSource]=arena_new(0)
+	var cells: Arena[GcRebuildCell]=arena_new(0)
+	for i in 0..<entities.len:
+		let row=GcRebuildSource(entity: entities[i], transform: false, parented: parents[i]!=0, posed: false, matrix: false, frame: 0)
+		if not rows.push(row): return 4294967295
+	var col=gc_rebuild_new(body: 3, limit: dst.len)
+	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: entities.len)!=1: return 4294967295
+	var cell=GcRebuildCell(entity: 0, value: 0)
+	for i in 0..<col.count:
+		if not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell): return 4294967295
+		dst[i]=cell.entity
+	return col.count

@@ -1,0 +1,155 @@
+from "text.lsrk" import base_scalar, base_whitespace
+from "ascii.lsrk" import base_ascii_eq
+from "shared.lsrk" import CliStep
+
+const CLI_FP_NONE: u32=4294967295
+const CLI_HOPS: u32=8
+
+// All IDs address one immutable packet made from the same document lease.
+// Strings and lists carry a u32 length. Nested rows refer to offsets, so
+// moving the whole loan cannot invalidate a reference.
+record CliFpRange:
+	start: u32
+	size: u32
+
+fn cli_fp_at(b: Slice[u8], list, i: u32) -> u32:
+	return b.read_u32_le(list+4+i*4)
+
+fn cli_fp_text(b: Slice[u8], id: u32) -> CliFpRange:
+	return CliFpRange(start: id+4,size: b.read_u32_le(id))
+
+fn cli_fp_trim(b: Slice[u8], id: u32) -> CliFpRange:
+	facets fuel
+	let s=b.tail(id+4).take(b.read_u32_le(id))
+	var first=s.len
+	var i: u32=0
+	var end=s.len
+	while i<s.len:
+		let cp=base_scalar(s:,at: i)
+		let next=as_u32(cp>>32)
+		if as_u32(cp)==CLI_FP_NONE: return CliFpRange(start: id+4,size: 0)
+		if not base_whitespace(as_u32(cp)):
+			if first==s.len: first=i
+			end=next
+		i=next
+	return CliFpRange(start: id+4+first,size: end-first)
+
+fn cli_fp_equal(b: Slice[u8], id: u32, key: Slice[u8]) -> bool:
+	return b.read_u32_le(id)==key.len and b.eq_at(id+4,key)
+
+fn cli_fp_same(b: Slice[u8], x, y: u32) -> bool:
+	if x==y: return true
+	return cli_fp_equal(b:,id: x,key: b.tail(y+4).take(b.read_u32_le(y)))
+
+fn cli_fp_last(s: Slice[u8], sep: u8) -> u32:
+	facets fuel
+	var pos: u32=0
+	for i in 0..<s.len:
+		if s[i]==sep: pos=i+1
+	return pos
+
+// A full spelling takes precedence even when a different token has
+// the same short spelling. Identities without parameters count too.
+fn cli_fp_unique(b: Slice[u8], owner: Slice[u8]) -> bool:
+	facets fuel
+	var first=CLI_FP_NONE
+	for kind in 0..<2:
+		let rows=b.read_u32_le(8-kind*4)
+		let n=b.read_u32_le(rows)
+		for i in 0..<n:
+			var id=cli_fp_at(b:,list: rows,i:)
+			if kind!=0: id=b.read_u32_le(id+12)
+			let identity=b.tail(id+4).take(b.read_u32_le(id))
+			let name=identity.tail(cli_fp_last(s: identity,sep: 35))
+			if name.len!=owner.len or not name.eq_at(0,owner): continue
+			if first!=CLI_FP_NONE and not cli_fp_same(b:,x: first,y: id): return false
+			first=id
+	return first!=CLI_FP_NONE
+
+fn cli_fp_resolve(b: Slice[u8], key: Slice[u8]) -> u32:
+	facets fuel
+	let rows=b.read_u32_le(4)
+	let n=b.read_u32_le(rows)
+	var found=CLI_FP_NONE
+	for i in 0..<n:
+		let p=cli_fp_at(b:,list: rows,i:)
+		let full=b.read_u32_le(p+4)
+		if cli_fp_equal(b:,id: full,key:): return p
+		let s=b.tail(full+4).take(b.read_u32_le(full))
+		let short=s.tail(cli_fp_last(s:,sep: 35))
+		if found==CLI_FP_NONE and key.len==short.len and short.eq_at(0,key): found=p
+	if found!=CLI_FP_NONE:
+		let dot=cli_fp_last(s: key,sep: 46)
+		if dot!=0 and cli_fp_unique(b:,owner: key.take(dot-1)): return found
+	return CLI_FP_NONE
+
+fn cli_designs_set(b: Slice[u8], p: u32) -> u32:
+	facets fuel
+	let list=b.read_u32_le(b.read_u32_le(12)+8)
+	let n=b.read_u32_le(list)
+	for i in 0..<n:
+		let line=cli_fp_at(b:,list:,i:)
+		let id=b.read_u32_le(line)
+		let q=cli_fp_resolve(b:,key: b.tail(id+4).take(b.read_u32_le(id)))
+		if q!=CLI_FP_NONE and cli_fp_same(b:,x: b.read_u32_le(q),y: b.read_u32_le(p)): return line
+	return CLI_FP_NONE
+
+fn cli_designs_role(b, key: Slice[u8], alias: bool) -> u32:
+	facets fuel
+	let list=b.read_u32_le(20)
+	let n=b.read_u32_le(list)
+	for pass in 0..<2:
+		if pass==1 and (not alias or (key.len>=7 and key.eq_at(0,b"-exact-"))): break
+		for i in 0..<n:
+			let id=cli_fp_at(b:,list:,i:)
+			let width=b.read_u32_le(id)
+			let skip=pass*7
+			if width<skip or width-skip!=key.len: continue
+			if pass==1 and not base_ascii_eq(a: b.tail(id+4).take(7),b: b"-exact-"): continue
+			if base_ascii_eq(a: key,b: b.tail(id+4+skip).take(key.len)): return id
+	return CLI_FP_NONE
+
+fn cli_fp_find(b: Slice[u8], list: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	let n=b.read_u32_le(list)
+	for i in 0..<n:
+		let t=cli_fp_at(b:,list:,i:)
+		if cli_fp_equal(b:,id: b.read_u32_le(t),key:): return t
+	return CLI_FP_NONE
+
+fn cli_fp_line(b: Slice[u8], d: u32, key: Slice[u8], role: u32) -> u32:
+	facets fuel
+	for k in 0..<2:
+		let found=cli_fp_find(b:,list: b.read_u32_le(d+k*4),key:)
+		if found!=CLI_FP_NONE: return found
+	if role==CLI_FP_NONE: return CLI_FP_NONE
+	for k in 0..<2:
+		let list=b.read_u32_le(d+k*4)
+		let n=b.read_u32_le(list)
+		for i in 0..<n:
+			let t=cli_fp_at(b:,list:,i:)
+			let id=b.read_u32_le(t)
+			if cli_designs_role(b:,key: b.tail(id+4).take(b.read_u32_le(id)),alias: true)==role: return t
+	return CLI_FP_NONE
+
+record CliFpHit:
+	line: u32
+	source: u32
+
+fn cli_fp_package(b, key: Slice[u8]) -> CliFpHit:
+	facets fuel
+	let list=b.read_u32_le(16)
+	let n=b.read_u32_le(list)
+	for i in 0..<n:
+		let source=cli_fp_at(b:,list:,i:)
+		let line=cli_fp_line(b:,d: b.read_u32_le(source+8),key:,role: CLI_FP_NONE)
+		if line!=CLI_FP_NONE: return CliFpHit(line:,source:)
+	return CliFpHit(line: CLI_FP_NONE,source: CLI_FP_NONE)
+
+// Exact3 kernel/style scale membership. A design may override these.
+fn cli_fp_base(key: Slice[u8]) -> bool:
+	if key.len==8 and key.eq_at(0,b"space."):
+		return key.eq_at(6,b"xs") or key.eq_at(6,b"sm") or key.eq_at(6,b"md") or key.eq_at(6,b"lg") or key.eq_at(6,b"xl")
+	if key.len==9 and key.eq_at(0,b"radius."):
+		return key.eq_at(7,b"sm") or key.eq_at(7,b"md") or key.eq_at(7,b"lg")
+	return key.len==11 and key.eq_at(0,b"radius.full")

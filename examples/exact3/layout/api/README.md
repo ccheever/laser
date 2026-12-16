@@ -8,7 +8,7 @@ Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At 06fc225606 all 12 groups report coverage. Each writer records only
+At 31a620780c all 12 groups report coverage. Each writer records only
 its own paths. The joined build checks the assignments, rejects duplicate
 claims and reports all 61 paths in combined.reported_coverage. The
 inventory counts the final empty segment in each file. Some group ledgers
@@ -16,15 +16,17 @@ use newline counts. The report uses the inventory totals throughout.
 
 | Highest rung | Complete | Partial | Replayed | Untouched |
 |---|---:|---:|---:|---:|
-| 3 | 32 | 9 | 9 | 0 |
-| 2 | 0 | 7 | 2 | 0 |
+| 3 | 35 | 9 | 9 | 0 |
+| 2 | 0 | 4 | 2 | 0 |
 | 1 | 0 | 0 | 0 | 0 |
 | 0 | 0 | 2 | 0 | 0 |
 
+Of 26,366 lines, 11,939 are complete, 11,457 partial and 2,970 replayed.
 Core, [text](text/coverage.csv), [lists](lists/coverage.csv),
-[tree](tree/coverage.csv), [scene](scene/coverage.csv),
+[tree](tree/coverage.csv),
 [jobs](jobs/coverage.csv) and [txn](txn/coverage.csv) retain partial
 rows. [Lengths](lengths/coverage.csv), [graph](graph/coverage.csv),
+[scene](scene/coverage.csv),
 [views](views/coverage.csv), [leaf](leaf/coverage.csv) and
 [observe](observe/coverage.csv) report complete sources and any
 assigned tests as replayed. See LEAD-NOTES.md
@@ -1414,7 +1416,15 @@ consumer imports the records it uses, including nested fields. See
 adapter and independent group checks can still use their own single
 source harnesses.
 
-The tree session uses the removed-node operations from tree/journal.lsrk.
+The tree provider binds and takes removed nodes. The journal in
+tree/journal.lsrk moves child links and restores them on rewind.
+The tree node wire transports the split transaction style once.
+The joined replay runs six tree journal tests. They exercise rollback
+with single-unit and full budgets, generation exhaustion and discard,
+saved child rows, paged removal at the maximum slot index and the
+transaction journal with three leaf states. The rollback and discard
+cases call both la_tree_bind_removed and la_tree_take_removed from
+tree/provider.lsrk through the production undo code.
 Only the independent consumer tests use the reference loops from
 tree/undo.lsrk. The shared field journal keeps its published name
 `fields.lsrk` in the same folder as the generated record module.
@@ -1423,7 +1433,27 @@ The module build includes [the live jobs consumers](jobs/CONSUMERS)
 alongside [the jobs entry](jobs/SOURCES). The loader combines their
 imports before emitting function bodies and stages the transitive
 dependencies from shared/. Single-file callers of production("jobs")
-continue to receive the original SOURCES manifest.
+continue to receive the original SOURCES manifest. The live join also
+loads the text writers, the page and calculation clients, transaction
+owners and [live transaction operations](txn/live/SOURCES). The 130
+public records in exchange.lsrk serve both the entry and postings.
+
+The [calculation reader](shared/paged_calcs.lsrk) accepts a frozen
+table and a u32 CalcId. It requests rows by absolute u64 index and
+copies at most 64 seven-word rows into caller storage. The
+[stock replay](oracle/storage/calculations_tests.lsrk) resolves the
+same min, max and clamp prefixes from a flat table and from one-row
+pages crossing the u32 boundary. See [the group instructions](LEAD-NOTES.md)
+for pinning and release. This interface covers reads only.
+
+The full check runs the jobs suite unchanged, then tests
+[the borrowed bookmark view](oracle/adapter/bookmark.py) on the generated
+native binding. K owns the ordered index. The Rust return type stays
+`Option<&BTreeSet<usize>>`. The conversion checks strict order before
+building the borrowed view and discards it on insertion. To run these
+probes separately, use `./jobs/check.sh build` then
+`python3 -B oracle/adapter/bookmark.py` with the same CARGO_TARGET_DIR
+and RUST_TREE pointing to the pinned workspace.
 
 Use `./check.sh build` to verify and compile the joined K with Lean
 for native64 and wasm32. It writes libcombined.a and combined.wasm
@@ -1538,6 +1568,24 @@ release behavior. It makes no claim about Rust const evaluation or debug
 counters. The Flex Wasm fixture links a freestanding object built from
 the compiler-generated C. Standalone K Wasm runs separately under Node.
 
+The full gate runs the unmodified controls on every invocation. It keeps
+successful core, typed storage, host, shared and session fault results in
+`$CARGO_TARGET_DIR/layout-api/sweeps/`. Each record names the compiler
+and Exact3 pins, host platform, source and fault hashes, and the inputs
+read by that check. The session inputs include the focused entry and
+every imported module, including transitive imports. The joined and
+full checks reuse the shared fault results only for an identical
+substitution program, witness names, imported modules and stock inputs.
+The original shared consumer still runs on all targets. Only the map
+reader uses maps.bin. The private K tests use no reader streams.
+
+The gate checks the input hashes, fault names and result checksum
+before reuse. A miss runs the corresponding sweep. A failed rerun
+leaves no reusable result for that sweep. Evidence records which
+results came from the cache. Use `LA_FORCE_SWEEPS=1 ./check.sh` for
+a fresh run of these sweeps at freeze. Run
+`python3 -B oracle/test_sweeps.py` to check cache invalidation.
+
 Sweep changed K files or changed test inputs only. Keep the original
 source, compiler pin, tests, replay scripts and joined dependency hashes
 with the results. Run the fixed-vector check first and the full check
@@ -1573,13 +1621,13 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 2475 |
+| oracle/*.py excluding bench.py | 2944 |
 | oracle/*.lsrk and oracle/*.mjs excluding bench files | 2619 |
-| oracle/adapter sources | 1775 |
+| oracle/adapter sources | 1758 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
-| oracle/storage sources | 3135 |
-| oracle/seam-sweep.sh | 136 |
-| shared/*_tests.lsrk | 3982 |
+| oracle/storage sources | 3171 |
+| oracle/seam-sweep.sh | 164 |
+| shared/*_tests.lsrk | 4115 |
 | core/tests.lsrk | 638 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.

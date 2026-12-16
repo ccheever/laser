@@ -1,0 +1,66 @@
+// The caller supplies registered factory ids and bounded sections in
+// registration order. A failed detached load leaves the live slots intact.
+record GcSchemaSession:
+	status: u32
+	slot: u32
+	pos: u32
+	at: u32
+	first: u64
+	written: u32
+	hook: u32
+	count: u32
+	retired: bool
+
+@export_abi
+pub fn gc_schema_session(bodies, lengths: Slice[u32], src: Slice[u8], ticks: Slice[u64], mode: u32, edit dst: Slice[u8], edit seen: Slice[u64]) -> GcSchemaSession:
+	facets no_gc, fuel
+	let bad=GcSchemaSession(status: 3, slot: 0, pos: 0, at: 0, first: 0, written: 0, hook: 0, count: 0, retired: false)
+	if bodies.len!=lengths.len or seen.len<ticks.len or mode>2: return bad
+	var live: Arena[GcCapability]=arena_new(0)
+	var next: Arena[GcCapability]=arena_new(0)
+	var order: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<bodies.len:
+		let body=bodies[i]
+		if gc_capability_make(edit rows: live, body:)!=i: return bad
+		if gc_capability_make(edit rows: next, body:)!=i: return bad
+		if body==0 or body>6: return bad
+		order[body-1]=i+1
+	var result=bad
+	result.status=0
+	var start: u32=0
+	for i in 0..<lengths.len:
+		let size=lengths[i]
+		if start>src.len or size>src.len-start: return bad
+		if result.status==0:
+			let read=gc_capability_load(edit rows: next, slot: i, src: src.tail(start).take(size))
+			result.status=read.status
+			result.pos=read.pos
+			result.at=read.at
+			result.slot=i
+		start+=size
+	if start!=src.len: return bad
+	if result.status==0:
+		for i in 0..<next.len:
+			live[i]=next.at(i)
+	let first=gc_capability_find(edit rows: live, kind: 1)
+	if first<live.len: result.first=live.at(first).value
+	let hook=gc_capability_find(edit rows: live, kind: 4)
+	if hook<live.len:
+		var state=gc_probe_new()
+		var log: Arena[u64]=arena_new(0)
+		for i in 0..<ticks.len:
+			state.write=mode==1 and i+1==ticks.len
+			state.panic=mode==2 and i+1==ticks.len
+			if state.count>log.len: return bad
+			result.hook=gc_boundary_call(edit rows: live, slot: hook, frozen: true, tick: ticks[i], edit probe: state, edit ticks: log)
+			if i>=log.len: return bad
+			seen[i]=log.at(i)
+		result.count=state.count
+	for i in 0..<6:
+		let index=order[i]
+		if index>0:
+			result.written=gc_capability_save(edit rows: live, slot: index-1, edit dst:, at: result.written)
+			if result.written==4294967295: return bad
+	let dropper=gc_capability_find(edit rows: live, kind: 3)
+	result.retired=gc_boundary_retire(edit rows: live, slot: dropper)
+	return result

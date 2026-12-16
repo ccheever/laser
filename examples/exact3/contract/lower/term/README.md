@@ -18,7 +18,7 @@ table specifies the target. See coverage.csv for implemented behavior.
 | Check, Check::new, with_render_bindings | ClCheck, cl_termination_check_new, cl_termination_check_with_render_bindings | cl_termination_check owns pass, evaluation stack, graph and scoped cache |
 | Check::coverage, iteration_sites, bounds | cl_termination_check_coverage, cl_termination_check_iteration_sites, cl_termination_check_bounds | borrow published analysis |
 | Coverage, Coverage::rows | ClCoverage, cl_termination_coverage_rows | K visited sets and expected counts, static labels |
-| Check::has_warnings, warnings | cl_termination_check_has_warnings, cl_termination_check_warnings | K scans bounds, formats step and row diagnostics |
+| Check::has_warnings, warnings | cl_termination_check_has_warnings, cl_termination_check_warnings, cl_termination_emit | K scans bounds, formats step and row diagnostics; the lead's shared cl_emit_warnings delivers them |
 | plan_warnings, plan_warnings_mapped, append_warnings | cl_termination_plan_warnings, cl_termination_plan_warnings_mapped, cl_termination_append_warnings | K formats ordered step diagnostics and resolves source spans |
 
 The caller lends an admitted Plan projection for a synchronous call. K
@@ -75,6 +75,16 @@ copy of the record declarations.
   text bytes. The list at 53 has count at 55. Each row starts with next,
   site offset, warning kind, span offset and the message's offset and
   length packed high then low in one u64.
+* Delivery (every warning path of the adapter): cl_termination_emit
+  hands that list to cl_emit_warnings from
+  [shared/term_emit.lsrk](../shared/term_emit.lsrk), which term's join
+  includes with [shared/messages.lsrk](../shared/messages.lsrk). Spans
+  are six-word rows, root first, then each span of the 18 tables in
+  order: handle, source ID, line, column, end column and expression (0;
+  Span keeps it private). sites[0] receives the count, then tag, site
+  ID, handler ID and span handle per finding; words and text receive
+  cl_messages_write's rows and bytes. The adapter maps the handle back
+  to its original Span and the ID bytes to the static warning ID.
 
 ## Reproduction
 
@@ -98,7 +108,9 @@ LASER_CACHE_DIR may also be supplied separately.
   just the K source. Add `--body` to omit the lead's shared prefix.
 * `./check.sh bench` times the admission predicate with a paired Rust
   driver. Peak RSS is bytes on macOS and KiB with GNU time on Linux.
-* Mutations: `oracle/mutate.py` runs `kmutate` on each of the 13 K files
+* Mutations: `oracle/mutate.py` runs `kmutate` on each of the 14 K files,
+  or only on those named in `TERM_MUTATE` (the others keep their
+  committed counts, recorded under `mutations_carried`)
   (`--max 40 --jobs 3 --seed 1254 --timeout 900`). Stage 1
   (`oracle/fault.py`) builds the mutated copy for wasm32, replays
   plans.gz, generated.gz and limits.txt through every exported entry
@@ -128,10 +140,11 @@ order, deduplication and diagnostic selection and text. The adapter keeps
 Rust signatures, public data declarations and test hooks. No production
 termination body from the Rust tree runs there.
 
-The 13 production K files have 2,360 lines and exclude scaffolding.
-The two vendored base libm files add 2,163. The adapter has 768 lines
-that ship: bridge.rs (458) and the part of plan.rs before its first
+The 14 production K files have 2,394 lines and exclude scaffolding.
+The lead's shared/messages.lsrk and shared/term_emit.lsrk are joined,
+not copied. The two vendored base libm files add 2,163. The adapter has
+791 lines that ship: bridge.rs (481) and the part of plan.rs before its first
 `#[cfg(oracle)]` (310). The other 59 lines of plan.rs are oracle-only
-span tables. The rest of the harness is 3,829 lines across check.sh and
+span tables. The rest of the harness is 3,986 lines across check.sh and
 the top-level oracle Rust, Python, K and JS sources. Counts use wc -l
 and omit data and generated bindings.

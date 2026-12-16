@@ -1,6 +1,7 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")/../.."
+python3 oracle/adapter/entries.py
 python3 oracle/adapter/negative.py
 reference="$rlib"
 rustc=$(cd "$R" && rustup which rustc)

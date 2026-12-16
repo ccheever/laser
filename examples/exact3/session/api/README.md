@@ -36,7 +36,7 @@ same test files. The dependent is exact-session-host-engine, which imports
 the API through the exact-session re-export. This directly exercises
 framing, checkpoint traffic and the nested request and reply schemas.
 After both suites the runner links the oracle to the adapter and compares
-all 254 answers again. The handle cases cross send and receive. The text
+all 279 answers again. The handle cases cross send and receive. The text
 comparisons call Display and Cited::of on the installed implementation.
 
 sa_plan takes a Rust type name and selects the schema, direction flag,
@@ -57,7 +57,8 @@ The internal sa_render operation expects the serialized
 form of a typed value, with kinds 0 to 6 for Input, Handler, Written,
 Commit, Recorded, Cited and Why. It has the same unpublished-buffer rule.
 An empty row loan selects a K byte arena for Recorded and Why. Its
-capacity is three times the input length plus 64. Allocation or size
+capacity is three times the input length plus 64, saturated at the
+maximum u32 length. Allocation or size
 failure returns -3. Other display kinds use no row storage.
 sa_fill drives incremental reads using the upstream host protocol.
 sa_write supplies the next byte offset, flush request or terminal status.
@@ -99,20 +100,36 @@ finished UTF-8 text. K retains no references to either buffer.
 
 Use Rust 1.100.1. The runner compares fresh answers byte for byte
 with oracle/vectors.lsrk and appends the private K refusal checks.
-The standalone mutation runner joins sources relative to its working
-directory. One example from this directory is
-`kmutate handles.lsrk --root . --run 'python3 -B oracle/replay.py' --jobs 1`.
+## Mutation checks
 
-Scaffolding includes 683 Rust vector lines, 535 generated-input lines,
-432 probe lines, 35 benchmark lines, 578 Python runner, base check and observation
-lines, 38 replay lines, 11 Wasm driver lines and 395 adapter lines
-including the installer. The 416 private K test lines
-are separate from the implementation.
+The full check verifies the recorded sweeps against the compiler pin,
+ordered K sources, every vendor file, tests, vectors and runner inputs.
+The baseline suite runs afresh on all three arms and Wasm. Each directed
+fault must fail a test. A focused driver stops at the first false
+result in a test that can reach the edited file. An inconclusive run
+requires a complete three-arm report with a failing test. The recorded
+test names, stages and changes are in oracle/directed.json.
 
-Set `SESSION_MUTATION_JOBS=2` to replay two directed mutations at a
-time. The default is one. Every mutant uses a separate source path
-and diagnostic log. A compiler failure cannot satisfy the directed
-test gate.
+Run `SESSION_MUTATION_JOBS=2 python3 -B oracle/sweeps.py` to recreate
+the directed report under CARGO_TARGET_DIR. To sample an edited file
+from this directory, use the following command and save its TSV in
+scratch. The fast command reads only the committed oracle and K.
+
+```sh
+kmutate wire.lsrk --root . --seed 971 --max 6 --jobs 2 --timeout 3600 \
+  --fast 'python3 -B oracle/replay.py --fast wire.lsrk' \
+  --run 'python3 -B oracle/replay.py' --out "$CARGO_TARGET_DIR/wire.tsv"
+```
+
+After reviewing any survivors, install the directed JSON as
+oracle/directed.json and pass the sample TSV files to
+`python3 -B oracle/review.py` to write the sample table and manifest.
+Use a fresh compiler and source comparison when the inputs change.
+
+The oracle includes 1,799 Rust lines for probes, benchmarks, generation
+and comparison, 811 Python lines for preparation, verification and
+replay, 11 Wasm driver lines and 443 private K test lines.
+The adapter and its installer add 395 lines.
 
 ## Clean checkout
 
@@ -125,7 +142,8 @@ after successful runs. The runner never updates files in the checkout.
 
 The full check also builds oracle/generated.rs with the unmodified API
 package and links the release K archive. It runs one million seeded
-iterations. For integration, oracle/observe.py instruments a scratch copy
+iterations, including a positional diagnostic and an Ended field
+comparison on every iteration. For integration, oracle/observe.py instruments a scratch copy
 of the generated Rust bindings. It records a hit only after a successful
 native call, checks oracle/required.txt and repeats an exercising command
 with each binding separately returning early. The test or its output
@@ -133,10 +151,10 @@ comparison must fail. The runner refuses a compile failure in place of
 a skipped call. The extra probe runs against both installations and
 compares their output byte for byte. See research.md for its scope.
 
-The 24 isolated probes cover four reads, four writes, direct field
+The 25 isolated probes cover six reads, four writes, direct field
 visits, routing, framing, omission, display, citation, checkpoints and
 refusal construction. Each must enter its own bindings and match the
-original Rust answer. The harness checks 51 early returns and changes
+original Rust answer. The harness checks 61 early returns and changes
 20 successful results in addition to the reader and writer byte checks.
 A rejected checkpoint
 and a skipped parser both yield None, so the invalid-input check
@@ -155,11 +173,8 @@ decimal receives against Serde on both installations. It also checks
 signed zeros, both infinities, a NaN, a subnormal and the minimum normal.
 Nonfinite JSON output is null. Decoded numbers are compared by bits.
 
-The build verifies every vendor/base file against the newest published
-base snapshot in this checkout, currently 007. An edited, stale, extra
-or missing file fails the check. See AUDIT-RESPONSE.md for the directed
-regressions and mutation samples. The check compares file contents
-even when a snapshot update leaves some files unchanged. Both the
-baseline and every directed mutant require a complete version 2 report
-for the exact source path and every case. A rejected or invalidated
-entry cannot count as a test failure.
+The build checks base against the newest published snapshot, currently
+007. It checks every other vendored file against its source in this
+checkout, including those outside the join. The inventory in
+oracle/peers.txt detects additions and removals. See AUDIT-RESPONSE.md
+for the audit regressions and mutation samples.

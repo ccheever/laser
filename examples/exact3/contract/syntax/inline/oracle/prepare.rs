@@ -37,6 +37,7 @@ fn preparation(file:&File){
         let n=node("Child",arg.clone().map(|e|attr("active",e)).into_iter().collect());
         f.components[0].view=vec![n.clone()];
         let (ex,errors)=inline::expand_checked(&f,true);
+        expansion_case(ex.clone());
         for op in [54,55]{
             let mut d=Doc::new();
             let file=d.put(&f);
@@ -71,15 +72,11 @@ fn preparation(file:&File){
     let (expanded,errors)=inline::expand_checked(&f,true);
     assert!(errors.is_empty(),"{errors:?}");
     let mut d=Doc::new();
-    let root=d.put(&expanded.root);
-    let mut rows=vec![];
-    for inst in &expanded.instances{
-        let p=[d.text(&inst.component),0,0];
-        rows.push(d.row(119,0,&p));
-    }
-    let instances=d.row(1,0,&rows);
-    let indexes=d.put(&expanded.action_instances);
-    let x=d.row(115,0,&[root,0,0,instances,0,0,indexes]);
+    let mut ex=expanded.clone();
+    ex.body_instances.insert("Child".into(),ex.instances.clone());
+    staged_case(ex.clone());
+    expansion_case(ex);
+    let x=d.put(&expanded);
     let expected:Vec<(String,String)>=expanded.component_actions().map(|(i,n)|(i.component.clone(),n.to_owned())).collect();
     check(52,d,x,0,0,expected);
     let mut d=Doc::new();
@@ -110,6 +107,11 @@ fn sharing(file:&File){
         let pair=d.row(0,0,&p);
         let y=d.row(1,0,&[pair]);
         let z=d.put(&out);
+        if matches!(expr,Expr::None(_)){
+            let mut cache=Doc::new();
+            let source=cache.put(&f);
+            check(95,cache,source,0,0,out.clone());
+        }
         let shared=computed(&expr) && !reads(&expr).any(|r|clock.contains(&r));
         check(61,d,x,y,z,if shared{vec![String::from("active")]}else{vec![]});
     }
@@ -121,22 +123,35 @@ fn sharing(file:&File){
     f.components.push(icon);
     f.components[1].resources.clear();
     let set=BTreeSet::from(["Child".to_owned()]);
+    let mut cache=Doc::new();
+    let source=cache.put(&f);
+    let keys=cache.list(&["App".to_string(),"Child".to_string()]);
+    let rows=f.components[0].derives.clone();
+    let reply=cache.put(&rows);
+    check(94,cache,source,keys,reply,rows);
     for mode in 0..4{
         f.components[1].view=vec![Node::Use{name:"Icon".to_string(),args:vec![],children:vec![],span:s}];
         if mode==1{f.components[1].view.push(Node::Children{span:s});}
         if mode==2{f.components[2].states.push(Binding{name:"local".into(),expr:Expr::None(s),span:s});}
         if mode==3{f.components[1].view.clear();}
-        let (_,components,errors)=inline::expand_selective(&f,&set,true);
+        let (main,components,errors)=inline::expand_selective(&f,&set,true);
         assert!(errors.is_empty(),"{errors:?}");
         let mut tmp=f.clone();
         tmp.components[0]=tmp.components[1].clone();
         let (body,errors)=inline::expand_checked_selective(&tmp,true,&set);
+        staged_case(body.clone());
         let mut d=Doc::new();
         let x=d.put(&f);
         let y=d.list(&["Child".to_owned()]);
-        let fields=[d.put(&body.root),d.put(&errors),0];
+        let fields=[d.put(&body.root),d.put(&errors),d.put(&body.instances)];
         let z=d.row(0,0,&fields);
         check(62,d,x,y,z,components[1].view.clone());
+        let mut d=Doc::new();
+        let x=d.put(&f);
+        let y=d.list(&["Child".to_owned()]);
+        let fields=[d.put(&body.root),d.put(&errors),d.put(&body.instances)];
+        let z=d.row(0,0,&fields);
+        check(91,d,x,y,z,main.body_instances);
     }
 }
 
@@ -298,4 +313,114 @@ fn navigation(file:&File){
     let y=d.put(&s);
     let z=d.list(&prior);
     check(75,d,0,y,z,errors);
+}
+
+// Compare the terminal preflight with the error produced by a real expansion.
+// The depth guard precedes component lookup and recursion detection.
+fn depth_cases(){
+    let s=Span::point(9,17);
+    let node=|name:String|Node::Use{name,args:vec![],children:vec![],span:s};
+    for depth in [32usize,33]{
+        for terminal in ["Unknown","C0","Leaf"] {
+            let mut f=parse("component App:\n  view:\n    text \"ok\"\n").unwrap();
+            let base=f.components.pop().unwrap();
+            let path=(0..=depth).map(|i|format!("C{i}")).collect::<Vec<_>>();
+            let n=node(terminal.into());
+            for (i,name) in path.iter().enumerate(){
+                let mut c=base.clone();
+                c.name=name.clone();
+                c.view=vec![if i==depth{n.clone()}else{node(path[i+1].clone())}];
+                f.components.push(c);
+            }
+            let mut leaf=base;
+            leaf.name="Leaf".into();
+            f.components.push(leaf);
+            let (_,errors)=inline::expand_checked(&f,true);
+            assert_eq!(errors.is_empty(),depth==32 && terminal=="Leaf");
+            let mut d=Doc::new();
+            let x=d.put(&n);
+            let fields=[d.put(&f),d.list(&path),checked_count(depth),d.row(1,0,&[]),0];
+            let y=d.row(0,0,&fields);
+            let z=d.row(1,0,&[]);
+            check(50,d,x,y,z,errors);
+        }
+    }
+}
+
+fn body_predicates(file:&File){
+    let (nested,set)=retained_use(file);
+    for compiled in [set,BTreeSet::from(["Child".to_owned()]),BTreeSet::new()]{
+        let c=&nested.components[1];
+        let mut d=Doc::new();
+        let x=d.put(c);
+        let y=d.list(&compiled.iter().cloned().collect::<Vec<_>>());
+        check(41,d,x,y,0,eligible(c,&compiled));
+    }
+    let (expanded,errors)=inline::expand_checked(file,true);
+    assert!(errors.is_empty());
+    let mut changed=expanded.root.clone();
+    changed.states.clear();
+    let mut empty=file.clone();
+    empty.components.clear();
+    let (_,refused)=inline::expand_checked(&empty,true);
+    for (source,diagnostics) in [(&expanded.root,&errors),(&changed,&errors),(&expanded.root,&refused)]{
+        let mut d=Doc::new();
+        let x=d.put(source);
+        let y=d.put(&expanded.root);
+        let z=d.list(diagnostics);
+        check(42,d,x,y,z,ready(source,&expanded,diagnostics));
+    }
+}
+
+fn call_targets(){
+    let s=Span::point(5,8);
+    for value in [Expr::Bool(false,s),Expr::Ident("deliver".into(),s),Expr::Call("deliver".into(),vec![],s)]{
+        let (f,n)=callback_input(value.clone());
+        let (_,errors)=inline::expand_checked(&f,true);
+        // Only the first diagnostic belongs to preparation. The later
+        // calls::resolve refusal is compared in the integrated probe.
+        let invalid=matches!(value,Expr::Bool(..));
+        if invalid{
+            assert_eq!(errors.len(),2);
+            assert_eq!(errors[0].id,"syntax-call-target");
+            assert_eq!(errors[1].message,"`?` is not an action");
+        }else{assert!(errors.is_empty(),"{errors:?}");}
+        let mut d=Doc::new();
+        let file=d.put(&f);
+        let x=d.at(d.at(file,26),1);
+        let y=d.put(&n);
+        let fields=[d.at(d.at(x,1),0),d.at(d.at(y,1),0),d.put(&value)];
+        let job=d.row(0,0,&fields);
+        let jobs=d.row(1,0,&[job]);
+        let empty=d.row(1,0,&[]);
+        let errs=d.row(1,0,&[]);
+        let z=d.row(0,0,&[jobs,empty,0,errs,0,empty,1,0,1,file,empty]);
+        check(54,d,x,y,z,errors[..usize::from(invalid)].to_vec());
+    }
+}
+
+// A direct dispatcher call with a completed child reply. Construct
+// the six input columns independently of the K planner.
+fn body_reply(){
+    let mut f=parse(include_str!("device.txt")).unwrap();
+    let mut leaf=f.components[1].clone();
+    leaf.name="Leaf".into();
+    leaf.props.clear();
+    leaf.resources.clear();
+    leaf.view=vec![Node::Hole(Span::point(1,1))];
+    f.components[1].resources.clear();
+    f.components[1].view=vec![Node::Use{name:leaf.name.clone(),args:vec![],children:vec![],span:Span::point(2,1)}];
+    f.components.push(leaf);
+    let compiled=BTreeSet::from(["Child".to_string()]);
+    let (main,components,errors)=inline::expand_selective(&f,&compiled,true);
+    assert!(errors.is_empty() && main.body_instances.contains_key("Child"));
+    let mut child=f.clone();
+    child.components[0]=f.components[1].clone();
+    let (body,errors)=inline::expand_checked_selective(&child,true,&compiled);
+    let mut d=Doc::new();
+    let parts=[d.list(&f.components),d.row(1,0,&[]),d.row(1,0,&[]),d.row(1,0,&[]),d.row(1,0,&[]),d.row(1,0,&[])];
+    let plan=d.row(0,0,&parts);
+    let fields=[d.put(&body.root),d.list(&errors),d.list(&body.instances)];
+    let reply=d.row(0,0,&fields);
+    check(57,d,plan,1,reply,components[1].view.clone());
 }

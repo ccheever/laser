@@ -27,6 +27,7 @@
     "1": {
       "commands": [
         "python3 oracle/registered.py $out (shared Data imports, native64 and wasm32 --lean)",
+        "python3 oracle/detached.py $out (GcDetached --owner --release --lean)",
         "python3 oracle/owner.py $out (GcPending --owner --release --lean)",
         "laser verify gc.lsrk --lean --target={native64,wasm32} --json",
         "laser build gc.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libgc.a",
@@ -36,7 +37,7 @@
       "registered": {
         "source": "d70b97d0495f094dad10daccf25a7b60824fd5e377651dce3cb69b409aacf978",
         "imports": {
-          "shared/records.lsrk": "da915295b0491b1f97febc7494aac0cbd3925136a7639c8bfbbb836e0d5e058d",
+          "shared/records.lsrk": "041ccd79c34a464a4f3ee0b0533d44fc0b6a870a6d0a979f06c0a152b856f408",
           "shared/shapes.lsrk": "a8b67a107d00be9ddaef64a6bf4b96bb3ca52b5b629d02ca8996130cfa954e3d",
           "shared/values.lsrk": "4156314b27f2ff30300c471ab5f237405c6bdf344b28b0f157b659a4e172ce3d"
         },
@@ -51,12 +52,31 @@
           "residual": 852
         }
       },
-      "owner": {
-        "approved": 235,
-        "total": 390,
-        "residual": 155
+      "detached": {
+        "owner": {
+          "approved": 67,
+          "total": 122,
+          "residual": 55
+        },
+        "source": "77ef1d16decf4cddcf87082665c30984f038624cc5c660f4a84281afa7b4590d",
+        "inputs": {
+          "detached.lsrk": "ddee70fd9e789042f91cde9f29ef6a5f41609c1ee4a60e5fac40c37c13f3937e",
+          "mail.lsrk": "d498f08bd3eaf26f65e33feaa93603137b0589453b45458afc7996e93af85628",
+          "data_shape.lsrk": "d18d31696e17d1ba2a9c419f422c58d9b3f235f7ba5494ebf549802c802e58d7",
+          "mail_ops.lsrk": "b974cb7172065ae2dfb5258d0cedc74ca8ce229cf5ed635651c777ba0f892898",
+          "detached_cases.lsrk": "dc85387695fddeb276b1a09edfe4ebd67c4a94e30e1f79b94914944818082f1e",
+          "detached_test.sh": "8ad605d94d435e674ea31d0bed68c90fccb497ed68126117fac501d265ee509d",
+          "fault.mjs": "532d710b377203bab31adce8e445c59012d03bf4a8f7074a77fb1f40f61df1fd",
+          "oracle/detached.py": "1a42473cd5a8d0c3c3df5c71d4615ac4d35f83ae2350a2898cf802f09c77998b",
+          "oracle/detached_sweep.sh": "12e051294487e66c16246d59a1758e4b9a1dc5c3b414ed53e43a449678cd9d8d"
+        }
       },
-      "owner_source": "fe8043f1fd7e9c2b31e7c8413537492dff3eb60ae9f5112bffdfb0e0363e756e",
+      "owner": {
+        "approved": 290,
+        "total": 481,
+        "residual": 191
+      },
+      "owner_source": "da393415bc3af46a794b257d92bd5e75f6cabe96d90752f6137a63e4f439adf7",
       "owner_fields": "159fab95986336fac2a28fbe92cdc0b78621ba4edd5af527f3a6b81331b37520",
       "native64": {
         "approved": 524,
@@ -79,6 +99,7 @@
         "cargo build --offline --locked -p exact-game-core -p exact-game-store",
         "./record > vectors.lsrk",
         "cmp vectors.lsrk and edges.lsrk with committed Rust answers",
+        "bash detached_test.sh native and wasm (staged mail graph)",
         "bash oracle/registered.sh $out",
         "FAULT_NATIVE=1 bash delivery/oracle/fault.sh registered",
         "bash delivery/oracle/fault.sh registered",
@@ -95,6 +116,12 @@
         "bash delivery/oracle/fault.sh garden-wasm",
         "python3 oracle/mutate.py"
       ],
+      "detached": {
+        "native_parity": 3,
+        "wasm": 3,
+        "refused": 40,
+        "sweep": "a5a6260b69d9915dc2bccbe0bcca0467a767cbf60cc9a7b592321ad3c1507ddc"
+      },
       "registered": {
         "native": {
           "bool": {
@@ -159,6 +186,7 @@
           }
         },
         "sweep": "9331b66a7ece898ca3be30944eb66cbba478722062b5cf74e33c632983a2ae65",
+        "sweep_current": false,
         "seed": 8569428873973539901,
         "writes": 1000000,
         "native_parity": 3,
@@ -213,6 +241,14 @@
           "cue_read": {
             "accepted": 572176,
             "refused": 427824
+          },
+          "capture_message": {
+            "accepted": 709815,
+            "refused": 290185
+          },
+          "capture_cue": {
+            "accepted": 646854,
+            "refused": 353146
           }
         }
       },
@@ -265,6 +301,16 @@
         "cargo run --offline --locked -p exact-game-core --example gc_delivery_probe",
         "python3 oracle/adapter/skip.py $out $probe",
         "diff -qr stock-trace integrated-trace"
+      ],
+      "detached_substitutions_rejected": [
+        "detached_start",
+        "detached_finish",
+        "detached_capture_full",
+        "detached_capture_cut",
+        "detached_prefix_message",
+        "detached_prefix_cue",
+        "detached_remaining_message",
+        "detached_remaining_cue"
       ],
       "registered_substitutions_rejected": [
         "read_bool",
@@ -391,7 +437,15 @@
         "registered_size_key",
         "registered_read_cue",
         "registered_write_cue",
-        "registered_size_cue"
+        "registered_size_cue",
+        "detached_start",
+        "detached_finish",
+        "detached_capture_full",
+        "detached_capture_cut",
+        "detached_prefix_message",
+        "detached_prefix_cue",
+        "detached_remaining_message",
+        "detached_remaining_cue"
       ],
       "one_sided_rust_controls": {
         "gc_delivery_loan:compress": "compress",

@@ -36,7 +36,14 @@ pub fn run(n: usize, emit: bool) {
             assert_eq!(&dst[..paths.len()], paths.as_bytes(), "{step}");
             assert!(dst[paths.len()..].iter().all(|&p| p == 0));
         }
-        let sources = (0..4u8).map(|a| [a; 32]).collect::<Vec<_>>();
+        let sources = (0..4u8).map(|a| {
+            let mut bytes = [a; 32];
+            if !emit {
+                bytes.fill(0);
+                bytes[(i / 6) % 32] = a;
+            }
+            bytes
+        }).collect::<Vec<_>>();
         let mut events = Vec::new();
         let mut keys = Vec::new();
         let mut calls = Vec::new();

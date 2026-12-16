@@ -1,0 +1,83 @@
+file	activity	android/hybrid/app/src/main/java/exact/android/ExactActivity.kt	338346c2be6cf7fde6bede55cc726587a5488978cafbf9d0db6b143eca35d1a8
+file	host	android/hybrid/app/src/main/java/exact/android/ExactFieldHost.kt	1ebabce645182927dc1a36b9e46347edd627b48a4da7a6b345d5f53d6e2d39e8
+file	hybrid_lib	android/hybrid/src/lib.rs	e1a33f91758b814907543f2f8715b26eac43c970f85269922a1e8809f86ed6ee
+file	jni_rs	android/hybrid/src/jni.rs	4693770aad0ab7fc6781668ae2d10bb37a0cfec53a4591394cbd421f507212e9
+file	native_kt	android/hybrid/app/src/main/java/exact/android/Native.kt	218d8934f372d212b04e9a8c80dd3667feca25ac1f4bfbf05eef63e8d199b761
+file	scene	android/hybrid/app/src/main/java/exact/android/Scene.kt	b33ba2387edf6ca20ae98f9843121f41fe4f93d00f9f4a17bc7d3c47b654af26
+case	unknown_partial_node_without_geom_is_refused_by_wire_mirror
+mirror	0200000000000000010000000000000000000000000000000001000000e703000080	unknown partial node 999 arrived without MASK_GEOM (mask=0x80)
+case	android_field_host_source_contracts_and_line_caps_hold
+lines	activity	1470
+lines	hybrid_lib	861
+contains	scene	if (node.kind == KIND_FIELD || node.isEditable) return	true
+contains	scene	check(!isNew || (mask and MASK_GEOM) != 0)	true
+contains	scene	FLAG_FIELD_SUBMIT = 1 shl 16	true
+contains	scene	FLAG_FIELD_READONLY = 1 shl 9	true
+contains	native_kt	fun text(handle: Long, revision: Long, node: Int, generation: Int, value: String, secure: Boolean, nowMs: Long): Boolean	true
+contains	native_kt	fun submit(handle: Long, revision: Long, node: Int, generation: Int, nowMs: Long): Boolean	true
+contains	native_kt	fun fieldEditQueued(handle: Long, revision: Long, node: Int, generation: Int): Boolean	true
+contains	host	InputConnectionWrapper	true
+contains	host	if (edit.isFocused)	true
+contains	host	hideSoftInputFromWindow(edit.windowToken, 0)	true
+contains	host	override fun finishComposingText()	true
+contains	host	BaseInputConnection.getComposingSpanStart	true
+contains	host	binding.suppressWatch = true	true
+contains	host	binding.suppressWatch = false	true
+contains	host	val secureAtCapture = binding.isSecure	true
+contains	host	edit.isEnabled = !disabled	true
+contains	host	node.isReadonlyField	true
+contains	host	EditorInfo.IME_NULL	true
+contains	host	EditorInfo.IME_ACTION_UNSPECIFIED	true
+contains	host	PLACEHOLDER_COLOURED_BIT	true
+contains	activity	if (scene.editableChanged || scene.editableIds.isNotEmpty())	true
+contains	jni_rs	const FN_NEW_STRING: usize = 163;	true
+contains	jni_rs	const FN_GET_STRING_LENGTH: usize = 164;	true
+contains	jni_rs	const FN_GET_STRING_REGION: usize = 220;	true
+contains	jni_rs	const FN_NEW_OBJECT_ARRAY: usize = 172;	true
+case	dynamic_password_type_updates_field_hints_in_place_and_preserves_generation
+unpack	169536 4284773515 0 0 1 11 1 0 1 0 4284773515
+unpack	65 4284773515 1 0 1 0 0 0 0 0 4284773515
+unpack	169536 4284773515 0 0 1 11 1 0 1 0 4284773515
+case	field_hints_wire_projects_traits_placeholder_colour_and_refuses_seeded_drop
+unpack	98616 4284773515 0 7 4 0 1 1 0 0 4284773515
+unpack	19290 4284773515 2 3 5 37 0 0 0 0 4284773515
+case	captured_submit_and_gestures_coexist_on_boot_and_in_app_and_refuse_bad_targets
+unpack	65 4284773515 1 0 1 0 0 0 0 0 4284773515
+unpack	65 4284773515 1 0 1 0 0 0 0 0 4284773515
+unpack	65 4284773515 1 0 1 0 0 0 0 0 4284773515
+unpack	65 4284773515 1 0 1 0 0 0 0 0 4284773515
+case	shop_search_input_projects_exact_field_hints_over_android_wire
+unpack	98616 4284773515 0 7 4 0 1 1 0 0 4284773515
+scene	capitalization	none	0
+scene	capitalization	sentences	1
+scene	capitalization	words	2
+scene	capitalization	characters	3
+scene	keyboard	text	0
+scene	keyboard	none	1
+scene	keyboard	numeric	2
+scene	keyboard	decimal	3
+scene	keyboard	tel	4
+scene	keyboard	email	5
+scene	keyboard	url	6
+scene	keyboard	search	7
+scene	returnkey	enter	0
+scene	returnkey	done	1
+scene	returnkey	go	2
+scene	returnkey	next	3
+scene	returnkey	search	4
+scene	returnkey	send	5
+scene	content	name	1
+scene	content	username	10
+scene	content	current-password	11
+scene	content	new-password	12
+scene	content	one-time-code	13
+scene	content	street-address	14
+scene	content	postal-code	21
+scene	content	tel	36
+scene	content	email	37
+scene	content	url	38
+scene	flags	FIELDSUBMIT	65536
+scene	flags	FIELDPOLICY	32
+scene	flags	FIELDREADONLY	512
+scene	flags	FIELDINPUT	1024
+scene	flags	FIELDCHANGE	2048

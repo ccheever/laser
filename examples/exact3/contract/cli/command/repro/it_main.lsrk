@@ -1,0 +1,6 @@
+from "compile_call.lsrk" import CliCompileCall, cli_compile_begin
+pub fn test_cli_registration_needs_them_all() -> bool:
+	// The integration root registers modules. Even a plain build in a
+	// registered module cannot advance to a plan without the driver.
+	let turn=cli_compile_begin(kind:6,path:0,source:4294967295,mapped:true)
+	return turn.stage==10 and turn.plan==4294967295

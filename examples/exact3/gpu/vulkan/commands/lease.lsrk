@@ -1,0 +1,24 @@
+// The first 19 words use the pool ABI. A queue lends an active encoder,
+// its device generation and last submitted serial. Stale or incomplete
+// retirement leaves the entire loan unchanged, including the cache.
+@export_abi
+pub fn gv_commands_retire(edit q: Slice[u64]) -> u32:
+	if q.len<27: return 3
+	if q[19]!=q[23] or q[21]!=1: return 4
+	if q[5]>4 or q[0]>1: return 2
+	var loan=GvEncoderLease(buffer:q[3], device:as_u32(q[19]), pool:q[4], serial:q[20], dedicated:as_u32(q[0]), held:as_u32(q[21]))
+	if not gv_encoder_release(edit row:loan, completed:q[22]): return 4
+	q[1]=1
+	let status=gv_commands_pool(edit q:)
+	if status!=0: return status
+	q[21]=as_u64(loan.held)
+	q[24]=0
+	q[25]=0
+	q[26]=0
+	if q[14]!=0:
+		q[25]=q[15]
+		if loan.dedicated!=0: q[24]=1800
+		else:
+			q[24]=1806
+			q[26]=loan.buffer
+	return 0

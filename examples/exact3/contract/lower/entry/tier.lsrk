@@ -1,0 +1,12 @@
+fn cl_component_tier_default() -> ClComponentTier:
+  return ClComponentTier(tag: 1, payload: CL_NONE)
+
+@export_abi
+pub fn cl_component_tier_compiles_defs(tier: u32) -> bool:
+  requires tier<=2
+  return tier!=0
+
+@export_abi
+pub fn cl_component_tier_compiles_frames(tier: u32) -> bool:
+  requires tier<=2
+  return tier==2

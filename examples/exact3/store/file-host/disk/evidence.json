@@ -34,26 +34,6 @@
       "$CARGO_TARGET_DIR/fh/compare fh_disk_serve (expect missing call)",
       "$CARGO_TARGET_DIR/fh/compare spoil_fh_disk_serve (expect wrong answer)",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/vectors.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_empty.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_plus.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_sign.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_lower.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_upper.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_decimal.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_limit.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_leading.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_length.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_held.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_available.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_saturate.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_wait.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_selector.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_link.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_second.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_created.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_parent.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_remove.lsrk --json --native-timeout-ms 3600000",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_create.lsrk --json --native-timeout-ms 3600000",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json --native-timeout-ms 3600000"
     ],
     "generated": {
@@ -86,8 +66,8 @@
     ],
     "mutation_inputs": {
       "source_sha256": "502b3343f0e446973252e6dc784e5e9469c8645b71630af587dfd09931356c1a",
-      "files_sha256": "766b606f317a457797e36516d23efc714d9a3a5733d882177332ae5459c73949",
-      "files": 173,
+      "files_sha256": "037fc96a524b310209d3f7f5589e0a6d006e86b5171640fe34dc2037d28bc75f",
+      "files": 185,
       "tests": {
         "disk/oracle/mutations.tsv": "57d0f60d4a93aef46d2f1493f963d96df5faec8a5aadc477c726fa87d6b4a0cb"
       },
@@ -96,7 +76,6 @@
       "host": "macOS-27.0.1-arm64-arm-64bit",
       "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
     },
-    "mutation_reused": false,
     "rejected": {
       "empty": 1,
       "plus": 2,
@@ -119,7 +98,8 @@
       "remove": 1,
       "create": 1
     },
-    "mutation_sha256": "c0d85724a657dc2a3b331e2c9b846b9e22a8cfe158392c00641af3f94c141494",
+    "mutation_reused": true,
+    "mutation_sha256": "0d93fd5c85712684be8272584979962696ec9cd8233fbb3177ba901154b49669",
     "observed_vectors": 75
   },
   "rung3": {

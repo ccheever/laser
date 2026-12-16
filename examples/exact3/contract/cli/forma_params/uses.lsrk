@@ -1,0 +1,91 @@
+from "text.lsrk" import base_compare
+
+// The loan is a target string and a list of (name, named-list) tuples.
+// Multiple declarations can contribute edges. The set contains names,
+// so a cycle through the original target cannot publish the target.
+fn cli_fp_contains(b: Slice[u8], list, needle: u32) -> bool:
+	facets fuel
+	let size=b.read_u32_le(list)
+	for i in 0..<size:
+		if cli_fp_same(b:,x: cli_fp_at(b:,list:,i:),y: needle): return true
+	return false
+
+fn cli_fp_compare(b: Slice[u8], x, y: u32) -> i32:
+	facets fuel
+	return base_compare(a: b.tail(x+4).take(b.read_u32_le(x)),b: b.tail(y+4).take(b.read_u32_le(y)))
+
+@export_abi
+pub fn cli_aliases(b: Slice[u8], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	let target=b.read_u32_le(0)
+	let rows=b.read_u32_le(4)
+	let size=b.read_u32_le(rows)
+	var pending: Arena[u32]=arena_new(0)
+	if not pending.push(target): return -1
+	var n: u32=0
+	while pending.len!=0:
+		let key=pending.at(pending.len-1)
+		pending.pop()
+		for i in 0..<size:
+			let row=cli_fp_at(b:,list: rows,i:)
+			let name=b.read_u32_le(row)
+			if cli_fp_same(b:,x: name,y: target): continue
+			if not cli_fp_contains(b:,list: b.read_u32_le(row+4),needle: key): continue
+			var at: u32=0
+			var duplicate=false
+			while at<n:
+				let next=b.read_u32_le(cli_fp_at(b:,list: rows,i: ids[at]))
+				let cmp=cli_fp_compare(b:,x: name,y: next)
+				if cmp==0: duplicate=true
+				if cmp<=0: break
+				at+=1
+			if duplicate: continue
+			if n==ids.len or not pending.push(name): return -1
+			var j=n
+			while j>at:
+				ids[j]=ids[j-1]
+				j-=1
+			ids[at]=i
+			n+=1
+	return as_i64(n)
+
+// Literal sites prefer the direct name, then the earliest mentioned
+// alias in the source, regardless of order in the query.
+@export_abi
+pub fn cli_motion_sites(b: Slice[u8]) -> i64:
+	facets fuel
+	let token=b.read_u32_le(0)
+	let aliases=b.read_u32_le(4)
+	let names=b.read_u32_le(8)
+	let size=b.read_u32_le(names)
+	var via: i64=-2
+	for i in 0..<size:
+		let t=cli_fp_at(b:,list: names,i:)
+		if cli_fp_same(b:,x: token,y: t): return -1
+		if via==-2 and cli_fp_contains(b:,list: aliases,needle: t): via=as_i64(i)
+	return via
+
+// Identity matters even with a short symbolic parameter. Direct sources
+// are visited before rewritten parameters, each in caller order.
+@export_abi
+pub fn cli_icon_sites(b: Slice[u8]) -> i64:
+	facets fuel
+	let identity=b.read_u32_le(0)
+	let reads=b.read_u32_le(4)
+	let params=b.read_u32_le(8)
+	let said=b.read_u32_le(12)
+	let count=b.read_u32_le(reads)
+	for i in 0..<count:
+		if cli_fp_contains(b:,list: said,needle: cli_fp_at(b:,list: reads,i:)): return as_i64(i)
+	let np=b.read_u32_le(params)
+	let ns=b.read_u32_le(said)
+	for i in 0..<np:
+		let p=cli_fp_at(b:,list: params,i:)
+		if not cli_fp_same(b:,x: identity,y: b.read_u32_le(p)): continue
+		for j in 0..<ns:
+			let id=cli_fp_at(b:,list: said,i: j)
+			let s=b.tail(id+4).take(b.read_u32_le(id))
+			if s.len<7 or not s.eq_at(0,b"symbol:"): continue
+			if cli_fp_equal(b:,id: b.read_u32_le(p+8),key: s.tail(7)): return as_i64(count)+as_i64(i)
+			if s.len>=13 and s.eq_at(7,b"param.") and cli_fp_equal(b:,id: b.read_u32_le(p+4),key: s.tail(13)): return as_i64(count)+as_i64(i)
+	return -1

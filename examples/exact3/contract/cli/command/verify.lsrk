@@ -1,0 +1,169 @@
+from "text.lsrk" import base_scalar
+from "shared.lsrk" import CliRequest, CliCompletion
+from "options.lsrk" import cli_args_valid, cli_arg_end, cli_arg_eq
+
+const CLI_VERIFY_USAGE: Slice[u8]=b"usage: contract verify <file.contract> [--runner-only] [--walks N] [--steps M] [--walk-seed N] [--confirm N] [--types] [--prove <Module>]\n\nRuns delivered test prefixes, an explore script and adaptive walks on the runner,\nincluding seeded stores. Shrinks findings before Lean confirms the tests, explore,\nfindings and a walk sample. Prints property suggestions and a reproducing receipt.\nDefaults: --walks 20 --steps 40 --confirm 2; --walk-seed defaults to the app path.\nWithout Lean or with --runner-only, the receipt says the semantics did not run.\n--types runs the Lean type checker; --prove <Module> regenerates the embedding\nand builds semantics/Apps/Proofs/<Module>.lean.\n"
+
+// The caller publishes only the returned prefix. Keep counting past a
+// short loan so overflow and insufficient storage have distinct statuses.
+pub fn cli_command_put(edit dst: Slice[u8], edit pos: u64, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=pos
+	pos+=as_u64(text.len)
+	if pos>as_u64(dst.len): return false
+	for i in 0..<text.len:
+		dst[as_u32(start)+i]=text[i]
+	return true
+
+fn cli_verify_join(edit dst: Slice[u8], edit pos: u64, root, name: Slice[u8]) -> bool:
+	let copied=cli_command_put(edit dst:, edit pos:, text: root)
+	if root.len!=0 and root[root.len-1]!=47:
+		let slash=cli_command_put(edit dst:, edit pos:, text: b"/")
+	return cli_command_put(edit dst:, edit pos:, text: name)
+
+fn cli_verify_parse(args: Slice[u8], edit file: u32) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<args.len:
+		let at=i
+		let stop=cli_arg_end(args:, at:)
+		let arg=args.tail(i).take(stop-i)
+		i=stop+1
+		if cli_arg_eq(arg:, word: b"--help") or cli_arg_eq(arg:, word: b"-h"): return 1
+		if cli_arg_eq(arg:, word: b"--types") or cli_arg_eq(arg:, word: b"--runner-only"): continue
+		if cli_arg_eq(arg:, word: b"--prove") or cli_arg_eq(arg:, word: b"--walks") or cli_arg_eq(arg:, word: b"--steps") or cli_arg_eq(arg:, word: b"--walk-seed") or cli_arg_eq(arg:, word: b"--confirm"):
+			if i==args.len or args[i]==45:
+				file=at
+				return 3
+			i=cli_arg_end(args:, at: i)+1
+			continue
+		if args[at]==45 or file!=4294967295: return 2
+		file=at
+	if file==4294967295: return 2
+	return 0
+
+// Exclude only the actual file argument. An equal option operand
+// remains in place even when it occurs before the file.
+fn cli_verify_process(args, root, canonical, cargo: Slice[u8], supplied: bool, file, end: u32, edit dst: Slice[u8], edit pos: u64) -> bool:
+	let cwd=cli_command_put(edit dst:, edit pos:, text: root)
+	let sep=cli_command_put(edit dst:, edit pos:, text: b"\x00")
+	if supplied:
+		let program=cli_command_put(edit dst:, edit pos:, text: cargo)
+	else:
+		let program=cli_command_put(edit dst:, edit pos:, text: b"cargo")
+	let switches=cli_command_put(edit dst:, edit pos:, text: b"\x00run\x00-q\x00-p\x00contract-difftest\x00--manifest-path\x00")
+	let path=cli_verify_join(edit dst:, edit pos:, root:, name: b"Cargo.toml")
+	let verb=cli_command_put(edit dst:, edit pos:, text: b"\x00--\x00verify\x00")
+	let input=cli_command_put(edit dst:, edit pos:, text: canonical)
+	let nul=cli_command_put(edit dst:, edit pos:, text: b"\x00")
+	let before=cli_command_put(edit dst:, edit pos:, text: args.take(file))
+	return cli_command_put(edit dst:, edit pos:, text: args.tail(end+1))
+
+pub fn cli_command_length(pos: u64, capacity: u32) -> i64:
+	if pos>4294967295: return -3
+	if pos>as_u64(capacity): return -1
+	return as_i64(pos)
+
+// Path::display is lossy only on the error stream. Commands and probes
+// keep the original path bytes, including non-Unicode OS names.
+fn cli_verify_display(edit dst: Slice[u8], edit pos: u64, root: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var start: u32=0
+	while i<root.len:
+		let step=base_scalar(s: root, at: i)
+		let n=as_u32(step>>32)
+		if as_u32(step)!=4294967295:
+			i=n
+			continue
+		let span=cli_command_put(edit dst:, edit pos:, text: root.tail(start).take(i-start))
+		let replacement=cli_command_put(edit dst:, edit pos:, text: b"\xef\xbf\xbd")
+		if n==0: return replacement
+		i+=n
+		start=i
+	return cli_command_put(edit dst:, edit pos:, text: root.tail(start))
+
+// Each completion carries the original ticket, the result and errno.
+// Filesystem results are 0 or -1. A signalled child has result -2.
+// The host retains the canonical path or failure bytes across replays.
+@export_abi
+pub fn cli_verify_run(args, root, cargo, canonical, reason: Slice[u8], supplied: bool, session, generation: u32, log: Slice[i64], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if meta.len<10: return -1
+	if not cli_args_valid(args) or log.len>15 or log.len%5!=0: return -2
+	var file: u32=4294967295
+	let mode=cli_verify_parse(args:, edit file:)
+	var op: u32=0
+	var code: u32=0
+	var stream: u32=0
+	var pos: u64=0
+	let count=log.len/5
+	if mode!=0:
+		if count!=0: return -2
+		stream=1
+		if mode!=1:
+			code=2
+			stream=2
+		if mode==3:
+			let stop=cli_arg_end(args:, at: file)
+			let copied=cli_command_put(edit dst:, edit pos:, text: args.tail(file).take(stop-file))
+			let why=cli_command_put(edit dst:, edit pos:, text: b" needs a value\n")
+		let help=cli_command_put(edit dst:, edit pos:, text: CLI_VERIFY_USAGE)
+	else:
+		let end=cli_arg_end(args:, at: file)
+		let input=args.tail(file).take(end-file)
+		var failed=false
+		var status: i64=0
+		for i in 0..<count:
+			let p=i*5
+			if failed or log[p]!=as_i64(session) or log[p+1]!=as_i64(generation) or log[p+2]!=as_i64(i): return -2
+			if log[p+4]<0 or log[p+4]>4294967295: return -2
+			let done=CliCompletion(session: session, generation: generation, sequence: i, result: log[p+3], errno: as_u32(log[p+4]), mode: 0, size: 0, device: 0, inode: 0)
+			status=done.result
+			if i!=2 and status!=0 and status!=-1: return -2
+			failed=status==-1
+		if count==0:
+			op=21
+			let path=cli_command_put(edit dst:, edit pos:, text: input)
+		else if failed:
+			stream=2
+			code=2
+			if count==1:
+				code=1
+				let name=cli_command_put(edit dst:, edit pos:, text: input)
+				let colon=cli_command_put(edit dst:, edit pos:, text: b": ")
+			else if count==2:
+				let msg=cli_command_put(edit dst:, edit pos:, text: b"contract verify: the semantics are not at ")
+				let loc=cli_verify_display(edit dst:, edit pos:, root:)
+				if root.len!=0 and root[root.len-1]!=47:
+					let slash=cli_command_put(edit dst:, edit pos:, text: b"/")
+				let folder=cli_command_put(edit dst:, edit pos:, text: b"semantics")
+			else:
+				let msg=cli_command_put(edit dst:, edit pos:, text: b"contract verify: cargo: ")
+			if count!=2:
+				let err=cli_command_put(edit dst:, edit pos:, text: reason)
+			let newline=cli_command_put(edit dst:, edit pos:, text: b"\n")
+		else if count==1:
+			op=22
+			let marker=cli_verify_join(edit dst:, edit pos:, root:, name: b"semantics/lakefile.toml")
+		else if count==2:
+			op=23
+			let process=cli_verify_process(args:, root:, canonical:, cargo:, supplied:, file:, end:, edit dst:, edit pos:)
+		else:
+			if status<0: code=1
+			else if status>255: code=255
+			else: code=as_u32(status)
+	let length=cli_command_length(pos:, capacity: dst.len)
+	if length<0: return length
+	let request=CliRequest(session: session, generation: generation, sequence: count, op: op, handle: stream, flags: 0, start: 0, length: as_u32(pos), offset: 0)
+	meta[0]=request.session
+	meta[1]=request.generation
+	meta[2]=request.sequence
+	meta[3]=request.op
+	meta[4]=request.handle
+	meta[5]=request.flags
+	meta[6]=request.start
+	meta[7]=request.length
+	meta[8]=0
+	meta[9]=code
+	return as_i64(pos)

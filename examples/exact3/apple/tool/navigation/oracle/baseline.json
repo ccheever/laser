@@ -1,0 +1,48 @@
+{
+  "workload": "RGB tolerance 20",
+  "pairs_ns_rust_k": [
+    [
+      807416,
+      2182500
+    ],
+    [
+      807292,
+      2179500
+    ],
+    [
+      809625,
+      2178583
+    ],
+    [
+      807542,
+      2160416
+    ],
+    [
+      781875,
+      2071125
+    ],
+    [
+      589125,
+      3115667
+    ],
+    [
+      613000,
+      15292125
+    ],
+    [
+      777625,
+      2695042
+    ],
+    [
+      775792,
+      2084083
+    ]
+  ],
+  "count": 1048576,
+  "accepted": 524288,
+  "shared_input_bytes": 8192,
+  "peak_combined_rss": 1638400,
+  "unit": "bytes",
+  "heap_allocations_in_loop": 0,
+  "order": "alternating starting Rust after one warmup each"
+}

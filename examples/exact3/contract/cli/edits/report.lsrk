@@ -1,0 +1,167 @@
+from "text.lsrk" import base_compare, base_validate
+from "number.lsrk" import base_digits
+from "slate.lsrk" import cli_edits_append
+from "rank.lsrk" import cl_warning_rank_rank
+from "shared.lsrk" import CliCompileError, CliCheckDiagnostic
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
+
+const CLI_ABSENT: u32=4294967295
+
+// An input row lends display path, ID and message as three offset/length
+// pairs and a four-word span. The first row is the entry, followed by use
+// candidates, errors, ordinary warnings and the mapped compilation.
+record CliEditsFile:
+	owner: u32
+	first: u32
+	last: u32
+
+fn cli_report_same(a,b: Slice[u8]) -> bool:
+	return base_compare(a:, b:)==0
+
+// Request a mapped compilation (1) or the graph's use candidates (2).
+@export_abi
+pub fn cli_report_request(ok: bool, id: Slice[u8], line: u32) -> u32:
+	if ok and line<=1 and cli_report_same(a: id,b: b"lower-termination-bound"): return 1
+	if not ok and cli_report_same(a: id,b: b"contract-use-missing"): return 2
+	return 0
+
+fn cli_report_hole(span, holes: Slice[u32]) -> u32:
+	requires span.len>=4
+	var found=CLI_ABSENT
+	var many=false
+	for i in 0..<holes.len/4:
+		let k=i*4
+		if holes[k+1]!=span[1] or holes[k+2]!=span[2] or holes[k+3]!=span[3]: continue
+		if holes[k]==span[0]: return i
+		if found!=CLI_ABSENT: many=true
+		found=i
+	if many: return CLI_ABSENT
+	return found
+
+// Sorted display keys. A run keeps the first source and a queue of
+// candidate slots. The first missing-use diagnostic drains that queue.
+fn cli_report_file(buf: Slice[u8], rows: Slice[u32], i: u32, edit files: Arena[CliEditsFile]) -> u32:
+	let path=buf.tail(rows[i*10]).take(rows[i*10+1])
+	var lo: u32=0
+	var hi=files.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let k=files.at(mid).owner*10
+		let cmp=base_compare(a: path,b: buf.tail(rows[k]).take(rows[k+1]))
+		if cmp==0: return mid
+		if cmp<0: hi=mid
+		else: lo=mid+1
+	let item=CliEditsFile(owner: i,first: CLI_ABSENT,last: CLI_ABSENT)
+	if not files.push(item): return CLI_ABSENT
+	var j=files.len-1
+	while j>lo:
+		let prior=files.at(j-1)
+		files[j]=prior
+		j-=1
+	files[lo]=item
+	return lo
+
+// Each result row is the six shared error handles, a hole handle and
+// the head of a use queue (next links occupy slot seven in use rows).
+@export_abi
+pub fn cli_report(buf: Slice[u8], rows, holes: Slice[u32], uses, errors, warnings: u32, mapped: bool, edit dst: Slice[u32]) -> i64:
+	let count=rows.len/10
+	if rows.len%10!=0 or holes.len%4!=0 or uses>=count: return -2
+	let start=uses+1
+	if errors>count-start or warnings>count-start-errors: return -2
+	if dst.len/8<count: return -1
+	let ordinary=start+errors
+	let extra=ordinary+warnings
+	var files: Arena[CliEditsFile]=arena_new(0)
+	var diagnostics: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows: diagnostics,limit: count)
+	var ranks: Arena[u32]=arena_new(0)
+	for i in 0..<count:
+		let p=i*10
+		for pair in 0..<3:
+			let at=p+pair*2
+			let a=rows[at]
+			let n=rows[at+1]
+			if a>buf.len or n>buf.len-a: return -2
+			if base_validate(buf.tail(a).take(n))!=as_u64(n): return -2
+		var rank: u32=0
+		if i>=ordinary:
+			let id=buf.tail(rows[p+2]).take(rows[p+3])
+			let bound=cli_report_same(a: id,b: b"lower-termination-bound")
+			if (i<extra and mapped and bound) or (i>=extra and (not mapped or not bound)): rank=CLI_ABSENT
+			else: rank=1+cl_warning_rank_rank(id:,message: buf.tail(rows[p+4]).take(rows[p+5]))
+		if not ranks.push(rank): return -1
+	var n: u32=0
+	for rank in 0..<5:
+		for i in 0..<count:
+			if ranks.at(i)!=rank: continue
+			let slot=cli_report_file(buf:,rows:,i:,edit files:)
+			if slot==CLI_ABSENT: return -1
+			var file=files.at(slot)
+			let at=n*8
+			n+=1
+			if i<start:
+				dst[at]=i
+				dst[at+4]=file.owner
+				dst[at+7]=CLI_ABSENT
+				if i>0:
+					if file.first==CLI_ABSENT: file.first=i
+					else: dst[file.last*8+7]=i
+					file.last=i
+					files[slot]=file
+				continue
+			let p=i*10
+			let id=buf.tail(rows[p+2]).take(rows[p+3])
+			var hole=CLI_ABSENT
+			var fixes=CLI_ABSENT
+			if cli_report_same(a: id,b: b"type-hole"):
+				hole=cli_report_hole(span: rows.tail(p+6),holes:)
+			if cli_report_same(a: id,b: b"contract-use-missing"):
+				fixes=file.first
+				file.first=CLI_ABSENT
+				files[slot]=file
+			let diag=CliCheckDiagnostic(error: diagnostics.len,hole:,fixes:)
+			let row=cli_diagnostic(phase: i,id: i,message: i,span: i,file: file.owner,related: i)
+			if not cli_diagnostic_push(edit rows: diagnostics,batch:,row:): return -1
+			if not cli_diagnostic_write(rows: diagnostics,batch:,index: diag.error,edit dst: dst.tail_mut(at)): return -1
+			dst[at+6]=diag.hole
+			dst[at+7]=diag.fixes
+	return as_i64(n)
+
+fn cli_report_boundary(s: Slice[u8], i: u32) -> bool:
+	return i==s.len or s[i]<128 or s[i]>=192
+
+// The replacement borrows updated[start..new_end]. Only the title
+// requires a new string. A zero length means no edit.
+@export_abi
+pub fn cli_use_edit(old, updated, first: Slice[u8], count: u32, edit span: Slice[u32], edit title: Slice[u8]) -> i64:
+	if count==0 or cli_report_same(a: old,b: updated): return 0
+	if span.len<3: return -1
+	if base_validate(old)!=as_u64(old.len) or base_validate(updated)!=as_u64(updated.len): return -2
+	var start: u32=0
+	while start<old.len and start<updated.len and old[start]==updated[start]: start+=1
+	while start>0 and (not cli_report_boundary(s: old,i: start) or not cli_report_boundary(s: updated,i: start)): start-=1
+	var end=old.len
+	var last=updated.len
+	while end>start and last>start and old[end-1]==updated[last-1]:
+		end-=1
+		last-=1
+	while end<old.len and not cli_report_boundary(s: old,i: end):
+		end+=1
+		last+=1
+	var n: u32=0
+	if count==1:
+		n=cli_edits_append(pos: 0,s: b"Add \x60",edit dst: title)
+		n=cli_edits_append(pos: n,s: first,edit dst: title)
+		n=cli_edits_append(pos: n,s: b"\x60",edit dst: title)
+	else:
+		n=cli_edits_append(pos: 0,s: b"Update ",edit dst: title)
+		if n==CLI_ABSENT: return -1
+		let digits=base_digits(bits: as_u64(count),is_signed: false,edit dst: title.tail_mut(n))
+		if digits<0: return -1
+		n=cli_edits_append(pos: n+as_u32(digits),s: b" \x60use\x60 lines",edit dst: title)
+	if n==CLI_ABSENT: return -1
+	span[0]=start
+	span[1]=end
+	span[2]=last
+	return as_i64(n)

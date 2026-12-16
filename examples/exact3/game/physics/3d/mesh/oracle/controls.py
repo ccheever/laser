@@ -1,4 +1,5 @@
 """Skip or corrupt each runtime call in a disposable generated binding."""
+import re
 import sys
 import os
 import json
@@ -18,12 +19,13 @@ wrong={
     "owned_source_contact":"return Ok(Default::default());","source_route":"return Ok(3);",
     "scratch_create":"return Ok(P3ContactScratch{limit:0,..Default::default()});",
     "mesh_seal":"return Ok(1);", "mesh_publish":"return Ok(Default::default());",
-    "mesh_shape_bytes":"return Ok(0);", "mesh_encode":"return Ok(0);",
-    "mesh_decode":"return Ok(GDReader{code:1,..Default::default()});",
+    "mesh_shape_bytes":"return Ok(0);", "mesh_write":"return Ok(Default::default());",
+    "mesh_read":"return Ok(1);",
+    "mesh_directory":"return Ok(false);","mesh_vectors":"return Ok(false);",
     "mesh_topology":"return Ok(Default::default());",
     "mesh_clusters":"dst.fill(0);return Ok(0);",
-    "mesh_admission":"return Ok(false);",
-    "query_node":"return Ok(s[3]);","query_corner":"return Ok(Default::default());",
+    "mesh_resident":"return Ok(false);", "geo_covers":"return Ok(false);",
+    "mesh_next_leaf":"return Ok(Default::default());",
     "mesh_placed_frame":"return Ok(Default::default());",
     "part_contact":"return Ok(Default::default());","mesh_snapshot":"return Ok(Default::default());",
     "sweep_scan":"return Ok(P3GeoScan{i:u32::MAX,..Default::default()});",
@@ -48,6 +50,21 @@ def faults():
         "-L.","-lstatic=joined","-o","libfaults.rlib")
 
 
+def audit_entries(src):
+    # Derive the surface from the compiled module and the portions of the
+    # geometry and search adapters responsible for those mesh visitors.
+    mesh=(src/"geometry/mesh.rs").read_text()
+    geometry=(src/"geometry/mod.rs").read_text()
+    search=(src/"ccd/search.rs").read_text()
+    fragments=[mesh,geometry[geometry.index("fn mesh_snapshot("):],
+               geometry[geometry.index("pub(crate) fn source_contact("):geometry.index("#[cfg(physics_sweep_progress)]",geometry.index("pub(crate) fn sweep_regions("))]]
+    entries=set(re.findall(r"(?:k|kg)::p3_(\w+)\(", "\n".join(fragments)))
+    entries.update(re.findall(r"group_bridge::p3_(mesh_bound|region_visit)\(",search))
+    entries.update(re.findall(r"kg::p3_(mesh_placed_frame|mesh_directory|geo_covers|part_contact)\(",geometry))
+    assert entries==wrong.keys(),(entries-wrong.keys(),wrong.keys()-entries)
+    return sorted(entries)
+
+
 def compile_observers():
     faults()
     args=rust(True)
@@ -70,6 +87,7 @@ def compile_observers():
         target=work/"game/physics/3d"
         if projected:
             install(target/"src")
+            audit_entries(target/"src")
             args+=["-Ldependency="+str(build),"--extern","group_bridge="+str(build/"libfaults.rlib")]
         with (target/"src/geometry/mesh.rs").open("a") as stream:
             stream.write("\n"+Path("mesh/oracle/observer.rs").read_text())
@@ -94,7 +112,8 @@ def check():
         answers.append(base)
     assert any(line.startswith("winner") for line in answers[0][1])
     refused={}
-    for name in wrong:
+    entries=audit_entries(build/"control-src/game/physics/3d/src")
+    for name in entries:
         index=int(name in ("mesh_bound","region_visit"))
         for mode in ("skip","replace"):
             tag=mode+"-"+name
@@ -102,8 +121,15 @@ def check():
             if actual!=answers[index]:
                 refused[tag]="assertion" if actual[0] else "different output"
             else: print("SURVIVED",tag,flush=True)
-    assert len(refused)==len(wrong)*2
-    evidence["controls"]=dict(tests=tests,refused=refused,observer_sha256=hashlib.sha256(json.dumps(answers).encode()).hexdigest())
+        # A stock implementation must fail the dependency requirement.
+        # Run the identical input through the original binary with the
+        # replacement enabled. A Rust response ignores the poisoned K result.
+        tag="replace-"+name
+        stock=observe("reference-observer",tag,tests[index])
+        if stock==answers[index] and tag in refused:
+            refused["stock-"+name]="no response to poisoned K output"
+    assert len(refused)==len(entries)*3
+    evidence["controls"]=dict(entries=entries,tests=tests,refused=refused,observer_sha256=hashlib.sha256(json.dumps(answers).encode()).hexdigest())
     print("Runtime controls",len(refused),flush=True)
 
 

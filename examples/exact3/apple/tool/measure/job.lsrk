@@ -1,0 +1,99 @@
+// AtJob in cells 0..8, nonce in 9, then 22 starts, targets and durations.
+// Lend the job exclusively until it reports a terminal status. A callback
+// returns only once all resources belonging to the child are released.
+@export_abi
+pub fn at_measure_begin(generation, credit: u64, edit job: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if job.len<76: return false
+	for i in 0..<76: job[i]=0
+	job[0]=generation
+	job[7]=credit
+	return true
+
+// 0 published, 1 operation ready, 2 out of credit, 3 bad transition,
+// 4 short storage, 5 cancelled, 6 callback failure, 11..14 admission.
+// The output words follow AtRequest. Op 26 fills the nonce. Op 21 with
+// flag 1 invokes the arm callback. Its argument is the name in dst.
+@export_abi
+pub fn at_measure_request(edit job: Slice[u64], edit request: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if job.len<76 or request.len<8: return 4
+	if job[3]!=0: return 3
+	if job[5]!=0: return 5
+	if job[4]!=0: return as_u32(job[4])
+	if job[8]!=0: return 0
+	if job[6]>=22 or job[2]>1 or job[1]>=23: return 3
+	if job[7]==0: return 2
+	var op: u64=26
+	var count: u64=8
+	var arm: u64=0
+	if job[2]==1:
+		let index=as_u32(job[6])
+		let size=at_measure_read(index:,nonce: job[9],edit dst:)
+		if size<0: return 4
+		op=21
+		count=as_u64(size)
+		arm=as_u64(at_schedule(index)&1)
+	job[1]+=1
+	job[3]=op
+	request[0]=job[0]
+	request[1]=job[1]
+	request[2]=op
+	request[3]=arm
+	request[4]=0
+	request[5]=0
+	request[6]=count
+	request[7]=job[2]
+	return 1
+
+// No pending host effect can be abandoned. On cancellation consume its
+// one matching completion, discard the payload and retire the job.
+@export_abi
+pub fn at_measure_accept(edit job: Slice[u64], reply: Slice[u64], cancel: bool, nonce, start, target, ms: u64, answer, product: Slice[u8]) -> u32:
+	facets fuel
+	if job.len<76 or reply.len<8: return 4
+	if job[3]==0 or job[7]==0 or job[6]>=22: return 3
+	if job[0]!=reply[0] or job[1]!=reply[1] or job[3]!=reply[2]: return 3
+	let index=as_u32(job[6])
+	let pair=at_schedule(index)
+	let arm=pair&1
+	if job[3]==21:
+		if reply[3]!=as_u64(arm): return 3
+	else if job[3]!=26 or reply[3]!=0: return 3
+	job[3]=0
+	job[7]-=1
+	if cancel:
+		job[5]=1
+		return 5
+	if reply[4]!=0 or reply[5]!=0 or (reply[2]==26 and reply[7]!=8):
+		job[4]=6
+		return 6
+	if reply[2]==26:
+		job[9]=nonce
+		job[2]=1
+		return 1
+	var name: FixedArray[u8,40]=fixed_new()
+	let n=at_measure_read(index:,nonce: job[9],edit dst: name.as_mut_slice())
+	if n<0:
+		job[4]=4
+		return 4
+	var before: u64=0xfff0000000000000
+	if index!=0: before=job[31+index]
+	let err=at_measure_admit(index:,round: as_u64(pair>>1),arm:,asked: name.as_slice().take(as_u32(n)),answer:,product:,start:,before:)
+	if err!=0:
+		job[4]=10+as_u64(err)
+		return as_u32(job[4])
+	job[10+index]=start
+	job[32+index]=target
+	job[54+index]=ms
+	job[6]+=1
+	if job[6]==22:
+		job[8]=1
+		return 0
+	return 1
+
+@export_abi
+pub fn at_measure_report(job: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if job.len<76 or job[8]!=1 or job[6]!=22 or job[3]!=0 or job[4]!=0 or job[5]!=0: return false
+	return at_statistics(times: job.tail(54).take(22),edit dst:)

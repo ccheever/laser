@@ -21,3 +21,15 @@ pub(crate) fn limit_message(kind:u32,count:usize,field:&str)->String {
     dst.truncate(len as usize);
     String::from_utf8(dst).unwrap()
 }
+
+// Allow a final partial doubling up to the actual K slice limit.
+pub(crate) const fn grow_projection(len: usize) -> usize {
+    let limit = u32::MAX as usize;
+    assert!(len < limit, "projection exceeds u32");
+    if len > limit/2 { limit } else { len*2 }
+}
+const _: () = {
+    assert!(grow_projection(0x7fff_ffff) == 0xffff_fffe);
+    assert!(grow_projection(0x8000_0000) == 0xffff_ffff);
+    assert!(grow_projection(0xffff_fffe) == 0xffff_ffff);
+};

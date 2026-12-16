@@ -206,7 +206,13 @@ def integration(abi):
         sizing=Path('sizing/oracle/adapter/sizing.rs').read_text()
         assert (dst/row['rust_path']).read_text()==sizing.replace(
             'use gd_sizing::host::Session;', 'use gd_native::sizing::host::Session;')
-        assert 'check_products(0, cfg!(debug_assertions))' in sizing
+        assert 'coverage: &crate::placement::Placement,' in sizing and 'BTreeMap' not in sizing
+        assert 'let mut s = session(true);' in sizing and 's.check_products(0, checked)' in sizing
+        assert 'let (mut covered, mut value) = (1, 0);' in sizing
+        assert '(covered, value) = (2, delta);' in sizing
+        assert '.step(0, item_count as u64, &data, covered, value,' in sizing
+        assert 'overflow(result[5]);' in sizing and 's.wrapping(0)' in sizing
+        assert sizing.index('read_back(&mut s, tracks);') < sizing.index('overflow(kind.into());')
     if (abi/'lanes.rs').exists():
         assert (abi/'waterfall.rs').exists()
         info['bypassed'].append('layout/grid/src/lanes.rs')
@@ -334,24 +340,31 @@ def main():
         return
     if sys.argv[1:] not in ([],["bench"],["joined-bench"],["profile"],["matrix"],["handoffs"],["build"],["stress"],["seams"]):
         raise SystemExit("Usage: ./check.sh [build|bench|sizing-bench|joined-bench|profile|matrix|handoffs|stress|providers|job-loans|name-controls|arithmetic|seams|audit]")
+    if sys.argv[1:] == ["build"]:
+        # Laser --owner calls rustc to validate bindings. Compile the owner
+        # declarations inside the complete module and leave host glue to tests.
+        import groups
+        evidence["compiler"]=os.environ.get("GRID_COMPILER_COMMIT") or evidence["compiler"]
+        evidence["build_targets"]=groups.build_targets(run,laser,work,groups.inventory(),source())
+        (work/"build.json").write_text(json.dumps(evidence,indent=2)+"\n")
+        print("Joined grid artifacts", work, flush=True)
+        return
     if not sys.argv[1:]:
         import sweep
         sweep.verify()
     import seams
     abi=build()
-    if sys.argv[1:] in ([],["build"],["seams"]):
+    if sys.argv[1:] in ([], ["seams"]):
         import groups
         landed=groups.inventory(rust if not sys.argv[1:] else None)
+        if not sys.argv[1:]:
+            evidence["build_targets"]=groups.build_targets(run,laser,work,landed,source())
         evidence["schema"]=groups.imports(run,laser,work)
         evidence["joined"]=groups.joined(run,laser,work,landed,source())
         evidence["providers"]=groups.provider_libraries(run,laser,work,abi)
-    if sys.argv[1:] in ([], ["build"]):
+    if not sys.argv[1:]:
         import job_loans
-        job_loans.verify(run, laser, work, evidence, save=not sys.argv[1:])
-    if sys.argv[1:]==["build"]:
-        print(seams.libraries(run,laser,work,abi))
-        print(abi)
-        return
+        job_loans.verify(run, laser, work, evidence)
     flags=harness(sys.argv[1:]==["bench"])
     if sys.argv[1:] in (["joined-bench"],["profile"],["matrix"],["handoffs"],["seams"]):
         import groups

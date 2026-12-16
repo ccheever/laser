@@ -1,0 +1,40 @@
+pub fn test_gv_commands_compute_short() -> bool:
+	var a: FixedArray[u64,11]=fixed_new()
+	if gv_commands_compute(edit q:a.as_mut_slice())!=3: return false
+	var b: FixedArray[u64,3]=fixed_new()
+	if gv_commands_pipeline(edit q:b.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,26]=fixed_new()
+	if gv_commands_compute(edit q:q.as_mut_slice())!=2: return false
+	q[0]=33
+	if gv_commands_compute(edit q:q.as_mut_slice())!=2: return false
+	q[0]=13
+	if gv_commands_compute(edit q:q.as_mut_slice())!=2: return false
+	q[0]=12
+	if gv_commands_compute(edit q:q.as_mut_slice())!=2: return false
+	if q[1]!=1 or q[12]!=44: return false
+	q[0]=26
+	if gv_commands_compute(edit q:q.as_mut_slice())!=3: return false
+	q[0]=19
+	for tag in 32..<38:
+		q[12]=as_u64(tag)
+		q[15]=1
+		let status=gv_commands_compute(edit q:q.as_mut_slice())
+		if tag==33:
+			if status!=3: return false
+		else if tag==37:
+			if status!=0: return false
+		else if status!=2: return false
+	q[12]=42
+	return gv_commands_compute(edit q:q.as_mut_slice())==3
+
+pub fn test_gv_commands_compute_missing() -> bool:
+	var q: FixedArray[u64,40]=fixed_new()
+	q[0]=26
+	q[12]=33
+	q[16]=1
+	q[19]=35
+	if gv_commands_compute(edit q:q.as_mut_slice())!=2: return false
+	q[16]=0
+	if gv_commands_compute(edit q:q.as_mut_slice())!=3: return false
+	q[19]=36
+	return gv_commands_compute(edit q:q.as_mut_slice())==3

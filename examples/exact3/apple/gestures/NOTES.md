@@ -31,10 +31,23 @@ after the group build and motion facade stage to run just these six cases.
 The isolated test uses the original Rust snapshot provider. Combining it
 with the lead's snapshot adapter is a separate integration check.
 
-In the earlier 335a4d45 run, Cargo ran all 47 session unit tests successfully with
+On 3214567e, Cargo ran all 47 session unit tests successfully with
 exact_native and gestures. Both snapshot cases passed in that suite.
 Cargo also passed the original gesture_reorder_abi consumer by itself.
 The full images lib tests fail to compile in unchanged input_order_tests
 and navigation_tests. The complete inputs suite passed 58 and ignored 2.
 The two Swift checks failed on stock and adapted trees. See research.md
-for package results. The default check remains red and records all runs.
+for package results. The full suite is still blocked. The group gate checks stock failure parity.
+
+The K store keeps an AppleGestureFrame for each event and copies each
+commit's bytes to the pending queue before publishing the provider
+loan. The original provider Vec is retained until the next batch or
+drop, as requested. No frozen record changes are needed.
+
+Use sample_limit(name) in oracle/seams.py when checking the group
+TSVs. The two edited files use 40 faults each and the other four keep
+their 24-fault results on this compiler. The group runner checks the
+pin and content digests. Please run the additional gesture Wasm client
+as a separate replay in scratch. Appending the lead client to the
+mutation inputs changes every fingerprint. The bounded owner and fast
+subset modules do not export the lead-only allocation probe.

@@ -1,12 +1,11 @@
 # Apple tool diagnostics
 
-All six files of this group are at rung 2. The pins were Exact3
-fa6a2bcc, compiler 3214567e (update 7) and rustc 1.100.1, on macOS
-27.0.1 arm64. `./check.sh` printed `All stages hold.` and exited 0.
-Rung 3 is not claimed, because one test of the full Apple library also
-fails on the unmodified Rust (see Blockers). This round answers the
-audit; AUDIT-RESPONSE.md lists each finding, the fix and the check that
-covers it.
+All six files of this group are at rung 2, on Exact3 fa6a2bcc, compiler
+3214567e (update 7) and rustc 1.100.1, on macOS 27.0.1 arm64.
+`./check.sh` printed `All stages hold.` and exited 0. This round answers
+the second audit, which was REFUTED; AUDIT-RESPONSE.md covers each
+point. Two source rows are now `partial`: Rust answers three oversized
+inputs that K refuses with a value.
 
 | Highest rung | Files | Rust lines |
 | --- | ---: | ---: |
@@ -16,78 +15,86 @@ covers it.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-The three source rows (failure.rs, lib.rs, main.rs, 750 lines) are
-complete. The three test rows (479 lines) are replayed. K owns:
+The six rows at rung 2:
 
-- failure construction and rendering;
-- command parsing, dispatch, receipt and output order;
-- process and file requests and artifact metadata;
-- simulator JSON and diagnostic validation;
-- child output: pieces, lossy decoding, trimming and the kill(1)
-  refusal scan.
+| Row | Lines | Status |
+| --- | ---: | --- |
+| main.rs | 282 | complete |
+| lib.rs | 299 | partial |
+| failure.rs | 169 | partial |
+| failure_tests.rs, lib_tests.rs, main_tests.rs | 479 | replayed |
 
-Rust lends public values, copies bytes in the order K names, runs the
-requested OS operations, and calls other groups' owners.
+The remainder of the partial rows is named in README.md (Limits) and in
+each row. Every item comes from the u32 tape of the tuple reader (four
+cells per byte):
 
-Two limits are disclosed, in README.md (Limits) and in the lib.rs row.
-K returns a refusal value for each:
+- a qualification envelope above 1,073,741,822 bytes;
+- a diagnostic message above that size;
+- an envelope whose text or tuple exceeds it.
 
-- an artifact above 4,294,967,295 bytes;
-- a qualification envelope above 1,073,741,822 bytes.
+Each gets a K refusal value, and each has a test on both sides. These
+answer as Rust does at any size:
 
-Child output has no limit. 1.5 GB is checked against Rust.
+- child output, read in pieces;
+- artifacts, hashed in pieces (checked to 2^32+1 bytes);
+- `Failure` construction and display.
 
 ## Checks in this run (evidence.json)
 
-- Vendored copies: all base files equal snapshot 006; op and diag equal
-  their owners.
-- Release build with Lean: 1,835 of 2,780 sites approved, 945 checked
-  at run time.
-- Three-arm replay (native -O3, ASan/UBSan, Pilot): 950 of 950,
-  including 675 Rust reference vectors.
-- Wasm with Lean: 4,405 of 5,847 approved; 950 of 950 replayed.
-- Generated comparisons: 16 checks of 1,000,000 inputs, all matched.
-- Targeted source controls: 33, each failing at least one assertion.
-  Codec controls: 93 failing assertions. Decoder control: 390 vectors,
-  372 refused.
-- Integration with K overlaid:
+- **Vendored copies:** cli/op re-vendored. All op files equal their
+  owner, and all base files equal snapshot 007.
+- **Release build with Lean:** 1,863 of 2,834 sites approved, 971
+  checked at run time.
+- **Three-arm replay** (native -O3, ASan/UBSan, Pilot): 962 of 962.
+- **Wasm with Lean:** 4,664 of 6,215 sites approved; 962 of 962
+  replayed.
+- **Generated:** 17 checks of 1,000,000 inputs, all matched, including
+  the streamed SHA-256 against sha2.
+- **Targeted controls:** 35, each failing at least one assertion. Codec
+  controls: 93 failing assertions. Decoder control: 372 of 390 refused.
+- **Integration with K overlaid:**
   - failure and lib tests: 9 passed;
   - `--bin`: 4 passed;
-  - exact-session-ios pool and exchange: 26 passed;
+  - exact-session-ios: 26 passed;
   - exact-macos: 128 passed, 77 ignored;
-  - full Apple library: 424 passed, 1 failed (shared with Rust), 43
-    ignored.
-- CLI stdout, stderr and exit code: 34 of 34, including argc 0.
-- Full-size limits: 9 of 9 cases.
-- Trace: 12 tests reach their K entries; both bypass seeds are refused.
-- Label plans: 6 of 6 on three arms. The joined 190-source graph
-  approved 6,678 of 10,676 sites.
-- Adapter early returns: 25 refused.
-- kmutate:
-  - seed 1: 596 of 596 refused;
-  - seed 2 (`mutation-seed2.tsv`): 591 refused, 2 timed out, 3
-    explained in `mutation-survivors.tsv`.
+  - full Apple library: 424 passed, 1 failed (the same failure as on
+    unmodified Rust), 43 ignored.
+- **Command line:** stdout, stderr and exit codes, 34 of 34.
+- **Full-size cases:** 14 of 14. The 1.5 GB capture and the 2^32+1-byte
+  artifact match Rust. The envelope one byte over its limit is refused
+  as stated.
+- **R9:**
+  - Trace: 12 tests reach their K entries, and 2 audit seeds are refused.
+  - K exports disabled one at a time: 27 of 27 refused.
+  - Adapter entries given their unmodified Rust body: 28 of 32 refused;
+    the other 4 have bodies identical to Rust's and only delegate.
+- **Label plans:** 6 of 6 on three arms. The joined graph approved 7,772
+  of 12,484 sites.
+- **kmutate seed 1:** 596 of 596 faults refused (2 by the timeout),
+  recorded per file with identity hashes in `mutation-record.tsv`.
 
 This run did not repeat the following. Their records are from compiler
 91ed8193:
 
-- the 66-target Cargo integration sweep (integration.json,
-  baseline.json);
+- the 66-target Cargo integration sweep (integration.json);
 - the unfiltered iOS library run (ios-library.json);
 - the timing pairs (oracle/pairs.csv).
 
 ## Blockers
 
-- `ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result`
-  fails on the unmodified Rust and on the overlay with `Swift has 23066
-  lines, ceiling 23000; reduce its source`. The Swift source and the
-  ratchet belong to other groups. Rung 3 waits for them.
-- macOS 27 host:
+- **Rung 3 waits on other groups.**
+  `ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result`
+  fails on unmodified Rust and on the overlay alike: `Swift has 23066
+  lines, ceiling 23000; reduce its source`. The Swift sources and the
+  ratchet belong to other groups.
+- **The remaining limits on lib.rs and failure.rs** need a streaming
+  JSON reader, and envelope text kept in Rust storage as segments. That
+  is K library work, not a compiler limit.
+- **macOS 27 host:**
   - Homebrew LLVM 21's ASan runtime deadlocks at start, so the check
     compiles the sanitizer arm with `/usr/bin/clang` after a probe.
-  - Its clang config selects an SDK its lld cannot read, so the native
-    arms use `CLANG_NO_DEFAULT_CONFIG=1` and the 26.5 SDK.
-  - Both are recorded in evidence.json (`host_workaround`) and in the
-    lane's BLOCKERS.md, with reproducers.
-- Not testable here: Windows build-host enforcement, the qualification
-  that needs a live simulator, and a successful live TERM.
+  - Homebrew clang's config selects an SDK its lld cannot read, so the
+    native arms use the 26.5 SDK.
+  - The archive digest records that SDK (`archive_sdk` in evidence).
+- **Not testable here:** Windows build-host enforcement, the
+  qualification that needs a live simulator, and a successful live TERM.

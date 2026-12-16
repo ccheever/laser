@@ -45,7 +45,7 @@ def trial(source, jobs, extra=''):
             return
         if complete and p.returncode==1 and report['failed']>0:
             with (cache/'outcomes').open('a') as f:
-                print(file,line,'failed',report['failed'],count,file=f)
+                print(file,line,'failed',report['failed'],count,edited[line-1].encode().hex(),'three-arm',file=f)
             sys.exit(1)
         entries=report.get('entries',[])
         if (line and len(entries)==1 and entries[0]['status']=='rejected'
@@ -53,7 +53,7 @@ def trial(source, jobs, extra=''):
                 and '..<' in original[line-1]
                 and edited[line-1]==original[line-1].replace('..<','..<=',1)):
             with (cache/'outcomes').open('a') as f:
-                print(file,line,'invalid-range',file=f)
+                print(file,line,'invalid-range',0,0,edited[line-1].encode().hex(),'rejected',file=f)
             sys.exit(1)
         name=hashlib.sha256(trial.read_bytes()).hexdigest()
         (cache/f'incomplete-{name}-{attempt}.log').write_text(p.stderr+p.stdout)

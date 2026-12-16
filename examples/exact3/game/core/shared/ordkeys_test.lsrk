@@ -1,0 +1,131 @@
+from "blockbind_ops.lsrk" import GcPagesCell, gc_paged_map_len
+from "blockbind.lsrk" import GcBoundRow, GcBoundTable, gc_bound_reserve
+from "tickets.lsrk" import GcTicketIndex, GcTicketResult, gc_ticket_new, gc_ticket_drop, gc_ticket_key, gc_ticket_commit
+from "ordkeys.lsrk" import GcOrdProbe, GcLabelled, gc_ord_begin, gc_ord_resume, gc_ord_labelled, gc_ord_number
+
+fn gc_ord_fold(h: u64, x: GcLabelled) -> u64:
+	return (h*%65599+%as_u64(x.id))*%65599+%as_u64(x.label)
+
+fn gc_ord_lookup(p, k: Slice[u64], t: GcTicketIndex, edit rows: Arena[GcBoundRow], edit path: Slice[u32], values: Slice[GcLabelled], key: GcPagesCell, mode: u32, edit trace: Slice[u64]) -> GcOrdProbe:
+	facets no_gc, fuel
+	var state=gc_ord_begin(p:, k:, t:, edit rows:, edit path:, query: key, mode:)
+	var n: u32=0
+	var hash: u64=0
+	while state.code==2 and n<40:
+		let answer=gc_ord_labelled(state:, values:)
+		if answer==0 or gc_ord_number(state)!=0: break
+		hash=gc_ord_fold(h: hash, x: values[state.left.word])
+		hash=gc_ord_fold(h: hash, x: values[state.right.word])
+		n+=1
+		let _=gc_ord_resume(p:, k:, t:, edit rows:, edit path:, edit state:, order: answer)
+	trace[0]=as_u64(n)
+	trace[1]=hash
+	return state
+
+fn gc_ord_turn(edit p: Slice[u64], edit k: Slice[u64], t: GcTicketIndex, edit rows: Arena[GcBoundRow], values: Slice[GcLabelled], i, op, slot: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var path: FixedArray[u32,40]=fixed_new()
+	var trace: FixedArray[u64,2]=fixed_new()
+	var mode: u32=1
+	if op==3: mode=0
+	let key=GcPagesCell(tag: 4, word: i, integer: 0, number: 0.0)
+	let state=gc_ord_lookup(p:, k:, t:, edit rows:, edit path: path.as_mut_slice(), values:, key:, mode:, edit trace: dst)
+	if state.code>1 or state.visits!=1: return false
+	dst[2]=18446744073709551615
+	if op==3:
+		if state.code==1: dst[2]=as_u64(state.slot)
+	else:
+		let result=gc_ticket_commit(edit p:, edit k:, t:, edit rows:, path: path.as_slice(), op:, key:, slot:)
+		if result.code!=state.code: return false
+		if result.code==1 and op!=2: dst[2]=as_u64(result.slot)
+	let read=gc_ord_lookup(p:, k:, t:, edit rows:, edit path: path.as_mut_slice(), values:, key:, mode: 0, edit trace: trace.as_mut_slice())
+	if read.code>1: return false
+	dst[3]=18446744073709551615
+	dst[4]=18446744073709551615
+	if read.code==1:
+		let held=gc_ticket_key(k:, t:, edit rows:, id: read.ticket)
+		if held.tag!=4 or held.word>=values.len or values[held.word].id!=values[i].id: return false
+		dst[3]=as_u64(values[held.word].label)
+		dst[4]=as_u64(read.slot)
+	return true
+
+@export_abi
+pub fn gc_ordkeys_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=572 or dst.len!=715: return false
+	var p: FixedArray[u64,1732]=fixed_new()
+	var k: FixedArray[u64,868]=fixed_new()
+	var rows: Arena[GcBoundRow]=arena_new(24576)
+	var values: FixedArray[GcLabelled,143]=fixed_new()
+	if not gc_bound_reserve(edit rows:, p: k.as_slice(), width: 64): return false
+	var t=gc_ticket_new(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), tag: 4)
+	for i in 0..<143:
+		values[i]=GcLabelled(id: as_u32(src[4*i+1]), label: as_u32(src[4*i+2]))
+	for i in 0..<143:
+		if not gc_ord_turn(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t:, edit rows:, values: values.as_slice(), i:, op: as_u32(src[4*i]), slot: as_u32(src[4*i+3]), edit dst: dst.tail_mut(5*i)): return false
+	return gc_ticket_drop(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), edit t:)
+
+@export_abi
+pub fn test_gc_ord_abort() -> bool:
+	facets no_gc, fuel
+	var p: FixedArray[u64,724]=fixed_new()
+	var k: FixedArray[u64,724]=fixed_new()
+	var path: FixedArray[u32,40]=fixed_new()
+	var rows: Arena[GcBoundRow]=arena_new(20480)
+	var values: FixedArray[GcLabelled,1]=fixed_new()
+	if not gc_bound_reserve(edit rows:, p: k.as_slice(), width: 64): return false
+	var t=gc_ticket_new(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), tag: 1)
+	var query=GcPagesCell(tag: 1, word: 37, integer: 0, number: 0.0)
+	let first=gc_ord_begin(p: p.as_slice(), k: k.as_slice(), t:, edit rows:, edit path: path.as_mut_slice(), query:, mode: 1)
+	if first.code!=0 or first.reversed or first.visits!=1 or gc_ord_number(first)!=0: return false
+	if gc_ticket_commit(edit p: p.as_mut_slice(), edit k: k.as_mut_slice(), t:, edit rows:, path: path.as_slice(), op: 0, key: query, slot: 1).code!=0: return false
+	var empty: Arena[GcBoundRow]=arena_new(32)
+	let missing=gc_ord_begin(p: p.as_slice(), k: k.as_slice(), t:, edit rows: empty, edit path: path.as_mut_slice(), query:, mode: 1)
+	if missing.code!=3: return false
+	query.word=41
+	for i in 0..<9:
+		var mode: u32=1
+		var m: u32=40
+		var key=query
+		if i==0: mode=6
+		if i==1: m=39
+		if i==2: key.tag=2
+		var state=gc_ord_begin(p: p.as_slice(), k: k.as_slice(), t:, edit rows:, edit path: path.as_mut_slice().take_mut(m), query: key, mode:)
+		if i<3:
+			if state.code!=3: return false
+			continue
+		if state.code!=2 or state.visits!=1 or not state.reversed or state.left.word!=41 or state.right.word!=37: return false
+		if gc_ord_number(state)!=3 or gc_ord_labelled(state:, values: values.as_slice())!=0: return false
+		var order: u32=3
+		if i==3: order=0
+		if i==4: order=4
+		if i==5: state.root=0
+		if i==6: state.keys=0
+		if i==7: state.code=1
+		let code=gc_ord_resume(p: p.as_slice(), k: k.as_slice(), t:, edit rows:, edit path: path.as_mut_slice(), edit state:, order:)
+		if i<8 and (code!=3 or state.code!=3): return false
+		if i==8 and (code!=0 or state.code!=0 or state.visits!=1): return false
+		if gc_ord_resume(p: p.as_slice(), k: k.as_slice(), t:, edit rows:, edit path: path.as_mut_slice(), edit state:, order: 2)!=3: return false
+	return gc_paged_map_len(p: p.as_slice(), h: t.root)==1
+
+@export_abi
+pub fn test_gc_ord_labelled() -> bool:
+	var values: FixedArray[GcLabelled,3]=fixed_new()
+	values[0]=GcLabelled(id: 5, label: 17)
+	values[1]=GcLabelled(id: 5, label: 29)
+	values[2]=GcLabelled(id: 6, label: 0)
+	let key=GcPagesCell(tag: 4, word: 0, integer: 0, number: 0.0)
+	var s=GcOrdProbe(root: 1, keys: 1, mode: 0, query: key, code: 2, left: key, right: key, reversed: false, ticket: 0, slot: 0, visits: 1)
+	s.right.word=1
+	if gc_ord_labelled(state: s, values: values.as_slice())!=2: return false
+	s.left.word=2
+	if gc_ord_labelled(state: s, values: values.as_slice())!=3: return false
+	for i in 0..<5:
+		var bad=s
+		if i==0: bad.code=1
+		if i==1: bad.left.tag=3
+		if i==2: bad.right.tag=3
+		if i==3: bad.left.word=3
+		if i==4: bad.right.word=3
+		if gc_ord_labelled(state: bad, values: values.as_slice())!=0: return false
+	return true

@@ -1,0 +1,45 @@
+from "shared.lsrk" import CliCompileError
+from "compile_call.lsrk" import CliCompileCall, CliRankedWarning, cli_compile_begin, cli_compile_resume, cli_compile_warnings
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
+
+// Source, parsed file and plan are in slot zero of separate tables on a
+// private lease. Reconstruct the short successful prefix on each resume.
+// compile_warned does not perform compile's unresolved-use pass.
+@export_abi
+pub fn cli_preflight_cases_step(warned: bool, done, errors: u32) -> u32:
+	facets no_gc, fuel
+	var turn=cli_compile_begin(kind: 0, path: 4294967295, source: 0, mapped: false)
+	if done==0: return turn.stage
+	for i in 0..<8:
+		let stage=turn.stage
+		if stage>done: return 2
+		var n: u32=0
+		if stage==done: n=errors
+		if not cli_compile_resume(edit turn:, stage:, value: 0, map: 4294967295, errors: n): return 2
+		if turn.stage==17 and warned: turn.stage=18
+		if stage==done: return turn.stage
+	return 2
+
+// File warnings are stable by rank. Every field here is an index into
+// the corresponding column of this call's retained diagnostic table.
+@export_abi
+pub fn cli_preflight_cases_warnings(ranks: Slice[u32], limit: u32, edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if ranks.len>dst.len: return false
+	var turn=cli_compile_begin(kind: 5, path: 0, source: 4294967295, mapped: false)
+	if not cli_compile_resume(edit turn:, stage: 10, value: 0, map: 4294967295, errors: 0): return false
+	if not cli_compile_resume(edit turn:, stage: 11, value: 0, map: 4294967295, errors: 0): return false
+	var warnings: Arena[CliRankedWarning]=arena_new(0)
+	for i in 0..<ranks.len:
+		let row=cli_diagnostic(phase: i,id: i,message: i,span: i,file: i,related: i)
+		if not warnings.push(CliRankedWarning(row:, rank: ranks[i])): return false
+	if not cli_compile_warnings(turn:, edit rows: warnings, first: 0, syntax_errors: false): return false
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows, limit)
+	for i in 0..<warnings.len:
+		if not cli_diagnostic_push(edit rows:, batch:, row: warnings.at(i).row): return false
+	var words: FixedArray[u32,6]=fixed_new()
+	for i in 0..<ranks.len:
+		if not cli_diagnostic_write(rows:, batch:, index: i, edit dst: words.as_mut_slice()): return false
+		dst[i]=words[1]
+	return true

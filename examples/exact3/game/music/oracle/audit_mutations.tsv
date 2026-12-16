@@ -22,3 +22,5 @@ stream.lsrk	wanted>=first and head>wanted and head<=last and found	wanted>=first
 stream.lsrk	r.used==0 and start<end and r.cursor<end and r.missed<=0xffffffffffffffff-%left	r.used==0 or start<end and r.cursor<end and r.missed<=0xffffffffffffffff-%left	test_music_wide_miss_carry
 stream.lsrk	r.used==0 and start<end and r.cursor<end and r.missed<=0xffffffffffffffff-%left	r.used==0 and start<end or r.cursor<end and r.missed<=0xffffffffffffffff-%left	test_music_wide_miss_carry
 stream.lsrk	r.used==0 and start<end and r.cursor<end and r.missed<=0xffffffffffffffff-%left	r.used==0 and start<end and r.cursor<end or r.missed<=0xffffffffffffffff-%left	test_music_wide_miss_carry
+exm1.lsrk	if x<=-one: return -32767	if x<=-one: return -32768	test_music_pcm_negative_limit
+track.lsrk	if r.used>=capacity: break	if r.used>capacity: break	test_music_partial_credit

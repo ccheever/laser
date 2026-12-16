@@ -1,9 +1,12 @@
 # exact-tui-stub ownership and build order
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 19 files at fa6a2bcc once each.
-The lead owns reload and records it in the root coverage table.
-Surface, serve, kernel, build, worker and driver are open for staffing.
-Each has an existing directory, coverage table and partial port. Each group has an independent check and evidence. The
+The lead records reload in the root coverage table and serve in
+serve/coverage.csv. The surface lane owns surface/ and its coverage
+table. The lead's separate controllers/coverage.csv records the same
+two Rust paths against the alternate adapter. Count the strongest
+verified result once per path. Kernel, build, worker and driver are ready
+for staffing. Each group has an independent check and evidence. The
 root run verifies the complete coverage partition and exercises the
 joint archive in the scratch Cargo package. The ownership descriptions
 below specify the target implementation. See README.md for the implemented
@@ -33,9 +36,39 @@ imports from types.lsrk and removes redundant imports of joined bodies.
 Run each landed group's check.sh in TSV order. Each group can supply
 order with one relative production source per line, including dependencies.
 The default is its top-level K sources in name order. The original replay
-combines reload and surface. The five further probes run separately.
+combines reload and surface. Each also tests its additional controllers.
+Stage the six unchanged num modules in oracle/surface_units.py order
+for shortest decimal formatting and include the shared siblings from
+that manifest. Include surface/storage/{registry,transport,messages}.lsrk, the
+group's Plan debug and formatting providers and the eight controllers
+listed in oracle/surface_units.py. Check the duplicate numeric modules
+against the shared provider. The latter appends NumAction. In scratch,
+give the group's private walk, debug and kind functions distinct names
+to preserve the exported controller ABI. Include the 13 storage cases
+in the joint test. The five further probes run separately. Add the serve
+controllers from oracle/serve_units.py and stage their five sibling files
+before building the joined archive. Use the same entry for the three K
+arms and Wasm, including the eight additional serve cases.
 The joined library supplies the runtime bindings to the scratch package. Never edit a vendored type or reproduce it locally.
 Private implementation records stay with their owning module.
+
+The fleet command `./check.sh build` uses that production graph without
+any probe, test vector or Rust source. It reads GROUPS.tsv in dependency
+order and includes each group's order entries and additional top-level
+K controllers. The build also requires every declared runtime helper,
+controller source and surface storage module. Missing directories or
+modules fail the build. The driver also inventories the crate root,
+vendor/ and each directory with a group or shared check.sh. A K file
+omitted by the manifests fails staging with its path. Keep fixtures
+under oracle/ or tests/ and compiler examples under repro/. Maintain
+the shared catalog when adding a sibling. The build retains live imports and joins the
+bodies of catalog modules that lack a consumer, keeping their arena
+functions private in the generated entry. See BLOCKERS.md for the two
+compiler diagnostics. Both release targets use the same staged entry.
+Run `./check.sh build` from the default check and `record` before the
+Rust oracle. The adapter links only the modules with live consumers,
+and its Wasm test entry includes fixtures. Neither validates both
+release outputs on the complete production graph.
 
 Handles are session-local u32 indices into K-managed slot tables. Absent
 optional handles are 0xffffffff. Flags are 0 or 1. A span indexes an
@@ -73,17 +106,22 @@ unknown. Do not retry an already published effect.
   the Unix, builder, dev and net feature boundaries.
 * **surface** (1,042). tui_signature reads a plan and name and returns
   TuiSignature. tui_args decodes the first Plan value, checks arity and
-  publishes sibling ranges. The reply path uses tui_wire_action and
-  tui_wire_emit for admission and canonical reply bytes. Rust holds
-  transient roots during conversion. tui_surface_step controls staging
-  and wakes. tui_surface_add tags each listener using TuiSurface.
-  tui_surface_field publishes names, native opcodes and property order. Surface owns subscription indices until generation
+  publishes sibling ranges. The wire_batch and wire_walk commands choose
+  the next value, root and field. K formats diagnostic paths and reply
+  bytes. Rust holds transient roots until their release request. The
+  surface_boot and surface_route commands install the session and drive
+  native methods. The event cursor captures the upper bound before the
+  first callback. Reentrant registration cannot extend that bound.
+  The surface owner retains subscription indices through generation
   disposal. Terminal owns committed pixels, geometry and acknowledgments.
 * **serve** (2,977). tui_serve_step accepts TuiServe and completions,
   publishes request and socket events and disposes generation resources.
   Own the listener, pending response, deferred upgrade, credit, byte
   budget and latest binary slot. Return charges on consumption, failure,
-  replacement and close. Keep the inert feature path separate.
+  replacement and close. The default profile uses tui_serve_stub and
+  tui_serve_stub_text. The net profile supplies a locked slot and atomic
+  completions to tui_serve_credit. Apply a complete tui_serve_retire
+  plan in order before dispatching any further JS work.
 * **kernel** (1,648). tui_kernel_stage consumes IBC and fills TuiKernelStage.
   tui_raster takes a kernel handle, terminal parameters and byte loans.
   The actor owns the VM and reusable buffers. Publish output on success,

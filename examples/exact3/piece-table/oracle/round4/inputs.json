@@ -1,0 +1,116 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "equivalent": {},
+  "follow_up": {
+    "oracle/followup.py": "626cb08e3a90f7873f6b74f410d21d7be322ddb92b341b937999b63fbfb4e277",
+    "oracle/round4/errors.rs": "edbbbc0cc5a3a8dc014b7e8bc0a807ebd9fd45f2a11ec76fb49d26af8af30109",
+    "oracle/round4/witness.lsrk": "23a381447aee46209585c2a967820f53146c1aaf02e765170477456bcb606972"
+  },
+  "inputs": {
+    "api.lsrk": "06d25a0e6313672c5acb2fa5fabfdcb8a9b0c4f247f681982921d1a84d4cdc76",
+    "oracle/env.sh": "d0d59a49d2a8f73b6e7db514e628d881ff0b1443cb65ba905f2210b175da05b0",
+    "oracle/fault.sh": "de1b44d32e96aa4d09f35ab827babed14db51559b537393afe5f38c1bf1591f1",
+    "oracle/focus.py": "afc87df462f0429529bc0abbdc7de811b8cd6cfdd9ccf47b8814bcd6dacffe4d",
+    "oracle/join.py": "544cffe970e9342ea3a245e5a44cf75f102e10b2684eae2e4397bc69e456cb29",
+    "oracle/private/api.lsrk": "0f94955b7afd1a926cb08b38242e78ac1ac6e14095fc8c29c5f71681c3265748",
+    "oracle/private/parse.lsrk": "30d206c13c183bffa441e05d967758fa25be2e5d8c0eb8b7ee44d285039571a1",
+    "oracle/private/paths.lsrk": "c1f42e1b7b024d36bdb2a1b8a8263f27f9146f303ab03a7f8d540bcf42d3871d",
+    "oracle/private/pool.lsrk": "13fb044d1e5166af74401222745bf29e4a875ecd0de37a79f20e7a9da5b96213",
+    "oracle/private/rows.lsrk": "0aa1664ea37ea3b76eb57050ec9ed20195b6dc9b37d01b4a88ecec529d3bef68",
+    "oracle/private/source.lsrk": "8c2c798d704dcd66a585e1c0b15c444cca2082a666d06f6e2225207a3503f28c",
+    "oracle/private/text.lsrk": "872e545ce4b9a62bc1c47fc9513664023d946958b43d70f3ecf832a31d4fe64c",
+    "oracle/private/typed.lsrk": "12eea860b31d22a5d756b76785a2b8718467c3e4d0c518a476dc4643907cb3cf",
+    "oracle/replay.lsrk": "8a4bb0d7bae5332814dc018365186f1322e48be51eee61777963f213e04fa81c",
+    "oracle/vectors": "3e3944a157dbae5a2cd652f32eb2903ba53b1c8ea4c41f9d3c37519941c62b0d",
+    "oracle/wasm.js": "8800830bda86ecd6fa0b375be7fa524f5d08e6184713ffdff1caed96e28453d7",
+    "parse.lsrk": "7050b2a805251478ccfaf864a47474b624ee35877090ba0dd001dfb81438cf09",
+    "paths.lsrk": "f778f4705e7fc00056bcf820fe279256b45a7e57d2ac9a09f407f6780426a426",
+    "pieces.lsrk": "ab21b49c046916c232af6d1a7b6df8ef967237dc11be2f01a08419797fe9abb6",
+    "pool.lsrk": "61a98ab28adc0a50d49755e053dfb2075a0d50c11c8155767a0870fc189fb49f",
+    "revision.lsrk": "940e43fc74157e4215bec4e83cbd9145cd404cef067c6ea0d71a0cf6958a8492",
+    "rows.lsrk": "bd29db76608fac0a2b8fdd9960c8c1c5aedd6d864f4a902f4132c4777d2ee66c",
+    "shared-toml/diagnostic.lsrk": "804a973c4fd3e3c58e80313cf101433aefed342b4cfe7112ea22a99ba7f98cd8",
+    "shared-toml/render.lsrk": "86db5ca44aff9b4e8938a1efefb195e34f43b031f020895f7394c05efdb56006",
+    "source.lsrk": "211df519ac926a611bfe2cb510be19e561afe4efca850df49e733eebb132b103",
+    "tests.lsrk": "0532aab58fd015ff970e32cb7a3457f4b97a1b500d7530023a0c49ee76ccef81",
+    "text.lsrk": "763a8fe887a4eff2ddfeaee09421c2055eef0aa5144c1d22eb2f11597bf5ad65",
+    "typed.lsrk": "6f1594183220b9fa94d87aa91164900d8e3b12060aee3e6eab2424666f6b9f0a",
+    "types.lsrk": "6a729cea9a0626d8c2d9c9dda1234f4bdf8a7273b7f9413b24a48a223ae3730e",
+    "vendor/base/SNAPSHOT": "70be6091bfff95fcafecf103cdee441f6da5cd3c622f08a0c8e5ebfb976c7633",
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/toml/position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+    "vendor/toml/reader.lsrk": "d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7"
+  },
+  "named": {
+    "mutate.py": "2240bcdc2a5f53b75d019a6fc91b108df7d2d241935f2a091824b05cde89bc25",
+    "mutations.tsv": "f45b1ec4f791145d7db04468b2ae919a6c442c63948928c32f5afd993c5866f1"
+  },
+  "refused_again": {
+    "rows.lsrk:266 exact -> false": [
+      "test_growth_prefix_insertion"
+    ],
+    "shared-toml/diagnostic.lsrk:135 code==11 -> false": [
+      "test_toml_diagnostic_00"
+    ],
+    "shared-toml/diagnostic.lsrk:159 code==36 -> false": [
+      "test_toml_diagnostic_01"
+    ],
+    "shared-toml/diagnostic.lsrk:170 code==47 -> false": [
+      "test_toml_diagnostic_02"
+    ],
+    "shared-toml/diagnostic.lsrk:171 code==48 -> false": [
+      "test_toml_diagnostic_03"
+    ],
+    "shared-toml/diagnostic.lsrk:183 code==60 -> false": [
+      "test_toml_diagnostic_04"
+    ],
+    "shared-toml/diagnostic.lsrk:185 code==62 -> false": [
+      "test_toml_diagnostic_05"
+    ],
+    "shared-toml/diagnostic.lsrk:187 code==64 -> false": [
+      "test_toml_diagnostic_06"
+    ],
+    "shared-toml/diagnostic.lsrk:190 code==67 -> false": [
+      "test_toml_diagnostic_07"
+    ],
+    "shared-toml/diagnostic.lsrk:199 code==76 -> false": [
+      "test_toml_diagnostic_08"
+    ],
+    "shared-toml/diagnostic.lsrk:218 code==102 -> false": [
+      "test_toml_diagnostic_09"
+    ],
+    "shared-toml/diagnostic.lsrk:220 code==104 -> false": [
+      "test_toml_diagnostic_10"
+    ],
+    "shared-toml/diagnostic.lsrk:83 != -> ==": [
+      "test_toml_diagnostic_11",
+      "test_toml_diagnostic_12"
+    ],
+    "shared-toml/diagnostic.lsrk:91 >= -> >": [
+      "test_large_bad_digit"
+    ]
+  },
+  "runs": {
+    "rows.lsrk": {
+      "command": "kmutate rows.lsrk --root . --fast 'bash oracle/fault.sh rows' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
+      "outcomes": {
+        "SURVIVED": 1,
+        "refused": 39
+      },
+      "result_sha256": "2629fe7c38e025fbd426263ecb1855faeed0680de3707fa7faad189786242912",
+      "seeded": 40
+    },
+    "shared-toml/diagnostic.lsrk": {
+      "command": "kmutate shared-toml/diagnostic.lsrk --root . --fast 'bash oracle/fault.sh diagnostic' --run 'bash oracle/fault.sh' --max 40 --jobs 2 --timeout 80",
+      "outcomes": {
+        "SURVIVED": 13,
+        "refused": 27
+      },
+      "result_sha256": "8e28b0749ad2af04b47c70e70a8b8dd83541f76f690b01772048c4fbb3ae73f1",
+      "seeded": 40
+    }
+  }
+}

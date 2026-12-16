@@ -1,0 +1,121 @@
+{
+  "sdk": "iPhoneSimulator27.2.sdk",
+  "command": "xcrun swiftc -j 1 -parse-as-library -sdk SDK -target ARCH-apple-ios16.0-simulator -swift-version 5 [defines] [files] -o BINARY",
+  "results": [
+    {
+      "index": 0,
+      "binary": "multiline_measure_check",
+      "exit": 0
+    },
+    {
+      "index": 1,
+      "binary": "changed_text_box",
+      "exit": 0
+    },
+    {
+      "index": 2,
+      "binary": "changed_text_box",
+      "exit": 0
+    },
+    {
+      "index": 3,
+      "binary": "changed_text_box",
+      "exit": 0
+    },
+    {
+      "index": 4,
+      "binary": "changed_text_box",
+      "exit": 0
+    },
+    {
+      "index": 5,
+      "binary": "unaligned",
+      "exit": 0
+    },
+    {
+      "index": 6,
+      "binary": "fractional",
+      "exit": 0
+    },
+    {
+      "index": 7,
+      "binary": "unbounded",
+      "exit": 0
+    },
+    {
+      "index": 8,
+      "binary": "rounded_boxes",
+      "exit": 0
+    },
+    {
+      "index": 9,
+      "binary": "whole_points",
+      "exit": 0
+    },
+    {
+      "index": 10,
+      "binary": "without_breaks",
+      "exit": 0
+    },
+    {
+      "index": 11,
+      "binary": "multiline_measure_seed",
+      "exit": 0
+    },
+    {
+      "index": 12,
+      "binary": "selection",
+      "exit": 0
+    },
+    {
+      "index": 13,
+      "binary": "selection",
+      "exit": 0
+    },
+    {
+      "index": 14,
+      "binary": "selection",
+      "exit": 0
+    },
+    {
+      "index": 15,
+      "binary": "selection",
+      "exit": 0
+    },
+    {
+      "index": 16,
+      "binary": "selection",
+      "exit": 0
+    },
+    {
+      "index": 17,
+      "binary": "recycled_label",
+      "exit": 0
+    },
+    {
+      "index": 18,
+      "binary": "recycled_label_recycle_seed",
+      "exit": 0
+    },
+    {
+      "index": 19,
+      "binary": "recycled_label_plain_seed",
+      "exit": 0
+    },
+    {
+      "index": 20,
+      "binary": "recycled_label_typo_seed",
+      "exit": 0
+    },
+    {
+      "index": 21,
+      "binary": "recycled_label_align_seed",
+      "exit": 0
+    },
+    {
+      "index": 22,
+      "binary": "recycled_label_mode_seed",
+      "exit": 0
+    }
+  ]
+}

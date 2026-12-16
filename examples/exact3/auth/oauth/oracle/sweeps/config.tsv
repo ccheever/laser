@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-config.lsrk	9	1	and	or	refused	10	if not gr_alpha(c) and not gr_digit(c) and c!=43 and c!=45 and c!=46: return 0
-config.lsrk	9	1	!=	==	refused	12	if not gr_alpha(c) and not gr_digit(c) and c!=43 and c!=45 and c!=46: return 0
-config.lsrk	42	1	not custom and c==37	true	refused	9	if not custom and c==37:
-config.lsrk	43	1	>=	>	refused	11	if colon-i<3 or gr_hex(s[i+1])>=16 or gr_hex(s[i+2])>=16: return false
-config.lsrk	45	1	<=	<	SURVIVED	12	if b<=32 or b==127 or gr_find(s: b"@<>[]^|%/:?#\\",c: b)<13: return false
-config.lsrk	47	1	or	and	refused	8	if colon==s.len or colon+1==s.len: return true
-config.lsrk	50	1	not	(removed)	refused	10	if not gr_digit(s[i]): return false
-config.lsrk	58	1	==	!=	refused	10	if colon==0: return 0
-config.lsrk	63	1	<	<=	refused	11	if c==0xffffffff or c==35 or c==92 or c<32 or c==127: return 0
-config.lsrk	63	1	c==0xffffffff or c==35 or c==92 or c<32 or c==127	false	refused	10	if c==0xffffffff or c==35 or c==92 or c<32 or c==127: return 0
-config.lsrk	69	1	custom	false	refused	10	if custom:
-config.lsrk	70	1	oa_banned(scheme)	true	refused	11	if oa_banned(scheme): return 0
-config.lsrk	77	1	path.len<2 or path[1]!=47	false	refused	10	if path.len<2 or path[1]!=47:
-config.lsrk	78	1	custom	true	SURVIVED	9	if custom: return colon
-config.lsrk	81	1	n==0 and custom and path.len>2	true	refused	9	if n==0 and custom and path.len>2: return colon
-config.lsrk	106	1	i<n	false	refused	8	while i<n:
-config.lsrk	109	1	as_u32(u)==0xffffffff	false	refused	329	if as_u32(u)==0xffffffff:
-config.lsrk	132	1	size==0	false	SURVIVED	9	if size==0: continue
-config.lsrk	136	1	dst.len-p<8 or (dst.len-p-8)/2<size	true	refused	8	if dst.len-p<8 or (dst.len-p-8)/2<size: return 0
-config.lsrk	201	1	p>0	false	refused	9	if p>0:
-config.lsrk	215	1	or	and	SURVIVED	8	if c<=32 or c==127 or gr_find(s: b"@<>[]^|%/:?#\\",c:)<13: return 0
-config.lsrk	217	1	ip==1 or ip>dst.len	true	refused	10	if ip==1 or ip>dst.len: return 0
-config.lsrk	218	1	!=	==	refused	8	if ip!=0: return ip
-config.lsrk	240	1	==	!=	refused	11	if part!=0 and (c==32 or c==34 or c==60 or c==62): escape=true
-config.lsrk	241	1	part==1 and (c==94 or c==96 or c==123 or c==125)	false	refused	8	if part==1 and (c==94 or c==96 or c==123 or c==125): escape=true
-config.lsrk	243	1	escape	true	refused	8	if escape:
-config.lsrk	247	1	true	false	refused	12	dst[n+2]=base_hex_digit(n: as_u32(c)&15,upper: true)
-config.lsrk	274	1	i<s.len	false	refused	11	while i<s.len:
-config.lsrk	289	1	i<s.len	false	refused	10	if i<s.len: i+=1
-config.lsrk	294	1	!=	==	refused	8	if s.len!=0 and s[0]==91: return gr_find(s:,c: 93)+1
-config.lsrk	294	1	==	!=	refused	10	if s.len!=0 and s[0]==91: return gr_find(s:,c: 93)+1
-config.lsrk	303	1	port==standard	false	refused	9	if port==standard: return p
-config.lsrk	303	1	port==standard	true	refused	11	if port==standard: return p
-config.lsrk	324	1	size==0 or size>dst.len-start	false	SURVIVED	10	if size==0 or size>dst.len-start: return 0
-config.lsrk	326	1	colon==4	false	SURVIVED	8	if colon==4: standard=80
-config.lsrk	326	1	==	!=	refused	12	if colon==4: standard=80
-config.lsrk	329	1	p==gr_NONE	true	refused	8	if p==gr_NONE: return 0
-config.lsrk	349	1	==	!=	refused	11	if p==gr_NONE: return gr_NONE
-config.lsrk	363	1	tag==7	true	SURVIVED	8	if tag==7: return gr_put(edit dst:,p: 0,s: b"Use an access secret name matching [a-z0-9._-]{1,64} without a leading period.")
-config.lsrk	416	1	==	!=	refused	10	if query==0 or scopes>4294967295 or client>4294967295 or secret>4294967295: return false
+config.lsrk	9	1	and	or	refused	1	if not gr_alpha(c) and not gr_digit(c) and c!=43 and c!=45 and c!=46: return 0
+config.lsrk	9	1	!=	==	refused	1	if not gr_alpha(c) and not gr_digit(c) and c!=43 and c!=45 and c!=46: return 0
+config.lsrk	42	1	not custom and c==37	true	refused	1	if not custom and c==37:
+config.lsrk	43	1	>=	>	refused	1	if colon-i<3 or gr_hex(s[i+1])>=16 or gr_hex(s[i+2])>=16: return false
+config.lsrk	45	1	<=	<	refused	1	if b<=32 or b==127 or gr_find(s: b"@<>[]^|%/:?#\\",c: b)<13: return false
+config.lsrk	47	1	or	and	refused	1	if colon==s.len or colon+1==s.len: return true
+config.lsrk	50	1	not	(removed)	refused	1	if not gr_digit(s[i]): return false
+config.lsrk	58	1	==	!=	refused	1	if colon==0: return 0
+config.lsrk	63	1	<	<=	refused	1	if c==0xffffffff or c==35 or c==92 or c<32 or c==127: return 0
+config.lsrk	63	1	c==0xffffffff or c==35 or c==92 or c<32 or c==127	false	refused	1	if c==0xffffffff or c==35 or c==92 or c<32 or c==127: return 0
+config.lsrk	69	1	custom	false	refused	1	if custom:
+config.lsrk	70	1	oa_banned(scheme)	true	refused	1	if oa_banned(scheme): return 0
+config.lsrk	77	1	path.len<2 or path[1]!=47	false	refused	1	if path.len<2 or path[1]!=47:
+config.lsrk	78	1	custom	true	refused	1	if custom: return colon
+config.lsrk	81	1	n==0 and custom and path.len>2	true	refused	1	if n==0 and custom and path.len>2: return colon
+config.lsrk	106	1	i<n	false	refused	1	while i<n:
+config.lsrk	109	1	as_u32(u)==0xffffffff	false	refused	1	if as_u32(u)==0xffffffff:
+config.lsrk	132	1	size==0	false	refused	1	if size==0: continue
+config.lsrk	136	1	dst.len-p<8 or (dst.len-p-8)/2<size	true	refused	1	if dst.len-p<8 or (dst.len-p-8)/2<size: return 0
+config.lsrk	201	1	p>0	false	refused	1	if p>0:
+config.lsrk	215	1	or	and	refused	1	if c<=32 or c==127 or gr_find(s: b"@<>[]^|%/:?#\\",c:)<13: return 0
+config.lsrk	217	1	ip==1 or ip>dst.len	true	refused	1	if ip==1 or ip>dst.len: return 0
+config.lsrk	218	1	!=	==	refused	1	if ip!=0: return ip
+config.lsrk	240	1	==	!=	refused	1	if part!=0 and (c==32 or c==34 or c==60 or c==62): escape=true
+config.lsrk	241	1	part==1 and (c==94 or c==96 or c==123 or c==125)	false	refused	1	if part==1 and (c==94 or c==96 or c==123 or c==125): escape=true
+config.lsrk	243	1	escape	true	refused	1	if escape:
+config.lsrk	247	1	true	false	refused	1	dst[n+2]=base_hex_digit(n: as_u32(c)&15,upper: true)
+config.lsrk	274	1	i<s.len	false	refused	1	while i<s.len:
+config.lsrk	289	1	i<s.len	false	refused	1	if i<s.len: i+=1
+config.lsrk	294	1	!=	==	refused	1	if s.len!=0 and s[0]==91: return gr_find(s:,c: 93)+1
+config.lsrk	294	1	==	!=	refused	1	if s.len!=0 and s[0]==91: return gr_find(s:,c: 93)+1
+config.lsrk	303	1	port==standard	false	refused	1	if port==standard: return p
+config.lsrk	303	1	port==standard	true	refused	1	if port==standard: return p
+config.lsrk	324	1	size==0 or size>dst.len-start	false	refused	1	if size==0 or size>dst.len-start: return 0
+config.lsrk	326	1	colon==4	false	refused	1	if colon==4: standard=80
+config.lsrk	326	1	==	!=	refused	1	if colon==4: standard=80
+config.lsrk	329	1	p==gr_NONE	true	refused	1	if p==gr_NONE: return 0
+config.lsrk	349	1	==	!=	refused	1	if p==gr_NONE: return gr_NONE
+config.lsrk	363	1	tag==7	true	refused	1	if tag==7: return gr_put(edit dst:,p: 0,s: b"Use an access secret name matching [a-z0-9._-]{1,64} without a leading period.")
+config.lsrk	416	1	==	!=	refused	1	if query==0 or scopes>4294967295 or client>4294967295 or secret>4294967295: return false

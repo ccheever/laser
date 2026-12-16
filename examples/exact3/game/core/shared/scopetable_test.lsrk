@@ -1,0 +1,184 @@
+from "scopetable.lsrk" import GcScopeTable, GcScopeSpan, GcScopeLink, GcScopeRow, gc_scope_new, gc_scope_empty, gc_scope_get, gc_scope_slot, gc_scope_put, gc_scope_compact, gc_scope_reserve, gc_scope_retained, gc_scope_grow, gc_scope_repack
+
+fn gc_scope_write(edit t: GcScopeTable, edit links: Arena[GcScopeLink], edit rows: Arena[GcScopeRow], edit active, edit inactive: Arena[u32], key, op, n: u32) -> bool:
+	for i in 0..<n:
+		let index=key+i
+		var row=gc_scope_empty()
+		if op!=3:
+			row=gc_scope_get(t:, edit links:, edit rows:, index:)
+			row.present=true
+			row.stage=as_u64(index^345)
+			row.epoch=as_u64(index)*7+5
+			if op==2:
+				row.first=as_u64(1)<<(index%64)
+				let used=row.keys.count+1
+				let span=GcScopeSpan(start: i, count: used, capacity: gc_scope_grow(capacity: row.keys.capacity, needed: used))
+				row.keys=span
+				row.own=span
+				row.other=span
+		if not gc_scope_put(edit t:, edit links:, edit rows:, edit active:, edit inactive:, index:, row:): return false
+	return true
+
+@export_abi
+pub fn gc_scopetable_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if src.len!=186 or dst.len!=549: return false
+	var links: Arena[GcScopeLink]=arena_new(0)
+	var rows: Arena[GcScopeRow]=arena_new(0)
+	var active: Arena[u32]=arena_new(0)
+	var inactive: Arena[u32]=arena_new(0)
+	var t=gc_scope_new()
+	for i in 0..<61:
+		let op=as_u32(src[3+i*3])
+		let key=as_u32(src[4+i*3])
+		let n=as_u32(src[5+i*3])
+		var budget: u32=0
+		if op==0:
+			links.clear()
+			rows.clear()
+			active.clear()
+			inactive.clear()
+			t=gc_scope_new()
+		if op>=1 and op<=3:
+			if not gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key:, op:, n:): return false
+		if op==5:
+			if not gc_scope_reserve(edit t:, edit inactive:, count: n): return false
+		if op==6:
+			budget=gc_scope_compact(edit t:, edit links:, edit rows:, edit inactive:, active: active.len, limit: n)
+		let at=i*9
+		dst[at]=as_u64(budget)
+		dst[at+1]=as_u64(active.len)
+		var hash: u64=0
+		var live: u64=0
+		for j in 0..<active.len:
+			let page=active.at(j)
+			hash=hash*%65599+%1+%as_u64(page)
+			let slot=gc_scope_slot(edit links:, index: page<<9)
+			if slot==4294967295: return false
+			for r in 0..<512:
+				if rows.at(slot+r).present: live+=1
+		dst[at+2]=hash
+		dst[at+3]=live
+		dst[at+4]=gc_scope_retained(t:, edit links:, edit rows:, edit active:, inactive: inactive.len, scope_size: src[0], key_size: src[1], dep_size: src[2])
+		let s=gc_scope_get(t:, edit links:, edit rows:, index: key)
+		dst[at+5]=s.stage
+		dst[at+6]=s.epoch
+		dst[at+7]=s.first
+		dst[at+8]=as_u64(s.keys.count)
+	return true
+
+@export_abi
+pub fn test_gc_scope_sparse() -> bool:
+	var links: Arena[GcScopeLink]=arena_new(0)
+	var rows: Arena[GcScopeRow]=arena_new(0)
+	var active: Arena[u32]=arena_new(0)
+	var inactive: Arena[u32]=arena_new(0)
+	var t=gc_scope_new()
+	let high: u32=4294967294
+	if not gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: high, op: 1, n: 1): return false
+	let slot=gc_scope_slot(edit links:, index: high)
+	if slot!=510: return false
+	if not gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: 0, op: 1, n: 512): return false
+	if active.len!=2 or active.at(0)!=8388607 or active.at(1)!=0: return false
+	if gc_scope_slot(edit links:, index: high)!=slot: return false
+	if not gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: high, op: 2, n: 1): return false
+	let row=rows.at(slot)
+	return row.other.count==1 and row.own.count==1 and row.present and gc_scope_slot(edit links:, index: high)==slot
+
+@export_abi
+pub fn test_gc_scope_reuse() -> bool:
+	var links: Arena[GcScopeLink]=arena_new(0)
+	var rows: Arena[GcScopeRow]=arena_new(0)
+	var active: Arena[u32]=arena_new(0)
+	var inactive: Arena[u32]=arena_new(0)
+	var t=gc_scope_new()
+	for i in 0..<4:
+		if not gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: i<<25, op: 1, n: 1): return false
+		if not gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: i<<25, op: 3, n: 1): return false
+		if gc_scope_compact(edit t:, edit links:, edit rows:, edit inactive:, active: active.len, limit: 0)!=0: return false
+		if t.dirs!=0 or active.len!=0 or inactive.len!=0 or rows.len!=512 or links.len!=640: return false
+		if gc_scope_slot(edit links:, index: i<<25)!=4294967295: return false
+	return gc_scope_compact(edit t:, edit links:, edit rows:, edit inactive:, active: active.len, limit: 7)==7
+@export_abi
+pub fn test_gc_scope_repack() -> bool:
+	var links: Arena[GcScopeLink]=arena_new(0)
+	var rows: Arena[GcScopeRow]=arena_new(0)
+	var active: Arena[u32]=arena_new(0)
+	var inactive: Arena[u32]=arena_new(0)
+	var tree: Arena[GcScopeLink]=arena_new(0)
+	var data: Arena[GcScopeRow]=arena_new(0)
+	var used: Arena[u32]=arena_new(0)
+	var spare: Arena[u32]=arena_new(0)
+	var t=gc_scope_new()
+	var dest=gc_scope_new()
+	if not gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: 4294967295, op: 2, n: 1): return false
+	for i in 0..<4:
+		if not gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: i<<25, op: 2, n: 1): return false
+	for i in 0..<3:
+		if not gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: i<<25, op: 3, n: 1): return false
+	if gc_scope_compact(edit t:, edit links:, edit rows:, edit inactive:, active: active.len, limit: 1)!=0: return false
+	for i in 0..<4:
+		if i==0 and not tree.push(GcScopeLink(target: 0, count: 0)): return false
+		if i==1 and not data.push(gc_scope_empty()): return false
+		if i==2 and not used.push(1): return false
+		if i==3 and not spare.push(1): return false
+		if gc_scope_repack(t:, edit links:, edit rows:, edit active:, edit inactive:, edit dest:, edit tree:, edit data:, edit used:, edit spare:, spare_limit: 1): return false
+		tree.clear()
+		data.clear()
+		used.clear()
+		spare.clear()
+	if gc_scope_repack(t:, edit links:, edit rows:, edit active:, edit inactive:, edit dest:, edit tree:, edit data:, edit used:, edit spare:, spare_limit: 0): return false
+	if dest.dirs!=0 or dest.world.present: return false
+	tree.clear()
+	data.clear()
+	used.clear()
+	spare.clear()
+	if not gc_scope_repack(t:, edit links:, edit rows:, edit active:, edit inactive:, edit dest:, edit tree:, edit data:, edit used:, edit spare:, spare_limit: 1): return false
+	if dest.world.epoch!=t.world.epoch or dest.dirs!=4 or dest.free_dir!=0 or dest.free_page!=0: return false
+	if used.len!=1 or used.at(0)!=196608 or spare.len!=1 or spare.at(0)!=0: return false
+	if data.len!=1024 or tree.len!=1152 or rows.len!=2048: return false
+	let index: u32=3<<25
+	let before=gc_scope_get(t:, edit links:, edit rows:, index:)
+	let after=gc_scope_get(t: dest, edit links: tree, edit rows: data, index:)
+	if not after.present or before.stage!=after.stage or after.own.count!=1 or before.epoch!=after.epoch: return false
+	if not gc_scope_write(edit t: dest, edit links: tree, edit rows: data, edit active: used, edit inactive: spare, key: index, op: 3, n: 1): return false
+	if used.len!=0 or spare.len!=2: return false
+	return gc_scope_get(t:, edit links:, edit rows:, index:).present
+@export_abi
+pub fn test_gc_scope_refusal() -> bool:
+	var links: Arena[GcScopeLink]=arena_new(0)
+	var rows: Arena[GcScopeRow]=arena_new(0)
+	var active: Arena[u32]=arena_new(0)
+	var inactive: Arena[u32]=arena_new(0)
+	var t=gc_scope_new()
+	if gc_scope_grow(capacity: 2147483648, needed: 2147483649)!=2147483649: return false
+	if not gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: 0, op: 3, n: 1): return false
+	if active.len!=0 or links.len!=0 or rows.len!=0: return false
+	t.page_limit=1
+	if not gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: 0, op: 1, n: 1): return false
+	for i in 0..<3:
+		var key: u32=512
+		if i==1: key=131584
+		if i==2: key=33554944
+		if gc_scope_slot(edit links:, index: key)!=4294967295: return false
+		if gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key:, op: 1, n: 1): return false
+		if t.dirs!=2 or active.len!=1 or rows.len!=512 or links.at(0).count!=1: return false
+	t.inactive_limit=0
+	if gc_scope_reserve(edit t:, edit inactive:, count: 1): return false
+	if gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: 0, op: 3, n: 1): return false
+	if active.len!=1 or inactive.len!=0: return false
+	if not gc_scope_get(t:, edit links:, edit rows:, index: 0).present: return false
+	t.inactive_limit=1
+	if gc_scope_reserve(edit t:, edit inactive:, count: 2) or inactive.len!=0: return false
+	if not gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: 0, op: 3, n: 1): return false
+	t.active_limit=0
+	if gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: 0, op: 1, n: 1): return false
+	if gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: 512, op: 1, n: 1): return false
+	if active.len!=0 or inactive.len!=1: return false
+	t.active_limit=1
+	inactive[0]=123
+	if gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: 0, op: 1, n: 1): return false
+	inactive[0]=0
+	if not gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: 0, op: 1, n: 1): return false
+	active[0]=123
+	if gc_scope_write(edit t:, edit links:, edit rows:, edit active:, edit inactive:, key: 0, op: 3, n: 1): return false
+	return active.len==1 and inactive.len==0 and gc_scope_get(t:, edit links:, edit rows:, index: 0).present

@@ -7,14 +7,16 @@ def order_module(original):
     chunk=original[original.index('struct Chunk {'):original.index('/// The chunks of one order buffer:')]
     observer=original[original.index('pub(crate) trait Observer {'):original.index('/// Writes a chunk')]
     tests=original[original.index('#[cfg(test)]\n#[path ='): ]
-    return (entry+chunk+observer+(adapter/'order.rs').read_text()+
+    observer=observer.replace('    chunks: Vec<Chunk>,','    chunks: Vec<Chunk>,\n    loans: RowLoans,')
+    return (entry+chunk+observer+(adapter/'rows.rs').read_text()+(adapter/'order.rs').read_text()+
             '\nimpl List {\n'+(adapter/'query.rs').read_text()+'}\n\n'+tests)
 
 def poses_module(original):
     adapter=Path(__file__).resolve().parent/'adapter'
-    original=original.replace('held: KeyMap<u32, ', 'held: Index<')
+    original=original.replace('held: KeyMap<u32, ', 'held: Index<').replace('held: Index<(PoseRange,','held: Index<(k::RcPoseRange,')
     original=original.replace('slots: OrderedMap<(Scope, Owner), (u32, u32)>','slots: Owners')
     original=original.replace('{KeyMap, KeySet, OrderedMap, PackKey}', 'PackKey')
+    original=original.replace('    taken: Vec<(Scope, Owner)>,\n','')
     original+=(adapter/'index.rs').read_text()+(adapter/'owners.rs').read_text()
     original=(original[:original.index('impl Generations {')]+
               (adapter/'generations.rs').read_text().rstrip()[:-1]+original[original.index('    #[cfg(debug_assertions)]\n    fn counters(&self)'):])

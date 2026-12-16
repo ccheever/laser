@@ -31,9 +31,18 @@ def check(libs, deps):
         names = re.findall(r"(?m)^pub(?:\(\w+\))? fn (\w+)\(", code)
         assert sorted(names) == sorted(list(entries)[:3] if source=="literals.rs" else list(entries)[3:])
         for name in names:
-            pos = code.index("{", code.index("fn "+name+"(")) + 1
-            fault = f'\n    if crate::substitute("{name}") {{ return {entries[name][1]}; }}\n'
-            code = code[:pos] + fault + code[pos:]
+            signature = re.search(rf"(?m)^pub(?:\(\w+\))? fn {name}\(([^)]*)\) -> [^{{]+{{", code)
+            args = ", ".join(re.findall(r"(\w+): ", signature[1]))
+            answer = entries[name][1]
+            wrapper = f"""{signature[0]}
+    if crate::substitute("{name}", "rust") {{ return {answer}; }}
+    let actual = probe_body_{name}({args});
+    if crate::substitute("{name}", "after") {{ return {answer}; }}
+    actual
+}}
+"""
+            body = signature[0].replace("fn "+name+"(", "fn probe_body_"+name+"(")
+            code = code[:signature.start()] + wrapper + body + code[signature.end():]
         (folder/dest).write_text("use crate::cli_k;\n" + code)
     (folder/"ported/literals.rs").write_text("use crate::cli_k;\n" + (path/"literals.rs").read_text())
     # Instrument only successful returns of the generated FFI calls, in scratch.
@@ -45,15 +54,21 @@ def check(libs, deps):
                 continue
             pos = code.index("LaserError::from_status(st)?;", code.index("pub fn "+entry+"("))
             pos = code.index("\n", pos)
-            code = code[:pos] + f'\n    crate::observed("{name}");' + code[pos:]
+            hook = f'\n    if crate::observed("{name}") {{ assert!(out_ret > 0); out_ret = 0; }}'
+            code = code[:pos] + hook + code[pos:]
             found.add(name)
         (folder/"abi"/abi.name).write_text(code)
     assert found == set(entries)
     shutil.copy(oracle/"runtime.rs", folder/"driver.rs")
     rustc("controls/driver", "runtime_probe", "-Lnative=.", *libs, deps=deps)
+    counts = {"entries": len(entries), "skipped": 0, "discarded": 0}
     for name in entries:
-        for mode, status in (("native", 0), ("rust", 7)):
+        for mode, status, message in (("native", 0, "used"), ("rust", 7, "missing"), ("after", 7, "discarded")):
             output = run(2, mode+"_"+name, ["./runtime_probe", name, mode], exits=(status,))
-            assert output.strip() == ("called " if status == 0 else "missing ") + name
-            evidence["rungs"]["2"][-1].update(equal=True, called=status==0)
+            assert output.strip() == message+" "+name
+            evidence["rungs"]["2"][-1].update(equal=True, called=mode!="rust",
+                                             consumed=mode=="native", refused=status==7)
+            if status:
+                counts["skipped" if mode=="rust" else "discarded"] += 1
     evidence["runtime_controls"] = list(entries)
+    evidence["runtime_counts"] = counts

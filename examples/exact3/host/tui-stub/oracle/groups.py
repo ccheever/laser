@@ -6,6 +6,7 @@ from laser_test import report as test_report
 import re
 import shutil
 import reload_units
+import surface_units
 from sources import SURFACE, implementation
 
 
@@ -75,30 +76,37 @@ def members(group):
 def coverage(groups, expected, root):
     """Match the published partition, source lengths and on-disk owners."""
     tables = set(Path(".").rglob("coverage.csv"))
-    found = set()
+    best = {}
     totals = {}
     for group, row in groups.items():
-        table = Path("." if group == "reload" else group) / "coverage.csv"
-        tables.remove(table)
-        with table.open() as f:
-            entries = list(csv.DictReader(f))
-        assert [e["rust_path"] for e in entries] == row["paths"].split(","), table
-        for e in entries:
-            path = e["rust_path"]
-            assert path not in found, path
-            found.add(path)
-            assert e["kind"] == ("test" if "/tests/" in path else "src")
-            lines = len((root / path).read_bytes().splitlines())
-            assert int(e["rust_lines"]) == lines, path
-            status, rung = e["status"], int(e["rung"])
-            assert 0 <= rung <= 4 and (status == "untouched") == (rung == 0)
-            assert bool(e["k_paths"]) == bool(rung), path
-            for source in e["k_paths"].split():
-                assert (table.parent / source).is_file(), source
-            counts = totals.setdefault(str(rung), {}).setdefault(status, dict(files=0, lines=0))
-            counts["files"] += 1
-            counts["lines"] += lines
-    assert not tables and found == expected, (tables, found ^ expected)
+        reports = [Path("." if group == "reload" else group) / "coverage.csv"]
+        if group == "surface":
+            # One assignment, two independently checked adapters. Preserve
+            # both ledgers and count only the strongest claim per Rust path.
+            reports.append(Path("controllers/coverage.csv"))
+        for table in reports:
+            tables.remove(table)
+            with table.open() as f:
+                entries = list(csv.DictReader(f))
+            assert [e["rust_path"] for e in entries] == row["paths"].split(","), table
+            for e in entries:
+                path = e["rust_path"]
+                assert e["kind"] == ("test" if "/tests/" in path else "src")
+                lines = len((root / path).read_bytes().splitlines())
+                assert int(e["rust_lines"]) == lines, path
+                status, rung = e["status"], int(e["rung"])
+                assert 0 <= rung <= 4 and (status == "untouched") == (rung == 0)
+                assert bool(e["k_paths"]) == bool(rung), path
+                for source in e["k_paths"].split():
+                    assert (table.parent / source).is_file(), source
+                rank = (rung, status in ("complete", "replayed"))
+                if path not in best or rank > best[path][0]:
+                    best[path] = rank, status, lines
+    assert not tables and best.keys() == expected, (tables, best.keys() ^ expected)
+    for (rung, _), status, lines in best.values():
+        counts = totals.setdefault(str(rung), {}).setdefault(status, dict(files=0, lines=0))
+        counts["files"] += 1
+        counts["lines"] += lines
     return totals
 
 
@@ -117,6 +125,9 @@ def combine(sources):
 
 
 def joined(run, tmp, laser, lead, root):
+    import serve_units
+    import unit_samples
+    samples = unit_samples.verify("serve", serve_units)
     groups, expected = inventory()
     totals = {}
     if root is not None:
@@ -139,12 +150,17 @@ def joined(run, tmp, laser, lead, root):
             continue
         if name == "surface":
             assert group_files == [implementation(key) for key in SURFACE]
+            if root is not None:
+                run("./controllers/check.sh")
+            files.extend(surface_units.sources())
         else:
             files.extend(group_files)
     # Lead modules are also linked into the scratch Rust package. Other
     # owners keep their own adapters and checks, with one cross-group link.
-    parts = [lead]
+    from build import scalar_entry, storage
+    parts = [scalar_entry(lead), *(p.read_text() for p in surface_units.NUM), *storage()]
     files.extend(reload_units.sources())
+    files.extend(serve_units.sources())
     seen = {p.read_bytes() for p in Path("vendor").rglob("*.lsrk")}
     seen.add(Path("types.lsrk").read_bytes())
     for path in files:
@@ -154,7 +170,11 @@ def joined(run, tmp, laser, lead, root):
             seen.add(raw)
     for helper in ("serve/policy", "serve/effects", "build/payload"):
         parts.append(Path(helper+".lsrk").read_text())
+    for sibling in ("wake_callback", "property_request", "captured_logs", "source_signature"):
+        shutil.copyfile(f"shared/{sibling}.lsrk", tmp/f"{sibling}.lsrk")
     reload_units.stage(tmp)
+    surface_units.stage(tmp)
+    serve_units.stage(tmp)
 
     entry = tmp / "joined.lsrk"
     entry.write_text(combine(parts))
@@ -165,6 +185,10 @@ def joined(run, tmp, laser, lead, root):
     probes = [entry.read_text(), Path("serve/oracle/helper-tests.lsrk").read_text(),
               Path("shared/text_test.lsrk").read_text()]
     probes.extend(reload_units.tests(key) for key in reload_units.UNITS)
+    probes.extend(surface_units.tests(key) for key in surface_units.UNITS)
+    for key in ("registry", "transport", "messages"):
+        probes.append(Path("surface/oracle", key+".lsrk").read_text())
+    probes.extend(serve_units.tests(key) for key in serve_units.UNITS)
     payload_test = Path("build/oracle/payload_test.lsrk").read_text()
     probes.append(payload_test[payload_test.index("\n"):])
     with open("shared/catalog.tsv") as src:
@@ -182,6 +206,6 @@ def joined(run, tmp, laser, lead, root):
     run(laser,"build",checks_wasm,"--release","--lean","--target=wasm32","-o",wasm)
     cases=int(run("node","oracle/wasm.js",wasm))
     assert cases==native["passed"] and cases>0
-    return dict(joint_wasm=cases,joint_native=cases,siblings=len(siblings),order=[name for name in groups if name not in missing], checked=checks,
+    return dict(serve_samples=samples, joint_wasm=cases,joint_native=cases,siblings=len(siblings),order=[name for name in groups if name not in missing], checked=checks,
                 absent=missing, additional_sources=list(map(str, files)), inventory=len(expected), coverage=totals,
                 approved=build["lean_approved"], residual=build["lean_total"]-build["lean_approved"])

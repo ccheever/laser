@@ -1,5 +1,11 @@
 # Shape checks
 
+## Inherited arm64 experiment
+
+The findings through the next Linux heading describe the previous
+experiment. The current reruns use [evidence.json](evidence.json).
+
+
 [observed] Returning a slice into a keyword table produced LSR1002.
 The suggested project parameter failed parsing. Returning KsSpan
 keeps the borrow at the caller. The unchanged provider declarations
@@ -101,3 +107,220 @@ all three implementation files. See coverage.csv.
 oracle/provider.py. Every host now uses the same provider file
 platform.lsrk for the extrema of nonnegative SVG magnitudes.
 This is the same source used for the original arm64 measurements.
+
+## Focused Linux replay
+
+[observed] The lead's snapshot 007 and pinned compiler rebuilt the
+inherited grammar, geometry and SVG provider in a focused join. All
+1,183 records reproduced on Linux, including the seven corner test
+inputs. The 57 replay functions passed on the three builds. Platform
+powf differed on 118 of 9,585 inputs by one ULP. This checkpoint makes
+no integrated claim on the current checkout.
+
+## Owned values and projections
+
+[observed] The first typed replay failed on all three builds with
+`test_ks_shapes_576 0 0`. Clearing the position bit on every six-word
+row cleared the rule of a two-point evenodd polygon. Testing the
+geometry tag fixed the error. The same Rust inputs now compare each
+geometry word, URL byte, command letter, arity, argument and CSS byte.
+The pinned source also supplies the seven keyword triples, continuous
+curve constants, refusal strings and the two generated 64/65 point
+polygons from the original unit tests.
+
+[observed] After moving two word comparisons into ks_shapes_bits the
+60 tests ran under Node Wasm as well as native, sanitizers and Pilot.
+All 1,208 answers matched. The generated differential compared a million
+attempts per grammar. The current build records its own libm differences.
+The overlay reproduced all answers and detected 24 skipped bindings.
+The runner uses the lead's workspace, pinned lock, snapshot check and
+provider hooks. Helpers for number conversion, geometry, SVG parsing
+and Unicode are unmodified parts of the parent vendor snapshot. No
+examples or provider code needed copying into this group.
+
+## Numeric boundaries
+
+[observed] The first four-pair signed-zero probe failed with the
+following output from the optimized stock crate.
+
+```text
+assertion `left == right` failed: zero tie 0.0 -0.0
+  left: 0
+ right: 2147483648
+```
+
+[observed] On x86-64 the pinned optimized Rust minimum returned the
+second operand on either zero tie. The original K took the first.
+The radius limit now chooses the second on that host. Both widths
+of signed zero select negative zero on the AArch64 branch. Clamping
+a dimension against positive zero now returns positive zero for a
+zero input. The generator probes all four pairs using black-box
+inputs and the original Rust function. This machine exercises the
+other rule through K vectors only.
+
+[observed] The first skipped-call audit compared all 24 binding names
+in the adapters with the observed calls and rejected each individual
+skip. The first hand mutation of the URL upper bound survived because
+the replay passed a scratch buffer larger than the ID. An exact-size
+view now follows the one-byte-short probe. The raw sweep and its cache
+are generated on the final join. A run in progress when the zero-tie
+difference was found was stopped and discarded.
+
+## Timing and memory on Linux
+
+[observed] [Final samples](baseline.json) cover 100,000 calls after
+5,000 warmups per process. The ten CSS inputs in
+[bench.rs](oracle/bench.rs) include accepted and refused cases for
+each parser. Both release builds first printed identical complete
+answers. The measured loops use the same Rust caller, retain the
+same checksums and include allocation, ABI crossing, serialization
+and drop. The native K archive and Wasm module were byte-identical
+to a separate build with the Rust tree variables unset.
+
+[observed] The medians of nine processes were 80.90 ms for Rust,
+81.85 ms for a second Rust control and 117.09 ms for the K adapter.
+The median of the nine paired changes was +42.49%. Median peak RSS
+was 2.25 MiB for each Rust control and 1.50 MiB for the overlay.
+A preliminary pass before correcting the zero probe gave +85.15%.
+Other builds ran on the same host. These are process high-water
+marks and noisy timings. They cannot isolate heap or stack traffic
+or establish a speed change between revisions.
+
+[inferred] Retain shipping Rust. Profile the repeated parser calls
+on retries and the cost of the temporary tables at integration time.
+The sample is too small to separate numeric writing, path parsing
+and projection costs. No language change follows from this run.
+
+## Joining the other groups
+
+[observed] The root metadata check failed independently of the shape
+build. Running `shared.waiting()` at the style root produced
+
+```text
+File "oracle/shared.py", line 70, in waiting
+    assert requested.pop((name,p))==item['kind']
+KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')
+```
+
+[observed] The environment ledger lists cells.rs as complete and the
+lead's SEAMS.tsv still lists it as waiting. The shapes changes to that
+ledger are specified in [NOTES.md](NOTES.md). The group driver checks
+the production join built by the lead's source selector. It verifies
+and tests the focused graph, exercises the unchanged Cargo tests with
+only this group's bodies replaced and makes no crate-wide claim.
+
+[observed] The SVG command writer and command accessor now share the
+same KsClipCommand from shared/records.lsrk. The caller lends a complete
+seven-word row. The three view fields select the ASCII verb and operand
+span without conversion through CSS. Corner words retain every binary32
+payload, including the two zeros. The live value of ShapeOutside drops
+authored position while a clip keeps it. The adapter retains the K prefix
+through its final read and materializes Rust references on demand.
+
+[observed] The first sweep after adopting the command record failed the
+equivalence check. The unaccounted clip lines were 33, 55, 79 and 147.
+Line 33 duplicates the shape parser capacity guard. The other three
+mutants survived because a wrong quote was never the only defect in
+the path, an invalid tag was paired with an invalid verb and the equality
+test never compared two empty clips. The additional variant-boundary test
+isolates each. The failed run and its stale cache are superseded by the
+replay and raw mutation results for the same final K sources.
+
+[observed] The in-flight integrated check correctly rejected stale
+results after the additional clip test landed. Its final line was
+`AssertionError: refresh with ./check.sh sweep`. Both Cargo comparisons
+had run successfully. The cache key includes the compiler revision,
+focused join, replay, vectors, resolved provider selectors and vendor
+sources. A successful group run must reproduce that key and account
+for every survivor in mutation-survivors.tsv.
+
+## Final Linux result
+
+[observed] The [focused check](evidence.json) passed on x86-64.
+Lean approved 713 sites and retained runtime checks at 412 on each
+of native64 and wasm32. The joined production style source passed
+name and type checking. All 62 replay tests passed on native O3,
+ASan with UBSan, Pilot and Node Wasm. The two example runs matched
+all 1,208 records. The generated differential accepted 291,626
+corners, 325,431 basic shapes and 170,905 clips in one million
+attempts each. The reference uses libm 0.2.16.
+
+[observed] The refreshed sweep refused 154 of 160 mutations.
+[Six equivalent changes](mutation-survivors.tsv) survived. None
+timed out. The replay refused 40 of 40 hand-seeded faults. Skipping
+any one of the 24 adapter bindings failed the example or changed
+its output. Stock and the focused overlay each passed 153 style
+and 30 exact-svg-file tests, including all 12 assigned cases.
+Both suites reached the K shape and clip parsers.
+
+[observed] The three implementation files and one replayed test file
+account for 1,108 lines at rung 3 within the group. The shared SVG
+provider requires each table to fit a u32 word count. Larger paths
+would need paging and were outside this run. The whole-crate check
+still requires the lead's waiting-list update.
+
+## Source archive audit
+
+[observed] The compiler binary and environment agreed on Update 7.
+The silent findings table classifies both style hits as false alarms.
+The outline now uses typed f32 operands for the half-width, cubic
+weights and superellipse arithmetic. New Rust inputs cover adjacent
+step counts, an infinite radius, a NaN payload, competing corner
+errors, subnormal lengths and malformed path quotes. The new inputs
+preserve every earlier vector. Only NaN sign and payload may differ.
+The platform probe counts two NaNs as equal and counts their calls.
+
+[observed] The source export exposed a dependency on the repository
+metadata in the old compiler check.
+
+```text
+fatal: not a git repository (or any parent up to mount point /var/cache)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+```
+
+[observed] The check now reads the executable's revision and records
+the host Rust version. The runner compares the full test name sets
+on Wasm and native. Its reports and regenerated mutation results
+go to scratch. The versioned JSON files are snapshots of those runs.
+
+[observed] The latest [paired measurements](baseline.json) gave
+77.08 ms for Rust, 71.37 ms for the second Rust run and 115.37 ms
+through K. The median paired change was +51.94%. Peak process RSS
+medians were 2.25 MiB on both Rust runs and 1.50 MiB through K.
+The earlier timings above describe a previous run. A separate
+K build with the Rust variables unset produced the same artifact
+hashes as the measured builds.
+
+[observed] The first audit sweep refused 36 of 40 clip faults.
+Two new survivors were `rule>1` changed to false at clip line 69
+and `a.tag==1` changed to false at line 149. An invalid command
+hid the invalid rule. URL equality only had unequal inputs. Using
+a valid command with both rules 1 and 2, then comparing two equal
+URL IDs, caught both. Only the clip sweep was rerun for this change.
+The two remaining survivors have equivalence arguments.
+
+[observed] The first manual pass stopped with `AssertionError: point`.
+The typed half constant matched four declarations after joining
+the providers. The seed now changes the unique diagonal call from
+half to one. The harness still demands exactly one replacement.
+
+[observed] The full check passed in a fresh `git archive HEAD` of
+4aacae0aab on Linux x86-64. The export had no Git metadata. The
+target and compiler cache directories were new. The aggregate SHA-256
+over the paths, contents and modes of 76,867 exported files was
+`5f3ca60ff195c34da03a2c2867279f7de38b249b54706f16d316350f28da759b`
+both before and after the check. The native archive and Wasm module
+matched the separate Rust-free builds byte for byte. The host could
+exercise arm64 zero handling only through synthetic vectors.
+
+[observed] The [archive results](evidence.json) include 68 named
+tests on native O3, sanitizers, Pilot and Node Wasm. Lean approved
+713 sites and retained 412 runtime checks per target. The example
+matched 1,270 vectors on both builds. The three million generated
+comparisons passed. The platform powf differed by one ULP on 118
+of 9,932 calls. All 24 skipped calls and 40 hand-seeded faults were
+detected. The four fast sweeps refused 154 of 160 mutations with
+zero timeouts and six documented equivalents. The stock and overlaid
+suites both passed 153 style and 30 exact-svg-file tests. The
+four assigned paths retain their group rung 3. The outstanding
+shared waiting-list issue still belongs to the lead.

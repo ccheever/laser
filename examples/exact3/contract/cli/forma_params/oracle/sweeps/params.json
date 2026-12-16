@@ -1,0 +1,43 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "files": {
+    "answers.lsrk": "06b1760d893debb1fba4fc40f37712912bcb75b64800349e8508b195e736e0c0",
+    "app_params.lsrk": "5b3b31ccc88aa118363399e04c1271c99599e5041b749aaeaaee0d698e3f7b8f",
+    "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+    "fault.py": "cb7c28617a855a0f59e520c9c981447ddf85403cc9fa834d3256962bfe295784",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "index.lsrk": "1ee85cd4d1c56d85379a033ab2ce055c4d96bc8d3769ad992efeae875938b3db",
+    "levels.lsrk": "17daf834f10332169af93b12d87f95328656c04a351bb41e83ea1f1e16324436",
+    "lower.lsrk": "56d10828be64e82d2c41af568f021cb10baf81221914d66ac0375ff1ae8c1507",
+    "order": "f70a02f5d754ce95c50eadf60eb85ac494a0a526c531f5071b87b3cd9ab16b8e",
+    "params.lsrk": "b1da7418ff45238f30bf3f2c3b108fb57ba87a7566223ea3b3e286b255b04526",
+    "queries.lsrk": "17b878c0bf4e7fa77dee5f4be08a70b4b61aac49ed5e97190887875cf014c6e5",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+    "uses.lsrk": "7dfea8f648da2f5dfd744c410e3be88a0e5ece388cd4dbb4eb5d0277222c2b9f",
+    "vectors": "1f29922491b38276cf71dcabf660f6d03ef075c09f3c4b9c872fea80c1dec192",
+    "wasm.js": "d6ac69ec1c0c3fd30b85564a946aa1a80ef272fe3037288b9121a7eb204977ca",
+    "words.lsrk": "9472f826ec002e95a9f10a2abe66f3af52cad9fc5c4c0c5e7bf642206122b12b"
+  },
+  "command": [
+    "kmutate",
+    "params.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "python3 fault.py fast",
+    "--run",
+    "python3 fault.py full",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--out",
+    "$LOG"
+  ],
+  "sha256": "d54ed3550ac1c6a87233eee2705fa94bb42b98cb758a9a064c6ac52694b5813c",
+  "seeded": 40,
+  "refused": 40
+}

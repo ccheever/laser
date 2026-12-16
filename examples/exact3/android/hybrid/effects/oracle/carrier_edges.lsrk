@@ -1,0 +1,38 @@
+@export_abi
+pub fn test_ah_local_grant() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	var grant: FixedArray[u64,1]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	if ah_local_lookup(mutations: b"ab",mutation_ends: ends.as_slice(),target: b"a",names: b"pq",ends: ends.as_slice(),source: b"q",activation: 7,edit grant: grant.as_mut_slice().take_mut(0))!= -2: return false
+	if ah_local_lookup(mutations: b"ab",mutation_ends: ends.as_slice(),target: b"a",names: b"pq",ends: ends.as_slice(),source: b"q",activation: 7,edit grant: grant.as_mut_slice())!=1 or grant[0]!=7: return false
+	if ah_local_lookup(mutations: b"ab",mutation_ends: ends.as_slice(),target: b"x",names: b"pq",ends: ends.as_slice(),source: b"p",activation: 7,edit grant: grant.as_mut_slice())!=0 or grant[0]!=0: return false
+	if ah_local_lookup(mutations: b"",mutation_ends: ends.as_slice(),target: b"a",names: b"pq",ends: ends.as_slice(),source: b"z",activation: 0,edit grant: grant.as_mut_slice())!= -1 or grant[0]!=0: return false
+	return ah_local_lookup(mutations: b"",mutation_ends: ends.as_slice(),target: b"a",names: b"pq",ends: ends.as_slice(),source: b"q",activation: 1,edit grant: grant.as_mut_slice())== -2
+
+@export_abi
+pub fn test_ah_local_fence() -> bool:
+	var released: FixedArray[u64,4]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
+	released[1]=9
+	released[2]=42
+	if ah_local_finish(released: released.as_slice(),admitted: false,data: true,edit dst: pair.as_mut_slice())!=0 or pair[0]!=0: return false
+	if ah_local_finish(released: released.as_slice(),admitted: true,data: false,edit dst: pair.as_mut_slice())!=4: return false
+	return pair[0]==9 and pair[1]==42
+
+@export_abi
+pub fn test_ah_local_settle() -> bool:
+	facets fuel
+	var st: FixedArray[u64,13]=fixed_new()
+	var slot: FixedArray[u32,1]=fixed_new()
+	st[1]=1
+	st[5]=12
+	st[7]=1
+	if ah_local_sample(edit st: st.as_mut_slice(),id: 12,sequence: 1,op: 0,reply: 0,edit slot: slot.as_mut_slice())!=1: return false
+	if ah_local_sample(edit st: st.as_mut_slice(),id: 12,sequence: 1,op: 1,reply: 0,edit slot: slot.as_mut_slice())!=0: return false
+	if ah_local_sample(edit st: st.as_mut_slice(),id: 12,sequence: 1,op: 1,reply: 1,edit slot: slot.as_mut_slice())!=2: return false
+	if ah_local_sample(edit st: st.as_mut_slice(),id: 12,sequence: 1,op: 2,reply: 1,edit slot: slot.as_mut_slice())!=0 or st[8]!=0: return false
+	if ah_local_sample(edit st: st.as_mut_slice(),id: 12,sequence: 1,op: 2,reply: 0,edit slot: slot.as_mut_slice())!=4 or st[8]!=1: return false
+	if ah_local_sample(edit st: st.as_mut_slice(),id: 12,sequence: 1,op: 2,reply: 0,edit slot: slot.as_mut_slice())!=0: return false
+	return ah_local_sample(edit st: st.as_mut_slice(),id: 12,sequence: 1,op: 0,reply: 0,edit slot: slot.as_mut_slice())==0

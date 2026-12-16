@@ -164,3 +164,76 @@ The paired runs and additional stock repeats are recorded in
 oracle/matrix-retries.log.txt. The cause is open. This blocks integrated
 credit even though an isolated linked pass exercised all the document
 checks in support/window_keys.rs.
+
+**On compiler 3214567e (2026-12-15).** The full check now gates on
+the stock failure set and reruns a test failing on one side only
+(oracle/compare.py `rerun`). The first full run failed the matrix test
+in the linked web suite only, with `finite-style+design-mode` BadColor
+at mechanism_matrix.rs:208. Rerun alone on those binaries, the test
+failed 2 of 3 linked runs and 0 of 3 stock runs, then 1 of 8 linked
+runs and 0 of 8 stock runs. That makes 3 of 11 linked and 0 of 11
+stock. Stock's own isolated failures in round 1 (2 of 6, same
+assertion) make this test unreliable evidence either way. The lower
+stock rate today means the gate treats it as a difference. The failing
+pair changes from run to run, and the test rewrites one app directory
+for 2,701 cases in turn. In the recorded full run (commit 3566f410cf)
+the test passed on both sides, and the gate passed. The cause is
+unresolved.
+
+## Friction on compiler 3214567e (audit round 2)
+
+**An arena declared inside a loop body.** A K test helper that builds a
+fresh scratch buffer on each pass of a counted loop is refused with a
+message that names neither the arena nor the loop:
+
+    fn v(key, s: Slice[u8], at, part: u32) -> u32:
+    	var pos: u32=0
+    	for step in 0..<(key.len+1):
+    		var pair: Arena[u8]=arena_new(0)
+    		let piece=key.tail(pos)
+    		if not send(edit pair:, s: piece.take(1)): return 9
+    		pos+=1
+    	return 9
+
+`laser check` says `[LSR1005] Error line 8:2: cannot consume outer
+moved value inside a loop body`, pointing at the `for`. Moving the
+`var pair` above the loop passes. I wanted a loop-local arena that is
+released each pass. I wrote a `FixedArray[u8,32]` declared before the
+loop with an explicit fill count. The reproducer is
+`scratch/t/b1.lsrk` and `b2.lsrk`.
+
+**Lean cutpoint on a loop that calls K writers.** A test helper that
+streams a source through `web_script_part`, with a counted loop whose
+body calls the export twice, branches on the answer and appends to an
+arena, failed `Lean certify gate ... web_test_code_stream failed Lean
+cutpoint check`. Every test that called it was listed as failing too.
+Moving the loop body into a helper that edits a `FixedArray[u32,4]`
+state passed. The diagnostic names the function but not the loop or the
+invariant it could not establish.
+
+**`out` is not a binding name.** `var out: Arena[u8]=arena_new(0)`
+gives `[LSR0002] expected binding name; found out`. Renaming fixed it.
+The message could say that `out` is reserved.
+
+**No Lean-free test build that is not `--tier1-only`.** The wasm test
+module has to pass the Lean gate, because `laser build` offers only
+`--lean` or `--tier1-only`. `laser test` runs the same helpers natively
+without that gate. Test helpers therefore have to be written for the
+prover even though they are not shipped.
+
+**A view lives to the end of its function.** A `let` view of fixed
+storage keeps its shared lock after its last use, so a later write to
+the storage is refused:
+
+    pub fn test_view_ends() -> bool:
+    	var d: FixedArray[u8,4]=fixed_new()
+    	let v=d.as_slice()
+    	if v[0]!=0: return false
+    	d[0]=1
+    	return d[0]==1
+
+`laser check` reports `[LSR1003] ... aliasing conflict on d: cannot
+acquire Exclusive access while Shared lock (from 81..96) is active`.
+The hint (use the view inside a smaller block) works, as does calling
+`d.as_slice()` at each use. Tests that check an answer and then reuse
+the buffer need either form. The reproducer is `scratch/t/b3.lsrk`.

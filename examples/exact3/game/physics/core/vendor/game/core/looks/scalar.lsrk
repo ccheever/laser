@@ -1,0 +1,138 @@
+// One closed game declares a u32 instance and publishes the same u32
+// under one stable name. Each edit is a presentation. MAX omits both.
+// Each output row holds current, before, read_publication, birth and
+// the two most recent presentations' changes in chronological order.
+// MAX is absent and MAX-1 denotes a withdrawal. All u32 values are data.
+const GC_LOOKS_ABSENT: u64=18446744073709551615
+const GC_LOOKS_WITHDRAWN: u64=18446744073709551614
+
+fn gc_looks_scalar_remove(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit slots: Arena[GcLookSlot], edit life: GcLookLife, edit trace: Arena[u64]) -> bool:
+	requires rows.len<=pool.limit
+	if slots.len==0: return true
+	var row=slots.at(0)
+	var current=row.current
+	var before=row.before
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: before, edit trace:)!=1: return false
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: current, edit trace:)!=1: return false
+	row.before=before
+	row.current=current
+	row.born=0
+	slots[0]=row
+	return true
+
+@export_abi
+pub fn gc_looks_scalar_history(capacity: u32, key: Slice[u8], edits: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if edits.len>dst.len/6: return false
+	// The single canonical instance key stays live through the last log read.
+	var keys=gc_payload_pool(key.len)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var owner=gc_instance_empty(namespace: 4294967295, index: 4294967295)
+	if not gc_instance_intern(edit pool: keys, edit cells:, edit bytes:, edit dst: owner, key:): return false
+	var pin=gc_instance_empty(namespace: 4294967295, index: 4294967295)
+	var claim=pin.claim
+	if not gc_payload_share(edit cells:, source: owner.claim, edit dst: claim): return false
+	pin.claim=claim
+	if gc_instance_order(edit cells:, edit bytes:, left: owner, right: pin)!=2: return false
+	let token=gc_instance_token(edit cells:, key: pin)
+	var directory=gs_banks_new()
+	var entries: Arena[GsMapEdit]=arena_new(0)
+	if not gs_banks_reserve(edit cells: entries, count: 1, limit: 1): return false
+	var batch: Arena[GsMapEdit]=arena_new(0)
+	var op=gs_banks_blank()
+	op.key=GsMapKey(tag: 1, first: pin.claim.kind, second: 0, start: 0, length: key.len, member: 1)
+	if not batch.push(op): return false
+	var counters: Arena[u64]=arena_new(0)
+	let meter=gs_meter_open(edit cells: counters, counted: true, limit: 54)
+	var decl=gc_decl_new(owner: token, look: 1)
+	// At peak there is a current word, its predecessor and one candidate.
+	// The projection log retains a separate claim on the same immutable word.
+	var pool=gc_buffer_new(capacity)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(0)
+	var rule=gc_look_rule(kind: 0, armed: false)
+	var last=gc_box_empty(1)
+	var previous: u64=GC_LOOKS_ABSENT
+	for i in 0..<edits.len:
+		let value=edits[i]
+		let serial=as_u64(i)+1
+		let at=6*i
+		var change: u64=GC_LOOKS_ABSENT
+		var current: u64=GC_LOOKS_ABSENT
+		var prior: u64=GC_LOOKS_ABSENT
+		var projection: u64=GC_LOOKS_ABSENT
+		var pending=gc_box_empty(1)
+		let found=gs_banks_find(state: directory, edit cells: entries, pool: key, key: op.key, epoch: serial, planned: false)
+		let present=found!=4294967295
+		let removing=value==GC_LOOKS_ABSENT
+		let allocated=slots.len
+		let replayed=directory.replayed
+		var born: u64=0
+		if not removing:
+			if value>4294967295: return false
+			if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: serial, value:)!=1: return false
+			op.value=GsMapValue(slot: as_u64(decl.hint.slot), version: decl.hint.born)
+		// Only insertions and withdrawals change the stable slot mapping.
+		if removing==present:
+			op.remove=as_u32(removing)
+			batch[0]=op
+			if not gs_banks_batch(edit state: directory, edit cells: entries, pool: key, epoch: serial, edit batch:): return false
+			if not gs_banks_commit(edit state: directory, epoch: serial): return false
+			if not gs_banks_settle(edit state: directory, edit cells: entries, pool: key): return false
+		if not gs_meter_pass(bank: meter, edit cells: counters, pages: 0, rows: 0, visited: as_u64(present), copied: as_u64(not removing), allocated: as_u64(slots.len-allocated), lookups: 1, replayed: directory.replayed-replayed): return false
+		if removing:
+			if directory.held!=0: return false
+			if present:
+				if not gc_looks_scalar_remove(edit pool:, edit rows:, edit slots:, edit life:, edit trace:): return false
+				change=GC_LOOKS_WITHDRAWN
+		else:
+			if directory.held!=1: return false
+			if not gc_decl_publish(edit slots:, edit decl:, serial:): return false
+			let mapped=entries.at(directory.active).value
+			let row=slots.at(as_u32(mapped.slot))
+			let visible=row.changed==serial and row.before.token!=0
+			let read=gc_look_typed(edit rows:, current: row.current, prior: row.before, visible:, wanted: 1)
+			if read.status!=1: return false
+			current=read.value
+			if read.has_before: prior=read.before
+			let published=gc_look_downcast(edit rows:, box: row.current, wanted: 1)
+			if published.status!=1: return false
+			projection=published.value
+			born=mapped.version
+			if decl.hint.added or decl.hint.changed:
+				if gc_box_clone(edit life:, edit rows:, source: row.current, edit dst: pending)!=1: return false
+				change=projection
+			if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1: return false
+		if last.token!=0:
+			let old=gc_look_downcast(edit rows:, box: last, wanted: 1)
+			if old.status!=1: return false
+			previous=old.value
+		dst[at]=current
+		dst[at+1]=prior
+		dst[at+2]=projection
+		dst[at+3]=born
+		dst[at+4]=previous
+		dst[at+5]=change
+		if previous==GC_LOOKS_ABSENT:
+			dst[at+4]=change
+			dst[at+5]=GC_LOOKS_ABSENT
+		if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: last, edit trace:)!=1: return false
+		last=pending
+		previous=GC_LOOKS_ABSENT
+		if change==GC_LOOKS_WITHDRAWN: previous=change
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: last, edit trace:)!=1: return false
+	if not gc_looks_scalar_remove(edit pool:, edit rows:, edit slots:, edit life:, edit trace:): return false
+	for i in 0..<rows.len:
+		if rows.at(i).claims!=0: return false
+	if dst.len-6*edits.len>=5:
+		let work=gs_meter_present(bank: meter, edit cells: counters)
+		dst[6*edits.len]=work.lookups
+		dst[6*edits.len+1]=work.replayed
+		dst[6*edits.len+2]=work.visited
+		dst[6*edits.len+3]=work.copied
+		dst[6*edits.len+4]=work.allocated
+	if not gc_instance_drop(edit pool: keys, edit cells:, edit bytes:, edit key: pin): return false
+	return gc_instance_drop(edit pool: keys, edit cells:, edit bytes:, edit key: owner)

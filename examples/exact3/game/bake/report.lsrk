@@ -37,7 +37,7 @@ pub fn gb_hex(digest:Slice[u8],edit dst:Slice[u8],at:u32) -> u32:
 		dst[at+2*i+1]=GB_HEX[b&15]
 	return at+64
 
-pub fn gb_meta(world:Slice[u8],target:u32,bundle,manifest:Slice[u8],keys,shaders,layouts:u32,edit dst:Slice[u8]) -> u32:
+pub fn gb_meta(world:Slice[u8],target:u32,bundle,manifest:Slice[u8],keys,shaders,layouts:u64,edit dst:Slice[u8]) -> u32:
 	if base_validate(world)!=as_u64(world.len): return GM_NONE
 	var at=gm_add(edit dst:,at:0,text:b"renderer=baked\nworld=")
 	at=gm_add(edit dst:,at:,text:world)
@@ -48,13 +48,18 @@ pub fn gb_meta(world:Slice[u8],target:u32,bundle,manifest:Slice[u8],keys,shaders
 	at=gm_add(edit dst:,at:,text:b"\nmanifest_sha256=")
 	at=gb_hex(digest:manifest,edit dst:,at:)
 	at=gm_add(edit dst:,at:,text:b"\nkey_rows=")
-	at=gm_number(edit dst:,at:,v:keys)
+	at=gb_number(edit dst:,at:,v:keys)
 	at=gm_add(edit dst:,at:,text:b"\nshader_count=")
-	at=gm_number(edit dst:,at:,v:shaders)
+	at=gb_number(edit dst:,at:,v:shaders)
 	at=gm_add(edit dst:,at:,text:b"\nlayout_count=")
-	at=gm_number(edit dst:,at:,v:layouts)
+	at=gb_number(edit dst:,at:,v:layouts)
 	return gm_add(edit dst:,at:,text:b"\n")
 
 pub fn gb_bundle(table,manifest:Slice[u8],edit dst:Slice[u8]) -> u32:
 	let at=gm_add(edit dst:,at:0,text:table)
 	return gm_add(edit dst:,at:,text:manifest)
+
+fn gb_number(edit dst:Slice[u8],at:u32,v:u64) -> u32:
+	var tmp:FixedArray[u8,20]=fixed_new()
+	let n=gd_decimal(edit dst:tmp.as_mut_slice(),n:v)
+	return gm_add(edit dst:,at:,text:tmp.as_slice().take(n))

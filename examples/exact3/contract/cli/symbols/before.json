@@ -1,0 +1,64 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "source_sha256": "6bdead27f2ed72df025da27003520428841bdf26161d82f1d62f1e2b27273850",
+  "approved": 827,
+  "residual": 560,
+  "vectors": 508,
+  "tests": 509,
+  "wasm": 508,
+  "mutations": {
+    "seeded": 240,
+    "initial_survivors": 59,
+    "refused": 236,
+    "equivalent": 4
+  },
+  "generated_per_entry": 1000000,
+  "only_stock": [],
+  "only_adapter": [],
+  "failure": "rung 3 blocked by Cargo failures, see oracle/*.log.gz",
+  "cargo": [
+    {
+      "command": "cargo test --offline --locked --config profile.test.package.contract.opt-level=1 --config profile.test.package.contract-syntax.opt-level=1 --config profile.test.package.contract-analyze.opt-level=1 --config profile.test.package.contract-lower.opt-level=1 --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+      "exit": 101,
+      "passed": 2295,
+      "failed": 116,
+      "ignored": 2,
+      "assigned": 56,
+      "dependent": 19,
+      "missing": [
+        "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+        "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared"
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked -p contract --test it -- symbols:: visible_fields:: --test-threads=1",
+      "exit": 101,
+      "passed": 56,
+      "failed": 2,
+      "ignored": 0,
+      "assigned": 56,
+      "dependent": 0,
+      "missing": [
+        "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+        "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared"
+      ]
+    },
+    {
+      "command": "cargo test --offline --locked --config profile.test.package.contract.opt-level=1 --config profile.test.package.contract-syntax.opt-level=1 --config profile.test.package.contract-analyze.opt-level=1 --config profile.test.package.contract-lower.opt-level=1 --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+      "exit": 101,
+      "passed": 2295,
+      "failed": 116,
+      "ignored": 2,
+      "assigned": 56,
+      "dependent": 19,
+      "missing": [
+        "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+        "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared"
+      ]
+    }
+  ],
+  "failure_output": "RuntimeError: rung 3 blocked by Cargo failures, see oracle/*.log.gz"
+}

@@ -41,3 +41,14 @@ vendor/session/host/identity.lsrk
 vendor/session/host/lease.lsrk
 vendor/session/host/stage.lsrk
 vendor/session/types.lsrk
+vendor/session/carriers/factory.lsrk
+vendor/session/editing/attribute.lsrk
+vendor/session/editing/binding.lsrk
+vendor/session/editing/capture.lsrk
+vendor/session/editing/choice.lsrk
+vendor/session/editing/declaration.lsrk
+vendor/session/editing/domain.lsrk
+vendor/session/editing/failure.lsrk
+vendor/session/editing/header.lsrk
+vendor/session/editing/naming.lsrk
+vendor/session/editing/resolved.lsrk

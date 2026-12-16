@@ -134,35 +134,36 @@ pub fn gp_scissor(src: Slice[u32],w,h: u32,edit dst: Slice[u32]) -> bool:
 	dst[3]=r.height
 	return true
 
-// States are a tag followed by a scissor (1) or full sparse mask (2).
-// The save stack holds independently owned snapshots, each followed by
-// its length. Its first word is the number of live words after the header.
-@export_abi
-pub fn gp_save(edit stack: Slice[u32],current: Slice[u32]) -> bool:
-	facets no_gc, fuel
-	if stack.len<2 or current.len==0 or stack[0]>stack.len-2: return false
-	let at=1+stack[0]
-	if current.len>=stack.len-at: return false
-	for i in 0..<current.len:
-		stack[at+i]=current[i]
-	stack[at+current.len]=current.len
-	stack[0]=at+current.len
-	return true
+// Each slot stores a tag and optional scissor. A mask lives in an
+// opaque shared lease at the same slot. Never serialize it on save.
+// One row crosses the ABI per operation, even past 2^32 saved rows.
+pub record gp_ClipFrame:
+	tag: u32
+	x: u32
+	y: u32
+	w: u32
+	h: u32
 
 @export_abi
-pub fn gp_restore(edit stack: Slice[u32],edit dst: Slice[u32]) -> u64:
-	facets no_gc, fuel
-	if stack.len==0 or stack[0]>=stack.len: return 18446744073709551615
-	let top=stack[0]
-	if top==0: return 0
-	let n=stack[top]
-	if n>=top or n==0: return 18446744073709551615
-	if dst.len>=n:
-		let start=top-n
-		for i in 0..<n:
-			dst[i]=stack[start+i]
-		stack[0]=start-1
-	return as_u64(n)
+pub fn gp_save(edit depth: u64,current: Slice[u32],edit saved: gp_ClipFrame) -> u64:
+	let bad: u64=18446744073709551615
+	if depth==bad or current.len==0: return bad
+	let tag=current[0]
+	if tag>2: return bad
+	if tag==1:
+		if current.len!=5: return bad
+		saved=gp_ClipFrame(tag:,x: current[1],y: current[2],w: current[3],h: current[4])
+	else:
+		saved=gp_ClipFrame(tag:,x: 0,y: 0,w: 0,h: 0)
+	let slot=depth
+	depth=slot+1
+	return slot
+
+@export_abi
+pub fn gp_restore(edit depth: u64) -> u64:
+	if depth==0: return 18446744073709551615
+	depth=depth-1
+	return depth
 
 @export_abi
 pub fn gp_push_clip(current,src: Slice[u32],rule,w,h: u32,debug: bool,edit dst: Slice[u32]) -> u64:

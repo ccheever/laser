@@ -232,3 +232,38 @@ pub fn ph_cleanup(edit frame: Slice[u64], edit q: Slice[u64], edit state: Slice[
 		return 4
 	frame[0]=5
 	return 5
+
+// For a string spanning several loans, retain byte offsets in the original
+// UTF-8 input. Chunks end on scalar boundaries. End zero means all whitespace.
+@export_abi
+pub fn ph_trim_part(part: Slice[u8], offset: u64, edit span: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if span.len<2 or offset>18446744073709551615-as_u64(part.len): return false
+	var i: u32=0
+	while i<part.len:
+		let scalar=base_scalar(s: part, at: i)
+		if as_u32(scalar)==4294967295: return false
+		if not base_whitespace(as_u32(scalar)):
+			if span[1]==0: span[0]=offset+as_u64(i)
+			span[1]=offset+(scalar>>32)
+		i=as_u32(scalar>>32)
+	return true
+
+// Only decimal runs can be arbitrarily long in the MediaStore grammar.
+// Collapse each nonempty run to one digit, including across a loan boundary.
+// Literal segments contain no digits. More than 128 retained bytes cannot
+// match any accepted URI. The ordinary URI entry still checks the grammar.
+@export_abi
+pub fn ph_uri_part(part: Slice[u8], used: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if used>dst.len: return 4294967295
+	var n=used
+	for i in 0..<part.len:
+		var c=part[i]
+		if c>=48 and c<=57:
+			if n!=0 and dst[n-1]==48: continue
+			c=48
+		if n==dst.len: return 4294967295
+		dst[n]=c
+		n+=1
+	return n

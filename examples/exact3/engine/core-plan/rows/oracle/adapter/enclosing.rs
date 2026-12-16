@@ -37,7 +37,7 @@ impl BatchPin{
             let mut f=[0;7];
             assert!(b.store.borrow_mut().frame(0,b.generation,id,&mut f).unwrap());
             Enclosing{
-                region:f[1] as u32,
+                region:u32::try_from(f[1]).unwrap(),
                 value:(f[2]!=0).then(||b.value(f[2])),
                 index:(f[3]!=0).then_some(f[4] as usize),
                 context:b.contexts[f[5] as usize-1].clone(),

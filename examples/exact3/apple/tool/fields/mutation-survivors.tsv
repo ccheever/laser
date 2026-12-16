@@ -1,0 +1,2 @@
+file	line	was	became	reason
+oracle/device.lsrk	15	>	>=	When the launch prefix consumes all remaining output bytes the nonempty --notes-suite suffix cannot fit. Both branches return false without publishing any bytes.

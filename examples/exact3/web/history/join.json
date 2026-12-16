@@ -23,11 +23,13 @@
     "history/route_split_cold.lsrk",
     "history/route_split_policy.lsrk",
     "history/route_window.lsrk",
+    "history/script_parts.lsrk",
     "history/settings_shape.lsrk",
     "history/tab_keys.lsrk",
     "history/web_keep.lsrk",
     "history/web_persist.lsrk",
-    "history/web_settings.lsrk"
+    "history/web_settings.lsrk",
+    "history/wide.lsrk"
   ],
   "sha256": {
     "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
@@ -40,23 +42,23 @@
     "routing_bytes.lsrk": "57e6236854f8df6ac2534f3a75f2cab5fec010fcd1264f040c879c251e0489a9",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-    "webjoined.lsrk": "706d4e081a744b851883a0ab90a6a2bfb20393432e4a5a161ce260404cf83ea6"
+    "webjoined.lsrk": "9192a2460957281007a515fbdb46d38d7e169fa3ddcb0cc9f725d741afa91774"
   },
   "native64": {
-    "approved": 3221,
-    "residual": 2001
+    "approved": 3399,
+    "residual": 2084
   },
   "wasm32": {
-    "approved": 3221,
-    "residual": 2001
+    "approved": 3399,
+    "residual": 2084
   },
   "public_functions": {
     "embed": 10,
-    "sanitize": 16,
-    "history": 52
+    "sanitize": 26,
+    "history": 54
   },
   "embed": {
     "calls": 189,
-    "bytes": 419763
+    "bytes": 431807
   }
 }

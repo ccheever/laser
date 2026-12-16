@@ -166,7 +166,7 @@ join. In particular, let the owner of the bounds expose compatible
 loans and keep the full input validation. These results give no basis
 for adopting this experimental section.
 
-## Integration and evidence limits
+## Initial integration and evidence limits
 
 [observed] The adapter requests both standalone advice paths from K.
 It retains the original lookup and projection providers. For collection
@@ -195,5 +195,136 @@ run. The first attempt to select the unit binary stopped at
 `KeyError: 'unit'` because Cargo lists the library target as rlib. Matching
 the lib.rs source path fixed the test harness. The rerun exercised all
 20 entries. The [report](REPORT.md) records the 116 matched failures,
-two ignored cases, process abort and assigned tests. The whole check
-reports failure even when the failure sets agree.
+two ignored cases, process abort and assigned tests. That version of the whole check
+reported failure even when the failure sets agreed.
+
+## Compiler 3214567e follow-up
+
+[observed] The pre-change rerun used the same compiler as the earlier
+measurements. The original and adapted Cargo suites each had 2,275
+passes, 116 failures, 2 ignored and one abort after recovery. Both
+passed 19 dependent tests. The old gate failed both groups solely for
+their nonzero exits. Preserve the suite outcomes and gate on additional
+failures by name, including attributed aborts. The recorded mutation
+tables from the five original roots are unchanged.
+
+[observed] The largest open row is lowered.rs. The K hole index uses
+the lead's CliSpan and contract-types' CtHoleInfo. Binary search and
+insertion into a K arena implement the source, line, column, end-column
+map including last-write replacement across expression occurrences.
+A K lookup consumes the ordered row IDs. Rust still lends HoleInfo
+objects, source texts and the caller-visible reply. Five native tests
+and 1,024 generated comparisons passed. Shifting rows can cost quadratic
+time on reverse input. Do not infer a gain from the earlier reducer
+timing. The shared record and arena support sufficed without a language
+change.
+
+[observed] Termination now owns the entry order and the relative order
+of placement and inspector refusals. A CliEntryTermination arena holds
+indices into the pinned payload dictionaries, and an index arena holds
+unplaced warnings. The adapter converts the selected leases when K
+finishes. The UTF-8 writer uses base's checked cursor for the main
+source and four public messages. Seven tests passed. A reduced pass
+matched 1,024 messages and 1,024 tables. The same inspector still
+owns the original Plans, Checks and map callbacks. A read-only snapshot
+of these inputs would eliminate the temporary flag vector.
+
+[observed] Advice now calls the lower group's own K implementation of
+warning rank. The emitted byte ranges are validated before the old
+stable order consumes them. The selected sources under vendor/contract
+are unchanged. The runner compares the base files byte for byte with
+the newest local snapshot. It selected 007. The check matched 32
+rank fixtures and 1,024 generated ID and message pairs. The bridge
+still copies UTF-8 into a batch. Batches split on row boundaries at
+the binding limit. This is not a measured optimization.
+
+[observed] Collection's K reply now distinguishes the mapped-plan
+invariant, required-collection refusal, directory request and error
+prefix. The bridge truncates only at that returned length. Ten native
+cases and 1,024 generated prefix comparisons passed. The stack reply
+uses four u32 words, with four of four sites approved. The provider
+still materializes the admitted plan, errors and canonical directory.
+
+## Follow-up evidence and timing
+
+[observed] The earlier staged comparison above describes the original
+five roots. The follow-up uses one full run from the pinned stock tree.
+Before editing, the old runner reported `failures ['stock', 'adapted']`.
+The comparison now checks additional failures and aborts by test name.
+Each nonzero Cargo exit must still have a named explanation. Recovering
+the suffix leaves the original abort in the results. A successful
+comparison cannot establish a passing integration suite.
+
+[observed] Each of the original five mutation samples retains the
+compiler and input hashes. For the four new roots, the fast command
+builds just that root's tests for Wasm and compares the Rust vectors.
+Only survivors need the native and Pilot command. All final samples
+cover 40 faults per file with at most two workers. The original rank
+case had both an odd endpoint count and excess text. Two altered
+guards survived until the test isolated the first condition. A changed
+lookup bound timed out after 360 seconds across both stages. Starting
+with the empty loan catches the bad index immediately. The final three
+survivors in the hole index each admit equality inside a branch that
+already requires unequal operands.
+
+[observed] The new native workloads use seed 153. The private hole
+loop, message strings, warning ID predicate and first-error selection
+come from the pinned source with projected inputs. Rank calls the
+original lower crate. Entry order, paging and plan matching use
+explicit models. The native driver combines every one-byte value at
+the str boundary with longer UTF-8, repeated symbols, empty fields,
+embedded controls and line breaks. Rust cannot pass an invalid str.
+For those cases the comparison uses std::str::from_utf8 at the boundary.
+No floating-point input occurs in these operations. Oversized fields
+and unbounded input sizes remain open as described in BLOCKERS.md.
+
+[observed] The adapter entry list comes from the installed calls.
+Two omission modes get additional cases in the probe binary alone.
+A changed return and a skipped call each have to break the selected
+passing Rust assertion. For the stock-body control the original body
+takes over while the K result is poisoned. The assertion then passes
+without a return from the selected K binding. That is exactly the
+loss of sensitivity which would fail the ordinary control. Retaining
+the markers distinguishes this result from an unrelated test failure.
+
+[observed] The [section measurements](oracle/cost.csv) use the raw
+release ABI, rustc -O, a warm-up and 21 alternating pairs per section
+with a separate Rust repeat. The [driver](oracle/cost.rs) checks equal
+results before timing and consumes all outputs. The intervals use the
+same resampling rule as the summary. Ratios above one cost more in K.
+
+| Work per call | Calls per sample | K/Rust | 95% interval | Repeat Rust/Rust | 95% interval |
+|---|---:|---:|---:|---:|---:|
+| 64 descending hole rows, 32 keys | 1,000 | 1.986 | 1.677–2.101 | 0.985 | 0.913–0.999 |
+| 512 descending hole rows, 256 keys | 30 | 6.162 | 5.587–6.353 | 0.989 | 0.978–0.993 |
+| Pack and rank 64 warnings | 2,000 | 1.503 | 1.302–2.146 | 1.084 | 0.910–1.510 |
+| Order 64 report IDs and their refusals | 5,000 | 0.909 | 0.900–0.918 | 1.000 | 0.995–1.004 |
+| Format one missing-map message | 20,000 | 2.510 | 2.472–2.558 | 1.000 | 0.988–1.002 |
+| Select the first of eight errors | 100,000 | 1.060 | 0.888–1.126 | 1.002 | 0.996–1.107 |
+
+The Rust comparators use the original map loop, rank functions,
+format strings and first-error helper on small types. The report
+workload models ordered publication of integer IDs. It excludes the
+snapshot callback and report materialization. Packing and result
+allocation are timed. The same Rust first-error helper converts the
+selected vector into one public error in both paths. See
+`python3 oracle/cost.py` after the main check.
+
+A separate run of the combined section binary under time -l reached
+3,440,640 bytes RSS. This includes the Rust control. At 512 inputs
+the K bridge uses 10,240 logical bytes for four u32 columns and an
+order vector, plus 9,216 bytes of live K rows at 36 bytes per distinct
+key. Rust prepares 10,240 bytes of Point and ID pairs, plus its BTreeMap
+and the returned 1,024-byte order. This omits allocator slack and
+metadata. Retained real payloads cost more on both sides. The 64-entry
+workload stores 64 four-word K rows and 16 u32 misses in its two
+arenas, plus caller buffers. The warning batch uses two offsets and a
+rank per row in addition to the copied bytes. The reply is four words.
+
+[inferred] Descending order makes shifting after binary search grow
+quadratically. Measure a stable sort of input IDs followed by a linear
+last-write pass before considering adoption. Profile the producer join
+and compare lending existing UTF-8 against packing the warning batch.
+The report model's smaller median cannot establish a speedup on real
+reports. The reply interval crosses one. Keep shipping Rust. These
+results give no evidence that a syntax or language change is needed.

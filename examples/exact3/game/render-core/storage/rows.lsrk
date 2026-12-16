@@ -1,0 +1,83 @@
+from "types.lsrk" import RcOrderEntry
+
+// Prefix of live directory positions followed by reusable backing ids.
+// Appending a new backing loan supplies 0xffffffff, never a live index.
+// Return the new size and the selected backing id, or all ones on refusal.
+@export_abi
+pub fn rc_order_directory(edit ids: Slice[u32], used, at: u32, insert: bool) -> u64:
+	facets no_gc, fuel
+	if used>ids.len or used>8388607: return 0xffffffffffffffff
+	if insert:
+		if at>used or used>=ids.len or used==8388607: return 0xffffffffffffffff
+		var id=ids[used]
+		if id==0xffffffff: id=used
+		if id>=ids.len: return 0xffffffffffffffff
+		var i=used
+		while i>at:
+			invariant i<=used
+			ids[i]=ids[i-1]
+			i-=1
+		ids[at]=id
+		return (as_u64(used+1)<<32)|as_u64(id)
+	if at>=used: return 0xffffffffffffffff
+	let old=ids[at]
+	if old>=ids.len: return 0xffffffffffffffff
+	for j in at..<(used-1):
+		ids[j]=ids[j+1]
+	ids[used-1]=old
+	return (as_u64(used-1)<<32)|as_u64(old)
+
+// Owners move independently of their directory position. The inactive
+// suffix is a stack. All live payloads are addressed through row.owner.
+@export_abi
+pub fn rc_order_payload(edit ids: Slice[u32], used, released: u32, insert: bool) -> u32:
+	if used>ids.len: return 0xffffffff
+	if insert:
+		if used>=ids.len: return 0xffffffff
+		let id=ids[used]
+		if id==0xffffffff: return used
+		if id>=ids.len: return 0xffffffff
+		return id
+	if used==0 or released>=ids.len: return 0xffffffff
+	ids[used-1]=released
+	return released
+
+// Row verbs match rc_list_insert/remove/rekey. Use real live loans
+// rather than trusting a plan from another list. Only a successful
+// result publishes the two new prefix lengths. A rekey changes sort
+// alone, retaining the canonical owner, part and slot.
+@export_abi
+pub fn rc_order_rows(edit left: Slice[RcOrderEntry], edit right: Slice[RcOrderEntry], n, m, verb, at: u32, value: RcOrderEntry) -> u64:
+	facets no_gc, fuel
+	if n>512 or m>512 or n>left.len or m>right.len: return 0xffffffffffffffff
+	if verb==3:
+		if at>n or n>=512 or n>=left.len or value.part>65535 or value.owner==0xffffffff: return 0xffffffffffffffff
+		var i=n
+		while i>at:
+			invariant i<=n
+			left[i]=left[i-1]
+			i-=1
+		left[at]=value
+		return as_u64(n+1)<<32
+	if verb==7:
+		if at>=n: return 0xffffffffffffffff
+		for j in at..<(n-1):
+			left[j]=left[j+1]
+		return as_u64(n-1)<<32
+	if verb==10:
+		if at>=n: return 0xffffffffffffffff
+		var row=left[at]
+		row.sort=value.sort
+		left[at]=row
+		return as_u64(n)<<32
+	if verb==2:
+		if m!=0 or at>n or n-at>right.len: return 0xffffffffffffffff
+		for j in at..<n:
+			right[j-at]=left[j]
+		return (as_u64(at)<<32)|as_u64(n-at)
+	if verb==9:
+		if n+m>512 or n+m>left.len: return 0xffffffffffffffff
+		for j in 0..<m:
+			left[n+j]=right[j]
+		return as_u64(n+m)<<32
+	return 0xffffffffffffffff

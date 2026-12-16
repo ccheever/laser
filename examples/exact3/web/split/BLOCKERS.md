@@ -38,6 +38,15 @@ exited 1 as recorded under Friction. None counts as an acceptance test.
   file map and census. Activation lookup, document edits and region file
   insertion now run against the shared K file map. The conversion counts as host work under R10.
 
+The adapter still packs a whole input into u32 spans. A field or
+aggregate larger than u32::MAX needs a streaming reader and a shared
+representation for segmented files and syntax spans. Several packing
+conversions can panic outside that limit. Output growth now reaches
+u32::MAX and the chain adapter returns a negative status as an error.
+Neither change removes the input limit. The pre-parse module count
+and activation header check have moved to K. Oxc still supplies the
+first syntax error and resolves the names.
+
 See split/NOTES.md for the requested provider interfaces. The three gaps
 are integration dependencies. No compiler fix is assumed for them.
 
@@ -102,7 +111,7 @@ COMPILER.md Update 2 specifies a trap when the needle cannot fit.
 Pilot reports that trap. Both native runs let the negative test pass.
 Guarding
 the available length before the call worked on all three builds. The
-16 production calls have bounds from prior span checks, row widths or
+17 production calls have bounds from prior span checks, row widths or
 explicit length guards. The discrepancy was in the reduced example.
 
 ## Cold scroll stops before build
@@ -165,7 +174,10 @@ requires the pinned tree via RUST_TREE for every mode that needs Rust.
 
 ## Integration
 
-The unmodified web suite is red. The partial adapter still requires Oxc,
+Both full web suites failed with exit 101. Each recorded 1,041 passes,
+43 failures and 250 ignored tests. The 43 names, 23 failing targets
+and cleaned panic messages matched. The comparison command exited zero.
+This preserves the blocked state of the original tests. The partial adapter still requires Oxc,
 the upstream web owners and Rust publication. Missing playwright-core
 prevents Chromium assertions from running. Browser tests also contain
 literal temporary paths. The Node test using /tmp/exact-p2-sh- was run
@@ -174,6 +186,11 @@ preliminary session-web attempt had six passes, 65 failures and an
 interrupted CLI target. It reported the missing module and "path must
 be shorter than SUN_LEN". The CLI was stopped after its literal /tmp
 scratch and nested cargo were identified. No installation was attempted.
+
+In the first combined run after this audit, the previous join
+omitted events, hooks and controls. Adding those providers in group
+order fixed the missing definitions, including web_events_put and
+WebControlsState. No compiler change was needed.
 
 The same 86 routes tests passed, five failed and 21 were ignored on
 both the partial build and pristine Rust. Messages were identical.

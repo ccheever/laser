@@ -1,60 +1,18 @@
-// Each tag selects its writer's typed preimage store. A preimage index
-// stays live until the corresponding record is replayed or discarded.
-const CORE_UNDO_TICKET: u32=0
-const CORE_UNDO_KEYED: u32=1
-const CORE_UNDO_BINDING: u32=2
-const CORE_UNDO_DEMAND: u32=3
-const CORE_UNDO_LAYOUT: u32=4
-const CORE_UNDO_LAYOUT_PAGE: u32=5
-const CORE_UNDO_BODY: u32=6
-const CORE_UNDO_NAMED: u32=7
-const CORE_UNDO_INSETS: u32=8
-const CORE_UNDO_ENV: u32=9
-const CORE_UNDO_FONT: u32=10
-const CORE_UNDO_READER: u32=11
-const CORE_UNDO_STYLE: u32=12
-const CORE_UNDO_HEADS: u32=13
-const CORE_UNDO_META_PAGE: u32=14
-const CORE_UNDO_META: u32=15
-const CORE_UNDO_NODE_PAGE: u32=16
-const CORE_UNDO_NODE: u32=17
-
-record CoreUndo:
-	tag: u32
-	key: u64
-	image: u32
-	previous: CoreTouchStamp
-
-record CoreTxnJournal:
-	stamp: CoreTouchStamp
-	head_mark: CoreTouchStamp
-	keyed_mark: CoreTouchStamp
-	limit: u32
+// The log's records, tags and words are published in ../shared/journal.lsrk.
+// Here each tag selects its writer's typed preimage store: a K arena
+// whose index the record's image holds until the record is replayed or
+// discarded.
 
 record CoreJournalRow:
 	id: CoreSlotId
 	stood: bool
 
-fn core_journal_stamp(turn: u64, watermark: u32) -> CoreTouchStamp:
-	return CoreTouchStamp(turn: CoreDedupStamp(value: turn), watermark:)
-
-fn core_journal_new(turn: u64) -> CoreTxnJournal:
-	let empty=core_journal_stamp(turn: 0, watermark: 0)
-	return CoreTxnJournal(stamp: core_journal_stamp(turn:, watermark: 0), head_mark: empty, keyed_mark: empty, limit: 4294967295)
-
 fn core_undo(tag: u32, key: u64, image: u32) -> CoreUndo:
 	return CoreUndo(tag:, key:, image:, previous: core_journal_stamp(turn: 0, watermark: 0))
 
-@export_abi
-pub fn core_journal_first(turn, mark, stored_turn, stored_mark: u64) -> bool:
-	return turn!=stored_turn or mark!=stored_mark
-
-fn core_journal_fresh(a, b: CoreTouchStamp) -> bool:
-	return core_journal_first(turn: a.turn.value, mark: as_u64(a.watermark), stored_turn: b.turn.value, stored_mark: as_u64(b.watermark))
-
 fn core_journal_push(j: CoreTxnJournal, edit records: Arena[CoreUndo], undo: CoreUndo) -> bool:
 	facets no_gc, fuel
-	if records.len>=j.limit or undo.tag>CORE_UNDO_NODE: return false
+	if records.len>=j.limit or undo.tag>CORE_UNDO_LAST: return false
 	return records.push(undo)
 
 fn core_journal_single(edit j: CoreTxnJournal, edit records: Arena[CoreUndo], tag, image: u32) -> u32:
@@ -120,13 +78,6 @@ fn core_journal_before(j: CoreTxnJournal, edit records: Arena[CoreUndo], edit ma
 	marks[id.slot]=j.stamp
 	return CORE_OK
 
-@export_abi
-pub fn core_journal_work(length, start, budget: u64) -> u64:
-	if start>length: return 18446744073709551615
-	let remaining=length-start
-	if budget<remaining: return budget
-	return remaining
-
 // The session dispatches the returned inverse to its state writer before
 // taking another one. The caller passes the matching mark column.
 fn core_journal_replay(edit j: CoreTxnJournal, edit records: Arena[CoreUndo], edit marks: Arena[CoreTouchStamp], edit cells: Arena[u32], edit rows: Arena[CoreJournalRow], edit layouts: Arena[u32], edit inverse: CoreUndo) -> u32:
@@ -154,3 +105,45 @@ fn core_journal_replay(edit j: CoreTxnJournal, edit records: Arena[CoreUndo], ed
 		if row.key>=as_u64(marks.len): return CORE_OUT_OF_BOUNDS
 		marks[as_u32(row.key)]=row.previous
 	return CORE_OK
+
+// The journal's paged list of layout preimages (journal.rs, Paged): every
+// page but the last is full, so `pages` pages and `last` entries in the
+// last give its length.
+@export_abi
+pub fn core_paged_len(pages, last, page: u64) -> u64:
+	requires pages<=4294967295 and page<=4294967295 and last<=page
+	if pages==0: return 0
+	return (pages-1)*page+last
+
+// Reserving room for one more entry adds a page when there is none or the
+// last is full.
+@export_abi
+pub fn core_paged_grows(pages, last, page: u64) -> bool:
+	return pages==0 or last==page
+
+// A pop first drops an emptied last page when another stands before it.
+@export_abi
+pub fn core_paged_shrinks(pages, last: u64) -> bool:
+	return pages>1 and last==0
+
+// The pages a truncation to length keeps: enough to hold it, and at least
+// the first, so a recurring turn writes into the page the last one used.
+@export_abi
+pub fn core_paged_keep(length, page: u64) -> u64:
+	requires page>0
+	var n=length/page
+	if length%page!=0: n+=1
+	if n==0: return 1
+	return n
+
+// The entries the last kept page keeps of its held: the length less the
+// full pages before it, and never more than it held.
+@export_abi
+pub fn core_paged_last(length, pages, page, held: u64) -> u64:
+	requires pages<=4294967295 and page<=4294967295
+	var before: u64=0
+	if pages>1: before=(pages-1)*page
+	if length<=before: return 0
+	let keep=length-before
+	if held<keep: return held
+	return keep
