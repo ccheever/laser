@@ -620,6 +620,11 @@ fn after_guard(body:&[u8], router_slot_idx:Option<u32>, hold_slot_idx:Option<u32
     apply = timers[timers.index("pub(super) fn apply("):]
     (work / "stock_timers.rs").write_text("#[derive(Clone, Debug)]\n" + key + table + apply[:apply.index("\n}")+2])
     shutil.copy(Path(__file__).with_name("timer_reference.rs"), work)
+    clock = (pin / "engine/core-plan/src/live_time.rs").read_text()
+    begin = clock.index("#[derive(Clone, Default)]\nstruct LiveNode {")
+    end = clock.index("    /// Observe staged property writes", begin)
+    (work / "stock_clock.rs").write_text(clock[begin:end] + "}\n")
+    shutil.copy(Path(__file__).with_name("clock_reference.rs"), work)
     mounted = state[state.index("impl MountedRegion {"):state.index("    /// Render every occurrence:")]
     mounted += state[state.index("    fn install_region("):state.index("struct PreparedEffects {")]
     (work / "stock_mounted.rs").write_text(mounted.replace("crate::WINDOWS", "WINDOWS"))

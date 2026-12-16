@@ -149,3 +149,24 @@ def region_faults(work, dest, env, records):
              "state::list::work_tests::a_replacement_in_the_kept_order_changes_its_rows_in_place",
              "CP_REGION_FAULT", dict(skip="InvalidPlan", reply="InvalidPlan"),
              location="state/list/work_tests.rs")
+
+
+def live_faults(work, env, records):
+    """The countdown is a differential probe in the public session harness."""
+    for variant, answer in [("control", None), ("skip", "None"), ("reply", "Some((17.0, LiveTime))")]:
+        result = subprocess.run(["./harvest", "--clock-check"], cwd=work / "adapted_session",
+                                env=dict(env, CP_LIVE_FAULT=variant), text=True, capture_output=True)
+        (work / f"CP_LIVE_FAULT-{variant}.log").write_text(result.stderr)
+        if answer is None:
+            ok = result.returncode == 0 and "clock_context\t0\t" in result.stdout
+        else:
+            ok = (result.returncode != 0 and "countdown deadline after epoch" in result.stderr
+                  and "left: " + answer in result.stderr and "right: Some((1000.0, LiveTime))" in result.stderr)
+        entry = dict(command="./harvest --clock-check", fault_variable="CP_LIVE_FAULT", variant=variant,
+                     status=result.returncode, exit=int(not ok))
+        if answer is not None:
+            entry["mutation_refused"] = ok
+        records.append(entry)
+        print(entry, flush=True)
+        if not ok:
+            raise RuntimeError(f"deadline probe {variant} failed\n{result.stderr[-700:]}")

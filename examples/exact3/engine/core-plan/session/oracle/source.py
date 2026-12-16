@@ -158,7 +158,8 @@ def shared_declarations():
     folder = Path(__file__).resolve().parents[2] / "shared"
     for filename in ("settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
                      "image_types.lsrk", "image.lsrk", "run_types.lsrk", "run.lsrk",
-                     "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk"):
+                     "timer_types.lsrk", "timer_table.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk",
+                     "live_types.lsrk", "live.lsrk"):
         path = folder / filename
         source = path.read_text()
         for header in ['from "types.lsrk" import CpAdmitted', 'from "settings_types.lsrk" import CpRootSettings',
@@ -167,12 +168,15 @@ def shared_declarations():
                        'from "run_types.lsrk" import CpRunLink', 'from "run_types.lsrk" import CpRunCall',
                        'from "timer_types.lsrk" import CpTimerWords', 'from "timer_types.lsrk" import CpTimerEdit',
                        'from "bound_types.lsrk" import CpStyleCall',
-                       'from "types.lsrk" import CpMountedRegion', 'from "types.lsrk" import CpRegionChange']:
+                       'from "types.lsrk" import CpMountedRegion', 'from "types.lsrk" import CpRegionChange',
+                       'from "types.lsrk" import CpTimeContext', 'from "live_types.lsrk" import CpLiveImage']:
             source = source.removeprefix(header + "\n")
         # Arena loans stay inside a single wasm invocation. Sibling
         # clients import them, but the standalone join must keep them local.
         if filename == "timer_table.lsrk":
             source = source.replace("pub fn cp_timer_", "fn cp_timer_")
+        if filename == "live.lsrk":
+            source = source.replace("pub fn cp_live_", "fn cp_live_")
         yield "shared/" + filename, source
 
 
@@ -185,6 +189,22 @@ def timer_owner():
     table = [body for name, body in shared_declarations() if name.startswith("shared/timer_")]
     return "\n".join([*table, valid, (root / "timer_table.lsrk").read_text(),
                       (root / "timer_owner.lsrk").read_text()])
+
+
+def live_owner():
+    """Keep clock publication independent from the session's optional timer table."""
+    import re
+    root = Path(__file__).resolve().parents[1]
+    clocks = (root.parent / "clocks/live_time.lsrk").read_text()
+    helpers = []
+    for name in ("CP_CLOCKS_WORDS", "CP_CLOCKS_BYTES", "cp_clocks_capacity",
+                 "cp_clocks_before", "cp_clocks_layout", "cp_live_times_due"):
+        block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", clocks, re.M)
+        helpers.append(block)
+    shared = [body for name, body in shared_declarations() if name.startswith("shared/live")]
+    return "\n".join([(root / "live_store.lsrk").read_text().splitlines()[0],
+                       *shared, *helpers, (root / "live_store.lsrk").read_text().split("\n", 1)[1],
+                       (root / "live_owner.lsrk").read_text()])
 
 
 def implementation():
@@ -221,14 +241,14 @@ def implementation():
     chunks.extend(code for _, code in region_declarations())
     chunks.append(clock_helpers(root))
     for path in fragments:
-        if path not in ("owner.lsrk", "timer_owner.lsrk"):
+        if path not in ("owner.lsrk", "timer_owner.lsrk", "live_owner.lsrk"):
             chunks.append("\n".join(line for line in (root / path).read_text().splitlines()
                                     if not line.startswith('from "types.lsrk" import ')))
     return "\n".join(chunks) + "\n"
 
 
 def private_tests():
-    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk"))
+    return "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk"))
 
 
 def tests(data):

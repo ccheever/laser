@@ -42,5 +42,7 @@ effects.lsrk
 agenda.lsrk
 region_work.lsrk
 dispatch.lsrk
+live_store.lsrk
+live_owner.lsrk
 timer_owner.lsrk
 owner.lsrk

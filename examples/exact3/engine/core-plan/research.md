@@ -1755,3 +1755,21 @@ K retains the handle set inside CpSession. The host resolves the
 program, live tree and row provider, including a loan removed by
 the original list tests. Typed instance storage still belongs to
 the core provider. There is no second declaration of its types.
+
+## Live clock storage
+
+The original BTreeMap is ordered by slot and generation. The
+clocks provider already offers its compact word and byte layout.
+CpLiveStore holds those arrays and a separate key in three arenas
+and caches the earliest deadline selected by the provider. A lookup
+uses the provider's ordering. Host clones share the sealed version.
+Transient copies are needed for the provider's slice ABI during a
+stage. A successful stage creates a separate sealed version. The
+outer transaction still controls acceptance.
+
+The reference varies every subset of five ids, including two
+generations at one slot, four deadline patterns and six lookups.
+This yields 768 observations from the original due and has_text
+methods. A mounted countdown checks five changes or repetitions
+of the context through the public API. The core Turn and Names
+loans and public host context remain Rust. No coverage promotion.

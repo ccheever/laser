@@ -43,6 +43,10 @@ def overlay(rust, dest, target):
     println!("cargo:rustc-link-lib=static=timer");
     std::fs::copy(concat!(env!("TIMER_ABI"),"/timer.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("timer.rs")).unwrap();
     println!("cargo:rerun-if-changed={}/libtimer.a", env!("TIMER_ABI"));
+    println!("cargo:rustc-link-search=native={}",env!("LIVE_ABI"));
+    println!("cargo:rustc-link-lib=static=live");
+    std::fs::copy(concat!(env!("LIVE_ABI"),"/live.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("live.rs")).unwrap();
+    println!("cargo:rerun-if-changed={}/liblive.a", env!("LIVE_ABI"));
     std::fs::copy(concat!(env!("SESSION_ABI"),"/session.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("session.rs")).unwrap();
     println!("cargo:rerun-if-changed={}/libsession.a", env!("SESSION_ABI"));
     std::fs::copy(concat!(env!("INDEX_ABI"),"/idx.rs"),std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("idx.rs")).unwrap();
@@ -740,6 +744,7 @@ def integrated(work, rust, target, records):
         env = os.environ.copy()
         env["SESSION_ABI"] = str(work / "session_abi")
         env["TIMER_ABI"] = str(work / "timer_abi")
+        env["LIVE_ABI"] = str(work / "live_abi")
         env["INDEX_ABI"] = str(work / "abi")
         if mode == "overlay":
             env["CARGO_TARGET_DIR"] = str(target / "cp_integration")
@@ -797,5 +802,7 @@ def integrated(work, rust, target, records):
         timer_faults(work, dest, env, records)
         style_faults(work, dest, env, records)
         region_faults(work, dest, env, records)
+        from faults import live_faults
+        live_faults(work, env, records)
     if totals:
         raise RuntimeError(f"{totals} integration runs failed or diverged. See rung 3.")

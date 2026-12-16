@@ -867,3 +867,16 @@ EDITS.update({
     'mounted_index': ('if msg[0]>=8 or msg[1]>0xffffffff', 'if msg[0]>=7 or msg[1]>0xffffffff'),
     'mounted_switch': ('if msg[0]!=0: nested=2', 'if msg[0]!=0: nested=1'),
 })
+
+EDITS.update({
+    'live_clock_pending': ('if image.ready or rows.len!=0', 'if not image.ready or rows.len!=0'),
+    'live_clock_meta': ('key[i]=names.at(i)\n\tmeta[0]=context.epoch_bits','key[i]=names.at(i)\n\tmeta[0]=context.offset_bits'),
+    'live_clock_key': ('key[i]=names.at(i)','key[i]=0'),
+    'live_clock_bytes': ('bytes[i]=data.at(i)','bytes[i]=0'),
+    'live_clock_restore': ('words[i]=rows.at(i)','words[i]=0'),
+    'live_clock_deadline': ('dst[0]=image.deadline','dst[0]=0'),
+    'live_clock_lookup': ('if candidate==id: return rows.at(at+8)!=0','if candidate==id: return rows.at(at+8)==0'),
+    'live_clock_generation': ('cp_clocks_before(a: candidate, b: id)', 'cp_clocks_before(a: id, b: candidate)'),
+    'live_clock_byte_count': ('words.len!=sizes[0] or bytes.len!=sizes[1]', 'words.len!=sizes[0] and bytes.len!=sizes[1]'),
+    'live_clock_reopen': ('if image.ready: return 2', 'if image.ready: return 0'),
+})

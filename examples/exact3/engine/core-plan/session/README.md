@@ -1046,3 +1046,20 @@ The callback table for kept rows comes from the region links.
 The unmodified row tests also remove a loan to simulate a missing
 provider. A missing loan cannot be dereferenced even with a valid
 handle. Only a whole change replaces a row loan.
+
+## Committed live-time images
+
+The adapter loads an optional CpLiveStore for each LiveTimes
+version. Op 0 seals the compact provider output. Op 1 returns the
+three lengths. Op 2 lends the prior rows, text, key and context
+for one stage. Op 3 reads the earliest due time and op 4 looks up
+the text flag for a slot and generation. Status 3 on these reads
+means absent. Op 0 can succeed only once. The adapter retains the
+original public TimeContext to support host updates and rollback.
+
+Session replay operation 142 drives the same owner logic in a
+local loan. Its reference runs the original due and has_text
+methods. A separate public countdown goes through set_time_context
+and due. The fault probes skip a deadline query and replace its
+result. They run in the session harness, separate from the
+unmodified package tests.

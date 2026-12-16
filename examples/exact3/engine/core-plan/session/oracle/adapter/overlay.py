@@ -375,6 +375,8 @@ impl Session {
     install_styles(state, directory, replace)
     from .region_overlay import install_region_loans
     install_region_loans(state, directory, replace)
+    from .live_overlay import install_snapshot
+    install_snapshot(root, replace)
 
 def install_timers(path, handle):
     """Mount the clocks adapter in the session module, retaining the pinned tests."""

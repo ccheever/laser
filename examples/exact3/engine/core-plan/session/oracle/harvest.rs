@@ -6,6 +6,7 @@ mod run_reference;
 mod timer_reference;
 mod style_reference;
 mod mounted_reference;
+mod clock_reference;
 use exact_core::SlotId;
 use exact_core_plan::{ActionError, Session, StyleColumn};
 use exact_plan::Plan;
@@ -174,6 +175,7 @@ include!("agenda.rs");
 include!("region_work.rs");
 include!("values.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--clock-check") { return context_turns(); }
     if std::env::args().nth(1).as_deref() == Some("--style-check") { return style_reference::live(); }
     if std::env::args().nth(1).as_deref() == Some("--boot-check") { return boot_reference::live(); }
     if cfg!(cp_appkit) { return delivered_args(); }
@@ -245,6 +247,7 @@ fn main() {
     run_reference::cases(&stateful);
     timer_reference::cases(&stateful);
     style_reference::cases();
+    clock_reference::cases();
     mounted_reference::cases(&stateful);
     setting_candidates();
     boot_reference::cases(&stateful);

@@ -180,10 +180,13 @@ def main():
         return
     from integrate import integrated
     sys.path.insert(0, str(ROOT))
-    from session.oracle.source import implementation, timer_owner
+    from session.oracle.source import implementation, timer_owner, live_owner
     (WORK / 'timer.lsrk').write_text(timer_owner())
     run(1,LASER,'build','timer.lsrk','--release','--lean','--owner','CpTimerStore',
         '--symbol-prefix','cpt_','--emit-abi','timer_abi','--static-lib','timer_abi/libtimer.a')
+    (WORK / 'live.lsrk').write_text(live_owner())
+    run(1,LASER,'build','live.lsrk','--release','--lean','--owner','CpLiveStore',
+        '--symbol-prefix','cpl_','--emit-abi','live_abi','--static-lib','live_abi/liblive.a')
     (WORK / 'session.lsrk').write_text(imported_owner(implementation()) + Path('session/owner.lsrk').read_text())
     run(1,LASER,'build','session.lsrk','--release','--lean','--owner','CpSession',
         '--symbol-prefix','cps_','--emit-abi','session_abi','--static-lib','session_abi/libsession.a')

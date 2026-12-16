@@ -78,6 +78,10 @@ def main():
     (WORK / "timer.lsrk").write_text(timer_owner())
     run(1, LASER, "build", "timer.lsrk", "--release", "--lean", "--owner", "CpTimerStore",
         "--symbol-prefix", "cpt_", "--emit-abi", "timer_abi", "--static-lib", "timer_abi/libtimer.a")
+    from source import live_owner
+    (WORK / "live.lsrk").write_text(live_owner())
+    run(1, LASER, "build", "live.lsrk", "--release", "--lean", "--owner", "CpLiveStore",
+        "--symbol-prefix", "cpl_", "--emit-abi", "live_abi", "--static-lib", "live_abi/liblive.a")
     (WORK / "session.lsrk").write_text(imported_owner(source, Path("../types.lsrk")) + Path("owner.lsrk").read_text())
     run(1, LASER, "build", "session.lsrk", "--release", "--lean", "--owner", "CpSession",
         "--emit-abi", "abi", "--static-lib", "abi/libsession.a")

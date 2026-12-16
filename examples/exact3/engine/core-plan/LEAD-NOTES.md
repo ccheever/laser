@@ -912,3 +912,10 @@ image is still readable until turn acceptance. Publish the new
 handle in state/mount.rs, state.rs and state/turns.rs. A rejected
 stage in state/settlement.rs releases its candidate on drop.
 These four callers and live_time.rs cover 4,641 lines.
+
+The lead's disposable session overlay now installs this owner
+after the clocks adapter. See session/live_store.lsrk and
+session/oracle/adapter/live_overlay.py. A stage borrows the
+sealed image and seals its own result after compacting. The
+clock provider's layout, observations and text effects are
+unchanged. The stage still borrows Turn and Names from core.

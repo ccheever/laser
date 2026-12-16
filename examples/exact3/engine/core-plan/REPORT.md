@@ -1349,7 +1349,7 @@ row and 81,683,068 for 10,000, 8,153 per added row. The earlier
 
 Published CpLiveImage and the keep, lend, size and deadline
 operations. Five callers span 4,641 lines. Both shared tests
-passed on native and wasm32. The 20 contract calls exercised
+passed on native and wasm32. The 24 contract calls exercised
 exact and minimum lengths. The separate CpLiveStore and session
 owners compiled. The new stock reference produced 768 queries
 over five slots, including distinct generations of the same
@@ -1395,3 +1395,13 @@ The other 24 changes are explained in mutation-survivors.tsv,
 including the difference in work if the early capacity guard is
 removed. The final direct suite passed 7/7 native and wasm32 and
 all eight wasm contract calls.
+
+### Live-time owner
+
+Native parity and wasm32 passed 414/414 session cases, including
+the updated timer checks, 768 live clock observations and malformed
+owner requests. The wasm build approved 7,284 of 9,942 sites.
+The joined live version passed 45/45 checks, including all four
+owners and the native link, before the extra timer tests. The
+focused phases passed four with one ignored. Retained order passed
+1/1. The clock integration and mutation checks are still running.
