@@ -7,7 +7,8 @@ pub(super) fn host_artifacts(outputs: &[String]) -> Result<HostInputs> {
         cuts.push(u32::try_from(data.len()).expect("Cargo stream length"));
     }
     let mut tape = vec![0; data.len()];
-    let mut canonical = vec![0; data.len() + 256];
+    let limit = u32::MAX as usize;
+    let mut canonical = vec![0; data.len().saturating_add(256).min(limit)];
     let mut scratch = vec![0; canonical.len()];
     let mut dst = vec![0; canonical.len()];
     let mut paths = [k::AtSpan::default(); 3];
@@ -16,7 +17,11 @@ pub(super) fn host_artifacts(outputs: &[String]) -> Result<HostInputs> {
         let code = k::at_catalogue_host_artifacts(&data, &cuts, &mut tape, &mut canonical,
             &mut scratch, &mut dst, &mut paths, &mut result).expect("K host selection");
         if code == 5 {
-            canonical.resize(canonical.len() * 2, 0);
+            let capacity = canonical.len().saturating_mul(2).min(limit);
+            if capacity == canonical.len() {
+                return Err("host artifacts exceed JSON buffer capacity".into());
+            }
+            canonical.resize(capacity, 0);
             scratch.resize(canonical.len(), 0);
             dst.resize(canonical.len(), 0);
             continue;

@@ -1287,3 +1287,14 @@ native archive. All six skipped-call and replaced-result controls were
 refused with a failing original test, including the missing-stream
 diagnostic. The adapter and probe are under catalogue/oracle. These
 are staged checks pending final file sweeps. No row was promoted.
+
+## Rust result substitution controls
+
+The staged 405-file graph also passed the stronger provider check in
+catalogue/oracle/provider-check.json. For both adapter entries the runner
+generated a second path which executes the adapter and returns the
+original Rust answer. Both normal tests passed in both modes. All six
+skip and replacement cases failed in the K mode and passed with the Rust
+answer substituted. Thus the gate detected both substitutions. The
+adapter caps scratch growth at the u32 binding limit. Inputs requiring
+larger tapes or combined streams are still outstanding.

@@ -164,3 +164,12 @@ are added only in the disposable test copy. Each skips or changes one
 runtime K answer, including the host error output. The scratch report
 is joined/provider-check.json. These individual cases cannot establish
 replay of the complete metadata or device-input test files.
+
+The same disposable binary also runs a version of each adapter that
+calls K and then returns the original Rust result. Each ordinary case
+passes in this mode. Each fault must lose its effect, otherwise the
+probe has failed to distinguish the substitution. Both top-level entries
+and the host error call are covered. The original bodies are inserted
+only in the probe build. The binding has u32 lengths. Capacity growth
+saturates at that limit. A manifest requiring a larger single tape or
+three streams requiring a larger combined byte loan still needs chunking.

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import re
 import subprocess
 import sys
 
@@ -32,7 +33,20 @@ def install(tool, kinds, adapters, probes=False):
         end = source.index("\n}", start) + 2
         body = (adapters / (kind + ".rs")).read_text().rstrip()
         if probes:
-            body = instrument(body, kind)
+            # A second version calls the same adapter but substitutes the
+            # original Rust result, so ordinary differential checks pass.
+            # The per-call probes must detect that lost dependency.
+            stock = source[start:end].replace("fn " + name + "(", "fn at_stock_" + name + "(", 1)
+            linked = instrument(body, kind).replace("fn " + name + "(", "fn at_linked_" + name + "(", 1)
+            arg = re.search(r"fn \w+\((\w+):", body)[1]
+            signature = body[:body.index("{")]
+            body = stock + "\n" + linked + "\n" + signature + """{
+    let result = at_linked_NAME(ARG);
+    if std::env::var_os("AT_RETURN_RUST_NAME").is_some() {
+        return at_stock_NAME(ARG);
+    }
+    result
+}""".replace("NAME", name).replace("ARG", arg)
         source = source[:start] + body + source[end:]
     target.write_text(source)
 
@@ -87,11 +101,14 @@ def check(folder, kinds, adapters):
         name, test, case = entries[kind]
         original = Path(os.environ["RUST_TREE"]) / "apple/tool/src/build" / test
         assert original.read_bytes() == (overlay.tool / "src/build" / test).read_bytes()
-        def run(label, faults):
-            proc = subprocess.run([binary, "--test-threads=1", case], cwd=overlay.tool, env={**env, **faults},
+        def run(label, faults, *, fallback=False):
+            switches = dict(faults)
+            if fallback:
+                switches["AT_RETURN_RUST_" + name] = "1"
+            proc = subprocess.run([binary, "--test-threads=1", case], cwd=overlay.tool, env={**env, **switches},
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             (folder / (label + ".log")).write_text(proc.stdout)
-            if not faults:
+            if not faults or fallback:
                 assert proc.returncode == 0 and "1 passed; 0 failed" in proc.stdout, proc.stdout[-1200:]
             else:
                 assert proc.returncode == 101 and "0 passed; 1 failed" in proc.stdout, proc.stdout[-1200:]
@@ -99,8 +116,13 @@ def check(folder, kinds, adapters):
             return proc.returncode
         controls = ["AT_" + op + "_" + key for key in ([kind, "error"] if kind == "host" else [kind])
                     for op in ("SKIP", "REPLACE")]
+        baseline = run(kind, {})
+        refused = {c: run(c, {c: "1"}) for c in controls}
+        stock = run(kind + "-rust", {}, fallback=True)
+        substitutions = {c: run(c + "-rust", {c: "1"}, fallback=True) for c in controls}
+        assert stock == baseline and all(substitutions[c] != refused[c] for c in controls)
         results[name] = dict(test=test, case=case, sha256=hashlib.sha256(original.read_bytes()).hexdigest(),
-                             exit=run(kind, {}), controls={c: run(c, {c: "1"}) for c in controls})
+                             exit=baseline, controls=refused, calls_then_returns_rust=substitutions)
     compiler_guard.verify(pin)
     stats = dict(**pin, graph=info["joined"]["sha256"], results=results)
     (folder / "provider-check.json").write_text(json.dumps(stats, indent=2) + "\n")
