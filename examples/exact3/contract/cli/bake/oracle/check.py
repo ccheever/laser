@@ -242,24 +242,31 @@ def main():
     ev['rungs']['2'][-1]['passed']=len(vectors.splitlines())
     def fault(line):
         name,before,after=line.split('\t')
+        stage_dir=work
         body=source
         if name in ("catalog","memo","members"):
-            wire=(work/"bake_wire.lsrk").read_text()
+            # Isolate all imports of the wire module, including those
+            # from bake_catalog and bake_memo, in the same fault graph.
+            stage_dir=work/("case_"+name)
+            stage_dir.mkdir(exist_ok=True)
+            stage(root,stage_dir)
+            for sibling in ("text.lsrk","view_index.lsrk"):
+                shutil.copyfile(work/sibling,stage_dir/sibling)
+            path=stage_dir/"bake_wire.lsrk"
+            wire=path.read_text()
             assert wire.count(before)==1,before
-            variant=f"wire_{name}.lsrk"
-            (work/variant).write_text(wire.replace(before,after))
-            body=source.replace('"bake_wire.lsrk"',f'"{variant}"')
+            path.write_text(wire.replace(before,after))
         else:
             assert source.count(before)==1,before
             body=source.replace(before,after)
         groups={"catalog":["catalog"],"fragments":["fragments"],"members":["members"],"memo":["memo"],"text_leaf":["text_leaf"],"turn":["turn"],"live":["live"],"projection":["projection"],"batch":["batch"],"flags":["flags"],"leases":["leases"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
                 "list_lint":["lint"],"field_wrap":[],"font_scale":["facts"],"resource":["resource"],"scope":["scope"],"calc_infinite":["dimension"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         path='fault_'+name+'.lsrk'
-        (work/path).write_text(body+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
+        (stage_dir/path).write_text(body+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
         if name=='field_wrap':
             with (work/path).open("a") as out:
                 out.write((oracle/'guards.lsrk').read_text())
-        run(2,'reject_'+name,[laser,'test',path],reject=True)
+        run(2,'reject_'+name,[laser,'test',path],cwd=stage_dir,reject=True)
     with ThreadPoolExecutor(max_workers=2) as workers:
         list(workers.map(fault,(oracle/'mutations.tsv').read_text().splitlines()))
     print(ev['vectors'])

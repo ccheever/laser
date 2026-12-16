@@ -14,14 +14,14 @@ function slice(bytes) {
   pos = (p + bytes.length + 7) & ~7
   return descriptor
 }
-function batchStatus(a,d,len,shortKids=false) {
+function batchStatus(a,d,len,shortKids=false,short="") {
   function loan(n,width){
     const ptr=slice(Buffer.alloc(n*width))
     data.setUint32(ptr+4,n,true)
     return ptr
   }
   const n=Math.floor(len/32), m=Math.floor(len/4)
-  return w.laser_cli_bake_batch(a,d,loan(8*n,4),loan(shortKids?0:m,4),loan(2*n,8),loan(2*n,8),
+  return w.laser_cli_bake_batch(a,d,loan(short==="ops"?0:8*n,4),loan(shortKids?0:m,4),loan(short==="nodes"?0:2*n,8),loan(2*n,8),
                                 loan(m,4),loan(n,4),loan(n,8),start)
 }
 for (const line of vectors) {
@@ -219,6 +219,14 @@ function treeOverflow() {
   for(let i=0;i<5;i++) mem.setUint32(first+4*i,i===0?count:0,true)
   assert.equal(w.laser_cli_tree_builder_new(start+8,start+16,start),0)
   assert.equal(mem.getBigInt64(start,true),-3n)
+  // The byte-per-reader input fits. Four output flags no longer do.
+  for(const [rows,want] of [[0x3fffffff,-1n],[0x40000000,-3n]]){
+    mem.setUint32(start+12,8+rows,true)
+    mem.setUint32(first,1,true)
+    mem.setUint32(first+4,rows,true)
+    assert.equal(w.laser_cli_bake_flags(start+8,start+16,start),0)
+    assert.equal(mem.getBigInt64(start,true),want)
+  }
   // Reuse the sparse loan for nested counts whose sum wraps u32.
   // Both counts individually fit the bytes left after their headers.
   mem.setUint32(start+12,15+0x80000001,true)
@@ -715,4 +723,11 @@ malformed("bake_leases",lease(3,0,noValues,Buffer.of(3)))
 malformed("bake_leases",lease(1,2,oneValue))
 malformed("bake_leases",lease(1,1,words(0,3,1,0,4,4,4,0)))
 answer("bake_leases",lease(1,1,words(0,1,none,0,0,0,0)),Buffer.alloc(0))
+for(const [field,code] of [["ops",-1n],["nodes",-2n]]){
+  pos=start+8
+  const input=words(1,0,1,0,0,0,0,0,0)
+  const a=slice(input),d=slice(Buffer.alloc(96))
+  assert.equal(batchStatus(a,d,input.length,false,field),0)
+  assert.equal(data.getBigInt64(start,true),code)
+}
 treeOverflow()

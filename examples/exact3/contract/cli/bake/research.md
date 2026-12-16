@@ -747,3 +747,32 @@ The Rust probe snapshots the actual graph and compares dense payload
 IDs in source order. The already adopted K index supplies ordered
 children and owner slots. Bake has no by-view search through past
 operations. cli_ops_last is available for that query if needed.
+
+### Evidence for the three revised K files
+
+The style batch changed again. The earlier batch campaign is historical.
+This sweep covers leases, publication and batch only. [The seed
+log](oracle/revision-seeds.tsv) records 105 initial refusals out of 120,
+with no timeouts. [Nine more](oracle/revision-recheck.tsv) failed under
+augmented boundary checks. These include misaligned lease rows, invalid
+payload references, missing operation storage, exact child spans and
+the transition from 1,073,741,823 to 1,073,741,824 flag rows.
+
+The normal fresh-session comparison cannot expose stale catalog IDs.
+[The separate probe](oracle/catalog_refusal.py) advances the caller's
+handle immediately after publishing an empty catalog in a private copy.
+The accepted row has the previous handle. The unmodified check returns
+-2. [Five more mutants](oracle/catalog-refusal.tsv) returned a length
+of four, incorrectly indicating success. They count as Wasm recheck
+refusals. The remaining size comparison is equivalent because one-byte
+rows cannot reach u32::MAX after the header and four-byte rows have
+length divisible by four. Across all 30 source hashes 1,188 changes
+were refused and 12 are equivalent. The unchanged implementations
+retain their original campaign pins.
+
+The first named wire-fault probe tried to import a second changed module
+beside the original shared dependency. It produced LSR0203 duplicate
+native exports even after removing export markers. I stopped that run
+and changed the harness to stage a complete private import graph per
+wire mutation. The catalog fault then failed 12 of 170 parity tests
+instead of failing compilation. I started a clean full check.
