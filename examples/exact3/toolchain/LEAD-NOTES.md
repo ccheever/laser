@@ -889,3 +889,10 @@ for byte-identical input. Keep all three bridge paths through prepare.
 Origin can import XtcStagedAt from shared/staged_at for the immutable
 root stage in trust_publish_origin.rs. Keep the directory through unlink
 or transfer. An exposed root must survive later errors.
+
+## Publish catalog page checks and successful signer accounting
+
+Catalog can import shared/page and the original XtcCatalogPage from
+types.lsrk. Keep the 16-signature limit before the loop. Role key
+slots 1 through 8 must be stable and unique by key ID. The callback
+still needs actual Ed25519 verification.

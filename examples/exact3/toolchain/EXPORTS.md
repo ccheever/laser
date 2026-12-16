@@ -495,3 +495,15 @@ name. Pass active 1 after successful creation. `xtc_staged_at_take`
 disarms once and yields the name slot. On drop, unlink only a nonzero
 result. During install, transfer the name before calling the linker.
 An install failure leaves cleanup with that operation.
+
+## shared/page/xtc_page.lsrk
+
+Build the frozen XtcCatalogPage with `xtc_catalog_page_make`.
+Use zero for both absent head fields on history pages. After checking
+each sequence, call `xtc_page_ready` with the decoded row count.
+It checks page width, predecessor presence and head consistency.
+Start `xtc_catalog_verifier_make` with zero seen and valid. For each
+signature in order, `xtc_catalog_request` returns 0 for an unknown
+key, 1 to verify, 2 for a duplicate or 255 for an invalid role slot.
+Feed the verification result to `xtc_catalog_reply` only on 1.
+Call `xtc_catalog_pass` after all signatures.

@@ -34,8 +34,8 @@ Objects	map	toolchain/src/publish.rs	1234	published
 TrustBridgeArgs	payload	toolchain/src/publish.rs	1234	published
 publish::Pending	storage	toolchain/src/publish.rs	1234	published
 StagedAt	storage	toolchain/src/trust_publish_origin.rs	1211	published
-CatalogPage	payload	toolchain/src/catalog.rs	1194	open
-catalog::verifier	callback	toolchain/src/catalog.rs	1194	open
+CatalogPage	payload	toolchain/src/catalog.rs	1194	published
+catalog::verifier	callback	toolchain/src/catalog.rs	1194	published
 Update	payload	toolchain/src/lib.rs,toolchain/src/update.rs	1097	open
 payload::directory_entries	storage	toolchain/src/payload.rs	1008	open
 app_exchange::Checkpoint	payload	toolchain/src/app_exchange.rs,toolchain/src/trust_bridge.rs	886	open

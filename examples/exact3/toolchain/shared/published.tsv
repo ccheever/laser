@@ -8,3 +8,5 @@ signer::keypair	keypair
 TrustBridgeArgs	pending
 publish::Pending	pending
 StagedAt	staged_at
+CatalogPage	page
+catalog::verifier	page
