@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+tracking.lsrk	9	1	or	and	refused	1	if entries.len<3 or entries.len%3!=0: return 3
+tracking.lsrk	9	1	entries.len<3 or entries.len%3!=0	true	refused	1	if entries.len<3 or entries.len%3!=0: return 3
+tracking.lsrk	9	1	<	<=	refused	1	if entries.len<3 or entries.len%3!=0: return 3
+tracking.lsrk	11	1	false	true	SURVIVED	55	var r=gc_read_begin(recording: true, wake: false, faults:)
+tracking.lsrk	16	1	inside	true	SURVIVED	57	if inside:
+tracking.lsrk	19	1	gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: entries, edit outside: spare.as_mut_slice(), op: 16, x: 3, y: row, z: key, step: 0)!=0	false	refused	1	if gc_recording_step(edit recorder: r, edit spill: spill.as_mut_slice(), edit active: entries, edit outside: spare.as_mut_slice(), op: 16, x: 3, y: row, z: key, step: 0)!=0: return 3
+tracking.lsrk	20	1	false	true	refused	1	if not gc_read_leave(edit recorder: r, panicking: false): return 3
+tracking.lsrk	20	1	not	(removed)	refused	1	if not gc_read_leave(edit recorder: r, panicking: false): return 3
