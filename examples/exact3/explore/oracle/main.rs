@@ -32,8 +32,17 @@ fn main() {
         for c in app.setup() {
             m.step(c);
         }
-        for i in 0..3 {
+        // 3 and 4 show no live owner, so the alphabet uses its fallback ids.
+        for i in 0..5 {
             let mut o = m.observe();
+            if i == 3 {
+                o.owners.clear();
+            }
+            if i == 4 {
+                for w in &mut o.owners {
+                    w.life = Life::Retired;
+                }
+            }
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
             if i == 1 {
                 o.session = u64::MAX;
