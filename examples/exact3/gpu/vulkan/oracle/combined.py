@@ -100,8 +100,6 @@ def worker_archive():
 
 def group_files(folder):
     manifests = [folder/"join.txt"]
-    if folder.name == "access":
-        manifests.append(folder/"owner/order.txt")
     if folder.name == "admission":
         manifests.append(folder/"owner.txt")
     for manifest in manifests:
@@ -110,7 +108,7 @@ def group_files(folder):
                 yield manifest.parent/name
     if folder.name == "workers":
         for unit in WORKER_OWNER:
-            yield folder/(unit+".lsrk")
+            yield folder/"owner"/(unit+".lsrk")
 
 
 def compile_target(target, output, magic, options, log):
@@ -166,6 +164,9 @@ def build(rows):
                 body.append(line)
                 continue
             module, names = match.groups()
+            # Windows uses a local alias to avoid its own surface.lsrk.
+            if path.parent == Path("windows") and module == "surface_entry.lsrk":
+                module = "surface.lsrk"
             if module != "shared.lsrk" and Path(module).stem not in shared:
                 raise SystemExit(f"unknown import {module} in {path}")
             imports.setdefault(module, set()).update(n.strip() for n in names.split(","))
