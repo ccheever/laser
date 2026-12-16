@@ -106,3 +106,20 @@ The joined verification at 702d3e607a keeps one more runtime check
 than the earlier while loop at 2052e0c1ce. At test_steps.lsrk line 74
 Lean retains the slice tail check for the byte offset advanced by the
 decoded scalar width. The compiler notes identify the site.
+
+## Final verification
+
+The clean archive of 702d3e607a completed in 377 seconds under compiler
+3214567e on macOS arm64. All 913 archived file hashes stayed unchanged.
+The [run evidence](evidence.json) records 84 freshly refused edits,
+zero timeouts and zero survivors. A second scratch verification of the
+record identified all 84 as retained, with no fresh refusals claimed.
+Seventeen independent changes to the pin, join, shared input, tests,
+vectors, sweep code, vendored files and result rows each blocked reuse.
+
+Both drivers agreed on 1,941 answers and all 91 layout checks passed.
+All 596 replay tests passed on four engines. All 92 negative tests
+passed. The integrated suites passed 167 syntax tests and one dependent
+test. The check rejected all 23 generated fallback controls and ran
+1,026 probes across 163 routes including three new supporting exports.
+The Rust-free group build reproduced the joined source and Wasm bytes.
