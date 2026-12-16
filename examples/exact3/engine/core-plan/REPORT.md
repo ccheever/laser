@@ -2181,3 +2181,15 @@ The overlay metadata check passed with 15 warnings.
 The six focused suites passed 52/52 on both targets and caught
 57/57 seeded changes across 5,472 observations. The new results
 are in session/turns-evidence.json.
+
+## Full stock replay through router admission
+
+On the frozen 4420e27d03 tree session/check.sh replay completed
+8 build or verification commands and 20 differential commands.
+The CLI passed 15/15 native and wasm32. The owner passed 650/650
+native and wasm32 over 32,691 observations. Both verifications
+approved 9,296 sites with 3,628 remaining. The generated differential
+run passed, including 1,000,000 call bodies, 1,024,308 fresh results,
+25,692 invalid path cases and 3,179,046 agenda calls. The portable
+Node check also passed. See session/replay-evidence.json. This
+snapshot predates mutation effects and the numerical call expansion.
