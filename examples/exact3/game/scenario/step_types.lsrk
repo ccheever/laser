@@ -1,3 +1,4 @@
+from "types.lsrk" import ScAuthored, ScOperands
 // Stable tags follow Step declaration order. A command word contains up
 // to three low-byte-first requests. 1/2 action down/up, 3 single tick,
 // 4 requested ticks, 5 pointer, 6 message, 7 axis, 8 wait, 9 rollback,

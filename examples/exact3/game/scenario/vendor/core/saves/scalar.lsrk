@@ -1,0 +1,19 @@
+// Only concrete scalar types selected by the registered game take this
+// path. Decode the exact span. Keep the bit word separate from the error.
+pub record GcSavesScalar:
+	bits: u64
+	code: u32
+	at: u32
+	why: u32
+	length: u32
+
+@export_abi
+pub fn gc_saves_scalar(tag: u32, src: Slice[u8], edit reason: Slice[u8]) -> GcSavesScalar:
+	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+	let r=gc_wire_decode(tag:, src:)
+	let length=gc_wire_reason(error: r, edit dst: reason)
+	return GcSavesScalar(bits: r.ty, code: r.code, at: r.at, why: r.why, length:)
+
+@export_abi
+pub fn gc_saves_scalar_bytes(tag: u32, bits: u64, edit dst: Slice[u8]) -> u32:
+	return gc_wire_encode(tag:, bits:, edit dst:, at: 0)
