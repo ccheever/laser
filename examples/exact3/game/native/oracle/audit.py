@@ -49,6 +49,11 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
     assert len(traces)==e['trace_rows']
     assert any(t['package']=='exact-game-guide' and t['thread'].endswith('guide_game_runs_end_to_end')
                and 'gn_capture' in t['entered'].split() for t in traces)
+    # Require both directions in the same end-to-end transaction.
+    # A hit from another reload test cannot mask a skipped conversion.
+    transaction='dev_reload_stdio::full_o14_transaction_carries_world_and_matches_uninterrupted_run'
+    row,=[t for t in traces if t['package']=='exact-game-native' and t['thread']==transaction]
+    assert {'gn_action','gn_action_text'}<=set(row['entered'].split()),row
     for package,stats in packages.items():
         seen={entry for row in traces if row['package']==package for entry in row['entered'].split()}
         assert seen==set(stats['entries']),package

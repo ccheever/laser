@@ -127,7 +127,8 @@ No install or toolchain download is part of this check.
 - [Runtime scope](oracle/scope.tsv) lists the entry points required
   for every integrated source or example. The result for
   native and the guide determines eligibility for those rows. The
-  guide must reach gn_capture inside its end-to-end test. See
+  guide must reach gn_capture inside its end-to-end test. The full
+  reload transaction must call both gn_action and gn_action_text. See
   [observed entries](oracle/cases.tsv) for each named thread.
   oracle/children.py reruns individual tests with their own trace
   directory to separate subprocess and worker calls. The audit checks
@@ -165,7 +166,7 @@ vendored K and ported code. Physical counts are listed below.
 | Scaffolding | Lines |
 | --- | ---: |
 | Rust oracle and benchmark | 1,569 |
-| Python runner and oracle | 1,300 |
+| Python runner and oracle | 1,305 |
 | Private K tests | 860 |
 | Rust adapter | 1,226 |
 | Python adapter including inline Rust | 499 |
