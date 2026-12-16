@@ -163,3 +163,38 @@ impl<T> Bindings<T> {
         }
     }
 }
+
+#[derive(Default, Debug)]
+pub(crate) struct Senders(pub [u64; 3]);
+impl Senders {
+    pub fn ids(&self) -> &[u64] {
+        &self.0[1..][..self.0[0] as usize]
+    }
+}
+#[cfg(test)]
+impl PartialEq<[u64; 2]> for Senders {
+    fn eq(&self, other: &[u64; 2]) -> bool {
+        self.ids() == other
+    }
+}
+
+pub(crate) struct History(pub Vec<u64>);
+impl Default for History {
+    fn default() -> Self {
+        Self(vec![0; 9])
+    }
+}
+impl History {
+    pub fn push(&mut self, record: exact_model::Record) {
+        if self.0[0] as usize == (self.0.len() - 1) / 2 {
+            self.0.resize(self.0.len() * 2 - 1, 0)
+        }
+        assert!(ee_commit(&mut self.0, record.index, record.verdict as _).unwrap())
+    }
+}
+pub(crate) fn problem(missing: &[u64]) -> String {
+    let mut dst = vec![0; 64 + 22 * missing.len()];
+    let len = ee_problem(missing, &mut dst).unwrap();
+    dst.truncate(len as usize);
+    String::from_utf8(dst).unwrap()
+}

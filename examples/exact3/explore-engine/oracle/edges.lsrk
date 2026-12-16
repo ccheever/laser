@@ -316,3 +316,68 @@ pub fn test_ee_report_effect() -> bool:
 	if rows[1].start!=2 or rows[2].start!=4 or rows[3].start!=0: return false
 	if not data.as_slice().eq_at(0,b"z1a2a3"): return false
 	return ee_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), write: false, key: b"", value: b"", args: b"")==0
+
+pub fn test_ee_publication_history() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 192]=fixed_new()
+	var cursor: FixedArray[u64, 3]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var missing: FixedArray[u64, 2]=fixed_new()
+	var waits: FixedArray[u64, 1]=fixed_new()
+	if ee_publish(edit m: m.as_mut_slice(), missing: missing.as_slice(), waited: waits.as_slice(), verdict: 7): return false
+	m[0]=145
+	m[34]=64
+	m[52]=64
+	m[65]=80
+	m[81]=1
+	m[70]=105
+	m[105]=108
+	m[106]=6
+	m[109]=9
+	m[71]=90
+	m[96]=111
+	m[112]=7
+	missing[0]=6
+	missing[1]=7
+	waits[0]=14
+	if ee_publish(edit m: m.as_mut_slice(), missing: missing.as_slice(), waited: waits.as_slice().take(0), verdict: 7): return false
+	if not ee_publish(edit m: m.as_mut_slice(), missing: missing.as_slice(), waited: waits.as_slice(), verdict: 7): return false
+	if m[69]!=7 or m[70]!=108 or m[95]!=14 or m[96]!=0: return false
+	if not ee_commit(edit cursor: cursor.as_mut_slice(), index: 0, verdict: 5): return false
+	if ee_commit(edit cursor: cursor.as_mut_slice(), index: 1, verdict: 7): return false
+	var buf: FixedArray[u8, 64]=fixed_new()
+	let n=ee_history(edit m: m.as_mut_slice(), cursor: cursor.as_slice(), key: true, edit inputs: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=6 or m[69]!=5 or not dst.as_slice().eq_at(0,b"drain"): return false
+	let text=b"Engine issued no work for {6, 7}"
+	if ee_problem(missing: missing.as_slice(), edit dst: dst.as_mut_slice())!=text.len: return false
+	if not dst.as_slice().eq_at(0,b"Engine issued no work for {6, 7}"): return false
+	return ee_problem(missing: missing.as_slice().take(0), edit dst: dst.as_mut_slice())==52
+
+pub fn test_ee_dispatch_senders() -> bool:
+	var ids: FixedArray[u64, 3]=fixed_new()
+	var obs: FixedArray[u64, 16]=fixed_new()
+	var cmd: FixedArray[u64, 6]=fixed_new()
+	cmd[0]=8
+	cmd[2]=3
+	for i in 0..<3:
+		let k=ee_dispatch(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), edit senders: ids.as_mut_slice(), app: 1, verdict: 0, host: true, newest: as_u64(i)+3)
+		if (i<2 and k!=3) or (i==2 and k!=4): return false
+	if ids[0]!=2 or ids[1]!=3 or ids[2]!=4: return false
+	cmd[0]=13
+	let end=ee_dispatch(before: obs.as_slice(), after: obs.as_slice(), cmd: cmd.as_slice(), edit senders: ids.as_mut_slice(), app: 1, verdict: 0, host: true, newest: 5)
+	return end==1 and ids[0]==0
+// The last key can be absent even when every row is used.
+pub fn test_ee_locate_end() -> bool:
+	var row: FixedArray[u64, 2]=fixed_new()
+	row[0]=1
+	return ee_locate(rows: row.as_slice(), count: 1, key: 2)==1
+
+pub fn test_ee_publication_equal() -> bool:
+	var old: FixedArray[u64, 2]=fixed_new()
+	var fresh: FixedArray[u64, 2]=fixed_new()
+	old[0]=7
+	if ee_turn(old: old.as_slice(), writes: old.as_slice().take(0), verdict: 0, edit fresh: fresh.as_mut_slice())!=2: return false
+	if fresh[0]!=7: return false
+	var dst: FixedArray[u8, 96]=fixed_new()
+	let n=ee_reason(tag: 15, edit dst: dst.as_mut_slice())
+	return n>0 and dst.as_slice().eq_at(0,b"fixture visibility cannot overtake queued presses")

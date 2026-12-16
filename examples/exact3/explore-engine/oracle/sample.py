@@ -8,7 +8,7 @@ tests = {
     'bfs': ['bfs_0_1','bfs_1_1','bfs_7_1','bfs_5_2','frontier'],
     'host': ['audit_activity','audit_timer','delivery_order','directory','action_', 'reply_', 'slots_', 'bad_text', 'arm'],
     'fixture': ['audit_scalars','measure_bits','mount', 'controls_', 'controller','names'],
-    'subject': ['audit_key','audit_end','pending','bindings','queue','gate_','loans','dispatch','publication','bad_text'],
+    'subject': ['locate_end','audit_key','audit_end','pending','bindings','queue','gate_','loans','dispatch','publication','bad_text'],
     'check': ['audit_wrap','report_', 'expect_', 'retention','controller'],
 }
 def signature(name):

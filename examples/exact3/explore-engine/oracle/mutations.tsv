@@ -105,3 +105,7 @@ if write: i=ee_rank	if not write: i=ee_rank	report_effect
 if result>=3: verdict=result-3	if result>=3: verdict=result-2	report_channels
 if not same: pos=ee_append	if same: pos=ee_append	report_order
 if code>=16: pos=ee_append	if code>21: pos=ee_append	report_channels
+senders[n+1]=newest	senders[n+1]=0	dispatch_senders
+m[w+5]=waited[i]	m[w+5]=0	publication_history
+m[link]=m[t]	m[link]=0	publication_history
+m[r+5]=cursor[2*count+2]	m[r+5]=cursor[2*count+1]	publication_history
