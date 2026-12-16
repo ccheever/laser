@@ -2,10 +2,22 @@
 
 ## For the lead
 
+The [combined probe](repro/probe.py) found conflicting plan records
+when the lower and value providers share a K program. The lower
+provider in `vendor/contract/lower/consumer/lower_ops.lsrk` declares
+PlanLabel and PlanArg locally. The plan provider in
+`vendor/plan/shared/records.lsrk` declares them publicly. Both
+providers work in isolation. Please make the lowerer import the plan
+declarations or give its private records distinct names. The wrapper
+probe reaches phase 13 and requires a real builder to publish the
+plan. The preset and route selector provide a request and ordinals.
+The host compiler currently supplies a whole lowered plan, with no
+separate leases for those callbacks.
+
 The three vnext providers now cover source coordinates, file names,
 providedBy, injectedBy and injector traversal. The syntax producer
-still lends strings. To reuse its interned keys and avoid rebuilding
-lookup tables on every request, expose the component ID and separate
+still lends strings. We now build the two indexes once per query.
+To reuse the syntax owner's interned keys, expose component IDs and separate
 ordered provide/inject name ID slices per component, plus a shared
 query-name lookup in that same ID space. We still need the parsed
 file, checked types, expression and caller walks and JSON output
@@ -186,12 +198,15 @@ related paths.
 keys and their exclusive byte ends. It sorts row IDs by UTF-8 bytes
 and then declaration ordinal. `cli_link_query` binary searches for the
 first and past-last match. Its first ordinal identifies the spelling.
-The adapter passes those ordinals and exclusive declaration counts
-per component to `cli_component_links`. Mode 0 builds a provider
-table and drains its counted cursor. Modes 1 and 2 build an injector
-table for a validated list and a blast walk, respectively. Word zero
-is the count. The other words index components in declaration order,
-including repeats. A false result invalidates the entire destination.
+The adapter passes those ordinals and cumulative declaration counts
+per component to `cli_component_links`. K drains each provider cursor
+in mode 0 or validates each injector chain in mode 1. Mode 2 can walk
+the injector links directly. Each result contains one component ID per
+declaration. The two tables are immutable after construction. A later
+lookup borrows the exact range returned by `cli_link_query`. Repeated
+names retain source order and an absent key has an empty range.
+Both injectedBy and blast propagation use the same injector table.
+A false result invalidates the destination.
 
 `cli_span_label` borrows the app root, concatenated source paths and
 exclusive byte ends. The five result words give source index, line,

@@ -1,0 +1,31 @@
+from "cli_plan.lsrk" import ClPlanLowering, cl_cli_plan_begin, cl_cli_plan_reply, cl_cli_plan_finish, cl_cli_plan_find, cl_cli_routes, cl_cli_eval_begin
+from "cli_app.lsrk" import ClCliApp, cl_cli_app_begin
+
+
+// Check what the published operations can supply without a builder.
+pub fn test_cli_probe_wrapper() -> bool:
+	facets fuel
+	var job=cl_cli_plan_begin(generation: 1,checked: 0,wrapper: true,flags: 0)
+	if not cl_cli_plan_reply(edit state: job,generation: 1,phase: 1,ok: true,value: 0): return false
+	if not cl_cli_plan_reply(edit state: job,generation: 1,phase: 4,ok: true,value: 0): return false
+	if not cl_cli_plan_reply(edit state: job,generation: 1,phase: 8,ok: true,value: 4294967295): return false
+	let app=cl_cli_app_begin(job:,builder: 1,stop: 0)
+	if app.phase!=1 or job.phase!=13: return false
+	var empty: FixedArray[u32,1]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	if cl_cli_plan_finish(edit state: job,generation: 1,data: b"",errors: empty.as_slice().take(0),assets: 0,edit order: order.as_mut_slice())!=4294967295: return false
+	return cl_cli_plan_find(state: job,generation: 1)==4294967295
+
+pub fn test_cli_probe_plan_inputs() -> bool:
+	facets fuel
+	var fields: FixedArray[u32,8]=fixed_new()
+	fields[2]=1
+	fields[5]=1
+	fields[6]=5
+	var selected: FixedArray[u32,1]=fixed_new()
+	let n=cl_cli_routes(text: b"xpages",fields: fields.as_slice(),edit selected: selected.as_mut_slice())
+	if n!=1 or selected[0]!=1: return false
+	var preset: FixedArray[u32,12]=fixed_new()
+	if cl_cli_eval_begin(rows: n,functions: 1,shared: 0,edit preset: preset.as_mut_slice())!=0x100000000: return false
+	if cl_cli_eval_begin(rows: n,functions: 1,shared: 1,edit preset: preset.as_mut_slice())!=0x200000000: return false
+	return preset[1]==1

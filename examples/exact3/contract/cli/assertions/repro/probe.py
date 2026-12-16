@@ -30,3 +30,25 @@ for probe in sorted(here.glob('*.lsrk')):
     print(check.stdout,end='')
     if check.returncode!=1 or 'LSR0102' not in check.stdout or name not in check.stdout:
         raise SystemExit('Unexpected diagnostic')
+
+# These providers use the lead's pinned dependency tree. Verify the
+# cursor, admission and value interfaces without inventing a
+# successful lowering reply.
+provider=here.parent.parent/'vendor'
+stage=Path(os.environ['CARGO_TARGET_DIR'])/'assertions'/'provider-probe'
+stage.mkdir(parents=True,exist_ok=True)
+for path in ('contract/lower/types.lsrk','contract/lower/shared/cli_plan.lsrk',
+             'contract/lower/shared/cli_app.lsrk','contract/lower/consumer/lower_ops.lsrk',
+             'base/fields.lsrk','plan/shared/records.lsrk','plan/shared/values.lsrk'):
+    shutil.copyfile(provider/path,stage/Path(path).name)
+shutil.copyfile(here/'shared/providers.lsrk',stage/'providers.lsrk')
+shutil.copyfile(here/'shared/value_test.lsrk',stage/'value_test.lsrk')
+(stage/'combined.lsrk').write_text('\n'.join((stage/'value_test.lsrk').read_text().splitlines()[:2])+'\n'
+    +(stage/'providers.lsrk').read_text()+'\n'+'\n'.join((stage/'value_test.lsrk').read_text().splitlines()[2:])+'\n')
+result=subprocess.run([os.environ['LASER'],'check','combined.lsrk'],cwd=stage,text=True,
+                      stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+print(result.stdout,flush=True)
+if result.returncode and not re.search(r'shared type `Plan(?:Label|Arg|Asm)` conflicts',result.stdout):
+    raise SystemExit('Recheck the shared plan interface')
+for source in ['providers.lsrk','value_test.lsrk']:
+    subprocess.run([os.environ['LASER'],'test',source],cwd=stage,check=True)
