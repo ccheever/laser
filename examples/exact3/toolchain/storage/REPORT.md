@@ -1,73 +1,77 @@
-# Toolchain storage
+# Toolchain storage after Update 7
 
 ## Outcome
 
-All nine requested shared interfaces have K consumers. WorkingDirectory
-and Parent::held use the same XtcParent. Each of the four implementation
-rows changed in its own commit. No row advanced to complete.
+The full storage differential passed on compiler 3214567e and Exact3
+fa6a2bcc. All seven files remain at their previous status and rung.
+Four implementation files gained code or comparisons in separate
+commits. The three platform tests still require Windows.
 
 | Rung | Files | Rust lines | Status |
 |---|---:|---:|---|
 | 0 | 3 | 454 | Windows tests and junction fixture untouched |
 | 1 | 0 | 0 | |
 | 2 | 4 | 1,240 | Partial source files |
-| 3 | 0 | 0 | No clean dependent run |
+| 3 | 0 | 0 | Dependent fixture failed in both runs |
 | 4 | 0 | 0 | |
 | Total | 7 | 1,694 | |
 
-## What moved and what remains
+## Changes by file
 
-| Row | K owns | Still needed |
+| Row | Change | Remaining dependency |
 |---|---|---|
-| local.rs | Parent selection, generation-checked descriptor cells, raw paths, places, overlap and recheck | Rust performs system calls, backs native path results and maps errors. Windows delegation requires NT. |
-| cache.rs | Stamp and key loans, ordering and duplicate resolution, Complete binding, comparison, install and admission jobs | Rust still builds public maps, creates private directories directly and supplies Manifest decoding, validation and bounded release reads. |
-| local_windows.rs | Working and held parent checks, leases and ancestor identities | Native prefix handling, directory open and handle identity calls |
-| cache_windows.rs | Lock and private write leases, full timestamps and bounded Complete decoding | Native enumeration, stream locks, ACLs, private files and marker reads |
+| local.rs | K publishes canonical and spelling identity chains from two typed ranges. The adapter dropped a tuple conversion and a failure map. | Working and held Windows opens. Rust backs native path and error results. |
+| cache.rs | K projects the ordered stamp index directly into marker publication and fast comparison. It separates the manifest row, chooses private modes and selects the failure ticket across cleanup. | Shared Manifest decoder, validation and release reader. Rust converts public maps and calls the OS. |
+| local_windows.rs | Existing K root dispatch matched the unchanged Rust body on 1,332 portable inputs. This was additional verification. | Windows prefix semantics and NT directory handles |
+| cache_windows.rs | K now splits parent and leaf spans and selects entry handling. The parent comparison covered 1,331 paths and the visitor covered 15 modeled cases. | Native directory enumeration, handles, ACLs, stream locks and bounded reads |
 
-The arm64 macOS host cannot run the x86_64 Windows executable, junction
-and reparse-point cases. No Windows tests earn replay credit. The lead
-needs to stage the siblings named in storage/imports.lsrk and refresh
-shared/places on the audit host. See storage/NOTES.md. The full join
-through storage/oracle/graph.py verified 3,531 of 5,154 sites.
+The seven capability examples and their line counts are listed in
+BLOCKERS.md. The three unrun test rows require a live NT filesystem,
+cmd.exe junction creation and an x86_64 Windows bootstrap executable.
+The shared Manifest type in the cache example is a proposal for the
+lead. The compiler correctly reports that the declaration is absent.
 
-## Evidence
+## Checks
 
-Storage verified 1,774 sites with 999 residual checks. A build without
-Rust source produced the identical library and bindings. The native
-comparisons covered eight million generated inputs, 1,024 path cases,
-22 keep cases, 75 installs, 25 walks, 40 admissions and 12 trees.
+* Storage Lean verified 1,846 sites and retained 1,055 checks. The
+  joined graph verified 3,603 of 5,282 sites through oracle/graph.py.
+  A build without the Rust source tree reproduced the binding and
+  native library byte for byte.
+* The native comparison ran eight million generated cases, 1,024
+  resolution pairs, 22 keep cases, 75 installs, 25 walks, 40 admission
+  comparisons and 12 tree comparisons. The 462 fixed vectors and the
+  private protocol, edge and three new fixed suites passed on all
+  three K builds and Wasm.
+* The main and boundary replays rejected 100 and 12 edits. The three
+  new files rejected 119 of 120 sampled mutations. Together with the
+  19 retained samples the ledger records 231 refusals and three
+  equivalent edits. The inputs and original pin are checked in place.
+* The Unix audit caught all 36 single omissions, the all-skipped run
+  and a stale fingerprint. The native probes caught 45 skips and 45
+  changed replies. All 36 separately compiled Unix substitutions
+  masked the poisoned K return and failed the dependence check.
+  These use Rust fixture expectations, including operation codes for
+  internal calls. They do not exercise every adapter branch.
+* The repository gate passed all 22 cap tests, issue formatting and
+  2,371 references. The seven-pair marker benchmark over 70,000
+  inputs measured medians of 39.25 ms and 6,553,600 bytes for Rust
+  and 53.35 ms and 6,799,360 bytes for K. The repeat Rust median
+  was 31.83 ms on the shared machine.
 
-The main suite passed 462 vectors and one private protocol suite on
-the three K builds and Wasm. All 100 main mutations were refused.
-The native controls caught 14 skips and 14 changed results. The nine
-edited implementations refused 53 of 54 sampled mutations. Including
-the ten unchanged files, the per-file ledger records 112 refusals and
-two equivalent edits, explained in mutation-survivors.tsv.
-
-The marker baseline measured seven alternating pairs of 70,000 round
-trips. Median time was 63.16 ms for Rust and 75.83 ms for K. Median
-peak RSS was 6,520,832 and 6,815,744 bytes respectively. A repeat Rust
-median of 78.89 ms makes a speed ranking unreliable.
-
-The repository gate timed out after 60 seconds on the shared host.
-All four checks passed separately, including seven budget categories,
-22 cap tests, issue format and 2,371 references with zero errors.
-Storage research.md records the compiler, harness and timeout failures.
-
-## Integrated results
-
-The final storage check passed the differential gate. The separate
-boundary suite passed on the three builds and Wasm and refused 12
-additional changes. All 33 binding controls detected individual
-omissions. The all-skipped and stale-artifact controls passed.
+## Integrated result and handoff
 
 Stock and adapted exact-toolchain each passed all 96 tests. The
-adapter made 44,365 K calls over 32 of the 33 expected bindings.
-Only xtc_admit_step was absent, with separate differential coverage.
-Both exact-cli runs passed 166 tests and failed one, exiting 101.
-The adapter made four calls to xtc_storage_step. In both runs
-every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237
-received "The candidate failed the compatibility check" and expected
-"The candidate failed the persisted-state compatibility check".
-The full diagnostic and test accounting are in storage/evidence.json.
-The fixture lies outside this lane. Rung 3 remains unqualified.
+adapted run made 44,760 calls to 35 of 36 Unix bindings. Only
+xtc_admit_step was absent from the stock workload. Separate native
+differentials exercise it. Both exact-cli runs passed 166 tests and
+failed every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs
+line 237. Both received "The candidate failed the compatibility check"
+and expected "The candidate failed the persisted-state compatibility
+check". The adapted CLI called K four times. Rung 3 remains unqualified.
+
+The lead needs to add the three Unix entries and stage the shared
+siblings listed in NOTES.md and refresh shared/places on the audit
+host. The group verifier exercises the probe without rewriting lead
+evidence. Further qualification also requires coverage for all guards
+and large inputs beyond single-slice limits. No exhaustive or native
+Windows equivalence is claimed.

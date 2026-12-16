@@ -236,3 +236,90 @@ the persisted-state compatibility check". The runner compared the
 complete two message lines before accepting the differential result.
 Rung 3 remains unqualified. See evidence.json for the fixture output,
 control counts and the names of uncalled entries.
+
+## Typed range and stamp projections on 3214567e
+
+Before changing the adapter, the full check reproduced 1,774 Lean
+approvals, 999 residuals, eight million comparisons, 462 replay vectors,
+100 main and 12 boundary refusals and the stock CLI failure. Both
+toolchain runs passed all 96 tests. The adapted suite made 44,365
+calls. The CLI called K four times.
+
+In local.rs the canonical walk and spelling walk used to return tuples
+to Rust which immediately flattened both lists into a second pool.
+xtc_place_chain now lends a local array of two imported XtcSpan rows
+to a helper that checks both ends. K publishes the eight overlap words
+and both identity chains after reserving the complete range. No Rust
+iterator computes an offset into the table. The adapter lends space,
+retains the first OS refusal requested by the K job and uses a fixed
+array of path references. The native generated locations workload
+also checks both halves, the exact offsets and all six copied words.
+These are extra assertions within the original million locations.
+
+In cache.rs the ordered index returned by the walk and decoder feeds
+xtc_cache_pack. The new projection supplies the existing encoder and
+fast comparison directly. The test on accepted marker inputs compares
+the projected encoding to the unmodified serializer byte for byte.
+xtc_cache_payload compacts a key tape and size and mode pairs in place
+for validation, preserving the caller's complete table. The installer
+retains the failure selected by K across cleanup. A competing rename
+may leave one additional pending error until K selects the ticket.
+The adapter no longer keeps an error map or a second list of manifest
+entries. The manifest remains a Rust object until the shared owner
+publishes decoded and validated rows.
+
+The root comparison uses the exact local_windows.rs root body over
+1,332 inputs. The parent comparison uses the cache_windows.rs parent
+body on 1,331 paths. Both observe native Path facts on Darwin. Cache
+entry dispatch in K selects metadata, descent, transfer or refusal,
+including the distinction between root and nested markers. Fifteen
+extra comparisons use the unchanged visit body with modeled Directory
+observations. The recursive test driver still supplies the directory
+stack. This does not test NT path prefixes, locks, ACLs or junctions.
+
+The first projection sweep accepted an edit rejecting a four-byte
+destination for an empty key. A new fixed input isolates that exact
+boundary. The first NT sweep accepted an edit rejecting an exact-fit
+prefix with an empty leaf. The fixed replay now checks that effect
+before any kind reply. After those changes the three new files refused
+119 of 120 sampled edits. The remaining root boundary edit reaches
+the empty-leaf check with identical state. The original 114 edits
+retain their source and pin in oracle/sweep.json. The verifier checks
+the exact original order and survivor prefixes, the original graph,
+the appended files, the three independent fast replay inputs and
+the fallback graph. The fast stage builds only the changed module,
+shared types and fixed tests for Wasm. No Cargo build occurs per edit.
+
+The old result controls exercised fourteen calls. The updated probes
+cover 36 Unix ABI entries and nine Windows calls. Each Unix binding
+has a separately compiled replacement returning the fixture answer
+after the native call. Success despite poisoning the native result
+is the evidence of a bypass. For step functions the expected result
+is a request number, since Rust has no direct scalar equivalent.
+The probes check dependence on the binding's return. Some caller
+branches remain unexercised. The overlay audit also checks the content of the five reviewed
+Rust files so a new caller-side fallback requires explicit review.
+
+There are no floating-point parameters or selectable arithmetic
+overflow modes in these storage operations. The debug flag to
+require_origin is part of the original origin policy. Confined reads
+use u64 windows. Conservative marker and record output estimates
+now saturate at the u32 binding limit. Whole mapped key tapes, JSON
+documents and identity pools still require a representable slice.
+No claim of equivalence for every field above four GiB or exhaustive
+guard coverage is made. This is another reason to withhold complete
+credit. Shared base sources matched snapshot 007 byte for byte.
+
+The updated isolated build recorded 1,846 Lean approvals and 1,055
+residual checks. The full join recorded 3,603 approvals in 5,282
+sites using storage/oracle/graph.py. A fresh build with RUST_TREE
+pointing to a nonexistent scratch path produced byte-identical xtc.rs
+and libstorage.a. The repository gate passed in 39.14 seconds,
+including 22 cap tests, issue format and 2,371 references with zero
+errors or unchecked references. The benchmark reran the checked-in
+benchmark function on the same optimized oracle executable as the
+full check. Seven alternating runs of 70,000 marker round trips had
+median times of 39.25 ms for Rust and 53.35 ms for K. The repeat Rust
+median was 31.83 ms. Peak RSS medians were 6,553,600 and 6,799,360
+bytes for the first Rust run and K respectively. Shared load affects
+the ranking. The raw pairs are in baseline.json.
