@@ -60,6 +60,14 @@ operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
 
+Use the lower provider selection at 03cc742837 for src/assert_scenarios.rs
+and src/route_pages.rs. Stage vendor/contract/lower/types.lsrk, the
+cli_plan and cli_app files in its shared directory, consumer/lower_ops.lsrk
+and vendor/base/fields.lsrk. Use `cl_cli_plan_begin`, `cl_cli_plan_reply`,
+`cl_cli_plan_finish` and `cl_cli_plan_find` for wrapper compilation.
+Use `cl_cli_eval_begin` for the preset and `cl_cli_routes` for page fields.
+Use exact-plan's shared/records.lsrk with shared/values.lsrk for values.
+
 The group already resolves page owner collisions in
 `assertions/route_pages.lsrk` through `cli_page_claim`. Retain slug
 lists via `cli_page_list` and `cli_page_lease` in the page pass,
@@ -140,6 +148,12 @@ errors, trap details and table errors. The wrapper, checker, evaluator
 and query data are still required.
 
 ## publish
+
+For src/reach.rs the Plan owner now supplies
+`vendor/plan/shared/records.lsrk`, `tables.lsrk` and `plan.lsrk`.
+Use `plan_open` on the leased plan, apply `plan_edit_add_hatch` and
+the face and module edits before `plan_admit` and `plan_save`.
+Do not release the text, code or byte pools before encoding.
 
 For src/publication.rs import `shared/transaction.lsrk` with
 publication_steps from shared/oracle/stage_publish.py. Replace the
@@ -241,6 +255,15 @@ use phase. Preserve the first-error selection when resolving checked
 input. The emitter still needs checked terms and its record cache.
 
 ## forma_edit
+
+For src/forma_rows.rs and the four row tests, stage
+`vendor/contract/lower/shared/cli_rows.lsrk` with consumer/rows_ops.lsrk,
+types.lsrk and the base table and fields modules. Use `cl_cli_row_add`,
+`cl_cli_row_find`, `cl_cli_row_styles` and `cl_cli_row_controls` on a
+single generation. For src/forma_ops.rs and the set_param test stage
+cli_params.lsrk with consumer/params_ops.lsrk and use
+`cl_cli_params_resolve` and `cl_cli_params_fold`. The provider check is
+`python3 -B oracle/lower_snapshot.py --check` from the CLI root.
 
 For src/forma_history.rs import `shared/history_edits.lsrk`.
 Replace the Rust state_edits Vec and the compare-to-revert JSON
@@ -505,6 +528,15 @@ first matching captured or canonical prefix must still come from the
 relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
+
+The 03cc742837 import adds the exact-plan compound store. Use
+`vendor/plan/shared/records.lsrk` with `values.lsrk` for the
+`plan_value_retain` and `plan_value_release` calls behind memo, cache
+and frame IDs. Keep the slots and cells beside the plan. Read
+`PlanCode` ranges with the table owner. For src/bake/tree.rs import
+`vendor/kernel/style/shared/linked/theme.lsrk` and call `ks_theme_new`,
+`ks_theme_bind`, `ks_theme_find` and `ks_theme_restore`. Restore on
+failure as well as success and retain both tables through restore.
 
 For src/bake/tree.rs and src/bake/mod.rs, replace the Rust Vec of
 operations with a K arena of `KsStyleOp` from the style owner's

@@ -993,3 +993,16 @@ cursor instead failed 14 of 21 cases. The other new survivor follows
 a latched short-buffer failure through an unsuccessful tuple close.
 Both are recorded in agent/mutation-survivors.tsv. The combined
 unmodified suites remain a separate gate.
+
+### Provider selection at 03cc742837
+
+The lower owner supplies checked compilation, rows and parameters as
+separate K modules. Its generator stopped at the second declaration
+of CL_TAGS_BAD. The design row provider selects the same constant
+as the tags group. The consumer removes one identical line before
+the owner's reachability pass. No other declaration is changed.
+Run `python3 -B oracle/lower_snapshot.py --check` with the lane
+environment to compare all ten sibling files and run the owner's
+suite. On 3214567e all 66 tests passed in three native arms and
+on wasm32. These include 662 Rust comparisons, grouped in 46 tests.
+The generated operations retain the source generator's whitespace.
