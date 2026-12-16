@@ -185,3 +185,4 @@
 [["types","a","-o","b"],16,0,"",["a","b",0,null,null]]
 [["rust","--check","a"],17,2,"",null]
 [["rust","a","-o","b"],17,0,"",["a","b",0,null,null]]
+[["check","a","--editor"],2,2,"",null]

@@ -116,7 +116,8 @@ types --check --help
 types --check --check a
 types a -o b
 rust --check a
-rust a -o b'''.splitlines():
+rust a -o b
+check a --editor'''.splitlines():
         cases.append(line.split())
     (work/'dispatch.json').write_text(json.dumps(cases))
     rustc('dispatch','dispatch','-L','native=.','-l','static=dispatch',deps=deps)
