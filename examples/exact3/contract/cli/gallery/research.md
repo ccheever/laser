@@ -272,3 +272,29 @@ but failed the separate preview timing assertion at 212 ms for a 200 ms
 limit. The previous check script stopped on that failure. The suite now
 retains failed case names, records any absent cases and continues to the
 other arm. The timing assertion and test profiles are unchanged.
+
+## Final comparison and decision
+
+[observed] The [evidence](evidence.json) combines the passing group
+rerun and the Cargo comparison on the same compiler, Rust pin and host.
+The nine module hashes, direct build results and 25 negative controls
+matched across runs. The initial comparison reached stock but stopped
+at the 212 ms preview assertion. The original stock log was retained.
+The unchanged focused retry passed 34 of 34. The adapter ran the full
+suite and passed its 34 focused tests, with 33 scope calls across all
+19 gallery cases. The separate observer reproduced the 39 visual rows
+byte for byte. The previous audit and timing failures remain recorded.
+
+[observed] Both full Cargo commands exited 101. Each recorded 1,794
+passing Contract tests, one ignored, 82 identical named failures and
+a stack overflow in the integration binary. The failing targets were
+compile_cost, it, llp1248_wave1, pages, ported and vnext. The dependent
+exact-agent-mcp passed 19 of 19 in both configurations. No new named
+failure was observed. The abort leaves later cases unmeasured.
+
+[decision] Retain Rust. Three source files are partial. All gallery
+test cases enter K but the nine visual cases need the driver. A real
+ownership and end-to-end comparison requires loaded graph and checked
+syntax loans, complete source and preview synthesis, a working driver
+and a clean test baseline. The fast Git reply scan alone cannot justify
+adoption.
