@@ -27,3 +27,14 @@ pub fn gr_total(sizes: Slice[u64], tagged: bool) -> u64:
 		if maximum-total-extra<sizes[i]: return maximum
 		total=total+extra+sizes[i]
 	return total
+
+// The last confirmed tick is inclusive. It is strictly before the
+// simulation tick, so the one-past upper bound is representable.
+@export_abi
+pub fn gr_confirmed_rows(tree: GDTree, nodes: Slice[u64], first, through: u64, edit pairs: Slice[u64]) -> GDTree:
+	requires pairs.len>=tree.len*2
+	if through==0xffffffffffffffff:
+		var bad=tree
+		bad.code=8
+		return bad
+	return gd_walk(tree:, nodes:, edit dst: pairs, ranged: true, low: first, high: through+1)

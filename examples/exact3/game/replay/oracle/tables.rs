@@ -44,3 +44,17 @@ fn charge_vectors() {
         }
     }
 }
+
+fn confirmed_vectors() {
+    for first in 0..=6u8 {
+        for last in 0..=6u8 {
+            let keys: Vec<_> = [1, 3, 5]
+                .into_iter()
+                .filter(|k| first <= *k && *k <= last)
+                .collect();
+            let mut bytes = vec![first, last, keys.len() as u8];
+            bytes.extend(keys);
+            vector("confirmed", &bytes);
+        }
+    }
+}

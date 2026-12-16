@@ -139,6 +139,7 @@ fn main() {
     audit_rows();
     catalog_vectors();
     charge_vectors();
+    confirmed_vectors();
     payload_vectors();
 }
 // Benchmark excludes vector generation.

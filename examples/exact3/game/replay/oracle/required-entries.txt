@@ -24,6 +24,7 @@ gr_compatible
 gr_confirm
 gr_confirmation
 gr_confirmed
+gr_confirmed_rows
 gr_count
 gr_digest
 gr_due

@@ -10,7 +10,7 @@ game/replay/src/lib.rs,87,src,partial,2,lib.lsrk modules,Fault dispatch and publ
 game/replay/src/recorder.rs,545,src,partial,2,types.lsrk recorder.lsrk catalog.lsrk,"K selects frame groups, sums tagged payload charges and governs roll, growth, lease and publication. Rust owns the live log guard and Sim saves"
 game/replay/src/refusal.rs,141,src,complete,3,types.lsrk refusal.lsrk,K selects and writes 119 delivery records and renders development text. Host transports Fragment
 game/replay/src/replay.rs,620,src,partial,2,types.lsrk replay.lsrk catalog.lsrk,"K matches ordered declarations by id, tag and fingerprint, and drives seek, ticks and recovery. Rust constructs registered games and reopens live worlds"
-game/replay/src/rollback.rs,520,src,partial,2,types.lsrk rollback.lsrk,K owns tick indices and loan retirement plus admission and staged catch-up. Rust holds typed frames and Sim checkpoints
+game/replay/src/rollback.rs,520,src,partial,2,types.lsrk rollback.lsrk catalog.lsrk,"K owns both tick indices, confirmed range traversal, admission and staged catch-up. Rust retains typed frame loans, live checkpoints and Sim counters"
 game/replay/src/rule.rs,222,src,complete,3,types.lsrk rule.lsrk,K policy and claim state and queue retry and supply cursor. Host supplies Sim and event handles
 game/replay/src/search.rs,242,src,complete,3,types.lsrk search.lsrk,K owns Probe requests and sorted frame cursors. External Probe and core first_difference supply answers
 game/replay/src/text.rs,283,src,partial,2,types.lsrk text.lsrk payload.lsrk,"K decodes frame rows, classifies UTF-8 and reads escapes and lines. Rust projects typed events, encodes Data and constructs Strings"

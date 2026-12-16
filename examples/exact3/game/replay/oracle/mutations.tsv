@@ -148,3 +148,5 @@ catalog	keys[i]==key: return i	keys[i]!=key: return i
 charges	if tagged: extra=7	if tagged: extra=6
 charges	if maximum-total<extra: return maximum	if maximum-total<extra: return 0
 charges	if maximum-total-extra<sizes[i]: return maximum	if maximum-total-extra<sizes[i]: return 0
+confirmed	low: first, high: through+1	low: first, high: through
+confirmed	ranged: true, low: first	ranged: false, low: first

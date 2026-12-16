@@ -151,7 +151,7 @@ rollback.rs	change	gr_timeline_change	1
 rollback.rs	confirm_content	gr_confirm	1
 rollback.rs	confirm_content	gr_confirmation	1
 rollback.rs	confirm_content	gr_confirmed	1
-rollback.rs	confirm_content	gr_in_span	1
+rollback.rs	confirmed	gr_confirmed_rows	1
 rollback.rs	find	gr_timeline_find	1
 rollback.rs	into_capsule	gr_rollback_finish	1
 rollback.rs	merged	gr_duplicate	1
