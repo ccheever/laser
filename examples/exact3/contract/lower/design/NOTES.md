@@ -8,6 +8,18 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### retained.rs on aa4e82d684
+
+The view loan now includes typed defaults. cl_theme_retained_inputs
+compares complete view packets including nested values. Rust encodes
+maps in key order and preserves integer and floating variants with equal
+signed zeros. scan.read.bind already selects against the current merged
+design. The design handle does not identify the previous checked expansion.
+We still need the durable ClScanOwner with its real Read, Typing, grouped
+rows and Left across invocations, equal declaration keys covering font
+files and fonts, and position-wise equality of carried syntax expressions
+including their parser occurrences. Fresh and retained designs may differ.
+
 ### scheme.rs on aa4e82d684
 
 Mode 129 in cl_theme_keys trims the complete declared value in K before
