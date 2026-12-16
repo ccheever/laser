@@ -281,3 +281,176 @@ pub fn test_vl_refs_empty_refusal() -> bool:
 	h[1]=100
 	let a=vl_refs(edit h: h.as_mut_slice(), ids: 80)
 	return h[2]==1 and a==0
+
+// vl_resume requests built as the adapter's Tape builds them: 80 header
+// words, then rows from base. mk(Number(x)) or mk(Str(s)), and node(id).
+fn vl_t_head(edit t: Slice[u8], n,size,op,cmds,created: u32) -> bool:
+	facets no_gc, fuel
+	let a=vl_word(edit d: t, pos: 0, x: n)
+	let b=vl_word(edit d: t, pos: 252, x: size)
+	let c=vl_word(edit d: t, pos: 256, x: op)
+	let e=vl_word(edit d: t, pos: 260, x: 1)
+	let f=vl_word(edit d: t, pos: 264, x: cmds)
+	let g=vl_word(edit d: t, pos: 268, x: created)
+	let k=vl_word(edit d: t, pos: 272, x: 0)
+	return k==276
+
+fn vl_t_rows(edit t: Slice[u8], at: u32, rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var p=at
+	for i in 0..<rows.len:
+		p=vl_word(edit d: t, pos: p, x: rows[i])
+	return p
+
+fn vl_t_mk(edit t: Slice[u8], base,x,created: u32) -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 10]=fixed_new()
+	rows[1]=x
+	rows[4]=0
+	rows[5]=base
+	rows[8]=1
+	rows[9]=base+4
+	let end=vl_t_rows(edit t:, at: 320, rows: rows.as_slice())
+	if not vl_t_head(edit t:, n: 90, size: 360, op: 3, cmds: base+8, created:): return 0
+	return end
+
+fn vl_t_node(edit t: Slice[u8], base,id: u32) -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 5]=fixed_new()
+	rows[0]=4
+	rows[1]=id
+	rows[3]=1
+	rows[4]=base
+	let end=vl_t_rows(edit t:, at: 320, rows: rows.as_slice())
+	if not vl_t_head(edit t:, n: 85, size: 340, op: 3, cmds: base+3, created: 0): return 0
+	return end
+
+// A Str node: its text row at base, then node, command and list rows. The
+// text record names address `at` and carries `body`.
+fn vl_t_str(edit t: Slice[u8], base,at: u32, body: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 14]=fixed_new()
+	rows[0]=3
+	rows[4]=1
+	rows[5]=base
+	rows[9]=base+4
+	rows[12]=1
+	rows[13]=base+8
+	let end=vl_t_rows(edit t:, at: 320, rows: rows.as_slice())
+	let p=vl_word(edit d: t, pos: end, x: at)
+	for i in 0..<body.len:
+		t[p+i]=body[i]
+	if not vl_t_head(edit t:, n: 94, size: p+body.len, op: 3, cmds: base+12, created: 0): return 0
+	return p+body.len
+
+fn vl_resume_case(edit h: Slice[u32],edit t: Slice[u8],edit d: Slice[u8],edit copy: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if t.len<400 or d.len<256 or copy.len<h.len: return false
+	h[1]=81
+	h[64]=3
+	h[65]=1
+	h[66]=80
+	// No arena yet.
+	if vl_resume(t: t, edit h:, edit d: d)!=4294967294: return false
+	if vl_arena(edit h:, edit d: d)!=0 or h[20]!=16: return false
+	// Twenty nodes: the index grows past 16 and every ID resolves.
+	for i in 0..<20:
+		let size=vl_t_mk(edit t: t, base: h[1], x: 1000+i, created: h[5])
+		let r=vl_resume(t: t.take(size), edit h:, edit d: d)
+		if r==4294967295 or r==4294967294: return false
+		if d.read_u32_le(0)!=0 or d.read_u32_le(4)!=i or h[7]!=i+1: return false
+	if h[20]!=32: return false
+	let base=h[1]
+	for i in 0..<20:
+		let size=vl_t_node(edit t: t, base:, id: 19-i)
+		let r=vl_resume(t: t.take(size), edit h:, edit d: d)
+		if r==4294967295 or r==4294967294: return false
+		if d.read_u32_le(4)!=19-i or h[1]!=base: return false
+	// Refused inside the arena: the request fits, its node does not.
+	for i in 0..<base:
+		copy[i]=h[i]
+	let size=vl_t_mk(edit t: t, base:, x: 7, created: h[5])
+	if vl_resume(t: t.take(size), edit h: h.take_mut(base+10+80), edit d: d)!=4294967295: return false
+	for i in 0..<base:
+		if h[i]!=copy[i]: return false
+	// Too short for the request itself.
+	if vl_resume(t: t.take(size), edit h: h.take_mut(base+9+80), edit d: d)!=4294967295: return false
+	if h[1]!=base: return false
+	// Retried with room, the same request answers.
+	let again=vl_resume(t: t.take(size), edit h:, edit d: d)
+	if again>=4294967294 or d.read_u32_le(4)!=20: return false
+	if h[7]!=21 or h[1]==base: return false
+	// A Str node, then its text record at a wrong address, then not UTF-8.
+	let s1=vl_t_str(edit t: t, base: h[1], at: h[1], body: b"abc")
+	if vl_resume(t: t.take(s1), edit h:, edit d: d)>=4294967294 or h[7]!=22: return false
+	let b2=h[1]
+	let s2=vl_t_str(edit t: t, base: b2, at: b2-1, body: b"abc")
+	if vl_resume(t: t.take(s2), edit h:, edit d: d)!=4294967294 or h[1]!=b2: return false
+	let s3=vl_t_str(edit t: t, base: b2, at: b2, body: b"\xff\xfe\xfd")
+	if vl_resume(t: t.take(s3), edit h:, edit d: d)!=4294967294 or h[1]!=b2 or h[7]!=22: return false
+	// Not an arena request.
+	let s4=vl_t_mk(edit t: t, base: b2, x: 1, created: h[5])
+	let o=vl_word(edit d: t, pos: 256, x: 2)
+	return vl_resume(t: t.take(s4), edit h:, edit d: d)==4294967294 and h[1]==b2
+
+pub fn test_vl_resume() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 1400]=fixed_new()
+	var t: FixedArray[u8, 400]=fixed_new()
+	var d: FixedArray[u8, 256]=fixed_new()
+	var copy: FixedArray[u32, 1400]=fixed_new()
+	return vl_resume_case(edit h: h.as_mut_slice(), edit t: t.as_mut_slice(), edit d: d.as_mut_slice(), edit copy: copy.as_mut_slice())
+
+// A table of one bucket grows to 3 and then 7 buckets, and every node
+// is still found where Rust's HashMap would find it.
+pub fn test_vl_rehash() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 600]=fixed_new()
+	h[1]=80
+	let made=vl_new(edit h: h.as_mut_slice(), sharing: 1)
+	h[21]=1
+	var first: u32=0
+	for i in 0..<8:
+		let a=vl_mk(edit h: h.as_mut_slice(), tag: 0, x: 500+i, y: 0, args: 0)
+		if a==0 or h[a+6]==0: return false
+		if i==0: first=a
+	if h[21]!=7 or h[7]!=8: return false
+	for i in 0..<8:
+		let a=vl_mk(edit h: h.as_mut_slice(), tag: 0, x: 500+i, y: 0, args: 0)
+		if h[a+1]!=500+i: return false
+	return h[7]==8 and vl_mk(edit h: h.as_mut_slice(), tag: 0, x: 500, y: 0, args: 0)==first
+
+// A refused vl_resume that grew the table keeps the table and the words
+// it took, forgets the node, and still interns the nodes before it.
+fn vl_resume_rehash_case(edit h: Slice[u32],edit t: Slice[u8],edit d: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if t.len<400 or d.len<256: return false
+	h[1]=81
+	h[64]=3
+	h[65]=1
+	h[66]=80
+	if vl_arena(edit h:, edit d: d)!=0: return false
+	h[21]=1
+	for i in 0..<2:
+		let size=vl_t_mk(edit t: t, base: h[1], x: 40+i, created: h[5])
+		if vl_resume(t: t.take(size), edit h:, edit d: d)>=4294967294: return false
+	let base=h[1]
+	let table=h[8]
+	let size=vl_t_mk(edit t: t, base:, x: 42, created: h[5])
+	if vl_resume(t: t.take(size), edit h: h.take_mut(base+14+80), edit d: d)!=4294967295: return false
+	if h[8]==table or h[21]!=3 or h[7]!=2 or h[1]!=base+14 or h[2]!=0: return false
+	// Node 1 is still interned: mk(Number(41)) answers ID 1 and pushes nothing.
+	let again=vl_t_mk(edit t: t, base: h[1], x: 41, created: h[5])
+	if vl_resume(t: t.take(again), edit h:, edit d: d)>=4294967294: return false
+	if d.read_u32_le(4)!=1 or h[7]!=2 or h[1]!=base+14: return false
+	let retry=vl_t_mk(edit t: t, base: h[1], x: 42, created: h[5])
+	if vl_resume(t: t.take(retry), edit h:, edit d: d)>=4294967294: return false
+	return d.read_u32_le(4)==2 and h[7]==3
+
+pub fn test_vl_resume_rehash() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 900]=fixed_new()
+	var t: FixedArray[u8, 400]=fixed_new()
+	var d: FixedArray[u8, 256]=fixed_new()
+	return vl_resume_rehash_case(edit h: h.as_mut_slice(), edit t: t.as_mut_slice(), edit d: d.as_mut_slice())
+

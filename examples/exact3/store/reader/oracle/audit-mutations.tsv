@@ -33,3 +33,47 @@ run.lsrk	if off>as_u64(high-base) or size<minimum or	if off>as_u64(high-base) an
 run.lsrk	or size<minimum or size>maximum: return SR_INDEX	or size<minimum and size>maximum: return SR_INDEX
 run.lsrk	if block.size>4096: return SR_BLOCK	if block.size>=4096: return SR_BLOCK
 run.lsrk	return index<=size-56 and root>=4	return index<size-56 and root>=4
+selector.lsrk	if sr_word(b: b,p: 0)!=SR_MAGIC or b.read_u32_le(8)!=0x00040002: return false	if false: return false
+selector.lsrk	if sr_word(b: b,p: 0)!=SR_MAGIC or b.read_u32_le(8)!=0x00040002: return false	if sr_word(b: b,p: 0)!=SR_MAGIC and b.read_u32_le(8)!=0x00040002: return false
+selector.lsrk	if b.read_u32_le(48)!=2 or sr_word(b: b,p: 52)!=0: return false	if false: return false
+selector.lsrk	if b.read_u32_le(48)!=2 or sr_word(b: b,p: 52)!=0: return false	if b.read_u32_le(48)!=2 and sr_word(b: b,p: 52)!=0: return false
+selector.lsrk	if b.read_u32_le(48)!=2 or sr_word(b: b,p: 52)!=0: return false	if b.read_u32_le(48)!=2 or sr_word(b: b,p: 52)!=0: return true
+selector.lsrk	if sr_word(b: b,p: 32)==0 and sr_word(b: b,p: 40)==0: return false	if sr_word(b: b,p: 32)==0 and sr_word(b: b,p: 40)==0: return true
+selector.lsrk	if sr_word(b: b,p: 32)==0 and sr_word(b: b,p: 40)==0: return false	if sr_word(b: b,p: 32)!=0 and sr_word(b: b,p: 40)==0: return false
+selector.lsrk	if sr_word(b: b,p: 32)==0 and sr_word(b: b,p: 40)==0: return false	if sr_word(b: b,p: 32)==0 and sr_word(b: b,p: 40)!=0: return false
+selector.lsrk	if sr_word(b: b,p: 32)==0 and sr_word(b: b,p: 40)==0: return false	if false: return false
+selector.lsrk	if sr_checksum(b: b.take(12),polynomial: SR_C)!=b.read_u32_le(12): return false	if false: return false
+selector.lsrk	if sr_checksum(b: b.take(12),polynomial: SR_C)!=b.read_u32_le(12): return false	if sr_checksum(b: b.take(12),polynomial: SR_C)!=b.read_u32_le(12): return true
+selector.lsrk	if name.len<32 or not sr_selector(b): return false	if false: return false
+selector.lsrk	if name.len<32 or not sr_selector(b): return false	if name.len<32 and not sr_selector(b): return false
+selector.lsrk	if name.len<32 or not sr_selector(b): return false	if name.len<32 or not sr_selector(b): return true
+frames.lsrk	if as_u32(prefix>>32)!=~length or length>n-32: return false	if false: return false
+frames.lsrk	if as_u32(prefix>>32)!=~length or length>n-32: return false	if as_u32(prefix>>32)!=~length and length>n-32: return false
+frames.lsrk	if kind==0 or sr_cmp(b: b, p: h+8, n: 24, q: place.owner, m: 24)!=1: return none	if kind==0 and sr_cmp(b: b, p: h+8, n: 24, q: place.owner, m: 24)!=1: return none
+frames.lsrk	if (kind==3)!=(n==0): return none	if false: return none
+frames.lsrk	if not sr_zero(b: b, p: p+2, end: p+8) or not sr_zero(b: b, p: p+28, end: p+32) or	if not sr_zero(b: b, p: p+2, end: p+8) and not sr_zero(b: b, p: p+28, end: p+32) or
+frames.lsrk	or not sr_zero(b: b, p: p+28, end: p+32) or not sr_zero(b: b, p: p+68, end: p+4032): return none	or not sr_zero(b: b, p: p+28, end: p+32) and not sr_zero(b: b, p: p+68, end: p+4032): return none
+frames.lsrk	if used==0 and place.at==place.origin: tag=1	if used==0 or place.at==place.origin: tag=1
+frames.lsrk	let inside=used==0 and place.at!=place.origin	let inside=used!=0 and place.at!=place.origin
+frames.lsrk	let inside=used==0 and place.at!=place.origin	let inside=used==0 and place.at==place.origin
+frames.lsrk	sr64(b: b, p: place.base+pos+48)!=SR_MAX):	sr64(b: b, p: place.base+pos+48)==SR_MAX):
+frames.lsrk	if not place.fresh and f.session!=place.session: return none	if false: return none
+walk.lsrk	if f.tag==0 or f.offset!=SR_MAX or as_u32(b.at(f.data+1))!=i or f.origin>as_u64(from): continue	if f.tag==0 or f.offset==SR_MAX or as_u32(b.at(f.data+1))!=i or f.origin>as_u64(from): continue
+walk.lsrk	if f.tag==0 or f.offset!=SR_MAX or as_u32(b.at(f.data+1))!=i or f.origin>as_u64(from): continue	if f.tag==0 or f.offset!=SR_MAX or as_u32(b.at(f.data+1))==i or f.origin>as_u64(from): continue
+walk.lsrk	if sr64(b: b, p: f.data+8)!=as_u64(from) or (f.origin==as_u64(from))!=(f.tag==1): continue	if sr64(b: b, p: f.data+8)!=as_u64(from) and (f.origin==as_u64(from))!=(f.tag==1): continue
+walk.lsrk	if sr64(b: b, p: f.data+16)!=as_u64(from)-f.origin: continue	if true: continue
+walk.lsrk	while s.at<until:	while s.at<=until:
+walk.lsrk	if floor.tag==0: floor=sr_frame(edit b: b, place: s, at: s.at+4096)	if true: floor=sr_frame(edit b: b, place: s, at: s.at+4096)
+walk.lsrk	if floor.tag==0: floor=sr_frame(edit b: b, place: s, at: s.at+4096)	if floor.tag!=0: floor=sr_frame(edit b: b, place: s, at: s.at+4096)
+walk.lsrk	if segments.len==initial: return SR_SEQUENCE\n\t\t\t\t\tlet last	if false: return SR_SEQUENCE\n\t\t\t\t\tlet last	escaped
+native.lsrk	if n>SR_EXTENT or from>as_u64(n) or (until!=SR_NONE and until>n): return SR_SEQUENCE	if n>=SR_EXTENT or from>as_u64(n) or (until!=SR_NONE and until>n): return SR_SEQUENCE
+native.lsrk	if n>SR_EXTENT or from>as_u64(n) or (until!=SR_NONE and until>n): return SR_SEQUENCE	if n>SR_EXTENT or from>=as_u64(n) or (until!=SR_NONE and until>n): return SR_SEQUENCE
+native.lsrk	if n>SR_EXTENT or from>as_u64(n) or (until!=SR_NONE and until>n): return SR_SEQUENCE	if n>SR_EXTENT or from>as_u64(n) or (until!=SR_NONE and until>=n): return SR_SEQUENCE
+native.lsrk	if version!=0: return version	if false: return version
+native.lsrk	if not sr_selector(selector): return SR_MISSING	if false: return SR_MISSING
+native.lsrk	if progress.len<2 or progress[1]>1: return SR_INVALID	if false: return SR_INVALID
+parts.lsrk	if f.size<64 or as_u64(f.size)<(info.end&(~SR_VALUES)): return SR_HEADER	if f.size<=64 or as_u64(f.size)<(info.end&(~SR_VALUES)): return SR_HEADER
+native.lsrk	if status!=0: return status\n\treturn 0\n\nfn sr_version	if false: return status\n\treturn 0\n\nfn sr_version	escaped
+parts.lsrk	if end-p<2: return SR_INDEX\n\t\t\t\t\tlet m=sr16	if false: return SR_INDEX\n\t\t\t\t\tlet m=sr16	escaped
+log.lsrk	if ok==SR_SPACE: return ok	if false: return ok
+log.lsrk	if status!=1 and not sr_drop(edit b: b, to: start): return SR_SPACE	if false: return SR_SPACE

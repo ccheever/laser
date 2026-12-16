@@ -28,7 +28,21 @@ fn core_protocol_scratch(data: Slice[u8]) -> bool:
 		if batches.len!=1 or batches.at(0)!=1 or e.records!=1 or e.effects!=0 or not e.document.present: return false
 		while batches.len>0:
 			batches.pop()
-	return true
+	return core_protocol_scratch_empties()
+
+// A step whose watermark had no splice pops every batch, and the scratch
+// keeps no last batch to clamp.
+fn core_protocol_scratch_empties() -> bool:
+	facets no_gc, fuel
+	var batches: Arena[u32]=arena_new(0)
+	var j=core_journal_new(8)
+	let w=core_scratch_mark(edit j:, extent: core_scratch_empty())
+	var e=core_scratch_empty()
+	e.splices=2
+	e.splice_edits=3
+	if not batches.push(2) or not batches.push(3): return false
+	if not core_scratch_step(edit j:, edit e:, edit batches:, w:, limit: 8): return false
+	return batches.len==0 and e.splices==0 and e.splice_edits==0
 
 @export_abi
 pub fn test_core_protocol_steps() -> bool:
@@ -39,6 +53,9 @@ pub fn test_core_protocol_steps() -> bool:
 		if i<3 and n!=as_u64(i): return false
 		if i>=3 and n!=3: return false
 	if core_scratch_trim(width: 816, length: 0, capacity: 10000)!=80: return false
+	// A stack already below its target keeps its length and the budget.
+	var budget: u32=3
+	if core_scratch_pop(length: 2, target: 5, edit budget:)!=2 or budget!=3: return false
 	if core_scratch_trim(width: 816, length: 1, capacity: 10000)!=10000: return false
 	if core_scratch_trim(width: 0, length: 0, capacity: 4294967295)!=65536: return false
 	return core_scratch_trim(width: 816, length: 0, capacity: 65)==65
@@ -90,4 +107,353 @@ pub fn test_core_protocol_inverses() -> bool:
 		let row=core_undo(tag: 3+i, key: 0, image: 0)
 		if not records.push(row): return false
 		if core_journal_replay(edit j:, edit records:, edit marks:, edit cells:, edit rows:, edit layouts:, edit inverse:)!=13: return false
-	return core_journal_replay(edit j:, edit records:, edit marks:, edit cells:, edit rows:, edit layouts:, edit inverse:)==10
+	if core_journal_replay(edit j:, edit records:, edit marks:, edit cells:, edit rows:, edit layouts:, edit inverse:)!=10: return false
+	return core_protocol_inverse_edges() and core_protocol_inverse_refusals()
+
+// Each single and column writer takes only its own tags, and a heads or
+// keyed record keeps and restores its own mark, never the other's.
+fn core_protocol_inverse_edges() -> bool:
+	facets no_gc, fuel
+	var records: Arena[CoreUndo]=arena_new(0)
+	var marks: Arena[CoreTouchStamp]=arena_new(0)
+	var cells: Arena[u32]=arena_new(0)
+	var rows: Arena[CoreJournalRow]=arena_new(0)
+	var layouts: Arena[u32]=arena_new(0)
+	var j=core_journal_new(5)
+	var inverse=core_undo(tag: 0, key: 0, image: 0)
+	if core_journal_single(edit j:, edit records:, tag: CORE_UNDO_META, image: 1)!=CORE_INVALID_PLAN or records.len!=0: return false
+	if core_journal_before(j:, edit records:, edit marks:, edit rows:, edit layouts:, tag: CORE_UNDO_HEADS, id: core_slot_id_initial(3), page: false, stood: false, image: 1)!=CORE_INVALID_PLAN: return false
+	if records.len!=0 or marks.len!=0: return false
+	j.head_mark=core_journal_stamp(turn: 2, watermark: 0)
+	j.keyed_mark=core_journal_stamp(turn: 3, watermark: 0)
+	if core_journal_single(edit j:, edit records:, tag: CORE_UNDO_HEADS, image: 1)!=CORE_OK: return false
+	if core_journal_single(edit j:, edit records:, tag: CORE_UNDO_KEYED, image: 2)!=CORE_OK or records.len!=2: return false
+	if records.at(0).previous.turn.value!=2 or records.at(1).previous.turn.value!=3: return false
+	if core_journal_replay(edit j:, edit records:, edit marks:, edit cells:, edit rows:, edit layouts:, edit inverse:)!=CORE_OK: return false
+	if j.head_mark.turn.value!=5 or j.keyed_mark.turn.value!=3: return false
+	if core_journal_replay(edit j:, edit records:, edit marks:, edit cells:, edit rows:, edit layouts:, edit inverse:)!=CORE_OK: return false
+	if j.head_mark.turn.value!=2 or j.keyed_mark.turn.value!=3: return false
+	// A column record past the marks it was given is refused.
+	if not records.push(core_undo(tag: CORE_UNDO_META, key: 100, image: 0)): return false
+	return core_journal_replay(edit j:, edit records:, edit marks:, edit cells:, edit rows:, edit layouts:, edit inverse:)==CORE_OUT_OF_BOUNDS
+
+// A refused push takes back only what this call pushed: no earlier
+// record, and the layout row when its preimage is refused.
+fn core_protocol_inverse_refusals() -> bool:
+	facets no_gc, fuel
+	var records: Arena[CoreUndo]=arena_new(0)
+	var marks: Arena[CoreTouchStamp]=arena_new(0)
+	var rows: Arena[CoreJournalRow]=arena_new(0)
+	var layouts: Arena[u32]=arena_new(0)
+	var tight: Arena[u32]=arena_new(1)
+	var j=core_journal_new(6)
+	if core_journal_single(edit j:, edit records:, tag: CORE_UNDO_HEADS, image: 1)!=CORE_OK or records.len!=1: return false
+	j.limit=1
+	if core_journal_before(j:, edit records:, edit marks:, edit rows:, edit layouts:, tag: CORE_UNDO_NODE, id: core_slot_id_initial(3), page: false, stood: false, image: 4)!=CORE_ALLOCATION_REFUSED: return false
+	if records.len!=1 or records.at(0).tag!=CORE_UNDO_HEADS: return false
+	j.limit=32
+	if core_journal_before(j:, edit records:, edit marks:, edit rows:, edit layouts: tight, tag: CORE_UNDO_LAYOUT, id: core_slot_id_initial(9), page: true, stood: true, image: 7)!=CORE_ALLOCATION_REFUSED: return false
+	if records.len!=1 or rows.len!=0 or tight.len!=0: return false
+	return core_journal_fresh(a: j.stamp, b: marks.at(9))
+
+// log.bin: a turn's journal calls through the published log's words
+// (../shared/journal.lsrk), each compared with Rust's journal after it.
+// The test keeps the host's side: a record buffer of 64, the three mark
+// columns for six slots, and the scope stack TurnScratch keeps.
+fn core_protocol_log_note(edit state: Slice[u32], edit mark: Slice[u32], edit records: Slice[u32], edit n: u32, tag: u32, key: u64, image: u32) -> bool:
+	requires state.len>=9 and mark.len>=3 and records.len>=448
+	if n>=64: return false
+	let at=n*7
+	if not core_journal_note(edit state:, edit mark:, tag:, key:, image:, edit record: records.tail_mut(at)): return false
+	n+=1
+	return true
+
+// before_meta, before_node and before_layout: meta's page record comes
+// before the check (SlotAllocator::write), the others' after it.
+fn core_protocol_log_column(op, slot, page: u32, edit state: Slice[u32], edit columns: Slice[u32], edit records: Slice[u32], edit n: u32) -> u32:
+	requires state.len>=9 and columns.len>=54 and records.len>=448 and op>=5 and op<=7 and slot<6
+	var none: FixedArray[u32, 3]=fixed_new()
+	var tag: u32=15
+	var page_tag: u32=14
+	if op==6:
+		tag=17
+		page_tag=16
+	if op==7:
+		tag=4
+		page_tag=5
+	if op==5 and page==1:
+		if not core_protocol_log_note(edit state:, edit mark: none.as_mut_slice(), edit records:, edit n:, tag: page_tag, key: as_u64(slot), image: 0): return 3
+	let at=((op-5)*6+slot)*3
+	let first=core_journal_first_touch(state:, mark: columns.tail(at), tag:)
+	if first:
+		if op!=5 and page==1:
+			if not core_protocol_log_note(edit state:, edit mark: none.as_mut_slice(), edit records:, edit n:, tag: page_tag, key: as_u64(slot), image: 0): return 3
+		if not core_protocol_log_note(edit state:, edit mark: columns.tail_mut(at), edit records:, edit n:, tag:, key: as_u64(slot), image: 0): return 3
+	if op==6 and not first: return 0
+	return 1
+
+// replay_step from the turn's start (a 0), past the end (1) or the scope's
+// start, of b records (5: all): the host hands each record's column mark.
+fn core_protocol_log_replay(a, b: u32, edit state: Slice[u32], edit columns: Slice[u32], records: Slice[u32], edit n: u32) -> u32:
+	facets fuel
+	requires state.len>=9 and columns.len>=54 and records.len>=448 and n<=64
+	var start=state[2]
+	if a==0: start=0
+	if a==1: start=n+1
+	var budget=as_u64(b)
+	if b==5: budget=18446744073709551615
+	let work=core_journal_work(length: as_u64(n), start: as_u64(start), budget:)
+	if work==18446744073709551615: return 2
+	var none: FixedArray[u32, 3]=fixed_new()
+	var left=work
+	while left>0:
+		if n==0: return 3
+		n-=1
+		left-=1
+		let at=n*7
+		let tag=records[at]
+		let slot=records[at+1]
+		var column: u32=3
+		if tag==15: column=0
+		if tag==17: column=1
+		if tag==4: column=2
+		var undone: u32=0
+		if column<3 and slot<6: undone=core_journal_undo(edit state:, record: records.tail(at), edit mark: columns.tail_mut((column*6+slot)*3))
+		else: undone=core_journal_undo(edit state:, record: records.tail(at), edit mark: none.as_mut_slice())
+		if undone!=tag: return 3
+	if core_journal_work(length: as_u64(n), start: as_u64(start), budget: 1)==0: return 1
+	return 0
+
+fn core_protocol_log_op(op, a, b, page: u32, edit state: Slice[u32], edit columns: Slice[u32], edit records: Slice[u32], edit scopes: Slice[u32], edit n: u32, edit depth: u32) -> u32:
+	requires state.len>=9 and columns.len>=54 and records.len>=448 and scopes.len>=64 and n<=64
+	var none: FixedArray[u32, 3]=fixed_new()
+	if a>=6: return 3
+	if op==0:
+		if not core_journal_begin(edit state:, turn: as_u64(1+a%3)): return 3
+		return 1
+	if op==1:
+		if depth>=64: return 3
+		scopes[depth]=core_journal_scope(edit state:, watermark: n)
+		depth+=1
+		return 1
+	if op==2:
+		if depth==0 or depth>64: return 0
+		depth-=1
+		let outer=core_journal_scope(edit state:, watermark: scopes[depth])
+		return 1
+	if op==3 or op==4:
+		var tag: u32=13
+		if op==4: tag=1
+		if core_journal_first_touch(state:, mark: none.as_slice(), tag:):
+			if not core_protocol_log_note(edit state:, edit mark: none.as_mut_slice(), edit records:, edit n:, tag:, key: 0, image: 0): return 3
+		return 1
+	if op>=5 and op<=7: return core_protocol_log_column(op:, slot: a, page:, edit state:, edit columns:, edit records:, edit n:)
+	if op>=8 and op<=12:
+		var tag: u32=7
+		var key=as_u64(a)
+		if op==9 or op==11: key=0
+		if op==10: key=as_u64(a)+8
+		if op==9: tag=6
+		if op==11: tag=10
+		if op==12:
+			tag=2
+			key=as_u64(a)+40
+		if not core_protocol_log_note(edit state:, edit mark: none.as_mut_slice(), edit records:, edit n:, tag:, key:, image: 0): return 3
+		return 1
+	return core_protocol_log_replay(a:, b:, edit state:, edit columns:, records:, edit n:)
+
+// Rust's journal after the call: the result, the record count, the last
+// record (tag, key, image, previous stamp), the stamp, both journal marks
+// and the eighteen column marks, a byte each for turn and watermark.
+fn core_protocol_log_check(data: Slice[u8], at, result: u32, state: Slice[u32], columns: Slice[u32], records: Slice[u32], n: u32) -> bool:
+	facets fuel
+	requires at<=4000000000 and at+49<=data.len and state.len>=9 and columns.len>=54 and records.len>=448 and n<=64
+	if as_u32(data[at])!=result or as_u32(data[at+1])!=n: return false
+	if n==0:
+		if data[at+2]!=255: return false
+	else:
+		let r=(n-1)*7
+		if as_u32(data[at+2])!=records[r] or as_u32(data[at+3])!=records[r+1] or as_u32(data[at+4])!=records[r+3]: return false
+		if as_u32(data[at+5])!=records[r+4] or as_u32(data[at+6])!=records[r+6] or records[r+2]!=0 or records[r+5]!=0: return false
+	if as_u32(data[at+7])!=state[0] or as_u32(data[at+8])!=state[2] or state[1]!=0: return false
+	if as_u32(data[at+9])!=state[3] or as_u32(data[at+10])!=state[5] or state[4]!=0: return false
+	if as_u32(data[at+11])!=state[6] or as_u32(data[at+12])!=state[8] or state[7]!=0: return false
+	for i in 0..<18:
+		if as_u32(data[at+13+2*i])!=columns[3*i] or as_u32(data[at+14+2*i])!=columns[3*i+2] or columns[3*i+1]!=0: return false
+	return true
+
+fn core_protocol_log_case(data: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	requires pos<data.len
+	var state: FixedArray[u32, 9]=fixed_new()
+	var records: FixedArray[u32, 448]=fixed_new()
+	var columns: FixedArray[u32, 54]=fixed_new()
+	var scopes: FixedArray[u32, 64]=fixed_new()
+	var n: u32=0
+	var depth: u32=0
+	let ops=as_u32(data[pos])
+	var at=pos+1
+	for k in 0..<ops:
+		if at>4000000000 or at>data.len or data.len-at<53: return 4294967295
+		let result=core_protocol_log_op(op: as_u32(data[at]), a: as_u32(data[at+1]), b: as_u32(data[at+2]), page: as_u32(data[at+3]), edit state: state.as_mut_slice(), edit columns: columns.as_mut_slice(), edit records: records.as_mut_slice(), edit scopes: scopes.as_mut_slice(), edit n:, edit depth:)
+		if n>64 or not core_protocol_log_check(data:, at: at+4, result:, state: state.as_slice(), columns: columns.as_slice(), records: records.as_slice(), n:): return 4294967295
+		at+=53
+	return at
+
+fn core_protocol_log(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len<4: return false
+	var at: u32=4
+	for c in 0..<data.read_u32_le(0):
+		if at>=data.len: return false
+		at=core_protocol_log_case(data:, pos: at)
+		if at==4294967295: return false
+	return at==data.len
+
+// paged.bin: the paged list's page count and last page under pushes (ops
+// 0..3), pops (4, 5), a reservation left unwritten (6) and truncations (7).
+fn core_protocol_paged(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len<4: return false
+	var pages: u64=0
+	var last: u64=0
+	var holder=false
+	var at: u32=4
+	for k in 0..<data.read_u32_le(0):
+		if at>4000000000 or at>data.len or data.len-at<8: return false
+		if pages>4294967295 or last>4: return false
+		let op=as_u32(data[at])
+		let arg=as_u64(data[at+1]) | (as_u64(data[at+2])<<8)
+		if op<=3 or op==6:
+			holder=true
+			if core_paged_grows(pages:, last:, page: 4):
+				pages+=1
+				last=0
+			if op<=3: last+=1
+		if (op==4 or op==5) and holder:
+			if core_paged_shrinks(pages:, last:):
+				pages-=1
+				last=4
+			if pages>0 and last>0: last-=1
+		if op==7 and holder:
+			let keep=core_paged_keep(length: arg, page: 4)
+			var held=last
+			if keep<pages:
+				pages=keep
+				held=4
+			last=core_paged_last(length: arg, pages:, page: 4, held:)
+		if pages>4294967295 or last>4: return false
+		let length=as_u64(data[at+3]) | (as_u64(data[at+4])<<8)
+		if core_paged_len(pages:, last:, page: 4)!=length or pages!=as_u64(data[at+5]) or last!=as_u64(data[at+6]): return false
+		if holder!=(data[at+7]!=0): return false
+		at+=8
+	return at==data.len
+
+// resets.bin: reset_step as the adapter runs it, through K's answers. The
+// host's stacks in reset_step's order: records, cells, layout rows, layout
+// preimages, writes, touched, text memos, effects and timers; the vectors
+// fill records, layout rows, writes, touched and effects.
+const CORE_PROTOCOL_RESET_STACKS: Slice[u8]=b"\x00\x09\x01\x09\x02\x03\x09\x04\x09"
+
+fn core_protocol_reset_pops(edit lengths: Slice[u64], targets: Slice[u64], budget: u64) -> u64:
+	facets fuel
+	requires lengths.len>=9 and targets.len>=9
+	var left=budget
+	for i in 0..<9:
+		let kept=core_scratch_left(length: lengths[i], target: targets[i], budget: left)
+		if kept>lengths[i] or lengths[i]-kept>left: return 18446744073709551615
+		left-=lengths[i]-kept
+		lengths[i]=kept
+	return left
+
+fn core_protocol_reset_batches(edit edits: Slice[u64], edit batches: u64, keep: u64, edit budget: u64) -> u32:
+	facets fuel
+	requires edits.len>=16 and batches<=16
+	var taken: FixedArray[u64, 2]=fixed_new()
+	var action: u32=1
+	while action==1:
+		var last: u64=0
+		if batches>0: last=edits[as_u32(batches)-1]
+		action=core_scratch_splice(batches:, keep:, edits: last, budget:, edit step: taken.as_mut_slice())
+		if batches>0: edits[as_u32(batches)-1]=taken[0]
+		budget=taken[1]
+		if action==1:
+			if batches==0: return 3
+			batches-=1
+	return action
+
+fn core_protocol_reset_case(data: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if at>4000000000 or at>data.len or data.len-at<16: return 4294967295
+	var lengths: FixedArray[u64, 9]=fixed_new()
+	var targets: FixedArray[u64, 9]=fixed_new()
+	var edits: FixedArray[u64, 16]=fixed_new()
+	for i in 0..<9:
+		let stack=as_u32(CORE_PROTOCOL_RESET_STACKS[i])
+		if stack<5:
+			targets[i]=as_u64(data[at+1+stack])
+			lengths[i]=targets[i]+as_u64(data[at+9+stack])
+	var state: FixedArray[u32, 9]=fixed_new()
+	if not core_journal_begin(edit state: state.as_mut_slice(), turn: 3): return 4294967295
+	let outer=core_journal_scope(edit state: state.as_mut_slice(), watermark: as_u32(data[at+8]))
+	if data[at+8]!=data[at+1] or state[2]!=as_u32(data[at+14]): return 4294967295
+	let count=as_u32(data[at+15])
+	if count>16 or data.len-at<26+count: return 4294967295
+	let o=at+16+count
+	if core_protocol_reset_edits(data:, at: at+16, count:, edit edits: edits.as_mut_slice())!=count: return 4294967295
+	var budget=core_protocol_reset_pops(edit lengths: lengths.as_mut_slice(), targets: targets.as_slice(), budget: as_u64(data[at]))
+	if budget==18446744073709551615: return 4294967295
+	var batches=as_u64(count)
+	let keep=as_u64(data[at+6])
+	let action=core_protocol_reset_batches(edit edits: edits.as_mut_slice(), edit batches:, keep:, edit budget:)
+	if action==3 or batches>16: return 4294967295
+	let done=action==0
+	if done:
+		if core_journal_scope(edit state: state.as_mut_slice(), watermark: outer)!=as_u32(data[at+8]): return 4294967295
+		// The reset drops every stack to the watermark: a budget past any length.
+		if core_protocol_reset_pops(edit lengths: lengths.as_mut_slice(), targets: targets.as_slice(), budget: 18446744073709551614)==18446744073709551615: return 4294967295
+		if batches>keep: batches=keep
+		if batches>0 and edits[as_u32(batches)-1]>as_u64(data[at+7]): edits[as_u32(batches)-1]=as_u64(data[at+7])
+	var last: u64=0
+	if batches>0: last=edits[as_u32(batches)-1]
+	if (data[o]!=0)!=done or as_u32(data[o+1])!=state[2] or (data[o+2]!=0)!=done: return 4294967295
+	if as_u64(data[o+3])!=lengths[0] or as_u64(data[o+4])!=lengths[2] or as_u64(data[o+5])!=lengths[4]: return 4294967295
+	if as_u64(data[o+6])!=lengths[5] or as_u64(data[o+7])!=lengths[7] or as_u64(data[o+8])!=batches or as_u64(data[o+9])!=last: return 4294967295
+	return o+10
+
+fn core_protocol_reset_edits(data: Slice[u8], at, count: u32, edit edits: Slice[u64]) -> u32:
+	facets fuel
+	requires edits.len>=16 and count<=16 and at<=4000000000 and at+count<=data.len
+	for i in 0..<count:
+		edits[i]=as_u64(data[at+i])
+	return count
+
+fn core_protocol_resets(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len<4: return false
+	var at: u32=4
+	for c in 0..<data.read_u32_le(0):
+		at=core_protocol_reset_case(data:, at:)
+		if at==4294967295: return false
+	return at==data.len
+
+// The paged list's and reset step's edges, and finish's reserved record.
+@export_abi
+pub fn test_core_protocol_pages() -> bool:
+	facets no_gc, fuel
+	if core_protocol_finish(completed: 0, length: 0) or not core_protocol_finish(completed: 0, length: 1) or core_protocol_finish(completed: 1, length: 1): return false
+	if core_paged_keep(length: 0, page: 4)!=1 or core_paged_keep(length: 4, page: 4)!=1 or core_paged_keep(length: 5, page: 4)!=2 or core_paged_keep(length: 9, page: 4)!=3: return false
+	if core_paged_last(length: 5, pages: 2, page: 4, held: 4)!=1 or core_paged_last(length: 3, pages: 1, page: 4, held: 2)!=2: return false
+	if core_paged_last(length: 3, pages: 2, page: 4, held: 4)!=0 or core_paged_last(length: 3, pages: 0, page: 4, held: 4)!=3: return false
+	if core_paged_len(pages: 0, last: 0, page: 4)!=0 or core_paged_len(pages: 3, last: 2, page: 4)!=10 or core_paged_len(pages: 1, last: 4, page: 4)!=4: return false
+	if not core_paged_grows(pages: 0, last: 0, page: 4) or core_paged_grows(pages: 1, last: 3, page: 4) or not core_paged_grows(pages: 1, last: 4, page: 4): return false
+	if core_paged_shrinks(pages: 1, last: 0) or not core_paged_shrinks(pages: 2, last: 0) or core_paged_shrinks(pages: 2, last: 1): return false
+	if core_scratch_left(length: 5, target: 2, budget: 1)!=4 or core_scratch_left(length: 5, target: 2, budget: 3)!=2 or core_scratch_left(length: 2, target: 5, budget: 0)!=2: return false
+	var taken: FixedArray[u64, 2]=fixed_new()
+	if core_scratch_splice(batches: 1, keep: 1, edits: 3, budget: 2, edit step: taken.as_mut_slice())!=0 or taken[0]!=3 or taken[1]!=2: return false
+	if core_scratch_splice(batches: 1, keep: 1, edits: 3, budget: 0, edit step: taken.as_mut_slice())!=2 or taken[1]!=0: return false
+	if core_scratch_splice(batches: 2, keep: 1, edits: 3, budget: 2, edit step: taken.as_mut_slice())!=2 or taken[0]!=1 or taken[1]!=0: return false
+	if core_scratch_splice(batches: 2, keep: 1, edits: 3, budget: 3, edit step: taken.as_mut_slice())!=1 or taken[0]!=0 or taken[1]!=0: return false
+	if core_scratch_splice(batches: 2, keep: 1, edits: 3, budget: 5, edit step: taken.as_mut_slice())!=1 or taken[0]!=0 or taken[1]!=1: return false
+	if core_scratch_splice(batches: 2, keep: 1, edits: 0, budget: 3, edit step: taken.as_mut_slice())!=1 or taken[0]!=0 or taken[1]!=2: return false
+	return core_scratch_splice(batches: 2, keep: 1, edits: 0, budget: 0, edit step: taken.as_mut_slice())==2

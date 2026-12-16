@@ -16,6 +16,13 @@ def part(name):
     return P('oracle/adapter',name+'.rs').read_text()
 
 def covered(src):
+    # Preserve the pin's selector and set for the independent cfg(test) projection.
+    a=src.index("fn covered<'a>")
+    selector=src[a:src.index('\n}',a)+2].replace("fn covered<","fn reference_covered<")
+    a=src.index('    fn live_coverage(')
+    reference=src[a:src.index('\n    }',a)+6].replace('fn live_coverage','fn reference_coverage')
+    reference=reference.replace('let nodes = covered(', 'let nodes = reference_covered(')
+    reference=reference.replace('BTreeSet<','alloc::collections::BTreeSet<')
     src=src.replace('use super::*;', 'use super::*;\nuse routes_k as k;')
     src=section(src,'const KEYED:', 'fn number(', '')
     src=replace(src,'number','k::ce_routes_number(id.slot,id.generation).unwrap()')
@@ -51,9 +58,7 @@ def covered(src):
             Some(answer)=>answer,
             None=>cache.query(&path,&moved,Some(self.live_coverage())).unwrap()
         }''')
-    # The test-only live reference uses independent linear membership,
-    # even if a defect in the cached K search would give a different answer.
-    src=src.replace('nodes.contains(&at)','nodes.contains(&number(at))')
+    src=src.replace('self.live_coverage().expect(', 'self.reference_coverage().expect(')
     src=src.replace('Option<BTreeSet<SlotId>>','Option<Vec<u64>>')
     src=src.replace('Some(nodes.into_iter().filter_map(resolve).collect())','''
         let mut live:Vec<_>=nodes.into_iter().filter_map(resolve).map(number).collect();
@@ -83,7 +88,8 @@ def covered(src):
     src=section(src,'        let covered = |node: u32|', '\n    }',part('scan'))
     src=replace(src,'moved',part('movement'))
     src=src.replace('nodes.filter(|node| scene.inert(*node))','nodes.filter(|node| k::ce_routes_live_node(*node,scene.inert(*node)).unwrap())')
-    return src
+    src=src.replace('    fn live_coverage(', '    #[cfg(test)]\n'+reference+'\n    fn live_coverage(')
+    return src+'\n#[cfg(all(test,not(exact_native)))]\n'+selector+'\n'
 
 def install(rust,tree,abi,modules):
     reset(rust,tree)
@@ -137,7 +143,7 @@ def dependency():
 
 def routing(src):
     from .routing import patch
-    return canonical_module()+patch(src).replace('exact_core_route::canonical_url','canonical::canonical_url')
+    return part('sizes')+canonical_module()+patch(src).replace('exact_core_route::canonical_url','canonical::canonical_url')
 
 def dialogs(src):
     return part('names')+part('top')+part('dialog')
@@ -146,6 +152,13 @@ def canonical_module():
     import json,providers
     src=P('vendor/core-route/oracle/adapter')
     adapter=(src/'lib.rs').read_text()
+    # Bound the hints, then let the provider request the last partial doubling.
+    adapter=adapter.replace('plan.0.len() + 4096 + raw.len() * 16',
+        'super::route_capacity(plan.0.len().saturating_add(4096).saturating_add(raw.len().saturating_mul(16)))')
+    adapter=adapter.replace('wire::width(a.len() * 2).map_err(limit)?;',
+        'let next=super::route_grow(a.len()).ok_or_else(||limit(wire::LIMIT))?;')
+    adapter=adapter.replace('a.resize(a.len() * 2, 0);','a.resize(next, 0);')
+    assert 'a.resize(next, 0);' in adapter
     literals=sorted(set(re.findall(r'b"([^"\\]*)"',providers.canonical())))
     return ('mod canonical {\nuse routes_k::location as k;\nuse exact_location::{Reason,Refusal};\n'
             'use exact_plan::Plan;\nuse wire::Wire;\nmod fixes {pub const LITERALS: &[&str]=&'+

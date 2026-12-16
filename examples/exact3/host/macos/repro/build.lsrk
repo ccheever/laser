@@ -1,7 +1,7 @@
-// A plan digest and a nonempty job argument list do not build the plan.
-// This is the smallest post-compilation Swift job accepted by the host.
+// Contract can enqueue the macOS compilation. No plan or source map
+// exists until the callback completes and supplies an external handle.
 pub fn test_repro_build() -> bool:
-	facets fuel
-	var dst: FixedArray[u8,96]=fixed_new()
-	let n=mac_swift_job(help:b"",work:b"w",cache:b"c",release:false,edit dst:dst.as_mut_slice())
-	return n>0 and n<96 and dst.as_slice().eq_at(0,b"-Onone")
+	var req=CliRequest(session:1,generation:1,sequence:0,op:0,handle:CLI_SESSION_NONE,flags:0,start:0,length:0,offset:0)
+	if cli_compile_session_compile_path_ported_for_target(edit req:,args:42)!=4: return false
+	if req.op!=25 or req.flags!=9 or req.handle!=42: return false
+	return cli_compile_session_compile_path_ported_for_target(edit req:,args:42)==1

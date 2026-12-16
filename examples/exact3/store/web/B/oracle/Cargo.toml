@@ -1,0 +1,15 @@
+[package]
+name = "rows-vectors"
+version = "0.1.0"
+edition = "2021"
+[workspace]
+[dependencies]
+exact-store-web = {path = "RUST_TREE/store/web"}
+exact-store-api = {path = "RUST_TREE/store/api"}
+exact-store-files = {path = "RUST_TREE/store/files"}
+[[bin]]
+name = "rows-vectors"
+path = "main.rs"
+[[bin]]
+name = "rows-bench"
+path = "bench.rs"

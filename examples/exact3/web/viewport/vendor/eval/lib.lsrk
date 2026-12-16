@@ -17,7 +17,7 @@ fn ce_table(op: u32) -> u32:
 	return CE_BAD
 
 fn ce_frame(n, limit: u32, depth: u64) -> CeFrame:
-	return CeFrame(cut: 0, skip_mark: false, resolved: false, track: false, aliases: 0, once: 0, head: 0, operand: 0, pc: 0, wide: false, op: 0, next: 0, end: n, sp: 0, base: 0, lp: limit, cp: limit*2, fuel: 0, depth:, detail: 0, limit:)
+	return CeFrame(cut: 0, skip_mark: false, resolved: false, track: false, aliases: 0, once: 0, head: 0, operand: 0, pc: 0, wide: false, checked_wire: false, op: 0, next: 0, end: n, sp: 0, base: 0, lp: limit, cp: limit*2, fuel: 0, depth:, detail: 0, limit:)
 
 fn ce_init(edit h: Slice[u8], edit w: CeWriter, edit mem: Slice[u32], edit f: CeFrame, locals: Slice[u8]) -> u32:
 	if not ce_put(edit dst: h, edit w:, s: b"\x04\x01\x01\x01\x00\x03"): return w.err
@@ -141,6 +141,7 @@ pub fn ce_drive(steps: Slice[u64], plan, reply: Slice[u8], edit state: Slice[u64
 		if state[1]>as_u64(steps.len/3): return CE_SPACE
 		f.wide=true
 		f.pc=state[21]
+		if state.len>=23: f.checked_wire=state[22]!=0
 	// An external handler can borrow the frame for one instruction. Its
 	// operand and PC are independent of the original instruction stream.
 	if state.len>=20:

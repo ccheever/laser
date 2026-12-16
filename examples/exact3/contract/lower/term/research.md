@@ -316,3 +316,73 @@ archive with fresh output and cache directories and RUST_TREE unset.
 * The lead still lists stale duplicates of all nine term coverage rows.
   See NOTES.md for the requested removal. The wider CLI failures above
   remain outside the passing gate.
+
+## Second audit round (compilers 91ed8193 to 3214567e)
+
+Both audits refuted the port at aa1a78cb3 (AUDIT.md, AUDIT-2.md).
+AUDIT-RESPONSE.md maps each finding to its change and check. This
+section records what the fixes taught about the oracle.
+
+[observed] The two wrong answers were real K defects. NativeProps with
+a count of 2^31 or more trapped on `2*a`, and Map/Filter on an empty
+stack missed Rust's iteration site. Both reproduced as vectors before
+the fix (lane scratch `prefix-out.log`): three OverflowTraps, and six
+plans with one iteration site too few.
+
+[observed] The oracle had five blind spots, each found when a kmutate
+survivor could not be explained:
+
+* `oracle_spans` dropped the timer and sequence span tables that the
+  bridge passes. Replaying every contract in the tree that lowers alone
+  showed span 0 against Rust's 10 on
+  `src_diag_fixtures_verify_incomplete_input_app`. Only the oracle was
+  wrong. K matched once the oracle projected the tables.
+* The wasm replay gave K a frame large enough never to refuse, so no
+  refusal path ran. It now starts each pass at 192 cells and doubles
+  on status 2, as the adapter does. On the committed plans that is
+  21,793 sites with 21,567 refusals recovered and the same answers.
+* The warning entry points ran only through the adapter. The replay now
+  calls them directly. Before the change, an `append_warnings` that did
+  nothing passed by leaving the previous call's rows in place.
+* The compiler's own warning path maps through an 18-directory span
+  table: the source map, then the checked root. No replay built that
+  table. Six faults in its lookup and validation survived stage 1 and
+  the 109 + 18 + 6 contract-lower tests of stage 2 (lane scratch
+  `probe2.log`). The recorder now lowers each mapped contract with
+  diagnostics and records the compiler's termination warnings, with and
+  without a source map. K matched Rust on all 107 mapped and 25
+  unmapped lines at the first replay.
+* Collect-pass writer shapes, owned slots, match bounds and derive
+  shapes did not change any committed answer, because no vector nested
+  a list inside a slot or derive that a render loop reads. New contracts
+  (`owned_slot_shapes`, `derive_shapes`, `match_literal_bound`) give
+  inner bounds such as 3 × 2 × 7 = 42 that each of those faults changes.
+
+[observed] 29 survivors are listed as the same program in
+mutation-survivors.tsv:
+
+* 12 continue after a refusal that a later check of the sticky status
+  reports anyway;
+* 4 change only the cfg(test) work counter;
+* 7 are excluded by Plan validation (site depth, two arms per When,
+  `MutationSlotOwned`) or by the span table's own validation;
+* 6 rest on a stated argument about the surrounding code: a comparison
+  whose equal case is handled first, a nonzero caller, cache keys that
+  stay distinct, a range already refused, collect-mode reads, and the
+  dedupe case below.
+
+[inferred] One, the `tag==3` dedupe condition at warnings.lsrk:123, is
+the same only for plans the compiler produces, where no two handler or
+non-render sites share both span and message. A hand-built plan with a
+hand-built span table could tell them apart. The line says so.
+
+[observed] Under the warnings.lsrk:104 fault (`id<=spans[at+1]`), the
+wasm replay of the committed plans ran for over an hour before I
+stopped it. kmutate classifies such a run as a timeout at 900 s, not a
+survivor. [inferred] An index past its table reads a neighbouring
+table's span, and the dedupe chain then follows a stale row. I did not
+investigate further, since the fault is refused either way.
+
+Language changes that would have removed survivors rather than
+explained them are in BLOCKERS.md under Friction: a propagating form
+for status results, and a record overlay on caller-provided scratch.

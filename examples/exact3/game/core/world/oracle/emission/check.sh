@@ -25,4 +25,4 @@ python3 "$here/vectors.py"
 "$LASER" test emission_tests.lsrk --target=native64 | tee tests.log
 "$LASER" build driver.lsrk --lean --release --target=wasm32 -o driver.wasm
 node "$here/wasm.mjs" | tee wasm.log
-python3 "$here/../mutate.py" emission | tee mutations.log
+python3 "$here/../sweep.py" "$here/../mutate.py" emission -- emission_tests.lsrk "$here/check.sh" | tee mutations.log

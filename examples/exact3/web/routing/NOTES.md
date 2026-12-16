@@ -31,7 +31,7 @@ request output and expression helper state. The published plan query
 tables do not represent these inputs or their updates.
 
 The public entry points are web_routes_emit and web_route_requests_emit.
-No shared changes requested. Both consume UTF-8 slices synchronously and
+Both consume UTF-8 slices synchronously and
 write caller-owned unpublished output. History must provide the scroll
 draft before web_routing_session and finish retention before web_routes_emit.
 Expressions must provide helper definitions and a script wrapper. See
@@ -49,7 +49,11 @@ from the page, expression, carried-source and census owners.
 
 Join top-level files lexically. Import WebSpan and WebTransport from
 types.lsrk unchanged and text, json and number from snapshot 006 with
-their transitive imports. No local order file is needed.
+their transitive imports. The six base files match snapshot 007 as
+well. Place shared/plan_view.lsrk and vendor/route/routing_route.lsrk
+beside the joined source. Use the shared adapter at
+shared/adapter/plan_view.rs for the request projection. No local order
+file is needed.
 
 The full run now joins history/route_moves.lsrk once, before routing.
 Routing borrows the six-word instruction projection and calls web_stores_live

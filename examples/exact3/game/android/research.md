@@ -47,9 +47,9 @@ The native tests also switch rates and render real PCM in the fixture.
 Linux can exercise the public device protocol with a double. The
 matrix includes preexisting loss, loss during detach, rejected detach
 with retained attachment, no attachment and the complete request order.
-Capability vectors include each individual bit and random masks. Device
-calls, native owners, success mapping for resize and platform-specific
-construction still belong to Rust.
+Capability vectors include each individual bit and random masks. GaTarget selects offscreen, Android attachment or resize and passes the
+extent and id to the native owner. Device calls and owner acquisition
+remain in Rust. Only the device double exercises actual detach here.
 
 ## Saves
 
@@ -58,8 +58,9 @@ legacy migration before removal, reserves a mount before returning it
 and advances the local sequence only on rename success. A stale offer
 does not publish. K requests directory creation and repeats interrupted locks on the
 same open file. It separates temporary write and rename for both a
-migration and a current write. File paths, file ownership, the primitive
-flock call, OS error strings and read and write buffers are Rust.
+migration and a current write. K writes file leaves, decimal sequence pairs and refusal messages. PathBuf
+joining, the primitive flock call, OS error detail and the file and buffer
+owners are Rust. The private test helpers still accept Read and File.
 The shared integer reader and printer are unchanged from base 007.
 The joining step omits the already satisfied fields import.
 The native generated input comparison uses Rust's parse and prefix
@@ -73,17 +74,22 @@ The replay takes picture builders and the Forecast frame host from the
 reference's tests. It checks the qualifying submission and pending barrier
 after each reading, the lifetime drop counter across a drain, and actual
 sequence numbers after publishing. Edge tie breaks, retry, wake and
-notice decisions have private control tests. The Rust pump still owns
-its outbox, lease references, wake synchronization, callback execution,
-removal retries and drive loop. Those paths are mixed integration.
+notice decisions have private control tests. K owns the output and retry queues and sorted delivered pad ids. It
+compacts live rows and requests growth capped at u32::MAX. The pump
+retains Rust lease references, synchronization, input conversion, effect
+execution and the drive loop. GaOutputs also replaces the host VecDeque.
+Rust stores the original Output values in 32 externally borrowed slots
+to preserve outputs() returning references. Rust executes the exceptional
+sequence increment at u64::MAX under the workspace overflow setting.
 
 ## Input
 
 The adapter lends the batch and fixed queue rows to K. K owns the live
 length, coalescing, hold credits, keyboard contact compaction, deferred
-focus gain, active pointer and controller reservations. Rust maintains
-the sparse table and stores opaque contact vectors. The injected cost
-callbacks in the private unit tests retain their original Rust types.
+focus gain, active pointer and controller reservations. GaContact rows form per-key chains with a free list. Rust allocates
+backing rows at K's request. The negative control injecting a concrete
+HashMap visitor still uses a separate test-only Rust table. Neither the
+normal table nor the event ABI handles over u32::MAX simultaneous rows.
 The shell distance and reservation implementation is vendored with its
 libm roots dependency. Invalid controller samples do not reach the queue.
 The replay compares 36-byte input and output records, including the
@@ -96,8 +102,14 @@ variant without unrelated fields fixed this harness error.
 
 K selects the first matching game, orders constructor and restoration
 callbacks, translates pointer and pad fields and computes the read and
-overwrite positions. The Rust host retains the World, observer, Rc and
-slot contents. The device-zero and equal-capacity mutations have identical
+overwrite positions. Rust holds the World, observer and Rc. Numeric frame and tick rows are
+GaReading records. K selects the independent hash subscriber, stores the
+payloads and emits chronological snapshots. The original generic ring
+section is compiled verbatim in the stock harness. A separate overflow
+harness initializes both implementations at u64::MAX with two live rows.
+After writing the slot, K asks the host to perform the exceptional Rust
+increment. This preserves a checked panic and the unchecked wrap with
+either setting of debug assertions. A wrapped ring still has all its slots. The device-zero and equal-capacity mutations have identical
 results, recorded in mutation-survivors.tsv. game/session supplies pad
 axis conversion. Vendored game/data supplies the decimal and hex printers.
 The joined build also needs base 007 text, fields and number.
@@ -116,8 +128,8 @@ still owed, stopped and destroyed flags, and drop count. Each command
 has a single effect. Stop spends its save before the handle can refuse,
 then changes foreground only on success. A wake or window end request
 prevents an otherwise eligible sleep. The host still owns the atomic
-wake and release flags, lifetimes of window owners, ordered outbox,
-deferred removals, post inbox and callbacks. The K-only state tests
+wake and release flags, lifetimes of window owners, post inbox and
+callbacks. GaDispatch carries the two queue cursors and registered count. The K-only state tests
 cover unobservable intermediate states. The hostless first-picture and
 controller fixtures exercise real handles and leases in the overlay.
 
@@ -201,15 +213,76 @@ integration are outside the vector set. The test corpus is incompletely
 harvested. Test coverage rows for mixed runs use rung 1 conservatively.
 Neither Linux build supplies runnable dependent tests.
 
+## Additional verification after compiler update 7
+
+The pre-change rerun passed with the previous 3,034 rows, 24 tests
+and 178 verified functions. The new implementation adds 288 pump
+lifecycle steps, 768 keyboard transitions, 240 ring writes and 32
+filesystem cases. Each file case publishes an envelope, checks the
+exact stale refusal and reads back the aside file. The host trace
+also checks the output schedule for 105 frames and a midstream drain.
+The product startup test enumerates asset support, restored state,
+opening and end-of-stream. It is an internal schedule test only.
+No Android product has been compiled or run on this machine.
+
+The native edge comparison supplies 1,331 combinations of density and
+coordinates to Rust and K. It checks view fields, axes, promoted pointer
+bits, motion admission and output bits. Inputs include both zeros,
+subnormal values, infinities and NaN. The platform is x86_64 Linux.
+The example grammar harness compiles the original argument branches
+with diagnostic exits captured as tags and stops at the first device
+or file operation. It compares one million argument lists and a million
+queries each against find_game and chosen. Process output and exit
+status use the separate 16-case unmodified executable comparison.
+The malformed byte tests for the save and tick decoders are separate
+from these UTF-8 argument and registration interfaces.
+
+The binding probes deliberately skip each entry and separately perturb
+a successful call, restoring edited buffers as well as replacing its
+result. A substituted correct observation masks that perturbation and
+must be classified as insensitive. Seven bindings used by the four
+complete files have a second run through the actual shims with stock
+Rust as the answer. Many other observations are private protocol values.
+The 66 ABI probes are not 66 end-to-end public method substitutions.
+The partial rows retain gaps in that evidence.
+
+The build combines the private fragments into one module importing
+the shared public records. New modules declare their own record
+imports. The join normalizes them into a single sibling import per
+root, including when a single older fragment is replayed. The sweep
+index binds implementation files to the replay tests, vector bytes,
+compiler pin and vendored sources. Native supplemental comparisons do
+not replace or modify the archived three-arm replay suites.
+
+The following issues were corrected during this pass.
+
+* The first local filesystem comparison reused the same scratch
+  directory and failed with AlreadyExists. The frame host comparison
+  also reused the previous publication. Isolating the scratch roots
+  produced matching stock and mixed bytes.
+* Direct rustc linking of the CLI fixture initially failed with
+  "unable to find library -lasound". Its search path now includes
+  the same local link Cargo uses.
+* The first final Wasm link reported "undefined symbol: memmove" on
+  Clang 18. The layout launcher was copied unchanged to enable
+  -mbulk-memory. The same 40 tests then executed in Node.
+* Testing u64::MAX exposed the need to retain live rows after the write
+  counter wraps. The new wrapped flag preserves both the lost count and
+  the chronological snapshot. All four overflow and debug combinations
+  agree, including after a caught panic. This comparison covers the
+  reading ring. It does not establish parity at exhaustion of every
+  other counter or for fields longer than a u32 slice.
+
 ## Results on this host
 
-The replay contains 3,034 records including 16 example commands. The
-mixed library comparison reproduced all 3,018 library records. The
-three K builds agreed on 24 tests and Node ran the same 24 exports.
-The native64 and wasm32 API each verified 178 functions with 499 sites
-approved and 290 residual. The replay refused the 13 selected semantic
-faults. The separate binding probe refused 50 skipped calls. The wider
-campaign refused 460 of 466 faults. Six equivalent changes remain in
+The replay contains 4,362 records including 16 example commands.
+The mixed library comparison reproduced all 4,346 library records.
+The three K builds agreed on 40 tests and Node ran the same 40 exports.
+The native64 and wasm32 API each verified 200 functions with 564 sites
+approved and 390 residual. The replay refused 20 selected semantic
+faults. The separate binding probe detected 66 skips and 66 answer
+substitutions. The archived campaign refused 686 of 694 faults.
+The 8 equivalent changes are listed in
 [mutation-survivors.tsv](mutation-survivors.tsv). The declaration-only
 types file offered no fault sites.
 

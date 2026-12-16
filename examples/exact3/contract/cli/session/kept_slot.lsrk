@@ -1,0 +1,11 @@
+// The public Rust API lends an Option by mutable reference. Bind the
+// cell, never cache its presence bit. A reader lends the current row
+// again after the writer drops that reference.
+pub fn cli_session_kept_slot(s: CliCompileSession, rows: Slice[CliKept], writable: bool) -> u32:
+	let slot=cli_compile_session_retained(s:)
+	if writable: return slot
+	if slot>=rows.len: return CLI_SESSION_NONE
+	let row=rows[slot]
+	let held=cli_kept_capture(types: row.types, expanded: row.expanded, scan: row.scan)
+	if row.file==CLI_SESSION_NONE or held.types==CLI_SESSION_NONE or held.expanded==CLI_SESSION_NONE: return CLI_SESSION_NONE
+	return slot

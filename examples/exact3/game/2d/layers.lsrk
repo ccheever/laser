@@ -25,11 +25,24 @@ pub fn g2_layer_sample(meta, sample, w, h: u32, pixels: Slice[u8]) -> u32:
 	let offset=((layer*h+y)*w+x)*4
 	return pixels.read_u32_le(offset)
 
+fn g2_wgsl_number(at, number: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=g2_print_integer(bits: as_u64(number), signed: false, edit buf: digits.as_mut_slice())
+	return g2_emit(at:, part: digits.as_slice().take(n), edit dst:)
+
+// Flags in increasing bit order name nearest, linear, shelf, kept atlas,
+// sampled placeholder, per-vertex glyph seed and full resource expansion.
 // A particle installation may narrow the predicate only if the
 // particle vertex entry actually appears in this assembled shader.
 @export_abi
-pub fn g2_layer_shader(src: Slice[u8], hook: bool, edit dst: Slice[u8]) -> u32:
+pub fn g2_layer_shader(src: Slice[u8], hook: bool, flags, aw, ah: u32, sizes: Slice[u32], edit dst: Slice[u8]) -> u32:
 	facets fuel
+	if sizes.len>8 or sizes.len%2!=0: return 0xffffffff
+	let full=(flags&64)!=0
+	let own=full and (flags&12)==12
+	var count: u32=0
+	if full and (flags&4)!=0: count=sizes.len/2
 	var particle_only=false
 	if hook:
 		for i in 0..<src.len:
@@ -40,6 +53,100 @@ pub fn g2_layer_shader(src: Slice[u8], hook: bool, edit dst: Slice[u8]) -> u32:
 	var at: u32=0
 	for i in 0..<src.len:
 		if i<end: continue
+		if full and src[i]==64 and g2_matches(src:, start: i, pattern: b"@group(1) @binding(2) var sprite_sampler: sampler;"):
+			at=g2_emit(at:, part: b"@group(1) @binding(2) var sprite_sampler: sampler;", edit dst:)
+			if (flags&1)!=0:
+				at=g2_emit(at:, part: b"\x0a@group(1) @binding(6) var sprite_nearest: texture_2d_array<f32>;", edit dst:)
+			if (flags&2)!=0:
+				at=g2_emit(at:, part: b"\x0a@group(1) @binding(7) var sprite_linear: texture_2d_array<f32>;\x0a@group(1) @binding(8) var sprite_linear_sampler: sampler;", edit dst:)
+			end=i+50
+			continue
+		if full and src[i]==32 and g2_matches(src:, start: i, pattern: b"    if (kind == 0u) {"):
+			if (flags&1)!=0:
+				at=g2_emit(at:, part: b"    if (kind == 11u) { let s = textureSampleLevel(sprite_nearest, sprite_sampler, in.uv_or_local, (in.meta_word >> 8u) & 0xffu, 0.0) * in.colour; return select(s, vec4f(s.rgb, 1.0), blend == 0u); }\x0a", edit dst:)
+			if (flags&2)!=0:
+				at=g2_emit(at:, part: b"    if (kind == 12u) { let s = textureSampleLevel(sprite_linear, sprite_linear_sampler, in.uv_or_local, (in.meta_word >> 8u) & 0xffu, 0.0) * in.colour; return select(s, vec4f(s.rgb, 1.0), blend == 0u); }\x0a", edit dst:)
+			if (flags&16)!=0:
+				at=g2_emit(at:, part: b"    if (kind == 13u) { return ", edit dst:)
+				if own:
+					at=g2_emit(at:, part: b"textureSampleLevel(sprite_atlas_kept, sprite_sampler, in.uv_or_local, 0, 0.0)", edit dst:)
+				else:
+					at=g2_emit(at:, part: b"textureSampleLevel(sprite_atlas, sprite_sampler, in.uv_or_local, 0.0)", edit dst:)
+				at=g2_emit(at:, part: b" * in.colour; }\x0a", edit dst:)
+			else:
+				at=g2_emit(at:, part: b"    if (kind == 13u) { return in.colour; }\x0a", edit dst:)
+			at=g2_emit(at:, part: b"    if (kind == 0u) {", edit dst:)
+			end=i+21
+			continue
+		if full and src[i]==32 and g2_matches(src:, start: i, pattern: b"    out.meta_word = record.word1;"):
+			at=g2_emit(at:, part: b"    out.meta_word = record.word1;\x0a    if ((kind == 0u || kind == 11u || kind == 12u || kind == 13u) && p.b.x == p.b.z) {\x0a        out.colour = vec4f(1.0, 0.0, 1.0, out.colour.a);\x0a        out.meta_word = (record.word1 & ~15u) | 13u;\x0a        if (p.b.w == 0.0) { out.position = vec4f(2.0, 2.0, 2.0, 1.0); }\x0a    }", edit dst:)
+			end=i+33
+			continue
+		if own and src[i]==116 and g2_matches(src:, start: i, pattern: b"textureSampleLevel(sprite_atlas, sprite_sampler, in.uv_or_local, 0.0)"):
+			at=g2_emit(at:, part: b"textureSampleLevel(sprite_atlas_kept, sprite_sampler, in.uv_or_local, 0, 0.0)", edit dst:)
+			end=i+69
+			continue
+		if (own or count!=0) and src[i]==115 and g2_matches(src:, start: i, pattern: b"struct VertexOut"):
+			if own:
+				at=g2_emit(at:, part: b"@group(1) @binding(9) var sprite_atlas_kept: texture_2d_array<f32>;\x0a", edit dst:)
+			for j in 0..<count:
+				at=g2_emit(at:, part: b"@group(1) @binding(", edit dst:)
+				at=g2_wgsl_number(at:, number: 10+j, edit dst:)
+				at=g2_emit(at:, part: b") var glyph_kept_", edit dst:)
+				at=g2_wgsl_number(at:, number: j+1, edit dst:)
+				at=g2_emit(at:, part: b": texture_2d_array<f32>;\x0a", edit dst:)
+			at=g2_emit(at:, part: b"struct VertexOut", edit dst:)
+			end=i+16
+			continue
+		if count!=0 and src[i]==32 and g2_matches(src:, start: i, pattern: b"    @location(3) @interpolate(flat) meta_word: u32,"):
+			at=g2_emit(at:, part: b"    @location(3) @interpolate(flat) meta_word: u32,\x0a    @location(4) @interpolate(flat) glyph_kept: u32,", edit dst:)
+			end=i+51
+			continue
+		if count!=0 and src[i]==32 and g2_matches(src:, start: i, pattern: b"    out.position = depth_2d(out.position, record.word1);"):
+			at=g2_emit(at:, part: b"    let left = round(p.b.x * ", edit dst:)
+			at=g2_wgsl_number(at:, number: aw, edit dst:)
+			at=g2_emit(at:, part: b".0) - (", edit dst:)
+			at=g2_wgsl_number(at:, number: aw, edit dst:)
+			at=g2_emit(at:, part: b".0 + 1.0);\x0a    if (kind == 9u && left >= 0.0) {\x0a        let i = min(", edit dst:)
+			if (flags&32)!=0:
+				at=g2_emit(at:, part: b"u32(round(out.uv_or_local.x * ", edit dst:)
+				at=g2_wgsl_number(at:, number: aw, edit dst:)
+				at=g2_emit(at:, part: b".0) - (", edit dst:)
+				at=g2_wgsl_number(at:, number: aw, edit dst:)
+				at=g2_emit(at:, part: b".0 + 1.0))", edit dst:)
+			else:
+				at=g2_emit(at:, part: b"u32(left)", edit dst:)
+			at=g2_emit(at:, part: b" / 8192u, ", edit dst:)
+			at=g2_wgsl_number(at:, number: count-1, edit dst:)
+			at=g2_emit(at:, part: b"u);\x0a        var sizes = array<vec2f, ", edit dst:)
+			at=g2_wgsl_number(at:, number: count, edit dst:)
+			at=g2_emit(at:, part: b">(", edit dst:)
+			for j in 0..<count:
+				at=g2_emit(at:, part: b"vec2f(", edit dst:)
+				at=g2_wgsl_number(at:, number: sizes[2*j], edit dst:)
+				at=g2_emit(at:, part: b".0, ", edit dst:)
+				at=g2_wgsl_number(at:, number: sizes[2*j+1], edit dst:)
+				at=g2_emit(at:, part: b".0), ", edit dst:)
+			at=g2_emit(at:, part: b");\x0a        let kept = round(out.uv_or_local * vec2f(", edit dst:)
+			at=g2_wgsl_number(at:, number: aw, edit dst:)
+			at=g2_emit(at:, part: b".0, ", edit dst:)
+			at=g2_wgsl_number(at:, number: ah, edit dst:)
+			at=g2_emit(at:, part: b".0)) - vec2f(", edit dst:)
+			at=g2_wgsl_number(at:, number: aw, edit dst:)
+			at=g2_emit(at:, part: b".0 + 1.0 + f32(i * 8192u), 0.0);\x0a        out.glyph_kept = i + 1u;\x0a        out.uv_or_local = kept / sizes[i];\x0a    }\x0a    out.position = depth_2d(out.position, record.word1);", edit dst:)
+			end=i+56
+			continue
+		if count!=0 and src[i]==32 and g2_matches(src:, start: i, pattern: b"        let s = textureSampleLevel(text_atlas, sprite_sampler, in.uv_or_local, 0.0) * in.colour;"):
+			at=g2_emit(at:, part: b"        var s = textureSampleLevel(text_atlas, sprite_sampler, in.uv_or_local, 0.0);\x0a", edit dst:)
+			for j in 0..<count:
+				at=g2_emit(at:, part: b"        if (in.glyph_kept == ", edit dst:)
+				at=g2_wgsl_number(at:, number: j+1, edit dst:)
+				at=g2_emit(at:, part: b"u) { s = textureSampleLevel(glyph_kept_", edit dst:)
+				at=g2_wgsl_number(at:, number: j+1, edit dst:)
+				at=g2_emit(at:, part: b", sprite_sampler, in.uv_or_local, 0, 0.0); }\x0a", edit dst:)
+			at=g2_emit(at:, part: b"        s = s * in.colour;", edit dst:)
+			end=i+96
+			continue
 		if src[i]==105 and g2_matches(src:, start: i, pattern: b"if (kind <= 1u"):
 			if particle_only:
 				at=g2_emit(at:, part: b"if (kind <= 1u || kind == 11u || kind == 12u", edit dst:)

@@ -1,0 +1,18 @@
+// Local pass completions hold (session, generation, sequence, op, status).
+// A refusal or cancellation ends the attempt. No subsequent effect is legal.
+fn cli_driver_next(session, generation: u32, history: Slice[u32], steps: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if history.len%5!=0: return 6
+	let n=history.len/5
+	if n>steps.len: return 6
+	for i in 0..<n:
+		let at=i*5
+		if history[at]!=session or history[at+1]!=generation or history[at+2]!=i: return 6
+		if history[at+3]!=as_u32(steps[i]): return 6
+		let status=history[at+4]
+		if status!=0:
+			if i+1!=n: return 6
+			if status==5: return 5
+			return 1
+	if n==steps.len: return 0
+	return as_u32(steps[n])

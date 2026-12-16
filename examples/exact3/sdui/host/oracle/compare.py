@@ -30,7 +30,7 @@ def compare(run,root,work):
     chart=chart.replace('(step * 0.25).tan()', 'libm::tan(step * 0.25)')
     assert not re.search(r'\.(cos|sin|tan)\(',chart)
     source+='\nmod portable {\n'+chart+'\n}\n'
-    for name in ('bridge','project'):
+    for name in ('bridge','project','history'):
         source=source.replace('/*'+name+'*/',Path('oracle/adapter/'+name+'.rs').read_text())
     (ref/'sdui/host/examples/sh_compare.rs').write_text(source)
     flags=['--release','--offline','--locked']

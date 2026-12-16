@@ -1,0 +1,20 @@
+pub fn test_fifo() -> bool:
+	var q=NsQueue(first:0,last:0,free:0,used:0)
+	var a:FixedArray[NsMessage,3]=fixed_new()
+	var r=NsMessage(generation:0,rate:0,channels:0,kind:0,link:0)
+	if ns_pop(edit q:,edit rows:a.as_mut_slice(),edit result:r)!=0: return false
+	for i in 0..<3:
+		if ns_push(edit q:,edit rows:a.as_mut_slice(),generation:as_u64(i)+5,rate:44100+i,channels:i+1,kind:i+2)!=i+1: return false
+	if ns_push(edit q:,edit rows:a.as_mut_slice(),generation:32,rate:0,channels:0,kind:1)!=0: return false
+	if q.first!=1 or q.last!=3 or q.used!=3 or q.free!=0: return false
+	for i in 0..<3:
+		if ns_pop(edit q:,edit rows:a.as_mut_slice(),edit result:r)!=i+1: return false
+		if r.generation!=as_u64(i)+5 or r.rate!=44100+i or r.channels!=i+1 or r.kind!=i+2 or r.link!=0: return false
+		if a[i].generation!=0 or a[i].rate!=0 or a[i].channels!=0 or a[i].kind!=0 or a[i].link!=i: return false
+	if q.first!=0 or q.last!=0 or q.free!=3: return false
+	for i in 0..<3:
+		if ns_push(edit q:,edit rows:a.as_mut_slice(),generation:9,rate:0,channels:0,kind:1)!=3-i: return false
+	if q.first!=3 or q.last!=1 or q.free!=0: return false
+	if ns_pop(edit q:,edit rows:a.as_mut_slice(),edit result:r)!=3: return false
+	if ns_push(edit q:,edit rows:a.as_mut_slice(),generation:11,rate:1,channels:2,kind:3)!=3: return false
+	return q.first==2 and q.last==3 and q.free==0 and a[0].link==3

@@ -1,6 +1,6 @@
 # Session effects
 
-Use the [public interface](../README.md) for all Rust and K names.
+The [crate interface](../README.md) shows where this group joins the session.
 The session lends each operation its own mutable state and backing
 storage. A return ends every loan. The session frees the stores after
 retiring live operations. The effect boundary has four owners.
@@ -16,31 +16,89 @@ retiring live operations. The effect boundary has four owners.
 * Deadlines own a pauseable clock and one outstanding arm. The engine
   supplies its current deadline and verdicts. The host samples time.
 
-These are the ownership targets. See coverage.csv for measured progress.
+See [coverage.csv](coverage.csv) for the status of each assigned file.
+
+## Interface and ownership
+
+These names describe the group boundary. The release manifest is
+[join.txt](join.txt). All state belongs to one session. Host loans
+expire on return. A size refusal permits retry before publication.
+The host discards unpublished state on a trap.
+
+| Rust item | K operation or layout | Owner and lifetime |
+|---|---|---|
+| Mount, Writes, Default | zeroed 15-word clipboard store | K retains session, generation, lifecycle, account and writer |
+| Writes::observe, push | ah_clipboard_observe, ah_clipboard_push | K changes mount and owns FIFO bytes |
+| Writes::next, active_ticket, finish | ah_clipboard_next, ah_clipboard_active_ticket, ah_clipboard_finish | K holds one write until finish or remount |
+| PauseableClock::new, now_ms, pause, resume | AhClockSample, ah_clock_sample, ah_deadlines_now, ah_deadlines_set_clock_paused | Host samples Instant and lends a callback, K owns time and pause accounting |
+| DeadlineState, Default | AhArmSlot, ah_alarm_stage, ah_alarm_read, ah_alarm_post | K owns arm lifetime, engine issues an opaque stamp |
+| ScheduledDeadline, WakeOutcome | AhScheduledDeadline, AhWakeOutcome | Session returns a copied snapshot or Ignored, Ran, Refused (driver codes 0, 8, 9) |
+| Session::install_live_clock, set_clock_paused | ah_deadlines_install_live_clock, ah_deadlines_set_clock_paused | K tracks installation and clears the arm on pause |
+| Session::next_deadline, wake_deadline | ah_deadlines_next_deadline, ah_deadlines_wake_deadline, ah_clock_verdict, ah_deadline_step, ah_message_write | K owns turn order, target, refusal and publication, engine and loader perform each requested step |
+| Session::set_test_clock_ms, set_clock_paused_for_test | ah_deadlines_set_test_clock_ms, ah_deadlines_set_clock_paused_for_test | K retains manual raw bits |
+| PendingHttp | AhPendingHttp, AhPacketBank, ah_packet_start, ah_packet_read, ah_http_unpack, ah_packet_retire | Queue releases a copy to the caller on dispatch |
+| QueueTransport::new, Transport::start, abort | ah_exchange_size, ah_http_start, ah_exchange_pending, ah_http_dispatch, ah_http_retire, ah_cancel_enqueue, ah_cancel_take | K orders start, dispatch and cancellation by id and ticket, loader owns opaque Exchange |
+| encode_http_requests, encode_http_headers, decode_http_headers | ah_http_encode_http_requests, ah_http_encode_http_headers, ah_http_decode_http_headers | K validates lengths and writes bytes, spans and error text to caller storage |
+| failure_kind_from_wire, preload_stands_in | ah_http_failure_kind_from_wire, ah_http_preload_stands_in | Stateless conversion and eligibility |
+| launch_urls, launch_requests | ah_http_launch_urls, ah_http_launch_requests | Loader resolves rows, K preserves ordinal and filters duplicates |
+| LocalCalls, Default | zeroed five-word header and ordered eight-word slots | K owns serial, activation, sequences, continuation identity and frame bytes |
+| Session::pump_after_activation, pump_with_local_calls | ah_local_activate, ah_local_drain, ah_local_batch, ah_local_route, ah_local_named | K budgets drains, checks fence outcomes and selects rows, the engine supplies capabilities |
+| LocalCalls::next, issue, advance | ah_local_next, ah_call_reserve, ah_local_issue, ah_local_advance, ah_slot_change | K allocates tickets and controls invocation lifetime, Ibex lends Promise handles |
+| unavailable | ah_local_failure, ah_local_result | K writes refusal text and decides which result to deliver |
+| Session::take_local_calls | ah_call_output, ah_local_calls_take_local_calls, ah_script_prune | K revokes retired calls before publishing the pending prefix |
+| Session::publish_local_sample | ah_local_calls_publish_local_sample, ah_sample_next, plan_values_decode_abi | K advances a live sequence only on acceptance |
+| Session::complete_local_call | ah_slot_find, ah_local_calls_complete_local_call, ah_local_resume, ah_local_result | K retires before checking admission, engine receives at most one reply |
+
+## Host boundary
+
+The twenty deadline words hold everything needed to post the arm
+except the private engine stamp. Rust retains the stamp and samples
+seconds and subsecond nanoseconds since session creation. The live
+clock callback reads K. Each wake step requests just one engine or
+loader operation. Diagnostic formatting uses the shared error store.
+
+HTTP and local calls remain partial. The host holds opaque exchanges,
+capabilities and Ibex invocations in slots. It lends backing storage,
+calls the engine and VM, and materializes Rust strings, requests and
+values. K specifies slot order, release, queue edits, continuation
+identity and progress. One bank must fit the u32 slice ABI. The
+transport refuses ID exhaustion. See [research.md](research.md) for
+limits, source contracts and measured costs.
 
 ## Checking the group
 
-Run `./effects/check.sh` from the crate. It regenerates the capture in
-a scratch package at the Exact3 pin. It compares all 385 records in
-order before building three-arm and wasm32 replays. The capture adds
-observers around the original calls. It records the actual engine
-completion sequence on a wake, including the sample used by Rust.
-For HTTP and local calls it records the pre-call queue plus the
-observed publication, removal or refusal. The installed adapter is a
-separate build. It replaces these four modules in a fresh copy. A
-failed assertion with one K call disabled is required for each entry.
-The two extra probes exercise a paused clock, failure classification
-and script serials. They do not count as upstream tests.
+Run `./effects/check.sh` from the crate with the pinned environment
+in [PORTING.md](../../../PORTING.md). The default check writes
+[evidence.json](evidence.json). It harvests 539 records in a scratch
+Rust package, compares them byte for byte with the committed vectors,
+and replays the effects library independently on optimized native,
+ASan/UBSan, Pilot and wasm32. The native comparison exercises another
+million inputs per HTTP operation. A separate comparison checks one
+million local sample payloads. A fresh package then runs
+the original tests with the effects, flight and session adapters
+together. The original cases keep their ignore attributes. Five extra
+probes cover a paused clock, script serials, loan slots, sample decoding
+and two concurrent requests within one real Ibex invocation.
 
-`./effects/check.sh audit` also repeats each mechanical sample.
-`./effects/check.sh stress` runs the seeded native comparison alone.
-`./effects/check.sh bench` runs optimized paired batches of 100,000
-three-header decodes. The first pair warms the code. Later rows give
-the pair number and Rust and K elapsed nanoseconds. Both paths return
-owned strings. The adapter lends 4,096 span bytes and 128 error bytes
-per decode. See [the crate research](../research.md) for limitations.
+* `./effects/check.sh adapter` isolates the effects adapter.
+* `./effects/check.sh replay` runs the three-arm comparison alone.
+* `./effects/check.sh stress` repeats the native seeded comparison.
+* `./effects/check.sh sweep` reruns the sampled edits on all eight K
+  files and refreshes the tab-separated results after checking every
+  survivor. Each release file has its own mutation key. Evidence
+  separately records a hash of the replay graph, vectors and wasm32
+  runner. The default check validates
+  the key, ledger and live source lines and reruns the directed faults.
+  `./effects/check.sh audit` combines the full check and a fresh sweep.
+* `./effects/check.sh bench` prints the owned byte counts and paired
+  times for 100,000 three-header decodes. See [raw pairs](oracle/bench.tsv).
 
-The five release files contain 609 K lines. Scaffolding uses 583 Rust
-lines for harvest, marshaling, extra probes, comparison and timing,
-594 Rust lines for the adapter, 386 K replay lines, 171 Python lines
-and 10 shell lines. The parent accounts for shared utilities.
+## Size
+
+Eight release files contain 795 K lines. Group scaffolding includes
+841 Rust lines for the oracle, comparison, probes and timing, 899 Rust
+adapter lines, 772 K replay lines, 500 Python lines and 15 shell lines.
+Separate copied scaffolding includes 471 lines of loader Rust, 119
+lines of plan decoder and pool templates and 154 Python lines. These
+counts exclude parent utilities and compiler output. Coverage counts
+only the seven assigned Rust files.

@@ -53,3 +53,49 @@ rolling enabled and disabled, with and without a collider. Failure order
 is observable for NaN, infinity, a negative subnormal and an arm on an
 empty root. The sparse tree traces exercise two newly inserted leaves
 while a previous listing is still active.
+
+The retained path and the simultaneous descent both use
+`p3_overlap_emit`. A batch of new hits accumulates in a private
+`Arena[P3Overlap]` up to one entry beyond the cache limit. K writes
+the batch to the persistent loan only after the extent check. Even
+after overflow it delivers every hit. A short loan returns mode 3
+with no batch for the caller to deliver. The replay checks that
+each nonterminal callback batch advances its cursor.
+
+Two size limits remain. The packed node store uses 25 words per
+entity slot and the pair loan two words per pair. Their word counts
+must fit a single K slice. The projection still holds the backing
+vectors between calls. The source row stays partial.
+
+## Family edits
+
+`p3_family` receives one root's current child list in installation
+order. Action zero emits the root and its children. One appends a
+child and two removes that child without reordering its siblings.
+The dense result is published only when the entire batch fits.
+A zero-child family still emits its root. `p3_movers_retain` builds
+a set of changed slots and emits the remaining movers in input order.
+The native observer reparents every second child of a family and
+checks the ordered lists under both roots, together with the movers
+after each refresh. The largest case has 64 children.
+
+## Compound ownership and refresh expansion
+
+The World supplies each parent, rigid marker and optional local pose.
+K stops at the first rigid entity. A missing parent ends an unowned
+chain before any check of the last transform. The first invalid
+nonroot pose stops composition. A missing transform contributes
+identity. Composition multiplies the next local pose on the left.
+
+Expansion uses two distinct sets of names. The initial names and
+both previous and current roots are sorted and deduplicated first.
+When an input pose fails, the prior root is still included and K
+records the position of the first refusal. Each root contributes
+its retained child list once. For a live rigid root K also walks
+the current children, pruning any new rigid subtree. K keeps the
+pending depth, root cursor and written extent. The adapter supplies
+only the requested lists. K sorts and deduplicates the complete
+result before the adapter returns the original refusal. Input
+and output sets, including their order on error, are compared in
+55 expansion traces. The unmodified allocation law exercises
+families of eight and 64 children.

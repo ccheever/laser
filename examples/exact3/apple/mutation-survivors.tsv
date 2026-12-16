@@ -6,3 +6,4 @@ admission.lsrk	17	<	<=	One extra iteration at end of body calls ce_instruction a
 admission.lsrk	19	pc==CE_BAD	false	The admitted code has been validated. Even for malformed bytes CE_BAD is u32 maximum and terminates the loop. The unchanged instruction is empty or was already checked and did not match.
 admission.lsrk	35	false	true	The only change is borrowing node and binding rows instead of copying their cells. plan_schema_cell reads the same validated columns, no plan or reference escapes this synchronous call.
 admission.lsrk	44	t.rows==0	false	Walking the schema for an empty table visits zero rows for every field. It cannot select a command.
+diagnostics.lsrk	56	fault[5]==as_u64(PLAN_CODE_BAD_INDEX)	true	Only BadIndex and BadEnum consume the third label in PLAN_SEMANTICS_CODE_ERRORS. BadEnum returns its label in the preceding branch. All other variants ignore the additional bounded plan_table_name lookup, including its unknown fallback.

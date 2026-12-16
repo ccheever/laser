@@ -242,3 +242,87 @@ ordered ranges, short scratch, high invalid offsets, seeded initializers,
 router exclusion and a resource never named by a root. The first combined
 run staged an earlier source before the changing test was added and
 rejected that test with LSR0102. The rerun uses a frozen copy.
+
+## Shared plan queries
+
+The heading reader imports shared/plan_view.lsrk. The adapter uses the
+lead's view, code and baked conversions. It no longer materializes
+per-parent child rows, expands binding tags, calls Plan::children, tests
+baked arms individually or maps instructions to operand flags. K checks
+binding slices before selecting a lowering, searches only the first
+back node for an outlet key and indexes regions by containing arm.
+A queue starts at (site, outer arm). Every admitted region arm has a
+separate frame. A final node scan requires a nonempty set of visit rows
+and rejects any direct child without a key. The index costs one head and
+one seen byte per arm plus a link per region and a u32 per queued frame.
+It avoids rescanning the plan at every depth. The caller still converts
+the full view per invocation. No performance claim follows.
+
+The bridge still accepts lowered values and formats errors in Rust.
+Kernel helpers has kh_prop_value for encoded values. The shared view
+does not provide a lowered operand in that representation or a finite
+visitor. The split owner supplies pane membership. Plan supplies route
+ordinals including unmatched guards, components, baked ordinals and
+the lifetime of cached outlet values. The navigation tests exercise
+non-properties, hidden arms, missing keys, handler rejection, malformed
+ranges, both selected ordinals and deep nesting. The two updated kmutate
+samples are query 2 forced off and dynamic role handling forced off.
+
+The generated comparison calls the compiled resource walk with one
+empty derive and one empty resource. It compares all six words for
+each instruction and the pane predicate against Rust opcode metadata.
+It does not model all possible root graphs or lower Contract expressions.
+Case 325 first showed a gap in the generator. A truncation followed by
+255 completed a u32 index of 4278190080. Rust's decoder produced the
+integer but active::visit would index outside the one-row table. K
+returned -3. The check retains these cases as separate invalid-reference
+tests and requires -3. They earn no differential credit. The decoder's
+own refusals are compared separately. Negative controls skip the walk,
+corrupt an instruction, skip pane selection and invert its answer. Each
+must fail at an actual mismatch. These controls cover those two entry
+points only. Neither source qualifies for complete status.
+
+### Integrated sample after the two imports
+
+The direct rustc test build used the cached dependency arguments of
+the offline locked Cargo build, the generated ABI and a scratch overlay.
+oracle/adapter/seams.rs compares separate plan instances with the
+unmodified private heading module and the original active functions.
+Seven compiled fixtures produced 12 written slots, 14 reached slots,
+three outlet keys and one positive shell. Seven additional plans
+exercised the default and all six explicit heading levels. The test
+compares pane decisions on every node. A positive pane count was not
+collected. oracle/seam-results.json records that run and the 61
+original resource tests. Two joined visits failed at the missing
+playwright-core module, matching the stored baseline. The ABI trace
+reached 57 test threads. The historical integration.json results use
+the earlier library and cannot prove the new overlay.
+
+The lead's join.assemble with expressions, routing, active and resources
+included events, shared and sanitize and assembled 118 sources. This
+checks name resolution and uniqueness only. The isolated group builds
+still provide the compiler and runtime evidence. Active and expressions
+both declare a file named walk.lsrk. The partial join must include
+active explicitly.
+
+The consistent final check compared the 391 stored rows plus 18 private
+cases on all three arms. All 409 passed. Both targets approved 378
+root sites and retained 204 checks. The active-only intermediate build
+approved 387 of 542. Replacing the private navigation encoding removed
+its old sites, so that intermediate approval count does not describe
+the same program. The Wasm probe made 529 calls. The combined mutation
+run rejected 17 selected faults. Each changed implementation refused one
+independently sampled fault. The native decoder comparison accepted
+1,000,000 streams, refused 218,148 malformed ones and separately
+rejected 3,972 dangling references. All 1,000,000 pane predicates
+agreed. The deep-arm test exercised 16,384 levels and a dead middle arm.
+The previous hook benchmark stands for unchanged each.lsrk only.
+No timing or allocation parity is established for the new queries.
+
+The first Cargo artifact lookup expected a hash in the exact-plan rlib
+name and failed with ValueError before compiling the generator. The
+corrected lookup accepts the top-level libexact_plan.rlib reported by
+Cargo too. The final run used a frozen scratch copy and the lead's
+providers from the checkout. The checked implementation and harness
+match the committed files. oracle/record.py subsequently adds the
+separately measured audit and integration receipts.

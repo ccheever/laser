@@ -106,8 +106,8 @@ The [interface index](README.md) fixes the corresponding K names.
 
 ## Native imports and portable builds
 
-On 335a4d45 the import and field probe accepted 37 of the 49
-shared record layouts. The eligible names are GcTick, GcPlayer,
+The Update 7 import and field probe on 3214567e accepted the same
+37 of 49 shared record layouts as 335a4d45. The eligible names are GcTick, GcPlayer,
 GcEntity, GcIdentity, GcClock, GcRollKey, GcDraw, GcSpan, GcHandle,
 GcBlockResult, GcLifetime, GcForkBudget, GcForkRefused, GcCapture,
 GcRay, GcInbound, GcAxis, GcContentEdit, GcCueKind, GcCueKey,
@@ -145,7 +145,10 @@ depends on a sum. The combined library uses that join for the
 complete graph and its private helpers. The root
 `./check.sh build` builds the combined production library on both targets
 without the Rust tree. The full check also runs every landed group check,
-the lead's differential replay and adapter. The root evidence distinguishes
+the lead's differential replay and adapter. Each test entry must be
+complete in the version 2 report with a successful process exit and
+a true ok field. Imported tests run when their own file is named.
+An invalidated native run needs a rerun with a longer timeout. The root evidence distinguishes
 group check exits from coverage claims in individual ledgers.
 
 ## Persistent native owners

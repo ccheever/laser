@@ -1,0 +1,3 @@
+pub fn model_delivered(verdict: u32) -> bool:
+	facets no_gc
+	return verdict==0 or verdict==15 or verdict==21

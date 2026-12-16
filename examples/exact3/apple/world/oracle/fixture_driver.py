@@ -1,9 +1,24 @@
 """Lend the typed ECS and fixture fields to the same K library."""
+from pathlib import Path
 def install(s,body,change,region):
     s=change(s,'if !any_identity && !G::registration().accepts_identity(saved, identity) {',
         '''let accepted=if any_identity {false} else {G::registration().accepts_identity(saved,identity)};
         if !crate::k::aw_identity(any_identity,accepted).unwrap() {''')
-    s=change(s,'if next_anchors != self.last_anchors {','if crate::rendered::aw_changed(&self.last_anchors,&next_anchors) {')
+    s=change(s,'last_anchors: Vec<WorldAnchor>,','history: crate::k::AwHistory, last_anchors: [crate::k::AwAnchorRow; MAX_ANCHORS],')
+    s=change(s,'last_anchors: Vec::new(),','history: Default::default(), last_anchors: [Default::default(); MAX_ANCHORS],')
+    s=region(s,'        if next_anchors != self.last_anchors {','        let cues = self.surface.take_haptics',Path('oracle/adapter/history.inc').read_text())
+    s=change(s,'    focused: bool,','    touch: crate::k::AwTouch,')
+    s=change(s,'            focused: true,','            touch: crate::k::AwTouch { focused:true, ..Default::default() },')
+    s=change(s,'    contact: Option<[f64; 2]>,','')
+    s=change(s,'            contact: None,','')
+    s=change(s,'self.focused,matches!', 'self.touch.focused,matches!')
+    s=region(s,'                    self.focused = *focused;', '                        self.release_held();',
+        '                    if crate::k::aw_focus(&mut self.touch,*focused).unwrap() {\n')
+    s=region(s,'                        let pressing = matches!(phase,','                        let pointer =', '''                        let code=match phase {
+                            PointerPhase::Down=>0, PointerPhase::Move=>1, PointerPhase::Up=>2, PointerPhase::Cancel=>3,
+                        };
+                        if !crate::k::aw_touch(&mut self.touch,code,*released,at[0],at[1]).unwrap() {continue;}
+''')
     s=change(s,'self.view_points=facts.points.map(f64::from);','''let v=crate::k::aw_viewport(facts.points[0],facts.points[1]).unwrap();
         self.view_points=[v.x,v.y];''')
     s=change(s,'if self.owes_tick() || self.scene.dirty {','if crate::k::aw_next(self.owes_tick(),self.scene.dirty).unwrap() {')
@@ -12,14 +27,18 @@ def install(s,body,change,region):
         'if crate::k::aw_accept_input(true,false,*released,matches!(phase,PointerPhase::Down | PointerPhase::Move)).unwrap() {')
     s=region(s,'        for name in std::mem::take(&mut self.held) {','\n    }','''        let mut op=0;
         loop {
-            op=crate::k::aw_release(op,cfg!(exact_game_two_contacts),self.contact.is_some()).unwrap();
+            op=crate::k::aw_release(op,cfg!(exact_game_two_contacts),self.touch.down).unwrap();
             match op {
                 0=>break,
-                1=>for name in std::mem::take(&mut self.held) {self.give(InputKind::Released(name));},
+                1=>{
+                    let mut cursor=Default::default();
+                    while let Some(kind)=self.held.step(&mut cursor,"",false,true) {self.give(kind);}
+                }
                 #[cfg(exact_game_two_contacts)]
                 2=>for event in self.sim.contact_cancellations(){self.give(event.kind);},
                 3=>{
-                    let at=self.contact.take().unwrap();
+                    let prior=crate::k::aw_cancel_touch(&mut self.touch).unwrap();
+                    let at=[prior.x,prior.y];
                     self.give(InputKind::Pointer(self.pointer(PointerPhase::Cancel,at)));
                 }
                 _=>unreachable!(),

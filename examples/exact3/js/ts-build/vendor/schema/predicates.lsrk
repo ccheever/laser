@@ -1,0 +1,161 @@
+fn ms_term(s: Slice[u8], term, request, reply: u32) -> u32:
+	facets no_gc, fuel
+	let k=ms_variant(s:, p: term)
+	let value=ms_at(s:, p: term, i: 1)
+	if k>=2: return value
+	var list=request
+	if k==1:
+		if s[reply+4]!=8: return MS_NONE
+		list=reply
+	let entry=ms_find(s:, list:, key: value, field: 0)
+	if entry==MS_NONE: return MS_NONE
+	return ms_at(s:, p: entry, i: 1)
+
+fn ms_number(s: Slice[u8], p: u32) -> f64:
+	let raw=ms_num(s:, p:)
+	if s[p+4]==5: return f64_from_bits(raw)
+	if s[p+4]==2 and (raw>>63)!=0:
+		let half=i64_to_f64(as_i64((raw>>1)|(raw&1)))
+		return half+half
+	return i64_to_f64(as_i64(raw))
+
+fn ms_numeric(s: Slice[u8], p: u32) -> bool:
+	let tag=s[p+4]
+	if tag==5: return ((ms_num(s:, p:)>>52)&2047)!=2047
+	return tag==2 or tag==4
+
+// JSON objects arrive in their canonical key order. Descend in lockstep,
+// preserving integer precision and comparing both signs of floating zero.
+fn ms_json_equal(s: Slice[u8], left, right: u32) -> bool:
+	facets no_gc, fuel
+	var a=left
+	var b=right
+	let end=ms_next(s:, p: a)
+	if s.read_u32_le(a)!=s.read_u32_le(b): return false
+	while a<end:
+		let x=s[a+4]
+		let y=s[b+4]
+		if s.read_u32_le(a)!=s.read_u32_le(b): return false
+		if x!=y:
+			if not ((x==2 and y==4) or (x==4 and y==2)): return false
+			let bits=ms_num(s:, p: a)
+			if (bits>>63)!=0 or bits!=ms_num(s:, p: b): return false
+		else if x>=6:
+			a+=5
+			b+=5
+			continue
+		else if x==5:
+			if ms_number(s:, p: a)!=ms_number(s:, p: b): return false
+		else:
+			if not ms_equal(s:, a:, b:): return false
+		a=ms_next(s:, p: a)
+		b=ms_next(s:, p: b)
+	return true
+
+fn ms_compare_terms(s: Slice[u8], left, right, op: u32) -> bool:
+	facets no_gc, fuel
+	if left==MS_NONE or right==MS_NONE: return false
+	if op<2: return ms_json_equal(s:, left:, right:)==(op==0)
+	if not ms_numeric(s:, p: left) or not ms_numeric(s:, p: right): return false
+	let a=ms_number(s:, p: left)
+	let b=ms_number(s:, p: right)
+	if op==2: return a<b
+	if op==3: return a<=b
+	if op==4: return a>b
+	return op==5 and a>=b
+
+@export_abi
+pub fn ms_evaluate_response_predicate(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let request=ms_next(s:, p: 5)
+	let reply=ms_next(s:, p: request)
+	let left=ms_term(s:, term: ms_at(s:, p: 5, i: 2), request:, reply:)
+	let right=ms_term(s:, term: ms_at(s:, p: 5, i: 4), request:, reply:)
+	let op=ms_ord(s:, p: ms_at(s:, p: 5, i: 3))
+	return ms_bool(edit dst:, value: ms_compare_terms(s:, left:, right:, op:))
+
+@export_abi
+pub fn ms_protocol_schema_predicates_for(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let name=ms_next(s:, p: 5)
+	var p: u32=10
+	var n: u32=0
+	while p<name:
+		if n==dst.len: return -1
+		dst[n]=48
+		if ms_equal(s:, a: ms_at(s:, p:, i: 1), b: name): dst[n]=49
+		n+=1
+		p=ms_next(s:, p:)
+	return as_i64(n)
+
+fn ms_pred_problem(s: Slice[u8], code, name, side, field, scope: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let start=n
+	if dst.len-n<8: return false
+	n+=8
+	if not ms_fmt(s:, fmt: b"predicate \x60$0\x60 ", a: name, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+	if side==0:
+		if not ms_put(edit dst:, edit n:, v: b"lhs "): return false
+	else:
+		if not ms_put(edit dst:, edit n:, v: b"rhs "): return false
+	if code==1:
+		if not ms_fmt(s:, fmt: b"references unknown request field \x60$0\x60 on \x60$1\x60", a: field, b: scope, c: 0, d: 0, edit dst:, edit n:): return false
+	else if code==2:
+		if not ms_fmt(s:, fmt: b"references unknown reply field \x60$0\x60 on shape \x60$1\x60", a: field, b: scope, c: 0, d: 0, edit dst:, edit n:): return false
+	else if code==3:
+		if not ms_fmt(s:, fmt: b"uses ordered comparison on non-numeric request field \x60$0\x60", a: field, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+	else if code==4:
+		if not ms_fmt(s:, fmt: b"uses ordered comparison on non-numeric reply field \x60$0\x60", a: field, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+	else:
+		if not ms_put(edit dst:, edit n:, v: b"uses ordered comparison on non-numeric literal"): return false
+	let done=ms_finish(edit dst:, start:, n:)
+	return true
+
+fn ms_pred_side(s: Slice[u8], shapes, op, pred, side: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let term=ms_at(s:, p: pred, i: 2+side*2)
+	let ordered=ms_ord(s:, p: ms_at(s:, p: pred, i: 3))>=2
+	let kind=ms_variant(s:, p: term)
+	let field=ms_at(s:, p: term, i: 1)
+	var scope=op+5
+	var code: u32=0
+	if kind<2:
+		var fields=ms_at(s:, p: op, i: 4)
+		if kind==1:
+			let result=ms_next(s:, p: fields)
+			if ms_variant(s:, p: result)!=9: return true
+			scope=ms_at(s:, p: result, i: 1)
+			let shape=ms_find(s:, list: shapes, key: scope, field: 0)
+			if shape==MS_NONE: return true
+			fields=ms_at(s:, p: shape, i: 1)
+		let f=ms_find(s:, list: fields, key: field, field: 0)
+		if f==MS_NONE:
+			code=1+kind
+		else if ordered:
+			let ty=ms_variant(s:, p: ms_at(s:, p: f, i: 1))
+			if ty!=2 and ty!=3: code=3+kind
+	else if kind!=2 and ordered:
+		code=5
+	if code==0: return true
+	return ms_pred_problem(s:, code:, name: pred+5, side:, field:, scope:, edit dst:, edit n:)
+
+@export_abi
+pub fn ms_protocol_schema_validate(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	let ops=ms_at(s:, p: 5, i: 10)
+	let shapes=ms_at(s:, p: 5, i: 6)
+	var p=ms_next(s:, p: 5)+5
+	var n: u32=0
+	while p<s.len:
+		let operation=ms_at(s:, p:, i: 1)
+		let op=ms_find(s:, list: ops, key: operation, field: 0)
+		if op==MS_NONE:
+			if not ms_field(s:, fmt: b"predicate \x60$0\x60 references unknown operation \x60$1\x60", a: p+5, b: operation, c: 0, d: 0, edit dst:, edit n:): return -1
+		else:
+			for side in 0..<2:
+				if not ms_pred_side(s:, shapes:, op:, pred: p, side:, edit dst:, edit n:): return -1
+		p=ms_next(s:, p:)
+	return as_i64(n)

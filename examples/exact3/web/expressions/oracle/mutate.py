@@ -66,6 +66,8 @@ if file in ('plan_inputs.lsrk','scope.lsrk','page.lsrk'):
 if "base_unit(" not in code: code=code.replace('from "radix.lsrk" import base_hex4_strict',"")
 if "WebSpan(" not in code: code=code.replace('from "types.lsrk" import WebSpan',"")
 if "base_display(" not in code: code=code.replace('from "number.lsrk" import base_display',"")
+if file=='expr.lsrk':
+    code+='\n'+Path('oracle/reader_probe.lsrk').read_text()
 path=copy/'mutant.lsrk'
 path.write_text(code)
 wasm=copy/'case.wasm'

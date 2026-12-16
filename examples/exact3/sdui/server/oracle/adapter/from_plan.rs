@@ -1,8 +1,8 @@
 impl EnvelopeManifest {
     pub fn from_plan(plan: &Plan) -> Self {
         let (s, p) = pack_capabilities(plan);
-        let mut pool = vec![0; s.len() + p.len() * 24 + 128];
-        let mut m = vec![0; p.len() * 4 + 7];
+        let mut pool = vec![0; ss_bindings::extent(s.len() + p.len() * 24 + 128)];
+        let mut m = vec![0; ss_bindings::extent(p.len() * 4 + 7)];
         let mut buf = vec![0; pool.len()];
         loop {
             let result = ss_bindings::ffi::ss_envelope_manifest_from_plan(
@@ -13,7 +13,7 @@ impl EnvelopeManifest {
                 assert_ne!(result >> 32, 0);
                 break;
             }
-            pool.resize(pool.len() * 2, 0);
+            pool.resize(ss_bindings::grow(pool.len()), 0);
             buf.resize(pool.len(), 0);
         }
         let name = |i: usize| {

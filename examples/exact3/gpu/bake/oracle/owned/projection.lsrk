@@ -1,0 +1,32 @@
+fn gb_result_test(count: u32, full: bool, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32, 4]=fixed_new()
+	job[0]=8
+	for i in 0..<expected.len:
+		let op=gb_project(edit job: job.as_mut_slice(), count:, full:)
+		if op!=as_u32(expected[i]): return false
+		if op==1 and job[1]!=i: return false
+	return job[0]==13 and job[1]==count and gb_project(edit job: job.as_mut_slice(), count:, full:)==0
+
+pub fn test_publication_states() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32, 4]=fixed_new()
+	if gb_project(edit job: job.as_mut_slice().take_mut(3), count: 0, full: false)!=0: return false
+	for i in 0..<14:
+		job[0]=i
+		job[1]=0
+		job[3]=1
+		if gb_project(edit job: job.as_mut_slice(), count: 1, full: true)!=0: return false
+		job[3]=0
+		if i==8 or i==11: continue
+		if gb_project(edit job: job.as_mut_slice(), count: 1, full: true)!=0: return false
+	job[0]=8
+	job[1]=1
+	if gb_project(edit job: job.as_mut_slice(), count: 1, full: true)!=0: return false
+	job[0]=12
+	if gb_project(edit job: job.as_mut_slice(), count: 1, full: false)!=0: return false
+	job[0]=11
+	if gb_project(edit job: job.as_mut_slice(), count: 1, full: true)!=0: return false
+	job[1]=4294967294
+	if gb_project(edit job: job.as_mut_slice(), count: 4294967295, full: false)!=3: return false
+	return job[1]==4294967295

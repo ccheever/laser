@@ -1,0 +1,76 @@
+// Each published entry occupies one variable-size byte loan. K chooses
+// its key, length, contents, replacement and retirement. The first
+// three words are status, header column count, and body position.
+// Ranges point into the same allocation, even for empty fields.
+@export_abi
+pub fn loader_pack(status: u32, text, body: Slice[u8], fields: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let need=12+as_u64(fields.len)*4+as_u64(text.len)+as_u64(body.len)
+	if need>as_u64(dst.len): return need
+	let data=12+fields.len*4
+	let payload=data+text.len
+	let _=loader_put(edit dst:, at: 0, value: status, width: 4)
+	let _=loader_put(edit dst:, at: 4, value: fields.len, width: 4)
+	let _=loader_put(edit dst:, at: 8, value: payload, width: 4)
+	for i in 0..<fields.len:
+		let _=loader_put(edit dst:, at: 12+4*i, value: fields[i]+data, width: 4)
+	let _=loader_copy(edit dst:, at: data, s: text)
+	let _=loader_copy(edit dst:, at: payload, s: body)
+	return need
+
+@export_abi
+pub fn loader_unpack(src: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if src.len<12: return 0
+	let n=src.read_u32_le(4)
+	let end=src.read_u32_le(8)
+	if n%4!=0 or n>(src.len-12)/4 or end>src.len: return 0
+	if dst.len<n+2: return n+2
+	dst[0]=src.read_u32_le(0)
+	dst[1]=end
+	var last=12+4*n
+	for i in 0..<n:
+		let v=src.read_u32_le(12+i*4)
+		if v<last or v>end: return 0
+		dst[i+2]=v
+		last=v
+	if last!=end: return 0
+	return n+2
+
+// Return the merged order over the concatenation of the stored headers
+// and the 304 fields. Preserve duplicate response fields in wire order.
+@export_abi
+pub fn loader_merge(old, fresh: Slice[u8], before, after: Slice[u32], seed: u32, edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let a=before.len/4
+	let b=after.len/4
+	if order.len<a+b: return 4294967295
+	var n: u32=0
+	for i in 0..<a:
+		let name=old.take(before[4*i+1]).tail(before[4*i])
+		if loader_keep_header(name:, s: fresh, fields: after, stale_age: seed==18):
+			order[n]=i
+			n+=1
+	for i in 0..<b:
+		order[n]=a+i
+		n+=1
+	return n
+
+// Scan the base URL first, then each related same-origin response field.
+// Cursor zero denotes the base. MAX denotes no remaining targets.
+@export_abi
+pub fn loader_targets(base, text: Slice[u8], fields: Slice[u32], cursor: u32, edit dst: Slice[u8], edit size: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if cursor==0:
+		size[0]=loader_url(base:, reference: b"", edit dst:)
+		return 1
+	let n=fields.len/4
+	for i in cursor-1..<n:
+		let k=i*4
+		if not loader_related(text.take(fields[k+1]).tail(fields[k])): continue
+		let ref=text.take(fields[k+3]).tail(fields[k+2])
+		let len=loader_url(base:, reference: ref, edit dst:)
+		if len!=0:
+			size[0]=len
+			return i+2
+	return 4294967295

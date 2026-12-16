@@ -1,0 +1,77 @@
+from "types.lsrk" import SesRefusal
+from "refusal.lsrk" import SesRefusalText, ses_refusal_empty, ses_refusal_write, ses_refusal_rule
+
+// Selection tags distinguish a mount, four absence reasons and a
+// stale identity. Only the current mount can be used without repair.
+@export_abi
+pub fn ses_edit_held(tag: u32, edit dst: Slice[u8]) -> i64:
+	if tag==1: return 0
+	if tag<2 or tag>6: return -2
+	var n: u32=0
+	if tag==2:
+		n=ses_edit_copy(s: b"No node is selected",at: 0,edit dst:)
+	else:
+		n=ses_edit_copy(s: b"The held selection no longer names a mounted node",at: 0,edit dst:)
+	if n==4294967295: return -1
+	return as_i64(n)
+
+fn ses_edit_notice_id(rule, at: u32, edit dst: Slice[u8]) -> u32:
+	if rule==2: return ses_edit_copy(s: b"session.no-target",at:,edit dst:)
+	if rule==3: return ses_edit_copy(s: b"session.expectation",at:,edit dst:)
+	if rule==4: return ses_edit_copy(s: b"session.no-selection",at:,edit dst:)
+	return ses_edit_copy(s: b"session.refused",at:,edit dst:)
+
+// Capture a typed refusal or a missing selection in a single loan.
+// The first two fields identify the message and optional range in the
+// caller's projection. Subsequent offsets end the message, id, loss,
+// fix title and each argument. The low word returns the payload size,
+// the high word returns the argument count.
+@export_abi
+pub fn ses_edit_diagnostic(tag: u32, text: Slice[u8], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len<10 or tag==0 or tag>6 or base_validate(text)!=as_u64(text.len): return -2
+	var location: u32=0
+	if tag==3 or tag==5: location=1
+	var rule: u32=4
+	var n: u32=0
+	if tag==6:
+		ends[0]=1
+		ends[1]=0
+		n=ses_edit_copy(s: text,at: 0,edit dst:)
+		n=ses_edit_copy(s: b". Run exact select <host> <test id | node n | --point x,y> and retry.",at: n,edit dst:)
+	else:
+		var failure=ses_refusal_empty()
+		if not ses_refusal_write(edit dst: failure,edit pool: dst,first: 0,tag:,location:,text:): return -1
+		ends[0]=failure.row.message
+		ends[1]=failure.row.location
+		rule=ses_refusal_rule(row: failure.row)
+		n=failure.size
+	ends[2]=n
+	n=ses_edit_notice_id(rule:,at: n,edit dst:)
+	ends[3]=n
+	n=ses_edit_copy(s: b"Nothing ran.",at: n,edit dst:)
+	ends[4]=n
+	if tag==6:
+		n=ses_edit_copy(s: b"Select a mounted node",at: n,edit dst:)
+	else:
+		n=ses_edit_copy(s: b"Read the rule for ",at: n,edit dst:)
+		n=ses_edit_notice_id(rule:,at: n,edit dst:)
+	ends[5]=n
+	n=ses_edit_copy(s: b"exact",at: n,edit dst:)
+	ends[6]=n
+	var count: u32=3
+	if tag==6:
+		n=ses_edit_copy(s: b"select",at: n,edit dst:)
+		ends[7]=n
+		n=ses_edit_copy(s: b"<host>",at: n,edit dst:)
+		ends[8]=n
+		n=ses_edit_copy(s: b"<test id | node n | --point x,y>",at: n,edit dst:)
+		count=4
+	else:
+		n=ses_edit_copy(s: b"explain",at: n,edit dst:)
+		ends[7]=n
+		n=ses_edit_notice_id(rule:,at: n,edit dst:)
+		ends[8]=n
+	ends[9]=n
+	if n==4294967295: return -1
+	return as_i64(count)*4294967296+as_i64(n)

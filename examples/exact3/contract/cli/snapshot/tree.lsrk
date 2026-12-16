@@ -1,0 +1,64 @@
+// The syntax visitor emits balanced events. Element low bits report
+// time, positional content, a text attribute and an href respectively.
+// When and Match each have two exclusive arms. Each carries its
+// unmodified literal length as four bytes, or all ones for a dynamic list.
+record CliSnapshotRegion:
+	kind: u32
+	runs: u32
+	links: u32
+	left_runs: u32
+	left_links: u32
+
+fn cli_snapshot_cap(n: u32) -> u32:
+	if n>1: return 2
+	return n
+
+fn cli_snapshot_region(kind: u32) -> CliSnapshotRegion:
+	return CliSnapshotRegion(kind:, runs: 0, links: 0, left_runs: 0, left_links: 0)
+
+// Low byte counts paragraph runs and the next counts links. Counts
+// saturate independently. Invalid events and capacity failures have
+// separate results and publish no count.
+@export_abi
+pub fn cli_snapshot_tree(events: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var stack: Arena[CliSnapshotRegion]=arena_new(0)
+	var row=cli_snapshot_region(32)
+	var i: u32=0
+	while i<events.len:
+		let tag=as_u32(events[i])
+		i+=1
+		if tag==18:
+			if row.kind!=16: return 65536
+			row.left_runs=row.runs
+			row.left_links=row.links
+			row.runs=0
+			row.links=0
+			row.kind=19
+			continue
+		if tag==20:
+			if stack.len==0 or row.kind==16: return 65536
+			if row.kind==19:
+				if row.left_runs>row.runs: row.runs=row.left_runs
+				if row.left_links>row.links: row.links=row.left_links
+			if row.kind==17:
+				if row.runs!=0: row.runs=2
+				row.links=cli_snapshot_cap(row.links*row.left_links)
+			var parent=stack.at(stack.len-1)
+			stack.pop()
+			parent.links=cli_snapshot_cap(parent.links+row.links)
+			parent.runs=cli_snapshot_cap(parent.runs+row.runs)
+			row=parent
+			continue
+		if tag>17: return 65536
+		if not stack.push(row): return 131072
+		row=cli_snapshot_region(tag)
+		if tag==17:
+			if events.len-i<4: return 65536
+			row.left_links=cli_snapshot_cap(events.read_u32_le(i))
+			i+=4
+		if tag<16:
+			if (tag&7)!=0: row.runs=1
+			if (tag&8)!=0: row.links=1
+	if stack.len!=0: return 65536
+	return row.runs+(row.links<<8)

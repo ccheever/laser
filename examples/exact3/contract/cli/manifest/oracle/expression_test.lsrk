@@ -1,0 +1,290 @@
+from "expression.lsrk" import cli_manifest_expressions
+
+fn check_expr(s, expected: Slice[u8], first, second: u32) -> bool:
+	facets no_gc, fuel
+	var scratch: FixedArray[u8,128]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var d: FixedArray[u8,100]=fixed_new()
+	var count: u32=1
+	if first!=0: count+=1
+	if second!=0: count+=1
+	if cli_manifest_expressions(pattern: s, edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(count-1), edit d: d.as_mut_slice())!= -1: return false
+	for i in 0..<expected.len:
+		if cli_manifest_expressions(pattern: s, edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit d: d.as_mut_slice().take_mut(i))!= -1: return false
+	let n=cli_manifest_expressions(pattern: s, edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(count), edit d: d.as_mut_slice().take_mut(expected.len))
+	if n!=as_i64(count) or ends[count-1]!=expected.len: return false
+	if first!=0 and ends[0]!=first: return false
+	if second!=0 and ends[1]!=second: return false
+	return d.as_slice().eq_at(0,expected)
+
+pub fn test_cli_expression_0() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"", expected: b"", first: 0, second: 0)
+
+pub fn test_cli_expression_1() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"^", expected: b"^", first: 0, second: 0)
+
+pub fn test_cli_expression_2() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"a^", expected: b"a^", first: 0, second: 0)
+
+pub fn test_cli_expression_3() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"x(?!a)", expected: b"x(?!a)", first: 0, second: 0)
+
+pub fn test_cli_expression_4() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"^(?!abc", expected: b"^(?!abc", first: 0, second: 0)
+
+pub fn test_cli_expression_5() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"^(?!)a", expected: b"^(?:)^a", first: 5, second: 0)
+
+pub fn test_cli_expression_6() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"^(?!abc)(?!d)e", expected: b"^(?:abc)^(?:d)^e", first: 8, second: 14)
+
+pub fn test_cli_expression_7() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"^(?!a(b[c)])d)e", expected: b"^(?:a(b[c)])d)^e", first: 14, second: 0)
+
+pub fn test_cli_expression_8() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"^(?!\x5c)\x5c((z)\x5c])b", expected: b"^(?:\x5c)\x5c((z)\x5c])^b", first: 14, second: 0)
+
+pub fn test_cli_expression_9() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"^(?![\x5c]()])z", expected: b"^(?:[\x5c]()])^z", first: 11, second: 0)
+
+pub fn test_cli_expression_10() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"^(?!foo(?![\x5cs\x5cS]))a(?![\x5cs\x5cS])", expected: b"^(?:foo\x5cz)^a\x5cz", first: 10, second: 0)
+
+pub fn test_cli_expression_11() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"^[(?!", expected: b"^[(?!", first: 0, second: 0)
+
+pub fn test_cli_expression_12() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu0041", expected: b"\x5cu{0041}", first: 0, second: 0)
+
+pub fn test_cli_expression_13() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cuFf0A\x5cuaB89", expected: b"\x5cu{Ff0A}\x5cu{aB89}", first: 0, second: 0)
+
+pub fn test_cli_expression_14() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5c\x5cu0041", expected: b"\x5c\x5cu0041", first: 0, second: 0)
+
+pub fn test_cli_expression_15() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cuabc", expected: b"\x5cuabc", first: 0, second: 0)
+
+pub fn test_cli_expression_16() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5c", expected: b"\x5c", first: 0, second: 0)
+
+pub fn test_cli_expression_17() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"a\x5c\xc3\xa9", expected: b"a\x5c\xc3\xa9", first: 0, second: 0)
+
+pub fn test_cli_expression_18() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cU0041", expected: b"\x5cU0041", first: 0, second: 0)
+
+pub fn test_cli_expression_19() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"^(?!a)(?![)", expected: b"^(?:a)^(?![)", first: 6, second: 0)
+
+pub fn test_cli_expression_20() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu/000", expected: b"\x5cu/000", first: 0, second: 0)
+
+pub fn test_cli_expression_21() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu0/00", expected: b"\x5cu0/00", first: 0, second: 0)
+
+pub fn test_cli_expression_22() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu00/0", expected: b"\x5cu00/0", first: 0, second: 0)
+
+pub fn test_cli_expression_23() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu000/", expected: b"\x5cu000/", first: 0, second: 0)
+
+pub fn test_cli_expression_24() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu:000", expected: b"\x5cu:000", first: 0, second: 0)
+
+pub fn test_cli_expression_25() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu0:00", expected: b"\x5cu0:00", first: 0, second: 0)
+
+pub fn test_cli_expression_26() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu00:0", expected: b"\x5cu00:0", first: 0, second: 0)
+
+pub fn test_cli_expression_27() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu000:", expected: b"\x5cu000:", first: 0, second: 0)
+
+pub fn test_cli_expression_28() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu;000", expected: b"\x5cu;000", first: 0, second: 0)
+
+pub fn test_cli_expression_29() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu0;00", expected: b"\x5cu0;00", first: 0, second: 0)
+
+pub fn test_cli_expression_30() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu00;0", expected: b"\x5cu00;0", first: 0, second: 0)
+
+pub fn test_cli_expression_31() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu000;", expected: b"\x5cu000;", first: 0, second: 0)
+
+pub fn test_cli_expression_32() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu@000", expected: b"\x5cu@000", first: 0, second: 0)
+
+pub fn test_cli_expression_33() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu0@00", expected: b"\x5cu0@00", first: 0, second: 0)
+
+pub fn test_cli_expression_34() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu00@0", expected: b"\x5cu00@0", first: 0, second: 0)
+
+pub fn test_cli_expression_35() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu000@", expected: b"\x5cu000@", first: 0, second: 0)
+
+pub fn test_cli_expression_36() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cuG000", expected: b"\x5cuG000", first: 0, second: 0)
+
+pub fn test_cli_expression_37() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu0G00", expected: b"\x5cu0G00", first: 0, second: 0)
+
+pub fn test_cli_expression_38() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu00G0", expected: b"\x5cu00G0", first: 0, second: 0)
+
+pub fn test_cli_expression_39() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu000G", expected: b"\x5cu000G", first: 0, second: 0)
+
+pub fn test_cli_expression_40() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cuZ000", expected: b"\x5cuZ000", first: 0, second: 0)
+
+pub fn test_cli_expression_41() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu0Z00", expected: b"\x5cu0Z00", first: 0, second: 0)
+
+pub fn test_cli_expression_42() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu00Z0", expected: b"\x5cu00Z0", first: 0, second: 0)
+
+pub fn test_cli_expression_43() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu000Z", expected: b"\x5cu000Z", first: 0, second: 0)
+
+pub fn test_cli_expression_44() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu[000", expected: b"\x5cu[000", first: 0, second: 0)
+
+pub fn test_cli_expression_45() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu0[00", expected: b"\x5cu0[00", first: 0, second: 0)
+
+pub fn test_cli_expression_46() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu00[0", expected: b"\x5cu00[0", first: 0, second: 0)
+
+pub fn test_cli_expression_47() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu000[", expected: b"\x5cu000[", first: 0, second: 0)
+
+pub fn test_cli_expression_48() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu`000", expected: b"\x5cu`000", first: 0, second: 0)
+
+pub fn test_cli_expression_49() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu0`00", expected: b"\x5cu0`00", first: 0, second: 0)
+
+pub fn test_cli_expression_50() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu00`0", expected: b"\x5cu00`0", first: 0, second: 0)
+
+pub fn test_cli_expression_51() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu000`", expected: b"\x5cu000`", first: 0, second: 0)
+
+pub fn test_cli_expression_52() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cug000", expected: b"\x5cug000", first: 0, second: 0)
+
+pub fn test_cli_expression_53() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu0g00", expected: b"\x5cu0g00", first: 0, second: 0)
+
+pub fn test_cli_expression_54() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu00g0", expected: b"\x5cu00g0", first: 0, second: 0)
+
+pub fn test_cli_expression_55() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu000g", expected: b"\x5cu000g", first: 0, second: 0)
+
+pub fn test_cli_expression_56() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cuz000", expected: b"\x5cuz000", first: 0, second: 0)
+
+pub fn test_cli_expression_57() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu0z00", expected: b"\x5cu0z00", first: 0, second: 0)
+
+pub fn test_cli_expression_58() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu00z0", expected: b"\x5cu00z0", first: 0, second: 0)
+
+pub fn test_cli_expression_59() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu000z", expected: b"\x5cu000z", first: 0, second: 0)
+
+pub fn test_cli_expression_60() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu{000", expected: b"\x5cu{000", first: 0, second: 0)
+
+pub fn test_cli_expression_61() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu0{00", expected: b"\x5cu0{00", first: 0, second: 0)
+
+pub fn test_cli_expression_62() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu00{0", expected: b"\x5cu00{0", first: 0, second: 0)
+
+pub fn test_cli_expression_63() -> bool:
+	facets no_gc, fuel
+	return check_expr(s: b"\x5cu000{", expected: b"\x5cu000{", first: 0, second: 0)
+
+pub fn test_cli_escape_credit() -> bool:
+	facets no_gc, fuel
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u8,8]=fixed_new()
+	for i in 0..<8:
+		if cli_manifest_expressions(pattern: b"\\u0041", edit scratch: scratch.as_mut_slice().take_mut(i), edit ends: ends.as_mut_slice(), edit d: d.as_mut_slice())!= -1: return false
+	return cli_manifest_expressions(pattern: b"\\u0041", edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice(), edit d: d.as_mut_slice())==1
+
+pub fn test_cli_negative_end_credit() -> bool:
+	facets no_gc, fuel
+	var scratch: FixedArray[u8,16]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	return cli_manifest_expressions(pattern: b"^(?!a)", edit scratch: scratch.as_mut_slice(), edit ends: ends.as_mut_slice().take_mut(0), edit d: d.as_mut_slice())== -1

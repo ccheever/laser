@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -19,67 +19,21 @@
     "$LASER test $BUILD/rng_test.lsrk --json",
     "$LASER build $BUILD/rng_test.lsrk --target=wasm32 --release --lean -o $BUILD/rng_test.wasm --json",
     "node oracle/wasm.js $BUILD/rng_test.wasm",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
     "$LASER build $BUILD/state_path.lsrk --lean --release --emit-abi $BUILD/abi_state_path --static-lib $BUILD/libstate_path.a --json",
     "python3 -B oracle/replay.py state_path $BUILD",
     "$LASER test $BUILD/state_path_test.lsrk --json",
     "$LASER build $BUILD/state_path_test.lsrk --target=wasm32 --release --lean -o $BUILD/state_path_test.wasm --json",
     "node oracle/wasm.js $BUILD/state_path_test.wasm",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
     "$LASER build $BUILD/census.lsrk --lean --release --emit-abi $BUILD/abi_census --static-lib $BUILD/libcensus.a --json",
     "python3 -B oracle/replay.py census $BUILD",
     "$LASER test $BUILD/census_test.lsrk --json",
     "$LASER build $BUILD/census_test.lsrk --target=wasm32 --release --lean -o $BUILD/census_test.wasm --json",
     "node oracle/wasm.js $BUILD/census_test.wasm",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
     "$LASER build $BUILD/mirror.lsrk --lean --release --emit-abi $BUILD/abi_mirror --static-lib $BUILD/libmirror.a --json",
     "python3 -B oracle/replay.py mirror $BUILD",
     "$LASER test $BUILD/mirror_test.lsrk --json",
     "$LASER build $BUILD/mirror_test.lsrk --target=wasm32 --release --lean -o $BUILD/mirror_test.wasm --json",
     "node oracle/wasm.js $BUILD/mirror_test.wasm",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
-    "$LASER test $BUILD/mutant.lsrk --json",
     "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast",
     "cargo test --offline --locked --profile host-dev -p exact-core-difftest --no-fail-fast",
     "cargo test --offline --locked --profile host-dev -p contract-difftest --no-fail-fast --lib -- --ignored --exact observe_tests::state_paths_match_on_runner_and_lean_observations",
@@ -151,8 +105,8 @@
       ]
     },
     "state_path": {
-      "approved": 163,
-      "residual": 117,
+      "approved": 165,
+      "residual": 115,
       "source_sha256": "5002ef2ce73d5cf6352ee72554411628268e9da1f0d3d1ff6e9803c890025598",
       "tests": 12,
       "arms": [
@@ -201,8 +155,8 @@
       ]
     },
     "census": {
-      "approved": 190,
-      "residual": 165,
+      "approved": 191,
+      "residual": 164,
       "source_sha256": "4e1970620fec92981bc3918ebc4c36e0753bb1ad8c2381a3b11fb31871c9f3b5",
       "tests": 16,
       "arms": [
@@ -259,9 +213,9 @@
       ]
     },
     "mirror": {
-      "approved": 200,
-      "residual": 230,
-      "source_sha256": "01e2d5f42c16286dfae1fba6c1d0508a0cfbd7f5c80e9b7f838431dc94ae0383",
+      "approved": 265,
+      "residual": 245,
+      "source_sha256": "8e97ae0f63b0da631a49f60e445d3b75abbcd98c97ced4c26b2b6cb8191ac3ed",
       "tests": 87,
       "arms": [
         "native-o3",
@@ -347,6 +301,16 @@
   },
   "streams": 2004,
   "stream_sha256": "854dd21b6c051a528cc4ea3090e41f7c7738fd1540bd2416d45d811a34b107d7",
+  "base": {
+    "number.lsrk": "007",
+    "json.lsrk": "007",
+    "radix.lsrk": "007",
+    "pull.lsrk": "007",
+    "codec.lsrk": "007",
+    "digest.lsrk": "007",
+    "text.lsrk": "007",
+    "fields.lsrk": "007"
+  },
   "checked_provider": {
     "vectors": [
       "counter.0",
@@ -356,8 +320,8 @@
       "slot-in-rows.2"
     ],
     "sha256": "4e23c7ff79a8eca403396dcebb5bba26a1a39c16b24ae36a2bde72ba6050a812",
-    "approved": 1102,
-    "residual": 232,
+    "approved": 1104,
+    "residual": 230,
     "tests": 7,
     "wasm": 7,
     "arms": [
@@ -367,8 +331,8 @@
     ]
   },
   "library": {
-    "approved": 1996,
-    "residual": 1558
+    "approved": 2156,
+    "residual": 1632
   },
   "oracle": {
     "lean_strings": 1000000,
@@ -378,6 +342,7 @@
     "state_items": 1000000,
     "state_paths": 1000000,
     "adapter_bypasses": 16,
+    "rust_substitutions": 16,
     "captured": {
       "items": 9,
       "reasons": 38,
@@ -406,7 +371,7 @@
     "mirror_sha256": "732d442f6b99ead4202044a5cd197f87d550c221acba730ccd4e5cca0c3e6003"
   },
   "integration": {
-    "ok": false,
+    "ok": true,
     "adapter": {
       "contract-difftest": {
         "exit": 101,
@@ -416,8 +381,21 @@
         "failures": [
           "suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression"
         ],
+        "ignored_names": [
+          "gate::tests::hourly_refuses_edited_expectations_without_writing",
+          "leanrun::tests::stdlib_equations_fit_the_default_heartbeat_budget",
+          "lowering::tests::executable_rows_are_checked_against_their_substituted_source",
+          "lowering::tests::landings_check_the_configuration_after_queued_continuations",
+          "lowering::tests::payload_enum_and_id_match_between_lean_and_vm",
+          "lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations",
+          "observe_tests::a_held_press_counts_due_receipts_across_refusals",
+          "observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals",
+          "observe_tests::a_removed_site_stays_dead_even_when_recreated_before_the_press",
+          "observe_tests::state_paths_match_on_runner_and_lean_observations"
+        ],
         "case_count": 112,
         "cases_sha256": "c1c37a4d3664956280bf55f14d5d5d2a0be758a0fe00a12570603d44662c3a0e",
+        "complete": true,
         "recorded_gate": true,
         "calls": [
           "cli_string",
@@ -455,6 +433,10 @@
           "dt_gen_join",
           "dt_gen_lets",
           "dt_gen_names",
+          "dt_gen_nav_derive",
+          "dt_gen_nav_render",
+          "dt_gen_nav_step",
+          "dt_gen_nav_table",
           "dt_gen_note",
           "dt_gen_readable",
           "dt_gen_stale",
@@ -509,8 +491,10 @@
         "failed": 0,
         "ignored": 0,
         "failures": [],
+        "ignored_names": [],
         "case_count": 14,
         "cases_sha256": "2103b8d8bfbe11bc46e5cefb20ef2ef97283ca0b6f1ab53a7476d686532f82df",
+        "complete": true,
         "calls": [
           "cli_string",
           "dt_batch_label",
@@ -531,6 +515,10 @@
           "dt_gen_join",
           "dt_gen_lets",
           "dt_gen_names",
+          "dt_gen_nav_derive",
+          "dt_gen_nav_render",
+          "dt_gen_nav_step",
+          "dt_gen_nav_table",
           "dt_gen_note",
           "dt_gen_readable",
           "dt_gen_stale",
@@ -568,8 +556,10 @@
         "failed": 0,
         "ignored": 0,
         "failures": [],
+        "ignored_names": [],
         "case_count": 1,
         "cases_sha256": "22a6d70e8d7199d720e78c583bd7b6dfe083eb0a5261620c05f53383ffd9f1ed",
+        "complete": true,
         "calls": [
           "cli_string",
           "dt_batch_claim",
@@ -613,8 +603,10 @@
         "failed": 0,
         "ignored": 0,
         "failures": [],
+        "ignored_names": [],
         "case_count": 1,
         "cases_sha256": "f898b0214f391feb5b4fedb9cceca96fa99f5ff5e23b29def2d17814608db0ea",
+        "complete": true,
         "calls": [
           "cli_string",
           "dt_batch_label",
@@ -672,8 +664,10 @@
           "lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations",
           "observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals"
         ],
+        "ignored_names": [],
         "case_count": 10,
         "cases_sha256": "9168f32d2073bb357ae5940a13acf63757a227c167cdb08cd06ad823f5d97aca",
+        "complete": true,
         "cases": {
           "gate::tests::hourly_refuses_edited_expectations_without_writing": "ok",
           "leanrun::tests::stdlib_equations_fit_the_default_heartbeat_budget": "ok",
@@ -741,7 +735,7 @@
           "dt_state_value"
         ],
         "output": [
-          "thread 'lowering::tests::executable_rows_are_checked_against_their_substituted_source' panicked at semantics/difftest/dt_impl/lowering.rs:511:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- lowering::tests::landings_check_the_configuration_after_queued_continuations stdout ----\n\nthread 'lowering::tests::landings_check_the_configuration_after_queued_continuations' panicked at semantics/difftest/dt_impl/lowering.rs:547:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::payload_enum_and_id_match_between_lean_and_vm stdout ----\n\nthread 'lowering::tests::payload_enum_and_id_match_between_lean_and_vm' panicked at semantics/difftest/dt_impl/lowering.rs:647:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations stdout ----\n\nthread 'lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations' panicked at semantics/difftest/dt_impl/lowering.rs:598:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals stdout ----\n\nthread 'observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals' panicked at semantics/difftest/dt_impl/observe_tests.rs:722:5:\nassertion `left == right` failed\n  left: 2\n right: 0"
+          "thread 'lowering::tests::executable_rows_are_checked_against_their_substituted_source' panicked at semantics/difftest/dt_impl/lowering.rs:539:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- lowering::tests::landings_check_the_configuration_after_queued_continuations stdout ----\n\nthread 'lowering::tests::landings_check_the_configuration_after_queued_continuations' panicked at semantics/difftest/dt_impl/lowering.rs:575:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::payload_enum_and_id_match_between_lean_and_vm stdout ----\n\nthread 'lowering::tests::payload_enum_and_id_match_between_lean_and_vm' panicked at semantics/difftest/dt_impl/lowering.rs:675:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations stdout ----\n\nthread 'lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations' panicked at semantics/difftest/dt_impl/lowering.rs:626:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals stdout ----\n\nthread 'observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals' panicked at semantics/difftest/dt_impl/observe_tests.rs:722:5:\nassertion `left == right` failed\n  left: 2\n right: 0"
         ]
       }
     },
@@ -754,8 +748,21 @@
         "failures": [
           "suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression"
         ],
+        "ignored_names": [
+          "gate::tests::hourly_refuses_edited_expectations_without_writing",
+          "leanrun::tests::stdlib_equations_fit_the_default_heartbeat_budget",
+          "lowering::tests::executable_rows_are_checked_against_their_substituted_source",
+          "lowering::tests::landings_check_the_configuration_after_queued_continuations",
+          "lowering::tests::payload_enum_and_id_match_between_lean_and_vm",
+          "lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations",
+          "observe_tests::a_held_press_counts_due_receipts_across_refusals",
+          "observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals",
+          "observe_tests::a_removed_site_stays_dead_even_when_recreated_before_the_press",
+          "observe_tests::state_paths_match_on_runner_and_lean_observations"
+        ],
         "case_count": 112,
         "cases_sha256": "c1c37a4d3664956280bf55f14d5d5d2a0be758a0fe00a12570603d44662c3a0e",
+        "complete": true,
         "recorded_gate": true,
         "output": [
           "thread '<unnamed>' panicked at semantics/difftest/src/suggest_tests.rs:211:25:\nnot suggested without existing block: caltrain: chooseScheme writes only none\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\nthread 'suggest::precision_tests::caltrain_suggestions_survive_without_existing_property_suppression' panicked at semantics/difftest/src/suggest_tests.rs:222:43:\ncalled `Result::unwrap()` on an `Err` value: Any { .. }"
@@ -773,8 +780,10 @@
           "lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations",
           "observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals"
         ],
+        "ignored_names": [],
         "case_count": 10,
         "cases_sha256": "9168f32d2073bb357ae5940a13acf63757a227c167cdb08cd06ad823f5d97aca",
+        "complete": true,
         "cases": {
           "gate::tests::hourly_refuses_edited_expectations_without_writing": "ok",
           "leanrun::tests::stdlib_equations_fit_the_default_heartbeat_budget": "ok",
@@ -790,6 +799,16 @@
         "output": [
           "thread 'lowering::tests::executable_rows_are_checked_against_their_substituted_source' panicked at semantics/difftest/src/lowering.rs:546:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- lowering::tests::landings_check_the_configuration_after_queued_continuations stdout ----\n\nthread 'lowering::tests::landings_check_the_configuration_after_queued_continuations' panicked at semantics/difftest/src/lowering.rs:582:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::payload_enum_and_id_match_between_lean_and_vm stdout ----\n\nthread 'lowering::tests::payload_enum_and_id_match_between_lean_and_vm' panicked at semantics/difftest/src/lowering.rs:682:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations stdout ----\n\nthread 'lowering::tests::seeded_swapped_same_typed_operands_diverge_under_distinguishing_valuations' panicked at semantics/difftest/src/lowering.rs:633:9:\n[\"OPCODES the plan's table differs from Vm.opcodes\", \"OPCODES plan has 61, lean 54\"]\n\n---- observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals stdout ----\n\nthread 'observe_tests::a_press_waits_for_due_work_after_a_batch_of_refusals' panicked at semantics/difftest/src/observe_tests.rs:722:5:\nassertion `left == right` failed\n  left: 2\n right: 0"
         ]
+      }
+    },
+    "parity": {
+      "contract-difftest": {
+        "matched": true,
+        "negative_controls": 4
+      },
+      "contract-difftest-ignored": {
+        "matched": true,
+        "negative_controls": 4
       }
     },
     "stream_api": {
@@ -919,10 +938,10 @@
           }
         ],
         "elapsed": [
-          "0.015s",
-          "0.015s",
+          "0.018s",
+          "0.018s",
           "0.000s",
-          "0.000309s"
+          "0.000326s"
         ],
         "calls": [
           "dt_census_capacity",
@@ -1019,13 +1038,14 @@
           }
         ],
         "elapsed": [
-          "0.124s",
-          "0.124s",
+          "0.065s",
+          "0.065s",
           "0.000s",
-          "0.000453s"
+          "0.000298s"
         ],
         "calls": []
       }
-    }
+    },
+    "suites_green": false
   }
 }

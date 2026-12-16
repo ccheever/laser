@@ -42,5 +42,5 @@ libs+=("-Lnative=$TMPDIR")
 CONTENT_ADAPTER=1 . "$GROUP/oracle/harvest.sh"
 "$TMPDIR/reference" > "$TMPDIR/adapter-vectors"
 cmp "$TMPDIR/adapter-vectors" "$TMPDIR/vectors"
-(cd "$TMPDIR"; python3 "$GROUP/oracle/adapter/skip.py")
 . "$GROUP/oracle/adapter/dependent.sh"
+(cd "$TMPDIR"; python3 "$GROUP/oracle/adapter/skip.py")

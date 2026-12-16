@@ -1,5 +1,5 @@
 // Private to one engine. The native caller persists this K record between
-// VM events. Counters intentionally use checked addition as in Rust tests.
+// VM events. The client checks Rust overflow before publishing a wrapped row.
 pub record IbxMeter:
 	captures: u64
 	resets: u64
@@ -9,15 +9,19 @@ pub record IbxMeter:
 	fuel: u64
 	charged: u64
 
+fn ibx_meter_increment(n: u64) -> u64:
+	if n==18446744073709551615: return 0
+	return n+1
+
 @export_abi
 pub fn ibx_meter(prior: IbxMeter, event: u32, a,b: u64) -> IbxMeter:
 	var after=prior
-	if event==1: after.captures=after.captures+1
+	if event==1: after.captures=ibx_meter_increment(after.captures)
 	if event==2:
-		after.resets=after.resets+1
+		after.resets=ibx_meter_increment(after.resets)
 		after.reused=1
 	if event==3:
-		after.fallbacks=after.fallbacks+1
+		after.fallbacks=ibx_meter_increment(after.fallbacks)
 		after.reused=0
 	if event==4: after.pumps=0
 	if event==5: after.pumps=a

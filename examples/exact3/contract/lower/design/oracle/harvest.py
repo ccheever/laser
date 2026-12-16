@@ -12,6 +12,34 @@ def attach(adapted):
     for source,extra in [('theme.rs','lint.rs'),('theme.rs','conditions.rs'),('theme.rs','mentions.rs'),('theme.rs','span_cases.rs'),('theme/scan.rs','read_cases.rs'),('theme.rs','key_cases.rs'),('theme/bind.rs','admit_cases.rs'),('theme.rs','binder_cases.rs'),('theme.rs','package_cases.rs'),('theme/scan.rs','scan_cases.rs'),('theme.rs','fold_cases.rs'),('theme.rs','design_cases.rs'),('theme/retained.rs','retention.rs'),('theme/scan.rs','forest_cases.rs'),('theme.rs','document_cases.rs')]:
         with (lower/'src'/source).open('a') as f:
             text=(oracle/extra).read_text()
+            if extra=='span_cases.rs' and adapted:
+                # The lead imports the raw helpers from K. Exercise their
+                # standalone ABI on the very same inputs as the mapped API.
+                marker='            let v = token_span_in(&sources, &params, &origin, line, 21);'
+                assert text.count(marker)==1
+                text=text.replace(marker,marker+'''
+            let mut raw=[0u32;5];
+            let kind=crate::ffi::cl_theme_token_span(&sources,1,tag,payload,line,21,&mut raw).unwrap();
+            let original=match kind {
+                0=>Span::default(),
+                1=>Span::at(raw[1],raw[2],raw[3],raw[0]),
+                2=>params[raw[0] as usize].param.default_span,
+                3=>match &origin { Origin::Inline(list)=>list[raw[0] as usize], _=>unreachable!() },
+                _=>unreachable!()
+            };
+            assert_eq!(original,v);
+''')
+                text+='''
+#[test]
+fn design_map_bands() {
+    for band in [0,1,127,255,256] {
+        for line in [0,1,9,10,1048575,1048576] {
+            assert_eq!(crate::ffi::cl_package_band_line(band,line).unwrap(),
+                       packages::banded(band as usize,line));
+        }
+    }
+}
+'''
             if extra=='forest_cases.rs' and adapted:
                 assert text.count('crate::class::rows(')==1
                 text=text.replace('crate::class::rows(', 'design_class(')

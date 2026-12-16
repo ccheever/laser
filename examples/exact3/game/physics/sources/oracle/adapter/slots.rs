@@ -155,19 +155,21 @@ impl Slots {
         features: &[[u32; 2]],
         end: usize,
     ) -> bool {
-        let ids = &names.ids;
         let mut picks = [0; 4];
         let n =
-            k::ps_contact(features.as_flattened(), ids, end as u32, &mut picks).unwrap() as usize;
+            k::ps_reverse_picks(features.as_flattened(), &names.named, end as u32, &mut picks).unwrap() as usize;
         let picked = &picks[..n];
         let c = Contact {
             patch,
-            far: std::array::from_fn(|j| picked.get(j).map(|&i| names.named[i as usize])),
+            far: std::array::from_fn(|j| picked.get(j).map(|&i| {
+                let row=names.named[i as usize];
+                FarFeature {block:[row.x as i64,row.y as i64],ordinal:row.ordinal}
+            })),
         };
         let mut numbers = [0; 5];
         numbers[0] = [m.low_subshape, m.high_subshape][end];
         for (dst, &i) in numbers[1..].iter_mut().zip(picked) {
-            *dst = ids[i as usize];
+            *dst = names.named[i as usize].id;
         }
         self.apply(m, Some(c), numbers)
     }
@@ -248,15 +250,13 @@ impl Numbers {
 pub struct Names {
     patches: Numbers,
     features: Numbers,
-    ids: Vec<u32>,
-    named: Vec<FarFeature>,
+    named: Vec<k::PsReverse>,
 }
 impl Default for Names {
     fn default() -> Self {
         Self {
             patches: Numbers::new(0),
             features: Numbers::new(PartFeature::FACE + 1),
-            ids: Vec::new(),
             named: Vec::new(),
         }
     }
@@ -292,10 +292,9 @@ impl Names {
             };
             let id = self.features.assign(&slots.far, key, u32::MAX, owner)?;
 
-            if let Ok(i) = u32::try_from(k::ps_remember(&self.ids, id).unwrap()) {
-                self.ids.insert(i as usize, id);
-                self.named.insert(i as usize, key);
-            }
+            self.named.push(k::PsReverse::default());
+            let n=k::ps_reverse(id,&block,key.ordinal,&mut self.named).unwrap();
+            self.named.truncate(n as usize);
             f.ordinal = id;
         }
         Ok(())

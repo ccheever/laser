@@ -4,6 +4,7 @@ input.lsrk
 vendor/diag/data.lsrk
 envelope.lsrk
 output.lsrk
+failures.lsrk
 operations.lsrk
 vendor/diag/apply.lsrk
 vendor/diag/bridge.lsrk
@@ -11,7 +12,7 @@ vendor/diag/build.lsrk
 vendor/diag/catalog.lsrk
 vendor/diag/emit.lsrk
 vendor/diag/fixture.lsrk
-vendor/diag/ingest.lsrk
+ingest.lsrk
 vendor/diag/refusal.lsrk
 vendor/diag/render.lsrk
 vendor/diag/revision.lsrk
@@ -21,3 +22,4 @@ archive.lsrk
 explain.lsrk
 build.lsrk
 revision.lsrk
+types.lsrk

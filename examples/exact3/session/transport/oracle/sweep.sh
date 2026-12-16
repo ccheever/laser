@@ -2,6 +2,7 @@
 set -eu
 cd "$(dirname "$0")"/..
 source ./environment.sh
+export SES_SHARED="$(cd ../shared && pwd)"
 export SES_TYPES="$(cd .. && pwd)/types.lsrk"
 export TMPDIR="$CARGO_TARGET_DIR/tmp"
 mkdir -p "$TMPDIR"
