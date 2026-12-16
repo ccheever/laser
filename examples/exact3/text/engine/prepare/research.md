@@ -253,3 +253,33 @@ terminal call. Tests cover every initial step count and charges from
 zero through 512. A direct test rejects an acknowledged page whose
 reported length differs, including the final tail. The unchanged
 scheduling tests and trace exercise the real layout queue.
+
+## Shared-owner comparison
+
+The timed host is the original release example against the pin or the
+same release example with this group's substitutions. It exercises
+the host adapter and overlapping paragraph storage. It cannot measure
+the final engine with a single shared owner. Across 21 alternating
+pairs the median adapted time divided by Rust was 1.167 for the corpus,
+2.652 for switching and 3.435 for readers. Raw triples, the repeated
+Rust control and bootstrap intervals are in bench.json.
+
+The separate heap_probe build tracks the original Rust allocation
+counter and the three generated owners' C allocation requests. It
+excludes allocator metadata, the counting header, stack and code. Rust
+peaked at 2,478,495 additional requested bytes and the adapted corpus
+at 2,514,071. The maximum sum of live C arena requests was 81,664 bytes.
+This peak need not coincide with the peak of the whole program. The
+reader pass reached 6,480 additional bytes over its adapted baseline.
+Both variants retained 2,457,061 bytes for the corpus and no further
+bytes after either reader or filter switching. A scheduled job can
+also retain the page owner across drains. The synchronous corpus
+does not measure that cost.
+
+Keep the pin in production. In the integrated pass, measure the cost
+of constructing per-query sessions and copying the ordered hyphen
+rows separately from Rust-to-K calls. Reuse an immutable projection
+only once mutations have a shared invalidation contract. Also measure
+the transient duplication of cluster and safety keys during preparation
+and the overhead of entering a binding on every charge. No performance
+parity or language adoption is claimed.

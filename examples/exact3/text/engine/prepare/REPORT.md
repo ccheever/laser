@@ -1,117 +1,113 @@
-# Paragraph preparation lane
+# Paragraph preparation handoff
 
-All four assigned files reached rung 3 for the behavior in coverage.csv.
-Two source files are partial and two test files are replayed. No source
-file is complete. The four files span 1,791 physical lines. The lead's
-inventory counts four additional terminal empty entries.
+All four assigned files remain at rung 3 for the behavior in coverage.csv.
+No row was raised. The two source files are partial and both test files
+are replayed. Keep shipping Rust.
 
-| Highest rung | Source files | Test files |
-|---|---:|---:|
-| 1 | 0 | 0 |
-| 2 | 0 | 0 |
-| 3 | 2 | 2 |
-| 4 | 0 | 0 |
+| Highest rung | Source files | Test files | Physical lines |
+|---|---:|---:|---:|
+| 1 | 0 | 0 | 0 |
+| 2 | 0 | 0 | 0 |
+| 3 | 2 | 2 | 1,791 |
+| 4 | 0 | 0 | 0 |
 
-## What moved into K
+## Shared types in the running adapter
 
-The baseline check on 3214567e before editing matched the previous
-1,895 vectors and 31 cases per build. No coverage status or rung changed.
+* **prepare.rs**, 906 lines, e276dc95b0. TePrepareIndex owns flow slots,
+  levels, run and cluster indexes, safety rows, projected atomic items,
+  compact break decisions and ordered hyphens. Its pending ticket spans
+  each of the three isolated shape awaits. K computes break safety,
+  the header proofs, atomic widths and the hyphen sum. The full check
+  caught 38 bypasses and 38 changed answers.
+* **prepared.rs**, 493 lines, 3c6d5da94b. TePrepareView owns rebased
+  cell columns and levels for the hanging-space query, ordered lookup
+  for multiple hyphens and the joining-run cluster search. K requests
+  only the keys needed by its binary search. The full check caught
+  45 bypasses and 45 changed answers.
+* **scheduling_tests.rs**, 167 lines, 9d032a67b7. The tests remain
+  unchanged. TePrepareSchedule now charges style admission and the
+  preparation loops, retains the pending step count and resumes once.
+  It selects actual full or tail pages from the captured collector
+  and commits each delivery by ID and length on the next request.
+  Both scheduling cases run through the adapter.
+* **prepared_footprint.rs**, 225 lines, remains replayed. The original
+  test still builds and measures all 271 prepared paragraphs.
 
-* In prepare.rs, K now owns the batched prefix and edge sums, both
-  trim recurrences, identity elision, plain text flag and pending
-  BreakSpaces range. The full check at 70001a3451 passed 1,923 vectors
-  and 34 cases per build. Lean approved 72 sites with 11 residual per
-  target in the main library. All 24 bypasses and 24 changed returns
-  were detected. The scan sweep rejected 38/40 changes.
-* In prepared.rs, K now drives lower and upper bounds over run and
-  hyphen keys, decides discretionary eligibility and searches filtered
-  breaks in borrowed TeBreakPoint batches. Rust supplies typed keys,
-  flags and the final reference. The shared discretionary arena is a
-  separate replay comparison. Cargo continues to use Rust storage for
-  the published tables, shaper, core identity and borrowed views.
+## Verification
 
-## Final checks
+The compiler pin is 3214567e and the Exact3 pin is fa6a2bcc. Full
+identifiers and recorded commands are in evidence.json and bench.json.
 
-* `./check.sh` matched 2,597 Rust vectors. The main module contributed
-  1,839, the session 56, the batch scan 28 and the reader 674.
-  All 39 tests passed in each of optimized native, sanitizer, Pilot and
-  Wasm. `./check.sh k` repeated the runs without the Rust checkout.
-* Lean reported zero counterexamples on native64 and wasm32. On each
-  target the main library had 78 approved and 13 residual checks. The
-  overlapping session module had 41 approved and 5 residual checks.
+* The full group check matched 2,597 Rust vectors across the main,
+  session, width and reader suites. All 39 tests passed in each of
+  optimized native, sanitizer, Pilot and Wasm. The three native owner
+  drivers additionally passed their fixed and generated checks.
+  The K-only check repeated these without the Rust source tree.
 * The stock and adapted Cargo runs each passed 81 engine tests with
-  7 ignored and all 3 balance tests. Seeded comparisons covered
-  1,048,576 inputs apiece for span projection, glyph updates, filtered
-  breaks and spaced hyphens. All 66 special floating cases matched by
-  bits. Projection inputs are valid Flow loans.
-* The audit detected all 27 Rust bypasses and all 27 changed K results.
-  The generated numeric probe also called te_measure_cell directly.
-  That additional witness is outside the 27 runtime adapter entries.
-* All 34 targeted faults and 392 of 400 sampled mutations were rejected.
-  Original samples accounted for 275/280 and 40/40. The new samples
-  accounted for 38/40 and 39/40, with zero timeouts. The eight survivors
-  preserve results on valid inputs. See mutation-survivors.tsv.
-  The prior samples and their compiler pin remain recorded.
-* Using GROUPS.tsv order, the joined 1,525-symbol engine built for
-  both targets with 1,776 approved, 1,082 residual and zero
-  counterexamples on each. The four base files matched the latest
-  snapshot, 007. See joined.json. The joined test checked compilation
-  and linkage. Only the prepare substitutions ran in Cargo.
-* `npm run check` passed in 53.51 seconds, including seven budget
-  categories, 22 caps tests, issue format and 2,475 references across
-  337 LLP documents. No review panel ran under this lane's restrictions.
+  7 ignored and all 3 balance tests. The final adapter caught 49 of 49
+  skipped entries and 49 of 49 changed returns. Its generated tests
+  compared 1,048,576 inputs each for span projection, glyph updates,
+  filtered break selection and hyphen lookup. All 66 special float
+  cases matched by bits. Flow loans are already valid UTF-8.
+* All 34 targeted faults were rejected. The unchanged samples account
+  for 392 rejections in 400. The three new owner samples account for
+  119 in 120 after a direct retry, for 511 in 520 overall. Nine edits
+  are equivalent on valid inputs. See mutation-survivors.tsv. The
+  initial link-only rejection count was discarded. The corrected
+  index sample recorded 38 refusals, one equivalent guard and one
+  timeout. The retry requires a working control and a linked mutant
+  that traps on the missing tail. See tail-retry.json and research.md.
+* Lean reported 78 approved and 13 residual checks for the portable
+  group on each target. The native owner builds respectively reported
+  74 and 27 for index, 55 and 15 for view, and 14 and 2 for schedule.
+  These builds share inputs and their counts overlap.
+* The shared inventory passed. The standard production join stopped
+  on the omitted itemize file listed below. A diagnostic scratch join
+  including that file built 1,615 symbols on native64 and wasm32,
+  with 2,320 approved and 1,256 residual checks on each. See joined.json.
+  The group Cargo runs exercise only this group's substitutions.
+* The repository check passed in 42.95 seconds, including 22 caps
+  tests, issue format and 2,549 references across 337 LLP documents.
+  No reviewers were convened under the lane instructions.
 
-## Adoption
+## Timings and memory
 
-Keep shipping Rust. The final 21 optimized pairs gave the following
-adapted K/Rust median time ratios with 95% bootstrap intervals.
+The 21 optimized pairs compare the adapted group with shipping Rust.
+The table gives median paired time ratios and 95% bootstrap intervals.
 
-| Workload | Ratio | Interval |
+| Workload | Adapted / Rust | Interval |
 |---|---:|---:|
-| Prepare 271 paragraphs | 1.004 | 0.979–1.086 |
-| Switch filters and read offers | 2.694 | 2.593–2.745 |
-| Query breaks, joining and hyphens | 3.496 | 3.386–3.584 |
+| Prepare 271 paragraphs | 1.167 | 1.140–1.353 |
+| Switch filters and read offers | 2.652 | 2.484–2.706 |
+| Query breaks, joining and hyphens | 3.435 | 3.264–3.606 |
 
-The corpus result is inconclusive. Both other workloads regressed.
-All trials retained 2,457,061 Rust heap bytes after building the corpus
-and zero extra bytes after switching and reading. These measurements
-exclude transient arena costs, stack use and scheduled shaper latency.
-See bench.json, width-bench.json and research.md.
+All three workloads regressed. Both retained 2,457,061 bytes on the
+corpus. The separate peak probe measured 2,478,495 additional requested
+bytes in Rust and 2,514,071 in the adapted build, including up to
+81,664 live bytes of K arena allocations. Both retained zero additional
+bytes after switching or reading. Stack, allocator overhead and the
+scheduled shaper are outside these measurements. See research.md for
+the integrated profiling work that remains.
 
-## Blockers and handoff
+## Blockers for the lead
 
-1. A stateful generic shaper and its collector must survive suspension
-   and be returned or dropped exactly once. Public callback arguments
-   are rejected with LSR0105. The directly affected prepare.rs ranges
-   span 262 lines. See repro/shaper.lsrk.
-2. Typed PreparedRef loans and externally observed Rc identity require
-   a common owner across consumers. Stored slice views are rejected
-   with LSR1001. The affected prepared.rs ranges span 180 lines.
-   See repro/view.lsrk. Both counts are dependency footprints.
-   BLOCKERS.md lists the exact ranges and diagnostics.
-3. The joined producer interfaces still lack te_settings_admit,
-   te_itemize_steps and te_isolated_steps. The lead needs a shared
-   typed payload mapping and release adapter for all holders.
-4. The separate shared inventory check failed before compilation.
-   Its output was
+1. The generic pinned shaper, collector, producer orchestration and
+   typed payloads remain in Rust. The pending ticket needs a shared
+   mapping to the real callback, saved break states, shaped results
+   and final release. Public callback arguments fail with LSR0105.
+2. Public Rc identity, Rust slice loans, Copy views and independent
+   mutation through Rc::get_mut require a shared consumer and revision
+   contract. Stored slice views fail with LSR1001. Selection also
+   lacks te_settings_admit. The itemization and isolated shape entries
+   are now published.
+3. Layout still owns FragmentArena, its iterator and typed destructors.
+   The K page owner covers requests and acknowledgements for scheduled
+   preparation. A common queue interface is needed for final cleanup
+   and the other producers.
+4. At 5f203eeda6 the unmodified shared join reports
 
-       File "examples/exact3/text/engine/oracle/groups.py", line 40, in inventory
-           assert len(path.read_text().split("\n"))==int(row["rust_lines"]), path
-       AssertionError: /Users/ccheever/k-port/lanes/text-engine-g-prepare/rust/text/engine/src/bidi.rs
+       ValueError: production sources missing from joined program: ['itemize/buffer.lsrk']
 
-   The bidi rows report 1014, 171 and 697. The lead's newline-split
-   totals are 1015, 172 and 698. The four prepare rows match. See
-   NOTES.md for the affected paths. The bidi files are outside this lane.
-
-## Earlier repository timeout
-
-The first `npm run check` passed all seven budget categories, 22 of 22
-caps tests and issue format. It then reported the following failure.
-
-    LLP references and metadata: spawnSync python3 ETIMEDOUT
-    Gate exceeded its 60-second budget.
-    2 check(s) failed in 60.01s.
-
-Standalone `python3 ref-check` passed with 337 LLP documents, 2,475
-references in 74,445 files, zero errors and zero unchecked.
-The unchanged `npm run check` passed on retry in 37.83 seconds.
+   Please include buffer.lsrk in itemize/native.txt. The lane left
+   the other group's files unchanged. See NOTES.md under For the lead
+   and BLOCKERS.md for exact handoffs and compiler reproducers.

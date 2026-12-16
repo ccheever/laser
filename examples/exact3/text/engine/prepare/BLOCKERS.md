@@ -113,3 +113,26 @@ The directly affected ranges are 72–77, 82–94, 99–138, 149–153,
 the payload declarations, borrowed table access and shared view API.
 They exclude settings admission, a separate selection dependency.
 K now owns the ordered searches even when Rust supplies the payload.
+
+## Shared-owner follow-up
+
+The preparation and view adapters now use shared native owners in
+Cargo. Each K owner has its own generated binding. It cannot borrow
+another owner's arenas through that binding. The shape ticket does not
+itself own the generic callback or guarantee release of its typed reply.
+The public Rust paragraph still permits independent mutations through
+Rc::get_mut. The consumer-visible identity, mutation and release hooks
+needed to share a persistent index are listed in NOTES.md.
+
+TePrepareSchedule now authorizes the actual item pages and commits
+each previous delivery by ID and length on the next iterator call.
+The captured value still requires Rust drop glue and a FragmentArena
+queue. Neither of those host operations is represented by TeReleasePage.
+
+The lead inventory now accepts all physical line counts. The full
+manifest check on 5f203eeda6 still stops in groups.check_sources.
+
+    ValueError: production sources missing from joined program: ['itemize/buffer.lsrk']
+
+The diagnostic join in joined.json adds exactly that existing file in
+scratch. Both targets compile. The manifest is outside this group.
