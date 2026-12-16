@@ -1,6 +1,6 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "inputs_sha256": "ce1820ed218f846f96321b68e6750cace438fef6e8e1ebeb5417e71a112ffcb1",
+  "inputs_sha256": "f2bac2ba601d35151c9f65b075438f470f538e847dc669e6b41619e8bf3b6ffe",
   "contracts": {
     "rejected": [
       "allocator:24",
@@ -16,98 +16,56 @@
   },
   "files": {
     "store/schema_owner.lsrk": {
-      "command": "kmutate store/schema_owner.lsrk --root . --run 'source \"$LANE_ROOT/lane-env.sh\" && python3 -B store/oracle/schema.py' --max 40 --jobs 1 --seed 1 --timeout 120 --out $OUT",
+      "command": "kmutate store/schema_owner.lsrk --root . --fast 'source \"$LANE_ROOT/lane-env.sh\" && python3 -B store/oracle/owner_fast.py store/schema_owner.lsrk' --run 'source \"$LANE_ROOT/lane-env.sh\" && python3 -B store/oracle/schema.py' --max 40 --jobs 1 --seed 1 --timeout 120 --out $OUT",
       "seeded": 40,
       "refused": 40,
       "samples": [
         [
-          "18",
-          "!=",
-          "==",
-          "refused"
-        ],
-        [
-          "18",
+          "20",
           "remaining!=0 or count>4294967295-columns",
-          "true",
-          "refused"
-        ],
-        [
-          "18",
           "false",
-          "true",
           "refused"
         ],
         [
-          "18",
+          "20",
           ">",
           ">=",
           "refused"
         ],
         [
-          "18",
-          "remaining!=0 or count>4294967295-columns",
+          "20",
           "false",
-          "refused"
-        ],
-        [
-          "18",
-          "or",
-          "and",
-          "refused"
-        ],
-        [
-          "19",
-          "not bases.push(GsBase(list:, base: columns))",
-          "false",
-          "refused"
-        ],
-        [
-          "19",
-          "not bases.push(GsBase(list:, base: columns))",
           "true",
+          "refused"
+        ],
+        [
+          "20",
+          "!=",
+          "==",
           "refused"
         ],
         [
           "21",
-          "true",
           "false",
+          "true",
           "refused"
         ],
         [
-          "25",
-          "or",
-          "and",
-          "refused"
-        ],
-        [
-          "25",
+          "27",
           "remaining==0 or class>1",
           "false",
           "refused"
         ],
         [
-          "30",
-          "false",
-          "true",
+          "27",
+          "or",
+          "and",
           "refused"
         ],
         [
-          "31",
-          "<",
-          "<=",
-          "refused"
-        ],
-        [
-          "32",
-          "true",
-          "false",
-          "refused"
-        ],
-        [
-          "32",
-          "bases.at(i).list==base.list",
-          "false",
+          "27",
+          ">",
+          ">=",
           "refused"
         ],
         [
@@ -118,146 +76,188 @@
         ],
         [
           "34",
-          "==",
-          "!=",
+          "bases.at(i).list==base.list",
+          "false",
           "refused"
         ],
         [
           "34",
+          "bases.at(i).list==base.list",
+          "true",
+          "refused"
+        ],
+        [
+          "36",
           "members.at(i).member.id==id",
           "true",
           "refused"
         ],
         [
-          "36",
-          "not alias",
+          "40",
+          "not edges.push(18446744073709551615)",
           "false",
           "refused"
         ],
         [
-          "36",
-          "not alias",
+          "40",
+          "false",
           "true",
           "refused"
         ],
         [
-          "36",
-          "not",
-          "(removed)",
-          "refused"
-        ],
-        [
-          "38",
-          "not",
-          "(removed)",
-          "refused"
-        ],
-        [
-          "38",
+          "41",
           "not keys.push(ordinal)",
           "false",
           "refused"
         ],
         [
-          "38",
-          "not keys.push(ordinal)",
-          "true",
-          "refused"
-        ],
-        [
-          "39",
-          "not",
-          "(removed)",
-          "refused"
-        ],
-        [
-          "39",
-          "not alias",
-          "false",
-          "refused"
-        ],
-        [
-          "39",
-          "not alias",
-          "true",
-          "refused"
-        ],
-        [
-          "43",
-          "not gs_listed_register(edit rows: members, member:, bases: pair.as_slice())",
-          "false",
-          "refused"
-        ],
-        [
-          "43",
+          "44",
           "not",
           "(removed)",
           "refused"
         ],
         [
           "48",
+          "not gs_listed_register(edit rows: members, member:, bases: pair.as_slice())",
+          "true",
+          "refused"
+        ],
+        [
+          "48",
+          "not gs_listed_register(edit rows: members, member:, bases: pair.as_slice())",
+          "false",
+          "refused"
+        ],
+        [
+          "51",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "54",
           "true",
           "false",
           "refused"
         ],
         [
-          "55",
-          "remaining!=0",
-          "true",
+          "64",
+          "base.list==list",
+          "false",
           "refused"
         ],
         [
-          "56",
-          "<",
-          "<=",
-          "refused"
-        ],
-        [
-          "58",
-          "==",
-          "!=",
-          "refused"
-        ],
-        [
-          "60",
+          "66",
           "index>=columns-base.base",
           "false",
           "refused"
         ],
         [
-          "62",
-          "ordinal==4294967295",
-          "true",
+          "68",
+          "==",
+          "!=",
           "refused"
         ],
         [
-          "64",
+          "70",
           "member.list!=list",
           "false",
           "refused"
         ],
         [
-          "64",
-          "member.list!=list",
+          "70",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "72",
+          "not gs_listed_query(edit rows: members, schema: 1, member:, edit bound: query)",
           "true",
           "refused"
         ],
         [
-          "66",
-          "not gs_listed_query(edit rows: members, schema: 1, member:, edit bound: query)",
+          "81",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "81",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "81",
+          "remaining!=0 or src>=columns or dst>=columns",
+          "true",
+          "refused"
+        ],
+        [
+          "83",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "84",
+          "true",
           "false",
           "refused"
         ],
         [
-          "66",
-          "not gs_listed_query(edit rows: members, schema: 1, member:, edit bound: query)",
+          "84",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "84",
+          "edges.at(i)==as_u64(dst)",
           "true",
           "refused"
         ],
         [
-          "66",
-          "not",
-          "(removed)",
+          "84",
+          "edges.at(i)==as_u64(dst)",
+          "false",
+          "refused"
+        ],
+        [
+          "85",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "86",
+          "action==0",
+          "false",
+          "refused"
+        ],
+        [
+          "86",
+          "action==0",
+          "true",
+          "refused"
+        ],
+        [
+          "86",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "91",
+          "slot>=columns",
+          "false",
+          "refused"
+        ],
+        [
+          "91",
+          "slot>=columns",
+          "true",
           "refused"
         ]
       ],
@@ -266,9 +266,12 @@
         "files": {
           "shared/groups/fields.lsrk": "3a6167f6070d0b9a3c3fb9e2325af0f7001a47ad206d34f6221de52ce0a4c2d3",
           "shared/listed.lsrk": "3cc1623b9891b69efe5dde00149ff08ec3834cd08efddd8f9c3ca404dc030fc1",
-          "store/oracle/schema.py": "3d499998d439f2ad29b709f5abb8621ea77895881f459a370f2df7fce619efa1",
-          "store/oracle/schema_session.rs": "03ce5b1dbb2c62860921ad275a156e6623ec2a0f1a9065551a2f3c0b5db7600a",
-          "store/schema_owner.lsrk": "578ffb8321909dfa1c4095c60730896bff48b8196f57c711ea8b4a61d9148ecb"
+          "store/bind.lsrk": "29112fbb6b74b21b052e9114a5d808c3fe52cda66cfba7e56a7127206eb4b380",
+          "store/oracle/owner_fast.py": "6389afadbc277f6edc41db9c653aa869bcde9dbd6ce8bf14fb7bd6ce79d65ded",
+          "store/oracle/schema.py": "4039e3d9aae60a7b38157f2327b845fd33adcb7ac78fefabde4ba03f1fab975a",
+          "store/oracle/schema_fast.lsrk": "a39ad9d931470b92fb9f4d3043ae781368f02c59df0a7fcd1ded086551c1f0dd",
+          "store/oracle/schema_session.rs": "77f37ca815a4e6cd1ededc671cb61ad0466faa24ed32eff53a15f7fc844061ab",
+          "store/schema_owner.lsrk": "cb11782a49a6ad66ea75d2c0a49c4620d085ef28ce95523ee67050a1af308e7f"
         }
       }
     },
@@ -562,7 +565,6 @@
           "store/column.lsrk": "a111ea66a5712a4bfd3df38b465538b5daf2a80787a6ef1de9cd1a66ea986159",
           "store/oracle/imports.txt": "ea22a64ad1ae0f839c2a9ea6f2e9b3a8c88550269bdbade0966c4ae8f338be04",
           "store/oracle/replay.lsrk": "28256253bfb18af73403797bf903cce966958671caa2f1de9f7518d3514aaf72",
-          "store/oracle/schema.py": "3d499998d439f2ad29b709f5abb8621ea77895881f459a370f2df7fce619efa1",
           "store/oracle/sources.txt": "c755371d2a9762a4c8078b4cd62b7024a2cc9259d615c8a6f7a08e0085616ddd",
           "store/oracle/vectors.csv": "76eb778000297077ed31b4f06718b5397b41ddedb07bd77d38c19bccbb35794e",
           "store/state.lsrk": "816c5441c0caa03f2d9282652cdfdc510f335281f8f24cc396f73514465fad07",

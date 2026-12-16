@@ -66,7 +66,7 @@ impl Shared {
         t=path.read_text()
         t=t.replace('shared.watermark.set(self.shared.revision.get())','shared.update(2, 0)')
         t=t.replace('shared.frozen.set(true)','shared.update(3, 1)').replace('shared.frozen.set(false)','shared.update(3, 0)')
-        t=t.replace('shared.frozen.get()','(shared.meta.get().frozen != 0)').replace('self.(shared.', '(self.shared.')
+        t=t.replace('shared.frozen.get()','shared.meta.get().frozen != 0')
         for field in ['revision','pages_copied','watermark']:
             t=t.replace('shared.'+field+'.get()', 'shared.meta.get().'+field)
         t=t.replace('shared.revision.set(', 'shared.update(0, ')

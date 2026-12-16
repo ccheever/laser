@@ -10,8 +10,8 @@ This is the target interface. Each method in a list takes the prefix shown unles
 |---|---|---|
 | Revision(pub u64), Copy, Clone, Debug, Default, Eq, PartialEq, PartialOrd, Ord | u64 with zero default and numeric comparison, gs_advance | Shared clock advances before each mark. Rust formats Debug. |
 | Store, new, columns, slot | GsStore, GsSchema, gs_schema_list/member/base with GsRegistration and gs_listed_slot | GsSchema owns the ordered bases and GsListedQuery declarations. Captures retain its session. The host checks the type witness and keeps names. |
-| Store::set_fallback, fallback, has, own_has, own_has_slot, own_pages | gs_bind, gs_store_ | Destination owns its single edge. Publish only a valid new binding. Only reads may fall back. |
-| Store::len, is_empty, at, alive, spawn, despawn | gs_store_, gs_allocator_request/spawn/despawn/matches, gs_column_absent | Allocator publishes generation before liveness and retires terminal generations after removal. |
+| Store::set_fallback, fallback, has, own_has, own_has_slot, own_pages | gs_schema_bind, gs_schema_edge, gs_bind, gs_store_route | GsSchema owns the edge arena. Publish only a valid new binding. Only reads may fall back. |
+| Store::len, is_empty, at, alive, spawn, despawn | gs_store_, gs_allocator_request/spawn/despawn/matches, gs_column_absent | Store retains one generated GsAllocator and passes it directly to K. The store publishes generation before liveness and retires terminal generations after removal. |
 | Bundle::insert, sealed write for (), C and tuples of 1 through 8 | gs_bundle_insert | Store validates the target once. Rust owns heterogeneous values and tuple dispatch. |
 | Store::insert, remove, clear | gs_store_ over gs_column_ | Exclusive owner publishes presence after initialization and clears it before a move or drop. |
 | Store::get, get_mut, require, require_mut, pages | gs_store_ over gs_loan_ and holds | A guard releases all acquired holds. Failure to hold the fallback must release the primary. Host lends the typed reference. |

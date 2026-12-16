@@ -6,7 +6,7 @@ No shared declaration changes. The group wrapper stages the joined driver in scr
 
 The independent bytes_owner.lsrk is a separate session entry, like the base owners. The normal source discovery skips owner files. Its own check joins types, loan, slot and the owner. The session has a single retained table. The typed Rust adapter does not substitute this storage for arbitrary C.
 
-The joined driver verifies the registered nine families and twenty bypass entries. Run this group's ./check.sh directly to regenerate cases.json, miri.json, byte-evidence.json and their summaries in evidence.json. The root --joined step writes the common measurements alone. Keep the additional three reports when aggregating. The Miri graph also needs query/lending.lsrk. It exercises the deliberately injected aliasing witness using scalar calls in an isolated scratch tree.
+The joined driver verifies the registered nine families and the portable bypass entries in probes.tsv. Run this group's ./check.sh directly to regenerate cases.json, miri.json, byte-evidence.json and their summaries in evidence.json. The root --joined step writes the common measurements alone. Keep the additional three reports when aggregating. The Miri graph also needs query/lending.lsrk. It exercises the deliberately injected aliasing witness using scalar calls in an isolated scratch tree.
 
 ### lib.rs after the schema publication
 
@@ -22,3 +22,8 @@ The joined driver verifies the registered nine families and twenty bypass entrie
 * GsShape and GsConflict are consumed by the holds owner. The column still needs an owning table for the Rust Location and via-column witnesses for the first conflicting guard, including the source spelling and destructor lifetime. A GsRowLoan provides indices and a ready flag. It does not pin the typed backing for a returned Ref or Mut. For dense suffixes the query owner must keep all matching page holds alive at once.
 * GsWatching and GsWrote refer to row and byte spans. Need the watch group's retained codec bank, before/after byte storage, distinct registrations for a repeated watch and an At lookup that survives taking the event queue. Column delegates the actual seen/did calls to watch.rs. A numeric span alone cannot encode an arbitrary user component.
 * For GsReplaced add a typed page-directory owner with ordered release, an explicit completion on destructor failure and permanent quarantine of the rest. gs_drop_row orders the live bits for a single detached page. It cannot run a foreign destructor. For GsByteSlot the current byte path supports initialized payloads only. The original typed path includes padding, actual allocations and pointers. A byte read or copy of those slots would violate the registered layout contract.
+
+
+### Fallback and allocator ownership
+
+The schema owner now runs gs_bind internally and stores the authoritative edge for each column. The live Store, each column and Capture carry schema handles. Every retained capture and opened store also retains the registered Kind for each endpoint, so a new edge requires exclusive ownership and cannot change a retained schema. Repeat binds remain legal. The save adapter still passes both edge values to gs_capture_match. Please keep that check and the reference counts when combining overlays. The Store now embeds the generated GsAllocator instead of reconstructing four fields. The typed generation and liveness pages remain in the lead's existing directory adapter.

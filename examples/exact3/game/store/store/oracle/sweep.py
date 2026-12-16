@@ -18,9 +18,10 @@ FILES={'store/schema_owner.lsrk':'python3 -B store/oracle/schema.py',
 
 def fingerprint(here,pin,file):
     root=here.parent
-    paths={root/file,root/'shared/groups/fields.lsrk',here/'oracle/schema.py'}
+    paths={root/file,root/'shared/groups/fields.lsrk'}
     if file=='store/schema_owner.lsrk':
-        paths.update([root/'shared/listed.lsrk',here/'oracle/schema_session.rs'])
+        paths.update([root/'shared/listed.lsrk',here/'bind.lsrk',here/'oracle/schema.py',
+                      here/'oracle/schema_session.rs',here/'oracle/owner_fast.py',here/'oracle/schema_fast.lsrk'])
     else:
         paths.update(root.glob('vendor/**/*'))
         paths.update(root.glob('oracle/**/*.py'))
@@ -40,7 +41,8 @@ def inputs(here,pin):
 
 def args(file,log):
     command=FILES[file]
-    fast='python3 -B store/oracle/fast.py '+file
+    stage='owner_fast.py' if file.endswith('_owner.lsrk') else 'fast.py'
+    fast='python3 -B store/oracle/'+stage+' '+file
     if (Path(os.environ['LANE_ROOT'])/'lane-env.sh').is_file():
         fast='source "$LANE_ROOT/lane-env.sh" && '+fast
         command='source "$LANE_ROOT/lane-env.sh" && '+command
@@ -73,7 +75,7 @@ def publish(here,pin,key,abi,files):
     assert set(files)==FILES.keys() and key==inputs(here,pin)
     for file, sample in files.items():
         sample['inputs']=fingerprint(here,pin,file)
-        if '--fast' in sample['command']:
+        if 'oracle/fast.py' in sample['command']:
             sample['fast_sha256']=hashlib.sha256((here/'oracle/fast.py').read_bytes()).hexdigest()
     report=dict(compiler_pin=pin,inputs_sha256=key,contracts=abi,files=files,
                 totals={k:sum(v[k] for v in files.values()) for k in ('seeded','refused')})
@@ -91,6 +93,11 @@ def check(here,scratch,pin,refresh=False):
     if not refresh and path.exists():
         saved=json.loads(path.read_text())
         previous=saved['files']
+        # The previous state-only command used oracle/mutation.py, which
+        # never read the separate schema owner builder. Drop its extra key.
+        state=previous.get('store/state.lsrk')
+        if state and 'oracle/mutation.py store/state.lsrk' in state['command'] and '--fast' not in state['command']:
+            state['inputs']['files'].pop('store/oracle/schema.py',None)
         fast_hash=hashlib.sha256((here/'oracle/fast.py').read_bytes()).hexdigest()
         previous={k:v for k,v in previous.items() if v.get('fast_sha256',fast_hash)==fast_hash}
         if set(previous)==FILES.keys() and key==saved['inputs_sha256'] and abi['rejected']==saved['contracts']['rejected']:
@@ -102,8 +109,15 @@ def check(here,scratch,pin,refresh=False):
             return old
         with tempfile.TemporaryDirectory(dir=scratch) as tmp:
             log=Path(tmp)/'sample.tsv'
-            proc=subprocess.run(args(file,log),cwd=here.parent,env=dict(os.environ,TMPDIR=tmp))
+            command=args(file,log)
+            # An unavailable tool, bad fixture or broken control must never
+            # count as a rejected mutation.
+            for flag in ['--fast','--run']:
+                subprocess.run(['bash','-c',command[command.index(flag)+1]],cwd=here.parent,
+                               env=dict(os.environ,TMPDIR=tmp),check=True)
+            proc=subprocess.run(command,cwd=here.parent,env=dict(os.environ,TMPDIR=tmp))
             assert proc.returncode in (0,1) and log.exists(), (file,proc.returncode)
+            (scratch/(Path(file).stem+'-current.tsv')).write_bytes(log.read_bytes())
             return parse(here,file,log)
     with ThreadPoolExecutor(max_workers=2) as pool:
         files=dict(zip(FILES,pool.map(one,FILES)))

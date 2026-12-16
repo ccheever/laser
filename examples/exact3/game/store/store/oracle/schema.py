@@ -14,8 +14,8 @@ def assemble(folder):
     shared=here.parent/'shared'
     # The owner loader allows imported records only. Resolve the module
     # imports at link time as in the lead's self-contained mutation join.
-    for module in ['listed']:
-        provider=(shared/(module+'.lsrk')).read_text()
+    for module in ['listed','bind']:
+        provider=((here if module=='bind' else shared)/(module+'.lsrk')).read_text().replace('@export_abi\n','')
         pattern=r'^from "'+module+r'\.lsrk" import (\w+)\n'
         names=re.findall(pattern,src,re.M)
         assert names and set(names)<=set(re.findall(r'^pub (?:record|fn) (\w+)',provider,re.M))
@@ -55,13 +55,13 @@ def install(src, replace):
     abi=build(work)
     # Independent entry controls in the same style as the root adapter.
     code=abi.read_text()
-    for name,wrong in [('base','u64::MAX'),('list','false'),('member','false')]:
+    for name,wrong in [('base','u64::MAX'),('list','false'),('member','false'),('bind','4'),('edge','u64::MAX')]:
         tag='gs_schema_'+name
         start=code.index('    pub fn r#'+tag+'(')
         end=code.index('\n    }',start)
         i=code.index('\n',start)
-        j=code.index('\n        status(',i) if name!='base' else code.index('\n        Ok(value)',i)
-        if name!='base':
+        j=code.index('\n        status(',i) if name not in ('base','edge') else code.index('\n        Ok(value)',i)
+        if name not in ('base','edge'):
             j=code.index('\n',j+1)
         code=code[:i]+f'''
         #[cfg(debug_assertions)]

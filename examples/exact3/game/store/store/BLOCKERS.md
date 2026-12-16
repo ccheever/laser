@@ -1,6 +1,13 @@
 # Store group on 3214567e
 
-Run `"$LASER" check file.lsrk` on each snippet independently.
+Run `"$LASER" check repro/NAME.lsrk` independently on each file. Each row below has one principal missing capability. The counts are entire files held at partial, including K-backed operations, with the inventory count in parentheses.
+
+| Rust path | Lines held at partial | Missing capability | Reproducer |
+|---|---:|---|---|
+| game/store/src/lib.rs | 904 (905) | Move a downstream generic Bundle member into a typed page | [bundle](repro/bundle.lsrk) |
+| game/store/src/column.rs | 867 (868) | Keep a typed allocation pinned for the lifetime of an escaping row loan | [loan](repro/loan.lsrk) |
+
+The [hook](repro/hook.lsrk) example isolates the additional dispatch limit shared by both files. Private named functions can select a fixed K body. Component implementations and destructors are supplied by downstream Rust crates.
 
 ## Typed guards and slot lifetime
 

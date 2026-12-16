@@ -1,0 +1,2 @@
+pub fn gs_column_clone(index: u32, copy: fn(u32) -> bool) -> bool:
+	return copy(index)

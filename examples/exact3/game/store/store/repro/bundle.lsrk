@@ -1,0 +1,2 @@
+fn gs_bundle_insert[T](value: T) -> T:
+	return value
