@@ -995,3 +995,17 @@ in each of the four modes. Both checked profiles caught 2,295 panics
 each. Replies, caller-visible rows and the positioned edge all matched.
 This resolves the earlier overflow and post-panic differences.
 The partial ledger still applies to the other differences above.
+
+## Placement round 2 on macOS
+
+### place
+
+The [macOS run](oracle/placement-macos/evidence.json) matches Linux on
+488 targeted and 106 supplemental tests, all 594 Wasm cases, 227
+probes and 258 owner sequences. It rejected all 26 bypasses. All 40
+targeted edits have the same identities and each quick check found
+a difference. The four boundary and five retirement controls matched
+their existing inputs and results. The independent
+[retirement run](oracle/placement-macos/retirement.json) matched all
+2,924 prefixes and passed 65 grid and 192 enabled block tests.
+The separate stress run matched 478,914 steps including 459 refusals.

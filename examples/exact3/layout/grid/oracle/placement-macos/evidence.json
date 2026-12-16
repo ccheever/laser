@@ -6,54 +6,18 @@
     "$LASER build $WORK/place.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libplace.a --json",
     "$LASER build $WORK/cells.lsrk --owner GdPlacementCells --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libcells.a --json",
     "rustc --version",
-    "printenv GRID_COMPILER_COMMIT",
+    "printenv K_PIN",
     "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-    "rustc $CARGO_TARGET_DIR/grid-place-l4nfevl6/place/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "rustc $CARGO_TARGET_DIR/grid-place-w7aqilj2/place/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
-    "rustc --edition=2021 -O $CARGO_TARGET_DIR/grid-place-l4nfevl6/place/oracle/owner.rs -Lnative=$WORK/abi -lstatic=cells -o $WORK/cell-owner",
+    "rustc --edition=2021 -O $CARGO_TARGET_DIR/grid-place-w7aqilj2/place/oracle/owner.rs -Lnative=$WORK/abi -lstatic=cells -o $WORK/cell-owner",
     "$WORK/cell-owner",
     "$LASER build $WORK/portable.lsrk --target=wasm32 --release --lean -o $WORK/place.wasm",
     "node oracle/wasm.js $WORK/place.wasm",
     "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
     "$LASER build $WORK/arena_replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=2097152 -o $WORK/arena_replay.wasm",
     "node ../oracle/table.js $WORK/arena_replay.wasm",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
     "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-grid -- --test-threads=2 --include-ignored",
     "cargo test --offline --locked --target-dir $WORK/integrated -p exact-layout-block -- --test-threads=2"
   ],
@@ -84,17 +48,17 @@
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "owner_cycles": 243,
+  "owner_cycles": 258,
   "supplemental": {
-    "phase_sequences": 69,
-    "steps": 5492
+    "phase_sequences": 84,
+    "steps": 9798
   },
   "wasm": 227,
   "targets": {
-    "arena_tests": 472
+    "arena_tests": 488
   },
   "rung2": {
-    "tests": 472,
+    "tests": 488,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -104,27 +68,27 @@
       [
         "v.start>=first",
         "v.start>first",
-        25
+        1
       ],
       [
         "x!=y",
         "x==y",
-        24
+        1
       ],
       [
         "axis.tracks==0",
         "axis.tracks==1",
-        15
+        1
       ],
       [
         "axis.maximum!=2147483647",
         "axis.maximum==2147483647",
-        6
+        1
       ],
       [
         "if gap<0",
         "if gap>0",
-        37
+        1
       ],
       [
         "breadth<64",
@@ -149,37 +113,37 @@
       [
         "if not valid:",
         "if valid:",
-        49
+        1
       ],
       [
         "plan.expanded/tracks",
         "plan.expanded",
-        31
+        1
       ],
       [
         "if not fit:",
         "if fit:",
-        54
+        1
       ],
       [
         "i=i-as_i64(plan.expanded)",
         "i=i",
-        29
+        1
       ],
       [
         "high-low>as_i64(maximum)",
         "high-low>=as_i64(maximum)",
-        8
+        1
       ],
       [
         "if end>high: high=end",
         "if end<high: high=end",
-        13
+        1
       ],
       [
         "if first<low: low=first",
         "if first>low: low=first",
-        3
+        1
       ],
       [
         "start>GD_COORD_MAX-span",
@@ -194,82 +158,82 @@
       [
         "if v.left or v.right: definite=1",
         "if v.left and v.right: definite=1",
-        25
+        1
       ],
       [
         "s.auto_group and s.locked",
         "s.auto_group or s.locked",
-        48
+        1
       ],
       [
         "if p.x==p.col+i:",
         "if p.x>p.col+i:",
-        14
+        1
       ],
       [
         "if group!=0: store.wide+=1",
         "if group==0: store.wide+=1",
-        144
+        1
       ],
       [
         "\t\t\tif i.tag==3: return 2",
         "\t\t\tif i.tag==3: return 1",
-        41
+        1
       ],
       [
         "\t\t\tif b.tag==3: return 2",
         "\t\t\tif b.tag==3: return 1",
-        13
+        1
       ],
       [
         "const GD_CELLS_PER_CHARGE: u32=64",
         "const GD_CELLS_PER_CHARGE: u32=63",
-        25
+        1
       ],
       [
         "a.order==b.order and a.id<b.id",
         "a.order==b.order and a.id>b.id",
-        34
+        1
       ],
       [
         "negative=top.order<0",
         "negative=top.order>0",
-        25
+        1
       ],
       [
         "if data[4]==1 or data[4]==2:",
         "if data[4]==1 and data[4]==2:",
-        44
+        1
       ],
       [
         "if b.last>as_i64(s.maximum): return 2",
         "if b.last>=as_i64(s.maximum): return 2",
-        2
+        1
       ],
       [
         "if s.head1==0 and s.head2==0:",
         "if s.head1==0 or s.head2==0:",
-        5
+        1
       ],
       [
         "if at<minor: major+=1",
         "if at<=minor: major+=1",
-        2
+        1
       ],
       [
         "s.lock_row+=1",
         "s.lock_row+=2",
-        22
+        1
       ],
       [
         "v.minor+=minor",
         "v.minor-=minor",
-        44
+        1
       ],
       [
         "minor+=gd_minor(column: s.column, i: item.span_inline, b: item.span_block)",
         "minor+=1",
-        2
+        1
       ],
       [
         "if s.cursors==0:",
@@ -279,11 +243,31 @@
       [
         "if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false",
         "if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return true",
-        2
+        1
+      ],
+      [
+        "for n in 0..<GD_CELLS_PER_CHARGE:",
+        "for n in 0..<GD_CELLS_PER_CHARGE-1:",
+        1
+      ],
+      [
+        "for n in 0..<GD_CELLS_PER_CHARGE:",
+        "for n in 0..<GD_CELLS_PER_CHARGE+1:",
+        1
+      ],
+      [
+        "\tif high.tag==3: return 2",
+        "\tif high.tag==4: return 2",
+        1
+      ],
+      [
+        "else if not s.column and i.last>s.auto_span:",
+        "else if s.column and i.last>s.auto_span:",
+        1
       ]
     ]
   },
-  "vectors_sha256": "6de35c1af826a9131ab20f0aaec0aeeb7128232bd1915518cdf63bd8d1281392",
+  "vectors_sha256": "d6b6111cab7d12cbfa908332853cd740f99f9b7e7f23142c0d98b86c06ffc978",
   "wasm_linker": {
     "source": "rustc --print target-libdir",
     "version": "LLD 23.1.5"
@@ -298,18 +282,14 @@
       "printenv EXACT3_PIN",
       "cargo test --target-dir $WORK/place-reference --offline --locked -p exact-layout-grid -- --test-threads=1 --include-ignored",
       "rustc --version",
-      "printenv GRID_COMPILER_COMMIT",
+      "printenv K_PIN",
       "printenv EXACT3_PIN",
       "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-      "rustc $CARGO_TARGET_DIR/grid-place-l4nfevl6/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
+      "rustc $CARGO_TARGET_DIR/grid-place-w7aqilj2/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
       "$WORK/boundaries",
       "$LASER test $WORK/stock.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $WORK/stock.lsrk --target=wasm32 --lean --release -o $WORK/stock.wasm",
-      "node oracle/stock/wasm.js $WORK/stock.wasm 578",
-      "$LASER test $WORK/audit.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $WORK/audit.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $WORK/audit.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $WORK/audit.lsrk --json --native-timeout-ms 3600000",
+      "node oracle/stock/wasm.js $WORK/stock.wasm 594",
       "$LASER test $WORK/audit.lsrk --json --native-timeout-ms 3600000"
     ],
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -339,7 +319,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 12341.555,
+      "elapsed_ms": 6808.694,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -778,7 +758,7 @@
         }
       ]
     },
-    "wasm": 578,
+    "wasm": 594,
     "audit_controls": {
       "A7": {
         "domain": "K presence flag only",
@@ -800,10 +780,10 @@
   },
   "adapter": {
     "cases": 59,
+    "entries": 26,
+    "refused": 26,
     "zero_delta_refused": true,
     "skipped_calls_refused": [
-      "gd_repeat_host_count",
-      "gd_repeat_oversize",
       "gd_absolute_edges",
       "gd_in_flow_pair",
       "gd_extent_after",
@@ -816,16 +796,18 @@
       "gd_repeat_plan_count",
       "gd_repeat_plan_fit_range",
       "gd_repeat_plan_track",
+      "gd_repeat_host_count",
+      "gd_repeat_oversize",
       "create",
       "destroy",
-      "clear_step",
-      "init",
       "advance",
+      "clear_step",
+      "coverage",
+      "init",
       "item",
       "positioned",
-      "coverage",
-      "set",
-      "scan"
+      "scan",
+      "set"
     ],
     "retirement_skips_refused": [
       "retire",
@@ -833,11 +815,11 @@
     ],
     "commands": [
       "rustc --version",
-      "printenv GRID_COMPILER_COMMIT",
+      "printenv K_PIN",
       "printenv EXACT3_PIN",
       "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-      "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-l4nfevl6/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
-      "rustc $CARGO_TARGET_DIR/grid-place-l4nfevl6/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
+      "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-w7aqilj2/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
+      "rustc $CARGO_TARGET_DIR/grid-place-w7aqilj2/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
       "$WORK/calls",
       "$WORK/calls",
       "$WORK/calls",
@@ -875,7 +857,7 @@
     "commands": [
       "./check.sh owner",
       "rustc --version",
-      "printenv GRID_COMPILER_COMMIT",
+      "printenv K_PIN",
       "printenv EXACT3_PIN",
       "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
       "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/abi/lib.rs -Lnative=$WORK/abi -lstatic=place -lstatic=cells -o $WORK/abi/libgd_place.rlib",
@@ -884,7 +866,7 @@
     ],
     "rung3": null,
     "owner_sha256": "3d34bd17d48e2933e43c701727513b6112735590cdfdb138d8fd53693571cc2d",
-    "owner_cycles": 243,
+    "owner_cycles": 258,
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "prefixes": [
       "dense=false, prefixes=225, mismatches=0, max=90",
