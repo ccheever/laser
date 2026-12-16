@@ -655,3 +655,21 @@ buffers described above, OS caches and allocator metadata.
 [inferred] The shared machine contributes substantial uncertainty,
 especially for large file reads. All six intervals favor Rust. Retain
 Rust. No integrated speed or memory parity is established.
+
+[observed] The new mutation sample covers the sort and export guard
+cases and the new parts implementation. Seed 1 sampled 40 faults
+per file, two workers at a time, testing the fixed K cases first.
+There were 111 initial refusals, including compiler refusals, and no
+timeout. A separate clean run at 6d75a74846 rejected four surviving
+changes by name with additional tests. Five changes preserve the
+public answer, as recorded in mutation-survivors.tsv. All ten targeted
+guard faults failed their intended test. See AUDIT-RESPONSE.md for
+the breakdown. No old mutation count was transferred to a new pin.
+
+[observed] A clean checkout at c0e30fe3fb accepted the recorded inputs
+and rejected changes to parts.lsrk, the vendored text helpers, a test
+file, the fast runner and the export vector file. An extra empty vector
+line failed at the parser, so the vector check was repeated using a
+valid whitespace change to isolate the hash check. Restoring the files
+restored a passing check. The final version also requires each remaining
+change to match a recorded targeted refusal or an equivalence row.

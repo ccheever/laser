@@ -164,3 +164,33 @@ This is an instruction count, not a wall-time limit. The evidence
 cannot attribute the difference to machine load or a particular CPU.
 The check now records three independent invocations of that same
 binary with --nocapture. These diagnostics do not change suite results.
+
+### Supplemental mutations and reproducibility
+
+All three sampled files used seed 1, --fast, --max 40 and --jobs 2.
+The initial counts include compiler refusals. No mutant timed out.
+
+| File | Initial refusals | Additional test refusals | Equivalent |
+|---|---:|---:|---:|
+| sort.lsrk | 36 | 0 | 4 |
+| export.lsrk | 37 | 3 | 0 |
+| parts.lsrk | 38 | 1 | 1 |
+
+The second checkout at 6d75a74846 exercised the survivors directly.
+An empty 12-byte directory table must succeed. Short headers and a
+nonzero count without its offset table must fail. The resulting
+directory_header case rejected the three changes at lines 81 and 83.
+A five-row merge must advance to a full second pair before its unpaired
+tail. second_pair rejected the change that always clamped the second
+cursor to the end. All twelve guard cases passed unchanged. Each of ten
+individual changes then failed its named case. The replay with no Rust
+tree passed 1,029/1,029. The five equivalent changes have individual
+reasons in mutation-survivors.tsv. No other source file was resampled.
+
+The three a2-*.tsv files under oracle/audit preserve the initial runs.
+a2-guards.json records the targeted reruns. current.json hashes the
+compiler pin, sampled programs, final programs, tests, vectors, runner
+scripts, staged modules, vendor files, receipts and explanations.
+The three sampled programs also matched those in the clean comparison
+checkout at 6a88df40d0. The guard additions at 6d75a74846 changed no
+implementation. Run ./check.sh receipts for the manifest alone.

@@ -19,6 +19,7 @@
     "names.lsrk": "3a048895f331de28ce245b744c35f44d46f741a81b9d9cd23d3ae4b93f3969b5",
     "oracle/arguments.txt": "826e6714f21b4901bbed8dff003b9463a7b2b6d52d118f2f1c8e5410bcf534c3",
     "oracle/audit.sh": "9a0c4523c00026fc953f19575d848722e43e89927698443ec10e326eda806b6a",
+    "oracle/audit/a2-guards.json": "4904a4b3fc71a14c270616910bf724380e1944e710c1509c9c763747e6d5d300",
     "oracle/bench.py": "680a58de264bc618a73126c651a3138317d2edee207050906e44eb374e8618fd",
     "oracle/cases/export.lsrk": "0a591a9d6437cf784d695b4bb031a77360640c5b370de0404354935fe4eaebc4",
     "oracle/cases/parts.lsrk": "0288ee59a6d2fd8cf0a41804e51ddd1c2200c0467f88ae57d13661c934eaf11f",
@@ -38,7 +39,7 @@
     "oracle/names.txt": "753daab4e880df7d06bbd3db5388eb7f4dc389e4e1776b094060853a8127ce1b",
     "oracle/parity.py": "9d27b7c0557ed40f37b19a2aaad4ba6ec49f1f0efd4afffb2a1eeec15d1f3a9f",
     "oracle/plan.txt": "98965301c49c09d6e8291fd57234c8012c21ae34d421719e69db02b0f710c6e7",
-    "oracle/receipts.py": "3b766a7142672dbd58f48dc1a0ca433ed91c1155de42ab824e23556598d6df15",
+    "oracle/receipts.py": "3f0ed4c7829b0abe04ab05d669eb6318884d4345b0241cb89ef36265b1e44128",
     "oracle/results.py": "38c64f58069a8dc87f6294d168a4c4cff98c3eacb0a7979ed182c48f3d263bdc",
     "oracle/routing.py": "e511921298665525133ff90c19dcdb5bdbb69a0cf63455d71c32d6e64f6655f7",
     "oracle/seams.txt": "85bcbe16b3c6b2f354932f1e3e33f0669b9d2c0916b7df3dfa209e437935d2d9",
@@ -113,6 +114,7 @@
     "export": {
       "attempts": 40,
       "fast_program": "b0b601ca5b00eff00e723e787fb666435474321953882fd935d46470af86f585",
+      "followup_refused": 3,
       "jobs": 2,
       "maximum": 40,
       "receipt": "064faa0f5dd9c8868eaa1cbca568ea42520125cf5f3c20df8606e8795132c4e2",
@@ -123,6 +125,7 @@
     "parts": {
       "attempts": 40,
       "fast_program": "59aa3e1fa809f4bbd308fe263b8eb796b111fb7ae4eb0fcdc89100d687a5fea0",
+      "followup_refused": 1,
       "jobs": 2,
       "maximum": 40,
       "receipt": "7976d4bbb4e1dbb57a8ec93a64ec04eba2af0d00a3994478b03ee08d15796a43",
@@ -133,6 +136,7 @@
     "sort": {
       "attempts": 40,
       "fast_program": "e9322273b49b5d2e09e50245b3e80998a1c36200265266e1da851ccf5cac465a",
+      "followup_refused": 0,
       "jobs": 2,
       "maximum": 40,
       "receipt": "d09dc359aa944bfd1d358a8851f880673b54781fcef19967cd3214bc28bbaceb",

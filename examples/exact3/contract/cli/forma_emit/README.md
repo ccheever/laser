@@ -153,5 +153,5 @@ workspace. None counts as ported source.
 |---|---:|
 | Rust capture, comparison and benchmark code in oracle/*.rs | 1,719 |
 | Rust fragments in oracle/adapter/*.rs, including capture-only views | 934 |
-| Group Python, shell, Wasm runner and K test helpers in oracle plus check.sh | 1,827 |
+| Group Python, shell, Wasm runner and K test helpers in oracle plus check.sh | 1,846 |
 | Additional vendored Plan view in vendor/emit/oracle/adapter/view.rs | 95 |
