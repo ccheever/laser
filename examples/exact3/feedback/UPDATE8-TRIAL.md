@@ -200,3 +200,40 @@ of all 200 original K and Beam files and eight new inputs. The guide's
 A Rust client and a Node instance each added child 42 to `OwSnapshot`
 and read `OrPoint.x` as zero from `OrHolder`. The wasm32 read replaced
 a nonzero sentinel. The tests for 15 each returned one on wasm32.
+
+## Fleet impact
+
+[inferred] **No partial row is demonstrated finishable from this compiler
+change alone.** Eleven lanes gain a portable build for owners used by
+20 partial rows. Of those, 19 rows (16,428 lines) also wait on at least
+one other numbered request. The one remaining candidate,
+[engine/core/src/slot.rs](../engine/core/coverage.csv), still needs generic
+stable addresses and session journal integration. The field split
+changes how a slot ID crosses the boundary. It implements neither task.
+
+[observed] The table identifies the lanes that can use the owner build
+now. Attribute each coverage directory to the most frequent `Merge lane`
+label for its nearest `research.md` in the first-parent history through
+`aa4e82d684`, including the merge diff. Count a Rust path once. The other
+requests are from the [open seam join](update8/seams.tsv). The last
+column counts only a row whose remaining work the trial supplies.
+
+| Lane | Partial rows | Lines using the owner build | Other open requests or work | Finishable lines |
+|---|---:|---:|---|---:|
+| `engine-core-engine-g-projection` | 3 | 3,543 | 10, 14, 17 | 0 |
+| `engine-core-engine-g-input` | 4 | 3,265 | 14, 16, 17 | 0 |
+| `engine-core-plan-lead` | 2 | 2,427 | 14 | 0 |
+| `engine-core-engine-g-snapshot` | 2 | 1,841 | 14, 17 | 0 |
+| `game-core-g-views` | 2 | 1,374 | 10, 16 | 0 |
+| `engine-core-engine-g-publish` | 2 | 1,323 | 14 | 0 |
+| `engine-core-engine-g-drawing` | 1 | 1,148 | 14, 16 | 0 |
+| `game-core-g-content` | 1 | 670 | 72 | 0 |
+| `engine-core-plan-g-links` | 1 | 548 | 17 | 0 |
+| `engine-core-lead` | 1 | 343 | Generic addresses and journal | 0 |
+| `game-core-g-delivery` | 1 | 289 | 15 | 0 |
+| **Total** | **20** | **16,771** | | **0** |
+
+[inferred] The portable builds remove a target restriction. A lane
+still has to connect its caller, supply missing behavior and replay
+the row's tests. Neither the host reductions nor static forwarding
+demonstrate another partial row that can close.
