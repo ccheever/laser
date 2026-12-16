@@ -64,10 +64,15 @@ def replay():
                 code+='\treturn n== -1'
             else:
                 code+=f'\treturn n=={len(expected.encode())} and dst.as_slice().eq_at(0,{lit(expected)})'
+        elif kind=="position":
+            _,name,line,col,expected=row
+            code=(f'var dst: FixedArray[u8,{len(expected.encode())}]=fixed_new()\n'
+                  f'\tlet n=ses_sources_position(file: {lit(name)},line: {line},col: {col},edit dst: dst.as_mut_slice())\n'
+                  f'\treturn n=={len(expected.encode())} and dst.as_slice().eq_at(0,{lit(expected)})')
         elif kind=="mounted":
             _,col,issued,present=row
             code=(f'let requested=ses_provenance_request(has_column: {str(col is not None).lower()}, column: {col or 0})\n'
-                  f'\treturn (requested=={col if col is not None else -1}) and ((requested>=0 and {str(issued).lower()})=={str(present).lower()})')
+                  f'\treturn requested=={col if col is not None else -1} and ses_src_mounted_trace(column: requested,issued: {str(issued).lower()},present: {str(present).lower()})' )
         elif kind=="callers":
             _,paths,result=row
             ends=[]
@@ -96,7 +101,7 @@ def replay():
             code=shift(row)
         else:
             if kind=="pin":
-                _,text,saved,pinned,rev=row
+                _,text,saved,pinned,rev,publication=row
                 assert pinned is None and saved==text
                 name="app.contract"
                 err=""
@@ -105,9 +110,10 @@ def replay():
                     'if not ses_sources_include(builtin: false, pinned: false, only: false, contract: true): return false']
             else:
                 assert kind=="accept"
-                _,name,text,rev,saved,err=row
+                _,name,text,rev,publication,saved,err=row
                 assert text==saved
             graph.append(f'if not ses_source_insert_case(edit rows: t.as_mut_slice(), edit data: pool.as_mut_slice(), name: {lit(name)}, text: {lit(text)}, expected: {lit(rev)}, verify: {lit(err)}, contract: {str(name.endswith(".contract")).lower()}): return false')
+            graph.append(f'if not ses_src_label(t: t.as_slice(),pool: pool.as_slice(),expected: {lit(publication)}): return false')
             continue
         s+=f'\npub fn test_ses_{kind}_{i}() -> bool:\n\t{code}\n'
     s+='\npub fn test_ses_pinned_graph() -> bool:\n\t'+'\n\t'.join(graph+['return true'])+'\n'

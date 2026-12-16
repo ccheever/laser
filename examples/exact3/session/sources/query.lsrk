@@ -1,0 +1,43 @@
+from "provenance.lsrk" import SesReader, ses_reader_new, ses_reader_ask, ses_reader_result
+from "types.lsrk" import SesLocations
+from "number.lsrk" import base_digits
+
+// One session reader borrows exactly one engine publication. Pool slots
+// for the optional components and the development table share its lifetime.
+@export_abi
+pub fn ses_sources_reader(edit reader: SesReader, snapshot: u64, engine: u32, locations: SesLocations) -> bool:
+	if engine==0 or (locations.development==0 and locations.components!=0): return false
+	reader=ses_reader_new(snapshot:,engine:,locations:)
+	return true
+
+pub fn ses_detail(edit reader: SesReader, turn: u64) -> u32:
+	return ses_reader_ask(edit r: reader,method: 1,argument: turn,column_present: false)
+
+// The ABI uses a negative column for absence. A real column occupies
+// the full u32 range, including zero. The engine is never asked on absence.
+@export_abi
+pub fn ses_sources_query(edit reader: SesReader, method: u32, argument: u64, column: i64) -> u32:
+	if method==1: return ses_detail(edit reader:,turn: argument)
+	if method==5:
+		if column<0 or column>4294967295: return 0
+		return ses_reader_ask(edit r: reader,method:,argument: as_u64(column),column_present: true)
+	return ses_reader_ask(edit r: reader,method:,argument:,column_present: false)
+
+// Answer zero represents None, including an invalid path in any caller.
+// An empty list is present. A stale completion leaves the request live.
+@export_abi
+pub fn ses_sources_result(edit reader: SesReader, snapshot, serial: u64, answer: u32) -> i64:
+	if not ses_reader_result(edit r: reader,snapshot:,serial:,answer:): return -1
+	return as_i64(reader.answer)
+
+@export_abi
+pub fn ses_sources_position(file: Slice[u8], line, col: u32, edit dst: Slice[u8]) -> i64:
+	if base_validate(file)!=as_u64(file.len): return -2
+	var suffix: FixedArray[u8,22]=fixed_new()
+	suffix[0]=58
+	let second=1+as_u32(base_digits(bits: as_u64(line),is_signed: false,edit dst: suffix.as_mut_slice().tail_mut(1)))
+	suffix[second]=58
+	let end=second+1+as_u32(base_digits(bits: as_u64(col),is_signed: false,edit dst: suffix.as_mut_slice().tail_mut(second+1)))
+	if file.len>dst.len or end>dst.len-file.len: return -1
+	let n=ses_src_put(edit dst:,pos: 0,text: file)
+	return as_i64(ses_src_put(edit dst:,pos: n,text: suffix.as_slice().take(end)))

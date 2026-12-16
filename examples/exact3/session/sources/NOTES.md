@@ -24,3 +24,17 @@ An optional test ID must distinguish empty from absent. The present
 slot lets K associate the loan but cannot hold those bytes. The external
 graph and parsed syntax providers in NEEDS.md must supply actual reached
 files and typed nodes before the remaining Rust projections can go.
+
+For provenance.rs the shared SesReader tracks the loan, serial, method,
+argument and answer slot. It needs a provider from exact-core-engine
+that binds that slot to a live Detail, a declaration or location, a
+Mounted list with optional parents, a Located tuple, a caller chain,
+development tables or an Exclusion list. Please expose the matching
+generation and a typed result borrow plus release for each variant.
+Keep None distinct from an empty list. The Rust host projections provide
+these objects for the lifetime of a single synchronous call here.
+
+At 9103dc16d5 the root joined and k-only targets stop in checks at
+vendor/contract/syntax/members/test_steps.lsrk. The editing subset
+also stops at vendor/forma/edit/packet.lsrk. Both copies differ from
+their upstream providers. Please refresh the owners' vendor closures.

@@ -87,3 +87,31 @@ edit requires a new lookup before applying its result.
 | ses_sources_check | Pass completed=false first. Read only on -1. Return the bytes or the I/O message with completed=true. Zero succeeds, a positive length selects the diagnostic, -2 signals an inconsistent row and -3 a short output. |
 | ses_sources_resolve | Codes 1 and 5 request a unique use or literal lookup. Resume with 1 for no match or 2 for a unique match. Codes 2, 3 and 7 refuse a changed use, an absent use identity or a stale declaration. Codes 4 and 6 keep or replace the declaration. |
 | ses_shift_apply | Zero commits the entire edit. A positive one-based row is stale. Commit only the earlier flagged rows. A malformed loan returns -1 before movement. |
+
+## Shared captures
+
+The root and both revision strings share a metadata loan. ses_sources_open
+stores raw Unix bytes after two 16-byte digest slots. ses_sources_seal
+computes both digests before publishing either. A selected design is a
+one-based rank in public name order. On insertion supply the inserted
+one-based rank, or zero on replacement. ses_sources_redirect resolves
+edits through app.forma. Reborrow names after every store.
+
+ses_sources_capture constructs a SesShiftCapture in a private K arena.
+Keep the returned record and byte loan together. ses_sources_attach
+interns graph labels together and retains an offset and length for the
+first. ses_sources_hold binds the optional host identity reference.
+Apply and revert both use ses_sources_move. Discarding a shift drops
+its backing storage and identity loan. The adapter retains the Rust
+Identity payload because held() returns a typed reference to it.
+
+ses_sources_reader initializes a SesReader against a single engine
+borrow. The adapter scopes one engine and snapshot to each synchronous
+call. K callers can reuse the reader across calls on the same snapshot.
+Submit the method number in trait order starting at one. Method 5
+requires a present column and method 11 asks for a mutable location
+lookup. Return the issued serial and bound snapshot to ses_sources_result.
+A negative result rejects a stale completion. Zero means absent and a
+positive reference may point to an empty list. CoreEngine supplies the
+objects, and the adapter projects the borrowed Rust values and clones
+turn detail. K formats the three public location strings using base_digits.

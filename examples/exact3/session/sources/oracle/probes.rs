@@ -182,6 +182,68 @@ fn verify(dir: &Path, engine: &mut CoreEngine) {
     let observed = a::Sources::read_contracts(&root, &update, |e| e.to_string()).unwrap();
     assert_eq!(expected.revision(), observed.revision());
     assert_eq!(expected.local_imports(), observed.local_imports());
+    use exact_core_engine::Declaration;
+    use p::Provenance as Linked;
+    for turn in [0, 1, u64::MAX] {
+        assert_eq!(
+            Provenance::detail(engine, turn),
+            Linked::detail(engine, turn)
+        );
+        for kind in [
+            Declaration::Slot,
+            Declaration::Action,
+            Declaration::Resource,
+        ] {
+            assert_eq!(
+                Provenance::declared(engine, kind, "missing"),
+                Linked::declared(engine, kind, "missing")
+            );
+        }
+    }
+    let source = exact_engine_api::Source {
+        file: 0,
+        start: 0,
+        end: 1,
+    };
+    assert_eq!(
+        Provenance::place(engine, source),
+        Linked::place(engine, source)
+    );
+    let one = Provenance::development_locations(engine).unwrap();
+    let two = Linked::development_locations(engine).unwrap();
+    assert!(std::ptr::eq(one.0, two.0));
+    assert_eq!(one.1.is_some(), two.1.is_some());
+    assert_eq!(
+        Provenance::plain_mounts(engine),
+        Linked::plain_mounts(engine)
+    );
+    assert_eq!(
+        Provenance::excluded(engine, "missing"),
+        Linked::excluded(engine, "missing")
+    );
+    let scene = Provenance::scene(engine);
+    let sites = scene.iter().map(|n| n.site).collect::<Vec<_>>();
+    assert_eq!(
+        serde_json::to_value(&scene).unwrap(),
+        serde_json::to_value(Linked::scene(engine)).unwrap()
+    );
+    assert_eq!(
+        serde_json::to_value(Provenance::mounted(engine, &sites)).unwrap(),
+        serde_json::to_value(Linked::mounted(engine, &sites)).unwrap()
+    );
+    assert_eq!(
+        serde_json::to_value(Provenance::selection_scene(engine)).unwrap(),
+        serde_json::to_value(Linked::selection_scene(engine)).unwrap()
+    );
+    let mut resolved = 0;
+    for site in sites.into_iter().chain(0..10) {
+        for kind in [0, 2, 255] {
+            let at = Provenance::located(engine, kind, site);
+            resolved += usize::from(at.is_some());
+            assert_eq!(at, Linked::located(engine, kind, site));
+        }
+    }
+    assert!(resolved > 0);
     let mut found = 0;
     for col in [None, Some(0), Some(5), Some(7), Some(10), Some(12)] {
         let q = SourcePosition {
@@ -207,9 +269,9 @@ fn verify(dir: &Path, engine: &mut CoreEngine) {
 }
 
 pub fn missing_calls() {
-    let (_app, engine) = crate::fixture::engine();
+    let (_app, mut engine) = crate::fixture::engine();
     let scratch = tempfile::tempdir().unwrap();
-    let probe = || verify(scratch.path(), &engine);
+    let mut probe = || verify(scratch.path(), &mut engine);
     probe();
     if SKIP.load(Ordering::SeqCst) != 0 {
         return;

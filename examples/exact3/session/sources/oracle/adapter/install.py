@@ -55,21 +55,7 @@ def authored(src):
 
 
 def provenance(src):
-    src=src.replace('let (place, sites, nodes) = engine.mounted_at(&at.file, at.line, at.col?)?;', '''let col=ses_bindings::ses_provenance_request(at.col.is_some(),at.col.unwrap_or_default()).unwrap();
-    let (place, sites, nodes) = engine.mounted_at(&at.file, at.line, u32::try_from(col).ok()?)?;''')
-    return src[:src.index('    engine\n        .enclosing_callers(use_id)?')]+'''    let calls=engine.enclosing_callers(use_id)?.collect::<Vec<_>>();
-    let mut bytes=Vec::new();
-    let mut ends=Vec::new();
-    for (path,_) in &calls {
-        bytes.extend_from_slice(path.as_os_str().as_encoded_bytes());
-        ends.push(bytes.len().try_into().unwrap());
-    }
-    if !ses_bindings::ses_provenance_callers(&bytes,&ends).unwrap(){ return None; }
-    Some(calls.into_iter().map(|(file,[start,end])|Place{
-        file:file.to_str().unwrap().into(),start,end
-    }).collect())
-}
-'''
+    return src[:src.index("impl Provenance for CoreEngine")] + Path("oracle/adapter/provenance.rs").read_text()
 
 
 def install(tree):

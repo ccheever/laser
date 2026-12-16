@@ -258,6 +258,47 @@ pub fn test_ses_sources_capture_retry() -> bool:
 	var rows: FixedArray[u32,1]=fixed_new()
 	return ses_sources_move(captured: a,bytes: bytes.as_slice().take(33),reverse: false,data: b"",edit rows: rows.as_mut_slice().take_mut(0))== -1
 
+fn ses_src_mounted_trace(column: i64,issued,present: bool) -> bool:
+	let locations=SesLocations(development: 1,components: 2)
+	var r=ses_reader_new(snapshot: 5,engine: 3,locations:)
+	let action=ses_sources_query(edit reader: r,method: 5,argument: 0,column:)
+	if action==0: return column<0 and not present and r.serial==0
+	if action!=1 or column<0 or r.argument!=as_u64(column): return false
+	var slot: u32=0
+	if issued: slot=1
+	let returned=ses_sources_result(edit reader: r,snapshot: 5,serial: 1,answer: slot)
+	return (returned==1)==present and returned>=0
+
+pub fn test_ses_sources_read_ticket() -> bool:
+	let locations=SesLocations(development: 12,components: 3)
+	var r=ses_reader_new(snapshot: 1,engine: 1,locations:)
+	if ses_sources_reader(edit reader: r,snapshot: 0,engine: 0,locations:): return false
+	let missing=SesLocations(development: 0,components: 3)
+	if ses_sources_reader(edit reader: r,snapshot: 0,engine: 2,locations: missing): return false
+	if not ses_sources_reader(edit reader: r,snapshot: 9,engine: 4,locations:): return false
+	if r.locations.components!=3 or r.locations.development!=12 or r.engine!=4: return false
+	if ses_sources_query(edit reader: r,method: 5,argument: 0,column: 4294967296)!=0: return false
+	for i in 1..<13:
+		let code=ses_sources_query(edit reader: r,method: i,argument: 4294967297,column: 4294967295)
+		if code!=1 and i!=11: return false
+		if i==11 and code!=2: return false
+		if r.method!=i or r.serial!=as_u64(i): return false
+		if i==5 and r.argument!=4294967295: return false
+		if i!=5 and r.argument!=4294967297: return false
+		if ses_sources_query(edit reader: r,method: 1,argument: 0,column: -1)!=0: return false
+		if ses_sources_result(edit reader: r,snapshot: 8,serial: as_u64(i),answer: i)!= -1: return false
+		if ses_sources_result(edit reader: r,snapshot: 9,serial: as_u64(i-1),answer: i)!= -1: return false
+		if ses_sources_result(edit reader: r,snapshot: 9,serial: as_u64(i),answer: i)!=as_i64(i): return false
+		if ses_sources_result(edit reader: r,snapshot: 9,serial: as_u64(i),answer: i)!= -1: return false
+	return r.method==0
+
+pub fn test_ses_sources_position_short() -> bool:
+	var dst: FixedArray[u8,5]=fixed_new()
+	if ses_sources_position(file: b"\xff",line: 1,col: 2,edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_sources_position(file: b"ab",line: 1,col: 2,edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_sources_position(file: b"abcdef",line: 1,col: 2,edit dst: dst.as_mut_slice())!= -1: return false
+	return dst[0]==0
+
 fn ses_src_label(t: Slice[u32],pool,expected: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,73]=fixed_new()
 	if ses_sources_publish(t:,pool:,edit dst: dst.as_mut_slice().take_mut(72))!=0: return false

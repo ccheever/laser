@@ -51,6 +51,7 @@ def compare(run,tree,target,dest):
     assert output[1:]==entries,output
     results=json.loads(output[0])
     assert results["iterations"]>=1_000_000 and 0<results["stale"]<results["iterations"]
+    assert all(results[k]==results["iterations"] for k in ("labels","aliases","slices","positions","caller_paths","shift_graphs","queries"))
     results["adapter_skips_rejected"]=output[1:]
     results["adapter_replacements_rejected"]=output[1:]
     print(results,flush=True)

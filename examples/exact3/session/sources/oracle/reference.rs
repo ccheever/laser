@@ -133,7 +133,8 @@ fn graphs() {
             fixture,
             snapshot.text("app.contract"),
             snapshot.name_at(&pin.path),
-            snapshot.revision()
+            snapshot.revision(),
+            snapshot.publication_contract_revision().unwrap()
         ])
     );
     for found in fixture::mounted() {
@@ -174,6 +175,7 @@ fn graphs() {
                 name,
                 text,
                 snapshot.revision(),
+                snapshot.publication_contract_revision().unwrap(),
                 snapshot.text(name),
                 snapshot.verify(&prev, name).err()
             ])
@@ -185,7 +187,36 @@ mod manifest;
 fn readers() {
     use exact_session::Provenance;
     use exact_session_host::SourcePosition;
-    let (_app, engine) = fixture::engine();
+    let (_app, mut engine) = fixture::engine();
+    for (file, line, col) in [
+        ("", 0, 0),
+        ("a:b", 1, 9),
+        ("é/☃.contract", 4294967295, 4294967295),
+    ] {
+        let place = exact_core_engine::Place {
+            file: file.to_owned(),
+            line,
+            col,
+        };
+        println!(
+            "{}",
+            json!(["position", file, line, col, place.to_string()])
+        );
+    }
+    for id in 0..10 {
+        if let Some(place) = engine.located(0, id) {
+            println!(
+                "{}",
+                json!([
+                    "position",
+                    place.file,
+                    place.line,
+                    place.col,
+                    Provenance::located(&mut engine, 0, id)
+                ])
+            );
+        }
+    }
     let mut resolved = 0;
     for col in [
         None,
