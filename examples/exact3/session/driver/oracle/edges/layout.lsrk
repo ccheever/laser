@@ -1,0 +1,4 @@
+pub fn test_ses_driver_ignored_other() -> bool:
+	if ses_driver_layout(pair: false,count: 1,comparison: 0,first: 7.0,other: 3.0,expected: 7.0,within: 0.0)!=0: return false
+	if ses_driver_layout(pair: false,count: 1,comparison: 0,first: 7.0,other: 3.0,expected: 4.0,within: 0.0)!=1: return false
+	return ses_driver_layout(pair: true,count: 2,comparison: 0,first: 7.0,other: 3.0,expected: 4.0,within: 0.0)==0

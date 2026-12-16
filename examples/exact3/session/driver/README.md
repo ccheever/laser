@@ -10,7 +10,7 @@ defines the target interface. See coverage.csv for the implemented subset.
 | standalone | ses_driver_standalone | Driver checks the engine source list before launch. |
 | start_replay | ses_driver_start | Driver selects options. Launch owns Started, the socket and the thread. |
 | parse | ses_test_parse, ses_driver_source | Contract owns TestDecl and syntax errors. Driver validates fail-call names in source order, requesting an engine only when needed. |
-| TestResult, assertions, failures, hits, carrier_asks | SesTestResult, ses_driver_publish | Driver orders assertion and failure lists. Faults transfers hits and count under lock. The reader consumes the result once. |
+| TestResult, assertions, failures, hits, carrier_asks | SesDriverTotals, ses_driver_publish | Driver orders assertion and failure lists. Faults transfers hits and count under lock. The reader consumes the result once. |
 | run, run_case | ses_test_run, ses_driver_resume, ses_driver_begin, ses_driver_next | One invocation owns a fresh directory and fault table. It invokes the reader before close, joins on close success and releases the directory on either outcome. |
 | run_step | ses_driver_event, ses_driver_replied, ses_run_step | K stores the node, operation, flags and clock. Client supplies text and receives events. |
 | settle | ses_settle | Driver chooses the first outstanding ticket and wait budget. Client owns replies. |
@@ -52,17 +52,28 @@ UTF-8. HTTP bodies are arbitrary bytes and get lossy decoding.
 This is partial coverage. Rust still projects Step, Client, Event,
 Answer and TestResult, owns the strings and Vec storage across calls,
 walks parsed attributes, holds the fault lock, supplies temporary paths,
-invokes the reader and dispatches effects. The adapter calls the checks
+invokes the reader and dispatches effects. The adapter uses the launch overlay and calls the checks
 group's K fault and request-body implementations via the same archive.
 The driver consumes existing Contract, Core, launch, source and client
 APIs. Rust still owns those service objects and the generic result.
 Quote inputs and HTTP bodies are chunked. The HTTP stream retains
 incomplete UTF-8 prefixes and counts written and trimmed bytes in u64.
-Output growth saturates at u32::MAX. Single step and name tables,
-settle packs and unchunked text comparisons still require a u32 loan.
-The edit-distance arena excludes individual IDs of 1,073,741,823
-bytes or more. Allocation failures and larger inputs remain open.
-This comparison does not implement a shipping replacement.
+Single-point layout and request-count checks need only distinguish
+zero, one, two and larger counts. Published lengths and step positions
+are 64-bit. SesDriverWindow scans a paged declaration before dispatch,
+retaining the last launch location and pending request flag across loans.
+A compact clock uses base_float directly. A longer one carries its sign,
+decimal point, exponent, first 800 significant digits and sticky tail
+in SesDriverDecimal. Display buffers are bounded by the largest fixed
+decimal or the worst expansion of a short HTTP line. Larger lines stream.
+
+The compact ID table covers one 65,536-byte page. Additional names are
+backed by Rust strings filled by K in scalar-aligned chunks. If the table
+or target spans pages, SesDriverRank compares case, distance and byte
+ordering across the two stores. SesDriverRow carries column, diagonal
+and left costs across pages. The adapter supplies the pages and scratch
+storage. Allocation failure remains subject to available host memory.
+The check uses smaller pages for generated comparisons.
 
 ## Reproduction
 
@@ -83,25 +94,24 @@ parent for Unix sockets.
 | ./check.sh sample | Compare 5,000 generated inputs per comparison during iteration |
 | ./check.sh portable | Regenerate primitive observations in scratch, compare random inputs, run the portable checks, fault seeds and binding probes |
 | ./check.sh bench | Alternate Rust and K layout measurements with a second Rust control |
-| python3 oracle/sweep.py | Sample four additional operator mutations per K file with seed 5 |
+| python3 oracle/sweep.py | Sample up to 40 mutations per changed file with seed 5 and two jobs |
 | python3 oracle/joined.py | Run the lead's joined build in scratch |
 
-The seven K implementation files total 701 lines. The 859-line Rust
-projection and 141-line binding probe are scaffolding. The Rust oracle
-and timing sources in oracle/ total 543 lines. The remaining harness has
-761 Python lines, 15 JavaScript lines, 11 shell lines and 328 lines
-of handwritten K replay. These, generated bindings, vendored base
-007 and vectors receive no port credit.
+The test host, bindings, Rust overlay, scripts, vectors and unmodified
+base snapshot receive no port credit. The full check extracts all 19
+test names from the reference file and requires each to appear in both
+unfiltered session runs. Filtered child binaries are counted separately.
 
-The full check extracts the names of the 19 original Rust tests and
-requires them all to appear in each unfiltered session run. Filtered
-child binaries are counted separately. The operator sweep is an
-additional sample recorded in oracle/mutations.tsv. Run it separately
-for the changed files, for example
-`python3 oracle/sweep.py schedule.lsrk`. Each cached sample carries
-a hash of the pin, implementation, rendered tests, vectors, providers
-and observations. The default check runs 138 targeted faults. It
-challenges 35 binding entries separately for a skip and for a correct
-Rust result substituted after the native call. The probes cover the
-binding boundary. They cannot establish reachability of every branch
-in a complete application.
+Run a changed sample with e.g. `python3 oracle/sweep.py schedule.lsrk`.
+The sweep runs the file's Wasm witnesses first, then the three-arm replay
+for anything they accept. The manifest records individual digests for
+the scripts, shared files, implementation, state and stop tests, relevant
+edge vectors, generated tests and sample observations, plus the compiler
+pin. The full check verifies the digests and every equivalence record.
+
+The portable check tests both the bindings and their consumers. A small
+host compiles the same driver.rs installed in the Cargo tree. Each
+witness is observed twice, once with a native answer and once with one
+answer or output loan changed after the native call. An unreached entry
+or unchanged observation fails the check. This establishes one live
+path per entry. The package comparison covers real service interactions.

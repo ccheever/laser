@@ -13,3 +13,9 @@ pub fn test_ses_driver_wide_counts() -> bool:
 	if ses_driver_declared(name: b"",names: b"dabc",ends: ends.as_slice()): return false
 	ends[0]=5
 	return not ses_driver_declared(name: b"x",names: b"dabc",ends: ends.as_slice())
+
+pub fn test_ses_driver_source_utf8() -> bool:
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=1
+	if not ses_driver_declared(name: b"a",names: b"a",ends: ends.as_slice()): return false
+	return not ses_driver_declared(name: b"\xff",names: b"\xff",ends: ends.as_slice())

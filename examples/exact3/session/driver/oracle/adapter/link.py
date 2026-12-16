@@ -1,4 +1,4 @@
-"""Join with the landed checks group, then install both Rust projections."""
+"""Join the landed checks and launch providers in one session archive."""
 import os
 from pathlib import Path
 import sys
@@ -19,7 +19,7 @@ def link(run,laser,work):
         graph=work/"graph"
         graph.mkdir()
         os.chdir(project(graph))
-        assemble(["checks","driver"],dest,{})
+        assemble(["checks","launch","driver"],dest,{})
     finally:
         os.chdir(group)
     source=dest/"session.lsrk"
@@ -41,6 +41,26 @@ def install(tree,dest):
     finally:
         os.chdir(group)
     folder=tree/"session/src"
+    # Use launch's projection with the single archive already installed
+    # by checks. No second copy of the shared request/response records.
+    try:
+        os.chdir("../launch")
+        part=Path("oracle/adapter")
+        splice=runpy.run_path(str(part/"install.py"))["splice"]
+        import importlib.util
+        spec=importlib.util.spec_from_file_location("driver_launch",part/"overlay.py",submodule_search_locations=[str(part.resolve())])
+        provider=importlib.util.module_from_spec(spec)
+        sys.modules["driver_launch"]=provider
+        spec.loader.exec_module(provider)
+        overlay=provider.overlay
+        lib=folder/"lib.rs"
+        body=lib.read_text().replace("use api::{send","use ses_bindings as k;\nuse api::{send")
+        body=splice(body,"pub fn after_close","/// The engine for an app directory, as",
+                    (part/"after.rs").read_text())
+        lib.write_text(overlay(body,splice))
+        shutil.copyfile(part/"startup.rs",folder/"startup.rs")
+    finally:
+        os.chdir(group)
     driver=folder/"test_driver.rs"
     driver.write_text(Path("oracle/adapter/driver.rs").read_text())
 
