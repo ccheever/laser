@@ -1,0 +1,198 @@
+{
+  "inputs": {
+    "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+    "sha256": {
+      "builtins.lsrk": "e181e1d4b9947431265f64ac47f49e0dc1f48ccb417b9758d80971629e1ee06b",
+      "agx.lsrk": "7dccdeb23b4836053e1382dbecf986113ef806a850a41c064a2db7db1b4be77a",
+      "values.lsrk": "a02fffcf2918981262e89f208b2598c75173773633e5ac1c02feb56f4ff733ae",
+      "presets.lsrk": "4edff43ef8f848af610e19d291b89af145a135452ac9ab0e6e8367af018b2e0a",
+      "steps.lsrk": "3f672bfeb65a0bac0f87be1fe73c78da13c69813dc3d57b390caed70682a35e9",
+      "scale.lsrk": "dd9c46564b40769cc425f87009a56045da636bf0ef50584f9185c8d8b28ccfb2",
+      "schedule.lsrk": "976c2a66dd072642fb45db5976fef4609d3a32473547c3e11d2901b87cc22b8f",
+      "payload.lsrk": "bbc10901ff10e4ef077436fa82d6760cf080a79b043bfd6a0ce70830d037d4a6",
+      "shaders.lsrk": "5a697db8f4f9505b480d9ba8614c2ee9a666384125ab3b50ccb1deb45d122b3e",
+      "effects.lsrk": "008dc7feaac5684b2d121714f1fc54966413dd45623615022ba8689cd063d430",
+      "catalog.lsrk": "356b5bd1eb35ec3dcb03e8a9f3bf865918f501c7f0ac5c80fb59ede3f6e3b4ee",
+      "stage.lsrk": "4dfae6274da5ebd3d1b34634985182ca5b1c55033159803179946f9d01f1b4c9",
+      "owner.lsrk": "464a4eed4513e9d85f70be075bb785e11c1524acbbb94cdaa606392c76a85c66",
+      "types.lsrk": "cc3431dd92b2e7207d7284c2c7e5152e82212e7397bb2d25749f3c03c9507035",
+      "modules": "f9ef536ccc463bff0c9ccd277f637dbaab7ed8b7fed4152edf094cb579e32334",
+      "oracle/vectors": "565392bdc2d082d283b58cf33da099f9480f7ddcd587a9e0447545a37a7cb565",
+      "oracle/replay.py": "0d547c947570bd41f66887710ab2ecdf2a9eeb4017ffebe7ad4da42adec47ec5",
+      "oracle/mutant.sh": "f2357f1a48593534f89f13d698394c6518ed6c140e979777faceb43ecb12da90",
+      "oracle/mutations.sh": "e55f95fafacf4169a19147641dc6e9500440484bd7a879a280543fd595a6aade",
+      "oracle/join.sh": "4cd35bb0bd01d5d16cfba67762047699a2b713f94628930a1f138a7ce3bc1a10",
+      "oracle/private.lsrk": "266ecb39e2cac9387e4d9b51cf75dae02b339186eb844d8899220ac9852707f4",
+      "oracle/stage.sh": "1ecbfc62e28ec3a2c9bd9a5c05a3ea7731f5defca9a24c20e122da09c5107a90",
+      "oracle/store.sh": "15e0f77f5a5a308b61f9924bb936a45dbed9f845fa87d618584f12f5aebee82f",
+      "oracle/store.rs": "d83e21039a669ec1147ec570b1e8ad98677e1a3af87b234eea999243efc54349",
+      "oracle/mutation_record.py": "e3e4fcc00221398c76174b9ac2a8f2cdea186ec8136c511bad88b6fec9c735bc",
+      "vendor/base/SNAPSHOT": "70be6091bfff95fcafecf103cdee441f6da5cd3c622f08a0c8e5ebfb976c7633",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/libm/binary.lsrk": "bd91c260bb30e0abb27e8a892a40cfa0931a762e3779b4b9ef7a593418ed6144",
+      "vendor/base/libm/cube.lsrk": "b0dcd6984cf9c8d6a96d9b22198a676ba76404f12b74de3ed4a693b36986693c",
+      "vendor/base/libm/elementary.lsrk": "aa93d28e55523a3a98f04075c9ffcc24d0afdfced6d662c9d7de9b2bf6cfbce7",
+      "vendor/base/libm/fused.lsrk": "ac45d59cd5a49d1d02407f7f9c7d0b43be79c4203c8a1d91100c59a6c2f335de",
+      "vendor/base/libm/integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
+      "vendor/base/libm/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+      "vendor/base/libm/logarithm.lsrk": "e10efc62537b4dcd1dcff75daba64ef7c7e5b83f3bcff8fbae207a8031436df0",
+      "vendor/base/libm/power.lsrk": "7e96842d2aa9c56f4d76c47fcfb5cfa3dd773a37283bebbd60345f846441af41",
+      "vendor/base/libm/remainder.lsrk": "ca7e19ee403f832959c0e69dd432005350dd345b96b8745080f66a9565c45e6f",
+      "vendor/base/libm/roots.lsrk": "33f15f4b17fc806176494a2dc40c905723da370db325e027439c548f43a42876",
+      "vendor/base/libm/selection.lsrk": "21a0ae04f7717453bbeda9fcfb419152a50a994d80298061fd8445eb15e43b72",
+      "vendor/base/libm/single.lsrk": "0a2e65368135a83af9c547987be6bc90761ee61eac42ba2bb647ac5bac477a9a",
+      "vendor/base/libm/trig.lsrk": "0be6a8e77d534166b0d3e27d7a9d870d46d698223650bda6b66e6a350d446283",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/game/core/types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+      "vendor/game/data/codec.lsrk": "e378ac6e012bad87e7dbd66c61c0c9c22e54f281c31d49bcb06074347a957264",
+      "vendor/game/data/digest.lsrk": "817b8454b3398edf496fee86feea4fda75bb9551b1c23fea338b24085f70fb93",
+      "vendor/game/data/text.lsrk": "d04a5820e2021f95fb1168027b7934a5eeff6d194110ee751d3e48101d4c6f3f",
+      "vendor/game/data/types.lsrk": "bde6b93e53d4cec8309844f492ea743fcbdb4f7c584dc547fc24372481a0c8af",
+      "vendor/game/render-core/keys/scope.lsrk": "4c14ec60637397911381561104b647677ea70634daa285c2b32904ff71893a9e",
+      "vendor/game/render-core/keys/snippet.lsrk": "ac9b67262987e112e89fde8cc53c9dda21d7941f298a66826b0c607147ef3757",
+      "vendor/game/render-core/keys/tokens.lsrk": "826a630ac68ed1a85d783c4f35af4dac9757fae45745f5f6a09e4ec3c199b78c",
+      "vendor/game/render-core/schedule/builders.lsrk": "8c10f4a80da92a187cb2becab9a1b74b4701653374b16c0d3273a331b54600ab",
+      "vendor/game/render-core/types.lsrk": "aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8"
+    }
+  },
+  "seed": 7,
+  "maximum": 1,
+  "runs": {
+    "builtins.lsrk": [
+      {
+        "file": "builtins.lsrk",
+        "line": "5",
+        "class": "1",
+        "was": "curve==1",
+        "became": "false",
+        "result": "refused",
+        "seconds": "202",
+        "source": "if curve==1: return x/(1.0+x)"
+      }
+    ],
+    "agx.lsrk": [
+      {
+        "file": "agx.lsrk",
+        "line": "15",
+        "class": "1",
+        "was": "ev>hi",
+        "became": "false",
+        "result": "refused",
+        "seconds": "203",
+        "source": "if ev>hi: ev=hi"
+      }
+    ],
+    "values.lsrk": [
+      {
+        "file": "values.lsrk",
+        "line": "72",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "179",
+        "source": "if dst.len<1: return 0"
+      }
+    ],
+    "presets.lsrk": [
+      {
+        "file": "presets.lsrk",
+        "line": "37",
+        "class": "1",
+        "was": "value.len==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "135",
+        "source": "if value.len==0:"
+      }
+    ],
+    "steps.lsrk": [
+      {
+        "file": "steps.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "141",
+        "source": "if (equal_reads&(1<<(i/2)))!=0 and (scratch or (i%2)==(n%2)): return i"
+      }
+    ],
+    "scale.lsrk": [
+      {
+        "file": "scale.lsrk",
+        "line": "29",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "111",
+        "source": "if hud and ((not scaled and index==1) or (scaled and index==2)): return 4"
+      }
+    ],
+    "schedule.lsrk": [
+      {
+        "file": "schedule.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": "n+1<count",
+        "became": "false",
+        "result": "refused",
+        "seconds": "167",
+        "source": "if n+1<count:"
+      }
+    ],
+    "payload.lsrk": [
+      {
+        "file": "payload.lsrk",
+        "line": "7",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "96",
+        "source": "if kind==1 or kind==4:"
+      }
+    ],
+    "shaders.lsrk": [],
+    "effects.lsrk": [
+      {
+        "file": "effects.lsrk",
+        "line": "82",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "65",
+        "source": "if plan.len<3 or source>2: return 3"
+      }
+    ],
+    "catalog.lsrk": [],
+    "stage.lsrk": [
+      {
+        "file": "stage.lsrk",
+        "line": "64",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "28",
+        "source": "let p=gp_stage(number: 42,function: b\"post_1_effect\",copied: false,depth: true,edit dst: dst.as_mut_slice())"
+      }
+    ],
+    "owner.lsrk": [
+      {
+        "file": "owner.lsrk",
+        "line": "56",
+        "class": "1",
+        "was": "v.published and v.width==size[0] and v.height==size[1] and v.hud==hud",
+        "became": "true",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if v.published and v.width==size[0] and v.height==size[1] and v.hud==hud: return 0"
+      }
+    ],
+    "types.lsrk": []
+  }
+}

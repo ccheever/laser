@@ -1,5 +1,7 @@
 use crate::pieces::{entered, k, pack};
 
+const PAGE: usize = 65536;
+
 type Row = (String, String);
 
 #[derive(Debug)]
@@ -70,6 +72,9 @@ impl Owners {
 
     pub fn row(&self, path: &str) -> Result<Owner<'_>, String> {
         entered("row");
+        if path.len() >= PAGE {
+            return self.paged(path);
+        }
         let mut fields = [0; 3];
         let mut n = 128;
         loop {
@@ -97,40 +102,70 @@ impl Owners {
         }
     }
 
-    pub fn coverage<'a>(&self, paths: impl IntoIterator<Item = &'a str>) -> Vec<String> {
-        entered("coverage");
-        let mut data = vec![];
-        let names: Vec<_> = paths
-            .into_iter()
-            .map(|s| pack(&mut data, s.as_bytes()))
-            .collect();
-        let mut ends = vec![0; names.len()];
-        let mut n = 1024;
-        loop {
-            let mut dst = vec![0; n];
-            let count = k::lo_policy_coverage(
-                &self.table[2..2 + self.table[0] as usize],
+    fn paged(&self, path: &str) -> Result<Owner<'_>, String> {
+        let bytes = path.as_bytes();
+        let head = &bytes[..bytes.len().min(self.text.len())];
+        let mut fields = [0; 3];
+        let mut message = Vec::new();
+        let mut dst = vec![0; PAGE + 128];
+        let mut parts = bytes.chunks(PAGE).peekable();
+        while let Some(part) = parts.next() {
+            let code = k::lo_policy_page(
+                &self.table,
                 &self.text,
-                &names,
-                &data,
-                &mut ends,
+                head,
+                part,
+                message.is_empty(),
+                parts.peek().is_none(),
+                &mut fields,
                 &mut dst,
             )
             .unwrap();
-            if count == u64::MAX {
-                n = grow(n);
+            if code == 0 {
+                return Ok(Owner {
+                    path: field(&self.text, fields[0]),
+                    owner: field(&self.text, fields[1]),
+                    prose: fields[2] != 0,
+                });
+            }
+            message.extend_from_slice(&dst[..code as u32 as usize]);
+        }
+        Err(String::from_utf8(message).unwrap())
+    }
+
+    pub fn coverage<'a>(&self, paths: impl IntoIterator<Item = &'a str>) -> Vec<String> {
+        entered("coverage");
+        let mut misses = Vec::new();
+        let mut dst = vec![0; 1024];
+        for path in paths {
+            if path.len() >= PAGE {
+                if let Err(message) = self.paged(path) {
+                    misses.push(message);
+                }
                 continue;
             }
-            let mut start = 0;
-            return ends[..count as usize]
-                .iter()
-                .map(|&end| {
-                    let s = String::from_utf8(dst[start..end as usize].to_vec()).unwrap();
-                    start = end as usize;
-                    s
-                })
-                .collect();
+            let mut end = [0];
+            loop {
+                let count = k::lo_policy_coverage(
+                    &self.table[2..2 + self.table[0] as usize],
+                    &self.text,
+                    &[path.len() as u64],
+                    path.as_bytes(),
+                    &mut end,
+                    &mut dst,
+                )
+                .unwrap();
+                if count == u64::MAX {
+                    dst.resize(grow(dst.len()), 0);
+                    continue;
+                }
+                if count != 0 {
+                    misses.push(String::from_utf8(dst[..end[0] as usize].to_vec()).unwrap());
+                }
+                break;
+            }
         }
+        misses
     }
 
     pub(crate) fn shared_file(&self, file: &str) -> bool {

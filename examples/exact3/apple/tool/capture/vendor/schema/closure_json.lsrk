@@ -1,0 +1,306 @@
+// @0..@3 insert canonical JSON terms, ^0..^3 splice escaped string contents.
+fn ms_jfmt(s, fmt: Slice[u8], a, b, c, d: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<fmt.len:
+		let ch=fmt[i]
+		i+=1
+		if (ch==64 or ch==94) and i<fmt.len and fmt[i]>=48 and fmt[i]<=51:
+			var p=a
+			if fmt[i]==49: p=b
+			if fmt[i]==50: p=c
+			if fmt[i]==51: p=d
+			let start=n
+			if not ms_json(s:, root: p, edit dst:, edit n:): return false
+			if ch==94:
+				if n-start<2: return false
+				n-=2
+				for j in start..<n:
+					dst[j]=dst[j+1]
+			i+=1
+		else:
+			if n==dst.len: return false
+			dst[n]=ch
+			n+=1
+	return true
+
+fn ms_vec_cmp(s: Slice[u8], a, b: u32, commands: bool) -> i32:
+	facets no_gc, fuel
+	var p=a+5
+	var q=b+5
+	let end=ms_next(s:, p: a)
+	let stop=ms_next(s:, p: b)
+	while p<end:
+		if q==stop: return 1
+		var k=ms_cmp(s:, a: p, b: q)
+		if commands: k=ms_cmp(s:, a: p+5, b: q+5)
+		if k!=0: return k
+		p=ms_next(s:, p:)
+		q=ms_next(s:, p: q)
+	if q<stop: return -1
+	return 0
+
+// For grants and contributions the first child is the discriminant and
+// the only list payloads are vectors of strings. Preserve Ord for both.
+fn ms_decl_cmp(s: Slice[u8], a, b: u32) -> i32:
+	facets no_gc, fuel
+	var p=a+5
+	var q=b+5
+	let end=ms_next(s:, p: a)
+	while p<end:
+		var k=ms_cmp(s:, a: p, b: q)
+		if s[p+4]==6: k=ms_vec_cmp(s:, a: p, b: q, commands: false)
+		if k!=0: return k
+		p=ms_next(s:, p:)
+		q=ms_next(s:, p: q)
+	return 0
+
+fn ms_next_selection(s, marks: Slice[u8], flag: u8, kind, prev: u32) -> u32:
+	facets no_gc, fuel
+	var best=MS_NONE
+	let end=ms_next(s:, p: 5)
+	for p in 10..<end:
+		if marks[p]!=flag: continue
+		if kind!=MS_NONE and ms_variant(s:, p:)!=kind: continue
+		if prev!=MS_NONE and ms_decl_cmp(s:, a: p, b: prev)<=0: continue
+		if best==MS_NONE or ms_decl_cmp(s:, a: p, b: best)<0: best=p
+	return best
+
+fn ms_set_json(s: Slice[u8], flag: u8, kind: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b"["): return false
+	var prev=MS_NONE
+	while n<dst.len:
+		let p=ms_next_selection(s:, marks: dst, flag:, kind:, prev:)
+		if p==MS_NONE: break
+		if prev!=MS_NONE:
+			if not ms_put(edit dst:, edit n:, v: b","): return false
+		if kind==MS_NONE:
+			if not ms_json(s:, root: p, edit dst:, edit n:): return false
+		else:
+			let a=ms_at(s:, p:, i: 1)
+			if kind==11:
+				if not ms_quoted(s:, p: a, edit dst:, edit n:): return false
+			else:
+				if not ms_jfmt(s:, fmt: b"[@0,@1]", a:, b: ms_next(s:, p: a), c: 0, d: 0, edit dst:, edit n:): return false
+		prev=p
+	return ms_put(edit dst:, edit n:, v: b"]")
+
+fn ms_embed_json(s: Slice[u8], mode: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let k=ms_variant(s:, p: mode)
+	let abi=ms_at(s:, p: mode, i: 1)
+	if not ms_put(edit dst:, edit n:, v: b",\x22embed\x22:{\x22swift_module_alias\x22:\x22ExactModules"): return false
+	if k==3:
+		if not ms_jfmt(s:, fmt: b"_^0", a: abi, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b"\x22,\x22modules_xcframework\x22:"): return false
+	if k<2:
+		if not ms_put(edit dst:, edit n:, v: b"null,\x22composition_product\x22:false"): return false
+	else:
+		if not ms_put(edit dst:, edit n:, v: b"\x22ExactModules"): return false
+		if k==3:
+			if not ms_jfmt(s:, fmt: b"_^0", a: abi, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+		if not ms_put(edit dst:, edit n:, v: b".xcframework\x22,\x22composition_product\x22:true"): return false
+	if not ms_put(edit dst:, edit n:, v: b",\x22merged_privacy_entries\x22:"): return false
+	if not ms_set_json(s:, flag: 8, kind: 2, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b",\x22app_intents_modules\x22:"): return false
+	if not ms_set_json(s:, flag: 8, kind: 11, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b",\x22extension_targets\x22:"): return false
+	if not ms_set_json(s:, flag: 8, kind: 10, edit dst:, edit n:): return false
+	return ms_put(edit dst:, edit n:, v: b"}")
+
+fn ms_activations(s: Slice[u8], plan: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b",\x22activations\x22:["): return false
+	let ios=ms_ord(s:, p: ms_next(s:, p: plan+5))==0
+	var art=ms_next_art(s:, plan:, prev: MS_NONE)
+	var first=true
+	while art!=MS_NONE:
+		let list=ms_at(s:, p: art, i: 4)
+		let end=ms_next(s:, p: list)
+		var p=list+5
+		while p<end:
+			if not first:
+				if not ms_put(edit dst:, edit n:, v: b","): return false
+			first=false
+			let schema=ms_schema_by_id(s:, key: p+5)
+			let root=ms_find(s:, list: ms_at(s:, p: schema, i: 14), key: ms_next(s:, p: p+5), field: 0)
+			if not ms_jfmt(s:, fmt: b"{\x22package_id\x22:@0,\x22root\x22:@1,\x22deferred_past_prewarm\x22:", a: p+5, b: root, c: 0, d: 0, edit dst:, edit n:): return false
+			if ios and ms_ord(s:, p: ms_at(s:, p: root, i: 2))==0 and not ms_flag(s:, row: root, col: 3):
+				if not ms_put(edit dst:, edit n:, v: b"true}"): return false
+			else:
+				if not ms_put(edit dst:, edit n:, v: b"false}"): return false
+			p=ms_next(s:, p:)
+		art=ms_next_art(s:, plan:, prev: art)
+	return ms_put(edit dst:, edit n:, v: b"]")
+
+fn ms_first_fields(s: Slice[u8], schema, provider, slice: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	return ms_jfmt(s:, fmt: b"{\x22package_id\x22:@0,\x22provider\x22:@1,\x22slice\x22:@2,", a: schema+5, b: provider+5, c: slice+5, d: 0, edit dst:, edit n:)
+
+fn ms_last_digest(s: Slice[u8], plan, schema, provider, slice: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	let support=ms_pick_target(s:, plan:, provider:)
+	if not ms_put(edit dst:, edit n:, v: b",\x22target_schema_digest\x22:\x22"): return false
+	if ms_project_hash(s:, schema:, provider:, slice:, support:, edit dst: dst.tail_mut(n))!=64: return false
+	n+=64
+	return ms_put(edit dst:, edit n:, v: b"\x22}")
+
+fn ms_link_json(s: Slice[u8], plan, schema, provider, slice: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_first_fields(s:, schema:, provider:, slice:, edit dst:, edit n:): return false
+	let unit=ms_next(s:, p: slice+5)
+	let shared=ms_next(s:, p: unit)
+	if not ms_put(edit dst:, edit n:, v: b"\x22link_unit\x22:"): return false
+	if s.read_u32_le(unit)==1:
+		if not ms_jfmt(s:, fmt: b"\x22^0:^1:^2\x22", a: schema+5, b: provider+5, c: slice+5, d: 0, edit dst:, edit n:): return false
+	else:
+		if not ms_quoted(s:, p: unit, edit dst:, edit n:): return false
+	if not ms_jfmt(s:, fmt: b",\x22shared_rust_core\x22:@0,\x22host_services\x22:@1", a: shared, b: ms_next(s:, p: shared), c: 0, d: 0, edit dst:, edit n:): return false
+	return ms_last_digest(s:, plan:, schema:, provider:, slice:, edit dst:, edit n:)
+
+fn ms_symbol_cmp(s: Slice[u8], a, b: u32) -> i32:
+	facets no_gc, fuel
+	if s[a+4]==20:
+		let diff=ms_vec_cmp(s:, a: ms_at(s:, p: a, i: 3), b: ms_at(s:, p: b, i: 3), commands: true)
+		if diff!=0: return diff
+	return ms_cmp(s:, a: a+5, b: b+5)
+
+fn ms_next_symbol(s: Slice[u8], list, slice, prev: u32) -> u32:
+	facets no_gc, fuel
+	var p=list+5
+	let end=ms_next(s:, p: list)
+	var best=MS_NONE
+	while p<end:
+		let row=p
+		p=ms_next(s:, p:)
+		if not ms_equal(s:, a: ms_next(s:, p: row+5), b: slice+5): continue
+		if prev!=MS_NONE and ms_symbol_cmp(s:, a: row, b: prev)<=0: continue
+		if best==MS_NONE or ms_symbol_cmp(s:, a: row, b: best)<0: best=row
+	return best
+
+fn ms_surface_symbol(s: Slice[u8], row, col: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b"\x22symbol_kind\x22:\x22"): return false
+	if not ms_word(words: b"operation published-value stream view", index: col-10, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b"\x22"): return false
+	if col==13:
+		let cmds=ms_at(s:, p: row, i: 3)
+		var p=cmds+5
+		let end=ms_next(s:, p: cmds)
+		if p!=end:
+			if not ms_put(edit dst:, edit n:, v: b",\x22view_commands\x22:["): return false
+			while p<end:
+				if p!=cmds+5:
+					if not ms_put(edit dst:, edit n:, v: b","): return false
+				if not ms_quoted(s:, p: p+5, edit dst:, edit n:): return false
+				p=ms_next(s:, p:)
+			if not ms_put(edit dst:, edit n:, v: b"]"): return false
+	return ms_jfmt(s:, fmt: b",\x22symbol_name\x22:@0", a: row+5, b: 0, c: 0, d: 0, edit dst:, edit n:)
+
+fn ms_slice_entries(s: Slice[u8], plan, schema, provider, slice, start: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	for col in 10..<14:
+		let list=ms_at(s:, p: schema, i: col)
+		var row=ms_next_symbol(s:, list:, slice:, prev: MS_NONE)
+		while row!=MS_NONE:
+			if n>start:
+				if not ms_put(edit dst:, edit n:, v: b","): return false
+			if not ms_first_fields(s:, schema:, provider:, slice:, edit dst:, edit n:): return false
+			if not ms_surface_symbol(s:, row:, col:, edit dst:, edit n:): return false
+			if not ms_last_digest(s:, plan:, schema:, provider:, slice:, edit dst:, edit n:): return false
+			row=ms_next_symbol(s:, list:, slice:, prev: row)
+	return true
+
+fn ms_links(s: Slice[u8], plan: u32, entries: bool, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b"["): return false
+	let start=n
+	var schema=ms_ordered(s:, list: 5, prev: MS_NONE)
+	while schema!=MS_NONE:
+		let slices=ms_at(s:, p: schema, i: 8)
+		let provider=ms_picked(s:, plan:, schema:)
+		var slice=ms_ordered(s:, list: slices, prev: MS_NONE)
+		while slice!=MS_NONE:
+			if entries and dst[slice]==3:
+				dst[slice]=2
+				if not ms_slice_entries(s:, plan:, schema:, provider:, slice:, start:, edit dst:, edit n:): return false
+			else if not entries and dst[slice]==2:
+				if n>start:
+					if not ms_put(edit dst:, edit n:, v: b","): return false
+				if not ms_link_json(s:, plan:, schema:, provider:, slice:, edit dst:, edit n:): return false
+			slice=ms_ordered(s:, list: slices, prev: slice)
+		schema=ms_ordered(s:, list: 5, prev: schema)
+	return ms_put(edit dst:, edit n:, v: b"]")
+
+fn ms_surfaces(s: Slice[u8], plan: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var h=base_sha256_init_state()
+	var block: FixedArray[u8,64]=fixed_new()
+	var total: u64=0
+	let begin=ms_feed(edit h:, edit block:, edit total:, v: b"exact-release-compat-v1\n")
+	if not ms_put(edit dst:, edit n:, v: b",\x22artifact_surfaces\x22:["): return false
+	var art=ms_next_art(s:, plan:, prev: MS_NONE)
+	let start=n
+	while art!=MS_NONE:
+		if ms_select_artifact(s:, art:, edit dst:, edit n:)!=0: return false
+		if n!=start:
+			if not ms_put(edit dst:, edit n:, v: b","): return false
+		let kind=art+5
+		let id=ms_next(s:, p: kind)
+		if not ms_put(edit dst:, edit n:, v: b"{\x22artifact_kind\x22:\x22"): return false
+		let pos=n
+		if not ms_arg(s:, p: kind, debug: false, edit dst:, edit n:): return false
+		let k=ms_feed(edit h:, edit block:, edit total:, v: dst.tail(pos).take(n-pos))
+		let sep=ms_feed(edit h:, edit block:, edit total:, v: b":")
+		let name=ms_feed(edit h:, edit block:, edit total:, v: s.tail(id+5).take(s.read_u32_le(id)-1))
+		let eq=ms_feed(edit h:, edit block:, edit total:, v: b"=")
+		if not ms_jfmt(s:, fmt: b"\x22,\x22artifact_id\x22:@0,\x22entries\x22:", a: id, b: 0, c: 0, d: 0, edit dst:, edit n:): return false
+		let entries=n
+		if not ms_links(s:, plan:, entries: true, edit dst:, edit n:): return false
+		var hash: FixedArray[u8,64]=fixed_new()
+		let used=ms_sha256_hex(s: dst.tail(entries).take(n-entries), edit dst: hash.as_mut_slice())
+		let value=ms_feed(edit h:, edit block:, edit total:, v: hash.as_slice())
+		let nl=ms_feed(edit h:, edit block:, edit total:, v: b"\n")
+		if not ms_put(edit dst:, edit n:, v: b",\x22surface_digest\x22:\x22"): return false
+		if not ms_put(edit dst:, edit n:, v: hash.as_slice()): return false
+		if not ms_put(edit dst:, edit n:, v: b"\x22}"): return false
+		art=ms_next_art(s:, plan:, prev: art)
+	if not ms_put(edit dst:, edit n:, v: b"],\x22release_compat_id\x22:\x22"): return false
+	if ms_final(edit h:, edit block:, total:, edit dst: dst.tail_mut(n))!=64: return false
+	n+=64
+	return ms_put(edit dst:, edit n:, v: b"\x22}")
+
+fn ms_resolved(s: Slice[u8], plan: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	if not ms_put(edit dst:, edit n:, v: b"{\x22linked_slices\x22:"): return false
+	if not ms_links(s:, plan:, entries: false, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b",\x22grants\x22:"): return false
+	if not ms_set_json(s:, flag: 4, kind: MS_NONE, edit dst:, edit n:): return false
+	if not ms_put(edit dst:, edit n:, v: b",\x22contributions\x22:"): return false
+	if not ms_set_json(s:, flag: 8, kind: MS_NONE, edit dst:, edit n:): return false
+	if not ms_activations(s:, plan:, edit dst:, edit n:): return false
+	if not ms_embed_json(s:, mode: ms_at(s:, p: plan, i: 3), edit dst:, edit n:): return false
+	return ms_surfaces(s:, plan:, edit dst:, edit n:)
+
+fn ms_publish(edit dst: Slice[u8], start, n: u32, error: bool) -> i64:
+	facets no_gc, fuel
+	for i in 0..<n-start:
+		dst[i]=dst[start+i]
+	if error: return -3-as_i64(n-start)
+	return as_i64(n-start)
+
+@export_abi
+pub fn ms_solve_closure(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not ms_rows(s): return -2
+	if dst.len<s.len: return -1
+	for i in 0..<s.len:
+		dst[i]=0
+	let plan=ms_next(s:, p: 5)
+	var n=s.len
+	let result=ms_resolve_all(s:, plan:, edit dst:, edit n:)
+	if result!=0: return as_i64(result)
+	if n>s.len: return ms_publish(edit dst:, start: s.len, n:, error: true)
+	if not ms_resolved(s:, plan:, edit dst:, edit n:): return -1
+	return ms_publish(edit dst:, start: s.len, n:, error: false)

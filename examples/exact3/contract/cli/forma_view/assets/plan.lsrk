@@ -1,0 +1,101 @@
+from "asset_rows.lsrk" import CliFvAsset
+
+// The host lends platform path components. A component has its Rust
+// kind, the raw code units shifted by one and a zero terminator.
+fn cli_fv_path_order(s: Slice[u8], a,b: CliFvAsset) -> i32:
+	for j in 0..<a.length:
+		if j>=b.length: return 1
+		let x=cli_fv_word(s:,i: a.first+j)
+		let y=cli_fv_word(s:,i: b.first+j)
+		if x<y: return -1
+		if x>y: return 1
+	if a.length<b.length: return -1
+	return 0
+
+fn cli_fv_owner_before(s: Slice[u8], a,b: CliFvAsset) -> bool:
+	let order=cli_fv_cmp(s:,i: a.name,j: b.name)
+	if order!=0: return order<0
+	return cli_fv_path_order(s:,a:,b:)<0
+
+fn cli_fv_under_assets(s: Slice[u8], root,path: CliFvAsset) -> bool:
+	if path.length<root.length+8: return false
+	for i in 0..<root.length:
+		if cli_fv_word(s:,i: root.first+i)!=cli_fv_word(s:,i: path.first+i): return false
+	let at=path.first+root.length
+	if cli_fv_word(s:,i: at)!=4 or cli_fv_word(s:,i: at+7)!=0: return false
+	let folder=b"assets"
+	for j in 0..<6:
+		if cli_fv_word(s:,i: at+j+1)!=as_u32(folder[j])+1: return false
+	return true
+
+// Emit each read group in effect order. Null metadata updates a listed
+// design in place. Owners with no design create separate watch entries.
+@export_abi
+pub fn cli_fv_asset_plan(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not cli_fv_valid(s): return -2
+	let n=cli_fv_size(s)
+	if n<4: return -2
+	let listed=cli_fv_word(s:,i: 0)
+	let designs=cli_fv_word(s:,i: 1)
+	let owners=cli_fv_word(s:,i: 2)
+	let paths=cli_fv_word(s:,i: 3)
+	if designs>n or owners>n or paths>n: return -2
+	var rows: Arena[CliFvAsset]=arena_new(0)
+	var order: Arena[u32]=arena_new(0)
+	var k: u32=4
+	let roots=designs+owners
+	for i in 0..<roots+paths:
+		if n-k<2: return -2
+		let len=cli_fv_word(s:,i: k+1)
+		if len>n-k-2: return -2
+		let row=CliFvAsset(id: i,name: k,first: k+2,length: len)
+		if not rows.push(row): return -3
+		let present=cli_fv_start(s:,i: k+1)!=1
+		k+=2+len
+		if i>=roots: continue
+		if i<designs:
+			if present and i<listed:
+				if not order.push(i): return -3
+			continue
+		if not present or cli_fv_start(s:,i: row.name)<2: return -2
+		var covered=false
+		for j in 0..<designs:
+			let d=rows.at(j)
+			if cli_fv_start(s:,i: d.name+1)!=1 and cli_fv_path_order(s:,a: d,b: row)==0:
+				covered=true
+				break
+		if covered: continue
+		var pos=order.len
+		if not order.push(i): return -3
+		while pos>0:
+			let prev=order.at(pos-1)
+			if prev<designs or not cli_fv_owner_before(s:,a: row,b: rows.at(prev)): break
+			order[pos]=prev
+			pos-=1
+		order[pos]=i
+	if k!=n: return -2
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"[")
+	for i in 0..<order.len:
+		let root=rows.at(order.at(i))
+		if i>0: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_put(edit dst:,edit p:,v: b"[")
+		cli_fv_num(edit dst:,edit p:,x: root.id)
+		if root.id<designs:
+			cli_fv_put(edit dst:,edit p:,v: b",null,[")
+		else:
+			cli_fv_put(edit dst:,edit p:,v: b",{\"file\":\"")
+			cli_fv_escape(edit dst:,edit p:,s:,i: root.name)
+			cli_fv_put(edit dst:,edit p:,v: b"/assets/\",\"package\":")
+			cli_fv_field(edit dst:,edit p:,s:,i: root.name)
+			cli_fv_put(edit dst:,edit p:,v: b"},[")
+		var any=false
+		for j in 0..<paths:
+			if not cli_fv_under_assets(s:,root:,path: rows.at(roots+j)): continue
+			if any: cli_fv_put(edit dst:,edit p:,v: b",")
+			any=true
+			cli_fv_num(edit dst:,edit p:,x: j)
+		cli_fv_put(edit dst:,edit p:,v: b"]]")
+	cli_fv_put(edit dst:,edit p:,v: b"]")
+	return p

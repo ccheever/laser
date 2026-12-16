@@ -142,7 +142,7 @@ fn declarations() {
     for s in ["forma a\n\ndials\n  pad: length = 1px\n  zoom: number = 1 in 0..2\n  fill: color = #111111\n\ntheme\n  label = #222222\n  pad = 2px\n  ink = #444444\n",
               "forma b\n\ntheme\n  label = #111111\n  -exact-label = #222222\n  label = #333333\n","forma empty\n"]{
         let index=EditNames::parse(s,&v).unwrap();
-        for name in ["pad","dial:pad","token:pad","dial:zoom","fill","-EXACT-label","token:label","label","ink","absent","dial:","token:","token:-exact-label"]{
+        for name in ["pad","dial:pad","token:pad","dial:zoom","fill","-EXACT-label","token:label","label","ink","absent","dial:","token:","token:-exact-label","dial:PAD","dial:Zoom","token:PAD","token:LABEL","token:Ink","PAD","ZOOM"]{
             for value in ["inherit","4px"]{
                 let mut b=vec![2];string(&mut b,s);blob(&mut b,&role_table(&v));string(&mut b,name);string(&mut b,value);
                 match index.resolve(name){

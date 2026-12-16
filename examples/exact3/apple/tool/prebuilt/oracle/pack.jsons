@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "commit": "0123456789abcdefabcdef0123456789abcdef00",
+  "target": "aarch64-apple-ios-sim",
+  "plan_format_version": 7,
+  "plan_format_contract": {
+    "format_version": 7,
+    "core_digest": "9b9df4f7f2bff7fe",
+    "admitted_tables_mask": "00000000000000000fffffffffffffff",
+    "optional_table_digests": {
+      "component_def_frames": "b89cfa0c17ffec54",
+      "component_defs": "aaf86304087f23e1",
+      "component_slots": "d7b07a91e31eeb7a",
+      "component_use_actions": "0281e78b5a9a0dd3",
+      "component_use_frames": "fc0c2f9c0ed72dc7",
+      "component_uses": "cf89f41474002f9d",
+      "list_maxima": "3c56dff53d022e72",
+      "redirects": "ce237836a2ddb690",
+      "resource_pages": "abadc61c8c1bd84f",
+      "route_guards": "3c31e50fb41fe7fb",
+      "route_inspectors": "92d2408804330775",
+      "route_params": "3a46ea20e2928ae4",
+      "route_splits": "d6822a9ffaa30973",
+      "route_windows": "15d26018d0059fda"
+    }
+  },
+  "kernel_schema_digest": "53d84c4c883593c1",
+  "sdk": {
+    "name": "iphonesimulator26.2",
+    "build": "23C5",
+    "platform_name": "iphonesimulator",
+    "platform_version": "26.2",
+    "minimum_os_version": "16.0",
+    "xcode": "2620",
+    "xcode_build": "17C52"
+  },
+  "hosts": [
+    {
+      "id": "dev-sim",
+      "flavor": "development",
+      "engine": "interim",
+      "style_column": "web",
+      "bundle_dir": "apple/dev-sim/Hello.app",
+      "executable_name": "Hello",
+      "executable_sha256": "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969",
+      "host_bytes": 5,
+      "surface_set": {
+        "artifact_kind": "main-executable",
+        "artifact_id": "dev-sim",
+        "entries": [],
+        "surface_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "required_privacy_apis": [],
+      "ledger_path": "apple/dev-sim/ledger.json",
+      "symbols_id": "exact-symbols-dev-sim-0123456789abcdefabcdef0123456789abcdef00.tar.zst"
+    }
+  ]
+}
+{
+  "schema_version": 1,
+  "commit": "0123456789abcdefabcdef0123456789abcdef00",
+  "target": "aarch64-apple-ios",
+  "plan_format_version": 7,
+  "plan_format_contract": {
+    "format_version": 7,
+    "core_digest": "9b9df4f7f2bff7fe",
+    "admitted_tables_mask": "00000000000000000fffffffffffffff",
+    "optional_table_digests": {
+      "component_def_frames": "b89cfa0c17ffec54",
+      "component_defs": "aaf86304087f23e1",
+      "component_slots": "d7b07a91e31eeb7a",
+      "component_use_actions": "0281e78b5a9a0dd3",
+      "component_use_frames": "fc0c2f9c0ed72dc7",
+      "component_uses": "cf89f41474002f9d",
+      "list_maxima": "3c56dff53d022e72",
+      "redirects": "ce237836a2ddb690",
+      "resource_pages": "abadc61c8c1bd84f",
+      "route_guards": "3c31e50fb41fe7fb",
+      "route_inspectors": "92d2408804330775",
+      "route_params": "3a46ea20e2928ae4",
+      "route_splits": "d6822a9ffaa30973",
+      "route_windows": "15d26018d0059fda"
+    }
+  },
+  "kernel_schema_digest": "53d84c4c883593c1",
+  "sdk": {
+    "name": "iphoneos26.2",
+    "build": "23C5",
+    "platform_name": "iphoneos",
+    "platform_version": "26.2",
+    "minimum_os_version": "16.0",
+    "xcode": "2620",
+    "xcode_build": "17C52"
+  },
+  "hosts": [
+    {
+      "id": "dev-device",
+      "flavor": "development",
+      "engine": "core",
+      "style_column": "web",
+      "bundle_dir": "apple/dev-device/Hello.app",
+      "executable_name": "Hello",
+      "executable_sha256": "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969",
+      "host_bytes": 5,
+      "core_admission_digest": "4204034edcae1d25a9ec30d50d06d5f47fc71c646dded35877589eb7068969af",
+      "surface_set": {
+        "artifact_kind": "main-executable",
+        "artifact_id": "dev-device",
+        "entries": [],
+        "surface_digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "required_privacy_apis": [],
+      "ledger_path": "apple/dev-device/ledger.json",
+      "symbols_id": "exact-symbols-dev-device-0123456789abcdefabcdef0123456789abcdef00.tar.zst"
+    }
+  ]
+}

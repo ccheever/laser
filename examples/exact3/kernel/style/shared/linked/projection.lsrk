@@ -1,0 +1,7 @@
+// A projected row lends its typed payload handle for the lifetime of
+// the snapshot. A default is a value even when the authored bit is off.
+// All ones is the absent row tag and cannot name an actual payload.
+pub fn ks_style_props_row_projection(table: KsPropertySnapshot,data: Slice[u64],id: u32) -> KsRowValue:
+	if table.width>256 or data.len<8+table.width*2: return KsRowValue(tag: 0xffffffff,payload: 0,bits: 0)
+	let item=ks_props_find(table:,data:,id:)
+	return KsRowValue(tag: item.tag,payload: item.handle,bits: item.bits)

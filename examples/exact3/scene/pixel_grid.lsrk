@@ -6,7 +6,7 @@ const SCENE_DEAD: u32=4294967295
 
 fn scene_nearest(value: f64) -> f64:
 	let magnitude=f64_to_bits(value)&0x7fffffffffffffff
-	if magnitude>=0x7ff0000000000000: return f64_from_bits(0x7ff8000000000000)
+	if magnitude>=0x7ff0000000000000: return value-value
 	if magnitude>=0x4330000000000000: return value
 	let whole=i64_to_f64(f64_to_i64_sat(value))
 	let fraction=value-whole
@@ -21,8 +21,11 @@ fn scene_axis(origin, local, extent, scale: f64, size: bool) -> f64:
 	if scale==0.0:
 		if size: return extent
 		return local
-	let left=scene_pixel(p: origin+local, scale:)
-	if size: return (scene_pixel(p: origin+local+extent, scale:)-left)/scale
+	let start=origin+local
+	// Retain the first invalid edge even when the extent also carries a NaN.
+	if start!=start: return start
+	let left=scene_pixel(p: start, scale:)
+	if size: return (scene_pixel(p: start+extent, scale:)-left)/scale
 	return (left-scene_pixel(p: origin, scale:))/scale
 
 @export_abi

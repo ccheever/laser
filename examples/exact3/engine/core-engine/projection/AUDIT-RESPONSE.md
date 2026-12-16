@@ -110,3 +110,11 @@ borrows those rows and their URL spans. The Rust test checks the
 additional ce_routes_publication and ce_routes_visit_at entries.
 The separate aggregate publisher queue stopped on missing shared
 types. NOTES.md records the scratch source probe and the lead handoff.
+
+The final ./check.sh run on 3214567e49 passed all 183 cases on
+each target and rejected 39 named changes. The Rust component test
+made 1,021,810 comparisons across 66 functions and methods. All 58
+binding controls and nine engine controls detected the missing call.
+The stock and adapted contract test both failed to compile on the
+same missing field. REPORT.md lists that blocker and the separate
+repository gate timeout.

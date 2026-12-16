@@ -1,0 +1,36 @@
+// The one-slot host namespace lasts exactly one synchronous borrow.
+// A refused position never leaves a half-open ticket in the output.
+@export_abi
+pub fn ses_sources_begin(edit reader: SesReader, locations: SesLocations, method: u32, argument: u64, present: bool, column: u32) -> u32:
+	var pending=reader
+	if not ses_sources_reader(edit reader: pending,snapshot: 1,engine: 1,locations:): return 0
+	let col=ses_provenance_request(has_column: present,column:)
+	let action=ses_sources_query(edit reader: pending,method:,argument:,column: col)
+	if action!=0: reader=pending
+	return action
+
+// A local projection of a live caller range. The path bytes remain
+// raw until this whole chain has passed the host's UTF-8 requirement.
+pub record SesSrcFrame:
+	path: SesSourcePath
+	first: u32
+	last: u32
+
+// A failed path discards the prefix. Short loans are retryable and
+// leave it intact. Ranges arrive from the engine and are not normalized.
+@export_abi
+pub fn ses_sources_caller(edit chain: SesSourceIndex, edit rows: Slice[SesSrcFrame], edit bytes: Slice[u8], name: Slice[u8], first, last: u32) -> i32:
+	requires chain.count<=rows.len and chain.used<=bytes.len
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=name.len
+	if not ses_provenance_callers(paths: name,ends: ends.as_slice()):
+		chain.count=0
+		chain.used=0
+		return 0
+	if chain.count==rows.len: return -1
+	var path=ses_path_new(at: chain.used)
+	if not ses_path_store(edit row: path,edit pool: bytes,name:): return -2
+	rows[chain.count]=SesSrcFrame(path:,first:,last:)
+	chain.count+=1
+	chain.used+=name.len
+	return 1

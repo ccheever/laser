@@ -10,8 +10,11 @@ import re
 import replay
 
 stem, = sys.argv[1:]
-tsv = Path(stem+'.tsv').read_text()
-if stem=='nan':
+tsv = Path(stem+'.tsv').read_text() if stem!='pages' else None
+if stem=='pages':
+    import paging
+    source = paging.suite(plan)
+elif stem=='nan':
     source = replay.nan(tsv,plan)
 elif stem=='division':
     source = replay.division(tsv)

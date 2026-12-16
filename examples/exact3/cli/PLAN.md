@@ -2,15 +2,16 @@
 
 [GROUPS.tsv](GROUPS.tsv) assigns each of the 64 files at Exact3 fa6a2bcc
 to one writer, including build and test support. The lead owns this
-directory's metadata, [shared.lsrk](shared.lsrk), shared/, manual/, parse/, fix/ and the joint driver.
+directory's metadata, [shared.lsrk](shared.lsrk), shared/, manual/, parse/, fix/, launch/, process/, feedback/, dev/ and the joint driver.
 Catalog, admission and release inherit the existing implementations
 and their local checks. See [EXPORTS.md](EXPORTS.md) for the shared
 transfers and [SEAMS.tsv](SEAMS.tsv) for adoption status. Each other writer owns the directory named by its group, including
 its tests, vendor copies, evidence, report and check. Leave op/ and
 governs/ alone. They are distinct crates. Each group keeps its own
-coverage sheet. The root sheet covers the lead
-groups and pending placeholders. Remove a placeholder when a group
-sheet lands. Aggregate by strongest evidence per original path.
+coverage sheet. Run python3 -B oracle/coverage.py after merging.
+It replaces placeholders and inherited evidence with the current
+group rows, resolves K paths and checks the 64 paths against the pin.
+The root sheet is the aggregate. Count each path once.
 Request shared changes from the lead. Never make a private schema copy.
 
 ## Frozen v1

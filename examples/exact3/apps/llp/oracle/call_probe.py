@@ -12,12 +12,10 @@ def prepare(root, work, name, early):
     pattern = r'(^    let st = unsafe \{ laser_(\w+)\(.*\n    LaserError::from_status\(st\)\?;)'
     def instrument(m):
         text, function = m.group(1), m.group(2)
-        hook = f'\n    crate::observe::returned("{function}");\n    if crate::observe::perturbed("{function}") {{'
-        if '&mut out_ret' in text:
-            hook += ' crate::observe::Perturb::perturb(&mut out_ret);'
-        for name in re.findall(r'LaserMutSlice \{ ptr: (\w+)\.as_mut_ptr\(\)', text):
-            hook += f' crate::observe::Perturb::perturb(&mut *{name});'
-        return text + hook + ' }'
+        parts = ['&mut out_ret'] if '&mut out_ret' in text else []
+        parts += [f'&mut crate::observe::Slice(&mut *{name})' for name in re.findall(r'LaserMutSlice \{ ptr: (\w+)\.as_mut_ptr\(\)', text)]
+        return (text + f'\n    crate::observe::returned("{function}");'
+                + f'\n    crate::observe::answer("{function}", &mut [{", ".join(parts)}]);')
     bindings, count = re.subn(pattern, instrument, bindings, flags=re.M)
     if not count:
         raise SystemExit('no instrumentable ABI calls')
@@ -90,9 +88,14 @@ def compare(work, vectors, required, substitutes, suites=()):
        K fails the check for the input that reaches it.
     2. With a Rust substitute active, the answers stay equal and every
        invocation of that entry is reported missing, by branch label.
-    3. With K's results altered inside one entry (and, for an entry with
-       branch labels, inside one branch), the adapter's answer or exit
-       changes, so an entry that calls K and returns another answer fails."""
+    3. With every K return inside one entry (and, for an entry with branch
+       labels, inside one branch) replaced by another answer K gave in the
+       run, the adapter reacts, and the class of its reaction equals the
+       one committed in oracle/dependence.tsv. When that crashes the
+       adapter, each of the first four returns that take another answer
+       is replaced alone, and the class records whether one of them
+       changed the answer. An entry that calls K and
+       returns another answer no longer reacts and fails the check."""
     replay = ['./early_replay']
     binaries = [replay] + [list(x) for x in suites]
     env = os.environ.copy()
@@ -100,8 +103,12 @@ def compare(work, vectors, required, substitutes, suites=()):
     env.pop('ORACLE_PERTURB', None)
     env['ORACLE_RUST'] = ''
     logs = []
+    seconds = []
+    import time
     for binary in binaries:
+        start = time.monotonic()
         p = subprocess.run(binary, cwd=work, env=env, capture_output=True, text=True, timeout=1800)
+        seconds.append(time.monotonic() - start)
         if p.returncode or (binary == replay and p.stdout != vectors):
             raise SystemExit('observed control failed '+' '.join(binary)+'\n'+(p.stdout+p.stderr)[-1000:])
         logs.append(p.stderr)
@@ -130,35 +137,82 @@ def compare(work, vectors, required, substitutes, suites=()):
         trials.append(dict(method=key, same_output=True, invocations=len(calls),
                            caught=len(caught), branches=sorted(set(caught))))
     env['ORACLE_RUST'] = ''
-    # One perturbation per entry, then one per branch label of each entry.
+    # One answer swap per entry, then one per branch label of each entry.
     keys = sorted({key for key, _ in required})
     specs = [(key, None) for key in keys]
     for key in keys:
         labels = sorted({label for e in entered for method, label in e if method == key and label})
         specs += [(key, label) for label in labels]
+    def trial(mode, reach):
+        """The class of the first decisive run: 'answer' when the vectors
+        changed with exit 0 or a suite test failed, 'panic' when every run
+        that reacted crashed or stalled, None when nothing reacted."""
+        env['ORACLE_PERTURB_MODE'] = mode
+        outcome, differs = None, False
+        for binary, limit in reach:
+            p = run_binary(binary, work, env, limit)
+            differs = differs or (p is not None and 'K_SWAP_DIFFERS' in p.stderr)
+            if p is None:
+                outcome = outcome or ('panic', ' '.join(binary)+': timed out')
+            elif binary == replay and not p.returncode and p.stdout != vectors:
+                changed = sum(x != y for x, y in zip(p.stdout.splitlines(), vectors.splitlines()))
+                return ('answer', f'./early_replay: {changed} answers changed'), differs
+            elif p.returncode and binary != replay:
+                return ('answer', ' '.join(binary)+': a test failed'), differs
+            elif p.returncode:
+                outcome = outcome or ('panic', ' '.join(binary)+': exit '+str(p.returncode))
+        return outcome, differs
     perturbed = []
     for key, label in specs:
-        reach = [b for b, e in zip(binaries, entered)
+        reach = [(b, max(60, 5 * t)) for b, e, t in zip(binaries, entered, seconds)
                  if any(method == key and (label is None or l == label) for method, l in e)]
         env['ORACLE_PERTURB'] = key if label is None else key+'\t'+label
-        outcome = None
-        for binary in reach:
-            p = run_binary(binary, work, env, 900)
-            if p is None:
-                outcome = ' '.join(binary)+': timed out'
-            elif p.returncode:
-                outcome = ' '.join(binary)+': exit '+str(p.returncode)
-            elif binary == replay and p.stdout != vectors:
-                outcome = ' '.join(binary)+': answers changed'
-            if outcome:
-                break
-        if not outcome:
-            raise SystemExit(f'adapter entry {key} {label or ""} answers the same when K answers differently')
-        perturbed.append(dict(method=key, branch=label, refused_by=outcome))
+        outcome, differs = trial('swap', reach)
+        if outcome and outcome[0] == 'panic':
+            # Every step of a state machine given another input's answer
+            # usually crashes it. Replace one return at a time, for the
+            # first four that take another answer, and record whether one
+            # of them changes the answer.
+            for n in range(1, 5):
+                env['ORACLE_PERTURB_ONLY'] = str(n)
+                one, _ = trial('swap', reach)
+                if one is None:
+                    break
+                if one[0] == 'answer':
+                    outcome = ('panic;one:answer', f'return {n}: '+one[1])
+                    break
+            env.pop('ORACLE_PERTURB_ONLY')
+        if outcome:
+            result = 'swap:'+outcome[0]
+        else:
+            # Unchanged under another answer: either K answered one constant
+            # (no other answer to give) or the part that differed is never
+            # shown. Altered bytes are tried; the class records which.
+            kind = 'unseen' if differs else 'constant'
+            outcome, _ = trial('alter', reach)
+            if not outcome:
+                raise SystemExit(f'adapter entry {key} {label or ""} answers the same when K answers differently')
+            result = kind+';alter:'+outcome[0]
+        perturbed.append(dict(method=key, branch=label or '', result=result, detail=outcome[1]))
+    # The committed classes are a ratchet: an entry that answered from
+    # another K answer and now does not, as when it returns some other
+    # answer after calling K, fails the check.
+    observed = {(t['method'], t['branch']): t['result'] for t in perturbed}
+    table = 'entry\tbranch\tresult\n' + ''.join(f'{m}\t{b}\t{r}\n' for (m, b), r in sorted(observed.items()))
+    (Path(work)/'dependence.tsv').write_text(table)
+    committed = Path('oracle/dependence.tsv')
+    if not committed.is_file():
+        raise SystemExit('no oracle/dependence.tsv; observed:\n'+table)
+    expected = {(r[0], r[1]): r[2] for r in (line.split('\t') for line in committed.read_text().splitlines()[1:])}
+    if expected != observed:
+        diff = sorted(set(expected.items()) ^ set(observed.items()))
+        raise SystemExit('adapter dependence differs from oracle/dependence.tsv: '+str(diff))
     env.pop('ORACLE_PERTURB')
+    env.pop('ORACLE_PERTURB_MODE')
     print('observed',len(control),'required adapter K returns in',sum(invocations.values()),
           'invocations, each answered by K; caught',len(trials),'same-answer substitutions on every invocation;',
-          'refused',len(perturbed),'of',len(specs),'entries and branches with K results altered')
+          'refused',len(perturbed),'of',len(specs),'entries and branches when K answered another input,',
+          sum(t['result']=='swap:answer' for t in perturbed),'by another answer from K, as oracle/dependence.tsv records')
     return dict(command='./early_replay', suites=[' '.join(x) for x in suites], observed=control,
                 invocations=invocations, substitutions=trials,
                 perturbed=dict(entries=len(keys), branches=len(specs)-len(keys), refused=len(perturbed), trials=perturbed))

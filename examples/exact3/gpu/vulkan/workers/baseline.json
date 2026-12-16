@@ -7,72 +7,72 @@
   "pairs": [
     {
       "rust": {
-        "elapsed_ns": 400399061,
+        "elapsed_ns": 292001118,
+        "process_peak_kib": 3088
+      },
+      "k": {
+        "elapsed_ns": 292371635,
+        "process_peak_kib": 3092
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 299479774,
         "process_peak_kib": 3056
       },
-      "k": {
-        "elapsed_ns": 632014563,
-        "process_peak_kib": 3052
-      }
-    },
-    {
-      "k": {
-        "elapsed_ns": 536943993,
-        "process_peak_kib": 3064
-      },
       "rust": {
-        "elapsed_ns": 383652701,
-        "process_peak_kib": 3084
+        "elapsed_ns": 222655380,
+        "process_peak_kib": 3060
       }
     },
     {
       "rust": {
-        "elapsed_ns": 376562348,
-        "process_peak_kib": 3088
-      },
-      "k": {
-        "elapsed_ns": 632886502,
-        "process_peak_kib": 3052
-      }
-    },
-    {
-      "k": {
-        "elapsed_ns": 254099365,
+        "elapsed_ns": 267911029,
         "process_peak_kib": 3080
       },
-      "rust": {
-        "elapsed_ns": 234899022,
-        "process_peak_kib": 3048
-      }
-    },
-    {
-      "rust": {
-        "elapsed_ns": 521752036,
-        "process_peak_kib": 3076
-      },
       "k": {
-        "elapsed_ns": 753141480,
-        "process_peak_kib": 3044
+        "elapsed_ns": 211754648,
+        "process_peak_kib": 3092
       }
     },
     {
       "k": {
-        "elapsed_ns": 270099334,
-        "process_peak_kib": 3052
+        "elapsed_ns": 299754266,
+        "process_peak_kib": 3056
       },
       "rust": {
-        "elapsed_ns": 315844187,
-        "process_peak_kib": 3036
+        "elapsed_ns": 262260697,
+        "process_peak_kib": 3096
       }
     },
     {
       "rust": {
-        "elapsed_ns": 282646951,
+        "elapsed_ns": 200311631,
+        "process_peak_kib": 3092
+      },
+      "k": {
+        "elapsed_ns": 299035578,
+        "process_peak_kib": 3056
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 304445578,
+        "process_peak_kib": 3096
+      },
+      "rust": {
+        "elapsed_ns": 242190872,
+        "process_peak_kib": 3060
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 209650659,
+        "process_peak_kib": 3100
+      },
+      "k": {
+        "elapsed_ns": 337456067,
         "process_peak_kib": 3088
-      },
-      "k": {
-        "elapsed_ns": 679382152,
-        "process_peak_kib": 3084
       }
     }
   ]

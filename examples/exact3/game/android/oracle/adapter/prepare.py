@@ -303,6 +303,9 @@ def example():
     path.write_text(code[:a]+code[b:])
 
 def counters(code):
+    code=swap(code,'use crate::pressure::PressureTracker;', 'use crate::k::GaPressure;')
+    code=swap(code,'pressure: PressureTracker,','pressure: GaPressure,')
+    code=swap(code,'pressure: PressureTracker::new(api_level),','pressure: GaPressure{api:api_level,..Default::default()},')
     import re
     a=code.index('    /// Notices posted since')
     b=code.index('    /// Set by every wake',a)

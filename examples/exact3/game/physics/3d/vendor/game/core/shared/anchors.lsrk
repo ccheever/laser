@@ -1,0 +1,117 @@
+from "anchor_ops.lsrk" import GcEventsAnchorRow, GcEventsHeldRow, gc_events_transition, gc_events_held_less, gc_events_word, gc_events_held_bytes
+
+// The simulation owns both arenas. Only these prefixes are live. A
+// released row leaves room for the next press without allocating.
+pub record GcAnchorStore:
+	primary: u32
+	held: u32
+	slots: bool
+
+pub fn gc_anchors_empty(slots: bool) -> GcAnchorStore:
+	return GcAnchorStore(primary: 0, held: 0, slots:)
+
+// Primary anchors retain insertion order, including across saves.
+// A second Down replaces the anchor, unlike an occupied logical slot.
+pub fn gc_anchors_index(state: GcAnchorStore, edit rows: Arena[GcEventsAnchorRow], player: u8, view: u32) -> u32:
+	facets no_gc, fuel
+	requires state.primary<=rows.len
+	for i in 0..<state.primary:
+		let row=rows.at(i)
+		if row.player==player and row.view==view: return i
+	return state.primary
+
+// The primary contact owner and the tick event stay with Input.
+pub fn gc_anchors_primary(edit state: GcAnchorStore, edit rows: Arena[GcEventsAnchorRow], row: GcEventsAnchorRow, phase: u32) -> bool:
+	facets no_gc, fuel
+	requires state.primary<=rows.len
+	if phase>3: return false
+	if phase==1: return true
+	let i=gc_anchors_index(state:, edit rows:, player: row.player, view: row.view)
+	if phase==0:
+		if i<rows.len: rows[i]=row
+		else if not rows.push(row): return false
+		if i==state.primary: state.primary+=1
+	else if i<state.primary:
+		for j in (i+1)..<state.primary: rows[j-1]=rows.at(j)
+		state.primary-=1
+	return true
+
+fn gc_anchors_lower(state: GcAnchorStore, edit rows: Arena[GcEventsHeldRow], player: u8, view, slot: u32) -> u32:
+	facets no_gc, fuel
+	requires state.held<=rows.len
+	var lo: u32=0
+	var hi=state.held
+	for turn in 0..<32:
+		if lo==hi: break
+		let mid=lo+(hi-lo)/2
+		if gc_events_held_less(h: rows.at(mid), player:, view:, slot:): lo=mid+1
+		else: hi=mid
+	return lo
+
+fn gc_anchors_matches(row: GcEventsHeldRow, player: u8, view, slot: u32) -> bool:
+	return row.player==player and row.view==view and row.slot==slot
+
+// Return the live count on a miss. Read ax and ay from the result,
+// even if later samples have already replaced the current position.
+pub fn gc_anchors_slot(state: GcAnchorStore, edit rows: Arena[GcEventsHeldRow], player: u8, view, slot: u32) -> u32:
+	facets no_gc, fuel
+	requires state.held<=rows.len
+	if not state.slots or slot>1: return state.held
+	let i=gc_anchors_lower(state:, edit rows:, player:, view:, slot:)
+	if i<state.held and gc_anchors_matches(row: rows.at(i), player:, view:, slot:): return i
+	return state.held
+
+// Codes 0 and 1 return the original down's ownership for an accepted
+// sample (0 also covers an ignored event). Other codes deny the edit.
+pub fn gc_anchors_admit(edit state: GcAnchorStore, edit rows: Arena[GcEventsHeldRow], sample: GcEventsHeldRow, owned: bool) -> u32:
+	facets no_gc, fuel
+	requires state.held<=rows.len
+	if not state.slots or sample.slot>1: return 5
+	if sample.phase>3 or sample.ray>1: return 6
+	let i=gc_anchors_lower(state:, edit rows:, player: sample.player, view: sample.view, slot: sample.slot)
+	let found=i<state.held and gc_anchors_matches(row: rows.at(i), player: sample.player, view: sample.view, slot: sample.slot)
+	let action=gc_events_transition(found:, phase: as_u8(sample.phase))
+	if action==0: return 0
+	var row=sample
+	if action==1:
+		row.ax=sample.x
+		row.ay=sample.y
+		row.owned=as_u8(owned)
+		if state.held==rows.len and not rows.push(row): return 9
+		for j in 0..<(state.held-i):
+			let dest=state.held-j
+			rows[dest]=rows.at(dest-1)
+		rows[i]=row
+		state.held+=1
+		return as_u32(owned)
+	let previous=rows.at(i)
+	if action==2:
+		row.ax=previous.ax
+		row.ay=previous.ay
+		row.owned=previous.owned
+		rows[i]=row
+	else:
+		for j in (i+1)..<state.held: rows[j-1]=rows.at(j)
+		state.held-=1
+	return as_u32(previous.owned)
+
+// Write the canonical save extension. Both empty omits the entire
+// extension. A slotted-only save still starts with the primary count.
+pub fn gc_anchors_write(state: GcAnchorStore, edit primary: Arena[GcEventsAnchorRow], edit held: Arena[GcEventsHeldRow], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires state.primary<=primary.len
+	requires state.held<=held.len
+	if state.primary==0 and state.held==0: return 0
+	var at=gc_events_word(edit dst:, at: 0, value: state.primary)
+	for i in 0..<state.primary:
+		if at>=dst.len: return 4294967295
+		let row=primary.at(i)
+		dst[at]=row.player
+		at=gc_events_word(edit dst:, at: at+1, value: row.view)
+		at=gc_events_word(edit dst:, at:, value: as_u32(row.x))
+		at=gc_events_word(edit dst:, at:, value: as_u32(row.y))
+	if state.held==0: return at
+	at=gc_events_word(edit dst:, at:, value: state.held)
+	for i in 0..<state.held:
+		at=gc_events_held_bytes(edit dst:, at:, h: held.at(i))
+	return at

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+workspaces.lsrk	9	1	!=	==	refused	4	if base_validate(text)!=as_u64(text.len): return LO_ARTIFACTS_NONE
+workspaces.lsrk	16	1	i<text.len	false	refused	19	if i<text.len: i+=1
+workspaces.lsrk	17	1	==	!=	refused	5	if part.len==0 or lo_artifacts_eq(a: part,b: b"."): continue
+workspaces.lsrk	29	1	>	>=	refused	4	if n<10 or (n>10 and dst[n-11]!=47): return LO_ARTIFACTS_NONE
+workspaces.lsrk	29	1	<	<=	refused	4	if n<10 or (n>10 and dst[n-11]!=47): return LO_ARTIFACTS_NONE
+workspaces.lsrk	39	1	path.len>0xffffffff-25	false	SURVIVED	3	if path.len>0xffffffff-25: return 0
+workspaces.lsrk	44	1	not	(removed)	refused	3	if not text.push(head[j]): return 0
+workspaces.lsrk	48	1	not scratch.push(0)	true	refused	5	if not scratch.push(0): return 0

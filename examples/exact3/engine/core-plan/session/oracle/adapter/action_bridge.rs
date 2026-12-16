@@ -97,10 +97,10 @@ impl Port {
         };
         let mut msg = [0; 10];
         msg[..3].copy_from_slice(&[slot.0.into(), bits, kind]);
-        let mut bytes=65536;
+        let mut bytes=Vec::new();
         let mut pooled=false;
-        if kind==0 && fits_loan(value, &mut bytes, 32) {
-            let code=self.0.borrow_mut().send(0,118,&value.to_bytes(),&[],&mut msg).unwrap();
+        if kind==0 && pack_loan(Loan::Node(value), &mut bytes, 65536) {
+            let code=self.0.borrow_mut().send(0,118,&bytes,&[],&mut msg).unwrap();
             match code {
                 0=>pooled=true,
                 12=>(), // The persisted plan format refuses nonfinite children.
@@ -227,23 +227,62 @@ impl Port {
     }
 }
 
-// Limit the loan before materializing any canonical bytes. Large
-// collections and deep payloads stay on the generic evaluator path.
-fn fits_loan(v:&super::Value, left:&mut usize, depth:u32) -> bool {
+// Expose only the node requested by K. A command's argument slice
+// lends a list root without cloning all its children.
+#[derive(Clone, Copy)]
+enum Loan<'a> {
+    Node(&'a super::Value),
+    Arguments(&'a [super::Value]),
+    Literal(&'a str),
+}
+
+fn pack_loan<'a>(mut loan:Loan<'a>, dst:&mut Vec<u8>, limit:usize) -> bool {
     use super::Value;
-    let n=match v {
-        Value::Unit|Value::Option(_)=>1,
-        Value::Bool(_)=>2,
-        Value::Number(_)=>9,
-        Value::List(_)|Value::Record(_)=>5,
-        _=>5+v.text_len(),
-    };
-    if depth==0 || n>*left {return false;}
-    *left-=n;
-    match v {
-        Value::Option(Some(inner))=>fits_loan(inner,left,depth-1),
-        Value::List(items)|Value::Record(items)=>items.len()<=*left && items.iter().all(|v|fits_loan(v,left,depth-1)),
-        _=>true,
+    let mut parents=[None;32];
+    let mut cursor=[0u64;35];
+    let start=dst.len();
+    let mut space=limit.min(64);
+    dst.resize(start+space,0);
+    loop {
+        let mut text:&[u8]=&[];
+        let (tag,bits)=match loan {
+            Loan::Arguments(items)=>(6,items.len() as u64),
+            Loan::Literal(s)=>{text=s.as_bytes(); (2,text.len() as u64)},
+            Loan::Node(v)=>match v {
+                Value::Number(x)=>(0,x.to_bits()),
+                Value::Bool(x)=>(1,u64::from(*x)),
+                Value::Unit=>(3,0),
+                Value::Option(None)=>(4,0),
+                Value::Option(Some(_))=>(5,0),
+                Value::List(items)=>(6,items.len() as u64),
+                Value::Record(items)=>(7,items.len() as u64),
+                _=>{text=v.as_str().unwrap().as_bytes(); (2,text.len() as u64)},
+            },
+        };
+        parents[cursor[1] as usize]=Some(loan);
+        match native::ffi::cp_session_pack_value(tag,bits,text,&mut dst[start..],&mut cursor).unwrap() {
+            0=>{
+                dst.truncate(start+cursor[0] as usize);
+                return true;
+            }
+            1=>{
+                let index=cursor[2] as usize;
+                loan=Loan::Node(match parents[cursor[1] as usize-1].unwrap() {
+                    Loan::Arguments(items)=>&items[index],
+                    Loan::Node(Value::List(items)|Value::Record(items))=>&items[index],
+                    Loan::Node(Value::Option(Some(inner)))=>inner.as_ref(),
+                    _=>unreachable!(),
+                });
+            }
+            6 if cursor[34]>space as u64 && cursor[34]<=limit as u64=>{
+                space=limit.min((space*2).max(cursor[34] as usize));
+                dst.resize(start+space,0);
+            }
+            _=>{
+                dst.truncate(start);
+                return false;
+            }
+        }
     }
 }
 
@@ -255,24 +294,22 @@ pub(super) fn value_action(
     use super::{SlotsId,Value};
     let row=&plan.actions[id.0 as usize];
     let code=plan.code(row.body);
-    let mut keys=[0u64;320];
+    let mut keys=[0u64;768];
     let mut used=row.writes.len as usize;
     if used>256 {return false;}
     state.session_port.as_ref().unwrap().declaration_page(id, &mut keys[..used]);
     let mut input=Vec::new();
     let mut stores=[0;768];
     let mut output=[0;2310];
-    let mut left=2304;
-    let mut sources:[Option<&Value>;32]=[None;32];
-    for attempt in 0..=32 {
+    let mut sources:[Option<&Value>;256]=[None;256];
+    for attempt in 0..=256 {
         let mut msg=[0;262];
         msg[..6].copy_from_slice(&[id.0 as u64,plan.actions.len() as u64,row.params.len as u64,
                      params.len() as u64,plan.slots.len() as u64,row.writes.len as u64]);
         let status=native::ffi::cp_session_values(code,&input,&keys[..used],&mut msg,&mut stores,&mut output).unwrap();
-        if status==15 && attempt<32 {
+        if status==15 && attempt<256 {
             let key=msg[0];
             let index=key as u32;
-            let literal;
             if key>>32==35 {
                 keys[used]=key;
                 keys[used+1]=plan.strings.len() as u64;
@@ -286,12 +323,10 @@ pub(super) fn value_action(
                 used+=2;
                 continue;
             }
-            let v=match key>>32 {
+            let loan=match key>>32 {
                 2=>{
                     let Some(text)=plan.strings.get(index as usize) else {return false};
-                    if text.len()>left {return false;}
-                    literal=Value::str(text);
-                    &literal
+                    Loan::Literal(text)
                 }
                 6=>{
                     let Some(slot)=state.graph.slots.get(index as usize) else {return false};
@@ -299,17 +334,17 @@ pub(super) fn value_action(
                     let v=state.session_port.as_ref().unwrap()
                         .direct(SlotsId(index),&state.pending_direct_slots).unwrap_or(&slot.value);
                     sources[attempt]=Some(v);
-                    v
+                    Loan::Node(v)
                 }
                 9=>{
                     let Some(param)=params.get(index as usize) else {return false};
                     sources[attempt]=Some(param);
-                    param
+                    Loan::Node(param)
                 }
                 _=>return false,
             };
-            if !fits_loan(v,&mut left,32) {return false;}
-            input.extend(v.to_bytes());
+            let remaining=2304-input.len();
+            if !pack_loan(loan,&mut input,remaining) {return false;}
             keys[used]=key;
             keys[used+1]=input.len() as u64;
             used+=2;

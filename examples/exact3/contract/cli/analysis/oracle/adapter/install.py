@@ -18,16 +18,20 @@ if skip_probes:
 assert (work/'tree/.cli-scratch-copy').is_file()
 assert dest.resolve()!=src.resolve()
 link=[]
+used=set()
+exports=set()
 for m in modules:
     link.append(f'#[path="abi/{m}.rs"] mod raw_{m};')
     link.append(f'pub mod {m} {{ use super::raw_{m}::ffi::LaserError;')
     for match in re.finditer(r'pub fn (cli_\w+)\((.*?)\) -> (Result<.*?>) \{',(work/f'abi/{m}.rs').read_text()):
         name,params,result=match.groups()
+        exports.add(name)
         args=','.join(a.split(':')[0] for a in params.split(','))
         link.append(f'pub fn {name}({params}) -> {result} {{')
         # Corrupt only the selected return after a real K call. A caller
         # discarding the K result would still pass the selected Rust test.
-        bad={'cli_analysis_types':'2','cli_compile_loaded':'1','cli_analysis_envelope':'1',
+        bad={'cli_entry_table':'-2','cli_entry_text':'-2','cli_hole_index':'-2',
+             'cli_hole_find':'-2','cli_advice_ranks':'-2','cli_analysis_types':'2','cli_compile_loaded':'1','cli_analysis_envelope':'1',
              'cli_termination_extent':'false','cli_termination_summary':'false','cli_analysis_ordinary':'false',
              'cli_termination_warning':'0','cli_compile_file_warned':'0',
              'cli_check_termination':'0','cli_termination_gather':'0',
@@ -39,6 +43,8 @@ for m in modules:
         link.append(f'if std::env::var("CLI_ANALYSIS_CORRUPT").as_deref()==Ok("{name}") {{return Ok({bad});}} value }}')
     link.append('}')
 link.append((here/'observe.rs').read_text())
+if skip_probes:
+    link.append((here/'fallback.rs').read_text())
 (work/'link.rs').write_text('\n'.join(link)+'\n')
 subprocess.run(['rustc','--edition=2024','--crate-type=rlib','--crate-name=cli_k',
                 '-O','link.rs','-Lnative=.',*['-lstatic='+m for m in modules]],check=True)
@@ -57,6 +63,12 @@ def replace(s, before, after):
 
 def lower(s):
     s=replace(s,'use super::*;', 'use super::*;\nuse cli_k::lowered as k;')
+    if 'holes' in modules:
+        s=insert(s,'type TypedHoles =', '#[derive(Default)]', (here/'holes.rs').read_text())
+        s=insert(s,'                for (sp, info) in holes {','                res\n', '''
+                out.publish(holes.into_iter().map(|(sp,info)| {
+                    ((sp.source_id, sp.line, sp.col, sp.end_col),info)
+                }));''')
     s=insert(s,'let boundary = if source_dir.starts_with', '    let source = sources::read_entry_source', '''
     let boundary=match k::cli_compile_publication_in(0,1,source_dir.starts_with(&root),
                                                      app.is_some(),written_inside,false).unwrap() {
@@ -145,11 +157,22 @@ for name in ['termination','collection','build_advice','lowered']:
     if name=='collection':
         s=s[:s.index('/// Compile `path`')]+(here/'collection.rs').read_text()
     if name=='build_advice':
+        if not skip_probes:
+            s=replace(s,'surface, warning_rank, CompileError','surface, CompileError')
         s=insert(s,'pub(crate) fn compile_in(', '/// Surface findings for a complete', (here/'advice.rs').read_text())
         s=insert(s,'/// Surface findings for a complete','fn surface_advice(', (here/'standalone.rs').read_text())
         s=insert(s,'/// Non-blocking advice for resource','fn clock_advice(', '')
     if name=='lowered':
         s=lower(s)
+    used.update(re.findall(r'::(cli_\w+)\s*\(',s))
     if '#[cfg(test)]\nmod tests' in original:
         assert s.endswith(original[original.index('#[cfg(test)]\nmod tests'):])
+    if skip_probes:
+        from restore import restore
+        s=restore(name,original,s)
+        if name=='termination':
+            s+='\n'+(here/'seeds.rs').read_text()
     (dest/(name+'.rs')).write_text(s+'\n// '+digest+'\n')
+
+assert used<=exports,used-exports
+(work/'entries.txt').write_text(''.join(entry+'\n' for entry in sorted(used)))

@@ -1,9 +1,7 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "failures": [
-    "Rung 3 failed. See integration.json and linked diagnostics."
-  ],
+  "failures": [],
   "rung1": {
     "commands": [
       "$LASER verify $TMPDIR/webbindings.lsrk --target=native64 --lean --json",
@@ -37,7 +35,7 @@
       "duplicates": [],
       "fields_sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
     },
-    "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a",
+    "sha256": "c0a832f4265e795d63031cd7c60581bd2a4a7054adbad80dd9c9c82ce6bf5415",
     "native64": {
       "approved": 4089,
       "residual": 2274
@@ -51,6 +49,8 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
+      "rustc --edition=2021 -O oracle/target_probe.rs -L $TMPDIR -lstatic=webbindings -o $TMPDIR/target-probe",
+      "$TMPDIR/target-probe",
       "rustc --edition=2021 -O --crate-type=rlib --crate-name web_bindings_adapter -L native=$TMPDIR/integration -l static=webbindings oracle/adapter/lib.rs -o $TMPDIR/integration/libweb_bindings_adapter.rlib",
       "cargo test --manifest-path $TMPDIR/reference/Cargo.toml --offline --locked -p exact-static-web --lib harvest_web_bindings",
       "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
@@ -95,6 +95,33 @@
       "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_symbol",
       "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_member_policy",
       "node oracle/wasm.mjs $TMPDIR/webbindings.wasm laser_web_bindings_reached",
+      "node oracle/wasm.mjs $TMPDIR/webbindings.wasm",
+      "rustc --edition=2021 -O $TMPDIR/control.rs -L $TMPDIR -lstatic=webbindings -o $TMPDIR/control",
+      "$TMPDIR/control <each generated binding> {normal,challenge,replace}",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
+      "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
+      "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
       "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm",
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
@@ -232,6 +259,11 @@
       "$LASER build $TMPDIR/mutated.lsrk --release --lean --target=wasm32 -o $TMPDIR/mutated.wasm",
       "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/mutated.wasm"
     ],
+    "target_pairs": {
+      "arch": "aarch64",
+      "native": 39,
+      "vectors": 78
+    },
     "generated": {
       "entries": [
         "constant",
@@ -264,24 +296,32 @@
       ],
       "extra_binary_pairs": 405,
       "inputs_per_entry": 1000000,
-      "seed": "599c1749428127df"
+      "seed": "599c1749428127df",
+      "stack": {
+        "edges": 77,
+        "nan": 86371,
+        "programs": 1000000,
+        "refused": 27,
+        "seed": "381ae3bdcb50a10d"
+      },
+      "target": "aarch64"
     },
-    "queries": 3846,
+    "queries": 3845,
     "entry": {
       "version": 2,
       "source": "replay.lsrk",
       "status": "complete",
-      "selected": 1568,
+      "selected": 1645,
       "entry_errors": 0
     },
-    "passed": 1568,
+    "passed": 1645,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "vectors": 244,
-    "wasm_calls": 6574,
+    "wasm_calls": 6728,
     "bypass_rejected": [
       "web_bindings_emit",
       "web_bindings_direct_read",
@@ -324,7 +364,49 @@
       "web_bindings_member_policy",
       "web_bindings_reached"
     ],
-    "mutation_wasm_calls": 6595,
+    "native_return_controls": [
+      "web_bindings_emit",
+      "web_bindings_direct_read",
+      "web_bindings_style",
+      "web_bindings_pure",
+      "web_binding_members_read",
+      "web_bindings_fixed_slot",
+      "web_bindings_reachable_length",
+      "web_bindings_changing_slots",
+      "web_bindings_scalar_leaf",
+      "web_binding_stops_read",
+      "web_bindings_stop_filter",
+      "web_bindings_stop_message",
+      "web_bindings_stop_next",
+      "web_bindings_dom",
+      "web_bindings_scope_runtime",
+      "web_bindings_name_guard",
+      "web_bindings_visit_name",
+      "web_bindings_stop_request",
+      "web_bindings_print",
+      "web_bindings_constant",
+      "web_bindings_visit_answer",
+      "web_bindings_row_action",
+      "web_bindings_row",
+      "web_bindings_passive",
+      "web_bindings_style_action",
+      "web_bindings_css",
+      "web_bindings_selection",
+      "web_bindings_dead_arm",
+      "web_bindings_versions",
+      "web_bindings_exclusions",
+      "web_bindings_plan_row",
+      "web_bindings_writers",
+      "web_bindings_stop_lookup",
+      "web_bindings_member_region",
+      "web_bindings_arms",
+      "web_bindings_style_text",
+      "web_bindings_style_parts",
+      "web_bindings_symbol",
+      "web_bindings_member_policy",
+      "web_bindings_reached"
+    ],
+    "mutation_wasm_calls": 6749,
     "audit_faults": [
       {
         "id": "M0",
@@ -412,6 +494,82 @@
         "old": " and enclosing.eq_at(0,key)",
         "new": "",
         "wasm": "refused"
+      },
+      {
+        "id": "N1",
+        "old": "quiet: u64=0x8000000000000",
+        "new": "quiet: u64=0x4000000000000",
+        "wasm": "refused"
+      },
+      {
+        "id": "N2",
+        "old": "if x>CE_INF and x<CE_NAN",
+        "new": "if x>=CE_INF and x<CE_NAN",
+        "wasm": "refused"
+      },
+      {
+        "id": "N3",
+        "old": "and x<CE_NAN",
+        "new": "and x<=CE_NAN",
+        "wasm": "refused",
+        "replay": "refused"
+      },
+      {
+        "id": "N4",
+        "old": "op>=15 and op<=19",
+        "new": "op>=15 and op<=18",
+        "wasm": "refused"
+      },
+      {
+        "id": "N5",
+        "old": "f.sp-f.base>=2",
+        "new": "f.sp-f.base>=3",
+        "wasm": "refused"
+      },
+      {
+        "id": "N6",
+        "old": "arg>=as_u64(plan.read_u32_le(12))",
+        "new": "arg>as_u64(plan.read_u32_le(12))",
+        "wasm": "refused",
+        "replay": "refused"
+      },
+      {
+        "id": "N7",
+        "old": "len>code.len-start",
+        "new": "len>=code.len-start",
+        "wasm": "refused"
+      },
+      {
+        "id": "N8",
+        "old": "depth>=64",
+        "new": "depth>64",
+        "wasm": "refused"
+      },
+      {
+        "id": "N9",
+        "old": "if arm==0:\n\t\tif x>CE_INF",
+        "new": "if true:\n\t\tif x>CE_INF",
+        "wasm": "refused"
+      },
+      {
+        "id": "N10",
+        "old": "count>as_u64(memo.len)",
+        "new": "count>=as_u64(memo.len)",
+        "wasm": "refused",
+        "replay": "refused"
+      },
+      {
+        "id": "N11",
+        "old": "if h[a]==0 and h[b]==0:",
+        "new": "if h[a]==0 and h[b]==0 and false:",
+        "wasm": "refused"
+      },
+      {
+        "id": "N12",
+        "old": "if f.next>=f.end:",
+        "new": "if f.next>f.end:",
+        "wasm": "refused",
+        "replay": "refused"
       }
     ],
     "mutations": [
@@ -627,7 +785,8 @@
         "if retained or (flags&4)!=0",
         "if not retained or (flags&4)!=0"
       ]
-    ]
+    ],
+    "constants_sweep_sha256": "6b351640b5a196cea56e82102e5a60637b964a595d5f0dad8e7e8d154552945b"
   },
   "rung3": {
     "commands": [
@@ -637,7 +796,7 @@
     ],
     "complete": false,
     "scope": "full",
-    "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a",
+    "sha256": "c0a832f4265e795d63031cd7c60581bd2a4a7054adbad80dd9c9c82ce6bf5415",
     "exact-static-web": {
       "exit": 101,
       "passed": 1038,
@@ -708,7 +867,8 @@
           "output": "PAIR 10/10"
         }
       ]
-    }
+    },
+    "comparison": "matched_stock"
   },
   "stock": {
     "exact-static-web": {

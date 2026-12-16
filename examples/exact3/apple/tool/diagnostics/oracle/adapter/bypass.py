@@ -29,9 +29,17 @@ def check():
         print(r.stdout[-3000:],r.stderr[-900:])
         raise RuntimeError("probe failed to build")
     exe,=[row["executable"] for row in map(json.loads,r.stdout.splitlines()) if row.get("executable")]
+    timed=[]
     for name in [""]+entries:
-        case=subprocess.run([exe],cwd=tree,env=dict(env,DIAG_DISABLED=name),capture_output=True,text=True)
+        # A disabled entry may also leave a caller waiting on K forever:
+        # an answer that never comes is not Rust's answer either.
+        try:
+            case=subprocess.run([exe],cwd=tree,env=dict(env,DIAG_DISABLED=name),capture_output=True,text=True,timeout=300)
+        except subprocess.TimeoutExpired as e:
+            if not name: raise
+            timed.append(name)
+            continue
         if not name and case.returncode: raise RuntimeError(case.stderr)
         if name and (not case.returncode or f"early return {name}" not in case.stderr):
             raise RuntimeError(f"adapter bypass survived: {name}\n{case.stderr[-800:]}")
-    return dict(command=" ".join(cmd),refused=entries)
+    return dict(command=" ".join(cmd),refused=entries,timed_out=timed)

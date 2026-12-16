@@ -1,0 +1,115 @@
+R	back	0
+R	close	1
+R	compose	2
+R	add	3
+R	microphone	4
+R	send	5
+R	search	6
+R	copy	7
+R	select-text	8
+R	more	9
+R	delete	10
+R	forward	11
+R	home	12
+R	person	13
+R	messages	14
+R	notifications	15
+R	settings	16
+R	repeat	17
+R	activity	18
+R	bookmark	19
+R	bookmark-fill	20
+R	document	21
+R	select	22
+R	select-fill	23
+R	reorder	24
+R	list	25
+R	cart	26
+R	sort	27
+R	filter	28
+R	heart	29
+R	heart-fill	30
+R	reply	31
+R	share	32
+R	ellipsis	33
+R	home-fill	34
+R	notifications-fill	35
+R	person-fill	36
+R	photo	37
+R	play	38
+R	play-fill	39
+R	pause	40
+R	pause-fill	41
+R	skip-back-15	42
+R	skip-forward-15	43
+R	skip-back-30	44
+R	skip-forward-30	45
+R	speaker	46
+R	speaker-mute	47
+R	moon	48
+R	pin	49
+R	link	50
+R	checkmark	51
+R	forward-chevron	52
+R	at	53
+R	hashtag	54
+R	follow	55
+R	sign-out	56
+R	quote	57
+R	feeds	58
+R	calendar	59
+R	book	60
+R	layers	61
+R	lock	62
+R	people	63
+R	stop	64
+R	stop-fill	65
+R	circle	66
+R	alert	67
+R	minus-circle	68
+R	pencil	69
+R	waveform	70
+R	info	71
+R	camera	72
+R	star	73
+R	star-fill	74
+R	minus	75
+R	chart	76
+R	sparkles	77
+R	refresh	78
+R	menu	79
+R	adjust	80
+R	alert-fill	81
+R	info-fill	82
+R	chooser	83
+R	download	84
+R	install	85
+R	open-app	86
+R	download-pending	87
+R	package	88
+R	mail	89
+R	emoji	90
+R	translate	91
+R	bag	92
+R	bag-fill	93
+R	phone	94
+R	smartphone	95
+R	article	96
+R	radio	97
+R		0
+R	nosuchrole	0
+R	arrow.back.ios	0
+R	arrow_back_ios	0
+R	sf/star	0
+R	add	3
+A	[[], [], [], [], [], [], [], []]	["noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop"]	""
+A	[[], [], [], [], [], [], [], []]	["noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop"]	""
+A	[[], [], [], [], [], [1835133], [], [1704060]]	["noop", "noop", "noop", "noop", "noop", "noop_bool_3", "noop", "noop_string"]	"  action noop_bool_3(checked: bool)\n  action noop_string(value: string)\n"
+A	[[], [], [], [], [1835133], [1704936], [], [], [1770472, 1770473, 1770474, 1770475, 1704940], [], [], [1704936]]	["noop", "noop", "noop", "noop", "noop_bool_3", "noop_string", "noop", "noop", "noop_number_number_number_number_string", "noop", "noop", "noop_string"]	"  action noop_number_number_number_number_string(a0: number, a1: number, a2: number, a3: number, a4: string)\n  action noop_string(a0: string)\n  action noop_bool_3(checked: bool)\n"
+A	[[], [], [], [], [], [], [], [], []]	["noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop"]	""
+A	[[], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], [], []]	["noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop", "noop"]	""
+A	[[], [], [], [], [], []]	["noop", "noop", "noop", "noop", "noop", "noop"]	""
+A	[[], []]	["noop", "noop"]	""
+A	[[], [], []]	["noop", "noop", "noop"]	""
+A	[[], []]	["noop", "noop"]	""
+A	[[], [], [], [], [1770472, 1770473, 1770474, 1770475, 1770476, 1770477, 1770478, 1770479], [], [], [], [1770472, 1836009, 1704938], [], [], [], [1835133], [1769608, 1769609], [8323198], [], [], [], [], [], [], [1770472], [], [], []]	["noop", "noop", "noop", "noop", "noop_number_number_number_number_number_number_number_number", "noop", "noop", "noop", "noop_number_bool_string", "noop", "noop", "noop", "noop_bool_3", "noop_number_number", "noop_Picked", "noop", "noop", "noop", "noop", "noop", "noop", "noop_number", "noop", "noop", "noop"]	"  action noop_number(a0: number)\n  action noop_number_bool_string(a0: number, a1: bool, a2: string)\n  action noop_number_number_number_number_number_number_number_number(a0: number, a1: number, a2: number, a3: number, a4: number, a5: number, a6: number, a7: number)\n  action noop_bool_3(checked: bool)\n  action noop_Picked(files: Picked[])\n  action noop_number_number(scrollLeft: number, scrollTop: number)\n"

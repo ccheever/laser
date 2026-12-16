@@ -1,0 +1,51 @@
+from "digest.lsrk" import base_sha256
+from "text.lsrk" import base_validate
+
+// A fixture lends one file's sorted, disjoint replacement rows, in the
+// order produced by check_path. Refuse other layouts before publication.
+fn cli_vnext_revision(source, revision: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if revision.len!=71 or not revision.eq_at(0,b"sha256:"): return false
+  var bytes: FixedArray[u8, 32]=fixed_new()
+  if base_sha256(s: source,edit dst: bytes.as_mut_slice())!=32: return false
+  let hex=b"0123456789abcdef"
+  for i in 0..<32:
+    let v=as_u32(bytes[i])
+    if revision[7+i*2]!=hex[v>>4] or revision[8+i*2]!=hex[v&15]: return false
+  return true
+
+// The caller discards scratch on a negative return. A successful high
+// word counts edits, the low word is the new UTF-8 file length.
+fn cli_vnext_apply(source, revision, text: Slice[u8], rows: Slice[u32], edit dst: Slice[u8]) -> i64:
+  facets no_gc, fuel
+  if rows.len%5!=0 or base_validate(source)!=as_u64(source.len): return -2
+  var n: u32=0
+  var cursor: u32=0
+  var applied: u32=0
+  for i in 0..<rows.len/5:
+    let p=i*5
+    if rows[p]!=0: continue
+    if applied==0 and not cli_vnext_revision(source:,revision:): return -3
+    let start=rows[p+1]
+    let end=rows[p+2]
+    let a=rows[p+3]
+    let b=rows[p+4]
+    if start<cursor or end<start or end>source.len or b<a or b>text.len: return -2
+    if start<source.len and (source[start]&192)==128: return -2
+    if end<source.len and (source[end]&192)==128: return -2
+    if base_validate(text.tail(a).take(b-a))!=as_u64(b-a): return -2
+    if start-cursor>dst.len-n: return -1
+    for j in cursor..<start:
+      dst[n]=source[j]
+      n+=1
+    if b-a>dst.len-n: return -1
+    for j in a..<b:
+      dst[n]=text[j]
+      n+=1
+    cursor=end
+    applied+=1
+  if source.len-cursor>dst.len-n: return -1
+  for j in cursor..<source.len:
+    dst[n]=source[j]
+    n+=1
+  return (as_i64(applied)<<32)+as_i64(n)

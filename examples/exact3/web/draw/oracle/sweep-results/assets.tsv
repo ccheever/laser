@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+assets.lsrk	15	1	<	<=	SURVIVED	31	while pos<s.len:
+assets.lsrk	17	1	left<0	true	refused	25	if left<0: return web_draw_put(edit buf:,s: s.tail(pos))
+assets.lsrk	17	1	<	<=	SURVIVED	26	if left<0: return web_draw_put(edit buf:,s: s.tail(pos))
+assets.lsrk	19	1	not web_draw_put(edit buf:, s: rest.take(as_u32(left)-pos))	false	refused	20	if not web_draw_put(edit buf:, s: rest.take(as_u32(left)-pos)): return false
+assets.lsrk	19	1	false	true	SURVIVED	24	if not web_draw_put(edit buf:, s: rest.take(as_u32(left)-pos)): return false
+assets.lsrk	22	1	<	<=	SURVIVED	25	if mid<0: return false
+assets.lsrk	22	1	mid<0	false	SURVIVED	23	if mid<0: return false
+assets.lsrk	26	1	pixels	true	refused	20	if pixels:
+assets.lsrk	28	1	not web_draw_put(edit buf:, s: positive.take(as_u32(mid)-yes))	true	refused	20	if not web_draw_put(edit buf:, s: positive.take(as_u32(mid)-yes)): return false
+assets.lsrk	28	1	not web_draw_put(edit buf:, s: positive.take(as_u32(mid)-yes))	false	refused	28	if not web_draw_put(edit buf:, s: positive.take(as_u32(mid)-yes)): return false
+assets.lsrk	31	1	not	(removed)	refused	21	if not web_draw_put(edit buf:, s: negative.take(as_u32(end)-no)): return false
+assets.lsrk	40	1	i<text.len	false	refused	20	while i<text.len:
+assets.lsrk	40	1	<	<=	refused	19	while i<text.len:
+assets.lsrk	41	1	text[i]==60	true	refused	28	if text[i]==60:
+assets.lsrk	42	1	not web_draw_put(edit buf:, s: b"\\u003c")	true	refused	20	if not web_draw_put(edit buf:, s: b"\\u003c"): return false
+assets.lsrk	42	1	false	true	SURVIVED	21	if not web_draw_put(edit buf:, s: b"\\u003c"): return false
+assets.lsrk	43	1	text[i]==62 and i>=2 and text.eq_at(i-2,b"--")	false	refused	29	else if text[i]==62 and i>=2 and text.eq_at(i-2,b"--"):
+assets.lsrk	43	1	and	or	refused	36	else if text[i]==62 and i>=2 and text.eq_at(i-2,b"--"):
+assets.lsrk	43	1	and	or	refused	23	else if text[i]==62 and i>=2 and text.eq_at(i-2,b"--"):
+assets.lsrk	44	1	false	true	SURVIVED	29	if not web_draw_put(edit buf:, s: b"\\u003e"): return false
+assets.lsrk	44	1	not	(removed)	refused	22	if not web_draw_put(edit buf:, s: b"\\u003e"): return false
+assets.lsrk	44	1	not web_draw_put(edit buf:, s: b"\\u003e")	false	refused	24	if not web_draw_put(edit buf:, s: b"\\u003e"): return false
+assets.lsrk	46	1	not	(removed)	refused	22	if not web_draw_put(edit buf:, s: b"\\u2028"): return false
+assets.lsrk	46	1	false	true	SURVIVED	19	if not web_draw_put(edit buf:, s: b"\\u2028"): return false
+assets.lsrk	48	1	>=	>	SURVIVED	27	else if text.len-i>=3 and text.eq_at(i,b"\xe2\x80\xa9"):
+assets.lsrk	49	1	not web_draw_put(edit buf:, s: b"\\u2029")	true	refused	35	if not web_draw_put(edit buf:, s: b"\\u2029"): return false
+assets.lsrk	49	1	false	true	SURVIVED	26	if not web_draw_put(edit buf:, s: b"\\u2029"): return false
+assets.lsrk	49	1	not	(removed)	refused	23	if not web_draw_put(edit buf:, s: b"\\u2029"): return false
+assets.lsrk	52	1	not buf.push(text[i])	false	refused	22	if not buf.push(text[i]): return false
+assets.lsrk	52	1	not buf.push(text[i])	true	refused	19	if not buf.push(text[i]): return false
+assets.lsrk	58	1	not	(removed)	refused	26	if not web_draw_text(url): return -2
+assets.lsrk	58	1	not web_draw_text(url)	true	refused	24	if not web_draw_text(url): return -2
+assets.lsrk	60	1	not web_draw_put(edit buf:, s: b"const drawURL=")	true	refused	25	if not web_draw_put(edit buf:, s: b"const drawURL="): return -1
+assets.lsrk	61	1	not web_draw_js_quote(edit buf:,s: url)	true	refused	23	if not web_draw_js_quote(edit buf:,s: url): return -1
+assets.lsrk	61	1	not	(removed)	refused	24	if not web_draw_js_quote(edit buf:,s: url): return -1
+assets.lsrk	61	1	not web_draw_js_quote(edit buf:,s: url)	false	refused	24	if not web_draw_js_quote(edit buf:,s: url): return -1
+assets.lsrk	62	1	not web_draw_put(edit buf:, s: b";")	false	refused	26	if not web_draw_put(edit buf:, s: b";"): return -1
+assets.lsrk	62	1	not web_draw_put(edit buf:, s: b";")	true	refused	20	if not web_draw_put(edit buf:, s: b";"): return -1
+assets.lsrk	63	1	not web_draw_put(edit buf:, s: WEB_DRAW_STUB)	false	refused	21	if not web_draw_put(edit buf:, s: WEB_DRAW_STUB): return -1
+assets.lsrk	63	1	not web_draw_put(edit buf:, s: WEB_DRAW_STUB)	true	refused	22	if not web_draw_put(edit buf:, s: WEB_DRAW_STUB): return -1

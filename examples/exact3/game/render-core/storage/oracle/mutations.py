@@ -182,3 +182,20 @@ edits.extend([
     ('route_limit','count>0x80000000-start','count>=0x80000000-start'),
     ('route_conversion','if run: return (as_u64(holes)<<32)|2','if run: return 2'),
 ])
+edits.extend([
+    ('lease_generation','generation: successor-1','generation: successor'),
+    ('lease_extent','len>0x7fffffff-index','len>=0x7fffffff-index'),
+])
+edits.extend([
+    ('pending_owner','last.link=id','last.link=0'),
+    ('reclaim_owner','row.users==0 and row.queued==0','row.users==0 or row.queued==0'),
+    ('claim_order','book.head=row.link','book.head=0'),
+    ('collision_tail','ids[at]=ids[last]','ids[at]=id'),
+])
+edits.extend([
+    ('directory_hole','ids[used-1]=old','ids[used-1]=0'),
+    ('payload_reuse','ids[used-1]=released','ids[used-1]=used'),
+    ('split_copy','right[j-at]=left[j]','right[j-at]=left[0]'),
+    ('join_copy','left[n+j]=right[j]','left[n+j]=right[0]'),
+    ('rekey_payload','row.sort=value.sort','row.sort=row.sort'),
+])

@@ -1,0 +1,112 @@
+// The normalizer's object workspace uses zero for absence internally.
+// Name sets are in UTF-8 order. Only value identifiers count as reads.
+const CS_ROUTE_ENTRY_VAR: Slice[u8]=b"@e"
+const CS_ROUTE_TAB_VAR: Slice[u8]=b"@t"
+const CS_ROUTE_HOLD_SLOT: Slice[u8]=b"@route_hold"
+
+fn cs_in_first(a: Slice[u64], x: u32) -> u32:
+  return cs_norm_get(a:, x:, i: 0)
+
+fn cs_in_second(a: Slice[u64], x: u32) -> u32:
+  return cs_norm_get(a:, x:, i: 1)
+
+// Save the active scope with each suspended operand. New scopes are
+// local copies so popping a shadow cannot unbind an outer occurrence.
+// An optional calls sink collects all call heads for clock propagation.
+fn cs_in_reads(edit a: Slice[u64], expr, bound, names, calls: u32) -> unit:
+  facets fuel
+  let pending=cs_norm_ls2(edit a:, f0: expr, f1: bound)
+  while cs_norm_len(a:, x: pending)>0 and a[0]!=0:
+    let scope=cs_norm_pop(edit a:, x: pending)
+    let x=cs_norm_pop(edit a:, x: pending)
+    let t=cs_norm_tag(a:, x:)
+    let v=cs_in_first(a:, x:)
+    if t==7:
+      if calls!=0 or not cs_norm_has(a:, xs: scope, name: v): cs_norm_putname(edit a:, xs: names, name: v)
+      continue
+    if t==10 and calls!=0: cs_norm_putname(edit a:, xs: calls, name: v)
+    if t==15 or t==22:
+      var binding=v
+      var value=cs_in_second(a:, x:)
+      if t==15:
+        binding=value
+        value=v
+        cs_norm_push(edit a:, x: pending, value: cs_norm_get(a:, x:, i: 3))
+        cs_norm_push(edit a:, x: pending, value: scope)
+      let inner=cs_norm_copy(edit a:, x: scope)
+      cs_norm_push(edit a:, x: inner, value: binding)
+      cs_norm_push(edit a:, x: pending, value: cs_norm_get(a:, x:, i: 2))
+      cs_norm_push(edit a:, x: pending, value: inner)
+      cs_norm_push(edit a:, x: pending, value:)
+      cs_norm_push(edit a:, x: pending, value: scope)
+      continue
+    if t==21:
+      let inner=cs_norm_copy(edit a:, x: scope)
+      cs_norm_extend(edit a:, x: inner, y: v)
+      cs_norm_push(edit a:, x: pending, value: cs_in_second(a:, x:))
+      cs_norm_push(edit a:, x: pending, value: inner)
+      continue
+    if t==18:
+      let arms=cs_norm_get(a:, x:, i: 2)
+      for i in 0..<cs_norm_len(a:, x: arms):
+        let arm=cs_norm_get(a:, x: arms, i:)
+        let inner=cs_norm_copy(edit a:, x: scope)
+        cs_norm_extend(edit a:, x: inner, y: cs_norm_pattern(a:, x: cs_in_first(a:, x: arm)))
+        cs_norm_push(edit a:, x: pending, value: cs_in_second(a:, x: arm))
+        cs_norm_push(edit a:, x: pending, value: inner)
+      let gate=cs_norm_get(a:, x: cs_in_second(a:, x:), i: 2)
+      if gate!=0:
+        cs_norm_push(edit a:, x: pending, value: gate)
+        cs_norm_push(edit a:, x: pending, value: scope)
+    if t==2 or t==5 or t==9 or t==10 or t==17:
+      var items=v
+      if t==9 or t==10: items=cs_in_second(a:, x:)
+      if t==17: items=cs_norm_get(a:, x:, i: 2)
+      for i in 0..<cs_norm_len(a:, x: items):
+        var child=cs_norm_get(a:, x: items, i:)
+        if t==2:
+          if cs_norm_tag(a:, x: child)!=1: continue
+          child=cs_in_first(a:, x: child)
+        cs_norm_push(edit a:, x: pending, value: child)
+        cs_norm_push(edit a:, x: pending, value: scope)
+    if t==6 or t==8 or t==9 or t==14 or t==18 or t==20 or t==23:
+      cs_norm_push(edit a:, x: pending, value: v)
+      cs_norm_push(edit a:, x: pending, value: scope)
+    if t>=11 and t<=14:
+      cs_norm_push(edit a:, x: pending, value: cs_in_second(a:, x:))
+      cs_norm_push(edit a:, x: pending, value: scope)
+    if t==13 or t==14 or t==16:
+      cs_norm_push(edit a:, x: pending, value: cs_norm_get(a:, x:, i: 2))
+      cs_norm_push(edit a:, x: pending, value: scope)
+  return
+
+fn cs_collect_expr_idents(edit a: Slice[u64], expr, bound, names: u32) -> unit:
+  if expr!=0: cs_in_reads(edit a:, expr:, bound:, names:, calls: 0)
+  return
+
+fn cs_guard_root_resources(edit a: Slice[u64], file, cond: u32) -> u32:
+  facets fuel
+  let root=cs_in_first(a:, x: cs_norm_get(a:, x: file, i: 26))
+  let resources=cs_norm_get(a:, x: root, i: 8)
+  let found=cs_norm_ls0(edit a:)
+  if cs_norm_len(a:, x: resources)==0: return found
+  let seen=cs_norm_ls0(edit a:)
+  let work=cs_norm_ls0(edit a:)
+  let empty=cs_norm_ls0(edit a:)
+  cs_collect_expr_idents(edit a:, expr: cond, bound: empty, names: work)
+  while cs_norm_len(a:, x: work)>0 and a[0]!=0:
+    let name=cs_norm_pop(edit a:, x: work)
+    if cs_norm_find(a:, xs: resources, name:, reverse: false)!=0:
+      cs_norm_putname(edit a:, xs: found, name:)
+    else if not cs_norm_has(a:, xs: seen, name:):
+      cs_norm_push(edit a:, x: seen, value: name)
+      let d=cs_norm_find(a:, xs: cs_norm_get(a:, x: root, i: 7), name:, reverse: false)
+      cs_collect_expr_idents(edit a:, expr: cs_in_second(a:, x: d), bound: empty, names: work)
+  return found
+
+fn cs_has_settled_route_guards(edit a: Slice[u64], file: u32) -> bool:
+  let routes=cs_norm_get(a:, x: cs_in_second(a:, x: file), i: 2)
+  for i in 0..<cs_norm_len(a:, x: routes):
+    let guard=cs_norm_get(a:, x: cs_norm_get(a:, x: routes, i:), i: 10)
+    if guard!=0 and cs_norm_len(a:, x: cs_guard_root_resources(edit a:, file:, cond: cs_in_first(a:, x: guard)))!=0: return true
+  return false

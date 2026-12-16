@@ -59,3 +59,76 @@ with debug assertions and overflow checking still enabled.
 
 For 480,000 samples the seven-pair median was 37,842,875 ns for Rust and
 68,005,250 ns for K. Both recorded zero allocated bytes.
+
+## Final results
+
+All 17 Sounding cases passed with the optimized dependencies. Native
+Sound passed 19 heard cases, 12 output cases and two ring cases. The
+device case is ignored upstream. All four quiet cases again returned
+`Error: "the world's thread hangs"`. They took 240.92 s in the optimized
+Rust reference and 241.57 s with K. An isolated adapter run of the
+unseeded callback case used 1.61 s user CPU and 0.10 s system CPU
+during 60.62 s elapsed. Contention could explain the watchdog. These
+results do not establish the cause or rule out an independent defect.
+The previous adapter exited unsuccessfully on these failures. The runner now saves per-binary counts even if a
+later executable fails. The million generated hex comparisons use the
+Rust filtering expression and native K alone. The three-build tests
+cover the committed fixture and the two sidecar controls separately.
+
+The exact same optimized K adapter binary subsequently passed all four
+quiet cases in 111.28 s, with the original 60 s watchdog per case.
+The unchanged optimized Rust reference also passed all four cases in 104.69 s. A subsequent serial run of all eight existing adapter test binaries passed 54 checks and kept the one device test ignored.
+
+## Ordered sound events
+
+frame.lsrk imports numeric SoundEvent, SoundFrame and SourcePlacement
+records. For each tick K produces the orbit and ordered actions with
+their final gains and period in one call. A separate preflight covers
+the panic condition before Drift can change World. The harness supplies
+the overflow configuration it passes to rustc. The four combinations of
+overflow checks and debug assertions are compared separately.
+
+The frame sweep sampled 40 edits with seed 709 and two workers.
+Thirty-nine failed the fast vectors. At line 30 the surviving <=
+also assigns the gain for slot 5. The next statement unconditionally
+replaces this value for slot 5 before publishing the row. Both lookups
+are pure total functions. All other slots follow the same branch.
+The native watchdog uses its original limit. If a binary fails, the
+runner also executes the stock Cargo test binary, compares failed
+test names and keeps both sets in evidence.
+
+## Session exports
+
+The example harness imports the original kept and rollback source files
+as modules. It compares two independent real Web sessions initialized
+the same way, both before and after making a world. The original example
+runs on the first. On the second the K export mask selects the surface,
+sounding_resume brackets Session::resume_live and Session::done, and
+the unchanged Web Sound module supplies the hold, rewind and confirm
+operations. For all 20 calls the runner compares the returned code and
+full message bytes. The Rust Session is still responsible for the actual
+checkpoint and the browser calls still require Rust macros. The two
+example rows conservatively retain rung 1. This probe is native.
+
+The initial fault harness used bad-suite.lsrk. With an imported record
+module this name was invalid, yielding a rejected entry and zero failed
+tests. The harness now generates bad_suite.lsrk and requires a failing
+case for the seeded bank and page faults.
+
+## Timed controls on the new compiler
+
+The unchanged baseline failed the four Native Sound quiet cases
+in 240.84 seconds. The stock executable failed the same four in
+241.13 seconds. On the updated full run, the adapter failed all
+four in 240.76 seconds. The stock control passed three and failed
+seeded_three_storage_that_grows_in_a_burst_is_refused in a total of
+207.41 seconds. The runner correctly returned failure for the mismatch.
+All four errors said "the world's thread hangs". The subsequent serial
+probe runs unchanged binaries and reports both results separately.
+
+The isolated same-binary replay passed 54 cases with one device
+case ignored. All four quiet cases passed with the adapter (93.90 s)
+and stock Rust (95.83 s). There was no change to the test threads,
+watchdog or binaries. The original failure remains in test_results
+and whole_exit_code in evidence.json. The new serial_replay field
+records the counts, failed names and hashes separately.

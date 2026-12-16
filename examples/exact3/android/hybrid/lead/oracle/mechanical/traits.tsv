@@ -1,0 +1,108 @@
+file	line	class	was	became	result	seconds	source
+lead/traits.lsrk	4	3	7	6	refused	2	const AH_CAP_MASK: u32=7
+lead/traits.lsrk	4	3	7	8	refused	2	const AH_CAP_MASK: u32=7
+lead/traits.lsrk	5	3	3	2	refused	2	const AH_KEYBOARD_SHIFT: u32=3
+lead/traits.lsrk	5	3	3	4	refused	2	const AH_KEYBOARD_SHIFT: u32=3
+lead/traits.lsrk	6	3	7	8	refused	2	const AH_KEYBOARD_MASK: u32=7
+lead/traits.lsrk	6	3	7	6	refused	2	const AH_KEYBOARD_MASK: u32=7
+lead/traits.lsrk	7	3	6	7	refused	2	const AH_RETURNKEY_SHIFT: u32=6
+lead/traits.lsrk	7	3	6	5	refused	2	const AH_RETURNKEY_SHIFT: u32=6
+lead/traits.lsrk	8	3	7	8	refused	2	const AH_RETURNKEY_MASK: u32=7
+lead/traits.lsrk	8	3	7	6	refused	2	const AH_RETURNKEY_MASK: u32=7
+lead/traits.lsrk	9	3	9	10	refused	2	const AH_CONTENT_SHIFT: u32=9
+lead/traits.lsrk	9	3	9	8	refused	2	const AH_CONTENT_SHIFT: u32=9
+lead/traits.lsrk	10	3	63	62	refused	2	const AH_CONTENT_MASK: u32=63
+lead/traits.lsrk	10	3	63	64	refused	2	const AH_CONTENT_MASK: u32=63
+lead/traits.lsrk	11	3	32768	32769	refused	2	const AH_CORRECTION_OFF_BIT: u32=32768
+lead/traits.lsrk	11	3	32768	32767	refused	2	const AH_CORRECTION_OFF_BIT: u32=32768
+lead/traits.lsrk	12	3	65536	65537	refused	2	const AH_SPELLING_OFF_BIT: u32=65536
+lead/traits.lsrk	12	3	65536	65535	refused	2	const AH_SPELLING_OFF_BIT: u32=65536
+lead/traits.lsrk	13	3	131072	131071	refused	2	const AH_SECURE_BIT: u32=131072
+lead/traits.lsrk	13	3	131072	131073	refused	2	const AH_SECURE_BIT: u32=131072
+lead/traits.lsrk	14	3	262144	262145	refused	2	const AH_PLACEHOLDER_COLOURED_BIT: u32=262144
+lead/traits.lsrk	14	3	262144	262143	refused	2	const AH_PLACEHOLDER_COLOURED_BIT: u32=262144
+lead/traits.lsrk	18	2	&	|	refused	2	var word=capitalization&AH_CAP_MASK
+lead/traits.lsrk	19	2	|	&	refused	2	word=word|((keyboard&AH_KEYBOARD_MASK)<<AH_KEYBOARD_SHIFT)
+lead/traits.lsrk	19	2	&	|	refused	2	word=word|((keyboard&AH_KEYBOARD_MASK)<<AH_KEYBOARD_SHIFT)
+lead/traits.lsrk	19	2	<<	>>	refused	2	word=word|((keyboard&AH_KEYBOARD_MASK)<<AH_KEYBOARD_SHIFT)
+lead/traits.lsrk	20	2	<<	>>	refused	2	word=word|((returnkey&AH_RETURNKEY_MASK)<<AH_RETURNKEY_SHIFT)
+lead/traits.lsrk	20	2	&	|	refused	2	word=word|((returnkey&AH_RETURNKEY_MASK)<<AH_RETURNKEY_SHIFT)
+lead/traits.lsrk	20	2	|	&	refused	2	word=word|((returnkey&AH_RETURNKEY_MASK)<<AH_RETURNKEY_SHIFT)
+lead/traits.lsrk	21	2	&	|	refused	1	word=word|((content&AH_CONTENT_MASK)<<AH_CONTENT_SHIFT)
+lead/traits.lsrk	21	2	<<	>>	refused	2	word=word|((content&AH_CONTENT_MASK)<<AH_CONTENT_SHIFT)
+lead/traits.lsrk	21	2	|	&	refused	2	word=word|((content&AH_CONTENT_MASK)<<AH_CONTENT_SHIFT)
+lead/traits.lsrk	22	1	correction_off	true	refused	2	if correction_off: word=word|AH_CORRECTION_OFF_BIT
+lead/traits.lsrk	22	1	correction_off	false	refused	2	if correction_off: word=word|AH_CORRECTION_OFF_BIT
+lead/traits.lsrk	22	2	|	&	refused	2	if correction_off: word=word|AH_CORRECTION_OFF_BIT
+lead/traits.lsrk	23	1	spelling_off	false	refused	2	if spelling_off: word=word|AH_SPELLING_OFF_BIT
+lead/traits.lsrk	23	1	spelling_off	true	refused	2	if spelling_off: word=word|AH_SPELLING_OFF_BIT
+lead/traits.lsrk	23	2	|	&	refused	2	if spelling_off: word=word|AH_SPELLING_OFF_BIT
+lead/traits.lsrk	24	1	secure	true	refused	2	if secure: word=word|AH_SECURE_BIT
+lead/traits.lsrk	24	1	secure	false	refused	2	if secure: word=word|AH_SECURE_BIT
+lead/traits.lsrk	24	2	|	&	refused	2	if secure: word=word|AH_SECURE_BIT
+lead/traits.lsrk	25	1	placeholder_coloured	true	refused	2	if placeholder_coloured: word=word|AH_PLACEHOLDER_COLOURED_BIT
+lead/traits.lsrk	25	1	placeholder_coloured	false	refused	2	if placeholder_coloured: word=word|AH_PLACEHOLDER_COLOURED_BIT
+lead/traits.lsrk	25	2	|	&	refused	2	if placeholder_coloured: word=word|AH_PLACEHOLDER_COLOURED_BIT
+lead/traits.lsrk	29	2	&	|	refused	2	let cap=word&AH_CAP_MASK
+lead/traits.lsrk	30	2	&	|	refused	2	let kb=(word>>AH_KEYBOARD_SHIFT)&AH_KEYBOARD_MASK
+lead/traits.lsrk	30	2	>>	<<	refused	2	let kb=(word>>AH_KEYBOARD_SHIFT)&AH_KEYBOARD_MASK
+lead/traits.lsrk	31	2	>>	<<	refused	2	let key=(word>>AH_RETURNKEY_SHIFT)&AH_RETURNKEY_MASK
+lead/traits.lsrk	31	2	&	|	refused	2	let key=(word>>AH_RETURNKEY_SHIFT)&AH_RETURNKEY_MASK
+lead/traits.lsrk	32	2	>>	<<	refused	2	let code=(word>>AH_CONTENT_SHIFT)&AH_CONTENT_MASK
+lead/traits.lsrk	32	2	&	|	refused	2	let code=(word>>AH_CONTENT_SHIFT)&AH_CONTENT_MASK
+lead/traits.lsrk	33	3	0	1	refused	2	var correction: u32=0
+lead/traits.lsrk	34	3	0	1	refused	2	var spelling: u32=0
+lead/traits.lsrk	35	3	0	1	refused	2	var privacy: u32=0
+lead/traits.lsrk	36	3	0	1	refused	2	var coloured: u32=0
+lead/traits.lsrk	37	1	(word&AH_CORRECTION_OFF_BIT)!=0	false	refused	2	if (word&AH_CORRECTION_OFF_BIT)!=0: correction=1
+lead/traits.lsrk	37	1	!=	==	refused	2	if (word&AH_CORRECTION_OFF_BIT)!=0: correction=1
+lead/traits.lsrk	37	1	(word&AH_CORRECTION_OFF_BIT)!=0	true	refused	2	if (word&AH_CORRECTION_OFF_BIT)!=0: correction=1
+lead/traits.lsrk	37	2	&	|	refused	2	if (word&AH_CORRECTION_OFF_BIT)!=0: correction=1
+lead/traits.lsrk	37	3	1	0	refused	2	if (word&AH_CORRECTION_OFF_BIT)!=0: correction=1
+lead/traits.lsrk	37	3	0	1	refused	2	if (word&AH_CORRECTION_OFF_BIT)!=0: correction=1
+lead/traits.lsrk	37	3	1	2	refused	2	if (word&AH_CORRECTION_OFF_BIT)!=0: correction=1
+lead/traits.lsrk	38	1	(word&AH_SPELLING_OFF_BIT)!=0	true	refused	2	if (word&AH_SPELLING_OFF_BIT)!=0: spelling=1
+lead/traits.lsrk	38	1	!=	==	refused	2	if (word&AH_SPELLING_OFF_BIT)!=0: spelling=1
+lead/traits.lsrk	38	1	(word&AH_SPELLING_OFF_BIT)!=0	false	refused	2	if (word&AH_SPELLING_OFF_BIT)!=0: spelling=1
+lead/traits.lsrk	38	2	&	|	refused	2	if (word&AH_SPELLING_OFF_BIT)!=0: spelling=1
+lead/traits.lsrk	38	3	0	1	refused	2	if (word&AH_SPELLING_OFF_BIT)!=0: spelling=1
+lead/traits.lsrk	38	3	1	2	refused	2	if (word&AH_SPELLING_OFF_BIT)!=0: spelling=1
+lead/traits.lsrk	38	3	1	0	refused	2	if (word&AH_SPELLING_OFF_BIT)!=0: spelling=1
+lead/traits.lsrk	39	1	(word&AH_SECURE_BIT)!=0	false	refused	1	if (word&AH_SECURE_BIT)!=0: privacy=1
+lead/traits.lsrk	39	1	(word&AH_SECURE_BIT)!=0	true	refused	1	if (word&AH_SECURE_BIT)!=0: privacy=1
+lead/traits.lsrk	39	1	!=	==	refused	2	if (word&AH_SECURE_BIT)!=0: privacy=1
+lead/traits.lsrk	39	2	&	|	refused	2	if (word&AH_SECURE_BIT)!=0: privacy=1
+lead/traits.lsrk	39	3	1	2	refused	2	if (word&AH_SECURE_BIT)!=0: privacy=1
+lead/traits.lsrk	39	3	1	0	refused	2	if (word&AH_SECURE_BIT)!=0: privacy=1
+lead/traits.lsrk	39	3	0	1	refused	2	if (word&AH_SECURE_BIT)!=0: privacy=1
+lead/traits.lsrk	40	1	(word&AH_PLACEHOLDER_COLOURED_BIT)!=0	true	refused	2	if (word&AH_PLACEHOLDER_COLOURED_BIT)!=0: coloured=1
+lead/traits.lsrk	40	1	(word&AH_PLACEHOLDER_COLOURED_BIT)!=0	false	refused	2	if (word&AH_PLACEHOLDER_COLOURED_BIT)!=0: coloured=1
+lead/traits.lsrk	40	1	!=	==	refused	2	if (word&AH_PLACEHOLDER_COLOURED_BIT)!=0: coloured=1
+lead/traits.lsrk	40	2	&	|	refused	2	if (word&AH_PLACEHOLDER_COLOURED_BIT)!=0: coloured=1
+lead/traits.lsrk	40	3	1	2	refused	2	if (word&AH_PLACEHOLDER_COLOURED_BIT)!=0: coloured=1
+lead/traits.lsrk	40	3	0	1	refused	2	if (word&AH_PLACEHOLDER_COLOURED_BIT)!=0: coloured=1
+lead/traits.lsrk	40	3	1	0	refused	2	if (word&AH_PLACEHOLDER_COLOURED_BIT)!=0: coloured=1
+lead/traits.lsrk	45	1	dst.len<9	false	refused	2	if dst.len<9: return false
+lead/traits.lsrk	45	1	dst.len<9	true	refused	2	if dst.len<9: return false
+lead/traits.lsrk	45	1	false	true	refused	2	if dst.len<9: return false
+lead/traits.lsrk	45	1	<	<=	refused	2	if dst.len<9: return false
+lead/traits.lsrk	45	3	9	10	refused	2	if dst.len<9: return false
+lead/traits.lsrk	45	3	9	8	refused	2	if dst.len<9: return false
+lead/traits.lsrk	47	3	0	1	refused	2	dst[0]=h.capitalization
+lead/traits.lsrk	48	3	1	2	refused	2	dst[1]=h.keyboard
+lead/traits.lsrk	48	3	1	0	refused	2	dst[1]=h.keyboard
+lead/traits.lsrk	49	3	2	1	refused	2	dst[2]=h.returnkey
+lead/traits.lsrk	49	3	2	3	refused	2	dst[2]=h.returnkey
+lead/traits.lsrk	50	3	3	4	refused	2	dst[3]=h.content
+lead/traits.lsrk	50	3	3	2	refused	2	dst[3]=h.content
+lead/traits.lsrk	51	3	4	3	refused	2	dst[4]=h.correction_off
+lead/traits.lsrk	51	3	4	5	refused	2	dst[4]=h.correction_off
+lead/traits.lsrk	52	3	5	6	refused	2	dst[5]=h.spelling_off
+lead/traits.lsrk	52	3	5	4	refused	2	dst[5]=h.spelling_off
+lead/traits.lsrk	53	3	6	5	refused	2	dst[6]=h.secure
+lead/traits.lsrk	53	3	6	7	refused	2	dst[6]=h.secure
+lead/traits.lsrk	54	3	7	8	refused	2	dst[7]=h.placeholder_coloured
+lead/traits.lsrk	54	3	7	6	refused	2	dst[7]=h.placeholder_coloured
+lead/traits.lsrk	55	3	8	7	refused	2	dst[8]=h.placeholder_color
+lead/traits.lsrk	55	3	8	9	refused	2	dst[8]=h.placeholder_color
+lead/traits.lsrk	56	1	true	false	refused	2	return true

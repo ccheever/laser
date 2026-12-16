@@ -1,0 +1,420 @@
+{
+ "command": [
+  "kmutate",
+  "attributes.lsrk",
+  "--root",
+  ".",
+  "--max",
+  "40",
+  "--jobs",
+  "2",
+  "--run",
+  ". \"$LANE_ROOT/lane-env.sh\" && cat attributes.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
+  "--out",
+  "results.tsv"
+ ],
+ "sha256": "50b91cdfc2cc1660a1f1c34c203b8abe8541e864d7f852f659e27bcba1154ef8",
+ "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+ "rows": [
+  {
+   "file": "attributes.lsrk",
+   "line": "5",
+   "class": "1",
+   "was": "!=",
+   "became": "==",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if base_validate(src)!=as_u64(src.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(value)!=as_u64(value.len): return -3"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "5",
+   "class": "1",
+   "was": "or",
+   "became": "and",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if base_validate(src)!=as_u64(src.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(value)!=as_u64(value.len): return -3"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "5",
+   "class": "1",
+   "was": "base_validate(src)!=as_u64(src.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(value)!=as_u64(value.len)",
+   "became": "false",
+   "result": "refused",
+   "seconds": "0",
+   "source": "if base_validate(src)!=as_u64(src.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(value)!=as_u64(value.len): return -3"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "5",
+   "class": "1",
+   "was": "or",
+   "became": "and",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if base_validate(src)!=as_u64(src.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(value)!=as_u64(value.len): return -3"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "5",
+   "class": "1",
+   "was": "base_validate(src)!=as_u64(src.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(value)!=as_u64(value.len)",
+   "became": "true",
+   "result": "refused",
+   "seconds": "0",
+   "source": "if base_validate(src)!=as_u64(src.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(value)!=as_u64(value.len): return -3"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "5",
+   "class": "1",
+   "was": "!=",
+   "became": "==",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if base_validate(src)!=as_u64(src.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(value)!=as_u64(value.len): return -3"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "5",
+   "class": "1",
+   "was": "!=",
+   "became": "==",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if base_validate(src)!=as_u64(src.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(value)!=as_u64(value.len): return -3"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "5",
+   "class": "2",
+   "was": "-",
+   "became": "+",
+   "result": "refused",
+   "seconds": "0",
+   "source": "if base_validate(src)!=as_u64(src.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(value)!=as_u64(value.len): return -3"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "7",
+   "class": "1",
+   "was": "pos<0",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if pos<0: return -1"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "7",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if pos<0: return -1"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "7",
+   "class": "1",
+   "was": "pos<0",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if pos<0: return -1"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "7",
+   "class": "2",
+   "was": "-",
+   "became": "+",
+   "result": "refused",
+   "seconds": "0",
+   "source": "if pos<0: return -1"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "8",
+   "class": "2",
+   "was": "+",
+   "became": "-",
+   "result": "refused",
+   "seconds": "1",
+   "source": "let end=as_u32(pos)+anchor.len"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "9",
+   "class": "1",
+   "was": "anchor.len==0",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if anchor.len==0:"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "9",
+   "class": "1",
+   "was": "==",
+   "became": "!=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if anchor.len==0:"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "9",
+   "class": "1",
+   "was": "anchor.len==0",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if anchor.len==0:"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "10",
+   "class": "1",
+   "was": "src.len!=0",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if src.len!=0: return -1"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "10",
+   "class": "1",
+   "was": "src.len!=0",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if src.len!=0: return -1"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "10",
+   "class": "1",
+   "was": "!=",
+   "became": "==",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if src.len!=0: return -1"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "10",
+   "class": "2",
+   "was": "-",
+   "became": "+",
+   "result": "refused",
+   "seconds": "0",
+   "source": "if src.len!=0: return -1"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "11",
+   "class": "1",
+   "was": "base_find(s: src, needle: anchor, start: end)>=0",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "else if base_find(s: src, needle: anchor, start: end)>=0: return -1"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "11",
+   "class": "1",
+   "was": ">=",
+   "became": ">",
+   "result": "SURVIVED",
+   "seconds": "1",
+   "source": "else if base_find(s: src, needle: anchor, start: end)>=0: return -1"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "11",
+   "class": "1",
+   "was": "base_find(s: src, needle: anchor, start: end)>=0",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "else if base_find(s: src, needle: anchor, start: end)>=0: return -1"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "11",
+   "class": "2",
+   "was": "-",
+   "became": "+",
+   "result": "refused",
+   "seconds": "0",
+   "source": "else if base_find(s: src, needle: anchor, start: end)>=0: return -1"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "12",
+   "class": "1",
+   "was": "dst.len<=src.len or dst.len-src.len<=value.len",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if dst.len<=src.len or dst.len-src.len<=value.len: return -2"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "12",
+   "class": "1",
+   "was": "<=",
+   "became": "<",
+   "result": "SURVIVED",
+   "seconds": "1",
+   "source": "if dst.len<=src.len or dst.len-src.len<=value.len: return -2"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "12",
+   "class": "1",
+   "was": "dst.len<=src.len or dst.len-src.len<=value.len",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if dst.len<=src.len or dst.len-src.len<=value.len: return -2"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "12",
+   "class": "1",
+   "was": "<=",
+   "became": "<",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if dst.len<=src.len or dst.len-src.len<=value.len: return -2"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "12",
+   "class": "1",
+   "was": "or",
+   "became": "and",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if dst.len<=src.len or dst.len-src.len<=value.len: return -2"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "12",
+   "class": "2",
+   "was": "-",
+   "became": "+",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if dst.len<=src.len or dst.len-src.len<=value.len: return -2"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "12",
+   "class": "2",
+   "was": "-",
+   "became": "+",
+   "result": "refused",
+   "seconds": "0",
+   "source": "if dst.len<=src.len or dst.len-src.len<=value.len: return -2"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "13",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "0",
+   "source": "for i in 0..<end: dst[i]=src[i]"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "15",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "0",
+   "source": "for i in 0..<value.len: dst[end+1+i]=value[i]"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "15",
+   "class": "2",
+   "was": "+",
+   "became": "-",
+   "result": "refused",
+   "seconds": "1",
+   "source": "for i in 0..<value.len: dst[end+1+i]=value[i]"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "15",
+   "class": "2",
+   "was": "+",
+   "became": "-",
+   "result": "refused",
+   "seconds": "1",
+   "source": "for i in 0..<value.len: dst[end+1+i]=value[i]"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "16",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "0",
+   "source": "for i in end..<src.len: dst[i+1+value.len]=src[i]"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "16",
+   "class": "2",
+   "was": "+",
+   "became": "-",
+   "result": "refused",
+   "seconds": "1",
+   "source": "for i in end..<src.len: dst[i+1+value.len]=src[i]"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "16",
+   "class": "2",
+   "was": "+",
+   "became": "-",
+   "result": "refused",
+   "seconds": "1",
+   "source": "for i in end..<src.len: dst[i+1+value.len]=src[i]"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "17",
+   "class": "2",
+   "was": "+",
+   "became": "-",
+   "result": "refused",
+   "seconds": "1",
+   "source": "return as_i64(src.len+1+value.len)"
+  },
+  {
+   "file": "attributes.lsrk",
+   "line": "17",
+   "class": "2",
+   "was": "+",
+   "became": "-",
+   "result": "refused",
+   "seconds": "1",
+   "source": "return as_i64(src.len+1+value.len)"
+  }
+ ]
+}

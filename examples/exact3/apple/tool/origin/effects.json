@@ -1,0 +1,245 @@
+{
+  "commands": [
+    "cargo rustc --offline --locked -p exact-apple-tool --lib --profile test --message-format=json -- --cfg origin_fixture_stock",
+    "cargo rustc --offline --locked -p exact-apple-tool --lib --profile test --message-format=json -- --cfg origin_fixture_linked"
+  ],
+  "filter": "harvest_origin_vectors --test-threads=1",
+  "rows": 342,
+  "archive": 36,
+  "calls": {
+    "at_selection_native": 44,
+    "at_selection_alerts": 22,
+    "at_selection_field_submit": 22,
+    "at_selection_separator_keys": 22,
+    "at_selection_field_handles": 22,
+    "at_selection_field_completion": 22,
+    "at_selection_field_policy": 22,
+    "at_origin_facts": 22,
+    "at_origin_unsupported": 22,
+    "at_origin_lacking": 6,
+    "at_origin_select_in": 39,
+    "at_origin_record": 45,
+    "at_origin_account_message": 54,
+    "at_origin_compile": 6,
+    "at_admit_ios_collection": 2,
+    "at_origin_range": 12,
+    "at_origin_select": 17,
+    "at_selection_app_drawers_requested": 12,
+    "at_selection_wire_origin": 162,
+    "at_origin_publish": 5,
+    "at_origin_transport": 4,
+    "at_origin_auth_link": 4,
+    "at_origin_view_prefix": 4,
+    "at_origin_link": 6,
+    "at_origin_start_arg": 4,
+    "at_origin_assets": 114,
+    "at_selection_wire_origin_registry": 231,
+    "at_origin_startup": 122,
+    "at_origin_entitle": 11,
+    "at_origin_entitlement": 22,
+    "at_origin_build": 11,
+    "at_origin_product_error": 34,
+    "at_origin_product_archive": 6,
+    "at_origin_directory": 122,
+    "at_origin_message": 16,
+    "at_selected": 5,
+    "at_origin_command": 109,
+    "at_origin_fragment": 37,
+    "at_build_target_origin_archive": 290,
+    "at_origin_recipe_flags": 70,
+    "at_origin_suffix": 70,
+    "at_origin_appkit": 64
+  },
+  "fixture": "external Cargo completion only",
+  "adapter_entries": [
+    "account_origin.archive",
+    "account_origin.entitle",
+    "account_origin.link",
+    "account_origin.record",
+    "account_origin.select",
+    "account_origin.select_in",
+    "account_origin.selected",
+    "account_origin.transport",
+    "account_origin.unsupported",
+    "origin.admit_ios_collection",
+    "origin.collection_declaration_range",
+    "origin.compile_for_build_in",
+    "origin.select",
+    "origin.view_prefix",
+    "origin.window_refusal",
+    "origin_product.archive",
+    "origin_product.build",
+    "origin_product.build_probe",
+    "origin_product.build_target_origin_archive",
+    "origin_product.build_target_origin_archive_with_options",
+    "origin_product.command",
+    "origin_product.identifiers",
+    "origin_product.link",
+    "origin_product.product_archive",
+    "origin_product.startup"
+  ],
+  "forwarders": [
+    "account_origin.select",
+    "origin.admit_ios_collection",
+    "origin_product.build_target_origin_archive"
+  ],
+  "fallbacks": {
+    "account_origin.archive": {
+      "entry": "at_origin_assets",
+      "positive": 114,
+      "bypassed": 112
+    },
+    "origin_product.build": {
+      "entry": "at_origin_build",
+      "positive": 11,
+      "bypassed": 10
+    },
+    "origin_product.build_probe": {
+      "entry": "at_origin_build",
+      "positive": 11,
+      "bypassed": 1
+    },
+    "origin_product.product_archive": {
+      "entry": "at_origin_product_archive",
+      "positive": 6,
+      "bypassed": 5
+    },
+    "origin_product.archive": {
+      "entry": "at_origin_assets",
+      "positive": 114,
+      "bypassed": 112
+    },
+    "origin_product.build_target_origin_archive_with_options": {
+      "entry": "at_build_target_origin_archive",
+      "positive": 290,
+      "bypassed": 0
+    },
+    "origin_product.identifiers": {
+      "entry": "at_origin_assets",
+      "positive": 114,
+      "bypassed": 106
+    },
+    "origin_product.link": {
+      "entry": "at_origin_link",
+      "positive": 6,
+      "bypassed": 0
+    }
+  },
+  "dependencies": {
+    "at_admit_ios_collection": [
+      "build::origin_product::harvest_origin_vectors",
+      "build::origin_product::harvest_origin_vectors_adapters"
+    ],
+    "at_build_target_origin_archive": [
+      "build::origin_product::harvest_origin_vectors_archive"
+    ],
+    "at_origin_account_message": [
+      ".json",
+      ".account"
+    ],
+    "at_origin_appkit": [
+      ".archive"
+    ],
+    "at_origin_assets": [
+      "build::origin_product::harvest_origin_vectors",
+      "build::origin_product::harvest_origin_vectors_archive"
+    ],
+    "at_origin_auth_link": [
+      ".json"
+    ],
+    "at_origin_build": [
+      ".json"
+    ],
+    "at_origin_command": [
+      "build::origin_product::harvest_origin_vectors_adapters",
+      "build::origin_product::harvest_origin_vectors_archive"
+    ],
+    "at_origin_compile": [
+      "build::origin_product::harvest_origin_vectors",
+      "build::origin_product::harvest_origin_vectors_adapters"
+    ],
+    "at_origin_directory": [
+      ".json",
+      ".archive",
+      ".adapters"
+    ],
+    "at_origin_entitle": [
+      ".json"
+    ],
+    "at_origin_entitlement": [
+      ".json"
+    ],
+    "at_origin_facts": [
+      ".account"
+    ],
+    "at_origin_fragment": [
+      ".adapters"
+    ],
+    "at_origin_lacking": [
+      ".account"
+    ],
+    "at_origin_link": [
+      "build::origin_product::harvest_origin_vectors"
+    ],
+    "at_origin_message": [
+      ".json",
+      ".admit"
+    ],
+    "at_origin_product_archive": [
+      "build::origin_product::harvest_origin_vectors_adapters"
+    ],
+    "at_origin_product_error": [
+      ".json",
+      ".archive",
+      ".adapters"
+    ],
+    "at_origin_publish": [
+      "build::origin_product::harvest_origin_vectors",
+      "build::origin_product::harvest_origin_vectors_adapters",
+      "build::origin_tests::harvest_origin_vectors_admission"
+    ],
+    "at_origin_range": [
+      "build::origin_tests::harvest_origin_vectors_admission"
+    ],
+    "at_origin_recipe_flags": [
+      ".archive"
+    ],
+    "at_origin_record": [
+      ".json",
+      ".adapters"
+    ],
+    "at_origin_select": [
+      "build::origin_product::harvest_origin_vectors",
+      "build::origin_product::harvest_origin_vectors_adapters",
+      "build::origin_tests::harvest_origin_vectors_admission"
+    ],
+    "at_origin_select_in": [
+      "build::account_origin::tests::harvest_origin_vectors_account",
+      "build::origin_product::harvest_origin_vectors",
+      "build::origin_product::harvest_origin_vectors_adapters"
+    ],
+    "at_origin_start_arg": [
+      ".json"
+    ],
+    "at_origin_startup": [
+      ".json",
+      ".adapters"
+    ],
+    "at_origin_suffix": [
+      ".archive"
+    ],
+    "at_origin_transport": [
+      ".json"
+    ],
+    "at_origin_unsupported": [
+      "build::origin_product::harvest_origin_vectors",
+      "build::origin_product::harvest_origin_vectors_adapters"
+    ],
+    "at_origin_view_prefix": [
+      "build::origin_product::harvest_origin_vectors"
+    ],
+    "at_selected": [
+      "build::origin_product::harvest_origin_vectors_adapters"
+    ]
+  }
+}

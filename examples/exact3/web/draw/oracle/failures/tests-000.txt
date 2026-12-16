@@ -1,23 +1,276 @@
 Running tests/authored_data.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/105e25489db4bbf2/out/authored_data-105e25489db4bbf2)
 
 running 15 tests
+test every_browser_fixture_script_parses_without_a_browser ... FAILED
 test snapshot_constant_data_preserves_delivery ... FAILED
 
 failures:
 
+---- every_browser_fixture_script_parses_without_a_browser stdout ----
+
+thread 'every_browser_fixture_script_parses_without_a_browser' (3190211) panicked at web/tests/authored_data.rs:663:5:
+633 | 	} catch (err) {
+634 | 		loadErrors.push(err);
+635 | 	}
+636 | 	if (!nativeBinding) {
+637 | 		if (loadErrors.length > 0) {
+638 | 			const error = /* @__PURE__ */ new Error("Cannot find native binding. npm has a bug related to optional dependencies (https://github.com/npm/cli/issues/4828). Please try `npm i` again after removing both package-lock.json and node_modules directory.");
+                                           ^
+error: Cannot find native binding. npm has a bug related to optional dependencies (https://github.com/npm/cli/issues/4828). Please try `npm i` again after removing both package-lock.json and node_modules directory.
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:638:38)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: ENOENT while resolving package '@rolldown/binding-wasm32-wasi' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module './rolldown-binding.wasi.cjs' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: ENOENT while resolving package '@rolldown/binding-linux-x64-gnu' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: ENOENT while resolving package '@rolldown/binding-linux-x64-gnu' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module './rolldown-binding.wasi.cjs' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: ENOENT while resolving package '@rolldown/binding-linux-x64-gnu' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: ENOENT while resolving package '@rolldown/binding-linux-x64-gnu' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+Bun v1.3.14 (Linux x64)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
 ---- snapshot_constant_data_preserves_delivery stdout ----
 
-thread 'snapshot_constant_data_preserves_delivery' (2259538) panicked at web/tests/authored_data.rs:1145:5:
+thread 'snapshot_constant_data_preserves_delivery' (3193018) panicked at web/tests/authored_data.rs:1145:5:
 assertion `left == right` failed
   left: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json e9c94f4f4ad0730956cbcc2b422453f4ad328785659dfa41a6a7f7bcb1babcea", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
  right: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json 2cdb808ee9d8604e31b9e1bfadb4a0dc54a00671467503fda8584e135dec592c", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 failures:
+    every_browser_fixture_script_parses_without_a_browser
     snapshot_constant_data_preserves_delivery
 
-test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.86s
+test result: FAILED. 12 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.86s
 
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
 
@@ -35,23 +288,23 @@ failures:
 ---- counter_closure_ratchet stdout ----
 counter document: 1262 raw, 495 Brotli
 
-thread 'counter_closure_ratchet' (2262155) panicked at web/tests/browser_fixture.rs:827:9:
+thread 'counter_closure_ratchet' (3194981) panicked at web/tests/browser_fixture.rs:827:9:
 counter.brotli = 495
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- seeded_client_hangup_keeps_the_next_request_alive stdout ----
 
-thread 'seeded_client_hangup_keeps_the_next_request_alive' (2262244) panicked at web/tests/browser_fixture.rs:593:56:
+thread 'seeded_client_hangup_keeps_the_next_request_alive' (3195019) panicked at web/tests/browser_fixture.rs:593:56:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 
 ---- seeded_idle_client_does_not_block_server_shutdown stdout ----
 
-thread 'seeded_idle_client_does_not_block_server_shutdown' (2262399) panicked at web/tests/browser_fixture.rs:545:56:
+thread 'seeded_idle_client_does_not_block_server_shutdown' (3195090) panicked at web/tests/browser_fixture.rs:545:56:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 
 ---- seeded_active_browser_steps stdout ----
 
-thread 'seeded_active_browser_steps' (2262196) panicked at web/tests/browser_fixture.rs:873:5:
+thread 'seeded_active_browser_steps' (3195011) panicked at web/tests/browser_fixture.rs:873:5:
 bun test v1.3.14 (0d9b296a)
 
 running 1 test
@@ -62,14 +315,14 @@ failures:
 failures:
     std_site
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.53s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.13s
 
 
-web/tests/browser.test.mjs:
-
-thread 'std_site' (2262413) panicked at web/tests/browser_fixture.rs:288:56:
+thread 'std_site' (3195087) panicked at web/tests/browser_fixture.rs:288:56:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+web/tests/browser.test.mjs:
 36 |   let timer,active=true;
 37 |   const reading=(async()=>{
 38 |     while(active){
@@ -81,7 +334,7 @@ error: browser_fixture exited before readiness: 101
       at <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:41:38)
       at async fixtureAddress ($TMPDIR/linked/web/tests/browser.test.mjs:45:28)
       at async <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:89:16)
-(fail) (unnamed) [1565.82ms]
+(fail) (unnamed) [1158.43ms]
 103 |       let timer;
 104 |       try {
 105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
@@ -95,17 +348,17 @@ Expected: 0
 Received: 101
 
       at <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:108:22)
-(fail) (unnamed) [1.53ms]
+(fail) (unnamed) [0.83ms]
 
  0 pass
  2 fail
  1 expect() calls
-Ran 2 tests across 1 file. [1.78s]
+Ran 2 tests across 1 file. [1255.00ms]
 
 
 ---- seeded_text_geometry stdout ----
 
-thread 'seeded_text_geometry' (2262407) panicked at web/tests/browser_fixture.rs:790:9:
+thread 'seeded_text_geometry' (3195100) panicked at web/tests/browser_fixture.rs:790:9:
 assertion `left == right` failed: bun test v1.3.14 (0d9b296a)
 
 running 1 test
@@ -116,19 +369,19 @@ failures:
 failures:
     std_site
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.38s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.49s
 
-
-web/tests/browser.test.mjs:
    Compiling ring v0.17.14
    Compiling exact-trust v0.1.0 ($TMPDIR/linked/trust)
    Compiling exact-delivery v0.1.0 ($TMPDIR/linked/delivery)
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
-    Finished `test` profile [unoptimized] target(s) in 48.28s
+    Finished `test` profile [unoptimized] target(s) in 41.21s
 
-thread 'std_site' (2297927) panicked at web/tests/browser_fixture.rs:288:56:
+thread 'std_site' (3225325) panicked at web/tests/browser_fixture.rs:288:56:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+web/tests/browser.test.mjs:
 36 |   let timer,active=true;
 37 |   const reading=(async()=>{
 38 |     while(active){
@@ -140,7 +393,7 @@ error: browser_fixture exited before readiness: 101
       at <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:41:38)
       at async fixtureAddress ($TMPDIR/linked/web/tests/browser.test.mjs:45:28)
       at async <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:89:16)
-(fail) (unnamed) [49778.06ms]
+(fail) (unnamed) [42858.85ms]
 103 |       let timer;
 104 |       try {
 105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
@@ -154,12 +407,12 @@ Expected: 0
 Received: 101
 
       at <anonymous> ($TMPDIR/linked/web/tests/browser.test.mjs:108:22)
-(fail) (unnamed) [0.95ms]
+(fail) (unnamed) [2.59ms]
 
  0 pass
  2 fail
  2 expect() calls
-Ran 2 tests across 1 file. [49.92s]
+Ran 2 tests across 1 file. [42.95s]
 
   left: false
  right: true
@@ -172,7 +425,7 @@ failures:
     seeded_idle_client_does_not_block_server_shutdown
     seeded_text_geometry
 
-test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 50.26s
+test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 43.15s
 
 error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
 
@@ -195,7 +448,6 @@ error: Failed to start server. Is port 0 in use?
       at $TMPDIR/linked/web/tests/cold-entries/compare.mjs:244:19
 
 Bun v1.3.14 (Linux x64)
-test cold_entry_browser_subset ... FAILED
 77 |   return address.startsWith('/detail/') ? '/test-resource/' + address.slice('/detail/'.length) : null;
 78 | }
 79 |
@@ -213,18 +465,19 @@ error: Failed to start server. Is port 0 in use?
 
 Bun v1.3.14 (Linux x64)
 test cold_entries_match_full_publications_in_chromium ... FAILED
+test cold_entry_browser_subset ... FAILED
 
 failures:
 
----- cold_entry_browser_subset stdout ----
+---- cold_entries_match_full_publications_in_chromium stdout ----
 
-thread 'cold_entry_browser_subset' (2307521) panicked at web/tests/cold-entries.rs:89:10:
+thread 'cold_entries_match_full_publications_in_chromium' (3235658) panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
----- cold_entries_match_full_publications_in_chromium stdout ----
+---- cold_entry_browser_subset stdout ----
 
-thread 'cold_entries_match_full_publications_in_chromium' (2307520) panicked at web/tests/cold-entries.rs:89:10:
+thread 'cold_entry_browser_subset' (3235659) panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
 
 
@@ -232,6 +485,6 @@ failures:
     cold_entries_match_full_publications_in_chromium
     cold_entry_browser_subset
 
-test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
 error: test failed, to rerun pass `-p exact-static-web --test cold-entries`

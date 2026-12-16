@@ -1,0 +1,298 @@
+fn at_swift_base(h: AtSwiftHooks, policy: AtOwnerPolicy, surface, contacts: Slice[u8], edit dst: Slice[u8], edit n: u64) -> i64:
+	facets fuel
+	let completion=h.row_recycle!=0 and (policy.scroll_completion!=0 or h.development!=0 or h.resident!=0)
+	if h.scroll_touch!=0:
+		at_swift_put(edit dst:, edit n:, s: b"typealias ReportingScrollBase = SceneTapScroll\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"typealias ReportingScrollBase = UIScrollView\n")
+	if h.appearance!=0:
+		at_swift_put(edit dst:, edit n:, s: b"typealias PlatformControl = SceneControl\n")
+	else if h.scroll_touch!=0:
+		at_swift_put(edit dst:, edit n:, s: b"typealias PlatformControl = PlainSceneTapControl\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"typealias PlatformControl = UIControl\n")
+	if h.appearance!=0:
+		at_swift_put(edit dst:, edit n:, s: b"typealias PlatformScroll = SceneScroll\n")
+	else if completion:
+		at_swift_put(edit dst:, edit n:, s: b"typealias PlatformScroll = CompletionScroll\n")
+	else if h.scroll_touch!=0:
+		at_swift_put(edit dst:, edit n:, s: b"typealias PlatformScroll = SceneTapScroll\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"typealias PlatformScroll = UIScrollView\n")
+	if h.appearance!=0:
+		at_swift_put(edit dst:, edit n:, s: b"typealias PlatformBox = SceneBox\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"typealias PlatformBox = UIView\n")
+	if h.typography!=0:
+		at_swift_put(edit dst:, edit n:, s: b"typealias PlatformLabel = TypographyLabel\n")
+	else if h.button!=0 or h.field!=0:
+		at_swift_put(edit dst:, edit n:, s: b"typealias PlatformLabel = ControlLabel\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"typealias PlatformLabel = UILabel\n")
+	if h.appearance!=0:
+		if h.pinned_headers!=0:
+			at_swift_put(edit dst:, edit n:, s: b"typealias SectionScrollBase = ")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"typealias SceneScrollBase = ")
+		if completion:
+			at_swift_put(edit dst:, edit n:, s: b"CompletionScroll")
+		else if h.scroll_touch!=0:
+			at_swift_put(edit dst:, edit n:, s: b"SceneTapScroll")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"UIScrollView")
+		if h.pinned_headers!=0:
+			at_swift_put(edit dst:, edit n:, s: b"\ntypealias SceneScrollBase = SectionScroll\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"\n@inline(__always) func applySectionHeaders(_ host: SessionView, _ snapshot: Snapshot, _ owners: Set<UInt32>, _ touched: Set<UInt32>) {}\n")
+	if h.scroll_touch!=0:
+		if h.appearance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"extension SceneControl: SceneTapTarget {}\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"final class PlainSceneTapControl: UIControl, SceneTapTarget {}\n")
+		if h.button!=0:
+			at_swift_put(edit dst:, edit n:, s: b"extension SceneButton: SceneTapTarget {}\n")
+		if h.hrefs!=0:
+			at_swift_put(edit dst:, edit n:, s: b"extension LinkTextControl: SceneTapTarget {}\n")
+	if h.row_recycle==0:
+		at_swift_put(edit dst:, edit n:, s: b"typealias RowRecyclePlan = Void\ntypealias RecycledViews = Void\n")
+	if h.sdui!=0:
+		at_swift_put(edit dst:, edit n:, s: b"typealias ExactSduiHostRef = ExactSduiSessionBridge\n")
+		at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func makeExactSduiBridge(_ sessionId: UInt64, _ envelopeDigest: UInt64, _ viewportHeight: CGFloat) -> ExactSduiSessionBridge {\n")
+		at_swift_put(edit dst:, edit n:, s: b"  ExactSduiSessionBridge(sessionId: sessionId, envelopeDigest: envelopeDigest, viewportHeight: viewportHeight)\n")
+		at_swift_put(edit dst:, edit n:, s: b"}\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"typealias ExactSduiHostRef = Void\n")
+		at_swift_put(edit dst:, edit n:, s: b"@inline(__always) func makeExactSduiBridge(_ sessionId: UInt64, _ envelopeDigest: UInt64, _ viewportHeight: CGFloat) -> ExactSduiHostRef {}\n")
+	at_swift_put(edit dst:, edit n:, s: b"extension SessionView {\n")
+	at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func controlFace(_ id: UInt32) { ")
+	if h.field!=0:
+		at_swift_put(edit dst:, edit n:, s: b"fieldFace(id);")
+	at_swift_put(edit dst:, edit n:, s: b" ")
+	if h.button!=0:
+		if h.images!=0:
+			at_swift_put(edit dst:, edit n:, s: b"buttonFace(id, symbolSource: buttonSymbol)")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"buttonFace(id)")
+	at_swift_put(edit dst:, edit n:, s: b" }\n")
+	if h.text_styles==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func styledFont(_ id: UInt32, _ font: UIFont) -> UIFont { font }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func styleText(_ label: UILabel, _ id: UInt32) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func applyLabel(_ label: UILabel, _ id: UInt32) {\n")
+		at_swift_put(edit dst:, edit n:, s: b"    let f = platformFont(id); if label.font != f { label.font = f }\n")
+		at_swift_put(edit dst:, edit n:, s: b"    let t = snapshot?.text(id) ?? \"\"; if label.text != t { label.text = t }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  }\n")
+	if h.appearance==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func style(_ id: UInt32) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func refreshAppearance() {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func mountOrder(_ roots: [UInt32]) -> [UInt32] { snapshot?.subtree(roots) ?? [] }\n")
+	if n>as_u64(dst.len): return -as_i64(n)
+	let used_world_hooks=at_world_hooks(view: true, canvas: h.canvas!=0, worlds: h.worlds!=0, present: h.world_surface!=0xffffffff, surface:, contacts:, edit d: dst.tail_mut(as_u32(n)))
+	if used_world_hooks<0: return -as_i64(n)+used_world_hooks
+	n+=as_u64(used_world_hooks)
+	if h.tier2_text!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  func tier2TextViewType(_ id: UInt32) -> UIView.Type? { (snapshot?.row(id, .glyphlines) as ExactSceneGlyphLines?) != nil ? GlyphTextView.self : nil }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func isNonInteractiveTextView(_ view: UIView) -> Bool {\n")
+		at_swift_put(edit dst:, edit n:, s: b"    if view is UILabel { return true }\n")
+		at_swift_put(edit dst:, edit n:, s: b"    guard view is GlyphTextView else { return false }\n")
+		at_swift_put(edit dst:, edit n:, s: b"    var cur = view.superview\n")
+		at_swift_put(edit dst:, edit n:, s: b"    while let ancestor = cur {\n")
+		at_swift_put(edit dst:, edit n:, s: b"      if ancestor is UIControl { return true }\n")
+		at_swift_put(edit dst:, edit n:, s: b"      if ancestor === self { return false }\n")
+		at_swift_put(edit dst:, edit n:, s: b"      cur = ancestor.superview\n")
+		at_swift_put(edit dst:, edit n:, s: b"    }\n")
+		at_swift_put(edit dst:, edit n:, s: b"    return false\n")
+		at_swift_put(edit dst:, edit n:, s: b"  }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func glyphTextFace(_ id: UInt32) { syncGlyphTextFace(id) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  func addGlyphTextTouched(_ touched: inout Set<UInt32>, _ revision: Revision) { touched.formUnion(revision.glyph_lines.map(\\.node)) }\n")
+		if h.tier2_stress_lab!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  func runTier2BenchIfNeeded(_ raw: UnsafeMutableRawPointer) { runTier2BenchIfRequested(raw) }\n")
+			at_swift_put(edit dst:, edit n:, s: b"  func bringTier2OverlayToFront() { bringTier2StressLabToFront() }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func runTier2BenchIfNeeded(_ raw: UnsafeMutableRawPointer) {}\n")
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func bringTier2OverlayToFront() {}\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func tier2TextViewType(_ id: UInt32) -> UIView.Type? { nil }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func isNonInteractiveTextView(_ view: UIView) -> Bool { view is UILabel }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func glyphTextFace(_ id: UInt32) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func addGlyphTextTouched(_ touched: inout Set<UInt32>, _ revision: Revision) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func resetRecycledGlyphText(_ view: UIView) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func runTier2BenchIfNeeded(_ raw: UnsafeMutableRawPointer) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func bringTier2OverlayToFront() {}\n")
+	if h.heading==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func headingFont(_ id: UInt32) -> UIFont? { nil }\n")
+	if h.gestures!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  @MainActor func gestureFace(_ id: UInt32) { guard let view = views[id], let s = snapshot else { return }; let row: ExactSceneGesture? = s.row(id, .gesture); let dsl: String? = row.map { _ in stringBytes { exact_snapshot_side_text(s.raw, SceneTable.gesture.rawValue, UInt64(id), $0) } }; ExactGestureBridge.sync(view, in: self, nodeId: UInt64(id), dsl: dsl, paintLayer: ")
+		if h.appearance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"layers[id]")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"nil")
+		if h.gesture_commits!=0:
+			at_swift_put(edit dst:, edit n:, s: b", onCommit: { [weak self] nid, wire, payload in self?.dispatchGestureCommit(nid, wire, payload) }")
+		at_swift_put(edit dst:, edit n:, s: b", styleMask: row?.style_mask ?? 0, tx: Double(row?.tx ?? 0), ty: Double(row?.ty ?? 0), scale: Double(row?.scale ?? 1), rotate: Double(row?.rotate ?? 0), opacity: Double(row?.opacity ?? 1), height: Double(row?.height ?? 0), targetDepth: row?.target_depth ?? 0) }\n")
+		if h.gesture_commits!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  @MainActor func syncReorderScene() { ExactGestureBridge.syncReorder(in: self, onCommit: { [weak self] nid, wire, payload in self?.dispatchGestureCommit(nid, wire, payload) }) }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @MainActor func syncReorderScene() { ExactGestureBridge.syncReorder(in: self) }\n")
+		if h.appearance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func reorderPaintLayer(_ id: UInt32) -> CALayer? { layers[id] }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func reorderPaintLayer(_ id: UInt32) -> CALayer? { nil }\n")
+		if h.row_recycle!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  @MainActor func reorderEnqueueScroll(_ scroll: UIScrollView, interactive: Bool) { enqueueReorderAutoScroll(scroll, interactive: interactive) }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func reorderEnqueueScroll(_ scroll: UIScrollView, interactive: Bool) {}\n")
+		if h.gesture_commits!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  @MainActor func dispatchGestureCommit(_ nodeId: UInt64, _ wire: UInt32, _ payload: String) {\n    guard let target = snapshot?.nativeTarget(UInt32(nodeId)), let kind = SceneNativeEvent(rawValue: wire) else {\n      if wire == 17 { ExactGestureBridge.rejectReorderHold(in: self) }\n      return\n    }\n    let ok = nativeInput(target, kind, value: payload, reportError: false)\n    if ok && kind == .transformrelease { GestureSessionHost.forHost(self).reconcilePhoto(nodeId) }\n    if wire == 17 && !ok { ExactGestureBridge.rejectReorderHold(in: self) }\n  }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @MainActor func resetRecycledGesture(_ view: UIView) { ExactGestureBridge.resetRecycled(view, in: self) }\n")
+		if h.appearance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  @MainActor func syncGestureBridge(_ id: UInt32, dsl: String?) { if let view = views[id] { ExactGestureBridge.sync(view, in: self, nodeId: UInt64(id), dsl: dsl, paintLayer: layers[id]) } }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @MainActor func syncGestureBridge(_ id: UInt32, dsl: String?) { if let view = views[id] { ExactGestureBridge.sync(view, in: self, nodeId: UInt64(id), dsl: dsl, paintLayer: nil) } }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @MainActor func detachGestureBridge(_ id: UInt32) { if let view = views[id] { ExactGestureBridge.detach(view) } }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @MainActor func detachAllGestureBridges() { views.values.forEach { ExactGestureBridge.detach($0) }; ExactGestureBridge.closeSession(self) }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func gestureFace(_ id: UInt32) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func syncReorderScene() {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func resetRecycledGesture(_ view: UIView) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func syncGestureBridge(_ id: UInt32, dsl: String?) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func detachGestureBridge(_ id: UInt32) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func detachAllGestureBridges() {}\n")
+	if h.gestures!=0 or h.transform!=0 or h.motion!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func frameView(_ v: UIView, _ f: CGRect) { if CATransform3DIsIdentity(v.layer.transform) { if v.frame != f { v.frame = f } } else { (v.bounds.size, v.center) = (f.size, CGPoint(x: f.midX, y: f.midY)) } }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func frameLayer(_ l: CALayer, _ f: CGRect) { if CATransform3DIsIdentity(l.transform) { if l.frame != f { l.frame = f } } else { (l.bounds.size, l.position) = (f.size, CGPoint(x: f.midX, y: f.midY)) } }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func frameView(_ v: UIView, _ f: CGRect) { if v.frame != f { v.frame = f } }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func frameLayer(_ l: CALayer, _ f: CGRect) { if l.frame != f { l.frame = f } }\n")
+	return 0
+
+fn at_swift_features(h: AtSwiftHooks, session: Slice[u8], edit dst: Slice[u8], edit n: u64) -> i64:
+	facets fuel
+	if h.vectors!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func addVectorTouched(_ touched: inout Set<UInt32>, _ revision: Revision, _ snapshot: Snapshot) {\n")
+		at_swift_put(edit dst:, edit n:, s: b"    touched.formUnion(vectorRoots(revision.vectors.map { $0.node }))\n")
+		if h.vector_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"    if seeded(\"vector-extra-work\") { touched.formUnion(vectorRoots(snapshot.all)) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func loadVectorsIfNeeded() throws {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func vectorFace(_ id: UInt32) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func addVectorTouched(_ touched: inout Set<UInt32>, _ revision: Revision, _ snapshot: Snapshot) {}\n")
+	if h.vector_acceptance==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func vectorAccessibilitySeed(_ view: UIView) {}\n")
+	if h.hrefs==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func hrefFace(_ id: UInt32) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) @discardableResult func followHref(_ id: UInt32) -> Bool { false }\n")
+	if h.images==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func imageFace(_ id: UInt32) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func refreshImages() {}\n")
+	if h.hover==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func updateHover(_ view: UIView, _ node: ExactSceneNode) {}\n")
+	if h.visual_effects==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func applyNativeAppearances(_ touched: Set<UInt32>, _ gates: Set<UInt32>) {}\n")
+	if h.document_head==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func presentDocumentTitle() {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func updateDocumentTitle(contextChanged: Bool, revision: Revision) {}\n")
+	if h.accessibility==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func presentAccess(_ view: UIView, _ id: UInt32, inert: @autoclosure () -> Bool? = nil) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func announceModal() {}\n")
+	at_swift_put(edit dst:, edit n:, s: session)
+	let rows=at_swift_recycle(h:, edit dst:, edit n:)
+	if rows<0: return rows
+	if h.scroll==0 or h.viewport==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func locateScrollInset(_ id: UInt32, under parent: UIView) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func rememberFloatingSearch(_ field: UITextField) {}\n")
+	if h.scene_admission_acceptance==0 or h.viewport==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func captureViewportFrame(_ revision: UInt64) {}\n")
+	if h.field!=0:
+		if h.padded_fields==0:
+			at_swift_put(edit dst:, edit n:, s: b"  typealias PlatformTextField = UITextField\n  @inline(__always) func applyFieldInsets(_ field: UITextField, _ id: UInt32) {}\n  @inline(__always) func fieldContentInsets(_ id: UInt32) -> UIEdgeInsets { .zero }\n")
+		if h.field_input!=0 or h.development!=0 or h.navigation_acceptance!=0 or h.captured_input_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func listensToFieldEdits() -> Bool { true }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func listensToFieldEdits() -> Bool { false }\n")
+		if h.field_input!=0 or h.captured_input_acceptance!=0:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func deliverFieldInput(_ session: UnsafeMutableRawPointer, _ target: ExactSceneTarget, _ delivered: String, _ capture: FieldCapture) {\n")
+			if h.captured_shown!=0 or h.canvas_field_events!=0:
+				at_swift_put(edit dst:, edit n:, s: b"    guard let shown = snapshot?.shown(target) else { settleFields(); return }\n")
+				at_swift_put(edit dst:, edit n:, s: b"    deliverText(shown, delivered, capture: capture)\n")
+			else:
+				at_swift_put(edit dst:, edit n:, s: b"    var target = target\n")
+				at_swift_put(edit dst:, edit n:, s: b"    let bytes = Array(delivered.utf8)\n")
+				at_swift_put(edit dst:, edit n:, s: b"    let queued = bytes.withUnsafeBufferPointer { exact_session_text(session, &target, $0.baseAddress, $0.count) }\n")
+				at_swift_put(edit dst:, edit n:, s: b"    if !queued { refuse(sessionError()) }\n")
+				at_swift_put(edit dst:, edit n:, s: b"    runPosted()\n")
+			at_swift_put(edit dst:, edit n:, s: b"  }\n")
+		else:
+			at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func deliverFieldInput(_ session: UnsafeMutableRawPointer, _ target: ExactSceneTarget, _ delivered: String, _ capture: FieldCapture) {}\n")
+		if h.textarea!=0:
+			if h.field_keys!=0:
+				at_swift_put(edit dst:, edit n:, s: b"  func clearTextInputHeldKeys(_ id: UInt32) { heldKeys = heldKeys.filter { $0.value != id } }\n")
+			if h.development!=0:
+				at_swift_put(edit dst:, edit n:, s: b"  func clearTextInputPrivateCapture(_ id: UInt32) { privateFieldCaptures.remove(id) }\n")
+				if h.resident!=0:
+					at_swift_put(edit dst:, edit n:, s: b"  func recordTextInputSink(_ target: ExactSceneTarget) { textSink?(target); hostWitness.delivered() }\n")
+				else:
+					at_swift_put(edit dst:, edit n:, s: b"  func recordTextInputSink(_ target: ExactSceneTarget) { textSink?(target) }\n")
+			if h.native_hints!=0:
+				at_swift_put(edit dst:, edit n:, s: b"  func applyTextInputHints(_ id: UInt32, _ input: TextInputView) -> Bool {\n    guard let snapshot, let r: ExactSceneFieldHints = snapshot.row(id, .fieldhints) else { return false }\n    let value = stringBytes { count in exact_snapshot_side_text(snapshot.raw, SceneTable.fieldhints.rawValue, UInt64(id), count) }\n    let colour = r.coloured != 0 ? packedControlColour(r.light, r.dark) : nil\n    input.textInputSetPlaceholder(value, colour: colour)\n    return input.textInputApplyTraits(\n      field_capitalization(r.capitalization),\n      r.keyboard == 1 ? UIView(frame: .zero) : nil, field_keyboard(r.keyboard),\n      field_returnkey(r.returnkey), fieldContent(r.content),\n      r.correction_off != 0 ? .no : .default, r.spelling_off != 0 ? .no : .default,\n      r.secure != 0)\n  }\n")
+			if h.text_styles!=0:
+				at_swift_put(edit dst:, edit n:, s: b"  func textInputAlignmentFor(_ id: UInt32) -> NSTextAlignment? { textStyle(id).map { $0.alignment == 0 ? .natural : textAlignment($0.alignment - 1) } ?? .natural }\n")
+			if h.typography!=0:
+				at_swift_put(edit dst:, edit n:, s: b"  func applyTextInputDirection(_ id: UInt32, _ input: TextInputView) {\n    switch writingDirection(id) {\n    case .rightToLeft: input.semanticContentAttribute = .forceRightToLeft\n    case .leftToRight: input.semanticContentAttribute = .forceLeftToRight\n    default: input.semanticContentAttribute = .unspecified\n    }\n  }\n")
+	if h.sdui!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func hasSduiBridge() -> Bool { true }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func attachSduiBridgeIfSelected(_ sessionId: UInt64, _ envelopeDigest: UInt64) -> ExactSduiHostRef {\n")
+		at_swift_put(edit dst:, edit n:, s: b"    ExactSduiSessionBridge(sessionId: sessionId, envelopeDigest: envelopeDigest, viewportHeight: bounds.height)\n")
+		at_swift_put(edit dst:, edit n:, s: b"  }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func hasSduiBridge() -> Bool { false }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func attachSduiBridgeIfSelected(_ sessionId: UInt64, _ envelopeDigest: UInt64) -> ExactSduiHostRef {}\n")
+	return 0
+
+fn at_swift_recycle(h: AtSwiftHooks, edit dst: Slice[u8], edit n: u64) -> i64:
+	facets fuel
+	if h.row_recycle==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func prepareRowRecycle(_ snapshot: Snapshot, _ revision: Revision, _ removed: [UInt32]) -> RowRecyclePlan {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func detachRecycledViews(_ plan: RowRecyclePlan) -> RecycledViews {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func adoptRecycledViews(_ recycled: RecycledViews) {}\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func recycledPairedChildren(_ plan: RowRecyclePlan, _ snapshot: Snapshot) -> Set<UInt32> { [] }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func poolRemovedView(_ id: UInt32, _ view: UIView) -> Bool { false }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func takePooledView(_ type: UIView.Type) -> UIView? { nil }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func poolRemovedLayer(_ layer: CALayer) { layer.removeFromSuperlayer() }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func takePooledLayer() -> CALayer? { nil }\n")
+		return 0
+	if h.hover!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func rowRecycleShapeFlags() -> UInt32 { SceneFlag.pressable | SceneFlag.scrolls | SceneFlag.nativeHover | SceneFlag.fieldMultiline }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func rowRecycleShapeFlags() -> UInt32 { SceneFlag.pressable | SceneFlag.scrolls | SceneFlag.fieldMultiline }\n")
+	if h.typography!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func isPoolableView(_ vt: UIView.Type) -> Bool { vt == PlainTypographyLabel.self || vt == PlatformBox.self || vt == PlatformControl.self }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func isPoolableView(_ vt: UIView.Type) -> Bool { vt == PlatformLabel.self || vt == PlatformBox.self || vt == PlatformControl.self }\n")
+	if h.colour_scopes!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func canPoolLayer(_ layer: CALayer) -> Bool { guard let s = layer as? ScopedPaintLayer else { return false }; s.traitOwner = nil; return true }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func canPoolLayer(_ layer: CALayer) -> Bool { type(of: layer) == CALayer.self }\n")
+	if h.appearance!=0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func detachRecycledLayer(_ id: UInt32) -> CALayer? { layers.removeValue(forKey: id) }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func adoptRecycledLayer(_ id: UInt32, _ layer: CALayer) { layers[id] = layer }\n")
+	else:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func detachRecycledLayer(_ id: UInt32) -> CALayer? { nil }\n")
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func adoptRecycledLayer(_ id: UInt32, _ layer: CALayer) {}\n")
+	if h.hover==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func resetRecycledHover(_ view: UIView) {}\n")
+	if h.images==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func resetRecycledImage(_ id: UInt32, _ view: UIView) {}\n")
+	if h.accessibility==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func resetRecycledAccess(_ id: UInt32, _ view: UIView) {}\n")
+	if h.test_identifiers==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func adoptRecycledTestIdentifier(_ id: UInt32, _ view: UIView) {}\n")
+	if h.colour_scopes==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func resetRecycledColourScope(_ id: UInt32, _ view: UIView) {}\n")
+	if h.button==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func resetRecycledButton(_ view: UIView) {}\n")
+	if h.vectors==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func resetRecycledVector(_ id: UInt32, _ view: UIView) {}\n")
+	if h.field==0:
+		at_swift_put(edit dst:, edit n:, s: b"  @inline(__always) func resetRecycledInput(_ id: UInt32, _ view: UIView) {}\n")
+	return 0

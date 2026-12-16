@@ -1,0 +1,37 @@
+// Feed scripted native results. Record only the requests and final status.
+@export_abi
+pub fn gv_objects_memory_trace(edit q: Slice[u64]) -> u32:
+	facets fuel
+	var state: FixedArray[u64, 58]=fixed_new()
+	state[0]=q[0]
+	state[1]=7
+	state[2]=4294967297
+	state[11]=64
+	state[12]=2
+	state[23]=2
+	state[24]=q[3]
+	state[25]=1
+	state[26]=17
+	for i in 0..<10:
+		let status=gv_objects_memory(edit q: state.as_mut_slice())
+		if status!=1:
+			if status==0 and state[3]==1:
+				state[57]=1
+				continue
+			q[5]=state[15]
+			return status
+		let op=state[3]
+		let at=6+4*as_u32(state[2]-4294967298)
+		for j in 0..<4: q[at+j]=state[3+j]
+		state[17]=7
+		state[18]=state[2]
+		state[19]=0
+		if op==q[1]: state[19]=4294967292
+		state[20]=4294967305
+		state[21]=q[2]
+		if op==1538 or op==1539: state[20]=8589934593
+		if op==1541:
+			state[20]=4294967307
+			state[21]=q[4]
+			state[22]=128
+	return 4

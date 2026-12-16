@@ -50,18 +50,26 @@
         "007"
       ]
     },
-    "definitions": 145,
-    "source_sha256": "0837c9c7bb2b862c289b61fafc5a4a6ef89c53aad6e941f4a836dd7acaca97f1",
+    "mutation_manifests": {
+      "sign-in": "5ae7fec66f29851a5f0df5260b585d84f69118d46f9645df0707f96ea103a63d",
+      "sign-in/units/grants.lsrk": "32377cab7e0e417c01b9c7f1a44e9e15ce3c0925f0e0d8b10ed0541bbd21aa01",
+      "media/units/debug.lsrk": "1e743a72e8e81f4ca1a4f5b922c00d6c4525086c3ae071f4cae22b24a3b809a0",
+      "sign-in/units/provider.lsrk": "4e3d684a0a4452a8024024b19f62bfa8889bddb5722e9a60c5765d364f403cdd",
+      "sign-in/units/store.lsrk": "18f33b8082492e1b5b46aec0aa1c6f26065f4f3bf5c22a72d4a88586f1e6a8c4"
+    },
+    "definitions": 156,
+    "source_sha256": "7977de9af3c82dff59fb06b17db20f3acd65f1ae3385ae60525acd4ff2d1a271",
     "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 874,
-    "residual": 486
+    "approved": 930,
+    "residual": 508
   },
   "rung2": {
     "commands": [
       "cargo rustc --offline --locked -p exact-pkg-sign-in --release --example generated -- -Lnative=$WORK -lstatic=corepkg",
       "$CARGO_TARGET_DIR/release/examples/generated",
       "cargo test --offline --locked -p exact-pkg-sign-in --lib",
+      "cargo run --offline --locked -p exact-pkg-sign-in -q --example limits",
       "cargo run --offline --locked -p exact-pkg-sign-in -q --example vectors",
       "$LASER test replay.lsrk --native-timeout-ms 3600000 --json",
       "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=1048576 -o test.wasm",
@@ -69,6 +77,9 @@
       "$LASER test mutant.lsrk --native-timeout-ms 3600000 --json"
     ],
     "generated": {
+      "additional": {
+        "provider": 1000000
+      },
       "entries": {
         "assertion": 1000000,
         "authorize": 1000000,
@@ -91,23 +102,24 @@
         "scale": [
           {
             "ids": 1000,
-            "k_ns": 68940,
-            "rust_ns": 82706,
+            "k_ns": 266681,
+            "rust_ns": 113093,
             "used_words": 4504
           },
           {
             "ids": 10000,
-            "k_ns": 595991,
-            "rust_ns": 972699,
+            "k_ns": 2127472,
+            "rust_ns": 1616952,
             "used_words": 44500
           },
           {
             "ids": 40000,
-            "k_ns": 2267686,
-            "rust_ns": 4440553,
+            "k_ns": 9039164,
+            "rust_ns": 6134219,
             "used_words": 177832
           }
-        ]
+        ],
+        "split_pages": 26
       },
       "seed": 16742451095059,
       "steps": 1000000,
@@ -121,14 +133,28 @@
       "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
     ],
     "tests_sha256": "8373831b6836e9db50a5c3d133d7cf774eef6b6cb8d32c88883dbe6d18ca28c2",
-    "private_tests": 22,
-    "vectors_sha256": "69b3902faaceb221f3c61a21be21b3a707785ebc0a178daade915d01b8fb9d28",
+    "limits": {
+      "checks": {
+        "fence": "revoked",
+        "nonce_bytes": 4294967296,
+        "refusal": "InvalidArgument { field: \"userId\", reason: \"string length 131080 exceeds max_bytes 256\" }",
+        "reply": "InvalidArgument { field: \"result.identityToken\", reason: \"string length 131080 exceeds max_bytes 16384\" }",
+        "sibling": "authorized",
+        "state": "authorized",
+        "user_bytes": 131080
+      },
+      "text_bytes": 131080
+    },
+    "vectors_sha256": "fb8aa3808eeb8814147fa2bc30fe30031eeb86adc6f2bd8a5c9645a209a3c332",
+    "unit_tests_sha256": "8f120ed9427d47a29290fa517f518d2f62a9330511b6769cf937b728b7a83db1",
+    "unit_tests": 9,
+    "private_tests": 32,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 102,
+    "passed": 112,
     "refused": {
       "@exact/sign-in": 1,
       "target<=2": 1,
@@ -171,26 +197,66 @@
       "users[2]+=1": 1,
       "0..<id.len": 1,
       "if users.len<8: return 4294967295": 1,
-      "if op==2: return 0": 1
+      "if op==2: return 0": 1,
+      "users[link]=users[node+2]": 1,
+      "state.mismatch=1": 1,
+      "state.found=1": 1,
+      "words.len<=cap/2": 1,
+      "if words.len<=cap/2:": 1,
+      "not last or n>dst.len": 1
     },
-    "wasm_passed": 102,
-    "mutation_sha256": "dfee58213099a354b37b22225bbcaad522745cf5dec7664c4b02374db58be0ac"
+    "wasm_passed": 112,
+    "mutation_sha256": "eaed7ad13bead9080b6cb34a9beb776942932f395eb08b6e8533c27f25c4652c"
   },
   "rung3": {
     "commands": [
+      "cargo run --offline --locked -p exact-pkg-sign-in -q --example limits",
+      "EXACT_TEST_WRONG_K=si_store_miss cargo run --offline --locked -p exact-pkg-sign-in -q --example limits",
       "EXACT_TEST_SKIP_K=native cargo test --offline --locked -p exact-pkg-sign-in --lib -- --test-threads=1",
       "EXACT_TEST_SKIP_K=1 cargo test --offline --locked -p exact-pkg-sign-in --lib -- --test-threads=1",
       "EXACT_TRACE_K=$WORK/package.calls cargo test --offline --locked -p exact-pkg-sign-in",
+      "cargo test --offline --locked -p exact-pkg-sign-in --lib --no-run --message-format=json",
+      "EXACT_TEST_WRONG_K=si_assertion $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_door $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_error $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_grant_part $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_host $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_initial $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_label $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_login $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_next $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_scenario $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_schema $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_step $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_store $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_unbound $CARGO_LIB_TEST --test-threads=1",
+      "EXACT_TEST_WRONG_K=si_verify_assertion_nonce $CARGO_LIB_TEST --test-threads=1",
       "EXACT_TRACE_K=$WORK/dependent.calls cargo test --offline --locked -p exact-module-registry"
+    ],
+    "limits": {
+      "checks": {
+        "fence": "revoked",
+        "nonce_bytes": 4294967296,
+        "refusal": "InvalidArgument { field: \"userId\", reason: \"string length 131080 exceeds max_bytes 256\" }",
+        "reply": "InvalidArgument { field: \"result.identityToken\", reason: \"string length 131080 exceeds max_bytes 16384\" }",
+        "sibling": "authorized",
+        "state": "authorized",
+        "user_bytes": 131080
+      },
+      "text_bytes": 131080
+    },
+    "additional_controls": [
+      "si_store_miss"
     ],
     "required_native_entries": [
       "si_assertion",
       "si_door",
+      "si_error",
       "si_host",
       "si_label",
       "si_next",
-      "si_revocations",
       "si_scenario",
+      "si_store",
       "si_unbound"
     ],
     "native_control_calls": [
@@ -200,22 +266,88 @@
     "skip_native_refused": true,
     "skip_k_refused": true,
     "matched_package_tests": 5,
+    "wrong_answer_controls": {
+      "entries": 15,
+      "refused": 15,
+      "failed_tests": {
+        "si_assertion": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions"
+        ],
+        "si_door": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_error": [
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_grant_part": [
+          "tests::apple_and_google_slices_are_closure_scoped_and_verify_nonces",
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_host": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_initial": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions"
+        ],
+        "si_label": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_login": [
+          "tests::apple_and_google_slices_are_closure_scoped_and_verify_nonces",
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+          "tests::seeded_refuses_ungranted_client_id_wrong_target_and_tampered_nonce",
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_next": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_scenario": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions"
+        ],
+        "si_schema": [
+          "tests::apple_and_google_slices_are_closure_scoped_and_verify_nonces",
+          "tests::google_ios_client_id_is_optional_beside_required_server_client_id",
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions",
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_step": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions"
+        ],
+        "si_store": [
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions"
+        ],
+        "si_unbound": [
+          "tests::seeded_sign_in_refuses_desktop_linux_windows_and_apple_only_closure_excludes_google"
+        ],
+        "si_verify_assertion_nonce": [
+          "tests::apple_and_google_slices_are_closure_scoped_and_verify_nonces",
+          "tests::native_sign_in_host_matches_l1_parity_fences_revocation_and_isolates_sessions"
+        ]
+      }
+    },
     "package": {
       "name": "exact-pkg-sign-in",
       "passed": 5,
       "ignored": 0,
       "k_entries": {
         "si_assertion": 3,
-        "si_authorize_request": 7,
         "si_door": 9,
+        "si_error": 1,
+        "si_grant_part": 14,
         "si_host": 46,
         "si_initial": 1,
-        "si_label": 27,
+        "si_label": 26,
+        "si_login": 7,
         "si_next": 18,
-        "si_revocations": 10,
         "si_scenario": 4,
         "si_schema": 10,
         "si_step": 3,
+        "si_store": 35,
         "si_unbound": 1,
         "si_verify_assertion_nonce": 5
       }
@@ -226,32 +358,36 @@
       "ignored": 23,
       "k_entries": {
         "si_assertion": 2,
-        "si_authorize_request": 7,
         "si_door": 3,
+        "si_grant_part": 8,
         "si_host": 16,
         "si_initial": 1,
         "si_label": 10,
+        "si_login": 7,
         "si_next": 10,
-        "si_revocations": 3,
         "si_scenario": 4,
         "si_schema": 42,
         "si_step": 3,
+        "si_store": 13,
         "si_verify_assertion_nonce": 2
       }
     },
     "unreplayed": [],
+    "base_entries": [],
     "direct_calls": [
       "si_assertion",
-      "si_authorize_request",
       "si_door",
+      "si_error",
+      "si_grant_part",
       "si_host",
       "si_initial",
       "si_label",
+      "si_login",
       "si_next",
-      "si_revocations",
       "si_scenario",
       "si_schema",
       "si_step",
+      "si_store",
       "si_unbound",
       "si_verify_assertion_nonce"
     ],

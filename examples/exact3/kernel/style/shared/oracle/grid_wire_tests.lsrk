@@ -1,0 +1,467 @@
+from "api.lsrk" import KsGridField, ks_grid_next, ks_grid_check_decode, ks_grid_check_encode, ks_grid_parsers, ks_grid_parser_token, ks_grid_line_valid, ks_grid_placement_css
+
+fn ks_gw_check(sample: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	var short: FixedArray[u8,1]=fixed_new()
+	let mask=(as_u64(sample[0])<<36)|0xfffffc0fffffffff
+	let expected=sample.tail(1)
+	var p: u32=0
+	var start: u32=0
+	for id in 36..<42:
+		if ((mask>>id)&1)==0: continue
+		let pool=b"none2pxfooauto / span 2"
+		var offset: u32=0
+		var length: u32=0
+		if id==37: length=4
+		if id==38:
+			offset=4
+			length=3
+		if id==39:
+			offset=7
+			length=3
+		if id==40:
+			offset=10
+			length=13
+		let text=pool.tail(offset).take(length)
+		var v: u32=0
+		if id==36: v=4
+		if id==41: v=29
+		let size=text.len+4
+		var n=size
+		if text.len==0: n=1
+		short[0]=59
+		let tiny=ks_grid_check_encode(mask:,start:,value: v,text:,edit dst: short.as_mut_slice().take_mut(0))
+		if tiny.id!=id or tiny.status!=1 or tiny.consumed!=0 or tiny.value!=n or short[0]!=59: return false
+		let wrote=ks_grid_check_encode(mask:,start:,value: v,text:,edit dst: buf.as_mut_slice().take_mut(n))
+		if wrote.id!=id or wrote.status!=0 or wrote.consumed!=n: return false
+		let input=expected.tail(p)
+		for j in 0..<n:
+			if input[j]!=buf[j]: return false
+		let read=ks_grid_check_decode(mask:,start:,input:)
+		if read.id!=id or read.consumed!=n: return false
+		if text.len==0:
+			if read.status!=0 or read.value!=v: return false
+		else:
+			if read.value!=text.len: return false
+			if id<=38 and read.status!=5: return false
+			if id>=39 and read.status!=6: return false
+		for j in 0..<n:
+			let t=ks_grid_check_decode(mask:,start:,input: input.take(j))
+			if t.id!=id or t.status!=1: return false
+			if j>=4:
+				if t.consumed!=4 or t.value!=text.len: return false
+			else if t.consumed!=0: return false
+		p+=n
+		start=id+1
+	let done=ks_grid_check_decode(mask:,start:,input: expected.tail(p))
+	let wrote=ks_grid_check_encode(mask:,start:,value: 0,text: b"",edit dst: buf.as_mut_slice())
+	return p==expected.len and done.id==42 and done.status==0 and done.consumed==0 and wrote.id==42 and wrote.consumed==0
+
+@export_abi
+pub fn test_grid_enum_ranges() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,1]=fixed_new()
+	var output: FixedArray[u8,1]=fixed_new()
+	for i in 0..<256:
+		buf[0]=as_u8(i)
+		for j in 0..<2:
+			let id=36+j*5
+			let mask=as_u64(1)<<id
+			let read=ks_grid_check_decode(mask:,start: id,input: buf.as_slice())
+			let write=ks_grid_check_encode(mask:,start: id,value: i,text: b"",edit dst: output.as_mut_slice())
+			if read.id!=id or read.consumed!=1 or read.value!=i: return false
+			if i<=4+25*j:
+				if read.status!=0 or write.status!=0 or output[0]!=buf[0]: return false
+			else if read.status!=4 or write.status!=4 or write.value!=i: return false
+	return ks_grid_next(mask: 0xffffffffffffffff,start: 43)==42
+
+@export_abi
+pub fn test_grid_reader_errors() -> bool:
+	facets fuel
+	let mask: u64=1<<37
+	let long=ks_grid_check_decode(mask:,start: 0,input: b"\x01\x00\x00\x01")
+	if long.status!=2 or long.value!=16777217 or long.consumed!=4: return false
+	let bound=ks_grid_check_decode(mask:,start: 0,input: b"\x00\x00\x00\x01")
+	if bound.status!=1 or bound.value!=16777216 or bound.consumed!=4: return false
+	let bad=ks_grid_check_decode(mask:,start: 0,input: b"\x01\x00\x00\x00\xff")
+	if bad.status!=3 or bad.consumed!=5: return false
+	var dst: FixedArray[u8,5]=fixed_new()
+	if ks_grid_check_encode(mask:,start: 0,value: 0,text: b"\xff",edit dst: dst.as_mut_slice()).status!=3: return false
+	return ks_grid_check_encode(mask:,start: 0,value: 0,text: b"ab",edit dst: dst.as_mut_slice()).value==6
+
+fn ks_gw_parse(id: u32,s: Slice[u8],n,m,k,e: u32,word: u64) -> u32:
+	facets fuel
+	var names: FixedArray[u8,96]=fixed_new()
+	var pair: FixedArray[u32,8]=fixed_new()
+	var events: FixedArray[u64,1]=fixed_new()
+	var tokens: FixedArray[u64,1]=fixed_new()
+	tokens[0]=word
+	return ks_grid_parsers(id:,text: s,tokens: tokens.as_slice().take(k),edit names: names.as_mut_slice().take_mut(n),edit pair: pair.as_mut_slice().take_mut(m),edit events: events.as_mut_slice().take_mut(e))
+
+@export_abi
+pub fn test_grid_parsers() -> bool:
+	facets fuel
+	if ks_gw_parse(id: 36,s: b"row",n: 12,m: 0,k: 0,e: 0,word: 0)!=1: return false
+	if ks_gw_parse(id: 36,s: b"row",n: 11,m: 0,k: 0,e: 0,word: 0)!=0xffffffff: return false
+	if ks_gw_parse(id: 41,s: b"unsafe right",n: 39,m: 0,k: 0,e: 0,word: 0)!=30: return false
+	for i in 0..<2:
+		if ks_gw_parse(id: 37+i,s: b"none",n: 15,m: 0,k: 0,e: 0,word: 0)!=1: return false
+		if ks_gw_parse(id: 39+i,s: b"foo",n: 12,m: 8,k: 0,e: 0,word: 0)!=1: return false
+		if ks_gw_parse(id: 39+i,s: b"foo",n: 12,m: 7,k: 0,e: 0,word: 0)!=0xffffffff: return false
+		if ks_gw_parse(id: 39+i,s: b"foo/",n: 15,m: 8,k: 0,e: 0,word: 0)!=0: return false
+		if ks_gw_parse(id: 35+7*i,s: b"row",n: 12,m: 8,k: 0,e: 0,word: 0)!=0: return false
+	if ks_gw_parse(id: 38,s: b"\xff",n: 6,m: 0,k: 0,e: 0,word: 0)!=0: return false
+	let px=as_u64(ks_grid_parser_token(kind: 2,text: b"px"))|0x4000000000000000
+	if ks_gw_parse(id: 38,s: b"2px",n: 12,m: 0,k: 0,e: 0,word: px)!=0xfffffffe: return false
+	if ks_gw_parse(id: 38,s: b"2px",n: 12,m: 0,k: 1,e: 0,word: px)!=0xffffffff: return false
+	if ks_gw_parse(id: 38,s: b"2px",n: 12,m: 0,k: 1,e: 1,word: px)!=2: return false
+	if ks_gw_parse(id: 38,s: b"-2px",n: 15,m: 0,k: 1,e: 1,word: px|0x8000000000000000)!=0: return false
+	if ks_gw_parse(id: 38,s: b"?",n: 6,m: 0,k: 1,e: 1,word: 0)!=0: return false
+	if not ks_grid_line_valid(kind: 1,value: 3,name: b""): return false
+	var dst: FixedArray[u8,13]=fixed_new()
+	let n=ks_grid_placement_css(a: 0,x: 0,b: 3,y: 2,first: b"",last: b"",edit dst: dst.as_mut_slice())
+	return n==13 and dst.as_slice().eq_at(0,b"auto / span 2")
+
+@export_abi
+pub fn test_grid_wire_stock_0() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x00")
+
+@export_abi
+pub fn test_grid_wire_stock_1() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x01\x04")
+
+@export_abi
+pub fn test_grid_wire_stock_2() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x02\x04\x00\x00\x00\x6e\x6f\x6e\x65")
+
+@export_abi
+pub fn test_grid_wire_stock_3() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x03\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65")
+
+@export_abi
+pub fn test_grid_wire_stock_4() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x04\x03\x00\x00\x00\x32\x70\x78")
+
+@export_abi
+pub fn test_grid_wire_stock_5() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x05\x04\x03\x00\x00\x00\x32\x70\x78")
+
+@export_abi
+pub fn test_grid_wire_stock_6() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x06\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78")
+
+@export_abi
+pub fn test_grid_wire_stock_7() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x07\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78")
+
+@export_abi
+pub fn test_grid_wire_stock_8() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x08\x03\x00\x00\x00\x66\x6f\x6f")
+
+@export_abi
+pub fn test_grid_wire_stock_9() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x09\x04\x03\x00\x00\x00\x66\x6f\x6f")
+
+@export_abi
+pub fn test_grid_wire_stock_10() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x0a\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x66\x6f\x6f")
+
+@export_abi
+pub fn test_grid_wire_stock_11() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x0b\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x66\x6f\x6f")
+
+@export_abi
+pub fn test_grid_wire_stock_12() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x0c\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f")
+
+@export_abi
+pub fn test_grid_wire_stock_13() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x0d\x04\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f")
+
+@export_abi
+pub fn test_grid_wire_stock_14() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x0e\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f")
+
+@export_abi
+pub fn test_grid_wire_stock_15() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x0f\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f")
+
+@export_abi
+pub fn test_grid_wire_stock_16() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x10\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_17() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x11\x04\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_18() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x12\x04\x00\x00\x00\x6e\x6f\x6e\x65\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_19() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x13\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_20() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x14\x03\x00\x00\x00\x32\x70\x78\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_21() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x15\x04\x03\x00\x00\x00\x32\x70\x78\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_22() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x16\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_23() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x17\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_24() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x18\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_25() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x19\x04\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_26() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x1a\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_27() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x1b\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_28() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x1c\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_29() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x1d\x04\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_30() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x1e\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_31() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x1f\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32")
+
+@export_abi
+pub fn test_grid_wire_stock_32() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x20\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_33() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x21\x04\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_34() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x22\x04\x00\x00\x00\x6e\x6f\x6e\x65\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_35() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x23\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_36() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x24\x03\x00\x00\x00\x32\x70\x78\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_37() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x25\x04\x03\x00\x00\x00\x32\x70\x78\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_38() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x26\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_39() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x27\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_40() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x28\x03\x00\x00\x00\x66\x6f\x6f\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_41() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x29\x04\x03\x00\x00\x00\x66\x6f\x6f\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_42() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x2a\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x66\x6f\x6f\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_43() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x2b\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x66\x6f\x6f\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_44() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x2c\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_45() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x2d\x04\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_46() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x2e\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_47() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x2f\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_48() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x30\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_49() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x31\x04\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_50() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x32\x04\x00\x00\x00\x6e\x6f\x6e\x65\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_51() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x33\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_52() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x34\x03\x00\x00\x00\x32\x70\x78\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_53() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x35\x04\x03\x00\x00\x00\x32\x70\x78\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_54() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x36\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_55() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x37\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_56() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x38\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_57() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x39\x04\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_58() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x3a\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_59() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x3b\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_60() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x3c\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_61() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x3d\x04\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_62() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x3e\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_stock_63() -> bool:
+	facets fuel
+	return ks_gw_check(b"\x3f\x04\x04\x00\x00\x00\x6e\x6f\x6e\x65\x03\x00\x00\x00\x32\x70\x78\x03\x00\x00\x00\x66\x6f\x6f\x0d\x00\x00\x00\x61\x75\x74\x6f\x20\x2f\x20\x73\x70\x61\x6e\x20\x32\x1d")
+
+@export_abi
+pub fn test_grid_wire_utf8_boundary() -> bool:
+	facets fuel
+	let mask: u64=(1<<39)|(1<<41)
+	let name=b"\xf0\x9f\x8c\x8a"
+	var dst: FixedArray[u8,9]=fixed_new()
+	for j in 0..<9: dst[j]=127
+	for n in 0..<8:
+		let step=ks_grid_check_encode(mask:,start: 39,value: 0,text: name,edit dst: dst.as_mut_slice().take_mut(n))
+		if step.status!=1 or step.value!=8 or step.consumed!=0: return false
+		for j in 0..<9:
+			if dst[j]!=127: return false
+	if ks_grid_check_encode(mask:,start: 39,value: 0,text: name,edit dst: dst.as_mut_slice()).consumed!=8: return false
+	if dst[8]!=127 or dst[0]!=4 or not dst.as_slice().eq_at(4,name): return false
+	dst[8]=29
+	let first=ks_grid_check_decode(mask:,start: 39,input: dst.as_slice())
+	if first.status!=6 or first.id!=39 or first.consumed!=8 or first.value!=4: return false
+	let last=ks_grid_check_decode(mask:,start: 40,input: dst.as_slice().tail(first.consumed))
+	if last.id!=41 or last.status!=0 or last.value!=29 or last.consumed!=1: return false
+	dst[0]=3
+	let invalid=ks_grid_check_decode(mask:,start: 39,input: dst.as_slice())
+	return invalid.status==3 and invalid.consumed==7

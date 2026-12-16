@@ -4,6 +4,45 @@ Import the following stable interfaces from the named file in
 [shared](shared/). Each parser entry owns a separate session. Do
 not share a live token loan or document IDs between files.
 
+## Cross-crate requests
+
+All paths below are relative to shared/. Counts overlap. An operation
+marked partial can still refuse work with status 4.
+
+| Consumer | Lines waiting | Stable K entry and vendor files | State |
+|---|---:|---|---|
+| contract/cli File | 13012 | cs_source_read and cs_source_normalize via source-vendor.py, cs_file_cleared_equal in equality.lsrk and document.lsrk | Partial grammar, cleared comparison available |
+| contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_tables in expand_views.lsrk, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk, plus document.lsrk and calls.lsrk | State and derive lifting available, population partial |
+| cli check_admit, check and release | 1999 | cs_ast_span and cs_ast_spelling in document.lsrk, ordered keys in locations.lsrk | Published |
+| contract/types checked expansion and hygiene | 1497 | cs_expand_checked_tables in expand_views.lsrk as for lower, cs_expand_action_roots in action_roots.lsrk via action-vendor.py | Partial |
+| contract/lower route guard | 1327 | cs_guard_root_resources in guard.lsrk via guard-vendor.py | Published |
+| contract/analyze expanded expressions | 900 | cs_expanded_call, cs_scoped_operand, cs_operand_binding and cs_expanded_owner in expanded.lsrk and document.lsrk, expansion as for lower | Readers published, expansion partial |
+| contract/analyze Module | 232 | cs_expanded_module in expanded.lsrk and document.lsrk | Published |
+
+## guard.lsrk
+
+Run `python3 -B shared/guard-vendor.py DEST` from this crate. Vendor
+guard.lsrk, guard_kernel.lsrk and document.lsrk from DEST. The generated
+kernel links the production inline/routes.lsrk walk and the normalizer
+object reader. No compiler, Rust or Python callback runs at query time.
+
+Call cs_guard_root_resources once per interned predicate. Pass the
+published lease, the predicate's generation and revision, the original
+Expr row from RouteGuardDecl field 0, the file's rows, cells, ranges,
+edges and text, a separate editable u64 scratch loan and an editable
+u32 names loan. Row IDs and pools must come from the same checked file.
+Use the original predicate even when committed bodies have changed.
+
+CsGuardResources has four u32 fields in order, generation, revision,
+status and count. Status 0 returns the unchanged identity. Read the
+first count entries as original ResourceDecl name range IDs using
+cs_ast_text. Names are sorted by UTF-8 bytes and unique. The walk
+follows first-component derives, stops at resource names and breaks
+cycles. It excludes locally bound reads. An empty list is successful.
+Status 2 requires a larger scratch or names loan. Status 3 rejects
+stale handles, a missing File or Expr, or short input pools. Discard
+both outputs on failure. The query borrows all source pools read-only.
+
 ## session.lsrk
 
 * CsParseSession holds nine u32 fields in order. The source_id
@@ -311,10 +350,12 @@ grammar.lsrk in DEST. This joins production K functions, including
 the lexer, expression, declaration, steps and normalize groups with
 shared/source_calls.lsrk, shared/source_duplicates.lsrk,
 shared/source_functions.lsrk, shared/source_slate.lsrk,
-shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_routes.lsrk,
-shared/source_resources.lsrk, shared/source_endpoints.lsrk, shared/source_tasks.lsrk,
-shared/source_writes.lsrk,
-shared/attribute.lsrk, shared/source_keyframes.lsrk, shared/source_styles.lsrk and
+shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_states.lsrk,
+shared/source_matches.lsrk, shared/source_headings.lsrk, shared/source_routes.lsrk,
+shared/source_resources.lsrk, shared/source_endpoints.lsrk, shared/source_api.lsrk, shared/source_tasks.lsrk,
+shared/source_writes.lsrk, shared/source_collections.lsrk,
+shared/attribute.lsrk, shared/source_keyframes.lsrk, shared/source_styles.lsrk,
+shared/source_properties.lsrk, shared/source_colours.lsrk, shared/source_vnext.lsrk and
 shared/source_kernel.lsrk. No Rust
 adapter, fixture or host parsing callback enters the module.
 
@@ -336,17 +377,52 @@ adapter, fixture or host parsing callback enters the module.
   Status 4 is an unfinished declaration at token pos, with production
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use
-  (including groups), routes, constant styles, keyframes, timeline, sound, font,
-  test, launch lines,
+  (including groups), routes, constant and dynamic styles, themes, color profiles,
+  keyframes, timeline, sound, font,
+  test, properties, launch lines,
   Slate record types, payload enums, typed functions, source declarations
   with typed parameters, shape or remote profile and word lines, and components
   with inline parameters, props, inject, provide,
   state, derive, resource, mutation, action, task and view members.
-  Direct action writes populate both a command statement and the
+  Field 7 stores type 29 styles. Before normalization fields 1 and
+  2 hold the optional base and ordered parameters. Field 3 contains
+  ordinary attributes. Field 4 holds the reduced-motion rows from
+  when env.reducedMotion and supported media blocks. Read the
+  normalized lease for inherited and folded attributes.
+  Field 14 stores ordered type 107 color profiles. Each row keeps
+  the full dashed name, a list of descriptor attributes and a span.
+  Field 15 is the optional type 108 theme. Its type 55 entries keep
+  the key span and the string expression with its own span.
+  NameSpans field 6 may hold type 84. Field 6 of that row lists
+  type 94 expression assertions in order, with an optional right
+  operand. Its optional field 9 stores the app declaration (type 98)
+  with its root, ordered type 99 capabilities and span. The HTTP
+  and named grants carry a string and a span. Routes, timers and
+  storage carry just a span. Disabled grants leave no entries.
+  Field 13 lists type 87 data declarations. Inline data
+  has an empty path and its expression's span as the path site.
+  Path declarations keep the path literal and its span. The loaded
+  file is absent in both cases. Route field 7 holds the screen even
+  if written after named fields. Route field 11 stores those fields.
+  File field 24 is a list of type 71 properties. Each property holds
+  its head span, type 72 kind, name and ordered type 73 lines. Each
+  line owns a span and a type 74 form. Membership tests and command
+  arguments use type 76 values. Type 77 keeps a number as its original
+  f64 bits, including the sign of zero. The first old() in an always
+  expression is located by walking operands. Properties in an app
+  file generate a diagnostic at each property head after method checks.
+  Direct and nested action writes populate a command statement and the
   ordered write pairs in field 1 of CollectionSyntax, accessed through
   NameSpans field 5. The type 186 pair links the statement span to a
-  type 70 payload. Nested writes still require the statement child.
-  Component field 11 holds tasks. Type 52 stores a numeric schedule
+  type 70 payload. cs_source_statement supplies the collection child
+  inside if, elif, else, option matches and pattern matches. It uses
+  cs_action_step with the same rollback checkpoints as the cursor.
+  CollectionSyntax field 0 contains type 68 declarations, including
+  authority, optional second key, partition and ordered field mappings.
+  Field 2 stores original list-expression spans for implicit key reads.
+  An empty collection table is represented by CS_NONE in NameSpans.
+  Component field 6 holds type 40 pairs of the persisted state name
+  and the site of the persist keyword. Component field 11 holds tasks. Type 52 stores a numeric schedule
   kind, optional gate and key, a type 183 timer and type 184 options.
   The duration is in milliseconds. Frame and change have a zero
   placeholder with their own source site. Disabled timer lines with
@@ -367,12 +443,41 @@ adapter, fixture or host parsing callback enters the module.
   a route table are pending.
   Supported views include nested elements, component uses, positional
   values interleaved with named attributes, platform properties, bare
-  autofocus, continued attributes, if and else branches and for loops
-  with explicit keys. NameSpans field 3 carries the original text
+  autofocus, continued attributes and state and part blocks. Each block
+  contributes prefixed keys to the same ordered list of type 55 rows.
+  The reader folds elif chains right to left into type 54 tag 3.
+  A view let is tag 9 and its body owns the remaining siblings at that
+  indentation. Heading tags h1 through h6 become text elements with
+  role and aria-level after their authored attributes.
+  The reader supports for loops
+  with explicit keys or a key inferred from a collection declared before
+  or after the component. View matches use type 54 tag 5 for options
+  and tag 6 for patterns. A type 185 pair holds the option binder and
+  body. Each type 82 arm retains its pattern, body and arm span.
+  The source reader borrows 30 declaration scratch words per nested
+  match while parsing its children.
+  Action types distinguish no signature, an empty argument list and
+  ordered nested arguments. Previews in VNextSyntax field 8 carry the
+  name, options, provider bindings, view body and declaration span.
+  An API group contributes ordinary SourceDecl rows to File field 21
+  in declaration order. VNextSyntax fields 11 and 12 provide the sorted
+  alias and source shape maps. Field 5 stores component chrome by name.
+  The lexical style frame has Node tag 10 until normalization.
+  Node tag 11 stores the section name, attributes, optional guard,
+  ordered body and the combined @name site. Section bodies support
+  inline iteration. An empty section with no attributes or guard
+  becomes the named slot placeholder in tag 12. VNextSyntax field 4
+  stores the named-slot map, sorted by component with slot names in
+  declaration order. It includes inline @name declarations and slot
+  members. Field 10 lists hole spans in source order for expressions
+  and views. A hole node uses tag 8. Inline prop defaults live in
+  VNextSyntax field 0. Keys are component and prop name pairs,
+  sorted first by component and then by prop.
+  NameSpans field 3 carries the original text
   of margin, margin-top and margin-bottom expressions. The reader resolves free calls and
   method syntax against functions, types and actions after
   discarding disabled members. Some types, members-file call deferral,
-  view matches, other declarations and multi-error recovery remain open.
+  other declarations and multi-error recovery remain open.
   A status 4 reply is never a successful partial parse.
 
 ## expanded.lsrk and calls.lsrk
@@ -441,34 +546,118 @@ preserves the original document IDs.
 * cs_expand_checked uses the same arguments with editable text
   followed by an empty Arena[u32] for errors. It continues after
   unknown components, recursion and depth refusals. Each refused
-  site contributes one SyntaxError ID in encounter order, even
-  when a repeated child reaches that site again. Check view.errors
+  site contributes one SyntaxError ID in encounter order. Repeated
+  uses of the same error ID at one site share that refusal. Check view.errors
   and read cs_expanded_error before using the surviving siblings.
 * cs_expand_checked_regions takes the same arguments as
   cs_expand_checked followed by an empty edit Arena[u32]. On success
   When and Each tags begin at one, in preorder. Read regions.at(tag-1)
   for the instance that declared a region. Retain the arena for this
   generation and revision only. A refusal invalidates the draft.
+* cs_expand_checked_tables takes the cs_expand_checked_regions arguments
+  and an additional empty edit Arena[CsThunkView]. It publishes a
+  thunk for each nontrivial value prop on an inlined use. Read
+  cs_expanded_thunk by index. Names are @argument:prop#N. N begins at
+  one and excludes retained sites. Each row keeps the resolved Expr,
+  parameter span, declaring instance and innermost arm or instance
+  owner. Simple identifiers, numbers, strings, bools and untyped none
+  need no thunk. Typed values use the ascribed expression. Retained
+  calls keep their own instance and their children expand in the
+  caller's scope. Use this entry when building lower's thunk index.
+* cs_expand_checked_tables lifts ordinary child states to Component
+  field 5. Original states precede lifted ones. Each name has the
+  suffix #N with the same serial as argument thunks. Read the
+  corresponding cs_expanded_owner by field 5 and index. Initializers
+  see every state of the instance, even a later declaration. A retained
+  use contributes no lifted state. Persistence still needs a separate
+  lifting rule.
+* Value injects use the nearest enclosing provider. Bind each value
+  in the declaring component's environment before entering child
+  views. In typed mode the injected value keeps its ascription.
+  Nontrivial injects follow props in the argument thunk table.
+  Missing bindings produce syntax-missing-provide in declaration
+  order. Action-valued injects still need call expansion.
+* A default or named slot restores the use site's substitution range, instance
+  provider and enclosing fill at every children node. The display arm remains
+  the placeholder's. A named placeholder concatenates the bodies of
+  all matching sections in caller order. A default fill excludes
+  those sections. Unused fills create no instances. The checked
+  entries record syntax-no-slot and syntax-children-without-slot
+  alongside the other ordered refusals.
 * A result of 0 publishes the view. A result of 2 requests more
   capacity and 3 rejects invalid state. Retry from fresh storage.
-  A result of 4 leaves the view unpublished. It covers slot children,
-  unsupported control nodes and expansion requiring lifting,
-  injections or traversal under local binders. cs_expand_views
+  A result of 4 leaves the view unpublished. It covers unsupported
+  control nodes, other declaration lifting or traversal under local binders. cs_expand_views
   also returns 4 on the refusals that cs_expand_checked collects.
-* Both handle nested elements and explicit prop arguments without
-  child declarations beyond props. Substitution follows positional
+* Explicit arguments override defaults. Defaults keep the declaration
+  expression and its span. Checked expansion reports syntax-missing-prop
+  once per use in declaration order, supplies an absent value for
+  missing inputs and keeps the remaining view. Substitution follows positional
   expressions, attributes, conditional tests and forwarded arguments.
-  Both conditional arms expand in order. A keyed loop expands its body
-  when there is no substitution environment crossing the binder.
+  Both conditional arms expand in order. Checked expansion renames
+  loop items, optional indices, view locals and option patterns
+  with #viewN, where N is the instance serial (0 at the root).
+  The list and local initializer see the outer bindings. The loop
+  key sees the item, and only the some arm sees its pattern name.
+  The read-only cs_expand_views cannot allocate renamed spellings.
   Files with a route table still need route expansion. Replacing a name
   preserves its reference span. Replacing it with an expression
   preserves the caller expression. Mode 3 wraps supplied values
   with their declared types. Full and verification modes also wrap
-  direct none, empty lists and enum values. Nested untyped leaves
-  and substitution under local binders remain open. Use the draft operations
-  above when supplying expanded rows directly.
+  none, empty lists and enum values. The untyped leaf scan descends
+  into nested values and stops at type ascriptions and arrows.
+  Some local binders still require the draft operations.
 
-### Local action calls and hygiene
+### Preparing derives
+
+From this crate run `python3 -B shared/action-vendor.py DEST`. Take
+derive.lsrk and action_kernel.lsrk with expand_views.lsrk, calls.lsrk,
+expanded.lsrk and document.lsrk from DEST. Before cs_expanded_begin,
+run cs_prepare_derives with the normalized lease, entry and link
+arenas, an empty edit Arena[CsDerived], the six writable pools and
+independent u32 scratch. Its scratch holds the dependency matrix and
+the substitution stack. Reserve at least n*n + 6*n words before
+stack space for a component with n derives. The operation appends
+reachable bindings in declaration order. It retains the original
+File and authored components. Status 2 requests fresh storage and 3
+rejects invalid input. Discard a failed attempt.
+
+Keep the resulting plan with the lease. Each CsDerived has u32
+generation, revision, component, bindings and error fields. Bindings
+is an edge range of Binding rows. Error is a SyntaxError row or
+4294967295. Pass this same plan as the last argument to
+cs_expand_prepared_tables after the cs_expand_checked_tables
+arguments. Each inlined use adds its derive thunks after its argument
+thunks. A failed component contributes a diagnostic at each expanded
+use and substitutes absent values. Retained or unreachable uses
+produce no derive errors. The simpler entry without a plan returns
+4 on an inlined use that needs derive resolution.
+
+### Checked and hygienic roots
+
+Run `python3 -B shared/action-vendor.py DEST` from this crate. Take
+action_roots.lsrk, action_kernel.lsrk, expanded.lsrk and document.lsrk
+from DEST alongside the view expander and calls.lsrk. The kernel
+includes the K substitution pass and needs no Rust callback.
+
+After cs_expand_checked_tables or cs_expand_prepared_tables seals the view, call
+cs_expand_action_roots once with the same view, lease, entry, link,
+owner and error arenas, the six writable document pools, independent
+writable u32 scratch and a hygienic flag. CsActionRoots returns
+generation, revision, status, checked and hygienic in that order.
+On status 0 both Component IDs belong to the same lease. Original
+declarations remain readable. The flag selects the active root in
+view.root and its field 10 owner rows. Read view.errors again after
+this call. Same-component errors including cycles come before
+use-site errors. Nested calls and branches use the substitution
+pass's parameter, binder and capture rules.
+
+Status 2 needs fresh storage with more room for temporary graphs,
+the two surviving trees or scratch. Status 3 rejects invalid handles
+and status 4 rejects lifted action owners. Discard the draft on
+failure. Failed replies have generation zero and absent root IDs.
+
+### Direct local action calls and hygiene
 
 Use cs_expand_actions from shared/expand_views.lsrk on a sealed
 component view before indexing actions. Pass the same lease, entry,
@@ -483,9 +672,8 @@ the host commands reserved from local expansion.
 
 Status 0 commits, 2 requires more storage and 3 rejects invalid
 input. Status 4 covers branched actions, nested local calls, cycles,
-mismatched arity and previously expanded calls. Full call-graph
-expansion, lifted actions, captures and hygiene across branch
-binders remain open.
+mismatched arity and previously expanded calls. For nested calls and
+branch binders use cs_expand_action_roots above.
 
 ### Expansion rows and collection writes
 
@@ -528,7 +716,11 @@ including EOF. The cursor owns the unpublished suffixes.
 * Use cs_p_statement and cs_p_statement_close for a statement head and
   its terminator. cs_p_action consumes supported nested actions over the
   expression builder. See [the cursor guide](cursor/README.md) for action
-  state, terminator and collection child requests. cs_p_attr_value has
+  state, terminator and collection child requests. For status 201 the
+  source reader provides the write-aware statement operation in
+  shared/source_writes.lsrk. Standalone callers can use cs_source_read
+  on the enclosing source to get the complete action and write table.
+  cs_p_attr_value has
   the cs_ex_parse state and loans without its mode argument. Start at
   the first value token, with the EOF-inclusive count in word 1. It
   returns a type 58 row and updates the existing occurrence when
