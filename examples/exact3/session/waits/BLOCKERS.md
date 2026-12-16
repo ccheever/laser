@@ -28,8 +28,9 @@ pub fn ses_wait_source(edit dst: Slice[u8]) -> u64:
 
 reports `wait_host.lsrk: K line 1: expected fn or pub fn`.
 Workarounds item 17 gives a working split. ses_wait_read now emits
-a request and ses_wait_receive checks each completion. The host owns the
-actual read. This compiler restriction no longer prevents a wait.
+a request and ses_wait_source checks the returned raw bytes and
+supplies Rust's refusal for malformed UTF-8. The host uses std::fs::read
+and supplies operating system errors with io::Error::to_string. This compiler restriction no longer prevents a wait.
 
 ### Loans, linking and mutation tests
 
@@ -41,6 +42,18 @@ Separate K archives exported duplicate names for five shared helpers,
 including `rust-lld: error: duplicate symbol: laser_base_compare`.
 I prefixed the overlapping imports in the private Plan join. Module-local
 linkage for helpers outside the exported ABI would remove this step.
+
+### Joined replay
+
+The joined test graph needs both an arena loan to shared/abandoned.lsrk
+and 136,800-byte archive frames. With the larger stack the compiler
+reports `Wasm arena loans between modules exclude custom shims and linker
+arguments`. With default settings Clang reports `stack frame size
+(136800) exceeds limit (65536)`. I wanted to keep the separate provider
+and select the same stack size as the standalone replay. In scratch
+I joined the provider and made its three operations private. The 1 MiB
+stack then worked. The production library builds with separate modules
+and the default stack. See NOTES.md for the test runner details.
 
 ## Remaining capabilities
 

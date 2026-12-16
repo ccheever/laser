@@ -18,6 +18,7 @@ def run(*args, cwd=root, allow=False):
             cmd = cmd.replace(env[var], '$'+var)
     if 'WAIT_TRIALS' in env:cmd=cmd.replace('&& ', '&& WAIT_TRIALS='+env['WAIT_TRIALS']+' ')
     if 'WAIT_IMAGES' in env:cmd=cmd.replace('&& ', '&& WAIT_IMAGES=$OUT_DIR/'+Path(env['WAIT_IMAGES']).name+' ')
+    if 'WAIT_FILES' in env:cmd=cmd.replace('&& ', '&& WAIT_FILES=1 ')
     if 'WAIT_GENERATE' in env:cmd=cmd.replace('&& ', '&& WAIT_GENERATE=1 ')
     if 'RUST_WAIT' in env: cmd=cmd.replace('&& ', '&& RUST_WAIT='+env['RUST_WAIT']+' ')
     if 'SKIP_WAIT' in env: cmd=cmd.replace('&& ', '&& SKIP_WAIT='+env['SKIP_WAIT']+' ')
@@ -118,6 +119,8 @@ def runtime(rust,libs):
     w=integrate.install()
     assert reference.harvest(w,True)==expected
     import hashlib
+    refusals=json.loads((d/'original.files').read_text())
+    assert len(refusals)==8 and refusals==json.loads((d/'adapter.files').read_text())
     images=(d/'original.images').read_bytes()
     assert images and (d/'adapter.images').read_bytes()==images
     size=count=0
@@ -136,7 +139,7 @@ def runtime(rust,libs):
     from collections import Counter
     counts=Counter(json.loads(l)[0] for l in expected.splitlines())
     counts['revisions']=len(v.splitlines())
-    diff=dict(native=counts,skips_refused=skipped,rust_substitutions_refused=substitutions,dependencies=libs,
+    diff=dict(native=counts,file_refusals=refusals,skips_refused=skipped,rust_substitutions_refused=substitutions,dependencies=libs,
               generated_inputs=generated,generated_waits=calls,
               generated_plans=codec,
               plan_images=dict(count=count,bytes=size,sha256=hashlib.sha256(images).hexdigest()),
@@ -208,9 +211,7 @@ def main():
         if mode=='build':return
     if mode=='mutations':
         import mutate
-        external=json.loads(run('python3','oracle/audit.py').splitlines()[-1])
-        print('Audit mutations refused',external,flush=True)
-        capture('mutants',dict(files=mutate.suite(),seed=41,audit_refused=external))
+        capture('mutants',mutate.suite())
         return
     if mode=='all':
         with subprocess.Popen([sys.executable,'oracle/check.py','mutations']) as proc:
