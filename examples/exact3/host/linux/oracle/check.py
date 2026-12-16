@@ -26,7 +26,11 @@ def run(*args, cwd=None, reject=False):
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, cwd=cwd)
     evidence["commands"].append([label, p.returncode])
     if bool(p.returncode) != reject:
-        raise RuntimeError(p.stdout[-2000:])
+        try:  # a laser test report: name the failures, not the tail
+            report = json.loads(p.stdout)
+            raise RuntimeError(report.get("failures"), report.get("entry_errors"))
+        except json.JSONDecodeError:
+            raise RuntimeError(p.stdout[-2000:])
     return p.stdout
 
 
@@ -79,6 +83,10 @@ def replay(data):
         elif kind=="font":
             ok="true" if a[1]=="1" else "false"
             expr=f"lx_test_font(src: {literal(a[0])},ok: {ok},expected: {literal(a[2])})"
+        elif kind=="fontcap":
+            ok="true" if a[2]=="1" else "false"
+            expr=(f"lx_test_font_cap(src: {literal(a[0])},limit: {a[1]},ok: {ok},"
+                  f"expected: {literal(a[3])})")
         elif kind=="painted":
             # Whole frames need the Rust host; the integration stage
             # compares these rows with the K-backed tree. The placeholder
@@ -162,6 +170,8 @@ def check(code, data, reject=False):
     extra = rust_literals() if tree else ""
     path.write_text(code+replay(data)+extra)
     r = json.loads(run(laser,"test",path,"--json",reject=reject))
+    # Report version 2 counts files that did not run as entry errors.
+    assert not r.get("entry_errors"), r.get("entries")
     assert r["failed"] > 0 if reject else r["ok"] and r["passed"] > 0
     return r
 
@@ -435,6 +445,7 @@ def main():
     bad.write_text(negative_cases(code,replay,data+fonts))
     result = json.loads(run(laser,"test",bad,"--json",reject=True))
     assert result["failed"]==len(seeds) and not result["passed"],result
+    assert not result.get("entry_errors"), result.get("entries")
     evidence["mutations"] = dict(refused=result["failed"],seeds=seeds)
     # Exercise the same replay in freestanding Wasm. Some distro Clangs
     # search only for the driver with their own major version suffix.

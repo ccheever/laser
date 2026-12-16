@@ -206,6 +206,84 @@ fn lx_test_review(id: u32) -> u64:
     s[5]=1519
   if id==28: s[14]= -2147483645
   if id==29: s[0]=100
+  if (id>=30 and id<=33) or id>=52:
+    s[0]=0
+    s[1]=0
+    s[2]=16
+    s[3]=12
+    s[20]=1
+    s[21]=0
+    s[22]=1
+    s[23]=1518500250
+    s[24]=1
+    s[25]=1518500250
+    if id==31: s[25]=1518500249
+    if id==32:
+      s[22]= -1241
+      s[23]=2000000
+      s[24]=3000
+      s[25]=1222625
+      s[26]=1242
+    if id==33:
+      s[23]=10
+      s[25]=3
+    if id==52 or id==53:
+      s[22]=1518500251
+      if id==53: s[22]=1518500250
+      s[23]=10
+      s[25]=1
+    if id==54 or id==55:
+      s[22]=433821123
+      if id==55: s[22]=433821122
+      s[23]=10
+      s[24]=1000000000
+      s[25]=1
+      s[26]=1000000000
+  if id>=34 and id<=41:
+    s[0]=0
+    s[1]=0
+    s[2]=10
+    s[3]=10
+    for j in 12..<16:
+      s[j]=0
+    var edge: u32=12
+    if id==34 or id==35: edge=14
+    if id==36 or id==37: edge=15
+    if id==40 or id==41: edge=13
+    s[edge]= -2147483647
+    if id%2==1: s[edge]= -2147483637
+    if id>=38 and id<=39: s[14]=100
+    if id>=40: s[15]=100
+    var result: FixedArray[i32,12]=fixed_new()
+    if not lx_inner(s: s.as_slice(),edit dst: result.as_mut_slice()): return bad
+    return 0
+  if id>=42 and id<=51:
+    var big: i32=hi
+    if id%2==1: big=hi-1
+    var side: u32=0
+    if id<50: side=(id-42)/2
+    if side==0:
+      s[4]=big
+      s[6]=1
+    if side==1:
+      s[7]=big
+      s[9]=1
+    if side==2:
+      s[8]=1
+      s[10]=big
+    if side==3:
+      s[5]=big
+      s[11]=1
+    if id>=50:
+      s[0]=0
+      s[1]=0
+      s[2]=10
+      s[3]=10
+      for j in 12..<16:
+        s[j]=0
+      var result: FixedArray[i32,12]=fixed_new()
+      if not lx_inner(s: s.as_slice(),edit dst: result.as_mut_slice()): return bad
+      return 0
   var op: u32=0
   if id==1 or id==3 or id==5 or id==15: op=2
   if id==6 or id==16 or id==23 or id==28: op=1
