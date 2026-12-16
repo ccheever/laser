@@ -1,4 +1,5 @@
 """Read the pinned worktree and instrument only a scratch copy."""
+import fcntl
 import hashlib
 import json
 import os
@@ -121,7 +122,15 @@ def suite(work, package="exact-layout-flex", *, release=True, env=None):
         env["CARGO_TARGET_DIR"] = str(OUT / ("target-" + work.name))
     group = os.environ.get("FX_CHECK_GROUP")
     prefix = group+"-" if work == RUST and group else ""
-    p = run(*cmd, cwd=work, env=env, log=prefix+label+".log")
+    # The stock suite starts a nested Cargo and then reads the Wasm
+    # example under the common target directory. Hold the lock until
+    # Bun has read it. A second build can unlink the file in between.
+    if work == RUST and group:
+        with (OUT / "stock.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            p = run(*cmd, cwd=work, env=env, log=prefix+label+".log")
+    else:
+        p = run(*cmd, cwd=work, env=env, log=prefix+label+".log")
     counts = re.findall(r"test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored", p.stdout)
     assert counts and all(int(x[1]) == 0 for x in counts)
     summary = dict(command=" ".join(cmd), passed=sum(int(x[0]) for x in counts),

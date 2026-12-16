@@ -989,3 +989,43 @@ are checked for the expected path, completed status and exact case
 outcomes. A rejected entry or a timeout cannot establish that a
 seeded fault was detected. Each invocation names one file. There
 were no omitted argument paths to restore.
+
+[observed] The first new combined run reached both joined builds
+and seven successful subgroup checks. Cargo then reused the layout
+API linked against a different flex archive and returned E0463 for
+frame. The job in the disposable copy now includes both archive
+digests. An isolated frame link then passed 67 release, 68 debug
+and 155 dependent tests, with 20 ignored in the dependent. Starting
+two stock checks at once exposed a second issue. The nested Cargo
+build could unlink share_edges.wasm before Bun read it. Item failed
+with ENOENT and the run was stopped. A file lock now extends through
+the entire stock test process. Each other build has its own target
+directory. Neither interrupted run counts as a combined pass.
+
+[observed] These [section measurements](oracle/pin3214567e-samples.csv)
+use compiler 3214567e and the same protocol as the 335a4d45 run.
+The two reference arms reproduce the shipping implementation and
+its duplicate. The matched arm uses the same row layout as K.
+
+| Workload | Median K ns | K / shipping | K / matched |
+| --- | ---: | --- | --- |
+| Prefix | 1,096,250 | 0.762 [0.754, 0.769] | 1.640 [1.636, 1.648] |
+| Packing offset | 484,979 | 1.586 [1.577, 1.590] | 1.563 [1.562, 1.566] |
+| Freeze, credit 1 | 2,109,458 | 9.206 [9.105, 9.248] | 2.631 [2.620, 2.686] |
+| Freeze, credit 64 | 1,124,125 | 5.691 [4.992, 5.790] | 2.900 [2.878, 2.940] |
+| Target stack | 1,142,708 | 1.813 [1.801, 1.875] | 1.810 [1.805, 1.821] |
+
+[observed] The 32-slot comparison again used 1,312 bytes in K and
+matched Rust and 1,816 bytes in shipping Rust. The paired shipping
+control was 0.993 [0.983, 1.000] for the target stack. Its K time
+regressed relative to both references. Keep shipping Rust.
+
+[observed] With the corrected harness both `./check.sh build` and
+`./check.sh` passed on native64 and wasm32 with identical joined
+source digests. All nine suites matched their Rust controls. Each
+of layout and frame rejected all four target faults. Distribution
+and fast path return to complete, covering 757 lines. Layout and
+cold layout still need the pending queue. The [per-change
+record](shared/checks.tsv) counts each newly complete file once.
+Adoption here means that the experimental consumer uses the shared
+interface. It does not authorize a production switch.
