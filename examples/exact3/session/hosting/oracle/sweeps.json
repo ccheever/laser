@@ -34,6 +34,13 @@
     "result": "246b56ba07470f1082154d9531362488858724ac68a16138dd235b113351ce85",
     "seeded": 8
   },
+  "paths.lsrk": {
+    "inputs": "01ffe525296a1c88769b202a51fb65c1784aa9d1f2da6c20f530ff8df38beb8e",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 12,
+    "result": "956d5774ea92a7f5bf52200d075417de13174e7f0024b9a94d874e5f95e5d13f",
+    "seeded": 12
+  },
   "releases.lsrk": {
     "inputs": "997191bd8390b3893451657d5097656ac188668184f60ca1b1a0977f26befff3",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",

@@ -48,3 +48,4 @@ ses_host_commit	true	0	1
 ses_host_progress	true	point.answer!=answer	!answer
 ses_host_rewind	true	edits.iter().filter(|&&e|e<=n as u64).count() as u64	4294967296
 ses_host_reason	status==3 && answer==11 && expected==0 && verdict==1	format!("reply in event {index} replayed as Queued, expected Accepted").len() as i64	0
+ses_host_path	true	{use std::os::unix::ffi::OsStrExt; std::path::Path::new(std::ffi::OsStr::from_bytes(root)).join(std::ffi::OsStr::from_bytes(child)).as_os_str().as_bytes().len() as u64}	u64::MAX

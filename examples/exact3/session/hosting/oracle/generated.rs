@@ -52,6 +52,12 @@ fn main() {
         let want=format!("reply in event {index} replayed as {detail}");
         assert_eq!(&message[..size as usize],want.as_bytes(),"{index} {detail:?}");
         let cut=next() as usize%(data.len()+1);
+        use std::os::unix::ffi::OsStrExt;
+        let (root,child)=data.split_at(cut);
+        let expected=Path::new(std::ffi::OsStr::from_bytes(root)).join(std::ffi::OsStr::from_bytes(child));
+        let mut path=vec![0;data.len()+1];
+        let size=ffi::ses_host_path(root,child,&mut path).unwrap();
+        assert_eq!(&path[..size as usize],expected.as_os_str().as_bytes(),"{root:?} {child:?}");
         let sample=if i%3==0 {&data[cut..]} else {fragments[next() as usize%fragments.len()]};
         let found=sample.is_empty()||data.windows(sample.len()).any(|w|w==sample);
         matches+=usize::from(found);
@@ -111,6 +117,18 @@ fn registry(n:usize)->usize {
             ends.pop();
             keys.truncate(keys.len()-n as usize);
         }
+        // Exercise insertion and removal even on a duplicate or missed lookup.
+        let temporary=format!("engine#{}-{:016x}",seed%193,seed);
+        let at=model.range(..temporary.clone()).count() as u32;
+        let total=ends.len() as u32;
+        ends.push(0);
+        keys.resize(keys.len()+temporary.len(),0);
+        assert!(ffi::ses_host_register(&mut keys,&mut ends,total,at,temporary.as_bytes()).unwrap(),"{temporary}");
+        assert_eq!(ffi::ses_host_locate(&keys,&ends,temporary.as_bytes()).unwrap(),(1u64<<32)|u64::from(at),"{temporary}");
+        let removed=ffi::ses_host_unregister(&mut keys,&mut ends,at).unwrap();
+        assert_eq!(removed as usize,temporary.len(),"{temporary}");
+        ends.pop();
+        keys.truncate(keys.len()-removed as usize);
         let mut first=0;
         assert_eq!(ends.len(),model.len());
         for (end,expected) in ends.iter().zip(&model) {

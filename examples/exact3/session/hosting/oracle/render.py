@@ -12,7 +12,7 @@ def replay():
         if answer == "ok":
             mode, value, answer = 0, "", "replay-"
         src += f'\treturn ses_host_text_check(mode: {mode}, value: b"{value}", expected: b"{answer}")\n'
-    return src+"\n"+Path("oracle/hosts.lsrk").read_text()+"\n"+journal()+"\n"+Path("oracle/operations.lsrk").read_text()+"\n"+Path("oracle/names.lsrk").read_text()+"\n"+live()+"\n"+Path("oracle/tables.lsrk").read_text()+"\n"+Path("oracle/diagnostics.lsrk").read_text()
+    return src+"\n"+Path("oracle/hosts.lsrk").read_text()+"\n"+journal()+"\n"+Path("oracle/operations.lsrk").read_text()+"\n"+Path("oracle/names.lsrk").read_text()+"\n"+live()+"\n"+Path("oracle/tables.lsrk").read_text()+"\n"+Path("oracle/diagnostics.lsrk").read_text()+"\n"+Path("oracle/paths.lsrk").read_text()
 
 
 def journal():

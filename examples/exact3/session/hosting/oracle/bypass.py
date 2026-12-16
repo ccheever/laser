@@ -121,7 +121,8 @@ def check(tree,build):
     assert names==rejected.keys(),names-rejected.keys()
     result=dict(command=" ".join(cmd),control="$TEST hosts:: --test-threads=1",passed=len(passed),
                 failures=sorted(failed),negative="HOST_DISABLE=$BINDING $TEST $CASE --exact --test-threads=1",
-                entries=len(names),rust_substitutions_rejected=rejected,by_case=by_case,refused=refused,unobserved=sorted(names-refused.keys()))
+                entries=len(names),skips_refused=len(refused),substitutions_refused=len(rejected),
+                rust_substitutions_rejected=rejected,by_case=by_case,refused=refused,unobserved=sorted(names-refused.keys()))
 
 
     worker(binary,tree,build,result)
