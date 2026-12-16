@@ -2176,3 +2176,53 @@ archiver to fail and the command returned 1 before the Wasm build.
 A directory occupying the Wasm output path let native finish but
 caused the linker to fail. The command again returned 1. These
 checks changed no K source, test input or vector.
+
+## Retained Back visits
+
+In the joined adapter at `f21074ce7e`, flight publishes the engine's
+ordered list to the existing K visit store. A revision without
+entries publishes an empty list. Delta lends the K prefix to the
+entry writer when it determines which routes Back would uncover.
+The host supplies word capacity and retries a short loan. K copies
+the IDs, updates the count and validates each view. The engine
+still decides which routes pop. This brings the number of shared
+interfaces with an integrated consumer to 34 of 41. No Rust path
+moves group or gains a rung.
+
+The navigation manifest now imports the published visit API. Its
+standalone release approved 344 of 616 sites on each target.
+All 586 recorded answers matched on Wasm and all 13 parity tests
+passed. The new fast command for future changes runs the 586
+answers before the three-way replay. No K source or stored vector
+changed in this integration, so no mechanical sweep ran.
+
+The joined parent suite passed 179 original tests with 12 ignored,
+and the alternate tabs passed 12 with one ignored. The supplemental
+check pushes a detail route on a guarded home screen. It compares
+the incoming visit in the encoded detail frame to the actual visit
+in the frame after Back. Both the original and the joined package
+passed. An early success without publication and a zero-length view
+each yielded an empty list where the revealed visit was `[0]`.
+Both failed at the incoming-visit assertion. Together with the
+previous fifteen checks the lead rejected 17 adapter bypasses.
+The harness restored the original test source and generated
+bindings before the alternate tab suite.
+
+A cold checkout with Cargo and rustc disabled on PATH built both
+targets with Lean in 64.26 seconds. Both approved 4,238 sites and
+retained 3,228 runtime checks. The native archive was 946,782 bytes
+and the Wasm module was 838,790 bytes. The sets of 388 Android
+exports matched the generated bindings, with 319 in the root and
+69 in sibling modules. All fourteen groups contributed.
+
+### Composition check for published operations
+
+A separate scratch clone of `484a5f9a56` added all 41 shared
+`*_api.lsrk` files to the end of the delta manifest for one
+build. The composer removed duplicates already in the release.
+This added thirteen files including the eight pending interfaces
+at that revision and five extensions for effects. Both targets
+passed in 37.49 seconds total with 4,578 approvals out of 7,916
+sites each. Both export sets matched all 445 Android bindings.
+This experiment tests coexistence only. It leaves the seven
+pending interfaces and the effects migration open.
