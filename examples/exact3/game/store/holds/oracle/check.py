@@ -13,7 +13,7 @@ target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
 mode = next(iter(sys.argv[1:]), '')
 if mode not in ('audit','join'):
     rust = Path(os.environ['RUST_TREE']).resolve()
-folders = {'audit':'holds-audit','bench':'holds-benchmark', 'delivery':'holds-delivery', 'join':'holds-join'}
+folders = {'lending':'holds-lending','audit':'holds-audit','bench':'holds-benchmark', 'delivery':'holds-delivery', 'join':'holds-join'}
 work = target.parent/folders.get(mode, 'holds-check')
 work.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault('LANE_ROOT', str(work))
@@ -178,6 +178,9 @@ def check():
 
 
 if __name__=='__main__':
+    if mode=='lending':
+        runpy.run_path(str(here/'review/reference.py'))['compare'](rust,work,driver)
+        sys.exit(0)
     if mode=='join':
         runpy.run_path(str(here/'join.py'))['check'](driver,work)
         sys.exit(0)
