@@ -73,7 +73,10 @@ must produce a separate failed test in a complete report. Private
 boundary faults run their corresponding K test directly.
 
 The independent kmutate sample uses seed 1 and three edits per changed
-core file. Previously measured samples keep their original compiler
+core file with valid K syntax. Two additional seed edits turn the
+exclusive range operator into invalid syntax. They are listed under
+rejected_syntax and earn no test refusal. Results are matched by file
+and line because the TSV and execution orders differ. Previously measured samples keep their original compiler
 pins when their source, per-entry replay and boundary tests match.
 See rung2.kmutate in evidence.json. The constant Unicode escape table
 has no candidates. To repeat an individual sample use

@@ -16,6 +16,14 @@ cache = Path(os.environ['SCHEMA_CACHE'])
 cache.mkdir(exist_ok=True)
 key = hashlib.sha256(os.environ['K_PIN'].encode()+before.encode()+vectors+Path('oracle/selection.py').read_bytes()+Path('oracle/fault.py').read_bytes()+Path(laser).read_bytes()+Path('oracle/replay.py').read_bytes()+limits.encode()).hexdigest()
 baseline = cache/key
+file = Path(os.environ['SCHEMA_FILE'])
+original = (orig/file).read_text().splitlines()
+edited = file.read_text().splitlines()
+assert len(original)==len(edited)
+changes = [i for i,(a,b) in enumerate(zip(original,edited),1) if a!=b]
+assert len(changes)==int(body!=before)
+line = changes[0] if changes else 0
+
 
 def trial(source, jobs, extra=''):
     tests = [replay(i,row) for i,row in enumerate(cases) if row[0] in jobs]
@@ -37,12 +45,20 @@ def trial(source, jobs, extra=''):
             return
         if complete and p.returncode==1 and report['failed']>0:
             with (cache/'outcomes').open('a') as f:
-                print(os.environ['SCHEMA_FILE'],count,'failed',report['failed'],file=f)
+                print(file,line,'failed',report['failed'],count,file=f)
+            sys.exit(1)
+        entries=report.get('entries',[])
+        if (line and len(entries)==1 and entries[0]['status']=='rejected'
+                and "expected exclusive upper bound '..<'" in entries[0]['error']
+                and '..<' in original[line-1]
+                and edited[line-1]==original[line-1].replace('..<','..<=',1)):
+            with (cache/'outcomes').open('a') as f:
+                print(file,line,'invalid-range',file=f)
             sys.exit(1)
         name=hashlib.sha256(trial.read_bytes()).hexdigest()
         (cache/f'incomplete-{name}-{attempt}.log').write_text(p.stderr+p.stdout)
     with (cache/'outcomes').open('a') as f:
-        print(os.environ['SCHEMA_FILE'],count,'incomplete',name,file=f)
+        print(file,line,'incomplete',name,file=f)
     sys.exit(1)
 
 jobs = {row[0] for row in cases}

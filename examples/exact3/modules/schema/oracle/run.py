@@ -234,6 +234,7 @@ if not bench:
     from equivalence import reason
     sampled={}
     equivalents=[]
+    invalid=[]
     out=scratch/'schema-mutations'
     outcomes=[]
     if changed:
@@ -241,21 +242,32 @@ if not bench:
     for file in changed:
         with (out/(file+'.tsv')).open() as f:
             rows=list(csv.DictReader(f,delimiter='\t'))
+        # The TSV is sorted by line, while the runner uses seed order.
         results=[r for r in outcomes if r[0]==file]
-        assert len(rows)==3,(file,rows)
-        for r in rows:
-            if r['result']=='SURVIVED':
-                assert r['file']==file and reason(r),r
-                equivalents.append(dict(file=file,line=int(r['line']),old=r['was'],new=r['became'],reason=reason(r)))
-        rows=[r for r in rows if r['result']!='SURVIVED']
-        assert len(rows)==len(results)>0,(file,rows,results)
+        by_line={r[1]:r for r in results}
+        assert len(by_line)==len(results) and len({r['line'] for r in rows})==len(rows)
         sampled[file]=[]
-        for row,record in zip(rows,results):
-            assert row['file']==file and row['result']=='refused',row
-            assert record[2]=='failed' and int(record[3])>0,(file,record)
-            sampled[file].append(dict(line=int(row['line']),old=row['was'],new=row['became'],failed=int(record[3])))
+        valid=0
+        for row in rows:
+            assert row['file']==file
+            site=dict(file=file,line=int(row['line']),old=row['was'],new=row['became'])
+            if row['result']=='SURVIVED':
+                assert reason(row),row
+                equivalents.append(dict(**site,reason=reason(row)))
+            else:
+                assert row['result']=='refused',row
+                record=by_line.pop(row['line'])
+                if record[2]=='invalid-range':
+                    assert (file,site['line']) in {('projection.lsrk',39),('shared/module_schema.lsrk',86)}
+                    assert (site['old'],site['new'])==('<','<=')
+                    invalid.append(dict(**site,reason="expected exclusive upper bound '..<'"))
+                    continue
+                assert record[2]=='failed' and 0<int(record[3])<=int(record[4]),(file,record)
+                sampled[file].append(dict(line=site['line'],old=site['old'],new=site['new'],failed=int(record[3])))
+            valid+=1
+        assert not by_line and valid==3 and sampled[file],(file,rows,results)
     stage['kmutate']=dict(seed=1,limit_per_edited_file=3,files=len(changed)+len(cached)+len(no_candidates),
-                          no_candidates=no_candidates,refused=sampled,equivalent=equivalents,rerun=changed,
+                          no_candidates=no_candidates,rejected_syntax=invalid,refused=sampled,equivalent=equivalents,rerun=changed,
                           reused=dict(compiler_by_file=old_pin,refused=cached))
     print('kmutate refused',sum(map(len,sampled.values())),'fresh and',len(cached),'retained',flush=True)
     stage=report['rung1']=dict(commands=[])
