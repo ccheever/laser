@@ -257,7 +257,7 @@ fn columns(g: &mut Gen, i: u64) {
             low.as_bytes(),
             high.as_bytes(),
             step.as_bytes(),
-            0,
+            fields_zero::range(),
             0,
             0,
             0,
@@ -271,6 +271,28 @@ fn columns(g: &mut Gen, i: u64) {
         [a.to_bits(), b.to_bits(), c.unwrap_or_default().to_bits()],
         "{low:?} {high:?} {step:?}"
     );
+    let (raw,shown) = fields::range_input(p);
+    let got = k::ce_sanitize_range_value(bounds[0],bounds[1],bounds[2],raw.to_bits()).unwrap();
+    assert!(got==shown.to_bits() || (shown.is_nan() && f64::from_bits(got).is_nan()),
+            "sanitize {low:?} {high:?} {step:?} {value:?}: {got:x} vs {:x}",shown.to_bits());
+    let mut form = [0;5];
+    let mut state = [0;2];
+    assert_eq!(k::ce_form_control_row(5,1,2,3,4,5,false,b"",low.as_bytes(),
+        high.as_bytes(),value.as_bytes(),&bounds,&mut state,&mut form).unwrap(),0);
+    let mut expected = [4,(shown as f32).to_bits(),(a as f32).to_bits(),
+                        (b as f32).to_bits(),(c.unwrap_or_default() as f32).to_bits()];
+    if shown.is_nan() && f32::from_bits(form[1]).is_nan() { expected[1]=form[1]; }
+    assert_eq!(form,expected,"range form {low:?} {high:?} {step:?} {value:?}");
+    let span=(b-a).max(0.0);
+    let expected_state=if span>0.0 {
+        [32,(((shown-a)/span).clamp(0.,1.)*1e6+0.5) as u32]
+    } else { [0,0] };
+    assert_eq!(state,expected_state,"range state {low:?} {high:?} {step:?} {value:?}");
+    // An independent sub-nanosecond step exposes rounding precision.
+    let fine = (i.wrapping_mul(0x9e3779b97f4a7c15) >> 11) as f64 / (1u64 << 53) as f64;
+    let expected = fields::sanitize_range_value(0.,1.,Some(1e-10),fine);
+    assert_eq!(k::ce_sanitize_range_value(0,1f64.to_bits(),1e-10f64.to_bits(),
+        fine.to_bits()).unwrap(),expected.to_bits(),"fine range {fine:?}");
     assert_eq!(
         k::ce_progress_valued_state(true, value.as_bytes(), high.as_bytes()).unwrap(),
         fields::progress_valued_state(p).unwrap().unwrap() as i64,
@@ -328,7 +350,20 @@ fn columns(g: &mut Gen, i: u64) {
     );
 }
 
+fn grid_zeros() {
+    for r in [0u32, 1<<31] {
+        for c in [0u32, 1<<31] {
+            let (mode,gap) = fields::spacing(3,0,r,c,-1.,true);
+            let mut row = [0;9];
+            assert_eq!(k::ce_material_row(1,b"",b"",false,3,(-1f64).to_bits(),3,
+                0,10|fields_zero::grid(),r,c,0,&[],&mut row).unwrap(),0);
+            assert_eq!((row[2],row[3]),(mode,gap.to_bits()),"grid {r} {c}");
+        }
+    }
+}
+
 pub fn run(count: u64) {
+    grid_zeros();
     let mut g = Gen(SEED);
     let mut completed = 0;
     let mut tags = [false; 256];

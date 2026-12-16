@@ -675,3 +675,189 @@ K callee now check. Without the named caller the callback probe gave
 LSR0105. The void finalizer and stored slice still fail as described
 in BLOCKERS.md. The reviewer used Darwin. The Linux native linker
 dry run checked the Clang override without an Apple SDK.
+
+The aggregate diagnostic used the parent's unmodified
+`groups.combined(report,check_groups=False)` directly after the pin
+check stopped its entry point. The current compiler built both targets.
+The combined source SHA-256 was
+`da0f395338e5f37903cbebe70d170ab34f90df5e88a0627334b4192e23bcb11d`.
+Lean approved 7,808 of 13,777 sites on each target, with 5,969 checked
+at runtime. The published modules approved 2,200 of 3,452 each. The
+Wasm product probe ran 66,112 operations with zero imports. The accepted
+root replay matched, and the shared checks passed 51 tests and 822
+page operations. This is diagnostic evidence. The parent command's
+recorded-pin assertion remains a separate failure.
+
+I ran a one-case K program with the proposed Darwin linker setting
+on Linux. The compiler reported a complete entry and all three arms
+passed. This checks argument handling only. The macOS toolchain was
+unavailable.
+
+The new sample in oracle/samples-3214567e.csv uses the release archive
+from 29a3e2aa4b. Medians for 2,000 calls over 16,386 bytes were 43.33 ms
+for Rust, 47.79 ms for K and 43.96 ms for the second Rust sample. The
+control ranged from 35.80 to 85.31 ms under load. This is a timing
+baseline only. The integrated scanner keeps the same nine checkpoint
+words and borrows each 16 KiB page without allocation. The job directory
+now uses 56 u64 words per provisioned slot in addition to its 24-word
+header and the typed views. A style ticket uses nine words. Each saved
+leaf member uses four words plus a reference count and the host's
+optional source view. Block costs are unchanged. The job still bears
+the cost of its typed views, and the estimates exclude allocator overhead.
+
+The separate mutation record retains the 91ed8193 results for unchanged
+files and the 3214567e results for ten new or edited implementations.
+Each run used seed 5 and two generated changes per file. The state
+resample refused the length mutant as well as the stage comparison.
+The only new equivalent change, in scan.lsrk, writes the existing class
+back on a tie. The other survivor was already documented for heap.lsrk.
+The earlier audit passed all 27 limits tests and reached 382 of 382
+measured functions at 75231b7cae. Its build and full check left all
+60,632 source files unchanged. The new implementation has a different
+function count.
+
+## Whole-state refusal regression
+
+At 29a3e2aa4b the release library suite printed `47 passed; 1 failed`.
+The failure in
+`style::tests::whole_tree_state_detects_a_missing_refusing_child_bit_and_local_refusal`
+was `internal error: entered unreachable code` at style/state.rs:82.
+The new writer had accounted for values produced by normal admission.
+The test writes UnsupportedSpace directly to the private field. The
+adapter now matches LayoutRefusal exhaustively and the K formatter
+handles all alternatives. oracle/refusals.rs compares 17 cases,
+including every length diagnostic and leaf error. The linked standalone
+probe passed all 17 with the revised archive. The limits suite checks
+the injected value directly. The original Rust test remains unchanged.
+
+For the final gate the mutation runner uses two workers while the
+stock adapter checks run. They read the same generated input, keep
+separate test roots, and the stock suites use their own target and
+two Cargo jobs. The report is written only after both finish.
+
+## Rollback after insertion
+
+The corrected writer at 77eabaa12c passed all 48 Rust library tests.
+The jobs test
+`an_intrinsic_keyword_edited_in_place_updates_admission_and_undoing_restores_it`
+then failed with `assertion failed: tree_k::la_tree_exchange_hold(...)`.
+The reduced public trace at 5f41eb34ef failed with the same assertion
+in the separately linked adapter. The directory turn lagged the public
+turn until an insertion. This made a snapshot taken before an insertion
+look stale at rollback. The begin-turn operation now advances the
+directory directly. A private entry lends the epoch at capture along
+with its K ticket because one journal can span a revalidation and
+several edit turns. Restore preserves the public turn and validates
+the held ticket against its original epoch. The independent stock
+trace then matched, with 34 method omissions and 71 binding bypasses
+refused. The old shared-ticket test for a mismatched turn stays in place.
+
+## Update 7 final run
+
+The archive at acdaf7b59b passed the build with no Rust tree configured
+and the full comparison with the pinned tree. Its 60,640 file hashes
+were unchanged. Both previously failing release tests passed. The two
+K files ran 170 and 29 checks on all three arms. The trace entered all
+403 measured functions. The compiler binary, shared module hashes,
+counts, traces and command lines are recorded in evidence.json.
+The independent aggregate diagnostic approved 7,839 of 13,808 sites
+on each target and kept 5,969 residual. The parent's older compiler
+pin still stops its own entry point before the build.
+
+The final run of oracle/bench.rs used the release library from this
+archive. Nine alternating pairs and their Rust controls are in
+oracle/samples-acdaf7b59b.csv. For 2,000 calls the medians were
+16.395 ms for Rust, 19.416 ms for K and 17.360 ms for the Rust control.
+The control ranged from 14.47 to 31.40 ms. Variation and the differing
+tree dispatch costs prevent a speed conclusion.
+
+## Shared field and removal journal on 3214567e
+
+Merge fa1c75fe54 published shared/fields.lsrk and updated the parent
+compiler receipt. The group stages the four shared modules unchanged
+in scratch. The field snapshot now stores one 16-word K ticket. The
+first nine words hold its immutable blocks and key. The remaining
+words hold the epoch, style epoch, limit, refusal handle, leaf state,
+source and height flag. The job still carries the dynamic leaf source
+in the paired leaf journal. The original turn is validated inside K.
+The exchange preserves the public turn and returns the displaced
+blocks for retirement after the source has been put back. A consumed
+ticket refuses another exchange while still permitting its final drop.
+
+The linked removal previously retained a boxed TreeNode, 56 saved
+words and a Rust Vec of child epochs and ordinals. K now transfers
+the scalar fields, proof counts and style blocks in the slot row.
+RemovedViews retains the values needed for typed Rust borrows. The
+adapter lends each child with its epoch and ordinal. The same shared
+operation moves the edge both ways. A refused operation leaves the
+progress cursor on the first unprocessed edge. The directory key,
+generation and free head are checked again on restore. A completed
+discard releases the row's style blocks. The combined transaction
+log has no slot for the full removal ticket. K carries the owner,
+turn and original key in the last three reserved words of the saved
+row and clears them when reinstating the slot.
+
+The packed heap still uses 56 + 4*n words for n children plus the
+existing child list. The linked adapter lends a contiguous block of
+68 + 5*n words. That includes two headers, the eight-word ticket,
+the row and its rewind entries, and storage for the lazy child keys.
+The typed child array and refusal bitmap remain separate. The host
+has to materialize the three immutable projections if the slot has
+never been snapshotted. A first capture can therefore cost a text
+copy. The 64-child limit bounds each orphan or rewind step. The
+initial zeroed loan and the setup of the immutable blocks are outside
+that limit. The directory and heap need paged loans for the full
+Rust range. Neither packed nor linked partial storage is counted as a
+complete port of style/undo.rs.
+
+### Checks and intermediate failures
+
+The first parent build at 4395067477 certified both targets but
+stopped at oracle/seams.py:143 with `ValueError: not enough values to
+unpack (expected 1, got 0)`. The seam check extracts both reference
+loops from tree/undo.lsrk to compare 65 children with the published
+implementation. Moving them to portable.lsrk broke that extraction.
+I stopped the superseded group run after its build, restored the
+reference pair in undo.lsrk and started the group checks from a fresh
+archive of 1a472fe931. The module build substitutes journal.lsrk for
+the reference pair. The session assembly adds the editable heap marker
+to the one transaction rewind call. The peer test bodies are unchanged.
+Both reference loops run in the portable mutation check.
+
+An early sample of journal.lsrk accepted a malformed removal header
+and a stale generation. Tests now try a short loan, corrupt progress,
+a mismatched generation and a successful transfer. An early sample
+of session.lsrk skipped retirement or refused a maximum field value.
+The new tests observe all three reference counts before and after
+discard, restore the largest valid fields and reject each overflow.
+They include a second exchange, a stale key and a short
+heap at commit. A test loan initially used take(c) and failed LSR0105
+because it borrowed an immutable slice. take_mut(c) supplies the
+editable span.
+
+The parent build then passed with 66 shared tests and 18 rejected
+substitutions, including the 65-child comparison and the mutation
+that rewinds instead of orphaning. The linked trace compares twelve
+commit and rollback traces over zero, one, 63, 64, 65 and 129
+children. Its six independent result replacements corrupt the saved
+style epoch, restored limit, parent epoch, sibling index, child epoch
+and restored membership. Each changed the answer or failed the run.
+The final kmutate sample refused all eight changes on undo.lsrk,
+portable.lsrk, session.lsrk and journal.lsrk. The untouched files
+retain their original receipts. See oracle/audit.tsv.
+
+The 1a472fe931 scan baseline used the release library from the clean
+archive. The median for 2,000 calls on the 16,386-byte input was
+66.436 ms for Rust, 114.151 ms for K and 62.979 ms for the Rust
+control. The second Rust control varied from 44.27 to 100.93 ms,
+substantially wider than on acdaf7b59b. The scanner did not change.
+See oracle/samples-1a472fe931.csv for all nine samples.
+
+The 1a472fe931 archive passed ./check.sh build with no configured
+Rust tree, followed by ./check.sh with the Rust oracle restored.
+The manifest of 63,230 files compared equal after both commands.
+The two suites passed 172 and 29 checks on all three arms. All 413
+tracked functions were entered. Both stock release suites passed,
+including normally ignored cases. The check refused all 36 directed
+mutants, 34 method omissions, 73 binding bypasses and the six journal
+answer replacements. See evidence.json and oracle/reach.tsv.

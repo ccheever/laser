@@ -79,10 +79,10 @@ report=work/('combined.json' if combined else 'evidence.json')
 
 def run(*args,cwd=work,refuse=False):
     cmd=shlex.join(map(str,args)).replace(laser,'$LASER').replace(str(work),'$WORK')
-    if 'EXACT_TEST_SKIP_K' in env: cmd='EXACT_TEST_SKIP_K=1 '+cmd
+    if 'EXACT_TEST_SKIP_K' in env: cmd='EXACT_TEST_SKIP_K='+env['EXACT_TEST_SKIP_K']+' '+cmd
     stage['commands'].append(cmd)
     r=subprocess.run(args,cwd=cwd,text=True,capture_output=True,env=env)
-    if refuse and r.returncode and '"failed"' in r.stdout:
+    if refuse and r.returncode==1 and '"failed"' in r.stdout:
         count=json.loads(r.stdout)['failed']
         if count: return json.loads(r.stdout)
     if 'EXACT_TEST_SKIP_K' in env and r.returncode:
@@ -119,6 +119,8 @@ names=re.findall(r'^(?:pub )?(?:fn|record|owner|sum|const) (\w+)',body,re.M)
 assert len(names)==len(set(names))
 stage['definitions']=len(names)
 stage['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
+stage['compiler_version']=run(laser,'--version').strip()
+assert 'git='+pin in stage['compiler_version']
 if not k_only:
     stage['rustc']=run('rustc','--version').strip()
     assert stage['rustc'].startswith('rustc 1.100.1 '),stage['rustc']
@@ -155,7 +157,7 @@ def overlay(src,dest,depth=0):
                 assert not (out/part).is_symlink()
                 if not (out/part).exists() or (f/part).read_bytes()!=(out/part).read_bytes():
                     shutil.copyfile(f/part,out/part)
-            for extra in ('build.rs','src/kernel.rs','examples/baseline.rs','examples/generated.rs',
+            for extra in ('build.rs','src/kernel.rs','src/storage.rs','examples/baseline.rs','examples/generated.rs',
                           'examples/common.rs','examples/vectors.rs','examples/refusals.rs'):
                 (out/extra).unlink(missing_ok=True)
             for other in f.iterdir():
@@ -173,16 +175,32 @@ def overlay(src,dest,depth=0):
             out.symlink_to(f,target_is_directory=f.is_dir())
 
 overlay(rust,tree)
+# These are calls observed in the original package suites. Keep the
+# expectations independent of the adapter under test. In particular, a
+# reducer or schema call cannot stand in for a native operation.
+native_entries={
+    'device': 'dev_batch dev_command dev_device_info_json dev_event dev_network_state_json dev_queue dev_request dev_script dev_wakes',
+    'media': 'med_admission med_bridge med_file med_filename med_host med_message med_request med_scenario med_text',
+    'photos': 'ph_asset_json ph_call ph_cleanup ph_default ph_forward ph_message ph_mime ph_next ph_operation ph_queue ph_result ph_stage ph_wakes',
+    'sign-in': 'si_assertion si_door si_host si_label si_next si_revocations si_scenario si_unbound',
+}
+
 def substitute(directory, crate):
     for f in ('lib.rs','native.rs'):
         shutil.copyfile(directory/'oracle/adapter'/f,crate/'src'/f)
+    storage=directory/'oracle/adapter/storage.rs'
+    if storage.exists():
+        shutil.copyfile(storage,crate/'src/storage.rs')
     manifest=crate/'Cargo.toml'
     manifest.write_text(manifest.read_text().replace('serde_json = "1"', 'serde_json = { version = "1", features = ["unbounded_depth"] }'))
     # Negative control is inactive in all ordinary and dependent runs.
     bindings=(work/'corepkg.rs').read_text()
+    native=set(native_entries[directory.name].split())
     def instrument(m):
         return m[0] + """
-    if std::env::var_os("EXACT_TEST_SKIP_K").is_some() {
+    let skip = std::env::var_os("EXACT_TEST_SKIP_K");
+    if skip.as_deref() == Some(std::ffi::OsStr::new("1"))
+        || (IS_NATIVE && skip.as_deref() == Some(std::ffi::OsStr::new("native"))) {
         eprintln!("skipped K entry NAME");
         return Err(LaserError::ContractViolation);
     }
@@ -190,7 +208,7 @@ def substitute(directory, crate):
         use std::io::Write;
         let mut f = std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap();
         f.write_all(b"NAME\\n").unwrap();
-    }""".replace("NAME",m[1])
+    }""".replace("NAME",m[1]).replace("IS_NATIVE",str(m[1] in native).lower())
     bindings,n=re.subn(r'^pub fn (\w+)\(.*? -> Result<[^,]+, LaserError> \{$',
         instrument,bindings,flags=re.M)
     assert n>0
@@ -242,11 +260,16 @@ prefix,reducer,entries={
 common=Path(__file__).with_name('generate.in').read_text()
 source=common.replace('PACKAGE',name.replace('-','_')).replace('REDUCER',reducer).replace('PREFIX',prefix)
 source=source.replace('ENTRIES','{'+','.join(json.dumps(x)+':cases' for x in entries)+'}')
+if name in ('device','sign-in'):
+    source+= '\n'+Path('oracle/adapter/storage.rs').read_text()
+    source=source.replace('"entries":','"native":native_regression(),"entries":')
 example=examples/'generated.rs'
 example.write_text('#[path="'+str(work/'corepkg.rs')+'"] mod k;\n'+source+'\n'+Path('oracle/generate.rs').read_text())
 cargo('rustc','--release','--example','generated','--','-Lnative='+str(work),'-lstatic=corepkg')
 generated=run(target/'release/examples/generated')
 stage['generated']=json.loads(generated)
+if name in ('device','sign-in'):
+    assert stage['generated']['native']['ops']>=200000
 assert stage['generated']['steps']>=1000000 and stage['generated']['wire_refusals']>0
 stage['commands'][-1]='$CARGO_TARGET_DIR/release/examples/generated'
 print(generated,flush=True)
@@ -282,7 +305,16 @@ tests={m[1]:m[0] for m in re.finditer(r'pub fn test_(\w+).*?(?=pub fn test_|\Z)'
 assert len(tests)==raw.count('pub fn test_')>0
 stage['private_tests']=private.read_text().count('pub fn test_') if private.exists() else 0
 (work/'replay.lsrk').write_text(body+'\n'+raw.expandtabs(2))
-v=json.loads(run(laser,'test','replay.lsrk','--json'))
+def laser_tests(file,mutants=False):
+    result=run(laser,'test',file,'--native-timeout-ms','3600000','--json',refuse=mutants)
+    if not mutants: result=json.loads(result)
+    assert result['test_report_version']==2 and not result['entry_errors']
+    entry,=result['entries']
+    assert entry['path']==file and entry['status']=='complete',entry
+    assert all(t['status']==('failed' if mutants else 'passed') for t in entry['tests'])
+    return result
+
+v=laser_tests('replay.lsrk')
 assert v['ok'] and v['passed']==len(tests)
 assert set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
 stage['vectors_sha256']=hashlib.sha256(raw.encode()).hexdigest()
@@ -295,7 +327,7 @@ assert stage['wasm_passed']==len(tests)
 from subset import faults
 mutant, cases=faults(body,raw,prefix,Path('oracle/mutations').read_text().splitlines())
 (work/'mutant.lsrk').write_text(mutant)
-failures=run(laser,'test','mutant.lsrk','--json',refuse=True)
+failures=laser_tests('mutant.lsrk',mutants=True)
 observed={f['test'] for f in failures['failures']}
 assert failures['fuel_exhausted']==0
 assert failures['failed']==len(cases) and observed==cases.keys(), {k:v for k,v in cases.items() if k not in observed}
@@ -317,17 +349,24 @@ if name=='media':
     stage['profile_cases']=len(projected)
     stage['panics']=sum('panic' in row[-1] for row in reference)
     print(len(projected),'checked profile cases including',stage['panics'],'panics',flush=True)
-env['EXACT_TEST_SKIP_K']='1'
-try:
-    cargo('test','--lib','--','--test-threads=1')
-except RuntimeError as err:
-    assert 'skipped K entry' in str(err) and 'test result: FAILED' in str(err),err
-    stage['skip_k_refused']=True
-    print('K bypass rejected by original tests',flush=True)
-else:
-    raise AssertionError('original tests accepted an adapter bypass')
-finally:
-    del env['EXACT_TEST_SKIP_K']
+required=set(native_entries[name].split())
+stage['required_native_entries']=sorted(required)
+for mode,flag in [('native','skip_native_refused'), ('1','skip_k_refused')]:
+    env['EXACT_TEST_SKIP_K']=mode
+    try:
+        cargo('test','--lib','--','--test-threads=1')
+    except RuntimeError as err:
+        skipped=set(re.findall(r'skipped K entry (\w+)',str(err)))
+        assert skipped and 'test result: FAILED' in str(err),err
+        if mode=='native':
+            assert skipped<=required, skipped
+            stage['native_control_calls']=sorted(skipped)
+        stage[flag]=True
+        print('K bypass rejected by original tests',mode,flush=True)
+    else:
+        raise AssertionError(f'{name}: original tests accepted K bypass ({mode})')
+    finally:
+        del env['EXACT_TEST_SKIP_K']
 for key,package in [('package',pkg),('dependent','exact-module-registry')]:
     trace=work/(key+'.calls')
     trace.unlink(missing_ok=True)
@@ -337,6 +376,8 @@ for key,package in [('package',pkg),('dependent','exact-module-registry')]:
     stage['commands'][-1]='EXACT_TRACE_K=$WORK/'+trace.name+' '+stage['commands'][-1]
     calls=Counter(trace.read_text().splitlines()) if trace.exists() else Counter()
     if key=='package':
+        missing=required-calls.keys()
+        assert not missing, f'{name}: missing native K calls {sorted(missing)}'
         assert calls and original==passed_cases(log)
         assert (crate/'src/tests.rs').read_bytes()==(rust/'modules/packages'/name/'src/tests.rs').read_bytes()
         stage['matched_package_tests']=len(original)

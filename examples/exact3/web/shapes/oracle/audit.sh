@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 base="$CARGO_TARGET_DIR/shape-audit"
 mkdir -p "$base/src/oracle"
 export TMPDIR="$base"
-cp *.lsrk ../types.lsrk vendor/base/*.lsrk "$base/src/"
+cp *.lsrk ../types.lsrk ../shared/plan_view.lsrk ../vendor/base/006/*.lsrk "$base/src/"
 cp oracle/{mutate.py,private.lsrk,wasm.mjs,vectors.tsv,refusals.tsv} "$base/src/oracle/"
 status=0
 for src in "$@"; do

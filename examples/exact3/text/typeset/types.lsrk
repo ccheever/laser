@@ -1,6 +1,6 @@
 // A problem keeps the original order until the message is written.
 // For an order failure scratch still holds the visual cluster list.
-record TypesetProblem:
+pub record TypesetProblem:
 	code: u32
 	number: u32
 	a: u64
@@ -8,7 +8,7 @@ record TypesetProblem:
 	c: u32
 	d: u32
 
-record TypesetParagraph:
+pub record TypesetParagraph:
 	shaper: u32
 	settings: u32
 	prepared: u32
@@ -22,8 +22,14 @@ record TypesetParagraph:
 	line: u32
 	read: u32
 
-record TypesetCollection:
+pub record TypesetCollection:
 	action: u32
 	count: u32
 	reason: u32
 	pending: u32
+
+pub record TypesetIndent:
+	kind: u32
+	bits: u32
+	hanging: bool
+	each_line: bool

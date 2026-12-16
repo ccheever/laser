@@ -1,0 +1,99 @@
+@export_abi
+pub fn test_ah_names_replace() -> bool:
+	facets fuel
+	var dir: FixedArray[u32,5]=fixed_new()
+	var loc: FixedArray[u32,4]=fixed_new()
+	var pool: FixedArray[u8,5]=fixed_new()
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var st: FixedArray[u32,2]=fixed_new()
+	dir[0]=2
+	st[0]=3
+	st[1]=4
+	if not ah_label_reset(edit st:st.as_mut_slice(),edit dir:dir.as_mut_slice()): return false
+	if dir[0]!=0 or st[0]!=0 or st[1]!=0: return false
+	if ah_label_put(edit st:st.as_mut_slice(),edit dir:dir.as_mut_slice(),edit locations:loc.as_mut_slice(),edit pool:pool.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:9,name:b"abc")!=1: return false
+	if ah_label_put(edit st:st.as_mut_slice(),edit dir:dir.as_mut_slice(),edit locations:loc.as_mut_slice(),edit pool:pool.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:3,name:b"")!=1: return false
+	if ah_label_find(st:st.as_slice(),dir:dir.as_slice(),locations:loc.as_slice(),space:5,id:3)!=0x300000000: return false
+	if ah_label_find(st:st.as_slice(),dir:dir.as_slice(),locations:loc.as_slice(),space:5,id:9)!=3: return false
+	if ah_label_put(edit st:st.as_mut_slice(),edit dir:dir.as_mut_slice(),edit locations:loc.as_mut_slice(),edit pool:pool.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:9,name:b"xy")!=1: return false
+	if ah_label_find(st:st.as_slice(),dir:dir.as_slice(),locations:loc.as_slice(),space:5,id:9)!=0x300000002: return false
+	if ah_label_find(st:st.as_slice(),dir:dir.as_slice(),locations:loc.as_slice(),space:5,id:2)!=0xffffffffffffffff: return false
+	if st[0]!=2 or st[1]!=5: return false
+	return pool[0]==97 and pool[3]==120 and pool[4]==121
+
+@export_abi
+pub fn test_ah_names_growth() -> bool:
+	facets fuel
+	var dir: FixedArray[u32,3]=fixed_new()
+	var loc: FixedArray[u32,2]=fixed_new()
+	var pool: FixedArray[u8,2]=fixed_new()
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var st: FixedArray[u32,2]=fixed_new()
+	if ah_label_put(edit st:st.as_mut_slice(),edit dir:dir.as_mut_slice(),edit locations:loc.as_mut_slice(),edit pool:pool.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:9,name:b"id")!=1: return false
+	if ah_label_put(edit st:st.as_mut_slice(),edit dir:dir.as_mut_slice(),edit locations:loc.as_mut_slice(),edit pool:pool.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:9,name:b"x")!=2: return false
+	if sizes[0]!=3 or sizes[1]!=2 or sizes[2]!=4: return false
+	if ah_label_put(edit st:st.as_mut_slice(),edit dir:dir.as_mut_slice(),edit locations:loc.as_mut_slice(),edit pool:pool.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:4,name:b"")!=2: return false
+	if sizes[0]!=5 or sizes[1]!=4 or sizes[2]!=0: return false
+	if st[0]!=1 or st[1]!=2 or dir[1]!=9 or pool[0]!=105 or pool[1]!=100: return false
+	if ah_label_find(st:st.as_slice(),dir:dir.as_slice(),locations:loc.as_slice(),space:1,id:9)!=0xffffffffffffffff: return false
+	loc[0]=1
+	if ah_label_find(st:st.as_slice(),dir:dir.as_slice(),locations:loc.as_slice(),space:2,id:9)!=0xffffffffffffffff: return false
+	return ah_label_reset(edit st:st.as_mut_slice(),edit dir:dir.as_mut_slice()) and st[0]==0 and st[1]==0
+
+@export_abi
+pub fn test_ah_names_short() -> bool:
+	facets fuel
+	var dir: FixedArray[u32,3]=fixed_new()
+	var loc: FixedArray[u32,1]=fixed_new()
+	var pool: FixedArray[u8,2]=fixed_new()
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var st: FixedArray[u32,2]=fixed_new()
+	if ah_label_reset(edit st:loc.as_mut_slice(),edit dir:dir.as_mut_slice()): return false
+	if ah_label_put(edit st:loc.as_mut_slice(),edit dir:dir.as_mut_slice(),edit locations:st.as_mut_slice(),edit pool:pool.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:0,name:b"")!=0: return false
+	if ah_label_find(st:loc.as_slice(),dir:dir.as_slice(),locations:loc.as_slice(),space:0,id:0)!=0xffffffffffffffff: return false
+	st[0]=1
+	if ah_label_put(edit st:st.as_mut_slice(),edit dir:dir.as_mut_slice(),edit locations:loc.as_mut_slice(),edit pool:pool.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:0,name:b"")!=0: return false
+	if ah_label_find(st:st.as_slice(),dir:dir.as_slice(),locations:loc.as_slice(),space:0,id:0)!=0xffffffffffffffff: return false
+	st[0]=3
+	if ah_label_find(st:st.as_slice(),dir:dir.as_slice(),locations:loc.as_slice(),space:0,id:0)!=0xffffffffffffffff: return false
+	if ah_label_put(edit st:st.as_mut_slice(),edit dir:dir.as_mut_slice(),edit locations:loc.as_mut_slice(),edit pool:pool.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:0,name:b"")!=0: return false
+	st[0]=0
+	st[1]=3
+	if ah_label_put(edit st:st.as_mut_slice(),edit dir:dir.as_mut_slice(),edit locations:loc.as_mut_slice(),edit pool:pool.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:0,name:b"")!=0: return false
+	st[1]=0
+	return ah_label_put(edit st:st.as_mut_slice(),edit dir:dir.as_mut_slice(),edit locations:sizes.as_mut_slice(),edit pool:pool.as_mut_slice(),edit sizes:loc.as_mut_slice(),id:0,name:b"")==0
+
+@export_abi
+pub fn test_ah_names_limits() -> bool:
+	if ah_names_plan(need:0xffffffffffffffff,at:0,d:7,w:6)!=0: return false
+	if ah_names_plan(need:0x700000006,at:0xffffffffffffffff,d:7,w:6)!=0: return false
+	if ah_names_plan(need:0x700000006,at:0xffffffff,d:7,w:6)!=1: return false
+	if ah_names_plan(need:0x700000006,at:0x100000000,d:7,w:6)!=2: return false
+	if ah_names_plan(need:0x700000006,at:0,d:6,w:6)!=2: return false
+	return ah_names_plan(need:0x700000006,at:0,d:7,w:5)==2
+
+@export_abi
+pub fn test_ah_names_directory() -> bool:
+	facets fuel
+	var dir: FixedArray[u32,5]=fixed_new()
+	var loc: FixedArray[u32,4]=fixed_new()
+	var pool: FixedArray[u8,2]=fixed_new()
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var st: FixedArray[u32,2]=fixed_new()
+	var tiny: FixedArray[u32,1]=fixed_new()
+	var pair: FixedArray[u32,2]=fixed_new()
+	if not ah_label_reset(edit st:st.as_mut_slice(),edit dir:tiny.as_mut_slice()): return false
+	if ah_label_put(edit st:st.as_mut_slice(),edit dir:dir.as_mut_slice(),edit locations:loc.as_mut_slice(),edit pool:pool.as_mut_slice(),edit sizes:pair.as_mut_slice(),id:9,name:b"id")!=0: return false
+	st[0]=1
+	if ah_label_put(edit st:st.as_mut_slice(),edit dir:pair.as_mut_slice(),edit locations:loc.as_mut_slice(),edit pool:pool.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:9,name:b"id")!=0: return false
+	st[0]=2
+	dir[0]=2
+	dir[1]=7
+	dir[2]=3
+	dir[3]=9
+	dir[4]=4
+	if ah_label_find(st:st.as_slice(),dir:dir.as_slice(),locations:loc.as_slice(),space:0,id:9)!=0xffffffffffffffff: return false
+	dir[2]=5
+	if ah_label_find(st:st.as_slice(),dir:dir.as_slice(),locations:loc.as_slice(),space:0,id:9)!=0xffffffffffffffff: return false
+	dir[2]=4
+	return ah_label_find(st:st.as_slice(),dir:dir.as_slice(),locations:loc.as_slice(),space:0,id:9)==0xffffffffffffffff

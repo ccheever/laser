@@ -76,8 +76,7 @@ impl Port {
                     words.extend_from_slice(&msg[2..2 + take]);
                     if words.len() == width { break; }
                 }
-                let mut payload = &words[1..];
-                let bytes = unpack(&mut payload, (words[0] >> 32) as usize);
+                let bytes = queue_bytes(&words, 1, words[0] >> 32);
                 rows.push(String::from_utf8(bytes).unwrap());
             }
         })

@@ -1,0 +1,66 @@
+from "adjacent.lsrk" import P3IncidentRow, p3_incident_row, p3_incident_before, p3_incident_lower, p3_incident_find, p3_incident_edit
+
+fn incident(low, high, l, h: u32) -> P3IncidentRow:
+	return p3_incident_row(owner: 0, a: as_u64(low), b: (as_u64(3)<<32)|as_u64(high), low: l, high: h)
+
+pub fn test_incident_order() -> bool:
+	facets fuel
+	var rows: Arena[P3IncidentRow]=arena_new(0)
+	let a=incident(low: 1, high: 2, l: 0xffffffff, h: 3)
+	let b=incident(low: 1, high: 2, l: 0xffffffff, h: 4)
+	let c=incident(low: 1, high: 3, l: 0, h: 0)
+	let d=incident(low: 2, high: 0, l: 0, h: 0)
+	if a.parts!=0xffffffff00000003 or a.owner!=0 or a.a!=1 or a.b!=12884901890: return false
+	if p3_incident_find(rows:, row: a)!=0: return false
+	if not p3_incident_edit(edit rows:, row: c, live: true): return false
+	if not p3_incident_edit(edit rows:, row: d, live: true): return false
+	if not p3_incident_edit(edit rows:, row: a, live: true): return false
+	if p3_incident_lower(rows:, row: b)!=1 or p3_incident_find(rows:, row: b)!=3: return false
+	if not p3_incident_edit(edit rows:, row: b, live: true): return false
+	if not p3_incident_edit(edit rows:, row: b, live: true): return false
+	if rows.len!=4 or p3_incident_find(rows:, row: a)!=0 or p3_incident_find(rows:, row: b)!=1: return false
+	if p3_incident_find(rows:, row: c)!=2 or p3_incident_find(rows:, row: d)!=3: return false
+	return p3_incident_before(left: a, right: b) and not p3_incident_before(left: a, right: a)
+
+pub fn test_incident_remove() -> bool:
+	facets fuel
+	var rows: Arena[P3IncidentRow]=arena_new(0)
+	let a=incident(low: 0, high: 0, l: 0, h: 0)
+	let b=incident(low: 0, high: 0, l: 0, h: 1)
+	let c=incident(low: 0, high: 0, l: 1, h: 0)
+	if not rows.push(a) or not rows.push(b) or not rows.push(b) or not rows.push(c): return false
+	if not p3_incident_edit(edit rows:, row: b, live: false): return false
+	if rows.len!=2 or rows.at(0).parts!=0 or rows.at(1).parts!=4294967296: return false
+	if not p3_incident_edit(edit rows:, row: b, live: false): return false
+	if rows.len!=2 or p3_incident_find(rows:, row: b)!=2: return false
+	if not p3_incident_edit(edit rows:, row: c, live: false): return false
+	if rows.len!=1 or not p3_incident_edit(edit rows:, row: a, live: false): return false
+	return rows.len==0
+
+pub fn test_incident_refusal() -> bool:
+	facets fuel
+	var tiny: Arena[P3IncidentRow]=arena_new(1)
+	let a=p3_incident_row(owner: 0xffffffff, a: 0, b: 0xffffffffffffffff, low: 5, high: 7)
+	if a.owner!=0xffffffff or a.parts!=21474836487: return false
+	if not p3_incident_edit(edit rows: tiny, row: a, live: false): return false
+	if p3_incident_edit(edit rows: tiny, row: a, live: true): return false
+	return tiny.len==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_incident_order(): return 1
+	if not test_incident_remove(): return 2
+	if not test_incident_refusal(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_owner(id: u32) -> u32:
+	return p3_incident_row(owner: id, a: 0, b: 4294967296, low: 0, high: 0).owner
+
+@export_abi
+pub fn p3_guard_order(id: u32) -> u32:
+	let a=p3_incident_row(owner: 0, a: 0, b: 4294967296, low: 0, high: 0)
+	let b=p3_incident_row(owner: id, a: 0, b: 4294967296, low: 0, high: 1)
+	if p3_incident_before(left: a, right: b): return 1
+	return 0

@@ -1,0 +1,65 @@
+// One table page under a retained read or an exclusive writer. The caller
+// pins its backing while the loan is live. count=0 means absent, MAX a gap.
+// A failed detachment must not publish a writable span.
+pub record GsRowLoan:
+	start: u32
+	first: u32
+	count: u32
+	width: u32
+	ready: u32
+
+pub fn gs_loan_contains(start, len: u32) -> bool:
+	return start<len
+
+pub fn gs_loan_open(start, len, rows: u32) -> GsRowLoan:
+	requires rows==64 or rows==512
+	if start>=len: return GsRowLoan(start:, first: 0, count: 0, width: rows, ready: 0)
+	let row=start%rows
+	var count=rows-row
+	if count>len-start: count=len-start
+	return GsRowLoan(start:, first: row, count:, width: rows, ready: 0)
+
+// Resolve a dense suffix with a single scan of the covered presence words.
+pub fn gs_loan_find(edit loan: GsRowLoan, mask: Slice[u64]) -> bool:
+	requires loan.ready==0
+	requires loan.width==64 or loan.width==512
+	if mask.len!=loan.width/64 or loan.first>=loan.width or loan.count>loan.width-loan.first:
+		loan.count=4294967295
+		return false
+	if loan.count==0: return false
+	let row=loan.first
+	let low=row&63
+	if ((mask[row/64]>>low)&1)==0:
+		loan.count=0
+		return false
+	let end=row+loan.count
+	let limit=(end+63)/64
+	let first=row/64
+	for w in first..<limit:
+		var wanted: u64=18446744073709551615
+		if w==first: wanted=wanted<<low
+		if w+1==limit and (end&63)!=0:
+			wanted=wanted&((as_u64(1)<<(end&63))-1)
+		if (mask[w]&wanted)!=wanted:
+			loan.count=4294967295
+			return false
+	return true
+
+// 0 refuses a malformed loan, 1 asks for a private page, 2 reuses it.
+pub fn gs_loan_write(loan: GsRowLoan) -> u32:
+	if loan.width!=64 and loan.width!=512: return 0
+	if loan.start%loan.width!=loan.first or loan.ready>1: return 0
+	if loan.count==0 or loan.count>loan.width-loan.first: return 0
+	return loan.ready+1
+
+// prepare has stamped the first row. A release build passes no debug marks.
+pub fn gs_loan_publish(edit loan: GsRowLoan, edit marks: Slice[u64], track: bool) -> bool:
+	requires loan.ready==0
+	if gs_loan_write(loan:)!=1: return false
+	if track:
+		if marks.len!=loan.width: return false
+		let serial=marks[loan.first]
+		for i in 0..<loan.count:
+			marks[loan.first+i]=serial
+	loan.ready=1
+	return true

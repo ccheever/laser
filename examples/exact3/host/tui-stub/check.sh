@@ -15,9 +15,10 @@ case "${1:-check}" in
     payload-bench) exec python3 -E -B oracle/payload_bench.py ;;
     prefixes) exec python3 -E -B oracle/prefixes.py ;;
     seam) exec python3 -E -B shared/oracle/rows.py seam ;;
+    units) shift; exec python3 -E -B oracle/reload_units.py "$@" ;;
     mutate) shift; exec python3 -E -B oracle/mutate.py "$@" ;;
     k|replay) ;;
     check|record|bench) : "${RUST_TREE:?point RUST_TREE at the Exact3 checkout}" ;;
-    *) echo "usage: ./check.sh [check|k|replay|record|mutate|bench|seam|prefixes|payload-bench]" >&2; exit 2 ;;
+    *) echo "usage: ./check.sh [check|k|replay|record|mutate|bench|seam|prefixes|payload-bench|units]" >&2; exit 2 ;;
 esac
 exec python3 -E -B oracle/check.py "$@"

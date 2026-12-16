@@ -1,0 +1,84 @@
+// Finish each target after its children. Uses also follow postorder.
+record ClWcTarget:
+  id:u32
+  site:u32
+  valid:bool
+record ClWcUse:
+  href:u32
+  site:u32
+
+fn cl_wc_svg_context(t:Slice[u8],p:u32) -> u32:
+  facets no_gc, fuel
+  var i=p
+  var found=false
+  var conditional=false
+  var blocked=false
+  while i!=0:
+    if t[i+20]!=1: conditional=true
+    if not found and t[i+20]==1:
+      if cl_wc_is(t:,p:i,name:b"svg") and not blocked: found=true
+      if i!=p and cl_wc_is(t:,p:i,name:b"foreignObject"): blocked=true
+    i=t.read_u32_le(i+4)
+  if not found: return 0
+  if conditional: return 1
+  return 2
+
+fn cl_wc_foreign(t:Slice[u8],p:u32) -> bool:
+  facets no_gc, fuel
+  var i=p
+  while i<t.read_u32_le(p):
+    if t[i+20]==1 and cl_wc_is(t:,p:i,name:b"foreignObject") and cl_wc_svg_context(t:,p:i)!=0: return true
+    i=cl_wc_body(t:,p:i)
+  return false
+
+fn cl_wc_target(t:Slice[u8],targets:Arena[ClWcTarget],id:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var site:u32=0
+  for i in 0..<targets.len:
+    let candidate=targets.at(i)
+    let candidate_id=candidate.id
+    if not cl_wc_is(t:,p:candidate_id,name:id): continue
+    let q=candidate.site
+    if not candidate.valid or (site!=0 and t.read_u32_le(site+8)!=t.read_u32_le(q+8)): return false
+    site=q
+  return site!=0
+
+pub fn cl_warnings_svg(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  var targets:Arena[ClWcTarget]=arena_new(0)
+  var uses:Arena[ClWcUse]=arena_new(0)
+  var i=cl_wc_body(t:,p:0)
+  while i<t.len:
+    var p=i
+    while cl_wc_body(t:,p:p)<t.read_u32_le(p): p=cl_wc_body(t:,p:p)
+    i=t.read_u32_le(p)
+    while p!=0 and t.read_u32_le(p)==i:
+      if t[p+20]==1:
+        let a=cl_wc_attr(t:,p:p,name:b"id")
+        let context=cl_wc_svg_context(t:,p:)
+        if a!=0:
+          let id=cl_wc_literal(t:,p:a)
+          if id==0: return 0
+          let valid=context==2 and cl_wc_foreign(t:,p:)
+          if not targets.push(ClWcTarget(id:,site:p,valid:)): return CL_WC_FULL
+        if context!=0 and cl_wc_is(t:,p:p,name:b"use"):
+          let h=cl_wc_attr(t:,p:p,name:b"href")
+          let href=cl_wc_literal(t:,p:h)
+          if href!=0 and t.read_u32_le(href+12)>0 and t[href+21]==35:
+            if not uses.push(ClWcUse(href:,site:p)): return CL_WC_FULL
+      p=t.read_u32_le(p+4)
+  var n:u32=0
+  for j in 0..<uses.len:
+    let use_row=uses.at(j)
+    let site=use_row.site
+    let h=use_row.href
+    let id=t.tail(h+21).take(t.read_u32_le(h+12)).tail(1)
+    if cl_wc_target(t:,targets:,id:) and not cl_wc_seen(t:,dst:,n:,p:site):
+      let start=cl_wc_begin(edit dst:,edit n:,p:site,code:2)
+      cl_wc_put(edit dst:,edit n:,s:b"the `foreignObject` in `#")
+      cl_wc_put(edit dst:,edit n:,s:id)
+      cl_wc_put(edit dst:,edit n:,s:b"` draws nothing through SVG `use`. Place it directly in the SVG for the web; for content on every host, position an ordinary box over the SVG")
+      cl_wc_finish(edit dst:,start:,n:)
+      if n>=CL_WC_FULL: return n
+  return n

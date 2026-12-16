@@ -1,0 +1,141 @@
+from "pending.lsrk" import GcPendingRow, GcPendingRows, gc_pending_new, gc_pending_at, gc_pending_edit, gc_pending_remove, gc_pending_clear, gc_pending_copy, gc_pending_push, gc_pending_argument
+
+fn gc_moves_sample(held: GcPendingRows, edit moves: Arena[GcPendingRow], waiting: u32, edit dst: Slice[u64], at: u32) -> unit:
+	facets no_gc, fuel
+	var ids: u64=0
+	for i in 0..<held.count: ids=ids*32+moves.at(i).payload
+	dst[at]=as_u64(held.count)
+	dst[at+1]=ids
+	dst[at+2]=as_u64(held.count!=0 or waiting!=0)
+
+@export_abi
+pub fn gc_pending_trace(phase: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if phase>2 or dst.len!=24: return false
+	var queue=gc_pending_new(5)
+	var held=gc_pending_new(3)
+	var saved=gc_pending_new(3)
+	var taken=gc_pending_new(3)
+	var rows: Arena[GcPendingRow]=arena_new(0)
+	var moves: Arena[GcPendingRow]=arena_new(0)
+	var spare: Arena[GcPendingRow]=arena_new(0)
+	var scratch: Arena[GcPendingRow]=arena_new(0)
+	gc_moves_sample(held:, edit moves:, waiting: queue.count, edit dst:, at: 0)
+	let own=GcPendingRow(tick: 1, player: 0, tag: 3, view: 0, contact: 0, payload: 9)
+	let other=GcPendingRow(tick: 1, player: 1, tag: 3, view: 0, contact: 0, payload: 4)
+	if not gc_pending_edit(edit state: held, edit rows: moves, index: 0, insert: true, row: own): return false
+	if not gc_pending_edit(edit state: held, edit rows: moves, index: 1, insert: true, row: other): return false
+	gc_moves_sample(held:, edit moves:, waiting: queue.count, edit dst:, at: 3)
+	if not gc_pending_copy(edit src: held, edit rows: moves, edit dest: saved, edit spare:, take: false): return false
+	if not gc_pending_edit(edit state: held, edit rows: moves, index: 0, insert: false, row: other): return false
+	if not gc_pending_edit(edit state: held, edit rows: moves, index: 1, insert: false, row: own): return false
+	gc_moves_sample(held:, edit moves:, waiting: queue.count, edit dst:, at: 6)
+	var admitted=own
+	admitted.payload=as_u64(phase+10)
+	if gc_pending_push(edit queue:, edit rows:, edit held:, edit moves:, row: admitted)!=0: return false
+	gc_moves_sample(held:, edit moves:, waiting: queue.count, edit dst:, at: 9)
+	if not gc_pending_copy(edit src: held, edit rows: moves, edit dest: taken, edit spare: scratch, take: true): return false
+	gc_moves_sample(held:, edit moves:, waiting: queue.count, edit dst:, at: 12)
+	if not gc_pending_copy(edit src: taken, edit rows: scratch, edit dest: held, edit spare: moves, take: true): return false
+	gc_moves_sample(held:, edit moves:, waiting: queue.count, edit dst:, at: 15)
+	gc_pending_clear(edit state: held)
+	gc_pending_clear(edit state: queue)
+	if not gc_pending_copy(edit src: saved, edit rows: spare, edit dest: held, edit spare: moves, take: false): return false
+	gc_moves_sample(held:, edit moves:, waiting: queue.count, edit dst:, at: 18)
+	gc_pending_clear(edit state: held)
+	gc_moves_sample(held:, edit moves:, waiting: queue.count, edit dst:, at: 21)
+	return true
+
+pub fn test_gc_held_take() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64,24]=fixed_new()
+	if not gc_pending_trace(phase: 2, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0 and dst[3]==2 and dst[4]==292 and dst[7]==137 and dst[9]==1 and dst[10]==4 and dst[12]==0 and dst[14]==1 and dst[15]==1 and dst[16]==4 and dst[19]==292 and dst[23]==0
+
+pub fn test_gc_pending_arguments() -> bool:
+	facets no_gc, fuel
+	var queue=gc_pending_new(4)
+	var held=gc_pending_new(1)
+	var rows: Arena[GcPendingRow]=arena_new(0)
+	var moves: Arena[GcPendingRow]=arena_new(0)
+	var e=GcPendingRow(tick: 4, player: 1, tag: 4, view: 0, contact: 0, payload: 1)
+	if queue.count!=0 or queue.limit!=4: return false
+	if gc_pending_push(edit queue:, edit rows:, edit held:, edit moves:, row: e)!=0: return false
+	e.payload=2
+	if gc_pending_push(edit queue:, edit rows:, edit held:, edit moves:, row: e)!=1: return false
+	e.tick=3
+	e.payload=3
+	e.tag=5
+	if gc_pending_push(edit queue:, edit rows:, edit held:, edit moves:, row: e)!=0: return false
+	e.tick=5
+	e.payload=4
+	e.tag=3
+	if gc_pending_push(edit queue:, edit rows:, edit held:, edit moves:, row: e)!=2: return false
+	if queue.count!=4 or rows.at(0).payload!=3 or rows.at(1).payload!=1 or rows.at(2).payload!=2 or rows.at(3).payload!=4: return false
+	if gc_pending_argument(state: queue, edit rows:, rank: 2, payload: 10): return false
+	if gc_pending_argument(state: queue, edit rows:, rank: 1, payload: 0): return false
+	if not gc_pending_argument(state: queue, edit rows:, rank: 1, payload: 5): return false
+	if not gc_pending_at(state: queue, edit rows:, index: 2, edit row: e) or e.payload!=5 or e.tick!=4: return false
+	if gc_pending_at(state: queue, edit rows:, index: 4, edit row: e): return false
+	if not gc_pending_remove(edit state: queue, edit rows:, index: 0): return false
+	if gc_pending_remove(edit state: queue, edit rows:, index: 3): return false
+	if queue.count!=3 or rows.at(0).payload!=1 or rows.at(1).payload!=5 or rows.at(2).payload!=4: return false
+	return gc_pending_remove(edit state: queue, edit rows:, index: 2) and queue.count==2
+
+pub fn test_gc_pending_refusal() -> bool:
+	facets no_gc, fuel
+	var queue=gc_pending_new(0)
+	var held=gc_pending_new(1)
+	var rows: Arena[GcPendingRow]=arena_new(0)
+	var moves: Arena[GcPendingRow]=arena_new(0)
+	var tiny: Arena[GcPendingRow]=arena_new(1)
+	var e=GcPendingRow(tick: 1, player: 1, tag: 7, view: 2, contact: 1, payload: 1)
+	if gc_pending_edit(edit state: held, edit rows: moves, index: 1, insert: true, row: e): return false
+	if gc_pending_edit(edit state: held, edit rows: moves, index: 0, insert: false, row: e): return false
+	if not gc_pending_edit(edit state: held, edit rows: moves, index: 0, insert: true, row: e): return false
+	if gc_pending_push(edit queue:, edit rows:, edit held:, edit moves:, row: e)!=4294967295: return false
+	if held.count!=1 or queue.count!=0: return false
+	if gc_pending_copy(edit src: held, edit rows: moves, edit dest: queue, edit spare: rows, take: true): return false
+	queue.limit=6
+	if gc_pending_copy(edit src: held, edit rows: moves, edit dest: queue, edit spare: tiny, take: true): return false
+	if gc_pending_push(edit queue:, edit rows: tiny, edit held:, edit moves:, row: e)!=4294967295: return false
+	if held.count!=1 or queue.count!=0: return false
+	e.payload=0
+	if gc_pending_edit(edit state: queue, edit rows:, index: 0, insert: true, row: e): return false
+	e.payload=1
+	e.tag=8
+	if gc_pending_edit(edit state: queue, edit rows:, index: 0, insert: true, row: e): return false
+	e.tag=3
+	if gc_pending_push(edit queue:, edit rows:, edit held:, edit moves:, row: e)!=0 or held.count!=1: return false
+	e.tag=7
+	e.contact=2
+	if gc_pending_push(edit queue:, edit rows:, edit held:, edit moves:, row: e)!=0 or held.count!=1: return false
+	e.contact=1
+	e.view=3
+	if gc_pending_push(edit queue:, edit rows:, edit held:, edit moves:, row: e)!=0 or held.count!=1: return false
+	e.view=2
+	e.tick=0
+	if gc_pending_push(edit queue:, edit rows:, edit held:, edit moves:, row: e)!=0 or held.count!=1: return false
+	e.tick=1
+	if gc_pending_copy(edit src: held, edit rows: moves, edit dest: queue, edit spare: rows, take: true): return false
+	return gc_pending_push(edit queue:, edit rows:, edit held:, edit moves:, row: e)==0 and held.count==0
+
+pub fn test_gc_pending_match() -> bool:
+	facets no_gc, fuel
+	var queue=gc_pending_new(3)
+	var held=gc_pending_new(2)
+	var saved=gc_pending_new(2)
+	var rows: Arena[GcPendingRow]=arena_new(0)
+	var moves: Arena[GcPendingRow]=arena_new(0)
+	var spare: Arena[GcPendingRow]=arena_new(0)
+	var e=GcPendingRow(tick: 0, player: 2, tag: 4, view: 7, contact: 0, payload: 4)
+	if not gc_pending_edit(edit state: held, edit rows: moves, index: 0, insert: true, row: e): return false
+	if gc_pending_push(edit queue:, edit rows:, edit held:, edit moves:, row: e)!=0 or held.count!=1: return false
+	e.tag=3
+	e.payload=8
+	if not gc_pending_edit(edit state: held, edit rows: moves, index: 1, insert: true, row: e): return false
+	if not gc_pending_copy(edit src: held, edit rows: moves, edit dest: saved, edit spare:, take: false): return false
+	if saved.count!=2 or spare.at(1).payload!=8: return false
+	e.contact=1
+	if gc_pending_push(edit queue:, edit rows:, edit held:, edit moves:, row: e)!=1 or held.count!=1: return false
+	return moves.at(0).payload==4 and saved.count==2

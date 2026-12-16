@@ -1,0 +1,180 @@
+@export_abi
+pub fn cl_unheard_toggle(tag,a,name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  if not cl_text(tag) or not cl_text(name) or not cl_tags_valid(a): return CL_TAGS_BAD
+  if not cl_same(a:name,b:b"toggle") or cl_attributes_has(a:,name:b"popover"): return 0
+  let fmt=b"lower-handler-tag\x00`toggle` fires at a popover as it opens or closes (HTML's `ToggleEvent`), never at the button that opens it, and this `\x01` has no `popover`, so its `toggle` would never run. Write `toggle=` on the element with `popover` (its `newState` says which way it went); \x02"
+  if cl_same(a:tag,b:b"dialog"): return cl_attributes_diag(p:0,fmt:,a:tag,b:b"a `dialog` says it closed with `close`",c:b"",edit dst:)
+  return cl_attributes_diag(p:0,fmt:,a:tag,b:b"to act when it is pressed, use `press`",c:b"",edit dst:)
+
+// Stage one runs before the action lookup. Control is the resolved syntax
+// role. The empty spelling denotes no role.
+pub fn cl_handlers(tag,event,control: Slice[u8],edit dst: Slice[u8]) -> u64:
+  if not cl_text(tag) or not cl_text(event) or not cl_text(control): return CL_TAGS_BAD
+  if cl_same(a:event,b:b"submit") and cl_same(a:tag,b:b"textarea"):
+    return cl_attributes_error(p:0,msg:b"lower-handler-tag\x00a `textarea` has no `submit`: its Enter breaks the line, as HTML's does; for Enter to send, take the key's event (`keydown=compose` with `action compose(k: string, e: KeyboardEvent)`) and, when `k == \x22Enter\x22 and not e.shiftKey`, send and call `preventDefault()`",edit dst:)
+  let input=cl_same(a:event,b:b"beforeinput")
+  let selection=cl_same(a:event,b:b"selectionchange") and not cl_tags_paragraph(tag)
+  if (input or selection) and not cl_same(a:control,b:b"field") and not cl_same(a:control,b:b"markdown"):
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-tag\x00`\x01` requires a plain text input or textarea",a:event,b:b"",c:b"",edit dst:)
+  return 0
+
+// Parameter classes after arity validation: 0 other, 1 number, 2 string,
+// 3 option of string. Only the unbound suffix is event payload.
+pub fn cl_handlers_payload(event,params: Slice[u8],bound: u32,edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if not cl_text(event) or bound>params.len: return CL_TAGS_BAD
+  let tail=params.tail(bound)
+  if cl_same(a:event,b:b"reorderdrop"):
+    if tail.len<2 or tail[0]!=2 or tail[1]!=3:
+      return cl_attributes_error(p:0,msg:b"lower-handler-type\x00`reorderdrop` supplies string and option<string>, then optionally a `ReorderEvent`",edit dst:)
+  let pan=cl_same(a:event,b:b"pan") or cl_same(a:event,b:b"panrelease")
+  let release=cl_same(a:event,b:b"detentrelease") or cl_same(a:event,b:b"heightrelease")
+  let transform=cl_same(a:event,b:b"transformgeometry") or cl_same(a:event,b:b"transformrelease")
+  if pan or release or transform:
+    for i in 0..<tail.len:
+      if tail[i]!=1: return cl_attributes_diag(p:0,fmt:b"lower-handler-type\x00`\x01` supplies only numeric payload parameters",a:event,b:b"",c:b"",edit dst:)
+  return 0
+
+// Resolve the active component's action before a lifted action prop.
+// Source 0 reads an action signature, 1 reads its typed prop. The second
+// word chooses authored parameter names versus generated argN names.
+pub fn cl_handlers_action(name: Slice[u8], form,ai,actions,root,prop: u32, typed: bool,edit reply: Slice[u32],edit dst: Slice[u8]) -> u64:
+  if not cl_text(name) or reply.len<2: return CL_TAGS_BAD
+  if form!=1 and form!=2: return cl_attributes_error(p:0,msg:b"lower-handler\x00a handler is an action name or `action(args)`",edit dst:)
+  if ai==CL_NONE: return cl_attributes_diag(p:0,fmt:b"lower-unknown-action\x00`\x01` is not an action of the root",a:name,b:b"",c:b"",edit dst:)
+  if ai>=actions:
+    if prop==CL_NONE: return cl_attributes_diag(p:0,fmt:b"lower-unknown-action\x00`\x01` is not an action of the component",a:name,b:b"",c:b"",edit dst:)
+    if not typed: return cl_attributes_diag(p:0,fmt:b"lower-unknown-action\x00`\x01` is not a typed action prop",a:name,b:b"",c:b"",edit dst:)
+  reply[0]=sc_flag(on:ai>=actions,mask:1)
+  reply[1]=sc_flag(on:ai<root,mask:1)
+  return 0
+
+@export_abi
+pub fn cl_handlers_param_name(i: u32,edit dst: Slice[u8]) -> u32:
+  let n=cl_put(edit dst:,pos:0,part:b"arg")
+  if n==CL_NONE: return CL_NONE
+  return cl_decimal(edit dst:,pos:n,value:i)
+
+// Call after the external arity checker. Compile only the requested
+// argument, append its returned code and resume at the next ordinal.
+// A failed expression aborts the caller's private row.
+pub fn cl_handlers_next(count,completed: u32) -> u32:
+  if completed>=count: return CL_NONE
+  return completed
+
+// Private assembly state in words [completed, action, offset, length, ...].
+// A fresh call has no reply. Each successful expression call contributes
+// one range, and the final reply publishes the action with its full list.
+@export_abi
+pub fn cl_handlers_step(count,action,ordinal,offset,length: u32,edit row: Slice[u32]) -> u32:
+  if row.len<2 or count>(row.len-2)/2: return CL_NONE-1
+  if ordinal==CL_NONE:
+    row[0]=0
+    row[1]=CL_NONE
+  else:
+    if ordinal!=row[0] or ordinal>=count or row[1]!=CL_NONE: return CL_NONE-1
+    let at=2+ordinal*2
+    row[at]=offset
+    row[at+1]=length
+    row[0]=ordinal+1
+  let next=cl_handlers_next(count:,completed:row[0])
+  if next==CL_NONE: row[1]=action
+  return next
+
+// The syntax provider remaps events at field and iframe controls. The
+// types provider checks the optional trailing record. A refusal asks for
+// argument types and parameter names, without compiling any expressions.
+pub fn cl_handlers_arity(event,control,last: Slice[u8],given,count,ty: u32,edit typed: Slice[u8]) -> u32:
+  if not cl_text(last): return CL_NONE
+  let n=cs_typed_event(event:,control:,edit dst:typed)
+  if n>typed.len: return CL_NONE
+  var request: FixedArray[u32,5]=fixed_new()
+  request[0]=3
+  request[1]=given
+  request[2]=0
+  request[3]=count
+  request[4]=ty
+  var reply: FixedArray[u8,1]=fixed_new()
+  let r=ct_ev_handler(p:request.as_slice(),a:typed.take(n),b:b"",c:last,d:b"",edit dst:reply.as_mut_slice())
+  if r==0: return 1
+  if r==0x100000000: return 0
+  return CL_NONE
+
+// Rows and pool are the checked projection from the type provider.
+// Its returned length excludes the lower diagnostic identifier.
+@export_abi
+pub fn cl_handlers_message(rows: Slice[u32],event,control,name,pool: Slice[u8],edit dst: Slice[u8]) -> u64:
+  if not cl_text(name) or not cl_text(event) or not cl_text(control) or not cl_text(pool): return CL_TAGS_BAD
+  let n=cl_put(edit dst:,pos:0,part:b"lower-handler-arity\x00")
+  if n>dst.len: return CL_TAGS_BAD
+  let size=ct_ev_message(p:rows,a:event,b:control,c:name,d:pool,edit dst:dst.tail_mut(n))
+  if size>as_u64(dst.len-n): return CL_TAGS_BAD
+  return as_u64(n)+size
+
+
+// The first half holds one-based name offsets, the second action IDs.
+// A spare bucket guarantees a miss terminates, including after wraparound.
+fn cl_attributes_action_slot(names,key: Slice[u8],slots: Slice[u32]) -> u32:
+  facets fuel
+  requires slots.len>0
+  var i=as_u32(base_fnv64(prior:0xcbf29ce484222325,s:key)%as_u64(slots.len))
+  for probe in 0..<slots.len:
+    if slots[i]==0 or cl_tags_named(a:names,p:slots[i]-1,name:key): return i
+    i+=1
+    if i==slots.len: i=0
+  return CL_NONE
+
+// Props are pairs in increasing action order. Search only for lifted
+// actions. An in-component signature always takes priority.
+fn cl_attributes_prop(props: Slice[u32],ai: u32) -> u32:
+  facets fuel
+  var lo: u32=0
+  var hi=props.len/2
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    if props[mid*2]==ai: return props[mid*2+1]
+    if props[mid*2]<ai: lo=mid+1
+    else: hi=mid
+  return CL_NONE
+
+@export_abi
+pub fn cl_handlers_lookup(tag,event,control,name: Slice[u8],form,actions,root: u32,names: Slice[u8],ids,props: Slice[u32],types: Slice[u8],edit table: Slice[u32],edit reply: Slice[u32],edit dst: Slice[u8]) -> u64:
+  facets fuel
+  let guard=cl_handlers(tag:,event:,control:,edit dst:)
+  if guard!=0: return guard
+  let size=table.len/2
+  if reply.len<4 or size<=ids.len or props.len%2!=0 or not cl_tags_valid(names): return CL_TAGS_BAD
+  for i in 0..<size: table[i]=0
+  var p: u32=0
+  for i in 0..<ids.len:
+    if p>=names.len or ids[i]==CL_NONE: return CL_TAGS_BAD
+    let key=names.take(cl_tags_start(a:names,p:)).tail(p+9)
+    let slot=cl_attributes_action_slot(names:,key:,slots:table.take(size))
+    if slot==CL_NONE or table[slot]!=0: return CL_TAGS_BAD
+    table[slot]=p+1
+    table[size+slot]=ids[i]
+    p=cl_tags_after(a:names,p:)
+  if p!=names.len: return CL_TAGS_BAD
+  for i in 0..<props.len/2:
+    if props[2*i+1]>=types.len or (i>0 and props[2*i]<=props[2*i-2]): return CL_TAGS_BAD
+  let at=cl_attributes_action_slot(names:,key:name,slots:table.take(size))
+  if at==CL_NONE: return CL_TAGS_BAD
+  var ai=CL_NONE
+  if table[at]!=0: ai=table[at+size]
+  var prop=CL_NONE
+  if ai!=CL_NONE and ai>=actions: prop=cl_attributes_prop(props:,ai:)
+  let typed=prop!=CL_NONE and types[prop]==1
+  let status=cl_handlers_action(name:,form:,ai:,actions:,root:,prop:,typed:,edit reply:,edit dst:)
+  if status!=0: return status
+  reply[2]=ai
+  reply[3]=prop
+  return 0
+
+// An arity mismatch needs the inferred argument types for a diagnostic.
+// Only an accepted arity can expose the suffix to the payload checker.
+@export_abi
+pub fn cl_handlers_signature(event,control,last,params: Slice[u8],given,ty: u32,edit typed: Slice[u8],edit dst: Slice[u8]) -> u64:
+  let arity=cl_handlers_arity(event:,control:,last:,given:,count:params.len,ty:,edit typed:)
+  if arity==CL_NONE: return CL_TAGS_BAD
+  if arity==1: return 1
+  return cl_handlers_payload(event:,params:,bound:given,edit dst:)

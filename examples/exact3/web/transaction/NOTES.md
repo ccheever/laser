@@ -1,5 +1,15 @@
 ## For the lead
 
+The publication-files seam supplies the missing document operations.
+region_tx imports the shared WebFile index and uses web_files_load,
+web_files_find, web_files_content_rfind, web_files_insert,
+web_files_splice and web_files_store. The map can return full bytes
+through the imported row's body and body_len. No change to that
+record is needed. Host settlement, Oxc template closure, import-map
+markup and the publication census still require their own providers.
+A future native and Wasm interface that can keep this index alive over
+a host call would avoid reloading every file for each document read.
+
 Use [order](order). Keep the frozen WebTxDoc and WebActivationCache
 declarations. Resolve web_events_hook_error from events, web_regions_chunk,
 web_regions_sri and web_regions_pairs from regions, web_keep_indices and
@@ -35,7 +45,9 @@ and resource input pairs with exclusive ends. The route query takes the
 same inputs and adds root and mutation continuation pairs. Keep action
 order. Do not precompute an instruction list or intern source names.
 
-## Join at 3185ddd2c0
+## Historical join at 3185ddd2c0
+
+The lead fixed the images import resolution before 03cc742837.
 
 The 38 selected groups pull in history. All 580 source paths assemble
 without a duplicate declaration. Native verification stops on the

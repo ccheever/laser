@@ -8,3 +8,4 @@ from "sanitize.lsrk" import web_escape_inline_script
 from "number.lsrk" import base_digits
 from "event_hooks.lsrk" import web_events_hook_error
 from "history_keep.lsrk" import web_keep_indices, web_keep_digest
+from "file_map.lsrk" import WebFile, web_files_load, web_files_find, web_files_none, web_files_content_len, web_files_content_rfind, web_files_insert, web_files_splice, web_files_stored_len, web_files_store

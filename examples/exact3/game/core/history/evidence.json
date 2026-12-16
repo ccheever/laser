@@ -4,41 +4,53 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source": "f7e9f6577b2928123226dc2677731f97464cfb48b803d5b57d7824e29b8ce9b2",
+  "source": "336a245f4d2a3e01ac273604caf664ebb9ba4d8c904db41912979307560b69a8",
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "targets": {
       "native64": {
-        "approved": 549,
-        "residual": 292
+        "approved": 687,
+        "residual": 369
       },
       "wasm32": {
-        "approved": 549,
-        "residual": 292
+        "approved": 687,
+        "residual": 369
       }
     }
   },
   "rung2": {
     "command": "./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs and wasm-replay.mjs)",
-    "tests": 193,
-    "vectors": 154,
-    "wasm": 193,
+    "tests": 208,
+    "vectors": 163,
+    "wasm": 208,
     "wasm_physics": 26,
-    "mutants": 40,
+    "mutants": 46,
     "edges": {
-      "tests": 23,
-      "wasm": 23,
-      "mutants": 5,
+      "tests": 24,
+      "wasm": 24,
+      "mutants": 6,
       "command": "./check.sh edges"
     },
     "generated_entries": [
       "identity_read",
       "identity_write",
       "signed_arg",
-      "display"
+      "display",
+      "decode_unit",
+      "encode_unit",
+      "decode_bool",
+      "encode_bool",
+      "decode_u32",
+      "encode_u32",
+      "decode_u64",
+      "encode_u64",
+      "decode_f32",
+      "encode_f32",
+      "decode_f64",
+      "encode_f64"
     ],
     "generated_per_entry": 1000000,
-    "imports": 216
+    "imports": 232
   },
   "rung3": {
     "physics": 26,
@@ -48,9 +60,11 @@
       "gc_history_admit",
       "gc_history_apply_next",
       "gc_history_charge",
+      "gc_history_decode",
       "gc_history_delivery_gate",
       "gc_history_display",
       "gc_history_effect",
+      "gc_history_encode",
       "gc_history_equal",
       "gc_history_frame",
       "gc_history_keep_input",

@@ -1,0 +1,283 @@
+const vector_RUNTIME_MAX_COMPUTED_DASHES: u32=1000
+const vector_RUNTIME_MIN_DASH_PERIOD: f32=0.25
+
+fn vector_finite(v: f32) -> bool:
+	return (f32_to_bits(v)&0x7fffffff)<0x7f800000
+
+@export_abi
+fn vector_check_dash_budget(length: f32, dashes: Slice[f32]) -> u32:
+	facets no_gc, fuel
+	if dashes.len==0: return 0
+	var period: f32=0.0
+	for i in 0..<dashes.len:
+		let d=dashes[i]
+		if not vector_finite(d) or d<0.0: return 1
+		period+=d
+	if not vector_finite(period): return 2
+	if period<vector_RUNTIME_MIN_DASH_PERIOD: return 3
+	if not vector_finite(length) or length/period*f64_to_f32(u32_to_f64(dashes.len))>f64_to_f32(u32_to_f64(vector_RUNTIME_MAX_COMPUTED_DASHES)): return 4
+	return 0
+
+const vector_RUNTIME_MAX_NODES: u32=256
+const vector_RUNTIME_MAX_SEGMENTS: u32=2048
+const vector_RUNTIME_MAX_DEPTH: u32=8
+const vector_RUNTIME_MAX_WIRE_BYTES: u32=65536
+const vector_RUNTIME_MAX_COORD: f32=100000.0
+const vector_RUNTIME_MAX_STROKE_WIDTH: f32=64.0
+const vector_RUNTIME_MAX_MITER_LIMIT: f32=10.0
+
+
+fn vector_get(s: Slice[u8],edit c: vector_Cursor,n: u32) -> u32:
+	if c.err!=0: return 0
+	if n>s.len-c.pos:
+		c.err=6
+		return 0
+	let i=c.pos
+	c.pos=i+n
+	if n==1: return as_u32(s[i])
+	if n==2: return as_u32(s.read_u16_le(i))
+	return s.read_u32_le(i)
+
+fn vector_float(s: Slice[u8],edit c: vector_Cursor,coord: bool) -> f32:
+	let v=f32_from_bits(vector_get(s:,edit c:,n: 4))
+	if not vector_finite(v):
+		c.err=7
+	else if coord and (v>vector_RUNTIME_MAX_COORD or v< -vector_RUNTIME_MAX_COORD):
+		c.err=8
+	return v
+
+// The output tape is a sequence of raw words. Zero storage selects
+// validation only. A nonzero status invalidates the entire tape.
+fn vector_put(edit dst: Slice[u32], edit c: vector_Cursor, v: u32) -> unit:
+	if c.used<dst.len: dst[c.used]=v
+	c.used=c.used+1
+	return
+
+fn vector_paint(s: Slice[u8],edit c: vector_Cursor,rows: u32,edit dst: Slice[u32]) -> unit:
+	let tag=vector_get(s:,edit c:,n: 1)
+	var a=0
+	var b=0
+	if tag==4:
+		a=vector_get(s:,edit c:,n: 2)
+		if c.err==0 and a>=rows: c.err=12
+	else if tag==2 or tag==3:
+		a=vector_get(s:,edit c:,n: 4)
+		b=a
+		if tag==3: b=vector_get(s:,edit c:,n: 4)
+	else if tag>4:
+		c.err=13
+	let _=vector_put(edit dst:,edit c:,v: tag)
+	let _=vector_put(edit dst:,edit c:,v: a)
+	let _=vector_put(edit dst:,edit c:,v: b)
+	return
+
+fn vector_hypot(x,y: f32) -> f32:
+	return f32_from_bits(base_hypotf(x: f32_to_bits(x),y: f32_to_bits(y)))
+
+fn vector_shape_length(kind: u32,w,h: f32) -> f32:
+	if not vector_finite(w) or not vector_finite(h) or w<=0.0 or h<=0.0: return 0.0
+	let tau: f32=6.283185307179586
+	if kind==2: return tau*vector_hypot(x: w,y: h)
+	let two: f32=2.0
+	return two*(w+h)
+
+fn vector_geometry(s: Slice[u8],edit c: vector_Cursor,kind,credit: u32,edit dst: Slice[u32]) -> f32:
+	facets no_gc, fuel
+	if kind==2 or kind==3:
+		var n=4
+		if kind==3: n=6
+		if credit<n*2-2:
+			c.err=19
+			return 0.0
+		var w: f32=0.0
+		var h: f32=0.0
+		for j in 0..<n:
+			let v=vector_float(s:,edit c:,coord: true)
+			if j==2: w=v
+			if j==3: h=v
+			let _=vector_put(edit dst:,edit c:,v: f32_to_bits(v))
+		return vector_shape_length(kind:,w:,h:)
+	if kind!=1:
+		c.err=21
+		return 0.0
+	let count=vector_get(s:,edit c:,n: 2)
+	if count>credit:
+		c.err=19
+		return 0.0
+	if count>s.len-c.pos:
+		c.err=6
+		return 0.0
+	let _=vector_put(edit dst:,edit c:,v: count)
+	let verbs=c.pos
+	c.pos=verbs+count
+	var x: f32=0.0
+	var y: f32=0.0
+	var sx: f32=0.0
+	var sy: f32=0.0
+	var length: f32=0.0
+	for i in 0..<count:
+		let v=as_u32(s[verbs+i])
+		if v>3:
+			c.err=20
+			return 0.0
+		let _=vector_put(edit dst:,edit c:,v:)
+		if v==3:
+			length+=vector_hypot(x: sx-x,y: sy-y)
+			x=sx
+			y=sy
+			continue
+		var pairs=1
+		if v==2: pairs=3
+		var delta: f32=0.0
+		for j in 0..<pairs:
+			let nx=vector_float(s:,edit c:,coord: true)
+			let ny=vector_float(s:,edit c:,coord: true)
+			if c.err!=0: return 0.0
+			let _=vector_put(edit dst:,edit c:,v: f32_to_bits(nx))
+			let _=vector_put(edit dst:,edit c:,v: f32_to_bits(ny))
+			if v==0:
+				sx=nx
+				sy=ny
+			else:
+				delta+=vector_hypot(x: nx-x,y: ny-y)
+			x=nx
+			y=ny
+		length+=delta
+	return length
+
+fn vector_shape(s: Slice[u8],edit c: vector_Cursor,kind,bits,rows,credit: u32,edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let _=vector_paint(s:,edit c:,rows:,edit dst:)
+	var fill: f32=1.0
+	if (bits&32)!=0: fill=vector_float(s:,edit c:,coord: false)
+	let _=vector_put(edit dst:,edit c:,v: f32_to_bits(fill))
+	let _=vector_put(edit dst:,edit c:,v: (bits>>2)&1)
+	var d: FixedArray[f32,255]=fixed_new()
+	var n=0
+	var width: f32=0.0
+	var cap=0
+	var join=0
+	var miter: f32=4.0
+	var offset: f32=0.0
+	var opacity: f32=1.0
+	if (bits&8)!=0:
+		let _=vector_paint(s:,edit c:,rows:,edit dst:)
+		width=vector_float(s:,edit c:,coord: false)
+		if c.err!=0: return 0
+		if width<0.0 or width>vector_RUNTIME_MAX_STROKE_WIDTH:
+			c.err=17
+			return 0
+		cap=vector_get(s:,edit c:,n: 1)
+		join=vector_get(s:,edit c:,n: 1)
+		if cap>2: cap=0
+		if join>2: join=0
+		miter=vector_float(s:,edit c:,coord: false)
+		if c.err!=0: return 0
+		if miter<1.0 or miter>vector_RUNTIME_MAX_MITER_LIMIT:
+			c.err=18
+			return 0
+		if (bits&16)!=0:
+			n=vector_get(s:,edit c:,n: 1)
+			for j in 0..<n:
+				d[j]=vector_float(s:,edit c:,coord: false)
+			offset=vector_float(s:,edit c:,coord: false)
+		if (bits&64)!=0: opacity=vector_float(s:,edit c:,coord: false)
+	else:
+		for j in 0..<3:
+			let _=vector_put(edit dst:,edit c:,v: 0)
+	if c.err!=0: return 0
+	let _=vector_put(edit dst:,edit c:,v: f32_to_bits(width))
+	let _=vector_put(edit dst:,edit c:,v: cap)
+	let _=vector_put(edit dst:,edit c:,v: join)
+	let _=vector_put(edit dst:,edit c:,v: f32_to_bits(miter))
+	let _=vector_put(edit dst:,edit c:,v: n)
+	for j in 0..<n:
+		let _=vector_put(edit dst:,edit c:,v: f32_to_bits(d[j]))
+	let _=vector_put(edit dst:,edit c:,v: f32_to_bits(offset))
+	let _=vector_put(edit dst:,edit c:,v: f32_to_bits(opacity))
+	let start=c.pos
+	let length=vector_geometry(s:,edit c:,kind:,credit:,edit dst:)
+	if c.err!=0: return 0
+	let dash=vector_check_dash_budget(length:,dashes: d.as_slice().take(n))
+	c.err=dash
+	if kind==1: return as_u32(s.read_u16_le(start))
+	if kind==2: return 6
+	return 10
+
+@export_abi
+fn vector_decode_runtime(s: Slice[u8], edit dst: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if s.len>vector_RUNTIME_MAX_WIRE_BYTES: return 5
+	var c=vector_Cursor(pos: 0,err: 0,used: 0)
+	let flags=vector_get(s:,edit c:,n: 1)&7
+	let align=vector_get(s:,edit c:,n: 1)
+	if align>9: return 9
+	let nodes=vector_get(s:,edit c:,n: 2)
+	let rows=vector_get(s:,edit c:,n: 2)
+	if c.err!=0: return as_u64(c.err)
+	if nodes>vector_RUNTIME_MAX_NODES: return 10
+	let _=vector_put(edit dst:,edit c:,v: flags)
+	let _=vector_put(edit dst:,edit c:,v: align)
+	let _=vector_put(edit dst:,edit c:,v: nodes)
+	let _=vector_put(edit dst:,edit c:,v: rows)
+	if (flags&1)!=0:
+		for j in 0..<4:
+			let v=vector_float(s:,edit c:,coord: true)
+			let _=vector_put(edit dst:,edit c:,v: f32_to_bits(v))
+	if c.err!=0: return as_u64(c.err)
+	if (flags&4)!=0:
+		let n=vector_get(s:,edit c:,n: 2)
+		if c.err!=0 or n>s.len-c.pos: return 6
+		if not vector_utf8(s.tail(c.pos).take(n)): return 11
+		let _=vector_put(edit dst:,edit c:,v: n)
+		for j in 0..<n:
+			let _=vector_put(edit dst:,edit c:,v: as_u32(s[c.pos+j]))
+		c.pos=c.pos+n
+	var depths: FixedArray[u32,256]=fixed_new()
+	var credit=vector_RUNTIME_MAX_SEGMENTS
+	for i in 0..<nodes:
+		let parent=vector_get(s:,edit c:,n: 2)
+		if c.err!=0: return 6
+		var depth=0
+		if parent!=65535:
+			if parent>=i: return 14
+			if depths[parent]==255: return 15
+			depth=depths[parent]+1
+			if depth>vector_RUNTIME_MAX_DEPTH: return 16
+		let kind=vector_get(s:,edit c:,n: 1)
+		let bits=vector_get(s:,edit c:,n: 1)
+		depths[i]=depth
+		if kind!=0: depths[i]=255
+		let _=vector_put(edit dst:,edit c:,v: parent)
+		let _=vector_put(edit dst:,edit c:,v: kind)
+		let _=vector_put(edit dst:,edit c:,v: bits&1)
+		if (bits&1)!=0:
+			for j in 0..<6:
+				let t=vector_float(s:,edit c:,coord: true)
+				let _=vector_put(edit dst:,edit c:,v: f32_to_bits(t))
+		var opacity: f32=1.0
+		if (bits&2)!=0: opacity=vector_float(s:,edit c:,coord: false)
+		if c.err!=0: return as_u64(c.err)
+		let _=vector_put(edit dst:,edit c:,v: f32_to_bits(opacity))
+		if kind!=0:
+			let cost=vector_shape(s:,edit c:,kind:,bits:,rows:,credit:,edit dst:)
+			if c.err!=0: return as_u64(c.err)
+			credit=credit-cost
+	if rows>(s.len-c.pos)/5: return 6
+	for j in 0..<rows:
+		let site=vector_get(s:,edit c:,n: 4)
+		var what=vector_get(s:,edit c:,n: 1)
+		if what>2: what=2
+		let _=vector_put(edit dst:,edit c:,v: site)
+		let _=vector_put(edit dst:,edit c:,v: what)
+	if c.pos!=s.len: return 22
+	if c.used>dst.len: return (as_u64(c.used)<<32)|23
+	return as_u64(c.used)<<32
+
+@export_abi
+fn vector_validate_runtime_wire(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var tmp: FixedArray[u32,1]=fixed_new()
+	let status=as_u32(vector_decode_runtime(s:,edit dst: tmp.as_mut_slice()))
+	if status==23: return 0
+	return status
