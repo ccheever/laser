@@ -581,3 +581,43 @@ by name and all matched, with the 119 shared failures at identical
 panic locations. The source rows stay partial at rung 2 and the test
 file at rung 0. Rung 3 remains blocked by failures present at the
 Exact3 pin.
+
+## Steering pass on 3214567e (2026-12-16)
+
+[observed] origin/port/exact3 had no new commits and the compiler was
+still 3214567e (update 7), the pin of the full check recorded above.
+That check therefore stands as the rerun on this compiler. No K text,
+vector or test changed in this pass, so every mutation record keeps its
+pin and no sweep ran.
+
+[observed] The review list in WORKAROUNDS.md applies as follows. R9 is
+checked per adapter entry: 75 bindings are each replaced and refused.
+R13 compares vendored base files by content with snapshot 007. Cached
+mutation results are keyed by K file, vectors, scripts, vendored files
+and pin. The check passes where the stock suite fails, by comparing
+failures by name. The float items do not apply, since no float crosses
+these files. For overflow, the LRU tick uses K's wrapping `+%` as Rust
+uses wrapping_add. The six hit and miss counters use `+=`, so K traps
+at 2^64. Debug Rust, which cargo test runs, panics there and release
+Rust wraps. That point cannot be reached through the public API, so
+I recorded it and did not change it. The R12 defect at 4 GiB of
+overlay or observation bytes remains: K slices are u32. Raising it
+needs the lead's CliRange to carry parts, and the 4 GiB defect is noted
+in REPORT.md.
+
+[observed] For each partial row I asked what Rust still holds. The
+answer is other crates' objects (File, Design, Types, Expanded, Strings,
+Plan), FnOnce closures that Rust callers supply, the Rust Option that
+retained_mut lends, and the BTreeMap that other groups' resolve.rs and
+edits.rs take. The paths group's resolve.rs, the driver group's lib.rs
+and edits.rs are each still partial. Their adapters take Rust types.
+None of these can move inside the session group. The five repros
+still fail on 3214567e. BLOCKERS.md now counts the lines each
+capability holds back: 41 in session.rs (plus 184 waiting on
+producers), 20 in retained.rs, 87 in cache.rs and 20 in cx.rs. All 473
+lines of the test file wait for a driver. NOTES.md gives the exact
+store-based interface that would let cx.rs drop the BTreeMap.
+
+[inferred] No row is raised in this pass. The next step that moves
+work is in the paths and edits groups, then the syntax and types crates'
+handles, not in new K syntax for this group.

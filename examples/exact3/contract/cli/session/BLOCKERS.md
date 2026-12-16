@@ -15,20 +15,21 @@ ownership or refusal gate.
 
 ## Remaining work by file
 
-Counts are whole rows withheld from completion. The spans identify
-specific Rust operations that still need the named capability. A partial
+Each row stays partial as a whole. The last numeric column counts the
+lines of Rust that still do the work for want of the named capability. A partial
 row also contains work that K already owns. All locations refer to
 contract/cli at fa6a2bcc. Run `laser check NAME.lsrk` in a scratch copy
 of [repro](repro) beside the unchanged ../shared.lsrk. The
-[diagnostics](oracle/failures/ownership.txt) are from 335a4d45.
+[diagnostics](oracle/failures/ownership.txt) were first taken on 335a4d45
+and all five still fail the same way on 3214567e.
 
-| Path | Lines held at current rung | Missing capability and example |
-|---|---:|---|
-| src/session.rs | 390 | A synchronous, capturing callback borrowing the live compilation. Lines 41–54, 171–188 and 317–325 use FnOnce with caller state, including the publication closure. [session.lsrk](repro/session.lsrk) fails at the simpler record edit. A finite request tag can select a driver call, but the external caller still owns its closure and the Rust Plan. |
-| src/retained.rs | 264 | A K projection of the checker's typed result. Kept at 17–24 and verify at 136–147 require contract_types::Types including Shapes.field_indexes, a private Arc of Mutex in contract/types/src/lib.rs at 215. [retained.lsrk](repro/retained.lsrk) shows the unsupported lease. The adapter still formats Debug, compares Expanded, Strings and cleared File, and passes contract_lower captures. |
-| src/cache.rs | 248 | A lease for a parser-owned object graph. Lines 25–28, 105–161 and 176–201 need contract_syntax::File, FileRefSummary and exact_forma::Design. [cache.lsrk](repro/cache.lsrk) shows the Arc field. Retaining numeric rows cannot implement File.remap_source_id or supply an Arc clone to an unmodified Rust consumer. |
-| src/cx.rs | 143 | A shared mutable overlay view accepted by the resolver. Lines 19–28 and 37–46 expose a map whose actual Rust type is required by ResolveInputs at resolve.rs:169. Edits inserts and restores keys at edits.rs:691–695 and 850–858. [cx.lsrk](repro/cx.lsrk) names this foreign alias. The session converts a temporary map for these callers and K searches the borrowed key bytes. |
-| tests/incremental_session.rs | 473 | A joined K driver for the complete app traces. [incremental_session.lsrk](repro/incremental_session.lsrk) illustrates the missing PLAN entry, without assuming a final signature. The eight tests stay Rust. Their original native run includes one source scan, so it cannot supply three-arm workload evidence. |
+| Path | Row lines | Capability that stops it | Lines it holds back | Repro |
+|---|---:|---|---:|---|
+| src/session.rs | 390 | A synchronous callback that may edit a record and capture caller state. observe_source_paths (41–54), with_cx (171–188) and edit_design_token's publish (317–325) take FnOnce from Rust callers. Update 6 operations take only scalars and scalar slices. Beside it, the compile entry points at 190–369 return other crates' values (Plan, SourceMap, CompileError, PortCompiled), and retained_mut (165–168) lends a Rust Option. | 41 (callbacks). 180 of entry points and 4 of Option also wait on their producers. | [session.lsrk](repro/session.lsrk) |
+| src/retained.rs | 264 | An opaque, host-owned handle with clone, compare and release. Kept (17–24) holds File, Strings, Types, Expanded and DesignScan, and verify (136–147) compares Types by Debug text and Expanded by ==. Types holds a private Arc of Mutex (contract/types/src/lib.rs:215). | 20 | [retained.lsrk](repro/retained.lsrk) |
+| src/cache.rs | 248 | The same opaque handle for parser and Forma objects: CachedFileUnit (25–28), parse_unit's File clone, remap_source_id and summary (105–161) and parse_design's Arc of Design (176–201). K owns keys, digests, counters, eviction and lease moves. | 87 | [cache.lsrk](repro/cache.lsrk) |
+| src/cx.rs | 143 | A K overlay store that the resolver and edits accept. CompileCx's fields (19–28) and the overlay lookups (37–46) must stay a Rust BTreeMap while paths' resolve.rs adapter and edits.rs (691–695, 850–858) take that type. The exact interface is in NOTES.md. canonicalize, symlink_metadata and is_dir stay in Rust as OS calls. | 20 | [cx.lsrk](repro/cx.lsrk) |
+| tests/incremental_session.rs | 473 | A joined K compile driver, which PLAN assigns to the driver group, whose lib.rs is still partial. The eight cases pass natively through the adapter. | 473 | [incremental_session.lsrk](repro/incremental_session.lsrk) |
 
 The examples describe missing foreign values and borrowing operations.
 See [the lead notes](NOTES.md) for the shared modules now used at

@@ -63,6 +63,24 @@ hooks for File, FileRefSummary, Design and Arc<str>. The numeric handles
 in CliCacheValue cannot yet own these objects. On this boundary reserving
 the arena for every transfer adds work even on hits.
 
+For cx.rs, the exact change that would retire the Rust BTreeMap is as
+follows. The session already keeps its overlays in K as sorted pairs of
+CliRange rows over one byte loan, described by a CliStore (all three
+types are in shared.lsrk). session/overlays.lsrk exports
+cli_overlay_get(s, rows, bytes, raw, key) -> CliRange,
+cli_overlay_put(edit s, edit rows, edit bytes, raw, key, text) and
+cli_overlay_snapshot(s, rows, bytes, edit dst, edit buf) -> CliStore.
+(1) Give paths/overlay_lookup.lsrk a second entry,
+cli_overlay_lookup_store(s: CliStore, rows: Slice[CliRange], bytes:
+Slice[u8], candidate, root: Slice[u8], bounded: bool) -> i64. It walks
+the even rows of the store instead of rebuilding an arena from
+(ends, keys). The paths adapter then lends the session's store, rows
+and bytes in place of `&BTreeMap`. (2) In edits.rs replace the insert
+at 691–695 with cli_overlay_put, and the restore at 850–858 with a
+cli_overlay_snapshot taken before the insert. (3) Then CompileCx can
+hold the store and views.rs::pairs() and keys conversion disappear.
+Until (1) and (2) land, cx.rs stays partial on those 20 lines.
+
 For cx.rs the shared empty context, replay, design lookup, verification,
 bulk replacement and overlay lookup now operate on borrowed values.
 ResolveInputs at resolve.rs:169 and edits.rs:691–695,850–858 still expect
