@@ -47,8 +47,22 @@ def integrate(work,root,run):
         print("Running the window suite",flush=True)
         code,out=run(cargo(tree,"--test","pacing","--","--ignored"),"window.log",window=True)
         result["window"]=window_result(code,out)
-        stock=(own/"oracle/window-stock.txt").read_text().splitlines()
-        result["window"]["comparison"]=compare_cases(stock,result["window"]["output"])
+        window=result["window"]
+        if window["status"]=="failed":
+            # Compare only with a fresh run of the same unmodified instrument.
+            raw=work/"stock"/"gpu"
+            if raw.exists():
+                shutil.rmtree(raw)
+            shutil.copytree(root.parent,raw,ignore=shutil.ignore_patterns(".git","target"))
+            code,out=run(cargo(raw,"--test","pacing","--","--ignored"),"window-stock.log",window=True)
+            window["stock"]=window_result(code,out)
+            comparison=compare_cases(window["stock"]["output"],window["output"])
+            complete=all(any(re.fullmatch(r"pacing: [1-9][0-9]* failures?",s) for s in log["output"])
+                         for log in (window,window["stock"]))
+            window["matches_stock"]=bool(complete and comparison["stock"] and comparison["stock"]==comparison["joined"])
+            window["comparison"]=comparison
+        else:
+            window["comparison"]="stock control only runs on failure"
         print("Window",result["window"]["status"],result["window"]["comparison"],flush=True)
         return result
     finally:
