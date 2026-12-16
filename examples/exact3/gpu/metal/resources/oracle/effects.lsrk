@@ -15,7 +15,9 @@ fn gm_test_failure(overflow: bool, expected: Slice[u8]) -> bool:
 	var data: FixedArray[u8,64]=fixed_new()
 	var short: FixedArray[u8,1]=fixed_new()
 	if gm_flight_failure(overflow:,edit output: short.as_mut_slice())!=expected.len or short[0]!=0: return false
-	if gm_flight_failure(overflow:,edit output: data.as_mut_slice())!=expected.len: return false
+	data[expected.len]=99
+	if gm_flight_failure(overflow:,edit output: data.as_mut_slice().take_mut(expected.len))!=expected.len: return false
+	if data[expected.len]!=99: return false
 	for j in 0..<expected.len:
 		if data[j]!=expected[j]: return false
 	return true

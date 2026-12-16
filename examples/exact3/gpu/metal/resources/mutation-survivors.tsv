@@ -1,3 +1,8 @@
 line	mutation	reason
-72	< to <=	Each failing command has one unique frame index. Preparation failure prevents issue and each issued pipeline has one completion. Equal failure indices are unreachable.
+gm_resources.lsrk:72	< to <=	Each failing command has one unique frame index. Preparation failure prevents issue and each issued pipeline has one completion. Equal failure indices are unreachable.
 gm_resource_tables.lsrk:77	false to true	gm_resources_bind returns true for all inputs satisfying its equal length contract. The failure branch is unreachable.
+gm_resource_flight.lsrk:23	> to >=	At exactly u32::MAX both branches return that same value.
+gm_resource_flight.lsrk:40	narrow draws to false	The wider reservation path also handles a positive u32 draw count. Both call gm_resources_reserve and produce the same ticket, operation, token, count and offsets. The upfront guard excludes bypass and zero draws.
+gm_resource_flight.lsrk:42	status!=1 to false	The guard excludes zero draws and bypass. The remaining u32 draws cannot overflow a u64 byte count. gm_indirect_open always returns 1 here.
+gm_resource_flight.lsrk:145	false to true	The ok flag is only read during a pipeline load. Acquire uses event 2 or 5.
+gm_resource_flight.lsrk:151	false to true	Recycle uses event 3. Only pipeline events 0 and 1 read the ok flag.

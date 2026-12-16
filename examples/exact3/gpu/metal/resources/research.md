@@ -230,3 +230,28 @@ The first flight test tried a nonexistent min function and was rejected
 with LSR0102. Explicit width checks fixed the test. The first selector
 spy accepted a value in place of a reference and rustc issued E0308.
 Only the spy signature changed. The original call is still extracted.
+
+## Verification after adoption
+
+The first table-only integration passed 246 Metal tests with five
+ignored. One timing seed, m3_seeded_poll_deadline_that_moves_with_the_clock_never_polls,
+failed again at metal/tests/m3_m4.rs line 491 with “12 waits”.
+Cargo exited 101. The same binary passed that exact seed separately in
+0.25 s with 12 other tests filtered out. No test was edited. This
+table-only run stopped before painter.
+
+After merging, npm run check reported “Gate exceeded its 60-second
+budget” and “4 check(s) failed in 60.03s.” The three timed-out children
+printed ETIMEDOUT. The four prescribed individual commands succeeded.
+Budget inspection covered seven categories, the cap tests passed 22/22,
+issue format passed and ref-check reported 337 LLP documents with 2,371
+references in 66,386 files, zero errors and zero unchecked.
+
+The dedicated [flight sweep](oracle/flight-mutations.tsv) exited 1
+with 35 of 40 refused. At the u32 boundary the two clamp expressions
+agree. The general reservation path also gives the same answer on
+positive narrow counts, and the earlier guards exclude a zero-work
+result. The other two changes flip a flag which only matters for cache
+loading, outside either mutated call. The [effect sweep](oracle/effects-mutations.tsv)
+refused all 40 changes including edits to the selector packets. Both
+tables of raw results include syntax and contract rejections.
