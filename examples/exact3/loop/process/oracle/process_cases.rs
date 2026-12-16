@@ -103,6 +103,11 @@ fn lo_generated_process() {
         let lossy=String::from_utf8_lossy(&raw);
         let count=k::lo_process_lossy(&raw,&mut output).unwrap() as usize;
         check("lossy",i,&raw,true,lossy.as_bytes(),&output[..count]);
+        let end=(seed as usize)%(raw.len()+1);
+        let cut=k::lo_process_log_prefix(&raw[..end],end==raw.len()).unwrap() as usize;
+        let first=k::lo_process_lossy(&raw[..cut],&mut output).unwrap() as usize;
+        let next=k::lo_process_lossy(&raw[cut..],&mut output[first..]).unwrap() as usize;
+        check("split_log",i,&raw,true,lossy.as_bytes(),&output[..first+next]);
         let plain=std::str::from_utf8(&raw);
         let sz=k::lo_process_channel(&raw,false,&mut events,&mut text,&mut output).unwrap();
         let got=if sz<0 {vec![255]} else {output[..sz as usize].to_vec()};
