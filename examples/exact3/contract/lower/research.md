@@ -2108,3 +2108,25 @@ A clean clone with the lane changes through acbf973a45 passed
 RSS. Both release builds certified 34,493 of 54,914 sites with Lean.
 Their remaining 20,421 checks stay live. The latest fetch at 04:59 UTC
 was unchanged at aa4e82d684f.
+
+## Element attribute callback on 3214567e
+
+The [writer](shared/element_attrs.lsrk) now enumerates Element attributes
+in view order. The callback keeps local ordinals, spans, approved edits
+and fallback names until publication. Refusals discard proposals.
+Publication updates a copy of the entries and retains the original
+document. The fixture shares expressions across duplicate attributes,
+walks through a component use to its children, and releases a checked
+loan before one failed publication. It checks alias conflicts and
+rollback after a malformed fallback. The params group owns the
+expression rewrite and has to pass replacement Attr nodes to the writer.
+
+Four direct cases passed native, ASan/UBSan, Pilot and release Wasm,
+plus the reserved ordinal and capacity probes. The mutation campaign
+used one job and stopped at 40 faults. The fast cases rejected 30.
+The ten remaining variants failed the additional guards. Across 32
+campaigns there are 1,280 seeds, 1,115 initial and 136 additional
+refusals, 29 equivalents and no timeouts. Each result applies to its
+recorded source and compiler. The three recent publications bring
+the ledger to 45 published, 12 adopted and 24 open requests across
+81 entries. File coverage and group states are unchanged.

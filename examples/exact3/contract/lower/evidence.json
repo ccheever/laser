@@ -53305,6 +53305,107 @@
       "sweep_sha256": "4df281f45b46b8c40310d5352592a8b90da152c03c9382482a49affa46c7dfd7",
       "initial_guard_sha256": "7faa9854f0aad2cf4f502302a7edb6df49899d4d2ac75b7af0109528bc89d0ba",
       "fast_refused": 31
+    },
+    "element_attrs": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "54dc6d9cbb0935f3989a1e44ee02cc1b222d2ad0bc815b3a852a87789281e25b",
+      "tests_sha256": "16bff38cd12b063a006af30b6c0b2796ec123d50d643e2d28852760f40ab3412",
+      "seeded": 40,
+      "refused": 30,
+      "extra_refused": 10,
+      "equivalent": 0,
+      "equivalent_sites": [],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 40,
+      "command": "kmutate element_attrs.lsrk --max 40 --jobs 1 --timeout 40 with --fast dev Wasm direct cases followed by oracle/service_faults.py element_attrs for ten survivors. Ten replays after adding loan, alias and traversal checks.",
+      "guard_refusals": [
+        [
+          7,
+          "59",
+          "walk.failed!=0",
+          "false"
+        ],
+        [
+          8,
+          "65",
+          "rows.len!=0 or lease.generation==0 or lease.rows>entries.len or lease.cells>cells.len",
+          "false"
+        ],
+        [
+          15,
+          "86",
+          "or",
+          "and"
+        ],
+        [
+          16,
+          "86",
+          "lease.rows>entries.len or lease.cells>cells.len",
+          "false"
+        ],
+        [
+          17,
+          "93",
+          "or",
+          "and"
+        ],
+        [
+          18,
+          "93",
+          "candidate.body!=replacement or candidate.value==row.attr.value",
+          "false"
+        ],
+        [
+          20,
+          "94",
+          "false",
+          "true"
+        ],
+        [
+          31,
+          "128",
+          "false",
+          "true"
+        ],
+        [
+          35,
+          "134",
+          "or",
+          "and"
+        ],
+        [
+          38,
+          "136",
+          "checked.len<7",
+          "false"
+        ]
+      ],
+      "guard_sha256": "9881d0992dddae9b62c0cbc7cdc29fafc666213ff609cd429674317244a4769b",
+      "results": [
+        "3-arm parity test element_attrs_test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 4505.66 ms",
+        "built suite (wasm32 freestanding, -O3, 41529 bytes, 1257.08 ms, elided=199, emitted=301, LEAN 261/564)",
+        "  wasm: suite.wasm",
+        "4 wasm tests passed",
+        "element_attrs 1 contract refusals and capacity test passed"
+      ],
+      "inputs": {
+        "shared/element_attrs.lsrk": "54dc6d9cbb0935f3989a1e44ee02cc1b222d2ad0bc815b3a852a87789281e25b",
+        "shared/element_attrs_test.lsrk": "16bff38cd12b063a006af30b6c0b2796ec123d50d643e2d28852760f40ab3412",
+        "vendor/contract/syntax/shared/document.lsrk": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1",
+        "vendor/contract/types/shared/checked.lsrk": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
+        "oracle/element_attrs_faults.lsrk": "9881d0992dddae9b62c0cbc7cdc29fafc666213ff609cd429674317244a4769b",
+        "oracle/shared_wasm.js": "414a4d72446c3564ce67fec3960980b7b32a0f5f8df88aa792e6c1caceec7f6a",
+        "oracle/service_faults.py": "63affbbb720c9e20ebaa83707c567969761e16e6f66c5fcab676b09099a2b26f",
+        "oracle/service_faults.js": "e486f3a4bf75030ed262f40b58848dd9e47b7743ee92b782a1ce93e9b3b2fe46"
+      },
+      "staged": {},
+      "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+      "sweep_sha256": "2fa9dd38882d56447cda50b743de0d0ea65bbbf42c11b12df76c70954a4cc65b",
+      "initial_guard_sha256": "95ffd9bea5743b32d3fb592aab8998fabccc11ee761e76e189979b58b2f8a1d6",
+      "fast_refused": 30
     }
   },
   "foundation_3214567e": {
