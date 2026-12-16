@@ -10,7 +10,7 @@ def program(stem,fault=None):
     if stem=='session':parts.append(Path('messages.lsrk'))
     if stem=='boot':parts.append(base/'libm/integral.lsrk')
     if stem=='targets':parts.extend([base/'fields.lsrk',base/'number.lsrk'])
-    if stem=='delivery':parts.extend([base/'digest.lsrk',*Path('vendor/delivery').rglob('*.lsrk')])
+    if stem=='delivery':parts.extend([base/'digest.lsrk',*sorted(Path('vendor/delivery').rglob('*.lsrk'))])
     body=parts[0].read_text()
     if fault:
         before,after=fault
@@ -36,7 +36,9 @@ def replay(stem,fault=None):
             return
         if result.returncode:print(result.stdout[-550:],result.stderr[-550:]);sys.exit(1)
         data=json.loads(result.stdout)
-        assert data['ok'] and data['passed']>0
+        assert data['ok'] and data['passed']>0 and not data['entry_errors']
+        assert len(data['entries'])==1 and data['entries'][0]['status']=='complete'
+        assert Path(data['entries'][0]['path']).resolve()==p.resolve()
 def focused(only=None):
     counts={}
     with Path('oracle/faults.tsv').open() as f:
@@ -79,13 +81,18 @@ def inputs(compiler):
     files=sorted(Path('.').glob('*.lsrk'))+sorted(p for p in Path('native').glob('*.lsrk') if p.stem not in ('fields','event','span'))
     return {str(p):fingerprint(p,compiler,h.digest()) for p in files}
 
+def equivalents(path):
+    with Path('mutation-survivors.tsv').open() as f:
+        return [{k:row[k] for k in ('file','line','was','became','source')}
+                for row in csv.DictReader(f,delimiter='\t') if row['file']==path and row['reason']]
+
 def sweep(run,compiler):
     cache=Path('oracle/mutation-cache.json')
     previous=json.loads(cache.read_text()) if cache.exists() else {}
     records={}
     for path,digest in inputs(compiler).items():
         old=previous.get(path,{})
-        if old.get('sha256')==digest and old['compiler']==compiler and old['refused']==6:
+        if old.get('sha256')==digest and old['compiler']==compiler and old['refused']>=6 and old.get('equivalent',[])==equivalents(path):
             print('reuse',path,digest,flush=True)
             records[path]=old
             continue
@@ -96,13 +103,23 @@ def sweep(run,compiler):
             runner='python3 -B oracle/owner.py' if stem=='app' else 'python3 -B oracle/persistent.py '+stem
         if stem=='packet':runner='python3 -B oracle/quota.py'
         report=work/(stem+'.tsv')
-        run('kmutate',source,'--root','.','--run',runner,'--seed','1','--max','6','--out',report)
+        report.unlink(missing_ok=True)
+        try:
+            run('kmutate',source,'--root','.','--run',runner,'--seed','1','--max','12','--out',report)
+        except subprocess.CalledProcessError as error:
+            if error.returncode!=1 or not report.exists():raise
         with report.open() as f:rows=list(csv.DictReader(f,delimiter='\t'))
-        assert len(rows)==6 and all(x['result']=='refused' for x in rows),rows
-        records[path]=dict(sha256=digest,compiler=compiler,refused=len(rows),focused=focused(stem).get(stem,0))
-    cache.write_text(json.dumps(records,indent=2)+'\n')
+        assert len(rows)==12 and all(x['result'] in ('refused','SURVIVED') for x in rows),rows
+        survivors=[{k:x[k] for k in ('file','line','was','became','source')}
+                   for x in rows if x['result']=='SURVIVED']
+        assert survivors==equivalents(path),(path,survivors)
+        records[path]=dict(sha256=digest,compiler=compiler,refused=len(rows)-len(survivors),
+                           focused=focused(stem).get(stem,0),equivalent=survivors)
+    (work/'results').mkdir(exist_ok=True)
+    (work/'results'/cache.name).write_text(json.dumps(records,indent=2)+'\n')
     return ({k:v['refused'] for k,v in records.items()},
-            {Path(k).stem:v['focused'] for k,v in records.items() if v['focused']})
+            {Path(k).stem:v['focused'] for k,v in records.items() if v['focused']},
+            {k:v['equivalent'] for k,v in records.items() if v.get('equivalent')})
 
 if __name__=='__main__':
     if sys.argv[1]=='replay':replay(sys.argv[2])

@@ -32,5 +32,5 @@ pub fn control_buffer(env:&mut Env<'_>,drain:&Drain)->Result<jobject> {
 
 fn publish(env:&mut Env<'_>,owner:&mut registry::host::Session)->Result<jobject> {
     let len=owner.length(0).unwrap();
-    let length=reported(env,crate::ffi::and_buffer(len).unwrap().then_some(len as jint)
+    let length=reported(env,crate::ffi::and_buffer(len).unwrap().then(||jint::try_from(len).unwrap())
         .ok_or_else(||"drain notifications before they exceed a direct buffer".into()))?;

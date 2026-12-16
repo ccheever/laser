@@ -38,9 +38,9 @@ def install(crate,work):
         return s[:start]+body+s[s.index(b,start+len(a)):]
     save('lib.rs',read('lib.rs')+'\ninclude!(env!("ANDROID_BINDINGS"));\n')
     ranges=read('ranges.rs')
-    ranges=ranges.replace('Header::LENT_EXTENT','crate::ffi::and_range(u32::MAX, 1).unwrap() as usize')
+    ranges=ranges.replace('Header::LENT_EXTENT','usize::try_from(crate::ffi::and_range(u32::MAX, 1).unwrap()).unwrap()')
     ranges=chunk(ranges,'        let byte_len = match array','        BorrowedRange {',
-                 '        let byte_len = crate::ffi::and_range(array as u32, count as u64).unwrap() as usize;\n')
+                 '        let byte_len = usize::try_from(crate::ffi::and_range(array as u32, count as u64).unwrap()).unwrap();\n')
     save('ranges.rs',ranges.split('// The generated')[0].replace('each_side, Array, Header, Revision, Side, Visit','Array, Revision'))
     adapter=Path('oracle/adapter')
     def code(name):return (adapter/name).read_text()

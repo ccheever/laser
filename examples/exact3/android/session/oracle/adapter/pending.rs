@@ -16,7 +16,7 @@ impl<T> Queue<T> {
         let result=(0..self.0.count(0).unwrap()).map(|i|{
             let mut row=[0;13];
             assert!(self.0.read(0,i,&mut row).unwrap());
-            let mut text=vec![0;row[8..12].iter().sum::<u64>() as usize];
+            let mut text=vec![0;usize::try_from(row[8..12].iter().sum::<u64>()).unwrap()];
             assert!(self.0.strings(0,i,&mut text).unwrap());
             unpack(row,text)
         }).collect();
@@ -51,7 +51,7 @@ impl Queue<GestureCommit> {
                 8=>{
                     let mut bytes=&text[..];
                     let [item_key,before,from_list_id,to_list_id]=[r[8],r[9],r[10],r[11]].map(|n|{
-                        let (field,rest)=bytes.split_at(n as usize);
+                        let (field,rest)=bytes.split_at(usize::try_from(n).unwrap());
                         bytes=rest;
                         String::from_utf8(field.to_vec()).unwrap()
                     });

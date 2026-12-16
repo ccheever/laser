@@ -2,6 +2,13 @@ include!(env!("ANDROID_BINDINGS"));
 include!("zeros.rs");
 include!(env!("ANDROID_STOCK_EDGES"));
 
+// NaN payloads vary with the host instruction and constant folding.
+fn same32(actual:u32,want:f32)->bool{
+    actual==want.to_bits() || (f32::from_bits(actual).is_nan() && want.is_nan())
+}
+fn same64(actual:f64,want:f64)->bool{
+    actual.to_bits()==want.to_bits() || (actual.is_nan() && want.is_nan())
+}
 fn main(){
     let limit=std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
     let (min,max)=zero_rules();
@@ -20,13 +27,15 @@ fn main(){
         let m=measure(text,size,width);
         let mut result=[0;3];
         assert!(ffi::and_measure_words(text.as_bytes(),size.to_bits(),width.to_bits(),min,&mut result).unwrap());
-        assert_eq!(result,[m.width,m.height,m.baseline].map(f32::to_bits),"measure {i} {text:?} {four:?}");
+        let want=[m.width,m.height,m.baseline];
+        assert!(result.into_iter().zip(want).all(|(a,b)|same32(a,b)),
+                "measure {i} {text:?} {four:?} got {result:?} want {:?}",want.map(f32::to_bits));
         let stock=viewport(size,width,density,scale);
         let ok=ffi::and_viewport(size,width,density,scale,&mut result).unwrap();
         assert_eq!(stock.ok(),ok.then_some(result),"viewport {i} {four:?}");
         let (t,now)=if i<100{(d[i%10],d[i/10])}else{(f64::from_bits(next()),f64::from_bits(next()))};
-        assert_eq!(ffi::and_observe(t,now,max).unwrap().to_bits(),observe(t,now).to_bits(),"observe {i} {t:?} {now:?}");
-        assert_eq!(ffi::and_slop(t).unwrap().to_bits(),slop(t).to_bits(),"slop {i} {t:?}");
+        assert!(same64(ffi::and_observe(t,now,max).unwrap(),observe(t,now)),"observe {i} {t:?} {now:?}");
+        assert!(same64(ffi::and_slop(t).unwrap(),slop(t)),"slop {i} {t:?}");
         n+=1;
     }
     println!("{{\"measure\":{n},\"viewport\":{n},\"observe\":{n},\"slop\":{n},\"min_zero_rule\":{min},\"max_zero_rule\":{max}}}");

@@ -8,6 +8,7 @@ impl HwuiVectorScene {
         let record=Tape(tape.iter()).record();
         let mut descriptors=vec![0;6*(record.nodes.len()+1)];
         let count=ffi::and_draw(&tape,top,bottom,dark,&mut descriptors).unwrap();
+        if count==u32::MAX {return Err("draw workspace exhausted")}
         let ops=descriptors.chunks_exact(6).take(count as usize).map(|r|match r[0] {
             0=>HwuiDrawOp::Group(f32::from_bits(r[2])),
             1=>HwuiDrawOp::Shape{
@@ -16,19 +17,20 @@ impl HwuiVectorScene {
             2=>HwuiDrawOp::VerticalGradient{top_rgba:r[4],bottom_rgba:r[5]},
             _=>unreachable!()
         }).collect();
-        let mut rows=vec![0;6*(targets.len()/8+1)];
-        let mut tmp=vec![0;rows.len()];
-        let n=ffi::and_targets(targets.as_bytes(),&mut rows,&mut tmp).unwrap() as usize;
-        let hit_targets=rows[..6*n].chunks_exact(6).map(|r|{
-            let start=r[4] as usize;
-            HwuiHitTarget{x:f32::from_bits(r[0]),y:f32::from_bits(r[1]),series_idx:r[2],point_idx:r[3],
-                label:targets[start..start+r[5] as usize].to_owned()}
+        let raw=targets.as_bytes();
+        let cap=ffi::and_target_slots(raw).map_err(|_|"target input exceeds K slice capacity")?;
+        let mut rows=vec![ffi::AndroidTarget::default();cap as usize];
+        let n=ffi::and_targets(raw,&mut rows).map_err(|_|"target input exceeds K slice capacity")? as usize;
+        let hit_targets=rows.get(..n).ok_or("target workspace exhausted")?.iter().map(|r|{
+            let start=r.start as usize;
+            HwuiHitTarget{x:f32::from_bits(r.x),y:f32::from_bits(r.y),series_idx:r.series,point_idx:r.point,
+                label:targets[start..start+r.length as usize].to_owned()}
         }).collect();
         Ok(Self{record,ops,hit_targets})
     }
     pub fn scrub_target(&self,pointer:f32)->Option<&HwuiHitTarget>{
         let rows=&self.hit_targets;
-        let n=u32::try_from(rows.len()).unwrap();
+        let n=u32::try_from(rows.len()).ok()?;
         if n==0 || !ffi::and_finite(pointer).unwrap() {return None}
         let (mut lo,mut hi)=(0,n);
         while lo!=hi {

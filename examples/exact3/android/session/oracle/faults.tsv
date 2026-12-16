@@ -2,7 +2,7 @@ module	decision	original	replacement
 boot	capability admission	not data and not fetches	not data or not fetches
 boot	one diagnostic	if pending: return 1	if pending: return 0
 boot	scalar count	(text[i]&192)!=128	(text[i]&192)==128
-boot	line rounding	size*h	size+h
+boot	line rounding	f32_to_bits(size*h)	f32_to_bits(size+h)
 control	ticket order	p:,v:lo)	p:,v:hi)
 control	length encoding	v>>(i*8)	v>>(i*7)
 control	unrun sequence	pos,v:unrun[i]	pos,v:0
@@ -38,5 +38,5 @@ session	recovery release	else if whole: state.recovery=0	else if not whole: stat
 session	close barrier	if close: closed[0]=1	if close: closed[0]=0
 session	stale node	if not found: return false	if not found: return true
 targets	signed zero	return ~bits	return bits
-targets	stable tie	src[a*6+3]<=src[b*6+3]	src[a*6+3]<src[b*6+3]
+targets	stable tie	src[a].point<=src[b].point	src[a].point<src[b].point
 targets	integer ceiling	value[0]>4294967295	value[0]>=4294967295

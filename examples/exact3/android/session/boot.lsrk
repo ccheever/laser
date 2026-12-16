@@ -23,17 +23,21 @@ pub fn and_measure_words(text:Slice[u8],size_bits,width_bits,zeros:u32,edit metr
 	var count:u32=0
 	for i in 0..<text.len:
 		if (text[i]&192)!=128: count+=1
-	let unwrapped=f64_to_f32(u32_to_f64(count))*size*0.5
+	let half:f32=0.5
+	let baseline:f32=0.8
+	let zero:f32=0.0
+	let one:f32=1.0
+	let unwrapped=f64_to_f32(u32_to_f64(count))*size*half
 	var w=unwrapped
 	if width<w or w!=w: w=width
-	if w==0.0 and width==0.0 and f32_to_bits(w)!=f32_to_bits(width):
+	if w==zero and width==zero and f32_to_bits(w)!=f32_to_bits(width):
 		let side=f32_to_bits(w)>>31
 		w=f32_from_bits(((zeros>>side)&1)<<31)
 	var h=f32_from_bits(base_ceilf(f32_to_bits(unwrapped/width)))
-	if not (h>1.0): h=1.0
+	if not (h>one): h=one
 	metrics[0]=f32_to_bits(w)
 	metrics[1]=f32_to_bits(size*h)
-	metrics[2]=f32_to_bits(size*0.8)
+	metrics[2]=f32_to_bits(size*baseline)
 	// K float-to-bits canonicalizes NaNs. Keep the native input payload
 	// across the two products and quiet signaling operands explicitly.
 	if (size_bits&0x7fffffff)>0x7f800000:

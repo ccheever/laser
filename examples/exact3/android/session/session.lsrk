@@ -13,14 +13,16 @@ pub fn and_start(key:Slice[u8],edit state:AndroidState) -> u32:
 	return 65
 
 fn and_positive(x:f32) -> bool:
-	return x>0.0 and (f32_to_bits(x)&0x7fffffff)<0x7f800000
+	let zero:f32=0.0
+	return x>zero and (f32_to_bits(x)&0x7fffffff)<0x7f800000
 
 @export_abi
 pub fn and_viewport(width,height,density,scale:f32,edit dst:Slice[u32]) -> bool:
 	if dst.len<3 or not and_positive(density): return false
 	let w=width/density
 	let h=height/density
-	let f:f32=17.0*scale
+	let points:f32=17.0
+	let f=points*scale
 	if not and_positive(w) or not and_positive(h) or not and_positive(f): return false
 	dst[0]=f32_to_bits(w)
 	dst[1]=f32_to_bits(h)
@@ -78,13 +80,13 @@ pub fn and_input(s:Slice[u8],state:AndroidState) -> u64:
 // publishes the tombstone before releasing either the worker or loans.
 @export_abi
 pub fn and_wake(edit closed:Slice[u8],close:bool) -> bool:
-	requires closed.len>0
+	if closed.len==0: return false
 	if close: closed[0]=1
 	return closed[0]==0
 
 @export_abi
 pub fn and_shown(found:bool,revision:u64,generation:u32,edit event:Slice[u64]) -> bool:
-	requires event.len>=2
+	if event.len<2: return false
 	if not found: return false
 	event[0]=revision
 	event[1]=as_u64(generation)

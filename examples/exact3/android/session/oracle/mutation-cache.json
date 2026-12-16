@@ -1,9 +1,18 @@
 {
   "boot.lsrk": {
-    "sha256": "cb77a94121baca22c3a1820bf366ce15d20898c22a989712d39bc22add7ec451",
+    "sha256": "8cf90542d8e1f85ec6f3153e43e82c337cb9c163b7208bda2b145ddc865f19c5",
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
-    "refused": 6,
-    "focused": 4
+    "refused": 11,
+    "focused": 4,
+    "equivalent": [
+      {
+        "file": "boot.lsrk",
+        "line": "37",
+        "was": ">",
+        "became": ">=",
+        "source": "if not (h>one): h=one"
+      }
+    ]
   },
   "control.lsrk": {
     "sha256": "5290b51ad17b72c0006ca7b4191d31d0d9caaabcbdf597a1acd94ea713846545",
@@ -13,11 +22,11 @@
     "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
   },
   "delivery.lsrk": {
-    "sha256": "1674c7ff41e0efd7cc843f02503547830b7b356ac85742ed7928aa5affb52c27",
+    "sha256": "4069db5c050502a7febc7960aa8b12d6d36a6b54b60849dada9497bc783505f8",
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
-    "refused": 6,
+    "refused": 12,
     "focused": 6,
-    "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
+    "equivalent": []
   },
   "gestures.lsrk": {
     "sha256": "ad7e49b8badb49bb7ec83154b7dd6ed8f3f7f65d548d837ac9707a307d98cf7c",
@@ -46,11 +55,11 @@
     "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
   },
   "ranges.lsrk": {
-    "sha256": "3784c3c6b1fa4727cd6fced3175779e9214c4bb13ef79deedaa89295c3200992",
+    "sha256": "ccbfbb8b7d4d15275147919b5c6a9c83422258ae2beda88cd0e3be49eb56c28d",
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
-    "refused": 6,
+    "refused": 12,
     "focused": 2,
-    "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
+    "equivalent": []
   },
   "scrub.lsrk": {
     "sha256": "7bca843431533dd924a7b442c1186e9357c2e35c99b5e78b854958e4831be9fb",
@@ -60,17 +69,26 @@
     "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
   },
   "session.lsrk": {
-    "sha256": "2014e51f79b4cbbb8b59404f302e4ad744963e5ffc2660b799213229f4ba7e81",
+    "sha256": "85f09011eeb6eb280ef9af5838cb7b5eef13ee1472ec39b55d582e2d6b8730b2",
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
-    "refused": 6,
-    "focused": 10
+    "refused": 12,
+    "focused": 10,
+    "equivalent": []
   },
   "targets.lsrk": {
-    "sha256": "681944c720f3ad368cf8a7689dae9fd547243c3c478d8e2258c9a434c03cb760",
+    "sha256": "3af7d2c9d05fed3fcefa04bb2e5cd587840d5f35d5c12a65613451a28f1b385b",
     "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
-    "refused": 6,
+    "refused": 11,
     "focused": 3,
-    "origin": "9fdb286c8669144f2a35c1f7bee707dee4608ca0"
+    "equivalent": [
+      {
+        "file": "targets.lsrk",
+        "line": "52",
+        "was": ">",
+        "became": ">=",
+        "source": "if mid>n: mid=n"
+      }
+    ]
   },
   "native/app.lsrk": {
     "sha256": "f744323015d947c89ed91b60825f43c14ba852d222c13d82f801875f84d6263d",

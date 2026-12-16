@@ -1,4 +1,4 @@
-import os,sys,platform,subprocess,json,shutil,re,collections,tempfile
+import csv,os,sys,platform,subprocess,json,shutil,re,collections,tempfile
 from pathlib import Path
 from join import join,audit
 from replay import tests
@@ -15,6 +15,10 @@ crate=tree/'android/session'
 vectors=Path('oracle/vectors.tsv')
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 commands=[]
+results=work/'results'
+results.mkdir(exist_ok=True)
+if mode not in ('all','bench','k','harvest','integrate','replay'):
+    raise ValueError('unknown check mode '+mode)
 
 def run(*args,cwd=None,suite_run=False):
     cmd=list(map(str,args))
@@ -42,8 +46,9 @@ def setup():
     plan.restore(tree,rust)
     prepare(crate,rust)
     data=run('cargo','run','--offline','--locked','-p','exact-android-session','--all-features','--example','harvest',cwd=tree)
-    if mode=='harvest': vectors.write_text(data)
-    if not data or data!=vectors.read_text(): raise ValueError('Rust vectors changed')
+    if not data:raise ValueError('empty Rust harvest')
+    (results/'vectors.tsv').write_text(data)
+    if mode!='harvest' and data!=vectors.read_text():raise ValueError('Rust vectors changed')
 
 def outcome(package,stock):
     flags=['--all-features'] if package=='exact-android-session' else []
@@ -71,16 +76,29 @@ def suite(package,stock):
     entries=set.union(*hits.values())
     cases={case for case,state in names.items() if state=='ok'}
     if mode=='all':
-        Path('oracle',package+'.tsv').write_text('case\treturned entries\n'+''.join(
+        (results/(package+'.tsv')).write_text('case\treturned entries\n'+''.join(
             case+'\t'+','.join(sorted(hits[case]))+'\n' for case in sorted(cases) if hits[case]))
     if flags:
         required={'retain','copy','and_input','and_range','and_step','and_targets','and_draw','and_gate','and_start','and_slop','and_digest','and_control','and_handle','and_sample','ew_step','and_seed','queue_enqueue','queue_read','queue_remove','queue_strings','packet_append','packet_receive','and_wake','and_shutdown','and_run','and_worker','del_session','del_slot','del_release_json'}
         assert 'plan_adapter_decode' in hits['malformed_plan_creation_is_refused']
         assert required<=entries,required-entries
+        claims=json.loads(Path('oracle/runtime.json').read_text())
+        with Path('coverage.csv').open() as ledger:
+            rows={row['rust_path'] for row in csv.DictReader(ledger)
+                  if row['kind']=='src' and row['rung']=='3'}
+        assert rows=={'android/session/'+path for path in claims}
+        for path,names_used in claims.items():
+            assert names_used and set(names_used)<=entries,(path,set(names_used)-entries)
+        chart='seeded_android_chart_scrub_is_logarithmic_with_zero_engine_wakes'
+        assert set(claims['src/runtime_vector.rs'])<=hits[chart]
+        assert 'vector_decode_runtime' in hits['seeded_runtime_vector_refuses_overflow_and_dash_bomb_on_android']
+        assert 'and_range' in hits['session::tests::every_generated_side_table_exposes_its_native_byte_length']
+        assert 'and_input' in hits['input_door_checks_kind_and_exact_length_before_posting']
+        assert set(claims['src/gestures.rs'])<=hits['gestures::tests::seeded_android_hybrid_slop_scroll_and_haptics']
         assert all(hits[c] for c in cases),[c for c in cases if not hits[c]]
     else:
         chart=set.union(*(v for k,v in hits.items() if 'notes_assistant_ffi_streams_x3wd_chart_and_x3rs_islands_end_to_end' in k))
-        assert {'and_targets','and_draw','and_step','vector_decode_runtime'}<=chart,chart
+        assert {'and_target_slots','and_targets','and_draw','and_step','vector_decode_runtime'}<=chart,chart
     return dict(named_cases_calling_k=len([c for c in cases if hits[c]]),entries=sorted(entries),passed=len(cases),ignored=list(names.values()).count('ignored'),
                 failures=sorted(k for k,v in names.items() if v=='FAILED'),matches_stock=stock is not None)
 
@@ -117,6 +135,9 @@ def check():
         a=proof['lean_approved_sites']
         proofs[name]=dict(approved=a,residual=proof['lean_total_sites']-a,generated=stats)
     if mode not in ('k','integrate'): setup()
+    if mode=='harvest':
+        print('Harvested stock vectors in',results/'vectors.tsv')
+        return
     program=work/'replay.lsrk'
     report=replay(program)
     wasm=work/'replay.wasm'
@@ -127,8 +148,11 @@ def check():
         plan.build(run,work,None)
         return motion.build(run,work,None)
     pin=run(laser,'--version').strip()
-    assert env['K_PIN'] in pin
-    result=dict(exact3=env['EXACT3_PIN'],compiler=pin,rustc=run('rustc','--version').strip(),
+    commit=re.search(r'\bgit=([0-9a-f]+)',pin)[1]
+    assert commit==env['K_PIN'],(commit,env['K_PIN'])
+    rustc=run('rustc','--version').strip()
+    assert rustc.split()[1]==env['RUSTUP_TOOLCHAIN'],rustc
+    result=dict(exact3=env['EXACT3_PIN'],compiler=pin,compiler_commit=commit,rustc=rustc,
         host=platform.platform(),commands=commands,snapshot=snapshot,rung1=proofs,
         differential=dict(tests=report['passed'],arms=report['arms'],wasm=n,
             vectors=collections.Counter(r.split('\t')[0] for r in vectors.read_text().splitlines())))
@@ -156,14 +180,17 @@ def check():
             for f in files: assert f.read_bytes()==(tree/f.relative_to(rust)).read_bytes()
         result['integration']={p:suite(p,stock.get(p)) for p in packages}
     if mode!='all':return
-    result['mutations_refused'],result['targeted_refused']=sweep(run,pin)
-    Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
+    result['mutations_refused'],result['targeted_refused'],result['equivalent_mutations']=sweep(run,pin)
+    (results/'evidence.json').write_text(json.dumps(result,indent=2)+'\n')
     for p,r in result['integration'].items():print(p,r['passed'],'passed',r['ignored'],'ignored')
 
 def replay(k):
     k.write_text(join()+'\n'+('\n'.join(tests())+'\n'+Path('oracle/probes.lsrk').read_text()).expandtabs(2))
     data=json.loads(run(laser,'test',k,'--json'))
     assert len(data['entries'])==1 and data['entries'][0]['status']=='complete'
+    assert Path(data['entries'][0]['path']).resolve()==k.resolve()
+    assert len(data['entries'][0]['tests'])==data['passed']
+    assert not data['entry_errors'] and not data['failed']
     assert data['ok'] and data['passed']>=len(vectors.read_text().splitlines()) and not data['fuel_exhausted']
     print(data['passed'],'passed',flush=True)
     return data

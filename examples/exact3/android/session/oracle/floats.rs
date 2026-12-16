@@ -11,11 +11,13 @@ fn main() {
     };
     let mut diff = [0;2];
     let mut max = [0;2];
+    let mut compared=0u32;
     for _ in 0..1_000_000 {
         let (x,y)=(next(),next());
         let k=[ffi::base_ceilf(x.to_bits()).unwrap(),ffi::base_hypotf(x.to_bits(),y.to_bits()).unwrap()];
         let oracle=[libm::ceilf(x).to_bits(),libm::hypotf(x,y).to_bits()];
         assert_eq!(k,oracle,"x={x:?} y={y:?}");
+        compared+=1;
         let platform=[x.ceil().to_bits(),x.hypot(y).to_bits()];
         for i in 0..2 {
             if k[i]!=platform[i] {
@@ -24,5 +26,5 @@ fn main() {
             }
         }
     }
-    println!("[[1000000,{},{}],[1000000,{},{}]]",diff[0],max[0],diff[1],max[1]);
+    println!("[[{compared},{},{}],[{compared},{},{}]]",diff[0],max[0],diff[1],max[1]);
 }

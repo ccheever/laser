@@ -3,6 +3,8 @@
 fn test_loan() -> bool:
 	facets no_gc, fuel
 	var s=AndroidState(low:0,high:0,recovery:0)
+	if and_start(key:b"0123456789abcde",edit state:s)!=0: return false
+	if and_start(key:b"0123456789abcdefg",edit state:s)!=0: return false
 	if and_start(key:b"",edit state:s)!=0: return false
 	if and_start(key:b"0123456789abcdef",edit state:s)!=65: return false
 	if s.high!=0x6665646362613938: return false
@@ -19,10 +21,14 @@ fn test_loan() -> bool:
 	if and_settle(revision:42,generation:2,want:42,epoch:2,ok:false)!=2: return false
 	if and_posted(edit state:s,success:false,ok:false,whole:true) or s.recovery!=0: return false
 	if not and_posted(edit state:s,success:true,ok:false,whole:false): return false
+	if and_input(s:b"\x00abc",state:s)!=12884901888: return false
+	if and_input(s:b"\x02abcd",state:s)!=17179869184: return false
+	if and_input(s:b"\x01abcd",state:s)!=12884901888: return false
 	if and_input(s:b"\x00abcd",state:s)!=8589934592: return false
 	if and_input(s:b"\x01",state:s)!=4294967296: return false
 	if not and_posted(edit state:s,success:true,ok:true,whole:false) or s.recovery!=1: return false
 	if not and_posted(edit state:s,success:true,ok:true,whole:true) or s.recovery!=0: return false
+	if and_input(s:b"\x00\xff\xff\xff\xff",state:s)!=4294967295: return false
 	if and_input(s:b"\x00abcd",state:s)!=0x64636261: return false
 	if and_input(s:b"",state:s)!=17179869184: return false
 	if and_input(s:b"\x02",state:s)!=17179869184: return false
@@ -41,6 +47,9 @@ fn test_admission() -> bool:
 	if and_viewport(width:f32_from_bits(0x7f800000),height:1.0,density:1.0,scale:1.0,edit dst:v.as_mut_slice()): return false
 	if and_viewport(width:1.0,height:0.0,density:1.0,scale:1.0,edit dst:v.as_mut_slice()): return false
 	if and_viewport(width:1.0,height:1.0,density:1.0,scale:1.0,edit dst:v.as_mut_slice().take_mut(2)): return false
+	if and_viewport(width:f32_from_bits(0x80000000),height:1.0,density:1.0,scale:1.0,edit dst:v.as_mut_slice()): return false
+	if not and_viewport(width:f32_from_bits(1),height:f32_from_bits(0x7f7fffff),density:1.0,scale:f32_from_bits(1),edit dst:v.as_mut_slice()): return false
+	if v[0]!=1 or v[1]!=0x7f7fffff or v[2]!=17: return false
 	if and_gate(same:false,open:false)!=1 or and_gate(same:true,open:false)!=2 or and_gate(same:true,open:true)!=0: return false
 	if and_receive(work:true,cancelled:false) or and_receive(work:false,cancelled:true) or not and_receive(work:false,cancelled:false): return false
 	if and_present(live:true,stage:0)!=1 or and_present(live:false,stage:0)!=2: return false
@@ -49,9 +58,13 @@ fn test_admission() -> bool:
 @export_abi
 fn test_wake_and_shown() -> bool:
 	var closed:FixedArray[u8,1]=fixed_new()
+	if and_wake(edit closed:closed.as_mut_slice().take_mut(0),close:false): return false
+	if and_wake(edit closed:closed.as_mut_slice().take_mut(0),close:true): return false
 	if not and_wake(edit closed:closed.as_mut_slice(),close:false): return false
 	if and_wake(edit closed:closed.as_mut_slice(),close:true) or and_wake(edit closed:closed.as_mut_slice(),close:false): return false
 	var shown:FixedArray[u64,2]=fixed_new()
+	if and_shown(found:true,revision:10,generation:20,edit event:shown.as_mut_slice().take_mut(1)): return false
+	if shown[0]!=0: return false
 	if and_shown(found:false,revision:10,generation:20,edit event:shown.as_mut_slice()): return false
 	if not and_shown(found:true,revision:9,generation:4,edit event:shown.as_mut_slice()): return false
 	return shown[0]==9 and shown[1]==4
@@ -127,6 +140,8 @@ fn test_measure() -> bool:
 	if and_boot(data:true,fetches:false) or and_boot(data:false,fetches:true) or not and_boot(data:false,fetches:false): return false
 	if and_publish(ready:true,pending:false)!=2 or and_publish(ready:false,pending:true)!=1 or and_publish(ready:false,pending:false)!=0: return false
 	var m:FixedArray[u32,3]=fixed_new()
+	if not and_measure(text:b"a",size:f32_from_bits(1),width:f32_from_bits(1),zeros:3,edit metrics:m.as_mut_slice()) or m[0]!=0 or m[1]!=1 or m[2]!=1: return false
+	if not and_measure(text:b"",size:f32_from_bits(0x80000000),width:0.0,zeros:0,edit metrics:m.as_mut_slice()) or m[0]!=0 or m[1]!=0x80000000: return false
 	if not and_measure(text:b"",size:1.0,width:f32_from_bits(2147483648),zeros:3,edit metrics:m.as_mut_slice()) or m[0]!=2147483648: return false
 	if not and_measure(text:b"",size:1.0,width:f32_from_bits(2147483648),zeros:2,edit metrics:m.as_mut_slice()) or m[0]!=0: return false
 	if not and_measure_words(text:b"a",size_bits:0xff803210,width_bits:0x7fc00000,zeros:3,edit metrics:m.as_mut_slice()): return false
@@ -155,6 +170,7 @@ fn test_marker() -> bool:
 @export_abi
 fn test_batch() -> bool:
 	facets no_gc, fuel
+	if and_assets(count:0,done:0,failed:true)!=8589934592: return false
 	if and_assets(count:0,done:0,failed:false)!=4294967296: return false
 	if and_assets(count:2,done:1,failed:false)!=1 or and_assets(count:2,done:1,failed:true)!=8589934592: return false
 	if and_pair(0)!=1 or and_pair(1)!=2 or and_pair(2)!=0: return false
@@ -164,6 +180,8 @@ fn test_batch() -> bool:
 	var id:FixedArray[u8,32]=fixed_new()
 	var blob:FixedArray[u8,32]=fixed_new()
 	let ok=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if and_digest(manifest:b"",blob:b"",both:true,edit id:id.as_mut_slice(),edit digest:blob.as_mut_slice())!=1: return false
+	if and_digest(manifest:ok,blob:b"",both:false,edit id:id.as_mut_slice(),edit digest:blob.as_mut_slice())!=0: return false
 	if and_digest(manifest:ok,blob:b"",both:true,edit id:id.as_mut_slice(),edit digest:blob.as_mut_slice())!=2: return false
 	if and_digest(manifest:ok,blob:ok,both:true,edit id:id.as_mut_slice(),edit digest:blob.as_mut_slice())!=0: return false
 	return blob[31]==170 and id[0]==170
@@ -227,12 +245,15 @@ fn test_paint() -> bool:
 	if and_paint(tag:3,light:7,night:9,dark:true)!=0x100000009: return false
 	if and_paint(tag:2,light:7,night:9,dark:false)!=0x100000007: return false
 	if not and_gradient(top:1,bottom:0) or not and_gradient(top:0,bottom:1) or and_gradient(top:0,bottom:0): return false
-	var r:FixedArray[u32,6]=fixed_new()
-	var tmp:FixedArray[u32,6]=fixed_new()
-	if and_targets(s:b"\xff",edit rows:r.as_mut_slice(),edit scratch:tmp.as_mut_slice())!=4294967294: return false
-	if and_targets(s:b"0|0|0|0|",edit rows:r.as_mut_slice(),edit scratch:tmp.as_mut_slice())!=1: return false
-	if and_targets(s:b"0|0|0|0|",edit rows:r.as_mut_slice().take_mut(5),edit scratch:tmp.as_mut_slice())!=4294967295: return false
-	return and_targets(s:b"0|0|0|0|",edit rows:r.as_mut_slice(),edit scratch:tmp.as_mut_slice().take_mut(5))==4294967295
+	var r:FixedArray[AndroidTarget,1]=fixed_new()
+	if and_targets(s:b"\xff",edit rows:r.as_mut_slice())!=4294967294: return false
+	if and_targets(s:b"0|0|0|0|",edit rows:r.as_mut_slice())!=1: return false
+	if and_targets(s:b"0|0|0|0|\n0|0|0|0|",edit rows:r.as_mut_slice())!=4294967295: return false
+	if and_targets(s:b"0|0|0|0|\n0|0|0|0|\n\xff",edit rows:r.as_mut_slice())!=4294967294: return false
+	if and_target_slots(b"0|0|0|0")!=0 or and_target_slots(b"0|0|0|0|")!=1: return false
+	if and_target_slots(b"1234567\n0|0|0|0|\n0|0|0|0|a")!=2: return false
+	var short:Arena[AndroidTarget]=arena_new(1)
+	return and_collect(s:b"0|0|0|0|",edit rows:r.as_mut_slice(),edit scratch:short)==4294967295
 
 @export_abi
 fn test_draw_cursor() -> bool:
@@ -255,6 +276,12 @@ fn test_draw_cursor() -> bool:
 // ranges
 @export_abi
 fn test_unknown_table() -> bool:
+	if and_range(array:22,count:4294967296)!=34359738368: return false
+	if and_range(array:17,count:0x7fffffffffffffff)!=0x7fffffffffffffff: return false
+	if and_range(array:17,count:0x8000000000000000)!=0: return false
+	if and_range(array:0,count:230584300921369395)!=9223372036854775800: return false
+	if and_range(array:0,count:230584300921369396)!=0: return false
+	if and_range(array:8,count:18446744073709551615)!=0: return false
 	return and_range(array:23,count:1)==0 and and_range(array:99,count:0)==0
 
 // control

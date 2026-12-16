@@ -85,13 +85,13 @@ def case(kind,v):
     elif kind=='targets':
         rows=v[1].split(';') if v[1] else []
         yield f'let s={lit(v[0])}'
-        yield 'var r:FixedArray[u32,48]=fixed_new()'
-        yield 'var tmp:FixedArray[u32,48]=fixed_new()'
-        yield f'if and_targets(s:,edit rows:r.as_mut_slice(),edit scratch:tmp.as_mut_slice())!={len(rows)}: return false'
+        yield 'var r:FixedArray[AndroidTarget,8]=fixed_new()'
+        yield f'if and_target_slots(s)<{len(rows)}: return false'
+        yield f'if and_targets(s:,edit rows:r.as_mut_slice())!={len(rows)}: return false'
         for k,row in enumerate(rows):
             *nums,label=row.split(',')
-            for j,w in enumerate(nums):yield f'if r[{k*6+j}]!={w}: return false'
-            yield f'if r[{k*6+5}]!={len(label)//2} or not s.eq_at(r[{k*6+4}],{lit(label)}): return false'
+            for field,w in zip(['x','y','series','point'],nums):yield f'if r[{k}].{field}!={w}: return false'
+            yield f'if r[{k}].length!={len(label)//2} or not s.eq_at(r[{k}].start,{lit(label)}): return false'
         yield 'return true'
     elif kind=='scrub':
         xs,p,want=v

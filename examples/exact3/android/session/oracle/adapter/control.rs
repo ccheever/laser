@@ -1,10 +1,10 @@
     pub fn control_record(&self) -> Vec<u8> {
         let mut bytes = Vec::new();
         let mut write = |emit: &dyn Fn(&mut [u8]) -> u64| {
-            let size = emit(&mut []) as usize;
+            let size = usize::try_from(emit(&mut [])).unwrap();
             let start = bytes.len();
-            bytes.resize(start + size, 0);
-            assert_eq!(emit(&mut bytes[start..]) as usize, size);
+            bytes.resize(start.checked_add(size).unwrap(), 0);
+            assert_eq!(usize::try_from(emit(&mut bytes[start..])).unwrap(), size);
         };
         let loan = self.revision.as_ref().ok().and_then(Option::as_ref);
         let ticket = loan.map_or(0, |l| l.ticket);

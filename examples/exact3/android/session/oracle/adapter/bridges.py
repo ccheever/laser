@@ -87,7 +87,7 @@ def bridges(read,save,chunk,code):
             let shell=address as *mut Shell<Presentation>;''')
     s=chunk(s,'pub fn control_buffer(', '    let direct = env',code('registry.rs'))
     s=s.replace('unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), address, bytes.len()) };',
-                '''let dst=unsafe {std::slice::from_raw_parts_mut(address,length as usize)};
+                '''let dst=unsafe {std::slice::from_raw_parts_mut(address,usize::try_from(length).unwrap())};
     assert!(owner.write(0,dst).unwrap());''')
     s=s.replace('runnable.is_null() || palette.len(env)? != 24','!$crate::ffi::and_create(!runnable.is_null(),if runnable.is_null(){0}else{palette.len(env)? as u64}).unwrap()')
     s=s.replace('match scroller_axes {','match $crate::ffi::and_axes(scroller_axes).unwrap() {').replace('match phase {','match $crate::ffi::and_phase(phase).unwrap() {')
