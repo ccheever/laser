@@ -3098,3 +3098,34 @@ each approving 80 of 91 Lean sites. Both binding controls failed.
 The first mutation sample left the upper cut boundary unchecked.
 After exercising the final supported type and a refused type the
 repeated sample rejected 40 of 40 faults without timeouts.
+
+### Scope declaration lookup
+
+Run::declare starts by matching a previously published sequence in
+order. A miss probes backwards through the used prefix below 84
+rows. Starting at 84, the first miss constructs an AVL tree over
+the existing keys. The K links use stable row numbers and a bounded
+48-step path, following Game Data's u32 node bound. Comparisons use
+the actual owner ordering and look id. Instance byte order remains
+independent of insertion and allocation order. Payload references
+stay live while the row is retained. The stages that update values
+use the returned row number.
+
+The observer compiles Run::declare and Declarations from
+present/scopes.rs with the pinned Game Data OrderedMap. Only opaque
+values and the unused parts of Resolved are omitted. Nine passes
+produce 54 observations over 1,117 declarations. They include the
+3, 83, 84, 83, 3 sequence from scope_turns, mixed entity and instance
+owners, look ids near u64::MAX, retained order, a swap and an
+unpublished retry. Check the prefix length, row allocation, indexed
+and same flags, slot order and birth hints. Separate K tests check
+the work bound at 1,000 and 8,000 declarations, scratch refusal,
+retained-key ownership and AVL shape.
+
+All five tests passed on native64 (optimized, sanitized and Pilot)
+and Wasm. Both replay clients matched the 54 Rust observations and
+refused skip and replacement controls. Lean approved 83 of 177 checks
+per target. The first fixed-vector pass left five survivors. Mirrored
+AVL insertions, exact turn counts and stale owner checks caught four
+of those on the repeat. Of 40 sampled faults 39 were refused and one
+equivalent sign test was documented. Neither pass timed out.

@@ -201,6 +201,8 @@ def shared_checks():
     assert digest(g/'oracle/base/mail-input.txt') == digest('mail-input.txt')
     verify_trace('breaks', 4, 'words', 720, 'breaks observations')
     assert digest(g/'oracle/base/breaks-input.txt') == digest('breaks-input.txt')
+    verify_trace('runindex', 5, 'words', 54, 'runindex observations')
+    assert digest(g/'oracle/base/runindex-input.txt') == digest('runindex-input.txt')
     verify_trace('wake', 2, 'words', 121, 'wake observations')
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')

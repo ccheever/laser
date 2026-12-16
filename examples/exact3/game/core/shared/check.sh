@@ -22,7 +22,9 @@ python3 "$here/../oracle/base/projection_provider.py" "$here/.."
 python3 "$here/../oracle/shared_sweep.py" "$out"
 for driver in *_test.lsrk; do
     name=${driver%_test.lsrk}
-    if ! "$LASER" test "$driver" --target=native64 --json > "$name.tests.json"; then
+    timeout=()
+    if [[ $name == runindex ]]; then timeout=(--native-timeout-ms 3600000); fi
+    if ! "$LASER" test "$driver" --target=native64 "${timeout[@]}" --json > "$name.tests.json"; then
         cat "$name.tests.json" >&2
         exit 1
     fi

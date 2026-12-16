@@ -1,0 +1,192 @@
+from "payload.lsrk" import GcPayloadPool, GcPayloadCell, GcPayload
+from "instance.lsrk" import GcInstanceKey
+from "owner.lsrk" import GcRenderOwner, gc_owner_empty, gc_owner_live, gc_owner_clone, gc_owner_release, gc_owner_order, gc_owner_equal
+
+// The link index is the row number. Rows keep their first insertion
+// order even as balancing changes the search order. A retained instance
+// key owns one claim until the row is replaced or the run is dropped.
+pub record GcRunRow:
+	owner: GcRenderOwner
+	look: u64
+	born: u64
+
+pub record GcRunLink:
+	left: u32
+	right: u32
+	height: u32
+
+pub record GcRunIndex:
+	used: u32
+	declared: u32
+	same: bool
+	indexed: bool
+	root: u32
+	steps: u64
+	builds: u64
+
+pub fn gc_run_empty() -> GcRunIndex:
+	return GcRunIndex(used: 0, declared: 0, same: false, indexed: false, root: 4294967295, steps: 0, builds: 0)
+
+pub fn gc_run_prepare(edit state: GcRunIndex, edit nodes: Arena[GcRunLink], published: bool) -> bool:
+	state.same=published
+	state.declared=state.used
+	state.used=0
+	state.indexed=false
+	state.root=4294967295
+	nodes.clear()
+	return true
+
+fn gc_run_height(edit nodes: Arena[GcRunLink], at: u32) -> u32:
+	if at==4294967295: return 0
+	return nodes.at(at).height
+
+fn gc_run_fix(edit nodes: Arena[GcRunLink], at: u32, link: GcRunLink) -> i32:
+	let a=gc_run_height(edit nodes:, at: link.left)
+	let b=gc_run_height(edit nodes:, at: link.right)
+	var h=a
+	if b>h: h=b
+	nodes[at]=GcRunLink(left: link.left, right: link.right, height: h+1)
+	return as_i32(a)-as_i32(b)
+
+// Promote a left or right child. Recompute the lower height first.
+fn gc_run_rotate(edit nodes: Arena[GcRunLink], at: u32, left: bool) -> u32:
+	var parent=nodes.at(at)
+	var slot=parent.right
+	if left: slot=parent.left
+	var child=nodes.at(slot)
+	if left:
+		parent.left=child.right
+		child.right=at
+	else:
+		parent.right=child.left
+		child.left=at
+	let lower=gc_run_fix(edit nodes:, at:, link: parent)
+	let higher=gc_run_fix(edit nodes:, at: slot, link: child)
+	return slot
+
+fn gc_run_balance(edit nodes: Arena[GcRunLink], at: u32, link: GcRunLink) -> u32:
+	let delta=gc_run_fix(edit nodes:, at:, link:)
+	if delta>= -1 and delta<=1: return at
+	let left=delta>0
+	var slot=link.right
+	if left: slot=link.left
+	let child=nodes.at(slot)
+	let a=gc_run_height(edit nodes:, at: child.left)
+	let b=gc_run_height(edit nodes:, at: child.right)
+	if (left and b>a) or (not left and a>b):
+		let turned=gc_run_rotate(edit nodes:, at: slot, left: not left)
+		var parent=nodes.at(at)
+		if left: parent.left=turned
+		else: parent.right=turned
+		nodes[at]=parent
+	return gc_run_rotate(edit nodes:, at:, left:)
+
+// Core uses Data's AVL ordering on (Owner, look). The u32 node bound
+// gives a maximum height below 48. Record the path before any mutation.
+fn gc_run_seek(edit state: GcRunIndex, edit nodes: Arena[GcRunLink], edit rows: Arena[GcRunRow], edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], owner: GcRenderOwner, look: u64, number: u32, insert: bool) -> u32:
+	facets no_gc, fuel
+	var path: FixedArray[u32, 48]=fixed_new()
+	var sides: FixedArray[u8, 48]=fixed_new()
+	var depth: u32=0
+	var at=state.root
+	for level in 0..<48:
+		if at==4294967295: break
+		let row=rows.at(at)
+		state.steps+=1
+		var order=gc_owner_order(edit cells:, edit bytes:, left: owner, right: row.owner)
+		if order==0: return 4294967295
+		if order==2:
+			if look==row.look: return at
+			if look<row.look: order=1
+			else: order=3
+		path[level]=at
+		sides[level]=as_u8(order)
+		depth+=1
+		let link=nodes.at(at)
+		if order==1: at=link.left
+		else: at=link.right
+	if at!=4294967295: return 4294967295
+	if not insert: return number
+	let leaf=GcRunLink(left: 4294967295, right: 4294967295, height: 1)
+	if number<nodes.len: nodes[number]=leaf
+	else if not nodes.push(leaf): return 4294967295
+	at=number
+	for j in 0..<depth:
+		let step=depth-1-j
+		let i=path[step]
+		var link=nodes.at(i)
+		if sides[step]==1: link.left=at
+		else: link.right=at
+		at=gc_run_balance(edit nodes:, at: i, link:)
+	state.root=at
+	return number
+
+fn gc_run_equal(edit cells: Arena[GcPayloadCell], row: GcRunRow, owner: GcRenderOwner, look: u64) -> bool:
+	return row.look==look and gc_owner_equal(edit cells:, left: owner, right: row.owner)
+
+// A declaration resolves a retained row or reserves a new one. On key
+// replacement invalidate the birth hint before the next value is staged.
+// u32::MAX signals refusal. The live prefix remains available for retry.
+pub fn gc_run_declare(edit state: GcRunIndex, edit nodes: Arena[GcRunLink], edit rows: Arena[GcRunRow], edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], owner: GcRenderOwner, look: u64) -> u32:
+	facets no_gc, fuel
+	requires state.used<=rows.len
+	requires state.declared<=rows.len
+	requires pool.used<=bytes.len
+	let bad: u32=4294967295
+	if not gc_owner_live(edit cells:, owner:): return bad
+	let n=state.used
+	if state.same and n<state.declared and gc_run_equal(edit cells:, row: rows.at(n), owner:, look:):
+		state.used+=1
+		return n
+	if n<84:
+		for back in 0..<n:
+			let i=n-1-back
+			state.steps+=1
+			if gc_run_equal(edit cells:, row: rows.at(i), owner:, look:): return i
+	else:
+		if not state.indexed:
+			state.root=bad
+			for i in 0..<n:
+				let row=rows.at(i)
+				if gc_run_seek(edit state:, edit nodes:, edit rows:, edit cells:, edit bytes:, owner: row.owner, look: row.look, number: i, insert: true)!=i: return bad
+			state.indexed=true
+			state.builds+=1
+		let prior=gc_run_seek(edit state:, edit nodes:, edit rows:, edit cells:, edit bytes:, owner:, look:, number: n, insert: false)
+		if prior!=n: return prior
+	if n==bad: return bad
+	if n==rows.len:
+		if not rows.push(GcRunRow(owner: gc_owner_empty(), look: 0, born: 0)): return bad
+	let old=rows.at(n)
+	let replaced=not gc_run_equal(edit cells:, row: old, owner:, look:)
+	var claim=gc_owner_empty()
+	if replaced:
+		if old.owner.tag!=0 and not gc_owner_live(edit cells:, owner: old.owner): return bad
+		if not gc_owner_clone(edit cells:, source: owner, edit dst: claim): return bad
+	if state.indexed:
+		if gc_run_seek(edit state:, edit nodes:, edit rows:, edit cells:, edit bytes:, owner:, look:, number: n, insert: true)!=n:
+			if replaced:
+				let released=gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: claim)
+			return bad
+	if replaced:
+		var previous=old.owner
+		if previous.tag!=0:
+			if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: previous): return bad
+		rows[n]=GcRunRow(owner: claim, look:, born: 0)
+		state.same=false
+	state.used=n+1
+	return n
+
+pub fn gc_run_drop(edit state: GcRunIndex, edit nodes: Arena[GcRunLink], edit rows: Arena[GcRunRow], edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	for i in 0..<rows.len:
+		var row=rows.at(i)
+		var owner=row.owner
+		if owner.tag==0: continue
+		if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: owner): return false
+		row.owner=owner
+		rows[i]=row
+	rows.clear()
+	nodes.clear()
+	state=gc_run_empty()
+	return true

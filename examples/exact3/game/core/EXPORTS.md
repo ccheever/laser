@@ -989,3 +989,23 @@ from the shot cut. Consume it through Views' publication path.
 gc_rigslot_copy requires an empty destination. Release both slots
 independently. gc_rigslot_cut forgets a prior step. Releasing a slot
 leaves the displayed camera policy with Views.
+
+## Scope declaration lookup
+
+Import shared/runindex.lsrk and its payload, instance and owner
+siblings. Retain one GcRunIndex and an ordered GcRunRow arena per
+staging run. GcRunLink is scratch for the current declaration pass.
+Start with gc_run_empty and call gc_run_prepare with the previous
+publication flag. Use false for a fresh or interrupted run. Preserve
+the rows and the same owner pool across preparations.
+
+gc_run_declare borrows a GcRenderOwner and the complete u64 look id.
+The return value is the slot in first-declaration order. Refuse on
+u32::MAX. An instance row acquires its own claim, so the caller may
+release its input after the call. A key change resets the row's born
+hint to zero. Use it with the matching staged GcDeclaration and
+refresh it after resolution. Repeated declarations address the same
+value slot. Stage and release the concrete value in the normal
+producer path. Only the used prefix belongs to this pass. The run
+retains spare rows until reuse or gc_run_drop. Never clear the row
+arena before dropping its owner claims.

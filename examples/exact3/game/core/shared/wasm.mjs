@@ -639,3 +639,21 @@ if (name === 'rigslot') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 198)], values)
   console.log('Wasm matched', values.length, 'Rust rigslot observations')
 }
+
+if (name === 'runindex') {
+  const input = readFileSync(new URL('../oracle/base/runindex-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/runindex.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 4486)
+  assert.equal(values.length, 54)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 4486, true)
+  view.setUint32(ret + 16, ret + 49152, true)
+  view.setUint32(ret + 20, 54, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 4486).set(input)
+  new Uint8Array(k.memory.buffer, ret + 49152, 54 * 8).fill(0xff)
+  assert.equal(k.laser_gc_runindex_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 49152, 54)], values)
+  console.log('Wasm matched', values.length, 'Rust runindex observations')
+}

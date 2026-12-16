@@ -47,3 +47,4 @@ recording.lsrk	60	cursor.slot<64	true	Starting the scan at word zero adds alread
 recording.lsrk	60	<	<=	At slot 64 every inline bit is below the cursor and the spill scan starts at zero either way.
 maker.lsrk	53	count>temporary.len	false	A successful gc_content_resolve requires temporary.len >= bytes.len and returns bytes.len. A successful gc_content_make_blob requires count <= bytes.len-4 and returns count+4. Both lengths fit the supplied temporary slice.
 actions.lsrk	182	pool.used>bytes.len	false	gc_actions_drop requires pool.used<=bytes.len on entry. Its only loop mutation, gc_instance_drop, preserves or reduces pool.used while leaving bytes.len unchanged.
+runindex.lsrk	70	>	>=	The previous balance guard returns when delta is between -1 and 1 inclusive. The sign comparison only runs on deltas that cannot equal zero.

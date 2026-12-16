@@ -3376,3 +3376,22 @@ compiler, result_faults, rung1, rung2, saves.lsrk and vectors.lsrk.
 Keep the full receipt comparison. eb74a39aed has already replaced
 the stale evidence on 3214567e. The 02:47 UTC run will check that
 revision separately. No action on the old snapshot is needed.
+
+## Presentation declaration lookup
+
+### Frames, Views and Looks
+
+Use shared/runindex.lsrk for Run.index, used, declared and same.
+Use gc_run_prepare at the start of the staging pass, then resolve
+with gc_run_declare and stage the value at the returned slot. This
+accepts complete GcRenderOwner and u64 look keys. Keep the common
+payload pool live through gc_run_drop, including spare rows beyond
+the used prefix. A rekey invalidates the birth hint. See EXPORTS
+for the ownership and refusal rules.
+
+Frames' fixed u32 key specialization still serves its existing client.
+For general declarations, supply the actual entity generation or
+interned instance, including scope and bytes. Use the same key pool
+for the producer and the run. The index supplies ordering and key
+retention. Typed converters, destructor handling and publishing the
+Look value remain consumer responsibilities.
