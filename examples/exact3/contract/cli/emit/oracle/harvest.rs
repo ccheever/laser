@@ -164,7 +164,7 @@ fn audit_inputs() {
             emit_json: flags & 8 != 0,
         })
     };
-    for case in 0..5 {
+    for case in 0..6 {
         let mut b = PlanBuilder::from_plan(base.clone());
         let number = b.primitive(TypeKind::Number);
         let string = b.primitive(TypeKind::String);
@@ -176,7 +176,12 @@ fn audit_inputs() {
             1 => b.source("load", &[], ret),
             2 => b.source("load", &[param], nested),
             3 => b.source("load", &[number, param], string),
-            _ => b.source("exactTime", &[param], ret),
+            4 => b.source("exactTime", &[param], ret),
+            _ => {
+                let list = b.list(ret);
+                let wrapped = b.option(list);
+                b.source("load", &[], wrapped)
+            }
         };
         let p = b.finish().unwrap();
         if case == 4 {
@@ -218,4 +223,89 @@ fn audit_inputs() {
     let p = compile("type ResultRow = {\n  value: number,\n}\ncomponent App\n  mutation outcome as shape ResultRow\n  action run\n    send outcome = write(0.25, true)\n  view\n    text \"hi\"\n").unwrap();
     let text = typescript(&p).unwrap();
     assert!(text.contains("export type MutationSource = \"write\";"));
+}
+
+// Round two. Capture the whole public answer on both sides of each guard.
+#[test]
+fn call_record_roots() {
+    use exact_plan::{TypeKind, builder::PlanBuilder};
+    for reached in [false, true] {
+        let mut b = PlanBuilder::from_plan(compile("component App\n  view\n    text \"test\"\n").unwrap());
+        let n = b.primitive(TypeKind::Number);
+        let opt = b.record("Opt", &[("x", n)]);
+        if reached { b.record("Outer", &[("child", opt)]); }
+        let p = b.finish().unwrap();
+        for hidden in [false, true] {
+            let mut calls = BTreeSet::from(["Missing".into()]);
+            if hidden { calls.insert("Opt".into()); }
+            let opts = RustOptions { value_crate: ValueCrate::DataSeam, emit_value: false,
+                                    emit_sources: false, emit_json: false };
+            let result = rust_with_options(&p, &calls, &opts).unwrap();
+            assert_eq!(result.contains("struct Opt "), reached || !hidden);
+            if hidden && !reached { assert_eq!(result.lines().count(), 2); }
+            rust(&p, &calls).unwrap();
+            rust_json(&p, &calls).unwrap();
+        }
+    }
+}
+
+#[test]
+fn reserved_order() {
+    use exact_plan::{TypeKind, builder::PlanBuilder};
+    for names in [&["ContractValue","ContractJson"][..],
+                  &["Sources","dispatch_source","ContractJson"],
+                  &["dispatch_source","ContractJson"]] {
+        let mut b = PlanBuilder::from_plan(compile("component App\n  view\n    text \"test\"\n").unwrap());
+        let n = b.primitive(TypeKind::Number);
+        for name in names.iter().rev() { b.record(name, &[("x", n)]); }
+        b.source("read", &[], n);
+        let p = b.finish().unwrap();
+        for flags in [0, 2, 6, 8, 10, 11, 14, 15] {
+            let opts = RustOptions {
+                value_crate: if flags & 1 == 0 {ValueCrate::DataSeam} else {ValueCrate::Plan},
+                emit_value: flags & 2 != 0, emit_sources: flags & 4 != 0, emit_json: flags & 8 != 0,
+            };
+            let answer = rust_with_options(&p, &Default::default(), &opts);
+            if flags & (if names.len()==2 && names[0]=="ContractValue" {2} else {4}) != 0 {
+                assert!(answer.unwrap_err().contains(&format!("shape `{}`", names[0])));
+            } else if opts.emit_json {
+                assert!(answer.unwrap_err().contains("ContractJson"));
+            } else { answer.unwrap(); }
+        }
+    }
+}
+
+#[test]
+fn export_boundary() {
+    use exact_plan::{TypeKind, builder::PlanBuilder};
+    for name in ["_", "__", "__x", "_x"] {
+        let mut b = PlanBuilder::from_plan(compile("component App\n  view\n    text \"test\"\n").unwrap());
+        let n = b.primitive(TypeKind::Number);
+        b.record(name, &[("x", n)]);
+        b.record("", &[("y", n)]);
+        let p = b.finish().unwrap();
+        for text in [typescript(&p).unwrap(), typescript_exporting(&p, Some(&[]), &[]).unwrap()] {
+            assert_eq!(text.contains(&format!("export type {name} ")), !name.starts_with("__"));
+        }
+    }
+}
+
+#[test]
+fn call_before_send() {
+    use exact_plan::{Opcode, Stdlib, MutationsId, asm::Asm, builder::PlanBuilder};
+    assert_eq!(Opcode::Call as u8, 33);
+    let base = compile("type ResultRow = {\n  value: number,\n}\ncomponent App\n  mutation outcome as shape ResultRow\n  view\n    text \"hi\"\n").unwrap();
+    for call in [false, true] {
+        let mut b = PlanBuilder::from_plan(base.clone());
+        let mut asm = Asm::new();
+        if call { asm.list(0).call(Stdlib::Length); } else { asm.number(0.0); }
+        asm.send(MutationsId(0), b.str("afterCall"), 1);
+        let body = b.code(asm);
+        b.action("run", &[], &[], body);
+        let p = b.finish().unwrap();
+        p.redecode().unwrap();
+        for text in [typescript(&p).unwrap(), typescript_exporting(&p, Some(&[]), &[]).unwrap()] {
+            assert!(text.contains("export type MutationSource = \"afterCall\";"));
+        }
+    }
 }
