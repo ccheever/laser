@@ -60,7 +60,33 @@ en,marks,32000,5426727,17474974
 en,prefix,4194304,11608,11798
 ~~~
 
-## Measurements
+## Native catalogue ownership on 3214567e
+
+JcCatalogue retains the decoded provider index in an arena, 836 words of formatter and FIFO state, canonical key bytes, the pending slot and the next buffer request. K selects the numeric option, prepares the formatter and attempts comparison in one turn. On short temporary storage the adapter resizes exactly the loan requested by K. Retries reuse the selected slot. The adapter applies the host overflow setting to a checked addition when requested. An unwind preserves the published formatter and original build count. The portable interface still accepts caller storage.
+
+An initial attempt to lend a retained byte arena directly to the shared readers failed with LSR1003. See repro/borrow.lsrk. The host retains one immutable provider box (1,101,791 bytes for the full input). Copying it for each comparison would dominate short inputs. Word arenas cannot be lent as slices either. The owner clears the loan after constructing its private index and writes it back to scratch on every call. The test deliberately fills that loan with invalid offsets. The time to restore the index and keys is linear in their size. The host never looks up an entry. The existing freeze review and the immutable backing loan keep the row partial.
+
+The first sample failed on case 1 with tag sv-CN-57aa32bc-u-kn. Rust returned Less with two builds and two live entries. K reported status 1031 with one of each. Arena.fill had erased prior keys. Pushing new bytes fixed 1,000 opens and 2,228,340 reduced comparisons. After moving the index too, a second reduced run passed 1,000 opens and 7,356 comparisons. The first owner sweep refused 29 faults of 40. Added both operand length orders, clamp cases at u32::MAX, invalid slot boundaries and poisoned scratch. The final sweep refused 35 of 40. Each surviving change is explained in mutation-survivors.tsv. The extra three-arm fixture has 66 K lines.
+
+The additional probe, further and tailorings runs found zero differences in 54,108 comparisons. The malformed-index probe returned 0, 901 and 150. The 32,000-mark case took 17.16 ms for zh and 20.25 ms for en in K. The prefix case with 4,194,304 CJK scalars took 13.83 and 12.03 microseconds. These are single samples.
+
+The full check on Linux took 325 seconds after the 424-second cold control. The native owner had 962 Lean approvals and 898 residual sites. The portable Wasm build had 938 and 885. The generated inputs matched Rust on one million opens and 5,235,240 comparisons. All 125 portable cases and the new three-arm owner fixture passed. The check refused 40 portable edits, the owner's numeric-bit edit and nine Wasm edits. It passed all four counter profiles, the crate's own test, three pack tests and all 2,341 full-data comparisons on each target. The audit detected 65 bypasses, 78 altered answers and 65 stock substitutions.
+
+## Measurements after the ownership changes
+
+The seven alternating release pairs from `./check.sh bench` on Linux x86-64 gave a median of 2,567,173 ns for Rust and 7,398,765 ns for K. The combined process peak in wait4 was 23,040 KiB. This may include launcher memory and cannot attribute peak usage to either side. Shared load varied between samples. Times below are in nanoseconds, Rust then K.
+
+~~~text
+3511791,8331875
+2563888,7675690
+3073854,7398765
+2567173,7147628
+2559762,7488169
+2547934,7106687
+2671920,7237283
+~~~
+
+## Earlier measurements
 
 Seven alternating optimized pairs from `./check.sh bench` on a shared host. Median Rust time was 3,184,551 ns and median K time was 8,614,352 ns. The process checks agreement. A direct run under GNU time peaked at 3,072 KiB for the combined binary. The wait4 value below can include the launcher before exec. Neither separates the two implementations.
 

@@ -6,9 +6,9 @@ K interface for js/intl-collator. K entries use the jc_ prefix. See coverage.csv
 |---|---|---|
 | CollatorSensitivity (Base, Accent, Case, Variant) | sensitivity tags 0..3 | Caller value |
 | CollatorOptions, Default, sensitivity, numeric | options, default_options | Caller value. K defaults to Variant without numeric ordering |
-| CollatorCatalogue, from_postcard | open | K validates provider bytes. Session retains immutable data |
+| CollatorCatalogue, from_postcard | open | K validates and indexes bytes. K retains the index. Host lends immutable provider bytes and temporary buffers |
 | formatter_builds, cache_len | builds, length | K counts successful misses and live slots |
-| compare | compare | K canonicalizes keys, builds before FIFO eviction and compares UTF-8 operands. Session releases all slots on drop |
+| compare | JcCatalogue.turn, jc_compare | K canonicalizes keys, builds before FIFO eviction and compares UTF-8 operands. Session releases all slots on drop |
 
 ## Reproduction
 
@@ -18,21 +18,18 @@ The full check compares the K vectors with the stock Rust fixtures and runs the 
 
 The runner stages only the writable packages, links unchanged workspace members and reuses Cargo dependencies inside one crate's scratch directory. It caches the stock vectors and entry traces by executable and input digest. It rebuilds the K targets with Lean and runs the differential, mutations and integration on each invocation. It prints each matching base snapshot and requires byte equality with the newest. With Git history available, run `python3 ../api/oracle/sweep.py` here to check the separate historical kmutate logs against their recorded revisions, dependencies and compiler pins.
 
-The shared harness in `js/api/oracle` uses 690 Python lines across check, integration, batch, assets, bypass and substitute. The sweep verifier adds 31 Python lines. Wasm replay uses 11 Node lines. Each Rust adapter also uses the shared 45-line diagnostic helper. Counts exclude generated bindings, retained declarations and unmodified Rust tests.
+The shared harness in `js/api/oracle` uses 739 Python lines across check, integration, batch, assets, bypass and substitute. The history and checkout sweep verifiers add 89 Python lines. Wasm replay uses 11 Node lines. Each Rust adapter also uses the shared 45-line diagnostic helper. Counts exclude generated bindings, retained declarations and unmodified Rust tests.
 
-The Rust harness has 236 vector lines, 428 native comparison lines, 367 generated comparison lines, 36 entry trace lines and 41 benchmark lines. It also uses the 461-line locale generator from ../intl-pack/oracle. The Rust adapter has 154 lines. The overflow probe adds 30 Rust lines.
+The Rust harness has 236 vector lines, 428 native comparison lines, 367 generated comparison lines, 36 entry trace lines and 41 benchmark lines. It also uses the 461-line locale generator from ../intl-pack/oracle. The Rust adapter has 112 lines. The overflow probe adds 29 Rust lines.
 
-The jc_ functions receive all storage from the caller. jc_open validates bytes and creates the payload index. Preserve both unchanged with state (836 zeroed u32 words) and keys (bytes). jc_prepare validates the tag and returns a slot for immediate use by jc_compare. With well-formed storage, status 7 asks for more key space. Status 1 through 4 reports a locale error, 8 through 16 identify missing markers, 900 through 908 signal a postcard error, 910 through 918 identify an unavailable data identifier and 920 or 924 indicate invalid reordering or diacritic table lengths. jc_missing formats the provider errors. Slots range from 20 through 851. Relend a larger copy of the key storage on status 7. All slices are borrowed only during a call. The native bridge uses jc_prepare_host. When an insertion would wrap the u64 build count it returns 1024 plus the slot. The adapter applies the host overflow check. K commits zero through jc_rollover only if that check returns. Direct jc_prepare wraps as in release Rust. jc_compare returns 1 for less, 2 for equal, 3 for greater or 4 for invalid input or capacity. For borrowed Rust strings jc_attempt reports 5, 6 or 7 when the scalar buffer, left weights or right weights need to grow. The adapter retries without another cache lookup. The adapter owns the physical Vec allocations including temporary characters and weights. K controls indexing, FIFO compaction, publication, UTF-8 decoding, decomposition and weight comparison. See research.md for corpus limits. The check uses the common Python and Node drivers in ../api/oracle. The local harness adds 61 lines of Python for the reduced fixture, 64 lines of JavaScript for replay and 17 lines of Python for adapter installation and overflow checks.
+The native binding creates one JcCatalogue. Its open method validates and indexes the borrowed provider, returning status 7 and an exact size for a short index loan. The adapter retains the immutable bytes and lends reusable scratch. K stores the index in its own arena, clears the original scratch and rewrites it on every turn. A test poisons the scratch before use. The owner holds the FIFO, canonical key bytes, retained formatter rows, counter and pending operation. A fresh turn looks up the locale, builds and inserts on a miss, and compares. Values 1 to 3 indicate less, equal and greater. Values 5 to 7 identify the temporary scalar, left or right buffer to relend at the length returned by size. A resumed turn uses the retained slot. Status 8 asks Rust to apply its compiler-selected overflow check after insertion. A normal return permits K to commit zero. An unwind preserves the old count. Errors from preparation are offset by 1024. K renders diagnostics.
 
-The test-only helpers occupy 272 lines. The boundary suite adds 477 K lines and the mutation runner uses 42 Python lines. It also joins 121 lines of private K tests for capacity, trie records, class ordering, expansions and comparison levels. The separate exploratory programs use 689 Rust lines, 28 K lines and 33 Python lines. The inline invalid-header test is included in the source row. The repro directory contains the malformed postcard reproduction and three extended differential runs.
+Wasm uses jc_open, jc_prepare and jc_compare with caller storage. Preserve the immutable byte and index slices, the 836-word zero-initialized state and key storage between calls. Relend larger keys on status 7 from jc_prepare. Valid slots are 20 through 851. Locale errors use 1 to 4, missing markers 8 to 16, decoder errors 900 to 908 and missing identifiers 910 to 918. Bad reordering and diacritic table lengths use 920 and 924. The portable counter wraps as in release Rust.
+
+The check uses the common Python and Node drivers in ../api/oracle. The local harness adds 61 lines of Python for the reduced fixture, 64 lines of JavaScript for replay and 21 lines of Python for adapter installation and overflow checks.
+
+The test-only helpers occupy 272 lines. The boundary suite adds 477 K lines and the mutation runner uses 42 Python lines. It also joins 121 lines of private K tests for capacity, trie records, class ordering, expansions and comparison levels. The separate exploratory programs use 689 Rust lines, 28 K lines and 33 Python lines. The inline invalid-header test is included in the source row. The owner-field loan in repro/borrow.lsrk fails with LSR1003 on compiler 3214567e. The repro directory also contains the malformed postcard reproduction and three extended differential runs.
 
 After the full check, run `python3 repro/probe.py scale` with the same CARGO_TARGET_DIR to compare long mark runs and CJK strings. The scalar workspace may use a second copy of one disordered run for stable sorting.
 
-The following commands run each file against the relevant committed vectors. The driver joins whole K test functions and their transitive dependencies from the mutation copy. Use an isolated TMPDIR outside the checkout.
-
-```sh
-for f in types blob cache context elements errors key numeric trie
-do
-  kmutate --timeout 90 "$f.lsrk" --root . --run "python3 oracle/mutate.py $f"
-done
-```
+The full check verifies mutation-inputs.json against the current sources, fixtures, logs and compiler pin records. To repeat the catalogue sweep run `kmutate catalogue.lsrk --root . --fast 'python3 oracle/catalogue.py fast' --run 'python3 oracle/catalogue.py' --timeout 90 --max 40 --jobs 2`. The 17-line runner uses the stock compact provider. The full stage runs the same cases across three arms.
