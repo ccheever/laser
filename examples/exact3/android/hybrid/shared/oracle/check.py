@@ -78,6 +78,9 @@ def build(kind,compare):
     if kind=="packets":
         header,body=src.split("\n",1)
         src=header+", ah_packets_fit\n"+body
+    if kind=="aborted":
+        header,body=src.split("\n",1)
+        src=header+", ah_aborts_room\n"+body
     if kind=="names":
         header,body=src.split("\n",1)
         src=header+", ah_names_plan\n"+body
@@ -158,11 +161,14 @@ clock["native"]=dict(comparisons=n,wide=wide,recent=recent,other=other)
 packets,(n,missing,retired,growth)=build("packets","packets_compare.rs")
 assert n>=1000000 and min(missing,retired,growth)>0
 packets["native"]=dict(comparisons=n,missing=missing,retired=retired,growth=growth)
+aborted,(n,drains,ignored,growth)=build("aborted","aborted_compare.rs")
+assert n>=1000000 and min(drains,ignored,growth)>0
+aborted["native"]=dict(comparisons=n,drains=drains,ignored=ignored,growth=growth)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,aborted=aborted,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

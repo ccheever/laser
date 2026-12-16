@@ -705,3 +705,22 @@ slices across a retirement.
 In lib.rs, hold the two banks with the transport and pass their
 live prefix sizes to `ah_packet_start`. The loader owns Exchange
 independently of the request payload.
+
+## Abort notifications
+
+### Effects
+
+Import `shared/aborted_api.lsrk` in http.rs. Pass the assigned
+ID and publication flag from `ah_http_retire` directly to
+`ah_cancel_enqueue` for every retired exchange.
+
+### Session
+
+In lib.rs, use `ah_cancel_take` for the previous take of the
+aborted Vec. Use the returned prefix once.
+
+### JNI
+
+In jni.rs, transfer that prefix to the VM as u64 IDs without
+sorting or deduplication. Retiring a request before dispatch
+does not generate a host cancellation.

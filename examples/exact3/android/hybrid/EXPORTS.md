@@ -387,3 +387,16 @@ bytes in that order. Zero means stored. A size request contains
 the word count in the upper half and the byte count below.
 All ones means invalid. Read returns two half-open ranges
 valid until removal or resizing.
+
+## Abort notifications
+
+[shared/aborted.lsrk](shared/aborted.lsrk) exports
+`ah_aborts_room`, `AhAbortQueue(count: u32)`, `ah_aborts_create`, `ah_aborts_find`,
+`ah_aborts_push` and `ah_aborts_drain`. IDs are u64 in notification
+order. A suppressed notification consumes no space.
+
+[shared/aborted_api.lsrk](shared/aborted_api.lsrk) exposes
+`ah_cancel_init`, `ah_cancel_enqueue` and `ah_cancel_take`.
+Enqueue returns zero on success or the required bank length.
+Take returns the number written. All ones signals a refused
+operation. A short destination leaves the queue intact.

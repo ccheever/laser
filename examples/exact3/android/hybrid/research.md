@@ -1324,3 +1324,17 @@ The wasm32 mutation sweep refused 211 of 214 edits.
 The joined preview rejected an initial name collision with the
 frozen AhPendingHttp record in types.lsrk. The unpublished bank
 now uses AhPacketBank. The original declaration is unchanged.
+
+## Isolated trial for aborted — HTTP cancellation order
+
+The transport passes the publication bit returned by the K
+exchange ledger to the K abort queue. Only a previously
+dispatched request reaches the Android notification list.
+A short output preserves all queued IDs for retry.
+
+The effects adapter passed 77 tests with one ignored. It
+refused skipped initialization, enqueue and drain. Four tests
+passed on all three arms and wasm32. A million comparisons
+with a Vec included 76,816 drains, 184,304 suppressed events
+and 126 requests for more space.
+The wasm32 mutation sweep refused 64 of 65 edits.
