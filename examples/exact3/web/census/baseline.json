@@ -14,14 +14,14 @@
       "text.lsrk": "007",
       "fields.lsrk": "007"
     },
-    "sha256": "7632c938e5bf940ecaf28fb522ffc117972d8758c6685fb6933e4fbc84b484ad",
+    "sha256": "493848c1109c64d27903901c0e9754cd9aef9de5f1fe9901c422b1476e6f0e10",
     "native64": {
-      "approved": 349,
-      "residual": 153
+      "approved": 353,
+      "residual": 167
     },
     "wasm32": {
-      "approved": 349,
-      "residual": 153
+      "approved": 353,
+      "residual": 167
     }
   },
   "rung2": {
@@ -43,33 +43,33 @@
   "samples": [
     {
       "arm": "rust",
-      "ns": 23944954,
-      "peak_kib": 2408
+      "ns": 9267814,
+      "peak_kib": 2536
     },
     {
       "arm": "k",
-      "ns": 13390680,
-      "peak_kib": 2412
-    },
-    {
-      "arm": "k",
-      "ns": 89040556,
-      "peak_kib": 2348
-    },
-    {
-      "arm": "rust",
-      "ns": 21309185,
-      "peak_kib": 2404
-    },
-    {
-      "arm": "rust",
-      "ns": 41190926,
+      "ns": 9867823,
       "peak_kib": 2476
     },
     {
       "arm": "k",
-      "ns": 62241615,
-      "peak_kib": 2400
+      "ns": 7527981,
+      "peak_kib": 2444
+    },
+    {
+      "arm": "rust",
+      "ns": 2998461,
+      "peak_kib": 2256
+    },
+    {
+      "arm": "rust",
+      "ns": 4784200,
+      "peak_kib": 2316
+    },
+    {
+      "arm": "k",
+      "ns": 11387872,
+      "peak_kib": 2444
     }
   ]
 }
