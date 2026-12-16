@@ -3144,3 +3144,29 @@ for the instance-specific viewport#1 in place of its earlier
 unsupported status. Requests under region gates, route visits,
 pagination, continuation wrappers and early-state closure remain
 outside the adapter's coverage.
+
+## Motion roles in the syntax graph
+
+[observed] The scope writer had already moved literal_roles and split_top
+to K. Its test adapter removes the Rust motion submodule. The Rust probe
+in scope/oracle/roles.rs builds expected answers from the pinned source.
+The standalone scope mutation run selects an older reachable subset.
+After removing visibility, comments and blank lines its reachable
+declarations agree with the publication at c92d2e78ca.
+
+The lead now imports the unchanged shared/motion_slots.lsrk published
+by motion. The packed keys index the three sets in CsScopeSlots. The
+group's own replay and mutation inputs remain unchanged. The production
+manifest and generated coverage table use the owner's module. The
+optional shared/motion_slot_edits.lsrk supplies typed updates for other
+consumers. The owner's consumer test covers all 16384 packed states
+and a third time that updates the count on refusal.
+
+[observed] The lex, tree, members, walk and scope graph built on both
+release targets with 2746 of 4279 sites certified. The module imports
+the five functions used by scope. LSR0202 rejected a first import of
+the three unused record names. The three consumer tests passed in all
+arms. The graph matched Rust on one million generated role searches and
+one million boundary inputs, including 417171 invalid UTF-8 inputs and
+186459 quoted refusals. Wasm replayed 193 vectors and seven links.
+The scope/motion.rs claim was already complete at rung 3.

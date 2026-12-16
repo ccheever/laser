@@ -20,6 +20,17 @@ marked partial can still refuse work with status 4.
 | contract/analyze retained actions | 667 | cs_expand_file_actions, cs_retained_actions and cs_expand_actions in expand_views.lsrk via action-vendor.py | Published |
 | contract/analyze Module | 232 | cs_expanded_module in expanded.lsrk and document.lsrk | Published |
 
+## Animation roles in scope
+
+Import `shared/motion_slots.lsrk` for `MotionRole`, `MotionSlots`,
+`motion_roles`, `motion_slots_empty`, `motion_slots_unpack`,
+`motion_slots_fill`, `motion_slots_take` and `motion_animation_parse_is_easing`.
+For edits to typed slots, also import `shared/motion_slot_edits.lsrk`.
+Both are unchanged copies of the [motion owner's modules](../../motion/EXPORTS.md#animation-roles-for-contractsyntax).
+Scope starts at key zero. Keep the low 14 bits of each successful
+transition. The high byte gives the role ordinal plus one. Discard
+transitions with high byte zero, including a refused third time.
+
 ## guard.lsrk
 
 Run `python3 -B shared/guard-vendor.py DEST` from this crate. Vendor

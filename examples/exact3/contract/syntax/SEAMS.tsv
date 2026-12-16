@@ -38,3 +38,4 @@ analyze_module	payload	contract/analyze/src/suggestions.rs	232	published
 expansion_rows	payload	contract/syntax/src/inline.rs,contract/syntax/src/inline/owned.rs,contract/syntax/src/inline/routes.rs,contract/syntax/src/inline/use_node.rs,contract/syntax/src/inline/vnext.rs,contract/syntax/src/inline/tests.rs	5479	published
 lower_expand_calls	callback	contract/lower/src/anatomy.rs,contract/lower/src/anatomy/library.rs,contract/lower/src/anatomy/platform.rs,contract/lower/src/anatomy/slot.rs,contract/lower/src/components.rs,contract/lower/src/components_frames.rs,contract/lower/src/params/rewrite.rs,contract/lower/src/sharing.rs,contract/lower/src/theme/retained.rs,contract/lower/src/theme/scan.rs,contract/lower/src/var_tokens.rs	9563	partial
 lower_guard_root_resources	callback	contract/lower/src/routes.rs	1327	published
+motion_slots	object	contract/syntax/src/scope/motion.rs	156	adopted
