@@ -212,6 +212,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/kind.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
 | `src/native/kind.rs`, `src/native/publication.rs` | [`shared/native_directory.lsrk`](shared/native_directory.lsrk) | Construct NativeDirectory with native_directory. Use native_instrument to install the descriptor limits, exhaustion token and shared trace before opening. |
 | `src/native/publication.rs` | [`shared/ancestors.lsrk`](shared/ancestors.lsrk) | Use ancestor_seen and ancestor_queue for collect_ancestors. Intern equivalent paths and pass depth and PathBuf order to the queue. |
+| `src/native/kind.rs` | [`shared/header_accept.lsrk`](shared/header_accept.lsrk) | Use header_accept for the checked_header version filter after web decoding. The named predicates select all versions or native versions two through four. Stop at the first matching slot. |
 
 ### disk
 

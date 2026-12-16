@@ -739,8 +739,8 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 82,
-        "sha256": "970eb232845e4c93116c17c5bf1494433e82dc454886afa64963750ba6a4761c",
+        "passed": 83,
+        "sha256": "f237a5357be6f4472b3dfff08daaccb890d57bdbaec8b67b13d2f95eee47e9c5",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
@@ -758,6 +758,7 @@
           "shared/fill_owner.lsrk",
           "shared/guest.lsrk",
           "shared/handle_owner.lsrk",
+          "shared/header_accept.lsrk",
           "shared/inspect.lsrk",
           "shared/lease_owner.lsrk",
           "shared/log_call.lsrk",
@@ -791,7 +792,7 @@
         "completed": "seams.lsrk"
       },
       "fixtures": {
-        "approved": 119,
+        "approved": 126,
         "residual": 108,
         "counterexamples": 58,
         "unsupported_cross_module_probes": [
@@ -902,6 +903,10 @@
         },
         "handle_owner.lsrk": {
           "approved": 1,
+          "residual": 0
+        },
+        "header_accept.lsrk": {
+          "approved": 6,
           "residual": 0
         },
         "inspect.lsrk": {
@@ -1044,6 +1049,7 @@
         "handle_owner.lsrk",
         "inspect.lsrk",
         "lease_owner.lsrk",
+        "log_call.lsrk",
         "log_owner.lsrk",
         "made_files.lsrk",
         "made_names.lsrk",
@@ -1095,10 +1101,10 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1598,
+        "passed": 1599,
         "node": "v24.20.0",
         "contracts": 41,
-        "sha256": "33811dbd2b373a53eaec181d40417f9016840b2ec99805f61720bec74545ad1e",
+        "sha256": "9199e0c6c1eb7b4295f7ecd4de434dec168bfeadd7d6af4aa0100b7e673767c4",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
@@ -1116,6 +1122,7 @@
           "shared/fill_owner.lsrk",
           "shared/guest.lsrk",
           "shared/handle_owner.lsrk",
+          "shared/header_accept.lsrk",
           "shared/inspect.lsrk",
           "shared/lease_owner.lsrk",
           "shared/log_call.lsrk",

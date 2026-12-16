@@ -280,3 +280,9 @@ Use guest_open to bind the decoded command and guest_draw to advance its seed. D
 [`shared/log_call.lsrk`](shared/log_call.lsrk) exports `log_call`.
 
 Use log_call after borrowing the descriptor in Volume::with_log. Reject a non-log before arming. Dispatch the selected cover, segment or append operation.
+
+### checked_header accept
+
+[`shared/header_accept.lsrk`](shared/header_accept.lsrk) exports `header_accept`.
+
+Use header_accept for the checked_header version filter after web decoding. The named predicates select all versions or native versions two through four. Stop at the first matching slot.
