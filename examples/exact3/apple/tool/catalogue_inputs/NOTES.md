@@ -120,23 +120,26 @@ loader and generation are checked at completion. The two digest maps
 are independent. Wrapped bytes, host text and the digest sequence
 have separate generations and release paths.
 
-Please supply the still-open locked_packages(projected_record) provider.
-at_lock_identity_new accepts an existing record ID. Neither it nor
-at_locked_digest removes dependencies or generates the bytes for that
-ID. We need canonical toml::to_string bytes for each package with
-dependencies removed and for the remaining table after removing
-package and patch.unused, dropping patch only if empty. Preserve
-other fields, table ordering, escaping, missing versus invalid fields
-and first-error order. A missing source matches the empty identity
-but must remain missing in the serialized record. The serialized
-bytes are hashed, so equivalent parsed values alone are insufficient.
+### Cargo.lock projection at 9103dc16d5
 
-The metadata callback returns a slot, with no raw Cargo JSON decoder
-for the nested objects or serializer for lock fields. Rust still
-chooses field and edge framing order, drives discovery and retains
-I/O, path conversion and backing storage. These responsibilities keep
-the 1,487-line row partial. The host and manifest test rows still need
-the providers described below. No shared declaration was changed.
+The published AtLockRecord and all three lock_projection.lsrk
+functions now run in locked_packages. projection.lsrk sorts once,
+detaches the package array, removes patch.unused and empty patch
+tables, and renders the remaining root. It walks package children
+in source order, removes dependencies and returns the canonical
+records and decoded identity spans. An invalid child retains the
+preceding records so the shared identity table can report an earlier
+duplicate. Absent and empty sources match as identities but render
+differently. No additional fields are needed for this provider.
+
+The 1,487-line row remains partial. The resolve callback publishes
+a slot but has no raw Cargo metadata decoder. The remaining boundary
+needs the packages, workspace_members and resolve.nodes object arrays,
+the nested target, feature, dependency and dependency-kind lists and
+the optional kind, target and source fields. Preserve missing-field
+diagnostics and the original order. Rust also still sequences field
+and edge hashing, source discovery and filesystem calls, processes
+target-specific linker settings and retains host buffers.
 
 stream.lsrk follows keys.lsrk in the join and uses the digest functions
 from the same source unit. at_catalogue_feed accepts raw or framed
@@ -155,9 +158,9 @@ finish and error. Each decoded object supplies its stream, reason,
 target name and all string paths in order. K chooses the first matching
 executable and the first archive in the last matching record per library.
 Rust materializes only the public PathBuf results from the stored paths.
-The lead still needs a raw line decoder that skips malformed JSON,
-distinguishes nonstrings, decodes escaped paths and retains all three
-streams through publication. No checkout target is consulted.
+The lead now publishes shared/host_streams.lsrk for catalogue.rs.
+The decoded-row overlay described here does not establish replay
+of all the device input cases.
 
 at_catalogue_launch uses catalogue/arguments.lsrk and the shared
 archive command row. The world renderer supplies both --config values.
@@ -170,10 +173,7 @@ HostInputs handles alive until their final consumer releases the job.
 
 ### Root manifest reader
 
-Please expose at_catalogue_manifest from the catalogue group for
-root_manifest_input. The caller needs the canonical workspace bytes
-after member, exclude and default-member projection, or the first
-error. Metadata tests call that provider directly. No shared record
-change is needed. The name at_catalogue_declared is already used here
-for declared_build_environment. Please choose a distinct symbol when
-implementing the catalogue declared entry reserved in your README.
+The lead now publishes at_catalogue_manifest in shared/root_manifest.lsrk.
+The lock projection uses the same reader and renderer. It does not
+exercise the workspace projection directly. Keep full-file metadata
+replay separate from the successful SDK integration.

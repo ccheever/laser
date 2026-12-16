@@ -26,7 +26,7 @@ std::process::Command::output returns
 raw streams and platform status. Rust passes the OS error or status
 display and the OS success bit. K selects the class and message.
 
-Rust still resolves Cargo metadata, parses the full manifest and lockfile,
+Rust still resolves Cargo metadata, parses the full manifest,
 matches the linker and target-specific config, retains package and
 directory storage and orders fields for hashing. The host observes file
 metadata. K indexes those observations by Unix path and retains their
@@ -76,8 +76,9 @@ same loader loan as settings. K accepts exactly one resolver completion,
 checking the recipe, generation and loader. Each ByteLoan owns the
 backing arrays for one K byte cursor and releases it on drop. Hosts,
 wrappers and digest slots never share an ID space. The lock adapter
-still decodes and serializes TOML. It supplies projected records to K
-for identity checks, then uses distinct ID-to-slot maps for package
+lends the reader tape, decoded strings, document bytes and span storage.
+K projects and renders the common document and every package, checks
+identities and uses distinct ID-to-slot maps for package
 and node hashes. Rust keeps the graph iteration, frame order, external
 tool invocations, filesystem calls and retained result buffers.
 

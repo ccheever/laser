@@ -4,6 +4,9 @@ from pathlib import Path
 import mutate
 
 faults=[
+    ('projection','node: row.source','node: row.version'),
+    ('projection','if fields.len-pos<4','if fields.len-pos<=4'),
+    ('projection','child=events[child+11]','child=0'),
     ('watch','order[0]=slot','order[0]=0'),
     ('storage','after:,manifests: same','after:,manifests: true'),
     ('storage','if status==1: return -as_i64(i)-1','if status==1: return 1'),
@@ -56,7 +59,7 @@ def run():
         for i,(name,old,new) in enumerate(faults):
             row=retained.get((name+'.lsrk',old,new))
             signature=cache.signature(name)
-            if (name not in ('storage','watch') and row and row['sha256']==signature and row['exit']!=0
+            if (name not in ('projection',) and row and row['sha256']==signature and row['exit']!=0
                 and row['failed']>0 and ('key' not in row or row['key']==cache.fingerprint(name,row['pin']))):
                 history.append(row)
                 continue

@@ -56,6 +56,7 @@ at_catalogue_open
 at_catalogue_options
 at_catalogue_output
 at_catalogue_part
+at_catalogue_project_lock
 at_catalogue_publish
 at_catalogue_read_begin
 at_catalogue_read_complete

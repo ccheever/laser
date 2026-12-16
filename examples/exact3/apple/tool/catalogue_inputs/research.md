@@ -628,3 +628,37 @@ one initialized value for each default loan. A wrapper has length
 zero, a digest has length 32 and both occupy slot zero. The original
 private-publication test and the instrumented default value checks
 exercise both cases. No Rust assertion or K lookup guard changed.
+
+## Shared Cargo.lock projection
+
+at_catalogue_project_lock borrows one TOML tape and two byte buffers.
+The first span describes the root document. Each subsequent group
+of four gives name, version, source and document. The identity
+strings refer to decoded reader text. Rendered documents refer to
+the output buffer. A malformed record reports the length of its valid
+prefix, preserving first-error order across validation and duplicate
+detection. A short loan triggers a retry before hashing. The map and
+projection share the reader in the scratch join, while the certified
+renderer stays in its own unit.
+
+The oracle compared the workspace root and 663 package documents,
+including decoded identities, against the pinned Rust TOML library.
+The timing arms use that same input, the same output ownership and
+20 iterations per process. The shipping projection clones the array
+and tables. The optimized Rust comparison moves both instead. The
+K arm includes ABI packing, scratch allocation and materialization.
+The probe verifies all records before starting the nine rotated runs.
+Cargo built the locked release TOML library with LTO off. The bench
+executable matched its abort panic strategy.
+
+| Projection | Median ms per lock | Median process peak MiB |
+| --- | ---: | ---: |
+| Rust with moves | 1.889 | 12.69 |
+| Shipping Rust projection | 2.203 | 12.94 |
+| Linked K | 1.771 | 7.19 |
+
+K/Rust paired ratios had median 0.979 and observed range 0.724–1.478
+against moves, and median 0.721 with range 0.549–1.101 against clones.
+The ranges overlap parity. This is projection only, excluding digest
+framing, Cargo resolution and the rest of discovery. Keep the integrated
+comparison open. Raw pairs are in oracle/projection-pairs.json.

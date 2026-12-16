@@ -7,7 +7,15 @@ def join(body):
     base=Path("vendor/base")
     deps=['fields.lsrk','number.lsrk','text.lsrk','digest.lsrk','007/toml/reader.lsrk']
     extra=''
-    if 'shared/archive_command.lsrk' in body:
+    lock='shared/lock_projection.lsrk' in body
+    if lock:
+        # Inline the published projection with its certified map and
+        # the existing reader. Resolve the writer in the sibling unit.
+        by_name={p.name:p for p in providers()}
+        body='\n'.join(by_name[f].read_text() for f in
+            ('position.lsrk','diagnostic.lsrk','map.lsrk','lock_projection.lsrk'))+'\n'+body
+        body=body.replace('from "shared/lock_projection.lsrk" import','from "lock_projection.lsrk" import')
+    if lock or 'shared/archive_command.lsrk' in body:
         deps=deps[1:]
         extra='from "fields.lsrk" import base_Decimal, base_Width\n'
     def source(f):
@@ -23,7 +31,8 @@ def join(body):
         for f in ('number.lsrk','text.lsrk'):
             names=re.findall(r'^(?:pub )?fn (\w+)\(',source(f),re.M)
             code=re.sub(r'\b(?:'+'|'.join(names)+r')\b',lambda m:'ci_read_'+m[0],code)
-    if 'from "shared/' in code: code=imports(extra+code)
+    if lock: extra+='from "render.lsrk" import base_toml_render\n'
+    if extra or 'from "shared/' in code: code=imports(extra+code)
     return re.sub(r'^(?:  )+',lambda m:'\t'*(len(m[0])//2),code,flags=re.M)
 
 # Laser requires real sibling files. Stage the lead's exact modules
@@ -39,6 +48,8 @@ def providers():
     if 'archive_command' in names:
         paths.extend([root/'catalogue/arguments.lsrk',root/'world/vendor/toml/render.lsrk',
                       root/'world/vendor/toml/diagnostic.lsrk'])
+    if 'lock_projection' in names:
+        paths.extend([root/'vendor/toml/map.lsrk',root/'world/vendor/toml/position.lsrk'])
     return paths
 
 def stage(folder):

@@ -1,15 +1,14 @@
 # Apple catalogue inputs
 
-All 13 shared interfaces requested at aa4e82d684 are connected in
-catalogue_inputs.rs. No row advanced. The 1,487-line discovery row
-remains partial at rung 2 because the producer still constructs
-canonical lockfile bytes and drives part of discovery in Rust.
-Keep shipping Rust. See NOTES.md for the exact provider request
-and AUDIT-RESPONSE.md for the earlier archive repair.
+The published lock projection at 9103dc16d5 now supplies the bytes
+hashed in locked_packages. All 663 package documents and the common
+table match Rust. The 1,487-line discovery row remains partial at
+rung 2. Cargo metadata decoding, discovery and part of the hash
+ordering remain in Rust. Keep shipping Rust.
 
 | Rung | Files | Rust lines | Status |
 | --- | ---: | ---: | --- |
-| 0 | 2 | 2,103 | Two test files await catalogue providers. |
+| 0 | 2 | 2,103 | Two test files await direct replay. |
 | 1 | 0 | 0 | |
 | 2 | 5 | 1,912 | One complete, three partial, one replayed. |
 | 3 | 0 | 0 | Adapter ownership and the Swift gate remain open. |
@@ -24,8 +23,7 @@ and AUDIT-RESPONSE.md for the earlier archive repair.
   paths, merges source roots and owners, compares manifests before
   listings, resolves lock identities and digest slots and manages
   host, wrapper and digest bytes. Rust supplies decoded metadata,
-  canonical dependency-free TOML and lock-wide projection, field and
-  edge ordering, filesystem observations, discovery loops and host
+  field and edge ordering, filesystem observations, discovery loops and host
   buffers. No change to the shared layouts or pinned Rust checkout.
 * catalogue_recipe_runner.rs (106 lines, 017af11a0b) uses K entries,
   operation 19, reply checks, verification decisions and ordered totals.
@@ -37,9 +35,9 @@ and AUDIT-RESPONSE.md for the earlier archive repair.
   both archive TOML settings and three host artifacts in K. Rust
   decodes raw Cargo lines, owns paths and the command environment and
   performs process I/O.
-* device_inputs_tests.rs (1,154 lines) needs the lead's raw stream
-  decoder and device operations. catalogue_metadata_tests.rs (949
-  lines) needs the lead's root_manifest_input projection. Linked
+* device_inputs_tests.rs (1,154 lines) needs full device-operation
+  replay with the new host stream provider. catalogue_metadata_tests.rs
+  (949 lines) needs direct projection replay with root_manifest.lsrk. Linked
   tests exercise the original callers. Neither entire file has K
   replay credit.
 * archive_recipes.rs (137 lines) emits ordered SDK arguments, flag
@@ -48,7 +46,19 @@ and AUDIT-RESPONSE.md for the earlier archive repair.
   catalogue_recipe_runner_tests.rs (116 lines) remains replayed
   at rung 2, covering all three original cases.
 
-## Verification
+## Lock projection verification
+
+See oracle/projection-check.json for the lock-only revision. The
+release library passed Lean with 2,545 approvals and 1,517 residual
+checks. All 504 replay cases passed in optimized native, sanitized
+native, Pilot and Wasm. SDK metadata tests are tracked separately below with the combined check.
+The adapter detected 90 skipped calls and 24 changed replies, including
+both interventions on at_catalogue_project_lock. Three of four seeded
+mutations failed the check. The remaining guard is unreachable for
+a validated package table. All three targeted faults were detected.
+Nine rotated comparisons are in oracle/projection-pairs.json.
+
+## Earlier verification at aa4e82d684
 
 The lane and laser --version selected 3214567e. The Rust checkout
 was fa6a2bcc and rustc reported 1.100.1. All five vendored files

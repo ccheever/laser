@@ -93,11 +93,12 @@ fn loader_loan(workspace:&Path,target:Option<&Path>,value:&OsStr,dispatcher:Opti
         let (job,bypass)=discovery.seal(true)?;''')
     s=replace(s,'job, digests:[common,hash.finalize()],','job,digests,')
     s=replace(s,'&self.digests[self.job[0].common as usize]','self.digests.get(self.job[0].common)')
-    return lock(s)+'\n'+Path('oracle/adapter/storage.rs').read_text()
+    return lock(s)+'\n'+Path('oracle/adapter/storage.rs').read_text()+'\n'+Path('oracle/adapter/projection.rs').read_text()
 
 def lock(s):
     s=replace(s,'-> Result<(Hash, BTreeMap<String, Hash>)>', '-> Result<(Hash,Vec<(String,Hash)>)>')
-    s=replace(s,'    let mut locked = BTreeMap::new();\n    for record in records {','''    let mut strings=std::collections::HashMap::new();
+    s=section(s,'    let mut lock: toml::Table', '        let mut hash = ci::Stream::new();', '''    let projection=LockProjection::parse(bytes)?;
+    let mut strings=std::collections::HashMap::new();
     let mut intern=|s:&str| {
         let next=ix(strings.len());
         *strings.entry(s.to_owned()).or_insert(next)
@@ -106,22 +107,16 @@ def lock(s):
     assert_eq!(empty,0);
     let mut keys=vec![];
     let mut locked=vec![];
-    for record in records {
-        let decode=||->Result<_>{
-''')
-    s=section(s,'        if locked.insert(key, record)', '        let mut hash = ci::Stream::new();', '''        Ok((key,record))
-        };
-        let ((name,version,source),data)=match decode(){
-            Ok(value)=>value,
-            Err(error)=>{
-                // Preserve a preceding duplicate before a malformed row.
-                lock_slots(&keys,keys.len())?;
-                return Err(error)
-            }
-        };
-        keys.push(ci::AtLockIdentity{name:intern(&name),version:intern(&version),source:intern(&source),record:ix(locked.len())});
+    for (name,version,source,data) in projection.records() {
+        keys.push(ci::AtLockIdentity{name:intern(name),version:intern(version),source:intern(source),record:ix(locked.len())});
         locked.push(data);
     }
+    if projection.status!=0 {
+        // A duplicate in the valid prefix precedes a malformed child.
+        lock_slots(&keys,keys.len())?;
+        return Err(projection.error().into())
+    }
+    let common=ci::Stream::digest(projection.common());
     let packages=metadata.packages.iter().filter(|p|used.contains(p.id.as_str()));
     for p in packages.clone(){
         keys.push(ci::AtLockIdentity{name:intern(&p.name),version:intern(&p.version),
@@ -133,6 +128,7 @@ def lock(s):
         let record=locked.get(slot as usize).ok_or_else(||format!(
             "resolved archive package {} differs from Cargo.lock",package.name))?;
 ''')
+    s=replace(s,'ci::frame(&mut hash, record.as_bytes());','ci::frame(&mut hash,record);')
     s=replace(s,'identities[package.identity as usize]=Some(Hash::from(hash.finalize()));','hashes.push((package.id.clone(),hash.finalize()));')
     s=replace(s,'    let records = metadata\n        .resolve','''    let identities=digest_slots(&hashes,metadata.packages.iter().map(|p|p.id.as_str()));
     let records = metadata
