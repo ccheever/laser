@@ -60,3 +60,53 @@ register a holder and open a batch respectively. Zero rejects
 invalid events or short state. For both slot list functions,
 u32::MAX indicates invalid storage. The returned count includes
 indices beyond the output prefix. Supply space for 4096 indices.
+
+## Integrated registry
+
+Use zero-initialized private buffers under one registry lock. The old
+seven-word table transition function remains the inner operation.
+Callers of ks_wide_intern lend thirteen state words. The last six
+are allocated slot count, free-list head (one-based), byte cursor,
+holder count, occupied holder/batch rows and the last retirement count.
+The caller must keep the slot and text columns together, preserve
+their contents when growing and never edit live metadata directly.
+The adapter allocates up to 4096 slots of 16 u64 words, 4096 u32
+bucket heads and 4096 u32 retirement indices. Any nonempty bucket
+array works if its length stays fixed. Reserve a slot on potential
+append and two bytes plus the incoming canonical CSS length at the
+byte cursor. A hit reuses the original stored payload and refreshes
+its timestamp. Read the retired prefix and release the corresponding
+ABI views before binding a newly reused slot. Captures keep their own
+strong references. Negative results -1 and -2 are logged and quiet
+refusals respectively. For -3 grow backing or reject invalid input.
+A retry must use the same committed contents. Bytes beyond the cursor
+and rows beyond the allocated prefix are unpublished.
+
+The adapter supplies a nonzero thread token other than u64::MAX.
+ks_wide_hold takes events 0 through 7 for new holder, keep, clone,
+open batch, publish, release, close batch and thread exit. Grow by
+67 u64 words before registration if there is no spare row. The
+registry copies marks by value. Empty keeps return zero. A token
+of u64::MAX rejects a call. Keep the automatic batch of the
+publishing thread separate from the creating thread of the holder.
+
+The profile registry has a two-word header (count and used bytes)
+and 11 u32 words per entry. Supply space for 1024 entries, plus
+a growing byte column. Resolve declarations before calling
+ks_profile_intern. Two declared names with identical output text
+only share a slot if the asset and intent also match byte for byte.
+ks_profile_read returns a nonzero row offset for a live ID. The
+adapter maintains one Arc view per admitted row.
+
+## Traversal
+
+ks_colors_visit consumes the paired columns from shared/color.
+ks_settle_color accepts the looked-up wide payload, or an empty
+slice for a stale reference. ks_colors_shadows reads a linked list
+with ks_shadow_find. For ks_colors_snapshot, pass each StyleId's
+codec and the per-handle (first, count) pairs addressing retained
+packed colors. Include projected defaults with zero flags. A
+snapshot holds the underlying registry through its final visit.
+Invalid spans fail without publishing the staged mark. The
+composite Rust trait and its Option and slice implementations
+remain on the host. No new shared declaration is needed.

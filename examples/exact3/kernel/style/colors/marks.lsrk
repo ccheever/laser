@@ -51,3 +51,23 @@ fn ks_colors_shadows(list: KsShadowList,rows: Slice[u32],edit mark: Slice[u64]) 
 		if rows[p+7]==4:
 			let added=ks_wide_mark(id: rows[p+8],edit mark:)
 	return true
+
+// At a property snapshot a payload handle selects a (first,count)
+// pair in the retained color table. Inspect defaults even when the set
+// and written masks are empty. Commit only after the entire walk.
+fn ks_colors_snapshot(table: KsPropertySnapshot,data: Slice[u64],codecs,ranges,tags: Slice[u32],payloads: Slice[u64],edit mark: Slice[u64]) -> bool:
+	facets fuel
+	if table.width>256 or data.len<8+2*table.width or codecs.len<table.width: return false
+	if tags.len!=payloads.len or mark.len<64: return false
+	var stage: FixedArray[u64,64]=fixed_new()
+	for i in 0..<table.width:
+		if not ks_style_coloured(codecs[i]): continue
+		let row=ks_props_find(table:,data:,id: i)
+		if row.tag==0xffffffff: continue
+		if row.handle>=ranges.len/2: return false
+		let p=2*row.handle
+		let first=ranges[p]
+		let count=ranges[p+1]
+		if first>tags.len or count>tags.len-first: return false
+		if not ks_colors_visit(tags: tags.tail(first).take(count),payloads: payloads.tail(first).take(count),edit mark: stage.as_mut_slice()): return false
+	return ks_wide_union(other: stage.as_slice(),edit mark:)

@@ -77,3 +77,17 @@ fn test_ks_profile_boundaries() -> bool:
 	rows[0]=5
 	rows[1]=65
 	return ks_profile_probe(v: v.as_slice(),src: b"abc",intent: b"d",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())==0xffffffff
+
+@export_abi
+fn test_ks_profile_arity_guard() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,13]=fixed_new()
+	var pool: FixedArray[u8,12]=fixed_new()
+	var v: FixedArray[u64,7]=fixed_new()
+	v[0]=13
+	if ks_profile_probe(v: v.as_slice(),src: b"",intent: b"",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	v[1]=5
+	if ks_profile_probe(v: v.as_slice(),src: b"",intent: b"",edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	v[1]=1
+	if ks_profile_probe(v: v.as_slice(),src: b"",intent: b"",edit rows: rows.as_mut_slice().take_mut(1),edit pool: pool.as_mut_slice())!=0xffffffff: return false
+	return rows[0]==0 and rows[1]==0

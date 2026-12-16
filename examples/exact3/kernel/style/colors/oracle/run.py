@@ -21,7 +21,7 @@ def code():
     def source(files):
         return '\n'.join(re.sub('^from .* import .*$', '', (root/(p+'.lsrk')).read_text(), flags=re.M) for p in files)+'\n'
     base="vendor/base/snapshot/007/"
-    body=source([base+"text",base+"libm/integral","types","shared/color","shared/linked/shadows","words","ratio","shapes/corner","build_codec"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
+    body=source([base+"text",base+"libm/integral","types","shared/color","shared/props","shared/linked/shadows","words","ratio","shapes/corner","build_codec"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     body+=runpy.run_path(str(root/"shapes/oracle/provider.py"))["providers"](source)
     main=source(["colors/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
     return focus(body+main,main,tests())

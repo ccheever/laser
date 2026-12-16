@@ -16,12 +16,13 @@ source ordinal, narrowed binary32 profile channels, CSS bytes
 and refusals. In the nonfinite linear conversion tests, the
 result under comparison is an integer pixel.
 
-K maintains the sweep counters, decides the intern action and
-computes the exact sequence of slot releases. Rust provides the
-locked backing store for text and values, the hash maps and the
-thread and batch registrations. Rust invokes the availability
-callback, owns declaration guards, traverses nested Rust values
-and publishes the public snapshots and diagnostics. See
+K owns profile equality, canonical payload bytes, wide hash chains,
+slot generation, mark union, free lists, sweep compaction, holder and
+batch state, stale suppression and packed paint edits. The host supplies
+thread identity, TLS and unwinding, mutexes, boot callbacks, logging,
+borrowed backing growth and strong references for the public Rust views.
+Generic Rust visitors still project composite rows. The K-only snapshot
+and shadow bridges use the lead's typed references directly. See
 [coverage](coverage.csv) for per-file ownership.
 
 The fixed corpus includes precomputed declaration scopes, duplicate
@@ -32,9 +33,11 @@ invalid single bytes to the candidate. See the independent seeded
 faults in oracle/mutations.tsv and the skipped-call audit in the
 parent check.
 
-The differential harness has 404 lines of Rust including its
-reference helper and private test access. The Rust adapter has
-290 lines. Neither is counted as ported code.
+The differential harness has 459 lines of Rust including its
+reference helper and private test access. The benchmark has 36 lines.
+The Rust adapter has 550 lines. The overlay also retains Rust types,
+trait projections and host methods named in the ledger. No scaffold
+is counted as ported code.
 
 ## Public interface and ownership target
 

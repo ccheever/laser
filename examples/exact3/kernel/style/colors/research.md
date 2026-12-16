@@ -119,3 +119,22 @@ The two strong-reference caches duplicate the K payloads. Include that
 cost in integrated timings. Keep K unchanged for the host primitives.
 The existing arena loan work in LLP 0041.007 is relevant to test
 storage. No new language change is proposed in this experiment.
+
+## Snapshot follow-up
+
+[observed] The first holder sweep rejected 39 of 40 changes. A test
+passed a full zero mark when registering an empty holder. The real
+adapter supplies no mark in that event. An empty input catches an
+unconditional read. The revised sweep rejected 40 of 40. The profile
+sweep initially rejected 25 of 40. Invalid UTF-8, stable named
+ordinals, an over-capacity header, exact lengths and an occupied last
+row raised this to 39 of 40. The remaining arity guard is exercised
+separately with zero and five channels and a one-word header.
+
+[observed] Addressing every StyleId by the written mask would skip
+a projected default. The new snapshot test uses a zero-flags default
+and a later two-element range. Its first attempt deliberately extends
+that range by one. No bit may become visible until a successful retry.
+The shared snapshot and shadow helper are K integration probes. The
+Rust adapter supplies the Rust row projections and does not claim to
+replace generic dispatch over those payloads.
