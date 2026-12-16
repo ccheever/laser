@@ -62,7 +62,7 @@ pub(super) fn directory(app:&Path,root:&Path,swift:bool)->Result<Vec<PathBuf>,St
     let mut stack:Vec<std::vec::IntoIter<fs::DirEntry>>=Vec::new();
     let mut seen=Vec::new();
     let mut slots=vec![0;16];
-    let mut result=Vec::new();
+    let mut pages=vec![Vec::new()];
     let mut req=[0u64;9];
     req[0]=1;
     let step=if swift{ffi::at_discover_swift_sources}else{ffi::at_packages_entries};
@@ -89,7 +89,7 @@ pub(super) fn directory(app:&Path,root:&Path,swift:bool)->Result<Vec<PathBuf>,St
             8|14=>Ok(path.is_symlink() as u64),
             9=>Ok(if canon.is_dir(){1}else if canon.is_file(){2}else{0}),
             10|11=>Ok(directory_index(&mut slots,&mut seen,&canon,req[2]==10)? as u64),
-            12=>{result.push(if swift{canon.clone()}else{path.clone()});Ok(0)}
+            12=>Ok(0),
             13=>{stack.pop();Ok(!stack.is_empty() as u64)}
             _=>return Err("invalid directory request".into()),
         };
@@ -108,8 +108,27 @@ pub(super) fn directory(app:&Path,root:&Path,swift:bool)->Result<Vec<PathBuf>,St
         };
         seq+=1;
         if req[1]!=seq{return Err("invalid directory sequence".into());}
+        if req[2]==12{
+            if pages.last().unwrap().len()+n>65536 {pages.push(Vec::new());}
+            pages.last_mut().unwrap().extend_from_slice(&error[..n]);
+        }
         if req[2]==0{
             if req[7]!=0{return Err(String::from_utf8_lossy(&error[..n]).into_owned());}
+            let mut result=Vec::new();
+            let mut terminal=[0u64;10];
+            terminal[..8].copy_from_slice(&req[..8]);
+            terminal[8]=seq;
+            let mut spans=Vec::new();
+            for page in pages{
+                terminal[9]=(page.len()/4) as u64;
+                spans.resize(8*(page.len()/4),0);
+                let n=step(1,&page,&mut terminal,&mut spans).map_err(|e|format!("{e:?}"))?;
+                for pair in spans[..usize::try_from(n).map_err(|_|"invalid path page")?].chunks_exact(8){
+                    let start=u32::from_le_bytes(pair[..4].try_into().unwrap()) as usize;
+                    let len=u32::from_le_bytes(pair[4..].try_into().unwrap()) as usize;
+                    result.push(PathBuf::from(std::ffi::OsStr::from_bytes(&page[start..start+len])));
+                }
+            }
             return publish_paths(result);
         }
     }

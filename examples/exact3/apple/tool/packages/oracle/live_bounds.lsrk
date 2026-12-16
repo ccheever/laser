@@ -77,3 +77,28 @@ pub fn test_at_stream() -> bool:
 	q[8]=6
 	q[9]=2
 	return at_packages_interfaces(generation: 7, log: b"", edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())==0 and q[2]==3 and q[5]==0x100000001
+
+pub fn test_at_path_page() -> bool:
+	facets fuel
+	var q: FixedArray[u64,10]=fixed_new()
+	var d: FixedArray[u8,16]=fixed_new()
+	q[0]=7
+	q[2]=9
+	q[3]=2
+	let s=b"\x01\x00\x00\x00/\x01\x00\x00\x00x\x08\x00\x00\x00/y.swift\x00\x00\x00\x00"
+	d[0]=222
+	if at_discover_swift_sources(generation: 7, s:, edit req: q.as_mut_slice().take_mut(9), edit dst: d.as_mut_slice().take_mut(11))!=-12 or d[0]!=222 or q[1]!=0: return false
+	if at_discover_swift_sources(generation: 7, s:, edit req: q.as_mut_slice().take_mut(9), edit dst: d.as_mut_slice())!=12 or not d.as_slice().eq_at(4,b"/y.swift"): return false
+	q[2]=8
+	q[8]=1
+	q[3]=0
+	if at_packages_entries(generation: 7, s:, edit req: q.as_mut_slice().take_mut(9), edit dst: d.as_mut_slice())!=5 or d[4]!=120: return false
+	let page=b"\x01\x00\x00\x00x\x02\x00\x00\x00/y"
+	q[9]=2
+	q[8]=2
+	if at_packages_entries(generation: 7, s: page, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	q[2]=0
+	if at_packages_entries(generation: 8, s: page, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_entries(generation: 7, s: page.take(10), edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_entries(generation: 7, s: page, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(15))!=-16 or d[4]!=120: return false
+	return at_packages_entries(generation: 7, s: page, edit req: q.as_mut_slice(), edit dst: d.as_mut_slice())==16 and d[0]==4 and d[4]==1 and d[8]==9 and d[12]==2

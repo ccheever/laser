@@ -1,3 +1,6 @@
+from "types.lsrk" import AtSpan
+from "../shared/swift_paths.lsrk" import at_swift_paths_index
+
 // Borrow raw OS path frames by offset. Only an accepted completion
 // advances the log. A pending effect is never replayed by the driver.
 record AtPackagesWalk:
@@ -267,8 +270,25 @@ fn at_packages_issue(s: Slice[u8], w: AtPackagesWalk, swift: bool, edit dst: Sli
 	if w.detail!=MS_NONE: return at_packages_field(s:, p: w.detail, edit dst:, edit n:)
 	return true
 
+// Seal the accepted frames only after the walk has terminated successfully.
+// Each page owns fresh spans. Return offsets into that same immutable page.
+fn at_packages_page(generation: u64, s: Slice[u8], req: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if generation==0 or req[1]!=req[8] or req[9]>0xffffffff: return AT_PACKAGES_INVALID
+	var paths: Arena[AtSpan]=arena_new(0)
+	if not at_swift_paths_index(edit paths:, generation:, request: req.take(8), data: s, capacity: as_u32(req[9])): return AT_PACKAGES_INVALID
+	let size=as_u64(paths.len)*8
+	if size>as_u64(dst.len): return -as_i64(size)
+	for i in 0..<paths.len:
+		let span=paths.at(i)
+		for j in 0..<4:
+			dst[8*i+j]=as_u8((span.start>>(8*j))&255)
+			dst[8*i+4+j]=as_u8((span.length>>(8*j))&255)
+	return as_i64(size)
+
 fn at_packages_scan(generation: u64, s: Slice[u8], swift: bool, edit req: Slice[u64], edit dst: Slice[u8]) -> i64:
 	facets fuel
+	if req.len==10: return at_packages_page(generation:, s:, req:, edit dst:)
 	if req.len==9: return at_packages_live(generation:, s:, swift:, edit req:, edit dst:)
 	if req.len!=8: return AT_PACKAGES_INVALID
 	var w=AtPackagesWalk(generation:, sequence: 0, cursor: 0, error: 0, path: 0, detail: MS_NONE)
@@ -413,7 +433,15 @@ fn at_packages_live(generation: u64, s: Slice[u8], swift: bool, edit req: Slice[
 	else if op==7: next=106
 	if next==MS_NONE: return AT_PACKAGES_INVALID
 	var size: u64=0
-	if next>=100:
+	if next==12:
+		var p=path
+		if swift: p=canon
+		size=4+as_u64(s.read_u32_le(p))
+		if size>as_u64(dst.len): return -as_i64(size)
+		var copied: u64=0
+		let _=at_packages_append(edit dst:, edit n: copied, v: s.tail(p).take(as_u32(size)))
+		req[7]=0
+	else if next>=100:
 		var w=AtPackagesWalk(generation:, sequence: 0, cursor: 0, error: next-100, path:, detail: MS_NONE)
 		if req[5]!=0: w.detail=detail
 		if op==5 or next==113: w.path=canon

@@ -14,6 +14,14 @@ and release receipt production. The schema loan finds declarations but
 does not validate viewCommand JSON metadata. The adapter still dispatches
 builds and supplies these products. Keep local.rs partial.
 
+### Swift sources and SDK entries
+
+K chooses the canonical Swift path or the original SDK entry and returns
+its framed OS bytes. The driver retains bounded pages until successful
+termination. Each call to at_swift_paths_index owns a private page arena.
+Only the returned spans enter the existing 64-bit K merge order. A failed
+walk drops the pending pages. Page boundaries never split a frame.
+
 ### Earlier join notes
 
 No shared declaration change requested. The 267-source combined
