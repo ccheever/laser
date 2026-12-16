@@ -88,6 +88,7 @@ fn main(){
         }
         let cap=(next(&mut seed) as usize%257).min(buf.len());
         let actual=k::at_origin_record(&data,&cuts,auth.scopes.len() as u32,&mut buf[..cap]).unwrap();
+        assert_eq!(fragmented(&auth,&kept,4+(i%9) as usize),record(&auth,&kept),"window {i}");
         match record(&auth,&kept){
             Ok(s)=>{
                 let n=s.len() as i64;
@@ -106,5 +107,5 @@ fn main(){
         }
         cases+=1;
     }
-    println!("{{\"seed\":\"07248ae9304b\",\"cases_per_query\":{cases},\"queries\":[\"range\",\"record\",\"identifier\",\"probe\",\"catalogue_flags\",\"appkit\",\"registry\"],\"record_refusals\":{refused}}}");
+    println!("{{\"seed\":\"07248ae9304b\",\"cases_per_query\":{cases},\"queries\":[\"range\",\"record\",\"identifier\",\"probe\",\"catalogue_flags\",\"appkit\",\"registry\",\"fragmented_record\"],\"record_refusals\":{refused}}}");
 }

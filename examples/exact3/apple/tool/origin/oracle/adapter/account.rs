@@ -17,8 +17,13 @@ fn facts(plan:&exact_plan::Plan)->u32 {
 pub(super) fn record(auth:&contract::AuthManifest,kept:&[String])->std::result::Result<String,String>{
     let fields=[&auth.issuer,&auth.authorization_endpoint,&auth.token_endpoint,
                 &auth.client_id,&auth.callback,&auth.secret].into_iter().chain(&auth.scopes).chain(kept);
-    let mut cuts=Vec::with_capacity(7+auth.scopes.len()+kept.len());
-    let mut data=Vec::with_capacity(fields.clone().map(String::len).sum());
+    let size=fields.clone().fold(0usize,|n,s|n.saturating_add(s.len()));
+    let slots=7+auth.scopes.len()+kept.len();
+    if size.saturating_add(auth.secret.len()).saturating_add(slots)>65536 {
+        return fragmented(auth,kept,16384)
+    }
+    let mut cuts=Vec::with_capacity(slots);
+    let mut data=Vec::with_capacity(size);
     cuts.push(0);
     for value in fields {
         data.extend_from_slice(value.as_bytes());
@@ -34,6 +39,45 @@ pub(super) fn record(auth:&contract::AuthManifest,kept:&[String])->std::result::
     assert!(n>=0 && n as usize<=result.len());
     result.truncate(n as usize);
     Ok(String::from_utf8(result).unwrap())
+}
+
+// Lend character-aligned pieces. Keep comparison loans at matching byte
+// offsets. K chooses separators and whether to commit or roll back a field.
+fn fragmented(auth:&contract::AuthManifest,kept:&[String],width:usize)->std::result::Result<String,String>{
+    let fields=[&auth.issuer,&auth.authorization_endpoint,&auth.token_endpoint,
+                &auth.client_id,&auth.callback,&auth.secret].into_iter()
+        .chain(&auth.scopes).chain(std::iter::once(&auth.secret)).chain(kept);
+    let mut output=Vec::new();
+    let mut previous=&auth.secret;
+    let mut same=[0;2];
+    for (index,value) in fields.enumerate(){
+        let mark=output.len();
+        let mut offset=0;
+        loop {
+            let end=value.floor_char_boundary((offset+width).min(value.len()));
+            let data=&value.as_bytes()[offset..end];
+            let aligned=|s:&String|offset.min(s.len())..end.min(s.len());
+            let start=output.len();
+            output.resize(start+data.len()+2,0);
+            let n=k::at_origin_fragment(index as u64,auth.scopes.len() as u64,offset as u64,
+                value.len() as u64,auth.secret.len() as u64,previous.len() as u64,data,
+                &auth.secret.as_bytes()[aligned(&auth.secret)],&previous.as_bytes()[aligned(previous)],
+                &mut same,&mut output[start..]).unwrap();
+            match n {
+                -1=>{output.truncate(mark);break},
+                -2=>{
+                    let mut buf=[0;128];
+                    let n=k::at_origin_account_message(6,0,b"",b"",&mut buf).unwrap();
+                    return Err(String::from_utf8(buf[..n as usize].to_vec()).unwrap());
+                }
+                n if n>=0=>output.truncate(start+n as usize),
+                _=>unreachable!(),
+            }
+            if end==value.len(){previous=value;break}
+            offset=end;
+        }
+    }
+    Ok(String::from_utf8(output).unwrap())
 }
 
 #[cfg(test)]

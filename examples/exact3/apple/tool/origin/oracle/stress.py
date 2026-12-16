@@ -24,6 +24,8 @@ def reference(tree,work):
             function(account,'hooks'),
             'fn registry(swift:&mut String,record:&str){'+between(account,'let mut registry = false;', '    let unit = root()')+'}']
     shutil.copyfile(tree/'apple/account-origin/swift/Hooks.swift',work/'Hooks.swift')
+    adapter=open('oracle/adapter/account.rs').read()
+    bodies.append(function(adapter,'fragmented'))
     (work/'reference.rs').write_text('\n'.join(bodies))
 
 def stress(run,root,tree,work,count=1_000_000):

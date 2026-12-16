@@ -1,5 +1,5 @@
 {
-  "identity": "de4962a33585f51439b738fed6326093b6526c51b96d36a3acdef045e068b268",
+  "identity": "534513cf5eca1b17fee39424d4254144c28b0ef620739810a750646e7d794410",
   "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "command": "per file, see mutations.json",
   "results": {
@@ -158,6 +158,28 @@
       "command": "--root . --fast python3 -B trial.py fast --run python3 -B trial.py full --max 4 --jobs 2 --timeout 600",
       "log": "kmutate: product.lsrk: 288 possible faults, trying 4; unchanged copy passed in 2 s\nkmutate: product.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\nkmutate: product.lsrk: the fast command refused 4; the whole command ran on the other 0\n",
       "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nproduct.lsrk\t15\t1\taccount\ttrue\trefused\t1\tif account: return 1\nproduct.lsrk\t77\t1\tprobe\ttrue\trefused\t1\tif probe: n=ks_append(edit dst:, pos: n, word: b\"\\x00--features\\x00startup-probe\")\nproduct.lsrk\t135\t1\ti==3\tfalse\trefused\t1\tif i==3: n=ks_append(edit dst:, pos: n, word: b\"exact_scene_admission\")\nproduct.lsrk\t152\t1\tand\tor\trefused\t1\telse if extension.len<=swift.len-i and swift.eq_at(i,extension): i+=extension.len\n"
+    },
+    "fragments.lsrk": {
+      "manifest": {
+        "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/contract/cli/edits/span.lsrk": "e6bd6d0b74034987a2ad774d5c90bc5ec50e647e775cecb99ea20ad85034e94a",
+        "vendor/kernel/style/vendor/num/writer.lsrk": "d7c51a8bba624cf868c07167fb69e16bc337e687f7126bef8319a12ecf5cae85",
+        "vendor/kernel/style/position_try.lsrk": "72d1caaafbde4110528fdff300b63a2553b0d85a53ee798eac73a82b089d6e08",
+        "vendor/kernel/style/debug_data.lsrk": "05ec50d082776064753c899e128b519eb1286c96019228f5ef447b22460573cd",
+        "vendor/kernel/style/debug.lsrk": "b7da92d93326bc24d60d65ca1bcd7ba1cdbc26ef397d751306f35204f1829839",
+        "trial.py": "3db80bbbf3593d9a28d2e7bdb6ea3adbd64760aa8b53b342a7f45e9a59d53c00",
+        "wasm.js": "465774c0dfccc945e55e2b1219661524ddd1c0ac5f7c37e52e0e078dcc46db42",
+        "survey.py": "dce2b68a2ace7675634f41dadf70febe6dd5885ea67706f1ab64e4f7a201976b",
+        "types": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "source": "9aaee2085b108a68d473ea3a9516e50a001956ab95afe35e9bd721044ac7e39c",
+        "cases": "2009b32168219f9acf0dea340d0c456664d8f096683fd1908de3280005443eb5",
+        "targets": "6ea47097363083dcd5ad594a6951cffe09504ba434b6994daa5d57d6d3e60939",
+        "reachable": "37f501cf05c48b48d339f142e7d52813a949f539b22a66b11505235ef00951bf"
+      },
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "command": "--root . --fast python3 -B trial.py fast --run python3 -B trial.py full --max 4 --jobs 2 --timeout 600",
+      "log": "kmutate: fragments.lsrk: 151 possible faults, trying 4; unchanged copy passed in 1 s\nkmutate: fragments.lsrk: 4 seeded, 4 refused, 0 timed out, 0 SURVIVED\nkmutate: fragments.lsrk: the fast command refused 4; the whole command ran on the other 0\n",
+      "report": "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource\nfragments.lsrk\t9\t1\t>\t>=\trefused\t2\tif offset>total or as_u64(data.len)>total-offset: return -3\nfragments.lsrk\t11\t1\tas_u64(dst.len)<as_u64(data.len)+2\ttrue\trefused\t2\tif as_u64(dst.len)<as_u64(data.len)+2: return -3\nfragments.lsrk\t29\t1\tand\tor\trefused\t2\tif field==6 and scopes==0: n=num_byte(edit dst:, pos: n, c: 10)\nfragments.lsrk\t30\t1\tand\tor\trefused\t2\tif same[0]!=0 and not at_origin_equal(a: data, b: auth): same[0]=0\n"
     }
   }
 }

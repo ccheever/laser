@@ -42,6 +42,12 @@ fn harvest_origin_vectors_adapters(){
         |errors|contract::format_compile_errors(&errors).into()).unwrap();
     let account=product_archive(&dir,"error","rust","shown",(false,&o.unwrap(),false)).unwrap_err();
     let ordinary=archive(&dir,"missing","rust","inputs",(false,OriginCollection::Flat,false)).unwrap_err();
-    let answer=serde_json::json!([selected,h,s,argv,paths,account.to_string(),ordinary.to_string()]);
+    let mut auth=contract::Manifest::read(&app).unwrap().auth().unwrap().unwrap();
+    auth.secret="secret🌲".repeat(8193);
+    let mut other=auth.secret.clone();
+    other.replace_range(0..1,"S");
+    let kept=[other.clone(),auth.secret.clone(),other];
+    let record=account_origin::record(&auth,&kept).unwrap();
+    let answer=serde_json::json!([selected,h,s,argv,paths,account.to_string(),ordinary.to_string(),record]);
     fs::write(out.with_extension("adapters"),serde_json::to_vec(&answer).unwrap()).unwrap();
 }

@@ -1,6 +1,6 @@
 {
   "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "identity": "de4962a33585f51439b738fed6326093b6526c51b96d36a3acdef045e068b268",
+  "identity": "534513cf5eca1b17fee39424d4254144c28b0ef620739810a750646e7d794410",
   "build": "see per-file receipts",
   "run": "fixed vectors",
   "refused": {
@@ -68,6 +68,11 @@
       "before": "facts|4096",
       "after": "facts|2048",
       "test": "test_origin_provider_facts"
+    },
+    "at_origin_fragment": {
+      "before": "field>6 and field<grant",
+      "after": "field>=6 and field<grant",
+      "test": "test_origin_windows"
     },
     "at_origin_lacking": {
       "before": "b\", \"",

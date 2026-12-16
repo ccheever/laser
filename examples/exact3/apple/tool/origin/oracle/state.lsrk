@@ -205,3 +205,23 @@ pub fn test_origin_plist() -> bool:
 	let b=at_origin_entitlement(part: 3, id: b"", xml: b"in", der: b"out", edit dst: dst.as_mut_slice())
 	if b<3: return false
 	return dst.as_slice().eq_at(as_u32(b)-3,b"out")
+
+pub fn test_origin_windows() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var same: FixedArray[u8, 2]=fixed_new()
+	if at_origin_fragment(field: 6, scopes: 2, offset: 0, total: 1, auth_len: 0, prev_len: 0, data: b"a", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"\na"): return false
+	if at_origin_fragment(field: 7, scopes: 2, offset: 0, total: 1, auth_len: 0, prev_len: 0, data: b"b", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b" b"): return false
+	if at_origin_fragment(field: 6, scopes: 0, offset: 0, total: 0, auth_len: 0, prev_len: 0, data: b"", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"\n\n"): return false
+	if at_origin_fragment(field: 7, scopes: 0, offset: 0, total: 2, auth_len: 2, prev_len: 2, data: b"a", auth: b"a", prior: b"z", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if same[0]!=1 or same[1]!=0: return false
+	if at_origin_fragment(field: 7, scopes: 0, offset: 1, total: 2, auth_len: 2, prev_len: 2, data: b"b", auth: b"b", prior: b"b", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if at_origin_fragment(field: 7, scopes: 0, offset: 0, total: 2, auth_len: 1, prev_len: 2, data: b"ab", auth: b"a", prior: b"ab", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	if at_origin_fragment(field: 7, scopes: 0, offset: 0, total: 1, auth_len: 1, prev_len: 1, data: b"a", auth: b"x", prior: b"x", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if at_origin_fragment(field: 0, scopes: 0, offset: 4294967296, total: 4294967297, auth_len: 0, prev_len: 0, data: b"x", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if at_origin_fragment(field: 0, scopes: 0, offset: 0, total: 1, auth_len: 0, prev_len: 0, data: b"\xff", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+	if at_origin_fragment(field: 0, scopes: 0, offset: 0, total: 1, auth_len: 0, prev_len: 0, data: b"\n", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	return at_origin_fragment(field: 0, scopes: 0, offset: 0, total: 1, auth_len: 0, prev_len: 0, data: b"a", auth: b"", prior: b"", edit same: same.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(2))==-3

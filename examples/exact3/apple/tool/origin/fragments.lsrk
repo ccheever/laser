@@ -1,0 +1,33 @@
+// Chunked record emission. Offsets, field lengths and ordinals are u64.
+// Field order is six auth fields, scopes, the auth grant, then kept names.
+// Compare aligned raw windows even when a comparison splits a scalar.
+// Only data is decoded. A repeated grant rolls back to the field mark.
+@export_abi
+pub fn at_origin_fragment(field, scopes, offset, total, auth_len, prev_len: u64, data, auth, prior: Slice[u8], edit same, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if same.len!=2 or scopes>0xfffffffffffffff9: return -3
+	if offset>total or as_u64(data.len)>total-offset: return -3
+	if data.len==0 and total!=0: return -3
+	if as_u64(dst.len)<as_u64(data.len)+2: return -3
+	var p: u32=0
+	while p<data.len:
+		let scalar=base_scalar(s: data, at: p)
+		let code=as_u32(scalar)
+		if code==0xffffffff: return -3
+		if base_control(code): return -2
+		p=as_u32(scalar>>32)
+	let grant=6+scopes
+	var n: u64=0
+	if offset==0:
+		same[0]=0
+		same[1]=0
+		if field>grant:
+			if total==auth_len: same[0]=1
+			if total==prev_len: same[1]=1
+		if field>6 and field<grant: n=num_byte(edit dst:, pos: 0, c: 32)
+		else if field!=0: n=num_byte(edit dst:, pos: 0, c: 10)
+		if field==6 and scopes==0: n=num_byte(edit dst:, pos: n, c: 10)
+	if same[0]!=0 and not at_origin_equal(a: data, b: auth): same[0]=0
+	if same[1]!=0 and not at_origin_equal(a: data, b: prior): same[1]=0
+	if offset+as_u64(data.len)==total and (same[0]!=0 or same[1]!=0): return -1
+	return as_i64(ks_append(edit dst:, pos: n, word: data))

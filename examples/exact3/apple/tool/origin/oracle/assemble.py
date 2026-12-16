@@ -3,8 +3,9 @@ import re,sys,shutil
 sys.path.append(str(Path(__file__).resolve().parents[2]/'oracle'))
 from projections import declarations
 
-def join(root, work):
+def join(root, work, support=False):
     paths=[root/f for f in (root/'order').read_text().splitlines()]
+    if support:paths=[p for p in paths if p.name!="fragments.lsrk"]
     snapshot=max((p for p in (root/'../../../base/snapshot').iterdir() if p.name.isdecimal()),key=lambda p:int(p.name))
     for path in paths:
         if path.parent==root/'vendor/base':

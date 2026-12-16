@@ -99,7 +99,7 @@ def main():
     from observed import replay_support
     from support_sweep import verify as support_mutations
     if 'support-mutations' in sys.argv:
-        print(support_mutations(root,work,env,ev['compiler_pin'],src))
+        print(support_mutations(root,work,env,ev['compiler_pin'],join(root,work,True)))
         return
     if 'observe' in sys.argv:
         install()
@@ -152,7 +152,7 @@ def main():
     ev['generated']=stress(run,root,tree,work)
     ev['mutations']=audit_mutations(sweep(root,work,src,cases,ev['compiler_pin'],env,'sweep' in sys.argv))
     ev['observations']=replay_support(run,root,tree,work,env,native,src)
-    ev['support_mutations']=support_mutations(root,work,env,ev['compiler_pin'],src)
+    ev['support_mutations']=support_mutations(root,work,env,ev['compiler_pin'],join(root,work,True))
     graph=joined()
     ev['rung3']=traces(graph)
     from callers import cases as audit_cases
