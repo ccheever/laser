@@ -455,3 +455,13 @@ with 1. The later element check is unchanged. This equivalence is also
 recorded in mutation-survivors.tsv. The sample driver hashes the file and
 its selected vectors and helper tests. A matching record reuses the
 original pin. The targeted suite always runs and requires actual failures.
+
+### Timing and memory after the storage changes
+
+The policy parser benchmark on 3214567e ran ten alternating pairs of
+400,000 parses. Median times were 8.25 ms for Rust, 9.64 ms for K and
+5.76 ms for the Rust control. Peak resident memory for the combined
+process was 2,500 KiB. Individual Rust samples ranged from 5.34 to
+19.19 ms. Machine load and the difference between the Rust passes
+limit any inference about the language or the new storage. The benchmark
+does not exercise the report table. See oracle/benchmark-3214567e.txt.
