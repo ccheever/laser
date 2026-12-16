@@ -1,0 +1,78 @@
+#[path="abi/dispatch.rs"]
+mod k;
+use std::process::{Command,ExitCode};
+mod build;
+
+fn compare(args:&[String]) -> (usize,u32,[u32;10]) {
+    let id = args.first().and_then(|s| VERBS.iter().position(|&v|v==s)).unwrap_or(0);
+    let tail = args.get(1..).unwrap_or_default();
+    let code=match id {
+        0 => if args.len()==1 && matches!(args[0].as_str(),"--help"|"-h") {ExitCode::SUCCESS} else {ExitCode::from(2)},
+        1 => {
+            if matches!(tail,[v] if v=="--help" || v=="-h") {ExitCode::SUCCESS}
+            else if build::observe(tail).is_some() {ExitCode::from(42)}
+            else if tail.iter().any(|a|a=="--json") {ExitCode::from(3)}
+            else {ExitCode::from(2)}
+        }
+        2 => check_cmd(tail),
+        3 => preflight(tail),
+        5 => symbols(tail),
+        6 => sources(tail),
+        7 => fmt(tail),
+        8 => tests(tail),
+        9 => lean(tail),
+        12 => previews_cmd(tail),
+        13 => why_cmd(tail),
+        14 => gallery(tail),
+        16 => types(tail,"types","app.d.ts"),
+        17 => types(tail,"rust","shapes.rs"),
+        _=>ExitCode::from(42),
+    };
+    let action=if code==ExitCode::from(42) {0}
+        else if code==ExitCode::SUCCESS {1}
+        else if code==ExitCode::from(3) {3}
+        else if code==ExitCode::from(4) {4}
+        else {2};
+    let bytes:Vec<u8>=args.iter().flat_map(|a|a.bytes().chain([0])).collect();
+    let mut job=[0;10];
+    let actual=k::cli_main(&bytes,&mut job).unwrap();
+    assert_eq!((id,action),(job[8] as usize,actual as u32),"{args:?}");
+    if id!=0 { assert_eq!(job[9] as usize,args[0].len()+1); }
+    (id,action,job)
+}
+
+fn main() {
+    if let Some(bin)=std::env::args().nth(1) {
+        let cases:Vec<Vec<String>>=serde_json::from_str(include_str!("dispatch.json")).unwrap();
+        let mut seen=std::collections::BTreeSet::new();
+        for args in cases {
+            let (id,action,_)=compare(&args);
+            let message=if action!=0 && seen.insert((id,action)) {
+                let r=Command::new(&bin).args(&args).output().unwrap();
+                assert_eq!(r.status.code(),Some(if action==1 {0} else {2}));
+                if action==1 || action==3 {
+                    assert!(r.stderr.is_empty());
+                    String::from_utf8(r.stdout).unwrap()
+                } else {
+                    assert!(r.stdout.is_empty());
+                    String::from_utf8(r.stderr).unwrap()
+                }
+            } else {String::new()};
+            println!("{}",serde_json::json!([args,id,action,message]));
+        }
+        return;
+    }
+    let mut seed=0x5ca1e7u64;
+    let mut pick=|n:usize|{seed=seed.wrapping_mul(0x5851f42d4c957f2d).wrapping_add(1); (seed>>32) as usize % n};
+    let words=["","x","φ","--help","-h","-o","--name","--components","--editor","--stdin",
+               "--verify","--stdin-as","--filter","--json","--check","--fix","--uses","--stdout",
+               "--canonical","--target","ios","--map","--dev","\n","\u{1}","-","x\ny","--entry"];
+    let mut counts=[0usize;5];
+    for i in 0..1_000_000 {
+        let mut args=vec![VERBS[i%VERBS.len()].to_owned()];
+        for _ in 0..pick(9) {args.push(words[pick(words.len())].to_owned());}
+        let (_,action,_)=compare(&args);
+        counts[action as usize]+=1;
+    }
+    println!("{} {:?}",counts.iter().sum::<usize>(),counts);
+}

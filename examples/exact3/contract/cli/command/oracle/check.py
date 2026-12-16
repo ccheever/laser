@@ -108,8 +108,11 @@ def main():
         from audits import sweep
         from verification import verify
         verify(build,replay,vectors,literal,packed)
+        from typescript import ts
+        ts(build,replay,vectors,literal,src,deps)
         sweep("options")
         sweep("verify")
+        sweep("ts")
 
 
 if __name__!='__main__':

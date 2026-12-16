@@ -73,3 +73,29 @@ or interior view. It also repeats the UTF-8 scan and reparses flags.
 A typed value for history would remove packing, but no language change
 is indicated. K requires a 40-byte ticket buffer, up to 120 bytes of
 history, an output loan and borrowed path bytes. No timing parity claimed.
+
+[observed] The first verify mutation sample refused 37 of 40. The
+unchecked boundaries were meta length, maximum errno and maximum result
+length. Splitting out the length comparison allowed testing 2^32-1
+without allocating 4 GiB. The next sample missed an extra separator in
+the error for a trailing slash. Empty-root and slash-root regressions
+and a non-Unicode display check brought the total to 76 replays and
+40 of 40 refusals. Raw bytes are preserved except for display.
+
+## TypeScript build results
+
+[observed] The three driver payloads in build_refusals and generated
+cases exercise the original decode_hex, verify_ibc_header and the
+selection expression of build. K and Rust agreed on 24 fixed cases
+and 1,000,000 generated arrays (214,485 accepted). Two further tests
+cover short storage and sidecar order. An unchanged-copy kmutate
+control timed out after 180 seconds before seeding. The same host
+timed out running rustc, cargo and Laser version probes.
+
+[inferred] Keep the base 007 codec, fields and number modules unchanged.
+Reject plus explicitly before base_unhex because Rust decodes each nibble
+with to_digit. The extra scan is a cost to measure. No language change
+suggested. K borrows a half-input output loan and error storage. Rust
+still deserializes Result<Vec<String>,Value>, chooses the executable,
+selects plan sources and operates the child. The isolated publication
+order helper needs producer-owned IDs at the join.

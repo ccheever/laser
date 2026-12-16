@@ -16,7 +16,7 @@ def verify(build,replay,vectors,literal,packed):
     rustc('verify','capture_verify',deps=('serde_json',))
     rows=run(2,'verify_rows',['./capture_verify',target/'release/contract'])
     vectors('verify',rows)
-    code='from "verify.lsrk" import cli_verify_run\n'
+    code='from "verify.lsrk" import cli_verify_run, cli_command_length\n'
     count=0
     def case(argv,history,op,stream,exitcode,output,reason='',root='/sdk',canonical='/sdk/a',program='mycargo',size=1024,status=None):
         nonlocal code,count
@@ -68,6 +68,8 @@ def verify(build,replay,vectors,literal,packed):
         case(['a'],history,0,0,expected,'')
     for hist in [[],[0],[0,0]]:
         case(['a'],hist,0,0,0,'',size=0,status=-1)
+    case(['a'],[0,-1],0,2,2,'contract verify: the semantics are not at /semantics\n',root='/')
+    case(['a'],[0,-1],0,2,2,'contract verify: the semantics are not at semantics\n',root='')
     case(['-h'],[0],0,0,0,'',status=-2)
     replay('verify',code+(oracle/'verify/tests.in').read_text())
     generated(source)
