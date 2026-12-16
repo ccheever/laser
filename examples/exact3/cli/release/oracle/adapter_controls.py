@@ -37,7 +37,10 @@ def apple(w, oracle, name, tag):
 def update(run, w, oracle, entry):
     providers = 'use crate::providers as exact_toolchain;\n'
     src = providers + (oracle / 'adapter/update.rs').read_text()
-    if entry == 'xcli_update_success':
+    if entry == 'xcli_catalog_append':
+        marker = 'assert_eq!(reply.step as usize, step);'
+        src = once(src, marker, marker + ' packet[reply.text as usize + 4] ^= 1;')
+    elif entry == 'xcli_update_success':
         marker = 'assert_eq!(op, reply.step as usize);'
         src = once(src, marker, marker + '''
             let p = reply.text as usize + 4;
@@ -80,7 +83,7 @@ def check(run, oracle, w):
                 driver, expected, selected = apple(w, oracle, family, tag)
             if name == 'update':
                 selected = [i for i, row in enumerate(expected)
-                            if 'update' in (row[2] or {}) and
+                            if ('catalog' if entry=='xcli_catalog_append' else 'update') in (row[2] or {}) and
                             (entry == 'xcli_update' or row[3] is not None)]
             assert selected
             path = w / 'probe.rs'

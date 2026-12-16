@@ -281,8 +281,13 @@ and returns both the result and its text through XcliProviderSuccess.
 The provider handle is a packet-local offset, 4, to the framed JSON.
 The display text follows with its own length. Only a successful return
 publishes the two offsets. The unchanged toolchain client writer
-under vendor/client formats statuses and clock warnings. VerifiedCatalog
-remains a foreign completion with a nested release and part list.
+under vendor/client formats statuses and clock warnings. The VerifiedCatalog
+writer consumes header, release, part and finish calls in that order.
+Rust supplies borrowed rows from exact-toolchain. K tracks unconsumed
+counts, writes the optional version only when present and shortens
+each displayed hash to twelve Unicode scalar values. It publishes
+JSON and display offsets through the same record for steps 7 to 12.
+Short calls keep the committed cursors intact for retry.
 
 ### Borrowed symbol locations
 

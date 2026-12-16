@@ -815,3 +815,24 @@ draft grouped two mutable slices after a single edit. LSR0105 and
 LSR0107 required edit on both. The first cache reconstruction dropped
 one trailing newline. A scratch check caught the hash mismatch and
 the reconstruction now retains the original final newline.
+
+## Verified catalog publication
+
+[observed] Six unmodified Rust serializer and display pairs cover
+empty, single and multiple releases, zero or several parts, a missing
+version, withdrawal, u64 extremes and non-ASCII text. The two short
+hashes must count Unicode scalars. A byte cut could split a scalar.
+A 5,000-case focused run and 1,000,000 generated Rust comparisons
+passed. The full join had 3,132 tests, 22,037 Wasm calls, 6,954
+approvals and 3,787 residuals per target. All ten successful catalog
+results changed when their K display was changed. The control that
+returned the stock answer suppressed every such change.
+
+[observed] The initial sweep refused 34 of 40. Six cursor and loan
+changes survived on lines 25, 67 and 103. A header test now checks
+exact and short JSON and display capacities independently. It also
+retries a row at the committed cursor and checks that an invalid
+cursor differs from a short append. The fast stage refused all 40.
+The adapter borrows provider rows directly and the K writer retains
+both publication cursors. The aggregate packet is still limited to
+a single u32-sized transfer.

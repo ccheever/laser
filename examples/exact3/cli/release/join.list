@@ -18,3 +18,4 @@ macos.lsrk
 vendor/client/update.lsrk
 success.lsrk
 archive.lsrk
+catalog_writer.lsrk

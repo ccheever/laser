@@ -4,7 +4,7 @@ from pathlib import Path
 
 # Each new module consumes earlier declarations. None exports a symbol
 # used by the earlier controllers. Test the consumers separately.
-EXTRA = ('archive',)
+EXTRA = ('archive', 'catalog_writer')
 
 
 def vectors(oracle):

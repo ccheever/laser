@@ -441,4 +441,19 @@ for (const [status,doc,text] of fs.readFileSync('success.jsonl','utf8').trim().s
     assert.equal(mem.readUInt32LE(at(5)+5),42)
     assert.equal(mem.readUInt32LE(at(0)+8),1)
 }
+for (const [step,parts,doc,text] of JSON.parse(fs.readFileSync('catalog.json'))) {
+    mem.fill(0,at(0),at(0)+28)
+    const reply=base+176
+    mem.fill(0,reply,reply+16)
+    for(const [op,count,flag,version,fields,v] of parts) {
+        v.forEach((word,i)=>mem.writeBigUInt64LE(BigInt(word),at(1)+i*8))
+        call(k.laser_xcli_catalog_append(op,step,count,flag,version,...fields.map((f,i)=>loan(i+2,f)),
+            slice(1,5),slice(0,7),slice(6,2048),slice(7,512),reply,base+128))
+        assert.equal(mem.readInt32LE(base+128),0)
+        assert.equal(mem.readUInt32LE(reply),op===3?step:0)
+    }
+    const off=mem.readUInt32LE(reply+8)
+    assert.equal(mem.toString('utf8',at(6)+8,at(6)+off),doc)
+    assert.equal(mem.toString('utf8',at(6)+off+4,at(6)+mem.readUInt32LE(at(0))),text)
+}
 console.log(calls)

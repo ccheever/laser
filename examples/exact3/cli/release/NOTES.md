@@ -35,3 +35,7 @@ comparison. Please use a fresh one.
 XcliFaultAndArchive is now used in the release symbol driver.
 The adapter no longer needs the vendored Rust SiteInput helper.
 Keep the request open for typed Delivery decoding.
+
+XcliProviderSuccess now covers all steps 5 through 12. The remaining
+catalog dependency is the foreign verified source. The adapter
+exposes its borrowed pin rows to K. It no longer formats the catalog.

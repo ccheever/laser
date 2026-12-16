@@ -46,6 +46,8 @@ if mode!='bench':
     shutil.copy(oracle/'mac.jsonl',w)
     shutil.copy(oracle/'success.jsonl',w)
     vectors_verify.wasm(oracle,w)
+    import catalog_comparison
+    catalog_comparison.wasm(oracle,w)
     vectors_update.wasm(oracle,w)
     vectors_why.wasm(oracle,w)
     vectors_setup.wasm(oracle,w)
@@ -62,6 +64,7 @@ if mode!='bench':
     (w/'manual.lsrk').write_text(body)
     data=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
         '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152',
+        '--wasm-export','laser_xcli_catalog_append',
         '--wasm-export','laser_xcli_archive_advance','--wasm-export','laser_xcli_archive_site',
         '--wasm-export','laser_xcli_update_success','--wasm-export','laser_xcli_macos','--wasm-export','laser_xcli_ios','--wasm-export','laser_xcli_replay','--wasm-export','laser_xcli_verify',
         '--wasm-export','laser_xcli_wait','--wasm-export','laser_xcli_update',
@@ -89,6 +92,9 @@ if mode in ('all','bench'):
         ios.compare(run,oracle,w)
         mac.compare(run,oracle,w)
         success.compare(run,oracle,w)
+        import vectors_catalog_writer
+        vectors_catalog_writer.compare(run,oracle,w)
+        catalog_comparison.generated(run,oracle,w)
     verify.generated(run,oracle,w)
     updates.compare(run,oracle,w)
     if mode == 'all':
