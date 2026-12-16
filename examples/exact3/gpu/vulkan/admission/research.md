@@ -220,3 +220,32 @@ component spans still share one aggregate u32 word bound.
 The shared scratch volume filled during one mutation run and the census
 build. The log reported "No space left on device" for both. After clearing
 old lane build outputs the same checks could proceed.
+
+## Validation view results
+
+The 426-line limits row is complete at rung 2. The adapter lends
+buffers and invokes device queries requested by K. K supplies the
+minimum run schedule, row classification, counts, lookup, merge order,
+output prefix, byte bounds and diagnostics. The checks include exact
+and exceeded address limits, multiple descriptor and reflection pages,
+zero minimums, repeated keys and late errors. Native Rust executed on
+Linux x86_64. The smaller host bound was supplied as a parameter.
+
+The release oracle passed 48 tests. Thirty-nine compared K results and
+nine were Rust controls. All 34 exported entries rejected bypass and
+answer substitution. All 26 installed wrapper checks rejected omission
+and altered returns. The six generators compared a million inputs each.
+The 19 arithmetic probes matched for both compiler overflow settings.
+Across the four replay targets, 497 tests passed per target, including
+4,824 vector rows. Six edited K files supplied 240 new mutation results.
+Of those, 238 were refused. The two equivalences concern a zero root
+link and a read of a checked declaration slice. Unchanged files kept
+their previous runs. With a fresh cache the separate reviewer audit
+refused all 17 edits. A first repeat stopped at D2 when the archiver
+could no longer find a shared cache blob.
+
+The stock and installed Vulkan tests each passed 166, ignored 11 and
+failed the same ASTC test for missing Vulkan layers. The overlay made
+52 calls to nine admission functions. Each census suite passed 34 and
+ignored 13. Neither reached the admission ABI. Draw execution, native
+GPU validation and the Darwin arm64 viewport result remain unverified.

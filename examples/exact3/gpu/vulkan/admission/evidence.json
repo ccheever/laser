@@ -5,13 +5,14 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "radix": "007",
   "lean": {
-    "approved": 727,
-    "total": 1323,
-    "residual": 596,
-    "sha256": "379f2ddac467a242c881ce91b12c3e8900cc8e61990be2361f07876f85dadde8"
+    "approved": 909,
+    "total": 1614,
+    "residual": 705,
+    "sha256": "4f8a48976d29083da98841e2c579d3f84acad03f1c19d142a0dd5c76f53028a8"
   },
   "native": {
     "cases": [
+      "address_limits",
       "admit::bindings",
       "admit::compute_and_index",
       "admit::formats_and_mips",
@@ -28,6 +29,7 @@
       "preflight::audit_interface_locations",
       "preflight::command_boundaries",
       "preflight::compute_reflection",
+      "preflight::darwin_viewport_3900",
       "preflight::device_buffers",
       "preflight::format_refusals",
       "preflight::frame_tables",
@@ -38,12 +40,17 @@
       "preflight::present_destinations",
       "preflight::reflected_frames",
       "preflight::shader_registry",
+      "preflight::view_declarations",
+      "preflight::view_limits",
+      "preflight::view_required",
+      "preflight::view_sampling",
       "reflected_minima",
       "snapshot_rows",
       "split_loans",
       "stage_limits",
       "streaming_capabilities",
-      "support_boundaries"
+      "support_boundaries",
+      "view_pages"
     ],
     "rust_controls": [
       "limits::capability_preflight_tests::seeded_compute_workgroup_size_limits_are_refused",
@@ -71,6 +78,7 @@
       "gv_admission_minimums",
       "gv_admission_formats",
       "gv_admission_name",
+      "gv_admission_viewport_check",
       "gv_preflight_begin",
       "gv_admission_snapshot",
       "gv_admission_explain",
@@ -83,9 +91,15 @@
       "gv_admission_scan",
       "gv_admission_select",
       "gv_admission_dispatch",
-      "gv_admission_image_key"
+      "gv_admission_image_key",
+      "gv_admission_required",
+      "gv_admission_pass",
+      "gv_admission_declaration",
+      "gv_admission_sampling",
+      "gv_admission_reflected",
+      "gv_admission_runs"
     ],
-    "sha256": "42a3075784aca23d7906e6fe7011b4e941cf61fe13ec0b0c0870303689300fb4",
+    "sha256": "7dc800f3c0f5035e8e55c715d33dceabd0c5612cc2988a76b519e32807345385",
     "replacements_refused": [
       "gv_admission_compute",
       "gv_admission_binding",
@@ -101,6 +115,7 @@
       "gv_admission_minimums",
       "gv_admission_formats",
       "gv_admission_name",
+      "gv_admission_viewport_check",
       "gv_preflight_begin",
       "gv_admission_snapshot",
       "gv_admission_explain",
@@ -113,12 +128,18 @@
       "gv_admission_scan",
       "gv_admission_select",
       "gv_admission_dispatch",
-      "gv_admission_image_key"
+      "gv_admission_image_key",
+      "gv_admission_required",
+      "gv_admission_pass",
+      "gv_admission_declaration",
+      "gv_admission_sampling",
+      "gv_admission_reflected",
+      "gv_admission_runs"
     ]
   },
   "replay": {
-    "vectors": 4077,
-    "tests": 415,
+    "vectors": 4824,
+    "tests": 497,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -126,10 +147,10 @@
     ]
   },
   "wasm": {
-    "approved": 2560,
-    "total": 3314,
-    "residual": 754,
-    "passed": 415
+    "approved": 3289,
+    "total": 4208,
+    "residual": 919,
+    "passed": 497
   },
   "generated": {
     "shader": {
@@ -163,13 +184,13 @@
     {
       "checks": "yes",
       "debug": "no",
-      "cases": 11,
-      "panics": 11
+      "cases": 19,
+      "panics": 19
     },
     {
       "checks": "no",
       "debug": "yes",
-      "cases": 11,
+      "cases": 19,
       "panics": 0
     }
   ],
@@ -178,6 +199,7 @@
     "gv_admission_buffer",
     "gv_admission_compute",
     "gv_admission_counts",
+    "gv_admission_declaration",
     "gv_admission_dispatch",
     "gv_admission_explain",
     "gv_admission_footprint",
@@ -187,12 +209,18 @@
     "gv_admission_merge",
     "gv_admission_minimums",
     "gv_admission_name",
+    "gv_admission_pass",
     "gv_admission_probe",
     "gv_admission_property",
+    "gv_admission_reflected",
+    "gv_admission_required",
+    "gv_admission_runs",
+    "gv_admission_sampling",
     "gv_admission_scan",
     "gv_admission_select",
     "gv_admission_transient",
-    "gv_admission_vertex"
+    "gv_admission_vertex",
+    "gv_admission_viewport_check"
   ],
   "integration": {
     "rung3": false,
@@ -214,9 +242,11 @@
         "calls": [
           "gv_admission_binding",
           "gv_admission_compute",
+          "gv_admission_counts",
           "gv_admission_explain",
           "gv_admission_footprint",
           "gv_admission_layout",
+          "gv_admission_reflected",
           "gv_admission_scan",
           "gv_admission_transient"
         ]
@@ -5874,6 +5904,10 @@
       "exit": 101
     },
     {
+      "command": "GV_BYPASS=gv_admission_viewport_check $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
       "command": "GV_BYPASS=gv_preflight_begin $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
       "exit": 101
     },
@@ -5923,6 +5957,30 @@
     },
     {
       "command": "GV_BYPASS=gv_admission_image_key $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_required $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_pass $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_declaration $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_sampling $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_reflected $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_admission_runs $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --test-threads=1",
       "exit": 101
     },
     {
@@ -5986,6 +6044,10 @@
       "exit": 101
     },
     {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_viewport_check $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact preflight::darwin_viewport_3900",
+      "exit": 101
+    },
+    {
       "command": "GV_CHALLENGE=1 GV_REPLACE=gv_preflight_begin $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact preflight::reflected_frames",
       "exit": 101
     },
@@ -6035,6 +6097,30 @@
     },
     {
       "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_image_key $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact admit::image_keys",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_required $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact preflight::view_required",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_pass $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact preflight::view_limits",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_declaration $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact preflight::view_declarations",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_sampling $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact preflight::view_sampling",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_reflected $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact view_pages",
+      "exit": 101
+    },
+    {
+      "command": "GV_CHALLENGE=1 GV_REPLACE=gv_admission_runs $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/99a8ffa3c440697c/out/gv_wide-99a8ffa3c440697c --exact view_pages",
       "exit": 101
     },
     {
@@ -6090,7 +6176,15 @@
       "exit": 0
     },
     {
+      "command": "GV_SKIP=gv_admission_binding $S/live",
+      "exit": 101
+    },
+    {
       "command": "GV_ALTER=gv_admission_binding $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_buffer $S/live",
       "exit": 101
     },
     {
@@ -6098,7 +6192,15 @@
       "exit": 101
     },
     {
+      "command": "GV_SKIP=gv_admission_compute $S/live",
+      "exit": 101
+    },
+    {
       "command": "GV_ALTER=gv_admission_compute $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_counts $S/live",
       "exit": 101
     },
     {
@@ -6106,7 +6208,23 @@
       "exit": 101
     },
     {
+      "command": "GV_SKIP=gv_admission_declaration $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_ALTER=gv_admission_declaration $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_dispatch $S/live",
+      "exit": 101
+    },
+    {
       "command": "GV_ALTER=gv_admission_dispatch $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_explain $S/live",
       "exit": 101
     },
     {
@@ -6114,7 +6232,15 @@
       "exit": 101
     },
     {
+      "command": "GV_SKIP=gv_admission_footprint $S/live",
+      "exit": 101
+    },
+    {
       "command": "GV_ALTER=gv_admission_footprint $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_image $S/live",
       "exit": 101
     },
     {
@@ -6122,7 +6248,15 @@
       "exit": 101
     },
     {
+      "command": "GV_SKIP=gv_admission_image_key $S/live",
+      "exit": 101
+    },
+    {
       "command": "GV_ALTER=gv_admission_image_key $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_layout $S/live",
       "exit": 101
     },
     {
@@ -6130,7 +6264,15 @@
       "exit": 101
     },
     {
+      "command": "GV_SKIP=gv_admission_merge $S/live",
+      "exit": 101
+    },
+    {
       "command": "GV_ALTER=gv_admission_merge $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_minimums $S/live",
       "exit": 101
     },
     {
@@ -6138,7 +6280,23 @@
       "exit": 101
     },
     {
+      "command": "GV_SKIP=gv_admission_name $S/live",
+      "exit": 101
+    },
+    {
       "command": "GV_ALTER=gv_admission_name $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_pass $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_ALTER=gv_admission_pass $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_probe $S/live",
       "exit": 101
     },
     {
@@ -6146,7 +6304,47 @@
       "exit": 101
     },
     {
+      "command": "GV_SKIP=gv_admission_property $S/live",
+      "exit": 101
+    },
+    {
       "command": "GV_ALTER=gv_admission_property $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_reflected $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_ALTER=gv_admission_reflected $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_required $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_ALTER=gv_admission_required $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_runs $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_ALTER=gv_admission_runs $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_sampling $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_ALTER=gv_admission_sampling $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_scan $S/live",
       "exit": 101
     },
     {
@@ -6154,7 +6352,15 @@
       "exit": 101
     },
     {
+      "command": "GV_SKIP=gv_admission_select $S/live",
+      "exit": 101
+    },
+    {
       "command": "GV_ALTER=gv_admission_select $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_transient $S/live",
       "exit": 101
     },
     {
@@ -6162,7 +6368,19 @@
       "exit": 101
     },
     {
+      "command": "GV_SKIP=gv_admission_vertex $S/live",
+      "exit": 101
+    },
+    {
       "command": "GV_ALTER=gv_admission_vertex $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_SKIP=gv_admission_viewport_check $S/live",
+      "exit": 101
+    },
+    {
+      "command": "GV_ALTER=gv_admission_viewport_check $S/live",
       "exit": 101
     },
     {
