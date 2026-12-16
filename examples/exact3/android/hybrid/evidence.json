@@ -86,6 +86,9 @@
     "shared/nodes_api.lsrk",
     "motion/membership.lsrk",
     "motion/outputs.lsrk",
+    "shared/traversal_api.lsrk",
+    "shared/rows_api.lsrk",
+    "shared/accent_api.lsrk",
     "colours/vendor/base/libm/single.lsrk",
     "colours/vendor/schema/types.lsrk",
     "colours/vendor/schema/common.lsrk",
@@ -96,6 +99,7 @@
     "colours/material.lsrk",
     "colours/dynamic_colours.lsrk",
     "colours/scopes.lsrk",
+    "colours/events.lsrk",
     "vendor/base/order.lsrk",
     "shared/nodes_api.lsrk",
     "media/vendor/base/libm/cube.lsrk",
@@ -184,12 +188,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 3844,
-      "residual": 2947
+      "approved": 3913,
+      "residual": 2999
     },
     "wasm32": {
-      "approved": 3844,
-      "residual": 2947
+      "approved": 3913,
+      "residual": 2999
     }
   },
   "differential": {
@@ -493,7 +497,7 @@
         "exit": 0,
         "evidence": "text/evidence.json",
         "input_sha256": "78cb66f57f78ba4f0e61035010098f7f60eff3762f3d8d96c58da3d95cc2d1ff",
-        "reused": false,
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 241,
@@ -557,21 +561,21 @@
         "command": "./check.sh",
         "exit": 0,
         "evidence": "colours/evidence.json",
-        "input_sha256": "66a3be1ba4666acbfbbceffcad447ba40c469157e8cf9614b812eabc89b3ce6e",
-        "reused": true,
+        "input_sha256": "cdbefb3efdf71c1437387ca5b0087da5339df3aa77d779259bfa06815cbdcade",
+        "reused": false,
         "rung1": {
           "native": {
-            "approved": 433,
-            "residual": 178
+            "approved": 521,
+            "residual": 309
           },
           "wasm32": {
-            "approved": 433,
-            "residual": 178
+            "approved": 521,
+            "residual": 309
           }
         },
-        "bypasses": 16,
-        "vectors": 507,
-        "wasm": 507,
+        "bypasses": 30,
+        "vectors": 971,
+        "wasm": 971,
         "native": {
           "palette": [
             1000000,
@@ -585,9 +589,16 @@
             1000000,
             106223,
             10
+          ],
+          "subscriptions": [
+            1000000,
+            735714,
+            1087720,
+            7805,
+            58
           ]
         },
-        "faults": 21
+        "faults": 32
       },
       "media": {
         "command": "./check.sh",
@@ -637,7 +648,7 @@
         "exit": 0,
         "evidence": "views/evidence.json",
         "input_sha256": "5e4b505043fb260d77367ec6aa05655466e55c03a8555b542c4abc44eaf9513d",
-        "reused": false,
+        "reused": true,
         "rung1": {
           "native": {
             "approved": 304,

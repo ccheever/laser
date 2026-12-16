@@ -1893,3 +1893,21 @@ matches Rust libm bit for bit. The platform implementation differed
 81,866 times by up to three ULP. Both colour source rows now have
 K owners. The three test rows still include other build settings,
 source assertions and product admission outside this comparison.
+
+## Combined results with colours
+
+The release through 96ee1b4d47 approved 3,913 sites and retained
+2,999 checks on both targets. No group lost approvals. The compiler
+checksum matched across the run. Twelve unchanged standalone inputs
+matched the previous run. The parent, colours and the 36 shared
+modules ran again. The host passed 47 tests, and the joined adapter
+passed 179 with 12 ignored. The alternate tab suite passed 12 with
+one ignored. The 31 record imports and four joined sums passed.
+
+All fourteen groups together passed 170 three-arm tests, 7,362 Wasm
+vectors and 36 million native comparisons. The checks refused 307
+bypasses, 262 directed changes and 2,439 of 2,474 sampled edits.
+The shared modules added 117 three-arm and Wasm tests, 36 million
+comparisons and 4,119 of 4,235 edits refused. The two samples track
+the remaining edits as equivalents. The next delta check uses this
+run as its baseline.

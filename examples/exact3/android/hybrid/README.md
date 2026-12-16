@@ -13,7 +13,7 @@ All 14 groups passed the combined check on compiler `3214567e49`.
 Of 74 files, 36 reached rung 2. These include fifteen complete source
 files, 15 partial source files and six replayed test files. The
 remaining two platform bridges and 36 test files are at rung 0.
-The [results by group](research.md#combined-results-with-native-views)
+The [results by group](research.md#combined-results-with-colours)
 separate the portable comparisons from the Rust adapter tests.
 
 The complete sources cover fields, clipboard, navigation entries,
