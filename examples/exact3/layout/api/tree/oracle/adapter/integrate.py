@@ -42,7 +42,7 @@ def integrate():
     objects=[]
     for stem in ["owner",*(Path(f).stem for f in siblings())]:
         obj=wasm/(stem+".o")
-        run("clang","--target="+target,"-ffreestanding","-DLASER_FREESTANDING",
+        run("clang","--target="+target,"-ffreestanding","-DLASER_FREESTANDING","-DLASER_WASM_STORAGE",
             "-ffp-contract=off","-std=c11","-O3","-c",stem+".c","-o",obj)
         objects.append(obj)
     (wasm/"libtree.a").unlink(missing_ok=True)

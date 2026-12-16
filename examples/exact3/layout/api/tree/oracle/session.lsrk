@@ -158,10 +158,29 @@ pub fn test_la_tree_saved_row() -> u32:
 	view[5]=7
 	if la_tree_remove_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit child: view.as_mut_slice(), restore: false): return 6
 	if h[7]!=0 or view[1]!=1: return 7
+	// The rejected edge must not publish the child into the saved list.
+	view[0]=1
+	view[1]=2
+	if la_tree_remove_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit child: view.as_mut_slice(), restore: false): return 25
+	if h[72]!=0 or h[7]!=0 or view[1]!=2: return 26
+	view[1]=1
 	view[0]=1
 	if not la_tree_remove_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit child: view.as_mut_slice(), restore: false): return 8
 	if h[7]!=1 or view[1]!=0 or view[2]!=20: return 9
 	if la_tree_remove_finish(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit heap: heap.as_mut_slice(), identity: 9, restore: true): return 10
+	// The slot generation still matches. Only the packed absolute
+	// key in the row is stale, so no child may be rewound.
+	var stale=la_tree_bind_removed(m: m.as_slice(), h: h.as_slice(), key: LaNodeKey(index: 0, generation: 0), row: 10, ordinal: 7, parent_epoch: 16)
+	if stale.row!=10: return 27
+	stale.progress=1
+	h[63]=9
+	h[64]=20
+	h[65]=2
+	if not la_simple_tree_restore_children(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit saved: stale): return 28
+	if stale.progress!=1 or m[82]!=0: return 29
+	h[63]=0
+	h[64]=0
+	h[65]=0
 	m[0]=25
 	view[0]=2
 	if la_tree_remove_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit child: view.as_mut_slice(), restore: true): return 11
