@@ -148,6 +148,10 @@ limits.
 * `./check.sh projection` links the sibling projection provider into
   a separate scratch bridge. It runs 17 scoped cases, checks the
   publication traces and records the projection calls in projection.json.
+  The provider borrows visit rows and uses its own epoch and image
+  owners. The projection manifests extend the original call list
+  and pin the changed consumer bodies. Direct access to entries.rows
+  in engine fuzz tests requires a cfg(test) view of the same rows.
 * After the default build, `./check.sh commands` runs five delayed
   command histories in another scratch tree. It compares ordered payloads
   against stock and requires the K flight operations in the adapted run.

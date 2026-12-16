@@ -35,15 +35,24 @@ def manifest(sources):
     return {module:[[name,context] for name,context,_,_ in entries(module,text)]
             for module,text in sources.items()}
 
-def check(sources):
-    target=json.loads(P('oracle/sites.json').read_text())
+def expected_manifest(name,projection):
+    original=json.loads(P('oracle/'+name+'.json').read_text())
+    if projection:
+        changes=json.loads(P('oracle/projection-'+name+'.json').read_text())
+        if name=='sites':
+            assert all(site in changes[module] for module in changes for site in original[module])
+        original.update(changes)
+    return original
+
+def check(sources,projection=False):
+    target=expected_manifest('sites',projection)
     current=manifest(sources)
     for module,expected in target.items():
         if current[module]!=expected:
             delta=collections.Counter(map(tuple,expected))-collections.Counter(map(tuple,current[module]))
             raise ValueError('changed adapter result site in '+module+': '+str(list(delta)[:1]))
 
-    recorded=json.loads(P('oracle/consumers.json').read_text())
+    recorded=expected_manifest('consumers',projection)
     actual=consumers(sources)
     if recorded!=actual:
         keys=sorted(k for k in recorded.keys()|actual.keys() if recorded.get(k)!=actual.get(k))

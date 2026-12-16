@@ -473,21 +473,23 @@ and the allocator meter. A ratio below one favors the bridge.
 
 | 2048 keys | Insertion / Rust | Ordered / Rust | Ordered 95% interval | Rust repeat / Rust |
 | --- | ---: | ---: | ---: | ---: |
-| Ascending | 2.1416 | 0.7666 | 0.7623 to 0.7706 | 1.0008 |
-| Descending | 43.2695 | 0.7677 | 0.7646 to 0.7718 | 1.0053 |
-| Mixed | 11.8224 | 1.8720 | 1.8308 to 1.8899 | 1.0001 |
+| Ascending | 2.1416 | 0.7110 | 0.6996 to 0.7646 | 0.9958 |
+| Descending | 43.2695 | 0.7141 | 0.4290 to 1.4735 | 0.9989 |
+| Mixed | 11.8224 | 1.8643 | 0.8115 to 3.3007 | 0.9953 |
 
 [observed] The ordered version used 207 Rust allocation requests
 and 140136 cumulative bytes at 2048 slots, unchanged from insertion.
 The direct Rust version used 214 and 78632. The permutation reuses
 an existing buffer. Small sets also matter. At 16 slots the sorted
-ratio was 1.1990 and mixed was 1.3216. The Rust repeat control for
-16 sorted slots was 1.0982. No uniform parity claim follows.
+ratio was 1.2494 and mixed was 1.3125. The Rust repeat control for
+16 sorted slots was 1.0778. At 2048 the repeat intervals for reverse
+and mixed reached 1.4176 and 1.4180. Neither order establishes parity.
 
-[observed] On the same optimized production join the receipt ratio
-was 1.1222 [1.0415, 1.1389] and its control was 1.0018 [0.9955,
-1.4172]. The whole-and-four-deltas cycle was 0.6125 [0.6017,
-0.7109], control 1.0013 [0.9854, 1.0183]. The meter still observed
+[observed] On the same optimized production join
+with providers from aa4e82d684 the receipt ratio was 1.0787
+[1.0702, 1.0884] and its control was 1.0002 [0.9884, 1.0031].
+The whole-and-four-deltas cycle was 0.6083 [0.6070, 0.6121],
+control 1.0005 [0.9925, 1.0017]. The meter still observed
 148 requests for 162100 cumulative bytes including eight K requests
 for 16384 bytes, versus 290 for 177024 on Rust. This cycle exercises
 the publisher without projection or covered-header effects.

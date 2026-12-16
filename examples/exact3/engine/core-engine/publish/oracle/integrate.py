@@ -2,7 +2,7 @@ from pathlib import Path as P
 from adapter.install import install, tree_copy, write, package, modules
 import os, re, subprocess, json, sites
 
-def suite(tree,work,label,args):
+def suite(tree,work,label,args,projection=False):
     cmd=['cargo','test','--offline','--locked',*args]
     print(*cmd,flush=True)
     log=work/(label+'.log')
@@ -12,7 +12,7 @@ def suite(tree,work,label,args):
     bypass=label.startswith("bypass_")
     tracked=bypass or label in ('comparison','work_native') or label in ('library','row_pairs','ignored_pairs','native_pairs','native_ignored','native_kept')
     if tracked and not bypass:
-        sites.check(sites.read(tree))
+        sites.check(sites.read(tree),projection)
         from entry_builds import check_binding, verify_instrumentation
         from adapter.install import bindings
         ops={op for calls in json.loads(P('oracle/sites.json').read_text()).values() for op,_ in calls}

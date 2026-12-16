@@ -14,8 +14,7 @@ and the checked payload copy. Three faults survived. The probes now
 admit an exact maximum child offset and count, shorten each comparison
 destination and move a child with the generation word set. The last
 two samples in publisher-final.tsv and publish-final.tsv refused all
-40 edits each with zero timeouts. There are no known survivors on
-the final files. Only the group implementations are sampled. The
+40 edits each with zero timeouts. There were no survivors in those two samples. Only the group implementations are sampled. The
 vendor sources are unchanged dependency snapshots.
 
 ## Update 6 follow-up
@@ -142,3 +141,12 @@ are unchanged. Each original edit was reapplied alone to that driver.
 The final two equivalences are recorded in
 [mutation-survivors.tsv](../../mutation-survivors.tsv). The four
 other variants each failed exactly one case on all three arms.
+
+## Provider refresh at aa4e82d684
+
+The ordered-publisher.tsv sample refused all 40 mutations without
+a timeout. Its execution spanned the merge of the route providers.
+The compiler and all group inputs were unchanged. The complete
+program hashes before and after are in ordered-replays.json and
+merged-inputs.json. Treat this as a mixed-provider sample. The
+earlier final-publisher.tsv is the single-join queue sample.

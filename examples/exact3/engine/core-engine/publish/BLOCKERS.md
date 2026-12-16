@@ -123,9 +123,18 @@ for the measured workload.
 
 ## Shared graph and joint harness
 
-At 03cc742837 the combined assembler encounters CeProjection twice.
-types.lsrk declares the shared record and snapshot/mount.lsrk declares
-an owner of the same name. See NOTES.md for the requested rename.
+At 03cc742837 the combined assembler reported
+“CeProjection declared in types.lsrk and snapshot/mount.lsrk”.
+At aa4e82d684 the snapshot owner was renamed. The full 254-input
+join passed laser check. The standalone run in progress during the
+provider change stopped at the native source hash assertion. The
+new run starts from the merged sources.
+
+The joint projection overlay initially failed with E0609 in
+fuzz_tests/notes.rs and fuzz_tests/routes.rs. Those tests access
+entries.rows directly. A cfg(test) view now exposes the converted
+rows after route production and inspector updates. The production
+projection consumes the same visit prefix that publication fills.
 
 Replacing the refusal vector exposed two remaining binary_search calls
 in input.rs and lib.rs (E0599). Both scratch sites now query K. The
