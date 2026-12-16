@@ -1,0 +1,29 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    {
+      "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build windows.lsrk --release --lean --static-lib libwindows.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser test replay.lsrk --json",
+      "exit": 0
+    }
+  ],
+  "lean": {
+    "approved": 4,
+    "residual": 7
+  },
+  "replay": {
+    "passed": 8,
+    "arms": [
+      "optimized",
+      "sanitized",
+      "Pilot"
+    ]
+  },
+  "mode": "committed vectors"
+}
