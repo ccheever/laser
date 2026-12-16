@@ -1,0 +1,28 @@
+from "types.lsrk" import GaReading, GaHistory
+
+// Frame and tick rows are numeric. The flag means picture for a frame,
+// hash present for a tick. The two tick subscribers receive the same row.
+@export_abi
+pub fn ga_record(edit h: GaHistory, edit dst: Slice[GaReading], value: GaReading, hashes: bool) -> u32:
+	if hashes and value.present==0: return 0
+	let index=ga_ring(capacity: h.capacity, written: h.written)
+	if index.slot>=as_u64(dst.len): return 2
+	dst[as_u32(index.slot)]=value
+	if h.written==0xffffffffffffffff: return 3
+	h.written+=1
+	return 1
+
+@export_abi
+pub fn ga_snapshot(h: GaHistory, src: Slice[GaReading], edit dst: Slice[GaReading]) -> u32:
+	facets fuel
+	let index=ga_ring(capacity: h.capacity, written: h.written)
+	let count=h.written-index.lost
+	if count>as_u64(src.len) or count>as_u64(dst.len): return 0
+	let live=as_u32(count)
+	var at: u32=0
+	if index.overwrite: at=as_u32(index.slot)
+	for i in 0..<live:
+		dst[i]=src[at]
+		at+=1
+		if at==live: at=0
+	return live

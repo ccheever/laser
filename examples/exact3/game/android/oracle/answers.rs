@@ -58,7 +58,9 @@ mod save;
 mod vulkan;
 mod dispatch;
 mod contacts;
+mod ring;
 fn main() {
+    ring::answers();
     contacts::answers();
     dispatch::answers();
     readings::answers();

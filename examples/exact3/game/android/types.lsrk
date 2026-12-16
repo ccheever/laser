@@ -135,3 +135,13 @@ pub record GaDispatch:
 pub record GaContact:
 	code: u64
 	next: u32
+
+pub record GaReading:
+	index: u64
+	elapsed: u64
+	extra: u64
+	present: u32
+
+pub record GaHistory:
+	written: u64
+	capacity: u64

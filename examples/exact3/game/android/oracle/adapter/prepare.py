@@ -192,12 +192,10 @@ def hosted():
     code=swap(code,'device as u32, Pad::Left','crate::k::ga_device(device,true).unwrap(), Pad::Left')
     code=code.replace('device.max(0) as u32','crate::k::ga_device(device,false).unwrap()')
     code=swap(code,'Pad::standard_axis(axis, value)','Pad::Axis(axis,f32::from_bits(crate::k::ga_axis(axis as u32,value.to_bits()).unwrap()))')
-    code=swap(code,'capacity.max(1)','crate::k::ga_ring(capacity as u64,0).unwrap().capacity as usize')
-    code=swap(code,'let at = (ring.written % ring.capacity as u64) as usize;','''let request=crate::k::ga_ring(ring.capacity as u64,ring.written).unwrap();
-        let at=request.slot as usize;''')
-    code=swap(code,'if at < ring.slots.len() {','if request.overwrite {')
-    code=swap(code,'(ring.written % ring.capacity as u64) as usize','crate::k::ga_ring(ring.capacity as u64,ring.written).unwrap().slot as usize')
-    code=swap(code,'ring.written - ring.slots.len() as u64','crate::k::ga_ring(ring.capacity as u64,ring.written).unwrap().lost')
+    a=code.index('struct Ring<T>')
+    b=code.index('impl Readings {',a)
+    code=code[:a]+(here/'ring.in').read_text()+code[b:]
+    code=swap(code,'self.readings.0.borrow().written','self.readings.0.borrow().history.written')
     code=swap(code,'!out.commands.is_empty() || answer.picture.is_some()','crate::k::ga_observe(!out.commands.is_empty(),answer.picture.is_some()).unwrap()')
     path.write_text(code)
 
@@ -222,6 +220,9 @@ def readings():
             5=>Err(Refusal(format!("{n} ticks named; fix: name at most {NAMED}"))),
             _=>unreachable!()
         }'''+code[b+len('        Self::new(named)'):]
+    code=swap(code,"""                if sample.hash.is_some() {
+                    hashes.push(sample);
+                }""", "                hashes.append(sample,true);")
     code=body(code,'text(','''
     let mut text=String::new();
     let mut emit=|kind,a,b,c,present|{

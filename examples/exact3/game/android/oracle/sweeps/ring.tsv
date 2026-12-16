@@ -1,0 +1,40 @@
+file	line	class	was	became	result	seconds	source
+ring.lsrk	7	1	hashes and value.present==0	true	refused	2	if hashes and value.present==0: return 0
+ring.lsrk	7	1	==	!=	refused	2	if hashes and value.present==0: return 0
+ring.lsrk	7	1	hashes and value.present==0	false	refused	2	if hashes and value.present==0: return 0
+ring.lsrk	7	1	and	or	refused	1	if hashes and value.present==0: return 0
+ring.lsrk	7	3	0	1	refused	1	if hashes and value.present==0: return 0
+ring.lsrk	7	3	0	1	refused	1	if hashes and value.present==0: return 0
+ring.lsrk	9	1	index.slot>=as_u64(dst.len)	true	refused	2	if index.slot>=as_u64(dst.len): return 2
+ring.lsrk	9	1	index.slot>=as_u64(dst.len)	false	refused	1	if index.slot>=as_u64(dst.len): return 2
+ring.lsrk	9	1	>=	>	refused	2	if index.slot>=as_u64(dst.len): return 2
+ring.lsrk	9	3	2	3	refused	1	if index.slot>=as_u64(dst.len): return 2
+ring.lsrk	9	3	2	1	refused	2	if index.slot>=as_u64(dst.len): return 2
+ring.lsrk	11	1	h.written==0xffffffffffffffff	false	refused	1	if h.written==0xffffffffffffffff: return 3
+ring.lsrk	11	1	==	!=	refused	2	if h.written==0xffffffffffffffff: return 3
+ring.lsrk	11	1	h.written==0xffffffffffffffff	true	refused	1	if h.written==0xffffffffffffffff: return 3
+ring.lsrk	11	3	0xffffffffffffffff	0x10000000000000000	refused	0	if h.written==0xffffffffffffffff: return 3
+ring.lsrk	11	3	3	4	refused	1	if h.written==0xffffffffffffffff: return 3
+ring.lsrk	11	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if h.written==0xffffffffffffffff: return 3
+ring.lsrk	11	3	3	2	refused	1	if h.written==0xffffffffffffffff: return 3
+ring.lsrk	12	3	1	0	refused	1	h.written+=1
+ring.lsrk	12	3	1	2	refused	1	h.written+=1
+ring.lsrk	13	3	1	2	refused	1	return 1
+ring.lsrk	13	3	1	0	refused	1	return 1
+ring.lsrk	19	2	-	+	refused	2	let count=h.written-index.lost
+ring.lsrk	20	1	>	>=	refused	2	if count>as_u64(src.len) or count>as_u64(dst.len): return 0
+ring.lsrk	20	1	count>as_u64(src.len) or count>as_u64(dst.len)	false	refused	2	if count>as_u64(src.len) or count>as_u64(dst.len): return 0
+ring.lsrk	20	1	>	>=	refused	2	if count>as_u64(src.len) or count>as_u64(dst.len): return 0
+ring.lsrk	20	1	count>as_u64(src.len) or count>as_u64(dst.len)	true	refused	2	if count>as_u64(src.len) or count>as_u64(dst.len): return 0
+ring.lsrk	20	1	or	and	refused	2	if count>as_u64(src.len) or count>as_u64(dst.len): return 0
+ring.lsrk	20	3	0	1	refused	1	if count>as_u64(src.len) or count>as_u64(dst.len): return 0
+ring.lsrk	22	3	0	1	refused	1	var at: u32=0
+ring.lsrk	23	1	index.overwrite	true	refused	3	if index.overwrite: at=as_u32(index.slot)
+ring.lsrk	23	1	index.overwrite	false	refused	2	if index.overwrite: at=as_u32(index.slot)
+ring.lsrk	24	1	<	<=	refused	0	for i in 0..<live:
+ring.lsrk	26	3	1	0	refused	1	at+=1
+ring.lsrk	26	3	1	2	refused	1	at+=1
+ring.lsrk	27	1	at==live	false	refused	2	if at==live: at=0
+ring.lsrk	27	1	at==live	true	refused	2	if at==live: at=0
+ring.lsrk	27	1	==	!=	refused	2	if at==live: at=0
+ring.lsrk	27	3	0	1	refused	1	if at==live: at=0

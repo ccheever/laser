@@ -20,12 +20,13 @@ dependencies['hosted']+=dependencies['save']
 dependencies['readings']=dependencies['save']+['vendor/base/text','vendor/game/data/text']
 dependencies['pump']=['carrier']
 dependencies['carrier']=['pump']
+dependencies['ring']=['hosted-ring']
 dependencies['dispatch']=['pump','carrier']
 dependencies['contacts']=dependencies['input']+['input']
 def parts(name):
     return dependencies.get(name,[])+['types',name]
-modules = dependencies['hosted']+dependencies['input']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','carrier','dispatch','contacts','host','input','hosted','readings','bake']
-vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12,'input':36,'hosted':94,'readings':386,'bake':212,'dispatch':4,'contacts':12}
+modules = dependencies['hosted']+dependencies['input']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save','pump','carrier','dispatch','contacts','ring','host','input','hosted','readings','bake']
+vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73,'pump':30,'host':12,'input':36,'hosted':94,'readings':386,'bake':212,'dispatch':4,'contacts':12,'ring':21}
 
 def run(*args, cwd=work, refusal=False):
     cmd = [str(x) for x in args]
@@ -58,6 +59,7 @@ def rust(mixed=False):
                 if path.endswith(('.rlib','.so','.dylib')):
                     libs[msg['target']['name']]=Path(path)
     options = ['rustc','--edition=2021','-O','-C','overflow-checks=yes']
+    if mixed: options.extend(['--cfg','ga_mixed'])
     for name,path in libs.items():
         options.extend(['-L','dependency='+str(path.parent),'--extern',f'{name}={path}'])
     if mode not in ['bench','math'] and not mixed:
@@ -71,7 +73,7 @@ def rust(mixed=False):
         evidence['hypot']=run('./hypot').strip()
         print(evidence['hypot'],flush=True)
         if mode=='math': sys.exit()
-    for key,file,start,end in [('GA_FRAME_HOST','tests/android_host.rs','struct Clocks','#[test]'),('GA_PICTURES','src/pump.rs','    fn picture(id:', '    /// The readings of one turn')]:
+    for key,file,start,end in [('GA_RING','src/hosted.rs','pub struct Readings<T', 'impl Readings {'),('GA_FRAME_HOST','tests/android_host.rs','struct Clocks','#[test]'),('GA_PICTURES','src/pump.rs','    fn picture(id:', '    /// The readings of one turn')]:
         code=(tree/'game/android'/file).read_text()
         a=code.index(start)
         (work/key).write_text(code[a:code.index(end,a)])
@@ -97,6 +99,11 @@ def join(names):
         (work/'types.lsrk').write_text(types)
     for name in names:
         if name=='types': continue
+        if name=='hosted-ring':
+            text=(root/'hosted.lsrk').read_text()
+            a=text.index('pub fn ga_ring(')
+            out.append(text[a:text.index('@export_abi',a)])
+            continue
         text=(root/(name+'.lsrk')).read_text()
         out.append(re.sub(r'^from "(fields|types)\.lsrk" import .*','',text,flags=re.M))
     if 'types' in names:
@@ -201,7 +208,7 @@ if mode in ['integrate','all']:
     integrated(work,evidence)
     if mode=='integrate': sys.exit()
     rust(mixed=True)
-mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32'),'hosted':('axis==3','axis==2'),'readings':('n>64','n>=64'),'bake':('i+1<total','i+1<=total'),'carrier':('if ended: return 1','if ended: return 2'),'dispatch':('if n<8','if n<0'),'contacts':('if first and ga_spare(s)<2','if first and ga_spare(s)<65')}
+mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial'),'pump':('id<first.id','id<=first.id'),'host':('count==ga_outputs','count!=ga_outputs'),'input':('a.id>=32','a.id>32'),'hosted':('axis==3','axis==2'),'readings':('n>64','n>=64'),'bake':('i+1<total','i+1<=total'),'carrier':('if ended: return 1','if ended: return 2'),'dispatch':('if n<8','if n<0'),'contacts':('if first and ga_spare(s)<2','if first and ga_spare(s)<65'),'ring':('if hashes and','if hashes or')}
 for name,(a,b) in mutants.items():
     source=replay(parts(name))
     assert source.count(a)==1
