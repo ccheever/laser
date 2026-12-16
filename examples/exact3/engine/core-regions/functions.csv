@@ -11,16 +11,16 @@ delivered.lsrk,cr_pure,2,,roster
 delivered.lsrk,cr_own,3,exact-core-regions exact-core-products exact-core-plan app-modules,opcodes
 mounted.lsrk,cr_same_ascii,2,,events
 mounted.lsrk,cr_control,2,,events
-mounted.lsrk,cr_find_site,2,,events
+mounted.lsrk,cr_find_site,2,,events trie_chain
 mounted.lsrk,cr_node,3,exact-core-plan app-modules,
-mounted.lsrk,cr_control_id,3,exact-core-products exact-core-plan app-modules,
+mounted.lsrk,cr_control_id,2,exact-core-products exact-core-plan app-modules,
 mounted.lsrk,cr_sites_mount,3,exact-core-products exact-core-plan app-modules,full_node site_refusal
 mounted.lsrk,cr_handler,3,exact-core-products exact-core-plan app-modules,events
 mounted.lsrk,cr_invocation,3,exact-core-products exact-core-plan app-modules,events
 mounted.lsrk,cr_target,3,exact-core-products exact-core-plan app-modules,registration
 mounted.lsrk,cr_register,3,exact-core-products exact-core-plan app-modules,registration
 lib.lsrk,cr_charge,3,exact-core-products exact-core-plan app-modules,
-lib.lsrk,cr_refused,3,exact-core-products exact-core-plan app-modules,keys
+lib.lsrk,cr_refused,2,exact-core-products exact-core-plan app-modules,keys
 lib.lsrk,cr_typed,3,exact-core-products exact-core-plan app-modules,keys limits
 lib.lsrk,cr_numbered,3,exact-core-products exact-core-plan app-modules,counted mut_lib release_keys wide_1 wide_2
 lib.lsrk,cr_merge_reads,3,exact-core-products exact-core-plan,
@@ -31,7 +31,7 @@ gated.lsrk,cr_gated_render,2,,gates
 gated.lsrk,cr_branch,3,exact-core-products exact-core-plan app-modules,gates
 gated.lsrk,cr_arm_effect,3,exact-core-products exact-core-plan app-modules,
 topology.lsrk,cr_carrier,2,,topo_3
-topology.lsrk,cr_layout_parent,3,exact-core-products exact-core-plan app-modules,topo_3
+topology.lsrk,cr_layout_parent,2,exact-core-products exact-core-plan app-modules,topo_3
 topology.lsrk,cr_ascend,2,,topo_2
 topology.lsrk,cr_interval,3,exact-core-products exact-core-plan app-modules,topo_2
 topology.lsrk,cr_literal_argument,2,exact-core-plan,leaf
@@ -49,7 +49,7 @@ landing.lsrk,cr_key_reply,3,exact-core-plan app-modules,run_precedence
 event.lsrk,cr_json_end,2,,named
 event.lsrk,cr_name,2,,named
 event.lsrk,cr_named_event,2,app-modules,named named_capacity spans
-calls.lsrk,cr_program,3,exact-core-products exact-core-plan app-modules,enter_call
+calls.lsrk,cr_program,2,exact-core-products exact-core-plan app-modules,enter_call
 calls.lsrk,cr_call,3,exact-core-products exact-core-plan,
 calls.lsrk,cr_frame,3,exact-core-products exact-core-plan,enter_call
 calls.lsrk,cr_enter,3,exact-core-products exact-core-plan,enter_call
@@ -59,16 +59,16 @@ argument.lsrk,cr_prepare,2,app-modules,
 argument.lsrk,cr_member,2,,record_oracle
 argument.lsrk,cr_argument,2,app-modules,cursor record_args scalars
 argument.lsrk,cr_shapes,2,app-modules,shape_0 shape_1 shape_2
-matching.lsrk,cr_end_probe,3,exact-core-plan app-modules,edit_probe end_edits trim_budget
-matching.lsrk,cr_unique,3,exact-core-plan app-modules,edit_probe
+matching.lsrk,cr_end_probe,2,exact-core-plan app-modules,edit_probe end_edits trim_budget
+matching.lsrk,cr_unique,2,exact-core-plan app-modules,edit_probe
 matching.lsrk,cr_match,3,exact-core-products exact-core-plan app-modules,match_prefix
 matching.lsrk,cr_payload,3,exact-core-products exact-core-plan app-modules,
 matching.lsrk,cr_cut,2,exact-core-plan app-modules,cut_max decisions scopes_frame
 matching.lsrk,cr_prop,3,exact-core-products exact-core-plan,scopes_frame
 matching.lsrk,cr_text,3,exact-core-products exact-core-plan,scopes_frame
 matching.lsrk,cr_visit,3,exact-core-products exact-core-plan app-modules,visit_order
-matching.lsrk,cr_slot,3,exact-core-products exact-core-plan,visit_order
-matching.lsrk,cr_outside,3,exact-core-products exact-core-plan app-modules,
+matching.lsrk,cr_slot,2,exact-core-products exact-core-plan,visit_order
+matching.lsrk,cr_outside,2,exact-core-products exact-core-plan app-modules,
 walk.lsrk,cr_walk,3,exact-core-products exact-core-plan app-modules,walk_stack
 walk.lsrk,cr_child_path,3,exact-core-products exact-core-plan app-modules,walk_stack
 walk.lsrk,cr_arm,3,exact-core-products exact-core-plan app-modules,walk_stack
@@ -78,17 +78,19 @@ forest.lsrk,cr_held,2,exact-core-products exact-core-plan app-modules,fill_tree
 forest.lsrk,cr_shape,3,exact-core-products exact-core-plan app-modules,fill_tree
 forest.lsrk,cr_sole,3,exact-core-products exact-core-plan app-modules,
 forest.lsrk,cr_leaf_step,3,exact-core-products exact-core-plan app-modules,
-forest.lsrk,cr_contains,2,app-modules,leaf_plan nested_leaf wide_branch
+forest.lsrk,cr_contains,2,app-modules,leaf_plan nested_leaf short_work two_branches wide_branch
 forest.lsrk,cr_leaf_field,3,exact-core-plan,
 forest.lsrk,cr_binding,2,exact-core-products exact-core-plan app-modules,decisions leaf_plan
 forest.lsrk,cr_fill,2,exact-core-products exact-core-plan app-modules,decisions
 forest.lsrk,cr_enclosing,3,exact-core-plan,
-forest.lsrk,cr_check_style,3,exact-core-plan,
-initializers.lsrk,cr_schedule,3,exact-core-products exact-core-plan app-modules,schedule_3 schedule_5
-memo.lsrk,cr_cached,3,exact-core-products app-modules,memo_rows
+forest.lsrk,cr_check_style,2,exact-core-plan,
+initializers.lsrk,cr_schedule,2,exact-core-products exact-core-plan app-modules,schedule_3 schedule_5
+memo.lsrk,cr_cached,2,exact-core-products app-modules,memo_rows
 memo.lsrk,cr_freeze,3,exact-core-products app-modules,memo_rows
-memo.lsrk,cr_publish,3,exact-core-products exact-core-plan app-modules,memo_rows
+memo.lsrk,cr_publish,2,exact-core-products exact-core-plan app-modules,memo_rows
 memo.lsrk,cr_stage,3,exact-core-plan app-modules,live_slots
-memo.lsrk,cr_locate,3,exact-core-products exact-core-plan app-modules,live_slots
+memo.lsrk,cr_locate,2,exact-core-products exact-core-plan app-modules,live_slots
 gate_state.lsrk,cr_debit,3,exact-core-products exact-core-plan app-modules,debits
 gate_state.lsrk,cr_gate_walk,3,exact-core-products exact-core-plan app-modules,mut_gate_state
+pages.lsrk,cr_search,2,app-modules,mut_pages
+pages.lsrk,cr_read_page,3,exact-core-products exact-core-plan,mut_pages

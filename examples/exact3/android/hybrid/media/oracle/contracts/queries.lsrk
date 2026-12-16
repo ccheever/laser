@@ -1,0 +1,56 @@
+// Test-only projection of the link and admission queries in the five
+// observed cases. Require literal hrefs and literal controls in this
+// corpus. Reject unfamiliar expressions instead of guessing their value.
+fn ah_query_plan(data, pool: Slice[u8]) -> u32:
+	facets fuel
+	var words: FixedArray[u32,4096]=fixed_new()
+	var types: FixedArray[u8,512]=fixed_new()
+	if data.len%4!=0 or data.len/4>4096: return CP_DISPLAY_NONE
+	for i in 0..<data.len/4: words[i]=data.read_u32_le(i*4)
+	let rows=words.as_slice().take(data.len/4)
+	if rows.len<3 or rows[0]>rows.len-3 or rows[1]>512: return CP_DISPLAY_NONE
+	let ends=rows.tail(2).take(rows[0]+1)
+	var result: u32=0
+	if cl_plan_uses_video(rows:,pool:): result=1
+	var pos=rows[0]+3
+	for i in 0..<rows[1]:
+		if rows.len-pos<3: return CP_DISPLAY_NONE
+		let kind=rows[pos]
+		types[i]=as_u8(kind)
+		let count=rows[pos+2]
+		pos+=3
+		if count>(rows.len-pos)/4: return CP_DISPLAY_NONE
+		var gesture=false
+		var translated=false
+		for j in 0..<count:
+			let key=(rows[pos]<<16)|rows[pos+1]
+			let lo=rows[pos+2]
+			let hi=rows[pos+3]
+			if hi<lo or hi>pool.len: return CP_DISPLAY_NONE
+			let code=pool.tail(lo).take(hi-lo)
+			pos+=4
+			if key==219: gesture=cl_gesture(code:,ends:,pool:)
+			if (cl_node_flag(id:key,code:,ends:,pool:)&16)!=0: translated=true
+			if key==14:
+				let id=cp_display_direct(expr:code,op:2)
+				if id>=rows[0] or ends[id]>ends[id+1] or ends[id+1]>pool.len: return CP_DISPLAY_NONE
+				let href=pool.tail(ends[id]).take(ends[id+1]-ends[id])
+				if href.len>0 and (href[0]!=47 or href.eq_at(0,b"//")): result=result|4
+			if kind==12 and key==33:
+				let tag=cp_display_direct(expr:code,op:2)
+				if cp_display_string(rows:,pool:,id:tag,word:b"audio"): result=result|16
+			if kind==12 and key==85:
+				if code.len!=3 or code[0]!=1 or code[2]!=40: return CP_DISPLAY_NONE
+				if code[1]!=0: result=result|32
+		if translated and not gesture: result=result|8
+	if pos!=rows.len: return CP_DISPLAY_NONE
+	if cl_plan_uses_vectors(types.as_slice().take(rows[1])): result=result|2
+	return result
+
+fn ah_query_lines(text: Slice[u8]) -> i64:
+	facets fuel
+	var count: i64=0
+	for i in 0..<text.len:
+		if text[i]==10: count+=1
+	if text.len>0 and text[text.len-1]!=10: count+=1
+	return count

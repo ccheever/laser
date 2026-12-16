@@ -1,0 +1,45 @@
+from "types.lsrk" import SesSources
+from "source_path.lsrk" import ses_path_new, ses_path_store, ses_path_matches
+from "source_index.lsrk" import ses_index_same
+
+// Public references are one based. One index belongs to this snapshot.
+// The two revisions precede the raw Unix root in the metadata loan.
+@export_abi
+pub fn ses_sources_open(edit snapshot: SesSources, edit meta: Slice[u8], root: Slice[u8]) -> bool:
+	if meta.len<32 or root.len!=meta.len-32: return false
+	var path=ses_path_new(at: 32)
+	if not ses_path_store(edit row: path,edit pool: meta,name: root): return false
+	snapshot=SesSources(root: path.start+1,design: 0,files: 1,revision: 1,contract_revision: 17)
+	return true
+
+// Accept dot and separator aliases when comparing paths. Never decode
+// Unix bytes while matching a compiler overlay or a repeated public name.
+@export_abi
+pub fn ses_sources_alias(left, right: Slice[u8]) -> bool:
+	let row=SesSourcePath(start: 0,size: left.len)
+	if ses_path_matches(row:,pool: left,name: right): return true
+	return ses_index_same(left:,right:)
+
+// A design refers to a rank, never a path from another snapshot. A
+// freshly inserted name at or before that rank displaces the reference.
+@export_abi
+pub fn ses_sources_seal(edit snapshot: SesSources, edit meta: Slice[u8], t: Slice[u32], pool: Slice[u8], selected, inserted: u32) -> bool:
+	if meta.len<32 or t.len<2 or snapshot.files!=1: return false
+	if selected>t[0] or inserted>t[0]: return false
+	var design=selected
+	if inserted!=0 and inserted<=design:
+		if design==t[0]: return false
+		design+=1
+	var pair: FixedArray[u8,32]=fixed_new()
+	if not ses_sources_revision(t:,pool:,only: false,edit dst: pair.as_mut_slice()): return false
+	if not ses_sources_revision(t:,pool:,only: true,edit dst: pair.as_mut_slice().tail_mut(16)): return false
+	for i in 0..<32: meta[i]=pair[i]
+	snapshot.design=design
+	return true
+
+// Only an edit through the conventional design name follows a selected
+// alternative. A zero result keeps the public name from the request.
+@export_abi
+pub fn ses_sources_redirect(snapshot: SesSources, name: Slice[u8]) -> u32:
+	if not ses_src_same(a: name,b: b"app.forma"): return 0
+	return snapshot.design

@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "loop/oracle/check.py", line 348, in <module>
+    main()
+  File "loop/oracle/check.py", line 325, in main
+    evidence['inventory'] = inventory()
+  File "loop/oracle/check.py", line 114, in inventory
+    assert not {r['rust_path'] for r in top} & set(owned), (key, 'rows in both ledgers')
+AssertionError: ('inventory', 'rows in both ledgers')

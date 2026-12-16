@@ -1,0 +1,91 @@
+from "inline.lsrk" import cli_snapshot_proposal, cli_snapshot_inline, cli_snapshot_inline_accept
+from "text.lsrk" import base_validate
+
+@export_abi
+pub fn cli_snapshot_gallery(index: u32, names: Slice[u8], ends: Slice[u32]) -> u32:
+	var at: u32=0
+	var found=false
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<at or end>names.len: return 0
+		let n=end-at
+		if base_validate(names.tail(at).take(n))!=as_u64(n): return 0
+		if n==15 and names.eq_at(at,b"accessoryInline"): found=true
+		at=end
+	if not found or at!=names.len: return 0
+	return cli_snapshot_proposal(index)
+
+// A mounted forest in preorder. Each node carries its immediate child
+// count and two string ends. A leaf hides its entire remaining subtree.
+pub fn cli_snapshot_walk(nodes: Slice[u32], text: Slice[u8], edit counts: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if nodes.len%5!=0 or counts.len!=3: return false
+	for j in 0..<3: counts[j]=0
+	var at: u32=0
+	var hidden: u64=0
+	var pending: u64=0
+	for i in 0..<nodes.len/5:
+		let p=i*5
+		let children=as_u64(nodes[p])
+		if pending!=0: pending-=1
+		pending+=children
+		let middle=nodes[p+3]
+		let end=nodes[p+4]
+		if nodes[p+2]>1 or middle<at or end<middle or end>text.len: return false
+		let role=text.tail(at).take(middle-at)
+		let tag=text.tail(middle).take(end-middle)
+		if base_validate(role)!=as_u64(role.len) or base_validate(tag)!=as_u64(tag.len): return false
+		at=end
+		if hidden>0:
+			hidden=hidden-1+children
+			continue
+		let next=cli_snapshot_inline(node: nodes[p+1], hidden: nodes[p+2]==1, role:, tag:, edit counts:)
+		if next==0: hidden=children
+	return pending==0 and at==text.len
+
+fn cli_gallery_put(at: u32, s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if at>dst.len or s.len>dst.len-at: return 4294967295
+	for i in 0..<s.len: dst[at+i]=s[i]
+	return at+s.len
+
+fn cli_gallery_decimal(at, value: u32, edit dst: Slice[u8]) -> u32:
+	var buf: FixedArray[u8, 10]=fixed_new()
+	var n=value
+	var i: u32=10
+	while i>0:
+		i-=1
+		buf[i]=as_u8(48+n%10)
+		n=n/10
+		if n==0: break
+	return cli_gallery_put(at:, s: buf.as_slice().tail(i), edit dst:)
+
+// Return zero on admission, a byte count on refusal, -1 on short output,
+// and -2 for a malformed tape or proposal outside the gallery.
+@export_abi
+pub fn cli_snapshot_preview(index: u32, name: Slice[u8], failed: bool, reason: Slice[u8], nodes: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if index>=3: return -2
+	var counts: FixedArray[u32, 3]=fixed_new()
+	if not failed:
+		if not cli_snapshot_walk(nodes:, text:, edit counts: counts.as_mut_slice()): return -2
+		if cli_snapshot_inline_accept(counts.as_slice()): return 0
+	var p=cli_gallery_put(at: 0, s: b"widget ", edit dst:)
+	p=cli_gallery_put(at: p, s: name, edit dst:)
+	p=cli_gallery_put(at: p, s: b" accessoryInline at ", edit dst:)
+	if index==0: p=cli_gallery_put(at: p, s: b"225 \xc3\x97 26: ", edit dst:)
+	if index==1: p=cli_gallery_put(at: p, s: b"168 \xc3\x97 11.5: ", edit dst:)
+	if index==2: p=cli_gallery_put(at: p, s: b"13.5 \xc3\x97 13.5: ", edit dst:)
+	if failed:
+		p=cli_gallery_put(at: p, s: b"preview evaluation failed: ", edit dst:)
+		p=cli_gallery_put(at: p, s: reason, edit dst:)
+	else:
+		p=cli_gallery_put(at: p, s: b"preview has ", edit dst:)
+		p=cli_gallery_decimal(at: p, value: counts[0], edit dst:)
+		p=cli_gallery_put(at: p, s: b" text/time leaves, ", edit dst:)
+		p=cli_gallery_decimal(at: p, value: counts[1], edit dst:)
+		p=cli_gallery_put(at: p, s: b" images and ", edit dst:)
+		p=cli_gallery_decimal(at: p, value: counts[2], edit dst:)
+		p=cli_gallery_put(at: p, s: b" other leaves", edit dst:)
+	p=cli_gallery_put(at: p, s: b"; emit exactly one `text` or `time` leaf plus at most one optional image, using `snapshot_viewport` to keep other families' layout", edit dst:)
+	if p==4294967295: return -1
+	return as_i64(p)

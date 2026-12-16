@@ -1,9 +1,20 @@
+from "fields.lsrk" import GsComponent
+from "fields.lsrk" import GsAt
+from "fields.lsrk" import GsWatching
+from "fields.lsrk" import GsWatchedRow
+from "fields.lsrk" import GsWrote
 from "fields.lsrk" import GsCodec
 from "fields.lsrk" import GsHandle
 from "fields.lsrk" import GsRun
 from "fields.lsrk" import GsEntity
 from "fields.lsrk" import GsBundleItem
 from "fields.lsrk" import GsSpan
+from "operations.lsrk" import gs_type_bind
+from "operations.lsrk" import gs_type_resolve
+from "operations.lsrk" import gs_at_intern
+from "operations.lsrk" import gs_at_resolve
+from "operations.lsrk" import gs_watch_select
+from "operations.lsrk" import gs_wrote_publish
 from "operations.lsrk" import gs_codec_shape
 from "operations.lsrk" import gs_codec_encode
 from "operations.lsrk" import gs_dense_slices
@@ -34,6 +45,8 @@ pub fn test_gs_ops_codec() -> bool:
 	if dst.as_slice().read_u64_le(0)!=0: return false
 	if gs_codec_encode(codec: item, low: 7, high: 4294967295, edit dst: dst.as_mut_slice())!=8: return false
 	if dst.as_slice().read_u64_le(0)!=0xffffffff00000007: return false
+	if gs_codec_encode(codec: item, low: 4294967295, high: 4294967295, edit dst: dst.as_mut_slice())!=8: return false
+	if dst.as_slice().read_u64_le(0)!=18446744073709551615: return false
 	item.kind=4
 	if gs_codec_encode(codec: item, low: 0x0102030405060708, high: 0, edit dst: dst.as_mut_slice())!=8: return false
 	if dst.as_slice().read_u64_le(0)!=0x0102030405060708: return false
@@ -89,6 +102,14 @@ pub fn test_gs_ops_bundle() -> bool:
 	if entity.index!=127 or entity.generation!=8: return false
 	if gs_visit_entity(members: mask.as_slice(), generations: generations.as_slice(), base: 4294967232, start: 1, edit entity:): return false
 	if gs_visit_entity(members: mask.as_slice(), generations: generations.as_slice(), base: 0, start: 64, edit entity:): return false
+	if gs_visit_entity(members: mask.as_slice(), generations: generations.as_slice().take(63), base: 0, start: 0, edit entity:): return false
+	if gs_visit_entity(members: mask.as_slice().take(0), generations: generations.as_slice(), base: 0, start: 0, edit entity:): return false
+	var extra: FixedArray[u64, 2]=fixed_new()
+	extra[0]=1
+	if gs_visit_entity(members: extra.as_slice(), generations: generations.as_slice(), base: 0, start: 0, edit entity:): return false
+	if not gs_visit_entity(members: mask.as_slice(), generations: generations.as_slice(), base: 4294967231, start: 63, edit entity:): return false
+	if entity.index!=4294967294: return false
+	entity.index=127
 	var columns: FixedArray[GsHandle, 2]=fixed_new()
 	columns[1]=GsHandle(slot: 1, generation: 2)
 	var prior=GsHandle(slot: 3, generation: 5)
@@ -130,3 +151,135 @@ pub fn test_gs_ops_run() -> bool:
 	if gs_page_visit(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 65, past: 66, skip: true, edit span:)!=0: return false
 	if gs_page_visit(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 3, past: 2, skip: false, edit span:)!=3: return false
 	return gs_page_visit(primary: primary.as_slice(), fallback: fallback.as_slice(), start: 0, past: 513, skip: false, edit span:)==3
+
+@export_abi
+pub fn test_gs_ops_type_aliases() -> bool:
+	var keys: Arena[u64]=arena_new(0)
+	var kinds: Arena[GsComponent]=arena_new(0)
+	var member=GsComponent(id: 13, list: 7, index: 0, class: 1, schema: 19)
+	if gs_type_bind(edit keys:, edit kinds:, key: 0, member:, limit: 2): return false
+	if gs_type_bind(edit keys:, edit kinds:, key: 1, member:, limit: 0): return false
+	if keys.len!=0 or kinds.len!=0: return false
+	if not gs_type_bind(edit keys:, edit kinds:, key: 4294967297, member:, limit: 2): return false
+	if not gs_type_bind(edit keys:, edit kinds:, key: 4294967297, member:, limit: 2): return false
+	member.id=14
+	if gs_type_bind(edit keys:, edit kinds:, key: 4294967297, member:, limit: 2): return false
+	member.id=13
+	member.list=8
+	if gs_type_bind(edit keys:, edit kinds:, key: 4294967297, member:, limit: 2): return false
+	member.list=7
+	member.class=0
+	if gs_type_bind(edit keys:, edit kinds:, key: 4294967297, member:, limit: 2): return false
+	member.class=1
+	member.index=2
+	if gs_type_bind(edit keys:, edit kinds:, key: 4294967297, member:, limit: 2): return false
+	member.class=2
+	if gs_type_bind(edit keys:, edit kinds:, key: 4294967297, member:, limit: 2): return false
+	if not gs_type_bind(edit keys:, edit kinds:, key: 1, member:, limit: 2): return false
+	if gs_type_bind(edit keys:, edit kinds:, key: 3, member:, limit: 2): return false
+	if keys.len!=2 or kinds.len!=2: return false
+	if not gs_type_bind(edit keys:, edit kinds:, key: 1, member:, limit: 2): return false
+	member.schema=9
+	if gs_type_bind(edit keys:, edit kinds:, key: 3, member:, limit: 3): return false
+	member.schema=19
+	member.class=3
+	if gs_type_bind(edit keys:, edit kinds:, key: 3, member:, limit: 3): return false
+	member.schema=0
+	member.class=1
+	if gs_type_bind(edit keys:, edit kinds:, key: 3, member:, limit: 3): return false
+	member.class=3
+	if keys.len!=2 or kinds.len!=2: return false
+	if gs_type_resolve(edit keys:, edit kinds:, key: 1, schema: 9, edit member:): return false
+	if gs_type_resolve(edit keys:, edit kinds:, key: 2, schema: 19, edit member:): return false
+	if member.class!=3: return false
+	if not gs_type_resolve(edit keys:, edit kinds:, key: 1, schema: 19, edit member:): return false
+	if member.class!=2 or member.index!=2: return false
+	if not gs_type_resolve(edit keys:, edit kinds:, key: 4294967297, schema: 19, edit member:): return false
+	if member.index!=0 or member.class!=1 or member.list!=7 or member.id!=13 or member.schema!=19: return false
+	keys.pop()
+	if gs_type_bind(edit keys:, edit kinds:, key: 3, member:, limit: 3): return false
+	return not gs_type_resolve(edit keys:, edit kinds:, key: 4294967297, schema: 19, edit member:)
+
+@export_abi
+pub fn test_gs_ops_locations() -> bool:
+	let none: u32=4294967295
+	var sites: Arena[GsAt]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if gs_at_intern(edit sites:, edit bytes:, file: b"a.rs", line: 0, column: 1, limit: 20)!=none: return false
+	if gs_at_intern(edit sites:, edit bytes:, file: b"a.rs", line: 1, column: 0, limit: 20)!=none: return false
+	if gs_at_intern(edit sites:, edit bytes:, file: b"a.rs", line: 1, column: 2, limit: 4)!=0: return false
+	if gs_at_intern(edit sites:, edit bytes:, file: b"b.rs", line: 1, column: 2, limit: 7)!=none: return false
+	if gs_at_intern(edit sites:, edit bytes:, file: b"b.rs", line: 1, column: 2, limit: 8)!=1: return false
+	if gs_at_intern(edit sites:, edit bytes:, file: b"b.rs", line: 1, column: 2, limit: 8)!=1: return false
+	if gs_at_intern(edit sites:, edit bytes:, file: b"b.rs", line: 1, column: 3, limit: 12)!=2: return false
+	if gs_at_intern(edit sites:, edit bytes:, file: b"b.rs", line: 2, column: 3, limit: 16)!=3: return false
+	if gs_at_intern(edit sites:, edit bytes:, file: b"b.", line: 2, column: 3, limit: 18)!=4: return false
+	if sites.len!=5 or bytes.len!=18 or bytes.at(4)!=98 or bytes.at(7)!=115: return false
+	var at=sites.at(4)
+	if not gs_at_resolve(edit sites:, id: 1, edit at:): return false
+	if gs_at_resolve(edit sites:, id: 5, edit at:): return false
+	if at.file.first!=4 or at.file.count!=4 or at.line!=1 or at.column!=2: return false
+	if gs_at_intern(edit sites:, edit bytes:, file: b"a.rs", line: 1, column: 2, limit: 18)!=0: return false
+	if gs_at_intern(edit sites:, edit bytes:, file: b"", line: 1, column: 1, limit: 17)!=none: return false
+	if gs_at_intern(edit sites:, edit bytes:, file: b"", line: 1, column: 1, limit: 18)!=5: return false
+	if gs_at_intern(edit sites:, edit bytes:, file: b"z", line: 1, column: 1, limit: 18)!=none: return false
+	sites[0]=GsAt(file: GsSpan(first: 17, count: 4), line: 1, column: 2)
+	if gs_at_intern(edit sites:, edit bytes:, file: b"a.rs", line: 1, column: 2, limit: 24)!=none: return false
+	sites[0]=GsAt(file: GsSpan(first: none, count: 4), line: 1, column: 2)
+	return gs_at_intern(edit sites:, edit bytes:, file: b"a.rs", line: 1, column: 2, limit: 24)==none
+
+@export_abi
+pub fn test_gs_ops_watch() -> bool:
+	let none: u32=4294967295
+	var rows: FixedArray[GsWatchedRow, 6]=fixed_new()
+	let absent=GsSpan(first: none, count: 0)
+	for i in 0..<6:
+		rows[i]=GsWatchedRow(index: i*4, before: absent, present: 0)
+	rows[3]=GsWatchedRow(index: 8, before: GsSpan(first: 0, count: 0), present: 1)
+	var watch=GsWatching(bits: 1, codec: 2, rows: GsSpan(first: 1, count: 4))
+	if gs_watch_select(watch:, rows: rows.as_slice(), index: 8, closing: true, poisoned: false, reads_poison: false, every: false)!=3: return false
+	if gs_watch_select(watch:, rows: rows.as_slice(), index: 8, closing: true, poisoned: true, reads_poison: false, every: false)!=none: return false
+	if gs_watch_select(watch:, rows: rows.as_slice(), index: 8, closing: true, poisoned: true, reads_poison: true, every: false)!=3: return false
+	if gs_watch_select(watch:, rows: rows.as_slice(), index: 4, closing: true, poisoned: false, reads_poison: false, every: false)!=none: return false
+	if gs_watch_select(watch:, rows: rows.as_slice(), index: 4, closing: false, poisoned: true, reads_poison: false, every: false)!=1: return false
+	if gs_watch_select(watch:, rows: rows.as_slice(), index: 16, closing: false, poisoned: false, reads_poison: false, every: false)!=4: return false
+	if gs_watch_select(watch:, rows: rows.as_slice(), index: 20, closing: false, poisoned: false, reads_poison: false, every: false)!=none: return false
+	if gs_watch_select(watch:, rows: rows.as_slice(), index: 0, closing: false, poisoned: false, reads_poison: false, every: false)!=none: return false
+	if gs_watch_select(watch:, rows: rows.as_slice(), index: 9, closing: false, poisoned: false, reads_poison: false, every: true)!=1: return false
+	watch.bits=0
+	if gs_watch_select(watch:, rows: rows.as_slice(), index: 8, closing: false, poisoned: false, reads_poison: false, every: true)!=none: return false
+	watch.bits=1
+	watch.rows=GsSpan(first: 1, count: 0)
+	if gs_watch_select(watch:, rows: rows.as_slice(), index: 8, closing: false, poisoned: false, reads_poison: false, every: true)!=none: return false
+	watch.rows=GsSpan(first: none, count: 1)
+	if gs_watch_select(watch:, rows: rows.as_slice(), index: 8, closing: false, poisoned: false, reads_poison: false, every: true)!=none: return false
+	watch.rows=GsSpan(first: 0, count: 6)
+	if gs_watch_select(watch:, rows: rows.as_slice(), index: 20, closing: false, poisoned: false, reads_poison: false, every: false)!=5: return false
+	watch.rows=GsSpan(first: 2, count: 5)
+	return gs_watch_select(watch:, rows: rows.as_slice(), index: 8, closing: false, poisoned: false, reads_poison: false, every: false)==none
+
+@export_abi
+pub fn test_gs_ops_events() -> bool:
+	let none: u32=4294967295
+	var events: Arena[GsWrote]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not gs_wrote_publish(edit events:, edit bytes:, component: 9, index: 8, how: 1, at: 1, sites: 2, had: false, has: true, before: b"", after: b"", limit: 0): return false
+	let first=events.at(0)
+	if first.before.first!=none or first.after.first!=0 or first.after.count!=0 or first.at!=1: return false
+	if not gs_wrote_publish(edit events:, edit bytes:, component: 11, index: 5, how: 0, at: 0, sites: 2, had: true, has: true, before: b"ab", after: b"c", limit: 3): return false
+	let second=events.at(1)
+	if second.before.first!=0 or second.before.count!=2 or second.after.first!=2 or second.after.count!=1: return false
+	if second.component!=11 or second.index!=5 or second.how!=0 or second.at!=0: return false
+	if gs_wrote_publish(edit events:, edit bytes:, component: 9, index: 8, how: 4, at: 0, sites: 1, had: true, has: true, before: b"d", after: b"e", limit: 4): return false
+	if gs_wrote_publish(edit events:, edit bytes:, component: 9, index: 8, how: 4, at: 1, sites: 1, had: true, has: false, before: b"d", after: b"", limit: 4): return false
+	if gs_wrote_publish(edit events:, edit bytes:, component: 9, index: 8, how: 5, at: 0, sites: 1, had: true, has: false, before: b"d", after: b"", limit: 4): return false
+	if gs_wrote_publish(edit events:, edit bytes:, component: 9, index: 8, how: 4, at: 0, sites: 1, had: false, has: false, before: b"d", after: b"", limit: 4): return false
+	if gs_wrote_publish(edit events:, edit bytes:, component: 9, index: 8, how: 4, at: 0, sites: 1, had: false, has: false, before: b"", after: b"q", limit: 4): return false
+	if gs_wrote_publish(edit events:, edit bytes:, component: 9, index: 8, how: 4, at: 0, sites: 1, had: true, has: false, before: b"qr", after: b"", limit: 4): return false
+	if gs_wrote_publish(edit events:, edit bytes:, component: 9, index: 8, how: 4, at: 0, sites: 1, had: true, has: true, before: b"q", after: b"rs", limit: 5): return false
+	if gs_wrote_publish(edit events:, edit bytes:, component: 9, index: 8, how: 4, at: 0, sites: 1, had: true, has: false, before: b"", after: b"", limit: 2): return false
+	if events.len!=2 or bytes.len!=3: return false
+	if not gs_wrote_publish(edit events:, edit bytes:, component: 9, index: 8, how: 4, at: 0, sites: 1, had: true, has: false, before: b"d", after: b"", limit: 4): return false
+	let last=events.at(2)
+	if last.before.first!=3 or last.before.count!=1 or last.after.first!=none: return false
+	return bytes.len==4 and bytes.at(0)==97 and bytes.at(1)==98 and bytes.at(2)==99 and bytes.at(3)==100

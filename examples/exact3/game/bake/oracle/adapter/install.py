@@ -3,10 +3,13 @@ def patch(text,start,end,body):
     return text[:i]+body+text[text.index(end,i):]
 
 s=lib.read_text()
-s=patch(s,'        match name {','\n}\n','''        let mut why=vec![0;name.len()+96];
-        let op=k::gb_parse(name.as_bytes(),&mut why).unwrap();
+s=patch(s,'        match name {','\n}\n','''        let long=k::gb_chunked(name.len() as u64).unwrap();
+        let field=if long{&[0][..]}else{name.as_bytes()};
+        let mut why=vec![0;field.len()+96];
+        let op=k::gb_parse(field,&mut why).unwrap();
         if op>>32!=0{
             why.truncate(op as u32 as usize);
+            if long{why=expand_field(&why,name.as_bytes());}
             return Err(String::from_utf8(why).unwrap())
         }
         Ok([Self::Vulkan,Self::MetalMacOs,Self::MetalIos,Self::MetalIosSimulator][op as usize])
@@ -21,9 +24,12 @@ s=patch(s,'        match name {','\n}\n','''        let mut why=vec![0;name.len(
     pub fn metal_target(self)->Option<MetalTarget>{
         [MetalTarget::MacOs,MetalTarget::Ios,MetalTarget::IosSimulator].get(k::gb_metal(self as u32).unwrap() as usize).copied()
     }''')
-s=patch(s,'        let mut out = String::new();','\n    }','''        let mut bytes=vec![0;self.world.len()+384];
-        let n=k::gb_meta(self.world.as_bytes(),self.target as u32,&self.bundle_sha256,&self.manifest_sha256,self.key_rows.try_into().unwrap(),self.shader_count.try_into().unwrap(),self.layout_count.try_into().unwrap(),&mut bytes).unwrap();
+s=patch(s,'        let mut out = String::new();','\n    }','''        let long=k::gb_chunked(self.world.len() as u64).unwrap();
+        let field=if long{&[0][..]}else{self.world.as_bytes()};
+        let mut bytes=vec![0;field.len()+384];
+        let n=k::gb_meta(field,self.target as u32,&self.bundle_sha256,&self.manifest_sha256,self.key_rows as u64,self.shader_count as u64,self.layout_count as u64,&mut bytes).unwrap();
         bytes.truncate(n as usize);
+        if long{bytes=expand_field(&bytes,self.world.as_bytes());}
         String::from_utf8(bytes).unwrap()''')
 s=patch(s,'    let mut out = String::with_capacity(64);','\n}', '''    let mut bytes=vec![0;64];
     assert_eq!(k::gb_hex(digest,&mut bytes,0).unwrap(),64);
@@ -130,3 +136,5 @@ s=s.replace('let table=captured.table.encode();','let table=encode_table(&captur
 s=s.replace('ShaderKeys::decode(bundle)','decode_table(bundle)')
 s=s.replace('Row::new(key, &decl.wgsl)','Row{key,text:k::rc_text_digest(decl.wgsl.as_bytes()).unwrap()}')
 lib.write_text(s+'\n'+(oracle/'adapter/table.rs').read_text())
+
+lib.write_text(lib.read_text()+'\n'+(oracle/'adapter/chunks.rs').read_text())

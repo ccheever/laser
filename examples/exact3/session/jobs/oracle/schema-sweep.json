@@ -1,0 +1,21 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": "00184c12ba267b0b0587be4ecf0de18fdffd13368b2b31d405c3f79ca473ecf7",
+  "results": "5d4ebcd86ef44e288497858d76ac79a3154c6bd16347961fd685a16d305b4e79",
+  "command": [
+    "kmutate",
+    "schema.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+    "--run",
+    "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm && \"$LASER\" test entry.lsrk --json",
+    "--jobs",
+    "2",
+    "--max",
+    "40",
+    "--out",
+    "oracle/schema-sweep.tsv"
+  ]
+}

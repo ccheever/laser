@@ -13,12 +13,12 @@ the Rust crate. This table includes scoped visibility and test support.
 | check_shader_capabilities | gv_admission_scan, gv_admission_shader | K advances a 64-bit instruction cursor over borrowed SPIR-V words and checks grants. |
 | check_compute_workgroup_size | gv_admission_compute | Borrowed device limits and local size. |
 | check_transient_texture | gv_admission_transient | Creation descriptor and lazy-heap flag. |
-| Minimums, minimums | gv_admission_minimums | K sorts and coalesces per-slot maxima. The scratch object adapter borrows K’s ordered output. |
+| Minimums, minimums | gv_admission_minimums, gv_admission_merge | K sorts and coalesces per-slot maxima. The scratch object adapter borrows K’s ordered output. |
 | footprint, binding | gv_admission_footprint, gv_admission_binding | Command borrows limits and receives size or refusal. |
-| layout_totals | gv_admission_layout | Call owns descriptor counters. |
+| layout_totals | gv_admission_layout, gv_admission_counts | K updates 20 counters across pages. |
 | vertex_alignment, vertex_width | gv_admission_vertex | Pure wire-format lookup. |
 | Preflight::texture, framebuffer_samples | gv_admission_image_key, gv_admission_image | K chooses usage and the applicable framebuffer mask, then checks the image against its snapshot. |
-| Preflight::pipeline, pipeline_formats, compute_pipeline | gv_admission_pipeline, gv_admission_select | K selects entries, checks reflection, layout digest, interfaces and device limits and returns sorted minimums. Rust supplies immutable spans. |
+| Preflight::pipeline, pipeline_formats, compute_pipeline | gv_admission_pipeline, gv_admission_select, gv_admission_name | K selects entries, checks reflection, layout digest, interfaces and device limits and returns sorted minimums. Rust supplies immutable spans. |
 | Preflight::check_compute_dispatch | gv_admission_dispatch | K checks the raw binding lists and publishes the checked bit. Rust retains it across callbacks. |
 | Limit, image, pipeline and dispatch refusals | gv_admission_explain, gv_admission_reason | K writes UTF-8 bytes. Frame-prefix replay compares reason codes and progress. |
 | held_to_the_whole_check, tests::keeps, tests::compare_with_the_whole_check | Rust controls | Test oracle keeps seeded stale state and whole-frame comparisons. |
@@ -29,7 +29,7 @@ the Rust crate. This table includes scoped visibility and test support.
 Read join.txt followed by owner.txt after the Vulkan root's vendor
 providers and core. Stage the published sibling modules and place their
 imports at the start as in oracle/program.py.
-The 24 ABI entries take one mutable u64 slice and return a u32. Use the
+The 27 ABI entries take one mutable u64 slice and return a u32. Use the
 typed fields specified at each function. These loans require valid enum
 tags, descriptor lengths, inner offsets and indices from shared validation.
 They are unsuitable for untrusted wire data. No pointer outlives the call.
@@ -53,32 +53,58 @@ initialized state between calls. Shared handles are opaque. The
 registry and payload indices are borrowed only during one observation
 of the immutable queue. See NOTES.md for the missing connections.
 
+For the persistent table, operation 4 chooses a page by the top byte of the
+ID. Each page has a nine-word header followed by six-word rows sorted by
+ID. Operation 0 reads an existing ID. Operation 1 inserts or replaces a
+row and indicates whether the binding changed. The frame reader uses a
+separate arena indexed by handle and namespace bits.
+
+The limits adapter lends at most 4,096 binding pairs at a time. The 20
+running counters occupy words 13 through 32 and word 33 carries final
+and overflow notification flags. The minimum reducer orders runs of up
+to 1,024 triples. Its merge operation writes the smaller head or the
+larger size at an equal key and returns which heads to consume. Names
+can be compared in 4,096-byte windows. Dispatch requests another binding
+window with status 30. The adapter can ask K to notify it of addition
+or multiplication overflow before writing output. Codes 256 and 257
+respectively trigger the caller's Rust overflow behavior. A wrapping
+caller retries without notifications.
+
 ## Reproduction
 
-Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, K_PIN,
-EXACT3_PIN, CARGO_TARGET_DIR and RUST_TREE set for the port. The lane
-environment supplies the Rust path by default. Keep kmutate, Node, Python,
-cc and the pinned Rust toolchain on PATH. The default compares the pinned
-oracle against oracle/expanded, runs all three K arms, Wasm32, both Rust
-workspaces on Linux and the mutation campaign, then writes evidence.json.
-Integration records failures even when both sets of outcomes agree.
-The fixed cases in oracle/refusals come from the live adapter comparison.
-The mutation driver tests them in addition to oracle/expanded. The
-generator runs the one-million-name Rust test separately and explicitly.
-Unchanged sweeps are retained with the tested compiler and digests.
-A change to the relevant source, shared modules, provider, vectors
-or guards invalidates the corresponding result.
-`./check.sh record` refreshes expanded from Rust. The inherited oracle/vectors
-remains the five-entry baseline. `./check.sh bench` prints raw paired samples.
-Run `./check.sh joined` separately to rebuild the lead's aggregate and replay
-the same vectors against both the linked native library and Wasm32 with
-Node 24. This uses the lead's aggregate staging area.
+Run `./check.sh check` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
+K_PIN, EXACT3_PIN, CARGO_TARGET_DIR and RUST_TREE in the environment.
+Keep kmutate, Node, Python, cc and the pinned Rust toolchain on PATH.
+A full checkout supplies the published base snapshots. Set
+EXACT3_SNAPSHOTS to that directory when staging only the Vulkan subtree.
 
-Production K totals 1,198 lines. Local scaffolding includes 1,434 lines
-of Rust oracle and benchmark fragments, 412 lines of adapter fragments
-including the shared reflection and draw marshalling, 590 lines of
-Python including scratch patches and the C driver template, 422 lines
-of K guards, 20 JavaScript lines and 23 shell lines. These counts
-exclude shared lead tools, generated bindings, the extracted Rust
-source and data. See coverage.csv for status and research.md for
-limits of the evidence.
+* `./check.sh k` builds the committed K as a static library without Rust.
+* `./check.sh test` rebuilds the native oracle and runs both per-entry
+  controls. The default check also runs the three K test arms, Wasm32,
+  the generators, both exception modes, the live wrappers and the Linux
+  stock and overlay suites. It verifies saved sweep inputs and compares
+  the resulting evidence without changing the saved files.
+* `./check.sh record` refreshes oracle/expanded, runs changed sweeps and
+  writes evidence.json and its checksum. The older oracle/vectors holds
+  the inherited five-entry baseline. The sweep driver also uses the three
+  Rust refusal buffers in oracle/refusals.
+* `./check.sh audit` builds the unchanged library and the 17 specific
+  reviewer edits separately. Each edit must compile, then fail fixed
+  vector replay. No Rust answers are recomputed by this step.
+* `./check.sh bench` prints paired transfer times and table growth samples.
+* `./check.sh joined` invokes the shared inventory check. Its current
+  treatment of standalone owners is described in NOTES.md.
+  `./check.sh joined manifests` stages the declared production manifests
+  in scratch and adds the admission owner to that build. Both joined
+  libraries replay the expanded vectors, including Wasm32 under Node.
+
+See coverage.csv for ownership and research.md for the evidence limits.
+
+## Size
+
+The 12 production K files contain 1,320 lines. Scaffolding includes
+1,777 Rust oracle and benchmark lines, 570 lines in the adapter fragments,
+819 Python lines including the scratch patch scripts, 652 lines of K
+guards, 20 C driver lines, 20 JavaScript lines and 24 shell lines.
+These figures exclude data, generated bindings, extracted Rust and shared
+lead tools.

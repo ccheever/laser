@@ -18,6 +18,47 @@ A failed copy leaves prior output intact. The status owner retires the
 loan on replacement or session close. No new fields in types.lsrk are
 needed to consume these rows.
 
+## Live surface and wire consumers
+
+The group's surface/storage/registry.lsrk and transport.lsrk use the
+same defining siblings. TuiRegistry retains listener spans, callback
+roots and frame bytes. TuiWire owns the transaction's signature and
+traversal tables. The combined check exercises the lead controllers and
+these generated sessions with the same VM assertions.
+
+controllers/creation.lsrk projects TuiSurfaceJsContextRow into five session
+words. They hold generation, staging and the three VM root indices for
+listeners, methods and unsubscribe. controllers/events.lsrk uses the named
+TuiSurfaceListenerRow request to select each callback. Registration
+retains a two-word header with the bucket code and presence bit and a
+separate byte loan from TuiText. This preserves a scoped empty name
+through disposal. The array slot is published after successful insertion. controllers/route.lsrk
+copies a validated TuiSurfaceBytesRow before the VM buffer loan ends.
+The terminal store owns the accepted frame until its last reader leaves.
+controllers/walk.lsrk uses TuiValueTraversalRow. The active call retains the
+child cursor, bound, input and schema offsets, next depth and capacity.
+A failed child resumes its parent for error decoration and root cleanup.
+
+## Live serve consumers
+
+serve/credit.lsrk projects TuiBudgetGuardRow and TuiLatestBinarySlotRow
+into four u64 words. Two retain the length and presence of the payload.
+The others hold the requested atomic operands. The host supplies the
+counter, byte limit and current observation. Retry uses the value returned
+by the failed exchange. Commands 1 through 3 request load, exchange and
+subtract. Results 4, 5 and 6 mean refusal, success and success with
+notification or delivery. Release the lock after applying the result.
+
+serve/lifecycle.lsrk consumes TuiActiveServerRow, TuiActiveSocketRow and
+TuiPendingRequestRow projections in map iteration order. Supply pairs
+of server ID and generation, triples of socket ID, server ID and sender
+presence, and pairs of request and server IDs. All fields are u64. The
+result is the word count of a sequence of operation and ID pairs.
+Discard the entire plan on 0xffffffff. The operations detach a server,
+remove a socket, close and remove a socket, cancel a request, signal
+shutdown and release roots, then optionally clear the entire context.
+An explicit stop can find sockets even when their server is absent.
+
 ## shared/text.lsrk
 
 * TuiText holds role, start and count as u32 in this order. A role is

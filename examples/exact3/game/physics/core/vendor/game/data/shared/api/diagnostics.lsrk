@@ -1,0 +1,145 @@
+from "records.lsrk" import GdsNotes, GdsFragment
+
+// Owned diagnostics in a caller's bytes. Each call that adds bytes
+// returns 0, GD_NONE for a refused argument, or else the total byte
+// count it needs, leaving the notes and the fragment unchanged; grow
+// the slice keeping its used prefix and call again. A fragment is a
+// value: copying it into a scope or load error keeps every part.
+
+fn gdsd_empty() -> GdsFragment:
+	return GdsFragment(kind: 0, error: 0, at: 0, why: 0, tag: 0, ty: 0, site: 0, text: 0, text_len: 0, receipt: 0, receipt_len: 0, arguments: 0, path: 0, path_len: 0)
+
+fn gdsd_need(notes: GdsNotes, size: u64) -> u32:
+	let total=as_u64(notes.bytes)+size
+	if total>4294967294: return GD_NONE
+	return as_u32(total)
+
+pub fn gds_notes() -> GdsNotes:
+	return GdsNotes(bytes: 0)
+
+pub fn gds_fragment_empty() -> GdsFragment:
+	return gdsd_empty()
+
+// A refusal with its code and development text and no arguments yet.
+pub fn gds_fragment_new(edit notes: GdsNotes, edit bytes: Slice[u8], edit f: GdsFragment, code, text: Slice[u8], site: u32) -> u32:
+	if code.len!=5 or not gd_utf8(src: code) or not gd_utf8(src: text): return GD_NONE
+	if notes.bytes>bytes.len: return GD_NONE
+	let size=as_u64(text.len)+5
+	if as_u64(notes.bytes)+size>as_u64(bytes.len): return gdsd_need(notes:, size:)
+	var g=gdsd_empty()
+	g.kind=1
+	g.site=site
+	g.text=notes.bytes
+	g.text_len=text.len
+	let at=gd_copy(edit dst: bytes, at: notes.bytes, src: text)
+	g.receipt=at
+	g.receipt_len=5
+	notes.bytes=gd_copy(edit dst: bytes, at:, src: code)
+	f=g
+	return 0
+
+// Append one argument to the refusal built last: 1 unsigned, 2 f32 bits,
+// 3 text, 4 signed, 6 format bytes, 7 f64 bits. Nested is
+// gds_fragment_nested.
+pub fn gds_fragment_argument(edit notes: GdsNotes, edit bytes: Slice[u8], edit f: GdsFragment, tag: u32, bits: u64, data: Slice[u8]) -> u32:
+	if f.kind!=1 or f.receipt+f.receipt_len!=notes.bytes or notes.bytes>bytes.len: return GD_NONE
+	if tag==0 or tag==5 or tag>7: return GD_NONE
+	if tag==3 and not gd_utf8(src: data): return GD_NONE
+	if tag==2 and bits>4294967295: return GD_NONE
+	var size: u64=9
+	if tag==2: size=5
+	if tag==3 or tag==6: size=5+as_u64(data.len)
+	if as_u64(notes.bytes)+size>as_u64(bytes.len): return gdsd_need(notes:, size:)
+	let end=gd_argument(edit dst: bytes, pos: notes.bytes, tag:, bits:, data:)
+	if end==GD_NONE: return GD_NONE
+	f.receipt_len=end-f.receipt
+	f.arguments=f.arguments+1
+	notes.bytes=end
+	return 0
+
+// Append a nested refusal: tag 5, then its code and arguments.
+pub fn gds_fragment_nested(edit notes: GdsNotes, edit bytes: Slice[u8], edit f: GdsFragment, inner: GdsFragment) -> u32:
+	if f.kind!=1 or inner.kind!=1 or f.receipt+f.receipt_len!=notes.bytes or notes.bytes>bytes.len: return GD_NONE
+	if as_u64(inner.receipt)+as_u64(inner.receipt_len)>as_u64(notes.bytes): return GD_NONE
+	let size=1+as_u64(inner.receipt_len)
+	if as_u64(notes.bytes)+size>as_u64(bytes.len): return gdsd_need(notes:, size:)
+	let at=gd_put(edit dst: bytes, at: notes.bytes, kind: 1, bits: 5)
+	for i in 0..<inner.receipt_len:
+		bytes[at+i]=bytes[inner.receipt+i]
+	f.receipt_len=f.receipt_len+1+inner.receipt_len
+	f.arguments=f.arguments+1
+	notes.bytes=at+inner.receipt_len
+	return 0
+
+// The text of an Invalid reason, as DecodeError::Invalid names it.
+pub fn gds_what(why: u32, edit dst: Slice[u8]) -> u32:
+	if why==1: return gd_copy(edit dst:, at: 0, src: b"a bool")
+	if why==2: return gd_copy(edit dst:, at: 0, src: b"a length within the bytes")
+	if why==3: return gd_copy(edit dst:, at: 0, src: b"a count within the bytes")
+	if why==4: return gd_copy(edit dst:, at: 0, src: b"UTF-8")
+	if why==5: return gd_copy(edit dst:, at: 0, src: b"the end of the value")
+	if why==6: return gd_copy(edit dst:, at: 0, src: b"a shape")
+	if why==7: return gd_copy(edit dst:, at: 0, src: b"a shape nested at most 64 deep")
+	if why==8: return gd_copy(edit dst:, at: 0, src: b"unique field tags; give each field its own tag")
+	if why==9: return gd_copy(edit dst:, at: 0, src: b"a byte read at most a thousand times")
+	if why==10: return gd_copy(edit dst:, at: 0, src: b"a count the bytes that remain can hold")
+	if why==11: return gd_copy(edit dst:, at: 0, src: b"a hole at a place the value has")
+	if why==12: return gd_copy(edit dst:, at: 0, src: b"a growing list whose items encode to at least one byte")
+	return GD_NONE
+
+// A DecodeError with its Display text. what names an Invalid reason;
+// gds_what supplies the crate's own. TooLong takes capacity in at and
+// length in why, as GdsStatus carries them.
+pub fn gds_fragment_decode(edit notes: GdsNotes, edit bytes: Slice[u8], edit f: GdsFragment, error, at, why, tag: u32, ty: u64, what: Slice[u8], site: u32) -> u32:
+	if error==0 or error>7 or notes.bytes>bytes.len: return GD_NONE
+	if error==2 and not gd_utf8(src: what): return GD_NONE
+	var r=gd_reader()
+	r.code=error
+	r.tag=tag
+	r.ty=ty
+	let room=bytes.tail_mut(notes.bytes)
+	let n=gd_describe(r:, offset: as_u64(at), length: as_u64(why), what:, edit dst: room)
+	if n==GD_NONE:
+		// The longest text is a fixed sentence, two numbers and what.
+		return gdsd_need(notes:, size: 160+as_u64(what.len))
+	var g=gdsd_empty()
+	g.kind=2
+	g.error=error
+	g.at=at
+	g.why=why
+	g.tag=tag
+	g.ty=ty
+	g.site=site
+	g.text=notes.bytes
+	g.text_len=n
+	g.receipt=notes.bytes+n
+	notes.bytes=notes.bytes+n
+	f=g
+	return 0
+
+// Name the scope the fragment passed through. The site, kind, text and
+// receipt stay as raised; the new name goes before the path.
+pub fn gds_fragment_scope(edit notes: GdsNotes, edit bytes: Slice[u8], edit f: GdsFragment, name: Slice[u8]) -> u32:
+	if f.kind==0 or not gd_utf8(src: name) or notes.bytes>bytes.len: return GD_NONE
+	if as_u64(f.path)+as_u64(f.path_len)>as_u64(notes.bytes): return GD_NONE
+	var size=as_u64(name.len)
+	if f.path_len>0: size=size+1+as_u64(f.path_len)
+	if as_u64(notes.bytes)+size>as_u64(bytes.len): return gdsd_need(notes:, size:)
+	let start=notes.bytes
+	var at=gd_copy(edit dst: bytes, at: start, src: name)
+	if f.path_len>0:
+		at=gd_put(edit dst: bytes, at:, kind: 1, bits: 46)
+		for i in 0..<f.path_len:
+			bytes[at+i]=bytes[f.path+i]
+		at=at+f.path_len
+	f.path=start
+	f.path_len=at-start
+	notes.bytes=at
+	return 0
+
+// Refusal::write: a zero marker, then the receipt. GD_NONE for a
+// decode diagnostic, which has no receipt, or a short destination.
+pub fn gds_fragment_write(f: GdsFragment, bytes: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if f.kind!=1 or as_u64(f.receipt)+as_u64(f.receipt_len)>as_u64(bytes.len): return GD_NONE
+	let at=gd_put(edit dst:, at: 0, kind: 1, bits: 0)
+	return gd_copy(edit dst:, at:, src: bytes.tail(f.receipt).take(f.receipt_len))

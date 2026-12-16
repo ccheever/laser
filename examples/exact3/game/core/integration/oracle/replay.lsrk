@@ -1,0 +1,39 @@
+fn gc_integration_number(player: bool, word: u64, shape: u32, inline_value: bool, expected: Slice[u8], n, pos: u32, at: i32) -> bool:
+	var bytes: FixedArray[u8, 9]=fixed_new()
+	var written: u32=0
+	var decoded=gd_reader()
+	let src=expected.take(n)
+	if player:
+		if shape!=gc_data_shape_player() or inline_value!=GC_PLAYER_INLINE: return false
+		written=gc_data_encode_player(value: GcPlayer(value: as_u8(word)), edit dst: bytes.as_mut_slice())
+		decoded=gc_data_decode_player(src)
+	else:
+		if shape!=gc_data_shape_tick() or inline_value!=GC_TICK_INLINE: return false
+		written=gc_data_encode_tick(value: GcTick(value: word), edit dst: bytes.as_mut_slice())
+		decoded=gc_data_decode_tick(src)
+	if written!=expected.len or bytes[written]!=0: return false
+	if not bytes.as_slice().eq_at(0, expected): return false
+	if decoded.pos!=pos: return false
+	if at<0: return decoded.code==0 and decoded.ty==word
+	return decoded.code==1 and decoded.at==as_u32(at)
+
+pub fn test_gc_integration_short_writer() -> bool:
+	var bytes: FixedArray[u8, 7]=fixed_new()
+	let tick=GcTick(value: 0xffffffffffffffff)
+	if gc_data_encode_tick(value: tick, edit dst: bytes.as_mut_slice())!=GD_NONE: return false
+	for i in 0..<7:
+		if bytes[i]!=0: return false
+	return gc_data_encode_player(value: GcPlayer(value: 1), edit dst: bytes.as_mut_slice().take_mut(0))==GD_NONE
+
+pub fn test_gc_integration_order() -> bool:
+	let zero=gc_integration_default_tick()
+	let high=GcTick(value: 0xffffffffffffffff)
+	let low=gc_integration_default_player()
+	let last=GcPlayer(value: 255)
+	if zero.value!=0 or low.value!=0: return false
+	if gc_integration_cmp_tick(a: high, b: zero)!=1: return false
+	if gc_integration_cmp_tick(a: zero, b: high)!=-1: return false
+	if gc_integration_cmp_tick(a: high, b: high)!=0: return false
+	if gc_integration_cmp_player(a: last, b: low)!=1: return false
+	if gc_integration_cmp_player(a: low, b: last)!=-1: return false
+	return gc_integration_cmp_player(a: low, b: low)==0

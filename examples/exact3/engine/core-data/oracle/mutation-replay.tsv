@@ -1,7 +1,6 @@
 file	line	column	was	became	result
 fields.lsrk	28	5	field.kind!=2	false	failed-test
 image.lsrk	16	9	>=	>	failed-test
-kept.lsrk	167	29	>	>=	failed-test
 plan.lsrk	14	9	>=	>	survived
 plan.lsrk	49	7	sub.depth==0	false	survived
 plan.lsrk	66	6	pair.left==pair.right	false	survived
@@ -9,4 +8,18 @@ polls.lsrk	19	5	not cd_is_finite(next)	false	survived
 sweeps.lsrk	25	6	at>result	true	failed-test
 viewport.lsrk	67	7	cd_eq(a: name, b: b"width")	false	failed-test
 viewport.lsrk	134	15	or	and	failed-test
+cancellations.lsrk	5	15	2	1	failed-test
+cancellations.lsrk	5	17	1	0	failed-test
+cancellations.lsrk	6	36	>	>=	survived
+cancellations.lsrk	7	14	>=	>	survived
+cancellations.lsrk	16	18	2	1	survived
 cancellations.lsrk	21	9	>	>=	survived
+cancellations.lsrk	21	10	1	0	survived
+kept.lsrk	64	6	end==value.len	false	failed-test
+kept.lsrk	94	5	secret and account.len==0	false	failed-test
+kept.lsrk	132	23	>	>=	failed-test
+kept.lsrk	132	43	>	>=	survived
+kept.lsrk	162	5	validator and n!=0 and cd_valid_validator(text)==0	false	failed-test
+kept.lsrk	180	44	>=	>	survived
+modules.lsrk	42	7	>=	>	survived
+modules.lsrk	191	11	action==2	true	failed-test

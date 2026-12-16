@@ -1,0 +1,104 @@
+fn window_load(s: Slice[u8], edit dst: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<s.len/4:
+		dst[i]=s.read_u32_le(i*4)
+	return true
+
+fn window_equal(s: Slice[u8], dst: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<s.len/4:
+		if dst[i]!=s.read_u32_le(i*4): return false
+	return true
+
+@export_abi
+pub fn test_at_wire_identity() -> bool:
+	facets fuel
+	var job: FixedArray[u32, 6]=fixed_new()
+	if at_motion_wire_step(flags: 7, generation: 9, sequence: 0, reply: 0, failed: false, edit job: job.as_mut_slice())!=1: return false
+	if at_motion_wire_step(flags: 7, generation: 8, sequence: 1, reply: 1, failed: false, edit job: job.as_mut_slice())!=5: return false
+	if at_motion_wire_step(flags: 7, generation: 9, sequence: 0, reply: 1, failed: false, edit job: job.as_mut_slice())!=5: return false
+	if at_motion_wire_step(flags: 7, generation: 9, sequence: 1, reply: 2, failed: false, edit job: job.as_mut_slice())!=5: return false
+	if at_motion_wire_step(flags: 6, generation: 9, sequence: 1, reply: 1, failed: false, edit job: job.as_mut_slice())!=5: return false
+	if at_motion_wire_step(flags: 7, generation: 9, sequence: 1, reply: 1, failed: true, edit job: job.as_mut_slice())!=4: return false
+	return at_motion_wire_step(flags: 7, generation: 9, sequence: 1, reply: 1, failed: false, edit job: job.as_mut_slice())==5
+
+@export_abi
+pub fn test_at_route_misuse() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u32, 4]=fixed_new()
+	rows[0]=0xffffffff
+	if at_route_split_specs(rows: rows.as_slice(), edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	if at_windows_split_mode(rows: rows.as_slice(), checked: false, edit dst: dst.as_mut_slice())!=4 or dst[0]!=0: return false
+	rows[0]=0xfffffffe
+	if at_route_split_specs(rows: rows.as_slice(), edit dst: dst.as_mut_slice())!=4 or dst[0]!=0xffffffff: return false
+	dst[0]=0
+	rows[0]=0xffffffff
+	if at_route_split_specs(rows: rows.as_slice().take(3), edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	rows[0]=1
+	if at_route_detent_specs(ends: rows.as_slice().take(1), text: b"\xff", edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	if at_route_detent_specs(ends: rows.as_slice().take(1), text: b"", edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	if at_windows_valid(rows: rows.as_slice().take(1), text: b""): return false
+	rows[1]=1
+	if at_windows_valid(rows: rows.as_slice().take(2), text: b""): return false
+	rows[3]=1
+	if at_windows_valid(rows: rows.as_slice(), text: b""): return false
+	return not at_windows_valid(rows: rows.as_slice(), text: b"\xff")
+
+@export_abi
+pub fn test_at_no_publication() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if at_windows_put(pos: 0, s: b"abc", emit: false, edit dst: dst.as_mut_slice())!=3 or dst[0]!=0: return false
+	if at_motion_wire_name(handle: 4, edit dst: dst.as_mut_slice())!=-9223372036854775807: return false
+	if at_attach_development_sources(resident: false, acceptance: false, development: true, notes_checks: false, app: b"\xff", edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	if at_emit_scroll_base(appearance: true, pinned: false, scroll: b"\xff", edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	return dst[0]==0
+
+@export_abi
+pub fn test_at_wire_start() -> bool:
+	facets fuel
+	var job: FixedArray[u32, 6]=fixed_new()
+	if at_motion_wire_step(flags: 7, generation: 9, sequence: 0, reply: 0, failed: false, edit job: job.as_mut_slice().take_mut(5))!=5: return false
+	if at_motion_wire_step(flags: 8, generation: 9, sequence: 0, reply: 0, failed: false, edit job: job.as_mut_slice())!=5: return false
+	if at_motion_wire_step(flags: 7, generation: 0, sequence: 0, reply: 0, failed: false, edit job: job.as_mut_slice())!=5: return false
+	if at_motion_wire_step(flags: 7, generation: 9, sequence: 1, reply: 0, failed: false, edit job: job.as_mut_slice())!=5: return false
+	if at_motion_wire_step(flags: 7, generation: 9, sequence: 0, reply: 3, failed: false, edit job: job.as_mut_slice())!=5: return false
+	if at_motion_wire_step(flags: 7, generation: 9, sequence: 0, reply: 0, failed: true, edit job: job.as_mut_slice())!=5: return false
+	return job[0]==0 and job[1]==0 and job[2]==0 and job[3]==0 and job[4]==0 and job[5]==0
+
+@export_abi
+pub fn test_at_route_envelopes() -> bool:
+	facets fuel
+	var rows: FixedArray[u32, 4]=fixed_new()
+	var result: FixedArray[u32, 4]=fixed_new()
+	var flags: FixedArray[u8, 14]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	rows[0]=1
+	if at_route_detent_specs(ends: rows.as_slice().take(1), text: b"ab", edit dst: result.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	if at_route_detent_specs(ends: rows.as_slice().take(2), text: b"a", edit dst: result.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	if at_route_detent_specs(ends: rows.as_slice().take(1), text: b"\xff", edit dst: result.as_mut_slice().take_mut(0))!=AT_WINDOWS_INVALID: return false
+	if not at_windows_valid(rows: rows.as_slice().take(2), text: b""): return false
+	rows[1]=1
+	if not at_windows_valid(rows: rows.as_slice(), text: b""): return false
+	if at_emit_owner_hooks(hooks: flags.as_slice().take(13), policy: flags.as_slice(), appearance: false, rows: rows.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	if at_emit_owner_hooks(hooks: flags.as_slice(), policy: flags.as_slice().take(13), appearance: false, rows: rows.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	rows[2]=1
+	if at_windows_valid(rows: rows.as_slice(), text: b""): return false
+	if at_emit_owner_hooks(hooks: flags.as_slice(), policy: flags.as_slice(), appearance: false, rows: rows.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	if at_emit_session_hooks(window_host: false, in_app_abi: false, in_app_styled: false, resident: false, route_split: false, splits: rows.as_slice(), rows: rows.as_slice(), text: b"", edit dst: dst.as_mut_slice())!=AT_WINDOWS_INVALID: return false
+	return at_emit_session_hooks(window_host: false, in_app_abi: false, in_app_styled: false, resident: false, route_split: false, splits: rows.as_slice().take(1), rows: rows.as_slice().take(0), text: b"", edit dst: dst.as_mut_slice())==AT_WINDOWS_INVALID
+
+@export_abi
+pub fn test_at_region_bounds() -> bool:
+	facets fuel
+	if ks_env_region_start(b"-exact-safe-area-corners-inset-")!=31: return false
+	if ks_env_region_start(b"-exact-layout-margins-inset-")!=284: return false
+	if ks_env_region_start(b"-exact-layout-margins-corners-inset-")!=548: return false
+	if ks_env_region_start(b"-exact-readable-content-inset-")!=798: return false
+	if ks_env_region_start(b"-exact-readable-content-corners-inset-")!=1062: return false
+	if ks_env_region_start(b"-exact-safe-area-corners-inset")!=0: return false
+	if ks_style_env_reads_local_region(b"\xff--exact-layout-margins-inset-top"): return false
+	if ks_style_env_reads_local_region(b"--exact-"): return false
+	if ks_style_env_reads_local_region(b"--exact--exact-layout-margins-inset-top"): return false
+	return ks_style_env_reads_local_region(b"px--exact---exact-readable-content-inset-")

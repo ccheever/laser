@@ -43,6 +43,34 @@
     {
       "command": "env P3_BYPASS=query_parts ./query-control --include-ignored --test-threads=1",
       "exit": 101
+    },
+    {
+      "command": "env P3_DELIVERY=clean $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/4ca4ebb870672aa4/out/queries-4ca4ebb870672aa4 --include-ignored --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "env P3_DELIVERY=read $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/4ca4ebb870672aa4/out/queries-4ca4ebb870672aa4 --include-ignored --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env P3_DELIVERY=cast_shape $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/4ca4ebb870672aa4/out/queries-4ca4ebb870672aa4 --include-ignored --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env P3_DELIVERY=query_leaves $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/4ca4ebb870672aa4/out/queries-4ca4ebb870672aa4 --include-ignored --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env P3_DELIVERY=next_packet $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/4ca4ebb870672aa4/out/queries-4ca4ebb870672aa4 --include-ignored --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env P3_DELIVERY=query_checked $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/4ca4ebb870672aa4/out/queries-4ca4ebb870672aa4 --include-ignored --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "env P3_DELIVERY=query_parts $CARGO_TARGET_DIR/debug/build/exact-game-physics-3d/4ca4ebb870672aa4/out/queries-4ca4ebb870672aa4 --include-ignored --test-threads=1",
+      "exit": 101
     }
   ],
   "bypasses": {
@@ -95,6 +123,78 @@
         "queries::grazing_inside_parallel_zero_length_and_result_order",
         "queries::queries_see_edits_and_match_live_fork_restore_and_load_mid_cursor"
       ]
+    }
+  },
+  "delivery": {
+    "command": [
+      "cargo",
+      "test",
+      "--offline",
+      "--locked",
+      "-p",
+      "exact-game-physics-3d",
+      "--test",
+      "queries",
+      "--no-run",
+      "--message-format=json"
+    ],
+    "entries": [
+      "read",
+      "cast_shape",
+      "query_leaves",
+      "next_packet",
+      "query_checked",
+      "query_parts"
+    ],
+    "tests": {
+      "clean": {
+        "passed": 4,
+        "failed": []
+      },
+      "read": {
+        "passed": 1,
+        "failed": [
+          "queries::every_shape_pair_reaches_the_known_axis_contact",
+          "queries::grazing_inside_parallel_zero_length_and_result_order",
+          "queries::queries_see_edits_and_match_live_fork_restore_and_load_mid_cursor"
+        ]
+      },
+      "cast_shape": {
+        "passed": 2,
+        "failed": [
+          "queries::every_shape_pair_reaches_the_known_axis_contact",
+          "queries::grazing_inside_parallel_zero_length_and_result_order"
+        ]
+      },
+      "query_leaves": {
+        "passed": 2,
+        "failed": [
+          "queries::every_shape_pair_reaches_the_known_axis_contact",
+          "queries::queries_see_edits_and_match_live_fork_restore_and_load_mid_cursor"
+        ]
+      },
+      "next_packet": {
+        "passed": 2,
+        "failed": [
+          "queries::every_shape_pair_reaches_the_known_axis_contact",
+          "queries::grazing_inside_parallel_zero_length_and_result_order"
+        ]
+      },
+      "query_checked": {
+        "passed": 2,
+        "failed": [
+          "queries::every_shape_pair_reaches_the_known_axis_contact",
+          "queries::grazing_inside_parallel_zero_length_and_result_order"
+        ]
+      },
+      "query_parts": {
+        "passed": 1,
+        "failed": [
+          "queries::every_shape_pair_reaches_the_known_axis_contact",
+          "queries::grazing_inside_parallel_zero_length_and_result_order",
+          "queries::queries_see_edits_and_match_live_fork_restore_and_load_mid_cursor"
+        ]
+      }
     }
   }
 }

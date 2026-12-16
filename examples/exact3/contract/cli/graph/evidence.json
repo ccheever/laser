@@ -111,6 +111,84 @@
         "residual": 41
       },
       {
+        "name": "verify_media",
+        "cwd": "$WORK",
+        "command": "$LASER verify media.lsrk --lean",
+        "exit": 0,
+        "approved": 38,
+        "residual": 11
+      },
+      {
+        "name": "build_media",
+        "cwd": "$WORK",
+        "command": "$LASER build media.lsrk --lean --release --static-lib libmedia.a --emit-abi abi",
+        "exit": 0
+      },
+      {
+        "name": "verify_bindings",
+        "cwd": "$WORK",
+        "command": "$LASER verify bindings.lsrk --lean",
+        "exit": 0,
+        "approved": 25,
+        "residual": 19
+      },
+      {
+        "name": "build_bindings",
+        "cwd": "$WORK",
+        "command": "$LASER build bindings.lsrk --lean --release --static-lib libbindings.a --emit-abi abi",
+        "exit": 0,
+        "approved": 168,
+        "residual": 92
+      },
+      {
+        "name": "verify_tables",
+        "cwd": "$WORK",
+        "command": "$LASER verify tables.lsrk --lean",
+        "exit": 0,
+        "approved": 6,
+        "residual": 7
+      },
+      {
+        "name": "build_tables",
+        "cwd": "$WORK",
+        "command": "$LASER build tables.lsrk --lean --release --static-lib libtables.a --emit-abi abi",
+        "exit": 0,
+        "approved": 44,
+        "residual": 18
+      },
+      {
+        "name": "verify_ledger",
+        "cwd": "$WORK",
+        "command": "$LASER verify ledger.lsrk --lean",
+        "exit": 0,
+        "approved": 11,
+        "residual": 18
+      },
+      {
+        "name": "build_ledger",
+        "cwd": "$WORK",
+        "command": "$LASER build ledger.lsrk --lean --release --static-lib libledger.a --emit-abi abi",
+        "exit": 0,
+        "approved": 49,
+        "residual": 29
+      },
+      {
+        "name": "verify_redact",
+        "cwd": "$WORK",
+        "command": "$LASER verify redact.lsrk --lean",
+        "exit": 0,
+        "approved": 8,
+        "residual": 15
+      },
+      {
+        "name": "build_redact",
+        "cwd": "$WORK",
+        "command": "$LASER build redact.lsrk --lean --release --static-lib libredact.a --emit-abi abi",
+        "exit": 0,
+        "approved": 71,
+        "residual": 56
+      },
+      {
         "name": "build_graph_sources",
         "cwd": "$WORK",
         "command": "$LASER build graph_sources.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_beside --wasm-export laser_test_cli_graph_stages --wasm-export laser_test_cli_graph_prefix -o graph_sources.wasm",
@@ -147,8 +225,56 @@
         "cwd": "$WORK",
         "command": "$LASER build graph_tail.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_asset_order --wasm-export laser_test_cli_graph_tail_exhaustion --wasm-export laser_test_cli_graph_facts --wasm-export laser_test_cli_graph_walk_limits --wasm-export laser_test_cli_graph_walk_local --wasm-export laser_test_cli_graph_bad_edge --wasm-export laser_test_cli_graph_tail_0_false --wasm-export laser_test_cli_graph_tail_0_true --wasm-export laser_test_cli_graph_tail_1_false --wasm-export laser_test_cli_graph_tail_1_true --wasm-export laser_test_cli_graph_tail_2_false --wasm-export laser_test_cli_graph_tail_2_true --wasm-export laser_test_cli_graph_tail_3_false --wasm-export laser_test_cli_graph_tail_3_true --wasm-export laser_test_cli_graph_tail_4_false --wasm-export laser_test_cli_graph_tail_4_true --wasm-export laser_test_cli_graph_tail_5_false --wasm-export laser_test_cli_graph_tail_5_true --wasm-export laser_test_cli_graph_tail_6_false --wasm-export laser_test_cli_graph_tail_6_true -o graph_tail.wasm",
         "exit": 0,
-        "approved": 346,
+        "approved": 347,
         "residual": 130
+      },
+      {
+        "name": "build_graph_media",
+        "cwd": "$WORK",
+        "command": "$LASER build graph_media.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_words --wasm-export laser_test_cli_graph_media -o graph_media.wasm",
+        "exit": 0,
+        "approved": 72,
+        "residual": 11
+      },
+      {
+        "name": "build_graph_bindings",
+        "cwd": "$WORK",
+        "command": "$LASER build graph_bindings.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_bind -o graph_bindings.wasm",
+        "exit": 0,
+        "approved": 205,
+        "residual": 96
+      },
+      {
+        "name": "build_graph_tables",
+        "cwd": "$WORK",
+        "command": "$LASER build graph_tables.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_table_order -o graph_tables.wasm",
+        "exit": 0,
+        "approved": 62,
+        "residual": 18
+      },
+      {
+        "name": "build_graph_ledger",
+        "cwd": "$WORK",
+        "command": "$LASER build graph_ledger.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_index --wasm-export laser_test_cli_graph_index_corrupt -o graph_ledger.wasm",
+        "exit": 0,
+        "approved": 62,
+        "residual": 29
+      },
+      {
+        "name": "build_graph_redact",
+        "cwd": "$WORK",
+        "command": "$LASER build graph_redact.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_redact -o graph_redact.wasm",
+        "exit": 0,
+        "approved": 83,
+        "residual": 62
+      },
+      {
+        "name": "build_graph_fixture",
+        "cwd": "$WORK",
+        "command": "$LASER build graph_fixture.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_graph_dataset_0 --wasm-export laser_test_cli_graph_dataset_1 --wasm-export laser_test_cli_graph_dataset_2 --wasm-export laser_test_cli_graph_dataset_3 --wasm-export laser_test_cli_graph_dataset_4 --wasm-export laser_test_cli_graph_dataset_5 --wasm-export laser_test_cli_graph_dataset_6 --wasm-export laser_test_cli_graph_dataset_7 --wasm-export laser_test_cli_graph_dataset_8 --wasm-export laser_test_cli_graph_dataset_9 --wasm-export laser_test_cli_graph_dataset_10 --wasm-export laser_test_cli_graph_dataset_11 --wasm-export laser_test_cli_graph_dataset_12 --wasm-export laser_test_cli_graph_dataset_13 --wasm-export laser_test_cli_graph_dataset_14 --wasm-export laser_test_cli_graph_dataset_15 --wasm-export laser_test_cli_graph_dataset_16 --wasm-export laser_test_cli_graph_dataset_17 --wasm-export laser_test_cli_graph_dataset_18 --wasm-export laser_test_cli_graph_dataset_19 --wasm-export laser_test_cli_graph_dataset_20 --wasm-export laser_test_cli_graph_dataset_21 --wasm-export laser_test_cli_graph_dataset_22 --wasm-export laser_test_cli_graph_dataset_23 --wasm-export laser_test_cli_graph_dataset_24 --wasm-export laser_test_cli_graph_dataset_25 --wasm-export laser_test_cli_graph_dataset_26 --wasm-export laser_test_cli_graph_dataset_27 --wasm-export laser_test_cli_graph_dataset_28 --wasm-export laser_test_cli_graph_dataset_29 --wasm-export laser_test_cli_graph_dataset_30 --wasm-export laser_test_cli_graph_dataset_31 --wasm-export laser_test_cli_graph_dataset_32 --wasm-export laser_test_cli_graph_locals_33 --wasm-export laser_test_cli_graph_locals_34 --wasm-export laser_test_cli_graph_locals_35 --wasm-export laser_test_cli_graph_locals_36 --wasm-export laser_test_cli_graph_locals_37 --wasm-export laser_test_cli_graph_locals_38 --wasm-export laser_test_cli_graph_locals_39 --wasm-export laser_test_cli_graph_locals_40 --wasm-export laser_test_cli_graph_locals_41 --wasm-export laser_test_cli_graph_locals_42 --wasm-export laser_test_cli_graph_locals_43 --wasm-export laser_test_cli_graph_locals_44 --wasm-export laser_test_cli_graph_locals_45 --wasm-export laser_test_cli_graph_locals_46 --wasm-export laser_test_cli_graph_locals_47 --wasm-export laser_test_cli_graph_locals_48 --wasm-export laser_test_cli_graph_locals_49 -o graph_fixture.wasm",
+        "exit": 0,
+        "approved": 295,
+        "residual": 87
       }
     ],
     "2": [
@@ -236,11 +362,118 @@
         "observations": 14
       },
       {
+        "name": "compile_fixture",
+        "cwd": "$WORK",
+        "command": "rustc @fixture.args",
+        "exit": 0
+      },
+      {
+        "name": "fixture",
+        "cwd": "$WORK",
+        "command": "./fixture",
+        "exit": 0,
+        "observations": 50
+      },
+      {
+        "name": "compile_boundaries",
+        "cwd": "$WORK",
+        "command": "rustc @boundaries.args",
+        "exit": 0
+      },
+      {
+        "name": "boundaries",
+        "cwd": "$WORK",
+        "command": "./boundaries 1000000",
+        "exit": 0,
+        "comparisons": {
+          "extensions": 1000000,
+          "digests": 1000000,
+          "ts_candidates": 1000000,
+          "inline_flags": 1000000,
+          "byte_limits": 1000000
+        }
+      },
+      {
+        "name": "compile_media_oracle",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O media_oracle.rs -L native=. -l static=media -o media_oracle",
+        "exit": 0
+      },
+      {
+        "name": "media_oracle",
+        "cwd": "$WORK",
+        "command": "./media_oracle 1000000",
+        "exit": 0,
+        "comparisons": {
+          "media": 1000000
+        }
+      },
+      {
+        "name": "compile_bindings_oracle",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O bindings_oracle.rs -L native=. -l static=bindings -o bindings_oracle",
+        "exit": 0
+      },
+      {
+        "name": "bindings_oracle",
+        "cwd": "$WORK",
+        "command": "./bindings_oracle 1000000",
+        "exit": 0,
+        "comparisons": {
+          "bindings": 1000000
+        }
+      },
+      {
+        "name": "compile_tables_oracle",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O tables_oracle.rs -L native=. -l static=tables -o tables_oracle",
+        "exit": 0
+      },
+      {
+        "name": "tables_oracle",
+        "cwd": "$WORK",
+        "command": "./tables_oracle 1000000",
+        "exit": 0,
+        "comparisons": {
+          "tables": 1000000
+        }
+      },
+      {
+        "name": "compile_ledger_oracle",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O ledger_oracle.rs -L native=. -l static=ledger -o ledger_oracle",
+        "exit": 0
+      },
+      {
+        "name": "ledger_oracle",
+        "cwd": "$WORK",
+        "command": "./ledger_oracle 1000000",
+        "exit": 0,
+        "comparisons": {
+          "ledger": 1000000
+        }
+      },
+      {
+        "name": "compile_redact_oracle",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -O redact_oracle.rs -L native=. -l static=redact -o redact_oracle",
+        "exit": 0
+      },
+      {
+        "name": "redact_oracle",
+        "cwd": "$WORK",
+        "command": "./redact_oracle 1000000",
+        "exit": 0,
+        "comparisons": {
+          "redact": 1000000
+        }
+      },
+      {
         "name": "native",
         "cwd": "$WORK",
-        "command": "$LASER test sources_test.lsrk static_data_test.lsrk load_test.lsrk data_test.lsrk tail_test.lsrk --json",
+        "command": "$LASER test sources_test.lsrk static_data_test.lsrk load_test.lsrk data_test.lsrk tail_test.lsrk media_test.lsrk bindings_test.lsrk tables_test.lsrk ledger_test.lsrk redact_test.lsrk fixture_test.lsrk --json",
         "exit": 0,
-        "passed": 119,
+        "passed": 176,
         "failed": 0
       },
       {
@@ -289,6 +522,60 @@
         "target": "wasm32"
       },
       {
+        "name": "wasm_graph_media",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js graph_media.wasm test_cli_graph_words test_cli_graph_media",
+        "exit": 0,
+        "passed": 2,
+        "tests": 2,
+        "target": "wasm32"
+      },
+      {
+        "name": "wasm_graph_bindings",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js graph_bindings.wasm test_cli_graph_bind",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1,
+        "target": "wasm32"
+      },
+      {
+        "name": "wasm_graph_tables",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js graph_tables.wasm test_cli_graph_table_order",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1,
+        "target": "wasm32"
+      },
+      {
+        "name": "wasm_graph_ledger",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js graph_ledger.wasm test_cli_graph_index test_cli_graph_index_corrupt",
+        "exit": 0,
+        "passed": 2,
+        "tests": 2,
+        "target": "wasm32"
+      },
+      {
+        "name": "wasm_graph_redact",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js graph_redact.wasm test_cli_graph_redact",
+        "exit": 0,
+        "passed": 1,
+        "tests": 1,
+        "target": "wasm32"
+      },
+      {
+        "name": "wasm_graph_fixture",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js graph_fixture.wasm test_cli_graph_dataset_0 test_cli_graph_dataset_1 test_cli_graph_dataset_2 test_cli_graph_dataset_3 test_cli_graph_dataset_4 test_cli_graph_dataset_5 test_cli_graph_dataset_6 test_cli_graph_dataset_7 test_cli_graph_dataset_8 test_cli_graph_dataset_9 test_cli_graph_dataset_10 test_cli_graph_dataset_11 test_cli_graph_dataset_12 test_cli_graph_dataset_13 test_cli_graph_dataset_14 test_cli_graph_dataset_15 test_cli_graph_dataset_16 test_cli_graph_dataset_17 test_cli_graph_dataset_18 test_cli_graph_dataset_19 test_cli_graph_dataset_20 test_cli_graph_dataset_21 test_cli_graph_dataset_22 test_cli_graph_dataset_23 test_cli_graph_dataset_24 test_cli_graph_dataset_25 test_cli_graph_dataset_26 test_cli_graph_dataset_27 test_cli_graph_dataset_28 test_cli_graph_dataset_29 test_cli_graph_dataset_30 test_cli_graph_dataset_31 test_cli_graph_dataset_32 test_cli_graph_locals_33 test_cli_graph_locals_34 test_cli_graph_locals_35 test_cli_graph_locals_36 test_cli_graph_locals_37 test_cli_graph_locals_38 test_cli_graph_locals_39 test_cli_graph_locals_40 test_cli_graph_locals_41 test_cli_graph_locals_42 test_cli_graph_locals_43 test_cli_graph_locals_44 test_cli_graph_locals_45 test_cli_graph_locals_46 test_cli_graph_locals_47 test_cli_graph_locals_48 test_cli_graph_locals_49",
+        "exit": 0,
+        "passed": 50,
+        "tests": 50,
+        "target": "wasm32"
+      },
+      {
         "name": "capture",
         "cwd": "$WORK/tree",
         "command": "cargo test --offline --locked -p contract --test graph_capture -- --test-threads=1",
@@ -304,68 +591,446 @@
       {
         "name": "compile_controls",
         "cwd": "$WORK",
-        "command": "rustc --edition=2024 -Awarnings -O controls.rs -L native=. -l static=data -l static=load -l static=sources -l static=static_data -o controls",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls",
         "exit": 0
       },
       {
-        "name": "receipts",
+        "name": "relay_none",
         "cwd": "$WORK",
-        "command": "./controls none",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "none"
+        },
+        "exit": 0
+      },
+      {
+        "name": "relay_cli_design_path_in",
+        "cwd": "$WORK",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "cli_design_path_in"
+        },
+        "exit": 0
+      },
+      {
+        "name": "relay_cli_code_beside",
+        "cwd": "$WORK",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "cli_code_beside"
+        },
+        "exit": 0
+      },
+      {
+        "name": "relay_cli_check_text_data_decls",
+        "cwd": "$WORK",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "cli_check_text_data_decls"
+        },
+        "exit": 0
+      },
+      {
+        "name": "relay_cli_graph_spec",
+        "cwd": "$WORK",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "cli_graph_spec"
+        },
+        "exit": 0
+      },
+      {
+        "name": "relay_cli_graph_extension",
+        "cwd": "$WORK",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "cli_graph_extension"
+        },
+        "exit": 0
+      },
+      {
+        "name": "relay_cli_graph_data_size",
+        "cwd": "$WORK",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "cli_graph_data_size"
+        },
+        "exit": 0
+      },
+      {
+        "name": "relay_cli_graph_digest",
+        "cwd": "$WORK",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "cli_graph_digest"
+        },
+        "exit": 0
+      },
+      {
+        "name": "relay_cli_graph_ts_candidate",
+        "cwd": "$WORK",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "cli_graph_ts_candidate"
+        },
+        "exit": 0
+      },
+      {
+        "name": "relay_cli_graph_bind",
+        "cwd": "$WORK",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "cli_graph_bind"
+        },
+        "exit": 0
+      },
+      {
+        "name": "relay_cli_graph_table_order",
+        "cwd": "$WORK",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "cli_graph_table_order"
+        },
+        "exit": 0
+      },
+      {
+        "name": "relay_cli_graph_cache_slot",
+        "cwd": "$WORK",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "cli_graph_cache_slot"
+        },
+        "exit": 0
+      },
+      {
+        "name": "relay_cli_graph_redact",
+        "cwd": "$WORK",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "cli_graph_redact"
+        },
+        "exit": 0
+      },
+      {
+        "name": "relay_cli_graph_media",
+        "cwd": "$WORK",
+        "command": "./controls live",
+        "env": {
+          "PERTURB": "cli_graph_media"
+        },
+        "exit": 0
+      },
+      {
+        "name": "seed_cli_design_path_in",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls --cfg 'fault=\"cli_design_path_in\"'",
         "exit": 0
       },
       {
         "name": "bypass_cli_design_path_in",
         "cwd": "$WORK",
-        "command": "./controls cli_design_path_in",
+        "command": "./controls skip",
+        "env": {
+          "PERTURB": "none"
+        },
+        "exit": 0
+      },
+      {
+        "name": "substitute_cli_design_path_in",
+        "cwd": "$WORK",
+        "command": "./controls replace",
+        "env": {
+          "PERTURB": "cli_design_path_in"
+        },
+        "exit": 101
+      },
+      {
+        "name": "seed_cli_code_beside",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls --cfg 'fault=\"cli_code_beside\"'",
         "exit": 0
       },
       {
         "name": "bypass_cli_code_beside",
         "cwd": "$WORK",
-        "command": "./controls cli_code_beside",
+        "command": "./controls skip",
+        "env": {
+          "PERTURB": "none"
+        },
+        "exit": 0
+      },
+      {
+        "name": "substitute_cli_code_beside",
+        "cwd": "$WORK",
+        "command": "./controls replace",
+        "env": {
+          "PERTURB": "cli_code_beside"
+        },
+        "exit": 101
+      },
+      {
+        "name": "seed_cli_check_text_data_decls",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls --cfg 'fault=\"cli_check_text_data_decls\"'",
         "exit": 0
       },
       {
         "name": "bypass_cli_check_text_data_decls",
         "cwd": "$WORK",
-        "command": "./controls cli_check_text_data_decls",
+        "command": "./controls skip",
+        "env": {
+          "PERTURB": "none"
+        },
+        "exit": 0
+      },
+      {
+        "name": "substitute_cli_check_text_data_decls",
+        "cwd": "$WORK",
+        "command": "./controls replace",
+        "env": {
+          "PERTURB": "cli_check_text_data_decls"
+        },
+        "exit": 101
+      },
+      {
+        "name": "seed_cli_graph_spec",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls --cfg 'fault=\"cli_graph_spec\"'",
         "exit": 0
       },
       {
         "name": "bypass_cli_graph_spec",
         "cwd": "$WORK",
-        "command": "./controls cli_graph_spec",
+        "command": "./controls skip",
+        "env": {
+          "PERTURB": "none"
+        },
+        "exit": 0
+      },
+      {
+        "name": "substitute_cli_graph_spec",
+        "cwd": "$WORK",
+        "command": "./controls replace",
+        "env": {
+          "PERTURB": "cli_graph_spec"
+        },
+        "exit": 101
+      },
+      {
+        "name": "seed_cli_graph_extension",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls --cfg 'fault=\"cli_graph_extension\"'",
         "exit": 0
       },
       {
         "name": "bypass_cli_graph_extension",
         "cwd": "$WORK",
-        "command": "./controls cli_graph_extension",
+        "command": "./controls skip",
+        "env": {
+          "PERTURB": "none"
+        },
+        "exit": 0
+      },
+      {
+        "name": "substitute_cli_graph_extension",
+        "cwd": "$WORK",
+        "command": "./controls replace",
+        "env": {
+          "PERTURB": "cli_graph_extension"
+        },
+        "exit": 101
+      },
+      {
+        "name": "seed_cli_graph_data_size",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls --cfg 'fault=\"cli_graph_data_size\"'",
         "exit": 0
       },
       {
         "name": "bypass_cli_graph_data_size",
         "cwd": "$WORK",
-        "command": "./controls cli_graph_data_size",
+        "command": "./controls skip",
+        "env": {
+          "PERTURB": "none"
+        },
+        "exit": 0
+      },
+      {
+        "name": "substitute_cli_graph_data_size",
+        "cwd": "$WORK",
+        "command": "./controls replace",
+        "env": {
+          "PERTURB": "cli_graph_data_size"
+        },
+        "exit": 101
+      },
+      {
+        "name": "seed_cli_graph_digest",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls --cfg 'fault=\"cli_graph_digest\"'",
         "exit": 0
       },
       {
         "name": "bypass_cli_graph_digest",
         "cwd": "$WORK",
-        "command": "./controls cli_graph_digest",
+        "command": "./controls skip",
+        "env": {
+          "PERTURB": "none"
+        },
+        "exit": 0
+      },
+      {
+        "name": "substitute_cli_graph_digest",
+        "cwd": "$WORK",
+        "command": "./controls replace",
+        "env": {
+          "PERTURB": "cli_graph_digest"
+        },
+        "exit": 101
+      },
+      {
+        "name": "seed_cli_graph_ts_candidate",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls --cfg 'fault=\"cli_graph_ts_candidate\"'",
         "exit": 0
       },
       {
         "name": "bypass_cli_graph_ts_candidate",
         "cwd": "$WORK",
-        "command": "./controls cli_graph_ts_candidate",
+        "command": "./controls skip",
+        "env": {
+          "PERTURB": "none"
+        },
         "exit": 0
       },
       {
-        "name": "bypass_cli_graph_binding_flags",
+        "name": "substitute_cli_graph_ts_candidate",
         "cwd": "$WORK",
-        "command": "./controls cli_graph_binding_flags",
+        "command": "./controls replace",
+        "env": {
+          "PERTURB": "cli_graph_ts_candidate"
+        },
+        "exit": 101
+      },
+      {
+        "name": "seed_cli_graph_bind",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls --cfg 'fault=\"cli_graph_bind\"'",
         "exit": 0
+      },
+      {
+        "name": "bypass_cli_graph_bind",
+        "cwd": "$WORK",
+        "command": "./controls skip",
+        "env": {
+          "PERTURB": "none"
+        },
+        "exit": 0
+      },
+      {
+        "name": "substitute_cli_graph_bind",
+        "cwd": "$WORK",
+        "command": "./controls replace",
+        "env": {
+          "PERTURB": "cli_graph_bind"
+        },
+        "exit": 101
+      },
+      {
+        "name": "seed_cli_graph_table_order",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls --cfg 'fault=\"cli_graph_table_order\"'",
+        "exit": 0
+      },
+      {
+        "name": "bypass_cli_graph_table_order",
+        "cwd": "$WORK",
+        "command": "./controls skip",
+        "env": {
+          "PERTURB": "none"
+        },
+        "exit": 0
+      },
+      {
+        "name": "substitute_cli_graph_table_order",
+        "cwd": "$WORK",
+        "command": "./controls replace",
+        "env": {
+          "PERTURB": "cli_graph_table_order"
+        },
+        "exit": 101
+      },
+      {
+        "name": "seed_cli_graph_cache_slot",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls --cfg 'fault=\"cli_graph_cache_slot\"'",
+        "exit": 0
+      },
+      {
+        "name": "bypass_cli_graph_cache_slot",
+        "cwd": "$WORK",
+        "command": "./controls skip",
+        "env": {
+          "PERTURB": "none"
+        },
+        "exit": 0
+      },
+      {
+        "name": "substitute_cli_graph_cache_slot",
+        "cwd": "$WORK",
+        "command": "./controls replace",
+        "env": {
+          "PERTURB": "cli_graph_cache_slot"
+        },
+        "exit": 101
+      },
+      {
+        "name": "seed_cli_graph_redact",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls --cfg 'fault=\"cli_graph_redact\"'",
+        "exit": 0
+      },
+      {
+        "name": "bypass_cli_graph_redact",
+        "cwd": "$WORK",
+        "command": "./controls skip",
+        "env": {
+          "PERTURB": "none"
+        },
+        "exit": 0
+      },
+      {
+        "name": "substitute_cli_graph_redact",
+        "cwd": "$WORK",
+        "command": "./controls replace",
+        "env": {
+          "PERTURB": "cli_graph_redact"
+        },
+        "exit": 101
+      },
+      {
+        "name": "seed_cli_graph_media",
+        "cwd": "$WORK",
+        "command": "rustc --edition=2024 -Awarnings controls.rs -L native=. -l static=bindings -l static=data -l static=ledger -l static=load -l static=media -l static=redact -l static=sources -l static=static_data -l static=tables -o controls --cfg 'fault=\"cli_graph_media\"'",
+        "exit": 0
+      },
+      {
+        "name": "bypass_cli_graph_media",
+        "cwd": "$WORK",
+        "command": "./controls skip",
+        "env": {
+          "PERTURB": "none"
+        },
+        "exit": 0
+      },
+      {
+        "name": "substitute_cli_graph_media",
+        "cwd": "$WORK",
+        "command": "./controls replace",
+        "env": {
+          "PERTURB": "cli_graph_media"
+        },
+        "exit": 101
       },
       {
         "name": "audit_sources",
@@ -492,6 +1157,119 @@
         "seeded": 40,
         "refused": 40,
         "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_media",
+        "command": "kmutate media.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/media-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test media_test.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test media_test.lsrk && \"$LASER\" build media.lsrk --release --lean --static-lib libmedia.a --emit-abi abi && rustc --edition=2024 media_oracle.rs -L native=. -l static=media -o probe && ./probe 4096'",
+        "cwd": "$WORK/sweep-media",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "f3964f457184f08e606757f08e3fe8fd753415851d2564991950a9849a3ec1c6",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 136,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "media.lsrk",
+            "line": "70",
+            "class": "1",
+            "was": "keep[j]==0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "if keep[j]==0: continue"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_bindings",
+        "cwd": "$WORK/sweep-bindings",
+        "command": "kmutate bindings.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/bindings-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test bindings_test.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test bindings_test.lsrk && \"$LASER\" build bindings.lsrk --release --lean --static-lib libbindings.a --emit-abi abi && rustc --edition=2024 bindings_oracle.rs -L native=. -l static=bindings -o probe && ./probe 4096'",
+        "exit": 0,
+        "inputs_sha256": "6abebaa6f51d78704812a00a383c12de14a65a2cc45b5e0a9ee1470d963e4972",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 121,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_tables",
+        "command": "kmutate tables.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/tables-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test tables_test.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test tables_test.lsrk && \"$LASER\" build tables.lsrk --release --lean --static-lib libtables.a --emit-abi abi && rustc --edition=2024 tables_oracle.rs -L native=. -l static=tables -o probe && ./probe 4096'",
+        "cwd": "$WORK/sweep-tables",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "ff8f03d376d9502611b81a8dba9e8969fc9e12da33ce95bb9d5c0e3363a8f889",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 42,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "tables.lsrk",
+            "line": "18",
+            "class": "1",
+            "was": "j==0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "5",
+            "source": "if j==0: break"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_ledger",
+        "command": "kmutate ledger.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/ledger-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test ledger_test.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test ledger_test.lsrk && \"$LASER\" build ledger.lsrk --release --lean --static-lib libledger.a --emit-abi abi && rustc --edition=2024 ledger_oracle.rs -L native=. -l static=ledger -o probe && ./probe 4096'",
+        "cwd": "$WORK/sweep-ledger",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "c29c585c78dec107a75193caa82b7cf54e8a2961a197f9a7302e1c5fbe598a2b",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 94,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "ledger.lsrk",
+            "line": "42",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "7",
+            "source": "if cmp<0:"
+          }
+        ],
+        "timeouts": []
+      },
+      {
+        "name": "audit_redact",
+        "command": "kmutate redact.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/redact-audit.tsv --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test redact_test.lsrk' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; \"$LASER\" test redact_test.lsrk && \"$LASER\" build redact.lsrk --release --lean --static-lib libredact.a --emit-abi abi && rustc --edition=2024 redact_oracle.rs -L native=. -l static=redact -o probe && ./probe 4096'",
+        "cwd": "$WORK/sweep-redact",
+        "exit": 1,
+        "reused": true,
+        "inputs_sha256": "49189e127a379a70cdc43c0b2defaf0e3e779ab7d66c1c5175e3224e7fdefe82",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 84,
+        "seeded": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "redact.lsrk",
+            "line": "10",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "6",
+            "source": "if skip>at: first=as_u32(skip-at)"
+          }
+        ],
         "timeouts": []
       }
     ],
@@ -658,7 +1436,7 @@
       {
         "name": "link",
         "cwd": "$WORK",
-        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O link.rs -L native=. -l static=sources -l static=static_data -l static=load -l static=data -o libcli_k.rlib",
+        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O link.rs -L native=. -l static=sources -l static=static_data -l static=load -l static=data -l static=media -l static=bindings -l static=tables -l static=ledger -l static=redact -o libcli_k.rlib",
         "exit": 0
       },
       {
@@ -828,7 +1606,7 @@
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "binding_controls": {
-    "entries": 9,
+    "entries": 13,
     "refused": [
       "cli_design_path_in",
       "cli_code_beside",
@@ -838,10 +1616,29 @@
       "cli_graph_data_size",
       "cli_graph_digest",
       "cli_graph_ts_candidate",
-      "cli_graph_binding_flags"
+      "cli_graph_bind",
+      "cli_graph_table_order",
+      "cli_graph_cache_slot",
+      "cli_graph_redact",
+      "cli_graph_media"
+    ],
+    "substitutions_refused": [
+      "cli_design_path_in",
+      "cli_code_beside",
+      "cli_check_text_data_decls",
+      "cli_graph_spec",
+      "cli_graph_extension",
+      "cli_graph_data_size",
+      "cli_graph_digest",
+      "cli_graph_ts_candidate",
+      "cli_graph_bind",
+      "cli_graph_table_order",
+      "cli_graph_cache_slot",
+      "cli_graph_redact",
+      "cli_graph_media"
     ]
   },
   "added_failures": [],
-  "integration_scope": "Nine binding calls in four partial source files. No whole-file replacement.",
+  "integration_scope": "Partial calls only. No whole-file replacement.",
   "failed_steps": []
 }

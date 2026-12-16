@@ -1,0 +1,26 @@
+pub fn test_at_job_short() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,24]=fixed_new()
+	dst[0]=224
+	var loan: FixedArray[u8,48]=fixed_new()
+	for n in 0..<48:
+		if at_packages_job(mode: 16, s: loan.as_slice().take(n), edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	for n in 0..<24:
+		if at_packages_job(mode: 4, s: loan.as_slice().take(n), edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_job(mode: 24, s: loan.as_slice(), edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_job(mode: 0, s: b"\x03\x00\x00\x00abc", edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_job(mode: 1, s: b"\x00\x00\x00\x00", edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_job(mode: 3, s: b"", edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_job(mode: 32, s: b"", edit dst: dst.as_mut_slice())!=AT_PACKAGES_INVALID: return false
+	if at_packages_job(mode: 16, s: loan.as_slice(), edit dst: dst.as_mut_slice().take_mut(13))!=-14 or dst[0]!=224: return false
+	return at_packages_job(mode: 16, s: loan.as_slice(), edit dst: dst.as_mut_slice().take_mut(14))==14 and dst[0]==0
+
+pub fn test_at_orphan_purpose() -> bool:
+	facets fuel
+	var loan: FixedArray[u8,53]=fixed_new()
+	loan[20]=5
+	loan[24]=1
+	loan[28]=112
+	var dst: FixedArray[u8,24]=fixed_new()
+	dst[0]=211
+	return at_packages_job(mode: 16, s: loan.as_slice(), edit dst: dst.as_mut_slice())==AT_PACKAGES_INVALID and dst[0]==211

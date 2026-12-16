@@ -21,16 +21,20 @@ pub fn gp_pack(before, now, modes: Slice[u32], edit dst: Slice[u8]) -> u32:
 	if before.len!=modes.len*4: return 2
 	if now.len!=before.len: return 3
 	if dst.len<272: return 4
-	for i in 0..<272: dst[i]=0
-	for i in 0..<before.len:
-		for j in 0..<4:
-			dst[(i*4)+j]=as_u8((before[i]>>(j*8))&255)
-			dst[128+(i*4)+j]=as_u8((now[i]>>(j*8))&255)
-	var mask: u32=0
+	var steps: FixedArray[u8,8]=fixed_new()
 	for i in 0..<modes.len:
-		if modes[i]!=0: mask=mask|(1<<i)
-	dst[256]=as_u8(mask)
+		if modes[i]!=0: steps[i]=1
+	let result=rc_snippet_pack(slots: 8,steps: steps.as_slice().take(modes.len),before:,now:,edit dst:)
+	if result!=0: return result
+	for i in 260..<272: dst[i]=0
 	return 0
+
+// The caller lends the parameter row. Only the returned prefix is live.
+@export_abi
+pub fn gp_append(used: u32, slot: Slice[u32], edit words: Slice[u32]) -> u32:
+	if used>=8 or slot.len!=4 or words.len<(used+1)*4: return 0
+	for i in 0..<4: words[used*4+i]=slot[i]
+	return used+1
 
 @export_abi
 pub fn gp_change(kept: bool, old: Slice[u8], edit next: Slice[u8]) -> bool:

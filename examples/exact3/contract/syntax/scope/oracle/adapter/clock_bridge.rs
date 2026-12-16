@@ -8,7 +8,7 @@ pub(crate) fn clocks(file:&mut File,names:Option<&HashMap<String,String>>)->Resu
         let mut meta=d.reserve(0,extra);
         let mut log=[0;4];
         let status=scope_ffi::cs_resolve_clock_timelines(id,names.is_none(),&table,&mut d.rows,&mut d.cells,&mut d.ranges,&d.edges,&mut d.bytes,&mut meta,&mut log).unwrap();
-        if status==NIL {extra*=2;continue;}
+        if status==NIL {extra=grow(extra);continue;}
         file.apply(&d,id);
         return if status==0 {Ok(())}else{Err(d.error(&log))};
     }

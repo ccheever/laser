@@ -113,10 +113,11 @@ suite is run under all three K execution modes and Wasm.
 the corrupt journal reason still differs from serde. The malformed
 journal test compares refusal, not the detailed public text. SecretScope
 and FallbackJournalEvent retain public serde traits. See BLOCKERS.md for
-the file-by-file boundaries. The slot ABI uses u32 lengths. K reserves the input length once,
-plus up to six bytes per new key or value byte and 128 bytes of framing.
-Two K arenas hold decoded bytes and three u32 offsets per possible pair
-plus an insertion. See BLOCKERS.md for the bounds and untested sizes.
+the file-by-file boundaries. The slot ABI uses u32 lengths.
+K counts exact escaped key and value bytes, adds the input length and
+128 bytes of framing, then caps the buffer size at the ABI maximum.
+Two K arenas hold decoded bytes and three u32 offsets per observed
+pair. An insertion can add a triple. See BLOCKERS.md for untested sizes.
 The host may parse the selected slot twice. No concurrency proof or
 resource erasure guarantee follows from Lean or the tests.
 
@@ -199,15 +200,13 @@ for every survivor and the growth loop that failed to terminate.
 ## Paired run on the current compiler
 
 Eight alternating release samples of 80,000 names each returned
-checksum 130000 in both implementations. The check.sh bench samples
-ranged from 5.150 to 5.314 ms in Rust and 1.733 to 1.790 ms in K.
-The paired executable reported 23,832 KiB peak RSS when launched from
-the Python runner. Running that same executable directly from the shell
-reported 2,352 KiB and the same checksums. The observed high-water
-mark depends on the launcher. Neither number measures an isolated K
-allocation. The raw samples are oracle/final-bench.txt and
-oracle/direct-bench.txt. The original measurements are retained in
-oracle/baseline.txt.
+checksum 130000 in both implementations. Through check.sh bench the
+median was 4.999 ms in Rust and 1.624 ms in K. The paired executable reported
+24,444 KiB peak RSS. A direct launch of that executable reported 4.946 ms
+and 1.614 ms respectively and 2,356 KiB peak RSS. The high-water mark
+depends on the launcher. Neither number measures an isolated K
+allocation. See oracle/final-bench.txt and oracle/direct-bench.txt.
+The original measurements are retained in oracle/baseline.txt.
 
 ## Update 6
 
@@ -270,7 +269,7 @@ A dedicated negative test removes the increment. The seeded generator
 also inserts an obsolete empty pair before the same key. See
 AUDIT-RESPONSE.md for the audit inputs and macOS caveat.
 
-## Final observations
+## Baseline before the ownership pass
 
 The final check on 3214567e passed all seven groups. The checks used
 toolchain 1.100.1 and seed 193545481182957. The release comparison
@@ -303,3 +302,134 @@ relative-root case with --exact and --show-output passed and recorded
 two calls to sec_open_read. In exact-pkg-local-auth all three tests
 passed in both trees. Only strong_class3_local_auth_pairs_with_scoped_secret_keep
 exercised this dependency. The other two cases supply no K evidence.
+
+## Ownership pass after Update 7
+
+The new baseline reproduced the earlier evidence byte for byte on
+3214567e. All 187 cases, 98 fixed faults, 53 pairs of binding faults
+and the two 89-case inventories matched. The release comparison ran
+1,000,000 iterations on each of the eight original entries.
+
+K now classifies the result of a directory inspection, decides which
+history to record, checks the pinned identity and requests repair.
+It formats a birth timestamp using two limbs for the full nanosecond
+range and handles backup suffixes, marker contents and child filtering.
+Rust supplies filesystem metadata, performs ACL and descriptor calls,
+handles error recovery and protects permission anchors.
+
+Each generated control caller consumes K's answer, omits the call or
+discards a successful answer. The last two return the reference answer
+for the same fixture. projections.tsv includes hand projections of the
+private actions as well as public Rust outcomes. These controls exercise
+the detector separately. The actual linked tests must also catch both
+faults in each instrumented binding. The three file-entry variants
+remain an additional test of a modified adapter body.
+
+The directory run used 3214567e49a7c269f30b969994aa3e2fde1541a2. It compared 1,000,000
+iterations per generator with seed 193545481182957. The entry list was
+name, app_name, named, target, prune, backup, next, slot, stamp, marker, populated, aside. All 209 cases (179 Rust vectors)
+passed on Pilot, optimized and sanitized native, and Node Wasm.
+The fixed mutation batches rejected 104 faults. Both trees passed
+the same 86 secrets and 3 local-auth tests. The adapted build also
+passed 3 probes. All 58 required bindings had a failing skip and a
+failing successful-value change in those suites. The separate compiled
+control callers rejected 58 omitted calls and 58 ignored results.
+
+### Desktop
+
+K grows the slot index when it receives an entry. Insertion borrows
+the key and value separately from the decoded input. Sizing counts
+actual escapes and saturates at the ABI limit. The Linux adapter lends
+a window for K to find a full journal line and uses another window for
+the next line. K formats publication names and component and file errors.
+The release comparison used 2,500 iterations while editing. The component
+error is compared to SecretScope and the temporary name to Rust's
+format expression.
+
+The initial 40-fault sample missed slot.lsrk lines 58, 170, 225 and
+324. test_sec_slot_edges covers shared prefixes, missing or zero-padded
+numbers, a missing map after the digest and output exhaustion. The
+repeat refused all 40 at the fast stage. The older audit's equivalent
+EOF mutation at line 201 now corresponds to line 206. Its old raw
+counts are historical.
+
+### File ancestry
+
+SecTrail retains links and parent detours in separate arenas of SecHop
+records. A SecNode holds the device and index. Rust supplies each path,
+target and identity from the OS. K compares replayed components online
+and reports equality after the walk. The comparison uses Rust's derived
+equality on the two unmodified types in the oracle. Generated paths
+include non-UTF-8 bytes. The reduced comparison ran 2,500 iterations.
+All 17 fixed tests passed on the four engines. All six fixed mutations
+were caught. The 40-link case initially failed in Node because memory
+growth detached the old view. The runner now reacquires it after calls.
+
+The first sweep missed the length check and equality at the largest
+u32 offset. A widened sum and synthetic length cases cover both. The
+second missed a separator push failure. A one-byte arena now exercises
+it. The final 40-fault sample had no survivors.
+
+### Library
+
+The XML scanner now allocates and releases its own comment workspace.
+The existing short-destination guard remains a private test. All 29
+cases passed on all four engines. The 14 fixed mutations failed as
+required. The reduced release comparison ran 2,500 iterations and the
+unmodified Android configuration test passed. An unmatched end tag
+and an empty modern rule after a valid legacy exclusion escaped the
+first sample. The depth and precedence test caught both. The next
+40-fault sweep had no survivors.
+
+### OAuth
+
+SecHeld owns the lease binding and pending-discard flag. No host borrow
+survives into a permit callback. A fresh session is dropped on failed
+retention. A separate SecTrail keeps the selected flight entries until
+the OS work finishes. The candidate names come from directory reads
+and K selects them. The files remain pinned and locked by the host.
+
+The first focused overlay build failed with
+`error[E0433]: cannot find type Cell in this scope` in oauth/tests.rs
+at 465. The test uses the parent import. Restoring a test-only import
+kept the upstream code intact. Eighteen selected Linux tests and the
+seeded Android test passed. Each of the nine new bindings after the
+directory checkpoint showed a failing skip and altered answer on
+that subset. The unlink retry test also passed separately.
+
+The first lease sweep missed eight changes involving allocation,
+the exact error status, the u32 boundary and repeated state reads.
+Follow-up samples each missed one change, first skipping the size
+guard and then reducing the owner's maximum by one. Tests now
+exercise a smaller supplied capacity and the same maximum used by
+the owner. The final sample refused 40 of 40. The 2,500-iteration
+comparison and all seven fixed cases passed. The fault batch rejected
+five changes.
+
+## Integrated ownership results
+
+The final run used 3214567e49a7c269f30b969994aa3e2fde1541a2. It compared 1,000,000
+iterations per generator with seed 193545481182957. The entries were
+name, app_name, named, target, prune, backup, next, slot, stamp, marker,
+populated, aside, line, slot_text, traversal and held_marker.
+All 238 cases (196 Rust vectors)
+passed on Pilot, optimized and sanitized native, and Node Wasm.
+The fixed mutation batches rejected 120 faults. Both trees passed
+the same 86 secrets and 3 local-auth tests. The adapted build also
+passed 3 probes. All 66 required bindings had a failing skip and a
+failing successful-value change in those suites. The separate compiled
+control callers rejected 66 omitted calls and 66 ignored results.
+
+| Final group | Rust vectors | Private cases | Fixed faults rejected |
+|---|---:|---:|---:|
+| errors | 9 | 1 | 5 |
+| slot | 25 | 9 | 21 |
+| files | 7 | 9 | 37 |
+| lease_state | 4 | 3 | 5 |
+| trail | 13 | 4 | 6 |
+| inspection | 20 | 2 | 6 |
+| android | 24 | 5 | 14 |
+| desktop | 21 | 3 | 13 |
+| names | 71 | 0 | 2 |
+| memory | 2 | 6 | 11 |
+| Total | 196 | 42 | 120 |

@@ -8,7 +8,6 @@ import re
 import subprocess
 import sys
 from harvest import harvest
-from matrix import sweep
 from replay import replay, rows, source, tests
 
 root = Path.cwd().parent
@@ -33,6 +32,8 @@ def compile_k(name, extra):
                 approved=ok, residual=total-ok)
 
 def generated():
+    import wire_generation
+    wire_generation.prepare(work / "exact3/apple/tool/examples")
     command, binary = optimized("generated", "selection", "selection")
     counts = json.loads(subprocess.check_output([binary], cwd=work / "exact3", text=True))
     if counts["composed_rosters"] < 1_000_000 or not 0 < counts["composed_errors"] < counts["composed_rosters"]:
@@ -49,25 +50,15 @@ def generated():
         raise RuntimeError(counts)
     if counts["plans"] < 1_000_000 or min(counts["literals"], counts["absent"], counts["canvas_errors"], counts["drawers"]) == 0:
         raise RuntimeError(counts)
+    if not 0 < counts["unit_scales"] < counts["scale_inputs"] or counts["scale_inputs"] < 1_000_000:
+        raise RuntimeError(counts)
+    if counts["symbol_pages"] <= counts["plans"]:
+        raise RuntimeError("no continuation")
+    valid = counts["wire_successes"]
+    if counts["wire_cases"] < 1_000_000 or len(valid)!=5 or not all(0 < n < counts["wire_cases"] for n in valid):
+        raise RuntimeError(counts)
     print("Generated selection differential", counts, flush=True)
     return dict(command=command, **counts)
-
-def mutations(program, data):
-    changes = {"timer":"timer_count!=0", "list":"kind==4", "reports":"events[i]==65",
-               "submit":"event: 6", "input":"event: 37", "change":"event: 1",
-               "edges":"id>=43", "field":"kind: 5", "node":"nodes[at]==5"}
-    counts = {}
-    env = os.environ.copy()
-    if env.get("AT_SDKROOT"):
-        env["SDKROOT"] = env["AT_SDKROOT"]
-    for name, fragment in changes.items():
-        changed = re.sub(r"\d+$", lambda m: str(int(m[0])+1), fragment)
-        if fragment not in program:
-            raise ValueError(fragment)
-        (folder / "seed.lsrk").write_text(program.replace(fragment, changed, 1) + "\n" + tests(data))
-        counts[name] = native_report.run(folder, env, "seed.lsrk", seed="test_at_selection_",
-                                         log=f"seed-{name}.log")
-    return counts
 
 def main():
     toolchain = compiler_guard.identity()
@@ -100,27 +91,22 @@ def main():
         raise RuntimeError("Rust selection vectors changed")
     comparison = generated()
     import loans
-    import drawing_audit
-    import matrix
     import receipt
-    import query_seeds
-    import survey
     import integration
+    import cache
+    import handoff
+    sys.path.insert(0, str(Path("repro").resolve()))
+    import host_inputs
     bounds = loans.check(folder)
-    focused = query_seeds.run(folder)
-    bounds['drawing_audit'] = drawing_audit.run()
-    matrix.compile_checker()
-    samples = survey.run()
+    bounds["host_boundaries"] = host_inputs.run()
+    previous = json.loads(Path("evidence.json").read_text())
+    keys, focused, drawing, samples = cache.checked(folder, program, toolchain, previous)
+    bounds["drawing_audit"] = drawing
+    transfer = handoff.run(program, folder, toolchain, previous["rung2"].get("handoff", {}))
     linked = integration.run()
-    receipt.finish(folder, toolchain, "./check.sh verify", native, wasm, cmd, comparison,
-                   focused, samples, bounds, linked)
-    if sys.argv[1:] == ["verify"]:
-        return
-    # Preserve the exhaustive audit, including all original whole-library seeds.
-    full = dict(commands=[native_report.command("seed.lsrk"), "python3 -B oracle/matrix.py"],
-                refused=mutations(program, data), kmutate=sweep())
-    receipt.finish(folder, toolchain, "./check.sh", native, wasm, cmd, comparison,
-                   focused, samples, bounds, linked, full)
+    receipt.finish(folder, toolchain, " ".join(["./check.sh", *sys.argv[1:]]), native, wasm, cmd,
+                   comparison, focused, samples, bounds, linked, keys, transfer)
+
 
 if __name__ == "__main__":
     main()

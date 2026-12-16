@@ -1,0 +1,90 @@
+from "rebuild.lsrk" import GcRebuildColumn, GcRebuildSource, GcRebuildCell, gc_rebuild_new, gc_rebuild_run, gc_rebuild_get
+
+@export_abi
+pub fn gc_rebuild_trace(children: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if children>17 or dst.len!=12: return false
+	var rows: Arena[GcRebuildSource]=arena_new(0)
+	var cache: Arena[GcRebuildCell]=arena_new(0)
+	var poses: Arena[GcRebuildCell]=arena_new(0)
+	var matrices: Arena[GcRebuildCell]=arena_new(0)
+	var saved=gc_rebuild_new(body: 2, limit: 19)
+	var pose=gc_rebuild_new(body: 4, limit: 19)
+	var matrix=gc_rebuild_new(body: 5, limit: 19)
+	let n=children+2
+	for i in 0..<n:
+		let row=GcRebuildSource(entity: as_u64(i), transform: true, parented: i>=2, posed: true, matrix: false, frame: as_u64(i))
+		if not rows.push(row): return false
+	for pass in 0..<3:
+		if pass==1:
+			for i in 2..<n:
+				if (i&1)!=0: continue
+				var row=rows.at(i)
+				row.parented=false
+				rows[i]=row
+		if gc_rebuild_run(edit col: saved, edit cells: cache, edit rows:, n:)!=1: return false
+		if gc_rebuild_run(edit col: pose, edit cells: poses, edit rows:, n:)!=1: return false
+		if gc_rebuild_run(edit col: matrix, edit cells: matrices, edit rows:, n:)!=1: return false
+		var zeros: u64=0
+		for i in 0..<saved.count:
+			if cache.at(i).value==0: zeros+=1
+		dst[pass*4]=as_u64(saved.count)
+		dst[pass*4+1]=zeros
+		dst[pass*4+2]=as_u64(pose.count)
+		dst[pass*4+3]=as_u64(matrix.count)
+	return true
+
+pub fn test_gc_rebuild_trace() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 12]=fixed_new()
+	if not gc_rebuild_trace(children: 17, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==19 and dst[1]==19 and dst[2]==17 and dst[3]==0 and dst[6]==8 and dst[10]==8
+
+pub fn test_gc_rebuild_kinds() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[GcRebuildSource]=arena_new(0)
+	var cells: Arena[GcRebuildCell]=arena_new(0)
+	for i in 0..<5:
+		let row=GcRebuildSource(entity: as_u64(i+1), transform: i==1, parented: i!=0, posed: i!=1, matrix: i!=2, frame: as_u64(i+20))
+		if not rows.push(row): return false
+	var col=gc_rebuild_new(body: 5, limit: 6)
+	if col.count!=0 or col.body!=5 or col.limit!=6: return false
+	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: 4)!=1 or col.count!=1: return false
+	var result=GcRebuildCell(entity: 0, value: 0)
+	if not gc_rebuild_get(col:, edit cells:, at: 0, edit result:): return false
+	if result.entity!=4 or result.value!=23: return false
+	col.body=4
+	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: 4)!=1 or col.count!=2: return false
+	if cells.at(0).entity!=3 or cells.at(0).value!=22: return false
+	col.body=3
+	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: 4)!=1 or col.count!=3: return false
+	if cells.at(0).entity!=2 or cells.at(0).value!=0: return false
+	col.body=2
+	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: 4)!=1 or col.count!=1: return false
+	if cells.at(0).entity!=2 or cells.at(0).value!=0: return false
+	col.body=0
+	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: 0)!=1 or col.count!=1: return false
+	col.body=6
+	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: 4)!=3 or col.count!=1: return false
+	col.body=1
+	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: 4)!=1 or col.count!=0: return false
+	if gc_rebuild_get(col:, edit cells:, at: 0, edit result:): return false
+	return result.entity==4 and result.value==23
+
+pub fn test_gc_rebuild_capacity() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[GcRebuildSource]=arena_new(0)
+	var cells: Arena[GcRebuildCell]=arena_new(16)
+	var col=gc_rebuild_new(body: 2, limit: 2)
+	for i in 0..<2:
+		let row=GcRebuildSource(entity: as_u64(i+1), transform: true, parented: true, posed: true, matrix: true, frame: as_u64(i+20))
+		if not rows.push(row): return false
+	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: 1)!=1 or col.count!=1: return false
+	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: 2)!=4 or col.count!=0: return false
+	for i in 2..<6:
+		col.body=i
+		col.limit=1
+		if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: 1)!=1 or col.count!=1: return false
+		col.limit=0
+		if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: 1)!=4 or col.count!=0: return false
+	return cells.len==1

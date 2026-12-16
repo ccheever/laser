@@ -21,8 +21,19 @@ def replay(rust, work):
                    check=True,env={**os.environ,'SLOTS_WORK':str(work)})
     return subprocess.run([exe],check=True,text=True,stdout=subprocess.PIPE).stdout.strip()
 
+def digest(rust):
+    """What a recorded sweep of slots.lsrk was computed on."""
+    import hashlib
+    pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
+    parts=[P('slots.lsrk').read_text(),P('oracle/slots.rs').read_text(),P(__file__).read_text(),
+           reference(rust/'session/src/views.rs'),pin]
+    return hashlib.sha256('\0'.join(parts).encode()).hexdigest()
+
 if __name__=='__main__':
-    work=P(sys.argv[1]).resolve()
     r=P(os.environ['RUST_TREE']).resolve()/'game'
+    if '--hash' in sys.argv:
+        print(digest(r))
+        sys.exit(0)
+    work=P(sys.argv[1]).resolve()
     subprocess.run(build(os.environ['LASER'],work),check=True,stdout=subprocess.DEVNULL)
     print(replay(r, work))

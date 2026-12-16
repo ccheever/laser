@@ -158,13 +158,52 @@ publishes a whole tree it uses the generator tape. An adapter that
 still evaluates the node template stays partial. The native harness
 compares the ordered result to a private copy of the original function.
 
+## Paged document rows
+
+A 44-byte LcNode or 24-byte LcProperty can exhaust an arena's byte
+budget well before exhausting u32 row IDs. For observe.rs the caller
+owns pages for nodes, property lists and child slots. The base for each
+page is the number of earlier rows of that kind. Pass row counts, never
+byte offsets. Keep the pages alive through the final read.
+
+Use lc_prop_set for a single sorted list, then lc_page_properties to
+append it and stamp the draft node. Each list and each node's children
+must fit one page of their respective kind. Use lc_page_node to reserve
+child slots and append the node. The return value is the global row ID.
+A failed push can leave an unpublished prefix. Discard the draft page
+and retry with enough space. For lc_page_link lend the parent's node
+and edge pages and the exclusive count of published nodes. The child can
+be on another page. The missing ID is 0xffffffff. No byte multiplication
+is needed across pages. The caller owns the page directory. The tests
+use tiny pages with large base indices to exercise this addressing.
+
 ## Combined checks
 
-The root check runs the lead suite, every landed group check in manifest
-order and a merged native and Wasm build. A failing suite does not skip
-the others. Run `./check.sh joined` for the aggregate build and record
-probe alone. List relative, ordered portable sources in each group's
-join.txt, including needed vendors. One path per line, # for comments.
+Use `./check.sh build` for the fleet's combined build. In manifest order
+it assembles all landed portable sources, including inline, then adds
+the shared modules that are still unused. The same source goes through
+Lean on native and wasm32. The measurements owner builds separately on
+native. This path needs neither a Rust checkout nor recorded test results.
+It runs no tests. Check the source hash and counts in the scratch
+`build.json` against `combined.json` from a full run on the same commit.
+
+For the Rust adapter the launcher selects `oracle/aggregate.py adapter`.
+It adds canonical shared modules to the adapter inputs before the group
+manifests. This avoids private copies. The original frames import probes
+and individual group replays retain their own dependency lists. The
+combined browser comes from captures. The computed group separately
+checks its instrumented transport with the same session contract.
+
+The full `./check.sh` runs the lead suite, every landed group check in
+manifest order and both joined builds. A failing suite does not skip the
+others. Run `./check.sh joined` to add provider, record and shared-module
+probes to the portable build without the group suites. List relative,
+ordered portable sources in each group's join.txt, including needed
+vendors. Use one path per line and # for comments. The build reports
+unlisted portable files before compiling. Frames uses SOURCES in
+oracle/check.py for its list. Keep standalone owners out of the portable
+list, and keep test inputs under tests or oracle. Without a manifest the
+build discovers production files in sorted path order.
 The root automatically drops byte-identical copies. Owner modules and
 tests use the group's separate check. LEAD-NOTES.md carries decisions
 and integration failures. A finished implementation in GROUPS.tsv keeps

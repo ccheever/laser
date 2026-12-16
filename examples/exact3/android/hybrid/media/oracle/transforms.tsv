@@ -1,17 +1,41 @@
 file	line	class	was	became	result	seconds	source
-media/transforms.lsrk	3	1	<	<=	refused	2	if f32_from_bits(x[p+14])<0.0: a=a^0x80000000
-media/transforms.lsrk	3	1	f32_from_bits(x[p+14])<0.0	false	refused	2	if f32_from_bits(x[p+14])<0.0: a=a^0x80000000
-media/transforms.lsrk	3	1	f32_from_bits(x[p+14])<0.0	true	refused	2	if f32_from_bits(x[p+14])<0.0: a=a^0x80000000
-media/transforms.lsrk	7	1	<	<=	refused	0	for i in 8..<13:
-media/transforms.lsrk	8	1	(x[p+i]&0x7fffffff)!=0	false	refused	3	if (x[p+i]&0x7fffffff)!=0: return true
-media/transforms.lsrk	8	1	true	false	refused	2	if (x[p+i]&0x7fffffff)!=0: return true
-media/transforms.lsrk	8	1	(x[p+i]&0x7fffffff)!=0	true	refused	2	if (x[p+i]&0x7fffffff)!=0: return true
-media/transforms.lsrk	15	1	or	and	refused	3	if fenced or stale or blocked: return 0
-media/transforms.lsrk	15	1	fenced or stale or blocked	true	refused	2	if fenced or stale or blocked: return 0
-media/transforms.lsrk	16	1	==	!=	refused	2	if outcome==0: return 1
-media/transforms.lsrk	16	1	outcome==0	true	refused	3	if outcome==0: return 1
-media/transforms.lsrk	16	1	outcome==0	false	refused	3	if outcome==0: return 1
-media/transforms.lsrk	17	1	outcome==1	false	refused	3	if outcome==1: return 2
-media/transforms.lsrk	17	1	==	!=	refused	2	if outcome==1: return 2
-media/transforms.lsrk	18	1	outcome==3	true	refused	2	if outcome==3: return 3
-media/transforms.lsrk	18	1	outcome==3	false	refused	2	if outcome==3: return 3
+media/transforms.lsrk	5	1	<	<=	refused	3	if f32_from_bits(x[p+14])<0.0: a=a^0x80000000
+media/transforms.lsrk	5	1	f32_from_bits(x[p+14])<0.0	true	refused	4	if f32_from_bits(x[p+14])<0.0: a=a^0x80000000
+media/transforms.lsrk	10	1	true	false	refused	3	if (x[p+i]&0x7fffffff)!=0: return true
+media/transforms.lsrk	10	1	(x[p+i]&0x7fffffff)!=0	false	refused	3	if (x[p+i]&0x7fffffff)!=0: return true
+media/transforms.lsrk	10	1	!=	==	refused	2	if (x[p+i]&0x7fffffff)!=0: return true
+media/transforms.lsrk	18	1	!=	==	refused	4	if r.session!=c.session or r.generation!=c.generation or r.ticket!=c.ticket: return 7
+media/transforms.lsrk	18	1	r.session!=c.session or r.generation!=c.generation or r.ticket!=c.ticket	true	refused	3	if r.session!=c.session or r.generation!=c.generation or r.ticket!=c.ticket: return 7
+media/transforms.lsrk	18	1	r.session!=c.session or r.generation!=c.generation or r.ticket!=c.ticket	false	refused	3	if r.session!=c.session or r.generation!=c.generation or r.ticket!=c.ticket: return 7
+media/transforms.lsrk	19	1	!=	==	refused	3	if r.op!=c.op or r.handle!=c.handle: return 7
+media/transforms.lsrk	19	1	!=	==	refused	4	if r.op!=c.op or r.handle!=c.handle: return 7
+media/transforms.lsrk	19	1	or	and	refused	3	if r.op!=c.op or r.handle!=c.handle: return 7
+media/transforms.lsrk	20	1	c.status!=0	false	refused	3	if c.status!=0: return 0
+media/transforms.lsrk	21	1	r.op==1 and reply==0	false	refused	4	if r.op==1 and reply==0: return 2
+media/transforms.lsrk	22	1	==	!=	refused	4	if r.op==2 and reply==epoch:
+media/transforms.lsrk	22	1	==	!=	refused	3	if r.op==2 and reply==epoch:
+media/transforms.lsrk	23	1	r.flags!=0	false	refused	3	if r.flags!=0: return 3
+media/transforms.lsrk	23	1	!=	==	refused	2	if r.flags!=0: return 3
+media/transforms.lsrk	23	1	r.flags!=0	true	refused	2	if r.flags!=0: return 3
+media/transforms.lsrk	25	1	==	!=	refused	3	if r.op==3 and reply==0: return 4
+media/transforms.lsrk	25	1	==	!=	refused	3	if r.op==3 and reply==0: return 4
+media/transforms.lsrk	25	1	and	or	refused	3	if r.op==3 and reply==0: return 4
+media/transforms.lsrk	25	1	r.op==3 and reply==0	true	refused	3	if r.op==3 and reply==0: return 4
+media/transforms.lsrk	26	1	r.op==4	true	refused	2	if r.op==4:
+media/transforms.lsrk	26	1	r.op==4	false	refused	3	if r.op==4:
+media/transforms.lsrk	27	1	==	!=	refused	3	if reply==1: return 6
+media/transforms.lsrk	27	1	reply==1	true	refused	3	if reply==1: return 6
+media/transforms.lsrk	28	1	reply==3	true	refused	3	if reply==3: return 5
+media/transforms.lsrk	28	1	reply==3	false	refused	4	if reply==3: return 5
+media/transforms.lsrk	33	1	<	<=	refused	3	if bank.len<6: return 8
+media/transforms.lsrk	33	1	bank.len<6	false	refused	3	if bank.len<6: return 8
+media/transforms.lsrk	34	1	==	!=	refused	4	if op==0 and bank[0]==0:
+media/transforms.lsrk	34	1	and	or	refused	3	if op==0 and bank[0]==0:
+media/transforms.lsrk	34	1	==	!=	refused	3	if op==0 and bank[0]==0:
+media/transforms.lsrk	43	1	bank[0]==0 or bank[0]>5	false	refused	3	if bank[0]==0 or bank[0]>5: return 7
+media/transforms.lsrk	43	1	==	!=	refused	2	if bank[0]==0 or bank[0]>5: return 7
+media/transforms.lsrk	47	1	action!=7	true	refused	3	if action!=7:
+media/transforms.lsrk	47	1	action!=7	false	refused	3	if action!=7:
+media/transforms.lsrk	47	1	!=	==	refused	3	if action!=7:
+media/transforms.lsrk	49	1	action==0	true	refused	3	if action==0: bank[0]=6
+media/transforms.lsrk	49	1	==	!=	refused	4	if action==0: bank[0]=6

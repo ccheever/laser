@@ -1,0 +1,323 @@
+{
+  "forma_levels": {
+    "entries": {
+      "read": {
+        "sha": "0b4f96bbfd9632f25275ab18bf4a7410769df192519bd4721dd2d1ca702fa1cd",
+        "bindings": [],
+        "stock": "read"
+      },
+      "parsed": {
+        "sha": "dcd4447aaee7a756802986eacbd3754a85c1dd375268b7ff8920cbed5a64789e",
+        "bindings": [
+          "cli_designs_parsed",
+          "cli_designs_read"
+        ],
+        "stock": "parsed"
+      },
+      "set": {
+        "sha": "056edda5f15ecf129f9b5a3842a51ca30ae6425759bade346f00774bcd8cd69d",
+        "bindings": [
+          "cli_fp_setting"
+        ],
+        "stock": "set"
+      },
+      "role": {
+        "sha": "5ec1a445273a6919f9f875a297b2a91c86d791c00506e5814bf9027618e91ef9",
+        "bindings": [
+          "cli_fp_role"
+        ],
+        "stock": "role"
+      },
+      "reference": {
+        "sha": "2055c2daf94b40e900e6dd51f9156dff08c7459e2a667c38e72155db61ab6490",
+        "bindings": [
+          "cli_fp_reference"
+        ],
+        "stock": "reference"
+      },
+      "answer": {
+        "sha": "158b0dc79234a96f03e5629900c6df78634483b811ef8e9da55d35c9d70a255c",
+        "bindings": [
+          "cli_fp_answer"
+        ],
+        "stock": null
+      },
+      "walk": {
+        "sha": "453428813d73b6e09125750536928b821a2053a01c64404c3743b5ca47fb23bf",
+        "bindings": [
+          "cli_fp_step"
+        ],
+        "stock": "walk"
+      },
+      "levels": {
+        "sha": "002af73bc7657e3421ce9e120715cb308f7202513dc6538807f3ac375a2041d3",
+        "bindings": [],
+        "stock": "levels"
+      },
+      "reaches": {
+        "sha": "3fb4faf7045cba45585351a6c19efb9a25f4cda3d3971701cbaa08b2fd821187",
+        "bindings": [],
+        "stock": "reaches"
+      },
+      "annotate": {
+        "sha": "f00b42fa0b95f041206fcb5b55218b48a2b9c9ba6eb8bc43d6352615a9b96fce",
+        "bindings": [],
+        "stock": "annotate"
+      },
+      "bare": {
+        "sha": "7c16cfab42479d19fdf8d7e4e8b227beb9680645957d06deb03869e15a50da19",
+        "bindings": [
+          "cli_bare"
+        ],
+        "stock": "bare"
+      }
+    },
+    "sha": "adacbe98ad593717468fac5c19f020884ee7956b7fd5e2cd8069409fe4055d1d"
+  },
+  "forma_params": {
+    "entries": {
+      "edit_design_token_in": {
+        "sha": "7bf8659c24dadf0a79882e87eff61f663053f2f1db68c92d0fd5621023e5257a",
+        "bindings": [
+          "cli_design_path_in",
+          "cli_edit_design_token",
+          "cli_edit_design_token_in",
+          "cli_fp_restore"
+        ],
+        "stock": "edit_design_token_in"
+      },
+      "fmt": {
+        "sha": "3fe363e3131d38aadf15019b72dad88bb6139b68d1f8c387507d8c77d60cfaf5",
+        "bindings": [
+          "cli_shown_index_fmt_debug"
+        ],
+        "stock": "fmt"
+      },
+      "shown": {
+        "sha": "369e4888edb72d023292be1831d74ab43c2c12e0e5f52583bcf303d63ae41095",
+        "bindings": [
+          "cli_fp_message"
+        ],
+        "stock": "shown"
+      },
+      "params_of_in": {
+        "sha": "372eda0a03363cf3a00b71a88d8764db6835195d0a74104326ea6cd4886f4dcb",
+        "bindings": [
+          "cli_params_of",
+          "cli_fp_member"
+        ],
+        "stock": "params_of_in"
+      },
+      "relocate": {
+        "sha": "868a0722fb35ce540ffac57e40260c680cc8f07a16c2d8d19137eb9f0423b386",
+        "bindings": [],
+        "stock": "relocate"
+      },
+      "located": {
+        "sha": "40365768a5ed6ff968ed946341f5fad82e0c874345e393ab203a66ae3ed2a315",
+        "bindings": [],
+        "stock": "located"
+      },
+      "fold_with": {
+        "sha": "af5e130844b4d103e0746ae5ab6b816292b590ce6c77659edf01e8653547086d",
+        "bindings": [
+          "cli_fold_with"
+        ],
+        "stock": "fold_with"
+      },
+      "packaged": {
+        "sha": "0c209275187cfb2a21f1f4c6af949a12acb26fe91464e1f61bf616af106d8c1c",
+        "bindings": [
+          "cli_fp_package_text"
+        ],
+        "stock": "packaged"
+      },
+      "new": {
+        "sha": "9fade81befde882d810599c495d7e0fcb1bf866881a4788760324a377070f700",
+        "bindings": [],
+        "stock": "new"
+      },
+      "pinned": {
+        "sha": "bcef5aa98bd16a1bbc4c0de18d4b3559e6aa846d7b9730ec01c8de406bd77775",
+        "bindings": [
+          "cli_fp_pinned"
+        ],
+        "stock": null
+      },
+      "hide": {
+        "sha": "7bf3593ba5135b8a2acfa52dd371197d18e8efbd70a3f5484382eca6b6968ac2",
+        "bindings": [
+          "cli_hide"
+        ],
+        "stock": "hide"
+      },
+      "library": {
+        "sha": "386c380c9060dfe6a9e3cfeeb6649e3cd1c326cf86bcec0fe74f75227c2354ab",
+        "bindings": [
+          "cli_library"
+        ],
+        "stock": "library"
+      },
+      "components": {
+        "sha": "fe65da13e6494b7b9535023016ccebc2bf0aca2ff9b145bce35d38536700b0be",
+        "bindings": [
+          "cli_fp_projection",
+          "cli_fp_short"
+        ],
+        "stock": "components"
+      },
+      "fp_library_input": {
+        "sha": "17aecb83703e87f7c025ef00c418ea88373a7176363b5a61228a8981e1c75b8e",
+        "bindings": [],
+        "stock": null
+      },
+      "buffer": {
+        "sha": "31b645aedff3b27f36984a7b8a5051c33a6d7eb289b551bf3d5df5118d9eebf5",
+        "bindings": [],
+        "stock": null
+      },
+      "failed_load": {
+        "sha": "38b7c068eb88c869562ef1c0f6242eb8df96b40055c873f2176ceb31f4c2ba85",
+        "bindings": [
+          "cli_params_of"
+        ],
+        "stock": null
+      },
+      "fp_diagnostic": {
+        "sha": "321a0bdde6f1cf549ce7a33337335f2d4d01b45b05b81de53735b056eb3707ec",
+        "bindings": [
+          "cli_fp_diagnose"
+        ],
+        "stock": null
+      },
+      "fp_relocate": {
+        "sha": "ff9483757e78daefc98ebf56c4e9488571f5133a4339353cb89cd618177e43f6",
+        "bindings": [],
+        "stock": null
+      },
+      "fp_located": {
+        "sha": "ccaf8c10bb0acb014a077d1f44ab73adde67d511f0fe9d3370cb6a5be80b231c",
+        "bindings": [],
+        "stock": null
+      }
+    },
+    "sha": "a17444ed9e104e03d400bfd91c7bbdd8493fb63072af620dfd14f1e41e92afca"
+  },
+  "forma_uses": {
+    "entries": {
+      "names": {
+        "sha": "1bfec9d7dad9516b822ac2e49e3f3f3ea845428b194d9b8728d0cbda1e04de62",
+        "bindings": [
+          "cli_names"
+        ],
+        "stock": "names"
+      },
+      "sites": {
+        "sha": "a0513621bb87c9ef57e459fc4a17b466b73d89f1da1342fa3b941343027822e3",
+        "bindings": [
+          "cli_fp_plan_sites"
+        ],
+        "stock": "sites"
+      },
+      "aliases": {
+        "sha": "74de87239cba1e131628ad619fbb1247256c839ca2e6c2df6f390bca61ef0316",
+        "bindings": [
+          "cli_aliases"
+        ],
+        "stock": "aliases"
+      },
+      "motion_sites": {
+        "sha": "448317dc9380ba55a02cbf6ae5f810928cfcb4f798a7b2c11e258a25b2b31c92",
+        "bindings": [
+          "cli_motion_sites"
+        ],
+        "stock": "motion_sites"
+      },
+      "elements": {
+        "sha": "286dc827bf19cc29cf268fde9e10d3edf3b6bd392e01fca55303a756b03a51ae",
+        "bindings": [
+          "cli_fp_changed",
+          "cli_fp_changed_text"
+        ],
+        "stock": "elements"
+      },
+      "shown": {
+        "sha": "9261169ddecd3438da92babec68f305161ce6695151c905b738def094ac6da00",
+        "bindings": [],
+        "stock": "shown"
+      },
+      "relative": {
+        "sha": "eaf9327d3e1e3b60c6ecc74951de978203330bdcf50c2c08e95e2e51e3736799",
+        "bindings": [
+          "cli_relative_files"
+        ],
+        "stock": "relative"
+      },
+      "fp_visit": {
+        "sha": "66bd0658f3bf909893110cecf1d3ca204647af8d137bc3fb616b93f8a2287492",
+        "bindings": [
+          "cli_fp_visit"
+        ],
+        "stock": null
+      },
+      "strings": {
+        "sha": "f3f23ed74546e5dd416cb65e3b2b8055969dd55732cb52301a3c8e0b197012f5",
+        "bindings": [],
+        "stock": "strings"
+      },
+      "literal_spans": {
+        "sha": "4027101163e20fcd1f94b620b9ab97aaa8ac598705290af6ff311d6d329bb3eb",
+        "bindings": [],
+        "stock": "literal_spans"
+      },
+      "by_span": {
+        "sha": "97cd61675288cba0c9b764287475db23698b60e94b7c1b8172e4b5b998b60253",
+        "bindings": [],
+        "stock": "by_span"
+      },
+      "nodes_at": {
+        "sha": "f5df039efdefa1c21cf982e39ca184cdae03d3a306875252701517a1eeecd429",
+        "bindings": [
+          "cli_fp_nodes"
+        ],
+        "stock": "nodes_at"
+      },
+      "icon_sites": {
+        "sha": "c12ee820c82d75d76515db675967670d57820aa86b42cbfcaff6e0cd3b209414",
+        "bindings": [
+          "cli_icon_sites"
+        ],
+        "stock": "icon_sites"
+      },
+      "motion_instances": {
+        "sha": "c4103c3885375ca7bf701797d11fbe54371e0cf5318111d84e60ddfad90b0938",
+        "bindings": [
+          "cli_motion_instances"
+        ],
+        "stock": "motion_instances"
+      },
+      "display_path": {
+        "sha": "87f33acd218e50332345172367c740fc2a98abffcc9e002b4322b025d734acc9",
+        "bindings": [
+          "cli_shown"
+        ],
+        "stock": null
+      },
+      "fp_place": {
+        "sha": "96fc22a72824a01d1b0c4b44776dc1b57af6e68b08db348742e3aa5926d90ca6",
+        "bindings": [],
+        "stock": null
+      }
+    },
+    "sha": "4aa50709b7a6692c1f3f99443908ab4656698e89718e5b70124007c6557e2c34"
+  },
+  "fp": {
+    "sha": "5af704dfdfa40ff550015de3dec46b61b54951c02fa79f5a99088cf3de751d28"
+  },
+  "fp_packet": {
+    "sha": "bcb85f3cc95ea6a20cf760368bfa632d7bb93f04b4a9664c3bcab1612f813786"
+  },
+  "lib": {
+    "sha": "d4952ab491d5ed7b941fea98e66225808966bd01a81a2975092e16708200c1dd"
+  }
+}

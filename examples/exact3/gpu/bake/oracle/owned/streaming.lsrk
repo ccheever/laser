@@ -28,24 +28,53 @@ fn gb_stream_test(data, expected: Slice[u8]) -> bool:
 pub fn test_stream_limits() -> bool:
 	facets no_gc, fuel
 	var job: WordStream=WordStream()
-	var ids: Arena[u32]=arena_new(0)
-	if gb_member(ids:, value: 8): return false
-	if not ids.push(8): return false
-	if not gb_member(ids:, value: 8) or gb_member(ids:, value: 9): return false
-	var words: FixedArray[u32, 5]=fixed_new()
+	var ids: Arena[GBNode]=arena_new(0)
+	if gb_visit(edit tree: ids, id: 8, add: false): return false
+	if not gb_visit(edit tree: ids, id: 8, add: true): return false
+	if not gb_visit(edit tree: ids, id: 8, add: false) or gb_visit(edit tree: ids, id: 9, add: false): return false
+	var words: FixedArray[u32, 6]=fixed_new()
 	words[0]=65536
 	if job.gb_feed(edit words: words.as_mut_slice())!=0: return false
-	if job.gb_begin(bound: 0): return false
+	if job.gb_end(edit header: words.as_mut_slice().take_mut(5))!=18446744073709551615: return false
 	if not job.gb_begin(bound: 9): return false
 	if job.gb_begin(bound: 9): return false
 	if job.gb_feed(edit words: words.as_mut_slice().take_mut(0))!=0: return false
 	if job.gb_feed(edit words: words.as_mut_slice().take_mut(1))!=1: return false
 	words[0]=0
 	if job.gb_feed(edit words: words.as_mut_slice())!=0: return false
-	words[0]=393216
+	words[0]=458752
 	if job.gb_feed(edit words: words.as_mut_slice())!=0: return false
-	if job.gb_end(edit header: words.as_mut_slice())!=18446744073709551615: return false
+	if job.gb_end(edit header: words.as_mut_slice().take_mut(5))!=18446744073709551615: return false
 	words[3]=9
+	if job.gb_end(edit header: words.as_mut_slice())!=18446744073709551615: return false
 	if job.gb_end(edit header: words.as_mut_slice().take_mut(4))!=18446744073709551615: return false
-	if job.gb_end(edit header: words.as_mut_slice())!=0: return false
+	if job.gb_end(edit header: words.as_mut_slice().take_mut(5))!=0: return false
 	return not job.gb_shift(edit words: words.as_mut_slice(), first: true)
+
+pub fn test_search_paths() -> bool:
+	facets no_gc, fuel
+	var tree: Arena[GBNode]=arena_new(0)
+	for i in 0..<32:
+		if not gb_visit(edit tree:, id: 1<<i, add: true): return false
+	if not gb_visit(edit tree:, id: 0, add: true): return false
+	for i in 0..<32:
+		if not gb_visit(edit tree:, id: 1<<i, add: false): return false
+		if not gb_visit(edit tree:, id: 1<<i, add: true): return false
+	if tree.len!=33 or not gb_visit(edit tree:, id: 0, add: false): return false
+	for i in 0..<64:
+		if not gb_visit(edit tree:, id: i, add: true): return false
+	for i in 0..<64:
+		if not gb_visit(edit tree:, id: i, add: false): return false
+		if gb_visit(edit tree:, id: 3000+i, add: false): return false
+	return tree.len==90
+
+pub fn test_tree_storage() -> bool:
+	facets no_gc, fuel
+	var short: Arena[GBNode]=arena_new(11)
+	var exact: Arena[GBNode]=arena_new(12)
+	if gb_visit(edit tree: short, id: 0, add: true): return false
+	if not gb_visit(edit tree: exact, id: 0, add: true): return false
+	if gb_visit(edit tree: exact, id: 2, add: true): return false
+	if gb_visit(edit tree: exact, id: 1, add: true): return false
+	if not gb_visit(edit tree: exact, id: 0, add: true): return false
+	return exact.len==1 and not gb_visit(edit tree: exact, id: 2, add: false)

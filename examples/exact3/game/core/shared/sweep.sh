@@ -16,8 +16,14 @@ fast='if [ -n "$LANE_ROOT" ] && [ -f "$LANE_ROOT/lane-env.sh" ]; then . "$LANE_R
 export LASER="$PINNED_LASER" LASER_LEAN_CHECK="$PINNED_CHECKER"
 cd shared && "$LASER" build '"$name"'_test.lsrk --lean --target=wasm32 --release -o '"$name"'.wasm && node check.mjs '"$name"
 full="$fast"' && "$LASER" test '"$name"'_test.lsrk --target=native64'
+timeout=180
+if [[ $name == runindex ]]; then
+    # The 8,000-declaration work bound also runs on the interpreter.
+    full+=' --native-timeout-ms 3600000'
+    timeout=3800
+fi
 code=0
-kmutate "source/shared/$name.lsrk" --root source --max 40 --jobs 1 --timeout 180 \
+kmutate "source/shared/$name.lsrk" --root source --max 40 --jobs 1 --timeout "$timeout" \
     --fast "$fast" --run "$full" --out audit.tsv >run.log 2>&1 || code=$?
 cat run.log
 verify_compiler

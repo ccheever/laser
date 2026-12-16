@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+diff.lsrk	34	1	not a.eq_at(40,args.take(y.shape_end-40))	false	SURVIVED	6	if not a.eq_at(40,args.take(y.shape_end-40)): return false
+diff.lsrk	42	1	!=	==	refused	6	if sealed!=(b[q+8]==1): return false
+diff.lsrk	45	1	!=	==	refused	6	if n!=right[k+1]-q-9: return false
+diff.lsrk	73	1	a.len<b.len	true	refused	6	if a.len<b.len: return 1
+diff.lsrk	79	1	>=	>	SURVIVED	6	if i>=y.caps: return gc_tools_pick(section: 13, index: i, id: 1, deep:)
+diff.lsrk	86	1	or	and	refused	6	if order!=0 or not gc_tools_blob_eq(a:, b:, x: left[k+2], y: right[k+2]):
+diff.lsrk	110	1	<	<=	SURVIVED	9	if i<x.columns:
+diff.lsrk	126	1	status!=0	false	SURVIVED	8	if status!=0:
+diff.lsrk	129	1	not	(removed)	refused	12	if not gc_tools_blob_eq(a:, b:, x: x.input, y: y.input): return gc_tools_pick(section: 9, index: 0, id: 0, deep:)
+diff.lsrk	163	1	==	!=	refused	6	if slots[i]==0: return 0x200000000|as_u64(i)

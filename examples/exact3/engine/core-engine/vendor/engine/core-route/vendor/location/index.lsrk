@@ -1,0 +1,189 @@
+// Chained hash index over (owner, position, text). Keys reference immutable
+// store spans. A missing capture key and an empty literal are distinct.
+fn loc_slot(a: Slice[u32], map: u32, owner: u32, at: u32, k: u32) -> u32:
+  facets no_gc, fuel
+  let size=loc_get(a: a, p: map, i: 0)
+  if size==0: return 0
+  var h=(as_u64(owner)*257+as_u64(at))%as_u64(size)
+  let bound7=loc_len(a: a, s: k)
+  for i in 0..<bound7:
+    h=(h*131+as_u64(loc_byte(a: a, s: k, i: i)))%as_u64(size)
+  return map+1+as_u32(h)
+
+fn loc_bucket(edit a: Slice[u32], map: u32, owner: u32, at: u32, k: u32, create: bool) -> u32:
+  facets no_gc, fuel
+  let slot=loc_slot(a: a, map: map, owner: owner, at: at, k: k)
+  if slot==0: return 0
+  var e=a[slot]
+  while e!=0:
+    let other=loc_get(a: a, p: e, i: 3)
+    if loc_get(a: a, p: e, i: 1)==owner and loc_get(a: a, p: e, i: 2)==at and (k==0)==(other==0) and loc_eq(a: a, s: other, t: k): return e+4
+    e=loc_next(a: a, e: e)
+  if not create: return 0
+  let link=loc_alloc(edit a: a, n: 7)
+  if link==0: return 0
+  a[link]=a[slot]
+  a[link+1]=owner
+  a[link+2]=at
+  a[link+3]=k
+  a[slot]=link
+  return link+4
+
+fn loc_shape_of(edit a: Slice[u32], row: u32) -> u32:
+  facets no_gc, fuel
+  let bits=loc_buf(edit a: a, n: loc_count(a: a, xs: loc_segments(a: a, row: row)))
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: row))
+  while p!=0:
+    var bit: u32=0
+    if loc_cap(a: a, part: p)==0: bit=1
+    let _=loc_add(edit a: a, s: bits, c: bit)
+    p=loc_next(a: a, e: p)
+  return bits
+
+fn loc_projected_key(edit a: Slice[u32], row: u32, mask: u32) -> u32:
+  facets no_gc, fuel
+  let key=loc_buf(edit a: a, n: loc_len(a: a, s: loc_pattern(a: a, row: row))+1)
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: row))
+  var i: u32=0
+  while p!=0:
+    if loc_byte(a: a, s: mask, i: i)!=0:
+      let _=loc_append(edit a: a, s: key, t: loc_key(a: a, e: p))
+      let _=loc_add(edit a: a, s: key, c: 256)
+    i+=1
+    p=loc_next(a: a, e: p)
+  return key
+
+fn loc_project_shape(edit a: Slice[u32], map: u32, cache: u32, row: u32) -> u32:
+  facets no_gc, fuel
+  let key=loc_projected_key(edit a: a, row: row, mask: loc_key(a: a, e: cache))
+  let set=loc_bucket(edit a: a, map: map, owner: cache, at: 4294967295, k: key, create: true)
+  return loc_set(edit a: a, p: set, i: 2, v: 1)
+
+fn loc_against(edit a: Slice[u32], map: u32, group: u32, row: u32, shape: u32) -> bool:
+  facets no_gc, fuel
+  let mask=loc_buf(edit a: a, n: loc_len(a: a, s: shape))
+  let bound64=loc_len(a: a, s: shape)
+  for i in 0..<bound64:
+    let _=loc_add(edit a: a, s: mask, c: loc_byte(a: a, s: shape, i: i)&loc_byte(a: a, s: loc_key(a: a, e: group), i: i))
+  let caches=loc_tag(a: a, e: group)
+  var cache=loc_lookup(a: a, xs: caches, k: mask)
+  if cache==0:
+    cache=loc_push(edit a: a, xs: caches, k: mask, v: 0)
+    var e=loc_head(a: a, xs: loc_val(a: a, e: group))
+    while e!=0 and not loc_failed(a):
+      a[21]=a[21]+1
+      let _=loc_project_shape(edit a: a, map: map, cache: cache, row: loc_key(a: a, e: e))
+      e=loc_next(a: a, e: e)
+  return loc_bucket(edit a: a, map: map, owner: cache, at: 4294967295, k: loc_projected_key(edit a: a, row: row, mask: mask), create: false)!=0
+
+// Select by stored counts, then visit only those two candidate lists.
+fn loc_overlap(edit a: Slice[u32], map: u32, row: u32, shape: u32) -> bool:
+  facets no_gc, fuel
+  let n=loc_len(a: a, s: shape)
+  var i: u32=0
+  var best: u32=4294967295
+  var any: u32=0
+  var exact: u32=0
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: row))
+  while p!=0:
+    if loc_cap(a: a, part: p)==0:
+      a[21]=a[21]+1
+      let c=loc_bucket(edit a: a, map: map, owner: n, at: i, k: 0, create: false)
+      let l=loc_bucket(edit a: a, map: map, owner: n, at: i, k: loc_key(a: a, e: p), create: false)
+      let count=loc_count(a: a, xs: c)+loc_count(a: a, xs: l)
+      if count<best:
+        best=count
+        any=c
+        exact=l
+    i+=1
+    p=loc_next(a: a, e: p)
+  if best==4294967295:
+    a[21]=a[21]+1
+    return loc_bucket(edit a: a, map: map, owner: n, at: n, k: 0, create: false)!=0
+  a[21]=a[21]+best
+  var xs=any
+  for j in 0..<2:
+    var e=loc_head(a: a, xs: xs)
+    while e!=0 and not loc_failed(a):
+      if loc_against(edit a: a, map: map, group: loc_key(a: a, e: e), row: row, shape: shape): return true
+      e=loc_next(a: a, e: e)
+    xs=exact
+  return false
+
+fn loc_remember(edit a: Slice[u32], map: u32, row: u32, shape: u32, charge: bool) -> u32:
+  facets no_gc, fuel
+  let n=loc_len(a: a, s: shape)
+  let groups=loc_bucket(edit a: a, map: map, owner: n, at: n, k: shape, create: true)
+  var group=loc_head(a: a, xs: groups)
+  let fresh=group==0
+  if fresh:
+    group=loc_insert(edit a: a, xs: groups, k: shape, v: loc_list(edit a: a), tag: loc_list(edit a: a), sorted: false)
+    let _=loc_bucket(edit a: a, map: map, owner: n, at: n, k: 0, create: true)
+  var i: u32=0
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: row))
+  while p!=0 and not loc_failed(a):
+    if loc_cap(a: a, part: p)==0 or fresh:
+      var k: u32=0
+      if loc_cap(a: a, part: p)==0: k=loc_key(a: a, e: p)
+      let candidates=loc_bucket(edit a: a, map: map, owner: n, at: i, k: k, create: true)
+      if loc_bucket(edit a: a, map: map, owner: candidates, at: group, k: 0, create: false)==0:
+        let _=loc_bucket(edit a: a, map: map, owner: candidates, at: group, k: 0, create: true)
+        let _=loc_push(edit a: a, xs: candidates, k: group, v: 0)
+    i+=1
+    p=loc_next(a: a, e: p)
+  var e=loc_head(a: a, xs: loc_tag(a: a, e: group))
+  while e!=0 and not loc_failed(a):
+    if charge: a[21]=a[21]+1
+    let _=loc_project_shape(edit a: a, map: map, cache: e, row: row)
+    e=loc_next(a: a, e: e)
+  return loc_push(edit a: a, xs: loc_val(a: a, e: group), k: row, v: 0)
+
+fn loc_trie_insert(edit a: Slice[u32], map: u32, root: u32, row: u32) -> u32:
+  facets no_gc, fuel
+  var p=loc_head(a: a, xs: loc_segments(a: a, row: row))
+  var node=root
+  while p!=0 and not loc_failed(a):
+    var part: u32=0
+    if loc_cap(a: a, part: p)==0: part=loc_key(a: a, e: p)
+    node=loc_bucket(edit a: a, map: map, owner: node, at: 0, k: part, create: true)
+    p=loc_next(a: a, e: p)
+  return loc_push(edit a: a, xs: node, k: row, v: 0)
+
+fn loc_index_patterns(edit a: Slice[u32], rows: u32) -> u32:
+  facets no_gc, fuel
+  let size=3+loc_count(a: a, xs: rows)*8
+  let map=loc_buf(edit a: a, n: size)
+  let _=loc_set(edit a: a, p: map, i: 0, v: size)
+  let trie=loc_buf(edit a: a, n: size)
+  let _=loc_set(edit a: a, p: trie, i: 0, v: size)
+  let root=loc_list(edit a: a)
+  a[20]=root
+  a[23]=trie
+  a[21]=0
+  var e=loc_head(a: a, xs: rows)
+  while e!=0 and not loc_failed(a):
+    let row=loc_val(a: a, e: e)
+    if loc_byte(a: a, s: loc_pattern(a: a, row: row), i: 0)!=47: return loc_bad(edit a: a, k: loc_rname(a: a, row: row))
+    if loc_pages(a: a, row: row)==0:
+      let shape=loc_shape_of(edit a: a, row: row)
+      let hit=loc_overlap(edit a: a, map: map, row: row, shape: shape)
+      if hit:
+        var prev=loc_head(a: a, xs: rows)
+        while prev!=e:
+          let other=loc_val(a: a, e: prev)
+          if loc_pages(a: a, row: other)==0 and loc_intersects(a: a, x: row, y: other, typed: true): return loc_bad(edit a: a, k: loc_rname(a: a, row: row))
+          prev=loc_next(a: a, e: prev)
+      let _=loc_remember(edit a: a, map: map, row: row, shape: shape, charge: not hit)
+    let _=loc_trie_insert(edit a: a, map: trie, root: root, row: row)
+    e=loc_next(a: a, e: e)
+  if loc_failed(a): return 0
+  return rows
+
+fn loc_check_table(edit a: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var e=loc_head(a: a, xs: a[5])
+  while e!=0:
+    if loc_check_row(edit a: a, row: loc_val(a: a, e: e))==0: return 0
+    e=loc_next(a: a, e: e)
+  if a[9]!=0 and loc_check_patterns(edit a: a, rows: a[5], static_check: true)==0: return 0
+  return loc_index_patterns(edit a: a, rows: a[5])

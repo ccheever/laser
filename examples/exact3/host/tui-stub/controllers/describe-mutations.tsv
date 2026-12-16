@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+describe.lsrk	6	1	tag==0	true	refused
+describe.lsrk	6	1	tag==0	false	refused
+describe.lsrk	9	1	>=	>	refused
+describe.lsrk	12	1	tag==1	true	refused
+describe.lsrk	13	1	==	!=	refused
+describe.lsrk	15	1	==	!=	refused
+describe.lsrk	15	1	tag==2	true	refused
+describe.lsrk	15	1	tag==2	false	refused
+describe.lsrk	16	1	>	>=	refused
+describe.lsrk	16	1	>	>=	refused
+describe.lsrk	16	1	bits>as_u64(text.len) or bits+as_u64(size)>as_u64(text.len)	true	refused
+describe.lsrk	16	1	or	and	refused
+describe.lsrk	16	1	bits>as_u64(text.len) or bits+as_u64(size)>as_u64(text.len)	false	refused
+describe.lsrk	20	1	==	!=	refused
+describe.lsrk	26	1	heads.len!=data.len	false	refused
+describe.lsrk	26	1	!=	==	refused
+describe.lsrk	26	1	heads.len!=data.len	true	refused
+describe.lsrk	34	1	i>=heads.len	false	refused
+describe.lsrk	34	1	i>=heads.len	true	refused
+describe.lsrk	38	1	tag<5	false	refused
+describe.lsrk	38	1	<	<=	refused
+describe.lsrk	41	1	or	and	refused
+describe.lsrk	41	1	>	>=	refused
+describe.lsrk	41	1	offset>as_u64(heads.len) or offset+as_u64(n)>as_u64(heads.len)	true	refused
+describe.lsrk	41	1	offset>as_u64(heads.len) or offset+as_u64(n)>as_u64(heads.len)	false	refused
+describe.lsrk	43	1	==	!=	refused
+describe.lsrk	43	1	j==0	false	refused
+describe.lsrk	44	1	tag==5	false	refused
+describe.lsrk	45	1	tag==6	true	refused
+describe.lsrk	46	1	tag==7	true	refused
+describe.lsrk	46	1	tag==7	false	refused
+describe.lsrk	48	1	j<n	false	refused
+describe.lsrk	48	1	<	<=	refused
+describe.lsrk	49	1	j<n	true	refused
+describe.lsrk	50	1	level>=64	true	refused
+describe.lsrk	56	1	==	!=	refused
+describe.lsrk	56	1	tag==5	false	refused
+describe.lsrk	56	1	tag==5	true	refused
+describe.lsrk	58	1	level==0	true	refused
+describe.lsrk	58	1	==	!=	refused

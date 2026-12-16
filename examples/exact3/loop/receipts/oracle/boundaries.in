@@ -1,0 +1,142 @@
+
+pub fn test_lo_receipts_exact_key_loans() -> bool:
+	facets fuel
+	var source: FixedArray[u64,2]=fixed_new()
+	var spans: FixedArray[u64,4]=fixed_new()
+	var data: FixedArray[u8,16]=fixed_new()
+	var scratch: FixedArray[u8,48]=fixed_new()
+	var hex: FixedArray[u8,384]=fixed_new()
+	let n=lo_receipts_key(budget: 0, source: source.as_slice(), text: b"", edit spans: spans.as_mut_slice(), edit data: data.as_mut_slice(), edit work: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())
+	if n!=48 or hex[0]==0: return false
+	hex[0]=0
+	if lo_receipts_key(budget: 0, source: source.as_slice(), text: b"", edit spans: spans.as_mut_slice(), edit data: data.as_mut_slice(), edit work: scratch.as_mut_slice().take_mut(47), edit hex: hex.as_mut_slice())!=48 or hex[0]!=0: return false
+	if lo_receipts_key(budget: 0, source: source.as_slice(), text: b"", edit spans: spans.as_mut_slice(), edit data: data.as_mut_slice().take_mut(15), edit work: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_key(budget: 0, source: source.as_slice(), text: b"", edit spans: spans.as_mut_slice().take_mut(3), edit data: data.as_mut_slice(), edit work: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_key(budget: 0, source: source.as_slice(), text: b"", edit spans: spans.as_mut_slice().take_mut(1), edit data: data.as_mut_slice(), edit work: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_key(budget: 0, source: source.as_slice().take(1), text: b"", edit spans: spans.as_mut_slice().take_mut(3), edit data: data.as_mut_slice(), edit work: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_key(budget: 0, source: source.as_slice(), text: b"", edit spans: spans.as_mut_slice(), edit data: data.as_mut_slice(), edit work: scratch.as_mut_slice(), edit hex: hex.as_mut_slice().take_mut(383))!=LO_RECEIPTS_BAD: return false
+	source[0]=1
+	return lo_receipts_key(budget: 0, source: source.as_slice(), text: b"", edit spans: spans.as_mut_slice(), edit data: data.as_mut_slice(), edit work: scratch.as_mut_slice(), edit hex: hex.as_mut_slice())==LO_RECEIPTS_BAD
+
+pub fn test_lo_receipts_map_loan() -> bool:
+	facets fuel
+	var prior: FixedArray[u64,2]=fixed_new()
+	var current: FixedArray[u64,2]=fixed_new()
+	var names: FixedArray[u64,2]=fixed_new()
+	prior[0]=4294967297
+	current[0]=1
+	let text=b"ab"
+	if lo_receipts_changed_tools(prior: prior.as_slice(), current: current.as_slice(), text:, edit names: names.as_mut_slice())!=2: return false
+	if names[0]!=1 or names[1]!=4294967297: return false
+	if lo_receipts_changed_tools(prior: prior.as_slice(), current: current.as_slice(), text:, edit names: names.as_mut_slice().take_mut(0))!=2: return false
+	if lo_receipts_changed_tools(prior: prior.as_slice().take(1), current: current.as_slice(), text:, edit names: names.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	if lo_receipts_changed_tools(prior: prior.as_slice(), current: current.as_slice().take(1), text:, edit names: names.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	prior[1]=3
+	if lo_receipts_changed_tools(prior: prior.as_slice(), current: current.as_slice(), text:, edit names: names.as_mut_slice())!=LO_RECEIPTS_BAD: return false
+	var bytes: FixedArray[u8,30]=fixed_new()
+	if lo_receipts_qualification_path(cache: b"a", revision: b"b", edit dst: bytes.as_mut_slice().take_mut(28))!=29 or bytes[0]!=0: return false
+	if lo_receipts_qualification_path(cache: b"a", revision: b"b", edit dst: bytes.as_mut_slice().take_mut(29))!=29 or bytes[0]!=97: return false
+	return lo_receipts_reason(mask: 0, edit dst: bytes.as_mut_slice().take_mut(0))==23
+
+pub fn test_lo_receipts_modes() -> bool:
+	facets fuel
+	if lo_receipts_projection(path: b"Cargo.toml",whole: false,cargo: true,raw: true)!=0: return false
+	if lo_receipts_projection(path: b"Cargo.lock",whole: false,cargo: false,raw: true)!=1: return false
+	if lo_receipts_projection(path: b"Cargo.lock",whole: false,cargo: false,raw: false)!=2: return false
+	if lo_receipts_projection(path: b"Cargo.toml",whole: false,cargo: false,raw: false)!=3: return false
+	if lo_receipts_projection(path: b"loop/tables/units.toml",whole: false,cargo: false,raw: false)!=4: return false
+	if lo_receipts_projection(path: b"copied/a.toml",whole: false,cargo: true,raw: false)!=5: return false
+	if lo_receipts_projection(path: b"copied/a.toml",whole: true,cargo: false,raw: false)!=0: return false
+	if lo_receipts_control(path: b"Cargo.lock", oid: b"x", cached: false)!=2: return false
+	if lo_receipts_control(path: b"Cargo.lock", oid: b"x", cached: true)!=0: return false
+	if lo_receipts_control(path: b"Cargo.lock", oid: b"absent", cached: false)!=0: return false
+	if lo_receipts_control(path: b"Cargo.toml", oid: b"x", cached: false)!=1: return false
+	if lo_receipts_control(path: b"foo", oid: b"x", cached: false)!=0: return false
+	if lo_receipts_setting(b"hourly_") or lo_receipts_setting(b"hourly_builds") or not lo_receipts_setting(b"hourly"): return false
+	if lo_receipts_setting(b"browser_limit") or lo_receipts_setting(b"simulator_limit"): return false
+	if lo_receipts_classify(path: b"loop/tables/units/a.toml", undeclared: false)!=2: return false
+	if lo_receipts_classify(path: b"scripts/gate", undeclared: false)!=1: return false
+	if lo_receipts_classify(path: b"a", undeclared: true)!=1: return false
+	var s: FixedArray[u64,9]=fixed_new()
+	var dest: FixedArray[u32,2]=fixed_new()
+	s[1]=LO_RECEIPTS_NONE
+	s[7]=LO_RECEIPTS_NONE
+	return lo_receipts_declarations(signatures: s.as_slice(),text: b"",edit indices: dest.as_mut_slice())==1 and dest[0]==1
+
+pub fn test_lo_receipts_expand() -> bool:
+	facets fuel
+	var indices: FixedArray[u32,4]=fixed_new()
+	var w: FixedArray[u64,8]=fixed_new()
+	let text=b"aa/baaz."
+	w[0]=1
+	w[2]=4294967299
+	w[4]=17179869186
+	w[6]=25769803777
+	w[7]=1
+	if lo_receipts_paths(gate: true, direct: 1,total: 3)!=1 or lo_receipts_paths(gate: false, direct: 1,total: 3)!=3: return false
+	if lo_receipts_paths(gate: true, direct: 2,total: 1)!=LO_RECEIPTS_BAD: return false
+	var p: FixedArray[u64,3]=fixed_new()
+	p[0]=1
+	if lo_receipts_candidates(whole: false,entries: w.as_slice(),prefixes: p.as_slice().take(1),text:,edit indices: indices.as_mut_slice())!=3: return false
+	if indices[0]!=0 or indices[1]!=1 or indices[2]!=3: return false
+	p[1]=30064771073
+	if lo_receipts_candidates(whole: true,entries: w.as_slice(),prefixes: p.as_slice().take(2),text:,edit indices: indices.as_mut_slice())!=4: return false
+	p[0]=w[6]
+	p[1]=1
+	p[2]=w[6]
+	if lo_receipts_order(unique: true,values: p.as_slice(),text:,edit indices: indices.as_mut_slice())!=2 or indices[0]!=1 or indices[1]!=0: return false
+	if lo_receipts_order(unique: false,values: p.as_slice(),text:,edit indices: indices.as_mut_slice())!=3 or indices[0]!=1 or indices[1]!=2 or indices[2]!=0: return false
+	if lo_receipts_order(unique: true,values: p.as_slice(),text:,edit indices: indices.as_mut_slice().take_mut(2))!=LO_RECEIPTS_BAD: return false
+	return lo_receipts_candidates(whole: true,entries: w.as_slice().take(7),prefixes: p.as_slice(),text:,edit indices: indices.as_mut_slice())==LO_RECEIPTS_BAD
+
+pub fn test_lo_receipts_membership() -> bool:
+	facets fuel
+	var w: FixedArray[u64,3]=fixed_new()
+	w[0]=1
+	w[1]=4294967297
+	w[2]=8589934593
+	let members=w.as_slice().take(2)
+	let excluded=members.tail(1)
+	let dirs=w.as_slice()
+	var f: FixedArray[u8,5]=fixed_new()
+	if lo_receipts_workspace(members:,excluded:,directories: dirs,keys: excluded,deps: members,text: b"abc",edit flags: f.as_mut_slice())!=0: return false
+	if f[0]!=1 or f[1]!=0 or f[2]!=0 or f[3]!=0 or f[4]!=1: return false
+	if lo_receipts_workspace(members:,excluded:,directories: dirs,keys: excluded,deps: members,text: b"a?c",edit flags: f.as_mut_slice())!=1: return false
+	if lo_receipts_workspace(members: members.take(0),excluded:,directories: dirs,keys: excluded,deps: members,text: b"a[c",edit flags: f.as_mut_slice())!=1: return false
+	if lo_receipts_workspace(members:,excluded:,directories: dirs,keys: excluded,deps: members,text: b"*bc",edit flags: f.as_mut_slice())!=1: return false
+	return lo_receipts_workspace(members:,excluded:,directories: dirs,keys: excluded,deps: members,text: b"abc",edit flags: f.as_mut_slice().take_mut(4))==2
+
+pub fn test_lo_receipts_token_bounds() -> bool:
+	facets fuel
+	var words: FixedArray[u64,1]=fixed_new()
+	if lo_receipts_cargo(command: b"cargo -p a",edit names: words.as_mut_slice().take_mut(0))!=1: return false
+	if lo_receipts_cargo(command: b"cmd cargo -p a",edit names: words.as_mut_slice())!=0: return false
+	if lo_receipts_cargo(command: b"envoy cargo -p a",edit names: words.as_mut_slice())!=0: return false
+	if lo_receipts_cargo(command: b"cargo -p ''",edit names: words.as_mut_slice())!=0: return false
+	if lo_receipts_separator(s: b"||",i: 2)!=0: return false
+	return lo_receipts_separator(s: b"&&",i: 3)==0
+
+pub fn test_lo_receipts_bad_listing() -> bool:
+	facets fuel
+	var answer: FixedArray[u64,5]=fixed_new()
+	if lo_receipts_listing(side: 3,cursor: 0,listing: b"",edit result: answer.as_mut_slice())!=4: return false
+	if lo_receipts_listing(side: 0,cursor: 1,listing: b"",edit result: answer.as_mut_slice())!=4: return false
+	if lo_receipts_listing(side: 0,cursor: 0,listing: b"",edit result: answer.as_mut_slice().take_mut(4))!=4: return false
+	return lo_receipts_listing(side: 2,cursor: 0,listing: b"\x80",edit result: answer.as_mut_slice())==4
+
+pub fn test_lo_receipts_bad_step() -> bool:
+	facets fuel
+	var state: FixedArray[u64,17]=fixed_new()
+	var bytes: FixedArray[u8,120]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let input=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if lo_receipts_step(action: 0,operation: 0,input:,edit state: state.as_mut_slice(),edit bytes: bytes.as_mut_slice(),reply: reply.as_slice())!=0 or state[11]!=1: return false
+	if lo_receipts_step(action: 0,operation: 4,input: input.take(31),edit state: state.as_mut_slice(),edit bytes: bytes.as_mut_slice(),reply: reply.as_slice())!=0 or state[11]!=1: return false
+	if lo_receipts_step(action: 0,operation: 4,input:,edit state: state.as_mut_slice().take_mut(16),edit bytes: bytes.as_mut_slice(),reply: reply.as_slice())!=0: return false
+	if lo_receipts_step(action: 0,operation: 4,input:,edit state: state.as_mut_slice(),edit bytes: bytes.as_mut_slice(),reply: reply.as_slice())!=20: return false
+	reply[0]=1
+	if lo_receipts_step(action: 1,operation: 4,input:,edit state: state.as_mut_slice(),edit bytes: bytes.as_mut_slice(),reply: reply.as_slice())!=20 or state[1]!=1: return false
+	reply[4]=1
+	if lo_receipts_step(action: 1,operation: 4,input:,edit state: state.as_mut_slice(),edit bytes: bytes.as_mut_slice(),reply: reply.as_slice())!=20 or state[1]!=2: return false
+	reply[0]=2
+	return lo_receipts_step(action: 1,operation: 4,input:,edit state: state.as_mut_slice(),edit bytes: bytes.as_mut_slice(),reply: reply.as_slice())==0 and state[11]==0

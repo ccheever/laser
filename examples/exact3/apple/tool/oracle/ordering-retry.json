@@ -1,0 +1,10 @@
+{
+  "binary": "exact_macos-cdf4b2603eb336c4",
+  "sha256": "a43bb0e1923748d532b8b2eba758deb88dcee79c04c87dcca18a63d0fa1ef28a",
+  "original": "path must be shorter than SUN_LEN",
+  "args": [
+    "--test-threads=1"
+  ],
+  "tmpdir": "$LANE_ROOT/scratch",
+  "summary": "test result: ok. 13 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.67s"
+}

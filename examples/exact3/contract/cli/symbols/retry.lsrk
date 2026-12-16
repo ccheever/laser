@@ -1,0 +1,28 @@
+// A declaration trial changes the file. If the checker returns the same
+// refusal, restore the declaration before trying without routes. Otherwise
+// commit the removal. The checker owns the two borrowed errors.
+@export_abi
+pub fn cli_symbol_retry(p: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if p.len<36: return -2
+	let candidate=p.read_u32_le(0)
+	let routes=p.read_u32_le(4)
+	let again=p.read_u32_le(8)
+	if candidate>1 or routes>1 or again>candidate: return -2
+	if not cli_sym_valid(p:, id: p.read_u32_le(12)) or not cli_sym_valid(p:, id: p.read_u32_le(16)): return -2
+	var same=false
+	if again==1:
+		if p.len<60: return -2
+		let id=p.read_u32_le(36)
+		let message=p.read_u32_le(40)
+		if not cli_sym_valid(p:, id:) or not cli_sym_valid(p:, id: message): return -2
+		same=cli_sym_equal(p:, a: p.read_u32_le(12), b: id) and cli_sym_equal(p:, a: p.read_u32_le(16), b: message)
+		if not cli_sym_same(a: cli_sym_span(p:, at: 20), b: cli_sym_span(p:, at: 44)): same=false
+	if dst.len==0: return -1
+	if candidate==1 and not same:
+		dst[0]=75
+	else if routes==1:
+		dst[0]=82
+	else:
+		dst[0]=83
+	return 1

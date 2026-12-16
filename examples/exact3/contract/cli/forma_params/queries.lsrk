@@ -1,0 +1,51 @@
+// Accessors return ordinals in the borrowed document. Never return
+// the offset of a temporary answer as a retained reference.
+@export_abi
+pub fn cli_fp_setting(b: Slice[u8], p: u32) -> u32:
+	facets fuel
+	let line=cli_designs_set(b:,p:)
+	if line==CLI_FP_NONE: return CLI_FP_NONE
+	let list=b.read_u32_le(b.read_u32_le(12)+8)
+	let n=b.read_u32_le(list)
+	for i in 0..<n:
+		if cli_fp_at(b:,list:,i:)==line: return i
+	return CLI_FP_NONE
+
+@export_abi
+pub fn cli_fp_role(b, key: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(key)!=as_u64(key.len): return CLI_FP_NONE
+	let role=cli_designs_role(b:,key:,alias: true)
+	if role==CLI_FP_NONE: return CLI_FP_NONE
+	let list=b.read_u32_le(20)
+	let n=b.read_u32_le(list)
+	for i in 0..<n:
+		if cli_fp_at(b:,list:,i:)==role: return i
+	return CLI_FP_NONE
+
+@export_abi
+pub fn cli_fp_reference(b: Slice[u8], id: u32) -> bool:
+	facets fuel
+	return cli_designs_reference(b:,value: id)
+
+@export_abi
+pub fn cli_designs_read(system: bool, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	var n: u64=0
+	if not system: cli_fp_put(edit dst:,edit n:,s: b"-exact-")
+	cli_fp_put(edit dst:,edit n:,s: name)
+	return cli_fp_finish(n:,capacity: dst.len)
+
+// Keep only successfully parsed package completions, in provider order.
+@export_abi
+pub fn cli_designs_parsed(ok: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets fuel
+	var n: u32=0
+	for i in 0..<ok.len:
+		if ok[i]>1: return -2
+		if ok[i]==1:
+			if n==rows.len: return -1
+			rows[n]=i
+			n+=1
+	return as_i64(n)

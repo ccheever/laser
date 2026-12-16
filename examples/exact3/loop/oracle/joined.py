@@ -132,6 +132,65 @@ def stamp(path):
         return stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size
 
 
+def stage(folder, report):
+    """Copy the shared types, the published shared modules and the vendored
+    base into folder. Returns the shared modules."""
+    shutil.copy('types.lsrk', folder)
+    # Published shared modules are imported by name; their tests stay in shared/.
+    shared = [p for p in sorted(Path('shared').glob('*.lsrk')) if not p.stem.endswith('_test')]
+    for path in shared:
+        shutil.copy(path, folder)
+    report['shared'] = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in shared}
+    # tree_digest.lsrk and inventory's hash.lsrk import the vendored SHA-256
+    # (base snapshot 007) by its file name. Every group's copy must match.
+    users = [p for p in [*shared, *Path('.').glob('*/*.lsrk')] if 'from "digest.lsrk"' in p.read_text()]
+    if users:
+        vendored = Path('process/vendor/base/digest.lsrk')
+        for copy in Path('.').glob('*/vendor/base/digest.lsrk'):
+            assert copy.read_bytes() == vendored.read_bytes(), copy
+        shutil.copy(vendored, folder)
+        report['vendored'] = {str(vendored): hashlib.sha256(vendored.read_bytes()).hexdigest()}
+    if Path('units/diagnostic.lsrk').exists():
+        # The separate process services still build against these files.
+        for name in ('text.lsrk', 'number.lsrk', 'fields.lsrk'):
+            shutil.copy(Path('vendor/base')/name, folder)
+    report['base'] = base_module(folder)
+    return shared
+
+
+def build(run, work):
+    """check.sh build: every landed group's K joined in one graph, built for
+    native and wasm32 with the Lean check, and the process services archives.
+    No test, no replay and no Rust build."""
+    laser = os.environ['LASER']
+    report = dict(groups={}, absent=[])
+    with tempfile.TemporaryDirectory(dir=work) as temp:
+        folder = Path(temp)
+        stage(folder, report)
+        hooks = {}
+        for row in inventory():
+            group = row['group']
+            paths = sources(group)
+            if not paths:
+                report['absent'].append(group)
+                continue
+            print('Joining', group, len(paths), 'files', flush=True)
+            report['groups'][group] = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+            hooks[group] = group_source(folder, group, paths)
+        report.update(probe(folder, hooks))
+        for kind, args in [('native', ['--static-lib', 'libloop.a', '--emit-abi', 'abi']),
+                           ('wasm32', ['--target=wasm32', '-o', 'loop.wasm'])]:
+            cmd = [laser, 'build', 'combined.lsrk', '--release', '--lean', *args, '--json']
+            result = json.loads(run(cmd, cwd=folder))
+            assert result['ok'] and result['verification_mode'] == 'lean4', result
+            report[kind] = dict(command='laser '+' '.join(cmd[1:]), approved=result['lean_approved'],
+                                residual=result['lean_total']-result['lean_approved'])
+            print(kind, report[kind], flush=True)
+        if 'process' in hooks and Path('process/services').is_file():
+            report['process_services'] = services.build(run, laser, folder, group_source, sources('process'))
+    return report
+
+
 def check_group(directory, env):
     # Some groups ship an earlier evidence file with the source. Keep it
     # available to their own check, but never report it as a new run.
@@ -157,26 +216,11 @@ def combined(run, evidence, work, launch=True):
     failed = []
     with tempfile.TemporaryDirectory(dir=work) as temp:
         folder = Path(temp)
-        shutil.copy('types.lsrk', folder)
-        # Published shared modules are imported by name; their tests stay in shared/.
-        shared = [p for p in sorted(Path('shared').glob('*.lsrk')) if not p.stem.endswith('_test')]
-        for path in shared:
-            shutil.copy(path, folder)
-        report['shared'] = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in shared}
-        # tree_digest.lsrk imports the vendored SHA-256 by its file name.
-        if any('from "digest.lsrk"' in p.read_text() for p in shared):
-            vendored = Path('process/vendor/base/digest.lsrk')
-            shutil.copy(vendored, folder)
-            report['vendored'] = {str(vendored): hashlib.sha256(vendored.read_bytes()).hexdigest()}
+        shared = stage(folder, report)
         if shared and launch:
             report['checks']['shared'] = check_group(Path('shared'), dict(os.environ))
             if report['checks']['shared']['exit']:
                 failed.append('shared')
-        if Path('units/diagnostic.lsrk').exists():
-            # The separate process services still build against these files.
-            for name in ('text.lsrk', 'number.lsrk', 'fields.lsrk'):
-                shutil.copy(Path('vendor/base')/name, folder)
-        report['base'] = base_module(folder)
         hooks = {}
         for row in inventory():
             group = row['group']

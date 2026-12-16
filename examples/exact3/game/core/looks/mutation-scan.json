@@ -121,6 +121,15 @@
       ],
       "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
     },
+    "link.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "a57f2c3d1aeb57e6bf375b9828211015d98053d81dbb29c13155c14ad8313bd4",
+      "tests_sha256": "6be9666f0f84b22991753be6fd705f7b43c3edec32555adf8fde61a3857922f2",
+      "sample_sha256": "5b212cf6e5eb27cf10dbb0cd4e48b650473d6c8f54e8b75cca18a42b4507e00a",
+      "seeded": 40,
+      "refused": 40,
+      "survived": []
+    },
     "log_window.lsrk": {
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "source_sha256": "39f3d4ca639a58c410ebc3c6f4828e5de88f2684c5b8bd7dd54efa1327e53b34",
@@ -138,6 +147,15 @@
       "refused": 40,
       "survived": [],
       "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
+    },
+    "projection.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "a309ef82ab6b966db5e059d917392bc4ecb16c56631178c3d39c35921d2b9dd7",
+      "tests_sha256": "4285a2661ad6f8ec240b7bd52048d0a85657a35c92856804ae3d6e01ad0a11f4",
+      "sample_sha256": "d83d832085b14b297e73429850b7711418c36a6d9b0cb12876c49bc190450352",
+      "seeded": 40,
+      "refused": 40,
+      "survived": []
     },
     "proof.lsrk": {
       "source_sha256": "3981904eef2cd3d6764eea131549bb95fc829bc658ae582a586c59c42076ed23",

@@ -17,6 +17,24 @@ def compare(cmd,stock_env,live_env,tag):
     a,b=report['stock'],report['overlay']
     report['matched']=a==b and bool(a['totals']) and a['totals'][1]==len(a['failures'])
     return report
+# Retain both Cargo statuses and the complete assertions. A shared build
+# error, a new failure, or the disappearance of a pinned witness is a failure.
+EXPECTED={
+    '2d-all':{'raw_worlds_continue_as_the_earlier_tree_stepped_them'},
+    '3d-all':{'saved_worlds_continue_with_the_pinned_observations',
+              'the_earlier_builds_hull_save_continues_each_tick'},
+    '2d-kept':{'drawn::kept::awaited_a_ball_crossing_beside_a_chain_end_is_seen',
+               'drawn::kept::awaited_a_stopped_ball_gains_no_speed_from_the_warm_start'},
+    '3d-kept':{'drawn::kept::awaited_a_stopped_ball_gains_no_speed_from_the_warm_start'},
+}
+def paired(row,group):
+    ref=row['stock']
+    expected=EXPECTED[group]
+    return (row['matched'] and ref==row['overlay'] and ref['exit']==101
+            and ref['totals'][0]>0 and ref['totals'][1]==len(expected)
+            and {name for name,status in ref['tests'] if status=='FAILED'}==expected
+            and {f[0] for f in ref['failures']}==expected)
+
 def main():
     live=dict(os.environ)
     live['RUSTFLAGS']=live['RUSTDOCFLAGS']='-Ldependency='+str(s)+' --extern pc_bridge='+str(s/'libpc_bridge.rlib')
@@ -47,7 +65,7 @@ def main():
                 if cases and set(cases)<=names:
                     row["files_with_all_cases"][path.name]=cases
         Path('oracle/extended.json').write_text(json.dumps(report,indent=2)+'\n')
-        status|=row['stock']['exit'] or row['overlay']['exit'] or int(not row['matched'])
+        status|=int(not paired(row,tier+'-all'))
     evidence["full_suites"]={dim:dict(command=report[dim]["command"],matched=report[dim]["matched"],
         additional=report[dim]["additional"],stock=report[dim]["stock"]["totals"],overlay=report[dim]["overlay"]["totals"],
         failed=[f[0] for f in report[dim]["overlay"]["failures"]],cases=report[dim].get("files_with_all_cases",{})) for dim in ("2d","3d")}

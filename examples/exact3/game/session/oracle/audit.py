@@ -25,6 +25,16 @@ integration=evidence['rung3']
 integration['reachability']=runtime.validate(integration['abi'], tests)
 assert set(integration['suite_calls']) <= {n for row in integration['abi'].values() for n in row['observed']}
 assert len(integration['private_probe']['values'])==5
+# R9 per adapter entry: each entry that calls K adds a call only it makes and
+# the suites observe, or it is a named gap in oracle/r9-gaps.tsv.
+import entries
+assert set(integration['suite_calls'])==set(Path('oracle/abi-observed.txt').read_text().split())
+r9=entries.audit(rust/'game', set(integration['suite_calls']))
+gaps={tuple(line.split('\t')[:2]) for line in Path('oracle/r9-gaps.tsv').read_text().splitlines()}
+assert {(row['file'],' '.join(row['calls'])) for row in r9['unrefused']}==gaps, r9['unrefused']
+assert r9['refused']+len(gaps)==r9['calling']
+evidence['r9']=dict(entries=r9['entries'],calling=r9['calling'],support=r9['support'],
+                    refused=r9['refused'],gaps=sorted(' '.join(g) for g in gaps))
 assert evidence['compiler']==(os.environ.get('K_PIN') or os.environ['LASER_PIN'])
 assert evidence['rustc'].startswith('rustc ')
 # slots.lsrk is the view index owner, built alone with --owner (oracle/slots.py).
@@ -147,6 +157,18 @@ for name in sorted(implementations):
     samples[name]=dict(table=str(table),possible=limits[name],sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                        refused=results['refused'],equivalent=results['SURVIVED'])
 assert seen==set(equivalent)
+# A recorded sweep holds while what its command tests is unchanged: the K file,
+# the K it joins, its vectors and guards, and the compiler pin. Each table's
+# hash is recomputed here in place of a new sweep.
+import subprocess
+hashes=json.loads(Path('oracle/kmutate/hashes.json').read_text())
+assert set(hashes)==implementations, set(hashes)^implementations
+for name in sorted(implementations):
+    stem=Path(name).stem
+    cmd=['python3','-B','oracle/slots.py','--hash'] if stem=='slots' else ['python3','-B','oracle/recheck.py',stem,'--hash']
+    now=subprocess.run(cmd,check=True,text=True,stdout=subprocess.PIPE).stdout.strip()
+    assert now==hashes[name]['sha256'], f'{name}: its K, vectors or pin changed since the recorded sweep; sweep it again'
+    samples[name]['swept_pin']=hashes[name]['pin']
 evidence['kmutate']=dict(command='./check.sh kmutate MODULE',samples=samples,
                         explanations='mutation-survivors.tsv',
                         refused=sum(x['refused'] for x in samples.values()),

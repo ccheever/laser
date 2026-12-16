@@ -1,0 +1,37 @@
+pub fn test_cr_separator() -> bool:
+	var d: FixedArray[u8, 8]=fixed_new()
+	let a=gm_decimal_page(s: b"\x0d0001", state: 0, edit d: d.as_mut_slice())
+	if a.written!=3 or not d.as_slice().eq_at(0,b"\x0d01"): return false
+	let b=gm_decimal_page(s: b"\x0e0001", state: 0, edit d: d.as_mut_slice())
+	return b.written==5 and d.as_slice().eq_at(0,b"\x0e0001")
+
+pub fn test_span_panic_order() -> bool:
+	var d: FixedArray[u8, 256]=fixed_new()
+	let a=b"launch 1 cold - - 1 0 0"
+	let bad=b"launch 4 cold - - 0 0 0.0000005000000000000001"
+	let exact=b"launch 4 cold - - 0 0 0.0000005"
+	if gm_bad_line(s: a, checked: true, edit d: d.as_mut_slice())!=a.len or not d.as_slice().eq_at(0,a): return false
+	if gm_bad_line(s: bad, checked: true, edit d: d.as_mut_slice())!=bad.len or not d.as_slice().eq_at(0,bad): return false
+	let want=b"index out of bounds: the len is 3 but the index is 3"
+	return gm_bad_line(s: exact, checked: true, edit d: d.as_mut_slice())==want.len and d.as_slice().eq_at(0,want)
+
+pub fn test_work_mode() -> bool:
+	var v: FixedArray[u64, 102]=fixed_new()
+	var w: FixedArray[u64, 36]=fixed_new()
+	var r: FixedArray[u8, 512]=fixed_new()
+	var d: FixedArray[u8, 2048]=fixed_new()
+	let n=gm_admit(s: b"", mode: 2, checked: true, edit v: v.as_mut_slice(), edit words: w.as_mut_slice(), edit reasons: r.as_mut_slice(), edit d: d.as_mut_slice())
+	if n!=168 or w[0]!=28 or not r.as_slice().eq_at(0,b"the record holds no held set"): return false
+	let k=gm_admit(s: b"", mode: 3, checked: true, edit v: v.as_mut_slice(), edit words: w.as_mut_slice(), edit reasons: r.as_mut_slice().take_mut(0), edit d: d.as_mut_slice())
+	if k!=0: return false
+	return gm_admit(s: b"", mode: 5, checked: true, edit v: v.as_mut_slice(), edit words: w.as_mut_slice(), edit reasons: r.as_mut_slice().take_mut(167), edit d: d.as_mut_slice())==4294967295
+
+pub fn test_last_report_loan() -> bool:
+	var v: FixedArray[u64, 102]=fixed_new()
+	var w: FixedArray[u64, 36]=fixed_new()
+	var r: FixedArray[u8, 512]=fixed_new()
+	var d: FixedArray[u8, 4096]=fixed_new()
+	let n=gm_admit(s: b"", mode: 5, checked: true, edit v: v.as_mut_slice(), edit words: w.as_mut_slice(), edit reasons: r.as_mut_slice(), edit d: d.as_mut_slice())
+	if n>4096 or n<=v[101]: return false
+	if gm_publish(mode: 5, edit v: v.as_mut_slice(), words: w.as_slice(), reasons: r.as_slice(), edit d: d.as_mut_slice().take_mut(as_u32(n)))!=n: return false
+	return gm_publish(mode: 5, edit v: v.as_mut_slice(), words: w.as_slice(), reasons: r.as_slice(), edit d: d.as_mut_slice().take_mut(as_u32(n)-1))==4294967295

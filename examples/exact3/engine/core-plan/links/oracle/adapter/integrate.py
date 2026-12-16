@@ -48,6 +48,26 @@ def overlay(tree,rust,abi,bindings):
         assert text.count(before)==1
         text=text.replace(before,after)
     (src/"links.rs").write_text(text+adapter("links"))
+    # Install only the two consumers of the links contracts. The Rust
+    # reference, tests and other build products remain untouched.
+    text=(original/"inspection.rs").read_text()
+    i=text.index("let edge_missing = SELECT & BOUND_STYLE")
+    end=text.index(";",i)+1
+    text=text[:i]+"""let edge = rule.style();
+                    let edge_missing = crate::links::edge_missing(
+                        SELECT, links.product, b.id,
+                        edge.is_some_and(|p| p.border_width_side().is_some()),
+                        edge.is_some_and(|p| p.border_style_side().is_some()),
+                    );"""+text[end:]
+    (src/"inspection.rs").write_text(text)
+    text=(original/"field.rs").read_text()
+    i=text.index("    let descriptions = descriptions.filter(")
+    end=text.index("\n}",i)+2
+    text=text[:i]+"""    move |field, turn, node, value| {
+        repeated_call::<SELECT>(plan, columns, paint, descriptions, field, turn, node, value)
+    }
+}"""+text[end:]+adapter("repeated")
+    (src/"field.rs").write_text(text)
     (src/"cp_port.rs").write_text(trace.bindings(abi))
     (src/"lib.rs").write_text((original/"lib.rs").read_text()+"\nmod cp_port;\n")
     build=(rust/rel/"build.rs").read_text()
@@ -59,6 +79,28 @@ def overlay(tree,rust,abi,bindings):
         println!("cargo:rerun-if-changed={}/libplans.a",env!("CP_ABI"));
         println!("cargo:rerun-if-changed={}/liblinks.a",env!("CP_ABI"));'''))
     assert (src/"columns_tests.rs").read_bytes()==(original/"columns_tests.rs").read_bytes()
+
+def finished(row,tests,output):
+    # Never accept an incomplete Cargo run, even if both sides stopped
+    # after some tests. Nonzero exits must report actual failed tests.
+    counts=Counter()
+    for (_,result),n in tests.items():
+        counts[result]+=n
+    if not row["passed"] or [counts[k] for k in ("ok","FAILED","ignored")]!=[
+            row[k] for k in ("passed","failed","ignored")]:
+        return False
+    if not row["exit"]: return row["failed"]==0
+    errors=[line for line in output.splitlines() if line.startswith("error")]
+    return (row["exit"]==101 and row["failed"]>0 and
+            any(line.startswith("error: test failed,") for line in errors) and
+            all(re.match(r"error: (test failed,|[0-9]+ targets? failed:)",line) for line in errors)
+            and "process didn't exit successfully" not in output)
+
+
+def matches(row):
+    return (row["completed"] and row["same_outcomes"] and row["same_exit"]
+            and row.get("same_census",True) and "missing_trace" not in row)
+
 
 def integrate(c,tree):
     abi=c.work/"abi"
@@ -98,25 +140,39 @@ def integrate(c,tree):
                 if census.exists():
                     row["census_sha256"]=hashlib.sha256(census.read_bytes()).hexdigest()
                     row["census"]=census.read_text().splitlines()[:3]
+            row["completed"]=finished(row,tests,text)
             if mode=="stock":
-                outcomes[package]=tests
+                outcomes[package]=(tests,proc.returncode)
+                if not row["completed"]: failed=True
             else:
                 row["early_returns_refused"]=sorted(p.name for p in audit.iterdir())
-                if package=="exact-core-plan" and "binding" not in row["early_returns_refused"]:
-                    row["missing_trace"]="binding"
-                    failed=True
-                row["same_outcomes"]=tests==outcomes[package]
+                row["same_outcomes"]=tests==outcomes[package][0]
+                row["same_exit"]=proc.returncode==outcomes[package][1]
                 if package=="exact-core-plan":
+                    if "binding" not in row["early_returns_refused"]:
+                        row["missing_trace"]="binding"
                     stock=c.work/"stock.tsv"
-                    row["same_census"]=stock.exists() and census.exists() and stock.read_bytes()==census.read_bytes()
-            if proc.returncode or not passed or not row.get("same_outcomes",True) or not row.get("same_census",True):
-                failed=True
+                    row["same_census"]=(stock.is_file() and stock.stat().st_size>0 and
+                                        census.is_file() and stock.read_bytes()==census.read_bytes())
+                row["matches_stock"]=matches(row)
+                if not row["matches_stock"]: failed=True
+            if proc.returncode or not row["completed"] or not row.get("matches_stock",True):
                 row["diagnostics"]=[line for line in text.splitlines() if line.startswith(("census differs","error", "thread '"))][:12]
                 if not passed: print(text[-1800:],flush=True)
             print(row,flush=True)
             c.rungs["3"].append(row)
     for mode,cwd in [("stock",c.rust),("adapted",tree)]:
         check_holders(c,mode,cwd,abi)
+    observed={name for r in c.rungs["3"] for name in r.get("early_returns_refused",[])}
+    required=trace.required_entries()
+    c.evidence["adapter_controls"]=dict(entries=sorted(required),count=len(required),
+        early_returns_refused=len(required & observed),same_answer_refused=len(required & observed),
+        missing=sorted(required-observed))
+    if required-observed: failed=True
+    c.evidence["matches_stock"]=all(r["completed"] and r.get("matches_stock",True)
+                                    for r in c.rungs["3"] if "package" in r)
+    c.evidence["packages_passed"]=all(not r["exit"] for r in c.rungs["3"] if "package" in r)
+    reject_state_bypass(c,tree,abi)
     reject_binding_bypass(c,tree,abi)
     if failed: raise SystemExit("integration failed, see rung 3 in evidence.json")
 
@@ -133,9 +189,27 @@ def reject_binding_bypass(c,tree,abi):
     end=clean.index("\n        }),\n    )",start)
     mutant=clean[:start]+rust_body+clean[end:]
     assert "k::cp_links_components(" in mutant and "k::cp_links_shape(" not in mutant
-    cmd=["cargo","test",*c.cargo,"-p","exact-core-plan","--lib","--","--test-threads=2"]
+    reject_bypass(c,tree,abi,path,clean,mutant,"binding","Rust binding with K scopes",[])
+
+
+def reject_state_bypass(c,tree,abi):
+    # Keep the enclosing guard and return the pinned Rust answer without K.
+    rel=Path("engine/core-plan/src/columns.rs")
+    stock=(c.rust/rel).read_text()
+    path=tree/rel
+    clean=path.read_text()
+    body=stock.split("fn state(",1)[1].split("{",1)[1].split("\n}",1)[0]
+    start=clean.index("|| {",clean.index('checked("state",'))+4
+    end=clean.index("\n})",start)
+    assert "read(p," in clean[start:end]
+    mutant=clean[:start]+"\nlet properties=p;"+body+clean[end:]
+    reject_bypass(c,tree,abi,path,clean,mutant,"state","Rust state without K",["columns::tests::"])
+
+
+def reject_bypass(c,tree,abi,path,clean,mutant,entry,fault,filters):
+    cmd=["cargo","test",*c.cargo,"-p","exact-core-plan","--lib",*filters,"--","--test-threads=2"]
     env=dict(os.environ,CP_ABI=str(abi),CARGO_TARGET_DIR=str(c.work/"adapted-target"))
-    log=c.work/"binding-bypass.log"
+    log=c.work/(entry+"-bypass.log")
     try:
         path.write_text(mutant)
         with log.open("w") as out:
@@ -143,16 +217,16 @@ def reject_binding_bypass(c,tree,abi):
     finally:
         path.write_text(clean)
     output=log.read_text()
-    message="adapter binding skipped K"
+    message=f"adapter {entry} skipped K"
     failures=re.findall(r"^test (.+?) \.\.\. FAILED",output,re.M)
     refused=bool(result.returncode and failures and message in output)
-    row=dict(command=cmd,exit=result.returncode,cwd="$BUILD/overlay",fault="Rust binding with K scopes",
+    row=dict(command=cmd,exit=result.returncode,cwd="$BUILD/overlay",fault=fault,
              CARGO_TARGET_DIR="$BUILD/adapted-target",refused=refused,failed_tests=len(failures),
              skipped_call_panics=output.count(message))
     c.rungs["3"].append(row)
     print(row,flush=True)
     if not refused:
-        raise RuntimeError("binding bypass did not trigger the guard\n"+output[-1200:])
+        raise RuntimeError(entry+" bypass did not trigger the guard\n"+output[-1200:])
 
 def check_holders(c,mode,tree,abi):
     """Link a separate client without changing either package's tests."""

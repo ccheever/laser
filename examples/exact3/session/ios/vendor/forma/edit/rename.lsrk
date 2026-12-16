@@ -18,16 +18,27 @@ fn forma_edit_meta_at(key, value: Slice[u8], pairs: bool, edit dst: Slice[u8], p
 	var simple=true
 	for i in 0..<value.len:
 		let c=value[i]
-		if not forma_word_char(c):
-			if c!=44: plain=false
-			if c!=37 and c!=35: simple=false
+		if not forma_word_char(c) and c!=44: plain=false
+		if not forma_edit_simple(c): simple=false
 	if simple or (pairs and plain): return forma_add(edit dst:, pos: n, s: value)
 	n=forma_add(edit dst:, pos: n, s: b"\"")
+	n=forma_edit_escape(value:, edit dst:, pos: n)
+	return forma_add(edit dst:, pos: n, s: b"\"")
+
+// A byte meta_word leaves bare: a word character, `%` or `#`.
+fn forma_edit_simple(c: u8) -> bool:
+	facets no_gc, fuel
+	return forma_word_char(c) or c==37 or c==35
+
+// A quoted value's bytes with `\\` and `"` escaped.
+fn forma_edit_escape(value: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var n=pos
 	for i in 0..<value.len:
 		let c=value[i]
 		if c==92 or c==34: n=forma_add(edit dst:, pos: n, s: b"\\")
 		n=forma_add(edit dst:, pos: n, s: value.tail(i).take(1))
-	return forma_add(edit dst:, pos: n, s: b"\"")
+	return n
 
 @export_abi
 pub fn forma_edit_meta(key, value: Slice[u8], edit dst: Slice[u8]) -> u32:

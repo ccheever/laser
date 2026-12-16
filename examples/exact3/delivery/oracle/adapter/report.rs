@@ -28,8 +28,8 @@
                     },
                     2=>{
                         let p=pack_attempt(self.owned_attempt(boot.as_mut().unwrap(),id)?);
-                        stage=p[0] as u32;
-                        first=p[3];
+                        stage=p.stage as u32;
+                        first=p.first;
                     },
                     3=>quarantine=self.demote(boot.as_mut().unwrap(),reason,schema_version)?,
                     4=>record::write(&self.quarantine_path(boot.as_ref().unwrap().quarantine),quarantine.as_ref().unwrap())?,
