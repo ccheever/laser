@@ -184,9 +184,10 @@ if mode not in ['k','integrate']:
     assert evidence['rustc'].startswith('rustc 1.100.1 '),evidence['rustc']
     rust()
     if mode!='bench':
-        from cli import capture
+        from cli import capture, generated
         from alsa import audio
         if platform.system()=='Linux': audio(Path(env['CARGO_TARGET_DIR'])/'alsa')
+        generated(work,oracle,run,evidence,1000000)
         run('cargo','build','--offline','--locked','--example','bake_shaders','-p','exact-game-android','--features','readings',cwd=Path(env['RUST_TREE']).resolve()/'game')
         (work/'bake.bin').write_bytes(capture(work,'reference'))
         evidence['example_successful_write']=(work/'reference/drift.meta').is_file()
