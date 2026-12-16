@@ -154,7 +154,9 @@ the combined suite finished, `npm run check` passed seven budget
 categories, all 22 validation tests and issue formatting, then hit
 `LLP references and metadata: spawnSync python3 ETIMEDOUT` and exited
 1 at 60.02 seconds. The separate reference scan passed again with
-the same counts in 70 seconds.
+the same counts in 70 seconds. A final retry on f528197831 passed
+the same first three stages and timed out in references at 60.01
+seconds. The 60-second repository check remains unresolved.
 
 The earlier combined check ran from a clean archive of
 c22aa7543e with Laser 3214567e, Lean and rustc 1.100.1. The
