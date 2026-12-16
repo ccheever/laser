@@ -1,0 +1,63 @@
+// A consuming K module. Only the transport below is exported to the test host.
+from "value.lsrk" import JvShape, JvResult, jv_shape_from_plan, jv_from_json_text, jv_to_json_text
+
+@export_abi
+fn jv_provider(op, root: u32, spec, s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	var shape=JvShape(root: 0)
+	var result=jv_shape_from_plan(spec:, root:, edit shape:, edit dst:)
+	if result.status==0:
+		if op==1: result=jv_from_json_text(shape:, spec:, s:, edit dst:)
+		if op==2: result=jv_to_json_text(shape:, spec:, s:, edit dst:)
+	return (as_u64(result.status)<<32)|as_u64(result.size)
+
+fn test_provider_roundtrip() -> bool:
+	let spec=b"\x04\x01\x00\x00\x00\x01"
+	var shape=JvShape(root: 7)
+	var a: FixedArray[u8, 32]=fixed_new()
+	var b: FixedArray[u8, 32]=fixed_new()
+	let init=jv_shape_from_plan(spec:, root: 0, edit shape:, edit dst: a.as_mut_slice())
+	if init.status!=0 or init.size!=0 or shape.root!=0: return false
+	let reply=jv_from_json_text(shape:, spec:, s: b"[true,false]", edit dst: a.as_mut_slice())
+	if reply.status!=0 or reply.size!=9: return false
+	let value=a.as_slice()
+	let arg=jv_to_json_text(shape:, spec:, s: value.take(reply.size), edit dst: b.as_mut_slice())
+	let expected=b"[true,false]"
+	if arg.status!=0 or arg.size!=expected.len: return false
+	for i in 0..<expected.len:
+		if b[i]!=expected[i]: return false
+	return true
+
+fn test_provider_errors() -> bool:
+	var shape=JvShape(root: 91)
+	var outbuf: FixedArray[u8, 96]=fixed_new()
+	let spec=b"\x01"
+	let absent=jv_shape_from_plan(spec:, root: 1, edit shape:, edit dst: outbuf.as_mut_slice())
+	let message=b"no type row 1"
+	if absent.status!=1 or absent.size!=message.len or shape.root!=91: return false
+	for i in 0..<message.len:
+		if outbuf[i]!=message[i]: return false
+	let init=jv_shape_from_plan(spec:, root: 0, edit shape:, edit dst: outbuf.as_mut_slice())
+	if init.status!=0 or shape.root!=0: return false
+	let expected=b"expected a bool, got a number"
+	let wrong=jv_from_json_text(shape:, spec:, s: b"3", edit dst: outbuf.as_mut_slice())
+	if wrong.status!=1 or wrong.size!=expected.len: return false
+	for i in 0..<expected.len:
+		if outbuf[i]!=expected[i]: return false
+	let bad=jv_to_json_text(shape:, spec:, s: b"\x03", edit dst: outbuf.as_mut_slice())
+	let mismatch=b"a value outside its declared shape"
+	if bad.status!=1 or bad.size!=mismatch.len: return false
+	for i in 0..<mismatch.len:
+		if outbuf[i]!=mismatch[i]: return false
+	let malformed=jv_to_json_text(shape:, spec:, s: b"\x01\x02", edit dst: outbuf.as_mut_slice())
+	return malformed.status==2 and malformed.size==0
+
+fn test_provider_retry() -> bool:
+	let shape=JvShape(root: 0)
+	let spec=b"\x01"
+	var short: FixedArray[u8, 1]=fixed_new()
+	short[0]=81
+	let retry=jv_from_json_text(shape:, spec:, s: b"true", edit dst: short.as_mut_slice())
+	if retry.status!=0 or retry.size!=2 or short[0]!=81: return false
+	var exact: FixedArray[u8, 2]=fixed_new()
+	let done=jv_from_json_text(shape:, spec:, s: b"true", edit dst: exact.as_mut_slice())
+	return done.status==0 and done.size==2 and exact[0]==1 and exact[1]==1

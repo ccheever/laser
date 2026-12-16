@@ -1,0 +1,98 @@
+from "records.lsrk" import PlanTable, PlanText, PlanTypesRow, PlanTypeKind, PlanFieldsRow, PlanRange, PlanStrId, PlanBytes
+from "tables.lsrk" import plan_types_new, plan_types_append, plan_fields_new, plan_fields_append, plan_types_lent, plan_fields_lent
+from "plan_shape.lsrk" import jv_plan_spec
+from "value.lsrk" import JvShape, JvResult, jv_shape_from_plan, jv_from_json_text, jv_to_json_text
+
+fn provider_type(kind: u8, elem, start, len: u32) -> PlanTypesRow:
+	return PlanTypesRow(kind: PlanTypeKind(wire: kind), elem:, fields: PlanRange(start:, len:), name: PlanStrId(index: 0))
+
+@export_abi
+fn test_provider_tables() -> bool:
+	var types=plan_types_new()
+	var fields=plan_fields_new()
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	let data=b"+z"
+	if not owned.push(43) or not owned.push(97): return false
+	if not spans.push(PlanText(offset: 1, len: 1, lent: true)): return false
+	if not spans.push(PlanText(offset: 1, len: 1, lent: false)): return false
+	for i in 0..<7:
+		let row=provider_type(kind: as_u8(i), elem: 0, start: 0, len: 2)
+		if not plan_types_append(edit t: types, edit cells:, data:, value: row, limit: 32): return false
+	for i in 0..<2:
+		let field=PlanFieldsRow(name: PlanStrId(index: i), ty: i+4)
+		if not plan_fields_append(edit t: fields, edit cells:, data:, value: field, limit: 32): return false
+	let expect=b"\x02\x01\x03\x00\x08\x00\x00\x00\x00\x04\x00\x00\x00\x00\x05\x02\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00z\x05\x00\x00\x00\x01\x00\x00\x00a"
+	var dst: FixedArray[u8, 37]=fixed_new()
+	var small: FixedArray[u8, 36]=fixed_new()
+	small[0]=98
+	if jv_plan_spec(types:, fields:, cells:, data:, spans:, owned:, edit dst: small.as_mut_slice())!=expect.len or small[0]!=98: return false
+	if jv_plan_spec(types:, fields:, cells:, data:, spans:, owned:, edit dst: dst.as_mut_slice())!=expect.len: return false
+	for i in 0..<expect.len:
+		if dst[i]!=expect[i]: return false
+	let spec=dst.as_slice()
+	var shape=JvShape(root: 0)
+	var value: FixedArray[u8, 64]=fixed_new()
+	var reply: FixedArray[u8, 64]=fixed_new()
+	let init=jv_shape_from_plan(spec:, root: 6, edit shape:, edit dst: value.as_mut_slice())
+	if init.status!=0 or shape.root!=6: return false
+	let result=jv_from_json_text(shape:, spec:, s: b"{\"z\":null,\"a\":[-0]}", edit dst: value.as_mut_slice())
+	if result.status!=0 or result.size!=20: return false
+	let bytes=value.as_slice()
+	let sent=jv_to_json_text(shape:, spec:, s: bytes.take(result.size), edit dst: reply.as_mut_slice())
+	let json=b"{\"a\":[-0.0],\"z\":null}"
+	if sent.status!=0 or sent.size!=json.len: return false
+	for i in 0..<json.len:
+		if reply[i]!=json[i]: return false
+	return true
+
+// One record with a field named by span zero. The plan arrays are loans.
+@export_abi
+fn test_provider_lent() -> bool:
+	let data=b"\x06\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x78\x56\x34\x12abc"
+	var types=plan_types_new()
+	var fields=plan_fields_new()
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	if not plan_types_lent(edit t: types, data:, span: PlanBytes(offset: 0, len: 17)): return false
+	if not plan_fields_lent(edit t: fields, data:, span: PlanBytes(offset: 17, len: 8)): return false
+	var b: FixedArray[u8, 16]=fixed_new()
+	if jv_plan_spec(types:, fields:, cells:, data:, spans:, owned:, edit dst: b.as_mut_slice())!=13: return false
+	if b[9]!=255 or b[12]!=255: return false
+	if not spans.push(PlanText(offset: 25, len: 3, lent: true)): return false
+	if jv_plan_spec(types:, fields:, cells:, data:, spans:, owned:, edit dst: b.as_mut_slice())!=16: return false
+	let wanted=b"\x05\x01\x00\x00\x00\x78\x56\x34\x12\x03\x00\x00\x00abc"
+	for i in 0..<wanted.len:
+		if b[i]!=wanted[i]: return false
+	spans[0].len=4
+	if jv_plan_spec(types:, fields:, cells:, data:, spans:, owned:, edit dst: b.as_mut_slice())!=4294967295: return false
+	spans[0].offset=29
+	spans[0].len=0
+	return jv_plan_spec(types:, fields:, cells:, data:, spans:, owned:, edit dst: b.as_mut_slice())==4294967295
+
+@export_abi
+fn test_provider_sentinels() -> bool:
+	var types=plan_types_new()
+	var fields=plan_fields_new()
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	let data=b""
+	for i in 0..<6:
+		var row=provider_type(kind: 6, elem: 0, start: 0, len: 0)
+		if i==1: row=provider_type(kind: 6, elem: 0, start: 0, len: 1)
+		if i==2: row=provider_type(kind: 6, elem: 0, start: 1, len: 0)
+		if i==3: row=provider_type(kind: 4, elem: 4294967295, start: 0, len: 0)
+		if i==4: row=provider_type(kind: 5, elem: 4294967295, start: 0, len: 0)
+		if i==5: row=provider_type(kind: 5, elem: 4294967294, start: 0, len: 0)
+		if not plan_types_append(edit t: types, edit cells:, data:, value: row, limit: 32): return false
+	var b: FixedArray[u8, 32]=fixed_new()
+	let expected=b"\x05\x00\x00\x00\x00\x0f\x0f\x10\x10\x04\xfe\xff\xff\xff"
+	if jv_plan_spec(types:, fields:, cells:, data:, spans:, owned:, edit dst: b.as_mut_slice())!=expected.len: return false
+	for i in 0..<expected.len:
+		if b[i]!=expected[i]: return false
+	let invalid=provider_type(kind: 7, elem: 0, start: 0, len: 0)
+	if not plan_types_append(edit t: types, edit cells:, data:, value: invalid, limit: 32): return false
+	return jv_plan_spec(types:, fields:, cells:, data:, spans:, owned:, edit dst: b.as_mut_slice())==4294967295

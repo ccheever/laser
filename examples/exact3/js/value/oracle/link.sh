@@ -18,6 +18,11 @@ for a in map(json.loads,sys.stdin):
  if a.get("profile",{}).get("opt_level")=="3":
   for f in a["filenames"]:
    if f.endswith(".rlib"): print(f)' < "$d/art")
+if [[ $1 == provider ]]; then
+    rustc -Cpanic=abort --edition 2024 -O --crate-name k --crate-type rlib "$d/shared/provider.rs" -Lnative="$d/shared" -lstatic=provider --out-dir "$d/shared"
+    rustc -Cpanic=abort --edition 2024 -O "${libs[@]}" --extern=k="$d/shared/libk.rlib" oracle/provider.rs -o "$d/run_provider"
+    exit
+fi
 if [[ $1 == grammar ]]; then
     rustc -Cpanic=abort --edition 2024 -O "${libs[@]}" --extern=adapted="$d/libadapter.rlib" oracle/grammar.rs -o "$d/run_grammar"
     exit
