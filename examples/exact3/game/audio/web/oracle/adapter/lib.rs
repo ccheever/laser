@@ -3,9 +3,9 @@ mod bindings {include!(env!("TINY_ABI"));}
 pub use bindings::ffi as k;
 #[macro_export]
 macro_rules! exports {
-    (open) => { $crate::exports!(@bank open gaw_mixer 1); };
-    (open_plain) => { $crate::exports!(@bank open_plain gaw_plain 2); };
-    (@bank $open:ident $choice:ident $id:literal) => {
+    (open) => { $crate::exports!(@bank gaw_mixer); };
+    (open_plain) => { $crate::exports!(@bank gaw_plain); };
+    (@bank $choice:ident) => {
         use $crate::k;
         $crate::exports! {
             player_new(rate:u32,hz:u32,delay:u32,held:u32) -> *mut $crate::Player =
@@ -17,8 +17,11 @@ macro_rules! exports {
                 p.input.as_mut_ptr()
             };
             player_open(p:&mut $crate::Player) -> u32 = {
-                assert_eq!(k::$choice().unwrap(),$id);
-                p.$open()
+                match k::$choice().unwrap() {
+                    1 => p.open(),
+                    2 => p.open_plain(),
+                    _ => unreachable!(),
+                }
             };
             player_push(p:&mut $crate::Player,arrived:u64) -> u32 = p.push(arrived);
             player_pause(p:&mut $crate::Player,bits:u32) -> () = p.paused=k::gaw_pause(bits).unwrap();

@@ -21,4 +21,4 @@ The worklet retains a handle to one Player. Input and output loans expire on mut
 
 Set RUST_TREE to the pinned Exact3 root and use the coordinator environment for LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR. Run `./check.sh` or `./check.sh bench`. See coverage.csv for verified scope.
 
-The two policies are gaw_mixer and gaw_plain. They use the same ply_bank operation. Only Rust expands the chosen player_open symbol. The separate vector files cover one expansion each.
+The two policies are gaw_mixer and gaw_plain. They use the same ply_bank operation. Rust expands the player_open symbol and dispatches the tag from K. The separate vector files cover one expansion each.
