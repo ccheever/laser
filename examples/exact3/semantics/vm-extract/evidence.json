@@ -1,0 +1,53 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "commands": [
+    "rustc --version",
+    "cargo run --release --offline --locked --manifest-path $WORK/reference/Cargo.toml --example leaves",
+    "$LASER test $WORK/cases.lsrk --json",
+    "$LASER build $WORK/cases.lsrk --release --lean --emit-abi $WORK/abi --json",
+    "$LASER test $WORK/cases.lsrk --json"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "tests": 1,
+  "vectors": 24,
+  "build": {
+    "ok": true,
+    "module": "cases",
+    "opt": "-O3",
+    "verification_mode": "lean4",
+    "cache_hit": false,
+    "elapsed_ms": 146.808,
+    "lsri_hash": "066a0fc8dda986028ea1421dae8b98a03d31c5d6acd3119f6966ed539fb2f6a7",
+    "ir_hash": "9e42430a9a6b3f7701211245d8b037c0de0c3ae0f731472532b259a6222a0196",
+    "obj_hash": "54c02d36b83dec0cad6ce1446fcf2572557706bc0c065d769fdd3115b0260370",
+    "checks_elided": 0,
+    "checks_emitted": 0,
+    "cache_bytes": 8842,
+    "lean_approved": 24,
+    "lean_total": 24,
+    "portable_k": {
+      "output_writes": "completed",
+      "sites": "24/24 CheckIr sites approved by Lean",
+      "residual_sites": 0,
+      "certify": "none requested",
+      "functions": [
+        {
+          "fn": "vm_equal_leaf",
+          "export_abi": true,
+          "certify_requests": [],
+          "lean_ensures": []
+        },
+        {
+          "fn": "test_vm_leaves",
+          "export_abi": true,
+          "certify_requests": [],
+          "lean_ensures": []
+        }
+      ],
+      "scope": "Portable K under entry assumptions. Entry guards are separate. Trust includes K lowering, CheckIr serialization, compiler effects under declared imports, ABI loans, native emission, toolchain and host. No proof of termination or native behavior."
+    }
+  },
+  "mutations_refused": 1
+}

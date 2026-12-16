@@ -45,3 +45,5 @@ session creation and destruction. No shipping decision follows.
 The standalone workspace has no Rust test functions and no real Rust
 dependent at this pin. Its extraction proofs apply to translated Rust.
 The new differential client cannot establish rung 3.
+
+First slice scaffolding totals 107 Rust lines in oracle and zero adapter lines.

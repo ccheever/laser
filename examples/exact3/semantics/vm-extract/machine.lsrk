@@ -1,0 +1,19 @@
+// Equality decisions. More work is required for numbers, text and children.
+const VM_NUMBER: u32=0
+const VM_BOOL: u32=1
+const VM_STR: u32=2
+const VM_UNIT: u32=3
+const VM_NONE: u32=4
+const VM_SOME: u32=5
+const VM_LIST: u32=6
+const VM_RECORD: u32=7
+const VM_MISMATCH: u32=2
+const VM_COMPARE: u32=3
+
+pub fn vm_equal_leaf(a,b: u32, x,y: u64) -> u32:
+	if a!=b:
+		if (a==VM_NONE and b==VM_SOME) or (a==VM_SOME and b==VM_NONE): return 0
+		return VM_MISMATCH
+	if a==VM_BOOL: return as_u32(x==y)
+	if a==VM_NONE or a==VM_UNIT: return 1
+	return VM_COMPARE
