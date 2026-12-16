@@ -13,14 +13,17 @@ def probe(cargo,run,tree,target,dest):
         s=s.replace("use ses_bindings as k;", "use crate::ses_bindings as k;")
         s=s.replace("#[cfg(test)]\n    pub(crate) fn probe", "pub(crate) fn probe")
         (examples/name).write_text(s)
+    used=set(re.findall(r"k::(ses_\w+)","\n".join(files.values())))
     entries=[]
     def inject(match):
+        if match[1] not in used:
+            return match[0]
         entries.append(match[1])
         return (match[0]+f"\n    if crate::SKIP.load(crate::Ordering::SeqCst)=={len(entries)}"
                 " { return Ok(Default::default()); }")
     lib=re.sub(r"^pub fn (ses_\w+)\(.*?\) -> Result<.*?> \{",inject,
                (dest/"session.rs").read_text(),flags=re.M)
-    assert set(entries)==set(re.findall(r"k::(ses_\w+)","\n".join(files.values()))) and entries
+    assert set(entries)==used and entries
     lib+=f"\npub const ENTRIES:&[&str]=&{json.dumps(entries)};\n"
     (examples/"ses_bindings.rs").write_text(lib)
     shutil.copyfile("oracle/skip.rs",examples/"ses_skip.rs")

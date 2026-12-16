@@ -34,3 +34,30 @@ errors to the static unprefixed Error variant. A value such as
 `1e9223372036854775808` cannot match either static string after that
 prefix. The new bridge keeps the owned message for parse_expected.
 The differential probe compares this case and growth on a wide array.
+
+## Additional measurement rule
+
+Measure parse_expected plus matches_request on a nested reordered
+request with equivalent decimals. Include both public projections,
+allocation and drops. Use the same warmups, sample counts and paired
+quartiles as the failure run. Compare the original files compiled in
+an optimized isolated Cargo binary with the K adapter in that binary.
+Keep identical dependencies, defaults and inputs. This isolates the
+affected public calls and does not measure the entire session.
+
+## Delivery and logs
+
+[observed] Both native arms, Pilot and Wasm passed 294 cases on the
+expanded implementation. The shared door puts both words under the
+same borrow. Admission is the only transition that advances the event
+number. A wrong ticket, stale reply or duplicate completion cannot
+consume the selection. The shared types replaced any need for local
+declarations. The door is an editable generated Rust record.
+
+[observed] A portable arena loan has no generated Rust wrapper.
+The synchronous K calls therefore retain a directory in an initialized
+loan. Appending a hit restores up to 31 older handles into the active
+page. The error writer needs just the previous span. The driver retains
+typed engine values, not rule selection or credit. Both the extra
+copies and short-lived arena allocations have a cost. The benchmark
+does not establish performance for long fault logs.

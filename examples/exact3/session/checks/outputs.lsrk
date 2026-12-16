@@ -1,0 +1,72 @@
+from "types.lsrk" import SesSpan, SesHit
+from "hits.lsrk" import ses_hit_append, ses_hit_next
+from "fault_errors.lsrk" import ses_errors_add, ses_errors_read
+
+// Host loans survive calls. Word zero is the published length. A hit
+// page holds 32 work/reply pairs. Restore only the current page for
+// append, never a growing prefix of earlier deliveries.
+const SES_CHECKS_PAGE: u32=32
+
+fn ses_checks_pair(v: u64) -> SesHit:
+	return SesHit(work: as_u32(v>>32), reply: as_u32(v))
+
+@export_abi
+pub fn ses_checks_hit(edit log: Slice[u64], event, work, reply: u32) -> i64:
+	facets fuel
+	if event==0 or work==0 or reply==0: return -2
+	if log.len==0: return -1
+	if log[0]!=as_u64(event-1): return -2
+	if event>=log.len: return -1
+	let offset=(event-1)%SES_CHECKS_PAGE
+	var page: Arena[SesHit]=arena_new(0)
+	for i in 0..<offset:
+		let prev=ses_checks_pair(log[event-offset+i])
+		if prev.work==0 or prev.reply==0: return -2
+		if not page.push(prev): return -1
+	if not ses_hit_append(edit hits: page, event: offset+1, work:, reply:): return -1
+	let hit=page[offset]
+	log[event]=ses_pair(start: hit.work, count: hit.reply)
+	log[0]=as_u64(event)
+	return as_i64(event)
+
+// The driver keeps a global observed count. A single borrowed record
+// suffices to project the next pair, independent of the page size.
+@export_abi
+pub fn ses_checks_next(log: Slice[u64], edit observed: Slice[u32]) -> u64:
+	if observed.len==0 or log.len==0 or log[0]>=as_u64(log.len): return 0
+	let at=observed[0]
+	if as_u64(at)>=log[0]: return 0
+	var one: Arena[SesHit]=arena_new(0)
+	if not one.push(ses_checks_pair(log[at+1])): return 0
+	var local: FixedArray[u32,1]=fixed_new()
+	var hit=SesHit(work: 0, reply: 0)
+	if not ses_hit_next(edit hits: one, edit observed: local.as_mut_slice(), edit hit:): return 0
+	observed[0]=at+local[0]
+	return ses_pair(start: hit.work, count: hit.reply)
+
+fn ses_checks_span(v: u64) -> SesSpan:
+	return SesSpan(first: as_u32(v>>32), count: as_u32(v))
+
+// Appending needs just the last published extent. Preserve the byte
+// prefix and directory on refusal, even when the message is empty.
+@export_abi
+pub fn ses_checks_log(edit log: Slice[u64], edit data: Slice[u8], message: Slice[u8]) -> i64:
+	if log.len==0: return -1
+	if log[0]>=as_u64(log.len): return -2
+	let n=as_u32(log[0])
+	if n+1>=log.len: return -1
+	var rows: Arena[SesSpan]=arena_new(0)
+	if n!=0:
+		if not rows.push(ses_checks_span(log[n])): return -1
+	if not ses_errors_add(edit rows:, edit data:, message:): return -1
+	let row=rows[rows.len-1]
+	log[n+1]=ses_pair(start: row.first, count: row.count)
+	log[0]=as_u64(n+1)
+	return as_i64(n+1)
+
+@export_abi
+pub fn ses_checks_read(log: Slice[u64], data: Slice[u8], index: u32, edit dst: Slice[u8]) -> i64:
+	if log.len==0 or log[0]>=as_u64(log.len) or as_u64(index)>=log[0]: return -2
+	var rows: Arena[SesSpan]=arena_new(0)
+	if not rows.push(ses_checks_span(log[index+1])): return -1
+	return ses_errors_read(edit rows:, data:, index: 0, edit dst:)

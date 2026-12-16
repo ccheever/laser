@@ -1,0 +1,29 @@
+from "door.lsrk" import SesDoor, ses_door_new, ses_door_request, ses_door_complete
+from "ask_count.lsrk" import SesAskCount, ses_asks_new, ses_asks_observe, ses_asks_read
+
+// One selected rule and one synchronous request under the table lock.
+// The host lends the reply until the door completes. A bad ticket or
+// repeated answer cannot close the outstanding selection.
+@export_abi
+pub fn ses_checks_request(t: Slice[u32], ticket: u64, edit door: SesDoor, edit send: Slice[u64]) -> bool:
+	if t.len<SES_FIRST or t[4]==0 or door.phase!=0: return false
+	let rule=t[4]
+	var fresh=ses_door_new(ticket:)
+	if not ses_door_request(edit door: fresh, rule:, reply: t[rule+7], edit send:): return false
+	door=fresh
+	return true
+
+@export_abi
+pub fn ses_checks_complete(edit t: Slice[u32], edit door: SesDoor, ticket: u64, accepted: bool, result: u32) -> i64:
+	if t.len<SES_FIRST or t[4]!=door.rule or door.rule==0: return -1
+	if t[door.rule+7]!=door.reply: return -1
+	let signed=ses_door_complete(edit door:, ticket:, accepted:, result:)
+	if signed==0: return -1
+	return ses_fault_finish(edit t:, p: door.rule, admitted: signed>0)
+
+@export_abi
+pub fn ses_checks_asks(prior: u64, live, saved, delivered, configured: bool) -> u64:
+	var count=ses_asks_new()
+	count.value=prior
+	let observed=ses_asks_observe(edit count:, live:, saved:, delivered:, configured:)
+	return ses_asks_read(count:)

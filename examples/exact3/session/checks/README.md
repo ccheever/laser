@@ -103,3 +103,28 @@ both target builds and portable execution, `./check.sh` for the Rust
 comparison and integration controls, and `./check.sh bench` for paired
 timings. The Rust project is copied before installing any bindings.
 See [coverage](coverage.csv) for landed scope.
+
+## Delivery and output loans
+
+`ses_checks_request` forwards the resident's ticket and the selected
+payload handle under the lock. Complete that same SesDoor through
+`ses_checks_complete` exactly once. It calls ses_fault_finish after
+checking the ticket and handle. A negative result leaves the pending
+selection intact. A refusal publishes an error and preserves credit.
+
+Rust keeps typed Work and Reply objects alive together. K owns the
+one-based pair directory, published count and reader cursor. Independent
+borrowers start ses_checks_next at their observed count. The driver
+takes the complete sequence only after settling. For diagnostics,
+ses_checks_log stores the rendered bytes before a payload is released.
+ses_checks_read reads by zero-based index. Keep both directories and
+their byte backing through the run. Word zero is the published count.
+An empty directory may start with no storage. On -1 grow the loan and
+retry with its intact prefix. A trap discards the run. The host holds
+the mutex across each update and invokes the external callback.
+
+The Rust enum projection walks the completed tape using ses_checks_node.
+The byte packet remains the comparison representation. A short parse
+loan can be retried from the original input. ses_checks_grow limits the
+next allocation to the smaller of the loan bound and twice the current
+length plus 64, using wide arithmetic. A zero result means no growth.

@@ -84,9 +84,9 @@ pub(crate) struct Table {
     bytes: Vec<u8>,
     payloads: Vec<u32>,
     data: Vec<u8>,
-    pub hits: Vec<Hit>,
+    pub hits: Hits,
     pub carrier_asks: usize,
-    pub errors: Vec<String>,
+    errors: Errors,
     #[cfg(test)]
     counts: tests::Counts,
 }
@@ -182,8 +182,7 @@ impl Table {
             if code != -1 {
                 break code;
             }
-            self.rows.resize(self.rows.len() * 2 + 64, 0);
-            self.bytes.resize(self.bytes.len() * 2 + 32, 0);
+            assert!(grow(&mut self.rows) | grow(&mut self.bytes));
         };
         assert!(row >= 0);
         if row == 0 {
@@ -224,8 +223,7 @@ impl Table {
                     assert!(code > 0);
                     break code.try_into().unwrap();
                 }
-                self.payloads.resize(self.payloads.len() * 2 + 32, 0);
-                self.data.resize(self.data.len() * 2 + 64, 0);
+                assert!(grow(&mut self.payloads) | grow(&mut self.data));
             };
             for (name, value) in headers {
                 assert!(k::ses_fault_header(
@@ -275,6 +273,28 @@ impl Table {
         method: Option<&str>,
         door: impl FnOnce(Reply) -> Result<Work<CapabilityInfo>, String>,
     ) -> bool {
+        self.deliver_ticket(0, name, method, |_, reply| door(reply))
+    }
+
+    pub fn observe_carrier(&mut self, configured: bool) {
+        self.carrier_asks =
+            k::ses_checks_asks(self.carrier_asks as u64, true, false, false, configured)
+                .unwrap()
+                .try_into()
+                .unwrap();
+    }
+
+    pub fn messages(&self) -> Vec<String> {
+        self.errors.messages()
+    }
+
+    pub fn deliver_ticket(
+        &mut self,
+        ticket: u64,
+        name: &str,
+        method: Option<&str>,
+        door: impl FnOnce(u64, Reply) -> Result<Work<CapabilityInfo>, String>,
+    ) -> bool {
         let verb = method.unwrap_or("").as_bytes();
         #[cfg(test)]
         let before = self.rows.get(12).copied().unwrap_or_default();
@@ -306,20 +326,35 @@ impl Table {
             return false;
         }
         let p = n.try_into().unwrap();
+        let mut pending = k::SesDoor {
+            ticket: 0,
+            rule: 0,
+            reply: 0,
+            phase: 0,
+            answer: 0,
+        };
+        let mut send = [0; 2];
+        assert!(k::ses_checks_request(&self.rows, ticket, &mut pending, &mut send).unwrap());
+        assert_eq!(send[1], u64::from(chosen[1]));
         let reply = match chosen[0] {
-            8 => self.response(chosen[1]),
+            8 => self.response(send[1].try_into().unwrap()),
             kind => failure_reply(kind, name),
         };
-        let answer = door(reply.clone());
-        let event = k::ses_fault_finish(&mut self.rows, p, answer.is_ok()).unwrap();
+        let answer = door(send[0], reply.clone());
+        let event =
+            k::ses_checks_complete(&mut self.rows, &mut pending, send[0], answer.is_ok(), 1)
+                .unwrap();
+        assert!(event >= 0);
         if event == 0 {
             self.errors.push(self.error(p, Some(&answer.unwrap_err())));
         } else {
-            assert_eq!(event as usize, self.hits.len() + 1);
-            self.hits.push(Hit {
-                work: answer.unwrap(),
-                reply,
-            });
+            self.hits.push(
+                event.try_into().unwrap(),
+                Hit {
+                    work: answer.unwrap(),
+                    reply,
+                },
+            );
         }
         true
     }

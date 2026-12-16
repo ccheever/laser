@@ -20,9 +20,10 @@ laser = os.environ["LASER"]
 target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 target.mkdir(parents=True, exist_ok=True)
 dest = Path(tempfile.mkdtemp(prefix="session_", dir=target))
-tree = target / ("session_measure" if sys.argv[1:]==["bench"] else "session_oracle")
+tree = target / ("session_measure" if sys.argv[1:]==["bench"] else "session_checks")
 os.environ.update(TMPDIR=str(dest), CARGO_PROFILE_DEV_DEBUG="0", CARGO_PROFILE_TEST_DEBUG="0",
-                  CARGO_NET_OFFLINE="true", RUST_TEST_THREADS="2")
+                  CARGO_NET_OFFLINE="true")
+os.environ.pop("RUST_TEST_THREADS",None)
 mode = sys.argv[1] if len(sys.argv)>1 else "all"
 frozen = Path("oracle/vectors.jsonl")
 version=subprocess.check_output([laser,"--version"],text=True).strip()
@@ -39,6 +40,7 @@ def run(*args, cwd=root, expect=True, section_key=None):
     line=shlex.join([str(x) for x in args]).replace(laser,"$LASER")
     line=line.replace(str(dest),"$BUILD").replace(str(target),"$CARGO_TARGET_DIR")
     section.setdefault("commands",[]).append(line)
+    print(line,flush=True)
     p=subprocess.run(args,cwd=cwd,text=True,capture_output=True)
     if expect and p.returncode:
         print((p.stdout+p.stderr)[-3500:],file=sys.stderr)
@@ -64,20 +66,6 @@ def check(source, tests):
     return suite,stats
 
 
-def mutations(source,tests):
-    rejected=[]
-    for i,mutation in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
-        old,new=mutation.split("\t")
-        assert old in source,old
-        path=dest/f"mutant_{i}.lsrk"
-        path.write_text(source.replace(old,new,1)+"\n"+tests)
-        p=run(laser,"test",path,"--json",expect=False,section_key="rung2")
-        assert p.returncode==1 and complete(json.loads(p.stdout),path)["failed"]>0, (mutation,p.stdout[:300])
-        rejected.append(mutation)
-        print("refused",i+1,old,flush=True)
-    report["rung2"]["rejected"]=rejected
-
-
 def main():
     global phase
     from stage import stage
@@ -99,7 +87,10 @@ def main():
         ref=Path(os.environ["RUST_TREE"]).resolve()
         if tree.exists():
             shutil.rmtree(tree)
-        shutil.copytree(ref,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
+        if sys.platform=="darwin" and not (ref/".git").exists() and not (ref/"target").exists():
+            subprocess.run(["cp","-cR",ref,tree],check=True)
+        else:
+            shutil.copytree(ref,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target"))
         examples=tree/"session/examples"
         examples.mkdir(exist_ok=True)
         if mode=="bench":
@@ -144,12 +135,11 @@ def main():
     # The reference adds a digest, pid and timestamp to the socket basename.
     with tempfile.TemporaryDirectory(prefix="",dir=target.parent) as short:
         os.environ["TMPDIR"]=short
-        mutations(source,tests)
         phase="stock"
         stock_ok=integrated(run,tree,dest,report.setdefault(phase,{}),stock=True)
         phase="rung3"
         ok=integrated(run,tree,dest,report.setdefault(phase,{}))
-        for package in ("exact-session","exact-session-verify"):
+        for package in ("exact-session","exact-session-verify","exact-session-host-engine"):
             if package in report[phase] and package in report["stock"]:
                 a=Counter(report["stock"][package]["cases_failed"])
                 b=Counter(report[phase][package]["cases_failed"])
@@ -157,8 +147,24 @@ def main():
                 report[phase][package]["only_in_stock"]=sorted((a-b).elements())
         report[phase]["ok"]=ok
         report["stock"]["ok"]=stock_ok
+        packages=("exact-session","exact-session-verify","exact-session-host-engine")
+        report[phase]["matches_stock"]=all(
+            pkg in report[side] and report[side][pkg]["passed"]>0 and
+            report[side][pkg]["exit"]==(101 if report[side][pkg]["failed"] else 0)
+            for pkg in packages for side in ("stock","rung3")
+        ) and all(report["stock"][pkg][key]==report[phase][pkg][key]
+                  for pkg in packages for key in ("passed","failed","ignored","cases_failed"))
+        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+        from mutate import targeted
+        phase="rung2"
+        targeted(laser,dest,source,tests,run,report[phase],complete)
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    if not report["rung3"]["matches_stock"]:
+        raise SystemExit("Integrated results differ from stock. See evidence.json.")
     if not ok or not stock_ok:
+        print("Stock and linked failures match. Rung 3 remains blocked.",flush=True)
+        if mode=="compare":
+            return
         raise SystemExit(1)
 
 

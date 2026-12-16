@@ -1,9 +1,16 @@
 use exact_engine_api::{CallFailureKind as C, FailureKind as F, Reply};
-use exact_session::test_driver::Failure::{self, Call, Fetch};
+#[allow(dead_code)]
+#[path = "../session/src/test_faults.rs"]
+mod faults;
+mod request_json;
+#[path = "../session/src/request_json.rs"]
+mod stock;
+use faults::Failure::{self, Call, Fetch};
 use std::hint::black_box;
 use std::time::Instant;
 
-mod k {
+use ses_bindings as k;
+mod ses_bindings {
     include!(env!("SES_BINDINGS"));
 }
 
@@ -33,6 +40,29 @@ fn sample(k_mode: bool, cases: &[(Failure, String)], rounds: usize) -> (u128, us
     (start.elapsed().as_nanos(), total)
 }
 
+fn request(k_mode: bool, rounds: usize) -> (u128, usize) {
+    let expected = r#"{"b":[true,-1.2,"中"],"a":1.00}"#;
+    let issued = [(
+        "PATCH".into(),
+        "/1".into(),
+        r#"{"a":1,"b":[true,-12e-1,"中"]}"#.as_bytes().to_vec(),
+    )];
+    let start = Instant::now();
+    let mut total = 0;
+    for _ in 0..rounds {
+        let matched = if black_box(k_mode) {
+            let body = request_json::parse_expected(Some(black_box(expected))).unwrap();
+            request_json::matches_request("PATCH", "/1", body.as_ref(), black_box(&issued)).unwrap()
+        } else {
+            let body = stock::parse_expected(Some(black_box(expected))).unwrap();
+            stock::matches_request("PATCH", "/1", body.as_ref(), black_box(&issued)).unwrap()
+        };
+        assert!(matched);
+        total += usize::from(black_box(matched));
+    }
+    (start.elapsed().as_nanos(), total)
+}
+
 fn main() {
     let kinds = [
         Fetch(F::Network),
@@ -50,14 +80,22 @@ fn main() {
         .map(|(i, f)| (f, format!("source/{i}/")))
         .collect();
     let side = std::env::args().nth(1).unwrap();
+    let parse = std::env::args().nth(2).unwrap() == "request";
+    let measure = |k, n| {
+        if parse {
+            request(k, n)
+        } else {
+            sample(k, &cases, n)
+        }
+    };
     if side != "paired" {
-        println!("{:?}", sample(side == "k", &cases, 200000));
+        println!("{:?}", measure(side == "k", 200000));
         return;
     }
     for i in 0..13 {
-        let a = sample(i % 2 == 1, &cases, 20000);
-        let b = sample(i % 2 == 0, &cases, 20000);
-        let c = sample(false, &cases, 20000);
+        let a = measure(i % 2 == 1, 20000);
+        let b = measure(i % 2 == 0, 20000);
+        let c = measure(false, 20000);
         assert!(a.1 == b.1 && b.1 == c.1);
         let (r, k) = if i % 2 == 1 { (b, a) } else { (a, b) };
         if i >= 2 {

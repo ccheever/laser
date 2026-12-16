@@ -43,6 +43,32 @@ path = "lib.rs"
         f'\n[[package]]\nname = "{name}"\nversion = "0.1.0"\n')
     for name, source in overlays(tree).items():
         (session/"src"/name).write_text(source)
+    connect(session/"src")
+
+
+def connect(src):
+    """Forward resident and driver calls in the isolated workspace only."""
+    changes={
+        "lib.rs":[
+            (".deliver(&work.url, Some(&work.method), |reply|",
+             ".deliver_ticket(ticket, &work.url, Some(&work.method), |ticket, reply|"),
+            ("table.deliver(&asked.source, None, |reply|",
+             "table.deliver_ticket(asked.ticket, &asked.source, None, |ticket, reply|"),
+            ("state.test_delivery(asked.ticket, reply)", "state.test_delivery(ticket, reply)"),
+            ("table.carrier_asks += usize::from(carried.is_some());",
+             "table.observe_carrier(carried.is_some());")],
+        "test_driver.rs":[
+            ("failures.append(&mut table.errors);", "failures.extend(table.messages());"),
+            ("std::mem::take(&mut table.hits)", "table.hits.take()"),
+            ("&table.hits[*observed_hits..]", "table.hits.from(*observed_hits)")],
+    }
+    for filename,edits in changes.items():
+        path=src/filename
+        source=path.read_text()
+        for old,new in edits:
+            assert source.count(old)==1,old
+            source=source.replace(old,new)
+        path.write_text(source)
 
 
 def overlays(tree):
@@ -53,6 +79,7 @@ def overlays(tree):
         s[s.index("#[derive(Debug, Clone)]"):s.index("enum Injection")] +
         s[s.index("#[derive(Clone, Default)]"):s.index("#[derive(Default)]\npub(crate) struct Table")] +
         s[s.index("impl Faults {"):s.index("impl Table {")] +
+        Path("oracle/adapter/outputs.rs").read_text() + "\n" +
         Path("oracle/adapter/faults.rs").read_text() + "\n" +
         s[s.index('#[cfg(test)]\n#[path = "test_faults_tests.rs"]'):])
     path=session/"src/request_json.rs"

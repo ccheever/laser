@@ -89,8 +89,22 @@ fn compare() {
         assert_eq!(format!("{step:?}"), format!("{bridge:?}"));
         assert_eq!(r.arm(&step), k.arm(&bridge));
         assert_eq!(r.unmet(), k.unmet());
-        assert_eq!(r.errors, k.errors);
+        assert_eq!(r.errors, k.messages());
     }
+    for configured in [true, false, true] {
+        r.carrier_asks += usize::from(configured);
+        k.observe_carrier(configured);
+        assert_eq!(r.carrier_asks, k.carrier_asks);
+    }
+    let refused = r.deliver("/z", Some("GET"), |_| Err("refused".into()));
+    assert_eq!(
+        refused,
+        k.deliver_ticket(u64::MAX, "/z", Some("GET"), |ticket, _| {
+            assert_eq!(ticket, u64::MAX);
+            Err("refused".into())
+        })
+    );
+    assert_eq!(r.errors, k.messages());
     let result = r.deliver("/z", Some("GET"), |_| Ok(work()));
     assert_eq!(result, k.probe("/z", Some("GET")) != 0);
     assert_eq!(result, k.deliver("/z", Some("GET"), |_| Ok(work())));
@@ -116,7 +130,19 @@ fn compare() {
         }));
         assert_eq!(stock, linked);
     }
+    for _ in 0..40 {
+        assert_eq!(
+            r.deliver("/reply", Some("GET"), |_| Ok(work())),
+            k.deliver("/reply", Some("GET"), |_| Ok(work()))
+        );
+    }
     assert_eq!(r.hits.len(), k.hits.len());
+    assert_eq!(
+        format!("{:?}", &r.hits[2..]),
+        format!("{:?}", k.hits.from(2).collect::<Vec<_>>())
+    );
+    assert_eq!(format!("{:?}", r.hits), format!("{:?}", k.hits.take()));
+    assert!(k.hits.is_empty());
     assert_eq!(r.unmet(), k.unmet());
 }
 
