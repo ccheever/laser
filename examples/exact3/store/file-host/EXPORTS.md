@@ -220,3 +220,9 @@ Use uncovered_insert and uncovered_remove for staged names. Use uncovered_sync t
 [`shared/unheaded.lsrk`](shared/unheaded.lsrk) exports `RunHeader`, `unheaded_find`, `unheaded_insert`, `unheaded_remove`.
 
 Use unheaded_insert and unheaded_find to retain the run classification until the first header lands. Then call unheaded_remove.
+
+### Names.latch and optionally
+
+[`shared/name_latch.lsrk`](shared/name_latch.lsrk) exports `latch_issue`, `latch_finish`.
+
+Use latch_issue before the operation. Use latch_finish for latch and optionally after the host return. Forward a requested failure to Names::fail.

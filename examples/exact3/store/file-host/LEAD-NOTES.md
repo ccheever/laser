@@ -200,6 +200,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/names.rs` | [`shared/work_counts.lsrk`](shared/work_counts.lsrk) | Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take. |
 | `src/native/names.rs` | [`shared/name_events.lsrk`](shared/name_events.lsrk) | Use event_begin and event_record for the trace and observer queues. The trace takes priority. Use event_take to drain the indicated events and keep NativeOp payloads with faults. |
 | `src/native/names.rs` | [`shared/medium.lsrk`](shared/medium.lsrk) | Use medium_find and medium_change for each inode charge and release. Use medium_sync for counted barriers. A pinned inode retains its allocation. |
+| `src/native/names.rs` | [`shared/name_latch.lsrk`](shared/name_latch.lsrk) | Use latch_issue before the operation. Use latch_finish for latch and optionally after the host return. Forward a requested failure to Names::fail. |
 
 ### identity
 
@@ -232,6 +233,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/handles.rs` | [`shared/use_order.lsrk`](shared/use_order.lsrk) | Use use_place and use_forget for Handles.open in increasing use order. Pass the call boundary to use_victim during each close pass. |
 | `src/native/handles.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
 | `src/native/handles.rs`, `src/native/retire.rs` | [`shared/opening.lsrk`](shared/opening.lsrk) | Use opening_new and opening_request to preserve the selected operation. Call opening_result after each attempt and run descriptor relief only when requested. |
+| `src/native/handles.rs` | [`shared/name_latch.lsrk`](shared/name_latch.lsrk) | Use latch_issue before the operation. Use latch_finish for latch and optionally after the host return. Forward a requested failure to Names::fail. |
 
 ### log
 
@@ -284,6 +286,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/fill.rs`, `src/native/witness.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
 | `src/native/witness.rs` | [`shared/window.lsrk`](shared/window.lsrk) | Use witness_observe to open or reset the debt window. Pass the previous debt to the deadline calculation and charge a successful payment with witness_complete. |
 | `src/native/witness.rs` | [`shared/pending.lsrk`](shared/pending.lsrk) | Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table. |
+| `src/native/fill.rs` | [`shared/name_latch.lsrk`](shared/name_latch.lsrk) | Use latch_issue before the operation. Use latch_finish for latch and optionally after the host return. Forward a requested failure to Names::fail. |
 
 ### volume
 

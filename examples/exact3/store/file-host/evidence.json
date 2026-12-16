@@ -739,8 +739,8 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 66,
-        "sha256": "6f018248d0afda98b605f91ec09178117cbf5304c012f8ec4e0f829dbba075ea",
+        "passed": 67,
+        "sha256": "28852bd5645ffe4e3802e4973f09a333f1c0a4b0aa17250f6d68ed8004e32ff1",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
@@ -761,6 +761,7 @@
           "shared/manifests.lsrk",
           "shared/medium.lsrk",
           "shared/name_events.lsrk",
+          "shared/name_latch.lsrk",
           "shared/name_session.lsrk",
           "shared/native_directory.lsrk",
           "shared/opening.lsrk",
@@ -901,6 +902,10 @@
           "approved": 1,
           "residual": 6
         },
+        "name_latch.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
         "name_ops.lsrk": {
           "approved": 3,
           "residual": 2
@@ -995,6 +1000,7 @@
         "segment_map.lsrk",
         "slot_map.lsrk",
         "uncovered.lsrk",
+        "unheaded.lsrk",
         "use_order.lsrk",
         "volume_owner.lsrk",
         "window.lsrk",
@@ -1022,10 +1028,10 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1582,
+        "passed": 1583,
         "node": "v24.20.0",
         "contracts": 34,
-        "sha256": "6ce8efe3ebaaaddb401bb7c25e7e50e835fdd5ce7f0e916f3a1385e1cf2bddfe",
+        "sha256": "4fab03033e30c4a31241c695373d0924af68815a7c3ce416456dcd74526801fe",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
@@ -1046,6 +1052,7 @@
           "shared/manifests.lsrk",
           "shared/medium.lsrk",
           "shared/name_events.lsrk",
+          "shared/name_latch.lsrk",
           "shared/name_session.lsrk",
           "shared/native_directory.lsrk",
           "shared/opening.lsrk",
