@@ -1,5 +1,6 @@
 """Put only the runtime adapter and generated ABI into an isolated Cargo tree."""
 import csv
+import json
 import sys
 import os
 import re
@@ -198,7 +199,29 @@ pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
     fmt=src/'ops/fmt.rs'
     original=fmt.read_text()
     fmt.write_text((oracle.parent/'admission/oracle/adapter/fmt.rs').read_text()+'\n'+original[original.index('#[cfg(test)]'):])
-    builder(oracle,work)
+    binary=builder(oracle,work)
+    # Compare the exact declarations before compiling a consumer.
+    # A missing option used to read the document child count.
+    catalog=oracle.parent/'catalog/oracle'
+    vectors=(catalog/'tables.bin').read_bytes()
+    entries=json.loads((catalog/'tables.json').read_text())
+    checked=[]
+    for name,unix,start,n,m in entries:
+        if name not in ('shipping','other'):
+            continue
+        out=work/('tables-'+name)
+        out.mkdir(exist_ok=True)
+        env=dict(os.environ,CARGO_MANIFEST_DIR=str(dest/'cli'),OUT_DIR=str(out))
+        env.pop('CARGO_CFG_UNIX',None)
+        if unix:
+            env['CARGO_CFG_UNIX']=''
+        subprocess.run([binary],cwd=work,env=env,check=True,stdout=subprocess.DEVNULL)
+        assert (dest/'cli/tables/operations.toml').read_bytes()==vectors[start:start+n]
+        expected=vectors[start+n:start+n+m]
+        assert expected[:4]==bytes(4) and (out/'table.rs').read_bytes()==expected[4:], name
+        checked.append((name,m-4))
+    assert sorted(name for name,_ in checked)==['other','shipping']
+    print('Generated tables match Rust',checked,flush=True)
     (dest/'cli/build.rs').write_text("""fn main() {
     let root=std::path::PathBuf::from(std::env::var_os("XCLI_BUILD").unwrap());
     println!("cargo:rerun-if-env-changed=XCLI_BUILD");

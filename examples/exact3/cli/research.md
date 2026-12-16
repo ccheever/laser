@@ -852,3 +852,21 @@ reader, oracle/diag_reader.py now assembles the reachable private
 callees in the scratch renderer. It leaves the shared source,
 vendored copies and certification clauses intact. The pre-dev join
 passed with 10,350 approved and 5,356 residual sites on each target.
+
+## Optional catalog fields
+
+In the first joined 007 run the Rust table had 23 engine verbs.
+The adapter reported 52. session_rows_take_the_hosts_they_list
+failed at hosts.rs:90 and the fixture comparison additionally
+reported cli.host-unsupported. The new reader stores the root child
+count at event word 8. The inherited emitter reads that count for
+absent boolean fields. The joint driver stages a K default using
+the existing checked xcli_b_bit for required, positional, engine
+and host_optional. It changes only the four matching accesses during
+assembly. Remove oracle/catalog_defaults.lsrk and the join rule once
+the catalog group guards its own lookups.
+
+Both Unix and non-Unix table declarations now match the complete
+Rust captures, 126,177 and 126,323 bytes with 23 engine verbs each.
+The integration driver now checks both before running Cargo against
+the adapter. This comparison does not cover every invalid TOML input.

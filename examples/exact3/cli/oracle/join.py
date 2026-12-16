@@ -86,6 +86,21 @@ def stitch(work, rows, root=root):
                 continue
             paths[location] = None
             text = path.read_text()
+            if path == root/'catalog/build.lsrk':
+                # Bridge the 007 TOML layout only while the inherited
+                # emitter indexes absent children as event zero.
+                replacements=0
+                for index in ['pos','required',
+                              'xcli_b_get(e:, b:, parent: row, key: b"engine")',
+                              'xcli_b_get(e:, b:, parent: row, key: b"host_optional")']:
+                    old='xcli_ct_bool(x: e['+index+'+8],'
+                    if old in text:
+                        text=text.replace(old,'xcli_ct_bool(x: xcli_optional_bit(e:,i: '+index+'),')
+                        replacements+=1
+                if replacements:
+                    bridge=root/'oracle/catalog_defaults.lsrk'
+                    paths[bridge.resolve()]=None
+                    bodies.append(bridge.read_text())
             if path.name == 'shared.lsrk':
                 assert text == (root/'shared.lsrk').read_text(), path
                 continue
