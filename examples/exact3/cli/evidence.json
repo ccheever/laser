@@ -179,7 +179,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 6255.949,
+    "elapsed_ms": 13888.901,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -643,8 +643,8 @@
     "seed": "4938004218644201785"
   },
   "integrated_lean": {
-    "approved": 11145,
-    "residual": 5853,
+    "approved": 11643,
+    "residual": 5967,
     "sources": [
       "manual/grammar.lsrk",
       "manual/words.lsrk",
@@ -770,6 +770,15 @@
       "dev/vendor/location/store.lsrk",
       "dev/vendor/location/url.lsrk",
       "dev/vendor/location/values.lsrk",
+      "dev/vendor/apple/devices/candidates.lsrk",
+      "dev/vendor/apple/devices/common.lsrk",
+      "dev/vendor/apple/devices/interactive.lsrk",
+      "dev/vendor/apple/devices/native.lsrk",
+      "dev/vendor/apple/devices/pin.lsrk",
+      "dev/vendor/apple/devices/select.lsrk",
+      "dev/vendor/apple/devices/simulator.lsrk",
+      "dev/vendor/apple/devices/values.lsrk",
+      "dev/vendor/apple/types.lsrk",
       "dev/terminal.lsrk",
       "dev/watch_store.lsrk",
       "dev/watch.lsrk",
@@ -781,6 +790,10 @@
       "dev/serve.lsrk",
       "dev/listener.lsrk",
       "dev/publish.lsrk",
+      "dev/command.lsrk",
+      "dev/interactive.lsrk",
+      "dev/lines.lsrk",
+      "dev/simulator.lsrk",
       "feedback/redact.lsrk",
       "feedback/surface.lsrk",
       "feedback/identity.lsrk",
@@ -931,7 +944,265 @@
         ],
         "named_cases": 167,
         "all_cases_named": true,
-        "same_test_outcomes": true
+        "same_test_outcomes": true,
+        "replays": {
+          "cli/tests/arguments.rs": {
+            "a_value_bearing_argument_refuses_a_declared_option_as_its_value": [
+              "ok",
+              "ok"
+            ],
+            "an_integer_outside_its_range_is_refused_by_name": [
+              "ok",
+              "ok"
+            ],
+            "release_verbs_report_an_unknown_profile_as_usage": [
+              "ok",
+              "ok"
+            ],
+            "exact_holds_the_session_mode": [
+              "ok",
+              "ok"
+            ],
+            "an_installed_web_build_plan_needs_no_browser": [
+              "ok",
+              "ok"
+            ],
+            "an_installed_browser_open_refuses_absence_in_its_envelope_before_fetch": [
+              "ok",
+              "ok"
+            ],
+            "installed_preflight_refuses_non_utf8_before_selecting_parts": [
+              "ok",
+              "ok"
+            ],
+            "renamed_executable_starts_and_verifies_sessions_without_an_alias": [
+              "ok",
+              "ok"
+            ],
+            "source_web_builds_explain_relative_paths_without_a_session": [
+              null,
+              null
+            ]
+          },
+          "cli/tests/build_ios.rs": {
+            "build_ios_plan_classifies_in_process_without_download_or_checkout": [
+              "ok",
+              "ok"
+            ],
+            "build_ios_unsigned_emits_pure_stdout_envelope_and_stderr_ndjson_events": [
+              "ok",
+              "ok"
+            ],
+            "build_ios_release_unsigned_is_always_refused": [
+              "ok",
+              "ok"
+            ],
+            "release_plan_derives_metadata_without_opening_a_development_pack": [
+              "ok",
+              "ok"
+            ]
+          },
+          "cli/tests/fixtures.rs": {
+            "every_cli_id_is_produced_by_its_fixture": [
+              "FAILED",
+              "FAILED"
+            ]
+          },
+          "cli/tests/module.rs": {
+            "local_module_starter_preserves_the_manifest_and_refuses_overwrites": [
+              "ok",
+              "ok"
+            ],
+            "push_checks_signed_package_siblings_and_refuses_changed_provider_code": [
+              "ok",
+              "ok"
+            ],
+            "android_build_does_not_claim_a_release_without_an_apk": [
+              "ok",
+              "ok"
+            ]
+          },
+          "cli/tests/table.rs": {
+            "migration_checklist_inspects_the_named_project_without_writing": [
+              "ok",
+              "ok"
+            ],
+            "android_check_locates_rotation_outside_the_canvas_presenter": [
+              "ok",
+              "ok"
+            ],
+            "android_motion_requires_a_leaf_after_mounting": [
+              "ok",
+              "ok"
+            ],
+            "macos_check_uses_appkit_for_pointer_handlers_and_text_fields": [
+              "ok",
+              "ok"
+            ],
+            "macos_check_locates_refresh_and_active_motion_alongside_engine_refusals": [
+              "ok",
+              "ok"
+            ],
+            "ios_check_locates_each_unpresented_control_alongside_engine_refusals": [
+              "ok",
+              "ok"
+            ],
+            "ios_check_locates_repeated_roles_and_a_popover_alongside_engine_refusals": [
+              "ok",
+              "ok"
+            ],
+            "ios_text_and_input_wrap_anywhere": [
+              "ok",
+              "ok"
+            ],
+            "ios_and_web_share_platform_and_compositor_styles": [
+              "ok",
+              "ok"
+            ],
+            "verbs_and_help_bytes_are_within_their_budget": [
+              "ok",
+              "ok"
+            ],
+            "the_reference_page_is_current": [
+              "ok",
+              "ok"
+            ],
+            "the_reopen_schema_admits_scoped_text_verification": [
+              "ok",
+              "ok"
+            ],
+            "every_verb_passes_with_an_envelope_its_schema_accepts": [
+              "ok",
+              "ok"
+            ],
+            "fix_writes_the_edit_and_lists_the_rest_as_next": [
+              "ok",
+              "ok"
+            ],
+            "a_stale_envelope_suggests_the_command_that_produced_it": [
+              "ok",
+              "ok"
+            ],
+            "fix_states_its_model_in_the_same_words_in_its_schema_and_its_rule": [
+              "ok",
+              "ok"
+            ],
+            "dev_refuses_unsupported_registered_host_without_session_engine_wording": [
+              "ok",
+              "ok"
+            ],
+            "build_macos_dmg_and_sign_identity_refusal_matrix_and_plan_contract": [
+              "ok",
+              "ok"
+            ],
+            "build_macos_notarization_requires_an_explicit_direct_release_identity": [
+              "ok",
+              "ok"
+            ],
+            "mac_host_packs_require_one_pinned_release_operation": [
+              "ok",
+              "ok"
+            ],
+            "apple_collection_preflight_selects_the_standalone_product": [
+              "ok",
+              "ok"
+            ],
+            "locale_admission_points_to_the_translation_calls_and_catalog_files": [
+              "ok",
+              "ok"
+            ],
+            "list_admission_locates_only_refused_styles_and_lists": [
+              "ok",
+              "ok"
+            ],
+            "native_computed_style_refusals_skip_admitted_bindings": [
+              "ok",
+              "ok"
+            ],
+            "native_command_refusals_locate_every_authored_call_once": [
+              "ok",
+              "ok"
+            ],
+            "native_checks_use_the_compiled_entries_own_app": [
+              "ok",
+              "ok"
+            ],
+            "ios_style_findings_locate_only_refused_declarations": [
+              "ok",
+              "ok"
+            ],
+            "module_refusals_locate_only_the_calls_that_contribute_to_each_key": [
+              "ok",
+              "ok"
+            ],
+            "ios_distinguishes_a_photo_handle_from_a_release_only_gesture": [
+              "ok",
+              "ok"
+            ],
+            "macos_check_accepts_vertical_padding_on_virtual_lists": [
+              "ok",
+              "ok"
+            ],
+            "macos_check_recognizes_native_scroll_padding_and_margins": [
+              "ok",
+              "ok"
+            ],
+            "macos_checks_keyboard_overlay_support_for_the_window_host": [
+              "ok",
+              "ok"
+            ],
+            "macos_reader_refuses_remote_frames_on_every_developer_host": [
+              "ok",
+              "ok"
+            ],
+            "macos_source_refusals_are_findings": [
+              "ok",
+              "ok"
+            ],
+            "ios_and_web_admit_one_height_drag_in_a_keyed_route_stack": [
+              "ok",
+              "ok"
+            ],
+            "ios_drag_handle_refusals_locate_the_authored_properties": [
+              "ok",
+              "ok"
+            ]
+          },
+          "cli/tests/table/authored.rs": {
+            "hostless_tests_run_actions_on_an_ios_card": [
+              "ok",
+              "ok"
+            ],
+            "hostless_test_refuses_an_unsupported_native_style": [
+              "ok",
+              "ok"
+            ],
+            "standalone_copy_uses_the_compiled_apps_grant": [
+              "ok",
+              "ok"
+            ],
+            "check_pairs_unsupported_bindings_with_their_own_repairs": [
+              "ok",
+              "ok"
+            ],
+            "native_clipboard_package_write_uses_the_app_grant": [
+              "ok",
+              "ok"
+            ],
+            "ios_vector_refusals_locate_each_dynamic_operand": [
+              "ok",
+              "ok"
+            ],
+            "conditional_root_drawing_names_a_parent_that_admits_the_same_shapes": [
+              "ok",
+              "ok"
+            ],
+            "preview_locates_only_the_refused_literal_link_properties": [
+              "ok",
+              "ok"
+            ]
+          }
+        }
       },
       "exact-session-verify": {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-session-verify --test cli",

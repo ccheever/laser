@@ -357,6 +357,8 @@ def compare_suites(oracle, work, tree):
             r['all_cases_named'] = len(outcomes) == r['passed'] + r['failed'] + r['ignored']
         runs['adapter'][package]['same_test_outcomes'] = (expected == actual and all(
             row[package]['all_cases_named'] for row in runs.values()))
+    from replayed import compare
+    runs['adapter']['exact-cli']['replays'] = compare(tree, target/'xcli')
     return runs
 
 

@@ -2,6 +2,23 @@
 
 The CLI port remains experimental. Shipping Rust remains in place.
 
+## December 15, 23:24 Pacific
+
+Both command builds passed 166 CLI tests and failed the same
+persisted-state fixture. The client passed 24, failed the same two
+Notes cases and ignored seven on both builds. All 200 named outcomes
+agree. The integrated archive has 11,643 approvals and 5,967 residual
+checks. Both generated tables matched and all 25 root faults failed.
+
+The root now intersects declarations with the paired Cargo logs.
+This covers 36 table tests, eight authored tests, four iOS tests and
+three module tests. Their inputs reach the joined K controllers.
+The test files have replay coverage only. No additional handler
+or provider receives implementation credit. The fixture loop reaches
+its final assertion after visiting all entries. That file is replayed
+at rung 0. The ninth arguments case requires Windows and remains
+unexecuted. See File accounting below.
+
 ## December 15, 23:14 Pacific
 
 All 39 source files have K implementations of at least part of their
@@ -333,9 +350,9 @@ reader changes. This is not a shipping replacement.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 6 | 2,644 | 6 Rust test files |
+| 0 | 2 | 471 | One incomplete platform replay and one failing fixture replay |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 57 | 16,072 | Twenty-six complete sources, thirteen partial sources and eighteen replayed test files |
+| 2 | 61 | 18,245 | Twenty-six complete sources, thirteen partial sources and twenty-two passing test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
@@ -343,10 +360,11 @@ reader changes. This is not a shipping replacement.
 The lead froze shared.lsrk, committed PLAN.md and GROUPS.tsv, mapped
 the public API in README.md, then ported manual, parse and parts of catalog and fix. All paths
 below are relative to examples/exact3/cli. The coverage.csv ledger
-counts no scaffolding or foreign source. The 44 table tests passed
-on both builds. Two directly check this group's output. Other tests
-in table.rs require the remaining handlers, so that file is still at
-rung 0. The two model and six macOS replacement tests have replay credit.
+counts no scaffolding or foreign source. The 44 table tests passed on both builds.
+The budget and reference checks directly exercise the manual.
+The others invoke the joined handlers. All 36 top-level tests
+and eight authored tests have matching names and results.
+The two model and six macOS replacement tests have replay credit.
 All three hosts.rs tests run against the K parser and table generator.
 The parser replay includes the five synthetic and three real commands.
 Session dispatch remains Rust. All ten tests in fix.rs and the single

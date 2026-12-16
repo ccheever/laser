@@ -1,5 +1,7 @@
 """Replace inherited placeholders with each group's own evidence."""
 import csv
+import json
+import replayed
 import os
 from collections import Counter
 from pathlib import Path
@@ -31,6 +33,11 @@ for group in groups:
         row['k_paths'] = ' '.join(files)
         rows[row['rust_path']] = row
 assert len(rows) == 64 and sorted(paths) == sorted(rows)
+# Whole-crate runs can cover cases that no one group can replay.
+evidence = json.loads((root/'evidence.json').read_text())
+adapter = evidence.get('integration', {}).get('adapter', {}).get('exact-cli', {})
+if adapter.get('same_test_outcomes') and evidence.get('exact3') == os.environ['EXACT3_PIN']:
+    replayed.apply(rows, adapter.get('replays', {}))
 totals = Counter()
 for name, row in rows.items():
     count = len((Path(os.environ['RUST_TREE']) / name).read_bytes().splitlines())

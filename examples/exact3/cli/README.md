@@ -149,7 +149,7 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,822 | 319 |
+| Root | 1,888 | 319 |
 | parse | 1,495 | 352 |
 | catalog | 1,508 | 297 |
 | fix | 4,244 | 1,256 |

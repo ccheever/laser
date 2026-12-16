@@ -44,14 +44,14 @@ cli/src/spec.rs,170,src,complete,2,shared.lsrk manual/words.lsrk manual/spec.lsr
 cli/src/static_web.rs,269,src,complete,2,launch/web.lsrk launch/publish.lsrk,K parses options and selects revision and build calls. K directs closure removal and writes compact JSON or verdict text. The web provider owns the build.
 cli/src/tui.rs,45,src,complete,2,launch/delegate.lsrk,K directs override and sibling search plus stub fallback and exit. Host executes the selected child.
 cli/tests/arguments.rs,233,test,untouched,0,,All eight macOS cases passed through K. The Windows-only web and host refusal case is still outstanding.
-cli/tests/build_ios.rs,246,test,untouched,0,,release
+cli/tests/build_ios.rs,246,test,replayed,2,process/invoke.lsrk release/build.lsrk,All 4 iOS plan and signing tests passed with the joined adapter.
 cli/tests/dev_preflight.rs,102,test,replayed,2,launch/delegate.lsrk,Both sibling executable cases passed.
 cli/tests/feedback_v2.rs,886,test,replayed,2,feedback/actions.lsrk feedback/notes.lsrk feedback/ledger.lsrk feedback/audit.lsrk feedback/redact.lsrk feedback/surface.lsrk,All nine cases passed through the joined adapter including the parallel send and 500-entry retention tests. Transport and disk effects remain Rust.
 cli/tests/fix.rs,362,test,replayed,2,fix/read.lsrk fix/records.lsrk fix/schedule.lsrk fix/file.lsrk fix/replace.lsrk fix/model.lsrk fix/findings.lsrk,All ten unmodified cases reach the K input controller including byte limits and truncated UTF-8 plus grouping and replacement.
 cli/tests/fix_scenario.rs,230,test,replayed,2,fix/read.lsrk fix/records.lsrk fix/schedule.lsrk fix/file.lsrk fix/replace.lsrk fix/model.lsrk fix/findings.lsrk,The complete cross-file scenario passed through order and independent file decisions and all result projections.
-cli/tests/fixtures.rs,238,test,untouched,0,,catalog
+cli/tests/fixtures.rs,238,test,replayed,0,process/invoke.lsrk catalog/envelope.lsrk,1 cases ran on both binaries with 1 shared failure. See the paired Cargo output.
 cli/tests/hosts.rs,117,test,replayed,2,parse/parse.lsrk catalog/build.lsrk,All eight input lines hit K plus 23 engine rows from the K table builder. The last two session dispatch results still come from Rust.
-cli/tests/module.rs,140,test,untouched,0,,admission
+cli/tests/module.rs,140,test,replayed,2,process/invoke.lsrk admission/module.lsrk release/push.lsrk,All 3 module and publication tests passed with the joined adapter.
 cli/tests/output.rs,56,test,replayed,2,process/stream.lsrk process/envelope.lsrk process/render.lsrk,The three original stream tests reached K emit in the isolated CLI suite.
 cli/tests/panic.rs,48,test,replayed,2,process/panic.lsrk,The two original tests used the K location and panic projections.
 cli/tests/process.rs,913,test,replayed,2,process/invoke.lsrk process/finish.lsrk process/stream.lsrk process/arguments.lsrk,All 18 binary and link checks passed. The symbol predicate self-test remains Rust. No handler ownership inferred.
@@ -59,7 +59,7 @@ cli/tests/render.rs,303,test,replayed,2,process/render.lsrk governs/cli.lsrk,Fiv
 cli/tests/static_web.rs,226,test,replayed,2,launch/web.lsrk launch/publish.lsrk,All four static build cases passed.
 cli/tests/studio.rs,480,test,replayed,2,process/invoke.lsrk process/finish.lsrk parse/parse.lsrk,All seven unmodified Studio tests ran with the K CLI. Session and host remain provider operations.
 cli/tests/support/mod.rs,204,test,replayed,2,process/invoke.lsrk process/render.lsrk,Shared Rust test harness only. No standalone cases. Replayed by original CLI suites including rendering and table checks.
-cli/tests/table.rs,1481,test,untouched,0,,manual. Budget and page replayed. Unrelated handlers still Rust.
-cli/tests/table/authored.rs,306,test,untouched,0,,admission
+cli/tests/table.rs,1481,test,replayed,2,manual/help.lsrk manual/reference.lsrk process/invoke.lsrk,All 36 operation table tests passed with the joined adapter.
+cli/tests/table/authored.rs,306,test,replayed,2,process/invoke.lsrk admission/check.lsrk,All 8 authored source tests passed with the joined adapter.
 cli/tests/update_releases.rs,68,test,replayed,2,release/update.lsrk,All four original requests ran through the K controller with the real local provider. Both handlers left the directory unchanged.
 cli/tests/web_author_commands.rs,120,test,replayed,2,launch/web.lsrk,Three authoring cases and the included parser test passed.
