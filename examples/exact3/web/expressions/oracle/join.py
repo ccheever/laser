@@ -19,14 +19,20 @@ def join(work,stage=None):
     peers={}
     for vendor in ('num','engine/stdlib','plan'):
         for src in sorted((Path('vendor')/vendor).rglob('*.lsrk')):
-            if src==Path('vendor/engine/stdlib/parse.lsrk'): continue
+            if src in [Path('vendor/engine/stdlib/parse.lsrk'),Path('vendor/num/display.lsrk')]: continue
             peer=Path('../..')/src.relative_to('vendor')
             assert src.read_bytes()==peer.read_bytes(),f'Refresh {src} from {peer}'
             peers[str(src)]=hashlib.sha256(src.read_bytes()).hexdigest()
+    # Only the display helpers are needed. Other web groups may provide
+    # different generations of the unrelated num_debug entry point.
+    display=Path('vendor/num/display.lsrk')
+    prefix=display.with_name('text.lsrk').read_bytes().split(b'@export_abi',1)[0].rstrip()+b'\n'
+    assert prefix==display.read_bytes()
+    peers[str(display)]=hashlib.sha256(prefix).hexdigest()
     if stage is not None: stage['peers']=peers
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
     parts=[]
-    for name in ['records','decimal','writer','digits','text']:
+    for name in ['records','decimal','writer','digits','display']:
         parts.append(Path('vendor/num',name+'.lsrk').read_text())
     std=Path("vendor/engine/stdlib")
     parts.extend([(std/"records.lsrk").read_text(), (std/"decimal.lsrk").read_text()])

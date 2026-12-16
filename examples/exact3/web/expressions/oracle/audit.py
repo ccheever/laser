@@ -35,7 +35,7 @@ def inputs(work,files):
         if name=='paint':
             stamp['join_scripts']=bundle(map(Path,['oracle/combined.py','../oracle/join.py','../oracle/owners.py']))
         if name=='expr': stamp['reader_probe']=digest('oracle/reader_probe.lsrk')
-        if extra.exists(): stamp['extra']=digest(extra)
+        stamp['extra']=digest(extra) if extra.exists() else None
         # Preserve the original sample size for the unchanged partial units.
         stamp['limit']=40 if name in ('number_rows','expr_script','dataset_format','scope','page','expr','plan_inputs','chunk','dataset_map') else 5
         stamps[name+'.lsrk']=stamp
@@ -46,9 +46,16 @@ def bundle_local(folder):
     return hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()
 
 def matches(record,stamp):
-    return all(record.get(k)==v for k,v in stamp.items())
+    return all(k in record and record[k]==v for k,v in stamp.items())
 
 def sweep(work,files,force=()):
+    import fcntl
+    # A standalone sweep and the full check may share a scratch directory.
+    with (work/'sweep.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        return sweep_locked(work,files,force)
+
+def sweep_locked(work,files,force):
     pins=json.loads(Path('mutation-pins.json').read_text())
     prior=list(csv.reader(Path('mutation-results.tsv').open(),delimiter='\t'))
     manifest=work/'mutation-pins.json'
