@@ -13,4 +13,10 @@ def join(root, work):
     shutil.copyfile(root/'../types.lsrk',work/'types.lsrk')
     source='\n'.join(declarations(p.resolve(),p.read_text()) for p in paths)
     source=source.replace('from "text.lsrk" import base_validate', '')
-    return '\n'.join(re.findall(r'^from .*$',source,re.M))+'\n'+re.sub(r'^from .*$','',source,flags=re.M)
+    return '\n'.join(re.findall(r'^from .*$',source,re.M))+'\n'+re.sub(r'^from .*$','',source,flags=re.M)+catalogue(root)
+
+def catalogue(root):
+    from projections import selected
+    folder=root.parent/'catalogue_inputs'
+    return ('\n'+selected((folder/'recipe.lsrk').read_text(),'at_ci_equal at_ci_prefix')
+            +'\n@export_abi\n'+selected((folder/'archive.lsrk').read_text(),'at_catalogue_flags'))

@@ -33,6 +33,10 @@ fn harvest_origin_vectors_adapters(){
     identifiers(&mut h,&mut s);
     let out=PathBuf::from(std::env::var_os("ORIGIN_VECTORS").unwrap());
     let (_,argv)=command(out.parent().unwrap().parent().unwrap(),"t",("rust","inputs"),(false,OriginCollection::Flat,false)).unwrap();
-    let answer=serde_json::json!([selected,h,s,argv]);
+    let mut paths=vec![];
+    for sim in [false,true] {
+        startup(&mut h,&mut s,&mut paths,sim,false,Some(Probe{name:"empty",source:Path::new("")}),None);
+    }
+    let answer=serde_json::json!([selected,h,s,argv,paths]);
     fs::write(out.with_extension("adapters"),serde_json::to_vec(&answer).unwrap()).unwrap();
 }

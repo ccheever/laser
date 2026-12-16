@@ -36,12 +36,11 @@ fn archive_directory(out:&Path,private:Option<&Path>,probe:bool,selection:(Origi
     directory(out,private,probe,selection,"")
 }
 
-fn recipe(out:&Path,target:&str,probe:bool,col:OriginCollection,timer:bool,suffix:&str,flags:&[&str],debug:bool,literal:bool,appkit:bool)
+fn recipe(out:&Path,target:&str,probe:bool,col:OriginCollection,timer:bool,suffix:&str,flags:&str,debug:bool,literal:bool,appkit:bool)
     ->Result<(std::process::Command,Vec<String>)>{
     let private=std::env::var_os("EXACT_HOURLY_PRIVATE_TARGET").map(PathBuf::from);
     let dir=directory(out,private.as_deref(),probe,(col,timer),suffix);
-    let input=flags.join("\0");
-    let emit=|b:&mut[u8]|k::at_origin_command(col as u32,probe,timer,debug,literal,appkit,target.as_bytes(),dir.as_os_str().as_bytes(),input.as_bytes(),b);
+    let emit=|b:&mut[u8]|k::at_origin_command(col as u32,probe,timer,debug,literal,appkit,target.as_bytes(),dir.as_os_str().as_bytes(),flags.as_bytes(),b);
     if emit(&mut []).unwrap()==-9223372036854775807{return Err(diagnostic(5,"",""))}
     let mut args=k::words(k::text(emit));
     Ok((catalogue::device_cargo(&root(),&dir,&mut args)?,args))
@@ -53,20 +52,28 @@ pub fn build_target_origin_archive(out:&Path,target:&str,deploy:Option<&str>,env
 }
 pub fn build_target_origin_archive_with_options(out:&Path,target:&str,deploy:Option<&str>,envelope:&[u8],timer:bool,catalogue:&str,images:bool,literal:bool,debug:bool,appkit:bool)
     ->Result<(PathBuf,String,String)>{
-    let mut state=0;
+    let mut job=k::AtJob{generation:1,sequence:0,phase:0,pending:0,first_error:0,cancelled:0,progress:0,remaining:0,published:0};
+    let mut completion:Result<()>=Ok(());
     let mut kind=None;
-    let mut flags=vec![];
+    let mut flags=String::new();
     let mut suffix=String::new();
     let mut cmd=None;
     let mut messages=String::new();
     let mut archive=None;
     let (mut h,mut s)=(String::new(),String::new());
     loop {
-        state=k::at_build_target_origin_archive(state,deploy.is_some(),false,archive.is_some()).unwrap();
+        let state=k::at_build_target_origin_archive(&mut job,deploy.is_some(),completion.is_err(),archive.is_some()).unwrap();
+        match state {
+            0=>return Ok((archive.unwrap(),h,s)),
+            9=>return Err(completion.unwrap_err()),
+            10=>return Err(diagnostic(6,"","")),
+            _=>(),
+        }
+        completion=(|| -> Result<()> {
         match state {
             1=>kind=Some(OriginCollection::for_envelope(envelope)?),
             2=>{
-                catalogue_flags(&mut flags,catalogue,images);
+                flags=k::text(|b|k::at_origin_recipe_flags(catalogue.as_bytes(),images,b));
                 suffix=k::text(|b|k::at_origin_suffix(catalogue.as_bytes(),!flags.is_empty(),images,literal,appkit,debug,b));
             }
             3=>cmd=Some(recipe(out,target,false,kind.unwrap(),timer,&suffix,&flags,debug,literal,appkit)?),
@@ -78,10 +85,10 @@ pub fn build_target_origin_archive_with_options(out:&Path,target:&str,deploy:Opt
             6=>archive=core_product::artifact_archive(&messages,&k::asset(7)),
             7=>((h,s),_)=crate::selection::swift_origin_registry(envelope)?,
             8=>s=k::text(|b|k::at_origin_appkit(s.as_bytes(),b)),
-            10=>return Err(diagnostic(6,"","")),
-            0=>return Ok((archive.unwrap(),h,s)),
             _=>unreachable!(),
         }
+        Ok(())
+        })();
     }
 }
 pub(super) fn product_archive(out:&Path,target:&str,cat:&str,piece:&str,(probe,origin,timer):(bool,&origin::Origin,bool))->Result<PathBuf>{
@@ -98,17 +105,19 @@ pub(super) fn archive(out:&Path,target:&str,cat:&str,piece:&str,selection:(bool,
 }
 pub(super) fn command(out:&Path,target:&str,(cat,piece):(&str,&str),(probe,col,timer):(bool,OriginCollection,bool))->Result<(std::process::Command,Vec<String>)>{
     if k::at_origin_product_archive(false,cat.as_bytes(),piece.as_bytes()).unwrap()!=0{return Err(diagnostic(4,cat,piece))}
-    recipe(out,target,probe,col,timer,"",&[],false,false,false)
+    recipe(out,target,probe,col,timer,"","",false,false,false)
 }
 pub(super) fn link(args:&mut Vec<String>,(bundle,id,sim):(&Path,&str,bool),origin:&origin::Origin)->Result<()>{
     let mut stage=0;
     let account=origin.account.is_some();
+    let mut result:Result<()>=Ok(());
     loop {
-        stage=k::at_origin_link(stage,account,sim,false).unwrap();
+        stage=k::at_origin_link(stage,account,sim,result.is_err()).unwrap();
         match stage {
-            1=>super::account_origin::entitle(args,bundle,id)?,
+            1=>result=super::account_origin::entitle(args,bundle,id),
             3|4=>args.extend(k::words(k::text(|b|k::at_origin_start_arg(stage==4,b)))),
-            2=>fs::write(bundle.join(k::asset(2)),&origin.envelope).map_err(|e|e.to_string())?,
+            2=>result=fs::write(bundle.join(k::asset(2)),&origin.envelope).map_err(|e|e.to_string().into()),
+            6=>return result,
             0=>return Ok(()),
             _=>unreachable!(),
         }
@@ -121,10 +130,11 @@ pub(super) fn startup(h:&mut String,s:&mut String,sources:&mut Vec<PathBuf>,sim:
     *h+=&String::from_utf8(part(0)).unwrap();
     let replacement=String::from_utf8(part(1)).unwrap();
     for i in [2,3]{
-        let file=part(i);
-        if !file.is_empty(){
-            if probe.is_some() && account.is_none() && i==2+sim as u32 {sources.push(probe.unwrap().source.to_owned());}
-            else {sources.push(root().join(std::ffi::OsString::from_vec(file)));}
+        match part(i+2).as_slice(){
+            []=>(),
+            [1]=>sources.push(root().join(std::ffi::OsString::from_vec(part(i)))),
+            [2]=>sources.push(probe.unwrap().source.to_owned()),
+            _=>unreachable!(),
         }
     }
     *s=replacement;

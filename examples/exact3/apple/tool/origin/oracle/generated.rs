@@ -36,7 +36,11 @@ fn main(){
     let mut buf=[0u8;1024];
     let mut refused=0;
     let mut cases=0;
-    for i in 0..1_000_000u32{
+    let count=std::env::args().nth(1).map(|s|s.parse().unwrap()).unwrap_or(1_000_000u32);
+    let mut swift=[0u8;16384];
+    let mut stream=String::new();
+    let mut rng=seed;
+    for i in 0..count{
         let mut word=||alphabet[next(&mut seed) as usize%alphabet.len()];
         auth.client_id.clear();
         for _ in 0..i%9 {auth.client_id+=word();}
@@ -51,10 +55,29 @@ fn main(){
         let got=k::at_origin_range(text.as_bytes(),line,col,end_col).unwrap();
         let expected=span_byte_range(text,Span{line,col,end_col}).map_or(u64::MAX,|(a,b)|a as u64|((b as u64)<<32));
         assert_eq!(got,expected,"case {i} {text:?} {line} {col} {end_col}");
-        let valid=!text.is_empty() && text.chars().all(|c|c.is_ascii_alphanumeric()||".-".contains(c));
+        let valid=!invalid_id(text);
         assert_eq!(k::at_origin_entitle(0,text.as_bytes(),true,false).unwrap(),if valid {1}else{4},"id {i} {text:?}");
-        let probe=!text.is_empty() && text.bytes().all(|c|c.is_ascii_lowercase()||c.is_ascii_digit()||c==b'-');
+        let probe=!invalid_probe(text);
         assert_eq!(k::at_origin_build(true,false,false,text.as_bytes()).unwrap(),if probe {1}else{3},"probe {i} {text:?}");
+        let names=["rust","rust-native","rust-typography","rust-admission","rust-vectors-typography",
+                   "rust-vectors","rust-vectors-native","rust-vectors-admission","rust-vectorsx","",text];
+        let mut name=String::from(names[next(&mut rng) as usize%names.len()]);
+        if i&2!=0{name+="-images"}
+        if i&8!=0{name+=text}
+        let mut flags=vec![];
+        catalogue_flags(&mut flags,&name,i&1!=0);
+        let n=k::at_origin_recipe_flags(name.as_bytes(),i&1!=0,&mut buf).unwrap();
+        assert_eq!(&buf[..n as usize],flags.join("\0").as_bytes(),"flags {i}");
+        let fragments=["import UIKit\n","import UIKit\r\n","extension SessionView { func presentEntries() throws {} }\n",
+                       REGISTRY,"\n","\r\n","}\n","}\r\n","let exact_session_open = old\n",
+                       "let exact_session_identifiers = exact_origin_view_identifiers\n","\r",text,"", "import AppKit\n"];
+        stream.clear();
+        for _ in 0..i%12{stream+=fragments[next(&mut rng) as usize%fragments.len()]}
+        let n=k::at_origin_appkit(stream.as_bytes(),&mut swift).unwrap();
+        assert_eq!(&swift[..n as usize],appkit(&stream).as_bytes(),"appkit {i}");
+        let n=k::at_origin_startup(1,true,false,false,false,stream.as_bytes(),text.as_bytes(),b"",&mut swift).unwrap();
+        registry(&mut stream,text);
+        assert_eq!(&swift[..n as usize],stream.as_bytes(),"registry {i}");
         data.clear();
         cuts.clear();
         cuts.push(0);
@@ -83,5 +106,5 @@ fn main(){
         }
         cases+=1;
     }
-    println!("{{\"seed\":\"07248ae9304b\",\"cases_per_query\":{cases},\"queries\":[\"range\",\"record\",\"identifier\",\"probe\"],\"record_refusals\":{refused}}}");
+    println!("{{\"seed\":\"07248ae9304b\",\"cases_per_query\":{cases},\"queries\":[\"range\",\"record\",\"identifier\",\"probe\",\"catalogue_flags\",\"appkit\",\"registry\"],\"record_refusals\":{refused}}}");
 }

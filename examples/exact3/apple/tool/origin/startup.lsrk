@@ -30,6 +30,13 @@ fn at_origin_registry(swift: Slice[u8], edit dst: Slice[u8]) -> u64:
 pub fn at_origin_startup(part: u32, account, simulator, clock, probe: bool, swift, auth, path: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if base_validate(swift)!=as_u64(swift.len) or base_validate(auth)!=as_u64(auth.len): return -9223372036854775807
+	// Parts 4 and 5 distinguish a missing slot, a workspace file
+	// and a probe borrowed by identity, including the empty path.
+	if part==4 or part==5:
+		if not account and not simulator and part==5: return 0
+		var tag: u32=1
+		if not account and probe and ((part==5 and simulator) or (part==4 and not simulator)): tag=2
+		return at_origin_size(n: num_byte(edit dst:, pos: 0, c: tag), cap: dst.len)
 	var n: u64=0
 	if part==0:
 		n=ks_append(edit dst:, pos: n, word: b"#include \"Origin.h\"\n")

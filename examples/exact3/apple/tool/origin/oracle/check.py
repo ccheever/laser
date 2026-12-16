@@ -102,6 +102,10 @@ def main():
         replay_support(run,root,tree,work,env,native,src,'refresh' in sys.argv)
         return
     ev.update(rust_pin=env['EXACT3_PIN'],rustc=run(['rustc','--version']).strip())
+    if 'sample' in sys.argv:
+        from stress import stress
+        print(stress(run,root,tree,work,2048))
+        return
     if "record-bench" in sys.argv:
         from measure import measure
         trial='reserved' in sys.argv

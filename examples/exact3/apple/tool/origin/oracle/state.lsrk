@@ -41,12 +41,23 @@ pub fn test_origin_providers() -> bool:
 	return at_admit_ios_collection(account_failed: false, account: true, qualify: false, selection: 0)==0
 
 pub fn test_origin_archive_effects() -> bool:
+	var job=AtJob(generation: 1, sequence: 0, phase: 0, pending: 0, first_error: 0, cancelled: 0, progress: 0, remaining: 0, published: 0)
 	for i in 0..<9:
-		if at_build_target_origin_archive(stage: i, deployment: false, failed: true, found: false)!=9: return false
-		if i<8 and at_build_target_origin_archive(stage: i, deployment: true, failed: false, found: true)!=i+1: return false
-	if at_build_target_origin_archive(stage: 3, deployment: false, failed: false, found: true)!=5: return false
-	if at_build_target_origin_archive(stage: 6, deployment: true, failed: false, found: false)!=10: return false
-	if at_build_target_origin_archive(stage: 8, deployment: false, failed: false, found: true)!=0: return false
+		job.phase=i
+		job.first_error=0
+		if at_build_target_origin_archive(edit job:, deployment: false, failed: true, found: false)!=9: return false
+		if job.published!=0 or job.first_error!=9: return false
+		job.first_error=0
+		if i<8 and at_build_target_origin_archive(edit job:, deployment: true, failed: false, found: true)!=i+1: return false
+	job.phase=3
+	if at_build_target_origin_archive(edit job:, deployment: false, failed: false, found: true)!=5: return false
+	job.phase=6
+	if at_build_target_origin_archive(edit job:, deployment: true, failed: false, found: false)!=10: return false
+	if at_build_target_origin_archive(edit job:, deployment: true, failed: false, found: true)!=10: return false
+	job.first_error=0
+	job.phase=8
+	if at_build_target_origin_archive(edit job:, deployment: false, failed: false, found: true)!=0: return false
+	if job.published!=1 or job.pending!=0: return false
 	if at_origin_link(stage: 0, account: true, simulator: true, failed: false)!=1: return false
 	if at_origin_link(stage: 1, account: true, simulator: true, failed: true)!=6: return false
 	if at_origin_link(stage: 1, account: true, simulator: true, failed: false)!=4: return false
@@ -123,3 +134,29 @@ pub fn test_origin_terminal() -> bool:
 	let fix=b"Use an Apple toolchain that carries this collection on the selected product"
 	if at_origin_assets(key: 12, edit dst: dst.as_mut_slice())!=as_i64(fix.len): return false
 	return dst.as_slice().eq_at(0,fix)
+
+pub fn test_origin_flags() -> bool:
+	var dst: FixedArray[u8, 240]=fixed_new()
+	let n=at_origin_recipe_flags(catalogue: b"rust-vectors-admission-images", images: true, edit dst: dst.as_mut_slice())
+	let all=b"--cfg\x00exact_vectors\x00--cfg\x00exact_typography\x00--cfg\x00exact_native\x00--cfg\x00exact_scene_admission\x00--cfg\x00exact_canvas_images\x00--cfg\x00exact_vector_images"
+	if n!=as_i64(all.len) or not dst.as_slice().eq_at(0,all): return false
+	if at_origin_recipe_flags(catalogue: b"rust", images: false, edit dst: dst.as_mut_slice())!=0: return false
+	return true
+
+pub fn test_origin_source_order() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1]=fixed_new()
+	for i in 0..<8:
+		let account=(i&1)!=0
+		let sim=(i&2)!=0
+		let probe=(i&4)!=0
+		for slot in 4..<6:
+			let n=at_origin_startup(part: slot, account:, simulator: sim, clock: false, probe:, swift: b"", auth: b"", path: b"", edit dst: dst.as_mut_slice())
+			if slot==5 and not sim and not account:
+				if n!=0: return false
+			else:
+				if n!=1: return false
+				if probe and not account and ((slot==5)==sim):
+					if dst[0]!=2: return false
+				else if dst[0]!=1: return false
+	return true

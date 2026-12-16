@@ -16,7 +16,7 @@
         "at_selection_field_completion": 16,
         "at_selection_field_policy": 16,
         "at_origin_unsupported": 16,
-        "at_origin_startup": 32,
+        "at_origin_startup": 44,
         "at_selection_wire_origin_registry": 63,
         "at_origin_compile": 85,
         "at_admit_ios_collection": 24,
@@ -99,6 +99,7 @@
     "at_origin_build",
     "at_origin_link",
     "at_origin_product_error",
+    "at_origin_recipe_flags",
     "at_origin_start_arg",
     "at_origin_suffix"
   ],
@@ -110,7 +111,7 @@
       "origin"
     ],
     "paths": 227,
-    "sha256": "dfc505d41e1ab77cca1282c2bcbc8c642a1afcf722dc52d22ed424fa5c1d91f5"
+    "sha256": "e703119960f26ba7a2f70a493f243a5223d312ebbf71797affddb641e8a855b7"
   },
-  "lean": "built 2 modules (-O3, 2/2 CAS hits, 1742.30 ms, elided=2996, emitted=4661, cache=144677 KiB, LEAN 7600/12405)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  provider: CAS HIT (lsri=dd498206ed26.., elided=2996, emitted=4661)\n"
+  "lean": "built 2 modules (-O3, 1/2 CAS hits, 10738.15 ms, elided=2996, emitted=4668, cache=162962 KiB, LEAN 7618/12431)\n  types: CAS HIT (lsri=03051f6859d3.., elided=0, emitted=0)\n  provider: compiled (lsri=144be9ab9ec0.., elided=2996, emitted=4668)\n"
 }

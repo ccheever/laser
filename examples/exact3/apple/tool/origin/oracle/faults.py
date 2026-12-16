@@ -26,6 +26,7 @@ changes={
     'product_archive':('b"inputs"','b"input"'),
     'product_error':('release host','debug host'),
     'directory':('b"-projected"','b"-flat"'),
+    'recipe_flags':('exact_vectors','exact_vector'),
     'suffix':('b"-img"','b"-images"'),
     'command':('startup-probe','startup_probe'),
     'at_build_target_origin_archive':('stage==6','stage==5'),
