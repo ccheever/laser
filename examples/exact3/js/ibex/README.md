@@ -2,9 +2,29 @@
 
 Experimental port of exact-js-ibex. The reply string encoder is in K.
 The other twelve source files still need Rust. [Coverage](coverage.csv)
-identifies the portions tested through K. The [audit response](AUDIT-RESPONSE.md) covers F1–F6. The table below is the original
+identifies the portions tested through K. The [audit response](AUDIT-RESPONSE.md) covers F1–F4. The [earlier findings](AUDIT-PREVIOUS.md) remain archived. The table below is the original
 interface plan. The working entry points follow the table.
 Run `./check.sh` with the environment described below. The [dependency probes](repro/README.md) identify the missing operations and verify the corrected origin normalization case.
+
+## Apple worker interface
+
+Vendor [shared/local_calls.lsrk](shared/local_calls.lsrk) as one file.
+[EXPORTS.md](EXPORTS.md) fixes the layouts and loan protocol for
+IbexAppCarrier, LocalRequest, LocalCall and IbxLocalResume. The operation
+ibx_shared_resume takes the worker, ticket, captured call, inner ID and
+typed result, then consumes that ID before reentry. The worker owns
+the authoritative state. Never retain a copy to replay a completion.
+This is additional coverage for the partial carrier/local.rs row.
+
+Two checks exercise complementary boundaries. [The K consumer](oracle/apple_client.lsrk)
+imports Apple's unchanged types, jobs and completions. It takes one of
+two jobs with the same inner ID, refuses a cross-job resume and cancels
+the other. [The live client](oracle/adapter/local_calls.rs) roots the
+actual native calls. [The Rust comparison](oracle/local_calls.rs) drives
+three original realms in a fixed order, including a second request
+from inside a pump and both kinds of provider reply. The full gate
+compares traces and seeds incorrect dispatch, call and inner IDs. Its
+native client is test scaffolding. Apple's worker and UI are unchanged.
 
 ## Interface and ownership
 
@@ -139,6 +159,8 @@ The recorded run used the following environment.
   `python3 oracle/bench_names.py` for the [name index](oracle/paired-names.txt)
   and `python3 oracle/bench_reader.py` for [reader timings](oracle/paired-reader.txt).
   Run `python3 oracle/bench_names.py pending` for [pending tickets](oracle/paired-pending.txt).
+  Run `python3 oracle/bench_paused.py` after the build for [worker costs](oracle/paired-paused.txt).
+  It uses its own scratch copy and writes to `$CARGO_TARGET_DIR/ibx-paused`.
   Use `python3 oracle/ratios.py` to summarize the committed pairs.
 
 All check modes leave tracked files unchanged. Rust writes fresh answers
@@ -159,6 +181,7 @@ env -u RUST_TREE ./check.sh build
 python3 oracle/bench_names.py
 python3 oracle/bench_names.py pending
 python3 oracle/bench_reader.py
+python3 oracle/bench_paused.py
 ./check.sh
 ```
 
@@ -242,6 +265,7 @@ seed up to 40 faults per implementation file and replay earlier survivors.
 ```sh
 python3 oracle/audit_faults.py
 python3 oracle/sample.py "$CARGO_TARGET_DIR/ibx-sample" reader telemetry bindings methods payloads
+python3 oracle/sample.py "$CARGO_TARGET_DIR/ibx-sample" local_calls
 python3 oracle/recheck.py
 ```
 
@@ -285,6 +309,13 @@ and [meter](oracle/meter-final.tsv) runs rejected 120 of 120 edits.
 Three edits to the old zero-as-empty guard have no source line left.
 The recheck reports these as retired and tests the new occupancy rule.
 
+The shared module's [initial sample](oracle/paused-initial.tsv) found
+one missing case. An index lookup must still work when the last slot
+is occupied. The named test test_ibx_shared_queue now rejects the
+[changed guard](oracle/paused-survivors.tsv). The [repeat sweep](oracle/paused-final.tsv)
+rejected all 40. Run `python3 oracle/recheck.py local_calls` for the
+reduced comparison.
+
 `python3 oracle/sweep.py` checks [the input index](oracle/sweep.json).
 For each module it hashes the implementation, replay after survivor
 tests, vectors, applicable JS drivers, entire vendor tree and recorded
@@ -293,10 +324,10 @@ tests added after the initial samples. It does not rerun those samples
 or transfer counts from a previous compiler. The full gate always runs
 the directed changes. Older sample results stay in their original files.
 
-Scaffolding includes 3,219 lines of Rust oracle code, 499 of benchmarking,
-1,606 of Rust adapter templates, 1,882 of Python including adapter assembly,
-1,021 of K replay support, 138 of JavaScript, 12 of shell and 176 directed
+Scaffolding includes 3,360 lines of Rust oracle code, 768 of benchmarking,
+1,777 of Rust adapter templates, 1,981 of Python including adapter assembly,
+1,221 of K replay support, 138 of JavaScript, 12 of shell and 192 directed
 mutation rows. More directed changes are in oracle/run.py. Generated
-case files add 3,860 lines. Separate dependency probes add 130 K,
-51 Python and 10 Rust lines. The implementation has 1,708 K lines
-before dependencies.
+case files add 3,880 lines. Separate dependency probes add 130 K,
+51 Python and 10 Rust lines. The implementation has 1,829 K lines
+before dependencies, including 121 in the shared module.
