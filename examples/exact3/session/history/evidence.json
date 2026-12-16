@@ -12,12 +12,12 @@
       "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
     ],
     "native64": {
-      "approved": 52,
-      "residual": 29
+      "approved": 56,
+      "residual": 36
     },
     "wasm32": {
-      "approved": 52,
-      "residual": 29
+      "approved": 56,
+      "residual": 36
     }
   },
   "rung2": {
@@ -61,17 +61,20 @@
       "$LASER test $BUILD/fault32.lsrk --json",
       "$LASER test $BUILD/fault33.lsrk --json",
       "$LASER test $BUILD/fault34.lsrk --json",
-      "$LASER test $BUILD/fault35.lsrk --json"
+      "$LASER test $BUILD/fault35.lsrk --json",
+      "$LASER test $BUILD/fault36.lsrk --json",
+      "$LASER test $BUILD/fault37.lsrk --json",
+      "$LASER test $BUILD/fault38.lsrk --json"
     ],
-    "vectors": 167,
-    "sha256": "5e3b9168578ab21fc202a22b666fdc2110a4dfb4a4a160ffd845e79d74915d76",
-    "passed": 174,
+    "vectors": 189,
+    "sha256": "c4a505bc2bd4151fceb57ebde559a26f605db8ea9d91bdbe77d5740446814edf",
+    "passed": 197,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 174,
+    "wasm": 197,
     "rejected": [
       "entry.tag<=1",
       "entry.tag==0",
@@ -108,7 +111,10 @@
       "if r.issue==0 and f.id==ticket",
       "if header.id==1:",
       "else if replacement:",
-      "if header.id!=3:"
+      "if header.id!=3:",
+      "writes[first-1].rank==rank",
+      "if action==2: return SesResult",
+      "if n==picks.len:"
     ]
   }
 }
