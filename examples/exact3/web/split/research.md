@@ -77,8 +77,8 @@ tests and the extracted loader supplied 230 vectors. These cover 85
 selectors, 38 admission decisions, 35 initializer classifications, 15
 common libraries, 13 arm moves, 12 chains, nine boots, five style
 rewrites, four publications, four runtimes, four tab expressions, three
-sets of route rows and three census values. Another 22 cases exercise
-limits, invalid tables, ordering and misuse. All 252 passed optimized
+sets of route rows and three census values. Another 24 cases exercise
+limits, invalid tables, ordering and misuse. All 254 passed optimized
 native, ASan/UBSan, Pilot and wasm32. Eight direct wasm ABI checks
 passed. A fresh Git export with an empty cache and no configured Rust
 tree passed the K-only run.
@@ -199,6 +199,24 @@ Scope item. A plan-derived vector now guards the 108-byte result. The
 three accepted mutations returned false on the corresponding original
 Rust vectors after the new harvest.
 
+[observed] The seed 7 sample found four further misses. Arm fact validation
+needed independent invalid-text and row-width checks. The URL writer
+needed a zero-remaining-capacity test at its internal cursor. Publication
+needed malformed module spans and an edit ending exactly at the end of
+the page. All four faults failed after the additions. The separate
+capacity test covers every shorter buffer and an exact fit. The first
+form passed the native and Pilot tests but failed Lean certification for
+the wasm replay. Bounding the loop by the actual fixed buffer size and
+breaking at the observed result kept the coverage and certified.
+
+[observed] The final sample contains 32 fresh refusals under 3214567e
+and 12 retained refusals under 335a4d45. The latter cover unchanged
+initializer, library, selector and runtime inputs. Four range changes
+(arms 44 and 126, publication 117, runtime 6) form invalid syntax.
+The seven targeted changes are separate executable counterexamples.
+No claim is made about exhaustiveness or the cause of every other
+sampled refusal.
+
 [observed] The Update 7 reporter distinguishes completed entries from
 files that failed before execution. The check verifies the path, entry
 status, count and terminal status of each test. It records hashes of the
@@ -283,10 +301,10 @@ records only a completed call and associates it with the Rust test thread.
 The loader is called inside the publication graph. The trace sees calls
 from Rust to K, so it does not count that internal edge separately.
 
-[observed] The earlier trace forced a return of zero in each generated Rust
-binding before entering K. For each of 18 entries the selected test had
+[observed] The trace then forced a return of zero in each generated Rust
+binding before entering K. For each of 19 entries the selected test had
 to reach the injected return and fail, then complete the real K call and
-pass on restoration. Seventeen use an original test. One additional loader
+pass on restoration. Eighteen use an original test. One additional loader
 assertion compares runtime(None) with its pinned bytes. This exercise
 detects skipped calls. It cannot establish that Rust has no remaining
 role in a result.

@@ -64,6 +64,24 @@ check repro/word_loan.lsrk: FAILED (9.22 ms, 1 diags, 0/1 checks deleted)
   [LSR0107] Error line 6:2 (142..184): unknown Arena method `as_mut_slice`
 ```
 
+### Census test loop
+
+A test used `for limit in 0..<as_u32(n)` after checking the positive
+result of web_split_census, with a 256-byte destination. It required
+capacity failure at every smaller length. All 253 native and Pilot cases
+passed. The wasm replay build with Lean on 3214567e failed.
+
+```text
+Lean certify gate failed on `replay` (839 residual site(s)): test_web_split_census_limits (function 67) failed Lean cutpoint check
+```
+
+The test at 702cb35ed0 reproduces this with `./check.sh verify`. A
+separate capacity test bounded by 256 with an early break at the length
+now checks the same prefixes and the exact fit. All 254 tests pass on
+both native builds, Pilot and wasm. I wanted the original directly
+bounded loop. The certificate rejection is a test-authoring issue.
+The production census is unchanged.
+
 ### Short suffix in a comparison
 
 The first reduced cold-scroll loop compared a 52-byte needle at every

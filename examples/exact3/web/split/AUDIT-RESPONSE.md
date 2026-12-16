@@ -87,3 +87,43 @@ the Rust BTreeMap and serde_json implementation byte for byte. See
 [before](scale-before.json), [after](scale.json) and the [study](research.md)
 for raw pairs, variation and memory costs. The group and path changes
 have correctness tests only. The loader remains slower than Rust.
+
+## Additional mutation sampling
+
+The fresh sample used seed 7 and eight changes in each of arms, census,
+documents and publication. The first pass found four more survivors.
+The new tests exercise both sides of each guard.
+
+| Mutated condition | New check |
+|---|---|
+| arms 211, ignore failed fact validation | arm_shapes checks invalid UTF-8, an incomplete name and valid empty facts |
+| census 83, ignore the URL capacity check | census_capacity tries every smaller destination and an exact fit |
+| publication 88, skip module span validation | publication_spans checks invalid name and module text, a truncated module and the valid original |
+| publication 132, reject end equal to document length | document compares the three output bytes at exact end and rejects an overrun, zero length and a reversed range |
+
+The sampler reported only the operator on line 132. Inspecting its staged
+copy showed `end>=html.len`. The split and census checks also test status
+codes. The first dynamic capacity loop failed Lean certification on the
+wasm test program. [The bounded rewrite](oracle/boundaries.lsrk) keeps
+all the same capacities and the exact fit.
+
+Each affected sample was repeated with the same seed. The line, source,
+operator and replacement matched the original sample. All 32 fresh changes
+were refused. The unchanged initializer, library, runtime and selector
+retain 12 refusals at 335a4d45, with [signatures](oracle/retained.json)
+checked before reuse. Four range edits across both samples made invalid
+syntax. A refusal from the sampler alone does not prove a failed assertion.
+There are no surviving changes in the final sample and no equivalence
+exceptions. This sampling leaves untested changes.
+
+## Gate on 3214567e
+
+The initial full run included the four surviving changes above. The repeat
+runs used `./oracle/audit.sh` for the affected files and `./check.sh verify`
+for the expanded replay. The two builds had identical production K,
+production wasm and seven targeted mutation reports. A clean Git export
+also passed the final 254-case K-only run. The
+[collector](oracle/report.py) checks the production source hashes, replay
+hash, counts, pin and harvest before combining staged results. It preserves
+integration failures. See the [handoff](REPORT.md) for the totals, including
+the failed Rust runs.
