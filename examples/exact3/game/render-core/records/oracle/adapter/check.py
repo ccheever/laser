@@ -126,7 +126,7 @@ entries = {'gd_tree','rc_payload_issue','rc_payload_retire','rc_payload_vacant',
 for path in join.sources(group):
     entries.update(re.findall(r'@export_abi\npub fn (rc_\w+)',path.read_text()))
 # These operations moved inside K. No adapter call may bypass the page.
-internal={'rc_clip_split'}
+internal={'rc_clip_split','rc_count_next','rc_count_vertices','rc_count_step','rc_count_push'}
 body='\n'.join(p.read_text() for p in join.sources(group))
 for name in internal:
     assert len(re.findall(r'\b'+name+r'\(',body))>=2,name

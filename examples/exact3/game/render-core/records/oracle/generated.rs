@@ -307,7 +307,11 @@ include!(concat!(env!("OUT_DIR"), "/arithmetic.rs"));
 fn main() {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        if !info.to_string().contains("with overflow") {
+        if !info.to_string().contains("with overflow")
+            && !info
+                .to_string()
+                .contains("counted vertices must be positive")
+        {
             previous(info)
         }
     }));
@@ -322,6 +326,7 @@ fn main() {
         ("scissor", clips),
         ("record_cuts", records),
         ("policy", policy),
+        ("batches", batches),
     ] {
         if only.is_empty() || name == only {
             report.push(format!("\"{name}\":{}", run(n)))
@@ -329,4 +334,95 @@ fn main() {
     }
     assert!(!report.is_empty());
     println!("{{{}}}", report.join(","));
+}
+fn batches(n: usize) -> usize {
+    let mut seed = 123_879;
+    let normal = k::RcCheckedBatch {
+        pipeline: 0,
+        geometry: 8,
+        indexed: 1,
+        first: 9,
+        count: 7,
+        base_vertex: -3,
+        scope: 5,
+        ..Default::default()
+    };
+    let mut seen = 0;
+    for i in 0..n {
+        let mut pairs = Vec::new();
+        for _ in 0..i % 10 {
+            pairs.push(((next(&mut seed) >> 16) % 10, next(&mut seed) >> 22));
+        }
+        let accepted = i & 8 != 0;
+        let vertices = if i % 113 == 0 {
+            u32::MAX
+        } else {
+            next(&mut seed) >> 18
+        };
+        let mut expected = vec![];
+        let overflow = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            planning::draw(pairs.clone(), accepted, vertices, &mut expected)
+        }))
+        .is_err();
+        let packed: Vec<_> = pairs
+            .iter()
+            .map(|&(pos, count)| (u64::from(pos) << 32) | u64::from(count))
+            .collect();
+        let mut nodes = [0; 60];
+        let mut tree = k::rc_count_index(&packed, &mut nodes).unwrap();
+        let spec = k::RcCountSpec {
+            pipeline: 1,
+            vertices,
+            accepted: accepted.into(),
+            deferred: 1,
+            scan: 0,
+        };
+        let mut rows = [k::RcCountRequest::default(); 3];
+        let mut got = Vec::new();
+        let mut refused = false;
+        'spans: for (mut at, end) in [(0, 3), (4, 9)] {
+            loop {
+                let page =
+                    k::rc_count_page(&mut tree, &nodes, &normal, spec, at, end, &mut rows).unwrap();
+                for row in &rows[..page.used as usize] {
+                    let b = &row.batch;
+                    got.push((
+                        b.pipeline,
+                        b.geometry,
+                        b.indexed != 0,
+                        b.deferred != 0,
+                        (b.first, b.count, b.base_vertex),
+                        (row.start, row.end),
+                    ));
+                }
+                match page.status {
+                    0 => break,
+                    1 => {
+                        refused = true;
+                        break 'spans;
+                    }
+                    2 => {
+                        assert!(page.next > at);
+                        at = page.next
+                    }
+                    _ => panic!("counted #{i} {pairs:?}"),
+                }
+            }
+        }
+        let wanted: Vec<_> = expected
+            .iter()
+            .map(|b| {
+                (
+                    b.pipeline, b.geometry, b.indexed, b.deferred, b.range, b.spans[0],
+                )
+            })
+            .collect();
+        assert_eq!(
+            (refused, got),
+            (overflow, wanted),
+            "batches #{i} {pairs:?} {vertices} {accepted}"
+        );
+        seen += 1;
+    }
+    seen
 }

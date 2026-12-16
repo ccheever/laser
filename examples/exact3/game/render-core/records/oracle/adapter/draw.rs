@@ -64,6 +64,7 @@ pub(crate) fn draw(pass: &mut Pass<'_>, mut batch: Batch) {
         scan: pass.store.seeded(crate::RenderFault::CountPlanningScan),
         ..counts
     };
+    let mut index = counts.index;
     let mut plain = Vec::new();
     Pass {
         collected: Some(&mut plain),
@@ -82,54 +83,57 @@ pub(crate) fn draw(pass: &mut Pass<'_>, mut batch: Batch) {
             deferred: pipelines[normal.pipeline as usize].back_to_front.into(),
             ..Default::default()
         };
-        let mut submit = |span, counted, count| {
-            let b = k::rc_count_push(&row, counted, pipeline, count, p.back_to_front).unwrap();
-            pass.store.planning_step();
-            *pass.draws += 1;
-            if let Some(out) = &mut pass.collected {
-                out.push(CheckedBatch {
-                    pipeline: b.pipeline,
-                    geometry: b.geometry,
-                    indexed: b.indexed != 0,
-                    deferred: b.deferred != 0,
-                    range: (b.first, b.count, b.base_vertex),
-                    spans: vec![span],
-                    clips: Vec::new(),
-                    scope: normal.scope,
-                });
-            }
+        let spec = k::RcCountSpec {
+            pipeline,
+            vertices,
+            accepted: selected.is_some().into(),
+            deferred: p.back_to_front.into(),
+            scan: counts.scan.into(),
         };
+        let mut requests = [k::RcCountRequest::default(); 32];
         for &(mut at, end) in &normal.spans {
-            while at < end {
-                pass.store.planning_step();
-                let next = counts.next(at, end);
-                let (position, n) = next.unwrap_or_default();
-                let product = k::rc_count_vertices(vertices, n).unwrap();
-                let step = k::rc_count_step(
+            loop {
+                let page = k::rc_count_page(
+                    &mut index,
+                    &counts.nodes,
+                    &row,
+                    spec,
                     at,
                     end,
-                    next.is_some(),
-                    position,
-                    product,
-                    selected.is_some(),
+                    &mut requests,
                 )
                 .unwrap();
-                assert_eq!(step.actions & 8, 0);
-                if step.actions & 1 != 0 {
-                    submit((at, step.plain_end), false, 0);
+                #[cfg(debug_assertions)]
+                pass.store
+                    .planning_steps
+                    .set(pass.store.planning_steps.get() + page.steps);
+                *pass.draws += u64::from(page.used);
+                if let Some(out) = &mut pass.collected {
+                    for r in &requests[..page.used as usize] {
+                        let b = r.batch;
+                        out.push(CheckedBatch {
+                            pipeline: b.pipeline,
+                            geometry: b.geometry,
+                            indexed: b.indexed != 0,
+                            deferred: b.deferred != 0,
+                            range: (b.first, b.count, b.base_vertex),
+                            spans: vec![(r.start, r.end)],
+                            clips: Vec::new(),
+                            scope: normal.scope,
+                        });
+                    }
                 }
-                if step.actions & 2 != 0 {
-                    crate::refusal::counted_vertices();
+                match page.status {
+                    0 => break,
+                    1 => crate::refusal::counted_vertices(),
+                    2 => at = page.next,
+                    _ => unreachable!(),
                 }
-                if step.actions & 4 != 0 {
-                    submit((position, step.next), true, product as u32);
-                }
-                at = step.next;
             }
         }
     }
     #[cfg(debug_assertions)]
     pass.store
         .planning_steps
-        .set(pass.store.planning_steps.get() + counts.index.get().comparisons);
+        .set(pass.store.planning_steps.get() + index.comparisons);
 }

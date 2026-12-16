@@ -313,3 +313,19 @@ compares one million plans with the original split_spans. The test
 and the adapter both call rc_clip_plan. rc_clip_split is now internal
 to that path. A direct adapter call to it would fail the entry audit.
 The local result was 255 of 429 sites and the join 2,299 of 3,114.
+
+## Counted request pages
+
+A single K call now walks a span until its 32-row output loan fills,
+the span ends, or counted vertex multiplication fails. The prefix
+includes the last ordinary batch even when the next counted batch
+refuses. RcCountRequest embeds the lead's RcCheckedBatch. The host
+delivers the target filter and ordinary-pass callbacks and translates
+the published prefix. The reduced comparison against the original
+draw loop passed 4,096 plans. The file sweep refused 37 of 40 edits.
+Three equivalent edits are recorded in mutation-survivors.tsv.
+The full run compared five million generated cases plus a million
+wrapping scissor cases and passed 36 tests per configuration. After
+interruption during Cargo, the combined stage ran again from its
+beginning. All 47 bypass and 47 reply controls failed their positive
+witnesses. The production join approved 2,370 of 3,204 sites.
