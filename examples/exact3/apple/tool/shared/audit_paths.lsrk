@@ -1,0 +1,45 @@
+from "types.lsrk" import AtSpan
+from "cargo_metadata.lsrk" import AtCargoRange
+from "input_paths.lsrk" import AtInputPath, at_input_path_find
+from "covered_inputs.lsrk" import AtCoveredInput, at_covered_matches
+from "snapshot_rows.lsrk" import AtWatchedInput, at_snapshot_find, at_snapshot_present
+from "exempt_roots.lsrk" import AtExemptRoot, at_exempt_find
+
+// Borrow the selected package roots throughout the audit. Compare the
+// normalized path by ID for snapshot lookups and by component key for
+// canonicalized directory prefixes.
+pub record AtAuditPath:
+	path: u32
+	key: AtSpan
+	package: AtCargoRange
+
+pub fn at_audit_path_new(path: u32, key: AtSpan, package: AtCargoRange) -> AtAuditPath:
+	requires path!=4294967295
+	return AtAuditPath(path:, key:, package:)
+
+// Check the first two clauses before asking the host to canonicalize.
+pub fn at_audit_known(row: AtAuditPath, common: Arena[AtInputPath], files: Arena[AtWatchedInput], edges: Arena[AtCoveredInput], roots: Arena[u32]) -> bool:
+	facets no_gc, fuel
+	if at_input_path_find(rows: common, path: row.path)!=4294967295: return true
+	let slot=at_snapshot_find(files:, path: row.path)
+	if slot==4294967295: return false
+	let present=at_snapshot_present(files:, slot:)
+	return at_covered_matches(rows: edges, path: row.path, present:, roots:, package: row.package)
+
+pub fn at_audit_exempt(row: AtAuditPath, exempt: Arena[AtExemptRoot], bytes: Arena[u8], canonical: AtSpan, resolved: bool) -> u32:
+	facets no_gc, fuel
+	return at_exempt_find(roots: exempt, bytes:, path: row.key, canonical:, resolved:)
+
+fn at_audit_covers(known: bool, exempt: u32) -> bool:
+	return known or exempt!=4294967295
+
+// Resolve parent components before testing coverage. An uncovered
+// directory can recurse only when it is not a symlink.
+fn at_audit_check(known: bool, exempt: u32, unresolved, inside, canonical_inside, directory, link: bool, covers: fn(bool, u32) -> bool) -> u32:
+	if unresolved: return 2
+	if covers(known, exempt) or (inside and canonical_inside): return 0
+	if directory and not link: return 1
+	return 3
+
+pub fn at_audit_path_check(known: bool, exempt: u32, unresolved, inside, canonical_inside, directory, link: bool) -> u32:
+	return at_audit_check(known:, exempt:, unresolved:, inside:, canonical_inside:, directory:, link:, covers: at_audit_covers)

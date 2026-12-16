@@ -13,94 +13,95 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "source_sha256": "d0f87162e2b30b1ad68884567b14a48c19b6dde5b73354cff1135b6c07053090",
   "rung1": [
-    "$LASER verify $WORK/jp.lsrk --lean --target=native64 --json",
-    "$LASER build $WORK/jp.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjp.a"
+    "$LASER build $WORK/jp.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjp.a --json",
+    "$LASER build $WORK/jp.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp.wasm --json",
+    "$LASER build $WORK/export.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libexport.a --json"
   ],
   "native64": {
     "approved": 572,
     "residual": 560
   },
+  "wasm32": {
+    "approved": 572,
+    "residual": 560,
+    "passed": 147,
+    "full_assets": 6
+  },
+  "provider_layout": {
+    "approved": 340,
+    "residual": 277
+  },
+  "layout_sha256": "71b7a8918d4c215821c867992ee9d1c78482ea9f7c47ecb85b5c1a2eaf241d58",
   "rung2": [
-    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_native",
-    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_vectors",
-    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_generated",
-    "cargo run --offline --locked --release -p exact-js-intl-pack --example jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
-    "$WORK/cargo-ref/release/examples/jp_entry",
+    "cargo build --offline --locked --release -p exact-js-intl-pack --example jp_native",
+    "$WORK/cargo/release/examples/jp_native",
+    "cargo build --offline --locked --release -p exact-js-intl-pack --example jp_vectors",
+    "ENTRY_CASE=0 $WORK/cargo/release/examples/jp_vectors",
+    "cargo build --offline --locked --release -p exact-js-intl-pack --example jp_generated",
+    "$WORK/cargo/release/examples/jp_generated",
+    "cargo build --offline --locked --release -p exact-js-intl-pack --example jp_entry",
+    "ENTRY_CASE=0 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=1 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=2 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=3 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=4 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=5 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=6 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=7 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=8 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=9 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=10 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=11 $WORK/cargo/release/examples/jp_entry",
+    "ENTRY_CASE=12 $WORK/cargo/release/examples/jp_entry",
     "python3 oracle/freeze.py $WORK/ref/js/intl-pack",
+    "ENTRY_CASE=0 rustc --edition=2021 oracle/layout.rs -L $WORK -l static=export -o $WORK/export",
+    "$WORK/export",
     "python3 $CRATE/oracle/data.py $WORK/ref/js/intl-pack",
     "$LASER test $WORK/jp_tests.lsrk --json",
-    "$LASER verify $WORK/jp.lsrk --lean --target=wasm32 --json",
-    "$LASER build $WORK/jp_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp.wasm",
-    "node $RUNNER/wasm.js $WORK/jp.wasm",
-    "$LASER build $WORK/jp.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp.wasm",
+    "$LASER build $WORK/jp_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp_tests.wasm --json",
+    "node $RUNNER/wasm.js $WORK/jp_tests.wasm",
     "node oracle/full.js $WORK/jp.wasm $WORK/ref/js/intl-pack",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json",
-    "$LASER test $WORK/jp_bad.lsrk --json"
+    "$LASER test $WORK/jp_mutations.lsrk --json"
   ],
   "native_sha256": "4a2be05dfe8ec4799a6b1fbf05c4dd92eedb5b8aba8b33ff9e87e22230b6289f",
   "native_differential": 226,
+  "stock_outputs": {
+    "vectors": {
+      "key": "c4c12cf619d481e0245baf2f8e1d2cef4378afb426f3b5ad7c7df3dd373e93d0",
+      "sha256": "ef2c09a0ff8682cb80b7b74e0ba7a67c11ac747f2e9c3161953d9fc3ed84a734",
+      "cached": false
+    },
+    "entry": {
+      "key": "7cacb2de94621dc1b7c91cd3d1ae92088157906d7b82cc1c208f9008c88b81a6",
+      "sha256": "5db7b40af0c6941d8244c1b4eb31670da9be17ab495496641e449f188878671b",
+      "cached": false
+    }
+  },
   "generated": {
     "locale": {
-      "compared": 3000000,
-      "accepted": 1206729
+      "compared": 4000000,
+      "accepted": 1555515
     },
     "pack_base": {
-      "compared": 3001180,
-      "accepted": 1923
+      "compared": 4001524,
+      "accepted": 2447
     },
     "pack_collator": {
-      "compared": 3001180,
-      "accepted": 1923
+      "compared": 4001524,
+      "accepted": 2447
     }
   },
   "provider_export": {
     "tables.lsrk": "34b5141f71ce8a2d9ec971d8726c2236a3a89e1e57e6fcd3c20323d068f15e1a",
     "baked.lsrk": "5d06d4dd46ea0bcce087adc214d99ffdd19ff4cfcccec788fee337df91704862"
   },
-  "tests": 126,
+  "tests": 144,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "vectors_sha256": "308763ff25eff0de663bae389be1a57e6715cbd9fb2d66ac9f69a8efd70ec719",
+  "vectors_sha256": "003701e5b8c701c8780d3d5123bd464252152bad738638dc6b7f9b894847dc04",
   "assertions": 102,
   "rejected": [
     "n>=2\tn>2",
@@ -130,21 +131,78 @@
     "key<best\tkey<=best",
     "ext==120 or n<2 or n>8\text==120 or n<3 or n>8",
     "let bit=as_u64(1)<<singleton\tlet bit=as_u64(1)<<(first&63)",
-    "if end==tag.len: break\tpending=false\\n\\t\\t\\tif end==tag.len: break"
+    "if end==tag.len: break\tpending=false\\n\\t\\t\\tif end==tag.len: break",
+    "ext==117 or ext==120 or n<2\text==117 or n<2",
+    "collecting=word==0x6473 and not sd_seen\tcollecting=word==0x6473",
+    "if collecting and word!=0x65757274:\tif collecting:",
+    "n==4 and first>=48\tn==4 and first>48",
+    "if stage==4 and pending: return 3\tif false: return 3"
   ],
-  "wasm32": {
-    "approved": 572,
-    "residual": 560,
-    "passed": 126,
-    "full_assets": 6
-  },
-  "boundaries": [
-    "$LASER test $WORK/jp_boundary.lsrk --json",
-    "$LASER build $WORK/jp_boundary.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp_boundary.wasm",
-    "node $RUNNER/wasm.js $WORK/jp_boundary.wasm"
+  "witnesses": [
+    "test_jp_pack_1",
+    "test_jp_languages",
+    "test_jp_pack_1",
+    "test_jp_short",
+    "test_jp_pack_0",
+    "test_jp_pack_marker",
+    "test_jp_pack_0",
+    "test_jp_calendar_1",
+    "test_jp_calendar_8",
+    "test_jp_accept_17",
+    "test_jp_error_7",
+    "test_jp_error_0",
+    "test_jp_error_20",
+    "test_jp_pack_0",
+    "test_jp_payload_0",
+    "test_jp_payload_0",
+    "test_jp_payload_10",
+    "test_jp_payload_0",
+    "test_jp_payload_3",
+    "test_jp_pack_marker",
+    "test_jp_filters",
+    "test_jp_pack_marker",
+    "test_jp_pack_collisions",
+    "test_jp_short",
+    "test_jp_pack_tie",
+    "test_jp_accept_24",
+    "test_jp_accept_50",
+    "test_jp_error_28",
+    "test_jp_error_48",
+    "test_jp_components_7",
+    "test_jp_components_10",
+    "test_jp_components_0",
+    "test_jp_error_7"
   ],
   "extra_cases": 3,
   "boundary_sha256": "aea306e1806e0bfd13045f35cb5540d525e7c41f6e471ec7d012989d39016e51",
+  "asset_checks": [
+    "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm --json",
+    "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
+    "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack edit0_",
+    "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack edit1_",
+    "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack edit2_",
+    "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack edit3_"
+  ],
+  "rung2_assets": {
+    "refused": [
+      {
+        "mutation": "marker==3 or marker==44\tmarker==3 or marker==45",
+        "witness": "2 65992"
+      },
+      {
+        "mutation": "if all or locale==0:\tif all or locale==1:",
+        "witness": "2 10608"
+      },
+      {
+        "mutation": "let checksum=index.read_u32_le(h+20)!=0\tlet checksum=index.read_u32_le(h+20)==0",
+        "witness": "0 1130175"
+      },
+      {
+        "mutation": "if coll or marker<55:\tif coll or marker<56:",
+        "witness": "4 60641"
+      }
+    ]
+  },
   "rung3": [
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack",
     "cargo test --offline --locked --release --config profile.release.lto=false -p exact-js-ibex --features intl"
@@ -157,85 +215,115 @@
     "passed": 170,
     "ignored": 1
   },
+  "adapter_entries": [
+    "pack_base",
+    "pack_collator"
+  ],
   "entry_checks": [
-    "cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack --example audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry",
-    "$WORK/cargo-integration/release/examples/audit_entry"
+    "ENTRY_CASE=0 cargo run --offline --locked --release --config profile.release.lto=false -p exact-js-intl-pack --example audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=0 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=1 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=2 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=3 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=4 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=5 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=6 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=7 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=8 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=9 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=10 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=11 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 SKIP_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 SKIP_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 ALTER_RESULT=refusal $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 ALTER_RESULT=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 ALTER_RESULT=pack_collator $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 ALTER_RESULT=pack_base STOCK_ENTRY=pack_base $WORK/cargo/release/examples/audit_entry",
+    "ENTRY_CASE=12 ALTER_RESULT=pack_collator STOCK_ENTRY=pack_collator $WORK/cargo/release/examples/audit_entry"
   ],
   "entry_cases": [
     {
@@ -272,6 +360,16 @@
         "pack_collator": {
           "symbol": "jp_build",
           "sha256": "605625d56561c383810c732b17def03886d85008733d0311a65a33e83ea59208"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "7551eeae33c4b07ed06797d41d4ec357f9430d98123543b84597095b4529f241"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "7551eeae33c4b07ed06797d41d4ec357f9430d98123543b84597095b4529f241"
         }
       }
     },
@@ -310,6 +408,16 @@
           "symbol": "jp_build",
           "sha256": "b71189f14695e565091e56e0b908d534d167b9309ef3783a686d8a865bb5e1b2"
         }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "85630cfda0a843a08e4d5f1498581dc54a0a68a268fda6903ee98655a3e94f7a"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "85630cfda0a843a08e4d5f1498581dc54a0a68a268fda6903ee98655a3e94f7a"
+        }
       }
     },
     {
@@ -346,6 +454,16 @@
         "pack_collator": {
           "symbol": "jp_build",
           "sha256": "0d7ad51ec8caa96e74988790f128fd006a01cbad81b034b8f6c5deea29b5d93f"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "49fc5695cda3089d791567ca78a4e03844ab7d151cb80fa846ddc1363f0578bf"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "49fc5695cda3089d791567ca78a4e03844ab7d151cb80fa846ddc1363f0578bf"
         }
       }
     },
@@ -384,6 +502,16 @@
           "symbol": "jp_build",
           "sha256": "204840fe3db8ea8f08c584e2d943dd9048dd25ade366fbf697a031b68a6da861"
         }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "96a34d46fd274e5c4a9748c29b394244c37a29f8db0f477d077dad4dd4bd6226"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "96a34d46fd274e5c4a9748c29b394244c37a29f8db0f477d077dad4dd4bd6226"
+        }
       }
     },
     {
@@ -420,6 +548,16 @@
         "pack_collator": {
           "symbol": "jp_build",
           "sha256": "c0e88c81c299133d9fa14c4d4597c477df13a95138ced313096c22a88b9423c8"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "a62885e325f2e79e7ccd751ee1b52f60a24425f316b554ca95558c7e9cd10047"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "a62885e325f2e79e7ccd751ee1b52f60a24425f316b554ca95558c7e9cd10047"
         }
       }
     },
@@ -458,6 +596,16 @@
           "symbol": "jp_build",
           "sha256": "7d53737c068e15f991311ddb80f63869f4af120af47c5e2fc06723f6ec0f8555"
         }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "c951174de8f2045239bcd03a8ab07c2670c526ce3d3e6c4b3424b1333c0629f1"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "c951174de8f2045239bcd03a8ab07c2670c526ce3d3e6c4b3424b1333c0629f1"
+        }
       }
     },
     {
@@ -494,6 +642,16 @@
         "pack_collator": {
           "symbol": "jp_build",
           "sha256": "4303e087d8d79b0e83f8f9aeef784533e01bc4623a29688c34016155362ffb5a"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "cbdeb5c4f3daaff60b26b1156176ff09d42dc571cbacfdf2a13c5bbbd6d4e0a8"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "cbdeb5c4f3daaff60b26b1156176ff09d42dc571cbacfdf2a13c5bbbd6d4e0a8"
         }
       }
     },
@@ -532,6 +690,16 @@
           "symbol": "jp_build",
           "sha256": "d700193e1f926a897d82b7dff5202dbc1b90e002e112b8136bbe8ffa2f6a1053"
         }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "a5a867f11278e91241ce298359d98212eba9c5b0edee6934ebae6791f74d32e4"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "a5a867f11278e91241ce298359d98212eba9c5b0edee6934ebae6791f74d32e4"
+        }
       }
     },
     {
@@ -568,6 +736,16 @@
         "pack_collator": {
           "symbol": "jp_build",
           "sha256": "46873685f0b009fb80fd41c26282f557a7d9a9c9e6daaa8bc0bd957ce0b76d81"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "28bf272a2f64fb44923c63260e308baecb1a9c6f73726ea387b78e7eb3b7373a"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "28bf272a2f64fb44923c63260e308baecb1a9c6f73726ea387b78e7eb3b7373a"
         }
       }
     },
@@ -606,6 +784,16 @@
           "symbol": "jp_build",
           "sha256": "377b3cb9546403463c9aa0ff7c5ab7155e84bbe2fcf010ef8375ea28891feea6"
         }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "5ebe6cd5ef13db33a5c33b741173ac963567913d0c6fabfba811856d233f9b94"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "5ebe6cd5ef13db33a5c33b741173ac963567913d0c6fabfba811856d233f9b94"
+        }
       }
     },
     {
@@ -642,6 +830,16 @@
         "pack_collator": {
           "symbol": "jp_build",
           "sha256": "abfa1093355aea0800160896ab00cdded38929a6079049fef4f9367ee42f49bf"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "a8ebc59b89551dda3397386f3655b692e4db9a118f86bc43dd13ac1589573f53"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "a8ebc59b89551dda3397386f3655b692e4db9a118f86bc43dd13ac1589573f53"
         }
       }
     },
@@ -680,6 +878,16 @@
           "symbol": "jp_build",
           "sha256": "fbbfc6f181efaad95ed92c2b078e6f31fe47092cd3ad50b362742773053b71f9"
         }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "b2bc9be8eb160d8c851b2054f46723ae490c8718d20a778dd068fbf7b662398d"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "b2bc9be8eb160d8c851b2054f46723ae490c8718d20a778dd068fbf7b662398d"
+        }
       }
     },
     {
@@ -716,6 +924,16 @@
         "pack_collator": {
           "symbol": "jp_build",
           "sha256": "0abe60edaa6b75e482cbc8a3e30af07b5dedce51d82304ebb98cbc478c6f6dba"
+        }
+      },
+      "stock_substitutions": {
+        "pack_base": {
+          "symbol": "jp_build",
+          "sha256": "776b549b6cd46e343cbe208e2c916537a541d2386bf9e9d91ba5e598112f3e0d"
+        },
+        "pack_collator": {
+          "symbol": "jp_build",
+          "sha256": "776b549b6cd46e343cbe208e2c916537a541d2386bf9e9d91ba5e598112f3e0d"
         }
       }
     }
@@ -755,37 +973,14 @@
       "sha256": "605625d56561c383810c732b17def03886d85008733d0311a65a33e83ea59208"
     }
   },
-  "asset_checks": [
-    "python3 $RUNNER/assets.py $WORK 6"
-  ],
-  "rung2_assets": {
-    "commands": [
-      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
-      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
-      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
-      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
-      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
-      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack",
-      "$LASER build $WORK/asset_change.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/asset_change.wasm",
-      "node oracle/full.js $WORK/asset_change.wasm $WORK/ref/js/intl-pack"
-    ],
-    "refused": [
-      {
-        "mutation": "marker==3 or marker==44\tmarker==3 or marker==45",
-        "witness": "2 65992"
-      },
-      {
-        "mutation": "if all or locale==0:\tif all or locale==1:",
-        "witness": "2 10608"
-      },
-      {
-        "mutation": "let checksum=index.read_u32_le(h+20)!=0\tlet checksum=index.read_u32_le(h+20)==0",
-        "witness": "0 1130175"
-      },
-      {
-        "mutation": "if coll or marker<55:\tif coll or marker<56:",
-        "witness": "4 60641"
-      }
-    ]
+  "stock_substitutions": {
+    "pack_base": {
+      "symbol": "jp_build",
+      "sha256": "7551eeae33c4b07ed06797d41d4ec357f9430d98123543b84597095b4529f241"
+    },
+    "pack_collator": {
+      "symbol": "jp_build",
+      "sha256": "7551eeae33c4b07ed06797d41d4ec357f9430d98123543b84597095b4529f241"
+    }
   }
 }

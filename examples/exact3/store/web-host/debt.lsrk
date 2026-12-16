@@ -1,0 +1,154 @@
+// Words 0..9 are owed, waited, resting, rate, pressed, share, stopped,
+// flight, ahead and float. The final four retain the most recent pace.
+// Seed ordinals follow the reference's test-only enum. Production passes 0.
+fn wh_less(a,b: u64) -> u64:
+	if a<b: return a
+	return b
+
+fn wh_sub(a,b: u64) -> u64:
+	if a<b: return 0
+	return a-b
+
+fn wh_part(n,bound: u64) -> u64:
+	var product: u64=18446744073709551615
+	if n<=281474976710655: product=n*SW_FULL
+	if bound==0: return product
+	return product/bound
+
+@export_abi
+pub fn wh_share(bytes,entries,extent,count: u64) -> u64:
+	let a=wh_part(n: bytes, bound: extent)
+	let b=wh_part(n: entries, bound: count)
+	if a>b: return a
+	return b
+
+fn wh_float(rate,held,took,charge: u64, seed: u32) -> u64:
+	let left=wh_less(a: wh_sub(a: SW_FULL, b: held), b: SW_FULL/3)
+	let room=left*3145728/SW_FULL
+	if seed==18: return 0
+	if seed==19: return 18446744073709551615
+	if seed==20: return charge
+	if took>65536 and seed!=21: return 0
+	if seed==22: return rate*1048576/15
+	if seed==24: return rate*room/10
+	return rate*room/15
+
+fn wh_near(held,share: u64) -> bool:
+	return 3*(held+share)>131072
+
+fn wh_charge(edit d: Slice[u64], p: SwPace, size,bytes: u64, seed: u32) -> unit:
+	if (d[2]!=0 and seed!=10) or d[3]==0:
+		d[3]=wh_rate(size)
+		if seed==3: d[3]=40
+	let once=d[9]>0 and d[0]>0 and seed==23
+	if wh_near(held: p.held, share: 0): d[2]=0
+	d[6]=0
+	if d[2]==0 or seed==15: d[7]=1
+	if seed==11: d[4]=0
+	if d[2]!=0 or seed==1: return
+	var took=p.added-d[10]
+	let entries=p.shared-d[11]
+	if entries>took and seed!=4: took=entries
+	let charge=d[3]*took
+	d[9]=wh_float(rate: d[3], held: p.held, took:, charge:, seed:)
+	if once: d[9]=0
+	let owed=wh_sub(a: d[0]+charge, b: p.maintained-d[12])
+	let met=wh_less(a: owed, b: d[8])
+	d[0]=owed-met
+	d[8]=d[8]-met
+	let small=bytes>0 and bytes<=4096 and seed!=27
+	let waits=d[1]>0 or (d[4]>0 and seed==28)
+	if not (small and (6*p.held<=327680 or waits)):
+		d[1]=wh_sub(a: d[0], b: d[9])
+	d[1]=wh_less(a: d[1], b: d[0])
+	return
+
+fn wh_refuse(edit d: Slice[u64], held,size,part: u64, seed: u32) -> unit:
+	var share=part
+	if seed==9: share=0
+	if d[1]==0: d[1]=wh_sub(a: d[0], b: d[9])
+	if wh_near(held:, share:) and seed!=6:
+		var rate=d[3]
+		if rate==0: rate=wh_rate(size)
+		d[4]=rate*1048576
+		d[5]=share
+		d[2]=0
+		d[6]=0
+	return
+
+// more is 0 on refusal, 1 at rest and 2 when work remains.
+// step is 0 on success, 1 for Busy, 2 on raw file failure.
+fn wh_pay(edit d: Slice[u64], p: SwPace, more,step: u64, seed: u32) -> unit:
+	if step!=0 and seed!=17: d[7]=0
+	var result=more
+	if step==2 and seed!=8: result=0
+	if result!=0 and seed!=12: d[6]=0
+	let actual=p.maintained-d[12]
+	var wrote=actual
+	if wrote<4096: wrote=4096
+	if seed==2: wrote=0
+	if result==2:
+		if d[0]==0 and d[4]==0 and d[7]!=0 and seed!=14:
+			var divisor: u64=2
+			if seed==16: divisor=1
+			d[8]=d[8]+actual/divisor
+		d[0]=wh_sub(a: d[0], b: wrote)
+		d[1]=wh_sub(a: d[1], b: wrote)
+		if seed==7: wrote=0
+		if wh_near(held: p.held, share: d[5]):
+			d[4]=wh_sub(a: d[4], b: wrote)
+		else:
+			d[4]=0
+	else if result==0 and seed!=5:
+		d[6]=1
+	else:
+		d[0]=0
+		d[2]=1
+		d[4]=0
+		d[7]=0
+		d[8]=0
+		d[1]=0
+	return
+
+@export_abi
+pub fn wh_debt(edit d: Slice[u64], op,seed: u32, added,shared,maintained,held: u64, owes: bool, x,y: u64) -> u32:
+	requires d.len==14
+	let p=SwPace(added:, shared:, maintained:, held:, owes:)
+	if op==1:
+		if seed!=13: wh_refuse(edit d:, held:, size: x, part: 0, seed:)
+	else if op==2:
+		wh_charge(edit d:, p:, size: x, bytes: y, seed:)
+	else if op==3:
+		wh_refuse(edit d:, held:, size: x, part: y, seed:)
+		return 0
+	else if op==4:
+		if owes and x==0 and seed!=25: d[7]=1
+		return 0
+	else:
+		wh_pay(edit d:, p:, more: x, step: y, seed:)
+	d[10]=added
+	d[11]=shared
+	d[12]=maintained
+	d[13]=held
+	return 0
+
+@export_abi
+pub fn wh_query(d: Slice[u64], op,seed: u32, bytes: u64) -> u64:
+	requires d.len==14
+	if op==1: return d[2]
+	if op==2: return d[1]
+	if op==3: return wh_less(a: d[0], b: d[9])
+	let owed=d[6]==0 and (d[1]>0 or d[4]>0)
+	if op==4:
+		if owed: return 1
+		return 0
+	let light=bytes>0 and bytes<=4096 and (6*d[13]<=327680 or seed==26)
+	if owed and not light: return 1
+	if d[7]!=0 and (d[6]==0 or seed==17): return 2
+	return 0
+
+@export_abi
+pub fn wh_entry(edit totals: Slice[u64], key,value: u32) -> u32:
+	totals[0]+=SAPI_ENTRY_HEADER_BYTES+as_u64(key)+as_u64(value)
+	totals[1]+=1
+	return 0

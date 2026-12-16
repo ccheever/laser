@@ -1,0 +1,109 @@
+// The registered game tag remains with its list arena and callback root.
+// Ordinary has one u32 field. Only that fixed layout uses the count leaf.
+fn gc_history_leaf(game: u32) -> u32:
+	if game==0: return 0
+	if game==1 or game==2: return 2
+	if game==3: return 1
+	return GD_NONE
+
+fn gc_history_start_game(edit reg: GcGameRegistration, edit lists: Arena[GcRegisteredList], edit state: GcGameCalls, edit world: Arena[u64], edit args: GcArgumentState, name, raw: Slice[u8], edit shape: Slice[u8]) -> u32:
+	facets fuel
+	if state.game!=reg.game or state.ready: return GD_NONE
+	var next=reg
+	if not gc_game_register_bind(edit reg: next, edit lists:, name:): return GD_NONE
+	let n=gc_game_register_shape(game: next.game, edit dst: shape)
+	if n==GD_NONE: return GD_NONE
+	let value=gc_history_decode(tag: gc_history_leaf(next.game), raw:)
+	if value.code!=0: return GD_NONE
+	let root=gc_args_new(value: value.ty, paused: false, limit: args.limit)
+	if gc_calls_setup(edit state:, edit rows: world, args: root.setup)!=1: return GD_NONE
+	reg=next
+	args=root
+	return n
+
+// Validate the argument before publishing either the packed event or
+// the directory row. Token lifetime follows the immutable Events batch.
+fn gc_history_game_input(reg: GcGameRegistration, edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit spare: Arena[GcQueuedArgs], edit queue: GcPendingRows, edit events: Arena[GcPendingRow], edit batch: GcEventsStore, edit data: Slice[u8], edit dir: Slice[u32], now, at: u64, raw: Slice[u8]) -> bool:
+	facets fuel
+	if reg.count==0: return false
+	let leaf=gc_history_leaf(reg.game)
+	if leaf==GD_NONE: return false
+	let value=gc_history_decode(tag: leaf, raw:)
+	if value.code!=0: return false
+	var frame: FixedArray[u8, 25]=fixed_new()
+	let n=gc_sim_set_args(edit dst: frame.as_mut_slice(), now: at, same_type: true, encoded: raw)
+	var next=batch
+	let packed=gc_events_pack(edit store: next, edit data:, edit directory: dir, event: frame.as_slice().take(n), slots: true)
+	if packed.status!=0: return false
+	let token=(as_u64(next.generation)<<32)|as_u64(packed.at)
+	if not gc_history_arg_insert(edit args:, edit rows:, edit spare:, edit queue:, edit events:, now:, at:, value: value.ty, paused: false, token:): return false
+	batch=next
+	return true
+
+// An interrupted game may have written a prefix. Keep the change
+// guard armed and leave the external clock at the last committed tick.
+fn gc_history_game_step(edit sim: GcSim, edit state: GcGameCalls, edit world: Arena[u64], edit args: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit queue: GcPendingRows, edit events: Arena[GcPendingRow]) -> u32:
+	facets fuel
+	if not state.ready or state.tick!=sim.state.clock.tick: return 3
+	let credit=sim.left
+	if gc_history_begin_tick(edit s: sim)!=0: return 3
+	var folded=sim.state.folded
+	if not gc_history_arg_tick(edit args:, edit rows:, edit queue:, edit events:, now: state.tick, edit folded:):
+		sim.poison=0
+		sim.left=credit
+		return 3
+	let status=gc_calls_tick(edit state:, edit rows: world, args: args.current)
+	if status!=1: return status
+	var none: FixedArray[u64, 1]=fixed_new()
+	if not gc_history_tick_clock(edit s: sim, queue: none.as_slice().take(0)): return 4
+	if not gc_history_boundary(edit s: sim, ok: true, fault: 0): return 3
+	return 1
+
+// Restore to the original registration. Never dispatch a fallback
+// body for an unbound game. The captured rows have independent storage.
+fn gc_history_restore_game(edit state: GcGameCalls, edit world: Arena[u64], saved: GcGameCalls, edit capture: Arena[u64]) -> bool:
+	facets fuel
+	requires saved.count<=capture.len
+	if saved.game!=state.game or state.count!=saved.count: return false
+	for i in 0..<saved.count:
+		let value=capture.at(i)
+		world[i]=value
+	state=saved
+	return true
+
+// The two saved pose columns have no rebuild body. The three
+// derived columns use separate destinations in schema order.
+record GcHistoryRebuild:
+	epoch: u64
+	posed: u64
+	pose: GcRebuildColumn
+	matrix: GcRebuildColumn
+	member: GcRebuildColumn
+
+fn gc_history_rebuild_game(edit sim: GcSim, edit pass: GcHistoryRebuild, edit source: Arena[GcRebuildSource], edit poses: Arena[GcRebuildCell], edit matrices: Arena[GcRebuildCell], edit members: Arena[GcRebuildCell], revision: u64) -> bool:
+	facets fuel
+	if not gc_sim_rebuild_derived(edit s: sim): return false
+	pass.epoch+=1
+	var pose=pass.pose
+	var matrix=pass.matrix
+	var member=pass.member
+	if gc_rebuild_run(edit col: pose, edit cells: poses, edit rows: source, n: source.len)!=1: return false
+	if gc_rebuild_run(edit col: matrix, edit cells: matrices, edit rows: source, n: source.len)!=1: return false
+	if gc_rebuild_run(edit col: member, edit cells: members, edit rows: source, n: source.len)!=1: return false
+	pass.pose=pose
+	pass.matrix=matrix
+	pass.member=member
+	pass.posed=revision
+	// A detached load performs its own boundary after the rebuild.
+	return true
+
+// Presentation borrows the committed world from the same clock. A
+// rejected view or frame cannot arm the simulation's change guard.
+fn gc_history_game_present(sim: GcSim, state: GcGameCalls, edit world: Arena[u64], edit frame: GcFieldFrame, edit seen: Arena[GcFieldSeen]) -> u32:
+	facets fuel
+	if not gc_history_valid(sim) or sim.state.clock.tick!=state.tick: return 3
+	return gc_calls_present(state:, edit rows: world, edit frame:, edit seen:)
+
+fn gc_history_game_view(sim: GcSim, game: u32, anchor: bool, edge, top: f32, edit view: GcResizeView) -> u32:
+	if not gc_history_valid(sim): return 3
+	return gc_calls_view(game:, anchor:, edge:, top:, edit view:)

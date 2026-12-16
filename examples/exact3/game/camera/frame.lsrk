@@ -93,7 +93,9 @@ fn cam_frame(edit s: CamState, op: u32, a: Slice[u32], t: CamTick, points: Slice
 	if s.phase!=0: s.reads=s.reads+as_u64(points.len/3)
 	if s.phase!=2 and op==1 and s.fault==8:
 		return cam_ask(edit s:, phase: 2, slot: 0, request: 13)
-	if s.phase!=0:
+	// A step stores its sample before fitting; a projection only once it
+	// has a camera (Rust's reframe_projection keeps the sample local).
+	if s.phase!=0 and op==1:
 		let _=cam_sample(edit s:, t:, tick: t.world_tick)
 	if points.len==0:
 		if op==2: return 1
@@ -106,6 +108,10 @@ fn cam_frame(edit s: CamState, op: u32, a: Slice[u32], t: CamTick, points: Slice
 		let cut=s.pending
 		s.pending=false
 		return cam_done(edit s:, shot: held, cut:, moving: false, hook: false)
+	var pend=false
+	if op==1:
+		pend=s.pending
+		s.pending=false
 	var view=t
 	if s.fault==6: view.safe=GcRect(x: 0.0, y: 0.0, width: t.size.width, height: t.size.height)
 	let box=cam_box(t: view, m: s.margin)
@@ -123,7 +129,13 @@ fn cam_frame(edit s: CamState, op: u32, a: Slice[u32], t: CamTick, points: Slice
 	var l=s.lens
 	if l.mode==0: l.size=h
 	l.shift=cam_centre(box)
-	let c=cam_shot(p: focus, q: s.rot, l:)
+	var c=cam_shot(p: focus, q: s.rot, l:)
+	// The camera is built, refusing its lens, before Rust records anything.
+	let built=cam_check_lens(edit s:, l: c.lens)
+	if built!=0: return built
+	if op!=1 and s.phase!=0:
+		let _=cam_sample(edit s:, t:, tick: t.world_tick)
+	c.cut=pend
 	let moving=not gm_v3_eq(a: focus, b: fit.focus) or h!=fit.height
 	if op==1:
 		s.outside=0

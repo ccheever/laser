@@ -35,7 +35,7 @@ def production():
             raise ValueError(f'No K sources for {name}')
     for folder in [*map(Path, writers), Path('shared')]:
         for unit in sorted(folder.rglob('*.lsrk')):
-            if 'oracle' in unit.parts or unit.name.endswith('_test.lsrk'):
+            if {'oracle', 'repro'}.intersection(unit.parts) or unit.name.endswith('_test.lsrk'):
                 continue
             if unit != Path('shared/groups/fields.lsrk') and unit not in paths:
                 paths.append(unit)
@@ -47,10 +47,8 @@ def production():
 
 def fragment(path, modules):
     text = joined_fragment(path)
-    if path.parent != Path('shared/core'):
-        return text
 
-    # The separately vendorable core modules import each other by basename.
+    # Store owners and separately vendorable modules use shared providers.
     # Resolve every import against its public declaration before joining.
     def resolve(match):
         provider, symbol = match.groups()
@@ -59,6 +57,8 @@ def fragment(path, modules):
         return ''
 
     text = re.sub(r'^from "([^"]+)" import (\w+)$', resolve, text, flags=re.M)
+    if path.parent != Path('shared/core'):
+        return text
     if path.name == 'meter.lsrk':
         snapshot = 'pub ' + declarations()['GsPresentWork'][0]
         if text.count(snapshot) != 1:

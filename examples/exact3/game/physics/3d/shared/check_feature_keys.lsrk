@@ -1,0 +1,55 @@
+from "feature_keys.lsrk" import P3FeatureKey, p3_feature_key, p3_key_find, p3_key_lower, p3_key_record, p3_key_insert, p3_key_clear
+
+pub fn test_key_record() -> bool:
+	facets fuel
+	var rows: Arena[P3FeatureKey]=arena_new(0)
+	let a=p3_feature_key(low: 0x100000001, high: 0x200000000, i: 1, j: 0xffffffff)
+	let b=p3_feature_key(low: 0x100000000, high: 0x200000000, i: 1, j: 0xffffffff)
+	if a.parts!=0x1ffffffff or a.low!=0x100000001 or a.high!=0x200000000: return false
+	if p3_key_record(edit rows:, key: a)!=1 or p3_key_record(edit rows:, key: b)!=1: return false
+	if p3_key_find(rows:, start: 1, key: a)!=2: return false
+	if p3_key_record(edit rows:, key: a)!=0 or rows.len!=3: return false
+	if p3_key_find(rows:, start: 0, key: a)!=0 or p3_key_find(rows:, start: 1, key: a)!=2: return false
+	if p3_key_find(rows:, start: 3, key: b)!=3: return false
+	return p3_key_clear(edit rows:)==3 and rows.len==0
+
+pub fn test_key_order() -> bool:
+	facets fuel
+	var rows: Arena[P3FeatureKey]=arena_new(0)
+	let a=p3_feature_key(low: 0, high: 2, i: 0, j: 5)
+	let b=p3_feature_key(low: 1, high: 2, i: 0, j: 5)
+	let c=p3_feature_key(low: 1, high: 2, i: 1, j: 0)
+	let d=p3_feature_key(low: 1, high: 3, i: 0, j: 5)
+	if p3_key_insert(edit rows:, key: c, scheduled: true)!=0 or rows.len!=0: return false
+	if p3_key_insert(edit rows:, key: d, scheduled: false)!=1 or p3_key_insert(edit rows:, key: b, scheduled: false)!=1: return false
+	if p3_key_insert(edit rows:, key: c, scheduled: false)!=1 or p3_key_insert(edit rows:, key: a, scheduled: false)!=1: return false
+	if p3_key_insert(edit rows:, key: b, scheduled: false)!=0 or rows.len!=4: return false
+	if p3_key_lower(rows:, key: a)!=0 or p3_key_lower(rows:, key: b)!=1: return false
+	if p3_key_lower(rows:, key: c)!=2 or p3_key_lower(rows:, key: d)!=3: return false
+	if rows.at(0).low!=0 or rows.at(1).parts!=5 or rows.at(2).parts!=0x100000000 or rows.at(3).high!=3: return false
+	let after=p3_feature_key(low: 1, high: 3, i: 0, j: 6)
+	let middle=p3_feature_key(low: 1, high: 2, i: 0, j: 6)
+	return p3_key_lower(rows:, key: after)==4 and p3_key_lower(rows:, key: middle)==2
+
+pub fn test_key_capacity() -> bool:
+	facets fuel
+	var tiny: Arena[P3FeatureKey]=arena_new(1)
+	let a=p3_feature_key(low: 1, high: 2, i: 0xffffffff, j: 0xffffffff)
+	if a.parts!=0xffffffffffffffff: return false
+	if p3_key_record(edit rows: tiny, key: a)!=2: return false
+	if p3_key_insert(edit rows: tiny, key: a, scheduled: false)!=2: return false
+	return p3_key_insert(edit rows: tiny, key: a, scheduled: true)==0 and tiny.len==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_key_record(): return 1
+	if not test_key_order(): return 2
+	if not test_key_capacity(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_key_start(n: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3FeatureKey]=arena_new(0)
+	return p3_key_find(rows:, start: n, key: p3_feature_key(low: 0, high: 1, i: 0, j: 0))

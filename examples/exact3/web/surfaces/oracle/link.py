@@ -14,7 +14,7 @@ def libraries(tree):
                 paths.add(P(path).parent)
                 libs[item['target']['name']]=path
     for path in sorted(paths): args.extend(['-L',f'dependency={path}'])
-    for name in ['exact_static_web','serde_json']:
+    for name in ['exact_static_web','serde_json','brotlic']:
         args.extend(['--extern',f'{name}={libs[name]}'])
     return args
 

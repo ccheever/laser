@@ -1,0 +1,12 @@
+0	false	false	widget next-trains: refresh `refreshCard` result expected List, got string; repair the data module to match its declared source signature
+0	false	false	-
+0	false	false	widget next-trains: refresh `refreshCard` result[0] is missing field `props` (expected 2 fields, got 1); repair the data module to match its declared source signature
+1	true	true	-
+1	false	false	-
+2	false	false	widget next-trains: unknown refresh `refreshCard`; implement the declared refresh source
+3	false	false	widget next-trains: refresh `refreshCard` failed at bake: argument 0 is not a number; repair the data module
+4	false	false	-
+5	false	false	-
+6	false	false	widget next-trains: refresh `refreshCard` failed at bake: boundary ✗; repair the data module
+7	false	false	widget next-trains: refresh `refreshCard` failed at bake: no session; repair the data module
+8	false	false	-

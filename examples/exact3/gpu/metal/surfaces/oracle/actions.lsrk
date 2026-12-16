@@ -1,0 +1,148 @@
+from "rows.lsrk" import GmDeviceThread
+from "shared.lsrk" import GmPresented
+from "gm_callbacks.lsrk" import GmSignal
+from "gm_surface_actions.lsrk" import GmSurfacesReservations, gm_surfaces_reservation, gm_surfaces_wrong_device, GmSurfacesWindow, gm_surfaces_install, gm_surfaces_remove_view, gm_surfaces_window_error, gm_surfaces_conversion, GmSurfacesSettings, gm_surfaces_settings, gm_surfaces_batch, gm_surfaces_register, gm_surfaces_record, gm_surfaces_mismatch, gm_surfaces_rollback
+
+pub fn test_gm_surfaces_payloads() -> bool:
+	facets fuel
+	var row=GmSurfacesSettings(format: 0,framebuffer: 0,timeout: 0)
+	var ops: FixedArray[u32,6]=fixed_new()
+	var values: FixedArray[u64,6]=fixed_new()
+	for i in 0..<16:
+		let view=(i&1)!=0
+		let restore=(i&2)!=0
+		let framebuffer=(i&4)!=0
+		let timeout=(i&8)!=0
+		var fb: u32=0
+		if framebuffer and restore: fb=1
+		if gm_surfaces_settings(edit row:,format: 0x100000001,framebuffer:,timeout:,restore:)!=fb: return false
+		if row.framebuffer!=fb or row.timeout!=(i>>3) or row.format!=0x100000001: return false
+		if gm_surfaces_batch(settings: row,view:,restore:,pool: 3,edit selectors: ops.as_mut_slice(),edit values: values.as_mut_slice().take_mut(5))!=0: return false
+		if gm_surfaces_batch(settings: row,view:,restore:,pool: 3,edit selectors: ops.as_mut_slice().take_mut(5),edit values: values.as_mut_slice())!=0: return false
+		if gm_surfaces_batch(settings: row,view:,restore:,pool: 3,edit selectors: ops.as_mut_slice(),edit values: values.as_mut_slice())!=6: return false
+		for j in 0..<6:
+			var expected: u64=0
+			if ops[j]==1639: expected=0x100000001
+			if ops[j]==1641: expected=as_u64(fb)
+			if ops[j]==1642: expected=as_u64(i>>3)
+			if ops[j]==1643: expected=3
+			if values[j]!=expected: return false
+	return true
+
+pub fn test_gm_surfaces_recorded_row() -> bool:
+	facets fuel
+	for i in 0..<16:
+		var signal=GmSignal(tag: 0,destination: 0,ticket: 0,pending: false)
+		let first=(i&1)!=0
+		let ticket=(i&2)!=0
+		let logging=(i&4)!=0
+		let shown=(i&8)!=0
+		var expected: u32=0
+		if not first: expected=1
+		if ticket or logging: expected+=2
+		if gm_surfaces_register(edit signal:,first:,submission: 77,ticket:,logging:)!=expected: return false
+		if not ticket and not logging:
+			if signal.pending: return false
+			continue
+		if gm_surfaces_register(edit signal:,first:,submission: 78,ticket:,logging:)!=0: return false
+		var row=GmPresented(submission: 1,drawable_id: 99,shown_bits: 9,error: 7)
+		if gm_surfaces_record(edit signal:,submission: 78,drawable: 66,bits: 71,shown:,edit row:)!=0: return false
+		if row.error!=7 or row.submission!=1 or row.shown_bits!=9 or row.drawable_id!=99: return false
+		var mask=(i>>1)&3
+		if not shown: mask+=4
+		if gm_surfaces_record(edit signal:,submission: 77,drawable: 66,bits: 0x8000000000000000,shown:,edit row:)!=mask: return false
+		if row.submission!=77: return false
+		if shown:
+			if row.error!=0 or row.drawable_id!=66 or row.shown_bits!=0x8000000000000000: return false
+		else:
+			if row.error!=1 or row.drawable_id!=0 or row.shown_bits!=0: return false
+		if gm_surfaces_record(edit signal:,submission: 77,drawable: 0,bits: 0,shown:,edit row:)!=0: return false
+	return true
+
+pub fn test_gm_surfaces_mismatch_text() -> bool:
+	facets fuel
+	let expected=b"the layer's drawables are 18446744073709551615\xc3\x970 and the frame is 4294967295\xc3\x9710; fix: call HostLayer::set_pixel_size on the main thread with the pixels you send, and turn off a view's automatic drawable resizing"
+	var dst: FixedArray[u8,320]=fixed_new()
+	for n in 0..<expected.len+1:
+		let size=gm_surfaces_mismatch(w: 0xffffffffffffffff,h: 0,width: 0xffffffff,height: 10,edit dst: dst.as_mut_slice().take_mut(n))
+		if size!=expected.len: return false
+		if not dst.as_slice().eq_at(0,expected.take(n)): return false
+		if dst[n]!=0: return false
+	return true
+
+pub fn test_gm_surfaces_restore_parts() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if gm_surfaces_rollback(part: 0,edit dst: dst.as_mut_slice())!=1: return false
+	if gm_surfaces_rollback(part: 1,edit dst: dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0,b"; "): return false
+	if gm_surfaces_rollback(part: 2,edit dst: dst.as_mut_slice())!=2: return false
+	let end=b"; fix: replace the layer"
+	if gm_surfaces_rollback(part: 3,edit dst: dst.as_mut_slice())!=end.len+2 or not dst.as_slice().eq_at(0,end): return false
+	return gm_surfaces_rollback(part: 4,edit dst: dst.as_mut_slice())==0
+
+pub fn test_gm_surfaces_installer() -> bool:
+	facets fuel
+	for i in 0..<4:
+		var owner=GmSurfacesWindow(installed: 19)
+		let preexisting=(i&1)!=0
+		let main=(i&2)!=0
+		let installed=gm_surfaces_install(edit owner:,preexisting:)
+		if installed!=owner.installed or installed!=1-(i&1): return false
+		var route: u32=0
+		if not preexisting:
+			route=2
+			if main: route=1
+		if gm_surfaces_remove_view(edit owner:,main:)!=route: return false
+		if gm_surfaces_remove_view(edit owner:,main:)!=0 or owner.installed!=0: return false
+	return gm_surfaces_conversion(false) and not gm_surfaces_conversion(true)
+
+pub fn test_gm_surfaces_window_text() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,96]=fixed_new()
+	for i in 0..<2:
+		let missing=i==1
+		let n=gm_surfaces_window_error(missing:,part: 0,edit dst: dst.as_mut_slice())
+		if missing:
+			let before=b"the window gives no handle ("
+			if n!=before.len+2 or not dst.as_slice().eq_at(0,before): return false
+		else:
+			let prefix=b"a window of "
+			if n!=prefix.len+2 or not dst.as_slice().eq_at(0,prefix): return false
+		if gm_surfaces_window_error(missing:,part: 1,edit dst: dst.as_mut_slice())!=1: return false
+		let m=gm_surfaces_window_error(missing:,part: 2,edit dst: dst.as_mut_slice())
+		if missing:
+			let suffix=b"); fix: make its layer while it is open"
+			if m!=suffix.len+2 or not dst.as_slice().eq_at(0,suffix): return false
+		else:
+			let tail=b" has no Metal layer here; fix: open an AppKit window"
+			if m!=tail.len+2 or not dst.as_slice().eq_at(0,tail): return false
+		if gm_surfaces_window_error(missing:,part: 3,edit dst: dst.as_mut_slice())!=0: return false
+	return true
+
+pub fn test_gm_surfaces_tls() -> bool:
+	var state=GmSurfacesReservations(count: 0,exclusive: 0)
+	var owner=GmDeviceThread(host: 0,thread: 0)
+	var other=owner
+	if gm_surfaces_reservation(edit owner:,edit state:,host: true,main: true,release: false)!=2: return false
+	if state.count!=0 or state.exclusive!=0: return false
+	if gm_surfaces_reservation(edit owner:,edit state:,host: true,main: false,release: false)!=0: return false
+	if state.count!=1 or state.exclusive!=1 or owner.host!=1: return false
+	if gm_surfaces_reservation(edit owner: other,edit state:,host: false,main: false,release: false)!=1: return false
+	if state.count!=1 or state.exclusive!=1: return false
+	if gm_surfaces_reservation(edit owner:,edit state:,host: true,main: false,release: true)!=0: return false
+	if state.count!=0 or state.exclusive!=0: return false
+	state.count=0xffffffff
+	if gm_surfaces_reservation(edit owner:,edit state:,host: false,main: false,release: false)!=0: return false
+	return state.count==0x100000000 and state.exclusive==0
+
+pub fn test_gm_surfaces_adapter_text() -> bool:
+	facets fuel
+	var words: FixedArray[u32,6]=fixed_new()
+	for i in 0..<6:
+		words[i]=i
+	words[5]=0xffffffff
+	let expected=b"host layer belongs to another Metal device (AdapterIdentity { backend: 0, vendor: 1, device: 2 }, executor AdapterIdentity { backend: 3, vendor: 4, device: 4294967295 }); fix: create the executor for this host layer"
+	var dst: FixedArray[u8,320]=fixed_new()
+	if gm_surfaces_wrong_device(words: words.as_slice(),edit dst: dst.as_mut_slice().take_mut(0))!=expected.len: return false
+	if gm_surfaces_wrong_device(words: words.as_slice(),edit dst: dst.as_mut_slice())!=expected.len: return false
+	return dst.as_slice().eq_at(0,expected)

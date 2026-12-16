@@ -69,8 +69,8 @@ indices, UTF-8 range checks, ABI crossing and reconstruction of borrowed
 references. Median elapsed time in the first seven pairs was 4.71 ms for
 Rust and 63.07 ms for K per 100,000 calls. Median process peak RSS was
 2,228,224 and 2,441,216 bytes respectively. In the final rerun recorded
-in oracle/bench-current.csv the respective medians were 6.28 and 128.90
-ms, and 2,228,224 and 2,457,600 bytes. Other builds were running on this
+in oracle/bench-current.csv the respective medians were 14.45 and 260.08
+ms, and 2,228,224 and 2,506,752 bytes. Other builds were running on this
 shared machine. The result measures a bridge with packing on each call,
 and cannot predict the performance of a K caller retaining its rows.
 
@@ -397,3 +397,89 @@ other strict comparison change on the same line. The regular sweep
 uses generated C ABI declarations and a fresh process per edit. This
 allows cache reuse of the 17 unchanged dependency modules. Each
 test must return a successful ABI status and a true result.
+
+I linked the benchmark driver to the new release archive and the
+unmodified reference. The medians above measure command argument
+conversion. They cannot estimate the cost of rebuilding a document
+or scope directory.
+
+The first repository gate passed all seven budget categories. The
+regression tests and issue checks then reported `spawnSync ... ETIMEDOUT`.
+The reference check reported `LLP references and metadata: spawnSync python3 ETIMEDOUT`.
+A second run also reported `budgets: spawnSync ... ETIMEDOUT`.
+Both ended with `Gate exceeded its 60-second budget.` All four steps
+passed individually, including 22 regression cases, issue formatting
+and 2,305 references in 337 LLP documents across 60,865 files with
+zero errors or unchecked references.
+The final combined `npm run check` on the staged files passed in
+32.50 seconds without changing the timeout or check commands.
+
+## Assembler and Code admission
+
+At integration aa4e82d684 the lead's sibling staging script checks
+the assembler's Plan declarations and substitutes imports from
+records.lsrk. The group uses that script and the lead's four unmodified
+Plan siblings. The aggregate assembler picked up visits.lsrk among 589
+paths. It contains one definition each of cl_expr_typed, cl_expr_finish,
+cl_admit_pending, plan_asm_finish and plan_builder_code.
+
+The checked body stays in the same region from emission to admission.
+K receives the complete pool plus the set of indexed ranges. It rebuilds
+Plan's links from those ranges and calls cl_admit_pending once. An
+unindexed prefix counts toward the offset of new bytes and cannot be
+used for deduplication. For open expressions the input instead consists
+of the unfinished writer, its labels and its pending patches. K appends
+Return, patches absolute jump operands and interns the result. The
+overlay copies the new range into the host builder only if K returned
+the previous end of the pool. It makes no content lookup or second
+commit. This still copies the pool and rebuilds the index per body.
+A succession of distinct bodies can therefore cost quadratic work.
+The entry job should retain Plan's three stores for its full lifetime.
+
+The added public test interleaves literals, a call to a function
+returning the same literal and two equal ternaries containing a call.
+The stock offsets are 0, 10, 10, 10, 20, 0, 20 and 10. Both writers
+must agree on lengths, bytes, offsets and reuse. Two additional runs
+flip the low offset bit after a successful call, separately for
+cl_expr_finish and the complete-body path of cl_expr_typed.
+
+The initial stage stopped at the equality assertion on
+vendor/contract/syntax/shared/document.lsrk. The syntax publication
+added an authored walk and field lookup after the lower snapshot.
+The sibling build now compares the group's unchanged copy to syntax.
+The first mutation attempt reported `the command does not pass on
+the unchanged copy`. An empty index used a u32 slice instead of u64.
+The Wasm compiler then reported `LSR1003` on spans because the empty
+label slice still borrowed it. A separate empty array fixed that loan.
+The first adapter compile returned `E0425: cannot find type PlanBuilder
+in crate exact_plan`. The public path is exact_plan::builder::PlanBuilder.
+
+The initial four-edit sample returned `3 refused, 0 timed out, 1 SURVIVED`.
+A valid expression used as a File now tests the root rejection. The
+default sample then reported `35 refused, 0 timed out, 5 SURVIVED`.
+New cases distinguish a plain empty frame from a region, query a
+three-word type header after resolution and read a nonzero unary
+operator. The synthetic lookup miss now happens after inference so
+the consumer's final lookup must handle it. Repeating the identical
+samples rejected all four edits and 39 of 40 default edits. The
+remaining root guard is redundant with cl_occ_add's parent check
+before any externally visible write. See mutation-survivors.tsv.
+
+The separate flat build used the lead's older document, the published
+row sources and builder_sources. It certified 3,606 of 5,242 sites.
+The 24-module sibling build certified 5,078 of 7,455 sites. The
+Rust-free two-entry JSON batch reported 104 and 16 passes, both
+complete. The clean run used a 4,197-file archive of lower, shared
+types, syntax and base snapshots.
+
+The first repository gate passed seven budget categories and ten
+regression cases, then reported `caps tests: spawnSync ... ETIMEDOUT`,
+`issues: spawnSync ... ETIMEDOUT`, `LLP references and metadata:
+spawnSync python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.`
+All four commands passed individually, with 22 of 22 regression cases,
+issue format checked and 2,371 references across 337 LLP documents
+and 66,336 files. No reference was unchecked.
+The combined retry passed in 36.33 seconds with the original timeout.
+The clean archive's before and after manifests matched. The recorded
+module hashes, two answer replacements, bypass sets, Rust captures,
+suite counts and repeated mutation identities matched the run outputs.

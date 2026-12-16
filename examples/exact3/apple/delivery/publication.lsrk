@@ -1,0 +1,20 @@
+// The C client borrows a host allocation. Its visible prefix and the
+// previous reply's lifetime are independent of the most recent error.
+pub record AdPublication:
+  reply: u64
+  error: u64
+
+// The error length covers the diagnostic for missing outputs when a
+// successful operation cannot publish. In that case leave both loans alone.
+@export_abi
+pub fn ad_publish(edit state: AdPublication, op: u32, ok, ptr, len: bool, bytes: u64, edit diagnostic: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let action=ad_finish(op:,ok:,ptr:,len:)
+  if action==0:
+    state.error=bytes
+  else if action==12:
+    state.error=as_u64(ad_error(code: action,edit dst: diagnostic))
+  else:
+    state.error=0
+    if action==2: state.reply=bytes
+  return action

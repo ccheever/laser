@@ -39,3 +39,8 @@ pin-count	pin_payload	reply.size>as_u64(row.bytes)	reply.size>=as_u64(row.bytes)
 pin-ticket	pin_identity	reply.sequence!=s.sequence	false
 pin-leaf	pin_capacity	name[i]==47 or name[i]==0	name[i]==0
 pin-release	pin_release	if s.sequence>18446744073709551615-as_u64(s.depth)	if s.sequence>=18446744073709551615-as_u64(s.depth)
+cb-swallow	visit_callback	let visited=fs_call(edit io:, log:, op: 19, fd: dir, a: path, b: leaf, c: 0, d: 0)	let visited=fs_call(edit io:, log:, op: 19, fd: dir, a: path, b: leaf, c: 0, d: 0)\n\t\t\tif io.err==9000: io.err=0
+ds-fifo	visit_finder	if not info.regular:\n\t\t\tio.err=10027	if not info.regular and not fs_eq(b:, p: leaf, s: b".DS_Store"):\n\t\t\tio.err=10027
+mac-nofollow	stat_flags	if io.mac: nofollow=32	if io.mac: nofollow=16
+inv-high	inventory_words	value: as_u32(n>>as_u64(32))	value: as_u32(n>>as_u64(31))
+page-sat	page_equal	if size>=left: return 0\n\treturn left-size	if size>left: return 0\n\treturn left-size-1+1

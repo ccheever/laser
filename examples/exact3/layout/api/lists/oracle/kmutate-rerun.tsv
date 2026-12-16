@@ -1,0 +1,487 @@
+file	line	was	became	result	seconds	source
+child_list.lsrk	58	<	<=	SURVIVED	16	if size<8: size=8
+child_list.lsrk	58	8	9	SURVIVED	14	if size<8: size=8
+child_list.lsrk	58	8	7	SURVIVED	15	if size<8: size=8
+child_list.lsrk	58	8	9	refused	16	if size<8: size=8
+child_list.lsrk	58	8	7	refused	16	if size<8: size=8
+child_list.lsrk	64	>	>=	SURVIVED	13	if hint>65535: a[p+2]=65535
+child_list.lsrk	64	hint>65535	false	SURVIVED	13	if hint>65535: a[p+2]=65535
+child_list.lsrk	64	65535	65536	SURVIVED	17	if hint>65535: a[p+2]=65535
+child_list.lsrk	64	65535	65534	SURVIVED	18	if hint>65535: a[p+2]=65535
+child_list.lsrk	64	2	3	SURVIVED	16	if hint>65535: a[p+2]=65535
+child_list.lsrk	64	2	1	SURVIVED	14	if hint>65535: a[p+2]=65535
+child_list.lsrk	64	65535	65536	SURVIVED	14	if hint>65535: a[p+2]=65535
+child_list.lsrk	64	65535	65534	SURVIVED	15	if hint>65535: a[p+2]=65535
+child_list.lsrk	66	8	9	SURVIVED	16	for i in 0..<8: a[p+4+i]=0
+child_list.lsrk	66	4	5	SURVIVED	15	for i in 0..<8: a[p+4+i]=0
+child_list.lsrk	103	8	7	SURVIVED	14	let p=la_child_directory(edit a:, cap: 8, hint: expected)
+child_list.lsrk	104	0	1	refused	16	if p==0: return LaChildList(directory: LA_LISTS_NONE, count: 0)
+child_list.lsrk	104	0	1	SURVIVED	17	if p==0: return LaChildList(directory: LA_LISTS_NONE, count: 0)
+child_list.lsrk	108	0	1	SURVIVED	18	return LaPlacedChild(offset: LaLayoutPoint(x: 0, y: 0), fragment: 0)
+child_list.lsrk	108	0	1	refused	18	return LaPlacedChild(offset: LaLayoutPoint(x: 0, y: 0), fragment: 0)
+child_list.lsrk	108	0	1	refused	19	return LaPlacedChild(offset: LaLayoutPoint(x: 0, y: 0), fragment: 0)
+child_list.lsrk	127	>	>=	SURVIVED	14	if list.count>32 and index%32>=as_u32(a[as_u32(a[list.directory+4+index/32])+3]):
+child_list.lsrk	127	32	33	SURVIVED	19	if list.count>32 and index%32>=as_u32(a[as_u32(a[list.directory+4+index/32])+3]):
+child_list.lsrk	127	32	31	SURVIVED	20	if list.count>32 and index%32>=as_u32(a[as_u32(a[list.directory+4+index/32])+3]):
+child_list.lsrk	127	32	33	refused	21	if list.count>32 and index%32>=as_u32(a[as_u32(a[list.directory+4+index/32])+3]):
+child_list.lsrk	127	32	31	refused	20	if list.count>32 and index%32>=as_u32(a[as_u32(a[list.directory+4+index/32])+3]):
+child_list.lsrk	127	32	33	refused	20	if list.count>32 and index%32>=as_u32(a[as_u32(a[list.directory+4+index/32])+3]):
+child_list.lsrk	127	32	31	refused	19	if list.count>32 and index%32>=as_u32(a[as_u32(a[list.directory+4+index/32])+3]):
+child_list.lsrk	135	<=	<	SURVIVED	15	if list.count<=32: return index
+child_list.lsrk	135	list.count<=32	false	SURVIVED	13	if list.count<=32: return index
+child_list.lsrk	135	32	33	SURVIVED	19	if list.count<=32: return index
+child_list.lsrk	135	32	31	SURVIVED	19	if list.count<=32: return index
+child_list.lsrk	144	<=	<	SURVIVED	15	if list.count<=32: return la_child_list_get(a:, list:, index: k)
+child_list.lsrk	144	list.count<=32	true	refused	13	if list.count<=32: return la_child_list_get(a:, list:, index: k)
+child_list.lsrk	144	32	33	SURVIVED	18	if list.count<=32: return la_child_list_get(a:, list:, index: k)
+child_list.lsrk	144	32	31	SURVIVED	17	if list.count<=32: return la_child_list_get(a:, list:, index: k)
+child_list.lsrk	150	true	false	SURVIVED	13	if rest<m: return LaChildIterItem(ok: true, value: la_child_load(a:, p: p+4+rest*2))
+child_list.lsrk	152	false	true	SURVIVED	14	return LaChildIterItem(ok: false, value: la_child_empty())
+child_list.lsrk	156	<=	<	SURVIVED	15	if list.count<=32: return list.count
+child_list.lsrk	156	32	33	SURVIVED	19	if list.count<=32: return list.count
+child_list.lsrk	156	32	31	SURVIVED	20	if list.count<=32: return list.count
+child_list.lsrk	173	32	31	SURVIVED	20	it.index=(it.index/32+1)*32
+child_list.lsrk	173	32	31	refused	300	it.index=(it.index/32+1)*32
+child_list.lsrk	182	>=	>	SURVIVED	14	if index>=list.count: return 4
+child_list.lsrk	182	index>=list.count	false	SURVIVED	13	if index>=list.count: return 4
+child_list.lsrk	182	4	5	SURVIVED	23	if index>=list.count: return 4
+child_list.lsrk	182	4	3	SURVIVED	24	if index>=list.count: return 4
+child_list.lsrk	183	6	7	SURVIVED	22	if a[list.directory]==2: return 6
+child_list.lsrk	183	6	5	SURVIVED	23	if a[list.directory]==2: return 6
+child_list.lsrk	187	>=	>	SURVIVED	16	if index%32>=as_u32(a[chunk+3]): return 8
+child_list.lsrk	187	index%32>=as_u32(a[chunk+3])	false	SURVIVED	13	if index%32>=as_u32(a[chunk+3]): return 8
+child_list.lsrk	187	3	4	SURVIVED	23	if index%32>=as_u32(a[chunk+3]): return 8
+child_list.lsrk	187	8	9	SURVIVED	26	if index%32>=as_u32(a[chunk+3]): return 8
+child_list.lsrk	187	8	7	SURVIVED	21	if index%32>=as_u32(a[chunk+3]): return 8
+child_list.lsrk	199	4	5	SURVIVED	24	if list.count<=4:
+child_list.lsrk	201	0	1	SURVIVED	26	return LaSpan(start: 0, count: 0)
+child_list.lsrk	201	0	1	refused	23	return LaSpan(start: 0, count: 0)
+child_list.lsrk	213	>=	>	SURVIVED	16	if chunk>=la_child_chunks(left.count) or chunk>=la_child_chunks(right.count): return false
+child_list.lsrk	213	>=	>	SURVIVED	19	if chunk>=la_child_chunks(left.count) or chunk>=la_child_chunks(right.count): return false
+child_list.lsrk	213	or	and	SURVIVED	14	if chunk>=la_child_chunks(left.count) or chunk>=la_child_chunks(right.count): return false
+child_list.lsrk	225	<=	<	SURVIVED	16	if n<=32:
+child_list.lsrk	225	n<=32	true	SURVIVED	12	if n<=32:
+child_list.lsrk	225	32	33	SURVIVED	22	if n<=32:
+child_list.lsrk	225	32	31	SURVIVED	23	if n<=32:
+child_list.lsrk	239	false	true	SURVIVED	14	if m!=as_u32(b[q+3]): return false
+child_list.lsrk	239	m!=as_u32(b[q+3])	false	SURVIVED	12	if m!=as_u32(b[q+3]): return false
+child_list.lsrk	265	2	3	SURVIVED	24	let p=la_lists_alloc(edit a:, base: 2, words: LA_CHILD_BLOCK)
+child_list.lsrk	269	2	3	SURVIVED	23	a[p+2]=0
+child_list.lsrk	269	2	1	SURVIVED	25	a[p+2]=0
+child_list.lsrk	277	0	1	SURVIVED	25	let failed=LaChildList(directory: LA_LISTS_NONE, count: 0)
+child_list.lsrk	283	0	1	SURVIVED	26	var result=LaChildList(directory: dir, count: 0)
+child_list.lsrk	285	8	9	SURVIVED	26	let _=la_lists_copy(edit a:, dst: dir+4, src: list.directory+4, count: 8)
+child_list.lsrk	288	>=	>	SURVIVED	17	if a[old]>=0xffffffff:
+child_list.lsrk	288	a[old]>=0xffffffff	false	SURVIVED	13	if a[old]>=0xffffffff:
+child_list.lsrk	288	0xffffffff	0x100000000	SURVIVED	28	if a[old]>=0xffffffff:
+child_list.lsrk	288	0xffffffff	0xfffffffe	SURVIVED	29	if a[old]>=0xffffffff:
+child_list.lsrk	293	32	33	SURVIVED	30	result.count=i*32+5
+child_list.lsrk	293	32	31	SURVIVED	29	result.count=i*32+5
+child_list.lsrk	293	5	6	SURVIVED	26	result.count=i*32+5
+child_list.lsrk	293	5	4	SURVIVED	30	result.count=i*32+5
+child_list.lsrk	322	+	-	SURVIVED	14	if a[p+1]==0: a[p+2]=arena
+child_list.lsrk	322	+	-	refused	13	if a[p+1]==0: a[p+2]=arena
+child_list.lsrk	322	a[p+1]==0	true	SURVIVED	13	if a[p+1]==0: a[p+2]=arena
+child_list.lsrk	322	1	2	SURVIVED	29	if a[p+1]==0: a[p+2]=arena
+child_list.lsrk	348	or	and	SURVIVED	14	if not bind and (a[dir]==2 or (strict and a[dir+1]!=arena)): return la_child_status(3)
+child_list.lsrk	348	not bind and (a[dir]==2 or (strict and a[dir+1]!=arena))	false	SURVIVED	11	if not bind and (a[dir]==2 or (strict and a[dir+1]!=arena)): return la_child_status(3)
+child_list.lsrk	348	2	3	SURVIVED	27	if not bind and (a[dir]==2 or (strict and a[dir+1]!=arena)): return la_child_status(3)
+child_list.lsrk	348	3	4	SURVIVED	30	if not bind and (a[dir]==2 or (strict and a[dir+1]!=arena)): return la_child_status(3)
+child_list.lsrk	348	3	2	SURVIVED	29	if not bind and (a[dir]==2 or (strict and a[dir+1]!=arena)): return la_child_status(3)
+child_list.lsrk	352	-	+	SURVIVED	14	if events.len-extra<list.count: return la_child_status(1)
+child_list.lsrk	359	bind	true	SURVIVED	11	if bind:
+child_list.lsrk	366	1	2	SURVIVED	26	let foreign=bind and a[p+1]!=0 and a[p+2]!=arena
+child_list.lsrk	368	1	2	SURVIVED	26	if bind and a[p+1]==0: needed=needed+a[p+3]
+child_list.lsrk	371	1	2	SURVIVED	30	if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)): needed=needed+1
+child_list.lsrk	371	1	0	SURVIVED	29	if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)): needed=needed+1
+child_list.lsrk	371	1	2	SURVIVED	27	if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)): needed=needed+1
+child_list.lsrk	371	1	0	refused	29	if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)): needed=needed+1
+child_list.lsrk	371	1	2	refused	28	if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)): needed=needed+1
+child_list.lsrk	371	1	0	refused	26	if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)): needed=needed+1
+child_list.lsrk	371	1	2	refused	26	if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)): needed=needed+1
+child_list.lsrk	371	1	0	refused	26	if not foreign and ((bind and a[p+1]==0) or (not bind and a[p+1]==1)): needed=needed+1
+child_list.lsrk	389	1	2	SURVIVED	30	let foreign=a[p+1]!=0 and a[p+2]!=arena
+child_list.lsrk	396	1	2	SURVIVED	29	let foreign=bind and a[p+1]!=0 and a[p+2]!=arena
+child_list.lsrk	396	1	0	SURVIVED	26	let foreign=bind and a[p+1]!=0 and a[p+2]!=arena
+child_list.lsrk	416	true	false	SURVIVED	12	return la_child_prepare(edit a:, list:, arena:, first: 0, end: 0, extra: 0, strict: true, edit events:)
+child_list.lsrk	416	0	1	SURVIVED	27	return la_child_prepare(edit a:, list:, arena:, first: 0, end: 0, extra: 0, strict: true, edit events:)
+child_list.lsrk	416	0	1	refused	25	return la_child_prepare(edit a:, list:, arena:, first: 0, end: 0, extra: 0, strict: true, edit events:)
+child_list.lsrk	416	0	1	refused	25	return la_child_prepare(edit a:, list:, arena:, first: 0, end: 0, extra: 0, strict: true, edit events:)
+child_list.lsrk	438	input==0	false	SURVIVED	11	if input==0: return LaChildCopy(list: empty, status: 0, events: 0)
+child_list.lsrk	446	32	31	SURVIVED	27	if input/32>as_u64(links):
+child_list.lsrk	447	<	<=	SURVIVED	15	if events.len<2: return LaChildCopy(list: empty, status: 1, events: 0)
+child_list.lsrk	447	events.len<2	false	SURVIVED	11	if events.len<2: return LaChildCopy(list: empty, status: 1, events: 0)
+child_list.lsrk	447	2	3	SURVIVED	27	if events.len<2: return LaChildCopy(list: empty, status: 1, events: 0)
+child_list.lsrk	447	2	1	SURVIVED	31	if events.len<2: return LaChildCopy(list: empty, status: 1, events: 0)
+child_list.lsrk	447	1	2	SURVIVED	32	if events.len<2: return LaChildCopy(list: empty, status: 1, events: 0)
+child_list.lsrk	447	1	0	SURVIVED	30	if events.len<2: return LaChildCopy(list: empty, status: 1, events: 0)
+child_list.lsrk	447	0	1	SURVIVED	27	if events.len<2: return LaChildCopy(list: empty, status: 1, events: 0)
+child_list.lsrk	456	whole==0 and tail==0	false	SURVIVED	10	if whole==0 and tail==0: return LaChildCopy(list: empty, status:, events: 0)
+child_list.lsrk	456	0	1	refused	26	if whole==0 and tail==0: return LaChildCopy(list: empty, status:, events: 0)
+child_list.lsrk	456	0	1	refused	28	if whole==0 and tail==0: return LaChildCopy(list: empty, status:, events: 0)
+child_list.lsrk	456	0	1	SURVIVED	31	if whole==0 and tail==0: return LaChildCopy(list: empty, status:, events: 0)
+child_list.lsrk	461	fresh==0	false	SURVIVED	10	if fresh==0: return LaChildCopy(list: empty, status: 1, events: 0)
+child_list.lsrk	461	0	1	SURVIVED	27	if fresh==0: return LaChildCopy(list: empty, status: 1, events: 0)
+child_list.lsrk	461	1	2	SURVIVED	28	if fresh==0: return LaChildCopy(list: empty, status: 1, events: 0)
+child_list.lsrk	461	1	0	SURVIVED	29	if fresh==0: return LaChildCopy(list: empty, status: 1, events: 0)
+child_list.lsrk	461	0	1	SURVIVED	32	if fresh==0: return LaChildCopy(list: empty, status: 1, events: 0)
+child_list.lsrk	462	1	2	SURVIVED	36	links=links+1
+child_list.lsrk	462	1	0	SURVIVED	30	links=links+1
+child_list.lsrk	465	fresh!=0	true	SURVIVED	9	if fresh!=0: let _=la_lists_free(edit a:, slot: fresh)
+child_list.lsrk	465	0	1	SURVIVED	32	if fresh!=0: let _=la_lists_free(edit a:, slot: fresh)
+child_list.lsrk	466	0	1	SURVIVED	30	return LaChildCopy(list: empty, status: 1, events: 0)
+child_list.lsrk	483	0	1	SURVIVED	27	return LaChildCopy(list: empty, status: r.status, events: 0)
+child_list.lsrk	488	true	false	SURVIVED	12	let r=la_child_replace_at(edit a:, list:, arena:, input: as_u64(index), item:, strict: true, edit events:)
+child_list.lsrk	489	>=	>	SURVIVED	14	if r.status>=7: return LaChildEdit(status: 4, events: r.events)
+child_list.lsrk	489	7	8	SURVIVED	29	if r.status>=7: return LaChildEdit(status: 4, events: r.events)
+child_list.lsrk	489	7	6	SURVIVED	30	if r.status>=7: return LaChildEdit(status: 4, events: r.events)
+child_list.lsrk	502	<	<=	SURVIVED	15	if input<as_u64(n):
+child_list.lsrk	502	input<as_u64(n)	true	SURVIVED	10	if input<as_u64(n):
+child_list.lsrk	527	>	>=	SURVIVED	15	if n>32: let _=la_child_separate(edit a:, dir: list.directory)
+child_list.lsrk	527	n>32	true	SURVIVED	9	if n>32: let _=la_child_separate(edit a:, dir: list.directory)
+child_list.lsrk	527	32	31	SURVIVED	30	if n>32: let _=la_child_separate(edit a:, dir: list.directory)
+child_list.lsrk	529	>=	>	SURVIVED	14	if events.len-r.events>=2:
+child_list.lsrk	529	2	3	SURVIVED	30	if events.len-r.events>=2:
+child_list.lsrk	529	2	1	SURVIVED	30	if events.len-r.events>=2:
+child_list.lsrk	550	true	false	SURVIVED	12	return la_child_shift(edit a:, list:, arena:, start:, dy:, strict: true, edit events:)
+child_list.lsrk	563	>	>=	SURVIVED	15	if n>32 and lo>as_u32(a[as_u32(a[list.directory+4+first])+3]):
+child_list.lsrk	563	>	>=	refused	15	if n>32 and lo>as_u32(a[as_u32(a[list.directory+4+first])+3]):
+child_list.lsrk	563	+	-	refused	14	if n>32 and lo>as_u32(a[as_u32(a[list.directory+4+first])+3]):
+child_list.lsrk	563	+	-	SURVIVED	15	if n>32 and lo>as_u32(a[as_u32(a[list.directory+4+first])+3]):
+child_list.lsrk	563	+	-	SURVIVED	14	if n>32 and lo>as_u32(a[as_u32(a[list.directory+4+first])+3]):
+child_list.lsrk	563	32	33	SURVIVED	26	if n>32 and lo>as_u32(a[as_u32(a[list.directory+4+first])+3]):
+child_list.lsrk	563	32	31	SURVIVED	29	if n>32 and lo>as_u32(a[as_u32(a[list.directory+4+first])+3]):
+child_list.lsrk	568	<=	<	SURVIVED	14	if n<=32:
+child_list.lsrk	568	32	33	SURVIVED	31	if n<=32:
+child_list.lsrk	568	32	31	SURVIVED	30	if n<=32:
+child_list.lsrk	574	>=	>	SURVIVED	16	if events.len-r.events>=2:
+child_list.lsrk	574	-	+	SURVIVED	13	if events.len-r.events>=2:
+child_list.lsrk	574	events.len-r.events>=2	true	SURVIVED	9	if events.len-r.events>=2:
+child_list.lsrk	574	2	3	SURVIVED	27	if events.len-r.events>=2:
+child_list.lsrk	574	2	1	SURVIVED	28	if events.len-r.events>=2:
+child_list.lsrk	576	3	2	SURVIVED	27	events[r.events+1]=a[as_u32(a[list.directory+4+first])+3]
+child_list.lsrk	603	>	>=	SURVIVED	15	if n>32 and a[la_child_ring(a:, dir:)]!=0:
+child_list.lsrk	603	32	33	SURVIVED	29	if n>32 and a[la_child_ring(a:, dir:)]!=0:
+child_list.lsrk	603	32	31	SURVIVED	28	if n>32 and a[la_child_ring(a:, dir:)]!=0:
+child_list.lsrk	612	retain	false	SURVIVED	10	if retain: extra=1
+child_list.lsrk	612	1	0	SURVIVED	29	if retain: extra=1
+child_list.lsrk	613	events.len<extra	false	SURVIVED	10	if events.len<extra: return la_child_status(1)
+child_list.lsrk	613	1	2	SURVIVED	34	if events.len<extra: return la_child_status(1)
+child_list.lsrk	613	1	0	SURVIVED	33	if events.len<extra: return la_child_status(1)
+child_list.lsrk	616	8	7	SURVIVED	31	dir=la_child_directory(edit a:, cap: 8, hint: 0)
+child_list.lsrk	622	>	>=	SURVIVED	14	if n==4 or (n>4 and n%32==0):
+child_list.lsrk	622	4	5	refused	33	if n==4 or (n>4 and n%32==0):
+child_list.lsrk	622	4	3	refused	31	if n==4 or (n>4 and n%32==0):
+child_list.lsrk	622	4	5	SURVIVED	31	if n==4 or (n>4 and n%32==0):
+child_list.lsrk	622	4	3	SURVIVED	31	if n==4 or (n>4 and n%32==0):
+child_list.lsrk	625	32	31	SURVIVED	29	let ci=n/32
+child_list.lsrk	627	+	-	SURVIVED	13	let hint=as_u32(a[dir+2])
+child_list.lsrk	627	2	3	SURVIVED	30	let hint=as_u32(a[dir+2])
+child_list.lsrk	627	2	1	SURVIVED	29	let hint=as_u32(a[dir+2])
+child_list.lsrk	631	1	2	SURVIVED	31	return la_child_status(1)
+child_list.lsrk	632	2	3	SURVIVED	34	let _=la_lists_copy(edit a:, dst: fresh, src: dir, count: 2)
+child_list.lsrk	632	2	1	SURVIVED	33	let _=la_lists_copy(edit a:, dst: fresh, src: dir, count: 2)
+child_list.lsrk	638	8	9	SURVIVED	28	let _=la_lists_copy(edit a:, dst: chunk+4, src: dir+4, count: 8)
+child_list.lsrk	660	true	false	refused	12	return la_child_append(edit a:, edit list:, arena:, item:, held: true, retain: false, strict: true, edit events:)
+child_list.lsrk	660	true	false	SURVIVED	12	return la_child_append(edit a:, edit list:, arena:, item:, held: true, retain: false, strict: true, edit events:)
+child_list.lsrk	668	false	true	SURVIVED	14	if list.directory!=0 and a[list.directory]!=0: return false
+child_list.lsrk	668	list.directory!=0 and a[list.directory]!=0	false	SURVIVED	8	if list.directory!=0 and a[list.directory]!=0: return false
+child_list.lsrk	669	1	2	SURVIVED	31	var unused: FixedArray[u64, 1]=fixed_new()
+child_list.lsrk	670	true	false	SURVIVED	12	let r=la_child_append(edit a:, edit list:, arena: 0, item:, held: false, retain: false, strict: true, edit events: unused.as_mut_slice())
+child_list.lsrk	670	false	true	refused	13	let r=la_child_append(edit a:, edit list:, arena: 0, item:, held: false, retain: false, strict: true, edit events: unused.as_mut_slice())
+child_list.lsrk	670	false	true	SURVIVED	14	let r=la_child_append(edit a:, edit list:, arena: 0, item:, held: false, retain: false, strict: true, edit events: unused.as_mut_slice())
+child_list.lsrk	670	0	1	SURVIVED	34	let r=la_child_append(edit a:, edit list:, arena: 0, item:, held: false, retain: false, strict: true, edit events: unused.as_mut_slice())
+child_list.lsrk	676	values.len%2!=0	false	SURVIVED	10	if values.len%2!=0: return LaChildList(directory: LA_LISTS_NONE, count: 0)
+child_list.lsrk	676	2	1	SURVIVED	33	if values.len%2!=0: return LaChildList(directory: LA_LISTS_NONE, count: 0)
+child_list.lsrk	676	0	1	refused	32	if values.len%2!=0: return LaChildList(directory: LA_LISTS_NONE, count: 0)
+child_list.lsrk	676	0	1	SURVIVED	36	if values.len%2!=0: return LaChildList(directory: LA_LISTS_NONE, count: 0)
+child_list.lsrk	682	0	1	SURVIVED	33	return LaChildList(directory: LA_LISTS_NONE, count: 0)
+child_list.lsrk	692	4	5	SURVIVED	40	if list.count>4: return a[as_u32(a[list.directory+4])+2]
+child_list.lsrk	692	4	5	refused	33	if list.count>4: return a[as_u32(a[list.directory+4])+2]
+child_list.lsrk	721	true	false	SURVIVED	14	let step=la_released_step(edit a:, dir: cursor.directory, length: as_u64(cursor.count), strict: true)
+child_list.lsrk	722	step.status!=0	false	SURVIVED	11	if step.status!=0: return LA_LISTS_NONE
+child_list.lsrk	729	0	1	refused	39	var step=LaReleasedStep(directory: dir, chunk: 0, length:, status: 0, links: 0, index: 0)
+child_list.lsrk	729	0	1	refused	32	var step=LaReleasedStep(directory: dir, chunk: 0, length:, status: 0, links: 0, index: 0)
+child_list.lsrk	729	0	1	SURVIVED	32	var step=LaReleasedStep(directory: dir, chunk: 0, length:, status: 0, links: 0, index: 0)
+child_list.lsrk	729	0	1	SURVIVED	38	var step=LaReleasedStep(directory: dir, chunk: 0, length:, status: 0, links: 0, index: 0)
+child_list.lsrk	730	or	and	SURVIVED	14	if length==0 or dir==0: return step
+child_list.lsrk	730	length==0 or dir==0	false	SURVIVED	14	if length==0 or dir==0: return step
+child_list.lsrk	730	0	1	SURVIVED	35	if length==0 or dir==0: return step
+child_list.lsrk	730	0	1	SURVIVED	28	if length==0 or dir==0: return step
+child_list.lsrk	749	length<m and strict	false	SURVIVED	15	if length<m and strict:
+child_list.lsrk	751	12	13	SURVIVED	32	step.status=12
+child_list.lsrk	751	12	11	SURVIVED	34	step.status=12
+child_list.lsrk	766	dir==0	false	SURVIVED	14	if dir==0: return 0
+child_list.lsrk	766	0	1	SURVIVED	33	if dir==0: return 0
+child_list.lsrk	766	0	1	refused	32	if dir==0: return 0
+child_list.lsrk	768	0	1	SURVIVED	36	if links!=0 and a[la_child_ring(a:, dir:)]!=0:
+child_list.lsrk	768	0	1	refused	35	if links!=0 and a[la_child_ring(a:, dir:)]!=0:
+child_list.lsrk	779	cursor.directory==0	false	SURVIVED	12	if cursor.directory==0: return 0
+child_list.lsrk	779	0	1	SURVIVED	33	if cursor.directory==0: return 0
+child_list.lsrk	779	0	1	SURVIVED	32	if cursor.directory==0: return 0
+child_list.lsrk	787	2	1	refused	30	a[dir+2]=(a[dir+2]&0xffffffff)|(as_u64(links)<<32)
+child_list.lsrk	787	2	1	SURVIVED	31	a[dir+2]=(a[dir+2]&0xffffffff)|(as_u64(links)<<32)
+child_list.lsrk	787	0xffffffff	0xfffffffe	SURVIVED	29	a[dir+2]=(a[dir+2]&0xffffffff)|(as_u64(links)<<32)
+child_list.lsrk	801	>	>=	SURVIVED	14	if n>32: groups=la_child_chunks(n)
+child_list.lsrk	801	32	31	SURVIVED	31	if n>32: groups=la_child_chunks(n)
+child_list.lsrk	803	1	0	SURVIVED	28	var extra: u32=1
+child_list.lsrk	834	4	5	SURVIVED	28	if pretty: flags=4
+child_list.lsrk	840	+	-	SURVIVED	13	if dst.len<320+16*(as_u32(flags)>>16) or index>stored: return 0
+child_list.lsrk	840	16	17	SURVIVED	28	if dst.len<320+16*(as_u32(flags)>>16) or index>stored: return 0
+child_list.lsrk	840	16	15	SURVIVED	27	if dst.len<320+16*(as_u32(flags)>>16) or index>stored: return 0
+child_list.lsrk	840	16	17	SURVIVED	26	if dst.len<320+16*(as_u32(flags)>>16) or index>stored: return 0
+child_list.lsrk	840	16	15	SURVIVED	25	if dst.len<320+16*(as_u32(flags)>>16) or index>stored: return 0
+child_list.lsrk	841	4	5	SURVIVED	26	let pretty=(flags&4)!=0
+lanes.lsrk	1	32	33	SURVIVED	12	const LA_LANE_CHECKPOINT_STRIDE: u32=32
+lanes.lsrk	1	32	31	SURVIVED	14	const LA_LANE_CHECKPOINT_STRIDE: u32=32
+lanes.lsrk	2	64	63	SURVIVED	14	const LA_LANE_CHUNK_SIZE: u32=64
+lanes.lsrk	11	1	0	refused	13	return 1+(count-1)/LA_LANE_CHUNK_SIZE
+lanes.lsrk	11	1	0	SURVIVED	13	return 1+(count-1)/LA_LANE_CHUNK_SIZE
+lanes.lsrk	18	0	1	refused	12	if p==0: return LaLaneItemList(directory: LA_LISTS_NONE, count: 0)
+lanes.lsrk	18	0	1	SURVIVED	13	if p==0: return LaLaneItemList(directory: LA_LISTS_NONE, count: 0)
+lanes.lsrk	40	+	-	refused	12	let p=as_u32(a[list.directory+1+i])
+lanes.lsrk	40	+	-	SURVIVED	12	let p=as_u32(a[list.directory+1+i])
+lanes.lsrk	41	0	1	SURVIVED	13	if a[p]>=0xffffffff: return LaLaneItemList(directory: LA_LISTS_NONE, count: 0)
+lanes.lsrk	43	other.directory==LA_LISTS_NONE	false	SURVIVED	11	if other.directory==LA_LISTS_NONE: return other
+lanes.lsrk	61	2	3	SURVIVED	13	let p=la_lists_alloc(edit a:, base: 2, words: LA_LANE_WORDS)
+lanes.lsrk	80	0	1	SURVIVED	13	var p: u32=0
+lanes.lsrk	87	2	3	SURVIVED	12	let dir=la_lists_alloc(edit a:, base: 2, words: cap+1)
+lanes.lsrk	88	dir==0	false	SURVIVED	11	if dir==0:
+lanes.lsrk	88	0	1	SURVIVED	15	if dir==0:
+lanes.lsrk	90	false	true	SURVIVED	11	return false
+lanes.lsrk	107	64	63	SURVIVED	13	if index/64>=la_lane_chunks(list.count): return true
+lanes.lsrk	108	>=	>	SURVIVED	10	if index>=list.count or item.start_lane>65535 or item.span>65535: return false
+lanes.lsrk	121	64	65	SURVIVED	14	if count%64!=0:
+lanes.lsrk	121	64	63	SURVIVED	12	if count%64!=0:
+lanes.lsrk	147	+	-	refused	12	return LaLayoutSides(top: as_i32(a[p]), right: as_i32(a[p+1]), bottom: as_i32(a[p+2]), left: as_i32(a[p+3]))
+lanes.lsrk	147	+	-	refused	12	return LaLayoutSides(top: as_i32(a[p]), right: as_i32(a[p+1]), bottom: as_i32(a[p+2]), left: as_i32(a[p+3]))
+lanes.lsrk	147	+	-	refused	11	return LaLayoutSides(top: as_i32(a[p]), right: as_i32(a[p+1]), bottom: as_i32(a[p+2]), left: as_i32(a[p+3]))
+lanes.lsrk	147	1	2	SURVIVED	13	return LaLayoutSides(top: as_i32(a[p]), right: as_i32(a[p+1]), bottom: as_i32(a[p+2]), left: as_i32(a[p+3]))
+lanes.lsrk	147	1	0	SURVIVED	13	return LaLayoutSides(top: as_i32(a[p]), right: as_i32(a[p+1]), bottom: as_i32(a[p+2]), left: as_i32(a[p+3]))
+lanes.lsrk	147	2	3	SURVIVED	13	return LaLayoutSides(top: as_i32(a[p]), right: as_i32(a[p+1]), bottom: as_i32(a[p+2]), left: as_i32(a[p+3]))
+lanes.lsrk	147	2	1	SURVIVED	13	return LaLayoutSides(top: as_i32(a[p]), right: as_i32(a[p+1]), bottom: as_i32(a[p+2]), left: as_i32(a[p+3]))
+lanes.lsrk	147	3	4	refused	13	return LaLayoutSides(top: as_i32(a[p]), right: as_i32(a[p+1]), bottom: as_i32(a[p+2]), left: as_i32(a[p+3]))
+lanes.lsrk	147	3	2	SURVIVED	13	return LaLayoutSides(top: as_i32(a[p]), right: as_i32(a[p+1]), bottom: as_i32(a[p+2]), left: as_i32(a[p+3]))
+lanes.lsrk	151	10	11	SURVIVED	15	let content_start=LaLayoutPoint(x: as_i32(a[p+10]), y: as_i32(a[p+11]))
+lanes.lsrk	151	10	9	refused	13	let content_start=LaLayoutPoint(x: as_i32(a[p+10]), y: as_i32(a[p+11]))
+lanes.lsrk	151	11	12	SURVIVED	13	let content_start=LaLayoutPoint(x: as_i32(a[p+10]), y: as_i32(a[p+11]))
+lanes.lsrk	151	11	10	SURVIVED	13	let content_start=LaLayoutPoint(x: as_i32(a[p+10]), y: as_i32(a[p+11]))
+lanes.lsrk	152	12	13	refused	15	let padding=la_lanes_sides(a:, p: p+12)
+lanes.lsrk	152	12	11	SURVIVED	15	let padding=la_lanes_sides(a:, p: p+12)
+lanes.lsrk	153	16	17	SURVIVED	17	let border=la_lanes_sides(a:, p: p+16)
+lanes.lsrk	153	16	15	refused	15	let border=la_lanes_sides(a:, p: p+16)
+lanes.lsrk	154	!=	==	refused	10	let justify_items=LaGridAlignment(tag: as_u32(a[p+20]), align_self: as_u32(a[p+21]), safe: a[p+22]!=0)
+lanes.lsrk	154	20	21	refused	18	let justify_items=LaGridAlignment(tag: as_u32(a[p+20]), align_self: as_u32(a[p+21]), safe: a[p+22]!=0)
+lanes.lsrk	154	20	19	SURVIVED	14	let justify_items=LaGridAlignment(tag: as_u32(a[p+20]), align_self: as_u32(a[p+21]), safe: a[p+22]!=0)
+lanes.lsrk	154	21	22	refused	14	let justify_items=LaGridAlignment(tag: as_u32(a[p+20]), align_self: as_u32(a[p+21]), safe: a[p+22]!=0)
+lanes.lsrk	154	21	20	refused	15	let justify_items=LaGridAlignment(tag: as_u32(a[p+20]), align_self: as_u32(a[p+21]), safe: a[p+22]!=0)
+lanes.lsrk	154	22	23	refused	16	let justify_items=LaGridAlignment(tag: as_u32(a[p+20]), align_self: as_u32(a[p+21]), safe: a[p+22]!=0)
+lanes.lsrk	154	22	21	refused	17	let justify_items=LaGridAlignment(tag: as_u32(a[p+20]), align_self: as_u32(a[p+21]), safe: a[p+22]!=0)
+lanes.lsrk	154	0	1	refused	20	let justify_items=LaGridAlignment(tag: as_u32(a[p+20]), align_self: as_u32(a[p+21]), safe: a[p+22]!=0)
+lanes.lsrk	155	34	35	refused	22	let items=LaLaneItemList(directory: as_u32(a[p+33]), count: as_u32(a[p+34]))
+lanes.lsrk	155	34	33	refused	27	let items=LaLaneItemList(directory: as_u32(a[p+33]), count: as_u32(a[p+34]))
+lanes.lsrk	156	+	-	refused	10	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	refused	11	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	SURVIVED	11	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	refused	13	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	refused	12	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	refused	13	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	refused	12	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	refused	12	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	refused	12	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	SURVIVED	12	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	refused	12	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	refused	12	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	refused	12	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	refused	13	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	refused	11	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	+	-	refused	11	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	3	4	refused	29	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	3	2	refused	28	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	28	29	refused	26	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	28	27	refused	23	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	29	30	refused	24	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	29	28	refused	21	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	5	6	SURVIVED	21	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	5	4	refused	21	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	6	7	refused	21	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	6	5	SURVIVED	22	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	8	9	SURVIVED	24	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	23	24	refused	24	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	23	22	refused	24	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	30	31	refused	22	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	30	29	refused	24	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	25	26	refused	27	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	25	24	refused	26	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	31	32	refused	21	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	31	30	refused	26	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	26	27	refused	26	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	156	26	25	refused	30	return LaLanesRecord(fragment: as_u32(a[p]), space: as_u32(a[p+1]), run_serial: a[p+2], grid_axis: as_u8(a[p+3]), track_starts: la_lanes_span(a[p+28]), track_sizes: la_lanes_span(a[p+29]), equal_tracks: a[p+4]!=0, grid_gap: as_i32(a[p+5]), stack_gap: as_i32(a[p+6]), tolerance: as_i64(a[p+7]), tolerance_infinite: a[p+8]!=0, content_start:, padding:, border:, justify_items:, align_items: as_u32(a[p+23]), checkpoints: la_lanes_span(a[p+30]), overflow_contained: a[p+24]!=0, tail_cursor: as_u32(a[p+25]), tail_running_pos: la_lanes_span(a[p+31]), tail_has_item: a[p+26], items:)
+lanes.lsrk	161	+	-	refused	11	let p=base+span.start+index*4
+lanes.lsrk	161	+	-	refused	12	let p=base+span.start+index*4
+lanes.lsrk	161	4	5	refused	27	let p=base+span.start+index*4
+lanes.lsrk	161	4	3	refused	33	let p=base+span.start+index*4
+lanes.lsrk	165	<=	<	SURVIVED	9	return span.start<=n and span.count<=(n-span.start)/stride
+lanes.lsrk	165	<=	<	refused	9	return span.start<=n and span.count<=(n-span.start)/stride
+lanes.lsrk	173	33	34	SURVIVED	33	for i in 28..<33:
+lanes.lsrk	173	33	32	SURVIVED	35	for i in 28..<33:
+lanes.lsrk	179	>	>=	SURVIVED	12	if row[33]>0xffffffff or row[34]>0xffffffff: return false
+lanes.lsrk	179	>	>=	SURVIVED	11	if row[33]>0xffffffff or row[34]>0xffffffff: return false
+lanes.lsrk	179	or	and	SURVIVED	11	if row[33]>0xffffffff or row[34]>0xffffffff: return false
+lanes.lsrk	179	false	true	SURVIVED	10	if row[33]>0xffffffff or row[34]>0xffffffff: return false
+lanes.lsrk	179	row[33]>0xffffffff or row[34]>0xffffffff	false	SURVIVED	12	if row[33]>0xffffffff or row[34]>0xffffffff: return false
+lanes.lsrk	179	33	34	SURVIVED	34	if row[33]>0xffffffff or row[34]>0xffffffff: return false
+lanes.lsrk	179	0xffffffff	0x100000000	SURVIVED	32	if row[33]>0xffffffff or row[34]>0xffffffff: return false
+lanes.lsrk	179	0xffffffff	0xfffffffe	SURVIVED	35	if row[33]>0xffffffff or row[34]>0xffffffff: return false
+lanes.lsrk	179	34	33	SURVIVED	39	if row[33]>0xffffffff or row[34]>0xffffffff: return false
+lanes.lsrk	179	0xffffffff	0x100000000	SURVIVED	33	if row[33]>0xffffffff or row[34]>0xffffffff: return false
+lanes.lsrk	179	0xffffffff	0xfffffffe	SURVIVED	30	if row[33]>0xffffffff or row[34]>0xffffffff: return false
+lanes.lsrk	185	>=	>	SURVIVED	10	if dir>=items.count or chunks>=items.count-dir: return false
+lanes.lsrk	185	>=	>	refused	10	if dir>=items.count or chunks>=items.count-dir: return false
+lanes.lsrk	189	+	-	refused	13	let slot=row[start+1+j]
+lanes.lsrk	189	+	-	refused	12	let slot=row[start+1+j]
+lanes.lsrk	190	>	>=	SURVIVED	13	if slot==0 or slot>as_u64(items.count): return false
+lanes.lsrk	195	+	-	refused	13	let positions=la_lanes_span(row[checks.start+j*4+2])
+lanes.lsrk	195	+	-	refused	13	let positions=la_lanes_span(row[checks.start+j*4+2])
+lanes.lsrk	195	4	5	refused	33	let positions=la_lanes_span(row[checks.start+j*4+2])
+lanes.lsrk	195	4	3	SURVIVED	34	let positions=la_lanes_span(row[checks.start+j*4+2])
+lanes.lsrk	211	2	1	SURVIVED	31	if table==0: return 2
+lanes.lsrk	221	<	<=	SURVIVED	10	if a.len<3 or a[2]==0: return 0
+lanes.lsrk	221	or	and	SURVIVED	11	if a.len<3 or a[2]==0: return 0
+lanes.lsrk	221	a.len<3 or a[2]==0	false	SURVIVED	13	if a.len<3 or a[2]==0: return 0
+lanes.lsrk	221	3	4	SURVIVED	33	if a.len<3 or a[2]==0: return 0
+lanes.lsrk	221	3	2	SURVIVED	31	if a.len<3 or a[2]==0: return 0
+lanes.lsrk	221	2	3	SURVIVED	32	if a.len<3 or a[2]==0: return 0
+lanes.lsrk	221	0	1	SURVIVED	32	if a.len<3 or a[2]==0: return 0
+lanes.lsrk	221	0	1	refused	30	if a.len<3 or a[2]==0: return 0
+lanes.lsrk	233	3	4	SURVIVED	33	let t=la_lists_alloc(edit a:, base: 3, words: cap+3)
+lanes.lsrk	233	3	2	SURVIVED	33	let t=la_lists_alloc(edit a:, base: 3, words: cap+3)
+lanes.lsrk	233	3	4	refused	32	let t=la_lists_alloc(edit a:, base: 3, words: cap+3)
+lanes.lsrk	233	3	2	refused	31	let t=la_lists_alloc(edit a:, base: 3, words: cap+3)
+lanes.lsrk	258	<<	>>	SURVIVED	12	if next!=0: a[next+3]=(as_u64(prev)<<32)|(a[next+3]&0xffffffff)
+lanes.lsrk	258	next!=0	true	SURVIVED	12	if next!=0: a[next+3]=(as_u64(prev)<<32)|(a[next+3]&0xffffffff)
+lanes.lsrk	258	0	1	SURVIVED	29	if next!=0: a[next+3]=(as_u64(prev)<<32)|(a[next+3]&0xffffffff)
+lanes.lsrk	258	32	33	SURVIVED	30	if next!=0: a[next+3]=(as_u64(prev)<<32)|(a[next+3]&0xffffffff)
+lanes.lsrk	264	<	<=	SURVIVED	10	if a.len<3: return 0
+lanes.lsrk	264	3	4	SURVIVED	29	if a.len<3: return 0
+lanes.lsrk	269	0xffffffff	0xfffffffe	SURVIVED	28	if slot==0 or a[slot+2]>=0xffffffff: return false
+lanes.lsrk	282	<	<=	SURVIVED	11	if a.len<3:
+lanes.lsrk	282	3	4	SURVIVED	30	if a.len<3:
+lanes.lsrk	288	old!=0	true	SURVIVED	12	if old!=0:
+lanes.lsrk	288	0	1	SURVIVED	31	if old!=0:
+lanes.lsrk	291	1	2	SURVIVED	30	if a[table+1]==0:
+lanes.lsrk	330	1	2	SURVIVED	28	if a[table+1]==0:
+lanes.lsrk	399	4	5	SURVIVED	30	let prefix=base==16 and (flags&4)!=0
+lanes.lsrk	403	>	>=	SURVIVED	11	if width>used: pad=width-used
+lanes.lsrk	422	32	33	SURVIVED	35	else if (flags&32)!=0: dst[j]=as_u8(55+digit)
+lanes.lsrk	425	zero	false	SURVIVED	12	if zero: return end
+lanes.lsrk	436	+	-	SURVIVED	13	if dst.len<320+16*(as_u32(flags)>>16) or index>list.count: return 0
+lanes.lsrk	436	16	17	SURVIVED	30	if dst.len<320+16*(as_u32(flags)>>16) or index>list.count: return 0
+lanes.lsrk	436	16	15	SURVIVED	32	if dst.len<320+16*(as_u32(flags)>>16) or index>list.count: return 0
+lanes.lsrk	436	16	17	SURVIVED	33	if dst.len<320+16*(as_u32(flags)>>16) or index>list.count: return 0
+lanes.lsrk	436	16	15	SURVIVED	31	if dst.len<320+16*(as_u32(flags)>>16) or index>list.count: return 0
+lanes.lsrk	437	4	5	SURVIVED	29	let pretty=(flags&4)!=0
+lanes.lsrk	451	64	65	SURVIVED	26	if index%64==0:
+lanes.lsrk	469	64	65	SURVIVED	25	if index%64==63 or index+1==list.count:
+space.lsrk	9	0	1	SURVIVED	27	let absent=LaOptionalUnit(present: false, raw: 0)
+space.lsrk	14	0	1	SURVIVED	27	let unlimited=LaAvailable(tag: LA_AVAILABLE_MAX_CONTENT, raw: 0)
+space.lsrk	21	0	1	SURVIVED	25	key.bfc_offset=LaLayoutPoint(x: 0, y: 0)
+space.lsrk	21	0	1	SURVIVED	26	key.bfc_offset=LaLayoutPoint(x: 0, y: 0)
+space.lsrk	38	v.present	true	SURVIVED	31	if v.present: return as_u64(v.id)
+space.lsrk	84	7	8	SURVIVED	27	let fixed_block=LaFixed(present: a[7]!=0, raw: as_i32(a[8]), definite: a[9]!=0)
+space.lsrk	85	10	11	SURVIVED	26	let percent_basis=LaBasis(first: LaOptionalUnit(present: a[10]!=0, raw: as_i32(a[11])), second: LaOptionalUnit(present: a[12]!=0, raw: as_i32(a[13])))
+space.lsrk	85	12	13	SURVIVED	25	let percent_basis=LaBasis(first: LaOptionalUnit(present: a[10]!=0, raw: as_i32(a[11])), second: LaOptionalUnit(present: a[12]!=0, raw: as_i32(a[13])))
+space.lsrk	90	25	26	SURVIVED	29	let clearance_floor=LaOptionalUnit(present: a[25]!=0, raw: as_i32(a[26]))
+space.lsrk	95	29	30	SURVIVED	27	return LaConstraintSpace(available:, fixed_inline:, fixed_block:, percent_basis:, ignore_own_size:, ignore_own_bounds:, layout_root: a[18]!=0, new_formatting_context: a[19]!=0, margin_strut:, has_bfc_offset: a[22]!=0, bfc_offset:, clearance_floor:, exclusions:, has_fragmentainer: a[29]!=0, fragmentainer:, incoming_break:, writing:, env: a[34])
+space.lsrk	99	37	38	SURVIVED	26	var left: FixedArray[u64, 37]=fixed_new()
+space.lsrk	100	37	38	SURVIVED	29	var right: FixedArray[u64, 37]=fixed_new()
+space.lsrk	111	or	and	SURVIVED	27	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+space.lsrk	111	or	and	refused	28	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+space.lsrk	111	or	and	refused	24	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+space.lsrk	111	or	and	refused	29	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+space.lsrk	111	or	and	refused	30	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+space.lsrk	111	or	and	refused	29	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+space.lsrk	111	20	21	SURVIVED	26	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+space.lsrk	111	21	22	SURVIVED	26	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+space.lsrk	111	21	20	SURVIVED	27	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+space.lsrk	111	25	26	SURVIVED	29	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+space.lsrk	111	27	28	SURVIVED	27	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+space.lsrk	111	29	30	SURVIVED	26	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+space.lsrk	111	32	33	SURVIVED	28	let rare=a[20]!=0 or a[21]!=0 or a[22]!=0 or a[25]!=0 or a[27]!=0 or a[29]!=0 or a[32]!=0
+space.lsrk	118	4	5	SURVIVED	30	if a[4]!=0 or a[7]!=0:
+space.lsrk	118	7	8	SURVIVED	26	if a[4]!=0 or a[7]!=0:
+space.lsrk	121	10	11	SURVIVED	24	if a[10]!=0 or a[12]!=0:
+space.lsrk	121	12	13	SURVIVED	27	if a[10]!=0 or a[12]!=0:
+space.lsrk	154	37	38	SURVIVED	28	var a: FixedArray[u64, 37]=fixed_new()
+space.lsrk	155	20	21	SURVIVED	26	var words: FixedArray[u64, 20]=fixed_new()
+space.lsrk	155	20	19	SURVIVED	28	var words: FixedArray[u64, 20]=fixed_new()
+space.lsrk	179	0	1	SURVIVED	28	if p==0 or a[p+2]!=hash or a[p+5]!=as_u64(data.len): return false
+space.lsrk	205	1	2	SURVIVED	26	let t=la_lists_alloc(edit a:, base: LA_INTERN_BASE, words: 1+4*cap)
+space.lsrk	205	4	5	SURVIVED	27	let t=la_lists_alloc(edit a:, base: LA_INTERN_BASE, words: 1+4*cap)
+space.lsrk	209	4	5	SURVIVED	27	let n=4*cap
+space.lsrk	209	4	3	SURVIVED	29	let n=4*cap
+space.lsrk	210	1	2	SURVIVED	30	for j in 0..<n: a[t+1+j]=0
+space.lsrk	214	0	1	SURVIVED	29	a[source+cap+i]=0
+space.lsrk	224	old!=0	false	SURVIVED	30	if old!=0:
+space.lsrk	230	<	<=	SURVIVED	27	if a.len<LA_INTERN_BASE: return 0
+space.lsrk	231	15	16	SURVIVED	28	let slot=as_u32(hash)&15
+space.lsrk	231	15	14	SURVIVED	32	let slot=as_u32(hash)&15
+space.lsrk	232	+	-	SURVIVED	32	let hot=as_u32(a[131+slot])
+space.lsrk	232	131	132	SURVIVED	32	let hot=as_u32(a[131+slot])
+space.lsrk	232	131	130	SURVIVED	30	let hot=as_u32(a[131+slot])
+space.lsrk	233	la_intern_equal(a:, p: hot, hash:, data:)	false	SURVIVED	27	if la_intern_equal(a:, p: hot, hash:, data:): return hot
+space.lsrk	242	<	<=	SURVIVED	27	if a.len<LA_INTERN_BASE: return 0
+space.lsrk	283	8	7	SURVIVED	27	if p!=0 and a[p-2]>=as_u64(n)+8:
+space.lsrk	304	0xffffffff	0xfffffffe	SURVIVED	27	if a[2]>=0xffffffff: return la_lists_refuse(2)
+space.lsrk	353	193	194	SURVIVED	29	for i in 147..<193: a[i]=0
+space.lsrk	353	193	192	SURVIVED	28	for i in 147..<193: a[i]=0
+space.lsrk	364	0	1	refused	30	if p==0: return LaOptionalId(present: false, id: 0)
+space.lsrk	364	0	1	SURVIVED	27	if p==0: return LaOptionalId(present: false, id: 0)
+space.lsrk	371	0xffffffff	0xfffffffe	SURVIVED	27	return la_intern_offer(edit a:, data: row.as_slice(), hash:, limit: 0xffffffff)
+space.lsrk	394	37	38	SURVIVED	29	var empty: FixedArray[u64, 37]=fixed_new()
+space.lsrk	395	0	1	SURVIVED	26	empty[0]=2
+space.lsrk	395	2	3	SURVIVED	26	empty[0]=2
+space.lsrk	395	2	1	SURVIVED	30	empty[0]=2
+space.lsrk	396	2	3	SURVIVED	26	empty[2]=2
+space.lsrk	396	2	1	SURVIVED	25	empty[2]=2
+space.lsrk	396	2	3	SURVIVED	26	empty[2]=2
+space.lsrk	396	2	1	SURVIVED	26	empty[2]=2
+space.lsrk	403	found.ok	true	SURVIVED	26	if found.ok:
+space.lsrk	405	0xffffffff	0xfffffffe	SURVIVED	25	found.ok=la_intern_hold(edit a:, p:, limit: 0xffffffff)
+space.lsrk	428	4	5	SURVIVED	26	if rects.len%5!=0: return la_lists_refuse(4)
+space.lsrk	428	4	3	SURVIVED	30	if rects.len%5!=0: return la_lists_refuse(4)
+space.lsrk	431	5	6	SURVIVED	24	if i%5==4 and rects[i]>4: return la_lists_refuse(4)
+space.lsrk	434	0xffffffffffffffff	0xfffffffffffffffe	SURVIVED	23	return la_intern_offer(edit a:, data: rects, hash: la_lists_finish(h), limit: 0xffffffffffffffff)
+space.lsrk	443	p==0	false	SURVIVED	26	if p==0: return LaExclusionSpace(rects: LaSpan(start: 0, count: 0))
+space.lsrk	443	0	1	SURVIVED	27	if p==0: return LaExclusionSpace(rects: LaSpan(start: 0, count: 0))
+space.lsrk	443	0	1	SURVIVED	25	if p==0: return LaExclusionSpace(rects: LaSpan(start: 0, count: 0))
+space.lsrk	443	0	1	SURVIVED	23	if p==0: return LaExclusionSpace(rects: LaSpan(start: 0, count: 0))
+space.lsrk	447	<	<=	SURVIVED	27	requires index<value.rects.count
+space.lsrk	449	+	-	SURVIVED	30	let rect=LaLayoutRect(x: as_i32(a[p]), y: as_i32(a[p+1]), width: as_i32(a[p+2]), height: as_i32(a[p+3]))
+space.lsrk	449	+	-	SURVIVED	29	let rect=LaLayoutRect(x: as_i32(a[p]), y: as_i32(a[p+1]), width: as_i32(a[p+2]), height: as_i32(a[p+3]))
+space.lsrk	449	+	-	SURVIVED	31	let rect=LaLayoutRect(x: as_i32(a[p]), y: as_i32(a[p+1]), width: as_i32(a[p+2]), height: as_i32(a[p+3]))
+space.lsrk	449	1	2	SURVIVED	23	let rect=LaLayoutRect(x: as_i32(a[p]), y: as_i32(a[p+1]), width: as_i32(a[p+2]), height: as_i32(a[p+3]))
+space.lsrk	449	1	0	SURVIVED	21	let rect=LaLayoutRect(x: as_i32(a[p]), y: as_i32(a[p+1]), width: as_i32(a[p+2]), height: as_i32(a[p+3]))
+space.lsrk	449	2	3	SURVIVED	22	let rect=LaLayoutRect(x: as_i32(a[p]), y: as_i32(a[p+1]), width: as_i32(a[p+2]), height: as_i32(a[p+3]))
+space.lsrk	449	2	1	SURVIVED	22	let rect=LaLayoutRect(x: as_i32(a[p]), y: as_i32(a[p+1]), width: as_i32(a[p+2]), height: as_i32(a[p+3]))
+space.lsrk	449	3	4	SURVIVED	22	let rect=LaLayoutRect(x: as_i32(a[p]), y: as_i32(a[p+1]), width: as_i32(a[p+2]), height: as_i32(a[p+3]))
+space.lsrk	449	3	2	SURVIVED	22	let rect=LaLayoutRect(x: as_i32(a[p]), y: as_i32(a[p+1]), width: as_i32(a[p+2]), height: as_i32(a[p+3]))
+space.lsrk	455	0xffffffffffffffff	0xfffffffffffffffe	SURVIVED	21	return la_intern_hold(edit a:, p:, limit: 0xffffffffffffffff)
+space.lsrk	475	0xffffffffffffffff	0xfffffffffffffffe	SURVIVED	22	return la_intern_offer(edit a:, data:, hash: la_lists_finish(h), limit: 0xffffffffffffffff)
+space.lsrk	484	p==0	false	SURVIVED	27	if p==0: return LaSpan(start: 0, count: 0)
+space.lsrk	484	0	1	SURVIVED	22	if p==0: return LaSpan(start: 0, count: 0)
+space.lsrk	484	0	1	SURVIVED	21	if p==0: return LaSpan(start: 0, count: 0)
+space.lsrk	484	0	1	SURVIVED	19	if p==0: return LaSpan(start: 0, count: 0)
+store.lsrk	5	<	<=	refused	24	if base<2 or capacity<base or words>capacity-base: return false
+store.lsrk	5	<	<=	SURVIVED	23	if base<2 or capacity<base or words>capacity-base: return false
+store.lsrk	5	>	>=	SURVIVED	23	if base<2 or capacity<base or words>capacity-base: return false
+store.lsrk	17	2	3	SURVIVED	21	if n-size>2:
+store.lsrk	25	1	2	SURVIVED	23	a[p+1]=0
+store.lsrk	44	<	<=	SURVIVED	22	while next!=0 and next<p:
+store.lsrk	50	>	>=	SURVIVED	22	if link>1 and link-1+as_u32(a[link-1])==p:
+store.lsrk	50	1	2	SURVIVED	20	if link>1 and link-1+as_u32(a[link-1])==p:
+store.lsrk	50	1	0	SURVIVED	21	if link>1 and link-1+as_u32(a[link-1])==p:
+store.lsrk	50	1	2	refused	21	if link>1 and link-1+as_u32(a[link-1])==p:
+store.lsrk	50	1	0	refused	20	if link>1 and link-1+as_u32(a[link-1])==p:
+store.lsrk	50	1	2	refused	24	if link>1 and link-1+as_u32(a[link-1])==p:
+store.lsrk	50	1	0	refused	16	if link>1 and link-1+as_u32(a[link-1])==p:

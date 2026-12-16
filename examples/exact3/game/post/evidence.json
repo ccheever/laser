@@ -1,0 +1,74 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rung1": {
+    "commands": [
+      "laser verify post.lsrk --lean --json",
+      "laser build post.lsrk --lean --release --emit-abi abi --static-lib libgp.a",
+      "laser build post.lsrk --lean --release --target=wasm32 -o post.wasm",
+      "bash oracle/store.sh",
+      "bash oracle/stage.sh"
+    ],
+    "functions": 194,
+    "approved": 519,
+    "residual": 184,
+    "native_owner": {
+      "approved": 39,
+      "total": 74
+    },
+    "owner_residual": 35,
+    "scale_checks": 800,
+    "stage": {
+      "approved": 168,
+      "residual": 144
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo build -p exact-game-post --lib --offline --locked --release --message-format=json",
+      "node oracle/wasm.mjs post.wasm",
+      "bash oracle/adapter/compare.sh",
+      "bash oracle/adapter/skip.sh",
+      "laser test test.lsrk --json",
+      "laser test bad.lsrk --json",
+      "bash oracle/direct.sh"
+    ],
+    "cases": {
+      "declarations": 7,
+      "values": 24,
+      "agx": 273,
+      "steps": 51,
+      "preset": 24,
+      "tone": 332
+    },
+    "wasm_rows": 711,
+    "linked_rows": 711,
+    "bypass_differences": 328,
+    "tests": 12,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "combined_mutant_failed_tests": [
+      "test_gp_payload",
+      "test_gp_rules",
+      "test_gp_lit",
+      "test_gp_encoding",
+      "test_gp_frames",
+      "test_gp_tone",
+      "test_gp_values",
+      "test_gp_steps",
+      "test_gp_preset",
+      "test_gp_agx",
+      "test_gp_declarations"
+    ],
+    "platform": "AgX platform map_rgb 67 RGB differences, maximum 32 ULP",
+    "stage_tests": 1,
+    "direct_rust_tests": 10,
+    "command_and_shader_bytes": 846878,
+    "packets": 237
+  }
+}

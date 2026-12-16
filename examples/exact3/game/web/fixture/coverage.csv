@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/web/fixture/examples/kept.rs,4,example,untouched,0,,Interface mapped
-game/web/fixture/examples/schema.rs,6,example,untouched,0,,Interface mapped
-game/web/fixture/examples/schema/body.rs,7,example,untouched,0,,Interface mapped
-game/web/fixture/src/lib.rs,65,src,untouched,0,,Interface mapped
-game/web/fixture/tests/native.rs,116,test,untouched,0,,Interface mapped
-game/web/fixture/tests/probes/lib.rs,218,test,untouched,0,,Interface mapped
-game/web/fixture/tests/sidecar/schema.rs,157,test,untouched,0,,Interface mapped
+game/web/fixture/examples/kept.rs,4,example,partial,2,fixture.lsrk ../store/store.lsrk,Fixture reexport and store export. K owners gwf_tick and gws_resume. Native missing-world probe. Rust keeps the macro and typed Drift.
+game/web/fixture/examples/schema.rs,6,example,partial,3,fixture.lsrk registry.lsrk vendor/web/page.lsrk,Includes schema body and sidecar tests. Fixture shape and Drift type remain Rust. K owns seed compactness and page emission.
+game/web/fixture/examples/schema/body.rs,7,example,partial,3,fixture.lsrk registry.lsrk vendor/web/page.lsrk vendor/web/names.lsrk,K owns map insertion collision lookup byte storage order and serialization. Rust lends backing memory visits recursive Shape values and prints the result.
+game/web/fixture/src/lib.rs,65,src,partial,3,fixture.lsrk vendor/base/number.lsrk,Drift shell. K matches checked and wrapping tick arithmetic and orders panic probes and owns identity and inspection. Interactive registration world simulation render callbacks macro and pointers remain Rust. Hosted contract uses the adapter.
+game/web/fixture/tests/native.rs,116,test,replayed,3,fixture.lsrk,All six tests use the linked fixture.
+game/web/fixture/tests/probes/lib.rs,218,test,partial,1,../store/store.lsrk,Probe example. Control and modes 100 through 105 compare resume via K store on real native sessions. Browser-specific traps and receipts unverified.
+game/web/fixture/tests/sidecar/schema.rs,157,test,replayed,3,registry.lsrk vendor/web/page.lsrk vendor/web/names.lsrk,Four unchanged sidecar cases exercise the K schema adapter.

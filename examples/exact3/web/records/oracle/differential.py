@@ -8,10 +8,19 @@ def example(tree, rust):
         i=s.index(start)
         return s[i:s.index('\n}',i)+2]+'\n'
     s=Path('oracle/differential.rs').read_text()
+    s+=Path('oracle/adapter/table.rs').read_text().replace('crate::diagnostic::bytes','via_k::bytes')
+    s+=Path('oracle/fixtures.rs').read_text()
     s+=leaf(p,'#[derive(Clone, Debug')
     s+=leaf(p,'pub(crate) fn key')
     s+='fn rust_why(bytes:&[u8], element:&str)->Result<Range,String>{\n'+leaf(p,'    let table: Provenance')
     s+=b[b.index('#[derive(PartialEq'):b.index('type Directory')]
+    import json
+    helper=Path('../shared/adapter/file_map.rs').resolve()
+    s+=f'#[allow(dead_code)] #[path={json.dumps(str(helper))}] mod records_files;\n'
+    s+='''use sha2::{Digest,Sha256};
+struct Asset { digest:String }
+fn rust_inputs(inputs:BTreeMap<String,Vec<u8>>,assets:&BTreeMap<String,Asset>)->Vec<u8>{
+''' + b[b.index('        let mut inputs: BTreeMap'):b.index('        let mut changed =')] + 'serde_json::to_vec(&inputs).unwrap()\n}\n'
     s+='type Directory=(u64,u64,i64,i64);\n'
     s+='''fn rust_record(bytes:&[u8])->Result<BuildRecord,String>{
     let out=PathBuf::from("dest");

@@ -1,0 +1,104 @@
+// Session words: live, last preparation status, waiting step, two
+// preparation details. j = phase, request status, result triple, flag.
+// The host retains actual directory, value, string and store handles.
+@export_abi
+pub fn wh_session(edit s: Slice[u64], edit j: Slice[u64], op: u32, arg: u64) -> u32:
+	let phase=j[0]
+	if phase==0:
+		if op==12:
+			j[1]=s[1]
+			j[2]=s[3]
+			j[3]=s[4]
+			s[1]=0
+			s[2]=0
+			s[3]=0
+			s[4]=0
+			return 0
+		if op==1 or op==2 or op==11:
+			if s[0]!=0:
+				j[1]=5
+				return 0
+			if op==1 and arg==0: return 40
+		if arg!=0: j[5]=1
+		if op>=4 and op<=6:
+			j[0]=1
+			return op+10
+	if phase==0 or phase==1:
+		if j[1]==0:
+			if op>=3 and op<=10 and s[0]==0: return 41
+			j[0]=2
+			return op
+		if op!=6 or s[0]==0: return 0
+	if phase==2:
+		j[0]=3
+		if op==2 and j[1]==0:
+			s[0]=1
+			return 20
+		if op==10: s[0]=0
+		if op==3 and j[1]==0: return 21
+		if op==4 and j[1]==0: return 22
+		if op==5: return 23
+		if op==6:
+			if j[1]==0: return 24
+			if j[1]==5: return 25
+	if phase<=3 and (op==6 or op==7):
+		j[0]=4
+		if j[1]!=0:
+			s[1]=0
+			s[2]=0
+			s[3]=0
+			s[4]=0
+		else:
+			if op==7: return 27
+			return 26
+	if op==7 and (phase==4 or j[0]==4):
+		j[0]=5
+		if j[1]==0 and s[2]!=0: j[2]=1
+		return 28
+	return 0
+
+@export_abi
+pub fn wh_prepared(edit s: Slice[u64], status: u32, a,b: u64) -> u32:
+	s[1]=as_u64(status)
+	s[2]=0
+	s[3]=0
+	s[4]=0
+	if status==0:
+		s[2]=a
+	else:
+		s[3]=a
+		s[4]=b
+	return 0
+
+@export_abi
+pub fn wh_report(edit dst: Slice[u64], tag: u32, a,b,extra: u64) -> u32:
+	dst[0]=0
+	dst[1]=0
+	dst[2]=extra
+	if tag==1 or tag==9: dst[0]=a
+	if tag==0 or tag==4 or tag==7 or tag==10:
+		dst[0]=a
+		dst[1]=b
+	return tag
+
+@export_abi
+pub fn wh_input(length: u32) -> bool:
+	return length<=67108864
+
+@export_abi
+pub fn wh_answer(edit dst: Slice[u8], index,ptr,length: u32, present: bool) -> u32:
+	facets fuel
+	var address=ptr
+	var n=length
+	if not present: n=4294967295
+	if not present or n==0: address=0
+	let next=sapi_word(edit dst:, pos: index*8, n: address)
+	return sapi_word(edit dst:, pos: next, n:)
+
+@export_abi
+pub fn wh_answer_bytes(count: u32) -> u64:
+	return as_u64(count)*8
+
+@export_abi
+pub fn wh_live(s: Slice[u64]) -> bool:
+	return s[0]!=0

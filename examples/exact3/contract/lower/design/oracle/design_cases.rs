@@ -242,3 +242,25 @@ fn design_mode_vectors() {
         }
     }
 }
+
+#[test]
+fn design_plan_retains_length() {
+    let mut file = contract_syntax::parse(
+        "component App\n  view\n    text \"card\" padding=\"space.row\"\n"
+    ).unwrap();
+    file.design = Some(contract_syntax::DesignSource {
+        path: "app.forma".into(),
+        home: "app.forma".into(),
+        text: "forma t\n\ntheme\n  space.row = 12px\n".into(),
+        source_id: 1,
+        bindable: false,
+        package: None,
+        root: None,
+    });
+    let checked = contract_types::check(&file, crate::tags::style).unwrap();
+    let analysis = contract_analyze::check(&checked).unwrap();
+    let (plan, _) = crate::lower_all(
+        &checked, &analysis, None, false, crate::Profile::Web, None,
+    ).unwrap();
+    assert!(plan.theme.iter().any(|t| t.kind == 1));
+}

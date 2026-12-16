@@ -1,0 +1,14 @@
+0	false	app.contract,a.json,bb.json,zz.json			aeec17b6fdb94fa24a714b7831e6b54ef556485c762f61205708c518c5f12461
+0	true	app.contract,missing.forma,a.json,bb.json,zz.json			aeec17b6fdb94fa24a714b7831e6b54ef556485c762f61205708c518c5f12461
+1	false	app.contract,helper.contract,a.json,bb.json,zz.json	helper.contract,helper.contract		4ffe44ffdacdfd5f952fdce0c212b7df787d9415d473e5c9f788e88731674d84
+1	true	app.contract,helper.contract,missing.forma,a.json,bb.json,zz.json	helper.contract,helper.contract		4ffe44ffdacdfd5f952fdce0c212b7df787d9415d473e5c9f788e88731674d84
+2	false	app.contract,helper.contract,a.json,bb.json,zz.json	helper.contract,helper.contract,helper.contract,helper.contract		5928fb78e67c2ed1a0a4c94c6afd237493349f160eb6b641b98ad49563551d3e
+2	true	app.contract,helper.contract,missing.forma,a.json,bb.json,zz.json	helper.contract,helper.contract,helper.contract,helper.contract		5928fb78e67c2ed1a0a4c94c6afd237493349f160eb6b641b98ad49563551d3e
+3	false	app.contract,a.json,bb.json,zz.json	app.contract,app.contract	contract-use-cycle	d447a33a865782c562fee95836c3b397ed4217249f74bd49548da595bc8fa385
+3	true	app.contract,missing.forma,a.json,bb.json,zz.json	app.contract,app.contract	contract-use-cycle	d447a33a865782c562fee95836c3b397ed4217249f74bd49548da595bc8fa385
+4	false	app.contract,a.json,bb.json,zz.json	missing.contract,missing.contract	contract-use-unreadable	5daba3dfe6760fcc5168dcfaff0abdfba918459cf63319ef6d86b15caeda41f6
+4	true	app.contract,missing.forma,a.json,bb.json,zz.json	missing.contract,missing.contract	contract-use-unreadable	5daba3dfe6760fcc5168dcfaff0abdfba918459cf63319ef6d86b15caeda41f6
+5	false	app.contract,helper.contract,a.json,bb.json,zz.json	helper.contract,helper.contract,app.contract,app.contract	contract-use-cycle	4ffe44ffdacdfd5f952fdce0c212b7df787d9415d473e5c9f788e88731674d84
+5	true	app.contract,helper.contract,missing.forma,a.json,bb.json,zz.json	helper.contract,helper.contract,app.contract,app.contract	contract-use-cycle	4ffe44ffdacdfd5f952fdce0c212b7df787d9415d473e5c9f788e88731674d84
+6	false	app.contract,a.json,bb.json,zz.json		syntax-expected-declaration	dec7138cc62591fe1974171f75051b037f428b656068a6f2a90e36e5a04876e1
+6	true	app.contract,missing.forma,a.json,bb.json,zz.json		syntax-expected-declaration	dec7138cc62591fe1974171f75051b037f428b656068a6f2a90e36e5a04876e1

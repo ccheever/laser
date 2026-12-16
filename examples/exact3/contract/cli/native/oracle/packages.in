@@ -1,0 +1,38 @@
+from "packages.lsrk" import cli_bound, cli_native_module, cli_plan_packages, cli_implementation_imports, cli_write_desktop_packages
+
+fn cli_binding_case(name,target,raw: Slice[u8],named: bool,direct: u32,code: i64,index: u32,cls,ext,module_name: Slice[u8]) -> bool:
+	var nodes: FixedArray[u32, 1536]=fixed_new()
+	var buf: FixedArray[u8, 640]=fixed_new()
+	var answer: FixedArray[u32, 5]=fixed_new()
+	var error: FixedArray[u8, 256]=fixed_new()
+	let result=cli_bound(name:,target:,raw:,named:,direct:,edit nodes: nodes.as_mut_slice(),edit buf: buf.as_mut_slice(),edit answer: answer.as_mut_slice(),edit error: error.as_mut_slice())
+	if result!=code: return false
+	if result==-5: return answer[0]==0 and answer[1]==1
+	if result!=1: return true
+	if answer[0]!=index or answer[2]-answer[1]!=6 or not buf.as_slice().eq_at(answer[1],b"lib.rs"): return false
+	if answer[4]-answer[3]!=cls.len or not buf.as_slice().eq_at(answer[3],cls): return false
+	let n=cli_native_module(extension: ext, edit dst: error.as_mut_slice())
+	return n==as_i64(module_name.len) and error.as_slice().eq_at(0,module_name)
+
+pub fn test_cli_binding_guards() -> bool:
+	if cli_plan_packages(b"windows-android")!=0 or cli_plan_packages(b"x-windows")!=2 or cli_plan_packages(b"")!=1: return false
+	if cli_implementation_imports(owner: b"a",selected: b"a",present: true,explicit: true)!=0: return false
+	if cli_implementation_imports(owner: b"a",selected: b"b",present: true,explicit: true)!=1: return false
+	if cli_implementation_imports(owner: b"",selected: b"",present: false,explicit: false)!=2: return false
+	if cli_write_desktop_packages(platform: b"web",previous: b"a",text: b"b",read_ok: true): return false
+	if cli_write_desktop_packages(platform: b"linux",previous: b"a",text: b"a",read_ok: true): return false
+	if not cli_write_desktop_packages(platform: b"windows",previous: b"a",text: b"a",read_ok: false): return false
+	if not cli_write_desktop_packages(platform: b"linux",previous: b"x",text: b"a",read_ok: true): return false
+	var dst: FixedArray[u8,15]=fixed_new()
+	if cli_native_module(extension: b"\xff",edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_native_module(extension: b"x",edit dst: dst.as_mut_slice())!=15: return false
+	if cli_native_module(extension: b"xy",edit dst: dst.as_mut_slice())!=-1: return false
+	return cli_native_module(extension: b"",edit dst: dst.as_mut_slice().take_mut(13))==-1
+
+pub fn test_cli_bound_capacity() -> bool:
+	var nodes: FixedArray[u32, 7]=fixed_new()
+	var buf: FixedArray[u8, 14]=fixed_new()
+	var answer: FixedArray[u32, 4]=fixed_new()
+	var error: FixedArray[u8, 128]=fixed_new()
+	if cli_native_module(extension: b"",edit dst: buf.as_mut_slice())!=14: return false
+	return cli_bound(name: b"x",target: b"linux",raw: b"[]",named: false,direct: 0,edit nodes: nodes.as_mut_slice(),edit buf: buf.as_mut_slice(),edit answer: answer.as_mut_slice(),edit error: error.as_mut_slice())==-1

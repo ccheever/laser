@@ -1,6 +1,8 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
+  "selection_tests": 3,
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "events": {
     "omit": 3208,
@@ -36,13 +38,13 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 555,
+    "passed": 558,
     "failed": 0
   },
   "native": {
-    "approved": 1242,
-    "total": 1730,
-    "residual": 488
+    "approved": 1252,
+    "total": 1742,
+    "residual": 490
   },
   "generated_false_true": {
     "equal": [
@@ -60,11 +62,11 @@
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "wasm32": {
-    "approved": 1998,
-    "total": 2560,
-    "residual": 562
+    "approved": 2019,
+    "total": 2586,
+    "residual": 567
   },
-  "wasm_tests": 555,
+  "wasm_tests": 558,
   "mutations": {
     "skipped generation": {
       "was": "if as_u32(n)>dst.len:",
@@ -279,40 +281,6 @@
     "$TMPDIR/grammar_inline",
     "rustc --version",
     "laser build $TMPDIR/wasmcheck.lsrk --release --lean --target=wasm32 -o $TMPDIR/wasmcheck.wasm --json",
-    "node oracle/wasm.js $TMPDIR/wasmcheck.wasm",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json"
+    "node oracle/wasm.js $TMPDIR/wasmcheck.wasm"
   ]
 }

@@ -1,19 +1,43 @@
     Blocking waiting for file lock on package cache
+warning: unused import: `NodeType`
+ --> web/src/list_window.rs:4:37
+  |
+4 | use exact_kernel_style::{Dimension, NodeType, PropId, RowValue, StyleId, StyleProps, StyleValue};
+  |                                     ^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `BindingKind`, `EventKind`, and `RegionKind`
+ --> web/src/list_window.rs:5:18
+  |
+5 | use exact_plan::{BindingKind, EventKind, NodesId, NodesRow, Opcode, RegionKind, RegionsId, Value};
+  |                  ^^^^^^^^^^^  ^^^^^^^^^                             ^^^^^^^^^^
+
+warning: unused import: `std::collections::BTreeMap`
+ --> web/src/list_window.rs:6:5
+  |
+6 | use std::collections::BTreeMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
 warning: unused import: `Selection`
  --> web/src/list_window_lazy.rs:2:26
   |
 2 | use crate::list_window::{Selection, Window};
   |                          ^^^^^^^^^
-  |
-  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
-warning: unused import: `NodeType`
+warning: unused imports: `NodeType` and `PropId`
  --> web/src/list_window_lazy.rs:4:26
   |
 4 | use exact_kernel_style::{NodeType, PropId};
-  |                          ^^^^^^^^
+  |                          ^^^^^^^^  ^^^^^^
 
-warning: unused imports: `ColorValue`, `Column`, `generated::MetricValue`, `roles`, and `self`
+warning: unused imports: `BindingKind`, `EventKind`, and `NodesRow`
+ --> web/src/list_window_lazy.rs:5:18
+  |
+5 | use exact_plan::{BindingKind, EventKind, NodesId, NodesRow, Opcode};
+  |                  ^^^^^^^^^^^  ^^^^^^^^^           ^^^^^^^^
+
+warning: unused imports: `ColorValue`, `Column`, `Unit`, `generated::MetricValue`, `roles`, `self`, and `self`
   --> web/src/grouped.rs:6:5
    |
  6 |     generated::MetricValue,
@@ -22,31 +46,38 @@ warning: unused imports: `ColorValue`, `Column`, `generated::MetricValue`, `role
  8 |         metrics::{self, Column},
    |                   ^^^^  ^^^^^^
  9 |         relative::{self, Unit},
+   |                    ^^^^  ^^^^
 10 |         roles,
    |         ^^^^^
 11 |     },
 12 |     ColorValue, NodeType, PropId, StyleId,
    |     ^^^^^^^^^^
 
-warning: unused imports: `HashMap`, `HashSet`, and `fmt::Write`
-  --> web/src/grouped.rs:18:39
+warning: unused import: `ArmsId`
+  --> web/src/grouped.rs:15:5
+   |
+15 |     ArmsId, BindingKind, BindingsId, Code, NodesId, Opcode, RegionKind, StrId, Value,
+   |     ^^^^^^
+
+warning: unused imports: `BTreeSet`, `HashMap`, `HashSet`, and `fmt::Write`
+  --> web/src/grouped.rs:18:29
    |
 18 |     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
-   |                                       ^^^^^^^  ^^^^^^^
+   |                             ^^^^^^^^  ^^^^^^^  ^^^^^^^
 19 |     fmt::Write,
    |     ^^^^^^^^^^
 
-warning: unused imports: `BindingKind` and `Opcode`
+warning: unused imports: `BindingKind`, `EventKind`, and `Opcode`
  --> web/src/height_drag.rs:5:18
   |
 5 | use exact_plan::{BindingKind, EventKind, NodesId, Opcode};
-  |                  ^^^^^^^^^^^                      ^^^^^^
+  |                  ^^^^^^^^^^^  ^^^^^^^^^           ^^^^^^
 
-warning: unused import: `fmt::Write`
- --> web/src/height_drag.rs:7:34
+warning: unused imports: `collections::BTreeMap` and `fmt::Write`
+ --> web/src/height_drag.rs:7:11
   |
 7 | use std::{collections::BTreeMap, fmt::Write};
-  |                                  ^^^^^^^^^^
+  |           ^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^
 
 warning: associated items `start_only`, `uniform`, and `nonzero` are never used
   --> web/src/reach.rs:47:19
@@ -66,17 +97,23 @@ warning: associated items `start_only`, `uniform`, and `nonzero` are never used
    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: method `estimated` is never used
-   --> web/src/list_window.rs:446:19
+   --> web/src/list_window.rs:415:19
     |
-352 | impl Selection {
+321 | impl Selection {
     | -------------- method in this implementation
 ...
-446 |     pub(crate) fn estimated(self) -> bool {
+415 |     pub(crate) fn estimated(self) -> bool {
     |                   ^^^^^^^^^
 
-warning: `exact-static-web` (lib) generated 8 warnings (run `cargo fix --lib -p exact-static-web` to apply 6 suggestions)
+warning: function `is_prop` is never used
+   --> web/src/grouped.rs:132:4
+    |
+132 | fn is_prop(binding: &exact_plan::BindingsRow, id: PropId) -> bool {
+    |    ^^^^^^^
+
+warning: `exact-static-web` (lib) generated 14 warnings (run `cargo fix --lib -p exact-static-web` to apply 11 suggestions)
    Compiling exact-painted v0.1.0 ($TMPDIR/linked/painted)
-    Finished `test` profile [unoptimized] target(s) in 59.45s
+    Finished `test` profile [unoptimized] target(s) in 5m 45s
      Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-painted/64dfa0b387343466/out/exact_painted-64dfa0b387343466)
 
 running 0 tests
@@ -87,7 +124,7 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
 
      Running tests/browser.rs ($CARGO_TARGET_DIR/debug/build/exact-painted/73184bad05524f39/out/browser-73184bad05524f39)
 
@@ -99,19 +136,19 @@ test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; fini
 
 running 10 tests
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
 
      Running tests/oracle.rs ($CARGO_TARGET_DIR/debug/build/exact-painted/6b186d548bd04f55/out/oracle-6b186d548bd04f55)
 
 running 24 tests
 
-test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
 
      Running tests/pass2.rs ($CARGO_TARGET_DIR/debug/build/exact-painted/05e640eccda1e143/out/pass2-05e640eccda1e143)
 
 running 13 tests
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.54s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
 
      Running tests/pixels.rs ($CARGO_TARGET_DIR/debug/build/exact-painted/e13044e8bca2b949/out/pixels-e13044e8bca2b949)
 
@@ -126,7 +163,7 @@ awaited round-clip@2x: 572 pixels differ; a clip has no radii, and a rounded scr
 awaited dashed@1x: 240 pixels differ; paint has no border style, so a dashed border is drawn solid
 awaited dashed@2x: 928 pixels differ; paint has no border style, so a dashed border is drawn solid
 
-thread 'display_lists_draw_exact2s_pixels' (3866784) panicked at painted/tests/pixels.rs:280:5:
+thread 'display_lists_draw_exact2s_pixels' (1350043) panicked at painted/tests/pixels.rs:280:5:
 hidden@1x holds; remove its AWAITED entry
 hidden@2x holds; remove its AWAITED entry
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
@@ -135,7 +172,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     display_lists_draw_exact2s_pixels
 
-test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
 
 error: test failed, to rerun pass `-p exact-painted --test pixels`
    Doc-tests exact_painted

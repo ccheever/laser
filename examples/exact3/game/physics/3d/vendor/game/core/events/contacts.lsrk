@@ -52,36 +52,6 @@ fn gc_events_read_anchors(src: Slice[u8], edit r: GcEventsReader, slots: bool) -
 fn gc_events_empty(a: GcEventsAnchors) -> bool:
 	return a.primary==0 and a.slots==0
 
-fn gc_events_write_anchors(src: Slice[u8], a: GcEventsAnchors, edit dst: Slice[u8]) -> u32:
-	if gc_events_empty(a): return 0
-	if a.slots==0: return gc_events_copy(edit dst:, at: 0, src:, first: 0, n: a.first)
-	return gc_events_copy(edit dst:, at: 0, src:, first: 0, n: a.end_pos)
-
-@export_abi
-pub fn gc_events_anchors(src: Slice[u8], slots: bool, edit dst: Slice[u8]) -> GcBlockResult:
-	var r=gc_events_start()
-	let a=gc_events_read_anchors(src:, edit r:, slots:)
-	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-	let n=gc_events_write_anchors(src:, a:, edit dst:)
-	return gc_events_result(r:, size: src.len, written: n)
-
-@export_abi
-pub fn gc_events_slot_anchor(src: Slice[u8], player: u8, view, slot: u32) -> u32:
-	if slot>1: return GC_EVENTS_BAD
-	var r=gc_events_start()
-	let a=gc_events_read_anchors(src:, edit r:, slots: true)
-	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-	let k=gc_events_key(player:, view:, slot:)
-	var p=a.first
-	let n=a.slots
-	for i in 0..<n:
-		let key=gc_events_slot_key(src:, p:)
-		let xy=p+5+gc_events_pointer_size(src:, p: p+5)
-		if key==k: return xy
-		if key>k: break
-		p=xy+9
-	return GC_EVENTS_BAD
-
 // action 0 ignores, 1 inserts, 2 updates only the sample, 3 releases.
 fn gc_events_transition(found: bool, phase: u8) -> u32:
 	if not found:
@@ -91,58 +61,474 @@ fn gc_events_transition(found: bool, phase: u8) -> u32:
 	if phase==1: return 2
 	return 3
 
-// Change one contact in a detached slot vector. 'at' carries whether
-// the tick sees this sample. Its original owner survives every move.
+// The host keeps two vectors of these rows between calls and lends them.
+// K reads them from the wire, writes them back, finds and edits them and
+// writes the Rust Debug text of each. Slot, phase and flags are Data tags.
+record GcEventsAnchorRow:
+	player: u8
+	view: u32
+	x: i32
+	y: i32
+
+record GcEventsHeldRow:
+	player: u8
+	slot: u32
+	x: i32
+	y: i32
+	width: u32
+	height: u32
+	view: u32
+	phase: u32
+	ray: u8
+	ox: i32
+	oy: i32
+	oz: i32
+	dx: i32
+	dy: i32
+	dz: i32
+	ax: i32
+	ay: i32
+	owned: u8
+
+// status and offset as GcBlockResult; on success `at` is the end of the
+// lists and primary and held count the rows. Admission reports in `at`
+// whether the tick sees the sample.
+record GcEventsRows:
+	status: u32
+	at: u32
+	primary: u32
+	held: u32
+
+fn gc_events_rows(status, at, primary, held: u32) -> GcEventsRows:
+	return GcEventsRows(status:, at:, primary:, held:)
+
+fn gc_events_i32(src: Slice[u8], at: u32) -> i32:
+	return as_i32(src.read_u32_le(at))
+
+// The held contact at p, whose bytes the reader accepted.
+fn gc_events_held_row(src: Slice[u8], p: u32) -> GcEventsHeldRow:
+	let ray=src[p+29]
+	var row=GcEventsHeldRow(player: src[p], slot: src.read_u32_le(p+1), x: gc_events_i32(src:, at: p+5), y: gc_events_i32(src:, at: p+9), width: src.read_u32_le(p+13), height: src.read_u32_le(p+17), view: src.read_u32_le(p+21), phase: src.read_u32_le(p+25), ray:, ox: 0, oy: 0, oz: 0, dx: 0, dy: 0, dz: 0, ax: 0, ay: 0, owned: 0)
+	var q=p+30
+	if ray!=0:
+		row.ox=gc_events_i32(src:, at: q)
+		row.oy=gc_events_i32(src:, at: q+4)
+		row.oz=gc_events_i32(src:, at: q+8)
+		row.dx=gc_events_i32(src:, at: q+12)
+		row.dy=gc_events_i32(src:, at: q+16)
+		row.dz=gc_events_i32(src:, at: q+20)
+		q=q+24
+	row.ax=gc_events_i32(src:, at: q)
+	row.ay=gc_events_i32(src:, at: q+4)
+	row.owned=src[q+8]
+	return row
+
+// Rows of the lists at `at`. A save's tail (lists false) may omit either
+// list and must end the bytes; an event frame (lists true) holds both and
+// continues after them.
 @export_abi
-pub fn gc_events_contact_admit(src, sample: Slice[u8], player: u8, slot: u32, owned: bool, edit dst: Slice[u8]) -> GcBlockResult:
+pub fn gc_events_rows_read(src: Slice[u8], at: u32, slots, lists: bool, edit primary: Slice[GcEventsAnchorRow], edit held: Slice[GcEventsHeldRow]) -> GcEventsRows:
+	if at>src.len: return gc_events_rows(status: 1, at: src.len, primary: 0, held: 0)
+	let tail=src.tail(at)
 	var r=gc_events_start()
-	let a=gc_events_read_anchors(src:, edit r:, slots: true)
-	if r.error!=0 or r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-	var s=gc_events_start()
-	if not gc_events_pointer(src: sample, edit r: s) or s.pos!=sample.len:
-		return gc_events_result(r: s, size: sample.len, written: 0)
-	if slot>1: return GcBlockResult(status: 5, at: 0, length: 0)
-	let k=gc_events_key(player:, view: sample.read_u32_le(16), slot:)
-	let n=a.slots
-	var p=a.first
-	var end=p
-	var found=false
+	let a=gc_events_read_anchors(src: tail, edit r:, slots: slots or lists)
+	if r.error!=0: return gc_events_rows(status: r.error, at: at+r.at, primary: 0, held: 0)
+	if not lists and r.pos!=tail.len: return gc_events_rows(status: 8, at: at+r.pos, primary: 0, held: 0)
+	let n=a.primary
+	let m=a.slots
+	if n>primary.len or m>held.len: return gc_events_rows(status: 9, at: at+r.pos, primary: 0, held: 0)
 	for i in 0..<n:
-		let key=gc_events_slot_key(src:, p:)
-		if key>k: break
-		end=p+14+gc_events_pointer_size(src:, p: p+5)
-		if key==k:
-			found=true
-			break
-		p=end
-	let action=gc_events_transition(found:, phase: sample[20])
-	var visible: u32=0
-	var count=n
+		let p=4+13*i
+		primary[i]=GcEventsAnchorRow(player: tail[p], view: tail.read_u32_le(p+1), x: gc_events_i32(src: tail, at: p+5), y: gc_events_i32(src: tail, at: p+9))
+	var p=a.first
+	for i in 0..<m:
+		held[i]=gc_events_held_row(src: tail, p:)
+		p=p+14+gc_events_pointer_size(src: tail, p: p+5)
+	return gc_events_rows(status: 0, at: at+r.pos, primary: n, held: m)
+
+fn gc_events_anchor_wire(edit dst: Slice[u8], at: u32, primary: Slice[GcEventsAnchorRow], count: u32) -> u32:
+	if count>primary.len: return GC_EVENTS_BAD
+	var pos=gc_events_word(edit dst:, at:, value: count)
+	for i in 0..<count:
+		let a=primary[i]
+		if pos>=dst.len: return GC_EVENTS_BAD
+		dst[pos]=a.player
+		pos=gc_events_word(edit dst:, at: pos+1, value: a.view)
+		pos=gc_events_word(edit dst:, at: pos, value: as_u32(a.x))
+		pos=gc_events_word(edit dst:, at: pos, value: as_u32(a.y))
+	return pos
+
+fn gc_events_held_bytes(edit dst: Slice[u8], at: u32, h: GcEventsHeldRow) -> u32:
+	if h.slot>1 or h.phase>3 or h.ray>1 or h.owned>1: return GC_EVENTS_BAD
+	if at>=dst.len: return GC_EVENTS_BAD
+	dst[at]=h.player
+	var pos=gc_events_word(edit dst:, at: at+1, value: h.slot)
+	pos=gc_events_word(edit dst:, at: pos, value: as_u32(h.x))
+	pos=gc_events_word(edit dst:, at: pos, value: as_u32(h.y))
+	pos=gc_events_word(edit dst:, at: pos, value: h.width)
+	pos=gc_events_word(edit dst:, at: pos, value: h.height)
+	pos=gc_events_word(edit dst:, at: pos, value: h.view)
+	pos=gc_events_word(edit dst:, at: pos, value: h.phase)
+	if pos>=dst.len: return GC_EVENTS_BAD
+	dst[pos]=h.ray
+	pos=pos+1
+	if h.ray!=0:
+		pos=gc_events_word(edit dst:, at: pos, value: as_u32(h.ox))
+		pos=gc_events_word(edit dst:, at: pos, value: as_u32(h.oy))
+		pos=gc_events_word(edit dst:, at: pos, value: as_u32(h.oz))
+		pos=gc_events_word(edit dst:, at: pos, value: as_u32(h.dx))
+		pos=gc_events_word(edit dst:, at: pos, value: as_u32(h.dy))
+		pos=gc_events_word(edit dst:, at: pos, value: as_u32(h.dz))
+	pos=gc_events_word(edit dst:, at: pos, value: as_u32(h.ax))
+	pos=gc_events_word(edit dst:, at: pos, value: as_u32(h.ay))
+	if pos>=dst.len: return GC_EVENTS_BAD
+	dst[pos]=h.owned
+	return pos+1
+
+fn gc_events_held_wire(edit dst: Slice[u8], at: u32, held: Slice[GcEventsHeldRow], count: u32) -> u32:
+	if count>held.len: return GC_EVENTS_BAD
+	var pos=gc_events_word(edit dst:, at:, value: count)
+	for i in 0..<count:
+		pos=gc_events_held_bytes(edit dst:, at: pos, h: held[i])
+	return pos
+
+// The first `primary` and `held` rows. mode 0 writes a save's tail, which
+// omits empty lists; 1 both lists, as an event frame and the move hash
+// carry them; 2 the primary list alone.
+@export_abi
+pub fn gc_events_rows_write(rows: Slice[GcEventsAnchorRow], primary: u32, slots: Slice[GcEventsHeldRow], held, mode: u32, edit dst: Slice[u8]) -> u32:
+	if mode>2: return GC_EVENTS_BAD
+	if mode==0 and primary==0 and held==0: return 0
+	let pos=gc_events_anchor_wire(edit dst:, at: 0, primary: rows, count: primary)
+	if mode==2 or (mode==0 and held==0): return pos
+	return gc_events_held_wire(edit dst:, at: pos, held: slots, count: held)
+
+// The first of `count` primary anchors of (player, view).
+@export_abi
+pub fn gc_events_rows_primary(primary: Slice[GcEventsAnchorRow], count: u32, player: u8, view: u32) -> u32:
+	facets fuel
+	if count>primary.len: return GC_EVENTS_BAD
+	for i in 0..<count:
+		let a=primary[i]
+		if a.player==player and a.view==view: return i
+	return GC_EVENTS_BAD
+
+fn gc_events_held_less(h: GcEventsHeldRow, player: u8, view, slot: u32) -> bool:
+	if h.player!=player: return h.player<player
+	if h.view!=view: return h.view<view
+	return h.slot<slot
+
+// The first of `count` rows in key order not before (player, view, slot).
+fn gc_events_held_lower(held: Slice[GcEventsHeldRow], count: u32, player: u8, view, slot: u32) -> u32:
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if gc_events_held_less(h: held[mid], player:, view:, slot:): lo=mid+1
+		else: hi=mid
+	return lo
+
+fn gc_events_held_at(held: Slice[GcEventsHeldRow], count, i: u32, player: u8, view, slot: u32) -> bool:
+	if i>=count: return false
+	let h=held[i]
+	return h.player==player and h.view==view and h.slot==slot
+
+// The held contact of (player, view, slot) by binary search of the first
+// `count` rows.
+@export_abi
+pub fn gc_events_rows_find(held: Slice[GcEventsHeldRow], count: u32, player: u8, view, slot: u32) -> u32:
+	if count>held.len: return GC_EVENTS_BAD
+	let i=gc_events_held_lower(held:, count:, player:, view:, slot:)
+	if not gc_events_held_at(held:, count:, i:, player:, view:, slot:): return GC_EVENTS_BAD
+	return i
+
+// Change one contact. The host lends one spare row after `count`. A down
+// inserts in key order with its own anchor and owner, a move replaces the
+// sample and keeps both, a lift removes the row; anything else is ignored.
+// `at` is whether the tick sees the sample: the new owner, else the row's.
+@export_abi
+pub fn gc_events_rows_admit(edit held: Slice[GcEventsHeldRow], count: u32, sample: Slice[GcEventsHeldRow], owned: bool) -> GcEventsRows:
+	if count>held.len or sample.len!=1: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+	let s=sample[0]
+	if s.slot>1: return gc_events_rows(status: 5, at: 0, primary: 0, held: 0)
+	if s.phase>3 or s.ray>1: return gc_events_rows(status: 6, at: 0, primary: 0, held: 0)
+	// The search of gc_events_held_lower: a lent row slice cannot be
+	// passed on as a read-only one.
+	var i: u32=0
+	var hi=count
+	while i<hi:
+		let mid=i+(hi-i)/2
+		if gc_events_held_less(h: held[mid], player: s.player, view: s.view, slot: s.slot): i=mid+1
+		else: hi=mid
+	var found=false
+	if i<count:
+		let h=held[i]
+		found=h.player==s.player and h.view==s.view and h.slot==s.slot
+	let action=gc_events_transition(found:, phase: as_u8(s.phase))
+	if action==0: return gc_events_rows(status: 0, at: 0, primary: 0, held: count)
 	if action==1:
-		count+=1
-		if owned: visible=1
-	if action>=2: visible=as_u32(src[end-1])
-	if action==3: count-=1
-	if action==0: end=p
-	let primary=a.primary
-	if count==0 and primary==0: return GcBlockResult(status: 0, at: visible, length: 0)
-	var pos=gc_events_word(edit dst:, at: 0, value: primary)
-	if primary!=0: pos=gc_events_copy(edit dst:, at: pos, src:, first: 4, n: 13*primary)
-	if count!=0:
-		pos=gc_events_word(edit dst:, at: pos, value: count)
-		pos=gc_events_copy(edit dst:, at: pos, src:, first: a.first, n: p-a.first)
-		if action==1 or action==2:
-			if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-			dst[pos]=player
-			pos=gc_events_word(edit dst:, at: pos+1, value: slot)
-			pos=gd_copy(edit dst:, at: pos, src: sample)
-			if action==1:
-				pos=gc_events_copy(edit dst:, at: pos, src: sample, first: 0, n: 8)
-				if pos>=dst.len: return GcBlockResult(status: 9, at: 0, length: 0)
-				dst[pos]=as_u8(visible)
-				pos+=1
-			else:
-				pos=gc_events_copy(edit dst:, at: pos, src:, first: end-9, n: 9)
-		pos=gc_events_copy(edit dst:, at: pos, src:, first: end, n: a.end_pos-end)
-	if pos==GC_EVENTS_BAD: return GcBlockResult(status: 9, at: 0, length: 0)
-	return GcBlockResult(status: 0, at: visible, length: pos)
+		if count>=held.len: return gc_events_rows(status: 9, at: 0, primary: 0, held: 0)
+		let _=gc_events_held_shift(edit held:, from: i, to: count)
+		var row=s
+		row.ax=s.x
+		row.ay=s.y
+		var flag: u8=0
+		if owned: flag=1
+		row.owned=flag
+		held[i]=row
+		return gc_events_rows(status: 0, at: as_u32(flag), primary: 0, held: count+1)
+	let old=held[i]
+	let seen=as_u32(old.owned)
+	if action==2:
+		var row=s
+		row.ax=old.ax
+		row.ay=old.ay
+		row.owned=old.owned
+		held[i]=row
+		return gc_events_rows(status: 0, at: seen, primary: 0, held: count)
+	let _=gc_events_held_unshift(edit held:, from: i, to: count)
+	return gc_events_rows(status: 0, at: seen, primary: 0, held: count-1)
+
+// Moves rows from..<to one later, freeing `from`. Requires to<held.len.
+fn gc_events_held_shift(edit held: Slice[GcEventsHeldRow], from, to: u32) -> bool:
+	var j=to
+	while j>from:
+		held[j]=held[j-1]
+		j-=1
+	return true
+
+// Moves rows from+1..<to one earlier, dropping `from`.
+fn gc_events_held_unshift(edit held: Slice[GcEventsHeldRow], from, to: u32) -> bool:
+	var j=from
+	while j+1<to:
+		held[j]=held[j+1]
+		j+=1
+	return true
+
+// Rust's Debug text of one row, compact ({:?}) or pretty ({:#?}).
+record GcEventsText:
+	pos: u32
+	depth: u32
+	pretty: bool
+
+fn gc_events_text_put(edit dst: Slice[u8], edit t: GcEventsText, s: Slice[u8]) -> bool:
+	t.pos=gc_events_copy(edit dst:, at: t.pos, src: s, first: 0, n: s.len)
+	return true
+
+fn gc_events_text_indent(edit dst: Slice[u8], edit t: GcEventsText) -> bool:
+	let n=t.depth
+	for i in 0..<n: let _=gc_events_text_put(edit dst:, edit t:, s: b"    ")
+	return true
+
+// Opens "Name {", "Name(" or "[".
+fn gc_events_text_open(edit dst: Slice[u8], edit t: GcEventsText, head: Slice[u8]) -> bool:
+	let _=gc_events_text_put(edit dst:, edit t:, s: head)
+	t.depth+=1
+	if t.pretty: let _=gc_events_text_put(edit dst:, edit t:, s: b"\n")
+	return true
+
+// Starts a field or element; a braced struct pads its first one.
+fn gc_events_text_field(edit dst: Slice[u8], edit t: GcEventsText, first, braced: bool, name: Slice[u8]) -> bool:
+	if t.pretty: let _=gc_events_text_indent(edit dst:, edit t:)
+	if not t.pretty and not first: let _=gc_events_text_put(edit dst:, edit t:, s: b", ")
+	if not t.pretty and first and braced: let _=gc_events_text_put(edit dst:, edit t:, s: b" ")
+	return gc_events_text_put(edit dst:, edit t:, s: name)
+
+fn gc_events_text_next(edit dst: Slice[u8], edit t: GcEventsText) -> bool:
+	if t.pretty: let _=gc_events_text_put(edit dst:, edit t:, s: b",\n")
+	return true
+
+fn gc_events_text_close(edit dst: Slice[u8], edit t: GcEventsText, braced: bool, tail: Slice[u8]) -> bool:
+	if t.depth>0: t.depth-=1
+	if t.pretty: let _=gc_events_text_indent(edit dst:, edit t:)
+	if not t.pretty and braced: let _=gc_events_text_put(edit dst:, edit t:, s: b" ")
+	return gc_events_text_put(edit dst:, edit t:, s: tail)
+
+fn gc_events_text_decimal(edit dst: Slice[u8], edit t: GcEventsText, v: i64) -> bool:
+	var digits: FixedArray[u8, 20]=fixed_new()
+	var n: u32=0
+	var m: u64=as_u64(v)
+	if v<0:
+		let _=gc_events_text_put(edit dst:, edit t:, s: b"-")
+		m=as_u64(0-v)
+	while n==0 or m!=0:
+		if n>=20: return true
+		digits[n]=as_u8(m%10)+48
+		m=m/10
+		n+=1
+	while n>0:
+		n-=1
+		if t.pos>=dst.len:
+			t.pos=GC_EVENTS_BAD
+			return true
+		let at=t.pos
+		dst[at]=digits[n]
+		t.pos=at+1
+	return true
+
+// One element of a tuple or array.
+fn gc_events_text_element(edit dst: Slice[u8], edit t: GcEventsText, first: bool, v: i64) -> bool:
+	let _=gc_events_text_field(edit dst:, edit t:, first:, braced: false, name: b"")
+	let _=gc_events_text_decimal(edit dst:, edit t:, v:)
+	let _=gc_events_text_next(edit dst:, edit t:)
+	return true
+
+fn gc_events_player_text(edit dst: Slice[u8], edit t: GcEventsText, player: u8) -> bool:
+	let _=gc_events_text_open(edit dst:, edit t:, head: b"Player(")
+	let _=gc_events_text_element(edit dst:, edit t:, first: true, v: as_i64(player))
+	let _=gc_events_text_close(edit dst:, edit t:, braced: false, tail: b")")
+	return true
+
+fn gc_events_pair_text(edit dst: Slice[u8], edit t: GcEventsText, x, y: i64) -> bool:
+	let _=gc_events_text_open(edit dst:, edit t:, head: b"[")
+	let _=gc_events_text_element(edit dst:, edit t:, first: true, v: x)
+	let _=gc_events_text_element(edit dst:, edit t:, first: false, v: y)
+	let _=gc_events_text_close(edit dst:, edit t:, braced: false, tail: b"]")
+	return true
+
+fn gc_events_triple_text(edit dst: Slice[u8], edit t: GcEventsText, x, y, z: i32) -> bool:
+	let _=gc_events_text_open(edit dst:, edit t:, head: b"[")
+	let _=gc_events_text_element(edit dst:, edit t:, first: true, v: as_i64(x))
+	let _=gc_events_text_element(edit dst:, edit t:, first: false, v: as_i64(y))
+	let _=gc_events_text_element(edit dst:, edit t:, first: false, v: as_i64(z))
+	let _=gc_events_text_close(edit dst:, edit t:, braced: false, tail: b"]")
+	return true
+
+fn gc_events_anchor_text(edit dst: Slice[u8], edit t: GcEventsText, a: GcEventsAnchorRow) -> bool:
+	let _=gc_events_text_open(edit dst:, edit t:, head: b"ContactAnchor(")
+	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: false, name: b"")
+	let _=gc_events_player_text(edit dst:, edit t:, player: a.player)
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_element(edit dst:, edit t:, first: false, v: as_i64(a.view))
+	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: false, name: b"")
+	let _=gc_events_pair_text(edit dst:, edit t:, x: as_i64(a.x), y: as_i64(a.y))
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_close(edit dst:, edit t:, braced: false, tail: b")")
+	return true
+
+fn gc_events_ray_text(edit dst: Slice[u8], edit t: GcEventsText, h: GcEventsHeldRow) -> bool:
+	if h.ray==0:
+		let _=gc_events_text_put(edit dst:, edit t:, s: b"None")
+		return true
+	let _=gc_events_text_open(edit dst:, edit t:, head: b"Some(")
+	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: false, name: b"")
+	let _=gc_events_text_open(edit dst:, edit t:, head: b"Ray {")
+	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: true, name: b"origin: ")
+	let _=gc_events_triple_text(edit dst:, edit t:, x: h.ox, y: h.oy, z: h.oz)
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"direction: ")
+	let _=gc_events_triple_text(edit dst:, edit t:, x: h.dx, y: h.dy, z: h.dz)
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_close(edit dst:, edit t:, braced: true, tail: b"}")
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_close(edit dst:, edit t:, braced: false, tail: b")")
+	return true
+
+fn gc_events_phase_text(edit dst: Slice[u8], edit t: GcEventsText, phase: u32) -> bool:
+	if phase==0: return gc_events_text_put(edit dst:, edit t:, s: b"Down")
+	if phase==1: return gc_events_text_put(edit dst:, edit t:, s: b"Move")
+	if phase==2: return gc_events_text_put(edit dst:, edit t:, s: b"Up")
+	return gc_events_text_put(edit dst:, edit t:, s: b"Cancel")
+
+fn gc_events_pointer_text(edit dst: Slice[u8], edit t: GcEventsText, h: GcEventsHeldRow) -> bool:
+	let _=gc_events_text_open(edit dst:, edit t:, head: b"Pointer {")
+	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: true, name: b"position: ")
+	let _=gc_events_pair_text(edit dst:, edit t:, x: as_i64(h.x), y: as_i64(h.y))
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"view_size: ")
+	let _=gc_events_pair_text(edit dst:, edit t:, x: as_i64(h.width), y: as_i64(h.height))
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"view: ")
+	let _=gc_events_text_decimal(edit dst:, edit t:, v: as_i64(h.view))
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"phase: ")
+	let _=gc_events_phase_text(edit dst:, edit t:, phase: h.phase)
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"ray: ")
+	let _=gc_events_ray_text(edit dst:, edit t:, h:)
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_close(edit dst:, edit t:, braced: true, tail: b"}")
+	return true
+
+fn gc_events_held_text(edit dst: Slice[u8], edit t: GcEventsText, h: GcEventsHeldRow) -> bool:
+	let _=gc_events_text_open(edit dst:, edit t:, head: b"HeldContact {")
+	let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: true, name: b"player: ")
+	let _=gc_events_player_text(edit dst:, edit t:, player: h.player)
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"slot: ")
+	if h.slot==0: let _=gc_events_text_put(edit dst:, edit t:, s: b"First")
+	else: let _=gc_events_text_put(edit dst:, edit t:, s: b"Second")
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"pointer: ")
+	let _=gc_events_pointer_text(edit dst:, edit t:, h:)
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"anchor: ")
+	let _=gc_events_pair_text(edit dst:, edit t:, x: as_i64(h.ax), y: as_i64(h.ay))
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"owned: ")
+	if h.owned==0: let _=gc_events_text_put(edit dst:, edit t:, s: b"false")
+	else: let _=gc_events_text_put(edit dst:, edit t:, s: b"true")
+	let _=gc_events_text_next(edit dst:, edit t:)
+	let _=gc_events_text_close(edit dst:, edit t:, braced: true, tail: b"}")
+	return true
+
+fn gc_events_held_valid(h: GcEventsHeldRow) -> bool:
+	return h.slot<=1 and h.phase<=3 and h.ray<=1 and h.owned<=1
+
+// A Vec opens as "[" and closes as "]" unless it is empty: "[]" in both forms.
+fn gc_events_list_open(edit dst: Slice[u8], edit t: GcEventsText, empty: bool) -> bool:
+	if empty: return gc_events_text_put(edit dst:, edit t:, s: b"[]")
+	return gc_events_text_open(edit dst:, edit t:, head: b"[")
+
+fn gc_events_list_close(edit dst: Slice[u8], edit t: GcEventsText, empty: bool) -> bool:
+	if empty: return true
+	return gc_events_text_close(edit dst:, edit t:, braced: false, tail: b"]")
+
+fn gc_events_primary_text(edit dst: Slice[u8], edit t: GcEventsText, primary: Slice[GcEventsAnchorRow], n: u32) -> bool:
+	let _=gc_events_list_open(edit dst:, edit t:, empty: n==0)
+	for i in 0..<n:
+		let _=gc_events_text_field(edit dst:, edit t:, first: i==0, braced: false, name: b"")
+		let _=gc_events_anchor_text(edit dst:, edit t:, a: primary[i])
+		let _=gc_events_text_next(edit dst:, edit t:)
+	return gc_events_list_close(edit dst:, edit t:, empty: n==0)
+
+fn gc_events_slots_text(edit dst: Slice[u8], edit t: GcEventsText, held: Slice[GcEventsHeldRow], n: u32) -> bool:
+	let _=gc_events_list_open(edit dst:, edit t:, empty: n==0)
+	for i in 0..<n:
+		let _=gc_events_text_field(edit dst:, edit t:, first: i==0, braced: false, name: b"")
+		let _=gc_events_held_text(edit dst:, edit t:, h: held[i])
+		let _=gc_events_text_next(edit dst:, edit t:)
+	return gc_events_list_close(edit dst:, edit t:, empty: n==0)
+
+// The first `primaries` and `helds` rows are live. kind 0 writes
+// primary[index] as Rust's ContactAnchor, 1 held[index] as HeldContact,
+// 2 the live rows as the Anchors struct, whose slots field exists when
+// index is 1 (the build declares two contacts). A row with an undeclared
+// tag has no Rust value.
+@export_abi
+pub fn gc_events_rows_text(primary: Slice[GcEventsAnchorRow], primaries: u32, held: Slice[GcEventsHeldRow], helds, kind, index: u32, pretty: bool, edit dst: Slice[u8]) -> u32:
+	var t=GcEventsText(pos: 0, depth: 0, pretty:)
+	if primaries>primary.len or helds>held.len: return GC_EVENTS_BAD
+	if kind==0:
+		if index>=primaries: return GC_EVENTS_BAD
+		let _=gc_events_anchor_text(edit dst:, edit t:, a: primary[index])
+		return t.pos
+	if kind==2:
+		if index>1 or (index==0 and helds!=0): return GC_EVENTS_BAD
+		for i in 0..<helds:
+			if not gc_events_held_valid(h: held[i]): return GC_EVENTS_BAD
+		let _=gc_events_text_open(edit dst:, edit t:, head: b"Anchors {")
+		let _=gc_events_text_field(edit dst:, edit t:, first: true, braced: true, name: b"primary: ")
+		let _=gc_events_primary_text(edit dst:, edit t:, primary:, n: primaries)
+		let _=gc_events_text_next(edit dst:, edit t:)
+		if index==1:
+			let _=gc_events_text_field(edit dst:, edit t:, first: false, braced: true, name: b"slots: ")
+			let _=gc_events_slots_text(edit dst:, edit t:, held:, n: helds)
+			let _=gc_events_text_next(edit dst:, edit t:)
+		let _=gc_events_text_close(edit dst:, edit t:, braced: true, tail: b"}")
+		return t.pos
+	if kind!=1 or index>=helds: return GC_EVENTS_BAD
+	let h=held[index]
+	if not gc_events_held_valid(h:): return GC_EVENTS_BAD
+	let _=gc_events_held_text(edit dst:, edit t:, h:)
+	return t.pos

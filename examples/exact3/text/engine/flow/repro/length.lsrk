@@ -1,0 +1,5 @@
+owner LengthProbe:
+	count: u32=0
+	fn measure(text: Slice[u8]) -> u32:
+		count=text.len
+		return count

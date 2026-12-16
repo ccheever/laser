@@ -1,0 +1,96 @@
+// Private session slots in gd_start. 60 live, 61 input length, 62 output
+// length, 63 last encoded arena, 64 scope barrier. The host owns raw loans.
+pub fn rf_new(edit w: Slice[u32], g: u32) -> bool:
+	if not gd_init(edit w:, generation: g, caps: 0): return false
+	w[60]=1
+	return true
+
+pub fn rf_free(edit w: Slice[u32]) -> bool:
+	if w[60]==0: return false
+	for i in 0..<gd_start:
+		w[i]=0
+	return true
+
+pub fn rf_input(edit w: Slice[u32], edit data: Slice[u8], n: u32) -> bool:
+	if n>data.len: return false
+	let old=w[61]
+	if old<n:
+		for i in old..<n:
+			data[i]=0
+	w[61]=n
+	return true
+
+pub fn rf_output(w: Slice[u32]) -> u32:
+	return w[62]
+
+pub fn rf_arena(w: Slice[u32]) -> u32:
+	return w[63]
+
+pub fn rf_staged(w: Slice[u32]) -> u32:
+	return w[64]
+
+pub fn rf_caps(edit w: Slice[u32], bits: u32) -> bool:
+	w[6]=bits
+	return true
+
+pub fn rf_surface(edit w: Slice[u32], id, attached: u32) -> bool:
+	// Surface edits are independent of an outstanding resource delta.
+	let phase=w[45]
+	w[45]=0
+	let before=w[0]
+	let ok=gd_surface(edit w:, id:, attach: attached!=0)
+	if phase!=0 and w[0]!=before:
+		// Preserve the new surface node across rollback.
+		w[13]=w[0]
+	w[45]=phase
+	return ok
+
+pub fn rf_finish(edit w: Slice[u32], commit: u32) -> bool:
+	if commit==0: return gd_cancel(edit w:)
+	return gd_commit(edit w:)
+
+fn rf_publish(edit w: Slice[u32], n: u64, capacity, kind, k: u32) -> u64:
+	if n==0 or n>as_u64(capacity): return n
+	w[62]=as_u32(n)
+	w[63]=wf_shader.len+3268
+	w[64]=1
+	if kind==1 or kind==3 or kind==6 or kind==7 or kind>=16: w[64]=0
+	if kind==2 or kind==16: w[63]=0
+	if kind==3: w[63]=k
+	if kind==6 or kind==7: w[63]=16
+	if kind==10 or kind==11: w[63]=4
+	if kind>=12 and kind<=14: w[63]=((w[63]+rf_source.len+7)/4)*4+8
+	if kind==17: w[63]=4096
+	return n
+
+pub fn rf_fixture(edit w: Slice[u32], g, kind, k: u32, edit dst: Slice[u8]) -> u64:
+	let n=rf_case(g:, kind:, k:, edit dst:)
+	return rf_publish(edit w:, n:, capacity: dst.len, kind:, k:)
+
+pub fn rf_surface_frame(edit w: Slice[u32], g, id, side, slot: u32, checked: bool, edit dst: Slice[u8]) -> u64:
+	let n=wf_frame(g:, surface: id, width: side, height: side, slot:, kind: 0, k: 0, checked:, edit dst:)
+	return rf_publish(edit w:, n:, capacity: dst.len, kind: 0, k: 0)
+
+// 0 refused, 1 ready, 2 grow the word loan, 3 grow output and retry.
+// On error the last fixture's arena and barrier still describe that fixture.
+pub fn rf_prepare(edit w: Slice[u32], src: Slice[u8], id: u64, web: bool, edit dst: Slice[u8]) -> u32:
+	let drop=gd_cancel(edit w:)
+	let len=w[61]
+	let code=gd_validate(edit w:, src: src.take(len), native: false, runs: true, web:)
+	if code==0: return 1
+	if code==112 or code==1010: return 2
+	var text: FixedArray[u8,512]=fixed_new()
+	var n: u32=0
+	if code>=1000:
+		n=gd_error(edit dst: text.as_mut_slice(), code: code-1000, mode: 0)
+		n=gd_append(edit dst: text.as_mut_slice(), pos: n, text: b"; fix: send a complete frame")
+	else:
+		n=gd_reason(w:, edit dst: text.as_mut_slice(), code:)
+	if dst.len<52+n: return 3
+	var p=wf_four(edit d: dst, p: 0, a: 0x50524745, b: 1, c: 1, e: 0)
+	let stored=gd_put(edit dst:, p:, n: 8, x: id)
+	p=wf_four(edit d: dst, p: p+8, a: w[5], b: gd_ReplyBody_Refused, c: w[16], e: n)
+	p=wf_word(edit d: dst, p:, x: 0)
+	p=gd_append(edit dst:, pos: p, text: text.as_slice().take(n))
+	w[62]=as_u32(rf_seal(edit dst:, p:))
+	return 0

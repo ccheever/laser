@@ -72,6 +72,9 @@ fn vl_arena(edit h: Slice[u32],edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if h[8]==0:
 		let done42=vl_new(edit h:, sharing: h[65])
+		h[6]=vl_alloc(edit h:, n: 16)
+		if h[2]!=0: return 4294967295
+		h[20]=16
 	h[4]=h[65]
 	h[5]=h[67]
 	h[18]=h[68]
@@ -137,3 +140,68 @@ fn vl_arena(edit h: Slice[u32],edit d: Slice[u8]) -> u32:
 		if op<=4: n=vl_put(h:, edit d:, pos: n, node: v)
 		n=vl_tail(h:, edit d:, pos: n, old:)
 	return n
+
+// DagArena between calls, without copying the arena. h holds the arena an
+// earlier vl_run or vl_resume left, ending at h[1]. t is one request: 80
+// header words, of which words 63 to 68 are read, then rows addressed from
+// h[1], then its strings as in vl_load. The top 80 words of h keep the
+// header while the request runs. After a refusal (4294967295), a malformed
+// request (4294967294) or a request that pushes no node (node,
+// structurally_equal, a shared hit) the arena is as it was: the nodes the
+// call pushed leave the hash chains and the header returns. Only a hash
+// table the call grew stays, with the words it took, so the caller reads
+// h[1] again before it retries with a larger h.
+pub fn vl_resume(t: Slice[u8],edit h: Slice[u32],edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if h.len<160 or t.len<320: return 4294967294
+	let n=t.read_u32_le(0)
+	if n<80 or n>t.len/4: return 4294967294
+	let base=h[1]
+	let top=h.len-80
+	if base<80 or h[8]<80 or h[8]>base or base-h[8]<h[21] or h[21]==0: return 4294967294
+	if h[6]<80 or h[6]>base or base-h[6]<h[20] or h[20]<h[7]: return 4294967294
+	if base>top or n-80>top-base: return 4294967295
+	for i in 0..<80:
+		h[top+i]=h[i]
+	let end=base+(n-80)
+	for i in 80..<n:
+		h[base+i-80]=t.read_u32_le(i*4)
+	for i in 63..<69:
+		h[i]=t.read_u32_le(i*4)
+	h[0]=0
+	h[1]=end
+	var at=n*4
+	var ok=h[64]==3 and h[63]>=at and h[63]<=t.len
+	while ok and at<h[63]:
+		var a: u32=0
+		if h[63]-at>=4: a=t.read_u32_le(at)
+		at+=4
+		if at>h[63] or a<base or a>=end: ok=false
+		else:
+			let size=h[a]
+			if size>h[63]-at or size>=end-a: ok=false
+			else:
+				let text=t.tail(at).take(size)
+				if base_validate(text)!=as_u64(size): ok=false
+				for j in 0..<size:
+					h[a+1+j]=as_u32(text[j])
+				at+=size
+	var r: u32=4294967294
+	if ok: r=vl_arena(edit h: h.take_mut(top), edit d:)
+	if r<4294967294 and h[7]!=h[top+7]: return r
+	// Newest first, while the index and the table of this call are in force.
+	var id=h[7]
+	while id>h[top+7]:
+		id-=1
+		if h[4]!=0:
+			let done=vl_unlink(edit h:, a: h[h[6]+id])
+	let used=h[1]
+	let table=h[8]
+	let size=h[21]
+	for i in 0..<80:
+		h[i]=h[top+i]
+	if table!=h[8]:
+		h[1]=used
+		h[8]=table
+		h[21]=size
+	return r

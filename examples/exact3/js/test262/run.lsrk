@@ -1,3 +1,5 @@
+from "shared.lsrk" import T262Span, T262Row
+
 // Run mask: sloppy, strict, module, dropped sloppy. Higher codes are
 // terminal exclusions (16 sloppy, 32 and 64 blocking policy).
 @export_abi
@@ -158,3 +160,66 @@ pub fn t262_attribution(kind: u32,raw: bool,at: u64,ends: Slice[u64]) -> u32:
 	for i in 0..<ends.len:
 		if p<ends[i]: return i
 	return ends.len
+
+// A loan consists of the path exclusions, the unsupported features
+// and the candidate features, in that order. Prefix checks precede
+// feature tests, which follow the test's own declaration order.
+@export_abi
+pub fn t262_screen(path,data: Slice[u8],rows: Slice[T262Row]) -> u32:
+	var start: u32=0
+	for i in 0..<rows.len:
+		let r=rows[i]
+		let text=data.take(r.key.hi).tail(r.key.lo)
+		if r.tag==0:
+			if t262_prefix(path:,prefix:text): return i
+			start=i+1
+		if r.tag==2:
+			for j in start..<i:
+				let candidate=rows[j]
+				if candidate.tag!=1: break
+				if t262_eq(a:text,b:data.take(candidate.key.hi).tail(candidate.key.lo)): return i
+	return rows.len
+
+// One slot per scheduled run. 0 terminates the stream, 1/2/4 request a
+// particular kind, 8 records the missing sloppy alternative.
+@export_abi
+pub fn t262_schedule(mask: u32,edit slots: Slice[u32]) -> u32:
+	requires slots.len>=4
+	var n: u32=0
+	for i in 0..<3:
+		let kind=as_u32(1)<<i
+		if (mask&kind)==0: continue
+		slots[n]=kind
+		n+=1
+	slots[3]=mask&8
+	return n
+
+// A short completion cannot publish the line or advance its interval.
+@export_abi
+pub fn t262_stage(index: u32,text: Slice[u8],edit ends: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if index>=ends.len: return 0xffffffffffffffff
+	var pos: u64=0
+	if index!=0: pos=ends[index-1]
+	if pos>4294967295: return 0xffffffffffffffff
+	let size=pos+as_u64(text.len)+1
+	if size>as_u64(dst.len): return size
+	let end=t262_put(edit dst:,pos:as_u32(pos),s:text)
+	dst[end]=10
+	ends[index]=size
+	return size
+
+@export_abi
+pub fn t262_context(tag: u32,name,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if tag==16: return t262_put(edit dst:,pos:0,s:b"sloppy mode")
+	if tag==32: return t262_put(edit dst:,pos:0,s:b"CanBlockIsFalse")
+	if tag==64: return t262_put(edit dst:,pos:0,s:b"CanBlockIsTrue")
+	if tag==7: return t262_put(edit dst:,pos:0,s:b"the file asks for no run")
+	var n: u32=0
+	if tag==1: n=t262_put(edit dst:,pos:0,s:b"harness file ")
+	if tag==2: n=t262_put(edit dst:,pos:0,s:b"in harness ")
+	if tag==3: n=t262_put(edit dst:,pos:0,s:b"calls ")
+	if tag==4: n=t262_put(edit dst:,pos:0,s:b"metadata")
+	n=t262_put(edit dst:,pos:n,s:name)
+	if tag==3: return n
+	n=t262_put(edit dst:,pos:n,s:b": ")
+	return t262_put(edit dst:,pos:n,s:detail)

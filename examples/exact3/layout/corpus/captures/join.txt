@@ -6,7 +6,16 @@ vendor/base/radix.lsrk
 vendor/base/pull.lsrk
 vendor/base/digest.lsrk
 vendor/base/json.lsrk
+paths.lsrk
 captures.lsrk
 parse.lsrk
 browser.lsrk
 store.lsrk
+documents.lsrk
+rows.lsrk
+operations.lsrk
+protocol.lsrk
+batches.lsrk
+transfer.lsrk
+flow.lsrk
+admission.lsrk
