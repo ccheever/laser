@@ -1,0 +1,3 @@
+file	line	was	became	reason
+paint.lsrk	53	<	<=	When dx equals inset the added assignment writes that same i32 value.
+paint.lsrk	55	<	<=	The extra path sets the i32 value zero to zero.

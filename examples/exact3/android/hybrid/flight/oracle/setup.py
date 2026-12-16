@@ -86,6 +86,9 @@ def install(pkg,oracle):
     body=body.replace("flight: FlightState,", "flight: [u64; 18],").replace("flight: FlightState::Idle,", "flight: [0; 18],")
     assert body.count("flight: [")==2
     lib.write_text(body)
+    return entries()
+
+def entries():
     main=("flight_1247","one_in_flight_coalesces")
     return {
         "ah_flight_copy":("0","exact_android","ah_flight_seed_storage"),
@@ -132,9 +135,22 @@ CHANGES=[
 
 def extra(pkg,oracle):
     journeys(pkg,oracle)
-    with (pkg/"src/flight.rs").open("a") as out:
+    path=pkg/"src/flight.rs"
+    if "fn run_flight(" in path.read_text():
+        import runpy
+        probe=runpy.run_path(str(oracle/"answers.py"))
+        path.write_text(probe["instrument"](path.read_text(),entries()))
+    with path.open("a") as out:
         tests=(oracle/"boundaries.rs").read_text()
         if "fn run_flight(" in (pkg/"src/flight.rs").read_text():
+            tests=tests.replace("assert!(!first.is_empty());", """
+    assert!(first.len()>7);
+    assert_eq!(first.as_slice(),session.delta_buf.as_slice());
+    let visits = [u64::MAX,1,1,2,4,0,8,2,6,7,9,3,11,8,15];
+    session.publish_visits(&visits);
+    assert_eq!(session.snapshot_back_popped,visits);
+    session.publish_visits(&[]);
+    assert!(session.snapshot_back_popped.is_empty());""")
             tests=tests.replace("session.next_flight_seq", "session.flight[7]")
             tests=tests.replace("session.seed_skip_encoder_reset_on_refuse", "(session.flight[11] != 0)")
         out.write(tests)
@@ -158,3 +174,10 @@ def journeys(pkg, oracle):
         start = source.index("const "+const+":")
         body += "\n" + source[start:source.index('"##;', start)+4] + "\n"
     (pkg/"tests/flight_probes.rs").write_text(body)
+
+
+def provider_evidence(work):
+    import runpy
+    from pathlib import Path
+    probe=runpy.run_path(str(Path(__file__).with_name("answers.py")))
+    return probe["challenge"](work,entries())

@@ -4,8 +4,8 @@
 
 The existing step oracle compared effect order and live state. It
 missed the helper's owned bytes. Tag 11 observes the borrowed source
-and Rust's actual copy before settlement. K requests the full size
-before copying, including an empty success. A short destination stays
+and Rust's actual copy before settlement. K reports the full required size
+on each copy call, including an empty success. A short destination stays
 untouched. The original replay scratch held 8,192 bytes. It rejected
 the unchanged Wasm control on a 13,364-byte frame. The replay now has
 a separate 16,384-byte comparison buffer. Production accepts the
@@ -149,3 +149,68 @@ K_PIN as check.sh. The fast stage runs fixed cases on Wasm. Surviving
 faults run the three K arms and native comparisons. The package check
 also compares the multiset of Rust case names and outcomes, including
 ignored cases.
+
+## Framebuffer comparison
+
+[paint.lsrk](oracle/probes/paint.lsrk) accepts the two Android header
+sizes, clips the inset rectangle and samples every fourth pixel in
+each axis. A pixel can be both blue and teal. K tests the detail
+banner's lower 80 rows and returns the color counts, four raw ratio
+bit patterns, wait conditions and first failure. The inactive-route
+test's XML reader has distinct behavior for foreign nodes and quoted
+angle brackets. Stage 5 of the tree consumer implements that reader.
+The full witness still needs two actual GPU captures and the modified
+Kotlin APK.
+
+The oracle takes the raw header logic after the adb call and checks
+its text against the stock source. It calls sample_region and
+verify_active_route_paint directly on successful input. A rejected
+header or empty sample is compared with the Rust panic outcome as
+a class. Rust diagnostics and Android timing are outside this check.
+The K entry accepts integer parameters only. Generated cases compare
+the ratios by bits. Fixed inputs straddle the 1%, 25%, 65% and 85%
+thresholds and include joint blue and teal matches. Two of the 40
+mutations add a redundant assignment on integer equality. See
+[the recorded equivalences](oracle/probes/equivalent.tsv).
+
+The probe harness supplies one decoded byte per input byte, fourteen
+u32 words per retained node plus a sentinel, and a u32 stack slot for
+each possible node start. The paint sampler needs eleven u64 output
+words and reads the original bytes in place. These are test costs.
+Neither consumer changes the production query benchmark.
+
+## Dependence on K results
+
+The adapter splits byte frames, popped visits and ink loans at the
+u32 element limit. Only root and role presence is needed, so larger
+lengths saturate. The scratch harness also forces seven-element
+loans, checks the frame against the original source buffer and tests
+duplicate visits, u64::MAX and empty replacement. No multi-gigabyte
+allocation was attempted.
+
+[answers.py](oracle/answers.py) checks the binding inventory against
+the eight entries in setup.py. In the targeted scratch build it
+challenges a scalar result after the K call, leaving output writes
+intact. Each selected case must fail. A second variant substitutes
+a Rust scalar for that result after checking it equals K on the
+fixture. The case passes again, so the dependence check rejects the
+substitution. Each variant runs as a separate process using the same
+compiled switches. The joined package has neither switches nor
+witness expressions. The 33 earlier skip tests run independently.
+
+## Steering run results
+
+The check ran before edits and once for each coverage note change.
+The release counts above were unchanged on compiler 3214567e49.
+All 190 stock and linked test names and outcomes matched. All eight
+return substitutions failed the dependence criterion. The five
+release mutation tables retained their original pin and results.
+
+| Test build | Native Lean approved | Fixed tests on three arms and Wasm | Native differential | Host tests passed | Mutations refused |
+|---|---:|---:|---|---:|---:|
+| Assistive | 132/254 | 3 | 1,000,000 logs and 1,000,000 dumps | 4 | 40/40 |
+| Paint with shared parser | 186/335 | 2 | 1,000,000 dumps and 1,000,000 frames | 2 | 38/40 |
+
+The paint build includes the assistive parser. Each native binary
+also reports one ignored Android test. The [host input examples](repro/)
+passed one three-arm test apiece. Both device rows remain partial.

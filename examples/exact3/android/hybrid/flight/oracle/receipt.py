@@ -20,7 +20,7 @@ import run
 import sweep
 
 data["portable"] = {}
-for name in ["assistive"]:
+for name in ["assistive","paint"]:
     audit = sweep.sweep(name, renew=sys.argv[1]=="audit")
     info = run.check(name, 1_000_000)
     pending = run.command([run.laser, "test", str(Path("flight/repro",name+".lsrk").resolve())], work)

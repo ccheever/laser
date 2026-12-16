@@ -100,11 +100,22 @@ Run `./check.sh audit` to regenerate the sampled mutation receipts.
 Use `./check.sh bench` for paired sequence timings. Results and
 limitations are in [research.md](research.md).
 
-The five K sources total 282 lines. Scaffolding comprises 317 lines
-of Rust adapter code, 411 lines of Rust observation, conversion, probes
-and generated cases (the adapter also uses the FlightState conversion
-from loan.rs), 318 Python lines, 20 shell lines and 374 K replay lines.
-The parent runner, shared providers and generated bindings are separate.
+The five release K sources total 282 lines. The table counts physical
+lines of scaffolding separately. FlightState conversion in loan.rs is
+also used by the adapter. Shared providers, the parent runner and
+generated bindings are outside these counts.
+
+| Scaffolding | Lines |
+|---|---:|
+| Rust adapter files | 338 |
+| Rust observation, conversion and native tests under oracle/ | 411 |
+| Python under oracle/ excluding probes | 447 |
+| Shell | 20 |
+| K trace replay | 374 |
+| Test-only K consumers and fixed cases | 461 |
+| Test-only Rust comparison code in probes | 481 |
+| Probe Python and JavaScript | 147 |
+| K host input reproducers | 23 |
 
 ## Device test consumers
 
@@ -115,3 +126,14 @@ No application process or adb command is started by a host comparison.
 |---|---|---|
 | filter_pkg_event_line, has_pkg_content_event, required_event_checks | ah_flight_events | One borrowed UTF-8 log. Returns matching flags and API-level verdict. |
 | parse_uiautomator_xml, parse_bounds, by_id, verify_outside_process_journey | ah_flight_tree | K writes decoded ranges, flags, signed bounds and one-based parents in a per-dump loan. The result packs the count above a stage verdict. |
+| capture_framebuffer, sample_region, verify_home_beacon_visible, verify_active_route_paint | ah_flight_paint | Borrow the raw screenshot and rectangle. Return counts, ratio bits, readiness flags and first failure in eleven words. |
+
+The comparison harness can run one consumer with
+`python3 oracle/probes/run.py paint 500` or
+`python3 oracle/probes/run.py assistive 500`. Set TMPDIR to a private
+build directory and RUST_TREE to the original tree. Normal checks
+verify the stored hashes. To refresh a changed consumer only, export
+the K_PIN reported by the compiler and run
+`python3 oracle/probes/sweep.py paint` or
+`python3 oracle/probes/sweep.py assistive`. The full audit command
+is for the coordinated freeze.

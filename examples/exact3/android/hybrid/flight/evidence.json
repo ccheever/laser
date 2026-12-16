@@ -303,6 +303,20 @@
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
     "rustc --version"
   ],
+  "provider": {
+    "short_loan": 7,
+    "entries": 8,
+    "rust_replacements_refused": [
+      "ah_flight_copy",
+      "ah_flight_step",
+      "ah_flight_drive",
+      "ah_flight_state",
+      "ah_flight_roots",
+      "ah_flight_revision",
+      "ah_popped_publish",
+      "ah_flight_invalidate_encoder_caches"
+    ]
+  },
   "products": {
     "reference": {
       "true": {
@@ -468,6 +482,20 @@
         "tried": 40,
         "refused": 40,
         "equivalent": 0
+      },
+      "device_replayed": false
+    },
+    "paint": {
+      "fixed_tests": 2,
+      "arms": 3,
+      "wasm_tests": 2,
+      "native_lean": "186/335",
+      "comparisons_per_entry": 1000000,
+      "host_tests": 2,
+      "mechanical": {
+        "tried": 40,
+        "refused": 38,
+        "equivalent": 2
       },
       "device_replayed": false
     }
