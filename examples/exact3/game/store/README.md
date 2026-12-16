@@ -2,9 +2,9 @@
 
 Experimental port of Exact3 game/store. The [plan](PLAN.md) fixes group ownership and the [group ledgers](#group-checks) identify the evidence for each file. The interface below includes planned operations. A declaration alone earns no coverage. Until replaced in the ledger, Rust still owns the behavior and integration, including generic values, lifetimes, panic unwinding and destruction.
 
-From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. Harness source has 8,508 lines across the root and group oracle directories (Rust, Python, JS and K). The adapter has 2,051 Python and Rust lines including scratch staging and test accounting. Generated bindings and vectors are excluded.
+From the lane root source `lane-env.sh`, then run `./check.sh` in this directory. Use `./check.sh bench` for paired samples. The first workload compares a stream of rounded numeric keys with optimized Rust, counting the call boundary, alternating order and checking equal outputs. Record raw elapsed nanoseconds, median paired change, a Rust repeat and process peak memory. It is a baseline only. The root and group oracle directories contain 14,399 lines of Rust, Python, JS and K. This includes 2,853 Python and Rust lines in the adapter directories and adapter.py files. Generated bindings and vectors are excluded.
 
-Run `./check.sh build` for the K-only build. With the pinned Laser and Lean environment loaded, this works in a clean checkout without a Rust workspace. It joins the eight groups, their shared declarations and providers, the four K owners and the vendored dependencies into one program. It builds that program twice with Lean, once as a native64 archive and once as a wasm32 module. It reports output sizes, proof counts and remaining runtime checks, then removes the temporary files. Either build can fail the command. This mode runs no tests, generates no Rust bindings and leaves the evidence files unchanged.
+Run `./check.sh build` for the K-only build. With the pinned Laser and Lean environment loaded, this works in a clean checkout without a Rust workspace. It joins the eight groups, their shared declarations and providers, the six K owners and the vendored dependencies into one program. It builds that program twice with Lean, once as a native64 archive and once as a wasm32 module. It reports output sizes, proof counts and remaining runtime checks, then removes the temporary files. Either build can fail the command. This mode runs no tests, generates no Rust bindings and leaves the evidence files unchanged.
 
 ## Public interface
 
@@ -218,22 +218,22 @@ Keep the repository’s published base snapshots alongside the crate. With the s
 
 ## Dependency copies
 
-The [data modules](vendor/data) are types, text, digest, codec and refusal from game/data at a04b82624. The [base files](vendor/base/006) are fields, number and text from snapshot 006. [Dependency selection](oracle/dependencies.py) takes the complete base_find, base_scalar, base_validate and base_digits definitions from those sources for private use. The separate GsWork owner takes the validator, its scalar reader and gd_utf8. The files remain unchanged. The build needs no adjacent checkout of these K crates.
+The [data modules](vendor/data) are types, text, digest, codec and refusal from game/data at 51cdc1130d. The [base files](vendor/base/006) are fields, number and text from snapshot 006. [Dependency selection](oracle/dependencies.py) takes the complete base_find, base_scalar, base_validate and base_digits definitions from those sources for private use. The separate GsWork owner takes the validator, its scalar reader and gd_utf8. The files remain unchanged. The build needs no adjacent checkout of these K crates.
 
 ## Group checks
 
-| Group ledger | Command | Evidence |
-|---|---|---|
-| [base](base/coverage.csv) | [base/check.sh](base/check.sh) | [base/evidence.json](base/evidence.json) |
-| [index](index/coverage.csv) | [index/check.sh](index/check.sh) | [index/evidence.json](index/evidence.json) |
-| [holds](holds/coverage.csv) | [holds/check.sh](holds/check.sh) | [holds/evidence.json](holds/evidence.json) |
-| [store](store/coverage.csv) | [store/check.sh](store/check.sh) | [store/evidence.json](store/evidence.json) |
-| [save](save/coverage.csv) | [save/check.sh](save/check.sh) | [save/evidence.json](save/evidence.json) |
-| [marks](marks/coverage.csv) | [marks/check.sh](marks/check.sh) | [marks/evidence.json](marks/evidence.json) |
-| [query](query/coverage.csv) | [query/check.sh](query/check.sh) | [query/evidence.json](query/evidence.json) |
-| [paged](paged/coverage.csv) | [paged/check.sh](paged/check.sh) | [paged/evidence.json](paged/evidence.json) |
+| Group ledger | Group command | Group evidence | Joined evidence |
+|---|---|---|---|
+| [base](base/coverage.csv) | [base/check.sh](base/check.sh) | [base/evidence.json](base/evidence.json) | [Joined base](oracle/joined/base.json) |
+| [index](index/coverage.csv) | [index/check.sh](index/check.sh) | [index/evidence.json](index/evidence.json) | [Joined index](oracle/joined/index.json) |
+| [holds](holds/coverage.csv) | [holds/check.sh](holds/check.sh) | [holds/evidence.json](holds/evidence.json) | [Joined holds](oracle/joined/holds.json) |
+| [store](store/coverage.csv) | [store/check.sh](store/check.sh) | [store/evidence.json](store/evidence.json) | [Joined store](oracle/joined/store.json) |
+| [save](save/coverage.csv) | [save/check.sh](save/check.sh) | [save/evidence.json](save/evidence.json) | [Joined save](oracle/joined/save.json) |
+| [marks](marks/coverage.csv) | [marks/check.sh](marks/check.sh) | [marks/evidence.json](marks/evidence.json) | [Joined marks](oracle/joined/marks.json) |
+| [query](query/coverage.csv) | [query/check.sh](query/check.sh) | [query/evidence.json](query/evidence.json) | [Joined query](oracle/joined/query.json) |
+| [paged](paged/coverage.csv) | [paged/check.sh](paged/check.sh) | [paged/evidence.json](paged/evidence.json) | [Joined paged](oracle/joined/paged.json) |
 
-Each group owns one ledger. Run its check.sh to rebuild the shared program and Rust workspace, including all dependencies. The root invokes the group checks against those fresh results. Each evidence file records the local source hashes, tested operations, input counts, mutations, and bypasses alongside the overlapping whole-workspace commands. The root coverage.csv is header only. Check the coverage section in evidence.json for the aggregate.
+Each group maintains its ledger and independent evidence. Run the root `./check.sh` for a fresh workspace build and the eight joined checks. The lead runs these in scratch and publishes the combined results under [oracle/joined](oracle/joined), leaving the group reports intact. See [holds delivery](holds/oracle/delivery/evidence.json), [store Miri](store/miri.json), [store cases](store/cases.json) and [byte storage](store/byte-evidence.json) for the additional group runs. The root coverage.csv is header only. The [root report](evidence.json) aggregates the group ledgers.
 
 ## Operations exercised by the expanded groups
 

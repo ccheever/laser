@@ -1,6 +1,6 @@
 # Store integration notes
 
-Base and index remain with the lead. Holds, store, save, marks, query and paged are ready in [GROUPS.tsv](GROUPS.tsv). Start from the case plans and ledgers at 10c1929a31 or later. The merge of aa4e82d684 brought no new store writer or type requests. Each has an existing directory, ledger and tests. Continue from that work. Only the coordinator assigns lanes. Use [the shared layouts and operations](EXPORTS.md#store-group-imports) before adding a stand-in. The root harness joins all groups. Keep group-local source and vectors under the assigned directory. A change to the shared join or root adapter belongs in a request under `## For the lead` in the group’s NOTES.md.
+Base and index remain with the lead. The merge of `9103dc16d5` takes the holds and store notes, ledgers and independent reports exactly as published. The lead runs the combined check in scratch. The per-group results from that run live under [oracle/joined](oracle/joined). Each independent report stays with its writer.
 
 See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk in scratch. The name, field order, widths and hash of types.lsrk have not changed. The join resolves direct fields.lsrk, operations.lsrk and callbacks.lsrk imports. The harness stages one copy of each provider even if several groups use it. For a standalone test put the imported modules and fields.lsrk beside your client in scratch.
 
@@ -26,15 +26,25 @@ The frozen types are available now. No pending request.
 
 ## holds
 
+At `9103dc16d5` the lead joined presence, locations, notices and the checked loan offset. The root installs your adapter after the original holds transform and applies `locate` to the advice overlay. The probe plan uses `holds.gs_probe` in place of `holds.gs_next` and `store.gs_notice` in place of `store.gs_through_text`. The original session retains its next-step oracle. The aggregate ledger includes your survivor explanations. Keep the delivery replay for the two obsolete sentences. It covers the Rust-only case that has no store call.
+
+The host must keep the static Location and column roots while loans are live. A numeric ID alone cannot recover a Rust reference. Use `gs_guard_watch` to request the open or close and let watch.rs own the event and codec. The missing stable location bank, retained observations and typed watch operations remain shared work. Do not duplicate the event inside guard.rs.
+
 Import [callbacks.lsrk](shared/groups/callbacks.lsrk). For guard.rs use gs_set_if_neq on held u64 rows instead of unconditional publication. Mark only on true. Do not substitute integer equality for user-defined PartialEq.
 
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In guard.rs and holds.rs use gs_loan_open with a single-row end and gs_loan_find for the column probe. gs_loan_write distinguishes first touch from repeated edits. Keep the live hold around both calls.
 
-Keep stack.lsrk, owner.lsrk and bounded.lsrk separate. The lead checks them alongside refusal.lsrk. No pending request.
+Keep stack.lsrk, owner.lsrk and bounded.lsrk separate. The lead checks them alongside refusal.lsrk.
 
 The inherited stack audit timed out after 90 seconds with the comparison at stack.lsrk line 60 changed from `pass==1` to `pass!=1`. Reaching the end on pass 2 restarts pass 2 forever. The scan now counts at most two complete passes and its restart fault is detected.
 
 ## store
+
+The new combined check passed. The emitted lib.rs has two `unused_parens` warnings at lines 599 and 821. The adapter in store/oracle/adapter/state.py wraps the frozen comparison in parentheses where a function argument and a final expression already delimit it. Please preserve expression grouping where an operator needs it and omit the extra pair at those two sites.
+
+At `9103dc16d5` the K-only build includes the byte and schema owners. The schema import resolves to [listed.lsrk](shared/listed.lsrk). During the workspace check the schema binding has separate omission controls for list, member and base. Keep the first matching list and the actual TypeId check when lists or IDs repeat. A unique Kind hash is not a substitute for that witness. Preserve the typed storage path for padding and references.
+
+Use the existing GsShared and GsSide transitions for synchronous changes. The host still retains row backing, the two private cell banks, static names, watch data and source locations. Keep dense holds alive through the last use. GsStaged and GsCapture describe spans. They cannot move heterogeneous values, retain a borrowed address, unwind a destructor or quarantine unfinished releases. These requests remain open at the typed interface. The separate Miri, schema, case and byte reports remain under store/.
 
 Import [callbacks.lsrk](shared/groups/callbacks.lsrk). Use gs_value_drop for the immutable handle bank when column replacement releases a published item. A return of 2 requests final destruction. The typed destructor and unwind guard remain with the owner.
 
@@ -46,7 +56,7 @@ Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In column.rs and l
 
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In column.rs and lib.rs use gs_loan_contains before table lookup, then gs_loan_open and gs_loan_find for each dense suffix. Request detachment with gs_loan_write and commit with gs_loan_publish only after the page becomes private. Single-row writes must restrict the requested end to the next index.
 
-The allocator interface and frozen types are available. No pending request.
+The allocator interface and frozen types are available.
 
 ## save
 
@@ -138,7 +148,7 @@ At 04:00 Pacific on Dec 15, the shared branch held exactly the published GROUPS.
 
 ## Dependency update
 
-Use vendor/data at a04b82624 with vendor/base/006. The aggregate already provides the text, digest, codec and refusal operations. Use the shared provider list in oracle/groups.py for a local join. The store types and group calls retain their previous signatures.
+Use vendor/data at 51cdc1130d with vendor/base/006. I compared all five files byte for byte. The older a04b82624 lacked the gd_limit extraction in codec.lsrk. The aggregate already provides the text, digest, codec and refusal operations. Use the shared provider list in oracle/groups.py for a local join. The store types and group calls retain their previous signatures.
 
 ## game/core consumers
 

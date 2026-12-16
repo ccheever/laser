@@ -6,7 +6,7 @@ Frozen types SHA-256 is `8a9160f1a510f9ceae8e9122d3e47420f81f94a370dc2a1fe5a4514
 
 ## Coverage handoff
 
-Each group has its own coverage.csv. The root header has no duplicate claims. File paths in the K column are relative to the crate directory. The root checks the ledger union against the complete pinned Rust file inventory. A group check starts the combined command, which generates inputs once, builds K, executes Rust tests and calls each participating group's check with fresh measurements. The group checks its own paths, named replay families, native owners and bypass results before writing evidence. Independent incoming group scripts continue to run separately.
+Each group has its own coverage.csv. The root header has no duplicate claims. File paths in the K column are relative to the crate directory. The root checks the ledger union against the complete pinned Rust file inventory. The lead stages the combined check in scratch, generates inputs once and invokes each group's `--joined` check against fresh measurements. Each check validates the ledger, named families, native owners and bypass results. The lead publishes those reports under `oracle/joined/`. A group's own `evidence.json`, coverage and notes stay with its writer.
 
 The coordinator can assign holds, store, save, marks, query and paged. Base and index remain with the lead as published. All eight groups have a verified starting point. The earlier work and its ledger stay in each group directory. The current assignment is in [GROUPS.tsv](GROUPS.tsv). Prerequisite operations can be used as soon as their joined check passes. The coverage ledger records what is ready for use.
 

@@ -543,11 +543,12 @@ These limits concern faithful replacement of the open Rust interface and its sta
 | src/sparse.rs, src/staging.rs, src/prepared.rs, src/indexed.rs, src/indexed/bands.rs | Entries return references into generic storage. Sorting, removal, settle and rollback invoke arbitrary Key, Ord, Clone, Default and Drop, including callbacks on live values. The supplied data index does not transport these Rust keys and references. No u64-only map is counted as their replacement. |
 | src/paged.rs, src/paged_difference.rs | Shared typed leaves, guard writes and retained slices need the row ABI. Canonical differences additionally require rendering arbitrary declared shapes. |
 | examples/limits.rs, examples/paged_bars.rs | The limit entry points use shared typed blobs and the full dynamic Wasm store. The timing example compares typed PagedVec and Vec on the host clock, including slice guards. |
-| tests/sound.rs, tests/dense.rs, tests/derive.rs, tests/paged_sound.rs | The 24, 16, 9 and 2 native cases respectively reached K. Five additional cases need [Miri to reject invalid references](#expected-miri-refusals-through-the-store-abi). |
+| tests/dense.rs, tests/derive.rs, tests/paged_sound.rs | The 16, 9 and 2 native cases respectively reached K. Four additional cases need [Miri to reject invalid references](#expected-miri-refusals-through-the-store-abi). |
 | tests/common/padded.rs | This fixture supplies the padded row to tests/paged_cursor.rs and tests/paged_sound.rs. The second paged Miri case still needs that row. See [padded rows](#padded-and-pointer-bearing-rows) and the Miri reproducer below. |
-| tests/fallback.rs | Nine cases reached K. The tenth tests the local assertion helper on two fixed messages. It has no store input. See [the negative control](#fallback-negative-control). |
 
 ### Fallback negative control
+
+The [supplemental holds replay](holds/oracle/delivery/evidence.json) now supplies both literals to K. The original Rust-only test remains useful as a negative control in the combined suite.
 
 After a root check, take the executable path from the `Running tests/fallback.rs` line of `scratch/store-joined-check/integrated.log`. In the adapted store directory run
 
@@ -674,6 +675,8 @@ struct Borrowed {
 A borrowed Slice[u8] would assert that every byte of the object representation is initialized. It also loses the reference's provenance. A target-sized integer conversion cannot restore that provenance under the strict Miri checks in game/AGENTS.md. Keep the typed allocation and borrow in Rust until the owner supplies a typed layout or safe canonical encoding. The same boundary prevents handing owned values to an untyped byte copy. tests/common/padded.rs and the padded and zero-sized case in tests/paged_cursor.rs exercise this distinction.
 
 ## Expected Miri refusals through the store ABI
+
+The [store witness](store/miri.json) at the integration merge now covers the current-copy alias from sound.rs in isolation. Four other Miri-only cases still need a working path through the affected operations. The following notes describe the earlier attempt through the native binding.
 
 The native Rust suites exclude five expected undefined-behavior tests under `cfg(miri)`. They are the current-copy alias in tests/sound.rs, the premature present bit in tests/derive.rs, the shared mutable slice in tests/dense.rs and both live-reader invalidations in tests/paged_sound.rs. The project runs deliberate violations under Miri. Running those violations in an ordinary native process cannot establish the required interpreter failure. The padded Data fixture also appears in the second paged counterexample.
 
