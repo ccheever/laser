@@ -26,6 +26,17 @@ The remaining integrated paths need these shared interfaces.
   owner and reader index that accepts the complete owner and type key.
   The private games use their fixed owner projections until then.
 
+### Store and proof follow-up
+
+For src/tests/present_prepare.rs the Fragile graph holds a PreparedMap through clone
+and deadline interruption. The retry sees the same boxes, serial and
+directory. The proof uses the actual Looks clone and pins previous
+claims even when hidden. The missing storage measure is the reserved
+byte count for each nested row, read list and key writer after a
+contraction. The map peak and used lengths cannot provide these
+capacities. Please expose the retained allocations for the two staging
+banks and the current World dependency image including deadline lists.
+
 ### Shared Look follow-up
 
 

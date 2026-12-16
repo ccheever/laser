@@ -186,6 +186,12 @@ def replay(name):
             instance,full,seed,remove,answer=line.split()
             calls.append(f'gc_frames_competition({owner}, instance: {instance}, full: {full}, seed: {seed}, remove: {remove}, refused: {answer})')
     elif name=='copies':
+        # The private Looks helpers are joined verbatim, as in the Core build.
+        core=Path(os.environ.get('FRAMES_CORE',home.parent))
+        types=(core/'types.lsrk').read_text()
+        tests.append(types[types.index('record GcSpan:'):types.index('record GcHandle:')])
+        tests.append((core/'looks/rows.lsrk').read_text().split('fn gc_looks_serial(')[0])
+        tests.append((core/'looks/proof.lsrk').read_text().split('fn gc_looks_unlike_row(')[0])
         calls=copy_cases(list(map(json.loads,lines)))
     elif name=='declarations':
         calls=declaration_cases(lines)
@@ -222,6 +228,7 @@ def providers(name):
     if name in ('staging','instances','field'):
         sources.extend(core/'shared'/(part+'.lsrk') for part in
                        ('typed','arguments','calls','presentation','payload','instance'))
+    if name=='copies': sources.extend(core/'shared'/(part+'.lsrk') for part in ('banks','until','proof','typed','meter','owner','payload','instance'))
     if name in ('instances','field'): sources.append(home/'staging.lsrk')
     return sources
 
