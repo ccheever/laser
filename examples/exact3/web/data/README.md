@@ -120,7 +120,10 @@ oracle/fast.py to run the affected K cases. For a surviving edit
 oracle/million.py stages that copy through the web join, builds a
 fresh library and runs the generated Rust comparisons. The check
 reuses unchanged samples by their replay, compiler, implementation and
-dependency hashes. The retained samples from the audited revision name
+dependency hashes. When every edit fails during replay, the generated
+control has a separate input record. For edits reaching the second
+stage, the key also includes the assembled production K, side modules,
+generated harness and its Rust includes. The retained samples from the audited revision name
 their original control counts and are marked legacy. The audit matches
 each edit to its own complete test report, including the names of failed
 tests. The scratch audit directory keeps the tool's raw output in
@@ -137,7 +140,7 @@ separate in evidence.json. Only a full pass can justify rung 3.
 
 The Rust adapter fragments under oracle/adapter total 702 lines.
 The other Rust harness files total 873 lines. The wasm runner is 14
-lines. The 1,576 lines of Python in .py files stage inputs, install the adapter, construct
+lines. The 1,595 lines of Python in .py files stage inputs, install the adapter, construct
 test cases, invoke the tools and collect results. All are scaffolding.
 The generated Rust bindings stay in the target directory.
 

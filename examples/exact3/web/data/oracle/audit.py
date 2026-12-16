@@ -2,7 +2,7 @@
 import os,sys,csv,subprocess,shlex,json
 from pathlib import Path
 from outcome import attach
-from fingerprint import inputs
+from fingerprint import inputs,recorded_inputs
 
 work=Path(os.environ['TMPDIR'])/'audit'
 work.mkdir(exist_ok=True)
@@ -76,7 +76,7 @@ for name in files:
     if sys.argv[1:] and str(name) not in sys.argv[1:]:
         if old: report[str(name)]=old
         continue
-    key=inputs(name,old.get('legacy',False))
+    key=recorded_inputs(name,old)
     if (old.get('inputs')==key and old.get('compiler_pin')==os.environ['K_PIN']
         and old.get('control_passed') and old.get('attempts')==old.get('limit')
         and all(row['result'] in ['refused','SURVIVED','invalid_range'] for row in old['rows'])):
@@ -85,6 +85,12 @@ for name in files:
     else:
         print(name,'sweep',flush=True)
         info=sweep(name,inputs(name))
+        # The slow command also verifies the unmodified control. When
+        # every edit fails fast, preserve its full key separately.
+        effective=recorded_inputs(name,info)
+        if 'generated' not in effective:
+            info['control_inputs']=info['inputs']
+            info['inputs']=effective
         print(name,[row['result'] for row in info['rows']],flush=True)
     report[str(name)]=info
     cache.write_text(json.dumps({**prior,**report},indent=2)+'\n')

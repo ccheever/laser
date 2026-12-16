@@ -753,3 +753,26 @@ pub fn test_web_data_first_write_index() -> bool:
 	var result: FixedArray[u32,2]=fixed_new()
 	let empty=list.as_slice().take(0)
 	return web_rust_bake_entry_new(code: b"", sources: list.as_slice(), resources: empty, inputs: empty, slots: empty, derives: empty, mutations: list.as_slice(), refreshes: empty, edit result: result.as_mut_slice())==5
+
+pub fn test_web_data_unknown_key() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,8]=fixed_new()
+	var small: FixedArray[u8,1]=fixed_new()
+	var answer: FixedArray[u8,2]=fixed_new()
+	var fields: FixedArray[u32,6]=fixed_new()
+	let valid=b"{\x22\x22:0,\x22id\x22:\x22a\x22,\x22detail\x22:\x22b\x22}"
+	if web_data_refusal(line: valid, edit scratch: tmp.as_mut_slice(), edit decoded: answer.as_mut_slice(), edit fields: fields.as_mut_slice())!=0: return false
+	if not answer.as_slice().eq_at(0,b"ab"): return false
+	// Stop at the bad key. The later value exceeds the one-byte stack,
+	// so attempting to skip it would change syntax status to capacity.
+	let malformed=b"{\x22x\x22:0,0:[[0]]}"
+	if web_data_refusal(line: malformed, edit scratch: small.as_mut_slice(), edit decoded: answer.as_mut_slice(), edit fields: fields.as_mut_slice())!=2: return false
+	return web_data_refusal(line: b"{\x22x\x22:[[0]]}", edit scratch: small.as_mut_slice(), edit decoded: answer.as_mut_slice(), edit fields: fields.as_mut_slice())==1
+
+pub fn test_web_data_ignored_eof() -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,8]=fixed_new()
+	var answer: FixedArray[u8,2]=fixed_new()
+	var fields: FixedArray[u32,6]=fixed_new()
+	if web_data_refusal(line: b"{\x22x\x22: ", edit scratch: scratch.as_mut_slice(), edit decoded: answer.as_mut_slice(), edit fields: fields.as_mut_slice())!=2: return false
+	return web_data_refusal(line: b"{\x22x\x22:[true, ", edit scratch: scratch.as_mut_slice(), edit decoded: answer.as_mut_slice(), edit fields: fields.as_mut_slice())==2

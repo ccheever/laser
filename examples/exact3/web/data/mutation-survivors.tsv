@@ -2,3 +2,5 @@ file	line	was	became	reason
 esm.lsrk	71	>	>=	With end equal to one the additional iteration swaps heap element zero with itself and the sift with end zero has no children. No effect on order or output.
 runtime.lsrk	17	<	<=	The initial quote writes at least one byte. Every successful escape advances the offset and every failure makes it negative. Zero cannot reach this comparison.
 registry.lsrk	15	>	>=	Only equal byte strings change from 0 to 1. The sole caller on line 24 tests for a negative result. Both values follow the same branch and equality is checked separately by size and eq_at.
+protocol.lsrk	190	key<0	false	The parser has already returned tag 5 for this valid key. base_unquote can only return its byte length or -1 for capacity, handled immediately above.
+protocol.lsrk	211	n<0	false	The parser has already returned tag 6 for this valid string. base_unquote can only return its byte length or -1 for capacity, handled immediately above.
