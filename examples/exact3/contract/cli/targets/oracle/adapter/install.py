@@ -32,6 +32,7 @@ def install(work, trace):
 """)
     else:
         adapt(files)
+        files["module_targets.rs"] = admission(files["module_targets.rs"])
         files["module_targets.rs"] = body(files["module_targets.rs"], "check_target_with", (oracle/"adapter/target.rs").read_text())
     files["sources/preflight.rs"] = components(files["sources/preflight.rs"], trace)
     files['sources/preflight.rs'] = operations(files['sources/preflight.rs'],trace)
@@ -246,7 +247,17 @@ fn satisfies(version: &str, range: &str) -> Result<bool, semver::Error> {
 
 def providers(source, trace):
     here = oracle/'adapter'
-    source += '\n'+(here/'provider_wire.rs').read_text()
+    wire=(here/'provider_wire.rs').read_text()
+    if not trace:
+        wire=wire.replace('history: &[Value]', 'history: &[ProviderReply]').replace(
+            'history.iter().for_each(|item| w.value(item))', '''for reply in history {
+            match reply {
+                ProviderReply::Member(found) => w.flag(*found),
+                ProviderReply::Installed(provider) => w.option(provider.as_ref().map(|p| p.identity.name.as_str())),
+            }
+        }''')
+        wire+='\nenum ProviderReply { Member(bool), Installed(Option<WebProvider>) }\n'
+    source += '\n'+wire
     start = source.index('    let covers = |json: &Value| {')
     end = source.index('\n    };', start)
     if trace:
@@ -388,3 +399,22 @@ def declarations(source,trace):
     data.iter().map(|&index| {
         if index==255 {target.unwrap()} else { MODULE_TARGETS[index as usize] }
     }).collect()''')
+
+def admission(source):
+    source = body(source, "portable_path(", """
+    use std::os::unix::ffi::OsStrExt;
+    String::from_utf8(crate::targets_binding::write(path.as_os_str().as_bytes(),cli_k::cli_targets_portable_path)).unwrap()""")
+    source = body(source, "relative_source_root(", """
+    use std::os::unix::ffi::{OsStrExt,OsStringExt};
+    let bytes = crate::targets_binding::buffer(|dst|
+        cli_k::cli_targets_relative(app.as_os_str().as_bytes(),source.as_os_str().as_bytes(),dst));
+    (!bytes.is_empty()).then(|| std::ffi::OsString::from_vec(bytes[1..].to_vec()).into())""")
+    source = body(source, 'declares_call(', """
+    cli_k::cli_targets_declares(&call_packet(declaration,call)).unwrap()""")
+    source = body(source, 'declares_event(', """
+    cli_k::cli_targets_declares(&event_packet(declaration,event)).unwrap()""")
+    source = body(source, 'encode_admission(', """
+    let input = admission_packet(sources,role,entry,declarations.as_deref());
+    String::from_utf8(crate::targets_binding::buffer(|dst|
+        cli_k::cli_targets_admission(&input,bytes,dst))).unwrap()""")
+    return source+'\n'+(oracle/'adapter/admission.rs').read_text()

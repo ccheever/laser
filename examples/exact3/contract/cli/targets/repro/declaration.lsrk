@@ -1,0 +1,14 @@
+from "shared.lsrk" import CliEndorsed
+
+// A package resolver can supply this reply table after a request.
+// The selected identity alone cannot be dereferenced into a document.
+pub fn cli_probe_declaration(rows: Slice[CliEndorsed],digest: u32) -> u32:
+  for i in 0..<rows.len:
+    if rows[i].digest==digest: return rows[i].json
+  return 4294967295
+
+pub fn test_cli_probe_declaration_lease() -> bool:
+  var rows: FixedArray[CliEndorsed,1]=fixed_new()
+  if cli_probe_declaration(rows.as_slice(),4)!=4294967295: return false
+  rows[0]=CliEndorsed(subpath: 1,file: 2,json: 3,digest: 4)
+  return cli_probe_declaration(rows.as_slice(),4)==3

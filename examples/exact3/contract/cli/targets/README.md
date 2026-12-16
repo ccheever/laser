@@ -14,9 +14,9 @@ what is live. A name here reserves a call site and does not imply parity.
 | SavedPackage, ProviderIdentity, WebProvider | CliSavedPackage, CliProviderIdentity, CliWebProvider | Admission retains one selection per interface |
 | WebProvider::identity, requirements | cli_web_provider_identity, cli_web_provider_requirements | Borrow selection, publish copied identity and requirements |
 | package_admission_path | cli_package_admission_path | Caller lends OS bytes and receives the completed suffix path |
-| saved_package_admission, saved_entry_admission | cli_saved_package_admission, cli_saved_entry_admission | Admission owns filtered event and operation sets and sidecar bytes |
+| saved_package_admission, saved_entry_admission | cli_targets_admission | Admission owns filtered event and operation sets and sidecar bytes |
 | operation_owner | cli_operation_owner | Admission borrows substitute and copies owner |
-| portable_path, relative_source_root | cli_portable_path, cli_relative_source_root | Admission builds relative components |
+| portable_path, relative_source_root | cli_targets_portable_path, cli_targets_relative | Admission builds relative components |
 | admit_saved_web_plan | cli_admit_saved_web_plan | One attempt owns carried records, matches and failures |
 | web_package_bindings, source_web_providers | cli_web_package_bindings, cli_source_web_providers | Admission holds provider rows until binding publication |
 
@@ -58,6 +58,10 @@ integration contract, request codes and the missing dependencies.
   the diagnostic batch through publication. It chooses named, direct
   and carried web providers, including the order of membership checks
   and installation attempts. It matches stable numeric npm ranges.
+  It derives Unix relative paths and tests declaration event and call
+  membership. Given the compiled calls, events, views and clipboard
+  result, it filters the package rows and writes the complete compact
+  sidecar with the plan digest. The entry and app writers share this pass.
 * K checks a previously decoded manifest and package uses. It selects
   target hosts, checks the roster and config, decodes interface grant
   inheritance, applies module and slice requirements and formats
@@ -72,7 +76,8 @@ integration contract, request codes and the missing dependencies.
 
 Rust retains file and declaration resolution, decoding into typed
 requirements, plan and map access, source attribution, watch and loader
-state, the saved admission codec and verification, and the final binding
+state, saved admission decoding, re-encoding in admit_saved_web_plan,
+verification and the final binding
 objects. Rust `semver` reports invalid syntax and handles versions outside
 the numeric subset. Its adapter also serves as the transport for borrowed
 trees. The three `PackageStep` constructors have K definitions and no
@@ -94,7 +99,18 @@ mutations and installs the K library in a fresh source overlay.
 The mutation step verifies the hashes in [mutations.json](oracle/mutations.json).
 The command for one fault builds only the joined K replay for Wasm and
 exits on the first failure. A changed implementation, test, input vector,
-dependency, comparison script or compiler invalidates the combined sweep. The
+dependency, comparison script or compiler invalidates the affected sweep.
+[EXTENSIONS](EXTENSIONS) follows [ORDER](ORDER) in the production join.
+Each addition has a separate case file, prefix hash and mutation record.
+For example, run `./check.sh focus admission.lsrk` for the reduced
+comparison. Use `--sweep` after changing that file or its cases.
+
+The build wrapper compares generated adapter functions and complete
+overlays with the reviewed hashes in [entries.json](oracle/entries.json).
+For every installed function and K symbol it rejects reverting the body
+to the original Rust, both directly and after a discarded K call. This
+is a pre-compilation source check. Independent differential runs compare
+K outputs with the original Rust functions. The
 adapter never rewrites test files. The full command writes
 [evidence.json](evidence.json), including both Cargo exit codes and
 the names of every failed test. Its comparison requires equal pass,

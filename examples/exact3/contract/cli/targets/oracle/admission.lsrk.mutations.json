@@ -1,0 +1,152 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "prefix": "cb1157d29c8b56ee14c73de33bb805719695a6e8f2c28f7082f742606443667c",
+      "tests": "97184e1d6c1f7cc06b6be41bda7165019ae15c81ebfb6136248458878f4a8609",
+      "admission.lsrk": "dd22eb72d6fe7b07069bf39efef2feacebf0a214db8a6ad659e9939c124b6596",
+      "fast.py": "c272aafbad7b8d416dc58f5e1c247b4e56abcb773b479846724f656fd30a21d2",
+      "wasm.js": "58e85fbe9664790aaa3f985266f4d035d7b8e1ab71790ec7cfb214af70f28118",
+      "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+      "diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+      "admission.tsv": "b1f7f4903a5777cba7fed4b2f7632f45760d594f88603b26039319db3ca57dc1",
+      "vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/contract/syntax/spelling.lsrk": "9e1adbe74966825f603b8e614881e7ecd651aa0d36fa164988dc124c627bb0f9",
+      "vendor/modules/schema/debug.lsrk": "9bf9f8fd3ad23116db91c2d0b40117e381db96be3299aad8012e6e172073223b",
+      "vendor/modules/schema/local.lsrk": "e0eadcedcc541627c9b069b9335f724cae37a8e1a5d00c8e2bb1934b958fe4d1",
+      "vendor/modules/schema/rows.lsrk": "0b352c6665d39dee53442261c499db679d7e4899d67f2daff6c1d708dbdd00ca",
+      "vendor/modules/schema/unicode.lsrk": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db",
+      "vendor/modules/schema/wire.lsrk": "2726dbd6415ac084a33782cba44868ba4ca3371dec85fa7a9659d3a1c7391873"
+    }
+  },
+  "rows": [
+    {
+      "file": "admission.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "6",
+      "source": "while end<path.len and path[end]!=47:"
+    },
+    {
+      "file": "admission.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if end>start and (not dot or start==0):"
+    },
+    {
+      "file": "admission.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "for i in 0..<parts.len:"
+    },
+    {
+      "file": "admission.lsrk",
+      "line": "66",
+      "class": "1",
+      "was": "cli_pf_tag(s,a)!=2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if cli_pf_tag(s,a)!=2: return default_zero and ms_num(s,b)==0"
+    },
+    {
+      "file": "admission.lsrk",
+      "line": "81",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "6",
+      "source": "while p!=MS_NONE:"
+    },
+    {
+      "file": "admission.lsrk",
+      "line": "83",
+      "class": "1",
+      "was": "ms_equal(s:,a: cli_pf_key(s:,obj: p,key: b\"event\"),b: name) and ms_equal(s:,a: cli_pf_key(s:,obj: p,key: b\"raised\"),b: kind)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "11",
+      "source": "if ms_equal(s:,a: cli_pf_key(s:,obj: p,key: b\"event\"),b: name) and ms_equal(s:,a: cli_pf_key(s:,obj: p,key: b\"raised\"),b: kind):"
+    },
+    {
+      "file": "admission.lsrk",
+      "line": "97",
+      "class": "1",
+      "was": "size<8 or dst[0]!=3",
+      "became": "true",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if size<8 or dst[0]!=3: return size"
+    },
+    {
+      "file": "admission.lsrk",
+      "line": "142",
+      "class": "1",
+      "was": "matches or (cli_pf_tag(s,owner)==0 and ms_equal(s:,a: package,b: row.name))",
+      "became": "false",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if matches or (cli_pf_tag(s,owner)==0 and ms_equal(s:,a: package,b: row.name)):"
+    },
+    {
+      "file": "admission.lsrk",
+      "line": "143",
+      "class": "1",
+      "was": "cli_pf_tag(s,schema)==0 or ms_equal(s:,a: schema,b: row.digest)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if cli_pf_tag(s,schema)==0 or ms_equal(s:,a: schema,b: row.digest):"
+    },
+    {
+      "file": "admission.lsrk",
+      "line": "190",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if not comma and not ms_put(edit dst:,edit n:,v: b\",\\\"events\\\":[\"): return false"
+    },
+    {
+      "file": "admission.lsrk",
+      "line": "231",
+      "class": "1",
+      "was": "cli_pf_tag(s,packages)!=6 or cli_pf_tag(s,locals)!=6 or cli_pf_tag(s,declarations)>1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if cli_pf_tag(s,packages)!=6 or cli_pf_tag(s,locals)!=6 or cli_pf_tag(s,declarations)>1: return -2"
+    },
+    {
+      "file": "admission.lsrk",
+      "line": "231",
+      "class": "1",
+      "was": "cli_pf_tag(s,packages)!=6 or cli_pf_tag(s,locals)!=6 or cli_pf_tag(s,declarations)>1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if cli_pf_tag(s,packages)!=6 or cli_pf_tag(s,locals)!=6 or cli_pf_tag(s,declarations)>1: return -2"
+    }
+  ]
+}

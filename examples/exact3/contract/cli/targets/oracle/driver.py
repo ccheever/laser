@@ -7,7 +7,9 @@ import sys
 
 import check as c
 from adapter.install import install
-from join import join
+import extensions as extra
+import generate
+import guard
 
 cli, here, oracle, work = c.cli, c.here, c.oracle, c.work
 env, run, laser = c.env, c.run, c.laser
@@ -79,7 +81,10 @@ def integrate():
     harness()
     install(work, False)
     env['CLI_WORK'] = str(work)
-    env['RUSTC_WRAPPER'] = str(stock.parent/'compiler.py')
+    c.evidence['bypass']=guard.controls(work,cli/'src')
+    c.save()
+    env['CLI_TARGETS_SRC']=str(tree/'contract/cli/src')
+    env['RUSTC_WRAPPER']=str(oracle/'guard.py')
     env['RUSTDOCFLAGS'] = '-L dependency='+str(work)+' --extern cli_k='+str(work/'libcli_k.rlib')
     run(3,'integration',suite,tree)
     result=c.evidence['rungs']['3'][-1]
@@ -107,25 +112,50 @@ def tests():
     return src.expandtabs(2), names
 
 
+def parity(label,path,names):
+    data=json.loads(run(2,label,[laser,'test',path,'--json','--native-timeout-ms','3600000']))
+    assert data['ok'] and data['entry_errors']==data['failed']==data['fuel_exhausted']==0
+    file,=data['entries']
+    assert file['path']==path and file['status']=='complete' and file['error'] is None
+    assert sorted(names)==sorted(t['name'] for t in file['tests'] if t['status']=='passed')
+    assert set(data['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    assert data['passed']==len(names)==len(file['tests'])
+    c.evidence['rungs']['2'][-1].update(passed=data['passed'],total=len(file['tests']),arms=data['arms'])
+    c.save()
+
+
 def check():
-    source = join(here,work)
+    extra.snapshots()
+    source = extra.source(work)
     (work/'targets.lsrk').write_text(source)
     run(1, 'lean', [laser, 'build', 'targets.lsrk', '--release', '--lean', '--emit-abi',
                       'abi', '--static-lib', 'libtargets.a'])
     bindings()
+    if sys.argv[1:2]==['focus']:
+        name=sys.argv[2]
+        generate.run(name,256,'--record' in sys.argv)
+        (work/'focus.lsrk').write_text(source+extra.cases(name))
+        parity('focused','focus.lsrk',re.findall(r'pub fn (test_cli_targets_\w+)\(',extra.cases(name)))
+        if '--sweep' in sys.argv:
+            extra.sweep(name)
+        return
     if sys.argv[1:]==['bench']:
         c.reference(True)
         return
     if sys.argv[1:]!=['replay']:
         assert c.reference()==(oracle/'vectors.tsv').read_text()
+        for name in extra.modules():
+            generate.run(name,1_000_000)
         run(3,'stock_copy',['python3',stock,'stock'])
         harness()
         run(3,'stock',suite,tree)
         (work/'stock.json').write_text(json.dumps(c.evidence,indent=2)+'\n')
         capture(False)
     cases, names = tests()
-    (work/'cases.lsrk').write_text(source+cases)
-    run(2,'replay',[laser,'test','cases.lsrk'])
+    added=''.join(extra.cases(name) for name in extra.modules())
+    names+=re.findall(r'pub fn (test_cli_targets_\w+)\(',added)
+    (work/'cases.lsrk').write_text(source+cases+added)
+    parity('replay','cases.lsrk',names)
     assert c.evidence['rungs']['2'][-1]['passed']==len(names)
     run(1,'wasm',[laser,'build','cases.lsrk','--release','--lean','--target=wasm32',
                   *[a for n in names for a in ('--wasm-export', 'laser_'+n)], '-o', 'cases.wasm'])
@@ -133,6 +163,8 @@ def check():
     if not sys.argv[1:]:
         import mutation_cache
         mutation_cache.check(cases)
+        for name in extra.modules():
+            extra.sweep(name)
         integrate()
 
 

@@ -15,23 +15,42 @@ lead ledger includes a final empty segment for each Rust file.
 | 2, replayed tests | 2 | 1,284 | 1,286 |
 | 3 or 4 | 0 | 0 | 0 |
 
-## Checked
+## Current comparison
 
-* All 11 local and 11 provider cases passed and contributed a nonempty
-  trace. The 1,500 calls include 1,062 from CLI subprocesses. The
-  11 supplemental and internal Rust tests passed. The fresh capture
-  matched all 570 committed call pairs. The public oracle matched
-  all 39 admission paths.
-* All 614 K tests passed on optimized native, forced ASan/UBSan, Pilot
-  and wasm32. These include the 609 Rust comparisons and five K tests
-  of failure and private state. Lean approved 1,785 sites in the
-  library with 758 residual and 2,483 in the Wasm test build with
-  809 residual.
-* The checks rejected 80 sampled changes in 20 K implementation files
-  and 36 targeted changes with no survivors or timeouts. The latter
-  required failing comparison assertions. The [recorded inputs](oracle/mutations.json)
-  include hashes of the K, shared files, vendors, vectors and comparison
-  scripts. The hash verification passed.
+The full check used K 3214567e and the pinned Rust tree.
+Stock and adapted Cargo each returned 101 with
+2,275 and 2,275 Contract passes respectively,
+116 and 116 failures, and 4 and 4 ignored.
+Both runs passed all 22 assigned tests and all
+19 dependent tests. The failure lists
+matched by name and multiplicity.
+
+| Module | Generated rounds | Fixed replays | Sampled faults refused |
+|---|---:|---:|---:|
+| admission.lsrk | 1,000,000 | 171 | 12/12 |
+
+The 1,500 calls include 1,062 from child processes.
+The 11 additional Rust tests passed. The original trace and path
+corpus has 609 comparisons. Across all joins 785 tests passed
+on optimized native, ASan/UBSan and Pilot, and 785 passed on wasm32.
+Lean approved 2,168 library sites with 809 residual
+and 3,160 Wasm test sites with 860 residual.
+The prior 116 recorded mutations passed input validation.
+The compiler wrapper rejected 56 source controls across
+28 adapter entries before invoking rustc.
+
+The admission round compares plan suffixes, portable and relative paths,
+scoped names, stable numeric ranges, pointer escaping, declaration calls
+and events, and sidecar JSON. Its declaration probes use both call and
+event shapes on every round. A generated round does not cover every
+other entry in this group. In particular, the program still uses Rust
+for raw sidecar input, compiled call extraction, package resolution,
+manifest inspection, graph loading, file access and full semver errors.
+The single-loan size limit remains open. See [BLOCKERS.md](BLOCKERS.md)
+and [research.md](research.md) for reproduction details.
+
+## Earlier measurements
+
 * The [benchmark](oracle/bench.txt) compared 39 paths over seven
   batches of 195,000 calls. The median was 9.67 ms for K and 8.44 ms
   for Rust. The summed output capacity was 1,132 and 1,271 bytes
@@ -41,7 +60,7 @@ lead ledger includes a final empty segment for each Rust file.
 The staged repository check passed all four groups including 22
 budget tests and 2,373 references in 66,406 tracked files.
 
-## Integration
+## Earlier integration failures
 
 | Cargo run | Contract passed | Failed | Ignored | Assigned passed | exact-agent-mcp passed |
 |---|---:|---:|---:|---:|---:|
@@ -49,7 +68,7 @@ budget tests and 2,373 references in 66,406 tracked files.
 | K adapter, two threads | 2,274 | 117 | 4 | 22 | 19 |
 | K adapter, serial | 2,273 | 118 | 4 | 22 | 19 |
 
-All three commands exited 101. The full comparison failed. Stock
+All three earlier commands exited 101. The full comparison failed. Stock
 failed tests in it, llp1248_wave1, pages, ported and vnext.
 The adapted suite also failed to create a Linux file watcher in
 `regressions::interrupted_publication_recovers_before_retrying`.
@@ -81,7 +100,7 @@ listed in [README.md](README.md). End-to-end Rust replacement requires
 the packages, manifest, imports and graph owners listed in
 [NOTES.md](NOTES.md). No implementation for those groups was available
 on the integration branch. Rust retains file and declaration resolution,
-typed deserialization, loader state, source locations, saved admission
+serde refusal details, loader state, source locations, saved admission input
 and map codecs, verification of carried entries, installed file checks
 and the rest of the version parser. The stand-ins cover only the tested
 boundaries. None of the three source files is complete.

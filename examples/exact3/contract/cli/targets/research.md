@@ -183,3 +183,42 @@ five-second child deadline. The paired test used the stock test executable
 and exchanged only the command at its Cargo binary path in scratch,
 then restored that path. The adapted command passed. The stock command
 timed out. The cause of the timing variation remains unresolved.
+
+## Update 7 follow-up
+
+The pre-edit run on 3214567e compared stock and adapted Cargo by name.
+Both passed 2,275 Contract cases, failed 116, ignored four and passed
+the 19 dependent cases. The 22 assigned traces and 11 supplemental
+cases passed. The old 614 tests passed in all four executions, and the
+hash check confirmed 80 sampled and 36 targeted refusals.
+
+The admission generator links the unmodified Contract library for
+plan_digest and the public path builder. It takes the private Rust
+methods directly from the pinned sources. Its Sources stand-in lends
+only the four fields read by encode_admission. A real exact_plan Plan
+provides a schema call, an event and a local view. The generator compares
+the complete JSON, including SHA-256, escaped controls, optional fields,
+step defaults and ordered map keys. The entry and app variants alternate.
+Other comparisons exercise scoped names, portable roots, Unix component
+ordering, call and event declarations, stable numeric version ranges
+and pointer escaping. Opaque OS paths include invalid UTF-8. There is
+no scalar float parameter. Hold and budget are unsigned integers.
+Floating JSON numbers test rejection as integers.
+
+An initial 12-fault pass found an unused root classification and an
+uncovered malformed event-list tag. Root and leading dot cannot appear
+in the suffix after a nonempty common prefix. The writer now inspects
+only parents in that suffix and validates the entry tuple before
+traversal. The next 12 faults exposed an uncovered outer-list test.
+The fixed cases now include the two outer lists and all four entry
+slots with changed tags. These are K transport checks, separate from
+the generated Rust comparisons.
+
+A negative adapter build installs the original function at each
+forwarding site. A second version calls the corresponding K symbol
+before executing the same Rust body. Both must fail at the compiler
+wrapper's source admission step. The reviewed overlay hashes cover
+all four files and the binding module. They detect changes to the
+forwarding code, including post-call substitutions. This structural
+check alone cannot establish semantic correctness. The reference
+bodies, native calls, replay and Cargo tests exercise behavior.

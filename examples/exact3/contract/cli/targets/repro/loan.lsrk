@@ -1,0 +1,5 @@
+// A contiguous loan cannot carry a field spanning offsets 0 through
+// 0xffffffff inclusive. The length is already narrowed at the ABI.
+@export_abi
+pub fn cli_probe_document_size(bytes: Slice[u8]) -> u64:
+  return as_u64(bytes.len)
