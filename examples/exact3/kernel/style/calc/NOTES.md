@@ -55,13 +55,17 @@ These operations are still needed at the group boundary.
   A borrowed K view cannot yet supply this stable Rust reference
   through Arc clones. The edge-specific strict diagnostic is still
   delivered through Env::local_inset when K requests an edge.
-* For intern.rs and mod.rs, expose a locked key/hash request with
-  equality and weak-upgrade completions and an identity-protected
-  last-drop event. The public generic Table returns Arc<Value<K,V>>.
-  K cannot observe arbitrary clones, weak upgrades or user-defined
-  Eq and Hash through KsInternEntry.refs. One active host registration
-  is visible until final drop. K owns both indexes and the decision
-  to reclaim their backing. Rust owns generic values and weak refs.
+* For intern.rs and mod.rs, byte keys use ks_intern_hash and
+  ks_intern_equal. A KsByteOwner registration has a host reference
+  and a lease from ks_intern_weak_upgrade until the host completes
+  Weak::upgrade. Under the lock K releases the lease and checks
+  identity on finalization. Size is the borrowed key length, and
+  key and value identify host slots. An arbitrary Table<K,V> still
+  needs callbacks for Hash, Eq, Arc and Weak. A byte span cannot
+  describe a user-defined equality or its side effects. Keep the
+  actual host weak upgrade, lock and Drop notification. To lift
+  the slab ceiling the index also needs paged storage with u64
+  offsets for both chains and the owner records.
 
 * parse.rs now runs reduction and canonical grid limits in the
   same K operation. The ordinary and font wire paths likewise
