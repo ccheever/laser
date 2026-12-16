@@ -1,0 +1,2 @@
+file	line	was	became	reason
+subset.lsrk	123	>	>=	The first comparison differs only at at==dst.len. Every stored refusal contains a nonempty explanation, so s.count>dst.len-at also rejects that case. Neither variant writes a byte there.

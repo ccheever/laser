@@ -14,3 +14,9 @@ lo_dispatch_stem_input, base_sha256 on that prefix, then lo_dispatch_stem.
 Use the separate digest archive already staged for process. Dispatch
 vendors snapshot 007 for its independent check. Do not join the digest
 source to dispatch. It uses spaces whereas the combined probe uses tabs.
+
+For the owner graph resolve schedule.lsrk to the lead admission module,
+storage.lsrk to the storage order and tree_digest.lsrk and process_output.lsrk
+to the two shared modules. The independent build also stages process policy.
+The first five order entries are the differential core. All eight together
+form the owner module. Merge imports at the top as in oracle/joined.py.

@@ -1,0 +1,189 @@
+from "types.lsrk" import LoOutput
+from "process_output.lsrk" import lo_output_check, lo_output_get
+from "storage.lsrk" import lo_storage_failure_log
+from "tree_digest.lsrk" import lo_digest
+
+// For a source inventory, Git supplies the diff and NUL-delimited names.
+// The host reads files, preserving their order. The digest has one part.
+@export_abi
+pub fn lo_dispatch_source(diff,names,contents:Slice[u8], files:Slice[u64], edit data:Slice[u8], edit scratch:Slice[u8], edit hex:Slice[u8])->u64:
+	facets fuel
+	if hex.len<64 or base_validate(names)!=as_u64(names.len): return LO_DISPATCH_BAD
+	var at=lo_dispatch_put(edit dst:data,at:0,s:diff)
+	if at==LO_DISPATCH_NONE: return LO_DISPATCH_BAD
+	var start:u32=0
+	var i:u32=0
+	while start<names.len:
+		var end=start
+		while end<names.len and names[end]!=0: end+=1
+		if start<end:
+			if i==files.len: return LO_DISPATCH_BAD
+			at=lo_dispatch_put(edit dst:data,at:,s:names.tail(start).take(end-start))
+			if files[i]!=LO_DISPATCH_BAD:
+				let file=lo_catalog_span(files[i])
+				if file.start>contents.len or file.count>contents.len-file.start: return LO_DISPATCH_BAD
+				at=lo_dispatch_put(edit dst:data,at:,s:contents.tail(file.start).take(file.count))
+			if at==LO_DISPATCH_NONE: return LO_DISPATCH_BAD
+			i+=1
+		if end==names.len: break
+		start=end+1
+	if files.len!=i: return LO_DISPATCH_BAD
+	var parts:FixedArray[u64,1]=fixed_new()
+	parts[0]=as_u64(at)
+	return lo_digest(parts:parts.as_slice(),text:data.take(at),edit scratch:,edit hex:)
+
+// Missing class = 2. Measurements still run for an uncalibrated
+// machine. Only a Linux budget or a calibrated Mac can judge them.
+@export_abi
+pub fn lo_dispatch_sampling(linux,gate:bool, class:u32, has_budget:bool, budget:u64, linux_budgets:Slice[u64], edit dst:Slice[u64])->bool:
+	facets fuel
+	if class>2 or dst.len<4: return false
+	dst[0]=1
+	dst[1]=0
+	dst[2]=0
+	dst[3]=0
+	let priced=linux and linux_budgets.len>0
+	if not gate and not priced: return true
+	dst[1]=1
+	if class==2: return true
+	dst[0]=3
+	if priced:
+		dst[2]=1
+		var limit=linux_budgets[0]
+		for i in 1..<linux_budgets.len:
+			if linux_budgets[i]<limit: limit=linux_budgets[i]
+		dst[3]=limit
+	if not linux and class==0 and has_budget:
+		dst[2]=1
+		dst[3]=budget
+	return true
+
+fn lo_dispatch_line(log,line:Slice[u8])->bool:
+	facets fuel
+	var start:u32=0
+	while start<log.len:
+		var end=start
+		while end<log.len and log[end]!=10: end+=1
+		var stop=end
+		if end<log.len and stop>start and log[stop-1]==13: stop-=1
+		if stop-start==line.len and log.eq_at(start,line): return true
+		if end==log.len: break
+		start=end+1
+	return false
+
+// Six-word Output rows arrive in execution order. Keep the first red
+// reading, but use the last diagnostic match set by an actual check.
+@export_abi
+pub fn lo_dispatch_readings(w,logs:Slice[u64], text:Slice[u8], diagnostic:Slice[u8], check:Slice[u8], judged:bool, budget:u64, unavailable:u32, awaiting,requires_line,unchanged:bool, edit result:Slice[u64])->bool:
+	facets fuel
+	if result.len<5 or w.len==0 or w.len>18 or check.len!=w.len/6: return false
+	if lo_output_check(w:,logs:,bytes:text)!=0: return false
+	var chosen:u32=0
+	var minimum:u64=0xffffffffffffffff
+	var matched=false
+	var success=true
+	for i in 0..<check.len:
+		let row:LoOutput=lo_output_get(w:,row:i)
+		if row.timed_out!=0:
+			result[0]=3
+			result[1]=as_u64(i)
+			result[2]=0
+			result[3]=0
+			result[4]=0
+			return true
+		if row.cpu_ms<minimum: minimum=row.cpu_ms
+		if success and row.success==0:
+			success=false
+			chosen=i
+		if check[i]!=0:
+			let span=lo_catalog_span(logs[row.log])
+			matched=row.success==0 and row.code!=LO_DISPATCH_NONE and lo_dispatch_line(log:text.tail(span.start).take(span.count),line:diagnostic)
+	let selected=lo_output_get(w:,row:chosen)
+	let excess=judged and minimum>budget
+	var status:u64=1
+	if not success or excess:
+		status=2
+		if unavailable!=LO_DISPATCH_NONE and unavailable==selected.code: status=4
+	var ended:u64=0
+	if awaiting:
+		if status==2 and (not requires_line or matched): status=6
+		if status==1:
+			status=2
+			ended=1
+	if not unchanged: status=2
+	result[0]=status
+	result[1]=as_u64(chosen)
+	result[2]=minimum
+	result[3]=0
+	if excess: result[3]=1
+	result[4]=ended
+	return true
+
+// Failure publishes a timeout only after a successful log projection.
+// Output words: status, capture, interrupt, phase, deadline, elapsed.
+@export_abi
+pub fn lo_dispatch_failure(phase:u32, timeout,has_log,awaited_without_line:bool, allowance,elapsed:u64, reason,log,prefix:Slice[u8], edit result:Slice[u64], edit dst:Slice[u8])->u32:
+	facets fuel
+	if phase>1 or result.len<6: return LO_DISPATCH_NONE
+	if base_validate(reason)!=as_u64(reason.len): return LO_DISPATCH_NONE
+	var n:u32=0
+	var code=lo_dispatch_error(reason:,phase:false)
+	if timeout:
+		n=lo_storage_failure_log(log:,prefix:,edit dst:)
+		code=3
+	else:
+		n=lo_dispatch_put(edit dst:,at:0,s:reason)
+		if phase==0 and code==2 and awaited_without_line: code=6
+	if n==LO_DISPATCH_NONE: return n
+	result[0]=as_u64(code)
+	result[1]=0
+	result[2]=0
+	if timeout or has_log: result[1]=1
+	if code==5: result[2]=1
+	result[3]=0
+	result[4]=0
+	result[5]=0
+	if timeout:
+		result[3]=as_u64(phase)
+		result[4]=allowance
+		result[5]=elapsed
+	return n
+
+// A timeout survives a concurrent write. An interrupt stops inventory
+// checks. Other preparation errors retain the saved output.
+@export_abi
+pub fn lo_dispatch_verify_preparation(interrupted,unchanged,timeout:bool)->u32:
+	if interrupted or unchanged: return 0
+	if timeout: return 2
+	return 1
+
+// A summary retains the original command ordering for unstarted and
+// awaited rows. Missing publisher and awaited IDs are 0xffffffff.
+@export_abi
+pub fn lo_dispatch_summary(status:Slice[u8], publisher,awaited:Slice[u32], interrupted,subset:bool, edit result:Slice[u64], edit pending:Slice[u32], edit reds:Slice[u32])->bool:
+	facets fuel
+	if publisher.len!=status.len or awaited.len!=status.len or result.len<8 or pending.len<status.len or reds.len<status.len: return false
+	for i in 0..<8:
+		result[i]=0
+	result[0]=1
+	if subset: result[1]=1
+	if interrupted: result[1]=2
+	var p:u32=0
+	var a:u32=0
+	for i in 0..<status.len:
+		let code=status[i]
+		if code>7: return false
+		if code!=1 and code!=6: result[0]=0
+		if code==1: result[2]+=1
+		if code==2 or code==3: result[3]+=1
+		if code==4: result[4]+=1
+		if publisher[i]!=LO_DISPATCH_NONE: result[5]+=1
+		if code==0:
+			pending[p]=i
+			p+=1
+		if code==6 and awaited[i]!=LO_DISPATCH_NONE:
+			reds[a]=i
+			a+=1
+	result[6]=as_u64(p)
+	result[7]=as_u64(a)
+	return true

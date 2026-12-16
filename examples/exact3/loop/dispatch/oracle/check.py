@@ -7,7 +7,7 @@ laser = os.environ['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 vectors = root/'oracle/vectors.jsonl'
 cargo = ['cargo','test','--locked','--offline','-p','exact-loop','--lib','--']
-order = Path('order').read_text().splitlines()
+order = Path("order").read_text().splitlines()[:5]
 
 def run(args, cwd=None, env=None, fail=False):
     if cwd is None: cwd=work

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+subset.lsrk	60	1	lo_catalog_compare(text:,a:units.at(previous).id,b:item)==0	true	SURVIVED	3	if lo_catalog_compare(text:,a:units.at(previous).id,b:item)==0: break
+subset.lsrk	108	1	at==LO_DISPATCH_NONE	true	refused	4	if at==LO_DISPATCH_NONE: return LO_DISPATCH_BAD
+subset.lsrk	112	1	==	!=	refused	4	if errors.len==0: return as_u64(n)
+subset.lsrk	121	1	i!=0	true	refused	3	if i!=0: at=lo_dispatch_put(edit dst:,at:,s:b", ")
+subset.lsrk	123	1	at>dst.len or s.count>dst.len-at	false	SURVIVED	3	if at>dst.len or s.count>dst.len-at: return LO_DISPATCH_BAD
+subset.lsrk	123	1	>	>=	SURVIVED	3	if at>dst.len or s.count>dst.len-at: return LO_DISPATCH_BAD
+subset.lsrk	136	1	==	!=	refused	4	if only.len==0: return 0
+subset.lsrk	142	1	<	<=	refused	3	if i<only.len:

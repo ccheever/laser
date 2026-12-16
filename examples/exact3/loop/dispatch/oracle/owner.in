@@ -1,0 +1,86 @@
+pub fn test_lo_dispatch_reservations()->bool:
+	facets fuel
+	var jobs:FixedArray[u64,36]=fixed_new()
+	var names:FixedArray[u64,1]=fixed_new()
+	names[0]=12
+	for i in 0..<4:
+		jobs[9*i+3]=1
+		jobs[9*i+4]=2
+		jobs[9*i+5]=4
+		jobs[9*i+6]=4
+	jobs[7]=1
+	jobs[2]=1
+	jobs[25]=1
+	var after:FixedArray[u64,3]=fixed_new()
+	after[1]=1
+	var edges:FixedArray[u32,1]=fixed_new()
+	var early:FixedArray[u8,3]=fixed_new()
+	early[0]=1
+	early[2]=1
+	var status:FixedArray[u8,3]=fixed_new()
+	var state:FixedArray[u64,24]=fixed_new()
+	var active:FixedArray[u32,4]=fixed_new()
+	var eligible:FixedArray[u32,3]=fixed_new()
+	var offer:FixedArray[u64,3]=fixed_new()
+	if not lo_dispatch_begin(workers:2,jobs:jobs.as_slice(),names:names.as_slice(),text:b"early-target",after:after.as_slice(),edges:edges.as_slice(),early:early.as_slice(),status:status.as_slice(),edit state:state.as_mut_slice()): return false
+	if lo_dispatch_next(jobs:jobs.as_slice(),names:names.as_slice(),text:b"early-target",after:after.as_slice(),edges:edges.as_slice(),early:early.as_slice(),checked:true,edit state:state.as_mut_slice(),edit eligible:eligible.as_mut_slice(),edit active:active.as_mut_slice(),edit offer:offer.as_mut_slice())!=1: return false
+	if offer[0]!=0 or state[9]!=1 or state[10]!=0: return false
+	if lo_dispatch_ran(index:0,ticket:0,status:1,stopped:false,edit state:state.as_mut_slice()): return false
+	if not lo_dispatch_ran(index:0,ticket:offer[1],status:2,stopped:false,edit state:state.as_mut_slice()): return false
+	if lo_dispatch_ran(index:0,ticket:offer[1],status:1,stopped:false,edit state:state.as_mut_slice()): return false
+	if not lo_dispatch_built(early:early.as_slice(),status:status.as_slice(),stopped:false,panic:false,edit state:state.as_mut_slice()): return false
+	if lo_dispatch_next(jobs:jobs.as_slice(),names:names.as_slice(),text:b"early-target",after:after.as_slice(),edges:edges.as_slice(),early:early.as_slice(),checked:true,edit state:state.as_mut_slice(),edit eligible:eligible.as_mut_slice(),edit active:active.as_mut_slice(),edit offer:offer.as_mut_slice())!=1: return false
+	if offer[0]!=2 or state[21]!=0 or state[22]!=0 or state[13]!=7 or state[14]!=0: return false
+	if not lo_dispatch_ran(index:2,ticket:offer[1],status:5,stopped:true,edit state:state.as_mut_slice()): return false
+	if lo_dispatch_next(jobs:jobs.as_slice(),names:names.as_slice(),text:b"early-target",after:after.as_slice(),edges:edges.as_slice(),early:early.as_slice(),checked:true,edit state:state.as_mut_slice(),edit eligible:eligible.as_mut_slice(),edit active:active.as_mut_slice(),edit offer:offer.as_mut_slice())!=0: return false
+	return state[3]==1 and state[4]==9
+
+pub fn test_lo_dispatch_insufficient_credit()->bool:
+	facets fuel
+	var input:FixedArray[u8,16]=fixed_new()
+	var state:FixedArray[u64,24]=fixed_new()
+	var bytes:FixedArray[u8,128]=fixed_new()
+	var reply:FixedArray[u64,6]=fixed_new()
+	input[0]=2
+	input[8]=1
+	if lo_dispatch_step(action:0,operation:4,input:input.as_slice(),edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice().take_mut(1),reply:reply.as_slice())!=0: return false
+	if state[11]!=3 or state[12]!=0 or state[13]!=0: return false
+	let need=state[10]
+	if lo_dispatch_step(action:0,operation:4,input:input.as_slice(),edit state:state.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:reply.as_slice())!=0: return false
+	return state[12]==need and state[11]==1 and state[13]==0
+
+pub fn test_lo_dispatch_timeout_credit()->bool:
+	facets fuel
+	var words:FixedArray[u64,6]=fixed_new()
+	var dst:FixedArray[u8,32000]=fixed_new()
+	words[0]=99
+	if lo_dispatch_failure(phase:1,timeout:true,has_log:false,awaited_without_line:false,allowance:50,elapsed:51,reason:b"",log:b"late",prefix:b"wait: ",edit result:words.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(31999))!=0xffffffff: return false
+	if words[0]!=99: return false
+	if lo_dispatch_failure(phase:1,timeout:true,has_log:false,awaited_without_line:false,allowance:50,elapsed:51,reason:b"",log:b"late",prefix:b"wait: ",edit result:words.as_mut_slice(),edit dst:dst.as_mut_slice())!=10: return false
+	return words[0]==3 and words[1]==1 and words[2]==0 and words[3]==1 and words[4]==50 and words[5]==51 and dst.as_slice().eq_at(0,b"wait: late")
+
+pub fn test_lo_dispatch_sample_state()->bool:
+	facets fuel
+	var settings:FixedArray[u64,5]=fixed_new()
+	var budgets:FixedArray[u64,2]=fixed_new()
+	budgets[0]=100
+	budgets[1]=50
+	if not lo_dispatch_sampling(linux:true,gate:false,class:1,has_budget:true,budget:500,linux_budgets:budgets.as_slice(),edit dst:settings.as_mut_slice()): return false
+	if settings[0]!=3 or settings[1]!=1 or settings[2]!=1 or settings[3]!=50: return false
+	var w:FixedArray[u64,18]=fixed_new()
+	var logs:FixedArray[u64,1]=fixed_new()
+	logs[0]=15
+	for i in 0..<3:
+		w[i*6]=1
+		w[i*6+5]=51
+	if not lo_dispatch_readings(w:w.as_slice(),logs:logs.as_slice(),text:b"known refusal\r\n",diagnostic:b"known refusal",check:b"\x01\x01\x01",judged:true,budget:50,unavailable:77,awaiting:false,requires_line:false,unchanged:true,edit result:settings.as_mut_slice()): return false
+	if settings[0]!=2 or settings[2]!=51 or settings[3]!=1: return false
+	w[6]=0
+	w[8]=1
+	w[12]=0
+	w[14]=2
+	if not lo_dispatch_readings(w:w.as_slice(),logs:logs.as_slice(),text:b"known refusal\r\n",diagnostic:b"known refusal",check:b"\x01\x01\x01",judged:false,budget:0,unavailable:77,awaiting:true,requires_line:true,unchanged:true,edit result:settings.as_mut_slice()): return false
+	if settings[0]!=6 or settings[1]!=1: return false
+	w[7]=1
+	if not lo_dispatch_readings(w:w.as_slice(),logs:logs.as_slice(),text:b"known refusal\r\n",diagnostic:b"known refusal",check:b"\x01\x01\x01",judged:false,budget:0,unavailable:77,awaiting:true,requires_line:true,unchanged:false,edit result:settings.as_mut_slice()): return false
+	return settings[0]==3 and settings[1]==1

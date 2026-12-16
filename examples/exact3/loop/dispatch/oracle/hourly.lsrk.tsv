@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+hourly.lsrk	32	1	phase==4	false	refused	23	if phase==4:
+hourly.lsrk	72	1	==	!=	refused	22	if action==2:
+hourly.lsrk	72	1	action==2	false	refused	24	if action==2:
+hourly.lsrk	79	1	>	>=	SURVIVED	19	if reply[3]>0xffffffff or reply[4]==0 or reply[4]>0xffffffff: return as_u32(state[0])

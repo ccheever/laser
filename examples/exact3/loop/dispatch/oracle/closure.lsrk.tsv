@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+closure.lsrk	7	1	<	<=	refused	4	if keep.len<rows.len or stack.len<rows.len: return 0xffffffffffffffff
+closure.lsrk	24	1	>	>=	refused	4	if start>edges.len or count>edges.len-start: return 0xffffffffffffffff
+closure.lsrk	24	1	>	>=	refused	4	if start>edges.len or count>edges.len-start: return 0xffffffffffffffff
+closure.lsrk	24	1	start>edges.len or count>edges.len-start	false	SURVIVED	5	if start>edges.len or count>edges.len-start: return 0xffffffffffffffff
+closure.lsrk	28	1	id>=rows.len	true	refused	5	if id>=rows.len: return 0xffffffffffffffff
+closure.lsrk	29	1	keep[id]==0	true	refused	5	if keep[id]==0:
+closure.lsrk	29	1	==	!=	refused	4	if keep[id]==0:
+closure.lsrk	29	1	keep[id]==0	false	refused	4	if keep[id]==0:
