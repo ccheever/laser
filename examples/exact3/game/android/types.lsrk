@@ -1,0 +1,4 @@
+record GaPressure:
+	memory: u32
+	thermal: u32
+	api: u32

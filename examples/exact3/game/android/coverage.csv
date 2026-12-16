@@ -8,7 +8,7 @@ game/android/src/input.rs,612,src,untouched,0,,Pending
 game/android/src/input_tests.rs,362,test,untouched,0,,Pending
 game/android/src/keys.rs,69,src,untouched,0,,Pending
 game/android/src/lib.rs,57,src,untouched,0,,Pending
-game/android/src/pressure.rs,63,src,untouched,0,,Pending
+game/android/src/pressure.rs,63,src,complete,2,pressure.lsrk types.lsrk,Transition and both projections
 game/android/src/product.rs,249,src,untouched,0,,Pending
 game/android/src/pump.rs,859,src,untouched,0,,Pending
 game/android/src/readings.rs,186,src,untouched,0,,Pending

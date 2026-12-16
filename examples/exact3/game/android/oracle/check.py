@@ -1,0 +1,113 @@
+"""Rebuild from the portable sources and compare with the pinned workspace."""
+import json
+import os
+import platform
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+root = Path.cwd()
+oracle = root / 'oracle'
+env = os.environ
+work = Path(tempfile.mkdtemp(prefix='android-'))
+mode = sys.argv[1] if len(sys.argv)>1 else 'all'
+laser = env['LASER']
+evidence = {'host': platform.platform(), 'commands': []}
+modules = ['types', 'pressure']
+vectors = {'pressure':13}
+
+def run(*args, cwd=work, refusal=False):
+    cmd = [str(x) for x in args]
+    display = ' '.join(cmd).replace(laser,'$LASER').replace(str(root),'.').replace(str(work),'$WORK')
+    evidence['commands'].append(display)
+    p = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, text=True)
+    if (p.returncode != 0) != refusal:
+        print(p.stdout[-3000:])
+        raise RuntimeError(display + ' exited ' + str(p.returncode))
+    return p.stdout
+
+def rust():
+    tree = Path(env['RUST_TREE']).resolve()
+    artifacts = run('cargo','build','--offline','--locked','--release','-p','exact-game-android',
+                    '--message-format=json', cwd=tree/'game')
+    libs = {}
+    for line in artifacts.splitlines():
+        msg = json.loads(line)
+        if msg['reason']=='compiler-artifact':
+            for path in msg['filenames']:
+                if path.endswith(('.rlib','.so','.dylib')):
+                    libs[msg['target']['name']]=Path(path)
+    options = ['rustc','--edition=2021','-O','-C','overflow-checks=yes']
+    for name,path in libs.items():
+        options.extend(['-L','dependency='+str(path.parent),'--extern',f'{name}={path}'])
+    env['GA_API']=str(work/'abi/api.rs')
+    program='bench' if mode=='bench' else 'answers'
+    subprocess.run(options+['-L','native='+str(work),'-l','static=ga',oracle/(program+'.rs'),'-o',program],cwd=work,check=True)
+    evidence['commands'].append('rustc -O -C overflow-checks=yes oracle/'+program+'.rs with Cargo artifacts and libga.a')
+    print(run('./'+program))
+
+def join(names):
+    return ''.join((root/(name+'.lsrk')).read_text()+'\n' for name in names)
+
+def replay(names):
+    src=join(names)
+    counts={}
+    for name,width in vectors.items():
+        if name not in names: continue
+        data=(oracle/(name+'.bin')).read_bytes()
+        assert len(data)>0 and not len(data)%width
+        counts[name]=len(data)//width
+        src+='const ga_'+name+'_data: Slice[u8]=b"'+''.join('\\x%02x'%i for i in data)+'"\n'
+        src+=join(['oracle/'+name])
+    evidence['vectors']=counts
+    return src
+
+def test(src,refusal=False):
+    (work/'test.lsrk').write_text(src)
+    j=json.loads(run(laser,'test','test.lsrk','--json',refusal=refusal))
+    if refusal:
+        assert j['failed'] and not j['entry_errors'], j
+    else:
+        assert j['passed'] and j['ok'], j
+    return j['passed']
+
+print(work,flush=True)
+if mode=='replay':
+    print(test(replay(['types',sys.argv[2]])))
+    sys.exit()
+api=join(modules)
+(work/'api.lsrk').write_text(api)
+evidence['laser']=run(laser,'--version').strip()
+assert env['LASER_PIN'] in evidence['laser']
+run(laser,'build','api.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libga.a')
+if mode!='k':
+    evidence.update(exact3=env['EXACT3_PIN'],rustc=run('rustc','--version').strip())
+    rust()
+    if mode=='bench': sys.exit()
+    for name in vectors:
+        path=name+'.bin'
+        if mode=='record': (oracle/path).write_bytes((work/path).read_bytes())
+        assert (oracle/path).read_bytes()==(work/path).read_bytes(),path
+suite=replay(modules)
+evidence['three_arm_tests']=test(suite)
+for target in ['native64','wasm32']:
+    j=json.loads(run(laser,'verify','api.lsrk','--target='+target,'--lean','--json'))
+    assert j['ok'] and j['lean_certify_ok']
+    evidence[target]=dict(approved=j['lean_approved_sites'], residual=j['lean_total_sites']-j['lean_approved_sites'],functions=j['total_fns'])
+exports=[]
+for name in re.findall(r'^pub fn (test_\w+)\(',suite,re.M):
+    exports.extend(['--wasm-export','laser_'+name])
+run(laser,'build','test.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=4194304',*exports,'-o','test.wasm')
+evidence['wasm_tests']=int(run('node',oracle/'run.mjs'))
+assert evidence['wasm_tests']==evidence['three_arm_tests']
+if mode=='k': sys.exit()
+mutants={'pressure':('api>=34','api>34')}
+for name,(a,b) in mutants.items():
+    source=replay(['types',name])
+    assert source.count(a)==1
+    test(source.replace(a,b),True)
+evidence['mutants_refused']=list(mutants)
+print(evidence['vectors'],evidence['native64'])
+(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

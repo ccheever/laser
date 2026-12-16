@@ -1,0 +1,21 @@
+# Game Android port study
+
+## Pressure
+
+The release oracle links Cargo's unmodified package and encodes the two
+independent levels after each transition. The fixed prefix includes the
+trim, thermal and restart example in android_host.rs. A deterministic
+LCG follows the boundary inputs. The API 34 mutant continues to accept
+trim requests on the first API that ignores them.
+
+The workload named in README repeats the 545 transitions 500 times per
+sample. [Raw alternating pairs](oracle/bench.csv) include lookup, dispatch,
+ABI and checksum. Both arms had zero Rust allocator bytes, the K kernel
+uses scalar and record locals only. No C heap instrumentation or stack
+high-water measurement. The K median was about 1.93 ms versus Rust's
+0.66 ms, with several long K samples. One crossing per event and a
+shared host limit what can be inferred. No replacement speed claim.
+
+Cargo artifact discovery initially missed procedural macro shared libraries
+and rustc reported E0463. Passing their search paths resolved the failure.
+The compiler version comes from the running executable.
