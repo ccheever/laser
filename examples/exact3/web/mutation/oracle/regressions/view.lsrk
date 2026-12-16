@@ -161,3 +161,17 @@ pub fn test_web_mutation_component_frames() -> bool:
 	extra[7]=1
 	var frames: Arena[u32]=arena_new(0)
 	return web_mutation_frames(extra: extra.as_slice(), edit frames:)== -3
+
+pub fn test_web_mutation_parent_limit() -> bool:
+	facets fuel
+	let none: u32=0xffffffff
+	var nodes: FixedArray[u32, 8]=fixed_new()
+	nodes[1]=none
+	nodes[2]=none
+	let empty=nodes.as_slice().take(0)
+	for i in 0..<2:
+		let selected=i==1
+		if web_mutation_live(nodes: nodes.as_slice(), regions: empty, arms: empty, baked: empty, route: empty, selected:, parent: 0, arm: none)!=1: return false
+		if web_mutation_live(nodes: nodes.as_slice(), regions: empty, arms: empty, baked: empty, route: empty, selected:, parent: 1, arm: none)!= -3: return false
+		if web_mutation_live(nodes: empty, regions: empty, arms: empty, baked: empty, route: empty, selected:, parent: 0, arm: none)!= -3: return false
+	return true
