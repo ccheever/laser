@@ -15,39 +15,39 @@
         "command": "$LASER verify assertions.lsrk --lean",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 1542,
-        "residual": 717
+        "approved": 1551,
+        "residual": 723
       },
       {
         "name": "build",
         "command": "$LASER build assertions.lsrk --release --lean --emit-abi abi --static-lib libassertions.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2132,
-        "residual": 1164
+        "approved": 2141,
+        "residual": 1170
       },
       {
         "name": "wasm",
         "command": "$LASER build assertions.lsrk --target=wasm32 --release --lean --wasm-export laser_cli_validate_segment --wasm-export laser_cli_page_credit --wasm-export laser_cli_validate_typed_param --wasm-export laser_cli_page_begin --wasm-export laser_cli_eval_route_pages --wasm-export laser_cl_compile_route_pages_plan --wasm-export laser_cli_format_value --wasm-export laser_cli_assert_compare --wasm-export laser_cli_eval_asserts --wasm-export laser_cli_assert_slot --wasm-export laser_cli_assert_derive --wasm-export laser_cli_value_is_finite --wasm-export laser_cli_assert_refinement --wasm-export laser_cli_scenario_begin --wasm-export laser_cli_scenario_store --wasm-export laser_cli_scenario_read --wasm-export laser_cli_scenario_resume --wasm-export laser_cli_eval_scenarios --wasm-export laser_cli_assert_lifted --wasm-export laser_cli_assert_effect --wasm-export laser_cli_previews_json --wasm-export laser_cli_why_blast --wasm-export laser_cli_format_snapshot --wasm-export laser_cli_page_error --wasm-export laser_cli_pages_step --wasm-export laser_cli_pages_diagnostic --wasm-export laser_cli_assert_cache --wasm-export laser_cli_assert_step --wasm-export laser_cli_why_step --wasm-export laser_cli_turn_step --wasm-export laser_cli_turn_binding --wasm-export laser_cli_turn_error --wasm-export laser_cli_why_select --wasm-export laser_cli_why_refs --wasm-export laser_cli_payload_put --wasm-export laser_cli_payload_get --wasm-export laser_cli_payload_snapshot --wasm-export laser_cli_derive_order --wasm-export laser_cli_payload_init --wasm-export laser_cli_link_index --wasm-export laser_cli_link_query --wasm-export laser_cli_page_list --wasm-export laser_cli_page_lease --wasm-export laser_cli_machine --wasm-export laser_cli_report --wasm-export laser_cli_constant --wasm-export laser_cli_query_overlay --wasm-export laser_cli_query_sources --wasm-export laser_cli_span_label --wasm-export laser_cli_component_links -o assertions.wasm",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2132,
-        "residual": 1164
+        "approved": 2141,
+        "residual": 1170
       },
       {
         "name": "shared_wasm",
-        "command": "$LASER build shared_checks.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_transaction_cells --wasm-export laser_test_cli_report_capacity --wasm-export laser_test_cli_constant_memo --wasm-export laser_test_cli_overlay_lease --wasm-export laser_test_cli_query_resolve --wasm-export laser_test_cli_route_batch --wasm-export laser_test_cli_bad_report --wasm-export laser_test_cli_bad_constant --wasm-export laser_test_cli_bad_query_overlay --wasm-export laser_test_cli_bad_query_sources --wasm-export laser_test_cli_bad_machine --wasm-export laser_test_cli_resolver_capacity --wasm-export laser_test_cli_loan_limits --wasm-export laser_test_cli_span_members --wasm-export laser_test_cli_component_tables --wasm-export laser_test_cli_broken_chains -o shared_checks.wasm",
+        "command": "$LASER build shared_checks.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_transaction_cells --wasm-export laser_test_cli_report_capacity --wasm-export laser_test_cli_constant_memo --wasm-export laser_test_cli_overlay_lease --wasm-export laser_test_cli_query_resolve --wasm-export laser_test_cli_route_batch --wasm-export laser_test_cli_bad_report --wasm-export laser_test_cli_bad_constant --wasm-export laser_test_cli_bad_query_overlay --wasm-export laser_test_cli_bad_query_sources --wasm-export laser_test_cli_bad_machine --wasm-export laser_test_cli_resolver_capacity --wasm-export laser_test_cli_loan_limits --wasm-export laser_test_cli_span_members --wasm-export laser_test_cli_component_tables --wasm-export laser_test_cli_broken_chains --wasm-export laser_test_cli_leading_dot --wasm-export laser_test_cli_relative_root --wasm-export laser_test_cli_path_boundaries --wasm-export laser_test_cli_path_middle_range -o shared_checks.wasm",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 565,
-        "residual": 225
+        "approved": 609,
+        "residual": 229
       },
       {
         "name": "repository_gate",
         "command": "npm run check",
         "cwd": "$REPO",
         "exit": 0,
-        "output": "xceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\n\nChecking issues\nIssue format passed.\n\nChecking LLP references and metadata\nref-check: ok \u2014 337 LLP docs, 2305 refs in 60866 files, 0 errors, 0 unchecked\n\nAll checks passed in 37.11s.\n"
+        "output": "xceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\n\nChecking issues\nIssue format passed.\n\nChecking LLP references and metadata\nref-check: ok \u2014 337 LLP docs, 2371 refs in 66337 files, 0 errors, 0 unchecked\n\nAll checks passed in 23.89s.\n"
       }
     ],
     "2": [
@@ -92,8 +92,37 @@
         "command": "python3 replay.py",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 1074,
-        "total": 1074
+        "passed": 1099,
+        "total": 1099
+      },
+      {
+        "name": "link_growth",
+        "command": "./harvest links",
+        "cwd": "$WORK",
+        "exit": 0,
+        "samples": [
+          {
+            "components": 1000,
+            "builds": 2,
+            "answers": 20658,
+            "rust_ns": 1176236,
+            "k_ns": 3815779
+          },
+          {
+            "components": 4000,
+            "builds": 2,
+            "answers": 329930,
+            "rust_ns": 30031384,
+            "k_ns": 51044871
+          },
+          {
+            "components": 16000,
+            "builds": 2,
+            "answers": 5278358,
+            "rust_ns": 259691250,
+            "k_ns": 329252279
+          }
+        ]
       },
       {
         "name": "generated",
@@ -529,673 +558,883 @@
         "command": "node wasm.js",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 1046
+        "passed": 1067
       },
       {
         "name": "shared_cases",
-        "command": "node $REPO/examples/exact3/contract/cli/shared/oracle/wasm.js shared_checks.wasm test_cli_transaction_cells test_cli_report_capacity test_cli_constant_memo test_cli_overlay_lease test_cli_query_resolve test_cli_route_batch test_cli_bad_report test_cli_bad_constant test_cli_bad_query_overlay test_cli_bad_query_sources test_cli_bad_machine test_cli_resolver_capacity test_cli_loan_limits test_cli_span_members test_cli_component_tables test_cli_broken_chains",
+        "command": "node $REPO/examples/exact3/contract/cli/shared/oracle/wasm.js shared_checks.wasm test_cli_transaction_cells test_cli_report_capacity test_cli_constant_memo test_cli_overlay_lease test_cli_query_resolve test_cli_route_batch test_cli_bad_report test_cli_bad_constant test_cli_bad_query_overlay test_cli_bad_query_sources test_cli_bad_machine test_cli_resolver_capacity test_cli_loan_limits test_cli_span_members test_cli_component_tables test_cli_broken_chains test_cli_leading_dot test_cli_relative_root test_cli_path_boundaries test_cli_path_middle_range",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 16,
-        "total": 16
+        "passed": 20,
+        "total": 20
       },
       {
         "name": "mutant_format",
-        "command": "python3 audit_run.py vnext.lsrk",
+        "command": "python3 audit_run.py vnext.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 226,
-        "total": 229,
-        "refused": true
+        "failing_case": "test_cli_format_259",
+        "refused": true,
+        "sha256": "9baddba020997cebae67ed8256472ee4c39a73e9ba74dce3b6546411b11f6c40",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_nan",
-        "command": "python3 audit_run.py vnext.lsrk",
+        "command": "python3 audit_run.py vnext.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 227,
-        "total": 229,
-        "refused": true
+        "failing_case": "test_cli_compare_429",
+        "refused": true,
+        "sha256": "5d4146952a29353f938b296415251346445ba9b8c33eeca6541003b8119afdfd",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_failure",
-        "command": "python3 audit_run.py vnext.lsrk",
+        "command": "python3 audit_run.py vnext.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 227,
-        "total": 229,
-        "refused": true
+        "failing_case": "test_cli_assert_455",
+        "refused": true,
+        "sha256": "b922c1f19c6391102b3215cef041f7667aa9b6a9ac341931cdaff45b88239f48",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_slot",
-        "command": "python3 audit_run.py vnext.lsrk",
+        "command": "python3 audit_run.py vnext.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 228,
-        "total": 229,
-        "refused": true
+        "failing_case": "test_cli_slot_461",
+        "refused": true,
+        "sha256": "c89a70e0e54c37cb31483051490c1f0828281ddaf128791b164f4ff3d5057f45",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_derive",
-        "command": "python3 audit_run.py vnext.lsrk",
+        "command": "python3 audit_run.py vnext.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 227,
-        "total": 229,
-        "refused": true
+        "failing_case": "test_cli_derive_472",
+        "refused": true,
+        "sha256": "2e0e490e9e855677ba7641678da893b30fc72da343047d4115757fec5c25f422",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_finite",
-        "command": "python3 audit_run.py assert_scenarios.lsrk",
+        "command": "python3 audit_run.py assert_scenarios.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 117,
-        "total": 126,
-        "refused": true
+        "failing_case": "test_cli_state_bounds",
+        "refused": true,
+        "sha256": "39e00f7eec22d2c1c5df192e1b0d36c52bf8f08a8fa21c74d5272e7d50f8089f",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_range",
-        "command": "python3 audit_run.py assert_scenarios.lsrk",
+        "command": "python3 audit_run.py assert_scenarios.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 125,
-        "total": 126,
-        "refused": true
+        "failing_case": "test_cli_state_bounds",
+        "refused": true,
+        "sha256": "24d4e67af82585aeee8e4f022cff5036c0cfb413e9463c15aab612f37c6bec34",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_snapshot",
-        "command": "python3 audit_run.py assert_scenarios.lsrk",
+        "command": "python3 audit_run.py assert_scenarios.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 122,
-        "total": 126,
-        "refused": true
+        "failing_case": "test_cli_staging_and_rollback",
+        "refused": true,
+        "sha256": "4f49d5a9a8628c1426d879ababc5b65a9f6cc302969cc53b290955f3581dcce5",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_permission",
-        "command": "python3 audit_run.py assert_scenarios.lsrk",
+        "command": "python3 audit_run.py assert_scenarios.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 121,
-        "total": 126,
-        "refused": true
+        "failing_case": "test_cli_staging_and_rollback",
+        "refused": true,
+        "sha256": "3d93e283c17b69dedc380a4703615661a030e84eb69b4d4fd7a0c4a85d66d6d8",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_rollback",
-        "command": "python3 audit_run.py assert_scenarios.lsrk",
+        "command": "python3 audit_run.py assert_scenarios.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 125,
-        "total": 126,
-        "refused": true
+        "failing_case": "test_cli_staging_and_rollback",
+        "refused": true,
+        "sha256": "ddb739c4d71bf988e7e71e3c0eee8630ea21bbbd00f4276d007f53da537e6f45",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_turn",
-        "command": "python3 audit_run.py assert_scenarios.lsrk",
+        "command": "python3 audit_run.py assert_scenarios.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 125,
-        "total": 126,
-        "refused": true
+        "failing_case": "test_cli_turn_485",
+        "refused": true,
+        "sha256": "470373a23a6502dc9952de27fb6e2d2226651fb46598c915a255e144c920da7b",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_lifted",
-        "command": "python3 audit_run.py assert_scenarios.lsrk",
+        "command": "python3 audit_run.py assert_scenarios.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 122,
-        "total": 126,
-        "refused": true
+        "failing_case": "test_cli_lift_and_route_windows",
+        "refused": true,
+        "sha256": "e58c1e8b71e3fac44dbfc487ea9db7313c1bd04adcfba297d93e39630c670f48",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_effects",
-        "command": "python3 audit_run.py assert_scenarios.lsrk",
+        "command": "python3 audit_run.py assert_scenarios.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 125,
-        "total": 126,
-        "refused": true
+        "failing_case": "test_cli_effect_523",
+        "refused": true,
+        "sha256": "86f040db8ada0c04cdbb990e84594331e20d6c9f7cc4d33597728859f9396ec2",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_segment",
-        "command": "python3 audit_run.py segment.lsrk",
+        "command": "python3 audit_run.py segment.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 200,
-        "total": 205,
-        "refused": true
+        "failing_case": "test_cli_segment_754",
+        "refused": true,
+        "sha256": "2c2bc310fdd43c8244588b4c7b2fe6f31ea80d419f6a9154cba343e842dd641b",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_typed",
-        "command": "python3 audit_run.py route_pages.lsrk",
+        "command": "python3 audit_run.py route_pages.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 190,
-        "total": 193,
-        "refused": true
+        "failing_case": "test_cli_typed_59",
+        "refused": true,
+        "sha256": "1ef1b1163fd2fe52fc6ea37c333c0f767a11255ce78094e523ea61d93af4f35b",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_credit",
-        "command": "python3 audit_run.py route_pages.lsrk",
+        "command": "python3 audit_run.py route_pages.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 190,
-        "total": 193,
-        "refused": true
+        "failing_case": "test_cli_credit_181",
+        "refused": true,
+        "sha256": "06fe6c3c4a4edc4d0c2970b12f05a0677db2d406b103ecc5c91021f14abe5d95",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_claim",
-        "command": "python3 audit_run.py route_pages.lsrk",
+        "command": "python3 audit_run.py route_pages.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 191,
-        "total": 193,
-        "refused": true
+        "failing_case": "test_cli_page_capacity",
+        "refused": true,
+        "sha256": "956f942bbe0993b808dc60950437d2f720a33fd0b5e708087db54c7525ffc6e2",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_preview",
-        "command": "python3 audit_run.py previews.lsrk",
+        "command": "python3 audit_run.py previews.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 2,
-        "total": 5,
-        "refused": true
+        "failing_case": "test_cli_preview_566",
+        "refused": true,
+        "sha256": "1a579d3a0465d74ee00d85995390db8f6973a7d960e4ed0a5005d76272a2b528",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_reader",
-        "command": "python3 audit_run.py why.lsrk",
+        "command": "python3 audit_run.py why.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 18,
-        "total": 20,
-        "refused": true
+        "failing_case": "test_cli_blast_579",
+        "refused": true,
+        "sha256": "0cbffb814d705713ef759fa8f99707d58774ae7b4685a5928d65a7e79ee6ee41",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_message",
-        "command": "python3 audit_run.py snapshots.lsrk",
+        "command": "python3 audit_run.py snapshots.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 20,
-        "total": 31,
-        "refused": true
+        "failing_case": "test_cli_message_598",
+        "refused": true,
+        "sha256": "666fa2e21a31f6f4f921e72f1b1276c59f55cbb963e31a252dff9ff166e6d24c",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_pageerror",
-        "command": "python3 audit_run.py page_errors.lsrk",
+        "command": "python3 audit_run.py page_errors.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 23,
-        "total": 25,
-        "refused": true
+        "failing_case": "test_cli_pageerr_638",
+        "refused": true,
+        "sha256": "08f760514c29aa353543df8ad63dfe1a2515811059b754613a34ec868f04a55f",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_page_transition",
-        "command": "python3 audit_run.py page_pass.lsrk",
+        "command": "python3 audit_run.py page_pass.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 34,
-        "total": 35,
-        "refused": true
+        "failing_case": "test_cli_pass_publication",
+        "refused": true,
+        "sha256": "30c780a04749997e8ffeae2b413c3b2d3ed922c71b6ef4bed018170473163422",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_page_refusal",
-        "command": "python3 audit_run.py page_pass.lsrk",
+        "command": "python3 audit_run.py page_pass.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 34,
-        "total": 35,
-        "refused": true
+        "failing_case": "test_cli_pass_refusals",
+        "refused": true,
+        "sha256": "5b54e539576d61141131b3f133ccd2bf06afaad5b2ce068aa7a091b607b83652",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_page_diagnostic",
-        "command": "python3 audit_run.py page_pass.lsrk",
+        "command": "python3 audit_run.py page_pass.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 33,
-        "total": 35,
-        "refused": true
+        "failing_case": "test_cli_pagepass_642",
+        "refused": true,
+        "sha256": "3cc140099e6a7e6e94f11dbafaecb256a9c038822340bc87a303bb502e872d94",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_derive_cache",
-        "command": "python3 audit_run.py assert_flow.lsrk",
+        "command": "python3 audit_run.py assert_flow.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 7,
-        "total": 8,
-        "refused": true
+        "failing_case": "test_cli_cache_lifetime",
+        "refused": true,
+        "sha256": "d01c45e11a241d0df4cff7ed57d21cf5b24e1ef7c9bfa3be6b64add2f20d5e45",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_operand",
-        "command": "python3 audit_run.py assert_flow.lsrk",
+        "command": "python3 audit_run.py assert_flow.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 4,
-        "total": 8,
-        "refused": true
+        "failing_case": "test_cli_assert_455",
+        "refused": true,
+        "sha256": "a8d2c78cdb4ae5c737c50d661f3fe0bd325379433e2db631d9f192817d82a8ac",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_partial",
-        "command": "python3 audit_run.py assert_flow.lsrk",
+        "command": "python3 audit_run.py assert_flow.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 7,
-        "total": 8,
-        "refused": true
+        "failing_case": "test_cli_why_requests",
+        "refused": true,
+        "sha256": "8f65212ef8034e6bcef11ed02f230e4e9f409b2c4f41563f75b452ab8fb28baf",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_turn_trap",
-        "command": "python3 audit_run.py turns.lsrk",
+        "command": "python3 audit_run.py turns.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 21,
-        "total": 22,
-        "refused": true
+        "failing_case": "test_cli_turn_reject",
+        "refused": true,
+        "sha256": "ba9313f65b183cae3f0caa847b3a0074cdf8ca7ef33aef68017c2b14e7f999f1",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_turn_binding",
-        "command": "python3 audit_run.py turns.lsrk",
+        "command": "python3 audit_run.py turns.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 21,
-        "total": 22,
-        "refused": true
+        "failing_case": "test_cli_turn_names",
+        "refused": true,
+        "sha256": "5b67def4b339188dc492b9464812e10783dd4056958e0e0fbd664b6dcf24b79b",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_turn_error",
-        "command": "python3 audit_run.py turns.lsrk",
+        "command": "python3 audit_run.py turns.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 21,
-        "total": 22,
-        "refused": true
+        "failing_case": "test_cli_turnerr_649",
+        "refused": true,
+        "sha256": "e5202c4121d1def6acd0ba708316c6a42e6996e369449a2ab83ceb973702f9d6",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_page_cursor",
-        "command": "python3 audit_run.py page_pass.lsrk",
+        "command": "python3 audit_run.py page_pass.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 34,
-        "total": 35,
-        "refused": true
+        "failing_case": "test_cli_page_invalid_completion",
+        "refused": true,
+        "sha256": "ecf2a11656eead1a58abfd3c23be96d939a00c804d5969a73507e4b546d6bbbb",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_page_utf8",
-        "command": "python3 audit_run.py page_pass.lsrk",
+        "command": "python3 audit_run.py page_pass.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 34,
-        "total": 35,
-        "refused": true
+        "failing_case": "test_cli_page_invalid_completion",
+        "refused": true,
+        "sha256": "187134b9d8892db8b571b4107e50de12fd457cf5ac73036947026fe7261b19f2",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_claim_last_byte",
-        "command": "python3 audit_run.py route_pages.lsrk",
+        "command": "python3 audit_run.py route_pages.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 192,
-        "total": 193,
-        "refused": true
+        "failing_case": "test_cli_page_claims",
+        "refused": true,
+        "sha256": "cc685e383dd7e2675269ee9b809d026f16626f2b846028ac213168ecaa5414d8",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_claim_first_byte",
-        "command": "python3 audit_run.py route_pages.lsrk",
+        "command": "python3 audit_run.py route_pages.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 192,
-        "total": 193,
-        "refused": true
+        "failing_case": "test_cli_page_first_byte",
+        "refused": true,
+        "sha256": "1a9f463ef3a4095911a1043fa2ec8653e60a4da6711b8f90495b8515b3b12d16",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_query_member",
-        "command": "python3 audit_run.py matches.lsrk",
+        "command": "python3 audit_run.py matches.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 47,
-        "total": 51,
-        "refused": true
+        "failing_case": "test_cli_query_malformed_names",
+        "refused": true,
+        "sha256": "a7fec15655ff4a66e4367619c2fcb474c59b231c997deba2501b816c82e5915e",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_query_api",
-        "command": "python3 audit_run.py matches.lsrk",
+        "command": "python3 audit_run.py matches.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 46,
-        "total": 51,
-        "refused": true
+        "failing_case": "test_cli_query_malformed_names",
+        "refused": true,
+        "sha256": "e254cff91762544a50a4b7189265db04ea5d87b007be8fab80e9f0c8f05494be",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_refs_unique",
-        "command": "python3 audit_run.py matches.lsrk",
+        "command": "python3 audit_run.py matches.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 48,
-        "total": 51,
-        "refused": true
+        "failing_case": "test_cli_refs_723",
+        "refused": true,
+        "sha256": "770a7422895c8c43fae6f27568a5e2d54a534837d4b668e9b2d77e9a9c023fb7",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
       },
       {
         "name": "mutant_refs_tag",
-        "command": "python3 audit_run.py matches.lsrk",
+        "command": "python3 audit_run.py matches.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 46,
-        "total": 51,
-        "refused": true
+        "failing_case": "test_cli_refs_720",
+        "refused": true,
+        "sha256": "c33296103fdb4f9661cf8d518c2f03b9d9633473238c793fe94eb25011bfb566",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "retained": true
+      },
+      {
+        "name": "baseline_asserts",
+        "command": "python3 audit_run.py vendor/lower/asserts.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 0
       },
       {
         "name": "mutant_lower_select",
-        "command": "python3 audit_run.py vendor/lower/asserts.lsrk",
+        "command": "python3 audit_run.py vendor/lower/asserts.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 2,
-        "total": 7,
-        "refused": true
+        "failing_case": "test_cli_selection_728",
+        "refused": true,
+        "sha256": "e82728d7aadaaca9721bc864619c3bdb6b0d60325ec4a25dcab82c84930092c8",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      {
+        "name": "baseline_payloads",
+        "command": "python3 audit_run.py payloads.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 0
       },
       {
         "name": "mutant_payload_copy",
-        "command": "python3 audit_run.py payloads.lsrk",
+        "command": "python3 audit_run.py payloads.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 3,
-        "total": 36,
-        "refused": true
+        "failing_case": "test_cli_payload_938",
+        "refused": true,
+        "sha256": "a19c87351259be999ae3c9ba10b7e4e548325303f06239f4d9b282849f144866",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "mutant_derive_order",
-        "command": "python3 audit_run.py payloads.lsrk",
+        "command": "python3 audit_run.py payloads.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 35,
-        "total": 36,
-        "refused": true
+        "failing_case": "test_cli_derive_order",
+        "refused": true,
+        "sha256": "79a2d4a45c15b7fdd59eb755d50223b055663cdf346560ea68be4c0698feb9dc",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      {
+        "name": "baseline_links",
+        "command": "python3 audit_run.py links.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 0
       },
       {
         "name": "mutant_link_tie",
-        "command": "python3 audit_run.py links.lsrk",
+        "command": "python3 audit_run.py links.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 31,
-        "total": 61,
-        "refused": true
+        "failing_case": "test_cli_links_1002",
+        "refused": true,
+        "sha256": "0e565b8054728fdc15ce65950d2b37ebea5f9c34e67cbbb542456f41b276ae57",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "mutant_link_upper",
-        "command": "python3 audit_run.py links.lsrk",
+        "command": "python3 audit_run.py links.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 30,
-        "total": 61,
-        "refused": true
+        "failing_case": "test_cli_links_982",
+        "refused": true,
+        "sha256": "ff520837190789a3ec01f2ac2d6e83f3f980eda7e527a5ca83286c37aef93c62",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      {
+        "name": "baseline_leases",
+        "command": "python3 audit_run.py leases.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 0
       },
       {
         "name": "mutant_list_offset",
-        "command": "python3 audit_run.py leases.lsrk",
+        "command": "python3 audit_run.py leases.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 36,
-        "total": 37,
-        "refused": true
+        "failing_case": "test_cli_lease_1066",
+        "refused": true,
+        "sha256": "3fb82fed33be7e0dbbddf8eb7b480288b03403ad1163648cbe54fbcbb5b7da6c",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "mutant_lease_id",
-        "command": "python3 audit_run.py leases.lsrk",
+        "command": "python3 audit_run.py leases.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 36,
-        "total": 37,
-        "refused": true
+        "failing_case": "test_cli_publication_lease",
+        "refused": true,
+        "sha256": "5766f0cbc26ba9ea9247bf1afb1725f864ac0f41e05b43ed4eb71d6c67a699b3",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      {
+        "name": "baseline_seams",
+        "command": "python3 audit_run.py seams.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 0
       },
       {
         "name": "mutant_scenario_dispatch",
-        "command": "python3 audit_run.py seams.lsrk",
+        "command": "python3 audit_run.py seams.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 12,
-        "total": 13,
-        "refused": true
+        "failing_case": "test_cli_transaction_cells",
+        "refused": true,
+        "sha256": "848e0096370c120534636e32871151cadb75d835f8f5e6a479b24949314b69c5",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "mutant_scenario_id",
-        "command": "python3 audit_run.py seams.lsrk",
+        "command": "python3 audit_run.py seams.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 12,
-        "total": 13,
-        "refused": true
+        "failing_case": "test_cli_report_capacity",
+        "refused": true,
+        "sha256": "6b68b2babd22b0c1b048587c6886f6cfdd84ab9b26c05f9d53151a4f5acefddd",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "mutant_pure_failure",
-        "command": "python3 audit_run.py seams.lsrk",
+        "command": "python3 audit_run.py seams.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 12,
-        "total": 13,
-        "refused": true
+        "failing_case": "test_cli_constant_memo",
+        "refused": true,
+        "sha256": "1e104559c1bfc48065fa9e6d68c95572e4381965cebff1546488a8df77a61d34",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "mutant_overlay_held",
-        "command": "python3 audit_run.py seams.lsrk",
+        "command": "python3 audit_run.py seams.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 12,
-        "total": 13,
-        "refused": true
+        "failing_case": "test_cli_overlay_lease",
+        "refused": true,
+        "sha256": "ffcbda529be0c3a8274404fd55f46863112281aa4675685eb7391ec1c6bc45ae",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "mutant_related_path",
-        "command": "python3 audit_run.py seams.lsrk",
+        "command": "python3 audit_run.py seams.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 12,
-        "total": 13,
-        "refused": true
+        "failing_case": "test_cli_query_resolve",
+        "refused": true,
+        "sha256": "b20a438d2e32b9d2c5069937d49c47226c639735bb2250b88b7ca5ef8a0e1685",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "mutant_route_report",
-        "command": "python3 audit_run.py seams.lsrk",
+        "command": "python3 audit_run.py seams.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 12,
-        "total": 13,
-        "refused": true
+        "failing_case": "test_cli_route_batch",
+        "refused": true,
+        "sha256": "f4b962d5ce428be5334c076c869b3712f3e7741dcde0f0229c35b3a28760a449",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      {
+        "name": "baseline_provenance_pass",
+        "command": "python3 audit_run.py provenance_pass.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 0
       },
       {
         "name": "mutant_span_column",
-        "command": "python3 audit_run.py provenance_pass.lsrk",
+        "command": "python3 audit_run.py provenance_pass.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 2,
-        "total": 3,
-        "refused": true
+        "failing_case": "test_cli_span_members",
+        "refused": true,
+        "sha256": "e8da41dd3971c3ea46f74c560838d6a694b0f921cbbbb55aed268cfd60a9911d",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "mutant_span_source",
-        "command": "python3 audit_run.py provenance_pass.lsrk",
+        "command": "python3 audit_run.py provenance_pass.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 2,
-        "total": 3,
-        "refused": true
+        "failing_case": "test_cli_span_members",
+        "refused": true,
+        "sha256": "aac181f8a0f23519bcecdc1cedcefa1c836664d7800d01de04a538a2b4d75c02",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "mutant_provided_by",
-        "command": "python3 audit_run.py provenance_pass.lsrk",
+        "command": "python3 audit_run.py provenance_pass.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 2,
-        "total": 3,
-        "refused": true
+        "failing_case": "test_cli_component_tables",
+        "refused": true,
+        "sha256": "0cb94139eed1979353e172c680ad9067359f5640f9ef971e75696bd7bede7141",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "mutant_injected_by",
-        "command": "python3 audit_run.py provenance_pass.lsrk",
+        "command": "python3 audit_run.py provenance_pass.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 2,
-        "total": 3,
-        "refused": true
+        "failing_case": "test_cli_component_tables",
+        "refused": true,
+        "sha256": "7c9dc6bab8bacee55d46a8f078fef24976953151e097b5af16b235854587b445",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "mutant_injector_edge",
-        "command": "python3 audit_run.py provenance_pass.lsrk",
+        "command": "python3 audit_run.py provenance_pass.lsrk --fast",
         "cwd": "$WORK",
         "exit": 1,
-        "passed": 2,
-        "total": 3,
-        "refused": true
+        "failing_case": "test_cli_component_tables",
+        "refused": true,
+        "sha256": "63c3171ff83b0e24e4d29194a452d86fbcddf64dcd0d9ef514197215c8f38a9e",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
-        "name": "audit_route_pages.lsrk",
-        "command": "kmutate route_pages.lsrk --root . --max 40 --seed 1 --out $WORK/route_pages.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
-        "cwd": "$WORK/mutation/route_pages",
-        "exit": 0,
-        "seeded": 40,
-        "refused_count": 40,
-        "survived": 0,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "6d626016744a9a8317422c90eb08274834e66b6c109221187c172a63f9a76637"
+        "name": "baseline_matches",
+        "command": "python3 audit_run.py matches.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "mutant_bare_owner",
+        "command": "python3 audit_run.py matches.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 1,
+        "failing_case": "test_cli_select_674",
+        "refused": true,
+        "sha256": "c5fc9bf7d898f312680d5de8951da649461d7b62b6979109141a8e3b3072ed0e",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      {
+        "name": "mutant_separator",
+        "command": "python3 audit_run.py matches.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 1,
+        "failing_case": "test_cli_select_695",
+        "refused": true,
+        "sha256": "534c9ca507683fc78bec79c0002017ce27c8eaefbe478cf46c76ee84e319794e",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      {
+        "name": "baseline_route_pages",
+        "command": "python3 audit_run.py route_pages.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "name": "mutant_credit_wrap",
+        "command": "python3 audit_run.py route_pages.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 1,
+        "failing_case": "test_cli_credit_189",
+        "refused": true,
+        "sha256": "e33f6852e116054703deb5e3dca8883c3d9c552d3e525f6baacc04c49afc93cb",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      {
+        "name": "mutant_sift",
+        "command": "python3 audit_run.py links.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 1,
+        "failing_case": "test_cli_links_1002",
+        "refused": true,
+        "sha256": "24580ebf77a9ebf19345d226410f7bbe7a1416cb02002e83127c42fa9c38b526",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      {
+        "name": "mutant_last_lease",
+        "command": "python3 audit_run.py leases.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 1,
+        "failing_case": "test_cli_publication_lease",
+        "refused": true,
+        "sha256": "4c90c4aa7a2fa92107d8e1e5584d552a77aea58c8e6b2b13c31992e8fd37f474",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      {
+        "name": "mutant_replacement_byte",
+        "command": "python3 audit_run.py provenance_pass.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 1,
+        "failing_case": "test_cli_span_members",
+        "refused": true,
+        "sha256": "a1c74164e23047aa2ba882400d3f1786df027cd8db4ce6a705c9b682199a766c",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      {
+        "name": "mutant_trailing_component",
+        "command": "python3 audit_run.py provenance_pass.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 1,
+        "failing_case": "test_cli_path_boundaries",
+        "refused": true,
+        "sha256": "3c58bad30c8fa4e2206556c164a0430aa5322d8e8f3165f30f66d0da8d12ff7c",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      {
+        "name": "mutant_prefix_length",
+        "command": "python3 audit_run.py provenance_pass.lsrk --fast",
+        "cwd": "$WORK",
+        "exit": 1,
+        "failing_case": "test_cli_path_boundaries",
+        "refused": true,
+        "sha256": "4ffa09d0884633e9a2ddf4d85284639d9759f3c21c821ce4bd76317bc7849403",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       {
         "name": "audit_segment.lsrk",
-        "command": "kmutate segment.lsrk --root . --max 40 --seed 1 --out $WORK/segment.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "command": "kmutate segment.lsrk --root . --max 40 --seed 1 --out $WORK/segment.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/segment",
         "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "9331f1cd92e6f77cb6d2a0cdc6c0cbd28bc31178ab4200b48e816c350d28ce6d",
         "seeded": 40,
         "refused_count": 40,
         "survived": 0,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "97363bee936c453440461fbe245350b54945f125e0807ea56b1b6450719690b1"
+        "retained": true
+      },
+      {
+        "name": "audit_route_pages.lsrk",
+        "command": "kmutate route_pages.lsrk --root . --max 40 --seed 1 --out $WORK/route_pages.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "cwd": "$WORK/mutation/route_pages",
+        "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "c6642925eddb88a1857e2e1169160df6a29fac3a76ed5ab748bc57049ae9bf01",
+        "seeded": 40,
+        "refused_count": 40,
+        "survived": 0,
+        "retained": true
       },
       {
         "name": "audit_vnext.lsrk",
-        "command": "kmutate vnext.lsrk --root . --max 40 --seed 1 --out $WORK/vnext.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "command": "kmutate vnext.lsrk --root . --max 40 --seed 1 --out $WORK/vnext.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/vnext",
         "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "4ea87df5fc56888f1756c92cfb2a5e1531edd13fdb07d742e6d753befa626a8e",
         "seeded": 40,
         "refused_count": 40,
         "survived": 0,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "bcdff0124f248df911ebbb4910ef0abffd0fa6b0906e80b9de9b7609f7688ba6"
+        "retained": true
       },
       {
         "name": "audit_assert_scenarios.lsrk",
-        "command": "kmutate assert_scenarios.lsrk --root . --max 40 --seed 1 --out $WORK/assert_scenarios.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "command": "kmutate assert_scenarios.lsrk --root . --max 40 --seed 1 --out $WORK/assert_scenarios.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/assert_scenarios",
         "exit": 1,
-        "output": "kmutate: assert_scenarios.lsrk: 388 possible faults, trying 40; unchanged copy passed in 141 s\nkmutate: assert_scenarios.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED assert_scenarios.lsrk:66  `>` -> `>=`   if state[1]>3: return CLI_SC_MISSING\n",
+        "output": "kmutate: assert_scenarios.lsrk: 388 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: assert_scenarios.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: assert_scenarios.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED assert_scenarios.lsrk:66  `>` -> `>=`   if state[1]>3: return CLI_SC_MISSING\n",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "79cd2351b5e0b5b01e85550571160293ec21255c90117a3d5024802a3a0f0a13",
         "seeded": 40,
         "refused_count": 39,
         "survived": 1,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "41c7479a87da9c8243f29235eff9100adc56b12fe41a2ed57aa4a3859a37dc71"
+        "retained": true
       },
       {
         "name": "audit_previews.lsrk",
-        "command": "kmutate previews.lsrk --root . --max 40 --seed 1 --out $WORK/previews.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "command": "kmutate previews.lsrk --root . --max 40 --seed 1 --out $WORK/previews.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/previews",
         "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "bc4a37135b41f4d0704cab52ecababe83e3f932527355e150ed9979e983a6be7",
         "seeded": 40,
         "refused_count": 40,
         "survived": 0,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "668128186d2a3a7b925a83ecd734bd04fabf7e160d8cbd454f902ceb2e7e2c1f"
+        "retained": true
       },
       {
         "name": "audit_why.lsrk",
-        "command": "kmutate why.lsrk --root . --max 40 --seed 1 --out $WORK/why.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "command": "kmutate why.lsrk --root . --max 40 --seed 1 --out $WORK/why.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/why",
         "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "ac37a90e542c7e13ba5827322850f6291669cc97cb94ec10c0ee5d54e7dd700c",
         "seeded": 40,
         "refused_count": 40,
         "survived": 0,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "39c7445830025837b5a0250793a20834fe9512da0eec3e12fe03f6b8b31b4c9e"
+        "retained": true
       },
       {
         "name": "audit_snapshots.lsrk",
-        "command": "kmutate snapshots.lsrk --root . --max 40 --seed 1 --out $WORK/snapshots.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "command": "kmutate snapshots.lsrk --root . --max 40 --seed 1 --out $WORK/snapshots.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/snapshots",
         "exit": 1,
-        "output": "kmutate: snapshots.lsrk: 179 possible faults, trying 40; unchanged copy passed in 13 s\nkmutate: snapshots.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED\n  SURVIVED snapshots.lsrk:5  `<` -> `<=`   if s.len-i<4: return CE_BAD\n  SURVIVED snapshots.lsrk:7  `>` -> `>=`   if n>s.len-i-4: return CE_BAD\n",
+        "output": "kmutate: snapshots.lsrk: 179 possible faults, trying 40; unchanged copy passed in 5 s\nkmutate: snapshots.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED\nkmutate: snapshots.lsrk: the fast command refused 38; the whole command ran on the other 2\n  SURVIVED snapshots.lsrk:5  `<` -> `<=`   if s.len-i<4: return CE_BAD\n  SURVIVED snapshots.lsrk:7  `>` -> `>=`   if n>s.len-i-4: return CE_BAD\n",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "86c4635107548002cdd2bd22e87e545396dc9de4e9f1a68606246c891ae2c258",
         "seeded": 40,
         "refused_count": 38,
         "survived": 2,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "8a4b10b07111de6602d1cab086ae0b4bfa4aa7fe5ccb20c0e7227882b530e486"
+        "retained": true
       },
       {
         "name": "audit_page_errors.lsrk",
-        "command": "kmutate page_errors.lsrk --root . --max 40 --seed 1 --out $WORK/page_errors.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "command": "kmutate page_errors.lsrk --root . --max 40 --seed 1 --out $WORK/page_errors.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/page_errors",
         "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "c5e5be84b688b5917da4bc498e19e96fe723fd4a70d77c8ca463b873e2d32442",
         "seeded": 40,
         "refused_count": 40,
         "survived": 0,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "7178101434e6d093655b06adeda00e0a09880c472c4a5a0453d894227d206a34"
-      },
-      {
-        "name": "audit_assert_flow.lsrk",
-        "command": "kmutate assert_flow.lsrk --root . --max 40 --seed 1 --out $WORK/assert_flow.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
-        "cwd": "$WORK/mutation/assert_flow",
-        "exit": 0,
-        "seeded": 40,
-        "refused_count": 40,
-        "survived": 0,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "42f3e2f26b5b298d02c246b3f715e6f9d8f6de1c59d036b9299dfdaaa1bdd175"
+        "retained": true
       },
       {
         "name": "audit_page_pass.lsrk",
-        "command": "kmutate page_pass.lsrk --root . --max 40 --seed 1 --out $WORK/page_pass.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "command": "kmutate page_pass.lsrk --root . --max 40 --seed 1 --out $WORK/page_pass.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/page_pass",
         "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "0ba5344156ac09cf91d0df0dbf0fe276c94a125f3b3fae8d2b61eff18a449900",
         "seeded": 40,
         "refused_count": 40,
         "survived": 0,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "bb61b70d5ab5fd51277ede78088baf6d572a9cff59c73777dcc46fed5bfcebe0"
+        "retained": true
       },
       {
-        "name": "audit_matches.lsrk",
-        "command": "kmutate matches.lsrk --root . --max 40 --seed 1 --out $WORK/matches.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
-        "cwd": "$WORK/mutation/matches",
+        "name": "audit_assert_flow.lsrk",
+        "command": "kmutate assert_flow.lsrk --root . --max 40 --seed 1 --out $WORK/assert_flow.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "cwd": "$WORK/mutation/assert_flow",
         "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "d6c42f1b98550ee4f8badda6b575db48dd7a0a3e63e3be45c389add520d5a1a4",
         "seeded": 40,
         "refused_count": 40,
         "survived": 0,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "846d9e4684cf27c8fa5f89222c3f43d71f3f1f9551d00f26755e9eeb2886af25"
+        "retained": true
       },
       {
         "name": "audit_turns.lsrk",
-        "command": "kmutate turns.lsrk --root . --max 40 --seed 1 --out $WORK/turns.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "command": "kmutate turns.lsrk --root . --max 40 --seed 1 --out $WORK/turns.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/turns",
         "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "bae3e6ead1655b84660c78549b072c0086e91493250ea50bae4d37010eefe14b",
         "seeded": 40,
         "refused_count": 40,
         "survived": 0,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "6a62632f0847f588ecd99cbe3427ffbb063b4d6c445b4cb574ca4fd28a84af8a"
+        "retained": true
       },
       {
-        "name": "audit_links.lsrk",
-        "command": "kmutate links.lsrk --root . --max 40 --seed 1 --out $WORK/links.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
-        "cwd": "$WORK/mutation/links",
+        "name": "audit_matches.lsrk",
+        "command": "kmutate matches.lsrk --root . --max 40 --seed 1 --out $WORK/matches.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "cwd": "$WORK/mutation/matches",
         "exit": 0,
-        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "sha256": "e4f7180889a83fe6e945e4a3008a07ff880983d4c98855d66d6cfe1dc20b13d5",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "f91928d4568e6fcdede1ffd696140f6099979a409d100a6cfe0bd9a7b481fe7a",
         "seeded": 40,
         "refused_count": 40,
         "survived": 0,
@@ -1203,41 +1442,40 @@
       },
       {
         "name": "audit_payloads.lsrk",
-        "command": "kmutate payloads.lsrk --root . --max 40 --seed 1 --out $WORK/payloads.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "command": "kmutate payloads.lsrk --root . --max 40 --seed 1 --out $WORK/payloads.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/payloads",
         "exit": 1,
-        "output": "kmutate: payloads.lsrk: 182 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: payloads.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED payloads.lsrk:18  `>=` -> `>`   if row.start>=used or row.size==0 or row.size>used-row.start: return 0\n",
-        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "sha256": "3bece34d5b4e53786571a97967da8dc33d30ece0565ad795c9eb4aeca22d5eff",
+        "output": "kmutate: payloads.lsrk: 182 possible faults, trying 40; unchanged copy passed in 5 s\nkmutate: payloads.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: payloads.lsrk: the fast command refused 12; the whole command ran on the other 28\n  SURVIVED payloads.lsrk:18  `>=` -> `>`   if row.start>=used or row.size==0 or row.size>used-row.start: return 0\n",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "f0ef5473383613348013aebecc7d34c9753bca680b1b65b7c10a2c72a4775dc7",
         "seeded": 40,
         "refused_count": 39,
         "survived": 1,
+        "retained": true
+      },
+      {
+        "name": "audit_links.lsrk",
+        "command": "kmutate links.lsrk --root . --max 40 --seed 1 --out $WORK/links.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "cwd": "$WORK/mutation/links",
+        "exit": 0,
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "b9259f868247c77b36abb1de8672a35d267badedd8727e370620cd0375ccae2d",
+        "seeded": 40,
+        "refused_count": 40,
+        "survived": 0,
         "retained": true
       },
       {
         "name": "audit_leases.lsrk",
-        "command": "kmutate leases.lsrk --root . --max 40 --seed 1 --out $WORK/leases.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "command": "kmutate leases.lsrk --root . --max 40 --seed 1 --out $WORK/leases.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/leases",
         "exit": 1,
-        "output": "kmutate: leases.lsrk: 92 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: leases.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED leases.lsrk:29  `<` -> `<=`   if state.len<16 or state[0]!=8 or state[10]!=0: return 0xffffffff\n",
-        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "sha256": "0f72e3b8db92ecd484ae4b1e8c84fc3f107aa86ed9c1ee75198e8bf96786bbc3",
+        "output": "kmutate: leases.lsrk: 92 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: leases.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: leases.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED leases.lsrk:29  `<` -> `<=`   if state.len<16 or state[0]!=8 or state[10]!=0: return 0xffffffff\n",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "65e72187bc21d433f4adeecb483c52102672f8b5bdea7eeb7930691b489e7a8f",
         "seeded": 40,
         "refused_count": 39,
         "survived": 1,
-        "retained": true
-      },
-      {
-        "name": "audit_provenance_pass.lsrk",
-        "command": "kmutate provenance_pass.lsrk --root . --max 40 --seed 1 --out $WORK/provenance_pass.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
-        "cwd": "$WORK/mutation/provenance_pass",
-        "exit": 1,
-        "output": "kmutate: provenance_pass.lsrk: 174 possible faults, trying 40; unchanged copy passed in 8 s\nkmutate: provenance_pass.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED\n  SURVIVED provenance_pass.lsrk:65  `mode==0` -> `true`   if mode==0:\n  SURVIVED provenance_pass.lsrk:65  `mode==0` -> `false`   if mode==0:\n",
-        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "sha256": "dbc565f34770e53ab151e217da308c90809a23e060502eb2041467c72d3be38e",
-        "seeded": 40,
-        "refused_count": 38,
-        "survived": 2,
         "retained": true
       },
       {
@@ -1247,7 +1485,21 @@
         "exit": 1,
         "output": "kmutate: seams.lsrk: 719 possible faults, trying 40; unchanged copy passed in 11 s\nkmutate: seams.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED seams.lsrk:77  `false` -> `true`   var row=CliScenarioCell(name: 0,owner: 0,code: 0,value: 0,staged: 0,allowed: false)\n",
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "sha256": "c2fd7401858866a21135621f6408985a02f03985cee58e3cb86afd5e02571c56",
+        "sha256": "666ff455118ed6bb89911176704bea3023379e7a7d4f071faae2ad61bcc77b8e",
+        "seeded": 40,
+        "refused_count": 39,
+        "survived": 1,
+        "retained": true,
+        "original_sha256": "c2fd7401858866a21135621f6408985a02f03985cee58e3cb86afd5e02571c56"
+      },
+      {
+        "name": "audit_provenance_pass.lsrk",
+        "command": "kmutate provenance_pass.lsrk --root . --max 40 --seed 1 --out $WORK/provenance_pass.lsrk.tsv --jobs 2 --fast 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py --fast' --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "cwd": "$WORK/mutation/provenance_pass",
+        "exit": 1,
+        "output": "kmutate: provenance_pass.lsrk: 228 possible faults, trying 40; unchanged copy passed in 5 s\nkmutate: provenance_pass.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: provenance_pass.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED provenance_pass.lsrk:87  `==` -> `!=`   if mode==0:\n",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "e210dae7e620841993491496da6740c425671ea1565b102cc961630f0c6d9faf",
         "seeded": 40,
         "refused_count": 39,
         "survived": 1,
@@ -1266,7 +1518,7 @@
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "cwd": "$WORK/tree",
         "exit": 101,
-        "output": "0 filtered out; finished in 0.55s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "output": "0 filtered out; finished in 0.30s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
           "passed": 2275,
           "failed": 116,
@@ -1290,13 +1542,13 @@
           "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
           "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
           "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
-          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
           "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
           "compose::a_view_when_and_a_state_as_name_the_contract_form",
           "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
-          "current::new_arguments_are_not_current_until_their_answer_lands",
           "current::a_refresh_and_a_with_value_leave_it_current",
+          "current::new_arguments_are_not_current_until_their_answer_lands",
           "current::the_placeholder_is_not_current_and_the_answer_is",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
           "diagnostics::authored::authored_refusals_name_the_fix",
           "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
           "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
@@ -1329,14 +1581,14 @@
           "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
           "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
           "named_windows::a_rooted_router_survives_a_reload",
-          "named_windows::a_window_opened_at_a_route_is_rooted_there",
           "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+          "named_windows::a_window_opened_at_a_route_is_rooted_there",
           "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
           "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
-          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
           "packages::exact_content_draws_round_buttons_and_answer_tiles",
           "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
           "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+          "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
           "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
           "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
           "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
@@ -1384,12 +1636,12 @@
           "when::a_refresh_while_idle_asks_nothing",
           "when::a_store_write_settles_while_a_store_reader_sleeps",
           "when::closing_lets_go_of_the_request_and_keeps_the_value",
-          "when::waking_asks_again_and_is_not_current_until_it_answers",
           "when::opening_asks_and_its_answer_is_current",
+          "when::waking_asks_again_and_is_not_current_until_it_answers",
           "llp1248_wave1_bit_identical_plans_across_flagship_apps",
           "plain_plans_keep_their_wire_image",
-          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
           "a_ported_entry_that_keeps_no_omissions_is_refused",
+          "every_app_compiles_to_the_same_plan_through_the_ported_entry",
           "llp1223_001::llp1223_first_class_typed_ast",
           "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
           "llp1223_003::llp1223_real_app_vnext_dogfooding",
@@ -1409,11 +1661,11 @@
           "assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes"
         ],
         "failure_summaries": [
-          "test result: FAILED. 1820 passed; 108 failed; 1 ignored; 0 measured; 0 filtered out; finished in 157.57s",
-          "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s",
-          "test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s",
-          "test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.41s",
-          "test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.27s"
+          "test result: FAILED. 1820 passed; 108 failed; 1 ignored; 0 measured; 0 filtered out; finished in 91.77s",
+          "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s",
+          "test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+          "test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.58s",
+          "test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s"
         ],
         "product_picker": true,
         "unused": [],
@@ -1430,7 +1682,7 @@
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "cwd": "$WORK/tree",
         "exit": 101,
-        "output": "0 filtered out; finished in 0.32s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "output": "0 filtered out; finished in 0.22s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
           "passed": 2275,
           "failed": 116,
@@ -1450,24 +1702,24 @@
           "borders::an_empty_font_family_keeps_its_written_bit",
           "borders::two_value_shorthands_split_into_their_rows",
           "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
-          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
           "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
           "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
           "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
-          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
           "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
           "compose::a_view_when_and_a_state_as_name_the_contract_form",
           "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
-          "current::new_arguments_are_not_current_until_their_answer_lands",
           "current::a_refresh_and_a_with_value_leave_it_current",
+          "current::new_arguments_are_not_current_until_their_answer_lands",
           "current::the_placeholder_is_not_current_and_the_answer_is",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
           "diagnostics::authored::authored_refusals_name_the_fix",
           "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
           "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
           "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
           "diagnostics::unknown_types_list_named_choices_at_the_original_import",
-          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
           "document::routes_declare_their_render_and_activation_policies",
+          "document::heads_take_no_space_and_the_agent_reports_the_active_one",
           "document::scroll_document_marks_the_page_scroller_and_nothing_else",
           "document::the_innermost_active_head_wins_field_by_field",
           "forma_icons::a_grouped_row_carries_an_svg_only_icon",
@@ -1482,13 +1734,13 @@
           "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
           "lint::the_element_lint_finds_nothing_in_any_app",
           "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
-          "lists::index_of_and_split_take_list_steps",
           "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+          "lists::index_of_and_split_take_list_steps",
           "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
           "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
           "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
-          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
           "live_time::live_time_advances_without_evaluating_the_app",
+          "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
           "miswiring::a_template_location_names_its_path",
           "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
           "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
@@ -1497,10 +1749,10 @@
           "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
           "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
           "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+          "packages::exact_content_draws_round_buttons_and_answer_tiles",
           "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
           "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
           "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
-          "packages::exact_content_draws_round_buttons_and_answer_tiles",
           "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
           "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
           "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
@@ -1573,11 +1825,11 @@
           "assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes"
         ],
         "failure_summaries": [
-          "test result: FAILED. 1820 passed; 108 failed; 1 ignored; 0 measured; 0 filtered out; finished in 189.94s",
-          "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s",
-          "test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
-          "test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.35s",
-          "test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.19s"
+          "test result: FAILED. 1820 passed; 108 failed; 1 ignored; 0 measured; 0 filtered out; finished in 99.90s",
+          "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s",
+          "test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+          "test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.10s",
+          "test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s"
         ],
         "product_picker": true,
         "unused": [
@@ -1667,6 +1919,7 @@
         "returned_from_k": [
           "cl_compile_route_pages_plan",
           "cli_assert_step",
+          "cli_component_links",
           "cli_constant",
           "cli_link_index",
           "cli_page_lease",
@@ -1776,6 +2029,7 @@
         "returned_from_k": [
           "cl_compile_route_pages_plan",
           "cli_assert_step",
+          "cli_component_links",
           "cli_constant",
           "cli_link_index",
           "cli_pages_step",
@@ -1948,12 +2202,34 @@
         ]
       },
       {
+        "name": "bypass_cl_compile_route_pages_plan",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cl_compile_route_pages_plan"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cl_compile_route_pages_plan",
         "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cl_compile_route_pages_plan"
+      },
+      {
+        "name": "bypass_cli_assert_effect",
+        "command": "$WORK/stock_case_1 llp1223_002::llp1223_pure_component_state_asserts --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_assert_effect"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_assert_effect",
@@ -1964,12 +2240,34 @@
         "omitted": "cli_assert_effect"
       },
       {
+        "name": "bypass_cli_assert_lifted",
+        "command": "$WORK/stock_case_1 llp1223_002::llp1223_pure_component_state_asserts --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_assert_lifted"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_assert_lifted",
         "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_002::llp1223_pure_component_state_asserts --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_assert_lifted"
+      },
+      {
+        "name": "bypass_cli_assert_step",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_assert_step"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_assert_step",
@@ -1980,12 +2278,34 @@
         "omitted": "cli_assert_step"
       },
       {
+        "name": "bypass_cli_component_links",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_component_links"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_component_links",
-        "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_003::llp1223_multifile_why_and_verified_previews --exact --nocapture --test-threads=1",
+        "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_component_links"
+      },
+      {
+        "name": "bypass_cli_constant",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_constant"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_constant",
@@ -1996,12 +2316,34 @@
         "omitted": "cli_constant"
       },
       {
+        "name": "bypass_cli_format_snapshot",
+        "command": "$WORK/stock_case_1 llp1223_002::llp1223_pure_component_state_asserts --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_format_snapshot"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_format_snapshot",
         "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_002::llp1223_pure_component_state_asserts --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_format_snapshot"
+      },
+      {
+        "name": "bypass_cli_link_index",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_link_index"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_link_index",
@@ -2012,12 +2354,34 @@
         "omitted": "cli_link_index"
       },
       {
+        "name": "bypass_cli_link_query",
+        "command": "$WORK/stock_case_1 llp1223_003::llp1223_multifile_why_and_verified_previews --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_link_query"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_link_query",
         "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_003::llp1223_multifile_why_and_verified_previews --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_link_query"
+      },
+      {
+        "name": "bypass_cli_machine",
+        "command": "$WORK/stock_case_2 assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_machine"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_machine",
@@ -2028,12 +2392,34 @@
         "omitted": "cli_machine"
       },
       {
+        "name": "bypass_cli_page_lease",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_page_lease"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_page_lease",
         "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_page_lease"
+      },
+      {
+        "name": "bypass_cli_page_list",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_page_list"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_page_list",
@@ -2044,12 +2430,34 @@
         "omitted": "cli_page_list"
       },
       {
+        "name": "bypass_cli_pages_diagnostic",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_pages_diagnostic"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_pages_diagnostic",
         "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_pages_diagnostic"
+      },
+      {
+        "name": "bypass_cli_pages_step",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_pages_step"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_pages_step",
@@ -2060,12 +2468,34 @@
         "omitted": "cli_pages_step"
       },
       {
+        "name": "bypass_cli_payload_get",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_payload_get"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_payload_get",
         "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_payload_get"
+      },
+      {
+        "name": "bypass_cli_payload_init",
+        "command": "$WORK/stock_case_2 assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_payload_init"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_payload_init",
@@ -2076,12 +2506,34 @@
         "omitted": "cli_payload_init"
       },
       {
+        "name": "bypass_cli_payload_put",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_payload_put"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_payload_put",
         "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_payload_put"
+      },
+      {
+        "name": "bypass_cli_payload_snapshot",
+        "command": "$WORK/stock_case_2 assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_payload_snapshot"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_payload_snapshot",
@@ -2092,12 +2544,34 @@
         "omitted": "cli_payload_snapshot"
       },
       {
+        "name": "bypass_cli_previews_json",
+        "command": "$WORK/stock_case_1 compile_assert_holes_previews_capabilities --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_previews_json"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_previews_json",
         "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf compile_assert_holes_previews_capabilities --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_previews_json"
+      },
+      {
+        "name": "bypass_cli_query_overlay",
+        "command": "$WORK/stock_case_1 llp1223_003::llp1223_multifile_why_and_verified_previews --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_query_overlay"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_query_overlay",
@@ -2108,12 +2582,34 @@
         "omitted": "cli_query_overlay"
       },
       {
+        "name": "bypass_cli_query_sources",
+        "command": "$WORK/stock_case_1 llp1223_003::llp1223_multifile_why_and_verified_previews --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_query_sources"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_query_sources",
         "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_003::llp1223_multifile_why_and_verified_previews --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_query_sources"
+      },
+      {
+        "name": "bypass_cli_report",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_report"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_report",
@@ -2124,12 +2620,34 @@
         "omitted": "cli_report"
       },
       {
+        "name": "bypass_cli_span_label",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_span_label"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_span_label",
         "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_span_label"
+      },
+      {
+        "name": "bypass_cli_turn_binding",
+        "command": "$WORK/stock_case_1 llp1223_002::llp1223_pure_component_state_asserts --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_turn_binding"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_turn_binding",
@@ -2140,12 +2658,34 @@
         "omitted": "cli_turn_binding"
       },
       {
+        "name": "bypass_cli_turn_error",
+        "command": "$WORK/stock_case_1 llp1223_002::llp1223_pure_component_state_asserts --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_turn_error"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_turn_error",
         "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_002::llp1223_pure_component_state_asserts --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_turn_error"
+      },
+      {
+        "name": "bypass_cli_turn_step",
+        "command": "$WORK/stock_case_1 llp1223_002::llp1223_pure_component_state_asserts --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_turn_step"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_turn_step",
@@ -2156,12 +2696,34 @@
         "omitted": "cli_turn_step"
       },
       {
+        "name": "bypass_cli_value_is_finite",
+        "command": "$WORK/stock_case_1 llp1223_002::llp1223_pure_component_state_asserts --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_value_is_finite"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_value_is_finite",
         "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_002::llp1223_pure_component_state_asserts --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_value_is_finite"
+      },
+      {
+        "name": "bypass_cli_why_blast",
+        "command": "$WORK/stock_case_1 compile_assert_holes_previews_capabilities --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_why_blast"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_why_blast",
@@ -2172,6 +2734,17 @@
         "omitted": "cli_why_blast"
       },
       {
+        "name": "bypass_cli_why_refs",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_why_refs"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_why_refs",
         "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
@@ -2180,12 +2753,34 @@
         "omitted": "cli_why_refs"
       },
       {
+        "name": "bypass_cli_why_select",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_why_select"
+        ],
+        "returned_from_k": []
+      },
+      {
         "name": "omit_cli_why_select",
         "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
         "omitted": "cli_why_select"
+      },
+      {
+        "name": "bypass_cli_why_step",
+        "command": "$WORK/stock_case_0 static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 0,
+        "refused": true,
+        "required": [
+          "cli_why_step"
+        ],
+        "returned_from_k": []
       },
       {
         "name": "omit_cli_why_step",
@@ -2197,13 +2792,10 @@
       }
     ]
   },
-  "failed_steps": [
-    "stock",
-    "adapted"
-  ],
+  "failed_steps": [],
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "base_snapshot": "007",
-  "declarations": 223,
+  "declarations": 227,
   "bindings": [
     "cli_validate_segment",
     "cli_page_credit",
@@ -2256,7 +2848,7 @@
     "cli_span_label",
     "cli_component_links"
   ],
-  "vectors": 1046,
+  "vectors": 1067,
   "integration_delta": {
     "failures": {
       "added": [],
@@ -2273,8 +2865,127 @@
       "first_message_line_changed": [
         "forma_rows_check::a_worst_case_write_is_checked_within_the_budget"
       ]
-    }
+    },
+    "matched_stock": true
   },
+  "baseline_failures": [
+    "alert_parts::a_shape_the_source_does_not_prove_stays_as_written",
+    "alert_parts::rows_in_a_part_keep_their_keys_bindings_and_actions",
+    "baked_release::an_adopted_value_replaced_on_screen_is_released_and_reads_the_same",
+    "borders::a_bound_zero_is_a_length_and_a_bound_list_is_refused_by_every_row",
+    "borders::a_longhand_list_is_not_split_and_keywords_ignore_case",
+    "borders::an_empty_font_family_keeps_its_written_bit",
+    "borders::two_value_shorthands_split_into_their_rows",
+    "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+    "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
+    "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
+    "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
+    "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+    "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
+    "compose::a_view_when_and_a_state_as_name_the_contract_form",
+    "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
+    "current::a_refresh_and_a_with_value_leave_it_current",
+    "current::new_arguments_are_not_current_until_their_answer_lands",
+    "current::the_placeholder_is_not_current_and_the_answer_is",
+    "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
+    "diagnostics::authored::authored_refusals_name_the_fix",
+    "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
+    "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
+    "diagnostics::type_choices_follow_the_resolver_without_duplicate_or_unavailable_names",
+    "diagnostics::unknown_types_list_named_choices_at_the_original_import",
+    "document::heads_take_no_space_and_the_agent_reports_the_active_one",
+    "document::routes_declare_their_render_and_activation_policies",
+    "document::scroll_document_marks_the_page_scroller_and_nothing_else",
+    "document::the_innermost_active_head_wins_field_by_field",
+    "forma_icons::a_grouped_row_carries_an_svg_only_icon",
+    "forma_rows_check::a_worst_case_write_is_checked_within_the_budget",
+    "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
+    "headings::font_inherit_clears_every_font_longhand",
+    "insets::dismiss_reaches_the_host_as_a_blur_command",
+    "keyframes::a_keyframe_takes_light_dark_through_a_palette_function",
+    "keyframes::each_names_the_position_and_a_moved_row_reads_its_new_one",
+    "link_runs::a_terminal_entrys_block_link_keeps_inheriting",
+    "lint::a_platform_colour_is_a_plan_literal_never_data",
+    "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
+    "lint::the_element_lint_finds_nothing_in_any_app",
+    "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
+    "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
+    "lists::index_of_and_split_take_list_steps",
+    "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
+    "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
+    "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
+    "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+    "live_time::live_time_advances_without_evaluating_the_app",
+    "miswiring::a_template_location_names_its_path",
+    "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
+    "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
+    "named_windows::a_rooted_router_survives_a_reload",
+    "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
+    "named_windows::a_window_opened_at_a_route_is_rooted_there",
+    "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
+    "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
+    "packages::exact_content_draws_round_buttons_and_answer_tiles",
+    "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
+    "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+    "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+    "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
+    "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
+    "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
+    "refreshes::a_network_resource_is_asked_the_host_only_when_the_reply_lands",
+    "refreshes::a_send_shows_through_the_overlay_and_refreshes_what_it_declares_when_answered",
+    "refreshes::an_argument_change_keeps_the_identical_request_in_flight",
+    "rem::a_root_font_size_rescales_rem_and_em_in_one_commit",
+    "rem::the_apps_percentage_follows_the_hosts_size",
+    "rem::the_apps_root_font_size_lands_in_its_commit_over_the_hosts",
+    "scroll_grows::a_wrapper_that_grows_with_its_scroller_is_named_and_one_that_scrolls_is_not",
+    "segments::two_segments_put_the_panes_on_the_duos_division_and_one_again_stacks_them",
+    "shared_derives::equivalent_sibling_derives_render_without_spending_call_depth",
+    "shared_derives::executable_call_limit_names_the_load_instruction",
+    "sheet_page::a_modal_route_is_on_the_pages_background",
+    "spelling::review_cases_values_in_keyframes_composites_and_author_names",
+    "styles::background_image_takes_one_gradient_and_refuses_the_rest_by_name",
+    "styles_rows::a_class_choice_is_the_class_it_chooses",
+    "styles_rows::explicit_clear_intent_differs_from_a_missing_class_row",
+    "styles_rows::logical_insets_follow_the_positioned_nodes_inherited_direction_after_mount",
+    "styles_rows::non_web_hosts_accept_and_ignore_containment_properties",
+    "styles_rows::order_moves_a_flex_item_and_a_bound_order_moves_it_again",
+    "tables::a_rows_cells_may_come_from_a_for",
+    "theme::a_plan_without_overrides_leaves_another_sessions_its_own",
+    "theme::a_refused_boot_keeps_the_threads_overrides",
+    "theme::a_refused_candidate_and_a_nested_boot_leave_the_live_sessions_roles",
+    "theme::a_reload_with_other_overrides_re_presents",
+    "theme::a_role_replaced_by_a_tint_role_paints_the_tint",
+    "theme::an_overridden_role_is_replaced_where_the_kernel_resolves_it",
+    "theme::an_unbound_resolve_beside_another_session_asserts - should panic",
+    "theme::two_plans_each_read_their_own_names",
+    "theme::white_on_an_accent_fill_is_not_one_scheme",
+    "timelines::a_row_outside_its_grammar_is_refused_by_name",
+    "top_layer_inheritance::a_modal_dialog_escapes_an_inert_ancestor_but_not_its_own_inert",
+    "top_layer_inheritance::an_open_popover_inherits_inert_visibility_and_pointer_events",
+    "transform_binding::dynamic_transform_values_are_not_rejected_from_their_initial_values",
+    "typography::text_box_trims_a_paragraph_to_its_edges",
+    "visible_fields::a_placeholder_part_colours_a_text_field_and_nothing_else",
+    "visible_fields::rows_on_any_arm_make_the_field_bare_even_when_cleared",
+    "vocab::a_hyphenated_name_no_built_in_has_says_so_before_the_module_note",
+    "vocab::contextual_attributes_are_refused_elsewhere",
+    "vocab::entries::diagnostics_and_recipes_name_no_retired_exact_mjs_tooling",
+    "vocab::every_concepts_code_compiles_and_its_names_are_its_own",
+    "vocab::no_name_prints_the_card_and_all_prints_every_table",
+    "vocab::the_grammars_words_each_answer_in_under_a_kilobyte",
+    "when::a_refresh_while_idle_asks_nothing",
+    "when::a_store_write_settles_while_a_store_reader_sleeps",
+    "when::closing_lets_go_of_the_request_and_keeps_the_value",
+    "when::opening_asks_and_its_answer_is_current",
+    "when::waking_asks_again_and_is_not_current_until_it_answers",
+    "llp1248_wave1_bit_identical_plans_across_flagship_apps",
+    "plain_plans_keep_their_wire_image",
+    "a_ported_entry_that_keeps_no_omissions_is_refused",
+    "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+    "llp1223_001::llp1223_first_class_typed_ast",
+    "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
+    "llp1223_003::llp1223_real_app_vnext_dogfooding",
+    "style_chrome_a11y_api_query"
+  ],
   "suite_control_counts": {
     "changed_ids": [
       "assertions",
@@ -2291,6 +3002,7 @@
     ],
     "observed": 31,
     "omissions": 31,
+    "rust_bypasses": 31,
     "outside_focused_tests": []
   },
   "repository_gate": {
@@ -2298,6 +3010,6 @@
     "command": "npm run check",
     "cwd": "$REPO",
     "exit": 0,
-    "output": "xceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\n\nChecking issues\nIssue format passed.\n\nChecking LLP references and metadata\nref-check: ok \u2014 337 LLP docs, 2305 refs in 60866 files, 0 errors, 0 unchecked\n\nAll checks passed in 37.11s.\n"
+    "output": "xceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\n\nChecking issues\nIssue format passed.\n\nChecking LLP references and metadata\nref-check: ok \u2014 337 LLP docs, 2371 refs in 66337 files, 0 errors, 0 unchecked\n\nAll checks passed in 23.89s.\n"
   }
 }
