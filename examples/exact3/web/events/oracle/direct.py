@@ -18,9 +18,9 @@ def direct(root,work,run,measure=False):
       'press_haptic':{'install':'String::new()','marker':'None','publish':'()'},
       'shortcuts':{'read':'Ok(None)','publish':'()'},
       'tooltip':{'from_manifest':'Ok(Self([0;8]))','publish':'()'}}
-    if not measure:
-        faults['commands']={'reaches_command':'false'}
-        faults['focus']={'validate':'crate::focus::validate(p,from,id,command)','reachable':'crate::focus::reachable(p,site)'}
+    faults['commands']={'reaches_command':'false'}
+    faults['destructive']={'uses_ink':'crate::projection::props::destructive::uses_ink(plan,site)'}
+    faults['focus']={'validate':'crate::focus::validate(p,from,id,command)','reachable':'crate::focus::reachable(p,site)'}
     event_src=(original/'events.rs').read_text()
     assert (src/'events.rs').read_text()==event_src
     adapted=Path('oracle/adapter/events.rs').read_text()
@@ -40,6 +40,8 @@ def direct(root,work,run,measure=False):
                 variants=re.findall(r'    (\w+),',event_src.split('enum '+name+' {')[1].split('}')[0])
                 enums+='const '+const+': &['+name+']=&['+','.join(name+'::'+x for x in variants)+'];\n'
             code=enums+code
+        if module=='destructive':
+            code=code.split('pub(crate) fn live(')[0].replace('use super::literal;', 'use crate::projection::props::literal;')
         if module=='commands':
             # Run the installed code verbatim up to the Selection cache,
             # which is typed to the original publisher in this binary.
@@ -89,7 +91,7 @@ def direct(root,work,run,measure=False):
             entry=module+'.'+name
             output=run('env','EVENT_BYPASS='+entry,*normal,cwd=tree,fail=True)
             assert '1 failed' in output,entry
-            if module in ('events','focus'):
+            if module in ('events','focus','destructive'):
                 assert 'missing K call '+entry+' ' in output,output
             rejected.append(entry)
     result=run(binary,'--exact','event_direct::routes','--nocapture',cwd=tree)
@@ -121,6 +123,8 @@ def verify_calls(result):
             assert entry in result['rejected'], entry
     assert {'web_commands_walk','web_commands_resources'} <= set(result['observed']['commands.reaches_command'])
     assert 'commands.reaches_command' in result['rejected']
+    for entry,name in [('focus.validate','web_focus_next'),('focus.reachable','web_focus_path'),('destructive.uses_ink','web_events_ink_view')]:
+        assert entry in result['rejected'] and name in result['observed'][entry]
     assert result['original_rejected']=='missing K call press_haptic.install web_events_install'
     assert result['routes']>=1000000 and min(result['gestures'],result['controls'])>=1000000
     for name in public_entries((Path(os.environ['RUST_TREE'])/'web/src/events.rs').read_text()):

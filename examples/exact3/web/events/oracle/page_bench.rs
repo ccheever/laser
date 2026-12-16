@@ -1,7 +1,13 @@
 // The same compiled plans and manifest feed both implementations.
 // Time complete adapter calls including scratch, conversions and output drops.
+#[path = "event_commands.rs"]
+mod commands;
+#[path = "event_destructive.rs"]
+mod destructive;
 #[path = "event_events.rs"]
 mod events;
+#[path = "event_focus.rs"]
+mod focus;
 #[path = "event_press_haptic.rs"]
 mod haptic;
 #[path = "press_rows.rs"]
@@ -108,6 +114,17 @@ fn publish() {
             }
             rules = std::mem::take(&mut *p.facts.part_rules.borrow_mut());
         }
+        if part == "commands" || part == "focus" || part == "ink" {
+            let p = Plan::new(black_box(&compiled));
+            page.has_inline_script = match part {
+                "commands" if k => commands::reaches_command(&p, "focus"),
+                "commands" => crate::commands::reaches_command(&p, "focus"),
+                "focus" if k => focus::validate(&p, None, "go", "focus").is_ok(),
+                "focus" => crate::focus::validate(&p, None, "go", "focus").is_ok(),
+                _ if k => destructive::uses_ink(&p, 0),
+                _ => crate::projection::props::destructive::uses_ink(&p, 0),
+            };
+        }
         if part == "all" || part == "events" {
             let plan = black_box(&fixture);
             page.html.push_str(&if k {
@@ -118,7 +135,17 @@ fn publish() {
         }
         (page.html, page.has_inline_script, result, markers, rules)
     };
-    for part in ["rows", "haptic", "shortcuts", "tooltip", "events", "all"] {
+    for part in [
+        "rows",
+        "haptic",
+        "shortcuts",
+        "tooltip",
+        "events",
+        "all",
+        "commands",
+        "focus",
+        "ink",
+    ] {
         let expected = workload(part, false);
         assert_eq!(expected, workload(part, true));
         let measure = |k| {

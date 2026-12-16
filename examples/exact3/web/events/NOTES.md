@@ -27,6 +27,15 @@ are scoped expr::constant for When and Each, regions::included with
 route and live state, repeated identity and the shared alias map.
 The view supplies none of these answers.
 
+Destructive uses the view for the global property test, first binding
+lookup, authored ink and the parent/arm walk. Computed ListStyle
+needs the same default-scope string result as focus. For live() the
+missing provider results are routes::input and joined, active::writable,
+regions::selection over DevStyleSnapshot, regions::included under
+route-arm overrides, and scoped constants for When subjects and for
+destructive property expressions. The timer and mutation store probe
+now uses web_active_walk in K.
+
 No frozen declaration changes. WebEvent.dom is a one-based spelling index
 in the events table. Its descriptor is valid only for a lowered row.
 Census and expression lowering must supply per-site action results and
