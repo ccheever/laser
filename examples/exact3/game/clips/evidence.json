@@ -7,16 +7,16 @@
     "macOS-27.2.1-arm64-arm-64bit",
     "rustc 1.100.1 (20ddd0171 2026-11-25)"
   ],
-  "source_sha256": "574ba3b764ba7afd8ea51911e59455f162d46a99834f8688e576914ec5ebfcdb",
+  "source_sha256": "09f226259df2bc457d409ca672874f9b6149f577bea758b238b983447dd56523",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 1012,
-        "residual": 406
+        "approved": 1139,
+        "residual": 466
       },
       "wasm32": {
-        "approved": 1012,
-        "residual": 406
+        "approved": 1139,
+        "residual": 466
       }
     },
     "2": {
@@ -53,6 +53,8 @@
       "three_arm": 27,
       "wasm": 27,
       "mutations_rejected": [
+        "lookup",
+        "draft",
         "length",
         "seam",
         "high",
@@ -114,7 +116,11 @@
         "series_terms",
         "split_unit",
         "turn_product",
-        "skip_equal"
+        "skip_equal",
+        "named_seek",
+        "walk_seam",
+        "walk_root",
+        "admission"
       ]
     },
     "3": {
@@ -138,6 +144,14 @@
   "commands": [
     {
       "command": "cargo build --offline --locked --release --message-format=json -p exact-game-clips -p exact-game-core -p exact-game-asset -p exact-game-clips-indexed",
+      "code": 0
+    },
+    {
+      "command": "laser check ./space.lsrk",
+      "code": 0
+    },
+    {
+      "command": "laser check ./walk.lsrk",
       "code": 0
     },
     {
@@ -166,6 +180,14 @@
     },
     {
       "command": "laser build $OUT/gcx.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o library.wasm",
+      "code": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O -C overflow-checks=yes -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-asset/01d1db54d863e7af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips/5540b85b2d4394fd/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-clips-indexed/569d82e7e929bacc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/cbeaccca0f8612c8/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/1cd494e18e871a5c/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/c887f48275524516/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/2b60b84eead63e0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_clips=$CARGO_TARGET_DIR/release/libexact_game_clips.rlib --extern exact_game_core=$CARGO_TARGET_DIR/release/libexact_game_core.rlib --extern exact_game_asset=$CARGO_TARGET_DIR/release/libexact_game_asset.rlib --extern exact_game_clips_indexed=$CARGO_TARGET_DIR/release/libexact_game_clips_indexed.rlib $OUT/measure_test.rs -o $OUT/cursor_check -C link-arg=$OUT/native.o",
+      "code": 0
+    },
+    {
+      "command": "$OUT/cursor_check",
       "code": 0
     },
     {
@@ -207,6 +229,14 @@
     {
       "command": "node ./oracle/wasm.mjs laser_test_gcx_rotations laser_test_gcx_series laser_test_gcx_turned laser_test_gcx_receipts laser_test_gcx_mixed laser_test_gcx_components laser_test_gcx_digest laser_test_gcx_indexed laser_test_gcx_hex laser_test_gcx_segments laser_test_gcx_requests laser_test_gcx_anchors laser_test_gcx_limits laser_test_gcx_names laser_test_gcx_cursor laser_test_gcx_sample laser_test_gcx_frames laser_test_gcx_markers laser_test_gcx_fades laser_test_gcx_spring laser_test_gcx_curves laser_test_gcx_invalid laser_test_gcx_spaces laser_test_gcx_packed laser_test_gcx_flip laser_test_gcx_keys laser_test_gcx_bounds",
       "code": 0
+    },
+    {
+      "command": "laser test $OUT/lookup.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/draft.lsrk --target=native64",
+      "code": 1
     },
     {
       "command": "laser test $OUT/length.lsrk --target=native64",
@@ -457,6 +487,22 @@
       "code": 1
     },
     {
+      "command": "laser test $OUT/named_seek.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/walk_seam.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/walk_root.lsrk --target=native64",
+      "code": 1
+    },
+    {
+      "command": "laser test $OUT/admission.lsrk --target=native64",
+      "code": 1
+    },
+    {
       "command": "laser verify $OUT/indexed_port.lsrk --lean --target=native64 --json",
       "code": 0
     },
@@ -537,203 +583,263 @@
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 --nocapture --test-threads=1",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 --nocapture --test-threads=1",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 a_changed_curve_is_refused_by_the_named_comparison --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/138abb671fd01037/out/cost-138abb671fd01037 the_cost_of_advance_and_of_a_sample --exact --nocapture",
-      "code": 101
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2d3c39d0226f9a31/out/exact_game_clips-2d3c39d0226f9a31 --nocapture --test-threads=1",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2d3c39d0226f9a31/out/exact_game_clips-2d3c39d0226f9a31 audit_probe::reject_excess_turns --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2d3c39d0226f9a31/out/exact_game_clips-2d3c39d0226f9a31 audit_probe::rotation_words_match_stock --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2d3c39d0226f9a31/out/exact_game_clips-2d3c39d0226f9a31 audit_probe::reject_excess_turns --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2d3c39d0226f9a31/out/exact_game_clips-2d3c39d0226f9a31 audit_probe::reject_excess_turns --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2d3c39d0226f9a31/out/exact_game_clips-2d3c39d0226f9a31 audit_probe::reject_excess_turns --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/4247025d1910afe1/out/world-4247025d1910afe1 --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/4247025d1910afe1/out/world-4247025d1910afe1 a_cursor_crosses_the_markers_a_tick_run_crosses --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/4247025d1910afe1/out/world-4247025d1910afe1 a_cursor_crosses_the_markers_a_tick_run_crosses --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/4247025d1910afe1/out/world-4247025d1910afe1 a_cursor_crosses_the_markers_a_tick_run_crosses --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/4247025d1910afe1/out/world-4247025d1910afe1 a_cursor_crosses_the_markers_a_tick_run_crosses --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/4247025d1910afe1/out/world-4247025d1910afe1 a_sampled_flipbook_moves_no_hash --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/4247025d1910afe1/out/world-4247025d1910afe1 a_sampled_flipbook_moves_no_hash --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/4247025d1910afe1/out/world-4247025d1910afe1 a_sampled_flipbook_moves_no_hash --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/536100147aa20d38/out/indexed-536100147aa20d38 --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/6adb56c8d6d01fc8/out/refusal_text-6adb56c8d6d01fc8 --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/a2b71aac9116acaf/out/clips-a2b71aac9116acaf --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/a2b71aac9116acaf/out/clips-a2b71aac9116acaf the_table_of_samples_has_its_pinned_digest --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/a2b71aac9116acaf/out/clips-a2b71aac9116acaf the_table_of_samples_has_its_pinned_digest --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/a2b71aac9116acaf/out/clips-a2b71aac9116acaf the_table_of_samples_has_its_pinned_digest --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/c0966d77a947d6bf/out/measure-c0966d77a947d6bf --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/d26726fcd4113657/out/release-d26726fcd4113657 --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/e0f9870aa31466e7/out/edges-e0f9870aa31466e7 --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/e0f9870aa31466e7/out/edges-e0f9870aa31466e7 a_spring_keeps_its_phase_or_is_refused --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/e0f9870aa31466e7/out/edges-e0f9870aa31466e7 a_spring_keeps_its_phase_or_is_refused --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/e63845d3bed9967c/out/blends-e63845d3bed9967c --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/f9ba65c2dc353a14/out/bounds-f9ba65c2dc353a14 --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/fd6068bd4b4c317b/out/frame-fd6068bd4b4c317b --nocapture --test-threads=1",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/fd6068bd4b4c317b/out/frame-fd6068bd4b4c317b completed_and_paused_runs_stop_requesting_phases --exact --nocapture",
-      "code": 0
-    },
-    {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/fd6068bd4b4c317b/out/frame-fd6068bd4b4c317b completed_and_paused_runs_stop_requesting_phases --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
       "code": 101
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/fd6068bd4b4c317b/out/frame-fd6068bd4b4c317b frame_clocks_use_the_named_sampler_at_every_phase --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/20bef581b94b4d05/out/indexed-20bef581b94b4d05 generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b --nocapture --test-threads=1",
       "code": 0
     },
     {
-      "command": "$OUT/adapter-target/debug/build/exact-game-clips/fd6068bd4b4c317b/out/frame-fd6068bd4b4c317b frame_clocks_use_the_named_sampler_at_every_phase --exact --nocapture",
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b a_crossfade_advances_both_runs_and_ends_on_the_second --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b a_crossfade_advances_both_runs_and_ends_on_the_second --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b a_crossfade_advances_both_runs_and_ends_on_the_second --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b a_crossfade_advances_both_runs_and_ends_on_the_second --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b seeded_spring_that_steps_from_its_start_is_refused --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b seeded_spring_that_steps_from_its_start_is_refused --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b seeded_spring_that_steps_from_its_start_is_refused --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b the_spring_is_closed_form_in_all_three_regimes --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b the_spring_is_closed_form_in_all_three_regimes --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/2a21456456b9de7b/out/blends-2a21456456b9de7b the_spring_is_closed_form_in_all_three_regimes --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/33b3071c1df1a739/out/measure-33b3071c1df1a739 --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/56ff2971413d6047/out/bounds-56ff2971413d6047 --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/56ff2971413d6047/out/bounds-56ff2971413d6047 a_spring_at_its_anchor_holds_its_value_whatever_its_target --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/56ff2971413d6047/out/bounds-56ff2971413d6047 a_spring_at_its_anchor_holds_its_value_whatever_its_target --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5c2a6993c1d6aa7c/out/edges-5c2a6993c1d6aa7c --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5c2a6993c1d6aa7c/out/edges-5c2a6993c1d6aa7c a_name_that_is_absent_is_absent --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5c2a6993c1d6aa7c/out/edges-5c2a6993c1d6aa7c a_name_that_is_absent_is_absent --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5c2a6993c1d6aa7c/out/edges-5c2a6993c1d6aa7c a_name_that_is_absent_is_absent --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5c2a6993c1d6aa7c/out/edges-5c2a6993c1d6aa7c a_spring_keeps_its_phase_or_is_refused --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5c2a6993c1d6aa7c/out/edges-5c2a6993c1d6aa7c a_spring_keeps_its_phase_or_is_refused --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/5f6512683b923d81/out/release-5f6512683b923d81 --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/6bb6e5fca558164e/out/world-6bb6e5fca558164e --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/7b5b81dd9156e2cc/out/cost-7b5b81dd9156e2cc --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/8ccc1523a99216f3/out/alloc-8ccc1523a99216f3 --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/95d3338a385ad6e4/out/clips-95d3338a385ad6e4 --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/9858138b37a85567/out/refusal_text-9858138b37a85567 --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/d1f0723789c2531f/out/exact_game_clips-d1f0723789c2531f --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/d1f0723789c2531f/out/exact_game_clips-d1f0723789c2531f audit_probe::duplicate_directory_entry --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/d1f0723789c2531f/out/exact_game_clips-d1f0723789c2531f audit_probe::reject_excess_turns --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/d1f0723789c2531f/out/exact_game_clips-d1f0723789c2531f audit_probe::rotation_words_match_stock --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/f4fd2bb435de149d/out/frame-f4fd2bb435de149d --nocapture --test-threads=1",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/f4fd2bb435de149d/out/frame-f4fd2bb435de149d completed_and_paused_runs_stop_requesting_phases --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/f4fd2bb435de149d/out/frame-f4fd2bb435de149d completed_and_paused_runs_stop_requesting_phases --exact --nocapture",
+      "code": 101
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/f4fd2bb435de149d/out/frame-f4fd2bb435de149d frame_clocks_use_the_named_sampler_at_every_phase --exact --nocapture",
+      "code": 0
+    },
+    {
+      "command": "$OUT/adapter-target/debug/build/exact-game-clips/f4fd2bb435de149d/out/frame-f4fd2bb435de149d frame_clocks_use_the_named_sampler_at_every_phase --exact --nocapture",
       "code": 101
     },
     {
@@ -757,6 +863,21 @@
       "code": 101
     }
   ],
+  "cursor_test": {
+    "modes": 3,
+    "comparisons": 30000000
+  },
+  "resident": {
+    "seed": "faced123",
+    "drafts": 100000,
+    "accepted": 17869,
+    "directories": 4096,
+    "spaces": 2592
+  },
+  "float_edges": {
+    "seed": "f17e5eed",
+    "comparisons": 36045
+  },
   "spring_wire": {
     "seed": "6d2b79f5",
     "inputs": 1000000,
@@ -856,7 +977,7 @@
       "passed": 112,
       "failed": 1,
       "ignored": 3,
-      "output": "test facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization ... FAILED\nfailures:\nthread 'facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization' (thread) panicked at asset-bake/src/facts.rs:429:9:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s\nerror: test failed, to rerun pass `-p exact-game-asset-bake --lib`\nerror: 1 target failed:"
+      "output": "test facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization ... FAILED\nfailures:\nthread 'facts::tests::real_plant_life_barrel_facts_fit_contract_and_normalization' (thread) panicked at asset-bake/src/facts.rs:429:9:\nerror: Bun 1.3.14 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\nfailures:\ntest result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s\nerror: test failed, to rerun pass `-p exact-game-asset-bake --lib`\nerror: 1 target failed:"
     },
     "exact-game-belfry": {
       "passed": 5,
@@ -873,33 +994,43 @@
   "adapter_code": 101,
   "bypass": {
     "refused": {
-      "gcx_frame": "the_cost_of_advance_and_of_a_sample",
-      "gcx_check_key": "the_cost_of_advance_and_of_a_sample",
-      "gcx_cubic_bound": "the_cost_of_advance_and_of_a_sample",
-      "gcx_id": "the_cost_of_advance_and_of_a_sample",
-      "gcx_sample": "the_cost_of_advance_and_of_a_sample",
-      "gcx_first": "the_cost_of_advance_and_of_a_sample",
-      "gcx_next": "the_cost_of_advance_and_of_a_sample",
-      "gcx_interpolate": "the_cost_of_advance_and_of_a_sample",
-      "gcx_curve_blend": "the_cost_of_advance_and_of_a_sample",
-      "gcx_weights": "the_cost_of_advance_and_of_a_sample",
-      "gcx_mix": "the_cost_of_advance_and_of_a_sample",
-      "gcx_fraction": "the_cost_of_advance_and_of_a_sample",
-      "gcx_span": "the_cost_of_advance_and_of_a_sample",
-      "gcx_place": "the_cost_of_advance_and_of_a_sample",
-      "gcx_after": "the_cost_of_advance_and_of_a_sample",
-      "gcx_hold": "the_cost_of_advance_and_of_a_sample",
-      "gcx_spring_new": "audit_probe::reject_excess_turns",
-      "gcx_check": "audit_probe::reject_excess_turns",
-      "gcx_turns": "audit_probe::reject_excess_turns",
-      "gcx_distance": "a_cursor_crosses_the_markers_a_tick_run_crosses",
-      "gcx_cursor": "a_cursor_crosses_the_markers_a_tick_run_crosses",
-      "gcx_frame_at": "a_cursor_crosses_the_markers_a_tick_run_crosses",
-      "gcx_winner": "a_sampled_flipbook_moves_no_hash",
-      "gcx_fade_weight": "a_sampled_flipbook_moves_no_hash",
-      "gcx_at": "the_table_of_samples_has_its_pinned_digest",
-      "gcx_retarget": "the_table_of_samples_has_its_pinned_digest",
-      "gcx_at_seeded": "a_spring_keeps_its_phase_or_is_refused",
+      "gcx_markers": "a_changed_curve_is_refused_by_the_named_comparison",
+      "gcx_draft": "a_changed_curve_is_refused_by_the_named_comparison",
+      "gcx_id": "a_changed_curve_is_refused_by_the_named_comparison",
+      "gcx_sample": "a_changed_curve_is_refused_by_the_named_comparison",
+      "gcx_first": "a_changed_curve_is_refused_by_the_named_comparison",
+      "gcx_next": "a_changed_curve_is_refused_by_the_named_comparison",
+      "gcx_interpolate": "a_changed_curve_is_refused_by_the_named_comparison",
+      "gcx_curve_blend": "a_changed_curve_is_refused_by_the_named_comparison",
+      "gcx_directory": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_admit": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_search": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_distance": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_cursor": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_hold": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_frame_at": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_fade_weight": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_weights": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_mix": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_fraction": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_span": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_place": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_after": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_walk": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_stretch": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_emit_begin": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_winner": "generated_local_curves_agree_bit_for_bit_in_every_mode_and_blend",
+      "gcx_frame": "a_crossfade_advances_both_runs_and_ends_on_the_second",
+      "gcx_emit_next": "a_crossfade_advances_both_runs_and_ends_on_the_second",
+      "gcx_root_delta": "a_crossfade_advances_both_runs_and_ends_on_the_second",
+      "gcx_spring_new": "seeded_spring_that_steps_from_its_start_is_refused",
+      "gcx_at_seeded": "seeded_spring_that_steps_from_its_start_is_refused",
+      "gcx_at": "the_spring_is_closed_form_in_all_three_regimes",
+      "gcx_retarget": "the_spring_is_closed_form_in_all_three_regimes",
+      "gcx_check": "a_spring_at_its_anchor_holds_its_value_whatever_its_target",
+      "gcx_named": "a_name_that_is_absent_is_absent",
+      "gcx_duplicate": "a_name_that_is_absent_is_absent",
+      "gcx_turns": "a_spring_keeps_its_phase_or_is_refused",
       "gcx_done": "completed_and_paused_runs_stop_requesting_phases",
       "gcx_snapshot": "frame_clocks_use_the_named_sampler_at_every_phase"
     },
