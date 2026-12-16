@@ -1,25 +1,68 @@
 # Core engine lead report
 
-## Current snapshot at e8e8008207 on 3214567e
+## Current snapshot at 03cc742837 on 3214567e
 
-The partial port assigns 116 files to twenty fixed groups. The lead
-owns paint, engine and the geometry replay. The combined build includes
-fourteen production groups. No test-only group supplies a production
-body. Two of the six geometry files now have complete engine replay.
+The partial port assigns 116 files to twenty fixed groups. Sixteen
+production groups supply the combined build. The lead also owns the
+geometry replay. The authoritative aggregate is the output of
+`python3 -B oracle/inventory.py`. Counts use the original census.
 
 | Highest rung | Files | Census lines | Status |
 | --- | ---: | ---: | --- |
-| 0 | 51 | 25,526 | Untouched |
-| 1 | 2 | 1,325 | Two partial |
-| 2 | 63 | 34,549 | 19 complete, 22 partial and 22 replayed |
+| 0 | 36 | 16,775 | Untouched |
+| 1 | 0 | 0 | No rows held here |
+| 2 | 80 | 44,625 | 23 complete, 25 partial and 32 replayed |
 | 3 | 0 | 0 | Stock fixture fails to compile |
 | 4 | 0 | 0 | Coordinator review |
 | Total | 116 | 61,400 | Each path counted once |
 
-[SEAMS.tsv](SEAMS.tsv) lists 122 interfaces across 24 partial rows
-covering 18,121 lines in the group ledgers. Three have been adopted,
-64 published and 55 belong to external owners listed in [NEEDS.md](NEEDS.md).
-These line counts include unported Rust.
+### Web request
+
+[The public interface](EXPORTS.md) and [the K module](shared/web.lsrk)
+supply the web job, batch settlement and the static initializer path.
+They cover mounted order, mapped site zero, inactivity, property
+handles, publication and the root evaluation request. The consumer
+still needs the providers in [NEEDS.md](NEEDS.md) for admission, session
+work, routes, evaluation and style application. Publication makes no
+claim on a consumer's coverage.
+
+The current steering table listed zero lines. The consumer's actual
+SEAMS.tsv and four group ledgers identify snapshot.rs (173), head.rs
+(517), native_route.rs (902) and plan.rs (703). The audit keeps
+those 2,295 lines separate from the 25 partial engine rows with
+20,059 physical group lines. Of 122 interfaces, three are adopted,
+65 published and 54 open.
+
+The four-file vendor recipe passed all four cases on optimized native,
+ASan/UBSan, Pilot and Wasm. The constrained Wasm mount rejected growth
+without appending a row. The additional checks for bad phases, bounds
+and cursors caught the seven surviving faults in the original sweep.
+The final web sweep rejected 40 of 40 mutations.
+
+### Current checks
+
+[The shared check](shared/evidence.json) passed all 70 layouts, 335
+fields and the 70 arena and fixed-array edit probes. All 22 shared
+modules passed 64 tests on the three arms and Wasm. Across the shared
+modules, 857 of 874 mutations were rejected. The 17 equivalents are
+recorded in mutation-survivors.tsv. The extra web misuse probes were
+run separately on the staged consumer and in the final mutation sweep.
+The export, ledger and mutation audit passed.
+
+The joined 236-input graph built on both targets with 14,110 approved
+and 8,810 residual sites on each. Its source digest is
+`0d6f2af606b253363340048c7815e0238e001da7f72fd0af8fca6479ada170a8`.
+The original public trace matched 551 rows through the sixteen adapters.
+All 41 worker tests passed. The pinned engine contract build again
+reported E0063 at engine/core-link/tests/fixtures/body.expr:1:1 for
+the missing Links.clipboard field.
+
+The full group command on the earlier graph was interrupted during
+fields. State and windows had both encountered the pinned E0063. The
+root evidence.json belongs to an earlier run. The current separate
+checks do not establish a pass of the full group command.
+
+## Prior measurements at e8e8008207
 
 [The shared check](shared/evidence.json) passed with 195 ordered inputs,
 12,932 Lean approvals and 8,063 residual checks per target. The two
@@ -31,7 +74,7 @@ in mutation-survivors.tsv. The first bounded canvas test still let a
 failed drawer insertion report success. A separate name-table memory
 limit caught that change in the replacement sweep. The shared audit
 passed. The full command started earlier on the 189-input snapshot.
-Its individual group checks continue independently. The top-level
+It did not complete the individual group checks. The top-level
 evidence.json describes a previous revision.
 
 [The integration result](shared/integration-evidence.json) uses the

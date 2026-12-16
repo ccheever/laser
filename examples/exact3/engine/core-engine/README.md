@@ -257,6 +257,13 @@ module has one implementation. Associated types describe handle domains.
 
 ## Lead groups
 
+For web, [shared/web.lsrk](shared/web.lsrk) owns the boot cursor,
+snapshot reply admission, per-batch delivery order and publication
+gate. [EXPORTS.md](EXPORTS.md) gives the four-file vendor list, phase
+numbers and view iteration contract. The named session, route, tree
+and evaluator operations still need live providers. No consumer gets
+engine coverage credit from publishing the interface.
+
 The [engine directory](engine/README.md) owns the input ring and lifecycle
 loans, launch and retirement decisions, turn scheduling, row-pair lookups
 synchronous query selection and saved-image codecs. The bridge
@@ -346,8 +353,8 @@ Set CE_CHECK_RUN to a new name to retain a separate tree and logs under
 CARGO_TARGET_DIR/core-engine/runs. Named runs share one Cargo cache
 for the joined Rust adapter. Its lock covers the entire package check.
 The generated build script tracks the combined archive and separate
-prefixed providers. The data, routes, input, projection, publish and
-drawing bridges are loaded with oracle/adapter/landed.py. The engine
+prefixed providers. The data, routes, input, projection, publish,
+drawing, origin and inspect bridges are loaded with oracle/adapter/landed.py. The engine
 reader and the window router have independent tables and entry points.
 The root serializes group checks across runs because groups share
 Cargo's default artifact directory. The lead probes and integrated
