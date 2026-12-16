@@ -195,3 +195,51 @@ rules. The independent proposals are [mutable row loans](mutable-rows.rfc.md)
 and [checked chunk writes](checked-chunks.rfc.md). Both are drafts.
 The lane brief excludes external and agent reviews. The three design
 seats remain open.
+
+## Update 7 and the world table
+
+[observed] The pre-change run on 3214567e reproduced both targets'
+92 of 216 approvals, 1,429 vectors, 47 faults and 31 bypass witnesses.
+All 736 integrated cases passed with ten ignored. There was no older
+pin to migrate. The two affected sweeps now use kmutate --fast on
+the per-file Wasm replay. Only survivors reach native tests.
+
+[observed] Each recorded frame now has a 12-byte seat row pointing
+into a packed array of 8-byte keys. A 24-byte ordered owner row holds
+the key, membership offset and inline user state. The id pool reserves
+four bytes per live membership even when the user is inline. The
+56-byte world header carries the prefixes and work counters. These
+are representation costs. The adapter lends initialized slack and
+holds another eight bytes per scratch key, plus allocation overhead.
+A demotion now releases a logical range within the pool. The backing
+can remain warm. No Rust Index of nested vectors or per-owner vector
+is involved. Empty records and absent seats give distinct answers.
+
+[observed] K now merges membership changes, promotes, demotes,
+moves packed suffixes and counts work in one call. A tight loan
+preflight counts actual additions. Tests cover retry before edits,
+unchanged full tables, middle inserts, stale records, the last ViewId
+and detach. A first sweep exposed a nonterminating mutation of the
+delta loop. I stopped that worker, added a zero-progress check and
+discarded the run. After additional guard probes the fresh world
+sample rejected all 40 edits with no timeout. The views sample
+refused 39. Its equality survivor is unchanged.
+
+[observed] The comparison compiles the original GeometryViews and
+WorldUsers bodies and the original key declarations. Only the frame
+input type and counters are fixtures. A fixed seed drives one million
+updates or detachments, including empty records and fault switches,
+and checks saved draws and scope membership. An initial comparison
+found zero visits in optimized Rust because it omits debug counters.
+The separate debug driver repeats the million with counters enabled
+and overflow checking disabled. The release comparison uses the
+opposite settings. Both compare state. The debug run also compares
+all four counters. One million generated index trials remain separate.
+
+[inferred] Compact ranges remove per-geometry allocations but a
+reverse-ordered series of insertions can still move a quadratic
+number of words. The Rust work counters measure semantic visits,
+not these shifts. The new combined prefixes each cover at most
+u32::MAX rows. They do not prove parity beyond that address space.
+Use paged backing before considering extreme cases. The renderer
+still owns seat enumeration, public scope publication and Mirror.

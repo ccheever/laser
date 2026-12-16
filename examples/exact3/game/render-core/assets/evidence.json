@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "cd0fac9824ae90e9f5f5cbbbfe3f1f72aed22b4257b2d16a1e7b10cafc6b15ec",
+  "source_sha256": "2aa9d96b0cff1b609e8908ab66aa5302645372727a6b7e7edd236276ea65de8a",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -414,6 +414,30 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -421,16 +445,16 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 19,
-        "lean_total_sites": 216,
-        "lean_approved_sites": 92,
-        "residual_sites": 124
+        "verified_fns": 20,
+        "lean_total_sites": 347,
+        "lean_approved_sites": 130,
+        "residual_sites": 217
       },
       "wasm32": {
-        "verified_fns": 19,
-        "lean_total_sites": 216,
-        "lean_approved_sites": 92,
-        "residual_sites": 124
+        "verified_fns": 20,
+        "lean_total_sites": 347,
+        "lean_approved_sites": 130,
+        "residual_sites": 217
       }
     },
     "2": {
@@ -446,8 +470,8 @@
         "layer": 864
       },
       "native_arms": 3,
-      "tests": 26,
-      "wasm": 26,
+      "tests": 30,
+      "wasm": 30,
       "refused": [
         "attribute",
         "stride",
@@ -495,9 +519,13 @@
         "reserve",
         "stale",
         "retire",
-        "epoch"
+        "epoch",
+        "world_slot",
+        "world_count",
+        "world_edit"
       ],
       "generated": {
+        "worlds": 1000000,
         "indices": 1000000,
         "pack": 1000000,
         "plans": 1000000,
@@ -505,6 +533,72 @@
       }
     },
     "3": {
+      "stock_observations": {
+        "rc_assets_arrival": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_cache": "seeded_sorted_vector_geometry_reaches_is_refused",
+        "rc_assets_commit": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_drain": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_draw": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_assets_enqueue": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_epoch": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_hooks": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_invalidate": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_minimum": "pool.rs",
+        "rc_assets_name": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_pending": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_rebuild": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_reserve": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_saved": "schedule2::a_multisampled_frame_examines_its_own_acquisitions_whatever_the_views",
+        "rc_assets_scope": "refusals::a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
+        "rc_assets_tracking": "schedule2::a_multisampled_frame_examines_its_own_acquisitions_whatever_the_views",
+        "rc_assets_world": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_attribute": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_geometry_reach": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_geometry_write": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_index_dirty": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_index_plan": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_index_size": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_layer_accept": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layer_bound": "pool.rs",
+        "rc_layer_plan": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layer_widest": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layers_write": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_sampler": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_vertex_count": "arena::a_steady_frame_does_not_reallocate_its_arena"
+      },
+      "refused_replacements": {
+        "rc_assets_arrival": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_cache": "seeded_sorted_vector_geometry_reaches_is_refused",
+        "rc_assets_commit": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_drain": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_draw": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_assets_enqueue": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_epoch": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_hooks": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_invalidate": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_minimum": "pool.rs",
+        "rc_assets_name": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_pending": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_assets_rebuild": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_reserve": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_saved": "schedule2::a_multisampled_frame_examines_its_own_acquisitions_whatever_the_views",
+        "rc_assets_scope": "refusals::a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
+        "rc_assets_tracking": "schedule2::a_multisampled_frame_examines_its_own_acquisitions_whatever_the_views",
+        "rc_assets_world": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_attribute": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_geometry_reach": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_geometry_write": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_index_dirty": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_index_plan": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_index_size": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_layer_accept": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layer_bound": "pool.rs",
+        "rc_layer_plan": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layer_widest": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_layers_write": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_sampler": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_vertex_count": "arena::a_steady_frame_does_not_reallocate_its_arena"
+      },
       "commands": [
         {
           "command": "cargo build --offline --locked --message-format=json --release -p exact-game-render-core",
@@ -515,11 +609,15 @@
           "exit": 0
         },
         {
-          "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_6128e158d6815e05 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_6128e158d6815e05.rlib",
+          "command": "cargo test --offline --locked --no-run -p exact-game-render-core --lib --test suite",
           "exit": 0
         },
         {
-          "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_6128e158d6815e05.rlib $work/constant.rs -o $work/constant",
+          "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_2eb5614df51de3fc $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_2eb5614df51de3fc.rlib",
+          "exit": 0
+        },
+        {
+          "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_2eb5614df51de3fc.rlib $work/constant.rs -o $work/constant",
           "exit": 0
         },
         {
@@ -531,7 +629,7 @@
           "exit": 0
         },
         {
-          "command": "rustc --edition=2021 -O -C overflow-checks=yes $work/pool.rs -Ldependency=$CARGO_TARGET_DIR/assets-integration/release -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-core/827f74a8f7d4a8bb/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-data/5be8f2612a51be68/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-derive/bd85bf24208f72de/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-durable/309a9729ab990e8e/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-math/e6fb5937f9966bc5/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-store/d477ab33aa27dea7/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-gpu-device/ad9173e7f1b77891/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-gpu-manifest/65327e07fa2b8207/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/libm/cb849d78560057ad/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/proc-macro2/4be9949e842bf779/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/quote/a4ec47f2d0fa3185/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/syn/e5a03034d509b28a/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/unicode-ident/74e094a489c9daf0/out --extern exact_game_render_core=$CARGO_TARGET_DIR/assets-integration/release/libexact_game_render_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/assets-integration/release/build/exact-gpu-device/ad9173e7f1b77891/out/libexact_gpu_device-ad9173e7f1b77891.rlib -L$CARGO_TARGET_DIR/rc-ffi -o $work/pool-joined",
+          "command": "rustc --edition=2021 -O -C overflow-checks=yes $work/pool.rs -Ldependency=$CARGO_TARGET_DIR/assets-integration/release -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-core/827f74a8f7d4a8bb/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-data/5be8f2612a51be68/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-derive/bd85bf24208f72de/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-durable/309a9729ab990e8e/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-math/e6fb5937f9966bc5/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-game-store/d477ab33aa27dea7/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-gpu-device/f5c3f26fcac30f59/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/exact-gpu-manifest/3770aa1bab256607/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/libm/cb849d78560057ad/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/proc-macro2/4be9949e842bf779/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/quote/a4ec47f2d0fa3185/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/syn/e5a03034d509b28a/out -Ldependency=$CARGO_TARGET_DIR/assets-integration/release/build/unicode-ident/74e094a489c9daf0/out --extern exact_game_render_core=$CARGO_TARGET_DIR/assets-integration/release/libexact_game_render_core.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/assets-integration/release/build/exact-gpu-device/f5c3f26fcac30f59/out/libexact_gpu_device-f5c3f26fcac30f59.rlib -L$CARGO_TARGET_DIR/rc-ffi -o $work/pool-joined",
           "exit": 0
         },
         {
@@ -543,12 +641,12 @@
           "exit": 0
         },
         {
-          "command": "$CARGO_TARGET_DIR/assets-integration/debug/build/exact-game-render-core/59c38a634dcaa5b9/out/exact_game_render_core-59c38a634dcaa5b9 seeded_sorted_vector_geometry_reaches_is_refused",
+          "command": "$CARGO_TARGET_DIR/assets-integration/debug/build/exact-game-render-core/d3899a24e1843a7e/out/exact_game_render_core-d3899a24e1843a7e seeded_sorted_vector_geometry_reaches_is_refused",
           "exit": 0
         }
       ],
-      "archive_sha256": "9c5d5353e42d0549a895edaf869bcde53d21966b4c6707e8f58466722f7f7edb",
-      "source_sha256": "ff20d1e03b70d4abba406891db42ea87cd61306b2e610ad8184057fa323ae6a8",
+      "archive_sha256": "c79719e464f71cc1ba20c2c0075b4f5a21d8dc4a2cc2b2ab69a2a49778a7acf0",
+      "source_sha256": "80aaabaeea6c4d6f08c90f2b7fe9f100a52b0980b525d2f572d73a43e28bc6d6",
       "packages": {
         "exact_game_render_core": {
           "passed": 500,
@@ -578,8 +676,8 @@
         "mesh_transfers": [
           "seeded_tint_claim_before_release_is_refused",
           "refused_tint_targets_keep_the_previous_frame",
-          "swapping_and_transferring_tint_targets_uses_the_complete_present",
-          "seeded_tint_release_before_refusal_is_refused"
+          "seeded_tint_release_before_refusal_is_refused",
+          "swapping_and_transferring_tint_targets_uses_the_complete_present"
         ],
         "mips": [
           "a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
@@ -598,7 +696,6 @@
         "rc_assets_cache": "seeded_sorted_vector_geometry_reaches_is_refused",
         "rc_assets_arrival": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
         "rc_assets_commit": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
-        "rc_assets_delta": "arena::a_steady_frame_does_not_reallocate_its_arena",
         "rc_assets_drain": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
         "rc_assets_draw": "arena::a_steady_frame_does_not_reallocate_its_arena",
         "rc_assets_enqueue": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
@@ -609,9 +706,10 @@
         "rc_assets_pending": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
         "rc_assets_rebuild": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
         "rc_assets_reserve": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+        "rc_assets_saved": "schedule2::a_multisampled_frame_examines_its_own_acquisitions_whatever_the_views",
+        "rc_assets_scope": "refusals::a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
         "rc_assets_tracking": "arena::a_steady_frame_does_not_reallocate_its_arena",
-        "rc_assets_user": "schedule2::a_multisampled_frame_examines_its_own_acquisitions_whatever_the_views",
-        "rc_assets_wake": "refusals::a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
+        "rc_assets_world": "arena::a_steady_frame_does_not_reallocate_its_arena",
         "rc_attribute": "arena::a_steady_frame_does_not_reallocate_its_arena",
         "rc_geometry_reach": "arena::a_steady_frame_does_not_reallocate_its_arena",
         "rc_geometry_write": "arena::a_steady_frame_does_not_reallocate_its_arena",
@@ -628,32 +726,41 @@
       "unwitnessed": [],
       "lean": {
         "native64": {
-          "verified_fns": 391,
-          "lean_approved_sites": 2272,
-          "lean_total_sites": 3077,
-          "residual_sites": 805
+          "verified_fns": 392,
+          "lean_approved_sites": 2310,
+          "lean_total_sites": 3208,
+          "residual_sites": 898
         },
         "wasm32": {
-          "verified_fns": 391,
-          "lean_approved_sites": 2272,
-          "lean_total_sites": 3077,
-          "residual_sites": 805
+          "verified_fns": 392,
+          "lean_approved_sites": 2310,
+          "lean_total_sites": 3208,
+          "residual_sites": 898
         }
       }
     }
+  },
+  "world_counters": {
+    "inputs": 1000000,
+    "commands": [
+      "$LASER build unit.lsrk --release --lean --emit-abi abi --static-lib libunit.a",
+      "cargo build --message-format=json --offline --locked --release -p exact-game-render-core",
+      "rustc --edition=2021 -O -C debug-assertions=yes -C overflow-checks=no -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-data/7ff239ea2c6dc76b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-derive/282599441a28eeb3/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-durable/60cd2b66c2482376/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-math/9311b495a087c338/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-game-store/ed826e671b5ea418/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/7e062309556ed6fb/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/d96cba1631838b39/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/5f366310a1b03a0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/fb30319a9321fd25/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/1b6a69ad02386021/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/ff4818cc1a0f3e56/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/eac5082ca85cf63a/out --extern exact_game_core=$CARGO_TARGET_DIR/release/build/exact-game-core/a9c61a2cabb931f9/out/libexact_game_core-a9c61a2cabb931f9.rlib $work/debug.rs -Lnative=$work -lstatic=unit -o $work/debug",
+      "./debug"
+    ]
   },
   "contracts": {
     "command": "python3 oracle/contracts.py",
     "tests": 3,
     "arms": 3,
     "wasm": 3,
-    "sha256": "55ce6e6c65b1087cb927face984d16f65b293896fe4428f4cb7a10490c2f39a9"
+    "sha256": "4ac78e769b1d5f9afed08ce9815576c36d337453cdb560ccf98193d927e2447c"
   },
   "mutations": {
-    "command": "python3 oracle/sweep.py cache views geometry sampler layers queue",
+    "command": "python3 oracle/sweep.py cache views world geometry sampler layers queue",
     "receipts": "oracle/sweeps",
-    "sampled": 240,
-    "refused": 234,
+    "sampled": 280,
+    "refused": 274,
     "equivalent": 6,
     "reasons": "mutation-survivors.tsv"
   }

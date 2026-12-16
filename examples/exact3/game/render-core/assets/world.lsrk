@@ -1,0 +1,192 @@
+from "views.lsrk" import RcAssetsUsers, rc_assets_user, rc_assets_wake, rc_assets_delta
+
+// The renderer lends initialized storage. Only this header determines
+// its live prefixes. A recorded empty frame still has a seat.
+pub record RcAssetsWorld:
+	tracking: u32
+	seats: u32
+	used: u32
+	owners: u32
+	members: u32
+	visits: u64
+	ops: u64
+	made: u64
+	freed: u64
+
+pub record RcAssetsSeat:
+	view: u32
+	start: u32
+	count: u32
+
+pub record RcAssetsOwner:
+	key: u64
+	start: u32
+	users: RcAssetsUsers
+
+fn rc_assets_find_view(edit seats: Slice[RcAssetsSeat], n,view: u32) -> u32:
+	facets no_gc, fuel
+	requires n<=seats.len
+	for i in 0..<n:
+		if seats[i].view==view: return i
+	return n
+
+@export_abi
+pub fn rc_assets_saved(seats: Slice[RcAssetsSeat], n,view: u32) -> u64:
+	facets no_gc, fuel
+	if n>seats.len: return 0xffffffffffffffff
+	var i: u32=0
+	while i<n:
+		if seats[i].view==view: break
+		i+=1
+	if i==n: return 0xffffffffffffffff
+	return (as_u64(seats[i].start)<<32)|as_u64(seats[i].count)
+
+fn rc_assets_find_owner(edit rows: Slice[RcAssetsOwner], n: u32, key: u64) -> u32:
+	facets no_gc, fuel
+	requires n<=rows.len
+	var lo: u32=0
+	var hi=n
+	for step in 0..<32:
+		if lo==hi: break
+		let mid=lo+(hi-lo)/2
+		if rows[mid].key<key: lo=mid+1
+		else: hi=mid
+	return lo
+
+@export_abi
+pub fn rc_assets_scope(world: RcAssetsWorld, rows: Slice[RcAssetsOwner], ids: Slice[u32], producer,geometry,cursor: u32) -> u64:
+	facets no_gc, fuel
+	if world.tracking==0 and cursor==0: return 4294967296
+	if world.owners>rows.len or world.members>ids.len: return 4294967297
+	let key=(as_u64(producer)<<32)|as_u64(geometry)
+	var i: u32=0
+	var high=world.owners
+	for step in 0..<32:
+		if i==high: break
+		let mid=i+(high-i)/2
+		if rows[mid].key<key: i=mid+1
+		else: high=mid
+	if i==world.owners or rows[i].key!=key: return 4294967297
+	let r=rows[i]
+	if r.start>world.members or r.users.count>world.members-r.start: return 4294967297
+	return rc_assets_wake(tracking: true,state: r.users,ids: ids.tail(r.start),cursor:)
+
+// Rows are ordered by geometry. The parallel id pool reserves one word
+// for an inline user too, so promotion needs just one new slot. Only
+// changed memberships move the suffix. Empty headers retain their key.
+fn rc_assets_change(edit world: RcAssetsWorld, edit rows: Slice[RcAssetsOwner], edit ids: Slice[u32], key: u64, view: u32, add,keep: bool) -> bool:
+	facets no_gc, fuel
+	requires world.owners<=rows.len
+	requires world.members<=ids.len
+	let i=rc_assets_find_owner(edit rows:,n: world.owners,key:)
+	if i==world.owners or rows[i].key!=key:
+		if not add or world.owners==rows.len: return false
+		var start=world.members
+		if i<world.owners: start=rows[i].start
+		for j in 0..<world.owners-i:
+			let dst=world.owners-j
+			rows[dst]=rows[dst-1]
+		rows[i]=RcAssetsOwner(key:,start:,users: RcAssetsUsers(many: 0,count: 0,one: 0))
+		world.owners+=1
+	var row=rows[i]
+	var state=row.users
+	let end=row.start+state.count
+	if add:
+		if world.members==ids.len: return false
+		ids.copy(end+1,end,world.members-end)
+		world.members+=1
+	let event=rc_assets_user(edit state:,edit ids: ids.tail_mut(row.start),view:,add:,keep:)
+	if event>=16: return false
+	if not add:
+		ids.copy(end-1,end,world.members-end)
+		world.members-=1
+	for j in i+1..<world.owners:
+		var next=rows[j]
+		if add: next.start+=1
+		else: next.start-=1
+		rows[j]=next
+	row.users=state
+	rows[i]=row
+	world.ops+=as_u64(event&3)
+	world.made+=as_u64((event>>2)&1)
+	world.freed+=as_u64((event>>3)&1)
+	return true
+
+fn rc_assets_room(world: RcAssetsWorld, edit rows: Slice[RcAssetsOwner], capacity: u32, old,now: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	requires world.owners<=rows.len
+	// Near capacity count actual additions. A steady frame needs no spare row.
+	var fresh: u32=0
+	var peak=world.members
+	var consumed: u32=0
+	for z in 0..<now.len:
+		let key=now[z]
+		while consumed<old.len and old[consumed]<key:
+			consumed+=1
+			peak-=1
+		if consumed<old.len and old[consumed]==key:
+			consumed+=1
+			continue
+		if peak==capacity: return false
+		peak+=1
+		let at=rc_assets_find_owner(edit rows:,n: world.owners,key:)
+		if at==world.owners or rows[at].key!=key:
+			fresh+=1
+			if fresh>rows.len-world.owners: return false
+	return true
+
+// Private storage comes back from the same session. Caller retries a
+// short loan before publication. now is the unique, ordered draw list.
+@export_abi
+pub fn rc_assets_world(edit world: RcAssetsWorld, edit seats: Slice[RcAssetsSeat], edit draws: Slice[u64], edit rows: Slice[RcAssetsOwner], edit ids: Slice[u32], view: u32, now: Slice[u64], forget,rebuild,keep: bool) -> bool:
+	facets no_gc, fuel
+	if world.seats>seats.len or world.used>draws.len or world.owners>rows.len or world.members>ids.len: return false
+	if forget and now.len!=0: return false
+	for j in 0..<now.len:
+		if j!=0 and now[j-1]>=now[j]: return false
+	let i=rc_assets_find_view(edit seats:,n: world.seats,view:)
+	var start=world.used
+	var prior: u32=0
+	if i<world.seats:
+		start=seats[i].start
+		prior=seats[i].count
+	else if not forget and i==seats.len: return false
+	if start>world.used or prior>world.used-start: return false
+	if now.len>draws.len-(world.used-prior): return false
+	if world.tracking!=0 and (now.len>rows.len-world.owners or now.len>ids.len-world.members):
+		if not rc_assets_room(world:,edit rows:,capacity: ids.len,old: draws.tail(start).take(prior),now:): return false
+	world.visits=0
+	world.ops=0
+	world.made=0
+	world.freed=0
+	if world.tracking!=0:
+		var a: u32=0
+		var b: u32=0
+		while a<prior or b<now.len:
+			let ev=rc_assets_delta(old: draws.tail(start).take(prior),now:,a:,b:,tracking: true,rebuild:)
+			if ev==0: return false
+			world.visits+=1
+			if (ev&4)!=0:
+				if not rc_assets_change(edit world:,edit rows:,edit ids:,key: draws[start+a],view:,add: false,keep:): return false
+			if (ev&8)!=0:
+				if not rc_assets_change(edit world:,edit rows:,edit ids:,key: now[b],view:,add: true,keep:): return false
+			a+=ev&1
+			b+=(ev>>1)&1
+	if forget and i==world.seats: return true
+	if prior!=now.len:
+		draws.copy(start+now.len,start+prior,world.used-start-prior)
+		for j in 0..<world.seats:
+			if j<=i: continue
+			var later=seats[j]
+			later.start=later.start-prior+now.len
+			seats[j]=later
+		world.used=world.used-prior+now.len
+	if forget:
+		world.seats-=1
+		for j in i..<world.seats: seats[j]=seats[j+1]
+	else:
+		if i==world.seats: world.seats+=1
+		seats[i]=RcAssetsSeat(view:,start:,count: now.len)
+		for j in 0..<now.len: draws[start+j]=now[j]
+	return true
+

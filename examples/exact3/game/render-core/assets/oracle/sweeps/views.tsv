@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-views.lsrk	14	1	state.many==0	false	refused	1	if state.many==0:
-views.lsrk	15	1	>	>=	refused	1	if n>1: return 0xffffffff
-views.lsrk	21	1	not	(removed)	refused	2	if not add: state.count=0
-views.lsrk	23	1	<	<=	refused	1	if ids.len<2: return 16
-views.lsrk	23	1	ids.len<2	true	refused	1	if ids.len<2: return 16
-views.lsrk	24	1	state.one<view	true	refused	1	if state.one<view:
-views.lsrk	24	1	<	<=	SURVIVED	2	if state.one<view:
-views.lsrk	34	1	!=	==	refused	1	if state.many!=1 or n>ids.len: return 0xffffffff
-views.lsrk	37	1	ids[i]>=view	false	refused	1	if ids[i]>=view: break
-views.lsrk	40	1	add	true	refused	1	if add:
-views.lsrk	42	1	==	!=	refused	1	if n==ids.len: return 16
-views.lsrk	54	1	not	(removed)	refused	1	if state.count<2 and not keep:
-views.lsrk	54	1	and	or	refused	2	if state.count<2 and not keep:
-views.lsrk	55	1	state.count==1	true	refused	1	if state.count==1: state.one=ids[0]
-views.lsrk	55	1	state.count==1	false	refused	1	if state.count==1: state.one=ids[0]
-views.lsrk	63	1	not	(removed)	refused	2	if not tracking and cursor==0: return 4294967296
-views.lsrk	63	1	==	!=	refused	1	if not tracking and cursor==0: return 4294967296
-views.lsrk	64	1	>=	>	refused	2	if not tracking or cursor>=state.count: return 4294967297
-views.lsrk	64	1	not tracking or cursor>=state.count	true	refused	1	if not tracking or cursor>=state.count: return 4294967297
-views.lsrk	65	1	==	!=	refused	1	if state.many==0 and state.count==1: return as_u64(state.one)
-views.lsrk	65	1	==	!=	refused	1	if state.many==0 and state.count==1: return as_u64(state.one)
-views.lsrk	65	1	and	or	refused	2	if state.many==0 and state.count==1: return as_u64(state.one)
-views.lsrk	66	1	or	and	refused	1	if state.many!=1 or state.count>ids.len: return 4294967297
-views.lsrk	66	1	state.many!=1 or state.count>ids.len	false	refused	1	if state.many!=1 or state.count>ids.len: return 4294967297
-views.lsrk	74	1	>	>=	refused	1	if used>rows.len: return 0xffffffff
-views.lsrk	75	1	==	!=	refused	1	if not emits or overlay or geometry==0xffffffff: return used
-views.lsrk	75	1	not emits or overlay or geometry==0xffffffff	false	refused	2	if not emits or overlay or geometry==0xffffffff: return used
-views.lsrk	80	1	rows[i]==key	true	refused	1	if rows[i]==key: return used
-views.lsrk	80	1	==	!=	refused	1	if rows[i]==key: return used
-views.lsrk	80	1	rows[i]==key	false	refused	1	if rows[i]==key: return used
-views.lsrk	81	1	rows[i]<key	false	refused	2	if rows[i]<key: break
-views.lsrk	83	1	used==rows.len	true	refused	1	if used==rows.len: return 0xffffffff
-views.lsrk	95	1	not tracking	false	refused	1	if not tracking: return 0
-views.lsrk	96	1	a>=old.len	false	refused	1	if a>=old.len:
-views.lsrk	96	1	a>=old.len	true	refused	1	if a>=old.len:
-views.lsrk	97	1	>=	>	refused	1	if b>=now.len: return 0
-views.lsrk	99	1	>=	>	refused	1	if b>=now.len or old[a]<now[b]: return 5
-views.lsrk	99	1	b>=now.len or old[a]<now[b]	true	refused	1	if b>=now.len or old[a]<now[b]: return 5
-views.lsrk	110	1	not start	false	refused	1	if not start: return 1
-views.lsrk	111	1	phase==1 and recorded and not every	true	refused	1	if phase==1 and recorded and not every: return 3
+views.lsrk	13	1	state.many==0	false	refused	1	if state.many==0:
+views.lsrk	14	1	>	>=	refused	1	if n>1: return 0xffffffff
+views.lsrk	20	1	not	(removed)	refused	1	if not add: state.count=0
+views.lsrk	22	1	<	<=	refused	1	if ids.len<2: return 16
+views.lsrk	22	1	ids.len<2	true	refused	1	if ids.len<2: return 16
+views.lsrk	23	1	state.one<view	true	refused	2	if state.one<view:
+views.lsrk	23	1	<	<=	SURVIVED	3	if state.one<view:
+views.lsrk	33	1	!=	==	refused	1	if state.many!=1 or n>ids.len: return 0xffffffff
+views.lsrk	36	1	ids[i]>=view	false	refused	2	if ids[i]>=view: break
+views.lsrk	39	1	add	true	refused	1	if add:
+views.lsrk	41	1	==	!=	refused	1	if n==ids.len: return 16
+views.lsrk	53	1	not	(removed)	refused	1	if state.count<2 and not keep:
+views.lsrk	53	1	and	or	refused	1	if state.count<2 and not keep:
+views.lsrk	54	1	state.count==1	true	refused	1	if state.count==1: state.one=ids[0]
+views.lsrk	54	1	state.count==1	false	refused	1	if state.count==1: state.one=ids[0]
+views.lsrk	61	1	not	(removed)	refused	1	if not tracking and cursor==0: return 4294967296
+views.lsrk	61	1	==	!=	refused	1	if not tracking and cursor==0: return 4294967296
+views.lsrk	62	1	>=	>	refused	1	if not tracking or cursor>=state.count: return 4294967297
+views.lsrk	62	1	not tracking or cursor>=state.count	true	refused	1	if not tracking or cursor>=state.count: return 4294967297
+views.lsrk	63	1	==	!=	refused	1	if state.many==0 and state.count==1: return as_u64(state.one)
+views.lsrk	63	1	==	!=	refused	1	if state.many==0 and state.count==1: return as_u64(state.one)
+views.lsrk	63	1	and	or	refused	1	if state.many==0 and state.count==1: return as_u64(state.one)
+views.lsrk	64	1	or	and	refused	1	if state.many!=1 or state.count>ids.len: return 4294967297
+views.lsrk	64	1	state.many!=1 or state.count>ids.len	false	refused	1	if state.many!=1 or state.count>ids.len: return 4294967297
+views.lsrk	72	1	>	>=	refused	1	if used>rows.len: return 0xffffffff
+views.lsrk	73	1	==	!=	refused	1	if not emits or overlay or geometry==0xffffffff: return used
+views.lsrk	73	1	not emits or overlay or geometry==0xffffffff	false	refused	1	if not emits or overlay or geometry==0xffffffff: return used
+views.lsrk	78	1	rows[i]==key	true	refused	1	if rows[i]==key: return used
+views.lsrk	78	1	==	!=	refused	1	if rows[i]==key: return used
+views.lsrk	78	1	rows[i]==key	false	refused	1	if rows[i]==key: return used
+views.lsrk	79	1	rows[i]<key	false	refused	1	if rows[i]<key: break
+views.lsrk	81	1	used==rows.len	true	refused	1	if used==rows.len: return 0xffffffff
+views.lsrk	92	1	not tracking	false	refused	1	if not tracking: return 0
+views.lsrk	93	1	a>=old.len	false	refused	1	if a>=old.len:
+views.lsrk	93	1	a>=old.len	true	refused	1	if a>=old.len:
+views.lsrk	94	1	>=	>	refused	1	if b>=now.len: return 0
+views.lsrk	96	1	>=	>	refused	1	if b>=now.len or old[a]<now[b]: return 5
+views.lsrk	96	1	b>=now.len or old[a]<now[b]	true	refused	1	if b>=now.len or old[a]<now[b]: return 5
+views.lsrk	107	1	not start	false	refused	1	if not start: return 1
+views.lsrk	108	1	phase==1 and recorded and not every	true	refused	1	if phase==1 and recorded and not every: return 3

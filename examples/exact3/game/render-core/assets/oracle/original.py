@@ -102,3 +102,8 @@ fn recording(planned:&[Vec<Plan>])->Vec<(u32,u32)> {
     with (work/'traces.rs').open('a') as f:
         f.write('mod queue { use super::{LayerWrite,Format,Rect,row};\n')
         f.write((Path(__file__).parent/'queue.rs').read_text()+mip+stream+'}\n')
+    poses=(src/'poses.rs').read_text()
+    keys=poses[poses.index('pub(crate) type Scope ='):poses.index('/// Set in the number')]
+    views=g[g.index('pub(crate) enum WorldUsers'):g.index('/// Wakes the views whose last frames drew a producer')]
+    (work/'world.rs').write_text(keys+views)
+    (work/'world_driver.rs').write_bytes((Path(__file__).parent/'world.rs').read_bytes())

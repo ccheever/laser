@@ -34,7 +34,9 @@ impl Reaches {
     }
 
     fn clear(&mut self, status: u32) {
-        if k::rc_assets_invalidate(self.tree.len, status).unwrap() == 0 {
+        let remaining = k::rc_assets_invalidate(self.tree.len, status).unwrap();
+        assert!(remaining <= self.tree.len);
+        if remaining == 0 {
             self.tree = k::rc_index_new().unwrap();
             self.nodes.clear();
             #[cfg(debug_assertions)]

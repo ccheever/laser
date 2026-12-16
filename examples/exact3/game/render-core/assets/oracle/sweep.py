@@ -18,6 +18,7 @@ from providers import gpu_rows
 cases = {
     'cache': ('cache', 'cache_loan'),
     'views': ('users','drawn','assets_users_retry','assets_visits'),
+    'world': ('assets_world','assets_world_limits','assets_world_reject','assets_world_space'),
     'geometry': ('layout','shape','asset_guard'),
     'sampler': ('sampler',),
     'layers': ('layer','pixels','asset_limits'),
@@ -55,6 +56,8 @@ pub fn test_rc_{key}_{offset}() -> bool:
         prefix += gpu_rows()
     if name in ('queue','layers'):
         prefix += (root/'types.lsrk').read_text()
+    if name=='world':
+        prefix += (assets/'views.lsrk').read_text()+'\n'
     if name=='cache':
         prefix += (assets/'geometry.lsrk').read_text()
     if name=='queue':
@@ -78,6 +81,9 @@ def run(name, sweep):
     folder = assets/'oracle/sweeps'
     report = folder/(name+'.tsv')
     receipt = folder/(name+'.json')
+    full = command + ' && "$LASER" test tests.lsrk --json --native-timeout-ms 3600000'
+    if sweep or 'full' in json.loads(receipt.read_text()):
+        stamp.update(full=full)
     if sweep:
         folder.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
@@ -87,7 +93,7 @@ def run(name, sweep):
             shutil.copyfile(assets/filename,stage/filename)
             shutil.copyfile(root/'oracle/schedule/wasm.js',stage/'wasm.js')
             proc = subprocess.run(['kmutate',filename,'--root','.', '--max','40','--jobs','2',
-                            '--run',command,'--out',str(report)],cwd=stage)
+                            '--fast',command,'--run',full,'--out',str(report)],cwd=stage)
             assert proc.returncode in (0,1)
             if proc.returncode:
                 assert 'SURVIVED' in report.read_text()

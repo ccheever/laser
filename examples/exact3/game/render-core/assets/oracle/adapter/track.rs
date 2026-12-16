@@ -4,7 +4,7 @@
             return;
         }
         let recorded = self.world_views.take();
-        let mut views = WorldViews { tracking: true, ..WorldViews::default() };
+        let mut views = WorldViews { state: k::RcAssetsWorld { tracking: 1, ..Default::default() }, ..WorldViews::default() };
         for seat in self.seats.keys() {
             let saved = recorded.as_ref().and_then(|views| views.drawn(seat));
             let mut drawn = Vec::new();
@@ -19,6 +19,5 @@
                 }
                 _ => unreachable!(),
             }
-            views.visit(seat, &[], &drawn, false, false, &mut self.counters);
-            views.drawn.set(seat.0.0, drawn);
+            views.publish(seat, &drawn, false, false, false, &mut self.counters);
         }

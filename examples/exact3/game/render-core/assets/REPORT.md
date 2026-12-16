@@ -17,6 +17,19 @@ empty row per file. Source covers 898 brief lines, tests 1,035.
 The ledger lists one complete source, two partial sources and three
 replayed test files. No other group or crate coverage is claimed.
 
+## Geometry after Update 7
+
+K owns the flat seat table, draw ranges, geometry directory, id pool,
+delta loop, counters and compaction. The adapter no longer holds a
+nested map and vectors of view sets. A million generated world
+operations matched the original Rust methods, repeated with debug
+counters enabled. The first optimized comparison had zero Rust
+counters at step 0. Enabling the debug arm corrected the comparison.
+The initial tight-capacity version gave `Lean cutpoint check failed`.
+Splitting its preflight restored the checked build. A mutated delta
+loop stalled. That sample was discarded and the progress guard
+and retry probes were checked by a fresh 40/40 sweep.
+
 ## What ran
 
 Use examples/exact3/game/render-core/assets in the Laser checkout.
@@ -25,16 +38,16 @@ Source the lane environment. Run ./check.sh for the proof and
 pins, command exits, counts and the test names. Keep the scratch logs
 separate from the committed receipts.
 
-* Native64 and wasm32 each verified 92 of 216 group sites in Lean.
-  The other 124 retain runtime checks. In the production join each
-  target had 2,272 approvals and 805 residuals out of 3,077 sites.
-* All 1,429 vectors ran through 26 tests. Three more tests compare
-  the lead's writer, mip and reach contracts. All 29 passed on
+* Native64 and wasm32 each verified 130 of 347 group sites in Lean.
+  The other 217 retain runtime checks. In the production join each
+  target had 2,310 approvals and 898 residuals out of 3,208 sites.
+* All 1,429 vectors ran through 30 tests. Three more tests compare
+  the lead's writer, mip and reach contracts. All 33 passed on
   native O3, ASan with UBSan, Pilot and Wasm.
 * The generated corpus checked one million cases each of index
   range lookup, packing and index planning, including 454,637 empty or
-  refused cases. All 47 directed faults failed as intended. Of 240
-  sampled edits across six K files, 234 were refused and six have
+  refused cases. All 50 directed faults failed as intended. Of 280
+  sampled edits across seven K files, 274 were refused and six have
   equivalence arguments in mutation-survivors.tsv.
 * Stock and combined runs each passed 500 render-core and 236 game-2d
   tests with zero failures. Eight and two tests respectively were
@@ -45,15 +58,19 @@ separate from the committed receipts.
   Bypassing each of the 31 exported asset calls independently
   caused a failure. The suite witnessed 28, the sorted-vector
   control one and the Pool program two. These probes force an
-  error return. They cannot prove that all result fields are read.
-  See scratch/complete.log and scratch/target/asset-join.bpl_5qrj
+  error return. A separate challenge changed successful results
+  one at a time and found a failing witness for all 31. Returning
+  each unmodified Rust test outcome instead masked that failure
+  and was rejected. Stock substitution is at the observable test
+  boundary. It cannot prove that each field is read.
+  See scratch/geom-check.log and scratch/target/asset-join.u65_vgd2
   for the combined run.
 
 ## What still needs an owner
 
 * Geometry uses K for packing, bounds, arrivals, cache mutation,
   recorded draws, per-view deltas and set transitions. Rust still
-  owns nested backing, seat traversal, the session and live scope
+  lends backing and owns seat traversal, the session and live scope
   sets. The storage index alone cannot lend these. A retained slice
   in a K record fails LSR1001. Supply typed storage and scope loans.
 * K selects hooks, queue order, copy regions, upload work, progress

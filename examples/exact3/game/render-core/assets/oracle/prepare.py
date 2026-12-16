@@ -12,12 +12,11 @@ def geometry(s):
 
 ''')
     adapter=Path(__file__).parent/'adapter'
-    index=(adapter.parents[2]/'storage/oracle/adapter/index.rs').read_text()
-    s=splice(s,'/// The views whose','/// Which views',index+(adapter/'reaches.rs').read_text())
+    s=splice(s,'/// The views whose','/// Which views',(adapter/'reaches.rs').read_text())
     s=s.replace('Option<&[(u32, u32)]>', 'Option<&[u64]>')
     s=splice(s,'/// [`GeometryViews`]', '/// Wakes the views', (adapter/'views.rs').read_text())
     s=splice(s,'        if self.tracks_view_geometry()', '        self.world_views = Some(Box::new(views));', (adapter/'track.rs').read_text())
-    s=s.replace('shared.insert(ScopeKey(None));','WorldUsers::default().wake(false, shared);')
+    s=s.replace('shared.insert(ScopeKey(None));','WorldViews::default().wake(producer, geometry, shared);')
     s=s.replace('if self.world_views.is_none() {','if self.world_views.is_none() && k::rc_assets_tracking(0,false,false,false).unwrap()==1 {')
     s=s.replace('use exact_game_core::data::{KeyMap, KeySet};','use exact_game_core::data::KeySet;')
     s=splice(s,'        if stride == 0','        Geometry {','''        let count=k::rc_vertex_count(stride as u64,vertices.len() as u64).unwrap();

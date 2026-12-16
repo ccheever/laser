@@ -23,3 +23,12 @@ equivalent bound for descending inserts in tests/unit/reaches.rs.
 The K adapter also needs the world and overlay scope sets, nested
 backing for the registration's geometry and the producer pixel
 and typed device command interfaces. A scalar seat alone is insufficient.
+
+The view table now uses RcAssetsWorld with one packed draw buffer,
+one seat table, owner headers and one packed id pool. The remaining
+geometry interface needs a live renderer scope sink. Please supply
+a K owner for the shared KeySet<ScopeKey> and a borrow of the seated
+ViewIds and slot geometry counts during track_view_geometry. The
+scope sink needs distinct world and view cases including 0xffffffff.
+The storage Mirror loan still admits only u32 bytes. Please provide
+windowed backing for byte runs across that boundary.

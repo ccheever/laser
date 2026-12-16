@@ -41,6 +41,8 @@ sys.path[:0] = [str(root/'oracle'), str(root/'oracle/adapter')]
 import join
 import overlay
 import pool
+import observe
+entries = observe.install(root)
 
 commands = []
 def run(*args, cwd=work, label=None, env=None):
@@ -58,6 +60,7 @@ join.work = work
 graph = join.join(join.manifest()[0])
 timing = sys.argv[1:]==['bench']
 stock = pool.compile_pool(run,work,rust,os.environ.copy(),'stock')
+if not timing: stock_tests=observe.stock_tests(run,rust)
 tree, digest = overlay.prepare(run,work,rust,target,laser,trace=not timing)
 os.environ['CARGO_TARGET_DIR'] = str(target/'assets-integration')
 joined = pool.compile_pool(run,work,tree,os.environ.copy(),'joined')
@@ -87,9 +90,6 @@ for module in ('asset_geometry','mesh_transfers','mips'):
 trace = run(*base,'--test','suite','--','--test-threads=1','--show-output',
             cwd=game,label='trace.log',env=dict(os.environ,RC_CHECK_CALL='trace'))
 assert 'NOT RUN:' not in trace and 'ADAPTER:' in trace
-entries=set()
-for file in (root/'assets/sources.order').read_text().split():
-    entries.update(re.findall(r'@export_abi\npub fn (\w+)',(root/'assets'/file).read_text()))
 positive = set(re.findall(r'^test ([\w:]+) \.\.\. ok$',trace,re.M))
 routes = {}
 for name,body in re.findall(r'^---- ([\w:]+) stdout ----\n(.*?)(?=^---- |^successes:|\Z)',trace,re.M|re.S):
@@ -114,7 +114,9 @@ for entry,choices in sorted(routes.items()):
             (work/(entry+'.log')).write_text(p.stdout)
             break
 print('Entry witnesses', len(witnesses), 'of', len(entries), flush=True)
-report = dict(commands=commands,archive_sha256=digest,source_sha256=graph['sha256'],
+observed = observe.verify(work,game,exe,unit,routes,witnesses)
+substitutions=observe.substitute(work,rust,stock_tests,observed)
+report = dict(stock_observations=substitutions,refused_replacements=observed,commands=commands,archive_sha256=digest,source_sha256=graph['sha256'],
               packages=packages,cases=cases,device_opens=trace.count('ADAPTER:'),
               refused_bypasses=witnesses,unwitnessed=sorted(entries-witnesses.keys()),
               lean={arch:{k:v for k,v in graph[arch].items() if k!='residuals_by_function'}

@@ -1,0 +1,2 @@
+record Users:
+	rows: Slice[u32]

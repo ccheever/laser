@@ -89,3 +89,33 @@ same name and producing E0308 at laser_rc_assets_tracking. I used
 `phase: u32` instead. The 12-byte RcAssetsUsers argument is passed by
 value, while RcLayerWrite is a reference. Checked the emitted binding
 and matched its argument modes. No compiler change requested.
+
+## Update 7 follow-up
+
+The open geometry boundary holds back the complete status of
+records/geometry.rs (439 brief lines, 440 inventory lines). A K-owned
+flat table now replaces nested storage for frame recordings and world
+users. The renderer's shared scope set still has no K mutation loan.
+The smallest attempt to append from a host-selected sink in
+repro/scope.lsrk gives this diagnostic with compiler 3214567e.
+
+```
+[LSR0105] Error line 2:1 (70..127): function parameters require a private function. Export a wrapper with a concrete target
+```
+
+A fixed visitor cannot close over the live host KeySet. Supply a
+typed scope owner through the renderer. K returns one scope per call
+in the meantime. The earlier LSR1001 example is now resolved by
+integer offsets for this group's own tables. The Mirror byte limit
+is still a storage-provider dependency.
+
+The nested owner rows can be lent to K for editing. A helper taking
+an immutable row slice could not borrow from the edit parameter.
+I tried `rc_assets_find_owner(rows:,n: world.owners,key:)` and
+`rows.as_slice()`. The diagnostics were LSR0105, expected
+`SlabView[RcAssetsOwner]`, found `Slice[RcAssetsOwner]`, and LSR0107,
+unknown method `as_slice`. I used a read loop on the immutable path
+and an edit loan on the update path. An explicit immutable reborrow
+would avoid duplicating the search. Combining tight capacity checks
+and publication gave `Lean cutpoint check failed`. Moving the
+capacity traversal into rc_assets_room passed without relaxing checks.

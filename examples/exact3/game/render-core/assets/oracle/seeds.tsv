@@ -24,7 +24,7 @@ progress	plan[6]=w.row+n	plan[6]=w.row
 done	plan[7]=1	plan[7]=0
 copy	dst[at+j]=src[offset+j]	dst[at+j]=0
 upload	dst[offset+j]=src[at+j]	dst[offset+j]=0
-lookup	rows[mid].key<key	rows[mid].key<=key
+lookup	rows[lo].key==key	rows[lo].key!=key
 cache_move	let moves=used-lo	let moves=used-used
 invalidate	status==2 or status==4	status==2
 arrival	as_u64(first+count)	as_u64(first)
@@ -45,3 +45,6 @@ reserve	writer.written+=as_u64(size)	writer.written+=0
 stale	rows[done].row!=prior	rows[done].row==prior
 retire	rows[i]=rows[done+i]	rows[i]=rows[i]
 epoch	if wrote and not still	if wrote or not still
+world_slot	later.start=later.start-prior+now.len	later.start=later.start
+world_count	world.visits+=1	world.visits+=0
+world_edit	world.ops+=as_u64(event&3)	world.ops+=as_u64(event&1)

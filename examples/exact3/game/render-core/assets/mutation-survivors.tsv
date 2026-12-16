@@ -1,7 +1,7 @@
 file	line	was	became	result	reason
 assets/geometry.lsrk	58	<	<=	SURVIVED	Equal unsigned words have identical bits. Reassigning the same low endpoint cannot change the returned pair.
 assets/layers.lsrk	52	<	<=	SURVIVED	When length equals room the difference is zero. The preceding assignment already stored zero for the remaining credit.
-assets/views.lsrk	24	<	<=	SURVIVED	The preceding equality arm handles the same view. Only unequal ids reach this comparison.
+assets/views.lsrk	23	<	<=	SURVIVED	The preceding equality arm handles the same view. Only unequal ids reach this comparison.
 assets/queue.lsrk	18	>	>=	SURVIVED	Choosing either operand on equality returns the same minimum budget.
 assets/queue.lsrk	51	>	>=	SURVIVED	At an exact strip boundary the assignment stores the width already present.
 assets/queue.lsrk	84	done!=0	true	SURVIVED	At zero retired rows the loop copies each initialized row to itself under an exclusive loan. The live prefix and all fields are identical.

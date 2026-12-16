@@ -7,7 +7,6 @@ pub record RcAssetsUsers:
 
 // Return set operations in bits 0..1, creation in bit 2 and release in
 // bit 3. 16 requests a larger loan without publishing any edit.
-@export_abi
 pub fn rc_assets_user(edit state: RcAssetsUsers, edit ids: Slice[u32], view: u32, add,keep: bool) -> u32:
 	facets no_gc, fuel
 	let n=state.count
@@ -58,7 +57,6 @@ pub fn rc_assets_user(edit state: RcAssetsUsers, edit ids: Slice[u32], view: u32
 	return 1
 
 // The output uses two distinct sentinels. A u32 view id can be all ones.
-@export_abi
 pub fn rc_assets_wake(tracking: bool, state: RcAssetsUsers, ids: Slice[u32], cursor: u32) -> u64:
 	if not tracking and cursor==0: return 4294967296
 	if not tracking or cursor>=state.count: return 4294967297
@@ -90,7 +88,6 @@ pub fn rc_assets_draw(edit rows: Slice[u64], used,producer,geometry: u32, emits,
 
 // Bits 0/1 consume the old/new head, bits 2/3 remove/insert membership.
 // The caller performs exactly one visit per nonzero decision.
-@export_abi
 pub fn rc_assets_delta(old,now: Slice[u64], a,b: u32, tracking,rebuild: bool) -> u32:
 	if not tracking: return 0
 	if a>=old.len:

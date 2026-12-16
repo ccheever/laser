@@ -26,6 +26,7 @@ if [[ "${RC_JOIN_CHECK:-}" != 1 ]]; then
     integration=$!
 fi
 python3 ../oracle/group.py check || status=1
+python3 oracle/debug.py || status=1
 python3 oracle/contracts.py || status=1
 python3 oracle/receipts.py || status=1
 if [[ -n "${integration:-}" ]]; then
