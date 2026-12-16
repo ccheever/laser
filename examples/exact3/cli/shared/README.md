@@ -102,3 +102,10 @@ Use fix/oracle/projection_sample.py for the projection client sweep.
 Use fix_controller_tests.lsrk for overlapping and missing ranges, empty
 groups, stale completions and truncated packets. The client sweep uses
 ./fix/check.sh sample. There are no mutable operators in the wrappers.
+
+The cross-group transfers in cli_transfers.lsrk are also tested
+by ./check.sh join in two consumers. XcliCompilation,
+XcliAdmissionLink and XcliMissingCount extend the published check
+boundary without changing XcliAdmissionPlan or XcliRefusal.
+The result records retain handles to the owning provider. They
+carry no borrowed addresses across calls.

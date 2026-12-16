@@ -227,7 +227,7 @@ def main(mode):
     print('Shared records:',report['shared']['tests'],'Joined:',report['joined'],flush=True)
     # Preserve the full-suite report when only checking the target join.
     (root/'joined-targets.json').write_text(json.dumps({
-        k: report[k] for k in ('compiler','exact3','joined')
+        k: report[k] for k in ('compiler','exact3','shared','transfers','seams','joined')
     },indent=2)+'\n')
     if mode=='all':
         (root/'joined.json').write_text(json.dumps(report,indent=2)+'\n')

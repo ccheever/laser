@@ -14,7 +14,9 @@ has landed. Continue using the owners' unchanged K where available.
 | exact-module-schema | local Release and inspection result including structured manifest errors, alongside the vendored validator and printer | module.rs, release.rs | 1,379 |
 | exact-apple-stamp | HostPackManifest, HostPartPin, SdkTarget and StampRequest object loans and stamp errors. CLI consumes the published event, label and signer-step decisions. | release.rs | 1,156 |
 | exact-delivery | FaultRecord, SymbolArchive and EvolutionManifest decoded rows and failed lookups alongside vendored fault and evolution decisions | release.rs | 1,156 |
-| exact-static-web | Build options, publication and builder completion | release.rs | 1,156 |
+| exact-static-web | Settled compiler plan, prepared pages, asset cache transfer, output receipt and observed paths. The dev peer test uses web/publication with test handles. | release.rs, dev/server.rs | 2,047 |
+| exact-macos, exact-js-ts-build | The complete app.ts and hoisted package probe set including missing candidates and the TypeScript visitor | dev/watch.rs | 332 |
+| exact-macos, exact-apple-tool | Resident preflight and publication plus observed Mac generation builds, signed product and paths | dev.rs | 1,227 |
 | exact-macos | MacosBuildOptions, package ReleaseOptions and typed BuildError completions | release.rs | 1,156 |
 | exact-toolchain-api | Android SDK installation and staging result fields | release.rs | 1,156 |
 | contract | WorkspacePolicy and Manifest authored diagnostics | release.rs | 1,156 |

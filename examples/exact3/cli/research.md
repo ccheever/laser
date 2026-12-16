@@ -895,3 +895,22 @@ but lacks a producer for that table at the CLI boundary. Live web
 builds still use Rust. The Mac build and watch list are also Rust
 providers. No imitation of a successful device build is installed
 in the CLI.
+
+## Admission transfer review
+
+The admission group asked for the values between compilation, engine
+linking and the host refusal callbacks. A plan alone cannot describe
+which link policy ran or whether missing bindings had already been
+reported. The three companion records in shared/cli_transfers.lsrk
+retain the original plan layout. The compiler still owns all graph
+and source handles. Check owns the link policy and borrows the sorted
+missing counts or the error. It captures engine acceptance and the
+finding prefix before host callbacks. The platform codes in EXPORTS.md
+now distinguish the four tuple-producing cases from strict checks
+without a host and independent web validation.
+
+These declarations give a consumer field names, widths and lifetimes.
+The import probe tests every field through two modules. The probe
+cannot verify that a provider publishes a real graph or that admission
+uses one. SEAMS.tsv keeps those contracts published until a consumer
+lands. No file moves up the ladder on a declaration alone.

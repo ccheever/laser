@@ -22,6 +22,9 @@ fix::model::Outcome	payload	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	adop
 fix::model::Reason	payload	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	adopted
 fix::model::Written	payload	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	adopted
 check::admission_plan	payload	cli/src/ops/check.rs	417	published
+check::compilation	payload	cli/src/ops/check.rs	417	published
+check::admission_link	payload	cli/src/ops/check.rs	417	published
+check::missing_counts	map	cli/src/ops/check.rs	417	published
 check::refuse	callback	cli/src/ops/check.rs	417	published
 check::diagnostic_edits	storage	cli/src/ops/check.rs	417	published
 check::report_accumulator	storage	cli/src/ops/check.rs	417	published

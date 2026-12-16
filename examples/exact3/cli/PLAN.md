@@ -103,6 +103,11 @@ for harvesting every case even where a case invokes another group.
 The downstream process check uses exact-session-verify's cli test via
 EXACT_VERIFY_TEST_BINARY. No Cargo package depends directly on exact-cli.
 
+The supplemental transfer file now has 19 records and 75 fields.
+The three admission result records are additive. The original 13
+types and all previously published transfers keep their layouts.
+See EXPORTS.md for the ownership and lifetime of each result.
+
 ## Combined check
 
 The root check reads GROUPS.tsv in dependency order. Each landed group's
