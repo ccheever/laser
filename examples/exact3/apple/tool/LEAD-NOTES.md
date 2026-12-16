@@ -328,6 +328,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/lock_projection.lsrk` with the shared TOML reader, renderer and map. In `locked_packages` call `at_lock_project_common` after `base_toml_sorted`. Save the detached package array. Render the root once with `at_lock_document`, then walk children in source order. For each child call `at_lock_project_package`, decode the returned name, version and optional source nodes, and frame the rendered document for the digest. Feed the identities to `shared/lock_identities.lsrk`. Abort on an invalid document or row.
+
 Two requested catalogue entry points are tracked separately at the catalogue.rs weight (1,439 lines). `at_catalogue_manifest` supplies the workspace projection to catalogue_metadata_tests.rs (949 lines). `at_catalogue_host_artifacts` selects all three outputs for device_inputs_tests.rs (1,154 lines), using the existing AtHostInputs layout. Both tests are still at rung 0 and are excluded from partial-line totals. Publication and replay are separate steps.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/discovery_bytes.lsrk` and `AtSpan` from `types.lsrk`. In `at_catalogue_seal`’s producer and settings, lend separate span and byte storage for each ID space. Append wrapper, host and digest bytes with `at_discovery_bytes_add`. For the digest table append settings first, then the resolved digest. Read a checked slot with `at_discovery_bytes_find` and borrow the returned row’s span. Keep initialized prefixes on growth. Release each job with `at_discovery_bytes_release` and use a new generation for reuse.

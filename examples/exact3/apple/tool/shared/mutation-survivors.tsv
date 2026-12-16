@@ -32,3 +32,7 @@ shared/input_names.lsrk	16	1	2	The private comparison result is used only for si
 shared/input_names.lsrk	17	1	2	The private comparison result is used only for sign and equality. Changing the nonzero magnitude preserves both.
 shared/input_names.lsrk	18	1	2	The private comparison result is used only for sign and equality. Changing the nonzero magnitude preserves both.
 shared/input_names.lsrk	49	>	>=	Equality already replaced the value and returned true, so the two comparisons select the same insertion point.
+shared/lock_projection.lsrk	17	16	15	The owner must supply a complete parsed tape. There is no 15-word root, since every parsed node occupies 16 words.
+shared/lock_projection.lsrk	24	8	9	Tables in the sorted tape have zero children exactly when their search tree root is null. The map updates both links and count on removal.
+shared/lock_projection.lsrk	30	<	<=	A package handle is zero or a child offset on this tape. No valid handle equals the word count, so widening the requires clause has no effect on that domain.
+shared/lock_projection.lsrk	50	<	<=	The caller renders the root or an existing child. Neither can start at the end of the parsed tape. The wider precondition leaves every such call unchanged.

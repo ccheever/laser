@@ -1298,3 +1298,7 @@ skip and replacement cases failed in the K mode and passed with the Rust
 answer substituted. Thus the gate detected both substitutions. The
 adapter caps scratch growth at the u32 binding limit. Inputs requiring
 larger tapes or combined streams are still outstanding.
+
+## Lockfile table projection
+
+Published `catalogue_inputs::locked_packages(projected_record)` for `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines). 3 cases per target. The sweep refused 69 of 73 changes, with 4 equivalent survivors. Combined ./check.sh targets joined 400 files on native and wasm32, with 14279 Lean approvals and 8117 residuals on each. Five joined Wasm calls passed. 0 unchanged standalone native reports were revalidated. `oracle/lock_compare.py` compared the common document and 663 records from the pinned Cargo.lock. Both targets matched Rust for all 94,797 framed bytes. The earlier sweep exposed missing checks for the root unused key and cleared record fields. The rerun adds both and removes the redundant missing-package branch. The linker warned about a newer macOS deployment target but the executable ran successfully. The final sweep also exercises the 16-word minimum tape. Adoption and bypass and replacement checks remain. No coverage change.

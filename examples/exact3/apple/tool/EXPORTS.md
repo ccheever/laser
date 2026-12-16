@@ -297,3 +297,7 @@ order files owned by the two writers.
   the last result copy. See selection/README.md for the row buffers
   and error tags. The at_selection_scan_required_links result feeds
   at_selection_required_rows.
+
+## Lockfile table projection
+
+`shared/lock_projection.lsrk` exports `AtLockRecord`, `at_lock_project_common`, `at_lock_project_package` and `at_lock_document`. Operate on one private parsed TOML tape. A zero array handle indicates absent or non-array package. Package status 1 is a non-table, 2 a bad name, 3 a bad version and 4 a bad source. Zero accepts the record. Render only after removing dependencies. A short buffer returns the required count.
