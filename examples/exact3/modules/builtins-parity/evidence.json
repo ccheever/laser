@@ -21,12 +21,17 @@
     "lib.rs": 158,
     "tests.rs": 73
   },
-  "source_sha256": "f29af181562358c204678ba0aa53dfc1dd417fb437a88296e9732881f167b67a",
+  "source_sha256": "4d470645d57ba70f6f2c54b1e6193e778fe630ae9e95476f863da0a8efaf66a5",
   "rung2": {
     "vectors": 63,
-    "sha256": "ac29769f54a289e420f976a5521a4df36fda182ecbd33421081c912301bdb750",
+    "sha256": "c70ceee756c5567fec8ddca3f44cccfde777d26e78f1e65bf002e20358acc254",
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/builtins-parity/mutant.lsrk --json",
@@ -72,15 +77,20 @@
       "i-start>dst.len|i-start>=dst.len",
       "home<=hole or home>i|home<=hole and home>i",
       "if bi_quad(s:,at: p+2)>65535|if bi_quad(s:,at: p+2)>55295",
-      "if index>=4: return|if index>4: return"
+      "if index>=4: return|if index>4: return",
+      "if as_u32(step)!=5|if as_u32(step)==5",
+      "if index>=5: return BI_BAD|if index>5: return BI_BAD",
+      "if bi_exhausted(state): return 2|if bi_exhausted(state): return 1",
+      "if n>0x7fffffff|if n>=0x7fffffff",
+      "return bi_wake(edit state: dst,op: 3,arg: 0)|return bi_wake(edit state: dst,op: 2,arg: 0)"
     ],
-    "supplemental": 13,
+    "supplemental": 16,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 76
+    "passed": 79
   },
   "rung1": {
     "commands": [
@@ -91,14 +101,14 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 366,
+      "approved": 384,
       "residual": 165
     },
     "wasm32": {
-      "approved": 366,
+      "approved": 384,
       "residual": 165
     },
-    "wasm_tests": 76
+    "wasm_tests": 79
   },
   "rung3": {
     "commands": [
@@ -112,8 +122,8 @@
       "(cd $WORK && cargo test --offline --locked --lib -p exact-builtins-parity -- runtime::)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-builtins-parity -- calls::)"
     ],
-    "runtime_sha256": "5ff3d4f74c0119e38a8ff713f27e3e6009742c8fcc79aadea2f3074ce64d97ac",
-    "adapter_sha256": "14e06fc00273d7d1ef4ba93818261eee3f2e8d4237f92217c181ef4e4c4aaacc",
+    "runtime_sha256": "abca6f9c152ae84944e60fea65dc7cd86a1a0e2e5cd1c6cae54561f1acb7d776",
+    "adapter_sha256": "674b1e5c6859931a32d47781e2b65e5f5fda4f0bc91bc54320d4dd996b4af473",
     "dependent_tests_sha256": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
     "tests_sha256": "e666c46ff32d3d95e580fd9b614d6a8e4c38ec52e64114f621851ac266cc0fad",
     "differential": {
@@ -127,17 +137,23 @@
       },
       "sha256": "2eed3b73fa3334026f25ccaf2b991fba205f2258eee5c4623008411229abcae9"
     },
-    "calls_sha256": "ac62eb4de7a5fcc375d7cb4cbb2c6ac7087b0e292d14a17b6566b6297d145d44",
+    "calls_sha256": "4488dc2b1a81b7efbb87e21219829d54c620bf150aea1d902b23a0358b70a9b9",
     "rust_bypass_refused": [
       "calls::acquire",
       "calls::backend",
+      "calls::backend_output",
+      "calls::completion",
       "calls::destroy",
       "calls::duplicate_field",
+      "calls::expectation",
       "calls::field_name",
       "calls::is_os_lock_active",
       "calls::new",
       "calls::open",
+      "calls::payload_output",
+      "calls::rehash",
       "calls::release",
+      "calls::sequence",
       "calls::share",
       "calls::wake_label"
     ],
@@ -146,17 +162,17 @@
       "sha256": "8270d1cbafc1298c2bcca40196aac08e90accc98d2cad44399099d70a3c5b830"
     },
     "crate": [
-      "tests::open_url_wakelock_and_share_work_across_desktop_and_mobile_backends",
-      "tests::seeded_refuses_ungranted_open_url_honest_android_no_handler_and_bad_share"
+      "tests::seeded_refuses_ungranted_open_url_honest_android_no_handler_and_bad_share",
+      "tests::open_url_wakelock_and_share_work_across_desktop_and_mobile_backends"
     ],
     "crate_passed": 2,
     "dependent": [
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
-      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
       "tests::unknown_declaration_entry_refuses_before_writing",
-      "tests::exported_declarations_match_all_13_schemas_without_drift",
-      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
@@ -174,27 +190,39 @@
     "result_dependencies": [
       "calls::acquire",
       "calls::backend",
+      "calls::backend_output",
+      "calls::completion",
       "calls::destroy",
       "calls::duplicate_field",
+      "calls::expectation",
       "calls::field_name",
       "calls::is_os_lock_active",
       "calls::new",
       "calls::open",
+      "calls::payload_output",
+      "calls::rehash",
       "calls::release",
+      "calls::sequence",
       "calls::share",
       "calls::wake_label"
     ],
-    "instrumented_sha256": "24bb6a5b70ffb54a47ae84a50985d3fb98baf9e23c898043071f3193a12903a8",
+    "instrumented_sha256": "5c18a593ffc5ccd81166882420577278d532f06b4bafb77c828413478e7ef285",
     "k_calls": [
       "calls::acquire",
       "calls::backend",
+      "calls::backend_output",
+      "calls::completion",
       "calls::destroy",
       "calls::duplicate_field",
+      "calls::expectation",
       "calls::field_name",
       "calls::is_os_lock_active",
       "calls::new",
       "calls::open",
+      "calls::payload_output",
+      "calls::rehash",
       "calls::release",
+      "calls::sequence",
       "calls::share",
       "calls::wake_label"
     ]
