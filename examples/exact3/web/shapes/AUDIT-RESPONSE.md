@@ -113,6 +113,23 @@ The two Cargo jobs exited 101. Stock reproduced the same 43 web and five
 routes failures, including each panic site and first diagnostic line.
 No comparison changed the integration result or raised a rung.
 
+## Checking the updated Markdown dependency
+
+After merging 9103dc16d5 I added the field exports required by the new
+Markdown adapter and used the ordering in GROUPS.tsv. The joined source
+hash changed from 304eb3f0 to 1968e66b. The updated check again matched
+the Rust harvest byte for byte. Both joined replays passed 4,533 Wasm
+vectors, 90 ratchets and 906 printer comparisons for 302 style IDs.
+The focused callers recorded 3,962 returns and 3,962 first reads.
+The restored Rust bodies passed the same 17 cases with zero qualifying
+K returns and failed the ownership gate.
+
+Across both units, 742 sampled edits failed directly and 27 failed a
+supplemental check. The latter include four original timeouts, each
+independently refused. The other 21 edits have documented equivalences.
+Every one of the 57 operations rejected the bypass, substituted Rust
+answer and early return. All three earlier factory faults failed.
+
 ## Previous audit of 7ed7c602af
 
 The audit examined 7ed7c602af on compiler 91ed8193. The revision uses
