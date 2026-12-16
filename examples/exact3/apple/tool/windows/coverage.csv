@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/motion.rs,73,src,complete,1,windows/effects.lsrk windows/motion.lsrk,All three functions and constant. Scene lends wire bytes and core-link supplies predicate answers.
-apple/tool/src/build/scroll_hooks_tests.rs,158,test,untouched,0,,Pending
-apple/tool/src/build/window_hooks.rs,747,src,complete,1,windows/sources.lsrk windows/app.lsrk windows/session.lsrk windows/owner.lsrk windows/policy.lsrk windows/routes.lsrk windows/effects.lsrk windows/region.lsrk,Plan columns and upstream predicate loans. K owns policy and Swift output.
-apple/tool/src/build/window_hooks_tests.rs,312,test,untouched,0,,Pending
-apple/tool/tests/motion_ios.rs,255,test,untouched,0,,Pending
-apple/tool/tests/motion_ios/probe.rs,1442,test,untouched,0,,Pending
-apple/tool/tests/motion_ios/probe_round3.rs,1183,test,untouched,0,,Pending
-apple/tool/tests/scroll_edge.rs,1083,test,untouched,0,,Pending
+apple/tool/src/build/motion.rs,73,src,complete,2,effects.lsrk motion.lsrk,All three functions and constant. Scene lends wire bytes and core-link supplies predicate answers.
+apple/tool/src/build/scroll_hooks_tests.rs,158,test,replayed,2,effects.lsrk,Both original tests passed through K. Capture and admission are providers.
+apple/tool/src/build/window_hooks.rs,747,src,complete,2,sources.lsrk app.lsrk session.lsrk owner.lsrk policy.lsrk routes.lsrk effects.lsrk region.lsrk,Plan columns and upstream predicate loans. K owns policy and Swift output.
+apple/tool/src/build/window_hooks_tests.rs,312,test,replayed,2,routes.lsrk session.lsrk owner.lsrk app.lsrk sources.lsrk policy.lsrk,Six original tests passed through K. Includes Swift launch and reveal sharing.
+apple/tool/tests/motion_ios.rs,255,test,untouched,0,,Stock 4 active tests passed. Ignored simulator runtime remains unexecuted.
+apple/tool/tests/motion_ios/probe.rs,1442,test,untouched,0,,Swift assertions require the ignored motion runtime probe and a simulator lease.
+apple/tool/tests/motion_ios/probe_round3.rs,1183,test,untouched,0,,Swift assertions require the ignored motion runtime probe and a simulator lease.
+apple/tool/tests/scroll_edge.rs,1083,test,untouched,0,,Stock 2 active tests passed. Runtime probe requires an iOS 26 or later simulator lease.

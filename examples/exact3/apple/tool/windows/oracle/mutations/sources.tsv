@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+sources.lsrk	6	1	not navigation	true	refused	1	if not navigation: return 0
+sources.lsrk	6	1	not	(removed)	refused	1	if not navigation: return 0
+sources.lsrk	13	1	development	true	refused	0	if development: pos=at_windows_put(pos:, s: b"apple/tests/swift/WindowSplitChecks.swift\n", emit:, edit dst:)
+sources.lsrk	13	1	development	false	refused	1	if development: pos=at_windows_put(pos:, s: b"apple/tests/swift/WindowSplitChecks.swift\n", emit:, edit dst:)
+sources.lsrk	14	1	pos>as_i64(dst.len)	true	refused	1	if pos>as_i64(dst.len): return -pos
+sources.lsrk	20	1	base_validate(s: app)!=as_u64(app.len)	false	refused	1	if base_validate(s: app)!=as_u64(app.len): return AT_WINDOWS_INVALID
+sources.lsrk	20	1	!=	==	refused	1	if base_validate(s: app)!=as_u64(app.len): return AT_WINDOWS_INVALID
+sources.lsrk	22	1	and	or	refused	0	let notes=app.len==5 and app.eq_at(0,b"notes")
+sources.lsrk	27	1	or	and	refused	1	if resident or acceptance or (development and (tabs or notes)):
+sources.lsrk	27	1	or	and	refused	1	if resident or acceptance or (development and (tabs or notes)):
+sources.lsrk	29	1	resident	true	refused	1	if resident:
+sources.lsrk	31	1	development and tabs	true	refused	1	if development and tabs:
+sources.lsrk	33	1	notes_checks	false	refused	1	if notes_checks:
+sources.lsrk	35	1	pos>as_i64(dst.len)	true	refused	1	if pos>as_i64(dst.len): return -pos
+sources.lsrk	35	1	pos>as_i64(dst.len)	false	refused	1	if pos>as_i64(dst.len): return -pos
+sources.lsrk	41	1	not	(removed)	refused	1	if not chrome or not appearance: return 0
+sources.lsrk	41	1	not	(removed)	refused	1	if not chrome or not appearance: return 0
+sources.lsrk	43	1	<	<=	refused	1	if dst.len<s.len: return -as_i64(s.len)
+sources.lsrk	43	1	dst.len<s.len	false	refused	0	if dst.len<s.len: return -as_i64(s.len)
+sources.lsrk	44	1	true	false	refused	1	return at_windows_put(pos: 0, s:, emit: true, edit dst:)
+sources.lsrk	50	1	false	true	refused	1	var selectable=false
+sources.lsrk	51	1	<	<=	refused	0	for i in 0..<candidates.len:
+sources.lsrk	53	1	true	false	refused	1	selectable=true
+sources.lsrk	56	1	and	or	refused	0	let box_shadow=not canvas and (reloadable or shadow)
+sources.lsrk	56	1	not	(removed)	refused	0	let box_shadow=not canvas and (reloadable or shadow)
+sources.lsrk	57	1	or	and	refused	0	let transform=not canvas and (reloadable or uses_transform)
+sources.lsrk	57	1	and	or	refused	1	let transform=not canvas and (reloadable or uses_transform)
+sources.lsrk	60	1	box_shadow	true	refused	1	if box_shadow: flags=flags|1
+sources.lsrk	61	1	transform	true	refused	1	if transform: flags=flags|2
+sources.lsrk	62	1	scroll_edge	false	refused	1	if scroll_edge: flags=flags|4
+sources.lsrk	65	1	==	!=	refused	1	let emit=phase==1
+sources.lsrk	67	1	not canvas and (reloadable or selection)	false	refused	1	if not canvas and (reloadable or selection):
+sources.lsrk	67	1	not	(removed)	refused	1	if not canvas and (reloadable or selection):
+sources.lsrk	68	1	or	and	refused	0	if reloadable or selectable:
+sources.lsrk	72	1	and	or	refused	1	if not canvas and (reloadable or gradient):
+sources.lsrk	72	1	not canvas and (reloadable or gradient)	false	refused	1	if not canvas and (reloadable or gradient):
+sources.lsrk	75	1	transform	false	refused	1	if transform: pos=at_windows_put(pos:, s: b"apple/transform/TransformHost.swift\napple/transform/TransitionTiming.swift\n", emit:, edit dst:)
+sources.lsrk	76	1	scroll_edge	false	refused	1	if scroll_edge: pos=at_windows_put(pos:, s: b"apple/scroll-edge/ScrollEdgeHost.swift\n", emit:, edit dst:)
+sources.lsrk	76	1	scroll_edge	true	refused	1	if scroll_edge: pos=at_windows_put(pos:, s: b"apple/scroll-edge/ScrollEdgeHost.swift\n", emit:, edit dst:)
+sources.lsrk	77	1	pos>as_i64(dst.len)	false	refused	1	if pos>as_i64(dst.len): return -pos

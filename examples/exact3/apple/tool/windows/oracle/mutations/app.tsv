@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+app.lsrk	26	1	<	<=	refused	0	for phase in 0..<2:
+app.lsrk	30	1	delivery	true	refused	0	if delivery:
+app.lsrk	30	1	delivery	false	refused	0	if delivery:
+app.lsrk	32	1	carrier	true	refused	0	if carrier: pos=at_windows_put(pos:, s: AT_WINDOWS_CARRIER, emit:, edit dst:)
+app.lsrk	35	1	delivery	false	refused	1	if delivery: pos=at_windows_put(pos:, s: AT_WINDOWS_SELECTED, emit:, edit dst:)
+app.lsrk	35	1	delivery	true	refused	0	if delivery: pos=at_windows_put(pos:, s: AT_WINDOWS_SELECTED, emit:, edit dst:)
+app.lsrk	39	1	pos>as_i64(dst.len)	true	refused	1	if pos>as_i64(dst.len): return -pos
+app.lsrk	39	1	>	>=	refused	1	if pos>as_i64(dst.len): return -pos
+app.lsrk	45	1	not (fold_env or field or native_views)	false	refused	0	if not (fold_env or field or native_views): return 0
+app.lsrk	45	1	or	and	refused	1	if not (fold_env or field or native_views): return 0
+app.lsrk	50	1	fold_env	true	refused	0	if fold_env: pos=at_windows_put(pos:, s: AT_WINDOWS_FOLD, emit:, edit dst:)
+app.lsrk	50	1	fold_env	false	refused	0	if fold_env: pos=at_windows_put(pos:, s: AT_WINDOWS_FOLD, emit:, edit dst:)
+app.lsrk	51	1	keyboard_geometry	false	refused	0	if keyboard_geometry: pos=at_windows_put(pos:, s: AT_WINDOWS_GEOMETRY, emit:, edit dst:)
+app.lsrk	51	1	keyboard_geometry	true	refused	0	if keyboard_geometry: pos=at_windows_put(pos:, s: AT_WINDOWS_GEOMETRY, emit:, edit dst:)
+app.lsrk	54	1	>	>=	refused	0	if pos>as_i64(dst.len): return -pos
+app.lsrk	60	1	not	(removed)	refused	0	if not appearance: return 0
+app.lsrk	60	1	not appearance	false	refused	1	if not appearance: return 0
+app.lsrk	60	1	not appearance	true	refused	0	if not appearance: return 0
+app.lsrk	61	1	!=	==	refused	0	if base_validate(s: scroll)!=as_u64(scroll.len): return AT_WINDOWS_INVALID
+app.lsrk	61	1	base_validate(s: scroll)!=as_u64(scroll.len)	false	refused	1	if base_validate(s: scroll)!=as_u64(scroll.len): return AT_WINDOWS_INVALID
+app.lsrk	64	1	==	!=	refused	0	let emit=phase==1
+app.lsrk	65	1	pinned	true	refused	0	if pinned: pos=at_windows_put(pos: 0, s: b"typealias SectionScrollBase = ", emit:, edit dst:)
+app.lsrk	68	1	pinned	true	refused	1	if pinned: pos=at_windows_put(pos:, s: AT_WINDOWS_PINNED, emit:, edit dst:)
+app.lsrk	68	1	pinned	false	refused	1	if pinned: pos=at_windows_put(pos:, s: AT_WINDOWS_PINNED, emit:, edit dst:)
+app.lsrk	70	1	>	>=	refused	0	if pos>as_i64(dst.len): return -pos
+app.lsrk	70	1	pos>as_i64(dst.len)	true	refused	0	if pos>as_i64(dst.len): return -pos
+app.lsrk	76	1	paths	true	refused	0	if paths:
+app.lsrk	77	1	not	(removed)	refused	0	if not menus: return 0
+app.lsrk	77	1	not menus	true	refused	0	if not menus: return 0
+app.lsrk	78	1	contexts	true	refused	0	if contexts: return at_windows_copy(s: b"apple/swift/BarMenu.swift\napple/swift/LinkMenu.swift\n", edit dst:)
+app.lsrk	78	1	contexts	false	refused	0	if contexts: return at_windows_copy(s: b"apple/swift/BarMenu.swift\napple/swift/LinkMenu.swift\n", edit dst:)
+app.lsrk	82	1	==	!=	refused	0	let emit=phase==1
+app.lsrk	84	1	menus	false	refused	0	if menus:
+app.lsrk	86	1	contexts and images	true	refused	0	if contexts and images: pos=at_windows_put(pos:, s: AT_WINDOWS_SYMBOL, emit:, edit dst:)
+app.lsrk	90	1	chrome	true	refused	1	if chrome: pos=at_windows_put(pos:, s: AT_WINDOWS_NO_MENU, emit:, edit dst:)
+app.lsrk	91	1	not (menus and contexts)	true	refused	0	if not (menus and contexts): pos=at_windows_put(pos:, s: AT_WINDOWS_NO_LINK_MENU, emit:, edit dst:)
+app.lsrk	91	1	not (menus and contexts)	false	refused	0	if not (menus and contexts): pos=at_windows_put(pos:, s: AT_WINDOWS_NO_LINK_MENU, emit:, edit dst:)
+app.lsrk	91	1	not	(removed)	refused	0	if not (menus and contexts): pos=at_windows_put(pos:, s: AT_WINDOWS_NO_LINK_MENU, emit:, edit dst:)
+app.lsrk	92	1	>	>=	refused	0	if pos>as_i64(dst.len): return -pos
+app.lsrk	92	1	pos>as_i64(dst.len)	true	refused	0	if pos>as_i64(dst.len): return -pos

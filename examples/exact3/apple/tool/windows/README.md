@@ -35,3 +35,49 @@ Run ./check.sh with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 K_PIN, EXACT3_PIN and RUST_TREE set. The bench workload alternates optimized
 Rust and K on all eight effect selections, checks equal output, and reports
 raw elapsed times and buffer capacity. Timing does not decide coverage.
+
+## Running the checks
+
+Run `./check.sh` from this directory for the complete check. It creates
+separate Rust copies under CARGO_TARGET_DIR, re-harvests the oracle, tests
+K, builds the combined graph, verifies mutation records and runs stock
+and linked suites. It writes `evidence.json` and fails on a failing stock
+or linked test. Cargo runs offline and locked. The unmodified suites skip
+the lead-excluded PID 1 case and preserve the original ignore attributes.
+The link-only scroll P9 check runs separately by its exact name. A separate
+compile test stops before any simulator operation. It cannot establish
+runtime behavior.
+
+| Command | Scope |
+| --- | --- |
+| `./check.sh build` | Native archive, ABI and Lean counts without Rust source |
+| `./check.sh replay` | Committed vectors, private checks, native and Wasm |
+| `./check.sh verify` | Fresh Rust answers, replay, generated inputs, lead join and mutation evidence |
+| `./check.sh mutate` | Force a new Wasm sweep of each production file |
+| `./check.sh bench` | Nine alternating pairs and a repeated Rust control |
+| `./check.sh harvest record` | Refresh the committed answers after an intentional oracle change |
+
+The verification modes retain their own logs under apple-windows in
+CARGO_TARGET_DIR. The mutation command uses kmutate with at most 40
+faults per file and two workers. Each trial builds the affected functions
+with their reachable dependencies, fixed comparisons and relevant private
+tests. The check compares the hashes of the replay units before reusing
+a sweep. The two equivalent changes are in mutation-survivors.tsv.
+
+## Boundary and inventory
+
+The build owns the plan, host filesystem and final Rust String, Vec and
+PathBuf allocations. K owns the byte counts, word layout, measured
+publication, command decoding, source decisions and write protocol.
+Plan loans use the selection writer's validated columns. The adapter
+provides upstream core-link and core-plan query results and scene payloads,
+performs the requested writes, reports errors and materializes the output
+types. Motion and scroll constants come from K at build time. Every
+nonconstant call in the two Rust modules reaches K at runtime.
+
+The 752 production K lines include the 22-line kernel style projection.
+The Rust adapter is 446 lines, plus 80 borrowed lines of selection views
+and 17 original layout lines. The Rust oracle and measurement drivers are
+815 lines. The private K checks and grammar driver are 107 lines.
+Python orchestration, generated bindings, tests and vendored providers
+are excluded from ported lines. See coverage.csv for the eight Rust rows.

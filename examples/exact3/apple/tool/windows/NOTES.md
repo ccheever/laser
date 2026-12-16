@@ -32,3 +32,14 @@ by job[3] only when nonzero. Handle 1 is EXGL, 2 shadow and 3 motion.
 No shared record change. region.lsrk contains three declarations selected
 unchanged from vendor/style/env.lsrk. If another consumer adds the full
 provider, take their union once in the joined build.
+
+## Verification for the lead
+
+The standalone graph uses selection's literal, search, style and scroll
+readers. The controls, selection and windows graph has also built through
+the lead's graph function. Capture and sharing cross-checks and ordered
+admission refusals are in oracle/providers.json. Keep these Rust providers
+until the owning groups supply the same calls. The stock and linked tool
+library checks include the Swift line ceiling failure. For a build-only
+join use `./check.sh build`. Use `./check.sh verify` for differential
+checks without the stock and linked suites. Full checks preserve failures.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+motion.lsrk	5	1	or	and	refused	0	let active=press or animations
+motion.lsrk	6	1	canvas and active	true	refused	1	if canvas and active:
+motion.lsrk	6	1	canvas and active	false	refused	1	if canvas and active:
+motion.lsrk	6	1	and	or	refused	1	if canvas and active:
+motion.lsrk	8	1	and	or	refused	0	if not canvas and (resident or dynamic_core or active):
+motion.lsrk	8	1	or	and	refused	0	if not canvas and (resident or dynamic_core or active):
+motion.lsrk	8	1	or	and	refused	0	if not canvas and (resident or dynamic_core or active):
+motion.lsrk	8	1	not canvas and (resident or dynamic_core or active)	false	refused	0	if not canvas and (resident or dynamic_core or active):
+motion.lsrk	8	1	not canvas and (resident or dynamic_core or active)	true	refused	1	if not canvas and (resident or dynamic_core or active):
+motion.lsrk	15	1	handle==1	false	refused	0	if handle==1: return at_windows_copy(s: b"ExglWire.swift", edit dst:)
+motion.lsrk	15	1	==	!=	refused	1	if handle==1: return at_windows_copy(s: b"ExglWire.swift", edit dst:)
+motion.lsrk	16	1	handle==2	true	refused	0	if handle==2: return at_windows_copy(s: b"ShadowWire.swift", edit dst:)
+motion.lsrk	16	1	handle==2	false	refused	1	if handle==2: return at_windows_copy(s: b"ShadowWire.swift", edit dst:)
+motion.lsrk	16	1	==	!=	refused	1	if handle==2: return at_windows_copy(s: b"ShadowWire.swift", edit dst:)
+motion.lsrk	17	1	==	!=	refused	0	if handle==3: return at_windows_copy(s: b"MotionWire.swift", edit dst:)
+motion.lsrk	17	1	handle==3	true	refused	1	if handle==3: return at_windows_copy(s: b"MotionWire.swift", edit dst:)
+motion.lsrk	26	1	or	and	refused	1	if job.len<6 or flags>7 or generation==0 or job[4]!=0: return 5
+motion.lsrk	26	1	!=	==	refused	0	if job.len<6 or flags>7 or generation==0 or job[4]!=0: return 5
+motion.lsrk	26	1	==	!=	refused	0	if job.len<6 or flags>7 or generation==0 or job[4]!=0: return 5
+motion.lsrk	26	1	or	and	refused	1	if job.len<6 or flags>7 or generation==0 or job[4]!=0: return 5
+motion.lsrk	26	1	job.len<6 or flags>7 or generation==0 or job[4]!=0	false	refused	1	if job.len<6 or flags>7 or generation==0 or job[4]!=0: return 5
+motion.lsrk	26	1	<	<=	refused	1	if job.len<6 or flags>7 or generation==0 or job[4]!=0: return 5
+motion.lsrk	26	1	job.len<6 or flags>7 or generation==0 or job[4]!=0	true	refused	1	if job.len<6 or flags>7 or generation==0 or job[4]!=0: return 5
+motion.lsrk	27	1	job[0]==0	true	refused	0	if job[0]==0:
+motion.lsrk	27	1	job[0]==0	false	refused	1	if job[0]==0:
+motion.lsrk	28	1	sequence!=0 or reply!=0 or failed	false	refused	1	if sequence!=0 or reply!=0 or failed: return 5
+motion.lsrk	28	1	or	and	refused	1	if sequence!=0 or reply!=0 or failed: return 5
+motion.lsrk	28	1	or	and	refused	1	if sequence!=0 or reply!=0 or failed: return 5
+motion.lsrk	28	1	sequence!=0 or reply!=0 or failed	true	refused	0	if sequence!=0 or reply!=0 or failed: return 5
+motion.lsrk	32	1	!=	==	refused	1	if generation!=job[0] or sequence!=job[1] or reply!=job[2] or flags!=job[5]: return 5
+motion.lsrk	32	1	!=	==	refused	0	if generation!=job[0] or sequence!=job[1] or reply!=job[2] or flags!=job[5]: return 5
+motion.lsrk	32	1	generation!=job[0] or sequence!=job[1] or reply!=job[2] or flags!=job[5]	false	refused	0	if generation!=job[0] or sequence!=job[1] or reply!=job[2] or flags!=job[5]: return 5
+motion.lsrk	32	1	or	and	refused	0	if generation!=job[0] or sequence!=job[1] or reply!=job[2] or flags!=job[5]: return 5
+motion.lsrk	32	1	!=	==	refused	1	if generation!=job[0] or sequence!=job[1] or reply!=job[2] or flags!=job[5]: return 5
+motion.lsrk	34	1	failed	true	refused	1	if failed:
+motion.lsrk	39	1	<	<=	refused	0	for i in 0..<3:
+motion.lsrk	40	1	and	or	refused	1	if i>=reply and (flags&(1<<i))!=0:
+motion.lsrk	40	1	i>=reply and (flags&(1<<i))!=0	false	refused	1	if i>=reply and (flags&(1<<i))!=0:
+motion.lsrk	40	1	!=	==	refused	0	if i>=reply and (flags&(1<<i))!=0:
+motion.lsrk	40	1	i>=reply and (flags&(1<<i))!=0	true	refused	0	if i>=reply and (flags&(1<<i))!=0:

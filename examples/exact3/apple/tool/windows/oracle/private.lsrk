@@ -95,4 +95,5 @@ pub fn test_at_region_bounds() -> bool:
 	if ks_env_region_start(b"-exact-safe-area-corners-inset")!=0: return false
 	if ks_style_env_reads_local_region(b"\xff--exact-layout-margins-inset-top"): return false
 	if ks_style_env_reads_local_region(b"--exact-"): return false
+	if ks_style_env_reads_local_region(b"--exact--exact-layout-margins-inset-top"): return false
 	return ks_style_env_reads_local_region(b"px--exact---exact-readable-content-inset-")

@@ -1,0 +1,35 @@
+file	line	class	was	became	result	seconds	source
+effects.lsrk	7	1	emit	true	refused	0	if emit:
+effects.lsrk	7	1	emit	false	refused	0	if emit:
+effects.lsrk	9	1	<	<=	refused	0	for i in 0..<s.len:
+effects.lsrk	10	2	+	-	refused	0	dst[start+i]=s[i]
+effects.lsrk	11	2	+	-	refused	0	return pos+as_i64(s.len)
+effects.lsrk	16	3	0	1	refused	0	var n: i64=0
+effects.lsrk	17	1	scroll_edge	false	refused	0	if scroll_edge: n+=as_i64(AT_WINDOWS_EDGE.len)
+effects.lsrk	17	1	scroll_edge	true	refused	0	if scroll_edge: n+=as_i64(AT_WINDOWS_EDGE.len)
+effects.lsrk	18	1	refresh	true	refused	0	if refresh: n+=as_i64(AT_WINDOWS_REFRESH.len)
+effects.lsrk	18	1	refresh	false	refused	0	if refresh: n+=as_i64(AT_WINDOWS_REFRESH.len)
+effects.lsrk	19	1	motion	true	refused	0	if motion: n+=as_i64(AT_WINDOWS_MOTION.len)
+effects.lsrk	19	1	motion	false	refused	0	if motion: n+=as_i64(AT_WINDOWS_MOTION.len)
+effects.lsrk	20	1	n>as_i64(dst.len)	false	refused	0	if n>as_i64(dst.len): return -n
+effects.lsrk	20	1	n>as_i64(dst.len)	true	refused	0	if n>as_i64(dst.len): return -n
+effects.lsrk	20	1	>	>=	refused	0	if n>as_i64(dst.len): return -n
+effects.lsrk	20	2	-	+	refused	0	if n>as_i64(dst.len): return -n
+effects.lsrk	21	3	0	1	refused	0	var pos: i64=0
+effects.lsrk	22	1	scroll_edge	true	refused	0	if scroll_edge: pos=at_windows_put(pos:, s: AT_WINDOWS_EDGE, emit: true, edit dst:)
+effects.lsrk	22	1	true	false	refused	0	if scroll_edge: pos=at_windows_put(pos:, s: AT_WINDOWS_EDGE, emit: true, edit dst:)
+effects.lsrk	22	1	scroll_edge	false	refused	1	if scroll_edge: pos=at_windows_put(pos:, s: AT_WINDOWS_EDGE, emit: true, edit dst:)
+effects.lsrk	23	1	refresh	false	refused	0	if refresh: pos=at_windows_put(pos:, s: AT_WINDOWS_REFRESH, emit: true, edit dst:)
+effects.lsrk	23	1	refresh	true	refused	1	if refresh: pos=at_windows_put(pos:, s: AT_WINDOWS_REFRESH, emit: true, edit dst:)
+effects.lsrk	23	1	true	false	refused	1	if refresh: pos=at_windows_put(pos:, s: AT_WINDOWS_REFRESH, emit: true, edit dst:)
+effects.lsrk	24	1	motion	true	refused	0	if motion: pos=at_windows_put(pos:, s: AT_WINDOWS_MOTION, emit: true, edit dst:)
+effects.lsrk	24	1	true	false	refused	0	if motion: pos=at_windows_put(pos:, s: AT_WINDOWS_MOTION, emit: true, edit dst:)
+effects.lsrk	24	1	motion	false	refused	0	if motion: pos=at_windows_put(pos:, s: AT_WINDOWS_MOTION, emit: true, edit dst:)
+effects.lsrk	27	3	9223372036854775807	9223372036854775808	refused	0	const AT_WINDOWS_INVALID: i64=-9223372036854775807
+effects.lsrk	27	3	9223372036854775807	9223372036854775806	refused	0	const AT_WINDOWS_INVALID: i64=-9223372036854775807
+effects.lsrk	30	1	dst.len<s.len	false	refused	0	if dst.len<s.len: return -as_i64(s.len)
+effects.lsrk	30	1	dst.len<s.len	true	refused	0	if dst.len<s.len: return -as_i64(s.len)
+effects.lsrk	30	1	<	<=	refused	0	if dst.len<s.len: return -as_i64(s.len)
+effects.lsrk	30	2	-	+	refused	0	if dst.len<s.len: return -as_i64(s.len)
+effects.lsrk	31	1	true	false	refused	0	return at_windows_put(pos: 0, s:, emit: true, edit dst:)
+effects.lsrk	31	3	0	1	refused	0	return at_windows_put(pos: 0, s:, emit: true, edit dst:)

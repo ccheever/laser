@@ -1,39 +1,202 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
     {
-      "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build windows.lsrk --release --lean --static-lib libwindows.a --emit-abi abi",
+      "cmd": "laser build windows.lsrk --release --lean --static-lib libwindows.a --emit-abi abi",
       "exit": 0
     },
     {
-      "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser test replay.lsrk --json",
+      "cmd": "cargo test --offline --locked -p exact-apple-tool --lib windows_reference::windows_reference",
       "exit": 0
     },
     {
-      "cmd": "/Users/ccheever/k-port/tools/laser/target/release/laser build replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o windows.wasm",
+      "cmd": "laser test replay.lsrk --json",
       "exit": 0
     },
     {
-      "cmd": "node /Users/ccheever/k-port/lanes/apple-tool-g-windows/laser/examples/exact3/apple/tool/windows/../oracle/wasm.js windows.wasm 378",
+      "cmd": "laser build replay.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o windows.wasm",
+      "exit": 0
+    },
+    {
+      "cmd": "node ../oracle/wasm.js windows.wasm 426",
+      "exit": 0
+    },
+    {
+      "cmd": "laser build grammar.lsrk --release --lean --static-lib libgrammar.a --emit-abi abi",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --edition=2021 -Awarnings -O grammar.rs -L . -l static=grammar -o grammar",
+      "exit": 0
+    },
+    {
+      "cmd": "./grammar",
+      "exit": 0
+    },
+    {
+      "cmd": "laser build joined.lsrk --release --lean --static-lib libjoined.a --emit-abi joined-abi",
       "exit": 0
     }
   ],
+  "k_sha256": "1ac2eb47a4be97404a9927943f60779dda5747d7b5d1bbb1271231a138ae0b16",
   "lean": {
     "approved": 659,
     "residual": 472
   },
-  "observations": 594,
+  "observations": 681,
+  "distinct": {
+    "at_emit_effect_hooks": 8,
+    "at_attach_navigation_hosts": 8,
+    "wire": 32,
+    "at_emit_app_hooks": 4,
+    "at_select_chrome_badges": 4,
+    "at_emit_scroll_base": 12,
+    "at_attach_development_sources": 80,
+    "at_emit_viewport_hooks": 16,
+    "at_select_menus": 32,
+    "at_motion_wire_name": 3,
+    "at_emit_session_hooks": 37,
+    "at_emit_owner_hooks": 48,
+    "at_owner_policy": 59,
+    "at_route_detent_specs": 5,
+    "at_route_split_specs": 2,
+    "at_attach_effect_hosts": 55,
+    "at_motion_select": 15
+  },
+  "vectors_sha256": "c4fdc1ae159e0f4b4cc14fded6a60170038e07f287b9a0de484d9ad4fc0cae92",
   "replay": {
-    "passed": 378,
+    "passed": 426,
     "arms": [
-      "optimized",
-      "sanitized",
-      "Pilot"
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "private": 6
+  },
+  "wasm": 426,
+  "generated": {
+    "per_entry": 1000000,
+    "invalid_utf8": 52410,
+    "accepted_expressions": 589039
+  },
+  "joined": {
+    "files": 212,
+    "approved": 6593,
+    "residual": 4146
+  },
+  "mutations": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "245c72b4846aa5082ad50324f879da636d72ecb938d21995579c48433dee960e",
+    "targets": {
+      "effects": "3f0bbf5e0d84967fd14f71f9c2e3691df6c83a471e2fa306f7eac67bdf622983",
+      "motion": "439a2b5051d46d42f487ea174b980aed5f88c370395471c05ce6583345f73f6e",
+      "sources": "9bef0a466283d4c9bbaf0c76e25dd15572877c2e6de077ab0e99193747a979fb",
+      "app": "03eb9b4c078f202e94d5bc1cb2662b4cb524996941c30e5bd42bd056975d299c",
+      "routes": "fd606abf7711c34f2bf226f09dea6a06daf7fde13671ecac939924541cdbce0c",
+      "session": "723c0a2d63cc18065d79ca98f0d3376995fab5d1ae943c4e74c9b713e044e3ad",
+      "owner": "b24e9c595837314c2cc2bcbc4b21b66777176fae86229acbed26c4f690e3a3fa",
+      "policy": "a2f556d1a98898f4c02705b6808443dc1c0ba49af0f0ae5b7488f9a9683e8349",
+      "region": "d7795cce37013a70383893e4186beeacd27983f7b390f07ef50e11dd8295299a"
+    },
+    "command": "python3 -B oracle/sweep.py all",
+    "per_file": {
+      "effects": {
+        "seeded": 34,
+        "refused": 34,
+        "equivalent": 0
+      },
+      "motion": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "sources": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "app": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "routes": {
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": 1
+      },
+      "session": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "owner": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "policy": {
+        "seeded": 40,
+        "refused": 40,
+        "equivalent": 0
+      },
+      "region": {
+        "seeded": 40,
+        "refused": 39,
+        "equivalent": 1
+      }
+    },
+    "seeded": 354,
+    "refused": 352
+  },
+  "rung2": true,
+  "integration": {
+    "probes": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "calls": {
+        "emit_wire_sources": 74,
+        "select": 280,
+        "emit_effect_hooks": 15,
+        "select_menus": 56,
+        "attach_effect_hosts": 280,
+        "emit_viewport_hooks": 30,
+        "emit_scroll_base": 18,
+        "select_chrome_badges": 5,
+        "emit_owner_hooks": 96,
+        "owner_policy": 62,
+        "emit_app_hooks": 8,
+        "emit_session_hooks": 74,
+        "attach_development_sources": 152,
+        "attach_navigation_hosts": 12,
+        "route_detent_specs": 31,
+        "route_split_specs": 30
+      },
+      "refused": 16
+    },
+    "linked": {
+      "library": {
+        "cmd": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+        "exit": 101,
+        "suites": 1,
+        "failures": [
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+        ],
+        "passed": 423,
+        "failed": 1,
+        "ignored": 43,
+        "filtered": 1,
+        "output": "ll_refused_by_name ... ok\ntest selection::tests::unused_appearance_is_absent_from_hello_and_reached_by_notes ... ok\ntest simulator::pin_tests::booted_override_requires_the_pinned_device_type ... ok\ntest simulator::pin_tests::missing_or_unavailable_runtime_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::missing_or_unsupported_device_type_is_an_environment_refusal_by_name ... ok\ntest simulator::pin_tests::selects_the_pinned_runtime_and_device_from_the_recorded_inventory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (41305005) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 189.22s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      }
+    },
+    "pending": [
+      "stock rerun",
+      "dependent",
+      "product suites"
     ]
   },
-  "wasm": 378,
-  "mode": "committed vectors"
+  "rung3": false
 }

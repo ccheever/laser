@@ -1,22 +1,25 @@
 from pathlib import Path
-import os, platform, json, shutil, subprocess, sys, re
+import os, platform, json, shutil, subprocess, sys, re, hashlib, collections
 
 env = os.environ
 work = Path(env['WINDOWS_WORK']).resolve()
-tree = work / 'exact3'
+tree = work / 'oracle-tree'
 tool = tree / 'apple/tool'
 root = Path.cwd()
 laser = env['LASER']
 native = env.copy()
 for sdk in sorted(Path('/Library/Developer/CommandLineTools/SDKs').glob('MacOSX26*.sdk')):
     native['SDKROOT'] = str(sdk)
-report = dict(compiler_pin=env['K_PIN'], rust_pin=env['EXACT3_PIN'], host=platform.platform(),
+version=subprocess.check_output([laser,'--version'],text=True).strip()
+pin=re.search(r'git=([0-9a-f]+)',version)[1]
+assert pin==env['K_PIN']
+report = dict(compiler_pin=pin, compiler=version, rust_pin=env['EXACT3_PIN'], host=platform.platform(),
               rustc=subprocess.check_output(['rustc','--version'],text=True).strip(), commands=[])
 
 def run(args, cwd=work, settings=native):
     print(' '.join(args), flush=True)
     p = subprocess.run(args,cwd=cwd,env=settings,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    report['commands'].append(dict(cmd=' '.join(args),exit=p.returncode))
+    report['commands'].append(dict(cmd=' '.join(args).replace(laser,'laser').replace(str(root)+'/',''),exit=p.returncode))
     if args[0]=='cargo': (work/'cargo.log').write_text(p.stdout)
     if 'test' in args and args[0]==laser: (work/'native.log').write_text(p.stdout)
     if p.returncode:
@@ -25,9 +28,14 @@ def run(args, cwd=work, settings=native):
     return p.stdout
 
 def harvest():
+    source=Path(env['RUST_TREE']).resolve()
+    assert tree!=source and tree not in source.parents and source not in tree.parents
     if tree.exists():
+        assert (work/'.windows-oracle').exists()
         shutil.rmtree(tree)
-    shutil.copytree(env['RUST_TREE'],tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    (work/'.windows-oracle').touch()
+    shutil.copytree(source,tree,symlinks=True,ignore=lambda d,n: {'.git','target'} if Path(d)==source else set())
+    subprocess.run(['git','init','-q'],cwd=tree,check=True)
     from fixtures import harness
     path=tool/'src/build/swift_hooks.rs'
     original=path.read_bytes()
@@ -42,6 +50,8 @@ def harvest():
     data = (work/'rows.json').read_bytes()
     if 'record' in sys.argv:
         Path('oracle/vectors.json').write_bytes(data)
+        shutil.copyfile(work/'rows.providers.json','oracle/providers.json')
+    assert (work/'rows.providers.json').read_bytes()==Path('oracle/providers.json').read_bytes()
     assert data == Path('oracle/vectors.json').read_bytes()
     return json.loads(data)
 
@@ -64,11 +74,46 @@ def benchmark():
     result=run(["./bench"])
     print(result)
     lines=result.splitlines()
-    Path("benchmark.json").write_text(json.dumps(dict(workload="32768 effect fragments, Rust then K columns",host=report["host"],compiler=env["K_PIN"],rustc=report["rustc"],capacity_bytes=lines[0].split()[1:],paired_ns=[list(map(int,line.split())) for line in lines[1:]]),indent=2)+"\n")
+    Path("benchmark.json").write_text(json.dumps(dict(workload="32768 effect fragments, Rust then K columns",host=report["host"],compiler=env["K_PIN"],rustc=report["rustc"],capacity_bytes=list(map(int,lines[0].split()[1:])),
+        paired_ns=[list(map(int,line.split()[:2])) for line in lines[1:]],
+        rust_repeat_ns=[int(line.split()[2]) for line in lines[1:]]),indent=2)+"\n")
+
+def grammar(k):
+    source=(Path(env['RUST_TREE'])/'apple/tool/src/build/window_hooks.rs').read_text()
+    rust=source[source.index('fn swift_detent_expr'):source.index('#[cfg(test)]')]
+    (work/'grammar.rs').write_text(rust+Path('oracle/generate.rs').read_text())
+    (work/'grammar.lsrk').write_text(k+'\n'+Path('oracle/grammar.lsrk').read_text())
+    run([laser,'build','grammar.lsrk','--release','--lean','--static-lib','libgrammar.a','--emit-abi','abi'])
+    run(['rustc','--edition=2021','-Awarnings','-O','grammar.rs','-L','.','-l','static=grammar','-o','grammar'])
+    trials,invalid,expressions=map(int,run(['./grammar']).split())
+    assert trials>=1000000 and invalid and expressions
+    report['generated']=dict(per_entry=trials,invalid_utf8=invalid,accepted_expressions=expressions)
+    print(report['generated'],flush=True)
+
+def combined():
+    sys.path.insert(0,str(root.parent/'oracle'))
+    env['AT_WORK']=str(work)
+    import combined as lead
+    previous=Path.cwd()
+    try:
+        os.chdir(root.parent)
+        lead.ROOT=root.parent
+        code,paths=lead.graph(['controls','selection','windows'])
+    finally:
+        os.chdir(previous)
+    (work/'joined.lsrk').write_text(code)
+    shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    result=run([laser,'build','joined.lsrk','--release','--lean','--static-lib','libjoined.a','--emit-abi','joined-abi'])
+    a,total=lead.approvals(result)
+    report['joined']=dict(files=len(paths),approved=a,residual=total-a)
+    print(report['joined'])
 
 def main():
     from join import join
+    for dep in Path('vendor/base').glob('*.lsrk'):
+        assert dep.read_bytes()==(Path('../../../base/snapshot/007')/dep.name).read_bytes()
     k=join()
+    report['k_sha256']=hashlib.sha256(k.encode()).hexdigest()
     (work/'windows.lsrk').write_text(k)
     log=run([laser,'build','windows.lsrk','--release','--lean','--static-lib','libwindows.a','--emit-abi','abi'])
     print(log[-450:])
@@ -76,22 +121,50 @@ def main():
     approved,total=[int(x) for x in match.groups() if x is not None]
     report['lean']=dict(approved=approved,residual=total-approved)
     if 'build' in sys.argv: return
+    if 'grammar' in sys.argv: return grammar(k)
+    if 'join' in sys.argv: return combined()
     if 'bench' in sys.argv: return benchmark()
+    if 'mutate' in sys.argv:
+        from mutation_check import counts
+        print(counts(k,force=True))
+        return
     rows=harvest() if 'replay' not in sys.argv else json.loads(Path('oracle/vectors.json').read_text())
     if 'harvest' in sys.argv: return
     report['observations']=len(rows)
     rows=[json.loads(r) for r in dict.fromkeys(json.dumps(r) for r in rows)]
+    report['distinct']=dict(collections.Counter(row[0] for row in rows))
+    report['vectors_sha256']=hashlib.sha256(Path('oracle/vectors.json').read_bytes()).hexdigest()
     tests=replay(k,rows)
     total=tests.count('pub fn test_')
     (work/'replay.lsrk').write_text(k+'\n'+tests)
     data=json.loads(run([laser,'test','replay.lsrk','--json']))
     assert data['ok'] and data['passed']==total and [r['status'] for r in data['entries']]==['complete']
-    report['replay']=dict(passed=data['passed'],arms=['optimized','sanitized','Pilot'])
+    assert len(data['entries'][0]['tests'])==total and all(t['status']=='passed' for t in data['entries'][0]['tests'])
+    assert data['arms']==['native-o3','native-asan-ubsan','pilot']
+    report['replay']=dict(passed=data['passed'],arms=data['arms'],private=total-len(rows))
     print(report['replay'])
     run([laser,'build','replay.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576','-o','windows.wasm'])
     print(run(['node',str(root/'../oracle/wasm.js'),'windows.wasm',str(total)]))
     report['wasm']=total
     if 'replay' in sys.argv:
-        report['mode']='committed vectors'
-    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
-main()
+        (work/'replay.json').write_text(json.dumps(report,indent=2)+'\n')
+        return
+    grammar(k)
+    combined()
+    from mutation_check import counts
+    report['mutations']=counts(k)
+    report['rung2']=True
+    if 'verify' in sys.argv:
+        (work/'verified.json').write_text(json.dumps(report,indent=2)+'\n')
+        return
+    from results import integration
+    report['rung3']=integration(report,k)
+    if not report['rung3']:
+        raise SystemExit('Integration failures recorded in evidence.json')
+
+if __name__=='__main__':
+    try:
+        main()
+    finally:
+        if len(sys.argv)==1:
+            Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+policy.lsrk	9	1	false	true	refused	2	var scroll=false
+policy.lsrk	12	1	bindings[p]!=0	false	refused	2	if bindings[p]!=0: continue
+policy.lsrk	12	1	bindings[p]!=0	true	refused	2	if bindings[p]!=0: continue
+policy.lsrk	14	1	id==259	true	refused	2	if id==259:
+policy.lsrk	18	1	true	false	refused	2	if clear and scroll: return true
+policy.lsrk	25	1	pc<code.len	false	refused	2	while pc<code.len:
+policy.lsrk	27	1	pc==CE_BAD	true	refused	2	if pc==CE_BAD: break
+policy.lsrk	28	1	!=	==	refused	2	if ins.op!=35: continue
+policy.lsrk	29	1	or	and	refused	2	if (ins.second==4 or ins.second==7) and at_selection_string_matches(spans:, text:, id: ins.string_id, word: b"scrollIntoView", fold: false): return true
+policy.lsrk	29	1	==	!=	refused	2	if (ins.second==4 or ins.second==7) and at_selection_string_matches(spans:, text:, id: ins.string_id, word: b"scrollIntoView", fold: false): return true
+policy.lsrk	29	1	(ins.second==4 or ins.second==7) and at_selection_string_matches(spans:, text:, id: ins.string_id, word: b"scrollIntoView", fold: false)	true	refused	2	if (ins.second==4 or ins.second==7) and at_selection_string_matches(spans:, text:, id: ins.string_id, word: b"scrollIntoView", fold: false): return true
+policy.lsrk	29	1	false	true	refused	2	if (ins.second==4 or ins.second==7) and at_selection_string_matches(spans:, text:, id: ins.string_id, word: b"scrollIntoView", fold: false): return true
+policy.lsrk	29	1	and	or	refused	2	if (ins.second==4 or ins.second==7) and at_selection_string_matches(spans:, text:, id: ins.string_id, word: b"scrollIntoView", fold: false): return true
+policy.lsrk	30	1	==	!=	refused	2	if ins.second==3 and at_selection_string_matches(spans:, text:, id: ins.string_id, word: b"scrollBy", fold: false): return true
+policy.lsrk	31	1	false	true	refused	2	return false
+policy.lsrk	38	1	==	!=	refused	2	if alias==PLAN_NONE:
+policy.lsrk	39	1	at_windows_element_scroll(code: body, spans:, text:)	true	refused	2	if at_windows_element_scroll(code: body, spans:, text:): return true
+policy.lsrk	42	1	at_windows_element_scroll(code: pool.tail(span.offset).take(span.len), spans:, text:)	true	refused	2	if at_windows_element_scroll(code: pool.tail(span.offset).take(span.len), spans:, text:): return true
+policy.lsrk	46	1	value	false	refused	2	if value: return 1
+policy.lsrk	57	1	bindings[p]==0 and bindings.read_u16_le(p+1)==41	true	refused	2	if bindings[p]==0 and bindings.read_u16_le(p+1)==41:
+policy.lsrk	57	1	==	!=	refused	2	if bindings[p]==0 and bindings.read_u16_le(p+1)==41:
+policy.lsrk	61	1	and	or	refused	2	if bindings[i*12]==1 and bindings.read_u16_le(i*12+1)==242: safe=true
+policy.lsrk	61	1	==	!=	refused	2	if bindings[i*12]==1 and bindings.read_u16_le(i*12+1)==242: safe=true
+policy.lsrk	62	1	false	true	refused	2	var regions=false
+policy.lsrk	63	1	false	true	refused	2	var local=false
+policy.lsrk	72	1	>=	>	refused	2	let here=region or base_find(s: word, needle: b"--exact-safe-area-inset-", start: 0)>=0 or base_find(s: word, needle: b"--exact-keyboard-inset-bottom", start: 0)>=0
+policy.lsrk	72	1	>=	>	refused	2	let here=region or base_find(s: word, needle: b"--exact-safe-area-inset-", start: 0)>=0 or base_find(s: word, needle: b"--exact-keyboard-inset-bottom", start: 0)>=0
+policy.lsrk	74	1	or	and	refused	2	local=local or here
+policy.lsrk	79	1	and	or	refused	2	if id>=6 and id<=9:
+policy.lsrk	79	1	>=	>	refused	2	if id>=6 and id<=9:
+policy.lsrk	82	1	and	or	refused	2	let routed=router and at_selection_has_prop(bindings:, id: 52)
+policy.lsrk	85	1	routed and not inspector	true	refused	2	if routed and not inspector:
+policy.lsrk	85	1	and	or	refused	2	if routed and not inspector:
+policy.lsrk	85	1	not	(removed)	refused	2	if routed and not inspector:
+policy.lsrk	87	1	search==2	true	refused	2	if search==2: return -15
+policy.lsrk	89	1	==	!=	refused	2	keyboard=safe or search==1
+policy.lsrk	89	1	or	and	refused	2	keyboard=safe or search==1
+policy.lsrk	90	1	false	true	refused	2	let keep=keyboard or (widget!=PLAN_NONE and (at_selection_string_matches(spans:, text:, id: widget, word: b"overlays-content", fold: false) or at_selection_string_matches(spans:, text:, id: widget, word: b"resizes-visual", fold: false)))
+policy.lsrk	90	1	!=	==	refused	2	let keep=keyboard or (widget!=PLAN_NONE and (at_selection_string_matches(spans:, text:, id: widget, word: b"overlays-content", fold: false) or at_selection_string_matches(spans:, text:, id: widget, word: b"resizes-visual", fold: false)))
+policy.lsrk	90	1	or	and	refused	2	let keep=keyboard or (widget!=PLAN_NONE and (at_selection_string_matches(spans:, text:, id: widget, word: b"overlays-content", fold: false) or at_selection_string_matches(spans:, text:, id: widget, word: b"resizes-visual", fold: false)))

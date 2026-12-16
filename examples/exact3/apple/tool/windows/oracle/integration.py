@@ -9,7 +9,7 @@ home.mkdir(exist_ok=True)
 env=dict(os.environ, CARGO_HOME=os.environ.get('CARGO_HOME',str(Path.home()/'.cargo')),
          RUSTUP_HOME=os.environ.get('RUSTUP_HOME',str(Path.home()/'.rustup')), HOME=str(home),
          CLANG_MODULE_CACHE_PATH=str(home/'clang'),SWIFT_MODULECACHE_PATH=str(home/'swift'),
-         TMPDIR=str(work.parent.parent),CARGO_NET_OFFLINE='true',
+         TMPDIR=os.environ.get('LANE_ROOT',str(work))+'/scratch' if os.environ.get('LANE_ROOT') else str(work),CARGO_NET_OFFLINE='true',
          CARGO_TARGET_DIR=str(work/'linked-target'),CARGO_PROFILE_TEST_DEBUG='0')
 def suite(mode,name,package,flags):
     cmd=['cargo','test','--offline','--locked','-p',package,*flags,'--','--test-threads=1']
@@ -127,11 +127,11 @@ def probes():
     return dict(command=' '.join(cmd),calls=calls,refused=len(calls))
 
 def prepare():
+    source=Path(os.environ['RUST_TREE']).resolve()
+    assert tree!=source and tree not in source.parents and source not in tree.parents
     if tree.exists():
         assert (work/'.windows-copy').exists()
         shutil.rmtree(tree)
     (work/'.windows-copy').touch()
-    source=Path(os.environ['RUST_TREE']).resolve()
-    assert tree!=source and tree not in source.parents
     shutil.copytree(source,tree,symlinks=True,ignore=lambda d,n: {'.git','target'} if Path(d)==source else set())
     subprocess.run(['git','init','-q'],cwd=tree,check=True)

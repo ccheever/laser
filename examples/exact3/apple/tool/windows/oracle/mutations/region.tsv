@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+region.lsrk	3	1	>=	>	refused	2	return text.len>=key.len and text.eq_at(0,key)
+region.lsrk	3	1	and	or	refused	2	return text.len>=key.len and text.eq_at(0,key)
+region.lsrk	6	1	ks_env_prefix(text:, key: b"-exact-safe-area-corners-inset-")	false	refused	2	if ks_env_prefix(text:, key: b"-exact-safe-area-corners-inset-"): return 31
+region.lsrk	6	1	ks_env_prefix(text:, key: b"-exact-safe-area-corners-inset-")	true	refused	2	if ks_env_prefix(text:, key: b"-exact-safe-area-corners-inset-"): return 31
+region.lsrk	6	3	31	32	refused	2	if ks_env_prefix(text:, key: b"-exact-safe-area-corners-inset-"): return 31
+region.lsrk	6	3	31	30	refused	2	if ks_env_prefix(text:, key: b"-exact-safe-area-corners-inset-"): return 31
+region.lsrk	7	1	ks_env_prefix(text:, key: b"-exact-layout-margins-inset-")	true	refused	2	if ks_env_prefix(text:, key: b"-exact-layout-margins-inset-"): return 284
+region.lsrk	7	1	ks_env_prefix(text:, key: b"-exact-layout-margins-inset-")	false	refused	2	if ks_env_prefix(text:, key: b"-exact-layout-margins-inset-"): return 284
+region.lsrk	7	3	284	283	refused	2	if ks_env_prefix(text:, key: b"-exact-layout-margins-inset-"): return 284
+region.lsrk	7	3	284	285	refused	2	if ks_env_prefix(text:, key: b"-exact-layout-margins-inset-"): return 284
+region.lsrk	8	1	ks_env_prefix(text:, key: b"-exact-layout-margins-corners-inset-")	false	refused	2	if ks_env_prefix(text:, key: b"-exact-layout-margins-corners-inset-"): return 548
+region.lsrk	8	1	ks_env_prefix(text:, key: b"-exact-layout-margins-corners-inset-")	true	refused	2	if ks_env_prefix(text:, key: b"-exact-layout-margins-corners-inset-"): return 548
+region.lsrk	8	3	548	549	refused	2	if ks_env_prefix(text:, key: b"-exact-layout-margins-corners-inset-"): return 548
+region.lsrk	9	1	ks_env_prefix(text:, key: b"-exact-readable-content-inset-")	true	refused	2	if ks_env_prefix(text:, key: b"-exact-readable-content-inset-"): return 798
+region.lsrk	9	1	ks_env_prefix(text:, key: b"-exact-readable-content-inset-")	false	refused	2	if ks_env_prefix(text:, key: b"-exact-readable-content-inset-"): return 798
+region.lsrk	9	3	798	799	refused	2	if ks_env_prefix(text:, key: b"-exact-readable-content-inset-"): return 798
+region.lsrk	9	3	798	797	refused	2	if ks_env_prefix(text:, key: b"-exact-readable-content-inset-"): return 798
+region.lsrk	10	1	ks_env_prefix(text:, key: b"-exact-readable-content-corners-inset-")	true	refused	2	if ks_env_prefix(text:, key: b"-exact-readable-content-corners-inset-"): return 1062
+region.lsrk	10	1	ks_env_prefix(text:, key: b"-exact-readable-content-corners-inset-")	false	refused	2	if ks_env_prefix(text:, key: b"-exact-readable-content-corners-inset-"): return 1062
+region.lsrk	10	3	1062	1063	refused	2	if ks_env_prefix(text:, key: b"-exact-readable-content-corners-inset-"): return 1062
+region.lsrk	10	3	1062	1061	refused	2	if ks_env_prefix(text:, key: b"-exact-readable-content-corners-inset-"): return 1062
+region.lsrk	15	1	false	true	refused	2	if not num_utf8(text): return false
+region.lsrk	15	1	not num_utf8(text)	false	refused	2	if not num_utf8(text): return false
+region.lsrk	15	1	not num_utf8(text)	true	refused	2	if not num_utf8(text): return false
+region.lsrk	15	1	not	(removed)	refused	2	if not num_utf8(text): return false
+region.lsrk	17	1	text.len-p>=8	false	refused	2	while text.len-p>=8:
+region.lsrk	17	1	>=	>	SURVIVED	2	while text.len-p>=8:
+region.lsrk	17	2	-	+	refused	2	while text.len-p>=8:
+region.lsrk	17	3	8	7	refused	2	while text.len-p>=8:
+region.lsrk	18	1	text.eq_at(p,b"--exact-")	true	refused	2	if text.eq_at(p,b"--exact-"):
+region.lsrk	18	1	text.eq_at(p,b"--exact-")	false	refused	2	if text.eq_at(p,b"--exact-"):
+region.lsrk	19	1	ks_env_region_start(text.tail(p+1))!=0	false	refused	2	if ks_env_region_start(text.tail(p+1))!=0: return true
+region.lsrk	19	1	ks_env_region_start(text.tail(p+1))!=0	true	refused	2	if ks_env_region_start(text.tail(p+1))!=0: return true
+region.lsrk	19	1	true	false	refused	2	if ks_env_region_start(text.tail(p+1))!=0: return true
+region.lsrk	19	1	!=	==	refused	2	if ks_env_region_start(text.tail(p+1))!=0: return true
+region.lsrk	19	2	+	-	refused	2	if ks_env_region_start(text.tail(p+1))!=0: return true
+region.lsrk	19	3	1	0	refused	2	if ks_env_region_start(text.tail(p+1))!=0: return true
+region.lsrk	19	3	1	2	refused	2	if ks_env_region_start(text.tail(p+1))!=0: return true
+region.lsrk	20	3	8	7	refused	2	p+=8
+region.lsrk	22	1	false	true	refused	2	return false

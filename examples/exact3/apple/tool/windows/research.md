@@ -68,3 +68,25 @@ name and got LSR0002, expected binding name. Renaming it result fixed
 the test. A first exploratory stock run is retained in
 oracle/initial-stock.json. Its scratch checkout lacked Git metadata
 and its build reused a Cargo target with other absolute source paths.
+
+## Mutation and cost
+
+The first eight-file sample left 31 of 314 mutations alive. Most were
+invalid input guards or missing combinations, including the two motion
+predicates, header search, command case and navigation properties on
+different rows. I added adversarial inputs and observed write state
+before publication. The style projection initially also missed an
+overlapping prefix. The provider advances eight bytes after --exact-.
+Advancing seven accepts an overlapping second prefix. The final test
+checks this difference. The final nine-file sweep rejects 352 of 354.
+Two route loop faults were refused by the eight-second execution guard.
+The external mutation runner itself reported no timeout. See the reasons
+for the two equivalent changes in mutation-survivors.tsv.
+
+The measured median for 32,768 effect fragments was 501,083 ns for
+optimized Rust and 1,184,791 ns for K. The median paired K/Rust ratio
+was 2.40, with a range of 1.48 to 2.54. The repeated Rust timing ranged
+from 468,750 to 1,184,833 ns. Both sides reserved 4,096 bytes and reused
+that single destination. The capacities exclude code, stack, the test
+driver and the OS. Integrated adapter calls also pay for projection,
+measurement and a host result buffer. No shipping speedup is claimed.

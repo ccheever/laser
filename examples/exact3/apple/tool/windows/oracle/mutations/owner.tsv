@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owner.lsrk	42	1	false	true	refused	1	var found=false
+owner.lsrk	44	1	true	false	refused	1	if rows[p+1]==11 and text.eq_at(rows[p],b"fit-content"): found=true
+owner.lsrk	47	1	pos==start	true	refused	1	if pos==start: pos=at_windows_put(pos:, s: b"[", emit:, edit dst:)
+owner.lsrk	50	1	pos!=start	false	refused	1	if pos!=start: pos=at_windows_put(pos:, s: b"]", emit:, edit dst:)
+owner.lsrk	57	1	modal	true	refused	1	if modal: pos=at_windows_put(pos:, s: AT_WINDOWS_MODAL, emit:, edit dst:)
+owner.lsrk	60	1	modal	false	refused	1	if modal: pos=at_windows_put(pos:, s: AT_WINDOWS_SYNC, emit:, edit dst:)
+owner.lsrk	62	1	appearance	true	refused	1	if appearance:
+owner.lsrk	69	1	owner	false	refused	1	if owner: pos=at_windows_put(pos:, s: AT_WINDOWS_ACCEPT, emit:, edit dst:)
+owner.lsrk	77	1	!=	==	refused	1	if hooks.len!=14 or policy.len!=14 or not at_windows_valid(rows:, text:): return AT_WINDOWS_INVALID
+owner.lsrk	77	1	or	and	refused	2	if hooks.len!=14 or policy.len!=14 or not at_windows_valid(rows:, text:): return AT_WINDOWS_INVALID
+owner.lsrk	77	1	!=	==	refused	1	if hooks.len!=14 or policy.len!=14 or not at_windows_valid(rows:, text:): return AT_WINDOWS_INVALID
+owner.lsrk	79	1	!=	==	refused	1	let scroll=hooks[3]!=0
+owner.lsrk	82	1	!=	==	refused	1	let local=hooks[6]!=0
+owner.lsrk	85	1	!=	==	refused	1	let snap=hooks[10]!=0
+owner.lsrk	86	1	!=	==	refused	1	let gestures=hooks[11]!=0
+owner.lsrk	88	1	!=	==	refused	1	let modal=hooks[13]!=0
+owner.lsrk	89	1	!=	==	refused	1	let reveal=policy[10]!=0
+owner.lsrk	90	1	or	and	refused	2	let needs_credit=(gestures and policy[9]!=0) or (snap and policy[8]!=0) or (reveal and (policy[6]!=0 or policy[8]!=0))
+owner.lsrk	90	1	and	or	refused	1	let needs_credit=(gestures and policy[9]!=0) or (snap and policy[8]!=0) or (reveal and (policy[6]!=0 or policy[8]!=0))
+owner.lsrk	96	1	!=	==	refused	1	if policy[11]!=0 or hooks[1]!=0 or (hooks[2]!=0 and scroll): pos=at_windows_put(pos:, s: AT_WINDOWS_INDICATORS, emit:, edit dst:)
+owner.lsrk	98	1	hrefs and (drag or spring)	true	refused	1	if hrefs and (drag or spring): pos=at_windows_put(pos:, s: AT_WINDOWS_HIT, emit:, edit dst:)
+owner.lsrk	98	1	or	and	refused	1	if hrefs and (drag or spring): pos=at_windows_put(pos:, s: AT_WINDOWS_HIT, emit:, edit dst:)
+owner.lsrk	99	1	and	or	refused	1	if hrefs and drag: pos=at_windows_put(pos:, s: AT_WINDOWS_DRAG, emit:, edit dst:)
+owner.lsrk	99	1	hrefs and drag	true	refused	1	if hrefs and drag: pos=at_windows_put(pos:, s: AT_WINDOWS_DRAG, emit:, edit dst:)
+owner.lsrk	101	1	hrefs and local	true	refused	1	if hrefs and local: pos=at_windows_put(pos:, s: AT_WINDOWS_DROP, emit:, edit dst:)
+owner.lsrk	103	1	hrefs and spring	true	refused	1	if hrefs and spring: pos=at_windows_put(pos:, s: AT_WINDOWS_SPRING, emit:, edit dst:)
+owner.lsrk	106	1	owner and window and policy[13]!=0	false	refused	1	if owner and window and policy[13]!=0: pos=at_windows_put(pos:, s: AT_WINDOWS_VIEWPORT, emit:, edit dst:)
+owner.lsrk	107	1	window and policy[3]!=0	false	refused	1	if window and policy[3]!=0: pos=at_windows_put(pos:, s: AT_WINDOWS_REGIONS, emit:, edit dst:)
+owner.lsrk	108	1	window and policy[2]!=0	false	refused	1	if window and policy[2]!=0: pos=at_windows_put(pos:, s: AT_WINDOWS_OWNER_KEYBOARD, emit:, edit dst:)
+owner.lsrk	110	1	snap	true	refused	1	if snap: pos=at_windows_put(pos:, s: AT_WINDOWS_SNAP, emit:, edit dst:)
+owner.lsrk	111	1	needs_credit and scroll and viewport	true	refused	1	if needs_credit and scroll and viewport: pos=at_windows_put(pos:, s: AT_WINDOWS_CREDIT, emit:, edit dst:)
+owner.lsrk	111	1	and	or	refused	2	if needs_credit and scroll and viewport: pos=at_windows_put(pos:, s: AT_WINDOWS_CREDIT, emit:, edit dst:)
+owner.lsrk	115	1	and	or	refused	1	if policy[6]!=0 and scroll and viewport:
+owner.lsrk	115	1	policy[6]!=0 and scroll and viewport	true	refused	1	if policy[6]!=0 and scroll and viewport:
+owner.lsrk	116	1	not	(removed)	refused	1	if not owner: pos=at_windows_put(pos:, s: AT_WINDOWS_TERMS_REFRESH, emit:, edit dst:)
+owner.lsrk	117	1	policy[7]!=0	false	refused	1	if policy[7]!=0: pos=at_windows_put(pos:, s: AT_WINDOWS_DYNAMIC, emit:, edit dst:)
+owner.lsrk	119	1	owner and scroll	true	refused	1	if owner and scroll: pos=at_windows_put(pos:, s: AT_WINDOWS_TERMS, emit:, edit dst:)
+owner.lsrk	119	1	owner and scroll	false	refused	1	if owner and scroll: pos=at_windows_put(pos:, s: AT_WINDOWS_TERMS, emit:, edit dst:)
+owner.lsrk	120	1	window and (modal or owner)	false	refused	1	if window and (modal or owner):
+owner.lsrk	122	1	pos>as_i64(dst.len)	true	refused	1	if pos>as_i64(dst.len): return -pos

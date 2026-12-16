@@ -22,12 +22,12 @@ fn main() {
     }
     println!("storage {} {}", rust.capacity(), buf.capacity());
     for round in 0..10 {
-        let mut pair = [0; 2];
-        for arm in [round % 2, 1 - round % 2] {
+        let mut pair = [0; 3];
+        for arm in [round % 2, 1 - round % 2, 2] {
             let start = Instant::now();
             for _ in 0..4096 {
                 for h in black_box(&inputs) {
-                    if arm == 0 {
+                    if arm != 1 {
                         rust.clear();
                         motion::emit_effect_hooks(&mut rust, h);
                         black_box(rust.as_bytes());
@@ -42,7 +42,7 @@ fn main() {
             pair[arm] = start.elapsed().as_nanos();
         }
         if round > 0 {
-            println!("{} {}", pair[0], pair[1]);
+            println!("{} {} {}", pair[0], pair[1], pair[2]);
         }
     }
 }
