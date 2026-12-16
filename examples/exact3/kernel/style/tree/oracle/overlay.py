@@ -18,16 +18,8 @@ def apply(dest):
     span('            by_id: HashMap','            document_style:', '            graph: Graph::default(),\n')
     span('    pub fn apply(', '    pub fn node_by_key(')
     span('    pub fn find_by_id(', '    pub fn find_first_by_test_id(')
-    span('    pub fn select_chosen(', '    fn is_neutral_header(')
-    span('    fn bare_text_style(', '    fn control_text_start(')
-    span('    fn inherited_source(', '\n}\n')
-    s=s.replace('let Some(&idx) = self.by_id.get(&view)', 'let Some(idx) = self.graph.slot(view)')
-    s=s.replace('let Some(&cidx) = self.by_id.get(&child)','let Some(cidx) = self.graph.slot(child)')
-    s=s.replace('for &child in &n.children','for &child in self.graph.children(idx)')
-    s=s.replace('self.nodes[idx].children.iter()', 'self.graph.children(idx).iter()')
-    s=s.replace('n.children.', 'self.graph.children(idx).')
-    s=s.replace('self.by_id.get(child).is_some_and(|&cidx|', 'self.graph.slot(*child).is_some_and(|cidx|')
-    s=s.replace('self.nodes[cidx].node_type','self.kind(cidx)').replace('cn.node_type','self.kind(cidx)').replace('n.node_type','self.kind(idx)')
+    span('    pub fn env_with_root_insets(', '    /// Update the environment')
+    span('    /// All `<option>` choices', '\n}\n')
     s=s.replace('self.tree.nodes[s].id','self.tree.graph.record(s).id')
     method('children','self.tree.graph.children(self.idx).to_vec()')
     method('child_nodes', '''let tree=self.tree;
@@ -46,4 +38,4 @@ def apply(dest):
             if src.mask.has(id){out.copy_rows(src,StyleMask::of(id))}
         }
         out''')
-    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','tree','cascade')))
+    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','tree','cascade','starts')))

@@ -122,6 +122,8 @@ fn ks_tt_source(s: Slice[u8],mode: u32) -> u32:
 fn ks_tt_case(tag: u32,s: Slice[u8]) -> bool:
 	facets fuel
 	if tag==1: return ks_tt_graph(s)
+	if tag==11: return ks_tt_platform(s)
+	if tag==12: return ks_tt_insets(s)
 	if tag==10: return ks_tt_error(code: 13,id: 9,text: s)
 	let x=s.read_u32_le(0)
 	let y=s.read_u32_le(4)
@@ -344,3 +346,83 @@ fn test_ks_tree_capacity_edges() -> bool:
 		let v=ks_tree_apply(op:,kids: kid.as_slice().take(0),edit head: h.as_mut_slice(),edit nodes: a.as_mut_slice(),edit index: index.as_mut_slice(),edit edges: e.as_mut_slice(),edit roots: r.as_mut_slice())
 		if v!=invalid: return false
 	return true
+
+fn ks_tt_platform(s: Slice[u8]) -> bool:
+	let p=s.tail(24+s.read_u32_le(20))
+	let q=p.tail(4+p.read_u32_le(0))
+	var state=ks_tree_start(column: s.read_u32_le(0),kind: s.read_u32_le(4),appearance: s.read_u32_le(8),control: s.read_u32_le(12),semantic: s.tail(24).take(s.read_u32_le(20)),role: p.tail(4).take(p.read_u32_le(0)),navigation: s.read_u32_le(16)!=0)
+	let count=q.read_u32_le(0)
+	for i in 0..<count:
+		let code=q[4+i]
+		if code==2: state=ks_tree_scan(state:,control: 2,role: b"",controls: false)
+		else if code>=3: state=ks_tree_scan(state:,control: 0xffffffff,role: b"tab",controls: code==4)
+		else: state=ks_tree_scan(state:,control: 0xffffffff,role: b"",controls: false)
+	var after: u32=0
+	var mask: u32=0
+	for i in 0..<5:
+		let next=ks_tree_first_start(state:,named: false,after:)
+		if next==0: return mask==q.read_u32_le(4+count)
+		if next<=after: return false
+		after=next
+		if next<=3: mask=mask|(as_u32(1)<<(next-1))
+		else:
+			if next>=8: mask=mask|64
+			if next==5 or next==8: mask=mask|40
+			else if next==6 or next==9: mask=mask|56
+			else if next==7 or next==10: mask=mask|24
+			else: return false
+	return false
+
+fn ks_tt_insets(s: Slice[u8]) -> bool:
+	var safe: FixedArray[u32,4]=fixed_new()
+	var root: FixedArray[u32,4]=fixed_new()
+	var local: FixedArray[u32,4]=fixed_new()
+	var result: FixedArray[u32,4]=fixed_new()
+	var n: f32=1.0
+	for i in 0..<4:
+		safe[i]=f32_to_bits(n)
+		root[i]=f32_to_bits(n+4.0)
+		local[i]=f32_to_bits(n+8.0)
+		n+=1.0
+	safe[0]=0x80000000
+	let flags=s.read_u32_le(0)
+	if not ks_tree_insets(local: local.as_slice().take((flags&2)*2),root: root.as_slice().take((flags&1)*4),safe: safe.as_slice(),edit result: result.as_mut_slice()): return false
+	for i in 0..<4:
+		if result[i]!=s.read_u32_le(4+4*i): return false
+	return true
+
+@export_abi
+fn test_ks_tree_start_boundaries() -> bool:
+	if ks_tree_start(column: 3,kind: 0,appearance: 0,control: 0xffffffff,semantic: b"",role: b"RadioGroup",navigation: false)!=0: return false
+	if ks_tree_named(own: true,id: 255,declared: false,requested: false)!=256: return false
+	if ks_tree_named(own: false,id: 1,declared: false,requested: false)!=0: return false
+	if ks_tree_named(own: true,id: 1,declared: true,requested: false)!=0: return false
+	if ks_tree_named(own: true,id: 256,declared: true,requested: true)!=0: return false
+	for col in 0..<6:
+		let slot=ks_tree_font_slot(id: 2,column: col,count: 3)
+		if col==1:
+			if slot!=0x80000003: return false
+		else if col==2 or col==3:
+			if slot!=9+col: return false
+		else if slot!=9: return false
+	if ks_tree_font_slot(id: 255,column: 2,count: 256)!=1023: return false
+	if ks_tree_font_slot(id: 256,column: 2,count: 257)!=0: return false
+	if ks_tree_font_slot(id: 2,column: 0,count: 2)!=0: return false
+	let state: u32=1|8|(9<<8)
+	if ks_tree_first_start(state:,named: true,after: 0)!=1: return false
+	if ks_tree_first_start(state:,named: true,after: 1)!=2: return false
+	if ks_tree_first_start(state:,named: true,after: 2)!=4: return false
+	if ks_tree_first_start(state:,named: true,after: 3)!=4: return false
+	if ks_tree_first_start(state:,named: true,after: 4)!=9: return false
+	if ks_tree_first_start(state:,named: true,after: 9)!=0: return false
+	if ks_tree_scan(state: 2,control: 0,role: b"Tab",controls: true)!=2: return false
+	if ks_tree_option(control: 3,option: true,hasValue: true,disabled: true)!=0: return false
+	if ks_tree_option(control: 4,option: false,hasValue: true,disabled: true)!=0: return false
+	for i in 0..<4:
+		if ks_tree_option(control: 4,option: true,hasValue: (i&1)!=0,disabled: (i&2)!=0)!=1+2*i: return false
+	var v: FixedArray[u32,4]=fixed_new()
+	var output: FixedArray[u32,4]=fixed_new()
+	if ks_tree_insets(local: v.as_slice().take(1),root: v.as_slice(),safe: v.as_slice(),edit result: output.as_mut_slice()): return false
+	if ks_tree_insets(local: v.as_slice(),root: v.as_slice().take(3),safe: v.as_slice(),edit result: output.as_mut_slice()): return false
+	if ks_tree_insets(local: v.as_slice(),root: v.as_slice(),safe: v.as_slice().take(2),edit result: output.as_mut_slice()): return false
+	return not ks_tree_insets(local: v.as_slice(),root: v.as_slice(),safe: v.as_slice(),edit result: output.as_mut_slice().take_mut(3))

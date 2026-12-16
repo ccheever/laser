@@ -41,3 +41,23 @@ ks_tree_copy returns the required byte count, or 257 for bad masks.
 ks_tree_relative requires one output slot per input. The return is
 the number of parent-font reads, followed in the output by reads
 of the element font. A short buffer gives u32::MAX.
+
+For platform starts call ks_tree_start with metric column, node kind,
+appearance, control ordinal, semantic tag, accessibility role and
+presence of a parent navigation key. Supply all ones for a missing
+control. Feed every child to ks_tree_scan while the low mask has
+either bit in 6. A missing child has no control, role or target.
+A tab list needs one tab with controls. A radio group needs at least
+one child and all children must be radios. Iterate ks_tree_first_start
+from zero, using the last answer as the cursor. Zero terminates.
+Selectors 1 through 4 pick header, tab bar, segmented and named text.
+Selectors 5 through 7 pick web field, button and projected button.
+Selectors 8 through 10 pick their neutral equivalents.
+
+ks_tree_named supplies a one-based text ID for a matching shorthand
+mode. ks_tree_font_slot selects a one-based flat index in the four
+columns, or sets the top bit for a one-based per-tree iOS entry.
+Changing the root font size invalidates the per-tree entries.
+ks_tree_option returns presence, explicit value and disabled in bits
+0 to 2. ks_tree_insets takes four raw words per present inset group,
+chooses local, root or safe and writes all four or none.

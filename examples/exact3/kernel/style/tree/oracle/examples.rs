@@ -546,4 +546,154 @@ fn main() {
     masks();
     choices();
     relative();
+    starts();
+}
+
+fn starts() {
+    use style::metrics::{set_column, Column};
+    for column in [Column::Web, Column::Neutral] {
+        set_column(column);
+        for (kind, appearance, ty, role, tag, navigation, children) in [
+            (5, Appearance::Auto, "", "", "", false, &[][..]),
+            (5, Appearance::None, "", "", "", false, &[]),
+            (5, Appearance::Textfield, "", "", "", false, &[]),
+            (8, Appearance::Auto, "button", "", "", false, &[]),
+            (8, Appearance::Auto, "button", "tab", "", false, &[]),
+            (8, Appearance::Auto, "button", "menuitem", "", false, &[]),
+            (
+                8,
+                Appearance::Auto,
+                "button",
+                "menuitemcheckbox",
+                "",
+                false,
+                &[],
+            ),
+            (
+                8,
+                Appearance::Auto,
+                "button",
+                "menuitemradio",
+                "",
+                false,
+                &[],
+            ),
+            (
+                8,
+                Appearance::Auto,
+                "button",
+                "menuitemradio ",
+                "",
+                false,
+                &[],
+            ),
+            (8, Appearance::Auto, "button", "Tab", "", false, &[]),
+            (0, Appearance::Auto, "", "", "header", false, &[]),
+            (0, Appearance::Auto, "", "", "header", true, &[]),
+            (0, Appearance::Auto, "", "", "Header", true, &[]),
+            (0, Appearance::Auto, "", "tablist", "", false, &[0, 1, 3]),
+            (0, Appearance::Auto, "", "tablist", "", false, &[3, 4, 0]),
+            (0, Appearance::Auto, "", "tablist", "", false, &[4, 4]),
+            (0, Appearance::Auto, "", "radiogroup", "", false, &[]),
+            (0, Appearance::Auto, "", "radiogroup", "", false, &[0, 2]),
+            (0, Appearance::Auto, "", "radiogroup", "", false, &[2, 1, 2]),
+            (0, Appearance::Auto, "", "radiogroup", "", false, &[2, 0]),
+            (0, Appearance::Auto, "", "radiogroup", "", false, &[2, 2]),
+            (
+                8,
+                Appearance::Auto,
+                "button",
+                "radiogroup",
+                "header",
+                true,
+                &[2, 2],
+            ),
+            (5, Appearance::Auto, "", "tablist", "header", true, &[4]),
+        ] {
+            let mut t = StyleTree::new();
+            let mut s = StyleProps::default();
+            s.appearance = appearance;
+            s.mask.set(StyleId::Appearance);
+            let mut ops = vec![
+                operation(0, 1, 0, &[]),
+                operation(0, 2, kind, &[]),
+                prop(2, PropId::Type, ty),
+                prop(2, PropId::AccessibilityRole, role),
+                prop(2, PropId::SemanticTag, tag),
+                patch(2, s),
+                operation(3, 1, 0, &[2]),
+            ];
+            if navigation {
+                ops.push(prop(1, PropId::NavigationKey, "nav"))
+            }
+            let mut ids = vec![];
+            for (i, &code) in children.iter().enumerate() {
+                let id = 3 + i as u32;
+                ids.push(id);
+                if code == 0 {
+                    continue;
+                }
+                ops.push(operation(0, id, if code == 2 { 8 } else { 0 }, &[]));
+                if code == 2 {
+                    ops.push(prop(id, PropId::Type, "radio"))
+                }
+                if code >= 3 {
+                    ops.push(prop(id, PropId::AccessibilityRole, "tab"))
+                }
+                if code == 4 {
+                    ops.push(prop(id, PropId::AccessibilityControls, "target"))
+                }
+            }
+            ops.push(operation(3, 2, 0, &ids));
+            t.apply(&ops).unwrap();
+            let n = t.node(2).unwrap();
+            let mut v = vec![];
+            words(
+                &mut v,
+                &[
+                    column as u32,
+                    kind,
+                    n.style.appearance as u32,
+                    control::control_kind(n.node_type, n.props).map_or(u32::MAX, |c| c as u32),
+                    navigation as u32,
+                ],
+            );
+            bytes(&mut v, tag.as_bytes());
+            bytes(&mut v, role.as_bytes());
+            bytes(&mut v, children);
+            let mask = [
+                StyleId::BorderWidthBottom,
+                StyleId::BorderWidthTop,
+                StyleId::BorderRadiusTopLeft,
+                StyleId::TextAlign,
+                StyleId::WhiteSpace,
+                StyleId::TextTransform,
+                StyleId::LineHeight,
+            ]
+            .into_iter()
+            .enumerate()
+            .fold(0, |bits, (i, id)| bits | (u32::from(n.starts(id)) << i));
+            words(&mut v, &[mask]);
+            emit(11, v);
+        }
+    }
+    set_column(Column::Web);
+    for flags in 0..4 {
+        let mut t = StyleTree::new();
+        let mut env = Env::new(-0., 2., 3., 4.);
+        if flags & 1 != 0 {
+            env.root_local = Some([5., 6., 7., 8.])
+        }
+        if flags & 2 != 0 {
+            env.local = Some([9., 10., 11., 12.])
+        }
+        t.set_env(env);
+        let mut v = vec![];
+        words(&mut v, &[flags]);
+        words(
+            &mut v,
+            &t.env_with_root_insets().local.unwrap().map(f32::to_bits),
+        );
+        emit(12, v);
+    }
 }

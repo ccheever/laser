@@ -99,3 +99,25 @@ relative_order	if ids[i]==font:	if ids[i]!=font:
 relative_rest	if ids[i]!=font:	if ids[i]==font:
 relative_short	if order.len<ids.len:	if order.len<=ids.len:
 child_failure	s: b"child node exists"	s: b"child node missing"
+neutral_header	navigation and ks_tree_spelling	not navigation and ks_tree_spelling
+neutral_tablist	word: b"tablist"	word: b"tab"
+neutral_group	word: b"radiogroup"	word: b"radio"
+projected_menu	word: b"menuitemcheckbox"	word: b"menuitemcheck"
+field_appearance	kind==5 and appearance!=1	kind==5 and appearance==1
+neutral_template	template+=3	template+=2
+tab_controls	(state&2)!=0 and controls	(state&2)!=0 and not controls
+radio_children	if control!=2: return state	if control==2: return state
+start_text	after<4 and named	after<3 and named
+start_precedence	after==0 and (state&1)	after==1 and (state&1)
+start_control	after<template: return template	after<=template: return template
+text_own	not own or id>255	own or id>255
+text_shorthand	declared!=requested	declared==requested
+text_ios	0x80000001+id	0x80000000+id
+text_offset	id*4+column+1	id*4+column
+text_limit	id>=count or id>255	id>count or id>255
+select_children	control!=4 or not option	control!=4 and not option
+select_value	if hasValue: flags=flags|2	if not hasValue: flags=flags|2
+select_disabled	if disabled: flags=flags|4	if not disabled: flags=flags|4
+insets_local	result[i]=local[i]	result[i]=safe[i]
+insets_root	result[i]=root[i]	result[i]=safe[i]
+insets_short	if result.len!=4: return false	if result.len==4: return false

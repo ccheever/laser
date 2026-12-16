@@ -62,3 +62,21 @@ the combined replay. On the restart fault_local.lsrk returned
 because mode 2 already returns whenever own is true. The
 deterministic fault now excludes computed local reads by using
 mode < 1. It must fail a test with an authored local row.
+
+[observed] On 3214567e the stock tree emitted 50 more records
+across the web and neutral columns and the four combinations of
+local and document insets. The full 470 records matched in the
+runtime overlay. Skipping each of the 21 tree bindings in turn
+changed the result or failed the example. The focused replay ran
+35 tests on optimized native, ASan and UBSan, Pilot and Wasm.
+The Wasm build reported 376 of 598 Lean sites approved. All 22 new
+targeted faults were detected. The first sweep of starts.lsrk found
+a missing test for a nonmatching group role. The private state test
+now checks the case-sensitive RadioGroup spelling.
+
+[observed] The first overlay replacement left a detached comment
+and rustc failed with E0584, “found a documentation comment that
+doesn't document anything”. Include the preceding documentation
+in the replaced range. The focused test initially used the reserved
+name out and unavailable as_f32. The compiler reported LSR0002 and
+LSR0102. The fixture now uses a float counter and an output buffer.
