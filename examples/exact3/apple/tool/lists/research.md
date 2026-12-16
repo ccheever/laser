@@ -44,3 +44,15 @@ conditions on normalized fields, first foreign ID, counts and ordered
 different item IDs. Rows use numeric IDs and sorted maps of request
 identities. No view tree, cache allocation, Core Text or UIKit lifecycle
 is exercised by these values. A missing numeric call has a separate bit.
+
+## Probe observations
+
+[observed] The 426 comparisons now include the child status and output
+prefix, release and development wake seeds, XCTest log filter, forbidden
+symbols, paired fold and refresh success or refusal strings, width and
+chrome target samples. The status and log combinations are synthetic.
+The Rust fixture supplies the original wake assertions and marker
+strings. Several forbidden names contain RefreshHost, so ordinal one
+wins even if a different symbol occurs earlier in the dump. Width is
+compared only on finite nonnegative sizing samples. These are private
+test predicates. They implement no Swift or engine runtime.

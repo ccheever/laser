@@ -25,9 +25,17 @@ type Result<T> = std::result::Result<T,String>;
         src += function('list/measurement',f)
     src += function('list/window_work','parenting_failure')
     src += function('list/row_recycle','compare_requests')
-    for part in ['cadence','paging','metrics']:
+    from extract import observations
+    src+='use std::process::{Command,Stdio};\n'+function('list/measurement','run_probe_child')
+    from device import reference
+    src+=observations(source)+reference(rust)
+    for part in ['cadence','paging','metrics','probes']:
         src+=Path('oracle/'+part+'.rs').read_text()
-    return src+'fn main(){cadence();paging();metrics();recycle();}\n'
+    return src+'''fn main(){
+        let args=std::env::args().collect::<Vec<_>>();
+        if args.len()>1 && args[1]=="--child" {print!("{}",args[2]);std::process::exit(args[3].parse().unwrap());}
+        cadence();paging();metrics();recycle();probes();devices();
+    }'''
 
 def bootstrap(rust,work,run):
     lib=Path(os.environ['CARGO_TARGET_DIR'])/'debug'
@@ -36,4 +44,4 @@ def bootstrap(rust,work,run):
     (work/'observations.rs').write_text(helpers(rust))
     run(['rustc','--edition=2021','observations.rs','--extern',f'serde_json={dep}',
          *[f'-Ldependency={p}' for p in dirs]])
-    return run(['./observations'])
+    return ''.join(s+'\n' for s in run(['./observations']).splitlines() if s.startswith('["'))

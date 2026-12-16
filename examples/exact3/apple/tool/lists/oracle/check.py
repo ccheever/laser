@@ -41,6 +41,11 @@ def main():
         run([laser,'build','lists.lsrk','--lean','--release','--static-lib','liblists.a','--emit-abi','abi'],env=native)
         return measure(work,run)
     vectors = Path('oracle/vectors.jsonl')
+    if mode == ['device']:
+        from device import verify
+        raw=harvest()
+        Path('oracle/device.jsonl').write_text(''.join(line for line in raw.splitlines(True) if json.loads(line)[0] in ['tree','event']))
+        return verify(work,run,laser,native)
     if mode != ['replay']:
         raw = harvest()
         if mode == ['harvest']: vectors.write_text(raw)

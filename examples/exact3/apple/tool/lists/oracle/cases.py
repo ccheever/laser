@@ -39,4 +39,25 @@ def render(kind,args):
                'let n=at_lists_requests('+', '.join(params)+', edit totals: totals.as_mut_slice(), edit differences: d.as_mut_slice())',
                f'if n!={len(diff)} or totals[0]!={left} or totals[1]!={right}: return false']
         return body+[f'if d[{i}]!={x}: return false' for i,x in enumerate(diff)]+['return true']
+    return probe(kind,args)
+
+def lit(s):
+    return 'b"'+''.join(f'\\x{b:02x}' for b in s.encode())+'"'
+
+def probe(kind, a):
+    b=lambda x:str(x).lower()
+    if kind=='scroll': return [f'return at_lists_scroll({lit(a[0])})=={b(a[1])}']
+    if kind=='child': return [f'return at_lists_child(ok: {b(a[0])}, stdout: {lit(a[1])})=={b(a[2])}']
+    if kind=='symbol': return [f'return at_lists_symbol({lit(a[0])})=={a[1]}']
+    if kind=='probe':
+        return [f'return at_lists_probe(kind: {a[0]}, ok: {b(a[1])}, stdout: {lit(a[2])}, stderr: {lit(a[3])})=={b(a[4])}']
+    if kind=='wake':
+        offsets=[0]
+        for msg in a[3]: offsets.append(offsets[-1]+len(msg.encode()))
+        body,v=array('bounds','u32',offsets)
+        text=lit(''.join(a[3]))
+        return body+[f'return at_lists_wake(seed: {a[0]}, armed: {b(a[1])}, stalled: {b(a[2])}, text: {text}, bounds: {v})=={b(a[4])}']
+    if kind=='width':
+        return [f'return at_lists_width(n: {len(a[0].encode())}, size: {a[1]}, bound: {a[2]})=={a[3]}']
+    if kind=='chrome': return [f'return at_lists_chrome(retained: {a[0]}, rebuilt: {a[1]})=={b(a[2])}']
     raise ValueError(kind)

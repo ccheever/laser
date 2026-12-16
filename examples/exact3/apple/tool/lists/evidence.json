@@ -16,8 +16,8 @@
       "--emit-abi",
       "abi"
     ],
-    "approved": 93,
-    "residual": 40
+    "approved": 127,
+    "residual": 46
   },
   "rung2": {
     "oracle": "rustc --edition=2021 observations.rs with Cargo serde_json and run observations",
@@ -27,7 +27,7 @@
       "tests.lsrk",
       "--json"
     ],
-    "passed": 260,
+    "passed": 426,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
