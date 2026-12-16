@@ -30,7 +30,15 @@ def library(parent=None):
     files.extend(parent/'shared'/(name+'.lsrk') for name in services)
     files.extend(root/name for name in vendored+parts)
     origin=origin_source(parent,lead)
-    return lead['library'](extra=['table','number'])+'\n'+origin+'\n'+'\n'.join(lead['joined'](p).expandtabs(2) for p in files)
+    source=lead['library'](extra=['table','number'])+'\n'+origin+'\n'+'\n'.join(lead['joined'](p).expandtabs(2) for p in files)
+
+    # Flattening makes every public helper a Wasm host entry. Keep the
+    # materializer's arenas inside the calling slice-based operations.
+    for name in ('forma_materialize','forma_probe_fold'):
+        signature='pub fn '+name+'('
+        assert source.count(signature)==1,name
+        source=source.replace(signature,'fn '+name+'(')
+    return source
 
 if __name__=='__main__':
     print(body() if sys.argv[1:] == ['--body'] else library())

@@ -44,7 +44,7 @@ the actual imports in 25 sibling tests.
 
 The four Rust drivers have 2,799 lines and the adapter Rust files
 2,328. The adapter Python scripts have 460 lines and the other Python
-scripts 831. The K tests have 1,936 lines plus the extra mutation
+scripts 839. The K tests have 1,936 lines plus the extra mutation
 guards in oracle/edge_tests.lsrk and five reproducers.
 There are 780 fixed vector records. Generated checks, joined sources
 and ABI files go to CARGO_TARGET_DIR.

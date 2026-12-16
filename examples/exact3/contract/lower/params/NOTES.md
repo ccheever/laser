@@ -8,6 +8,11 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
+* For the flat Wasm join keep forma_materialize and forma_probe_fold
+  private after stripping imports. The first standalone Wasm build
+  rejected the public arena arguments. oracle/join.py now keeps
+  those two helpers internal. The original provider is unchanged.
+
 * scale.rs imports the kernel style resolve, scale and shadows bundle as
   kernel_api.lsrk. The separate module test uses the unmodified
   provider. The lead's flat build strips imports and would collide
