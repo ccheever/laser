@@ -18,8 +18,9 @@ pub fn test_cl_assets_family_limits() -> bool:
   var plans: FixedArray[u32,2]=fixed_new()
   var answer: FixedArray[u32,2]=fixed_new()
   plans[1]=CL_NONE
-  if cl_replace_family(keys: b"\x00A",ends: end.as_slice(),plans: plans.as_slice(),pairs: plans.as_slice().take(0),name: b"A",cache: true,edit answer: answer.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"\x00A"): return false
-  if cl_replace_family(keys: b"AB",ends: end.as_slice(),plans: plans.as_slice(),pairs: plans.as_slice().take(0),name: b"ab",cache: false,edit answer: answer.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"ab"): return false
+  var catalog_slots: FixedArray[u64,32]=fixed_new()
+  if cl_replace_family(keys: b"\x00A",ends: end.as_slice(),plans: plans.as_slice(),pairs: plans.as_slice().take(0),name: b"A",cache: true,edit answer: answer.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: catalog_slots.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"\x00A"): return false
+  if cl_replace_family(keys: b"AB",ends: end.as_slice(),plans: plans.as_slice(),pairs: plans.as_slice().take(0),name: b"ab",cache: false,edit answer: answer.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: catalog_slots.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"ab"): return false
   if cl_assets_round(bits: 0x3e7ffffe,width: true)!=2 or cl_assets_round(bits: 0x3e800000,width: true)!=3: return false
   return cl_assets_round(bits: 0x3fbfffff,width: false)==1 and cl_assets_round(bits: 0x3fc00000,width: false)==2
 
@@ -356,7 +357,8 @@ pub fn test_cl_assets_skipped_face() -> bool:
   if rows[12]!=100 or rows[13]!=300 or rows[17]!=1 or rows[26]!=0: return false
   var dst: FixedArray[u8,8]=fixed_new()
   var answer: FixedArray[u32,2]=fixed_new()
-  return cl_replace_family(keys: b"",ends: rows.as_slice().take(0),plans: rows.as_slice().take(0),pairs: rows.as_slice().take(0),name: b"\"\"",cache: false,edit answer: answer.as_mut_slice(),edit dst: dst.as_mut_slice())==cl_assets_span(a: CL_NONE,b: 0)
+  var catalog_slots: FixedArray[u64,32]=fixed_new()
+  return cl_replace_family(keys: b"",ends: rows.as_slice().take(0),plans: rows.as_slice().take(0),pairs: rows.as_slice().take(0),name: b"\"\"",cache: false,edit answer: answer.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: catalog_slots.as_mut_slice())==cl_assets_span(a: CL_NONE,b: 0)
 
 @export_abi
 pub fn test_cl_assets_role_and_watch() -> bool:
@@ -554,8 +556,9 @@ pub fn test_cl_assets_snapshot() -> bool:
   css[0]=CL_NONE
   if cl_assets_measure(names: b"Body",ends: end.as_slice(),tags: kind.as_slice(),limits: limit.as_slice(),css: css.as_slice(),key: b"Body",edit selected: answer.as_mut_slice())!=CL_ASSETS_ABSENT: return false
   css[0]=650
-  if cl_assets_stack_lookup(keys: b"Body",ends: end.as_slice(),plans: plan.as_slice(),pairs: css.as_slice().take(2),name: b"Absent",cache: false,edit answer: answer.as_mut_slice())!=CL_NONE: return false
-  let family=cl_assets_stack_lookup(keys: b"Body",ends: end.as_slice(),plans: plan.as_slice(),pairs: css.as_slice().take(2),name: b"BODY",cache: false,edit answer: answer.as_mut_slice())
+  var catalog_slots: FixedArray[u64,32]=fixed_new()
+  if cl_assets_stack_lookup(keys: b"Body",ends: end.as_slice(),plans: plan.as_slice(),pairs: css.as_slice().take(2),name: b"Absent",cache: false,edit answer: answer.as_mut_slice(),edit slots: catalog_slots.as_mut_slice())!=CL_NONE: return false
+  let family=cl_assets_stack_lookup(keys: b"Body",ends: end.as_slice(),plans: plan.as_slice(),pairs: css.as_slice().take(2),name: b"BODY",cache: false,edit answer: answer.as_mut_slice(),edit slots: catalog_slots.as_mut_slice())
   return family==0 and answer[0]==91 and answer[1]==1 and answer[2]==1301
 
 @export_abi

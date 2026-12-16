@@ -15,3 +15,118 @@ pub fn test_cl_assets_text_pages() -> bool:
   if cl_assets_text_page(bytes: b"abcd",length: 3,offset: 0,serial: 0)!=CL_NONE: return false
   if cl_assets_text_page(bytes: b"x\xff",length: 2,offset: 0,serial: 0)!=CL_NONE: return false
   return cl_assets_text_page(bytes: b"cat\xf0",length: 4,offset: 0,serial: 0)==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_page_transaction() -> bool:
+  facets fuel
+  var job: FixedArray[u64,15]=fixed_new()
+  var q: FixedArray[u64,8]=fixed_new()
+  var ends: FixedArray[u64,2]=fixed_new()
+  var result_words: FixedArray[u64,2]=fixed_new()
+  result_words[0]=111
+  if cl_assets_read_open(generation: 0,package: false,edit job: job.as_mut_slice(),edit request: q.as_mut_slice())!=5: return false
+  if cl_assets_read_open(generation: 1,package: true,edit job: job.as_mut_slice(),edit request: q.as_mut_slice())!=3 or q[2]!=2 or job[10]!=1: return false
+  if cl_assets_read_open(generation: 7,package: false,edit job: job.as_mut_slice(),edit request: q.as_mut_slice())!=3 or q[2]!=1: return false
+  var n: u32=0
+  for i in 0..<5:
+    var count: u32=0
+    if i==1: count=8192
+    if i==2: count=4
+    let result=cl_assets_read_complete(edit job: job.as_mut_slice(),edit request: q.as_mut_slice(),ends: ends.as_slice().take(n),generation: 7,serial: as_u64(i+1),handle: 1,error: 0,count:,first: 0,second: 0,real: b"",base: b"",cancel: false,edit published: result_words.as_mut_slice())
+    if i==4:
+      if result!=0 or result_words[0]!=8196 or result_words[1]!=0 or job[13]!=0: return false
+    else:
+      if result!=3 or result_words[0]!=111: return false
+      if count>0:
+        ends[n]=job[14]
+        n+=1
+      if job[12]!=as_u64(n) or q[6]!=job[14]: return false
+  if ends[0]!=8192 or ends[1]!=8196: return false
+  return cl_assets_read_complete(edit job: job.as_mut_slice(),edit request: q.as_mut_slice(),ends: ends.as_slice(),generation: 7,serial: 5,handle: 1,error: 0,count: 0,first: 0,second: 0,real: b"",base: b"",cancel: false,edit published: result_words.as_mut_slice())==5
+
+@export_abi
+pub fn test_cl_assets_page_failure() -> bool:
+  facets fuel
+  var job: FixedArray[u64,15]=fixed_new()
+  var q: FixedArray[u64,8]=fixed_new()
+  var ends: FixedArray[u64,2]=fixed_new()
+  var result_words: FixedArray[u64,2]=fixed_new()
+  result_words[0]=999
+  if cl_assets_read_open(generation: 1,package: false,edit job: job.as_mut_slice().take_mut(14),edit request: q.as_mut_slice())!=5: return false
+  if cl_assets_read_open(generation: 1,package: false,edit job: job.as_mut_slice(),edit request: q.as_mut_slice().take_mut(7))!=5: return false
+  if cl_assets_read_open(generation: 1,package: false,edit job: job.as_mut_slice(),edit request: q.as_mut_slice())!=3: return false
+  for i in 0..<3:
+    var e: u32=0
+    var serial: u64=1
+    if i==0: serial=2
+    if i==1: e=4
+    if i==2: e=1
+    let result=cl_assets_read_complete(edit job: job.as_mut_slice(),edit request: q.as_mut_slice(),ends: ends.as_slice().take(0),generation: 1,serial:,handle: 0,error: e,count: 0,first: 0,second: 0,real: b"",base: b"",cancel: false,edit published: result_words.as_mut_slice())
+    if i<2 and (result!=5 or job[13]!=1): return false
+    if i==2 and (result!=1 or result_words[1]!=3 or result_words[0]!=999): return false
+  var pages: Arena[ClAssetPage]=arena_new(0)
+  ends[0]=8193
+  if cl_assets_restore_pages(ends: ends.as_slice(),length: 0,edit pages:) or pages.len!=0: return false
+  ends[0]=0
+  return not cl_assets_restore_pages(ends: ends.as_slice().take(1),length: 0,edit pages:)
+
+@export_abi
+pub fn test_cl_assets_sfnt_loans() -> bool:
+  facets fuel
+  var r: FixedArray[u32,9]=fixed_new()
+  if cl_assets_sfnt_range(length: 0,table: false,row: r.as_slice())!=0: return false
+  if cl_assets_sfnt_range(length: 4294967312,table: false,row: r.as_slice())!=1048572: return false
+  if cl_assets_sfnt_range(length: 18,table: false,row: r.as_slice())!=18: return false
+  if cl_assets_sfnt_range(length: 18,table: true,row: r.as_slice().take(6))!=CL_ASSETS_ABSENT: return false
+  r[5]=4294967280
+  r[6]=32
+  if cl_assets_sfnt_range(length: 4294967312,table: true,row: r.as_slice())!=cl_assets_span(a: r[5],b: 32): return false
+  if cl_assets_sfnt_range(length: 4294967311,table: true,row: r.as_slice())!=CL_ASSETS_ABSENT: return false
+  if cl_assets_face_page(bytes: b"x",length: 4294967312,table: true,edit row: r.as_mut_slice())!=CL_NONE: return false
+  if cl_assets_face_page(bytes: b"xx",length: 1,table: false,edit row: r.as_mut_slice())!=CL_NONE: return false
+  return cl_assets_face_page(bytes: b"",length: 0,table: false,edit row: r.as_mut_slice())==0
+
+@export_abi
+pub fn test_cl_assets_quiet_font_request() -> bool:
+  facets fuel
+  let row=ClRow(attr: 3,places: 0,fonts: 7,computed: CL_NONE,within: 2)
+  let typing=ClTyping(scope: 0,shapes: 0)
+  var ancestors: FixedArray[u32,1]=fixed_new()
+  ancestors[0]=4
+  var result_words: FixedArray[u32,1]=fixed_new()
+  var broken: Arena[ClBroken]=arena_new(0)
+  for i in 0..<2:
+    var state=cl_row_check_begin(generation: 1,context: 0,ordinal: 0,row:,typing:,target: 0,inherited: false,ancestors: 1,physical: 0)
+    if cl_row_check_next(edit state:,generation: 1,name: b"font",within: ancestors.as_slice(),styles: b"")!=8: return false
+    if cl_assets_row_fonts(edit state:,generation: 1,serial: 0,source: 5,uses: 21,error: CL_NONE,name: b"font",within: ancestors.as_slice(),styles: b"")!=CL_NONE: return false
+    var error=CL_NONE
+    if i==0: error=17
+    let next=cl_assets_row_fonts(edit state:,generation: 1,serial: 0,source: 4,uses: 21,error:,name: b"font",within: ancestors.as_slice(),styles: b"")
+    if state.uses!=CL_NONE: return false
+    if i==0:
+      if next!=0: return false
+    else:
+      if next!=9: return false
+      if cl_assets_row_fonts(edit state:,generation: 1,serial: 1,source: 7,uses: 31,error: CL_NONE,name: b"font",within: ancestors.as_slice(),styles: b"")!=2 or state.uses!=31: return false
+      if not cl_row_check_reply(edit state:,generation: 1,serial: 2,op: 2,value: 0,error: 15,span: 44): return false
+    result_words[0]=CL_NONE
+    if not cl_row_check_publish(edit state:,generation: 1,edit verdicts: result_words.as_mut_slice(),edit broken:): return false
+    if i==0 and result_words[0]!=CL_NONE-2: return false
+  return result_words[0]==44 and broken.len==1 and broken.at(0).error==15
+
+@export_abi
+pub fn test_cl_assets_catalog_shape() -> bool:
+  facets fuel
+  var words: FixedArray[u32,2]=fixed_new()
+  var answer: FixedArray[u32,2]=fixed_new()
+  var slots: FixedArray[u64,12]=fixed_new()
+  let none=words.as_slice().take(0)
+  if cl_assets_measure(names: b"",ends: none,tags: words.as_slice(),limits: none,css: none,key: b"",edit selected: answer.as_mut_slice())!=CL_ASSETS_ABSENT: return false
+  if cl_assets_measure(names: b"",ends: none,tags: none,limits: words.as_slice(),css: none,key: b"",edit selected: answer.as_mut_slice())!=CL_ASSETS_ABSENT: return false
+  var end: FixedArray[u32,1]=fixed_new()
+  end[0]=4
+  var plan: FixedArray[u32,2]=fixed_new()
+  plan[0]=42
+  if cl_assets_stack_lookup(keys: b"Body",ends: end.as_slice(),plans: plan.as_slice(),pairs: none,name: b"Body",cache: false,edit answer: answer.as_mut_slice(),edit slots: slots.as_mut_slice().take_mut(1))!=CL_NONE-1: return false
+  if cl_assets_stack_lookup(keys: b"Body",ends: end.as_slice(),plans: plan.as_slice(),pairs: none,name: b"Body",cache: false,edit answer: answer.as_mut_slice(),edit slots: slots.as_mut_slice())!=0: return false
+  return answer[0]==42 and answer[1]==0

@@ -18,6 +18,25 @@ in `cl_icons_kept`. Their callers lend only input and result arrays.
 
 ## For the lead
 
+**Fonts and row checks at 9103dc16d5.** The font lookup now uses
+ClAssetCatalog kinds 5 through 8, updated after each insertion. Please
+lend a retained catalog and interned key owner through the Lowerer
+generation. The host still supplies an immutable map per query, and the
+first-spelling pass and cl_font_store_add both scan earlier entries.
+The shared ClRowCheck owner belongs to design_rows. For an outstanding
+8 or 9 pass the requested source and the actual use-list or error ID
+to cl_assets_row_fonts, then service its returned operation. Publish
+with cl_row_check_publish when terminal. The Rust font_use signature
+only has attributes and lookup providers. It has no ClRow, ancestor
+list, physical style IDs, quiet context or verdict store. The group
+checks the live K handoff independently. Do not fabricate a row during
+an ordinary font query. The scale and wide syntax requests below remain.
+
+The shared file service now owns ordinary font reads. The host spills
+private page ends between synchronous replies, and K checks and restores
+ClAssetPage on close before publication. The sfnt service lends at most
+the directory bound initially, then the precise command 15 range.
+
 **Asset windows at 9103dc16d5.** SVG result strings now pass through
 ClAssetWindow using released scalar-aligned prefixes. The remaining
 limit is svg_xml's single source, decoded bytes, event rows and absolute

@@ -20,7 +20,9 @@
     "confined.rs": [
       "cl_assets_file_begin",
       "cl_assets_request",
-      "cl_icons_read_confined"
+      "cl_icons_read_confined",
+      "cl_assets_read_open",
+      "cl_assets_read_complete"
     ],
     "font_axes.rs": [
       "cl_font_axes_read"
@@ -47,7 +49,8 @@
       "cl_font_uses",
       "cl_literal_arms",
       "cl_literal_family_arms",
-      "cl_replace_family"
+      "cl_replace_family",
+      "cl_assets_sfnt_range"
     ],
     "icon_svg.rs": [
       "cl_icon_svg_read",
@@ -197,7 +200,10 @@
       "cl_literal_arms",
       "cl_literal_family_arms",
       "cl_replace_family",
-      "cl_assets_text_page"
+      "cl_assets_text_page",
+      "cl_assets_read_open",
+      "cl_assets_read_complete",
+      "cl_assets_sfnt_range"
     ],
     "private": [
       "cl_assets_admitted",

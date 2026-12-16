@@ -177,7 +177,7 @@ pub fn cl_assets_font_step(phase: u32, ok: bool, root,real,source: Slice[u8], au
     return 13
   if phase==13 or phase==15:
     var observed: u32=0
-    if ok: observed=cl_assets_face(bytes: data,length:,table: phase==15,edit row:)
+    if ok: observed=cl_assets_face_page(bytes: data,length:,table: phase==15,edit row:)
     else: observed=cl_assets_face(bytes: b"",length: 0,table: false,edit row:)
     if observed==15: return 15
     if observed==CL_NONE: return CL_NONE

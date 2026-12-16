@@ -1,5 +1,6 @@
 use crate::icon_svg::Svg;
 use asset_ffi as k;
+pub(crate) use confined::ordinary;
 use std::path::PathBuf;
 
 fn pack<'a>(it: impl Iterator<Item = &'a String>) -> (String, Vec<u32>) {

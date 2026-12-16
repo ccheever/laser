@@ -44,6 +44,7 @@ fn stack_key<'a>(
         cache,
         &mut answer,
         &mut dst,
+        &mut vec![0; ends.len() * 12 + 2],
     )
     .unwrap();
     assert_ne!(v >> 32, u64::from(u32::MAX - 1));
@@ -419,11 +420,13 @@ impl Lowerer<'_> {
                 let mut phase = 0;
                 let mut result: std::io::Result<()> = Ok(());
                 loop {
-                    let data = if phase == 15 {
-                        let start = row[5] as usize;
-                        &bytes[start..start + row[6] as usize]
+                    let data = if (phase == 13 || phase == 15) && result.is_ok() {
+                        let range =
+                            k::cl_assets_sfnt_range(bytes.len() as u64, phase == 15, &row).unwrap();
+                        let start = (range >> 32) as usize;
+                        &bytes[start..start + (range as u32) as usize]
                     } else {
-                        &bytes[..bytes.len().min(u32::MAX as usize)]
+                        &[][..]
                     };
                     phase = k::cl_assets_font_step(
                         phase,
@@ -442,7 +445,7 @@ impl Lowerer<'_> {
                         0 => break,
                         11 => full.canonicalize().map(|p| real = p),
                         12 => std::fs::File::open(&real).map(drop),
-                        13 => std::fs::read(&real).map(|b| bytes = b),
+                        13 => crate::icons::ordinary(&real).map(|b| bytes = b),
                         15 => Ok(()),
                         14 => {
                             let m = real.metadata().ok();
