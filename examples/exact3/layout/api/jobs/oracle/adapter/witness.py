@@ -8,7 +8,7 @@ def sites(src):
     found={}
     for path in src.rglob("*.rs"):
         text=path.read_text()
-        for match in re.finditer(r"\b(?:jobs_k::ffi|k|layout_k)::(la_\w+)\s*\(",text):
+        for match in re.finditer(r"(?:\b(?:jobs_k::ffi|k|layout_k)::|\.)(la_\w+)\s*\(",text):
             line=text.count("\n",0,match.start())+1
             site=f"{path.name}:{line}"
             callers=found.setdefault(match[1],set())
@@ -29,7 +29,8 @@ def instrument(source,names):
         if name not in names: return m[0]
         assert name not in seen
         seen.add(name)
-        args=[p.split(":")[0] for p in params.split(", ") if p]
+        owner=params.startswith("&mut self, ")
+        args=[p.split(":")[0] for p in params.split(", ") if p and p!="&mut self"]
         fmt=' '.join('{'+p+':?}' for p in args)
         prefix=f'''
     let site=std::panic::Location::caller();
@@ -70,8 +71,15 @@ def instrument(source,names):
             {mask.replace("answer","_answer")}
         }}
     }}'''
+        if owner:
+            # The generated owner checks the status in the upper word
+            # before returning the lower u32. Challenge only that reply.
+            body=m[0].replace(" {\n"," {\n"+prefix+early,1)
+            return "#[track_caller]\n"+body.replace("Ok(pair as u32)", "let mut out_ret=pair as u32;"+after+"\n        Ok(out_ret)")
         return "#[track_caller]\n"+m[0].replace(" {\n"," {\n"+prefix+early,1).replace("LaserError::from_status(st)?;","LaserError::from_status(st)?;"+after)
     pattern=r"(?ms)^pub fn (la_\w+)\(([^\n]*)\) -> Result<([\w()]+), LaserError> \{\n(?:(?!^\}).)*?LaserError::from_status\(st\)\?;"
     result=re.sub(pattern,bind,source)
+    pattern=r"(?ms)^    pub fn r#(la_\w+)\(([^\n]*)\) -> Result<(u32), Error> \{\n(?:(?!^    \}).)*?status\(\(pair >> 32\) as u32\)\?;\n        Ok\(pair as u32\)"
+    result=re.sub(pattern,bind,result)
     assert seen==names, sorted(names-seen)
     return result+"\n"+(here/"witness.rs").read_text()

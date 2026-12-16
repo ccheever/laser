@@ -4,55 +4,26 @@ from pathlib import Path
 
 def link_entry(groups, out, here):
     """Link the lead's owner variants, then clients of generated exchange."""
-    import hashlib
-    from imports import consumer
-    from consumer import load
-    from joincheck import scan
-
     files=list(groups.SOURCES)
     for name in groups.assignments():
         if name=="core": continue
-        files.extend(groups.production(name,with_owners=True))
-        if name=="tree" and "tree/pages.lsrk" not in files:
-            files.append("tree/pages.lsrk")
-        if name=="tree" and "shared/paged_text.lsrk" not in files:
-            files.append("shared/paged_text.lsrk")
+        entries=groups.production(name,with_owners=True)
+        if name=="txn":
+            live=next(i for i,path in enumerate(entries) if path.startswith("txn/live/"))
+            entries[live:live]=groups.shared_services()
+        files.extend(entries)
     files.append("oracle/storage/bookmarks.lsrk")
     files.extend(groups.SESSION)
     assert len(files)==len(set(files))
-    # postings imports exchange, which the lead emits *after* walking
-    # the ordinary sibling modules. Stage its clients with the same loader
-    # used in the focused build. The other jobs clients join in lead order.
-    clients=["services.lsrk","sink.lsrk","deterministic.lsrk"]
-    deferred={"jobs/"+name for name in clients}
-    assert deferred<=set(files)
     reader=groups.read_source
     def local(path):
         if path.startswith("jobs/"): return (here/path[5:]).read_text()
         return reader(path)
     groups.read_source=local
     try:
-        stats=groups.link([p for p in files if p not in deferred],out)
+        stats=groups.link(files,out)
     finally:
         groups.read_source=reader
-    api=Path.cwd()
-    try:
-        os.chdir(here)
-        extra,modules=load(api,out,clients)
-    finally:
-        os.chdir(api)
-    exchange=stats["record_module"]["path"]
-    assert exchange=="exchange.lsrk" and modules.pop(exchange) is None
-    fields=(out/exchange).read_text()
-    path=out/"combined.lsrk"
-    header,body=path.read_text().split("\n",1)
-    assert header.startswith('from "exchange.lsrk" import ')
-    imports=[m[0] for m in groups.IMPORT.finditer(extra)]
-    source=consumer("\n".join([*imports,body,groups.IMPORT.sub("",extra)]),fields,module=exchange)
-    path.write_text(source)
-    stats["siblings"].update(modules)
-    stats["symbols"]+=scan(extra)["symbols"]+sum(len(names.split(", ")) for _,names in groups.IMPORT.findall(extra))
-    stats["sha256"]=hashlib.sha256(source.encode()).hexdigest()
     return files,stats
 
 def joined(api,here):

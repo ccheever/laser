@@ -53,6 +53,14 @@ def prepare():
     # Mark a call only after the generated wrapper checked the K result.
     # Keep the executable and real test name for isolated replay.
     source=(out/"jobs.rs").read_text()
+    links=["-lstatic=jobs"]
+    archives=[out/"libjobs.a"]
+    for file in sorted((here.parents[1]/"owners").glob("*.lsrk")):
+        name=file.stem
+        folder=out/name
+        source+="\npub mod "+name+" {\n"+(folder/(name+".rs")).read_text()+"\n}\n"
+        links.extend([f"-Lnative={folder}",f"-lstatic={name}"])
+        archives.append(folder/("lib"+name+".a"))
     from witness import instrument, entries
     source=instrument(source,entries(src))
     # Only fault runs set this selector. Each rerun must fail a named
@@ -82,10 +90,10 @@ def prepare():
         seed(name,"    Ok(out_ret)", "discard-"+label,"0")
     traced=out/"jobs_traced.rs"
     traced.write_text(source)
-    digest=hashlib.sha256((out/"libjobs.a").read_bytes()+traced.read_bytes()).hexdigest()
+    digest=hashlib.sha256(b"".join(p.read_bytes() for p in archives)+traced.read_bytes()).hexdigest()
     lib=out/("libjobs_k-"+digest[:16]+".rlib")
     subprocess.run(["rustc","--edition=2024","--crate-type=rlib","--crate-name=jobs_k","-O",
-                    traced,f"-Lnative={out}","-lstatic=jobs","-o",lib],check=True)
+                    traced,f"-Lnative={out}",*links,"-o",lib],check=True)
     flags=f"-Ldependency={out} --extern=jobs_k={lib}"
     return work,dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
 
@@ -98,6 +106,8 @@ def witnesses(hits,label):
     return sorted(found)
 
 def integrated():
+    from retained import check_owners
+    owners=check_owners(out,"check")
     work,env=prepare()
     reports=[]
     for package in ("exact-layout","exact-layout-columns"):
@@ -107,6 +117,7 @@ def integrated():
             assert {"la_jobs_open","la_jobs_enter","la_jobs_action","la_jobs_poll_release"}<=set(report["runtime_calls"])
             reports.append(report)
     reports.append(fixtures(work,env))
+    reports[-1]['owners']=owners
     extra=probes(work,env)
     from challenges import verify
     from witness import entries

@@ -53,6 +53,23 @@ def provenance(name):
     return dict(compiler=pin,inputs=inputs,inputs_sha256=digest(key))
 
 
+def verify_context(name,record,actual):
+    # The lead changed the full joined program at 2eb275736a. Keep the
+    # measured sample and pin. Verify the precise transition independently
+    # of the original key, including the unchanged fixed-test closure.
+    if actual==record: return
+    context=json.loads(Path("oracle/integration-inputs.json").read_text())[name]
+    assert context["recorded"]==record["inputs_sha256"]
+    assert context["current"]==actual["inputs_sha256"]
+    assert set(context["changes"])<={"oracle/linked.py","../oracle/groups.py","suite","calculations.lsrk"}
+    old=record["inputs"]
+    key=json.dumps([record["compiler"],name,old],sort_keys=True).encode()
+    assert digest(key)==context["recorded"]
+    current={**old,**context["changes"]}
+    assert current["fast"]==old["fast"]
+    assert actual==dict(record,inputs=current,inputs_sha256=context["current"]),name
+
+
 def verify():
     equivalent=Counter(r["file"] for r in read(Path("mutation-survivors.tsv")))
     refreshed=[]
@@ -64,12 +81,14 @@ def verify():
             assert record["equivalent"]==equivalent[name]==record["seeded"]-record["refused"],name
             path=Path("oracle/sweeps")/(name+".tsv")
             if "inputs" in record:
-                assert inspect(name,path)==record,("sweep inputs changed",name)
+                verify_context(name,record,inspect(name,path))
                 refreshed.append(name)
             elif path.exists():
                 # Earlier runs retain their original pin and aggregate key.
                 assert counts(name,path)=={k:record[k] for k in ("seeded","refused","equivalent")},name
-    assert set(equivalent)<=set((Path("SOURCES").read_text()+Path("CONSUMERS").read_text()).split())
+    from owner_sweep import verify_owners
+    verify_owners()
+    assert set(equivalent)<={str(p) for p in Path("owners").glob("*.lsrk")}|set((Path("SOURCES").read_text()+Path("CONSUMERS").read_text()).split())
     required={"checkpoint.lsrk","cold.lsrk","native.lsrk","handoff.lsrk","dispatch.lsrk"}
     assert required<=set(refreshed),("missing sweep keys",required-set(refreshed))
     print("Verified sweep inputs",sorted(refreshed))

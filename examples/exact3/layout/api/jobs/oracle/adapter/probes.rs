@@ -51,6 +51,27 @@ mod jobs_audit {
     }
 
     #[test]
+    fn stack_across_pages() {
+        let (_, node) = sample();
+        let mut w = Work::default();
+        for limit in [4097u64, 8193] {
+            for i in 1..=limit {
+                w.stack.push(ActiveFrame {
+                    solver_id: Solver::Block, node,
+                    caller: Some((node, Solver::Grid, Epoch(i), i << 32)),
+                    run_serial: i, input: CacheInput::Box(CacheKind::Layout, SpaceId(0), Epoch(i)),
+                    solver: Box::new(Frame), shaping: Vec::new(), provisional: None,
+                });
+            }
+            for i in (1..=limit).rev() {
+                assert_eq!(w.stack.last().unwrap().run_serial, i);
+                assert_eq!(w.stack.pop().unwrap().caller.unwrap().3, i << 32);
+            }
+            assert!(w.stack.pop().is_none());
+        }
+    }
+
+    #[test]
     fn frame_loan() {
         let (mut j,n)=sample();
         j.start(n, Default::default(), Solver::Block).unwrap();
