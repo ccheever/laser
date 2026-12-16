@@ -14,6 +14,11 @@ def inspect(mir,bindings):
               'g2_picture_assets','g2_picture_boot','g2_picture_next','g2_picture_page','g2_picture_result','g2_frame_packet','g2_packet_size',
               'g2_refuse','g2_delivery_count'}
     expected=exports-helpers-constants-external
+    sites=read_calls(mir,exports)
+    assert sites and set(sites)==expected,('library binding set changed',expected^set(sites))
+    return dict(calls=len(sites),bindings=len(set(sites)))
+
+def read_calls(mir,exports):
     sites=[]
     for fn in re.split(r'^fn ',mir,flags=re.M)[1:]:
         fn=fn.split('\n}',1)[0]
@@ -35,8 +40,7 @@ def inspect(mir,bindings):
                                  if not re.search(r'\bblack_box(?:::[^ (]*)?\(',line))
             assert value=='_0' or re.search(use,meaningful),('discarded K answer',caller,name)
             sites.append(name)
-    assert sites and set(sites)==expected,('library binding set changed',expected^set(sites))
-    return dict(calls=len(sites),bindings=len(set(sites)))
+    return sites
 
 def check(run,game,work):
     path=work/'overlay.mir'
