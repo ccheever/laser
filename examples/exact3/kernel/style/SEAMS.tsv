@@ -169,7 +169,7 @@ svg::FilterFn	payload	kernel/style/src/svg/filter.rs	274	published
 BackdropFilter	storage	kernel/style/src/style/backdrop.rs,kernel/style/src/style/finite.rs	265	published
 ViewTimelineInset	payload	kernel/style/src/style/finite.rs,kernel/style/src/timeline/scroll.rs	264	published
 typeface::TypeParts	payload	kernel/style/src/style/theme/typeface.rs	262	published
-typeface::stack_lookup	callback	kernel/style/src/style/theme/typeface.rs	262	open
+typeface::stack_lookup	callback	kernel/style/src/style/theme/typeface.rs	262	published
 smol_str::SmolStr	storage	kernel/style/src/props.rs	261	open
 decorations::Decorations	storage	kernel/style/src/decorations.rs	260	published
 decorations::Resolved	storage	kernel/style/src/decorations.rs	260	published

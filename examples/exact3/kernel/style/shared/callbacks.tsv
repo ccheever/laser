@@ -52,3 +52,4 @@ svg::resolve_property	geometry	ks_svg_resolve_property
 svg::dash_scale	geometry	ks_svg_dash_scale
 AnimationRange::resolver	arc_ranges	ks_range_resolver
 RangeName::opposite_zero	arc_ranges	ks_range_opposite_zero
+typeface::stack_lookup	family	ks_typeface_stack_lookup

@@ -2164,3 +2164,27 @@ first geometry failed eleven. Dropping the second input bound check
 survived with nine words because the inner function also checked
 its input. An empty measurement slice with only the second name
 available exposed the bad slice start. All forty faults now fail fast.
+
+## Bound family entries
+
+The lengths group's member scanner and key writer now feed a shared
+stack table. Quoted generics remain family names. Unquoted generic
+names fold ASCII and normalize the Apple system alias. The type path
+keeps the exact bytes between size and family. The 24 Rust comparisons
+include stack IDs 0 and 65535, Unicode spacing, internal spaces, a
+quoted comma, absent stacks and unchanged values of other kinds. One
+extra test checks withheld publication after failure, slices, invalid
+UTF-8 and corrupt rows. All 25 passed on native O3, ASan and UBSan,
+Pilot and Node Wasm. Incrementing the stack ID failed 15 cases.
+The fast stage refused all 40 changes.
+
+## Clean check at 76aa43df4e
+
+All 29 shared clients passed. Lean approved 8,939 sites and retained
+4,010 per target. The 2,187 tests on four execution paths, 235 root
+controls, 367 skipped calls and five altered storage answers passed.
+The overlay matched 153 style and 30 SVG tests and all 1,114,112
+queries on 4,352 trees. The combined run exited 1 at the final group
+gate for environment and calc. The same two receipts remain outstanding.
+The K-only build with both geometry and ranges at 0f534a6494 passed
+in 46.93 seconds.

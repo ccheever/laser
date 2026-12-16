@@ -485,6 +485,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 - From `insets` import `ks_relative_unit_px` for `relative::unit_px`, `ks_metrics_override` for `metrics::override`.
 - From `variables` import `ks_scale_substitute` for `scale::substitute`, `ks_theme_measurement` for `theme::measurement`, `ks_theme_recorded` for `theme::recorded`.
 - From `box_controls` import `ks_control_metric_lookup` for `control::metric_lookup`.
+- From `family` import `ks_typeface_stack_lookup` for `typeface::stack_lookup`.
 
 ### properties_text
 

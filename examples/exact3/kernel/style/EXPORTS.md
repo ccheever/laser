@@ -1130,3 +1130,16 @@ then one pair per edge and a presence bit per edge. In both paths,
 and max of (+0, -0) and (-0, +0), in that order. Empty input selects
 IEEE minimumNumber and maximumNumber. The resulting mask is reusable
 across the session. Reject all ones.
+
+## Typeface stack lookup
+
+Select `family`. Append stacks in lookup order with
+`ks_typeface_stack_add`. The caller owns the key bytes and pairs of
+exclusive end and stack ID. Increment the count only after a successful
+append. Pass exactly twice the count in row words for lookup. ID zero
+is valid. `ks_typeface_key` writes the canonical key and returns the
+needed bytes. `ks_typeface_stack_lookup` returns the first match or
+0xffffffff. `ks_typeface_entry` combines parsing, lookup and entry
+assembly using kind 5 for type and 6 for family. It returns the output
+length, -1 for invalid or missing input or -2 for insufficient key
+space. Retry a short output with the returned capacity.
