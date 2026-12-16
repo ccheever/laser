@@ -4,7 +4,7 @@
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "group": "replay",
-  "passed": false,
+  "passed": true,
   "types": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
   "base": "007",
   "modules": {
@@ -63,7 +63,116 @@
       "cancel",
       "stalled",
       "record"
-    ]
+    ],
+    "sweep": {
+      "command": "python3 -B oracle/regressions.py",
+      "wasm": [
+        175,
+        97
+      ],
+      "sampled": 95,
+      "refused_initially": 79,
+      "refused_after_probe": [
+        [
+          "timings.lsrk",
+          "83",
+          "<",
+          "<="
+        ],
+        [
+          "layout.lsrk",
+          "75",
+          "kinds[i]!=0",
+          "false"
+        ],
+        [
+          "projection.lsrk",
+          "27",
+          "not early and not lo_replay_product(flags) and (flags&128)==0 and lo_replay_artifact(flags)",
+          "false"
+        ],
+        [
+          "projection.lsrk",
+          "51",
+          "false",
+          "true"
+        ],
+        [
+          "projection.lsrk",
+          "68",
+          "limit>=0x8000000000000000 or peak<=i64_to_f64(as_i64(limit))",
+          "true"
+        ],
+        [
+          "decode.lsrk",
+          "32",
+          "or",
+          "and"
+        ],
+        [
+          "decode.lsrk",
+          "32",
+          "<",
+          "<="
+        ],
+        [
+          "targets.lsrk",
+          "12",
+          "build==LO_REPLAY_ABSENT",
+          "true"
+        ],
+        [
+          "targets.lsrk",
+          "24",
+          "false",
+          "true"
+        ],
+        [
+          "suffix.lsrk",
+          "59",
+          "n>=failures.len/3",
+          "false"
+        ],
+        [
+          "locations.lsrk",
+          "108",
+          "choice>2",
+          "false"
+        ],
+        [
+          "ceiling.lsrk",
+          "70",
+          "code==3",
+          "true"
+        ],
+        [
+          "ceiling.lsrk",
+          "104",
+          "==",
+          "!="
+        ],
+        [
+          "audit.lsrk",
+          "51",
+          "true",
+          "false"
+        ]
+      ],
+      "equivalent": [
+        [
+          "simulate.lsrk",
+          "123",
+          ">=",
+          ">"
+        ],
+        [
+          "audit.lsrk",
+          "76",
+          "<",
+          "<="
+        ]
+      ]
+    }
   },
   "capture": {
     "command": "cargo test --offline --locked -p exact-loop --lib -- hourly::schedule::checks::replay:: checks::tests::hourly_timings:: oracle_presence oracle_schedules --test-threads=2",
@@ -134,6 +243,20 @@
       "audit": "a_model_only_edit_replays_with_the_changed_worker_cap",
       "first": "a_model_only_edit_replays_with_the_changed_worker_cap",
       "provisional": "changed_hourly_commands_need_readings"
+    },
+    "witness": {
+      "hourly::schedule::checks::replay::": {
+        "passed": 11,
+        "reached": 10,
+        "missed": [
+          "hourly::schedule::checks::replay::a_prepared_hourly_harness_applies_the_blocking_tier"
+        ]
+      },
+      "checks::tests::hourly_timings::": {
+        "passed": 28,
+        "reached": 28,
+        "missed": []
+      }
     }
   },
   "policy": {
@@ -145,6 +268,44 @@
       "exit": 0,
       "passed": 5,
       "failures": []
+    }
+  },
+  "joined_subset": {
+    "records": 89,
+    "fields": 503,
+    "group_round_trips": 3,
+    "command": "laser test combined.lsrk --json --native-timeout-ms 3600000",
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 1
+  },
+  "original_tests": {
+    "loop/src/hourly/replay_tests.rs": "7cf2ea60ad007a4d2a36081e72fe6b367475ae3f960bd53f930e6125ed2fe0bb",
+    "loop/src/checks/tests/hourly_timings.rs": "22cda808b84ce0d06cfa021ceee23c56b8c4486f169cf864c61d7533440d54a4"
+  },
+  "coverage": {
+    "0": {
+      "files": 1,
+      "lines": 928
+    },
+    "1": {
+      "files": 0,
+      "lines": 0
+    },
+    "2": {
+      "files": 4,
+      "lines": 1666
+    },
+    "3": {
+      "files": 0,
+      "lines": 0
+    },
+    "4": {
+      "files": 0,
+      "lines": 0
     }
   }
 }

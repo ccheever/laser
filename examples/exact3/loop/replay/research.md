@@ -135,3 +135,17 @@ retires at least one row. Before appending the JSON tail, the previous
 guard reserves more room than even the largest JSON number can use.
 The ledger of equivalent edits names the exact operators. Sampled
 mutations cannot establish exhaustive branch coverage.
+
+## Integration evidence
+
+The two unchanged modules passed 39 of 39 in stock and adapted form.
+All 28 hourly_timings cases and 10 of 11 replay_tests cases reached K.
+The prepared harness goes from commands_for to run_one without invoking
+this group. [Binding log](oracle/calls.tsv) records the observed calls.
+One serial run failed in a fixture's git add before reaching K.
+[The failure and isolated rerun](oracle/history/fixture.log) precede
+the clean two-thread comparison. An independent three-group probe
+exercised 503 fields and 89 records on all arms. It does not remove
+the [parent inventory failure](oracle/combined.log). A repository check
+also hit its 60-second deadline during reference validation. The
+standalone validator passed with 337 documents and 2,477 references.

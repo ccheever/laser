@@ -37,7 +37,7 @@ def witness(c,log,trace='witness.txt'):
         grouped[prefix]=dict(passed=len(subset),reached=sum(bool(v) for v in subset.values()),
                              missed=sorted(k for k,v in subset.items() if not v))
     (Path('oracle')/'calls.tsv').write_text('case\tbindings\n'+''.join(
-        t+'\t'+','.join(sorted(calls[t]))+'\n' for t in sorted(tests)))
+        t+'\t'+(','.join(sorted(calls[t])) or '-')+'\n' for t in sorted(tests)))
     return grouped
 
 def finish(c,report):
@@ -45,12 +45,16 @@ def finish(c,report):
     group=next(line for line in Path('../GROUPS.tsv').read_text().splitlines() if line.startswith('replay\t'))
     assert set(group.split('\t')[1].split(','))=={r['rust_path'] for r in rows} and len(rows)==5
     counts={str(i):dict(files=0,lines=0) for i in range(5)}
+    report['original_tests']={}
     for row in rows:
         p=c.tree/row['rust_path']
         n=len(p.read_bytes().splitlines())
         assert n==int(row['rust_lines'])
         assert int(row['rung'])<=2
         if row['kind']=='test':
+            report['original_tests'][row['rust_path']]=hashlib.sha256(p.read_bytes()).hexdigest()
+            for folder in ('stock','capture','examples'):
+                assert (c.work/folder/row['rust_path']).read_bytes()==p.read_bytes()
             key=c.cases[int(p.name=='hourly_timings.rs')]
             reached=report['rung3']['witness'][key]
             if row['status']=='replayed':
