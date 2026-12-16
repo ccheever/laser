@@ -31,17 +31,23 @@ def parity(report,lead):
     if not default_pair(lead) or lead['differential']!='passed':return False
     if not lead['bypass'] or set(lead['bypass'])!=set(lead['result_controls']):return False
     if not all(r['discard_refused'] for r in lead['result_controls'].values()):return False
-    if report['link']['smoke']!='passed' or report['link']['archives']!=13:return False
+    if report['link']['smoke']!='passed' or report['link']['archives']!=20:return False
     if report['coverage']['recorded']!=47 or report['coverage']['unreported']:return False
     if any(row.get('exit')!=(1 if name in ('lead','gestures') else 0)
            for name,row in report['groups'].items()):return False
     shot=report['groups']['snapshot']['observations']
     if not shot['adapter_calls'] or not all(shot['adapter_calls'].values()):return False
-    if not set(shot['bypass'])==set(shot['result_controls'])==set(shot['adapter_calls']):return False
-    if any(row['discard']!='matched' or row['altered'] not in ('vectors','exit')
-           for row in shot['result_controls'].values()):return False
-    if any(v not in ('vectors','exit') for v in shot['bypass'].values()):return False
-    if not shot['verified_sweeps'].get('held') or not shot['faults']['refused']:return False
+    if not set(shot['bypass'])==set(shot['replace'])==set(shot['fallback'])==set(shot['adapter_calls']):return False
+    if any(v not in ('vectors','exit') for k in ('bypass','replace') for v in shot[k].values()):return False
+    if set(shot['fallback'].values())!={'no observed dependence'}:return False
+    if shot['stock_full']!=shot['adapted_full'] or not shot['mutations']['trials'] or not shot['faults']['refused']:return False
+    if sorted(shot['stock_full']['failed'])!=sorted(lead['stock']['failures']):return False
+    if not all(shot['controls'][k]==len(shot[k]) for k in ('adapter_calls','bypass','replace','fallback')):return False
+    for name in ('canvas','text'):
+        group=report['groups'][name]['observations']
+        for test in (('extended',) if name=='canvas' else ('wire','portable','ascii')):
+            profile=group[test]
+            if not profile['wasm'] or profile['wasm']!=profile.get('passed',profile.get('count')):return False
     native=report['native']
     stock=native['stock_full']
     if stock!=native['adapted_full'] or stock['exit']!=101 or not stock['errors']:return False
@@ -77,7 +83,7 @@ def controls(report,lead):
     altered['groups']['gestures']['integration']['inputs']['diagnostics']+='\ntest unexpected ... FAILED'
     assert not parity(altered,lead)
     altered=copy.deepcopy(report)
-    altered['groups']['snapshot']['observations']['result_controls']['apple_snapshot_publish']['discard']='changed'
+    altered['groups']['snapshot']['observations']['fallback']['apple_snapshot_install']='changed'
     assert not parity(altered,lead)
     for arch in ('native64','wasm32'):
         altered=copy.deepcopy(report)

@@ -41,6 +41,49 @@ def gestures():
               '--emit-abi',abi,'--static-lib',library)
     Path(os.environ['APPLE_LIBRARIES']).write_text(f'{owner}\n{library}\n')
 
+def group(name):
+    # Stage the same production sources as each native owner build. Asking
+    # for a Rust owner binding would also invoke rustc on its metadata.
+    sys.path.insert(0,str(Path('oracle').resolve()))
+    target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
+    work=target/('apple-snapshot' if name=='snapshot' else 'apple-unit-'+name)
+    work.mkdir(exist_ok=True)
+    os.environ['TMPDIR']=str(work)
+    libs=[]
+    def archive(stem,code,lib=None,prefix=None):
+        filename=stem+'.lsrk'
+        (work/filename).write_text(code)
+        output=work/('lib'+(lib or stem)+'.a')
+        args=['--symbol-prefix',prefix] if prefix else []
+        compile_k(work,filename,output,*args,'--target=native64','--emit-abi',work/(stem+'abi'),'--static-lib',output)
+        libs.append(output)
+    if name=='snapshot':
+        import program
+        program.verify_providers()
+        program.stage(work)
+        for filename in ('probe.lsrk','branch.lsrk'):
+            shutil.copyfile(filename,work/filename)
+        src='from "probe.lsrk" import AppleProbe\n'+program.source()
+        for filename in ('render.lsrk','pixel.lsrk','response.lsrk'):
+            src+='\n'+Path(filename).read_text()
+        archive('shot',src,prefix='appleshot_')
+        archive('branches',Path('branches.lsrk').read_text())
+    if name=='canvas':
+        import assemble, owners
+        archive('unit',assemble.stage(),'apple_canvas','applecanvas_')
+        archive('worker',owners.owner_source('worker'),'apple_canvas_worker')
+    if name=='text':
+        subprocess.run([sys.executable,'-B','../oracle/group.py','build'],check=True)
+        libs.append(work/'libapple_text.a')
+        spec=runpy.run_path('oracle/build.py')
+        spec['stage']()
+        for label in ('flow','fonts'):archive(label,spec['extra_source'](label))
+        archive('tier',spec['tier_source'](),'appletexttier','appletexttier_')
+        for label,files in [('bucket',['cache','bucket']),('styled',['styled','callback'])]:
+            archive(label,spec['providers']()+''.join(spec['library'](file) for file in files))
+    if not libs:raise ValueError(name)
+    Path(os.environ['APPLE_LIBRARIES']).write_text(''.join(str(p)+'\n' for p in libs))
+
 def units(libraries):
     # Use the exact compiler inputs of the native build, never another
     # build's inventory of files left in a warm target directory.
@@ -49,13 +92,15 @@ def units(libraries):
         stem=lib.stem[3:]
         if stem=='motion': source=lib.parent.parent/'motion.lsrk'
         elif stem=='apple_control': source=lib.parent/'entry.lsrk'
+        elif stem=='apple_canvas_worker': source=lib.parent/'worker.lsrk'
+        elif stem=='appletexttier': source=lib.parent/'tier.lsrk'
         elif stem.startswith('apple_'): source=lib.parent/'unit.lsrk'
         else: source=lib.with_name(stem+'.lsrk')
         if stem in paths or not source.is_file(): raise ValueError(str(lib))
         paths[stem]=source
     # Keep the full base exports from motion and the shared definitions
     # from the gesture owner before their smaller private copies.
-    return [paths.pop('motion'),paths.pop('gestures'),*paths.values()]
+    return [paths.pop('motion'),paths.pop('gestures'),paths.pop('appletexttier'),*paths.values()]
 
 # Coalesce only complete matching declarations from the same providers.
 # The source can include both a private selection and a public export.
@@ -81,31 +126,45 @@ def assemble(root,folder,paths):
             raise ValueError('Conflicting K definitions for '+name)
         copies+=1
         return ''
+    def publish(base,name):
+        path=base/name
+        data=path.read_bytes()
+        if name in modules:
+            if modules[name]!=data: raise ValueError('Conflicting K modules for '+name)
+            return
+        modules[name]=data
+        for nested in import_line.finditer(data.decode()):
+            publish(base,nested[1])
     def stage(path):
         def sibling(m):
             name=m[1]
             base=root if path.parent==root/'shared' and name=='types.lsrk' else path.parent
-            data=(base/name).read_bytes()
-            if modules.setdefault(name,data)!=data:
-                raise ValueError('Conflicting K modules for '+name)
+            shared=root/'shared'/name
+            if shared.is_file():
+                # The native owners embed these definitions. Keep one
+                # checked copy and avoid a second namespace for the row.
+                if shared.read_bytes()!=(base/name).read_bytes():raise ValueError(name)
+                return ''
+            publish(base,name)
             imports.setdefault(name,{}).update(dict.fromkeys(m[2].split(', ')))
             return ''
         return declaration.sub(unique,import_line.sub(sibling,path.read_text()))
     parts=[stage(path) for path in paths]
     for path in sorted((root/'shared').glob('*.lsrk')):
-        if path.name in modules:
-            if path.read_bytes()!=modules[path.name]: raise ValueError(path.name)
-        elif path.stem in ('hooks','queues','reorder'):
-            # The gesture owner already embeds these three modules.
-            if path.read_text().partition('\n')[2] not in paths[1].read_text():
-                raise ValueError('Missing gesture dependency '+path.name)
-        else:
-            parts.append(stage(path))
+        parts.append(stage(path))
     providers={}
     for name,policy in [('observe','persist'),('markdown','markdown')]:
         code,providers[name]=session_providers.module(name,policy)
         parts.append(declaration.sub(unique,code))
-    for name,data in modules.items(): (folder/name).write_bytes(data)
+    # Provider roots can also be present in the motion archive. Discard
+    # an import only after comparing the entire module, including helpers.
+    for name,data in modules.items():
+        contents={m[1]:m[0].removeprefix('@export_abi\n').removeprefix('pub ')
+                  for m in declaration.finditer(data.decode())}
+        if contents and all(definitions.get(k)==v for k,v in contents.items()):
+            if not set(imports.get(name,{}))<=contents.keys():raise ValueError(name)
+            imports.pop(name,None)
+        (folder/name).write_bytes(data)
     header=[f'from "{path}" import '+', '.join(names) for path,names in imports.items()]
     # Arena loans are K-internal calls. Wasm exports cannot lend arenas.
     body=re.sub('^pub fn apple_shared_', 'fn apple_shared_', '\n'.join(parts),flags=re.M)
@@ -132,5 +191,5 @@ def build(root,work,libraries):
     return report
 
 if __name__=='__main__':
-    if sys.argv[1:]!=['gestures']: raise SystemExit('expected gestures')
-    gestures()
+    if sys.argv[1:]==['gestures']: gestures()
+    else: group(sys.argv[1])

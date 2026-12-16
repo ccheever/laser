@@ -2,7 +2,7 @@
 import csv, json, os, shutil, subprocess, sys
 from collections import Counter
 from pathlib import Path
-import baseline, records, seams, storage, session_providers
+import group_stage, baseline, records, seams, storage, session_providers
 
 root=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -10,7 +10,7 @@ work=target/'apple-joined'
 work.mkdir(exist_ok=True)
 mode=sys.argv[1:] or []
 group_build=mode==['build']
-report={'compiler':os.environ['K_PIN'],'rust_pin':os.environ['EXACT3_PIN'],'groups':{}}
+report={'provider_pins':group_stage.pins,'compiler':os.environ['K_PIN'],'rust_pin':os.environ['EXACT3_PIN'],'groups':{}}
 libraries=[]
 failed=[]
 
@@ -70,24 +70,6 @@ def archives():
                 result[path]=path.stat().st_mtime_ns
     return result
 
-def project(name):
-    # A group check may regenerate evidence. Keep each other writer's
-    # checkout immutable. Mirror the path and expose sibling providers.
-    clone=work/'clone'
-    if clone.exists(): shutil.rmtree(clone)
-    here=clone
-    for origin,part in [(root.parents[2],'examples'),(root.parents[1],'exact3'),(root.parent,'apple'),(root,name)]:
-        here.mkdir(exist_ok=True)
-        for item in origin.iterdir():
-            peer=here/item.name
-            if item.name not in {part,'.git'} and not peer.exists() and not peer.is_symlink():
-                peer.symlink_to(item,target_is_directory=item.is_dir())
-        here=here/part
-        if here.is_symlink(): here.unlink()
-    if here.exists(): shutil.rmtree(here)
-    shutil.copytree(root/name,here,symlinks=True)
-    return here
-
 def run_group(name):
     state=report['groups'][name]={}
     if name!='lead' and not (root/name).is_dir():
@@ -105,7 +87,7 @@ def run_group(name):
             state['status']='missing check.sh'
             failed.append(name)
             return
-        cwd=project(name)
+        cwd=group_stage.project(root,work,name)
         # A copied report from another machine is never evidence of this run.
         if not mode: (cwd/'evidence.json').unlink(missing_ok=True)
         if name=='gestures' and not group_build:
@@ -136,8 +118,8 @@ def run_group(name):
         env['TMPDIR']=str(work/name)
         (work/name).mkdir(exist_ok=True)
         args=['bash','./check.sh',*(['build'] if group_build else [])]
-        if group_build and name=='gestures':
-            args=[sys.executable,'-B',root/'oracle/fleet.py','gestures']
+        if group_build and name in ('gestures','snapshot','text','canvas'):
+            args=[sys.executable,'-B',root/'oracle/fleet.py',name]
         before=archives()
     receipt=cwd/'evidence.json'
     previous=receipt.stat().st_mtime_ns if receipt.exists() else None
@@ -178,9 +160,15 @@ def run_group(name):
             state['observations']={key:data[key] for key in (
                 'vectors','wasm','native','lean','bypass','bypasses','seeds','generated',
                 'controller','differential','rung3') if key in data}
-            if name=='snapshot':
-                for key in ('adapter_calls','result_controls','verified_sweeps','faults'):
-                    state['observations'][key]=data[key]
+            fields={
+                'snapshot':('branches','adapter_calls','replace','fallback','controls','faults','mutations',
+                            'stock_full','adapted_full','grid_bits','extent_bits','observations','offset_documents'),
+                'canvas':('full_lean','extended','worker_traces','pump_traces','entry_controls',
+                          'owner_controls','mutations','integration'),
+                'text':('wire','portable','ascii','owners','negative_controls','integrated','tier','link')
+            }
+            for key in fields.get(name,()):
+                state['observations'][key]=data[key]
 
     if result.returncode: failed.append(name)
     if name=='lead':

@@ -1,0 +1,16 @@
+{
+  "revision": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+  "groups": {
+    "snapshot": {
+      "scene/pixel_grid.lsrk": "5fd5b9f9af41feb10b5a7c29ea375e04be5fc78fdb47e50e25d32e844190af84"
+    },
+    "canvas": {
+      "canvas/list.lsrk": "cea79e8a5a059e099903a1239a9ae55c6d7c0fc68367350664c5e6a30103b3a5"
+    },
+    "session": {
+      "location/url.lsrk": "3b99bf815aa0d5a56f7c28642e4a86cd995c2bcb4e66846d2b401925cc666af3",
+      "plan/observe/vendor/num/records.lsrk": "7e213fd1481a31dc95b7b44dcd0bec7f7c9e360c9937b0f66fd34291fd9a88b7",
+      "plan/observe/vendor/num/utf8.lsrk": "c8bc0a3a1193ba0f26e624557dc258b6d7efaaad7ba8c15390a14b802b28923a"
+    }
+  }
+}

@@ -2,6 +2,7 @@
 import hashlib,json,os,re,shutil,subprocess,sys
 from pathlib import Path
 from test_reports import checked
+import group_stage
 root=Path(__file__).resolve().parents[1]
 fixtures=root/'session/oracle/providers'
 laser=os.environ['LASER']
@@ -13,7 +14,7 @@ def module(name,policy):
     for stem in files:
         rel=Path(folder)/(stem+'.lsrk')
         path=root/'session/vendor'/rel
-        assert path.read_bytes()==(root.parent/rel).read_bytes(),str(rel)
+        group_stage.check('session',rel,path,root.parent/rel)
         code=path.read_text()
         if name=='observe' and stem.startswith('vendor/'):
             code=re.sub(r'^(from .*|@export_abi)$','',code,flags=re.M)

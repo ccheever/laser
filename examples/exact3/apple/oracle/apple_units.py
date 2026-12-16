@@ -1,5 +1,5 @@
 """Load the lead's additional adapters only in the disposable workspace."""
-import csv,runpy,shutil
+import group_stage, csv,runpy,shutil
 from pathlib import Path
 
 def groups(root):
@@ -21,7 +21,7 @@ def install(root,tree,target,run,record):
     for name,spec in groups(root):
         if 'install' not in spec:continue
         if run is not None:
-            run(['bash','./check.sh','build'],root/name,rung=1)
+            run(['bash','./check.sh','build'],group_stage.project(root,target/'apple-check',name),rung=1)
         work=target/('apple-unit-'+name)
         with (tree/'apple/src/lib.rs').open('a') as f:
             f.write(f'\n#[allow(dead_code,unused_imports)] #[path="{work}/abi/unit.rs"] mod k_{name};\n')
