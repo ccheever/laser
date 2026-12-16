@@ -24,7 +24,7 @@ def instrument(d, module, prefix=''):
                 'web_active_auth_declared':'out_ret=!out_ret;',
                 'web_active_auth_refusal':'out_ret=0;'}
         for item in ['auth_factory','auth_seen','auth_reply_fields','account_script','auth_runtime']:
-            damage['web_active_'+item]='if out_ret>0 { dst[0]=b\'!\'; }'
+            damage['web_active_'+item]='if out_ret>0 && dst[0].is_ascii() { dst[0]^=1; }'
         if name in damage:
             probe+='\n        if crate::substituted("'+name+'") { '+damage[name]+' }'
         return body[:at]+probe+body[at:]
