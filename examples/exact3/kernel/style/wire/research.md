@@ -151,3 +151,27 @@ the faults. Distinct names allowed both tests to run. A named empty
 slice in the additional fixture extended its loan over the next edit
 and failed LSR1003. Borrowing the empty view at each call site fixed
 the probe without changing the tested operation.
+
+## Shared build measurements
+
+[observed] The [new samples](baseline.json) use the same warmup,
+work per sample and nine rotating triples. Stock wire took 25.25 ms
+and integrated wire took 46.06 ms at the median. The paired median
+change was +83.7%. The second and eighth ordered changes were +65.7%
+and +93.9%. The stock control was +3.5% with endpoints −10.8% and
++8.2%. Median peak RSS was 2,293,760 bytes in both processes. The
+slowdown persists with the shared records. This run does not establish
+which calls or copies account for it.
+
+[observed] The shared position-try reference took 17.08 ms stock
+and 10.83 ms integrated. The paired change was −35.1%, with the
+second and eighth changes −43.0% and −30.3%. The control was +1.4%.
+Median peak RSS was 2,015,232 bytes stock and 1,966,080 integrated.
+The faster reference workload does not predict wire performance.
+
+[observed] With RUST_TREE, EXACT3_BASE and LANE_ROOT removed from
+the build environment, the standalone build reproduced the joined K
+source, native archive and Wasm module byte for byte. The stock and
+integrated runs each passed 153 style and 30 SVG file tests. The
+[receipt](evidence.json) records the matching 7,821 vectors and
+the direct wire controls separately from the dependent's bindings.

@@ -45,12 +45,12 @@
       }
     },
     "stock_vectors": {
-      "count": 7818,
-      "sha256": "285557af3e27bdb84e4898e7b454c0354cd42fa35f98036854b4a63d46b530de"
+      "count": 7821,
+      "sha256": "2ec8d83204ce93c663d97f463e1783bc5759f713d65aa25deb34b05544f95744"
     }
   },
   "rung1": {
-    "sha256": "8aa5230f06c7e7c93a92aaced17e7cc071651a4502c05c879c38f7952389cca2",
+    "sha256": "eecd0679cfde98dd38db806d8bd2231604b14b008c78c2c04f4ea7a7e9c9f527",
     "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
@@ -58,12 +58,13 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
     ],
     "native64": {
-      "approved": 8662,
-      "residual": 4040,
-      "functions": 1599,
-      "verified": 912
+      "approved": 9596,
+      "residual": 4373,
+      "functions": 1838,
+      "verified": 1070
     },
     "adapters": [
+      "environment",
       "calc",
       "shapes",
       "timelines",
@@ -81,6 +82,136 @@
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/ks-build/replay.lsrk --json",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example wire_generated",
+      "WIRE_RECORD=1 WIRE_ANSWERS=$CARGO_TARGET_DIR/ks-build/wire-answers.bin cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example wire_components",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' WIRE_ANSWERS=$CARGO_TARGET_DIR/ks-build/wire-answers.bin cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example wire_components",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/wire_boundary/control.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/wire_boundary/control.lsrk --release --target=wasm32 --lean -o $CARGO_TARGET_DIR/ks-build/wire_boundary/control.wasm --json",
+      "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/wire_boundary/control.wasm"
+    ],
+    "passed": 341,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wire_generated": {
+      "per_entry": 1000000,
+      "seed": "8749237",
+      "accepted": {
+        "u8": 667307,
+        "u16": 600220,
+        "u32": 555615,
+        "u64": 529465,
+        "line_height": 296699,
+        "dimension": 264768,
+        "auto_i32": 290463,
+        "vec2": 385468,
+        "style_mask": 508084,
+        "string": 195637,
+        "color_value": 137374,
+        "optional_color": 390623,
+        "transitions_structure": 273728,
+        "animations_structure": 159213,
+        "timing_function": 414367
+      }
+    },
+    "components": {
+      "per_entry": 1000000,
+      "seed": "387712",
+      "accepted": {
+        "tracks": 278356,
+        "placement": 273309,
+        "color": 339423,
+        "optional_color": 340470,
+        "comparison": 748807
+      }
+    },
+    "mutation_inputs": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "joined_k": "33d6609b4f5005e3c0b1cc53834d2153bf96bb8cabd37d8184c575d1370ea0a5",
+      "replay": "3827248eff46ec4ec6d09681d39cb004a745c60766531f88e49eaacdaff686da",
+      "files": {
+        "wire/oracle/run.py": "fb923c5a9ad86d6d01b8939a96ac00f9ce7e89fcdfcad2a1b373d98e87af34f7",
+        "wire/oracle/replay.lsrk": "b896e9c6606baea47ec1c2a724bd76019ba2b7e91c7043f7570f493cde5f8a65",
+        "wire/oracle/provider.py": "673c3045adabab43e8c78fae7ad9d2fd1993c94cc8e417a4c2825a530358f7ac",
+        "wire/oracle/sweep.py": "ce10bbaa8383004021db86d8631a46ec89e23ca195064a025ef49c4a91cda60a",
+        "wire/oracle/fingerprint.py": "e17c9d3ae8638755b33a0112e8e9c4a5806d7f1a0a400342328f349606cb3d41",
+        "wire/oracle/mutations.tsv": "79489d1e78feef064adfc02461a94f4f5ff1a9f3d79d102cf71a4db6ddae7836",
+        "wire/oracle/vectors.txt": "2ec8d83204ce93c663d97f463e1783bc5759f713d65aa25deb34b05544f95744",
+        "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
+        "oracle/writers.py": "23ef93b698a4cfe624b952a7a595542ed17494c110623d2985425f72148e2086",
+        "oracle/test_report.py": "19bd8fb61893c432585d07b60ed68b954982f72ebe5df3f07c7525b22f347147",
+        "wire/model.lsrk": "02a93cf0a3eac6efb0faef21ec166ddb9aa2c99c3494bbe3ac11cd7cf640f7c6",
+        "wire/codec.lsrk": "125c00f81f7a6018e394a2f1b0f6a29ecac440e9698921cc667ff192eb091a7f",
+        "wire/animation.lsrk": "929e8f69f877dcbf53c7cc92d5c4052a6ee296e736402b8f0a212b45997fb5d9",
+        "wire/row_json.lsrk": "730e76f9cdc116de77d127cdcb3dcdc65a8ad8309fb3ae440711af26330f12b7",
+        "wire/cursor.lsrk": "ec572bdc19fe1245871a67f8d20e6ca1ee0b7e7c02d12ee7e916ad91e92931a6",
+        "wire/motion_read.lsrk": "e053453f71b2d3abb7ba1274b7226c9009510c36c79dfe6fce99d1dc9ea5e1b6",
+        "wire/motion_write.lsrk": "bfb7781f73490d3f75ba766f0d007d899583adb8aa75c04b89d5bbbde5effde6",
+        "wire/mod.lsrk": "39d1439d50e7fa181f3f2ea36454044f05c789d20a3150564599af0f8f70f1e8"
+      }
+    },
+    "kmutate": {
+      "codec.lsrk": {
+        "seeded": 40,
+        "refused": 38,
+        "equivalent": 0,
+        "refused_after_new_tests": 2,
+        "same_replay": false
+      },
+      "mod.lsrk": {
+        "seeded": 40,
+        "refused": 29,
+        "equivalent": 11,
+        "refused_after_new_tests": 0,
+        "same_replay": false
+      },
+      "model.lsrk": {
+        "seeded": 40,
+        "refused": 37,
+        "equivalent": 3,
+        "refused_after_new_tests": 0,
+        "same_replay": true
+      },
+      "motion_read.lsrk": {
+        "seeded": 40,
+        "refused": 38,
+        "equivalent": 2,
+        "refused_after_new_tests": 0,
+        "same_replay": true
+      },
+      "motion_write.lsrk": {
+        "seeded": 40,
+        "refused": 36,
+        "equivalent": 2,
+        "refused_after_new_tests": 2,
+        "same_replay": true
+      },
+      "row_json.lsrk": {
+        "seeded": 40,
+        "refused": 38,
+        "equivalent": 0,
+        "refused_after_new_tests": 2,
+        "same_replay": true
+      }
+    },
+    "extra_probes": {
+      "passed": 3,
+      "wasm": [
+        "laser_test_ks_wire_header_guard",
+        "laser_test_ks_wire_last_row",
+        "laser_test_ks_wire_missing_night_and_extra_timing"
+      ],
+      "refused": [
+        "oneByte",
+        "badOp",
+        "intrinsicEnd",
+        "lastRow",
+        "missingNight",
+        "extraTiming"
+      ]
+    },
+    "reused_commands": [
       "$LASER test $CARGO_TARGET_DIR/ks-build/group_control.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/fault_take.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/fault_widePad.lsrk --json",
@@ -185,42 +316,169 @@
       "$LASER test $CARGO_TARGET_DIR/ks-build/fault_dispatch.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/fault_cursorLimit.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/ks-build/fault_prefixWidth.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_signedBits.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_signedBits.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_rawTable.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_quoteStart.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_quoteEnd.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_heldComparison.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_dimensionModel.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_gridStatus.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_gridSize.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_gridValidity.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_registryWire.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_admitColor.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_projection.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_movingReference.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_validation.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/ks-build/fault_writeProgress.lsrk --json"
     ],
-    "passed": 336,
-    "arms": [
-      "native-o3",
-      "native-asan-ubsan",
-      "pilot"
-    ],
-    "wire_generated": {
-      "per_entry": 1000000,
-      "seed": "8749237",
-      "accepted": {
-        "u8": 667307,
-        "u16": 600220,
-        "u32": 555615,
-        "u64": 529465,
-        "line_height": 296699,
-        "dimension": 264768,
-        "auto_i32": 290463,
-        "vec2": 385468,
-        "style_mask": 508084,
-        "string": 195637,
-        "color_value": 137374,
-        "optional_color": 390623,
-        "transitions_structure": 273728,
-        "animations_structure": 159213,
-        "timing_function": 414367
-      }
-    },
     "mutations": {
-      "tests": 336,
+      "tests": 341,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
+      "seeded_faults": {
+        "tools": {
+          "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "compiler": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+          "vendor": "b8e72c4289392a4f47634f158b62312812fce1cc1bfbf65b7fc606f69d22e2cb"
+        },
+        "sets": {
+          "wire": {
+            "scripts": "5203074d2706cd465a2fa270ba0fa95f4c99920fdb49e2e549a192fede081f62",
+            "vectors": "0b8b677eb069ccbc5df6c9ca4279d04bebd0d6fa1e8a4e3f90a72c9e4dca17f6",
+            "verifier": "d478857462fa8e3bfced35f43cef6495b8633533fefcc777fcc3134fb2a63ae2",
+            "units": "d08011695be75048cc75ea4ece2c7d48b7e6e9ea0a9faaa6c8cab278ea38016e",
+            "names": [
+              "take",
+              "widePad",
+              "little",
+              "emit",
+              "finite",
+              "needed",
+              "prefix",
+              "long",
+              "utf",
+              "text",
+              "auto",
+              "calc",
+              "region",
+              "edge",
+              "segment",
+              "comparison",
+              "intrinsic",
+              "bits",
+              "optional",
+              "role",
+              "moving",
+              "light",
+              "pair",
+              "mask",
+              "line",
+              "negative",
+              "integer",
+              "writeSize",
+              "single",
+              "noColor",
+              "rgb",
+              "clear",
+              "index",
+              "animations",
+              "direction",
+              "fill",
+              "frames",
+              "values",
+              "dark",
+              "flag",
+              "transitions",
+              "border",
+              "path",
+              "shadow",
+              "stops",
+              "easing",
+              "pause",
+              "step",
+              "cubic",
+              "spring",
+              "piecewise",
+              "structural",
+              "darkPair",
+              "arity",
+              "transitionField",
+              "hex",
+              "escape",
+              "control",
+              "alpha",
+              "nonfinite",
+              "precise",
+              "none",
+              "percent",
+              "minus",
+              "offset",
+              "sign",
+              "env",
+              "segmentText",
+              "min",
+              "length32",
+              "colors",
+              "vec",
+              "grid",
+              "transition",
+              "padding",
+              "patch",
+              "budget",
+              "reset",
+              "cursor",
+              "curveNaN",
+              "frameOffset",
+              "green",
+              "iteration",
+              "timingWidth",
+              "motionCapacity",
+              "motionStatus",
+              "keyframePair",
+              "selector",
+              "springCode",
+              "writeStop",
+              "animationName",
+              "timingCount",
+              "maskRefusal",
+              "colorAbsent",
+              "payloadId",
+              "typedRow",
+              "roleFallback",
+              "unitText",
+              "cellName",
+              "colorTable",
+              "dispatch",
+              "cursorLimit",
+              "prefixWidth",
+              "signedBits",
+              "rawTable",
+              "quoteStart",
+              "quoteEnd",
+              "heldComparison",
+              "dimensionModel",
+              "gridStatus",
+              "gridSize",
+              "gridValidity",
+              "registryWire",
+              "admitColor",
+              "projection",
+              "movingReference",
+              "validation",
+              "writeProgress"
+            ],
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ]
+          }
+        }
+      },
       "refused": [
         "take",
         "widePad",
@@ -325,7 +583,21 @@
         "dispatch",
         "cursorLimit",
         "prefixWidth",
-        "signedBits"
+        "signedBits",
+        "rawTable",
+        "quoteStart",
+        "quoteEnd",
+        "heldComparison",
+        "dimensionModel",
+        "gridStatus",
+        "gridSize",
+        "gridValidity",
+        "registryWire",
+        "admitColor",
+        "projection",
+        "movingReference",
+        "validation",
+        "writeProgress"
       ]
     }
   },
@@ -339,8 +611,8 @@
       "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace $CARGO_TARGET_DIR/integrated/release/examples/wire"
     ],
     "integrated_vectors": {
-      "count": 7818,
-      "sha256": "285557af3e27bdb84e4898e7b454c0354cd42fa35f98036854b4a63d46b530de"
+      "count": 7821,
+      "sha256": "2ec8d83204ce93c663d97f463e1783bc5759f713d65aa25deb34b05544f95744"
     },
     "stock": {
       "exact-kernel-style": 153,
@@ -354,10 +626,10 @@
         "ks_animation_timeline_clock",
         "ks_animation_timeline_name",
         "ks_calc_build",
+        "ks_calc_dependencies",
         "ks_calc_dimension",
         "ks_calc_entry",
         "ks_calc_execute",
-        "ks_calc_hold",
         "ks_calc_localize",
         "ks_calc_lookup",
         "ks_calc_owner_decision",
@@ -368,16 +640,34 @@
         "ks_calc_top",
         "ks_calc_wire_tree",
         "ks_calc_write",
+        "ks_cells_basis",
+        "ks_cells_convert",
+        "ks_cells_evaluate",
+        "ks_cells_reason",
+        "ks_clip_capacity",
+        "ks_clip_equal",
+        "ks_clip_path_commands",
         "ks_clip_path_css",
-        "ks_clip_path_grammar",
+        "ks_clip_path_parse",
+        "ks_clip_path_rule",
         "ks_color_from_linear_srgb",
         "ks_color_parse",
         "ks_comparison_css",
+        "ks_corner_error",
+        "ks_corner_inner_outline",
+        "ks_corner_outline",
         "ks_corner_shape_check",
         "ks_corner_shape_css",
-        "ks_corner_shape_kind",
-        "ks_css_shape_css",
-        "ks_css_shape_parse",
+        "ks_corner_shape_default",
+        "ks_corner_shape_is_apple_continuous",
+        "ks_corner_shape_is_round",
+        "ks_corner_shape_parse",
+        "ks_env_label",
+        "ks_env_new",
+        "ks_env_ordinal",
+        "ks_env_parse_term",
+        "ks_env_project",
+        "ks_env_session",
         "ks_fx_axis_css",
         "ks_fx_backdrop",
         "ks_fx_backdrop_css",
@@ -411,7 +701,6 @@
         "ks_grid_token",
         "ks_grid_valid_line",
         "ks_grid_words",
-        "ks_outline",
         "ks_parse_platform",
         "ks_platform_literal",
         "ks_platform_slot",
@@ -437,8 +726,14 @@
         "ks_roles_override",
         "ks_roles_table",
         "ks_row_json_row_json",
+        "ks_shape_equal",
+        "ks_shape_outside_css",
+        "ks_shape_outside_is_none",
+        "ks_shape_outside_parse",
         "ks_style_calc_narrow",
         "ks_style_calc_parse_nonnegative_row",
+        "ks_style_cells_parse",
+        "ks_style_cells_space",
         "ks_svg_dash",
         "ks_svg_filter",
         "ks_svg_order",
@@ -453,9 +748,15 @@
         "ks_wide_id",
         "ks_wide_parse",
         "ks_wide_table",
+        "ks_wire_admit_color",
         "ks_wire_buffer",
+        "ks_wire_comparison",
+        "ks_wire_dimension_model",
         "ks_wire_encode",
+        "ks_wire_grid_accept",
+        "ks_wire_grid_write",
         "ks_wire_read",
+        "ks_wire_resource",
         "ks_wire_scalar_write",
         "ks_wire_take",
         "ks_writer_color_value",
@@ -463,12 +764,15 @@
       ],
       "exact-svg-file": [
         "ks_calc_signed",
-        "ks_clip_path_grammar",
+        "ks_clip_path_commands",
+        "ks_clip_path_parse",
         "ks_color_parse",
+        "ks_corner_shape_default",
         "ks_fx_route",
         "ks_fx_value",
         "ks_position_try_fallbacks_default",
         "ks_role",
+        "ks_shape_outside_parse",
         "ks_style_calc_parse_nonnegative_row",
         "ks_svg_filter",
         "ks_svg_paint",
@@ -488,11 +792,31 @@
         "exit": 101,
         "output_changed": true
       },
+      "ks_wire_admit_color": {
+        "exit": 101,
+        "output_changed": true
+      },
       "ks_wire_buffer": {
         "exit": 101,
         "output_changed": true
       },
+      "ks_wire_comparison": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_wire_dimension_model": {
+        "exit": 101,
+        "output_changed": true
+      },
       "ks_wire_encode": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_wire_grid_accept": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_wire_grid_write": {
         "exit": 101,
         "output_changed": true
       },
@@ -501,10 +825,14 @@
         "output_changed": true
       },
       "ks_wire_read": {
-        "exit": 0,
+        "exit": 101,
         "output_changed": true
       },
       "ks_wire_read_motion": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_wire_resource": {
         "exit": 101,
         "output_changed": true
       },
@@ -513,7 +841,7 @@
         "output_changed": true
       },
       "ks_wire_take": {
-        "exit": 0,
+        "exit": 101,
         "output_changed": true
       },
       "ks_wire_write_motion": {
@@ -532,11 +860,17 @@
     "skipped_calls": [
       "ks_reader_style_mask",
       "ks_row_json_row_json",
+      "ks_wire_admit_color",
       "ks_wire_buffer",
+      "ks_wire_comparison",
+      "ks_wire_dimension_model",
       "ks_wire_encode",
+      "ks_wire_grid_accept",
+      "ks_wire_grid_write",
       "ks_wire_pad",
       "ks_wire_read",
       "ks_wire_read_motion",
+      "ks_wire_resource",
       "ks_wire_scalar_write",
       "ks_wire_take",
       "ks_wire_write_motion",
@@ -552,11 +886,31 @@
         "exit": 101,
         "output_changed": true
       },
+      "ks_wire_admit_color": {
+        "exit": 101,
+        "output_changed": true
+      },
       "ks_wire_buffer": {
         "exit": 101,
         "output_changed": true
       },
+      "ks_wire_comparison": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_wire_dimension_model": {
+        "exit": 101,
+        "output_changed": true
+      },
       "ks_wire_encode": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_wire_grid_accept": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_wire_grid_write": {
         "exit": 101,
         "output_changed": true
       },
@@ -572,12 +926,16 @@
         "exit": 101,
         "output_changed": true
       },
+      "ks_wire_resource": {
+        "exit": 101,
+        "output_changed": true
+      },
       "ks_wire_scalar_write": {
         "exit": 101,
         "output_changed": true
       },
       "ks_wire_take": {
-        "exit": 0,
+        "exit": 101,
         "output_changed": true
       },
       "ks_wire_write_motion": {
@@ -596,11 +954,17 @@
     "replaced_calls": [
       "ks_reader_style_mask",
       "ks_row_json_row_json",
+      "ks_wire_admit_color",
       "ks_wire_buffer",
+      "ks_wire_comparison",
+      "ks_wire_dimension_model",
       "ks_wire_encode",
+      "ks_wire_grid_accept",
+      "ks_wire_grid_write",
       "ks_wire_pad",
       "ks_wire_read",
       "ks_wire_read_motion",
+      "ks_wire_resource",
       "ks_wire_scalar_write",
       "ks_wire_take",
       "ks_wire_write_motion",
@@ -616,13 +980,13 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/replay.wasm"
     ],
     "wasm32": {
-      "approved": 8662,
-      "residual": 4040,
-      "functions": 1599,
-      "verified": 912
+      "approved": 9596,
+      "residual": 4373,
+      "functions": 1838,
+      "verified": 1070
     },
-    "style.wasm": 1526877,
-    "replay.wasm": 1195067,
+    "style.wasm": 1651148,
+    "replay.wasm": 1485696,
     "tests": [
       "laser_test_ks_wire_buffers",
       "laser_test_ks_wire_inactive_lanes",
@@ -634,6 +998,11 @@
       "laser_test_ks_wire_facade",
       "laser_test_ks_wire_registry",
       "laser_test_ks_wire_at_capacity",
+      "laser_test_ks_wire_windowed_text",
+      "laser_test_ks_wire_raw_model",
+      "laser_test_ks_wire_component_fields",
+      "laser_test_ks_wire_invalid_window",
+      "laser_test_ks_wire_grid_windows",
       "laser_test_ks_wire_0",
       "laser_test_ks_wire_24",
       "laser_test_ks_wire_48",
@@ -975,9 +1344,9 @@
         "storage/patch.lsrk",
         "storage/fields.lsrk",
         "storage/snapshot.lsrk",
-        "storage/relative.lsrk"
-      ],
-      "check": "pending"
+        "storage/relative.lsrk",
+        "storage/resolved.lsrk"
+      ]
     },
     "environment": {
       "sources": [
@@ -991,9 +1360,9 @@
         "environment/browser.lsrk",
         "environment/readers.lsrk",
         "environment/resolve.lsrk",
-        "environment/typed.lsrk"
-      ],
-      "check": "pending"
+        "environment/typed.lsrk",
+        "environment/project.lsrk"
+      ]
     },
     "calc": {
       "sources": [
@@ -1013,8 +1382,7 @@
         "calc/admit.lsrk",
         "calc/projection.lsrk",
         "calc/actions.lsrk"
-      ],
-      "check": "pending"
+      ]
     },
     "shapes": {
       "sources": [
@@ -1022,16 +1390,14 @@
         "shapes/shape.lsrk",
         "shapes/outline.lsrk",
         "shapes/clip.lsrk"
-      ],
-      "check": "pending"
+      ]
     },
     "timelines": {
       "sources": [
         "timelines/range.lsrk",
         "timelines/scroll.lsrk",
         "timelines/timeline.lsrk"
-      ],
-      "check": "pending"
+      ]
     },
     "colors": {
       "sources": [
@@ -1041,8 +1407,7 @@
         "colors/marks.lsrk",
         "colors/reclaim.lsrk",
         "colors/table.lsrk"
-      ],
-      "check": "pending"
+      ]
     },
     "roles": {
       "sources": [
@@ -1050,8 +1415,7 @@
         "roles/session.lsrk",
         "roles/platform.lsrk",
         "roles/report.lsrk"
-      ],
-      "check": "pending"
+      ]
     },
     "grid": {
       "sources": [
@@ -1060,8 +1424,7 @@
         "grid/keywords.lsrk",
         "grid/tracks.lsrk",
         "grid/limits.lsrk"
-      ],
-      "check": "pending"
+      ]
     },
     "svg": {
       "sources": [
@@ -1072,8 +1435,7 @@
         "svg/shape.lsrk",
         "svg/path.lsrk",
         "svg/viewport.lsrk"
-      ],
-      "check": "pending"
+      ]
     },
     "gradients": {
       "sources": [
@@ -1083,8 +1445,7 @@
         "gradients/grammar.lsrk",
         "gradients/prelude.lsrk",
         "gradients/publish.lsrk"
-      ],
-      "check": "pending"
+      ]
     },
     "effects": {
       "sources": [
@@ -1092,8 +1453,7 @@
         "effects/backdrop.lsrk",
         "effects/paint.lsrk",
         "effects/border.lsrk"
-      ],
-      "check": "pending"
+      ]
     },
     "properties_text": {
       "sources": [
@@ -1102,8 +1462,7 @@
         "properties_text/controls.lsrk",
         "properties_text/edits.lsrk",
         "properties_text/mono.lsrk"
-      ],
-      "check": "pending"
+      ]
     },
     "lengths": {
       "sources": [
@@ -1113,11 +1472,11 @@
         "lengths/typeface.lsrk",
         "lengths/scale.lsrk",
         "lengths/theme.lsrk"
-      ],
-      "check": "pending"
+      ]
     },
     "wire": {
       "sources": [
+        "wire/model.lsrk",
         "wire/codec.lsrk",
         "wire/animation.lsrk",
         "wire/row_json.lsrk",
@@ -1125,8 +1484,7 @@
         "wire/motion_read.lsrk",
         "wire/motion_write.lsrk",
         "wire/mod.lsrk"
-      ],
-      "check": "pending"
+      ]
     },
     "rows": {
       "sources": [
@@ -1135,8 +1493,7 @@
         "rows/style.lsrk",
         "rows/css.lsrk",
         "rows/projection.lsrk"
-      ],
-      "check": "pending"
+      ]
     },
     "tree": {
       "sources": [
@@ -1151,8 +1508,7 @@
         "tree/cache.lsrk",
         "tree/snapshot.lsrk",
         "tree/page.lsrk"
-      ],
-      "check": "pending"
+      ]
     }
   }
 }
