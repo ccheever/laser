@@ -349,3 +349,242 @@ fn unrelated_byte_scan_with_multiple_early_exits() {
             .contains("FuelExhausted")
     );
 }
+
+// @ref LLP 0046.045.000#revision — observable conditions, never proof inputs.
+fn span<'a>(g: &'a Region, needle: &str) -> Option<&'a Span> {
+    g.report
+        .instructions
+        .iter()
+        .find(|s| s.text.starts_with(needle))
+        .unwrap()
+        .memory
+        .as_ref()
+        .unwrap()
+        .conditional
+        .as_ref()
+}
+
+#[test]
+fn induction_checks_the_entry_and_every_back_edge() {
+    let m = checked(INITIAL);
+    let g = good(&m, SCAN);
+    for load in ["ldr x7", "ldr x8", "ldr x9"] {
+        let b = span(&g, load).unwrap();
+        assert_eq!(b.rule, "counted");
+        assert!(b.producer_offsets.contains(&56))
+    }
+    for (before, after, site) in [
+        ("cmp w3, w4", "cmp w3, w5", "ldr x8"),
+        ("b.ne invalid", "b.eq invalid", "ldr x8"),
+        ("mov x6, #0", "mov x6, #0\n cbnz w4, scan", "ldr x7"),
+        ("cbz w3, done", "cbnz w3, done", "ldr x7"),
+        ("[x0], #8", "[x0], #16", "ldr x7"),
+        ("[x1], #8", "[x1], #-8", "ldr x8"),
+        ("subs x3, x3, #1", "subs x3, x3, #2", "ldr x7"),
+        ("subs x3", "sub x3", "ldr x7"),
+        ("b.ne scan", "b.eq scan", "ldr x7"),
+        ("b.ne scan", "b.ne scan\n cbnz x7, scan", "ldr x7"),
+        ("len(incoming)", "len(after)", "ldr x8"),
+    ] {
+        let text = SCAN.replacen(before, after, 1);
+        let g = Region::parse(&m, &text).unwrap();
+        assert!(span(&g, site).is_none(), "{before} -> {after}")
+    }
+    let mut identical = good(&m, &SCAN.replace("len(incoming)", "len(after)"));
+    identical.compare("[1] [0] [0] => 1", 100, 100).unwrap();
+    assert!(span(&identical, "ldr x8").is_none());
+    let large = SCAN.replace(
+        "start:",
+        &format!("start:\n{}", " mov x6, #0\n".repeat(120)),
+    );
+    let g = good(&m, &large);
+    assert!(g.report.spans.contains("128"));
+    assert!(span(&g, "ldr x7").is_none());
+}
+
+#[test]
+fn grouped_writes_cannot_escape_the_lower_end_even_inside_the_loan() {
+    let m = checked(JOIN);
+    let g = good(&m, LOOP);
+    assert_eq!(span(&g, "stp q4").unwrap().rule, "counted");
+    assert!(
+        span(&g, "stp q4")
+            .unwrap()
+            .requires
+            .contains("after[lo..hi]")
+    );
+    // At lo=2 and hi=6, -48 is in the allocation but crosses lo.
+    let mut escaped = good(&m, &LOOP.replace("[x2, #-32]!", "[x2, #-48]!"));
+    assert!(span(&escaped, "stp q0").is_none());
+    let case = format!("{} 2 6 0 0 0 0 0 0 0 0", "[0,0,0,0,0,0] ".repeat(5));
+    escaped.compare(&case, 1000, 1000).unwrap();
+    let ambiguous = LOOP.replace("returns q0", "bind x11=groups(hi,hi,1)\n  returns q0");
+    let g = good(&m, &ambiguous);
+    assert!(span(&g, "stp q0").is_none());
+    assert!(span(&g, "stp q4").is_none());
+    let mut g = good(&m, LOOP);
+    let fact = g.report.instructions[18]
+        .memory
+        .as_mut()
+        .unwrap()
+        .conditional
+        .as_mut()
+        .unwrap();
+    let SpanCheck::Counted { stride, .. } = &mut fact.check else {
+        panic!()
+    };
+    *stride += 1;
+    assert!(g.compare(&case, 1000, 1000).unwrap_err().contains("failed"));
+}
+
+#[test]
+fn indexed_span_needs_the_actual_guard_and_unchanged_base() {
+    let m = checked(JOIN);
+    let g = good(&m, LOOP);
+    let b = span(&g, "ldp q16").unwrap();
+    assert_eq!(b.rule, "guarded_index");
+    assert_eq!(b.producer_offsets, [16, 20, 24, 28]);
+    for (before, after) in [
+        ("b.hs common", "b.lo common"),
+        ("cmp w9, w7", "cmp w7, w9"),
+        ("b.hs common", "cmn w10, #1\n b.hs common"),
+        ("b.hs common", "b.hs common\n mov x9, #65535"),
+        ("b.hs common", "b.hs access\n access:"),
+        ("lsl #5", "lsl #6"),
+        ("len(incoming,4)", "len(uses,4)"),
+        ("len(incoming,4)", "len(incoming,2)"),
+        ("base(incoming)", "base(after)"),
+        ("add x10, x6", "add x10, x2"),
+        ("ldp q16, q17, [x10]", "ldp q16, q17, [x10], #32"),
+        ("lsr w9, w9, #2", "mov x9, #2"),
+    ] {
+        let g = good(&m, &LOOP.replacen(before, after, 1));
+        assert!(span(&g, "ldp q16").is_none(), "{before} -> {after}");
+    }
+    for d in ["#8", "#-8"] {
+        assert!(Region::parse(&m, &LOOP.replace("[x10]", &format!("[x10, {d}]"))).is_err());
+    }
+}
+
+#[test]
+fn one_byte_reverse_fold_with_branch_and_distinct_exit_paths() {
+    let m = checked(
+        "fn total(data:Slice[u8],lo,hi:u32)->u64:
+  facets no_gc, fuel
+  if lo>hi or hi>data.len: return 0
+  var sum:u64=0
+  for i in lo..<hi:
+    sum=sum+as_u64(data[i])
+  return sum\n",
+    );
+    let src = "machine arm64 total:
+        bind x11 = at(data,hi)
+        bind x8 = groups(lo,hi,1)
+        returns x4
+        start:
+          mov x4, #0
+          cbnz x8, more
+          ret
+        more:
+          ldrb w7, [x11, #-1]!
+          cbz w7, skip
+          add x4, x4, x7
+        skip:
+          sub x8, x8, #1
+          cbnz x8, more
+          ret";
+    let mut g = good(&m, src);
+    assert_eq!(span(&g, "ldrb").unwrap().rule, "counted");
+    let data = [4u8, 17, 255, 3, 0, 5, 88];
+    for lo in 0..=data.len() {
+        for hi in lo..=data.len() {
+            let want = data[lo..hi].iter().map(|&x| u64::from(x)).sum::<u64>();
+            let input = format!("[4,17,255,3,0,5,88] {lo} {hi} => {want}");
+            g.compare(&input, 1000, 1000).unwrap();
+        }
+    }
+    // Varying the pre-index stride invalidates induction even for
+    // calls whose first access still lands inside the allocation.
+    let g = good(&m, &src.replace("#-1", "#-2"));
+    assert!(span(&g, "ldrb").is_none());
+}
+
+// Check actual cursor positions without using the abstract transfer or
+// interpreter. Finite success here can never confer a proof.
+#[test]
+fn conditional_spans_survive_small_cursor_enumeration() {
+    fn bad_access(
+        group: i64,
+        delta: i64,
+        pre: bool,
+        skip_zero: bool,
+        repeat_nonzero: bool,
+    ) -> bool {
+        for n in 0..=33 {
+            let mut count = (n / group) as u64;
+            if (count == 0) == skip_zero {
+                continue;
+            }
+            let mut p = 0;
+            for _ in 0..36 {
+                let start = if pre { p + delta } else { p };
+                p += delta;
+                if start < 0 || start + 8 > n * 8 || !(0..=n * 8).contains(&p) {
+                    return true;
+                }
+                count = count.wrapping_sub(1);
+                if (count != 0) != repeat_nonzero {
+                    break;
+                }
+            }
+        }
+        false
+    }
+    let m = checked(INITIAL);
+    let (mut bad, mut reported) = (0, 0);
+    for group in [1, 2, 4, 8] {
+        for delta in [-16, -8, -4, 0, 4, 8, 12, 16, 24, 32] {
+            for variant in 0..16 {
+                let pre = variant & 1 != 0;
+                let before = variant & 2 != 0;
+                let skip_zero = variant & 4 != 0;
+                let repeat_nonzero = variant & 8 != 0;
+                let addr = if pre {
+                    format!("[x0, #{delta}]!")
+                } else {
+                    format!("[x0], #{delta}")
+                };
+                let sub = "sub x3, x3, #1";
+                let test = if skip_zero { "cbz" } else { "cbnz" };
+                let branch = if repeat_nonzero { "cbnz" } else { "cbz" };
+                let src = format!(
+                    "machine arm64 initial:
+                    bind x0 = base(uses)
+                    bind w3 = len(uses,{group})
+                    returns x6
+                    start:
+                      mov x6, #0
+                      lsr w3, w3, #0
+                      {test} x3, done
+                    row:
+                      {}
+                      ldr x7, {addr}
+                      {}
+                      {branch} x3, row
+                    done:
+                      ret",
+                    if before { sub } else { "" },
+                    if before { "" } else { sub }
+                );
+                let g = good(&m, &src);
+                let claim = span(&g, "ldr x7").is_some();
+                let fails = bad_access(group, delta, pre, skip_zero, repeat_nonzero);
+                assert!(!(claim && fails), "{src}");
+                bad += usize::from(fails);
+                reported += usize::from(claim);
+            }
+        }
+    }
+    assert_eq!(bad, 504);
+    assert!(reported >= 78);
+}

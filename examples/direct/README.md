@@ -599,3 +599,30 @@ no automatic portable fallback. The two budgets default to
 one million each per call. Set `--budgets 5000 10000` to
 allow 5,000 graph instructions and 10,000 Pilot fuel units.
 They measure different things. The first error names the case.
+
+### Reading a conditional span
+
+[LLP 0046.045.000](../../llp/0046.045.000-checked-spans.rfc.md)
+adds `entry_obligations` and a per-access `memory.span`.
+A conditional span lists the byte offsets of contributing
+instructions and the relation checked each time the site
+executes. The local `extent` field reports only the simpler
+first-element test. A span can be conditional even when
+that local test says `open`.
+
+For example, an indexed load in `join.lsrm` uses a W write
+at +16, a comparison at +20, a conditional branch at +24
+and a scaled address at +28. The load at +32 requires the
+lower edge of that comparison. Changing the length argument
+to another slice loses the result even if both inputs have
+identical lengths and bytes. A producer offset can be the
+memory instruction itself on a previous loop iteration.
+
+An absent span leaves an obligation open. `--strict` checks
+the structural diagnostics. It does not require a span at
+every access. Zero replays give no dynamic evidence. At most
+128 words are analyzed for these relations. A bounded pass
+can leave unsupported candidates open. The boundary report
+counts calls and describes entry and result locations. It
+does not infer caller cost. All guards and native choices
+remain unchanged.

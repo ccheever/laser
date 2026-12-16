@@ -4,6 +4,7 @@
 use super::isa::{self, FLAGS, Op, Reg, Test, V, Width};
 use super::{Edge, Footprint, Region, Report, Site, Source};
 use std::collections::VecDeque;
+mod spans;
 
 fn bit(r: Reg) -> u64 {
     1 << r
@@ -87,6 +88,7 @@ struct State {
     cell: [Cell; V + 1],
     nonempty: u64,
     low_only: u64,
+    cleared: u64,
     // All currently admitted flag writers define the entire NZCV quartet.
     // A partial writer will need a producer per bit.
     last_flags: Option<usize>,
@@ -95,6 +97,7 @@ impl State {
     fn meet(mut self, other: Self) -> Self {
         self.nonempty &= other.nonempty;
         self.low_only |= other.low_only;
+        self.cleared &= other.cleared;
         if self.last_flags != other.last_flags {
             self.last_flags = None
         }
@@ -119,6 +122,7 @@ impl State {
     fn transfer(self, pc: usize, op: Op, writes: u64) -> Self {
         let mut next = self;
         next.low_only &= !writes;
+        next.cleared = (next.cleared & !writes) | extended(op);
         if writes & FLAGS != 0 {
             next.last_flags = Some(4 * pc)
         }
@@ -226,6 +230,7 @@ fn solve(region: &Region) -> Vec<Point> {
         cell: [Missing; V + 1],
         nonempty: 0,
         low_only: 0,
+        cleared: 0,
         last_flags: None,
     };
     for &(r, src) in &region.bindings {
@@ -305,6 +310,7 @@ pub(super) fn inspect(region: &Region) -> Report {
             cell: [Missing; V + 1],
             nonempty: 0,
             low_only: 0,
+            cleared: 0,
             last_flags: None,
         });
         if p.reads & FLAGS != 0 {
@@ -362,6 +368,7 @@ pub(super) fn inspect(region: &Region) -> Report {
                 offset: m.offset(),
                 update: m.updates().then_some(m.delta),
                 extent,
+                conditional: None,
             })
         }
         let out = state.transfer(pc, i.op, p.writes);
@@ -399,5 +406,6 @@ pub(super) fn inspect(region: &Region) -> Report {
         }
         report.instructions.push(site)
     }
+    spans::analyze(region, &graph, &mut report);
     report
 }

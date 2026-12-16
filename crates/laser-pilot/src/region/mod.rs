@@ -49,6 +49,10 @@ pub struct Region<'a> {
 #[derive(Default, Debug)]
 pub struct Report {
     pub entry: Vec<String>,
+    pub premises: Vec<String>,
+    pub input_locations: usize,
+    pub output_locations: usize,
+    pub spans: &'static str,
     pub diagnostics: Vec<String>,
     pub instructions: Vec<Site>,
 }
@@ -83,6 +87,30 @@ pub struct Footprint {
     pub offset: i32,
     pub update: Option<i32>,
     pub extent: &'static str,
+    pub conditional: Option<Span>,
+}
+#[derive(Debug)]
+pub struct Span {
+    pub rule: &'static str,
+    pub requires: String,
+    pub producer_offsets: Vec<usize>,
+    check: SpanCheck,
+}
+#[derive(Debug, Clone, Copy)]
+enum SpanCheck {
+    Counted {
+        count: Reg,
+        stride: i64,
+        interval: Option<(usize, usize)>,
+        positive: bool,
+        adjustment: i64,
+        other: i64,
+    },
+    Indexed {
+        index: Reg,
+        divisor: u32,
+        scale: u64,
+    },
 }
 
 fn identifier(s: &str) -> bool {

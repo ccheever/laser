@@ -415,6 +415,19 @@ def regions(w,root,tools,apps):
                 and not packet["selectable"],"unexpected evidence")
         require(count==packet["pilot_cases"]==packet["expected_cases"],"incomplete replay")
         words=[s["word"] for s in packet["code"]]
+        memory=[s for s in packet["code"] if s["memory"]]
+        require(len(memory)==(7 if cases=="join" else 3),"changed site count")
+        indexed=0
+        for s in memory:
+            fact=s["memory"]["span"]
+            require(fact and fact["status"]=="conditional" and fact["producer_offsets"]
+                    and fact["replays"]==s["visits"]>0, "missing conditional evidence")
+            indexed+=fact["rule"]=="guarded_index"
+        require(indexed==int(cases=="join"),"unexpected index coverage")
+        boundary=packet["boundary"]
+        require(boundary["entries"]==count and boundary["moves"] is None
+                and boundary["input_locations"]==(12 if cases=="join" else 6),"boundary evidence")
+        print("span visits",sum(s["visits"] for s in memory),flush=True)
         body=graph.read_text().split("  start:\n",1)[1]
         require(words==assembled(w,body),"independent assembler mismatch")
         if cases=="join":

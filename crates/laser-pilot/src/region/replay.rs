@@ -1,7 +1,7 @@
 //! @ref LLP 0046.045#3-execute-the-assumptions — an isolated, bounded
 //! experiment. Never export addresses or run the requested native words.
 use super::isa::{Access, C, Logic, N, Test, V, Width, Z};
-use super::{Op, Param, Region, Result, Source};
+use super::{Op, Param, Region, Result, Source, Span, SpanCheck};
 use crate::{ExecOutcome, PilotState, Val};
 use laser_ir::Ty;
 
@@ -99,6 +99,78 @@ impl Machine {
         if r < 16 {
             self.origin[r] = None
         }
+    }
+    // Re-evaluate an announced relation in concrete bytes. This path
+    // intentionally doesn't call the analyzer's transfer or covers().
+    fn validate_span(&self, m: Access, span: &Span, args: &[Val], params: &[Param]) -> Result<()> {
+        let i = self.origin[m.base].ok_or("missing span origin")?;
+        let width = params[i].bytes as i128;
+        let extent = self.data[i].len() as i128;
+        let p = self.bits[m.base] as i128;
+        let arg = |j: usize| match args[j] {
+            Val::Int(n) => n * width,
+            _ => unreachable!(),
+        };
+        let (lo, hi, valid) = match span.check {
+            SpanCheck::Counted {
+                count,
+                stride,
+                interval,
+                positive,
+                adjustment,
+                other,
+            } => {
+                let n = if interval.is_some() {
+                    self.bits[count] as i128
+                } else {
+                    self.bits[count] as u32 as i128
+                };
+                let (lo, hi) = interval.map_or((0, extent), |(a, b)| (arg(a), arg(b)));
+                let (front, back) = if interval.is_some() {
+                    (p - lo, hi - p)
+                } else {
+                    (hi - p, p - lo)
+                };
+                (
+                    lo,
+                    hi,
+                    (!positive || n > 0)
+                        && front >= stride as i128 * n + adjustment as i128
+                        && back >= other as i128,
+                )
+            }
+            SpanCheck::Indexed {
+                index,
+                divisor,
+                scale,
+            } => {
+                let n = self.bits[index] as i128;
+                (
+                    0,
+                    extent,
+                    n < extent / width / i128::from(divisor) && p == n * i128::from(scale),
+                )
+            }
+        };
+        let start = p + i128::from(m.offset());
+        let end = start + m.size() as i128;
+        let next = p + i128::from(m.delta);
+        if !valid
+            || lo < 0
+            || hi > extent
+            || p < lo
+            || p > hi
+            || start < lo
+            || end > hi
+            || next < lo
+            || next > hi
+        {
+            return Err(format!(
+                "{} v{} failed {} at offset {p}, access {start}..{end}, next {next}, span {lo}..{hi}",
+                params[i].name, self.versions[i], span.requires
+            ));
+        }
+        Ok(())
     }
     fn access(&mut self, m: Access, params: &[Param], claim: Option<&str>) -> Result<()> {
         let i = self.origin[m.base].ok_or("address has no live loan")?;
@@ -261,6 +333,16 @@ impl Region<'_> {
                 ));
             }
             left -= 1;
+            if let Op::Memory(m) = self.code[pc].op
+                && let Some(span) = site
+                    .memory
+                    .as_ref()
+                    .and_then(|foot| foot.conditional.as_ref())
+            {
+                machine
+                    .validate_span(m, span, &args, &self.params)
+                    .map_err(|e| format!("line {} (+{}): {e}", site.line, pc * 4))?;
+            }
             let index = machine
                 .step(
                     self.code[pc].op,

@@ -529,6 +529,9 @@ fn region_query_has_no_native_selection_and_keeps_the_bad_edge() {
         r#""pilot_cases":1,"expected_cases":1"#,
         r#""graph_budget":100,"pilot_budget":1000"#,
         r#""zero_extends":["x3"]"#,
+        r#""status":"conditional","rule":"counted""#,
+        r#""input_locations":6,"result_locations":1,"moves":null"#,
+        r#""span_analysis":"conditional on entry""#,
         r#""flag_origin":"+52""#,
         r#""diagnostics":[]"#,
     ] {

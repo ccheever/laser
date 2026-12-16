@@ -15,9 +15,13 @@ fn maybe(s: Option<&str>) -> String {
     s.map_or_else(|| "null".into(), jstr)
 }
 fn site_json(pc: usize, s: &Site) -> String {
-    let memory=s.memory.as_ref().map_or_else(||"null".into(),|m|{
+    let memory = s.memory.as_ref().map_or_else(||"null".into(), |m| {
         let update=m.update.map_or_else(||"null".into(),|d|d.to_string());
-        format!(r#"{{"view":{},"store":{},"bytes":{},"offset":{},"update":{update},"extent":"{}"}}"#,
+        let span=m.conditional.as_ref().map_or_else(||"null".into(), |b| {
+            format!(r#"{{"status":"conditional","rule":"{}","requires":{},"producer_offsets":{:?},"replays":{}}}"#,
+                b.rule,jstr(&b.requires),b.producer_offsets,s.visits)
+        });
+        format!(r#"{{"view":{},"store":{},"bytes":{},"offset":{},"update":{update},"extent":"{}","span":{span}}}"#,
             maybe(m.view.as_deref()),m.store,m.bytes,m.offset,m.extent)
     });
     let edges = s
@@ -94,13 +98,16 @@ fn inspect(
     let clean = report.diagnostics.is_empty();
     let open = [
         "entry domain, adapter and ABI including x30",
-        "loan extents, versions and alignment",
+        "entry extents, versions and alignment",
         "intended flag producers",
         "fuel and progress",
         "portable equivalence and failure prefixes",
         "independent decode and linked identity",
     ];
     let entry = &report.entry;
+    let inputs = report.input_locations;
+    let outputs = report.output_locations;
+    let status = report.spans;
     let (steps, pilot) = budgets;
     if json {
         let sites = report
@@ -112,11 +119,13 @@ fn inspect(
             .join(",");
         return Ok((
             format!(
-                r#"{{"function":{},"target":"arm64","source_blake3":"{}","region_blake3":"{}","entry":{},"proved":false,"linked":false,"selectable":false,"pilot_cases":{cases},"expected_cases":{oracles},"graph_budget":{steps},"pilot_budget":{pilot},"open":[{}],"diagnostics":{},"code":[{sites}]}}"#,
+                r#"{{"function":{},"target":"arm64","source_blake3":"{}","region_blake3":"{}","entry":{},"entry_obligations":{},"span_analysis":{},"boundary":{{"entries":{cases},"input_locations":{inputs},"result_locations":{outputs},"moves":null,"spills":null,"checks":null,"cycles":null}},"proved":false,"linked":false,"selectable":false,"pilot_cases":{cases},"expected_cases":{oracles},"graph_budget":{steps},"pilot_budget":{pilot},"open":[{}],"diagnostics":{},"code":[{sites}]}}"#,
                 jstr(name),
                 blake3_hex(source.as_bytes()),
                 blake3_hex(graph.as_bytes()),
                 strings(entry),
+                strings(&report.premises),
+                jstr(status),
                 open.map(jstr).join(","),
                 strings(&report.diagnostics)
             ),
@@ -127,6 +136,15 @@ fn inspect(
         "{name} arm64, inspection only, unproved and unlinked\nPilot comparisons {cases}, supplied expectations {oracles}\n{}\n",
         entry.join("\n")
     );
+    writeln!(
+        text,
+        "{cases} entries, {inputs} input and {outputs} result locations, caller costs unknown"
+    )
+    .unwrap();
+    writeln!(text, "Span analysis {status}").unwrap();
+    for premise in &report.premises {
+        writeln!(text, "  requires {premise}").unwrap()
+    }
     for (i, s) in report.instructions.iter().enumerate() {
         if let Some(label) = &s.label {
             writeln!(text, "{label}:").unwrap()
@@ -150,7 +168,28 @@ fn inspect(
             writeln!(text, "  zero extends {:?}", s.zero_extends).unwrap()
         }
         if let Some(m) = &s.memory {
-            writeln!(text, "  {m:?}").unwrap()
+            writeln!(
+                text,
+                "  {} {} bytes {} offset {:+} update {:?}, local extent {}",
+                if m.store { "store" } else { "load" },
+                m.bytes,
+                m.view.as_deref().unwrap_or("?"),
+                m.offset,
+                m.update,
+                m.extent
+            )
+            .unwrap();
+            if let Some(span) = &m.conditional {
+                writeln!(
+                    text,
+                    "  conditional {} from offsets {:?}, {} replays",
+                    span.rule, span.producer_offsets, s.visits
+                )
+                .unwrap();
+                writeln!(text, "    {}", span.requires).unwrap()
+            } else {
+                writeln!(text, "  span open").unwrap()
+            }
         }
         for e in &s.edges {
             let to = e.to.map_or_else(String::new, |pc| format!(" +{}", pc * 4));
