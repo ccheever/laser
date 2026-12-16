@@ -232,7 +232,7 @@ From this crate run `python3 -B oracle/cli.py "$LANE_ROOT/scratch/lower-cli"`
 with a new destination directory. Vendor the resulting sibling files
 unchanged. All four services share the same frozen [types.lsrk](types.lsrk)
 and [fields.lsrk](vendor/base/fields.lsrk). Add `--check` to compile
-one consumer of all six CLI modules and run 30 direct tests plus
+one consumer of all six CLI modules and run 32 direct tests plus
 690 comparisons to Rust in 48 groups and four complete Plan byte
 comparisons on native and Wasm. With
 this flag omit `suite.*` and build outputs when vendoring.
@@ -246,7 +246,7 @@ into the aggregate lower build, which includes those bodies already.
 
 | Requested operation | Files beside types.lsrk and fields.lsrk | K entry points |
 |---|---|---|
-| Plan lowering | [shared/cli_plan.lsrk](shared/cli_plan.lsrk), [shared/cli_app.lsrk](shared/cli_app.lsrk), [shared/cli_result.lsrk](shared/cli_result.lsrk), [checked.lsrk](vendor/contract/types/shared/checked.lsrk), [records.lsrk](vendor/plan/shared/records.lsrk), [builder.lsrk](vendor/plan/shared/builder.lsrk), generated `lower_ops.lsrk`, Sites siblings | `ClCliBuild`, `cl_cli_build_*`, `cl_cli_result_find`, `ClPlanLowering`, `ClCliApp`, `cl_cli_app_*`, `cl_cli_plan_begin`, `cl_cli_plan_reply`, `cl_cli_plan_finish`, `cl_cli_plan_find`, `cl_cli_plan_warnings`, `cl_cli_eval_*`, `cl_cli_routes`, `cl_cli_delete`, `cl_cli_row_identity` |
+| Plan lowering | [shared/cli_plan.lsrk](shared/cli_plan.lsrk), [shared/cli_app.lsrk](shared/cli_app.lsrk), [shared/cli_result.lsrk](shared/cli_result.lsrk), [checked.lsrk](vendor/contract/types/shared/checked.lsrk), [records.lsrk](vendor/plan/shared/records.lsrk), [builder.lsrk](vendor/plan/shared/builder.lsrk), generated `lower_ops.lsrk` and `effects_ops.lsrk`, [tables.lsrk](vendor/plan/shared/tables.lsrk), [rows.lsrk](vendor/plan/shared/rows.lsrk), Sites siblings | `ClCliBuild`, `cl_cli_build_*`, `cl_cli_result_find`, `cl_mark_compiled_effects`, `cl_selection_program`, `ClPlanLowering`, `ClCliApp`, `cl_cli_app_*`, `cl_cli_plan_begin`, `cl_cli_plan_reply`, `cl_cli_plan_finish`, `cl_cli_plan_find`, `cl_cli_plan_warnings`, `cl_cli_eval_*`, `cl_cli_routes`, `cl_cli_delete`, `cl_cli_row_identity` |
 | rows::Row | [shared/cli_rows.lsrk](shared/cli_rows.lsrk), generated `rows_ops.lsrk`, [table.lsrk](vendor/base/table.lsrk) | `ClRow`, `ClPlace`, `ClCliRowKey`, `ClCliRow`, `ClCliPlace`, `cl_cli_row_add`, `cl_cli_row_find`, `cl_cli_row_error`, `cl_cli_row_styles`, `cl_cli_row_controls` |
 | Sites | [shared/cli_sites.lsrk](shared/cli_sites.lsrk), generated `sites_ops.lsrk`, [document.lsrk](vendor/contract/syntax/shared/document.lsrk) | `ClCliSites`, `ClCliNode`, `ClCliStyle`, `ClCliLink`, `cl_cli_sites_begin`, `cl_cli_sites_node`, `cl_cli_sites_style`, `cl_cli_sites_link`, `cl_cli_sites_publish`, `cl_cli_sites_find`, `cl_cli_sites_lookup` |
 | params::Resolver | [shared/cli_params.lsrk](shared/cli_params.lsrk), generated `params_ops.lsrk` | `ClParamToken`, `ClCliResolver`, `ClCliFold`, `cl_cli_params_new`, `cl_cli_params_resolve`, `cl_cli_params_names`, `cl_cli_params_lines`, `cl_cli_params_fold` |
@@ -466,6 +466,23 @@ optional sites lease private until the final lookup succeeds.
    low word the byte length. All ones means unavailable. Use the same
    offset and generation for the Sites lookup. Discard the private
    output and sites together on any failure, including late refusals.
+
+[The callback consumer](oracle/cli_steps.lsrk) uses the generated
+effects_ops.lsrk and sites_ops.lsrk siblings.
+
+* At 38 use cl_mark_compiled_effects for each module substitute. Pass
+  the checked root source membership as used. Zero leaves the string
+  alone. A reserved length requests more JSON scratch. Intern the
+  returned bytes with plan_builder_str and apply plan_modules_replace
+  on the original module row, preserving all other fields. Use the
+  same pool and text arenas for the subsequent Plan loan.
+* At 40 use cl_selection_program with the mapped bit and pending and
+  completed counts. A zero result is done. Results 1 through 4 request
+  a private builder clone, one declaration, finish and publication.
+  Results 5 and 6 discard the failed builder or propagate a compile
+  error. cl_selection_step orders the winner, guards and inputs.
+  cl_selection_guard rewrites the result leaves for one candidate.
+  The row, unwritten and choose operations share those expression rows.
 
 The checked producer must supply real expansion, type and expression
 rows. The callback owner still supplies the populated declaration and

@@ -1854,3 +1854,46 @@ body replies. They establish the K result path and retry behavior.
 They do not run the full checker, fold an arbitrary source or supply
 the callbacks that populate every declaration, view and selection
 program. No consumer file was promoted from these cases.
+
+## Selection inputs and syntax comparisons
+
+The new state history uses the unchanged styles source decision and
+sites selection walk. The last occurrence of a longhand controls
+output order. Each earlier contribution remains addressable, including
+an earlier row in the same state. A compiler metric drops written
+attribution while preserving an available selection. The new condition
+precedes the inputs and the false branch numeric leaves move by the
+number of true branch candidates. The standalone styles adapter still
+builds the conditional expressions in Rust.
+
+The syntax owner now supplies expanded.lsrk, document.lsrk and
+equality.lsrk. The last module stages as syntax_equality.lsrk so
+lower's existing equality.lsrk keeps its name. For every sealed thunk
+cl_thunk_index computes the four public span coordinates from the
+expression, ignoring the declaration span and the private occurrence.
+The two index passes retain separate inline owners and use cs_expr_equal
+on the selected expression pair. The first direct expectation grouped
+one arm with the root. All three native arms rejected it. Reading the
+Rust owner predicate and inspecting the resulting triples showed why
+the arm needs its own class. The corrected four cases passed on all
+targets. General use substitution and lifting are still syntax work.
+
+| Service | Cases per target | Guard | Capacity | Direct / extra / equivalent |
+|---|---:|---:|---:|---|
+| cli_result | 6 | 3 | 1 | 36 / 2 / 2 |
+| fold_sources | 4 | 1 | 1 | 37 / 1 / 2 |
+| thunk_index | 4 | 1 | 1 | 34 / 4 / 2 |
+
+The additional checks exercised each disjunction in the two builder
+lines, a broken source chain, missing expression sites, distinct owner
+arms, short buckets and an invalid document on a stale view. The 29
+archived campaigns total 1,160 seeds, 1,015 direct and 118 additional
+refusals and 27 equivalent changes. Each equivalence has a row in
+mutation-survivors.tsv. No timeout occurred on those recorded inputs.
+
+The first package with complete Plan wire vectors passed 78 cases per
+target with 4,703 of 7,055 Wasm sites approved. CLI generation also
+selects the exact module effect callback from sources and the selection
+program from sites. These are existing production declarations. The
+additional consuming tests use a Plan string pool and table replacement
+and order a mapped winner, guard and input.

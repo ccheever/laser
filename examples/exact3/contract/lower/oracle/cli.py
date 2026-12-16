@@ -65,11 +65,14 @@ def stage_cli(src,work):
     shutil.copyfile(fields,work/fields.name)
     shutil.copyfile(src/'vendor/contract/syntax/shared/document.lsrk',work/'document.lsrk')
     shutil.copyfile(src/'vendor/contract/types/shared/checked.lsrk',work/'checked.lsrk')
-    for key in ('builder','records'):
+    for key in ('builder','records','tables','rows'):
         name=key+'.lsrk'
         shutil.copyfile(src/'vendor/plan/shared'/name,work/name)
     records=declarations((work/'records.lsrk').read_text().expandtabs(2))[1]
     base=joined(fields).expandtabs(2)
+    # Phases 38 and 40 consume the same group operations as the flat join.
+    effects=library(extra=('number','table','pull','json'))+'\n'+joined(src/'sources/module_sources.lsrk')
+    (work/'effects_ops.lsrk').write_text(sibling_ops(effects,base,{'cl_mark_compiled_effects'}))
     for service,groups in (('plan',('tags','transforms','expressions')),
                            ('rows',('tags','design_rows')),('sites',('sites',)),('params',())):
         target='lower_ops.lsrk' if service=='plan' else service+'_ops.lsrk'
@@ -97,6 +100,9 @@ def stage_cli(src,work):
                         continue
                     if rel:
                         text+=joined(group/rel).expandtabs(2)+'\n'
+        if service=='sites':
+            roots.update(('cl_selection_program','cl_selection_step','cl_selection_guard',
+                          'cl_selection_choose','cl_selection_row','cl_selection_unwritten'))
         if service=='plan':
             # Consumers also need the named operations that implement
             # individual requests and turn the delete recipe into edits.
@@ -123,7 +129,7 @@ def check_cli(src,work):
     from cli_vectors import plan_bytes, replay
     imports={}
     tests=[]
-    for path in [*sorted((src/'shared').glob('cli_*_test.lsrk')),src/'oracle/cli_handoff.lsrk']:
+    for path in [*sorted((src/'shared').glob('cli_*_test.lsrk')),src/'oracle/cli_handoff.lsrk',src/'oracle/cli_steps.lsrk']:
         fixture=path.read_text()
         if path.name=='cli_result_test.lsrk':
             fixture=plan_bytes(src,fixture)

@@ -51,3 +51,5 @@ shared/cli_result.lsrk	71	>=	>	ct_checked_lookup returns a slot strictly below t
 shared/cli_result.lsrk	144	true	false	The temporary surface is local to encode. plan_codec_owned_text always replaces it with plan_codec_relocate, which constructs a lent PlanText from just its offset and length.
 shared/fold_sources.lsrk	40	>=	>	Only rows admitted by cl_styles_state_source precede another write. Unmapped actions are 0 through 3. Mapped actions include a true branch of 32 or 64 plus a false branch of at least 4.
 shared/fold_sources.lsrk	53	>	>=	The maximum admitted action is 64 + 16 + 3. The only other result with a final class lookup reply is the all-ones refusal. No result equals 127.
+shared/thunk_index.lsrk	12	false	true	The private column takes exactly four words per key. The entry guard reserves at least one cleared index bucket per key. The selection index can always insert all n keys with that capacity.
+shared/thunk_index.lsrk	15	false	true	Every lookup uses one of the original four-word keys immediately after building the index over exactly those keys. No mutation or loss of the backing coordinates intervenes.

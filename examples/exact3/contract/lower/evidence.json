@@ -53092,6 +53092,68 @@
         "cli_result 3 contract refusals and capacity test passed"
       ],
       "repeated_operators": "Checked all three disjunctions individually at line 153 and both at 199. All five replacements refused by oracle/cli_result_faults.lsrk."
+    },
+    "thunk_index": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "70eb4d6ac14619bc6e0f98610c8905ae6b1a37518ddebd39cc886d11524a55b1",
+      "tests_sha256": "ae69d4de35ae3abd9d1d628701d1ca89235ac69f1a3c369c5d92ca2423e095f6",
+      "seeded": 40,
+      "refused": 34,
+      "extra_refused": 4,
+      "equivalent": 2,
+      "equivalent_sites": [
+        [
+          2,
+          "12",
+          "false",
+          "true"
+        ],
+        [
+          3,
+          "15",
+          "false",
+          "true"
+        ]
+      ],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 45,
+      "command": "kmutate thunk_index.lsrk with all direct Wasm tests in thunk_index_test.lsrk, then oracle/service_faults.py thunk_index on surviving variants",
+      "guard_refusals": [
+        [
+          5,
+          "24",
+          "<",
+          "<="
+        ],
+        [
+          25,
+          "35",
+          "entries.at(item.expr).site>=lease.rows",
+          "false"
+        ],
+        [
+          28,
+          "49",
+          "owner.kind==2",
+          "false"
+        ],
+        [
+          38,
+          "64",
+          "job.status!=0",
+          "false"
+        ]
+      ],
+      "guard_sha256": "45624ff80d692d5de92241400650d5dd28cbe328b469beefa67c2b99052ea107",
+      "results": [
+        "3-arm parity test thunk_index_test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 34733.49 ms",
+        "built suite (wasm32 freestanding, -O3, 52698 bytes, 8689.08 ms, elided=331, emitted=428, LEAN 440/870)",
+        "  wasm: suite.wasm",
+        "4 wasm tests passed",
+        "thunk_index 1 contract refusals and capacity test passed"
+      ]
     }
   },
   "foundation_3214567e": {

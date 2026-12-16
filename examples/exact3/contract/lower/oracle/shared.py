@@ -270,7 +270,7 @@ def shared_checks(run, src, work, laser):
         if name.startswith('cli_'):
             deps={'cli_plan':['lower_ops','types'], 'cli_app':['lower_ops','types','cli_plan'],
                   'cli_result':['cli_plan','cli_app','cli_sites','types','lower_ops','sites_ops',
-                                'document','checked','builder','records'],
+                                'document','checked','builder','records','tables','rows','effects_ops'],
                   'cli_sites':['sites_ops','types','document'],
                   'cli_rows':['rows_ops','types','table'], 'cli_params':['params_ops','types']}[name]
             results[name]['siblings']={dep:hashlib.sha256((work/(dep+'.lsrk')).read_bytes()).hexdigest()

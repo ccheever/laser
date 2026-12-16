@@ -2254,3 +2254,13 @@ removes attribution from compiler metrics and passes the chosen branch
 IDs and condition to the sites selection walk. The adapter still needs
 the typed value and conditional-expression constructors and the final
 attachment to the element's live selection program.
+
+### contract/cli callback imports
+
+Stage the current CLI directory as one unit. effects_ops.lsrk now
+exports cl_mark_compiled_effects from sources, and sites_ops.lsrk
+adds the selection program, steps, row, unwritten, choose and guard
+operations. Use the same Plan strings, tables and body stores across
+these callbacks. oracle/cli_steps.lsrk shows the effect substitution
+and module replacement, plus one mapped selection sequence. A pending
+declaration still requires the live expression, scope and clone.
