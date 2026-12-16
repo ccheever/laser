@@ -11,6 +11,16 @@ unchanged. The motion provider selects intact declarations
 from the vendored animation, transition, property and easing
 files.
 
+At 31a620780c the root shared.waiting check still expects cells.rs to
+be partial. Refresh SEAMS.tsv against the current ledgers. The local
+runner uses the same production join and exercises the group directly.
+
+The current environment adapter passes a second argument (None or
+Some(env)) to calc::bridge::flattened. The calc bridge accepts only
+a Node reference. Please reconcile the two adapters. The wire runner
+uses the original Rust environment carrier and the joined K environment
+primitives. The original cfg(test) modules stay unchanged.
+
 ## Cursor and output
 
 The absolute byte cursor can exceed 4 GiB. ks_wire_take takes
@@ -62,8 +72,23 @@ bad animation, too many transitions, unknown transition
 property, unknown easing, unknown step position and too many
 linear stops. The second word carries any byte in the error.
 An accepted sequence has passed structural checks only. The
-integrated reader checks the exact end offset after projecting
-typed values. The evaluator still validates them in Rust.
+sixth index in d is the number of lanes needed. Use ks_wire_read_motion
+for decoding. Status 19 resets the consumed byte count to zero and
+returns the required lane count in d[2]. Retry with at least this
+many lanes. Discard unpublished rows on any error. Status 20 or
+21 carries the exact motion provider error in d[1]. The complete
+structural input stays consumed on semantic failure.
+
+Lane zero is the count. Each entry has eleven lanes for key or
+name offset, name length, duration, delay, iterations, direction,
+fill, paused, frame count, value lane count and curve lane count.
+The name borrows the original input. Five lanes per frame and six
+per value use the motion provider layout. Each curve starts with
+eight lanes plus two lanes per linear stop. Offsets into each
+column are local to the entry. Standalone timing payloads carry
+binary32 words as exact integer-valued doubles to preserve NaNs.
+ks_wire_write_motion measures the complete byte count, or returns
+zero for an invalid layout. Publish the result only when it fits.
 
 ## Row text
 
@@ -76,12 +101,20 @@ Provide an already rendered CSS string for comparison trees
 and other borrowed text. The returned count includes quotes
 and escapes. Retry with the full reported size on short output.
 
-At 31a620780c the root shared.waiting check still expects cells.rs to
-be partial. Refresh SEAMS.tsv against the current ledgers. The local
-runner uses the same production join and exercises the group directly.
+The typed entry ks_row_json_row_json accepts the RowValue ordinal,
+subtype, kind, three words and a presence flag with borrowed text.
+Use the Dimension ordinal for subtype, including 9 for Compare.
+Color IDs refer to a retained snapshot. The calc owner holds each
+validated tree through ks_calc_hold, which calls ks_comparison_insert
+and ks_comparison_find. Its view supplies ks_calc_write and
+ks_comparison_css while the owner remains live. A detached expression
+retains the original text. The wire group never interns a second tree.
 
-The current environment adapter passes a second argument (None or
-Some(env)) to calc::bridge::flattened. The calc bridge accepts only
-a Node reference. Please reconcile the two adapters. The wire runner
-uses the original Rust environment carrier and the joined K environment
-primitives. The original cfg(test) modules stay unchanged.
+For a transition or animation writer using projected raw binary32
+lanes, set bit 8 of the mode. Modes 0 and 1 also accept the provider's
+numeric f64 layout from a successful read. For a row string, set bit
+8 of the row if earlier bytes were sent and bit 9 if more follow.
+Split only at UTF-8 boundaries. Only borrowed spellings take this form.
+One motion call requires the bounded list, output and concatenated
+name bytes to fit in K slices. The pinned read limits are far smaller
+than that. No multi-gigabyte malformed model was constructed.

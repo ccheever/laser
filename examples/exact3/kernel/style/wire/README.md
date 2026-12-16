@@ -5,27 +5,37 @@ Run `./check.sh` in this directory for all comparisons. Use
 [calling convention](NOTES.md), [findings](research.md) and
 [per-file status](coverage.csv).
 
-| Rust entry | K entry | Retained carrier or work |
-|---|---|---|
-| align8, Reader::align8 and Writer::pad8 | ks_wire_pad | Rust const helper, skip and storage resize |
-| Reader::new, position, remaining, is_empty and bytes | ks_wire_take | Rust holds the borrowed slice and publishes the next position |
-| Reader::u8, u16, u32, u64, i16, i32, i64, f32, f64 and color | ks_wire_decode | Signed casts, bit casts and typed Color in Rust |
-| Reader::string, line_height, dimension, vec2, color_value, optional_color, auto_i32 and style_mask | ks_wire_decode | Rust borrows UTF-8 text with a second validity check, builds typed values, requests Comparison and color payloads and checks the reserved mask |
-| Reader::tracks, tracks_for_style, placement and placement_for_style | ks_wire_decode for the string, then the grid group | Grid conversion and final span validation |
-| Reader::timing_function, transitions and animations | ks_wire_sequence and ks_wire_motion | Typed reconstruction and motion evaluator validation |
-| Writer::new, clear, len, is_empty, as_slice, into_vec and bytes | Host buffer | Rust allocation, borrowing and release |
-| Writer::u8, u16, u32, u64, i16, i32, i64, f32, f64, put_u32_at, color and string | ks_wire_encode | Signed and float projection, byte append and patch location |
-| Writer::line_height, dimension, vec2, color_value, optional_color, auto_i32 and style_mask | ks_wire_encode | Typed projection and retrieval of comparison and color payloads |
-| Writer::timing_function, animations, transitions, tracks and placement | ks_wire_motion for component arity and dark pairs, ks_wire_encode for fields | Rust walks the declared list and selects fields, requests component CSS and writes suffix bytes |
-| row_json, num and quote | ks_wire_json | Rust projects the enum, looks up borrowed component strings and appends UTF-8 |
-| wire/mod.rs | None | Only two module declarations |
+Use `./check.sh bench` to collect nine rotated triples of optimized
+stock, K and stock control timings with peak process RSS. The wire
+workload covers a backpatch, alignment, UTF-8, typed dimensions,
+a refused number, JSON and release. The position-try workload is
+the shared style reference. See [raw samples](baseline.json).
 
-The integrated workspace adds 216 Rust lines in the codec
-including its helper methods, 11 in animation, one in the
-module selector and 124 in row JSON. The example, reference,
-private access and generator contain 835 Rust lines. Part of
-the reference is shared typed projection. None of these lines
-or the generated bindings counts as ported code.
+## Integration boundary
+
+The joined library follows the parent [plan](../PLAN.md). The local
+runner reuses the lead's production join, locked workspace, bindings,
+test-report validation and fault checks. It enables compatible
+component overlays and runs the original style and SVG file suites.
+SVG file exercises the shared style implementation through paint,
+filter and other entries. It has no direct wire calls. The additional
+wire example exercises every direct binding and checks that skipping
+the call or replacing its result independently changes the outcome.
+The group evidence leaves the lead's crate-wide flag unset.
+
+The K call owns the cursor within a borrowed window, reservations,
+typed tag selection, byte layout, truncation and validation order,
+number formatting and JSON escaping. Motion decoding counts the
+whole unpublished result, then validates the staged columns in K.
+String or comparison payloads can require a second component call.
+The grid, calc, color and CSS producers retain their own tables.
+
+The Rust bridge passes enum fields and converts returned fields
+and errors to the public types. It owns Rust allocations, borrows
+and their absolute positions, appends to the caller's String or
+Vec, and projects the component CSS and registry payloads. The
+public const helpers, buffer accessors and grid handoff remain
+in Rust. No generated binding or harness line counts as coverage.
 
 Raw scalar words preserve floating-point bits, including signed
 zero. Line and dimension validation rejects nonfinite values
@@ -67,7 +77,7 @@ animation methods joined into the public codec surface.
 | wire/codec | `Writer::auto_i32`, `Writer::tracks`, `Writer::transitions`, `Writer::placement`, `Writer::style_mask` | `ks_writer_auto_i32`, `ks_writer_tracks`, `ks_writer_transitions`, `ks_writer_placement`, `ks_writer_style_mask` | codec call |
 | row_json | `row_json` | `ks_row_json_row_json` | codec call |
 
-Motion readers will build indexed lists with name spans, timing
+Motion readers build indexed lists with name spans, timing
 functions, frames, values and optional dark overrides. K owns the
 temporary indices, validation order, property widths and byte order.
 The Rust bridge packs and unpacks typed records at the boundary.
