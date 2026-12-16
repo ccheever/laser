@@ -1,0 +1,5 @@
+from "types.lsrk" import CeHostInputs
+
+// Android needs a callable platform behind this provider key.
+pub fn measure(host: CeHostInputs) -> u32:
+	return host.platform.measure_paragraph()

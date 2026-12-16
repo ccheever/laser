@@ -195,13 +195,28 @@ def patch(pkg,oracle,capture):
     if not capture:
         code=code[:code.index('#[cfg(all(feature = "ibex-carrier", not(exact_local_calls)))]')]
     core.write_text(code)
+    import runpy
+    runpy.run_path(str(oracle/"paragraph.py"))["bind"](pkg,oracle,capture)
+    # Both the standalone and aggregate must pass the K-backed platform
+    # into construction, with no shadow cache installed in the engine.
+    assert "Box::new(CachedMeasure::new(measure))" in lib.read_text()
+    assert "platform: Box<dyn StyledPlatform>" in code
 
 def prepare(pkg,oracle):
+    import os
+    from pathlib import Path
+    (Path(os.environ["TMPDIR"])/"abi/text_metrics.txt").unlink(missing_ok=True)
     scripted(pkg,oracle)
     patch(pkg,oracle,True)
     return TARGETS
 
 def trace_counts(work):
+    import runpy
+    import sys
+    from pathlib import Path
+    # The text generator deliberately skips capture-only vector harvests.
+    if sys.argv[2:3]!=["capture"]:
+        runpy.run_path(str(Path(__file__).with_name("paragraph.py")))["metrics"](work)
     p=work/"trace.txt"
     rows=p.read_text().splitlines()
     unique=sorted(set(rows))
@@ -238,6 +253,11 @@ def install(pkg,oracle):
     return entries
 
 ENTRIES = {
+        **{name:(fault,"exact_android","cache_distinguishes_text_style") for name,fault in [
+            ("ah_measure_runs","u32::MAX"), ("ah_measure_fixed","false"),
+            ("ah_measure_start","0"), ("ah_measure_continue","0"),
+            ("ah_measure_measure_paragraph","-2"), ("ah_measure_lookup","1"),
+            ("ah_measure_insert","0") ]},
         "ah_core_engine_boot":("1","session","boots_preloads_delivers"),
         "ah_lib_boot_with_kept_and_ibc":("0","session","boots_preloads_delivers"),
         "ah_lib_quiet_interval":("0","session","boots_preloads_delivers"),
@@ -250,6 +270,8 @@ ENTRIES = {
     }
 
 OP_BYPASSES={
+    **{f"ah_measure_continue@{op}":("0","exact_android","cache_distinguishes_text_style")
+       for op in (1,2,3)},
     "ah_session_admit@2":("0","ibex_carrier","corrupt_empty_or_missing_ibc"),
     "ah_session_route@2":("276","session","a_box_with_a_press_handler"),
     "ah_session_route@1":("0","exact_android","dark_mode_switches"),
@@ -320,7 +342,7 @@ STORAGE = {
 def extra(pkg,oracle):
     # This hook runs only in the standalone negative-control build.
     prod="\n".join((pkg/"src"/name).read_text() for name in
-                    ["ah_banks.rs","lib.rs","core_engine.rs"])
+                    ["ah_banks.rs","lib.rs","core_engine.rs","measure.rs"])
     actual=set(re.findall(r"\b(?:k|ah_k)::(ah_\w+)\s*\(",prod))
     expected=set(ENTRIES)|set(STORAGE)
     assert actual==expected, (actual-expected,expected-actual)

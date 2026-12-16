@@ -36,3 +36,10 @@ sets.lsrk
 ../shared/scripts_api.lsrk
 ../shared/sequences_api.lsrk
 ../shared/exchanges_api.lsrk
+# The platform passed into CoreEngine uses the text group's K cache.
+../shared/paragraph_api.lsrk
+../text/vendor/base/libm/integral.lsrk
+../text/measure.lsrk
+../text/cache.lsrk
+../text/tier2_text.lsrk
+../text/boot.lsrk

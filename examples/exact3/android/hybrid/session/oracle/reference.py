@@ -6,6 +6,13 @@ import observed
 # One fixed valid loan per entry. Mutating calls use an idempotent
 # operation or a short loan whose state is unchanged.
 CASES = {
+    "ah_measure_start": ("&mut [0;6],0,&[0;32]","1"),
+    "ah_measure_continue": ("&mut [1,0,0,32,32,0],1,1,0","4"),
+    "ah_measure_runs": ("false,7","7u32.min(1)"),
+    "ah_measure_fixed": ("&[],0,0,0,false,&mut []","false"),
+    "ah_measure_measure_paragraph": ("&[],&[],0,0,&mut [],&mut []","-2"),
+    "ah_measure_lookup": ("&mut [],&[],&[],&mut [0;3]","-1"),
+    "ah_measure_insert": ("&mut [],&mut [],&[],&[0;3]","-1"),
     "ah_handle_dispatch": ("0,0,0,0,0","0i64!=0"),
     "ah_session_admit": ("1,&[1,1,0],&mut []","0"),
     "ah_core_engine_boot": ("&[511,0,1,1,0],&[],&[],&mut []","0"),

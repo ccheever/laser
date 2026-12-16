@@ -95,6 +95,16 @@ other groups. [NOTES.md](NOTES.md) maps each to its owner. The
 disposable JNI callers use ah_handle_dispatch on opaque bits before
 accessing a session. Only the host may dereference a handle.
 
+## Paragraph measurement
+
+Boot passes the text group's CachedMeasure into the engine. Each
+measurement has its own six-word continuation, even when Android
+reenters measurement from a callback. The K cache looks up the key,
+requests metrics on a miss, then uses the current byte end after the
+callback to reserve space and publish the result. The adapter releases
+its cache borrow before invoking Android. The same provider source
+is used for the standalone and aggregate checks.
+
 ## Reproduction
 
 Source the lane environment and run `./check.sh` here. For an
@@ -159,9 +169,9 @@ are physical lines including comments and blanks.
 | File set | Lines |
 |---|---:|
 | oracle/adapter/*.rs | 361 |
-| oracle/*.rs outside adapter, including harnesses and probes | 827 |
+| oracle/*.rs outside adapter, including harnesses and probes | 829 |
 | oracle/*lsrk replay and focused tests | 464 |
-| oracle/*.py including installation templates | 1036 |
+| oracle/*.py including installation templates | 1110 |
 | check.sh | 19 |
 | Lead's shared/oracle/{rows,retained}.rs | 68 |
 | Lead's shared/oracle/diagnostic.rs in the joined run | 42 |
@@ -173,8 +183,8 @@ templates replace code only in a disposable Cargo package. The driver
 checks each assigned test file against its original bytes. Capture
 records individual operations, deduplicates identical records and keeps
 the ordered trace for each scripted pump. The positive run and the
-joined run execute the original tests. The additional million generated
-target comparisons run only during capture.
+joined run execute the original tests. The generated target, fixed
+measurement and paragraph key comparisons run only during capture.
 
 For a narrower rerun use `./check.sh variants` for the Ibex, plain
 and image-disabled cases or `./check.sh joined` for the full hostless
@@ -204,3 +214,10 @@ boot and pump samples still bind their K and replay inputs. Their
 historical metadata lists two superseded host integration scripts.
 Those scripts assemble Android adapters and never execute a mutation
 replay. The samples for boot and pump were not rerun.
+
+
+The two engine boundary examples use CeHostInputs and CeEngine from
+the core-engine provider. Copy vendor/engine/core-engine/types.lsrk
+beside the example in scratch and run laser check on the example.
+The rejection illustrates where an integer key needs a provider.
+The examples are excluded from the release manifest.

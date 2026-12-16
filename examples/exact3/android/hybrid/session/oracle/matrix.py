@@ -91,10 +91,12 @@ def joined(g):
         ah_live_index ah_buffer_finish ah_message_view ah_message_write ah_modal_view
         ah_accent_change ah_label_find ah_path_mark ah_popped_view ah_popped_publish
         ah_index_set ah_retained_update ah_alarm_post ah_clock_sample ah_packet_start
-        ah_invoker_view ah_exchange_pending ah_slot_change""".split())
+        ah_invoker_view ah_exchange_pending ah_slot_change ah_measure_start ah_measure_continue""".split())
     missing=required-set(result["activity"]["called"])
     assert not missing,missing
     result.update(inputs=inputs,lean=lean,shared=controls,tier2=tier2(g,groups))
+    tier=result["tier2"]["activity"]["called"]
+    assert {"ah_measure_start","ah_measure_continue","ah_face_commit"}.issubset(tier)
     return result
 
 

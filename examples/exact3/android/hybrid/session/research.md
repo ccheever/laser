@@ -275,3 +275,50 @@ this key limit plus the Vec header, spare allocation and an eight-byte
 merge cursor. The trial did not measure Rust tree allocations, RSS
 or a shipping Android frame. The dispersion and missing integrated
 frame comparison leave parity open. Retain Rust.
+
+### The engine measurement boundary
+
+[observed] The stock entry to core_engine::boot already receives
+Box<dyn StyledPlatform> constructed by the caller. Installing the
+text group's CachedMeasure at that point gives the engine a K-backed
+cache. In the aggregate, the text installer ran first. Installing
+the same adapter twice would discard the first cache and break
+reentrancy. Session verifies the presence of both dispatches in the
+existing implementation and leaves it intact.
+
+[observed] The standalone check imports the shared paragraph API,
+the text group's measurement and cache sources and the integral
+rounding dependency. The run-count selector shares a module with
+Tier 2 error formatting. The first trial reported unknown K function
+ah_text_member_copy. Including the provider's tier2_text module
+resolved that dependency. No sibling file changed.
+
+[observed] The fixed measurement comparison covered a million
+generated requests and the same number of UTF-8 suffix variations.
+500,224 suffix cases were valid and 499,776 invalid. The key
+comparison used the real Rust MeasureKey built for each of a million
+styled requests. oracle/paragraph.py forwards those keys to the
+provider's comparison in the capture build. In the installed build
+the provider allocates a six-word per-call header and passes the
+post-callback byte end to the K continuation. A reentrant measurement
+can advance that byte end. The cache uses 40,964 u32 words at
+first use plus key bytes, separately from the 24-byte continuation
+and 12-byte metric result. The engine still retains its platform
+object, the layout provider and any Android VM reference.
+
+[observed] The unmodified core-engine types file at
+vendor/engine/core-engine/types.lsrk declares a key for the
+platform and another for the window. These are useful identities.
+They supply neither an Android platform callback nor the lifetime
+of the engine behind the window. The current carrier uses the host
+provider for those services. No standalone K engine claim follows
+from the paragraph differential.
+
+[observed] The joined paragraph model produced 332,937 hits and
+667,063 misses in a million trials. It exercised 133,661 stale replies
+and 146,832 failures. The controls skipped start and continue, then
+altered each answer independently. The isolated tests also refused
+each continuation phase when selected individually. The signed-zero
+min and max cases and one million non-NaN ceilf comparisons used the
+provider's round.rs and the libm rlib selected by Cargo. The largest
+platform delta was zero ULP on this host.

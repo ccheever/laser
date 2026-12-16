@@ -3,7 +3,19 @@
     "passed": 130,
     "failed": 0,
     "ignored": 3,
+    "math": {
+      "checked": 1000000,
+      "platform_mismatches": 0,
+      "max_ulp": 0
+    },
     "bypass_refused": [
+      "ah_measure_runs",
+      "ah_measure_fixed",
+      "ah_measure_start",
+      "ah_measure_continue",
+      "ah_measure_measure_paragraph",
+      "ah_measure_lookup",
+      "ah_measure_insert",
       "ah_core_engine_boot",
       "ah_lib_boot_with_kept_and_ibc",
       "ah_lib_quiet_interval",
@@ -25,6 +37,9 @@
       "ah_label_put",
       "ah_label_find",
       "ah_label_reset",
+      "ah_measure_continue@1",
+      "ah_measure_continue@2",
+      "ah_measure_continue@3",
       "ah_session_admit@2",
       "ah_session_route@2",
       "ah_session_route@1",
@@ -210,7 +225,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "reference": {
-    "passed": 130,
+    "passed": 131,
     "failed": 0,
     "ignored": 3,
     "detail": {
@@ -223,6 +238,14 @@
       1000000,
       887804,
       112196
+    ],
+    "fixed": [
+      1000000,
+      500224,
+      499776
+    ],
+    "paragraph": [
+      1000000
     ],
     "members": [
       1000000,
@@ -286,16 +309,22 @@
     "shared/continuations_api.lsrk",
     "shared/scripts_api.lsrk",
     "shared/sequences_api.lsrk",
-    "shared/exchanges_api.lsrk"
+    "shared/exchanges_api.lsrk",
+    "shared/paragraph_api.lsrk",
+    "text/vendor/base/libm/integral.lsrk",
+    "text/measure.lsrk",
+    "text/cache.lsrk",
+    "text/tier2_text.lsrk",
+    "text/boot.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 632,
-      "residual": 482
+      "approved": 858,
+      "residual": 683
     },
     "wasm32": {
-      "approved": 632,
-      "residual": 482
+      "approved": 858,
+      "residual": 683
     }
   },
   "replay": {
@@ -332,7 +361,16 @@
     "$LASER build cases.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=524288 -o cases.wasm",
     "node $ROOT/oracle/group.js session",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test session --test apps --test ibex_carrier --test dynamic_colours --test flight_1247 --test predictive_back --test dialogs --test native_views --test http_transport --test defect_pointer_occlusion --no-run --message-format=json",
+    "rustc --edition=2021 -O $ROOT/session/oracle/round.rs --extern libm=$CARGO_TARGET_DIR/debug/build/libm/0876fd1d02003fc0/out/liblibm-0876fd1d02003fc0.rlib -L $WORK -l static=fields -o round",
+    "$WORK/round",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test session --test apps --test ibex_carrier --test dynamic_colours --test flight_1247 --test predictive_back --test dialogs --test native_views --test http_transport --test defect_pointer_occlusion",
+    "AH_SKIP=ah_measure_runs exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_fixed exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_start exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_continue exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_measure_paragraph exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_lookup exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_insert exact_android cache_distinguishes_text_style",
     "AH_SKIP=ah_core_engine_boot session boots_preloads_delivers",
     "AH_SKIP=ah_lib_boot_with_kept_and_ibc session boots_preloads_delivers",
     "AH_SKIP=ah_lib_quiet_interval session boots_preloads_delivers",
@@ -354,6 +392,9 @@
     "AH_SKIP=ah_label_put exact_android ah_session_storage_probe",
     "AH_SKIP=ah_label_find exact_android ah_session_storage_probe",
     "AH_SKIP=ah_label_reset exact_android ah_session_storage_probe",
+    "AH_SKIP=ah_measure_continue@1 exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_continue@2 exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_continue@3 exact_android cache_distinguishes_text_style",
     "AH_SKIP=ah_session_admit@2 ibex_carrier corrupt_empty_or_missing_ibc",
     "AH_SKIP=ah_session_route@2 session a_box_with_a_press_handler",
     "AH_SKIP=ah_session_route@1 exact_android dark_mode_switches",
@@ -367,7 +408,7 @@
     "rustc -O --edition=2021 oracle/generated.rs -L $WORK -l static=fields && ./generated 1000000"
   ],
   "directed_inputs": {
-    "cases": "6fa0c257c75c8aff1da40e34f74ed2de30ede292ced7f27b68b16eb1efcf9b54",
+    "cases": "f4c99a8ab292ec25dfcfeb00b776ae39ba9c5545db9653fd321638f358dfe188",
     "driver": "d26b576267238c1c699182082f3d909bb81f56b62d53d9ffeea42a67a779d875",
     "edits": "f5e09c50176094765d01c98940785900ca1c47b842be2e1f215c2fcfd5157608",
     "runner": "b7b90d187482eac32d3e05918ad6cfce12c1cae1bd133ba7190da0732ccc4017"
@@ -427,6 +468,13 @@
       "ah_lib_boot_with_kept_and_ibc",
       "ah_lib_pump_loader",
       "ah_lib_quiet_interval",
+      "ah_measure_continue",
+      "ah_measure_fixed",
+      "ah_measure_insert",
+      "ah_measure_lookup",
+      "ah_measure_measure_paragraph",
+      "ah_measure_runs",
+      "ah_measure_start",
       "ah_popped_publish",
       "ah_popped_view",
       "ah_retained_update",
@@ -486,6 +534,13 @@
           "ah_label_reset",
           "ah_lib_boot_with_kept_and_ibc",
           "ah_lib_pump_loader",
+          "ah_measure_continue",
+          "ah_measure_fixed",
+          "ah_measure_insert",
+          "ah_measure_lookup",
+          "ah_measure_measure_paragraph",
+          "ah_measure_runs",
+          "ah_measure_start",
           "ah_popped_publish",
           "ah_retained_update",
           "ah_session_admit",
@@ -508,6 +563,13 @@
           "ah_label_reset": 3,
           "ah_lib_boot_with_kept_and_ibc": 3,
           "ah_lib_pump_loader": 3,
+          "ah_measure_continue": 3,
+          "ah_measure_fixed": 3,
+          "ah_measure_insert": 3,
+          "ah_measure_lookup": 3,
+          "ah_measure_measure_paragraph": 3,
+          "ah_measure_runs": 3,
+          "ah_measure_start": 3,
           "ah_popped_publish": 3,
           "ah_retained_update": 3,
           "ah_session_admit": 4,
@@ -543,6 +605,13 @@
           "ah_label_reset",
           "ah_lib_boot_with_kept_and_ibc",
           "ah_lib_pump_loader",
+          "ah_measure_continue",
+          "ah_measure_fixed",
+          "ah_measure_insert",
+          "ah_measure_lookup",
+          "ah_measure_measure_paragraph",
+          "ah_measure_runs",
+          "ah_measure_start",
           "ah_popped_publish",
           "ah_retained_update",
           "ah_session_admit",
@@ -559,6 +628,13 @@
           "ah_label_reset": 1,
           "ah_lib_boot_with_kept_and_ibc": 1,
           "ah_lib_pump_loader": 1,
+          "ah_measure_continue": 1,
+          "ah_measure_fixed": 1,
+          "ah_measure_insert": 1,
+          "ah_measure_lookup": 1,
+          "ah_measure_measure_paragraph": 1,
+          "ah_measure_runs": 1,
+          "ah_measure_start": 1,
           "ah_popped_publish": 1,
           "ah_retained_update": 1,
           "ah_session_admit": 2,
@@ -841,6 +917,11 @@
         "ah_live_publish",
         "ah_live_reset",
         "ah_measure_continue",
+        "ah_measure_fixed",
+        "ah_measure_insert",
+        "ah_measure_lookup",
+        "ah_measure_measure_paragraph",
+        "ah_measure_runs",
         "ah_measure_start",
         "ah_message_view",
         "ah_message_write",
@@ -959,6 +1040,11 @@
         "ah_live_publish": 115,
         "ah_live_reset": 121,
         "ah_measure_continue": 118,
+        "ah_measure_fixed": 113,
+        "ah_measure_insert": 118,
+        "ah_measure_lookup": 118,
+        "ah_measure_measure_paragraph": 118,
+        "ah_measure_runs": 118,
         "ah_measure_start": 118,
         "ah_message_view": 12,
         "ah_message_write": 2,
@@ -1202,6 +1288,12 @@
       "shared/scripts_api.lsrk",
       "shared/sequences_api.lsrk",
       "shared/exchanges_api.lsrk",
+      "shared/paragraph_api.lsrk",
+      "text/vendor/base/libm/integral.lsrk",
+      "text/measure.lsrk",
+      "text/cache.lsrk",
+      "text/tier2_text.lsrk",
+      "text/boot.lsrk",
       "shared/error_api.lsrk",
       "window/geometry.lsrk",
       "window/naming.lsrk",
@@ -1325,6 +1417,13 @@
           75925,
           462029,
           44
+        ],
+        "paragraph": [
+          1000000,
+          332937,
+          667063,
+          133661,
+          146832
         ],
         "pending": [
           1000000,
@@ -1549,6 +1648,14 @@
           "skip",
           "replace"
         ],
+        "ah_measure_continue": [
+          "skip",
+          "replace"
+        ],
+        "ah_measure_start": [
+          "skip",
+          "replace"
+        ],
         "ah_call_output": [
           "skip",
           "replace"
@@ -1689,6 +1796,11 @@
           "ah_live_publish",
           "ah_live_reset",
           "ah_measure_continue",
+          "ah_measure_fixed",
+          "ah_measure_insert",
+          "ah_measure_lookup",
+          "ah_measure_measure_paragraph",
+          "ah_measure_runs",
           "ah_measure_start",
           "ah_message_view",
           "ah_modal_publish",
@@ -1752,6 +1864,11 @@
           "ah_live_publish": 19,
           "ah_live_reset": 22,
           "ah_measure_continue": 21,
+          "ah_measure_fixed": 21,
+          "ah_measure_insert": 21,
+          "ah_measure_lookup": 21,
+          "ah_measure_measure_paragraph": 21,
+          "ah_measure_runs": 21,
           "ah_measure_start": 21,
           "ah_message_view": 10,
           "ah_modal_publish": 19,

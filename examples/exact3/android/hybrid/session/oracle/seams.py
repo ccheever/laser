@@ -5,7 +5,7 @@ import re
 import subprocess
 
 MODELS="""aborted accent active arm clock continuations error exchanges faces
-flags frame handle invokers modal names nodes packets pending retained rows scripts
+flags frame handle invokers modal names nodes packets paragraph pending retained rows scripts
 sequences visits""".split()
 
 def compile_models(root,work):

@@ -49,3 +49,16 @@ The pinned Cargo graph has no dependent of exact-android. A real
 downstream target is required for rung 3. Source checks, packaging,
 a sibling engine test and the Android VM boundary remain outside the
 scope of the hostless session calls.
+
+**Remaining core_engine.rs request.** The platform passed to boot
+uses the published paragraph continuation. Provide the typed owner
+behind CeHostInputs.platform, the admitted product plan and LINKS,
+and a CoreEngine constructor that consumes these and releases its
+measurement callback at engine teardown. The constructor must also
+support boot in an existing app and install the associated carrier.
+The current CeHostInputs.platform is a u32 key. It cannot call the
+AndroidMeasure implementation by itself. The Rust HostInputs still
+holds Box<dyn StyledPlatform>. A provider must resolve the key and
+hold the platform throughout the engine lifetime. A live Android
+TextMeasurer still needs a VM. See repro/engine_boot.lsrk and the
+pinned provider types under vendor/engine/core-engine.
