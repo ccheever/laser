@@ -13,7 +13,7 @@ def refuse(run,laser,work,source,tests):
     code=functions(source+"\n"+tests)
     seeds=Path("oracle/seeds.tsv").read_text().splitlines()
     cases=[]
-    mutants=[]
+    mutants=[code["ses_driver_fresh_decimal"]]
     for i,line in enumerate(seeds):
         case,name,old,new=line.split("\t")
         assert old in code[name],line
@@ -35,6 +35,7 @@ def refuse(run,laser,work,source,tests):
     if not p.stdout.startswith("{"): raise RuntimeError(p.stderr[-1200:])
     data=json.loads(p.stdout)
     entry=data["entries"][0]
+    assert entry["status"]=="complete",entry.get("error")
     failed=[t["name"] for t in entry["tests"] if t["status"]=="failed"]
     assert entry["status"]=="complete" and p.returncode==1 and set(failed)==set(cases),(
         entry.get("error"),[seeds[j] for j,c in enumerate(cases) if c not in failed])
