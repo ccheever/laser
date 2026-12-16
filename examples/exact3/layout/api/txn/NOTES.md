@@ -33,16 +33,27 @@ twice. The tail debit and saved-head restore use shared/patches.lsrk
 and the job’s actual counter buffers. The inserted bookmark is taken
 once and its overlay is returned for retirement.
 
-The missing persistent handles above also affect rollback. The live
-job still stores the Vec of typed parents in PatchedLive and TxnUndo.
-A shared patch slot must survive across all budget returns and until
-the last graph hold is released. The tree bridge needs a RemovedNode
-loan (56 words plus orphan progress and parent edge), the exact grew
-key and the AncestorUndo cursor. Cache exchange returns both planes.
-A producer must release the displaced graph and observation references
-before recycling that handle. The shared style and LeafTable undo runs
-against K heaps in replay. Wiring it into the job needs the matching
-heap, undo depth, source ID reference counts and memo slot across polls.
+The field and removal tickets now survive suspension in the live job.
+The tree provider lends its slot directory, style heap and leaf journal.
+K exchanges the immutable blocks, restores membership, both epochs,
+the paragraph limit and the refusal count, and retires displaced holds.
+It rewinds up to 64 children, checks the parent reservation, free head
+and generation, and returns the exact ordinal and parent epoch once.
+The typed provider retains the actual LayoutRefusal behind its presence
+token and the Box<TreeNode> behind the removal slot. The transaction
+test restores an interrupted prefix and compares the entire tree dump.
+
+For full rollback the shared ticket is sufficient for the journal
+metadata. A persistent TxnUndo and Chunked<T> owner is still missing.
+It must hold the same patch slot, graph references, saved observations
+and insertion key with grew through every budget return. The tree also
+needs an AncestorUndo owner shared with the active job, including pending
+bitmap edits, refusal, dependency and keyword walks. The live producer
+still reattaches the typed parent edge, computes those summaries and
+advances that cursor. The standalone tree test starts la_tree_refresh
+from la_tree_before on the complete K image. It cannot replace that live
+cursor. The job needs a producer callback to release displaced cache and
+graph holds before any slot is reused.
 
 ### src/incremental/revalidate.rs
 
@@ -69,7 +80,7 @@ link exports both symbols. We take the empty answer initialized by
 la_frame_owner and test frames in a separate entry. Release native
 and Wasm builds use one production join.
 
-### Earlier session work
+### Earlier session work (historical)
 
 The combined Rust adapter uses the jobs stack, scheduler, cold paths,
 shape table and release owner from the integration at 513a16a27. It also uses

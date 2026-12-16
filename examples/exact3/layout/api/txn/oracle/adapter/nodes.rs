@@ -52,7 +52,7 @@ impl RemovedNode {
 }
 
 impl SimpleTree {
-    fn txn_row(&mut self, k: NodeKey, member: bool) {
+    fn txn_row(&mut self, k: NodeKey, member: bool, saving: bool) {
         self.prepare_fields(k);
         let source = self.leaf_source(k).flatten().filter(|_| member);
         let ready = source.is_some();
@@ -65,6 +65,7 @@ impl SimpleTree {
         row[4] = n.style_epoch.0;
         row[11] = n.paragraph_limit.map_or(0, |limit| limit.get().into());
         row[12] = u64::from(member) + u64::from(ready);
+        row[13] = if ready && saving { self.leaves.as_ref().unwrap().txn_source() } else { 0 };
         row[14] = final_height.into();
         row[15] = n.refusal.is_some().into();
         row[16] = n.unsupported_boxes.into();
@@ -72,7 +73,7 @@ impl SimpleTree {
     }
 
     fn txn_exchange(&mut self, k: NodeKey, mut snap: NodeFieldsSnapshot) {
-        self.txn_row(k, self.node(k).has_leaf);
+        self.txn_row(k, self.node(k).has_leaf, false);
         let mut heap = self.heap.borrow_mut();
         let mut views = [0; 3];
         let id = self.directory[4];

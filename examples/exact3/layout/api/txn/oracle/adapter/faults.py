@@ -63,7 +63,7 @@ other={
     "la_tree_can_recycle":"false","la_tree_issue":"false","la_tree_overflow":"0",
     "la_tree_withdraw":"false","la_tree_free_stack":"u32::MAX",
     "la_tree_prepare_fields":"false","la_tree_unlink_field":"0",
-    "la_tree_leaf_save":"0","la_tree_leaf_pop":"0","la_tree_reinstate":"false",
+    "la_tree_leaf_save":"0","la_tree_leaf_pop":"0","la_txn_reinstate":"false",
     "la_accepted_change":"4","la_accepted_read":"4","la_counter_change":"4","la_table_read":"0",
     "la_lengths_parse":"255","la_lengths_probe":"255","la_tree_project_admission":"255",
     "la_txn_ask_immediate":"!out_ret","la_txn_candidate":"!out_ret",
@@ -123,6 +123,7 @@ alternatives={
 }
 # The success bit alone does not carry the result of a slice write.
 writes={
+    "la_txn_reinstate":"place[1] ^= 1",
     "la_txn_capture_fields":"journal[0].epoch ^= 1",
     "la_txn_bind_removed":"journal[0].parent_epoch ^= 1",
     "la_txn_move_children":"if !children.is_empty() { m[27+56*children[0] as u32 as usize] ^= 1; }",

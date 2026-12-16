@@ -19,6 +19,23 @@ fn txn_runtime_observations() {
         println!("TXN escalation {}",job.tree.epoch(parent)==job.tree.turn());
         assert!(job.rollback_txn(&mut Budget::new(8)).is_some());
     }
+    {
+        // Roll back the first 64 children of an interrupted private tree
+        // operation. The public job requires a removal to finish first.
+        let mut tree=SimpleTree::default();
+        let root=tree.insert(None,BoxStyle::default());
+        let children: Vec<_>=(0..65).map(|_|tree.insert(Some(root),BoxStyle::default())).collect();
+        let mut original=String::new();
+        tree.state_text(&mut original);
+        tree.begin_turn();
+        let mut removed=tree.remove_one_capturing(root,&mut Vec::new(),true);
+        assert_eq!(tree.orphan_children(&mut removed),&children[..64]);
+        assert!(!tree.restore_children(&mut removed));
+        tree.restore_removed(removed,&mut AncestorUndo::default());
+        let mut restored=String::new();
+        tree.state_text(&mut restored);
+        assert_eq!(restored,original);
+    }
     for commit in [false, true] {
         let mut tree=SimpleTree::default();
         let parent=tree.insert(None,BoxStyle::default());

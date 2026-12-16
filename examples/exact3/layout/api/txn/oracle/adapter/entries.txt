@@ -12,7 +12,6 @@ la_tree_leaf_save
 la_tree_overflow
 la_tree_prepare_fields
 la_tree_project_admission
-la_tree_reinstate
 la_tree_unlink_field
 la_tree_withdraw
 la_txn_ask_immediate
@@ -59,6 +58,7 @@ la_txn_product_program
 la_txn_publication
 la_txn_queue
 la_txn_receipt_reserve
+la_txn_reinstate
 la_txn_release_record
 la_txn_removal
 la_txn_replace

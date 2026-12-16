@@ -13,6 +13,8 @@ def install(src):
     s=path.read_text()
     s=s[:s.index("struct HeldFields {")]+s[s.index("impl SimpleTree {",s.index("struct HeldFields {")):]
     s=s[:s.index("    fn capture_fields(")]+s[s.index("    fn unlink_field("):]
+    s=s.replace("        self.detach_views(k);", """        self.directory[24+k.index as usize*56+18]=self.node(k).children.len() as u64;
+        self.detach_views(k);""")
     path.write_text(s.replace("tree_k::","txn_k::"))
     path=src/"style/state.rs"
     path.write_text(path.read_text().replace("self.free);","self.free_keys());"))
@@ -33,7 +35,7 @@ impl Ordinal {
     s=method(s,"snapshot_fields",body="""
         self.journal_leaves();
         let member = self.leaves.as_mut().is_some_and(|table| table.save(k));
-        self.txn_row(k, member);
+        self.txn_row(k, member, true);
         let mut ticket = [txn_k::LaFieldSave::default()];
         assert!(txn_k::la_txn_capture_fields(&self.directory, &mut self.heap.borrow_mut().words,
             k.index, k.generation, &mut ticket).unwrap());
@@ -51,7 +53,7 @@ impl Ordinal {
     s=s[:start]+"""
         self.journal_leaves();
         let member = save_leaf && self.leaves.as_mut().is_some_and(|table| table.save(k));
-        self.txn_row(k, member);
+        self.txn_row(k, member, true);
         self.directory[24 + k.index as usize * 56 + 2] = parent.map_or(0, |p| u64::from(p.index)+1);
         let mut ticket = [txn_k::LaRemovedSave::default()];
         {
@@ -82,27 +84,37 @@ impl Ordinal {
     s=method(s,"restore_removed",body="""
         let key=removed.key();
         let parent=removed.parent();
-        let ticket=removed.ticket[0];
-        let mut heap=self.heap.borrow_mut();
-        let row=ticket.row as usize;
-        let list=heap.words[row+17] as usize;
-        let mut image=[0;56];
-        image.copy_from_slice(&heap.words[row..row+56]);
-        image[17]=0;
-        assert!(txn_k::la_tree_reinstate(&mut self.directory,key.index,key.generation,&mut image).unwrap());
-        drop(heap);
+        let mut removed=removed;
+        let room=parent.map_or(0,|p| {
+            let v=&mut self.node_mut(p).children;
+            v.reserve(1);
+            (v.len()+1).try_into().unwrap()
+        });
+        let mut place=[0;2];
+        self.directory[0]=removed.ticket[0].key.turn;
+        assert!(txn_k::la_txn_reinstate(&mut self.directory,&mut self.heap.borrow_mut().words,
+            &mut removed.ticket,parent.map_or(0,|p|u64::from(p.index)+1),room,&mut place).unwrap());
         let member=self.directory[24+key.index as usize*56+12]!=0;
         self.slots[key.index as usize]=(key.generation,Some(removed.node));
         self.journal_leaves();
         if let Some(table)=&mut self.leaves {table.restore(key,member);}
         self.node_mut(key).has_leaf=member;
         if let Some(p)=parent {
-            self.undo_attach(key,(p,ticket.ordinal as usize),walk);
-            self.node_mut(p).epoch=Epoch(ticket.parent_epoch);
+            self.undo_attach(key,(p,place[0] as usize),walk);
+            self.node_mut(p).epoch=Epoch(place[1]);
         }
         self.bump_natural_gen();
     """)
-    s+=(tree/"leaf.rs").read_text()
+    # The source index is the depth already assigned by the K leaf provider.
+    leaf=src/"leaf.rs"
+    leaf.write_text(leaf.read_text().replace("pub(crate) trait LeafTable {",
+        "pub(crate) trait LeafTable { fn txn_source(&self)->u64 {0}"))
+    s+=(tree/"leaf.rs").read_text().replace("impl crate::leaf::LeafTable for JournalLeaves {",
+        """impl crate::leaf::LeafTable for JournalLeaves {
+    fn txn_source(&self)->u64 {
+        let depth=self.stack[0] as usize;
+        self.stack[4*depth-1]
+    }""")
     path.write_text(s.replace("tree_k::","txn_k::")+Path(__file__).with_name("nodes.rs").read_text())
     path=src/"incremental.rs"
     s=path.read_text().replace("removed.index)", "removed.index())").replace("let key = removed.key;","let key = removed.key();")

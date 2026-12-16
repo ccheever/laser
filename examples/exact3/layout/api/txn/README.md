@@ -71,7 +71,10 @@ the credit, suspension, replacement, eviction and undo commands. K
 moves up to 64 links per call, updates the count table and returns
 the number moved. Rust converts the typed chain slice and updates the
 backing vector. K takes the inserted bookmark and chooses whether to
-retire its overlay. Rust executes tree restoration and ancestor walks.
+retire its overlay. K restores the field ticket and the measured leaf
+journal, rewinds at most 64 orphaned children, checks the slot generation
+and free head, and returns the sibling ordinal and parent epoch. Rust
+reattaches the typed node and performs ancestor repairs.
 Only la_txn_wide in restore.lsrk
 runs through the adapter. The other five functions there are exercised
 at rung 2 against the standalone tree representation.
@@ -118,7 +121,8 @@ at run time. All dependency locations come from Cargo JSON. Run here.
   the unchanged review and answer samples with their test hashes.
 * `./check.sh replay` exercises the committed tree, root and product
   vectors without recapturing Rust output. The frame tests use their
-  own entry because lists and frames both define la_child_empty.
+  own entry. The combined build qualifies the private lists constructor
+  in scratch because the jobs driver imports frames.la_child_empty.
   Both test entries run on all three arms. The production targets and
   Wasm replay use the full graph. See NOTES.md for the remaining loans.
 * After the full check, `python3 -B oracle/reach.py` builds the same
