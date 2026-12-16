@@ -62,6 +62,9 @@ mod backend {
         assert_eq!(generation,expected);
         let wrong=k::ea_check(8,generation,stamp,7,generation,stamp,7).unwrap();
         let refused=k::ea_class_allowed(false).unwrap();
+        let mut checkpoint=[7,0];
+        assert_eq!(k::ea_draw_step(7,1,&mut checkpoint).unwrap(),3);
+        assert_eq!(checkpoint,[counter.value,counter.value]);
         let first=k::ea_draw_stamp(7,0).unwrap();
         let second=k::ea_draw_stamp(7,first).unwrap();
         (stamp,wrong,refused,first!=second,k::ea_generation_std(0,0,0).unwrap(),

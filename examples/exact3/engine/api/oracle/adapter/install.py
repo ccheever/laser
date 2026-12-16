@@ -250,21 +250,10 @@ draw=splice(draw,'pub fn new(incarnation:', """
     Self{incarnation:DrawStamp(w[0]),shown}
 """)
 draw=splice(draw,'pub fn advance(', """
-    static SERIAL: std::sync::Mutex<u64>=std::sync::Mutex::new(0);
-    let mut guard=None;
-    let mut words=[0;2];
-    let mut done=0;
-    loop {
-        done=ea_k::ea_draw_step(self.0,done,&mut words).unwrap();
-        match done {
-            0=>break,
-            1=>{let serial=SERIAL.lock().unwrap();words[0]=*serial;guard=Some(serial);}
-            3=>{*guard.take().unwrap()=words[0];}
-            4=>drop(guard.take()),
-            _=>panic!("drawing identity space exhausted")
-        }
-    }
-    DrawIncarnation{session:self.0,stamp:DrawStamp(words[1])}
+    static SERIAL:std::sync::Mutex<ea_k::EaSerial>=std::sync::Mutex::new(ea_k::EaSerial{value:0});
+    let stamp=ea_k::ea_reserve(&mut *SERIAL.lock().unwrap()).unwrap();
+    assert_ne!(stamp,0,"drawing identity space exhausted");
+    DrawIncarnation{session:self.0,stamp:DrawStamp(stamp)}
 """)
 draw=splice(draw,'fn eq(', 'ea_k::ea_stamp_equal(self.0,other.0).unwrap()')
 draw=splice(draw,'pub fn for_incarnation(', """
