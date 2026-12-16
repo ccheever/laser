@@ -12,3 +12,4 @@ legacy.lsrk	42	>	>=	Even exactly u32::MAX five-word rows cannot fit in a u32-len
 lease.lsrk	14	status!=0	false	The retire entry has checked cache length and occupancy, and sets opcode one. The pool cannot refuse that operation.
 lease.lsrk	31	>=	>	The event helper requires an action. A seven-word session has no action and never calls this helper. The shortest caller has fourteen words.
 lease.lsrk	97	drained!=0	false	The session owns a 27-word cache initialized empty. Only pool operations change occupancy and keep it at most four. The drain opcode is the constant two. None of the three refusal conditions can hold.
+borrowed.lsrk	77	>=	>	The only caller has written the entire retirement prefix after the eleven-word header. With exactly eleven words it returns a capacity error before entering this helper.

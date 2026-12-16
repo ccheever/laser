@@ -1,3 +1,5 @@
+from "native_result.lsrk" import GvNativeOutcome, gv_native_error, gv_native_outcome
+from "shared.lsrk" import GvError
 // Synchronous queue calls only. Stages 1, 2, 4 and 5 resume after run,
 // surface_live, wait_oldest and reap. Stages 0 and 3 open submit and drain.
 // The caller retains the image, the original error and the queue across calls.
@@ -38,9 +40,12 @@ pub fn gv_commands_borrowed(edit q: Slice[u64]) -> u32:
 	if stage>5: return 4
 	if stage!=3 and q[8]!=0:
 		if stage==5:
+			if q[2]>=40: return 4
 			let prefix=gv_commands_refuse(edit q:, message:b"retire Vulkan image views: ")
 			if prefix!=2: return prefix
-			return gv_commands_result(edit q:, code:as_u32(q[1]))
+			let e=gv_native_error(kind:2, native:as_i32(as_u32(q[1])), a:0, b:0)
+			let fault=gv_native_outcome(point:as_u32(q[2]), e:, n:0)
+			return gv_commands_result(edit q:, code:as_u32(fault.error.native))
 		return 2
 	if stage==1:
 		q[9]=2

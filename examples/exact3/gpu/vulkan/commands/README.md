@@ -158,7 +158,7 @@ the ordered access, transfer, timestamp and presentation arguments.
 Borrowed stage 0 accepts either a presentation verdict or the command
 count plus two at word 5, followed by command triples at word 11.
 Stage 7 checks presentation alone. On a reap error word 1 holds the
-raw result bits. K writes the complete error in the word 11 byte span.
+raw result bits and word 2 holds the stable Completed point. K writes the complete error in the word 11 byte span.
 Foreign run, wait and surface errors return unchanged. A 96-word
 output accommodates every named result and any signed 32-bit fallback.
 
@@ -181,9 +181,9 @@ The K tests import the lead's slots, device geometry, flight and picture
 records, view and encoder leases and the admission pass checks. No new dependency snapshot is
 maintained here. See [NOTES.md](NOTES.md) for missing connections.
 
-There are 1,929 production K lines. Scaffolding includes
-2,297 Rust fixture lines, 333 generator lines, 238 adapter lines,
-109 other Rust lines including the benchmark, 885 K guard lines,
-576 Python lines, 24 JavaScript lines and 26 shell lines.
+There are 1,937 production K lines. Scaffolding includes
+2,297 Rust fixture lines, 333 generator lines, 243 adapter lines,
+109 other Rust lines including the benchmark, 896 K guard lines,
+565 Python lines, 24 JavaScript lines and 26 shell lines.
 These counts exclude generated bindings, extractions, reproducers,
 vectors, saved reports and the parent harness.

@@ -1,3 +1,6 @@
+from "flight.lsrk" import GvFlightEntry, gv_flight_prefix
+from "view_lease.lsrk" import GvViewLease, gv_view_lease_release
+
 // Each submitted borrowed presentation owns one destination view.
 // Retire only the completed prefix, in queue order. Never release the
 // runtime's image. The consumer removes that prefix after dispatching

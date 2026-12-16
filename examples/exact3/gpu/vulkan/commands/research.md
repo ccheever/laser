@@ -411,3 +411,18 @@ The two controls each refused 26 substitutions. Mutation campaigns
 refused 787 of 800. See mutation-survivors.tsv for the rest.
 Lean approved 1,485 of 2,557 extended and 5,475 of 8,445 manifest sites.
 The stock and overlay suites retained the same outcomes.
+
+## Borrowed-image retirement
+
+The drain adapter supplies the raw Vulkan result from reap together
+with the stable Completed injection site. K constructs the shared native
+outcome before formatting the original signed result. The borrowed target
+uses a caller-owned image. It has no swapchain picture to consume. Its
+submitted view holdings use the existing typed flight-prefix reader.
+
+The full check measured 1,336 fixed vectors and 252 tests on
+each native arm and Wasm, plus 19,000,000 generated comparisons.
+The two controls each refused 26 substitutions. Mutation campaigns
+refused 786 of 800. See mutation-survivors.tsv for the rest.
+Lean approved 1,486 of 2,559 extended and 5,476 of 8,447 manifest sites.
+The stock and overlay suites retained the same outcomes.

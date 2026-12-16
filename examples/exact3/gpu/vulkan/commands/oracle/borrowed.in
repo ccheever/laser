@@ -76,7 +76,7 @@ fn retirement(){
             check(q,&events,&error);
             for (i,&e) in events.iter().enumerate(){
                 q[0]=e;q[6]=q[7];q[8]=(fault as u64==e) as u64;
-                if e==5 && fault==5{q[1]=2;}
+                if e==5 && fault==5{q[1]=2;q[2]=37;}
                 if e==5 && fault==0 {q[7]-=1;}
                 check(q,&events[i+1..],&error);
             }
@@ -88,7 +88,7 @@ fn message(value:i32){
     let mut d=VulkanDevice{serial:value as u32 as u64,flight:vec![()],events:Default::default(),fault:5};
     let text=d.drain_images().unwrap_err();
     let mut q=[0u64;96];
-    q[0]=5;q[1]=d.serial;q[6]=1;q[7]=1;q[8]=1;
+    q[0]=5;q[1]=d.serial;q[2]=37;q[6]=1;q[7]=1;q[8]=1;
     check(q,&[],&text);
 }
 #[test]

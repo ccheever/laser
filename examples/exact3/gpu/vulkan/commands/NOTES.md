@@ -64,3 +64,8 @@ The encoder session now consumes the original pool and dedicated bit on
 every return. The queue should echo them in words 4 and 5 of its
 seven-word release row. It keeps the original native object alive
 through completion. Only ffi/commands dispatches its native destructor.
+
+Borrowed submission requires a single SharedTexture. Surface targets
+are rejected before acquisition, so there is no GvPictureEntry to take
+for this path. The borrowed view release reads flights in serial order.
+The queue retains the encoder and supplies admission and reap results.
