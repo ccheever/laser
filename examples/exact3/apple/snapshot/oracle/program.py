@@ -27,7 +27,7 @@ def source(document=True):
         imports=imports.replace('import base_unquote','import base_unquote, base_quote')
         imports+='from "number.lsrk" import base_digits, base_display\n'
     return imports+'\n'.join(p.replace('@export_abi\n','') for p in parts)+'\n'+read(provider+'pixel_grid')+'\n'+'\n'.join(
-        read(f) for f in ('admission','forest','geometry','observation','visitor','hit','offsets','held','handoff','visibility'))+('\n'+read('document') if document else '')
+        read(f) for f in ('admission','forest','geometry','observation','visitor','hit','offsets','held','handoff','visibility','paint'))+('\n'+read('document') if document else '')
 
 def verify_providers():
     scene=Path('../../scene')

@@ -26,7 +26,7 @@ impl Held {
         let loan=k::AppleRevision{session:r.header.session,generation:r.header.generation.into(),
             revision:r.header.revision,handle:r as *const Revision as u64};
         assert!(k::apple_snapshot_install(&mut state,&loan,shot.rows.as_ptr() as u64,
-            self.grid.keys.as_ptr() as u64,r.header.roots,n as u32,k::apple_snapshot_modal(&shot.geom).unwrap()).unwrap());
+            std::ptr::from_ref(&self.grid) as u64,r.header.roots,n as u32,k::apple_snapshot_modal(&shot.geom).unwrap()).unwrap());
         self.entries=order.iter().map(|i|entries[(*i/5) as usize]).collect();
         self.visible=visible;
         self.shot=shot;

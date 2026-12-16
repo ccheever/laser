@@ -2,7 +2,7 @@
 import re,subprocess,os
 
 entries=['apple_snapshot_'+s for s in
-         ('apply','install','entries','cached','cache','inert','children','extent','index','mask','modal','observe','hit','offsets','document','ordinal','parent','place','presentation','walk')]
+         ('apply','install','entries','cached','cache','inert','children','extent','index','mask','modal','observe','paint','hit','offsets','document','ordinal','parent','place','presentation','walk')]
 
 native=['apple_snapshot_'+s for s in ('title','visit','visit_reorders','finish','base','measure')]+['scene_sparse_update','scene_sparse_frame']
 

@@ -3,7 +3,11 @@
     let ids:Vec<_>=tables.items.iter().map(|i| i.node.node).collect();
     let mut offsets=vec![0;ids.len()*3];
     assert_eq!(snapshot::k::apple_snapshot_offsets(slice::from_raw_parts(bytes,len),&ids,&mut offsets).unwrap(),0,"fixture offsets");
-    let paint=scene.paint_order();
+    let ranks:Vec<_>=held.shot.rows[8..].chunks_exact(8).map(|row|
+        scene.row::<exact_scene::PaintOrder>(row[0]).map_or(0,|v|v.0.rank)).collect();
+    let mut paint=vec![0;ids.len()];
+    assert!(snapshot::k::apple_snapshot_paint(&held.shot.rows,&ranks,
+        &mut vec![0;held.shot.rows.len()],&mut paint).unwrap());
     let mut path=vec![0;ids.len()];
     let sides:Vec<_>=held.shot.rows[8..].chunks_exact(8).flat_map(|row| {
         let id=row[0];

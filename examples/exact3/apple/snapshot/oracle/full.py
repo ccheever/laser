@@ -1,5 +1,4 @@
 """Compare whole suites with their own stock failures, keeping failures visible."""
-import re
 
 def suites(tree, work, run, record, phase):
     cmd=['cargo','test','--offline','--locked','--no-fail-fast',

@@ -5,6 +5,7 @@ import program, replay, document
 name=sys.argv[1]
 tests=replay.tests(Path('oracle/vectors.txt')).split('@export_abi\n')[1:]
 indices=[*range(202,231),*range(238,len(tests)-6)]
+if name=='paint': indices=[240]
 if name=='admission': indices=range(212)
 if name in ('hit','observation','offsets'): indices=range(231,238)
 if name in ('row','visitor','handoff'): indices=range(len(tests)-6,len(tests))

@@ -168,14 +168,14 @@ def main():
         prepare()
         try:
             integration('stock')
-            if not mode: stock=full.suites(tree,work,run,record,'stock')
+            if mode in ([],['refresh']): stock=full.suites(tree,work,run,record,'stock')
             # A prior lead build can have the same Cargo build-script unit.
             # Restrict invalidation to this package in the lane's scratch target.
             run(['cargo','clean','--offline','--locked','-p','exact-apple-session'],tree)
             overlay.install(here,tree,work)
             bypass.instrument(work)
             integration('adapted')
-            if not mode:
+            if mode in ([],['refresh']):
                 adapted=full.suites(tree,work,run,record,'adapted')
                 assert adapted==stock and record['stock_full']==record['adapted_full']
                 record['rung3']=False
@@ -185,7 +185,7 @@ def main():
     if mode==['adapter']: return
     exercise()
     faults.check(work,laser,run,record)
-    if not mode: (here/'evidence.json').write_text(json.dumps(record,indent=2)+'\n')
+    if mode in ([],['refresh']): (here/'evidence.json').write_text(json.dumps(record,indent=2)+'\n')
     print(record['native']['passed'],'per arm,',record['wasm'],'Wasm',flush=True)
 
 if __name__=='__main__': main()

@@ -20,7 +20,8 @@ def check(work,laser,run,record):
         ('\tx-=f32_from_bits(offsets','\tx+=f32_from_bits(offsets',231),
         ('ox-=f32_from_bits(offsets','ox+=f32_from_bits(offsets',233),
         ('axis<2','axis<1',231),
-        ('(flags&16)!=0','(flags&16)==0',233)]
+        ('(flags&16)!=0','(flags&16)==0',233),
+        ('ranks[j]<ranks[i]', 'ranks[j]>ranks[i]',240)]
     before,after=program.source(document=False).split('// Default (core)',1)
     tests=replay.tests(Path('oracle/vectors.txt')).split('@export_abi\n')[1:]
     # Keep the clean definitions once. Specialize the changed body and

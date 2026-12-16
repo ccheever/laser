@@ -33,12 +33,45 @@ def tests(path):
             line('return true')
             continue
         empty=buf('empty',0)
+        if seq[0][0]=='paint':
+            _,wire,rects,ranks,order,points=seq[0]
+            n=len(order)
+            raw='b"'+''.join('\\x%02x'%x for x in wire)+'"'
+            r=data('rects',rects)
+            initial=buf('initial',8)
+            rows=buf('rows',8+8*n)
+            buf('geom',5*n)
+            check(f'apple_snapshot_apply(wire: {raw}, schema: 61, rects: {r}, roles: {empty}, removed: {empty}, held: {initial}, prior: {empty}, edit rows: rows.as_mut_slice(), edit geom: geom.as_mut_slice())==0')
+            line(f'var ranks: FixedArray[i64,{n}]=fixed_new()')
+            for j,value in enumerate(ranks): line(f'ranks[{j}]={value}')
+            for short in (0,1):
+                buf('tmp'+str(short),8+8*n-short)
+                buf('out'+str(short),n-short)
+            line(f'var few: FixedArray[i64,{n-1}]=fixed_new()')
+            for rank,storage,dst in [('few',0,0),('ranks',1,0),('ranks',0,1),('ranks',0,0)]:
+                success=rank=='ranks' and not storage and not dst
+                check(f'apple_snapshot_paint(rows: {rows}, ranks: {rank}.as_slice(), edit scratch: tmp{storage}.as_mut_slice(), edit dst: out{dst}.as_mut_slice())=={flag(success)}')
+            for j,value in enumerate(order): check(f'out0[{j}]=={value}')
+            buf('sides',10*n)
+            buf('path',n)
+            import struct
+            def bits(v): return struct.unpack('<I',struct.pack('<f',v))[0]
+            for x,y,id in sorted(set(map(tuple,points))):
+                check(f'apple_snapshot_hit(rows: {rows}, geom: geom.as_slice(), offsets: {empty}, sides: sides.as_slice(), paint: out0.as_slice(), x: {bits(x)}, y: {bits(y)}, edit path: path.as_mut_slice())=={-1 if id is None else id}')
+            line('return true')
+            continue
         if seq[0][0]=='foreign':
             _,words,text=seq[0]
             item=data('row',words)
             buf('dst',9)
             check(f'apple_snapshot_visit(rows: {empty}, geom: {empty}, row: {item}, external: true, edit dst: dst.as_mut_slice())')
             for i,w in enumerate(words): check(f'dst[{i}]=={w}')
+            payload='b"'+''.join('\\x%02x'%b for b in text)+'"'
+            line('var pending=AppleRequest(operation: 0, session: 0, generation: 0, ticket: 0, handle: 0, start: 0, len: 0, flags: 0)')
+            check(f'apple_snapshot_visit_reorders(edit pending:, session: 1, generation: 1, ticket: {index}, words: dst.as_slice(), text: {payload})')
+            check(f'pending.handle=={words[0]} and pending.start==0 and pending.len=={len(text)} and pending.flags=={words[6]}')
+            line(f'let reply=AppleCompletion(operation: 310, session: 1, generation: 1, ticket: {index}, status: 0, handle: 0, count: 0)')
+            check('apple_snapshot_finish(edit pending:, reply:)')
             line('return true')
             continue
         held=buf('start',8)

@@ -14,7 +14,7 @@ def key(r): return tuple(r[k] for k in ['file','line','was','became'])
 with open('mutation-survivors.tsv') as f:
     equivalent={key(r) for r in csv.DictReader(f,delimiter='\t')}
 failed=[]
-for name in sys.argv[1:] or ['admission','forest','geometry','observation','row','visitor','held','visibility','handoff','offsets','hit','document']:
+for name in sys.argv[1:] or ['admission','forest','geometry','observation','row','visitor','held','visibility','handoff','offsets','hit','document','paint']:
     out=work/(name+'.tsv')
     out.unlink(missing_ok=True)
     cmd=['kmutate',name+'.lsrk','--root','.', '--run','python3 -B oracle/mutant.py '+name,

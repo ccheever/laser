@@ -147,5 +147,34 @@ fn main(){
     for mode in 0..7 { points(mode); }
     retained();
     document();
+    stacking();
 }
 include!("shot_document.inc");
+
+fn stacking() {
+    let mut tables=Tables{roots:vec![0,8],..Default::default()};
+    for (id,children,rank) in [(0,vec![5,3,7,2],10i64),(2,vec![],3),(3,vec![],-7),
+        (5,vec![9,1],3),(7,vec![],0),(1,vec![],-1),(9,vec![],4),(8,vec![],-10)] {
+        let node=Node{node:id,generation:1,x:if id==8 {100.} else {0.},width:10.,height:10.,flags:exact_scene::flag::PRESSABLE,..Default::default()};
+        tables.items.push(Item{node,children});
+        if rank!=0 {
+            tables.sides.stacking.insert(id.into(),(exact_scene::PaintOrder{node:id,rank,isolated:0,policy:0},String::new()));
+        }
+    }
+    let r=Producer::new(1,1).unwrap().walked(tables).unwrap().unwrap();
+    let mut scene=exact_scene::Snapshot::default();
+    scene.apply(&r).unwrap();
+    let (wire,rects,_,_)=columns(&r);
+    let ranks:Vec<_>=r.nodes.iter().map(|n|scene.row::<exact_scene::PaintOrder>(n.node).map_or(0,|v|v.0.rank)).collect();
+    unsafe {
+        let h=exact_snapshot_create();
+        assert!(exact_snapshot_apply(h,(&r as *const Revision).cast()));
+        let src=b"{}";
+        let len=exact_snapshot_observe(h,src.as_ptr(),2,ptr::null_mut(),0);
+        let mut buf=vec![0;len];
+        assert_eq!(exact_snapshot_observe(h,src.as_ptr(),2,buf.as_mut_ptr(),len),len);
+        let value:serde_json::Value=serde_json::from_slice(&buf).unwrap();
+        println!("{}",json!(["paint",wire,rects,ranks,scene.paint_order(),value["points"]]));
+        exact_snapshot_free(h);
+    }
+}
