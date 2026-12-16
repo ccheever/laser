@@ -1,11 +1,21 @@
-"""Install only method bodies in a disposable gpu workspace."""
+"""Install the adapter in a disposable GPU workspace."""
 from pathlib import Path
 import re
 
 def overlay(source, controls):
     entries={}
+    if not controls:
+        # Only the negative-control binary needs the old representation
+        # to install the unchanged Rust methods one at a time.
+        old="pub pictures: BTreeMap<u32, Picture>,\n    order: Vec<u32>,"
+        assert source.count(old)==1
+        source=source.replace(old,"pub pictures: PackedPictures,")
+        source=source.replace("for id in batch.pictures.keys()","for ref id in batch.pictures.keys()")
+        source+=Path("oracle/adapter/packed.in").read_text()
     for part in Path("oracle/adapter/bodies.in").read_text().split("// METHOD ")[1:]:
         signature,body=part.split("\n",1)
+        body="\n".join(line.replace("// CONTROL " if controls else "// PACKED ","")
+                        for line in body.splitlines() if ("// PACKED " if controls else "// CONTROL ") not in line)
         assert source.count(signature)==1, signature
         start=source.index("{",source.index(signature))+1
         indent=signature[:len(signature)-len(signature.lstrip())]

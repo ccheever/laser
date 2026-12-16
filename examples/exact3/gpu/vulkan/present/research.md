@@ -216,3 +216,33 @@ The stock and adapted positive runs include it. The lead's radix provider
 matches the newest published snapshot byte for byte. The standalone
 runner verifies content before building. There are no floating inputs
 or overflow-profile switches in this callback.
+
+## Frame table on Update 7
+
+The normal overlay removes the Rust BTreeMap of pictures and order Vec.
+K constructs GvPictureEntry rows in an arena. A second arena keeps all
+64 bits of each readback identity. K orders by unsigned view ID, refuses
+duplicates before publication and emits an index for each original
+ordinal. Rust keeps the returned buffer and converts its handles for the
+driver. Only the Rust-restoration control build keeps the old fields.
+The adapter's transient error map became command-indexed argument slots.
+The readiness entry selects rebuild, lost surface or read refusal before
+acquisition. The reference tests inject configuration failure to
+distinguish a rebuild from early refusal.
+
+The map tests shuffle view IDs, including zero and UINT32_MAX, and
+compare the original ordered keys and the distinct presentation order.
+A duplicate key initially masked a malformed input. Changing the second
+key made the malformed-row test sensitive to the mutated disjunction.
+Binary lookup handles an empty or missing key. Insertion moves a suffix
+and descending keys still cost quadratic time. The contiguous loan is
+bounded by a u32 word count. This transport and the surrounding Rust
+queue remain limitations for production.
+
+Fault formatting uses the provider's extent, transform and VkResult
+spellings. K joins the prefix with the first fragment and passes later
+fragments unchanged. No character decoding occurs at a chunk boundary.
+The generated diagnostic comparison covers arbitrary result bits, extent
+components, combined transforms and control bytes. The adapter still
+supplies the host's opaque refusal bytes. A helper's five-word header
+precondition has a direct negative capacity test.

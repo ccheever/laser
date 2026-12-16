@@ -96,7 +96,9 @@
     let mut plan=q.clone();
     assert_eq!(bridge::gv_acquire(&mut plan).unwrap(),0);
     let mut batch=Presentation::default();
-    let mut errors=BTreeMap::new();
+    use ash::vk::Handle as _;
+    let mut cells=vec![0u64;3];
+    let mut errors:Vec<_>=frame.commands.iter().map(|_|None).collect();
     for j in 0..plan[2] as usize {
         let id=plan[13+j*11] as u32;
         let i=plan[16+j*11] as u32;
@@ -106,14 +108,21 @@
         q[p+4]=s.status as u64;
         q[p+6]=s.read.is_some() as u64;
         match result {
-            Ok(picture)=>{batch.pictures.insert(id,picture);}
+            Ok(picture)=>{
+                cells.extend([id as u64,picture.image.as_raw(),picture.view.map_or(0,|v|v.as_raw()),
+                    picture.index as u64,picture.wait.as_raw(),picture.signal.as_raw(),
+                    picture.command as u64,picture.format as u64,picture.extent.width as u64,
+                    picture.extent.height as u64,picture.rotation as u64,
+                    picture.readback.is_some() as u64,picture.readback.map_or(0,|r|r.0),0]);
+                // CONTROL batch.pictures.insert(id,picture);
+            }
             Err((what,e))=>{
                 q[p+2]=match &e {
                     ffi::Error::Extent(_)=>0,ffi::Error::Transform(_)=>1,
                     ffi::Error::Vulkan(r)=>{q[p+3]=r.as_raw() as u32 as u64;2}
                     ffi::Error::Refused(_)=>3,
                 };
-                errors.insert(i,(what,e));
+                errors[i as usize]=Some((what,e));
             }
         }
         let mut applied=q.clone();
@@ -123,34 +132,41 @@
         s.status=policy_status(applied[p+4]);
         if code==2 {
             let failed=applied[5] as u32;
-            return Err(self.stopped(failed,errors.remove(&failed).unwrap().1));
+            return Err(self.stopped(failed,errors[failed as usize].take().unwrap().1));
         }
         assert_eq!(code,0);
     }
     assert_eq!(bridge::gv_acquire(&mut q).unwrap(),0);
-    for j in 0..q[2] as usize {batch.order.push(q[13+j*11] as u32);}
+    assert_eq!(bridge::gv_present_batch(&mut cells).unwrap(),0);
+    // CONTROL for j in 0..q[2] as usize {batch.order.push(q[13+j*11] as u32);}
+    // PACKED batch.pictures=PackedPictures(cells);
     for j in 0..q[3] as usize {batch.skipped.push(q[14+j*11] as u32);}
     for j in 0..q[4] as usize {
         let i=q[15+j*11] as u32;
-        let (what,e)=errors.remove(&i).unwrap();
+        let (what,e)=errors[i as usize].take().unwrap();
         batch.faults.push((i,fault(what,q[6+11*i as usize] as u32,e)));
     }
     Ok(batch)
 // METHOD     pub(super) fn present(
     use ash::vk::Handle as _;
-    for &id in &batch.order {
-        let pic=&batch.pictures[&id];
+    // CONTROL for &id in &batch.order {
+    // CONTROL let pic=&batch.pictures[&id];
+    // CONTROL let (index,signal,command)=(pic.index,pic.signal,pic.command);
+    // PACKED for ordinal in batch.pictures.0[3..].chunks_exact(14) {
+    // PACKED let p=3+14*ordinal[13] as usize;
+    // PACKED let row=&batch.pictures.0[p..p+14];
+    // PACKED let (id,index,signal,command)=(row[0] as u32,row[3] as u32,vk::Semaphore::from_raw(row[5]),row[6] as u32);
         let s=self.surfaces.get_mut(&id).unwrap();
         let c=s.chain.as_mut().unwrap();
         let (slot,_)=c.pending.expect("submitted acquisition");
-        let image=&mut c.images[pic.index as usize];
+        let image=&mut c.images[index as usize];
         let fence=image.fence.as_ref().map(|f|f.raw);
         let mut q=[0u64;20];
         q[0]=self.serial;
         q[5]=fence.is_some() as u64;
         q[6]=batch.loss.is_some() as u64;
         q[7]=batch.loss.map_or(0,|r|r.as_raw() as u32 as u64);
-        q[8]=pic.command as u64;
+        q[8]=command as u64;
         q[9]=c.slots[slot].semaphore.raw.as_raw();
         q[10]=image.finished.raw.as_raw();
         q[11]=c.slots[slot].last;q[12]=c.last;q[13]=1;
@@ -167,7 +183,7 @@
                 q[19]=timing.exhausted() as u64;
                 (tag,pacing.native_timing.is_some())
             });
-            let result=c.chain.present::<M>(pic.index,pic.signal,fence,tag);
+            let result=c.chain.present::<M>(index,signal,fence,tag);
             #[cfg(all(test,feature="surface-tests"))]
             self.cx.received(ffi::Point::Present,&result,result==Ok(true));
             match result {
@@ -188,7 +204,10 @@
             let e=R::from_raw(q[3] as i32);
             batch.faults.truncate(q[17] as usize-1);
             let reason=if q[6]!=0 && e!=R::ERROR_DEVICE_LOST {
-                format!("Vulkan present on surface {id}: {e:?}, which says nothing of what was queued, so the device is taken as lost; fix: recover and rebuild")
+                let mut msg=[0u64;261];
+                msg[..4].copy_from_slice(&[1,0,id as u64,q[3]]);
+                assert_eq!(bridge::gv_present_reason(&mut msg).unwrap(),0);
+                String::from_utf8(msg[5..5+msg[4] as usize].iter().map(|&c|c as u8).collect()).unwrap()
             }else{fault("present",id,e.into())};
             batch.faults.push((q[18] as u32,reason));
         }
@@ -282,14 +301,25 @@
     self.chain=Some(next?);
     Ok(())
 // METHOD fn fault(
-    let ffi::Error::Vulkan(r)=e else {
-        return format!("Vulkan {what} on surface {id}: {}",e.reason());
-    };
     let stage=match what {"present"=>0,"acquire"=>1,"rebuild"=>2,"read"=>3,"present fence"=>4,_=>unreachable!()};
-    let mut q=[0u64;261];
-    q[..4].copy_from_slice(&[0,stage,id as u64,r.as_raw() as u32 as u64]);
-    assert_eq!(bridge::gv_present_reason(&mut q).unwrap(),0);
-    String::from_utf8(q[5..5+q[4] as usize].iter().map(|&c|c as u8).collect()).unwrap()
+    let (op,raw,bytes)=match e {
+        ffi::Error::Extent(size)=>(4,size.width as u64|((size.height as u64)<<32),Vec::new()),
+        ffi::Error::Transform(turn)=>(5,turn.as_raw() as u64,Vec::new()),
+        ffi::Error::Vulkan(r)=>(0,r.as_raw() as u32 as u64,Vec::new()),
+        ffi::Error::Refused(s)=>(6,0,s.into_bytes()),
+    };
+    let mut out=Vec::new();
+    let mut at=0;
+    loop {
+        let n=(bytes.len()-at).min(256);
+        let mut q=[0u64;389];
+        q[..5].copy_from_slice(&[op,stage,id as u64,if at==0{raw}else{1},n as u64]);
+        for (j,&b) in bytes[at..at+n].iter().enumerate(){q[5+j]=b as u64;}
+        assert_eq!(bridge::gv_present_reason(&mut q).unwrap(),0);
+        out.extend(q[5..5+q[4] as usize].iter().map(|&c|c as u8));
+        at+=n;
+        if at==bytes.len(){return String::from_utf8(out).unwrap();}
+    }
 // METHOD     pub(super) fn answer_presents(
     let mut q=vec![self.serial,self.completed,id.0,batch.loss.is_some() as u64,
         batch.skipped.len() as u64,batch.faults.len() as u64,self.faults.len() as u64,0,0,0];
@@ -325,23 +355,27 @@
     }
     if q[9]!=0 {
         let error=batch.loss.unwrap();
-        self.lose(format!("Vulkan device generation lost ({error:?}); fix: recover and rebuild"));
+        let mut msg=[0u64;261];
+        msg[..4].copy_from_slice(&[3,0,0,error.as_raw() as u32 as u64]);
+        assert_eq!(bridge::gv_present_reason(&mut msg).unwrap(),0);
+        self.lose(String::from_utf8(msg[5..5+msg[4] as usize].iter().map(|&c|c as u8).collect()).unwrap());
     }
 // METHOD     fn picture(
     use ash::vk::Handle as _;
-    let s=self.surfaces.get_mut(&id).expect("validated surface");
-    if s.status==SurfaceStatus::Lost {
-        return Err(("present",R::ERROR_SURFACE_LOST_KHR.into()));
-    }
-    if s.chain.is_none() || s.status==SurfaceStatus::Rebuild {
-        let size=s.size;
-        self.rebuild_surface(SurfaceId(id),size).map_err(|e|("rebuild",e))?;
+    loop {
+        let s=&self.surfaces[&id];
+        let mut state=[s.status as u64,s.chain.is_some() as u64,s.read.is_some() as u64,
+            s.chain.as_ref().is_some_and(|c|c.readable) as u64];
+        match bridge::gv_present_ready(&mut state).unwrap() {
+            0=>break,
+            1=>self.rebuild_surface(SurfaceId(id),s.size).map_err(|e|("rebuild",e))?,
+            2=>return Err(("present",R::ERROR_SURFACE_LOST_KHR.into())),
+            5=>return Err(("read","the rebuilt window does not support transfer-source images; fix: read the offscreen target".to_string().into())),
+            _=>unreachable!()
+        }
     }
     let s=self.surfaces.get_mut(&id).unwrap();
     let c=s.chain.as_mut().unwrap();
-    if s.read.is_some() && !c.readable {
-        return Err(("read","the rebuilt window does not support transfer-source images; fix: read the offscreen target".to_string().into()));
-    }
     let trace=self.cx.trace.borrow().read_surface;
     let mut q=vec![id as u64,command as u64,c.chain.handle().as_raw(),c.images.len() as u64,
         c.pending.is_some() as u64,c.pending.map_or(0,|p|p.0 as u64),c.pending.map_or(0,|p|p.1 as u64),

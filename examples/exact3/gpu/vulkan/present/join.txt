@@ -9,3 +9,4 @@ faults.lsrk
 reason.lsrk
 picture.lsrk
 registry.lsrk
+batch.lsrk

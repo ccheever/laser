@@ -38,6 +38,9 @@ def formatters():
 
 
 def providers(filename):
+    if filename=="batch.lsrk":
+        return b'from "presentation.lsrk" import GvPictureEntry\n'
+
     if filename=="registry.lsrk":
         return b'from "surface.lsrk" import GvSurfaceEntry\n'
     if filename=="picture.lsrk":
@@ -129,10 +132,12 @@ def native(focus=None):
         path.unlink(missing_ok=True)
     orders_path=extra/"orders"
     orders_path.unlink(missing_ok=True)
+    diagnostics=extra/"reason-total"
+    diagnostics.unlink(missing_ok=True)
     total=extra/"loader-total"
     total.unlink(missing_ok=True)
-    filters = {"platform.lsrk":["platform_probes","loader_callbacks","generated_loader_lists","android_platform_enables","a_missing_window"]}
-    log = g.run([*args, *filters[focus]] if focus else args, "policy-native", env={"GV_LOADER_COUNT":"512" if focus else "1000000","GV_LOADER_TOTAL":str(total),"GV_ORDERS":str(orders_path),"GV_CAPTURE":str(capture), "GV_CALLED":str(calls)})
+    filters = {"reason.lsrk":["diagnostics"],"batch.lsrk":["ordered_pictures"],"platform.lsrk":["platform_probes","loader_callbacks","generated_loader_lists","android_platform_enables","a_missing_window"]}
+    log = g.run([*args, *filters[focus]] if focus else args, "policy-native", env={"GV_REASON_TOTAL":str(diagnostics),"GV_LOADER_COUNT":"512" if focus else "1000000","GV_LOADER_TOTAL":str(total),"GV_ORDERS":str(orders_path),"GV_CAPTURE":str(capture), "GV_CALLED":str(calls)})
     cases = re.findall(r"^test (.*?) \.\.\. ok$", log, re.M)
     assert len(calls.read_text().splitlines()) == len(capture.read_text().splitlines())
     pairs = list(zip(calls.read_text().splitlines(), capture.read_text().splitlines()))
@@ -150,8 +155,9 @@ def native(focus=None):
             saved.write_text(data)
         assert saved.read_text()==data, saved
     generated = int(total.read_text()) if total.exists() else 0
-    if not focus: assert generated >= 1000000
-    return dict(cases=cases, generated_lists=generated, projected_orders=0 if focus else int(orders_path.read_text()), comparisons=len(pairs), bypasses_refused=seen)
+    reasons=int(diagnostics.read_text()) if diagnostics.exists() else 0
+    if not focus: assert min(generated, reasons) >= 1000000
+    return dict(cases=cases, generated_lists=generated, generated_diagnostics=reasons, projected_orders=0 if focus else int(orders_path.read_text()), comparisons=len(pairs), bypasses_refused=seen)
 
 
 def replay(filename, prior):
@@ -177,6 +183,8 @@ def replay(filename, prior):
              "wasm.cjs":Path("../oracle/wasm.cjs").read_bytes()}
     if filename=="registry.lsrk":
         files["surface.lsrk"]=(work/"surface.lsrk").read_bytes()
+    if filename=="batch.lsrk":
+        files["presentation.lsrk"]=(work/"presentation.lsrk").read_bytes()
     if filename=="picture.lsrk":
         for file in ("presentation.lsrk","swapchain.lsrk"):
             files[file]=(work/file).read_bytes()

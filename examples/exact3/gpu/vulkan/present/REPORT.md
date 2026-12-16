@@ -22,13 +22,13 @@ and the replay commands in README.md. The host was Darwin arm64 with
 rustc 1.100.1. Exact3 was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
 
-- `./check.sh` passed 739 vectors in 95 K tests on each of optimized
+- `./check.sh` passed 965 vectors in 122 K tests on each of optimized
   native, ASan/UBSan, Pilot and Wasm32. The joined group build including
-  providers had 751 of 1,206 sites approved by Lean and 455 residual.
-- The extended fixture passed 34 cases with 1,084 comparisons. The 40,440
+  providers had 822 of 1,343 sites approved by Lean and 521 residual.
+- The extended fixture passed 38 cases with 1,365 comparisons. The 40,440
   lifetime schedules exercised surface operations only. The full
   resource lifetime assertions still need a device.
-- 11 mutation campaigns rejected 438 of 440 changes. The ledger
+- 12 mutation campaigns rejected 478 of 480 changes. The ledger
   in oracle/mutation-survivors.tsv explains both equivalent changes.
   One permits a read-only timing scan. The other leaves rejection of
   an equal-to-count image index to the shared holder.
@@ -36,12 +36,12 @@ The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
   59 on the overlay. They include 46 admission, one confinement and 12
   portable presentation cases. The separate portable runs added two Android
   tests and passed 14 cases on both builds. The adapter substitutes
-  14 methods through 11 K entries. All 11 Rust restorations and
-  all 11 corrupted K responses were detected. The loader comparison
-  also passed 1,000,000 generated lists. Controls and unrelated cases
-  earn no port credit.
-- `./check.sh manifest` built 55 listed sources in 15 groups with 30
-  shared modules on native64 and Wasm32. Lean approved 3,147 of 4,811
+  14 methods through 13 K entries. All 13 Rust restorations and
+  all 13 corrupted K responses were detected. The loader comparison
+  passed 1,000,000 generated lists and the formatter matched
+  1,000,000 generated diagnostics. Controls earn no port credit.
+- `./check.sh manifest` built 56 listed sources in 15 groups with 30
+  shared modules on native64 and Wasm32. Lean approved 3,234 of 4,965
   sites on each. This check excludes unlisted sources.
 - `npm run check` passed, including 22 budget tests and 2,475
   references in 337 LLP documents.
@@ -60,9 +60,9 @@ The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
        workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
 
 2. K handles surface transitions and sorted rows, image and fence credit,
-   effect ordering, picture assembly, fault publication and timing.
-   The sample retains Rust maps, frame containers, native storage,
-   dispatch, some diagnostic construction and generation teardown.
+   effect ordering, the sorted picture map, fault text and timing.
+   The sample retains the Rust queue's surface and timing maps, native storage,
+   dispatch, skip and fault queues and generation teardown.
    The live host path needs the windows, clock and queue providers to
    connect those decisions to retained resources and callbacks.
 3. The shipping library excludes macOS. The Android target check exited

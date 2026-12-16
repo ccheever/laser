@@ -1,0 +1,17 @@
+
+#[derive(Default)]
+pub(super) struct PackedPictures(Vec<u64>);
+impl PackedPictures {
+    pub fn is_empty(&self)->bool {self.0.len()<=3}
+    fn keys(&self)->impl Iterator<Item=u32>+'_ {
+        self.0.get(3..).unwrap_or_default().chunks_exact(14).map(|row|row[0] as u32)
+    }
+    fn contains_key(&self,id:&u32)->bool {
+        let mut lookup=self.0.clone();
+        if lookup.is_empty(){lookup.resize(3,0);}
+        lookup[0]=1;
+        lookup[1]=*id as u64;
+        assert_eq!(bridge::gv_present_batch(&mut lookup).unwrap(),0);
+        lookup[2]<(lookup.len()/14) as u64
+    }
+}

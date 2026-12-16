@@ -17,3 +17,10 @@ oracle/combined.py. No change to the workers or root files in this lane.
 The same scan would next reach admission's five extra files listed
 in its owner.txt. The independent manifest build links all 55 declared
 sources on both targets. It leaves both sets of extra owner files out.
+
+The adapter now substitutes a K-owned frame map for Presentation.pictures
+and order in the portable target. The combined path still needs a
+generation-scoped GraphicsQueue owner that retains surface and timing
+storage and routes ticketed native calls. The release acknowledgement
+boundary is exercised by repro/queue.lsrk. The existing record fields
+suffice for this lane.

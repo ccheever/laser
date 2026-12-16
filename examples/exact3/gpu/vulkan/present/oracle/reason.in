@@ -31,3 +31,77 @@ fn diagnostics() {
         }
     }
 }
+
+#[test]
+fn window_diagnostics() {
+    let id=u32::MAX;
+    for (stage,what) in ["present","acquire","rebuild","read","present fence"].into_iter().enumerate() {
+        for value in [0u64,1,16,128,256,511,u32::MAX as u64,u64::MAX, (17<<32)|13] {
+            for op in [4,5] {
+                let error=if op==4 {
+                    ffi::Error::Extent(Size{width:value as u32,height:(value>>32) as u32})
+                }else{ffi::Error::Transform(vk::SurfaceTransformFlagsKHR::from_raw(value as u32))};
+                let text=fault(what,id,error);
+                let mut before=[0u64;389];
+                before[..4].copy_from_slice(&[op,stage as u64,id as u64,value]);
+                let mut after=before;
+                after[4]=text.len() as u64;
+                for (i,b) in text.bytes().enumerate(){after[5+i]=b as u64;}
+                compare!(gv_present_reason,before,after,0);
+            }
+        }
+    }
+    for text in [String::new(),"rejected".into(),"x".repeat(256),"界".repeat(300)] {
+        let message=fault("present",0,ffi::Error::Refused(text.clone()));
+        let extra=message.len()-text.len();
+        let mut at=0;
+        loop {
+            let mut before=[0u64;389];
+            let n=(text.len()-at).min(256);
+            before[..5].copy_from_slice(&[6,0,0,(at!=0) as u64,n as u64]);
+            for (j,&b) in text.as_bytes()[at..at+n].iter().enumerate(){before[5+j]=b as u64;}
+            let mut after=before;
+            let bytes=&message.as_bytes()[if at==0{0}else{at+extra}..at+n+extra];
+            after[4]=bytes.len() as u64;
+            for (j,&b) in bytes.iter().enumerate(){after[5+j]=b as u64;}
+            compare!(gv_present_reason,before,after,0);
+            at+=n;
+            if at==text.len(){break;}
+        }
+    }
+}
+
+#[test]
+fn generated_diagnostics() {
+    let mut seed=0x31415926_u64;
+    let stages=["present","acquire","rebuild","read","present fence"];
+    let mut done=0;
+    let count=std::env::var("GV_LOADER_COUNT").unwrap().parse::<usize>().unwrap();
+    for i in 0..count {
+        seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let stage=i%5;
+        let id=(seed>>32) as u32;
+        let mut q=[0u64;389];
+        let raw=seed as u32;
+        let (op,word,e)=match i%4 {
+            0=>(0,raw as u64,ffi::Error::Vulkan(R::from_raw(raw as i32))),
+            1=>(4,seed,ffi::Error::Extent(Size{width:raw,height:id})),
+            2=>(5,raw as u64,ffi::Error::Transform(vk::SurfaceTransformFlagsKHR::from_raw(raw))),
+            _=>{
+                let n=(seed%257) as usize;
+                let text:String=(0..n).map(|j|((raw.wrapping_add(j as u32)&127) as u8) as char).collect();
+                for (j,b) in text.bytes().enumerate(){q[5+j]=b as u64;}
+                q[4]=n as u64;
+                (6,0,ffi::Error::Refused(text))
+            }
+        };
+        q[..4].copy_from_slice(&[op,stage as u64,id as u64,word]);
+        let expected=fault(stages[stage],id,e);
+        let code=bridge::gv_present_reason(&mut q).unwrap();
+        assert!(code==0 && q[4]==expected.len() as u64 &&
+                expected.bytes().enumerate().all(|(j,b)|q[5+j]==b as u64),
+                "case {i}, seed {seed}, status {code}, wanted {expected:?}, got {q:?}");
+        done+=1;
+    }
+    std::fs::write(std::env::var("GV_REASON_TOTAL").unwrap(),done.to_string()).unwrap();
+}

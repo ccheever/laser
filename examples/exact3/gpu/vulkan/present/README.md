@@ -12,7 +12,7 @@ plan. A planned operation earns no credit until exercised.
 | BOUND, left | gv_present_left | The clock supplies nanoseconds. K spends one closure deadline. |
 | Slot, Image, Swapchain, new, touched, acquire, finish | GvAcquireSlot, GvChainAcquisition, gv_present_acquire, gv_present_effect, gv_surface_step | Three submission slots per chain. Image fences and completion semaphores follow each image. A recording abort keeps its slot and image. |
 | Surface (native, size, format, convert), unbuilt, build, recovered, replace, touched, finish, release | GvSurfaceEntry, gv_surface_step, gv_present_registry, gv_present_effect | K keeps the current and one retired chain. A failed replacement can still retire the old chain. The host holds opaque native allocations. |
-| Picture (image, view, index, wait, signal, command, format, extent, rotation, readback), Presentation (pictures, skipped), has_fault | GvPictureEntry, gv_present_picture, gv_acquire, gv_present_step | One frame owns command order, readback transfers, skipped IDs and faults until publication. |
+| Picture (image, view, index, wait, signal, command, format, extent, rotation, readback), Presentation (pictures, skipped), has_fault | GvPictureEntry, gv_present_batch, gv_present_ready, gv_present_picture, gv_acquire, gv_present_step | One frame owns command order, readback transfers, skipped IDs and faults until publication. |
 | GraphicsQueue::surface_live, check_attach, check_extent, attach_headless_surface, attach, attach_created, own_surface | gv_present_extent, gv_surface_step, gv_present_registry | Validate before dispatch. The queue publishes the resource table entry only on acceptance. |
 | surface_error, fault, queued, Queued | gv_present_step, gv_present_queued, gv_present_reason | K classifies raw results. The generation retains fault text through the serial barrier. |
 | rebuild_surface, resize_surface, resize_window, resize, read_surface, surface_lost, detach_surface | gv_surface_step | A view retains its requested size through a window race. Failed closure keeps ownership. |
@@ -36,6 +36,10 @@ lengths and indices, full-width native identities and zero-extended
 VkResult bits. Native handles use zero for absence. Arena indices use
 UINT32_MAX. Keep the loan private through each transaction.
 
+* `gv_present_batch` takes a three-word header and one 14-word record
+  per acquired view. Operation zero builds the sorted table and its
+  permutation. Operation one returns a view's position or the count.
+  `gv_present_ready` decides whether to rebuild before acquisition.
 * `gv_present_registry` owns sorted view rows, duplicate rejection,
   generation checks and release on closure acknowledgement. Grow the
   caller-provided table on status 3 before replaying an unpublished edit.
@@ -75,14 +79,14 @@ agreement, runs the Wasm tests and validates the mutation records.
 scans and retries. It includes ABI cost. See [research](research.md).
 
 The adapter is for the portable test driver. It replaces 14 methods
-through 11 direct entries. Rust still owns live queue integration,
-native object storage, frame containers, dispatch, arbitrary refusal
-strings, closure deadlines and generation-wide teardown. The remaining
+through 13 direct entries. Rust still owns live queue integration,
+native object storage, skip and fault queues, dispatch, host refusal
+bytes, closure deadlines and generation-wide teardown. The remaining
 methods have differential or partial coverage only. Native WSI and the
 Linux-only Vulkan path in gpu-census require a supported machine.
 
-The differential Rust fragments have 1,136 lines. The benchmark adds
-52 Rust lines. The adapter has 406 Rust lines and 27 Python lines.
-The other 490 Python lines cover staging, observation, benchmarks,
+The differential Rust fragments have 1,282 lines. The benchmark adds
+52 Rust lines. The adapter has 457 Rust lines and 37 Python lines.
+The other 498 Python lines cover staging, observation, benchmarks,
 manifests and integration. Generated bindings, vectors and pinned
 sources are excluded from these counts.
