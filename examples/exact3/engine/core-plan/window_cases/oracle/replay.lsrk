@@ -1,39 +1,88 @@
+// Return the first request position (at least 24) or a fixture error.
+fn cp_window_cases_keys(data: Slice[u8], edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8]) -> u32:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,8]=fixed_new()
+	var msg: FixedArray[u64,10]=fixed_new()
+	let estimate=data.read_u64_le(4)
+	let gap=data.read_u64_le(12)
+	let n=data.read_u32_le(20)
+	if n>8: return 4
+	var pos: u32=24
+	var size: u32=0
+	for i in 0..<n:
+		size=data.read_u32_le(pos)
+		ends[i]=size
+		pos+=4
+	if cp_size_index_new(edit s:, edit nodes:, estimate:)!=0: return 5
+	msg[0]=as_u64(CP_MISS)
+	let keys=data.tail(pos).take(size)
+	if cp_size_index_replace_keys(edit s:, edit nodes:, edit bytes:, key_data: keys, ends: ends.as_slice().take(n), edit msg: msg.as_mut_slice())!=0: return 6
+	pos+=size
+	if cp_index_resize(edit s:, edit nodes:, edit bytes:, estimate: f64_from_bits(estimate), gap: f64_from_bits(gap), kept: ends.as_slice().take(0))!=0: return 7
+	return pos
+
+fn cp_window_cases_queries(data: Slice[u8], base, calls, prior: u32, edit s: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], edit used: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var pos: u32=0
+	var step=prior
+	var saved=cp_index_empty()
+	var undo: Arena[CpIndexUndo]=arena_new(0)
+	var ranges: Arena[u64]=arena_new(0)
+	var ends: FixedArray[u32,8]=fixed_new()
+	var msg: FixedArray[u64,10]=fixed_new()
+	for q in 0..<calls:
+		step+=1
+		for i in 0..<6:
+			msg[i]=data.read_u64_le(pos)
+			pos+=8
+		var status: u32=0
+		if base==0:
+			let a=data.read_u32_le(pos)
+			let b=data.read_u32_le(pos+4)
+			pos+=8
+			let first=data.tail(pos).take(a)
+			pos+=a
+			let second=data.tail(pos).take(b)
+			pos+=b
+			status=cp_index_window_pins(edit s:, nodes:, bytes:, edit ranges:, first:, second:, edit msg: msg.as_mut_slice())
+		else:
+			status=cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 33, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())
+		if msg[8]!=data.read_u64_le(pos): return step*10+1
+		if msg[9]!=data.read_u64_le(pos+8): return step*10+2
+		if status!=data.read_u32_le(pos+16): return step*10+3
+		pos+=20
+		if status!=0: continue
+		for i in 0..<4:
+			if msg[i]!=data.read_u64_le(pos): return step*10+4+i
+			pos+=8
+		if msg[3]>0xffffffff: return step*10+7
+		let count=as_u32(msg[3])
+		for i in 0..<count:
+			msg[0]=as_u64(i)
+			if cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 34, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return step*10+8
+			if msg[0]!=data.read_u64_le(pos): return step*10+9
+			pos+=8
+	used[0]=pos
+	return 0
+
 // Restore the exact physical leaf alignment. Recentring the tree can
 // change both a floating-point boundary and the number of nodes visited.
 fn cp_window_cases_replay(data: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var s=cp_index_empty()
-	var saved=cp_index_empty()
 	var nodes: Arena[CpIndexNode]=arena_new(0)
 	var bytes: Arena[u8]=arena_new(0)
-	var undo: Arena[CpIndexUndo]=arena_new(0)
-	var ranges: Arena[u64]=arena_new(0)
-	var ends: FixedArray[u32,8]=fixed_new()
-	var msg: FixedArray[u64,10]=fixed_new()
 	let base=data.read_u32_le(0)
 	var pos: u32=4
 	// Zero is never a physical capacity. These fixtures start with raw
 	// keys so K must construct membership and resolve the two pin loans.
 	if base==0:
-		let estimate=data.read_u64_le(4)
-		let gap=data.read_u64_le(12)
-		let n=data.read_u32_le(20)
-		if n>8: return 4
-		pos=24
-		var size: u32=0
-		for i in 0..<n:
-			size=data.read_u32_le(pos)
-			ends[i]=size
-			pos+=4
-		if cp_size_index_new(edit s:, edit nodes:, estimate:)!=0: return 5
-		msg[0]=as_u64(CP_MISS)
-		let keys=data.tail(pos).take(size)
-		if cp_size_index_replace_keys(edit s:, edit nodes:, edit bytes:, key_data: keys, ends: ends.as_slice().take(n), edit msg: msg.as_mut_slice())!=0: return 6
-		pos+=size
-		if cp_index_resize(edit s:, edit nodes:, edit bytes:, estimate: f64_from_bits(estimate), gap: f64_from_bits(gap), kept: ends.as_slice().take(0))!=0: return 7
+		pos=cp_window_cases_keys(data:, edit s:, edit nodes:, edit bytes:)
+		if pos<24: return pos
 	else:
 		if not cp_index_allocate(edit s:, edit nodes:, n: base): return 1
 	var step: u32=0
+	var used: FixedArray[u32,1]=fixed_new()
 	while pos<data.len:
 		var edits: u32=0
 		if base!=0:
@@ -69,36 +118,8 @@ fn cp_window_cases_replay(data: Slice[u8]) -> u32:
 		// Path updates have no finite-root check. Check the completed
 		// snapshot after all edits, since intermediate sums may overflow.
 		else if base!=0 and not cp_index_finite(f64_from_bits(nodes.at(1).bits)): return 2
-		for q in 0..<calls:
-			step+=1
-			for i in 0..<6:
-				msg[i]=data.read_u64_le(pos)
-				pos+=8
-			var status: u32=0
-			if base==0:
-				let a=data.read_u32_le(pos)
-				let b=data.read_u32_le(pos+4)
-				pos+=8
-				let first=data.tail(pos).take(a)
-				pos+=a
-				let second=data.tail(pos).take(b)
-				pos+=b
-				status=cp_index_window_pins(edit s:, nodes:, bytes:, edit ranges:, first:, second:, edit msg: msg.as_mut_slice())
-			else:
-				status=cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 33, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())
-			if msg[8]!=data.read_u64_le(pos): return step*10+1
-			if msg[9]!=data.read_u64_le(pos+8): return step*10+2
-			if status!=data.read_u32_le(pos+16): return step*10+3
-			pos+=20
-			if status!=0: continue
-			for i in 0..<4:
-				if msg[i]!=data.read_u64_le(pos): return step*10+4+i
-				pos+=8
-			if msg[3]>0xffffffff: return step*10+7
-			let count=as_u32(msg[3])
-			for i in 0..<count:
-				msg[0]=as_u64(i)
-				if cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 34, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return step*10+8
-				if msg[0]!=data.read_u64_le(pos): return step*10+9
-				pos+=8
+		let result=cp_window_cases_queries(data: data.tail(pos), base:, calls:, prior: step, edit s:, edit nodes:, edit bytes:, edit used: used.as_mut_slice())
+		if result!=0: return result
+		pos+=used[0]
+		step+=calls
 	return 0
