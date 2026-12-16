@@ -355,3 +355,16 @@ one-based slot can use ks_style_node_ref_lend. The two-u32 call in
 the CLI reproducer requires argument labels. The named call
 `ks_style_node_ref_computed_row(node:,property:)` passed compilation.
 Keep the header and the returned direction together for layout.
+
+## Group handoff
+
+The current assignments are in GROUPS.tsv. Retain the existing
+coverage, focused checks, Rust examples and mutation cases in each
+directory. For storage see the root ledger and PLAN.md. No other group
+has to wait on its dependencies to start.
+
+Environment, rows, effects, lengths, calc, svg and tree can import
+KsEnv and KsRect from shared/types.lsrk with the operations from
+shared/environment.lsrk. Use ks_environment_new for defaults and
+ks_environment_grid to publish a held span. Do not reuse that range
+while a computed node, calculation or viewport still reads from it.

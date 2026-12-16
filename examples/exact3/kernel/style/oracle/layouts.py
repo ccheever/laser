@@ -5,7 +5,8 @@ import re, shutil
 
 def consumers(dest):
     dest.mkdir(parents=True,exist_ok=True)
-    shutil.copy("types.lsrk",dest)
+    assert Path("shared/types.lsrk").read_bytes()==Path("types.lsrk").read_bytes()
+    shutil.copy("shared/types.lsrk",dest)
     records = re.findall(r"(?m)^pub record (\w+):\n((?:\t\w+: \w+\n)+)",Path("types.lsrk").read_text())
     assert len(records)==Path("types.lsrk").read_text().count("pub record ")
     parts = []

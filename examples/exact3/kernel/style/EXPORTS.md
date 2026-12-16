@@ -5,6 +5,31 @@ file unchanged beside its consumers. Import each record directly from
 its defining file. Keep the layout of a published record fixed. The
 older declarations in types.lsrk remain frozen.
 
+## Frozen records and environment
+
+[shared/types.lsrk](shared/types.lsrk) is the sibling import of the
+frozen types.lsrk. Both files have the same Git blob. The build and
+the importing layout test check equality. Copy one beside a consumer.
+When linking groups include these declarations only once.
+
+Use [environment.lsrk](shared/environment.lsrk) beside types.lsrk.
+The [client](shared/environment_tests.lsrk) shows calls with typed
+rectangle slices. ks_environment_new takes four u32 float bit patterns
+in top, right, bottom, left order. It returns a KsEnv with one viewport,
+16 px root text, no linked tables and both cell rules off. Each optional
+field holds a zero-based table index or all ones. borderScale indexes
+a raw float pool. screen indexes a KsVec2. titlebarArea indexes a KsRect.
+regions points to five groups of four inset words. rootLocal and local
+point to four words each. Font references index the host font snapshots.
+
+ks_environment_grid copies a complete multi-segment grid to a reserved,
+disjoint range of a KsRect arena before publishing it. False leaves
+both arguments untouched. ks_environment_single drops the grid reference.
+ks_environment_index returns an absolute row-major index or all ones.
+Retain each arena until its last snapshot is released. Copy live ranges
+before reusing storage. This interface checks dimensions and bounds.
+The environment writer validates finiteness and owns host diagnostics.
+
 ## Comparison expressions
 
 Import KsComparisonPool and KsComparisonView from shared/records.lsrk

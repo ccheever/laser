@@ -1586,3 +1586,29 @@ and 2,244,608 bytes. The repeated Rust control measured 76.212 ms
 and 2,392,064 bytes. The median paired time change was -35.01%.
 The two Rust runs disagree considerably on this shared machine.
 This measurement cannot establish a speed advantage.
+
+## Handing off the group ledgers
+
+At d7c4a69d35 the fifteen groups other than tree became open and
+ready. The merged Motion clock source was refreshed byte for byte at
+6218703ba9. The combined run started before handoff on 3214567e had
+eight finished focused reports through svg before it was interrupted
+during gradients. No whole-run result was collected. The preceding
+interruption had reached wire. Neither run replaces a passed report.
+
+The repository check on 7fb55dbc17 timed out with “caps tests:
+spawnSync /opt/homebrew/Cellar/node/26.9.0/bin/node ETIMEDOUT”,
+“issues: spawnSync /opt/homebrew/Cellar/node/26.9.0/bin/node ETIMEDOUT”,
+“LLP references and metadata: spawnSync python3 ETIMEDOUT” and “Gate
+exceeded its 60-second budget. 4 check(s) failed in 60.39s.” Separate
+checks passed 22 caps cases and issues before the interruption in
+reference checking. The timeout remains a failed run.
+
+The first new handoff is Env and Rect. Direct imports rejected a
+symlink. The sibling snapshot now uses the identical Git blob and
+the join checks for drift on every build. Three importing tests
+passed optimized native, sanitized native, Pilot and Node on Wasm.
+Lean approved 19 sites and retained 7 checks on Wasm. These tests
+cover initialization, replacement and refusal at grid capacity,
+single-viewport reset, coordinate bounds and hostile dimensions.
+Keep the full file partial until its writer handles the other methods.
