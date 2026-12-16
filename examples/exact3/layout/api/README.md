@@ -1425,13 +1425,15 @@ imports before emitting function bodies and stages the transitive
 dependencies from shared/. Single-file callers of production("jobs")
 continue to receive the original SOURCES manifest.
 
-Use `./check.sh build` for the joined build with no Rust tree.
-`./check.sh joined` also runs the all-group three-arm tests from the
-checked-in stock inputs. Its combined.json records groups_checked as
-false. A successful quick run sets joined_passed. Only the full
-check can set passed. It runs the group suites against current Rust
-outputs and checkpoints the status after each group. Both commands
-verify that the pin has stayed current.
+Use `./check.sh build` to verify and compile the joined K with Lean
+for native64 and wasm32. It writes libcombined.a and combined.wasm
+without running tests or invoking Rust. Use `./check.sh joined` to
+also run the Wasm probes, shared consumer checks and the three-arm
+replay with the checked-in stock inputs. Both commands record
+groups_checked as false in combined.json. The replay flag distinguishes
+the two modes. A successful run sets joined_passed after checking the
+compiler pin. Only the full check can set passed. It checkpoints
+the status after each group.
 The full check also runs each landed group's check in GROUPS.tsv order
 and tests the lead slice in isolation. The joined replay resolves all 1,024
 host style inputs through la_lengths_host_root without supplied answers.
@@ -1536,25 +1538,28 @@ release behavior. It makes no claim about Rust const evaluation or debug
 counters. The Flex Wasm fixture links a freestanding object built from
 the compiler-generated C. Standalone K Wasm runs separately under Node.
 
-For an independent fault audit on a session file, use
-`kmutate work.lsrk --root . --jobs 1 --run 'python3 -B oracle/audit.py session'`.
-The runner joins the seeded copy, executes the private work cases
-and compares graph projections against the stock observation pairs.
-For a core file, run the same command without the session argument.
-Set LA_FIXTURES to the directory containing the four streams from the
-full check if it differs from CARGO_TARGET_DIR/layout-api.
-
-For a shared implementation, name the module without its suffix in
-the sweep command. Run from this directory after setting the tool
-environment above. The runner assembles the module with its actual
-producers and the tests in the corresponding `_tests.lsrk` file.
+Sweep changed K files or changed test inputs only. Keep the original
+source, compiler pin, tests, replay scripts and joined dependency hashes
+with the results. Run the fixed-vector check first and the full check
+only on survivors. Use at most 40 faults and two jobs. For example,
+the focused shared check assembles the actual producers and the tests
+in the corresponding `_tests.lsrk` file.
 
 ```sh
 export TMPDIR="$CARGO_TARGET_DIR/layout-api"
 mkdir -p "$TMPDIR"
-kmutate shared/grid_children.lsrk --root . --jobs 1 --timeout 100 \
-  --run './oracle/seam-sweep.sh grid_children'
+kmutate shared/grid_children.lsrk --root . --jobs 1 --max 40 --timeout 3600 \
+  --fast './oracle/seam-sweep.sh grid_children' \
+  --run './check.sh joined'
 ```
+
+For a session source such as work.lsrk use
+`--fast 'python3 -B oracle/audit.py session'`. This runs private work
+cases and graph projections against the stock observation pairs.
+For a core source use `--fast 'python3 -B oracle/audit.py typed'`
+and `--run 'python3 -B oracle/audit.py'`. Set LA_FIXTURES to the
+directory containing the four streams from the full check if it
+differs from CARGO_TARGET_DIR/layout-api.
 
 Run `./check.sh bench` for the one optional host workload. It prints raw
 paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv.

@@ -1839,3 +1839,57 @@ The node journal now moves LaTxnNodeSave.fields with its complete
 epochs, options, membership and styles. Finish it through the field
 operation in txn/owners/nodes.lsrk. The job and transaction ticket
 layouts and the ordering of holds have not changed.
+
+## Build at integration aa4e82d684f
+
+A clean checkout failed before compilation with
+`ValueError: unresolved joined calls ['la_tree_bind_removed', 'la_tree_take_removed']`.
+Both definitions are already in tree/journal.lsrk. The lead recipe in
+PLAN.md now loads that file. A clean local fast-forward to 85440972af
+built native64 and wasm32 in 111 seconds with an empty compiler cache.
+Use `./check.sh build` for compilation and `./check.sh joined` for
+the consumer tests. The production record layouts are unchanged.
+
+### tree
+
+Accepted the journal recipe. The module join stages tree, styles,
+leaves and fields, adds the provider and journal to the session, and
+keeps the two reference loops for the independent comparison. The
+generated public record module is exchange.lsrk. The job can suspend
+the entire LaAncestorUndo through LaAncestorOwner and the save and
+resume operations in shared/ancestors.lsrk. Use shared/paged_tree.lsrk
+for high indices and shared/paged_text.lsrk for u64 byte offsets.
+Use shared/calculations.lsrk and shared/calc_values.lsrk for retained
+expressions. General nested grid and fractional Debug values still
+need their writer. The current formatter must decline unsupported fields.
+
+### txn
+
+Your separate symbol check at txn/oracle/loans.py line 69 needs the
+same tree/journal.lsrk definitions. Follow the tree section of PLAN.md
+and pass edit h: at txn/restore.lsrk line 116 in the module build.
+The heap is already writable there. Use shared/chunks.lsrk for the
+undo prefix, shared/node_journal.lsrk for LaFieldSave and LaLeafSave,
+and shared/ancestors.lsrk for the saved walk. Keep the existing turn,
+identity and transaction ticket. The paged directory does not yet
+provide a general paged heap for arbitrary removed rows.
+
+### jobs and observe
+
+Retain the flat SOURCES lists for the existing callers. The module
+loader coalesces the six jobs/CONSUMERS imports before declarations
+and includes observe/saved.lsrk. No peer needs to concatenate import
+headers into the flat entry. Both independent loader reruns passed.
+
+### graph and text
+
+The parent pin is 3214567e. The staged text validator now matches
+snapshot 007. The graph overlay still needs the two bindings identified
+in the graph peer installer note above. Keep the original text source
+and the paragraph slot across each outstanding shape request.
+
+### lengths, lists, scene, views and leaf
+
+No new shared record edits requested. Keep the frame child constructor
+and the private list constructor separate as in the module join.
+The lists pin and scene case 308 failures above remain open.
