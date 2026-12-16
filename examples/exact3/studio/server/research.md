@@ -98,3 +98,18 @@ three steps each printed ETIMEDOUT. Following the compiler notes I ran
 them independently. Budgets passed seven categories, caps tests passed
 22 of 22, the issue format check passed, and ref-check reported 337 LLP
 documents, 2307 references in 60942 files, zero errors and zero unchecked.
+
+## Socket integration
+
+The first adapter trial failed both copies of the limits case with
+`Connection reset by peer` (OS error 54) on macOS. The last successful
+event was the transfer-encoding refusal. Reading exactly 16385 bytes
+left part of the oversized headers unread when closing the socket.
+Rust's BufReader can consume another complete 8192-byte refill. The
+adapter now accepts that full refill into private storage. K keeps
+the original 16384-byte limit. Both copies passed in the next run.
+
+The two instrumented server test targets use a package-only opt-level
+override to avoid repeating the long release optimization of the same
+test harness. The dependencies, K library and separate baseline retain
+their optimized builds.

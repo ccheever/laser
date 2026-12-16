@@ -76,7 +76,7 @@ def integrated(tree,work,run):
         else:
             install(crate/'build.rs',Path('oracle/adapter/build.rs').read_bytes())
         args=['--no-run','--message-format=json']
-        args+=['--bin','exact-studio-server']
+        args+=['--bin','exact-studio-server','--config','profile.release.package.exact-studio-server.opt-level=0']
         output=run(*cargo,*args,cwd=root)
         files={}
         for line in output.splitlines():

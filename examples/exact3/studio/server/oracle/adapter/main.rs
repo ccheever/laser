@@ -40,7 +40,7 @@ struct ConnectionGuard(Arc<AtomicUsize>);
 type Answer = (u32, u32, Vec<u8>);
 fn update(counter: &AtomicUsize, acquire: bool) -> bool {
     counter
-        .fetch_update(Ordering::AcqRel, Ordering::Acquire, |old| {
+        .try_update(Ordering::AcqRel, Ordering::Acquire, |old| {
             let next = ss_slot(old as u64, acquire).unwrap() as usize;
             (next != old).then_some(next)
         })
@@ -436,7 +436,10 @@ impl Server {
             .unwrap();
             match code {
                 0 => break,
-                1 => match receive(stream, 0, 0, 16385, Some(deadline), &mut raw) {
+                // Match the original BufReader refill. A one-byte read past
+                // the cap can leave the rest of the packet unread and reset
+                // the socket before the client receives the rejection.
+                1 => match receive(stream, 0, 0, 16384 + 8192, Some(deadline), &mut raw) {
                     Ok(closed) => eof = closed,
                     Err(answer) => return answer,
                 },

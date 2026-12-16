@@ -75,7 +75,7 @@ errors. The canvas Rust target tests the web emitter independently.
 
 At this revision the six local K sources have 583 lines. Scaffolding is
 separate. The Rust adapter including the build and temporary path helpers
-has 623 lines. The Rust oracle and client sources have 384 lines, the
+has 626 lines. The Rust oracle and client sources have 384 lines, the
 Python harness 517 lines, the JS drivers 22 lines and the private K
 checks 265 lines. Stored vectors, generated bindings and dependency
 snapshots earn no port credit.
