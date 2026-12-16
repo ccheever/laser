@@ -57,16 +57,11 @@ enum BindingKind {
 enum PropId {
     Dataset = 219,
 }
-mod events {
-    pub fn binding_declares_gesture(_: &super::Plan, _: ()) -> bool {
-        unreachable!()
-    }
-}
 mod expr {
     pub struct Scope;
 }
 impl Census {
-    fn expression(&mut self, _: &Plan, _: (), _: &expr::Scope, _: &str) -> String {
+    fn expression(&mut self, _: &Plan, _: crate::Code, _: &expr::Scope, _: &str) -> String {
         "a.λ[0]".into()
     }
 }
@@ -75,7 +70,7 @@ mod bindings {
     use super::*;
     pub fn value(
         _: &Plan,
-        _: (),
+        _: crate::Code,
         _: &expr::Scope,
         _: BindingsId,
         _: String,
@@ -90,12 +85,13 @@ struct BindingsId(u32);
 struct Row {
     kind: BindingKind,
     id: u16,
-    expr: (),
+    expr: Code,
     body: Code,
     owner: Option<NodesId>,
     unsettled: bool,
     ty: NodesId,
 }
+#[derive(Clone, Copy)]
 struct Code {
     offset: u32,
     len: u32,
@@ -117,12 +113,16 @@ impl Plan {
 mod plan_view {
     pub struct View {
         pub nodes: Vec<u32>,
+        pub strs: Vec<u32>,
+        pub text: Vec<u8>,
         pub bindings: Vec<u32>,
         pub regions: Vec<u32>,
         pub arms: Vec<u32>,
     }
     pub fn view(_: &super::Plan) -> View {
         View {
+            strs: vec![0, 13],
+            text: b"exact-gesture".to_vec(),
             nodes: vec![0, u32::MAX, u32::MAX, 0, 0, 1, 0, 0],
             bindings: vec![1, 6, 0, 1, 1],
             regions: vec![],
@@ -163,7 +163,7 @@ mod lowering {
     pub struct Lowered {
         pub value: Expr,
     }
-    pub fn lower(_: &super::Plan, _: ()) -> Result<Lowered, ()> {
+    pub fn lower(_: &super::Plan, _: crate::Code) -> Result<Lowered, ()> {
         unreachable!()
     }
 }
@@ -213,7 +213,7 @@ fn exercise<const SKIP: usize>() {
         bindings: vec![Row {
             id: 62,
             kind: BindingKind::Style,
-            expr: (),
+            expr: Code { offset: 0, len: 1 },
             body: Code { offset: 0, len: 1 },
             owner: None,
             unsettled: false,
@@ -428,12 +428,27 @@ fn exercise<const SKIP: usize>() {
     );
     let detected = Motion::detect(&plan);
     probe!(enabled, [web_css_motion_enabled], detected.enabled(), true);
+    let handlers = std::mem::take(&mut plan.handlers);
+    plan.bindings[0].id = 219;
+    plan.bindings[0].kind = BindingKind::Prop;
+    plan.code = vec![255, 40, 2, 0, 0, 0, 0];
+    plan.bindings[0].expr = Code { offset: 0, len: 7 };
+    assert!(!Motion::detect(&plan).enabled);
+    plan.bindings[0].expr = Code { offset: 1, len: 6 };
     probe!(
         detect,
-        [web_css_motion_detect, web_css_motion_enabled],
+        [
+            web_events_view_declares,
+            web_css_motion_detect,
+            web_css_motion_enabled
+        ],
         Motion::detect(&plan).enabled,
         true
     );
+    plan.handlers = handlers;
+    plan.bindings[0].id = 62;
+    plan.bindings[0].kind = BindingKind::Style;
+    plan.bindings[0].expr = Code { offset: 0, len: 1 };
     probe!(
         fix,
         [web_motion_emit],

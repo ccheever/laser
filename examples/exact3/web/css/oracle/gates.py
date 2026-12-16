@@ -2,6 +2,7 @@
 from pathlib import Path as P
 import hashlib, json, re
 from sheet import style_defs
+import gesture
 
 
 ZERO = {"web_css_"+name for name in ("view_share","requests","view_site","publish","motion_request","motion_publish")}
@@ -29,7 +30,8 @@ def gates(work, run):
     entries = {"default", "need", "seen", "missing"}
     calls = set()
     for module, stem in [("css_sheet","sheet"), ("motion","motion")]:
-        text = P("oracle/adapter",stem+".rs").read_text().replace("webcss_k","k")
+        text = gesture.adapter() if stem=="motion" else P("oracle/adapter",stem+".rs").read_text()
+        text = text.replace("webcss_k","k")
         for name in re.findall(r"pub\(crate\) fn (\w+)", text):
             if name not in {"observed", "grow", "output"}:
                 entries.add("motion_init" if stem=="motion" and name=="init" else name)

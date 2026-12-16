@@ -1,7 +1,7 @@
 from pathlib import Path as P
 import json, os, re, subprocess
 from workspace import prepare
-import paired
+import paired, gesture
 from results import summarize
 
 
@@ -41,7 +41,8 @@ def install(work, run):
     if !name.is_empty() {
 """+read[read.index("        return Err(format!("):]
             keep=read+"\n"+keep
-        path.write_text(P("oracle/adapter",adapter+".rs").read_text()+"\n"+keep)
+        module=gesture.adapter() if name=="motion" else P("oracle/adapter",adapter+".rs").read_text()
+        path.write_text(module+"\n"+keep)
     return tree
 
 

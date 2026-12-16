@@ -42,6 +42,9 @@ def source():
                 imports.setdefault(mod, set()).update(names.split(", "))
             else:
                 body.append(line)
+    import gesture
+    body.append(gesture.provider())
+    imports['from "plan_view.lsrk"'].add('web_view_str_is')
     head = [m+" import "+", ".join(sorted(names)) for m,names in imports.items()]
     return "\n".join(head+body)+"\n"
 
@@ -168,8 +171,10 @@ if mode in ("check","scoped"):
 import audit
 if mode=="audit":
     stage=dict(commands=[])
-findings=audit.audit(stage,work,replay())
-assert not [row for rows in findings.values() for row in rows if row["result"]=="SURVIVED"]
+import guards
+tests=replay()
+audit.audit(stage,work,tests)
+guards.verify(stage,work,tests)
 if mode=="audit":
     sys.exit()
 (work/"audit/evidence.json").write_text(json.dumps(evidence,indent=2)+"\\n")
