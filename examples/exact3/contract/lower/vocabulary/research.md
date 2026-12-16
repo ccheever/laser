@@ -400,3 +400,23 @@ K program. Expanded upstream files added unrelated helpers.
 The extra builder and table copies belong to the scratch bridge.
 This path does more allocation than the native Rust append. The earlier
 word benchmark measures neither of those costs.
+
+## Vocabulary descriptor projection
+
+The first adapter used K to filter spellings, then called Rust's tag,
+attribute and rename lookups. The bridge now passes each emitted name
+to the tags group's K lookup and reads the K payload by ordinal.
+The static projection uses that same group's literals, with style
+targets from foundation. K locates the shorthand slice in a fixed
+array, removing the Rust shorthand map. The host still owns Rust's
+static attribute slice and string lifetimes. No timing improvement
+is inferred from replacing a cache with repeated calls.
+
+An intermediate projection matched 375 application lines including
+full typed descriptors and detected 56 runtime skips. The final
+comparison also checks the numeric slider cases. It checks the
+actual installed call list against a recorded list so a deleted
+entry cannot silently shrink the experiment. Each entry is skipped
+and separately exercised with both its return and edits discarded.
+A replacement that ignores the K answer would leave the stock output
+unchanged under the probe, which the check rejects.

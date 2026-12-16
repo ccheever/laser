@@ -33,6 +33,7 @@ fn main() {
         vocab::renamed(),
         vocab::html_tags()
     );
+    println!("descriptors {:?} {:?}", vocab::tags(), vocab::attrs());
     println!(
         "fields {:?} {:?} {:?} {:?} {:?}",
         vocab::compile_attr("unknown").map(|a| a.name),
