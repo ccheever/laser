@@ -97,3 +97,16 @@ without RUST_TREE. Code and line counts exclude compiler output.
 Two copied location sources end in an empty line. The full Git whitespace
 check reports codec.lsrk line 227 and model.lsrk line 325. All 36 selected
 files compare byte-for-byte with engine/core-route. Preserve the snapshot.
+
+## Integration
+
+All 86 assigned Rust tests passed in the original and adapted package
+runs. The full exact-core-plan results matched test for test, with 457
+passing and app_and_declared_fixture_plans failing at tests/census.rs
+line 344. Both copies wrote identical census bytes. The failure says
+"census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before
+updating the ledger". Each exact-core-cost run passed 35 with 17 ignored.
+The adapter seeds for launch, settings save and skipped image reads failed
+the expected budget, store and guard-switch assertions with "skipped
+launch", "left: []" and "left: [0]" respectively. The integration check
+returns 1 because of the package failure. No file attains rung 3.

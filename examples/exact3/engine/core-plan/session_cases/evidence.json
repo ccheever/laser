@@ -61,6 +61,21 @@
         "exit": 0,
         "lean_approved": 441,
         "lean_residual": 196
+      },
+      {
+        "command": "$LASER build timer.lsrk --release --lean --owner CpTimerStore --symbol-prefix cpt_ --emit-abi timer_abi --static-lib timer_abi/libtimer.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build live.lsrk --release --lean --owner CpLiveStore --symbol-prefix cpl_ --emit-abi live_abi --static-lib live_abi/liblive.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build session.lsrk --release --lean --owner CpSession --symbol-prefix cps_ --emit-abi session_abi --static-lib session_abi/libsession.a",
+        "cwd": "$BUILD",
+        "exit": 0
       }
     ],
     "2": [
@@ -373,6 +388,100 @@
         "test_report_version": 2,
         "seed": "parent",
         "mutation_refused": true
+      },
+      {
+        "mode": "observed",
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib --test state --test events --test routes -- --test-threads=1 --nocapture --exact state::budget_tests::a_later_binding_or_region_that_crosses_the_shared_limit_names_itself state::budget_tests::a_gated_keyed_loop_charges_every_key_before_a_later_key_or_body_traps state::budget_tests::a_gated_key_that_crosses_the_limit_and_is_not_finite_refuses_for_its_size state::budget_tests::an_outgoing_window_is_spent_before_its_replacement_charges state::budget_tests::a_window_a_nested_update_closes_is_spent_before_another_grows state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order state::budget_tests::a_window_row_crossing_the_limit_refuses_before_its_child_traps state::component_work_tests::a_row_in_a_slot_fill_replays_only_the_changed_leaf_in_its_callers_scope state::component_work_tests::stateless_slot_fills_keep_direct_style_updates_for_keyed_leaves state::component_work_tests::a_local_write_in_an_independent_component_row_renders_only_its_leaf state::component_work_tests::a_dormant_fill_allocates_no_frames_in_a_sibling_loop state::data_work_tests::landing_one_source_visits_its_value_reader_only state::data_work_tests::mutation_turns_visit_only_the_edited_mutation state::data_work_tests::member_deliveries_wake_only_readers_of_changed_family_outputs state::data_work_tests::one_member_reply_renders_only_its_indexed_row state::data_work_tests::a_forward_slot_alias_keeps_its_cell_when_member_joins_depend_on_it state::door_tests::every_capability_entry_refuses_misuse_and_leaves_every_record state::door_tests::an_exhausted_reservation_leaves_the_ticket_live_and_nothing_committed state::door_tests::a_failure_injected_after_staging_settles_as_a_failed_reply state::door_tests::an_unopened_continuation_keeps_its_place_for_retry state::door_tests::generated_reservation_cutoffs_leave_each_admitted_send_reachable state::door_tests::arming_a_due_item_installs_without_allocating state::door_tests::delivering_a_reply_does_not_run_future_work state::landed_tests::matching_visits_the_changed_positions_and_no_other state::landed_tests::matching_visits_the_changed_positions_and_no_other_at_ten_thousand_rows state::landed_tests::a_body_refused_part_way_hands_matching_nothing state::landed_tests::a_decoder_that_names_too_few_positions_shows_a_stale_row state::landed_tests::a_matching_told_no_position_reads_every_kept_occurrence state::landed_tests::a_windowed_list_reads_the_changed_row_alone state::landed_tests::a_key_that_reads_or_may_read_more_is_matched_whole state::landed_tests::a_key_of_two_fields_is_matched_at_its_places state::landed_tests::a_list_that_was_not_decoded_is_checked_at_the_door state::landed_tests::an_equal_reply_is_known_at_the_door state::landed_tests::the_door_counts_the_elements_it_reads state::landed_tests::a_held_list_replaced_before_delivery_is_matched_whole state::landed_tests::a_cancelled_request_keeps_no_list state::landed_tests::a_key_that_journals_is_journaled_in_order state::landed_tests::the_places_are_asked_for_by_the_resource_that_uses_them state::landed_tests::the_regions_named_are_those_whose_rows_are_kept state::landed_tests::the_places_are_of_the_outer_list_alone state::landed_tests::a_session_whose_links_name_no_list_asks_for_no_place state::landed_tests::sibling_edits_prepare_a_window_once_before_same_width_scroll state::landed_tests::closing_the_first_siblings_conditional_window_keeps_the_second_sibling state::landed_tests::the_earlier_group_window_refuses_before_the_later_group_region state::landed_tests::the_second_window_crosses_the_shared_limit_before_the_third_checks_keys state::landed_tests::editing_a_retired_row_reader_keeps_the_replacements_measured_zeroes state::landed_tests::mount_and_realization_stop_charging_rows_at_the_byte_limit state::landed_tests::an_unselected_window_never_reads_the_parent_bindings state::landed_tests::an_offscreen_measurement_still_subscribes_to_its_rows_readers state::landed_tests::a_window_under_a_shown_arm_reads_only_a_changed_reply_row state::landed_tests::landed_list_delivery_marks_resource_current_across_refresh_and_failure state::remount_tests::a_remounted_instance_shows_the_stand_in_until_its_own_reply state::remount_tests::an_ordinary_when_gate_keeps_its_value_while_closed state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes state::work_tests::slot_write_updates_the_scene_and_its_reader_only state::work_tests::abort_before_settlement_keeps_the_staged_scene_and_slot_private state::work_tests::region_work_skips_retained_rows_on_an_unrelated_write state::work_tests::a_call_is_evaluated_with_its_node_and_by_no_other_edit state::work_tests::a_computed_change_visits_one_derive_and_one_mounted_binding state::work_tests::nested_text_contributions_charge_rows_only_when_their_inputs_change state::work_tests::property_publication_visits_only_the_changed_binding state::work_tests::one_computed_colour_edit_is_bounded_across_publication_attempts state::work_tests::the_window_payload_keeps_the_region_and_prepared_sizes state::work_tests::install_after_commit_allocates_nothing state::work_tests::a_guard_switch_moves_the_read_set_and_its_subscription state::work_tests::kept_rows_equal_a_cold_boot_after_every_edit state::work_tests::a_repeated_key_is_numbered_from_the_keys_before_it state::work_tests::nested_kept_rows_equal_a_cold_boot_after_every_edit state::work_tests::a_grow_and_a_shrink_at_the_regions_limit_fit state::work_tests::list_free_rows_keep_owned_slots_out_of_cell_subscriptions state::work_tests::replacing_a_keyed_tab_fact_installs_without_allocating state::work_tests::revealing_press_sites_at_a_retained_tab_address_installs_without_allocating state::work_tests::revealing_press_sites_in_a_window_row_installs_without_allocating state::work_tests::deeply_nested_kept_rows_render_only_changed_leaves_and_equal_a_cold_boot state::work_tests::keyed_rows_install_without_allocating state::work_tests::revealing_one_tab_occurrences_handler_copies_only_its_paths a_trap_after_a_write_preserves_slot_derive_scene_and_the_next_action the_clock_limit_holds_with_and_without_state a_forged_route_keeps_neither_a_duplicate_identity_nor_an_unmatched_url refused_launch_and_push_are_journaled_as_the_runner_journals_them build_routes_select_deep_links_and_keep_the_session_router every_entry_of_a_router_value_passes_the_products_check route_font_size_checks_closed_alternatives_for_named_text_styles press_uses_snapshot_arguments_and_refuses_a_bad_third_write_atomically a_bound_argument_trap_keeps_the_previous_settlement_and_byte_offset refused_delivery_restores_the_clock_before_the_next_action",
+        "cwd": "$BUILD/overlay",
+        "exit": 0,
+        "passed": 86,
+        "failed": 0,
+        "ignored": 0,
+        "failures": [],
+        "calls": {
+          "mount": 420,
+          "action": 559,
+          "region": 779,
+          "render": 551,
+          "prepare": 1032,
+          "effects": 1007,
+          "sample": 167,
+          "spend": 476,
+          "parent": 2,
+          "write": 18
+        },
+        "observed_cases": 83
+      },
+      {
+        "mode": "mounted",
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib --test state --test events --test routes -- --test-threads=1 --nocapture --exact state::budget_tests::a_later_binding_or_region_that_crosses_the_shared_limit_names_itself state::budget_tests::a_gated_keyed_loop_charges_every_key_before_a_later_key_or_body_traps state::budget_tests::a_gated_key_that_crosses_the_limit_and_is_not_finite_refuses_for_its_size state::budget_tests::an_outgoing_window_is_spent_before_its_replacement_charges state::budget_tests::a_window_a_nested_update_closes_is_spent_before_another_grows state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order state::budget_tests::a_window_row_crossing_the_limit_refuses_before_its_child_traps state::component_work_tests::a_row_in_a_slot_fill_replays_only_the_changed_leaf_in_its_callers_scope state::component_work_tests::stateless_slot_fills_keep_direct_style_updates_for_keyed_leaves state::component_work_tests::a_local_write_in_an_independent_component_row_renders_only_its_leaf state::component_work_tests::a_dormant_fill_allocates_no_frames_in_a_sibling_loop state::data_work_tests::landing_one_source_visits_its_value_reader_only state::data_work_tests::mutation_turns_visit_only_the_edited_mutation state::data_work_tests::member_deliveries_wake_only_readers_of_changed_family_outputs state::data_work_tests::one_member_reply_renders_only_its_indexed_row state::data_work_tests::a_forward_slot_alias_keeps_its_cell_when_member_joins_depend_on_it state::door_tests::every_capability_entry_refuses_misuse_and_leaves_every_record state::door_tests::an_exhausted_reservation_leaves_the_ticket_live_and_nothing_committed state::door_tests::a_failure_injected_after_staging_settles_as_a_failed_reply state::door_tests::an_unopened_continuation_keeps_its_place_for_retry state::door_tests::generated_reservation_cutoffs_leave_each_admitted_send_reachable state::door_tests::arming_a_due_item_installs_without_allocating state::door_tests::delivering_a_reply_does_not_run_future_work state::landed_tests::matching_visits_the_changed_positions_and_no_other state::landed_tests::matching_visits_the_changed_positions_and_no_other_at_ten_thousand_rows state::landed_tests::a_body_refused_part_way_hands_matching_nothing state::landed_tests::a_decoder_that_names_too_few_positions_shows_a_stale_row state::landed_tests::a_matching_told_no_position_reads_every_kept_occurrence state::landed_tests::a_windowed_list_reads_the_changed_row_alone state::landed_tests::a_key_that_reads_or_may_read_more_is_matched_whole state::landed_tests::a_key_of_two_fields_is_matched_at_its_places state::landed_tests::a_list_that_was_not_decoded_is_checked_at_the_door state::landed_tests::an_equal_reply_is_known_at_the_door state::landed_tests::the_door_counts_the_elements_it_reads state::landed_tests::a_held_list_replaced_before_delivery_is_matched_whole state::landed_tests::a_cancelled_request_keeps_no_list state::landed_tests::a_key_that_journals_is_journaled_in_order state::landed_tests::the_places_are_asked_for_by_the_resource_that_uses_them state::landed_tests::the_regions_named_are_those_whose_rows_are_kept state::landed_tests::the_places_are_of_the_outer_list_alone state::landed_tests::a_session_whose_links_name_no_list_asks_for_no_place state::landed_tests::sibling_edits_prepare_a_window_once_before_same_width_scroll state::landed_tests::closing_the_first_siblings_conditional_window_keeps_the_second_sibling state::landed_tests::the_earlier_group_window_refuses_before_the_later_group_region state::landed_tests::the_second_window_crosses_the_shared_limit_before_the_third_checks_keys state::landed_tests::editing_a_retired_row_reader_keeps_the_replacements_measured_zeroes state::landed_tests::mount_and_realization_stop_charging_rows_at_the_byte_limit state::landed_tests::an_unselected_window_never_reads_the_parent_bindings state::landed_tests::an_offscreen_measurement_still_subscribes_to_its_rows_readers state::landed_tests::a_window_under_a_shown_arm_reads_only_a_changed_reply_row state::landed_tests::landed_list_delivery_marks_resource_current_across_refresh_and_failure state::remount_tests::a_remounted_instance_shows_the_stand_in_until_its_own_reply state::remount_tests::an_ordinary_when_gate_keeps_its_value_while_closed state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes state::work_tests::slot_write_updates_the_scene_and_its_reader_only state::work_tests::abort_before_settlement_keeps_the_staged_scene_and_slot_private state::work_tests::region_work_skips_retained_rows_on_an_unrelated_write state::work_tests::a_call_is_evaluated_with_its_node_and_by_no_other_edit state::work_tests::a_computed_change_visits_one_derive_and_one_mounted_binding state::work_tests::nested_text_contributions_charge_rows_only_when_their_inputs_change state::work_tests::property_publication_visits_only_the_changed_binding state::work_tests::one_computed_colour_edit_is_bounded_across_publication_attempts state::work_tests::the_window_payload_keeps_the_region_and_prepared_sizes state::work_tests::install_after_commit_allocates_nothing state::work_tests::a_guard_switch_moves_the_read_set_and_its_subscription state::work_tests::kept_rows_equal_a_cold_boot_after_every_edit state::work_tests::a_repeated_key_is_numbered_from_the_keys_before_it state::work_tests::nested_kept_rows_equal_a_cold_boot_after_every_edit state::work_tests::a_grow_and_a_shrink_at_the_regions_limit_fit state::work_tests::list_free_rows_keep_owned_slots_out_of_cell_subscriptions state::work_tests::replacing_a_keyed_tab_fact_installs_without_allocating state::work_tests::revealing_press_sites_at_a_retained_tab_address_installs_without_allocating state::work_tests::revealing_press_sites_in_a_window_row_installs_without_allocating state::work_tests::deeply_nested_kept_rows_render_only_changed_leaves_and_equal_a_cold_boot state::work_tests::keyed_rows_install_without_allocating state::work_tests::revealing_one_tab_occurrences_handler_copies_only_its_paths a_trap_after_a_write_preserves_slot_derive_scene_and_the_next_action the_clock_limit_holds_with_and_without_state a_forged_route_keeps_neither_a_duplicate_identity_nor_an_unmatched_url refused_launch_and_push_are_journaled_as_the_runner_journals_them build_routes_select_deep_links_and_keep_the_session_router every_entry_of_a_router_value_passes_the_products_check route_font_size_checks_closed_alternatives_for_named_text_styles press_uses_snapshot_arguments_and_refuses_a_bad_third_write_atomically a_bound_argument_trap_keeps_the_previous_settlement_and_byte_offset refused_delivery_restores_the_clock_before_the_next_action",
+        "cwd": "$BUILD/overlay",
+        "exit": 0,
+        "passed": 86,
+        "failed": 0,
+        "ignored": 0,
+        "failures": [],
+        "calls": {
+          "mount": 420,
+          "action": 559,
+          "region": 779,
+          "render": 551,
+          "prepare": 1032,
+          "effects": 1007,
+          "sample": 167,
+          "spend": 476,
+          "parent": 2,
+          "write": 18
+        },
+        "observed_cases": 83
+      },
+      {
+        "mode": "launch",
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::budget_tests::an_outgoing_window_is_spent_before_its_replacement_charges",
+        "cwd": "$BUILD/overlay",
+        "exit": 101,
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "state::budget_tests::an_outgoing_window_is_spent_before_its_replacement_charges"
+        ],
+        "diagnostic": "thread 'state::budget_tests::an_outgoing_window_is_spent_before_its_replacement_charges' (1914994) panicked at engine/core-plan/src/state/budget_tests.rs:18:6:\nerror: test failed, to rerun pass `-p exact-core-plan --lib`\nerror: 1 target failed:",
+        "mutation": "CP_BOOT_FAULT=launch",
+        "mutation_refused": true,
+        "confirmed": "skipped launch"
+      },
+      {
+        "mode": "save",
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+        "cwd": "$BUILD/overlay",
+        "exit": 101,
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes"
+        ],
+        "diagnostic": "thread 'state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes' (1916350) panicked at engine/core-plan/src/state/settings_tests.rs:89:5:\n  left: []\nerror: test failed, to rerun pass `-p exact-core-plan --lib`\nerror: 1 target failed:",
+        "mutation": "CP_SETTINGS_FAULT=save",
+        "mutation_refused": true,
+        "confirmed": "left: []"
+      },
+      {
+        "mode": "skip",
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan --lib -- --exact state::work_tests::a_guard_switch_moves_the_read_set_and_its_subscription",
+        "cwd": "$BUILD/overlay",
+        "exit": 101,
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "state::work_tests::a_guard_switch_moves_the_read_set_and_its_subscription"
+        ],
+        "diagnostic": "thread 'state::work_tests::a_guard_switch_moves_the_read_set_and_its_subscription' (1917734) panicked at engine/core-plan/src/state_work_tests.rs:639:9:\n  left: [0]\nerror: test failed, to rerun pass `-p exact-core-plan --lib`\nerror: 1 target failed:",
+        "mutation": "CP_IMAGE_FAULT=skip",
+        "mutation_refused": true,
+        "confirmed": "left: [0]"
       }
     ],
     "3": [
@@ -394,6 +503,30 @@
         "mode": "stock",
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
         "cwd": "$RUST_TREE",
+        "exit": 0,
+        "passed": 35,
+        "failed": 0,
+        "ignored": 17,
+        "failures": []
+      },
+      {
+        "mode": "integrated",
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -- --test-threads=2",
+        "cwd": "$BUILD/overlay",
+        "exit": 101,
+        "passed": 457,
+        "failed": 1,
+        "ignored": 0,
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "diagnostic": "thread '<unnamed>' (1599953) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (1599950) panicked at engine/core-plan/tests/census.rs:355:10:\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+      },
+      {
+        "mode": "integrated",
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
+        "cwd": "$BUILD/overlay",
         "exit": 0,
         "passed": 35,
         "failed": 0,
@@ -423,5 +556,22 @@
     "sha256": "33d6d959a5ddd3d844d52c07acc9579fc18997f9b83ea4e469cf204a6abeb494",
     "cases": 83,
     "calls": 5011
-  }
+  },
+  "rust_only": [
+    "route_font_size_checks_closed_alternatives_for_named_text_styles",
+    "state::work_tests::the_window_payload_keeps_the_region_and_prepared_sizes"
+  ],
+  "integration": {
+    "exact-core-plan": {
+      "matching": true,
+      "tests": 458
+    },
+    "assigned_passed": 86,
+    "identical_census": true,
+    "exact-core-cost": {
+      "matching": true,
+      "tests": 52
+    }
+  },
+  "failure": "Package checks failed. See rung 3 for individual diagnostics."
 }
