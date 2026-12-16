@@ -10,3 +10,12 @@ The adapter fragments for the five Rust sources belong together.
 Generation closure calls Launch::end again after loss and may abandon
 even a joined pool if another operation fails. Both require a live kit
 until release or transfer.
+
+The five-source overlay in oracle/integrate.py builds a separate
+GvWorkersCompiler session through oracle/owner.py. Link libgvcompiler.a
+alongside the joined archive and include the generated gvcompiler.rs
+as worker_bridge::compiler. The owner privately assembles the lead's
+native_result, context, prepared and compile_turn modules. Only the six
+portable units in join.txt belong in the joined K archive. No shared
+type or root runner was edited. The default tests enter the cache and
+thread calls. The two corpus test files still require a device run.

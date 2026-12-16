@@ -51,7 +51,7 @@ refusal bytes. Of the 80 cache mutations two equivalent comparisons
 survived. Both initially stopped the check and are recorded in
 [the exceptions table](mutation-survivors.tsv). All others were refused.
 
-## Launch and pipeline effects
+## Initial launch and pipeline experiments
 
 The oracle compiles the original warm.rs and ffi/pipelines.rs, adding
 read-only accessors in scratch. It records exact request and release order
@@ -73,9 +73,9 @@ after a real loss had also hidden a broken sticky flag. Each set of deals
 now starts with a fresh compiler. Both real and scripted loss paths have
 to set their own flag.
 
-No live queue, real compiler, telemetry probes or GPU pixel readback was
-exercised. The test-only timing, turn and processor instrumentation in
-ffi/pipelines.rs is still Rust. The two integration suites in pool_tests
+This first experiment omitted the live queue, native driver, telemetry
+probes and GPU pixel readback. Timing and turn policy still ran in Rust
+at this stage. The compiler follow-up below moves them to K. The two integration suites in pool_tests
 and launch_tests depend on a real device, registered shaders, frame replies
 and a qualified driver. None of their cases is counted as replayed.
 
@@ -183,3 +183,66 @@ and requires refusal without consumption. The warm sweep admitted a second
 open with a pass pending. The new guard requires rejection during assembly
 and after collection. Frame nanoseconds convert to milliseconds inside K
 including rounding on either side of the high-bit boundary.
+
+## Differential results after the handoff
+
+The final comparison replayed 1,391 observations. It included 387 batch
+steps, 16 joins, 437 cache cases, 212 launch rows, 159 pipeline rows and
+180 completion observations. All 124 portable worker and 46 compiler
+tests passed on native O3, native ASan/UBSan, Pilot and wasm32. The
+portable native archive had 634 of 714 sites approved by Lean, with 80
+residual. Owner mode built with Lean without a site count. The two
+wasm32 test builds had 2,369 of 2,487 and 424 of 447 sites approved.
+
+The last pipeline survivor permitted a partial destroy acknowledgment
+in the wrong phase or with an empty release list. Separate tests now
+reject both combinations. The four changed sources refused 160 of 160
+seeded changes on the lane pin. Per the compiler update, the unchanged
+pool, join, cache and diagnostic inputs kept the original fingerprinted
+campaigns and their original compiler identities. Those refused 158 of
+160. Both equivalent comparisons are in mutation-survivors.tsv. Each
+of 12 binding bypasses returned a successful default value and caused
+its target test to fail. The compiler session has its own native owner
+mutation harness including inspection of initialized fields.
+
+The Rust harness also exercises concurrent warming and frame work in
+both implementations. The two threads enter the simulated driver
+together, report overlap counts of one and two, and release both
+pipelines. Six additional schedules check first and second turns.
+These checks do not establish device behavior or scheduler fairness.
+The mutex protects a single generated session with no callbacks or
+borrowed handles. Its Rust wrapper has a local unsafe Send impl because
+the generated session stores a raw pointer. Revisit that safety argument
+if the session gains any thread-affine data or a callback route.
+
+Both Linux release census runs passed 34 cases with 13 ignored. They
+made no observed worker calls. Running game_shader_parity explicitly
+exposed a missing spirv-val executable in both trees. The corpus
+build stopped before any of the 11 pool or 15 launch tests ran. The
+scripted driver captures only the corresponding worker operations.
+Frame submission, pixel checks and replacement on a real lost device
+remain unverified. No new local dependency port was needed. Cached
+envelopes use the lead's unchanged manifest hash and base 006 radix
+providers. The local unsigned time conversion in compiler.lsrk keeps a
+sticky low bit for values outside the signed conversion domain.
+
+The seven baseline pairs in baseline.json measured 2,048 seal and open
+operations on 4,096-byte payloads. Median elapsed time was 220.99 ms
+for Rust and 154.50 ms for K. Median process peak RSS was 3,052 KiB
+and 3,048 KiB respectively. Startup, allocator effects and competing
+host activity limit the value of the comparison. These samples say
+nothing about actual Vulkan compile performance.
+
+## Joined archive rerun
+
+The lead's joined check ran from a scratch copy. The first staging
+omitted the base snapshots and failed with "missing published base
+snapshots". Copying the published snapshots at the expected relative
+path fixed the setup. The runner built the native and wasm32 joint
+archives, matched 785 render results and verified 31 shared tests in
+30 modules on the four targets. I also compiled the unmodified generated
+joint binding with the separate compiler module and linked both archives.
+All 12 thread tests, 12 cache and launch tests, three pipeline and
+meter tests, one launch adapter test and two pipeline adapter tests
+passed. The five trace files matched byte for byte. This supplemental
+run uses the same captures as the worker check and adds no new cases.
