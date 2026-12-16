@@ -35,7 +35,48 @@ fn compare_bytes(doc: &[u8], i: usize) {
     }
 }
 
+fn measure(mode: &str) {
+    use std::hint::black_box;
+    use std::time::Instant;
+    let styles = BTreeMap::from([(7usize, "a\nb".to_owned()), (10, "µ".to_owned())]);
+    let sites = vec![json!({"line":2,"path":"app.forma","state":[false,-1,0.5,null]})];
+    let hash = "b".repeat(64);
+    let sheet = "a{color:#123}".to_owned();
+    let emit = |arm| {
+        if arm == 1 {
+            table(&styles, &sites, &hash, &[], Some(&sheet))
+        } else {
+            let mut result = json!({"styles":styles,"sites":sites,"inputs_sha256":hash});
+            result["edit_css"] = json!(sheet);
+            result
+        }
+    };
+    let time = |arm| {
+        let start = Instant::now();
+        for _ in 0..4000 {
+            black_box(emit(black_box(arm)));
+        }
+        start.elapsed().as_nanos()
+    };
+    if mode == "peak" {
+        time(std::env::args().nth(2).unwrap().parse::<usize>().unwrap());
+        return;
+    }
+    assert_eq!(mode, "timing");
+    assert_eq!(emit(0), emit(1));
+    for i in 0..13 {
+        let mut ns = [0; 3];
+        for arm in if i % 2 == 0 { [0, 1, 2] } else { [1, 0, 2] } {
+            ns[arm] = time(arm);
+        }
+        println!("{ns:?}");
+    }
+}
+
 fn main() {
+    if let Some(mode) = std::env::args().nth(1) {
+        return measure(&mode);
+    }
     let mut rng = 0x2cb34f764a71399du64;
     let mut next = || {
         rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1);

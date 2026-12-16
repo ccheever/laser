@@ -62,7 +62,10 @@ def local():
     for name,data in harvest():
         assert data and data==(root/f'oracle/{name}.tsv').read_bytes(),name
         counts[name]=len(data.splitlines())
-    if mode=='bench': return bench()
+    if mode=='bench':
+        import value_probe
+        bench()
+        return value_probe.bench()
     if mode=='routes':
         from route_bench import measure
         return measure()

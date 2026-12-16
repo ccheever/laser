@@ -3,7 +3,7 @@ import json,os,shutil,subprocess,re
 from stage import root,work
 from harvest import tree
 
-def check():
+def compile_probe():
     folder=work/'value-oracle'
     src=folder/'src'
     src.mkdir(parents=True,exist_ok=True)
@@ -31,7 +31,16 @@ serde_json="={version}"
     for line in subprocess.check_output(cmd,cwd=folder,text=True).splitlines():
         msg=json.loads(line)
         if msg.get('executable'): binary=msg['executable']
-    report=json.loads(subprocess.check_output([binary],cwd=folder,text=True))
+    return binary,version
+
+def bench():
+    from boundary import measure
+    binary,_=compile_probe()
+    measure('values',binary)
+
+def check():
+    binary,version=compile_probe()
+    report=json.loads(subprocess.check_output([binary],cwd=work,text=True))
     assert min(report.values())>=1000000
     print('JSON',version,report,flush=True)
     return dict(serde_json=version,comparisons=report)

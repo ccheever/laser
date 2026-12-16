@@ -90,6 +90,10 @@ against this reviewed inventory before Cargo. Both removing the decision
 in edit_tokens and calling it while substituting an independent result
 change that check. [Trace hooks](oracle/witness.py) record the actual
 adapter location after the native invocation in test-only bindings.
+Each thread records its first visit to each site. Separate scratch
+probes cover calls outside the original tests. The table builder, payload
+writer, event reader and both token edit decision sites must all be
+observed in each linked configuration.
 The checks retain the one original negative Cargo test and compare the
 full web and dependent results to full stock runs by name and count.
 
@@ -97,8 +101,8 @@ full web and dependent results to full stock runs by name and count.
 entry. Each variant still calls K but returns the Rust fixture answer at
 one entry. All ordinary answers must agree. A second run changes the
 successful return at the native binding. Only the entry that discarded
-that value may fail the challenge. The standalone checks exercise all 36
+that value may fail the challenge. The standalone checks exercise all 38
 entries including native owner methods. These small builds and the
 Cargo call traces are separate evidence. The check does not rebuild
-the whole web crate 36 times. Host allocations, Arc identity, file and
+the whole web crate 38 times. Host allocations, Arc identity, file and
 compiler calls, publication and serde conversions remain Rust work.

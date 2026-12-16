@@ -17,6 +17,7 @@ all outstanding candidates even when their source text still matches.
 | launch_copy, accepted_copy, replacement | web_design_copy, web_design_replacement | Fresh session owns new revision and pins the selected immutable inputs and cache |
 | publish | web_design_publish | Publication supplies build results. Design promotes the successful launch and isolates accepted paint |
 | prepare, prepare_token_edit, prepare_ranged_token_edit | web_design_prepare_token_edit, web_design_range | Preparation owns the speculative rewrite, comparison and table. prepare checks imports first |
+| prepare_source_edit, edit_tokens and timing tables | web_design_payload, web_design_table, web_design_event | K quotes, orders and reads the fields. The caller lends typed sites, receives events and constructs the public Value. |
 | TokenEdit, table, design, design(), requires_reopen | WebTokenEdit.table, .design, .reopen | Checked candidate pins design, shape, assets, paint and base until consumed |
 | accept_token_edit | web_design_accept_token_edit | Session invalidates siblings and promotes only an in-place edit |
 | selected_design, source, app | WebDesign.design_path, .current, .source, .app | Read-only session views |
@@ -29,7 +30,7 @@ all outstanding candidates even when their source text still matches.
 
 K owns route folding, five-part and viewport equality, per-file verdicts,
 script work counters, dial range parsing and insertion, the retained region
-bytes and the edit table envelope. K also chooses the first shape refusal,
+bytes and the edit and timing tables. K also chooses the first shape refusal,
 in-place edit, sheet update or reopen. The portable projection uses path handles
 interned in the caller's filesystem namespace. The import map lends rows
 in path order. The first overlay is the entry. K compares pinned bytes,
@@ -71,8 +72,11 @@ No shape map or verdict cache is retained by Rust on this path.
 
 The Rust side still keeps Arc revisions, host paths and borrowed text,
 asset and paint handles. It runs std::fs calls, timing, Contract sessions
-and publication. It converts styles, sites, Shift and dial sites to JSON
-and decodes the envelope into serde_json::Value. Dependency diagnostics
+and publication. The [Value adapter](oracle/adapter/payload.rs) lends
+style, site, Shift and dial fields. It converts resolved K events into
+serde_json::Value. It retains exact floats, nulls and deep typed subtrees
+during conversion. The K imports come from the web lead’s base modules.
+See [the remaining typed input requirements](NOTES.md). Dependency diagnostics
 and file errors also have host formatting. The full web suite exercises
 a smaller adapter. See [notes for the lead](NOTES.md) and the
 [experiment](research.md). Keep shipping Rust.
@@ -92,7 +96,7 @@ CARGO_TARGET_DIR and LASER_CACHE_DIR. Run one command at a time.
 | ./check.sh routes | Measure packed and streaming script comparisons, including separate peak RSS and scaling runs in routes.json and scaling.json. |
 | ./check.sh maps | Run paired map and style timings and peak RSS measurements into imports.json and styles.json. |
 | ./check.sh audit | Reuse pinned mutation samples with matching source, test and vector fingerprints. Run kmutate on changed implementations. |
-| ./check.sh bench | Record alternating paired samples for both region forms in baseline.json. |
+| ./check.sh bench | Record alternating pairs for retained regions in baseline.json and edit tables in values.json. |
 | ./check.sh | Run local checks, linked and reference Cargo suites, bypass control and mutations. Write evidence.json and require equal failure names and test totals against stock. A passing comparison leaves the underlying Rust failures open. |
 
 The broad link replaces the design decisions and uses the edits group's
