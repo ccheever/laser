@@ -61,7 +61,7 @@ mod ffi {
     }
 }
 include!("state.rs");
-fn run(pass: &[Command], synthetic:bool) {
+pub fn record(pass: &[Command], synthetic:bool) -> (Vec<u64>,Vec<u64>) {
     let pipelines:Vec<_>=(0..16).map(|i|Pipeline{
         raw:Raw{raw:vk::Pipeline::from_raw((1<<40)+i)},
         layout:Layout{raw:Raw{raw:vk::PipelineLayout::from_raw((1<<36)+if synthetic {i/2}else{0})}},
@@ -102,6 +102,10 @@ fn run(pass: &[Command], synthetic:bool) {
     out[1]=(log.len()/7) as u64;
     out[2..10].copy_from_slice(&count.0);
     out[end..].copy_from_slice(&log);
+    (q,out)
+}
+fn run(pass:&[Command],synthetic:bool){
+    let (q,out)=record(pass,synthetic);
     compare!(gv_commands_render,q,out,0);
 }
 #[test]

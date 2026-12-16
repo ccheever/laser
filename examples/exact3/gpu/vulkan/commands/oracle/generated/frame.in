@@ -1,0 +1,13 @@
+#[test]
+fn generated_frame(){
+    let mut seed=0x9eca_ce11;
+    let mut n=0;
+    for _ in 0..crate::trials(){
+        let x=crate::next(&mut seed);
+        let mode=(x%8) as u32;
+        let op=[0,12,32,53,60,70,71,72,10][(x>>8) as usize%9];
+        check_variant(mode,op,x);
+        n+=1;
+    }
+    println!("generated frame {n}");
+}

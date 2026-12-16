@@ -25,7 +25,7 @@ impl Log {
             unsafe {if depth {words[0]=a.clear_value.depth_stencil.depth.to_bits();}
                     else {words=a.clear_value.color.uint32;}}
         }
-        self.emit(&[54,a.image_view.as_raw()-1,a.load_op.as_raw() as u64,a.store_op.as_raw() as u64,
+        self.emit(&[54,a.image_view.as_raw(),a.load_op.as_raw() as u64,a.store_op.as_raw() as u64,
             pack(words[0],words[1]),pack(words[2],words[3]),a.resolve_image_view.as_raw()]);
     }
 }
@@ -34,9 +34,9 @@ mod resources {
     pub type FxSet<T>=std::collections::HashSet<T>;
     pub type FxMap<K,V>=std::collections::HashMap<K,V>;
     pub struct View{pub desc:TextureDesc,pub texture_index:u32,pub base_mip:u32,pub id:u32}
+    include!("mip_size.rs");
     impl View{
-        pub fn mip_size(&self)->Size{self.desc.size}
-        pub fn attachment(&self)->vk::ImageView{vk::ImageView::from_raw(self.id as u64+1)}
+        pub fn attachment(&self)->vk::ImageView{vk::ImageView::from_raw((1<<44)+self.id as u64)}
     }
 }
 struct Image{desc:TextureDesc,levels:u32}
@@ -108,7 +108,7 @@ struct RenderState;
 impl RenderState{fn command<T>(&mut self,_:&ffi::Encoder,_:&Resources,_:&T,_:&Command,_:&mut Counters){}}
 include!("pass_body.rs");
 fn run(desc:PassDesc,base:&TextureDesc,rest:&[Command],legacy:bool){
-    let views:Vec<_>=(0..12).map(|i|resources::View{desc:base.clone(),texture_index:i,base_mip:i%3,id:i}).collect();
+    let views:Vec<_>=(0..12).map(|i|resources::View{desc:base.clone(),texture_index:(i+3)%12,base_mip:i%3,id:i}).collect();
     let images=(0..12).map(|i|{
         let mut desc=base.clone(); desc.layers=i%4;
         Image{desc,levels:1+i%3}
@@ -122,16 +122,21 @@ fn run(desc:PassDesc,base:&TextureDesc,rest:&[Command],legacy:bool){
     let mut count=Counters::default();
     let n=pass(&enc,&mut Accesses(&enc.log),&r,&desc,rest,&mut legacy::Passes(&enc.log),&mut count).unwrap();
     let mut q=vec![0;12];
-    q[5]=base.size.width as u64;q[6]=base.size.height as u64;q[7]=legacy as u64;
+    q[7]=legacy as u64;
+    q[8]=views.len() as u64;
+    for v in views.iter().rev(){
+        push(&mut q,&[v.id as u64,v.texture_index as u64,v.base_mip as u64,v.desc.size.width as u64,
+                      v.desc.size.height as u64,v.attachment().as_raw(),(1<<45)+v.texture_index as u64]);
+    }
     for c in &desc.colors{
         let i=c.view.index;
         let (load,w)=match c.load{ColorLoad::Load=>(0,[0;4]),ColorLoad::Clear(v)=>(1,v.map(|s|s.value().to_bits()))};
-        push(&mut q,&[1,i as u64,r.view(i).base_mip as u64,load,(c.store==Store::Discard) as u64,pack(w[0],w[1]),pack(w[2],w[3])]);
-        if let Some(h)=c.resolve{push(&mut q,&[3,h.index as u64,r.view(h.index).base_mip as u64,0,1]);}
+        push(&mut q,&[1,i as u64,0,load,(c.store==Store::Discard) as u64,pack(w[0],w[1]),pack(w[2],w[3])]);
+        if let Some(h)=c.resolve{push(&mut q,&[3,h.index as u64,0,0,1]);}
     }
     if let Some(d)=desc.depth{
         let (load,w)=match d.load{DepthLoad::Load=>(0,0),DepthLoad::Clear(v)=>(1,v.value().to_bits())};
-        push(&mut q,&[2,d.view.index as u64,r.view(d.view.index).base_mip as u64,load,(d.store==Store::Discard) as u64,w as u64]);
+        push(&mut q,&[2,d.view.index as u64,0,load,(d.store==Store::Discard) as u64,w as u64]);
     }
     for h in desc.reads{
         let img=r.texture(h.index);
@@ -156,11 +161,25 @@ fn run(desc:PassDesc,base:&TextureDesc,rest:&[Command],legacy:bool){
             _=>push(&mut q,&[13])
         }
     }
-    let trace=enc.log.0.into_inner();
+    let mut trace=enc.log.0.into_inner();
+    let mut counters=None;
+    if matches!(rest.first(),Some(Command::SetPipeline(_))){
+        // The real inner state runs on exactly the prefix selected by pass.
+        let (draw,out)=super::render::record(&rest[..n],true);
+        let at=trace.chunks_exact(7).position(|r|r[0]==23).unwrap()*7;
+        trace.splice(at..at,out[draw[0] as usize..].iter().copied());
+        q[9]=q.len() as u64;
+        q.extend_from_slice(&draw[12..draw[0] as usize]);
+        counters=Some(out);
+    }
     q[0]=q.len() as u64;
     let mut expected=q.clone();
     q.resize(q.len()+trace.len(),0);
     expected[1..5].copy_from_slice(&[(trace.len()/7) as u64,n as u64,count.0,count.1]);
+    if let Some(draw)=counters{
+        expected[2..10].copy_from_slice(&draw[2..10]);
+        expected[10]=n as u64;expected[11]=count.0;
+    }
     expected.extend(trace);
     compare!(gv_commands_scopes,q,expected,0);
 }
@@ -182,6 +201,9 @@ fn passes(){
             run(d.clone(),base,&[SetBindGroup(0,h(0)),SetBindGroup(1,h(0)),SetBindGroup(2,h(1)),SetBindGroup(3,h(0)),
                 SetVertexBuffer(0,h(3),0,4),SetVertexBuffer(1,h(3),0,4),SetIndexBuffer(h(3),IndexFormat::Uint16,0,4),
                 DrawIndirect(h(3),0),DrawIndexedIndirect(h(3),0),DrawIndexedIndirect(h(5),0),EndRenderPass],legacy);
+            run(d.clone(),base,&[SetPipeline(h(4)),SetBindGroup(0,h(1)),SetBlendConstant(BlendConstant{
+                red:Scalar::new(-0.),green:Scalar::new(0.5),blue:Scalar::new(0.7),alpha:Scalar::new(1.)}),
+                DrawIndirect(h(3),1<<33),DrawIndexedIndirect(h(5),32),EndRenderPass],legacy);
             d.colors.clear();
             d.depth.as_mut().unwrap().load=DepthLoad::Clear(Scalar::new(0.25));
             run(d,base,&[SetBindGroup(0,h(0)),EndRenderPass],legacy);
