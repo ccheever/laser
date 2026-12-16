@@ -25,8 +25,8 @@ Tree.overlapping.hit	callback	game/physics/3d/src/broadphase.rs,game/physics/3d/
 Tree.overlaps	storage	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs,game/physics/3d/src/tree.rs	2514	published
 Derived.children	map	game/physics/3d/src/broadphase.rs,game/physics/3d/src/commit.rs,game/physics/3d/src/step.rs	2508	published
 Derived.joints	map	game/physics/3d/src/broadphase.rs,game/physics/3d/src/commit.rs,game/physics/3d/src/step.rs	2508	published
-SolverScratch.rolls	storage	game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2261	open
-SolverScratch.solve.paths	callback	game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2261	open
+SolverScratch.rolls	storage	game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2261	published
+SolverScratch.solve.paths	callback	game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2261	published
 Shapes3D.hulls	storage	game/physics/3d/src/authored.rs,game/physics/3d/src/broadphase.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/query_shapes.rs	2229	open
 TriMesh3D.nodes	storage	game/physics/3d/src/geometry/mesh.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/query_shapes.rs,game/physics/3d/src/geometry/source_mesh.rs	2176	open
 Derived.holds	storage	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	open

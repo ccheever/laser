@@ -352,3 +352,18 @@ with index in the high word. The Joint3D provider owns the value.
 | `p3_joint_store(edit joints, link, limit)` | Check for a live slot, distinct endpoint keys and indices within the limit. Replace by full joint identity or append. Refusal preserves existing entries. |
 | `p3_joint_find(joints, entity)` | Match the whole generation and index or return the length. |
 | `p3_joint_remove(edit joints, entity)` | Remove the exact joint if present and keep its peers in order. |
+
+## Solver feedback
+
+Import `P3RollEntry` and these operations from `shared/feedback.lsrk`.
+The dense roll array uses the solver row order. Each path is a
+seven-word loan in the format of `shared/changed_paths.lsrk`.
+
+| Operation | Contract |
+|---|---|
+| `p3_roll_entry(arm)` | Start with the supplied arm and zero spent impulse. |
+| `p3_roll_append(edit rows, row)` | Append or return false on refusal. Preserve zero-arm rows. |
+| `p3_roll_active(rows, slot, joint)` | Require an existing contact row with positive arm to return true. |
+| `p3_roll_spent(edit rows, slot, x, y, z)` | Write the new spent vector to an existing slot. Return whether its numeric value changed. |
+| `p3_roll_clear(edit rows)` | Clear the entries and return the old count. |
+| `p3_paths_send(paths, indexed, keep, edit dst)` | Require whole paths and an existing prefix that fits. Skip inactive receivers. Otherwise append in order or return 0xffffffff before writing. Return the total path count on success. |

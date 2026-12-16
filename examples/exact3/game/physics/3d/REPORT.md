@@ -768,3 +768,11 @@ incidence. Each target approved 3,229 sites and retained 1,292.
 The release build of all groups approved 4,381 and retained 1,784
 per target. The shared checks and full projected suites are separate
 gates. Both source rows remain partial.
+
+## SolverScratch.rolls, SolverScratch.solve.paths publication
+
+`shared/feedback.lsrk` covers SolverScratch.rolls (2,261 lines), SolverScratch.solve.paths (2,261 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 16 sites and retained 4.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

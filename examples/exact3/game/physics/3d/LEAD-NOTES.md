@@ -886,3 +886,23 @@ hit operations cover id output and incremental repair. For
 and `p3_adjacent_update` edits one endpoint. Lend six words per
 key, with the requested key before the existing sorted entries.
 Output is published only when the entire edited list fits.
+
+## SolverScratch.rolls and SolverScratch.solve.paths
+
+Import `P3RollEntry` and its functions and `p3_paths_send` from
+`shared/feedback.lsrk`.
+
+### step
+
+In `src/step.rs` (1,063), use `p3_roll_entry` and `p3_roll_append`
+for each slot including joint placeholders. Pass the walk's
+`record_paths` decision to the solver. The field receiver sorts
+and combines the prefix and additions after successful delivery.
+
+### solver
+
+For `src/solver.rs` (1,198), call `p3_roll_active` before resistance
+and write the spent impulse with `p3_roll_spent`. Send the same
+path loan to ground and the selected walk before clearing it.
+`p3_paths_send` specializes the callback for ordinary and indexed
+walks. A full loan leaves the old prefix untouched.
