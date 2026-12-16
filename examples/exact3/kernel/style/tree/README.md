@@ -26,14 +26,14 @@ types, physical allocations, property lists and style payloads. The
 | find_by_id, find_by_test_id, find_first_by_test_id | ks_tree_next and ks_tree_matches. Rust reads strings and takes the first result when requested. |
 | select_choices, select_chosen | ks_tree_range, ks_tree_view, ks_tree_option, ks_tree_matches and ks_tree_selected. Rust builds Choice values from control and label queries. |
 | children, child_nodes | ks_tree_range and ks_tree_view. Rust implements the double-ended iterator and panics with ks_tree_error on a missing child. |
-| source_of, starts, says, computed, computed_row | ks_tree_cascade chooses the source. ks_tree_start, ks_tree_scan and ks_tree_first_start select platform starts. ks_tree_named and ks_tree_font_slot select named text and its cache. Rust materializes typed starts, reads the value or invokes the caller's closure. |
+| source_of, starts, says, computed, computed_row | ks_tree_cascade chooses the source. ks_tree_start, ks_tree_scan and ks_tree_first_start select platform starts. ks_tree_named and ks_tree_font_slot select named text and its cache. ks_tree_initial publishes the initial rows. Rust materializes typed starts, reads the value or invokes the caller's closure. |
 | computed_style | ks_tree_copy and ks_tree_cascade choose inherited rows and sources. Rust checks the returned source mask and transfers the typed payload. |
 | color_scheme_dark, text_color, is_inline_run | Rust projects the first two typed values after source selection. ks_tree_inline checks both node kinds. |
 
 The adapter uses 98 lines in graph.inc, 172 in tree.inc, 63 in
-cascade.inc, 156 in starts.inc and a 41-line overlay script including inline replacements.
-The comparison uses 699 lines of Rust examples, 33 shared input lines,
+cascade.inc, 156 in starts.inc, 74 in initial.inc and a 42-line overlay script including inline replacements.
+The comparison uses 834 lines of Rust examples, 33 shared input lines,
 148 generated-comparison driver lines, 14 Python generator lines,
-428 K replay lines and a 44-line replay builder. These counts exclude
+456 K replay lines and a 44-line replay builder. These counts exclude
 vectors, generated bindings and shared parent harnesses. None of this
 scaffolding earns coverage.

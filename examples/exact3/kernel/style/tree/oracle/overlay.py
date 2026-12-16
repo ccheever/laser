@@ -16,6 +16,7 @@ def apply(dest):
     span('struct StyleNode {','    props: PropList,','#[derive(Default)]\nstruct StyleNode {\n')
     span('    by_id: HashMap','    document_style:', '    graph: Graph,\n')
     span('            by_id: HashMap','            document_style:', '            graph: Graph::default(),\n')
+    span('static HEADER_START:', 'impl StyleTree {')
     span('    pub fn apply(', '    pub fn node_by_key(')
     span('    pub fn find_by_id(', '    pub fn find_first_by_test_id(')
     span('    pub fn env_with_root_insets(', '    /// Update the environment')
@@ -38,4 +39,4 @@ def apply(dest):
             if src.mask.has(id){out.copy_rows(src,StyleMask::of(id))}
         }
         out''')
-    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','tree','cascade','starts')))
+    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','tree','cascade','starts','initial')))

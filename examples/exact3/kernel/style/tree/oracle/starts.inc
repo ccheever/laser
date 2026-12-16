@@ -68,13 +68,20 @@ impl StyleTree {
                 .iter()
                 .enumerate()
                 .map(|(index, styles)| {
-                    let mut style = styles[column_index(column)].clone();
-                    style.line_height = crate::style::relative::text_style_leading(
+                    let leading = crate::style::relative::text_style_leading(
                         index as u8,
                         column,
                         self.document_style.font_size,
                     );
-                    style
+                    initial(
+                        4,
+                        styles[column_index(column)].font_weight,
+                        match leading {
+                            LineHeight::Number(n) => Some(n),
+                            LineHeight::Normal => None,
+                            _ => unreachable!(),
+                        },
+                    )
                 })
                 .collect()
         });
@@ -88,15 +95,8 @@ impl StyleTree {
             after = k::ks_tree_first_start(state, named.is_some(), after).unwrap();
             match after {
                 0 => None,
-                1 => Some(&*HEADER_START),
-                2 => Some(&*TAB_BAR_START),
-                3 => Some(&*SEGMENTED_START),
                 4 => named,
-                5 => Some(&*WEB_CONTROL_START),
-                6 => Some(&*WEB_BUTTON_START),
-                7 => Some(&*WEB_PROJECTED_BUTTON_START),
-                8..=10 => Some(&NEUTRAL_CONTROL_STARTS[after as usize - 8]),
-                _ => unreachable!(),
+                _ => Some(platform(after)),
             }
         })
     }

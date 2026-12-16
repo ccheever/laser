@@ -80,3 +80,23 @@ doesn't document anything”. Include the preceding documentation
 in the replaced range. The focused test initially used the reserved
 name out and unavailable as_f32. The compiler reported LSR0002 and
 LSR0102. The fixture now uses a float counter and an output buffer.
+
+[observed] The header, tab bar, segmented, web control and neutral
+control templates at this pin contain constant values. K stores the
+metric values, role IDs and StyleId bits in initial.lsrk. Template 4
+gets the selected schema weight and the column's optional leading,
+including the iOS root-size calculation from the lengths provider.
+The Rust overlay materializes each requested typed field and caches
+the resulting carrier. It no longer constructs the templates.
+
+The stock example compared the complete sets of supplied IDs and
+their row values for nine platform starts, plus all eleven named
+styles at six columns and three root sizes. It checks the empty
+written mask and empty relative table. For mask-only rows it checks
+the mask, leaving values to the schema defaults. The 207 additional
+records brought the focused comparison to 677. All 44 tests passed
+on native O3, native ASan and UBSan, Pilot and Node. The Wasm build
+reported 440 of 675 Lean sites approved. All 677 records matched the
+instrumented overlay. Its 22 required bindings each changed the result
+or caused a failure when skipped.
+All sixteen targeted mutations of the initial templates were detected.

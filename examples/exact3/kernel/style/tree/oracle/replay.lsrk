@@ -124,6 +124,7 @@ fn ks_tt_case(tag: u32,s: Slice[u8]) -> bool:
 	if tag==1: return ks_tt_graph(s)
 	if tag==11: return ks_tt_platform(s)
 	if tag==12: return ks_tt_insets(s)
+	if tag==13: return ks_tt_initial(s)
 	if tag==10: return ks_tt_error(code: 13,id: 9,text: s)
 	let x=s.read_u32_le(0)
 	let y=s.read_u32_le(4)
@@ -426,3 +427,30 @@ fn test_ks_tree_start_boundaries() -> bool:
 	if ks_tree_insets(local: v.as_slice(),root: v.as_slice().take(3),safe: v.as_slice(),edit result: output.as_mut_slice()): return false
 	if ks_tree_insets(local: v.as_slice(),root: v.as_slice(),safe: v.as_slice().take(2),edit result: output.as_mut_slice()): return false
 	return not ks_tree_insets(local: v.as_slice(),root: v.as_slice(),safe: v.as_slice(),edit result: output.as_mut_slice().take_mut(3))
+
+fn ks_tt_initial(s: Slice[u8]) -> bool:
+	let slot=s.read_u32_le(0)
+	let weight=s.read_u32_le(4)
+	let present=s.read_u32_le(8)!=0
+	let leading=s.read_u32_le(12)
+	let count=s.read_u32_le(16)
+	if count>12 or count*12+20!=s.len: return false
+	var seen: u32=0
+	for i in 0..<count:
+		let row=ks_tree_initial(slot:,pos: i,weight:,hasLeading: present,leading:)
+		for j in 0..<count:
+			let at=20+j*12
+			if row.payload!=s.read_u32_le(at): continue
+			if row.tag!=s.read_u32_le(at+4) or row.bits!=as_u64(s.read_u32_le(at+8)): return false
+			seen=seen|(as_u32(1)<<j)
+	if seen!=(as_u32(1)<<count)-1: return false
+	return ks_tree_initial(slot:,pos: count,weight:,hasLeading: present,leading:).tag==0
+
+@export_abi
+fn test_ks_initial_bounds() -> bool:
+	if ks_tree_initial(slot: 0,pos: 0,weight: 0,hasLeading: false,leading: 0).tag!=0: return false
+	if ks_tree_initial(slot: 11,pos: 0,weight: 0,hasLeading: false,leading: 0).tag!=0: return false
+	for slot in 1..<11:
+		if ks_tree_initial(slot:,pos: 0xffffffff,weight: 400,hasLeading: true,leading: 0).tag!=0: return false
+	let explicitZero=ks_tree_initial(slot: 4,pos: 1,weight: 999,hasLeading: true,leading: 0)
+	return explicitZero.tag==8 and explicitZero.bits==0

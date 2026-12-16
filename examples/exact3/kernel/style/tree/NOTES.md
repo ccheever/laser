@@ -61,3 +61,14 @@ Changing the root font size invalidates the per-tree entries.
 ks_tree_option returns presence, explicit value and disabled in bits
 0 to 2. ks_tree_insets takes four raw words per present inset group,
 chooses local, root or safe and writes all four or none.
+
+ks_tree_initial publishes one typed row at a time for a start selector.
+Begin at position zero and increment until tag zero. The payload holds
+a StyleId bit. Tags 1 through 8 mean mask only, role, points, f32,
+enum, font weight, normal line height and numeric line height. Bits
+are raw f32 words for points, scalar and numeric line height. All
+specified rows join the mask with written clear. Template 4 takes the
+schema weight and optional leading. Other templates use the pinned
+neutral metrics and platform role IDs. Header and segmented controls
+can supply overlapping rows. The cascade takes the first start with
+the requested bit.

@@ -1635,3 +1635,8 @@ also lets a writer check lengths before allocation. Five tests passed
 on all native arms and Wasm, with 19 of 28 Lean sites approved.
 The final sweep refused 37 of 40. The other three changes are
 equivalent for the reasons in shared/mutation-survivors.tsv.
+
+On 1650aec883 the repository check passed in 52.68 seconds. It
+passed 22 caps tests, issue format, and the LLP check of 337 documents
+and 2,305 references in 60,873 files with zero errors or unchecked
+references. The earlier failed run remains above.

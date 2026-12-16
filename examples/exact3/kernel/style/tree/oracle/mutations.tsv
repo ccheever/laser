@@ -121,3 +121,19 @@ select_disabled	if disabled: flags=flags|4	if not disabled: flags=flags|4
 insets_local	result[i]=local[i]	result[i]=safe[i]
 insets_root	result[i]=root[i]	result[i]=safe[i]
 insets_short	if result.len!=4: return false	if result.len==4: return false
+header_color	id: 75,tag: 2,bits: 12	id: 75,tag: 2,bits: 9
+header_bottom	id: 55,tag: 2,bits: 17	id: 53,tag: 2,bits: 17
+header_block	if pos==6 or pos==8:	if pos==6 or pos==7:
+header_inline	bits: f32_to_bits(16.0)	bits: f32_to_bits(15.0)
+header_sticky	id: 23,tag: 5,bits: 3	id: 23,tag: 5,bits: 0
+tab_line	id: 43,tag: 4,bits: f32_to_bits(1.0)	id: 43,tag: 4,bits: f32_to_bits(0.0)
+segment_radius	id: pos+44	id: pos+43
+segment_padding	id: pos+5,tag: 3	id: pos+6,tag: 3
+field_alignment	if field: return ks_initial_row	if not field: return ks_initial_row
+projection_transform	if not projected and pos==3:	if projected and pos==3:
+field_leading	bits: f32_to_bits(1.25)	bits: f32_to_bits(1.0)
+button_weight	id: 65,tag: 6,bits: 500	id: 65,tag: 6,bits: 400
+button_ligatures	id: 224,tag: 1	id: 225,tag: 1
+text_leading	if hasLeading: return ks_initial_row	if not hasLeading: return ks_initial_row
+text_weight	id: 65,tag: 6,bits: weight	id: 65,tag: 6,bits: weight+1
+unknown_template	slot>=5 and slot<=10	slot>=5 and slot<=11

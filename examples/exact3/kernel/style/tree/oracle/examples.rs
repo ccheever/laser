@@ -547,6 +547,7 @@ fn main() {
     choices();
     relative();
     starts();
+    initial_examples();
 }
 
 fn starts() {
@@ -696,4 +697,138 @@ fn starts() {
         );
         emit(12, v);
     }
+}
+
+fn initial_rows(slot: u32, s: &StyleProps, weight: u16, leading: LineHeight) {
+    let mut v = vec![];
+    let (present, n) = match leading {
+        LineHeight::Number(n) => (1, n.to_bits()),
+        LineHeight::Normal => (0, 0),
+        _ => unreachable!(),
+    };
+    let ids = s.mask.iter().collect::<Vec<_>>();
+    assert_eq!(s.written, StyleMask::EMPTY);
+    assert!(s.relative.is_empty());
+    words(
+        &mut v,
+        &[slot, u32::from(weight), present, n, ids.len() as u32],
+    );
+    for id in ids {
+        let (tag, bits) = match id {
+            StyleId::TextIndent
+            | StyleId::TextShadow
+            | StyleId::TextTransform
+            | StyleId::FontVariantLigatures
+            | StyleId::FontVariantNumeric => (1, 0),
+            StyleId::TextAlign if s.text_align == TextAlign::Start => (1, 0),
+            StyleId::TextAlign => (5, s.text_align as u32),
+            StyleId::WhiteSpace => (5, s.white_space as u32),
+            StyleId::PositionType => (5, s.position_type as u32),
+            StyleId::BorderStyleTop => (5, s.border_style_top as u32),
+            StyleId::BorderStyleBottom => (5, s.border_style_bottom as u32),
+            StyleId::FontWeight => (6, s.font_weight as u32),
+            _ => match s.get(id) {
+                RowValue::ColorValue(ColorValue::Role(i)) => (2, u32::from(i)),
+                RowValue::Dimension(Dimension::Points(n)) => (3, n.to_bits()),
+                RowValue::Number(n) => (4, (n as f32).to_bits()),
+                RowValue::LineHeight(LineHeight::Normal) => (7, 0),
+                RowValue::LineHeight(LineHeight::Number(n)) => (8, n.to_bits()),
+                _ => panic!("unexpected start {slot} {id:?}"),
+            },
+        };
+        words(&mut v, &[id.bit(), tag, bits]);
+    }
+    emit(13, v);
+}
+
+fn initial_examples() {
+    use style::metrics::{set_column, Column};
+    for slot in [1, 2, 3, 5, 6, 7, 8, 9, 10] {
+        set_column(if matches!(slot, 5..=7) {
+            Column::Web
+        } else {
+            Column::Neutral
+        });
+        let mut t = StyleTree::new();
+        let mut ops = vec![
+            operation(0, 1, 0, &[]),
+            operation(
+                0,
+                2,
+                match slot {
+                    1..=3 => 0,
+                    5 | 8 => 5,
+                    _ => 8,
+                },
+                &[],
+            ),
+            operation(3, 1, 0, &[2]),
+        ];
+        let row = match slot {
+            1 => {
+                ops.push(prop(1, PropId::NavigationKey, "key"));
+                ops.push(prop(2, PropId::SemanticTag, "header"));
+                StyleId::BorderWidthBottom
+            }
+            2 => {
+                ops.push(prop(2, PropId::AccessibilityRole, "tablist"));
+                ops.push(operation(0, 3, 0, &[]));
+                ops.push(prop(3, PropId::AccessibilityRole, "tab"));
+                ops.push(prop(3, PropId::AccessibilityControls, "id"));
+                ops.push(operation(3, 2, 0, &[3]));
+                StyleId::BorderWidthTop
+            }
+            3 => {
+                ops.push(prop(2, PropId::AccessibilityRole, "radiogroup"));
+                ops.push(operation(0, 3, 8, &[]));
+                ops.push(prop(3, PropId::Type, "radio"));
+                ops.push(operation(3, 2, 0, &[3]));
+                StyleId::BorderRadiusTopLeft
+            }
+            _ => {
+                ops.push(prop(2, PropId::Type, "button"));
+                if slot == 7 || slot == 10 {
+                    ops.push(prop(2, PropId::AccessibilityRole, "tab"))
+                }
+                StyleId::TextAlign
+            }
+        };
+        t.apply(&ops).unwrap();
+        let node = t.node(2).unwrap();
+        assert!(node.starts(row));
+        node.computed_row(row, |s| initial_rows(slot, s, 0, LineHeight::Normal));
+    }
+    for col in [
+        Column::Web,
+        Column::Mac,
+        Column::Neutral,
+        Column::Material,
+        Column::Terminal,
+        Column::Ios,
+    ] {
+        set_column(col);
+        for (i, spec) in TEXT_STYLES.iter().enumerate() {
+            let mut t = StyleTree::new();
+            let mut s = StyleProps::default();
+            s.mask.set(StyleId::FontSize);
+            s.relative.put(
+                StyleId::FontSize,
+                Some((style::relative::Unit::TextStyle(i as u8), 1.)),
+            );
+            t.apply(&[
+                operation(0, 1, 1, &[]),
+                prop(1, PropId::FontShorthand, true),
+                patch(1, s),
+            ])
+            .unwrap();
+            for root in [17., 23., 28.] {
+                t.set_root_font_size(root).unwrap();
+                let node = t.node(1).unwrap();
+                let weight = spec.weights[style::relative::column_index(col)];
+                let leading = style::relative::text_style_leading(i as u8, col, root);
+                node.computed_row(StyleId::FontWeight, |s| initial_rows(4, s, weight, leading));
+            }
+        }
+    }
+    set_column(Column::Web);
 }
