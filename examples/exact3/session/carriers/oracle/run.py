@@ -84,11 +84,16 @@ def suite():
     path=Path("oracle/trace.tsv")
     if sys.argv[1:]==["record"]: path.write_text(trace)
     assert trace==path.read_text()
-    stage["events"]=len(trace.splitlines())-trace.count("#")
+    stage["streams"]=trace.count("#")
+    stage["events"]=len(trace.splitlines())-stage["streams"]
+    rows=[list(map(int,line.split())) for line in trace.splitlines() if line!="#"]
+    stage["peak_sent"]=max(row[3] for row in rows)
+    stage["peak_queued"]=max(row[4] for row in rows)
+    stage["peak_delivery"]=max(len(row)-8 for row in rows)
     code=sources()+"\n"+replay()
     (build/"tests.lsrk").write_text(code)
-    result=json.loads(run(laser,"test","tests.lsrk","--pilot-fuel","200000000","--json"))
-    assert result["ok"] and result["passed"]==code.count("pub fn test_")
+    result=json.loads(run(laser,"test","tests.lsrk","--pilot-fuel","200000000","--native-timeout-ms","3600000","--json"))
+    assert result["ok"] and not result.get("entry_errors") and result["passed"]==code.count("pub fn test_")
     if result.get("test_report_version")==2:
         assert [(x["path"],x["status"]) for x in result["entries"]]==[("tests.lsrk","complete")]
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
@@ -102,27 +107,34 @@ def suite():
     stage["generated"]=dict(valid=valid,invalid=invalid)
     stage["sources"]=dict(saved=saved,invalid=rejected)
     assert valid+invalid==saved+rejected==1000000
-    # Use compact deterministic traces for the seeds. The two large storm
+    # Use compact deterministic traces for the seeds. The storm and wide
     # cases exercise queue pressure once per arm above.
     import re
-    compact=re.sub(r"@export_abi\npub fn test_ses_carrier_trace_(6|7)\(\) -> bool:\n\treturn ses_c_trace\([^\n]*\)\n","",code)
+    compact=re.sub(r"@export_abi\npub fn test_ses_carrier_trace_(6|7|18|19)\(\) -> bool:\n\treturn ses_c_trace\([^\n]*\)\n","",code)
     from faults import batch, rejected
     seeded, faults = batch(compact)
-    from sweep import verify, directed
-    stage["startup_sweep"]=verify(pin)
-    cached=directed(seeded)
+    from sweep import verify, directed, directed_inputs, DIRECTED
+    stage["samples"]=verify(pin)
+    key=directed_inputs(pin,seeded)
+    refresh=sys.argv[1:]==["refresh"]
+    cached=None if refresh else directed(key)
     if cached is None:
         (build/"seeds.lsrk").write_text(seeded)
         result=json.loads(run(laser,"test","seeds.lsrk","--pilot-fuel","200000000",
                               "--native-timeout-ms","3600000","--json",expect=False))
         stage["rejected"]=rejected(result,faults)
         stage["fault_tests"]={key:result[key] for key in ("passed","failed","arms")}
+        if refresh:
+            assert subprocess.check_output([laser,"--version"],text=True).strip()==version
+            assert key==directed_inputs(pin,seeded)
+            DIRECTED.write_text(json.dumps(dict(inputs=key,rejected=stage["rejected"],
+                                                 fault_tests=stage["fault_tests"]),indent=2)+"\n")
     else:
         assert cached["rejected"]==[label for label,_ in faults]
         stage.update(rejected=cached["rejected"],fault_tests=cached["fault_tests"])
-        stage["directed_replay"]=cached["sha256"]
+        stage["directed_replay"]=cached["inputs"]["sha256"]
     from adapter.probe import probe
-    stage["adapter_skips"],stage["adapter_replacements"],stage["callback_events"]=probe(tree,build,run)
+    stage["adapter_skips"],stage["adapter_replacements"],stage["callback_events"],stage["failed_control"]=probe(tree,build,run)
     assert subprocess.check_output([laser,"--version"],text=True).strip()==version
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
