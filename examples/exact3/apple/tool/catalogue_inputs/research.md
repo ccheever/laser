@@ -419,3 +419,20 @@ The first mutation sample exposed missing checks for an invalid request
 flag and a truncated argument-cut loan. The final sample refused all
 four. The single-group zero-job callback remains a compatibility case
 as described in NOTES.md. Keep this row partial.
+
+## Archive commands and host products
+
+[observed] All 482 replays passed on each target. The adapter detected
+all 68 disabled calls and host.lsrk rejected all four sampled mutations.
+The host fixture compares the two assignments with Rust TOML strings
+for quotes, whitespace, trailing separators and a newline. Its Cargo
+records include multiple examples, multiple library records, competing
+paths and malformed input. The K provider picks handles while Rust
+retains JSON decoding and path allocation.
+
+[observed] The world writer failed cross-module no_alloc certification
+for base_toml_render. The scratch build joins its original numeric
+helpers and counting writer with the renderer and keeps the helpers
+private. The reader uses a private symbol prefix to avoid duplicate
+text functions during the native replay. All shared K modules are
+imported by name. The lead graph passed across 386 source files.

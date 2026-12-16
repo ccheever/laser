@@ -17,7 +17,7 @@ are private to this group's adapter interface. Each is declared once in
 its owning K module. Use at_catalogue_walk for the borrowed Cargo graph
 and at_catalogue_scope for the primary and optional parent source owner.
 
-The 355-source build on 3dfd1fda9d passes with all 12 groups. Both
+The 386-source build on 03cc742837 passes with all 12 groups. Both
 consumers now use the 16-word snapshot 007 reader. This group imports
 007/toml/reader.lsrk in cargo_config.lsrk so the join does not apply
 the old 13-word prefix. Please retire that exception when the old
@@ -103,15 +103,28 @@ Zero the count to start. at_catalogue_finish takes read-only windows
 and a 32-byte output. Both return false for invalid loan lengths.
 
 The dispatcher loader fixture needs current_exe under the workspace
-target directory. Keep the other two test rows at zero until catalogue.rs
-supplies root_manifest_input and host_artifacts over K.
+target directory. Keep the two direct test rows at zero under the
+lead's current instructions.
 
-### Host input reader
+### Host inputs and archive commands
 
-Please expose at_catalogue_host_artifacts over the three ordered Cargo
-streams in PLAN.md. AtHostInputs already has all three required
-fields. device_inputs_tests.rs cannot be credited until its direct
-host_artifacts calls reach that implementation.
+The private catalogue overlay calls at_catalogue_host_begin, row,
+finish and error. Each decoded object supplies its stream, reason,
+target name and all string paths in order. K chooses the first matching
+executable and the first archive in the last matching record per library.
+Rust materializes only the public PathBuf results from the stored paths.
+The lead still needs a raw line decoder that skips malformed JSON,
+distinguishes nonstrings, decodes escaped paths and retains all three
+streams through publication. No checkout target is consulted.
+
+at_catalogue_launch uses catalogue/arguments.lsrk and the shared
+archive command row. The world renderer supplies both --config values.
+A non-UTF-8 wrapper fails after the build directory insertion. K
+selects the launcher. The host still constructs Command, sets the
+environment and executes it. A command owner needs argv and environment
+storage, cwd and program path handles, and a launch completion carrying
+both captured streams and the OS error or exit status. Keep the three
+HostInputs handles alive until their final consumer releases the job.
 
 ### Root manifest reader
 

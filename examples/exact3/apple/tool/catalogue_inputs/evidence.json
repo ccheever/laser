@@ -24,19 +24,24 @@
     "snapshot_files.lsrk": "aae30ceaf9efcb26b304f41e4c29f351fbc7b18c901c79cf205224845538fd54",
     "entry.lsrk": "b8735f6fd8dd9a29b0aa79c828979d40167b9ffa971533cb2331f13e5d0e441b",
     "execute.lsrk": "10f092f66fe2f9e7969982906cb0bd8e99c1077728371515cb70a1d1a8610bc2",
-    "outcome.lsrk": "6dc80d736f4c1344d96ed8a2b12ec6c8964aa30621e58587d33da12a95899170"
+    "outcome.lsrk": "6dc80d736f4c1344d96ed8a2b12ec6c8964aa30621e58587d33da12a95899170",
+    "host_inputs.lsrk": "107b78b87fe8d947864e675df0532b6c204e4dda1910869dff64717049535cc9",
+    "archive_command.lsrk": "d396f691433de5cfd8c05b89ee7916d97eefdd0c5b22b5ad8bfafe7b43985c25",
+    "arguments.lsrk": "98bcfa7a89873333f54cc3ecf274ed1f40c13e3ffad8cf39f54746ddd4f7a45e",
+    "render.lsrk": "86db5ca44aff9b4e8938a1efefb195e34f43b031f020895f7394c05efdb56006",
+    "diagnostic.lsrk": "804a973c4fd3e3c58e80313cf101433aefed342b4cfe7112ea22a99ba7f98cd8"
   },
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "laser_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "413afbbf5f1abbcd10136c43925294bc327caae6132d47d950d924f484fe8ad2",
+  "source_sha256": "9a110b56f2c7bbbf9c0e5c957af3419367961b041a5c32e4ce2afe31e8a96d07",
   "base": "007",
   "mutations": {
-    "command": "bash oracle/sweep.sh execution (other rows by source and vector hashes)",
-    "seeded": 76,
-    "refused": 74,
+    "command": "bash oracle/sweep.sh host (other rows by source and vector hashes)",
+    "seeded": 80,
+    "refused": 78,
     "equivalent": 2,
     "pins": {
       "jobs": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -57,19 +62,20 @@
       "batch": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "handoff": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "payload": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "execution": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      "execution": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "host": "3214567e49a7c269f30b969994aa3e2fde1541a2"
     }
   },
   "replay": {
     "command": "laser test replay.lsrk",
-    "passed": 480
+    "passed": 482
   },
   "wasm": {
     "command": "laser build portable.lsrk --lean --release --target=wasm32 -o portable.wasm",
-    "approved": 5096,
-    "residual": 927,
-    "replay": "node oracle/wasm.js 480",
-    "passed": 480
+    "approved": 5570,
+    "residual": 1286,
+    "replay": "node oracle/wasm.js 482",
+    "passed": 482
   },
   "adapter": {
     "command": "python3 -B oracle/probe.py",
@@ -79,6 +85,7 @@
       "at_catalogue_archive": "vectors",
       "at_catalogue_archive_key": "assertion",
       "at_catalogue_archive_slot": "assertion",
+      "at_catalogue_assignment": "assertion",
       "at_catalogue_audit": "assertion",
       "at_catalogue_batch": "assertion",
       "at_catalogue_build_environment": "vectors",
@@ -93,6 +100,7 @@
       "at_catalogue_core_error": "assertion",
       "at_catalogue_declared": "vectors",
       "at_catalogue_directory": "assertion",
+      "at_catalogue_directory_config": "assertion",
       "at_catalogue_discover": "assertion",
       "at_catalogue_edges": "assertion",
       "at_catalogue_entries": "assertion",
@@ -100,8 +108,13 @@
       "at_catalogue_feed": "assertion",
       "at_catalogue_finish": "assertion",
       "at_catalogue_flags": "vectors",
+      "at_catalogue_host_begin": "assertion",
+      "at_catalogue_host_error": "assertion",
+      "at_catalogue_host_finish": "assertion",
+      "at_catalogue_host_row": "assertion",
       "at_catalogue_job_value": "assertion",
       "at_catalogue_key": "assertion",
+      "at_catalogue_launch": "assertion",
       "at_catalogue_limit": "assertion",
       "at_catalogue_listing": "assertion",
       "at_catalogue_literal": "assertion",
@@ -138,12 +151,12 @@
       "at_catalogue_watch": "assertion",
       "at_catalogue_watch_next": "assertion"
     },
-    "refused": 61
+    "refused": 68
   },
   "lean": {
     "command": "laser build catalogue.lsrk --lean --release --static-lib libcatalogue.a --emit-abi abi",
-    "approved": 1590,
-    "residual": 906
+    "approved": 2024,
+    "residual": 1265
   },
-  "phase": "second row, interim checks. Complete linked library check follows all three rows."
+  "phase": "third row, interim checks. Complete linked library check follows all three rows."
 }

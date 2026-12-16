@@ -5,7 +5,7 @@ from pathlib import Path
 import replay
 
 def body(name):
-    if name in ('batch','handoff','payload','execution'):
+    if name in ('batch','handoff','payload','execution','host'):
         return join.imports(Path(name+'.lsrk').read_text()+'\n'+Path('oracle/'+name+'.lsrk').read_text())
     if name=='command':
         s='\n'.join(Path(f).read_text() for f in ('recipe.lsrk','output.lsrk','command.lsrk','oracle/command.lsrk'))
@@ -48,7 +48,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory(dir=os.environ['W']) as temp:
         p=Path(temp)
         for f in Path('vendor/base').rglob('*.lsrk'): shutil.copyfile(f,p/f.name)
-        if sys.argv[1] in ("batch","handoff","watch","payload","execution"): join.stage(p)
+        if sys.argv[1] in ("batch","handoff","watch","payload","execution","host"): join.stage(p)
         s=body(sys.argv[1])
         (p/'probe.lsrk').write_text(s)
         if os.environ.get('AT_SDKROOT'): os.environ['SDKROOT']=os.environ['AT_SDKROOT']

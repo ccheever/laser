@@ -183,3 +183,29 @@ fn at_ci_probe_outcomes(){
     assert_eq!((t.entries,t.hits,t.private),(3,1,1));
     assert!(!ci::at_catalogue_totals(false,3,&rows,&[2,1,1],&mut totals).unwrap());
 }
+
+#[test]
+fn at_ci_probe_host(){
+    let artifact=|name:&str,exe:&str,files:&[&str]|serde_json::json!({
+        "reason":"compiler-artifact","target":{"name":name},"executable":exe,"filenames":files
+    }).to_string();
+    let rows=[
+        format!("bad\n{}\n{}",artifact("input-check","first",&[]),artifact("input-check","second",&[])),
+        format!("{}\n{}",artifact("exact_apple_session","old",&["old.a"]),artifact("exact_apple_session","exe",&["q","a.a","later.a"])),
+        artifact("exact_apple_development","not-an-archive.a",&["d.a"]),
+    ];
+    let r=host_artifacts(&rows).unwrap();
+    assert_eq!((r.check,r.session,r.development),("first".into(),"a.a".into(),"d.a".into()));
+    assert_eq!(host_artifacts(&rows[..2]).unwrap_err().to_string(),"expected Cargo records of the three host recipes");
+    for target in ["arm-apple-darwin","aarch64-apple-ios"] {
+        for directory in ["x","a/","a b","a'b","a\"b","z\nline"] {
+            let mut args=strings(&["rustc","--target",target,"--target-dir",directory,"--","-v"]);
+            let wrapper=DeviceWrapper{path:"a b/wrapper".into(),digest:"key".into()};
+            let command=archive_command(&mut args,&wrapper,"key").unwrap();
+            assert_eq!(args[6],format!("build.build-dir={}",toml::Value::String(format!("{directory}/inputs-key"))));
+            assert_eq!(args[8],format!("build.rustc-wrapper={}",toml::Value::String("a b/wrapper".into())));
+            assert_eq!(args[9],"--");
+            assert_eq!(command.get_args().count(),if cfg!(target_os="macos") && target.ends_with("-apple-darwin"){2}else{0});
+        }
+    }
+}
