@@ -469,3 +469,28 @@ pub fn test_web_draw_manifest_refusals() -> bool:
 	if web_draw_test_names(manifest: b"{1:2}")!=-3 or web_draw_test_names(manifest: b"{\"a\":1,2:3}")!=-3: return false
 	if web_draw_test_names(manifest: b"")!=-3 or web_draw_test_names(manifest: b"[1")!=-3 or web_draw_test_names(manifest: b"1 2")!=-3: return false
 	return web_draw_test_names(manifest: b"[1]")==0 and web_draw_test_row(manifest: b"[1]",name: b"a")==-3
+
+// Sweep survivor carrier.lsrk:32. A row whose pixel byte is missing is
+// refused (-3), not read past the end. The input is the first emit vector
+// without its last byte.
+pub fn test_web_draw_rows_truncated() -> bool:
+	var dst: FixedArray[u8,8]=fixed_new()
+	return web_drawing_emit(s: b"\x05\x00\x00\x00paint\x01\x00\x00\x00\x00n\x00\x00\x00\x00asm\x01\x00\x00\x00\x01\x0c\x02`\x00\x01\x7f`\x03\x7f\x7f\x7f\x01\x7f\x03\x03\x02\x00\x01\x05\x04\x01\x01\x01\x01\x06\x07\x01\x7f\x00A\x80\x02\x0b\x071\x04\x06memory\x02\x00\x0b__heap_base\x03\x00\x0bdraw_layout\x00\x00\x08draw_run\x00\x01\x0a\x0f\x02\x08\x00A\xd2\xd0\x86\x96\x02\x0b\x04\x00A\x00\x0b",transport: 0,edit dst: dst.as_mut_slice())==-3
+
+// Sweep survivors publish.lsrk:12, :22, :39 and :40. Refusals are results:
+// a key that is not UTF-8 (-2), a flat list K did not write (-3), no rows
+// (0, the map untouched), a transport other than 0 or 1 (-3), and a stored
+// map over 2^32-1 bytes, refused before any byte is written.
+pub fn test_web_draw_publish_refusals() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if web_draw_publish_input(inputs: b"",key: b"\xff",content: b"",edit dst: dst.as_mut_slice())!=-2: return false
+	if web_draw_publish_input(inputs: b"\x01",key: b"a",content: b"",edit dst: dst.as_mut_slice())!=-3: return false
+	if web_draw_publish_input(inputs: b"",key: b"a",content: b"z",edit dst: dst.as_mut_slice())!=10: return false
+	if web_drawing_publish(s: b"",transport: 0,assets: b"\x01\x00\x00\x00a\x00\x00\x00\x00",edit dst: dst.as_mut_slice())!=0: return false
+	if web_drawing_publish(s: b"",transport: 2,assets: b"",edit dst: dst.as_mut_slice())!=-3: return false
+	if web_drawing_publish(s: b"\x05\x00\x00\x00paint\x01\x00\x00\x00\x00n\x00\x00\x00\x00asm\x01\x00\x00\x00\x01\x0c\x02`\x00\x01\x7f`\x03\x7f\x7f\x7f\x01\x7f\x03\x03\x02\x00\x01\x05\x04\x01\x01\x01\x01\x06\x07\x01\x7f\x00A\x80\x02\x0b\x071\x04\x06memory\x02\x00\x0b__heap_base\x03\x00\x0bdraw_layout\x00\x00\x08draw_run\x00\x01\x0a\x0f\x02\x08\x00A\xd2\xd0\x86\x96\x02\x0b\x04\x00A\x00\x0b\x00",transport: 0,assets: b"\x01",edit dst: dst.as_mut_slice())!=-3: return false
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var sink: Arena[u8]=arena_new(0)
+	if not index.push(WebFile(path: 0,path_len: 4294967295,body: 0,body_len: 4294967295)): return false
+	return not web_draw_store_map(edit sink:,index:,bytes:) and sink.len==0
