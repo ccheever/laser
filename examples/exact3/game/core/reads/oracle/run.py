@@ -8,7 +8,7 @@ import platform
 import subprocess
 import sys
 
-from vectors import assemble, sources
+from vectors import assemble, source_files, sources
 from receipt import integration, results, transcript
 from mutate import edits
 from parity import completed
@@ -118,6 +118,7 @@ def replay(rows):
                 snapshots=len(Path('trace.txt').read_text().splitlines()), batches=len(list(Path('.').glob('batch*.bin'))),
                 boundary_sha256=digest('boundary.txt'), boundary_cases=len(Path('boundary.txt').read_text().splitlines()),
                 stock_release_wasm_check=True, dt_comparisons=int(Path('dt-count').read_text()),
+                identity_comparisons=int(Path('identity-count').read_text()),
                 snapshots_sha256=digest('trace.txt'), cases_sha256=digest('stock.txt'),
                 arms=['native-O3', 'ASan/UBSan forced checks', 'Pilot', 'wasm32 replay'],
                 mutations_rejected=len(rejected), refused=rejected)
@@ -139,6 +140,12 @@ def harvest():
     assert text == (home/'oracle/cases.txt').read_text()
 
 
+def source_hashes():
+    core = home.parent
+    return {str(path.relative_to(core)): digest(path) for path in source_files(core)}
+
+
+inputs = source_hashes()
 compiler = pin('compiler')
 binary = digest(laser)
 checker = digest(env['LASER_LEAN_CHECK'])
@@ -156,11 +163,12 @@ with ThreadPoolExecutor(max_workers=1) as pool:
     adapter.result()
 integrated = integration()
 assert compiler == pin('compiler') and binary == digest(laser) and checker == digest(env['LASER_LEAN_CHECK'])
+assert inputs == source_hashes() and Path('reads.lsrk').read_text() == sources(home.parent)
 evidence = dict(group='reads', compiler_pin=compiler,
                 exact3_pin=pin('exact3'), compiler_sha256=binary, lean_checker_sha256=checker,
                 host=[platform.system(), platform.release(), platform.machine(), subprocess.check_output(
                     ['rustc', '--version'], cwd=Path(env['RUST_TREE']) / 'game', text=True).strip()],
-                library_sha256=digest('reads.lsrk'),
+                library_sha256=digest('reads.lsrk'), sources_sha256=inputs,
                 rungs={'1': dict(**lean, commands=commands['1']), '2': dict(**data, commands=commands['2']),
                        '3': integrated})
 Path('evidence.json').write_text(json.dumps(evidence, indent=2) + '\n')
