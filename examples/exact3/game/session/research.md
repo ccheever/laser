@@ -683,20 +683,38 @@ only where a number module has it. game/data's GDReader gained
 
 ## Decision
 
+[observed] Under compiler 3214567e and Rust 1.100.1 the whole check
+passes ([receipt](evidence.json)). The join verifies and builds native
+and wasm32: 264 functions, 779 Lean sites approved, 672 residual. The
+view index owner approves 65 and leaves 34. Its replay agrees on 236,089
+steps. The input provider approves 983 and leaves 1,065. 1,986 cases pass
+on all three arms. 4,443 clock rows replay on Wasm. The generated
+differential covers a million or more cases in each of four codecs. All
+163 named faults and 22 guard faults fail their witness, and the 40
+private guards pass on all three arms. The unchanged suites pass in the
+overlay as in stock: 261 session and 37 hosted tests, none ignored. The
+report law, the elapsed example and the AppKit trace match Rust. Sampled
+kmutate faults across 25 files: 908 refused and 27 equivalent, each
+explained. Only views.lsrk (edited) and slots.lsrk (new) were swept
+again; the other 23 tables keep the results recorded under their pins,
+as compiler updates 6 and 7 direct.
+
 [observed] Fifteen source files are complete. Seven source files and
 two examples are partial. Two test files have full case coverage,
 including the full-size native report law. The 25 other tests and
-helpers remain uncredited for independent replay. The [receipt](evidence.json)
-separates Lean sites, three-arm results, Wasm clock rows, named witnesses,
-sampled faults and unmodified integration counts. All 18 local
-implementation samples are accounted for. One identical source-line
-comparison edit occurs twice in the sample.
+helpers remain uncredited for independent replay. views.rs stays
+partial, but its index storage, lookup, dirty tracking and counters are
+now K owned.
 
-[inferred] Keep shipping Rust. The event adapter now drains and
-republishes all selected payloads. Its time and the clock and wheel
-regressions rule out adoption. First measure shared event storage,
-reusable wheel scratch and combined clock calls in the integrated
-system, preserving the order, refusal and allocation tests. Recheck
-the same worlds against equivalent optimized Rust and shipping Rust
-on a quiet machine. The incomplete providers prevent a whole-session
-parity result. These measurements support no language change.
+[inferred] Keep shipping Rust. The event adapter drains and republishes
+all selected payloads. Its time and the clock and wheel regressions from
+the Update 2 measurements rule out adoption; those workloads were not
+remeasured under 3214567e. The view index baseline is inconclusive.
+First measure shared event storage, reusable wheel scratch and combined
+clock calls in the integrated system, preserving the order, refusal and
+allocation tests. Recheck the same worlds against equivalent optimized
+Rust and shipping Rust on a quiet machine. The remaining partial files
+wait on K owners of the live Sim, View, saves and renderer in core and
+render core. The incomplete providers prevent a whole-session parity
+result. A read-only owner loan and unit functions (BLOCKERS.md) would
+simplify the owner adapter; neither is needed for correctness.
