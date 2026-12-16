@@ -7,8 +7,18 @@ def adapt(source,dst,replace):
     s=(dst/'lib.rs').read_text().replace('pub mod physics;', '#[path="solver.rs"] pub mod physics;')
     s=s.replace('dots: 8,','dots:k::guide_defaults().unwrap() as u16,',1)
     s=s.replace('args.dots > 0,','k::guide_valid(args.dots.into()).unwrap(),')
-    s=s.replace('let x = f32::from(index % 8) * 0.2 - 0.7;','let mut pair=[0.;2];assert!(k::guide_setup(index.into(),&mut pair).unwrap());')
-    s=s.replace('let y = f32::from(index / 8) * 0.2 + 0.5;','let [x,y]=pair;')
+    s=s.replace('    let bob = world.resource', '''    let mut dots=vec![k::DotPlacement::default();args.dots as usize];
+    let init=k::guide_spawn(&mut dots).unwrap();
+    let bob = world.resource''',1)
+    s=s.replace('voice_started: Tick(0)','voice_started: Tick(init.start)',1)
+    s=s.replace('Transform(at(0.0, 0.0))','Transform(at(init.x,init.y))',1)
+    s=s.replace('radius: 0.3,','radius:init.radius,',1).replace('half_height: 0.0,','half_height:init.half_height,',1)
+    s=s.replace('Character::new(0.3, 0.6)','Character::new(init.radius,init.height)',1)
+    a=s.index('    for index in 0..args.dots')
+    b=s.index('        world.spawn((',a)
+    s=s[:a]+'''    for dot in dots {
+        let (x,y)=(dot.x,dot.y);
+'''+s[b:].replace('half: Vec3::splat(0.05)','half: Vec3::splat(dot.radius)',1).replace('Sphere { radius: 0.05 }','Sphere { radius:dot.radius }',1)
     s=s.replace('vec![0, 6_000, 0]','(0..3).map(|i|k::guide_samples(i).unwrap() as i16).collect::<Vec<_>>()')
     s=s.replace('world.require_mut::<Actor>(entity).velocity.x = x;', '''let mut a=world.require_mut::<Actor>(entity);let mut p=[0.;2];
         assert!(k::guide_actor(0,a.velocity.x,a.velocity.y,x,0.,&mut p).unwrap());
@@ -21,7 +31,8 @@ def adapt(source,dst,replace):
     s=s.replace('if world.has::<Dot>(entity)', 'if k::guide_remove(world.has::<Dot>(entity)).unwrap()')
     i=s.index('    world.resource_mut::<GuideClock>().ticks =')
     j=s.index('\n}',i)
-    s=s[:i]+'''    for i in 0.. {
+    s=s[:i]+'''    world.resource_mut::<GuideClock>().ticks=k::guide_clock(tick.0).unwrap();
+    for i in 0.. {
         match k::guide_steps(0,i).unwrap() as u8 {
             b'S'=>steer_actor(world,entity),
             b'I'=>apply_input(world,input,entity,wobble),
@@ -33,11 +44,16 @@ def adapt(source,dst,replace):
             _=>unreachable!()
         }
     }'''+s[j:]
-    i=s.index('    let jitter =')
+    i=s.index('    let nudges =')
     j=s.index('\n}',i)
     s=s[:i]+'''    let mut v=[0.;2];
-    let next=k::guide_tick(world.tick().0,wobble,x,y,lift,&mut v).unwrap();
-    world.resource_mut::<GuideClock>().ticks=next;
+    let mut lift=-0.0f32;
+    for m in input.messages().iter(){
+        let number=m.value::<f32>();
+        lift=k::guide_lift(lift,m.topic.as_bytes(),number.is_ok(),number.unwrap_or_default()).unwrap();
+    }
+    let _pointer=pointer_in_points(input);
+    k::guide_tick(world.tick().0,wobble,x,y,lift,&mut v).unwrap();
     world.require_mut::<Actor>(entity).velocity=Vec2::new(v[0],v[1]);'''+s[j:]
     for arg in ['x','y','width','height']:
         s=s.replace(arg+' as f32 / units','k::guide_pointer('+arg+'.into(),units).unwrap()')
@@ -70,19 +86,31 @@ def adapt(source,dst,replace):
     s=s.replace('*values.get_mut(17).unwrap() = 9;', '*values.get_mut(17).unwrap()=k::guide_page(17,false).unwrap();')
     s=s.replace('Some(&17)','Some(&k::guide_page(17,true).unwrap())')
     s=s.replace('Layer::from_text([0, 0], "....\\n.==.\\n####", &legend).unwrap()', '''{
-    let mut bytes=String::new();
-    for y in (0..3).rev(){if y!=2{bytes.push('\\n');} for x in 0..4{bytes.push(legend[k::guide_tile(x,y).unwrap() as usize].0);}}
-    Layer::from_text([0,0],&bytes,&legend).unwrap()}''')
+    let mut bytes=[0;14];
+    let n=k::guide_level(&mut bytes).unwrap();
+    Layer::from_text([0,0],std::str::from_utf8(&bytes[..n as usize]).unwrap(),&legend).unwrap()}''')
+    s=replace(s,'pub fn text_and_number_options()', '''let mut title=[0;9];
+    let mut values=[k::Counter::default();2];
+    let c=k::guide_layout(&mut title,&mut values).unwrap();
+    let mut text=Text::new(std::str::from_utf8(&title).unwrap(),c.height,c.colour.to_le_bytes())
+        .line_gap(c.gap).layer(c.layer as i16);
+    if c.centered!=0 {text=text.alignment(Alignment::Center);}
+    if c.order_y!=0 {text=text.order(Order::Y);}
+    if c.alpha!=0 {text=text.blend(Blend::Alpha);}
+    (text,values.map(|n| Number::new(n.value,c.height,c.colour.to_le_bytes())
+        .digits(n.digits as u8).zero_pad(n.pad!=0).decimals(n.places as u8)
+        .percent(n.percent!=0).minutes_seconds(n.clock!=0)))''')
+    s=replace(s,'pub fn pixel_art()', '''let p=k::guide_pixels().unwrap();
+    let mut pixel=PixelArt::new([p.width,p.height]).integer_scale(p.bars.to_le_bytes());
+    if p.snap!=0 {pixel=pixel.snapping();}
+    pixel.parallax(p.layer as i16,p.factor)''')
     s=s.replace('pose.0.translation.x += dx','pose.0.translation.x=k::guide_shift(pose.0.translation.x,dx).unwrap()')
     s=replace(s,'pub fn check_examples(','''let status=k::guide_check(guide.as_bytes(),source.as_bytes()).unwrap();
     if status==0 {return Ok(());}
     let mut label=[0;32];let len=k::guide_section((status-1)/3,&mut label).unwrap();
-    let section=std::str::from_utf8(&label[..len as usize]).unwrap();
-    Err(match (status-1)%3 {
-    0=>format!("guide source has no '{section}' example"),
-    1=>format!("guide source has no end for '{section}' example"),
-    _=>format!("guide example '{section}' differs from its compiled source")
-    })''')
+    let mut msg=[0;96];
+    let n=k::guide_diagnostic(status,&label[..len as usize],&mut msg).unwrap();
+    Err(String::from_utf8(msg[..n as usize].to_vec()).unwrap())''')
     s=replace(s,'pub fn bindings()', '''let mut bindings=Bindings::new();
     let mut names=[[0;9];4];
     let keys: Vec<&str>=names.iter_mut().enumerate().map(|(i,key)|{

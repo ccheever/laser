@@ -1,0 +1,62 @@
+from "fields.lsrk" import Caption, Counter, Viewport, DotPlacement, Spawn
+
+@export_abi
+pub fn guide_layout(edit title:Slice[u8],edit values:Slice[Counter]) -> Caption:
+	requires title.len>=9
+	requires values.len>=2
+	let ready=b"READY\nSET"
+	for i in 0..<ready.len: title[i]=ready[i]
+	values[0]=Counter(value:1234,digits:6,pad:1,places:2,percent:1,clock:0)
+	values[1]=Counter(value:125,digits:0,pad:0,places:0,percent:0,clock:1)
+	return Caption(height:0.3,gap:0.05,layer:3,colour:0xffffffff,centered:1,order_y:1,alpha:1)
+
+@export_abi
+pub fn guide_pixels() -> Viewport:
+	return Viewport(width:320,height:180,bars:0xff1c1214,snap:1,layer:-10,factor:0.0)
+
+@export_abi
+pub fn guide_spawn(edit dots:Slice[DotPlacement]) -> Spawn:
+	requires dots.len>0
+	requires dots.len<=65535
+	for i in 0..<dots.len:
+		let x=f64_to_f32(u32_to_f64(i%8))*0.2-0.7
+		let y=f64_to_f32(u32_to_f64(i/8))*0.2+0.5
+		dots[i]=DotPlacement(x:,y:,radius:0.05)
+	return Spawn(x:0.0,y:0.0,radius:0.3,half_height:0.0,height:0.6,start:0)
+
+@export_abi
+pub fn guide_level(edit text:Slice[u8]) -> u32:
+	requires text.len>=14
+	let tiles=b"....\n.==.\n####"
+	for i in 0..<tiles.len: text[i]=tiles[i]
+	return tiles.len
+
+@export_abi
+pub fn guide_clock(tick:u64) -> u64:
+	return tick+%1
+
+@export_abi
+pub fn guide_lift(total:f32,topic:Slice[u8],valid:bool,value:f32) -> f32:
+	if topic.len==11 and topic.eq_at(0,b"guide.nudge") and valid: return total+value
+	return total
+
+fn guide_append(edit dst:Slice[u8],pos:u32,s:Slice[u8]) -> u32:
+	requires pos<=dst.len
+	requires s.len<=dst.len-pos
+	for i in 0..<s.len: dst[pos+i]=s[i]
+	return pos+s.len
+
+@export_abi
+pub fn guide_diagnostic(code:u32,label:Slice[u8],edit text:Slice[u8]) -> u32:
+	requires code>=1
+	requires code<=63
+	requires label.len<=32
+	requires text.len>=96
+	let issue=(code-1)%3
+	var end:u32=0
+	if issue==0: end=guide_append(edit dst:text,pos:0,s:b"guide source has no '")
+	if issue==1: end=guide_append(edit dst:text,pos:0,s:b"guide source has no end for '")
+	if issue==2: end=guide_append(edit dst:text,pos:0,s:b"guide example '")
+	let next=guide_append(edit dst:text,pos:end,s:label)
+	if issue==2: return guide_append(edit dst:text,pos:next,s:b"' differs from its compiled source")
+	return guide_append(edit dst:text,pos:next,s:b"' example")

@@ -1,0 +1,37 @@
+pub fn test_layout() -> bool:
+	var title:FixedArray[u8,16]=fixed_new()
+	var values:FixedArray[Counter,2]=fixed_new()
+	let c=guide_layout(edit title:title.as_mut_slice(),edit values:values.as_mut_slice())
+	if not title.as_slice().eq_at(0,b"READY\nSET") or title[9]!=0: return false
+	if c.height!=0.3 or c.gap!=0.05 or c.layer!=3 or c.colour!=0xffffffff or c.centered!=1 or c.order_y!=1 or c.alpha!=1: return false
+	let d=values[0]
+	let t=values[1]
+	if d.value!=1234 or d.digits!=6 or d.pad!=1 or d.places!=2 or d.percent!=1 or d.clock!=0: return false
+	if t.value!=125 or t.digits!=0 or t.pad!=0 or t.places!=0 or t.percent!=0 or t.clock!=1: return false
+	let p=guide_pixels()
+	if p.width!=320 or p.height!=180 or p.bars!=0xff1c1214 or p.snap!=1 or p.layer!=-10 or p.factor!=0.0: return false
+	let n=guide_level(edit text:title.as_mut_slice())
+	return n==14 and title.as_slice().eq_at(0,b"....\n.==.\n####")
+
+pub fn test_spawn() -> bool:
+	var dots:FixedArray[DotPlacement,9]=fixed_new()
+	let actor=guide_spawn(edit dots:dots.as_mut_slice())
+	if actor.x!=0.0 or actor.y!=0.0 or actor.radius!=0.3 or actor.half_height!=0.0 or actor.height!=0.6 or actor.start!=0: return false
+	if dots[0].x!=-0.7 or dots[0].y!=0.5 or dots[7].x!=0.7 or dots[8].x!=-0.7 or dots[8].y!=0.7 or dots[8].radius!=0.05: return false
+	if guide_clock(18446744073709551615)!=0 or guide_clock(1)!=2: return false
+	if guide_lift(total:1.0,topic:b"guide.nudge",valid:true,value:2.0)!=3.0: return false
+	if guide_lift(total:1.0,topic:b"guide.nudgE",valid:true,value:2.0)!=1.0: return false
+	if guide_lift(total:1.0,topic:b"guide.nudges",valid:true,value:2.0)!=1.0: return false
+	return guide_lift(total:1.0,topic:b"guide.nudge",valid:false,value:2.0)==1.0
+
+pub fn test_error_text() -> bool:
+	var msg:FixedArray[u8,96]=fixed_new()
+	let n=guide_diagnostic(code:1,label:b"shape",edit text:msg.as_mut_slice())
+	let a=b"guide source has no 'shape' example"
+	if n!=a.len or not msg.as_slice().eq_at(0,a): return false
+	let m=guide_diagnostic(code:62,label:b"physics-check",edit text:msg.as_mut_slice())
+	let b=b"guide source has no end for 'physics-check' example"
+	if m!=b.len or not msg.as_slice().eq_at(0,b): return false
+	let z=guide_diagnostic(code:3,label:b"shape",edit text:msg.as_mut_slice())
+	let c=b"guide example 'shape' differs from its compiled source"
+	return z==c.len and msg.as_slice().eq_at(0,c)

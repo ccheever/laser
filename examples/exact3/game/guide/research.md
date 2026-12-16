@@ -67,3 +67,36 @@ omitted the dev dependency. The completed Cargo list resolved it.
 The section generator checked one million additional Rust strings and
 diagnostics at the native boundary. Generated comparisons supplement the
 three-build replay. They run on the native build only.
+
+## Scene graph and error comparisons
+
+scene.lsrk imports fields.lsrk. Numeric flags replace bool fields which
+the slice ABI rejects. Each call returns the actor and writes exactly
+the requested number of DotPlacement rows. GuideClock advances before
+steering. The adapter lends the input topic and the decode result to
+guide_lift. K chooses which values contribute. K also emits the bytes
+of tile_level and check_examples errors. The million-case comparison
+checks those bytes against the original linked crate. The sound and
+scene builders still require the World and the named 2D library types.
+
+The new sweep used kmutate scene.lsrk with seed 709, max 40, jobs 2,
+fast command python3 oracle/fast.py scene and full command python3
+oracle/fast.py scene full. The lane pin, digests and original TSV are
+under oracle. Thirty edits failed fixed vectors immediately. Five more
+failed exact lengths on wasm (python3 oracle/edges.py). The five
+remaining changes have the following domains.
+
+* Line 19 admits zero dots into a helper. The caller refuses zero
+  through guide_valid before reaching that helper. This does change
+  the precondition for a direct out-of-contract call.
+* Lines 44 and 45 constrain private writes. The three sequences end at
+  most at byte 81 of a buffer of at least 96 bytes, even with a 32-byte
+  label. The offset and its sum never reach capacity. Replacing the
+  subtraction by addition cannot overflow for a real 96-byte buffer.
+* Line 57 writes the shortest missing-section prefix unconditionally.
+  For issue 1 the next write replaces it with a longer prefix. For
+  issue 2 the combined prefix, label and suffix are longer than that
+  write. No extra byte remains in the buffer or the returned string.
+
+The old timestamped benchmark still measures only the section status.
+It predates the K error writer. It is not a timing for the full check.
