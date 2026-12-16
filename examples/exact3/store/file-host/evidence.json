@@ -739,8 +739,8 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 64,
-        "sha256": "7e38ac97a3df28dfe9d9bdf3cae5dde5a5c11c7952194a492e2fb223a852db32",
+        "passed": 66,
+        "sha256": "6f018248d0afda98b605f91ec09178117cbf5304c012f8ec4e0f829dbba075ea",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
@@ -771,6 +771,7 @@
           "shared/segment_map.lsrk",
           "shared/slot_map.lsrk",
           "shared/uncovered.lsrk",
+          "shared/unheaded.lsrk",
           "shared/use_order.lsrk",
           "shared/volume_owner.lsrk",
           "shared/window.lsrk",
@@ -781,8 +782,8 @@
       },
       "fixtures": {
         "approved": 115,
-        "residual": 96,
-        "counterexamples": 44,
+        "residual": 97,
+        "counterexamples": 45,
         "unsupported_cross_module_probes": [
           "test_fh_directory_owner",
           "refuse_fh_native",
@@ -819,6 +820,7 @@
           "refuse_fh_newest",
           "refuse_fh_oldest",
           "refuse_fh_spare",
+          "test_fh_unheaded_owner",
           "refuse_fh_root",
           "refuse_fh_head",
           "refuse_fh_witness_high",
@@ -943,6 +945,10 @@
           "approved": 6,
           "residual": 6
         },
+        "unheaded.lsrk": {
+          "approved": 6,
+          "residual": 6
+        },
         "use_order.lsrk": {
           "approved": 7,
           "residual": 1
@@ -988,6 +994,7 @@
         "segment_image.lsrk",
         "segment_map.lsrk",
         "slot_map.lsrk",
+        "uncovered.lsrk",
         "use_order.lsrk",
         "volume_owner.lsrk",
         "window.lsrk",
@@ -1015,10 +1022,10 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1580,
+        "passed": 1582,
         "node": "v24.20.0",
         "contracts": 34,
-        "sha256": "ebf34ce0ce90e768dce51e40eca1ca5bc5d59a4877c7cc4ad0cf59d447c80e7c",
+        "sha256": "6ce8efe3ebaaaddb401bb7c25e7e50e835fdd5ce7f0e916f3a1385e1cf2bddfe",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
@@ -1049,6 +1056,7 @@
           "shared/segment_map.lsrk",
           "shared/slot_map.lsrk",
           "shared/uncovered.lsrk",
+          "shared/unheaded.lsrk",
           "shared/use_order.lsrk",
           "shared/volume_owner.lsrk",
           "shared/window.lsrk",

@@ -308,6 +308,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/volume.rs` | [`shared/resolution.lsrk`](shared/resolution.lsrk) | Use resolve_class to capture the two indices and layout. Use resolve_take to borrow them during publication and resolve_complete to restore the class on failure. |
 | `src/native/volume.rs` | [`shared/opening.lsrk`](shared/opening.lsrk) | Use opening_new and opening_request to preserve the selected operation. Call opening_result after each attempt and run descriptor relief only when requested. |
 | `src/native/volume.rs` | [`shared/uncovered.lsrk`](shared/uncovered.lsrk) | Use uncovered_insert and uncovered_remove for staged names. Use uncovered_sync to clear the set only on a successful covering barrier. |
+| `src/native/volume.rs` | [`shared/unheaded.lsrk`](shared/unheaded.lsrk) | Use unheaded_insert and unheaded_find to retain the run classification until the first header lands. Then call unheaded_remove. |
 
 ### native
 

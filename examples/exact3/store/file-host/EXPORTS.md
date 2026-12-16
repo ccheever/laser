@@ -214,3 +214,9 @@ Call image_resize for repair truncation or zero extension with one byte arena an
 [`shared/uncovered.lsrk`](shared/uncovered.lsrk) exports `uncovered_find`, `uncovered_insert`, `uncovered_remove`, `uncovered_sync`.
 
 Use uncovered_insert and uncovered_remove for staged names. Use uncovered_sync to clear the set only on a successful covering barrier.
+
+### Volume.unheaded
+
+[`shared/unheaded.lsrk`](shared/unheaded.lsrk) exports `RunHeader`, `unheaded_find`, `unheaded_insert`, `unheaded_remove`.
+
+Use unheaded_insert and unheaded_find to retain the run classification until the first header lands. Then call unheaded_remove.
