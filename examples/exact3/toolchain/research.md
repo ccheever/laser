@@ -2525,3 +2525,201 @@ The CLI ran 166 passing cases and one common diagnostic fixture failure
 on both builds. Its names, exit status and failures matched stock. The
 original toolchain suite still lacks 25 calls. See LEAD-NOTES.md for the
 specific bindings and each owner's follow-up. No coverage row advanced.
+
+### Native and wasm32 build from a clean integration clone
+
+[observed] A fresh local clone of port/exact3 at aa4e82d684f ran
+`./check.sh build` in 19.422 seconds with RUST_TREE unset. The
+command stopped after emitting the native library and bindings. The
+Wasm build in the full differential run uses a different entry with
+test probes. It cannot certify a Wasm build of the production entry.
+
+[observed] Fast-forwarding that clone locally to 64c9e44f8f and using
+empty target and compiler cache directories took 35.628 seconds for
+`./check.sh build` on 3214567e. RUST_TREE and EXACT3_PIN were unset.
+PATH guards rejected Cargo, rustc, rustup and Node. A compiler wrapper
+recorded three calls, required --lean and the same xtc.lsrk each time,
+and forwarded only verify and build to the pinned compiler. The working
+tree was clean before and after the command. A second run with the
+ordinary compiler path and that same cache took 33.049 seconds and
+reproduced both outputs byte for byte. The local merge leaves the
+coordinator's branch untouched.
+
+| Output | Bytes | SHA-256 |
+|---|---:|---|
+| xtc.lsrk | 317,213 | 3ead3fe23d4c0205582a4c35a834825c4dce0251fc710f0ffda940e85c3d3306 |
+| libxtc.a, traced, SDK 27.2 | 895,864 | 5672ae0b07c47a5ec10ec012a5fe707868e556a1bf61aece21be91fdbfff9654 |
+| libxtc.a, direct, SDK 26.5 | 895,864 | 9f013f6cca4d17de6008166e51a98c220446612b40d7b1d3cb14658d3cea9497 |
+| libxtc.wasm | 629,701 | 0e50cdd3c166d3ef6b9ff2f15cb5077e1618d105d500ef1c2bb2ec433f94e4d7 |
+
+[observed] Running directly in the clean integration clone at 6510c073c5,
+with a second empty cache and target directory, took 28.180 seconds.
+The ordinary lane build took 25.907 seconds and matched that direct
+build byte for byte. The first archive comparison against the traced
+run failed at byte 15,013. The outer Python launcher supplied the
+Xcode SDK setting, while direct invocation selected the Command Line
+Tools SDK. Across all 46 objects the only differences were the SDK
+and minimum OS fields of LC_BUILD_VERSION and the corresponding
+archive member names. The Wasm file, bindings and entry source were
+identical in all three directories. These SDKs target different OS
+versions. Use the same SDK and a fresh compiler cache for comparisons.
+
+Both targets had 6,607 Lean approvals and 3,169 residual checks. A
+separate comparison of the native names from `nm -gU` with the function
+names from `WebAssembly.Module.exports` found the same 459 names. These
+include all 177 public group functions and all 90 functions in the
+18 modules still awaiting production callers. The test-only rotation
+group contributes no second implementation. No K test or Rust build
+runs inside the fleet command. A separate driver check omits the
+replay fixtures and rejects a missing group, failure at each of the
+three commands and a successful compiler that leaves no Wasm output.
+
+[observed] The initial attempt to import all 90 functions failed with
+LSR0202 on unused imports, starting with xtc_appstage_new. The
+[assembler](oracle/joined.py) now joins the definitions once, retaining
+their own imports and leaving out the probes. Each group still tests
+the graph its production code calls. Rotation links the full archive.
+The presence of an export does not establish a live call.
+
+The new build branches changed the digest of oracle/check.py. Against
+9436cd721b, the Python syntax trees after selecting the non-build
+branches matched. The previous input digests, sources and 35 ordered
+refusals in each payload replay were verified before recording both
+keys and the original receipt digests in [seed-locks](oracle/seed-locks.json).
+The walker sample moved from input digest
+523bf8fd5969670257370e79bbcdbecabd3c98a04459cf3aa919923cb31f6d20 to
+the [new digest](oracle/sweep-inputs.json) with the same compiler,
+K, vectors and 40 results. No K source or vector changed for this build.
+
+### Integration after the build change
+
+[observed] The separate full check took 25 minutes 13 seconds. All ten
+groups passed. The nine production groups verified 8,302 fixed cases,
+103 million generated comparisons and 1,437 cached refusals. The joined
+replay verified 35 cached payload refusals. The rotation check linked
+the same whole-crate input digest as the cold build and passed seven
+original cases, 433 fixed traces, 433 live traces and seven fresh edits.
+
+Stock and overlay each passed 96 original toolchain tests. The overlay
+logged 92,845 calls to 137 of the 162 required bindings. Running those
+96 cases separately reached the same symbols in 92,851 calls. The
+additional calls were three xtc_bundle_step, one xtc_transport_remaining
+and two xtc_transport_step. The optional-parts deadline case passed in
+both modes. Both CLI runs passed 166 tests and failed only
+every_cli_id_is_produced_by_its_fixture. The overlay logged 31 calls.
+The [combined check](combined.json) and the saved-report review both
+returned 1. The 25 uncalled bindings listed in [the lead notes](LEAD-NOTES.md)
+still block rung 3. No coverage row changed.
+
+### Storage and transport at 9103dc16d5
+
+[observed] The next integration branch added 75 storage files or
+changes and 49 in transport. Its clean `./check.sh build` exited 1
+with `ValueError: transport must stage the dependency xtc_download.lsrk in its join.order`.
+The parent also had to read storage/imports.lsrk once and stage the
+complete, parent and index definitions. I retained the low-level
+assembler pinned by both groups' sweep manifests. A temporary module
+search path in [production.py](oracle/production.py) supplies the
+shared files without changing the base snapshot. The isolated entry
+and every imported module match each group's evidence hashes.
+
+[observed] A clean local fast-forward to 6dced5f31b built both targets
+in 22.198 seconds with empty target and cache directories and no
+RUST_TREE. Both reported 6,949 approvals and 3,407 residual checks.
+The entry SHA-256 was c73f74c5f24404fc67f5f48c7bd7a933bad70ebad8dee93b84c39dcf223efe98.
+The native and Wasm export sets agreed on 467 functions, including
+185 public group functions and 65 from the remaining 13 modules with
+no callers. A separate Cargo build compiled all test binaries against
+the new bindings. The adapter now requires 165 symbols, including
+xtc_place_chain, xtc_cache_pack and xtc_cache_payload.
+
+I verified storage's pinned inputs and 234 retained samples and all
+15 transport file receipts. The consolidated ledger covers 150 K
+implementations, 1,125 refusals and 13 documented equivalents.
+The storage import list has no executable K. The old storage notes
+in the root survivor file now live in the group's own ledger.
+The archived walker log records 40 fast refusals and zero slow runs.
+I verified its previous digest against e6b97b9ee9, then compared the
+isolated assembled files, all vendor K, scripts, vectors and verdicts
+before recording that stage explicitly. A change to a different
+group no longer invalidates these isolated results. No retrospective
+claim covers an edit that reached the slow stage.
+
+### Second clean build and the first joined audit
+
+[observed] The toolchain tree at 31a620780c and 9103dc16d5 was
+37b9deacd0988c59c47dcfef4d7b0520045470c3. A clean checkout of the
+newer integration revision reproduced the missing xtc_download.lsrk
+exception. After a local fast-forward to 2d45ee53a4, the same build
+with empty caches, empty targets and RUST_TREE unset took 162.93
+seconds under load. The source, bindings, native library and Wasm
+matched the earlier 22.198 second build byte for byte. Both targets
+reported 6,949 approvals and 3,407 residual checks. The coordinator
+must integrate the lead changes for the fleet checkout to see them.
+
+[observed] Storage compared 462 fixed transcripts, eight million
+generated cases, 1,198 filesystem cases and 2,663 portable NT
+comparisons. It rejected all 100 targeted faults. Its 36 Unix
+bindings rejected masked answers, and 45 native entries including
+modeled NT requests rejected skips and changed answers. The storage
+overlay logged 46,248 K calls in 96 tests. The only uncalled storage
+binding was xtc_admit_step. The stock and adapted CLI each passed
+166 cases and failed the diagnostic fixture.
+
+[observed] Transport compared 869 transcripts, one private protocol
+test and 12 million generated cases. It refused 210 targeted edits
+and checked skip, change, probe and stock substitution at all 32
+entries. Its own joined audit used the production graph with active
+callers, with 6,905 approvals and 3,395 residual checks. Both stock
+and overlay passed all 96 original tests. Of 93,705 completed K
+calls, 11,913 were in transport. The audit reached 140 of 165
+bindings. The three new storage entries ran 313, 74 and eight times.
+The remaining 25 gaps are listed in [the lead notes](LEAD-NOTES.md).
+
+The transport audit's dependent build ran out of space on the shared
+disk. Stock failed compiling phf_macros and exact-core. The overlay
+could not write the fingerprint for exact-engine-origin-development.
+Neither failure counts as a test. The two outputs remain in the
+transport recheck. The adapter now releases the private stock target
+after the last reference run and before linking the dependent overlay.
+It retains both logs, names and refusal sets.
+
+The saved-report review checks transport's failed exit separately
+from its successful differential. I altered the witness, exit status,
+impact digest, command digest and input digest one at a time in
+scratch. Review rejected each change and verified all 210 original
+builds and refusals. Removing either a storage refusal or a rejected
+stock substitution also failed review.
+
+### Completed integration retry and root check
+
+[observed] I reran `./transport/check.sh integration` in a disposable
+copy with a fresh target. The [retry](oracle/rechecks/transport/integration-retry.json)
+and the final [root run](evidence.json) used the same adapter artifact,
+ba45946f493d12d2fbb1afabda5ee1f30a644c8fe238ba55e4e7cc01ee722006.
+Both stock and adapted runs passed 96 original toolchain cases.
+Both CLI runs passed 166 and failed only
+every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237.
+The retry reached 29 of 32 transport bindings in 11,913 calls in the
+toolchain suite and one transport call in the CLI. The 25 missing
+bindings still failed both audits. The disk failure remains in
+[the initial receipt](oracle/rechecks/transport/evidence.json).
+
+The full check took 75 minutes 55 seconds. The [combined report](combined.json)
+records the two failing exits, group-transport and joined. All nine
+production differentials passed 8,459 fixed cases on three arms and
+Wasm and 104 million generated cases. The four changed graphs ran
+614 targeted edits afresh. The other five verified 870 saved refusals.
+The joined graph also rejected the same 35 payload edits directly.
+Rotation compared 433 fixed and 433 live traces, with seven original
+tests on both builds and seven rejected mutations. The 45 shared suites
+passed 66 three-arm tests and rejected 282 contract violations.
+
+The root toolchain overlay recorded 93,747 calls. All 96 cases ran
+separately in 17 suites and reached the same 140 entries in 93,765
+calls. Those runs added nine xtc_bundle_step calls, six xtc_transport_step
+and three xtc_transport_remaining. The CLI logged 31 calls across nine
+bindings. The stock comparison matched both suites. The saved-report
+review verified the group and joined results and returned 1. No
+coverage rung changed. All 94 vendor K files matched their upstream
+sources, including the base modules at snapshot 007.
