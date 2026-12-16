@@ -358,3 +358,68 @@ All 53 tests passed on each native arm and Node wasm32. The run compared
 1,024 wide products. Stock and integrated passed 273 motion and 13
 web-motion tests each. All 408 binding omissions, 37 module omissions
 and five wrong answers were detected. No mutation receipts were reused.
+
+## Shared clock origins on 335a4d45
+
+[observed] The [clock sibling](shared/clock_rows.lsrk) maintains sorted
+byte names and the associated origins and pending times across calls.
+No Rust origin tuples or rebuilt offset vectors survive. K checks the
+full capacity of both buffers before moving suffixes for insertion. The
+standalone clock tests passed optimized native, ASan/UBSan, Pilot and
+Node wasm32. The [initial scratch benchmark](oracle/clock-preflight.log)
+could not find ../base/snapshot. After copying the published snapshots
+into the isolated tree, all 14 vendor comparisons and all nine benchmark
+rounds passed.
+
+[observed] Two of four [initial samples](oracle/kmutate-clock-first.tsv)
+survived. The empty clock start returned the wrong status. The private
+name comparator accepted a span beyond the end if its start was valid.
+A zero-length fixed array failed with `[LSR0102] FixedArray[T, N] requires positive integer length N <= 1048576`. A mutable prefix
+obtained with take_mut(0) allowed a direct empty call. The revised check
+also appends three [misuse probes](oracle/clock_contracts.lsrk) to a
+scratch copy of the sibling. Both native executables and wasm32 must
+report status 4. Pilot must name the failing precondition. I verified
+that changing the range guard to a disjunction made the past-end probe
+succeed, which the checker rejects. Both survivors were refused on
+repeating the same seed and budget.
+
+[observed] The [current sample](oracle/kmutate-335a4d45.tsv) covers
+only the four changed implementation files. All eight faults were
+refused with zero timeouts. The [previous sample](oracle/kmutate.tsv)
+remains the record for unchanged implementations under 2f0700f0.
+
+[observed] The repository gate hit its 60-second limit on 3 attempts. All four components passed individually. The unchanged gate then passed in 46.06s. The [gate log](oracle/repo-check.log) includes
+all attempts. The passing run checked 22 budget tests, issue format and
+2,169 references across 328 LLP documents.
+
+[observed] The clock adoption passed `./check.sh resume` on
+`335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`. The library and replay use
+78 inputs and 4 linked modules. The joined SHA-256 digest is
+`19c9c023f1670ef1696065dfb57a7528386a81de968a320272e8aafbe91e99ff`. All 12 groups passed.
+
+| Check | Result |
+| --- | --- |
+| Lean library on native64 | 5,715 approved and 4,016 residual |
+| Lean library on wasm32 | 5,715 approved and 4,016 residual |
+| Lean replay on wasm32 | 7,218 approved and 5,603 residual |
+| Reference data | 89,453 records from 29 captures |
+| Joined tests | 55 each on optimized native, ASan/UBSan, Pilot and Node wasm32 |
+| Contract refusals | 3 on each of the same four modes |
+| Wide products on wasm32 | 1,024 |
+| Permanent mutations | 29 controls and 656 refused, including 609 identical receipts from the timeline run |
+| Mutations rebuilt for the clock replay | 47 |
+| Stock and integrated | 273 motion and 13 web-motion tests each |
+| Generated comparisons | 21,000,000 |
+| Adapter observers | 42,542 public records and 299 additional observations |
+| Omitted calls | 37 modules and 410 individual bindings rejected |
+| Replaced answers | 10 substitutions rejected by the original motion suite |
+
+[observed] Nine rounds of the drag benchmark in an isolated copy agreed
+on checksums. The median per operation and median process peak RSS were
+173.65 ns and 2,113,536 bytes peak RSS for stock Rust,
+172.88 ns and 2,146,304 bytes peak RSS for a duplicate stock control
+and 302.34 ns and 1,982,464 bytes peak RSS for the integrated adapter.
+The median paired time increase for K was 69.32%. Work ran on a shared
+machine. All 78 inputs, generated module hashes and adapter sources were
+compared with the benchmark copy. This workload measures velocity
+tracking. It does not measure the cost of a timeline edit or clock join.

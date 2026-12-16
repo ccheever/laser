@@ -2,6 +2,12 @@
 // Included in the same private fixture module for both builds.
 pub fn adapter_scenario() {
     std::panic::set_hook(Box::new(|_| {}));
+    let mut switched = Sim::new::<SwitchGame>(Switch::default(), 0, Identity::default()).unwrap();
+    switched.set_args(Switch { paused: true });
+    assert!(switched.is_paused());
+    switched.set_args(Switch { paused: false });
+    switched.step(1);
+    assert_eq!(switched.tick().0, 1);
     let (mut sim, _) = started(2);
     let initial = sim.lifetime().clone();
     let _recording = sim.record_inputs();
@@ -40,4 +46,15 @@ pub fn adapter_scenario() {
     println!("{moving} {kept} {exhausted} {other} {poisoned}");
     println!("{frames:?} {held} {released} {same} {open} {confirmed} {} {} {refused} {foreign}",
              sim.tick().0, child.tick().0);
+}
+
+// Queued changes exercise the live adapter through Sim::refresh_pause.
+#[derive(Clone, Copy, Default, Data)]
+struct Switch { paused: bool }
+struct SwitchGame;
+impl Game for SwitchGame {
+    type Args = Switch;
+    fn registration() -> Registration { Registration::new().pause("paused") }
+    fn setup(_: &mut World, _: &Switch) {}
+    fn tick(_: &mut World, _: &Input, _: &Switch) {}
 }

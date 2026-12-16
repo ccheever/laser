@@ -5,3 +5,5 @@ display.lsrk	84	exponent>1	exponent>0	Only the positive and negative smallest no
 display.lsrk	15	*% and +%	* and +	A limb is at most 2^32-1. The factor is at most 2^32 and the incoming carry is smaller than the factor, so the intermediate cannot exceed 2^64-1. Checked arithmetic cannot trap here.
 look_read.lsrk	36	pos<keys.len	pos<=keys.len	Only pos == keys.len differs. The added iteration returns false at keys.len-pos<4 before any read. The original loop falls through to false. Both return with no effects.
 refusals.lsrk	3	pos>dst.len	pos>=dst.len	The only new early return has pos == dst.len. The remaining length is zero, so the original second guard already refuses before writing the 18-byte digest.
+roots.lsrk	43	false	true	The immediately preceding share left a valid capture with two claims. The empty opened root has the same kind and two claims cannot overflow. The next share cannot fail on this path.
+roots.lsrk	46	false	true	A successful put and three successful shares give four claims. Restoring the identical live root preserves that count. No other access to this local arena is possible before the check.

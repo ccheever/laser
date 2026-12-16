@@ -1,0 +1,35 @@
+from "cargo_metadata.lsrk" import AtCargoRange, at_cargo_fits
+
+// MAX is None. A present empty string is an ordinary interned ID.
+// dev is the ID of the exact UTF-8 string "dev" in the same table.
+pub record AtCargoKind:
+	kind: u32
+	target: u32
+
+pub fn at_cargo_kind_new(kind, target: u32) -> AtCargoKind:
+	return AtCargoKind(kind:, target:)
+
+pub fn at_cargo_kind_append(edit rows: Arena[AtCargoKind], row: AtCargoKind) -> bool:
+	facets fuel
+	return rows.push(row)
+
+pub fn at_cargo_kind_find(rows: Arena[AtCargoKind], kinds: AtCargoRange, kind, target: u32) -> u32:
+	facets no_gc, fuel
+	if not at_cargo_fits(range: kinds, length: rows.len): return 4294967295
+	for i in 0..<kinds.count:
+		let slot=kinds.first+i
+		let row=rows.at(slot)
+		if row.kind==kind and row.target==target: return slot
+	return 4294967295
+
+pub fn at_cargo_kind_used(row: AtCargoKind, dev: u32) -> bool:
+	requires dev!=4294967295
+	return row.kind!=dev
+
+pub fn at_cargo_kinds_used(rows: Arena[AtCargoKind], kinds: AtCargoRange, dev: u32) -> bool:
+	facets no_gc, fuel
+	requires dev!=4294967295
+	if not at_cargo_fits(range: kinds, length: rows.len): return false
+	for i in 0..<kinds.count:
+		if at_cargo_kind_used(row: rows.at(kinds.first+i), dev:): return true
+	return false

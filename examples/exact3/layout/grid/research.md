@@ -6,7 +6,7 @@
 **Author:** Codex
 **Date:** 2026-12-15
 
-The [final study](#geometry-and-placement-handoffs-on-9d7587d8)
+The [current study](#cross-group-ownership-on-335a4d45)
 and [report](REPORT.md) cover all twelve groups. Earlier sections
 describe the compiler and integrations available at each step. Some
 of their build failures have since been fixed.
@@ -1921,3 +1921,123 @@ versions cannot be attributed to the sizing edits. Rust led all ten
 integrated medians. Keep shipping Rust. An integrated optimization
 pass should measure the cost of batching calls at the same credit
 boundaries and repeat the ownership and cancellation checks.
+
+## Cross-group ownership on 335a4d45
+
+[observed] The [inventory](SEAMS.tsv) was taken before the sizing
+lane reopened its row. The three interfaces involve six distinct
+source files with 5,325 newline characters. One row, lib.rs, appears
+in all three. These are interface consumers. Adding those counts to
+coverage would double count work. The [export list](EXPORTS.md)
+freezes the new layouts separately from the original 30 records.
+The [API requests](NEEDS.md) concern the lifetime and identity of
+the solver's existing objects.
+
+### Placement, child traversal and baseline distances
+
+[observed] Placement already had the two endpoint tables. Enumerating
+their entries into Rust maps forced another publication step and moved
+release into the reader. Retaining the key lists in the placement
+session gives sizing a read-only lookup until retirement. Absence and
+a stored zero must stay distinct. [All 2,924 prefixes](oracle/seam-runs/coverage.json)
+matched the Rust release queue. Skipping a lookup or returning zero
+for every delta failed the comparison.
+
+[observed] The frame retains a choice across suspension. A function
+parameter cannot represent this lifetime. A u32 selector stored in
+GdChildWalk is matched once, when a cursor is created. The
+[layout API implementation](vendor/layout/api/tree/children.lsrk)
+owns nested traversal. Its [scanner](vendor/layout/api/tree/scan.lsrk)
+compares source identity, version and byte offset across partial
+reads. The adapter answers requests against the borrowed tree. A
+36-step principal traversal and a 27-step measured traversal matched
+the original Rust walker at every step, including suspension. The
+[controls](oracle/seam-runs/walk.json) reject an uninitialized cursor
+and the other traversal mode.
+
+[observed] Four signed-distance maps moved from Rust vectors to lazy
+GdBaselineMap sessions. A separate presence bit preserves zero,
+negative values and both signed extrema. The K store checks capacity
+and merges by maximum. A hole in a grown arena remains absent. The
+[map probe](oracle/baseline_probe.rs) compared 16,416 replies against
+Rust ordered maps and checked both wide indices and frame reuse.
+The [combined run](oracle/seam-runs/baseline.json) rejected a missing
+write, a missing read and a substituted zero.
+
+[observed] An initial baseline mutation erased the push inside a
+length-controlled loop. The native mutant stopped making progress.
+I terminated its two running test executables and discarded the
+sample. The revised loop fixes its end at the checked key plus one.
+A one-byte arena now tests refusal. The fresh [sample](oracle/shared-sample.tsv)
+contains 112 edits to five files. It rejected 110. The two
+[equivalent edits](mutation-survivors.tsv) change an unused value
+on a miss and rewrite an equal distance. The mutation runner checks
+each copied implementation against the original cases.
+
+### Language and measurement
+
+[observed] Direct imports work for preconditions on u32 indices and
+for the arena of public cells on both targets. A native owner must
+still include executable helpers in its entry file. The group
+sources remain separate. The [scratch assembly](oracle/seams.py)
+adds the functions to the owner and checks that each replacement
+matches the expected input. The selectors depend on private types
+of an existing layout module and use one joined copy of it.
+
+### Sub-RFC for owner calls to shared functions
+
+[inferred] Permit a generated owner to call the same imported
+function over a borrowed arena that an ordinary linked K test can
+call. Check the definitions and the precondition before the edit.
+Keep the arena inside the session and end the borrow before growth,
+retirement or another host call. Reject any exported borrowed arena
+and any returned row that retains a reference into it. The baseline
+fixture is a small acceptance test. Require the native owner and
+ordinary Wasm test to agree on growth, a failed push, absent rows
+and signed extrema. Compare compile time, emitted code size and
+lookup cost with the current single-entry build. No compiler change
+was made in this lane.
+
+[observed] The [initial measurements](oracle/baselines/grid-seams/cost.json)
+used the three interfaces before the later sizing merge. The median
+16-child solve took 304.06% longer than shipping Rust, with ranks
+4 and 12 at +266.72% and +570.88%. Median peak RSS was 3,883,008
+bytes for Rust and 4,112,384 for the overlay. There were 15 pairs
+per workload and three fresh processes per arm for memory. All
+ten medians favored Rust. The [raw pairs](oracle/baselines/grid-seams/cost.csv)
+include the Rust repeat and dispatch order.
+
+[inferred] Crossing the native boundary for each new tree read
+can offset savings from removing Rust maps. The integrated comparison
+cannot isolate either cost. A fused operation could batch reads only
+until the next observable charge or host request. Check the cursor,
+cancellation, release counts and response to a changed text source
+at each boundary before timing that experiment. Keep shipping Rust.
+
+### Sizing integration at 549c1a092f
+
+[observed] The incoming sizing publication marks sizing.rs partial.
+The coverage map identified in that row is now borrowed directly
+from placement. The merged arithmetic handles signed products using
+the build profile supplied to the K owner. The updated sample has
+19 initial survivors. Twelve correspond to fixed tests. The two
+[lead probes](oracle/sizing_followup.py) distinguish failed candidate
+allocation from arithmetic overflow and enforce the owner's default
+release arithmetic. The [five remaining cases](mutation-survivors.tsv)
+have equivalent results. The lead's handoff records the exact row
+for the sizing writer to use after the full verification.
+
+[observed] The base refresh verified that fields, number and text
+have identical bytes in snapshots 006 and 007. The first archive
+still referred to 006 in the root coverage ledger. Its inventory
+check failed on the missing text path. I updated both names inputs
+to 007 and restarted the whole check.
+
+[observed] The first merged sizing run passed 103 tests on all three
+arms and compared one million finalizers and one million axes in each
+profile. Its fixed mutation stage then failed. Extracting only
+test_gd_sz_indefinite_free omitted the preceding helper, yielding
+`[LSR0102] unknown K function gd_sz_free_after`. This was a harness
+failure. The lead now prepends the original helper to that single
+test in scratch. The targeted rerun compared all staged K input bytes
+with the publication. All eight final seeds failed their named tests.

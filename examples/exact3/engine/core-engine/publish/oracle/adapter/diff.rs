@@ -1,3 +1,14 @@
+fn node_words(n:&Node)->[u64;9]{
+    [n.key(),n.kind as _,n.flags as _,n.x.to_bits() as _,n.y.to_bits() as _,
+      n.width.to_bits() as _,n.height.to_bits() as _,n.children_offset as _,n.children_count as _]
+}
+fn same_item(a:&Item,b:&Item)->bool{
+    k::ce_publish_node_equal(&node_words(&a.node),&node_words(&b.node),&a.children,&b.children).unwrap()
+}
+fn same_tables(a:&Tables,b:&Tables)->bool{
+    a.roots==b.roots && a.items.len()==b.items.len() &&
+        a.items.iter().zip(&b.items).all(|(old,new)|same_item(old,new)) && a.sides==b.sides
+}
 fn matches(node:bool,old:&[u64],new:&[u64])->(Vec<u32>,Vec<u32>){
     let mut pairs=vec![0;new.len()];
     let mut gone=vec![0;old.len()];
@@ -11,6 +22,7 @@ fn compare<'a>(held:&Tables,tables:&'a Tables)->Change<'a>{
     let keys=|t:&Tables| t.items.iter().map(|i|i.node.key()).collect::<Vec<_>>();
     let (old,new)=(keys(held),keys(tables));
     let (before,after)=(edges(held),edges(tables));
+    let same_edges=k::ce_publish_same_edges(&before,&after).unwrap();
     let (indices,gone)=matches(true,&old,&new);
     let mut wiped=Vec::new();
     let mut removals=Vec::new();
@@ -22,8 +34,8 @@ fn compare<'a>(held:&Tables,tables:&'a Tables)->Change<'a>{
     }
     let mut items=Vec::new();
     for (item,i) in tables.items.iter().zip(indices){
-        let same=i!=0 && held.items[i as usize-1]==*item;
-        if k::ce_publish_item(item.node.key(),same,&before,&after).unwrap(){items.push(item)}
+        let same=i!=0 && same_item(&held.items[i as usize-1],item);
+        if k::ce_publish_item(item.node.key(),same,same_edges,&before,&after).unwrap(){items.push(item)}
     }
     struct Diff<'a>(&'a Sides,&'a Sides,&'a [u64],Sides,Vec<Removal>);
     impl Visit for Diff<'_>{

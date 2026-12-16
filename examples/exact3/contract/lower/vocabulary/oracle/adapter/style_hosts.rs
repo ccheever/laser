@@ -22,6 +22,7 @@ pub(crate) fn undrawn(
     let mut nodes = Vec::new();
     let mut attrs = Vec::new();
     let mut spans = Vec::new();
+    let mut coordinates = Vec::new();
     let mut exprs = Vec::new();
     let mut todo: Vec<_> = view.iter().rev().map(|v| (u32::MAX, v)).collect();
     while let Some((parent, node)) = todo.pop() {
@@ -32,13 +33,14 @@ pub(crate) fn undrawn(
         } = node
         {
             for attr in Rows::of(given, styles).all() {
-                let span = spans
-                    .iter()
-                    .position(|s| *s == attr.span)
-                    .unwrap_or_else(|| {
-                        spans.push(attr.span);
-                        spans.len() - 1
-                    });
+                let span = spans.len();
+                spans.push(attr.span);
+                coordinates.extend([
+                    attr.span.source_id,
+                    attr.span.line,
+                    attr.span.col,
+                    attr.span.end_col,
+                ]);
                 let (raw, mut projection, _) = project(&attr.value);
                 let base = u32::try_from(text.len()).unwrap();
                 text.extend(raw);
@@ -51,7 +53,7 @@ pub(crate) fn undrawn(
                 exprs.extend(projection);
                 attrs.extend([
                     u32::try_from(exprs.len()).unwrap(),
-                    span as u32,
+                    u32::try_from(span).unwrap(),
                     attr.span.line,
                     attr.written as u32,
                 ]);
@@ -76,6 +78,7 @@ pub(crate) fn undrawn(
         &nodes,
         &attrs,
         &exprs,
+        &coordinates,
         &mut scopes,
         &mut groups,
         &mut warnings,

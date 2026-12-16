@@ -1,0 +1,148 @@
+// The caller loans bytes. Each finished probe is immutable, even while
+// checking the next override. Zero is never a published offset.
+pub record FormaFoldings:
+	end: u32
+	active: u32
+	count: u32
+	errors: u32
+
+fn forma_folds_word(edit dst: Slice[u8],p,v: u32) -> u32:
+	requires p+4<=dst.len
+	dst[p]=as_u8(v)
+	dst[p+1]=as_u8(v>>8)
+	dst[p+2]=as_u8(v>>16)
+	dst[p+3]=as_u8(v>>24)
+	return p+4
+
+fn forma_folds_copy(edit dst: Slice[u8],p: u32,text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if p==0 or dst.len-p<4 or text.len>dst.len-p-4: return 0
+	let a=forma_folds_word(edit dst:,p:,v: text.len)
+	for i in 0..<text.len:
+		dst[a+i]=text[i]
+	return a+text.len
+
+pub fn forma_folds_create() -> FormaFoldings:
+	return FormaFoldings(end: 4,active: 0,count: 0,errors: 0)
+
+// The caller supplies a design generation and an override handle.
+// No result can be looked up until finish seals its end offset.
+pub fn forma_folds_begin(edit book: FormaFoldings,design,probe,tuples: u32,edit dst: Slice[u8]) -> u32:
+	requires book.end<=dst.len
+	if book.active!=0 or dst.len-book.end<20: return 0
+	let h=book.end
+	let a=forma_folds_word(edit dst:,p: h,v: 0)
+	let b=forma_folds_word(edit dst:,p: a,v: design)
+	let c=forma_folds_word(edit dst:,p: b,v: probe)
+	let d=forma_folds_word(edit dst:,p: c,v: tuples)
+	book.end=forma_folds_word(edit dst:,p: d,v: 0)
+	book.active=h
+	return h
+
+// Kinds 0..8 are in Forma order. Keep the actual number bits for
+// bounds, including signed zero. Never recover them from rounded CSS.
+pub fn forma_folds_value(edit book: FormaFoldings,name,css: Slice[u8],kind,tuple,variant: u32,bits: u64,edit dst: Slice[u8]) -> bool:
+	requires book.end<=dst.len
+	let p=book.end
+	if book.active==0 or book.errors!=0 or kind>8 or dst.len-p<24: return false
+	if tuple>=dst.read_u32_le(book.active+12): return false
+	let a=forma_folds_copy(edit dst:,p: p+24,text: name)
+	let end=forma_folds_copy(edit dst:,p: a,text: css)
+	if end==0: return false
+	let b=forma_folds_word(edit dst:,p:,v: end)
+	let c=forma_folds_word(edit dst:,p: b,v: kind)
+	let d=forma_folds_word(edit dst:,p: c,v: tuple)
+	let e=forma_folds_word(edit dst:,p: d,v: variant)
+	let f=forma_folds_word(edit dst:,p: e,v: as_u32(bits&0xffffffff))
+	let g=forma_folds_word(edit dst:,p: f,v: as_u32(bits>>32))
+	book.end=end
+	return true
+
+pub fn forma_folds_icon(edit book: FormaFoldings,name,sf,material,svg: Slice[u8],present: u32,edit dst: Slice[u8]) -> bool:
+	requires book.end<=dst.len
+	let p=book.end
+	if book.active==0 or book.errors!=0 or present>7 or dst.len-p<12: return false
+	let a=forma_folds_copy(edit dst:,p: p+12,text: name)
+	let b=forma_folds_copy(edit dst:,p: a,text: sf)
+	let c=forma_folds_copy(edit dst:,p: b,text: material)
+	let end=forma_folds_copy(edit dst:,p: c,text: svg)
+	if end==0: return false
+	let d=forma_folds_word(edit dst:,p:,v: end)
+	let e=forma_folds_word(edit dst:,p: d,v: 9)
+	let f=forma_folds_word(edit dst:,p: e,v: present)
+	book.end=end
+	return true
+
+// A refusal replaces every tentative value and icon. A short retry
+// cannot overwrite any row, including an earlier diagnostic.
+pub fn forma_folds_refuse(edit book: FormaFoldings,line,col: u32,id,message: Slice[u8],edit dst: Slice[u8]) -> bool:
+	requires book.end<=dst.len
+	if book.active==0: return false
+	var p=book.end
+	if book.errors==0: p=book.active+20
+	if as_u64(dst.len-p)<20+as_u64(id.len)+as_u64(message.len): return false
+	let a=forma_folds_word(edit dst:,p: p+4,v: line)
+	let b=forma_folds_word(edit dst:,p: a,v: col)
+	let c=forma_folds_copy(edit dst:,p: b,text: id)
+	let end=forma_folds_copy(edit dst:,p: c,text: message)
+	let d=forma_folds_word(edit dst:,p:,v: end)
+	book.errors+=1
+	book.end=end
+	return true
+
+pub fn forma_folds_finish(edit book: FormaFoldings,edit dst: Slice[u8]) -> u32:
+	requires book.end<=dst.len
+	let h=book.active
+	if h==0: return 0
+	if book.errors!=0:
+		let a=forma_folds_word(edit dst:,p: h+12,v: 0)
+		let b=forma_folds_word(edit dst:,p: a,v: book.errors)
+	let c=forma_folds_word(edit dst:,p: h,v: book.end)
+	book.count+=1
+	book.errors=0
+	book.active=0
+	return h
+
+pub fn forma_folds_probe(book: FormaFoldings,data: Slice[u8],design,probe: u32) -> u32:
+	facets no_gc, fuel
+	requires book.end<=data.len
+	var p: u32=4
+	for i in 0..<book.count:
+		if data.read_u32_le(p+4)==design and data.read_u32_le(p+8)==probe: return p
+		p=data.read_u32_le(p)
+	return 0
+
+// Only pass a header from begin, finish or probe, with its own loan.
+pub fn forma_folds_error(data: Slice[u8],h,i: u32) -> u32:
+	facets no_gc, fuel
+	if h==0 or i>=data.read_u32_le(h+16): return 0
+	var p=h+20
+	for j in 0..<i:
+		p=data.read_u32_le(p)
+	return p
+
+pub fn forma_folds_find(data: Slice[u8],h: u32,name: Slice[u8],tuple: u32,icon: bool) -> u32:
+	facets no_gc, fuel
+	if h==0 or data.read_u32_le(h+16)!=0: return 0
+	var p=h+20
+	while p<data.read_u32_le(h):
+		let is_icon=data.read_u32_le(p+4)==9
+		if icon==is_icon and (icon or tuple==data.read_u32_le(p+8)):
+			var field=p+24
+			if icon: field=p+12
+			if data.read_u32_le(field)==name.len and data.eq_at(field+4,name): return p
+		p=data.read_u32_le(p)
+	return 0
+
+// Start with after=0. Pass the previous returned row to enumerate
+// the first tuple of duration and easing tokens in declaration order.
+pub fn forma_folds_timing(data: Slice[u8],h,after: u32) -> u32:
+	facets no_gc, fuel
+	if h==0 or data.read_u32_le(h+16)!=0: return 0
+	var p=h+20
+	if after!=0: p=data.read_u32_le(after)
+	while p<data.read_u32_le(h):
+		let k=data.read_u32_le(p+4)
+		if (k==5 or k==6) and data.read_u32_le(p+8)==0: return p
+		p=data.read_u32_le(p)
+	return 0

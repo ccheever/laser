@@ -32,3 +32,5 @@ shared/patches.lsrk	55	>	>=	The private attach helper gets a successful push len
 shared/styles.lsrk	38	>=	>	Box offset equal to heap length reaches la_style_block, which rejects id>=h.len before any read.
 shared/styles.lsrk	38	>=	>	Text style at heap length cannot be null in a valid box heap. la_style_block rejects id>=h.len.
 shared/styles.lsrk	38	>=	>	Bytes at heap length violate the empty-text invariant or fail la_style_block for a nonempty string.
+shared/layout_job.lsrk	102	false	true	The solver return has already checked the live call and remaining credit. The next check matches budget[0]. Nothing changes any of these inputs before la_frame_end.
+shared/layout_job.lsrk	109	false	true	The call closed and any answer drained. The child has a checked kind, solver and flags, and a slot was reserved before the debit. la_frame_push always succeeds here.

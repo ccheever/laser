@@ -1,0 +1,36 @@
+// The frame index holds the first matching row in each frame.
+// A query borrows one (region, row+1, ref tag, ref index) per frame.
+// The inner frame wins. Empty regions count even without bindings.
+fn ct_dr_pair(x,y: u32,edit dst: Slice[u8]) -> u32:
+	let n=ct_ca_selector(n: 0,k: x,edit dst:)
+	return ct_ca_selector(n:,k: y,edit dst:)
+
+fn ct_dr_write(p: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let count=(p.len-5)/5
+	for i in 0..<count:
+		let j=p.len-5*(i+1)
+		if p[1]==p[j] and p[2]==p[j+1] and p[3]==p[j+2] and p[4]==p[j+3]:
+			return ct_ag_result(code: 1,n: ct_ca_selector(n: 0,k: p[j+4],edit dst:))
+	return 0
+
+@export_abi
+pub fn ct_driver_scope(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==2: return ct_dr_write(p:,edit dst:)
+	if p[0]==3:
+		if p[1]==11: return 0
+		for i in 0..<a.len:
+			if a[i]==35 or a[i]==64: return 0
+		return 0x100000000
+	let count=(p.len-1)/4
+	var depth: u32=0
+	for i in 0..<count:
+		let frame=count-i
+		let j=4*frame-3
+		if p[0]==1 and p[j+1]!=0:
+			let kind=p[j+2]
+			var index=p[j+3]
+			if kind>=7 and kind<=9: index=depth
+			return ct_ag_result(code: frame,n: ct_dr_pair(x: p[j+1]-1,y: index,edit dst:))
+		if p[j]!=0: depth+=1
+	if p[0]==1: return 0
+	return ct_ag_result(code: depth,n: 0)

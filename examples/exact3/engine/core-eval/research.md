@@ -456,3 +456,37 @@ on both inputs and crosses the generated ABI per comparison. Neither
 side allocates per comparison. This workload covers one comparator,
 not the evaluator. The full clean check used 2,071,380 KiB peak RSS
 and 32:18 wall time, mostly Rust and K builds under shared load.
+
+
+## Publishing Step and Trap for contract/cli
+
+contract/cli asked for the evaluator in K: lower code, run it against
+borrowed scope operations, and return the trap, its location and its
+display detail. The evaluator already did this through `ce_drive`'s
+23-word state protocol. Publishing it added two fixed records and six
+wrapper operations. The rest was packaging. Compiler update 6's
+cross-file `pub record` and `pub fn` imports were enough to make the
+evaluator importable as a module. Each module is generated from the
+crate sources and committed, and the check refuses any copy that
+differs from the sources [observed].
+
+Two consumer tests import only the vendored files. They pass on all
+three arms. Each was shown able to fail [observed]:
+
+- Changing one expected trap pc in the test failed it.
+- Swapping the pc and op words in the published `ce_eval_resume` failed it.
+- Changing one expected redirect URL failed it.
+
+The two modules load into one import graph. A crate that also vendors
+base text or core-route will hit duplicate exported names (`base_*`,
+`loc_policy`), because K requires exported names to be unique across a
+graph [observed].
+
+`shared_api.lsrk` was sampled like the other files: seed 1, 12 edits,
+with the new `shared` suite in `oracle/km.py`. That suite regenerates
+the module and runs the consumer test. 8 edits were refused. The 4
+survivors were real gaps: short job and state buffers, and a request
+outcome that must report no result range. A fifth consumer test now
+refuses all 4. The rows are appended to `mutation-results.tsv`, which
+now holds 312 rows [observed].
+

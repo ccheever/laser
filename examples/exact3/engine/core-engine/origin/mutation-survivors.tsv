@@ -1,0 +1,2 @@
+file	line	was	became	reason
+terminal_companion.lsrk	180	>=	>	The heap compares distinct u64 pairs. Low words are unique row positions even when keys repeat. Sifting compares different indices before compaction so equality is unreachable.

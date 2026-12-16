@@ -103,7 +103,7 @@ def tests(raw):
     if 'instances' in checks: text+='\n'+(root/'project.lsrk').read_text()
     if 'reads' in checks: text+='\n'+(root/'sharing.lsrk').read_text()
     if 'name' in checks and 'admit' in checks:
-        for name in ('catalog','directory','preparation','registry','vertices'):
+        for name in ('catalog','directory','preparation','registry','vertices','visits','thunks','subjects'):
             text+='\n'+(root/(name+'.lsrk')).read_text()
     for tag,lines in checks.items():
         for i in range(0,len(lines),8):
@@ -119,7 +119,9 @@ def main(mode):
     compiler=digest(Path(shutil.which(laser)).read_bytes())
     body='\n'.join(join.joined(group/f) for f in (group/'sources.txt').read_text().split())
     from folds import dependency
-    source=join.import_records(dependency(parent,join)+'\n'+body)
+    from seams import imports
+    paths=[group/f for f in (group/'sources.txt').read_text().split()]
+    source=imports(parent,work,paths)+join.import_records(dependency(parent,join)+'\n'+body)
     shutil.copyfile(parent/'types.lsrk',work/'types.lsrk')
     (work/'components.lsrk').write_text(source)
     native=['build','components.lsrk','--release','--lean','--static-lib','libcomponents.a','--emit-abi','abi']

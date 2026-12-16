@@ -1,0 +1,57 @@
+// Use separate arenas for providers and injectors. A name ID is an
+// interned spelling. Components keep their source order and repeats.
+pub record CliComponentLink:
+	key: u32
+	component: u32
+	next: u32
+
+pub record CliLinkBucket:
+	first: u32
+	last: u32
+	count: u32
+
+pub fn cli_link_key(edit keys: Arena[CliLinkBucket]) -> bool:
+	facets no_gc
+	return keys.push(CliLinkBucket(first: 4294967295,last: 4294967295,count: 0))
+
+pub fn cli_link_bind(edit keys: Arena[CliLinkBucket], edit links: Arena[CliComponentLink], key, component: u32) -> bool:
+	facets no_gc
+	requires component!=4294967295
+	if key>=keys.len: return false
+	var bucket=keys.at(key)
+	let index=links.len
+	if bucket.count!=0:
+		if bucket.last>=index or links.at(bucket.last).key!=key: return false
+	if not links.push(CliComponentLink(key: key,component: component,next: 4294967295)): return false
+	if bucket.count==0: bucket.first=index
+	else:
+		var old=links.at(bucket.last)
+		old.next=index
+		links[bucket.last]=old
+	bucket.last=index
+	bucket.count+=1
+	keys[key]=bucket
+	return true
+
+pub fn cli_link_first(keys: Arena[CliLinkBucket], key: u32) -> u32:
+	if key>=keys.len: return 4294967295
+	return keys.at(key).first
+
+// Match a complete declaration list before touching the destination.
+// A caller can retry an undersized loan using the bucket's count.
+pub fn cli_injected_by(keys: Arena[CliLinkBucket], links: Arena[CliComponentLink], key: u32, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if key>=keys.len: return 0
+	let bucket=keys.at(key)
+	if bucket.count>dst.len: return -1
+	var id=bucket.first
+	for i in 0..<bucket.count:
+		if id>=links.len or links.at(id).key!=key: return -2
+		id=links.at(id).next
+	if id!=4294967295: return -2
+	id=bucket.first
+	for i in 0..<bucket.count:
+		let row=links.at(id)
+		dst[i]=row.component
+		id=row.next
+	return as_i64(bucket.count)

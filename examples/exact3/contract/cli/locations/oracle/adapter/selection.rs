@@ -1,4 +1,20 @@
 impl SourceMap {
+    /// Compile a path with the caller's source capture mode.
+    pub fn compile_path_capturing(
+        path: &std::path::Path,
+        capture: CaptureSites,
+    ) -> Result<(exact_plan::Plan, Option<SourceMap>), crate::CompileError> {
+        super::loc_compile(path, None, capture, false).map_err(|mut e| e.remove(0))
+    }
+    /// Compile the exact supplied source without rereading the file.
+    pub fn compile_path_source_capturing(
+        path: &std::path::Path,
+        source: &str,
+        capture: CaptureSites,
+    ) -> Result<(exact_plan::Plan, Option<SourceMap>), crate::CompileError> {
+        super::loc_compile(path, Some(source), capture, false).map_err(|mut e| e.remove(0))
+    }
+
     /// Packed selection keys in lowering order.
     pub fn selection_keys(&self) -> impl Iterator<Item = u64> + '_ {
         let mut rows = vec![];
@@ -107,17 +123,19 @@ impl SelectionLoan {
 }
 
 impl SourceMap {
-    pub(super) fn loc_extent(&self, loan: &mut SelectionLoan, s: Span) {
-        loan.span(s, self.sites.extents.get(&s).copied().unwrap_or(s));
-    }
     fn selection_sites(&self, bytes: &[u8]) -> Result<Vec<u8>, String> {
         let plan = exact_plan::Plan::decode(bytes).map_err(|e| e.to_string())?;
         let mut loan = SelectionLoan::default();
-        for (i, text) in self.sources.texts.iter().enumerate() {
+        let units = self.loc_units();
+        for unit in units.rows() {
             for s in [
-                self.sources.home(i).unwrap_or_default(),
-                text.as_ref(),
-                self.sources.digests[i].as_str(),
+                self.sources
+                    .homes
+                    .get(unit[2] as usize)
+                    .and_then(|s| s.as_deref())
+                    .unwrap_or_default(),
+                self.sources.texts[unit[4] as usize].as_ref(),
+                self.sources.digests[unit[3] as usize].as_str(),
             ] {
                 let pair = loan.put(s);
                 loan.docs.extend(pair);
@@ -125,6 +143,15 @@ impl SourceMap {
         }
         self.token_selections(&plan, &mut loan)?;
         self.omitted_sites(&mut loan)?;
+        let mut ends = self
+            .loc_extents(
+                self.sites
+                    .selections
+                    .iter()
+                    .flat_map(|r| r.candidates.iter().copied())
+                    .collect(),
+            )
+            .into_iter();
         for row in &self.sites.selections {
             let at = loan.raw.len();
             loan.raw.extend([
@@ -135,7 +162,7 @@ impl SourceMap {
                 row.winner.len,
             ]);
             for &s in &row.candidates {
-                self.loc_extent(&mut loan, s)
+                loan.span(s, ends.next().unwrap())
             }
             for g in &row.guards {
                 loan.raw.extend([g.offset, g.len])
@@ -212,14 +239,7 @@ impl SourceMap {
         plan: &exact_plan::Plan,
         loan: &mut SelectionLoan,
     ) -> Result<(), String> {
-        for (source, text) in self.sources.texts.iter().enumerate() {
-            if !self
-                .sources
-                .home(source)
-                .is_some_and(|p| p.ends_with(".forma"))
-            {
-                continue;
-            }
+        for (source, _, text) in self.loc_designs(false) {
             let design = exact_forma::parse(text).map_err(|e| format!("{e:?}"))?;
             if !design.tokens.iter().any(|t| !t.whens.is_empty()) {
                 continue;

@@ -47,6 +47,13 @@ def run(level,name,args,cwd=work,mutant=False,env=None):
         skipped=name[len('skip_'):]
         ok=p.returncode!=0 and 'early return '+skipped+'\n' in s and 'panicked at' in s
         entry['refused']=ok
+    if name.startswith('change_id_'):
+        ok=(p.returncode!=0 and 'changed diagnostic ID' in s and 'test result: FAILED.' in s
+            and 'running 1 test' in s and 'index out of bounds' not in s)
+        entry['refused']=ok
+    if name.startswith('replace_cli_'):
+        ok=p.returncode!=0 and 'changed answer '+name[8:]+'\n' in s and 'panicked at' in s
+        entry['refused']=ok
     if name.startswith(('omit_cli_','omit_cl_')):
         skipped=name[len('omit_'):]
         ok=(p.returncode!=0 and 'omitted '+skipped+'\n' in s
@@ -69,8 +76,10 @@ def prepare():
     for p in (root/'vendor/base').glob('*.lsrk'):
         assert p.read_bytes()==(latest/p.name).read_bytes(),p.name
         shutil.copyfile(p,work/p.name)
+    from join import stage_shared
+    stage_shared(root,work)
     shutil.copyfile(root/'payload_rows.lsrk',work/'payload_rows.lsrk')
-    for p in ('leases_test.lsrk','links_test.lsrk','adapter/payload.rs','payload.js','payload_test.lsrk','selection_test.lsrk','matches_test.lsrk','adapter/refs_input.rs','turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
+    for p in ('shared_cases.rs','seams_test.lsrk','leases_test.lsrk','links_test.lsrk','adapter/payload.rs','payload.js','payload_test.lsrk','selection_test.lsrk','matches_test.lsrk','adapter/refs_input.rs','turns_test.lsrk','flow_test.lsrk','pass_test.lsrk','pass_cases.py','generated.rs','join.py','audit_run.py','replay.py','pages_test.lsrk','values_test.lsrk','scenario_test.lsrk','preview_test.lsrk','why_test.lsrk','messages_test.lsrk','errors_test.lsrk','harvest_scenarios.rs','harvest_preview.rs','harvest_why.rs','adapter/edges.rs','adapter/preview_input.rs','wasm.js','harvest.rs','harvest_pages.rs','harvest_values.rs','adapter/slot_bytes.rs','adapter/value.rs'):
         shutil.copyfile(root/'oracle'/p,work/Path(p).name)
     for name in modules:
         (work/name).parent.mkdir(exist_ok=True,parents=True)
@@ -104,6 +113,24 @@ use std::rc::Rc;
 use contract_syntax::{Expr,Component,Span};
 use contract::CompileError;
 """
+    # Keep the private reference methods intact. Only the unrelated
+    # source-loader and session fields are excluded from these owners.
+    source=(cli/'src/sources.rs').read_text()
+    cx=(cli/'src/cx.rs').read_text()
+    original+="""mod pinned {
+use super::*;
+use std::path::{Path,PathBuf};
+use exact_core_eval::Scope as EvalScope;
+pub struct Paths {pub paths: Vec<PathBuf>}
+impl Paths {
+"""
+    original+=source[source.index('    pub(crate) fn path(&self, span:'):source.index('/// Check authored component')]
+    original+="""
+pub struct Overlays {pub contract_overlays:BTreeMap<PathBuf,std::sync::Arc<str>>}
+impl Overlays {
+"""
+    original+=cx[cx.index('    pub(crate) fn held_contract_text'):cx.index('    /// Look up an overlaid Contract source text by path')]
+    original+='}\n'+vn[vn.index('pub(crate) struct PureAssertScope'):vn.index('/// Format an')]+ '}\n'
     original+=vn[vn.index('pub(crate) fn assert_err'):vn.index('/// Evaluate all top-level')]
     original+=vn[vn.index('fn collect_action_footprint('):]
     original+=scenario[scenario.index('const MAX_ASSERT'):scenario.index('/// Evaluate every')]
@@ -232,6 +259,9 @@ def differential(source):
         report['rungs']['2'][-1].update(seed=match[1],iterations=int(match[2]),short=int(match[3]))
     for number,name in enumerate(report['bindings'],1):
         run(2,'skip_'+name,['./harvest','generated','128',str(number)])
+    from skip import REPLACEMENTS
+    for number,name in enumerate(REPLACEMENTS,1001):
+        run(2,'replace_'+name,['./harvest','generated','128',str(number)])
     wasm(source)
     from values_mutations import mutations
     for name,before,after in mutations:
@@ -259,6 +289,20 @@ def wasm(source):
         report['rungs']['2'][-1]['passed']=int(count.split()[0])
     if report['rungs']['2'][-1].get('passed')!=report['vectors']:
         report['failed_steps'].append('missing wasm vectors')
+
+    # The lead's Wasm runner reloads views after an arena grows memory.
+    cases=(work/'seams_test.lsrk').read_text()
+    tests=re.findall(r'^pub fn (test_cli_\w+)\(\) -> bool:',cases,re.M)
+    assert tests
+    (work/'shared_checks.lsrk').write_text((work/'seams.lsrk').read_text()+'\n'+cases)
+    flags=[arg for name in tests for arg in ('--wasm-export','laser_'+name)]
+    (work/'shared_checks.wasm').unlink(missing_ok=True)
+    run(1,'shared_wasm',[laser,'build','shared_checks.lsrk','--target=wasm32','--release','--lean',
+        *flags,'-o','shared_checks.wasm'])
+    result=run(2,'shared_cases',['node',root.parent/'shared/oracle/wasm.js','shared_checks.wasm',*tests])
+    report['rungs']['2'][-1].update(passed=len(result.splitlines()),total=len(tests))
+    if result.splitlines()!=tests:
+        report['failed_steps'].append('missing shared Wasm checks')
 
 try:
     main()

@@ -1,0 +1,67 @@
+from "records.lsrk" import GdsNotes, GdsFragment
+from "diagnostics.lsrk" import gds_notes, gds_fragment_empty, gds_fragment_new, gds_fragment_argument, gds_fragment_nested, gds_what, gds_fragment_decode, gds_fragment_scope, gds_fragment_write
+
+const GDF_NONE: u32=4294967295
+
+// A load error as core might hold one: its own code beside the fragment.
+record GdfLoad:
+	code: u32
+	inner: GdsFragment
+
+fn gdf_same(a, b: Slice[u8]) -> bool:
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+@export_abi
+pub fn test_gds_fragment_scope_keeps_site() -> bool:
+	var bytes: FixedArray[u8, 256]=fixed_new()
+	var notes=gds_notes()
+	var f=gds_fragment_empty()
+	var what: FixedArray[u8, 64]=fixed_new()
+	let w=gds_what(why: 4, edit dst: what.as_mut_slice())
+	if gds_fragment_decode(edit notes:, edit bytes: bytes.as_mut_slice(), edit f:, error: 2, at: 17, why: 4, tag: 0, ty: 0, what: what.as_slice().take(w), site: 41)!=0: return false
+	if not gdf_same(a: bytes.as_slice().tail(f.text).take(f.text_len), b: b"offset 17 does not hold UTF-8"): return false
+	if gds_fragment_scope(edit notes:, edit bytes: bytes.as_mut_slice(), edit f:, name: b"name")!=0: return false
+	if gds_fragment_scope(edit notes:, edit bytes: bytes.as_mut_slice(), edit f:, name: b"unit")!=0: return false
+	if not gdf_same(a: bytes.as_slice().tail(f.path).take(f.path_len), b: b"unit.name"): return false
+	// A load error copies the fragment whole.
+	let load=GdfLoad(code: 3, inner: f)
+	if load.inner.site!=41 or load.inner.at!=17 or load.inner.why!=4 or load.inner.error!=2: return false
+	if not gdf_same(a: bytes.as_slice().tail(load.inner.text).take(load.inner.text_len), b: b"offset 17 does not hold UTF-8"): return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	return gds_fragment_write(f: load.inner, bytes: bytes.as_slice(), edit dst: dst.as_mut_slice())==GDF_NONE
+
+@export_abi
+pub fn test_gds_fragment_room_and_refusals() -> bool:
+	var small: FixedArray[u8, 8]=fixed_new()
+	var notes=gds_notes()
+	var f=gds_fragment_empty()
+	let need=gds_fragment_new(edit notes:, edit bytes: small.as_mut_slice(), edit f:, code: b"E0490", text: b"needs a source", site: 1)
+	if need!=19 or notes.bytes!=0 or f.kind!=0: return false
+	if gds_fragment_new(edit notes:, edit bytes: small.as_mut_slice(), edit f:, code: b"E049", text: b"", site: 1)!=GDF_NONE: return false
+	var bytes: FixedArray[u8, 128]=fixed_new()
+	if gds_fragment_new(edit notes:, edit bytes: bytes.as_mut_slice(), edit f:, code: b"E0490", text: b"needs a source", site: 1)!=0: return false
+	if gds_fragment_argument(edit notes:, edit bytes: bytes.as_mut_slice(), edit f:, tag: 5, bits: 0, data: b"")!=GDF_NONE: return false
+	if gds_fragment_argument(edit notes:, edit bytes: bytes.as_mut_slice(), edit f:, tag: 2, bits: 4294967296, data: b"")!=GDF_NONE: return false
+	if gds_fragment_argument(edit notes:, edit bytes: bytes.as_mut_slice(), edit f:, tag: 3, bits: 0, data: b"\xff")!=GDF_NONE: return false
+	if gds_fragment_argument(edit notes:, edit bytes: bytes.as_mut_slice(), edit f:, tag: 1, bits: 9, data: b"")!=0: return false
+	// Another fragment after it stops further arguments to the first.
+	var g=gds_fragment_empty()
+	if gds_fragment_new(edit notes:, edit bytes: bytes.as_mut_slice(), edit f: g, code: b"E0003", text: b"", site: 2)!=0: return false
+	if gds_fragment_argument(edit notes:, edit bytes: bytes.as_mut_slice(), edit f:, tag: 1, bits: 9, data: b"")!=GDF_NONE: return false
+	// Two levels: g holds f, and a third holds g.
+	if gds_fragment_nested(edit notes:, edit bytes: bytes.as_mut_slice(), edit f: g, inner: f)!=0: return false
+	var h=gds_fragment_empty()
+	if gds_fragment_new(edit notes:, edit bytes: bytes.as_mut_slice(), edit f: h, code: b"E0004", text: b"top", site: 3)!=0: return false
+	if gds_fragment_nested(edit notes:, edit bytes: bytes.as_mut_slice(), edit f: h, inner: g)!=0: return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=gds_fragment_write(f: h, bytes: bytes.as_slice(), edit dst: dst.as_mut_slice())
+	let want: Slice[u8]=b"\x00E0004\x05E0003\x05E0490\x01\x09\x00\x00\x00\x00\x00\x00\x00"
+	if n!=want.len or not gdf_same(a: dst.as_slice().take(n), b: want): return false
+	if h.arguments!=1 or g.arguments!=1 or f.arguments!=1: return false
+	var decoded=gds_fragment_empty()
+	if gds_fragment_decode(edit notes:, edit bytes: bytes.as_mut_slice(), edit f: decoded, error: 1, at: 3, why: 0, tag: 0, ty: 0, what: b"", site: 4)!=0: return false
+	if gds_fragment_nested(edit notes:, edit bytes: bytes.as_mut_slice(), edit f: h, inner: decoded)!=GDF_NONE: return false
+	return gds_fragment_decode(edit notes:, edit bytes: bytes.as_mut_slice(), edit f: decoded, error: 8, at: 0, why: 0, tag: 0, ty: 0, what: b"", site: 4)==GDF_NONE
