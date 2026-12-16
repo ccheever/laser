@@ -2,7 +2,7 @@
 import filecmp, hashlib, json, os, platform, re, shutil, subprocess as sp, sys, tempfile
 from pathlib import Path
 from join import join
-from replay import tests
+from replay import tests,edges
 
 src=Path.cwd()
 oracle=src/'oracle'
@@ -47,14 +47,43 @@ def report():
     doc=json.dumps(ev,indent=2)+'\n'
     Path("evidence.json").write_text(doc)
     print(work/'evidence.json',flush=True)
+# This contract is independent of the implementation being checked.
+required=frozenset("""
+cs_scope_page cs_scope_what cs_scope_elsewhere cs_scope_foreign_shape cs_rescope
+cs_scope_collect cs_summary cs_resolve_clock_timelines cs_implicit_notfound
+cs_implicit_notfound_view cs_notfound_reply
+""".split())
+def entries(text):
+    found=set(re.findall(r'scope_ffi::(cs_\w+)\s*\(',text))
+    if found!=required:
+        raise ValueError(f'adapter entry mismatch: missing {sorted(required-found)}, unexpected {sorted(found-required)}')
+    return found
 def binding(negative):
     content=Path('abi/scope.rs').read_text()
-    names=set(re.findall(r'scope_ffi::(cs_\w+)\(',''.join(p.read_text() for p in (oracle/'adapter').glob('*.rs'))))
-    assert names, 'no K calls found in adapter'
+    adapter='\n'.join(p.read_text() for p in (oracle/'adapter').glob('*.rs'))
+    names=entries(adapter)
+    if negative:
+        # Reproduce the reviewer's exact source replacement as well as
+        # deleting each call independently below.
+        stock=(root/'contract/syntax/src/scope.rs').read_text()
+        body=re.search(r'(?ms)^impl Kind \{.*?^\}',stock).group()
+        swapped,n=re.subn(r'(?ms)^impl Kind \{.*?^\}',lambda _:body,adapter)
+        assert n==1
+        try:entries(swapped)
+        except ValueError as e:
+            assert 'cs_scope_what' in str(e)
+            ev['rust_replacement_refused']='Kind::what'
+        else:raise AssertionError('stock Kind::what was accepted')
+        ev['removed_calls']=[]
+        for fn in sorted(required):
+            # Simulate keeping a Rust answer while removing the K call.
+            try:entries(adapter.replace('scope_ffi::'+fn+'(', 'rust_answer('))
+            except ValueError:ev['removed_calls'].append(fn)
+            else:raise AssertionError(fn)
     for fn in sorted(names):
         head=re.search(rf'pub fn {fn}\(.*?\{{',content).group()
         if negative:
-            missing=fn in ('cs_scope_foreign_shape','cs_scope_elsewhere','cs_notfound_reply')
+            missing=fn in ('cs_scope_page','cs_scope_foreign_shape','cs_scope_elsewhere','cs_notfound_reply')
             value='u32::MAX' if missing else '0'
             content=content.replace(head,head+f'\nif std::env::var("CS_SKIP").as_deref()==Ok("{fn}"){{eprintln!("bypassed {fn}");return Ok({value})}}')
     Path("ffi.rs").write_text(content)
@@ -76,7 +105,7 @@ def timings():
             row[exe]={'ns':int(log.read_text()),'peak_rss_bytes':int(Path(exe+'.rss').read_text())*1024 if sys.platform=='linux' else ru.ru_maxrss}
         print(row,flush=True)
         if i:samples.append(row)
-    Path('bench.json').write_text(json.dumps(dict(workload="10000 clone and resolve local timeline P",host=ev['host'],compiler=ev['compiler'],rustc=ev['rustc'],samples=samples),indent=2)+'\n')
+    Path('bench.json').write_text(json.dumps(dict(workload="10000 clone and resolve local timeline P",host=ev['host'],compiler=ev['compiler'],rustc=ev['rustc'],samples=samples,scale_ns=ev["scale_ns"]),indent=2)+'\n')
     print(work/'bench.json')
 ev['compiler']=re.search(r'git=(\w+)',run(laser,'--version')).group(1)
 assert ev['compiler']==env['K_PIN']
@@ -92,7 +121,7 @@ ok,n=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 ev['lean']=dict(approved=ok,residual=n-ok)
 run(laser,'build','scope.lsrk','--release','--lean','--target=native64','--emit-abi',work/'abi','--static-lib',work/'libscope.a',name='native.log')
 if not bench:
-    exports=['scope_literal_roles','rescope','implicit_notfound','resolve_clock_timelines','summary','scope_collect']
+    exports=['scope_literal_roles','rescope','implicit_notfound','implicit_notfound_view','resolve_clock_timelines','summary','scope_collect']
     wasm=run(laser,'build','scope.lsrk','--release','--lean','--target=wasm32',*[x for fn in exports for x in ('--wasm-export','laser_cs_'+fn)],name='wasm.log')
     run('python3','-B',src.parent/'oracle/join.py',work,'lex','tree','members','walk','scope')
     ev['graph']={}
@@ -133,6 +162,18 @@ run('rustc','--edition=2021','-O','-Cpanic=abort','--crate-name','contract_synta
 driver('probe',work/'libadapt.rlib','adapted')
 run('./adapted',name='adapted.txt')
 compare('ref.txt','adapted.txt')
+shutil.copyfile(oracle/'scale.rs','scale.rs')
+ev['scale_ns']={}
+for exe,lib in [('stock_scale',syntax),('adapted_scale',work/'libadapt.rlib')]:
+    driver('scale',lib,exe)
+    output=run('./'+exe)
+    ev['scale_ns'][exe]=dict((n,int(t)) for n,t in re.findall(r'^ns (\d+) (\d+)$',output,re.M))
+    data=re.sub(r'^ns .*?\n','',output,flags=re.M)
+    assert len(data.splitlines())==15000
+    Path(exe+'.txt').write_text(data)
+compare('stock_scale.txt','adapted_scale.txt')
+ev['scale_sha256']=sha('stock_scale.txt')
+print(ev['scale_ns'],flush=True)
 if bench:
     timings()
     sys.exit()
