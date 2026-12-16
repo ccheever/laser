@@ -556,3 +556,17 @@ the start revision, source and generation, and the optional lookup.
 It also checks the K index used for list placements with repeated keys.
 The generic host payload array holds values in K-selected row order.
 Native AppKit rendering and real engine grants still need an archive.
+
+The latest check includes 353 main and 56 companion cases per target.
+The main graph has 286 approvals among 448 sites including 271/424 at
+the root. The companion graph has 922/1,597. The remaining checks stay
+in the executable. The new module adds four public K functions covered
+in isolation. There are 59 directly observed functions in the ordinary
+integration and identity runs and 34 outside them.
+
+The hash now covers the compiler and all vendor sources. Eight reports
+measured before the Apple revision update were invalidated and measured
+again. The final inventory has 20 reports on 3214567e, 716 faults and
+710 refusals with six equivalent survivors. These measurements supersede
+the older mixed-pin figures above. The substitution controls made 23
+separate builds in addition to the bypass checks. All were detected.

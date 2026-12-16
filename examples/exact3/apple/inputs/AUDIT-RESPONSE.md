@@ -64,3 +64,26 @@ K and discarding its answer restores the stock trace and therefore fails
 the dependency test. Each replacement is compiled separately with every other
 adapter still active in that configuration. The earlier bypass, poison
 and deliberate leeway failure controls remain active.
+
+## Rerun results
+
+A clean export of 02c2c7abe6 built both libraries with RUST_TREE unset.
+The comparison on compiler 3214567e passed 353 main and 56 companion
+cases on each of optimized native, sanitizer, Pilot and WebAssembly.
+The five invalid needle forms were refused. All 23 Rust substitutions
+were detected across the interval, seek and producer builds (8, 9 and 6).
+The stock and mixed runs matched 34 inputs and 14 dependent tests.
+Each package ignored two. See [evidence](evidence.json) for the commands,
+signed-zero probe and counts, and [coverage](coverage.csv) for scope.
+
+After the audit, the reader projection added one executable K module.
+All 20 modules have fresh reports on 3214567e with the current vendor
+bytes. Of 716 seeded changes, 710 were refused at the fast stage. The
+other six passed both stages and match [documented equivalences](mutation-survivors.tsv).
+The two debug cursor changes cannot observe zero. The fixture cursor
+cannot fail on a validated string with that loan. A different in-range
+search pivot preserves the lower bound. The two stamp changes relax
+a precondition already enforced by both callers or repeat an identity
+copy. The reader replay refused all 27 available changes. A clean
+export of 05cb491000 with empty scratch and no Rust tree revalidated
+all 20 raw reports and reproduced mutations.json byte for byte.
