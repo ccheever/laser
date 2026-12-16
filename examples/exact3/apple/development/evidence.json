@@ -224,6 +224,14 @@
       "status": 1
     },
     {
+      "command": "$LASER build fault.lsrk --target=wasm32 --lean --release -o fault.wasm",
+      "status": 0
+    },
+    {
+      "command": "node $PORT/oracle/wasm.js fault.wasm",
+      "status": 1
+    },
+    {
       "command": "cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-development --features app-calls",
       "status": 0
     },
@@ -274,6 +282,10 @@
     {
       "command": "./skip control",
       "status": 0
+    },
+    {
+      "command": "OMIT=dev_tickets ./skip control",
+      "status": 101
     },
     {
       "command": "OMIT=dev_bind ./skip control",
@@ -428,6 +440,14 @@
       "status": 0
     },
     {
+      "command": "APPLE_OMIT=dev_tickets ./wire_test",
+      "status": 101
+    },
+    {
+      "command": "APPLE_OMIT=dev_batch ./wire_test",
+      "status": 101
+    },
+    {
       "command": "RUSTFLAGS=\"--cfg exact_native\" cargo test --release --offline --locked --no-run --message-format=json -p exact-apple-development --features app-calls",
       "status": 0
     },
@@ -461,6 +481,7 @@
     "ledger.lsrk": "10a6f9fe3cf2815224c5f63bda8b7746536905f53f54c1ad81ed5d160932cf20",
     "listener.lsrk": "924fa1bba03ead7536ee3748e19a3240c8773727135591694f0c6aadff0e8146",
     "selections.lsrk": "5c0c64c673fb6f97f5afa8b3aa3fb4dfcf74b7c63554e1a19ff2f6b206b8f2af",
+    "tickets.lsrk": "7ee682615053cd9cd5f44114889bcfff543f00c7cb10c6d96be7d4042892b855",
     "wide.lsrk": "02be88408b898b2d3a0cf8c2288f42fabb4fa3c35d2ad1954dc339dce71ab402"
   },
   "base": "007",
@@ -468,14 +489,14 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "owner_build": "built port owner TicketHistory in .\n",
   "index_build": "built index owner CallIndex in .\n",
-  "lean": "407/555 CheckIr sites approved by Lean, 148 residual",
+  "lean": "412/560 CheckIr sites approved by Lean, 148 residual",
   "wasm": {
-    "tests": 44,
-    "lean": "712/871"
+    "tests": 45,
+    "lean": "725/884"
   },
   "laser_test": {
     "ok": true,
-    "passed": 44,
+    "passed": 45,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -485,7 +506,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 4933.235,
+    "elapsed_ms": 2507.378,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -598,6 +619,10 @@
             "status": "passed"
           },
           {
+            "name": "test_dev_tickets",
+            "status": "passed"
+          },
+          {
             "name": "test_case_0",
             "status": "passed"
           },
@@ -679,37 +704,37 @@
   "test_processes": [
     {
       "binary": "exact_apple_development-a4fd800a37412684",
-      "peak_rss_bytes": 26951680,
+      "peak_rss_bytes": 26591232,
       "ignored": 0
     },
     {
       "binary": "mixed_test",
-      "peak_rss_bytes": 26935296,
+      "peak_rss_bytes": 27017216,
       "ignored": 0
     },
     {
       "binary": "exact_apple_development-1948d7cc5627391b",
-      "peak_rss_bytes": 20840448,
+      "peak_rss_bytes": 20725760,
       "ignored": 0
     },
     {
       "binary": "calls_test",
-      "peak_rss_bytes": 21069824,
+      "peak_rss_bytes": 21118976,
       "ignored": 0
     },
     {
       "binary": "exact_apple_development-7113fb2ecd04ae58",
-      "peak_rss_bytes": 29605888,
+      "peak_rss_bytes": 29097984,
       "ignored": 0
     },
     {
       "binary": "native_test",
-      "peak_rss_bytes": 29704192,
+      "peak_rss_bytes": 29917184,
       "ignored": 0
     },
     {
       "binary": "native_test",
-      "peak_rss_bytes": 25214976,
+      "peak_rss_bytes": 25198592,
       "ignored": 0
     }
   ],
@@ -724,93 +749,94 @@
     ],
     "pairs": [
       [
-        2584334,
-        4551833,
-        3353875
+        19311458,
+        4327667,
+        2969250
       ],
       [
-        4181583,
-        5529667,
-        5560958
+        2246083,
+        3820084,
+        2251416
       ],
       [
-        5211416,
-        6981667,
-        4096625
+        10677375,
+        22804417,
+        12264125
       ],
       [
-        4785833,
-        6610708,
-        3727792
+        3598291,
+        11792625,
+        2956083
       ],
       [
-        5822625,
-        6478917,
-        6167000
+        2952500,
+        4313167,
+        2956709
       ],
       [
-        3657833,
-        7138584,
-        4443750
+        2957125,
+        4289042,
+        2947541
       ],
       [
-        5164667,
-        8085584,
-        5287459
+        2964500,
+        4152958,
+        4606333
       ],
       [
-        3242375,
-        6095792,
-        7065208
+        2953583,
+        4296958,
+        2965125
       ],
       [
-        3352417,
-        4426917,
-        3316916
+        2252667,
+        3279291,
+        2538083
       ],
       [
-        3112292,
-        4290333,
-        2329042
+        11739084,
+        6101208,
+        2251750
       ],
       [
-        3254667,
-        4233250,
-        3144709
+        2948166,
+        3255458,
+        2688083
       ],
       [
-        3370250,
-        3328791,
-        3458500
+        2969458,
+        4298958,
+        2955750
       ],
       [
-        2309584,
-        4251042,
-        2657375
+        2963625,
+        4302792,
+        2953416
       ],
       [
-        3292791,
-        3334750,
-        2302292
+        2961083,
+        4292792,
+        2956208
       ],
       [
-        2588958,
-        4350625,
-        2884458
+        2965667,
+        4283333,
+        2969750
       ]
     ],
-    "median_ratio": 1.3785123632358403,
+    "median_ratio": 1.4504094348395824,
     "range": [
-      0.9876985386840739,
-      1.9515882764467378
+      0.2240984083128265,
+      3.277284966668899
     ]
   },
   "bounded_abi": {
     "limit": 65536,
-    "guards": 65,
+    "guards": 67,
     "comparisons": 127
   },
   "skips_refused": [
+    "dev_tickets",
     "dev_bind",
     "dev_window",
     "dev_write",
@@ -867,6 +893,10 @@
       "index_ordered",
       "index_slot"
     ],
+    "wire": [
+      "dev_batch",
+      "dev_tickets"
+    ],
     "native": [
       "dev_bind",
       "dev_bind_error",
@@ -913,7 +943,9 @@
     "history_locate",
     "index_slot",
     "index_ordered",
-    "dev_settle"
+    "dev_settle",
+    "dev_tickets",
+    "dev_batch"
   ],
   "calls_flags": "--cfg exact_app_calls",
   "calls_stock": [
@@ -926,7 +958,7 @@
     "calls::resident_app_calls_use_core_engine",
     "selections::tests::checked_metadata_rebinding_has_a_counted_bound_and_refuses_excess_work"
   ],
-  "wire_comparisons": 10000,
+  "wire_comparisons": 1000000,
   "native_stock": [
     "reply_tests::abort_preserves_the_reply_for_retry",
     "reply_tests::delivered_commit_refusal_spends_the_ticket_and_reports_its_own_cause",
@@ -1025,6 +1057,13 @@
       "survived": 0,
       "sha256": "d65204d77f9dc359c7815be5d9d664d3088bec393ba9a5d19a880de7b7ec8042"
     },
+    "tickets.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 6,
+      "refused": 6,
+      "survived": 0,
+      "sha256": "9e60394ce727eb7f7cfef4432a4066307db2c2862ada90d1be8277fc9c4f23a3"
+    },
     "wide.lsrk": {
       "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "seeded": 40,
@@ -1033,7 +1072,7 @@
       "sha256": "6fb7b5741ca6dababbe44bffdc7de99dbc34961b49b6dfa8ab4e75082f2f6e2e"
     }
   },
-  "seeded_faults": 24,
+  "seeded_faults": 25,
   "lines": {
     "calls.lsrk": 26,
     "calls_wire.lsrk": 38,
@@ -1050,18 +1089,20 @@
     "oracle/adapter/overlay.py": 47,
     "oracle/adapter/selections.rs": 38,
     "oracle/adapter/stream.rs": 44,
-    "oracle/adapter/writer.rs": 10,
-    "oracle/check.py": 261,
+    "oracle/adapter/writer.rs": 12,
+    "oracle/check.py": 264,
     "oracle/history.rs": 79,
     "oracle/history_tests.lsrk": 25,
     "oracle/index.rs": 31,
     "oracle/index_tests.lsrk": 26,
     "oracle/integration.py": 62,
-    "oracle/probe.rs": 183,
+    "oracle/probe.rs": 184,
     "oracle/tests.lsrk": 337,
+    "oracle/tickets_tests.lsrk": 12,
     "oracle/wasm.js": 14,
-    "oracle/wire_probe.rs": 24,
+    "oracle/wire_probe.rs": 25,
     "selections.lsrk": 57,
+    "tickets.lsrk": 10,
     "vendor/base/ascii.lsrk": 63,
     "vendor/base/digest.lsrk": 261,
     "vendor/base/order.lsrk": 148,

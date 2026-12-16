@@ -64,6 +64,16 @@
       "selections.lsrk": "5c0c64c673fb6f97f5afa8b3aa3fb4dfcf74b7c63554e1a19ff2f6b206b8f2af"
     }
   },
+  "tickets.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": {
+      "oracle/tests.lsrk": "22721b60ea235ea5b89d81efcb0d8a5bd3d53ce6f73cd49969ea8a5e08fe3a4d",
+      "oracle/tickets.tsv": "9e60394ce727eb7f7cfef4432a4066307db2c2862ada90d1be8277fc9c4f23a3",
+      "oracle/tickets_tests.lsrk": "ad6c96319c510b3a40752c7846bebb2f0c880364752ce1c04df215bd0a829c41",
+      "oracle/vectors": "fe71698fd234e02a4e4f9aaa2c25fe54b94c43e5a883b01ddc86e9da5abb53ac",
+      "tickets.lsrk": "7ee682615053cd9cd5f44114889bcfff543f00c7cb10c6d96be7d4042892b855"
+    }
+  },
   "wide.lsrk": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "sha256": {

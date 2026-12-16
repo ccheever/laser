@@ -204,7 +204,7 @@ compile_rs(root/'oracle/index.rs','index_test','')
 report['index_comparisons']=int(run('./index_test'))
 assert report['index_comparisons']>=1_000_000
 probe('sha2')
-controls('dev_bind dev_window dev_write dev_stream dev_wide dev_bind_error dev_slot dev_rebuild dev_order dev_flags dev_plan_status dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed dev_batch'.split(),'sha2')
+controls('dev_tickets dev_bind dev_window dev_write dev_stream dev_wide dev_bind_error dev_slot dev_rebuild dev_order dev_flags dev_plan_status dev_candidate dev_missing dev_role dev_disposition dev_submit dev_design dev_binding dev_sequence dev_held dev_settle dev_seed dev_batch'.split(),'sha2')
 integration.install(work)
 src=work/'mixed'
 if src.exists(): shutil.rmtree(src)
@@ -243,7 +243,10 @@ assert any('mistyped' in t for t in report['calls_stock'])
 wire=(root/'oracle/wire_probe.rs').read_text().replace('// INSERT WRITER',(root/'oracle/adapter/writer.rs').read_text())
 (work/'wire.rs').write_text('#[path="mixed/calls_wire.rs"] mod calls_wire;\n'+wire)
 compile_rs('wire.rs','wire_test','serde serde_json exact_engine_api exact_scene')
-report['wire_comparisons']=int(run('./wire_test'))
+report['wire_comparisons']=int(observe(work,report,'wire','dev_tickets dev_batch',lambda:run('./wire_test')))
+assert report['wire_comparisons']>=1_000_000
+for entry in ['dev_tickets','dev_batch']:
+    omit(report,run,entry,'./wire_test')
 env['RUSTFLAGS']='--cfg exact_native'
 env['CARGO_TARGET_DIR']=str(target/'native')
 libs.clear()

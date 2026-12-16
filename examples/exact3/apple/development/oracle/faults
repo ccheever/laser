@@ -22,3 +22,4 @@ if dst.len>=ended.len: => if dst.len>ended.len:
 if state==2: return ((as_u64(i)+1)<<32)|2 => if state==1: return ((as_u64(i)+1)<<32)|2
 if item.ticket<key: lo=mid+1 => if item.ticket>key: lo=mid+1
 if not space(i) or not rows.push(entry): return 0 => if not space(i) or not rows.push(entry): return 1
+at: pos,n: ids[i] => at: pos,n: ids[0]
