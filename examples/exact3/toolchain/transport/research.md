@@ -62,3 +62,80 @@ now separates the response into header and body loans. It advances the
 header iterator only on K request 1. The host HTTP library still parses
 wire framing, and the TLS library still constructs the trust store and
 authenticates the peer. The port does not contain a K TLS stack.
+
+## Published rows and the Unix boundary
+
+After the shared record handoff, the HTTP pass replaced provider choice
+with xtc_download_config and projected XtcTlsConfig into the suspended
+root request. An explicitly empty bundle still overrides the fallback.
+The path copied into the worker uses the raw OsStr spelling. Only the
+diagnostic uses lossy text. The nonblocking reader acquires the single
+file slot after open and retains the generation through retries and
+cancellation until the close reply. The deadline sample still comes
+from the worker's monotonic epoch. The network library creates actual
+certificate objects and chooses the authenticated TLS connection.
+
+For release, the selected part now goes through a pin request before
+the fetch. XtcArchiveTransfer retains the hash, size, callback phase,
+data slot and file slot. Binding IDs are rank plus one in the live
+decoded table. The core manifest still checks every pin. Successful
+validation constructs XtcVerifiedArchive before the accept callback.
+K retires the result slots on failure and after transfer. These slots
+reference borrowed storage. File payloads and public return values
+still have Rust owners. An unchecked serde record can name an archive
+outside the shared pin's representable range. The adapter preserves the
+unchecked entry rather than silently validating it on deserialization.
+Stage jobs now hold the file slot through interrupted or partial writes
+until a sync transfers ownership or the host drops an unpublished file.
+A failed directory sync after replacement keeps its distinct diagnostic.
+
+For fetch, a held directory and each independently moved worker clone
+have separate leases. The file reference is dropped before its lease.
+The waiting thread uses XtcDirectoryRead to settle one outstanding
+ticket. Its cancellation cannot release a worker's directory and a
+late result cannot change the caller's progress. Binding state and
+policy use shared Origin, Directory, Download and TransportPolicy rows.
+The host still gives K a URL loan, the Instant samples and the actual
+file or network results. Caller-supplied closures remain Rust values.
+No tests on this host cover a Windows filesystem or a Linux trust store.
+
+## How to reproduce the checks
+
+The group stages the published modules without changing the aggregate
+assembler. On aa4e82d684 the unmodified transport assembly stops with
+`transport must stage the dependency xtc_download.lsrk in its join.order`.
+Its search list also lacks xtc_transfer.lsrk. The group uses temporary
+links to those original sources, then calls the same assembler and
+the lead's stock comparison. The published modules each have one
+definition. The isolated catalog and client consumers only require
+wire.lsrk, so the object name writer now lives in route.lsrk.
+
+`./check.sh controls` instruments only scratch native bindings. First
+the unchanged dispatch must reproduce all vector bytes. Each of the
+32 exports then runs in two fresh processes. One returns the default
+before the native call. The other replaces a real result after status
+checking. The test requires the affected branch marker plus an assertion
+or a transcript mismatch. All 64 were detected. These are differential
+controls. They do not prove that every path of a real dependent consumes
+every result. The aggregate Cargo audit independently checks calls by
+linked artifact, missing symbols and individual test.
+
+## Investigation log
+
+The inherited run passed its 850 fixed vectors and protocol test and
+11 million generated cases. I stopped that superseded run during the
+old mutation phase (exit 143). The paired timing helper initially
+resolved to the lead's module and failed with `ValueError: invalid
+literal for int() with base 10: b'38763250 500000\\n'`. The distinct
+label_bench module produced the seven complete pairs. A similar name
+collision during controls reported `ImportError: cannot import name
+'instrument' from 'impact'`. The group module is now transport_impact.
+A first numeric substitution run timed out after 120 seconds. For
+operation results the replacement now ends the request or returns
+invalid operation 255. A timeout never counts as a detected fault.
+
+The pre-handoff check refused all 203 seeded changes, passed the 96
+toolchain tests and exited with `RuntimeError: joined check failed, see
+rung 3 for the Cargo outcomes`. The CLI had 166 passes and one failure.
+The new stock comparison keeps both test outcomes. No fixture or
+shipping Rust source was edited to remove a failure.

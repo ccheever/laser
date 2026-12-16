@@ -23,9 +23,9 @@ does not cancel a kernel operation already in progress.
 Keep the existing shared types. When staging the transport-only graph
 in oracle/source.py, copy shared/parts/xtc_parts.lsrk, shared/lease.lsrk
 and shared/paths/paths.lsrk next to xtc.lsrk. The group check already
-does this. The aggregate graph has all three. Refresh the three rows
-for transport/deadline.lsrk, transport/read.lsrk and transport/record.lsrk
-in oracle/sweep-pins.tsv from transport/oracle/sweep-pins.tsv.
+does this. The aggregate graph has all three. Refresh all rows listed in transport/oracle/sweep-pins.tsv in the
+lead's oracle/sweep-pins.tsv. The group mutation results are in
+transport/oracle/mutation-sweep.tsv.
 The top-level survivor explanation for transport/head.lsrk still applies.
 
 The group runs the joined Cargo audit as its final check. A failed
