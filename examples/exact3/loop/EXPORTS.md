@@ -206,3 +206,79 @@ first copies the line to `text[0..line.len]`.
 
   It requires `text.len < 2^30`, `list.len < 2^24` and `work.len <
   2^30`. `work` holds the words of each open `sh -c` level.
+
+## shared/json_read.lsrk
+
+`serde_json::from_slice::<T>` (serde_json 1.0.157, serde 1.0.230) for a
+derived record type T: the typed read in `read_json` (loop/src/lib.rs)
+after the file read. Stable since 2026-12-16. It imports `base_pull`,
+`base_skip_field` and `base_unquote` from the vendored base JSON files
+(snapshot 007, unchanged in vendor/base/). In the joined graph those
+names come from process.lsrk, which joins the same bytes.
+
+* `lo_json_read(schema: Slice[u64], names: Slice[u8], root: u32, s:
+  Slice[u8], edit cells: Slice[u64], edit text: Slice[u8], edit work:
+  Slice[u64], edit message: Slice[u8]) -> u64`.
+  * On success it returns `text_used<<32|cells_used`.
+  * Where serde_json refuses s, it returns `TOP|n`, with the error's
+    Display (`… at line L column C`) in `message[0..n]`. The
+    `read_json` text is `"{path}: {message}; remove the corrupt cache
+    entry and retry"`.
+  * When a slice is short it returns `TOP|LONG|k<<32|need`. k names
+    the slice: 1 cells, 2 text, 3 work, 4 message. need is a lower
+    bound on its length (exact for message). Grow that slice and call
+    again.
+  * `TOP|BAD` (`1<<61`) means a malformed schema.
+  * Let F be the most fields in one struct of the schema and W the
+    deepest run of Options. These sizes always suffice: `text.len >=
+    2*s.len`, `cells.len >= 1+(1+W+F)*s.len` and `work.len >=
+    (7+F)*(s.len+1)`. All four lengths must be below 2^30.
+* The schema is u64 descriptors; a type is the index of its first word.
+  Names are spans (`start<<32|count`) into `names`.
+  | Descriptor | Type |
+  | --- | --- |
+  | `[1]` | bool |
+  | `[2\|bits<<8, name]` | u8, u16, u32, u64 (usize is 64, named "usize") |
+  | `[3\|bits<<8, name]` | i8 to i64 |
+  | `[4]` | f64 |
+  | `[5]` | String |
+  | `[6, inner]` | Option |
+  | `[7, inner]` | Vec |
+  | `[8, value]` | BTreeMap<String, value> |
+  | `[9\|n<<8, t1..tn]` | tuple |
+  | `[10\|n<<8, name, then per field: name, type, default cell, flags]` | struct of at most 64 fields in declaration order; name is the deserialization name, after any `rename` |
+
+  Flags: bit 0 is `#[serde(default)]`, and the default cell fills an
+  absent field. Bit 1 marks an Option field, which reads as None when
+  absent from the object form.
+* The value is one cell, `cells[0]`, plus blocks after it:
+  * bool is 0 or 1; integers are their bits (signed ones sign-extended);
+    f64 is its bits.
+  * A String is a span into `text`.
+  * None is all ones; `Some(x)` is span(at,1) of a one-cell block.
+  * Vec, tuple and struct are span(at,count) of their cells in order.
+  * A map is span(at,count) of count key/value cell pairs, sorted by key
+    bytes, keeping the last of equal keys.
+  * Empty containers are span(0,0).
+* Every rule the derive and serde_json's typed entries apply is covered:
+  * IgnoredAny for unknown fields, at any depth and without the
+    recursion limit;
+  * duplicate fields, including a second spelling of the same decoded
+    key;
+  * missing fields; the array form of a struct; tuple lengths;
+  * integer ranges, as `invalid value: integer …`;
+  * floats in messages as serde_json writes them;
+  * strings in messages with Rust's `str` Debug escaping (rustc 1.100.1);
+  * every error's line and column.
+* Not modelled: enums, `flatten`, `alias`, `deny_unknown_fields`,
+  default functions, `skip_deserializing`, `cfg` fields. Schema
+  generation in `shared/oracle/json_ref.py` stops on any of them.
+* `shared/oracle/json-schemas.json` holds the schemas of the types
+  `read_json` reads, generated from the pinned Rust by
+  `shared/oracle/json_ref.py`. Their roots are Holder (lease.rs),
+  Receipt (gate.rs), Qualification (receipt.rs), CheckReport
+  (checks.rs) and Declarations, `BTreeMap<String, Vec<(String, usize,
+  String)>>` (checks/declared.rs). Copy the words, or run json_ref.py
+  for another type; it prints the schema.
+* `hourly::Record` is read only by tests, and it needs `flatten` and
+  enums, so no schema covers it.

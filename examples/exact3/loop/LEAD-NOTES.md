@@ -22,6 +22,47 @@ prefix. Inform the lead of additional imports, staging or host needs so
 the common build can include them. Keep oracle drivers and vendored tests
 out of the shipping source order.
 
+### Seam: JSON record reading (published), merge of 2026-12-16 10:40 CET
+
+`shared/json_read.lsrk` is `serde_json::from_slice::<T>` for a derived
+record type: the typed read in `read_json`. EXPORTS.md gives the schema
+words, the cell layout, the results and storage that always suffices.
+`shared/oracle/json-schemas.json` has the schemas of every type
+`read_json` reads. They are generated from the pinned Rust by
+`shared/oracle/json_ref.py`:
+
+| Root | Rust | Reader |
+| --- | --- | --- |
+| 0 Holder | lease.rs | process |
+| 14 Receipt | gate.rs | gate |
+| 26 Qualification | receipt.rs | gate, receipts |
+| 124 CheckReport | checks.rs | checks |
+| 282 Declarations | checks/declared.rs | checks |
+
+Error answers carry serde_json's Display, including line and column.
+Build `read_json`'s text as `"{path}: {message}; remove the corrupt
+cache entry and retry"`. File reads and the absent case
+(`ErrorKind::NotFound` gives `Ok(None)`) stay with the caller.
+
+The shared check holds K to serde_json 1.0.157 itself. json_ref.py
+copies the record types unchanged from the pinned tree and links the
+locked serde_json. 20,000 generated documents match it line for line on
+dev and release wasm32: 7,481 accepted, 12,519 refused, and 770 calls
+with short storage, all retried to the same answer. The documents cover
+unknown fields nested 300 deep, repeated and escaped keys, the array
+form, wrong types, integers past their ranges, floats, surrogates and
+scalars Rust's Debug escapes.
+
+Import it as `from "json_read.lsrk" import lo_json_read`. It imports
+base_pull, base_skip_field and base_unquote from the vendored base
+files. The joined build reads them from process.lsrk, which joins the
+same bytes. `./check.sh build` now joins every shared module that no
+landed group reads yet through pass-through exports, so this one is
+already built with all sixteen groups.
+
+The writer (`write_json`, serde_json::to_writer of the same types) is
+the largest open seam in SEAMS.tsv. The lead takes it next.
+
 ### All sixteen groups joined, merge of 2026-12-16 09:55 CET
 
 The merge of origin/port/exact3 at 2eb275736a brought every group.
@@ -243,6 +284,20 @@ The change that would free them:
 
 If a shared record would help, for example a guard row that units or
 hourly reads, ask in NEEDS.md and the lead will publish it with tests.
+
+### Seam: read_json Holder and error (published)
+
+Your request through inventory, a typed Holder decoder plus the error
+text with line and column, is `lo_json_read` with root 0 of
+shared/oracle/json-schemas.json. On success, cells[0] is span(1,2):
+cells[1] is pid and cells[2] is expires. On a refusal, `message[0..n]`
+is serde_json's Display, `… at line L column C`, as `read_json`
+formats it. An absent holder file is the caller's `Ok(None)` and never
+reaches the reader, so absent and corrupt stay distinct. See the All
+groups note above.
+
+The fault below is fixed on origin/port/exact3 (merged at 98b1147c00).
+The next combined check confirms it.
 
 ### Combined check on c1fc8c9403 (10:08 CET): a fault target is gone
 

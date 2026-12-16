@@ -996,3 +996,96 @@ Evidence:
 
 No row moves yet. The units rows still need Scope acquisition and
 receipt callbacks. Artifacts and gate need to adopt the import.
+
+### Typed JSON reading (the read_json seam)
+
+`read_json` (lib.rs) is `serde_json::from_slice::<T>` for five record
+types: Holder, Receipt, Qualification, CheckReport, and the declarations
+map. They come from lease.rs, gate.rs, receipt.rs, checks.rs and
+checks/declared.rs. It is published as shared/json_read.lsrk. The
+caller passes `lo_json_read` a schema of u64 descriptors. The function
+returns the value as cells, or serde_json's error text. The base
+snapshot's pull parser (007, vendored unchanged) supplies the syntax,
+its errors and the numbers. This module adds what the derive and
+serde_json's typed entry points decide. The base JSON notes
+(base/JSON.md) say to replay the actual types in the consuming lane,
+and this module does that.
+
+[observed] Points where a typed read differs from reading a Value,
+each checked against the serde_json 1.0.157 source and the reference:
+
+* **Unknown fields.** They go through IgnoredAny (`ignore_value`), with
+  no recursion limit. Its errors differ from the Value parser's: after
+  `{"a":1,` a `}` is "key must be a string", not "trailing comma".
+  `base_skip_field` refuses without a code. A separate skip
+  (`lo_json_skip`), written from de.rs and read.rs, therefore runs only
+  to name the error and its position.
+* **Error positions.**
+  * A type error at `[` or `{` points at the token. At a scalar it
+    points after it, since peek_invalid_type consumes the scalar.
+  * A duplicate field points past the whitespace after its key, and
+    past a closing brace (end_map runs before fix_position).
+  * A missing field points after `}`; an array-form length error
+    after `]`.
+* **end_seq.** Once a tuple or array-form struct has all its
+  elements, `,]` is "trailing comma". Anything else, including a valid
+  next element, is "trailing characters". The K checks these bytes
+  itself, before the pull parser would read that element.
+* **Messages.**
+  * A float prints as serde_json writes it (`1000.0`, `-0.0`), which is
+    `base_display(json: true)`.
+  * Strings use Rust's `str` Debug escaping. For rustc 1.100.1 that is
+    914 ranges of non-ASCII scalars written `\u{..}` (unprintable or
+    grapheme-extending), kept in the module as a 7,312-byte table.
+* **Defaults.** An absent `Option` field reads as None only in the
+  object form. In the array form, every element needs
+  `#[serde(default)]`.
+
+Shape of the K: one `while` loop in `lo_json_read` drives
+`lo_json_step`, one pull event per call. Frames live in a caller-lent
+`work` slice. Each frame holds its type, mode, Option wraps and the slot
+that takes its cell, and its pending cells sit above it. A map's pairs
+are merge-sorted by key bytes at its close and keep the last of equal
+keys. Messages are written in two passes: size, then write. Authoring
+friction:
+
+* K returns no slices (WORKAROUNDS 51, LSR1002). Name lookups,
+  key comparisons and message pieces cut their views inline from a
+  checked span (`lo_json_within`).
+* A byte literal cannot be indexed (`b"0123…"[d]`). Hex digits are
+  computed.
+* A view bound with `var` cannot be rebound (LSR1013).
+* A contract may not read a checked index (LSR0107). The bound moved
+  into the body.
+* An unused import is an error (LSR0202). The joined build therefore
+  calls each entry of an unread shared module through a pass-through
+  export, instead of only importing it.
+* `out` is reserved.
+
+Evidence:
+
+* Four K tests pass in three arms: the object form with a nested
+  unknown field, the array form, nine messages, Debug escapes, and
+  short storage.
+* oracle/json_ref.py copies the five types unchanged from the pinned
+  tree, with their derives and attributes. It links them against the
+  serde and serde_json the tree locks (its Cargo.lock, offline). It
+  derives the schemas from the same parse and stops on any attribute
+  or type it does not model.
+* The wasm32 replay (shared/oracle/json.js) generates 20,000 documents
+  over the schemas. Dev and release both match serde_json line by line,
+  as canonical values or error text: 7,481 accepted and 12,519 refused.
+  138 refusals print a string with Debug escapes. 770 short-storage
+  answers each named a slice with a need above its length; each retry
+  reached the same answer.
+* The quick and fault stages compare a SHA-256 of K's answers with
+  serde_json's (oracle/json-answers.sha256), so a sweep needs no Rust
+  build. The whole check rebuilds the reference and the schemas and
+  holds both files to it.
+* The joined build includes the module with all sixteen groups (12,651
+  approved and 10,790 residual Lean sites after the 10:35 merge).
+
+Not modelled: enums, `flatten`, `alias`, `deny_unknown_fields`, default
+functions and `cfg` fields. `hourly::Record` needs flatten and enums,
+and only tests read it. No timing yet: the rows that call `read_json`
+have not moved, so there is no integrated path to time against Rust.
