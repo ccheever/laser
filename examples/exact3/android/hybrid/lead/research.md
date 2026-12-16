@@ -87,3 +87,70 @@ is no isolated ABI cost measurement. K lost every pair. Keep Rust in
 production. The first attempt used cargo rustc with the test profile,
 which built a test harness and printed `running 0 tests`. The benchmark
 now requires all nine raw rows and uses the ordinary example entry.
+
+## Observations
+
+The group build on compiler 3214567e approved 211 of 287 Lean sites on
+each target. The remaining 76 have runtime checks. A clean-cache replay
+with RUST_TREE pointing to a missing path succeeded. The joined release
+used the parent's combined.joined function, all 14 groups in manifest
+order, and the same CLI options. It approved 3,706 of 6,555 sites per
+target and matched all 768 field vectors on Wasm. That extra build
+tests naming and linking alongside the other groups.
+
+The 87 trait, 99 decoder, 205 frame and 377 transition vectors passed
+under optimized native, forced ASan/UBSan and Pilot, then on Wasm.
+The segmented path reused all 377 transition inputs and checked count
+limits at both integer widths. The test-only reader for the inline
+scene case uses a local copy of the relevant token and flag order in
+oracle/catalogue.lsrk. It matched 28 lookups and five flag values.
+The six integration cases produced 38 observations, including the 27
+source predicates, ten unpacked words with colours and one malformed
+frame. Only the field functions are production candidates.
+
+The seeded comparison found no differences over one million cases per
+family. It counted 503,163 invalid UTF-16 inputs, 432,440 present frames
+and 293,533 true edit results. It checked the direct buffers and selected
+strings against the same Rust state. For overflow, two builds per side
+used opposite overflow-checks and debug-assertions settings and matched
+18 observations per setting. The counter wrapped in the unchecked run.
+The checked panic left the new live and dispatched strings visible.
+The adapter and stock suites each passed the same 178 tests with 12
+ignored. All four inline and six integration field cases were included.
+
+## Faults and misses
+
+The initial segmented sweep reported six survivors. Disabling the
+negative-status return could overwrite selectors even though the same
+status and post count came back. A four-slot sentinel now catches this.
+The repeat refused 185 of 190 changes. Five edits affect a temporary
+count or unused capacity only. The original four files rejected 107/107
+traits, 102/108 decoder, 112/114 frame and 248/248 reconciliation edits.
+See [survivors](mutation-survivors.tsv) for all 13 equivalences. The
+mechanical totals cover one sweep per final file and exclude the
+superseded segmented sweep.
+
+For the adapter, each normal test passed. Corrupting the selected ABI
+result failed that assertion. Substituting the stock body made the
+assertion pass despite the fault, which the check treats as evidence
+that the K result was bypassed. The integration run itself has no stock
+field bodies. The adapter uses Cargo's runtime calling convention and
+does not preserve const evaluation of the two Rust functions.
+
+The first standalone join reported `unresolved or conflicting module
+rgba.lsrk in ['lead']`. The manifest now includes the delta provider
+explicitly, and the aggregate deduplicates it. The first observation
+capture stopped on `FileNotFoundError` for observations.tsv before
+the fixture was committed. Recapture verifies the file byte for byte.
+A development check was interrupted after its Rust suites when a
+second sweep needed the same scratch names. The driver now creates
+a distinct run directory and uses the existing Cargo workspace lock.
+This also avoids reusing generated K bindings from an earlier run.
+
+## Disposition
+
+The reverse dependency check returned only exact-android. The crate's
+test binaries are consumers but no separate workspace crate can provide
+the dependent run required for rung 3. The four JVM and eight device
+tests retain their ignore attributes. No independent review or shipping
+replacement is claimed.
