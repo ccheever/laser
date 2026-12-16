@@ -52,6 +52,16 @@ evidence.json. An upstream decision on the expected advice is needed
 before exact replay can pass. The ignored web case is documented
 separately below.
 
+### session/src/state_tests/audit_regressions.rs (250 lines)
+
+The missing capability is selection history for a held PresentedNode.
+The test at line 193 checks identity before and after presentation.
+Running `python3 -B repro/run.py selection` against the joined graph
+exits 1 with `[LSR0102] unknown K function ses_select_history`.
+SesShiftCapture records source edits. It does not resolve a selection
+query at a journal turn. Five Rust controls pass, with selection still
+evaluated in Rust.
+
 ## Replacing State
 
 At integration commit 03cc742837 the waits provider is present. There
