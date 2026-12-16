@@ -2568,3 +2568,15 @@ probe borrows the three original functions, a book with shuffled
 page declarations and a graph logging every slot read. Truncated
 tables exercise mutation fallback and are excluded from the page
 case because the original takes direct indices for all five cells.
+
+## Resource failure messages
+
+The failure reader table is sorted. cp_data_failure_cell from
+the data group resolves the graph address. A missing reader,
+a nonrecord value and a nonstring detail each fall through to
+the book for head failures. Page failures use only their own
+detail or the default. The probe extracts the original lookup,
+failure_cell and failed_resources methods. It compares all
+three resource indices independently, both pagination choices,
+multiple malformed messages and the order of returned names.
+The Rust callback keeps references to the original strings.

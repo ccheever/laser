@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,623 production K lines. The index handoff preserves 1,770
+with 5,669 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2654,3 +2654,26 @@ The stock harness added 10,240 cases, reaching 63,622 default and
 Full traces passed 1,037/1,037 on both targets. Three-arm native
 took 78,546 ms. The wasm32 build took 56,963 ms, LEAN 10,871/15,077.
 The native bridge compiled with 15 warnings. Coverage stays partial.
+
+## Pane and layout integration through 5e3173bac3
+
+The original size test passed. Both builds passed 457 plan tests
+and failed only app_and_declared_fixture_plans at tests/census.rs:344.
+Both reported "census differs at line 1" and SHA-256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+Both cost runs passed 25 and ignored six. Overlay memory was 154,688
+bytes at one row, 81,682,772 at 10,000 rows and 8,153 per added row.
+All 53,472 observations and 29 live keys matched stock. The suite
+caught 40/40 faults and exited "2 integration runs failed or diverged."
+
+## Failure views
+
+Op 220 added 3,200 cases for 66,822 default and 90 AppKit.
+Focused tests passed 17/17 and caught 9/9 faults. A duplicate
+boot_step_carry mutation anchor now includes the next line so it
+still modifies only the boot function. All anchors are unique.
+Both targets passed 1,054/1,054 full trace tests. Three-arm native
+took 93,745 ms. The wasm32 build took 78,070 ms with LEAN
+10,932/15,163. The adapter compiled with 15 warnings. The local
+merge remains current through 31a620780c with 517 unchanged
+vendored K files, four adapters and the same compiler notes.

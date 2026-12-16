@@ -848,6 +848,14 @@ use exact_core_plan::AdmissionSite;
         original+=hooks[start:hooks.index("\n    }",start)+6]+"\n"
     (work/"original_snapshot_step.rs").write_text(original+"}\n")
     shutil.copy(Path(__file__).with_name("snapshot_step.rs"),work)
+    start=cells.index("    pub(super) fn failure_cell(")
+    original="impl State {\n"+cells[start:cells.index("\n    }",start)+6]+"\n}\n"
+    original+="impl<const DATA:bool,const SELECT:u32> Session<DATA,SELECT> {\n"
+    start=hooks.index("    fn failed_resource(")
+    last=hooks.index("    pub fn failed_resources(",start)
+    original+=hooks[start:hooks.index("\n    }",last)+6].replace("crate::PAGINATED","exact_core_plan::PAGINATED")
+    (work/"original_failure_step.rs").write_text(original+"\n}\n")
+    shutil.copy(Path(__file__).with_name("failure_step.rs"),work)
     splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
     start=splits.index("    fn apply(")
     apply=splits[start:splits.index("\n    }",start)+6].replace("Turn<'_>", "Turn")

@@ -158,6 +158,7 @@ mod event_step;
 mod region_position;
 mod pane_props;
 mod snapshot_step;
+mod failure_step;
 use design_turn::field;
 use exact_core_plan::lists;
 mod route_gate;
@@ -179,6 +180,7 @@ fn fold_cases() {
     region_position::cases();
     pane_props::cases();
     snapshot_step::cases();
+    failure_step::cases();
     route_gate::cases();
     let source = r#"component App:
   state first = 5

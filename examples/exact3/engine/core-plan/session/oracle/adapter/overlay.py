@@ -362,24 +362,19 @@ impl Session {
         start = text.index(" {\n", text.index("    pub fn " + name + "(")) + 3
         text = text[:start] + body + text[text.index("\n    }", start):]
     hooks.write_text(text + '\ninclude!("snapshot_bridge.rs");\n')
-    replace(hooks, "    fn failed_resource(&self, index: usize)", "        use exact_core_eval::ResourcePart::{Failed,",
+    shutil.copyfile(Path(__file__).with_name("failure_bridge.rs"), directory / "failure_bridge.rs")
+    replace(hooks, "    fn failed_resource(&self, index: usize)", "\n    }",
             """    fn failed_resource(&self, index: usize) -> Option<(FailureTarget, &str)> {
-        self.failure_for_view(index, false)
-    }
-
-    fn failure_for_view(&self, index: usize, snapshot: bool) -> Option<(FailureTarget, &str)> {
-""")
-    replace(hooks, "        if failed(Failed) {", "\n    }", """        let linked = SELECT & crate::PAGINATED != 0;
-        let pages = self.plan.pagination(exact_plan::ResourcesId(index as u32)).is_some();
-        let more = linked && pages && failed(FailedMore);
-        match self.port.failure_target(failed(Failed), linked, pages, more, snapshot) {
-            0 => None,
-            1 => Some((FailureTarget::Head(index), state.failure_cell(index).and_then(message)
-                .or_else(|| data.failure_message(index)).unwrap_or("failed"))),
-            2 => Some((FailureTarget::Tail(index),
-                message(data.cell(index, FailureMore)).unwrap_or("failed"))),
-            code => panic!("failure target {code}"),
-        }""")
+        self.failure_for_view(index, false)""")
+    replace(hooks, "    pub fn failed_resources(&self)", "\n    }",
+            """    pub fn failed_resources(&self) -> Vec<(String, String)> {
+        let mut rows = Vec::new();
+        self.failure_views(2, 0, |index, _, text| {
+            rows.push((self.plan.str(self.plan.resources[index].name).to_owned(), text.to_owned()));
+        });
+        rows""")
+    with hooks.open("a") as out:
+        out.write('\ninclude!("failure_bridge.rs");\n')
     replace(state, "        match due {\n            crate::Due::Poll(index) if DATA", "\n    }",
             """        if self.port.reschedule(&self.plan, &mut state.timers,
             DATA && state.data.is_some(), due, nominal, done, cutoff) {

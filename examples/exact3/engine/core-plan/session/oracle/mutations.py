@@ -1229,7 +1229,7 @@ EDITS.update({
     "boot_step_kept": ("if kept: request=4", "if not kept: request=4"),
     "boot_step_fallback": ("else if carry and not guarded: request=6", "else if carry: request=6"),
     "boot_step_replace": ("if phase==4 and reply==2: request=5", "if phase==4 and reply==2: request=0"),
-    "boot_step_carry": ("if phase==4 or phase==5:", "if phase==4:"),
+    "boot_step_carry": ("if phase==4 or phase==5:\n\t\t\tif carry", "if phase==4:\n\t\t\tif carry"),
     "boot_step_apply": ("if phase==6 and reply==2: request=7", "if phase==6 and reply==2: request=0"),
     "boot_step_dispatch": ("if data and index>=derives:", "if data and index>derives:"),
     "boot_step_id": ("cursor[2]=index-derives", "cursor[2]=index"),
@@ -1366,4 +1366,16 @@ EDITS.update({
     "snapshot_step_failure": ("if reply==1: next=14", "if reply!=1: next=14"),
     "snapshot_step_address": ("index:, failed: next==9", "index:, failed: next==8"),
     "snapshot_step_length": ("if cursor[3]<as_u64(CD_PAGE_CELLS):", "if cursor[3]<as_u64(CD_PAGE_CELLS-1):"),
+})
+
+EDITS.update({
+    "failure_step_book": ("data and mounted and book and cursor[1]<count", "data and mounted and cursor[1]<count"),
+    "failure_step_mount": ("mounted and book and cursor[1]<count", "book and cursor[1]<count"),
+    "failure_step_list": ("if mode==2: cursor[1]=0", "if mode==2: cursor[1]=1"),
+    "failure_step_tail": ("if reply==3 and mode!=1:", "if reply==3 and mode==1:"),
+    "failure_step_head": ("cursor[2]=1\n\t\t\tnext=2", "cursor[2]=2\n\t\t\tnext=2"),
+    "failure_step_slot": ("cell=cp_data_failure_cell(start:,", "cell=cp_data_failure_cell(start: start+1,"),
+    "failure_step_order": ("if reply==1: next=4", "if reply==1: next=6"),
+    "failure_step_fallback": ("if reply==1: next=6", "if reply==2: next=6"),
+    "failure_step_continue": ("if cursor[1]<count: next=1", "if cursor[1]+1<count: next=1"),
 })

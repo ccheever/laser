@@ -551,3 +551,69 @@ pub fn test_cp_snapshot_step_invalid() -> bool:
 	if cp_session_snapshot_step(kind: 2, data: false, mounted: true, book: true, start: 0xfffffffffffffffc, index: 0, reply: 2, edit cursor: c.as_mut_slice())!=13: return false
 	c[0]=12
 	return cp_session_snapshot_step(kind: 2, data: true, mounted: true, book: true, start: 0, index: 0, reply: 2, edit cursor: c.as_mut_slice())==13
+
+fn cp_failure_step_trace(args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if args.len!=3: return 9
+	let flags=msg[0]
+	let linked=msg[1]!=0
+	let count=(flags>>3)&3
+	let index=(flags>>5)&3
+	var readers: FixedArray[u32,3]=fixed_new()
+	var n: u32=0
+	for i in 0..<3:
+		if (args[i]&8)!=0:
+			readers[n]=i
+			n+=1
+	for mode in 0..<3:
+		msg[mode]=0
+		var c: FixedArray[u64,4]=fixed_new()
+		var reply: u32=0
+		var detail: u64=0
+		for step in 0..<24:
+			let code=cp_session_failure_step(mode:, data: (flags&1)!=0, mounted: (flags&2)!=0, book: (flags&4)!=0, count:, index:, start: 9+n, readers: readers.as_slice().take(n), reply:, edit cursor: c.as_mut_slice())
+			if code==8: break
+			if c[1]>=count: return 9
+			let mask=args[as_u32(c[1])]
+			reply=2
+			if code==1:
+				detail=0
+				var target: FixedArray[u64,5]=fixed_new()
+				target[0]=mask&1
+				target[1]=as_u64(linked)
+				target[2]=(mask>>1)&1
+				target[3]=(mask>>2)&1
+				target[4]=as_u64(mode==1)
+				if cp_session_failure_target(mounted: true, edit msg: target.as_mut_slice())!=0: return 9
+				reply=as_u32(target[0])+1
+			else if code==2: continue
+			else if code==3:
+				if c[3]<9 or c[3]>=9+as_u64(n): return 9
+				let row=readers[as_u32(c[3]-9)]
+				if ((args[row]>>5)&3)==3: detail=1
+				else: reply=1
+			else if code==4:
+				if (mask&16)!=0: detail=2
+				else: reply=1
+			else if code==5:
+				if ((mask>>7)&3)==3: detail=3
+				else: reply=1
+			else if code==6: detail=4
+			else if code==7:
+				if detail==0: return 9
+				if mode==0: msg[mode]=c[2]*8+detail
+				if mode==1: msg[mode]=detail
+				if mode==2: msg[mode]=msg[mode]*32+(c[1]+1)*8+detail
+			else: return 9
+		if c[0]!=8: return 9
+	return 0
+
+pub fn test_cp_failure_step_invalid() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,4]=fixed_new()
+	var readers: FixedArray[u32,1]=fixed_new()
+	if cp_session_failure_step(mode: 0, data: true, mounted: true, book: true, count: 1, index: 0, start: 0, readers: readers.as_slice(), reply: 0, edit cursor: c.as_mut_slice().take_mut(3))!=9: return false
+	if cp_session_failure_step(mode: 0, data: true, mounted: true, book: true, count: 0x100000000, index: 0, start: 0, readers: readers.as_slice(), reply: 0, edit cursor: c.as_mut_slice())!=9: return false
+	c[0]=1
+	if cp_session_failure_step(mode: 1, data: true, mounted: true, book: true, count: 1, index: 0, start: 0, readers: readers.as_slice(), reply: 3, edit cursor: c.as_mut_slice())!=8: return false
+	return cp_session_failure_step(mode: 1, data: true, mounted: true, book: true, count: 1, index: 0, start: 0, readers: readers.as_slice(), reply: 2, edit cursor: c.as_mut_slice())==9

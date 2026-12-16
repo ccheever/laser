@@ -1718,3 +1718,13 @@ the mutation pair. Request 10 asks for the HasMore address and
 11 copies one page cell. Results 0, 12 and 14 mean absent, present
 and present with an empty failure value. Invalid continuations
 return 13. Op 219 records the graph reads and returned values.
+
+## Select failure messages and enumerate failed resources in K
+
+cp_session_failure_step accepts mode 0 for one resource, 1 for
+the snapshot and 2 for the list. Cursor words hold the request,
+index, target and graph address. Reply 0 starts the scan. Use
+1 for missing, 2 for present or head and 3 for tail. Requests
+1 to 7 read the target, readers, graph message, book message,
+tail detail, default and emit a row. Result 8 ends the scan
+and 9 rejects an invalid reply. Op 220 checks all three modes.
