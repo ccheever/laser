@@ -1,0 +1,78 @@
+from "types.lsrk" import XtcFile
+from "xtc_index.lsrk" import xtc_file_make, XtcPathIndex, xtc_path_index_make, xtc_index_room, xtc_index_put
+
+pub fn test_rows() -> bool:
+	facets no_gc, fuel
+	let edge0=xtc_file_make(name: 1,data: 3,executable: 1,digest: 5)
+	if edge0.name!=1: return false
+	let edge1=xtc_file_make(name: 2,data: 1,executable: 1,digest: 5)
+	if edge1.data!=1: return false
+	let high2=xtc_file_make(name: 2,data: 3,executable: 1,digest: 5)
+	if high2.executable!=1: return false
+	let rfile=xtc_file_make(name: 2,data: 3,executable: 1,digest: 5)
+	if rfile.name!=2 or rfile.data!=3 or rfile.executable!=1 or rfile.digest!=5: return false
+	let edge3=xtc_path_index_make(first: 2,count: 3,kind: 1)
+	if edge3.kind!=1: return false
+	let high3=xtc_path_index_make(first: 2,count: 3,kind: 3)
+	if high3.kind!=3: return false
+	let rpathindex=xtc_path_index_make(first: 2,count: 3,kind: 3)
+	if rpathindex.first!=2 or rpathindex.count!=3 or rpathindex.kind!=3: return false
+	return true
+
+pub fn test_index() -> bool:
+	facets no_gc, fuel
+	let keys=b"zaabaa"
+	var e: FixedArray[u32,6]=fixed_new()
+	e[0]=1
+	e[1]=2
+	e[2]=4
+	e[3]=5
+	e[4]=5
+	e[5]=6
+	var s: FixedArray[u32,5]=fixed_new()
+	s[0]=99
+	for kind in 1..<4:
+		var limit=xtc_path_index_make(first: 0,count: 4095,kind:)
+		if not xtc_index_room(row: limit): return false
+		limit.count=4096
+		if xtc_index_room(row: limit)!=(kind!=1): return false
+		var r=xtc_path_index_make(first: 1,count: 0,kind:)
+		for id in 0..<8:
+			let prev=xtc_index_put(edit row: r,edit slots: s.as_mut_slice(),keys:,ends: e.as_slice(),id:)
+			var want: u32=0
+			if id==0 or id==7: want=0xffffffff
+			if id==4 or id==6: want=2
+			if id==6 and kind==2: want=4
+			if prev!=want: return false
+		if s[0]!=99 or s[1]!=5 or s[3]!=3 or s[4]!=1 or r.count!=4: return false
+		if kind==2 and s[2]!=6: return false
+		if kind!=2 and s[2]!=2: return false
+		if xtc_index_put(edit row: r,edit slots: s.as_mut_slice(),keys: keys.take(5),ends: e.as_slice(),id: 6)!=0xffffffff: return false
+		if xtc_index_put(edit row: r,edit slots: s.as_mut_slice(),keys:,ends: e.as_slice().take(4),id: 1)!=0xffffffff: return false
+		r.first=6
+		if xtc_index_put(edit row: r,edit slots: s.as_mut_slice(),keys:,ends: e.as_slice(),id: 1)!=0xffffffff: return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_rows(): return 1
+	if not test_index(): return 2
+	return 0
+
+@export_abi
+pub fn xtc_index_contract(op,v: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let z=xtc_file_make(name: v,data: 3,executable: 1,digest: 5)
+		return z.name
+	if op==1:
+		let z=xtc_file_make(name: 2,data: v,executable: 1,digest: 5)
+		return z.data
+	if op==2:
+		let z=xtc_file_make(name: 2,data: 3,executable: v,digest: 5)
+		return z.executable
+	if op==3:
+		let z=xtc_path_index_make(first: 2,count: 3,kind: v)
+		return z.kind
+	return 255

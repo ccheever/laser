@@ -1,0 +1,93 @@
+// Called inside the host's atomic retry. A failed compare has no effects.
+@export_abi
+pub fn ss_slot(current:u64,acquire:bool) -> u64:
+	if acquire:
+		if current>=64: return current
+		return current+1
+	if current==0: return 0
+	return current-1
+
+@export_abi
+pub fn ss_tick(ticked:bool,running,started,finished:u64) -> bool:
+	return ticked and (running!=0 or started!=0 or finished!=0)
+
+@export_abi
+pub fn ss_wake(busy:bool,operation:bool) -> u32:
+	if operation: return 1
+	if busy: return 25
+	return 0
+
+// Stop the clock only for the short reply grace and the nonblocking
+// overload path. All ordinary reads share the original deadline.
+@export_abi
+pub fn ss_timeout(remaining:u64,grace:bool) -> u64:
+	if grace and remaining<250000000: return 250000000
+	return remaining
+
+// 0 header, 1 body, 2 response, 3 drain, 4 overload response.
+// 0 complete, 1 request, 2 retry, 3 stop, 400 bad input, 408 timeout.
+@export_abi
+pub fn ss_io(phase,done,total,event:u32,remaining:u64,edit meta:Slice[u32],edit dst:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if meta.len<6: return SS_BAD
+	if done>=total: return 0
+	if event==2: return 2
+	if phase<3 and (remaining==0 or event==3):
+		return ss_error(code:408,msg:b"request timed out",edit meta:,edit dst:)
+	if event==1 and phase==1:
+		var n=ss_put(edit dst:,pos:0,s:b"truncated body: expected ")
+		n=ss_dec(edit dst:,pos:n,x:as_u64(total))
+		n=ss_put(edit dst:,pos:n,s:b" bytes, got ")
+		meta[5]=ss_dec(edit dst:,pos:n,x:as_u64(done))
+		if meta[5]==SS_BAD: return SS_BAD
+		return 400
+	if event!=0: return 3
+	var want=total-done
+	if phase==3 and want>1024: want=1024
+	if phase<2 and want>8192: want=8192
+	meta[5]=want
+	return 1
+
+// Arguments are consecutive nul-terminated UTF-8 strings without argv[0].
+// Publish the first matching flag's following value even if it is a flag.
+@export_abi
+pub fn ss_flag(argv,key:Slice[u8],edit span:Slice[u32]) -> bool:
+	if span.len<2: return false
+	var start:u32=0
+	var found=false
+	for i in 0..<argv.len:
+		if argv[i]!=0: continue
+		if found:
+			span[0]=start
+			span[1]=i
+			return true
+		found=i-start==key.len and argv.eq_at(start,key)
+		start=i+1
+	return false
+
+@export_abi
+pub fn ss_number(raw:Slice[u8],port:bool,edit value:Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if base_integer(s:raw,is_signed:false,edit dst:value)!=0: return 1
+	if port and value[0]>65535: return 2
+	return 0
+
+// Emit startup operations in order. Rejecting any operation terminates
+// the walk before publication. Board::Declare precedes listener creation.
+@export_abi
+pub fn ss_start(step:u32,edit key:Slice[u8],edit fallback:Slice[u64]) -> u32:
+	if fallback.len==0: return SS_BAD
+	if step==0: return ss_put(edit dst:key,pos:0,s:b"--app")
+	if step==1: return ss_put(edit dst:key,pos:0,s:b"--site")
+	if step==2: return ss_put(edit dst:key,pos:0,s:b"--scratch")
+	if step==3: return ss_put(edit dst:key,pos:0,s:b"--scenarios")
+	if step==4:
+		fallback[0]=st_declared(true)
+		return ss_put(edit dst:key,pos:0,s:b"--live")
+	if step==5:
+		fallback[0]=st_declared(false)
+		return ss_put(edit dst:key,pos:0,s:b"--refreshes")
+	if step==6:
+		fallback[0]=4740
+		return ss_put(edit dst:key,pos:0,s:b"--port")
+	return 0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+why.lsrk	17	1	base_validate(name)!=as_u64(name.len) or base_validate(subject)!=as_u64(subject.len)	true	refused	1	if base_validate(name)!=as_u64(name.len) or base_validate(subject)!=as_u64(subject.len):
+why.lsrk	17	1	base_validate(name)!=as_u64(name.len) or base_validate(subject)!=as_u64(subject.len)	false	refused	1	if base_validate(name)!=as_u64(name.len) or base_validate(subject)!=as_u64(subject.len):
+why.lsrk	27	1	base_integer(s: part.take(end),is_signed: false,edit dst: num.as_mut_slice())==0	false	refused	1	if base_integer(s: part.take(end),is_signed: false,edit dst: num.as_mut_slice())==0:
+why.lsrk	27	1	base_integer(s: part.take(end),is_signed: false,edit dst: num.as_mut_slice())==0	true	refused	1	if base_integer(s: part.take(end),is_signed: false,edit dst: num.as_mut_slice())==0:
+why.lsrk	34	1	r.tag!=0	true	refused	1	if r.tag!=0:
+why.lsrk	34	1	r.tag!=0	false	refused	2	if r.tag!=0:
+why.lsrk	38	1	and	or	refused	1	if subject.len>=5 and subject.eq_at(0,b"node "):
+why.lsrk	39	1	and	or	refused	1	if base_integer(s: subject.tail(5),is_signed: false,edit dst: num.as_mut_slice())==0 and num[0]<=4294967295:
+why.lsrk	39	1	false	true	SURVIVED	1	if base_integer(s: subject.tail(5),is_signed: false,edit dst: num.as_mut_slice())==0 and num[0]<=4294967295:
+why.lsrk	50	1	!=	==	refused	1	if q.foreign!=0: return 2
+why.lsrk	52	1	archive==4	false	refused	1	if archive==4: return 3
+why.lsrk	54	1	and	or	refused	1	if not current and (q.tag==2 or not issued):
+why.lsrk	55	1	archive==2	true	refused	1	if archive==2: return 5
+why.lsrk	55	1	==	!=	refused	1	if archive==2: return 5
+why.lsrk	56	1	==	!=	refused	1	if archive==1: return 6
+why.lsrk	57	1	q.tag==1	true	refused	1	if q.tag==1: return 7
+why.lsrk	58	1	q.tag==3	false	refused	1	if q.tag==3: return 8
+why.lsrk	59	1	path	true	refused	1	if path: return 9
+why.lsrk	60	1	shown	true	refused	1	if shown: return 1
+why.lsrk	71	1	and	or	refused	1	return present and named and ses_history_eq(a: name,b: subject)
+why.lsrk	71	1	and	or	refused	1	return present and named and ses_history_eq(a: name,b: subject)
+why.lsrk	81	1	not ses_history_eq(a: path,b: slot)	true	refused	1	if not ses_history_eq(a: path,b: slot): return 0
+why.lsrk	82	1	previous==0	false	refused	1	if previous==0:
+why.lsrk	82	1	previous==0	true	refused	1	if previous==0:
+why.lsrk	85	1	previous==1 and old	true	refused	1	if previous==1 and old: return 3
+why.lsrk	104	1	a.count!=b.count	false	SURVIVED	1	if a.count!=b.count: return false
+why.lsrk	104	1	a.count!=b.count	true	refused	1	if a.count!=b.count: return false
+why.lsrk	104	1	false	true	refused	1	if a.count!=b.count: return false
+why.lsrk	122	1	false	true	refused	1	var replacement=false
+why.lsrk	125	1	and	or	refused	1	while k<facts.len and facts[k].tag!=0:
+why.lsrk	128	1	searching	true	refused	1	if searching:
+why.lsrk	129	1	==	!=	refused	1	if r.issue==0 and f.id==ticket: r.issue=k+1
+why.lsrk	129	1	==	!=	refused	1	if r.issue==0 and f.id==ticket: r.issue=k+1
+why.lsrk	129	1	r.issue==0 and f.id==ticket	false	refused	1	if r.issue==0 and f.id==ticket: r.issue=k+1
+why.lsrk	130	1	not replacement and ses_history_same(bytes:,a: facts[r.issue-1],b: f)	true	refused	1	else if not replacement and ses_history_same(bytes:,a: facts[r.issue-1],b: f):
+why.lsrk	135	1	true	false	refused	1	if f.tag==3: delivered=true
+why.lsrk	145	1	not ses_history_same(bytes:,a: facts[prev],b: header)	false	refused	1	else if not ses_history_same(bytes:,a: facts[prev],b: header):
+why.lsrk	148	1	not searching and delivered	false	refused	3	if not searching and delivered:
+why.lsrk	148	1	and	or	refused	1	if not searching and delivered:
+why.lsrk	151	1	header.id!=3	true	refused	1	if header.id!=3:

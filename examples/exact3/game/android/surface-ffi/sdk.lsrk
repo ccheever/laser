@@ -1,0 +1,18 @@
+// The property service lends 92 bytes including the terminator.
+// Only ASCII decimal digits and one optional leading plus parse as u32.
+pub fn as_sdk(property: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var value:u32=0
+	var seen=false
+	for i in 0..<property.len:
+		let c=as_u32(property[i])
+		if c==0:
+			if seen: return value
+			return 33
+		if i==0 and c==43: continue
+		if c<48 or c>57: return 33
+		let digit=c-48
+		if value>429496729 or (value==429496729 and digit>5): return 33
+		value=value*10+digit
+		seen=true
+	return 33

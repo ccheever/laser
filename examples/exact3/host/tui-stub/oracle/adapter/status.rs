@@ -1,13 +1,13 @@
 struct DeliveredStatus {
     words: [u64; 10],
-    diagnostics: Option<Vec<ReloadDiagnostic>>,
+    diagnostics: Vec<DiagnosticLoan>,
 }
 
 impl DeliveredStatus {
     fn install(enabled: bool) -> Self {
         let mut this = Self {
             words: [0; 10],
-            diagnostics: None,
+            diagnostics: Vec::new(),
         };
         this.edit(0, u64::from(enabled));
         this
@@ -31,7 +31,12 @@ impl DeliveredStatus {
             st.last_error.as_ref().map_or(u32::MAX as u64, |_| 0),
         ];
         assert!(ffi::tui_status(&mut self.words, 2, 0, &packet).unwrap());
-        self.diagnostics = st.last_error.clone();
+        self.diagnostics = st
+            .last_error
+            .iter()
+            .flatten()
+            .map(DiagnosticLoan::from)
+            .collect();
     }
 
     fn overlay(&self) -> OverlayMode {
@@ -58,7 +63,7 @@ impl DeliveredStatus {
             can_rollback: w[7] != 0,
             reloads_in_vm: w[8] as usize,
             last_error: match w[9] {
-                0 => Some(self.diagnostics.as_ref().unwrap().clone()),
+                0 => Some(self.diagnostics.iter().map(DiagnosticLoan::view).collect()),
                 0xffffffff => None,
                 _ => unreachable!(),
             },

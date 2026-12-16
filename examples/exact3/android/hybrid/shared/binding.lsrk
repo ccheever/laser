@@ -1,0 +1,46 @@
+// Named height and declarative registrations seed the same four
+// engine properties. Existing presentation values must survive.
+pub record AhGestureBinding:
+	named: bool
+	slot: u32
+	op: u32
+	id: u32
+
+pub fn ah_binding_create(named: bool) -> AhGestureBinding:
+	var op: u32=2
+	if named: op=1
+	return AhGestureBinding(named:,slot:0,op:,id:0)
+
+pub fn ah_binding_find(s: AhGestureBinding) -> u32:
+	return s.op
+
+pub fn ah_binding_seed(slot: u32) -> u32:
+	if slot==1 or slot==3: return 1
+	return 0
+
+fn ah_binding_advance(edit s: AhGestureBinding) -> unit:
+	requires s.slot<4
+	s.slot+=1
+	s.op=2
+	if s.slot==4: s.op=4
+
+pub fn ah_binding_edit(edit s: AhGestureBinding,reply: u32) -> unit:
+	requires s.slot<=4
+	let op=s.op
+	s.op=0
+	if op==1:
+		if reply!=0: s.op=2
+	else if op==2 and s.slot<4:
+		if reply==0: s.op=3
+		else: ah_binding_advance(edit s:)
+	else if op==3 and s.slot<4: ah_binding_advance(edit s:)
+	else if op==4:
+		s.op=6
+		if s.named: s.op=5
+	else if op==5 or op==6:
+		if reply!=0: s.op=7
+	else if op==7 and reply!=0:
+		s.id=reply
+		s.op=9
+		if s.named: s.op=8
+	else if op==8: s.op=9

@@ -1,0 +1,50 @@
+from "types.lsrk" import RcPipeline, RcRegistrar, RcSample
+from "declarations.lsrk" import RcPipelineBook, rc_pipeline_book, rc_pipeline_new, rc_pipeline_faces, rc_pipeline_bias, rc_pipeline_sample, rc_pipeline_register
+
+pub fn test_rc_pipeline_declare() -> bool:
+	var p=rc_pipeline_new(role: 0,vertex: 13,layout: 27,samples: 1)
+	if p.role!=0 or p.vertex!=13 or p.layout!=27 or p.samples!=1: return false
+	if p.fragment!=0 or p.has_fragment!=0 or p.procedural!=0 or p.blend!=0 or p.depth_write!=1: return false
+	if p.sample_count!=0 or p.linear!=0 or p.cull_front!=0 or p.cull_back!=0: return false
+	if p.bias_constant!=0 or p.bias_slope!=0 or p.lazy!=0 or p.back_to_front!=0: return false
+	if not rc_pipeline_faces(edit p:,front: false): return false
+	if not rc_pipeline_bias(edit p:,constant: -7,slope: 0x80000000): return false
+	if p.cull_back!=1 or p.cull_front!=0 or p.bias_constant!= -7 or p.bias_slope!=0x80000000: return false
+	if not rc_pipeline_faces(edit p:,front: true): return false
+	if not rc_pipeline_bias(edit p:,constant: 6,slope: 0x7fc00001): return false
+	if p.cull_back!=0 or p.cull_front!=1 or p.bias_constant!=6 or p.bias_slope!=0x7fc00001: return false
+	var samples: FixedArray[RcSample,2]=fixed_new()
+	let sample=RcSample(binding: 8,texture: 11,kind: 1)
+	if not rc_pipeline_sample(edit p:,edit rows: samples.as_mut_slice(),sample:): return false
+	if samples[1].texture!=11 or samples[1].binding!=8 or samples[1].kind!=1 or samples[0].binding!=0: return false
+	if rc_pipeline_sample(edit p:,edit rows: samples.as_mut_slice(),sample:): return false
+	if p.sample_count!=1: return false
+	p.samples=0
+	let second=RcSample(binding: 9,texture: 12,kind: 0)
+	if not rc_pipeline_sample(edit p:,edit rows: samples.as_mut_slice(),sample: second): return false
+	if samples[1].texture!=12 or samples[0].texture!=0 or p.sample_count!=2: return false
+	p.samples=0xffffffff
+	if rc_pipeline_sample(edit p:,edit rows: samples.as_mut_slice(),sample:): return false
+	p.samples=3
+	if rc_pipeline_sample(edit p:,edit rows: samples.as_mut_slice(),sample:): return false
+	p.samples=2
+	p.sample_count=0
+	return not rc_pipeline_sample(edit p:,edit rows: samples.as_mut_slice(),sample:)
+
+pub fn test_rc_registrar_order() -> bool:
+	var rows: FixedArray[RcPipeline,2]=fixed_new()
+	var book=rc_pipeline_book(producer: 8,epoch: 11)
+	let issuer=RcRegistrar(producer: 8,epoch: 11)
+	var p=rc_pipeline_new(role: 0,vertex: 13,layout: 27,samples: 0)
+	if rc_pipeline_register(edit book:,edit rows: rows.as_mut_slice(),issuer: RcRegistrar(producer: 7,epoch: 11),p:,targeted: true,linear: true)!=4294967296: return false
+	if rc_pipeline_register(edit book:,edit rows: rows.as_mut_slice(),issuer: RcRegistrar(producer: 8,epoch: 10),p:,targeted: true,linear: true)!=4294967296: return false
+	if rc_pipeline_register(edit book:,edit rows: rows.as_mut_slice(),issuer:,p:,targeted: true,linear: true)!=4294967297: return false
+	if rc_pipeline_register(edit book:,edit rows: rows.as_mut_slice(),issuer:,p:,targeted: true,linear: false)!=4294967298: return false
+	if book.used!=0 or rows[0].vertex!=0: return false
+	p.has_fragment=1
+	p.fragment=44
+	if rc_pipeline_register(edit book:,edit rows: rows.as_mut_slice(),issuer:,p:,targeted: false,linear: true)!=0: return false
+	let depth=rc_pipeline_new(role: 1,vertex: 22,layout: 8,samples: 0)
+	if rc_pipeline_register(edit book:,edit rows: rows.as_mut_slice(),issuer:,p: depth,targeted: true,linear: true)!=1: return false
+	if rc_pipeline_register(edit book:,edit rows: rows.as_mut_slice(),issuer:,p:,targeted: true,linear: false)!=4294967299: return false
+	return book.used==2 and rows[0].fragment==44 and rows[1].vertex==22

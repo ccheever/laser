@@ -1,0 +1,42 @@
+{
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "workload": "stack-routes",
+  "batch": 200,
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "--no-run",
+    "--message-format=json-render-diagnostics",
+    "-p",
+    "exact-static-web",
+    "--lib",
+    "--config",
+    "profile.test.package.exact-static-web.opt-level=3",
+    "--config",
+    "profile.test.package.exact-plan.opt-level=3"
+  ],
+  "rows": [
+    "6 5 156792 3992292 64833",
+    "6 5 157625 3976416 65750",
+    "6 5 166292 9304500 65166",
+    "6 5 151000 3791167 64875",
+    "6 5 148750 3760000 65000",
+    "6 5 147583 3741334 64542",
+    "6 5 140583 3639750 64917",
+    "6 5 127917 3648167 64583",
+    "6 5 127958 3645166 64625"
+  ],
+  "columns": [
+    "regions",
+    "matches",
+    "rust_ns",
+    "converted_k_ns",
+    "borrowed_k_ns"
+  ],
+  "peak_rss_bytes": 31342592
+}

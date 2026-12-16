@@ -1,4 +1,4 @@
-import csv, hashlib, json, os, platform, re, subprocess, sys
+import csv, hashlib, json, os, platform, re, subprocess, sys, shlex
 from pathlib import Path as P
 
 laser=os.environ["LASER"]
@@ -15,7 +15,7 @@ def clean(s):
     return s
 
 def run(*cmd,cwd=None,negative=False):
-    name=clean(" ".join(map(str,cmd)))
+    name=clean(shlex.join(map(str,cmd)))
     stage.setdefault("commands",[]).append(name)
     print(name,flush=True)
     p=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -119,6 +119,11 @@ def replay():
                  ("parent.key==r.parent","parent.key!=r.parent"),("r.observed==0","r.observed!=0"),
                  ("fences[i]==at","fences[i]!=at"),("return not resolved or","return resolved or"),
                  ("not plan_host_owned_source(name)","plan_host_owned_source(name)"),
+                 ("if visited.at(pos)!=0","if visited.at(pos)==0"),
+                 ("if e.tag==2: generation=live","if e.tag==1: generation=live"),
+                 ("entry.meta=meta","entry.meta=source[0].meta"),("return fields[base+8]","return fields[base]"),
+                 ("if row.number==number:","if row.number!=number:"),("stage.target=1","stage.target=0"),("stage.published=1","stage.published=0"),
+                 ("dst[end+i]=suffix[i]","dst[end+i]=0"),("ce_origin_literal(name:b\"hideWindow\"","ce_origin_literal(name:b\"hideWinDow\""),
                  ("visits=0","visits=1"),("candidate.eq_at(0,sought)","not candidate.eq_at(0,sought)")]:
         assert source.count(a)==1,a
         mutant=work/"mutant.lsrk"
@@ -139,9 +144,14 @@ def main():
         for row in csv.DictReader(open("coverage.csv")):
             assert (workspace.rust/row["rust_path"]).read_bytes().count(b"\n")==int(row["rust_lines"])
         workspace.strings(run,stage)
+        workspace.numbers(run,stage)
         vec=workspace.harvest(run)
+        stage['stock_native_observation']=True
         path=P("oracle/capture.tsv")
-        if "record" in sys.argv: path.write_text(vec)
+        if "record" in sys.argv:
+            path.write_text(vec)
+            P("oracle/boundary.txt").write_bytes(workspace.boundary.read_bytes())
+        assert workspace.boundary.read_bytes()==P("oracle/boundary.txt").read_bytes()
         assert vec and path.read_text()==vec,"Rust answers differ"
     replay()
     if "slice" in sys.argv:

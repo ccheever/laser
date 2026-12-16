@@ -1,0 +1,114 @@
+// Include with gpu/manifest through metal.lsrk. The host retains the
+// immutable encoded bytes under owner for the life of this slot.
+// All offsets name bytes in that same loan. Validation scratch may go
+// away immediately. Target is the MetalTarget wire tag 0 through 6.
+pub record LaMetalVariant:
+	owner: u64
+	generation: u64
+	live: bool
+	length: u32
+	target: u32
+	layouts: u32
+	abi: u32
+	reflection: u32
+	stages: u32
+	libraries: u32
+
+pub record LaMetalStageSlots:
+	owner: u64
+	generation: u64
+	index: u32
+	stage: u32
+	wgsl: u32
+	msl: u32
+	bindings: u32
+	vertices: u32
+	sizes: u32
+	fields: u32
+	needs_sizes: bool
+	pulling: bool
+	max_buffer: u32
+	max_texture: u32
+	max_sampler: u32
+	x: u32
+	y: u32
+	z: u32
+	library: u32
+	length: u32
+
+pub record LaMetalBindingSlot:
+	group: u32
+	binding: u32
+	stage: u32
+	buffer: u32
+	texture: u32
+	sampler: u32
+	has_array: bool
+	array_size: u32
+
+fn la_metal_variant_empty() -> LaMetalVariant:
+	return LaMetalVariant(owner: 0, generation: 0, live: false, length: 0, target: 0, layouts: 0, abi: 0, reflection: 0, stages: 0, libraries: 0)
+
+fn la_metal_stage_empty() -> LaMetalStageSlots:
+	return LaMetalStageSlots(owner: 0, generation: 0, index: 0, stage: 0, wgsl: 0, msl: 0, bindings: 0, vertices: 0, sizes: 256, fields: 0, needs_sizes: false, pulling: false, max_buffer: 0, max_texture: 0, max_sampler: 0, x: 0, y: 0, z: 0, library: 0, length: 0)
+
+fn la_metal_slot_empty() -> LaMetalBindingSlot:
+	return LaMetalBindingSlot(group: 0, binding: 0, stage: 0, buffer: 256, texture: 256, sampler: 256, has_array: false, array_size: 0)
+
+// Same cfg and diagnostic convention as gm_call operation 18.
+// The exact-gpu-manifest verifier checks the seal, reflection, target,
+// stage order, slot limits and each library's entry point.
+fn la_metal_variant_open(edit variant: LaMetalVariant, owner: u64, cfg: u32, s: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if variant.live or variant.generation==0xffffffffffffffff: return gm_error(edit dst:, text: b"unavailable Metal variant slot")
+	var r=GMReader(p: 0, err: 0)
+	let v=gm_record(s:, edit r:, kind: GM_METAL)
+	if r.err!=0 or r.p!=s.len: return gm_error(edit dst:, text: b"invalid Metal record")
+	let code=gm_metal_verify(s:, v:, cfg:, edit dst:)
+	if code!=0: return code
+	variant=LaMetalVariant(owner:, generation: variant.generation+1, live: true, length: s.len, target: as_u32(s.at(v.abi+4)), layouts: v.layouts, abi: v.abi, reflection: v.reflection, stages: v.stages, libraries: v.payload)
+	return 0
+
+fn la_metal_variant_close(edit variant: LaMetalVariant, owner,generation: u64) -> bool:
+	if not variant.live or variant.owner!=owner or variant.generation!=generation: return false
+	variant.live=false
+	return true
+
+// The first three 32-byte blocks are seal, shader and layout digest.
+// Entry names are compared in full. An index advances both streams
+// together so even identically named entries in different stages get
+// the correct library. A miss leaves the previous result alone.
+fn la_metal_find_stage(variant: LaMetalVariant, owner: u64, s,shader,digest,entry: Slice[u8], stage: u32, edit row: LaMetalStageSlots) -> bool:
+	facets fuel
+	if not variant.live or variant.owner!=owner or s.len!=variant.length: return false
+	if shader.len!=32 or digest.len!=32: return false
+	if not gm_eq(s:, p: 32, text: shader) or not gm_eq(s:, p: 64, text: digest): return false
+	var r=GMReader(p: variant.stages+8, err: 0)
+	var p=variant.libraries+8
+	for i in 0..<s.read_u32_le(variant.stages):
+		let a=gm_slots(s:, edit r:)
+		let length=s.read_u32_le(p)
+		if a.stage==stage and entry.len==s.read_u32_le(a.name) and gm_eq(s:, p: a.name+8, text: entry):
+			let f=a.flags
+			row=LaMetalStageSlots(owner:, generation: variant.generation, index: i, stage:, wgsl: a.name, msl: a.msl, bindings: a.bindings, vertices: a.vertices, sizes: a.sizes, fields: a.fields, needs_sizes: s.at(f)!=0, pulling: s.at(f+1)!=0, max_buffer: as_u32(s.at(f+2)), max_texture: as_u32(s.at(f+3)), max_sampler: as_u32(s.at(f+4)), x: s.read_u32_le(f+5), y: s.read_u32_le(f+9), z: s.read_u32_le(f+13), library: p+8, length:)
+			return true
+		p=p+8+length
+	return false
+
+fn la_metal_stage_current(variant: LaMetalVariant, owner: u64, s: Slice[u8], row: LaMetalStageSlots) -> bool:
+	return variant.live and variant.owner==owner and variant.length==s.len and row.owner==owner and row.generation==variant.generation
+
+// 256 means None for the three byte-sized slots. An array size is a
+// separate u32, so Some(0) and Some(256) also remain representable.
+fn la_metal_find_slot(variant: LaMetalVariant, owner: u64, s: Slice[u8], row: LaMetalStageSlots, group,binding: u32, edit slot: LaMetalBindingSlot) -> bool:
+	facets fuel
+	if not la_metal_stage_current(variant:, owner:, s:, row:): return false
+	var r=GMReader(p: row.bindings+8, err: 0)
+	for i in 0..<s.read_u32_le(row.bindings):
+		let b=gm_slot(s:, edit r:)
+		if s.read_u32_le(b.base)==group and s.read_u32_le(b.base+4)==binding:
+			var size: u32=0
+			if b.array: size=s.read_u32_le(r.p-4)
+			slot=LaMetalBindingSlot(group:, binding:, stage: b.stage, buffer: b.buffer, texture: b.texture, sampler: b.sampler, has_array: b.array, array_size: size)
+			return true
+	return false

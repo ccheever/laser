@@ -4,11 +4,54 @@
 // index selects the corresponding pair in the concatenated input.
 const CS_TREE_NO_CONFLICT: u64=4294967296
 
+// HashMap loans arrive in arbitrary order. Index only the left side, so
+// duplicate diagnostics still follow the original right-hand traversal.
+@export_abi
+pub fn cs_tree_order_sources(edit ids: Slice[u32], edit scratch: Slice[u32]) -> bool:
+  if ids.len>scratch.len: return false
+  for pass in 0..<4:
+    var counts: FixedArray[u32, 256]=fixed_new()
+    let shift=pass*8
+    for i in 0..<ids.len:
+      let digit=(ids[i]>>shift)&255
+      counts[digit]+=1
+    var offset: u32=0
+    for i in 0..<256:
+      let size=counts[i]
+      counts[i]=offset
+      offset+=size
+    for i in 0..<ids.len:
+      let digit=(ids[i]>>shift)&255
+      scratch[counts[digit]]=ids[i]
+      counts[digit]+=1
+    for i in 0..<ids.len: ids[i]=scratch[i]
+  return true
+
+// Left is ordered. Scan both ordered runs once. If right goes backwards,
+// switch permanently to binary search to avoid repeatedly scanning left.
 @export_abi
 pub fn cs_name_spans_extend(left, right: Slice[u32]) -> u64:
+  facets fuel
+  var j: u32=0
+  var ordered=true
   for i in 0..<right.len:
-    for j in 0..<left.len:
-      if left[j]==right[i]: return as_u64(right[i])
+    if i>0 and right[i]<right[i-1]: ordered=false
+    if ordered:
+      for k in j..<left.len:
+        if left[k]>=right[i]: break
+        j+=1
+    else:
+      j=0
+      var end=left.len
+      // Each step halves a u32-sized interval.
+      for step in 0..<32:
+        if j>=end: break
+        let mid=j+(end-j)/2
+        if left[mid]<right[i]:
+          j=mid+1
+        else:
+          end=mid
+    if j<left.len and left[j]==right[i]: return as_u64(right[i])
   return CS_TREE_NO_CONFLICT
 
 fn cs_tree_key_compare(keys: Slice[u8], ends: Slice[u32], a, b: u32) -> i32:
@@ -86,9 +129,9 @@ fn cs_tree_rebase_payload(kind, tag, base_rows, base_ranges: u32, payload: Slice
     let pos=(s.start+i)*2
     let field=as_u32(schema[pos])
     let flags=as_u32(schema[pos+1])
-    if field!=6 and payload[i]>4294967295: return false
+    if field!=6 and field!=8 and payload[i]>4294967295: return false
     let v=cs_tree_rebase(kind: field, flags:, base_rows:, base_ranges:, value: payload[i])
-    if field!=6 and v>4294967295: return false
+    if field!=6 and field!=8 and v>4294967295: return false
     if v==4294967295 and payload[i]!=v: return false
     dst[i]=v
   return true

@@ -1,0 +1,94 @@
+// Inputs are the site facts at the current reader epoch. Native event
+// annotations and carried columns are applied to this result afterwards.
+@export_abi
+pub fn ce_projection_flags(facts: Slice[u32]) -> u32:
+	if facts.len!=15: return 0
+	var flags=facts[0]|facts[1]
+	if facts[4]!=0: flags=flags|facts[2]
+	if (facts[3]!=0 or facts[4]!=0) and facts[5]!=0 and facts[6]!=0: flags=flags|262144
+	if facts[7]==1: flags=flags|16777216
+	if facts[7]==2: flags=flags|8388608
+	if facts[8]!=0 and facts[9]!=0 and facts[10]==0:
+		if facts[11]!=0: flags=flags|33554432
+		if facts[12]!=0: flags=flags|67108864
+	if facts[13]!=0 and facts[14]!=0: flags=flags|2147483648
+	return flags
+
+// Selection is fixed for one construction. Authored roots retain mount
+// order even when the plan declarations were emitted in a different order.
+@export_abi
+pub fn ce_sites_new(select,mask: u32, needs,authored: Slice[u8], edit roots: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if needs.len!=17: return 18446744073709551615
+	var flags: u32=0
+	if (select&4096)!=0 and needs[0]!=0: flags=flags|1
+	if (select&mask&8388608)!=0 and needs[1]!=0: flags=flags|2
+	if (select&1073741824)!=0 and needs[2]!=0: flags=flags|4
+	if needs[3]!=0 or needs[4]!=0 or needs[5]!=0: flags=flags|8
+	if (select&128)!=0 and needs[6]!=0: flags=flags|16
+	if needs[7]!=0: flags=flags|32
+	if needs[8]!=0 or needs[9]!=0 or needs[10]!=0: flags=flags|64
+	if needs[11]!=0 and (needs[12]!=0 or needs[13]!=0): flags=flags|128
+	if needs[14]!=0: flags=flags|256
+	if needs[15]!=0 or needs[16]!=0: flags=flags|512
+	var n: u32=0
+	for i in 0..<authored.len:
+		if authored[i]!=0:
+			if n>=roots.len: return 18446744073709551615
+			roots[n]=i
+			n+=1
+	return (as_u64(flags)<<32)|as_u64(n)
+
+// The symbol caption path keeps an explicit tint, including the absence
+// of one. Other symbol images inherit the resolved ink.
+@export_abi
+pub fn ce_projection_image_paint(kind: u32, button,current,paired,role: bool) -> u32:
+	if kind!=2: return 0
+	if button and not current: return 1
+	var result: u32=0
+	if button: result=1
+	if not paired: return result|2
+	if role: return result|4
+	return result|6
+
+@export_abi
+pub fn ce_projection_site(slot,authored,select,decl,view: u32) -> u32:
+	if slot<authored: return 0
+	if (select&65536)!=0 and decl==view: return 1
+	return 2
+
+@export_abi
+pub fn ce_projection_columns(flags: u32, inert,focus,image,lazy: bool) -> u32:
+	var result=flags
+	if inert: result=result|131072
+	if focus: result=result|2097152
+	if image and lazy: result=result|1048576
+	return result
+
+@export_abi
+pub fn ce_projection_state(flags,value: u32, hidden,progress,valued: bool, scaled: u32) -> u64:
+	var state=flags
+	var amount=value
+	if hidden: state=state|1024
+	if progress:
+		state=state&4294967263
+		amount=0
+		if valued:
+			state=state|32
+			amount=scaled
+	return as_u64(state)|(as_u64(amount)<<32)
+
+@export_abi
+pub fn ce_projection_menu(flags,state: u32) -> u32:
+	var bits: u32=0
+	if (flags&16)!=0: bits=1
+	if (state&7)!=0: bits=bits|2
+	return bits
+
+@export_abi
+pub fn ce_projection_row(kind: u32, has_children,hidden,text: bool) -> u32:
+	if kind==23:
+		if has_children: return 5
+		return 1
+	if hidden and kind==0 and text: return 2
+	return 0

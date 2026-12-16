@@ -88,6 +88,15 @@ pub mod abi_trace {
             cap: std::env::var("LISTS_ABI_CAP").ok().and_then(|v| v.parse().ok()).unwrap_or(usize::MAX),
             kept: [0; 64],
         })));
+    /// The adapter's next memory length. LISTS_GROWTH, for traced runs only,
+    /// grows by that many words, so most allocations in K meet a full memory.
+    pub fn grow(len: usize, normal: usize) -> usize {
+        static STEP: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
+        match STEP.get_or_init(|| std::env::var("LISTS_GROWTH").ok().and_then(|v| v.parse().ok())) {
+            Some(step) => len + step,
+            None => normal,
+        }
+    }
     pub fn on() -> bool {
         static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         *ON.get_or_init(|| std::env::var_os("LISTS_ABI_TRACE").is_some())

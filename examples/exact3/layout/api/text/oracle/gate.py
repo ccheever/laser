@@ -159,7 +159,7 @@ def main():
     e["base"]=snapshot()
     if "build" not in sys.argv:
         e.update(compiler(),exact3_pin=os.environ.get("EXACT3_PIN"),rustc=run("rustc","--version",cwd=RUST).strip())
-    source=join()+Path("oracle/shape_abi.lsrk").read_text()+Path("oracle/line_abi.lsrk").read_text()
+    source=join()+Path("oracle/shape_abi.lsrk").read_text()+Path("oracle/line_abi.lsrk").read_text()+Path("oracle/adapter_ops.lsrk").read_text()
     path=OUT/"text.lsrk"
     path.write_text(source)
     e["joined_sha256"]=sha256(source.encode()).hexdigest()

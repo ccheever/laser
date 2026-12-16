@@ -1,0 +1,59 @@
+// Positive tags are the corresponding wire ordinals plus one.
+fn ks_grid_flow_word(s: Slice[u8]) -> u32:
+	if ks_grid_eq(s:,word: b"row"): return 1
+	if ks_grid_eq(s:,word: b"column"): return 2
+	if ks_grid_eq(s:,word: b"dense"): return 3
+	return 0
+
+fn ks_grid_justify(s: Slice[u8]) -> u32:
+	if ks_grid_eq(s:,word: b"normal"): return 1
+	if ks_grid_eq(s:,word: b"stretch"): return 2
+	if ks_grid_eq(s:,word: b"center"): return 3
+	if ks_grid_eq(s:,word: b"baseline") or ks_grid_eq(s:,word: b"first baseline"): return 12
+	var add: u32=0
+	var offset: u32=0
+	if ks_word(text: s,first: 0,end: 5,pattern: b"safe "):
+		offset=5
+		add=9
+	else if ks_word(text: s,first: 0,end: 7,pattern: b"unsafe "):
+		offset=7
+		add=18
+	let align=s.tail(offset)
+	if ks_grid_eq(s: align,word: b"start"): return add+4
+	if ks_grid_eq(s: align,word: b"end"): return add+5
+	if ks_grid_eq(s: align,word: b"self-start"): return add+6
+	if ks_grid_eq(s: align,word: b"self-end"): return add+7
+	if ks_grid_eq(s: align,word: b"flex-start"): return add+8
+	if ks_grid_eq(s: align,word: b"flex-end"): return add+9
+	if add!=0:
+		if ks_grid_eq(s: align,word: b"center"): return add+10
+		add+=1
+	if ks_grid_eq(s: align,word: b"left"): return add+10
+	if ks_grid_eq(s: align,word: b"right"): return add+11
+	return 0
+
+@export_abi
+fn ks_grid_words(s: Slice[u8],mode: u32,edit tmp: Slice[u8]) -> u32:
+	facets fuel
+	if not num_utf8(s): return 0
+	let first=ks_grid_name(s:,start: ks_grid_space(s:,start: 0),offset: 0,edit dst: tmp)
+	if first==0: return 0
+	let p=as_u32(first)
+	let next=ks_grid_space(s:,start: as_u32(first>>32))
+	if mode==2:
+		if next==s.len and ks_grid_eq(s: tmp.take(p),word: b"none"): return 1
+		return 0
+	if next==s.len:
+		if mode==0: return ks_grid_flow_word(tmp.take(p))
+		return ks_grid_justify(tmp.take(p))
+	if p>=tmp.len: return 0
+	tmp[p]=32
+	let second=ks_grid_name(s:,start: next,offset: p+1,edit dst: tmp)
+	if second==0 or ks_grid_space(s:,start: as_u32(second>>32))!=s.len: return 0
+	let pair=tmp.take(as_u32(second))
+	if mode==1: return ks_grid_justify(pair)
+	let a=ks_grid_flow_word(pair.take(p))
+	let b=ks_grid_flow_word(pair.tail(p+1))
+	if a==3 and (b==1 or b==2): return b+3
+	if b==3 and (a==1 or a==2): return a+3
+	return 0

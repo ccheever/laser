@@ -1,0 +1,47 @@
+pub fn ct_height(x,z:f32) -> f32:
+	let r2=x*x+z*z
+	var flat=(r2-110.0)/220.0
+	if flat<0.0: flat=0.0
+	if flat>1.0: flat=1.0
+	let a=gm_sin_cos(x*0.09+0.6)
+	let b=gm_sin_cos(z*0.08-0.4)
+	let c=gm_sin_cos(x*0.17-z*0.12)
+	return flat*(2.6+2.4*a.sine*b.cosine+1.6*a.cosine*b.sine+0.9*c.sine)
+
+pub fn ct_camera(x,z:i32, edit pose:Slice[f32]) -> bool:
+	if pose.len<7: return false
+	let fx=ct_coordinate(x)
+	let fz=ct_coordinate(z)
+	let eye=GMV3(x:fx*0.25+9.4,y:4.45,z:fz*0.25+10.6)
+	let target=GMV3(x:fx*0.35-0.35,y:1.95,z:fz*0.35-1.25)
+	let back=gm_v3_unit(gm_v3_sub(a:eye,b:target))
+	let right=gm_v3_unit(gm_cross(a:GMV3(x:0.0,y:1.0,z:0.0),b:back))
+	let up=gm_cross(a:back,b:right)
+	let q=gm_columns(x:right,y:up,z:back)
+	pose[0]=eye.x
+	pose[1]=eye.y
+	pose[2]=eye.z
+	pose[3]=q.x
+	pose[4]=q.y
+	pose[5]=q.z
+	pose[6]=q.w
+	return true
+
+pub fn ct_strength(mood:u32) -> f32:
+	if mood==3: return 0.30
+	return 0.45
+
+pub fn ct_glow(mood:u32,exposure:f32,edit values:Slice[f32]) -> bool:
+	if values.len<6: return false
+	let unit=gm_powf(x:2.0,y: -exposure)
+	var gain:f32=10.0
+	if mood==1: gain=6.0
+	if mood==2: gain=22.0
+	if mood==3: gain=28.0
+	values[0]=unit*2.2
+	values[1]=unit*1.15
+	values[2]=unit*0.34
+	values[3]=unit*1.85
+	values[4]=unit*gain
+	values[5]=unit
+	return true

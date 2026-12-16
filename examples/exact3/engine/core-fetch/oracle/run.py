@@ -199,7 +199,7 @@ def full(src):
             native=dict(command='rustc --edition=2021 -O oracle/native.rs -L . -lstatic=replay && ./native packed.bin',passed=n),
             wasm=dict(command='laser '+cmd+' && node oracle/wasm.js .',approved=ok,sites=sites,residual=sites-ok,passed=n),
             mutations=dict(command='laser test mutants.lsrk && laser test diag_mutants.lsrk --target=native64 (both expect failures)',refused=len(refused),tests=refused),
-            kmutate={k:sweep[k] for k in ('command','seed','compiler','sampled','refused','equivalent')}),
+            kmutate=dict({k:sweep[k] for k in ('command','seed','sampled','refused','equivalent')},compilers={f:v['compiler'] for f,v in sweep['files'].items()})),
         rung3=integrated,
         limits=['Pilot covers compact distinct projections. Native and Wasm include oversized and duplicate projections.',
                 'The diagnostic library builds for wasm32; its message suite runs on the three native arms only.',

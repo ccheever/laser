@@ -1,0 +1,64 @@
+from "inferred.lsrk" import CtInferred, ct_ty_create, ct_ty_intern, ct_ty_find
+from "checked.lsrk" import CtFileLease, CtCheckedExpr, ct_checked_create, ct_checked_edit, ct_checked_seal, ct_checked_find, ct_checked_expression
+from "facts.lsrk" import cl_facts_match, cl_facts_coercion
+
+// Postorder constructor, first field, auxiliary field, exclusive
+// vector end. The producer lends enum names and action child ordinals.
+// Replace child ordinals with the checked type owner's canonical IDs.
+// Return (ID, complete | action wildcard | known action) per constructor.
+@export_abi
+pub fn cl_components_type_table(generation: u32, rows: Slice[u32], edit items, edit types, edit edges, edit ids: Slice[u32]) -> u32:
+  facets fuel
+  if generation==0 or rows.len%4!=0 or types.len<3: return 5
+  if not ct_ty_create(edit types:,generation:): return 5
+  if ids.len/2<rows.len/4: return 2
+  var start: u32=0
+  for i in 0..<rows.len/4:
+    let tag=rows[4*i]
+    var first=rows[4*i+1]
+    let aux=rows[4*i+2]
+    let end=rows[4*i+3]
+    if end<start or end>items.len: return 5
+    var flags: u32=1
+    if tag==12: flags=0
+    if tag>=7 and tag<=9:
+      if first>=i: return 5
+      flags=ids[2*first+1]&1
+      first=ids[2*first]
+    if tag==11:
+      flags=3
+      if first==0: flags=5
+      for j in start..<end:
+        let child=items[j]
+        if child>=i: return 5
+        if (ids[2*child+1]&1)==0: flags=flags&6
+        items[j]=ids[2*child]
+    let ty=ct_ty_intern(edit types:,edit edges:,generation:,tag:,first:,aux:,items: items.tail(start).take(end-start))
+    if ty==CL_NONE: return 2
+    if ty>=4294967293: return 5
+    ids[2*i]=ty
+    ids[2*i+1]=flags
+    start=end
+  if start!=items.len: return 5
+  return 0
+
+// Borrow exactly the checked argument result, without re-inferring it.
+// Syntax and expansion handles identify separate producer tables.
+@export_abi
+pub fn cl_components_checked(generation, authored, expanded, scope, visit, span, have, want: u32, types: Slice[u32]) -> u32:
+  facets fuel
+  if generation==0 or types.len<3 or authored==CL_NONE or expanded==CL_NONE: return 3
+  var file: FixedArray[u32,7]=fixed_new()
+  var entries: FixedArray[u32,9]=fixed_new()
+  if not ct_checked_create(edit file: file.as_mut_slice(),generation:,authored:,expanded:,types: 0): return 3
+  let row=CtCheckedExpr(occurrence: visit,scope:,ty: have,purity: 0,external: CL_NONE,expanded:,span:,kind: CL_NONE,index: CL_NONE)
+  if not ct_checked_edit(edit file: file.as_mut_slice(),edit entries: entries.as_mut_slice(),generation:,row:): return 3
+  if not ct_checked_seal(edit file: file.as_mut_slice(),generation:): return 3
+  if not cl_facts_match(file: file.as_slice(),generation:,syntax: authored,expanded:,types: 0): return 3
+  let lease=ct_checked_find(file: file.as_slice(),generation:)
+  if lease.expressions!=1: return 3
+  let entry=ct_checked_expression(file: file.as_slice(),entries: entries.as_slice(),generation:,slot: 0)
+  if entry.span!=span or entry.expanded!=expanded: return 3
+  let ty=ct_ty_find(types:,generation:,ty: entry.ty)
+  if ty.status==3: return 3
+  return cl_facts_coercion(file: file.as_slice(),entries: entries.as_slice(),types:,generation:,visit:,scope:,want:)

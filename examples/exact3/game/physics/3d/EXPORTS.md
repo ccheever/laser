@@ -99,3 +99,292 @@ live while using the handle.
 | `p3_part_find(rows, key, ordinal)` | Find a frame and ordinal together. A miss returns the length. |
 | `p3_part_store(edit rows, part, clusters)` | Reject an absent part, otherwise update or append. |
 | `p3_part_select(edit part, ordinal, clusters)` | Change the ordinal only if it selects a live part in this frame. |
+
+## Contact patches
+
+Import `P3PatchPoint` and `P3PatchRow` from `shared/patch.lsrk`.
+The row owns the normal, up to four ordered pairs of positions and
+feature numbers, a degradation flag and an optional lower bound. Both
+flags use 0 or 1. The normal points from collider A to collider B.
+
+| Name | Contract |
+|---|---|
+| `p3_patch_create(a, b, ai, bi, nx, ny, nz)` | Create a cleared patch with the ordered collider keys, local ordinals and normal. |
+| `p3_patch_point(row, slot)` | Read a live witness. The slot must be below the count. |
+| `p3_patch_append(edit row, point)` | Append in order or return false at four points. |
+| `p3_patch_find(rows, a, b, ai, bi)` | Match all four fields or return the length. |
+| `p3_patch_store(edit rows, row)` | Replace the matching snapshot or append. Return false on allocation refusal. |
+| `p3_patch_pick(row, keys)` | Choose the first minimum among the live ordered depth keys. Empty input returns the count. |
+
+## Solver bodies
+
+Import `P3BodyRow` from `shared/body.lsrk` and `P3GatherLedger` with
+these functions from `shared/solver_bodies.lsrk`. The solver owns its
+arena and keeps the ledger across attempts. A scatter uses solver
+slots, which can hold repeated body keys.
+
+| Name | Contract |
+|---|---|
+| `p3_gather_create()` | Start with zero successful gathers. |
+| `p3_solver_gather(edit work, edit rows, body)` | Append even a duplicate. Requires motion 0 through 2. On allocation refusal or counter overflow neither length nor work changes. |
+| `p3_solver_find(rows, start, id)` | Find the next exact key from the given slot through the end. The start may equal the length. A miss returns the length. |
+| `p3_solver_write(edit rows, slot, body)` | Replace a live slot only on full key equality. Requires motion 0 through 2. |
+| `p3_solver_dynamic(rows, slot)` | Test motion kind 2 at a live slot. |
+| `p3_solver_clear(edit rows)` | Return the previous length and clear the rows. |
+| `p3_gather_take(edit work)` | Read and reset the count independently of the arena. |
+
+## Derived slots
+
+Import `P3ProxyRow` from `shared/proxy.lsrk` and `P3DerivedSlot`
+and its operations from `shared/slots.lsrk`. The low 32 bits of a key
+address the slot. A slot with no collider can still hold a body.
+Only occupied slots have readable proxy fields.
+
+| Name | Contract |
+|---|---|
+| `p3_slot_create(loan)` | Build an occupied slot with normalized masks. Requires presence 0 or 1. |
+| `p3_slot_live(slots, index)` | Check occupancy. Missing and out-of-range indices are false. |
+| `p3_slot_find(slots, key)` | Check the whole key including generation or return the length. |
+| `p3_slot_store(edit slots, loan, limit)` | Enforce the exclusive child and root index limits, grow with holes and replace the addressed slot. Return false and roll back any appended holes on refusal. |
+| `p3_slot_remove(edit slots, index)` | Clear one occupied slot by index. A second removal returns false. |
+| `p3_slot_next(slots, start)` | Find the first occupied index at or after start, or the length. Start may equal the length. |
+| `p3_slot_trim(edit slots, limit)` | Keep the extent if it fits. Otherwise compute the last live index plus one, or zero. Shrink only when this fits. A result above the limit is the required capacity. |
+
+## Drift sweeps
+
+Import `P3SweepRow` and these operations from `shared/sweeps.lsrk`.
+Each endpoint packs the generation above the 32-bit entity index.
+The two part ordinals remain separate from the two solver slots.
+The row carries restitution, approach XYZ and the physics/core
+support code (0 through 3). The attempt owns this ordered arena.
+
+| Operation | Contract |
+|---|---|
+| `p3_sweep_create(low, high, low_part, high_part, a, b, restitution, x, y, z, support)` | Take a snapshot. Requires a valid support code. |
+| `p3_sweep_append(edit rows, row, bodies)` | Require valid support. Append only for two live slot indices. Return false on refusal. Preserve duplicates. |
+| `p3_sweep_find(rows, low, high, low_part, high_part)` | Return the first full match or the length. |
+| `p3_sweep_update(edit rows, slot, support)` | Require a live slot and valid support. Update only its code and return whether it changed. |
+| `p3_sweep_clear(edit rows)` | Clear all entries and return the previous count. |
+
+## Tree nodes
+
+Import `P3TreeNodeRow` and its operations from
+`shared/tree_nodes.lsrk`. Each row contains six bound components,
+parent, left, right, height and first leaf. The tree owner retains
+the free list and root. A stale row in a free slot is unreachable.
+
+| Operation | Contract |
+|---|---|
+| `p3_node_create(words, at)` | Decode eleven consecutive words. The whole window must be readable. |
+| `p3_node_store(edit nodes, slot, row)` | Replace a row or append exactly at the end. An append can fail. |
+| `p3_node_find(nodes, slot, parent)` | Require parent equality to match. Return the length for a miss. |
+| `p3_node_parent(edit nodes, slot, old, parent)` | Require a live index. Reparent only when the old parent matches. |
+| `p3_node_load(edit nodes, words, count)` | Require an empty arena. Import the packed storage in index order, two nodes per 25 words. Leave the arena empty on refusal. |
+
+## Shape table ranges
+
+Import `P3ShapeSpan` and these operations from
+`shared/shape_spans.lsrk`. A span addresses one sealed table in
+words. The table must outlive every borrower. Hulls (1) precede
+meshes (2). Each list has zero-based ordinals.
+
+| Operation | Contract |
+|---|---|
+| `p3_shape_span(kind, ordinal, start, length)` | Require a valid kind and positive length. |
+| `p3_shape_append(edit rows, row, total)` | Require a valid kind. Check ranges, order and adjacency starting after the three header words. Return false on rejection or allocation failure. |
+| `p3_shape_find(rows, hulls, kind, ordinal)` | Require a hull count within the row count. Return the matching index or the row count. Oversized ordinals are misses. |
+| `p3_shape_reset(edit rows)` | Clear the directory and return the previous count. The table owner manages the underlying bytes. |
+
+## Tree visitor operations
+
+Import the two named visitors from `shared/tree_hits.lsrk`. Each
+selects a private function with an editable slice. The return value
+is a count. A full output that needed another write returns
+0xffffffff without changing its contents.
+
+| Operation | Contract |
+|---|---|
+| `p3_hit_id(other, slot, edit ids)` | Require a cursor within or at the end of the id loan. Emit the leaf id in traversal order. |
+| `p3_hit_pair(id, other, moved, kept, bound, edit pairs)` | Require room for the existing pairs. Ignore self hits and smaller moved peers. Append pairs in source order up to and including the one that crosses the bound. |
+
+## Incidence lists
+
+Import `P3IncidentRow` from `shared/adjacent.lsrk`. Each arena
+holds one index's entries in sorted order. For these comparisons,
+use the provider's EntityKey convention with index in the upper
+word and generation in the lower. Each entry retains both parts.
+
+| Operation | Contract |
+|---|---|
+| `p3_incident_row(owner, a, b, low, high)` | The owner index must name one of the two endpoints. |
+| `p3_incident_before(left, right)` | The owners must agree. Compare both full keys and then both ordinals. |
+| `p3_incident_lower(rows, row)` | Return the lower bound, including the end position. |
+| `p3_incident_find(rows, row)` | Return the first matching index or the length. |
+| `p3_incident_edit(edit rows, row, live)` | Insert once or remove the whole equal run. Roll back on allocation refusal. |
+
+## Changed motion paths
+
+Import `P3ChangedPath` and these operations from
+`shared/changed_paths.lsrk`. Retain every motion until the
+receiver has gathered both the old and new paths.
+
+| Operation | Contract |
+|---|---|
+| `p3_path_create(words, at)` | Read a complete seven-word window. The entity index precedes low and high XYZ bounds. |
+| `p3_path_append(edit rows, path)` | Append in discovery order or return false on refusal. |
+| `p3_path_find(rows, start, id)` | Search from start through the end. Start can equal the length. Return the length on a miss. |
+| `p3_path_write(edit rows, slot, path)` | Require a valid slot and replace only the same entity index. |
+| `p3_path_clear(edit rows)` | Clear the paths and return their previous count. |
+
+## Solver row directory
+
+Import `P3SolverEntry` and its functions from
+`shared/solver_rows.lsrk`. The row index links the ordering data
+to its anchors, point state and impulses. Endpoints are gathered
+body slots. The comparison keys use the provider's index-high
+convention. Store both subshapes in order in `parts`. Keep the
+signed bucket's bits intact.
+
+| Operation | Contract |
+|---|---|
+| `p3_entry_create(a, b, is_joint, bucket_bits, low, high, parts, joint)` | Require a 0 or 1 joint tag. |
+| `p3_entry_append(edit rows, row, bodies)` | Require a valid tag. Check both slots before appending. A refusal leaves the length unchanged. |
+| `p3_entry_find(rows, start, key)` | Start at or before the end with a valid tag. Find a joint by its entity key or a contact by both endpoints and both subshapes. A miss returns the length. |
+| `p3_entry_bucket(edit rows, slot, bits)` | Update a valid slot and return whether the bucket changed. |
+| `p3_entry_clear(edit rows)` | Clear the directory and return its previous count. |
+
+## Narrow dispatch
+
+Import `P3Narrow`, `p3_narrow_create(terrain)` and
+`p3_narrow_route(config, end, a, b)` from `shared/narrow.lsrk`.
+Retain the configuration for the attempt. The terrain owner supplies
+the surface end for each key. Pass a value above one for no surface.
+The two geometry tags must be in 0 through 4.
+
+| Result | Operation |
+|---|---|
+| 0 | Ordinary contact, including the unit implementation |
+| 1 | Source contact on the first mesh |
+| 2 | Source contact on the second mesh with the returned patch flipped |
+| 3 | Empty patch for two terrain meshes |
+
+## Region visitors
+
+Use `shared/regions.lsrk` to keep the per-triangle rank separate
+from the bound across triangles. Supply the gap after the physics
+core's downward rounding and pass the grant's presence and time.
+
+| Operation | Contract |
+|---|---|
+| `p3_region_begin()` | Start a `P3RegionRank` with no winning axis and both values at negative infinity. |
+| `p3_region_offer(edit best, index, gap, present, time)` | Require an index below 0xffffffff. Prefer more time, then more gap. A missing grant ranks at negative infinity. Keep the earlier winner on a full tie. Return whether the winner changed. |
+| `p3_region_clear()` | Start a `P3RegionBound` with no constraint (state 0). |
+| `p3_region_visit(edit bound, present, time, x, y, z)` | Require state 0 through 2. Ignore positive infinity. Block for missing or nonpositive time (state 1), otherwise keep the minimum positive grant (state 2). Return whether the normal was assigned. A zero axis can be replaced even on a blocked bound. |
+
+## Solver contact maps, pending removals and observations
+
+Import these three records and their operations from
+`shared/ledger.lsrk`. The solver owns the three arenas for the
+attempt. The physics/core provider retains the values. Borrow slot
+indices only for the lifetime of the corresponding column. A missing
+optional value or hint uses 0xffffffff. Compare packed entity keys
+with the index above the generation. Store the first subshape
+above the second one.
+
+| Operation | Contract |
+|---|---|
+| `p3_prior(low, high, parts)` | Form a `P3PriorContact` in provider sort order. |
+| `p3_prior_insert(edit prior, key)` | Insert in order, coalescing equal keys. Return false on allocation refusal. |
+| `p3_prior_removed(edit prior, rows)` | Keep only keys absent from the sorted live map. Return the new length. |
+| `p3_map_row(key, meta, impulse, old_impulse, meta_hint, impulse_hint)` | Construct a `P3MapSlot`. The new impulse slot is mandatory. |
+| `p3_map_insert(edit rows, row)` | Require a new impulse slot. Return the existing or inserted position. A retained face leaves a solved entry unchanged. Failure returns the length. |
+| `p3_map_find(rows, key)` | Find the full key or return the length. |
+| `p3_map_impulse(edit rows, slot, impulse)` | Update a live locator to a valid impulse slot and report a change. |
+| `p3_map_dirty(before, after)` | Compare two loans of twelve impulse words, including the signs of zeros. |
+| `p3_observation(low, high, present)` | Form a `P3ObservedPair`. |
+| `p3_observe(edit rows, pair)` | Append in encounter order or return false. |
+| `p3_observed_find(rows, start, low, high)` | Start at or before the end. Return the next full match or the length. |
+| `p3_observation_action(pair, was, discontinuous)` | Return 0 unchanged, 1 began, 2 ended or 3 ended then began. Renewal preserves the membership count. |
+
+## Sealed triangle meshes
+
+Import `P3MeshView` and its operations from `shared/mesh_view.lsrk`.
+The data owner holds the immutable word store. A view describes
+the layout of an already sealed mesh and its extent. Mesh sealing
+is still responsible for topology and finite vertex checks.
+
+| Operation | Contract |
+|---|---|
+| `p3_mesh_open(words, ordinal, start, length)` | Check the range, counts, footprint and node count. A zero returned length means an invalid layout. Offsets include start. |
+| `p3_mesh_lookup(meshes, ordinal)` | Find the requested ordinal or return the length. |
+| `p3_mesh_bind(edit meshes, view)` | Require a successful open. Replace the ordinal or append. Return false on refusal. |
+| `p3_mesh_cluster_root(view, words, cluster)` | Borrow the same store with a valid view. Return the root word offset or the store length. |
+| `p3_mesh_incident_at(view, words, vertex, position)` | Borrow a valid view. Return the triangle ordinal or 0xffffffff outside the incident list. |
+
+## Overlap delivery and caching
+
+Import `P3Overlap` and the operations from `shared/overlaps.lsrk`.
+Keep the incoming orientation for both visitors. The destination is
+a flat loan of alternating first and second ids. The count is in pairs.
+
+| Operation | Contract |
+|---|---|
+| `p3_overlap(first, second)` | Preserve traversal order. |
+| `p3_overlap_find(rows, start, first, second)` | Start at or before the end. Return the first exact ordered match from there or the length. |
+| `p3_overlap_cache(edit rows, row, bound)` | Retain at most one pair past the bound. Refuse on allocation failure. Continue visiting after overflow. |
+| `p3_overlap_finish(edit rows, bound)` | Retain a fitting list and return true. Otherwise clear the list and return false. |
+| `p3_overlap_emit(row, kept, edit dst)` | Require an existing count that fits the loan. Return the new count or 0xffffffff if the next pair cannot fit. |
+| `p3_overlap_marked(row, left, right, kept, edit dst)` | Same count contract. Emit once if either endpoint is marked. |
+
+## Derived links
+
+Import `P3ChildLink` and `P3JointLink` from `shared/links.lsrk`.
+Child links are physical indices. Joint references are full keys
+with index in the high word. The Joint3D provider owns the value.
+
+| Operation | Contract |
+|---|---|
+| `p3_child(root, child)` | Form one installation record. |
+| `p3_child_append(edit links, link, limit)` | Check both indices against the exclusive limit and append in installation order. |
+| `p3_child_next(links, start, root)` | Search from start through the end. A miss returns the length. |
+| `p3_child_remove(edit links, root, child)` | Remove all exact matches, preserve order and return the removed count. |
+| `p3_joint(entity, first, second, slot)` | Require a value slot below 0xffffffff. |
+| `p3_joint_store(edit joints, link, limit)` | Check for a live slot, distinct endpoint keys and indices within the limit. Replace by full joint identity or append. Refusal preserves existing entries. |
+| `p3_joint_find(joints, entity)` | Match the whole generation and index or return the length. |
+| `p3_joint_remove(edit joints, entity)` | Remove the exact joint if present and keep its peers in order. |
+
+## Solver feedback
+
+Import `P3RollEntry` and these operations from `shared/feedback.lsrk`.
+The dense roll array uses the solver row order. Each path is a
+seven-word loan in the format of `shared/changed_paths.lsrk`.
+
+| Operation | Contract |
+|---|---|
+| `p3_roll_entry(arm)` | Start with the supplied arm and zero spent impulse. |
+| `p3_roll_append(edit rows, row)` | Append or return false on refusal. Preserve zero-arm rows. |
+| `p3_roll_active(rows, slot, joint)` | Require an existing contact row with positive arm to return true. |
+| `p3_roll_spent(edit rows, slot, x, y, z)` | Write the new spent vector to an existing slot. Return whether its numeric value changed. |
+| `p3_roll_clear(edit rows)` | Clear the entries and return the old count. |
+| `p3_paths_send(paths, indexed, keep, edit dst)` | Require whole paths and an existing prefix that fits. Skip inactive receivers. Otherwise append in order or return 0xffffffff before writing. Return the total path count on success. |
+
+The `Shapes3D.hulls` directory uses `P3ShapeSpan` kind 1. The
+`TriMesh3D.nodes` range in `P3MeshView` starts at `node_at` and
+contains `nodes` live preorder entries of eight words each.
+The first six words are the bounds, followed by exclusive subtree
+end and triangle id. A missing triangle uses 0xffffffff.
+
+## Refresh, retry and neighbor selection
+
+Import `P3WorkId` from `shared/worklists.lsrk`. Keep a separate
+arena per list, sorted by physical index then generation.
+
+| Operation | Contract |
+|---|---|
+| `p3_work_id(index, generation)` | Retain both u32 words. Supply zero generation for a physical index. |
+| `p3_work_add(edit rows, id)` | Insert in order. Duplicates succeed without allocating. False leaves the list unchanged. |
+| `p3_work_find(rows, id)` | Return the exact slot or the length. |
+| `p3_work_drop(edit rows, index)` | Remove every generation at the index and return the count. |
+| `p3_work_snapshot(src, edit dst)` | Require an empty distinct destination. On refusal it remains empty and the source stays live. |
+| `p3_work_clear(edit rows)` | Release all entries and return the previous length. |
+| `p3_neighbor(mode, id, other, marked)` | Mode 0 accepts all, 1 accepts larger indices, 2 also accepts unmarked indices. Other modes fail the precondition. |

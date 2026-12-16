@@ -37,7 +37,7 @@ def sanitizer_probe():
         r = subprocess.run([cc,"-fsanitize=address,undefined","-fuse-ld=lld","t.c","-o","t"],cwd=probe,env=host,capture_output=True)
         if r.returncode:
             return False
-        # The deadlock is intermittent, so one clean start proves nothing.
+        # A precaution: one clean start is not taken as proof.
         try:
             return all(subprocess.run(["./t"],cwd=probe,timeout=60).returncode == 0 for _ in range(20))
         except subprocess.TimeoutExpired:

@@ -229,3 +229,56 @@ See REPORT.md for the current ownership ledger and provider boundaries.
 
 A further offline retry had the same reference timeout and reported
 "2 check(s) failed in 60.03s." The individual results above stand.
+
+## Shared occurrences and binding publication
+
+The lead published a private expression visit arena for each generation.
+The group imports ClOccurrence, cl_occ_add and cl_occ_find. No loan leaves
+the synchronous K call. A projected attribute slice represents one scope.
+A repeated attribute has a fresh visit even when a span or node repeats.
+In a batch, merge passes use an arena of ClDatasetKey. Stable order makes
+the last equal key win. The written flag still covers every selection.
+Each checked reply advances the cursor once without rebuilding the map.
+At publication the K code calls cl_bind_push with Dataset (schema property
+219) and cl_bind_read on the admitted range. The live builder attaches
+the resulting row. The application comparison now includes the actual
+binding kind, ID, range, written flag and bytecode for successful plans.
+
+The style host pass compares full source coordinates instead of asking
+Rust to search all prior spans. The K arena has one visit for each
+attribute projection. The synthetic unknown-attribute hint and selected
+part colors each have their own visits. The color root is the literal.
+Each selected component carries its parent. The high word of a successful
+nonempty request selects the TextColor schema bit.
+
+The sibling modules build under native Lean. For Wasm, importing arena
+loans disallows custom linker arguments. Without the stack-size setting
+the compiler rejected 66,288 and 66,160 byte frames. A trial with smaller
+buffers then trapped in cl_vocab_list on the first tag list. The Wasm
+runner now uses the lead's aggregate join, including the same Plan sources
+and shared service bodies and retaining the original stack size. See the
+lane BLOCKERS.md for the compiler diagnostics. No other group was edited.
+
+## Audit misses
+
+Skipping the longhand lookup first produced identical button output.
+A native text input with appearance auto and an explicit background
+exposes the returned spelling in lower-appearance. The comparison now
+requires that diagnostic. A fault removing the unknown binding check
+also survived. The added selection probe requires status 5 on an unknown
+selection and status 2 for a valid key with insufficient space. The
+precedence probe checks a module hatch before the malformed word and a
+head gesture before requesting a provider. During bring-up the compiler
+rejected gap*=2, an unparenthesized high-word comparison (LSR0010) and a
+reassigned byte-slice local (LSR1013). Each was replaced with the
+explicit expression or immutable range. One intermediate Python driver
+had a malformed mutation tag list. The corrected driver compiles before
+the new archive run. No failing preliminary run counts toward the ledger.
+
+The first seed 1 sample also missed an unknown host code, the final
+module exclusion, a nonliteral style expression and the target limit.
+The supplementary Wasm probes give the private host helper a sixth
+distinct target after filling the five slots. The public path has five
+columns. An identifier spelling "none" still sets a style. The empty
+expression mutation cannot change the result because the next parser
+requires one expression even for an empty slice. See mutation-survivors.tsv.
