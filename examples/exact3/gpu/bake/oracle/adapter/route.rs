@@ -46,7 +46,7 @@ fn xcrun(dir: &Path, sdk: &str, args: &[&str], env: Env) -> Result<String, Strin
         Err(e) => (1, e.to_string(), Vec::new()),
     };
     let args = args.join("\0");
-    let mut dst = vec![0; 64 + sdk.len() + 4 * args.len() + status.len() + 3 * bytes.len()];
+    let mut dst = vec![0; (64 + sdk.len() + 4 * args.len() + status.len() + 3 * bytes.len()).min(u32::MAX as usize)];
     let n = crate::ffi::gb_output(
         mode,
         sdk.as_bytes(),

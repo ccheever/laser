@@ -1,0 +1,16 @@
+fn cli_fp_words_case(rows: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<rows.len:
+		let n=rows.read_u32_le(i)
+		let m=rows.read_u32_le(i+4)
+		let text=rows.tail(i+10).take(n)
+		let name=rows.tail(i+10+n).take(m)
+		if cli_bare(text)!=(rows[i+8]!=0): return false
+		if cli_names(text:,name:)!=(rows[i+9]!=0): return false
+		i+=10+n+m
+	return true
+
+@export_abi
+pub fn test_cli_fp_invalid() -> bool:
+	return not cli_names(text: b"a\xff",name: b"a") and not cli_names(text: b"",name: b"\xff")

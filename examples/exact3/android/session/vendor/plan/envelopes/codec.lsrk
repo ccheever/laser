@@ -1,0 +1,155 @@
+// Format widths come from the schema writer. Collection-only field
+// forms are interpreted by the envelope emitter below.
+fn plan_env_width(s: Slice[u8], c: u32) -> u32:
+	facets no_gc, fuel
+	if c>=s.len or s[c]!=34: return 0
+	let finish=plan_env_string_end(s:, pos: c)
+	if finish<c+2: return 0
+	let tail=s.tail(c+1)
+	return plan_schema_width(plan_schema_codec(tail.take(finish-c-2)))
+
+fn plan_env_ident(edit dst: Arena[u8], s: Slice[u8], pos: u32) -> bool:
+	facets no_gc, fuel
+	return plan_env_name(edit dst:, s:, pos:, pascal: false, upper: false)
+
+fn plan_env_id(edit dst: Arena[u8], s: Slice[u8], c: u32) -> bool:
+	facets no_gc, fuel
+	let end=plan_env_string_end(s:, pos: c)-1
+	var capitalize=true
+	for i in c+5..<end:
+		var b=s[i]
+		if b==95 or b==45:
+			capitalize=true
+			continue
+		if capitalize and b>=97 and b<=122: b=as_u8(as_u32(b)-32)
+		if not dst.push(b): return false
+		capitalize=false
+	return plan_env_put(edit dst:, text: b"Id")
+
+fn plan_env_simple(s: Slice[u8], c: u32) -> bool:
+	facets no_gc
+	if plan_schema_is(s:, p: c, text: b"u8") or plan_schema_is(s:, p: c, text: b"u16"): return true
+	if plan_schema_is(s:, p: c, text: b"u32") or plan_schema_is(s:, p: c, text: b"f64"): return true
+	return plan_schema_is(s:, p: c, text: b"string")
+
+fn plan_env_read_field(edit dst: Arena[u8], s, row: Slice[u8], name, c: u32) -> bool:
+	facets no_gc, fuel
+	if plan_env_simple(s:, c:):
+		if not plan_env_put(edit dst:, text: b"r."): return false
+		if not plan_env_ident(edit dst:, s:, pos: c): return false
+		return plan_env_put(edit dst:, text: b"()?")
+	if plan_schema_is(s:, p: c, text: b"bool"):
+		if not plan_env_put(edit dst:, text: b"match r.u8()? { 0 => false, 1 => true, value => return Err(PlanError::UnknownEnum { table: \x22"): return false
+		if not plan_env_put(edit dst:, text: row): return false
+		if not plan_env_put(edit dst:, text: b"\x22, field: \x22"): return false
+		if not plan_env_ident(edit dst:, s:, pos: name): return false
+		return plan_env_put(edit dst:, text: b"\x22, value }) }")
+	if plan_schema_is(s:, p: c, text: b"bytes8"):
+		return plan_env_put(edit dst:, text: b"{ let n = r.u8()?; r.bytes(n as usize)?.to_vec() }")
+	if plan_schema_is(s:, p: c, text: b"sites32"):
+		return plan_env_put(edit dst:, text: b"read_sites(r)?")
+	if plan_schema_is(s:, p: c, text: b"strings32"):
+		return plan_env_put(edit dst:, text: b"{ let n = r.count()?; if n > r.remaining() / 4 { return Err(PlanError::BadCount(n as u32)); } let mut v = Vec::new(); for _ in 0..n { v.push(r.string()?); } v }")
+	if plan_schema_is(s:, p: c, text: b"operation"):
+		return plan_env_put(edit dst:, text: b"Operation::read(r)?")
+	if plan_schema_is(s:, p: c, text: b"code"):
+		return plan_env_put(edit dst:, text: b"Code { offset: r.u32()?, len: r.u32()? }")
+	if plan_env_match(s:, pos: c+1, text: b"idx:"):
+		if not plan_env_id(edit dst:, s:, c:): return false
+		return plan_env_put(edit dst:, text: b"(r.u32()?)")
+	if plan_env_match(s:, pos: c+1, text: b"opt:"):
+		if not plan_env_put(edit dst:, text: b"{ let v = r.u32()?; (v != u32::MAX).then_some("): return false
+		if not plan_env_id(edit dst:, s:, c:): return false
+		return plan_env_put(edit dst:, text: b"(v)) }")
+	return false
+
+fn plan_env_self(edit dst: Arena[u8], s: Slice[u8], name: u32) -> bool:
+	facets no_gc, fuel
+	if not plan_env_put(edit dst:, text: b"self."): return false
+	return plan_env_ident(edit dst:, s:, pos: name)
+
+fn plan_env_write_field(edit dst: Arena[u8], s: Slice[u8], name, c: u32) -> bool:
+	facets no_gc, fuel
+	if plan_env_simple(s:, c:):
+		if not plan_env_put(edit dst:, text: b"w."): return false
+		if not plan_env_ident(edit dst:, s:, pos: c): return false
+		if not dst.push(40): return false
+		if plan_schema_is(s:, p: c, text: b"string") and not dst.push(38): return false
+		if not plan_env_self(edit dst:, s:, name:): return false
+		return plan_env_put(edit dst:, text: b");")
+	if plan_schema_is(s:, p: c, text: b"bool"):
+		if not plan_env_put(edit dst:, text: b"w.u8(u8::from("): return false
+		if not plan_env_self(edit dst:, s:, name:): return false
+		return plan_env_put(edit dst:, text: b"));")
+	if plan_schema_is(s:, p: c, text: b"bytes8") or plan_schema_is(s:, p: c, text: b"operation"):
+		if not plan_env_put(edit dst:, text: b"w.u8("): return false
+		if not plan_env_self(edit dst:, s:, name:): return false
+		if plan_schema_is(s:, p: c, text: b"operation"):
+			return plan_env_put(edit dst:, text: b" as u8);")
+		if not plan_env_put(edit dst:, text: b".len() as u8); w.bytes(&"): return false
+		if not plan_env_self(edit dst:, s:, name:): return false
+		return plan_env_put(edit dst:, text: b");")
+	if not plan_env_put(edit dst:, text: b"w.u32("): return false
+	if not plan_env_self(edit dst:, s:, name:): return false
+	if plan_schema_is(s:, p: c, text: b"sites32") or plan_schema_is(s:, p: c, text: b"strings32"):
+		let sites=plan_schema_is(s:, p: c, text: b"sites32")
+		if sites:
+			if not plan_env_put(edit dst:, text: b".len() as u32); for site in &"): return false
+		else:
+			if not plan_env_put(edit dst:, text: b".len() as u32); for s in &"): return false
+		if not plan_env_self(edit dst:, s:, name:): return false
+		if sites: return plan_env_put(edit dst:, text: b" { site.write_fields(w); }")
+		return plan_env_put(edit dst:, text: b" { w.string(s); }")
+	if plan_schema_is(s:, p: c, text: b"code"):
+		if not plan_env_put(edit dst:, text: b".offset); w.u32("): return false
+		if not plan_env_self(edit dst:, s:, name:): return false
+		return plan_env_put(edit dst:, text: b".len);")
+	if plan_env_match(s:, pos: c+1, text: b"idx:"): return plan_env_put(edit dst:, text: b".0);")
+	if plan_env_match(s:, pos: c+1, text: b"opt:"): return plan_env_put(edit dst:, text: b".map_or(u32::MAX, |id| id.0));")
+	return false
+
+fn plan_env_fields(edit dst: Arena[u8], s, row: Slice[u8], fields: u32, write, extended: bool) -> bool:
+	facets no_gc, fuel
+	if fields>=s.len or s[fields]!=91: return false
+	var i=plan_env_first(s:, pos: fields, kind: 91)
+	while i<s.len:
+		let name=plan_env_find(s:, pos: i, key: b"name")
+		let c=plan_env_find(s:, pos: i, key: b"codec")
+		if name==s.len or c==s.len or s[name]!=34 or s[c]!=34: return false
+		if write:
+			if not plan_env_put(edit dst:, text: b"        "): return false
+			if extended and not plan_env_put(edit dst:, text: b"if extended { "): return false
+			if not plan_env_write_field(edit dst:, s:, name:, c:): return false
+			if extended and not plan_env_put(edit dst:, text: b" }"): return false
+			if not dst.push(10): return false
+		else:
+			if not plan_env_put(edit dst:, text: b"            "): return false
+			if not plan_env_ident(edit dst:, s:, pos: name): return false
+			if not plan_env_put(edit dst:, text: b": "): return false
+			if extended and not plan_env_put(edit dst:, text: b"if EXTENDED && extended { "): return false
+			if not plan_env_read_field(edit dst:, s:, row:, name:, c:): return false
+			if extended and not plan_env_put(edit dst:, text: b" } else { Default::default() }"): return false
+			if not plan_env_put(edit dst:, text: b",\n"): return false
+		i=plan_env_next(s:, pos: i)
+	return true
+
+fn plan_env_codec(edit dst: Arena[u8], s, row: Slice[u8], fields, tail: u32, declaration: bool) -> bool:
+	facets no_gc, fuel
+	let ext=tail!=s.len and plan_env_first(s:, pos: tail, kind: 91)!=s.len
+	if not plan_env_put(edit dst:, text: b"impl "): return false
+	if not plan_env_put(edit dst:, text: row): return false
+	if not plan_env_put(edit dst:, text: b" {\n    fn read_fields"): return false
+	if ext and not plan_env_put(edit dst:, text: b"<const EXTENDED: bool>"): return false
+	if not plan_env_put(edit dst:, text: b"(r: &mut Reader<'_>"): return false
+	if declaration and not plan_env_put(edit dst:, text: b", name: &str, served: Option<ServedPart>"): return false
+	if ext and not plan_env_put(edit dst:, text: b", extended: bool"): return false
+	if not plan_env_put(edit dst:, text: b") -> Result<Self, PlanError> {\n        Ok(Self {\n"): return false
+	if not plan_env_fields(edit dst:, s:, row:, fields:, write: false, extended: false): return false
+	if ext and not plan_env_fields(edit dst:, s:, row:, fields: tail, write: false, extended: true): return false
+	if declaration and not plan_env_put(edit dst:, text: b"            name: name.to_owned(),\n            served,\n"): return false
+	if not plan_env_put(edit dst:, text: b"        })\n    }\n    fn write_fields(&self, w: &mut Writer"): return false
+	if ext and not plan_env_put(edit dst:, text: b", extended: bool"): return false
+	if not plan_env_put(edit dst:, text: b") {\n"): return false
+	if not plan_env_fields(edit dst:, s:, row:, fields:, write: true, extended: false): return false
+	if ext and not plan_env_fields(edit dst:, s:, row:, fields: tail, write: true, extended: true): return false
+	return plan_env_put(edit dst:, text: b"    }\n}\n")

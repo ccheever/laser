@@ -46,8 +46,8 @@ impl ImageTable {
                 dst.truncate(n as usize);
                 return dst.split_off(4);
             }
-            pool.resize(pool.len() * 2, 0);
-            dst.resize(dst.len() * 2, 0);
+            pool.resize({ assert!(pool.len() < u32::MAX as usize, "output reaches the 2^32-1 element K slice limit"); (pool.len() * 2).min(u32::MAX as usize) }, 0);
+            dst.resize({ assert!(dst.len() < u32::MAX as usize, "output reaches the 2^32-1 element K slice limit"); (dst.len() * 2).min(u32::MAX as usize) }, 0);
         }
     }
 }

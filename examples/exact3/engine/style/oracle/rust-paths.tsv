@@ -1,0 +1,4 @@
+file	function	reason
+lib.rs	range	Copies a contract location from the Rust DevelopmentTable into StyleRange. Contract locations are Rust-owned (table.rs row).
+table.rs	deref	Exposes the Rust DevelopmentTable that SelectionTable wraps. Rust-owned (table.rs row).
+table.rs	json	Builds a serde_json Value from a span K admitted. Rust builds the Value (table.rs row).

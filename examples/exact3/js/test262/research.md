@@ -122,7 +122,7 @@ shows that the chosen result mattered. Neither demonstrates complete
 ownership. The runner still invokes Rust during execution. No other
 package in the pinned tree depends on it.
 
-The three-build replay contains 365 Rust-derived tests, 26 groups for
+The earlier three-build replay contained 365 Rust-derived tests, 26 groups for
 611 selection paths and 27 private cases. These are focused vectors.
 The 41 real integration cases run natively. Oxc and ibex3 do not run
 in Pilot or WebAssembly. The generated native workload compares one
@@ -191,9 +191,9 @@ transient rows. The current integration leaves the public maps, process
 state and VM roots in Rust. No timing conclusion about a full K runner
 is possible from the selector workload.
 
-## Final verification
+## Verification before Update 7 work
 
-[Observed] The recorded run in evidence.json used Laser 3214567e49a7
+[Observed] The pre-steer run used Laser 3214567e49a7
 and rustc 1.100.1. Lean approved 975 of 1,478 CheckIr sites. The other
 503 retain checks. Optimized native, the forced-check sanitizer build,
 Pilot and the separate Node WebAssembly invocation passed 418 tests
@@ -204,3 +204,183 @@ The 32 targeted bypasses each failed their selected test. The sample
 record counts were 482 for ibex3 and 482 for ibex3-es2024 in both
 builds. The mixed implementation retains the ownership gaps listed in
 the README and has no rung 3 claim.
+
+## Update 7 baseline and engine
+
+[Observed] Fetch and merge were already current. Before edits the entire
+check reproduced evidence.json byte for byte with compiler 3214567e.
+The 856-line ibex3 row is the first file revisited. The HashSet,
+served list and two Option<String> fields have been replaced by K's
+sorted unique index, an append-only byte loan and two first-error spans.
+Rows have a numeric format mask. Adding the same id with both formats
+retains JSON recognition. K checks both capacities before insertion.
+The host only supplies initialized storage on request. The profile
+no longer caches vectors or splits returned strings at runtime. Its
+static Rust references are a literal projection of the K constants.
+K owns the host script, queued diagnostic text and print delimiters.
+The VM, Oxc, the actual callback calls and object lifetimes remain
+foreign. The row stays partial.
+
+[Observed] The focused check exercised 20 K tests, 4,096 generated
+cases and all 14 unmodified realm tests. The generated comparisons now
+include the Engine::thrown result for marked and unmarked payloads.
+A first K test used the reserved name out and failed LSR0002. Renaming
+the scratch array payload fixed it. A seeded capacity mutation accepted
+a strictly larger loan only. A new exact-fit test refuses it.
+
+## Run file
+
+[Observed] K now scans profile rows in prefix and declaration order,
+fills the run schedule and consumes harness read completions. A failed
+capacity check leaves both the byte loan and interval table untouched.
+Context diagnostics use a K renderer. The focused run passed 255 K cases,
+4,096 generated cases per operation and the 14 rules tests. The foreign
+scope walk and actual trait calls are still in the integration.
+
+## CLI feature report
+
+[Observed] The host lends the path bytes and a row per feature
+occurrence. K groups the ordered rows, accumulates their three counters,
+keeps a stable top forty and renders the escaped reason and feature
+rows. The BTreeMap and sorting closures have left the CLI adapter.
+The native oracle also checks 0, 1, 39, 40, 41 and 91 groups with
+ties, duplicates and non-ASCII labels. The focus run passed 21 K tests,
+4,096 generated cases per operation and 14 rules tests. An initial
+binding called fail was reserved. The column now uses misses.
+
+## Suite file
+
+[Observed] K interprets the fixed manifest fields, normalizes the path
+separator, sorts the listing by path, size and hash, sorts neighboring
+fixtures, and owns a LIFO stack with retained name bytes and exclusive
+ends. Successful reads append exactly once. The adapter supplies storage
+and retains the source strings returned by the filesystem until requested.
+The K tests cover exhaustion and both row and byte capacity refusals.
+The focus run passed 80 K tests, both pin tests, 14 rules tests and
+4,096 generated cases per operation. The Rust filesystem driver still
+walks OsString paths and executes the Git fallback reads.
+
+## Realm interface
+
+[Observed] K now decodes the two exports, renders the refusal code and
+message, and compares live allocation identities. The adapter borrows
+host addresses without dereferencing them in K. A differential calls the
+original Realm::start_call with generated names, checking both known
+exports, repetitions, unknowns, controls and Unicode, plus closed load,
+detach and snapshot refusals. The focused run passed six K tests, 4,096
+generated cases per operation and all 14 realm tests. The foreign value
+and Arc lifetime, user-defined Host and JsRealm bodies are still Rust.
+
+## Totals and ledger
+
+[Observed] K owns normalized ledger fields, duplicate replacement,
+directory matching, ranking, row output and arithmetic. The checked
+profile validates a row increment after the passing name becomes
+visible. Two cargo rustc examples compile the original totals module
+and its replacement together, with overflow checks and debug assertions
+set oppositely. Both passed five scenarios including caught panics.
+The release overlays explicitly set the package overflow mode, as does
+the K binding. Table tests include wrapped totals, including percentages
+above the range of u64. The inputs are integers and the result is text.
+There is no public floating parameter here.
+
+[Observed] The first edit inserted a generated ledger comparison outside
+its loop (E0425 on i, stock and replay). Moving it into the generated
+loop restored the build. Focus passed 25 report cases, 4,096 generated
+comparisons and the 14 rules tests. Three additional assertions in a
+single test then refused the zero digit, digest tag and percentage
+mutations that survived the first sweep. The fourth survivor cannot
+execute with a 32-byte digest output. See both receipts and
+mutation-survivors.tsv. Public mutable BTreeMaps remain in Rust.
+
+## Engine contract
+
+[Observed] K selects the continuation, whether the VM must be polled,
+the export, the image comparison and diagnostics. K resolves refused
+global identifiers against the active Profile. The host still gets
+scope observations from Oxc and invokes arbitrary Engine bodies.
+Four new vectors use the original engine's profile and original
+refused_call on whole programs. Focus passed four K tests before the
+added vectors, 4,096 generated cases and 14 realm tests. The first
+short-buffer test used take on an edit loan, which returns a read
+slice (LSR0105 and LSR1003). A dedicated six-byte buffer fixes it.
+The first sweep missed the panic suffix. A non-refusal case now
+exercises it, and the repeat refused all five mutations.
+
+## Process boundaries
+
+[Observed] The ibex3 binary now forwards directly to its named K entry.
+K returns the profile and command, usage bytes, error prefix and exit
+code. Focus passed 22 wire tests, 4,096 generated comparisons and the
+14 rules cases. In addition to sample runs, the integration gate now
+compares both engines' usage failures on six invalid invocations.
+
+[Observed] The ES2024 binary now forwards through a named K entry as
+well. Its focused run passed the same wire tests, reduced generated
+comparison and rules suite. All five sampled main mutations failed.
+The two Rust start functions remain forwarding adapters.
+
+## Metadata across binding-sized pages
+
+[Observed] stream.lsrk owns a u64 cursor, list and negative state,
+comment and quote handling and multi-page diagnostics. The adapter
+loans at most 1 MiB plus 16 lookahead bytes. It follows the cursor
+when the reader rewinds to the start of a terminated block. A Rust
+String is only constructed from the span of a complete item. Long
+flag comparisons use the same page bound. Forced widths 1 through
+17, the generated text and public calls with fields exceeding 1 MiB
+exercise that path. No 4 GiB allocation was attempted.
+
+[Observed] A raw eq_at on a short suffix triggered BoundsTrap. The
+length guard in t262_at fixed it. The factored flag helper initially
+iterated &&[String] (E0277). Iterating the supplied slice fixed that.
+A dedicated strict-directive vector killed the remaining stream fault.
+Focused tests passed 23 K cases, 4,096 comparisons per operation,
+the wide fixtures and all 14 rules cases.
+
+## Final evidence after the steering update
+
+The full pre-edit run agreed with the preceding evidence at 9926b00404.
+The final run on the same compiler has 1,226 approved CheckIr sites and
+661 residual checks. The 441 tests comprise 269 engine and judgment
+vectors, 100 other Rust vectors, 46 private tests and 26 batches of
+611 paths. All 441 passed on each of optimized native, sanitizer, Pilot
+and Node Wasm. All 44 targeted mutations and the separate fixture
+marker failed. Refer to evidence.json for commands and the operation
+list. Each of 17 generated comparisons ran one million iterations.
+The integer percentage operands are compared by Rust's rendered text.
+No new input parameter is a float.
+
+The original and mixed builds each passed all 41 unmodified cases.
+The two engine processes each matched 482 records, ledger contents,
+normalized console output and six usage failures. Native tracing saw
+1 through 57 distinct K bindings per case. All 32 targeted default
+returns failed. Discarding a successful ABI result and returning a
+contract error instead failed a witness test for each of 74 distinct
+bindings seen by the integration tests.
+
+The installed adapter inventory also drives 99 separate Cargo build
+controls. They restore 72 old bodies, adding an ignored K call in the
+library variants, and disable 27 adapter-only helpers. All 99 fail the
+build script's source integrity check. This check rejects a replacement
+before type checking, including code whose old imports no longer
+exist. It establishes which bytes the tested build accepts. It cannot
+establish behavioral dependence for methods outside the runtime traces.
+
+The changed-source sweep receipts in oracle/sweeps retain the pin,
+source, joined dependencies, tests, vectors, runner and vendor hashes
+for each historical input. The last sample per edited module totals
+55 edits, 53 refused and two equivalent edits explained in
+mutation-survivors.tsv. The shared record declarations had no candidate
+edits. Initial totals, lib and stream samples are kept separately.
+The unmodified sources retain their old receipts in
+oracle/previous-sweeps.jsonl. No result is extrapolated to a different
+input hash.
+
+Only lib.rs rises from rung 1 to rung 2. In particular the engine's
+refused globals now match the original Rust profile on captured Oxc
+scope observations. The three-build replay includes shadowed and
+unlisted names, and a reversed global guard is caught by a seeded
+fault. Callback ownership remains open. See README and coverage.csv
+for each remaining Rust responsibility. The runner still requires
+the actual JS compiler and VM, and a real dependent is absent.

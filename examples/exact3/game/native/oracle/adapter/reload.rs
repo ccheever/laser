@@ -11,4 +11,4 @@ fn json_value(line:&str,key:&str,kind:u32)->Option<u64>{
 }
 fn json_bool(line:&str,key:&str)->Option<bool>{json_value(line,key,1).map(|x|x!=0)}
 fn json_u64(line:&str,key:&str)->Option<u64>{json_value(line,key,2)}
-fn json_f32(line:&str,key:&str)->Option<f32>{json_value(line,key,3).map(|x|f32::from_bits(x as u32))}
+fn json_f32(line:&str,key:&str)->Option<f32>{json_value(line,key,3).map(|x|f32::from_bits(u32::try_from(x).unwrap()))}

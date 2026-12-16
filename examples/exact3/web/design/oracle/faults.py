@@ -1,0 +1,29 @@
+"""Repeat the four audit faults which used to survive fixed-vector replay."""
+from stage import root,work,stage
+from replay import cases
+import os, subprocess, json
+
+faults=[
+    ('M3','col-1>src.len-pos','col>src.len-pos','exact_end'),
+    ('M11','(src[pos]&192)==128','(src[pos]&192)==192','utf8_boundary'),
+    ('M8','for j in 0..<6: len+=as_u64(spans[at+j])','for j in 0..<5: len+=as_u64(spans[at+j])','lookup_last_part'),
+    ('M10b','not px and x!=0.0','not px and x>0.0','negative_unitless'),
+]
+
+def run():
+    tests=stage()+'\n'+'\n'.join(p.read_text() for p in sorted((root/'oracle').glob('audit_*.lsrk')))
+    refused={}
+    for name,old,new,case in faults:
+        assert tests.count(old)==1,name
+        path=work/'seeded.lsrk'
+        path.write_text(tests.replace(old,new))
+        proc=subprocess.run([os.environ['LASER'],'test',path.name,'--json'],cwd=work,text=True,capture_output=True)
+        result=json.loads(proc.stdout)
+        assert proc.returncode and not result['entry_errors'] and result['entries'][0]['status']=='complete',result
+        failed=[f['test'] for f in result['failures']]
+        assert 'test_web_design_'+case in failed,(name,failed)
+        refused[name]=failed
+        print(name,failed,flush=True)
+    return refused
+
+if __name__=='__main__': run()

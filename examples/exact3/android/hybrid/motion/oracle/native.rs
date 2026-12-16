@@ -4,6 +4,7 @@ mod k {
     include!(concat!(env!("AH_ABI"), "/hybrid.rs"));
 }
 include!("ah_decode.rs");
+include!("ah_members.rs");
 type Frame = Option<(Vec<ReorderListDesc>, Vec<ReorderHandleDesc>)>;
 fn push(b: &mut Vec<u8>, n: u32) {
     b.extend_from_slice(&n.to_le_bytes());
@@ -157,9 +158,10 @@ fn ah_generated() {
         total += 1;
         accepted += u32::from(!got.is_empty());
     }
+    let membership = compare_members(&mut seed, total);
     std::fs::write(
         result,
-        format!("reorder {total} {accepted} {}\n", total - accepted),
+        format!("reorder {total} {accepted} {}\n{membership}", total - accepted),
     )
     .unwrap();
 }

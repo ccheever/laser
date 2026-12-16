@@ -25,6 +25,11 @@ def stage(tree, work, here):
         +(here/'adapter/input.rs').read_text()
         +item((path/'theme.rs').read_text(),'pub(crate) fn leaves<').replace('leaves(', 'reference_leaves(').replace('fn leaves<','fn reference_leaves<')
         +(here/'visits.rs').read_text()
+        +(here/'adapter/view.rs').read_text()
+        +lib[lib.index("type Labels<"):lib.index("/// What the button rules")]
+        +item(a,'fn element(')+item(a,'fn element_spans(')
+        +item((path/'anatomy/platform.rs').read_text(),'fn uses(')
+        +(here/'view_cases.rs').read_text()
         +item(a,'fn reads(')+item(a,'fn holds_children(')+item(lib,'fn knob(')
         +"const UNKNOWN: char = '\\0';\n"
         +item(lib,'fn written(')+item(lib,'fn glues(')+item(lib,'fn part_glues(')

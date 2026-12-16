@@ -1,33 +1,40 @@
+from "pointer.lsrk" import SwPointer, sw_pointer_decode, sw_pointer_encode
+
 // The first pointer may exceed the stop on its own. Once one
 // pointer is deferred, later pointers are validated and retained,
 // even when they are shorter. State is stop reached, moved count,
-// decoded pointer, then source and destination of the last change.
-// 0 keep, 1 copy, 2 invalid length. Storage failures abandon the
-// uncommitted handle without charging either file.
+// then source and destination files of the last change. The row's
+// pointer is decoded into `p`, the shared record. 0 keep, 1 copy,
+// 2 invalid length. Storage failures abandon the uncommitted handle
+// without charging either file.
 @export_abi
-pub fn sw_transfer_row(edit s: Slice[u64], victim: u32, stop, total: u64, pointer: bool, value: Slice[u8]) -> u32:
+pub fn sw_transfer_row(edit s: Slice[u64], edit p: SwPointer, victim: u32, stop, total: u64, pointer: bool, value: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if s.len!=8: return SW_NONE
+	if s.len!=4: return SW_NONE
 	if not pointer: return 0
-	if not sw_detached_decode(b: value, edit p: s.tail_mut(2).take_mut(4)): return 2
-	if s[2]!=as_u64(victim) or s[0]!=0: return 0
-	if total!=0 and (total>stop or s[4]>stop-total):
+	if not sw_pointer_decode(b: value, edit p:): return 2
+	if p.file!=victim or s[0]!=0: return 0
+	if total!=0 and (total>stop or as_u64(p.length)>stop-total):
 		s[0]=1
 		return 0
 	return 1
 
+// The value copied to `offset` of `file`: unless the row is dropped,
+// `p` moves there and is written into `value`.
 @export_abi
-pub fn sw_transfer_copied(edit s: Slice[u64], file: u32, offset: u64, drop_row: bool, edit value: Slice[u8]) -> bool:
+pub fn sw_transfer_copied(edit s: Slice[u64], edit p: SwPointer, file: u32, offset: u64, drop_row: bool, edit value: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	if s.len!=8: return false
+	if s.len!=4: return false
 	if not drop_row:
-		if not sw_detached_encode(file:, offset:, length: as_u32(s[4]), sum: as_u32(s[5]), edit b: value): return false
-		s[6]=s[2]
-		s[7]=as_u64(file)
+		let moved=SwPointer(file:, offset:, length: p.length, checksum: p.checksum)
+		if not sw_pointer_encode(p: moved, edit b: value): return false
+		s[2]=as_u64(p.file)
+		s[3]=as_u64(file)
+		p=moved
 	s[1]+=1
 	return true
 
 @export_abi
 pub fn sw_transfer_rewrite(s: Slice[u64], unconfirmed: bool) -> bool:
 	facets no_gc, fuel
-	return s.len==8 and (s[1]!=0 or unconfirmed)
+	return s.len==4 and (s[1]!=0 or unconfirmed)

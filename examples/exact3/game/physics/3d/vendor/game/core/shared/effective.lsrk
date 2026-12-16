@@ -1,0 +1,81 @@
+// Work belongs to the scan. Probe each side once per page and evaluate
+// each of its live words once. Membership filtering is downstream of
+// stamp lookup, so it never hides the actual work of a scan.
+pub record GsMarkVisits:
+	pages: u64
+	rows: u64
+	members: u64
+	hits: u64
+
+pub record GsMarkWindow:
+	now: u64
+	before: u64
+	start: u64
+	prior: u64
+	floor: u64
+	presence: u64
+
+pub record GsEffectiveWord:
+	changed: u64
+	present: u64
+	selected: u64
+
+pub fn gs_visits_new() -> GsMarkVisits:
+	return GsMarkVisits(pages: 0, rows: 0, members: 0, hits: 0)
+
+pub fn gs_window_empty() -> GsMarkWindow:
+	return GsMarkWindow(now: 0, before: 0, start: 0, prior: 0, floor: 0, presence: 0)
+
+pub fn gs_marks_page(edit visits: GsMarkVisits, column_newest, page_newest, since: u64, excess: bool) -> bool:
+	if column_newest<=since: return false
+	visits.pages+=1
+	if excess: visits.pages+=1
+	return page_newest>since
+
+pub fn gs_marks_probe(edit visits: GsMarkVisits, window: GsMarkWindow, stamps: Slice[u64], since: u64, every: bool) -> u64:
+	requires stamps.len==64
+	let all: u64=18446744073709551615
+	if window.floor>since: return all
+	var candidates=window.now
+	if since<window.start: candidates=candidates|window.before
+	var rest=candidates
+	for i in 0..<16:
+		if rest==0: break
+		rest=rest&(rest-1)
+	if rest!=0 or every or since<window.prior: candidates=all
+	var changed: u64=0
+	while candidates!=0:
+		let at=ctz64(candidates)
+		candidates=candidates&(candidates-1)
+		visits.rows+=1
+		if stamps[at]>since: changed=changed|(as_u64(1)<<at)
+	return changed
+
+// A removal still appears in changed. A fallback can keep it present.
+// Supply zero for a side with no marks. Include presence even on a side
+// whose newest stamp precedes the threshold.
+pub fn gs_marks_merge(primary, fallback, primary_live, fallback_live, members: u64) -> GsEffectiveWord:
+	let changed=primary|fallback
+	let present=changed&(primary_live|fallback_live)
+	return GsEffectiveWord(changed:, present:, selected: changed&members)
+
+// Each sorted source contains absolute row indices. Begin at its current
+// cursor, stop before the next word and return a deduplicated bitset.
+pub fn gs_marks_sparse(edit visits: GsMarkVisits, ids: Slice[u32], base: u32, edit cursor: Slice[u32]) -> u64:
+	requires cursor.len==1
+	var mask: u64=0
+	for i in cursor[0]..<ids.len:
+		let id=ids[i]
+		if id>=base and id-base>=64: break
+		if id>=base: mask=mask|(as_u64(1)<<(id-base))
+		cursor[0]=i+1
+		visits.members+=1
+	return mask
+
+pub fn gs_marks_next(edit visits: GsMarkVisits, edit word: GsEffectiveWord, present_only: bool) -> u32:
+	if present_only: word.selected=word.selected&word.present
+	let remaining=word.selected
+	if remaining==0: return 64
+	word.selected=remaining&(remaining-1)
+	visits.hits+=1
+	return ctz64(remaining)

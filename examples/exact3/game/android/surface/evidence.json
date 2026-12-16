@@ -81,6 +81,38 @@
     [
       "$WORK/table",
       0
+    ],
+    [
+      "$LASER --version",
+      0
+    ],
+    [
+      "rustc --version",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/controls/table.rs -o $WORK/controls/table -L native=$WORK -l static=tinysurface",
+      0
+    ],
+    [
+      "TINY_SITE= $WORK/controls/table",
+      0
+    ],
+    [
+      "TINY_SITE=gas_game_0 $WORK/controls/table",
+      0
+    ],
+    [
+      "TINY_SITE=gas_game_0 TINY_RESTORE=1 $WORK/controls/table",
+      0
+    ],
+    [
+      "TINY_SITE=gas_name_1 $WORK/controls/table",
+      0
+    ],
+    [
+      "TINY_SITE=gas_name_1 TINY_RESTORE=1 $WORK/controls/table",
+      0
     ]
   ],
   "counts": {
@@ -93,7 +125,9 @@
     "refused_mutations": 4,
     "registry_comparison": 1,
     "rust_passed": 0,
-    "rust_ignored": 0
+    "rust_ignored": 0,
+    "adapter_entries": 2,
+    "correct_answer_bypasses_refused": 2
   },
   "tests": {},
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -106,5 +140,9 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "platform": "Android target unavailable. Registry constant evaluated with tagged factory types."
+  "platform": "Android target unavailable. Registry constant evaluated with tagged factory types.",
+  "controlled_sites": [
+    "table/gas_game_0",
+    "table/gas_name_1"
+  ]
 }

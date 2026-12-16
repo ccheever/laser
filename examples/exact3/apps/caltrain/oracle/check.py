@@ -31,7 +31,7 @@ data = dict(rust=env['EXACT3_PIN'],compiler=env.get('K_PIN') or env['LASER_PIN']
             rustc=None if portable else subprocess.check_output(['rustc','--version'],text=True).strip(),
             host=platform.platform(), package=package, commands=[],
             rung3=dict(dependents=0, status='open'))
-def run(*args, cwd=work, quiet=False, refusal=False):
+def run(*args, cwd=work, quiet=False, expected_exit=0):
     cmd = list(map(str,args))
     label = ' '.join(cmd)
     for a,b in [(str(work),'$WORK'),(str(root),'$APP'),(str(tree),'$RUST_TREE'),
@@ -41,10 +41,7 @@ def run(*args, cwd=work, quiet=False, refusal=False):
                           stderr=subprocess.STDOUT,text=True)
     text = proc.stdout
     data['commands'].append([label,proc.returncode])
-    if refusal:
-        if not proc.returncode or 'passed' not in text or 'FAIL' not in text:
-            raise RuntimeError(label+'\n'+text[-2000:])
-    elif proc.returncode:
+    if proc.returncode!=expected_exit:
         raise RuntimeError(label+'\n'+text[-4000:])
     elif not quiet:
         print(text.strip()[:600],flush=True)
@@ -100,21 +97,40 @@ def wasm(n):
     assert count>0
     return count
 
+def test_entry(path, expected, refusal=False):
+    # A missing file or invalidated run is an error even when failed == 0.
+    report=json.loads(run(laser,'test',path,'--json',quiet=True,expected_exit=int(refusal)))
+    assert report['test_report_version']==2 and report['entry_errors']==0,report
+    assert report['ok'] is (not refusal) and report['fuel_exhausted']==0,report
+    assert report['arms']==['native-o3','native-asan-ubsan','pilot'],report['arms']
+    entry,=report['entries']
+    assert entry['path']==path and entry['status']=='complete' and entry['error'] is None,entry
+    tests=entry['tests']
+    assert expected and sorted(t['name'] for t in tests)==expected,entry
+    passed=sum(t['status']=='passed' for t in tests)
+    failed=sum(t['status']=='failed' for t in tests)
+    assert passed+failed==len(tests) and bool(failed)==refusal,entry
+    assert (report['passed'],report['failed'])==(passed,failed),report
+    return report
+
 def replay(tests):
     combined=source+'\n'+tests
     (work/'replay.lsrk').write_text(combined)
     if mode==['replay']:
         wasm(combined.count('pub fn test_'))
         return
-    out=run(laser,'test','replay.lsrk')
-    n=int(re.search(r'(\d+)/(\d+) passed',out)[1])
-    assert n and n==combined.count('pub fn test_')
+    expected=sorted(re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',combined))
+    report=test_entry('replay.lsrk',expected)
+    n=report['passed']
     count=wasm(n)
-    data['rung2']=dict(native_sanitized_pilot=n,wasm=count,refused=[])
+    data['rung2']=dict(native_sanitized_pilot=n,wasm=count,refused=[],
+                       test_report_version=report['test_report_version'],
+                       entry=report['entries'][0]['path'],status=report['entries'][0]['status'])
+    print(f'{n} tests passed on native, sanitizer, Pilot and Wasm',flush=True)
     for old,new in json.loads(Path('oracle/mutations.json').read_text()):
         assert old in source,old
         (work/'fault.lsrk').write_text(source.replace(old,new,1)+'\n'+tests)
-        run(laser,'test','fault.lsrk',quiet=True,refusal=True)
+        test_entry('fault.lsrk',expected,refusal=True)
         data['rung2']['refused'].append(old)
         print('refused',old,flush=True)
 
@@ -160,11 +176,18 @@ else:
     controls()
     traced_rust('cal_measure cal_chunk','generated',root/'oracle/generated.rs',link=True)
     data['generated']={}
+    data['float_cases']={}
     for line in run('./generated').splitlines():
         entry,*counts=line.split()
+        if entry.startswith('float_'):
+            n,=map(int,counts)
+            assert n>0
+            data['float_cases'][entry]=n
+            continue
         data['generated'][entry]=list(map(int,counts))
         assert sum(data['generated'][entry])>=1_000_000
     assert data['generated']
+    assert set(data['float_cases'])=={'float_measure'}
     reject_substitution('generated','cal_measure')
     reject('cal_chunk','generated')
     exec(Path('oracle/cases.py').read_text())

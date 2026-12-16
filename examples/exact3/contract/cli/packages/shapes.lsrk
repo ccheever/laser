@@ -1,0 +1,82 @@
+// The shape and field records have the module writer's 33 and 37
+// layouts. A span is a caller-owned lease, shared across the document.
+fn cli_shape_error(edit d: Slice[u64], edit b: Slice[u8], name, key: u32, why: Slice[u8]) -> u32:
+	facets fuel
+	let mark=cli_m_mark(d:)
+	cli_m_put(edit d:, edit b:, word: b"`")
+	cli_m_copy(edit d:, edit b:, id: name)
+	cli_m_put(edit d:, edit b:, word: b"`'s key `")
+	cli_m_copy(edit d:, edit b:, id: key)
+	cli_m_put(edit d:, edit b:, word: why)
+	d[4]=as_u64(cli_m_finish(edit d:, start: mark))
+	return CLI_M_NONE
+
+fn cli_shape_type(edit d: Slice[u64], edit b: Slice[u8], shape, key, spec: u32, keyed: bool) -> u32:
+	facets fuel
+	if cli_m_tag(d:, id: spec)==0: return spec
+	let ty=cli_pkg_field(d:, b:, obj: spec, key: b"type", tag: 0)
+	if cli_m_is(d:, b:, id: ty, word: b"path"):
+		if keyed:
+			let alt=cli_pkg_field(d:, b:, obj: spec, key: b"or", tag: 0)
+			if alt!=CLI_M_NONE and not cli_m_is(d:, b:, id: alt, word: b"bytes"):
+				return cli_shape_error(edit d:, edit b:, name: shape, key:, why: b"` is a path `or` bytes")
+		else:
+			if cli_pkg_field(d:, b:, obj: spec, key: b"list", tag: 8)!=CLI_M_NONE:
+				return cli_m_text(edit d:, edit b:, word: b"option<string[]>")
+			if cli_pkg_field(d:, b:, obj: spec, key: b"optional", tag: 8)!=CLI_M_NONE:
+				return cli_m_text(edit d:, edit b:, word: b"option<string>")
+		return cli_m_text(edit d:, edit b:, word: b"string")
+	if keyed:
+		if cli_m_is(d:, b:, id: ty, word: b"string"): return ty
+		return cli_shape_error(edit d:, edit b:, name: shape, key:, why: b"` has a type, or is a path's object")
+	if cli_m_tag(d:, id: spec)!=3:
+		return cli_pkg_bad(edit d:, edit b:, before: b"`", name: key, after: b"`'s type is a string, or a path's object")
+	if ty==CLI_M_NONE:
+		return cli_pkg_bad(edit d:, edit b:, before: b"`", name: key, after: b"`'s object names its `type`, or is a path's")
+	return ty
+
+fn cli_pkg_shapes(edit d: Slice[u64], edit b: Slice[u8], obj, span: u32) -> u32:
+	facets fuel
+	let shapes=cli_m_lookup(d:, b:, obj:, key: b"shapes")
+	if shapes!=CLI_M_NONE and cli_m_tag(d:, id: shapes)!=3:
+		return cli_pkg_bad(edit d:, edit b:, before: b"Set shapes to an object of shape definitions.", name: CLI_M_NONE, after: b"")
+	let result=cli_m_list(edit d:)
+	for i in 0..<cli_m_len(d:, id: shapes):
+		let pair=cli_m_get(d:, id: shapes, i:)
+		let name=cli_m_get(d:, id: pair, i: 0)
+		var map=cli_m_get(d:, id: pair, i: 1)
+		if cli_m_tag(d:, id: map)!=3:
+			return cli_pkg_bad(edit d:, edit b:, before: b"Set shape `", name:, after: b"` to an object of fields.")
+		let keys=cli_pkg_field(d:, b:, obj: map, key: b"record", tag: 3)
+		let keyed=cli_m_len(d:, id: map)==1 and keys!=CLI_M_NONE
+		if keyed: map=keys
+		let fields=cli_m_list(edit d:)
+		for j in 0..<cli_m_len(d:, id: map):
+			let entry=cli_m_get(d:, id: map, i: j)
+			let key=cli_m_get(d:, id: entry, i: 0)
+			let spec=cli_m_get(d:, id: entry, i: 1)
+			let text=cli_shape_type(edit d:, edit b:, shape: name, key:, spec:, keyed:)
+			if text==CLI_M_NONE or d[3]!=0: return CLI_M_NONE
+			var ty=cli_pkg_type(edit d:, edit b:, id: text, span:)
+			if ty==CLI_M_NONE or d[3]!=0: return CLI_M_NONE
+			if keyed: ty=cli_m_two(edit d:, kind: 38, tag: 3, a: ty, c: span)
+			let field=cli_m_three(edit d:, kind: 37, tag: 0, a: key, c: ty, e: span)
+			cli_m_push(edit d:, id: fields, value: field)
+		let row=cli_m_three(edit d:, kind: 33, tag: 0, a: name, c: fields, e: span)
+		cli_m_push(edit d:, id: result, value: row)
+	return result
+
+// Successful output is a list of shape row IDs. The caller reads the
+// root from d[4] on both success and refusal. Negative status discards it.
+@export_abi
+pub fn cli_declaration_shapes(src: Slice[u8], span: u32, edit d: Slice[u64], edit b: Slice[u8]) -> i64:
+	facets fuel
+	if d.len<8: return -1
+	let obj=cli_pkg_parse(src:, edit d:, edit b:)
+	if d[3]!=0: return -1
+	if obj==CLI_M_NONE: return -2
+	let result=cli_pkg_shapes(edit d:, edit b:, obj:, span:)
+	if d[3]!=0: return -1
+	if result==CLI_M_NONE: return 1
+	d[4]=as_u64(result)
+	return 0

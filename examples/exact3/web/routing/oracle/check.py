@@ -126,9 +126,10 @@ def mutations():
     run(sys.executable,'-B','oracle/audit.py')
     with open('mutation-sample.tsv') as f:
         rows=list(csv.DictReader(f,delimiter='\t'))
-    assert rows and all(row['result']=='refused' for row in rows)
+    from smoke import check
+    assert rows
     assert {r['file'] for r in rows}=={p.name for p in Path('.').glob('*.lsrk')}
-    stage['kmutate']=dict(seed=1212,files=len(set(r['file'] for r in rows)),refused=len(rows))
+    stage['kmutate']=check(rows)
     print(stage['kmutate'],flush=True)
 
 def main():

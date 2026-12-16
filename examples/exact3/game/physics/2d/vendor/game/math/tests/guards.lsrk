@@ -138,8 +138,6 @@ pub fn test_gm_guard_expansion() -> bool:
 	if gm_parameters(s: b"x", start: 0, end: 1, defs: b"fn xx()")!=0: return false
 	if gm_parameters(s: b"x", start: 0, end: 1, defs: b"fn x()")!=5: return false
 	if gm_next_parameter(defs: b")a,b", at: 0)!=0 or gm_next_parameter(defs: b"a,b", at: 0)!=2: return false
-	if gm_comparison(s: b"x; ==", at: 0) or gm_comparison(s: b"x{ ==", at: 0): return false
-	if not gm_comparison(s: b"x!=y", at: 0) or not gm_comparison(s: b"x==y", at: 0): return false
 	var buf: FixedArray[u8, 2]=fixed_new()
 	if gm_copy(edit dst: buf.as_mut_slice(), pos: 3, s: b"")!=0xffffffff: return false
 	if gm_copy(edit dst: buf.as_mut_slice(), pos: 2, s: b"")!=2: return false
@@ -268,3 +266,22 @@ pub fn test_gm_guard_equal_fields() -> bool:
 	if gm_pose_eq(a: p, b: GMPose(t: p.t, q:, s: p.s)): return false
 	if gm_pose_eq(a: p, b: GMPose(t: p.t, q: p.q, s: gm_v3_zero())): return false
 	return gm_pose_eq(a: p, b: p)
+
+pub fn test_gm_guard_operators() -> bool:
+	var stack: FixedArray[u32, 4]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	let n=gm_shader_fns(s: b"a | (b == c); a || (b != c); a & b; a && b;", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	let expected=b"a|(b==c)\na or (b!=c)\na&b\na and b\n"
+	let output=buf.as_slice()
+	return n==expected.len and output.eq_at(0,expected)
+
+pub fn test_gm_guard_branches() -> bool:
+	var stack: FixedArray[u32, 2]=fixed_new()
+	var buf: FixedArray[u8, 128]=fixed_new()
+	// Reject a close at depth zero before the comma can index the stack.
+	let bad=gm_shader_fns(s: b"),", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	if bad!=0: return false
+	let n=gm_shader_fns(s: b"if x { return 1i32; } else if y { return 2i32; }", defs: b"", edit stack: stack.as_mut_slice(), edit dst: buf.as_mut_slice())
+	let expected=b"if x:\n\treturn as_i32(1)\nelse if y:\n\treturn as_i32(2)\n"
+	let output=buf.as_slice()
+	return n==expected.len and output.eq_at(0,expected)

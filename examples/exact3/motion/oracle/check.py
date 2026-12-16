@@ -14,7 +14,8 @@ import struct
 import subprocess
 import sys
 from fixtures import fixture, declarations
-from groups import inputs,inventory,publish
+from groups import inventory,publish
+from library import entries, prepare, source
 import gzip
 
 lane = Path(os.environ["LANE_ROOT"])
@@ -27,12 +28,8 @@ pin = Path(os.environ["KPORT"]) / "compiler-pin"
 abi = d / "abi"
 oracle = Path("oracle")
 adapt = oracle / "adapter"
-entries = ["velocity","word","easing","math","spring","uikit","property","color_css","color","path","transition","parse","animation","animation_schedule","animation_parse","engine_slots","engine_links","engine","engine_first_frame","engine_schedule","engine_clock","engine_animate","engine_timeline","engine_path","engine_played","engine_hold","gesture_mod","gesture_types","gesture_commit","gesture_program","gesture_dsl","gesture_script","gesture_arena_mod","gesture_arena_step","gesture_reorder_helpers","gesture_reorder_a11y","gesture_reorder_mod","gesture_runtime"]
 module_paths = {k:k.replace("_","/")+".rs" for k in entries}
 module_paths["engine_first_frame"]="engine/first_frame.rs"
-libm = [file.with_suffix("").as_posix() for file in sorted(Path("vendor/base/libm").glob("*.lsrk"))]
-color = ["vendor/color/"+Path(f).stem for f in Path("vendor/color/join").read_text().split()]
-num = ["vendor/num/"+f for f in ("records","decimal","writer","lib","digits","text","utf8")]
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 bench = sys.argv[1:] == ["bench"]
 resume = sys.argv[1:] == ["resume"]
@@ -220,20 +217,11 @@ def verify(src, arch):
     stage[arch] = dict(approved=a, residual=n-a, functions=v["total_fns"], fully_verified=v["verified_fns"])
 
 
-
-
-def source(files):
-    paths=inputs()
-    return "\n".join(paths[f].read_text() for f in files)+"\n"
-
-
 def build():
     src = d/"motion.lsrk"
-    files=list(inputs())
     from base import verify_base
     stage["base_snapshot"],stage["base_matches"]=verify_base()
-    from schemas import siblings
-    assert files==["vendor/base/text"]+libm+num+color+["types","timeline_rows","clock_rows","wasm_runtime","engine_index"]+entries
+    body,files=prepare(d,stage)
     seen={}
     for name in files:
         for item in re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",source([name]),re.M):
@@ -244,18 +232,9 @@ def build():
     from exports import exports
     _,aliases=exports((rust/"motion/src/lib.rs").read_text(),module_paths.values(),seen)
     stage["root_aliases"]=len(aliases)
-    stage["joined_files"]=len(files)
-    from schemas import separate
-    joined=source(files)
-    stage["sha256"]=hashlib.sha256(joined.encode()).hexdigest()
-    body,imports=separate(joined,d)
-    stage["schema_imports"]=imports
-    src.write_text(body)
-    stage["module_sha256"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
-                            for p in (src,d/"schema.lsrk",*(d/path.name for path in siblings()))}
     if not bench:
         probe=json.loads(call("python3","-B",oracle/"schemas.py",d/"imports"))
-        assert set(imports)<=set(probe["qualified"]) and probe["arms"]==arms
+        assert set(stage["schema_imports"])<=set(probe["qualified"]) and probe["arms"]==arms
         stage["record_probe"]=probe
     verify(src,"native64")
     call(laser,"build",src,"--release","--lean","--emit-abi",abi,
@@ -284,17 +263,24 @@ def replay(body):
     print(result["passed"],"joined tests passed on",arms,flush=True)
     with open(oracle/"mutations.tsv") as f:
         mutations = list(csv.reader(f,delimiter="\t"))
-    # A development restart can resume unchanged, independently compiled
-    # mutants. Default checks always replace the receipts with fresh runs.
+    # Validate the same unmodified controls even when the individual
+    # negative reports came from the last run or a different checkout.
+    import refusals
+    from groups import inputs
+    from refusals import digest
     receipts=d/"refusals"
     receipts.mkdir(exist_ok=True)
-    def digest(path):
-        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
     context=[report["compiler_pin"],report["host"],report["rustc"],
              digest(laser),digest(os.environ["LASER_LEAN_CHECK"]),
              digest(shutil.which("clang")),digest(shutil.which("llvm-ar") or shutil.which("ar"))]
     stage["mutation_context"]=context
+    fingerprints=refusals.fingerprint(context,report["rust_pin"])
+    stage["mutation_inputs"]=fingerprints
     stage["resumed"]={}
+    prior=refusals.load()
+    checked={}
+    originals={name:digest(path) for name,path in inputs().items()}
+    clean={}
     from isolated import assemble, isolate, suite
     focused={key:isolate(cases[key]) for key in sorted(set(map(suite,mutations)))}
     stage["controls"]={}
@@ -302,6 +288,7 @@ def replay(body):
         parts,count=focused[key]
         src=d/("control_"+key+".lsrk")
         src.write_text(assemble(parts))
+        clean[key]=digest(src)
         result=complete(json.loads(call(laser,"test",src,*TIMEOUT,"--json")),src)
         assert result["ok"] and result["arms"]==arms and result["passed"]==count,(key,result)
         return key,count
@@ -310,19 +297,26 @@ def replay(body):
         assert pin.read_text().strip()==report["compiler_pin"], "compiler changed during mutations"
         entry,label=row[:2]
         mutant=d/("mutant_"+entry+"_"+label+".lsrk")
-        mutant.write_text(assemble(focused[suite(row)][0],row))
-        key=hashlib.sha256(json.dumps([context,digest(mutant),entry,label,
-                                         "test",*TIMEOUT,"--json"]).encode()).hexdigest()
+        case=suite(row)
+        body=assemble(focused[case][0],row)
+        source_hash=hashlib.sha256(body.encode()).hexdigest()
+        key=refusals.key(fingerprints,row,originals[entry],clean[case],source_hash)
         receipt=receipts/(key+".json")
-        if resume and receipt.exists():
+        v=prior.get(key)
+        if v is None and receipt.is_file():
             v=json.loads(receipt.read_text())
-            stage["resumed"][entry+"/"+label]=key
-        else:
+        if v is None:
+            mutant.write_text(body)
             v=json.loads(call(laser,"test",mutant,*TIMEOUT,"--json",reject=True))
-        complete(v,mutant)
-        assert v["failed"]>0 and v["arms"]==arms and not v["ok"], (label, v)
+            v=refusals.portable(v,mutant)
+        else:
+            stage["resumed"][entry+"/"+label]=key
+        complete(v,mutant.name)
+        assert v["failed"]>0 and v["arms"]==arms and not v["ok"] and not v["fuel_exhausted"],(label,v)
         assert pin.read_text().strip()==report["compiler_pin"], "compiler changed during mutation"
-        receipt.write_text(json.dumps(v))
+        if key not in prior:
+            receipt.write_text(json.dumps(v))
+        checked[key]=v
         return entry+"/"+label
 
     def refuse(row):
@@ -338,10 +332,15 @@ def replay(body):
     with ThreadPoolExecutor(max_workers=2) as pool:
         stage["controls"]=dict(pool.map(control,focused))
         print(len(focused),"mutation controls passed",flush=True)
-        for refused in pool.map(refuse,mutations):
-            stage["refused"].append(refused)
-            if len(stage["refused"])%50==0:
-                print("Rejected",len(stage["refused"]),"mutations",flush=True)
+        for first in range(0,len(mutations),40):
+            for refused in pool.map(refuse,mutations[first:first+40]):
+                stage["refused"].append(refused)
+    assert len(checked)==len(mutations)
+    if checked!=prior:
+        refusals.save(checked)
+    stage["mutation_reports_sha256"]=digest(refusals.ARCHIVE)
+    stage["resumed"]=dict(sorted(stage["resumed"].items()))
+    print(len(stage["resumed"]),"unchanged mutation reports verified",flush=True)
     stage["commands"][start:]=sorted(stage["commands"][start:])
     print(stage["vectors"],len(stage["refused"]),"mutations refused",flush=True)
     stage = report["wasm32"]

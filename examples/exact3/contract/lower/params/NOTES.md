@@ -3,18 +3,70 @@
 Use sources.txt, or append `python3 -B oracle/join.py --body` after the
 foundation, frozen records, Forma records, contract syntax document,
 contract types (lexical, inferred, checked, checked_shapes, ternaries)
-and shared design, occurrences, expansion, classes, syntax_index and facts. Include base/table. Omit --body for a standalone module.
+and shared design, occurrences, expansion, classes, syntax_index, facts and source_map. Include base/table and base/number. Omit --body for a standalone module.
 Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
-### Live documents at 03cc742837
+* For the flat Wasm join keep forma_materialize and forma_probe_fold
+  private after stripping imports. The first standalone Wasm build
+  rejected the public arena arguments. oracle/join.py now keeps
+  those two helpers internal. The original provider is unchanged.
+
+* scale.rs imports the kernel style resolve, scale and shadows bundle as
+  kernel_api.lsrk. The separate module test uses the unmodified
+  provider. The lead's flat build strips imports and would collide
+  with base, num, schema and color definitions. oracle/style.py
+  qualifies the provider's internal symbols and makes functions
+  private for that build. The check compares this file byte for
+  byte with a fresh projection. Exclude both vendor files from
+  local mutation sampling. The adapter consumes K column names,
+  f32 bits and shadow errors. Please publish LowerCx.scale_declared
+  storage and a by_column batch with typed input values, column
+  spans and first-refusal status so the caller can keep these
+  across expanded, place and refusal without Rust tuple assembly.
+  The separate kernel evaluator rejects unterminated math blocks
+  that cssparser closes at EOF. cl_scale_evaluate retries those
+  in scratch storage up to the shared depth limit.
+  cl_scale_shadow_reason lends the platform reference to ks_theme_color
+  and the validated fallback to ks_shadow_link. A registered color
+  profile still needs the current profile table from the caller.
+
+* motion.rs shares the variable package merge and sealed Folded
+  buffer. forma_folds_timing returns name and CSS ranges for the
+  first tuple. Supply a checked fold producer for the merged design
+  with params and inline theme, full expression rendering and the
+  site writer with a live Plan handle for cl_cli_sites_link.
+
+### Materialized designs after aa4e82d684
+
+* params.rs uses the published Forma book and materializer for
+  parameter edits and dial readers. K seals checked values with
+  forma_probe_fold and indexes the first token or icon of each name.
+  Supply a checker over materialized rows including params::laid,
+  profile stand-ins, vocab, alias resolution, tuple computation and
+  diagnostics. The book accepts checker responses. It cannot produce
+  them. The adapter still lends parsed rows, converts selected At
+  fields, calls the checker and evaluates range and option errors
+  on its typed values. The unchanged numeric records now include
+  NumAction from the integrated num snapshot.
+
+* var_tokens.rs now uses the materializer and cl_source_map_line
+  on parsed packages. It preserves whole-declaration app precedence
+  for tokens and icons and reads first-tuple kinds from the sealed
+  fold. Supply the complete parsed Design payload, inline theme
+  conversion, checked fold producer and linked role and property
+  kind queries. FileTokens storage and final Checked publication
+  remain with the host. A refusal must keep known names even when
+  the fold produces no kind list.
+
+### Earlier live documents at 03cc742837
 
 * params.rs now consumes the published File, Component and Params
   rows through document.lsrk. The file operations here are reads.
   K returns parameter ordinals and original design IDs in file order.
   The projection elides unobserved fields. To finish, supply a Forma
-  metadata converter for design_tokens, checked override materialization
+  metadata converter for design_tokens, checked override layout
   and tuple folding. File IDs alone cannot answer these queries.
 * var_tokens.rs now distinguishes authored and expanded file handles
   via CtFileLease. It indexes real literal, let and template bodies,
@@ -36,8 +88,7 @@ Use the original numeric sources only once per aggregate.
 * motion.rs now selects rows via cs_attr_at and ClSyntaxUse. Each
   substitute call stages changes across style, keyframe and element
   attributes, commits once and reindexes. Component use sites stay
-  read-only. Supply package design merge and checked Forma folding,
-  ordered timing values, a checked component parameter resolver and
+  read-only. Supply the checked Forma fold producer, a checked component parameter resolver and
   Site storage for the original span, component and token names.
   Rust still marshals the per-parent lists and source site payloads.
 
@@ -53,10 +104,8 @@ parent projection with this call so new sites stay synchronized.
 
 * params.rs uses shared/design.lsrk for each written_ranges probe.
   cl_design_probe selects new params and token table handles. Please
-  supply access to the immutable Forma token/when and dial tables,
-  creation of replacement tables and a checked laid design with
-  profile stand-ins, tuple values and icons. The handles alone cannot
-  perform folded_in or materialize the replacement values.
+  supply a checker for the materialized design with profile stand-ins,
+  tuple values and icons to complete folded_in.
 * var_tokens.rs now registers original and expanded visits in separate
   scopes and owns the noted design cache and carried-row decisions.
   The remaining inputs needed are an ordered Element/Attr visitor
@@ -82,10 +131,9 @@ parent projection with this call so new sites stay synchronized.
   assembled file after K supplies the order.
 
 
-At be6944e574 the whole-crate assembler raises
-`ValueError: unreviewed vendor difference` on controls/vendor/color/common.lsrk
-and vendor/color/common.lsrk. Their SHA-256 prefixes are 7b1893e2 and
-d123af91. Review these copies in the lead and controls groups.
+The earlier color vendor conflict is resolved in the lead assembly.
+The 598-file aggregate includes 35 params entries. It verifies
+and builds with 34,440 of 54,734 sites certified.
 The params body strips its sibling imports before concatenation.
 
 R6 is resolved. The lead ledger now contains just the four foundation
@@ -101,7 +149,7 @@ those slices for this call. Fewer than two markers need no scratch.
 CL_NONE means an invalid input or insufficient space. All existing
 call sites are in this group. The three tests named by the lead,
 test_cl_params_resolve_0, test_cl_params_shown_0 and test_cl_params_shown_8,
-pass in the current 159-test replay.
+pass in the group replay.
 
 cl_scale_plan issues four words per kernel fold, the original and
 rewritten half-open byte ranges. Supply one row for an ordinary
@@ -123,7 +171,7 @@ implementations. It passed verification and release library build
 with 12,959 of 21,280 sites certified and 8,321 residual checks.
 
 The aggregate still needs a checked view generation with pre-expansion
-source spans, the merged design fold and a per-column kernel evaluator.
+source spans, the merged design fold and retained typed column batches.
 See BLOCKERS.md for reproducers. Do not treat word or template edits as
 a whole-file visitor. All workspaces in these bindings are borrowed.
 Discard their contents when releasing the matching source generation.

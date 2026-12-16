@@ -100,6 +100,32 @@ fn intl_relative_hash(index: u32) -> u32:
 
 // The standard currency formatter first loads currency-specific
 // decimal symbols. Only IdentifierNotFound permits ordinary fallback.
+// A failed load as ICU reports it: no marker (class 2), no entry
+// after fallback (3) or a payload its deserializer refuses (1).
+fn intl_failed(src: Slice[u8], index: Slice[u32], span: u64, hash: u32) -> u64:
+	facets no_gc, fuel
+	var class: u64=1
+	if span==0:
+		class=3
+		if intl_find(src:, index:, hash:)==INTL_NONE: class=2
+	return as_u64(hash)|(class<<32)
+
+// DataMarkerAttributes syntax: [a-zA-Z0-9_-] segments split by "/",
+// with no empty segment; the empty string is valid.
+fn intl_attr_ok(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0: return true
+	var slash=true
+	for i in 0..<s.len:
+		let b=s[i]
+		if b==47:
+			if slash: return false
+			slash=true
+		else:
+			if not (intl_alpha(b) or (b>=48 and b<=57) or b==45 or b==95): return false
+			slash=false
+	return not slash
+
 fn intl_num_data(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], edit plan: Slice[u64]) -> bool:
 	facets no_gc, fuel
 	return intl_number_data(src:, index:, locale:, nu:, currency: b"", edit plan:)
@@ -126,19 +152,28 @@ fn intl_number_data(src: Slice[u8], index: Slice[u32], locale, nu, currency: Sli
 		sym=intl_range(src:, index:, hash: 826492292, locale:, attr: nu.take(size))
 		plan[0]=826492292
 		if sym!=0 or size==0: break
-	if not intl_checked(src:, span: sym, slot: 3): return false
+	if not intl_checked(src:, span: sym, slot: 3):
+		plan[0]=intl_failed(src:, index:, span: sym, hash: as_u32(plan[0]))
+		return false
 	let symbols=src.tail(as_u32(sym)).take(as_u32(sym>>32))
 	var c=IntlCursor(at: 0, err: 0)
 	let p=intl_span(src: symbols, edit c:, text: false)
 	if c.err!=0 or c.at-p<6 or symbols.len-c.at<3: return false
 	let begin=p+6+as_u32(symbols[p+5])
 	if begin>c.at: return false
+	// ICU builds the digits attribute with from_str_or_panic: a
+	// numbering system outside the attribute syntax is class 9, which
+	// the host reports as that panic.
+	if not intl_attr_ok(symbols.tail(begin).take(c.at-begin)):
+		plan[0]=as_u64(826492292)|(as_u64(9)<<32)
+		return false
 	var digits: u64=0
 	if nu.len!=0: digits=intl_range(src:, index:, hash: 2571620857, locale:, attr: nu)
 	if digits==0:
 		digits=intl_range(src:, index:, hash: 2571620857, locale: b"und", attr: symbols.tail(begin).take(c.at-begin))
-	plan[0]=2571620857
+	plan[0]=intl_failed(src:, index:, span: digits, hash: 2571620857)
 	if digits==0: return false
+	plan[0]=2571620857
 	let data=src.tail(as_u32(digits)).take(as_u32(digits>>32))
 	c.at=0
 	for j in 0..<10:
@@ -150,6 +185,14 @@ fn intl_number_data(src: Slice[u8], index: Slice[u32], locale, nu, currency: Sli
 	plan[3]=sym
 	plan[4]=digits
 	return true
+
+// A CurrencySymbol is one flags byte and the symbol text.
+fn intl_empty_symbol(src: Slice[u8], span: u64) -> bool:
+	facets no_gc, fuel
+	let data=src.tail(as_u32(span)).take(as_u32(span>>32))
+	var c=IntlCursor(at: 0, err: 0)
+	let start=intl_span(src: data, edit c:, text: false)
+	return c.err==0 and c.at-start==1
 
 fn intl_build(src: Slice[u8], index: Slice[u32], locale, nu, code: Slice[u8], category, opts: u32, edit plan: Slice[u64]) -> bool:
 	facets no_gc, fuel
@@ -163,13 +206,13 @@ fn intl_build(src: Slice[u8], index: Slice[u32], locale, nu, code: Slice[u8], ca
 		let attr: Slice[u8]=b"WSN"
 		plan[2]=intl_range(src:, index:, hash:, locale:, attr: attr.tail(width).take(1))
 		if plan[2]==0:
-			plan[0]=as_u64(hash)
+			plan[0]=intl_failed(src:, index:, span: 0, hash:)
 			return false
 		// Decode both joiners before publication, even for an empty list.
 		let data=src.tail(as_u32(plan[2])).take(as_u32(plan[2]>>32))
 		var ends: FixedArray[u32, 1]=fixed_new()
 		var dst: FixedArray[u8, 1]=fixed_new()
-		if intl_list(data:, text: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())<0:
+		if intl_list(data:, text: b"", ends: ends.as_slice().take(0), edit dst: dst.as_mut_slice())<0 or not intl_list_dfas_ok(data:):
 			plan[0]=as_u64(hash)
 			return false
 		return true
@@ -182,7 +225,7 @@ fn intl_build(src: Slice[u8], index: Slice[u32], locale, nu, code: Slice[u8], ca
 		if category==2 and opts==1: hash=780269635
 		plan[7]=intl_range(src:, index:, hash:, locale:, attr: b"")
 		if plan[7]==0:
-			plan[0]=as_u64(hash)
+			plan[0]=intl_failed(src:, index:, span: 0, hash:)
 			return false
 		// intl_category checks all five rule spans after the first match.
 		let rules=src.tail(as_u32(plan[7])).take(as_u32(plan[7]>>32))
@@ -195,7 +238,7 @@ fn intl_build(src: Slice[u8], index: Slice[u32], locale, nu, code: Slice[u8], ca
 		if not intl_num_data(src:, index:, locale:, nu:, edit plan:): return false
 		let hash=intl_relative_hash(opts%24)
 		plan[2]=intl_range(src:, index:, hash:, locale:, attr: b"")
-		plan[0]=as_u64(hash)
+		plan[0]=intl_failed(src:, index:, span: plan[2], hash:)
 		return opts<48 and intl_checked(src:, span: plan[2], slot: 2)
 	let style=opts&3
 	let notation=(opts>>2)&3
@@ -206,12 +249,12 @@ fn intl_build(src: Slice[u8], index: Slice[u32], locale, nu, code: Slice[u8], ca
 		plan[6]=intl_range(src:, index:, hash:, locale:, attr: nu)
 		if plan[6]==0 and nu.len!=0: plan[6]=intl_range(src:, index:, hash:, locale:, attr: b"")
 		if not intl_checked(src:, span: plan[6], slot: 6):
-			plan[0]=as_u64(hash)
+			plan[0]=intl_failed(src:, index:, span: plan[6], hash:)
 			return false
 	if style==1:
 		plan[5]=intl_range(src:, index:, hash: 4191043914, locale:, attr: b"")
 		if not intl_checked(src:, span: plan[5], slot: 5):
-			plan[0]=4191043914
+			plan[0]=intl_failed(src:, index:, span: plan[5], hash: 4191043914)
 			return false
 	if style==2:
 		let display=(opts>>4)&3
@@ -221,16 +264,30 @@ fn intl_build(src: Slice[u8], index: Slice[u32], locale, nu, code: Slice[u8], ca
 			plan[8]=intl_range(src:, index:, hash: 2582761715, locale:, attr: b"")
 		plan[9]=intl_range(src:, index:, hash: 4013492578, locale: b"und", attr: b"")
 		if not intl_checked(src:, span: plan[8], slot: 8):
-			plan[0]=2582761715
+			plan[0]=intl_failed(src:, index:, span: plan[8], hash: 2582761715)
 			return false
 		if not intl_checked(src:, span: plan[9], slot: 9):
-			plan[0]=4013492578
+			plan[0]=intl_failed(src:, index:, span: plan[9], hash: 4013492578)
 			return false
+		// ICU loads the symbol for the width alone ("EUR" or "EURn").
+		// No entry formats with the ISO code; no marker refuses.
 		if display==1: plan[10]=intl_range(src:, index:, hash: 3656025707, locale:, attr: code)
-		if display!=2 and plan[10]==0:
-			plan[10]=intl_range(src:, index:, hash: 3656025707, locale:, attr: code.take(3))
+		if display==0: plan[10]=intl_range(src:, index:, hash: 3656025707, locale:, attr: code.take(3))
+		if display!=2 and plan[10]==0 and intl_find(src:, index:, hash: 3656025707)==INTL_NONE:
+			plan[0]=intl_failed(src:, index:, span: 0, hash: 3656025707)
+			return false
 		if plan[10]!=0 and not intl_checked(src:, span: plan[10], slot: 10):
-			plan[0]=3656025707
+			plan[0]=intl_failed(src:, index:, span: plan[10], hash: 3656025707)
+			return false
+		if plan[10]!=0 and intl_empty_symbol(src:, span: plan[10]):
+			// An empty symbol selects CurrencyPatternsNoCurrencyV1, which
+			// K does not format: no marker or entry refuses as ICU does,
+			// present data refuses as unsupported (class 8).
+			var patterns: u64=0
+			if nu.len!=0: patterns=intl_range(src:, index:, hash: 1618687730, locale:, attr: nu)
+			if patterns==0: patterns=intl_range(src:, index:, hash: 1618687730, locale:, attr: b"")
+			plan[0]=intl_failed(src:, index:, span: patterns, hash: 1618687730)
+			if patterns!=0: plan[0]=as_u64(1618687730)|(as_u64(8)<<32)
 			return false
 	return true
 
@@ -336,8 +393,15 @@ pub fn intl_ensure(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, 
 				plan[5]=11
 				flags=flags|(as_u64(1)<<56)
 				plan[1]=flags
-			if cycle.eq_at(0,b"h12"): plan[5]=12
-			if cycle.eq_at(0,b"h23"): plan[5]=23
+			// Bits 56..57 keep the cycle for formatting: 1 h11, 2 h12, 3 h23.
+			if cycle.eq_at(0,b"h12"):
+				plan[5]=12
+				flags=flags|(as_u64(2)<<56)
+				plan[1]=flags
+			if cycle.eq_at(0,b"h23"):
+				plan[5]=23
+				flags=flags|(as_u64(3)<<56)
+				plan[1]=flags
 		let cal=intl_keyword(key:, base:, name: b"ca")
 		// Region overrides affect region-priority data only.
 		let region=intl_subregion(key:, base:, name: b"rg")
@@ -345,14 +409,20 @@ pub fn intl_ensure(src: Slice[u8], index: Slice[u32], tag: Slice[u8], category, 
 		var preference: FixedArray[u8, 64]=fixed_new()
 		let length=intl_render_tag(tag: data_tag, edit dst: preference.as_mut_slice())
 		let id=intl_calendar_id(src:, index:, locale: preference.as_slice().take(length), calendar: key.tail(as_u32(cal)).take(as_u32(cal>>32)))
+		if id>=256: return 0-as_i64(659720015|(as_u64(id-256)<<32))
 		flags=flags|(as_u64(id)<<40)
 		plan[1]=flags
 	let hit=intl_hit(state:, keys:, key:, category:, flags:)
 	if hit!=0: return as_i64(hit)
 	if not intl_build(src:, index:, locale: locale.as_slice().take(size), nu: numbers, code: symbol.as_slice(), category:, opts: options, edit plan: plan.as_mut_slice()):
+		// A failure names its marker in plan[0] (see intl_need). Without
+		// a class, an absent marker is missing and a present one is bad.
 		if plan[0]!=0:
-			let id=as_u32(plan[0])
-			if intl_find(src:, index:, hash: id)==INTL_NONE: return -8589934592-as_i64(id)
-			return -4294967296-as_i64(id)
+			var error=plan[0]
+			if ((error>>32)&15)==0:
+				var class: u64=1
+				if intl_find(src:, index:, hash: as_u32(error))==INTL_NONE: class=2
+				error=error|(class<<32)
+			return 0-as_i64(error)
 		return -3
 	return intl_publish(edit state:, edit keys:, key:, category:, plan: plan.as_slice())

@@ -1,0 +1,79 @@
+fn cli_driver_mode_case(mode: u32, mapped, verify: bool, expected, flags: u32) -> bool:
+	facets no_gc, fuel
+	var history: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	var n: u32=0
+	for i in 0..<8:
+		let stage=expected+i
+		let op=cli_driver_compile(mode:, path: 3, source: 4, mapped:, verification_edit: verify, replies: history.as_slice().take(n), edit dst: dst.as_mut_slice())
+		if op!=stage or dst[0]!=stage or dst[1]!=flags: return false
+		history[n]=stage
+		history[n+1]=8
+		history[n+2]=9
+		history[n+3]=2
+		if cli_driver_compile(mode:, path: 3, source: 4, mapped:, verification_edit: verify, replies: history.as_slice().take(n+4), edit dst: dst.as_mut_slice())!=1: return false
+		var errors: u32=2
+		if mode<=2 or (mode>=7 and mode<=9): errors=1
+		if dst[4]!=errors or dst[2]!=4294967295 or dst[3]!=4294967295: return false
+		history[n+3]=0
+		n+=4
+		if stage==11: break
+	if cli_driver_compile(mode:, path: 3, source: 4, mapped:, verification_edit: verify, replies: history.as_slice().take(n), edit dst: dst.as_mut_slice())!=0: return false
+	if dst[2]!=8 or dst[4]!=0: return false
+	if (flags&1)==1: return dst[3]==9
+	return dst[3]==4294967295
+
+pub fn test_cli_driver_modes() -> bool:
+	facets no_gc, fuel
+	for i in 0..<2:
+		let m=i==1
+		if not cli_driver_mode_case(mode: 0, mapped: m, verify: m, expected: 12, flags: 0): return false
+		if not cli_driver_mode_case(mode: 1, mapped: m, verify: m, expected: 10, flags: 2): return false
+		if not cli_driver_mode_case(mode: 2, mapped: m, verify: m, expected: 11, flags: 2): return false
+		if not cli_driver_mode_case(mode: 3, mapped: m, verify: m, expected: 10, flags: 2+i): return false
+		if not cli_driver_mode_case(mode: 4, mapped: m, verify: m, expected: 11, flags: 2+i): return false
+		if not cli_driver_mode_case(mode: 5, mapped: m, verify: m, expected: 10, flags: 4+i): return false
+		if not cli_driver_mode_case(mode: 6, mapped: m, verify: m, expected: 10, flags: 6+i): return false
+		if not cli_driver_mode_case(mode: 7, mapped: m, verify: m, expected: 10, flags: 3+8*i): return false
+		if not cli_driver_mode_case(mode: 8, mapped: m, verify: m, expected: 10, flags: 11): return false
+		if not cli_driver_mode_case(mode: 9, mapped: m, verify: m, expected: 11, flags: 3): return false
+		if not cli_driver_mode_case(mode: 10, mapped: m, verify: m, expected: 10, flags: 18+i): return false
+	return true
+
+pub fn test_cli_driver_missing_reply() -> bool:
+	facets no_gc, fuel
+	var log: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	dst[0]=77
+	if cli_driver_compile(mode: 11, path: 2, source: 0, mapped: false, verification_edit: false, replies: log.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if cli_driver_compile(mode: 2, path: 2, source: 0, mapped: false, verification_edit: false, replies: log.as_slice().take(1), edit dst: dst.as_mut_slice())!=2: return false
+	if cli_driver_compile(mode: 2, path: 2, source: 0, mapped: false, verification_edit: false, replies: log.as_slice(), edit dst: dst.as_mut_slice().take_mut(5))!=2: return false
+	if cli_driver_compile(mode: 2, path: 2, source: 0, mapped: false, verification_edit: false, replies: log.as_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	log[0]=11
+	log[2]=4294967295
+	if cli_driver_compile(mode: 9, path: 2, source: 0, mapped: true, verification_edit: false, replies: log.as_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	return dst[0]==77
+
+pub fn test_cli_driver_stable_order() -> bool:
+	facets no_gc, fuel
+	var ranks: FixedArray[u32,5]=fixed_new()
+	var order: FixedArray[u32,5]=fixed_new()
+	ranks[0]=3
+	ranks[2]=1
+	ranks[4]=2
+	if cli_driver_order(ranks: ranks.as_slice(), limit: 5, edit order: order.as_mut_slice().take_mut(4)): return false
+	if cli_driver_order(ranks: ranks.as_slice(), limit: 4, edit order: order.as_mut_slice()): return false
+	if cli_driver_warning_order(ranks: ranks.as_slice(), edit order: order.as_mut_slice().take_mut(4)): return false
+	if not cli_driver_warning_order(ranks: ranks.as_slice(), edit order: order.as_mut_slice()): return false
+	return order[0]==1 and order[1]==3 and order[2]==2 and order[3]==4 and order[4]==0
+
+pub fn test_cli_driver_stopped() -> bool:
+	facets no_gc, fuel
+	var log: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	log[0]=20
+	if cli_driver_compile(mode: 3, path: 3, source: 4, mapped: false, verification_edit: false, replies: log.as_slice(), edit dst: dst.as_mut_slice())!=6: return false
+	if cli_driver_compile(mode: 4, path: 3, source: 4, mapped: false, verification_edit: false, replies: log.as_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if dst[4]!=0 or dst[2]!=4294967295: return false
+	log[3]=1
+	return cli_driver_compile(mode: 4, path: 3, source: 4, mapped: false, verification_edit: false, replies: log.as_slice(), edit dst: dst.as_mut_slice())==6

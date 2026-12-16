@@ -1,0 +1,136 @@
+from "types.lsrk" import CpKept
+from "records.lsrk" import PlanValue, PlanValuesSlot
+from "value_loan_types.lsrk" import CpValueLoan
+from "kept_types.lsrk" import CpKeptBatch, CpKeptFrame
+from "kept.lsrk" import cp_kept_begin, cp_kept_append, cp_kept_enclose, cp_kept_publish, cp_kept_live, cp_kept_retain, cp_kept_value, cp_kept_release
+from "values.lsrk" import plan_value_unit, plan_value_none, plan_value_bool, plan_value_number, plan_value_str, plan_value_tag, plan_items_from, plan_value_release, plan_value_text, plan_value_text_len
+
+// One occurrence and its nested paths. Heap allocations are built in
+// postorder so the exact binary64 payload survives even inside records.
+owner CpRowsBatch:
+	batch: CpKeptBatch=CpKeptBatch(generation: 0, holders: 0, ready: false)
+	rows: Arena[CpKept]=arena_new(0)
+	frames: Arena[CpKeptFrame]=arena_new(0)
+	loans: Arena[CpValueLoan]=arena_new(0)
+	slots: Arena[PlanValuesSlot]=arena_new(0)
+	cells: Arena[PlanValue]=arena_new(0)
+	stack: Arena[PlanValue]=arena_new(0)
+
+	fn begin(generation: u64) -> bool:
+		if generation==0 or generation<=batch.generation or batch.holders!=0: return false
+		batch=cp_kept_begin(generation)
+		return true
+
+	fn part(generation: u64, tag: u32, bits: u64, text: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if batch.generation!=generation or batch.ready or batch.holders!=1: return false
+		var value=plan_value_unit()
+		if tag==0:
+			value=plan_value_number(bits)
+		else if tag==1:
+			if bits>1: return false
+			value=plan_value_bool(bits!=0)
+		else if tag==2:
+			value=plan_value_str(edit slots:, edit cells:, s: text)
+		else if tag==5 and bits==0:
+			value=plan_value_none()
+		else if tag>=5 and tag<=7:
+			if bits>as_u64(stack.len): return false
+			let n=as_u32(bits)
+			value=plan_items_from(edit slots:, edit cells:, src: stack, start: stack.len-n, len: n, kind: tag, borrow: false)
+			if plan_value_tag(value)==255: return false
+			for i in 0..<n: stack.pop()
+		else if tag!=4: return false
+		if plan_value_tag(value)==255: return false
+		if stack.push(value): return true
+		let dropped=plan_value_release(edit slots:, cells:, v: value)
+		return false
+
+	fn enclose(generation: u64, outer, region, context, lazy: u32, indexed: bool, index: u64) -> u32:
+		facets no_gc, fuel
+		if batch.generation!=generation or stack.len>1: return 0
+		let frame=CpKeptFrame(outer:, region:, value: 0, indexed:, index:, context:, lazy:)
+		var value=plan_value_unit()
+		if stack.len==1: value=stack.at(0)
+		let id=cp_kept_enclose(batch:, edit frames:, edit loans:, edit slots:, cells:, frame:, present: stack.len==1, value:)
+		if id!=0 and stack.len!=0:
+			let released=plan_value_release(edit slots:, cells:, v: value)
+			stack.pop()
+		return id
+
+	fn publish(generation, key_bytes, bytes: u64, own: bool, nested: u32) -> bool:
+		facets no_gc, fuel
+		if batch.generation!=generation or stack.len!=2: return false
+		// The provider handles for this occurrence are local to its batch.
+		let row=CpKept(identity: 1, key: 0, item: 0, reads: 1, key_bytes:, own: as_u64(own), bytes:, slots: 1, nested:)
+		if not cp_kept_append(batch:, edit rows:, edit loans:, edit slots:, cells:, row:, key: stack.at(0), item: stack.at(1)): return false
+		while stack.len!=0:
+			let released=plan_value_release(edit slots:, cells:, v: stack.at(stack.len-1))
+			stack.pop()
+		return cp_kept_publish(edit batch:)
+
+	fn row(generation: u64, edit dst: Slice[u64]) -> bool:
+		if not cp_kept_live(batch:, generation:) or dst.len<6: return false
+		let row=rows.at(0)
+		dst[0]=as_u64(row.key)
+		dst[1]=as_u64(row.item)
+		dst[2]=row.key_bytes
+		dst[3]=row.own
+		dst[4]=row.bytes
+		dst[5]=as_u64(row.nested)
+		return true
+
+	fn read(generation: u64, id: u32, edit words: Slice[u64], edit text: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		var v=plan_value_unit()
+		if words.len<2 or not cp_kept_value(batch:, loans:, generation:, id:, edit value: v): return false
+		let tag=plan_value_tag(v)
+		words[0]=as_u64(tag)
+		words[1]=v.payload
+		if tag==3:
+			let n=plan_value_text_len(slots:, v:)
+			if n>text.len: return false
+			for i in 0..<n:
+				text[i]=plan_value_text(slots:, cells:, v:, i:)
+			words[1]=as_u64(n)
+		return true
+
+	fn frame(generation: u64, id: u32, edit dst: Slice[u64]) -> bool:
+		if not cp_kept_live(batch:, generation:) or id==0 or id>frames.len or dst.len<7: return false
+		let f=frames.at(id-1)
+		dst[0]=as_u64(f.outer)
+		dst[1]=as_u64(f.region)
+		dst[2]=as_u64(f.value)
+		dst[3]=as_u64(f.indexed)
+		dst[4]=f.index
+		dst[5]=as_u64(f.context)
+		dst[6]=as_u64(f.lazy)
+		return true
+
+	fn pin(generation: u64) -> bool:
+		return cp_kept_retain(edit batch:, generation:)
+
+	fn release(generation: u64) -> bool:
+		facets no_gc, fuel
+		if generation!=batch.generation: return false
+		while stack.len!=0:
+			if not plan_value_release(edit slots:, cells:, v: stack.at(stack.len-1)): return false
+			stack.pop()
+		return cp_kept_release(edit batch:, generation:, edit rows:, edit frames:, edit loans:, edit slots:, cells:)
+
+	// Borrow a branch from a published batch. Return depth plus one,
+	// with room for an empty branch. Do not write a partial path.
+	fn lineage(generation: u64, head: u32, edit ids: Slice[u32]) -> u64:
+		facets no_gc, fuel
+		if not cp_kept_live(batch:, generation:) or head>frames.len: return 0
+		var depth: u32=0
+		var cursor=head
+		while cursor!=0:
+			depth+=1
+			cursor=frames.at(cursor-1).outer
+		if depth>ids.len: return 0
+		cursor=head
+		for i in 0..<depth:
+			ids[depth-i-1]=cursor
+			cursor=frames.at(cursor-1).outer
+		return as_u64(depth)+1

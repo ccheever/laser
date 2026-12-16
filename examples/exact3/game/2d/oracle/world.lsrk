@@ -76,7 +76,9 @@ pub fn test_g2_sorted_rows() -> bool:
 	if g2_prepare_rows(x: 1, y: 1, replacement: 42, edit glyphs: glyphs.as_mut_slice())!=1: return false
 	if glyphs[0]!=41 or glyphs[8]!=42: return false
 	var places: FixedArray[u32, 4]=fixed_new()
-	if g2_pack_sets(sets: glyphs.as_slice().take(1), edit places: places.as_mut_slice())!=1: return false
-	if g2_pack_sets(sets: glyphs.as_slice().take(3), edit places: places.as_mut_slice().take_mut(3))!=1: return false
+	var directory: FixedArray[u32, 1]=fixed_new()
+	if g2_pack_sets(sets: glyphs.as_slice().take(3), edit places: places.as_mut_slice(), edit directory: directory.as_mut_slice().take_mut(0))!=1: return false
+	if g2_pack_sets(sets: glyphs.as_slice().take(1), edit places: places.as_mut_slice(), edit directory: directory.as_mut_slice())!=1: return false
+	if g2_pack_sets(sets: glyphs.as_slice().take(3), edit places: places.as_mut_slice().take_mut(3), edit directory: directory.as_mut_slice())!=1: return false
 	var atlas: FixedArray[u8, 4]=fixed_new()
 	return not g2_blit_set(x: 1, y: 0, width: 1, w: 1, h: 1, image: b"abcd", edit atlas: atlas.as_mut_slice())

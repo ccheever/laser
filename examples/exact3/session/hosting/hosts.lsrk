@@ -1,0 +1,200 @@
+// Points are indexed by prefix length. Store direct observation references
+// even for consecutive markers that could not be observed.
+pub record SesHostPoint:
+	checkpoint: SesCheckpoint
+	observation: u32
+	first_secure: u32
+	answer: u64
+	released: u32
+
+pub record SesRunning:
+	owner: u32
+	dir: u32
+	sent: u64
+	epoch: u64
+	count: u32
+
+@export_abi
+pub fn ses_host_new(owner, dir: u32) -> SesRunning:
+	return SesRunning(owner:, dir:, sent: 0, epoch: 0, count: 0)
+
+@export_abi
+pub fn ses_host_initial(digest, answer: u64, released: u32) -> SesHostPoint:
+	let checkpoint=SesCheckpoint(turns: 0, digest:)
+	return SesHostPoint(checkpoint:, observation: 0, first_secure: 0, answer:, released:)
+
+@export_abi
+pub fn ses_host_publish(prior: SesHostPoint, tag: u32, input: Slice[u8], observed: bool, answer: u64, released: u32) -> SesHostPoint:
+	requires prior.checkpoint.turns<4294967295
+	let n=as_u32(prior.checkpoint.turns)+1
+	var digest=prior.checkpoint.digest
+	if prior.answer!=answer:
+		var buf: FixedArray[u8,8]=fixed_new()
+		for i in 0..<8:
+			buf[i]=as_u8(answer>>(8*i))
+		digest=ses_hosting_digest(seed: digest, data: buf.as_slice())
+	var cut=prior.first_secure
+	if tag==SES_HOST_SECURE:
+		digest=ses_hosting_digest(seed: digest, data: b"SecureType")
+		if cut==0: cut=n
+	else:
+		digest=ses_hosting_digest(seed: digest, data: input)
+		if tag==SES_HOST_RESET: cut=0
+	var observation=prior.observation
+	if observed: observation=n
+	let checkpoint=SesCheckpoint(turns: as_u64(n), digest:)
+	return SesHostPoint(checkpoint:, observation:, first_secure: cut, answer:, released:)
+
+// Caller lends the entire log and point table. A short loan leaves both
+// unchanged. A secure event never acquires the submitted payload.
+@export_abi
+pub fn ses_host_append(edit events: Slice[SesSent], edit points: Slice[SesHostPoint], n: u32, event: SesSent, input: Slice[u8], observed: bool, answer: u64, released: u32) -> u32:
+	if n>=events.len or n>=points.len or points.len-n<2: return 1
+	let prior=points[n]
+	if prior.checkpoint.turns!=as_u64(n) or event.tag>SES_HOST_SELECTION: return 2
+	if prior.observation>n or prior.first_secure>n: return 2
+	var sent=event
+	if sent.tag==SES_HOST_SECURE: sent.payload=0
+	let next=ses_host_publish(prior:, tag: sent.tag, input:, observed:, answer:, released:)
+	events[n]=sent
+	points[n+1]=next
+	return 0
+
+@export_abi
+pub fn ses_host_checkpoint(point: SesCheckpoint, edit dst: Slice[u8]) -> u32:
+	return sa_checkpoint(turns: point.turns, digest: point.digest, edit dst:)
+
+@export_abi
+pub fn ses_host_known(id: Slice[u8], count: u32) -> u32:
+	var pair: FixedArray[u64,2]=fixed_new()
+	if not sa_parse(id:, edit pair: pair.as_mut_slice()): return SES_HOST_NONE
+	if pair[0]>as_u64(count): return SES_HOST_NONE
+	return as_u32(pair[0])
+
+// Check the exact checkpoint spelling before the carrier can observe a
+// replay request. Busy takes precedence over unknown, after the secure cut.
+@export_abi
+pub fn ses_host_reopen(known, busy, scoped, in_place: bool, cut, wanted: u32) -> u32:
+	if known and cut!=0 and wanted>=cut: return 1
+	if busy: return 2
+	if not known: return 3
+	if scoped: return 4
+	if in_place: return 5
+	return 6
+
+@export_abi
+pub fn ses_host_reads(points: Slice[u32], wanted: u32) -> SesSpan:
+	var first: u32=0
+	var end=points.len
+	while first<end:
+		let mid=first+((end-first)/2)
+		if points[mid]<wanted:
+			first=mid+1
+		else:
+			end=mid
+	var low=first
+	end=points.len
+	while low<end:
+		let mid=low+((end-low)/2)
+		if points[mid]<=wanted:
+			low=mid+1
+		else:
+			end=mid
+	return SesSpan(first:, count: low-first)
+
+// Path components on Unix discard trailing separators and internal dots.
+// A leading dot component still counts. Keep the original bytes as map key.
+@export_abi
+pub fn ses_host_carrier(name: Slice[u8]) -> u32:
+	if name.len==0 or name[0]==47 or base_validate(name)!=as_u64(name.len): return SES_HOST_NONE
+	var first=name.len
+	var end: u32=0
+	while end<name.len and name[end]!=47:
+		if name[end]==35 and first==name.len: first=end
+		end+=1
+	if end==1 and name[0]==46: return SES_HOST_NONE
+	if end==2 and name.eq_at(0,b".."): return SES_HOST_NONE
+	while end<name.len:
+		if name[end]!=47:
+			if name[end]!=46: return SES_HOST_NONE
+			if end+1<name.len and name[end+1]!=47: return SES_HOST_NONE
+		end+=1
+	return first
+
+pub record SesHostSlot:
+	name: u32
+	held: SesHeld
+	wake: u64
+	unrestored: u32
+
+// Name handles are stable interned keys in lexical order. Empty slots
+// are outside the published count. A missing read never causes a launch.
+@export_abi
+pub fn ses_host_get(rows: Slice[SesHostSlot], count, name: u32) -> u32:
+	if count>rows.len or name==0: return 0
+	for i in 0..<count:
+		if rows[i].name==name: return i+1
+	return 0
+
+@export_abi
+pub fn ses_host_hear(active, incoming: u64, unrestored: bool) -> bool:
+	return not unrestored and active!=0 and active==incoming
+
+@export_abi
+pub fn ses_host_detach(edit rows: Slice[SesHostSlot], edit run: SesRunning, index: u32) -> u32:
+	if run.count>rows.len or index>=run.count: return 0
+	var take=rows[index]
+	take.wake=0
+	let end=run.count-1
+	for i in index..<end: rows[i]=rows[i+1]
+	rows[end]=take
+	run.count=end
+	return take.held.host
+
+@export_abi
+pub fn ses_host_adopt(edit rows: Slice[SesHostSlot], edit run: SesRunning, entry: SesHostSlot, before, replace: u32) -> u32:
+	if run.count>rows.len or before>run.count or replace>1: return 2
+	if entry.name==0 or entry.held.host==0 or entry.held.epoch==0: return 2
+	if run.count==rows.len: return 1
+	if replace==1:
+		if before>=run.count or rows[before].name!=entry.name: return 2
+		var retired=rows[before]
+		retired.wake=0
+		rows[run.count]=retired
+		rows[before]=entry
+		return 0
+	else:
+		for i in 0..<run.count:
+			if rows[i].name==entry.name: return 2
+	var index=run.count
+	while index>before:
+		rows[index]=rows[index-1]
+		index-=1
+	rows[before]=entry
+	run.count=run.count+1
+	return 0
+
+@export_abi
+pub fn ses_host_close(edit rows: Slice[SesHostSlot], edit run: SesRunning) -> u32:
+	return ses_host_detach(edit rows:, edit run:, index: 0)
+
+// Dispatch standalone records using the declaration order in Record.
+// Ordinary read, event, reply, texts, token, style, close, invalid relaunch.
+@export_abi
+pub fn ses_host_record(verb: u32) -> u32:
+	if verb>=3 and verb<=8: return 1
+	if verb==13: return 2
+	if verb==9: return 3
+	if verb==20: return 4
+	if verb==21: return 5
+	if verb==26: return 6
+	if verb==25: return 7
+	return 0
+
+@export_abi
+pub fn ses_host_holds(released, outstanding: Slice[u64], wanted: u64) -> u32:
+	for i in 0..<outstanding.len:
+		if outstanding[i]==wanted: return 1
+	for i in 0..<released.len:
+		if released[i]==wanted: return 0
+	return 2

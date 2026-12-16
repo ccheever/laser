@@ -1,0 +1,87 @@
+fn lo_inventory_build_trace(key: Slice[u8], deny: u32) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	var op=lo_inventory_step(action:0,operation:5,input:b"",edit state:s.as_mut_slice(),edit bytes:b.as_mut_slice(),reply:r.as_slice())
+	var count: u32=0
+	while op!=0:
+		count+=1
+		if count>5: return false
+		let at=s[9]
+		let path=as_u32(s[7])
+		var end=at
+		if count==1:
+			if op!=7 or not b.as_slice().eq_at(path,b"src"): return false
+			end=lo_inventory_put(edit dst:b.as_mut_slice(),pos:at,s:b"\x00src/a.z\x00\x01src/a\x00")
+		else if count==2:
+			if op!=7 or not b.as_slice().eq_at(path,b"src/a"): return false
+			end=lo_inventory_put(edit dst:b.as_mut_slice(),pos:at,s:b"\x00src/a/b\x00")
+		else if count==3:
+			if op!=3 or not b.as_slice().eq_at(path,b"Cargo.toml"): return false
+			end=lo_inventory_put(edit dst:b.as_mut_slice(),pos:at,s:b"manifest")
+		else if count==4:
+			if op!=3 or not b.as_slice().eq_at(path,b"src/a/b"): return false
+			end=lo_inventory_put(edit dst:b.as_mut_slice(),pos:at,s:b"y")
+		else:
+			if op!=3 or not b.as_slice().eq_at(path,b"src/a.z"): return false
+			end=lo_inventory_put(edit dst:b.as_mut_slice(),pos:at,s:b"xx")
+		r[0]=s[1]
+		r[4]=s[3]
+		r[5]=end-at
+		if count==deny: r[2]=1
+		op=lo_inventory_step(action:1,operation:5,input:b"",edit state:s.as_mut_slice(),edit bytes:b.as_mut_slice(),reply:r.as_slice())
+	if deny!=0: return count==deny and s[11]==1
+	let prefix=b"cargo:rerun-if-changed=src\ncargo:rerun-if-changed=Cargo.toml\ncargo:rustc-env=EXACT_LOOP_IMPLEMENTATION="
+	if count!=5 or s[11]!=0 or s[12]!=as_u64(prefix.len)+65: return false
+	return b.as_slice().eq_at(0,prefix) and b.as_slice().eq_at(prefix.len,key) and b[prefix.len+64]==10
+
+pub fn test_lo_inventory_build_failure() -> bool:
+	facets no_gc, fuel
+	return lo_inventory_build_trace(key:b"",deny:2) and lo_inventory_build_trace(key:b"",deny:5)
+
+pub fn test_lo_inventory_build_growth() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var b: FixedArray[u8,29]=fixed_new()
+	b[0]=97
+	b[9]=1
+	s[20]=1
+	s[19]=4294967286
+	if lo_inventory_build_drive(phase:53,edit s:s.as_mut_slice(),edit b:b.as_mut_slice())!=1 or s[6]!=0xffffffff: return false
+	s[19]=20
+	if lo_inventory_build_drive(phase:53,edit s:s.as_mut_slice(),edit b:b.as_mut_slice().take_mut(28))!=1 or s[6]!=29: return false
+	return lo_inventory_build_reply(edit s:s.as_mut_slice(),edit b:b.as_mut_slice(),r:r.as_slice())==3 and s[9]==29
+
+pub fn test_lo_inventory_lossy_names() -> bool:
+	facets no_gc, fuel
+	let raw=b"src/\xff/\xe2\x82Z\xf0\x9f"
+	let display=b"src/\xef\xbf\xbd/\xef\xbf\xbdZ\xef\xbf\xbd"
+	var b: FixedArray[u8,64]=fixed_new()
+	let stop=lo_inventory_put(edit dst:b.as_mut_slice(),pos:0,s:raw)
+	let need=lo_inventory_lossy(edit b:b.as_mut_slice(),start:0,size:stop,pos:stop,write:false)
+	if need!=stop+as_u64(display.len): return false
+	if lo_inventory_lossy(edit b:b.as_mut_slice(),start:0,size:stop,pos:stop,write:true)!=need: return false
+	return b.as_slice().eq_at(0,raw) and b.as_slice().eq_at(as_u32(stop),display)
+
+pub fn test_lo_inventory_bad_directory() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	let first=lo_inventory_build_drive(phase:50,edit s:s.as_mut_slice(),edit b:b.as_mut_slice().take_mut(191))
+	if first!=1 or s[6]!=192: return false
+	if lo_inventory_build_reply(edit s:s.as_mut_slice(),edit b:b.as_mut_slice().take_mut(191),r:r.as_slice())!=0 or s[15]!=3: return false
+	s[19]=3
+	s[23]=0
+	s[24]=3
+	b[0]=2
+	b[1]=65
+	b[2]=0
+	if lo_inventory_build_drive(phase:52,edit s:s.as_mut_slice(),edit b:b.as_mut_slice())!=0 or s[15]!=7: return false
+	b[0]=1
+	s[24]=2
+	if lo_inventory_build_drive(phase:52,edit s:s.as_mut_slice(),edit b:b.as_mut_slice())!=0 or s[15]!=7: return false
+	b[1]=0
+	return lo_inventory_build_drive(phase:52,edit s:s.as_mut_slice(),edit b:b.as_mut_slice())==0 and s[15]==7

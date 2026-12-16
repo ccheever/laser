@@ -1,0 +1,65 @@
+{
+  "diagnostics.lsrk": {
+    "inputs": "6d0882717115353fe3ca9311c7bb8e14eb5d297fd2673913956a91cb7ec0bebb",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 10,
+    "result": "3f8117c1e99e9aef73bae2c04f2f880218514ee742f3f08a6fed9b0e6752bc06",
+    "seeded": 10
+  },
+  "hosts.lsrk": {
+    "inputs": "ff3d934c6168f0caeb7254e3453a446154b0046d577b73598cc001362c6267ad",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 8,
+    "result": "d6162ec1a43f2cc2a0d2fbdb5e5e1a1b45c5166ab445614a60512ecc2aff065c",
+    "seeded": 8
+  },
+  "journal.lsrk": {
+    "inputs": "e61b25b793daebd9b9bd5eefd53bcbf4c41993fc470a233e1d55663f2afd20b4",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 7,
+    "result": "c93b44c687e3211bb8f42881bc9c509055c09846a858d301536d31d543e3a9b5",
+    "seeded": 8
+  },
+  "names.lsrk": {
+    "inputs": "118d40a6830699889bcf5800ffd90cb61bd6593d02132e9560a187e0d83da3d5",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 15,
+    "result": "f0b4cb2d46a5d0e5e239378f5791c0183efc9ab68bdd8a3f2efdeaab2dd09eb8",
+    "seeded": 16
+  },
+  "operations.lsrk": {
+    "inputs": "e3c9f842cfadee409d1c2c9d7e00ffcdda8a26096732a25fb9c05ad460978a7e",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 8,
+    "result": "1f744f0cb72aa11ff85f08192837fd65a0ed9e73e383cacf7d1f68d9dcf1b809",
+    "seeded": 8
+  },
+  "paths.lsrk": {
+    "inputs": "e6737b699f809d905ac52c9523cef8d8af9bd77d34df5c0cad6195eca5716dd7",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 8,
+    "result": "3878c1616bcb0a172c2f6767cfd71ae14ed45590fca4af08d5aa9b72d05f9a7b",
+    "seeded": 8
+  },
+  "releases.lsrk": {
+    "inputs": "22cd62275664212faafefcee9fe4ce77e0b05d534b1ac00d9ac677d9d05871c0",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 40,
+    "result": "a0b3903d709fd6b2074628db43d1f15a3a6f836240bfb5260b08c4fbcac56084",
+    "seeded": 40
+  },
+  "replay.lsrk": {
+    "inputs": "d0d757a541dc3687c81304b8c2d583be83a3d26d5d0c902ab5c5345a97b6e8c2",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 8,
+    "result": "2deabf97d476e046cb02030ae6c1ea08dd0a773a1595e07d5f5da780d65afd1c",
+    "seeded": 8
+  },
+  "tables.lsrk": {
+    "inputs": "6f355372fe42762f99902a2ed0e1e89f21180a267ec37f40f31b63ee6f165edc",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "refused": 16,
+    "result": "ea28dd4e2a283626abc231af5d6f096ac2a20a45c6c64c686bbd85690cb08143",
+    "seeded": 16
+  }
+}

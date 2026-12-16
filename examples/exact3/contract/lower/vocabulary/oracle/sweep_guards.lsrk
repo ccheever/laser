@@ -35,3 +35,85 @@ pub fn test_cl_vocabulary_host_limits() -> bool:
     used=count
     if i==5 and count!=CL_NONE: return false
   return found[5]==5 and found[11]==0
+
+pub fn test_cl_vocabulary_dataset_view_selection() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,256]=fixed_new()
+  if cl_dataset_refused(name: b"data-shop", edit dst: dst.as_mut_slice())!=0: return false
+  var rows: FixedArray[u32,16]=fixed_new()
+  rows[0]=2
+  rows[3]=5
+  rows[4]=58
+  rows[5]=1
+  rows[6]=5
+  rows[7]=7
+  rows[8]=55
+  rows[10]=7
+  rows[11]=11
+  rows[12]=54
+  rows[14]=11
+  rows[15]=17
+  var cells: FixedArray[u64,17]=fixed_new()
+  cells[5]=1
+  cells[8]=1
+  cells[10]=1
+  cells[11]=1
+  cells[12]=2
+  cells[13]=3
+  cells[14]=2
+  var edges: FixedArray[u32,1]=fixed_new()
+  edges[0]=2
+  var ranges: FixedArray[u32,8]=fixed_new()
+  ranges[1]=9
+  ranges[2]=9
+  ranges[3]=10
+  ranges[7]=1
+  let text=b"data-shopx"
+  let kinds=b"\x00\x00\x01\x01"
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  let lease=cs_ast_open(generation: 1, edit entries:, edit links:, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds:, edges: edges.as_slice(), text:)
+  var result: FixedArray[u32,3]=fixed_new()
+  for i in 0..<2:
+    let n=cl_dataset_view_words(lease:, edit entries:, edit links:, cells: cells.as_slice(), ranges: ranges.as_slice(), kinds:, text:, root: 3, count: 0, hatch: i==1, edit scratch: dst.as_mut_slice(), edit result: result.as_mut_slice())
+    if n!=1-i: return false
+    if result[0]!=5 or result[1]!=9 or result[2]!=0: return false
+  return true
+
+pub fn test_cl_vocabulary_short_color_ranges() -> bool:
+  facets fuel
+  var spans: FixedArray[u32,3]=fixed_new()
+  var request: FixedArray[u32,4]=fixed_new()
+  for i in 0..<3:
+    spans[1]=i*4
+    let status=cl_part_colors_style(value: b"red", spans: spans.as_slice().take(i), bit: 75, scope: 0, shapes: 0, attr: 0, span: 0, replies: b"", edit request: request.as_mut_slice())
+    if status!=5: return false
+  return true
+
+pub fn test_cl_vocabulary_short_name() -> bool:
+  facets fuel
+  var name: FixedArray[u8,1]=fixed_new()
+  var fields: FixedArray[u32,4]=fixed_new()
+  return not cl_vocab_attribute(text: b"ab", split: 2, tag: 3, written: 1, bits: 1, edit name: name.as_mut_slice(), edit result: fields.as_mut_slice())
+
+pub fn test_cl_vocabulary_incomplete_expression() -> bool:
+  facets fuel
+  var attrs: FixedArray[u32,7]=fixed_new()
+  attrs[1]=1
+  attrs[3]=3
+  attrs[6]=1
+  var expr: FixedArray[u32,3]=fixed_new()
+  expr[0]=4
+  var columns: FixedArray[u32,6]=fixed_new()
+  var found: FixedArray[u32,11]=fixed_new()
+  if cl_style_hosts_visit(text: b"x", attrs: attrs.as_slice(), exprs: expr.as_slice(), spans: attrs.as_slice().take(0), a: 0, start: 0, svg: false, columns: columns.as_slice(), count: 0, edit found: found.as_mut_slice())!=CL_NONE: return false
+  // State attributes resolve a descriptor without cl_tags_rows.
+  // This path relies on the host visitor's own expression validation.
+  attrs[1]=8
+  return cl_style_hosts_visit(text: b":hover x", attrs: attrs.as_slice(), exprs: expr.as_slice(), spans: attrs.as_slice().take(0), a: 0, start: 0, svg: false, columns: columns.as_slice(), count: 0, edit found: found.as_mut_slice())==CL_NONE
+
+pub fn test_cl_vocabulary_longhand_color() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  let n=cl_vocab_style_longhand(id: 75, edit dst: dst.as_mut_slice())
+  return n==5 and dst.as_slice().eq_at(0,b"color")

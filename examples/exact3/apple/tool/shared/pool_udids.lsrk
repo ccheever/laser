@@ -1,0 +1,8 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName, at_input_name_new, at_input_name_put
+
+// A unit value distinguishes presence from the missing-slot sentinel.
+pub fn at_pool_udids_add(edit rows: Arena[AtInputName], bytes: Arena[u8], key: AtSpan) -> bool:
+	facets fuel
+	if key.length==0: return key.start<=bytes.len
+	return at_input_name_put(edit rows:, bytes:, entry: at_input_name_new(key:, value: 0), values: 1)

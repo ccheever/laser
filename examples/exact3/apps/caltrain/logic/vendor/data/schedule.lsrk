@@ -1,0 +1,119 @@
+const CT_DAY_START: f64=1787875200000.0
+const CT_DAY: f64=86400000.0
+const CT_IDS: Slice[u8]=b"sf22ndmillbraesanmateoredwoodpaloaltomvsunnyvalesj"
+const CT_NAMES: Slice[u8]=b"San Francisco22nd StreetMillbraeSan MateoRedwood CityPalo AltoMountain ViewSunnyvaleSan Jose Diridon"
+
+record CtStation:
+	id: u32
+	size: u32
+	name: u32
+	length: u32
+	zone: u32
+	lat: f64
+	lon: f64
+	offset: f64
+
+fn ct_station(i: u32) -> CtStation:
+	if i==0: return CtStation(id: 0, size: 2, name: 0, length: 13, zone: 1, lat: 37.7765, lon: -122.3947, offset: 0.0)
+	if i==1: return CtStation(id: 2, size: 4, name: 13, length: 11, zone: 1, lat: 37.7573, lon: -122.392, offset: 5.0)
+	if i==2: return CtStation(id: 6, size: 8, name: 24, length: 8, zone: 2, lat: 37.6003, lon: -122.3868, offset: 20.0)
+	if i==3: return CtStation(id: 14, size: 8, name: 32, length: 9, zone: 2, lat: 37.568, lon: -122.324, offset: 27.0)
+	if i==4: return CtStation(id: 22, size: 7, name: 41, length: 12, zone: 3, lat: 37.4855, lon: -122.231, offset: 38.0)
+	if i==5: return CtStation(id: 29, size: 8, name: 53, length: 9, zone: 3, lat: 37.4436, lon: -122.1647, offset: 45.0)
+	if i==6: return CtStation(id: 37, size: 2, name: 62, length: 13, zone: 4, lat: 37.3947, lon: -122.0763, offset: 52.0)
+	if i==7: return CtStation(id: 39, size: 9, name: 75, length: 9, zone: 4, lat: 37.3784, lon: -122.0312, offset: 57.0)
+	return CtStation(id: 48, size: 2, name: 84, length: 16, zone: 4, lat: 37.3297, lon: -121.9023, offset: 70.0)
+
+fn ct_float(n: u32) -> f64:
+	return i64_to_f64(as_i64(n))
+
+@export_abi
+pub fn ct_distance(a, b, c, d: f64) -> f64:
+	let r: f64=0.017453292519943295
+	let x=a*r
+	let y=c*r
+	let u=ct_sin(x: (y-x)/2.0, cosine: false)
+	let v=ct_sin(x: (d*r-b*r)/2.0, cosine: false)
+	let h=u*u+ct_sin(x:, cosine: true)*ct_sin(x: y, cosine: true)*(v*v)
+	return 12742000.0*ct_asin(f64_sqrt(h))
+
+fn ct_place(edit b: Slice[u8], edit w: CtWriter, s: CtStation, dist: f64) -> bool:
+	let _=ct_tag(edit b:, edit w:, v: 3)
+	let _=ct_str(edit b:, edit w:, s: CT_IDS.tail(s.id).take(s.size))
+	let _=ct_str(edit b:, edit w:, s: CT_NAMES.tail(s.name).take(s.length))
+	let _=ct_num(edit b:, edit w:, n: ct_float(n: s.zone))
+	let _=ct_num(edit b:, edit w:, n: f64_round(dist))
+	let _=ct_tag(edit b:, edit w:, v: 0)
+	return true
+
+// Train numbers also identify service tier and direction. Add 1000 for tomorrow.
+fn ct_time(code: u32, offset, today: f64) -> f64:
+	let train=code%1000
+	let tier=train/100-1
+	var sign: f64=1.0
+	if train%2==1: sign=-1.0
+	var speed: f64=1.0
+	if tier==1: speed=0.8
+	if tier==2: speed=0.6
+	let minute=ct_float(n: 300+tier*7+((train%100)/2)*(30+tier*120))
+	let epoch=CT_DAY_START+(minute+sign*offset*speed)*60000.0
+	var day=today
+	if code>=1000: day=day+CT_DAY
+	return (epoch-CT_DAY_START)+day
+
+fn ct_train(edit b: Slice[u8], edit w: CtWriter, s: CtStation, code: u32, today: f64) -> bool:
+	let train=code%1000
+	let north=train%2==1
+	let _=ct_tag(edit b:, edit w:, v: 3)
+	let p=ct_begin(edit b:, edit w:)
+	let _=ct_raw(edit b:, edit w:, s: CT_IDS.tail(s.id).take(s.size))
+	if north:
+		let _=ct_raw(edit b:, edit w:, s: b"-north-")
+	else:
+		let _=ct_raw(edit b:, edit w:, s: b"-south-")
+	let _=ct_dec(edit b:, edit w:, n: train)
+	let _=ct_end(edit b:, w:, p:)
+	let _=ct_num(edit b:, edit w:, n: ct_float(n: train))
+	if train<200:
+		let _=ct_str(edit b:, edit w:, s: b"Local")
+	else if train<300:
+		let _=ct_str(edit b:, edit w:, s: b"Limited")
+	else:
+		let _=ct_str(edit b:, edit w:, s: b"Express")
+	if north:
+		let _=ct_str(edit b:, edit w:, s: b"San Francisco")
+	else:
+		let _=ct_str(edit b:, edit w:, s: b"San Jose")
+	let _=ct_num(edit b:, edit w:, n: ct_time(code:, offset: s.offset, today:))
+	let _=ct_tag(edit b:, edit w:, v: 0)
+	return true
+
+// At most 36 local, 8 limited and 4 express departures per direction and day.
+fn ct_departures(edit codes: FixedArray[u32, 192], i, direction: u32, now, today: f64) -> u32:
+	facets no_gc, fuel
+	let s=ct_station(i:)
+	var n: u32=0
+	for batch in 0..<4:
+		if direction<2 and batch!=1-direction: continue
+		let north=1-batch%2
+		if (north==1 and i==0) or (north==0 and i==8): continue
+		for tier in 0..<3:
+			for j in 0..<36:
+				if 300+tier*7+j*(30+tier*120)>=1380: break
+				let code=(batch/2)*1000+100+tier*100+j*2+north
+				let at=ct_time(code:, offset: s.offset, today:)
+				if at<now: continue
+				var k=n
+				while k>0:
+					let prev=codes[k-1]
+					let before=ct_time(code: prev, offset: s.offset, today:)
+					if before<at: break
+					if before==at:
+						// The widget gathers already sorted per-direction boards.
+						if prev/1000!=code/1000 or prev%2!=code%2: break
+						if ct_time(code: prev%1000, offset: s.offset, today: 0.0)<=ct_time(code: code%1000, offset: s.offset, today: 0.0): break
+					codes[k]=prev
+					k-=1
+				codes[k]=code
+				n+=1
+	return n

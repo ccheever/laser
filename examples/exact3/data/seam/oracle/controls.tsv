@@ -1,0 +1,207 @@
+retirement//instance	vectors	1
+retirement//retire	vectors	1
+retirement//eq	vectors	1
+retirement//failure	vectors	1
+retirement//strong_count	vectors	1
+retirement//clone	vectors	1
+retirement//drop	vectors	3
+retirement//default	vectors	1
+request//is_ordered	vectors	1
+request//is_plain_http	vectors	1
+request//has_effects	vectors	1
+request//is_held	vectors	1
+request//is_native	vectors	1
+request//is_auth	vectors	1
+process//is_process	entries	3
+request//body_from_refusal	vectors	1
+request//body_to_refusal	vectors	1
+request//timeout_refusal	vectors	1
+request//idle_timeout_refusal	entries	2
+request//ceiling_refusal	vectors	1
+request//long_poll_refusal	vectors	1
+request/impl Answer {/stream	vectors	1
+request_http//prefetch_refusal	vectors	1
+request_http//preload_refusal	exact_logic_abi	1
+request_socket//protocols	vectors	1
+request_socket//socket_url	entries	1
+request_socket//protocols_refusal	vectors	1
+request_socket//check_protocols	exact_data_seam	1
+upload//upload_progress_refusal	vectors	1
+upload//upload_started	vectors	1
+upload//sent	vectors	1
+upload/impl Message {/upload_progress	vectors	1
+upload/impl Message {/upload_start	vectors	1
+upload/impl Request {/upload_progress	vectors	1
+request_http//prefetch	vectors	1
+request_http//preload	vectors	1
+request_http/impl CacheMode {/parse	vectors	1
+request_http/impl CacheMode {/name	vectors	1
+request_http/impl Redirect {/parse	vectors	1
+request_http/impl Redirect {/name	vectors	1
+presence//from_word	entries	1
+presence//locked	vectors	1
+presence//word	entries	1
+failure//name	vectors	1
+failure//from_name	entries	1
+failure//of_kind	vectors	1
+failure//seam_error	vectors	1
+failure//exposed_code	vectors	1
+process//size	vectors	1
+process//name	vectors	1
+process//declared	vectors	1
+process//declared_name	vectors	1
+process//process	vectors	1
+local_network/impl CallOrigin {/word	vectors	1
+local_network/impl State {/word	vectors	1
+local_network//parse	vectors	1
+local_network//from_u8	entries	1
+local_network//to_u8	entries	1
+local_network//launch	vectors	1
+local_network//launch_once	vectors	1
+local_network//prompts	vectors	1
+local_network//fact	vectors	1
+local_network//report	vectors	1
+request//io_grants	vectors	1
+grants//own	exact_data_seam	1
+grants//redacted	entries	1
+grants//admitting	entries	1
+listen//grant_prefix	vectors	1
+listen//default	vectors	1
+listen/impl EndReason {/name	vectors	1
+listen/impl Standing {/name	vectors	1
+listen//grant_refusal	vectors	1
+listen//under	entries	1
+listen//refusal	vectors	1
+listen//unix_path	vectors	1
+listen//admitting	vectors	1
+local_network//refusal	vectors	1
+local_network//static_risk	vectors	1
+process//summary	vectors	1
+encoding//base64	entries	1
+encoding//unbase64	entries	1
+encoding//quote	vectors	1
+encoding//field_str	entries	1
+encoding//field_num	vectors	1
+encoding//field_bool	vectors	1
+encoding//after_key	entries	1
+encoding//has_duplicate_top_level_key	vectors	1
+canvas_capture//path_refusal	vectors	1
+canvas_capture//media_type_of	vectors	1
+canvas_capture/impl Encoding {/new	vectors	1
+launch_env//given	exact_data_seam	1
+launch_env//value	vectors	1
+secrets//begin_effect	vectors	1
+secrets//finish	vectors	1
+request//get	vectors	1
+request//native	vectors	1
+request//auth	vectors	1
+request//socket	vectors	1
+request//post_json	vectors	1
+request//storage	vectors	1
+request//capture_surface	vectors	1
+request//restore_surface	vectors	1
+request//listen	vectors	1
+request//continuation	vectors	1
+encoding//push_to	entries	1
+encoding/impl std::fmt::Display for Num/fmt	entries	1
+grants//validate	entries	2
+grants//parse_with	entries	1
+grants//secrets	entries	1
+grants//launch_names	entries	1
+grants//presence	entries	1
+grants//admitting_request	entries	1
+grants//refusal	vectors	1
+grants//declared	entries	1
+grants//with_declared	entries	1
+request//check_surface_grant	vectors	1
+request//summary	vectors	1
+request//body_written	vectors	1
+request/impl Reply {/message	vectors	1
+request/impl Reply {/send	vectors	1
+request/impl Reply {/drop	vectors	1
+source//text	vectors	1
+store//runner_owned	vectors	1
+store/presence//has	exact_data_seam	1
+store/presence//writes_locked	entries	1
+store/presence//settle_entries	entries	1
+store/presence//adopt_occupancy	vectors	1
+store/socket//is_open	entries	1
+store/socket//buffered_amount	vectors	1
+store/socket//new	entries	1
+store/socket//resource	vectors	1
+store/socket//ticket	vectors	1
+store/socket//set_socket_open	entries	1
+store/socket//set_socket_call	vectors	1
+store/socket//socket_call	vectors	1
+store/socket//socket	vectors	1
+store/socket//end_socket_call	vectors	1
+store/socket//note_socket_overload	vectors	1
+store/socket//socket_overload	vectors	1
+store/socket//send	vectors	1
+store//is_granted	vectors	1
+store/impl Store {/read	vectors	1
+store//set	vectors	1
+store//set_durable	vectors	1
+store//forget	vectors	1
+store//forget_durable	vectors	1
+source//handler	vectors	1
+source//hosted_call	entries	1
+failure//error	vectors	1
+store/presence//locked_message	vectors	1
+store/presence//unsupported_message	vectors	1
+store/presence//entry_name	entries	3
+store/presence//presence_entry	exact_data_seam	1
+store/presence//admits_entry	vectors	1
+store/presence//presence_of	entries	1
+store/presence//call_snapshot	vectors	1
+store/presence//occupancy	entries	1
+store/presence//presence_capable	entries	1
+store/presence//set_presence_capable	entries	1
+store/presence//locked	vectors	1
+store/presence//take_locked_read	vectors	1
+store/presence//set_locked	entries	1
+store/presence//written_plain	entries	1
+store/presence//absent	entries	1
+auth//parse	vectors	1
+auth//from_json	vectors	1
+auth//to_json	vectors	1
+auth//summary_with	entries	1
+auth//same	vectors	1
+auth//decode	vectors	1
+auth//declared_fixture	vectors	1
+auth//loopback_callback	entries	1
+auth//accept	vectors	1
+auth//one_code_or_error	vectors	1
+auth//carrier_callback	vectors	1
+auth//session_grant_refusal	vectors	1
+auth//check_grants	vectors	1
+auth//query_pairs	entries	3
+auth//origin	vectors	1
+auth//origin_admits	vectors	1
+auth//callbacks	vectors	1
+auth//fixture_origin	entries	3
+fetches//declared_request	vectors	1
+fetches//decode_source_reply	vectors	1
+fetch_template//encode	vectors	1
+fetch_template//expand	vectors	1
+fetch_template//argument	vectors	1
+fetch_template//text	vectors	1
+fetch_template//request_json_into	vectors	1
+encoding//untyped_json	vectors	1
+encoding//value_json	vectors	1
+request_preload//secret_in_origin	vectors	1
+fetches//decode_reply_of	vectors	1
+fetches//request_of	vectors	1
+request_preload/impl Launch {/new	vectors	1
+request_preload/impl LaunchRequest {/new	vectors	1
+request_preload//fill	vectors	1
+canvas//default	vectors	1
+canvas//native	vectors	1
+canvas//from_seam	vectors	1
+canvas//json	vectors	1
+canvas_capture//from_fetch	vectors	1
+canvas_capture//refused	vectors	1
+canvas_capture//captured_image	vectors	1
+grants//normalized_json	vectors	1
+fetch_template//pointer	vectors	1
+fetch_template//graphql_error	vectors	1
