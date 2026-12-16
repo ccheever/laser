@@ -242,6 +242,20 @@ fn routespec_typed_paths() {
         })
         .collect();
     loads.push(vec![33, 16]);
+    // Known values of every type (Record), a NonEntry constant (Number)
+    // and an Unknown parameter (LoadParam).
+    for t in 0..raw.types.len() as u32 {
+        let fields = raw.types[t as usize].fields.len as usize;
+        let mut v = vec![0u8; 9 * fields];
+        for f in 0..fields {
+            v[9 * f] = 0;
+        }
+        v.push(13);
+        v.extend(t.to_le_bytes());
+        loads.push(v);
+    }
+    loads.push(vec![0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    loads.push(vec![9, 0, 0]);
     let mut steps: Vec<Vec<u8>> = vec![vec![32], vec![5]];
     for call in [24, 33, 36, 39, 55, 15, 26] {
         steps.push(vec![33, call]);
@@ -256,8 +270,13 @@ fn routespec_typed_paths() {
             steps.push(vec![op, 0xff, 0xff, 0xff, 0xff, 38, 0, 0, 12, k, 0]);
         }
     }
-    let mut programs: Vec<(Vec<u8>, usize)> = Vec::new();
-    let mut chain = |prefix: &[usize], load: &Vec<u8>| {
+    // The callback's second local is the item's index (a number).
+    for k in [2u8, 5] {
+        steps.push(vec![48, 0xff, 0xff, 0xff, 0xff, 38, 1, 0, 12, k, 0]);
+    }
+    let original_loads = raw.slots.len() + 1;
+    let mut programs: Vec<(Vec<u8>, usize, bool)> = Vec::new();
+    let mut chain = |prefix: &[usize], load: &Vec<u8>, original: bool| {
         let mut code = load.clone();
         for &i in prefix {
             let at = code.len();
@@ -267,17 +286,18 @@ fn routespec_typed_paths() {
                 code[at + 1..at + 5].copy_from_slice(&end.to_le_bytes());
             }
         }
-        programs.push((code, prefix.len()));
+        programs.push((code, prefix.len(), original));
     };
     let n = steps.len();
-    for load in &loads {
-        chain(&[], load);
+    for (l, load) in loads.iter().enumerate() {
+        let original = l < original_loads;
+        chain(&[], load, original);
         for a in 0..n {
-            chain(&[a], load);
+            chain(&[a], load, original);
             for b in 0..n {
-                chain(&[a, b], load);
+                chain(&[a, b], load, original);
                 for c in 0..n {
-                    chain(&[a, b, c], load);
+                    chain(&[a, b, c], load, original);
                 }
             }
         }
@@ -285,7 +305,7 @@ fn routespec_typed_paths() {
     let pool = raw.code.to_mut();
     let spans: Vec<Code> = programs
         .iter()
-        .map(|(code, _)| {
+        .map(|(code, _, _)| {
             let offset = pool.len() as u32;
             pool.extend(code);
             Code { offset, len: code.len() as u32 }
@@ -295,7 +315,7 @@ fn routespec_typed_paths() {
     let mut packet = inputs(&plan, Some((Code::default(), None)), false);
     let prefix = packet.0.len() - 28;
     let mut kept = 0;
-    for (i, (c, (_, steps))) in spans.iter().copied().zip(&programs).enumerate() {
+    for (i, (c, (_, steps, original))) in spans.iter().copied().zip(&programs).enumerate() {
         packet.0.truncate(prefix);
         packet.row(40, 1, 0, 0, "", "", plan.code(c));
         for snapshot in [false, true] {
@@ -309,7 +329,18 @@ fn routespec_typed_paths() {
             };
             let got = routespec_ffi::web_url_inputs_read(&packet.0, snapshot as u8);
             assert_eq!(got, Ok(expected), "typed path {i} snapshot {snapshot}: {:?}", plan.code(c));
-            if *steps <= 2 && (!snapshot || *steps <= 1) {
+            // Kept as vectors: single steps; two steps from a slot or
+            // top(nav); any chain whose answer is a definite url or
+            // fragment read; snapshot true for single steps from a slot.
+            let definite = expected == 2 || expected == 3;
+            let keep = if snapshot {
+                *original && *steps <= 1
+            } else {
+                *steps <= 1
+                    || (*steps == 2 && (*original || (expected != 0 && i % 3 == 0)))
+                    || (definite && i % 4 == 0)
+            };
+            if keep {
                 save(11, Packet(packet.0.clone()), [snapshot as u8, expected as u8]);
                 kept += 1;
             }
