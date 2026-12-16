@@ -100,7 +100,7 @@ update and module paths. It approved 5,150 sites with 2,891 residual.
 All 200 outcomes matched by test name and status. On each side
 exact-cli had 166 passes and one fixture failure. The session CLI
 had 24 passes, two failures and seven ignored. The same three
-failures are recorded below. See evidence.json and scratch/adapter15.
+failures are recorded below. See scratch/adapter15 for this earlier run.
 The overall run failed.
 The 13:52 Update 6 snapshot through symbolication and the new
 formatter range probes ran with RUST_TREE unset. All 5,774 tests
@@ -383,6 +383,17 @@ individual groups include the previously recorded runs.
   scratch/target/xcli directory.
 
 ## Integration blockers
+
+The 16:23 Pacific rerun on 3214567e through migration storage passed
+the installer checks. It exercised both Android changes, list storage,
+signing, all earlier release, admission, fix, catalog, parse and manual
+adapters. The joined library approved 6,921 and retained 3,909 checks.
+All 200 named outcomes matched, with 166 CLI successes, one failure,
+24 verifier successes, two failures and seven ignored on each side.
+All eight bypass checks and 25 directed mutations were rejected.
+The root driver exited 1 for the Cargo failures. See evidence.json
+and scratch/files/stocklogs for the full test output. The separate
+combined K results are in k-only.json.
 
 At 16:13 Pacific the Update 7 integration through signing exited 1
 after all four Cargo suites. The installer check at integration.py:232
