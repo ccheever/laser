@@ -98,3 +98,12 @@ failure. A fresh run enumerates the test binary, retries only outstanding
 names with a single test worker and records the name printed immediately
 before any subsequent abort. Each abort and unsuccessful command stays
 in the result. The Rust stack size and assertions are unchanged.
+
+## Integrated comparison
+
+[Observed] The [report](REPORT.md) and [evidence](evidence.json) retain
+both Cargo exits, the recovery batches and each failing name. All 33
+required tests and all 19 dependent tests passed on each side. Neither
+side had a unique failure. Equal failing names do not establish equal
+diagnostic details. The full Contract suite remains red on the pin and
+blocks rung 3. The group changed no shared declarations or Rust tests.
