@@ -1,9 +1,12 @@
-"""One-time export, outside the build. No call to the original blob writer."""
-import os,subprocess,sys
+"""Offline foreign data projection. K requests ICU fields in provider order."""
+import os,subprocess,sys,shutil
 from pathlib import Path
-w=Path(sys.argv[1]) if len(sys.argv)>1 else Path(os.environ['CARGO_TARGET_DIR'])/'k-intl-pack/ref/js/intl-pack'
-src=(w/'src/lib.rs').read_text().replace('use exact_js_intl_catalogue::BlobBuilder;','')
-src=src.replace("postcard::to_allocvec(resp.payload.get())","fields(resp.payload.get())")+Path("oracle/fields.rs").read_text()
-(w/'examples').mkdir(exist_ok=True)
-(w/'examples/provider_fields.rs').write_text(src+Path('oracle/freeze.rs').read_text())
-subprocess.run(['cargo','run','--offline','--locked','--release','--example','provider_fields'],check=True,cwd=w)
+w=Path(sys.argv[1])
+work=Path(os.environ['K_LIB'])
+examples=w/'examples'
+shutil.copyfile('oracle/freeze.rs',examples/'provider_fields.rs')
+shutil.copyfile('oracle/fields.rs',examples/'fields.inc')
+subprocess.run(['cargo','rustc','--offline','--locked','--release','--example','provider_fields',
+                '--','-L',work,'-l','static=provider'],check=True,cwd=w,
+               env=dict(os.environ,K_PROVIDER=str(work/'provider.rs')))
+subprocess.run([Path(os.environ['CARGO_TARGET_DIR'])/'release/examples/provider_fields'],cwd=w,check=True)

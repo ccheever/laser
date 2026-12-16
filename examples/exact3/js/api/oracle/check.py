@@ -67,6 +67,9 @@ def test_report(path, mutant=False):
     assert result['ok']==(not mutant) and bool(result['failed'])==mutant
     return result
 
+if not build_only and sys.argv[1:]!=['bench']:
+    e['mutation_sweeps']=json.loads(run('python3',Path(__file__).with_name('manifest.py')))
+
 # Require the published base snapshot even for an archive without Git metadata.
 base = root.parents[1]/"base"
 e["base_snapshot"]=max(p.name for p in (base/"snapshot").iterdir() if p.name.isdigit())
@@ -199,6 +202,10 @@ if sys.argv[1:]!=['bench']:
     e['wasm32']=build_wasm(src,work/(short+'.wasm'))
     progress(e['wasm32'])
 if short=='jp' and sys.argv[1:]!=['bench']:
+    visitor=Path('provider.lsrk')
+    e['provider_visitor']=build_counts(visitor,'--target=native64','--owner','JpProvider',
+                                       '--emit-abi',work,'--static-lib',work/'libprovider.a')
+    e['provider_sha256']=sha(visitor.read_bytes())
     layout={'__name__':'layout'}
     exec(Path("oracle/layout.py").read_text(),layout)
     manual=work/'export.lsrk'
@@ -253,6 +260,13 @@ reference_traces=example('entry')
 if short=="jp":
     # Re-export provider records in scratch. Neither build consumes this copy.
     run("python3","oracle/freeze.py",ref)
+    e["provider_streams"]={}
+    for line in Path('oracle/provider.sha256').read_text().splitlines():
+        expected, leaf=line.split()
+        actual=sha((ref/leaf).read_bytes())
+        assert actual==expected,leaf
+        e["provider_streams"][leaf]=actual
+    assert set(e["provider_streams"])=={"base.records","collation.records"}
     run("rustc","--edition=2021","oracle/layout.rs","-L",work,"-l","static=export","-o",work/"export",
         env=dict(os.environ,K_ABI=str(work/"export.rs")))
     run(work/"export",cwd=ref)
@@ -283,6 +297,18 @@ def negative(program, prefix=''):
     e['rejected'].extend(rows)
     e['witnesses'].extend(tests)
     progress(f"{len(rows)} mutations refused")
+
+if short=='jp':
+    provider={'__name__':'provider'}
+    exec(Path("oracle/provider.py").read_text(),provider)
+    fixture=provider['source']()
+    stats=positive(fixture,work/'provider_tests.lsrk')
+    e['provider_visitor'].update(tests=stats['passed'],arms=stats['arms'])
+    broken=work/'provider_fault.lsrk'
+    broken.write_text(fixture.replace('if kind==8:', 'if kind==9:'))
+    fault=test_report(broken,True)
+    assert [f['test'] for f in fault['failures']]==['test_jp_provider']
+    e['provider_visitor']['refused']='kind==8 to kind==9'
 
 boundary=Path('oracle/boundaries.lsrk').read_text()
 assert Path('oracle/helpers.lsrk').read_text() in vectors

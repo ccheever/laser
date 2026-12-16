@@ -1,0 +1,166 @@
+// The ICU library lends one marker, one identifier and one scalar at a
+// time. The owner selects the marker and owns the unfinished row, all rows
+// of the current marker, and the published envelope. Destroy on refusal.
+const JP_SOURCE_BASE: Slice[u8]=b"\x4c\x42\xe6\x5d\x4d\x7d\xfe\x9d\x31\x43\x45\x84\x99\x47\xd1\xf9\xc9\x29\x67\x3e\xe1\xe5\xe7\xa8\xf9\xce\x41\x4a\x99\xf1\xd0\xf3\xd9\xea\x86\x6b\xa3\x43\x2d\x0a\x32\x61\x7b\xb8\xef\x39\x09\x62\xb2\x3f\xaf\xcc\x2b\x76\xbe\xf0\x37\xa7\x67\xad\x20\x9e\x92\x8a\x5b\x7e\xcc\x3e\xf4\xc6\xb9\xa3\x02\x3e\xdb\x01\x60\xbb\x1b\xfb\x55\xd6\xfb\x46\x36\x25\xdc\x8d\x85\x3a\x22\x8b\x76\xa2\x60\x30\x1c\xf8\x39\x3e\x73\x58\x5f\xd3\x48\x7c\xca\xce\x2e\x3b\xe5\x06\xac\x35\x2b\x7c\x2c\x9f\x5c\x68\x08\x4a\xbb\xd9\x19\x75\x60\x66\x55\xb0\x2a\x10\x57\x8f\x40\xfd\xe1\x32\x23\x00\xd5\xb0\x06\x9b\x7e\x88\x3b\x9b\x2e\x81\xf8\x43\x8e\x37\xba\xcc\x88\xef\x9e\xb8\xb9\x9a\xf4\xd6\xf1\xd3\xd3\xf5\x5d\xdf\x94\xff\x9e\x1d\xa9\x49\x27\x52\x87\x4f\xa6\x55\x5b\x42\xc4\x92\xdc\xdd\x5f\x73\xa5\xa9\xa9\x1e\xa4\x6a\x9e\xd2\x94\x15\x56\xf9\xae\xb5\x59\x15\xd5\xfd\x09\xff\x7e\xec\x2a\xbc\x58\x8c\x1d\x18\x53\xca\xe7\x37\xcd\xdc\x11\x34\xee\x22\x06\x1c\x28\x2d\x91\xc9\x64\xa3\x27\xa6\x22\x2c\xcb\xbc\xe4\xd7\x47\x47\x7b\x8a\x4d\xb4\xf2\xaf\x12\x4d\xe8\x78\xb2\xd4\x8d\xfa\xe9\xf7\x9b\x46\xc1\x68\xa3\x91\x95\xed\xaa\x23\x3f\xec\x28\x28\xf5\xad\x5b\xe7\x00\x3f\xc9\xe4\xbb\x42\x16\xa8\x00\x67\x9b\x36\x19\xf1\x05\xa8\x47\xb0\x00\x20\x4b\x6d\xf5\x9d\x80\x6b\x02\x44\xb5\x17\x97\x5f\x11\xde\x6f\x05\xa2\x32\x59\x8c\x99\xc2\x91\x05\x46\x70\x09\x72\xfe\x5b\xda\x8c\xd9\xc0\x92\x11\xa9\xa1\xdd\xca\x17\xcc\x4c\x1d\x44\x8d\x74\xd1\x23\x0c\x19\xcb\x3b\x2d\x1d\x82\xf7\x87\x58\x1e\x04\x29\xaa\x55"
+const JP_SOURCE_COLL: Slice[u8]=b"\x4c\x42\xe6\x5d\x4d\x7d\xfe\x9d\xc2\x6d\xa1\xf2\x0e\xcf\xc4\xdf\x01\x1a\xd8\x55\xee\x2a\xab\x00\x96\xbb\xc1\x6b\x23\x2d\x47\xc9\x68\x19\xb2\x66\x77\xf8\x4e\xe8\x1b\x97\xd3\x63\xbe\x50\x80\x63"
+
+fn jp_source(coll: bool, index: u32) -> u32:
+	if coll:
+		if index>=JP_SOURCE_COLL.len/4: return 0
+		return JP_SOURCE_COLL.read_u32_le(index*4)
+	if index>=JP_SOURCE_BASE.len/4: return 0
+	return JP_SOURCE_BASE.read_u32_le(index*4)
+
+fn jp_little(edit dst: Arena[u8], word: u64, width: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<width:
+		if not dst.push(as_u8(word>>(i*8))): return false
+	return true
+
+fn jp_unsigned(edit dst: Arena[u8], word: u64) -> bool:
+	facets no_gc, fuel
+	var x=word
+	while x>=128:
+		if not dst.push(as_u8(x|128)): return false
+		x=x>>7
+	return dst.push(as_u8(x))
+
+fn jp_stream(edit dst: Arena[u8], raw: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<raw.len:
+		if not dst.push(raw[i]): return false
+	return true
+
+fn jp_span(edit dst: Arena[u8], raw: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not jp_unsigned(edit dst:, word: as_u64(raw.len)): return false
+	return jp_stream(edit dst:, raw:)
+
+// These are the scalar callbacks of the pinned provider. Product fields
+// arrive in declaration order. Preserve option tags and collection sizes.
+// The bank is a typed sequence. Postcard framing happens in jp_inner.
+fn jp_visit(edit dst: Arena[u8], kind: u32, word: u64, raw: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if kind==0:
+		if not dst.push(0): return false
+		return dst.push(as_u8(word))
+	if kind==1:
+		if not dst.push(1): return false
+		return jp_little(edit dst:, word:, width: 8)
+	if kind==3:
+		if not dst.push(3): return false
+		if not jp_little(edit dst:, word: as_u64(raw.len), width: 4): return false
+		return jp_stream(edit dst:, raw:)
+	if kind==4:
+		if word>4294967295: return false
+		if not dst.push(4): return false
+		return jp_little(edit dst:, word:, width: 4)
+	if kind==8:
+		if not dst.push(8): return false
+		return dst.push(as_u8(word))
+	return false
+
+fn jp_header(edit rows: Arena[u8], locale, attr: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not jp_span(edit dst: rows, raw: locale): return false
+	return jp_span(edit dst: rows, raw: attr)
+
+owner JpProvider:
+	wire: Arena[u8]=arena_new(0)
+	rows: Arena[u8]=arena_new(0)
+	payload: Arena[u8]=arena_new(0)
+	collation: bool=false
+	cursor: u32=0
+	phase: u32=0
+	single: bool=false
+	count: u32=0
+	remaining: u32=0
+	has: bool=false
+	checksum: u64=0
+
+	fn start(coll: bool) -> bool:
+		if phase!=0: return false
+		collation=coll
+		phase=1
+		var n=JP_SOURCE_BASE.len/4
+		if coll: n=JP_SOURCE_COLL.len/4
+		return jp_unsigned(edit dst: wire, word: as_u64(n))
+
+	fn request() -> u32:
+		if phase!=1: return 0
+		return jp_source(coll: collation, index: cursor)
+
+	fn marker(id: u32, singleton: bool, total: u32) -> bool:
+		if phase!=1 or id==0: return false
+		if id!=jp_source(coll: collation, index: cursor): return false
+		if singleton and total!=1: return false
+		single=singleton
+		count=total
+		remaining=total
+		has=false
+		rows.clear()
+		phase=2
+		return true
+
+	fn pending() -> u32:
+		if phase!=2: return 0
+		return remaining
+
+	fn begin(locale, attr: Slice[u8], present: bool, value: u64) -> bool:
+		facets no_gc, fuel
+		if phase!=2 or remaining==0: return false
+		if present:
+			if has and checksum!=value: return false
+			has=true
+			checksum=value
+		if not jp_header(edit rows:, locale:, attr:): return false
+		payload.clear()
+		phase=3
+		return true
+
+	fn field(kind: u32, word: u64, raw: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if phase!=3: return false
+		return jp_visit(edit dst: payload, kind:, word:, raw:)
+
+	fn end_row() -> bool:
+		facets no_gc, fuel
+		if phase!=3: return false
+		if not jp_unsigned(edit dst: rows, word: as_u64(payload.len)): return false
+		for i in 0..<payload.len:
+			if not rows.push(payload.at(i)): return false
+		remaining-=1
+		phase=2
+		return true
+
+	fn end_marker() -> bool:
+		facets no_gc, fuel
+		if phase!=2 or remaining!=0: return false
+		let hash=jp_source(coll: collation, index: cursor)
+		if not jp_little(edit dst: wire, word: as_u64(hash), width: 4): return false
+		var flag: u8=0
+		if single: flag=1
+		if not wire.push(flag): return false
+		if has:
+			if not wire.push(1): return false
+			if not jp_unsigned(edit dst: wire, word: checksum): return false
+		else:
+			if not wire.push(0): return false
+		if not jp_unsigned(edit dst: wire, word: as_u64(count)): return false
+		for i in 0..<rows.len:
+			if not wire.push(rows.at(i)): return false
+		cursor+=1
+		phase=1
+		return true
+
+	fn size() -> u32:
+		if phase!=1 or jp_source(coll: collation, index: cursor)!=0: return 0
+		return wire.len
+
+	fn read(edit dst: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if phase!=1 or jp_source(coll: collation, index: cursor)!=0: return false
+		if dst.len!=wire.len: return false
+		for i in 0..<wire.len:
+			dst[i]=wire.at(i)
+		return true

@@ -1,37 +1,28 @@
-// One-time CLDR export. Record typed provider fields, never postcard output.
-// Product and tuple fields remain in declaration order. Variable-length
-// collections and variants carry their full 32-bit count or discriminant.
+// Forward ICU's Serialize callbacks without producing encoded bytes here.
+// Only the field kinds in the pinned data are supported by the K visitor.
 use serde::ser::{self, Serializer};
-struct Fields(Vec<u8>);
+struct Fields<'a>(&'a mut Session);
 type Export<T = ()> = Result<T, postcard::Error>;
-fn fields<T: Serialize + ?Sized>(v: &T) -> Export<Vec<u8>> {
-    let mut f = Fields(Vec::new());
-    v.serialize(&mut f)?;
-    Ok(f.0)
-}
-impl Fields {
-    fn put(&mut self, tag: u8, raw: &[u8]) -> Export {
-        self.0.push(tag);
-        self.0.extend_from_slice(raw);
-        Ok(())
+impl Fields<'_> {
+    fn send(&mut self, kind: u32, word: u64, raw: &[u8]) -> Export {
+        if self.0.field(0, kind, word, raw).unwrap() {
+            Ok(())
+        } else {
+            Err(postcard::Error::SerializeBufferFull)
+        }
     }
     fn count(&mut self, n: usize) -> Export {
-        self.put(
-            4,
-            &u32::try_from(n)
-                .map_err(|_| postcard::Error::SerializeBufferFull)?
-                .to_le_bytes(),
-        )
+        self.send(4, n as u64, &[])
     }
 }
 macro_rules! scalar {
-    ($fn:ident,$ty:ty,$tag:expr,$store:ty) => {
-        fn $fn(self, x: $ty) -> Export {
-            self.put($tag, &(x as $store).to_le_bytes())
+    ($method:ident,$ty:ty,$kind:expr) => {
+        fn $method(self, x: $ty) -> Export {
+            self.send($kind, x as u64, &[])
         }
     };
 }
-impl<'a> Serializer for &'a mut Fields {
+impl Serializer for &mut Fields<'_> {
     type Ok = ();
     type Error = postcard::Error;
     type SerializeSeq = Self;
@@ -44,26 +35,23 @@ impl<'a> Serializer for &'a mut Fields {
     fn is_human_readable(&self) -> bool {
         false
     }
-    scalar!(serialize_u8, u8, 0, u8);
-    scalar!(serialize_i8, i8, 0, u8);
-    scalar!(serialize_u16, u16, 1, u64);
-    scalar!(serialize_u32, u32, 1, u64);
-    scalar!(serialize_u64, u64, 1, u64);
-    scalar!(serialize_i16, i16, 2, i64);
-    scalar!(serialize_i32, i32, 2, i64);
-    scalar!(serialize_i64, i64, 2, i64);
-    scalar!(serialize_bool, bool, 5, u8);
-    scalar!(serialize_f32, f32, 6, f32);
-    scalar!(serialize_f64, f64, 7, f64);
+    scalar!(serialize_u8, u8, 0);
+    scalar!(serialize_u16, u16, 1);
+    scalar!(serialize_u32, u32, 1);
+    scalar!(serialize_u64, u64, 1);
+    scalar!(serialize_i8, i8, 2);
+    scalar!(serialize_i16, i16, 2);
+    scalar!(serialize_i32, i32, 2);
+    scalar!(serialize_i64, i64, 2);
+    scalar!(serialize_bool, bool, 5);
+    fn serialize_f32(self, x: f32) -> Export {
+        self.send(6, x.to_bits().into(), &[])
+    }
+    fn serialize_f64(self, x: f64) -> Export {
+        self.send(7, x.to_bits(), &[])
+    }
     fn serialize_bytes(self, x: &[u8]) -> Export {
-        self.put(
-            3,
-            &u32::try_from(x.len())
-                .map_err(|_| postcard::Error::SerializeBufferFull)?
-                .to_le_bytes(),
-        )?;
-        self.0.extend_from_slice(x);
-        Ok(())
+        self.send(3, 0, x)
     }
     fn serialize_str(self, s: &str) -> Export {
         self.serialize_bytes(s.as_bytes())
@@ -72,10 +60,10 @@ impl<'a> Serializer for &'a mut Fields {
         self.serialize_str(c.encode_utf8(&mut [0; 4]))
     }
     fn serialize_none(self) -> Export {
-        self.put(8, &[0])
+        self.send(8, 0, &[])
     }
     fn serialize_some<T: Serialize + ?Sized>(self, v: &T) -> Export {
-        self.put(8, &[1])?;
+        self.send(8, 1, &[])?;
         v.serialize(self)
     }
     fn serialize_unit(self) -> Export {
@@ -139,7 +127,7 @@ impl<'a> Serializer for &'a mut Fields {
 }
 macro_rules! group {
     ($trait:ident, $($method:ident $(($name:ident))?),+) => {
-        impl ser::$trait for &mut Fields {
+        impl ser::$trait for &mut Fields<'_> {
             type Ok=();
             type Error=postcard::Error;
             $(fn $method<T: Serialize+?Sized>(&mut self,$($name:&'static str,)? v:&T)->Export {v.serialize(&mut **self)})+
