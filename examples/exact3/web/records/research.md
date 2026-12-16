@@ -139,6 +139,12 @@ separate UTF-8 strings. The publisher lends the two byte pools and map
 rows for one invocation. The original derive supplies the expected
 bytes. Deserialize in the overlay is enabled only for the test module.
 
+The clean full run and the replay with the additional receipt status
+assertions both passed 378 tests per arm. The replay verified the same
+native IR and byte-identical installed archive. Lean approved 805 of
+1,604 native production sites and 3,118 of 4,089 Wasm test sites.
+The remaining 799 and 971 sites retain runtime checks.
+
 ## Differential evidence
 
 The Rust oracle produced 293 vector groups. The build fixture includes
@@ -252,14 +258,19 @@ these six seeds via Laser, which reports the precise trap and test.
 
 ## Whole-package comparison
 
-The [web log](oracle/failures/exact-static-web.txt) records 50 failed
-tests. The full command passed 1,034 cases and ignored 250 across 88
+The [web log](oracle/failures/exact-static-web.txt) records 51 failed
+tests. The full command passed 1,033 cases and ignored 250 across 88
 targets including documentation. Counts take the last summary per Cargo
 target. A nested browser test launches another copy of std_site. Its
-failure is part of the enclosing test. The 50 top-level failures all
+failure is part of the enclosing test. Fifty top-level failures
 occur in the lead's [unmodified control](../oracle/failures/stock-exact-static-web.txt)
 at the same panic locations. This comparison checks the target, test
-name and location. It gives no general equivalence guarantee.
+name and location. The one additional failure is at authored_data.rs
+line 663. An independent [stock target](oracle/failures/stock-authored_data.txt)
+reproduced the missing Rolldown native binding and the other failure in
+that target. The check still reports the difference from the lead log.
+The reviewer's intermittent mechanism_matrix failure did not recur.
+All ten tests passed in this run.
 
 The failures include unavailable esbuild, unavailable loopback servers,
 Git input inventory in an archive without an index, old Contract boolean
@@ -271,7 +282,8 @@ failing target in the final exact-sdui-server run. Thirty-nine tests
 passed, one failed and none were ignored. The demo's Chromium test fails
 at sdui/server/tests/sdui_demo_e2e.rs line 305 on the sandbox listener
 bind to 127.0.0.1. The Linux offline wrapper refuses Internet sockets
-before use. The earlier dependent rustdoc failure on exact_vector did
+before use. The [stock server](oracle/failures/stock-exact-sdui-server.txt)
+failed at the same location and gave the same totals. The earlier dependent rustdoc failure on exact_vector did
 not recur. The full command exits nonzero. No row meets rung 3.
 
 The final replay verifies the test and mutation harness against the
