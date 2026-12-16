@@ -761,3 +761,28 @@ equality, weak upgrade and last-drop observation must be completed
 by the host with the registration pinned. The lookup and retirement
 decisions stay in K. The shared parser still requires one source
 slice. Preserve the over-limit refusal before narrowing.
+
+## Clean group checks at 6ab7165a73
+
+### environment
+
+The joined check still stops in environment/oracle/sweep_state.py:40
+under Python 3.9.6. At line 58, `observed=manifest()` raises
+`AssertionError` on the Counter comparison. Compare explicit refused
+and survivor counts, including their zero values, and reject unknown
+keys. Then verify the receipts against the updated num provider.
+Please keep the checks on saved trials and the joined replay.
+
+### calc
+
+The host digest adjustment is present. The joined command still stops
+at calc/oracle/receipts.py:92 calling verify_inputs at line 47 on
+controls.json with `AssertionError: mutation inputs changed`.
+The differing inputs are oracle/writers.py, shared/records.lsrk,
+32 linked source files, 32 shared oracle files, four motion files
+and three num files. Compare the complete focused K unit including
+each fault, its client and the scripts used to reject it. Preserve the
+original digests for historical trials. Refresh the affected checks
+on changed programs before publishing a new receipt. The compiler
+pin alone cannot validate the changed inputs. See the full names
+in the calc output of the combined evidence.
