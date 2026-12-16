@@ -167,12 +167,19 @@ if mode=='k':
     sys.exit()
 tree=Path(env['RUST_TREE']).resolve()
 env['RUST_TREE']=str(tree)
+if mode=='controls':
+    import r9
+    build.compare(run,work,tree)
+    print(r9.verify(run,work,tree,output,commands[stage]))
+    sys.exit()
 def integrate():
-    import call_trace
+    import call_trace, r9
+    dependency=r9.verify(run,work,tree,output,commands.setdefault(stage,[]))
+    assert (output/'entry-controls.tsv').read_bytes()==Path('oracle/entry-controls.tsv').read_bytes()
     call_trace.instrument(work)
     site=integration.stage(tree,work)
     install(site)
-    counts={'coverage':audit.inventory(tree,site)}
+    counts={'coverage':audit.inventory(tree,site),'entry_controls':dependency}
     for native in [False,True]:
         counts['native_reports' if native else 'default']=integration.integrated(run,work,tree,site,native)
     trace={key:counts[key].pop('calls') for key in ('default','native_reports')}
@@ -193,7 +200,8 @@ def integrate():
     import native_probe
     log=native_probe.probe(run,tree,work,site,commands[stage])
     assert log==Path('oracle/compatibility.txt').read_text().strip()
-    counts['supplemental_native']={'output':'oracle/compatibility.txt','status':'failed'}
+    counts['supplemental_native']={'output':'oracle/compatibility.txt','status':'failed',
+                                    'stock_failures':integration.failed_names(log)}
     for name,prefix in [('split','supplemental_'),('fixtures','(?!supplemental_)')]:
         statuses=re.findall(r'^test input_order_tests::'+prefix+r'.* \.\.\. (ok|FAILED)$',log,re.M)
         counts['supplemental_native'][name]=dict(passed=statuses.count('ok'),failed=statuses.count('FAILED'))
@@ -271,6 +279,16 @@ if mode=='harvest':
     sys.exit()
 assert vectors==saved.read_text()
 results={}
+# Neither branch of the export adapter depends on debug_assertions.
+# Exercise the same stock function, direct path and windowed path under
+# opposite overflow/debug settings, with identical vectors.
+results['overflow_vectors']={}
+for overflow,debug in [('yes','no'),('no','yes')]:
+    probe=work/('overflow-'+overflow)
+    run('rustc','--edition=2021','-O','-C','overflow-checks='+overflow,'-C','debug-assertions='+debug,
+        '--cfg','aim_text_only','oracle/export.rs','-L',work,'-lstatic=images','-o',probe)
+    assert run(probe,'vectors')+'\n'==vectors
+    results['overflow_vectors'][overflow]=len(vectors.splitlines())
 results['build_files']=build.compare(run,work,Path(env['RUST_TREE']).resolve())
 results['floats']=runtime.floats(run,work,tree,256 if mode=='floats' else 65536)
 if mode=='floats':

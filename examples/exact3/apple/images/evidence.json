@@ -17,6 +17,10 @@
     "2": [
       "rustc --edition=2021 -O --cfg aim_text_only oracle/export.rs -L $BUILD -lstatic=images -o $BUILD/compare",
       "$BUILD/compare vectors",
+      "rustc --edition=2021 -O -C overflow-checks=yes -C debug-assertions=no --cfg aim_text_only oracle/export.rs -L $BUILD -lstatic=images -o $BUILD/overflow-yes",
+      "$BUILD/overflow-yes vectors",
+      "rustc --edition=2021 -O -C overflow-checks=no -C debug-assertions=yes --cfg aim_text_only oracle/export.rs -L $BUILD -lstatic=images -o $BUILD/overflow-no",
+      "$BUILD/overflow-no vectors",
       "rustc --edition=2021 $RUST_TREE/apple/images/build.rs -L $BUILD -lstatic=images -o $BUILD/stock",
       "(in $RUST_TREE/apple/images) $BUILD/stock",
       "rustc --edition=2021 oracle/adapter/build.rs -L $BUILD -lstatic=images -o $BUILD/adapter",
@@ -68,6 +72,64 @@
       "$BUILD/compare fuzz"
     ],
     "3": [
+      "RUSTFLAGS=\"--cfg exact_native\" (in $RUST_TREE) cargo test --offline --locked -p exact-apple-images -p exact-apple-development --features exact-apple-images/reports --no-run --message-format=json",
+      "RUSTFLAGS=\"--cfg exact_native\" rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --test --cfg feature=\"reports\" --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> --extern contract=<artifact> --extern exact_core_engine=<artifact> $BUILD/dependency/stock/apple/images/src/lib.rs -o $BUILD/dependency/stock/test",
+      "RUSTFLAGS=\"--cfg exact_native\" rustc --edition=2021 $BUILD/dependency/stock/build.rs -L $BUILD -lstatic=images -o $BUILD/dependency/stock/generate",
+      "RUSTFLAGS=\"--cfg exact_native\" rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --test --cfg feature=\"reports\" --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> --extern contract=<artifact> --extern exact_core_engine=<artifact> $BUILD/dependency/mixed/apple/images/src/lib.rs -o $BUILD/dependency/mixed/test",
+      "RUSTFLAGS=\"--cfg exact_native\" rustc --edition=2021 $BUILD/dependency/mixed/build.rs -L $BUILD -lstatic=images -o $BUILD/dependency/mixed/generate",
+      "AIM_CASE=acknowledge_dialogs AIM_CHANGE=aim_finish_entry $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=create AIM_CHANGE=aim_constructor $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=create_dialogs AIM_CHANGE=aim_constructor $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=create_inputs AIM_CHANGE=aim_constructor $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=create_inputs_dialogs AIM_CHANGE=aim_constructor $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=create_styled AIM_CHANGE=aim_constructor $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=create_styled_dialogs AIM_CHANGE=aim_constructor $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=create_styled_inputs AIM_CHANGE=aim_constructor $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=create_styled_inputs_dialogs AIM_CHANGE=aim_constructor $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=deliver_alert AIM_CHANGE=aim_flush $BUILD/dependency/{stock,mixed}/test audit_entry_paths --nocapture --test-threads=1",
+      "AIM_CASE=drain_input AIM_CHANGE=aim_drain $BUILD/dependency/{stock,mixed}/test audit_entry_paths --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_acknowledge AIM_CHANGE=aim_finish_entry $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_clock_shown_field_edit_queued AIM_CHANGE=aim_field_search $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_clock_shown_submit AIM_CHANGE=aim_field_step $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_clock_shown_text_with_capture AIM_CHANGE=aim_field_step $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_create AIM_CHANGE=aim_constructor $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_create_inputs AIM_CHANGE=aim_constructor $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_create_styled AIM_CHANGE=aim_constructor $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_create_styled_inputs AIM_CHANGE=aim_constructor $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_free AIM_CHANGE=aim_release $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_native AIM_CHANGE=aim_input_step $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_press AIM_CHANGE=aim_input_step $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_refuse AIM_CHANGE=aim_finish_entry $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_run AIM_CHANGE=aim_turn $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_shown_identity AIM_CHANGE=aim_capture $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_sizes AIM_CHANGE=aim_size_start $BUILD/dependency/{stock,mixed}/test audit_entry_paths --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_snapshot_source AIM_CHANGE=aim_source_slot $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_take AIM_CHANGE=aim_publication $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_take_accessible AIM_CHANGE=aim_publication $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_take_accessible_paired AIM_CHANGE=aim_publication $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_take_paired AIM_CHANGE=aim_publication $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_text AIM_CHANGE=aim_input_step $BUILD/dependency/{stock,mixed}/test audit_entry_paths --nocapture --test-threads=1",
+      "AIM_CASE=exact_images_wake AIM_CHANGE=aim_flush $BUILD/dependency/{stock,mixed}/test wake_keeps_its_order_after_companion_input --nocapture --test-threads=1",
+      "AIM_CASE=exact_revision_release AIM_CHANGE=apple_revision_release $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_snapshot_visit_reorders AIM_CHANGE=aim_reorder $BUILD/dependency/{stock,mixed}/test image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated --nocapture --test-threads=1",
+      "AIM_CASE=exports AIM_CHANGE=aim_exports $BUILD/dependency/{stock,mixed}/generate",
+      "AIM_CASE=main AIM_CHANGE=aim_build_step $BUILD/dependency/{stock,mixed}/generate",
+      "AIM_CASE=resident_image_session AIM_CHANGE=store.scene $BUILD/dependency/{stock,mixed}/test audit_entry_paths --nocapture --test-threads=1",
+      "AIM_CASE=run_shown AIM_CHANGE=aim_turn $BUILD/dependency/{stock,mixed}/test audit_entry_paths --nocapture --test-threads=1",
+      "AIM_CASE=scene.acknowledge AIM_CHANGE=store.flight_step $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=scene.acknowledge_dialogs AIM_CHANGE=store.flight_step $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=scene.applied_size AIM_CHANGE=store.has $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=scene.dispatch_shown AIM_CHANGE=aim_dispatch $BUILD/dependency/{stock,mixed}/test audit_entry_paths --nocapture --test-threads=1",
+      "AIM_CASE=scene.new AIM_CHANGE=store.scene $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=scene.project_live AIM_CHANGE=aim_projection $BUILD/dependency/{stock,mixed}/test audit_entry_paths --nocapture --test-threads=1",
+      "AIM_CASE=scene.refuse AIM_CHANGE=store.flight_step $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=scene.scroll_target AIM_CHANGE=aim_scroll_target $BUILD/dependency/{stock,mixed}/test audit_entry_paths --nocapture --test-threads=1",
+      "AIM_CASE=scene.sizes AIM_CHANGE=aim_batch $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=scene.take AIM_CHANGE=store.take_step $BUILD/dependency/{stock,mixed}/test audit_entry_paths --nocapture --test-threads=1",
+      "AIM_CASE=scene.take_paired_with_access AIM_CHANGE=store.take_step $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=scene.take_with_access AIM_CHANGE=store.take_step $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=scroll AIM_CHANGE=aim_scroll_step $BUILD/dependency/{stock,mixed}/test audit_entry_paths --nocapture --test-threads=1",
+      "AIM_CASE=set_presented_dialogs AIM_CHANGE=aim_presented $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
       "(in $RUST_TREE) cargo test --offline --locked -p exact-apple-images --no-run --message-format=json",
       "(in $RUST_TREE) cargo test --offline --locked -p exact-apple-images -- --test-threads=1",
       "rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> $BUILD/apple/images/src/lib.rs --test --extern contract=<artifact> --extern exact_core_engine=<artifact> -o $BUILD/default/suite",
@@ -85,6 +147,7 @@
       "RUSTFLAGS=\"--cfg exact_native\" rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --test --cfg feature=\"reports\" --crate-name exact_apple_images --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> --extern contract=<artifact> --extern exact_core_engine=<artifact> $BUILD/entry_reference/apple/images/src/lib.rs -o $BUILD/entry_reference/entries",
       "RUSTFLAGS=\"--cfg exact_native\" (in $RUST_TREE/apple/images) $BUILD/entry_reference/entries audit_image_entries --nocapture --test-threads=1",
       "RUSTFLAGS=\"--cfg exact_native\" rustc --edition=2021 -Awarnings <cargo-dependency-dirs> --cfg exact_native --test --cfg feature=\"reports\" --crate-name exact_apple_images -L $BUILD -lstatic=images -lstatic=store --extern exact_image_api=<artifact> --extern exact_apple_session=<artifact> --extern exact_apple_inputs=<artifact> --extern exact_engine_api=<artifact> --extern exact_scene=<artifact> --extern exact_core_scene=<artifact> --extern serde_json=<artifact> --extern contract=<artifact> --extern exact_core_engine=<artifact> $BUILD/entry_mixed/apple/images/src/lib.rs -o $BUILD/entry_mixed/entries",
+      "RUSTFLAGS=\"--cfg exact_native\" (in $RUST_TREE/apple/images) $BUILD/entry_mixed/entries audit_image_entries --nocapture --test-threads=1",
       "RUSTFLAGS=\"--cfg exact_native\" (in $RUST_TREE/apple/images) $BUILD/entry_mixed/entries audit_image_entries --nocapture --test-threads=1",
       "OMIT_native=1 $BUILD/entry_mixed/entries audit_image_entries --nocapture --test-threads=1",
       "OMIT_field=1 $BUILD/entry_mixed/entries audit_image_entries --nocapture --test-threads=1",
@@ -140,15 +203,19 @@
   },
   "counts": {
     "1": {
-      "verified_fns": 101,
-      "total_fns": 152,
-      "lean_approved_sites": 483,
-      "lean_total_sites": 825,
+      "verified_fns": 102,
+      "total_fns": 153,
+      "lean_approved_sites": 485,
+      "lean_total_sites": 826,
       "budget_smoke": 1,
       "owner_smoke": 1,
-      "residual": 342
+      "residual": 341
     },
     "2": {
+      "overflow_vectors": {
+        "yes": 37,
+        "no": 37
+      },
       "build_files": 3,
       "floats": {
         "projections": 65536,
@@ -166,8 +233,8 @@
         "write"
       ],
       "native_scene": 222,
-      "three_arm": 129,
-      "wasm": 129,
+      "three_arm": 130,
+      "wasm": 130,
       "runtime": 293,
       "refused": [
         "if code==as_u64(data.len): return 0",
@@ -217,6 +284,11 @@
           "wide.lsrk": 40
         },
         "equivalent": 2,
+        "matching_inputs": [
+          "owner.lsrk",
+          "storage.lsrk"
+        ],
+        "historical_attempts": 515,
         "compilers": {
           "admission.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
           "build.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
@@ -227,7 +299,7 @@
           "owner.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "scene_bridge.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
           "session.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "storage.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "storage.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "wide.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be"
         }
       }
@@ -250,6 +322,12 @@
             "partial": 2
           }
         }
+      },
+      "entry_controls": {
+        "entries": 53,
+        "rust_returns_refused": 53,
+        "changed_answers": 13,
+        "rejected_protocol": 40
       },
       "default": {
         "images": 14,
@@ -274,6 +352,8 @@
       },
       "entry_probe": {
         "records": 123,
+        "windowed": 123,
+        "part_width": 3,
         "calls": [
           "aim_batch",
           "aim_capture",
@@ -321,6 +401,7 @@
           "store.header",
           "store.identity",
           "store.index",
+          "store.inline_payload",
           "store.inner",
           "store.load",
           "store.pending",
@@ -379,6 +460,10 @@
       },
       "ignored_diagnostic": {
         "status": "failed",
+        "stock_failures": [
+          "scroll_tests::rebuilding_only_the_companion_discards_the_old_press",
+          "scroll_tests::reopening_only_the_core_discards_an_old_target_with_fresh_identity"
+        ],
         "rust": 2,
         "mixed": 2,
         "output": "oracle/ignored-errors.txt"
@@ -400,6 +485,11 @@
       "supplemental_native": {
         "output": "oracle/compatibility.txt",
         "status": "failed",
+        "stock_failures": [
+          "input_order_tests::an_image_press_retires_the_later_edit_key_and_hover_before_they_run",
+          "input_order_tests::supplemental_Text_64_true",
+          "input_order_tests::supplemental_Text_8_true"
+        ],
         "split": {
           "passed": 10,
           "failed": 2

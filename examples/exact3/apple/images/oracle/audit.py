@@ -15,6 +15,9 @@ def verify(folder=Path('oracle')):
     plan={row['file']:row for row in records(Path('oracle/mutation-plan.tsv'))}
     pins={r['file']:r for r in records(Path('oracle/mutation-pins.tsv'))}
     assert pins.keys()==plan.keys()
+    import mutation_inputs, os
+    current=mutation_inputs.verify(pins)
+    fresh=folder!=Path('oracle')
     for src in sorted(Path('.').glob('*.lsrk')):
         if src.name=='types.lsrk': continue
         pin=pins[src.name]
@@ -38,7 +41,9 @@ def verify(folder=Path('oracle')):
     assert found==expected,(found,expected)
     assert set(plan)==set(attempts)
     return dict(attempted=attempts,refused=counts,equivalent=len(found),
-                compilers={name:pins[name]["compiler"] for name in sorted(plan)})
+                matching_inputs=sorted(plan) if fresh else current,
+                historical_attempts=0 if fresh else sum(n for file,n in attempts.items() if file not in current),
+                compilers={name:os.environ['K_PIN'] if fresh else pins[name]["compiler"] for name in sorted(plan)})
 
 if __name__=='__main__':
     import sys

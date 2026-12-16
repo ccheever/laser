@@ -19,9 +19,17 @@ use exact_engine_api::{
 
 // K stores the event and its recursively shown wrappers. Only the private
 // authority stamp lacks a lossless public conversion to a scalar.
+// These opaque handles are indexed by K's slot, never by queue order.
+// Normal events need no additional allocation.
+#[derive(Default)]
+struct Handles {
+    stamp: Option<ReplyStamp>,
+    parts: Vec<RefCell<Session>>,
+}
+
 pub(super) struct Queue {
     store: RefCell<Session>,
-    stamps: Vec<Option<ReplyStamp>>,
+    handles: Vec<Handles>,
     issued: Option<ReplyStamp>,
     #[cfg(test)]
     edited: Option<(usize, Pending)>,
@@ -31,7 +39,7 @@ impl Queue {
     pub fn new() -> Self {
         Self {
             store: owner(),
-            stamps: Vec::new(),
+            handles: Vec::new(),
             issued: None,
             #[cfg(test)]
             edited: None,
@@ -188,12 +196,45 @@ impl Queue {
             Event::Shown { .. } => unreachable!(),
         }
         let s = self.store.get_mut();
-        let id = s.enqueue(0, &w, &data, &chain).unwrap();
-        assert_ne!(id, u32::MAX);
-        if id as usize == self.stamps.len() {
-            self.stamps.push(None);
+        let width = i32::MAX as u32;
+        #[cfg(test)]
+        let width = if std::env::var_os("AIM_TINY_PARTS").is_some() {
+            3
+        } else {
+            width
+        };
+        let mut handles = Handles {
+            stamp,
+            ..Default::default()
+        };
+        let (mut bytes, mut layers) = (&data[..], &chain[..]);
+        if !s
+            .inline_payload(0, bytes.len() as u64, layers.len() as u64, width)
+            .unwrap()
+        {
+            while !bytes.is_empty() || !layers.is_empty() {
+                let n = s.part(0, bytes.len() as u64, width).unwrap() as usize;
+                let m = s.part(0, layers.len() as u64, width).unwrap() as usize;
+                assert!(n != 0 || m != 0);
+                let mut part = owner();
+                assert_eq!(
+                    part.get_mut()
+                        .enqueue(0, &[0; 23], &bytes[..n], &layers[..m])
+                        .unwrap(),
+                    0
+                );
+                handles.parts.push(part);
+                bytes = &bytes[n..];
+                layers = &layers[m..];
+            }
         }
-        self.stamps[id as usize] = stamp;
+        let id = s.enqueue(0, &w, bytes, layers).unwrap();
+        assert_ne!(id, u32::MAX);
+        if id as usize == self.handles.len() {
+            self.handles.push(handles);
+        } else {
+            self.handles[id as usize] = handles;
+        }
     }
     pub fn extend(&mut self, values: impl Iterator<Item = Pending>) {
         for v in values {
@@ -211,6 +252,15 @@ impl Queue {
         let mut data = vec![0; w[23] as usize];
         let mut chain = vec![0; w[24] as usize];
         assert!(s.load(0, id as u32, &mut data, &mut chain).unwrap());
+        for handle in &self.handles[id].parts {
+            let mut part = handle.borrow_mut();
+            let mut header = [0; 25];
+            assert!(part.header(0, 0, &mut header).unwrap());
+            let (n, m) = (data.len(), chain.len());
+            data.resize(n.checked_add(header[23] as usize).unwrap(), 0);
+            chain.resize(m.checked_add(header[24] as usize).unwrap(), 0);
+            assert!(part.load(0, 0, &mut data[n..], &mut chain[m..]).unwrap());
+        }
         let node = w[9] as u32;
         let mut e = match w[7] {
             1 => Event::Press { node },
@@ -281,13 +331,15 @@ impl Queue {
                     construction: Construction {
                         session: w[1],
                         generation: w[2],
-                        stamp: self.stamps[id].unwrap(),
+                        stamp: self.handles[id].stamp.unwrap(),
                     },
                 },
                 Target::new(w[3], w[4] as u32, w[5] as u32),
                 e,
                 #[cfg(exact_native)]
-                { w[6] != 0 },
+                {
+                    w[6] != 0
+                },
             ),
             _ => unreachable!(),
         })
@@ -306,7 +358,7 @@ impl Queue {
     }
     pub fn pop_front(&mut self) {
         let id = self.store.get_mut().release(0).unwrap() as usize;
-        self.stamps[id] = None;
+        self.handles[id] = Handles::default();
         #[cfg(test)]
         if self.edited.as_ref().is_some_and(|(slot, _)| *slot == id) {
             self.edited = None;

@@ -35,6 +35,7 @@ fn main() {
     pending(&mut s);
     assert!(s.pending(0).is_err());
     s.create(0).unwrap();
+    windows(&mut s);
     flight(&mut s);
     pairs(&mut s);
     assert_eq!(s.pending(0), Ok(0));
@@ -320,4 +321,34 @@ fn pending(s: &mut host::Session) {
     assert!(reference.is_empty());
     assert_eq!(s.release(1), Ok(max));
     s.destroy(1).unwrap();
+}
+
+fn windows(s: &mut host::Session) {
+    for width in [0, 1, 3, i32::MAX as u32, u32::MAX] {
+        for n in [
+            0,
+            1,
+            2,
+            3,
+            4,
+            (1 << 31) - 1,
+            1 << 31,
+            (1 << 32) - 1,
+            1 << 32,
+            (1 << 32) + 1,
+            u64::MAX,
+        ] {
+            assert_eq!(s.part(0, n, width), Ok(n.min(width.into()) as u32));
+            for (a, b) in [(n, 0), (0, n), (n, n)] {
+                assert_eq!(s.inline_payload(0, a, b, width), Ok(n <= u64::from(width)));
+            }
+        }
+    }
+    let max = u32::MAX;
+    let limit = u64::from(max);
+    assert_eq!(s.enqueue(0, &[0; 23], &[1, 2], &[1, 2, 3]), Ok(0));
+    for (a, b, ok) in [(2, 3, true), (1, 3, false), (2, 2, false)] {
+        assert_eq!(s.inline_payload(0, limit - a, limit - b, max), Ok(ok));
+    }
+    assert_eq!(s.release(0), Ok(0));
 }

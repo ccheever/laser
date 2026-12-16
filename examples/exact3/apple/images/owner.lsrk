@@ -146,6 +146,17 @@ owner AimStore:
 		facets fuel
 		return aim_pair_rows(edit nodes:,roles:,base:,tables:,keys:,node_table:,edit removed:)
 
+	// Each native binding borrows at most i32::MAX elements. Use separate
+	// owners if either physical arena would wrap or a borrow is too long.
+	fn inline_payload(size, depth: u64, width: u32) -> bool:
+		facets fuel
+		return size<=as_u64(width) and depth<=as_u64(width) and size<=as_u64(0xffffffff-text.len) and depth<=as_u64(0xffffffff-layers.len)
+
+	fn part(remaining: u64, width: u32) -> u32:
+		facets fuel
+		if remaining>as_u64(width): return width
+		return as_u32(remaining)
+
 	// Append one complete packet. Reserve the payload before publishing
 	// the slot. Absolute positions wrap, but live spans never overlap.
 	fn enqueue(w: Slice[u64], bytes: Slice[u8], chain: Slice[u64]) -> u32:

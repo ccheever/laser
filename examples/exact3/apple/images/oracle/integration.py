@@ -155,6 +155,9 @@ def bypass(run,work,site,tree,commands):
         dependent[op]=test
     return refused,dependent
 
+def failed_names(log):
+    return sorted(re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M))
+
 def ignored(tree,work,commands):
     """Compare both opt-in failures verbatim after dropping variable paths and thread IDs."""
     runs=[['cargo','test','--offline','--locked','-p',images,'--lib','--'],[str(work/'default/suite')]]
@@ -166,10 +169,13 @@ def ignored(tree,work,commands):
         p=subprocess.run(cmd,cwd=tree/'apple/images',capture_output=True,text=True)
         report=p.stdout[p.stdout.index('running '):].split('test result:')[0].strip()
         report=re.sub(r' \(\d+\) panicked',' panicked',report.replace(str(work)+'/',''))
-        assert p.returncode==101 and report==saved.strip(),p.stdout[-2000:]
-        failures[arm]=len(re.findall(r'^test .* \.\.\. FAILED$',report,re.M))
-        assert failures[arm]>0
-    return dict(status='failed',**failures,output='oracle/ignored-errors.txt')
+        names=failed_names(report)
+        assert names and p.returncode==101,p.stdout[-2000:]
+        if arm=='rust': stock=names
+        assert names==stock,(names,stock)
+        assert report==saved.strip(),p.stdout[-2000:]
+        failures[arm]=len(names)
+    return dict(status='failed',stock_failures=stock,**failures,output='oracle/ignored-errors.txt')
 
 def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
     """Differential extension alongside the stock suite, on fresh copies."""
@@ -224,6 +230,16 @@ def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
     calls=sorted({line.split('\t')[1] for line in log.read_text().splitlines()})
     required={'store.header','store.load','store.enqueue','store.release','store.identity','store.remember','aim_field_step','aim_presented','aim_field_search','aim_dialog_list','aim_native_step','aim_source_slot'}
     assert required.issubset(calls),required-set(calls)
+    tiny=folder/'tiny.calls'
+    os.environ.update(AIM_TINY_PARTS='1',AIM_OBSERVED=str(tiny))
+    try:
+        data=run(exe,'audit_image_entries','--nocapture','--test-threads=1',cwd=manifest)
+    finally:
+        del os.environ['AIM_TINY_PARTS'],os.environ['AIM_OBSERVED']
+    parts=[line.split('OBS ',1)[1] for line in data.splitlines() if 'OBS ' in line]
+    assert parts==answers[0]
+    assert '\tstore.part\n' in tiny.read_text()
+    assert 'store.inline_payload' in calls
     refused=[]
     for key,*_ in skips:
         flag='OMIT_'+key
@@ -260,4 +276,4 @@ def entry_probe(run,tree,work,site,output,commands,*,harvest=False):
         if op=='aim_live':
             assert delta==[('live Some(5) false','live Some(5) true')],delta
         changes[op]=len(delta)
-    return dict(records=len(answers[0]),calls=calls,bypass_refused=refused,changed_results=changes)
+    return dict(records=len(answers[0]),windowed=len(parts),part_width=3,calls=calls,bypass_refused=refused,changed_results=changes)

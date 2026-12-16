@@ -11,6 +11,7 @@ for both the standalone harness and the Cargo build. Run from here.
 ```sh
 env -u RUST_TREE ./check.sh k
 ./check.sh
+./check.sh controls
 ./check.sh bench
 ./check.sh scale
 ./check.sh audit
@@ -30,8 +31,12 @@ The bench command prints raw paired samples. The scale command adds
 descending map inserts and export generation at the audit sizes. The optional long audit
 repeats the [mutation plan](oracle/mutation-plan.tsv) using kmutate on
 fresh copies. The normal check validates each archived edit against its
-source line and verifies the source and report hashes and the compiler
-[pin per file](oracle/mutation-pins.tsv). It also runs targeted faults and bypasses.
+source line and checks the [per-file key](oracle/mutation-pins.tsv)
+over the source, compiler pin, report, test driver, fixtures, vectors and
+every vendor file. The [input manifest](oracle/mutation-inputs.json)
+separates historical hashes from the current checkout. Only entries in
+`matching_inputs` match the running compiler and inputs. The normal
+check also executes targeted faults and bypasses.
 The driver uses Python 3, Node, rustc, Cargo and the pinned Laser tools.
 The native library and Wasm inputs are identical on both host platforms.
 
@@ -113,7 +118,10 @@ build imports [AimEnvelope](native/packet.lsrk) and AppleTarget from the
 Apple lead's frozen types. K keeps the outer credential fields, targets,
 text, observed bytes and recursively shown input layers. A failed enqueue
 rolls back both payload arenas. Each arena compacts once at least half
-its used length has retired. Rust holds the unexported ReplyStamp values,
+its used length has retired. If either native borrow exceeds i32::MAX
+elements or either arena lacks u32 address space, K selects successive
+parts held in additional K owners. Rust retains their opaque handles,
+the unexported ReplyStamp values,
 the captured session, its loader and events parked inside the engine. The Rust producer accepts typed
 tables and creates revisions. Rust still constructs the side tables,
 calls the registry, invokes callbacks and maps raw pointers into borrows.
@@ -147,3 +155,20 @@ limits each payload arena to 4,096 bytes to test allocation failures.
 Two original fault fixtures use test-only mutable queue access. A third
 test interface exposes the displayed identity read from K to unchanged
 scroll fixtures. Production keeps no Rust copy of the queued events.
+
+
+## Checking each entry
+
+`./check.sh controls` builds disposable stock and adapter copies. It
+checks each [listed entry](oracle/entry-controls.tsv) in its own process.
+Each copy runs the same fixture. The stock control discards a successful
+call and executes the original body. The mixed copy uses its actual calls.
+Changing a completed binding reply within the selected entry must leave
+the stock answer intact and change the mixed observation or cause the
+mixed caller to reject the reply. A panic hook records invalid replies
+before an extern C abort. No ordinary answer may panic. The normal full
+run performs these checks before tracing the unchanged test suites.
+
+`./check.sh entry` compares the same 123 observations again with a
+three-element limit on each native queue transfer. This exercises splits
+inside text and nested layers without a multi-gigabyte fixture.
