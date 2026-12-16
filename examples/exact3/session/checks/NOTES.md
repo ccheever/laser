@@ -62,3 +62,12 @@ oracle/style_support.py correctly refuses the stale provider. The
 [earlier join](oracle/joins.json) at aa4e82d684 stopped at the
 origin/transport interface. The lead has since supplied the resolved
 root helper. The current build stops before reaching that call.
+
+## Fault handoff on Update 7
+
+The standalone and joined entry points now include handoff.lsrk after
+outputs.lsrk. The adapter calls ses_checks_save, ses_checks_retire,
+ses_checks_begin, ses_checks_end and ses_checks_unmet. The earlier
+operations remain callable by existing K consumers. On a short loan
+the host resubmits the same completion. It must never call the door
+again. No new shared declaration is needed for these operations.

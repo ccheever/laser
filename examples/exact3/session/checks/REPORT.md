@@ -10,31 +10,26 @@ The experimental branch is lane/session-g-checks. Shipping Rust stays.
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-No rows raised. Two partial source files cover 586 Rust lines, with
-one replayed test file covering 146. All six shared interfaces are
-in use. Commit 413cda8c08 retains the K carrier count, uses the K
-event as the hit index and transfers entire hit and error logs only
-after observation. Commit 0b9c2f827d publishes generated SesBody
-and SesBodyError records directly at the boundary. No shared layout
-was redeclared.
+Neither partial row advanced. Two partial sources cover 586 Rust
+lines and one replayed test covers 146. In test_faults.rs, K now
+totals header lengths, stores the rendered word, retires payloads,
+orders unmet diagnostics and manages both halves of the delivery.
+The host retains the mutex, Work and Reply and calls state.test_delivery
+once. See the retained-arena reproducer in BLOCKERS.md. The earlier
+six shared interfaces remain in use. Request projection and single
+u32 storage limits remain.
 
-Rust still projects the public enum and external scalar variants,
-lends backing, holds the mutex and typed engine objects and makes
-the synchronous call. A single u32 tape or packet can fill up before
-the Rust input limit. The precise requests for paged storage and
-resident handles are in NOTES.md. See BLOCKERS.md for reproducers.
+Lean approved 396 sites with 373 residual on both targets. K passed
+297 cases on each of native O3, ASan plus UBSan, Pilot and Wasm.
+Rust reproduced 276 vectors. The differential matched one million
+inputs at each of three request entry points, all 1,112,064 Unicode
+scalars in two positions and a million fault tables. Each of 27
+bindings had a skip, overwritten return and stock-answer control.
+All were refused. Twelve handoff mutations were refused after three
+initial survivors gained tests. The 56 earlier samples and 44 targeted
+mutations retain their original results, with four equivalent samples.
 
-K passed 295 cases each under native O3, ASan and UBSan together,
-Pilot and Wasm. Lean approved 340 and retained 347 sites per target.
-Rust reproduced 276 vectors. The native differential matched one
-million cases for each of three request entry points and all
-1,112,064 Unicode scalars in two positions. The adapter probe detected
-all 35 individual skips and all 35 replaced answers. The ten updated
-targeted mutations were rejected. The other 34 retain prior results.
-The 16 new sampled edits yielded 13 refusals and three equivalents.
-The 40 retained samples include 39 refusals and one equivalent.
-
-The seven-group build through jobs passed both targets with 3,469
+The earlier seven-group build through jobs passed both targets with 3,469
 approved and 2,333 residual sites. All 49 shared records passed
 portable and Rust binding tests. The 17-group join stopped at
 editing's stale copy of forma/edit/packet.lsrk. The earlier join
@@ -46,19 +41,16 @@ merge was recovered from Git's merge tree and checked against the
 working files before proceeding. A subsequent fetch and merge at
 31a620780c brought no further session changes.
 
-Median paired K costs were 40% higher for messages and 87% higher
-for parse and match. The delivery difference of +1% is unresolved.
-See bench.json and research.md for samples, dispersion and memory.
-No panel or independent review ran under the lane restrictions.
+Median paired K costs rose 38% for messages, 87% for parse and match
+and 34% for delivery over optimized Rust. See bench.json and research.md
+for dispersion and peak memory. No panel or independent review ran
+under the lane restrictions.
 
 ## Unfiltered controls
 
-After correcting TMPDIR, I reran the checks in stages on the same
-scratch workspace. I checked session/src, session/tests and Cargo.lock
-against the reference before reuse. I ran the stock controls before
-installing the K adapter and verified both pins and the host when
-combining the results. See evidence.json for the commands, failure
-text and case names. Both runs gave these totals.
+The pre-edit comparison had three additional linked failures. Those
+three passed together in a filtered rerun. The fresh full check with
+one parent test thread matched stock on all three unfiltered suites.
 
 | Package | Passed | Failed | Ignored |
 |---|---:|---:|---:|
@@ -75,7 +67,7 @@ Notes and record fixture expectations and the static inventory are
 among the stock failures. Neither the tests nor upstream dependencies
 were changed to make them pass.
 
-The final repository check exceeded 60 seconds. Seven budget categories
+The prior repository check exceeded 60 seconds. Seven budget categories
 passed. The other components passed individually, including 22 cap
 tests, issue formatting and 2,475 references across 337 LLP documents.
 The remaining work is with the owners named in NOTES.md and the stock

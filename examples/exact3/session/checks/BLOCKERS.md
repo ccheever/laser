@@ -216,3 +216,52 @@ timeout messages and 60.04-second total as the first command above.
 The budget scan passed. Repeating the remaining commands separately
 gave 22/22, issue format passed, and the same 2,475 checked references
 with no errors or unchecked references.
+
+## Compiler handoff on Update 7
+
+**session/src/test_faults.rs, 312 lines held at partial.** The missing
+capability is a retained, exclusively borrowable arena in the portable
+binding. The resident and driver need to keep engine objects reachable
+through the same table between calls. The shared SesHit rows hold
+references. The platform mutex and state.test_delivery remain host
+calls. The native single-owner mode has a different module and entry
+contract from the joined library. K retains the indices, payloads,
+credits and error bytes in caller loans. The lead request is in NOTES.md.
+
+I built [repro/log.lsrk](repro/log.lsrk) on 3214567e with the static
+library command above. The build succeeded and printed
+`log.append  no ensures requested`. Searching the generated log.rs for
+`pub fn append` found no binding. The caller cannot lend the same arena
+back to the portable entry on a later invocation.
+
+### Baseline before handoff.lsrk
+
+[The pre-edit comparison](oracle/update7-before.json) exited 1. Stock
+session passed 427 and failed 16. Linked passed 424 and failed 19.
+The verifier and host matched. The three additional session failures
+reported the following in carried_tests.rs and close_tests.rs.
+
+```text
+188:69 called `Option::unwrap()` on a `None` value
+280:5 the real carrier finished writing
+121:13 resident did not accept
+```
+
+I repeated the three exact tests together on the unchanged linked copy
+with one parent test thread. All three passed, with 287 filtered out.
+The unfiltered mismatch remains recorded. Subsequent whole comparisons
+use the same one-thread argument on each side. Child processes inherit
+no RUST_TEST_THREADS override.
+
+### Editable grouped parameters
+
+In ses_checks_unmet I wrote `edit ends, ids: Slice[u32]`. The compiler
+treated ids as a read-only input.
+
+```text
+[LSR1003] cannot `.take_mut(...)` on read-only `Slice`
+[LSR0107] parameter mode mismatch for `ids` of `ses_checks_unmet`: passed `InOut`, expected `In`
+```
+
+I now write `edit ends: Slice[u32], edit ids: Slice[u32]`. A diagnostic
+at the parameter list would make the scope of edit clearer.

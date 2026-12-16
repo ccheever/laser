@@ -1,0 +1,3 @@
+@export_abi
+pub fn append(edit hits: Arena[u64], id: u64) -> bool:
+	return hits.push(id)

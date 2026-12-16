@@ -243,3 +243,62 @@ host or fixture was ready give no evidence about later K behavior.
 17-group build reached a stale Forma provider in editing. Its check
 stopped before verification of the assembled library. The current
 scope remains two partial files and a replayed test file at rung 2.
+
+## Ticket and diagnostic handoff on 3214567e
+
+[observed] The pre-edit run matched the frozen answers and the
+one-million-input request comparisons. The linked session suite
+reported three additional failures. They passed together in a filtered
+repeat. See [the preserved run](oracle/update7-before.json). Suite
+comparison remains sensitive to every missing or additional failure.
+
+[observed] The adapter now lends individual header lengths. K derives the
+diagnostic from the installed rule, saves its bytes and drains retired
+slots. K walks live rules and returns ordered message ranges. One K call
+selects a rule and opens a door. Another preflights a hit or publishes
+the refusal, completes the pending ticket, and pairs the handles for
+the driver. The host retains the typed Work and Reply and calls the
+resident once. A retry submits the same answer without a second door
+call. The published SesHit layout holds references only.
+
+[observed] A seeded run with 1,000,000 fresh tables exercised all eight
+failure kinds, Unicode and escaped names, replacement, two delivery
+attempts and 32,259 reuses after draining. Rust and K agreed on 799,108
+misses, 400,892 refusals and 800,000 admissions before the additional
+reuse attempts. Each comparison checks errors, pending diagnostics,
+delivered replies and drained work. All 297 replay cases passed on each
+arm and Wasm. Lean reported 396 approved and 373 residual sites per target.
+
+[observed] The 27 remaining generated calls each had a skip, replaced
+return and stock substitution control. The last control instantiates a
+separate Rust function per binding in one probe build. It checks that the
+binding ran in a public trace, compares its output with Rust and then
+varies the input reaching K. Returning the original Rust observation
+passes the unchanged input and fails the varied input. This tests the
+public observation. Internal slot identifiers have no Rust equivalent.
+The independent changed-return check perturbs each raw result alone.
+
+[observed] The [first handoff sample](oracle/sweeps/handoff-first.tsv)
+missed three edits. Tests now cover exact and empty extents, mismatched
+hit counts and a drained table. The [repeat](oracle/sweeps/handoff.tsv)
+refused all 12 in the fast Wasm replay. The original 56 sampled edits
+and 44 targeted results retain their original compiler and inputs.
+
+### Cost after moving the delivery steps
+
+[observed] The paired run on the shared host used eleven samples per
+workload. The columns give median milliseconds for the whole batch,
+quartiles of the paired K time change, and separate peak RSS in bytes.
+The controls use the optimized pinned Rust definitions. They include
+no whole-session latency measurement.
+
+| Batch | Rust | K | Rust control | Paired quartiles | Rust / K peak RSS |
+|---|---:|---:|---:|---|---|
+| Eight owned messages | 4.588 | 6.391 | 4.571 | +34%, +38%, +53% | 2,670,592 / 2,654,208 |
+| Parse and match | 10.380 | 19.476 | 10.334 | +83%, +87%, +89% | 2,801,664 / 3,063,808 |
+| Refuse then admit | 11.710 | 15.877 | 11.562 | +28%, +34%, +40% | 3,145,728 / 3,080,192 |
+
+[inference] The delivery sample now shows a regression. Temporary
+message growth and repeated rendering on retry deserve a separate
+profile. This comparison does not isolate their individual costs.
+Keep the Rust implementation in place.

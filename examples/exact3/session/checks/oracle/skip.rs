@@ -194,6 +194,8 @@ fn projections() {
 }
 
 fn main() {
+    generated(std::env::args().nth(1).unwrap().parse().unwrap());
+    ses_bindings::challenge();
     projections();
     compare();
     let hook = std::panic::take_hook();
@@ -210,4 +212,226 @@ fn main() {
             println!("{name}");
         }
     }
+}
+// Exercise the public result with two legal inputs. In the challenge
+// only the adapter receives the second input. A stock fallback sees
+// the caller's original argument. The control must pass on equal input
+// and fail exactly where the K-only input changes the observation.
+static USED: AtomicUsize = AtomicUsize::new(0);
+
+fn request_trace(alternate: bool, linked: bool) -> String {
+    let digit = if alternate { "1" } else { "2" };
+    let input = format!("[{}{}]", "1.2,".repeat(220), digit);
+    let issued = [("GET".into(), "/".into(), input.as_bytes().to_vec())];
+    let invalid = if alternate { "{" } else { "[" };
+    let external = if alternate {
+        json!([1.0])
+    } else {
+        json!([-0.0])
+    };
+    macro_rules! read {
+        ($m:ident) => {{
+            let parsed = $m::Body::parse(&input).unwrap();
+            let error = $m::parse_expected(Some(invalid)).unwrap_err();
+            let matched = $m::matches_request("GET", "/", Some(&parsed), &issued);
+            let eq = $m::Body::Scalar(external) == $m::Body::Scalar(json!([0.0]));
+            let display = $m::Error::Invalid(input.clone()).to_string();
+            format!("{parsed:?} {error} {matched:?} {eq} {display}")
+        }};
+    }
+    if linked {
+        read!(request_json)
+    } else {
+        read!(stock)
+    }
+}
+
+fn fault_trace(alternate: bool, linked: bool) -> String {
+    let key = if alternate { "/aa" } else { "/bb" };
+    let why = if alternate { "first" } else { "second" };
+    let answer = contract_syntax::Step::AnswerFetch {
+        prefix: key.into(),
+        method: None,
+        status: 200,
+        headers: vec![("a".into(), key.into())],
+        body: key.into(),
+        span: Default::default(),
+    };
+    macro_rules! exercise {
+        ($m:ident, $t:ident) => {{
+            let f = $m::Failure::Fetch(FailureKind::Timeout);
+            let step = f.step(key.into());
+            let reply = f.reply(key);
+            assert!($t.arm(&step));
+            assert!($t.arm(&step));
+            let unmet = $t.unmet();
+            assert!($t.deliver(key, Some("GET"), |_| Err(why.into())));
+            assert!($t.deliver(key, Some("GET"), |_| Ok(work())));
+            assert!($t.arm(&answer));
+            assert!($t.deliver(key, Some("GET"), |_| Ok(work())));
+            format!("{step:?} {reply:?} {unmet:?}")
+        }};
+    }
+    if linked {
+        let mut t = test_faults::Table::default();
+        let prefix = exercise!(test_faults, t);
+        let present = t.probe(key, Some("GET")) != 0;
+        t.observe_carrier(alternate);
+        format!(
+            "{prefix} {present} {} {:?} {:?}",
+            t.carrier_asks(),
+            t.take_messages(),
+            t.hits.take()
+        )
+    } else {
+        let mut t = reference::Table::default();
+        let prefix = exercise!(reference, t);
+        t.carrier_asks += usize::from(alternate);
+        let hits = std::mem::take(&mut t.hits);
+        let present = t.deliver(key, Some("GET"), |_| Ok(work()));
+        format!(
+            "{prefix} {present} {} {:?} {:?}",
+            t.carrier_asks, t.errors, hits
+        )
+    }
+}
+
+fn challenged<const ENTRY: usize, const FALLBACK: bool>(
+    trace: fn(bool, bool) -> String,
+    shifted: bool,
+) -> Option<bool> {
+    let caller = trace(false, false);
+    let expected = trace(shifted, false);
+    USED.store(0, Ordering::SeqCst);
+    let actual = trace(shifted, true);
+    if USED.load(Ordering::SeqCst) & (1 << ENTRY) == 0 {
+        return None;
+    }
+    assert_eq!(actual, expected);
+    let returned = if FALLBACK { caller } else { actual };
+    Some(returned == expected)
+}
+
+fn stock_control<const ENTRY: usize>() {
+    let traces: [fn(bool, bool) -> String; 2] = [request_trace, fault_trace];
+    let mut reached = false;
+    for trace in traces {
+        if challenged::<ENTRY, false>(trace, false).is_none() {
+            continue;
+        }
+        reached = true;
+        assert_eq!(challenged::<ENTRY, false>(trace, true), Some(true));
+        assert_eq!(challenged::<ENTRY, true>(trace, false), Some(true));
+        assert_eq!(challenged::<ENTRY, true>(trace, true), Some(false));
+    }
+    assert!(
+        reached,
+        "no public observation for {}",
+        ses_bindings::ENTRIES[ENTRY]
+    );
+    println!("{}", ses_bindings::ENTRIES[ENTRY]);
+}
+
+// Stateful differential. Reuse the table after a drain, and vary each
+// spelling, credit, call/fetch tag, admission result and replacement.
+fn generated(count: usize) {
+    use exact_engine_api::CallFailureKind;
+    let mut seed = 0x9e3779b97f4a7c15u64;
+    let work = work();
+    let mut totals = [0usize; 4];
+    for i in 0..count {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        let text = ["", "\0\n", "é", "🚪", "\\\"", "\u{7f}", "\r\t", "中"];
+        let name = format!("/{}{:x}", text[i % text.len()], seed);
+        let variant = seed % 8;
+        let fetch = variant < 5;
+        let method = fetch.then_some("GET");
+        let f = if fetch {
+            reference::Failure::Fetch(
+                [
+                    FailureKind::Network,
+                    FailureKind::Timeout,
+                    FailureKind::Refused,
+                    FailureKind::Status,
+                    FailureKind::Decode,
+                ][variant as usize],
+            )
+        } else {
+            reference::Failure::Call(
+                [
+                    CallFailureKind::UnknownSource,
+                    CallFailureKind::BadArguments,
+                    CallFailureKind::Unavailable,
+                ][variant as usize - 5],
+            )
+        };
+        let step = f.step(name.clone());
+        let mut a = reference::Table::default();
+        let mut b = test_faults::Table::default();
+        assert_eq!(a.arm(&step), b.arm(&step), "{i} {name:?}");
+        if i % 7 == 0 {
+            assert_eq!(a.arm(&step), b.arm(&step), "{i} {name:?}");
+        }
+        assert_eq!(a.unmet(), b.unmet(), "{i} {name:?}");
+        let mut key = name.clone();
+        if i % 5 == 0 {
+            key.insert(0, '!')
+        } else if fetch {
+            key.push('X')
+        }
+        for turn in 0..2 {
+            let refuse = turn == 0 && seed & 16 != 0;
+            let result = || {
+                if refuse {
+                    Err(name.clone())
+                } else {
+                    Ok(work.clone())
+                }
+            };
+            let (mut r, mut k) = (None, None);
+            let stock = a.deliver(&key, method, |v| {
+                r = Some(v);
+                result()
+            });
+            let linked = b.deliver_ticket(seed, &key, method, |ticket, v| {
+                assert_eq!(ticket, seed);
+                k = Some(v);
+                result()
+            });
+            assert_eq!((stock, r), (linked, k), "{i} {key:?} {step:?}");
+            assert_eq!(a.errors, b.messages(), "{i} {key:?}");
+            totals[if !stock {
+                0
+            } else if refuse {
+                1
+            } else {
+                2
+            }] += 1;
+        }
+        assert_eq!(a.unmet(), b.unmet(), "{i} {name:?}");
+        assert_eq!(a.errors, b.take_messages(), "{i} {name:?}");
+        let got = b.hits.take();
+        assert_eq!(a.hits.len(), got.len(), "{i} {name:?}");
+        for (r, k) in a.hits.iter().zip(got) {
+            assert_eq!(r.reply, k.reply, "{i} {name:?}");
+            assert_eq!(r.work, k.work, "{i} {name:?}");
+        }
+        if i % 31 == 0 {
+            assert_eq!(a.arm(&step), b.arm(&step), "{i} {name:?}");
+            assert_eq!(
+                a.deliver(&name, method, |_| Ok(work.clone())),
+                b.deliver(&name, method, |_| Ok(work.clone())),
+                "{i} {name:?}"
+            );
+            assert_eq!(b.hits.take().len(), 1, "{i} {name:?}");
+            totals[3] += 1;
+        }
+    }
+    assert_eq!(totals[..3].iter().sum::<usize>(), count * 2);
+    println!(
+        "{count} {} {} {} {}",
+        totals[0], totals[1], totals[2], totals[3]
+    );
 }

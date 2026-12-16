@@ -24,19 +24,6 @@ impl Hits {
         self.len() == 0
     }
 
-    fn push(&mut self, event: u32, hit: Hit) {
-        let id = event;
-        self.objects.push(Some(hit));
-        loop {
-            let result = k::ses_checks_hit(&mut self.directory, event, id, id).unwrap();
-            if result != -1 {
-                assert_eq!(result, i64::from(event));
-                return;
-            }
-            assert!(grow(&mut self.directory));
-        }
-    }
-
     fn indices(&self, first: usize) -> impl Iterator<Item = usize> + '_ {
         let mut observed = [u32::try_from(first).unwrap()];
         (first..self.len()).map(move |_| {
@@ -58,7 +45,9 @@ impl Hits {
             .indices(0)
             .map(|i| objects[i].take().unwrap())
             .collect();
-        assert!(k::ses_checks_take(&mut self.directory, objects.len().try_into().unwrap()).unwrap());
+        assert!(
+            k::ses_checks_take(&mut self.directory, objects.len().try_into().unwrap()).unwrap()
+        );
         hits
     }
 }
@@ -70,18 +59,6 @@ struct Errors {
 }
 
 impl Errors {
-    fn push(&mut self, message: String) {
-        loop {
-            let n =
-                k::ses_checks_log(&mut self.directory, &mut self.data, message.as_bytes()).unwrap();
-            if n != -1 {
-                assert!(n > 0);
-                return;
-            }
-            assert!(grow(&mut self.directory) | grow(&mut self.data));
-        }
-    }
-
     fn messages(&self) -> Vec<String> {
         let n = k::ses_checks_count(&self.directory).unwrap();
         (0..n)

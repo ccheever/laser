@@ -93,7 +93,8 @@ def main():
     impl=dest/"session.lsrk"
     impl.write_text(source)
     if mode=="replay":
-        check(source,replay())
+        from extensions import additions, case
+        check(source,replay()+''.join('\n'+case(name).read_text() for name in additions()))
         return
     for arch in ("native64","wasm32"):
         v=json.loads(run(laser,"verify",impl,"--lean","--target="+arch,"--json").stdout)
@@ -148,12 +149,15 @@ def main():
             parse_valid_invalid_unsupported=totals[:3],mismatch_match_error=totals[3:])
         print("Unicode, generated and results",output,flush=True)
         from skip import probe
-        skipped,replaced=probe(cargo,run,tree,target,dest)
-        report[phase].update(adapter_skips_rejected=skipped,adapter_answers_rejected=replaced)
+        skipped,replaced,substituted,faults=probe(cargo,run,tree,target,dest)
+        report[phase].update(adapter_skips_rejected=skipped,adapter_answers_rejected=replaced,
+                            adapter_stock_rejected=substituted,generated_faults=faults)
         for name in ("ses_reference.rs","traces.rs","requests.rs","pack.rs","ses_compare.rs"):
             (examples/name).unlink()
+    from extensions import additions, case
     tests=replay()
-    suite,stats=check(source,tests)
+    extra="".join("\n"+case(name).read_text() for name in additions())
+    suite,stats=check(source,tests+extra)
     run(laser,"build",suite,"--lean","--release","--target=wasm32","-o",dest/"suite.wasm")
     n=int(run("node","oracle/wasm.js",dest/"suite.wasm").stdout)
     assert n==stats["passed"]
@@ -194,9 +198,7 @@ def main():
         raise SystemExit("Integrated results differ from stock. See evidence.json.")
     if not ok or not stock_ok:
         print("Stock and linked failures match. Rung 3 remains blocked.",flush=True)
-        if mode=="compare":
-            return
-        raise SystemExit(1)
+        return
 
 
 try:

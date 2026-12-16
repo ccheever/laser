@@ -47,10 +47,10 @@ engine variants and name. The selector uses Contract Step tags 9 through
 -1 for a short loan, -2 for misuse, 0 for another step, 1 for a pass
 and a row index for an installed rule. ses_fault_word gives the
 diagnostic text. For a new rule the bridge passes slot zero and calls
-ses_fault_save with its row index under the same exclusive borrow.
+ses_checks_save with its row index under the same exclusive borrow.
 K allocates the status, word, body and ordered header ranges in two
-additional zeroed loans. The caller reports the combined byte length
-of all header names and values. Retry a short loan (-1) with larger
+additional zeroed loans. The caller lends individual header lengths.
+K totals them and renders the diagnostic from the stored rule. Retry a short loan (-1) with larger
 backing, preserving both prefixes. An invalid size or rule returns -2.
 
 Append header pairs in order with ses_fault_header. A failed append
@@ -61,10 +61,10 @@ byte offset and length in the same order. Field 1 is the diagnostic
 word, 2 the body and 3 onward the alternating header names and values.
 No view survives release. Rust constructs a public Reply at delivery.
 
-Drain ses_fault_drain to zero after each arm. For each nonzero result
+Call ses_checks_retire after each arm. It runs ses_fault_drain to zero. For each nonzero result
 the low word names a retired rule. An upper word of 1 requests its
 unmet error before releasing its payload. ses_fault_slot resolves the
-payload. Call ses_fault_release once to return its ranges to the free
+payload. K calls ses_fault_release once to return the ranges to the free
 list. K selects the first block with sufficient room for both the
 header offsets and the bytes. The trie retains retired rule indices,
 which no longer grant access to data after release.
@@ -75,8 +75,8 @@ reply or a miss. Complete a selection synchronously, once, under the
 same exclusive borrow. ses_fault_finish reports a hit index on
 admission, zero on refusal and -1 for no matching open delivery.
 Refusal preserves credit. ses_fault_error writes the refusal or unmet
-text. At end, walk ses_fault_next from zero and order the diagnostic
-byte ranges with ses_fault_order. Release all storage when the run
+text. At handoff, ses_checks_unmet walks ses_fault_next and orders
+the diagnostic ranges with ses_fault_order. Release all storage when the run
 ends. No row index is a reusable cross-session ticket.
 
 ## Public surface and ownership
@@ -92,10 +92,10 @@ ends. No row index is a reusable cross-session ticket.
 | test_faults::Failure, Fetch, Call, reply, step | tags 0–7, ses_failure_reply, ses_failure_step | Copy the tag. The receiver owns the typed projection and its bytes. |
 | Hit, work, reply | SesHit, ses_hit_append, ses_hit_next | One accepted delivery publishes both handles together. Keep the engine payloads alive through the final handoff. |
 | Faults, Default, Clone, lock | one zero-initialized table per run | The platform supplies Arc and the mutex. Clones share one table. |
-| Table, Default, arm | ses_fault_arm, ses_fault_save, ses_fault_header, ses_fault_drain, ses_fault_release | The table owns trie paths, methods, credit, payloads and retirement. Replacement preserves unmet errors before release. |
-| Table::deliver | ses_fault_select, SesDoor, ses_door_request, ses_door_complete, ses_fault_finish | Keep the lock over the synchronous callback. Consume the completion once. Only acceptance spends credit. |
+| Table, Default, arm | ses_fault_arm, ses_checks_save, ses_fault_header, ses_checks_retire | The table owns trie paths, methods, credit, payloads and retirement. Replacement preserves unmet errors before release. |
+| Table::deliver | ses_checks_begin, SesDoor, ses_checks_end | Keep the lock over the synchronous callback. Consume the completion once. Only acceptance spends credit. |
 | Table::hits, errors, carrier_asks | SesHit, SesSpan, ses_errors_add, ses_errors_read, SesAskCount, ses_asks_observe, ses_asks_read, ses_checks_total | Table retains ordered outputs and the live carrier count until the driver takes them. |
-| Table::unmet | ses_fault_next, ses_fault_error, ses_fault_order | Repeated reads borrow live rules and produce a fresh sorted list. |
+| Table::unmet | ses_checks_unmet | Repeated reads borrow live rules and produce a fresh sorted list. |
 | cfg(test) Counts, arm, lookup, seed | table counters at the two trie roots and the extra lookup in the test overlay | Test instrumentation remains Rust. |
 
 Run `./check.sh replay` for the frozen vectors, `./check.sh k-only` for
@@ -106,11 +106,14 @@ See [coverage](coverage.csv) for landed scope.
 
 ## Delivery and output loans
 
-`ses_checks_request` forwards the resident's ticket and the selected
-payload handle under the lock. Complete that same SesDoor through
-`ses_checks_complete` exactly once. It calls ses_fault_finish after
-checking the ticket and handle. A negative result leaves the pending
-selection intact. A refusal publishes an error and preserves credit.
+`ses_checks_begin` chooses the rule and publishes one ticket and reply
+handle through the shared door. The host calls state.test_delivery once
+under the lock. Pass its answer to `ses_checks_end` with the same ticket.
+A short hit loan (-4), temporary message (-3) or error loan (-1) leaves
+the selection open. Grow that loan and resubmit the same answer. K
+checks the ticket and slot, commits refusal bytes or spends one credit,
+and publishes both handles on a positive event. A complete drain allows
+the next hit to restart at index one. Protocol errors return -2.
 
 Rust keeps typed Work and Reply objects alive together. K owns the
 one-based pair directory, published count and reader cursor. Independent
@@ -148,22 +151,24 @@ The Rust checks use a disposable copy of RUST_TREE and Cargo offline
 with the workspace lock. Only the scratch modules, call sites and
 manifests receive the adapter. Test sources remain the originals.
 
-The default check reruns the targeted mutations and fails on any raw
-integration failure. It retains both controls in [evidence.json](evidence.json).
-Use `./check.sh compare` to compare the unfiltered pass, failure and
-ignore counts and failed test names. For the [targeted checks](oracle/targeted.json),
-comparison mode verifies the assembled replay, source manifest, seeds,
-compiler and digest of the [prior results](oracle/sweeps/initial/targeted.json).
-The default command executes the full list. Equal failures still block
-rung 3. Both modes rerun the two edits in [the selection regression](oracle/regression.py).
-The [sampled edits](oracle/sweeps/manifest.json) use an isolated copy of
-the portable replay with oracle/sampling as its stage and mutation runner.
-The check verifies their digests and survivor accounting. Regenerate with
-`python3 -B oracle/sweep.py` and `python3 -B oracle/seeded.py` from this
-directory in the pinned environment. The first uses kmutate. Both
-refresh edited implementation files and retain the original records
-for unchanged files. Each retained entry identifies the older run and
-is checked against the corresponding implementation hash.
+Both `./check.sh` and `./check.sh compare` run the unfiltered stock and
+linked suites. The comparison requires identical failure lists and
+pass, failure and ignore counts with the corresponding libtest exit
+codes. A raw failure still blocks rung 3. [Evidence](evidence.json)
+retains both controls. Each suite has one parent test thread to limit
+contention. The generated binding probe skips calls, overwrites their
+returned values and exercises per-entry stock substitutions against
+a second valid input. See [the probe](oracle/skip.rs).
+
+The [original sweep](oracle/sweeps/manifest.json) and
+[targeted results](oracle/targeted.json) use their original source order,
+scripts, vectors and compiler. The check reconstructs their isolated
+input graph, verifies the hashes and checks the recorded survivors.
+Additional operations call that graph in one direction. Each has its
+own file, tests and manifest. Run `python3 -B oracle/extensions.py handoff`
+after changing that file or its tests. This runs kmutate with a single
+worker, a dev Wasm replay first and the file's full replay for survivors.
+The runner checks for an unchanged manifest before scheduling work.
 Run `python3 -B oracle/join.py` for a separate combined library check.
 The four [equivalent edits](mutation-survivors.tsv) have no observable
 effect on a valid table, tape or cursor. The separate regression covers
@@ -171,8 +176,8 @@ the two missed guards in the original delivery sample.
 
 | Handwritten scaffolding | Physical lines |
 |---|---:|
-| Oracle, tests, benchmarks and scripts in oracle/ | 2,589 |
-| Adapter in oracle/adapter/ | 929 |
+| Oracle, tests, benchmarks and scripts in oracle/ | 3,002 |
+| Adapter in oracle/adapter/ | 917 |
 | Shared packet projection in oracle/pack.rs | 46 |
 | check.sh and environment.sh | 36 |
 

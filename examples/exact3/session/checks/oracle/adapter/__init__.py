@@ -42,7 +42,7 @@ def integrated(run,tree,dest,report,stock=False):
     os.environ.pop("EXACT_VERIFY_TEST_BINARY",None)
     counts={}
     for package in ["exact-session","exact-session-verify","exact-session-host-engine"]:
-        p=run("cargo","test","--offline","--locked","--no-fail-fast","-p",package,"--","--test-threads=2",cwd=tree,expect=False)
+        p=run("cargo","test","--offline","--locked","--no-fail-fast","-p",package,"--","--test-threads=1",cwd=tree,expect=False)
         from counts import totals
         log=tree.parent/(("stock_" if stock else "linked_")+package+".log")
         log.write_text(p.stdout+"\n"+p.stderr)

@@ -112,17 +112,6 @@ impl Table {
         }
     }
 
-    fn error(&self, p: u32, why: Option<&str>) -> String {
-        let slot = k::ses_fault_slot(&self.rows, p).unwrap();
-        let word = self.field(slot, 1);
-        let explanation = why.unwrap_or("").as_bytes();
-        let mut dst = vec![0; word.len() + explanation.len() + 64];
-        let n =
-            k::ses_fault_error(&self.rows, p, word, why.is_some(), explanation, &mut dst).unwrap();
-        dst.truncate(n.try_into().unwrap());
-        String::from_utf8(dst).unwrap()
-    }
-
     pub fn arm(&mut self, step: &Step) -> bool {
         let (op, key, method, kind, times, response) = match step {
             Step::AnswerFetch {
@@ -189,41 +178,36 @@ impl Table {
             return false;
         }
         if row != 1 {
-            let mut word = vec![0; key.len() * 8 + 80];
-            let n = k::ses_fault_word(
-                op,
-                key.as_bytes(),
-                kind,
-                times.is_some(),
-                times.unwrap_or_default(),
-                &mut word,
-            )
-            .unwrap();
-            assert_ne!(n, u32::MAX);
-            word.truncate(n as usize);
+            let mut tmp = Vec::new();
             let (status, headers, body) = response.unwrap_or((0, &[], &[]));
-            let header_bytes: usize = headers
+            let lengths: Vec<u32> = headers
                 .iter()
-                .map(|(name, value)| name.len() + value.len())
-                .sum();
+                .flat_map(|(name, value)| {
+                    [
+                        u32::try_from(name.len()).unwrap(),
+                        u32::try_from(value.len()).unwrap(),
+                    ]
+                })
+                .collect();
             let slot = loop {
-                let code = k::ses_fault_save(
+                match k::ses_checks_save(
                     &mut self.rows,
                     row.try_into().unwrap(),
                     &mut self.payloads,
                     &mut self.data,
-                    &word,
+                    key.as_bytes(),
                     status.into(),
                     body,
-                    headers.len().try_into().unwrap(),
-                    header_bytes.try_into().unwrap(),
+                    &lengths,
+                    &mut tmp,
                 )
-                .unwrap();
-                if code != -1 {
-                    assert!(code > 0);
-                    break code.try_into().unwrap();
+                .unwrap()
+                {
+                    -3 => assert!(grow(&mut tmp)),
+                    -1 => assert!(grow(&mut self.payloads) | grow(&mut self.data)),
+                    n if n > 0 => break n.try_into().unwrap(),
+                    _ => unreachable!(),
                 }
-                assert!(grow(&mut self.payloads) | grow(&mut self.data));
             };
             for (name, value) in headers {
                 assert!(k::ses_fault_header(
@@ -240,19 +224,24 @@ impl Table {
                 self.counts.arm();
             }
         }
+        let mut tmp = Vec::new();
         loop {
-            let retired = k::ses_fault_drain(&mut self.rows).unwrap();
-            let p = retired as u32;
-            if p == 0 {
-                break;
+            match k::ses_checks_retire(
+                &mut self.rows,
+                &mut self.payloads,
+                &self.data,
+                &mut tmp,
+                &mut self.errors.directory,
+                &mut self.errors.data,
+            )
+            .unwrap()
+            {
+                1 => return true,
+                -3 => assert!(grow(&mut tmp)),
+                -1 => assert!(grow(&mut self.errors.directory) | grow(&mut self.errors.data)),
+                _ => unreachable!(),
             }
-            if retired >> 32 != 0 {
-                self.errors.push(self.error(p, None));
-            }
-            let slot = k::ses_fault_slot(&self.rows, p).unwrap();
-            assert!(k::ses_fault_release(&mut self.payloads, slot).unwrap());
         }
-        true
     }
 
     #[cfg(test)]
@@ -281,12 +270,17 @@ impl Table {
     }
 
     pub fn carrier_asks(&self) -> usize {
-        k::ses_checks_total(self.carrier).unwrap().try_into().unwrap()
+        k::ses_checks_total(self.carrier)
+            .unwrap()
+            .try_into()
+            .unwrap()
     }
 
     pub fn take_messages(&mut self) -> Vec<String> {
         let out = self.messages();
-        assert!(k::ses_checks_take(&mut self.errors.directory, out.len().try_into().unwrap()).unwrap());
+        assert!(
+            k::ses_checks_take(&mut self.errors.directory, out.len().try_into().unwrap()).unwrap()
+        );
         out
     }
 
@@ -308,14 +302,17 @@ impl Table {
         if self.counts.seed {
             self.probe(name, method);
         }
-        let mut chosen = [0; 2];
-        let n = k::ses_fault_select(
+        let mut pending = k::SesDoor::default();
+        let mut send = [0; 2];
+        let n = k::ses_checks_begin(
             &mut self.rows,
             &self.bytes,
             name.as_bytes(),
             method.is_some(),
             verb,
-            &mut chosen,
+            ticket,
+            &mut pending,
+            &mut send,
         )
         .unwrap();
         #[cfg(test)]
@@ -331,55 +328,69 @@ impl Table {
         if n == 0 {
             return false;
         }
-        let p = n.try_into().unwrap();
-        let mut pending = k::SesDoor {
-            ticket: 0,
-            rule: 0,
-            reply: 0,
-            phase: 0,
-            answer: 0,
-        };
-        let mut send = [0; 2];
-        assert!(k::ses_checks_request(&self.rows, ticket, &mut pending, &mut send).unwrap());
-        assert_eq!(send[1], u64::from(chosen[1]));
-        let reply = match chosen[0] {
+        let reply = match n - 1 {
             8 => self.response(send[1].try_into().unwrap()),
-            kind => failure_reply(kind, name),
+            kind => failure_reply(kind.try_into().unwrap(), name),
         };
         let answer = door(send[0], reply.clone());
-        let event =
-            k::ses_checks_complete(&mut self.rows, &mut pending, send[0], answer.is_ok(), 1)
-                .unwrap();
-        assert!(event >= 0);
-        if event == 0 {
-            self.errors.push(self.error(p, Some(&answer.unwrap_err())));
-        } else {
-            self.hits.push(
-                event.try_into().unwrap(),
-                Hit {
-                    work: answer.unwrap(),
-                    reply,
-                },
-            );
+        let why = answer.as_ref().err().map_or(&[][..], |s| s.as_bytes());
+        let mut tmp = Vec::new();
+        loop {
+            match k::ses_checks_end(
+                &mut self.rows,
+                &mut pending,
+                send[0],
+                answer.is_ok(),
+                why,
+                &self.payloads,
+                &self.data,
+                &mut tmp,
+                &mut self.errors.directory,
+                &mut self.errors.data,
+                &mut self.hits.directory,
+            )
+            .unwrap()
+            {
+                -4 => assert!(grow(&mut self.hits.directory)),
+                -3 => assert!(grow(&mut tmp)),
+                -1 => assert!(grow(&mut self.errors.directory) | grow(&mut self.errors.data)),
+                0 => {
+                    assert!(answer.is_err());
+                    return true;
+                }
+                event if event > 0 => {
+                    assert_eq!(event as usize, self.hits.objects.len() + 1);
+                    self.hits.objects.push(Some(Hit {
+                        work: answer.unwrap(),
+                        reply,
+                    }));
+                    return true;
+                }
+                _ => unreachable!(),
+            }
         }
-        true
     }
 
     pub fn unmet(&self) -> Vec<String> {
-        let mut p = 0;
-        let mut data = vec![];
-        let mut ends = vec![0];
-        loop {
-            p = k::ses_fault_next(&self.rows, p).unwrap();
-            if p == 0 {
-                break;
+        let (mut data, mut ends, mut ids) = (vec![], vec![0], vec![]);
+        let count = loop {
+            match k::ses_checks_unmet(
+                &self.rows,
+                &self.payloads,
+                &self.data,
+                &mut data,
+                &mut ends,
+                &mut ids,
+            )
+            .unwrap()
+            {
+                -3 => assert!(grow(&mut data)),
+                -1 => assert!(grow(&mut ends) | grow(&mut ids)),
+                n => break usize::try_from(n).unwrap(),
             }
-            data.extend(self.error(p, None).into_bytes());
-            ends.push(data.len().try_into().unwrap());
-        }
-        let mut ids = vec![0; ends.len() - 1];
-        assert!(k::ses_fault_order(&data, &ends, &mut ids).unwrap());
+        };
         ids.into_iter()
+            .take(count)
             .map(|id| {
                 let i = id as usize;
                 String::from_utf8(data[ends[i] as usize..ends[i + 1] as usize].to_vec()).unwrap()
