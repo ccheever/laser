@@ -43,6 +43,21 @@ def install():
     s=s[:s.index('impl ContractOp')]+(ad/'frozen.rs').read_text()+s[s.index("/// The app's own"):]
     i=s.index('pub(crate) fn edit(')
     s=s[:i]+s[i:].replace('match op {','match &op.wire() {',1).replace('ContractOp::','WireOp::').replace('WireOp::RemoveParam { component, name } = op','WireOp::RemoveParam { component, name } = &op.wire()')
+    i=s.index('        let design_text = planned')
+    j=s.index('        let set: Vec<String>',i)
+    s=s[:i]+"""        let path=std::iter::once(design);
+        let proposed=crate::fe_packet::FeKeys::find(planned.files.iter().map(|v|v.0.as_str()),path.clone(),false);
+        let design_text=planned.files.get(proposed[0] as usize).map(|v|v.1.clone());
+        let design_now=design_text.clone().or_else(||{
+            let held=crate::fe_packet::FeKeys::find(snap.iter().map(|v|v.0.as_str()),path,false);
+            snap.get(held[0] as usize).map(|v|v.1.clone())
+        });
+"""+s[j:]
+    i=s.index('    for (path, after) in written {')
+    s=s[:i]+"""    let original=crate::fe_packet::FeKeys::find(snap.iter().map(|v|v.0.as_str()),written.iter().map(|v|v.0.as_str()),false);
+    for ((path,after),id) in written.into_iter().zip(original) {
+        let before=&snap[id as usize].1;
+"""+s[s.index('        let back = inverse',i):]
     i=s.index('            // A param added or removed alone')
     s=s[:i]+(ad/'diagnostic.rs').read_text()+s[s.index('            return Err(refused);',i):]
     p.write_text(s)

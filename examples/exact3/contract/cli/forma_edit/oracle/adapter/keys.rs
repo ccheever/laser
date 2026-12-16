@@ -20,3 +20,17 @@ impl FeKeys {
         ids
     }
 }
+
+impl FeKeys {
+    pub(crate) fn find<'a>(keys:impl Iterator<Item=&'a str>, queries:impl Iterator<Item=&'a str>,last:bool)->Vec<u32>{
+        let mut table=Self::default();
+        for key in keys {table.push(key.as_bytes(),table.len().try_into().unwrap())}
+        let count=table.len();
+        for q in queries {table.push(q.as_bytes(),u32::MAX)}
+        table.resolve(count,false,last).split_off(count)
+    }
+    pub(crate) fn style<'a>(file:&'a contract_syntax::File,name:&str)->Option<&'a contract_syntax::StyleDecl>{
+        let id=Self::find(file.styles.iter().map(|s|s.name.as_str()),std::iter::once(name),false)[0];
+        file.styles.get(id as usize)
+    }
+}

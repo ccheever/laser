@@ -1,7 +1,7 @@
 fn state_edit(text:&str,op:&ContractOp)->Result<String,String>{
     let file=contract_syntax::parse(text).map_err(|e|e.message)?;
     let style=op.style();
-    let (header,names,attrs)=state_projection(file.styles.iter().find(|s|s.name==style));
+    let (header,names,attrs)=state_projection(crate::fe_packet::FeKeys::style(&file,style));
     let wire=op.wire();
     let (state,row,value)=match &wire{
         WireOp::SetState{state,row,value,..}=>(state,row,Some(value.as_str())),

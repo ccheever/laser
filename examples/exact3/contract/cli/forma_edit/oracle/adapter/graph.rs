@@ -1,13 +1,15 @@
     // Filesystem reads stay with the loader. K receives canonical byte
     // paths so that it can also reject non-UTF8 relative names.
     let mut data=Vec::new();
-    let mut keys=std::collections::BTreeMap::new();
-    let mut id=|s:&[u8]|*keys.entry(s.to_vec()).or_insert_with(||{
+    let mut keys=crate::fe_packet::FeKeys::default();
+    let mut id=|s:&[u8]|{
+        let ordinal=u32::try_from(keys.len()).unwrap();
         let p=u32::try_from(data.len()).unwrap();
         data.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
         data.extend_from_slice(s);
-        p
-    });
+        keys.push(s,p);
+        ordinal
+    };
     assert_eq!(id(app.as_os_str().as_encoded_bytes()),0);
     let changed=id(app.join("app.contract").as_os_str().as_encoded_bytes());
     let mut pkg=vec![];
@@ -28,8 +30,14 @@
                 .and_then(|t|serde_json::from_str::<Value>(&t).ok()).is_some_and(|m|crate::forma_ops::optional(&m,"name").is_ok_and(|name|name.is_some())));
         input.extend([id(s.path.as_os_str().as_encoded_bytes()),u32::from(!matches!(s.origin,contract::Origin::App)),named as u32]);
     }
-    let watch:Vec<_>=graph.consulted.iter().map(|path|id(path.as_os_str().as_encoded_bytes())).collect();
-    let failures:Vec<_>=graph.errors.iter().map(|e|id(e.id.as_bytes())).collect();
+    let mut watch:Vec<_>=graph.consulted.iter().map(|path|id(path.as_os_str().as_encoded_bytes())).collect();
+    let mut failures:Vec<_>=graph.errors.iter().map(|e|id(e.id.as_bytes())).collect();
+    let n=keys.len();
+    let ids=keys.resolve(n,false,false);
+    let changed=ids[changed as usize];
+    for slot in pkg.iter_mut().chain(&mut own).chain(&mut watch).chain(&mut failures).chain(input.iter_mut().step_by(3)) {
+        *slot=ids[*slot as usize];
+    }
     let mut dst=vec![0;graph.sources.len()+3];
     let n=crate::fe::cli_fe_graph(&data,&input,&pkg,&watch,&own,&failures,changed,&mut dst).unwrap();
     assert!(n>=3);
