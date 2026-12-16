@@ -13,8 +13,8 @@ image and font visits. `shared/theme.lsrk` uses `vendor/forma/types.lsrk`.
 The standalone join applies the same private visibility to shared
 functions as the lead join. A visit arena is local to the call. A
 profile or image cursor carries the generation across pages. K owns
-the shared visitor stack in `cl_assets_sources` and the transient hash chains
-in `cl_icons_kept`. Their callers lend only input and result arrays.
+the shared visitor stack in `cl_assets_sources` and transient
+ClAssetCatalog values. Callers lend input, scratch and result arrays.
 
 ## For the lead
 
@@ -70,9 +70,9 @@ sinks. The SVG parser has no target or used-name state. Its caller
 publishes identities after parsing.
 
 
-**Plan at aa4e82d684, compiler 3214567e.** The flat lower join already
+**Plan at 9103dc16d5, compiler 3214567e.** The flat lower join already
 includes Plan's row readers and records. `oracle/shared.py:builder_sources`
-currently selects roots only from `shared/admission.lsrk`. Please include
+selects roots from `shared/admission.lsrk` and `shared/cli_result.lsrk`. Please include
 the imports in `assets/builder.txt`'s files when computing that closure
 and join the files after `assets/sources.txt`. For fonts this adds
 `plan_builder_empty`, `plan_codec_empty_header`, `plan_builder_new`,
@@ -87,9 +87,18 @@ text from `groups.assemble()`. Pass the assets directory, that text and
 the whitespace-separated paths in `builder.txt` to `plan_sources` from
 `assets/oracle/plan.py`. Append the returned declarations and then
 `groups.joined` for each of those paths, separated by newlines.
-At aa4e82d684 that adds 258 Plan lines and 144 group lines to the
-592-input assembly. No changes to shared files are required for this
-check.
+At 9103dc16d5 that adds 201 Plan lines and 144 group lines to the
+641-input assembly. For this revision pass the augmented source
+through `collections/oracle/linked.py:parent` in scratch before
+`join.import_records` and stage `types.lsrk` next to the result.
+Without that collections step the parent assembly has no
+`plan_bindings_of`, `ks_scale_lookup` or kernel style value functions.
+The collections helper also imports `ks_scale_column` and
+`ks_scale_evaluate`. At this revision the flat source already supplies
+both functions. Omit just these two names from the generated
+`from "api.lsrk" import` line to avoid LSR0202 and LSR0203. Keep the
+two original definitions and the remaining imports. The asset group
+does not own those imports.
 
 Use `cl_assets_add_family` with the active job's mutable tables, cells,
 capacity, string pool, spans, text and index. It returns family and stack
@@ -160,7 +169,10 @@ The local synchronous ABI supplies zero-filled u32 slots with room for
 twice the count plus one at these boundaries.
 
 * `cl_assets_visit` retains the table throughout one ordered visit list.
-* `cl_assets_sound_step` retains it from the first source through completion.
+* `cl_assets_sound_step` retains it for the current syntax loan.
+  `cl_assets_sound_key` holds u64 bucket heads across those loans.
+  Lend one previous spelling and its link on each requested collision.
+  Zero terminates a chain and all ones reports an exact duplicate.
 * `cl_icons_declare` retains it while forms are appended. After all
   declarations `cl_assets_icon_commit` clears and reuses that storage for
   the resolved names. Discard unpublished output on failure.
@@ -186,8 +198,8 @@ Two issues remain for a full K job.
    and generation change. Keep the first match for duplicates, including
    the original map iteration order on case-insensitive family lookup.
    In the interim Rust projects the enclosing stores on each query.
-2. Provide leases for paged text, rows and output from the syntax and
-   file providers with u64 logical offsets and u32 window sizes. The
+2. Connect the shared byte and row windows to paged syntax, XML and
+   output providers with u64 logical offsets. The
    current ABI cannot represent an arbitrarily large Rust string or a
    packed collection as one slice. The group retains checked conversions
    and records this as a gap in its ledger.

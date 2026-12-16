@@ -30,7 +30,27 @@ expressions, materialize the resulting lists and apply builder operations.
 Only synchronous calls borrow these values. This is evidence for this
 group in the Rust pipeline. It does not exercise an all-K lowering job.
 
-### Plan admission
+### Shared asset checks at 50453f618f
+
+All nine files reached rung 3. Four have complete ownership of their
+assigned work. The other five still need the providers and retained
+state described in [For the lead](NOTES.md#for-the-lead). The clean
+archive passed 303 of 303 tests on each native arm and in Wasm.
+Lean certified 3,772 sites and left 2,187 residual checks. The separate
+release comparison covered 17 million generated observations and
+1,112,064 Unicode scalars.
+
+The adapted workspace passed 205 contract-lower and 25 exact-core-eval
+tests by default. The three ignored operand-limit tests passed in a
+separate serial run. All 29 public and 36 private observations matched
+the reference. Skipping each of 83 calls caused a failure. Changing
+31 returned answers independently caused a test failure or a mismatch
+against the reference. The regular check rejected all 25 fixed edits.
+The new sweep sampled six edits in each of the twelve changed K
+implementation files. It rejected 65 edits. The [equivalence
+notes](mutation-survivors.tsv) account for the seven survivors.
+
+### Earlier Plan admission at 0537039127
 
 K admits the merged family and its stack together. It reads back the
 face range and the first member of each referenced stack using Plan's
@@ -54,7 +74,7 @@ compares serialized plans and diagnostics with the stock implementation.
 The six Plan files have 36 sampled edits. The single equivalent change
 reads a zero-length absent stack before returning the same sentinel.
 
-At 0537039127 the clean archive passed 291 tests on each native arm
+That archive passed 291 tests on each native arm
 and Wasm. The integrated suites reached 78 calls, with 78 rejected
 bypasses and 16 rejected changed results. A separate scratch test
 interleaved 40 profiles, 40 families with stacks and 40 sounds on one
@@ -63,6 +83,36 @@ references to the four distinct strings. All three native arms agreed.
 The aggregate plus the extra builder imports in [NOTES.md](NOTES.md)
 passed `laser check` with zero diagnostics. The lead still has to
 enable those imports in the regular aggregate.
+
+### Shared asset storage and publication
+
+One synchronous reader serves fonts, sounds, bundled media, app manifests
+and both kinds of SVG home. The host supplies a unique token, executes
+one filesystem operation per request and retains the original error.
+A completion produces a private page with an offset, byte count and
+ordinal. The ABI carries its exclusive end until close. K reconstructs
+the ledger once, checks continuity and calls `cl_asset_publish`.
+The remaining ledger limit is one u32 page count per generation.
+
+SVG results and bundled file text use 16 KiB pages. On an incomplete
+scalar the next page starts at the first byte of that scalar. A malformed
+sequence reports an absolute offset. The watcher uses the original
+seven-word records and a single catalog across windows. A 130-row test
+includes a poster and a duplicate after the first 128 observations.
+
+Each sound loan contains one source and its authored site. K selects a
+bucket and requests earlier spellings by u64 ordinal until it finds an
+equal string or reaches the end of the chain. A one-bucket test crosses
+2^32. A differential case repeats a source after a different clip.
+An individual path still needs contiguous syntax and Plan strings.
+The WAV parser and digest rewind use separate window handles.
+
+The variable-font fixture puts its fvar table beyond the directory
+window. Supplying a short or empty range changes the admitted face.
+The quiet row test checks that an ancestor failure defers the row,
+that only the element publishes its font uses and that the failing
+component keeps its original span. The design_rows owner must provide
+the actual quiet request. A normal font query has no such row.
 
 ## What changed during replay
 
@@ -120,9 +170,10 @@ the number of keys in the worst case. The file reader walks validated
 links once after locating the first declaration. It retains a host span
 by handle because the syntax crate hides its expression identity.
 
-The icon filter uses chained buckets
-for one publication, allocating two u32 words per used name and checking
-full bytes for collisions. Neither index survives the call. The theme
+The icon filter interns first spellings before indexing the catalog.
+Name and SF lookups follow separate domains, with the empty SF spelling
+excluded. Exports keep repeated occurrences. Later literal uses deduplicate
+and a computed source keeps every icon. The index lasts one call. The theme
 service owns tuple rows within one response. The syntax provider,
 theme callbacks and generation-wide plan and icon stores still live
 outside this group. The ledger records the five remaining partials.
@@ -173,9 +224,11 @@ On macOS arm64 the median was 1,471,792 ns for Rust and 6,012,208 ns for
 K. K took longer in all nine pairs. The combined peak resident size
 was 2,031,616 bytes. The [index measurements](oracle/index_bench.tsv)
 exercise different work. With 65,536 distinct keys, the sound, icon form,
-source visit and publication loops took 13.10, 3.76, 17.67 and 11.78 ms
-on this host. Times include the call boundary and exclude constructing
-the projected inputs. Each workload checks its outputs. A probe compares
+source visit and publication loops took 12.40, 2.68, 18.97 and 20.47 ms
+on this host. The separate sound handle index took 2.10 ms. It includes
+the callbacks to resolve collisions. The first sound column still
+measures the packed input path check. Times include the call boundary
+and exclude constructing the projected inputs. Each workload checks its outputs. A probe compares
 key bytes and, for a visit, the source kind and span. It never treats a
 hash collision as a match. Probing is expected constant time per key
 apart from reading the key. An adversarial cluster can still take linear
