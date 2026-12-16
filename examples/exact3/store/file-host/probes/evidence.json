@@ -77,8 +77,8 @@
     ],
     "mutation_inputs": {
       "source_sha256": "1d156610b12f0945139adbcebfbe3dba9c70fdda06cb56c9f308d24ca3535f4c",
-      "files_sha256": "3028e8c36e914140bd7df8c85797a6bad1a08231240272e820e82d84f2843733",
-      "files": 172,
+      "files_sha256": "7e1ceba7711955132b1142834d2b4b8cdbf8388b0b084858543331eafa725c5c",
+      "files": 184,
       "tests": {
         "probes/oracle/mutations.tsv": "0629596b50a6d60d2a6bb1971518ad57900467112cd3f4af319769284810b7bf"
       },
@@ -117,7 +117,7 @@
       "reader": 2,
       "equal": 1
     },
-    "mutation_sha256": "baa9fef741af9ce6e46ce80f5fd09c244927e81a36698f9b973413580ce115a8",
+    "mutation_sha256": "afc703b63369cde19e0637ab1d414ce53018beff1db441db1153d8e24bb1b2e5",
     "observed_vectors": 6
   },
   "rung3": {
