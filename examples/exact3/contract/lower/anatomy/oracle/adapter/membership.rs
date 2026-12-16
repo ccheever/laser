@@ -3,7 +3,6 @@
 #[derive(Default)]
 struct AnatomyNames<'a> {
     keys: std::collections::HashMap<&'a str, u32>,
-    strings: Vec<&'a str>,
     text: Vec<u8>,
     ends: Vec<u32>,
     packages: Vec<u32>,
@@ -19,9 +18,8 @@ impl<'a> AnatomyNames<'a> {
         if let Some(&id) = self.keys.get(s) {
             return id;
         }
-        let id = u32::try_from(self.strings.len()).unwrap();
+        let id = u32::try_from(self.keys.len()).unwrap();
         self.keys.insert(s, id);
-        self.strings.push(s);
         self.text.extend_from_slice(s.as_bytes());
         self.ends.push(u32::try_from(self.text.len()).unwrap());
         id

@@ -1,4 +1,4 @@
-fn anatomy_selection<'a>(file: &'a File, components: &'a [Component]) -> (Vec<u8>, Vec<(&'a Component, &'a str)>) {
+fn anatomy_selection<'a>(file: &'a File, components: &'a [Component]) -> (Vec<u8>, Vec<(&'a Component, u32)>) {
     let t = AnatomyNames::new(file, components);
     let mut flags = vec![0; components.len()];
     let mut rows = vec![0; components.len()];
@@ -7,7 +7,7 @@ fn anatomy_selection<'a>(file: &'a File, components: &'a [Component]) -> (Vec<u8
         &t.slots, &t.parts, &mut flags, &mut rows,
     ).unwrap();
     let selected = rows[..count as usize].iter().map(|&row| {
-        (&components[(row >> 32) as usize], t.strings[row as u32 as usize])
+        (&components[(row >> 32) as usize], row as u32)
     }).collect();
     (flags, selected)
 }

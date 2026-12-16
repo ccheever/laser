@@ -90,8 +90,8 @@ pairs with the same graph as reach and emits one selection byte per
 chain. Its span and reason helpers receive ordered diagnostics with
 canonical IDs. The caller supplies both candidate and previous fold graphs.
 
-The oracle's Rust scaffolding has 1,630 lines including benchmark code.
-The adapter has 372 Rust and 323 Python lines. Neither is part of the
+The oracle's Rust scaffolding has 1,771 lines including benchmark code.
+The adapter has 500 Rust and 361 Python lines. Neither is part of the
 ported line count.
 
 ## Component inputs
@@ -274,3 +274,15 @@ separate dense list of component ordinals (high word) and package IDs
 The low three flag bits select library checks, slot checks and anatomy
 checks independently. On CL_NONE discard both buffers. The adapter
 retains the syntax objects and dispatches the remaining Rust work.
+
+### Same-package provider traversal
+
+The platform adapter now passes the package IDs selected by K to
+`cl_anatomy_provided`. It maps spellings from the view dictionary to
+candidate declarations and calls `cl_anatomy_uses` to select edges.
+It lends each provide in declaration order and one viewport result
+per expression and round. K chooses the first matching declaration,
+blocks propagation there even for an untainted value, and searches
+upstream in the package with a visited bitmap. Syntax conversion,
+function summaries, the outer inject loop, the resource checks and
+the public platform diagnostic still run in Rust.

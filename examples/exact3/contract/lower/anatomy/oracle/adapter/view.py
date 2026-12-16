@@ -36,14 +36,19 @@ def install(a):
     slot.write_text(text[:start]+(here/'placement.rs').read_text()+text[end:])
     platform=a.parent/'anatomy/platform.rs'
     text=platform.read_text()
-    start=text.index('fn uses(')
-    end=text.index('\n}',start)+2
-    platform.write_text(text[:start]+"""fn uses(nodes: &[Node], name: &str) -> bool {
-        let mut view=super::AnatomyView::new(nodes);
-        let key=view.name(name);
-        match cl_ffi::cl_anatomy_uses(&view.data,&view.payload,key).unwrap() {
-            0=>false,
-            1=>true,
-            _=>panic!("invalid component view"),
-        }
-    }"""+text[end:])
+    start=text.index('/// Whether inject ')
+    end=text.index('/// A `fn`:',start)
+    text=text[:start]+(here/'provider.rs').read_text()+'\n'+text[end:]
+    text=text.replace('components: &[(&Component, &str)]','components: &[(&Component, u32)]')
+    text=text.replace('    let helds: Vec<Held> = loop {',"""    let mut graph = None;
+    let helds: Vec<Held> = loop {""")
+    text=text.replace('        let mut next = Vec::new();',"""        let mut next = Vec::new();
+        let mut registers = None;""",1)
+    call='if provided(&scan, components, &helds, i, &p.name, &mut Vec::new()) {'
+    assert text.count(call)==1
+    text=text.replace(call,"""let graph = graph.get_or_insert_with(|| AnatomyProviders::project(components));
+                let values = registers.get_or_insert_with(|| graph.operands.iter()
+                    .map(|&(writer, expr)| u8::from(scan.viewport(expr, &helds[writer].0)))
+                    .collect::<Vec<_>>());
+                if graph.provided(i, &p.name, values) {""")
+    platform.write_text(text)

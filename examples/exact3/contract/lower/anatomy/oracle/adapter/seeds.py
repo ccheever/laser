@@ -7,6 +7,7 @@ from pathlib import Path
 PARTS = 'anatomy::a_component_with_parts_compiles_and_part_reaches_no_plan'
 CASES = {
     'membership': 'library_rules::a_library_package_never_reads_the_host',
+    'provided': 'library_rules::a_library_package_never_reads_the_host',
     'uses': 'library_rules::a_library_package_never_reads_the_host',
     'placement': 'anatomy_slot::the_slot_is_placed_once_unconditionally_never_forwarded',
     'elements': 'anatomy::a_class_brings_a_part_only_its_groups_rows',
@@ -26,7 +27,7 @@ CASES = {
 
 
 def instrument(lower):
-    modules = {'uses':'platform', 'placement':'slot', 'slot_reach':'slot', 'slot_attrs':'slot', 'viewport':'platform',
+    modules = {'provided':'platform', 'uses':'platform', 'placement':'slot', 'slot_reach':'slot', 'slot_attrs':'slot', 'viewport':'platform',
                'library_knob':'library'}
     for name in CASES:
         path = 'anatomy/'+modules[name]+'.rs' if name in modules else 'anatomy.rs'

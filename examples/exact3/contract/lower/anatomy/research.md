@@ -332,3 +332,18 @@ the two output buffers and owns the job that consumes them. The
 synchronous arena does not retain generation identity after return.
 No speed comparison was made for naming. The reach16 baseline covers
 only slot reach.
+
+### Same-package provider traversal
+
+The native test link reported `ld64.lld: error: duplicate symbol:
+laser_base_alphanumeric` and the other text functions even after
+their visibility changed. The isolated assembler now qualifies these
+local names. The group manifest and shared modules remain unchanged.
+
+The provider adapter builds an edge list only on demand. It queries
+K for names shared by a view dictionary and the component table,
+retaining duplicate declarations. This avoids a dense adjacency matrix.
+K already had a tested nearest-provider walk. The adapter now supplies
+its actual package IDs from the shared arena instead of re-comparing
+package spellings in Rust. The extra dictionary and eager per-round
+viewport evaluations are unmeasured integration costs.

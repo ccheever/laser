@@ -67,4 +67,11 @@ def stage(work,body,roles=True):
                 else:
                     prefix=prefix.replace(fragment,'')
                 if name in ('BaseCursor','base_append'): imports.append(f'from "component_name_ops.lsrk" import {name}')
+        # Test builds give the private flat helpers link-visible names.
+        # Qualify them only in this standalone join.
+        local=set(re.findall(r'^.*?fn (base_\w+)\(',text,re.M))
+        local.update(('cl_text','cl_put','base_claim','cl_anatomy_contains'))
+        symbols=re.compile(r'\b('+'|'.join(sorted(local))+r')\b')
+        prefix=symbols.sub(r'cl_anatomy_local_\1',prefix)
+        body=symbols.sub(r'cl_anatomy_local_\1',body)
     return '\n'.join(imports)+'\n'+join.import_records(prefix+body)
