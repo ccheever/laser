@@ -44,6 +44,8 @@ def live(target,dest,run,report,save,steps):
             save()
         if "faults" in steps and method=="linked":
             report["bypass"],report["trace"]=fault_checks(tree,dest,run)
+            report["trace_command"]="$TARGET/host_k/unit --exact <test> --nocapture with SES_TRACE=1"
+            report["fault_command"]="$TARGET/host_k/unit <case> --test-threads=1 with the indicated binding override"
             save()
     if all("session" in report.get(name,{}) for name in ("stock","linked")) and "packages" in steps:
         report["passed"]=all(not report[m][key]["exit"] and report[m][key].get("passed",0)>0

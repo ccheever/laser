@@ -14,7 +14,7 @@ sys.path.append("../oracle")
 from replay_result import complete
 
 target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
-dest = target/("host_portable" if "differential" in sys.argv else "host_k")
+dest = target/("host_portable" if set(sys.argv[1:]) & {"differential","k-only","portable","replay"} else "host_k")
 dest.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv)>1 else "all"

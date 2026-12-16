@@ -34,12 +34,14 @@ def select_env(target):
                       CARGO_PROFILE_TEST_DEBUG="0")
     os.environ.pop("RUST_TEST_THREADS",None)
     os.environ.pop("EXACT_VERIFY_TEST_BINARY",None)
+    os.environ.pop("EXACT_SESSION_TEST_PREBUILT",None)
     runpy.run_path("../oracle/typescript.py")["configure"](os.environ,temp)
 
 
 def cargo(tree,report,label,*args,filtered=False):
     cmd=["cargo",args[0],"--offline","--locked",*args[1:]]
     p=subprocess.run(cmd,cwd=tree,text=True,capture_output=True)
+    (tree.parent/"host_k"/(label+".log")).write_text(p.stdout+p.stderr)
     row={"command":" ".join(cmd),"exit":p.returncode}
     report[label]=row
     if args[0]=="test":
@@ -47,6 +49,7 @@ def cargo(tree,report,label,*args,filtered=False):
             cases=re.findall(r"^test (hosts::(?:style|undo)::tests::\S+) \.\.\. (ok|FAILED|ignored)",p.stdout,re.M)
             row["passed"]=sum(x[1]=="ok" for x in cases)
             row["failed"]=sum(x[1]=="FAILED" for x in cases)
+            row["ignored"]=sum(x[1]=="ignored" for x in cases)
             row["cases"]=dict(cases)
         else:
             row.update(totals(p.stdout))
@@ -73,6 +76,7 @@ def packages(tree,report,save):
     save()
     cli=cargo(tree,report,"cli","build","-p","exact-cli","--bins")
     save()
+    os.environ.pop("EXACT_SESSION_TEST_PREBUILT",None)
     if not cli["exit"]:
         os.environ["EXACT_SESSION_TEST_PREBUILT"]="1"
     cargo(tree,report,"session",*session,"--","--test-threads=1")

@@ -117,5 +117,389 @@
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "base": "007"
+  "base": "007",
+  "rung3": {
+    "linked": {
+      "vectors": {
+        "style": 8,
+        "undo": 23
+      },
+      "assigned": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session --lib -- hosts::style::tests:: hosts::undo::tests:: --test-threads=1",
+        "exit": 0,
+        "passed": 16,
+        "failed": 0,
+        "cases": {
+          "hosts::style::tests::a_carrier_that_cannot_restore_a_refused_edit_is_unavailable_until_reopen": "ok",
+          "hosts::style::tests::a_held_style_scrub_compiles_and_publishes_only_the_last_value": "ok",
+          "hosts::style::tests::a_plain_carrier_restores_the_checkpoint_when_a_source_save_refuses_the_edit": "ok",
+          "hosts::style::tests::a_staged_carrier_names_an_unsupported_selection_reader": "ok",
+          "hosts::style::tests::a_staged_carrier_reads_and_journals_the_selected_place": "ok",
+          "hosts::style::tests::a_style_edit_preserves_the_carrier_selection_diagnostic": "ok",
+          "hosts::style::tests::a_wrong_style_reply_leaves_the_first_edit_uncommitted": "ok",
+          "hosts::style::tests::a_wrong_token_reply_writes_nothing_and_the_carrier_answers_again": "ok",
+          "hosts::style::tests::an_incomplete_mounted_reply_is_a_protocol_diagnostic_and_reads_continue": "ok",
+          "hosts::style::tests::refused_web_candidate_does_not_expose_an_external_package_path": "ok",
+          "hosts::style::tests::seeded_a_declaration_replay_of_an_argument_edit_is_refused": "ok",
+          "hosts::style::tests::seeded_an_unshifted_caller_refuses_the_second_held_argument_edit": "ok",
+          "hosts::style::tests::the_staged_carrier_refuses_undo_without_touching_its_edit": "ok",
+          "hosts::style::tests::two_held_argument_edits_shift_their_caller_and_reopen_replays_their_splices": "ok",
+          "hosts::undo::tests::a_style_reply_cannot_accept_a_token_inverse": "ignored",
+          "hosts::undo::tests::a_token_reply_cannot_accept_a_style_inverse": "ignored",
+          "hosts::undo::tests::an_outside_design_edit_blocks_earlier_inverses": "ignored",
+          "hosts::undo::tests::inverse_lookup_bound_refuses_an_extra_visit": "ignored",
+          "hosts::undo::tests::inverse_lookup_reads_one_record_and_one_file": "ignored",
+          "hosts::undo::tests::linked_app_records_the_selected_design_inverse": "ignored",
+          "hosts::undo::tests::scratch_apps_are_exclusive_and_drop_only_their_own_files": "ok",
+          "hosts::undo::tests::seeded_undo_journal_accepts_only_the_next_current_edit": "ignored",
+          "hosts::undo::tests::undo_names_a_save_before_commit": "ignored",
+          "hosts::undo::tests::undo_names_a_save_before_staging": "ignored",
+          "hosts::undo::tests::undo_without_a_resident_leaves_the_app_directory_untouched": "ok"
+        },
+        "ignored": 9
+      },
+      "chromium": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session --lib -- hosts::undo::tests:: --ignored --test-threads=1",
+        "exit": 101,
+        "passed": 0,
+        "failed": 9,
+        "cases": {
+          "hosts::undo::tests::a_style_reply_cannot_accept_a_token_inverse": "FAILED",
+          "hosts::undo::tests::a_token_reply_cannot_accept_a_style_inverse": "FAILED",
+          "hosts::undo::tests::an_outside_design_edit_blocks_earlier_inverses": "FAILED",
+          "hosts::undo::tests::inverse_lookup_bound_refuses_an_extra_visit": "FAILED",
+          "hosts::undo::tests::inverse_lookup_reads_one_record_and_one_file": "FAILED",
+          "hosts::undo::tests::linked_app_records_the_selected_design_inverse": "FAILED",
+          "hosts::undo::tests::seeded_undo_journal_accepts_only_the_next_current_edit": "FAILED",
+          "hosts::undo::tests::undo_names_a_save_before_commit": "FAILED",
+          "hosts::undo::tests::undo_names_a_save_before_staging": "FAILED"
+        },
+        "output": "\nfailures:\n\n---- hosts::undo::tests::a_style_reply_cannot_accept_a_token_inverse stdout ----\n\nthread 'hosts::undo::tests::a_style_reply_cannot_accept_a_token_inverse' (1860850) panicked at session/src/hosts/undo_tests.rs:60:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- hosts::undo::tests::a_token_reply_cannot_accept_a_style_inverse stdout ----\n\nthread 'hosts::undo::tests::a_token_reply_cannot_accept_a_style_inverse' (1861050) panicked at session/src/hosts/undo_tests.rs:60:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::undo::tests::an_outside_design_edit_blocks_earlier_inverses stdout ----\n\nthread 'hosts::undo::tests::an_outside_design_edit_blocks_earlier_inverses' (1861263) panicked at session/src/hosts/undo_tests.rs:60:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::undo::tests::inverse_lookup_bound_refuses_an_extra_visit stdout ----\n\nthread 'hosts::undo::tests::inverse_lookup_bound_refuses_an_extra_visit' (1861432) panicked at session/src/hosts/undo_tests.rs:60:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::undo::tests::inverse_lookup_reads_one_record_and_one_file stdout ----\n\nthread 'hosts::undo::tests::inverse_lookup_reads_one_record_and_one_file' (1861525) panicked at session/src/hosts/undo_tests.rs:60:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::undo::tests::linked_app_records_the_selected_design_inverse stdout ----\n\nthread 'hosts::undo::tests::linked_app_records_the_selected_design_inverse' (1861631) panicked at session/src/hosts/undo_tests.rs:60:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::undo::tests::seeded_undo_journal_accepts_only_the_next_current_edit stdout ----\n\nthread 'hosts::undo::tests::seeded_undo_journal_accepts_only_the_next_current_edit' (1861848) panicked at session/src/hosts/undo_tests.rs:60:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::undo::tests::undo_names_a_save_before_commit stdout ----\n\nthread 'hosts::undo::tests::undo_names_a_save_before_commit' (1862029) panicked at session/src/hosts/undo_tests.rs:60:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::undo::tests::undo_names_a_save_before_staging stdout ----\n\nthread 'hosts::undo::tests::undo_names_a_save_before_staging' (1862175) panicked at session/src/hosts/undo_tests.rs:60:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n\nfailures:\n    hosts::undo::tests::a_style_reply_cannot_accept_a_token_inverse\n    hosts::undo::tests::a_token_reply_cannot_accept_a_style_inverse\n    hosts::undo::tests::an_outside_design_edit_blocks_earlier_inverses\n    hosts::undo::tests::inverse_lookup_bound_refuses_an_extra_visit\n    hosts::undo::tests::inverse_lookup_reads_one_record_and_one_file\n    hosts::undo::tests::linked_app_records_the_selected_design_inverse\n    hosts::undo::tests::seeded_undo_journal_accepts_only_the_next_current_edit\n    hosts::undo::tests::undo_names_a_save_before_commit\n    hosts::undo::tests::undo_names_a_save_before_staging\n\ntest result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 281 filtered out; finished in 4.56s",
+        "ignored": 0
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session-host-engine -- --test-threads=1",
+        "exit": 0,
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "cases_failed": []
+      },
+      "cli": {
+        "command": "cargo build --offline --locked -p exact-cli --bins",
+        "exit": 0
+      }
+    },
+    "commands": [
+      "rustc --edition=2021 --crate-type=rlib --crate-name=ses_bindings $TARGET/host_tree/session/ses_bindings/lib.rs -o $TARGET/host_k/libses_bindings.rlib",
+      "rustc --test --edition=2021 --crate-name=exact_session src/lib.rs $CARGO_TEST_DEPS -o $TARGET/host_k/unit",
+      "$TARGET/host_k/unit measure_host_ --nocapture --test-threads=1",
+      "rustc --edition=2021 --crate-type=rlib --crate-name=ses_bindings $TARGET/host_trace/session/ses_bindings/lib.rs -o $TARGET/host_k/libses_bindings.rlib",
+      "$TARGET/host_k/unit hosts::style::tests:: hosts::undo::tests:: --list"
+    ],
+    "bypass": [
+      [
+        "SES_SKIP",
+        "ses_host_argument",
+        "style::tests::two_held_argument_edits",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_argument",
+        "style::tests::two_held_argument_edits",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_head",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_head",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_saved",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_saved",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_design",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_design",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_splice",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_splice",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_inverse",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_inverse",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_select",
+        "measure_host_style",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_select",
+        "measure_host_style",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_style",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_style",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_shift",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_shift",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_revision",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_revision",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_offer",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_offer",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_complete",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_complete",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_undo",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_undo",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_expect",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_expect",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_path",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_path",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_SKIP",
+        "ses_host_refusal",
+        "measure_host_undo",
+        true
+      ],
+      [
+        "SES_REPLACE",
+        "ses_host_refusal",
+        "measure_host_undo",
+        true
+      ]
+    ],
+    "stock": {
+      "vectors": {
+        "style": 8,
+        "undo": 23
+      }
+    },
+    "browser": "unavailable",
+    "archive_sha256": "01426cd76ac278b0961b105a4c6e0b861a31b3dda28e9a8fc0b2ae094433b581",
+    "trace": {
+      "hosts::style::tests::a_carrier_that_cannot_restore_a_refused_edit_is_unavailable_until_reopen": [
+        "ses_host_complete",
+        "ses_host_offer",
+        "ses_host_refusal",
+        "ses_host_style"
+      ],
+      "hosts::style::tests::a_held_style_scrub_compiles_and_publishes_only_the_last_value": [
+        "ses_host_complete",
+        "ses_host_head",
+        "ses_host_offer",
+        "ses_host_select",
+        "ses_host_shift",
+        "ses_host_style"
+      ],
+      "hosts::style::tests::a_plain_carrier_restores_the_checkpoint_when_a_source_save_refuses_the_edit": [
+        "ses_host_complete",
+        "ses_host_offer",
+        "ses_host_refusal",
+        "ses_host_style"
+      ],
+      "hosts::style::tests::a_staged_carrier_names_an_unsupported_selection_reader": [
+        "ses_host_select"
+      ],
+      "hosts::style::tests::a_staged_carrier_reads_and_journals_the_selected_place": [
+        "ses_host_complete",
+        "ses_host_head",
+        "ses_host_offer",
+        "ses_host_select",
+        "ses_host_shift",
+        "ses_host_style"
+      ],
+      "hosts::style::tests::a_style_edit_preserves_the_carrier_selection_diagnostic": [
+        "ses_host_select"
+      ],
+      "hosts::style::tests::a_wrong_style_reply_leaves_the_first_edit_uncommitted": [
+        "ses_host_complete",
+        "ses_host_offer",
+        "ses_host_refusal",
+        "ses_host_revision",
+        "ses_host_style"
+      ],
+      "hosts::style::tests::a_wrong_token_reply_writes_nothing_and_the_carrier_answers_again": [
+        "ses_host_refusal"
+      ],
+      "hosts::style::tests::an_incomplete_mounted_reply_is_a_protocol_diagnostic_and_reads_continue": [
+        "ses_host_select"
+      ],
+      "hosts::style::tests::refused_web_candidate_does_not_expose_an_external_package_path": [
+        "ses_host_offer",
+        "ses_host_revision",
+        "ses_host_style"
+      ],
+      "hosts::style::tests::seeded_a_declaration_replay_of_an_argument_edit_is_refused": [
+        "ses_host_argument",
+        "ses_host_complete",
+        "ses_host_head",
+        "ses_host_offer",
+        "ses_host_revision",
+        "ses_host_saved",
+        "ses_host_select",
+        "ses_host_shift",
+        "ses_host_splice",
+        "ses_host_style"
+      ],
+      "hosts::style::tests::seeded_an_unshifted_caller_refuses_the_second_held_argument_edit": [
+        "ses_host_complete",
+        "ses_host_head",
+        "ses_host_offer",
+        "ses_host_revision",
+        "ses_host_select",
+        "ses_host_shift",
+        "ses_host_splice",
+        "ses_host_style"
+      ],
+      "hosts::style::tests::the_staged_carrier_refuses_undo_without_touching_its_edit": [
+        "ses_host_complete",
+        "ses_host_head",
+        "ses_host_offer",
+        "ses_host_select",
+        "ses_host_shift",
+        "ses_host_style",
+        "ses_host_undo"
+      ],
+      "hosts::style::tests::two_held_argument_edits_shift_their_caller_and_reopen_replays_their_splices": [
+        "ses_host_argument",
+        "ses_host_complete",
+        "ses_host_head",
+        "ses_host_offer",
+        "ses_host_revision",
+        "ses_host_saved",
+        "ses_host_select",
+        "ses_host_shift",
+        "ses_host_splice",
+        "ses_host_style"
+      ],
+      "hosts::undo::tests::scratch_apps_are_exclusive_and_drop_only_their_own_files": [],
+      "hosts::undo::tests::undo_without_a_resident_leaves_the_app_directory_untouched": []
+    },
+    "trace_command": "$TARGET/host_k/unit --exact <test> --nocapture with SES_TRACE=1",
+    "fault_command": "$TARGET/host_k/unit <case> --test-threads=1 with the indicated binding override",
+    "passed": false
+  }
 }

@@ -1,5 +1,6 @@
 """Select an omitted or replaced generated call only in the probe build."""
 import json
+from pathlib import Path
 import re
 import subprocess
 
@@ -56,6 +57,7 @@ def fault_checks(tree,dest,run):
                 assert "1 passed;" in p.stdout,p.stdout
                 trace[test]=sorted(set(re.findall(r"K_RETURN (ses_host_\w+)",p.stderr)))
             assert len(trace)==16,trace
+            assert sum(bool(v) for k,v in trace.items() if k.startswith("hosts::style::"))==14,trace
             for name in names:
                 case="measure_host_undo"
                 if name=="ses_host_select":
