@@ -19,7 +19,7 @@ def build(stem, siblings):
     src = files[stem+".lsrk"]+b"\n"+files["readings.lsrk"]
     unit.write_bytes(src)
     log = run([laser,"build",unit,"--release","--lean","--emit-abi",S/"abi","--static-lib",S/("lib"+stem+".a")],stem+"-lean")
-    yes,total = map(int,re.search(r"(\d+)/(\d+)",log).groups())
+    yes,total = map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
     abi = S/"abi"/(unit.stem+".rs")
     pin = re.search(r"laserc \(git (\w+)\)",abi.read_text())[1]
     assert os.environ["K_PIN"].startswith(pin)
@@ -79,4 +79,44 @@ def cache(old):
 '''
     result = dict(lean=lean,original_tests=2,traces=len(rows),**replay("cache",files,src,code.encode()))
     if g.mode!="test": result["mutations"]=sweep("cache",files,old.get("mutations"))
+    return result
+
+def launches(old):
+    files,src,lean = build("launch",[Path("../shared.lsrk")])
+    ex = rust/"gpu/vulkan/examples"
+    runner = (ex/"reading/run.rs").read_text()
+    def span(a,b):
+        return runner[runner.index(a):runner.index(b,runner.index(a))]
+    code = span("const MAX_LOAD","fn load()")+span("fn start_load","fn triple(")
+    code += span("fn check_temperature","/// The frames of a measured block")
+    code += span("fn spans(","/// One command buffer, submission")
+    code = code.replace("std::process::exit(","exit(").replace("std::thread::sleep(","sleep(")
+    matched = (ex/"matched_vulkan.rs").read_text()
+    code += matched[matched.index("fn main()"):matched.index("#[cfg(not")].replace("fn main()","fn matched()").replace("std::fs::read","fs::read").replace("exact_gpu_vulkan::","")
+    (S/"runner.in").write_text(code)
+    shutil.copyfile("oracle/launch.rs",S/"launch.rs")
+    run(["rustc","--edition=2024","-Awarnings","-O",S/"launch.rs","-o",S/"launch"],"launch-build")
+    log = run([S/"launch","fixture"],"launch-emit")
+    data = list(dict.fromkeys(log.splitlines()))
+    saved = Path("oracle/launch.jsonl")
+    if g.mode=="record": saved.write_text("\n".join(data)+"\n")
+    assert data==saved.read_text().splitlines()
+    code = Path("oracle/launch_tests.lsrk").read_text()
+    entry = (ex/"reading.rs").read_text().replace('target_os =','reading_os =')
+    (S/"reading.rs").write_text(entry)
+    (S/"reading").mkdir(exist_ok=True)
+    (S/"reading/run.rs").write_text('pub fn run(){println!("run");}')
+    for tag,platform in enumerate(["macos","linux","android","windows"]):
+        run(["rustc","--edition=2024","--cfg",f'reading_os="{platform}"',S/"reading.rs","-o",S/"entry"],"entry-"+platform)
+        stdout = run([S/"entry"],"dispatch-"+platform)
+        assert stdout in ("run\n","")
+        code += f'\npub fn test_gv_readings_entry_{tag}() -> bool:\n\treturn gv_readings_entry({tag})=={str(bool(stdout)).lower()}\n'
+    for i,line in enumerate(data):
+        mode,process,status,events = json.loads(line)
+        trace = vectors.literal(b"".join(struct.pack("<QQ",*e) for e in events))
+        code += f'''\npub fn test_gv_readings_launch_{i}() -> bool:
+\treturn gv_readings_launch_trace(mode:{mode},process:{process},code:{status},trace:{trace})
+'''
+    result = dict(lean=lean,traces=len(data),**replay("launch",files,src,code.encode()))
+    if g.mode!="test": result["mutations"]=sweep("launch",files,old.get("mutations"))
     return result

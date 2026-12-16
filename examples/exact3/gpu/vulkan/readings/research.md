@@ -55,3 +55,15 @@ A cancelled stat had the descriptor as its synthetic uid. Giving it a
 different uid and checking the released token killed the survivor.
 All 40 now fail. The Unix adapter uses synchronous local tokens. An
 asynchronous caller must keep the generation unique among live operations.
+
+## Launches
+
+60 distinct traces exercise the original launch, load, adapter and matched
+code with fixture, sleep and device doubles. Exit is intercepted with an
+unwind to observe cleanup. Real process exit delegates teardown to the
+OS. K requests release explicitly. A deliberately wrong cache flag trips
+the original assertion and maps to refusal. No live timings are inferred.
+The first sweep left two mutations in acquisition tracking. Cancelling and
+failing at every suspension now tests the held set and release order.
+The graph build reports both CAS hits and Lean ratios. The first cache
+snapshot read the former by mistake. The corrected parser requires LEAN.

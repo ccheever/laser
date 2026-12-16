@@ -7,9 +7,9 @@ gpu/vulkan/tests/support/probe_frame.rs,639,test,untouched,0,,Frame probes requi
 gpu/vulkan/tests/support/probe_models.rs,316,test,untouched,0,,Matched driver models need a physical device.
 gpu/vulkan/tests/support/probe_pipeline.rs,106,test,untouched,0,,Pipeline probes need native compilation and feedback.
 gpu/vulkan/tests/support/probe_threads.rs,540,test,untouched,0,,Thread probes require the live queue and worker pool.
-gpu/vulkan/examples/matched_vulkan.rs,17,example,untouched,0,,Matched runner depends on physical adapter and measurements support.
-gpu/vulkan/examples/reading.rs,10,example,untouched,0,,Linux and Android example entry point needs the complete runner.
+gpu/vulkan/examples/matched_vulkan.rs,17,example,partial,2,launch.lsrk,Matched execution order and cleanup with synthetic device. Fixture path and live quad integration still external.
+gpu/vulkan/examples/reading.rs,10,example,complete,2,launch.lsrk,Platform dispatch observed through four cfg selections. Runner accounted separately.
 gpu/vulkan/examples/reading/private.rs,57,example,complete,2,cache.lsrk readings.lsrk,K controls creation through transfer or close and emits the full diagnostics. Unix performs each requested syscall.
-gpu/vulkan/examples/reading/run.rs,700,example,partial,2,readings.lsrk,"K computes timing spans and thermal exit policy. Rust still samples, drives launches, measures frames and writes records."
+gpu/vulkan/examples/reading/run.rs,700,example,partial,2,readings.lsrk launch.lsrk,Launch and adapter scheduling including exit policy and cleanup. Physical devices and frame workload still external.
 gpu/vulkan/tests/admission.rs,920,test,partial,1,vendor/measurements/admit.lsrk,Stock and K judge overlays pass the same tests. Android script tests and cache text checks are Rust controls.
 gpu/vulkan/tests/reading.rs,91,test,replayed,2,cache.lsrk readings.lsrk,Both original tests through K on Unix including symlinks. Deterministic traces check order and cleanup.

@@ -54,3 +54,25 @@ transfers word 3, 2 refuses, 3 needs space and 4 rejects a stale call.
 gv_readings_message takes validated UTF-8. Reason 0 returns the directory
 name, 1 through 6 format errors, and 7 denotes cancellation. Discard the
 output on UINT32_MAX. The adapter lends the OS-rendered path and errno.
+
+### Launch protocol
+
+gv_readings_entry selects Linux (1) or Android (2). gv_reading_step
+takes a zeroed 14-word loan. Set 0 to a fresh generation, 3 to mode
+(cold, warm, wgpu, adapter, wgpu-adapter or matched, from zero), 4 to
+process 0 through 2. Request ticket and op are 1 and 2. Mode and process
+identify the target. Word 5 holds the exit code and 6 the outstanding
+file, device, directory and adapter bits. Pass generation, ticket, error
+flag, observation and cancellation in 7 through 11. K retains the
+committed and retried flags in 12 and 13. Status codes match cache.
+A failed effect or cancellation unwinds outstanding ownership. Publish
+a launch or adapter row only on request 3646.
+
+| Operation minus 3616 | Effect in order |
+|---|---|
+| 1–7 | temperature, manifest read, manifest validation, directory, open saved, read envelope, close file |
+| 8–11 | decode manifest, read frame, load (f64 bits), sleep 300 seconds |
+| 12–16 | native, trusted warm, wgpu, register, first submission |
+| 17–21 | loaded flag, unread flag, save, open replacement, write envelope |
+| 23–27 | drop device, close directory, select adapter, drop adapter, find wgpu adapter |
+| 28–31 | check quad, read quad, emit row, terminal |

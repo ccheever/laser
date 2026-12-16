@@ -103,6 +103,62 @@
       "exit": 0
     },
     {
+      "command": "$LASER build $S/launch_unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/liblaunch.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings -O $S/launch.rs -o $S/launch",
+      "exit": 0
+    },
+    {
+      "command": "$S/launch fixture",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --cfg reading_os=\"macos\" $S/reading.rs -o $S/entry",
+      "exit": 0
+    },
+    {
+      "command": "$S/entry",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --cfg reading_os=\"linux\" $S/reading.rs -o $S/entry",
+      "exit": 0
+    },
+    {
+      "command": "$S/entry",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --cfg reading_os=\"android\" $S/reading.rs -o $S/entry",
+      "exit": 0
+    },
+    {
+      "command": "$S/entry",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --cfg reading_os=\"windows\" $S/reading.rs -o $S/entry",
+      "exit": 0
+    },
+    {
+      "command": "$S/entry",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/launch_tests.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/launch_tests.lsrk --target=wasm32 --release --lean -o $S/launch_tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ../oracle/wasm.cjs $S/launch_tests.wasm",
+      "exit": 0
+    },
+    {
       "command": "$LASER build $S/measure.lsrk --release --lean --emit-abi $S/judge --static-lib $S/libmeasure.a",
       "exit": 0
     },
@@ -161,9 +217,9 @@
   ],
   "cache": {
     "lean": {
-      "approved": 3,
-      "total": 3,
-      "residual": 0,
+      "approved": 80,
+      "total": 102,
+      "residual": 22,
       "compiler": "3214567e49a7",
       "sha256": "84be86e6070074d9dde74c340cc2244909e31be7d1cb49d0cb62cde5c24a9e1f"
     },
@@ -207,6 +263,59 @@
         "../mutants.tsv"
       ],
       "inputs_sha256": "d1bdf1dfa58c78c91ee6fed7419c7413b1ec0d1e42651e53f994246b8bab43ab",
+      "seeded": 40,
+      "refused": 40,
+      "fast_refused": 40,
+      "full_runs": 0,
+      "equivalent": []
+    }
+  },
+  "launch": {
+    "lean": {
+      "approved": 116,
+      "total": 134,
+      "residual": 18,
+      "compiler": "3214567e49a7",
+      "sha256": "6cd0b7979baf3d9ce208d855ade8ccf17ec9b9502f2dca67b368d3524a222fcf"
+    },
+    "traces": 60,
+    "tests": 66,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot",
+      "wasm32"
+    ],
+    "mutations": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "files": {
+        "launch.lsrk": "9a48ae774873fc50db0976ca718bf906eea97c77128f69854c981a2905bcdb1b",
+        "readings.lsrk": "72dea680e92fab4f3f95f3656741250754b52f6b35146a40681da80d46ba43f1",
+        "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+        "tests": "bb49fdd5c606873a577e4fb7749193d36dd5c3823c258d5ab621136122bca88b",
+        "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+      },
+      "command": [
+        "kmutate",
+        "launch.lsrk",
+        "--root",
+        ".",
+        "--jobs",
+        "2",
+        "--max",
+        "40",
+        "--seed",
+        "1",
+        "--timeout",
+        "60",
+        "--fast",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat launch.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+        "--run",
+        "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat launch.lsrk readings.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+        "--out",
+        "../mutants.tsv"
+      ],
+      "inputs_sha256": "21f791ebf731c24d550480ae29fb58eec233da957ffd95d2e7df5ffc0a516f86",
       "seeded": 40,
       "refused": 40,
       "fast_refused": 40,
