@@ -1337,3 +1337,27 @@ slug conversions gave medians of 28,262,417 ns in K and 50,456,541 ns
 in Rust. Median process RSS was 2,179,072 bytes in both cases. This is
 a small direct binding workload under shared load. It measures neither
 segmentation nor full schema decoding. See oracle/baseline.json.
+
+### Clean run at be46aa0792
+
+The complete check passed with the original Rust sources copied into
+scratch, and the archive hashes did not change. The diagnostic population
+matched on 130,729 successes and 369,271 refusals for ModuleSchema and
+59,446 successes and 440,554 refusals for ProtocolSchema. It supplements
+the three historical million-input comparisons, whose retained hashes
+matched. All fifteen grammar populations passed. The 121,577 unsupported
+publication tags returned -2 as expected. This count does not measure
+traps. The tests give finite evidence on one architecture.
+
+The clean run refused all 236 named edits. Its sampled-trial comparison
+used the measurements from the preceding sweeps. No sampled mutant was
+rerun inside that run. A separate native trace entered all 448 functions.
+All 75 Rust answer substitutions and 97 missing markers were detected.
+An original Rust body restored under an alias failed the changed-answer
+check. Sensitivity on one exercised path does not prove other paths use K.
+See the current AUDIT-RESPONSE.md for the counts and the limitations.
+
+Repository validation initially exceeded the 60-second aggregate budget
+in the reference stage under load. The standalone reference check passed.
+The unchanged npm run check subsequently passed in 32.88 seconds,
+including all 22 cap tests and 2,475 references with none unchecked.

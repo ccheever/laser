@@ -77,6 +77,32 @@ There is no general continuation protocol for arbitrarily large framed
 documents or results. The adapter can still fail at that limit. No
 multi-gigabyte run or claim of unrestricted size parity is made.
 
+### Clean verification at be46aa0792
+
+The full unmodified ./check.sh exited zero from an archive of the crate,
+the snapshot and the Apple package writers. All 153 files retained
+their original SHA-256 hashes. The compiler was 3214567e and Rust was
+1.100.1 at Exact3 fa6a2bcc on Darwin arm64. The standalone K-only check
+also passed with no Rust source tree required.
+
+| Check | Observed result |
+| --- | --- |
+| Fixed replay | 2,330 freshly reproduced rows and 23 boundary tests passed on native O3, ASan/UBSan, Pilot and Wasm |
+| Function trace and linked replay | All 448 functions entered and 2,330 calls across all 75 entries |
+| Generated inputs | 15 million grammar, 3 million historical review and 1 million additional diagnostic comparisons matched |
+| New diagnostic population | Module accepted 130,729 and refused 369,271. Protocol accepted 59,446 and refused 440,554 |
+| Character data | All 1,112,064 Unicode scalars matched |
+| Rust integration | 68 output lines matched. All 34 schema and 6 receipts tests passed |
+| Runtime controls | 75 changed answers observed and 75 substitutions refused. Removing 49, 44 and 4 individual markers was detected in the respective suites |
+| Faults | 236 named faults freshly refused. The separate five-file sample yielded 37 test refusals, 2 equivalent edits and 1 syntax rejection |
+| Retained samples | 64 test refusals from 50 unchanged core files including the constant table with no candidates. The original pins remain in the ledger |
+| Apple | All 37 bindings verified. 6 consumer, 100 build and 2 Apple writer tests passed on four arms. 14 named and 2 sampled provider results retained |
+| Lean | On each target, 6,454 approved and 3,184 residual core sites. The provider join had 6,801 approved and 3,281 residual |
+
+See evidence.json and provider-evidence.json. The three partial rows
+describe the remaining host work in local.rs, local/apple.rs and
+local/release.rs. No product build or rung 4 is claimed.
+
 ## Follow-up to the audit of 03cc742837
 
 The findings describe the reviewed revision. The following are lane
