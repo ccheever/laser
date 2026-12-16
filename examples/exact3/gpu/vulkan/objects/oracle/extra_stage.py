@@ -27,4 +27,6 @@ def stage(crate):
     native = mem[mem.index("pub(crate) enum Descriptor"):mem.index("    fn allocate(")]
     native += mem[mem.index("    pub fn set_layout("):]
     source = source.replace("// native descriptors",native)
+    source = source.replace("// creation methods",mem[mem.index("macro_rules! create"):mem.index("pub(crate) enum Descriptor")])
+    source = source.replace("// owned implementation",mem[mem.index("pub(crate) struct Owned"):mem.index("pub(super) struct Memory {")])
     return source

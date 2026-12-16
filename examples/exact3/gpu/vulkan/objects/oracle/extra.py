@@ -58,7 +58,7 @@ def unit(name):
         filename,_,symbol = provider.partition("#")
         code = (root/filename).read_text()
         if symbol:
-            pos = code.index("pub fn "+symbol+"(")
+            pos = re.search(r"^(?:pub )?fn "+symbol+r"\(",code,re.M).start()
             code = code[pos:code.index("\n\n",pos)]
         prefix += code.replace("@export_abi\n","")+"\n"
     for dep in re.findall(r'^from "(.+?)" import',source,re.M):

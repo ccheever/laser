@@ -1,0 +1,58 @@
+from "shared.lsrk" import GvRequest
+// provider memory.lsrk#gv_objects_request
+
+// The admission point is the native Point ordinal, including test variants.
+// A descriptor set borrows the pool. Other successful creations own one
+// destruction request, even if cancellation raced the native reply.
+fn gv_objects_release(edit q: Slice[u64]) -> u32:
+	if q[9]!=0 and q[0]!=13:
+		return gv_objects_request(edit q:, op: 1551, target: q[9], first: q[0], second: 0)
+	q[9]=0
+	q[3]=2
+	return 0
+
+fn gv_objects_make(edit q: Slice[u64]) -> u32:
+	return gv_objects_request(edit q:, op: 1549, target: q[10], first: q[0], second: q[11])
+
+@export_abi
+pub fn gv_objects_create(edit q: Slice[u64]) -> u32:
+	if q.len<19: return 3
+	let point=q[0]
+	let op=q[3]
+	if op==0:
+		if point<6 or point>15 or point==14: return 2
+		if q[1]>4294967295 or q[7]>4294967295 or q[8]>4294967295: return 2
+		if q[2]>18446744073709551611: return 3
+		if q[9]!=0: return 4
+		q[12]=0
+		if q[18]!=0: return gv_objects_release(edit q:)
+		return gv_objects_request(edit q:, op: 1547, target: 0, first: point, second: 0)
+	if op==1:
+		if q[18]==0: return 4
+		return gv_objects_release(edit q:)
+	if op<1547 or op>1551 or q[13]!=q[1] or q[14]!=q[2]: return 4
+	if op>=1550 and q[15]!=0: return 4
+	if op==1551:
+		q[9]=0
+		q[3]=2
+		return 0
+	if q[15]!=0:
+		q[12]=q[15]
+		q[3]=2
+		return 2
+	if op==1549: q[9]=q[16]
+	if q[18]!=0: return gv_objects_release(edit q:)
+	if op==1547:
+		if point==12 and q[17]==0:
+			return gv_objects_request(edit q:, op: 1548, target: 0, first: point, second: 0)
+		return gv_objects_make(edit q:)
+	if op==1548:
+		if q[16]==0:
+			q[12]=4294967288
+			q[3]=2
+			return 2
+		return gv_objects_make(edit q:)
+	if op==1549 and point==13:
+		return gv_objects_request(edit q:, op: 1550, target: q[9], first: point, second: 0)
+	q[3]=1
+	return 0
