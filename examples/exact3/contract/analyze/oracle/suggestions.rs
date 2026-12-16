@@ -217,3 +217,14 @@ pub fn arm_cases() {
         }
     }
 }
+
+pub fn quoted(text: &str) {
+    let mut f = parse("component App\n  state mode = \"a\"\n  view\n    text mode\n").unwrap();
+    let at = f.components[0].span;
+    f.components[0].states[0].expr = Expr::Str(text.into(), at);
+    let form = PropertyForm::Hold {
+        name: "mode".into(),
+        test: PropertyTest::In(vec![V::String("no".into())]),
+    };
+    probe(&f, &expand(&f).unwrap(), &[prop(PropertyKind::Always, form)]);
+}

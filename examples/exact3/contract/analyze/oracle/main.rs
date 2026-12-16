@@ -1,3 +1,4 @@
+mod round5;
 mod round4;
 mod wrappers;
 mod generated;
@@ -367,6 +368,7 @@ fn main() {
     round4::shown();
     round4::sets();
     round4::scope();
+    round5::cases();
 }
 fn feeds() -> Vec<String> {
     let capture = "some(page + step)";

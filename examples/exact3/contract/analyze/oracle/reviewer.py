@@ -38,3 +38,9 @@ faults.extend([
     ('if ca_tag(x:, i: own)!=CA_OWN: return false', 'if ca_tag(x:, i: own)!=CA_OWN: return true'),
     ('if ca_tag(x:, i: owner)!=CA_LETVIEW: break', 'if true: break'),
 ])
+
+# Round 5 N18 and N21. Both change equality at an exclusive boundary.
+faults.extend([
+    ('point>=CA_ESCAPES.read_u32_le(mid*8+4)', 'point>CA_ESCAPES.read_u32_le(mid*8+4)'),
+    ('if n==size:\n        let allowed=', 'if n>=size:\n        let allowed='),
+])
