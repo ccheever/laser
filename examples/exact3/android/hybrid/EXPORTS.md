@@ -533,3 +533,15 @@ stage: u32)`. Its operations are `ah_wake_create`, `ah_wake_find`,
 method and global reference in VM storage. Pass the entire returned
 state to each completion. Operations 11 and 12 request invocation and
 release on a live attachment.
+
+## Pre-open hook
+
+[shared/hook.lsrk](shared/hook.lsrk) defines `AhWindowHook(tag: u32,
+kept: bool)`. Its operations are `ah_hook_create`, `ah_hook_find`,
+`ah_hook_reply`.
+
+[shared/hook_api.lsrk](shared/hook_api.lsrk) exposes
+`ah_window_hook_begin`, `ah_window_hook_complete`. Use tag 1 for the
+plain path, 2 for the bridge or 3 for JNI. Bit 3 in the request carries
+eligibility for retained answers. A nonzero completion admits the open
+and bit 1 permits kept answers.

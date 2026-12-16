@@ -1477,3 +1477,15 @@ The jni adapter passed 60 tests with 3 ignored. It rejected bypasses of
 on three arms and wasm32. A million native comparisons covered 13,866
 successful creations, 438,797 exception clears and 222,325 method
 lookups.
+
+## Isolated trial for hook — Pre-open hook
+
+K matches the stored constructor choice and decides which successful
+openings may keep answers. The adapter lends the actual engine and
+consumes the installation closure once. The measurement and wake
+closures share the corrected one-use boot transport.
+
+The window adapter passed 92 tests with 2 ignored. It rejected bypasses
+of `ah_window_hook_begin`, `ah_window_hook_complete`. All 2 K tests
+passed on three arms and wasm32. A million native comparisons covered
+667,907 bridge calls, 125,019 kept answers and 333,646 refusals.

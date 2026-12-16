@@ -879,3 +879,18 @@ attachment result to `ah_waker_use` for both wake and drop.
 In window.rs lend the wake callback to the shared application boot. Keep
 its VM identity alive until the release request. The callback uses the
 scoped environment guard.
+
+## Pre-open hook
+
+### Window
+
+Import `shared/hook_api.lsrk`. In window.rs replace the before_open
+dispatch and the primary and rooted filters with `ah_window_hook_begin`
+and `ah_window_hook_complete`. The plain constructor has no external
+hook operation.
+
+### JNI
+
+In jni/window.rs select the JNI constructor and invoke the requested
+shaper installer once. Propagate its refusal before opening a carrier or
+restoring navigation.
