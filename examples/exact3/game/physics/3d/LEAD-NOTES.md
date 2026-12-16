@@ -751,3 +751,32 @@ Resolve the current surface end for each pair.
 
 In `src/ccd/search.rs` (738), call the route with the two selected
 part tags. Pass the same scratch to the selected contact operation.
+
+## sweep_regions.f and sweep_regions.rank
+
+Import the two accumulators and their operations from
+`shared/regions.lsrk`. Both use named K operations for the
+selection rules.
+
+### geometry
+
+In `src/geometry/mod.rs` (755), keep the original orientation
+when preparing each grant and flip the selected normal once
+when appropriate. Use `p3_region_begin` at each new triangle.
+Call `p3_region_offer` on each candidate in the order supplied,
+including repeated axes. The chosen index selects the direction
+and share for the witness search.
+
+### mesh
+
+For `src/geometry/mesh.rs` (1,155), retain the local triangle
+until the rank visitor finishes. A winning axis is local to that
+triangle. The contact bound persists across triangles.
+
+### search
+
+In `src/ccd/search.rs` (738), preserve the downward-rounded gap
+and the grant's presence. Use `p3_region_clear` once per search
+pass, then `p3_region_visit` after processing each witness. If the
+impact makes the pass blocked, set state 1 before the visit.
+Closing-face and velocity accounting remain in the caller.

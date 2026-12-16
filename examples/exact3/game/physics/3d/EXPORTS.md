@@ -267,3 +267,16 @@ The two geometry tags must be in 0 through 4.
 | 1 | Source contact on the first mesh |
 | 2 | Source contact on the second mesh with the returned patch flipped |
 | 3 | Empty patch for two terrain meshes |
+
+## Region visitors
+
+Use `shared/regions.lsrk` to keep the per-triangle rank separate
+from the bound across triangles. Supply the gap after the physics
+core's downward rounding and pass the grant's presence and time.
+
+| Operation | Contract |
+|---|---|
+| `p3_region_begin()` | Start a `P3RegionRank` with no winning axis and both values at negative infinity. |
+| `p3_region_offer(edit best, index, gap, present, time)` | Require an index below 0xffffffff. Prefer more time, then more gap. A missing grant ranks at negative infinity. Keep the earlier winner on a full tie. Return whether the winner changed. |
+| `p3_region_clear()` | Start a `P3RegionBound` with no constraint (state 0). |
+| `p3_region_visit(edit bound, present, time, x, y, z)` | Require state 0 through 2. Ignore positive infinity. Block for missing or nonpositive time (state 1), otherwise keep the minimum positive grant (state 2). Return whether the normal was assigned. A zero axis can be replaced even on a blocked bound. |

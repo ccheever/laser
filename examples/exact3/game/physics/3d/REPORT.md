@@ -708,3 +708,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 3 sites and retained 0.
 Wasm rejected 2 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## sweep_regions.f, sweep_regions.rank publication
+
+`shared/regions.lsrk` covers sweep_regions.f (2,648 lines), sweep_regions.rank (2,648 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 3 sites and retained 0.
+Wasm rejected 2 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.
