@@ -26,6 +26,7 @@ RESULT_FAULTS = {
     'gc_saves_prepare': ('save_evolution_017::chained_migration_routes', 'out_ret=0;'),
     'gc_saves_fragment': ('fragment', 'if error==1 && out_ret.size>0 { dst[0]=84; }'),
     'gc_saves_convert': ('providers', 'if out_ret==1 { dst[0]=2; }'),
+    'gc_saves_claim': (CAP_TEST,'if key.registration==1 && key.body==2 {out_ret.word=17;}'),
     'gc_saves_hooks': (CAP_TEST, 'if out_ret==34 && bodies[0]==2 { dst[9]^=1; }'),
     'gc_saves_loaded': (CAP_TEST, 'if out_ret.status==0 && slot==0 { out_ret.word^=1; }'),
     'gc_saves_observe': ('boundary::the_hook_runs_once_at_each_boundary_after_the_tick_number', 'out_ret.word^=1;'),
@@ -73,7 +74,7 @@ def instrument(out):
 '''.replace('NAME',name)+abi[pos:]
     # Keep K's successful call and change only a single returned field.
     # An adapter that unwraps and discards that result misses the change.
-    start=abi.index('pub fn gc_saves_head(')
+    start=abi.index('pub fn gc_saves_identify(')
     end=abi.index('\n}', start)
     head=abi[start:end]
     assert head.count('Ok(out_ret)')==1
@@ -182,7 +183,7 @@ def check(out):
         (bins['suite.rs'],['autosave_019::','content_initialisers::','held_move']),
     ]
     tests.extend((p,[]) for p in sorted(out.glob('extra_*')) if p.is_file() and os.access(p,os.X_OK))
-    assert set(RESULT_FAULTS)==names-{'gc_saves_head'}
+    assert set(RESULT_FAULTS)==names-{'gc_saves_identify'}
     results.decisions(out)
     rejected=[]
     for name,(case,_) in RESULT_FAULTS.items():
