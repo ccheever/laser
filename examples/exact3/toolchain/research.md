@@ -2869,3 +2869,16 @@ input separately. All four changes failed review. Eight further
 checks rejected altered settle results, false credit for admission,
 a stock call to K, a changed case count, missing regressions or
 edits and a changed reference digest.
+
+[observed] Integration at 6af607bf61 had the same toolchain tree as
+2eb275736a. A second cold build in the clean clone took 21.425 seconds
+and reproduced all four outputs. The lead branch independently took
+21.268 seconds and produced the same bytes.
+
+Of 94 vendored K files, 92 match their current owners. The other two
+are unused trust sources pinned in transport's saved inputs. Both
+match their owner at 31a620780c. The later upstream commits 9410a1f90b
+and 837489be8c changed stage-two validation and added a field test.
+I removed both snapshot files in scratch and compared the staged file
+lists and hashes for ten isolated groups, the production assembly and
+the fleet assembly. All twelve matched. See [vendor](vendor/README.md).
