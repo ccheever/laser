@@ -12,3 +12,6 @@ module.lsrk	82	pos<source.len to true	Distinguishable at u32::MAX. The productio
 payload.lsrk	29	at<0 to false	web_surfaces_module_file writes one of eight constant names (tags 0 to 7, all named) plus .mjs into a 32-byte buffer. The longest, webview-bridge.mjs, has 18 bytes and the shortest, math.mjs, has 8. It never returns -1, so the guard is unreachable. Keep it for future asset names.
 payload.lsrk	29	< to <=	The same call always returns between 8 and 18, never 0 or a negative status, so at<=0 and at<0 are both false for every tag.
 payload.lsrk	40	< to <=	Line 39 returns when diff==0, so at line 40 diff is nonzero and diff<=0 equals diff<0.
+stream.lsrk	27	< to <=	base_quote writes at least the two quote bytes on success, so it returns -2, -1 or a value of 2 or more. size is never 0 and both guards take the same branches.
+stream.lsrk	119	< to <=	web_surfaces_map writes at least {"imports":{},"integrity":{}} (29 bytes) before it returns a length, so json is negative or at least 29 and json<=0 equals json<0.
+stream.lsrk	128	size<0 to false	The source is the constant bootstrap WEB_SURFACES_JS7, which is valid UTF-8 and whose emitted module fits the 1,441-byte array (every replayed head would fail otherwise). The emission cannot fail, so the guard is unreachable. Kept for a changed asset.

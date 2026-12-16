@@ -1,0 +1,52 @@
+{
+  "input_sha256": "4178456663fe169770fdf64d7112bdba8e78aaaa2c966c87e59fdc31e90e730a",
+  "file_inputs": {
+    "stream.lsrk": "26fa587eb6da91a4a71327e1a8d9ef322b093647132707cc872a292b2b7be3b1",
+    "template.lsrk": "7385e140a647d3e41d05b870f6434908a79635750cbae6dff1a98dce881dab16"
+  },
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "./check.sh audit stream.lsrk template.lsrk",
+  "files": {
+    "stream.lsrk": {
+      "seeded": 40,
+      "refused": 37
+    },
+    "template.lsrk": {
+      "seeded": 40,
+      "refused": 40
+    }
+  },
+  "survivors": [
+    {
+      "file": "stream.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "987",
+      "source": "if size<0: return false"
+    },
+    {
+      "file": "stream.lsrk",
+      "line": "119",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "822",
+      "source": "if json<0: return json"
+    },
+    {
+      "file": "stream.lsrk",
+      "line": "128",
+      "class": "1",
+      "was": "size<0",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "760",
+      "source": "if size<0: return size"
+    }
+  ],
+  "note": "Run as ./check.sh audit head.lsrk stream.lsrk template.lsrk. The head.lsrk kmutate process ended without a summary or fault table at its 38th fault, so this record holds the other two files. head.lsrk was swept again with the new tests (audit-head.json)."
+}

@@ -645,3 +645,85 @@ and attach draft share the u32 single-store limit. The P2 row remains
 partial until a settled site and embed build exists in K. The stock-relative
 rung 3 gate passes. The raw Cargo suite is still red on stock-equivalent
 failures, so the crate does not reach an unconditional rung 3.
+
+## Steer pass: moving what Rust still held (3214567e)
+
+[observed] The steer of 2026-12-15 asks each lane to move into K what
+Rust still holds and to raise a row only when the check shows K owns the
+work. Compiler 3214567e (update 7) was already the pin of the closing run,
+so its counts stood: 585 replayed, 47 web failures equal to stock, both
+dependents green. Of the seven review items, per-entry R9 controls, R13
+content comparison, the u32 growth cap, the stock-relative gate and the
+recorded sweep inputs were already in place. No float or overflow-setting
+logic is in this group's scope.
+
+[observed] What Rust held, per row:
+
+| Rust file | Held in Rust before | Now |
+|---|---|---|
+| sdui.rs | brotlic encoder call | Same. Named foreign library. Raised to complete |
+| webview.rs | brotlic encoder call | Same. Raised to complete |
+| stream.rs | brotlic call; any head whose fields or output passed one packed u32 slice (adapter panic) | head.lsrk takes fields of any length. Only brotlic remains |
+| publish.rs | attach drafts over 4 GiB (adapter panic or capacity error) | Unchanged. Returned to partial: the draft and the lead's shared file map are u32 |
+| llp1184_web_p2.rs | site and embed builds, source reads | Unchanged. Blocked on a settled K build |
+
+### The windowed head
+
+[observed] head.lsrk adds web_surfaces_head_start, _step, _finished and
+_part. The caller keeps every field and lends, per call, windows of the
+two fields K names in state words 1 to 4. The windows are at least 512
+bytes unless they end the field. K keeps the phase, item and rank counters, the
+compare offset, a buffered SHA-256 (eight words in state, the partial
+block in a 256-byte hold) and the script escaper's dash run in caller
+loans. It validates frame origins first, through the chunks policy builder
+on one origin at a time, and checks that specifiers strictly increase. It
+streams CSS through sanitize's style part escaper and import map JSON
+through base_quote and sanitize's script part escaper, hashing as it goes.
+It selects integrity URLs by windowed byte comparison with the later
+specifier winning ties, as serde_json's map does. Last it splices origins
+into the chunks policy at its `; frame-src 'none'` marker. Every output
+byte is written by K. The adapter switches to this path when the packed
+fields would pass u32::MAX - 1024 or the output buffer would have to pass
+u32::MAX, where it used to panic.
+
+[observed] Checks: every one of the 14 head vectors replays through the
+parts path in K with 512-byte windows. Three K tests compare the parts
+path with the single call on long fields. Pattern, quote and multibyte
+boundaries straddle window edges, URLs share 600-byte prefixes, and one
+URL is a proper prefix of another. A tie selects the later specifier. Unsorted and repeated specifiers are
+refused. A misuse test covers each loan size, each state slot and the
+finished state. The generator compares head_windows with Rust on all one million
+generated heads and on a long variant of each. The long variants have
+500-byte shared URL prefixes, specifiers up to 700 bytes, digests up to
+600 and CSS around the 512-byte edge. The ownership probe gained head_windows as a fourteenth entry. 14/14 skips and
+14/14 Rust answers were refused. The fault shim poisons
+web_surfaces_head_step's output.
+
+[observed] The whole check at fcb1e4fc69 passed: 602 replayed on three
+arms and Wasm (196,377-byte module, 35 exports), 319 failures under the
+ten seeded edits, Lean 1,532 approved and 1,275 residual alone, 2,273 and
+1,707 in the lead join. The web suite again had 1,037 passed, 47 failed
+and 250 ignored, all 47 at stock's panic sites, and the dependents passed
+40 and 7.
+
+[observed] repro/head_large.py compares a head with a 2^32 + 1 byte style
+by output lengths and digests. It was not run. Free memory was about
+5.9 GB with swap nearly full, and the comparison needs about 16 GB. The
+parts path is exercised at small sizes on all arms. Its u64 offsets are
+unbounded by u32 in the code, but no run has crossed 2^32 through it.
+
+### Sweep records per file
+
+[observed] Sweeps previously hashed the whole test graph, so any edit
+voided every record. Each new record also carries a hash per swept file:
+the pins, that file, check.sh, vendor, linked and the lead's shared
+inputs. The default check verifies all of them. audit-payload.json was
+restamped while its whole-graph hash still verified. audit-ownership.json
+was restamped after `git diff a70573c722` showed no change to brotli,
+module, parts or their inputs. The join order and the oracle are not
+hashed. Tests only grow and every check replays them all.
+
+[observed] assets.lsrk: 40/40 refused. The first attempt never seeded a
+fault. Its unchanged copy failed after 637 s while a scratch differential built
+a different Rust tree into the same Cargo target directory. The rerun used
+one tree.
