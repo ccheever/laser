@@ -1,0 +1,49 @@
+// Preserve the first authored conflict for the view owner's diagnostic.
+// Synthetic attributes use the element span and follow the written ones.
+fn cs_source_heading(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit events: Slice[u32], edit msg: Slice[u8], node: CsSourceNode, word: Slice[u8]) -> u32:
+  let list=cs_tree_range(id: node.attrs, ranges:)
+  let base=x.top
+  let conflict=cs_source_heading_keys(list:, edit x:, rows:, cells:, ranges:, edges:, buf:, edit stack:)
+  if x.status!=0: return CS_NONE
+  var name=CsRange(start: 0, end: 0)
+  if conflict!=CS_NONE:
+    name=cs_tree_range(id: cs_ex_cell(rows:, cells:, id: conflict, field: 0), ranges:)
+  var f: FixedArray[u32,8]=fixed_new()
+  var unused: FixedArray[u32,1]=fixed_new()
+  var keys: FixedArray[u32,1]=fixed_new()
+  var count: u32=0
+  if conflict!=CS_NONE:
+    keys[0]=name.end-name.start
+    count=1
+  let r=cs_p_heading_tag(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: unused.as_mut_slice(), keys: keys.as_slice().take(count), names: buf.tail(name.start).take(name.end-name.start), context: word, edit dst: msg, edit events:)
+  if r.status==CS_VIEW_HEADING:
+    let site=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id: conflict, field: 2))
+    return cs_source_view_message(edit x:, edit msg:, site:, prefix: b"syntax-heading-level|", n: f[3])
+  if r.status!=0 or f[3]<19: return cs_ex_full(edit x:)
+  let at=cs_ex_span(rows:, cells:, id: node.span)
+  let role=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.tail(5).take(4))
+  let heading=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.tail(10).take(7))
+  let level=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(f[3]).tail(18))
+  let label=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 1, a: heading, b: 0, c: 0, d: 0, at:)
+  let number=cs_ex_number(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, bits: cs_source_level_bits(level: r.value), at:)
+  let first=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 55, tag: 0, n: 4, a: role, b: label, c: node.span, d: 1, e: 0, g: 0)
+  let second=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 55, tag: 0, n: 4, a: level, b: number, c: node.span, d: 1, e: 0, g: 0)
+  if not cs_ex_push(edit x:, edit stk: stack, id: first): return CS_NONE
+  if not cs_ex_push(edit x:, edit stk: stack, id: second): return CS_NONE
+  return cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+
+fn cs_source_level_bits(level: u32) -> u64:
+  var num=0.0
+  for i in 0..<level: num+=1.0
+  return f64_to_bits(num)
+
+fn cs_source_heading_keys(list: CsRange, edit x: CsEx, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], buf: Slice[u8], edit stack: Slice[u32]) -> u32:
+  var conflict=CS_NONE
+  for i in list.start..<list.end:
+    let id=edges[i]
+    if not cs_ex_push(edit x:, edit stk: stack, id:): return CS_NONE
+    if conflict!=CS_NONE: continue
+    let key=cs_tree_range(id: cs_ex_cell(rows:, cells:, id:, field: 0), ranges:)
+    if cs_table_index(table: b"role\x00aria-level\x00", word: buf.tail(key.start).take(key.end-key.start))!=CS_NONE:
+      conflict=id
+  return conflict
