@@ -1,0 +1,72 @@
+from "lower.lsrk" import cl_package_band_line
+
+// A rejected package join precedes every check. A rejected checked
+// folding precedes reference diagnostics, then param entry diagnostics.
+// States 1..5 request parse, join, check, references and entries.
+// State 6 publishes. Refusals distinguish direct and lowerer errors.
+@export_abi
+pub fn cli_fold_with(state: u32, ok: bool) -> u32:
+	if state>5: return CLI_FP_NONE
+	if state==0 or ok: return state+1
+	if state==2 or state==4: return 8
+	return 7
+
+// High word selects a home to prefix to the message, plus one.
+// Zero means leave the message unchanged.
+@export_abi
+pub fn cli_fp_packaged(ids: Slice[u32], source, line: u32) -> u64:
+	facets fuel
+	for i in 0..<ids.len:
+		if ids[i]!=source: continue
+		let encoded=cl_package_band_line(band: i,line:)
+		let decoded=cl_theme_packages_band(line: encoded)
+		if as_u32(decoded>>32)==i: return as_u64(encoded)
+		return (as_u64(i+1)<<32)|as_u64(line)
+	return as_u64(line)
+
+// A disk edit is durable only after publication. A staged edit never
+// requests a disk write or restore. The host retains the preimage,
+// overlay, checked output and failure until the terminal response.
+// 1 check, 2 write, 3 publish, 4 restore, 5 advance staged text,
+// 6 complete, 7 refuse, 8 refuse with secondary failure.
+@export_abi
+pub fn cli_edit_design_token_in(state: u32, staged, ok: bool) -> u32:
+	if state==0: return 1
+	if state==1:
+		if not ok: return 7
+		if staged: return 3
+		return 2
+	if state==2 and not staged:
+		if ok: return 3
+		return 7
+	if state==3:
+		if staged:
+			if ok: return 5
+			return 7
+		if ok: return 6
+		return 4
+	if state==4 and not staged:
+		if ok: return 7
+		return 8
+	if state==5 and staged: return 6
+	return CLI_FP_NONE
+
+@export_abi
+pub fn cli_edit_design_token(found, failed: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u64=0
+	if not found:
+		cli_fp_put(edit dst:,edit n:,s: b"The app has no design. Add app.forma or select a design in app.json.")
+	else if failed:
+		cli_fp_put(edit dst:,edit n:,s: b"the app did not load; repair it before editing its design")
+	return cli_fp_finish(n:,capacity: dst.len)
+
+@export_abi
+pub fn cli_fp_restore(error, restore: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(error)!=as_u64(error.len) or base_validate(restore)!=as_u64(restore.len): return -2
+	var n: u64=0
+	cli_fp_put(edit dst:,edit n:,s: error)
+	cli_fp_put(edit dst:,edit n:,s: b"; restoring the design failed: ")
+	cli_fp_put(edit dst:,edit n:,s: restore)
+	return cli_fp_finish(n:,capacity: dst.len)

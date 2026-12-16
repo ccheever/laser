@@ -16,7 +16,7 @@ def install(work,tree,rust):
     uses=replace['splice'](uses,'/// One op of a walk:',"/// Every site whose style",(here/'reads.rs').read_text()+'\n').replace('BindingKind, Opcode, Operand, Plan','BindingKind, Plan')
     for a,z,f in [('    let via_token =','    let via_synthetic','sites'),('    let mut holds:',"    // The kinds of",'flow'),('            let found = named','            let Some(via)','origin')]:
         uses=replace['splice'](uses,a,z,(here/(f+'.rs')).read_text())
-    (src/'forma_uses.rs').write_text(replace['uses'](uses))
+    (src/'forma_uses.rs').write_text(replace['spans'](replace['uses'](uses)))
     params=replace['params']((stock/'forma_params.rs').read_text())
     (src/'forma_params.rs').write_text(params+'\n'+(here/'params.rs').read_text())
     shutil.copy(here/'loans.rs',src/'fp.rs')

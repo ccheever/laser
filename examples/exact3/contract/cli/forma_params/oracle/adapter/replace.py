@@ -5,6 +5,14 @@ def splice(s,start,end,text):
 
 def params(s):
     from pathlib import Path
+    def read(which):
+        return Path(__file__).with_name(which+'.rs').read_text()
+    s=splice(s,'    let path = crate::sources::design_path_in','    let vocab =',read('edit'))
+    s=s.replace('    if let Some(before) = cx.design_text',read('commit')+'    if let Some(before) = cx.design_text')
+    s=splice(s,'        let (plan, map) = check_with','        return Ok(exact_forma::FileEdit', '        commit(cx,&edited.text,None)?;\n')
+    s=splice(s,'        let (plan, map) = check_with','    })\n    .map_err', '        commit(cx,&edit.edited.text,Some(before))\n')
+    s=splice(s,'    let design = exact_forma::parse(text)?;', '\n}', read('fold'))
+    s=splice(s,'    let band = app', '\n}', read('packaged'))
     s=splice(s,'fn words(text:',"/// The IR's tokens with every",Path(__file__).with_name('components.rs').read_text()+'\n')
     s=splice(s,'fn short(p:',"/// The IR's `library`",'')
     s=splice(s,'    let mut groups:', '    let resolver = params::Resolver', '    let groups=group_members(app);\n')
@@ -54,3 +62,29 @@ def uses(s):
             if i<0 {return}
             let via=reads.iter().map(|t|&t.1).chain(params.iter().map(|t|&t.3)).nth(i as usize).unwrap().clone();
 ''')
+
+def spans(s):
+    from pathlib import Path
+    def read(name):return Path(__file__).with_name(name+'.rs').read_text()
+    s=splice(s,'    let slashed =','    let canonical = dir',"""    if path.is_relative() {
+        return display_path(0,[Some(&path.to_string_lossy()),None,None]).unwrap()
+    }
+""")
+    s=splice(s,'    for (p, d) in [','    for root in real.ancestors',"""    let candidates=[(path,dir),(path,canonical.as_path()),(real.as_path(),canonical.as_path())].map(|(p,d)|p.strip_prefix(d).ok().map(|s|s.to_string_lossy()));
+    if let Some(value)=display_path(0,candidates.each_ref().map(|v|v.as_deref())){return value}
+""")
+    s=splice(s,'        if let (Some(name), Ok(rest))','\n}',"""        if let Ok(rest)=real.strip_prefix(root) {
+            if let Some(value)=display_path(1,[named.as_deref(),Some(&rest.to_string_lossy()),None]){return value}
+        }
+    }
+    let name=real.file_name().unwrap_or_default().to_string_lossy();
+    display_path(2,[Some(&name),None,None]).unwrap()""")
+    s=splice(s,'                match (k.as_str(), &*x)', '\n            }',"""                if cli_k::cli_relative_files(k.as_bytes(),x.is_string()).unwrap(){
+                    *x=Value::from(shown(std::path::Path::new(x.as_str().unwrap()),dir));
+                } else {relative(x,dir)}""")
+    start=s.index('pub fn motion_instances(')
+    body=s[start:].replace('    let index = by_span(map);','')
+    body=splice(body,'    // Each literal inside','    let mut out = Vec::new();',read('motion'))
+    body=splice(body,'        let element = paths','        if found.is_empty()',read('instances'))
+    body=body.replace('        for site in found {','        for &index in found {\n            let site=index as usize;')
+    return s[:start]+body+'\n'+read('paths')

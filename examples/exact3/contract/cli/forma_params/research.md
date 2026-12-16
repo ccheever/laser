@@ -85,3 +85,42 @@ once, at the first loss, even when a later branch keeps it. A new test
 initially expected [0,1] for the default "a/#b,c a". The first branch x
 also loses c, so the correct order is [3,0,1]. Both native arms and Pilot
 rejected that test expectation. The original 73 integration cases passed.
+
+## Publication and folding
+
+The app reader uses the lead's AppParams table to invalidate a stale
+shown index when its revision changes. The Rust ABI consumes just the
+status and caches the lowerer's K-built spelling table in a OnceLock.
+The table operations and stale-token refusal have private replay cases.
+
+The edit controller keeps the write ahead of publication on disk and
+sends a restore request only when publication failed after the write.
+The overlay path advances text only after acceptance. The host keeps
+the before image, compile output and callback, invokes the compiler,
+and supplies filesystem completions. K chooses the failure to publish,
+including a compound restore error. The fold controller sequences parsing,
+package joins, checking, package references and parameter entries.
+The checked objects and errors are still provider results.
+
+## Source locations
+
+The path writer tries app suffixes in original and canonical order,
+then a named ancestor and finally the outside basename. Backslashes
+are normalized in relative suffixes only. The harness captured five
+path results from the original crate. Eight style results compare
+duplicate bindings and columns including values beyond u32. Element
+selection is tested separately with overlapping intervals and path
+priority. Source paths, JSON decoding, OS path operations, manifest
+names and the live element traversal remain borrowed. The locations
+group's mapped style positions do not supply this element and binding
+index. Its ordinal order is the source map's order.
+
+## Timing and memory
+
+The seven alternating pairs in oracle/bench.json used 1,009 spelling pairs
+repeated 500 times. Median K time was 21,862,083 ns and median Rust time
+was 15,053,875 ns. Both median peak process sizes were 1,966,080 bytes
+on macOS. These include process costs, and the K side crosses the ABI and
+validates UTF-8 while the Rust caller already holds strings. K was slower
+in this sample. The workload says little about allocation and repeated
+packet packing for a complete graph. Retain the Rust path in production.

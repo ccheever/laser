@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+policy.lsrk	9	1	state>5	true	refused	1	if state>5: return CLI_FP_NONE
+policy.lsrk	9	1	state>5	false	refused	1	if state>5: return CLI_FP_NONE
+policy.lsrk	10	1	or	and	refused	1	if state==0 or ok: return state+1
+policy.lsrk	11	1	or	and	refused	1	if state==2 or state==4: return 8
+policy.lsrk	11	1	==	!=	refused	2	if state==2 or state==4: return 8
+policy.lsrk	11	1	state==2 or state==4	true	refused	1	if state==2 or state==4: return 8
+policy.lsrk	20	1	!=	==	refused	2	if ids[i]!=source: continue
+policy.lsrk	23	1	==	!=	refused	1	if as_u32(decoded>>32)==i: return as_u64(encoded)
+policy.lsrk	23	1	as_u32(decoded>>32)==i	true	refused	1	if as_u32(decoded>>32)==i: return as_u64(encoded)
+policy.lsrk	23	1	as_u32(decoded>>32)==i	false	refused	1	if as_u32(decoded>>32)==i: return as_u64(encoded)
+policy.lsrk	34	1	==	!=	refused	1	if state==0: return 1
+policy.lsrk	34	1	state==0	true	refused	1	if state==0: return 1
+policy.lsrk	34	1	state==0	false	refused	1	if state==0: return 1
+policy.lsrk	35	1	==	!=	refused	1	if state==1:
+policy.lsrk	36	1	not ok	false	refused	1	if not ok: return 7
+policy.lsrk	36	1	not	(removed)	refused	1	if not ok: return 7
+policy.lsrk	36	1	not ok	true	refused	1	if not ok: return 7
+policy.lsrk	37	1	staged	false	refused	1	if staged: return 3
+policy.lsrk	39	1	not	(removed)	refused	1	if state==2 and not staged:
+policy.lsrk	39	1	state==2 and not staged	true	refused	1	if state==2 and not staged:
+policy.lsrk	40	1	ok	true	refused	1	if ok: return 3
+policy.lsrk	40	1	ok	false	refused	1	if ok: return 3
+policy.lsrk	42	1	==	!=	refused	1	if state==3:
+policy.lsrk	42	1	state==3	true	refused	1	if state==3:
+policy.lsrk	43	1	staged	true	refused	1	if staged:
+policy.lsrk	44	1	ok	true	refused	1	if ok: return 5
+policy.lsrk	44	1	ok	false	refused	1	if ok: return 5
+policy.lsrk	46	1	ok	true	refused	1	if ok: return 6
+policy.lsrk	48	1	not	(removed)	refused	1	if state==4 and not staged:
+policy.lsrk	48	1	and	or	refused	1	if state==4 and not staged:
+policy.lsrk	48	1	state==4 and not staged	false	refused	1	if state==4 and not staged:
+policy.lsrk	48	1	state==4 and not staged	true	refused	1	if state==4 and not staged:
+policy.lsrk	49	1	ok	false	refused	1	if ok: return 7
+policy.lsrk	51	1	state==5 and staged	true	refused	1	if state==5 and staged: return 6
+policy.lsrk	51	1	==	!=	refused	1	if state==5 and staged: return 6
+policy.lsrk	60	1	failed	false	refused	1	else if failed:
+policy.lsrk	60	1	failed	true	refused	1	else if failed:
+policy.lsrk	67	1	!=	==	refused	1	if base_validate(error)!=as_u64(error.len) or base_validate(restore)!=as_u64(restore.len): return -2
+policy.lsrk	67	1	base_validate(error)!=as_u64(error.len) or base_validate(restore)!=as_u64(restore.len)	true	refused	2	if base_validate(error)!=as_u64(error.len) or base_validate(restore)!=as_u64(restore.len): return -2
+policy.lsrk	67	1	!=	==	refused	1	if base_validate(error)!=as_u64(error.len) or base_validate(restore)!=as_u64(restore.len): return -2

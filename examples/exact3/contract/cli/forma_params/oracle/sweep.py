@@ -12,6 +12,15 @@ def sweep(name,update):
             subset=['width','reads']
             (root/'width.lsrk').write_text(Path('vendor/core-eval/wire.lsrk').read_text().splitlines()[0]+'\n'+next(l for l in Path('index.lsrk').read_text().splitlines() if l.startswith('const CLI_FP_NONE'))+'\n')
             tests=bytecode.tests(c.oracle,c.literal)
+        elif name=='spans':
+            import spans
+            subset=base+['uses','spans']
+            tests=spans.tests(c.oracle,c.literal)
+        elif name=='policy':
+            import providers,policy
+            providers.stage(root)
+            subset=base+['params','policy']
+            tests=policy.tests(c.oracle,c.literal)
         elif name=='components':
             import components
             subset=base+['components']
@@ -37,7 +46,7 @@ def sweep(name,update):
         for f in subset:
             if f!='width': shutil.copy(f+'.lsrk',root)
         for f in ('fault.py','wasm.js'): shutil.copy(c.oracle/f,root)
-        if name in ('components','sites'):
+        if name in ('components','sites','spans'):
             runner=root/'fault.py'
             runner.write_text(runner.read_text().replace('args,text=True','args,text=True,timeout=8 if args[0]=="node" else 90'))
         (root/'vectors').write_text(tests)
@@ -63,3 +72,20 @@ def sweep(name,update):
         return evidence
 if __name__=='__main__':
     for m in sys.argv[1:] or all_modules: sweep(m,True)
+
+def verify():
+    leftovers=set()
+    summary={}
+    for name in all_modules:
+        record=sweep(name,False)
+        summary[name]={k:record[k] for k in ('command','seeded','refused','sha256')}
+        with (c.oracle/'sweeps'/(name+'.tsv')).open() as f:
+            for r in csv.DictReader(f,delimiter='\t'):
+                assert r['result'] in ('refused','SURVIVED')
+                if r['result']=='SURVIVED':
+                    leftovers.add((r['file'],r['line'],r['became']))
+        assert record['seeded']==40 and record['refused']>0
+    with open('mutation-survivors.tsv') as f:
+        ledger={(r['file'],r['line'],r['change']) for r in csv.DictReader(f,delimiter='\t') if r['reason']}
+    assert leftovers==ledger, (leftovers-ledger,ledger-leftovers)
+    return summary

@@ -11,6 +11,7 @@ def collect(rust,work,oracle,libs,args,run,mode):
     (work/'reference_reads.rs').write_text(uses[uses.index('#[derive(Default)]'):uses.index('/// Every site whose style')])
     shutil.copy(oracle/'code.rs',work)
     shutil.copy(oracle/'extra.rs',work)
+    shutil.copy(oracle/'spans.rs',work)
     shutil.copy(oracle/'adapter/packet.rs',work/'fp_packet.rs')
     (work/'loans.rs').write_text((oracle/'adapter/loans.rs').read_text().replace('crate::forma_levels::','crate::level_api::'))
     os.environ["EXACT_ROOT"]=str(rust)
@@ -31,6 +32,8 @@ def collect(rust,work,oracle,libs,args,run,mode):
     assert (work/'extra.tsv').read_bytes()==(oracle/'extra.tsv').read_bytes()
     if mode=='capture': shutil.copy(work/'code.tsv',oracle)
     assert (work/'code.tsv').read_bytes()==(oracle/'code.tsv').read_bytes()
+    if mode=='capture': shutil.copy(work/'spans.tsv',oracle)
+    assert (work/'spans.tsv').read_bytes()==(oracle/'spans.tsv').read_bytes()
     return len(path.read_text().splitlines())
 
 def tests(oracle,literal):

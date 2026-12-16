@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+components.lsrk	8	1	or	and	refused	1	if n>groups.len or n>shorts.len: return -1
+components.lsrk	8	1	n>groups.len or n>shorts.len	true	refused	1	if n>groups.len or n>shorts.len: return -1
+components.lsrk	8	1	>	>=	refused	1	if n>groups.len or n>shorts.len: return -1
+components.lsrk	8	1	>	>=	refused	1	if n>groups.len or n>shorts.len: return -1
+components.lsrk	10	1	<	<=	refused	0	for i in 0..<n:
+components.lsrk	15	1	cli_fp_same(b:,x: id,y: other)	true	refused	1	if cli_fp_same(b:,x: id,y: other):
+components.lsrk	19	1	g==count	false	refused	1	if g==count: count+=1
+components.lsrk	23	1	cli_fp_unique(b:,owner: name.tail(start))	false	refused	1	if cli_fp_unique(b:,owner: name.tail(start)): shorts[i]=start
+components.lsrk	33	1	<	<=	refused	0	for i in 0..<n:
+components.lsrk	35	1	not	(removed)	refused	1	if not cli_fp_equal(b:,id: b.read_u32_le(row),key: word): continue
+components.lsrk	37	1	seen.at(j)==i	true	refused	1	if seen.at(j)==i: return true
+components.lsrk	37	1	true	false	refused	1	if seen.at(j)==i: return true
+components.lsrk	45	1	<	<=	refused	1	while i<s.len:
+components.lsrk	46	1	not	(removed)	refused	9	if not cli_fp_part(s[i]):
+components.lsrk	46	1	not cli_fp_part(s[i])	false	refused	9	if not cli_fp_part(s[i]):
+components.lsrk	50	1	<	<=	refused	1	while i<s.len and cli_fp_part(s[i]): i+=1
+components.lsrk	51	1	false	true	refused	1	if not cli_fp_enqueue(b:,word: s.tail(start).take(i-start),edit seen:): return false
+components.lsrk	51	1	not cli_fp_enqueue(b:,word: s.tail(start).take(i-start),edit seen:)	true	refused	1	if not cli_fp_enqueue(b:,word: s.tail(start).take(i-start),edit seen:): return false
+components.lsrk	57	1	<	<=	refused	1	while i<seen.len:
+components.lsrk	64	1	not	(removed)	refused	1	if not cli_fp_enqueue(b:,word: b.tail(id+4).take(b.read_u32_le(id)),edit seen:): return false
+components.lsrk	64	1	not cli_fp_enqueue(b:,word: b.tail(id+4).take(b.read_u32_le(id)),edit seen:)	true	refused	1	if not cli_fp_enqueue(b:,word: b.tail(id+4).take(b.read_u32_le(id)),edit seen:): return false
+components.lsrk	71	1	not cli_fp_scan(b:,id: b.read_u32_le(edge+4),edit seen:)	false	refused	1	if not cli_fp_scan(b:,id: b.read_u32_le(edge+4),edit seen:): return false
+components.lsrk	71	1	false	true	refused	1	if not cli_fp_scan(b:,id: b.read_u32_le(edge+4),edit seen:): return false
+components.lsrk	80	1	not cli_fp_scan(b:,id: value,edit seen: direct)	true	refused	1	if not cli_fp_scan(b:,id: value,edit seen: direct): return -2
+components.lsrk	80	1	not cli_fp_scan(b:,id: value,edit seen: direct)	false	refused	1	if not cli_fp_scan(b:,id: value,edit seen: direct): return -2
+components.lsrk	86	1	not cli_fp_scan(b:,id: cli_fp_at(b:,list: branches,i:),edit seen: kept)	false	refused	1	if not cli_fp_scan(b:,id: cli_fp_at(b:,list: branches,i:),edit seen: kept): return -2
+components.lsrk	86	1	not cli_fp_scan(b:,id: cli_fp_at(b:,list: branches,i:),edit seen: kept)	true	refused	1	if not cli_fp_scan(b:,id: cli_fp_at(b:,list: branches,i:),edit seen: kept): return -2
+components.lsrk	86	1	not	(removed)	refused	1	if not cli_fp_scan(b:,id: cli_fp_at(b:,list: branches,i:),edit seen: kept): return -2
+components.lsrk	87	1	not cli_fp_expand(b:,edit seen: kept)	false	refused	1	if not cli_fp_expand(b:,edit seen: kept): return -2
+components.lsrk	87	1	not	(removed)	refused	1	if not cli_fp_expand(b:,edit seen: kept): return -2
+components.lsrk	87	1	not cli_fp_expand(b:,edit seen: kept)	true	refused	1	if not cli_fp_expand(b:,edit seen: kept): return -2
+components.lsrk	88	1	<	<=	refused	0	for j in 0..<direct.len:
+components.lsrk	90	1	==	!=	refused	1	if id==CLI_FP_NONE: continue
+components.lsrk	90	1	id==CLI_FP_NONE	true	refused	1	if id==CLI_FP_NONE: continue
+components.lsrk	91	1	false	true	refused	1	var found=false
+components.lsrk	93	1	kept.at(k)==id	false	refused	1	if kept.at(k)==id: found=true
+components.lsrk	93	1	true	false	refused	1	if kept.at(k)==id: found=true
+components.lsrk	94	1	found	true	refused	1	if found: continue
+components.lsrk	94	1	found	false	refused	1	if found: continue
+components.lsrk	95	1	>=	>	refused	1	if count>=dst.len: return -1

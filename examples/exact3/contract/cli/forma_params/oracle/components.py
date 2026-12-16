@@ -50,4 +50,17 @@ pub fn test_cli_fp_pinning() -> bool:
         body+=f'\tif {call}.take_mut({len(expected)}))!={len(expected)}: return false\n'
         for i,x in enumerate(expected):body+=f'\tif dst[{i}]!={x}: return false\n'
         if expected:body+=f'\tif {call}.take_mut({len(expected)-1}))!=-1: return false\n'
-    return body+'\treturn true\n'
+    # One u32 fits, the extra alias of p must refuse.
+    body+=f"""
+	return true
+
+@export_abi
+pub fn test_cli_fp_queue_limit() -> bool:
+	facets fuel
+	let b={literal(b)}
+	var small: Arena[u32]=arena_new(4)
+	if not small.push(5): return false
+	if cli_fp_scan(b:,id: {value},edit seen: small): return false
+	return not cli_fp_expand(b:,edit seen: small)
+"""
+    return body

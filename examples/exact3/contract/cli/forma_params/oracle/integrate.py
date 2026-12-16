@@ -67,6 +67,7 @@ def run():
     subprocess.run(['python3',shared/'integrate.py','stock','forma_params'],cwd=work,env=env,check=True)
     for m in ['levels','params','uses']:
         (tree/('contract/cli/src/forma_'+m+'.rs')).touch()
+    (here/'oracle/integration.json').unlink(missing_ok=True)
     stock=suite('stock')
     runpy.run_path(str(here/'oracle/adapter/install.py'))['install'](work,tree,rust)
     env['RUSTC_WRAPPER']=str(shared/'compiler.py')
@@ -84,6 +85,11 @@ def run():
     result['rung3']=all(not r['exit'] and not r['missing'] and not r['aborted'] and not r['failures'] and r['exact-agent-mcp']['passed'] for r in result['runs'])
     output=json.dumps(result,indent=2).replace(str(work),'$WORK').replace(str(tmp),'$FIXTURES')
     (here/'oracle/integration.json').write_text(output+'\n')
-    return not (b-a or adapted['missing'] or not adapted['exact-agent-mcp']['passed'])
+    calls=result.get('calls',{})
+    assert len(calls)==len(expected) and all(v for k,v in calls.items() if k.startswith('forma_levels::'))
+    assert set().union(*calls.values()) >= {'cli_fp_answer','cli_components','cli_params_of','cli_fold_with','cli_sites','cli_fp_reads'}
+    for key in ('contract','exact-agent-mcp'):
+        assert sum(stock[key].values())+len(stock['aborted'])==sum(adapted[key].values())+len(adapted['aborted'])
+    return not (b-a or stock['missing'] or adapted['missing'] or not adapted['exact-agent-mcp']['passed'] or adapted['exact-agent-mcp']['failed'])
 if __name__=='__main__':
     sys.exit(0 if run() else 1)

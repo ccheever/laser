@@ -4,6 +4,7 @@ use serde_json::json;
 use std::io::Write;
 mod code;
 mod extra;
+mod spans;
 mod loans;
 use loans::Packet;
 fn collect(dir: &std::path::Path) {
@@ -18,6 +19,7 @@ fn collect(dir: &std::path::Path) {
         .unwrap()
         .ends_with("a_base_a_role_and_an_expression")
     {
+        spans::capture(dir);
         extra::capture(&app);
         code::capture();
         let mut app = app.clone();

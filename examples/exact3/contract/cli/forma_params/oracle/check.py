@@ -14,7 +14,7 @@ if mode == 'replay':
     temp = tempfile.TemporaryDirectory(dir=work)
     work = Path(temp.name)
 env['TMPDIR'] = str(work)
-modules = ['words','index','levels','answers','queries','params','uses','reads','sites','components']
+modules = ['words','index','levels','answers','queries','params','uses','reads','sites','components','policy','spans']
 info = dict(host=platform.platform(), rungs={'1':[], '2':[], '3':[]})
 
 def run(cmd, cwd=work, rung=2, data=None):
@@ -99,8 +99,8 @@ def stage():
     assert 'approved' in info['rungs']['1'][-1]
 
 def replay():
-    import extra,bytecode,sites,components
-    s=(work/'forma.lsrk').read_text()+'\n'+cases()+'\n'+extra.tests(oracle,literal)+"\n"+bytecode.tests(oracle,literal)+sites.tests(oracle,literal)+components.tests(oracle,literal)
+    import extra,bytecode,sites,components,policy,spans
+    s=(work/'forma.lsrk').read_text()+'\n'+cases()+'\n'+extra.tests(oracle,literal)+"\n"+bytecode.tests(oracle,literal)+sites.tests(oracle,literal)+components.tests(oracle,literal)+policy.tests(oracle,literal)+spans.tests(oracle,literal)
     (work/'cases.lsrk').write_text(s)
     expected=re.findall(r'^pub fn (test_\w+)\(',s,re.M)
     p=json.loads(run([laser,'test','cases.lsrk','--pilot-fuel','200000000','--json']))
@@ -132,6 +132,12 @@ def main():
                 rustc_version=run(['rustc','--version']).strip())
     harvest()
     replay()
+    info['observations']={f.stem:len(f.read_text().splitlines()) for f in sorted(oracle.glob('*.tsv'))}
+    info['implementation']={m:hashlib.sha256(Path(m+'.lsrk').read_bytes()).hexdigest() for m in modules}
+    if mode in ('check','verify'):
+        import sweep
+        info['sweeps']=sweep.verify()
+        print('Verified',len(info['sweeps']),'mutation records',flush=True)
     Path('evidence.json').write_text(json.dumps(info,indent=2)+'\n')
 
 if __name__=="__main__": main()
