@@ -312,3 +312,34 @@ Every survivor was then rerun against the final check: 2,488 of the
 2,603 faults are refused or time out and 115 survive (111 distinct
 changes), each with its reason in `mutation-survivors.tsv`; per-fault
 results are in `oracle/mutations.tsv`.
+
+## Third round: what a refusal leaves behind (compiler 3214567e)
+
+The second audit (astra, 912b4d553a) refuted the port on behaviour after
+a refusal. Rust rigs are ordinary values: a panic part-way through a
+step leaves every field written before it, and a caller that catches the
+panic keeps using the rig. The port had treated a refusal as atomic (the
+adapter kept the state from before the call), and K's order of writes
+had been chosen only to produce the same successful results.
+
+Both were changed (see AUDIT-RESPONSE.md). The lesson for other wrappers
+of stateful Rust objects: a refusal is a result *and* a state
+transition. Two tools made the order visible. The random rig-tree
+generator now continues after each panic with the same rig, which turned
+up four order differences the five reproducers did not (Frame replaying a
+shot that carried a folded cut, a Director projection recorded before
+its check, Follow's lens being built by `clamp` even without bounds, and
+a child panic inside a wrapper losing the wrapper's progress). A view
+with an infinite shift and callers' rigs with invalid lenses make lens
+refusals common in it.
+
+Matching the order cost state in two places where Rust keeps a local
+across a child call: Orbit's taken cut and Director's next source slot
+ride in Frame's outside count, which neither uses. Rust's `Framed`
+validates a projection before caching it; the K child slot now does the
+same.
+
+Nested interruptions measured on an 8 MiB stack: stock about 19,900,
+adapter about 12,600 after moving its buffers to the heap and stepping a
+child before its slot's K call (under 1,024 before). The gap is in the
+adapter's frames, not in K, which returns before the host recurses.
