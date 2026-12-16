@@ -260,103 +260,151 @@ impl Sink for Quiet {
     }
 }
 
-fn ask(cx: &LowerCx, r: &Row, inherited: bool) -> Result<bool, LowerError> {
+struct Verdicts {
+    after: Vec<u32>,
+    passed: Vec<u8>,
+    errors: Vec<Option<LowerError>>,
+}
+
+// The checker issues exactly one request per call. The cursor and
+// replies retain the same ordinals across the full provider dialogue.
+fn ask<'a>(
+    cx: &LowerCx,
+    r: &'a Row,
+    inherited: bool,
+    generation: u64,
+    ordinal: u32,
+    catalogs: &Catalogs<'a>,
+    spans: &mut Vec<Span>,
+    result: &mut Verdicts,
+) {
     let a = &r.attr;
     let mut uses = vec![];
-    let mut unread = false;
-    let ancestors = r.within.as_ref().map_or(0, |w| word(w.len()));
-    let mut completed = 0;
-    let mut numeric = 0;
-    let target_id = target(a);
-    let op = loop {
-        match k::cl_rows_service(
-            a.name.as_bytes(),
-            target_id,
-            ancestors,
-            completed,
-            inherited,
-            unread,
-            r.fonts.is_some(),
-            r.computed.is_some(),
-            numeric,
-        )
-        .unwrap()
-        {
-            step @ (8 | 9) => {
-                let f = if step == 8 {
-                    &r.within.as_ref().unwrap()[completed as usize]
-                } else {
-                    r.fonts.as_ref().unwrap()
-                };
-                match crate::fonts::font_uses(
-                    &f.attrs,
-                    |name| measure(cx, name),
-                    |name| declared(&f.declared.fonts, name),
-                ) {
-                    Err(_) => unread = true,
-                    Ok(u) if step == 9 => uses = u,
-                    Ok(_) => {}
-                }
-                completed += 1;
-            }
-            10 => numeric = 1 + u32::from(leaves(&a.value).0),
-            op => break op,
-        }
-    };
+    let within = (0..r.within.as_ref().map_or(0, |w| word(w.len()))).collect::<Vec<_>>();
     let scope = contract_types::Scope::default();
     let shapes = contract_types::Shapes::default();
     let ids = crate::tags::rows(a);
-    match op {
-        0 => return Ok(true),
-        1 => return Ok(false),
-        2 | 3 => {
-            let f = r.fonts.as_ref().unwrap();
-            let kind = if op == 2 {
-                forma::Kind::Type
-            } else {
-                forma::Kind::Family
-            };
-            return crate::type_tokens::tokens_named(
-                cx,
-                a,
-                kind,
-                if op == 2 { &uses } else { &[] },
-                &f.declared.fonts,
-                f.children,
-            )
-            .map(|r| r.is_some());
-        }
-        4 => {
-            for (i, id) in ids.iter().enumerate() {
-                let part = Attr {
-                    value: component(a, i)?,
-                    ..a.clone()
+    let styles = ids.iter().map(|id| *id as u8).collect::<Vec<_>>();
+    let target_id = target(a);
+    let mut cursor = [0; 12];
+    let mut reply = vec![];
+    let mut diagnostic = None;
+    loop {
+        let op = k::cl_rows_ask(
+            generation,
+            word(generation as usize),
+            ordinal,
+            target_id,
+            inherited,
+            r.fonts.is_some(),
+            r.computed.is_some(),
+            a.name.as_bytes(),
+            &within,
+            &styles,
+            &reply,
+            &mut cursor,
+            &mut result.after,
+            &mut result.passed,
+        )
+        .unwrap();
+        let input = cursor[9] as usize;
+        let part = cursor[7] as usize;
+        let selected = if cursor[5] == u64::from(u32::MAX) {
+            &[][..]
+        } else {
+            &uses[..]
+        };
+        let answer: Result<u32, LowerError> = match op {
+            11 => {
+                if cursor[10] != u64::from(u32::MAX) {
+                    assert_eq!(cursor[11], u64::from(ordinal));
+                    result.errors[cursor[10] as usize] = Some(diagnostic.take().unwrap());
+                }
+                return;
+            }
+            8 | 9 => {
+                let f = if op == 8 {
+                    &r.within.as_ref().unwrap()[input]
+                } else {
+                    r.fonts.as_ref().unwrap()
                 };
+                crate::fonts::font_uses(
+                    &f.attrs,
+                    |name| measure(cx, name),
+                    |name| {
+                        catalogs
+                            .borrow_mut()
+                            .entry(Arc::as_ptr(&f.declared))
+                            .or_insert_with(|| Families::new(generation, &f.declared))
+                            .lookup(name)
+                    },
+                )
+                .map(|list| {
+                    if op == 9 {
+                        uses = list;
+                    }
+                    word(input)
+                })
+            }
+            10 => Ok(u32::from(leaves(&a.value).0)),
+            2 | 3 => {
+                let f = r.fonts.as_ref().unwrap();
+                let kind = if op == 2 {
+                    forma::Kind::Type
+                } else {
+                    forma::Kind::Family
+                };
+                crate::type_tokens::tokens_named(
+                    cx,
+                    a,
+                    kind,
+                    selected,
+                    &f.declared.fonts,
+                    f.children,
+                )
+                .map(|r| u32::from(r.is_some()))
+            }
+            4 => component(a, part).and_then(|value| {
+                assert_eq!(ids[part] as usize, input);
+                let attr = Attr { value, ..a.clone() };
                 style_value(
                     cx,
-                    &part,
-                    &[*id],
-                    &literal_ty(&part.value),
-                    &uses,
+                    &attr,
+                    &[ids[part]],
+                    &literal_ty(&attr.value),
+                    selected,
                     &scope,
                     &shapes,
-                )?;
+                )
+                .map(|_| 0)
+            }),
+            5 => {
+                let (ty, t) = r.computed.as_ref().unwrap();
+                style_value(cx, a, &ids, ty, selected, &t.scope, &t.shapes).map(|_| 0)
             }
-        }
-        5 => {
-            let (ty, t) = r.computed.as_ref().unwrap();
-            style_value(cx, a, &ids, ty, &uses, &t.scope, &t.shapes)?;
-        }
-        6 | 7 => {
-            let ty = if op == 6 { Ty::Number } else { Ty::String };
-            style_value(cx, a, &ids, &ty, &uses, &scope, &shapes)?;
-        }
-        _ => unreachable!(),
+            6 | 7 => {
+                let ty = if op == 6 { Ty::Number } else { Ty::String };
+                style_value(cx, a, &ids, &ty, selected, &scope, &shapes).map(|_| 0)
+            }
+            _ => panic!("invalid row request {op}"),
+        };
+        let none = u64::from(u32::MAX);
+        let (value, error, span) = match answer {
+            Ok(value) => (u64::from(value), none, none),
+            Err(_) if op == 8 || op == 9 => (0, u64::from(ordinal), none),
+            Err(e) => {
+                let e = super::shown_errors(cx, vec![e]).remove(0);
+                let span = word(spans.len());
+                spans.push(e.span);
+                diagnostic = Some(e);
+                (0, u64::from(ordinal), u64::from(span))
+            }
+        };
+        reply.clear();
+        reply.extend([u64::from(op), cursor[3], value, error, span]);
     }
-    Ok(true)
 }
 
-type Verdict = Result<bool, LowerError>;
 fn provider(
     design: &forma::Design,
     folded: Option<&forma::Folding>,
@@ -364,7 +412,8 @@ fn provider(
     ids: &[u32],
     exprs: &[(String, bool)],
     params: &[crate::params::ParamToken],
-) -> Option<Vec<Verdict>> {
+    spans: &mut Vec<Span>,
+) -> Option<Verdicts> {
     let mut d = design.clone();
     let origin = Origin::Inline(vec![]);
     let mut sink = Quiet {
@@ -385,20 +434,33 @@ fn provider(
     sink.cx.params = params.to_vec();
     let (entries, _scope) = bind(&mut sink, folding, &names, &profiled, &origin);
     let dials = super::inherit::selected_dials(&entries, &sink.inherited);
-    Some(
-        ids.iter()
-            .map(|&id| {
-                let r = &rows[id as usize];
-                let skip = super::inherit::unsaid(
-                    &dials,
-                    &r.attr,
-                    #[cfg(test)]
-                    &entries,
-                );
-                ask(&sink.cx, r, skip).map_err(|e| super::shown_errors(&sink.cx, vec![e]).remove(0))
-            })
-            .collect(),
-    )
+    let mut result = Verdicts {
+        after: vec![u32::MAX; rows.len()],
+        passed: vec![0; rows.len()],
+        errors: vec![None; rows.len()],
+    };
+    let catalogs = Catalogs::default();
+    let generation = if folded.is_some() { 1 } else { 2 };
+    for &id in ids {
+        let r = &rows[id as usize];
+        let skip = super::inherit::unsaid(
+            &dials,
+            &r.attr,
+            #[cfg(test)]
+            &entries,
+        );
+        ask(
+            &sink.cx,
+            r,
+            skip,
+            generation,
+            id,
+            &catalogs,
+            spans,
+            &mut result,
+        );
+    }
+    Some(result)
 }
 
 /// Rows that passed before the write and fail after it.
@@ -476,23 +538,9 @@ fn query(
     if k::cl_rows_request(first, stale, word(ids.len()), &[]).unwrap() == 0 {
         return None;
     }
-    let mut errors = vec![None; rows.len()];
-    let mut after = vec![u32::MAX; rows.len()];
-    for (&id, v) in ids
-        .iter()
-        .zip(provider(design, Some(folded), rows, &ids, exprs, params)?)
-    {
-        after[id as usize] = match v {
-            Ok(true) => u32::MAX - 1,
-            Ok(false) => u32::MAX - 2,
-            Err(e) => {
-                let span = word(spans.len());
-                spans.push(e.span);
-                errors[id as usize] = Some(e);
-                span
-            }
-        };
-    }
+    let Verdicts {
+        mut after, errors, ..
+    } = provider(design, Some(folded), rows, &ids, exprs, params, &mut spans)?;
     let sites = locations(&spans);
     let mut previous = vec![0; rows.len()];
     let request = k::cl_rows_review(
@@ -517,13 +565,7 @@ fn query(
         2 => {
             let prior = before.unwrap()()?;
             let ids = &previous[..(request >> 32) as usize];
-            let mut passed = vec![0; rows.len()];
-            for (&id, v) in ids
-                .iter()
-                .zip(provider(&prior, None, rows, ids, exprs, params)?)
-            {
-                passed[id as usize] = u8::from(matches!(v, Ok(true)));
-            }
+            let passed = provider(&prior, None, rows, ids, exprs, params, &mut vec![])?.passed;
             k::cl_rows_check(&after, &places, &coords, &passed, &mut dst).unwrap()
         }
         3 => k::cl_rows_first_failing(&after, &places, &coords, stale, &mut dst).unwrap(),

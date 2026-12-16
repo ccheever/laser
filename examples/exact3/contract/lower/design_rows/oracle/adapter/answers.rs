@@ -32,33 +32,77 @@ fn measure(cx: &LowerCx, name: &str) -> Option<(forma::Kind, Vec<String>)> {
     Some((kind, crate::scale::expanded(kind, &list)))
 }
 
-fn declared(fonts: &BTreeMap<String, DeclaredFont>, name: &str) -> Option<DeclaredFont> {
-    let mut keys = Tape::default();
-    let mut pairs = vec![];
-    let mut input = vec![];
-    for (n, f) in fonts {
-        keys.text(n);
-        let id = keys.finish();
-        keys.text(&n.to_ascii_lowercase());
-        for &(w, it) in &f.faces {
-            pairs.extend([u32::from(w), u32::from(it)]);
+// One projection for each immutable Declared loan in a preview.
+// Only handles and the original face tuples cross the boundary.
+struct Families<'a> {
+    generation: u64,
+    book: [u64; 3],
+    text: Vec<u8>,
+    names: Vec<u64>,
+    slots: Vec<u64>,
+    exact: Vec<u32>,
+    fonts: Vec<&'a DeclaredFont>,
+    pairs: Vec<u32>,
+}
+impl<'a> Families<'a> {
+    fn new(generation: u64, declared: &'a Declared) -> Self {
+        let n = declared.fonts.len();
+        let mut f = Self {
+            generation,
+            book: [0; 3],
+            text: vec![],
+            names: vec![0; 8 * n + 4],
+            slots: vec![0; 12 * n + 4],
+            exact: vec![0; n],
+            fonts: vec![],
+            pairs: vec![],
+        };
+        let mut ends = vec![];
+        for (name, font) in &declared.fonts {
+            f.text.extend(name.as_bytes());
+            for &(weight, italic) in &font.faces {
+                f.pairs.extend([u32::from(weight), u32::from(italic)]);
+            }
+            ends.extend([word(f.text.len()), word(f.pairs.len())]);
+            f.fonts.push(font);
         }
-        input.extend([id, keys.finish(), word(pairs.len())]);
+        f.text.resize(2 * f.text.len(), 0);
+        let count = k::cl_rows_catalog(
+            generation,
+            &ends,
+            &f.pairs,
+            &mut f.text,
+            &mut f.names,
+            &mut f.slots,
+            &mut f.book,
+            &mut f.exact,
+        )
+        .unwrap();
+        assert_eq!(count, word(n) + 1);
+        f
     }
-    keys.text(&name.to_ascii_lowercase());
-    let last = keys.finish();
-    let ids = keys.ids();
-    for r in input.chunks_exact_mut(3) {
-        for id in &mut r[..2] {
-            *id = ids[*id as usize];
+
+    fn lookup(&mut self, name: &str) -> Option<DeclaredFont> {
+        self.text.truncate(self.book[2] as usize);
+        self.text.extend(name.as_bytes());
+        match k::cl_rows_declared(
+            self.generation,
+            &self.book,
+            &self.exact,
+            &mut self.text,
+            &mut self.names,
+            &mut self.slots,
+        )
+        .unwrap()
+        {
+            0 | u32::MAX => unreachable!("invalid font snapshot"),
+            1 => None,
+            n => Some(self.fonts[(n - 2) as usize].clone()),
         }
-    }
-    match k::cl_rows_declared(&input, &pairs, ids[last as usize]).unwrap() {
-        0 | u32::MAX => unreachable!(),
-        1 => None,
-        n => Some(fonts.values().nth((n - 2) as usize).unwrap().clone()),
     }
 }
+
+type Catalogs<'a> = std::cell::RefCell<std::collections::HashMap<*const Declared, Families<'a>>>;
 
 fn style_value(
     cx: &LowerCx,

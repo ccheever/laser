@@ -13,9 +13,9 @@ and folded entries. No handle or edit loan crosses generations.
 | Said, grouped, kept, typed | ClDesignSaid, cl_rows_grouped, cl_rows_kept, cl_rows_typed, cl_rows_program, cl_rows_calls, cl_rows_types, cl_rows_lexical, cl_rows_unify | Scan lends occurrences. K selects representatives and typing requests |
 | Typing, new, pushed, eq | ClTyping, cl_rows_typing_new, cl_rows_typing_pushed, cl_rows_typing_eq | Generation owns immutable scope and shape handles. Push creates a new scope |
 | Fonts, of, font_row | ClFonts, cl_rows_document, cl_rows_class, cl_rows_fonts_of, cl_rows_font_row | Scan retains class and own attribute IDs and the declared snapshot |
-| Declared, new, FontFile | ClDesignDeclared handles, cl_rows_measure, cl_rows_declared, cl_rows_snapshot, cl_rows_font_step, cl_rows_stale | Capture retains paths, resolved identities, u64 lengths and optional times through last query. Host supplies filesystem observations |
+| Declared, new, FontFile | ClDesignDeclared handles, cl_rows_measure, cl_rows_catalog, cl_rows_declared, cl_rows_snapshot, cl_rows_font_step, cl_rows_stale | Capture retains paths, resolved identities, u64 lengths and optional times through last query. Host supplies filesystem observations |
 | Place, row, at, literal, element, order, index, plain | ClPlace with the same fields, cl_rows_place_plain | Group owns source and diagnostic spans and build order |
-| Broken, row, error, check, first_failing | ClBroken, cl_rows_messages, cl_rows_style, cl_rows_preview, cl_rows_service, cl_rows_review, cl_rows_check, cl_rows_first_failing | Query owns candidates, before and after decisions and ordered failures. Caller owns published row/error pairs |
+| Broken, row, error, check, first_failing | ClBroken, cl_rows_messages, cl_rows_style, cl_rows_preview, cl_rows_ask, cl_rows_service, cl_rows_review, cl_rows_check, cl_rows_first_failing | Query owns candidates, before and after decisions and ordered failures. Caller owns published row/error pairs |
 | inherit::dials, unsaid, unsaid_kind | cl_theme_inherit_dials, cl_theme_inherit, cl_theme_inherit_kind | Bound theme owns ordered inherited entries until the last read |
 | Lowerer::inherited_attr, without_inherited, partition_inherited | cl_theme_inherit, cl_theme_inherit_partition | Lowerer owns stable kept and optional omitted attribute IDs |
 | control_roles::Rows, of, all | ClRows layout with private ClDrBranch intervals, cl_control_roles_rows, cl_control_roles_all, cl_control_roles_needs_styles | Per-element branch storage is private. Class and own attributes borrow syntax |
@@ -66,8 +66,14 @@ The local type table assigns structural identity for grouping.
 K resolves lets against the checked scope walk. It also unifies both
 ternary arms with the algebra provider and maps mismatches to Unknown.
 Rust still supplies root names and members. The style callback uses the
-shared root dispatcher. Font callbacks use K measure and declared
-family lookups. The selected failures use the shared message arena
+shared root dispatcher. cl_rows_ask uses ClRowCheck to issue each
+font, leaf, component, token and style request, accept one reply and
+publish the row verdict and first error. cl_rows_service is now an
+internal call on this path. The adapter supplies the selected provider
+result and echoes the serial. Font callbacks look up K measures and
+reuse one ClAssetCatalog per declared snapshot per preview. K folds
+ASCII keys, retains distinct aliases and resolves the first matching
+declaration. The caller retains the face pairs and original stacks. The selected failures use the shared message arena
 and preserve the original expression span via a loan.
 
 ## Reproduce

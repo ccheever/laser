@@ -105,6 +105,7 @@ def main():
     tests+='\n'+(here/'authored.lsrk').read_text()
     tests+='\n'+(here/'answers.lsrk').read_text()
     tests+='\n'+(here/'preview.lsrk').read_text()
+    tests+='\n'+(here/'checks.lsrk').read_text()
     count=tests.count('pub fn test_cl_design_rows_')
     (work/'suite.lsrk').write_text(k+tests)
     verified=run(laser,'verify','rows.lsrk','--lean')

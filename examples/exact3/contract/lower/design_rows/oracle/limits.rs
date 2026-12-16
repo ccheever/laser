@@ -240,3 +240,84 @@ fn messages_and_atomic_refusals() {
         }
     }
 }
+
+#[test]
+fn declared_catalog_reuse() {
+    let n: usize = 65_536;
+    let mut ends = Vec::new();
+    let mut text = Vec::new();
+    for i in 0..n {
+        text.extend(format!("Face{i:05}").bytes());
+        ends.extend([u32::try_from(text.len()).unwrap(), 0]);
+    }
+    text.resize(2 * text.len(), 0);
+    let mut names = vec![0; 8 * n + 4];
+    let mut slots = vec![0; 12 * n + 4];
+    let mut exact = vec![0; n];
+    let mut book = [0; 3];
+    assert_eq!(
+        cl_rows_catalog(
+            u64::MAX,
+            &ends,
+            &[],
+            &mut text,
+            &mut names,
+            &mut slots,
+            &mut book,
+            &mut exact
+        )
+        .unwrap(),
+        n as u32 + 1
+    );
+    for i in (0..n).rev() {
+        text.truncate(book[2] as usize);
+        text.extend(format!("faCE{i:05}").bytes());
+        assert_eq!(
+            cl_rows_declared(u64::MAX, &book, &exact, &mut text, &mut names, &mut slots).unwrap(),
+            i as u32 + 2
+        );
+    }
+}
+
+#[test]
+fn row_check_long_ancestor_chain() {
+    let within = (0..65_536u32).collect::<Vec<_>>();
+    let mut verdict = [u32::MAX];
+    let mut passed = [0];
+    let mut cursor = [0; 12];
+    let mut reply = Vec::new();
+    for i in 0..=within.len() + 2 {
+        let op = cl_rows_ask(
+            u64::MAX,
+            0,
+            0,
+            0,
+            false,
+            true,
+            true,
+            b"color",
+            &within,
+            &[1],
+            &reply,
+            &mut cursor,
+            &mut verdict,
+            &mut passed,
+        )
+        .unwrap();
+        if i < within.len() {
+            assert_eq!(op, 8);
+            assert_eq!(cursor[9], i as u64);
+        } else if i == within.len() {
+            assert_eq!(op, 9);
+        } else if i == within.len() + 1 {
+            assert_eq!(op, 5);
+            assert_eq!(cursor[5], 65536);
+        } else {
+            assert_eq!(op, 11);
+            assert_eq!(verdict, [u32::MAX - 1]);
+            assert_eq!(passed, [1]);
+        }
+        reply.clear();
+        reply.extend([op as u64, i as u64, i as u64, u32::MAX as u64, 0]);
+    }
+}
