@@ -22,6 +22,7 @@ impl Host for Probe {
             Record::Open(url) => Answered::Opened(Ok(url)),
             Record::Url => Answered::Url("/".into()),
             Record::Requests => Answered::Requests(vec![]),
+            Record::SetStyle { .. } => Answered::StyleSet(Applied::Kept),
             Record::Close => Answered::Closed,
             Record::Cancelled => Answered::Cancelled(vec![]),
             other => panic!("unexpected {other:?}"),
@@ -72,7 +73,7 @@ impl InPlaceStyle for Probe {
         Ok(Reopened { at: Revisions::default(), url: "/".into(), work: vec![] })
     }
 
-    fn replay_checkpoint(&mut self, _: &mut ReplayHost<'_>) -> Result<(), String> { unreachable!() }
+    fn replay_checkpoint(&mut self, replay: &mut ReplayHost<'_>) -> Result<(), String> { replay(self) }
     fn replay_style_at(&mut self, _: Record, _: &Place) -> Answer { unreachable!() }
 }
 
@@ -151,4 +152,18 @@ fn measure_host_undo() {
     emit_links(running.get("web").unwrap());
     emit_heads();
     fs::write(std::env::var("SES_UNDO_OUT").unwrap(),serde_json::to_vec_pretty(&rows).unwrap()).unwrap();
+}
+
+// Only the supplementary measured module binds Web to this carrier.
+// The separate real Chromium target keeps its imports and all assertions.
+impl Probe {
+    fn launch_at(dir: &Path, _: &Path) -> Result<Self,String> {
+        Ok(Self {
+            about: About {
+                host:"web".into(), design: exact_session_host::revision(dir)?,
+                platform:None, refuses:vec![],
+            },
+            dir:dir.into(), holder:Holder::current("host-probe",dir)?, case:0, offered:false,
+        })
+    }
 }

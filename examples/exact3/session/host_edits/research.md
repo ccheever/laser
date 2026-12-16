@@ -209,3 +209,20 @@ The remaining failures include downstream assertion failures as well
 as two compiled argument cases and a test driver count mismatch.
 An identical failure set cannot show equivalence on the blocked paths.
 See the session output on each side in evidence.json.
+
+## Supplementary undo fixture run
+
+The update 7 baseline matched all 195 failing package names, but the
+old gate exited 1 on the stock failures. It also matched 16 enabled
+assigned tests and 14 dependent tests, with nine browser launch
+failures. Lean still counted 153 approved and 90 residual per target.
+
+In the measured child module only, bind Web to Probe at the single
+import. The nine ignored fixture bodies, including their original
+seeds, assertions, adversarial carriers and input counters, then
+run explicitly on both sides. The journal seed calls the real reopen
+callback. The writer tests use real files, a linked app, an outside
+design and edits before staging and commit. Both earlier-history
+lengths and both extra-visit seeds run. The regular cargo tests
+continue to use the real Web import. The probe cannot test a browser,
+so these results carry no extra coverage credit.

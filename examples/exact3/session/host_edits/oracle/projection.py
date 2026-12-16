@@ -127,10 +127,12 @@ def packages(tree,report,save):
 
 
 def compare(tree,dest,run):
-    measure(tree,dest,run)
+    carrier=measure(tree,dest,run)
     for name in ("style.json","undo.json"):
         actual=json.loads((dest/name).read_text())
         expected=json.loads(Path("oracle",name).read_text())
         if actual!=expected:
             raise AssertionError((name,[(a,b) for a,b in zip(actual,expected) if a!=b][:2]))
-    return {n:len(json.loads((dest/(n+".json")).read_text())) for n in ("style","undo")}
+    assert len(carrier)==9
+    return dict({n:len(json.loads((dest/(n+".json")).read_text())) for n in ("style","undo")},
+                controlled=carrier)

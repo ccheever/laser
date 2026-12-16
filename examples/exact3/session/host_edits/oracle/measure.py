@@ -16,6 +16,8 @@ def with_probes(tree,dest):
             fixture=(source/(key+"_tests.rs")).read_text()
             extra=Path("oracle",key+"_probe.rs").read_text()
             if key=="undo":
+                assert fixture.count("use exact_session_web::Web;")==1
+                fixture=fixture.replace("use exact_session_web::Web;","use self::Probe as Web;")
                 extra+=Path("oracle/head.rs").read_text()
             with path.open("a") as f:
                 f.write("\n#[cfg(test)] mod measured {\n"+fixture+"\n"+extra+"\n}\n")
@@ -36,5 +38,10 @@ def measure(tree,dest,run):
             output=run("cargo","test","--offline","--locked","-p","exact-session","--lib",
                        "--","measure_host_","--nocapture","--test-threads=1",cwd=tree,env=env)
         assert "2 passed; 0 failed" in output,output[-1000:]
+        args=["hosts::undo::measured::","--ignored","--test-threads=1"]
+        cmd=[binary] if binary else ["cargo","test","--offline","--locked","-p","exact-session","--lib","--"]
+        cases=run(*cmd,*args,cwd=tree/"session",env=env)
+        assert "9 passed; 0 failed" in cases,cases[-1000:]
         for line in Path("oracle/lookup.txt").read_text().splitlines():
             assert line+"\n" in output,line
+        return [s.split()[1] for s in cases.splitlines() if s.startswith("test ") and s.endswith(" ... ok")]
