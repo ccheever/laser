@@ -1,0 +1,40 @@
+// Operations 1 canonicalize source, 2 resolve destination component by
+// component, 3 copy entries, 4 success, 5 host refusal, 6 containment.
+pub record AtResidentTree:
+	generation: u64
+	source: u32
+	destination: u32
+	skip_exact: u8
+	op: u32
+	failure: u32
+
+pub fn at_resident_tree(generation: u64, source, destination: u32, skip_exact: u8) -> AtResidentTree:
+	return AtResidentTree(generation:, source:, destination:, skip_exact:, op: 1, failure: 0xffffffff)
+
+// Absolute canonical paths are raw Unix bytes with no trailing slash
+// except for the root. Test components, never a bare string prefix.
+fn at_tree_inside(source, resolved: Slice[u8], skip_exact: u8) -> bool:
+	if source.len>resolved.len or not resolved.eq_at(0,source): return false
+	if resolved.len==source.len: return true
+	var start=source.len
+	if start!=1:
+		if resolved[start]!=47: return false
+		start+=1
+	if skip_exact==0 or resolved.len-start<6 or not resolved.eq_at(start,b".exact"): return true
+	let end=start+6
+	return end<resolved.len and resolved[end]!=47
+
+pub fn at_tree_reply(edit job: AtResidentTree, generation: u64, op, failure: u32, canonical, resolved: Slice[u8]) -> bool:
+	facets fuel
+	if generation!=job.generation or job.op!=op or op<1 or op>3: return false
+	if failure!=0xffffffff:
+		job.failure=failure
+		job.op=5
+		return true
+	if op==2:
+		if canonical.len==0 or resolved.len==0 or canonical[0]!=47 or resolved[0]!=47: return false
+		if at_tree_inside(source: canonical, resolved:, skip_exact: job.skip_exact):
+			job.op=6
+			return true
+	job.op=op+1
+	return true

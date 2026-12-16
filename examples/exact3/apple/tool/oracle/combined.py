@@ -62,6 +62,11 @@ def graph(groups):
     # A shared provider may have disjoint projections in two consumers.
     # Resolve their union before first use, retaining provider order.
     inputs = [(path, group) for group in groups for path in sources(group)]
+    # Include published interfaces before any writer has adopted them.
+    # Already imported bodies are deduplicated below.
+    if "catalogue" in groups:
+        inputs += [(p,"shared") for p in sorted((ROOT/"shared").glob("*.lsrk"))
+                   if not p.name.endswith("_tests.lsrk")]
     clip=ROOT/"capture/vendor/site.lsrk"
     types=ROOT/"vendor/engine/core_plan/types.lsrk"
     all_paths={path for path,_ in inputs}
@@ -490,6 +495,9 @@ def main():
             print("Cross-module record checks", results["records"], flush=True)
             previous = os.environ.get("AT_PREVIOUS_TARGETS", "") if mode == ["targets"] else None
             results["shared_interfaces"] = shared_checks.all_checks(previous)
+            import seam_sweep
+            results["shared_mutations"] = {name:seam_sweep.check(name,verify_only=True)
+                for name in ("linkjob","compiled","providerloan","hostchild","pages","treejob","bootstraploan","stampjob","setowner")}
             results["recipe_vectors"] = batch_probe.verify()
             results["entry_vectors"] = entry_probe.verify(compare=mode not in (["build"], ["targets"]))
             results["world_lock_vectors"] = world_lock_probe.verify(compare=mode not in (["build"], ["targets"]))
