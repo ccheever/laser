@@ -49,7 +49,7 @@ K now constructs the master volume, tick rate, bank, unsupported rate and player
 
 ## Independent audit, round 2
 
-The reviewer confirmed the existing rows. P-N7 is equivalent through the current callback, which tests the rate before trying the lock. The direct ABI cases now exercise zero frames, rate mismatch, no active stream, busy and ready together. The stretch result control from round 1 finding 8 remains a separate Rust assertion.
+The reviewer confirmed the existing rows. P-N7 is equivalent through the current callback, which tests the rate before trying the lock. The direct ABI cases now exercise zero frames, rate mismatch, no active stream, busy and ready together. The exact branch reorder failed comparison 189 in a scratch copy. The stretch result control from round 1 finding 8 remains a separate Rust assertion.
 
 ### Realtime output
 

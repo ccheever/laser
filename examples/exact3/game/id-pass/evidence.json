@@ -67,123 +67,139 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
-      "exit": 1
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
     },
     {
-      "command": "$LASER test $S/suite.lsrk --target=native64 --json",
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
+      "exit": 0
+    },
+    {
+      "command": "$LASER run $S/suite.lsrk --entry run_vectors",
       "exit": 1
     },
     {
@@ -213,6 +229,11 @@
   },
   "source_sha256": "a0e8d596109abeb40b78dae7dd2a33dabe6de08122a826ae91d3b4574f7e02ca",
   "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sweep": {
+    "file": "gpu_frame.lsrk",
+    "refused": 40,
+    "manifest_sha256": "d03efee700c49921a88bddb5c4401524b48221645d6c7d0dc404c4ba39bb83d0"
+  },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
@@ -253,38 +274,38 @@
     {
       "ids": 1,
       "owners": 1,
-      "rust_ns": 4739166,
-      "k_ns": 276167
+      "rust_ns": 1363000,
+      "k_ns": 329167
     },
     {
       "ids": 16,
       "owners": 16,
-      "rust_ns": 2183334,
-      "k_ns": 269542
+      "rust_ns": 1988792,
+      "k_ns": 309834
     },
     {
       "ids": 256,
       "owners": 256,
-      "rust_ns": 3840958,
-      "k_ns": 324833
+      "rust_ns": 3815375,
+      "k_ns": 316417
     },
     {
       "ids": 1000,
       "owners": 1000,
-      "rust_ns": 5348042,
-      "k_ns": 545417
+      "rust_ns": 5046375,
+      "k_ns": 538333
     },
     {
       "ids": 4096,
       "owners": 4096,
-      "rust_ns": 18244833,
-      "k_ns": 15564083
+      "rust_ns": 7413334,
+      "k_ns": 1799000
     },
     {
       "ids": 1000,
       "owners": 37,
-      "rust_ns": 10375458,
-      "k_ns": 503833
+      "rust_ns": 4222791,
+      "k_ns": 477042
     }
   ],
   "reference_passed": 8,
@@ -322,10 +343,12 @@
     "audit_layout",
     "audit_image",
     "audit_insert",
-    "audit_envelope"
+    "audit_envelope",
+    "audit_embedded_payload",
+    "audit_wrapped_handles"
   ],
   "replay_audit": {
-    "declarations": 333,
+    "declarations": 337,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 33248,
@@ -340,166 +363,318 @@
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 167,
-  "wasm_passed": 167,
+  "three_arm_passed": 169,
+  "wasm_passed": 169,
   "mutations": [
     [
       "id>idp_max_object_id",
       "id>=idp_max_object_id",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 92
+      }
     ],
     [
       "!=255",
       "==255",
-      45
+      {
+        "stage": "run_vectors",
+        "first_vector": 14
+      }
     ],
     [
       "base<ranges.at",
       "base<=ranges.at",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 9
+      }
     ],
     [
       "bins.at(at+1)+1",
       "bins.at(at+1)+2",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 14
+      }
     ],
     [
       "z>=depth.at(at)",
       "z<=depth.at(at)",
-      7
+      {
+        "stage": "run_vectors",
+        "first_vector": 1
+      }
     ],
     [
       "<mask.cutoff",
       ">mask.cutoff",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 3
+      }
     ],
     [
       "dst[at+4]=24",
       "dst[at+4]=23",
-      5
+      {
+        "stage": "run_vectors",
+        "first_vector": 15
+      }
     ],
     [
       "dst[40]=11",
       "dst[40]=3",
-      4
+      {
+        "stage": "run_vectors",
+        "first_vector": 15
+      }
     ],
     [
       "dst[93]=1",
       "dst[93]=0",
-      4
+      {
+        "stage": "run_vectors",
+        "first_vector": 15
+      }
     ],
     [
       "s.offset=15",
       "s.offset=16",
-      13
+      {
+        "stage": "run_vectors",
+        "first_vector": 19
+      }
     ],
     [
       "if stride<row",
       "if stride<=row",
-      4
+      {
+        "stage": "run_vectors",
+        "first_vector": 23
+      }
     ],
     [
       "key.len!=bytes.len",
       "key.len==bytes.len",
-      2
+      {
+        "stage": "run_vectors",
+        "first_vector": 29
+      }
     ],
     [
       "next>=ranges.at",
       "next>ranges.at",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 37
+      }
     ],
     [
       "if opaque: row[1]=1",
       "if opaque: row[1]=0",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 35
+      }
     ],
     [
       "if id==0: return 0x100000000",
       "if id==1: return 0x100000000",
-      7
+      {
+        "stage": "run_vectors",
+        "first_vector": 1
+      }
     ],
     [
       "if pixel!=0",
       "if pixel==0",
-      3
+      {
+        "stage": "run_vectors",
+        "first_vector": 14
+      }
     ],
     [
       "raw>idp_max_object_id",
       "raw>=idp_max_object_id",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 94
+      }
     ],
     [
       "e.b=e.a>>24",
       "e.b=e.a>>23",
-      3
+      {
+        "stage": "run_vectors",
+        "first_vector": 38
+      }
     ],
     [
       "first=previous.slot+1",
       "first=previous.slot",
-      3
+      {
+        "stage": "run_vectors",
+        "first_vector": 48
+      }
     ],
     [
       "if not accepted: return t",
       "if accepted: return t",
-      7
+      {
+        "stage": "run_vectors",
+        "first_vector": 48
+      }
     ],
     [
       "if r.total==0: r.tag=1",
       "if r.total!=0: r.tag=1",
-      6
+      {
+        "stage": "run_vectors",
+        "first_vector": 52
+      }
     ],
     [
       "dst[p+45]=1",
       "dst[p+45]=0",
-      8
+      {
+        "stage": "run_vectors",
+        "first_vector": 58
+      }
     ],
     [
       "index: d.view, generation:",
       "index: d.mask, generation:",
-      6
+      {
+        "stage": "run_vectors",
+        "first_vector": 60
+      }
     ],
     [
       "index: c.base+%10, generation:",
       "index: c.base+%9, generation:",
-      8
+      {
+        "stage": "run_vectors",
+        "first_vector": 58
+      }
     ],
     [
       "if not a.valid or not b.valid or not c.valid:",
       "if not a.valid or not b.valid or not c.valid or a.inv==v_idp_zero:",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 6
+      }
     ],
     [
       "actual<r.expected or (not padded and actual!=r.expected)",
       "actual<r.expected",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 155
+      }
     ],
     [
       "if row>limit: return r",
       "if row>=limit: return r",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 161
+      }
     ],
     [
       "if bytes!=expected: return 9",
       "if bytes<expected: return 9",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 153
+      }
     ],
     [
       "let y=row+top",
       "let y=row",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 152
+      }
     ],
     [
       "let x=col+left",
       "let x=col",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 152
+      }
     ],
     [
       "if count>limit: count=limit",
       "if count>limit: count=limit-1",
-      1
+      {
+        "stage": "run_vectors",
+        "first_vector": 163
+      }
+    ],
+    [
+      " or frame.read_u64_le(draws_end)!=as_u64(payload): return 0",
+      ": return 0",
+      {
+        "stage": "run_vectors",
+        "first_vector": 168
+      }
+    ],
+    [
+      "for i in 0..<11:",
+      "for i in 0..<10:",
+      {
+        "stage": "run_vectors",
+        "first_vector": 169
+      }
+    ],
+    [
+      "handles[i]=base+%i",
+      "handles[i]=base+i",
+      {
+        "stage": "test",
+        "failed": 1
+      }
     ]
   ],
   "integration": {
+    "adapter_source_controls": {
+      "entries": 19,
+      "stock_refused": 19,
+      "discard_refused": 19,
+      "methods": {
+        "src/buffer.rs": [
+          "audit_visibility",
+          "coverage",
+          "from_readback",
+          "from_rgba8",
+          "from_strided",
+          "matches",
+          "pick",
+          "pick_region"
+        ],
+        "src/encoding.rs": [],
+        "src/geometry.rs": [
+          "audit_geometry_visibility",
+          "build_geometry_id_frame_with_shader",
+          "geometry_id_selection",
+          "geometry_id_vertex_layouts",
+          "rasterize_items"
+        ],
+        "src/gpu_frame.rs": [
+          "build_id_readback_frame"
+        ],
+        "src/table.rs": [
+          "get",
+          "has_translucent",
+          "new",
+          "register",
+          "reserve_producer"
+        ]
+      }
+    },
     "id-pass": {
       "k_bodies": [
         "idp_audit",
@@ -734,6 +909,30 @@
         "wire_and_readback_sha256": "a24921075d222057771a2e4d3433cddd586c665e6d80af4d8843a0b39e20d810"
       }
     },
+    "simulated_device_failure": {
+      "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly": {
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test headless_geometry -- seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly --exact --nocapture",
+        "before_device": [
+          "idp_frame_begin",
+          "idp_geometry_id_selection",
+          "idp_geometry_id_vertex_layouts",
+          "idp_header",
+          "idp_layout",
+          "idp_scene_credit",
+          "idp_scene_dimensions",
+          "idp_scene_error",
+          "idp_scene_wire",
+          "idp_stage",
+          "idp_upload_credit",
+          "idp_validate",
+          "idp_wire_credit"
+        ]
+      },
+      "wgpu_end_to_end_rgba8_id_readback_roundtrip": {
+        "command": "cargo test --offline --locked -p exact-game-id-pass --test headless_id_pass -- wgpu_end_to_end_rgba8_id_readback_roundtrip --exact --nocapture",
+        "before_device": []
+      }
+    },
     "required_calls": 130,
     "exports": {
       "total": 62,
@@ -764,6 +963,74 @@
         "idp_window"
       ],
       "examples": []
+    },
+    "missing_returns": {
+      "entries": 62,
+      "refused": 62,
+      "cases": {
+        "idp_audit": "audit_visibility_exact_occlusion_and_multi_record",
+        "idp_bin_words": "id_encoding_picking_and_coverage",
+        "idp_build_id_readback_frame": "wire_frame",
+        "idp_bytes": "abi_helpers",
+        "idp_decode_id": "id_encoding_picking_and_coverage",
+        "idp_draw": "abi_helpers",
+        "idp_encode_id": "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
+        "idp_envelope": "cpu_frame",
+        "idp_finish": "abi_helpers",
+        "idp_frame_begin": "abi_helpers",
+        "idp_geometry_id_selection": "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly",
+        "idp_geometry_id_vertex_layouts": "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly",
+        "idp_geometry_message": "abi_helpers",
+        "idp_get": "abi_helpers",
+        "idp_header": "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly",
+        "idp_image": "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
+        "idp_index": "abi_helpers",
+        "idp_index_credit": "abi_helpers",
+        "idp_index_room": "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
+        "idp_insert": "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
+        "idp_layout": "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly",
+        "idp_matches": "audit_visibility_exact_occlusion_and_multi_record",
+        "idp_order": "id_encoding_picking_and_coverage",
+        "idp_pick": "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
+        "idp_pixels": "id_encoding_picking_and_coverage",
+        "idp_predicate": "abi_helpers",
+        "idp_prepare": "abi_helpers",
+        "idp_rasterize_geometry_id": "rasterizer_skips_overflowing_tiny_w_triangles_without_full_screen_scan",
+        "idp_readback": "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
+        "idp_readback_size": "wire_frame",
+        "idp_record": "abi_helpers",
+        "idp_rect": "audit_visibility_exact_occlusion_and_multi_record",
+        "idp_register": "abi_helpers",
+        "idp_registration": "abi_helpers",
+        "idp_reply_error": "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
+        "idp_reserve": "abi_helpers",
+        "idp_resolve": "audit_visibility_exact_occlusion_and_multi_record",
+        "idp_result": "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
+        "idp_scan": "id_encoding_picking_and_coverage",
+        "idp_scan_at": "windowed_readback",
+        "idp_scene_credit": "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly",
+        "idp_scene_dimensions": "rasterizer_skips_overflowing_tiny_w_triangles_without_full_screen_scan",
+        "idp_scene_error": "rasterizer_skips_overflowing_tiny_w_triangles_without_full_screen_scan",
+        "idp_scene_wire": "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly",
+        "idp_size": "rasterizer_skips_overflowing_tiny_w_triangles_without_full_screen_scan",
+        "idp_size_error": "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
+        "idp_stage": "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly",
+        "idp_table_add": "abi_helpers",
+        "idp_table_credit": "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
+        "idp_table_new": "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
+        "idp_table_reserve": "seeded_overlapping_translucent_unregistered_and_wrong_format_refused",
+        "idp_target": "seeded_concave_hole_pick_hits_rear_object_and_exact_occlusion_ignores_bounding_box",
+        "idp_translucent": "abi_helpers",
+        "idp_uniform": "abi_helpers",
+        "idp_unpack": "windowed_readback",
+        "idp_upload_credit": "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly",
+        "idp_validate": "rasterizer_skips_overflowing_tiny_w_triangles_without_full_screen_scan",
+        "idp_view_error": "audit_visibility_exact_occlusion_and_multi_record",
+        "idp_viewport": "abi_helpers",
+        "idp_visibility": "abi_helpers",
+        "idp_window": "windowed_readback",
+        "idp_wire_credit": "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly"
+      }
     }
   }
 }

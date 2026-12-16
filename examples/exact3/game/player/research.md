@@ -28,7 +28,7 @@ The handoff rejects an empty or oversized packet before a full queue. Tests incl
 
 - `src/handoff.rs` — K admits, copies and publishes each batch in one call, drains packets, supplies payloads and drives music requests. Rust owns Arc and Mutex, resizes loans, invokes scheduler and stream factory callbacks and binds u32 music slices.
 - `src/lib.rs` — K moves the sample FIFO, appends and fades a batch, advances the clock and counts, and drives playback, bank decoding and ledger requests. Rust retains typed Audio handles, owned ledger keys and backing allocations. Individual output slices are u32 bounded.
-- `src/output.rs` — K writes and reads the flat realtime packet store, owns generation, admission, draining, pause, stereo order, silence and diagnostics. Rust initializes the loan and calls host stream, Mutex and atomic operations.
+- `src/output.rs` — K writes and reads the flat realtime packet store, owns generation, admission, draining, pause, stereo order, 64-bit realtime destination windows, silence and diagnostics. Rust initializes the loan and calls host stream, Mutex and atomic operations.
 
 See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for earlier failure reproductions and regression checks.
 

@@ -1,21 +1,21 @@
 idp_encode_id_100000,rust_ns,k_ns,checksum
-0,155292,225792,428655055418960
-1,155375,211500,428655055418960
-2,155292,208958,428655055418960
-3,155834,470042,428655055418960
-4,155208,208500,428655055418960
-5,155125,208625,428655055418960
-6,155083,208458,428655055418960
-7,155208,208875,428655055418960
-8,155375,208417,428655055418960
-9,155292,208500,428655055418960
-10,155166,210667,428655055418960
-        0.11 real         0.00 user         0.00 sys
-             1949696  maximum resident set size
+0,155459,233959,428655055418960
+1,155916,233875,428655055418960
+2,156459,212125,428655055418960
+3,157042,217583,428655055418960
+4,156375,214625,428655055418960
+5,157083,213833,428655055418960
+6,156208,210375,428655055418960
+7,155833,212459,428655055418960
+8,156041,214875,428655055418960
+9,156000,213916,428655055418960
+10,155958,210500,428655055418960
+        0.10 real         0.00 user         0.00 sys
+             1966080  maximum resident set size
                    0  average shared memory size
                    0  average unshared data size
                    0  average unshared stack size
-                 294  page reclaims
+                 297  page reclaims
                    0  page faults
                    0  swaps
                    0  block input operations
@@ -24,7 +24,7 @@ idp_encode_id_100000,rust_ns,k_ns,checksum
                    0  messages received
                    0  signals received
                    0  voluntary context switches
-                   9  involuntary context switches
-            64965714  instructions retired
-            19619786  cycles elapsed
-             1262000  peak memory footprint
+                  23  involuntary context switches
+            66322518  instructions retired
+            20402304  cycles elapsed
+             1278384  peak memory footprint
