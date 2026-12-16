@@ -416,8 +416,22 @@ fn efs_app_destination(to: Slice[u8]) -> u32:
 	if efs_reach_next(to.tail(efs_offset(to)))==0: return 9
 	return 0
 
+// A flock on the app root itself has no leaf to lock.
+fn efs_app_flock(path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if efs_reach_next(path.tail(efs_offset(path)))==0: return 9
+	return 7
+
+// Rust names the root a leafless operand is below: native grant lines
+// are granted roots, every other walk starts at an app root.
+pub fn efs_below_reason(namespace: u32) -> u32:
+	facets no_gc
+	if namespace==0: return 33
+	return 9
+
 pub fn efs_unix_detail(reason: u32,edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	if reason==33: return gr_put(edit dst:,p: 0,s: b"filesystem: operation needs a path below the granted root")
 	if reason==9: return gr_put(edit dst:,p: 0,s: b"filesystem: operation needs a path below the app root")
 	if reason==12: return gr_put(edit dst:,p: 0,s: efs_RESULT_LIMIT)
 	if reason==15: return gr_put(edit dst:,p: 0,s: b"filesystem: a NUL in a link target")

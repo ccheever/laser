@@ -99,6 +99,7 @@ fn main() {
     );
     assert!(!other.join("x").exists());
     host_edges(dir.path());
+    granted_roots();
 }
 
 fn direct(dir: &std::path::Path) {
@@ -303,4 +304,61 @@ fn same_file(dir: &std::path::Path, ctx: &FsContext) {
             resolver(role).err().and_then(|e| e.raw_os_error())
         );
     }
+}
+
+// Every operation on a path that normalizes to the root itself, as the
+// operand and as the destination, under a native grant, home:/ and app:/.
+fn granted_roots() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("g");
+    std::fs::create_dir_all(root.join("d")).unwrap();
+    std::fs::write(root.join("f"), b"x").unwrap();
+    let root = root.to_str().unwrap().to_string();
+    let grants = GrantSet::parse(&format!(
+        "fs.read {root}\nfs.write {root}\nfs.read home:/g\nfs.write home:/g\nfs.read app:/\nfs.write app:/"
+    ))
+    .unwrap();
+    let dirs = AppDirectories::new(&root, &root, &root).unwrap();
+    let roots = FsRoots {
+        home: Some(dir.path().to_path_buf()),
+        ..FsRoots::default()
+    };
+    let ctx = FsContext {
+        directories: Some(&dirs),
+        roots: Some(&roots),
+        ..FsContext::new(&grants)
+    };
+    use FsOp::*;
+    let ops = [
+        (ReadFile, &b""[..]), (WriteFile, b"y"), (AppendFile, b"y"), (AtomicWriteFile, b"y"),
+        (ReadDir, b""), (Mkdir, b""), (Remove, b""), (Stat, b""), (Realpath, b""),
+        (Lstat, b""), (Readlink, b""), (Access, b"r"), (Chmod, b"448"), (Symlink, b"t"),
+        (Digest, b"sha256"), (Flock, b"0"), (Unlock, b"1"),
+    ];
+    let show = |r: Result<FsResult, FsError>| match r {
+        Ok(FsResult::Stat(st)) => format!("stat {} {}", st.is_directory, st.is_file),
+        Ok(FsResult::Text(s)) => format!("text {}", s.replace(&root, "ROOT")),
+        Ok(other) => format!("{other:?}"),
+        Err(e) => format!("{e:?}").replace(&root, "ROOT"),
+    };
+    let mut count = 0;
+    for base in [root.as_str(), "home:/g", "app:/data"] {
+        for tail in ["", "/", "/.", "/d/..", "/./d/../"] {
+            let p = format!("{base}{tail}");
+            for (op, data) in ops {
+                let r = run_with_context(&ctx, op, &p, None, Some(data));
+                println!("root {op:?} {} {}", p.replace(&root, "ROOT"), show(r));
+                count += 1;
+            }
+            for op in [Rename, CopyFile] {
+                let f = format!("{base}/f");
+                let r = run_with_context(&ctx, op, &p, Some(&f), None);
+                println!("root {op:?} {} -> f {}", p.replace(&root, "ROOT"), show(r));
+                let r = run_with_context(&ctx, op, &f, Some(&p), None);
+                println!("root {op:?} f -> {} {}", p.replace(&root, "ROOT"), show(r));
+                count += 2;
+            }
+        }
+    }
+    println!("root cases {count}");
 }

@@ -121,3 +121,52 @@ pub fn test_efs_private_append_exact() -> bool:
 	if efs_append_name(edit starts: starts.as_mut_slice(),edit data: buf.as_mut_slice(),i: 0,used: 0,limit: 5,name: b"a")!=3: return false
 	if starts[1]!=1 or buf[0]!=97: return false
 	return not efs_sort_names(edit order: order.as_mut_slice(),starts: starts.as_slice(),data: b"\xff")
+
+// Rust names the granted root for a leafless native operand and the
+// app root for every other walk (observed in oracle/extra.rs).
+pub fn test_efs_private_root_reason() -> bool:
+	facets no_gc, fuel
+	if efs_below_reason(namespace: 0)!=33 or efs_below_reason(namespace: 1)!=9: return false
+	if efs_below_reason(namespace: 2)!=9 or efs_below_reason(namespace: 3)!=9: return false
+	var buf: FixedArray[u8,96]=fixed_new()
+	let n=efs_unix_detail(reason: 33,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n),b: b"filesystem: operation needs a path below the granted root"): return false
+	let m=efs_unix_detail(reason: 9,edit dst: buf.as_mut_slice())
+	return gr_eq(a: buf.as_slice().take(m),b: b"filesystem: operation needs a path below the app root")
+
+// An app flock without a lock table refuses the leafless root first,
+// as Rust splits the leaf before it consults the table.
+pub fn test_efs_private_app_flock_root() -> bool:
+	facets no_gc, fuel
+	if efs_dispatch(op: 17,path: b"app:/data",to: b"",has: false,context: 1,rights: 2,other: 0,limit: 100,direct: false)!=9: return false
+	if efs_dispatch(op: 17,path: b"app:/data/",to: b"",has: false,context: 1,rights: 2,other: 0,limit: 100,direct: false)!=9: return false
+	if efs_dispatch(op: 17,path: b"app:/data/f",to: b"",has: false,context: 1,rights: 2,other: 0,limit: 100,direct: false)!=7: return false
+	if efs_dispatch(op: 17,path: b"app:/data",to: b"",has: false,context: 17,rights: 2,other: 0,limit: 100,direct: false)!=0: return false
+	if efs_dispatch(op: 16,path: b"app:/data",to: b"",has: false,context: 1,rights: 1,other: 0,limit: 100,direct: false)!=0: return false
+	var buf: FixedArray[u8,96]=fixed_new()
+	let n=efs_dispatch_error(route: 3,status: 9,op: 17,context: 1,path: b"app:/data",to: b"",has: false,direct: false,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n),b: b"filesystem: operation needs a path below the app root"): return false
+	let m=efs_dispatch_error(route: 3,status: 7,op: 17,context: 1,path: b"app:/data/f",to: b"",has: false,direct: false,edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(m),b: b"filesystem: flock requires a session LockTable"): return false
+	let q=efs_dispatch_error(route: 3,status: 9,op: 8,context: 1,path: b"app:/data/f",to: b"",has: false,direct: false,edit dst: buf.as_mut_slice())
+	return gr_eq(a: buf.as_slice().take(q),b: b"filesystem: operation needs destination")
+
+// A removal pass that changed nothing compares again (6); a pass that
+// removed something enumerates again (2).
+pub fn test_efs_private_remove_progress() -> bool:
+	facets no_gc
+	var frame: FixedArray[u32,4]=fixed_new()
+	frame[0]=2
+	if efs_remove_step(edit frame: frame.as_mut_slice(),event: 2,err: 0,count: 2,changed: false,same: false)!=3: return false
+	if efs_remove_step(edit frame: frame.as_mut_slice(),event: 3,err: 0,count: 0,changed: false,same: false)!=3: return false
+	if efs_remove_step(edit frame: frame.as_mut_slice(),event: 3,err: 0,count: 0,changed: false,same: false)!=6: return false
+	frame[0]=2
+	if efs_remove_step(edit frame: frame.as_mut_slice(),event: 2,err: 0,count: 2,changed: false,same: false)!=3: return false
+	if efs_remove_step(edit frame: frame.as_mut_slice(),event: 3,err: 0,count: 0,changed: true,same: false)!=3: return false
+	return efs_remove_step(edit frame: frame.as_mut_slice(),event: 3,err: 0,count: 0,changed: false,same: false)==2
+
+pub fn test_efs_private_invalid_entries() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,96]=fixed_new()
+	let n=efs_unix_detail(reason: 21,edit dst: buf.as_mut_slice())
+	return gr_eq(a: buf.as_slice().take(n),b: b"invalid entries")

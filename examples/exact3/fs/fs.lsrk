@@ -105,7 +105,8 @@ pub fn efs_dispatch(op: u32,path,to: Slice[u8],has: bool,context,rights,other: u
 			if (other&2)==0: return 10
 			if op==9: return efs_app_destination(to)
 		if (required&2)!=0 and op!=9 and (rights&2)==0: return 10
-		if op==17 and (context&16)==0: return 7
+		// Rust splits the leaf before it consults the lock table.
+		if op==17 and (context&16)==0: return efs_app_flock(path)
 		if op==18: return 9
 		return 0
 	if route==4:
@@ -400,6 +401,7 @@ pub fn efs_dispatch_error(route,status,op,context: u32,path,to: Slice[u8],has,di
 			if efs_app_root(s: path,win: false)==0: return efs_app_error(path:,edit dst:)
 			return efs_app_error(path: to,edit dst:)
 		if (context&1)==0: return efs_path_error(code: 7,path:,edit dst:)
+		if status==9 and op==17: return efs_unix_detail(reason: 9,edit dst:)
 		if status==7: return gr_put(edit dst:,p: 0,s: b"filesystem: flock requires a session LockTable")
 		if op==18: return gr_put(edit dst:,p: 0,s: b"filesystem: not an operation on a path below a root")
 		return gr_put(edit dst:,p: 0,s: b"filesystem: operation needs destination")

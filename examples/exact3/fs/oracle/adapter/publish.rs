@@ -403,7 +403,7 @@ pub fn private_create(
                     io::copy(src.as_mut().unwrap(), out.as_mut().unwrap())?;
                 }
                 6 => out.as_mut().unwrap().write_all(data)?,
-                7 => Staged::new(Parent(dir.try_clone()?, part.into())).drive(
+                7 => Staged::new(Parent(dir.try_clone()?, part.into(), 9)).drive(
                     0,
                     false,
                     true,
