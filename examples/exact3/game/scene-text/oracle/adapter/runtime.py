@@ -129,7 +129,7 @@ def bypass(trace,tree,out,env,extra_trace):
         candidates.setdefault(entry,set()).add((exe,case))
     stock={entry for _,_,entry in calls(trace)}
     private={entry for _,_,entry in calls(extra_trace)}-stock
-    supplemental={'st_is_ident','st_default','st_lex_page'}
+    supplemental={'st_is_ident','st_default','st_lex_page','st_quote'}
     for entry in supplemental:
         witnesses={(exe,case) for exe,case,e in calls(extra_trace)
                    if e==entry and case.startswith('adapter_private::')}

@@ -33,6 +33,16 @@ mod adapter_private {
     }
 
     #[test]
+    fn optional_quoted_strings() {
+        use crate::resident::{opt, q};
+        assert_eq!(opt(None), "null");
+        assert_eq!(opt(Some("")), "\"\"");
+        assert_eq!(q("a\"λ\\\n\0"), "\"a\\\"λ\\\\\\u000a\\u0000\"");
+        let input = "\u{1f}xλ".repeat(500);
+        assert_eq!(opt(Some(&input)), format!("\"{}\"", "\\u001fxλ".repeat(500)));
+    }
+
+    #[test]
     fn inherited_controls() {
         use exact_game_core::authoring::Form;
         let inner = Member { name: "amount".into(), node: 0, ..Member::default() };
