@@ -1,0 +1,73 @@
+file	line	class	was	became	result	seconds	source
+native/native_sdk.lsrk	6	1	>=	>	refused	2	if packet.len>=data.len:
+native/native_sdk.lsrk	6	1	packet.len>=data.len	false	refused	2	if packet.len>=data.len:
+native/native_sdk.lsrk	6	1	packet.len>=data.len	true	refused	2	if packet.len>=data.len:
+native/native_sdk.lsrk	7	1	<	<=	refused	0	for i in 0..<data.len:
+native/native_sdk.lsrk	14	1	vendor.len!=5 or not vendor.eq_at(0,b"apple")	false	refused	2	if vendor.len!=5 or not vendor.eq_at(0,b"apple"): return 0
+native/native_sdk.lsrk	14	1	not	(removed)	refused	3	if vendor.len!=5 or not vendor.eq_at(0,b"apple"): return 0
+native/native_sdk.lsrk	14	1	or	and	refused	2	if vendor.len!=5 or not vendor.eq_at(0,b"apple"): return 0
+native/native_sdk.lsrk	14	1	vendor.len!=5 or not vendor.eq_at(0,b"apple")	true	refused	2	if vendor.len!=5 or not vendor.eq_at(0,b"apple"): return 0
+native/native_sdk.lsrk	14	1	!=	==	refused	2	if vendor.len!=5 or not vendor.eq_at(0,b"apple"): return 0
+native/native_sdk.lsrk	14	3	5	4	refused	3	if vendor.len!=5 or not vendor.eq_at(0,b"apple"): return 0
+native/native_sdk.lsrk	14	3	0	1	refused	3	if vendor.len!=5 or not vendor.eq_at(0,b"apple"): return 0
+native/native_sdk.lsrk	14	3	0	1	refused	2	if vendor.len!=5 or not vendor.eq_at(0,b"apple"): return 0
+native/native_sdk.lsrk	14	3	5	6	refused	2	if vendor.len!=5 or not vendor.eq_at(0,b"apple"): return 0
+native/native_sdk.lsrk	15	1	and	or	refused	2	let sim=(abi.len==3 and abi.eq_at(0,b"sim")) or (env.len==3 and env.eq_at(0,b"sim"))
+native/native_sdk.lsrk	15	1	==	!=	refused	2	let sim=(abi.len==3 and abi.eq_at(0,b"sim")) or (env.len==3 and env.eq_at(0,b"sim"))
+native/native_sdk.lsrk	15	1	or	and	refused	3	let sim=(abi.len==3 and abi.eq_at(0,b"sim")) or (env.len==3 and env.eq_at(0,b"sim"))
+native/native_sdk.lsrk	15	1	and	or	refused	2	let sim=(abi.len==3 and abi.eq_at(0,b"sim")) or (env.len==3 and env.eq_at(0,b"sim"))
+native/native_sdk.lsrk	15	1	==	!=	refused	2	let sim=(abi.len==3 and abi.eq_at(0,b"sim")) or (env.len==3 and env.eq_at(0,b"sim"))
+native/native_sdk.lsrk	15	3	3	4	refused	5	let sim=(abi.len==3 and abi.eq_at(0,b"sim")) or (env.len==3 and env.eq_at(0,b"sim"))
+native/native_sdk.lsrk	15	3	0	1	refused	3	let sim=(abi.len==3 and abi.eq_at(0,b"sim")) or (env.len==3 and env.eq_at(0,b"sim"))
+native/native_sdk.lsrk	15	3	3	2	refused	2	let sim=(abi.len==3 and abi.eq_at(0,b"sim")) or (env.len==3 and env.eq_at(0,b"sim"))
+native/native_sdk.lsrk	15	3	3	2	refused	2	let sim=(abi.len==3 and abi.eq_at(0,b"sim")) or (env.len==3 and env.eq_at(0,b"sim"))
+native/native_sdk.lsrk	15	3	0	1	refused	2	let sim=(abi.len==3 and abi.eq_at(0,b"sim")) or (env.len==3 and env.eq_at(0,b"sim"))
+native/native_sdk.lsrk	15	3	3	4	refused	3	let sim=(abi.len==3 and abi.eq_at(0,b"sim")) or (env.len==3 and env.eq_at(0,b"sim"))
+native/native_sdk.lsrk	16	1	==	!=	refused	3	let catalyst=(abi.len==6 and abi.eq_at(0,b"macabi")) or (env.len==6 and env.eq_at(0,b"macabi"))
+native/native_sdk.lsrk	16	1	or	and	refused	3	let catalyst=(abi.len==6 and abi.eq_at(0,b"macabi")) or (env.len==6 and env.eq_at(0,b"macabi"))
+native/native_sdk.lsrk	16	1	==	!=	refused	2	let catalyst=(abi.len==6 and abi.eq_at(0,b"macabi")) or (env.len==6 and env.eq_at(0,b"macabi"))
+native/native_sdk.lsrk	16	1	and	or	refused	2	let catalyst=(abi.len==6 and abi.eq_at(0,b"macabi")) or (env.len==6 and env.eq_at(0,b"macabi"))
+native/native_sdk.lsrk	16	1	and	or	refused	2	let catalyst=(abi.len==6 and abi.eq_at(0,b"macabi")) or (env.len==6 and env.eq_at(0,b"macabi"))
+native/native_sdk.lsrk	16	3	0	1	refused	5	let catalyst=(abi.len==6 and abi.eq_at(0,b"macabi")) or (env.len==6 and env.eq_at(0,b"macabi"))
+native/native_sdk.lsrk	16	3	6	7	refused	3	let catalyst=(abi.len==6 and abi.eq_at(0,b"macabi")) or (env.len==6 and env.eq_at(0,b"macabi"))
+native/native_sdk.lsrk	16	3	0	1	refused	3	let catalyst=(abi.len==6 and abi.eq_at(0,b"macabi")) or (env.len==6 and env.eq_at(0,b"macabi"))
+native/native_sdk.lsrk	16	3	6	7	refused	2	let catalyst=(abi.len==6 and abi.eq_at(0,b"macabi")) or (env.len==6 and env.eq_at(0,b"macabi"))
+native/native_sdk.lsrk	16	3	6	5	refused	2	let catalyst=(abi.len==6 and abi.eq_at(0,b"macabi")) or (env.len==6 and env.eq_at(0,b"macabi"))
+native/native_sdk.lsrk	16	3	6	5	refused	2	let catalyst=(abi.len==6 and abi.eq_at(0,b"macabi")) or (env.len==6 and env.eq_at(0,b"macabi"))
+native/native_sdk.lsrk	17	1	or	and	refused	2	if catalyst or (os.len==5 and os.eq_at(0,b"macos")):
+native/native_sdk.lsrk	17	1	catalyst or (os.len==5 and os.eq_at(0,b"macos"))	false	refused	3	if catalyst or (os.len==5 and os.eq_at(0,b"macos")):
+native/native_sdk.lsrk	17	1	and	or	refused	3	if catalyst or (os.len==5 and os.eq_at(0,b"macos")):
+native/native_sdk.lsrk	17	1	catalyst or (os.len==5 and os.eq_at(0,b"macos"))	true	refused	2	if catalyst or (os.len==5 and os.eq_at(0,b"macos")):
+native/native_sdk.lsrk	17	1	==	!=	refused	2	if catalyst or (os.len==5 and os.eq_at(0,b"macos")):
+native/native_sdk.lsrk	17	3	5	6	refused	2	if catalyst or (os.len==5 and os.eq_at(0,b"macos")):
+native/native_sdk.lsrk	17	3	0	1	refused	2	if catalyst or (os.len==5 and os.eq_at(0,b"macos")):
+native/native_sdk.lsrk	17	3	5	4	refused	2	if catalyst or (os.len==5 and os.eq_at(0,b"macos")):
+native/native_sdk.lsrk	19	1	==	!=	refused	2	if os.len==3 and os.eq_at(0,b"ios"):
+native/native_sdk.lsrk	19	1	os.len==3 and os.eq_at(0,b"ios")	true	refused	2	if os.len==3 and os.eq_at(0,b"ios"):
+native/native_sdk.lsrk	19	1	os.len==3 and os.eq_at(0,b"ios")	false	refused	2	if os.len==3 and os.eq_at(0,b"ios"):
+native/native_sdk.lsrk	19	1	and	or	refused	2	if os.len==3 and os.eq_at(0,b"ios"):
+native/native_sdk.lsrk	19	3	3	2	refused	3	if os.len==3 and os.eq_at(0,b"ios"):
+native/native_sdk.lsrk	19	3	3	4	refused	3	if os.len==3 and os.eq_at(0,b"ios"):
+native/native_sdk.lsrk	19	3	0	1	refused	2	if os.len==3 and os.eq_at(0,b"ios"):
+native/native_sdk.lsrk	20	1	sim	false	refused	2	if sim: return gm_sdk_copy(data: b"-mios-simulator-version-min=16.0\niphonesimulator\n-std=ios-metal2.4\n-mios-simulator-version-min=16.0", edit packet:)
+native/native_sdk.lsrk	20	1	sim	true	refused	2	if sim: return gm_sdk_copy(data: b"-mios-simulator-version-min=16.0\niphonesimulator\n-std=ios-metal2.4\n-mios-simulator-version-min=16.0", edit packet:)
+native/native_sdk.lsrk	22	1	and	or	refused	2	if os.len==4 and os.eq_at(0,b"tvos"):
+native/native_sdk.lsrk	22	1	os.len==4 and os.eq_at(0,b"tvos")	true	refused	2	if os.len==4 and os.eq_at(0,b"tvos"):
+native/native_sdk.lsrk	22	1	os.len==4 and os.eq_at(0,b"tvos")	false	refused	2	if os.len==4 and os.eq_at(0,b"tvos"):
+native/native_sdk.lsrk	22	1	==	!=	refused	2	if os.len==4 and os.eq_at(0,b"tvos"):
+native/native_sdk.lsrk	22	3	0	1	refused	2	if os.len==4 and os.eq_at(0,b"tvos"):
+native/native_sdk.lsrk	22	3	4	3	refused	3	if os.len==4 and os.eq_at(0,b"tvos"):
+native/native_sdk.lsrk	22	3	4	5	refused	2	if os.len==4 and os.eq_at(0,b"tvos"):
+native/native_sdk.lsrk	23	1	sim	false	refused	3	if sim: return gm_sdk_copy(data: b"-mtvos-simulator-version-min=16.0\nappletvsimulator\n-std=ios-metal2.4\n-mtvos-simulator-version-min=16.0", edit packet:)
+native/native_sdk.lsrk	23	1	sim	true	refused	2	if sim: return gm_sdk_copy(data: b"-mtvos-simulator-version-min=16.0\nappletvsimulator\n-std=ios-metal2.4\n-mtvos-simulator-version-min=16.0", edit packet:)
+native/native_sdk.lsrk	25	1	os.len==8 and os.eq_at(0,b"visionos")	false	refused	3	if os.len==8 and os.eq_at(0,b"visionos"):
+native/native_sdk.lsrk	25	1	os.len==8 and os.eq_at(0,b"visionos")	true	refused	4	if os.len==8 and os.eq_at(0,b"visionos"):
+native/native_sdk.lsrk	25	1	and	or	refused	3	if os.len==8 and os.eq_at(0,b"visionos"):
+native/native_sdk.lsrk	25	1	==	!=	refused	2	if os.len==8 and os.eq_at(0,b"visionos"):
+native/native_sdk.lsrk	25	3	8	9	refused	4	if os.len==8 and os.eq_at(0,b"visionos"):
+native/native_sdk.lsrk	25	3	0	1	refused	2	if os.len==8 and os.eq_at(0,b"visionos"):
+native/native_sdk.lsrk	25	3	8	7	refused	2	if os.len==8 and os.eq_at(0,b"visionos"):
+native/native_sdk.lsrk	26	1	sim	true	refused	2	if sim: return gm_sdk_copy(data: b"-mxros-simulator-version-min=1.0\nxrsimulator\n-std=ios-metal2.4\n--target=air64-apple-xros1.0-simulator", edit packet:)
+native/native_sdk.lsrk	26	1	sim	false	refused	2	if sim: return gm_sdk_copy(data: b"-mxros-simulator-version-min=1.0\nxrsimulator\n-std=ios-metal2.4\n--target=air64-apple-xros1.0-simulator", edit packet:)
+native/native_sdk.lsrk	28	3	1	0	refused	2	return 1
+native/native_sdk.lsrk	28	3	1	2	refused	2	return 1
