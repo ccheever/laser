@@ -164,7 +164,7 @@ def main():
     raw=vector.read_text()
     extra=(here/'vectors.tsv').read_text()
     if 'k-only' not in sys.argv: stats=compare(extra)
-    suite=code+replay(raw)+packets(extra)+(here/'limits.lsrk').read_text()
+    suite=code+replay(raw)+packets(extra)+(here/'limits.lsrk').read_text()+(here/'heading_limits.lsrk').read_text()
     Path('suite.lsrk').write_text(suite)
     output=run('parity',laser,'test','--json','suite.lsrk','--native-timeout-ms','3600000')
     names=re.findall(r'^pub fn (test_cl_controls_\w+)\(',suite,re.M)
