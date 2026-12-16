@@ -178,16 +178,26 @@ fn compare_log(seed: &mut Seed, i: usize) {
         serial += seed.choose(4) as u64;
         *row = serial;
     }
-    assert_eq!(
-        log_boundary(len, bound, false, |i| log[i]),
-        log.partition_point(|&at| at <= bound),
-        "read {i}: {log:?} bound={bound}"
-    );
-    assert_eq!(
-        log_boundary(len, bound, true, |i| log[i]),
-        log.partition_point(|&at| at + 1 < bound),
-        "expire {i}: {log:?} bound={bound}"
-    );
+    // Record the real partition_point probe order as well as the cut.
+    // A speculative extra read can overflow at +1 on an expiring log.
+    let indices: [usize; 32] = std::array::from_fn(|j| j);
+    for expire in [false, true] {
+        let mut probes = [0usize; 8];
+        let mut n = 0;
+        let expected = indices[..len].partition_point(|&j| {
+            probes[n] = j;
+            n += 1;
+            if expire { log[j] + 1 < bound } else { log[j] <= bound }
+        });
+        let at = std::cell::Cell::new(0);
+        let got = log_boundary(len, bound, expire, |j| {
+            let k = at.get();
+            assert_eq!(probes[k], j, "probe {i}: {log:?} bound={bound} expire={expire}");
+            at.set(k + 1);
+            log[j]
+        });
+        assert_eq!((got,at.get()), (expected,n), "cut {i}: {log:?} bound={bound} expire={expire}");
+    }
     assert_eq!(next_counter(serial), serial + 1);
     assert_eq!(cursor_reset(serial, 0, bound), bound + 2 < serial);
 }

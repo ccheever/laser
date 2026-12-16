@@ -53,6 +53,11 @@ def instrument(work,src):
         abi=abi[:pos]+f'''
     if super::looks_skip("{name}") {{ return Ok({value}); }}
 '''+abi[pos:]
+    # Challenge only a live observer query after K has updated the state.
+    # An adapter returning a shadow Rust answer would pass the test here.
+    pos=abi.index('Ok(out_ret)',abi.index('pub fn gc_looks_restart_step('))
+    abi=abi[:pos]+'''if op==3 && super::looks_skip("observer_since_answer") { return Ok(0); }
+    '''+abi[pos:]
     abi+='''
 fn looks_skip(name:&str)->bool {
     static SKIP:std::sync::OnceLock<String>=std::sync::OnceLock::new();
@@ -73,7 +78,8 @@ def check(package,game,env,work):
     bins={item['target']['name']:item['executable'] for item in map(json.loads,builds.splitlines())
           if item.get('executable') and item['profile']['test']}
     result={}
-    for name,(target,query) in queries.items():
+    controls=dict(queries,observer_since_answer=('exact_game_core','restarts::tests::an_unused_observer_holds_no_history'))
+    for name,(target,query) in controls.items():
         if (target=='exact_game_session')!=(package=='exact-game-session'): continue
         def invoke(skip):
             return subprocess.run([bins[target],query,'--test-threads=1','--nocapture'],cwd=game/('session' if target=='exact_game_session' else 'core'),

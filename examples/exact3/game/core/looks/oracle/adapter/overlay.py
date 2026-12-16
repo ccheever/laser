@@ -66,6 +66,8 @@ if not os.getenv('BUN') and os.getenv('HOME'):
     pinned=Path(os.environ['HOME'])/('.bun-'+version)/'bin'
     if os.access(pinned/'bun',os.X_OK):
         env['PATH']=str(pinned)+os.pathsep+env['PATH']
+bun_version=subprocess.check_output(['bun','--version'],cwd=root/'game',env=env,text=True).strip()
+print('Bun',bun_version,flush=True)
 result={}
 for package in ['exact-game-core','exact-game-session']:
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package]
@@ -77,7 +79,7 @@ for package in ['exact-game-core','exact-game-session']:
         p.check_returncode()
     counts=re.findall(r'test result: ok. (\d+) passed; (\d+) failed; (\d+) ignored',log.read_text())
     assert counts and all(int(v[1])==0 for v in counts)
-    result[package]=dict(command=' '.join(cmd),passed=sum(int(v[0]) for v in counts),ignored=sum(int(v[2]) for v in counts))
+    result[package]=dict(command=' '.join(cmd),bun_version=bun_version,passed=sum(int(v[0]) for v in counts),ignored=sum(int(v[2]) for v in counts))
     print(result[package],flush=True)
     result[package]['bypass_refusals']=skip.check(package,root/'game',env,work)
 (work/'adapter.json').write_text(json.dumps(result))
