@@ -9,39 +9,28 @@ pub fn cli_splice(text, hashes: Slice[u8], places: Slice[u32], edit order: Slice
 	var selected: Arena[CliAtRow]=arena_new(0)
 	var digest: FixedArray[u8, 32]=fixed_new()
 	if base_sha256(s: text, edit dst: digest.as_mut_slice())!=32: return -2
+	var hex: FixedArray[u8,64]=fixed_new()
+	for j in 0..<32:
+		let x=as_u32(digest[j])
+		hex[2*j]=CLI_FE_HEX[x>>4]
+		hex[2*j+1]=CLI_FE_HEX[x&15]
 	for i in 0..<n:
 		let p=i*4
 		let at=places[p+2]
 		let size=places[p+3]
 		if at>hashes.len or size>hashes.len-at: return -2
-		// The selected row, state and value share the original row ordinal.
-		// Only its digest and coordinates are read during admission.
-		if not selected.push(CliAtRow(line: places[p],col: places[p+1],sha256: at,row: i,state: i,value: i)): return -3
-		let place=selected.at(i)
-		var stale=size!=64
-		if not stale:
-			for j in 0..<32:
-				let x=as_u32(digest[j])
-				if hashes[place.sha256+j*2]!=CLI_FE_HEX[x>>4] or hashes[place.sha256+j*2+1]!=CLI_FE_HEX[x&15]: stale=true
-		if stale:
-			order[0]=i
-			return -4
-	for i in 0..<n:
-		let line=selected.at(i).line
-		let col=selected.at(i).col
-		var j=i
-		while j>0:
-			let prior=order[j-1]
-			let y=selected.at(prior).line
-			let x=selected.at(prior).col
-			if y==line and x==col:
-				order[0]=i
-				return -5
-			if y>line or (y==line and x>col): break
-			order[j]=prior
-			j-=1
-		order[j]=selected.at(i).row
-	return as_i64(n)
+		// ID zero is the current file. A different digest retains the
+		// offending operation's identity through admission.
+		var id: u32=0
+		if not cli_fe_same(a: hashes.tail(at).take(size),b: hex.as_slice()): id=i+1
+		let row=CliAtRow(line: places[p],col: places[p+1],sha256: id,row: i,state: i,value: i)
+		if not cli_at_row_add(edit rows: selected,row:): return -3
+	let result=cli_at_row_order(rows: selected,digest: 0,edit order:)
+	if result.status==0: return as_i64(result.progress)
+	if result.status==2: return -1
+	order[0]=result.value
+	if result.status==6: return -4
+	return -5
 
 // The syntax owner lends attributes in declaration order, then Node::walk
 // order. Indices are one-based, with zero for an absent written attribute.

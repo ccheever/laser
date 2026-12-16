@@ -211,3 +211,14 @@ were rejected. The extended check retained exit 101 for three
 failures](oracle/drawn.json). The unmodified reference and adapter
 agreed on every test outcome and failure assertion. The latest
 [timings and counts](research.md) include the slower adapter runs.
+
+## Current verification on 3214567e
+
+The ordinary gate passed with the version 2 test report checks. The
+[extended comparison](research.md#extended-comparison-on-3214567e)
+retained exit 101. The three default and three kept-scene failures had
+identical assertions on stock Rust and the K adapter. The two archives
+agreed on all 1,200 post-step hashes and 290 individual bypass results.
+All six successful-result corruptions were detected. The K-only archive
+built both targets without a Rust tree. Each of the 14 outstanding source
+blockers still reproduced on this compiler.

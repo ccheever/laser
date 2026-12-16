@@ -1,3 +1,4 @@
+from "types.lsrk" import IdpAudit, IdpImage, IdpRegion, IdpSize
 @export_abi
 pub fn idp_size(width, height: u32, stride, actual, limit: u64, padded: bool) -> IdpSize:
 	var r=IdpSize(status: 1, expected: 0, packed: 0)
@@ -192,7 +193,7 @@ pub fn idp_readback(present, rgba: bool) -> u32:
 // 4 reduce bins, 5 rejected at index and 6 absent. A seen owner wins
 // even if all its placements are degenerate.
 @export_abi
-pub fn idp_audit(state: IdpAudit, seen, rejected: u32, matched: bool, extent: u32) -> IdpAudit:
+pub fn idp_audit(state: IdpAudit, seen, rejected: u64, matched: bool, extent: u32) -> IdpAudit:
 	var r=state
 	if state.request==3:
 		if matched:
@@ -262,3 +263,10 @@ pub fn idp_resolve(rows: Slice[u32], keys: Slice[u8], edit bins: Slice[u64], kin
 			break
 	r.tag=idp_visibility(extent: r.tag, visible: found, translucent: r.translucent==1, blocked: r.count!=0)
 	return r
+
+// Decide whether the source fits the current loan before narrowing a pitch.
+@export_abi
+pub fn idp_image(width, height: u32, stride, actual, limit, loan: u64, padded: bool) -> IdpImage:
+	let size=idp_size(width:, height:, stride:, actual:, limit:, padded:)
+	let area=IdpRegion(x: 0, y: 0, w: width, h: height)
+	return IdpImage(area:, size:, windowed: size.expected>loan)

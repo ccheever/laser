@@ -9,7 +9,7 @@ The ledger distinguishes behavior in a file from completion of that file.
 
 ## What the evidence covers
 
-The recorder produces 28 groups with 3,020 records and 949,465 bytes.
+The recorder produces 28 groups with 3,033 records and 950,051 bytes.
 These are records, including resets, requests and operations in traces.
 A single Rust test can produce many records. Each generated
 K test reconstructs its inputs and checks the corresponding Rust results.
@@ -19,7 +19,7 @@ The group hashes and command results are in evidence.json.
 |---|---:|---|
 | navigation | 44 | Portable and native navigation updates |
 | keys | 39 | Node key and saturated table mask |
-| payload | 74 | Reorder rejection, optional key and four strings |
+| payload | 87 | Reorder rejection, optional key and four strings |
 | roles | 99 | Core and image ordinal, absence and original error string |
 | styles | 64 | Presence and all 18 words of ImageStyle |
 | trace | 208 | Publication, take, refusal, base, content, effects and loan retries |
@@ -133,7 +133,7 @@ still measures. No shipping Rust file changed.
 ## Historical compiler findings
 
 The port moved from an unnumbered base snapshot to 002 and then 003.
-The present files match snapshot 006. base_validate
+The present files match snapshot 007. base_validate
 replaced the local UTF-8 validator. base_encode64 and base_decode64
 supply the shared standard codec. The JSON tuple reader, whitespace and
 token handling, array-based maps, field placement, checked byte cursors,

@@ -3,13 +3,73 @@ import hashlib
 import re
 import runpy
 import shutil
-from cli import check_cli, reachable, stage_cli
+from cli import check_cli, declarations, reachable, stage_cli
 from parity_report import parity_report
 from join import import_records, joined, library
 
 
 # Plan's typed tables and constructors are private to its source join.
 PLAN_ROWS=('plan/types','plan/schema/wire','plan/schema/rows','plan/generated/typed')
+
+
+def private(body):
+    return re.sub(r'^pub ', '', body, flags=re.M)
+
+
+def normalized(body):
+    return re.sub(r'^ *//[^\n]*', '', private(body), flags=re.M).strip()
+
+
+def stage_admission(work):
+    """The assembler and row codec predate Plan's shared record module."""
+    _,records=declarations((work/'records.lsrk').read_text().expandtabs(2))
+    for module in ('expressions','bindings'):
+        path=work/(module+'.lsrk')
+        header,parts=declarations(path.read_text())
+        common=parts.keys() & records.keys()
+        for key in common:
+            if normalized(parts[key])!=normalized(records[key]):
+                raise ValueError(f'{module} differs from Plan record {key}')
+        body=''.join(v for k,v in parts.items() if k not in common)
+        used=set(re.findall(r'\bPlan\w+',body))
+        imports=''.join(f'from "records.lsrk" import {k}\n' for k in sorted(common & used))
+        if module=='bindings':
+            layout=parts['PLAN_LAYOUT_BINDINGS'].splitlines()[0]
+            assert layout in (work/'tables.lsrk').read_text().splitlines()
+            imports=('from "records.lsrk" import PlanBytes, PlanTable, PlanBindingKind, PlanBindingsRow, PlanCode\n'
+                     'from "rows.lsrk" import plan_rows_new, plan_rows_fits\n'
+                     'from "tables.lsrk" import plan_bindings_append, plan_bindings_read\n')
+            body=layout+'\n'+body[body.index('pub record ClBindingBatch:'):]
+        path.write_text(imports+header+body)
+
+
+def builder_sources(src, source):
+    """Match the common declarations of the assembler and published builder."""
+    modules=[src/'vendor/plan/shared'/(key+'.lsrk') for key in ('records','builder')]
+    text='\n'.join(joined(path).expandtabs(2) for path in modules)
+    roots=[]
+    for line in (src/'shared/admission.lsrk').read_text().splitlines():
+        if line.startswith('from "builder.lsrk" import '):
+            roots.extend(line.split(' import ')[1].split(', '))
+    assert roots
+    _,active=declarations(source)
+    _,selected=declarations(reachable(text,roots))
+    for name in selected.keys() & active.keys():
+        if normalized(selected[name])!=normalized(active[name]):
+            raise ValueError(f'Plan builder disagrees with joined declaration {name}')
+    suffix='\n'.join(private(body) for key,body in selected.items() if key not in active)
+    return modules,suffix
+
+
+def stage_forma(src,work):
+    # Lower already publishes design.lsrk. Keep the unmodified Forma
+    # inputs in one sibling with their two external imports.
+    folder=src/'vendor/forma/shared'
+    shutil.copyfile(folder/'forma_parser.lsrk',work/'forma_parser.lsrk')
+    paths=[folder/(name+'.lsrk') for name in ('design','folding','materialize')]
+    imports=''.join(line for path in paths for line in path.read_text().splitlines(True)
+                    if line.startswith(('from "forma_types.lsrk"', 'from "forma_parser.lsrk"')))
+    (work/'forma_inputs.lsrk').write_text(imports+'\n'.join(joined(p) for p in paths))
 
 
 def stage_bindings(src, work):
@@ -43,6 +103,39 @@ def stage_scan(src, work):
     (work/'scan_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_retained_scan']))
 
 
+def stage_publish(src, work):
+    names=('components/regions','components/sharing','components/registry',
+           'components/catalog','graphics/tags','graphics/hoist')
+    text=library()+'\n'+'\n'.join(joined(src/(name+'.lsrk')) for name in names)
+    ops=['cl_sharing_region','cl_sharing_receipt','cl_sharing_registry',
+         'cl_svg_constant_children','cl_svg_hoist']
+    (work/'publish_ops.lsrk').write_text(reachable(import_records(text),ops))
+
+
+def stage_source_map(src, work):
+    text=library()+'\n'+'\n'.join(joined(src/'design'/filename)
+                                   for filename in ('packages.lsrk','bind.lsrk','origins.lsrk'))
+    ops=['cl_theme_token_span','cl_package_band_line','cl_theme_packages_band','cl_package_unband']
+    (work/'origin_ops.lsrk').write_text(reachable(import_records(text),ops))
+
+
+def stage_roles(src, work):
+    from groups import vendor_deps
+    files=[src/'vendor'/(k+'.lsrk') for k in vendor_deps['styles'] if k.startswith('kernel/')]
+    files.extend([src/'vendor/kernel/style/words.lsrk',src/'design/roles.lsrk',
+                  src/'vocabulary/editor_grammar.lsrk',src/'vocabulary/vocab.lsrk'])
+    text=library()+'\n'+'\n'.join(joined(f).expandtabs(2) for f in files)
+    ops=['cl_theme_role_named','cl_vocab_takes_roles','cl_vocab_color_roles']
+    (work/'role_ops.lsrk').write_text(reachable(import_records(text),ops))
+
+
+def stage_anatomy(src, work):
+    text=library()+'\n'+'\n'.join(joined(src/'anatomy'/filename)
+                                   for filename in ('parts.lsrk','snapshot.lsrk'))
+    ops=['cl_anatomy_check','cl_button_part','cl_anatomy_slot_slot_chains_from_ir']
+    (work/'anatomy_ops.lsrk').write_text(reachable(import_records(text),ops))
+
+
 def stage_style_check(src, work):
     # Select just the values entry points used by the shared callback.
     from groups import sources, vendor_deps
@@ -61,10 +154,18 @@ def shared_checks(run, src, work, laser):
     for key in CHECKED_MODULES:
         module=src/'vendor'/(key+'.lsrk')
         shutil.copyfile(module,work/module.name)
+    for key in ('records','builder','rows','tables'):
+        path=src/'vendor/plan/shared'/(key+'.lsrk')
+        shutil.copyfile(path,work/path.name)
     stage_expressions(src,work)
     stage_inherit(src,work)
     stage_scan(src,work)
+    stage_forma(src,work)
     stage_style_check(src,work)
+    stage_anatomy(src,work)
+    stage_roles(src,work)
+    stage_source_map(src,work)
+    stage_publish(src,work)
     shutil.copyfile(src/'vendor/base/table.lsrk',work/'table.lsrk')
     shutil.copyfile(src/'vendor/base/text.lsrk',work/'text.lsrk')
     shutil.copyfile(src/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
@@ -72,9 +173,10 @@ def shared_checks(run, src, work, laser):
     for path in folder.glob('*.lsrk'):
         shutil.copyfile(path,work/path.name)
     stage_bindings(src,work)
+    stage_admission(work)
     stage_cli(src,work)
     params=runpy.run_path(str(src/'params/oracle/join.py'))['library']()
-    (work/'params.lsrk').write_text(import_records(params))
+    (work/'params.lsrk').write_text(reachable(import_records(params),['cl_motion_tokens_and_var_tokens']))
     results={}
     for path in sorted(folder.glob('*_test.lsrk')):
         text=path.read_text()
@@ -97,6 +199,7 @@ def shared_checks(run, src, work, laser):
                            tests_sha256=hashlib.sha256(text.encode()).hexdigest())
         if name.startswith('cli_'):
             deps={'cli_plan':['lower_ops','types'], 'cli_app':['lower_ops','types','cli_plan'],
+                  'cli_sites':['sites_ops','types','document'],
                   'cli_rows':['rows_ops','types','table'], 'cli_params':['params_ops','types']}[name]
             results[name]['siblings']={dep:hashlib.sha256((work/(dep+'.lsrk')).read_bytes()).hexdigest()
                                        for dep in [*deps,'fields']}

@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+preview.lsrk	9	1	state.alternate==0	true	refused	37	if state.alternate==0: state.alternate=1
+preview.lsrk	9	1	==	!=	refused	27	if state.alternate==0: state.alternate=1
+preview.lsrk	19	1	plan<3	false	refused	37	if plan<3:
+preview.lsrk	19	1	plan<3	true	refused	32	if plan<3:
+preview.lsrk	19	1	<	<=	refused	28	if plan<3:

@@ -22,7 +22,11 @@ def build(run, engine):
 
 
 def binding(run):
+    run("clang", "-std=c11", "-O3", "-ffp-contract=off", "-c", "native/engine.c", "-o", "windows.o")
+    run("rustc", "--edition=2021", "-O", "--crate-type=rlib", "--crate-name", "engine_k",
+        "native/engine.rs", "-o", "libwindows.rlib")
     run("rustc", "--edition=2021", "-O", "-L", "native=.", "-l", "static=scan",
+        "--cfg", "windows_test", "--extern", "engine_k=libwindows.rlib", "-C", "link-arg=windows.o",
         here / "oracle/scan.rs", "-o", "scan_test")
     return json.loads(run("./scan_test"))
 

@@ -1,0 +1,31 @@
+// Inputs are the live prefixes of a checked CsTree. No output length
+// becomes visible on workspace exhaustion. A language error has a row
+// alongside the source edits made before rejection.
+@export_abi
+pub fn cs_normalize_merged(root: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], buf: Slice[u8], edit a: Slice[u64], edit dst: Slice[u32], edit payload: Slice[u64], edit spans: Slice[u32], edit kinds: Slice[u8], edit items: Slice[u32], edit bytes: Slice[u8], edit lengths: Slice[u32]) -> u32:
+  if a.len<2 or lengths.len<8: return 2
+  a[0]=2
+  a[1]=0
+  let file=cs_norm_read(edit a:, root:, rows:, cells:, ranges:, edges:, buf:)
+  if a[0]==0: return 2
+  if file==0: return 3
+  cs_norm_normalize(edit a:, file:)
+  if a[0]==0: return 2
+  var t=cs_tree_new()
+  let result=cs_norm_emit(edit a:, root: file, edit t:, edit rows: dst, edit cells: payload, edit ranges: spans, edit kinds:, edit edges: items, edit buf: bytes)
+  if result==CS_NONE or a[0]==0: return 2
+  var diagnostic=CS_NONE
+  if a[1]!=0:
+    diagnostic=cs_norm_emit(edit a:, root: as_u32(a[1]), edit t:, edit rows: dst, edit cells: payload, edit ranges: spans, edit kinds:, edit edges: items, edit buf: bytes)
+    if diagnostic==CS_NONE or a[0]==0: return 2
+  let d=t.doc
+  lengths[0]=d.rows
+  lengths[1]=d.cells
+  lengths[2]=t.ranges
+  lengths[3]=d.edges
+  lengths[4]=d.bytes
+  lengths[5]=result
+  lengths[6]=diagnostic
+  lengths[7]=as_u32(a[0])
+  if diagnostic!=CS_NONE: return 1
+  return 0

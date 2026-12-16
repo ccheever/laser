@@ -1,14 +1,14 @@
 # File-host integration
 
 All twelve groups have standalone checks and ledgers. K owns all
-behavior in src/debt.rs and src/pool.rs. The 18 partial
+behavior in src/debt.rs, src/pool.rs and src/native/retire.rs. The 17 partial
 ports still rely on Rust for the operations named below. This is an
 experimental port. The Rust store remains the production implementation.
 
 ## Coverage
 
-The 44 rung 3 rows comprise 2 complete files, 18 partial files and
-24 replayed test files. The 66 untouched files have no full-file
+The 44 rung 3 rows comprise 3 complete files (505 lines), 17 partial files
+(9,015 lines) and 24 replayed test files (9,085 lines). The 66 untouched files have no full-file
 claim. Each row counts the entire pinned Rust file, including any
 remaining Rust in partial rows. See the coverage.csv in each group.
 The four nested R4 files keep their original inventory kind. The
@@ -23,11 +23,55 @@ test-only module path determines their replay eligibility.
 | 4 | 0 | 0 |
 | Total | 110 | 50,452 |
 
+## Shared K interfaces
+
+[SEAMS.tsv](SEAMS.tsv) ranks 43 boundaries across 18 original partial
+files. The largest, Names, covered 6,046 lines in 13 files. K now
+drives the name operations and the Unlinked and Retired journal used
+by src/native/retire.rs. This frees **one 145-line source file**.
+The 41 other interfaces are published and tested. The rest of the
+session table and other owners still need adoption in the callers.
+The original waiting counts overlap. They do not add to coverage.
+
+[EXPORTS.md](EXPORTS.md) documents 167 stable declarations.
+[LEAD-NOTES.md](LEAD-NOTES.md) maps each waiting group to its imports
+and replacement operations. [NEEDS.md](NEEDS.md) identifies the
+foreign types and functions still required from other store crates.
+The new SwIo provider passed a short-read comparison with file-host
+across the 4 GiB boundary on both targets. This is a provider test,
+with no additional whole-file credit.
+
+[shared/history.tsv](shared/history.tsv) records one combined result
+per seam. The first four checks used 335a4d45. Later checks used
+3214567e. Every join exercised the cumulative set of interfaces.
+The final version 2 report confirms that 83 shared probes passed on
+each of native O3, ASan/UBSan and Pilot. The separate [entry audit](entries.json)
+ran 1,773 test functions across all twelve replay files in one invocation.
+The optimized wasm32 join passed 1,599 tests and 41 expected contract
+refusals. It includes all 46,065 committed vectors and 525 retirement
+snapshots. No Rust source is required to reproduce the K build.
+
+The retirement comparison checks all effects, observations and errors
+after each recorded call. It also compares 1,000,000 generated Unix
+leaf paths, in addition to the 14,000,000 generated group inputs below.
+Omitting each of five generated bindings and separately replacing
+each answer produced ten divergences. The combined integration also
+observed all three direct record bindings. They have separate controls
+from the existing scalar omission checks.
+
+The [new sweeps](shared/sweeps.tsv) cover 45 implementation files.
+Of 1,530 edits, 1,494 failed in the recorded sweep and 22 more failed
+after boundary tests were added. The [remaining 14](shared/mutation-survivors.tsv)
+have equivalence arguments. The [second sweep](shared/rechecks.tsv)
+repeated only the 14 sources whose tests changed. It rejected 538 of
+543 edits. All five survivors were among the 14 equivalences. The
+independent group sweeps below cover the earlier implementation files.
+
 ## Combined check
 
-The combined adapter in checks/overlay.py linked 34 sources in
-one library. All 83 additional entries executed alongside core.
-The joined Lean run approved 319 sites and kept 223 runtime checks.
+The combined adapter in checks/overlay.py linked 35 sources in
+one library. All 86 additional entries executed alongside core.
+The joined Lean run approved 329 sites and kept 228 runtime checks.
 All 36 shared records and 273 fields passed 72 import calls.
 
 * File-host passed 1,013 cases with 118 ignored. This includes six
@@ -45,7 +89,7 @@ add to the number of unique tests.
 
 ## Independent checks
 
-Laser 9d7587d8, Exact3 fa6a2bcc, rustc 1.100.1, macOS arm64.
+Laser 3214567e, Exact3 fa6a2bcc, rustc 1.100.1, macOS arm64.
 The pin change invalidated the earlier local checks. Every group
 was rerun. The final root check reused these runs after checking
 their program, test, compiler, reference and evidence hashes. The
@@ -82,9 +126,11 @@ operations, including observer failures. See core/evidence.json.
 
 ## Timing and memory
 
-The 11 paired samples of 592,896 native admission calls had medians
-of 2,597,750 ns for Rust, 6,666,625 ns for K and 3,287,084 ns for
-the Rust repeat. Both processes peaked at 2,260,992 bytes. This shared-host measurement covers admission
+The 11 paired samples each used 579 inputs for 592,896 native
+admission calls. The measured medians were
+1,833,500 ns for Rust, 2,883,417 ns for K and 2,048,917 ns for the
+Rust repeat. Peak process usage was 2,244,608 bytes for Rust and
+2,277,376 bytes for K. This shared-host measurement covers admission
 only. See benchmark.json and ./check.sh bench.
 
 ## Portability and remaining work
@@ -93,17 +139,23 @@ The crate targets Unix. The supplementary wasm32 build at -O0
 passed 652 tests over 39,178 core observations, including 107
 arena-backed disk histories. Run python3 -B checks/wasm.py. The
 earlier arena-free ./check.sh wasm still passes 543 tests over
-39,071 observations. All eleven other groups also passed their
-committed wasm32 vectors through checks/sample.py. The optimized
-build still fails with `undefined symbol: __multi3` on the guarded
-product. See the minimal scale.lsrk case in the lane BLOCKERS.md.
+39,071 observations. Compiler update 6 resolved the old optimized
+wasm32 link failure on this graph.
 
-Mutable record arguments, arenas and shared private helpers still
-need a common root. The web snapshot has groups A through J and
-policy in K. The external web-host debt implementation remains
-unavailable. No Linux or Android allocation trace or real device
-power cut was run. Every remaining boundary has a reproducer in
-the lane BLOCKERS.md.
+The production join and all 44 shared production modules have zero
+reported counterexamples. The combined test fixture has 126 approved
+sites and 108 residual checks. The standalone scalar falsifier reports
+58 unsupported cross-module calls in test and refusal probes. The
+specific diagnostic is checked for each finding. The graph-aware
+Pilot arm executes the positive tests. See research.md and the lane's
+BLOCKERS.md for a reproducer and the remaining limitations.
+
+Platform effects, the native descriptor and volume tables, error and
+callback payloads, web stream state and the external recorder still
+need integration. The separate web-host debt implementation remains
+unavailable. The Unix suites ran on macOS. Linux and Android allocation
+traces and real device power cuts were not run. The group sections
+below detail the live Rust owners and host boundaries.
 
 ## Core integration
 
@@ -196,19 +248,20 @@ closing. The gather cursor carries unread progress across contiguous
 buffers. A return of u64::MAX means the first buffer is still partial.
 A real Rust slice is at most isize::MAX bytes.
 
-Retirement returns two independent bits. The first requires carrying
-previous unlinks before removal. The second requires a directory sync
-afterwards. Equality at four files and 16 MiB is allowed. An oversized
-first unlink requires only the second barrier. The differential executes
-the original private Rust method with recording sync and unlink effects.
-The seeded fifth-unlink and immediate-sync paths enter K too. For logs
-K retains the larger of allocation and physical length.
+The replacement for src/native/retire.rs keeps a K NameJournal and the
+initialized bytes it indexes. A NameJob is live until completion or the
+first failed effect. The K steps select metadata, log length or the
+known run length, request space, plan the barriers and commit the unlink.
+An unsuccessful sync leaves outstanding names intact. A barrier on a
+different directory has no effect. K computes the held total, selects
+the Unix leaf, and updates idle, sweep and sync observations.
 
-Rust owns the ordered maps, descriptor cells, open and retry loop, sync
-and metadata checks, syscall and observer results, list of outstanding
-paths, lengths sum, error strings and effects. Actual failures stop the
-original caller before any later effect. The test harness exercises the
-integrated replacements against the original volume and web engine.
+The host converts the surrounding volume's Entry into the four input
+kinds, lends the requested capacity, supplies the seed switches and
+executes the requested stat, armed barrier and unlink. It converts leaf
+bytes to a lossy String for the observer. Outside retirement, the
+descriptor map, opening and retry loop, volume and web bindings still
+live in Rust. See [the shared contract](../EXPORTS.md).
 
 ## Log
 
@@ -400,7 +453,7 @@ input changes and limitations.
   test binary. research.md records the failures and corrected counts.
 
 * The old wasm32 error `unknown type name 'LaserArena'` was resolved
-  by compiler update 4. The separate optimized link failure remains.
+  by compiler update 4. The optimized __multi3 failure was resolved by update 6.
 * The volume helper initially failed with `[div_zero]`. It now guards
   the divisor. A hash mask mutation initially passed 60 tests.
   Boundary vectors at the first fifteen carries now reject it.
@@ -409,3 +462,16 @@ input changes and limitations.
   the same K accumulator. The compiler transition triggered
   `AssertionError: inputs changed during check` for fill, volume and
   native. Fresh runs replaced those mixed results.
+
+
+* The initial update 6 join failed its zero-counterexample check on
+  test fixtures. The scalar falsifier reported
+  `Unsupported("cross-module call ... requires PilotState::new_program")`.
+  The fixture check now classifies only this exact unsupported case
+  and runs the full graph. Production keeps the zero-counterexample rule.
+* A mutation replaced the pending-map decrement with zero. I stopped
+  that nonterminating sample, bounded the shift count, and reran the
+  edited file. The repository gate also reported
+  `spawnSync python3 ETIMEDOUT`. The reference validator and the
+  unchanged gate passed on retry. The fifth join was interrupted by
+  the compiler transition. All twelve groups ran again on 3214567e.

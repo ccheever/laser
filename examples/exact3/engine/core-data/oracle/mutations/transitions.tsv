@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+transitions.lsrk	5	1	or	and	refused	1	if result.len!=2 or delta>2: return false
+transitions.lsrk	5	1	result.len!=2 or delta>2	false	refused	1	if result.len!=2 or delta>2: return false
+transitions.lsrk	5	1	>	>=	refused	1	if result.len!=2 or delta>2: return false
+transitions.lsrk	5	1	!=	==	refused	1	if result.len!=2 or delta>2: return false
+transitions.lsrk	9	1	delta==0	false	refused	1	if delta==0: return true
+transitions.lsrk	12	1	delta==2	false	refused	1	if delta==2:
+transitions.lsrk	14	1	index!=0	true	refused	2	if index!=0: result[1]=1
+transitions.lsrk	20	1	current	false	refused	1	if current: return 1
