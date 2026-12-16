@@ -528,3 +528,18 @@ The first npm run check reported
 `Gate exceeded its 60-second budget.` at 60.03 seconds. Reference
 checking passed separately with 337 documents, 2,371 references, no
 errors and zero unchecked. The complete retry passed in 40.82 seconds.
+
+## Merge with 2eb275736a
+
+The independent audit writes its report under the target directory.
+The parent now clears both possible stale reports, passes the base
+snapshot directory explicitly and copies the fresh result into its
+scratch group directory. The published JSON is the unchanged output
+of the audit at 1274e566b9. The six K providers are unchanged. The
+registry record now includes integration's revised sweep. The shared
+1,055-expression replay still generates identical K.
+
+The audit replayed 1,254 observations in 150 tests per build and
+verified 62 targeted refusals. All 48 early returns and 48 substitutions
+of stock answers were caught. The joined Metal and painter runs passed
+247 and 60 tests with five and seven ignored respectively.

@@ -462,3 +462,18 @@ and limits. These variable process counts do not establish attribution.
 
 The final repository check passed in 45.95 seconds, including all
 22 budget tests and 2,475 checked references with zero errors.
+
+## Merge with 2eb275736a
+
+The merge keeps the presentation history and executor handoff along
+with the link counter overflow profile and pause handling. The joined
+check at 1274e566b9 replayed 629 observations in 71 tests per build,
+checked the staged sources and edits for all 38 saved refusals and
+verified the five sweep records. The joined Apple run passed 247 Metal
+and 60 painter tests. Five Metal and seven painter tests were ignored.
+
+The separate window instrument passed host layer lifecycle and exited
+77 because the display was asleep. The new evidence records that run.
+The earlier successful live run and its stock comparison are preserved
+in the integration revision 2eb275736a, in this study and in the saved
+window logs. The coverage row relies on that earlier live run.

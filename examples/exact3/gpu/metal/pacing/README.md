@@ -77,7 +77,7 @@ failed and earns no additional window coverage.
   `./check.sh sweeps`. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
 The differential harness includes 1,158 Rust lines and 334 K replay
-lines. The Rust adapter fragments total 354 lines. The 151-line Python
+lines. The Rust adapter fragments total 364 lines. The 151-line Python
 overlay also inserts binding calls in the scratch copy. The benchmark adds
 85 Rust lines. These files and all generated bindings are scaffolding.
 
