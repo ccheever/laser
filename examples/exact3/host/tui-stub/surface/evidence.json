@@ -12,6 +12,30 @@
       "exit": 0
     },
     {
+      "command": "laser test $TMPDIR/transport-tests/transport.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "laser build $TMPDIR/transport-tests/transport.lsrk --target=wasm32 --release --lean -o $TMPDIR/transport.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js $TMPDIR/transport.wasm",
+      "exit": 0
+    },
+    {
+      "command": "laser test $TMPDIR/messages-tests/messages.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "laser build $TMPDIR/messages-tests/messages.lsrk --target=wasm32 --release --lean -o $TMPDIR/messages.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js $TMPDIR/messages.wasm",
+      "exit": 0
+    },
+    {
       "command": "laser test $TMPDIR/registry-tests/suite.lsrk --json",
       "exit": 0
     },
@@ -40,7 +64,7 @@
       "exit": 0
     },
     {
-      "command": "cargo rustc --offline --locked -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=joined",
+      "command": "cargo rustc --offline --locked -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=joined -lstatic=messages",
       "exit": 0
     },
     {
@@ -453,6 +477,42 @@
         "dst[end]=10",
         "dst[end]=0"
       ]
+    },
+    {
+      "command": "laser test $TMPDIR/transport-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "transport",
+        "frame.child=as_u32(words[at+4])",
+        "frame.child=0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/transport-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "transport",
+        "rows[at+3]=row.data.ret_ty",
+        "rows[at+3]=0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/transport-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "transport",
+        "strings.at(as_u32(item.payload)+i)",
+        "strings.at(i)"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/messages-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "messages",
+        "b\"plan arg type mismatch: expected \"",
+        "b\"wrong type: \""
+      ]
     }
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -460,7 +520,33 @@
     "approved": 966,
     "residual": 431,
     "base": "007",
-    "checked_vendors": 19
+    "checked_vendors": 26
+  },
+  "transport": {
+    "approved": 97,
+    "total": 170
+  },
+  "transport_replay": {
+    "per_arm": 4,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 4
+  },
+  "messages": {
+    "approved": 816,
+    "total": 1135
+  },
+  "messages_replay": {
+    "per_arm": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 3
   },
   "registry_replay": {
     "per_arm": 6,
@@ -500,6 +586,7 @@
       "wire_string": 1000000,
       "listener_id": 1000000,
       "call_args": 1000000,
+      "messages": 1000000,
       "mount": 1000000,
       "pixel_width": 1000000,
       "pixel_height": 1000000,
@@ -514,7 +601,9 @@
       "conversion": 10,
       "properties": 6,
       "args": 5,
-      "registry": 5
+      "registry": 5,
+      "transport": 3,
+      "messages": 1
     }
   },
   "registry": {
@@ -542,14 +631,19 @@
     "public_controls": {
       "entries": 10,
       "refused": 10,
+      "poisoned": 10,
       "required": {
         "clear_surface_tui_api": [
           "registry_close"
         ],
         "decode_call_args_to_js": [
+          "transport_advance",
+          "transport_load",
+          "transport_node",
+          "transport_view",
           "tui_args",
           "tui_wire_action",
-          "tui_wire_walk"
+          "tui_wire_message"
         ],
         "dispatch_capabilities_changed": [
           "registry_pin",
@@ -595,9 +689,13 @@
           "tui_surface_take"
         ],
         "encode_js_result_to_plan_bytes": [
+          "transport_advance",
+          "transport_extend",
+          "transport_finish",
+          "transport_view",
           "tui_wire_action",
           "tui_wire_emit",
-          "tui_wire_walk"
+          "tui_wire_message"
         ],
         "install_surface_tui_api": [
           "registry_install",
@@ -607,6 +705,8 @@
           "registry_publish"
         ],
         "source_signature": [
+          "transport_schema",
+          "transport_source",
           "tui_signature"
         ]
       }
@@ -649,6 +749,14 @@
         "registry_snapshot",
         "registry_transfer",
         "registry_wake",
+        "transport_advance",
+        "transport_extend",
+        "transport_finish",
+        "transport_load",
+        "transport_node",
+        "transport_schema",
+        "transport_source",
+        "transport_view",
         "tui_args",
         "tui_frame",
         "tui_signature",
@@ -663,7 +771,7 @@
         "tui_surface_take",
         "tui_wire_action",
         "tui_wire_emit",
-        "tui_wire_walk"
+        "tui_wire_message"
       ],
       "probe_calls": [
         "registry_append",
@@ -682,6 +790,14 @@
         "registry_snapshot",
         "registry_transfer",
         "registry_wake",
+        "transport_advance",
+        "transport_extend",
+        "transport_finish",
+        "transport_load",
+        "transport_node",
+        "transport_schema",
+        "transport_source",
+        "transport_view",
         "tui_args",
         "tui_frame",
         "tui_signature",
@@ -697,13 +813,13 @@
         "tui_surface_take",
         "tui_wire_action",
         "tui_wire_emit",
-        "tui_wire_walk"
+        "tui_wire_message"
       ],
       "stock_substitution_refused": true
     },
     "bypass": {
       "command": "TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
-      "refused": 32,
+      "refused": 40,
       "results": {
         "registry_append": "process failure",
         "registry_capture": "process failure",
@@ -721,6 +837,14 @@
         "registry_snapshot": "process failure",
         "registry_transfer": "process failure",
         "registry_wake": "answer mismatch",
+        "transport_advance": "process failure",
+        "transport_extend": "process failure",
+        "transport_finish": "process failure",
+        "transport_load": "process failure",
+        "transport_node": "process failure",
+        "transport_schema": "process failure",
+        "transport_source": "process failure",
+        "transport_view": "process failure",
         "tui_args": "process failure",
         "tui_frame": "process failure",
         "tui_signature": "answer mismatch",
@@ -736,11 +860,11 @@
         "tui_surface_take": "process failure",
         "tui_wire_action": "process failure",
         "tui_wire_emit": "process failure",
-        "tui_wire_walk": "process failure"
+        "tui_wire_message": "process failure"
       }
     },
     "substitution": {
-      "refused": 32,
+      "refused": 40,
       "results": {
         "registry_append": "process failure",
         "registry_capture": "process failure",
@@ -758,6 +882,14 @@
         "registry_snapshot": "process failure",
         "registry_transfer": "process failure",
         "registry_wake": "answer mismatch",
+        "transport_advance": "process failure",
+        "transport_extend": "process failure",
+        "transport_finish": "process failure",
+        "transport_load": "process failure",
+        "transport_node": "process failure",
+        "transport_schema": "process failure",
+        "transport_source": "process failure",
+        "transport_view": "process failure",
         "tui_args": "process failure",
         "tui_frame": "process failure",
         "tui_signature": "answer mismatch",
@@ -773,7 +905,7 @@
         "tui_surface_take": "process failure",
         "tui_wire_action": "process failure",
         "tui_wire_emit": "process failure",
-        "tui_wire_walk": "process failure"
+        "tui_wire_message": "process failure"
       }
     }
   }

@@ -69,8 +69,7 @@ pub fn tui_wire_emit(action: u32, payload: u64, text: Slice[u8], edit dst: Slice
 // Requests 1 load argument, 2 visit, 3/4/5 descend option/list/field,
 // 6/7 append/set, 8 close, 9 save argument, 10/11 abort list/record,
 // 12 discard, 0 publish. Only a successful visit can acquire a root.
-@export_abi
-pub fn tui_wire_walk(edit w: Slice[u64], reply: bool, arity: u32, failed: bool, action: u32, root: u64, first, count, fields: u32) -> u32:
+fn tui_wire_walk(edit w: Slice[u64], reply: bool, arity: u32, failed: bool, action: u32, root: u64, first, count, fields: u32) -> u32:
 	facets fuel
 	if w.len<398 or w[1]>65: return 0xffffffff
 	let prior=w[0]

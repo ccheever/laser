@@ -29,7 +29,21 @@ the duplicates were removed.
   incremental append and range-read protocol is needed for larger
   buffers and listener text projections.
 
-For Plan mismatch diagnostics the next joint dependency set needs
-plan/values/format.lsrk, its exact-num formatting dependencies and
-Unicode helpers available in both the production and focused joins.
-The adapter currently rebuilds a Plan value only on that error path.
+The wire adapter now uses SourceSignature, ValueTraversal, RootFrame,
+PropertyRequest and OwnedText. Each native transaction builds the
+signature and text tables or holds the typed traversal stack. The
+private tui_wire_walk implementation is joined into that session.
+Its raw 398-word scratch is now local to K. The original K replay
+and mutation checks still call the same function. The Plan value
+formatter and its numeric and Unicode providers now build in a
+separate archive. Only its diagnostic entry has external linkage.
+
+The worker still needs to associate each root index with a live
+Ibex VM and its collecting heap. RootFrame exposes indices but has
+no operation to perform that lookup or re-root after collection.
+PropertyRequest needs a VM completion carrying the exception and
+the roots that remain live after a failed coercion. The synchronous
+bridge performs those operations locally. The source signature
+projection still requires a Rust Plan table loan for each call.
+A stable generation handle for Plan would let the worker share the
+source table across repeated lookups and invalidate it on reload.

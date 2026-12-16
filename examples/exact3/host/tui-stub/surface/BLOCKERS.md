@@ -32,15 +32,26 @@ requires one. No synthetic consumer gets rung 3 credit.
 
 ## Friction
 
-The joint driver hardcodes a six-module production order and provides
-only types.lsrk at the first archive build. For an edit loan across
-a foreign call use a numeric slice with a documented field order.
-Prefer an imported ValueTraversal row array as a foreign edit loan.
-See surface/NOTES.md for the request to the lead.
+The native owners now join the published executable modules from
+shared in scratch. The scalar driver keeps the published six-file
+order. A private implementation at the end of conversion.lsrk is
+used by both the wire session and the replay tests. An owner build
+that accepts executable siblings directly would simplify that join.
+
+The K formatter and the scalar archive both export base and Plan
+helpers. The linker reported `duplicate symbol: laser_base_validate`
+and other duplicates. The scratch build uses objcopy to keep only
+laser_tui_wire_message externally visible from the formatter. nm
+checks that the exported set is exact. The two owners also share
+laser_tui_text_create and other helpers. Their private archives keep
+only the generated laser_host_ symbols externally visible.
+A per-build export allowlist
+would avoid this linker-specific step.
 
 The generated native owner methods check slice length against
 i32::MAX. An aggregate listener ID loan above that limit, or a
-Plan projection above the scalar ABI limit, still needs chunking. This is a remaining adapter limitation. The largest
+Plan projection above the scalar ABI limit, still needs chunking.
+This is a remaining adapter limitation. The largest
 ordinary VM loan tested is much smaller. See [wide.lsrk](repro/wide.lsrk).
 
     pub fn byte_at(raw: Slice[u8], i: u64) -> u8:

@@ -102,5 +102,17 @@ def install_wire(src):
     imports, marker, _ = path.read_text().partition("const MAX_DEPTH: usize = 64;")
     assert marker
     adapter = Path("surface/oracle/adapter")
+    tmp = Path(os.environ["TUI_ABI"]).parent
+    if not os.environ.get("TUI_WIRE_READY"):
+        build=run_path("surface/oracle/transport.py")["build"]
+        for name in ("transport","messages"):
+            build(tmp,name)
+    imports = imports.replace(", Value as PlanValue","").replace("use std::rc::Rc;","")
+    for name in ("transport","messages"):
+        imports+=f'''
+#[link(name="{name}", kind="static")]
+unsafe extern "C" {{}}
+mod {name} {{ include!(r#"{tmp / (name+".rs")}"#); }}
+'''
     path.write_text(imports + "\n".join((adapter / name).read_text() for name in
                                          ("signature.rs", "args.rs", "conversion.rs")))

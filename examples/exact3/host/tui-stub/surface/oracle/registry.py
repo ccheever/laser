@@ -38,4 +38,6 @@ def build(tmp):
         raise RuntimeError(p.stdout[-2000:] + p.stderr[-2000:])
     result = json.loads(p.stdout)
     assert result["owner"] == "TuiRegistry" and result["verification_mode"] == "lean4"
+    from runpy import run_path
+    run_path("surface/oracle/link.py")["localize"](tmp/"libregistry.a",owner=True)
     return result

@@ -18,9 +18,10 @@
       "refused": 40
     },
     "conversion": {
-      "input_sha256": "a693903887e0465ab549ead810cad1ccd19879675e2bc54fa9fbf840d9435ada",
+      "input_sha256": "3ff3e1ff531d820701185b92337118a2a05bf7add4d73c0b932bcc900a39ea34",
       "sampled": 40,
-      "refused": 40
+      "refused": 40,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
     },
     "properties": {
       "input_sha256": "fe7192490493c0a0268c462d67860f715899db57e5d06471ca3a149fe7a06c2c",
@@ -40,6 +41,29 @@
       "bounded_refusals": [
         "90",
         "128"
+      ]
+    },
+    "transport": {
+      "input_sha256": "b8445cc4295c566f002b2eee6cbc4fe37306fbf3840bbad7fccc5847fd27fa5f",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 40,
+      "bounded_refusals": [
+        "28",
+        "33",
+        "53",
+        "83",
+        "95"
+      ]
+    },
+    "messages": {
+      "input_sha256": "5b45e6a3ca2485df37dca8505eaee648fb95117c4b47a6af568a6271e37610cf",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 39,
+      "bounded_refusals": [
+        "14",
+        "43"
       ]
     }
   }

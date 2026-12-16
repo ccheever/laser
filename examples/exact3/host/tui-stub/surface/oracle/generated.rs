@@ -161,7 +161,12 @@ fn surface_generated() -> usize {
     total
 }
 
+// The lead's joint comparator links the scalar archive alone.
 fn args_generated() -> usize {
+    generated_arguments(|_, _, _, _| {})
+}
+
+fn generated_arguments(check_message: impl Fn(usize, &[u8], u32, &ArgAnswer)) -> usize {
     use exact_plan::Value as V;
     let mut seed = 0x65efb90bu32;
     let mut next = || {
@@ -243,6 +248,7 @@ fn args_generated() -> usize {
             }
         }
         let stock = arg_answer(&raw, arity);
+        check_message(i, &raw, arity, &stock);
         let rc =
             ffi::tui_args(&raw, arity, &mut progress, &mut heads, &mut data, &mut text).unwrap();
         assert_eq!(

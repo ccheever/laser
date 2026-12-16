@@ -8,3 +8,4 @@ registry.lsrk	217	>= to >	Successful lookup returns zero with length one. Absent
 registry.lsrk	222	format==0 to false	Stride is metadata on the private handoff descriptor. The validated frame already fixes the length. Transfer consumes exactly that length and clears the descriptor before any further read.
 registry.lsrk	222	== to !=	No observer reads stride after the handoff descriptor is edited. Frame validation already checked the required byte count.
 registry.lsrk	223	false to true	The method edits the row it just found. It preserves both identity fields and the slot. The edit cannot fail.
+messages.lsrk	21	plan_values_wire_tag(v)>=5 to true	plan_items_as_slice returns an empty span for scalars and absent options. Iterating such a span appends no children.

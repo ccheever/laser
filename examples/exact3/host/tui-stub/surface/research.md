@@ -250,9 +250,11 @@ survivors as described in the parent table. It is superseded by the
 sample on the expanded module. These samples cover a fraction of all
 possible edits.
 
-## Timing and memory baseline
+## Initial timing and memory baseline
 
-[Raw samples](bench.csv) use the first compiled terminal contract.
+The initial samples used the first compiled terminal contract. The first
+surface commit retains that run in bench.csv. The current file records
+the new storage measurement below.
 The loop visits all names plus three extra keys and folds the parameter
 and result IDs into a checksum. The 27 process runs returned the same
 checksum. The crate and benchmark executable used opt-level 3, with
@@ -275,7 +277,7 @@ even on an early hit. Borrowing those columns for a plan generation
 would require the plan owner to manage their lifetime. No integrated
 throughput or replacement claim follows from this workload.
 
-## Final verification and ownership
+## Initial verification and ownership
 
 The group check validated 19 provider files. The final archive
 approved 966 sites and kept 431 checks. All 32 cases passed on each
@@ -336,3 +338,85 @@ the validated bytes, so it has no independent behavioral claim. The
 other six modules retain their recorded hashes and pin. The frame
 sample predates the lead's terminal refresh. The refreshed providers
 match the previously vendored group copies byte for byte.
+
+## Shared wire rows
+
+The wire owner stores each source name in TuiText and each source
+descriptor in a TuiSourceSignatureRow, then projects the columns
+expected by tui_signature. Branch order still comes from the Rust
+Plan's source table. One schema lookup creates a fresh session. The
+decoder transfers its checked projections into typed nodes and a byte
+arena. An eight-word VM request is all the host retains from the walk.
+K reconstructs the scalar walk scratch from TuiValueTraversalRow and
+TuiRootFrameRow, calls the same tested transition function, saves
+the next child and releases finished frames. Both property directions
+use the published callback request. Reply bytes remain in K until a
+successful finish. An exception discards the session.
+
+The argument mismatch path now decodes the original bytes with Plan's
+K reader, locates the node by the same breadth-first ordering as
+tui_args and renders it with the unchanged Plan Debug formatter.
+The host supplies the exception value string from Ibex. K emits
+parse errors, type names, paths, arity and diagnostic text. The
+generator compares the K diagnostic with Rust for every argument input.
+The default call-site probes still compare the actual VM observations.
+
+The first standalone link failed on duplicate laser_base_validate.
+After making the formatter helpers local, the combined link exposed
+a second duplicate, laser_tui_text_create. The driver now checks that
+each native owner exports only the generated host methods and that
+the formatter exports only laser_tui_wire_message. The linked VM
+observations then matched all the committed vectors and live traces.
+This check depends on nm and objcopy on the current host.
+
+The transport sample initially refused 35 of 40 edits. A separate
+test with two-byte text and output arenas exercises exhaustion,
+rollback, empty strings at the end of a loan and repeated loading.
+It rejects all five remaining changes, trying each location where
+the edited token occurs more than once. Two of three surviving
+message edits failed with a one-byte queue and destination. The
+last change visits a guaranteed empty child span for scalar values.
+The initial report failed because two dependencies have the basename
+text.lsrk. The formatter report now verifies the exact concatenated
+input, which includes both files, against the source bytes. The
+conversion sweep refused all 40 mutations on the private walk helper
+and its companion functions. All sample hashes include the original
+pin and test input. The six old samples were preserved until the
+conversion source changed.
+
+## Signature benchmark after the storage change
+
+The nine rotating triplets in [bench.csv](bench.csv) returned identical
+checksums for 200,000 source queries per process. Conditions follow
+the initial measurement. The lookup now includes a generated owner,
+text and signature storage, column projection and lookup.
+
+| Arm | Median ms | Range ms | Median peak RSS bytes |
+| --- | ---: | ---: | ---: |
+| Rust | 31.79 | 20.58–80.67 | 36,175,872 |
+| Rust repeat | 56.39 | 30.89–94.70 | 36,175,872 |
+| K with binding | 402.48 | 188.58–663.71 | 36,175,872 |
+
+The median paired K/Rust ratio was 11.44, ranging from 5.73 to
+17.64. The repeat/Rust ratio was 1.66, ranging from 0.62 to 2.98.
+The host was busy and the baseline varied substantially. Every K
+sample lost its pair. The host still needs a stable Plan generation
+handle to amortize table construction.
+
+## Integrated call controls
+
+The independent runtime check reached 40 generated bindings. Discarding
+the result of each binding after a successful return changed an answer
+or caused a failure. The ten public-entry substitutions invoke K and
+then enter the stock Rust module. The control checks the expected
+binding set for that specific entry. Another pass poisons results only
+within the selected entry, so calls made through other paths cannot
+hide an unused answer. No extra module enters the adapted default test
+binary.
+
+One full run stopped during substituted-return tracing with
+`FileNotFoundError` on `calls/substituted`. No marker was present in
+that probe directory. The cause was not established. Replaying all
+40 substitutions on that same executable succeeded. The driver now
+reports the binding, process status, stderr and observed calls if
+a marker is missing. The run without a marker gets no credit.

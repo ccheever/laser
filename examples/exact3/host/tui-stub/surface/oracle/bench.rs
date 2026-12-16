@@ -7,6 +7,14 @@ mod tui_abi {
 }
 mod port {
     use super::*;
+    mod transport {
+        include!(env!("TRANSPORT"));
+    }
+    fn wire_session() -> transport::host::Session {
+        let mut s = transport::host::Session::new(1).unwrap();
+        s.create(0).unwrap();
+        s
+    }
     include!(env!("SIGNATURE"));
 }
 

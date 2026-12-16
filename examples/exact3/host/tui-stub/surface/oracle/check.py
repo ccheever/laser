@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path("oracle").resolve()))
 import audit
 import controls
 import registry
+import transport
 from faults import FAULTS
 from groups import combine
 from sources import SURFACE, PLAN, TERMINAL, VALUES, focused, implementation, read, test_file
@@ -84,7 +85,7 @@ def registry_tests():
 
 def archive():
     snapshot = max(p for p in Path("../../base/snapshot").iterdir() if p.name.isdigit())
-    for name in vendors:
+    for name in [*vendors,*transport.FORMAT]:
         src = Path(name).relative_to(here / "vendor" if isinstance(name, Path) else "vendor")
         path = Path("../..") / src
         if src.parts[0] == "base":
@@ -99,7 +100,7 @@ def archive():
     approved = report["lean_approved"]
     env["TUI_ABI"] = str(tmp / "joined.rs")
     return dict(approved=approved, residual=report["lean_total"]-approved,
-                base=snapshot.name, checked_vendors=len(vendors))
+                base=snapshot.name, checked_vendors=len(vendors)+len(transport.FORMAT))
 
 
 def challenge():
@@ -138,6 +139,19 @@ def challenge():
         entry.write_text(code.replace(old,new)+read(oracle/"registry.lsrk"))
         run(laser,"test",entry,fault=["registry",old,new])
         counts["registry"] += 1
+    for key, old, new in [
+        ("transport","frame.child=as_u32(words[at+4])","frame.child=0"),
+        ("transport","rows[at+3]=row.data.ret_ty","rows[at+3]=0"),
+        ("transport","strings.at(as_u32(item.payload)+i)","strings.at(i)"),
+        ("messages", 'b"plan arg type mismatch: expected "', 'b"wrong type: "'),
+    ]:
+        folder = tmp/(key+"-tests")
+        source = read(folder/(key+".lsrk"))
+        assert source.count(old)==1,old
+        entry = folder/"fault.lsrk"
+        entry.write_text(source.replace(old,new))
+        run(laser,"test",entry,fault=[key,old,new])
+        counts[key] = counts.get(key,0)+1
     assert all(counts.values())
     return counts
 
@@ -155,16 +169,17 @@ def tests():
 
 
 def generated():
+    env["TUI_MESSAGES"]=str(tmp/"messages.rs")
     path = sandbox.crate / "examples/generated.rs"
-    path.write_text('include!(env!("TUI_ABI"));\n' + read(oracle / "generated.rs", oracle / "args.rs")
-                    + '\nfn main(){println!("{} {} {}",surface_generated(),args_generated(),float_inputs());}\n')
+    path.write_text('include!(env!("TUI_ABI"));\nmod messages { include!(env!("TUI_MESSAGES")); }\n' + read(oracle / "generated.rs", oracle / "args.rs",oracle/"message_inputs.rs")
+                    + '\nfn main(){println!("{} {} {}",surface_generated(),generated_arguments(check_message),float_inputs());}\n')
     if mode == "quick":
         path.write_text(path.read_text().replace("1_000_000", "4096"))
-    cargo("rustc", "--example", "generated", "--", "-Copt-level=3", "-L", tmp, "-lstatic=joined")
+    cargo("rustc", "--example", "generated", "--", "-Copt-level=3", "-L", tmp, "-lstatic=joined","-lstatic=messages")
     n, m, f = map(int, run(target / "debug/examples/generated").split())
     assert min(n, m, f) >= (4096 if mode == "quick" else 1_000_000)
     path.unlink()
-    return dict(signature=n, format=n, raster=n, fit=n, wire_string=n, listener_id=n, call_args=m, mount=f, pixel_width=f, pixel_height=f, cell_cols=f, cell_rows=f, number_reply=f)
+    return dict(signature=n, format=n, raster=n, fit=n, wire_string=n, listener_id=n, call_args=m, messages=m, mount=f, pixel_width=f, pixel_height=f, cell_cols=f, cell_rows=f, number_reply=f)
 
 
 def integrate():
@@ -181,6 +196,9 @@ def integrate():
     data["registry"] = registry.build(tmp)
     env["TUI_REGISTRY_READY"]="1"
     expected.update(controls.owner(tmp, "registry"))
+    expected.update(controls.owner(tmp,"transport"))
+    expected.update(audit.instrument(tmp,"messages.rs"))
+    env["TUI_WIRE_READY"]="1"
     src = sandbox.crate / "src"
     install = run_path(str(oracle / "adapter/install.py"))
     install["install_wire"](src)
@@ -219,10 +237,11 @@ fn main() {
 
 
 def benchmark():
+    env["TRANSPORT"]=str(tmp/"transport.rs")
     env["SIGNATURE"] = str((oracle / "adapter/signature.rs").resolve())
     shutil.copyfile(oracle / "bench.rs", sandbox.crate / "examples/bench.rs")
     cargo("rustc", "--config", "profile.dev.package.exact-tui-stub.opt-level=3",
-          "--example", "bench", "--", "-Copt-level=3", "-L", tmp, "-lstatic=joined")
+          "--example", "bench", "--", "-Copt-level=3", "-L", tmp, "-lstatic=joined", "-lstatic=transport")
     rows = ["sample,arm,elapsed_ns,max_rss_bytes,checksum"]
     checks = set()
     for i in range(9):
@@ -248,7 +267,11 @@ if mode == "replay":
 if mode == "mutate":
     from mutate import mutate
     from mutations import report, storage_run
-    names = sys.argv[2:] or [*SURFACE,"registry"]
+    names = sys.argv[2:] or [*SURFACE,"registry","transport","messages"]
+    for name in ("transport","messages"):
+        if name in names:
+            storage_run(name,tmp,transport.files(name))
+            names.remove(name)
     if "registry" in names:
         storage_run("registry", tmp, registry.files())
         names.remove("registry")
@@ -261,7 +284,20 @@ if mode == "mutate":
 data["rustc"] = run("rustc", "--version").strip()
 assert data["rustc"].startswith("rustc 1.100.1 ")
 data["rung1"] = archive()
-if mode != "bench":
+for name in ("transport","messages"):
+    data[name] = transport.build(tmp,name)
+    if mode!="bench":
+        entry = transport.stage(tmp/(name+"-tests"),name,tests=True)
+        result = json.loads(run(laser,"test",entry,"--json"))
+        assert result["ok"] and [e["status"] for e in result["entries"]] == ["complete"]
+        assert result["passed"] == entry.read_text().count("pub fn test_tui_") > 0
+        assert set(result["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
+        wasm = tmp/(name+".wasm")
+        run(laser,"build",entry,"--target=wasm32","--release","--lean","-o",wasm)
+        count = int(run("node","oracle/wasm.js",wasm))
+        assert count == result["passed"]
+        data[name+"_replay"] = dict(per_arm=count,arms=result["arms"],wasm=count)
+if mode not in ("bench","quick"):
     data["registry_replay"] = registry_tests()
 info = {}
 if mode not in ("bench","quick"):

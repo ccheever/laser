@@ -54,13 +54,19 @@ def storage_run(name, dest, files):
     root.mkdir(exist_ok=True)
     source = Path("surface/storage", name+".lsrk")
     tests = Path("surface/oracle", source.name)
-    h = hashlib.sha256(os.environ["K_PIN"].encode())
     for file in [source, *files]:
-        h.update(file.read_bytes())
-        shutil.copyfile(file, root / file.name)
-    h.update(tests.read_bytes())
-    shutil.copyfile(tests, root / "expected.txt")
-    cmd = f'. "$LANE_ROOT/lane-env.sh"; cat {source.name} expected.txt > cases.lsrk && "$LASER" test cases.lsrk'
+        if name != "messages" or file == source:
+            shutil.copyfile(file, root / file.name)
+    prior = ""
+    tail = tests.read_text()
+    if name == "transport":
+        from transport import walk
+        tail = walk()+tail
+    elif name == "messages":
+        prior = "\n".join(f.read_text() for f in files)+"\n"
+    (root/"prior.txt").write_text(prior)
+    (root/"expected.txt").write_text(tail)
+    cmd = f'. "$LANE_ROOT/lane-env.sh"; cat prior.txt {source.name} expected.txt > cases.lsrk && "$LASER" test cases.lsrk'
     output = dest / (name+".tsv")
     output.unlink(missing_ok=True)
     p = subprocess.run(["kmutate",source.name,"--root",".","--run",cmd,"--out",output],cwd=root)
@@ -74,18 +80,27 @@ def storage_report(name,dest,files):
     tests = Path("surface/oracle", source.name)
     h = hashlib.sha256(os.environ["K_PIN"].encode())
     for file in [source,*files]:
-        assert file.read_bytes()==(root/file.name).read_bytes()
+        # For messages the exact concatenated dependency input is
+        # checked below. Base and Plan both have a text.lsrk.
+        if name != "messages" or file == source:
+            assert file.read_bytes()==(root/file.name).read_bytes()
         h.update(file.read_bytes())
-    assert tests.read_bytes()==(root/"expected.txt").read_bytes()
-    h.update(tests.read_bytes())
+    tail = tests.read_text()
+    if name == "transport":
+        from transport import walk
+        tail = walk()+tail
+    if name == "messages":
+        assert (root/"prior.txt").read_text() == "\n".join(f.read_text() for f in files)+"\n"
+    assert tail==(root/"expected.txt").read_text()
+    h.update(tail.encode())
     output=dest/(name+".tsv")
     with output.open() as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
     assert rows and all(row["file"] == source.name for row in rows)
     killed = []
-    if name=="registry":
-        h.update(Path("surface/oracle/registry-limits.txt").read_bytes())
-        killed = limits(root,rows)
+    if name in ("registry","transport","messages"):
+        h.update(Path("surface/oracle",name+"-limits.txt").read_bytes())
+        killed = limits(root,rows,name)
     with Path("surface/mutation-survivors.tsv").open() as f:
         known = {(r["file"], r["line"], r["change"]) for r in csv.DictReader(f, delimiter="\t")
                  if r["reason"]}
@@ -100,28 +115,49 @@ def storage_report(name,dest,files):
     path.write_text(json.dumps(record,indent=2)+"\n")
 
 
-def limits(root, rows):
-    # The unbounded native owner cannot reliably induce an allocation
-    # failure. Reproduce these exact edits with a two-byte K arena.
+def limits(root, rows, name):
+    # Run private refusal tests with two-byte K arenas. If a line has
+    # multiple occurrences, challenge every location independently.
     import subprocess
-    tests = Path("surface/oracle/registry-limits.txt").read_text()
-    original = (root/"registry.lsrk").read_text()
-    before = "bytes: Arena[u8]=arena_new(0)"
-    assert original.count(before)==1
-    limited = original.replace(before,"bytes: Arena[u8]=arena_new(2)")
+    tests = Path("surface/oracle",name+"-limits.txt").read_text()
+    original = (root/(name+".lsrk")).read_text()
+    prefix = ""
+    if name=="messages":
+        loans=[]
+        targets={"14","43"}
+        prefix=(root/"prior.txt").read_text()
+        assert original.count("queue: Arena[PlanValue]=arena_new(0)")==1
+        original=original.replace("queue: Arena[PlanValue]=arena_new(0)","queue: Arena[PlanValue]=arena_new(1)")
+    elif name=="transport":
+        from transport import walk
+        tests = walk()+tests
+        loans = ["text","output"]
+        targets = {"28","33","53","83","95"}
+    else:
+        loans = ["bytes"]
+        targets = {"90","128"}
+    limited = original
+    for loan in loans:
+        before = loan+": Arena[u8]=arena_new(0)"
+        assert limited.count(before)==1
+        limited = limited.replace(before,loan+": Arena[u8]=arena_new(2)")
     entry = root/"limits.lsrk"
-    entry.write_text(limited+tests)
+    entry.write_text(prefix+limited+tests)
     subprocess.run([os.environ["LASER"],"test",entry],check=True)
     killed = []
     for row in rows:
-        if row["result"]!="SURVIVED" or row["line"] not in ("90","128"):
+        if row["result"]!="SURVIVED" or row["line"] not in targets:
             continue
         lines = limited.splitlines(keepends=True)
         i = int(row["line"])-1
-        assert lines[i].count(row["was"])==1
-        lines[i]=lines[i].replace(row["was"],row["became"])
-        entry.write_text("".join(lines)+tests)
-        p=subprocess.run([os.environ["LASER"],"test",entry],text=True,capture_output=True)
-        assert p.returncode==1 and "FAIL test_tui_registry_limit" in p.stdout+p.stderr, p
+        line = lines[i]
+        old = row["was"]
+        positions = [pos for pos in range(len(line)) if line.startswith(old,pos)]
+        assert positions
+        for pos in positions:
+            lines[i] = line[:pos]+row["became"]+line[pos+len(old):]
+            entry.write_text(prefix+"".join(lines)+tests)
+            p=subprocess.run([os.environ["LASER"],"test",entry],text=True,capture_output=True)
+            assert p.returncode==1 and "FAIL test_tui_"+name+"_limit" in p.stdout+p.stderr, (lines[i],p)
         killed.append(row["line"])
     return killed

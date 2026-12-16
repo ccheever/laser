@@ -45,7 +45,9 @@ def substitute(tmp, expected, answers):
         audit.start(tmp)
         p = subprocess.run([exe], text=True, capture_output=True, timeout=30,
                            env=dict(os.environ, TUI_SUBSTITUTE=name))
-        assert (tmp/"calls/substituted").read_text() == name
+        marker = tmp/"calls/substituted"
+        assert marker.is_file(), (name,p.returncode,p.stderr[-2000:],audit.observe(tmp))
+        assert marker.read_text() == name
         assert name in audit.observe(tmp)
         # A marker alone would accept a shim that discards K's answer.
         assert p.returncode or p.stdout != answers, f"unused return from {name}"
@@ -89,20 +91,21 @@ mod entry_trace {
         fn drop(&mut self) { ACTIVE.set(self.0); }
     }
     pub fn begin(name:&'static str)->Scope { Scope(ACTIVE.replace(name)) }
-    pub fn returned(binding:&str) {
+    pub fn returned(binding:&str)->bool {
         let entry=ACTIVE.get();
-        if entry.is_empty() {return;}
+        if entry.is_empty() {return false;}
         let dir=std::env::var_os("TUI_TRACE").unwrap();
         let file=std::path::Path::new(&dir).join(format!("{entry}.{binding}"));
         if !file.exists() { std::fs::write(file,b"returned").unwrap(); }
+        std::env::var("TUI_POISON").as_deref()==Ok(entry)
     }
 }
 """)
-    for module in ["joined", "registry"]:
+    for module in ["joined", "registry", "transport", "messages"]:
         path = tmp/(module+".rs")
         code = path.read_text()
         def add(m):
-            return f'crate::entry_trace::returned("{m[2]}");\n'+m[1]
+            return f'if crate::entry_trace::returned("{m[2]}") {{ return Ok(Default::default()); }}\n'+m[1]
         pattern = r'(static ONCE: std::sync::Once=.*?\.join\("(\w+)"\),b"returned".*?\}\);)'
         code, n = re.subn(pattern,add,code,flags=re.S)
         assert n == code.count("static ONCE:") > 0
@@ -131,5 +134,9 @@ def public_controls(tmp, entries, answers, cargo):
         p = subprocess.run([exe], capture_output=True, timeout=30, env=dict(os.environ,TUI_STOCK=name))
         observed = seen()[name]
         assert observed == ["tui_surface_mount"] and observed != required[name], (name,observed)
+        reset()
+        poisoned = subprocess.run([exe], capture_output=True, text=True, timeout=30,
+                                  env=dict(os.environ,TUI_POISON=name))
+        assert seen()[name] and (poisoned.returncode or poisoned.stdout!=answers), name
         refused.append(name)
-    return dict(entries=len(entries),refused=len(refused),required=required)
+    return dict(entries=len(entries),refused=len(refused),poisoned=len(refused),required=required)

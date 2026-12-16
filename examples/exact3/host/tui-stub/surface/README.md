@@ -7,9 +7,9 @@ tested subset.
 
 | Rust public entry | K entry and state owner |
 | --- | --- |
-| wire::source_signature | tui_signature scans borrowed Plan tables in order. The caller owns the returned parameter and result IDs. |
-| wire::decode_call_args_to_js | tui_args owns decoding, arity, sibling spans, text and exact retry sizes. tui_wire_walk drives argument conversion and root lifetime through VM requests. |
-| wire::encode_js_result_to_plan_bytes | tui_wire_walk owns child order, container scope and failure propagation. tui_wire_action checks type and depth. tui_wire_emit writes each canonical extent. The caller receives the bytes only on success. |
+| wire::source_signature | TuiWire.source records SourceSignature and TuiText rows. tui_signature scans the projected Plan tables in order. The caller owns the returned parameter and result IDs. |
+| wire::decode_call_args_to_js | tui_args owns decoding, arity, sibling spans, text and exact retry sizes. TuiWire.load stores typed nodes. TuiWire.advance runs tui_wire_walk with ValueTraversal and RootFrame stacks. |
+| wire::encode_js_result_to_plan_bytes | tui_wire_walk owns child order, container scope and failure propagation. tui_wire_action checks type and depth. tui_wire_emit writes each canonical extent. TuiWire accumulates them, requests properties and publishes the completed reply. tui_wire_message renders diagnostics with the Plan formatter. The caller receives the bytes only on success. |
 | surface_js::install_surface_tui_api | tui_surface_setup and tui_surface_field select VM effects, keys, capacities, opcodes and property order. The VM owns the rooted registry, methods and bound unsubscribe function. |
 | surface_js::clear_surface_tui_api | TuiRegistry.close clears all K arenas before the host drops its references. VM root storage belongs to Ibex. |
 | surface_js::set_surface_reload_state | TuiRegistry.publish updates generation and staging. A native call snapshots both before coercion. |
@@ -40,7 +40,7 @@ target directory because the parent uses the same sandbox.
 * `./check.sh k` builds and replays without a Rust tree.
 * `./check.sh replay` runs the three native arms. This is also the
   nested step when the parent driver sources this check.
-* `./check.sh quick` exercises the registry tests and 4,096 generated
+* `./check.sh quick` exercises the wire tests and 4,096 generated
   cases per category. It leaves the full evidence unchanged.
 * `./check.sh mutate` runs kmutate on the production modules. Pass one or
   more basenames without extensions to select a subset.
@@ -48,8 +48,11 @@ target directory because the parent uses the same sandbox.
   for nine triplets of 200,000 source queries to bench.csv.
 
 The six source names in [order](order) match the lead's fixed list.
-The adapter installer also builds storage/registry.lsrk with the
-generated TuiRegistry host API. The sibling tests import shared modules
+The installer builds storage/registry.lsrk and storage/transport.lsrk
+with the generated TuiRegistry and TuiWire host APIs. It builds
+storage/messages.lsrk with the unchanged Plan formatting providers.
+These archives need objcopy and nm to localize duplicate exports.
+The sibling tests import shared modules
 directly. The native owner build joins the same modules in scratch
 because the compiler accepts only declaration siblings for that build.
 The lead now provides the same terminal files. K snapshots Ibex
@@ -63,9 +66,10 @@ See [research](research.md) for traced paths and remaining limitations.
 
 ## Accounting
 
-The seven production files contain 749 lines of K. Exclude all vendor
-copies and scaffolding from ported lines. The group has 1,239 lines
-of Rust harness and benchmark code, 596 lines of Python drivers,
-1,020 lines of Rust and Python adapter code, and 533 lines of K test
-helpers. The driver also uses the parent sandbox, harvest, audit,
+The nine production files contain 979 lines of K. Exclude all vendor
+copies and scaffolding from ported lines. The group has 1,316 lines
+of Rust harness and benchmark code, 760 lines of Python drivers,
+1,032 lines of Rust and Python adapter code, and 661 lines of K test
+helpers in .lsrk files. The extra bounded challenges use three
+separate -limits.txt files. The driver also uses the parent sandbox, harvest, audit,
 fixture and source assembly helpers. Generated bindings stay in scratch.
