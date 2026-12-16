@@ -61,34 +61,60 @@ fn main() {
             println!("capture {size} {} {} matched", args[3], args[4]);
         }
         Some("file") => {
+            // A sparse file with the pattern at both sides of every K
+            // window and at the end, hashed as Rust reads it.
             let size = args[2].parse::<u64>().unwrap();
             let path = tool::root().join("target/diagnostic-sparse");
-            std::fs::File::create(&path).unwrap().set_len(size).unwrap();
+            {
+                use std::io::{Seek, SeekFrom};
+                let mut f = std::fs::File::create(&path).unwrap();
+                f.set_len(size).unwrap();
+                let piece = 1u64 << 28;
+                let mut marks: Vec<u64> = (1..=size / piece).map(|k| k * piece).collect();
+                marks.push(size);
+                for at in marks {
+                    let start = at.saturating_sub(7);
+                    let n = (size - start).min(14) as usize;
+                    f.seek(SeekFrom::Start(start)).unwrap();
+                    f.write_all(&pattern(n)).unwrap();
+                }
+            }
             let result = tool::artifact(&path);
-            let expected = (size <= u32::MAX as u64).then(|| {
-                let mut hash = Sha256::new();
-                let zeros = vec![0u8; 1 << 24];
-                let mut left = size;
-                while left > 0 {
-                    let n = left.min(zeros.len() as u64) as usize;
-                    hash.update(&zeros[..n]);
-                    left -= n as u64;
+            let mut hash = Sha256::new();
+            {
+                use std::io::Read;
+                let mut f = std::fs::File::open(&path).unwrap();
+                let mut buf = vec![0u8; 1 << 24];
+                loop {
+                    let n = f.read(&mut buf).unwrap();
+                    if n == 0 {
+                        break;
+                    }
+                    hash.update(&buf[..n]);
                 }
-                format!("sha256:{:x}", hash.finalize())
-            });
+            }
+            let revision = format!("sha256:{:x}", hash.finalize());
             std::fs::remove_file(path).unwrap();
-            match (result, expected) {
-                (Ok(a), Some(revision)) => {
-                    assert_eq!(a.bytes, size);
-                    assert_eq!(a.revision, revision);
-                    assert_eq!(a.path, "target/diagnostic-sparse");
-                    println!("artifact {size} matched");
-                }
-                (Err(e), None) => {
-                    assert_eq!(e.to_string(), "artifact exceeds the 4294967295-byte digest limit");
-                    println!("artifact {size} refused");
-                }
-                (r, _) => panic!("artifact {size}: unexpected {}", r.is_ok()),
+            let a = result.unwrap();
+            assert_eq!(a.bytes, size);
+            assert_eq!(a.revision, revision);
+            assert_eq!(a.path, "target/diagnostic-sparse");
+            println!("artifact {size} matched");
+        }
+        Some("envelope") => {
+            // A failure message through the public envelope: Rust renders any
+            // size; K refuses one above its reader's limit (README, Limits).
+            let size: usize = args[2].parse().unwrap();
+            let message = "\u{e9}".repeat(size / 2) + &"a".repeat(size % 2);
+            let e = tool::envelope("test", std::time::Instant::now(), Err(tool::Failure::Internal(message.clone())));
+            let text = serde_json::to_string(&e).unwrap();
+            let refusal = "text exceeds the 1073741822-byte limit of the diagnostics envelope";
+            if size <= 1073741822 {
+                assert!(text.contains(&message) && !text.contains(refusal), "envelope message");
+                println!("envelope {size} matched");
+            } else {
+                assert!(text.contains(refusal) && text.len() < 4096, "envelope refusal");
+                println!("envelope {size} refused at the stated limit");
             }
         }
         _ => unreachable!(),

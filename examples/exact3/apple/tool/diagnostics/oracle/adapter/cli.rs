@@ -43,6 +43,6 @@ pub fn diag_cli(mode: u32, argv: &[String]) -> Vec<serde_json::Value> {
         if n != u32::MAX {
             return diag_leaves(&diag_bytes(mode, &buf[..n as usize]), false);
         }
-        buf.resize(buf.len().checked_mul(2).unwrap(), 0);
+        buf.resize(grow(buf.len()), 0);
     }
 }

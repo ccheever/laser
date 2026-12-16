@@ -215,22 +215,73 @@ fn at_diagnostics_relative(root,path: Slice[u8]) -> AtDiagnosticsPart:
 		end=item.hi
 	return AtDiagnosticsPart(lo: first.lo, hi: end)
 
-@export_abi
-pub fn at_artifact(root,path,data: Slice[u8], edit display: Slice[u8], edit revision: Slice[u8], edit size: Slice[u64]) -> u32:
-	facets fuel
-	if size.len==0 or dg_revision(bytes: data, edit dst: revision)!=71: return OP_BAD
-	let part=at_diagnostics_relative(root:, path:)
-	let rest=path.tail(part.lo).take(part.hi-part.lo)
-	let n=at_lossy(raw: rest, edit d: display)
-	if n!=OP_BAD: size[0]=as_u64(data.len)
-	return n
+// Rust lib.rs artifact reads the whole file and hashes it. K hashes it in
+// pieces so no length limit applies: the adapter reads whole 64-byte
+// blocks into at_digest_step and passes the final short piece here.
+// state holds the eight hash words exclusive-or the SHA-256 initial
+// words, then the byte count (low, high), so a zeroed state is fresh.
+fn at_digest_load(state: Slice[u32]) -> FixedArray[u32,8]:
+	var h=base_sha256_init_state()
+	for i in 0..<8:
+		h[i]=h.at(i)^state[i]
+	return h
 
-// The digest takes one u32-sized loan. Check metadata before reading,
-// then check the actual count in case the file grew during the read.
+fn at_digest_save(h: FixedArray[u32,8], edit state: Slice[u32]) -> unit:
+	let init=base_sha256_init_state()
+	for i in 0..<8:
+		state[i]=h.at(i)^init.at(i)
+
+fn at_digest_blocks(edit state: Slice[u32], s: Slice[u8]) -> u64:
+	facets fuel
+	var h=at_digest_load(state:)
+	var block: FixedArray[u8,64]=fixed_new()
+	for k in 0..<s.len/64:
+		for j in 0..<64:
+			block[j]=s[k*64+j]
+		let _=base_sha256_compress(edit h:, block:)
+	let _=at_digest_save(h:, edit state:)
+	let total=((as_u64(state[9])<<32)|as_u64(state[8]))+as_u64(s.len/64*64)
+	state[8]=as_u32(total&0xffffffff)
+	state[9]=as_u32(total>>32)
+	return total
+
 @export_abi
-pub fn at_artifact_credit(size: u64, edit d: Slice[u8]) -> u32:
-	if size<=4294967295: return 1
-	return op_write(edit dst: d, p: 0, s: b"artifact exceeds the 4294967295-byte digest limit")
+pub fn at_digest_step(edit state: Slice[u32], s: Slice[u8]) -> u32:
+	facets fuel
+	if state.len!=10 or s.len%64!=0: return OP_BAD
+	let _=at_digest_blocks(edit state:, s:)
+	return 0
+
+@export_abi
+pub fn at_artifact(root,path,data: Slice[u8], edit state: Slice[u32], edit display: Slice[u8], edit revision: Slice[u8], edit size: Slice[u64]) -> u32:
+	facets fuel
+	if size.len==0 or state.len!=10 or revision.len<71: return OP_BAD
+	let whole=data.len/64*64
+	let total=at_digest_blocks(edit state:, s: data.take(whole))+as_u64(data.len-whole)
+	var h=at_digest_load(state:)
+	var block: FixedArray[u8,64]=fixed_new()
+	let rest=data.len-whole
+	for j in 0..<rest:
+		block[j]=data[whole+j]
+	block[rest]=128
+	if rest>=56:
+		let _=base_sha256_compress(edit h:, block:)
+		block=fixed_new()
+	let _=base_pad256(edit block:, size: total)
+	let _=base_sha256_compress(edit h:, block:)
+	let hex=b"0123456789abcdef"
+	let prefix=b"sha256:"
+	for i in 0..<7:
+		revision[i]=prefix[i]
+	for i in 0..<32:
+		let b=(h.at(i>>2)>>((3-(i&3))*8))&255
+		revision[7+2*i]=hex[b>>4]
+		revision[8+2*i]=hex[b&15]
+	let part=at_diagnostics_relative(root:, path:)
+	let rest_path=path.tail(part.lo).take(part.hi-part.lo)
+	let n=at_lossy(raw: rest_path, edit d: display)
+	if n!=OP_BAD: size[0]=total
+	return n
 
 // The envelope decoder and the tuple reader take four u32 tape cells per
 // input byte plus four in one loan, so a document fits up to 1073741822
@@ -239,3 +290,18 @@ pub fn at_artifact_credit(size: u64, edit d: Slice[u8]) -> u32:
 pub fn at_decode_credit(size: u64, edit d: Slice[u8]) -> u32:
 	if size<=1073741822: return 1
 	return op_write(edit dst: d, p: 0, s: b"qualification envelope exceeds the 1073741822-byte decode limit")
+
+// Decoder scratch grows by doubling up to the limit, then one past it so
+// at_decode_credit refuses. Rust reads any size; the limit is the tape's.
+@export_abi
+pub fn at_decode_grow(cap: u64) -> u64:
+	if cap>=1073741822: return 1073741823
+	if cap>=536870911: return 1073741822
+	return cap*2
+
+// A diagnostic text or an envelope's tuple above the reader's limit
+// (four u32 tape cells per byte plus four) is replaced by this refusal.
+@export_abi
+pub fn at_text_credit(size: u64, edit d: Slice[u8]) -> u32:
+	if size<=1073741822: return 1
+	return op_write(edit dst: d, p: 0, s: b"text exceeds the 1073741822-byte limit of the diagnostics envelope")
