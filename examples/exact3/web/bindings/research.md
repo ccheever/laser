@@ -43,7 +43,7 @@ of parity for the larger templates. No language change proposed.
 ## Plan decisions
 
 [observed] Plan reader, entry, types, opcode layout and decode are
-unchanged local copies from exact3/plan. Base text 006 is joined in the
+unchanged local copies from exact3/plan. Base text 007 is joined in the
 same module so that plan_utf8 can prove no_alloc. The shared plan
 decoder owns operand widths, truncation and instruction order. There is
 no duplicated decoder. For the scalar leaf walk a sentinel bit preserves
@@ -84,7 +84,7 @@ found missing malformed-reference and branch cases. The expanded
 suite includes unpublished short output and malformed index tests.
 Visit operations borrow frame and route identifiers and return a
 depth or an optional pair, so resource quoting stays in its owner.
-Base 006 radix owns decimal slot counts. The scope header crosses the
+Base 007 radix owns decimal slot counts. The scope header crosses the
 48-node boundary in the oracle. The viewport, shape and route facts
 still need integration. These are partial sources and timing of the
 new paths is open. No language extension proposed.
@@ -98,7 +98,7 @@ the printer consumes the replies exactly once per attempt. A capacity
 retry reuses the immutable replies. This retains the refusal order
 without passing closures through the ABI. The CSS and emitted JavaScript
 are UTF-8, and zero uses Object.is to distinguish the sign bit. Base
-006 number and fields supply the Rust-format decimal spelling. Vectors
+007 number and fields supply the Rust-format decimal spelling. Vectors
 include the smallest normal and largest finite binary64. No new language
 form is proposed because the index protocol is sufficient for this
 bounded callback.
@@ -117,7 +117,7 @@ and Laser 335a4d45 produced the [differential](differential.json).
 The 244 byte results and 3,251 query rows share identical test bodies.
 All 984 tests passed on native O3, native ASan/UBSan and Pilot. Wasm
 ran 5,048 calls including short buffers. Lean approved 3,602 sites
-and kept 2,059 checks on both targets. The [limits run](limits.json)
+and kept 2,059 checks on both targets. The earlier limits run
 overlaps the main corpus and adds raw Wasm representation checks,
 for 5,062 calls. The K limits file and private suite contain 16 tests.
 
@@ -136,7 +136,7 @@ The final recheck refused 24 and matched the 12 documented equivalent
 positions exactly. The row suite now distinguishes enclosing-arm and
 container-class failures. [Audit details](AUDIT-RESPONSE.md) record
 which sweeps were retained and how the current compiler reran every
-survivor. [Replay](replay.json) and [limits](limits.json) include
+survivor. Replay and limits at 22cbb8c2f4 include
 the last row cases, which arrived during the linked Rust suite.
 
 ### Constant and visit evaluators
@@ -197,7 +197,7 @@ computes graph and control bits. A derive with a gated read has a
 different admission rule from an unconditional one. The row proof
 walks parent and arm indices and returns a next action. A normalized
 key is compared byte for byte, including its length. The passive-list
-cache and the durable row and scope owners remain in Rust. A sparse
+cache and lexical scope construction remain in Rust. A sparse
 plan can make projection cost dominate the decision.
 
 Style classification separates emission policy from literal
@@ -212,14 +212,14 @@ measurable marshaling cost. No language change proposed.
 ### Stand-ins after the lead merge
 
 The lead accepted WebMembership and WebRowPlanDeps alongside the
-frozen WebRowPlan. The Rust carrier holds dependency and fast-slot
-vectors and the optional key across calls. Bindings passes raw ranges
+frozen WebRowPlan. K builds a normalized dependency string and writes the row descriptor.
+The key aliases that string. The host keeps those loans and fast ids across calls. Bindings passes raw ranges
 for per-call work until projection supplies generation-scoped handles.
 The [focused provider build](frames.json) joins the unchanged
 expressions/frames.lsrk with bindings and imports the shared record
 declarations. Mode 3 resolves a shifted view of the supplied frame
 table. The resulting region ids fed 296 guard and visit-name pairs on
-Wasm. Both targets verified 3,636 sites with 2,082 runtime checks.
+Wasm. Both targets verified 3,933 sites with 2,185 runtime checks.
 Scope::at_arm still needs to construct the table and determine
 failure bindings for enclosing match arms. The version walk still needs scoped derive lowering and first-use
 publication. The invocation writer passed 22 calls into the K set. The list-site and lazy flags come from Rust until viewport
@@ -230,12 +230,76 @@ can print an argument list from preselected names. A comma-delimited
 list cannot safely recover arbitrary JavaScript argument boundaries.
 The shapes consumer needs the individual spans.
 
+### Moving the five partial consumers
+
+[observed] The first run on 3dfd1fda9d's predecessor rejected the stale
+006 directory. All 18 imported files were identical to their 007
+counterparts. After the directory refresh the unchanged full check
+at 1c948d92e1 had 46 web and six dependent failures. Restoring Rust
+reproduced each failure. This establishes the pre-change control.
+
+The visit join searches ordered span rows by UTF-8 bytes. Rust created
+a map and repeated quoted strings for excluded routes. K repeats the
+search per full dependency but keeps no intermediate exclusion list.
+The simple reserve of six bytes per input byte had a false upper bound
+on long names. K now uses six bytes per scalar and the sanitizer's dash
+state. The scalar calls can cost more than scanning one contiguous
+allocation. The first sweep of this discarded version had 34 refusals,
+five survivors and one timeout in a mutant that removed the loop's only
+push. The replacement was swept independently.
+
+The row constructor requests lexical values from the shapes owner,
+normalizes them once and makes the optional key a handle to that result.
+A single descriptor survives the call. This replaces Rust's additional
+key allocation and duplicated normalization. It still pays to pack
+the lexical environment and copy bytes across the ABI. Measure that cost
+in the complete retained subtree before considering adoption.
+
+A dense table indexes slots for the writer pass. Counting and scattering
+stores keeps the plan's slot order, action order and program counters.
+The temporary storage is linear in slots and accepted stores. The
+sparse Rust map can win on a plan with very few numeric lengths.
+[The proof experiment](proof-bits.json) uses the original comparison
+loop from binding-stops.rs. Its supplied source replies include raw
+bit patterns that a successful source parser would ordinarily filter.
+Both entries agreed on 302,525 acceptances and 697,475 refusals.
+Accepted values preserve the complete IEEE word in all three positions.
+
+For membership, a heap of name spans uses discovery ordinal as the
+tie-breaker. The ordered arm runs and all three region printers now
+live in K. The benchmark supplies lowered fragments to both sides
+and uses the original frame closure and match arms. It excludes
+recursive scope traversal and the key-expression provider. The K side
+reserves a 512-byte host output and allocates an arena draft. Rust
+allocates intermediate format strings. Result capacity is a useful
+cost signal but does not measure peak temporary allocations.
+
+Style decisions use WebStyleParts to direct one lowered expression to
+a static or live destination. The flags for shadow, paint and declared
+masks are requests to the census owner. These tests cover decisions
+and serialization. They cannot establish the equivalence of finite
+mode lowering or the ordering of effects in a full Site call.
+
+### Proposed sub-RFC · Borrow a numeric arena as a row slice
+
+The [minimal reproduction](repro/arena_rows.lsrk) fails with LSR0107.
+The current binary search takes an exclusive arena loan plus first
+and limit. A read-only `rows.as_slice()` on an arena of fixed-width
+Copy records would let consumers reuse existing slice searches.
+Allow only a shared loan with a lifetime bounded by the arena.
+Reject growth, replacement and transfer until its last use. Check
+layout at the module boundary as for Slice[Row]. Rerun the alias
+rejection cases, the byte-order tests and the native and Wasm memory
+comparisons before accepting the change. The existing wrapper works,
+so this proposal does not block a source file.
+
 ## Assembly and linked controls
 
-The [combined check](combined.json) retains 34 conflicts in the
-42-group join. The four-group build passed with 5,009 sites approved
-and 2,674 residual on each target. The seven-group build with derives,
-windows and shapes passed with 10,064 approved and 4,017 residual.
+The [combined check](combined.json) stopped on unresolved cl_text,
+cl_same and CL_NONE in images.lsrk in the 42-group join. The four-group
+build passed with 5,618 sites approved and 3,022 residual on each target.
+The seven-group build with derives, windows and shapes passed with
+10,905 approved and 4,424 residual.
 The probe checked four runtime variants, 22 invocation strings,
 68 window lengths and nine keys. With expressions, both versions of
 the focused join fail the cutpoints of web_expressions_copy and its
@@ -250,50 +314,57 @@ is tested on equal and unequal two-byte strings. A 32 KiB output
 array and the large lowering fixture are confined to native replay.
 The production Wasm uses memory lent by its caller.
 
+
 ## Paired timing and memory
 
-Each timing compares optimized Rust with the released K archive and
-its actual adapter. The first three batches have 4,096 calls each.
-The 6,144 constant calls use an initializer, a derive with two reads
-and an interpolated string. Plans are built before timing. Each batch
-includes conversion to the output type. The version benchmark starts
-from discovery-order strings and includes building either the Rust
-tree or the packed K input and result. The sums count owned result
-string capacity. RSS is the peak of each process. Neither measure
-isolates transient allocation. There are nine pairs per workload.
-The paired ratio's range below runs from the second through the
-eighth observation in sorted order. The time columns give separate
-medians, so dividing them need not reproduce the median paired ratio.
+These are optimized Rust and release K comparisons on 3214567e.
+Each of the first four workloads has 4,096 calls per batch. The 6,144
+constant calls use an initializer, a derive with two reads and an
+interpolated string. Plans are built before timing. Each batch includes
+conversion to the output type. The version benchmark starts from
+discovery-order strings and builds either the Rust tree or the packed
+K input and result. The sums count owned result string capacity.
+RSS measures the peak of each process. Neither measure isolates
+temporary allocations.
 
-| Workload | K / Rust ms | K/Rust median [range] | K / Rust peak RSS bytes | K / Rust result capacity bytes |
-|---|---|---|---|---|
-| [Rollback](baseline.json) | 1.416 / 1.571 | 0.866 [0.602, 2.792] | 2605056 / 2654208 | 1161216 / 430080 |
-| [DOM](dom-baseline.json) | 90.286 / 41.177 | 2.314 [0.885, 4.338] | 2588672 / 2916352 | 20504576 / 6189056 |
-| [Versions](versions-baseline.json) | 1.696 / 1.130 | 1.402 [0.107, 3.235] | 2801664 / 2752512 | 98304 / 98304 |
-| [Constants](constant-baseline.json) | 10.964 / 2.955 | 3.198 [1.631, 5.480] | 10469376 / 10452992 | typed values |
+The harness alternates order after a warm pair. Each interval runs
+from the second through eighth of nine sorted paired ratios. These
+are descriptive ranges on a shared host. The two time columns are
+separate medians, so dividing them can differ from the paired ratio.
+The control column uses the same range for two runs of Rust.
 
-For the same workloads in order, Rust/Rust timing ratios ranged over
-0.455–1.627, 0.476–1.394, 0.789–1.821, 0.269–2.240. All checksums and counts matched.
-The constant workload favored Rust across the central range. The other
-ranges cross parity. This is a shared host with concurrent builds.
-No primary workload establishes parity. Keep shipping Rust and profile
-the full publication path separately, including constant input packing,
-scratch creation, DOM result reserve and duplicate version storage.
+| Workload | K / Rust ms | K/Rust median [range] | Rust/Rust range | K / Rust peak RSS bytes | K / Rust result capacity bytes |
+|---|---|---|---|---|---|
+| [Rollback](baseline.json) | 1.853 / 1.595 | 0.977 [0.542, 3.131] | 0.675–2.710 | 2,605,056 / 2,670,592 | 1,161,216 / 430,080 |
+| [DOM](dom-baseline.json) | 136.643 / 42.070 | 2.358 [1.783, 7.863] | 0.495–1.275 | 2,605,056 / 2,949,120 | 20,504,576 / 6,189,056 |
+| [Versions](versions-baseline.json) | 1.837 / 1.191 | 1.552 [1.222, 3.243] | 1.441–9.059 | 2,834,432 / 2,768,896 | 98,304 / 98,304 |
+| [Membership](member-baseline.json) | 2.003 / 2.408 | 0.846 [0.189, 1.913] | 0.390–5.037 | 2,670,592 / 2,850,816 | 2,097,152 / 638,976 |
+| [Constants](constant-baseline.json) | 5.499 / 2.360 | 2.061 [0.916, 2.485] | 0.617–1.623 | 10,469,376 / 10,452,992 | typed values |
 
-## Linked reliability
+All paired counts and checksums matched. DOM and version inputs
+favored Rust across the central range. Rollback, membership and
+constants crossed parity. No workload established parity.
+Rust control variation limits any estimate of the size of
+the differences. A separate integrated profile should measure
+constant input packing, scratch creation, DOM reserve, membership
+frame copies and duplicate version storage. Include the work to
+obtain lowered fragments and publish effects in both versions.
+Keep Rust in production pending end-to-end correctness and convincing
+timing results on every primary workload.
 
-The full comparison added a million generated sets to the 15 native
-readers in the earlier harvest. All 16 million inputs agreed. The
-[linked suites](integration.json) failed 46 web and six dependent
-cases. All 52 failed in the [stock control](stock.json) at the same
-panic locations. The emitted values of the 11 web assertion cases
-that printed them also matched. Reproduction does not establish
-coverage of any omitted K body.
+## Compiler transition
 
-The full mechanism matrix passed all ten tests. A separate probe
-reused owned-delayed-state with design-mode, including trials
-following design-token. It ran ten processes of ten publications per
-implementation. [Stock](matrix-repeats.json) reported BadColor for
-TextColor once, on step 5. All 100 linked trials passed. The earlier
-run at fbda96971 had observed it on the linked side. Neither result
-identifies the cause. Rust remains the implementation of record.
+The interim run at 2c3186b828 started under 335a4d45. The installed
+executable changed partway through. Treat that evidence as a record
+of the transition. The linked and restored implementations both had
+the same 46 web and six routes failures. The separate publication
+pair ran successfully 100 times on each.
+
+The production K hash remained stable. Update 7 raised Lean approvals
+from 3,895 to 3,899 per target, reducing runtime checks from 2,166 to
+2,162. The harness now verifies the version 2 report against the
+selected path and every private and public test name, including when
+checking deliberate failures. Each invocation already selected one
+assembled test file. No additional file was silently skipped by the
+earlier runner. The [survivor ledger](AUDIT-RESPONSE.md) separates
+the original compiler pins from the current recheck.
