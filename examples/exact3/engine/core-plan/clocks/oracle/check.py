@@ -9,6 +9,7 @@ import subprocess
 from bounded import run as bounded_run
 import sys
 from integrate import prepare, integrated
+from owners import build_owners, dispatch
 from bypass import answers, controls
 from mutant import suite
 from pins import pins
@@ -26,6 +27,9 @@ ev = dict(**pins(rust,laser), rungs={"1": [], "2": [], "3": []})
 
 
 def run(rung, *cmd, cwd=work, refuse=False, **info):
+    test = cmd[:2]==(laser,"test")
+    if test:
+        cmd=(*cmd,"--json")
     print(*cmd, flush=True)
     proc = bounded_run(cmd, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                        timeout=5400 if cmd[0]=="cargo" else 300)
@@ -37,10 +41,27 @@ def run(rung, *cmd, cwd=work, refuse=False, **info):
     if match:
         good,total=[int(x) for x in match.groups() if x]
         item.update(approved=good, residual=total-good)
+        print(f"Lean approved {good}, residual {total-good}",flush=True)
     match = re.search(r'(\d+)/(\d+) passed', log)
     if match:
         item.update(passed=int(match[1]), total=int(match[2]))
         print(match[0],flush=True)
+    if test:
+        report=json.loads(log)
+        entries=report["entries"]
+        assert report["test_report_version"]==2 and report["entry_errors"]==0
+        assert [(e["path"],e["status"]) for e in entries]==[(cmd[2],"complete")], log[-500:]
+        total=report["passed"]+report["failed"]
+        assert total==len(entries[0]["tests"])==info["expected"]
+        item.update(passed=report["passed"], total=total, arms=report["arms"])
+        if refuse:
+            item["refused"]=not report["ok"] and proc.returncode==1 and report["failed"]>0
+            item["failed_tests"]=[t["name"] for t in entries[0]["tests"] if t["status"]=="failed"]
+            assert item["refused"] and item["failed_tests"], desc
+        elif proc.returncode or not report["ok"] or report["failed"]:
+            raise RuntimeError(f"{desc} {log[:1500]}")
+        print(f'{item["passed"]}/{total} passed',flush=True)
+        return log
     expected = info.get("expected")
     if expected and (not match or int(match[2]) != expected or (not refuse and int(match[1]) != expected)):
         raise RuntimeError(f"{desc} expected {expected} tests, got {log[-500:]}")
@@ -107,7 +128,7 @@ def release():
 
 def check():
     impl = source()
-    library(impl)
+    library(dispatch(impl, work))
     if sys.argv[1:]==["unicode"]:
         shutil.copyfile("oracle/unicode.rs", work/"unicode.rs")
         run(2,"rustc","--edition=2021","-O","unicode.rs","-Lnative=abi","-lstatic=clocks","-o","unicode")
@@ -120,10 +141,12 @@ def check():
         bench()
         return
     shutil.copyfile("../types.lsrk", work/"types.lsrk")
+    build_owners(work,run,laser)
     shutil.copyfile("oracle/schema.lsrk", work/"schema.lsrk")
     run(1, laser, "test", "schema.lsrk", expected=Path("oracle/schema.lsrk").read_text().count("pub fn test_"))
-    (work/"loans.lsrk").write_text(impl+Path("oracle/loans.lsrk").read_text())
-    run(2, laser, "test", "loans.lsrk", expected=Path("oracle/loans.lsrk").read_text().count("pub fn test_"))
+    loans=Path("oracle/loans.lsrk").read_text()+Path("oracle/guards.lsrk").read_text()
+    (work/"loans.lsrk").write_text(impl+loans)
+    run(2, laser, "test", "loans.lsrk", expected=loans.count("pub fn test_"))
     release()
     data = harness()
     tests = suite(data)
@@ -160,7 +183,13 @@ def check():
         "overflow weekday": ("(days+%4)%7", "(days%7+4)%7"),
         "prefix": ("changed and not prefix", "changed"),
         "shape growth": ("shape>rows[p+10]", "shape>=rows[p+10]"),
+        "unreserved tag clear": ("if rows[p+9]!=0:\n\t\t\t\tlet _=cp_clocks_emit", "if true:\n\t\t\t\tlet _=cp_clocks_emit"),
+        "lost reservation": ("if rows[p+9]!=0:\n\t\t\t\tlet _=cp_clocks_emit", "if false:\n\t\t\t\tlet _=cp_clocks_emit"),
+        "exact context buffer": ("+1>as_u64(text.len)", "+1>=as_u64(text.len)"),
         "tag loss": ("if rows[p+1]==0:", "if rows[p+1]!=0:"),
+        "context chunk": ("not a.eq_at(0,b)", "false"),
+        "boot diagnostic": ('b"timer boot: "', 'b"timer Boot: "'),
+        "direct subscription": ("if ids[i]==id: return i", "if ids[i]!=id: return i"),
         "presence": ("rows[p+8]!=0", "rows[p+8]==0"),
     }
     with ThreadPoolExecutor(max_workers=1) as pool:

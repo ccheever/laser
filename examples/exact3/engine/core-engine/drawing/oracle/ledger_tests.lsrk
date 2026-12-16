@@ -1,14 +1,18 @@
 pub fn test_ce_drawing_names_ledger() -> bool:
 	facets no_gc, fuel
 	var s:CeDrawLedger=CeDrawLedger()
-	if not s.register(word:b"b"): return false
-	if not s.register(word:b"ab"): return false
-	if not s.register(word:b"a"): return false
-	if not s.register(word:b"ac"): return false
-	if not s.register(word:b""): return false
-	if not s.register(word:b"ab"): return false
+	var ends:FixedArray[u32,6]=fixed_new()
+	ends[0]=1
+	ends[1]=3
+	ends[2]=4
+	ends[3]=6
+	ends[4]=6
+	ends[5]=8
+	if s.register(pool:b"babaa",ends:ends.as_slice()): return false
+	if s.register(pool:b"babaacaaa",ends:ends.as_slice()): return false
+	if not s.register(pool:b"babaacab",ends:ends.as_slice()): return false
 	if s.lookup(word:b"")!=1 or s.lookup(word:b"ab")!=3: return false
-	if s.register(word:b"c"): return false
+	if s.register(pool:b"c",ends:ends.as_slice().take(1)): return false
 	if s.lookup(word:b"b")!=5 or s.lookup(word:b"a")!=2 or s.lookup(word:b"ac")!=4: return false
 	return s.lookup(word:b"ad")==0 and s.lookup(word:b"ba")==0 and s.lookup(word:b"aa")==0
 
@@ -18,7 +22,11 @@ pub fn test_ce_drawing_order_ledger() -> bool:
 	var names:FixedArray[u32,3]=fixed_new()
 	var dst:FixedArray[u32,3]=fixed_new()
 	var r:FixedArray[u64,3]=fixed_new()
-	if not s.register(word:b"b") or not s.register(word:b"a") or not s.register(word:b"d"): return false
+	names[0]=1
+	names[1]=2
+	names[2]=3
+	if not s.register(pool:b"bad",ends:names.as_slice()): return false
+	names[0]=0
 	if s.bind(drawer:0,names:names.as_slice().take(0)): return false
 	if s.bind(drawer:4,names:names.as_slice().take(0)): return false
 	if s.bind(drawer:3,names:names.as_slice()): return false
@@ -50,10 +58,26 @@ pub fn test_ce_drawing_order_ledger() -> bool:
 pub fn test_ce_drawing_limits_ledger() -> bool:
 	facets no_gc, fuel
 	var s:CeLedgerTight=CeLedgerTight()
+	// Empty, a, b and c exhaust the three-entry index before any rows.
+	var four:FixedArray[u32,4]=fixed_new()
+	four[1]=1
+	four[2]=2
+	four[3]=3
+	if s.register(pool:b"abc",ends:four.as_slice()): return false
+	if s.lookup(word:b"b")!=0: return false
 	var names:FixedArray[u32,2]=fixed_new()
-	if not s.register(word:b"a") or not s.register(word:b"b"): return false
-	if s.register(word:b"c"): return false
-	if s.register(word:b"long"): return false
+	var ends:FixedArray[u32,3]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	ends[2]=3
+	if s.register(pool:b"abc",ends:ends.as_slice()): return false
+	if s.lookup(word:b"a")!=0 or s.bind(drawer:1,names:names.as_slice().take(0)): return false
+	ends[2]=4
+	if s.register(pool:b"long",ends:ends.as_slice()): return false
+	ends[1]=0
+	if s.register(pool:b"a",ends:ends.as_slice().take(2)): return false
+	ends[1]=2
+	if not s.register(pool:b"ab",ends:ends.as_slice().take(2)): return false
 	names[0]=1
 	names[1]=2
 	if s.bind(drawer:2,names:names.as_slice()): return false
@@ -71,8 +95,12 @@ pub fn test_ce_drawing_vector_ledger() -> bool:
 	var names:FixedArray[u32,3]=fixed_new()
 	var dst:FixedArray[u32,3]=fixed_new()
 	var r:FixedArray[u64,3]=fixed_new()
-	if not s.register(word:b"a") or not s.register(word:b"c"): return false
-	if not s.register(word:b"b") or not s.register(word:b"chart"): return false
+	var ends:FixedArray[u32,4]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	ends[2]=3
+	ends[3]=8
+	if not s.register(pool:b"acbchart",ends:ends.as_slice()): return false
 	names[0]=1
 	names[1]=2
 	names[2]=3

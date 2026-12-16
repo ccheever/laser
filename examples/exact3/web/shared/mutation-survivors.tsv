@@ -1,0 +1,36 @@
+file	line	class	was	became	reason
+file_map.lsrk	46	1	<	<=	n is the shorter length; equal lengths give the same n.
+file_map.lsrk	59	1	or	and	web_files_order is called only from web_files_valid after both spans passed the checks on lines 77-78 (this row and the previous one), so the guard is unreachable.
+file_map.lsrk	59	1	not web_files_span(off: a, len: alen, size: bytes.len) or not web_files_span(off: b, len: blen, size: bytes.len)	false	web_files_order is called only from web_files_valid after both spans passed the checks on lines 77-78 (this row and the previous one), so the guard is unreachable.
+file_map.lsrk	61	1	<	<=	n is the shorter length; equal lengths give the same n.
+file_map.lsrk	68	1	alen>blen	true	Reached only when one path is a prefix of the other and alen>=blen; web_files_valid refuses both 0 and 1 (it accepts only -1), so the result of this line cannot change any answer.
+file_map.lsrk	68	1	alen>blen	false	Reached only when one path is a prefix of the other and alen>=blen; web_files_valid refuses both 0 and 1 (it accepts only -1), so the result of this line cannot change any answer.
+file_map.lsrk	68	1	>	>=	Reached only when one path is a prefix of the other and alen>=blen; web_files_valid refuses both 0 and 1 (it accepts only -1), so the result of this line cannot change any answer.
+file_map.lsrk	109	1	false	true	Arena push refusal (allocation failure) cannot be provoked from a test.
+file_map.lsrk	122	1	>	>=	Needs a byte arena near 4 GiB.
+file_map.lsrk	160	1	>	>=	Needs a byte arena or content near 4 GiB.
+file_map.lsrk	160	1	>	>=	Needs a byte arena or content near 4 GiB.
+file_map.lsrk	160	1	false	true	Needs a byte arena or content near 4 GiB.
+file_map.lsrk	160	1	or	and	Needs a byte arena or content near 4 GiB.
+file_map.lsrk	168	1	false	true	Arena push refusal (allocation failure) cannot be provoked from a test.
+file_map.lsrk	186	1	false	true	Callers pass at and want inside the span (ends_with: at=len-suffix.len after suffix.len<=len; content_is: equal lengths; rfind: at<=len-needle.len), so the guard is unreachable.
+file_map.lsrk	186	1	at>len or want.len>len-at	false	Callers pass at and want inside the span (ends_with: at=len-suffix.len after suffix.len<=len; content_is: equal lengths; rfind: at<=len-needle.len), so the guard is unreachable.
+file_map.lsrk	186	1	or	and	Callers pass at and want inside the span (ends_with: at=len-suffix.len after suffix.len<=len; content_is: equal lengths; rfind: at<=len-needle.len), so the guard is unreachable.
+file_map.lsrk	221	1	>=	>	Callers reach web_files_word only after flat.len>=4 and at<=flat.len-4.
+file_map.lsrk	222	1	at>s.len-4	false	Callers reach web_files_word only after at<=flat.len-4.
+file_map.lsrk	232	1	<	<=	With fewer than 8 bytes left no record can follow; both the guard and its mutant refuse every such tail (the length checks after it fail).
+file_map.lsrk	232	1	>	>=	With fewer than 8 bytes left no record can follow; both the guard and its mutant refuse every such tail (the length checks after it fail).
+file_map.lsrk	242	1	false	true	web_files_insert returns none only on storage refusal, which cannot be provoked from a test.
+file_map.lsrk	248	1	<	<=	web_files_store checks the whole record fits (line 271) before writing, so the guard is unreachable.
+file_map.lsrk	248	1	>	>=	web_files_store checks the whole record fits (line 271) before writing, so the guard is unreachable.
+file_map.lsrk	248	1	dst.len<4 or at>dst.len-4	false	web_files_store checks the whole record fits (line 271) before writing, so the guard is unreachable.
+file_map.lsrk	248	1	or	and	web_files_store checks the whole record fits (line 271) before writing, so the guard is unreachable.
+file_map.lsrk	248	1	false	true	web_files_store checks the whole record fits (line 271) before writing, so the guard is unreachable.
+file_map.lsrk	257	1	false	true	web_files_store checks both spans (line 270) before copying, so the guard is unreachable.
+file_map.lsrk	258	1	or	and	web_files_store checks the whole record fits (line 271) before copying, so the guard is unreachable.
+file_map.lsrk	258	1	at>dst.len or len>dst.len-at	false	web_files_store checks the whole record fits (line 271) before copying, so the guard is unreachable.
+file_map.lsrk	258	1	false	true	web_files_store checks the whole record fits (line 271) before copying, so the guard is unreachable.
+file_map.lsrk	258	1	>	>=	web_files_store checks the whole record fits (line 271) before copying, so the guard is unreachable.
+plan_view.lsrk	155	1	>	>=	At offset == NONE-args, p is NONE, which is never below a parameter count, so the answer is NONE either way.
+plan_view.lsrk	168	1	>	>=	At off == code.len the next clause (6 > code.len-off = 0) refuses too.
+plan_view.lsrk	188	1	b==WEB_VIEW_NONE	false	Without the early exit, web_view_literal(NONE) is NONE and web_view_str_is(NONE) is false: the same answer.

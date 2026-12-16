@@ -3,6 +3,14 @@ import re, subprocess
 
 # The selector is the Rust case ordinal or a private K probe name.
 seeds=[
+    ('lend','rows_lend','owner.ticket!=ticket','false'),
+    ('document','rows_document','field: 3','field: 4'),
+    ('messages','rows_messages','origin: place','origin: i'),
+    ('measure','rows_measure','dst[0]=id+1','dst[0]=id'),
+    ('declared','rows_declared','font.stack+2','font.stack+1'),
+    ('style','rows_style','return result+4294967296','return result'),
+    ('lexical','rows_lexical','dst[j]=found.ty','dst[j]=0'),
+    ('types','rows_types','v=dst[v]','v=0'),
     (1,'rows_plain','p.literal','0'),
     (13,'rows_font_row','b"font"','b"Font"'),
     (143,'theme_inherit_dials','flags[i]==1','flags[i]==0'),
@@ -56,7 +64,7 @@ def generate(k,tests):
     for j,(test,name,before,after) in enumerate(seeds):
         target='cl_'+name
         case='test_cl_design_rows_'+str(test)
-        fn=re.search(r'^pub fn '+target+r'\(.*?(?=^\S|\Z)',k,re.M|re.S)[0]
+        fn=re.search(r'^(?:pub )?fn '+target+r'\(.*?(?=^\S|\Z)',k,re.M|re.S)[0]
         if name=='control_roles':
             publish=re.search(r'^fn cl_dr_publish\(.*?(?=^\S|\Z)',k,re.M|re.S)[0]
             fn=(publish+fn).replace('cl_dr_publish(',f'cl_dr_publish_fault_{j}(')

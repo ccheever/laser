@@ -1,0 +1,63 @@
+// One zero-initialized world-thread loan persists across opens.
+// Generation, retry credit, refusal already reported, queue phase,
+// sample rate, commands handed to this queue, player refusal reported.
+// Phase 0 closed, 1 awaiting callback, 2 ready.
+pub fn ns_begin(edit state:Slice[u64],suspended:bool) -> bool:
+	if state.len!=7: return false
+	let start=ns_open(queued:state[3]!=0,retry:state[1],suspended:)
+	state[1]=ns_retry(state[1])
+	if start:
+		state[0]+=1
+		state[3]=1
+		state[4]=0
+		state[5]=0
+		state[6]=0
+	return start
+
+pub fn ns_complete(edit state:Slice[u64],generation:u64,kind,rate:u32,untagged,panic_loss:bool) -> u32:
+	if state.len!=7: return 0
+	let op=ns_told(current:state[0],generation:,untagged:,queued:state[3]!=0,ready:state[3]==2,event:kind,reported:state[2]!=0,panic_loss:)
+	if op==1:
+		state[3]=0
+		state[1]=0
+	if op==2:
+		state[3]=2
+		state[4]=as_u64(rate)
+	if op==3 or op==4:
+		state[3]=0
+		state[1]=120
+		state[2]=1
+	return op
+
+// Query the outstanding credit before sending, then accept the ring's
+// completion. Return 1 to drain held audio, 2 to reset, 3 to drop.
+pub fn ns_offer(state:Slice[u64],done,n:u64) -> bool:
+	if state.len!=7 or state[3]!=2: return false
+	return ns_hand(commands:state[5],done:,n:)
+
+pub fn ns_sent(edit state:Slice[u64],n:u64,sent,gap:bool) -> u32:
+	if state.len!=7 or state[3]!=2: return 0
+	if sent:
+		state[5]+=n
+		return 1
+	if gap: return 3
+	return 2
+
+pub fn ns_silenced(edit state:Slice[u64]) -> bool:
+	if state.len!=7 or state[3]==0 or state[6]!=0: return false
+	state[6]=1
+	return true
+
+pub fn ns_finish(digest,frames:u64,rate:u32,edit dst:Slice[u8]) -> u32:
+	if dst.len<80: return 0
+	var tmp:FixedArray[u8,20]=fixed_new()
+	var pos=gd_copy(edit dst:,at:0,src:b"sound ")
+	let n=gd_hex16(edit dst:tmp.as_mut_slice(),n:digest)
+	pos=gd_copy(edit dst:,at:pos,src:tmp.as_slice().take(n))
+	pos=gd_copy(edit dst:,at:pos,src:b" ")
+	let digits=gd_decimal(edit dst:tmp.as_mut_slice(),n:frames)
+	pos=gd_copy(edit dst:,at:pos,src:tmp.as_slice().take(digits))
+	pos=gd_copy(edit dst:,at:pos,src:b" frames at ")
+	let hz=gd_decimal(edit dst:tmp.as_mut_slice(),n:as_u64(rate))
+	pos=gd_copy(edit dst:,at:pos,src:tmp.as_slice().take(hz))
+	return gd_copy(edit dst:,at:pos,src:b" Hz")

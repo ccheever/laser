@@ -1,0 +1,389 @@
+file	line	class	was	became	result	seconds	source
+unit_controls.lsrk	16	2	+	-	refused	2	return 2+as_u64(rows)+as_u64(rows)*((as_u64(units)+63)/64)
+unit_controls.lsrk	16	2	+	-	refused	2	return 2+as_u64(rows)+as_u64(rows)*((as_u64(units)+63)/64)
+unit_controls.lsrk	16	2	+	-	refused	2	return 2+as_u64(rows)+as_u64(rows)*((as_u64(units)+63)/64)
+unit_controls.lsrk	16	3	2	1	refused	2	return 2+as_u64(rows)+as_u64(rows)*((as_u64(units)+63)/64)
+unit_controls.lsrk	16	3	63	62	refused	2	return 2+as_u64(rows)+as_u64(rows)*((as_u64(units)+63)/64)
+unit_controls.lsrk	16	3	2	3	refused	2	return 2+as_u64(rows)+as_u64(rows)*((as_u64(units)+63)/64)
+unit_controls.lsrk	16	3	64	63	refused	2	return 2+as_u64(rows)+as_u64(rows)*((as_u64(units)+63)/64)
+unit_controls.lsrk	16	3	64	65	refused	2	return 2+as_u64(rows)+as_u64(rows)*((as_u64(units)+63)/64)
+unit_controls.lsrk	16	3	63	64	refused	4	return 2+as_u64(rows)+as_u64(rows)*((as_u64(units)+63)/64)
+unit_controls.lsrk	19	2	&	|	refused	3	return LoSpan(start: as_u32(word>>32), count: as_u32(word&0xffffffff))
+unit_controls.lsrk	19	2	>>	<<	refused	2	return LoSpan(start: as_u32(word>>32), count: as_u32(word&0xffffffff))
+unit_controls.lsrk	19	3	32	33	refused	2	return LoSpan(start: as_u32(word>>32), count: as_u32(word&0xffffffff))
+unit_controls.lsrk	19	3	32	31	refused	2	return LoSpan(start: as_u32(word>>32), count: as_u32(word&0xffffffff))
+unit_controls.lsrk	19	3	0xffffffff	0x100000000	refused	2	return LoSpan(start: as_u32(word>>32), count: as_u32(word&0xffffffff))
+unit_controls.lsrk	19	3	0xffffffff	0xfffffffe	refused	2	return LoSpan(start: as_u32(word>>32), count: as_u32(word&0xffffffff))
+unit_controls.lsrk	22	2	|	&	refused	2	return as_u64(s.start)<<32|as_u64(s.count)
+unit_controls.lsrk	22	2	<<	>>	refused	2	return as_u64(s.start)<<32|as_u64(s.count)
+unit_controls.lsrk	22	3	32	31	refused	2	return as_u64(s.start)<<32|as_u64(s.count)
+unit_controls.lsrk	22	3	32	33	refused	2	return as_u64(s.start)<<32|as_u64(s.count)
+unit_controls.lsrk	25	1	<=	<	refused	2	return s.start<=limit and s.count<=limit-s.start
+unit_controls.lsrk	25	1	and	or	refused	2	return s.start<=limit and s.count<=limit-s.start
+unit_controls.lsrk	25	1	<=	<	refused	2	return s.start<=limit and s.count<=limit-s.start
+unit_controls.lsrk	25	2	-	+	refused	2	return s.start<=limit and s.count<=limit-s.start
+unit_controls.lsrk	30	3	0	1	refused	2	var i: u32=0
+unit_controls.lsrk	31	1	i<a.len and i<b.len	false	refused	2	while i<a.len and i<b.len:
+unit_controls.lsrk	31	1	<	<=	refused	2	while i<a.len and i<b.len:
+unit_controls.lsrk	31	1	and	or	refused	2	while i<a.len and i<b.len:
+unit_controls.lsrk	31	1	<	<=	refused	3	while i<a.len and i<b.len:
+unit_controls.lsrk	32	1	a[i]<b[i]	true	refused	2	if a[i]<b[i]: return 0
+unit_controls.lsrk	32	1	a[i]<b[i]	false	refused	2	if a[i]<b[i]: return 0
+unit_controls.lsrk	32	1	<	<=	refused	2	if a[i]<b[i]: return 0
+unit_controls.lsrk	32	3	0	1	refused	2	if a[i]<b[i]: return 0
+unit_controls.lsrk	33	1	>	>=	refused	2	if a[i]>b[i]: return 2
+unit_controls.lsrk	33	1	a[i]>b[i]	false	refused	2	if a[i]>b[i]: return 2
+unit_controls.lsrk	33	1	a[i]>b[i]	true	refused	3	if a[i]>b[i]: return 2
+unit_controls.lsrk	33	3	2	3	SURVIVED	5	if a[i]>b[i]: return 2
+unit_controls.lsrk	33	3	2	1	refused	2	if a[i]>b[i]: return 2
+unit_controls.lsrk	34	3	1	2	refused	3	i+=1
+unit_controls.lsrk	34	3	1	0	timeout	120	i+=1
+unit_controls.lsrk	35	1	a.len<b.len	false	refused	2	if a.len<b.len: return 0
+unit_controls.lsrk	35	1	<	<=	refused	2	if a.len<b.len: return 0
+unit_controls.lsrk	35	1	a.len<b.len	true	refused	2	if a.len<b.len: return 0
+unit_controls.lsrk	35	3	0	1	refused	3	if a.len<b.len: return 0
+unit_controls.lsrk	36	1	>	>=	refused	2	if a.len>b.len: return 2
+unit_controls.lsrk	36	1	a.len>b.len	true	refused	2	if a.len>b.len: return 2
+unit_controls.lsrk	36	1	a.len>b.len	false	refused	2	if a.len>b.len: return 2
+unit_controls.lsrk	36	3	2	1	refused	2	if a.len>b.len: return 2
+unit_controls.lsrk	36	3	2	3	SURVIVED	5	if a.len>b.len: return 2
+unit_controls.lsrk	37	3	1	0	refused	2	return 1
+unit_controls.lsrk	37	3	1	2	refused	2	return 1
+unit_controls.lsrk	40	1	<=	<	SURVIVED	5	requires at<=w.len and unit/64<w.len-at
+unit_controls.lsrk	40	1	and	or	SURVIVED	4	requires at<=w.len and unit/64<w.len-at
+unit_controls.lsrk	40	1	<	<=	SURVIVED	7	requires at<=w.len and unit/64<w.len-at
+unit_controls.lsrk	40	2	-	+	SURVIVED	6	requires at<=w.len and unit/64<w.len-at
+unit_controls.lsrk	40	3	64	65	SURVIVED	5	requires at<=w.len and unit/64<w.len-at
+unit_controls.lsrk	40	3	64	63	refused	3	requires at<=w.len and unit/64<w.len-at
+unit_controls.lsrk	41	2	>>	<<	refused	2	return as_u8((w[at+unit/64]>>as_u64(unit%64))&1)
+unit_controls.lsrk	41	2	+	-	refused	2	return as_u8((w[at+unit/64]>>as_u64(unit%64))&1)
+unit_controls.lsrk	41	2	&	|	refused	2	return as_u8((w[at+unit/64]>>as_u64(unit%64))&1)
+unit_controls.lsrk	41	3	64	63	refused	2	return as_u8((w[at+unit/64]>>as_u64(unit%64))&1)
+unit_controls.lsrk	41	3	1	2	refused	2	return as_u8((w[at+unit/64]>>as_u64(unit%64))&1)
+unit_controls.lsrk	41	3	1	0	refused	2	return as_u8((w[at+unit/64]>>as_u64(unit%64))&1)
+unit_controls.lsrk	41	3	64	65	refused	4	return as_u8((w[at+unit/64]>>as_u64(unit%64))&1)
+unit_controls.lsrk	41	3	64	63	refused	3	return as_u8((w[at+unit/64]>>as_u64(unit%64))&1)
+unit_controls.lsrk	41	3	64	65	refused	2	return as_u8((w[at+unit/64]>>as_u64(unit%64))&1)
+unit_controls.lsrk	48	1	w.len<2	false	refused	2	if w.len<2: return 1
+unit_controls.lsrk	48	1	w.len<2	true	refused	2	if w.len<2: return 1
+unit_controls.lsrk	48	1	<	<=	refused	2	if w.len<2: return 1
+unit_controls.lsrk	48	3	2	3	refused	2	if w.len<2: return 1
+unit_controls.lsrk	48	3	1	0	refused	2	if w.len<2: return 1
+unit_controls.lsrk	48	3	1	2	refused	2	if w.len<2: return 1
+unit_controls.lsrk	48	3	2	1	refused	2	if w.len<2: return 1
+unit_controls.lsrk	49	1	w[0]>0xffff or w[1]>0xffff	true	refused	2	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	49	1	or	and	refused	2	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	49	1	>	>=	SURVIVED	5	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	49	1	>	>=	SURVIVED	5	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	49	1	w[0]>0xffff or w[1]>0xffff	false	refused	2	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	49	3	1	2	refused	2	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	49	3	0	1	refused	2	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	49	3	1	0	refused	2	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	49	3	0xffff	0xfffe	SURVIVED	5	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	49	3	1	2	refused	2	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	49	3	0xffff	0x10000	SURVIVED	5	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	49	3	0xffff	0xfffe	SURVIVED	5	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	49	3	1	0	refused	2	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	49	3	0xffff	0x10000	SURVIVED	6	if w[0]>0xffff or w[1]>0xffff: return 1
+unit_controls.lsrk	50	3	0	1	refused	2	let nr=as_u32(w[0])
+unit_controls.lsrk	51	3	1	2	refused	2	let nu=as_u32(w[1])
+unit_controls.lsrk	51	3	1	0	refused	2	let nu=as_u32(w[1])
+unit_controls.lsrk	52	1	lo_controls_size(rows: nr, units: nu)!=as_u64(w.len)	true	refused	2	if lo_controls_size(rows: nr, units: nu)!=as_u64(w.len): return 1
+unit_controls.lsrk	52	1	!=	==	refused	2	if lo_controls_size(rows: nr, units: nu)!=as_u64(w.len): return 1
+unit_controls.lsrk	52	1	lo_controls_size(rows: nr, units: nu)!=as_u64(w.len)	false	refused	2	if lo_controls_size(rows: nr, units: nu)!=as_u64(w.len): return 1
+unit_controls.lsrk	52	3	1	2	refused	2	if lo_controls_size(rows: nr, units: nu)!=as_u64(w.len): return 1
+unit_controls.lsrk	52	3	1	0	refused	2	if lo_controls_size(rows: nr, units: nu)!=as_u64(w.len): return 1
+unit_controls.lsrk	53	2	+	-	refused	2	let stride=(nu+63)/64
+unit_controls.lsrk	53	3	63	62	refused	3	let stride=(nu+63)/64
+unit_controls.lsrk	53	3	63	64	refused	3	let stride=(nu+63)/64
+unit_controls.lsrk	53	3	64	63	refused	3	let stride=(nu+63)/64
+unit_controls.lsrk	53	3	64	65	refused	3	let stride=(nu+63)/64
+unit_controls.lsrk	54	2	+	-	refused	2	let bp=2+nr
+unit_controls.lsrk	54	3	2	3	refused	2	let bp=2+nr
+unit_controls.lsrk	54	3	2	1	refused	2	let bp=2+nr
+unit_controls.lsrk	55	1	<	<=	refused	0	for i in 0..<nr:
+unit_controls.lsrk	56	2	+	-	refused	2	let s=lo_controls_span(w[2+i])
+unit_controls.lsrk	56	3	2	1	refused	2	let s=lo_controls_span(w[2+i])
+unit_controls.lsrk	56	3	2	3	refused	2	let s=lo_controls_span(w[2+i])
+unit_controls.lsrk	57	1	not lo_controls_fits(s:, limit: text.len)	true	refused	2	if not lo_controls_fits(s:, limit: text.len): return as_u64(2+i)+1
+unit_controls.lsrk	57	1	not	(removed)	refused	2	if not lo_controls_fits(s:, limit: text.len): return as_u64(2+i)+1
+unit_controls.lsrk	57	1	not lo_controls_fits(s:, limit: text.len)	false	refused	2	if not lo_controls_fits(s:, limit: text.len): return as_u64(2+i)+1
+unit_controls.lsrk	57	2	+	-	refused	2	if not lo_controls_fits(s:, limit: text.len): return as_u64(2+i)+1
+unit_controls.lsrk	57	2	+	-	refused	2	if not lo_controls_fits(s:, limit: text.len): return as_u64(2+i)+1
+unit_controls.lsrk	57	3	2	3	refused	2	if not lo_controls_fits(s:, limit: text.len): return as_u64(2+i)+1
+unit_controls.lsrk	57	3	2	1	refused	2	if not lo_controls_fits(s:, limit: text.len): return as_u64(2+i)+1
+unit_controls.lsrk	57	3	1	0	refused	2	if not lo_controls_fits(s:, limit: text.len): return as_u64(2+i)+1
+unit_controls.lsrk	57	3	1	2	refused	2	if not lo_controls_fits(s:, limit: text.len): return as_u64(2+i)+1
+unit_controls.lsrk	58	1	>	>=	refused	3	if i>0:
+unit_controls.lsrk	58	1	i>0	true	refused	3	if i>0:
+unit_controls.lsrk	58	1	i>0	false	refused	3	if i>0:
+unit_controls.lsrk	58	3	0	1	refused	2	if i>0:
+unit_controls.lsrk	59	2	+	-	refused	2	let p=lo_controls_span(w[1+i])
+unit_controls.lsrk	59	3	1	0	refused	2	let p=lo_controls_span(w[1+i])
+unit_controls.lsrk	59	3	1	2	refused	2	let p=lo_controls_span(w[1+i])
+unit_controls.lsrk	60	1	!=	==	refused	2	if lo_controls_order(a: text.tail(p.start).take(p.count), b: text.tail(s.start).take(s.count))!=0: return as_u64(2+i)+1
+unit_controls.lsrk	60	1	lo_controls_order(a: text.tail(p.start).take(p.count), b: text.tail(s.start).take(s.count))!=0	true	refused	2	if lo_controls_order(a: text.tail(p.start).take(p.count), b: text.tail(s.start).take(s.count))!=0: return as_u64(2+i)+1
+unit_controls.lsrk	60	1	lo_controls_order(a: text.tail(p.start).take(p.count), b: text.tail(s.start).take(s.count))!=0	false	refused	2	if lo_controls_order(a: text.tail(p.start).take(p.count), b: text.tail(s.start).take(s.count))!=0: return as_u64(2+i)+1
+unit_controls.lsrk	60	2	+	-	refused	2	if lo_controls_order(a: text.tail(p.start).take(p.count), b: text.tail(s.start).take(s.count))!=0: return as_u64(2+i)+1
+unit_controls.lsrk	60	2	+	-	refused	2	if lo_controls_order(a: text.tail(p.start).take(p.count), b: text.tail(s.start).take(s.count))!=0: return as_u64(2+i)+1
+unit_controls.lsrk	60	3	2	3	refused	2	if lo_controls_order(a: text.tail(p.start).take(p.count), b: text.tail(s.start).take(s.count))!=0: return as_u64(2+i)+1
+unit_controls.lsrk	60	3	1	2	refused	2	if lo_controls_order(a: text.tail(p.start).take(p.count), b: text.tail(s.start).take(s.count))!=0: return as_u64(2+i)+1
+unit_controls.lsrk	60	3	2	1	refused	2	if lo_controls_order(a: text.tail(p.start).take(p.count), b: text.tail(s.start).take(s.count))!=0: return as_u64(2+i)+1
+unit_controls.lsrk	60	3	1	0	refused	2	if lo_controls_order(a: text.tail(p.start).take(p.count), b: text.tail(s.start).take(s.count))!=0: return as_u64(2+i)+1
+unit_controls.lsrk	60	3	0	1	refused	2	if lo_controls_order(a: text.tail(p.start).take(p.count), b: text.tail(s.start).take(s.count))!=0: return as_u64(2+i)+1
+unit_controls.lsrk	61	1	!=	==	refused	2	if nu%64!=0:
+unit_controls.lsrk	61	1	nu%64!=0	true	refused	3	if nu%64!=0:
+unit_controls.lsrk	61	1	nu%64!=0	false	refused	2	if nu%64!=0:
+unit_controls.lsrk	61	3	0	1	refused	2	if nu%64!=0:
+unit_controls.lsrk	61	3	64	65	refused	2	if nu%64!=0:
+unit_controls.lsrk	61	3	64	63	refused	3	if nu%64!=0:
+unit_controls.lsrk	62	2	+	-	refused	2	let last=w[bp+i*stride+stride-1]
+unit_controls.lsrk	62	2	+	-	refused	2	let last=w[bp+i*stride+stride-1]
+unit_controls.lsrk	62	2	-	+	refused	2	let last=w[bp+i*stride+stride-1]
+unit_controls.lsrk	62	3	1	0	refused	2	let last=w[bp+i*stride+stride-1]
+unit_controls.lsrk	62	3	1	2	refused	3	let last=w[bp+i*stride+stride-1]
+unit_controls.lsrk	63	1	!=	==	refused	2	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	1	(last>>as_u64(nu%64))!=0	true	refused	2	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	1	(last>>as_u64(nu%64))!=0	false	refused	2	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	2	+	-	refused	2	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	2	+	-	refused	2	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	2	>>	<<	refused	2	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	2	-	+	refused	2	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	2	+	-	refused	2	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	3	1	2	refused	2	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	3	1	0	refused	2	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	3	64	65	refused	3	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	3	64	63	refused	4	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	3	1	2	refused	2	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	3	1	0	refused	2	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	63	3	0	1	refused	2	if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+unit_controls.lsrk	66	1	<	<=	refused	0	for i in 0..<nr:
+unit_controls.lsrk	68	1	<	<=	refused	0	for u in 0..<nu:
+unit_controls.lsrk	69	1	not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u))	false	refused	2	if not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u)): return as_u64(bp+i*stride+u/64)+1
+unit_controls.lsrk	69	1	not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u))	true	refused	2	if not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u)): return as_u64(bp+i*stride+u/64)+1
+unit_controls.lsrk	69	1	not	(removed)	refused	2	if not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u)): return as_u64(bp+i*stride+u/64)+1
+unit_controls.lsrk	69	2	+	-	SURVIVED	4	if not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u)): return as_u64(bp+i*stride+u/64)+1
+unit_controls.lsrk	69	2	+	-	refused	2	if not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u)): return as_u64(bp+i*stride+u/64)+1
+unit_controls.lsrk	69	2	+	-	refused	2	if not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u)): return as_u64(bp+i*stride+u/64)+1
+unit_controls.lsrk	69	2	+	-	refused	2	if not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u)): return as_u64(bp+i*stride+u/64)+1
+unit_controls.lsrk	69	3	1	0	refused	2	if not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u)): return as_u64(bp+i*stride+u/64)+1
+unit_controls.lsrk	69	3	1	2	refused	2	if not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u)): return as_u64(bp+i*stride+u/64)+1
+unit_controls.lsrk	69	3	64	65	SURVIVED	5	if not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u)): return as_u64(bp+i*stride+u/64)+1
+unit_controls.lsrk	69	3	64	63	SURVIVED	5	if not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u)): return as_u64(bp+i*stride+u/64)+1
+unit_controls.lsrk	70	1	not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu)))	false	refused	2	if not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu))): return as_u64(2+i)+1
+unit_controls.lsrk	70	1	not	(removed)	refused	2	if not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu))): return as_u64(2+i)+1
+unit_controls.lsrk	70	1	not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu)))	true	refused	2	if not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu))): return as_u64(2+i)+1
+unit_controls.lsrk	70	2	+	-	refused	2	if not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu))): return as_u64(2+i)+1
+unit_controls.lsrk	70	2	+	-	refused	2	if not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu))): return as_u64(2+i)+1
+unit_controls.lsrk	70	2	+	-	refused	2	if not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu))): return as_u64(2+i)+1
+unit_controls.lsrk	70	3	1	2	refused	2	if not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu))): return as_u64(2+i)+1
+unit_controls.lsrk	70	3	1	0	refused	2	if not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu))): return as_u64(2+i)+1
+unit_controls.lsrk	70	3	2	3	refused	2	if not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu))): return as_u64(2+i)+1
+unit_controls.lsrk	70	3	2	3	refused	2	if not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu))): return as_u64(2+i)+1
+unit_controls.lsrk	70	3	2	1	refused	2	if not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu))): return as_u64(2+i)+1
+unit_controls.lsrk	70	3	2	1	refused	2	if not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu))): return as_u64(2+i)+1
+unit_controls.lsrk	71	3	0	1	refused	2	return 0
+unit_controls.lsrk	78	1	need>as_u64(w.len)	false	refused	2	if need>as_u64(w.len): return need
+unit_controls.lsrk	78	1	>	>=	refused	2	if need>as_u64(w.len): return need
+unit_controls.lsrk	78	1	need>as_u64(w.len)	true	refused	2	if need>as_u64(w.len): return need
+unit_controls.lsrk	79	2	+	-	refused	2	let stride=(units+63)/64
+unit_controls.lsrk	79	3	63	62	refused	3	let stride=(units+63)/64
+unit_controls.lsrk	79	3	64	65	refused	4	let stride=(units+63)/64
+unit_controls.lsrk	79	3	64	63	refused	3	let stride=(units+63)/64
+unit_controls.lsrk	79	3	63	64	refused	2	let stride=(units+63)/64
+unit_controls.lsrk	80	3	0	1	refused	2	w[0]=as_u64(rows.len)
+unit_controls.lsrk	81	3	1	2	refused	2	w[1]=as_u64(units)
+unit_controls.lsrk	81	3	1	0	refused	2	w[1]=as_u64(units)
+unit_controls.lsrk	82	2	+	-	refused	2	let bp=2+rows.len
+unit_controls.lsrk	82	3	2	1	refused	3	let bp=2+rows.len
+unit_controls.lsrk	82	3	2	3	refused	3	let bp=2+rows.len
+unit_controls.lsrk	83	1	<	<=	refused	0	for i in 0..<rows.len:
+unit_controls.lsrk	85	2	+	-	refused	2	w[2+i]=lo_controls_word(r.path)
+unit_controls.lsrk	85	3	2	1	refused	2	w[2+i]=lo_controls_word(r.path)
+unit_controls.lsrk	85	3	2	3	refused	2	w[2+i]=lo_controls_word(r.path)
+unit_controls.lsrk	86	1	<	<=	refused	0	for j in 0..<stride:
+unit_controls.lsrk	87	2	+	-	refused	2	w[bp+i*stride+j]=0
+unit_controls.lsrk	87	2	+	-	refused	2	w[bp+i*stride+j]=0
+unit_controls.lsrk	87	3	0	1	refused	3	w[bp+i*stride+j]=0
+unit_controls.lsrk	88	1	<	<=	refused	0	for u in 0..<units:
+unit_controls.lsrk	89	1	<=	<	SURVIVED	4	if u<r.hits.count and r.hits.start<=hits.len and u<hits.len-r.hits.start:
+unit_controls.lsrk	89	1	<	<=	SURVIVED	5	if u<r.hits.count and r.hits.start<=hits.len and u<hits.len-r.hits.start:
+unit_controls.lsrk	89	1	<	<=	SURVIVED	6	if u<r.hits.count and r.hits.start<=hits.len and u<hits.len-r.hits.start:
+unit_controls.lsrk	89	1	and	or	SURVIVED	5	if u<r.hits.count and r.hits.start<=hits.len and u<hits.len-r.hits.start:
+unit_controls.lsrk	89	1	and	or	SURVIVED	5	if u<r.hits.count and r.hits.start<=hits.len and u<hits.len-r.hits.start:
+unit_controls.lsrk	89	1	u<r.hits.count and r.hits.start<=hits.len and u<hits.len-r.hits.start	true	SURVIVED	6	if u<r.hits.count and r.hits.start<=hits.len and u<hits.len-r.hits.start:
+unit_controls.lsrk	89	1	u<r.hits.count and r.hits.start<=hits.len and u<hits.len-r.hits.start	false	refused	2	if u<r.hits.count and r.hits.start<=hits.len and u<hits.len-r.hits.start:
+unit_controls.lsrk	89	2	-	+	SURVIVED	4	if u<r.hits.count and r.hits.start<=hits.len and u<hits.len-r.hits.start:
+unit_controls.lsrk	90	1	hits.at(r.hits.start+u)!=0	true	refused	2	if hits.at(r.hits.start+u)!=0:
+unit_controls.lsrk	90	1	!=	==	refused	2	if hits.at(r.hits.start+u)!=0:
+unit_controls.lsrk	90	1	hits.at(r.hits.start+u)!=0	false	refused	2	if hits.at(r.hits.start+u)!=0:
+unit_controls.lsrk	90	2	+	-	refused	2	if hits.at(r.hits.start+u)!=0:
+unit_controls.lsrk	90	3	0	1	refused	2	if hits.at(r.hits.start+u)!=0:
+unit_controls.lsrk	91	2	+	-	refused	2	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	91	2	<<	>>	refused	2	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	91	2	+	-	refused	2	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	91	2	+	-	refused	5	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	91	2	|	&	refused	2	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	91	2	+	-	refused	3	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	91	3	64	65	refused	3	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	91	3	64	65	refused	3	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	91	3	64	63	refused	2	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	91	3	64	63	refused	2	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	91	3	64	65	refused	2	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	91	3	1	0	refused	2	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	91	3	64	63	refused	3	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	91	3	1	2	refused	2	w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+unit_controls.lsrk	100	1	not lo_controls_fits(s: path, limit: text.len)	false	refused	2	if not lo_controls_fits(s: path, limit: text.len): return 0xffffffff
+unit_controls.lsrk	100	1	not	(removed)	refused	2	if not lo_controls_fits(s: path, limit: text.len): return 0xffffffff
+unit_controls.lsrk	100	1	not lo_controls_fits(s: path, limit: text.len)	true	refused	2	if not lo_controls_fits(s: path, limit: text.len): return 0xffffffff
+unit_controls.lsrk	100	3	0xffffffff	0xfffffffe	refused	2	if not lo_controls_fits(s: path, limit: text.len): return 0xffffffff
+unit_controls.lsrk	100	3	0xffffffff	0x100000000	refused	0	if not lo_controls_fits(s: path, limit: text.len): return 0xffffffff
+unit_controls.lsrk	102	1	>	>=	refused	3	if at>0:
+unit_controls.lsrk	102	1	at>0	false	refused	3	if at>0:
+unit_controls.lsrk	102	1	at>0	true	refused	2	if at>0:
+unit_controls.lsrk	102	3	0	1	refused	2	if at>0:
+unit_controls.lsrk	103	2	-	+	refused	2	let last=rows.at(at-1)
+unit_controls.lsrk	103	3	1	2	refused	2	let last=rows.at(at-1)
+unit_controls.lsrk	103	3	1	0	refused	2	let last=rows.at(at-1)
+unit_controls.lsrk	104	1	flags.len!=rows.at(0).hits.count	false	refused	2	if flags.len!=rows.at(0).hits.count: return 0xffffffff
+unit_controls.lsrk	104	1	flags.len!=rows.at(0).hits.count	true	refused	2	if flags.len!=rows.at(0).hits.count: return 0xffffffff
+unit_controls.lsrk	104	1	!=	==	refused	2	if flags.len!=rows.at(0).hits.count: return 0xffffffff
+unit_controls.lsrk	104	3	0	1	refused	2	if flags.len!=rows.at(0).hits.count: return 0xffffffff
+unit_controls.lsrk	104	3	0xffffffff	0x100000000	refused	0	if flags.len!=rows.at(0).hits.count: return 0xffffffff
+unit_controls.lsrk	104	3	0xffffffff	0xfffffffe	refused	2	if flags.len!=rows.at(0).hits.count: return 0xffffffff
+unit_controls.lsrk	105	1	not lo_controls_fits(s: last.path, limit: text.len)	false	SURVIVED	5	if not lo_controls_fits(s: last.path, limit: text.len): return 0xffffffff
+unit_controls.lsrk	105	1	not	(removed)	refused	2	if not lo_controls_fits(s: last.path, limit: text.len): return 0xffffffff
+unit_controls.lsrk	105	1	not lo_controls_fits(s: last.path, limit: text.len)	true	refused	2	if not lo_controls_fits(s: last.path, limit: text.len): return 0xffffffff
+unit_controls.lsrk	105	3	0xffffffff	0xfffffffe	SURVIVED	5	if not lo_controls_fits(s: last.path, limit: text.len): return 0xffffffff
+unit_controls.lsrk	105	3	0xffffffff	0x100000000	refused	0	if not lo_controls_fits(s: last.path, limit: text.len): return 0xffffffff
+unit_controls.lsrk	106	1	lo_controls_order(a: text.tail(last.path.start).take(last.path.count), b: text.tail(path.start).take(path.count))!=0	false	refused	2	if lo_controls_order(a: text.tail(last.path.start).take(last.path.count), b: text.tail(path.start).take(path.count))!=0: return 0xffffffff
+unit_controls.lsrk	106	1	!=	==	refused	2	if lo_controls_order(a: text.tail(last.path.start).take(last.path.count), b: text.tail(path.start).take(path.count))!=0: return 0xffffffff
+unit_controls.lsrk	106	1	lo_controls_order(a: text.tail(last.path.start).take(last.path.count), b: text.tail(path.start).take(path.count))!=0	true	refused	2	if lo_controls_order(a: text.tail(last.path.start).take(last.path.count), b: text.tail(path.start).take(path.count))!=0: return 0xffffffff
+unit_controls.lsrk	106	3	0	1	refused	2	if lo_controls_order(a: text.tail(last.path.start).take(last.path.count), b: text.tail(path.start).take(path.count))!=0: return 0xffffffff
+unit_controls.lsrk	106	3	0xffffffff	0xfffffffe	refused	2	if lo_controls_order(a: text.tail(last.path.start).take(last.path.count), b: text.tail(path.start).take(path.count))!=0: return 0xffffffff
+unit_controls.lsrk	106	3	0xffffffff	0x100000000	refused	0	if lo_controls_order(a: text.tail(last.path.start).take(last.path.count), b: text.tail(path.start).take(path.count))!=0: return 0xffffffff
+unit_controls.lsrk	108	1	<	<=	refused	0	for u in 0..<flags.len:
+unit_controls.lsrk	109	3	0	1	refused	2	var v: u8=0
+unit_controls.lsrk	110	1	flags[u]!=0	true	refused	2	if flags[u]!=0: v=1
+unit_controls.lsrk	110	1	!=	==	refused	2	if flags[u]!=0: v=1
+unit_controls.lsrk	110	1	flags[u]!=0	false	refused	2	if flags[u]!=0: v=1
+unit_controls.lsrk	110	3	1	2	SURVIVED	6	if flags[u]!=0: v=1
+unit_controls.lsrk	110	3	0	1	refused	3	if flags[u]!=0: v=1
+unit_controls.lsrk	110	3	1	0	refused	3	if flags[u]!=0: v=1
+unit_controls.lsrk	111	1	not hits.push(v)	true	refused	2	if not hits.push(v): return 0xffffffff
+unit_controls.lsrk	111	1	not	(removed)	refused	2	if not hits.push(v): return 0xffffffff
+unit_controls.lsrk	111	1	not hits.push(v)	false	refused	2	if not hits.push(v): return 0xffffffff
+unit_controls.lsrk	111	3	0xffffffff	0xfffffffe	refused	2	if not hits.push(v): return 0xffffffff
+unit_controls.lsrk	111	3	0xffffffff	0x100000000	refused	0	if not hits.push(v): return 0xffffffff
+unit_controls.lsrk	112	1	not rows.push(LoControlRow(path:, hits: LoSpan(start:, count: flags.len)))	false	refused	2	if not rows.push(LoControlRow(path:, hits: LoSpan(start:, count: flags.len))): return 0xffffffff
+unit_controls.lsrk	112	1	not rows.push(LoControlRow(path:, hits: LoSpan(start:, count: flags.len)))	true	refused	2	if not rows.push(LoControlRow(path:, hits: LoSpan(start:, count: flags.len))): return 0xffffffff
+unit_controls.lsrk	112	1	not	(removed)	refused	2	if not rows.push(LoControlRow(path:, hits: LoSpan(start:, count: flags.len))): return 0xffffffff
+unit_controls.lsrk	112	3	0xffffffff	0x100000000	refused	0	if not rows.push(LoControlRow(path:, hits: LoSpan(start:, count: flags.len))): return 0xffffffff
+unit_controls.lsrk	112	3	0xffffffff	0xfffffffe	refused	2	if not rows.push(LoControlRow(path:, hits: LoSpan(start:, count: flags.len))): return 0xffffffff
+unit_controls.lsrk	118	3	0	1	refused	2	var low: u32=0
+unit_controls.lsrk	120	1	low<high	false	refused	2	while low<high:
+unit_controls.lsrk	120	1	<	<=	timeout	120	while low<high:
+unit_controls.lsrk	121	2	-	+	refused	2	let mid=low+(high-low)/2
+unit_controls.lsrk	121	2	+	-	refused	2	let mid=low+(high-low)/2
+unit_controls.lsrk	121	3	2	3	SURVIVED	5	let mid=low+(high-low)/2
+unit_controls.lsrk	121	3	2	1	refused	2	let mid=low+(high-low)/2
+unit_controls.lsrk	123	1	not	(removed)	refused	2	if not lo_controls_fits(s:, limit: text.len): return 0xffffffff
+unit_controls.lsrk	123	1	not lo_controls_fits(s:, limit: text.len)	false	SURVIVED	5	if not lo_controls_fits(s:, limit: text.len): return 0xffffffff
+unit_controls.lsrk	123	1	not lo_controls_fits(s:, limit: text.len)	true	refused	2	if not lo_controls_fits(s:, limit: text.len): return 0xffffffff
+unit_controls.lsrk	123	3	0xffffffff	0xfffffffe	SURVIVED	4	if not lo_controls_fits(s:, limit: text.len): return 0xffffffff
+unit_controls.lsrk	123	3	0xffffffff	0x100000000	refused	0	if not lo_controls_fits(s:, limit: text.len): return 0xffffffff
+unit_controls.lsrk	125	1	order==1	true	refused	2	if order==1: return mid
+unit_controls.lsrk	125	1	order==1	false	refused	2	if order==1: return mid
+unit_controls.lsrk	125	1	==	!=	refused	2	if order==1: return mid
+unit_controls.lsrk	125	3	1	0	refused	2	if order==1: return mid
+unit_controls.lsrk	125	3	1	2	refused	2	if order==1: return mid
+unit_controls.lsrk	126	1	order==0	false	refused	2	if order==0:
+unit_controls.lsrk	126	1	==	!=	refused	2	if order==0:
+unit_controls.lsrk	126	1	order==0	true	refused	2	if order==0:
+unit_controls.lsrk	126	3	0	1	refused	2	if order==0:
+unit_controls.lsrk	127	2	+	-	timeout	120	low=mid+1
+unit_controls.lsrk	127	3	1	2	refused	2	low=mid+1
+unit_controls.lsrk	127	3	1	0	timeout	120	low=mid+1
+unit_controls.lsrk	130	3	0xffffffff	0xfffffffe	refused	2	return 0xffffffff
+unit_controls.lsrk	130	3	0xffffffff	0x100000000	refused	0	return 0xffffffff
+unit_controls.lsrk	135	1	<	<=	refused	2	requires row<rows.len
+unit_controls.lsrk	137	1	unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start	true	refused	2	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return 0xffffffff
+unit_controls.lsrk	137	1	>=	>	SURVIVED	5	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return 0xffffffff
+unit_controls.lsrk	137	1	or	and	SURVIVED	4	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return 0xffffffff
+unit_controls.lsrk	137	1	>=	>	refused	2	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return 0xffffffff
+unit_controls.lsrk	137	1	>	>=	SURVIVED	5	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return 0xffffffff
+unit_controls.lsrk	137	1	or	and	refused	3	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return 0xffffffff
+unit_controls.lsrk	137	1	unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start	false	refused	3	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return 0xffffffff
+unit_controls.lsrk	137	2	-	+	SURVIVED	4	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return 0xffffffff
+unit_controls.lsrk	137	3	0xffffffff	0x100000000	refused	0	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return 0xffffffff
+unit_controls.lsrk	137	3	0xffffffff	0xfffffffe	refused	2	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return 0xffffffff
+unit_controls.lsrk	138	2	+	-	refused	4	return as_u32(hits.at(r.hits.start+unit))
+unit_controls.lsrk	142	1	<	<=	refused	2	requires row<rows.len
+unit_controls.lsrk	144	1	>	>=	SURVIVED	5	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return false
+unit_controls.lsrk	144	1	unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start	true	refused	2	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return false
+unit_controls.lsrk	144	1	false	true	refused	2	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return false
+unit_controls.lsrk	144	1	unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start	false	refused	2	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return false
+unit_controls.lsrk	144	1	>=	>	refused	2	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return false
+unit_controls.lsrk	144	1	or	and	refused	3	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return false
+unit_controls.lsrk	144	1	or	and	SURVIVED	5	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return false
+unit_controls.lsrk	144	1	>=	>	SURVIVED	5	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return false
+unit_controls.lsrk	144	2	-	+	SURVIVED	5	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return false
+unit_controls.lsrk	145	3	0	1	refused	2	var v: u8=0
+unit_controls.lsrk	146	1	value	false	refused	2	if value: v=1
+unit_controls.lsrk	146	1	value	true	refused	2	if value: v=1
+unit_controls.lsrk	146	3	1	2	SURVIVED	5	if value: v=1
+unit_controls.lsrk	146	3	1	0	refused	2	if value: v=1
+unit_controls.lsrk	147	2	+	-	refused	2	hits[r.hits.start+unit]=v
+unit_controls.lsrk	148	1	true	false	refused	2	return true
+unit_controls.lsrk	154	1	<	<=	refused	3	requires row<rows.len
+unit_controls.lsrk	156	1	r.hits.start>hits.len or r.hits.count>hits.len-r.hits.start	true	refused	2	if r.hits.start>hits.len or r.hits.count>hits.len-r.hits.start: return false
+unit_controls.lsrk	156	1	>	>=	refused	3	if r.hits.start>hits.len or r.hits.count>hits.len-r.hits.start: return false
+unit_controls.lsrk	156	1	false	true	SURVIVED	5	if r.hits.start>hits.len or r.hits.count>hits.len-r.hits.start: return false
+unit_controls.lsrk	156	1	r.hits.start>hits.len or r.hits.count>hits.len-r.hits.start	false	SURVIVED	5	if r.hits.start>hits.len or r.hits.count>hits.len-r.hits.start: return false
+unit_controls.lsrk	156	1	>	>=	refused	3	if r.hits.start>hits.len or r.hits.count>hits.len-r.hits.start: return false
+unit_controls.lsrk	156	1	or	and	SURVIVED	4	if r.hits.start>hits.len or r.hits.count>hits.len-r.hits.start: return false
+unit_controls.lsrk	156	2	-	+	SURVIVED	4	if r.hits.start>hits.len or r.hits.count>hits.len-r.hits.start: return false
+unit_controls.lsrk	157	1	<	<=	refused	0	for u in 0..<r.hits.count:
+unit_controls.lsrk	158	1	hits.at(r.hits.start+u)==0	true	refused	2	if hits.at(r.hits.start+u)==0: return false
+unit_controls.lsrk	158	1	hits.at(r.hits.start+u)==0	false	refused	2	if hits.at(r.hits.start+u)==0: return false
+unit_controls.lsrk	158	1	==	!=	refused	2	if hits.at(r.hits.start+u)==0: return false
+unit_controls.lsrk	158	1	false	true	refused	2	if hits.at(r.hits.start+u)==0: return false
+unit_controls.lsrk	158	2	+	-	refused	2	if hits.at(r.hits.start+u)==0: return false
+unit_controls.lsrk	158	3	0	1	refused	2	if hits.at(r.hits.start+u)==0: return false
+unit_controls.lsrk	159	1	true	false	refused	2	return true
+unit_controls.lsrk	166	1	true	false	refused	2	if row==0xffffffff: return true
+unit_controls.lsrk	166	1	==	!=	refused	2	if row==0xffffffff: return true
+unit_controls.lsrk	166	1	row==0xffffffff	true	refused	2	if row==0xffffffff: return true
+unit_controls.lsrk	166	1	row==0xffffffff	false	refused	2	if row==0xffffffff: return true
+unit_controls.lsrk	166	3	0xffffffff	0x100000000	refused	0	if row==0xffffffff: return true
+unit_controls.lsrk	166	3	0xffffffff	0xfffffffe	refused	2	if row==0xffffffff: return true
+unit_controls.lsrk	167	1	path.len!=10 or not path.eq_at(0, b"Cargo.lock")	false	refused	3	if path.len!=10 or not path.eq_at(0, b"Cargo.lock"): return false
+unit_controls.lsrk	167	1	or	and	refused	3	if path.len!=10 or not path.eq_at(0, b"Cargo.lock"): return false
+unit_controls.lsrk	167	1	not	(removed)	refused	2	if path.len!=10 or not path.eq_at(0, b"Cargo.lock"): return false
+unit_controls.lsrk	167	1	!=	==	refused	2	if path.len!=10 or not path.eq_at(0, b"Cargo.lock"): return false
+unit_controls.lsrk	167	1	path.len!=10 or not path.eq_at(0, b"Cargo.lock")	true	refused	2	if path.len!=10 or not path.eq_at(0, b"Cargo.lock"): return false
+unit_controls.lsrk	167	1	false	true	refused	2	if path.len!=10 or not path.eq_at(0, b"Cargo.lock"): return false
+unit_controls.lsrk	167	3	0	1	refused	2	if path.len!=10 or not path.eq_at(0, b"Cargo.lock"): return false
+unit_controls.lsrk	167	3	10	9	refused	2	if path.len!=10 or not path.eq_at(0, b"Cargo.lock"): return false
+unit_controls.lsrk	167	3	10	11	refused	2	if path.len!=10 or not path.eq_at(0, b"Cargo.lock"): return false
+unit_controls.lsrk	175	1	row==0xffffffff	false	refused	2	if row==0xffffffff: return 0
+unit_controls.lsrk	175	1	==	!=	refused	3	if row==0xffffffff: return 0
+unit_controls.lsrk	175	1	row==0xffffffff	true	refused	2	if row==0xffffffff: return 0
+unit_controls.lsrk	175	3	0xffffffff	0x100000000	refused	0	if row==0xffffffff: return 0
+unit_controls.lsrk	175	3	0	1	refused	3	if row==0xffffffff: return 0
+unit_controls.lsrk	175	3	0xffffffff	0xfffffffe	refused	2	if row==0xffffffff: return 0
+unit_controls.lsrk	177	1	hit==1	false	refused	2	if hit==1: return 1
+unit_controls.lsrk	177	1	hit==1	true	refused	2	if hit==1: return 1
+unit_controls.lsrk	177	1	==	!=	refused	2	if hit==1: return 1
+unit_controls.lsrk	177	3	1	0	refused	2	if hit==1: return 1
+unit_controls.lsrk	177	3	1	2	refused	3	if hit==1: return 1
+unit_controls.lsrk	177	3	1	2	refused	2	if hit==1: return 1
+unit_controls.lsrk	177	3	1	0	refused	2	if hit==1: return 1
+unit_controls.lsrk	178	1	hit==0	true	refused	2	if hit==0: return 2
+unit_controls.lsrk	178	1	hit==0	false	refused	2	if hit==0: return 2
+unit_controls.lsrk	178	1	==	!=	refused	2	if hit==0: return 2
+unit_controls.lsrk	178	3	2	1	refused	2	if hit==0: return 2
+unit_controls.lsrk	178	3	2	3	refused	2	if hit==0: return 2
+unit_controls.lsrk	178	3	0	1	refused	2	if hit==0: return 2
+unit_controls.lsrk	179	3	3	2	refused	2	return 3
+unit_controls.lsrk	179	3	3	4	refused	2	return 3

@@ -26,4 +26,4 @@ def worker_code(root="slab"):
 
 
 def linked(root):
-    return worker_code(root)+source_code()+sources(["link"])
+    return worker_code(root)+source_code()+sources(["link","payload"])

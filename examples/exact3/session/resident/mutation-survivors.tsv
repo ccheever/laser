@@ -1,0 +1,6 @@
+file	line	change	reason
+scene.lsrk	4	< to <=	The preceding branch requires unequal addresses. Strict and inclusive comparisons agree in this branch.
+queries.lsrk	35	>= to >	Only the five-byte target "node " loses its prefix match. Both the empty suffix and the unstripped name fail integer parsing and request a lookup.
+queries.lsrk	35	length threshold 5 to 6	The same boundary changes as for >. Targets below six bytes have no digit after the five-byte prefix.
+mounts.lsrk	35	< to <=	Choosing either of two equal children gives the same MountKey. The Rust set result has no duplicate identity.
+mounts.lsrk	37	>= to >	Moving an equal parent down can choose a different duplicate index. The API returns one representative and the copied key is identical.

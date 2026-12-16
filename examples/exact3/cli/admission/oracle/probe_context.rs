@@ -145,6 +145,15 @@ pub(super) fn cases(cwd: &Path, case: &str) {
         ("table.texts".into(), usize::MAX),
     ]
     .into();
+    #[cfg(typed)]
+    let sets = {
+        let mut s=Sites::new();
+        s.add("absent",None);
+        s.add("node.text",None);
+        s.add("table.texts",Some(AdmissionSite::Node(NodesId(0))));
+        s
+    };
+    #[cfg(not(typed))]
     let sets = Sites::from([
         ("absent".into(), BTreeSet::new()),
         ("node.text".into(), BTreeSet::new()),

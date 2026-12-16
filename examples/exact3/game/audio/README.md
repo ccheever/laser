@@ -18,7 +18,7 @@ original revision. No K source is generated from Rust at build time.
 The check disables release LTO so the standalone rustc clients can
 link the Cargo output. It checks the three base files against the
 latest published snapshot in the repository. An isolated crate export
-uses the committed snapshot 006 hashes. Set EXACT3_BASE_SNAPSHOTS to
+uses the committed snapshot 007 hashes. Set EXACT3_BASE_SNAPSHOTS to
 the published snapshot directory to compare an export byte for byte.
 
 * `./check.sh build` builds the K library for native64 and wasm32 with

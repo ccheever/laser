@@ -1,4 +1,5 @@
 """Stage shared declarations and test only this group's production K."""
+from mutants import plan_view
 import vectors, suites, frames, combine
 import json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
@@ -70,7 +71,8 @@ def stage():
         if f.parts[0]=='vendor' and f.parts[1] in ('routing','draw'):
             assert f.read_bytes()==(Path('..')/f.relative_to('vendor')).read_bytes()
         if f.parts[:2]==('vendor','plan'): assert f.read_bytes()==(Path('../..')/f.relative_to('vendor')).read_bytes()
-    unit=re.sub(r'(?m)^from .* import .*\n','','\n'.join(p.read_text() for p in files))
+    unit='\n'.join(p.read_text() for p in files)
+    unit=plan_view(unit,work)
     unit='from "types.lsrk" import WebTransport, WebSpan\n'+unit
     unit=re.sub(r'(?m)^(?:  )+',lambda m:'\t'*(len(m[0])//2),unit)
     sanitize=Path('../sanitize/sanitize.lsrk').read_text()
@@ -81,6 +83,8 @@ def stage():
     helpers=append[append.index('fn web_sources_put'):append.index('fn web_sources_number')]
     helpers+=append[append.index('fn web_sources_valid'):append.index('fn web_sources_section')]
     helpers+=gates[gates.index('pub fn web_sources_request_mount'):gates.index('pub fn web_sources_scalar_gate_rows')]
+    active=Path('../active/walk.lsrk').read_text()
+    helpers+=active[active.index('@export_abi\npub fn web_active_resource_inputs'):active.index('// Mode 0 publishes')]
     path.write_text(unit+'\n'+sanitize[sanitize.index('fn web_sanitize_append'):sanitize.index('@export_abi\npub fn web_escape_inline_style')]+helpers)
     return path
 
@@ -102,6 +106,7 @@ def build(path):
     rows=Path('code/mutation_rows.lsrk')
     directory=work/'release'
     directory.mkdir(exist_ok=True)
+    plan_view('',directory)
     shutil.copy(rows,directory)
     shutil.copy('../types.lsrk',directory)
     names=re.findall(r'(?m)^pub record (\w+):',rows.read_text())
@@ -122,6 +127,15 @@ def build(path):
         a,t=map(int,re.search(r'(?:LEAN |^  )(\d+)/(\d+)',log,re.M).groups())
         report[target]=dict(approved=a,residual=t-a)
         print(target,report[target],flush=True)
+
+def first_request():
+    (work/'local_request_rows.rs').write_text(item('mutation_host','local_request_rows'))
+    shutil.copy('oracle/first_request.rs',work)
+    env['BINDINGS']=str(work/'webmutation.rs')
+    run('rustc','--edition=2021','-O',work/'first_request.rs','-L',work,'-lstatic=webmutation','-o',work/'first_request')
+    ok,refused=map(int,run(work/'first_request').split())
+    assert min(ok,refused)>0 and ok+refused==1000000
+    return dict(ok=ok,refused=refused)
 
 def bench():
     import resource,statistics
@@ -201,6 +215,7 @@ def main():
     report['boundary_rows']=len(rows)
     report['random_native']=matrix.compare(work,run)
     report['generated_wire']=wire.generated(work,item,run)
+    report['first_request']=first_request()
     report['generated_mount']=mount.generated(work,run)
     report['generated_scripts']=frames.generated(work,run)
     if mode=='matrix': return
@@ -221,7 +236,7 @@ def main():
     if mode=='focused': return
     if mode in ('check','resume'):
         import resume
-        stamp=resume.fingerprint(source,cases,['../types.lsrk','order','oracle/saves/order','oracle/mutants.py'])
+        stamp=resume.fingerprint(source,cases,['../types.lsrk','../shared/plan_view.lsrk','order','oracle/saves/order','oracle/mutants.py'])
         stamp.update(limit=5)
         root=work/'audit'
         reused=mode=='resume' and resume.verify(root,stamp)
@@ -236,7 +251,10 @@ def main():
                 del env['AUDIT_ONLY']
                 resume.seal(root,stamp)
                 reused=True
-        if not reused: mutants.audit(source,cases,5)
+        if not reused:
+            if mode=='resume' and env.get('MUTATION_REQUIRE_SAMPLE'):
+                raise RuntimeError('Current inputs do not match the selected mutation results')
+            mutants.audit(source,cases,5)
         audit_pin=json.loads((root/'stamp.json').read_text())['inputs']['k']
         report['mutation_inputs']=dict(reused=reused,extra_sweeps=rerun,pin=audit_pin)
         if reused and (root/'source_logs.json').exists():
@@ -250,6 +268,11 @@ def main():
         import history_results
         report['stock_histories']=history_results.stock(work,mode=='resume')
         report['equal_histories']=report['stock_histories']['reports']==report['scenarios']['reports']
+    (work/'before-join.json').write_text(json.dumps(report,indent=2)+'\n')
+    finish(folder)
+
+def finish(folder):
+    import summary
     report['sample']=summary.sample(work)
     report['joins']=combine.check(work)
     report['integration']=summary.suite_log(work,folder)
@@ -269,4 +292,4 @@ def main():
         or report['stock_histories']['exit'] or report['scenarios']['exit'] or not report['equal_histories']):
         sys.exit('Integrated suites failed. See oracle/integration-output.txt and evidence.json')
     if any(r['exit'] for r in report['joins']): sys.exit('Sibling join failed. See evidence.json')
-main()
+if __name__=='__main__':main()

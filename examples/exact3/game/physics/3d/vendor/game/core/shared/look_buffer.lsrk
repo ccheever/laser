@@ -1,0 +1,76 @@
+// Buffer<L> for closed games with an immutable, lossless one-word L.
+// A token is (generation << 32) | slot, as in Frames. It belongs to
+// exactly one pool. Zero is never live. All copies stay inside K.
+pub record GcLookBuffer:
+	look: u64
+	value: u64
+	claims: u64
+	generation: u32
+	next: u32
+
+pub record GcLookPool:
+	free: u32
+	limit: u32
+
+pub fn gc_buffer_new(limit: u32) -> GcLookPool:
+	return GcLookPool(free: 4294967295, limit:)
+
+fn gc_buffer_key(generation, slot: u32) -> u64:
+	requires generation>0
+	return (as_u64(generation)<<32)|as_u64(slot)
+
+// A missing, released or stale token yields a buffer with zero claims.
+// The value itself can use every bit, including zero.
+pub fn gc_buffer_find(edit rows: Arena[GcLookBuffer], token: u64) -> GcLookBuffer:
+	let slot=as_u32(token&4294967295)
+	if slot<rows.len:
+		let row=rows.at(slot)
+		if row.claims!=0 and as_u64(row.generation)==(token>>32): return row
+	return GcLookBuffer(look: 0, value: 0, claims: 0, generation: 0, next: 4294967295)
+
+// Acquire one claim. Retire a slot on its last generation. Never
+// change either the free chain or a live row if allocation fails.
+pub fn gc_buffer_put(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], look, value: u64) -> u64:
+	requires rows.len<=pool.limit
+	var slot=pool.free
+	var row=GcLookBuffer(look:, value:, claims: 1, generation: 1, next: 4294967295)
+	if slot==4294967295:
+		slot=rows.len
+		if slot==pool.limit or not rows.push(row): return 0
+	else:
+		if slot>=rows.len: return 0
+		let old=rows.at(slot)
+		if old.claims!=0 or old.generation==4294967295: return 0
+		row.generation=old.generation+1
+		rows[slot]=row
+		pool.free=old.next
+	return gc_buffer_key(generation: row.generation, slot:)
+
+pub fn gc_buffer_retain(edit rows: Arena[GcLookBuffer], token: u64) -> bool:
+	var row=gc_buffer_find(edit rows:, token:)
+	if row.claims==0 or row.claims==18446744073709551615: return false
+	row.claims+=1
+	rows[as_u32(token&4294967295)]=row
+	return true
+
+pub fn gc_buffer_release(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], token: u64) -> bool:
+	requires rows.len<=pool.limit
+	var row=gc_buffer_find(edit rows:, token:)
+	if row.claims==0: return false
+	let slot=as_u32(token&4294967295)
+	row.claims-=1
+	if row.claims==0 and row.generation!=4294967295:
+		row.next=pool.free
+		pool.free=slot
+	rows[slot]=row
+	return true
+
+// In a retained Frames hint, equality borrows the old claim. A
+// replacement belongs to the candidate until successful publication.
+pub fn gc_buffer_stage(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], current, look, value: u64) -> u64:
+	requires rows.len<=pool.limit
+	if current!=0:
+		let old=gc_buffer_find(edit rows:, token: current)
+		if old.claims==0 or old.look!=look: return 0
+		if old.value==value: return current
+	return gc_buffer_put(edit pool:, edit rows:, look:, value:)

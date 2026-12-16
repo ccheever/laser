@@ -6,7 +6,7 @@ git -C "$tree" rev-parse --verify "$pin^{commit}" > "$S/pilot-pin"
 cmp "$S/route-pin" "$S/pilot-pin"
 mkdir -p "$S/compiler-$pin"
 cd "$S/compiler-$pin"
-git -C "$tree" archive "$pin" Cargo.toml Cargo.lock crates | tar -xf -
+git -C "$tree" archive "$pin" Cargo.toml Cargo.lock crates std | tar -xf -
 export CARGO_TARGET_DIR="$S/pilot-lib"
 cargo build --locked --offline --release -p laser-pilot -p laser-verify -p laser-ir -p laser-syntax
 d="$CARGO_TARGET_DIR/release"

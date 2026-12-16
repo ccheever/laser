@@ -1,0 +1,20 @@
+from "unit_load.lsrk" import lo_load_entries, lo_load_keep, lo_load_unit, lo_load_message
+
+// Units::load's toml_files and the unit name rule of read_declarations,
+// through the published load steps of shared/unit_load.lsrk. The host
+// lists, stats and reads; K chooses the entries, refuses, keeps and names.
+@export_abi
+pub fn lo_units_load_entries(words: Slice[u64], text: Slice[u8], dir: Slice[u8], edit list: Slice[u64]) -> u64:
+	return lo_load_entries(w: words, text:, dir:, edit list:)
+
+@export_abi
+pub fn lo_units_load_keep(entries: Slice[u64], text: Slice[u8], dir: Slice[u8], kinds: Slice[u8], edit keep: Slice[u32]) -> u64:
+	return lo_load_keep(entries:, text:, dir:, kinds:, edit keep:)
+
+@export_abi
+pub fn lo_units_load_unit(path: Slice[u8]) -> u64:
+	return lo_load_unit(path:)
+
+@export_abi
+pub fn lo_units_load_message(code: u32, file: Slice[u8], edit dst: Slice[u8]) -> u32:
+	return lo_load_message(code:, file:, edit dst:)

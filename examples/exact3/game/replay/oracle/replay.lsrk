@@ -47,6 +47,22 @@ fn gr_check_event(row: Slice[u8]) -> bool:
 	return n==row.len+10 and f.tag==r.tag and data.read_u64_le(0)==5 and data.read_u32_le(8)==1 and gd_match(src: data, pat: row.tail(2), at: 12)
 
 fn gr_check_search(row: Slice[u8]) -> bool:
+	// Cadence just shorter than, equal to, and longer than the tail.
+	var bounded=gr_search(start: 5, end: 12, every: 3, version: 1, other_start: 5, other_end: 12, other_every: 3, other_version: 1)
+	let before=gr_interval(s: bounded, gap: 1)
+	if before.tick!=7 or before.limit!=11 or before.request!=4: return false
+	bounded.end=11
+	let exact=gr_interval(s: bounded, gap: 1)
+	if exact.tick!=7 or exact.limit!=11: return false
+	bounded.end=10
+	if gr_interval(s: bounded, gap: 1).limit!=10: return false
+	// Largest representable product at an admissible gap.
+	bounded.start=0
+	bounded.end=0xffffffffffffffff
+	let last=gr_interval(s: bounded, gap: 6148914691236517205)
+	if last.limit!=bounded.end or last.tick!=bounded.end-1: return false
+	let prior=gr_interval(s: bounded, gap: 6148914691236517204)
+	if prior.limit!=bounded.end or prior.tick!=bounded.end-4: return false
 	let range=gr_search(start: 0, end: 2, every: 0, version: 0, other_start: 1, other_end: 3, other_every: 1, other_version: 1)
 	if range.request!=988: return false
 	if gr_search(start: 0, end: 2, every: 0, version: 0, other_start: 0, other_end: 2, other_every: 1, other_version: 1).request!=989: return false
@@ -1295,3 +1311,53 @@ fn gr_check_pending(row: Slice[u8]) -> bool:
 
 fn gr_check_radix(row: Slice[u8]) -> bool:
 	return base_hex4(s: row.tail(4), at: 0)==row.read_u32_le(0)
+
+fn gr_payload_fields(e: GrEventRow, p: u32, kind: u32) -> bool:
+	if e.tick!=77 or e.player!=9 or e.kind!=kind: return false
+	if kind<=2 or kind==5:
+		if e.text_len!=2 or e.text_at!=p+17: return false
+	if kind==2 and (e.a!=17 or e.b!=18): return false
+	if kind==4 or kind==5:
+		if e.data_len!=1: return false
+		if kind==4 and e.data_at!=p+17: return false
+		if kind==5 and e.data_at!=p+23: return false
+	if kind==6 and (e.a!=31 or e.b!=32): return false
+	if kind==3 or kind==7:
+		if e.x!=11 or e.y!=12 or e.width!=13 or e.height!=14 or e.view!=15 or e.phase!=2: return false
+		if e.ray!=0 and (e.ox!=21 or e.oy!=22 or e.oz!=23 or e.dx!=24 or e.dy!=25 or e.dz!=26): return false
+	return true
+
+fn gr_check_payload(row: Slice[u8]) -> bool:
+	var rows: FixedArray[GrEventRow, 2]=fixed_new()
+	let contact=b"\x4d\x00\x00\x00\x00\x00\x00\x00\x09\x07\x00\x00\x00\x01\x00\x00\x00\x0b\x00\x00\x00\x0c\x00\x00\x00\x0d\x00\x00\x00\x0e\x00\x00\x00\x0f\x00\x00\x00\x02\x00\x00\x00\x00"
+	let ok=gr_payload(src: contact, offset: 0, count: 1, contacts: true, check_count: true, edit rows: rows.as_mut_slice())
+	if ok.code!=0 or ok.at!=contact.len or ok.written!=1 or rows[0].slot!=1 or not gr_payload_fields(e: rows[0], p: 0, kind: 7): return false
+	let bad=gr_payload(src: b"123456789\x07\x00\x00\x00\x02\x00\x00\x00", offset: 0, count: 1, contacts: true, check_count: true, edit rows: rows.as_mut_slice())
+	if bad.code!=5 or bad.ty!=17533732182600729999 or bad.tag!=2 or bad.at!=13: return false
+	let beyond=gr_payload(src: contact, offset: contact.len+1, count: 0, contacts: true, check_count: true, edit rows: rows.as_mut_slice())
+	if beyond.code!=1 or beyond.at!=contact.len: return false
+	// A debug frame trusts the count and fails at the missing event.
+	// A derived list rejects the same input at its count field.
+	let short=b"12345678\x01\x00\x00\x00"
+	let trusted=gr_payload(src: short, offset: 12, count: 1, contacts: false, check_count: false, edit rows: rows.as_mut_slice())
+	if trusted.code!=1 or trusted.at!=12: return false
+	let checked=gr_payload(src: short, offset: 12, count: 1, contacts: false, check_count: true, edit rows: rows.as_mut_slice())
+	if checked.code!=9 or checked.at!=8: return false
+	let src=row.tail(20)
+	var offset: u32=12
+	var count=src.read_u32_le(8)
+	for step in 0..<3:
+		let q=gr_payload(src:, offset:, count:, contacts: false, check_count: true, edit rows: rows.as_mut_slice())
+		if q.code!=0:
+			return q.code==row.read_u32_le(0) and q.at==row.read_u32_le(4) and q.ty==row.read_u64_le(8) and q.tag==row.read_u32_le(16)
+		if q.written>count or q.left!=count-q.written: return false
+		if q.written<2 and q.left!=0: return false
+		for i in 0..<q.written:
+			let pos=offset+19*i
+			let tag=src.read_u32_le(pos+9)
+			if not gr_payload_fields(e: rows[i], p: pos, kind: tag): return false
+			if tag==3 and rows[i].ray!=as_u32(src[pos+37]): return false
+		if q.left==0: return row.read_u32_le(0)==0 and q.at==row.read_u32_le(4)
+		count=q.left
+		offset=q.at
+	return false

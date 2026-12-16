@@ -12,44 +12,14 @@ import sys
 import tempfile
 import compiler_guard
 import native_report
+import native_reuse
+from shared_modules import modules
 
 root=Path(__file__).resolve().parents[1]
 work_root=Path(os.environ["AT_WORK"]).resolve()/"shared"
 env=os.environ.copy()
 if env.get("AT_SDKROOT"):
     env["SDKROOT"]=env["AT_SDKROOT"]
-modules={"store":["store_rows"], "recipe":["recipe_rows"],
-         "set":["recipe_set","recipe_rows"], "input":["input_rows"],
-         "libraries":["library_directories","input_names","cargo_metadata"],
-         "snapfiles":["snapshot_files","snapshot_rows","file_state"],
-         "targetrows":["target_inputs","input_names"],
-         "covered":["covered_inputs","cargo_metadata"],
-         "names":["input_names"],
-         "dispatcher":["dispatcher"],
-         "settings":["settings"],
-         "filestate":["file_state"],
-         "archiveinputs":["archive_inputs","cargo_metadata"],
-         "kind":["cargo_kind","cargo_metadata"],
-         "dependency":["cargo_dependency","cargo_metadata"],
-         "node":["cargo_node","cargo_metadata"],
-         "resolve":["cargo_resolve","cargo_metadata"],
-         "target":["cargo_target","cargo_metadata"],
-         "package":["cargo_package","cargo_metadata"],
-         "metadata":["cargo_metadata"],
-         "host":["host_inputs"],
-         "command":["archive_command","../world/vendor/toml/render","../world/vendor/toml/diagnostic","../world/vendor/toml/position","../vendor/base/text","../vendor/base/fields","../vendor/base/number"],
-         "outcome":["outcome"],
-         "execute":["execute"],
-         "entry":["entry","recipe_rows"],
-         "world_stage":["world_stage"],
-         "world_lock":["world_lock"],
-         "world_product":["world_product"],
-         "lock":["lock"],
-         "building":["building"],
-         "restore":["restore"],
-         "publication":["publication","store_rows"],
-         "snapshot":["snapshot_rows"],
-         "read":["recipe_read"]}
 
 
 def configure(name):
@@ -62,11 +32,12 @@ def configure(name):
     assert count
 
 
-def all_checks():
+def all_checks(previous=None):
+    prior=native_reuse.open_targets(previous)
     results={}
     for name in modules:
         configure(name)
-        results[name]=verify()
+        results[name]=verify(prior)
     return results
 
 
@@ -74,6 +45,19 @@ def prepare(folder):
     folder.mkdir(exist_ok=True,parents=True)
     for name in files:
         shutil.copyfile(root/name,folder/Path(name).name)
+    if suite=="projection":
+        # Each certify no_alloc needs its complete provider in scope.
+        deps=["text","fields","number","position","diagnostic","reader","render","map"]
+        bodies=[(folder/(name+".lsrk")).read_text() for name in deps]
+        provider="\n".join(re.sub(r"^from .*\n","",b,flags=re.M) for b in bodies)
+        (folder/"toml_provider.lsrk").write_text(provider)
+        for filename in ("lock_projection.lsrk",entry):
+            p=folder/filename
+            source=p.read_text()
+            imports=re.findall(r'^from "(?:reader|render|map)\.lsrk" import (.*)$',source,re.M)
+            assert imports
+            rest=re.sub(r'^from "(?:reader|render|map)\.lsrk" import .*\n',"",source,flags=re.M)
+            p.write_text('from "toml_provider.lsrk" import '+", ".join(imports)+"\n"+rest)
     if suite=="command":
         # Keep the exact TOML bodies together, as in the world provider.
         # Splitting position from base_validate loses the no_alloc proof.
@@ -100,17 +84,27 @@ def native(folder):
     return native_report.run(folder,env,entry,count)
 
 
-def verify():
+def verify(prior=None):
     pin=compiler_guard.identity()
     prepare(work)
-    native(work)
+    hashes={k:hashlib.sha256((root/k).read_bytes()).hexdigest() for k in files}
+    reused=False
+    stamp={}
+    if prior is not None:
+        key=native_reuse.key(root,env,pin,hashes,entry)
+        reused=native_reuse.restore(prior,work,suite,entry,count,key,hashes)
+    if not reused:
+        native(work)
+    if prior is not None:
+        stamp=dict(native_key=key,native_reused=reused,
+                   native_sha256=hashlib.sha256((work/"native.log").read_bytes()).hexdigest())
     cmd=[env["LASER"],"build",entry,"--release","--lean","--target=wasm32","-o",suite+".wasm"]
     log=run(work,cmd)
     (work/"wasm.log").write_text(log)
     a,n=map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
     run(work,["node",root/"oracle/wasm.js",suite+".wasm",str(count)])
     compiler_guard.verify(pin)
-    return dict(**pin,files={k:hashlib.sha256((root/k).read_bytes()).hexdigest() for k in files},
+    return dict(**pin,**stamp,files=hashes,
                 native=count,wasm=count,wasm_lean=dict(approved=a,residual=n-a))
 
 

@@ -109,20 +109,20 @@ fn cl_term_slot(m: Slice[u64], id: u32) -> u32:
 fn cl_term_derive(m: Slice[u64], id: u32) -> u32:
   return as_u32(m[28])+id*2
 
-fn cl_term_visit(edit m: Slice[u64], kind: u32, id: u64) -> bool:
-  if m[34]==0: return true
+// Rust's Visited::record and note_iteration keep sets, and only a
+// tracking pass records. Count each body and iteration site once.
+fn cl_term_visit(edit m: Slice[u64], kind: u32, id: u64) -> unit:
+  if m[34]==0: return
   m[22]+=1
   let e=cl_term_entry(edit m:, space: 3, x: as_u64(kind), y: id)
   if m[e]==0:
     m[64+kind]+=1
     m[e]=1
-  return true
 
-fn cl_term_iter(edit m: Slice[u64], pc: u32) -> bool:
-  if m[34]==0: return true
+fn cl_term_iter(edit m: Slice[u64], pc: u32) -> unit:
+  if m[34]==0: return
   m[22]+=1
   let e=cl_term_entry(edit m:, space: 4, x: as_u64(pc), y: 0)
   if m[e]==0:
     m[38]+=1
     m[e]=1
-  return true

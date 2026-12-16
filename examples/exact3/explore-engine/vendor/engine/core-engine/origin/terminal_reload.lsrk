@@ -1,0 +1,82 @@
+// Exact3 LLP 1211.003 D3. The old engine stays read-only for the whole
+// exchange. No state in the first staged engine can enter the retry.
+@export_abi
+pub fn ce_origin_url(url: Slice[u8]) -> u32:
+	if base_validate(url)!=as_u64(url.len): return 0
+	if url.len==0: return 1
+	if url.len==1 and url[0]==47: return 2
+	return 3
+
+// Carry selection. Boot always starts with empty slot, modal and resource
+// sets, even if a caller has an existing session. Reload collects live rows.
+@export_abi
+pub fn ce_open_terminal_with_surface(reloading, opened: bool) -> u32:
+	if reloading and opened: return 1
+	return 2
+
+// 1 extract, 2 empty, 3 build, 4 open stored URL, 5 open root,
+// 6 construct a second shell, 7 open root on that shell,
+// 8 transfer as is, 9 transfer with route reset, 10 propagate error.
+@export_abi
+pub fn ce_reload_terminal_plan(prior: u32, opened: bool, url: u32, success, same: bool) -> u32:
+	if prior==0: return ce_open_terminal_with_surface(reloading:true,opened:)
+	if prior==1 or prior==2: return 3
+	if prior==3:
+		if not success: return 10
+		if url==3: return 4
+		return 5
+	if prior==4:
+		if not success: return 6
+		if not same: return 9
+		return 8
+	if prior==5:
+		if success: return 8
+		return 10
+	if prior==6:
+		if success: return 7
+		return 10
+	if prior==7:
+		if success: return 9
+		return 10
+	return 0
+
+// 1 canonicalize, 2 use root, 3 refuse URL, 4 boot, 5 project,
+// 6 append failed layout retirement, 7 refuse launch, 8 initial writes,
+// 9 publish candidate, 10 dirty, 11 journal open, 12 return, 13 error.
+@export_abi
+pub fn ce_origin_open_carry(prior: u32, routes, router: bool, url: u32, success: bool) -> u32:
+	if prior==0:
+		if routes and router: return 1
+		if url==2: return 2
+		return 3
+	if prior==1 or prior==2:
+		if success: return 4
+		return 13
+	if prior==4:
+		if success: return 5
+		return 13
+	if prior==5:
+		if success: return 8
+		return 6
+	if prior==6: return 7
+	if prior>=8 and prior<=11: return prior+1
+	return 0
+
+// The session lends one synchronous sample. Only a changed result
+// invalidates the shown view. No layout resize is requested here.
+@export_abi
+pub fn ce_refresh_terminal_sources(prior: u32, opened, success, changed: bool) -> u32:
+	if prior==0:
+		if opened: return 1
+		return 2
+	if prior==1:
+		if not success: return 3
+		if changed: return 4
+		return 2
+	return 0
+
+// Loan the session ticket list without consuming capabilities. The
+// terminal host performs cancellation only after the swap.
+@export_abi
+pub fn ce_drain_terminal_live_tickets(opened: bool) -> bool:
+	return opened

@@ -1,0 +1,23 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "commands": [
+    "$LASER --version",
+    "$LASER build jic.lsrk --release --lean --emit-abi abi --static-lib libjic.a --json",
+    "rustc --version",
+    "cargo build --offline --locked -p exact-js-ibex-compile --message-format=json (saved Cargo output)",
+    "rustc --edition=2021 $CRATE/oracle/reference.rs --extern exact_js_ibex_compile=$CARGO_TARGET_DIR/debug/libexact_js_ibex_compile.rlib --extern exact_js_api=$CARGO_TARGET_DIR/debug/build/exact-js-api/586a735fcf4780ae/out/libexact_js_api-586a735fcf4780ae.rlib [Cargo dependency paths] -o reference",
+    "./reference",
+    "$LASER test replay.lsrk --json"
+  ],
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "base_snapshot": "007",
+  "rung1": {
+    "approved": 708,
+    "residual": 341
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_sha256": "cf9cb39f4cb477190dd9ae18ffacb75392af20547d85b129422572505e6237e8",
+  "three_arm_tests": 10
+}

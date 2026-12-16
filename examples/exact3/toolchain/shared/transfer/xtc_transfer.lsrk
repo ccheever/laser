@@ -1,0 +1,37 @@
+pub record XtcVerifiedArchive:
+	hash: u32
+	bytes: u32
+	files: u32
+
+pub fn xtc_verified_archive_make(hash: u32, bytes: u32, files: u32) -> XtcVerifiedArchive:
+	requires hash>=1 and bytes>=1
+	return XtcVerifiedArchive(hash:,bytes:,files:)
+
+pub record XtcArchiveTransfer:
+	hash: u32
+	size: u64
+	phase: u32
+	data: u32
+	files: u32
+
+pub fn xtc_archive_transfer_make(hash: u32, size: u64, phase: u32, data: u32, files: u32) -> XtcArchiveTransfer:
+	requires hash>=1 and phase>=1 and phase<=6
+	return XtcArchiveTransfer(hash:,size:,phase:,data:,files:)
+
+// 1 fetch, 2 unpack, 3 check manifest, 4 accept, 5 done, 6 failed.
+// Only fetch and unpack failures gain the archive name prefix.
+pub fn xtc_transfer_finish(edit row: XtcArchiveTransfer,op,slot: u32,ok: bool) -> u32:
+	if op!=row.phase or op>4: return 255
+	if not ok:
+		row.phase=6
+		if op<=2: return 1
+		return 2
+	if op==1:
+		if slot==0: return 255
+		row.data=slot
+	if op==2: row.files=slot
+	row.phase+=1
+	return 0
+
+pub fn xtc_transfer_view(row: XtcArchiveTransfer,hash: u32) -> bool:
+	return row.phase==4 and row.hash==hash and row.data!=0

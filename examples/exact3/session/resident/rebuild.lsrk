@@ -1,0 +1,168 @@
+from "types.lsrk" import SesState, SesCheckpoint, SesRevisions, SesBetween, SesEntry, SesMounts, SesProgress
+
+// Live stamps belong to the candidate engine, even when their revision
+// numbers match the original. Refuse only targets an in-flight revision.
+pub fn ses_resident_stamp(replay: SesResidentReplay, op: u32, revision: u64) -> u32:
+	if op!=19 and op!=20: return 0
+	if replay.taken!=0 and replay.taken_revision==revision: return replay.taken
+	if op==19 and replay.applied_revision==revision: return replay.applied
+	return 0
+
+pub fn ses_resident_replayed(edit replay: SesResidentReplay, op, stamp: u32, revision: u64, accepted: bool) -> bool:
+	var seen=replay.seen
+	if op==18 or op==8: return accepted
+	if not accepted: return true
+	if op==17:
+		if stamp==0: return true
+		replay.taken=stamp
+		replay.taken_revision=revision
+		seen.engine=revision
+		seen.applied=revision
+	if op==19 or op==20:
+		if stamp==0 or stamp!=ses_resident_stamp(replay:, op:, revision:): return false
+		if op==19:
+			replay.applied=stamp
+			replay.applied_revision=revision
+			seen.presented=revision
+		if stamp==replay.taken: replay.taken=0
+	if op==48:
+		replay.taken=0
+		replay.applied=0
+		seen.presented=0
+	replay.seen=seen
+	return true
+
+// Action ordinals are open, event, admitted observation, clock, delivery,
+// unreleased ticket and missing input. Edit turns cannot be regenerated.
+pub fn ses_resident_replay_action(tag, verdict: u32, observed, has_reply, held: bool) -> u32:
+	if tag==0: return 0
+	if tag==1:
+		if observed and (verdict==0 or verdict==15 or verdict==4): return 2
+		return 1
+	if tag==2: return 3
+	if tag!=3 or not has_reply: return 6
+	if not held: return 5
+	return 4
+
+// Check all tracked preimages before writing the first file. External
+// edits disarm rollback even when the current bytes match a later edit.
+pub fn ses_resident_preimage(file: SesResidentFile, edited, readable: bool, written, current: Slice[u8]) -> u32:
+	if not edited: return 0
+	if file.path==0 or (file.external==0 and file.opened==0): return 1
+	if file.external!=0 or file.written==0: return 2
+	if not ses_resident_file_check(selected: true, tracked: true, readable:, written:, current:): return 2
+	return 0
+
+// Commands 1 and 2 write the design and source, 3 rebuilds the engine,
+// 4 and 5 restore the old writes, 6 and 7 read the new images. A failed
+// second write leaves the first in place, as in the Rust two-file test.
+pub fn ses_resident_restore_start(design, typed: u32) -> SesResidentRestore:
+	var phase: u32=3
+	if typed!=0: phase=2
+	if design!=0: phase=1
+	return SesResidentRestore(design:, typed:, phase:, refusal: 0)
+
+pub fn ses_resident_restore_step(edit r: SesResidentRestore, command, error: u32) -> bool:
+	if command==0 or command!=r.phase: return false
+	if command==3:
+		r.refusal=error
+		var next: u32=4
+		if error==0: next=6
+		r.phase=0
+		if r.typed!=0: r.phase=next+1
+		if r.design!=0: r.phase=next
+		return true
+	if error!=0 and command<6:
+		r.refusal=error
+		r.phase=0
+		return true
+	r.phase=0
+	if command==1 or command==2:
+		r.phase=3
+		if command==1 and r.typed!=0: r.phase=2
+	if (command==4 or command==6) and r.typed!=0: r.phase=command+1
+	return true
+
+// Rebuild rebinds candidate release generations, keeps a saved carrier
+// outcome and requeues only unreleased or already answered calls. The
+// caller gives fresh buffers. Live state stays untouched on refusal.
+pub fn ses_resident_requeue(edit old: Slice[SesResidentRelease], previous: u32, edit fresh: Slice[SesResidentRelease], n: u32, journal: Slice[SesResidentTurn], cut, end: u32, edit queue: Slice[SesResidentQueue]) -> SesProgress:
+	var p=SesProgress(status: 0, detail: 0, attempts: 0, remaining: as_u64(queue.len), published: 0)
+	if previous>old.len or n>fresh.len or cut>end or end>journal.len:
+		p.status=2
+		return p
+	if n>queue.len:
+		p.status=1
+		return p
+	for i in 0..<n:
+		p.attempts+=1
+		var row=fresh[i]
+		var cap=row.cap
+		let j=ses_resident_find(edit rows: old, n: previous, ticket: cap.ticket)
+		if j>=previous:
+			p.status=5
+			p.detail=i
+			return p
+		let prior=old[j]
+		let authority=prior.cap
+		cap.generation=authority.generation
+		if ses_resident_holder(claim: cap, present: true, held: authority)!=0 or row.work!=prior.work or row.call!=prior.call or row.args!=prior.args or row.source!=prior.source:
+			p.status=5
+			p.detail=i
+			return p
+		row.cap=cap
+		row.reoffered=prior.reoffered
+		row.offer=0
+		row.dispatched=prior.dispatched
+		row.saved=prior.saved
+		fresh[i]=row
+	for j in cut..<end:
+		let turn=journal[j]
+		let entry=turn.entry
+		if entry.tag!=3 or turn.reply==0: continue
+		let k=ses_resident_find(edit rows: fresh, n:, ticket: turn.ticket)
+		if k>=n: continue
+		let row=fresh[k]
+		let cap=row.cap
+		if cap.ticket==turn.ticket and row.call!=0 and row.live!=0:
+			let saved=turn.reply
+			fresh[k].saved=saved
+	var q: u32=0
+	for i in 0..<n:
+		let r=fresh[i]
+		if r.live==0: continue
+		var route: u32=0
+		if r.call!=0:
+			if r.dispatched!=0 and r.saved==0: continue
+			route=2
+		let cap=r.cap
+		queue[q]=SesResidentQueue(ticket: cap.ticket, work: r.work, route:)
+		q+=1
+	p.published=q
+	p.remaining=as_u64(queue.len-q)
+	return p
+
+// Publish exactly once after the engine has reproduced its turns, URL,
+// releases and (when applicable) staged edit or board. Old prefix storage
+// is reachable up to the committed counts. The serial never rewinds.
+pub fn ses_resident_rebuild(edit actor: SesResidentActor, epoch: u64, candidate: SesState, point: SesCheckpoint, seen: SesRevisions, turns_ok, url_ok, releases_ok, edits_ok, reset: bool, edit between: Slice[SesResidentCall]) -> u32:
+	let old=actor.state
+	if old.generation!=epoch or epoch==18446744073709551615 or candidate.engine==0: return 2
+	if candidate.journal>old.journal or candidate.between>old.between or candidate.selection>old.selection or candidate.between>between.len: return 2
+	if not turns_ok or not url_ok or not releases_ok or not edits_ok: return 5
+	var state=candidate
+	var revisions=seen
+	if reset:
+		let at=state.between
+		if at==between.len: return 1
+		let marker=SesBetween(turn: as_u64(state.journal), tag: 2, payload: 0, arrival: 0, edit: 0, source: 0)
+		between[at]=SesResidentCall(entry: marker, op: 0, start: 0, size: 0, serial: 0)
+		state.between=at+1
+		revisions.presented=0
+	state.generation=epoch+1
+	actor.pending=0
+	actor.schema=0
+	actor.state=state
+	actor.seen=revisions
+	actor.tip=point
+	return 0
