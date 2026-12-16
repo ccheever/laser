@@ -222,11 +222,18 @@ locations and reads checked kinds from first-tuple records.
 
 ## Crate assembly
 
-The prior vendor conflict is resolved. The published assembler
-accepted all 35 params entries in the 598-file aggregate including
-the resolve, scale and shadows projection. Lean certified 34,440
-of 54,734 sites. The static library and ABI built. The group's
-Wasm check is separate from that native aggregate.
+At 31a620780c the unmodified lead join included 37 params inputs
+in 638 files. It stopped with LSR0102 on plan_builder_empty,
+plan_builder_new, plan_bindings_of, ks_style_value_new,
+ks_style_value_set, ks_style_validate and ks_scale_lookup in
+collections/session.lsrk and metrics.lsrk. Applying the collections
+linker resolved those calls but duplicated ks_scale_column and
+ks_scale_evaluate (LSR0202 unused imports and LSR0203 shadowing).
+The checked projection in oracle/style.py now drops only the two
+matching imports. NOTES.md gives the sequence for the lead to wire
+in. With both helpers staged in scratch, the release archive and ABI
+built, with Lean approving 38,879 of 61,806 sites across three
+modules. The default lead script still needs the two calls.
 
 ## WebAssembly result buffer
 

@@ -9,6 +9,27 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
+### Linked assembly at 31a620780c
+
+The lead's assemble() now includes collections/session.lsrk and
+metrics.lsrk. The default flat join misses seven Plan and kernel
+functions (LSR0102). Apply the collections helper before import_records,
+then remove only the two matching scale imports via shared_scale.
+The collections helper alone led to LSR0202 and LSR0203 on
+ks_scale_column and ks_scale_evaluate. Both provider functions match
+the originals byte for byte. The following sequence built the release
+archive and ABI with the 638 inputs and the staged api and types.
+Use the same work directory for the three modules.
+
+```python
+import runpy
+source, paths = assemble()
+source = runpy.run_path(str(src/'collections/oracle/linked.py'))['parent'](source, work)
+source = import_records(source)
+source = runpy.run_path(str(src/'params/oracle/style.py'))['shared_scale'](source, work/'api.lsrk')
+(work/'combined.lsrk').write_text(source)
+```
+
 ### ParamToken metadata and written ranges at 9103dc16d5
 
 Import shared/cli_params.lsrk and shared/param_ranges.lsrk after
