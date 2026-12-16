@@ -1,13 +1,14 @@
 # Web shapes handoff
 
 Use the lead's lexical assembly, the frozen WebSpan and the unchanged
-base 006 JSON modules from web/vendor. Import web/shared/plan_view.lsrk
+base JSON modules from web/vendor/base/006, verified against snapshot 007. Import web/shared/plan_view.lsrk
 and include its published host converter. web_shapes_emit is the main ABI. It dispatches to web_shapes_read, web_component_factories_emit,
 web_markup_row and the other writers described in [README](README.md).
 The host retains no K pointer. K Markdown shares one native library and text module
 with web. Its Piece adapter also links the published mw and mx K archives
-for wide inputs. The lead's assembler joins chunks, bindings,
-sanitize and shapes. The sanitizer supplies ct_admit_url_scheme. The linked adapter uses web_bindings_style
+for wide inputs. The lead's assembler joins chunks, controls, hooks,
+events, active, bindings, sanitize and shapes. Active brings in part
+of Markdown. Append only modules whose bytes are absent from that join. The sanitizer supplies ct_admit_url_scheme. The linked adapter uses web_bindings_style
 for the numeric style bit. Plain relative paths, fragments and queries resolve in K. The URL parser handles possible schemes, authorities and preprocessing. The joined test feeds K declarations into
 web_check_chunk_ratchets. The binding-group reader does not currently
 export runtime_id or fixed_value. The derives group now exports web_derives_indices. The caller must
@@ -15,6 +16,17 @@ provide the matching selection, sorted read set and reached slots. The
 shapes join still lacks those plan projections and full expression scopes.
 
 ## For the lead
+
+* A shared URL join must accept userinfo for markup links. In particular,
+  Rust admits `mailto://user@example.com/` at the markup base. The fetch
+  parser assumes a stricter authority check before opaque URL parsing.
+  See [the comparison](repro/fetch/authority.lsrk) and [the Rust
+  control](repro/url.rs).
+
+* The group join must include controls, hooks, events and active.
+  The binding walker depends on them through private helpers. The
+  first missing helper on aa4e82d684 was web_events_put. The projection
+  still needs a separate plan module, as described below.
 
 * shapes.rs now takes the shared plan view. It uses baked ordinals and
   component flags for children, authored Press handlers, dialog exclusions
