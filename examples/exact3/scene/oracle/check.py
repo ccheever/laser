@@ -34,7 +34,7 @@ for path in sorted(vendor.glob("*.lsrk")):
     matches = [p.name for p in snapshots if (p/path.name).is_file()
                and (p/path.name).read_bytes() == path.read_bytes()]
     print(path.name, "matches base snapshots", matches, flush=True)
-    if not matches or matches[-1] != snapshots[-1].name or matches[-1] != (vendor/"SNAPSHOT").read_text().strip():
+    if not matches or matches[-1] != snapshots[-1].name or (vendor/"SNAPSHOT").read_text().strip() not in matches:
         sys.exit(f"refresh {path.name} from base {snapshots[-1].name}")
     results["base"][path.name] = matches[-1]
 

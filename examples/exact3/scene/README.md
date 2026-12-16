@@ -152,7 +152,7 @@ The const mask entry point remains Rust.
 The scaffold is excluded from coverage. There are 4,038 lines directly
 under oracle/ including the recorders, K replay driver and check scripts,
 914 under oracle/adapter/ and 15 in check.sh. The vendored base files
-are unchanged from snapshot 006, recorded in vendor/base/SNAPSHOT. The exact-schema
+are unchanged from snapshot 007, recorded in vendor/base/SNAPSHOT. The exact-schema
 payload declarations are pinned in vendor/schema/SNAPSHOT.
 The original pixel tests remain as additional checks. All three original
 Rust fixtures now feed the three-arm replay via oracle/placements.rs.
