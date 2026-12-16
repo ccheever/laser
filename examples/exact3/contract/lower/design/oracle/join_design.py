@@ -11,6 +11,7 @@ modules={'occurrences':'shared/occurrences','expansion':'shared/expansion',
     'theme_store':'shared/theme','forma_types':'vendor/forma/types'}
 
 modules.update({n:'shared/'+n for n in ('views','classes','filters')})
+modules.update(document='vendor/contract/syntax/shared/document',syntax_index='shared/syntax_index')
 staged=['inherit_ops']
 
 def siblings():

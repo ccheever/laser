@@ -733,5 +733,54 @@
         "source": "if end<start or end>pool.len: return CL_NONE"
       }
     ]
+  },
+  "forest.lsrk": {
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "3cddf57ebfdb3687b9fd368e987c09e9cae5c56c4796f59eff2e7444cdc75b84",
+    "tests": "8b6c3a05a736fabfcb51c81de07694d61fbc258842d9fa49dd93a62f6013cc01",
+    "vectors": "e8d4c4e09086ecbf6dbce29d05948a8747f7b64831c0397736df235c688caf34",
+    "command": "kmutate forest.lsrk --root . --seed 1121 --max 4 --out $WORK/forest.lsrk.tsv --run if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat prefix packages.lsrk retained.lsrk scan.lsrk theme.lsrk bind.lsrk scheme.lsrk roles.lsrk literals.lsrk index.lsrk read.lsrk origins.lsrk messages.lsrk mentions.lsrk conditions.lsrk visits.lsrk forest.lsrk tests > trial.lsrk && \"$LASER\" test trial.lsrk",
+    "cases": [
+      {
+        "file": "forest.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "not stack.push(0)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "19",
+        "source": "if not stack.push(0): return CL_NONE"
+      },
+      {
+        "file": "forest.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for j in 0..<width:"
+      },
+      {
+        "file": "forest.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "31",
+        "source": "if raw.len!=names.len or projection.len%4!=0 or projection.len/4!=names.len: return CL_NONE"
+      },
+      {
+        "file": "forest.lsrk",
+        "line": "58",
+        "class": "1",
+        "was": "id==CL_NONE or not cl_classes_bind(sources:,edit slots:,generation:,handle: 1,id:)",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if id==CL_NONE or not cl_classes_bind(sources:,edit slots:,generation:,handle: 1,id:): return CL_NONE"
+      }
+    ]
   }
 }

@@ -54,6 +54,8 @@ def install(lower,work):
     original=original.replace('crate::class::rows(', 'design_class(')
     scan.write_text(original+'\n'+(here.parent/'forest.rs').read_text()+(here/'forest.inc').read_text())
     patch(src/'theme/retained.rs','retained.rs')
+    (src/'theme/design_doc.rs').write_text((here.parent/'document.rs').read_text()+(here/'document.inc').read_text())
+    with (src/'theme.rs').open('a') as f: f.write('\nmod design_doc;\n')
     patch(src/'theme.rs','theme.rs')
     theme=src/'theme.rs'
     original=theme.read_text()

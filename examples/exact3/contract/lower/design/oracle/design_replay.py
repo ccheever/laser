@@ -78,6 +78,35 @@ def array(name,values):
 
 def private(case):
     tag,*data=case
+    if tag=='document':
+        rows,cells,ranges,kinds,edges,text,app,theme,packages,tokens=data
+        body=array('rows',rows)+array('ranges',ranges)+array('edges',edges)
+        body+=[f'var cells: FixedArray[u64,{len(cells)}]=fixed_new()']
+        body+=[f'cells[{i}]={v}' for i,v in enumerate(cells) if v]
+        size=4+2*len(packages)+4*len(tokens)
+        css=''.join(v for _,_,v in tokens).encode()
+        body+=[f'var dst: FixedArray[u32,{size}]=fixed_new()','var css: FixedArray[u8,256]=fixed_new()']
+        call=f'cl_theme_document(generation: 17,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: {byte_string(bytes(kinds))},edges: edges.as_slice().take({len(edges)}),text: {byte_string(bytes(text))},edit dest: dst.as_mut_slice(),edit css: css.as_mut_slice())'
+        if app is None and not theme:
+            for bad in (call.replace('generation: 17','generation: 0'),call.replace('generation: 17','generation: CL_NONE'),call.replace('dst.as_mut_slice()', 'dst.as_mut_slice().take_mut(3)'),call.replace('rows.as_slice()', 'rows.as_slice().take(0)')):
+                body.append('if '+bad+'!=CL_NONE: return false')
+        if packages or tokens:
+            body.append('if '+call.replace('dst.as_mut_slice()',f'dst.as_mut_slice().take_mut({size-1})')+'!=CL_NONE: return false')
+        if tokens:
+            body.append('if '+call.replace('css.as_mut_slice()','css.as_mut_slice().take_mut(0)')+'!=CL_NONE: return false')
+        body.append('if '+call+f'!={len(tokens)}: return false')
+        header=[cells[-13],cells[-14],app if app is not None else 4294967295,len(packages)]
+        assert theme==(header[1]!=4294967295)
+        for source,lib in packages: header.extend([source,int(lib)])
+        n=0
+        for line,name,value in tokens:
+            start=n
+            n+=len(value.encode())
+            body.append(f'let name{line}=dst[{len(header)+1}]')
+            body.append(f'if name{line}>=ranges.as_slice().len/2: return false')
+            body.append(f'if ranges[2*name{line}+1]-ranges[2*name{line}]!={len(name.encode())} or not {byte_string(bytes(text))}.eq_at(ranges[2*name{line}],{literal(name)}): return false')
+            header.extend([line,None,start,n])
+        return body+[f'if dst[{i}]!={v}: return false' for i,v in enumerate(header) if v is not None]+[f'return css.as_slice().eq_at(0,{byte_string(css)})']
     if tag=='walk':
         cells,all_ids,elements=data
         checks=array('cells',cells)+['var dst: FixedArray[u32,32]=fixed_new()']

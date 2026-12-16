@@ -35,6 +35,19 @@ syntax equality. The standalone read receives a merged declaration
 list and no motion result. Entry must supply the original source
 handles and an actual motion completion for cross-pass reuse.
 
+### File, attribute and expression projection
+
+cl_theme_document accepts the syntax document lease inputs with
+a final File row. The design projection contains fields 15, 16,
+17 and 19, the inline theme, app design, package designs and library
+packages. It indexes attributes in declaration order, allocates
+distinct visits and emits only string-valued entries. All authored
+names shadow role aliases, including a later or skipped entry.
+The ordinal includes skips. The syntax owner must lend the full
+published revision with original expression IDs before an expanded
+visit can obtain checked facts. This projection is deliberately
+restricted to the fields read by the design consumers.
+
 ### Declaration and lint handoff
 
 The lint projection borrows ordered names and rendered CSS in one

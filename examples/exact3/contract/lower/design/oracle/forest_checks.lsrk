@@ -20,10 +20,12 @@ pub fn test_cl_design_class_limits() -> bool:
   facets fuel
   var names: FixedArray[u32,1]=fixed_new()
   var raw: FixedArray[u32,1]=fixed_new()
-  var projection: FixedArray[u32,4]=fixed_new()
+  var projection: FixedArray[u32,5]=fixed_new()
   var kept: FixedArray[u32,1]=fixed_new()
   var dst: FixedArray[u32,1]=fixed_new()
-  if cl_theme_class_rows(generation: 7,names: names.as_slice(),own: names.as_slice(),edit raw: raw.as_mut_slice().take_mut(0),edit projection: projection.as_mut_slice(),edit kept: kept.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_theme_class_rows(generation: 7,names: names.as_slice(),own: names.as_slice(),edit raw: raw.as_mut_slice().take_mut(0),edit projection: projection.as_mut_slice().take_mut(4),edit kept: kept.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
   if cl_theme_class_rows(generation: 7,names: names.as_slice(),own: names.as_slice(),edit raw: raw.as_mut_slice(),edit projection: projection.as_mut_slice().take_mut(3),edit kept: kept.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  if cl_theme_class_rows(generation: 7,names: names.as_slice(),own: names.as_slice(),edit raw: raw.as_mut_slice(),edit projection: projection.as_mut_slice(),edit kept: kept.as_mut_slice().take_mut(0),edit dst: dst.as_mut_slice())!=CL_NONE: return false
-  return cl_theme_class_rows(generation: 7,names: names.as_slice(),own: names.as_slice().take(0),edit raw: raw.as_mut_slice(),edit projection: projection.as_mut_slice(),edit kept: kept.as_mut_slice(),edit dst: dst.as_mut_slice())==1
+  if cl_theme_class_rows(generation: 7,names: names.as_slice(),own: names.as_slice(),edit raw: raw.as_mut_slice(),edit projection: projection.as_mut_slice(),edit kept: kept.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_theme_class_rows(generation: 7,names: names.as_slice(),own: names.as_slice(),edit raw: raw.as_mut_slice(),edit projection: projection.as_mut_slice().take_mut(0),edit kept: kept.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_theme_class_rows(generation: 7,names: names.as_slice(),own: names.as_slice(),edit raw: raw.as_mut_slice(),edit projection: projection.as_mut_slice().take_mut(4),edit kept: kept.as_mut_slice().take_mut(0),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_theme_class_rows(generation: 7,names: names.as_slice(),own: names.as_slice().take(0),edit raw: raw.as_mut_slice(),edit projection: projection.as_mut_slice().take_mut(4),edit kept: kept.as_mut_slice(),edit dst: dst.as_mut_slice())==1
