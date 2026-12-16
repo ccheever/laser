@@ -1,0 +1,162 @@
+from "plan_view.lsrk" import web_view_valid, web_view_nodes, web_view_regions, web_view_event, web_view_handler, web_view_parameter, web_view_binding, web_view_literal, web_view_str_is
+
+// Convert the validated plan into the compact parent index and links.
+// All positions are raw, zero based plan ordinals.
+@export_abi
+pub fn web_window_links(nodes, regions, arms, bindings, handlers, actions: Slice[u32], edit links: Slice[WebWindowsLink], edit owners: Slice[WebWindowsLink], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if not web_view_valid(nodes:,regions:,arms:,bindings:,handlers:,actions:): return -2
+	if links.len!=web_view_nodes(nodes) or owners.len!=arms.len: return -1
+	for i in 0..<links.len:
+		let p=i*8
+		links[i]=WebWindowsLink(parent: nodes[p+1],arm: nodes[p+2],kind: nodes[p])
+	for a in 0..<arms.len:
+		let p=arms[a]*10
+		owners[a]=WebWindowsLink(parent: regions[p+1],arm: regions[p+2],kind: regions[p])
+	var used: u32=0
+	for s in 0..<links.len:
+		if links[s].kind!=4: continue
+		if used>=ids.len: return -1
+		ids[used]=s
+		used+=1
+	return as_i64(used)
+
+@export_abi
+pub fn web_window_view_index(nodes, regions, baked: Slice[u32], component: Slice[u8], edit pairs: Slice[u32], edit compact: Slice[u32], edit rows: Slice[u32]) -> i64:
+	facets fuel
+	let n=web_view_nodes(nodes)
+	let r=web_view_regions(regions)
+	if component.len!=r or baked.len!=r or pairs.len!=2*(n+r) or compact.len!=5*r: return -1
+	for i in 0..<n:
+		pairs[2*i]=nodes[8*i+1]
+		pairs[2*i+1]=nodes[8*i+2]
+	for j in 0..<r:
+		let at=j*10
+		let q=j*5
+		pairs[2*(n+j)]=regions[at+1]
+		pairs[2*(n+j)+1]=regions[at+2]
+		compact[q]=regions[at+1]
+		compact[q+1]=regions[at+2]
+		compact[q+2]=regions[at+8]
+		compact[q+3]=regions[at+9]
+		compact[q+4]=baked[j]
+	return web_window_index(pairs:,component:,edit rows:)
+
+@export_abi
+pub fn web_window_view_events(nodes, handlers, actions, inputs: Slice[u32], site, tag: u32, before, after: u64, measured: bool) -> i32:
+	facets fuel
+	if site>=web_view_nodes(nodes): return -1
+	let start=nodes[site*8+6]
+	let count=nodes[site*8+7]
+	if start>handlers.len/4 or count>handlers.len/4-start: return -2
+	var flags: u32=0
+	for i in 0..<count:
+		let h=start+i
+		let event=web_view_event(handlers:,inputs:,h:)
+		if event==18: flags=flags|2048
+		if event==19: flags=flags|4096
+		if event==12 and web_view_parameter(handlers:,actions:,h:,offset: 2)!=0xffffffff: flags=flags|8192
+	if ((flags&4096)!=0 and measured) or ((flags&6144)!=0 and web_margin_nonzero(tag:,before:,after:)): flags=flags|262144
+	return as_i32(flags)
+
+// Keys are the caller's kernel property ordinals. The caller provides
+// transitive expression access for the returned id binding alone.
+@export_abi
+pub fn web_window_view_node(nodes, bindings, strs, derives, keys: Slice[u32], code, text: Slice[u8], site: u32, edit row: Slice[u32]) -> i64:
+	facets fuel
+	if site>=web_view_nodes(nodes) or keys.len!=6 or row.len<7: return -1
+	let first=nodes[8*site+4]
+	let count=nodes[8*site+5]
+	if first>bindings.len/5 or count>bindings.len/5-first: return -2
+	row[0]=nodes[8*site]
+	row[3]=nodes[8*site+7]
+	row[4]=0
+	row[5]=0
+	row[6]=0
+	for j in 0..<count:
+		let at=(first+j)*5
+		let off=bindings[at+2]
+		let len=bindings[at+3]
+		if off>code.len or len>code.len-off: return -2
+		if plan_is_literal(rows: derives,pool: code,body: code.tail(off).take(len))!=0:
+			row[4]=1
+			break
+	for i in 1..<5:
+		if web_view_binding(nodes:,bindings:,site:,kind: 0,id: keys[i])!=0xffffffff: row[5]=1
+	let b=web_view_binding(nodes:,bindings:,site:,kind: 1,id: keys[5])
+	if b!=0xffffffff:
+		let off=bindings[b*5+2]
+		let len=bindings[b*5+3]
+		if off>code.len or len>code.len-off: return -2
+		if len>=5 and code[off]==2 and web_view_str_is(strs:,text:,id: code.read_u32_le(off+1),want: b"none"): row[6]=1
+	let fragment=web_view_binding(nodes:,bindings:,site:,kind: 0,id: keys[0])
+	if fragment==0xffffffff: return 0
+	return as_i64(fragment)+1
+
+@export_abi
+pub fn web_window_view_summary(nodes, bindings, handlers, inputs: Slice[u32], entries: Slice[WebWindowsEntry]) -> u32:
+	facets fuel
+	var result: u32=0
+	for i in 0..<web_view_nodes(nodes):
+		if web_window_find(rows: entries,site: i)!=0:
+			result=result|1
+			continue
+		if web_view_binding(nodes:,bindings:,site: i,kind: 0,id: 37)!=0xffffffff: result=result|2
+		if web_view_handler(nodes:,handlers:,inputs:,site: i,event: 19)!=0xffffffff: result=result|4
+	return result
+
+// -1 denotes no authored margin, -2 a nonliteral margin.
+@export_abi
+pub fn web_window_view_margin(nodes, bindings: Slice[u32], code: Slice[u8], site, prop: u32) -> i64:
+	facets fuel
+	let b=web_view_binding(nodes:,bindings:,site:,kind: 0,id: prop)
+	if b==0xffffffff: return -1
+	let id=web_view_literal(bindings:,code:,b:)
+	if id==0xffffffff: return -2
+	return as_i64(id)
+
+// Translate raw plan bindings once. Tag 12 requests a CSS length from
+// the kernel owner using the returned string id.
+fn web_windows_view_style(strs: Slice[u32], text: Slice[u8], id: u32) -> u64:
+	facets fuel
+	if web_view_str_is(strs:,text:,id:,want: b"static"): return 4
+	if web_view_str_is(strs:,text:,id:,want: b"relative"): return 5
+	if web_view_str_is(strs:,text:,id:,want: b"block"): return 6
+	if web_view_str_is(strs:,text:,id:,want: b"flex"): return 7
+	if web_view_str_is(strs:,text:,id:,want: b"grid"): return 8
+	if web_view_str_is(strs:,text:,id:,want: b"none"): return 9
+	if web_view_str_is(strs:,text:,id:,want: b"auto"): return 10
+	if web_view_str_is(strs:,text:,id:,want: b"scroll"): return 11
+	return 0
+
+@export_abi
+pub fn web_window_view_styles(nodes, bindings, strs: Slice[u32], code, text: Slice[u8], site: u32, edit rows: Slice[u64]) -> i64:
+	facets fuel
+	if site>=web_view_nodes(nodes): return -2
+	let first=nodes[site*8+4]
+	let count=nodes[site*8+5]
+	if first>bindings.len/5 or count>bindings.len/5-first: return -2
+	if count>rows.len/3: return -1
+	var word: FixedArray[u64,1]=fixed_new()
+	for i in 0..<count:
+		let p=(first+i)*5
+		let off=bindings[p+2]
+		let n=bindings[p+3]
+		if off>code.len or n>code.len-off: return -2
+		let key=(as_u64(bindings[p])<<16)|as_u64(bindings[p+1])
+		let literal=web_window_literal(code: code.tail(off).take(n),edit value: word.as_mut_slice())
+		let q=i*3
+		rows[q]=key
+		rows[q+1]=0
+		rows[q+2]=0
+		if literal==1:
+			rows[q+1]=1
+			rows[q+2]=word[0]
+		else if literal==2 and word[0]!=0: rows[q+1]=3
+		else if literal==3:
+			let style=web_windows_view_style(strs:,text:,id: as_u32(word[0]))
+			if key==65537 and style!=9 and style!=10:
+				rows[q+1]=12
+				rows[q+2]=word[0]
+			else: rows[q+1]=style
+	return as_i64(count)*3

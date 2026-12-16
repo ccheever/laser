@@ -136,3 +136,9 @@ event	if p>=nodes.len or nodes.len-p<8:	if p>=nodes.len or nodes.len-p<=8:
 event	if nodes[pos]!=17: return GD_NONE	if false: return GD_NONE
 event	return gd_bytes(edit dst:, at: b, src: name, text: true)	return gd_bytes(edit dst:, at: b, src: name, text: false)
 named	if key<id or (key==id and kind<as_u64(tag)):	if key<=id or (key==id and kind<as_u64(tag)):
+search	q.limit=begin+s.every	q.limit=begin+s.every-1
+search	gap*%s.every	gap+%s.every
+payload	row.a=as_u64(src.read_u32_le(p))	row.a=as_u64(src.read_u32_le(p+4))
+payload	if state.left==0: break	if state.left<=1: break
+payload	if q.code==6: q.ty=230576590181802929	if q.code==5: q.ty=230576590181802929
+payload	state.left=state.left-1	state.left=state.left-0

@@ -84,7 +84,7 @@ fn cs_decl_binding(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a
 
 // Modes 0 and 1 are props and inject. Mode 2 is provide. Mode 3
 // parses slashdashed props or inject without refinement/default edits.
-fn cs_decl_provisions(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], mode: u32) -> CsResult:
+fn cs_decl_provisions(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], mode: u32, edit state: Slice[u32]) -> CsResult:
   facets fuel
   let kw=cs_p_next(edit p:, tokens:)
   if cs_p_at_punct(p:, tokens:, text:, word: b"{"): return cs_decl_bad(edit a:, at: p.pos, msg: CS_DECL_BRACE, x: CS_NONE, y: CS_NONE)
@@ -93,8 +93,13 @@ fn cs_decl_provisions(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
   let begin=p.pos
   let root=cs_decl_row(edit a:, ty: 0, tag: mode, n: 3)
   if root==CS_NONE: return cs_decl_full()
-  if cs_decl_indent(edit p:, tokens:):
+  return cs_decl_more_binding(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, begin:, mode:)
+
+fn cs_decl_more_binding(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32], root, begin, mode: u32) -> CsResult:
+  facets fuel
+  if state[0]!=0 or cs_decl_indent(edit p:, tokens:):
     while cs_p_block_more(edit p:, tokens:):
+      let saved=cs_decl_save(p:, a:, edit state:, root:, begin: begin, parent: CS_NONE, singleton: CS_NONE)
       let sm=p.pos
       let discard=cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-")
       if discard: a[10]=sm

@@ -1,15 +1,17 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build seeds.lsrk --release --lean --static-lib libseeds.a --emit-abi abi",
-    "approved": 286,
-    "residual": 208,
-    "sha256": "666b09c69c646268a0f8ea0a9cc540310701e6fe27cc1942b3e6a65fec0b39db"
+    "snapshot": "007",
+    "approved": 411,
+    "residual": 294,
+    "sha256": "03c0cd185b766c68c2b67d617267f399e87bd4f940f9878ad4ad4d5562cbf4b1"
   },
   "rung2": {
+    "status": "passed",
     "reference": {
       "command": "cargo run --locked --offline -p exact-apple-tool --example harvest",
       "vectors": 344,
@@ -19,7 +21,7 @@
     },
     "replay": {
       "ok": true,
-      "passed": 366,
+      "passed": 398,
       "failed": 0,
       "pilot_fuel": 200000000,
       "fuel_exhausted": 0,
@@ -29,17 +31,1640 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 36751.181,
+      "elapsed_ms": 39832.894,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "all.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_apply_0",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_2",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_3",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_4",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_5",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_6",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_7",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_8",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_9",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_10",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_11",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_12",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_13",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_14",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_15",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_16",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_17",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_18",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_19",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_20",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_21",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_22",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_23",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_24",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_25",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_26",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_27",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_28",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_29",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_30",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_31",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_32",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_33",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_34",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_35",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_36",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_37",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_38",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_39",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_40",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_41",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_42",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_43",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_44",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_45",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_46",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_47",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_48",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_49",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_50",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_51",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_52",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_53",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_54",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_55",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_56",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_57",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_58",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_59",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_60",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_61",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_62",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_63",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_64",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_65",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_66",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_67",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_68",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_69",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_70",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_71",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_72",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_73",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_74",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_75",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_76",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_77",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_78",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_79",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_80",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_81",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_82",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_83",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_84",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_85",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_86",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_87",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_88",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_89",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_90",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_91",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_92",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_93",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_94",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_95",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_96",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_97",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_98",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_99",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_100",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_101",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_102",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_103",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_104",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_105",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_106",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_107",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_108",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_109",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_110",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_111",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_112",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_113",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_114",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_115",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_116",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_117",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_118",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_119",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_120",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_121",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_122",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_123",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_124",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_125",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_126",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_127",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_128",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_129",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_130",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_131",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_132",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_133",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_134",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_135",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_136",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_137",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_138",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_139",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_140",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_141",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_142",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_143",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_144",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_145",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_146",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_147",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_148",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_149",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_150",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_151",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_152",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_153",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_154",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_155",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_156",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_157",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_158",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_159",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_160",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_161",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_162",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_163",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_164",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_165",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_166",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_167",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_168",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_169",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_170",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_171",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_172",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_173",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_174",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_175",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_176",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_177",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_178",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_179",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_180",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_181",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_182",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_183",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_184",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_185",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_186",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_187",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_188",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_189",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_190",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_191",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_192",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_193",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_194",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_195",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_196",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_197",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_198",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_199",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_200",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_201",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_202",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_203",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_204",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_205",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_206",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_207",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_208",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_209",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_210",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_211",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_212",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_213",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_214",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_215",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_216",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_217",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_218",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_219",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_220",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_221",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_222",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_223",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_224",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_225",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_226",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_227",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_228",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_229",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_230",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_231",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_232",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_233",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_234",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_235",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_236",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_237",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_238",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_239",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_240",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_241",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_242",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_243",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_244",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_245",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_246",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_247",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_248",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_249",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_250",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_251",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_252",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_253",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_254",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_255",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_256",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_257",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_258",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_259",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_260",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_261",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_262",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_263",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_264",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_265",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_266",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_267",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_268",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_269",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_270",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_271",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_272",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_273",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_274",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_275",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_276",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_277",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_278",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_279",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_280",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_281",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_282",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_283",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_284",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_285",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_286",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_287",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_288",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_289",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_290",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_291",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_292",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_293",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_294",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_295",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_296",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_297",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_298",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_299",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_300",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_301",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_302",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_303",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_304",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_305",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_306",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_307",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_308",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_309",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_310",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_311",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_312",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_313",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_314",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_315",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_316",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_317",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_318",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_319",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_320",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_321",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_322",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_323",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_324",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_325",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_326",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_327",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_328",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_329",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_330",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_331",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_332",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_333",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_334",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_335",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_336",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_337",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_338",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_339",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_340",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_341",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_342",
+              "status": "passed"
+            },
+            {
+              "name": "test_apply_343",
+              "status": "passed"
+            },
+            {
+              "name": "test_files",
+              "status": "passed"
+            },
+            {
+              "name": "test_registry",
+              "status": "passed"
+            },
+            {
+              "name": "test_hooks_0",
+              "status": "passed"
+            },
+            {
+              "name": "test_hooks_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_hooks_2",
+              "status": "passed"
+            },
+            {
+              "name": "test_hooks_3",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_paths",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_invalid",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_failure_text",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_parent_component",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_capacity_limit",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_mkdir_separator",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_read_completion_bounds",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_shortened_loan",
+              "status": "passed"
+            },
+            {
+              "name": "test_stage_0",
+              "status": "passed"
+            },
+            {
+              "name": "test_stage_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_stage_2",
+              "status": "passed"
+            },
+            {
+              "name": "test_stage_3",
+              "status": "passed"
+            },
+            {
+              "name": "test_stage_4",
+              "status": "passed"
+            },
+            {
+              "name": "test_stage_5",
+              "status": "passed"
+            },
+            {
+              "name": "test_stage_6",
+              "status": "passed"
+            },
+            {
+              "name": "test_stage_7",
+              "status": "passed"
+            },
+            {
+              "name": "test_stage_8",
+              "status": "passed"
+            },
+            {
+              "name": "test_stage_9",
+              "status": "passed"
+            },
+            {
+              "name": "test_stage_10",
+              "status": "passed"
+            },
+            {
+              "name": "test_stage_11",
+              "status": "passed"
+            },
+            {
+              "name": "test_exact_unknown_size",
+              "status": "passed"
+            },
+            {
+              "name": "test_utf8_high_byte",
+              "status": "passed"
+            },
+            {
+              "name": "test_debug_transitions",
+              "status": "passed"
+            },
+            {
+              "name": "test_registry_truncation",
+              "status": "passed"
+            },
+            {
+              "name": "test_registry_flag",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_shape",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_periods",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_suffix",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_read_limit",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_eof_probe",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_parent_directory",
+              "status": "passed"
+            },
+            {
+              "name": "test_stage_start_cancelled",
+              "status": "passed"
+            },
+            {
+              "name": "test_reversed_maximal_suffix",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_empty_path",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_write_receipt",
+              "status": "passed"
+            },
+            {
+              "name": "test_paged_members",
+              "status": "passed"
+            },
+            {
+              "name": "test_paged_order",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_large_completion",
+              "status": "passed"
+            },
+            {
+              "name": "test_seed_page_boundary",
+              "status": "passed"
+            },
+            {
+              "name": "test_wide_unknown",
+              "status": "passed"
+            },
+            {
+              "name": "test_wide_skips",
+              "status": "passed"
+            },
+            {
+              "name": "test_wide_overlap",
+              "status": "passed"
+            },
+            {
+              "name": "test_wide_split",
+              "status": "passed"
+            },
+            {
+              "name": "test_wide_long",
+              "status": "passed"
+            },
+            {
+              "name": "test_wide_empty",
+              "status": "passed"
+            },
+            {
+              "name": "test_wide_boundary",
+              "status": "passed"
+            },
+            {
+              "name": "test_wide_malformed",
+              "status": "passed"
+            },
+            {
+              "name": "test_wide_utf8",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ],
       "command": "laser test all.lsrk --pilot-fuel 200000000 --json",
       "wasm": {
-        "command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o seeds.wasm && node oracle/wasm.js seeds.wasm 366",
-        "passed": 366
+        "command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o seeds.wasm && node oracle/wasm.js seeds.wasm 398",
+        "passed": 398
       }
     },
     "generated": {
       "command": "cargo rustc --locked --offline --release (oracle/fuzz.rs)",
       "cases": 1000000,
-      "refusals": 923558
+      "refusals": 923558,
+      "mixed": {
+        "cases": 1000000,
+        "opens": [
+          214612,
+          53239,
+          39937
+        ],
+        "paged_apply": 1000000,
+        "patch_counts": [
+          159934,
+          359859,
+          160088,
+          160092,
+          160027
+        ],
+        "phase_zero_paths_per_entry": 1000000,
+        "refusals": 708823
+      }
     },
     "swift": {
       "ok": true,
@@ -53,7 +1678,380 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 13517.492,
+      "elapsed_ms": 5189.907,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "swift_inputs.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_wave_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_2",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_3",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_4",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_5",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_6",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_7",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_8",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_9",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_10",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_11",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_12",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_13",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_14",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_15",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_16",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_17",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_18",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_19",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_20",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_21",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_22",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_23",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_24",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_25",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_26",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_27",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_28",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_29",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_30",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_31",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_32",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_33",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_34",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_35",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_36",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_37",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_38",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_39",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_40",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_41",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_42",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_43",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_44",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_45",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_46",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_47",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_48",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_49",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_50",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_51",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_52",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_53",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_54",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_55",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_56",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_57",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_58",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_59",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_60",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_61",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_62",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_63",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_64",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_65",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_66",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_67",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_68",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_69",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_70",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_71",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_72",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_73",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_74",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_75",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_76",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_77",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_78",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_79",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_80",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_81",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_82",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_83",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_84",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_85",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_86",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_87",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_88",
+              "status": "passed"
+            },
+            {
+              "name": "test_wave_89",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ],
+      "edited_pairs": 47,
+      "identity_pairs": 42,
+      "observations": 210,
+      "hunks": 50,
       "command": "laser test swift_inputs.lsrk --pilot-fuel 200000000 --json",
       "wasm": {
         "command": "laser build swift_portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o swift.wasm && node oracle/wasm.js swift.wasm 89",
@@ -61,26 +2059,75 @@
       }
     },
     "staging": {
-      "command": "cargo run --offline --locked (oracle/stage.rs, original and K)",
-      "passed": 17
+      "command": "cargo build --offline --locked (oracle/stage.rs, original, K and forced paging), run each with 90s timeout",
+      "passed": 17,
+      "paged": 17
     },
     "mutations": {
-      "command": "kmutate FILE --root . --max 5 --run 'python3 -B oracle/mutant.py'",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs": {
+        "order": "537c62b2c2bec23721073656dccdb09a419b6ff859045a64af3a79b96823e8af",
+        "table.lsrk": "e5b94451f09ac1669873a61221206b9a0e631367e9802db6ee73544e479aa526",
+        "hooks.lsrk": "7409681f648a0855bb145e87049c975101114dee94ad2be0ec44c3ccd3e900b9",
+        "registry.lsrk": "67aba65f4efcd39a2f3d70ed72b46617d2f4f472b9d563fb4bf071bd6cc1f7b6",
+        "patch.lsrk": "92baff695a85903e7d2b04f1bdc9c728909c82fffa4015ac7f8d72c613381957",
+        "stage.lsrk": "90954ee98dd1f1dc17ea1e942cc21ee93f38de2ffdc6e8af05a3a3f6cbe654fc",
+        "paged.lsrk": "2253e222f86e306c8efc885005f003c5c35743a00afb702280db76e4fdcbbc0e",
+        "wide.lsrk": "05bde94b7473ae062b0ee9053183fc3533ce1d420ef2c99f912173b69f85df78",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "oracle/mutant.py": "5d5ce30c9759eafecc91ba3e1d9b5fa45e30ecabc2ae30abfbe2faa2395df990",
+        "oracle/join.py": "66cc1b2a62c9a53ce775164e3d43b67dc8432c44127dce97062fbcaaab5acde4",
+        "oracle/state.py": "10f54cd541b7ad212427ecb951ba3571740a46fa8edf4ce41a6e30faf2f2ffe6",
+        "oracle/audit.lsrk": "583ed87a1327170108eadf3c7ad6e536ae0bc1d2e6910cce81dd92ea09d70af7",
+        "oracle/state.lsrk": "62fac47eea938b97de2b2fff2c3a3b7d68930bec661ef1ff07fa22f0425a66a2",
+        "oracle/replay.py": "37799df1294e881540e1a5fdee1b650123a307abc8ebc2f1cab9ab3579526367",
+        "oracle/vectors.jsonl.xz": "bc8ba68bd3910f07591385462ab9b1869b2a5965e25cc98c73417c924aca848a",
+        "oracle/vectors.sha256": "56d3523603669d0f421ac8bc31d32376c4d897e457415b05c64259e428e17499",
+        "oracle/hooks.txt": "2b98441b22aadd93480f85300ef43a7d36b538426e4e03c2bb8f65bf667721c2",
+        "oracle/wasm.js": "cce52c1b516744b28caf999692370aa2bb6be3fa93d0600a24856d03f7bb4c3c",
+        "oracle/wide_tests.py": "41cf893ba341ee06498665822627bf03a36edfef05b56555fed89991d0859d51",
+        "oracle/mutations.py": "8c1994ff8c9551c14b79096a867141edd1f239c736ea2cb6a60e26b53d58bdf5"
+      },
       "files": {
         "table.lsrk": {
           "seeded": 0,
           "refused": 0,
-          "equivalent": []
+          "equivalent": [],
+          "jobs": 2,
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "prior_input_digests": {
+            "order": "e88a605434d626318637683d09c59dc309b74b807ed7ed8739256583e4ab850c",
+            "stage.lsrk": "1612af92e273f058f2a819ca59a53ca80f6483d5b827a6dfecc31c8eb2815a4b",
+            "oracle/mutant.py": "579b574ce45d8ad2b92394432bc291529d913277010edbbceb8a82601d5ffef0",
+            "oracle/audit.lsrk": "1b4682d7e9abb6e27d9dc5f18e3deec85743e0b7c1b7c95050fa5198254eb9d9",
+            "oracle/mutations.py": "886b13d0787d119d9b96d957424255bcd6a170ab46fd260e019ae7303159d8ea"
+          }
         },
         "hooks.lsrk": {
-          "seeded": 5,
-          "refused": 5,
-          "equivalent": []
+          "seeded": 9,
+          "refused": 9,
+          "equivalent": [],
+          "jobs": 2,
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "prior_input_digests": {
+            "order": "e88a605434d626318637683d09c59dc309b74b807ed7ed8739256583e4ab850c",
+            "stage.lsrk": "1612af92e273f058f2a819ca59a53ca80f6483d5b827a6dfecc31c8eb2815a4b",
+            "oracle/mutant.py": "579b574ce45d8ad2b92394432bc291529d913277010edbbceb8a82601d5ffef0",
+            "oracle/audit.lsrk": "1b4682d7e9abb6e27d9dc5f18e3deec85743e0b7c1b7c95050fa5198254eb9d9",
+            "oracle/mutations.py": "886b13d0787d119d9b96d957424255bcd6a170ab46fd260e019ae7303159d8ea"
+          }
         },
         "registry.lsrk": {
-          "seeded": 5,
-          "refused": 3,
+          "seeded": 40,
+          "refused": 36,
           "equivalent": [
+            [
+              "registry.lsrk",
+              "32",
+              "data.len==rom.len and data.eq_at(0,rom)",
+              "false"
+            ],
             [
               "registry.lsrk",
               "40",
@@ -89,34 +2136,138 @@
             ],
             [
               "registry.lsrk",
+              "45",
+              "<",
+              "<="
+            ],
+            [
+              "registry.lsrk",
               "47",
               "<",
               "<="
             ]
-          ]
+          ],
+          "jobs": 2,
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "prior_input_digests": {
+            "order": "e88a605434d626318637683d09c59dc309b74b807ed7ed8739256583e4ab850c",
+            "stage.lsrk": "1612af92e273f058f2a819ca59a53ca80f6483d5b827a6dfecc31c8eb2815a4b",
+            "oracle/mutant.py": "579b574ce45d8ad2b92394432bc291529d913277010edbbceb8a82601d5ffef0",
+            "oracle/audit.lsrk": "1b4682d7e9abb6e27d9dc5f18e3deec85743e0b7c1b7c95050fa5198254eb9d9",
+            "oracle/mutations.py": "886b13d0787d119d9b96d957424255bcd6a170ab46fd260e019ae7303159d8ea"
+          }
         },
         "patch.lsrk": {
-          "seeded": 5,
-          "refused": 5,
-          "equivalent": []
+          "seeded": 40,
+          "refused": 38,
+          "equivalent": [
+            [
+              "patch.lsrk",
+              "104",
+              ">",
+              ">="
+            ],
+            [
+              "patch.lsrk",
+              "134",
+              ">",
+              ">="
+            ]
+          ],
+          "jobs": 2,
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "prior_input_digests": {
+            "order": "e88a605434d626318637683d09c59dc309b74b807ed7ed8739256583e4ab850c",
+            "stage.lsrk": "1612af92e273f058f2a819ca59a53ca80f6483d5b827a6dfecc31c8eb2815a4b",
+            "oracle/mutant.py": "579b574ce45d8ad2b92394432bc291529d913277010edbbceb8a82601d5ffef0",
+            "oracle/audit.lsrk": "1b4682d7e9abb6e27d9dc5f18e3deec85743e0b7c1b7c95050fa5198254eb9d9",
+            "oracle/mutations.py": "886b13d0787d119d9b96d957424255bcd6a170ab46fd260e019ae7303159d8ea"
+          }
         },
         "stage.lsrk": {
-          "seeded": 5,
-          "refused": 5,
-          "equivalent": []
+          "seeded": 40,
+          "refused": 38,
+          "equivalent": [
+            [
+              "stage.lsrk",
+              "76",
+              ">",
+              ">="
+            ],
+            [
+              "stage.lsrk",
+              "119",
+              ">=",
+              ">"
+            ]
+          ],
+          "jobs": 1,
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "prior_input_digests": {
+            "oracle/mutations.py": "886b13d0787d119d9b96d957424255bcd6a170ab46fd260e019ae7303159d8ea"
+          }
+        },
+        "paged.lsrk": {
+          "seeded": 40,
+          "refused": 40,
+          "equivalent": [],
+          "jobs": 2,
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "prior_input_digests": {
+            "order": "e88a605434d626318637683d09c59dc309b74b807ed7ed8739256583e4ab850c",
+            "stage.lsrk": "1612af92e273f058f2a819ca59a53ca80f6483d5b827a6dfecc31c8eb2815a4b",
+            "oracle/mutant.py": "579b574ce45d8ad2b92394432bc291529d913277010edbbceb8a82601d5ffef0",
+            "oracle/audit.lsrk": "1b4682d7e9abb6e27d9dc5f18e3deec85743e0b7c1b7c95050fa5198254eb9d9",
+            "oracle/mutations.py": "886b13d0787d119d9b96d957424255bcd6a170ab46fd260e019ae7303159d8ea"
+          }
+        },
+        "wide.lsrk": {
+          "seeded": 40,
+          "refused": 38,
+          "equivalent": [
+            [
+              "wide.lsrk",
+              "33",
+              ">",
+              ">="
+            ],
+            [
+              "wide.lsrk",
+              "105",
+              "op==5",
+              "true"
+            ]
+          ],
+          "jobs": 1,
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "prior_input_digests": {
+            "oracle/audit.lsrk": "93b7dc52d9ab99d72988b1dbe8dd9bc262ea3d657546f01e368df5729337a971",
+            "oracle/mutations.py": "886b13d0787d119d9b96d957424255bcd6a170ab46fd260e019ae7303159d8ea"
+          }
         }
       },
+      "command": "kmutate FILE --root . --timeout 90 --jobs JOBS --run 'python3 -B oracle/mutant.py'",
       "targeted": {
         "retired name": 4,
         "single seed filter": 3,
         "replacement count": 40,
-        "empty anchor": 6,
-        "unicode quoting": 2,
-        "path filter": 8,
-        "publication": 1,
-        "lost write": 1,
+        "empty anchor": 8,
+        "unicode quoting": 4,
+        "path filter": 12,
+        "publication": 2,
+        "lost write": 2,
         "cancel": 1,
         "failure text": 1,
+        "M1 overlap": 17,
+        "M6 final position": 46,
+        "M7 hex case": 4,
+        "M2 UTF-8 byte 3": 1,
+        "M3 exact refusal": 1,
+        "M4 escape boundary": 2,
+        "M5 missing anchor": 14,
+        "M8 slash": 1,
+        "M10 curdir": 12,
+        "M11 first duplicate": 1,
         "release stub": 1
       }
     },
@@ -133,11 +2284,16 @@
         "at_stage_file",
         "at_stage_sources",
         "at_stage_development_sources",
-        "at_seed_failure_text"
+        "at_seed_failure_text",
+        "at_seed_paged_names",
+        "at_seed_wide_apply",
+        "at_seed_wide_text"
       ]
     }
   },
   "rung3": {
+    "status": "blocked",
+    "exit": 3,
     "libraries": {
       "exact-apple-tool": {
         "command": "cargo test --locked --offline -p exact-apple-tool --lib -- --test-threads=1",
@@ -147,7 +2303,7 @@
         "failed": 1,
         "ignored": 43,
         "filtered": 0,
-        "output": "ntory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1032536871) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 680.76s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "output": "ntory ... ok\ntest simulator::tests::a_stopped_simctl_wait_is_killed_and_reaped_at_the_deadline ... ok\ntest tests::a_carrier_build_starts_under_a_raised_open_file_limit ... ok\ntest tests::a_tool_that_will_not_start_is_the_environment ... ok\ntest tests::build_request_checks_the_plan_before_prebuilding ... ok\ntest tests::failed_qualification_keeps_its_artifacts ... ok\ntest tests::plain_label_styles_agree_in_per_app_and_stamped_hosts ... ok\ntest tests::suspension_image_carrier::image_companion_keeps_a_suspended_reply_until_resume ... ok\ntest tests::suspension_image_carrier::image_companion_refuses_a_foreign_ticket_without_spending_the_owners_ticket ... ok\ntest tests::suspension_publication::image_publisher_settles_the_same_committed_revision_while_suspended ... ok\ntest tests::terminating_an_exited_process_is_done_and_a_refused_signal_is_not ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1042651572) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 250.93s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
         "failures": [
           "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
         ]
@@ -164,7 +2320,7 @@
     },
     "waves": {
       "wave1_host_fixes": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-apple-tool/9087e4437bf6ba59/out/wave1_host_fixes-9087e4437bf6ba59 --nocapture --test-threads=1",
+        "command": "$CARGO_TARGET_DIR/at_seeds/cargo/debug/build/exact-apple-tool/9087e4437bf6ba59/out/wave1_host_fixes-9087e4437bf6ba59 --nocapture --test-threads=1",
         "exit": 0,
         "skipped_simulator": 0,
         "passed": 9,
@@ -175,7 +2331,7 @@
         "hunks": 14
       },
       "wave2_host_fixes": {
-        "command": "$CARGO_TARGET_DIR/debug/build/exact-apple-tool/8a62b2b1ffd74320/out/wave2_host_fixes-8a62b2b1ffd74320 --nocapture --test-threads=1",
+        "command": "$CARGO_TARGET_DIR/at_seeds/cargo/debug/build/exact-apple-tool/8a62b2b1ffd74320/out/wave2_host_fixes-8a62b2b1ffd74320 --nocapture --test-threads=1",
         "exit": 0,
         "skipped_simulator": 0,
         "passed": 7,
@@ -194,31 +2350,11 @@
       "failed": 1,
       "ignored": 0,
       "filtered": 467,
-      "output": "e: `Op` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis\nhelp: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field\n   |\n51 -     Read(usize),\n51 +     Read(()),\n   |\n\nwarning: `exact-store-file-host` (lib) generated 2 warnings\n   Compiling exact-apple-tool v0.1.0 ($CARGO_TARGET_DIR/at_seeds/tree/apple/tool)\n    Finished `test` profile [unoptimized] target(s) in 41.36s\n     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-apple-tool/44f1c9c8111e3858/out/exact_apple_tool-44f1c9c8111e3858)\n\nrunning 1 test\ntest ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1031846953) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.26s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+      "output": "erived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis\nhelp: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field\n   |\n51 -     Read(usize),\n51 +     Read(()),\n   |\n\nwarning: `exact-store-file-host` (lib) generated 2 warnings\n   Compiling exact-apple-tool v0.1.0 ($CARGO_TARGET_DIR/at_seeds/tree/apple/tool)\n    Finished `test` profile [unoptimized] target(s) in 17.04s\n     Running unittests src/lib.rs ($CARGO_TARGET_DIR/at_seeds/cargo/debug/build/exact-apple-tool/44f1c9c8111e3858/out/exact_apple_tool-44f1c9c8111e3858)\n\nrunning 1 test\ntest ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (1042402728) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.08s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
       "failures": [
         "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
       ]
     },
-    "build": "cargo test --locked --offline --no-run --message-format=json -p exact-apple-tool --test wave1_host_fixes --test wave2_host_fixes",
-    "diagnostics": {
-      "assigned_test_lines": [
-        "test build::seed_patches::tests::all_retired_seeds_apply_cleanly_to_production_swift ... ok",
-        "test build::seed_patches::tests::seeded_missing_duplicate_and_unknown_patches_are_refused ... ok"
-      ],
-      "combined": {
-        "groups": [
-          "controls",
-          "diagnostics",
-          "symbols",
-          "selection",
-          "seeds"
-        ],
-        "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-        "sha256": "bf6e2f1984de35b2b8ea65659ebc5990012a9df37c1daba63cb9731b0452d48b",
-        "approved": 7432,
-        "residual": 4462,
-        "sources": 205
-      }
-    }
+    "build": "cargo test --locked --offline --no-run --message-format=json -p exact-apple-tool --test wave1_host_fixes --test wave2_host_fixes"
   }
 }

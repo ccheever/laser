@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+prices.lsrk	32	1	false	true	refused	1	var have_base=false
+prices.lsrk	33	1	false	true	refused	1	var have_tick=false
+prices.lsrk	34	1	<	<=	refused	0	for i in 0..<copies.len:
+prices.lsrk	36	1	!=	==	refused	1	if c.entities!=big or c.percent!=percent or c.clustered!=clustered or c.rows!=rows: continue
+prices.lsrk	36	1	!=	==	refused	1	if c.entities!=big or c.percent!=percent or c.clustered!=clustered or c.rows!=rows: continue
+prices.lsrk	36	1	!=	==	refused	1	if c.entities!=big or c.percent!=percent or c.clustered!=clustered or c.rows!=rows: continue
+prices.lsrk	36	1	or	and	refused	1	if c.entities!=big or c.percent!=percent or c.clustered!=clustered or c.rows!=rows: continue
+prices.lsrk	36	1	c.entities!=big or c.percent!=percent or c.clustered!=clustered or c.rows!=rows	false	refused	1	if c.entities!=big or c.percent!=percent or c.clustered!=clustered or c.rows!=rows: continue
+prices.lsrk	37	1	and	or	refused	1	if c.cadence==0 and not have_base:
+prices.lsrk	37	1	c.cadence==0 and not have_base	true	refused	1	if c.cadence==0 and not have_base:
+prices.lsrk	37	1	not	(removed)	refused	1	if c.cadence==0 and not have_base:
+prices.lsrk	37	1	==	!=	refused	1	if c.cadence==0 and not have_base:
+prices.lsrk	37	1	c.cadence==0 and not have_base	false	refused	1	if c.cadence==0 and not have_base:
+prices.lsrk	39	1	true	false	refused	1	have_base=true
+prices.lsrk	40	1	c.cadence==1 and not have_tick	true	refused	1	if c.cadence==1 and not have_tick:
+prices.lsrk	40	1	and	or	refused	1	if c.cadence==1 and not have_tick:
+prices.lsrk	40	1	c.cadence==1 and not have_tick	false	refused	1	if c.cadence==1 and not have_tick:
+prices.lsrk	43	1	true	false	refused	1	have_tick=true
+prices.lsrk	47	1	<	<=	refused	0	for i in 0..<joins.len:
+prices.lsrk	49	1	and	or	refused	1	if j.entities==big and j.rows==rows and j.one_in==one_in and j.write==0: return j.each
+prices.lsrk	49	1	==	!=	refused	1	if j.entities==big and j.rows==rows and j.one_in==one_in and j.write==0: return j.each
+prices.lsrk	49	1	==	!=	refused	2	if j.entities==big and j.rows==rows and j.one_in==one_in and j.write==0: return j.each
+prices.lsrk	49	1	==	!=	refused	1	if j.entities==big and j.rows==rows and j.one_in==one_in and j.write==0: return j.each
+prices.lsrk	49	1	and	or	refused	1	if j.entities==big and j.rows==rows and j.one_in==one_in and j.write==0: return j.each
+prices.lsrk	49	1	j.entities==big and j.rows==rows and j.one_in==one_in and j.write==0	true	refused	1	if j.entities==big and j.rows==rows and j.one_in==one_in and j.write==0: return j.each
+prices.lsrk	53	1	wide!=wide or narrow<wide	true	refused	1	if wide!=wide or narrow<wide: return narrow
+prices.lsrk	53	1	wide!=wide or narrow<wide	false	refused	1	if wide!=wide or narrow<wide: return narrow
+prices.lsrk	53	1	or	and	refused	1	if wide!=wide or narrow<wide: return narrow
+prices.lsrk	53	1	<	<=	refused	1	if wide!=wide or narrow<wide: return narrow
+prices.lsrk	53	1	!=	==	refused	1	if wide!=wide or narrow<wide: return narrow
+prices.lsrk	54	1	and	or	refused	1	if wide==0.0 and f64_to_bits(narrow)==0x8000000000000000: return narrow
+prices.lsrk	73	1	<	<=	refused	0	for i in 0..<prior.len:
+prices.lsrk	75	1	r.cadence!=0 or r.entities!=cell.entities or r.percent!=cell.percent	true	refused	1	if r.cadence!=0 or r.entities!=cell.entities or r.percent!=cell.percent: continue
+prices.lsrk	75	1	!=	==	refused	1	if r.cadence!=0 or r.entities!=cell.entities or r.percent!=cell.percent: continue
+prices.lsrk	75	1	or	and	refused	1	if r.cadence!=0 or r.entities!=cell.entities or r.percent!=cell.percent: continue
+prices.lsrk	75	1	or	and	refused	1	if r.cadence!=0 or r.entities!=cell.entities or r.percent!=cell.percent: continue
+prices.lsrk	75	1	!=	==	refused	1	if r.cadence!=0 or r.entities!=cell.entities or r.percent!=cell.percent: continue
+prices.lsrk	76	1	r.clustered==cell.clustered and r.rows==cell.rows	false	refused	1	if r.clustered==cell.clustered and r.rows==cell.rows: return r.tick
+prices.lsrk	76	1	==	!=	refused	1	if r.clustered==cell.clustered and r.rows==cell.rows: return r.tick
+prices.lsrk	76	1	r.clustered==cell.clustered and r.rows==cell.rows	true	refused	1	if r.clustered==cell.clustered and r.rows==cell.rows: return r.tick

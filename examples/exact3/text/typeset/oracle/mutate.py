@@ -1,5 +1,6 @@
 """Only count a mutation when the built Wasm test returns false."""
 import os, pathlib, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
 root=pathlib.Path(__file__).resolve().parent
 d=pathlib.Path.cwd()
 source=(d/'replay.lsrk').read_text()
@@ -26,6 +27,11 @@ edits += [
     ('if s.action==TYPESET_REFUSED: return s','if s.action==TYPESET_IDLE: return s'),
     ('if pos!=text.len:', 'if pos==text.len:'),
     ('if reason!=0: return typeset_rest(reason:)', 'if reason!=0: return typeset_rest(reason: 0)'),
+    ('and not style.hanging', 'and style.hanging'),
+    ('and not style.each_line', 'and style.each_line'),
+    ('style.bits&0x7fffffff', 'style.bits&0xffffffff'),
+    ('s.action=TYPESET_STORE', 's.action=TYPESET_PUBLISH'),
+    ('or s.pending==0:', ':'),
     # Independent audit T1–4, T7–12, T14–17, T19–20.
     ('if v>2147483647: return 2147483647','if v>2147483647: return as_i32(v)'),
     ('c==0x2060','c==0x2061'),
@@ -63,17 +69,27 @@ edits += [
     ('return typeset_at(code: 28,', 'return typeset_at(code: 26,'),
 ]
 print("planned",len(edits),flush=True)
-bad=[]
-for n,(a,b) in enumerate(edits,1):
-    if len(sys.argv)>1 and n<int(sys.argv[1]):continue
+def trial(item):
+    n,(a,b)=item
     assert a in source,a
-    (d/'mutant.lsrk').write_text(source.replace(a,b))
-    with (d/f'mutant-{n}.log').open('w') as log:
-        subprocess.run([os.environ['LASER'],'build','mutant.lsrk','--target=wasm32','--release','--lean','-o','mutant.wasm'],stdout=log,stderr=log,check=True)
-        r=subprocess.run(['node',root/'wasm.cjs','mutant.wasm'],stdout=log,stderr=log,timeout=20)
-    if r.returncode==0 or 'Error: laser_test_typeset_' not in (d/f'mutant-{n}.log').read_text():
-        bad.append(n)
-        print('survived',n,a,flush=True)
-    else:
-        print('rejected',n,flush=True)
+    unit=d/f'mutant{n}.lsrk'
+    wasm=unit.with_suffix('.wasm')
+    unit.write_text(source.replace(a,b))
+    log_path=d/f'mutant-{n}.log'
+    with log_path.open('w') as log:
+        subprocess.run([os.environ['LASER'],'build',unit.name,'--target=wasm32','--release','--lean','-o',wasm.name],stdout=log,stderr=log,check=True)
+        r=subprocess.run(['node',root/'wasm.cjs',wasm],stdout=log,stderr=log,timeout=20)
+    unit.unlink()
+    wasm.unlink()
+    return n, r.returncode!=0 and 'Error: laser_test_typeset_' in log_path.read_text()
+
+bad=[]
+start=int(sys.argv[1]) if len(sys.argv)>1 else 1
+with ThreadPoolExecutor(max_workers=2) as pool:
+    for n, rejected in pool.map(trial, enumerate(edits[start-1:],start)):
+        if rejected:
+            print('rejected',n,flush=True)
+        else:
+            bad.append(n)
+            print('survived',n,edits[n-1],flush=True)
 assert not bad,bad

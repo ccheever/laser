@@ -1,15 +1,15 @@
 # exact-model in Laser K
 
 Experimental port of Exact3 fa6a2bcc. K owns the executable model and
-version 2 formats. The library has three public functions, `model_session`, `model_run` and
-`model_delivered`. The table maps Rust types, fields, variants and methods
+version 2 formats. The library exports `model_session`, `model_ledger`,
+`model_run` and `model_delivered`. The table maps Rust types, fields, variants and methods
 to private K rows, tags and functions. Row offsets are private to the session or batch.
 See [coverage.csv](coverage.csv) for the evidence by file.
 
 | Rust item | K counterpart | Owner |
 |---|---|---|
 | lib.rs exports and fixtures module | fixed source join, model_run and model_session | K compilation unit |
-| State, Reads::new/get/finish | sorted key/value lists, model_read and turn ledger | session owns committed map, turn owns snapshot reads |
+| State, Reads::new/get/finish | sorted key/value lists, model_read and model_ledger | K owns the committed map and accumulated reads |
 | OwnerId, Ticket | u64 | session allocators |
 | OwnerKind, Life, Owner | numeric tags and owner rows with id, parent, kind, key, life | session |
 | InstanceKey::new/child/owner_key/create_command | model_instance, model_child, model_owner_key, model_create_command | K path store owns framed UTF-8 segments, caller owns exported value |
@@ -27,12 +27,25 @@ See [coverage.csv](coverage.csv) for the evidence by file.
 | Observation, Response | model_observe, per-step observations including waited drains, record and verdict | K publishes owned bytes to caller |
 | DoorSubject::step/observe/records/state_key | model_step, model_observe, model_trace_text, model_state_key | K session owns history and future state |
 | Model::new/capability/deliver | model_new, model_capability, model_deliver | K session owns counters, queue and barriers |
-| Model::into_durable/from_durable | model_end and model_checkpoint_text, restore-from in model_step | K filters the saved world. The typed adapter reads its rows directly on consumption |
+| Model::into_durable/from_durable | model_end and model_checkpoint_text, restore-from in model_step | K filters the saved world. The typed adapter exchanges rows on both consumption and restore |
 | DurableState::to_text/from_text | model_checkpoint_text, model_checkpoint | K checked durable world |
 | fixtures::SOURCE, Fixture::ALL/from_id/setup/model and App | source 1 0 1, scenario tags 0..9, model_fixture, model_setup, model_new and app functions above | K fixture provider |
 | Record, Schedule::to_text/from_text | turn rows, model_schedule_text and model_schedule | K replay history and input store |
 | trace_text, parse_trace, request_text, parse_requests | model_trace_text, model_parse_trace, model_request_text, model_parse_requests | K version 2 codec |
 | serde derives on InstanceKey, Kind, Recovery, CapabilityInfo, Source and Verdict | model_serde field and variant codec | K handles JSON only. The integrated crate omits both serde traits for all six types |
+
+## Read ownership
+
+`model_ledger` takes two disjoint loans of at least 64 words each. The
+caller packs the immutable State once at head 25, sets live word 0 to
+the used length, and leaves head 46 empty. Only K edits that read set.
+Mode 0 reads a key. Modes 1 through 3 propose an action, a completion
+value or a completion failure. They return transient proposal rows in
+scratch. Even a refused proposal contributes its reads. K counts absent
+keys before publishing any edits. On status 1, grow both loans and
+retry. Finish copies the ordered read set to the caller's result.
+These are trusted private rows, with the same provenance rules as a
+live session. See [the ledger](ledger.lsrk) for the complete contract.
 
 ## Session ownership
 
@@ -61,6 +74,7 @@ call. Discard the affected session on a trap. The charge is then unknown.
 | 0, 9, 11 | Full trace, canonical search key or current observation |
 | 8 | Consume into a durable image. To adopt one, open and step a restore-from command |
 | 12, 13 | Check the app laws or close without a checkpoint |
+| 14 | Adopt a trusted typed RestoreFrom row in scratch and return step observations |
 
 The last record, including its verdict, is the final entry of mode 0.
 The typed test bridge also unpacks that record directly from K's current
@@ -69,10 +83,15 @@ the release oracle's exhaustion cases K wraps session, ticket and operation
 increments. Ticket and operation maps enumerate by unsigned key. Release
 records and the outbox retain issue order. On successful consumption the
 adapter unpacks the saved world from scratch before dropping the loan.
-External checkpoint decoding still rejects invalid counters. The adapter
-uses this checked text path for restore-from, so an exhausted image should
-not be used to start another session. Query keys
-are for equality within one build and differ from Rust Debug formatting.
+External checkpoint decoding still rejects invalid counters. Mode 14
+accepts a typed image produced by the model, including a consumed
+image with exhausted counters. Pack a single nine-word command starting
+at the used live length in scratch, followed immediately by the seven
+image fields and their data. Set scratch word 0 to the total end. K
+detaches mutable rows so later requests cannot change the input record.
+Use mode 2 for external command bytes. The test adapter reads typed
+history from mode 0 scratch. Query keys are for equality within one
+build and differ from Rust Debug formatting.
 
 The Rust test adapter retains only the opaque session loan and a test
 fault selector. It copies a loan for read-only queries. Rust packs typed
@@ -153,7 +172,9 @@ concrete JSON codecs support named records with ignored extra fields,
 positional records and both unit-variant forms. Generic Rust serde traits,
 other serialization formats and Rust trait dispatch remain outside K.
 The integrated crate omits serde entirely, including its derives. The
-protocol row is partial. There is no Rust no_std or const-evaluation
+protocol row is partial. [The two-line public visitor](repro/visitor.lsrk)
+gets LSR0105 on this compiler. [The closed control](repro/closed.lsrk)
+passes with a named K target. There is no Rust no_std or const-evaluation
 claim for the adapter.
 
 ## Reproduce
@@ -163,12 +184,12 @@ From this directory set `LASER`, `LASER_LEAN_CHECK`, `RUST_TREE`
 to absolute paths. Use a private output directory per run. The check
 reads the compiler commit from `K_PIN` or `LASER_PIN`. It records
 `rustc --version` and `cargo --version`, hashes both K tools and validates
-the 27 reference files against a manifest. All four probe builds locate
+the 27 reference files against a manifest. Standalone probe builds locate
 dependencies through the matching Cargo artifact messages.
 The compiler does not report a revision. The pin is a declaration from
 the tool provider. Executable hashes identify what actually ran.
 
-The last clean run used K `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`,
+The last clean run used K `3214567e49a7c269f30b969994aa3e2fde1541a2`,
 `rustc 1.100.1 (20ddd0171 2026-11-25)` and
 `cargo 1.100.1 (3acc79c0c 2026-11-05)`.
 
@@ -199,31 +220,43 @@ bash oracle/join.sh
 
 The check rebuilds the reference corpus, compares it with the committed
 compressed vectors and checks the direct-delivery verdicts against the
-committed text. For a mutation run from this directory, use a disposable
+committed text. The native generated suite compares one million inputs
+for each of 15 batch parsing modes and both session text inputs with
+the original model and serde_json. Its per-mode totals and seed are in
+[evidence.json](evidence.json). No public parameter is floating point.
+The adapter check compares the same Rust program on both libraries,
+records actual K calls and skips each operation in an isolated copy.
+It also bypasses the test fault binding separately. A surviving skip or
+a missing required call fails the check.
+
+For a mutation run from this directory, use a disposable
 copy with the compiler and cache environment set.
 
 ```bash
-kmutate serde.lsrk --root . --jobs 3 --max 40 --timeout 60 --run 'bash oracle/mutation.sh'
+kmutate ledger.lsrk --root . --jobs 3 --max 40 --timeout 90 --run 'bash oracle/mutation.sh'
 ```
 
 The mutation command joins the sources in each copy, appends the private
 tests, builds Wasm with Lean and runs the committed comparisons.
 [The mutation log](mutation-survivors.tsv) maps the original survivors
-to their witnesses. See [the response](AUDIT-RESPONSE.md) for sampling.
+to their witnesses. [Per-file samples](mutation-sweeps.tsv) distinguish
+the retained compiler pin from the new sweeps. The historical sample
+is described in [the audit response](AUDIT-RESPONSE.md).
 
 ## Accounting
 
-The library contains 2,432 lines of K. The CSV uses the assigned Rust
+The library contains 2,521 lines of K. The CSV uses the assigned Rust
 counts including the empty line after each final newline. Scaffolding
 is excluded from port totals. Physical counts include blanks and comments.
 
 | Scaffolding | Source lines | Manifest, data and lock lines |
 |---|---:|---:|
-| check.sh | 45 | 0 |
-| oracle/ excluding adapter | 1,864 | 239 |
-| oracle/adapter/ | 1,093 | 21 |
+| check.sh | 51 | 0 |
+| oracle/ excluding adapter | 2,738 | 239 |
+| oracle/adapter/ | 1,219 | 21 |
+| repro/ | 10 | 0 |
 
 The shared observation decoder in oracle/subject.rs is counted once.
-The adapter includes 838 Rust lines, 44 K lines for typed marshalling
-and 211 script lines including test fault injection.
+The adapter includes 900 Rust lines, 38 K lines for typed marshalling
+and 281 script lines including test fault injection.
 The compressed vectors are binary and excluded from physical line counts.

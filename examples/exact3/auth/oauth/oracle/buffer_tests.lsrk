@@ -1,0 +1,89 @@
+pub fn test_oa_loan_limits() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  m[0]=4294967294
+  let a=oa_input_loan(m: m.as_slice(),op: 0,bytes: 1)
+  let b=oa_input_loan(m: m.as_slice(),op: 0,bytes: 2)
+  if a.valid!=1 or a.extent!=4294967295 or a.count!=1 or b.valid!=0: return false
+  m[0]=4294967295
+  let c=oa_input_loan(m: m.as_slice(),op: 0,bytes: 0)
+  if c.valid!=0: return false
+  m[0]=4294967296
+  let d=oa_input_loan(m: m.as_slice(),op: 0,bytes: 1)
+  if d.valid!=0: return false
+  m[0]=0
+  let e=oa_input_loan(m: m.as_slice(),op: 0,bytes: 4294967296)
+  return e.valid==0
+
+pub fn test_oa_loan_header() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  m[0]=4
+  m[OA_SECRET]=oa_span(p: 0,n: 4)
+  for op in 7..<9:
+    let r=oa_input_loan(m: m.as_slice(),op: as_u64(op),bytes: 4)
+    if r.valid!=1 or r.extent!=8 or r.count!=4: return false
+    let q=oa_input_loan(m: m.as_slice(),op: as_u64(op),bytes: 4294967296)
+    if q.valid!=1 or q.extent!=4 or q.count!=0: return false
+  let a=oa_input_loan(m: m.as_slice(),op: 0,bytes: 5)
+  return a.count==5 and a.extent==9
+
+pub fn test_oa_loan_callback() -> bool:
+  facets no_gc, fuel
+  var m: FixedArray[u64,135]=fixed_new()
+  m[0]=11
+  let a=oa_input_loan(m: m.as_slice(),op: 5,bytes: 4294967296)
+  if a.valid!=1 or a.count!=0: return false
+  m[9]=1
+  m[10]=1
+  let b=oa_input_loan(m: m.as_slice(),op: 5,bytes: 9)
+  if b.count!=0: return false
+  m[15]=1
+  let c=oa_input_loan(m: m.as_slice(),op: 5,bytes: 9)
+  if c.count!=9 or c.extent!=20: return false
+  m[6]=3
+  let d=oa_input_loan(m: m.as_slice(),op: 5,bytes: 9)
+  return d.count==0
+
+pub fn test_oa_loan_escaped_scope() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,64]=fixed_new()
+  var stream=OaScopeStream(written: 0)
+  if not oa_scope_part(s: b"a+",first: true,edit stream:,edit dst: d.as_mut_slice()): return false
+  if stream.written!=11 or not d.as_slice().eq_at(0,b"&scope=a%2B"): return false
+  if not oa_scope_part(s: b"/",first: false,edit stream:,edit dst: d.as_mut_slice()): return false
+  if stream.written!=14 or not d.as_slice().eq_at(0,b"%2F"): return false
+  if not oa_scope_part(s: b"z",first: true,edit stream:,edit dst: d.as_mut_slice()): return false
+  if stream.written!=16 or not d.as_slice().eq_at(0,b"+z"): return false
+  stream.written=4294967295
+  if not oa_scope_part(s: b"x",first: false,edit stream:,edit dst: d.as_mut_slice()): return false
+  return stream.written==4294967296 and d[0]==120
+
+pub fn test_oa_loan_scope_limits() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,10]=fixed_new()
+  var stream=OaScopeStream(written: 0)
+  if oa_scope_room(1431655762)!=4294967293 or oa_scope_room(1431655763)!=0: return false
+  if oa_scope_part(s: b"",first: true,edit stream:,edit dst: d.as_mut_slice()): return false
+  if oa_scope_part(s: b"+",first: true,edit stream:,edit dst: d.as_mut_slice().take_mut(6)): return false
+  if oa_scope_part(s: b"+",first: true,edit stream:,edit dst: d.as_mut_slice().take_mut(7)): return false
+  if oa_scope_part(s: b"+",first: true,edit stream:,edit dst: d.as_mut_slice().take_mut(9)): return false
+  if stream.written!=0: return false
+  if not oa_scope_part(s: b"+",first: true,edit stream:,edit dst: d.as_mut_slice()): return false
+  if stream.written!=10 or not d.as_slice().eq_at(0,b"&scope=%2B"): return false
+  stream.written=18446744073709551605
+  if not oa_scope_part(s: b"x",first: false,edit stream:,edit dst: d.as_mut_slice()): return false
+  if oa_scope_part(s: b"x",first: false,edit stream:,edit dst: d.as_mut_slice()): return false
+  return stream.written==18446744073709551606
+
+pub fn test_oa_loan_url_windows() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,5]=fixed_new()
+  if oa_url_window(base: b"abc",part: b"12",offset: 0,edit dst: dst.as_mut_slice())!=5: return false
+  if not dst.as_slice().eq_at(0,b"abc12"): return false
+  if oa_url_window(base: b"ABCDE",part: b"",offset: 0,edit dst: dst.as_mut_slice())!=5: return false
+  if not dst.as_slice().eq_at(0,b"ABCDE"): return false
+  if oa_url_window(base: b"123456",part: b"",offset: 0,edit dst: dst.as_mut_slice())!=0: return false
+  if oa_url_window(base: b"abc",part: b"123",offset: 0,edit dst: dst.as_mut_slice())!=0: return false
+  if oa_url_window(base: b"abc",part: b"34567",offset: 4294967296,edit dst: dst.as_mut_slice())!=5: return false
+  return dst.as_slice().eq_at(0,b"34567")

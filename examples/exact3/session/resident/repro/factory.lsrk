@@ -1,0 +1,7 @@
+// State::new saves an arbitrary application factory for a later rebuild.
+// Even this reduction drops the captured app and models E by an index.
+record SesResidentFactory:
+	make: fn(u32) -> u32
+
+pub fn ses_resident_reopen(factory: SesResidentFactory, app: u32) -> u32:
+	return factory.make(app)

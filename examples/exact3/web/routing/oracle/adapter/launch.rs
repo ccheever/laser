@@ -13,20 +13,12 @@ fn parameter_kind(kind:TypeKind)->u32 {
         TypeKind::Record=>3,TypeKind::Option=>4,_=>5
     }
 }
-fn route_for(plan:&Plan,flags:u32,name:&str)->i64 {
-    let (routes,ends)=strings(plan.routes.iter().map(|r|plan.str(r.name)));
-    let policy=plan.routes.iter().map(|r|if r.notfound {3} else {match r.render {
-        RenderPolicy::Request=>1,RenderPolicy::Client=>2,_=>0
-    }}).collect::<Vec<_>>();
-    k::web_routing_entry(flags,name.as_bytes(),routes.as_bytes(),&ends,&policy).unwrap()
-}
 pub(crate) fn initial_read(plan:&Plan, runner:&DevStyleSnapshot,set:&LaunchSet)->bool {
     let flags=(!plan.resources.is_empty()) as u32 | (super::stateful(plan) as u32)<<1;
     if k::web_routing_top(flags,0,1).unwrap()==0 {return false}
     let Ok(Value::Record(entry))=regions::top(runner) else {return false};
     let Some(name)=entry.get(1).and_then(Value::as_str) else {return false};
-    let route=usize::try_from(route_for(plan,flags|36,name)-1).ok();
-    let own=route.map(|r|own_params(plan.route_table(),r));
+    let own=route_for(plan,true,name).map(|(_,places)|places);
     let encode=|g:&Term|gate_tag(decide(g,own.as_deref(),name).1);
     set.refused.iter().map(|(_,_,g)|g.as_ref().map_or(0,encode))
         .chain(set.rows.iter().map(|r|encode(&r.gate)))
@@ -50,9 +42,7 @@ pub(crate) fn document(plan:&Plan,runner:&DevStyleSnapshot,set:&LaunchSet,keep_h
         -5=>return Err("The early request needs a route name".into()),
         2=>(),_=>unreachable!()
     }
-    let found=route_for(plan,flags,name);
-    if found==0 {return Ok(Launch::default())}
-    let route=usize::try_from(found-1).unwrap();
+    let Some((route,own))=route_for(plan,false,name) else {return Ok(Launch::default())};
     let (mut routes,mut ends,mut ids)=(vec![],vec![],vec![]);
     for g in plan.route_guards.iter() {
         routes.push(g.route.0);
@@ -64,7 +54,6 @@ pub(crate) fn document(plan:&Plan,runner:&DevStyleSnapshot,set:&LaunchSet,keep_h
     if n==0 {return Ok(Launch::default())}
     allowed.truncate(usize::try_from(n-1).unwrap());
     let guarded=n>1;
-    let own=own_params(plan.route_table(),route);
     let pages=plan.resource_pages.iter().map(|p|p.resource.0).collect::<Vec<_>>();
     let (resources,re)=strings(plan.resources.iter().map(|r|plan.str(r.name)));
     let (fetches,fe)=strings(plan.fetches.iter().map(|f|plan.str(plan.sources[f.source.0 as usize].name)));

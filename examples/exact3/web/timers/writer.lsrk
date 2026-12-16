@@ -45,3 +45,7 @@ fn web_timers_span(text: Slice[u8], start, end: u32) -> bool:
 fn web_timers_range(edit dst: Slice[u8], edit p: i64, text: Slice[u8], start, end: u32) -> unit:
 	facets fuel
 	web_timers_put(edit dst:, edit p:, s: text.take(end).tail(start))
+
+// Decimal values are not slice indices. Keep both words of a host usize.
+fn web_timers_wide(low, high: u32) -> u64:
+	return (as_u64(high)<<32)|as_u64(low)

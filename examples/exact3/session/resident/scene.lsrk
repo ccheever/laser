@@ -1,0 +1,42 @@
+from "types.lsrk" import SesMount, SesMounts
+
+fn ses_resident_before(a, b: SesMount) -> bool:
+	if a.address!=b.address: return a.address<b.address
+	return a.keys<b.keys
+
+// Both loans are ordered sets. The output is a pair of vectors of source
+// indices. Reserve the worst case up front so refusal publishes neither.
+@export_abi
+pub fn ses_resident_delta(before, now: Slice[SesMount], prior, current: u32, edit added: Slice[u32], edit removed: Slice[u32]) -> SesMounts:
+	facets fuel
+	var result=SesMounts(added: 0, removed: 0, ended: 0)
+	if prior>before.len or current>now.len: return result
+	if added.len<current or removed.len<prior: return result
+	var i: u32=0
+	var j: u32=0
+	var a: u32=0
+	var b: u32=0
+	while i<prior and j<current:
+		let prev=before[i]
+		let next=now[j]
+		if ses_resident_before(a: prev, b: next):
+			removed[b]=i
+			b+=1
+			i+=1
+			continue
+		if ses_resident_before(a: next, b: prev):
+			added[a]=j
+			a+=1
+			j+=1
+			continue
+		i+=1
+		j+=1
+	while i<prior:
+		removed[b]=i
+		b+=1
+		i+=1
+	while j<current:
+		added[a]=j
+		a+=1
+		j+=1
+	return SesMounts(added: a, removed: b, ended: 1)

@@ -62,6 +62,10 @@ fn scalar(seed:u64,i:u32)->bool {
 }
 
 fn main(){
+    let skip=std::env::args().nth(1).unwrap_or_default();
+    let gated=if skip.is_empty() || matches!(skip.as_str(),"gate"|"arguments"){action_cases(&skip)}else{0};
+    let visible=if skip.is_empty() || matches!(skip.as_str(),"literal"|"visibility"){pointer_cases(&skip)}else{0};
+    let kept=list_cases(&skip);
     let mut dst=vec![0;524288];
     let mut seed=1879u64;
     let mut rejected=0;
@@ -98,5 +102,5 @@ fn main(){
     }
     dst.resize(8*1024*1024,0);
     probe(4,Constant::Str("</script>\u{2028}".repeat(262144)),"v[4]",false,&mut dst);
-    println!("{cases} {rejected} {invalid}");
+    println!("{cases} {rejected} {invalid} {gated} {visible} {kept}");
 }

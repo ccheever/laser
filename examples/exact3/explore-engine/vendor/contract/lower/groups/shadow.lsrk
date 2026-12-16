@@ -1,0 +1,198 @@
+const CL_G_SECTION: Slice[u8]=b"$grouped-shadow-section"
+const CL_G_CARD: Slice[u8]=b"$grouped-shadow-card"
+
+pub fn cl_grouped_shadow_part(x: Slice[u8]) -> u32:
+  var p=cl_g_body(x:, p: 0)
+  while p<x.len:
+    var i=p+9
+    if cl_g_prefix(x:, p:, s: CL_GROUPED_MARK): i+=3
+    let name=x.tail(i).take(cl_g_body(x:, p:)-i)
+    if cl_same(a: name, b: CL_G_SECTION): return 1
+    if cl_same(a: name, b: CL_G_CARD): return 2
+    p=cl_g_end(x:, p:)
+  return 0
+
+pub fn cl_grouped_shadow_mark(card: bool, edit dst: Slice[u8]) -> u32:
+  if card: return cl_put(edit dst:, pos: 0, part: b"ua:$grouped-shadow-card\x00s\x00")
+  return cl_put(edit dst:, pos: 0, part: b"ua:$grouped-shadow-section\x00s\x00")
+
+pub fn cl_grouped_is_shadow(name: Slice[u8]) -> bool:
+  if cl_same(a: name, b: b"box-shadow"): return true
+  let sep=cs_state_of(attr: name)
+  return sep!=CL_NONE and cl_same(a: name.tail(sep+1), b: b"box-shadow")
+
+pub fn cl_grouped_moves_to_card(name: Slice[u8]) -> bool:
+  return cl_grouped_is_shadow(name:) and not (name.len>=7 and name.eq_at(0,b":hover ")) and not (name.len>=15 and name.eq_at(0,b":focus-visible "))
+
+pub fn cl_grouped_shadow_keeps(name: Slice[u8], card: bool) -> bool:
+  return cl_same(a: name, b: b"transition") or cl_grouped_moves_to_card(name:)==card
+
+fn cl_g_timing(s: Slice[u8], start: u32, edit dst: Slice[u8]) -> u32:
+  var pos=cl_put(edit dst:, pos: start, part: b"box-shadow ")
+  var i:u32=0
+  var space=false
+  while i<s.len:
+    let begin=i
+    while i<s.len:
+      let cp=base_scalar(s:, at: i)
+      if base_whitespace(as_u32(cp)): break
+      i=as_u32(cp>>32)
+    let word=s.tail(begin).take(i-begin)
+    if word.len>0 and not motion_equal_ascii(a: word, b: b"all"):
+      if space: pos=cl_put(edit dst:, pos:, part: b" ")
+      pos=cl_put(edit dst:, pos:, part: word)
+      space=true
+    if i<s.len: i=as_u32(base_scalar(s:, at: i)>>32)
+  return pos
+
+// Eight transitions and 64 linear stops per timing function. Reserve
+// one more scratch row for the parser's over-limit diagnostic.
+// 9 * (11 + 2 * 64) = 1251. A short scratch write can only describe
+// a rejected list (stops are staged before their count is checked).
+// Preserve that text. Only a short caller destination needs a retry.
+fn cl_g_transition_text(s: Slice[u8], card: bool, start: u32, edit dst: Slice[u8]) -> u32:
+  var rows:FixedArray[f64,1400]=fixed_new()
+  var meta:FixedArray[u32,4]=fixed_new()
+  let status=motion_transitions_parse(s:, edit dst: rows.as_mut_slice(), edit meta: meta.as_mut_slice())
+  if status!=0: return cl_put(edit dst:, pos: start, part: s)
+  var pos=start
+  var edge:u32=0
+  var row:u32=0
+  for i in 0..<meta[2]:
+    let sep=motion_parse_sep(s:, start: edge, sep: 44)
+    let entry=s.tail(edge).take(sep.first-edge)
+    let selector=motion_anim_index(rows[row])
+    if (card and motion_transition_property_covers(selector:, p: 22)) or (not card and selector!=22):
+      if pos!=start: pos=cl_put(edit dst:, pos:, part: b", ")
+      if card and selector==29:
+        pos=cl_g_timing(s: entry, start: pos, edit dst:)
+      else:
+        let trim=motion_parse_trim(s: entry)
+        pos=cl_put(edit dst:, pos:, part: entry.tail(trim.first).take(trim.count))
+    row+=11+2*motion_anim_index(rows[row+10])
+    edge=sep.first+sep.count
+  if pos==start: return cl_put(edit dst:, pos:, part: b"none")
+  return pos
+
+// Prefix edits refer to the original expression. Never edit a subject,
+// condition, binder or initializer.
+pub fn cl_grouped_transition(x: Slice[u8], root: u32, card: bool, start: u32, edit dst: Slice[u8]) -> u32:
+  var p=root
+  var pos=start
+  while p<cl_g_end(x:, p: root):
+    let kind=cl_g_kind(x:, p:)
+    if kind==19 or kind==23 or kind==24:
+      if pos>=dst.len: return CL_NONE
+      dst[pos]=as_u8(kind)
+      pos+=1
+      p=cl_g_end(x:, p: cl_g_first(x:, p:))
+    else if kind==21 or kind==22:
+      p=cl_g_body(x:, p:)
+    else:
+      if kind==12:
+        pos=cl_put(edit dst:, pos:, part: b"s")
+        if pos>dst.len or dst.len-pos<4: return CL_NONE
+        let start_text=pos+4
+        let end=cl_g_transition_text(s: x.tail(p+9).take(cl_g_body(x:, p:)-p-9), card:, start: start_text, edit dst:)
+        if end==CL_NONE: return CL_NONE
+        if cl_g_put(edit dst:, pos:, v: end-start_text)==CL_NONE: return CL_NONE
+        pos=end
+      else:
+        pos=cl_put(edit dst:, pos:, part: b"=")
+      p=cl_g_end(x:, p:)
+  return pos
+
+fn cl_g_shadow_rows(x: Slice[u8], attrs: u32, card, direct, disabled, checked: bool, edit dst: Slice[u8]) -> u32:
+  var p=cl_g_body(x:, p: attrs)
+  var index:u32=0
+  var pos:u32=0
+  while p<cl_g_end(x:, p: attrs):
+    let name=x.tail(p+9).take(cl_g_body(x:, p:)-p-9)
+    let predicate=(disabled and cl_g_is(x:, p:, s: b"disabled")) or (checked and cl_g_member(x:, p:, names: b"checked\x00aria-checked\x00aria-selected\x00aria-pressed\x00"))
+    if cl_grouped_shadow_keeps(name:, card:) or (direct and (predicate or cl_g_is(x:, p:, s: b"class"))):
+      pos=cl_g_put(edit dst:, pos:, v: index)
+      if cl_g_is(x:, p:, s: b"transition"):
+        pos=cl_grouped_transition(x:, root: cl_g_first(x:, p:), card:, start: pos, edit dst:)
+      else:
+        pos=cl_put(edit dst:, pos:, part: b"=")
+    p=cl_g_end(x:, p:)
+    index+=1
+  return pos
+
+pub fn cl_grouped_shadow_class_rows(x: Slice[u8], card: bool, edit dst: Slice[u8]) -> u32:
+  return cl_g_shadow_rows(x:, attrs: 0, card:, direct: false, disabled: false, checked: false, edit dst:)
+
+pub fn cl_grouped_card(x: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let authored=cl_g_at(x:, p: 0, index: 1)
+  let disabled=cl_g_has(x:, attrs: authored, key: b":disabled box-shadow")
+  let checked=cl_g_has(x:, attrs: authored, key: b":checked box-shadow")
+  return cl_g_shadow_rows(x:, attrs: cl_g_first(x:, p: 0), card: true, direct: true, disabled:, checked:, edit dst:)
+
+// Keyframe entries contain their complete ordered property IDs. A folded
+// value is a loan from the styles evaluator, never a shadow decision.
+fn cl_g_shadow_key(x: Slice[u8], table: u32, any: bool, name: Slice[u8]) -> bool:
+  var p=cl_g_body(x:, p: table)
+  while p<cl_g_end(x:, p: table):
+    if any or cl_g_is(x:, p:, s: name):
+      var j=cl_g_body(x:, p:)
+      while j<cl_g_end(x:, p:):
+        if cl_g_kind(x:, p: j)==22: return true
+        j=cl_g_end(x:, p: j)
+    p=cl_g_end(x:, p:)
+  return false
+
+fn cl_g_animation_allowed(x: Slice[u8], table: u32, s: Slice[u8], names: bool) -> bool:
+  if names:
+    var start:u32=0
+    while true:
+      var i=start
+      while i<s.len and s[i]!=44:
+        i+=1
+      let token=s.tail(start).take(i-start)
+      let trim=motion_parse_trim(s: token)
+      if cl_g_shadow_key(x:, table:, any: false, name: token.tail(trim.first).take(trim.count)): return false
+      if i==s.len: break
+      start=i+1
+    return true
+  var rows:FixedArray[f64,1400]=fixed_new()
+  var meta:FixedArray[u32,9]=fixed_new()
+  let status=motion_animations_parse(s:, linked: true, edit rows: rows.as_mut_slice(), edit meta: meta.as_mut_slice())
+  // Even nine full rows take only 9 * (17 + 2 * 64) = 1305 slots.
+  // Rust allows an unparseable animation, including excess stops.
+  if status!=0: return true
+  var at:u32=0
+  for i in 0..<meta[7]:
+    let name=s.tail(motion_anim_index(rows[at])).take(motion_anim_index(rows[at+1]))
+    if cl_g_shadow_key(x:, table:, any: false, name:): return false
+    at+=17+2*motion_anim_index(rows[at+16])
+  return true
+
+fn cl_g_allowed(x: Slice[u8], table, attr: u32, names: bool) -> u32:
+  var p=cl_g_body(x:, p: attr)
+  var absent:u32=0
+  while p<cl_g_end(x:, p: attr):
+    let k=cl_g_kind(x:, p:)
+    if k==32:
+      if not cl_g_animation_allowed(x:, table:, s: x.tail(p+9).take(cl_g_body(x:, p:)-p-9), names:): return 2
+    else if k==18: absent=1
+    else if k!=19 and k!=24 and k!=17: return 2
+    p=cl_g_body(x:, p:)
+  return absent
+
+pub fn cl_grouped_check_animations(x: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let attrs=cl_g_first(x:, p: 0)
+  let table=cl_g_at(x:, p: 0, index: 1)
+  if not cl_g_shadow_key(x:, table:, any: true, name: b""): return 0
+  let short=cl_g_find(x:, attrs:, key: b"animation", last: false)
+  let names=cl_g_find(x:, attrs:, key: b"animation-name", last: false)
+  let exit=cl_g_find(x:, attrs:, key: b"-exact-exit-animation", last: false)
+  var at=names
+  if names==CL_NONE: at=short
+  for i in 0..<2:
+    if at!=CL_NONE:
+      let result=cl_g_allowed(x:, table:, attr: at, names: at==names)
+      if result==2 or (result==1 and at==names and short!=CL_NONE and cl_g_allowed(x:, table:, attr: short, names: false)==2):
+        let pos=cl_g_put(edit dst:, pos: 0, v: at)
+        return cl_put(edit dst:, pos:, part: b"a grouped section's shadow belongs to the card; keyframe shadow animation on a grouped section is not supported yet. Use `transition` for shadow changes. Name other animations with literals or choices of literals so their keyframes can be checked")
+    at=exit
+  return 0

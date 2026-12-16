@@ -4,6 +4,9 @@ let mut input=Input::new(&[router as u32,(router>>32) as u32,allow_shrinking as 
 input.code(plan,code);
 (input.bytes(ffi::web_stores_live,"stores_live")==[1]).then_some(())
 // @route_instances code_replace
+if source.len()+from.len()+to.len()>1<<23 {
+    return Input::replace_parts(source,from,to,true,1<<23);
+}
 let mut input=Input::default();
 for x in [source,from,to] {input.text(x);}
 input.string(ffi::web_route_instances,"code_replace")
@@ -377,6 +380,9 @@ Ok((String::from_utf8(bytes[1..].to_vec()).unwrap(),bytes[0]!=0))
 let (key,own)=scope_key(plan)?;
 Ok(history_session(plan,source,dev,&key,own).string(ffi::web_kept_session,"kept_session"))
 // @route_kept wire
+if tail.len()+commit.len()>1<<23 {
+    return Input::hook_parts(tail,commit,own,1<<23);
+}
 let mut a=Input::new(&[own as u32,commit.len() as u32]);
 a.data.extend(commit.bytes());a.data.extend(tail.bytes());
 let bytes=a.bytes(ffi::web_kept_wire,"kept_wire");

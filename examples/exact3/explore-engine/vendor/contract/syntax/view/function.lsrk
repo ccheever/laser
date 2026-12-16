@@ -37,6 +37,9 @@ fn cs_p_parse_indented_fn_body(edit p: CsParser, tokens: Slice[u32], text: Slice
       n=cs_bytes(edit dst:, pos: n, src: b"` expression needs an indented body")
       return cs_view_error(edit f:, status: CS_VIEW_EMPTY, id: id, size: n)
     f[0]=1
+  // Delay replacing a pending condition until all fallible pushes
+  // finish. A capacity retry may reread this stack from the old frame.
+  var replace_at=CS_NONE
   while f[0]==6:
     if f[11]==0: return CsResult(status: CS_OK, value: 0)
     let off=(f[11]-1)*2
@@ -52,7 +55,8 @@ fn cs_p_parse_indented_fn_body(edit p: CsParser, tokens: Slice[u32], text: Slice
       let end=cs_p_next(edit p:, tokens:)
       continue
     let skipped=cs_p_skip_newlines(edit p:, tokens:)
-    if not cs_view_push(edit f:, edit rows:, rule: 3, head: id): return CsResult(status: CS_TOKEN_FULL, value: 0)
+    replace_at=off
+    f[11]+=1
     if cs_p_at_ident(p:, tokens:, text:, word: b"elif"):
       f[0]=7
       break
@@ -85,4 +89,5 @@ fn cs_p_parse_indented_fn_body(edit p: CsParser, tokens: Slice[u32], text: Slice
     f[0]=5
   else:
     f[0]=4
+  if replace_at!=CS_NONE: rows[replace_at]=3
   return CsResult(status: CS_VIEW_EXPR, value: p.pos)

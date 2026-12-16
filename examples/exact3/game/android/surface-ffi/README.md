@@ -1,0 +1,24 @@
+# game/android/surface-ffi in Laser K
+
+This experimental port is partial. The table covers the public Rust surface. See [coverage.csv](coverage.csv) for the highest evidence rung of each file.
+
+| Rust interface | K counterpart | Ownership |
+|---|---|---|
+| RawJavaVm, android_window, jni_on_load | Rust window transfer and JNI registration | JNI owns VM, Vulkan consumes window reference |
+| api_level | as_sdk | host lends NUL terminated property |
+| AAudioOutputStream, open_aaudio_stream, MobileAudioStream.sample_rate_hz, request_start, request_pause, request_stop, is_disconnected, Drop | as_step, as_config, as_control, as_pull, as_wake, as_error | control thread owns stream until close joins callbacks, host executes NDK and atomic operations |
+
+K advances the open job, which has three words for the pending operation, first error and sample rate. The same job enters teardown when the driver drops a published stream. The driver retains the Arc, invokes the pull and wake closures, stores atomic values and calls the NDK. The mock NDK records host effects in a Linux process. It cannot certify Android lifetimes, ABI behavior or thread safety.
+
+## Running
+
+Load the pinned port environment and export RUST_TREE pointing at the Exact3 root. Run these commands from this directory. The harness writes build products under CARGO_TARGET_DIR and leaves the reference tree alone.
+
+| Command | Purpose |
+|---|---|
+| `./check.sh` | Verify Lean, require exact reference vectors, run all three test builds, run wasm32 in Node, seed faults and run the adapter. Record evidence.json. |
+| `./check.sh k-only` | Build and replay the committed vectors without a Rust tree. |
+| `./check.sh harvest` | Refresh committed vectors from Rust and run the checks. |
+| `./check.sh bench` | Print seven paired measurements and refresh baseline.json. |
+
+The harness has 555 lines of Rust, Python and JavaScript, including 372 Rust lines. The adapter has 89 additional lines including its installation scripts. The committed vectors occupy 296 lines. All of these counts exclude generated bindings. None count as ported code.
