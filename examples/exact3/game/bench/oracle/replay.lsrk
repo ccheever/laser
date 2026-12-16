@@ -73,6 +73,7 @@ fn gb_replay_packed(data: Slice[u8]) -> bool:
 
 fn gb_replay_journal(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gb_saved_cases(): return false
 	var old: FixedArray[u64, 3072]=fixed_new()
 	var log: FixedArray[u64, 4000]=fixed_new()
 	var indices: FixedArray[u32, 129]=fixed_new()
@@ -328,4 +329,33 @@ fn gb_check_storage() -> bool:
 		if i==3: bits=0
 		let q=gb_query(a: a.as_slice(), b: b.as_slice().take(bn), edit c: c.as_mut_slice().tail_mut(cn), presence: saved.as_slice().take(bits), rows:, writes: true)
 		if (q.status==1)!=(i<4): return false
+	return true
+
+fn gb_saved_cases() -> bool:
+	facets fuel
+	var saved: FixedArray[u64, 1]=fixed_new()
+	var count: FixedArray[u32, 2]=fixed_new()
+	var log: FixedArray[GbSaved, 16]=fixed_new()
+	var whole: FixedArray[u32, 2]=fixed_new()
+	saved[0]=65535
+	count[0]=1
+	count[1]=4294967295
+	var s=gb_reset(edit saved: saved.as_mut_slice(), edit count: count.as_mut_slice())
+	if s.bytes!=0 or s.logged!=0 or s.promoted!=0 or s.status!=0: return false
+	if saved.at(0)!=0 or count.at(0)!=0 or count.at(1)!=0: return false
+	var old=GbSaved(stamp: 41, index: 9, tx: 1.0, ty: 2.0, tz: 3.0, qx: 4.0, qy: 5.0, qz: 6.0, qw: 7.0, sx: 8.0, sy: 9.0, sz: 10.0)
+	for i in 0..<6:
+		if i==1: old.stamp=42
+		if i==2: old.index=8
+		if i==3: old.index=10
+		if i==4: old.index=1
+		if i==5: old.index=2
+		s=gb_record(old:, rows: 8, state: s, edit saved: saved.as_mut_slice(), edit count: count.as_mut_slice(), edit log: log.as_mut_slice(), edit whole: whole.as_mut_slice())
+		if s.status!=0: return false
+		if i<=1 and (s.bytes!=48 or s.logged!=1 or s.promoted!=0): return false
+		if (i==2 or i==3) and (s.bytes!=480 or s.logged!=2 or s.promoted!=1): return false
+	if s.bytes!=960 or s.logged!=4 or s.promoted!=2: return false
+	if whole.at(0)!=1 or whole.at(1)!=0: return false
+	if log.at(0).stamp!=41 or log.at(1).index!=8 or log.at(3).index!=2: return false
+	if f32_to_bits(log.at(2).sz)!=0x41200000: return false
 	return true

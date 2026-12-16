@@ -34,11 +34,23 @@ let m=self.moving;
 let l=crate::laser_lane::gb_copy_law(m.entities,u32::try_from(self.rows).expect("page size exceeds K range"),m.percent,m.clustered,self.cadence!=Cadence::None).unwrap();
 assert_eq!(l.status,0,"attempt to divide by zero");
 Law{pages:l.pages,copied:l.copied,hashed:l.hashed}""")
+p=src/"copies.rs"
+s=p.read_text().replace("log: Vec<(u32, Placed, Stamp)>,","log: Vec<crate::laser_lane::GbSaved>,\n    state: crate::laser_lane::GbJournal,")
+s=s.replace("self.log.clear();","""self.log.resize(entities,Default::default());
+        self.whole.resize(self.count.len(),0);
+        self.state=crate::laser_lane::gb_reset(&mut self.saved,&mut self.count).unwrap();""")
+s=s.replace("self.whole.drain(..)","self.whole[..self.state.promoted as usize].iter().copied()")
+s=s.replace("self.bytes += self.rows as u64 * WRITTEN;","")
+s=s.replace("self.saved.clear();","").replace("self.count.clear();","")
+p.write_text(s)
 replace_body("copies","fn note(", """
-let action=crate::laser_lane::gb_note(index,u32::try_from(self.rows).expect("page size exceeds K range"),&mut self.saved,&mut self.count).unwrap();
-assert!(action<3);
-if action>0 { self.log.push((index,*placed,*stamp)); self.bytes+=WRITTEN; }
-if action==2 {self.whole.push(index/u32::try_from(self.rows).expect("page size exceeds K range"));}""")
+let p=placed.pose;
+let (t,q,s)=(p.translation,p.rotation,p.scale);
+let old=crate::laser_lane::GbSaved{index,stamp:stamp.at,tx:t.x,ty:t.y,tz:t.z,qx:q.x,qy:q.y,qz:q.z,qw:q.w,sx:s.x,sy:s.y,sz:s.z};
+self.state=crate::laser_lane::gb_record(&old,u32::try_from(self.rows).unwrap(),&self.state,
+    &mut self.saved,&mut self.count,&mut self.log,&mut self.whole).unwrap();
+assert_eq!(self.state.status,0);
+self.bytes=self.state.bytes;""")
 replace_body("joins","pub fn rows(","""
 let v=crate::laser_lane::gb_rows(i).unwrap();
 (A{x:v.x,rest:[0.5;3]},B{y:v.y,rest:[0.25;5]},C{z:v.z,rest:[2.;9]})""")

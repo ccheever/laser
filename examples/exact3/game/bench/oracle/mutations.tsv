@@ -23,3 +23,4 @@ idle_batch	s.steps=1000	s.steps=999
 read_short	if i>=b.len: return GbPacked(total:, status: 1)	if i>=b.len: return GbPacked(total:, status: 2)
 write_short	if i>=c.len: return 2	if i>=c.len: return 1
 zero_tie	if ns<=best: best=ns	if ns<best: best=ns
+old_row	whole[s.promoted]=old.index/rows	whole[s.promoted]=0
