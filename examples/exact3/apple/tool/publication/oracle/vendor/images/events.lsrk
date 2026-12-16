@@ -1,0 +1,64 @@
+// Input tag 1 press, 2 UTF-8 edit, 3 native. Only request a post after
+// the requested conversion succeeds. A failed conversion is recorded once.
+@export_abi
+pub fn aim_input_step(tag, last: u32, ok: bool) -> u32:
+	if last==0:
+		if tag==1: return 3
+		if tag==2: return 1
+		if tag==3: return 2
+		return 0
+	if last==1 and tag==2:
+		if not ok: return 6
+		return 4
+	if last==2 and tag==3:
+		if not ok: return 6
+		return 5
+	return 0
+
+// A native request must check its shown stamp before looking at the
+// payload, then consult the bound before it asks for ordinary credit.
+// 1 inspect, 2 check bound, 3 reserve press, 4 discard, 5 invalid type,
+// 6 forward failure, 7 read privacy, 8 publish, 9 publish securely.
+@export_abi
+pub fn aim_native_step(last: u32, same, native, key, bound, ok, secure: bool) -> u32:
+	if last==0:
+		if not same: return 4
+		return 1
+	if not ok: return 6
+	if last==1:
+		if not native: return 5
+		if bound: return 2
+		return 3
+	if last==2: return 3
+	if last==3:
+		if key: return 7
+		return 8
+	if last==7:
+		if secure: return 9
+		return 8
+	return 0
+
+// 1 transfer an earlier event, 2 take the tail, 3 discard the surrogate
+// native tail, 4 reject a nonqueued verdict, 5 publish the reserved event.
+// The last word is a cursor in the engine's drained batch.
+@export_abi
+pub fn aim_transfer(verdict: u32, surrogate: bool, count, index: u32) -> u32:
+	if not aim_run_posted(verdict): return 4
+	if count==0 or index>count: return 0
+	if index==count: return 5
+	if index<count-1: return 1
+	if surrogate: return 3
+	return 2
+
+// 1 look up the engine generation, 2 admit, 3 ignore. Engine access is
+// conditional on the snapshot result and thus cannot replace its failure.
+@export_abi
+pub fn aim_resolve(resolved, queried, found: bool, expected, actual: u32) -> u32:
+	if not resolved: return 3
+	if not queried: return 1
+	if aim_live(found:,expected:,actual:): return 2
+	return 3
+
+@export_abi
+pub fn aim_privacy(found: bool, expected, actual, hint: u32) -> bool:
+	return aim_live(found:,expected:,actual:) and hint!=0

@@ -56,3 +56,49 @@ def suites(label):
 if __name__=='__main__':
     prepare()
     suites('stock')
+
+def examples(refresh):
+    # Only open the original private functions for the example. Reference
+    # code, tests, Cargo metadata and the linked crate remain byte-identical.
+    orig=(rust/'apple/tool/src/build/publication.rs').read_text()
+    assert (src/'publication.rs').read_text()==orig
+    def part(start,end): return orig[orig.index(start):orig.index(end)]
+    code=part('#[cfg(test)]\npub(super) fn plist(', 'pub fn outcome(')+part('pub(super) struct MarkerExpectations','/// A new native selection')
+    path=tool/'examples/pub_reference.rs'
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(P('oracle/example.rs').read_text()+code.replace('#[cfg(test)]','').replace('pub(super) ',''))
+    try:
+        row=cargo('oracle',['run','-p','exact-apple-tool','--example','pub_reference'])
+        assert row['status']==0
+        for name in ['manifests.lsrk','markers.lsrk']:
+            saved=P('oracle')/name
+            if refresh: shutil.copy(work/name,saved)
+            assert saved.read_bytes()==(work/name).read_bytes()
+        return row
+    finally:
+        path.unlink()
+
+def overlay():
+    folder=P('oracle/adapter')
+    shutil.copy(folder/'build.rs',tool)
+    (src/'publication_k.rs').write_text('include!(concat!(env!("PUBLICATION_WORK"), "/abi/publication.rs"));\npub mod walk;\n')
+    (src/'publication_k').mkdir(exist_ok=True)
+    shutil.copy(folder/'walk.rs',src/'publication_k')
+    build=tool/'src/build.rs'
+    build.write_text((rust/'apple/tool/src/build.rs').read_text()+'\nmod publication_k;\n')
+    r=(rust/'apple/tool/src/build/resident.rs').read_text()
+    a=r[r.index('#[derive(Default)]'):r.index('fn inspect(')]
+    a=a.replace('match self.0.len() {','match k::at_resident_finish(self.0.len().try_into().unwrap()).unwrap() {')
+    adapter=(folder/'resident.rs').read_text().replace('// ADMISSION_TYPES',a)
+    (src/'resident.rs').write_text(adapter+'\n'+r[r.index('#[cfg(test)]'):])
+    p=(rust/'apple/tool/src/build/publication.rs').read_text()
+    out=(folder/'publication.rs').read_text()
+    for name,lo,hi in [('ORIGINAL_OPTIONS','pub(super) fn plist_options','pub(super) fn worlds'),
+                        ('MARKER_LAYOUT','pub(super) struct MarkerExpectations','pub(super) fn verify_executable_markers'),
+                        ('MARKER_DIAGNOSTIC','pub(super) fn check_executable_markers','/// A new native selection')]:
+        assert '// '+name in out
+        out=out.replace('// '+name,p[p.index(lo):p.index(hi)])
+    (src/'publication.rs').write_text(out)
+    for row in P('coverage.csv').read_text().splitlines()[1:]:
+        path,_,kind,*_=row.split(',')
+        if kind=='test': assert (tree/path).read_bytes()==(rust/path).read_bytes()

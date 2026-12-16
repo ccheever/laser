@@ -1,0 +1,35 @@
+pub fn test_launch_phases() -> bool:
+	for i in 0..<6:
+		if at_resident_launch(last: i, ok: true, exists: true)!=i+1: return false
+		let refusal=at_resident_launch(last: i, ok: false, exists: false)
+		if i<=2 and refusal!=90: return false
+		if i>2 and refusal!=92: return false
+	if at_resident_launch(last: 3, ok: true, exists: false)!=5: return false
+	if at_resident_launch(last: 6, ok: false, exists: true)!=90: return false
+	if at_resident_launch(last: 6, ok: true, exists: false)!=0: return false
+	return at_resident_launch(last: 7, ok: true, exists: true)==99
+
+pub fn test_preflight_phases() -> bool:
+	for i in 0..<10:
+		if at_resident_preflight(last: i, ok: true, id: b"org.exact.app", names: 1)!=i+1: return false
+		let refusal=at_resident_preflight(last: i, ok: false, id: b"", names: 0)
+		if i==9 and refusal!=10: return false
+		if i!=9 and refusal!=90: return false
+	if at_resident_preflight(last: 2, ok: true, id: b"missing..label", names: 1)!=91: return false
+	if at_resident_preflight(last: 7, ok: true, id: b"", names: 0)!=10: return false
+	if at_resident_preflight(last: 10, ok: true, id: b"", names: 0)!=0: return false
+	return at_resident_preflight(last: 11, ok: true, id: b"", names: 0)==99
+
+pub fn test_admission_order() -> bool:
+	var rows: FixedArray[u64,13]=fixed_new()
+	let dst=rows.as_mut_slice()
+	if at_resident_admit(sharing: true, gesture: true, styles: 2, canvas: 2, drawers: 1, nodes: b"vav", svg: 118, conflicts: b"1111", bake_error: true, edit dst: dst.take_mut(12))!= -13 or dst[0]!=0: return false
+	if at_resident_admit(sharing: true, gesture: true, styles: 2, canvas: 2, drawers: 1, nodes: b"vav", svg: 118, conflicts: b"1111", bake_error: true, edit dst:)!=13: return false
+	let tags=b"\x01\x02\x03\x03\x04\x04\x05\x05\x06\x07\x08\x09\x0a"
+	let slots=b"\x00\x00\x00\x01\x00\x01\x00\x02\x00\x00\x00\x00\x00"
+	for i in 0..<13:
+		if as_u32(dst[i]>>32)!=as_u32(tags[i]) or as_u32(dst[i])!=as_u32(slots[i]): return false
+	if at_resident_admit(sharing: false, gesture: false, styles: 0, canvas: 0, drawers: 0, nodes: b"vav", svg: 118, conflicts: b"1111", bake_error: false, edit dst:)!=0: return false
+	if at_resident_admit(sharing: false, gesture: false, styles: 0, canvas: 0, drawers: 1, nodes: b"", svg: 118, conflicts: b"\x01\x00\x00\x00", bake_error: false, edit dst:)!=1 or dst[0]!=(as_u64(6)<<32): return false
+	if at_resident_admit(sharing: false, gesture: false, styles: 0, canvas: 0, drawers: 1, nodes: b"", svg: 118, conflicts: b"", bake_error: false, edit dst:)!= -4294967296: return false
+	return at_resident_finish(0)==0 and at_resident_finish(1)==1 and at_resident_finish(2)==2 and at_resident_finish(3)==2

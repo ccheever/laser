@@ -1,10 +1,10 @@
 from pathlib import Path as P
 import subprocess,os,sys,hashlib,shutil,json,tempfile
 def setup(unit):
-    deps={'scheme':['scheme','oracle/private','oracle/vectors'],
+    deps={'jobs':['scheme','resident','jobs','oracle/jobs'],'scheme':['scheme','oracle/private','oracle/vectors'],
           'resident':['scheme','resident','oracle/walk','oracle/destinations'],
-          'publication':['scheme','resident','publication','oracle/products'],
-          'manifest':['scheme','resident','manifest','oracle/manifests']}
+          'publication':['scheme','resident','publication','oracle/products','oracle/markers'],
+          'manifest':['scheme','resident','vendor/stamp/types','stamp_projection','vendor/stamp/info','manifest','oracle/values','oracle/manifests']}
     paths=[P(s+'.lsrk') for s in deps[unit]]
     script=P('oracle/mutate.py')
     vendor=list(sorted(P('vendor').rglob('*.lsrk')))
@@ -23,7 +23,7 @@ def sweep(unit,refresh):
         cmd=['kmutate',unit+'.lsrk','--root','.','--max','40','--jobs','2','--run',task,'--out',str(root/(unit+'.tsv'))]
         p=subprocess.run(cmd,env=env,text=True,capture_output=True)
         print(p.stdout[-900:],p.stderr[-800:])
-        if p.returncode not in [0,1]: raise RuntimeError(cmd)
+        if p.returncode not in [0,1] or "seeded," not in p.stdout+p.stderr: raise RuntimeError(cmd)
         rows=(root/(unit+'.tsv')).read_text().splitlines()
         assert len(rows)>1
         output.write_text(json.dumps(dict(sha256=h.hexdigest(),rows=rows,command=' '.join(cmd[:-1])+ ' $WORK/'+unit+'.tsv'),indent=2)+'\n')
@@ -36,7 +36,8 @@ if __name__=='__main__':
     else:
         paths,vendor,_=setup(sys.argv[1])
         with tempfile.TemporaryDirectory() as folder:
-            for p in vendor: shutil.copy(p,folder)
+            for p in vendor:
+                if p.parent.name=='base': shutil.copy(p,folder)
             shutil.copy(os.environ['AT_SHARED'],folder)
             raw='\n'.join(p.read_text() for p in paths)
             lines=raw.splitlines()

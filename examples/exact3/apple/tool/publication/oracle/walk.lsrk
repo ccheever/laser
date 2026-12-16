@@ -109,3 +109,27 @@ pub fn test_walk_bytes() -> bool:
 	if walk_step(edit j:, op: 14, v: 4294967297, name: b"")!=9 or j[9]!=4294967297: return false
 	if walk_step(edit j:, op: 9, v: 0, name: b"")!=15: return false
 	return walk_step(edit j:, op: 15, v: 0, name: b"")==0 and j[11]==1
+
+pub fn test_capture_prefix() -> bool:
+	facets fuel
+	var buf: FixedArray[u64,12]=fixed_new()
+	let j=buf.as_mut_slice()
+	if at_resident_copy_dir(edit job: j, src: 1, dst: 0, skip_exact: false)!=1: return false
+	if at_publication_component(edit job: j, absolute: b"/", canonical: b"/a", resolved: b"/a/.exact")!=91: return false
+	j[2]=2
+	return at_publication_component(edit job: j, absolute: b"/", canonical: b"/a", resolved: b"/a/.exact")==7
+
+pub fn test_swift_trace() -> bool:
+	facets fuel
+	var buf: FixedArray[u64,12]=fixed_new()
+	let j=buf.as_mut_slice()
+	if at_publication_walk(edit job: j, src: 7, reject_swift: true)!=8: return false
+	if walk_step(edit j:, op: 8, v: 0, name: b"")!=9: return false
+	if walk_step(edit j:, op: 9, v: 1, name: b"app.contract")!=11: return false
+	if walk_step(edit j:, op: 11, v: 0, name: b"app.contract")!=12: return false
+	if walk_step(edit j:, op: 12, v: 0, name: b"app.contract")!=9: return false
+	if walk_step(edit j:, op: 9, v: 1, name: b"a.swift")!=11: return false
+	if walk_step(edit j:, op: 11, v: 1, name: b"a.swift")!=9: return false
+	if walk_step(edit j:, op: 9, v: 1, name: b"a.swift")!=11: return false
+	if walk_step(edit j:, op: 11, v: 0, name: b"a.swift")!=12: return false
+	return walk_step(edit j:, op: 12, v: 0, name: b"a.swift")==93

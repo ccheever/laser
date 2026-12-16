@@ -1,0 +1,57 @@
+// 1 check, 2 manifest, 3 compile, 4 haptics, 5 canvas, 6 inspect,
+// 7 encoded sources, 8 raise descriptor limit, 9 carrier, 10 finish.
+// A carrier refusal joins plan findings. All other provider errors stop.
+@export_abi
+pub fn at_resident_preflight(last: u32, ok: bool, id: Slice[u8], names: u32) -> u32:
+	if last>10: return 99
+	if not ok and last!=9: return 90
+	if last==2 and not at_resident_id(id): return 91
+	if last==7 and names==0: return 10
+	if last==10: return 0
+	return last+1
+
+// 1 check, 2 claim, 3 test source, 4 remove, 5 copy, 6 stamp.
+// The claim stays private through copy and transfers at stamp only.
+@export_abi
+pub fn at_resident_launch(last: u32, ok, exists: bool) -> u32:
+	if last>6: return 99
+	if not ok:
+		if last>2 and last<6: return 92
+		return 90
+	if last==3 and not exists: return 5
+	if last==6: return 0
+	return last+1
+
+@export_abi
+pub fn at_resident_finish(count: u32) -> u32:
+	if count==0: return 0
+	if count==1: return 1
+	return 2
+
+// Each descriptor has a provider tag in the high half and a stable
+// source index in the low half. Do not lose the first original error
+// while collecting the located variants of later failures.
+fn at_publication_finding(edit rows: Arena[u64], tag, index: u32) -> bool:
+	return rows.push((as_u64(tag)<<32)|as_u64(index))
+
+@export_abi
+pub fn at_resident_admit(sharing, gesture: bool, styles, canvas, drawers: u32, nodes: Slice[u8], svg: u8, conflicts: Slice[u8], bake_error: bool, edit dst: Slice[u64]) -> i64:
+	if conflicts.len!=4: return -4294967296
+	var rows: Arena[u64]=arena_new(0)
+	if sharing and not at_publication_finding(edit rows:, tag: 1, index: 0): return -4294967296
+	if gesture and not at_publication_finding(edit rows:, tag: 2, index: 0): return -4294967296
+	for i in 0..<styles:
+		if not at_publication_finding(edit rows:, tag: 3, index: i): return -4294967296
+	for i in 0..<canvas:
+		if not at_publication_finding(edit rows:, tag: 4, index: i): return -4294967296
+	if drawers!=0:
+		for i in 0..<nodes.len:
+			if nodes[i]==svg:
+				if not at_publication_finding(edit rows:, tag: 5, index: i): return -4294967296
+		for i in 0..<4:
+			if conflicts[i]!=0:
+				if not at_publication_finding(edit rows:, tag: i+6, index: 0): return -4294967296
+	if bake_error and not at_publication_finding(edit rows:, tag: 10, index: 0): return -4294967296
+	if rows.len>dst.len: return -as_i64(rows.len)
+	for i in 0..<rows.len: dst[i]=rows.at(i)
+	return as_i64(rows.len)

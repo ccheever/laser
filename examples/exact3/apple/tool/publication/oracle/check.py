@@ -69,6 +69,8 @@ def main():
         assert src.read_bytes()==(latest/src.name).read_bytes()
         shutil.copy(src,work)
     body='\n'.join(P(f).read_text() for f in P('order').read_text().splitlines())+'\n'
+    shutil.copy("../types.lsrk",work)
+    body="\n".join(sorted(body.splitlines(),key=lambda x:not x.startswith("from ")))+"\n"
     (work/'publication.lsrk').write_text(body)
     version=run(laser,'--version').strip()
     assert env['K_PIN'] in version
@@ -80,7 +82,7 @@ def main():
         import bench
         return bench.measure()
     walking()
-    result=replay(body+P('oracle/destinations.lsrk').read_text()+P('oracle/walk.lsrk').read_text()+P('oracle/private.lsrk').read_text()+P('oracle/vectors.lsrk').read_text())
+    result=replay(body+''.join(P('oracle/'+t+'.lsrk').read_text()+'\n' for t in ['destinations','walk','private','vectors','products','markers','values','manifests','jobs']))
     data=dict(exact3_pin=env['EXACT3_PIN'],compiler_pin=env['K_PIN'],version=version,
               rustc=run('rustc','--version').strip(),host=platform.platform(),base=latest.name,
               rung1=native,differential=result,commands=commands)

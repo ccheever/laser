@@ -1,0 +1,116 @@
+// An erased slot becomes the next vacant tail. No host event is dropped
+// until the owner consumes its ticket. Logical order survives growth.
+fn aim_enqueue(edit slots: Arena[u32], edit head: u32, edit count: u32) -> u32:
+	facets fuel
+	let cap=slots.len
+	if count==cap:
+		if not slots.push(cap): return 4294967295
+		if head!=0:
+			var j=cap
+			while j>head:
+				slots[j]=slots.at(j-1)
+				j-=1
+			slots[head]=cap
+			head+=1
+	var at=as_u64(head)+as_u64(count)
+	if at>=as_u64(slots.len): at-=as_u64(slots.len)
+	count+=1
+	return slots.at(as_u32(at))
+
+fn aim_slot(slots: Arena[u32], head, count, index: u32) -> u32:
+	if index>=count: return 4294967295
+	let at=as_u64(head)+as_u64(index)
+	return slots.at(as_u32(at%as_u64(slots.len)))
+
+fn aim_consume(slots: Arena[u32], edit head: u32, edit count: u32) -> u32:
+	if count==0: return 4294967295
+	let id=slots.at(head)
+	head+=1
+	if head==slots.len: head=0
+	count-=1
+	return id
+
+// Slots hold dense row indices plus one. Grow at half load until
+// the last u32 capacity. At that point a miss can take one full lap.
+fn aim_locate(rows: Arena[AimDimension], slots: Arena[u32], node: u32) -> u32:
+	facets fuel
+	let h=node*%2654435761
+	var pos=(h^(h>>16))%slots.len
+	for probe in 0..<slots.len:
+		if slots.at(pos)==0: return pos
+		let row=rows.at(slots.at(pos)-1)
+		if row.node==node: return pos
+		pos=(pos+1)%slots.len
+	return slots.len
+
+fn aim_find(rows: Arena[AimDimension], slots: Arena[u32], node: u32) -> u32:
+	facets fuel
+	if slots.len==0: return rows.len
+	let pos=aim_locate(rows:,slots:,node:)
+	if pos==slots.len: return rows.len
+	let id=slots.at(pos)
+	if id==0: return rows.len
+	return id-1
+
+fn aim_next_capacity(old: u32) -> u32:
+	if old==0: return 8
+	if old>2147483647: return 0xffffffff
+	return old*2
+
+fn aim_grow(rows: Arena[AimDimension], edit slots: Arena[u32]) -> bool:
+	facets fuel
+	let old=slots.len
+	let cap=aim_next_capacity(old:)
+	for i in old..<cap:
+		if not slots.push(0):
+			let used=slots.len
+			for j in old..<used: slots.pop()
+			return false
+	for i in 0..<old: slots[i]=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let pos=aim_locate(rows:,slots:,node: row.node)
+		slots[pos]=i+1
+	return true
+
+fn aim_erase(edit rows: Arena[AimDimension], edit slots: Arena[u32], index, node: u32) -> bool:
+	facets fuel
+	let hole=aim_locate(rows:,slots:,node:)
+	let end=rows.len-1
+	if index!=end:
+		let tail=rows.at(end)
+		let pos=aim_locate(rows:,slots:,node: tail.node)
+		rows[index]=tail
+		slots[pos]=index+1
+	rows.pop()
+	slots[hole]=0
+	// Restore each probe chain crossing the hole, including wraparound.
+	var p=(hole+1)%slots.len
+	for scan in 1..<slots.len:
+		if slots.at(p)==0: break
+		let id=slots.at(p)
+		slots[p]=0
+		let item=rows.at(id-1)
+		let dst=aim_locate(rows:,slots:,node: item.node)
+		slots[dst]=id
+		p=(p+1)%slots.len
+	return true
+
+fn aim_size_map(edit rows: Arena[AimDimension], edit slots: Arena[u32], node: u32, dims: u64, clear: bool) -> bool:
+	facets fuel
+	let index=aim_find(rows:,slots:,node:)
+	let value=AimDimension(node:,dims:)
+	if index<rows.len:
+		if clear:
+			return aim_erase(edit rows:,edit slots:,index:,node:)
+		else:
+			rows[index]=value
+		return true
+	if clear: return true
+	if slots.len!=0xffffffff and rows.len==slots.len/2:
+		if not aim_grow(rows:,edit slots:): return false
+	let pos=aim_locate(rows:,slots:,node:)
+	if pos==slots.len: return false
+	if not rows.push(value): return false
+	slots[pos]=rows.len
+	return true
