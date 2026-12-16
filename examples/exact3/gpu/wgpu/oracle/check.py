@@ -29,6 +29,7 @@ def modules():
     shutil.copy("types.lsrk",scratch)
     shutil.copy("queue_types.lsrk",scratch)
     shutil.copy("job_types.lsrk",scratch)
+    shutil.copy("canvas_types.lsrk",scratch)
     shutil.copy("window_types.lsrk",scratch)
     for name in ['number.lsrk','fields.lsrk']:
         shutil.copy(Path('vendor/base/007')/name,scratch/name)
@@ -217,14 +218,16 @@ alloc=execution[execution.index('    pub(crate) fn alloc('):execution.index('   
 with (src/'execute.rs').open('a') as f:
     f.write('\nstruct OriginalQueries { capacity:u32, passes:Vec<u32>, overflow:Vec<u32> }\n')
     f.write('impl OriginalQueries {\n'+alloc+'}\n'+Path('oracle/random.rs').read_text())
-with (src/'window.rs').open('a') as f: f.write('\n'+Path('oracle/random_window.rs').read_text())
+browser=(src/'browser.rs').read_text()
+with (src/'window.rs').open('a') as f:
+    f.write('\n'+browser[browser.index('fn canvas_config('):]+'\n'+Path('oracle/random_window.rs').read_text())
 random=run(*cargo,'--release','--lib','seeded_comparisons','--','--nocapture',cwd=gpu)
 trials,valid,quoted,formatted=map(int,re.search(r'RANDOM (\d+) (\d+) (\d+) (\d+)',random).groups())
 assert trials>=1_000_000
 masks,requests,refusals=map(int,re.search(r'CONVERSIONS (\d+) (\d+) (\d+)',random).groups())
 assert masks>=1_000_000 and requests>=1_000_000 and 0<refusals<requests
 diff.update(texture_masks=masks,buffer_masks=masks,feature_requests=requests,feature_refusals=refusals)
-diff.update(batch_model=trials,query_model=trials,query_rows=trials,pipeline_jobs=trials,queue_operations=trials,window_candidates=trials,bias_pairs=trials*2,directory_find=trials,directory_edit=trials,window_setup=trials,acquire_errors=trials,native_diagnostics=trials,nonempty_diagnostics=formatted,error_spans=trials,timestamp_pairs=trials,unpad=trials,copy=trials,native_positions=trials,accepted_positions=valid,native_durations=trials,unicode_quotes=quoted)
+diff.update(batch_model=trials,query_model=trials,query_rows=trials,pipeline_jobs=trials,queue_operations=trials,window_candidates=trials,canvas_descriptors=trials,bias_pairs=trials*2,directory_find=trials,directory_edit=trials,window_setup=trials,acquire_errors=trials,native_diagnostics=trials,nonempty_diagnostics=formatted,error_spans=trials,timestamp_pairs=trials,unpad=trials,copy=trials,native_positions=trials,accepted_positions=valid,native_durations=trials,unicode_quotes=quoted)
 save()
 controls={
     'diagnostic':('if not error or base_validate(message)','if error or base_validate(message)'),

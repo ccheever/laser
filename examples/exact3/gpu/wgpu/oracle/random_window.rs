@@ -16,6 +16,15 @@ pub(crate) fn random_setup(bits: u64) {
         latency,
         usage: U::RENDER_ATTACHMENT,
     };
+    let canvas=canvas_config(Size{width:bits as u32,height:latency});
+    let got=crate::k::wg_canvas_descriptor(bits as u32,latency).unwrap();
+    assert_eq!((got.width,got.height,got.usage,got.latency),
+        (canvas.width,canvas.height,canvas.usage.bits(),canvas.desired_maximum_frame_latency));
+    assert_eq!([F::Rgba8Unorm,F::Bgra8Unorm][got.format as usize],canvas.format);
+    assert_eq!([P::Fifo,P::Mailbox][got.mode as usize],canvas.present_mode);
+    assert_eq!([C::Auto,C::ExtendedSrgbLinear][got.space as usize],canvas.color_space);
+    assert_eq!([wgpu::CompositeAlphaMode::Auto,wgpu::CompositeAlphaMode::Opaque][got.alpha as usize],canvas.alpha_mode);
+    assert!(canvas.view_formats.is_empty());
     let want=original.describe();
     let row=crate::k::WgWindowRow{format:(bits%3) as u32,space:((bits>>3)&1) as _,mode:((bits>>2)&1) as _,usage:original.usage.bits(),latency,color:(bits&1) as _};
     let read=bits & 16 != 0;

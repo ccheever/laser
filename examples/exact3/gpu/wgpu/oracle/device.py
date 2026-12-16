@@ -11,6 +11,7 @@ def joint(impl,scratch,run,laser):
     shutil.copy('types.lsrk',out)
     shutil.copy('queue_types.lsrk',out)
     shutil.copy('job_types.lsrk',out)
+    shutil.copy('canvas_types.lsrk',out)
     shutil.copy('window_types.lsrk',out)
     parts=['vendor/base/007/checksum','vendor/base/007/radix','schema','types','lifecycle','pacing',
            'shader','wire','table','commands','bindings','compute','render','errors','validate',

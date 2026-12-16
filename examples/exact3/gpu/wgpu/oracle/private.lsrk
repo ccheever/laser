@@ -580,3 +580,8 @@ pub fn test_wg_pipeline_jobs() -> bool:
 	if wg_worker_end(total: 7, first: 7, width: 1)!=7: return false
 	if wg_worker_end(total: 7, first: 3, width: 3)!=6 or wg_worker_end(total: 7, first: 6, width: 3)!=7: return false
 	return wg_worker_end(total: 4294967295, first: 4294967294, width: 2)==4294967295
+
+pub fn test_wg_canvas_descriptor() -> bool:
+	let c=wg_canvas_descriptor(width: 4294967295, height: 0)
+	if c.width!=4294967295 or c.height!=0 or c.usage!=18 or c.latency!=2: return false
+	return c.format==0 and c.mode==0 and c.alpha==1 and c.space==0
