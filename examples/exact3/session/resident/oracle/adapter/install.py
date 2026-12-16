@@ -94,6 +94,21 @@ def overlay(s):
                 }
                 let saved = self.saved_calls.remove(&ticket);
 """ + s[end:]
+    s = replace(s, "fn digest(&self, prefix: u64) -> u64", "fn resident_input(&self) -> String")
+    s = replace(s, "resident_k::ses_resident_digest(prefix, input.as_bytes()).unwrap()", "input")
+    s = replace(s, 'crate::digest(0, b"")', 'resident_k::ses_resident_digest(0, b"").unwrap()')
+    s = s[:s.index("            let unchanged = refused")] + s[s.index("            let entry = match turn.cause"):]
+    s = s[:s.index("            let (moved, at) = self.digests")] + (src/"advance.rs").read_text() + s[s.index("            self.journal.push(entry);"):]
+    s = s[:s.index("    fn checkpoint_parts(")] + (src/"points.rs").read_text() + s[s.index("    fn boards("):]
+    s = s[:s.index("    fn located_selection(")] + (src/"locate.rs").read_text() + s[s.index("    /// Replay to turn"):]
+    s = replace(s, "let queued = posted == Verdict::Queued;", "let queued = resident_k::ses_resident_run_input(posted as u32).unwrap();")
+    s = s[:s.index("        let retain = |op: &Op|")] + """        let retain = |op: &Op| {
+            let tag = match op { Acknowledge(_) => 19, Refuse(_) => 20, TakeRevision => 17,
+                Op::Sync(_) => 8, _ => unreachable!() };
+            resident_k::ses_resident_retain(tag, edit, edited,
+                matches!(answer, Answer::Verdict(Verdict::Accepted))).unwrap()
+        };
+""" + s[s.index("        if let Some(op) = host.filter(retain)"):]
     return s
 
 

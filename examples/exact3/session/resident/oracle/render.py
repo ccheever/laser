@@ -46,8 +46,24 @@ def replay():
                 for j, site in enumerate(rows):
                     body.append(f"if {name}[{j}]!={data.index(site)}: return false")
             body.append(f"return d.ended=={int(ended)}")
+        elif tag == "advance":
+            (n,h), event, clock, refused, text, (moved,digest) = args
+            flags = [str(v).lower() for v in (event,clock,refused)]
+            body = [f"let p=ses_resident_advance(moved: {n}, prefix: {h}, event: {flags[0]}, clock: {flags[1]}, refused: {flags[2]}, data: b{json.dumps(text)})",
+                    f"return p.turns=={moved} and p.digest=={digest}"]
+        elif tag == "parts":
+            (n,h), calls, data, (moved,digest) = args
+            body = ["var calls: FixedArray[SesResidentCall,4]=fixed_new()"]
+            for j,(at,op,start,size) in enumerate(calls):
+                kind = {18:1,17:0,0:2}[op]
+                body.append(f"let e{j}=SesBetween(turn: {at}, tag: {kind}, payload: 0, arrival: 0, edit: 0, source: 0)")
+                body.append(f"calls[{j}]=SesResidentCall(entry: e{j}, op: {op}, start: {start}, size: {size}, serial: 0)")
+            body += [f"let p=ses_resident_checkpoint(moved: {n}, prefix: {h}, calls: calls.as_slice(), cursor: {len(calls)}, data: b{json.dumps(data)})",
+                     f"return p.turns=={moved} and p.digest=={digest}"]
         else:
             raise ValueError(line)
         tests.append(title + "\n\t" + "\n\t".join(body))
     tests.append(Path("oracle/private.lsrk").read_text())
+    tests.append(Path("oracle/state_tests.lsrk").read_text())
+    tests.append(Path("oracle/rebuild_tests.lsrk").read_text())
     return "\n\n".join(tests) + "\n"

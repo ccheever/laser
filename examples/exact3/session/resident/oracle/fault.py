@@ -11,4 +11,4 @@ with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as d:
     (audit.dest/"fault.lsrk").write_text(audit.stage()+suite)
     audit.run(audit.laser, "build", "fault.lsrk", "--target=wasm32", "--release",
               "--lean", "-o", "fault.wasm")
-    assert int(audit.run("node", Path("oracle/wasm.js").resolve(), "fault.wasm").stdout) == suite.count("pub fn test_")
+    assert int(audit.run("node", Path("oracle/wasm.js").resolve(), "fault.wasm", timeout=5).stdout) == suite.count("pub fn test_")

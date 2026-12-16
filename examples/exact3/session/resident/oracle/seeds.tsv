@@ -18,3 +18,19 @@ if saved: return 2	if saved: return 1
 if retired and not saved: return 2	if retired and saved: return 2
 if failed: return 3	if failed: return 4
 book.intercept=1	book.intercept=0
+if event and not clock and refused	if event and clock and refused
+if e.tag==2: continue	if e.tag!=2: continue
+if c.op==5: count+=1	if c.op!=5: count+=1
+if from_cursor==0: continue	if from_cursor!=0: continue
+if s.engine==0 or actor.pending!=0	if s.engine==0 or actor.pending==0
+if answer.status==0: published=answer.payload	if answer.status!=0: published=answer.payload
+return posted==1	return posted==0
+return op==17	return op==16
+if entry.tag==3 and ticket==admitted	if entry.tag==3 and ticket!=admitted
+if op==19 and replay.applied_revision==revision	if op==20 and replay.applied_revision==revision
+if observed and (verdict==0	if not observed and (verdict==0
+if file.external!=0 or file.written==0	if file.external==0 or file.written==0
+if command==3:	if command==2:
+fresh[k].saved=saved	fresh[k].saved=0
+if not turns_ok or not url_ok	if turns_ok or not url_ok
+state.generation=epoch+1	state.generation=epoch

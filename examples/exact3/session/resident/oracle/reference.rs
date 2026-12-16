@@ -40,6 +40,7 @@ fn resident_vectors() {
     }
     rows.push(json!(["digest", 0, "", crate::digest(0, b"")]));
     more(&mut rows);
+    checkpoints(&mut rows);
     std::fs::write(std::env::var_os("RESIDENT_VECTORS").unwrap(),
         rows.iter().map(|r| format!("{r}\n")).collect::<String>()).unwrap();
 }
@@ -88,5 +89,54 @@ fn more(rows: &mut Vec<serde_json::Value>) {
         let (a,b,ended)=delta(&collect(&left),&collect(&right));
         let sites = |v:Vec<MountKey>|v.into_iter().map(|k|k.record().site).collect::<Vec<_>>();
         rows.push(json!(["delta", left, right, sites(a), sites(b), ended]));
+    }
+}
+
+fn checkpoints(rows: &mut Vec<serde_json::Value>) {
+    let mut state = State::new(make().unwrap(), Box::new(make), None, String::new());
+    state.handle(Op::Open("/".into())).unwrap();
+    state.handle(Op::Resize(Viewport { width: 320., height: 568., font: 21. })).unwrap();
+    state.handle(Op::TakeRevision).unwrap();
+    state.between.push((1, Between::ResetPresentation));
+    for cursor in 0..=state.between.len() {
+        let mut bytes = String::new();
+        let calls = state.between[..cursor].iter().map(|(at, entry)| {
+            let start = bytes.len();
+            let op = match entry.call() {
+                Some(call) => {
+                    bytes.push_str(&format!("{:?}", (at,call)));
+                    if matches!(call,Op::Resize(_)) {18} else {17}
+                }
+                None => 0,
+            };
+            json!([at,op,start,bytes.len()-start])
+        }).collect::<Vec<_>>();
+        let base = state.digests[1];
+        let checkpoint = state.checkpoint_parts(1, cursor);
+        rows.push(json!(["parts",base,calls,bytes,checkpoint]));
+    }
+    for failure in [exact_engine_api::FailureKind::Network, exact_engine_api::FailureKind::Timeout,
+                    exact_engine_api::FailureKind::Refused, exact_engine_api::FailureKind::Status,
+                    exact_engine_api::FailureKind::Decode] {
+        let mut s = State::new(make().unwrap(), Box::new(make), None, String::new());
+        s.handle(Op::Open("/".into())).unwrap();
+        let mut work = take_work(&mut s);
+        s.handle(Op::Answer {
+            capability: work.remove(0).capability,
+            reply: Reply::Failed {kind: failure, message: "fixture failure".into()},
+        }).unwrap();
+        rows.push(json!(["advance",s.digests[1],false,false,false,format!("{:?}",s.journal[1]),s.digests[2]]));
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../apps/web-fixture/routes/app.contract");
+    let build = move || exact_core_engine::CoreEngine::from_app(&root, 7);
+    let mut s = State::new(build().unwrap(), Box::new(build), None, String::new());
+    s.handle(Op::Open("/items/1".into())).unwrap();
+    for id in ["refused","increment"] {
+        let Answer::Answered(Answered::Node(Some(node))) = s.handle(Op::Sync(Question::Find{test_id:id.into()})).unwrap() else { panic!() };
+        let prior = *s.digests.last().unwrap();
+        let event = Event::Press{node};
+        let Answer::Verdict(v) = s.handle(Op::Input(event.clone())).unwrap() else {panic!()};
+        rows.push(json!(["advance", prior, true, false, v==Verdict::CommitRefused,
+                        format!("Event({event:?})"),s.digests.last().unwrap()]));
     }
 }

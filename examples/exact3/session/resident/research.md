@@ -40,3 +40,14 @@ joined graph. Number, text, fields and checksum come from base 007.
 The initial scene replay attempted a row slice window, which K rejected.
 Passing the two live lengths separately also made it possible to test
 out-of-range prefixes and refusal before the first store.
+
+## Checkpoint search
+
+The actor keeps a physical turn count and a distinct count of movements.
+The between-turn fold consumes length-delimited canonical Debug images
+and skips resets. A search continuation enumerates possible prefixes,
+including all equal moved counts in chronological order and the latest
+presentation first. Selection checks each offered prefix in its own
+history. Rust still supplies Debug encoding and typed selection history.
+The current adapter builds dense rows and a byte tape per checkpoint.
+No timing comparison of that allocation-heavy projection is available.

@@ -17,7 +17,7 @@ dest = target / "resident"
 dest.mkdir(exist_ok=True)
 laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv) == 2 else "all"
-assert mode in ("all", "bench", "replay", "k-only", "integrate")
+assert mode in ("all", "bench", "replay", "k-only", "proof")
 report = dict(host=platform.platform(), compiler_pin=os.environ["K_PIN"],
               rust_pin=os.environ["EXACT3_PIN"],
               rustc=subprocess.check_output(["rustc", "--version"], text=True).strip())
@@ -71,13 +71,10 @@ def build(source):
     run(laser, "build", "resident.lsrk", "--lean", "--release", "--target=wasm32", "-o", "resident.wasm")
 
 
-def test(source, tests, mutant=False):
+def test(source, tests):
     (dest / "suite.lsrk").write_text(source + tests)
-    p = run(laser, "test", "suite.lsrk", "--json", "--pilot-fuel", "300000000", check=not mutant)
+    p = run(laser, "test", "suite.lsrk", "--json", "--pilot-fuel", "300000000")
     v = json.loads(p.stdout)
-    if mutant:
-        assert p.returncode and v["failed"] > 0, v
-        return
     assert v["ok"] and v["passed"] == tests.count("pub fn test_") > 0
     assert len(v["entries"]) == 1 and v["entries"][0]["status"] == "complete"
     assert set(v["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
@@ -95,12 +92,12 @@ def main():
     if mode == "bench":
         from timing import measure
         phase = "bench"
-        report["bench"] = measure(run, dest)
+        report.setdefault("bench", {}).update(measure(run, dest))
         Path("bench.json").write_text(json.dumps(report, indent=2)+"\n")
         return
     phase = "rung2"
     vectors = Path("oracle/vectors.jsonl").read_bytes()
-    if mode == "all":
+    if mode in ("all", "proof"):
         tree = prepare(target)
         actual = harvest(tree, run)
         assert actual == vectors, "stock oracle changed"
@@ -118,7 +115,12 @@ def main():
     for pair in Path("oracle/seeds.tsv").read_text().splitlines():
         old, new = pair.split("\t")
         assert old in source
-        test(source.replace(old, new, 1), tests, True)
+        (dest/"mutant.lsrk").write_text(source.replace(old, new, 1) + tests)
+        run(laser, "build", "mutant.lsrk", "--lean", "--release", "--target=wasm32", "-o", "mutant.wasm")
+        fail = run("node", Path("oracle/wasm.js").resolve(), "mutant.wasm", check=False, timeout=10)
+        if not fail.returncode or "laser_test_ses_" not in fail.stderr:
+            raise AssertionError((pair, fail.stdout, fail.stderr))
+        print("Rejected", old, flush=True)
         rejected.append(pair)
     report[phase]["rejected"] = rejected
     print("Rejected", len(rejected), "mutations", flush=True)
@@ -128,8 +130,15 @@ def main():
     mapped = overlay((tree/"session/src/state.rs").read_text())
     entries = sorted(set(re.findall(r"resident_k::(ses_\w+)", mapped)))
     report[phase]["skips_rejected"] = probe(dest, entries, run)
-    report["rung3"] = {"status": "pending"}
-    Path("evidence.json").write_text(json.dumps(report, indent=2)+"\n")
+    (dest/"proof.json").write_text(json.dumps(report, indent=2)+"\n")
+    if mode == "proof":
+        return
+    from adapter import suite
+    from results import finalize
+    os.environ["TMPDIR"] = str(target.parent)
+    for phase in ("stock", "rung3"):
+        suite(tree, dest, run, report.setdefault(phase, {}), phase=="stock")
+    finalize(dest, report)
 
 
 if __name__ == "__main__":
