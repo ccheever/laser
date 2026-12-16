@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 6,332 production K lines. The index handoff preserves 1,770
+with 6,352 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2968,4 +2968,12 @@ Op 238 added 768 cases, reaching 115,058 default and 90 AppKit rows.
 Focused replay passed 7/7 and caught 8/8 faults. Native three-arm
 passed 1,486/1,486 in 109,844 ms. Wasm32 replay passed 1,486/1,486
 after a 76,601 ms build with LEAN 12,026/16,634. Adapter metadata
+passed with 15 warnings. Integration pending.
+
+### Region attachment
+
+Op 239 added 1,920 cases for 116,978 default and 90 AppKit rows.
+Focused replay passed 9/9 and caught 7/7 faults. Native three-arm
+passed 1,495/1,495 in 106,014 ms. Wasm32 replay passed 1,495/1,495
+after a 67,418 ms build with LEAN 12,056/16,673. Adapter metadata
 passed with 15 warnings. Integration pending.

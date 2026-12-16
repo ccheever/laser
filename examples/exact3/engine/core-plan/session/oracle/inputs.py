@@ -414,6 +414,17 @@ impl Session {
     first=mount_pin.index("                let target = if let Some(forms) = forms {")
     code=mount_pin[first:mount_pin.index("\n            }\n            if let Some((parent, cut, ..)) = &region",first)]
     (work/"original_publish_step.rs").write_text("{"+code.replace("crate::","")+"}")
+    first=mount_pin.index("            if let Some((parent, cut, ..)) = &region {")
+    code=mount_pin[first:mount_pin.index("\n            Ok(())",first)]
+    (work/"original_attach_loop.rs").write_text("{"+code+"}")
+    first=mount_pin.index("            let parent = owner.ok_or(CoreFault::InvalidPlan)?;",first)
+    code=mount_pin[first:mount_pin.index("                    let (mut windows, landing) =",first)]
+    # Stop at the requested provider. The window path also needs its kept link.
+    first=mount_pin.index("region_links.kept.ok_or(",first)
+    kept=mount_pin[first:mount_pin.index(",",first)]
+    (work/"original_attach_finish.rs").write_text("{"+code.replace("crate::WINDOWS","WINDOWS")+
+        kept+"; 3 }, _=>2 }; Ok((program,parent))}")
+    shutil.copy(Path(__file__).with_name("attach_step.rs"),work)
     shutil.copy(Path(__file__).with_name("publish_step.rs"),work)
     shutil.copy(Path(__file__).with_name("fieldboot_step.rs"),work)
     shutil.copy(Path(__file__).with_name("regboot_step.rs"),work)

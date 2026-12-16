@@ -405,6 +405,23 @@ impl Session {
     replace(mount, "                let target = if let Some(forms) = forms {",
             "            }\n            if let Some((parent, cut, ..)) = &region",
             Path(__file__).with_name("publish_bridge.rs").read_text())
+    replace(mount, "    let mut owner = None;", "\n", """    let mut owner=[0u64;2];
+    let region_parent=|owner:[u64;2]|SlotId{slot:owner[1] as u32,generation:(owner[1]>>32) as u32};""")
+    replace(mount, "                if order[index] == *parent {", "            }\n            Ok(())",
+            Path(__file__).with_name("attach_bridge.rs").read_text())
+    replace(mount, "            let parent = owner.ok_or(CoreFault::InvalidPlan)?;",
+            "                    let (mut windows, landing) =", """            let request=port::native::ffi::cp_session_attach_step(
+                SELECT,true,links.regions.is_some(),windows.is_some(),links.regions.is_some_and(|r|r.kept.is_some()),
+                0,cut as u64,0,0,0,&mut owner,
+            ).unwrap();
+            if request==8 {return Err(CoreFault::InvalidPlan);}
+            assert!(matches!(request,2|3));
+            let parent=region_parent(owner);
+            let region_links=links.regions.unwrap();
+            let program=match request {
+                3=>{
+                    let pending=windows.unwrap();
+""")
     replace(mount, "            let Some(field) = crate::rule_of(&b,", "        }\n        fields.push(bindings);",
             Path(__file__).with_name("fieldboot_bridge.rs").read_text())
     from .pane_overlay import install_panes

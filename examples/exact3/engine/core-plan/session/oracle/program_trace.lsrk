@@ -237,3 +237,48 @@ pub fn test_cp_publish_step_invalid() -> bool:
 				let invalid=phase>3 or reply>2 or (phase==0 and reply!=0) or (phase==1 and not f) or (phase>1 and f) or (phase==2 and (not t or not p or reply!=0))
 				if (status==9)!=invalid: return false
 	return true
+
+fn cp_attach_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let flags=as_u32(msg[0])
+	let parent=as_u32(msg[1])
+	let cut=msg[2]
+	var selection: u32=0
+	if (flags&1)!=0: selection=CP_LINKS_WINDOWS
+	let linked=(flags&2)!=0
+	var owner: FixedArray[u64,2]=fixed_new()
+	for i in 0..<4: msg[i]=0
+	for i in 0..<4:
+		var node=i
+		if i==3 and (flags&32)!=0: node=1
+		var site: u64=0
+		if i==1: site=0x100000007
+		if i==2: site=0xabcdef0123456789
+		if i==3: site=0xffffffffffffffff
+		let status=cp_session_attach_step(selection:, finish: false, linked:, pending: false, kept: false, ordinal: as_u64(i), cut:, node:, parent:, site:, edit owner: owner.as_mut_slice())
+		if status==8:
+			msg[0]=8
+			return 0
+		if status==1:
+			msg[2]=1
+			msg[3]=owner[1]
+			if (flags&16)!=0:
+				msg[0]=7
+				return 0
+		else if status!=0: return 8
+	let result=cp_session_attach_step(selection:, finish: true, linked:, pending: (flags&4)!=0, kept: (flags&8)!=0, ordinal: 0, cut:, node: 0, parent: 0, site: 0, edit owner: owner.as_mut_slice())
+	msg[0]=as_u64(result)
+	if result==2 or result==3: msg[1]=owner[1]
+	return 0
+
+pub fn test_cp_attach_step_invalid() -> bool:
+	facets no_gc
+	var o: FixedArray[u64,2]=fixed_new()
+	if cp_session_attach_step(selection: 0, finish: false, linked: true, pending: false, kept: false, ordinal: 0, cut: 1, node: 1, parent: 1, site: 0, edit owner: o.as_mut_slice().take_mut(1))!=9: return false
+	o[0]=2
+	if cp_session_attach_step(selection: 0, finish: true, linked: true, pending: false, kept: false, ordinal: 0, cut: 1, node: 1, parent: 1, site: 0, edit owner: o.as_mut_slice())!=9: return false
+	o[0]=1
+	o[1]=6
+	if cp_session_attach_step(selection: 0, finish: false, linked: true, pending: false, kept: false, ordinal: 0xffffffff, cut: 0, node: 1, parent: 1, site: 7, edit owner: o.as_mut_slice())!=9: return false
+	if cp_session_attach_step(selection: 0, finish: false, linked: true, pending: false, kept: false, ordinal: 0xfffffffe, cut: 0xffffffff, node: 0, parent: 1, site: 7, edit owner: o.as_mut_slice())!=1: return false
+	return o[0]==1 and o[1]==6

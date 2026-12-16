@@ -2753,3 +2753,12 @@ property. A style publication with a missing value must report type
 mismatch without a provider call. The control mask can excuse a
 malformed property but never a failed style. The harness records
 the provider calls, journal, final error, graph target and view.
+
+### Region owner across callbacks
+
+The parent can coincide with the cut. In that case the newly
+captured site must be visible to attachment immediately. The parent
+can also reappear later. The probe preserves the exact initial
+attachment block and stops at the installation provider choice.
+It observes the attached owner separately from the final owner and
+uses all 64 bits of a slot and generation pair.

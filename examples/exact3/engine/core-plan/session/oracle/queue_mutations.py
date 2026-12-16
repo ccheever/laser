@@ -96,3 +96,13 @@ QUEUE_EDITS.update({
     "publish_step_reads": ("if not reads: return 0\n\tif forms:", "if reads: return 0\n\tif forms:"),
     "publish_step_target": ("if forms: return 5\n\treturn 4", "if forms: return 4\n\treturn 5"),
 })
+
+QUEUE_EDITS.update({
+    "attach_step_link": ("if owner[0]==0 or not linked: return 8", "if owner[0]==0: return 8"),
+    "attach_step_pending": ("(selection&CP_LINKS_WINDOWS)!=0 and pending", "(selection&CP_LINKS_WINDOWS)!=0 and not pending"),
+    "attach_step_kept": ("if not kept: return 8\n\t\t\treturn 3", "if kept: return 8\n\t\t\treturn 3"),
+    "attach_step_parent": ("if node==parent:\n\t\towner[0]=1", "if node!=parent:\n\t\towner[0]=1"),
+    "attach_step_site": ("owner[1]=site\n\tif ordinal+1!=cut:", "owner[1]=site&0xffffffff\n\tif ordinal+1!=cut:"),
+    "attach_step_cut": ("if ordinal+1!=cut: return 0", "if ordinal!=cut: return 0"),
+    "attach_step_order": ("if not linked or owner[0]==0: return 8", "if not linked: return 8"),
+})

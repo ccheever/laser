@@ -1923,3 +1923,11 @@ the mounted site callback. The upper word of a style request carries
 its view. K tests the property fault against the control mask and
 requests a graph subscription only for accepted publications with
 nonempty reads. Op 238 includes the last representable view.
+
+## Capture region parents and select placement in K
+
+cp_session_attach_step keeps the latest matching site across the
+mount walk. It requests attachment at the one-based cut and selects
+ordinary reconciliation or a pending window program on completion.
+Op 239 records attachment before and after the parent, repeated
+parents, missing links and provider refusal.
