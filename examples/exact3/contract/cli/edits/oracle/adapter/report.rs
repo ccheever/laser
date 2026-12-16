@@ -1,3 +1,4 @@
+    /// Serialize this check report in diagnostic order.
     pub fn to_json_value(&self) -> serde_json::Value {
         let mut data=Vec::new();
         let mut ends=Vec::new();

@@ -70,7 +70,7 @@ def install(modules):
         p=src/'edits.rs'
         p.write_text(p.read_text().replace('use sha2::{Digest, Sha256};',''))
         replace('edits.rs','pub fn sha256_revision','/// Convert a 1-based','sha.rs')
-        replace('edits.rs','    pub fn error_count','    pub fn to_json_value','count.rs')
+        replace('edits.rs','    pub fn error_count','    /// Serialize this check report','count.rs')
         replace('edits.rs','    pub fn as_str','\n}\n','label.rs')
         replace('edits.rs','pub(crate) fn apply_replacements','/// Run','replacements.rs')
     shutil.copyfile(adapter/'slate_legacy.rs',src/'edits/slate_legacy.rs')

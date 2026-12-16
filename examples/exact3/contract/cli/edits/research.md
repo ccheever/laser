@@ -193,3 +193,6 @@ old suggestion helpers. The compiler reported E0425 at seven calls
 from sibling_use_fix. The corrected installer preserves that helper
 for Rust's sibling discovery only. The K capability parser takes its
 own message and computes its own range.
+The next build reached the missing_docs lint. Both public to_json_value
+methods now carry documentation in the installed Rust tree. The entry
+probe is a source-integrity test and does not replace Cargo compilation.

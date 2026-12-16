@@ -26,6 +26,7 @@ impl EditsLoan {
 }
 
 impl DiagnosticFix {
+    /// Serialize this fix and its ordered file edits.
     pub fn to_json_value(&self) -> serde_json::Value {
         let mut loan=EditsLoan::default();
         loan.string(&self.title);
