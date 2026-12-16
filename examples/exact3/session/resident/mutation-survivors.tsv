@@ -4,3 +4,9 @@ queries.lsrk	35	>= to >	Only the five-byte target "node " loses its prefix match
 queries.lsrk	35	length threshold 5 to 6	The same boundary changes as for >. Targets below six bytes have no digit after the five-byte prefix.
 mounts.lsrk	35	< to <=	Choosing either of two equal children gives the same MountKey. The Rust set result has no duplicate identity.
 mounts.lsrk	37	>= to >	Moving an equal parent down can choose a different duplicate index. The API returns one representative and the copied key is identical.
+tickets.lsrk	26	> to >=	Only 2^32 changes class. Leaf slots are 1 through 2^32-1 and each branch adds a positive index to 2^32.
+tickets.lsrk	33	<= to <	The weight helper is called with a live child. No reference encodes the branch tag without a positive index.
+tickets.lsrk	41	> to >=	Rank selection visits leaves or tagged one-based branches. The additional value 2^32 cannot occur.
+registry.lsrk	36	0 to 1	ses_engine_made reads status and resource plus the attempt key. It never reads the completion payload or count.
+registry.lsrk	70	0 to 1	ses_registry_rebuild overwrites the complete release record before checking any input or returning.
+registry.lsrk	89	false to true	The hosted flag only changes the route for operation 35. Post always uses operation 6.
