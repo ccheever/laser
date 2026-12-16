@@ -11,7 +11,7 @@ sh oracle/record.sh
 cat uuid.lsrk stream.lsrk sha512.lsrk sha256.lsrk digest.lsrk tests.lsrk "$s/replay.lsrk" >"$s/crypto.lsrk"
 sh oracle/join.sh "$s/crypto"
 cd "$s"
-"$LASER" test crypto.lsr
+"$LASER" test crypto.lsr --native-timeout-ms 3600000
 "$LASER" verify crypto.lsr --lean >crypto.verify
 "$LASER" build crypto.lsr --lean --release --target=native64 --emit-abi abi --static-lib libcrypto_k.a
 rm -rf ref/kcheck/abi

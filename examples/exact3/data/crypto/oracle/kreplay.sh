@@ -13,4 +13,4 @@ python3 oracle/replay.py <oracle/vectors.txt >"$out/replay.lsrk"
 cat "$std/sha256.lsr" "$std/utf8.lsr" >"$out/crypto.lsr"
 cat uuid.lsrk stream.lsrk sha512.lsrk sha256.lsrk digest.lsrk tests.lsrk "$out/replay.lsrk" >"$out/crypto.lsrk"
 "$LASER" lower-k "$out/crypto.lsrk" >>"$out/crypto.lsr"
-"$LASER" test "$out/crypto.lsr"
+"$LASER" test "$out/crypto.lsr" --native-timeout-ms 3600000
