@@ -16,7 +16,36 @@ payload, and numeric and color provider results. The binding service
 takes an admitted offset and length. It cannot intern strings, finish
 Asm, write the node's origin table or attach the row to a Plan.
 
-No record changes requested. Use sources.txt with the shared lexical
+### Vocabulary diagnostics
+
+cl_vocab_hint_request owns the synthetic Boolean occurrence, tag,
+spelling, value and written bit. The diagnostics group still needs to
+accept that request and a span, returning its unknown_attr and
+unknown_tag messages. The module predicate comes from native. A
+ClOccurrence holds no tag descriptor payload or static Rust borrow.
+See the open LowerCx vocabulary and tag naming seams in SEAMS.tsv.
+
+### Style host visits
+
+In cl_style_hosts_undrawn pass a slice of span coordinates after exprs.
+Rows are source ID, line, column and end column. Use an empty slice for
+canonical span IDs. Repeated attributes lend separate expression offsets
+and K compares the coordinates independently of visit identity. The group
+still needs the class-expanded child list and icons target descriptions
+as generation-local projections. Neither is present in ClOccurrence.
+
+### Color requests
+
+The high word of a successful nonempty cl_part_colors_check_part_colors
+reply is the checked style bit. The low word counts spans. Status 3
+retains the diagnostic length in the high word. The occurrence arena
+holds the literal root and each selected component in order. No shared
+record is missing for the color split. The caller still lends the scope
+and invokes values for each TextColor request.
+
+### Integration
+
+No record changes requested for visits or batches. Use sources.txt with the shared lexical
 tables and tags. Keep entry, diagnostic hints, class expansion and
 expression providers explicit. The oracle adapter install(lower) takes
 the scratch contract/lower/src directory and expects crate::cl_ffi.
@@ -106,29 +135,48 @@ include them twice. All motion records are private to this provider.
   fixed color and 0 otherwise. Zero status accepts the complete shadow
   and 1 refuses. Row validation and order belong to the paint reader.
 
-## Vocabulary diagnostics
+### Dataset document and types
 
-cl_vocab_hint_request owns the synthetic Boolean occurrence, tag,
-spelling, value and written bit. The diagnostics group still needs to
-accept that request and a span, returning its unknown_attr and
-unknown_tag messages. The module predicate comes from native. A
-ClOccurrence holds no tag descriptor payload or static Rust borrow.
-See the open LowerCx vocabulary and tag naming seams in SEAMS.tsv.
+Use cl_dataset_file_words with a published File row and its six syntax
+columns. Word triples now end with the authored span row. The standalone
+adapter omits unrelated declarations, folds non-element child lists into
+anonymous view nodes and retains each original Span in a side table.
+cl_dataset_typed_resume reads the expression result via ct_ty_find.
+The standalone call borrows the tag and Option child from compile.
 
-## Style host visits
+Please expose expression compilation with the active ClScopeWalk,
+scopes, bindings and checked shape table, returning an admitted code
+range and CtInferred ID in the same generation. Scope.frames and
+Expr.expression_id are private in the Rust provider. Neither dataset
+nor part colors resolves fields directly. cl_walk_resolve and
+cl_facts_field need the expression provider's actual name and entity IDs.
 
-In cl_style_hosts_undrawn pass a slice of span coordinates after exprs.
-Rows are source ID, line, column and end column. Use an empty slice for
-canonical span IDs. Repeated attributes lend separate expression offsets
-and K compares the coordinates independently of visit identity. The group
-still needs the class-expanded child list and icons target descriptions
-as generation-local projections. Neither is present in ClOccurrence.
+### Vocabulary messages
 
-## Color requests
+cl_vocab_hints accepts both lint ID/message pairs and five span words.
+It stages both via cl_messages_add and calls cl_messages_write once.
+There is no third diagnostic ID for vocab::refusal, which returns String.
+The synthetic Boolean attribute uses cs_attr_read and cs_expr_read.
+Still needed are unknown_tag and unknown_attr providers taking this
+attribute and a native module predicate. The Rust-facing tag conversion
+also needs a descriptor materializer for the K ordinals.
 
-The high word of a successful nonempty cl_part_colors_check_part_colors
-reply is the checked style bit. The low word counts spans. Status 3
-retains the diagnostic length in the high word. The occurrence arena
-holds the literal root and each selected component in order. No shared
-record is missing for the color split. The caller still lends the scope
-and invokes values for each TextColor request.
+### View projection
+
+cl_style_hosts_parents derives the parent words from a checked
+ClViewRow forest. The standalone adapter lends raw preorder widths
+from Node::walk. Supply class-expanded Rows::of in declaration order
+and icons::shipped descriptions in target order. cl_view_next
+has no class or host payload. The empty-tag branch rows concatenate
+child lists since each inherits the same SVG scope.
+
+### Part color style service
+
+cl_part_colors_style opens ClStyleCheck with the caller's ClTyping
+and replays at most two replies. Action 11 and the string task mask
+request a checked literal. The adapter lends the original scope and
+shape collection under local slot zero. It forwards that task to
+values::check_style_value, including token diagnostics, and gives
+K the outcome. The shared service still requires the values provider
+to perform theme.measure_row, style_value and theme.token_error.
+A combined K job should supply those replies from the same generation.

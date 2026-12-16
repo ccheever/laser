@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+output.lsrk	7	1	<	<=	refused	1	while i<data.len:
+output.lsrk	7	1	i<data.len	false	refused	1	while i<data.len:
+output.lsrk	9	2	>>	<<	refused	19	let next=as_u32(decoded>>32)
+output.lsrk	10	1	==	!=	refused	15	if as_u32(decoded)==GM_NONE:
+output.lsrk	10	1	as_u32(decoded)==GM_NONE	true	refused	1	if as_u32(decoded)==GM_NONE:
+output.lsrk	10	1	as_u32(decoded)==GM_NONE	false	refused	15	if as_u32(decoded)==GM_NONE:
+output.lsrk	12	1	next==0	true	refused	1	if next==0: break
+output.lsrk	12	1	next==0	false	refused	15	if next==0: break
+output.lsrk	12	1	==	!=	refused	13	if next==0: break
+output.lsrk	15	2	-	+	refused	1	n=gm_copy(edit dst:, at: n, s: data, p: i, n: next-i)
+output.lsrk	25	1	==	!=	refused	1	if mode==0: return gb_lossy(data:, edit dst:, at: 0)
+output.lsrk	25	1	mode==0	true	refused	1	if mode==0: return gb_lossy(data:, edit dst:, at: 0)
+output.lsrk	25	1	mode==0	false	refused	1	if mode==0: return gb_lossy(data:, edit dst:, at: 0)
+output.lsrk	26	1	mode>2 or args.len==0	false	refused	1	if mode>2 or args.len==0: return GM_NONE
+output.lsrk	26	1	mode>2 or args.len==0	true	refused	1	if mode>2 or args.len==0: return GM_NONE
+output.lsrk	26	1	or	and	refused	1	if mode>2 or args.len==0: return GM_NONE
+output.lsrk	26	1	==	!=	refused	1	if mode>2 or args.len==0: return GM_NONE
+output.lsrk	26	1	>	>=	refused	1	if mode>2 or args.len==0: return GM_NONE
+output.lsrk	26	3	0	1	refused	2	if mode>2 or args.len==0: return GM_NONE
+output.lsrk	28	1	mode==2	true	refused	1	if mode==2: n=gm_add(edit dst:, at: n, text: b"--sdk ")
+output.lsrk	28	1	mode==2	false	refused	1	if mode==2: n=gm_add(edit dst:, at: n, text: b"--sdk ")
+output.lsrk	28	1	==	!=	refused	1	if mode==2: n=gm_add(edit dst:, at: n, text: b"--sdk ")
+output.lsrk	30	1	mode==1	false	refused	1	if mode==1: n=gm_add(edit dst:, at: n, text: b" [\x22")
+output.lsrk	30	1	==	!=	refused	2	if mode==1: n=gm_add(edit dst:, at: n, text: b" [\x22")
+output.lsrk	30	1	mode==1	true	refused	1	if mode==1: n=gm_add(edit dst:, at: n, text: b" [\x22")
+output.lsrk	30	3	1	0	refused	2	if mode==1: n=gm_add(edit dst:, at: n, text: b" [\x22")
+output.lsrk	32	1	<	<=	refused	0	for i in 0..<args.len:
+output.lsrk	33	1	args[i]!=0	false	refused	1	if args[i]!=0:
+output.lsrk	33	1	args[i]!=0	true	refused	1	if args[i]!=0:
+output.lsrk	33	1	!=	==	refused	1	if args[i]!=0:
+output.lsrk	34	1	n>=dst.len	true	refused	1	if n>=dst.len: return GM_NONE
+output.lsrk	34	1	>=	>	refused	1	if n>=dst.len: return GM_NONE
+output.lsrk	34	1	n>=dst.len	false	refused	2	if n>=dst.len: return GM_NONE
+output.lsrk	37	1	mode==1	false	refused	1	else if mode==1:
+output.lsrk	37	1	mode==1	true	refused	1	else if mode==1:
+output.lsrk	37	1	==	!=	refused	1	else if mode==1:
+output.lsrk	41	1	mode==1	true	refused	1	if mode==1:
+output.lsrk	41	1	mode==1	false	refused	1	if mode==1:
+output.lsrk	41	1	==	!=	refused	1	if mode==1:
+output.lsrk	41	3	1	0	refused	2	if mode==1:

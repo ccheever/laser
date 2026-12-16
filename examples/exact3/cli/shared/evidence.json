@@ -94,5 +94,117 @@
       "approved": 8,
       "residual": 1
     }
+  },
+  "android_staging_tests": {
+    "tests": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 7,
+      "residual": 1
+    },
+    "wasm32": {
+      "approved": 7,
+      "residual": 1
+    }
+  },
+  "builder_stderr_tests": {
+    "tests": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 36,
+      "residual": 3
+    },
+    "wasm32": {
+      "approved": 36,
+      "residual": 3
+    }
+  },
+  "migration_files_tests": {
+    "tests": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 18,
+      "residual": 11
+    },
+    "wasm32": {
+      "approved": 18,
+      "residual": 11
+    }
+  },
+  "admission_sites_tests": {
+    "tests": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 55,
+      "residual": 51
+    },
+    "wasm32": {
+      "approved": 55,
+      "residual": 51
+    }
+  },
+  "admission_guidance_tests": {
+    "tests": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 7,
+      "residual": 0
+    },
+    "wasm32": {
+      "approved": 7,
+      "residual": 0
+    }
+  },
+  "fix_file_tests": {
+    "tests": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 37,
+      "residual": 15
+    },
+    "wasm32": {
+      "approved": 37,
+      "residual": 15
+    }
+  },
+  "fix_asked_tests": {
+    "tests": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 50,
+      "residual": 39
+    },
+    "wasm32": {
+      "approved": 50,
+      "residual": 39
+    }
   }
 }

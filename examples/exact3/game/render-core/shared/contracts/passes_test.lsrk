@@ -1,0 +1,43 @@
+from "types.lsrk" import RcPlan, RcCheckedBatch
+from "passes.lsrk" import RcPassHooks, rc_pass_hooks, rc_post_actions, rc_post_install, rc_post_multi, rc_layer_install, rc_plan_new, rc_plan_push, rc_plan_draws
+
+pub fn test_rc_post_routes() -> bool:
+	var hooks=rc_pass_hooks()
+	if hooks.post!=0 or hooks.layers!=0 or rc_post_actions(hooks:)!=0: return false
+	if rc_post_multi(edit hooks:)!=3: return false
+	for i in 0..<4:
+		if rc_post_install(edit hooks:,lit: (i&1)!=0,multi: i>=2)!=i+1: return false
+		if hooks.post!=i+1 or rc_post_actions(hooks:)!=4+i: return false
+		if rc_post_multi(edit hooks:)!=3+(i&1): return false
+		if rc_post_actions(hooks:)!=6+(i&1): return false
+	hooks.post=5
+	if rc_post_actions(hooks:)!=0: return false
+	if rc_layer_install(edit hooks:,mips: false)!=1: return false
+	if rc_layer_install(edit hooks:,mips: true)!=2: return false
+	if rc_layer_install(edit hooks:,mips: false)!=2: return false
+	hooks=rc_pass_hooks()
+	return rc_layer_install(edit hooks:,mips: true)==2
+
+pub fn test_rc_plan_prefix() -> bool:
+	var rows: FixedArray[RcCheckedBatch,4]=fixed_new()
+	let tail=rc_plan_new(producer: 0,batches: 4)
+	if rc_plan_draws(plan: tail,rows: rows.as_slice()): return false
+	var plan=rc_plan_new(producer: 19,batches: 1)
+	if plan.producer!=19 or plan.count!=0 or plan.batches!=1: return false
+	var value=RcCheckedBatch(pipeline: 8,geometry: 2,indexed: 0,first: 0,count: 2,base_vertex: 0,spans: 7,span_count: 1,clips: 3,clip_count: 2,scope: 0,deferred: 0)
+	if rc_plan_push(edit plan:,edit rows: rows.as_mut_slice(),value:,spans: 8,clips: 5): return false
+	value.clip_count=1
+	if rc_plan_push(edit plan:,edit rows: rows.as_mut_slice(),value:,spans: 8,clips: 3): return false
+	if rc_plan_push(edit plan:,edit rows: rows.as_mut_slice(),value:,spans: 7,clips: 4): return false
+	if not rc_plan_push(edit plan:,edit rows: rows.as_mut_slice(),value:,spans: 8,clips: 4): return false
+	if plan.count!=1 or rows[0].pipeline!=0 or rows[1].pipeline!=8: return false
+	if rc_plan_draws(plan:,rows: rows.as_slice()): return false
+	value.clip_count=0
+	value.count=3
+	value.span_count=0
+	if not rc_plan_push(edit plan:,edit rows: rows.as_mut_slice(),value:,spans: 7,clips: 0): return false
+	if rc_plan_draws(plan:,rows: rows.as_slice()): return false
+	value.span_count=1
+	if not rc_plan_push(edit plan:,edit rows: rows.as_mut_slice(),value:,spans: 8,clips: 0): return false
+	if rc_plan_push(edit plan:,edit rows: rows.as_mut_slice(),value:,spans: 8,clips: 0): return false
+	return plan.count==3 and rows[3].span_count==1 and rc_plan_draws(plan:,rows: rows.as_slice())

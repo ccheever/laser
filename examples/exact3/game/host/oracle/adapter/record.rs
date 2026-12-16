@@ -56,9 +56,12 @@ impl<S: PartialEq> Record<S> {
         out: &mut String,
         json: impl FnOnce(&mut BoundedText) -> std::fmt::Result,
     ) -> Result<Option<u64>, Refusal> {
-        let equal = self.state.has_fields && self.foreign.as_ref().unwrap() == &fields;
-        let key = k::gh_field_key(&self.state, equal).unwrap();
-        if !k::gh_changed(&self.state, key).unwrap() {
+        let equal = self
+            .foreign
+            .as_ref()
+            .is_some_and(|previous| previous == &fields);
+        let plan = k::gh_write_plan(&self.state, equal).unwrap();
+        if !plan.write {
             return Ok(None);
         }
         let mut w = BoundedText::default();
@@ -66,7 +69,7 @@ impl<S: PartialEq> Record<S> {
         let mut dest = vec![0; w.stage.capacity as usize];
         let code = k::gh_write(
             &mut self.state,
-            key,
+            plan.key,
             publication.as_bytes(),
             w.stage,
             &w.bytes,

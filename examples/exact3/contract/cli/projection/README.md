@@ -68,7 +68,12 @@ trap. No callback or global state holds loans beyond return.
 Run `./check.sh` with `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`,
 `CARGO_TARGET_DIR`, `K_PIN`, `EXACT3_PIN` and `RUST_TREE` set. A lane
 shell supplies these or their defaults. Use the pinned Rust toolchain,
-Cargo's offline cache, Node, Python 3 and kmutate. Outputs and complete
+Cargo's offline cache, Node, Python 3 and kmutate. A fresh checkout
+may set `RUST_TREE` directly. The launcher takes its compiler, caches
+and pins from the environment. [Native test linking](oracle/linker.py)
+probes clang first. Only the specific lld error reading the SDK's
+libSystem.tbd selects clang's default linker for the same three arms.
+Each named entry must complete with every test passed. Outputs and complete
 logs go under `$CARGO_TARGET_DIR/cli-projection`. [The join](oracle/join.py)
 builds the production K graph without the Rust tree. It copies the CLI
 schema unchanged, imports the shared records and joins private helpers
@@ -81,6 +86,13 @@ tokens from the syntax group's K lexer. It compares launch and test
 syntax on success and the ordered diagnostics with spans on refusal.
 All 59 successes also reach both K writers. The Rust grammar produces
 the 114 refusals. The replay status covers the test inputs only.
+[Writer checks](oracle/writers.rs) compare each result twice. The
+adapter must return the destination and byte count of a successful
+K call recorded in a harness-only binding. A second call to each K
+entry writes to an exact-sized buffer for direct comparison. Negative
+controls substitute the Rust answer for each adapter separately in
+both the fixed and generated runs. The Cargo adapter has no observer.
+
 The generator compares calculated NaNs by class and other numbers
 bit for bit, including signed zero. The integration pass
 uses the original test files verbatim. A private workspace adds a
@@ -95,7 +107,7 @@ See [research](research.md) for failures and limits and [the small-stack
 control](repro/README.md) for its separate fixture check.
 
 `./check.sh bench` runs the differential checks and writes
-[separate samples](oracle/bench.json). It omits mutation and Cargo
+[separate samples](oracle/bench.json). It omits the mutation sweep and Cargo
 test suites. Only use `--record` to refresh the Rust vectors deliberately.
 The two workloads are the login declaration in tests_decl.rs and test
 IDs for two Badge mounts in compiled_components/reviewed.rs. Time 20
@@ -106,12 +118,18 @@ reuse each side's input representation. Integrated measurements include
 packing. Rust allocation requests include growth, excluding K stack
 storage and any runtime spills.
 
+The [audit response](AUDIT-RESPONSE.md) maps each finding to a
+regression case. `python3 oracle/faults.py` runs just the control and
+eight targeted wasm faults after the initial check. The default sweep
+rebuilds the three modules with new plans and limits. It checks the
+saved hashes and pin for the five unchanged writer modules.
+
 ## Scaffolding
 
 The eight local K sources total 1,107 lines. Excluded from port counts
 are the Rust adapter (1,477 lines including 1,162 lines of syntax
-marshalling), Rust harness (1,373), Python drivers (598), JavaScript
-wasm harness (196) and K replay helpers (192). Generated bindings and
+marshalling), Rust harness (1,546), Python drivers (749), JavaScript
+wasm harness (247) and K replay helpers (244). Generated bindings and
 test functions live only in scratch. The [syntax lexer](vendor/syntax/lex),
 its adapter (392 Rust lines), its oracle and other vendored dependencies
 earn no projection coverage. The stack reproducer is separate.

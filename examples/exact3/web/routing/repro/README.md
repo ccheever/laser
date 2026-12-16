@@ -15,3 +15,6 @@ counts in [providers.json](../providers.json).
 case. Copy it beside the six vendored base files in scratch under the
 name minimal.lsrk and run `"$LASER" build "$TMPDIR/minimal.lsrk" --release --lean --emit-abi "$TMPDIR"`.
 The production launch writer uses explicit while cursors.
+
+On 3214567e this reduced example now builds, with 105 approvals and 59
+runtime checks. The previous refusal is historical.

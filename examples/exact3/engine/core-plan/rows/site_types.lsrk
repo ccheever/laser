@@ -1,0 +1,4 @@
+pub record CpRowsSite:
+	identity: u32
+	child: u32
+	name: u32

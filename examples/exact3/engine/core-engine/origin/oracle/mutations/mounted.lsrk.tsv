@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mounted.lsrk	17	1	lo<hi	false	refused	3	while lo<hi:
+mounted.lsrk	20	1	item==key	true	refused	3	if item==key: return mid
+mounted.lsrk	20	1	==	!=	refused	4	if item==key: return mid
+mounted.lsrk	20	1	item==key	false	refused	3	if item==key: return mid
+mounted.lsrk	21	1	as_u32(item)<as_u32(key)	false	refused	3	if as_u32(item)<as_u32(key):
+mounted.lsrk	28	1	<	<=	refused	0	for i in 0..<batch.len:
+mounted.lsrk	29	1	or	and	refused	3	if stack.len>=capacity or not stack.push(batch[batch.len-1-i]): return false
+mounted.lsrk	29	1	>=	>	refused	3	if stack.len>=capacity or not stack.push(batch[batch.len-1-i]): return false
+mounted.lsrk	29	1	not	(removed)	refused	4	if stack.len>=capacity or not stack.push(batch[batch.len-1-i]): return false
+mounted.lsrk	30	1	true	false	refused	4	return true
+mounted.lsrk	36	1	<	<=	refused	0	for i in 0..<rows.len:
+mounted.lsrk	37	1	>	>=	refused	3	if i>0 and as_u32(rows[i-1].key)>=as_u32(rows[i].key): return 8589934592
+mounted.lsrk	37	1	i>0 and as_u32(rows[i-1].key)>=as_u32(rows[i].key)	true	refused	3	if i>0 and as_u32(rows[i-1].key)>=as_u32(rows[i].key): return 8589934592
+mounted.lsrk	37	1	i>0 and as_u32(rows[i-1].key)>=as_u32(rows[i].key)	false	refused	3	if i>0 and as_u32(rows[i-1].key)>=as_u32(rows[i].key): return 8589934592
+mounted.lsrk	37	1	and	or	refused	4	if i>0 and as_u32(rows[i-1].key)>=as_u32(rows[i].key): return 8589934592
+mounted.lsrk	38	1	not	(removed)	refused	3	if not visited.push(0): return 4294967296
+mounted.lsrk	38	1	not visited.push(0)	false	refused	3	if not visited.push(0): return 4294967296
+mounted.lsrk	38	1	not visited.push(0)	true	refused	3	if not visited.push(0): return 4294967296
+mounted.lsrk	39	1	not	(removed)	refused	3	if not ce_origin_extend(edit stack:,batch:roots,capacity:rows.len): return 4294967296
+mounted.lsrk	39	1	not ce_origin_extend(edit stack:,batch:roots,capacity:rows.len)	false	refused	3	if not ce_origin_extend(edit stack:,batch:roots,capacity:rows.len): return 4294967296
+mounted.lsrk	41	1	stack.len!=0	false	refused	3	while stack.len!=0:
+mounted.lsrk	41	1	!=	==	refused	3	while stack.len!=0:
+mounted.lsrk	45	1	pos==rows.len	true	refused	4	if pos==rows.len: continue
+mounted.lsrk	45	1	pos==rows.len	false	refused	3	if pos==rows.len: continue
+mounted.lsrk	45	1	==	!=	refused	4	if pos==rows.len: continue
+mounted.lsrk	46	1	visited.at(pos)!=0	false	refused	4	if visited.at(pos)!=0: return 8589934592
+mounted.lsrk	49	1	accept(row.kind)	true	refused	1	if accept(row.kind):
+mounted.lsrk	49	1	accept(row.kind)	false	refused	0	if accept(row.kind):
+mounted.lsrk	50	1	==	!=	refused	5	if n==dst.len: return 4294967296
+mounted.lsrk	50	1	n==dst.len	true	refused	3	if n==dst.len: return 4294967296
+mounted.lsrk	50	1	n==dst.len	false	refused	3	if n==dst.len: return 4294967296
+mounted.lsrk	53	1	row.first>edges.len or row.count>edges.len-row.first	true	refused	4	if row.first>edges.len or row.count>edges.len-row.first: return 8589934592
+mounted.lsrk	53	1	>	>=	refused	4	if row.first>edges.len or row.count>edges.len-row.first: return 8589934592
+mounted.lsrk	54	1	not ce_origin_extend(edit stack:,batch:edges.tail(row.first).take(row.count),capacity:rows.len)	true	refused	3	if not ce_origin_extend(edit stack:,batch:edges.tail(row.first).take(row.count),capacity:rows.len): return 4294967296
+mounted.lsrk	54	1	not ce_origin_extend(edit stack:,batch:edges.tail(row.first).take(row.count),capacity:rows.len)	false	refused	5	if not ce_origin_extend(edit stack:,batch:edges.tail(row.first).take(row.count),capacity:rows.len): return 4294967296
+mounted.lsrk	54	1	not	(removed)	refused	3	if not ce_origin_extend(edit stack:,batch:edges.tail(row.first).take(row.count),capacity:rows.len): return 4294967296
+mounted.lsrk	58	1	true	false	refused	3	return ce_image_nodes(declared:true,kind:)
+mounted.lsrk	61	1	true	false	refused	4	return ce_scrollable(declared:true,kind:)
+mounted.lsrk	68	1	images	false	refused	3	if images: return ce_origin_visit(rows:,roots:,edges:,accept:ce_origin_is_image,edit dst:)
+mounted.lsrk	68	1	images	true	refused	3	if images: return ce_origin_visit(rows:,roots:,edges:,accept:ce_origin_is_image,edit dst:)

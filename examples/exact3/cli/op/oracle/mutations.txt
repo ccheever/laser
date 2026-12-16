@@ -37,3 +37,6 @@ or end==t[cwd]+1 => or false
 if j>=stop: return false => if j>=stop: return true
 path.len==0 or path[0]!= => path.len==1 or path[0]!=
 if j==0: return p => if j==0: return 0
+if mode<2 or mode>6: return bad => if mode>=2 or mode>6: return bad
+if value<0: => if value>0:
+if x==0: p=op_write(edit dst:, p: p, s: b"\\0") => if x==0: p=op_write(edit dst:, p: p, s: b"?")

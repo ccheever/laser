@@ -1,0 +1,66 @@
+// The last old span ends exactly at the loan boundary. The last new
+// span is empty. Unused picks after the terminator must not be read.
+pub fn test_plan_publication_mix() -> bool:
+	var a: Arena[PlanText]=arena_new(0)
+	var b: Arena[PlanText]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	if not a.push(PlanText(offset: 1, len: 1, lent: true)): return false
+	if not b.push(PlanText(offset: 0, len: 2, lent: true)): return false
+	if not b.push(PlanText(offset: 2, len: 0, lent: true)): return false
+	var picks: FixedArray[u64,5]=fixed_new()
+	picks[0]=4294967296
+	picks[1]=0
+	picks[2]=4294967297
+	picks[3]=18446744073709551615
+	picks[4]=2
+	if not plan_publish_pool(old: b"az", next: b"xy", left: a, right: b, selection: picks.as_slice(), edit dst:, edit index:): return false
+	if index.len!=3 or dst.len!=15 or index.at(0)!=4 or index.at(1)!=10 or index.at(2)!=15: return false
+	if not dst.as_slice().eq_at(0,b"\x02\x00\x00\x00xy\x01\x00\x00\x00z\x00\x00\x00\x00"): return false
+	dst.clear()
+	if plan_publish_pool(old: b"az", next: b"xy", left: a, right: b, selection: picks.as_slice(), edit dst:, edit index:): return false
+	index.clear()
+	if not dst.push(1): return false
+	if plan_publish_pool(old: b"az", next: b"xy", left: a, right: b, selection: picks.as_slice(), edit dst:, edit index:): return false
+	dst.clear()
+	picks[0]=1
+	if plan_publish_pool(old: b"az", next: b"xy", left: a, right: b, selection: picks.as_slice(), edit dst:, edit index:): return false
+	picks[0]=4294967298
+	return not plan_publish_pool(old: b"az", next: b"xy", left: a, right: b, selection: picks.as_slice(), edit dst:, edit index:)
+
+pub fn test_plan_publication_capacity() -> bool:
+	var a: Arena[PlanText]=arena_new(0)
+	var b: Arena[PlanText]=arena_new(0)
+	var dst: Arena[u8]=arena_new(4)
+	var index: Arena[u32]=arena_new(1)
+	var picks: FixedArray[u64,1]=fixed_new()
+	if not a.push(PlanText(offset: 0, len: 1, lent: true)): return false
+	if plan_publish_pool(old: b"x", next: b"", left: a, right: b, selection: picks.as_slice().take(0), edit dst:, edit index:): return false
+	if dst.len!=0 or index.len!=0: return false
+	a.clear()
+	if not a.push(PlanText(offset: 1, len: 0, lent: true)): return false
+	if plan_publish_pool(old: b"x", next: b"", left: a, right: b, selection: picks.as_slice().take(0), edit dst:, edit index:): return false
+	return dst.len==4 and index.len==0
+
+pub fn test_plan_publication_bounds() -> bool:
+	var a: Arena[PlanText]=arena_new(0)
+	var b: Arena[PlanText]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	var picks: FixedArray[u64,1]=fixed_new()
+	if plan_publish_word(data: b"a", span: PlanText(offset: 2, len: 0, lent: true), edit dst:): return false
+	if plan_publish_word(data: b"a", span: PlanText(offset: 1, len: 1, lent: true), edit dst:): return false
+	if not a.push(PlanText(offset: 1, len: 0, lent: true)): return false
+	if not a.push(PlanText(offset: 0, len: 1, lent: true)): return false
+	if not plan_publish_pool(old: b"x", next: b"", left: a, right: b, selection: picks.as_slice().take(0), edit dst:, edit index:): return false
+	return index.len==2 and index.at(0)==4 and index.at(1)==8 and dst.len==9 and dst.at(8)==120
+
+pub fn test_plan_publication_bad_replacement() -> bool:
+	var a: Arena[PlanText]=arena_new(0)
+	var b: Arena[PlanText]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	var index: Arena[u32]=arena_new(0)
+	var picks: FixedArray[u64,1]=fixed_new()
+	picks[0]=4294967296
+	if not b.push(PlanText(offset: 1, len: 1, lent: true)): return false
+	return not plan_publish_pool(old: b"", next: b"x", left: a, right: b, selection: picks.as_slice(), edit dst:, edit index:) and dst.len==0 and index.len==0

@@ -1,0 +1,106 @@
+// Only publish the complete flat list. A refusal discards both local arenas.
+// A successful result is a byte count, including zero for the empty map.
+fn web_transaction_files_flush(index: Arena[WebFile], bytes: Arena[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let size=web_files_stored_len(index:)
+	if size>as_u64(dst.len): return -1
+	return web_files_store(index:, bytes:, edit dst:)
+
+@export_abi
+pub fn web_transaction_files_nav(flat, names: Slice[u8], ends: Slice[u32]) -> i64:
+	facets fuel
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return -3
+		let path=names.tail(start).take(end-start)
+		if base_validate(path)!=as_u64(path.len): return -2
+		let r=web_files_find(index:, bytes:, path:)
+		if r==web_files_none(): return 0
+		let f=index[r]
+		if base_validate(bytes.as_slice().tail(f.body).take(f.body_len))!=as_u64(f.body_len): return 0
+		if web_files_content_rfind(index:, bytes:, r:, needle: WEB_TRANSACTION_NAV)==web_files_none(): return 0
+		start=end
+	if start!=names.len: return -3
+	return 1
+
+// A missing document is distinct from a present zero-byte document.
+// The caller converts the returned bytes to str for the session parser.
+@export_abi
+pub fn web_transaction_files_read(flat, path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(path)!=as_u64(path.len): return -2
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+	let r=web_files_find(index:, bytes:, path:)
+	if r==web_files_none(): return -4
+	let n=web_files_content_len(index:, r:)
+	if n>dst.len: return -1
+	let off=index[r].body
+	for i in 0..<n: dst[i]=bytes[off+i]
+	return as_i64(n)
+
+// Close_templates supplies the optional navigation source first, followed
+// by the route sources in key order. Return a 54-byte path per source,
+// even for identical modules. The map holds just one copy of each path.
+@export_abi
+pub fn web_transaction_files_modules(flat, sources: Slice[u8], ends: Slice[u32], edit paths: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len>paths.len/54: return -1
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>sources.len: return -3
+		let source=sources.tail(start).take(end-start)
+		let n=web_regions_chunk(source:, edit dst: paths.tail_mut(i*54).take_mut(54))
+		if n!=54: return -2
+		if web_files_insert(edit index:, edit bytes:, path: paths.tail(i*54).take(54), content: source)==web_files_none(): return -3
+		start=end
+	if start!=sources.len: return -3
+	return web_transaction_files_flush(index:, bytes:, edit dst:)
+
+// Used for both wake module publication and the HTML replacement. If the
+// map tag is required it goes before the last head closer, or the last
+// inline opener if the head is absent. Preserve the previous file on error.
+@export_abi
+pub fn web_transaction_files_publish(flat, path, content, markup: Slice[u8], attach: bool, edit span: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if span.len<2: return -1
+	if base_validate(path)!=as_u64(path.len): return -2
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+	let r=web_files_insert(edit index:, edit bytes:, path:, content:)
+	if r==web_files_none(): return -3
+	var at: u32=0
+	if attach:
+		at=web_files_content_rfind(index:, bytes:, r:, needle: b"</head>")
+		if at==web_files_none():
+			at=web_files_content_rfind(index:, bytes:, r:, needle: b"<script>(()=>{")
+		if at==web_files_none(): return -4
+		if not web_files_splice(edit index:, edit bytes:, r:, at:, remove: 0, insert: markup): return -3
+	let size=web_transaction_files_flush(index:, bytes:, edit dst:)
+	if size<0: return size
+	span[0]=at
+	span[1]=at
+	if attach: span[1]=at+markup.len
+	return size
+
+@export_abi
+pub fn web_transaction_files_error(missing: bool, path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if missing:
+		if not web_transaction_append(edit dst:, edit used: n, part: b"Missing tx document"): return -1
+	else:
+		if base_validate(path)!=as_u64(path.len): return -2
+		if not web_transaction_append(edit dst:, edit used: n, part: b"Missing </head> or inline script in "): return -1
+		if not web_transaction_append(edit dst:, edit used: n, part: path): return -1
+	return as_i64(n)

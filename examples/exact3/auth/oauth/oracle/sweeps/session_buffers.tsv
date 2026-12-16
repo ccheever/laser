@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+session_buffers.lsrk	10	1	>=	>	refused	1	requires m.len>=135
+session_buffers.lsrk	12	1	op==7 or op==8	true	refused	1	if op==7 or op==8:
+session_buffers.lsrk	12	1	or	and	refused	1	if op==7 or op==8:
+session_buffers.lsrk	12	1	==	!=	refused	1	if op==7 or op==8:
+session_buffers.lsrk	12	1	==	!=	refused	1	if op==7 or op==8:
+session_buffers.lsrk	13	1	bytes!=as_u64(oa_len(m[OA_SECRET]))	false	refused	1	if bytes!=as_u64(oa_len(m[OA_SECRET])): n=0
+session_buffers.lsrk	14	1	==	!=	refused	1	if op==5:
+session_buffers.lsrk	14	1	op==5	true	refused	1	if op==5:
+session_buffers.lsrk	14	1	op==5	false	refused	1	if op==5:
+session_buffers.lsrk	15	1	!=	==	refused	1	if m[6]!=0 or m[9]==0 or m[10]!=m[15]: n=0
+session_buffers.lsrk	15	1	or	and	refused	1	if m[6]!=0 or m[9]==0 or m[10]!=m[15]: n=0
+session_buffers.lsrk	15	1	==	!=	refused	1	if m[6]!=0 or m[9]==0 or m[10]!=m[15]: n=0
+session_buffers.lsrk	15	1	or	and	refused	1	if m[6]!=0 or m[9]==0 or m[10]!=m[15]: n=0
+session_buffers.lsrk	15	1	m[6]!=0 or m[9]==0 or m[10]!=m[15]	true	refused	1	if m[6]!=0 or m[9]==0 or m[10]!=m[15]: n=0
+session_buffers.lsrk	17	1	used>=4294967295 or n>4294967295-used	false	refused	1	if used>=4294967295 or n>4294967295-used:
+session_buffers.lsrk	17	1	>=	>	refused	1	if used>=4294967295 or n>4294967295-used:
+session_buffers.lsrk	17	1	>	>=	refused	1	if used>=4294967295 or n>4294967295-used:
+session_buffers.lsrk	17	1	used>=4294967295 or n>4294967295-used	true	refused	1	if used>=4294967295 or n>4294967295-used:
+session_buffers.lsrk	17	1	or	and	refused	1	if used>=4294967295 or n>4294967295-used:
+session_buffers.lsrk	33	1	or	and	refused	1	if s.len==0 or dst.len<7 or s.len>(dst.len-7)/3: return false
+session_buffers.lsrk	33	1	s.len==0 or dst.len<7 or s.len>(dst.len-7)/3	true	refused	1	if s.len==0 or dst.len<7 or s.len>(dst.len-7)/3: return false
+session_buffers.lsrk	33	1	<	<=	SURVIVED	1	if s.len==0 or dst.len<7 or s.len>(dst.len-7)/3: return false
+session_buffers.lsrk	33	1	s.len==0 or dst.len<7 or s.len>(dst.len-7)/3	false	refused	1	if s.len==0 or dst.len<7 or s.len>(dst.len-7)/3: return false
+session_buffers.lsrk	33	1	false	true	refused	1	if s.len==0 or dst.len<7 or s.len>(dst.len-7)/3: return false
+session_buffers.lsrk	34	1	>	>=	refused	1	if stream.written>18446744073709551615-as_u64(dst.len): return false
+session_buffers.lsrk	34	1	stream.written>18446744073709551615-as_u64(dst.len)	false	refused	1	if stream.written>18446744073709551615-as_u64(dst.len): return false
+session_buffers.lsrk	36	1	==	!=	refused	1	if stream.written==0:
+session_buffers.lsrk	36	1	stream.written==0	true	refused	1	if stream.written==0:
+session_buffers.lsrk	36	1	stream.written==0	false	refused	1	if stream.written==0:
+session_buffers.lsrk	38	1	first	true	refused	1	else if first:
+session_buffers.lsrk	38	1	first	false	refused	1	else if first:
+session_buffers.lsrk	43	1	true	false	refused	1	return true
+session_buffers.lsrk	51	1	offset==0	true	refused	1	if offset==0:
+session_buffers.lsrk	52	1	>	>=	SURVIVED	1	if base.len>dst.len: return 0
+session_buffers.lsrk	52	1	base.len>dst.len	true	refused	1	if base.len>dst.len: return 0
+session_buffers.lsrk	52	1	base.len>dst.len	false	refused	1	if base.len>dst.len: return 0
+session_buffers.lsrk	54	1	>	>=	refused	1	if part.len>dst.len-p: return 0
+session_buffers.lsrk	54	1	part.len>dst.len-p	false	refused	1	if part.len>dst.len-p: return 0
+session_buffers.lsrk	54	1	part.len>dst.len-p	true	refused	1	if part.len>dst.len-p: return 0
+session_buffers.lsrk	57	1	<	<=	refused	0	for i in 0..<part.len:

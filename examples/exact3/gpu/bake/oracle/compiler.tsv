@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+compiler.lsrk	7	1	job.len!=4	true	refused	3	if job.len!=4: return 10
+compiler.lsrk	12	1	op==1	false	refused	3	else if op==1:
+compiler.lsrk	13	1	completion==2 and job[2]!=4294967295	false	refused	3	if completion==2 and job[2]!=4294967295:
+compiler.lsrk	20	1	op==7	false	refused	3	else if op==7:
+compiler.lsrk	24	1	completion!=0	false	refused	3	if completion!=0:
+compiler.lsrk	27	1	op==2	false	refused	3	else if op==2:
+compiler.lsrk	27	1	op==2	true	refused	3	else if op==2:
+compiler.lsrk	33	1	==	!=	refused	3	if op==6: next=5
+compiler.lsrk	34	1	==	!=	refused	3	if job[1]==count:
+compiler.lsrk	34	1	job[1]==count	true	refused	3	if job[1]==count:
+compiler.lsrk	37	1	op==4	false	refused	3	else if op==4:
+compiler.lsrk	39	1	count==0	true	refused	3	if count==0: next=7
+compiler.lsrk	39	1	==	!=	refused	3	if count==0: next=7
+compiler.lsrk	48	1	target==1	false	refused	3	if target==1: return gm_add(edit dst:, at:, text: b"iphoneos")
+compiler.lsrk	49	1	==	!=	refused	3	if target==2: return gm_add(edit dst:, at:, text: b"iphonesimulator")
+compiler.lsrk	50	1	target==3	true	refused	3	if target==3: return gm_add(edit dst:, at:, text: b"appletvos")
+compiler.lsrk	51	1	target==4	false	refused	3	if target==4: return gm_add(edit dst:, at:, text: b"appletvsimulator")
+compiler.lsrk	52	1	==	!=	refused	3	if target==5: return gm_add(edit dst:, at:, text: b"xros")
+compiler.lsrk	57	1	==	!=	refused	3	if target==0: return gm_add(edit dst:, at:, text: b"-mmacosx-version-min=13.0")
+compiler.lsrk	59	1	target==2	true	refused	3	if target==2: return gm_add(edit dst:, at:, text: b"-mios-simulator-version-min=16.0")
+compiler.lsrk	59	1	==	!=	refused	3	if target==2: return gm_add(edit dst:, at:, text: b"-mios-simulator-version-min=16.0")
+compiler.lsrk	60	1	==	!=	refused	3	if target==3: return gm_add(edit dst:, at:, text: b"-mtvos-version-min=16.0")
+compiler.lsrk	60	1	target==3	true	refused	2	if target==3: return gm_add(edit dst:, at:, text: b"-mtvos-version-min=16.0")
+compiler.lsrk	61	1	target==4	true	refused	3	if target==4: return gm_add(edit dst:, at:, text: b"-mtvos-simulator-version-min=16.0")
+compiler.lsrk	62	1	target==5	true	refused	3	if target==5: return gm_add(edit dst:, at:, text: b"--target=air64-apple-xros1.0")
+compiler.lsrk	76	1	op==3	false	refused	3	if op==3: return gb_file(edit dst:, at: 0, index:, extension: b".metal")
+compiler.lsrk	77	1	op==6	false	refused	3	if op==6: return gb_file(edit dst:, at: 0, index:, extension: b".metallib")
+compiler.lsrk	78	1	==	!=	refused	3	if op==8:
+compiler.lsrk	78	1	op==8	false	refused	3	if op==8:
+compiler.lsrk	80	1	target>=5	true	refused	3	if target>=5: return gm_add(edit dst:, at: 0, text: b"1.0")
+compiler.lsrk	83	1	op==2	true	refused	3	if op==2: return gm_add(edit dst:, at: n, text: b"\x00metal\x00--version")
+compiler.lsrk	88	1	!=	==	refused	3	if op!=4: return GM_NONE
+compiler.lsrk	89	1	target==0	true	refused	3	if target==0:
+compiler.lsrk	97	1	<	<=	refused	0	for i in 0..<count:
+compiler.lsrk	98	1	n==GM_NONE	false	SURVIVED	3	if n==GM_NONE: return GM_NONE
+compiler.lsrk	106	1	text.len==0	true	refused	3	if text.len==0: return GM_NONE
+compiler.lsrk	106	1	text.len==0	false	refused	3	if text.len==0: return GM_NONE
+compiler.lsrk	108	1	text[i]==10	false	refused	3	if text[i]==10:
+compiler.lsrk	109	1	i>0 and text[i-1]==13	true	refused	3	if i>0 and text[i-1]==13: return i-1
+compiler.lsrk	109	1	and	or	refused	3	if i>0 and text[i-1]==13: return i-1

@@ -106,13 +106,18 @@ if mode in ('','record'):
     import capture, unicode_tables
     scalars=unicode_tables.check(run)
     raw=harvest()
-    collected,tests_in_rust,calls=capture.capture(work,tree,dependencies(test=True),run)
     if mode=='record':
+        collected,tests_in_rust,calls=capture.capture(work,tree,dependencies(test=True),run)
         Path('vectors.tsv').write_text(raw)
         Path('stock.tsv').write_text(collected)
         sys.exit()
     assert raw==(src/'vectors.tsv').read_text(),'Rust answers changed'
-    assert collected==(src/'stock.tsv').read_text(),'Rust test inputs or answers changed'
+    # Capture and replay use separate files. Join before any mutation or
+    # adapter work so a changed Rust answer always invalidates the run.
+    from concurrent.futures import ThreadPoolExecutor
+    executor=ThreadPoolExecutor(max_workers=1)
+    pending=executor.submit(lambda:capture.capture(work,tree,dependencies(test=True),run))
+    collected=(src/'stock.tsv').read_text()
 else:
     raw=(src/'vectors.tsv').read_text()
     collected=(src/'stock.tsv').read_text()
@@ -148,6 +153,10 @@ if mode=='stock':
 first=replay('suite',raw)
 stock=replay('stock',collected)
 if mode=='replay':sys.exit()
+if not mode:
+    observed,tests_in_rust,calls=pending.result()
+    executor.shutdown()
+    assert collected==observed,'Rust test inputs or answers changed'
 native=run('native',*build)
 approved,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',native).groups())
 assert env['K_PIN'][:12] in Path('abi/nav.rs').read_text().splitlines()[0]
