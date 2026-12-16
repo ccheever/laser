@@ -1,6 +1,7 @@
-"""Exercise the compile-only driver with simulated compiler outcomes."""
+"""Exercise the compile-only driver with the pinned compiler and simulated failures."""
 import io
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -66,6 +67,35 @@ class BuildTests(unittest.TestCase):
 
     def test_compile_only(self):
         self.exercise()
+
+    def test_without_host_tools(self):
+        # Laser can start rustc internally even when the driver logs only Laser.
+        with tempfile.TemporaryDirectory(dir=check.work) as folder:
+            tools = Path(folder).resolve()
+            for name in ('rustc', 'cargo', 'node'):
+                program = tools/name
+                program.write_text(
+                    '#!/usr/bin/env python3\n'
+                    'from pathlib import Path\n'
+                    'Path(__file__).with_suffix(".called").touch()\n'
+                    'raise SystemExit(85)\n')
+                program.chmod(0o755)
+            env = dict(os.environ, PATH=str(tools)+os.pathsep+os.environ['PATH'],
+                       RUST_TREE=str(tools/'absent'))
+            result = subprocess.run(['./check.sh', 'build'], env=env, timeout=1200,
+                                    text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            self.assertEqual(sorted(p.stem for p in tools.glob('*.called')), [], result.stdout)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            calls = [s for s in result.stdout.splitlines() if s.startswith('$LASER ')]
+            expected = json.loads(Path('oracle/build.json').read_text())
+            self.assertEqual(calls, expected['commands'])
+            target, = [Path(s.removeprefix('Joined grid artifacts ')) for s in result.stdout.splitlines()
+                       if s.startswith('Joined grid artifacts ')]
+            report = json.loads((target/'build.json').read_text())
+            self.assertEqual(report['commands'], calls)
+            self.assertFalse(list(target.rglob('*.rs')))
+            for name, arm in [('libgrid.a', 'native'), ('grid.wasm', 'wasm32')]:
+                self.assertEqual((target/name).stat().st_size, report['build_targets'][arm]['bytes'])
 
     def test_failed_build_leaves_no_report(self):
         for arm in ('native', 'wasm32'):
