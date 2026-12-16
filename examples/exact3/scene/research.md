@@ -72,7 +72,7 @@ before copying bytes and publishing four ends and a before-key flag.
 Status 0 rejects, 1 succeeds and 2 requests more storage. Invalid UTF-8
 requires a direct K test because a Rust str cannot carry it.
 
-The grid uses stable slots and reverse sibling links. Invalidating
+The grid uses stable slots within each update and reverse sibling links. Invalidating
 overlapping dirty subtrees does not duplicate changed nodes. Calling
 code supplies storage. K maps sparse IDs, tracks removals and manages
 dirty seeds. The three early pixel tests include 96 absolute edges across
@@ -384,3 +384,22 @@ Unicode comparisons, skip controls and Lean counts also match. The
 private source join remains useful for checked records and both target
 builds. Shared-record support alone does not provide the retained side
 tables, incremental transactions or callback state that remain in Rust.
+
+
+## Sparse pixel placements after the third review
+
+The native comparison constructs a real Rust snapshot and changes it
+through the stock producer. Each size uses four updates with reordered
+ID loans, interior removal and replacement, changed coordinates and a
+scale change. On the focused Linux run the old repeated scans took 5.42,
+93.71 and 1,884.21 ms for four updates at 1,024, 4,096 and 16,384 IDs.
+The sorted K index took 1.13, 5.09 and 23.11 ms on those inputs. These
+are single-run observations, excluding the adapter and the frame loop.
+
+The persistent state is a sorted range of keys and origin triples in
+caller-provided storage. Sorting uses an in-place heap. Binary search
+bounds each sparse lookup by the number of bits in the slot count.
+The constructor, compaction, invalidation, order of returned IDs,
+ancestry restoration and snapping are K operations. Rebuilding the
+snapshot links for every change still costs a full traversal. A raw
+unindexed origin loan supports linear lookup until first publication.
