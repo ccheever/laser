@@ -55,6 +55,10 @@ fn occurrence(w:&mut Wire,r:&mut Source,i:usize,s:&str){
     }
 }
 fn motion(r:&mut Source,i:usize,animation:bool)->String {
+    if (8..=1206).contains(&(i%65536)) {
+        let name=if animation {"shade"} else {"box-shadow"};
+        return format!("{name} 1s linear({})",vec!["0";i%65536-6].join(","));
+    }
     let mut s=String::new();
     let count=match i%4096{0=>8,1=>9,2=>0,_=>1+r.next()%3};
     for j in 0..count{
@@ -78,7 +82,14 @@ fn generated_inputs(){
     let mut w=Wire::default();
     let mut out=vec![0;8192];
     let frames=std::collections::BTreeMap::from([("shade".into(),vec![exact_motion::Property::BoxShadow])]);
-    let mut counts=[0usize;6];
+    width_checks();
+    let mut cx=crate::cx::LowerCx::default();
+    for (name,sf) in [("a","chevron.forward"),("a","checkmark"),("b","checkmark"),("c","info.circle"),
+                      ("d","heart"),("empty",""),("info","checkmark"),("中","forward-chevron")] {
+        cx.icons.push(crate::icons::Resolved{name:name.into(),sf:sf.into(),path:String::new(),
+            view_box:String::new(),svg:String::new()});
+    }
+    let mut counts=[0usize;7];
     let mut invalid=0;
     let mut rejected=0;
     for i in 0..SAMPLES {
@@ -121,6 +132,22 @@ fn generated_inputs(){
         };
         assert_eq!(actual,role,"{i} {src:?}");
         counts[2]+=1;
+        let alias=match i%16{
+            0=>"a",1=>"b",2=>"c",3=>"d",4=>"info",5=>"sf/",6=>"sf/checkmark",7=>"sf/info.circle",
+            8=>"sf/heart",9=>"中",10=>"empty",_=>&word,
+        };
+        let named=format!("symbol:{alias}");
+        let n=Node::Element{tag:"image".into(),positional:vec![text(&named)],attrs:vec![],children:vec![],instance:0,span:at()};
+        let expected=symbol(Some(&cx),&n);
+        w.0.clear();let p=w.start(1,"image");w.leaf(12,&named);
+        for icon in &cx.icons{let j=w.start(0,&icon.name);w.leaf(0,&icon.sf);w.end(j)}
+        w.end(p);
+        let actual=match query(86,&w,&mut []){
+            0=>None,1=>Some("symbol"),2=>Some("chevron.forward"),3=>Some("checkmark"),4=>Some("info.circle"),
+            5=>Some(&named[7..]),6=>Some(&named[10..]),id=>Some(exact_kernel_style::generated::SYMBOL_ROLES[(id-100) as usize])
+        };
+        assert_eq!(actual,expected,"{i} {named:?}");
+        counts[6]+=1;
         let transition=motion(&mut r,i,false);
         let mut value=text(&transition);
         if i%11==0 {value=Expr::Ternary(Box::new(Expr::Ident("x".into(),at())),Box::new(value),Box::new(text("all 1s")),at())}
@@ -157,4 +184,43 @@ fn generated_inputs(){
     }
     assert!(invalid>0 && rejected>0 && counts.iter().all(|&n|n>=1_000_000));
     println!("generated {SEED} {counts:?} invalid {invalid} refused {rejected}");
+}
+fn width_checks(){
+    use crate::disabled_look::{free_reads,styled};
+    use crate::group_bridge::reads;
+    use std::time::Instant;
+    for n in [1000,10000,40000] {
+        let e=Expr::List((0..n).map(|i|Expr::Ident(format!("name{i}"),at())).collect(),at());
+        let mut w=Wire::default();
+        w.scope(&e,&[]);
+        let mut dst=vec![0;w.0.len()];
+        let mut names=vec![];
+        let start=Instant::now();
+        free_reads(&e,&mut vec![],&mut names);
+        let rust=start.elapsed().as_nanos();
+        let start=Instant::now();
+        let len=query(7,&w,&mut dst) as usize;
+        let k=start.elapsed().as_nanos();
+        assert_eq!(&dst[..len],reads(&w,&names));
+        assert_eq!(names.len(),n);
+        println!("width 7 {n} {rust} {k}");
+        // Both a miss and the final name. Reverse the wide and narrow
+        // operands to exercise both the index and the paint traversal.
+        for last in ["missing".to_string(),format!("name{}",n-1)] {
+            let small=Expr::Ident(last.clone(),at());
+            for (d,p) in [(e.clone(),small.clone()),(small,e.clone())]{
+                let attrs=[attr("disabled",d),attr("border",p)];
+                w.0.clear();w.attrs(&attrs);
+                let start=Instant::now();
+                let expected=styled(&attrs);
+                let rust=start.elapsed().as_nanos();
+                let start=Instant::now();
+                let result=query(6,&w,&mut []);
+                let k=start.elapsed().as_nanos();
+                assert_eq!(expected,last!="missing");
+                assert_eq!(result,u32::from(expected));
+                println!("width 6 {n} {rust} {k}");
+            }
+        }
+    }
 }

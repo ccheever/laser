@@ -196,28 +196,42 @@ fn doc_entry(number: u64,name: Slice[u8],rw: bool,kind: u32,a,b: u64,id: Slice[u
     p=doc_q(edit dst:,p:,s: id)
   return doc_put(edit dst:,p:,s: b"}}}")
 
+// Both the JSON helper and the generic host visitor use these variant names.
+@export_abi
+pub fn doc_protection_name(tag: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if tag==0: return doc_put(edit dst:,p: 0,s: b"complete")
+  if tag==1: return doc_put(edit dst:,p: 0,s: b"complete-unless-open")
+  if tag==2: return doc_put(edit dst:,p: 0,s: b"complete-until-first-user-authentication")
+  if tag==3: return doc_put(edit dst:,p: 0,s: b"none")
+  return DOC_BAD
+
+@export_abi
+pub fn doc_protection_tag(label: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var name: FixedArray[u8,48]=fixed_new()
+  for i in 0..<4:
+    let n=doc_protection_name(tag: i,edit dst: name.as_mut_slice())
+    if base_compare(a: label,b: name.as_slice().take(n))==0: return i
+  return DOC_BAD
+
 @export_abi
 pub fn doc_policy(tag: u32,excluded: bool,edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
+  var buf: FixedArray[u8,48]=fixed_new()
+  let n=doc_protection_name(tag:,edit dst: buf.as_mut_slice())
+  if n==DOC_BAD: return DOC_BAD
   var p=doc_put(edit dst:,p: 0,s: b"{\"ios_protection\":")
-  if tag==0:
-    p=doc_q(edit dst:,p:,s: b"complete")
-  else if tag==1:
-    p=doc_q(edit dst:,p:,s: b"complete-unless-open")
-  else if tag==2:
-    p=doc_q(edit dst:,p:,s: b"complete-until-first-user-authentication")
-  else if tag==3:
-    p=doc_q(edit dst:,p:,s: b"none")
-  else:
-    return DOC_BAD
+  p=doc_q(edit dst:,p:,s: buf.as_slice().take(n))
   p=doc_put(edit dst:,p:,s: b",\"exclude_from_icloud_backup\":")
   p=doc_bool(edit dst:,p:,v: excluded)
   return doc_put(edit dst:,p:,s: b"}")
 
+// A byte per input byte suffices, including deeply nested ignored values.
 @export_abi
-pub fn doc_parse_policy(s: Slice[u8]) -> u32:
+pub fn doc_parse_policy(s: Slice[u8],edit stack: Slice[u8]) -> u32:
   facets no_gc, fuel
-  if not doc_text(s) or doc_scan(s)!=0: return DOC_BAD
+  if not doc_text(s) or doc_scan_stack(s:,edit stack:)!=0: return DOC_BAD
   let obj=doc_ws(s:,start: 0)
   let at=doc_field(s:,obj:,key: b"ios_protection")
   let excluded=doc_flag(s:,at: doc_field(s:,obj:,key: b"exclude_from_icloud_backup"))
@@ -225,10 +239,6 @@ pub fn doc_parse_policy(s: Slice[u8]) -> u32:
   var buf: FixedArray[u8,48]=fixed_new()
   let n=doc_unquote(s:,start: at,edit dst: buf.as_mut_slice())
   if n>48: return DOC_BAD
-  let label=buf.as_slice().take(n)
-  let bit=as_u32(excluded)*4
-  if base_compare(a: label,b: b"complete")==0: return bit
-  if base_compare(a: label,b: b"complete-unless-open")==0: return bit+1
-  if base_compare(a: label,b: b"complete-until-first-user-authentication")==0: return bit+2
-  if base_compare(a: label,b: b"none")==0: return bit+3
-  return DOC_BAD
+  let tag=doc_protection_tag(buf.as_slice().take(n))
+  if tag==DOC_BAD: return DOC_BAD
+  return tag+as_u32(excluded)*4

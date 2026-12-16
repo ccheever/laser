@@ -1,7 +1,7 @@
 file	line	class	was	became	result	seconds	source
-spring.lsrk	28	1	s[q+31]==2	true	refused	11	if s[q+31]==2:
-spring.lsrk	39	1	not fallback	false	refused	12	if not fallback: return false
-spring.lsrk	56	1	(mask&MOTION_ENGINE_TARGET)!=0	true	refused	10	if (mask&MOTION_ENGINE_TARGET)!=0:
-spring.lsrk	59	1	!=	==	refused	9	if (mask&MOTION_ENGINE_PRESENT)!=0:
-spring.lsrk	63	1	(mask&MOTION_ENGINE_RUN)==0	true	refused	8	if (mask&MOTION_ENGINE_RUN)==0: return false
-spring.lsrk	63	1	(mask&MOTION_ENGINE_RUN)==0	false	refused	9	if (mask&MOTION_ENGINE_RUN)==0: return false
+spring.lsrk	11	1	<	<=	refused	1	for i in 0..<n:
+spring.lsrk	34	1	<	<=	refused	1	for c in 0..<3:
+spring.lsrk	42	1	not fallback	false	refused	15	if not fallback: return false
+spring.lsrk	69	1	==	!=	refused	10	if dst[29]==8.0: s[q+11]=1
+spring.lsrk	84	1	<	<=	refused	1	for i in 0..<n:
+spring.lsrk	86	1	true	false	refused	13	return true

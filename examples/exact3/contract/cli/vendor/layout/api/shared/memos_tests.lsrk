@@ -1,0 +1,38 @@
+from "memos.lsrk" import LaMemoHeight, LaMemoCell, la_memo_new, la_memo_reserve, la_memo_find, la_memo_exchange
+
+pub fn test_la_memo_roundtrip() -> bool:
+	var rows: Arena[LaMemoCell]=arena_new(0)
+	let node: u64=0x100000001
+	let epoch: u64=0xffffffffffffffff
+	let env: u64=0x8000000000000000
+	var cell=la_memo_new(node:, epoch:, env:)
+	if cell.live!=1 or cell.minimum!=-2147483648 or cell.width!=-2147483648 or cell.maximum!=0: return false
+	if cell.natural.baseline!=-2147483648 or cell.last.cap!=-2147483648 or cell.last.height!=0: return false
+	if la_memo_exchange(edit rows:, slot: 0, node:, take: false, edit cell:)!=0: return false
+	if la_memo_find(rows:, slot: 0, node:, epoch:, env:, edit cell:): return false
+	if not la_memo_reserve(edit rows:): return false
+	if la_memo_exchange(edit rows:, slot: 0, node:, take: true, edit cell:)!=0: return false
+	if la_memo_exchange(edit rows:, slot: 0, node: 1, take: false, edit cell:)!=0: return false
+	if la_memo_find(rows:, slot: 0, node: 0, epoch: 0, env: 0, edit cell:): return false
+	cell.minimum=-9
+	cell.maximum=2147483647
+	cell.width=311
+	cell.natural=LaMemoHeight(height: 29, baseline: -11, cap: 8)
+	cell.last=LaMemoHeight(height: -32, baseline: 3, cap: -431)
+	if la_memo_exchange(edit rows:, slot: 0, node:, take: false, edit cell:)!=1: return false
+	if cell.live!=0: return false
+	cell.node=node
+	if la_memo_exchange(edit rows:, slot: 0, node:, take: false, edit cell:)!=0: return false
+	if la_memo_exchange(edit rows:, slot: 0, node: 1, take: true, edit cell:)!=0: return false
+	if la_memo_find(rows:, slot: 0, node: 1, epoch:, env:, edit cell:): return false
+	if la_memo_find(rows:, slot: 0, node:, epoch: 4, env:, edit cell:): return false
+	if la_memo_find(rows:, slot: 0, node:, epoch:, env: 0, edit cell:): return false
+	if cell.live!=0 or not la_memo_find(rows:, slot: 0, node:, epoch:, env:, edit cell:): return false
+	if cell.live!=1 or cell.minimum!=-9 or cell.maximum!=2147483647 or cell.width!=311: return false
+	if cell.natural.height!=29 or cell.natural.baseline!=-11 or cell.natural.cap!=8: return false
+	if cell.last.height!=-32 or cell.last.baseline!=3 or cell.last.cap!=-431: return false
+	cell.epoch=42
+	if la_memo_exchange(edit rows:, slot: 0, node:, take: false, edit cell:)!=2 or cell.epoch!=epoch: return false
+	if la_memo_exchange(edit rows:, slot: 0, node:, take: true, edit cell:)!=2 or cell.epoch!=42: return false
+	if la_memo_find(rows:, slot: 0, node:, epoch: 42, env:, edit cell:): return false
+	return rows.at(0).live==0

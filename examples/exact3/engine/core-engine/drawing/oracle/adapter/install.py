@@ -20,15 +20,20 @@ path = "lib.rs"
     module = dict(draw_k="drawing",draw_deps="deps")[name]
     from .probe import fault
     src=(abi/(module+".rs")).read_text()
+    from owners import extras
+    modules=extras() if name=="draw_k" else []
+    for extra in modules:
+        src+='\npub mod '+extra+' {\n'+(abi/(extra+'.rs')).read_text()+'\n}\n'
     if os.environ.get("CE_PROBE_BINDINGS"): src=fault(src)
     if not (dep/"lib.rs").is_file() or (dep/"lib.rs").read_text()!=src:
         (dep/"lib.rs").write_text(src)
+    links="".join(f'    println!("cargo:rustc-link-lib=static={extra}");\n    println!("cargo:rerun-if-changed={{}}/lib{extra}.a",env!("CE_DRAW_ABI"));\n' for extra in modules)
     (dep/"build.rs").write_text(f"""
 fn main() {{
     println!("cargo:rerun-if-changed={{}}/lib{module}.a",env!("CE_DRAW_ABI"));
     println!("cargo:rustc-link-search=native={{}}",env!("CE_DRAW_ABI"));
     println!("cargo:rustc-link-lib=static={module}");
-}}
+{links}}}
 """)
     for package in (["core-engine","core-link"] if name=="draw_deps" else [consumer]):
         manifest = tree/"engine"/package/"Cargo.toml"
@@ -52,6 +57,7 @@ def body(text,name,replacement,indent="    "):
 def install(rust,work,abi):
     tree=work/"integrated"
     os.environ["CE_DRAW_ABI"]=str(abi)
+    os.environ["CE_DRAW_TRANSPORT"]=str(here.parents[1]/"vendor/plan/values/transport.rs")
     os.environ["CE_DRAW_COLUMNS"]=str(here.parents[1]/"vendor/engine/core-plan/bytecode/tables.rs")
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target",".lake"))
@@ -64,18 +70,11 @@ def install(rust,work,abi):
     shutil.copyfile(here/"resources.rs",dst/"draw_resources.rs")
     code=(orig/"drawing.rs").read_text()
     code=body(code,"requires_draws",(here/"select.rs").read_text(),"")
-    code=code.replace("std::mem::take(&mut self.resources.ready)", "self.resources.drain().into_iter().collect()")
+    code=code.replace("std::mem::take(&mut self.resources.ready)", "self.resources.drain()")
     a=code.index("        if core.view.scene.session()")
     b=code.index("        #[cfg(exact_app_calls)]",a)
     code=code[:a]+(here/"new.rs").read_text()+code[b:]
-    build=Path("engine/core-engine/build.rs")
-    config=(rust/build).read_text().replace("fn main() {",'fn main() {\n    println!("cargo:rustc-cfg=exact_canvas_field_events");')
-    if (tree/build).read_text()!=config: (tree/build).write_text(config)
-    original=(rust/"scene/build.rs").read_text()
-    scene=tree/"scene/build.rs"
-    updated=original.replace('fn main() {','fn main() {\n    println!("cargo:rustc-cfg=exact_apple_canvas");')
-    if scene.read_text()!=updated:
-        scene.write_text(updated)
+    canvas_cfg(rust,tree)
     shutil.copyfile(here/"records.rs",dst/"draw_records.rs")
     code=code.replace("self.draws.counts","self.draws.counts()").replace("self.draws.visits","self.draws.visits()")
     code=code.replace("self.draws.seed_scan = true","self.draws.seed()")
@@ -93,8 +92,19 @@ def install(rust,work,abi):
 '''+code[b:]
     code=code.replace("press_opacity_active, press_scale_active, ","")
     (tree/path).write_text(code+(here/"motion.rs").read_text())
+    return tree
+
+
+def canvas_cfg(rust,tree):
+    build=Path("engine/core-engine/build.rs")
+    config=(rust/build).read_text().replace("fn main() {",'fn main() {\n    println!("cargo:rustc-cfg=exact_canvas_field_events");')
+    if (tree/build).read_text()!=config: (tree/build).write_text(config)
+    original=(rust/"scene/build.rs").read_text()
+    scene=tree/"scene/build.rs"
+    updated=original.replace('fn main() {','fn main() {\n    println!("cargo:rustc-cfg=exact_apple_canvas");')
+    if scene.read_text()!=updated:
+        scene.write_text(updated)
     # Select the dependent's Canvas tests without enabling that private
     # cfg on unrelated packages.
     assert not (rust/"apple/build.rs").exists()
     (tree/"apple/build.rs").write_text('fn main(){ if cfg!(feature="canvas-draw"){ println!("cargo:rustc-cfg=exact_apple_canvas"); println!("cargo:rustc-cfg=exact_canvas_field_events"); }}\n')
-    return tree

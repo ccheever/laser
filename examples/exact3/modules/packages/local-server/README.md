@@ -3,8 +3,9 @@
 Experimental, partial port of exact-pkg-local-server. The K kernels run
 inside both the original local-server suite and its auth-session dependent.
 [Coverage](coverage.csv) limits each claim to the listed behavior.
-The FFI and wake files meet the host-request rule. Three source files
-remain partial. Keep shipping Rust.
+All five source files remain partial at rung 2. The five test files
+have rung 3 replay evidence. The integration controls exercise selected
+decisions in FFI and wake. Keep shipping Rust.
 
 K chooses admission, timing and retry policy, request interpretation,
 nonce consumption, refusal, queue and slot updates, teardown and wire

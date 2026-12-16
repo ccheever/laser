@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "source_sha256": "f65c254017bc508f3e6da76e7d5e39d3dfea1b8afaabeeba430baba241d66bfe",
@@ -279,14 +279,14 @@
       "native64": {
         "verified_fns": 14,
         "lean_total_sites": 98,
-        "lean_approved_sites": 59,
-        "residual_sites": 39
+        "lean_approved_sites": 60,
+        "residual_sites": 38
       },
       "wasm32": {
         "verified_fns": 14,
         "lean_total_sites": 98,
-        "lean_approved_sites": 59,
-        "residual_sites": 39
+        "lean_approved_sites": 60,
+        "residual_sites": 38
       }
     },
     "2": {
@@ -339,7 +339,7 @@
       ]
     },
     "3": {
-      "archive_sha256": "a4064727c3ec23980330bc48a705c0cd25339e7abafd341458b23fef3a712ad6",
+      "archive_sha256": "71aac320059566a6d7b85c43b17492d0ba9397bf61ffe940307a4aeba1acb535",
       "programs": 38,
       "packages": {
         "exact_game_render_core": {
@@ -356,8 +356,8 @@
         "gpu": [
           "a_keyed_sprite_is_drawn_over_a_look_of_its_layer_that_sorts_before_it",
           "a_look_instance_is_in_the_picture_and_gone_the_tick_it_is_not_declared",
-          "a_sprite_on_an_entity_with_no_transform_is_drawn_at_the_origin",
           "a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes",
+          "a_sprite_on_an_entity_with_no_transform_is_drawn_at_the_origin",
           "a_turning_sprite_is_drawn_where_the_report_says_at_the_frames_phase",
           "after_a_lost_device_a_rebuild_draws_the_same_picture",
           "seeded_a_rebuild_that_keeps_its_handles_is_refused",
@@ -381,8 +381,8 @@
         ],
         "lazy_pipelines": [
           "a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones",
-          "hints_are_ordered_and_leave_unused_handles_pending",
-          "seeded_a_scan_of_waiting_lazy_pipelines_is_refused"
+          "seeded_a_scan_of_waiting_lazy_pipelines_is_refused",
+          "hints_are_ordered_and_leave_unused_handles_pending"
         ],
         "schedule2": [
           "a_fixed_frame_refuses_linear_pipelines_before_uploads",

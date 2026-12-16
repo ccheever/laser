@@ -1,0 +1,91 @@
+// One immutable arena per accepted layout. IDs are zero based. Publish
+// children before a parent. Shared subtrees are visited once per edge.
+pub record LaLayoutEdge:
+	fragment: u32
+	x: i32
+	y: i32
+
+pub record LaLayoutFragment:
+	node: u64
+	width: i32
+	height: i32
+	first: u32
+	count: u32
+
+pub record LaLayoutVisit:
+	fragment: u32
+	next: u32
+	node: u64
+	x: f32
+	y: f32
+	width: f32
+	height: f32
+
+pub record LaLayoutWalk:
+	session: u64
+	job: u64
+	root: u32
+	depth: u32
+	started: u32
+
+pub fn la_layout_place(edit edges: Arena[LaLayoutEdge], fragment: u32, x,y: i32) -> bool:
+	return edges.push(LaLayoutEdge(fragment:, x:, y:))
+
+// No partial publication for an invalid edge span or a forward link.
+pub fn la_layout_publish(edit fragments: Arena[LaLayoutFragment], edges: Arena[LaLayoutEdge], node: u64, width,height: i32, first,count: u32) -> u32:
+	facets fuel
+	if first>edges.len or count>edges.len-first: return 0xffffffff
+	let id=fragments.len
+	for i in 0..<count:
+		if edges.at(first+i).fragment>=id: return 0xffffffff
+	if not fragments.push(LaLayoutFragment(node:, width:, height:, first:, count:)): return 0xffffffff
+	return id
+
+pub fn la_layout_visit() -> LaLayoutVisit:
+	return LaLayoutVisit(fragment: 0, next: 0, node: 0, x: 0.0, y: 0.0, width: 0.0, height: 0.0)
+
+pub fn la_layout_walk(session,job: u64, root: u32) -> LaLayoutWalk:
+	return LaLayoutWalk(session:, job:, root:, depth: 0, started: 0)
+
+// LayoutUnit is 1/64 point. Round each offset to f32 before adding
+// it to the parent's f32 origin, as in the consumer's recursive walk.
+fn la_layout_points(raw: i32) -> f32:
+	return f64_to_f32(i32_to_f64(raw)/64.0)
+
+// 1 lends a visit, 2 ends the walk, 0 refuses a stale or short loan.
+// The caller owns the stack and keeps both arenas frozen for the walk.
+pub fn la_layout_next(edit walk: LaLayoutWalk, session,job: u64, fragments: Arena[LaLayoutFragment], edges: Arena[LaLayoutEdge], edit stack: Arena[LaLayoutVisit], edit visit: LaLayoutVisit) -> u32:
+	facets fuel
+	if walk.session!=session or walk.job!=job or walk.depth>stack.len: return 0
+	var id=walk.root
+	var x: f32=0.0
+	var y: f32=0.0
+	if walk.started!=0:
+		while walk.depth>0:
+			let parent=stack.at(walk.depth-1)
+			if parent.fragment>=fragments.len: return 0
+			let body=fragments.at(parent.fragment)
+			if parent.next<body.count:
+				if as_u64(body.first)+as_u64(parent.next)>=as_u64(edges.len): return 0
+				let edge=edges.at(body.first+parent.next)
+				if edge.fragment>=parent.fragment: return 0
+				id=edge.fragment
+				x=parent.x+la_layout_points(edge.x)
+				y=parent.y+la_layout_points(edge.y)
+				break
+			walk.depth=walk.depth-1
+		if walk.depth==0: return 2
+	if id>=fragments.len: return 0
+	let f=fragments.at(id)
+	let item=LaLayoutVisit(fragment: id, next: 0, node: f.node, x:, y:, width: la_layout_points(f.width), height: la_layout_points(f.height))
+	if walk.depth==stack.len:
+		if not stack.push(item): return 0
+	else: stack[walk.depth]=item
+	if walk.depth!=0:
+		var parent=stack.at(walk.depth-1)
+		parent.next=parent.next+1
+		stack[walk.depth-1]=parent
+	walk.depth=walk.depth+1
+	walk.started=1
+	visit=item
+	return 1

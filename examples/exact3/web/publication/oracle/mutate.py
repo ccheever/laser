@@ -48,6 +48,7 @@ elif unit=='preparation':
 elif unit=='diagnostics':
     s=read('diagnostics.lsrk')+helpers+read('tag.lsrk')
     s+=subset(priv,'test_web_publication_diagnostics')+subset(vectors.entries({}),'web_publication_summary')
+    s+=read('oracle/diagnostics.lsrk')
 else:
     raise ValueError(unit)
 if len(sys.argv)>2:

@@ -111,7 +111,14 @@ No separate Rust test file belongs to this assignment.
 | harness.rs | Chooses session requests, errors, clock and dispatch sequencing, navigation causes, routing and window requests, landing eligibility, stalls, opened handle order, writes and journal sequencing. | Rust lends handles, converts typed errors and invokes the other owners' Session, routing, delivery, journal and window operations. A journal request uses the actual events and writes returned by those owners. |
 | mod.rs | Chooses static and committed slot values, pairs views by site and lexical keys, projects paths, reads frames, selects derive caches, filters tracked reads, decodes modes, searches visits and resolves live resource flags, tracked resource opcodes, mutation reads and authored names. | Rust retains the tree, live scope execution, session, route library, projection assembly and style accessors. eval_at in K resolves a frame handle only. Static inputs include results of initialization and route launch. |
 
-Two dependencies still prevent a complete standalone snapshot. The
+The native adapter creates a CeProjection session for each live or static
+snapshot. Its K arenas retain the frame chain and binding payload handles,
+views, tuples, token spans, collection rows, active regions, journal and
+node pairs. Public borrowed collections are converted once from these
+tables. Leaf references preserve sibling identity without copying a
+chain. The owner uses the generated native host API. The scratch join
+contains the shared providers once. The two partial rows still require
+typed Value and Code storage, exact-core-eval execution and style providers. The
 kernel style README lists the intended entry points. The [theme probe](repro/builder.lsrk)
 needs the token reads made while applying a typed binding. That affects
 builder.rs lines 313–395 (83/488, 17.0%). The [tree probe](repro/snapshot.lsrk)
@@ -145,7 +152,7 @@ selects a separate output directory when comparing compiler pins. No generated b
 | --- | --- |
 | `./check.sh` | Rebuilds K, replays all vectors, seeds targeted faults, reharvests Rust, writes evidence, installs the adapter in scratch and runs the dependent and engine tests. A failing integrated command leaves a nonzero exit and its diagnostic in rung 3. |
 | `./check.sh differential` | Runs the checks through rung 2 and rewrites evidence for just those rungs. |
-| `./check.sh k` | Verifies and builds the seven parts and the joined implementation without reading Rust. |
+| `./check.sh k` | Verifies and builds the eight parts and the joined implementation without reading Rust. |
 | `./check.sh replay` | Adds three-arm and wasm replays plus the targeted fault campaign without Rust. |
 | `./check.sh mutate` | Runs kmutate with 40 seeds on each of the seven implementations. Validates the survivor list, writes mutation-results.tsv to scratch and reports counts. |
 | `./check.sh generated` | Uses the current native archives and stock Rust to run the seeded reader comparisons and growth checks. Run `./check.sh k` first. |

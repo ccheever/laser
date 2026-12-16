@@ -7,7 +7,8 @@ fn ce_routes_lower(edit rows: Slice[CeRoutesVisit], count: u32, visit: u64) -> u
 	requires count<=rows.len
 	var lo: u32=0
 	var hi=count
-	while lo<hi:
+	for probe in 0..<count:
+		if lo>=hi: break
 		let mid=lo+(hi-lo)/2
 		if rows[mid].id<visit: lo=mid+1
 		else: hi=mid
@@ -19,10 +20,9 @@ fn ce_routes_put(edit rows: Slice[CeRoutesVisit], count: u32, item: CeRoutesVisi
 	if p<count and rows[p].id==item.id:
 		rows[p]=item
 		return count
-	var j=count
-	while j>p:
+	for step in 0..<count-p:
+		let j=count-step
 		rows[j]=rows[j-1]
-		j-=1
 	rows[p]=item
 	return count+1
 
