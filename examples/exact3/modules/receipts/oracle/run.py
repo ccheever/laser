@@ -77,8 +77,16 @@ evidence = d/'evidence.json'
 def run(*args,cwd=d,mutant=False):
     commands.append(shlex.join([str(a) for a in args]).replace(str(scratch),'$SCRATCH').replace(laser,'$LASER').replace(str(root),'$CRATE'))
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
+    if args[:2] == (laser, 'test'):
+        result = json.loads(p.stdout)
+        assert result['test_report_version']==2 and result['entry_errors']==0, p.stdout[-900:]
+        entry, = result['entries']
+        assert Path(entry['path'])==args[2] and entry['status']=='complete'
+        assert len(entry['tests'])==count
+        assert all(t['status'] in ('passed','failed') for t in entry['tests'])
+        assert result['failed']==sum(t['status']=='failed' for t in entry['tests'])
     if mutant:
-        if p.returncode and json.loads(p.stdout)['failed']:
+        if p.returncode==1 and not result['ok'] and result['failed']:
             return p.stdout
     elif p.returncode == 0:
         return p.stdout
