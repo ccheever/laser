@@ -112,6 +112,7 @@ rungs = {
                        'python3 oracle/pack.py --small','bash oracle/check.sh','bash oracle/generated.sh','python3 oracle/mutate.py'],
              nested_comparisons=int(re.search(r'nested (\d+)',generated)[1]),
              inventory_tests=count(r'3-arm parity test [^\n]*inventory_tests.lsrk: (\d+)/'),
+             receiver_tests=count(r'3-arm parity test [^\n]*receiver_tests.lsrk: (\d+)/'),
              linked_tests=count(r'3-arm parity test [^\n]*shared_tests.lsrk: (\d+)/'),
              fixture_tests=read('fixtures.lsrk').count('pub fn test_ea_'),
              declarations=read('names.lsrk').count('pub fn test_ea_names_'),

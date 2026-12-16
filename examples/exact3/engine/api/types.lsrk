@@ -665,3 +665,9 @@ pub record EaSerial:
 pub record EaMinted:
 	stamp: u64
 	generation: u64
+
+pub record EaProtocolRow:
+	config: u32
+	protocol: u32
+	via: u32
+	end: u32

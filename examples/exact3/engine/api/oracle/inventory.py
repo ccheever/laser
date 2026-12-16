@@ -9,8 +9,10 @@ root=Path(os.environ['RUST_TREE'])/'engine/api'
 s=Path(os.environ['EA_BUILD'])
 source=(root/'tests/completions/inventory.rs').read_text()
 decls=source[source.index('#[derive'):source.index('pub fn root')]
+receivers=(root/'tests/completions/receivers.rs').read_text()
+compare=receivers[receivers.index('pub fn compare('):receivers.index('#[test]',receivers.index('pub fn compare('))]
 summary=source[source.index('pub fn summary'):source.index('#[test]')]
-(s/'stock_inventory.rs').write_text('use serde::Deserialize;\nuse std::collections::BTreeMap;\n'+decls+summary)
+(s/'stock_inventory.rs').write_text('use serde::Deserialize;\nuse std::collections::{BTreeMap,BTreeSet};\n'+decls+summary+compare)
 # The pinned table uses one line per value, quoted strings, lists, integers
 # and three inline booleans. Require an exact match to TOML when available.
 text=(root/'tables/completions.toml').read_text()
@@ -39,3 +41,4 @@ else:
 
 subprocess.run(['python3','oracle/link.py','vectors.artifacts','inventory','inventory','serde','serde_json'],check=True)
 (s/'inventory_tests.lsrk').write_bytes(subprocess.check_output([s/'inventory'],input=json.dumps(table).encode()))
+(s/'receiver_tests.lsrk').write_bytes(subprocess.check_output([s/'inventory','receivers'],input=json.dumps(table).encode()))

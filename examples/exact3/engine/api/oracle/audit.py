@@ -24,7 +24,7 @@ for line in source.splitlines():
     if 'Arena[' in line or 'arena_new(' in line:
         assert re.fullmatch(r'\s*var \w+: Arena\[u8\]=arena_new\(0\)',line),line
 for kind,n in re.findall(r'FixedArray\[(\w+),\s*(\d+)\]',source):
-    width={'EaInventoryRow':28,'EaFamily':8}.get(kind)
+    width={'EaInventoryRow':28,'EaFamily':8,'EaProtocolRow':16}.get(kind)
     if width is None: width=int(kind[1:])//8
     assert int(n)*width<=4096,(kind,n)
 # Reject mixed literal arithmetic outside the audited numeric library (f64).

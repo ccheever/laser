@@ -20,3 +20,4 @@ python3 oracle/fixtures.py
 cmp "$s/fixtures.lsrk" tests/fixtures.lsrk
 python3 oracle/inventory.py
 cmp "$s/inventory_tests.lsrk" inventory_tests.lsrk
+cmp "$s/receiver_tests.lsrk" receiver_tests.lsrk
