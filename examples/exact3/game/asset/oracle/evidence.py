@@ -37,13 +37,16 @@ assert report['3']['dispatch']['skip_refused']==report['3']['dispatch']['skip_to
 fuzz=(d/'fuzz.log').read_text().splitlines()
 entries={}
 for line in fuzz:
-    name,count,*classes=line.split(' ')
-    if name=='total':
+    if line.startswith('total '):
         continue
+    name,count,*classes=line.split('\t')
     entries[name]=dict(cases=int(count),outcomes=dict(c.rsplit('=',1) for c in classes))
 total=int(fuzz[-1].split()[1])
 assert fuzz[-1].startswith('total ') and total==sum(e['cases'] for e in entries.values())
 assert all(e['cases']>=int(os.environ.get('FUZZ_CASES','1000000'))//10 for e in entries.values())
+# An entry whose every case panics exercised nothing past the panic.
+idle=[n for n,e in entries.items() if all(k.startswith('panic:') for k in e['outcomes'])]
+assert not idle,f'fuzz entries that only panic: {idle}'
 report['3']['fuzz']=dict(command='oracle/fuzz.rs VECTORS CASES SEED (stock and overlay crates linked together)',
     cases_per_entry=int(os.environ.get('FUZZ_CASES','1000000')),seed=int(os.environ.get('FUZZ_SEED','1')),
     total=total,differences=0,entries=entries)

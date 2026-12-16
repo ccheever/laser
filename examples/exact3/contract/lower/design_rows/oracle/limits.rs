@@ -101,3 +101,71 @@ fn order_and_prior_selection() {
         u32::MAX
     );
 }
+
+#[test]
+fn shared_storage_limits() {
+    let count = 65_536u32;
+    let n = count as usize;
+    let ids = (0..count).collect::<Vec<_>>();
+    let mut dst = vec![0; n];
+    let mut flags = [0];
+    let mut answer = [u32::MAX];
+    let mut row = [1, 0, u32::MAX, 1, 8, 0, count];
+    for (mode, expected) in [(0, 0), (count - 1, count - 1), (count, 1), (u32::MAX, 1)] {
+        assert_eq!(
+            cl_rows_theme(u64::MAX, &row, &ids, mode, &mut flags, &mut answer).unwrap(),
+            1
+        );
+        assert_eq!(flags, [1]);
+        assert_eq!(answer, [expected]);
+    }
+    row[6] = u32::MAX;
+    assert_eq!(
+        cl_rows_theme(u64::MAX, &row, &ids, 0, &mut flags, &mut answer).unwrap(),
+        u32::MAX
+    );
+    let mut decl = Vec::new();
+    for i in 0..count {
+        decl.extend([i + 1, i, i + 1]);
+    }
+    let names = vec![b'a'; n];
+    let read = |source, dst: &mut [u32]| {
+        cl_rows_class(
+            &names,
+            &decl,
+            &ids,
+            b"a",
+            source,
+            &mut [0; 6],
+            &mut [0; 5],
+            dst,
+        )
+        .unwrap()
+    };
+    assert_eq!(read(u32::MAX, &mut dst), 2);
+    assert_eq!(dst[0], count - 1);
+    assert_eq!(read(0, &mut dst), 2);
+    assert_eq!(dst[0], 0);
+    assert_eq!(read(count, &mut []), 0);
+    assert_eq!(read(1, &mut []), u32::MAX);
+    let mut offers = vec![];
+    for i in 0..count {
+        offers.extend([i, u32::MAX, u32::MAX, u32::MAX, i, i, i, i]);
+    }
+    let mut places = vec![0; n * 6];
+    let mut rows = [0; 6];
+    let keys = [1, 0, 0, 2, 0, 0].repeat(n);
+    assert_eq!(
+        cl_rows_materialize(&keys, &offers, &mut dst, &mut rows, &mut places).unwrap(),
+        1
+    );
+    assert_eq!(rows, [0, 0, u32::MAX, u32::MAX, u32::MAX, count]);
+    for (place, i) in places.chunks_exact(6).zip(0..count) {
+        assert_eq!(place, [i, i, 0, i, i, i]);
+    }
+    places.pop();
+    assert_eq!(
+        cl_rows_materialize(&keys, &offers, &mut dst, &mut rows, &mut places).unwrap(),
+        u32::MAX
+    );
+}

@@ -46,7 +46,7 @@ function compare(key, input, answer) {
     }
     count++;
 }
-for (const group of ['names','generate','export','import','css','plan','arguments']) {
+for (const group of ['names','generate','export','import','css','plan','arguments','seams']) {
     const lines = readFileSync(new URL(group+'.txt',import.meta.url),'utf8').split('\n');
     for (const line of lines.filter(Boolean)) {
         const [a,b,c] = line.split(' ');

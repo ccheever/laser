@@ -41,3 +41,15 @@ both collision masks, canonical cold bounds, candidate admission and
 the held predicate for target-only rows. World reads and transaction
 publication still use the original Derived implementation. Restore
 tests use the module name restore_contract at this pin.
+
+## Proxy loans
+
+The projection loans the child and root keys, both masks, surface data
+and the bound to K. The bound supplied for a candidate can be a swept
+query. The other endpoint always uses its stored bound. K normalizes the
+missing mask and calls the established spatial intersection and root
+filters. The validation observer uses the original Proxy::read with
+rolling enabled and disabled, with and without a collider. Failure order
+is observable for NaN, infinity, a negative subnormal and an arm on an
+empty root. The sparse tree traces exercise two newly inserted leaves
+while a previous listing is still active.

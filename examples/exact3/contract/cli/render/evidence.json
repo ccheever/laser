@@ -195,20 +195,20 @@
         "refused": true
       },
       {
-        "name": "reject_window",
-        "cwd": "$WORK/fault_window",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 79,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_left",
         "cwd": "$WORK/fault_left",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 74,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_window",
+        "cwd": "$WORK/fault_window",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 79,
         "tests": 81,
         "refused": true
       },
@@ -231,15 +231,6 @@
         "refused": true
       },
       {
-        "name": "reject_short",
-        "cwd": "$WORK/fault_short",
-        "command": "$LASER test excerpt_test.lsrk",
-        "exit": 1,
-        "passed": 80,
-        "tests": 81,
-        "refused": true
-      },
-      {
         "name": "reject_width",
         "cwd": "$WORK/fault_width",
         "command": "$LASER test excerpt_test.lsrk",
@@ -249,8 +240,8 @@
         "refused": true
       },
       {
-        "name": "reject_disk",
-        "cwd": "$WORK/fault_disk",
+        "name": "reject_short",
+        "cwd": "$WORK/fault_short",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
@@ -267,11 +258,11 @@
         "refused": true
       },
       {
-        "name": "reject_newline",
-        "cwd": "$WORK/fault_newline",
+        "name": "reject_disk",
+        "cwd": "$WORK/fault_disk",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
-        "passed": 74,
+        "passed": 80,
         "tests": 81,
         "refused": true
       },
@@ -285,11 +276,11 @@
         "refused": true
       },
       {
-        "name": "reject_file",
-        "cwd": "$WORK/fault_file",
+        "name": "reject_newline",
+        "cwd": "$WORK/fault_newline",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
-        "passed": 77,
+        "passed": 74,
         "tests": 81,
         "refused": true
       },
@@ -299,6 +290,15 @@
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 80,
+        "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_file",
+        "cwd": "$WORK/fault_file",
+        "command": "$LASER test excerpt_test.lsrk",
+        "exit": 1,
+        "passed": 77,
         "tests": 81,
         "refused": true
       },
@@ -402,15 +402,6 @@
         "refused": true
       },
       {
-        "name": "reject_slots",
-        "cwd": "$WORK/fault_slots",
-        "command": "$LASER test cap_test.lsrk",
-        "exit": 1,
-        "passed": 17,
-        "tests": 18,
-        "refused": true
-      },
-      {
         "name": "reject_storage",
         "cwd": "$WORK/fault_storage",
         "command": "$LASER test cap_test.lsrk",
@@ -420,12 +411,12 @@
         "refused": true
       },
       {
-        "name": "reject_prefix",
-        "cwd": "$WORK/fault_prefix",
-        "command": "$LASER test diff_test.lsrk",
+        "name": "reject_slots",
+        "cwd": "$WORK/fault_slots",
+        "command": "$LASER test cap_test.lsrk",
         "exit": 1,
-        "passed": 81,
-        "tests": 83,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
@@ -438,11 +429,11 @@
         "refused": true
       },
       {
-        "name": "reject_anchor",
-        "cwd": "$WORK/fault_anchor",
+        "name": "reject_prefix",
+        "cwd": "$WORK/fault_prefix",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 49,
+        "passed": 81,
         "tests": 83,
         "refused": true
       },
@@ -456,11 +447,11 @@
         "refused": true
       },
       {
-        "name": "reject_context",
-        "cwd": "$WORK/fault_context",
+        "name": "reject_anchor",
+        "cwd": "$WORK/fault_anchor",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 78,
+        "passed": 49,
         "tests": 83,
         "refused": true
       },
@@ -474,11 +465,11 @@
         "refused": true
       },
       {
-        "name": "reject_join",
-        "cwd": "$WORK/fault_join",
+        "name": "reject_context",
+        "cwd": "$WORK/fault_context",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
-        "passed": 81,
+        "passed": 78,
         "tests": 83,
         "refused": true
       },
@@ -488,6 +479,15 @@
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 82,
+        "tests": 83,
+        "refused": true
+      },
+      {
+        "name": "reject_join",
+        "cwd": "$WORK/fault_join",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 81,
         "tests": 83,
         "refused": true
       },
@@ -672,21 +672,21 @@
         "refused": true
       },
       {
-        "name": "reject_id_bytes",
-        "cwd": "$WORK/fault_id_bytes",
-        "command": "$LASER test cap_test.lsrk",
-        "exit": 1,
-        "passed": 17,
-        "tests": 18,
-        "refused": true
-      },
-      {
         "name": "reject_exact_window",
         "cwd": "$WORK/fault_exact_window",
         "command": "$LASER test excerpt_test.lsrk",
         "exit": 1,
         "passed": 79,
         "tests": 81,
+        "refused": true
+      },
+      {
+        "name": "reject_id_bytes",
+        "cwd": "$WORK/fault_id_bytes",
+        "command": "$LASER test cap_test.lsrk",
+        "exit": 1,
+        "passed": 17,
+        "tests": 18,
         "refused": true
       },
       {
@@ -701,15 +701,6 @@
       {
         "name": "reject_shorter",
         "cwd": "$WORK/fault_shorter",
-        "command": "$LASER test diff_test.lsrk",
-        "exit": 1,
-        "passed": 82,
-        "tests": 83,
-        "refused": true
-      },
-      {
-        "name": "reject_right_limit",
-        "cwd": "$WORK/fault_right_limit",
         "command": "$LASER test diff_test.lsrk",
         "exit": 1,
         "passed": 82,
@@ -732,6 +723,15 @@
         "exit": 1,
         "passed": 11,
         "tests": 18,
+        "refused": true
+      },
+      {
+        "name": "reject_right_limit",
+        "cwd": "$WORK/fault_right_limit",
+        "command": "$LASER test diff_test.lsrk",
+        "exit": 1,
+        "passed": 82,
+        "tests": 83,
         "refused": true
       },
       {

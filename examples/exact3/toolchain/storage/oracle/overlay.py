@@ -46,10 +46,14 @@ def install(base):
     let (a,b)=(origin.as_bytes(),cache.as_os_str().as_bytes());
     let mut scratch=vec![0;crate::xtc::xtc_local_record_bound(a,b).unwrap() as usize];
     crate::xtc::xtc_local_checked(a,b,&read.bytes,&mut scratch).unwrap()''')
+    assert s.count('pub struct Places(Vec<Place>);')==1
+    s=s.replace('pub struct Places(Vec<Place>);','pub struct Places(crate::xtc_resolver::Locations);')
+    s=s.replace('type Place = (PathBuf, Option<(u64, u64)>);','')
+    s=replace(s,'path','        self.0.path(index)')
     s=replace(s,'confirm','''        crate::xtc_storage::observe();
         crate::xtc_resolver::recheck(&self.0,None)''')
     s=replace(s,'holds','''        crate::xtc_storage::observe();
-        crate::xtc_resolver::recheck(std::slice::from_ref(&self.0[index]),Some(held))''')
+        crate::xtc_resolver::recheck(&self.0,Some((index,held)))''')
     s=replace(s,'resolve_cache','    crate::xtc_resolver::resolve(path)')
     s=replace(s,'entered','    crate::xtc_resolver::entered(spelt)')
     s=replace(s,'separate','''    crate::xtc_storage::observe();

@@ -232,7 +232,7 @@ def build():
     from base import verify_base
     stage["base_snapshot"],stage["base_matches"]=verify_base()
     from schemas import siblings
-    assert files==["vendor/base/text"]+libm+num+color+["types","timeline_rows","wasm_runtime","engine_index"]+entries
+    assert files==["vendor/base/text"]+libm+num+color+["types","timeline_rows","clock_rows","wasm_runtime","engine_index"]+entries
     seen={}
     for name in files:
         for item in re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",source([name]),re.M):
@@ -267,6 +267,7 @@ def build():
 def replay(body):
     global stage
     stage = report["rung2"]
+    stage["clock_contracts"]=json.loads(call("python3","-B",oracle/"contracts.py"))
     cases=harvest()
     from schemas import storage_tests
     for key in cases:

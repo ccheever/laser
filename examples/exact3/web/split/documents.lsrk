@@ -50,7 +50,7 @@ pub fn web_split_tab(tab: Slice[u8], panel: u8, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if panel>1: return -3
 	if base_validate(tab)!=as_u64(tab.len): return -2
-	if panel==0 or tab.len==0: return 0
+	if panel==0: return 0
 	var pos: u32=0
 	if not web_split_put(edit dst:, edit pos:, text: b"typeof globalThis.__exactLoaded==='undefined'||nav[0]==="): return -1
 	if not web_split_put(edit dst:, edit pos:, text: tab): return -1
@@ -136,3 +136,29 @@ pub fn web_split_styles(store: Slice[u8], rows: Slice[u32], headers: u32, module
 	var n: u32=0
 	if not web_split_put(edit dst:, edit pos: n, text: module): return -1
 	return as_i64(n)
+
+from "static_pages.lsrk" import web_pages_static
+
+// Resolve matched document slots against the route metadata once the
+// plan owner has supplied matches. The route is NONE when no match exists.
+// Metadata rows are [notfound, render-is-build, pages start, pages length].
+@export_abi
+pub fn web_split_route_rows(store: Slice[u8], routes, matches: Slice[u32], edit docs: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if routes.len%4!=0: return -3
+	if matches.len>docs.len/3: return -1
+	for i in 0..<matches.len:
+		let id=matches[i]
+		let p=3*i
+		docs[p]=id
+		docs[p+1]=0
+		docs[p+2]=0
+		if id==WEB_SPLIT_NONE: continue
+		if id>=routes.len/4: return -3
+		let q=id*4
+		if routes[q]>1 or routes[q+1]>1: return -3
+		if not web_split_span(store:, start: routes[q+2], count: routes[q+3]): return -2
+		let pages=store.tail(routes[q+2]).take(routes[q+3])
+		docs[p+1]=routes[q]
+		if web_pages_static(build: routes[q+1]==1, pages: pages): docs[p+2]=1
+	return as_i64(matches.len)
