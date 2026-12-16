@@ -73,3 +73,12 @@ AtSpan table and byte store, as in repro/resolve.lsrk. Please name the
 live selection and release calls in LEAD-NOTES.md when available. The
 current NEEDS.md lists the plan and provider operations. No shared type
 or owner changed here.
+
+### Resident tree operation
+
+The native framework and SDK resource jobs both call
+build::resident::copy_dir(source, destination, false). Please expose
+a job for the two OS path handles with skip_exact false, retaining
+resolve_path, canonical containment refusal and copy_entries error
+order. The shared AtGraph carries the source stores. repro/tree.lsrk
+selects the two handles without duplicating the resident owner.

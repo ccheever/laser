@@ -30,4 +30,11 @@ def generate(work):
         assert token in body
         body=body.replace(token,original)
     fs=Path('oracle/filesystem.rs').read_text().replace('DISCOVERY_BODY',block(main,'pub fn discover_swift_sources','/// Discover and validate'))
+    framework=(source/'frameworks.rs').read_text()
+    stage=block(framework,'    fn stage(&self','\n}\n')
+    stage=stage.replace('use std::os::unix::fs::symlink;', '').replace('super::super::resident::copy_dir','copy_dir').replace('dir.is_dir()','probe_dir(&dir)').replace('copy.is_symlink() || copy.exists()', 'false')
+    tasks=Path('oracle/staging.rs').read_text().replace('IMAGE_STAGE',stage)
+    tasks=tasks.replace('IMAGE_ROW',block(framework,'struct Framework','fn check_tree'))
+    tasks=tasks.replace('IMAGE_CHECK', block(framework,'        for framework in &dynamic','        args.extend(strings').replace('in &dynamic', 'in dynamic'))
+    body+='\nmod staging {\nuse std::fs;\n'+tasks+'\n}\n'
     (work/'ownership.rs').write_text(body+'\nmod filesystem {\n'+fs+'\n}\n')

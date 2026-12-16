@@ -118,6 +118,7 @@ fn main(){
     let mut state=1024u32;
     let mut discovery=0usize;
     let mut native=0usize;
+    let mut stage=0usize;
     let mut providers=0usize;
     for index in 0..if stress {1_000_000} else {45} {
         state=state.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -127,6 +128,11 @@ fn main(){
         if stress{assert_call(index,"providers",mode,&s,&v,ffi::at_packages_providers);}
         else{emit("providers",mode,&s,&v);}
         providers+=1;
+        let (mode,s,v)=staging::case(k);
+        if stress{assert_call(index,"stage",mode,&s,&v,ffi::at_packages_stage);}
+        else{emit("stage",mode,&s,&v);}
+        stage+=1;
+
         let (mode,s,v)=admission::case(k);
         if stress{assert_call(index,"native",mode,&s,&v,ffi::at_packages_native);}
         else{emit("native",mode,&s,&v);}
@@ -136,6 +142,7 @@ fn main(){
     }
     if stress{println!("discovery {discovery}");}
     if stress{println!("native {native}");}
+    if stress{println!("stage {stage}");}
     if stress{println!("providers {providers}");}
 }
 mod admission {

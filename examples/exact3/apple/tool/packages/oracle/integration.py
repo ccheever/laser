@@ -269,8 +269,8 @@ def install():
     a=txt.index('        let dependencies = tool')
     b=txt.index('        let plist = path',a)
     txt=txt[:a]+"""        let output=tool(&["otool","-arch",arch,"-L",input])?;
-        let dependencies=super::bridge::strings(&super::bridge::write(|dst|
-            super::bridge::ffi::at_packages_image(2,output.as_bytes(),dst)));
+        let dependencies=super::bridge::write(|dst|
+            super::bridge::ffi::at_packages_image(2,output.as_bytes(),dst));
 """+txt[b:]
     a=txt.index('        let (base, rpath)')
     b=txt.index('        let root = base.join',a)
@@ -280,7 +280,20 @@ def install():
 """+txt[b:]
     a=txt.index('        for framework in &dynamic')
     b=txt.index('\n    }',a)
-    f.write_text(txt[:a]+(adapter/'embed.rs').read_text()+txt[b:])
+    txt=txt[:a]+(adapter/'embed.rs').read_text()+txt[b:]
+    a=txt.index("struct Framework<'a>")
+    b=txt.index("fn check_tree",a)
+    txt=txt[:a]+(adapter/'staging.rs').read_text()+txt[b:]
+    a=txt.index("impl<'a> Framework<'a>")
+    b=txt.index('        let target=',a)
+    txt=txt[:a]+'''fn inspect(path:&Path,triple:&str)->Result<Option<Vec<u8>>,String>{
+'''+txt[b:]
+    a=txt.index('        Ok(Some(Self {')
+    b=txt.index('pub(super) fn embed',a)
+    txt=txt[:a]+'''        Ok(Some(image_row(path,name,current.as_deref(),arch,fat,&id,&dependencies)))
+}
+'''+txt[b:]
+    f.write_text(txt.replace('Framework::inspect(path, triple)','inspect(path, triple)').replace('dynamic.push(framework)','dynamic.extend(framework)'))
 
     shutil.copyfile(adapter/'constants.rs',work/'constants.rs')
     subprocess.run(['rustc','--edition=2021','-Awarnings','constants.rs','-L','.','-lstatic=packages'],cwd=work,check=True)

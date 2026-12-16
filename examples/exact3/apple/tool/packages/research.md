@@ -528,3 +528,26 @@ replays passed. The initial sample missed a removed tag and length
 guard. Tests of short, long, invalid-tag and non-Boolean completions
 made all four sampled changes fail. See oracle/native-initial.tsv
 and oracle/native.tsv on 3214567e.
+
+## Framework stage
+
+[observed] The adapter no longer holds Framework objects or a dynamic
+list of them. K reads the inspected rows into AtPackagesImage storage,
+resolves dependencies in order, and issues the copy, version aliases,
+cleanup and optional lipo calls. An unresolved dependency emits its
+exact terminal error after the earlier admitted work. One million
+generated image groups matched the pinned Rust stage statements.
+The recorder sees each cleanup directory probe and captures the host
+operations. The twelve fixture plans and both signed probes passed.
+
+[observed] The staging sample initially missed truncated version
+and malformed dependency fields. An all-prefix test, a short
+header that would reparse at zero and a bad dependency payload
+made both changes fail. All four mutations refused on 3214567e.
+See oracle/staging-initial.tsv and oracle/staging.tsv.
+
+[inferred] Retain partial status. The inspection half still uses
+check_tree, mac_framework_alias, lipo and vtool observations, and
+serde_json::Value for the plist. The host still executes filesystem
+operations and resident::copy_dir. The emitted instruction sequence
+requires additional bytes until consumed.

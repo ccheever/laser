@@ -42,4 +42,6 @@ faults = [
     ("provider_files",'b"Bindings.swift"','b"Bindingz.swift"',"providers"),
     ("admission",'let resident=s[2]==1','let resident=s[1]==1',"native"),
     ("module_root",'leaf: b"modules/apple"','leaf: b"modules/Apple"',"native"),
+    ("image_files",'suffix: b"_CodeSignature"','suffix: b"_CodeSigned"',"stage"),
+    ("image_order",'if r.fat==1:', 'if r.fat==0:',"stage"),
 ]
