@@ -22,7 +22,8 @@ def code():
     body=source([base+"text",base+"libm/integral","types","shared/records","words","ratio"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
     main=source(["shapes/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
-    callbacks=source(["shared/linked/animation","shared/linked/entry_parsers"])
+    callbacks=source(["style_viewport","svg/length","svg/paint","svg/filter","effects/backdrop",
+                      "shared/linked/animation","shared/linked/entry_parsers","shared/linked/effect_link"])
     return focus(body+main+callbacks,main,tests())
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:

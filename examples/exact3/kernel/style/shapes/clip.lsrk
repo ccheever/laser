@@ -1,4 +1,5 @@
-from "types.lsrk" import KsClipPath, KsSpan
+from "types.lsrk" import KsClipPath, KsSpan, KsGrammar
+from "api.lsrk" import ks_effects_grammar_link, ks_effects_picker, ks_grammar_new
 from "records.lsrk" import KsClipCommand
 
 // A URL is a borrowed byte range. Paths are the provider's seven-word
@@ -101,8 +102,24 @@ fn ks_clip_path_css(tag,rule: u32,id: Slice[u8],shape: Slice[u64],rows: Slice[u3
 @export_abi
 fn ks_clip_path_parse(linked: bool,s: Slice[u8],edit shape: Slice[u64],edit rows: Slice[u32],edit commands: Slice[u32],edit id: Slice[u8]) -> KsClipPath:
 	facets fuel
-	if not linked: return KsClipPath(tag: 4,url: 0,rule: 0,commands: 0,shape: 0)
-	var r=ks_clip_path_grammar(s:,edit shape:,edit rows:,edit commands:)
+	var state=ks_grammar_new()
+	if linked: state=ks_clip_register(state)
+	return ks_clip_dispatch(state:,web: true,s:,edit shape:,edit rows:,edit commands:,edit id:)
+
+@export_abi
+fn ks_clip_register(state: KsGrammar) -> KsGrammar:
+	var next=state
+	let changed=ks_effects_grammar_link(web: true,edit state: next)
+	return next
+
+@export_abi
+fn ks_clip_dispatch(state: KsGrammar,web: bool,s: Slice[u8],edit shape: Slice[u64],edit rows: Slice[u32],edit commands: Slice[u32],edit id: Slice[u8]) -> KsClipPath:
+	facets fuel
+	let request=ks_effects_picker(state:,web:,kind: 1,css: s,edit shape:,edit rows:,edit commands:)
+	var r=request.clip
+	if request.status==3:
+		r.tag=5
+		return r
 	if r.tag==1:
 		if r.commands>id.len:
 			r.tag=6
@@ -152,3 +169,17 @@ fn ks_clip_equal(a,b: KsClipPath,leftId,rightId: Slice[u8],leftShape,rightShape:
 	for i in 0..<leftRows.len:
 		if leftRows[i]!=rightRows[i] and ((leftRows[i]|rightRows[i])&0x7fffffff)!=0: return false
 	return true
+
+// The ABI lends a span of segment words. Clients never interpret
+// the provider's layout or turn a verb into an operand count.
+@export_abi
+fn ks_clip_word_span(clip: KsClipPath,rows: Slice[u32]) -> KsSpan:
+	return KsSpan(first: 0,count: 7*ks_clip_path_commands(clip:,rows:))
+
+@export_abi
+fn ks_clip_command_at(clip: KsClipPath,rows: Slice[u32],index: u32) -> KsClipCommand:
+	if index>=ks_clip_path_commands(clip:,rows:): return ks_clip_command(0)
+	let offset=index*7
+	var cmd=ks_clip_command(rows[offset])
+	if cmd.letter!=0: cmd.first+=offset
+	return cmd

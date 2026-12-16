@@ -44,3 +44,7 @@ corner_order	KsCornerShape(tl: 0,tr: 1,br: 2,bl: 3)	KsCornerShape(tl: 0,tr: 1,br
 corner_bits	exponentBits: as_u32(values[index])	exponentBits: 0
 corner_session	ks_css_link(group: 4,web: true	ks_css_link(group: 3,web: true
 corner_source	if entry.origin==1:	if entry.origin==0:
+effect_route	ks_effects_picker(state:,web:,kind: 1	ks_effects_picker(state:,web:,kind: 0
+effect_link	ks_effects_grammar_link(web: true	ks_effects_grammar_link(web: false
+command_offset	cmd.first+=offset	cmd.first+=0
+word_span	count: 7*ks_clip_path_commands	count: 6*ks_clip_path_commands

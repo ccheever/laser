@@ -26,7 +26,7 @@ def suites(c,folder,env):
         if env:
             calls = sorted(set(trace.read_text().splitlines()))
             c.stage.setdefault("bindings",{})[package]=calls
-            assert "ks_clip_path_parse" in calls and "ks_shape_outside_parse" in calls
+            assert "ks_clip_dispatch" in calls and "ks_shape_outside_parse" in calls
             if package=="exact-kernel-style":
                 assert "ks_corner_outline" in calls and "ks_corner_inner_outline" in calls
             print(package,calls,flush=True)

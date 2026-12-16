@@ -6,6 +6,11 @@ here = Path(__file__).parent/"adapter"
 
 def apply(dest):
     root = dest/"kernel/style/src"
+    # Deliver the public link event to K. Preserve the filter owner's handler.
+    effects = root/"style/effects.rs"
+    old = effects.read_text()
+    assert old.count("pub fn link() {")==1
+    effects.write_text(old.replace("pub fn link() {", "pub fn link() {\n    crate::clip::register();"))
     for name in ["corner","shape","clip"]:
         path = root/(name+".rs")
         old = path.read_text()
