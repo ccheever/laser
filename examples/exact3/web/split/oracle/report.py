@@ -55,6 +55,7 @@ def vectors(ev,data):
     ev['rung2']['fresh_mutations']=dict(files=fresh,compiler_pin=ev['compiler_pin'])
     ev['rung2']['vectors']=dict(Counter(row[0] for row in data['cases']))
     ev['rung2']['vectors']['runtime']=len(Path('oracle/runtime.tsv').read_text().splitlines())
+    ev['rung2']['vectors']['files']=len(Path('oracle/files.tsv').read_text().splitlines())
     tests=re.findall(r'^test (regions::\w+::web_split_\w+) \.\.\. ok$',(work/'harvest-result.log').read_text(),re.M)
     assert tests
     ev['rung2']['harvest_tests']=sorted(tests)

@@ -1,0 +1,23 @@
+{
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "workload": "file map including host crossing",
+  "rows": [
+    "256 281128 63083 2236125",
+    "256 281128 45000 2837875",
+    "256 281128 39375 2186875",
+    "256 281128 47208 2828042",
+    "256 281128 53291 2588208",
+    "256 281128 45083 2149500",
+    "256 281128 44083 2563958"
+  ],
+  "columns": [
+    "documents",
+    "flat_bytes",
+    "rust_ns",
+    "k_ns"
+  ],
+  "peak_rss_bytes": 8585216
+}

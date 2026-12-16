@@ -346,3 +346,31 @@ the route-request size limit. Both route-request outputs measured 52,523
 bytes with a 51,231-byte ceiling. Their scratch prefixes differed. The
 routes dependent failed the same five tests with the same messages on
 both builds. The remaining 39 web failures have no paired reference run.
+
+## Shared file map
+
+[observed] After the lead published WebFile, the adapter stopped looking
+up activation bytes in Files and stopped inserting or editing files.
+The two K operations load an arena pair from the flat host map. One reads
+the requested activation slices. The other edits the documents in order
+and inserts assets only when a script was placed. Rust still resolves
+routes, supplies activation ranges, holds the import map and converts
+the returned census. The row remains partial.
+
+[observed] The first file-map checkpoint passed 260 tests on all four
+execution modes and 16 original split tests. Bypassing either new export
+failed routed_data_apps_share_authenticated_modules. Restoring each
+made the same test pass. A million generated maps exercised arbitrary
+content bytes, duplicate paths, malformed lengths, truncation, invalid
+path UTF-8 and capacity. Each of the five result classes had 200,000
+cases. Four fixed Rust examples compare the complete serialized files
+after inline, scripted, mixed and no-op updates.
+
+[observed] The first paired measurement for 256 edits and two inserts
+started with owned maps and compared all 281,128 flat bytes. Across
+seven pairs, Rust had a 0.045 ms median and K including host conversion
+had a 2.564 ms median. The process peaked at 8,585,216 bytes. The K
+wrapper has to flatten and restore the whole map. Keeping the map in K
+between publication phases would avoid that round trip. The other groups
+must share a publication root to test this. The benchmark excludes
+route selection and activation reads. Keep shipping Rust.

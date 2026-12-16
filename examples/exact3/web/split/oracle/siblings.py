@@ -37,3 +37,4 @@ from "codec.lsrk" import base_decode64, base_encode64
         return text[i:j+end.start() if end else len(text)].rstrip()+'\n'
     (work/'static_pages.lsrk').write_text(definition(common,'fn web_pages_eq(')+
         definition(owner,'@export_abi\npub fn web_pages_static('))
+    shutil.copyfile(parent/'shared/file_map.lsrk',work/'file_map.lsrk')

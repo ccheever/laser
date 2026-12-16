@@ -77,11 +77,14 @@ def text_cases(run,source):
     split=(base/'data_split.rs').read_text()
     i=split.index('    Some(format!(',split.index('fn tab_panel_active_expr('))
     rust+='fn tab_expr(tab:&str)->Option<String>{\n'+split[i:split.index('\n}',i)+2]+'\n'
+    parent=Path(os.environ.get('WEB_PARENT','..')).resolve()
+    rust+='mod host {\n'+(parent/'shared/adapter/file_map.rs').read_text()+'\n}\n'
     ref=work/'text_readers.rs'
     ref.write_text(rust)
     run('rustc','--edition=2021','-O','oracle/reads.rs','-L',work,'-lstatic=websplit','-o',work/'reads',
         env=dict(os.environ,BINDINGS=str(work/'websplit.rs'),REFERENCE=str(ref)))
-    wrapped,arrows,modules,scalars,tabs=json.loads(run(work/'reads'))
+    wrapped,arrows,modules,scalars,tabs,maps=json.loads(run(work/'reads'))
+    assert sum(maps)==1000000 and all(maps)
     assert sum(tabs)==1000000 and all(tabs)
     assert sum(modules)==1000000 and all(modules)
     assert sum(scalars)==0x110000-0x800 and all(scalars)
@@ -90,4 +93,5 @@ def text_cases(run,source):
                 initializer=dict(zip(('inert','captured','utf8'),arrows)),
                 style_modules=dict(zip(('unchanged','rewritten','capacity','utf8'),modules)),
                 tab=dict(zip(('empty','written','capacity','utf8','no_panel'),tabs)),
+                file_map=dict(zip(('stored','capacity','utf8','truncated','bad_length'),maps)),
                 scalar_identifiers=dict(zip(('boundary','identifier'),scalars)))

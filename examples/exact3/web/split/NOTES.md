@@ -1,6 +1,6 @@
 ## For the lead
 
-Use lexical order in split with arms, census, documents, initializer,
+Use lexical order in split with arms, census, documents, files, initializer,
 library, publication, runtime and selector. No change to types.lsrk
 requested. Stage one types.lsrk and base snapshot 007. The tested join
 uses embed, chunks, sanitize, facts, data, routing, pages, surfaces, regions
@@ -28,3 +28,14 @@ the updated bytes, import map ranges and digests, ordered paths and census
 JSON in the same publication. The adapter still commits to the Rust
 WebPrepared and materializes a serde_json::Value. See BLOCKERS.md for
 small examples of information missing at the current K interface.
+
+
+The split group now imports WebFile from shared/file_map.lsrk for the
+read and write phases. The flat host adapter carries the complete map
+in and out. No extension to WebFile is needed for these edits. The next
+missing publication inputs are the URL-to-route lookup with fallback,
+the activation ranges per path, the source map written-notfound flag,
+the literal header and tag facts and the mutable Census.regions,
+ImportMap and SplitOutcome records. The file map has no fields for those.
+The K writer supplies the region JSON and import map digest. The enclosing
+publisher still materializes the Value, ranges and scripted paths.

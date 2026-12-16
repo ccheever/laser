@@ -23,9 +23,18 @@ compiler, Oxc and the rest of the web publisher. Keep shipping Rust.
 | data_library::through, accessor, splice | web_split_through, web_split_accessor, web_split_splice | K orders edits and writes replacements |
 | data_split::admitted, shares | web_split_route_rows, web_split_admitted | K calls the pages group’s web_pages_static on render and pages fields and counts distinct routes and static documents. Rust matches URLs, supplies source map and eligibility facts and combines the gates |
 | data_split::tab_panel_active_expr | web_split_tab | Rust resolves the parent, scope and item expression |
-| data_split::split | web_split_styles, web_split_group, web_regions_data_split, web_split_open, web_split_document, web_split_census | K rewrites SDUI through surfaces, groups activations, hashes chunks, orders integrity entries, edits documents and emits census JSON. Rust supplies plan facts, sequences phases, converts JSON to Value and commits files |
+| data_split::split | web_split_activations, web_split_files, web_split_styles, web_split_group, web_regions_data_split, web_split_open, web_split_document, web_split_census | K rewrites SDUI through surfaces, groups activations, hashes chunks, orders integrity entries, edits documents and appends modules in the shared file map, and emits census JSON. Rust supplies plan facts, sequences phases, converts JSON to Value and installs the returned map |
 | data_split::runtime, boot, route_module, chain | web_split_runtime, web_split_boot, web_split_module, web_split_chain | K chooses browser bytes and ancestor order |
 | Test-only armed, statement_texts, seeded and both test files | Rust oracle | Original assertions and injected faults stay in Rust |
+
+The file operations import WebFile and the functions of shared/file_map.lsrk.
+K owns the index and byte arenas until it returns. An activation request
+holds a path span and a half-open document range. Each edit also carries
+markup and boot spans. The publisher reads from the original flat map,
+applies edits in order, then inserts the ordered module and runtime inputs
+if at least one document was scripted. A repeated asset key takes the last
+value. The adapter uses the lead's flat and unflat functions. A missing
+path returns -4 and failed insertion returns -5. Partial output is discarded.
 
 The caller owns all input tables and lends unpublished buffers. K owns
 the contents of its working indexes and output prefixes. No reference
@@ -79,9 +88,9 @@ directory, checks both test files byte for byte and changes only the copy.
   The five-site comparison uses a separate test function in the scratch
   library to compare paths and bytes directly.
 
-The eight production K files contain 1,204 lines. The harness under oracle
-has 2,053 source lines plus 14 in check.sh. The adapter under oracle/adapter
-adds 424 lines. The separate repro directory has 81 lines. These counts
+The nine production K files contain 1,275 lines. The harness under oracle
+has 2,331 source lines plus 14 in check.sh. The adapter under oracle/adapter
+adds 452 lines. The separate repro directory has 81 lines. These counts
 exclude manifests, lockfiles, vectors, generated bindings and the unchanged
 base snapshot. None of the harness, adapter or reproducer lines counts as
 ported.

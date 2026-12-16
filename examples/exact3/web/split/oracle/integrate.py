@@ -8,6 +8,8 @@ def install():
     prepare()
     with (tree/'web/src/regions.rs').open('a') as f:
         f.write('\n'+(adapter/'bridge.rs').read_text())
+        shared=Path(os.environ.get('WEB_PARENT','..'))/'shared/adapter/file_map.rs'
+        f.write('\nmod split_map {\n'+shared.read_text()+'\n}\n')
     for file,name in [('data_library','semantic'),('data_arms','selector')]:
         with (regions/(file+'.rs')).open('a') as out:
             out.write('\n'+(adapter/(name+'.rs')).read_text())
@@ -27,7 +29,10 @@ def install():
     s=doc.read_text()
     a=s.index('    let mut routes: BTreeMap')
     b=s.index('    let mut placed',a)
-    s=s[:a]+'    let mut candidates=Vec::new();\n'+(adapter/'styles.rs').read_text()+s[b:]
+    s=s[:a]+'    let mut candidates=Vec::new();\n'+(adapter/'styles.rs').read_text()+(adapter/'activations.rs').read_text()+s[b:]
+    assert s.count('&files[file][range.clone()]')==1
+    s=s.replace('        let activation =\n            std::str::from_utf8(&files[file][range.clone()])',
+        '        let (raw,rest)=source.split_at(range.len());\n        source=rest;\n        let activation=std::str::from_utf8(raw)')
     a=s.index('        let mut module = route_module(')
     b=s.index('        let (shared, agrees)',a)
     s=s[:a]+'''        let raw=route_module(activation,census)?;
@@ -39,7 +44,8 @@ def install():
         a=s.index(start)
         b=s.index(end,a)
         s=s[:a]+(adapter/(source+'.rs')).read_text()+s[b:]
-    doc.write_text(s)
+    assert s.count('    files.append(&mut region_files);')==1
+    doc.write_text(s.replace('    files.append(&mut region_files);',''))
     (work/'safe.rs').write_text((work/'websplit.rs').read_text())
     subprocess.run(['rustc','--edition=2021','--crate-name=split_k','--crate-type=rlib',work/'safe.rs',
                     '-O','-L',work,'-lstatic=websplit','-o',work/'libsplit_k.rlib'],check=True)

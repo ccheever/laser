@@ -6,6 +6,15 @@ import replay
 def signature(file):
     kind=file.stem
     h=hashlib.sha256(file.read_bytes())
+    if kind in ('arms','census','documents','publication'):
+        # These four samples postdate the policy vectors and all guard
+        # fixes. Exclude independent selector and file-map cases.
+        for p in sorted(Path('oracle').glob('*.lsrk')):
+            if p.name not in ('files.lsrk','selector.lsrk'): h.update(p.read_bytes())
+        for test in replay.cases():
+            if not re.search(r'fn test_web_split_(files|selector)_',test): h.update(test.encode())
+        h.update(Path('oracle/runtime.tsv').read_bytes())
+        return h.hexdigest()
     if kind=='runtime':
         h.update(Path('oracle/runtime.tsv').read_bytes())
         h.update(Path('oracle/runtime_tests.lsrk').read_bytes())

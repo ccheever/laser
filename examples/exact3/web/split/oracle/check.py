@@ -70,6 +70,14 @@ def harvest():
     body=source[source.index('fn runtime('):source.index('\n}',source.index('fn runtime('))+2]
     (work/'reference.rs').write_text(body+'\n')
     if mode=='bench': return
+    parent=Path(env.get('WEB_PARENT','..')).resolve()
+    oracle=work/'map.rs'
+    oracle.write_text('mod host {\n'+(parent/'shared/adapter/file_map.rs').read_text()+'\n}\n'+Path('oracle/map.rs').read_text())
+    run('rustc','--edition=2021','-O',oracle,'-o',work/'map')
+    files=run(work/'map')
+    paths=Path('oracle/files.tsv')
+    if mode=='harvest': paths.write_text(files)
+    assert files==paths.read_text()
     oracle=work/'oracle.rs'
     oracle.write_text(body+'\n'+Path('oracle/runtime.rs').read_text())
     run('rustc','--edition=2021','-O',oracle,'-o',work/'harvest')
@@ -135,6 +143,8 @@ def main():
         print(sample)
         Path('baseline.json').write_text(json.dumps(sample,indent=2)+'\n')
         import scale
+        files=scale.map_measure(run,work,ev)
+        Path('file-cost.json').write_text(json.dumps(files,indent=2)+'\n')
         census=scale.measure(work,ev)
         Path('scale.json').write_text(json.dumps(census,indent=2)+'\n')
         return

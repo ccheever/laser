@@ -3,6 +3,8 @@
 include!(env!("BINDINGS"));
 include!(env!("REFERENCE"));
 
+include!("map_cases.rs");
+
 fn main() {
     let mut state=0xa48c176du32;
     let mut next=||{state=state.wrapping_mul(1664525).wrapping_add(1013904223); (state>>8) as usize};
@@ -148,5 +150,6 @@ fn main() {
         assert_eq!(out[cap],0xa5,"tab {i}: {input:?}");
         tabs[class]+=1;
     }
-    println!("[{:?},{:?},{styles:?},{scalars:?},{tabs:?}]",classes[0],classes[1]);
+    let maps=map_cases(next);
+    println!("[{:?},{:?},{styles:?},{scalars:?},{tabs:?},{maps:?}]",classes[0],classes[1]);
 }

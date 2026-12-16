@@ -11,7 +11,7 @@ do not credit the rest of any file as complete.
 |---|---|---|---:|
 | data_arms.rs | Parse edited ECMAScript modules with the first Oxc diagnostic | 141–148, 163, 277, 343 | 11/358 (3.1%) |
 | data_library.rs | Read a module into a scope-resolved activation and recheck the edited scopes | 152–279, 296, 475–479, 482 | 135/539 (25.0%) |
-| data_split.rs | Publish against the enclosing web plan and its mutable file and census state | 83–89, 147–150, 162, 166–168, 213, 217–232, 294–295, 319, 325, 339, 348 | 38/370 (10.3%) |
+| data_split.rs | Publish against the enclosing web plan and its census and import map state | 83–89, 147–150, 162, 166–168, 213, 217–232, 295, 319, 325, 339 | 36/370 (9.7%) |
 
 Run `./check.sh k` followed by `./repro/check.sh` from split with the
 lane environment. The four K examples append to the same staged unit.
@@ -34,8 +34,9 @@ exited 1 as recorded under Friction. None counts as an acceptance test.
   source map and activation ranges. A host I/O completion cannot determine
   them from filenames. K derives the page flag via web_pages_static and owns style rewriting, document edits and census
   JSON. Rust still orders phases, reports plan and file errors, updates
-  the import map, converts JSON into serde_json::Value and commits files
-  and census. The conversion counts as host work under R10.
+  the import map, converts JSON into serde_json::Value and installs the returned
+  file map and census. Activation lookup, document edits and region file
+  insertion now run against the shared K file map. The conversion counts as host work under R10.
 
 See split/NOTES.md for the requested provider interfaces. The three gaps
 are integration dependencies. No compiler fix is assumed for them.

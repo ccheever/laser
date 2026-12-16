@@ -138,6 +138,29 @@ fn web_split_words(raw: Slice[u8], edit words: Slice[u32]) -> bool:
             lines.append('return '+check)
         yield '\n\t'.join(lines)+'\n'
 
+    for i,row in enumerate(Path('oracle/files.tsv').read_text().splitlines()):
+        raw,pool,edits,assets,expected,size,read=row.split('\t')
+        lines=[f'\npub fn test_web_split_files_{i}() -> bool:', 'facets fuel',
+               'var empty: FixedArray[u32,1]=fixed_new()']
+        if i==0:
+            length=int(size)
+            request=inputs('requests',[[0,6,1,length-1,6,7,length-1,length]])
+            want=bytes.fromhex(read)
+            lines.append(f'var src: FixedArray[u8,{len(want)}]=fixed_new()')
+            query=f'web_split_activations(flat: {literal(bytes.fromhex(raw))}, names: {literal("a.htmlβ.html")}, {request}, edit dst: BUF)'
+            lines.append('if '+query.replace('BUF',f'src.as_mut_slice().take_mut({len(want)-1})')+'!=-1: return false')
+            lines.append('if '+query.replace('BUF','src.as_mut_slice()')+f'!={len(want)}: return false')
+            lines.append(f'if not src.as_slice().eq_at(0,{literal(want)}): return false')
+        args=inputs('edits assets',[[int(x) for x in a.split(',') if x] for a in [edits,assets]])
+        text=bytes.fromhex(expected)
+        n=len(text)
+        lines.append(f'var dst: FixedArray[u8,{n}]=fixed_new()')
+        call=f'web_split_files(flat: {literal(bytes.fromhex(raw))}, store: {literal(bytes.fromhex(pool))}, {args}, edit dst: BUF)'
+        lines.append('if '+call.replace('BUF',f'dst.as_mut_slice().take_mut({n-1})')+'!=-1: return false')
+        lines.append('if '+call.replace('BUF','dst.as_mut_slice()')+f'!={n}: return false')
+        lines.append(f'return dst.as_slice().eq_at(0,{literal(text)})')
+        yield '\n\t'.join(lines)+'\n'
+
 def normalize(selectors,examples):
     # Keep the shared plan once per fixture. Only code slices whose length
     # matches the three-op router projection can be inspected by K.
