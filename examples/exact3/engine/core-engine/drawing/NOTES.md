@@ -22,6 +22,12 @@ that remains valid until the next mutation would remove that cache and
 the DrawFailure loan. The open DrawIdentity, DrawList and DrawRequest
 seams need authenticated API handles with the same lifetime.
 
+The ledger now builds the full shared name index before any lookup.
+ce_drawer_find requires a Slice[u8]. The compiler disallows lending
+text.as_slice() from a persistent field. An overload taking the
+retained Arena[u8] directly would remove the temporary K byte copy
+on every issue, status query and name lookup.
+
 The engine retains its inner revision and work capabilities through a
 drawing call.
 Draw publication has a separate outer clock. The CeDrawingHead owner
@@ -48,6 +54,11 @@ and Apple failures. This is intentional. Preserve the failing gate
 when aggregating the results. The 41 worker tests do not require
 drawing. The 7 motion tests reach the core-link predicates, and both
 Apple Canvas session input tests and the engine cancellation test pass.
+
+The 86-file engine, drawing and paint join passes laser check. The
+full manifest at 03cc742837 reports CeProjection in both types.lsrk
+and snapshot/mount.lsrk. The snapshot owner and shared record need
+distinct names before the full graph can assemble.
 
 ## Shared lifecycle integration
 

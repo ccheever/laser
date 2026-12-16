@@ -64,10 +64,10 @@ def stage(folder,name,tests):
             body+="\nowner CeRegTiny:"+methods.split("fn reg_observe")[0].replace("arena_new(0)","arena_new(120)")
         body=kernels+"\n"+body
     if tests and name=="ledger":
-        # Two rows, three bytes, one edge and one ticket. Exercise both
+        # Two rows, three bytes, one edge, one ticket and three spans. Exercise both
         # sides of checked_add by starting two steps short of u64::MAX.
         tight=body.split("owner CeDrawLedger:")[1]
-        for cap in (64,3,8,16):
+        for cap in (48,3,8,16,24):
             tight=tight.replace("arena_new(0)",f"arena_new({cap})",1)
         body+="\nowner CeLedgerTight:"+tight.replace("sequence: u64=0","sequence: u64=18446744073709551613")
     if tests and name=="payload":

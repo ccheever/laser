@@ -62,7 +62,7 @@ The Rust overlay retains the enclosing CoreEngine and its public methods.
 
 | Source | K work exercised here | Remaining Rust work |
 | --- | --- | --- |
-| draw_resources.rs | CeDrawLedger owns sorted UTF-8 bytes and resource rows, drawer intersections, ticket replacement, issue stamps, settlement, the first pending name, ordered wakes and probe counts. ce_requires_draws selects the surface. The K core-plan reader resolves argument reads. | Lend Plan columns and convert handles, read test inputs and expose the observed read count. |
+| draw_resources.rs | CeDrawLedger owns UTF-8 bytes and shared sorted spans and resource rows, drawer intersections, ticket replacement, issue stamps, settlement, the first pending name, ordered wakes and probe counts. ce_requires_draws selects the surface. The K core-plan reader resolves argument reads. | Lend Plan columns and convert handles, read test inputs and expose the observed read count. |
 | draw_records.rs | The K registry grants slots and owns causes, layout, time, counters, retries, recorder IDs, version checks, retirement order and publication state. CeDrawPayload retains shared CeSurfaceInputs descriptors, names, argument columns, ordered list bytes, frame requests and gradient IDs. K compares and encodes Plan values, indexes Canvas lists and formats malformed-list errors. | Bind the layout callback and construct API results. Keep stable surface-name and failure references across the two borrowed lookups. |
 | drawing.rs | K retains the selected drawer IDs, selects DataPath operations, admits constructors, tracks outer and inner revisions, keeps the last scene header and roots, reconstructs the inner acknowledgement, rewrites events and chooses posted viewport actions via the shared engine hooks. It checks authority, refusal, journal reset, image snapshots, draw tickets, coordinates, ink and literal Display P3. | Own the core, construction stamp and typed events. Evaluate surfaces, resolve slots, drive the underlying projection and publication calls, forward the remaining traits and manage the host session. |
 | motion_press_keyframes.rs | The K core-link provider computes press and animation binding IDs and activity from each fixture. | The original tests drive the patched build. Rust still parses detailed declarations, projects scenes and checks all original assertions. |
@@ -80,8 +80,11 @@ transition. Removal revokes the old key. The outer clock uses a separate
 generation through settlement. Short destinations for roots or wakes
 leave the owner state intact.
 
-The ledger sorts its own string pool on registration. The first lookup
-freezes one-based handles. Ticket replacement retains the previous
+The ledger borrows the entire Plan string pool at registration.
+ce_drawer_add sorts and deduplicates spans before ce_drawer_find
+resolves the first one-based handle. The retained byte arena needs
+a temporary local copy for the shared slice-based lookup. Ticket replacement retains the
+previous
 target's pending count, including when two targets share the same ticket
 number. The adapter returns the blocking handle to the drawing registry.
 The read counter and bypass toggle are observed through the Rust test
@@ -115,9 +118,9 @@ Only scratch copies receive source substitutions and per-package cfg flags.
 * `./check.sh bench` prints seven timed pairs and combined process memory.
   [The samples](baseline.txt) cover pre-interned selection only.
 
-The production K sources in this directory and retained/ total 1,221
-lines. The adapter directory holds 1,019 lines including 19 lines of
+The production K sources in this directory and retained/ total 1,385
+lines. The adapter directory holds 1,104 lines including 19 lines of
 K glue to the Plan value provider. The remaining harness and test code
-including check.sh totals 2,552 lines. The unchanged vendored Rust column
+including check.sh totals 2,743 lines. The unchanged vendored Rust column
 and transport helpers add 302 lines. These figures exclude vectors,
 generated bindings and vendored K code.
