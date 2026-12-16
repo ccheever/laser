@@ -1,0 +1,55 @@
+from "types.lsrk" import RcRow, RcTableBuilder, RcShaderKeys, RcPreparedKeys
+from "shader_table.lsrk" import rc_selection_cmp, rc_table_entry, rc_keys_ready
+
+pub fn test_rc_selection_words() -> bool:
+	var left: FixedArray[u32,2]=fixed_new()
+	var right: FixedArray[u32,3]=fixed_new()
+	left[0]=256
+	right[0]=255
+	if rc_selection_cmp(names: 1,left: left.as_slice(),right: right.as_slice())!=1: return false
+	if rc_selection_cmp(names: 2,left: left.as_slice(),right: right.as_slice())!=3: return false
+	right[0]=256
+	right[1]=0xffffffff
+	if rc_selection_cmp(names: 2,left: left.as_slice(),right: right.as_slice())!=1: return false
+	left[1]=0xffffffff
+	if rc_selection_cmp(names: 2,left: left.as_slice(),right: right.as_slice())!=1: return false
+	if rc_selection_cmp(names: 2,left: right.as_slice(),right: left.as_slice())!=3: return false
+	return rc_selection_cmp(names: 2,left: left.as_slice(),right: left.as_slice())==2
+
+pub fn test_rc_table_conflicts() -> bool:
+	var builder=RcTableBuilder(root: 1,provenance: 5)
+	let held=RcRow(key: 5,text: 7)
+	var next=RcRow(key: 4,text: 7)
+	if rc_table_entry(builder:,held:,next:,present: false)!=1: return false
+	if rc_table_entry(builder:,held:,next:,present: true)!=3: return false
+	next.key=5
+	if rc_table_entry(builder:,held:,next:,present: true)!=2: return false
+	next.text=0x100000007
+	if rc_table_entry(builder:,held:,next:,present: true)!=3: return false
+	builder.provenance=0
+	if rc_table_entry(builder:,held:,next:,present: false)!=0: return false
+	builder.provenance=1
+	builder.root=0
+	return rc_table_entry(builder:,held:,next:,present: false)==0
+
+pub fn test_rc_prepared_keys() -> bool:
+	var table=RcShaderKeys(root: 0,count: 2)
+	var dest=RcPreparedKeys(renderer: 0,slots: 0,keys: 0,found: 0,pixel: 0)
+	if rc_keys_ready(edit dest:,table:,renderer: 9,slots: 1,found: 8,count: 1,pixel: 0,needs_pixel: false): return false
+	table.root=3
+	if rc_keys_ready(edit dest:,table:,renderer: 9,slots: 1,found: 8,count: 0,pixel: 0,needs_pixel: false): return false
+	if rc_keys_ready(edit dest:,table:,renderer: 9,slots: 1,found: 0,count: 1,pixel: 0,needs_pixel: false): return false
+	if rc_keys_ready(edit dest:,table:,renderer: 9,slots: 1,found: 8,count: 1,pixel: 0,needs_pixel: true): return false
+	if rc_keys_ready(edit dest:,table:,renderer: 9,slots: 1,found: 8,count: 1,pixel: 2,needs_pixel: false): return false
+	if dest.renderer!=0 or dest.keys!=0: return false
+	if not rc_keys_ready(edit dest:,table:,renderer: 9,slots: 0,found: 0,count: 0,pixel: 0,needs_pixel: false): return false
+	if not rc_keys_ready(edit dest:,table:,renderer: 9,slots: 1,found: 8,count: 1,pixel: 2,needs_pixel: true): return false
+	return dest.renderer==9 and dest.slots==1 and dest.found==8 and dest.pixel==2 and dest.keys==3
+
+pub fn test_rc_reverse_words() -> bool:
+	var longer: FixedArray[u32,2]=fixed_new()
+	var shorter: FixedArray[u32,1]=fixed_new()
+	longer[0]=1
+	longer[1]=0xffffffff
+	shorter[0]=2
+	return rc_selection_cmp(names: 2,left: longer.as_slice(),right: shorter.as_slice())==1

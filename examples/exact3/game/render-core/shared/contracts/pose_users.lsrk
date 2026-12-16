@@ -1,0 +1,40 @@
+// One row per retained subscription. Order and bound carry their
+// record index. The extra list keeps the multiplicity of a claim.
+pub record RcPoseUser:
+	producer: u32
+	scope: u32
+	owner: u32
+	kind: u32
+	index: u32
+	count: u32
+
+pub record RcNotifyPose:
+	spatial: bool
+	equal: bool
+	want: bool
+	y_only: bool
+	always: bool
+
+// Kinds 0 order, 1 bound, 2 sync and 3 break. Actions are
+// 0 ignore, 1 reorder, 2 update spatial bounds, 3 notify sync.
+// The order and extra predicates come from sync/pose_map.lsrk.
+pub fn rc_pose_dispatch(mode: RcNotifyPose, kind: u32, order,extra: bool) -> u32:
+	if kind==0:
+		if order: return 1
+		return 0
+	if kind==1 and mode.spatial: return 2
+	if kind>3 or not extra: return 0
+	return 3
+
+// The provider compares borrowed owner keys within a scope. A
+// producer receives a given pair only once before the next sync.
+pub fn rc_moved_insert(edit pairs: Slice[u64], edit used: u32, at: u32, key: u64) -> bool:
+	if at>used or used>=pairs.len: return false
+	if at<used and pairs[at]==key: return false
+	var i=used
+	while i>at:
+		pairs[i]=pairs[i-1]
+		i-=1
+	pairs[at]=key
+	used+=1
+	return true

@@ -991,3 +991,232 @@ image_loans.lsrk	56	==	!=	refused
 image_loans.lsrk	56	and	or	refused
 image_loans.lsrk	56	<	<=	refused
 image_loans.lsrk	56	==	!=	refused
+clip_runs.lsrk	18	start>=stop or stop>clips.len	false	refused
+clip_runs.lsrk	18	or	and	refused
+clip_runs.lsrk	18	false	true	refused
+clip_runs.lsrk	18	start>=stop or stop>clips.len	true	refused
+clip_runs.lsrk	18	>=	>	refused
+clip_runs.lsrk	18	>	>=	refused
+clip_runs.lsrk	22	+	-	refused
+clip_runs.lsrk	22	1	2	refused
+clip_runs.lsrk	22	1	0	refused
+clip_runs.lsrk	23	!=	==	refused
+clip_runs.lsrk	23	id!=0	false	refused
+clip_runs.lsrk	23	id!=0	true	refused
+clip_runs.lsrk	23	true	false	refused
+clip_runs.lsrk	23	0	1	refused
+clip_runs.lsrk	24	<	<=	refused
+clip_runs.lsrk	24	+	-	refused
+clip_runs.lsrk	25	!=	==	refused
+clip_runs.lsrk	25	clips[i]!=id	false	refused
+clip_runs.lsrk	25	clips[i]!=id	true	refused
+clip_runs.lsrk	26	+	-	refused
+clip_runs.lsrk	26	1	2	refused
+clip_runs.lsrk	26	1	0	refused
+clip_runs.lsrk	27	true	false	refused
+clip_runs.lsrk	31	not clipped	false	refused
+clip_runs.lsrk	31	not clipped	true	refused
+clip_runs.lsrk	31	not	(removed)	refused
+clip_runs.lsrk	31	0	1	refused
+clip_runs.lsrk	32	fixed	false	refused
+clip_runs.lsrk	32	fixed	true	refused
+pose_users.lsrk	22	kind==0	true	refused
+pose_users.lsrk	22	kind==0	false	refused
+pose_users.lsrk	22	==	!=	refused
+pose_users.lsrk	23	order	false	refused
+pose_users.lsrk	23	order	true	refused
+pose_users.lsrk	23	1	0	refused
+pose_users.lsrk	23	1	2	refused
+pose_users.lsrk	25	==	!=	refused
+pose_users.lsrk	25	kind==1 and mode.spatial	true	refused
+pose_users.lsrk	25	kind==1 and mode.spatial	false	refused
+pose_users.lsrk	25	and	or	refused
+pose_users.lsrk	25	1	0	refused
+pose_users.lsrk	25	1	2	refused
+pose_users.lsrk	25	2	1	refused
+pose_users.lsrk	26	or	and	refused
+pose_users.lsrk	26	kind>3 or not extra	false	refused
+pose_users.lsrk	26	>	>=	refused
+pose_users.lsrk	26	kind>3 or not extra	true	refused
+pose_users.lsrk	26	not	(removed)	refused
+pose_users.lsrk	26	3	2	refused
+pose_users.lsrk	26	3	4	refused
+pose_users.lsrk	32	or	and	refused
+pose_users.lsrk	32	>	>=	refused
+pose_users.lsrk	32	false	true	refused
+pose_users.lsrk	32	>=	>	refused
+pose_users.lsrk	32	at>used or used>=pairs.len	true	refused
+pose_users.lsrk	32	at>used or used>=pairs.len	false	refused
+pose_users.lsrk	33	at<used and pairs[at]==key	true	refused
+pose_users.lsrk	33	and	or	refused
+pose_users.lsrk	33	at<used and pairs[at]==key	false	refused
+pose_users.lsrk	33	false	true	refused
+pose_users.lsrk	33	==	!=	refused
+pose_users.lsrk	33	<	<=	refused
+pose_users.lsrk	35	i>at	false	refused
+pose_users.lsrk	35	>	>=	refused
+pose_users.lsrk	36	-	+	refused
+pose_users.lsrk	36	1	0	refused
+pose_users.lsrk	36	1	2	refused
+pose_users.lsrk	37	1	2	refused
+pose_users.lsrk	40	true	false	refused
+seam_rows.lsrk	11	book.used>rows.len	false	refused
+seam_rows.lsrk	11	false	true	refused
+seam_rows.lsrk	11	>	>=	refused
+seam_rows.lsrk	12	true	false	refused
+seam_rows.lsrk	12	before==after	true	refused
+seam_rows.lsrk	12	==	!=	refused
+seam_rows.lsrk	12	before==after	false	refused
+seam_rows.lsrk	13	after	false	refused
+seam_rows.lsrk	14	false	true	refused
+seam_rows.lsrk	17	true	false	refused
+seam_rows.lsrk	20	==	!=	refused
+seam_rows.lsrk	20	rows[i]==index	false	refused
+seam_rows.lsrk	20	rows[i]==index	true	refused
+seam_rows.lsrk	24	true	false	refused
+seam_rows.lsrk	39	and	or	refused
+seam_rows.lsrk	39	hooks.spatial and not installed	true	refused
+seam_rows.lsrk	39	hooks.spatial and not installed	false	refused
+seam_rows.lsrk	39	not	(removed)	refused
+seam_rows.lsrk	40	==	!=	refused
+seam_rows.lsrk	40	operation==1	false	refused
+seam_rows.lsrk	41	operation==2	true	refused
+seam_rows.lsrk	41	operation==2	false	refused
+seam_rows.lsrk	42	==	!=	refused
+seam_rows.lsrk	42	operation==3	true	refused
+seam_rows.lsrk	54	a.depth<b.depth	false	refused
+seam_rows.lsrk	54	a.depth<b.depth	true	refused
+seam_rows.lsrk	55	a.depth>b.depth	false	refused
+seam_rows.lsrk	55	>	>=	refused
+seam_rows.lsrk	55	a.depth>b.depth	true	refused
+seam_rows.lsrk	56	<	<=	refused
+seam_rows.lsrk	56	a.deferred<b.deferred	true	refused
+seam_rows.lsrk	56	a.deferred<b.deferred	false	refused
+seam_rows.lsrk	58	not	(removed)	refused
+seam_rows.lsrk	58	spatial and not by_storage	true	refused
+seam_rows.lsrk	62	owners!=2	true	refused
+seam_rows.lsrk	63	<	<=	refused
+seam_rows.lsrk	63	a.part<b.part	false	refused
+seam_rows.lsrk	64	a.part>b.part	false	refused
+seam_rows.lsrk	64	a.part>b.part	true	refused
+seam_rows.lsrk	64	>	>=	refused
+registration.lsrk	16	!=	==	refused
+registration.lsrk	16	or	and	refused
+registration.lsrk	16	state.loan.session!=loan.session or state.loan.epoch!=loan.epoch	false	refused
+registration.lsrk	17	state.used	true	refused
+registration.lsrk	17	state.used	false	refused
+registration.lsrk	18	state.slots==0xffffffff	false	refused
+registration.lsrk	18	==	!=	refused
+registration.lsrk	24	false	true	refused
+registration.lsrk	24	not	(removed)	refused
+registration.lsrk	24	or	and	refused
+registration.lsrk	24	!=	==	refused
+registration.lsrk	25	row.renderer!=state.renderer or row.owner!=state.slots	true	refused
+registration.lsrk	25	or	and	refused
+registration.lsrk	25	false	true	refused
+registration.lsrk	25	row.renderer!=state.renderer or row.owner!=state.slots	false	refused
+registration.lsrk	26	and	or	refused
+registration.lsrk	26	post and state.post	true	refused
+registration.lsrk	26	post and state.post	false	refused
+registration.lsrk	26	false	true	refused
+registration.lsrk	27	post	false	refused
+registration.lsrk	28	true	false	refused
+registration.lsrk	29	filter	false	refused
+registration.lsrk	29	filter	true	refused
+registration.lsrk	29	true	false	refused
+registration.lsrk	30	true	false	refused
+registration.lsrk	30	arrival	true	refused
+registration.lsrk	32	true	false	refused
+registration.lsrk	36	not	(removed)	refused
+registration.lsrk	36	not world	true	refused
+registration.lsrk	36	not world	false	refused
+registration.lsrk	37	not view	false	refused
+registration.lsrk	37	not view	true	refused
+registration.lsrk	38	facts.camera==0	false	refused
+registration.lsrk	38	facts.camera==0	true	refused
+registration.lsrk	38	==	!=	refused
+registration.lsrk	39	==	!=	refused
+registration.lsrk	39	facts.width==0 or facts.height==0	true	refused
+registration.lsrk	39	facts.width==0 or facts.height==0	false	refused
+registration.lsrk	39	==	!=	refused
+registration.lsrk	39	or	and	refused
+retained_loans.lsrk	12	id==0 or shelf.id!=id or shelf.refs==0	true	refused
+retained_loans.lsrk	12	==	!=	refused
+retained_loans.lsrk	12	==	!=	refused
+retained_loans.lsrk	12	id==0 or shelf.id!=id or shelf.refs==0	false	refused
+retained_loans.lsrk	12	or	and	refused
+retained_loans.lsrk	12	or	and	refused
+retained_loans.lsrk	12	!=	==	refused
+retained_loans.lsrk	12	0	1	refused
+retained_loans.lsrk	12	0	1	refused
+retained_loans.lsrk	12	0	1	refused
+retained_loans.lsrk	13	add	true	refused
+retained_loans.lsrk	13	add	false	refused
+retained_loans.lsrk	14	shelf.refs==0xffffffff	true	refused
+retained_loans.lsrk	14	shelf.refs==0xffffffff	false	refused
+retained_loans.lsrk	14	==	!=	refused
+retained_loans.lsrk	14	0xffffffff	0xfffffffe	refused
+retained_loans.lsrk	14	0	1	refused
+retained_loans.lsrk	14	0xffffffff	0x100000000	refused
+retained_loans.lsrk	15	1	2	refused
+retained_loans.lsrk	15	1	0	refused
+retained_loans.lsrk	16	1	0	refused
+retained_loans.lsrk	16	1	2	refused
+retained_loans.lsrk	17	1	0	refused
+retained_loans.lsrk	17	1	2	refused
+retained_loans.lsrk	18	!=	==	refused
+retained_loans.lsrk	18	shelf.refs!=0	false	refused
+retained_loans.lsrk	18	shelf.refs!=0	true	refused
+retained_loans.lsrk	18	0	1	refused
+retained_loans.lsrk	18	1	2	refused
+retained_loans.lsrk	19	0	1	refused
+retained_loans.lsrk	20	2	1	refused
+retained_loans.lsrk	20	2	3	refused
+retained_loans.lsrk	25	<	<=	refused
+retained_loans.lsrk	26	rows[i].owner==owner	true	refused
+retained_loans.lsrk	26	rows[i].owner==owner	false	refused
+retained_loans.lsrk	26	==	!=	refused
+retained_loans.lsrk	27	0x100000000	0xffffffff	refused
+retained_loans.lsrk	27	0x100000000	0x100000001	refused
+retained_loans.lsrk	37	0	1	refused
+retained_loans.lsrk	37	0xffffffff	0x100000000	refused
+shader_table.lsrk	7	names!=2	false	refused
+shader_table.lsrk	7	names!=2	true	refused
+shader_table.lsrk	7	!=	==	refused
+shader_table.lsrk	8	<	<=	refused
+shader_table.lsrk	9	==	!=	refused
+shader_table.lsrk	9	i==right.len	true	refused
+shader_table.lsrk	10	left[i]<right[i]	true	refused
+shader_table.lsrk	10	<	<=	refused
+shader_table.lsrk	10	left[i]<right[i]	false	refused
+shader_table.lsrk	11	left[i]>right[i]	false	refused
+shader_table.lsrk	11	>	>=	refused
+shader_table.lsrk	12	left.len==right.len	false	refused
+shader_table.lsrk	12	left.len==right.len	true	refused
+shader_table.lsrk	12	==	!=	refused
+shader_table.lsrk	18	==	!=	refused
+shader_table.lsrk	18	or	and	refused
+shader_table.lsrk	18	builder.root==0 or builder.provenance==0	true	refused
+shader_table.lsrk	18	==	!=	refused
+shader_table.lsrk	19	not present	true	refused
+shader_table.lsrk	19	not	(removed)	refused
+shader_table.lsrk	19	not present	false	refused
+shader_table.lsrk	20	held.key!=next.key or held.text!=next.text	true	refused
+shader_table.lsrk	20	held.key!=next.key or held.text!=next.text	false	refused
+shader_table.lsrk	20	or	and	refused
+shader_table.lsrk	26	!=	==	refused
+shader_table.lsrk	26	or	and	refused
+shader_table.lsrk	26	table.root==0 or count!=slots	false	refused
+shader_table.lsrk	26	false	true	refused
+shader_table.lsrk	26	table.root==0 or count!=slots	true	refused
+shader_table.lsrk	27	count!=0 and found==0	true	refused
+shader_table.lsrk	27	count!=0 and found==0	false	refused
+shader_table.lsrk	27	==	!=	refused
+shader_table.lsrk	27	!=	==	refused
+shader_table.lsrk	27	false	true	refused
+shader_table.lsrk	28	!=	==	refused
+shader_table.lsrk	28	needs_pixel!=(pixel!=0)	true	refused
+shader_table.lsrk	28	!=	==	refused
+shader_table.lsrk	28	needs_pixel!=(pixel!=0)	false	refused
+shader_table.lsrk	28	false	true	refused
+shader_table.lsrk	30	true	false	refused

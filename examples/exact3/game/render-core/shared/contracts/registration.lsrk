@@ -1,0 +1,40 @@
+from "types.lsrk" import RcAdding, RcRegistered, RcFacts
+
+// The shelf receives only this scoped registration loan. Even a
+// current loan cannot publish after the first synchronization.
+pub record RcRegistration:
+	loan: RcAdding
+	renderer: u64
+	slots: u32
+	used: bool
+	post: bool
+	arrival: bool
+	lit: bool
+
+// 0 accepted, 1 stale, 2 after sync, 3 no new owner available.
+pub fn rc_register_begin(state: RcRegistration, loan: RcAdding) -> u32:
+	if state.loan.session!=loan.session or state.loan.epoch!=loan.epoch: return 1
+	if state.used: return 2
+	if state.slots==0xffffffff: return 3
+	return 0
+
+// Call after registration, shader assembly and key lookup. Commit
+// only after admission hooks and allocation of the new store succeed.
+pub fn rc_register_publish(edit state: RcRegistration, loan: RcAdding, row: RcRegistered, accepted,post,filter,arrival: bool) -> bool:
+	if rc_register_begin(state:,loan:)!=0 or not accepted: return false
+	if row.renderer!=state.renderer or row.owner!=state.slots: return false
+	if post and state.post: return false
+	if post:
+		state.post=true
+		if filter: state.lit=true
+	if arrival: state.arrival=true
+	state.slots+=1
+	return true
+
+// Preserve refusal precedence. Camera and pixel config ids are nonzero.
+pub fn rc_frame_read(facts: RcFacts, world,view: bool) -> u32:
+	if not world: return 1
+	if not view: return 2
+	if facts.camera==0: return 3
+	if facts.width==0 or facts.height==0: return 4
+	return 0

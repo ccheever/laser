@@ -1,0 +1,37 @@
+from "types.lsrk" import RcRetainedDraw, RcPosed, RcPlaced, RcReported
+
+// Each retained ticket keeps the allocation alive. The registry
+// must not recycle a shelf id until the last retained ticket goes.
+pub record RcShelfRef:
+	id: u32
+	refs: u32
+
+// The caller holds a live registration while lending a shelf id.
+// With no owners left retire the slot before any further callback.
+pub fn rc_shelf_share(edit shelf: RcShelfRef, id: u32, add: bool) -> u32:
+	if id==0 or shelf.id!=id or shelf.refs==0: return 0
+	if add:
+		if shelf.refs==0xffffffff: return 0
+		shelf.refs+=1
+		return 1
+	shelf.refs-=1
+	if shelf.refs!=0: return 1
+	shelf.id=0
+	return 2
+
+// Snapshot rows use ids belonging to the snapshot, independent of
+// the live store. Search in drawing order for the first matching owner.
+pub fn rc_snapshot_find(rows: Slice[RcRetainedDraw], owner: u32) -> u64:
+	for i in 0..<rows.len:
+		if rows[i].owner==owner: return as_u64(i)
+	return 0x100000000
+
+// Report scope loans expire on return from the visit. The endpoint
+// pair is stored separately from the callback for reading bones.
+pub fn rc_pose_loan(report: RcReported, row: RcRetainedDraw, payload,pose,pair: u32) -> RcPosed:
+	return RcPosed(owner: row.owner,record: row.record,payload:,pose:,endpoints: row.pair,pair:,phase: report.phase)
+
+// Preserve the original four coordinates bit-for-bit. The frozen
+// width and height fields carry right and bottom, respectively.
+pub fn rc_report_place(left,top,right,bottom,depth: u32) -> RcPlaced:
+	return RcPlaced(x: left,y: top,width: right,height: bottom,depth:,layer: 0,tint: 0xffffffff)

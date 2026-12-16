@@ -1,0 +1,33 @@
+// Each invocation covers at most one original span. Never extend a
+// run across two spans even when their live clip slots match.
+pub record RcClipHooks:
+	split: u32
+	fixed: u32
+	dynamic: u32
+	reset: u32
+	change: u32
+
+pub record RcClipRun:
+	first: u32
+	end: u32
+	slot: u32
+	any_clipped: bool
+
+pub fn rc_clip_run(edit run: RcClipRun, clips: Slice[u32], stop: u32) -> bool:
+	let start=run.end
+	if start>=stop or stop>clips.len: return false
+	let id=clips[start]
+	run.first=start
+	run.slot=id
+	run.end=start+1
+	if id!=0: run.any_clipped=true
+	for i in start+1..<stop:
+		if clips[i]!=id: break
+		run.end=i+1
+	return true
+
+// Return the installed hook token, or zero for an ordinary draw.
+pub fn rc_clip_draw(hooks: RcClipHooks, fixed,clipped: bool) -> u32:
+	if not clipped: return 0
+	if fixed: return hooks.fixed
+	return hooks.dynamic

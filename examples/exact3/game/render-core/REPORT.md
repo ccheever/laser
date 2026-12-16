@@ -17,16 +17,16 @@ The 16 complete sources cover 3,535 lines and the 37 partial
 sources cover 14,715. Rung 3 includes all 53 sources and 74
 test files, totaling 41,397 lines. The 19-line Cargo and Bun registration
 test remains at rung zero. No files are at rungs 1, 2 or 4.
-[SEAMS.tsv](SEAMS.tsv) has 68 published interfaces, 12 in use
-throughout their consumers and 28 still open. Those counts include
+[SEAMS.tsv](SEAMS.tsv) has 85 published interfaces, 12 in use
+throughout their consumers and 11 still open. Those counts include
 external dependencies and overlap in source lines.
 
 The [joined run](evidence.json) verified 398 functions on each target.
 Lean approved 1,918 of 2,504 sites with 586 runtime checks.
 The 98 import probes covered 484 fields. All 267 differential tests
 (14,646 rows) and 11 shared tests passed on native O3, native ASan
-and UBSan, Pilot and Wasm. Standalone handoffs passed 54 tests per
-target and rejected 992 sampled edits. All 534 directed faults were
+and UBSan, Pilot and Wasm. Standalone handoffs passed 71 tests per
+target and rejected 1221 sampled edits. All 534 directed faults were
 refused. The cumulative sample rejected 3,012 of 3,112 changes.
 See the [survivors](mutation-survivors.tsv) for the 100 exceptions.
 
@@ -911,3 +911,23 @@ valid first element.
 The revised producer, pipeline table, spatial and GPU resource
 handoffs passed nine tests on all four configurations. The final
 samples rejected all 153 changes. The combined audit passed.
+
+The first report loan test failed with LSR0203 for RcPosed
+and RcPlaced. Importing both return types directly from the
+frozen schema resolved the layout check.
+The first registration sample caught 38 of 40 mutations. The
+test only registered a lit post producer with arrival support.
+An unlit post producer without that support exercises both
+negative options on successful insertion.
+The shelf sample caught 39 of 40 changes. A zero-id check
+mutated to reject one. The new test accepts a live id of one
+and independently rejects the zero id with a nonempty count.
+
+The first selection sample caught 39 of 40 changes. The lower
+word in the test was on the shorter side, so the length fallback
+masked a missing comparison. The new test puts the smaller word
+on the longer side.
+
+The three batches of shared interfaces added 17 tests per
+configuration. The revised samples rejected all 229 changes,
+including the earlier missed flag and ordering changes.

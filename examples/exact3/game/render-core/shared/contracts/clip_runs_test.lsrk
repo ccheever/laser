@@ -1,0 +1,25 @@
+from "clip_runs.lsrk" import RcClipHooks, RcClipRun, rc_clip_draw, rc_clip_run
+
+pub fn test_rc_clip_split() -> bool:
+	var clips: FixedArray[u32,7]=fixed_new()
+	clips[2]=64
+	clips[3]=64
+	clips[4]=64
+	clips[5]=1
+	var run=RcClipRun(first: 1,end: 0,slot: 2,any_clipped: false)
+	if rc_clip_run(edit run:,clips: clips.as_slice(),stop: 8): return false
+	if not rc_clip_run(edit run:,clips: clips.as_slice(),stop: 4): return false
+	if run.first!=0 or run.end!=2 or run.slot!=0 or run.any_clipped: return false
+	if not rc_clip_run(edit run:,clips: clips.as_slice(),stop: 4): return false
+	if run.first!=2 or run.end!=4 or run.slot!=64 or not run.any_clipped: return false
+	if rc_clip_run(edit run:,clips: clips.as_slice(),stop: 4): return false
+	if not rc_clip_run(edit run:,clips: clips.as_slice(),stop: 7) or run.first!=4 or run.end!=5: return false
+	if not rc_clip_run(edit run:,clips: clips.as_slice(),stop: 7) or run.slot!=1 or run.end!=6: return false
+	if not rc_clip_run(edit run:,clips: clips.as_slice(),stop: 7) or run.slot!=0 or run.end!=7: return false
+	return run.any_clipped and not rc_clip_run(edit run:,clips: clips.as_slice(),stop: 7)
+
+pub fn test_rc_clip_hooks() -> bool:
+	let hooks=RcClipHooks(split: 1,fixed: 2,dynamic: 3,reset: 4,change: 5)
+	if rc_clip_draw(hooks:,fixed: true,clipped: false)!=0: return false
+	if rc_clip_draw(hooks:,fixed: true,clipped: true)!=2: return false
+	return rc_clip_draw(hooks:,fixed: false,clipped: true)==3

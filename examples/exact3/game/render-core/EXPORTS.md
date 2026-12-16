@@ -553,3 +553,76 @@ default table, once per alternate. A pending row uses RcPendingSlot
 and rc_pending_loan to check producer, generation and index before
 consumption. Rebuilding the device invalidates all four tables and
 all pending slots. It leaves the producer's image loan intact.
+
+### Clip splitting, pose users and semantic draw order
+
+In clip_runs.lsrk RcClipHooks holds the split, fixed, dynamic,
+reset and reference-change entry ids. Skip the split for empty
+input or zero references. Start RcClipRun.end at each original
+span's start. Call rc_clip_run through that span's exclusive end,
+keeping any_clipped across spans. If it stays false retain the
+original list. rc_clip_draw selects the draw callback or zero
+for ordinary emission.
+
+In pose_users.lsrk RcNotifyPose carries the effective equal flag
+after fault selection and the producer's order policy. One
+RcPoseUser retains the subscription and its multiplicity.
+Pass sync/pose_map.lsrk rc_notify_order and rc_notify_extra
+results into rc_pose_dispatch. Order, bound, sync and break use
+kinds 0 through 3. Actions 1, 2 and 3 respectively reorder,
+update bounds and mark a producer moved. Zero does nothing.
+For action 3 supply the lower bound by provider scope and owner
+to rc_moved_insert. Reserve one spare cell before a new insertion.
+
+In seam_rows.lsrk RcSeamRecords stores the optional observer and
+counted list. Call rc_counted_change on transitions including
+removal. RcRecordKey keeps scope, owner and a full u32 part.
+Use RcOrderHooks with rc_order_action operations 1 set, 2 remove
+and 3 reorder. A zero result means no valid callback.
+
+Sort RcSpatialDraw rows with rc_spatial_order. Results 1, 2 and
+3 are less, equal and greater. On 4 fetch each instance's
+semantic key through the order mirror, then use rc_semantic_order
+with the provider's owner comparison.
+
+### Registration, frame validation and report loans
+
+In registration.lsrk use RcRegistration with a scoped RcAdding.
+Call rc_register_begin before invoking the producer. Status 1
+indicates a stale session or epoch, 2 a previous sync and 3 an
+exhausted owner range. A zero grants a candidate owner equal to
+slots. Validate shader keys before changing the renderer. Call
+rc_register_publish only for a fully admitted RcRegistered. A
+refusal leaves the slot count and capability flags unchanged.
+Give rc_frame_read the RcFacts and the results of lifetime, tick
+and serial checks. Refusals 1 through 4 identify the simulation,
+view, absent camera and empty size in that order.
+
+In retained_loans.lsrk create one RcShelfRef per shelf with a
+nonzero id and a live owner. rc_shelf_share returns 0 for refusal,
+1 for a retained allocation and 2 for the final release. Copy
+the owner, record and pose pair into the snapshot's own tables.
+rc_snapshot_find returns the first matching RcRetainedDraw index
+or 2^32. For a live report, pass a row with live ids and the
+RcReported scope to rc_pose_loan. The resulting RcPosed keeps
+the endpoint pair and bone reader separate. Use frame/report.lsrk
+rc_report_bone to check a run index. rc_report_place initializes
+a white RcPlaced at layer zero. The frozen width and height fields
+contain right and bottom coordinates here.
+
+### Shader key table and staged installs
+
+In shader_table.lsrk compare selection names by borrowed UTF-8
+bytes, then pass that comparison to rc_selection_cmp with each
+word range when the inputs use separate storage. For one
+shared word pool use issuer.lsrk rc_selection_order. Values 1 through 3 mean less, equal and greater.
+The key index in RcRow names an interned full key. Supply the
+RcTableBuilder and the matching row, if any, to rc_table_entry.
+Zero refuses an invalid builder. One inserts both row and origin.
+Two preserves the existing row. Three reports a conflict with
+the first origin. Continue after a conflict during a merge.
+
+Transfer a resolved RcShaderKeys to RcPreparedKeys only on
+rc_keys_ready success. Preserve the renderer and count stamp
+until installation. Check both again with keys/keyed.lsrk
+rc_key_commit before publishing any resolved key.

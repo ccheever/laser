@@ -1,0 +1,31 @@
+from "pose_users.lsrk" import RcNotifyPose, rc_pose_dispatch, rc_moved_insert
+
+pub fn test_rc_pose_use() -> bool:
+	var mode=RcNotifyPose(spatial: false,equal: false,want: true,y_only: false,always: false)
+	for i in 0..<8:
+		mode.spatial=(i&1)!=0
+		let order=(i&2)!=0
+		let extra=(i&4)!=0
+		var action=0
+		if extra: action=3
+		for j in 2..<4:
+			if rc_pose_dispatch(mode:,kind: j,order:,extra:)!=action: return false
+		if rc_pose_dispatch(mode:,kind: 4,order:,extra:)!=0: return false
+		if mode.spatial: action=2
+		if rc_pose_dispatch(mode:,kind: 1,order:,extra:)!=action: return false
+		action=0
+		if order: action=1
+		if rc_pose_dispatch(mode:,kind: 0,order:,extra:)!=action: return false
+	return true
+
+pub fn test_rc_moved_insert() -> bool:
+	var pairs: FixedArray[u64,4]=fixed_new()
+	var used=0
+	if rc_moved_insert(edit pairs: pairs.as_mut_slice(),edit used:,at: 1,key: 9): return false
+	if not rc_moved_insert(edit pairs: pairs.as_mut_slice(),edit used:,at: 0,key: 0): return false
+	if not rc_moved_insert(edit pairs: pairs.as_mut_slice(),edit used:,at: 0,key: 4): return false
+	if rc_moved_insert(edit pairs: pairs.as_mut_slice(),edit used:,at: 1,key: 0) or used!=2: return false
+	if not rc_moved_insert(edit pairs: pairs.as_mut_slice(),edit used:,at: 0,key: 6): return false
+	if not rc_moved_insert(edit pairs: pairs.as_mut_slice(),edit used:,at: 1,key: 8): return false
+	if rc_moved_insert(edit pairs: pairs.as_mut_slice(),edit used:,at: 4,key: 9): return false
+	return used==4 and pairs[0]==6 and pairs[1]==8 and pairs[2]==4 and pairs[3]==0

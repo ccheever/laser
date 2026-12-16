@@ -1368,3 +1368,36 @@ original bytes without checking for a tightly packed chain. The
 loan test keeps this distinction and checks that a stale byte owner
 cannot create a resource. Alternate pipeline tables are lazily cloned
 and never share mutable ids with other variants.
+
+## Draw order and membership
+
+The clip split tests cut a run of 64s at an input span boundary,
+then return to zero. Emitting the unchanged span list when all
+slots are zero avoids expanding unclipped spans. The moved queue
+tests insert in provider order, which need not follow interned id
+order. A bound edit does not enter the sync queue for a spatial
+observer. Counted membership preserves survivor order across a
+removal. Draw ties ignore physical allocation and compare the
+full part width, even when only bit 16 differs.
+
+## Registration boundaries and inspection
+
+The shelf loan carries session and epoch but no device lifetime
+capabilities. A rejected shader key leaves publisher state untouched.
+Tests cover stale owners, a second post producer, registration
+after sync and simultaneous frame validation failures.
+
+An outstanding callback must keep a stable shelf identity alive.
+The last release clears its id. A snapshot can contain multiple
+records for an owner. The wait-time seed selects the first.
+Report placement preserves edge coordinates and signed zero. Using
+width and height as extents would shift the right and bottom edges.
+
+## Selection and installation
+
+Comparing the serialized little-endian bytes would order 256
+before 255. The selection tests cover this case, equal prefixes
+of different lengths and equal keys with different text digests.
+A missing pixel key or a short result vector leaves the destination
+unchanged. Multiple registrations may use a single table entry.
+The slot count therefore describes the resolved vector.

@@ -483,3 +483,25 @@ Keep immutable image bytes for device rebuilds. Discard alternate
 pipeline tables with the device. A stale generation cannot borrow
 a pending pipeline in a replacement table.
 See [the handoff](EXPORTS.md#immutable-images-variant-tables-and-pending-pipelines).
+
+## Clip and pose callbacks
+
+Keep original spans when no live clip occurs. A pose change
+can update bounds without reordering or notifying the producer.
+Compare semantic owner and part only when a spatial draw ties
+on both depth and deferred batch.
+See [the handoff](EXPORTS.md#clip-splitting-pose-users-and-semantic-draw-order).
+
+## Registration and inspection
+
+Check keys before publishing a new registration. Reject an
+unsynchronized world before inspecting the view. Preserve
+retained endpoint pairs independently of later pose rotation.
+See [the handoff](EXPORTS.md#registration-frame-validation-and-report-loans).
+
+## Key preparation
+
+Compare numeric words after comparing producer names. Keep the
+first provenance even on an identical duplicate. Check registration
+count and identity at commit as well as at preparation.
+See [the handoff](EXPORTS.md#shader-key-table-and-staged-installs).
