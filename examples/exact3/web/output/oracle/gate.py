@@ -13,6 +13,9 @@ def failures(text):
             m=re.match(r' *Running (\S+(?: \S+)?) \(([^)]+)\)',section)
             if not m: continue
             if m[1].startswith('unittests'): target='--lib' if m[1].endswith('lib.rs') else '--bins'
+            # Cargo names an integration test after its file (cold-entries.rs is
+            # cold-entries); a target with its own path keeps its binary name.
+            elif m[1].startswith('tests/'): target='--test='+m[1][len('tests/'):-len('.rs')]
             else: target='--test='+re.sub(r'-[0-9a-f]+$','',m[2].rsplit('/',1)[-1])
         # A fixture can print a nested libtest report; the top-level list is last.
         blocks=re.findall(r'(?m)^failures:\n((?:    [^\n]+\n)+)',section)

@@ -108,7 +108,8 @@ def collect(dest,files):
                 source=Path(row['file']).read_text().splitlines()[int(row['line'])-1].strip()
                 assert row['source']==source,(row,source)
                 counts[row['result']]+=1
-                if row['result']!='refused' and (row['file'],row['line'],row['was'],row['became']) not in accepted:
+                # A mutant that runs past the timeout never lets the check pass.
+                if row['result'] not in ('refused','timeout') and (row['file'],row['line'],row['was'],row['became']) not in accepted:
                     unknown.append(row)
             assert sum(counts.values())>=3
             result[name]=dict(counts)
