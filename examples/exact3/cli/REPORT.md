@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 18:23 Pacific
+## December 15, 18:34 Pacific
 
 Manual, parse and fix are done at rung 2. Process is the lead group. The six open groups
 have published shared types and can start independently. Catalog,
@@ -39,9 +39,9 @@ for the manual timeout on one loop mutant. K now owns stream control. The output
 and 100 JSON envelopes. The 48 tests on all three backends, 1,224
 Wasm calls and 31 directed mutations passed. The expanded Wasm
 probe passed 1,332 calls. JSON output regressed. The renderer
-integration matched all 200 named outcomes. Three tests in render.rs
+integration matched all 200 named outcomes. The stream and panic run also matched all 200 outcomes. Four tests in render.rs
 call the separate governs provider directly. Leave the test file
-unclaimed. Next are the OS argument loan and dispatch.
+unclaimed. OS decoding matched 100,008 lists and all 19 replay cases. Both initial mutation survivors fell to boundary tests. Dispatch integration is running.
 
 The repo gate hit its 60-second limit on the LLP check after all
 seven budgets, 22 cap tests and issue formatting passed. The standalone
@@ -52,9 +52,9 @@ or unchecked references.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 31 | 12,182 | 14 source files and 17 Rust test files |
+| 0 | 29 | 12,078 | 14 source files and 15 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 32 | 6,534 | Fifteen complete sources, ten partial sources and seven replayed test files |
+| 2 | 34 | 6,638 | Fifteen complete sources, ten partial sources and nine replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |

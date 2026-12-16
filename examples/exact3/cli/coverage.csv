@@ -3,7 +3,7 @@ cli/build.rs,343,build,partial,1,catalog/build.lsrk catalog/revision.lsrk,Table 
 cli/src/build_why.rs,52,src,partial,2,release/why.lsrk,K selects and computes Unix revisions and routes and formats build outcomes. Rust supplies the session and typed receipt lookup and file effects.
 cli/src/dev_preflight.rs,57,src,untouched,0,,launch
 cli/src/help.rs,118,src,complete,2,manual/help.lsrk manual/grammar.lsrk,All operation rows and global projections.
-cli/src/lib.rs,293,src,partial,2,process/panic.lsrk process/stream.lsrk process/envelope.lsrk process/fields.lsrk process/render.lsrk,K owns panic records and public locations plus JSON and terminal output through flush and failure. Rust retains invocation.
+cli/src/lib.rs,293,src,partial,2,process/arguments.lsrk process/panic.lsrk process/stream.lsrk process/envelope.lsrk process/fields.lsrk process/render.lsrk,K owns OS argument decoding and panic records and public locations plus JSON and terminal output through flush and failure. Rust retains invocation.
 cli/src/main.rs,139,src,untouched,0,,launch
 cli/src/ops/check.rs,417,src,partial,2,admission/check.lsrk admission/report.lsrk admission/session.lsrk shared/admission_sites.lsrk admission/site_map.lsrk shared/admission_guidance.lsrk admission/guidance.lsrk,K builds the admission site map and chooses host guidance and selects input and platform and requests source and target checks and formats diagnostics and holes and totals. Rust compiles and supplies edit records and provider results.
 cli/src/ops/check_admit.rs,426,src,complete,2,shared/admission_context.lsrk shared/admission_ranges.lsrk admission/context.lsrk admission/admit.lsrk admission/paths.lsrk shared/admission_sites.lsrk admission/site_map.lsrk shared/admission_guidance.lsrk admission/guidance.lsrk,K owns context and site queries and range storage and reports. All eight adapter controls failed as intended. The missing counts and external site rows are borrowed. K owns the collected site map.
@@ -52,8 +52,8 @@ cli/tests/fix_scenario.rs,230,test,replayed,2,fix/read.lsrk fix/records.lsrk fix
 cli/tests/fixtures.rs,238,test,untouched,0,,catalog
 cli/tests/hosts.rs,117,test,replayed,2,parse/parse.lsrk catalog/build.lsrk,All eight input lines hit K plus 23 engine rows from the K table builder. The last two session dispatch results still come from Rust.
 cli/tests/module.rs,140,test,untouched,0,,admission
-cli/tests/output.rs,56,test,untouched,0,,process
-cli/tests/panic.rs,48,test,untouched,0,,process
+cli/tests/output.rs,56,test,replayed,2,process/s.lsrk process/t.lsrk process/r.lsrk process/e.lsrk process/a.lsrk process/m.lsrk process/ .lsrk process/e.lsrk process/n.lsrk process/v.lsrk process/e.lsrk process/l.lsrk process/o.lsrk process/p.lsrk process/e.lsrk process/ .lsrk process/r.lsrk process/e.lsrk process/n.lsrk process/d.lsrk process/e.lsrk process/r.lsrk,The three original stream tests reached K emit in the isolated CLI suite.
+cli/tests/panic.rs,48,test,replayed,2,process/p.lsrk process/a.lsrk process/n.lsrk process/i.lsrk process/c.lsrk,The two original tests used the K location and panic projections.
 cli/tests/process.rs,913,test,untouched,0,,process
 cli/tests/render.rs,303,test,untouched,0,,process
 cli/tests/static_web.rs,226,test,untouched,0,,launch
