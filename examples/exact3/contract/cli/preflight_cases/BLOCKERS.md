@@ -1,37 +1,42 @@
 # Preflight fixture dependencies
 
-The targets group contains only coverage.csv. The full admission entry,
-selected package checks and saved-plan support are missing. The analysis,
-manifest and driver groups also have only ledgers at the integration pin.
-This prevents a complete K-backed run of the four test files.
-
-## Friction
-
-No compiler changes requested. The harness needs all of Cargo’s library
-and proc-macro paths to link the unmodified Rust library with rustc.
+At the merged revision the targets, manifest, driver, command and
+analysis groups contain coverage ledgers only. The group plan calls for
+cli_preflight. No such implementation is available to link. Rust still
+resolves packages, checks schema and saved admission, parses and lowers
+programs, constructs plans and produces the diagnostics. The publisher
+uses a Rust filesystem host. The four rows therefore remain partial.
 
 ## Integration
 
-The stock template test crashes at tests/it/miswiring.rs:617. Its
-unwrap_err receives an Ok plan. The same observed failure is saved
-in the group's oracle/stock-failure.log. The dependent passed 19 tests
-but rustdoc could not find contract. See REPORT.md for the pending fix.
+The unmodified template test fails at tests/it/miswiring.rs:617.
+Its unwrap_err receives an Ok plan. The adapter returns the same
+failure as stock. The group's oracle/stock-failure.log records the
+output with the thread number normalized. No test was removed.
 
-## Machine startup
+The earlier rustdoc E0463 at agent/mcp/src/dev_preflight.rs:10:5
+is resolved. Both rustdoc and rustc need the generated dependency
+directory. Both builds now pass the 19 exact-agent-mcp tests and the
+doc-test step. Earlier startup stalls in dyld also cleared.
 
-After the first integrated runs, the pinned Laser, contract and
-exact-agent-mcp all stopped at startup. Laser stayed in _dyld_start,
-with zero CPU time after five minutes. The minimal command
-`"$LASER" --version` also produced no output for 15 seconds, then
-timed out. Node behaved the same way. No K input is necessary and
-there is no compiler diagnostic or syntax request. The outstanding
-rerun includes the explicit limit in the warning adapter, generated
-entry traces, rustdoc with the dependency directory and Wasm callbacks.
+## Limits
 
-## Friction details
+Lengths are checked before crossing the u32 ABI. The adapter rejects
+a packed store larger than u32::MAX before publishing any rows.
+The original Rust types can represent larger stores on 64-bit hosts.
+The scratch adapter cannot stream a single larger field or process a
+larger table in pieces. This remains a limit on adoption. The three
+component comparisons do not establish end-to-end performance parity.
 
-The shared compile and diagnostic layouts import directly from sibling
-files. K uses a short replay of the prior stages to resume a text call
-without lending Rust a private sum. A direct loan of the pending
-CliCompileCall would avoid replay, but no extra language change is
-proposed. No repeated K syntax or verification failure was observed.
+## Friction
+
+No compiler change requested. For a text callback K reconstructs the
+short successful prefix with cli_compile_begin and cli_compile_resume.
+A direct loan of the pending CliCompileCall across the host callback
+would avoid repeating that prefix. The shared K types and arena loans
+work inside the K join. The unavailable driver and target producers
+prevent moving the remaining parser state and callbacks into that join.
+
+Cargo emits libraries and proc macros under multiple output paths.
+The harness now reads Cargo's artifact stream to locate them. No
+fixed dependency directory is required.

@@ -77,6 +77,15 @@ See [the ledger](mutation-survivors.tsv). The first turn sweep exposed
 an untested capacity path. Passing an explicit batch limit with the
 output held unchanged on refusal raised rejection from 34 to 35 of 40.
 
+[observed] Every one of the 85 assigned tests supplied a source input.
+The 34 preflight cases and 18 of the 21 regressions also supplied
+manifest text. The [generator](oracle/generated.rs) calls native K on
+one million inputs per entry and compares token payloads and error
+messages, canonical JSON bytes and the unique order prefix. Invalid
+UTF-8 is checked against Rust's valid prefix length. The order oracle
+uses a separate [decoder](oracle/reference.rs). It publishes no indices
+on failure, even when a complete row precedes a truncated row.
+
 [inferred] The tests that still require the compiler driver or
 package admission cannot yet justify full replay. The production
 interfaces for those operations remain the prerequisite. The closest
