@@ -21,9 +21,9 @@
     "sample_sha256": "ecb635e19f5376290191bc95154843688a5bf1d0ce3da6a847b7bc6c9cb70d4c"
   },
   "policy.lsrk": {
-    "inputs_sha256": "61f73fe7aea18a0ea75b0e83fbef80ac5388651f0fdf0891e1852aeeb8730c12",
-    "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sample_sha256": "e289194a04801699c9fd193503b96e18f080e8c578b84dabd6503a0a0f821e0a"
+    "inputs_sha256": "e81b66f018f3bd3edc3dd479843c69c03da83eb8771898e695f6880efa2d05b6",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sample_sha256": "cfa0c4a0a715d2b4011a1c20e9e0c0f8684347ed96f57c98826315768dd08266"
   },
   "range.lsrk": {
     "inputs_sha256": "865048bba866afcdf1b14f81ca905f00cae3d6ce72b1ac1058e08dba3dcdd1f0",
