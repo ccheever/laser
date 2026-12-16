@@ -81,7 +81,13 @@ set to the port environment. Cargo runs offline and locked. Use
 and Wasm, compares the release oracle with committed vectors, runs
 optimized native, checked native, Pilot and Node Wasm, checks private
 boundaries, and compares both test builds in an isolated Cargo tree.
-A stock or adapter suite failure exits 2 after writing evidence.
+A difference in failure names, aborts, targets or totals exits 2.
+Matching stock failures leave rung 3 open. Each assigned test also
+has to reach a native view, a design parse or a scale lookup.
+The trace replays each captured design and scale name against stock
+Rust and compares the complete parsed value or row index. The design
+and scale implementations come from the Forma and style groups.
+The CLI group claims no source lines from those providers.
 The two full logs and their follow-up logs live in
 `$CARGO_TARGET_DIR/forma_view`. Each assigned case also runs alone.
 
@@ -90,13 +96,14 @@ The two full logs and their follow-up logs live in
   `./check.sh record` only to regenerate reference vectors intentionally.
 * `./check.sh bench` measures temporary filename recognition over the
   same repeated input and records five pairs in [baseline.json](baseline.json).
-* The default check verifies cached mutation fingerprints. Each changed
-  implementation or vector set triggers a fresh 40-fault sample. The
+* The default check verifies cached mutation fingerprints. Stale
+  inputs require resampling only the affected implementations. The
+  pin and input digests appear in oracle/mutations/inputs.json. The
   saved samples test Wasm against the assigned packet subset. See
   [the ledger](mutation-survivors.tsv) for follow-up tests and gaps.
 
 The 1,531 local K lines exclude vendor code. The differential and
-integration harness has 1,501 lines including the mutation runner,
-probes and Node driver. The adapter has 726 lines including its
+integration harness has 1,839 lines including the mutation runner,
+probes and Node driver. The adapter has 790 lines including its
 scratch installer. These counts exclude generated bindings, test
 data and check.sh. No harness lines count toward coverage.

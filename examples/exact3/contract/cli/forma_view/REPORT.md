@@ -1,7 +1,7 @@
 # Forma view handoff
 
-The group is partial. The remaining rows are blocked. The final
-`./check.sh` wrote [evidence](evidence.json) and exited 2 on integration.
+The group is partial. Four source rows remain open. The latest
+`./check.sh` wrote [evidence](evidence.json) and passed the stock comparison. Both Cargo runs failed.
 The branch is lane/contract-cli-g-forma_view. The lead merge at aa4e82d684
 was current at the last fetch. The compiler reported 3214567e, Rust
 1.100.1 and Exact3 fa6a2bcc. No changes were pushed.
@@ -10,8 +10,8 @@ was current at the last fetch. The compiler reported 3214567e, Rust
 |---|---:|---:|---|
 | 3 | 0 | 0 | Integrated suite fails |
 | 2 | 4 | 1,597 | Partial source modules |
-| 1 | 3 | 1,536 | Two replayed test files and one partial |
-| 0 | 5 | 1,883 | One partial test file and four untouched |
+| 1 | 8 | 3,419 | Replayed test files |
+| 0 | 0 | 0 | No untouched files |
 | Total | 12 | 5,016 | No completed source rows |
 
 The ledger uses newline counts from the assignment. The lead's 5,028
@@ -20,18 +20,22 @@ are file weights, not a count of behavior replaced.
 
 ## Checks
 
-* Native and wasm32 Lean builds each reported 1,891 approved and 1,061
+* Native and wasm32 Lean builds each reported 2,240 approved and 1,379
   residual sites. All eight base files matched snapshot 007.
 * All 491 reference vectors and 100 refusals passed on optimized native,
-  checked native, Pilot and Node Wasm. The Rust-free run used a nonexistent
-  RUST_TREE with a fresh output directory. It also passed 22 private
+  checked native, Pilot and Node Wasm. The run also passed 22 private
   boundary tests and three injected arena allocation failures.
-* The harness compared one million generated filenames. All 491 bypass
-  and 491 output substitution controls were rejected. The seeded dash
+* One million generated filenames matched. Of one million generated
+  designs, 407,761 parsed and 592,239 returned the same diagnostics.
+  Another 499,968 malformed UTF-8 inputs were rejected. One million
+  scale lookups included 200,797 hits. One million diagnostic packets
+  matched with a million refusals each for corrupt and short inputs.
+  All 493 bypass and 493 substitution controls covering 29 binding
+  entries were rejected. The seeded dash
   change failed 13 filename checks. On 14 local implementation files,
   kmutate rejected 521 of 560 faults with zero tool timeouts. All 39
   survivors have entries in [the ledger](mutation-survivors.tsv).
-* The repository gate passed seven budget categories, 22 caps tests,
+* The earlier repository gate passed seven budget categories, 22 caps tests,
   issue format and 2,375 references across 337 LLP documents.
 * For 1,080,000 temporary filename checks the five-pair median was
   1.891 ms in K and 2.917 ms in Rust. Both processes peaked at
@@ -50,7 +54,7 @@ per-case calls appear in evidence.json. Detailed output remains under
 
 | Target | Representative output |
 |---|---|
-| compile_cost | `apps/notes/app.contract: 33844307 instructions exceed 33762858` on stock, 33832789 on the adapter |
+| compile_cost | `apps/notes/app.contract: instructions exceed 33762858` on both builds |
 | it | `fatal runtime error: stack overflow, aborting` in stack_depth::deep_whens_fit_a_small_stack |
 | llp1248_wave1 | `format_slate failed` for shop/modules/item-entry/module.contract, `[syntax-expected-declaration]` |
 | pages | `plain_plans_keep_their_wire_image` failed the equality assertion at pages.rs:317 |
@@ -73,19 +77,15 @@ cases passed on each build. The case at forma_var.rs:149 requires
 `forma import css`. The diagnostic says `this app has no design`
 and explains that the fallback is unused, without the requested hint.
 The adapter trace recorded K calls in all 3 library cases, all 9 explain
-cases and 22 of 26 package cases. All 34 passed. The other package
-cases call check or gen. The other five modules use compiler or export
-paths. No test file gets differential credit from a native-only trace.
+cases and 22 of 26 package cases. All 34 passed. K parsed designs in 80 cases, including all four remaining package
+cases. It resolved scale names in all 85. The trace compared 3,593
+parses and 14,140 scale lookups with unmodified Rust. These are
+native replays. There is no source credit here for the provider
+implementations or for the compiler and export paths around them.
 
-## Blockers and next integration
+## Remaining work
 
-The [blocker log](BLOCKERS.md) separates source ownership from compiler
-friction. The param index must provide relocation, levels and file
-identities. The driver and lowerer must provide plans, icon targets,
-maps and use sites. The fold, style and server providers must supply
-the retained snapshot, provenance, scheme values, tuple assembly,
-presentation and longer expressions. The graph and file effect owners
-must supply confined reads and package path judgements. The private
-binary modules cannot be called by the library dependent. Compiler
-and export tests need their owning groups, and the stock suite needs
-its failures resolved before an integrated pass can be claimed.
+See [the blocker log](BLOCKERS.md) for each partial file and
+[the handoff](NOTES.md) for the provider requests. The library
+dependent does not exercise the private server. Stock failures
+remain visible even when the comparison passes.

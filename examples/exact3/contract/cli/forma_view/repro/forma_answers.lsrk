@@ -1,0 +1,12 @@
+// One source ID can name a different default in each snapshot.
+// A provider must resolve the ID against the loaded parameter list.
+fn location(lines: Slice[u32], id: u32) -> u32:
+	requires id<lines.len
+	return lines[id]
+
+pub fn test_default_span() -> bool:
+	var lines: FixedArray[u32,1]=fixed_new()
+	lines[0]=7
+	let before=location(lines: lines.as_slice(),id: 0)
+	lines[0]=9
+	return before!=location(lines: lines.as_slice(),id: 0)

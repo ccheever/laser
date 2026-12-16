@@ -28,6 +28,7 @@ pub fn test_cli_fv_capacity_{i}() -> bool:
         (P(d)/'capacity.lsrk').write_text(code)
         p=subprocess.run([os.environ['LASER'],'test','capacity.lsrk','--json'],cwd=d,stdout=subprocess.PIPE,text=True)
         result=json.loads(p.stdout)
+        assert [(e['path'],e['status']) for e in result['entries']]==[('capacity.lsrk','complete')]
         assert p.returncode==0 and result['ok'] and result['passed']==len(names),p.stdout[:700]
         print('Shadow allocation refusals',result['passed'])
 

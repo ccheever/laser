@@ -9,6 +9,8 @@ def stage():
         shutil.copytree(rust,tree,symlinks=True,ignore=lambda d,n:['target','.git'] if P(d)==rust else [])
         subprocess.run(['git','init','-q'],cwd=tree,check=True)
         subprocess.run(['git','add','-f','.'],cwd=tree,check=True)
+    import design
+    design.reset(tree,rust)
     for f in ('forma_answers','forma_base','forma_explain','forma_packages','main'):
         path=src/(f+'.rs')
         orig=rust/'contract/cli/src'/path.name

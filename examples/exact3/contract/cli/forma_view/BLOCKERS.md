@@ -36,40 +36,31 @@ The shape was a loop over four columns with
 inside. I wanted a fresh arena dropped at each loop exit. I keep one
 arena outside the loop and save the starting index for each column.
 
-## Remaining ownership by source
+## Missing provider operations
 
-* **forma_answers.rs** uses the param owner's relocate callback to
-  unband package diagnostics, choose declaring files, and map component
-  default spans. The K projection consumes the relocated diagnostic.
-  The sibling ledger still has no K implementation for this callback.
-* **forma_base.rs** needs the retained server snapshot, request lookup,
-  exact_forma fold, scheme and role values, level records and style
-  provenance. The available style lookup supplies scale values, with
-  a 32-term and 32-level expression evaluator. Full resolve tuple
-  assembly, presentation, IR and warnings still use Rust.
-* **forma_explain.rs** needs loaded files, the shipped-target and icon
-  selection routines, lowered plans, source maps and icon use sites.
-  The driver and param callbacks do not yet supply these as K loans.
-* **forma_packages.rs** needs loaded package roots, confined reads,
-  canonical paths, directory entries, symlinks and traversal errors.
-  Rust supplies parsed declarations and operations and still runs
-  read_only and in_package. A K sort or digest cannot establish file
-  ownership. A real replacement needs the server effect sequence,
-  app index and graph tied to the same snapshot.
+The four files below are still partial. The weights are whole assigned
+rows held below complete, including code already ported. These small
+passing tests isolate data the current interface cannot reconstruct.
+They demonstrate provider dependencies. They are not compiler failures.
 
-No change to the shared schema is requested. The available edit reader
-works on request packets. It does not expose the resulting folded app
-snapshot or the files_json projection this group consumes.
+| Source | Lines held | First missing capability | Minimal example |
+|---|---:|---|---|
+| forma_base.rs | 719 | Read both scheme values and their presentation from the server's pinned fold for one token and tuple. | [scheme](repro/forma_base.lsrk) |
+| forma_packages.rs | 531 | Drive a confined directory walk from ordered host outcomes, including canonicalization, symlinks and listing failures. | [failed read](repro/forma_packages.lsrk) |
+| forma_explain.rs | 291 | Look up mapped use sites on the lowered plan for this snapshot. | [site](repro/forma_explain.lsrk) |
+| forma_answers.rs | 56 | Resolve a diagnostic in the loaded param index, including default spans, shown names and package bands. | [default](repro/forma_answers.lsrk) |
+
+Run `laser test repro/forma_NAME.lsrk --json` on each. The four examples
+each passed once. See NOTES.md for the requested interfaces. The style
+provider also bounds expressions to 32 terms and levels. The current
+writer needs its whole loan to fit in u32, and Rust still constructs
+typed values from JSON. These limits preclude a complete source claim.
 
 ## Tests and integration
 
-The stock reference exits 101 and a small-stack worker aborts. The
+The reference exits 101 and a small-stack worker aborts. The
 assigned forma_var case at line 149 expects a hint absent in the stock
-diagnostic. The other compiler and export suites forma_scheme,
-forma_base_scale, forma_base_shadow and forma_base_expression also
-do not enter these private binary modules. Four forma_serve_packages
-cases take check or gen paths. Reaching those inputs through the real
-implementation requires the corresponding compiler, export or command
-owner. The two wholly replayed files still depend on a passing
-integrated suite for rung 3. The dependent exact-agent-mcp consumes
-the library and cannot establish coverage for a binary-private module.
+diagnostic. The compiler and export cases now run the K design parser
+or the K scale lookup. They do not establish that the CLI server
+produced the result. The dependent exact-agent-mcp consumes the
+library and cannot establish coverage for a binary-private module.

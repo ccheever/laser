@@ -56,6 +56,7 @@ def run(work,code):
     cmd=[os.environ['LASER'],'test','edges.lsrk','--json']
     p=subprocess.run(cmd,cwd=work,text=True,stdout=subprocess.PIPE)
     result=json.loads(p.stdout)
+    assert [(e['path'],e['status']) for e in result['entries']]==[('edges.lsrk','complete')]
     if p.returncode: print(p.stdout[:800])
     assert result['ok'] and result['passed']==len(tests) and not p.returncode
     return dict(command='laser test edges.lsrk --json',passed=len(tests))

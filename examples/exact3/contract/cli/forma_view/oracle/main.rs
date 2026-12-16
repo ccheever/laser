@@ -55,6 +55,11 @@ fn main() {
                 json!([t.elapsed().as_nanos(), hits, names.len() * 30000])
             );
         }
+        Some("replay") => replay_designs(false),
+        Some("replay-scale") => replay_designs(true),
+        Some("packets") => generate_packets(env::args().nth(2).unwrap().parse().unwrap()),
+        Some("scales") => generate_scales(env::args().nth(2).unwrap().parse().unwrap()),
+        Some("designs") => generate_designs(env::args().nth(2).unwrap().parse().unwrap()),
         Some("stress") => {
             let mut seed = 713u64;
             let mut count = 0;
@@ -75,6 +80,13 @@ fn main() {
             println!("{count}");
         }
         _ => {
+            let input = "forma t\ntheme\n  ink = #123\n";
+            probe::check(u32::MAX, &exact_forma::parse(input), || {
+                adapted_design::parse(input)
+            });
+            probe::check(u32::MAX - 1, &scale_index("space.md"), || {
+                fv_bindings::cli_fv_scale_index(b"space.md").unwrap()
+            });
             answer_vectors();
             package_vectors();
             watch_vectors();

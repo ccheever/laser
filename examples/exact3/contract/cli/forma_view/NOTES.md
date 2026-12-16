@@ -6,7 +6,14 @@ See LLP 0041.004 for portable extents and LLP 0037 for checked publication.
 
 ## For the lead
 
-No shared record changes requested. The public interface is in README.md.
+Please expose the loaded CliAppParams lists for a pinned generation.
+We need the param default's source ID, line, column and identity,
+package source ID and home, file paths and shown-name index. For the
+same generation we need a token's two scheme values per tuple, its
+level and presentation, and an icon's mapped use sites. A package
+walk needs directory entry kind, canonical path, read outcome and
+error bytes from the graph owner. Existing IDs in shared.lsrk
+identify these lists but do not expose their contents here.
 
 The published boundary is the validated writer in dispatch.lsrk.
 Op 17 checks acceptance and incremental bytes, 18 writes token

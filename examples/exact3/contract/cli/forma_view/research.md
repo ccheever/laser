@@ -170,8 +170,32 @@ and measured 9.456 ms versus 3.887 ms. That comparison included
 extra K-side bookkeeping. Bench now selects the emitted file unchanged
 and a byte comparison confirmed the two files were identical.
 
-The [final integration comparison](REPORT.md) found no difference in
-failure names or counts. Both runs exited 101. The generation trace
-covers 34 of the 85 assigned cases. The remaining 51 made no calls
-to these writers. That limits the evidence even if the stock failures
-are fixed. There is no integrated replacement or independent review.
+## Test inputs through the parser and scale providers
+
+The original native trace recorded 34 view calls at case granularity.
+Fifty-one tests bypassed the view writers. Installing the published
+Forma syntax provider at the real parse entry reaches check, gen and
+compiler inputs. The style table lookup also reaches names with no
+design file. In the scratch build the private ks_len_row is visible
+to the ABI root. Both providers stay unchanged on disk. The original
+Rust release build supplies the expected Design or Diagnostic vector
+and the index in the original scale table for each captured input.
+The scale table has nine rows. This comparison covers syntax and
+name resolution, while the compiler and exporter stay with their
+own groups.
+
+The generated input families use independent deterministic seeds.
+Seed 713 covers names and design grammar, including malformed Unicode
+bytes checked outside the Rust str interface. Seed 157 mutates scale
+names and seed 479 builds diagnostic directories, corruptions and
+short destinations. A malformed directory has no Rust value.
+The diagnostic sample exercises the shared byte reader, leaving
+other operation-specific grammars with fixed vectors.
+
+The return probe uses three constant specializations at each tested
+binding. One bypasses K and one substitutes a known correct Rust
+answer after K returns. A challenge changes the successful K result
+in scratch. The real call must react and the substituted answer must
+fail the challenge. The numeric operation set is checked against the
+adapter sources. These controls operate at the binding and loan
+boundary. They cannot certify the remaining Rust orchestration.

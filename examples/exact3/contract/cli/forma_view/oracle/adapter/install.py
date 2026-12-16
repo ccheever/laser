@@ -8,21 +8,25 @@ def body(s,signature,replacement):
     return s[:a+1]+'\n    '+replacement+s[b:]
 def instrument(work,probe=False):
     text=(work/'abi/view.rs').read_text()
-    for entry,op,value in [('temp_name','0','serde_json::json!(out_ret)'),
-                           ('write','op','serde_json::from_slice(&dst[..out_ret as usize]).unwrap()')]:
-        a=text.index('pub fn cli_fv_'+entry+'(')
-        if probe:
-            line=text.index('\n',a)
-            bypass=('return Ok(v.as_bool().unwrap())' if op=='0' else
-                    'let b=v.to_string();if dst.len()<b.len(){return Ok(-1)}dst[..b.len()].copy_from_slice(b.as_bytes());return Ok(b.len() as i64)')
-            text=text[:line]+'\n    if let Some(v)=crate::probe::substitute('+op+'){'+bypass+'}'+text[line:]
+    hooks={
+        'cli_fv_temp_name': ('0','out_ret=!out_ret;'),
+        'cli_fv_write': ('op',"dst[0]=if out_ret==1 && dst[0]==b'0'{b'1'}else{b'0'};out_ret=1;"),
+        'cli_fv_scale_index': ('u32::MAX-1','out_ret^=1;'),
+        'forma_parse': ('u32::MAX','out_ret=1u64<<32;')
+    }
+    for entry,(op,fault) in hooks.items():
+        if not probe and entry in ('forma_parse','cli_fv_scale_index'):continue
+        a=text.index('pub fn '+entry+'(')
         line=text.index('    Ok(out_ret)',a)
-        obs='crate::probe::observe('+op+','+value+');' if probe else 'crate::fv::observe('+op+');'
-        if op!='0':obs='if out_ret>=0{'+obs+'}'
+        obs='if crate::probe::returned('+op+'){'+fault+'}' if probe else 'crate::fv::observe('+op+');'
+        if entry=='cli_fv_write':obs='if out_ret>0{'+obs+'}'
+        if entry=='forma_parse':obs='if out_ret>>32<2{'+obs+'}'
         text=text[:line]+'    '+obs+'\n'+text[line:]
     return text
 
 def install(src,work):
+    import design
+    design.install(src.parents[2],work)
     shutil.copyfile(here/'answers.rs',src/'forma_answers.rs')
     shutil.copyfile(here/'fv.rs',src/'fv.rs')
     (src/'fv_bindings.rs').write_text(instrument(work))

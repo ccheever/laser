@@ -1,12 +1,12 @@
 import os,sys,platform,shutil,subprocess,tempfile,json,resource,hashlib
 from pathlib import Path as P
 from refusals import refusals
-import edges
+import edges,design
 env=os.environ
 laser=env["LASER"]
 work=P(env["CARGO_TARGET_DIR"]).resolve()/"forma_view"
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
-assert mode in ("check","record","bench","--k-only","fast","--vectors-only")
+assert mode in ("check","record","bench","--k-only","fast","--vectors-only","design")
 vectors=P('oracle/vectors.jsonl')
 def run(args,cwd=work):
     p=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE)
@@ -44,6 +44,8 @@ def stage(d):
     from stage import stage_vendor
     stage_vendor(d)
     code='\n'.join(P(x).read_text() for x in P("sources.txt").read_text().splitlines())
+    prefix,parser=design.join(d)
+    code=prefix+code+'\n'+parser
     (d/'view.lsrk').write_text(code)
     return code
 def test(d,code,lines):
@@ -51,7 +53,7 @@ def test(d,code,lines):
     (d/'cases.lsrk').write_text(code+'\n'+'\n'.join(replay(lines)))
     args=[laser,'test','cases.lsrk','--json']
     r=json.loads(run(args,d))
-    assert r['ok'] and r['passed']>=len(lines)>0 and [e['status'] for e in r['entries']]==['complete']
+    assert r['ok'] and r['passed']==len(lines)>0 and [(e['path'],e['status']) for e in r['entries']]==[('cases.lsrk','complete')]
     return dict(command='laser test cases.lsrk --json',passed=r['passed'],failed=r['failed'])
 if mode=='fast':
     with tempfile.TemporaryDirectory() as tmp:
@@ -128,9 +130,14 @@ def compile_oracle():
     header+='fn original_aliases(design:&str,app:&contract::forma_params::AppParams,snap:&[(String,String,String)],name:&str)->Value { use contract_lower::params::ParamToken;\n'
     header+=icon[icon.index('    let parsed =',icon.index('fn icon_uses(')):icon.index('    let (plan, map)')]
     header+=icon[icon.index('    let aliases: Vec<&str>'):icon.index('    Ok(',icon.index('    let aliases: Vec<&str>'))]+'json!([reads,params,aliases,token])}\n'
+    header+=design.oracle()+P('oracle/generate.rs').read_text()
     (work/'main.rs').write_text(header+P('oracle/main.rs').read_text())
     run(args)
 compile_oracle()
+if mode=='design':
+    assert run([oracle])==vectors.read_text()
+    for action in ['designs','scales','packets']:print(run([oracle,action,sys.argv[2]]))
+    sys.exit()
 if mode=='bench':
     samples=[]
     for i in range(5):
@@ -162,6 +169,11 @@ report=dict(host=platform.platform(),compiler=version,exact3_pin=env['EXACT3_PIN
             source_sha256=hashlib.sha256(code.encode()).hexdigest(),rung1=[native,wasm],
             rung2=dict(cargo=' '.join(cargo),oracle='rustc --edition=2021 -O -Cpanic=abort main.rs -o oracle -L . -l static=view -Awarnings plus Cargo artifact paths, then ./oracle and ./oracle stress',replay=result,
                        generated_temp_names=int(run([oracle,'stress']))),rung3=None)
+for action in ['designs','scales','packets']:
+    generated=json.loads(run([oracle,action,'1000000']))
+    assert sum(generated.get(k,0) for k in ['accepted','refused','found','missing'])==1000000
+    report['rung2']['generated_'+action]=generated
+    print(action,generated,flush=True)
 wasm_count=run_wasm(raw)
 assert wasm_count==result['passed']
 report['rung2'].update(edges=edges.run(work,code),wasm_command='node oracle/wasm.mjs',wasm_replays=wasm_count,refusals=len(refusals()),reference_vectors=len(raw.splitlines()))
@@ -173,8 +185,14 @@ mutant=subprocess.run([laser,'test','bad.lsrk','--json'],cwd=work,stdout=subproc
 result=json.loads(mutant.stdout)
 assert mutant.returncode and result['failed']>0 and not result['ok'] and not result['fuel_exhausted']
 assert result['passed']+result['failed']==len(rows)
-report['rung2'].update(dash_mutation_failures=result['failed'],bypass_controls=len(raw.splitlines()),
-                       replacement_controls=len(raw.splitlines()),operations=len({json.loads(v)[0] for v in raw.splitlines()}))
+import re
+adapter=''.join(p.read_text() for p in P('oracle/adapter').glob('*') if p.is_file())
+entries={int(n) for n in re.findall(r'\.write\((\d+),',adapter)}
+assert entries=={json.loads(row)[0] for row in raw.splitlines()}-{'temp'}
+assert [(e['path'],e['status']) for e in result['entries']]==[('bad.lsrk','complete')]
+report['rung2'].update(dash_mutation_failures=result['failed'],bypass_controls=len(raw.splitlines())+2,
+                       adapter_entries=sorted(entries)+['temp','parse','scale_index'],refused_discard=len(entries)+3,refused_bypass=len(entries)+3,
+                       replacement_controls=len(raw.splitlines())+2,operations=len({json.loads(v)[0] for v in raw.splitlines()}))
 print(report['rung2'])
 if mode!='check':sys.exit()
 from compare import compare
@@ -184,6 +202,8 @@ report['rung2']['mutations']=audit()
 P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print('Mutation summary',report['rung2']['mutations'])
 print('Integration differences',report['rung3']['differences'])
-if not report['rung3']['passed']:
+if not report['rung3']['passed'] and not report['rung3']['differences']:
+    print('Stock and adapter failures match. Rung 3 remains open.')
+if report['rung3']['differences']:
     print('Rung 3 failed. See evidence.json and the stock and adapter logs under CARGO_TARGET_DIR/forma_view.')
     sys.exit(2)

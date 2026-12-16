@@ -27,16 +27,25 @@ def summarize(stock,left,adapter,right):
     failures={}
     for name,row in sorted(right.items()):
         if row['exit']!=left[name]['exit']:changes.append(name)
-        m=modules.setdefault(name.split('::')[0],dict(total=0,passed=0,called=0))
+        m=modules.setdefault(name.split('::')[0],dict(total=0,passed=0,called=0,parsed=0,scaled=0,covered=0))
         m['total']+=1
         m['passed']+=int(row['exit']==0)
         m['called']+=int(bool(row['calls']))
+        m['parsed']+=int(row['designs']>0)
+        m['scaled']+=int(row['scales']>0)
+        m['covered']+=int(row['scales']>0 or row['designs']>0 or bool(row['calls']))
         if row['exit']:
             failures[name]=re.sub(r'\(\d+\) panicked','panicked',row['output'])
     for k in ('forma_describe_library','forma_serve_explain'):
         assert modules[k]['total']==modules[k]['called']==modules[k]['passed']
     assert modules['forma_serve_packages']['called']>=22
-    return dict(stock=stock,adapter=adapter,differences=changes,assigned=modules,
+    assert modules['forma_serve_packages']['covered']==modules['forma_serve_packages']['total']
+    assert all(m['covered']==m['total'] for m in modules.values()),modules
+    return dict(scales={n:v['scales'] for n,v in sorted(right.items()) if v['scales']},
+                scale_comparisons=sum(v['scales'] for v in right.values()),
+                designs={n:v['designs'] for n,v in sorted(right.items()) if v['designs']},
+                design_comparisons=sum(v['designs'] for v in right.values()),
+                stock=stock,adapter=adapter,differences=changes,assigned=modules,
                 command="cargo test --locked --offline -p contract --test it --no-run --message-format=json, then it --list MODULE and it --exact NAME --test-threads=1",
                 calls={n:v['calls'] for n,v in sorted(right.items()) if v['calls']},assigned_failures=failures,
                 passed=stock['exit']==adapter['exit']==0 and not failures and not changes)
