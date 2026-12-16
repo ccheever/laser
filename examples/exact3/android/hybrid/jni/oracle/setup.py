@@ -4,9 +4,10 @@ WASM_TEST_FLAGS=["--wasm-ld-arg=-zstack-size=524288"]
 def enable(pkg):
     lib=pkg/"src/lib.rs"
     src=lib.read_text().replace('#[cfg(target_os = "android")]\nmod jni;', '#[cfg(any(test,target_os = "android"))]\nmod jni;')
+    src=src.replace('#[cfg(all(target_os = "android", feature = "clipboard-writer"))]', '#[cfg(any(test,all(target_os = "android",feature = "clipboard-writer")))]')
     lib.write_text(src)
     j=pkg/"src/jni.rs"
-    j.write_text(j.read_text().replace("#[cfg(exact_core_product)]","#[cfg(any(test,exact_core_product))]").replace("#[cfg(exact_layout_motion)]","#[cfg(any(test,exact_layout_motion))]"))
+    j.write_text(j.read_text().replace('#[cfg(feature = "clipboard-writer")]', '#[cfg(any(test,feature = "clipboard-writer"))]').replace("#[cfg(exact_core_product)]","#[cfg(any(test,exact_core_product))]").replace("#[cfg(exact_layout_motion)]","#[cfg(any(test,exact_layout_motion))]"))
     win=pkg/"src/jni/window.rs"
     win.write_text(win.read_text().replace("#![cfg(exact_core_product)]","#![cfg(any(test,exact_core_product))]"))
 
@@ -15,7 +16,11 @@ def enable(pkg):
     tier.write_text(tier.read_text().replace('#[no_mangle]', '#[cfg(all(feature = "tier2-text", exact_tier2_text))]\n#[no_mangle]'))
 
 def extra(pkg,oracle):
-    lookup=(oracle/"lookup.rs").read_text()
+    import runpy
+    lookup=runpy.run_path(str(oracle/"handles.py"))["tests"](pkg/"src","original_units" in (pkg/"src/jni.rs").read_text())
+    lookup+=(oracle/"lookup.rs").read_text()
+    fixture=cut((pkg/"tests/deadlines.rs").read_text(),"const STATIC_APP","const PARTIAL_FAIL")
+    lookup+=fixture+(oracle/"host.rs").read_text()
     if "original_units" in (pkg/"src/jni.rs").read_text():
         lookup=lookup.replace("// TRACE","crate::ah_trace::emit(tag,x,y);")
     else:
@@ -135,7 +140,15 @@ def trace_counts(work):
 def install(pkg,oracle):
     enable(pkg)
     patch(pkg,oracle,False)
+    install_effects(pkg,oracle)
+    import runpy
+    runpy.run_path(str(oracle/"handles.py"))["install"](pkg/"src")
     return {
+        "ah_jni_clipboard":("0","exact_android","ah_vm_clipboard"),
+        "ah_jni_palette":("0","exact_android","ah_vm_palette"),
+        "ah_transfer_start":("0","exact_android","ah_vm_palette"),
+        "ah_transfer_complete":("0","exact_android","ah_vm_palette"),
+        "ah_handle_dispatch":("false","exact_android","ah_vm_handles"),
         "ah_jni_lookup":("0","exact_android","ah_vm_lookup"),
         "ah_jni_string":("0","exact_android","ah_vm_strings"),
         "ah_jni_decimal":("0","exact_android","ah_vm_numbers"),
@@ -153,6 +166,9 @@ if platform.machine() in ("aarch64","arm64"):
     OP_BYPASSES["ah_jni_select@8"]=OP_BYPASSES.pop("ah_jni_select@4")
 
 CHANGES=[
+    ("if value==0: return 6","if value==0: return 1"),
+    ("if result<0: return 4","if result<0: return 1"),
+    ("if s.size!=s.expected: return 5","if s.size!=s.expected: return 0"),
     ("return a&b","return a|b"),
     ("if step==5: return 6","if step==5: return 0"),
     ("n>dst.len or ids.len>(dst.len-n)/8","n>dst.len or ids.len>=(dst.len-n)/8"),
@@ -176,3 +192,20 @@ CHANGES=[
     ("while x>=10:","while x>10:"),
     ("if n>dst.len: return 0","if n>=dst.len: return 0"),
 ]
+
+def install_effects(pkg,oracle):
+    base=pkg/"src/jni"
+    a=oracle/"adapter"
+    path=base/"clipboard.rs"
+    text=path.read_text()
+    text=replace(text,cut(text,"    let Some(session)", "\n}"),(a/"clipboard.rs").read_text())
+    text=replace(text,cut(text,"    if let Some(session)","\n}"),"""
+    let op=crate::ah_k::ah_jni_clipboard(7,handle as u64,0,success as i32).unwrap();
+    if matches!(op,8|9) { (*(handle as *mut Session)).clipboard.finish(ticket as u64,op==8); }
+""")
+    path.write_text(text)
+    path=base/"dynamic_colours.rs"
+    text=path.read_text()
+    path.write_text(replace(text,cut(text,"    if handle == 0", "\n}"),(a/"palette.rs").read_text()))
+    path=base/"raw.rs"
+    path.write_text(path.read_text().split("/// Read an exact-length")[0]+(a/"raw.rs").read_text())

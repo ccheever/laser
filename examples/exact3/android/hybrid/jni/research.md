@@ -35,3 +35,15 @@ Median times per 200,000 inputs were 7,668,542 ns for Rust, 3,757,083 ns
 for the reused ABI loan and 8,209,542 ns through the allocating adapter.
 All produced 1,450,000 units per sample. The allocating comparison
 was slower. These observations do not establish parity.
+
+## Clipboard and palette
+
+The static plan from deadlines.rs boots the real session. JNI tests
+compare the active ticket before and after finish, the stamp write
+including a pending ticket, allocation refusal, exception checks and
+the first and repeated palette verdicts. The adapter also compares
+refusal text. An initial control bypass_ah_handle_dispatch passed
+because clipboard used the handle check inside K. The new control
+exercises the direct ABI forwarding used by the session, gesture,
+layout and window guards. Five admission patterns come from the
+reference source, including sign extension for Java ints.
