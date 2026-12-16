@@ -93,6 +93,8 @@ Rust presents borrowed data, dispatches the external module door, converts publi
 
 See AUDIT-RESPONSE.md for the reviewed boundaries, mutation results and compiler identity check.
 
+nt_message renders channel, trigger and reminder validation failures. See messages.lsrk.
+
 ## Reproduction details
 
 The harness needs Rust 1.100.1, the pinned Laser and Lean tools, Node, RUST_TREE, K_PIN and EXACT3_PIN. It also accepts KPORT pointing at the pin files. The reference build resolves the registry closure offline, compares dependency versions and checksums with the pinned lockfile and builds with Cargo offline and locked. The macOS launcher selects the SDK linker. The base refresh check rejects stale or edited shared files.
@@ -103,15 +105,15 @@ The release example compares the adapter with a second package containing the un
 
 Run `./check.sh k` without RUST_TREE or EXACT3_BASE to build the committed K for native64 and wasm32. The full check uses RUST_TREE, falling back to EXACT3_BASE. Use an absolute CARGO_TARGET_DIR for persistent outputs. With no target directory the runner creates a temporary one. The scratch linker, generated vectors and evidence go under `$CARGO_TARGET_DIR/exact3-modules/notifications/`. The benchmark writes baseline.json there too. The check requires generated vectors to match oracle/vectors.txt byte for byte. It leaves the checkout unchanged.
 
-Scaffolding comprises 903 Rust oracle lines including the benchmark, 1,088 adapter lines, 529 Python lines, 14 JavaScript lines and 15 shell lines. These counts exclude generated bindings and test data.
+Scaffolding comprises 917 Rust oracle lines including the benchmark, 1,095 adapter lines, 612 Python lines, 14 JavaScript lines and 15 shell lines. These counts exclude generated bindings and test data.
 
-The additional fault trials are in oracle/kmutate.tsv. See oracle/kmutate-pins.tsv for the compiler and hashes of each sweep. Run these commands from this directory after the main check using the same target directory. Each unchanged copy must pass. The default sample tries up to 40 faults per file. Timeouts are reported separately. Each surviving change has a test or an explanation in mutation-survivors.tsv.
+The additional fault trials are in oracle/kmutate.tsv. See oracle/kmutate-pins.tsv for the compiler and hashes of each sweep. Run this only for changed implementation files, passing their names as arguments in the same environment. check.sh verifies the current hashes in oracle/replay-inputs.json. After reviewing new ledger and source hashes, run `python3 oracle/inputs.py --record "$K_PIN"` to refresh the current input manifest before the full check. Each unchanged copy must pass. The default sample tries up to 40 faults per file. Timeouts are reported separately. Each surviving change has a test or an explanation in mutation-survivors.tsv.
 
 ```sh
 export TMPDIR="$CARGO_TARGET_DIR/exact3-modules/notifications"
 export PATH="$TMPDIR/bin:$PATH"
-for file in *.lsrk
+for file in "$@"
 do
-  kmutate "$file" --max 40 --seed 1 --timeout 28 --root . --run 'python3 -B oracle/replay.py --wasm' --out "$TMPDIR/$file.tsv"
+  kmutate "$file" --max 40 --seed 1 --timeout 28 --root . --jobs 2 --fast "python3 -B oracle/focus.py $file" --run 'python3 -B oracle/replay.py --wasm' --out "$TMPDIR/$file.tsv"
 done
 ```
