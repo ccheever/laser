@@ -1177,3 +1177,55 @@ over the implementations, providers, generated test bodies,
 vectors, scripts and mutation logs. After reviewing a new sample
 and its controls, use `python3 -B oracle/mutations/seams/verify.py --record`
 to record the digests. The ordinary check never refreshes them.
+
+### Store measurements
+
+The [eight ordering pairs](bench-update9.csv) use the optimized
+`order bench` executable from the clean run. Each round handles 2,000
+overlapping target orders. Rust took a median 235.25 ms and K took
+76.13 ms. Linux wait4 reported a 12,288 KiB peak for the paired
+process. These figures describe just the ordering workload.
+
+For 64,000 live rows, the Field game discards 20 presentations and
+records the next 100. Sorted sample 51 took 490,617 ns with the
+fixed callback and 56,144,185 ns with the regular callback. The
+regular run ranged from 17,934,593 to 96,324,145 ns. The allocation
+counter reported zero for both. The machine was shared.
+
+Lean approved 487 of 860 library sites on native64 and wasm32.
+The updated entries on both targets had the following local counts.
+The receipt lists the ten separate programs.
+
+| Entry | Approved | Residual |
+| --- | ---: | ---: |
+| copies | 130 | 63 |
+| declarations | 21 | 21 |
+| readers | 74 | 41 |
+
+### Verification boundaries
+
+A first full run stopped while linking a sanitizer binary during
+the Field line 66 mutation. The linker could not write the output.
+The direct retry reported five test failures. The full command then
+passed from a clean archive of 678944a2f5 on fresh scratch storage.
+The input archive hashes matched before and after the run. The
+additional short reservation check and sweep verifier were tested
+separately on the same K code. They run automatically in subsequent
+full checks. All 44 deliberately stale inputs were detected.
+
+The [receipt](evidence.json) covers 419 K tests, 1,047 records and
+132 live mutation refusals. The linked run passed 887 Core tests
+and 16 Drift tests. Of 19 ignored Core cases the three assigned
+to Frames also passed separately in release mode. Every one of
+the 20 observed bindings rejected an early return and a substituted
+answer. The 103 private and external Core test files and nine Drift
+fixture sources in the overlay matched the originals byte for byte.
+These results are for Linux x86-64. macOS remains untested.
+
+The Rust-free Frames build passed for both targets. The enclosing
+Core provider check stopped at the Game Data differences listed
+in [NOTES.md](NOTES.md#joined-provider-check). Running Core's
+build script independently as a diagnostic joined 274 sources on
+both targets. Lean approved 8,799 of 16,008 sites, with 7,209 left
+over. Wasm exported all 898 public functions. That diagnostic
+leaves the provider check unresolved.
