@@ -97,7 +97,7 @@ grid and block runs use the typed Rust job carrier.
 
 ## Verification
 
-The [combined check](evidence.json) ran from a clean archive of
+The earlier combined check ran from a clean archive of
 c22aa7543e with Laser 3214567e, Lean and rustc 1.100.1. The
 [comparison manifest](oracle/baselines/grid-seams/adoptcost.json)
 records the same tree and tool hashes. All 466 group files retained
@@ -112,6 +112,32 @@ capture. Only the placement fixture duration and temporary command
 paths changed. The archive and the source checkout each kept all 466
 group files unchanged. The additional job checks landed during this
 run. They passed separately and in the updated Rust-free build.
+
+The [latest combined run](evidence.json) used an archive of d95723054c
+with the lead's fixed result checks staged before commit 733998ebfe.
+Both workers ran on 3214567e. It took 18 minutes 5 seconds. The joined
+solver, all 16 substitutions, replays, native comparisons and stock
+results matched the full run. This run also exercised the 16 layout job
+cases and their eight controls. All 466 group files kept their contents
+and modification times in both trees.
+
+The [fixed input manifest](oracle/fixed-inputs.json) identifies the
+measured tree, inputs, compiler and outcomes. All 585 refusals matched
+the earlier run, including 68 in the geometry capture. The combined
+check reused them. No production K or vector changed, so no new
+random sample ran. Both [sample commands](oracle/sweep.py) passed
+on the original inputs for all 14 lead paths using seven distinct
+fallback checks. The [change index](oracle/sweep-inputs.json) gives
+no new measurement credit for the historical samples.
+
+The first audit stopped at `placement_snapshot(run) == placement_snapshot(recorded)`.
+The current command reads K_PIN. The macOS capture also used
+GRID_COMPILER_COMMIT. Both yielded the same 40-digit revision.
+The audit now compares that revision and accepts either command spelling.
+It rejected three altered revisions, three unknown commands and three
+omissions. [Four tests](oracle/test_sweeps.py) also checked invalidation,
+outcome integrity, caps and explanations for survivors. The audit passed
+in the staged tree and checkout.
 
 The individual interface captures remain on 335a4d45. The
 [post-merge run](oracle/seam-runs/adopted.json) and the combined
@@ -171,7 +197,7 @@ cases, issue format and 2,371 references across 337 LLP documents.
 It reported zero errors and zero unchecked references.
 
 Each of the optimized native, sanitizer and Pilot runs passed 4,205
-tests. All 585 fixed mutations were rejected. Wasm counts describe
+tests. The earlier run rejected all 585 fixed mutations. Wasm counts describe
 different inputs and sometimes overlap the same cases.
 
 | Group | Tests per build | Fixed mutations rejected | Wasm coverage |

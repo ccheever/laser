@@ -413,11 +413,10 @@ the clamp. The sample supplements the deterministic faults checked on
 every run. It is not exhaustive. Two staffed groups maintain separate
 mutation suites.
 
-Run kmutate from the grid directory with --root . --max 4 --jobs 1
---seed 1 and --run set to the command in this table. Each command uses
-the working copy supplied by kmutate. The documented lane environment
-precedes each invocation. The owner command under names also runs the
-Rust probes, stress checks and lifecycle cases.
+This historical sample used four edits per file and one worker with
+seed 1. The commands below ran in disposable copies. The owner command
+also ran the Rust probes, stress checks and lifecycle cases. For changed
+inputs use the [current driver](README.md#mutation-checks).
 
 | File | Command |
 |---|---|
@@ -2306,3 +2305,36 @@ the action to the same tree, interner, child store and graph queue as
 its caller. The current integration keeps those calls on the Rust
 job. The checks added no production work to the measured solver.
 The previous timing and memory comparisons still describe that build.
+
+## Checking saved fault results on 3214567e
+
+[observed] The run at 3893bac253 exercised 585 deterministic faults
+across 12 groups. Recomputing the [input and outcome hashes](oracle/fixed-inputs.json)
+from that run and from the later grid checkout gave identical results.
+The [combined driver](oracle/check.py) now checks the fixed replay's
+K dependencies, private tests, vectors, scripts, compiler, Rust pin,
+rustc and host. It checks the freshly harvested replay again before
+publication. The lead stages the changes to each runner in scratch.
+
+[observed] With two workers the full run took 43 minutes 9 seconds.
+The later run reused the 585 refusals and took 18 minutes 5 seconds,
+including the additional layout job checks. Both passed 4,205 tests
+per arm, 65 grid tests and 192 enabled block tests. Each preserved
+466 group files. The placement audit initially stopped on the changed
+name of the compiler pin variable. Checking the recorded revision
+and accepting both known command spellings resolved it. Nine edits
+that changed a revision, removed a command or used an unknown variable
+still failed.
+
+[inferred] Shared machine load and the added job checks prevent
+attributing the whole elapsed difference to the skipped loops. The
+runs measure the cost of checking the port. Solver timing and adoption
+decisions still use the paired comparisons above.
+
+[observed] Each of 14 unaffected lead files passed its fast command.
+The seven distinct full commands passed in a separate copy. The
+[driver](oracle/sweep.py) skipped all 14 sample requests on those
+unchanged inputs. Only a measured result enters the index with a
+compiler, command, dependency hashes and raw outcome table. The
+earlier 1,444 sampled edits remain historical. The original samples
+had 1,404 refusals and 40 documented equivalents.

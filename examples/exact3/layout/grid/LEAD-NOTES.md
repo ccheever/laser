@@ -889,3 +889,35 @@ modes and [EXPORTS.md](EXPORTS.md) for the cold and step binding.
 It checks the open call and cancellation on the API stack. The
 caller must still supply its real storage to perform the initialize
 action. No new frame record or solver index is needed.
+
+## Mutation checks on 3214567e
+
+### All groups
+
+Keep a sample for each changed file or changed set of cases. Use
+`kmutate --fast` with the smallest replay against saved answers,
+`--run` for survivors, `--max 40` and `--jobs 2`. Stop at the first
+failure. Keep the file, tests, vectors, joined dependencies, scripts
+and compiler hashes with the outcome. Document equivalent edits or
+add a refusing vector. The lead checks [fixed results](oracle/fixed-inputs.json)
+before using them in a scratch runner. A new host, compiler or changed
+join invalidates the corresponding evidence.
+
+### geometry
+
+The full sample script still loops over every module and gives kmutate
+only a whole command. Select the changed file and use the saved Wasm
+vectors for the first check.
+
+### tracks
+
+The standalone audit still samples each implementation. Select the
+edited path and use the corresponding operation or owner reply before
+the complete file check.
+
+### sizing
+
+The old sample recipe requests 100,000 edits and four workers. Use the
+limits above and select a saved axis or fraction case for the fast
+command. In a combined run the lead gives the disposable sizing runner
+one fault worker so the two group workers stay within the budget.

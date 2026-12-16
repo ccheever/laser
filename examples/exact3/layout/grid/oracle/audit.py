@@ -256,12 +256,18 @@ def placement_checks(group, run, *, current=True):
 
 def placement_snapshot(result):
     # A clean run stages the placement group outside its source tree.
-    # Keep all command arguments and outcomes, allowing only the scratch
-    # directory identifier and the elapsed time to change across reruns.
+    # Compare commands after resolving the two spellings of the compiler
+    # pin. Keep the complete revision, argument order and invocation count.
     encoded = json.dumps(result)
     normalized = re.sub(r'\$CARGO_TARGET_DIR/grid-place-[a-z0-9_]{8}/',
                         '$CARGO_TARGET_DIR/grid-place-$ID/', encoded)
     snapshot = json.loads(normalized)
+    pin = snapshot['compiler']
+    assert pin == snapshot['fixtures']['compiler'] == snapshot['retirement']['compiler']
+    for section in ('fixtures', 'adapter', 'retirement'):
+        commands = snapshot[section]['commands']
+        snapshot[section]['commands'] = [
+            'printenv K_PIN' if cmd == 'printenv GRID_COMPILER_COMMIT' else cmd for cmd in commands]
     assert snapshot['fixtures']['stock'].pop('elapsed_ms') > 0
     return snapshot
 
