@@ -1,40 +1,93 @@
-#[path="../src/native_result.rs"] mod native_result;
-use native_result::Error;
+#[path = "../src/native_result.rs"]
+mod native_result;
 use ash::vk;
-#[derive(Default)] struct Trace {losses_observed:u32}
-struct Context { native_loss: std::cell::Cell<bool>, trace:std::cell::RefCell<Trace> }
+use native_result::Error;
+#[derive(Default)]
+struct Trace {
+    losses_observed: u32,
+}
+struct Context {
+    native_loss: std::cell::Cell<bool>,
+    trace: std::cell::RefCell<Trace>,
+}
 impl Context {
     // context observe
 }
 #[test]
 fn observed_faults() {
-    for idle in [0,1] {
-        for lost in [0,1] {
-            for point in [0,14,39] {
-                for (i,e) in [
-                    Error::Extent(exact_gpu_device::Size{width:u32::MAX,height:7}),
+    for idle in [0, 1] {
+        for lost in [0, 1] {
+            for point in [0, 14, 39] {
+                for (i, e) in [
+                    Error::Extent(exact_gpu_device::Size {
+                        width: u32::MAX,
+                        height: 7,
+                    }),
                     Error::Transform(vk::SurfaceTransformFlagsKHR::ROTATE_90),
                     Error::Vulkan(vk::Result::ERROR_DEVICE_LOST),
                     Error::Vulkan(vk::Result::TIMEOUT),
                     Error::Vulkan(vk::Result::ERROR_OUT_OF_DEVICE_MEMORY),
                     Error::Refused("cannot allocate".into()),
-                ].into_iter().enumerate() {
-                    let cx=Context{native_loss:std::cell::Cell::new(lost==1), trace:Default::default()};
-                    let mut q=[idle,lost,point,[0,1,2,2,2,3][i],0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
-                    let mut out=q;
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let cx = Context {
+                        native_loss: std::cell::Cell::new(lost == 1),
+                        trace: Default::default(),
+                    };
+                    let mut q = [
+                        idle,
+                        lost,
+                        point,
+                        [0, 1, 2, 2, 2, 3][i],
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                    ];
+                    let mut out = q;
                     match &e {
-                        Error::Extent(s)=>{q[5]=s.width.into();q[6]=s.height.into();out[14]=q[5];out[15]=q[6];}
-                        Error::Transform(t)=>{q[5]=t.as_raw().into();out[16]=q[5];}
-                        Error::Vulkan(v)=>{cx.observe(*v);q[4]=v.as_raw() as u32 as u64;out[13]=q[4];}
-                        Error::Refused(s)=>{q[5]=97;q[7]=s.len() as u64;out[17]=q[5];out[18]=q[7];}
+                        Error::Extent(s) => {
+                            q[5] = s.width.into();
+                            q[6] = s.height.into();
+                            out[14] = q[5];
+                            out[15] = q[6];
+                        }
+                        Error::Transform(t) => {
+                            q[5] = t.as_raw().into();
+                            out[16] = q[5];
+                        }
+                        Error::Vulkan(v) => {
+                            cx.observe(*v);
+                            q[4] = v.as_raw() as u32 as u64;
+                            out[13] = q[4];
+                        }
+                        Error::Refused(s) => {
+                            q[5] = 97;
+                            q[7] = s.len() as u64;
+                            out[17] = q[5];
+                            out[18] = q[7];
+                        }
                     }
                     out[..8].copy_from_slice(&q[..8]);
-                    out[8]=cx.native_loss.get() as u64;
-                    out[9]=e.lost() as u64;
-                    out[10]=(idle==0) as u64;
-                    out[11]=point;
-                    out[12]=q[3];
-                    compare!(gv_objects_outcome_trace,q,out,0);
+                    out[8] = cx.native_loss.get() as u64;
+                    out[9] = e.lost() as u64;
+                    out[10] = (idle == 0) as u64;
+                    out[11] = point;
+                    out[12] = q[3];
+                    compare!(gv_objects_outcome_trace, q, out, 0);
                 }
             }
         }

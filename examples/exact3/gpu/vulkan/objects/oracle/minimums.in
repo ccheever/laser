@@ -1,25 +1,32 @@
-type Minimums=std::collections::BTreeMap<(u32,u32),u64>;
+type Minimums = std::collections::BTreeMap<(u32, u32), u64>;
 // stock minimums
 // minimums inputs
 
 #[test]
 fn merged_minimums() {
-    for seed in [0u64,1,u64::MAX,0xffffffff,0x8000000000000001,0x565473ae48129419] {
+    for seed in [
+        0u64,
+        1,
+        u64::MAX,
+        0xffffffff,
+        0x8000000000000001,
+        0x565473ae48129419,
+    ] {
         for n in 0..=10 {
-            let a=reflected(seed,n);
-            let b=reflected(seed.rotate_left(35),10-n);
-            let mut input=vec![10u64];
+            let a = reflected(seed, n);
+            let b = reflected(seed.rotate_left(35), 10 - n);
+            let mut input = vec![10u64];
             for v in a.bindings.iter().chain(&b.bindings) {
-                input.extend([v.group as u64,v.binding as u64,v.min_binding_size]);
+                input.extend([v.group as u64, v.binding as u64, v.min_binding_size]);
             }
-            let mut output=input.clone();
-            let rows=minimums(&[&a,&b]);
-            output[0]=rows.len() as u64;
-            for (dst,((g,b),size)) in output[1..].chunks_mut(3).zip(rows) {
-                dst.copy_from_slice(&[g as u64,b as u64,size]);
+            let mut output = input.clone();
+            let rows = minimums(&[&a, &b]);
+            output[0] = rows.len() as u64;
+            for (dst, ((g, b), size)) in output[1..].chunks_mut(3).zip(rows) {
+                dst.copy_from_slice(&[g as u64, b as u64, size]);
             }
-            compare!(gv_objects_minimums,input,output,0);
+            compare!(gv_objects_minimums, input, output, 0);
         }
     }
-    compare!(gv_objects_minimums,[0u64],[0u64],0);
+    compare!(gv_objects_minimums, [0u64], [0u64], 0);
 }

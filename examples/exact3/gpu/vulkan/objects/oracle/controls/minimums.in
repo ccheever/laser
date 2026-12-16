@@ -1,17 +1,35 @@
 use exact_gpu_device::{BindingKind, ShaderBindingReflection, ShaderEntryReflection, Stages};
 
-fn reflected(seed:u64,n:usize) -> ShaderEntryReflection {
-    let mut bindings=Vec::new();
+fn reflected(seed: u64, n: usize) -> ShaderEntryReflection {
+    let mut bindings = Vec::new();
     for i in 0..n {
-        let v=seed.rotate_left(i as u32*7);
-        let (group,binding)=if v&63==0 {(u32::MAX,u32::MAX)} else {((v>>8) as u32%3,(v>>17) as u32%4)};
-        bindings.push(ShaderBindingReflection{group,binding,visibility:Stages::Vertex,
-            kind:BindingKind::Uniform,min_binding_size:match v%5 {0=>0,1=>u64::MAX,_=>v}});
+        let v = seed.rotate_left(i as u32 * 7);
+        let (group, binding) = if v & 63 == 0 {
+            (u32::MAX, u32::MAX)
+        } else {
+            ((v >> 8) as u32 % 3, (v >> 17) as u32 % 4)
+        };
+        bindings.push(ShaderBindingReflection {
+            group,
+            binding,
+            visibility: Stages::Vertex,
+            kind: BindingKind::Uniform,
+            min_binding_size: match v % 5 {
+                0 => 0,
+                1 => u64::MAX,
+                _ => v,
+            },
+        });
     }
-    ShaderEntryReflection{name:String::new(),stage:Stages::Vertex,bindings,vertex_inputs:vec![]}
+    ShaderEntryReflection {
+        name: String::new(),
+        stage: Stages::Vertex,
+        bindings,
+        vertex_inputs: vec![],
+    }
 }
-pub fn limits(seed:u64)->Vec<((u32,u32),u64)> {
-    let a=reflected(seed,(seed%11) as usize);
-    let b=reflected(seed.rotate_left(35),((seed>>32)%10) as usize);
-    minimums(&[&a,&b]).into_iter().collect()
+pub fn limits(seed: u64) -> Vec<((u32, u32), u64)> {
+    let a = reflected(seed, (seed % 11) as usize);
+    let b = reflected(seed.rotate_left(35), ((seed >> 32) % 10) as usize);
+    minimums(&[&a, &b]).into_iter().collect()
 }

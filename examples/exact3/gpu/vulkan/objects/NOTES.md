@@ -166,6 +166,24 @@ preflight. A view lease copies a framebuffer handle at its current rank.
 Release the lease on abort or after its serial. Poll transient release
 until zero, dispatching each handle before asking again.
 
+## Live pass cache
+
+gv_objects_live borrows seven header words, key words, the previous state
+and enough room for a new row or commit positions. The first five words
+carry operation, kind, argument, key length and state length. The return
+loan has the new state at word seven. Keep that state opaque. Query with
+operation 0 and publish a missing handle with 1. Stage on a copy of the
+current state. Operation 2 commits uses at the supplied serial and lists
+where to insert the staged owners. Discarding the staged loan aborts it.
+Operations 3 and 4 remove one completed victim or view user. Repeat until
+word five is zero. Word six gives the owner position. Operation 5 returns
+the counts. For native holds the adapter uses the same canonical order.
+
+The encoder table borrows a validated TextureView object and context.
+Only a matching generation and a completed serial can release a held
+buffer. A pending idle wait retains it. Creation failures keep Point 7
+for framebuffer and Point 15 for render pass.
+
 ## For the lead
 
 In SEAMS.tsv add gpu/vulkan/src/ffi/resources.rs to the context row in
@@ -182,3 +200,16 @@ submission and queue publication. GvNativeOutcome has no ticket field.
 Keep outstanding operations separate or add the ticket to the lookup key.
 Live preflight and present_draw own the format queries, checked pass
 and descriptor pool respectively. They must lend their rows for use here.
+
+
+The live cache no longer needs a Rust key map. The borrowed ffi::Encoder
+exposes only cx to legacy.rs. Please provide the command buffer, pool
+identity, generation and accepted serial from the commands and queue
+owners for gv_objects_recording and gv_objects_return_encoder. GvEncoderLease
+contains the fields, but OwnedEncoder and completion live outside this row.
+
+The default combined runner looks for four workers files outside owner/,
+reads access/owner/order.txt after access/join.txt already lists those
+sources and expects surface_entry.lsrk from windows/live.lsrk. The published
+file is shared/surface.lsrk. Resolving those paths in scratch permits a
+build of all declared sources. No shared source or manifest was changed.
