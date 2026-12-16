@@ -72,6 +72,38 @@ All other floating results retain bitwise checks, including signed zero.
 The additional settlement record moves the Notes take counter and
 transition state into K. Engine capabilities still live on the host.
 
+### Further mutation results
+
+The first Notes sweep accepted changes to the scene-refusal prefix,
+the type prefix and the missing-node suffix. The replay now checks
+all eighteen line tags and the repeated Notes sweep rejected all
+eight faults. A changed sign guard also escaped when the first token
+was always a plus. A test now begins with a digit and rejects a plus
+in the following chunk.
+
+The source tests now cover an undersized state, an empty anchor,
+the consumed length after a first-only match, and duplicate loop
+anchors without duplicating the button. Separate probes test both
+steps for the two list modes. Reversing the independent steps can
+produce the same final output but changes the public step result.
+The full list and short-write tests also check the output on either
+side of a row boundary. The sticky short write and the exact 2^53
+metric threshold have equivalence arguments in mutation-survivors.tsv.
+
+### Verified outcome
+
+On Linux the full check exited zero. All 238 K tests passed on
+optimized native, ASan/UBSan, Pilot and Wasm. All 56 bypass controls
+and 15 audit faults were rejected. Of 480 sampled changes, 470 were
+rejected and ten were equivalent. No sweep timed out. The original
+suite passed 25 enabled tests per workspace, together with ten
+supplemental tests, eight examples and five profiles. Both sides
+passed four of six opt-in cases and failed the same two table cases.
+The release runs matched 115 functional law cells, three product
+plans, 28 counter refusals and all 15 live heap readings. No dependent
+package exists at the pin. The coverage ledger retains 13 complete,
+five replayed and twelve partial files.
+
 ## Previous audit history
 
 
@@ -82,7 +114,7 @@ It requires a failure from the named test for each one. The native
 `cc_edges` probe calls the public Rust interface in both workspaces
 with debug assertions and in release. The evidence records both runs.
 
-## F1. NaN floors (M14 and M15)
+### F1. NaN floors (M14 and M15)
 
 `test_cc_audit_floor` feeds four NaNs, checks the first floor of 4 and
 the later floor of 1 in the trace and exercises both finite thresholds
@@ -90,7 +122,7 @@ and values above them. In `oracle/edges.rs` the real Flat and Residual
 brackets must both accept those readings. NaNs are distinguished by
 class. The measured floor outputs are finite and compared bit for bit.
 
-## F2. Per-node charges (M11)
+### F2. Per-node charges (M11)
 
 `test_cc_audit_per_node` gives one attempt at each size, changes of
 1, 2, 4 and 8 and charges of 1,000, 2,000, 4,000 and 8,000. It checks
@@ -98,13 +130,13 @@ the normalized charges themselves. Raising the last charge to 10,001
 must report a failure at the final size. The native probe also checks
 the passing case with the original Rust judge.
 
-## F3. Extra wire data (M13)
+### F3. Extra wire data (M13)
 
 `test_cc_audit_floor` accepts four six-word records and refuses the
 same buffer followed by one zero word. The internal K wire requires
 exact consumption. The caller handles the public slice contract in F5.
 
-## F4. Insertion and signed limits (M2 and M6)
+### F4. Insertion and signed limits (M2 and M6)
 
 `test_cc_max_insert` refuses an insertion into u32::MAX rows before
 writing. At u32::MAX minus one the insertion is legal and reaches the
@@ -118,7 +150,7 @@ it and seeded the inverse change to checked arithmetic. The
 `delta_wrap` test rejects that change. Checked mode independently
 rejects the overflowing pairs. See F7 for the public entry points.
 
-## F5. Extra public readings
+### F5. Extra public readings
 
 Before the fix, the five-reading probe passed in Rust and the adapter
 sliced a 125-word buffer at 4,294,967,295. The adapter now packs only
@@ -127,7 +159,7 @@ The fifth reading has infinite input and an inconsistent revision count.
 The check requires identical results with and without it. Both builds
 also require a panic on three readings.
 
-## F6. Unicode counter keys and values
+### F6. Unicode counter keys and values
 
 The original scanner differed on both reported examples. K now trims
 decoded scalars using the shared whitespace table. The replay covers
@@ -136,7 +168,7 @@ remain part of a key. `oracle/generated.rs` compares a million generated
 counter strings with Rust, including numeric errors. `oracle/limits.rs`
 compares the table with Rust on every Unicode scalar.
 
-## F7. Overflow and scene history
+### F7. Overflow and scene history
 
 The old release calls trapped on both delta pairs and three phase
 sums. K now distinguishes wrapping arithmetic from the checked debug
@@ -156,7 +188,7 @@ renumbering. A second K map indexes the current items. The history
 test and native limit probe check reuse, lookup and a bound on rebuilds
 for 8,192 one-node frames with 4,096 distinct IDs.
 
-## F8. Negative controls and vendoring
+### F8. Negative controls and vendoring
 
 `oracle/bypass.py` substitutes defaults for the vector run, requires
 a specific early-return error from the test suite and each executable,
@@ -171,7 +203,7 @@ the snapshot marker. Appending a byte to a scratch copy of number.lsrk
 failed the check. A detached crate can set BASE_SNAPSHOTS to the
 checkout's base/snapshot directory.
 
-## Additional mutation
+### Additional mutation
 
 A change from `end < s.len` to `end <= s.len` in the scene reference
 scanner survived the first sample. Two new inputs end at the last
@@ -184,7 +216,7 @@ in mutation-survivors.tsv. None timed out. The repeat of classes.lsrk
 and the complete native, sanitizer, Pilot and Wasm replays use the
 new scanner inputs.
 
-## Rerun scope
+### Rerun scope
 
 The compiler advanced from update 3 to update 4 during this audit.
 The full rerun uses 9d7587d8. The suite overlaps the Rust integration and
@@ -198,7 +230,7 @@ remain failures on each side and the check exits nonzero after recording
 them. The crate has no dependent at the Rust pin. The ledger leaves
 mixed implementations and platform-specific tests partial.
 
-## Work beyond the reviewed rows
+### Work beyond the reviewed rows
 
 The separate release replay now matches all 115 functional cells,
 28 expected hardware-counter refusals and three product plans. It
@@ -214,21 +246,3 @@ detected the missing calls. Each workspace passed 25 enabled tests,
 nine additional Linux cases, eight examples and four of six opt-in
 tests. The two failures are in table.rs at 414 and 764. The recorded
 failure details agree apart from elapsed time.
-
-### Further mutation results
-
-The first Notes sweep accepted changes to the scene-refusal prefix,
-the type prefix and the missing-node suffix. The replay now checks
-all eighteen line tags and the repeated Notes sweep rejected all
-eight faults. A changed sign guard also escaped when the first token
-was always a plus. A test now begins with a digit and rejects a plus
-in the following chunk.
-
-The source tests now cover an undersized state, an empty anchor,
-the consumed length after a first-only match, and duplicate loop
-anchors without duplicating the button. Separate probes test both
-steps for the two list modes. Reversing the independent steps can
-produce the same final output but changes the public step result.
-The full list and short-write tests also check the output on either
-side of a row boundary. The sticky short write and the exact 2^53
-metric threshold have equivalence arguments in mutation-survivors.tsv.
