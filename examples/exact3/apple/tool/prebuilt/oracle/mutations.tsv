@@ -23,6 +23,38 @@ manifest.lsrk	49	1	split==xc.len	false	SURVIVED	10	if split==xc.len: return 0
 manifest.lsrk	55	1	<	<=	refused	1	for pass in 0..<2:
 ledger.lsrk	11	1	not	(removed)	refused	9	if not at_symbols_lossy(s: data,edit buf: text): return 0
 ledger.lsrk	12	1	not	(removed)	refused	9	if not at_symbols_map(s: text.as_slice(),total:,budget: 0,edit rows:,edit keys:,edit error: message): return 0
+metadata.lsrk	24	1	p<s.len and s[p]!=47	false	refused	27	while p<s.len and s[p]!=47: p+=1
+metadata.lsrk	63	1	<	<=	SURVIVED	14	while x<a.len and y<b.len:
+metadata.lsrk	70	1	<	<=	refused	3	if x<a.len: return 1
+metadata.lsrk	82	1	cmp==0	false	refused	4	if cmp==0:
+metadata.lsrk	133	1	t.at(deps).tag!=1	true	refused	2	"if t.at(deps).tag!=1: return at_pb_fail(edit d:,msg: b""resolved dependency list is missing"")"
+metadata.lsrk	141	1	not	(removed)	refused	5	"if not at_devices_has(b:,t:,parent: k,key: b""kind"",value: b""dev""): take=true"
+metadata.lsrk	160	1	<	<=	refused	1	for m in members+1..<t.at(members).end:
+metadata.lsrk	227	1	ends.len>0 and ends[ends.len-1]!=names.len	true	refused	2	if ends.len>0 and ends[ends.len-1]!=names.len: return 0xffffffffffffffff
+environment.lsrk	13	1	>	>=	refused	2	if end<start or end>names.len: return -1
+environment.lsrk	13	1	<	<=	refused	2	if end<start or end>names.len: return -1
+environment.lsrk	16	1	"at_ci_equal(a: key,b: b""CARGO_HOME"")"	false	refused	3	"if at_ci_equal(a: key,b: b""CARGO_HOME""): order[0]=i"
+environment.lsrk	22	1	<	<=	refused	27	while lo<hi:
+environment.lsrk	26	1	idx!=0	true	refused	4	if idx!=0: a=ends[idx-1]
+environment.lsrk	28	1	c==0	true	refused	6	if c==0:
+environment.lsrk	29	1	true	false	refused	2	found=true
+environment.lsrk	41	1	start!=names.len	false	refused	4	if start!=names.len: return -1
+holder.lsrk	29	1	tag==1 or tag==3	false	refused	2	if tag==1 or tag==3:
+holder.lsrk	38	1	==	!=	refused	2	"if tag==9 or tag==10: n=at_devices_put(edit d:,p: n,s: b""integer \x60"")"
+holder.lsrk	39	1	==	!=	refused	2	"else if tag==11: n=at_devices_put(edit d:,p: n,s: b""floating point \x60"")"
+holder.lsrk	44	1	==	!=	refused	3	"else if field==1: n=at_devices_put(edit d:,p: n,s: b"", expected u32"")"
+holder.lsrk	72	1	size>=0	true	refused	4	"if size>=0: return at_pb_field_error(raw:,msg: b""duplicate field \x60process\x60"",cursor: st[4],edit d:)"
+holder.lsrk	93	1	tag!=6	true	refused	3	if tag!=6: return at_pb_type_error(raw:,s: st.as_slice(),tag:,field:,edit d:)
+holder.lsrk	96	1	not	(removed)	refused	2	if not got:
+holder.lsrk	100	1	open==1	true	refused	4	"if open==1: return at_pb_field_error(raw:,msg: b""invalid length 1, expected struct BuilderIdentity with 2 elements"",cursor: st[4],edit d:)"
+diagnostic.lsrk	12	1	<	<=	refused	2	if x<edge: hi=mid
+diagnostic.lsrk	26	1	x==92	true	refused	2	"else if x==92: at_ci_add(edit c:,edit dst:,s: b""\\\\"")"
+diagnostic.lsrk	28	1	x==9	false	refused	2	"else if x==9: at_ci_add(edit c:,edit dst:,s: b""\\t"")"
+diagnostic.lsrk	29	1	x==10	true	refused	2	"else if x==10: at_ci_add(edit c:,edit dst:,s: b""\\n"")"
+diagnostic.lsrk	29	1	==	!=	refused	2	"else if x==10: at_ci_add(edit c:,edit dst:,s: b""\\n"")"
+diagnostic.lsrk	30	1	==	!=	refused	2	"else if x==13: at_ci_add(edit c:,edit dst:,s: b""\\r"")"
+diagnostic.lsrk	31	1	at_pb_escaped(x)	true	refused	2	else if at_pb_escaped(x):
+diagnostic.lsrk	44	1	false	true	refused	2	var c=AtCiCursor(n: 0,write: false)
 oracle/stages.lsrk	8	1	!=	==	refused	9	while end<stages.len and stages[end]!=0: end+=1
 oracle/stages.lsrk	13	1	"at_ci_equal(a: name,b: b""first scene"")"	false	refused	8	"if at_ci_equal(a: name,b: b""first scene""): absent=absent&7"
 oracle/stages.lsrk	22	1	<	<=	refused	7	if count<0: return false

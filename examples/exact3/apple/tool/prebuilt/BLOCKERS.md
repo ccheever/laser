@@ -78,18 +78,6 @@ prevents promotion of the whole row, including already linked paths.
   unmodified Rust tests require a Deserialize implementation.
   Invalid typed numeric values with a noncanonical exponent or
   escaped strings in place of a PID still need serde display parity.
-
-## Friction after Update 7
-
-The first metadata traversal failed the Lean cutpoint check with
-a while loop over the pending stack and two nested scans over
-dependencies and kinds. The caller lost its proof too. Separate
-at_pb_edges, at_pb_seen and at_pb_member functions pass. I wanted
-the same induction over the nested walks in one function.
-
-A private named operation accepts a plain function parameter. Exporting
-that parameter directly failed with LSR0105. The workspace fixture in
-repro uses a concrete public wrapper. There is no capture across the ABI.
 * tests/resident_sources.rs (203) needs an isolated simulator session.
   See repro/launch.lsrk. The two ignored launches install and start
   an app and terminate its process on a shared simulator. The lane
@@ -102,3 +90,25 @@ repro uses a concrete public wrapper. There is no capture across the ABI.
   to compare the size deltas against stock Rust. See
   repro/specimen.lsrk. A linked K key during preparation supports
   rung 1 only.
+
+## Friction after Update 7
+
+The first metadata traversal failed the Lean cutpoint check with
+a while loop over the pending stack and two nested scans over
+dependencies and kinds. The caller lost its proof too. Separate
+at_pb_edges, at_pb_seen and at_pb_member functions pass. I wanted
+the same induction over the nested walks in one function.
+
+A private named operation accepts a plain function parameter. Exporting
+that parameter directly failed with LSR0105. The workspace fixture in
+repro uses a concrete public wrapper. There is no capture across the ABI.
+
+## Capacity and diagnostic limits
+
+SHA updates and framing split payloads larger than a u32 window.
+The holder writer caps its retry size at u32::MAX. A single giant
+metadata JSON value, holder text, pack manifest or aggregate list of
+arguments still requires a contiguous ABI slice. A streaming typed
+reader and windowed output are needed to establish equivalence beyond
+that boundary. Such allocations have no measured result in this run.
+No completed production row is claimed from smaller cases.

@@ -139,3 +139,5 @@ fn k_build_inputs(hash:&mut Sha256, workspace:&Path, env:&EnvRows, rows:&[u32],
     shutil.copyfile(here/'dev_host.rs',p)
     p=tool/'src/build/prebuilt.rs'
     p.write_text(p.read_text().replace('mod k {','pub(super) mod k {'))
+    import controls
+    controls.guard()

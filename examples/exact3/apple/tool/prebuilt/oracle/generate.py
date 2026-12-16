@@ -56,3 +56,17 @@ fn reference(raw:&str,workspace:&Path,names:&[&str])->Result<(Vec<String>,Vec<u8
 
 if __name__=='__main__':
     generate(int(sys.argv[1]),sys.argv[2] if len(sys.argv)>2 else 'graph')
+
+def stages(count):
+    import check
+    warm=Path('oracle/stages.lsrk').read_text().split('fn at_prebuilt_fixture')[0]
+    src=check.join()+warm.replace('fn at_prebuilt_warm','@export_abi\npub fn at_prebuilt_warm')
+    (w/'generated_stages.lsrk').write_text(src)
+    log=check.run(check.laser,'build','generated_stages.lsrk','--release','--lean','--static-lib','libstages.a','--emit-abi','abi')
+    shutil.copy(source.parents[1]/'tests/resident/stages.rs',w/'warm.rs')
+    shutil.copy('oracle/stage_cases.rs',w)
+    lib=max(Path(os.environ['CARGO_TARGET_DIR']).glob('debug/**/libsha2-*.rlib'),key=lambda p:p.stat().st_mtime)
+    subprocess.run(pack.compile_cmd('stage_cases')+['-O','--extern','sha2='+str(lib),'-L.','-lstatic=stages'],check=True,cwd=w)
+    actual=int(check.run('./stage_cases',str(count)))
+    assert actual==count
+    return dict(warm=actual,digest=actual,validate=actual,seed=17,command='oracle/generate.py stages via check.sh')
