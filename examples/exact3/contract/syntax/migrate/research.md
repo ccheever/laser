@@ -102,3 +102,10 @@ Gate exceeded its 60-second budget.
 
 The compiler instructions permit running the same four commands
 individually on this host. The migration checks use separate budgets.
+
+Individual runs succeeded. Budgets passed in seven categories, all 22
+caps tests passed and the issue format passed. The reference checker
+reported 337 documents, 2,305 references in 60,906 files, zero errors
+and zero unchecked references. The imported graph's Wasm build approved
+3,182 of 5,109 sites and passed the same 440 vector checks as the
+focused module. These totals include the graph's prerequisites.
