@@ -8,3 +8,15 @@ te_trim_last
 te_prepare_width
 te_prepare_byte
 te_preparation_step
+te_prepare_inline
+te_prepare_tab
+te_prepare_spaces
+te_prepare_rare
+te_prepare_header
+te_prepare_exact_start
+te_prepare_exact_check
+te_prepare_exact_finish
+te_prepare_offer
+te_prepare_base
+te_prepare_allowed
+te_prepare_hang

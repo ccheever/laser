@@ -10,14 +10,14 @@
       "lean": {
         "native64": {
           "approved": 40,
-          "residual": 4
+          "residual": 5
         },
         "wasm32": {
           "approved": 40,
-          "residual": 4
+          "residual": 5
         }
       },
-      "wasm": 9,
+      "wasm": 22,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
@@ -48,9 +48,24 @@
         "$LASER test word.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test prefix.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test removed.lsrk --target=native64 --native-timeout-ms 3600000 --json",
-        "$LASER test retained.lsrk --target=native64 --native-timeout-ms 3600000 --json"
+        "$LASER test retained.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test inline_limit.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test tab_stop.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test space_join.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test rare_calc.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test uniform.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test cursive.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test emergency_check.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test emergency_exact.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test offer_width.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test base_limit.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test joining_run.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test hang.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test ticket.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test release.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test queue.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
-      "passed_per_arm": 9,
+      "passed_per_arm": 22,
       "mutations_refused": {
         "credit": 2,
         "cancel": 1,
@@ -68,17 +83,34 @@
         "word": 1,
         "prefix": 1,
         "removed": 1,
-        "retained": 1
+        "retained": 1,
+        "inline_limit": 3,
+        "tab_stop": 1,
+        "space_join": 2,
+        "rare_calc": 1,
+        "uniform": 1,
+        "cursive": 3,
+        "emergency_check": 3,
+        "emergency_exact": 1,
+        "offer_width": 3,
+        "base_limit": 4,
+        "joining_run": 3,
+        "hang": 2,
+        "ticket": 2,
+        "release": 2,
+        "queue": 1
       },
       "vectors": {
+        "facts": 400,
         "jobs": 130,
-        "views": 166,
+        "views": 959,
         "prep": 75,
         "filters": 83
       },
       "sha256": {
+        "facts": "b4d673aa43f00a459745139fdd26ecbc9cde9db9d67976eb7ee994443ad79b46",
         "jobs": "9b048dfbeebb55f503bda43019a9f52dd91bb9609dc9e556fb885f4c0ff66f1b",
-        "views": "384b6631389504a5110ca7d0dde98ad9858a8c77edf659ec10698c8d90cbecad",
+        "views": "b83e0c981d30d26d8802f9c5e38a709f7a34e93ab4e2e944f80ece436edd5e08",
         "prep": "75930ce6bded47119cfe87940081afda2176a617e68ee9226c31c5aedb543bae",
         "filters": "02fce45fed551e373214c0a2e17f5c77547387d17612d551bcda8a3b4ca1346a"
       }
@@ -86,8 +118,31 @@
     "3": {
       "extra": {
         "faults": {
-          "stock": "4d424277c3175a53e39f616c7036d561e169a32e92343ed3a0400f7d174fb0e5",
-          "integrated": "4d424277c3175a53e39f616c7036d561e169a32e92343ed3a0400f7d174fb0e5"
+          "refused": [
+            "te_end_place",
+            "te_filter_break",
+            "te_measure_cell",
+            "te_part_end",
+            "te_preparation_step",
+            "te_prepare_allowed",
+            "te_prepare_base",
+            "te_prepare_byte",
+            "te_prepare_exact_check",
+            "te_prepare_exact_finish",
+            "te_prepare_exact_start",
+            "te_prepare_hang",
+            "te_prepare_header",
+            "te_prepare_inline",
+            "te_prepare_offer",
+            "te_prepare_rare",
+            "te_prepare_spaces",
+            "te_prepare_tab",
+            "te_prepare_width",
+            "te_retained",
+            "te_trim_first",
+            "te_trim_last"
+          ],
+          "trace_sha256": "c5cac19bb7fb083815dc6f347b78b9e38b9ae3abea2f8ec456128dd2c55932ef"
         }
       },
       "native": {
@@ -97,7 +152,19 @@
           "te_measure_cell",
           "te_part_end",
           "te_preparation_step",
+          "te_prepare_allowed",
+          "te_prepare_base",
           "te_prepare_byte",
+          "te_prepare_exact_check",
+          "te_prepare_exact_finish",
+          "te_prepare_exact_start",
+          "te_prepare_hang",
+          "te_prepare_header",
+          "te_prepare_inline",
+          "te_prepare_offer",
+          "te_prepare_rare",
+          "te_prepare_spaces",
+          "te_prepare_tab",
           "te_prepare_width",
           "te_retained",
           "te_trim_first",
@@ -109,7 +176,19 @@
           "te_measure_cell",
           "te_part_end",
           "te_preparation_step",
+          "te_prepare_allowed",
+          "te_prepare_base",
           "te_prepare_byte",
+          "te_prepare_exact_check",
+          "te_prepare_exact_finish",
+          "te_prepare_exact_start",
+          "te_prepare_hang",
+          "te_prepare_header",
+          "te_prepare_inline",
+          "te_prepare_offer",
+          "te_prepare_rare",
+          "te_prepare_spaces",
+          "te_prepare_tab",
           "te_prepare_width",
           "te_retained",
           "te_trim_first",
@@ -124,8 +203,32 @@
         "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text)",
         "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text-balance)",
         "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text-balance)",
-        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --lib te_prepare_trace)",
-        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --lib te_prepare_trace)"
+        "(cd $TMPDIR/stock && cargo test --locked --offline -p exact-text --lib --no-run --message-format=json)",
+        "(cd $TMPDIR/stock && TE_BYPASS= $TMPDIR/target/debug/build/exact-text/60cbd4072b473102/out/exact_text-60cbd4072b473102 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && RUSTFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" RUSTDOCFLAGS=\"--extern engine_k=$TMPDIR/libengine_k.rlib -L native=$TMPDIR -L dependency=$TMPDIR\" cargo test --locked --offline -p exact-text --lib --no-run --message-format=json)",
+        "(cd $TMPDIR/integrated && TE_BYPASS= $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_end_place $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_filter_break $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_measure_cell $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_part_end $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_preparation_step $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_allowed $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_base $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_byte $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_exact_check $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_exact_finish $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_exact_start $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_hang $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_header $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_inline $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_offer $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_rare $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_spaces $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_tab $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_prepare_width $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_retained $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_trim_first $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)",
+        "(cd $TMPDIR/integrated && TE_BYPASS=te_trim_last $TMPDIR/target/debug/build/exact-text/23a49cb7c7725c36/out/exact_text-23a49cb7c7725c36 te_prepare_trace)"
       ],
       "tests": {
         "exact-text": {
@@ -138,6 +241,7 @@
         }
       },
       "bypassed": [
+        "Header and safety flags, tab stops, space ranges, optional tables, hanging and joining decisions, offer and base reads",
         "Outer poll budget, transitions and cancellation handoff",
         "Checked break offset and read-only offer width changes",
         "Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate",

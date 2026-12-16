@@ -43,3 +43,21 @@ The adapter still relies on Items::drop to enqueue actual typed values.
 The 21-pair repeat in poll-bench.json gives a 0.971 corpus ratio
 (0.858–1.208) and a 1.506 switch ratio (1.501–1.517). These are
 synchronous paths. Neither measures scheduled shaper latency.
+
+## Prefix eligibility and rare data
+
+[observed] The K checks separate soft and emergency safety. The vector
+harness substitutes field reads in the pinned private expressions to
+vary each header condition. The adapter test restores the original
+method under each named bypass. The 22 bypasses produced the stock
+digest and missed the selected native witness. The first sweep found
+11 survivors in 240 faults. New tests cover withdrawal after a full
+page, invalid holds and tickets, trim guards, duplicate completion and
+unknown events. The final sweep supersedes these exploratory counts.
+
+[observed] In analysis-bench.json the filter workload now includes
+both an offer read and a width write through the ABI. The median ratio
+rose to 2.240 (2.227–2.255). Corpus preparation measured 0.864
+(0.773–0.984) with wide Rust repeat variation (0.909–1.147).
+[inferred] The scalar boundary is a likely cost. Profile the joined K
+caller separately. This experiment cannot support adoption.

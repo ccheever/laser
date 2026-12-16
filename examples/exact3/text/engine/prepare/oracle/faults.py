@@ -1,20 +1,20 @@
-"""Exercise API paths absent from Cargo's default test set on both builds."""
+"""Run the same trace with each substituted Rust body restored in turn."""
 import hashlib
+import json
 import os
 from pathlib import Path
+import re
+import shutil
+
+from runtime_calls import verify
 
 folder = Path(__file__).parent
 
 
-def check(run, commands, staged, flags):
-    scratch = staged.parent
-    digests = {}
-    for root in (scratch/'stock', staged):
-        path = root/'text/engine/src/lines/prepared.rs'
-        source = path.read_bytes()
-        try:
-            with path.open('a') as f:
-                f.write("""
+def add_trace(root):
+    path = root/'text/engine/src/lines/prepared.rs'
+    with path.open('a') as f:
+        f.write("""
 #[cfg(test)]
 #[test]
 fn te_prepare_trace() {
@@ -23,15 +23,101 @@ fn te_prepare_trace() {
         for &v in values {data.extend(v.to_le_bytes())}
     };
 """)
-                f.write((folder/'views.rs').read_text())
-                f.write('std::fs::write("trace.bin", data).unwrap();\n}\n')
-            log = run('cargo','test','--locked','--offline','-p','exact-text','--lib','te_prepare_trace',
-                      cwd=root,env=dict(os.environ,**(flags if root==staged else {})))
-            assert 'test result: ok. 1 passed' in log
-            data = (root/'text/engine/trace.bin').read_bytes()
-            assert data
-            digests[root.name] = hashlib.sha256(data).hexdigest()
-        finally:
-            path.write_bytes(source)
-    assert len(set(digests.values()))==1
-    return digests
+        for name in ('views', 'filters', 'jobs'):
+            f.write('{\n'+(folder/(name+'.rs')).read_text()+'\n}\n')
+        f.write('std::fs::write("trace.bin", data).unwrap();\n}\n')
+
+
+def method(text, name):
+    start = text.index('{',text.index('fn '+name+'('))+1
+    return start, text.index('\n    }',start)
+
+
+def controls(original, adapted, methods):
+    # Methods can call multiple K entries. Bypass all sites of the
+    # selected name, including those duplicated in different methods.
+    covered = set()
+    for name in methods:
+        i,j = method(adapted,name)
+        a,b = method(original,name)
+        body = adapted[i:j]
+        entries = set(re.findall(r'engine_k::(te_\w+)\(',body))
+        assert entries,name
+        covered.update(entries)
+        stock = original[a:b]
+        if name=='step':
+            stock=stock.replace('self.task\n','self.task.as_mut().unwrap()\n')
+        selection = '|'.join(f'Ok("{e}")' for e in sorted(entries))
+        adapted = (adapted[:i]+'\n        if matches!(std::env::var("TE_BYPASS").as_deref(), '+
+                   selection+') {\n'+stock+'\n        } else {\n'+body+'\n        }'+adapted[j:])
+    return adapted, covered
+
+
+def check(run, commands, staged, flags):
+    scratch = staged.parent
+    stock = scratch/'stock'
+    events = scratch/'called'
+    expected = set((folder/'native.txt').read_text().split())
+    outputs = {}
+    originals = {}
+    try:
+        covered = set()
+        for file, methods in [
+            ('prepared.rs', ['new','base_at','allowed_with','after_hanging_space_with',
+                             'before_ending_places','trim_start_at','trim_end_at',
+                             'filter_break','offer','set_filter']),
+            ('prepare.rs',['step','prepare_steps']),
+        ]:
+            rel = Path('text/engine/src/lines')/file
+            path = staged/rel
+            originals[path]=path.read_bytes()
+            source, entries = controls((stock/rel).read_text(),path.read_text(),methods)
+            if file=='prepare.rs':
+                i,_ = method(source,'drop')
+                source=source[:i]+'''
+        if std::env::var("TE_BYPASS").as_deref()==Ok("te_preparation_step") { return; }
+'''+source[i:]
+            path.write_text(source)
+            covered.update(entries)
+        assert expected==covered, expected^covered
+        path=stock/'text/engine/src/lines/prepared.rs'
+        originals[path]=path.read_bytes()
+        for root in (stock,staged):
+            add_trace(root)
+            log = run('cargo','test','--locked','--offline','-p','exact-text','--lib',
+                      '--no-run','--message-format=json',cwd=root,
+                      env=dict(os.environ,**(flags if root==staged else {})))
+            exe, = [r['executable'] for r in (json.loads(s) for s in log.splitlines() if s.startswith('{'))
+                    if r.get('executable') and r['target']['name']=='exact_text']
+            for fault in ([''] if root==stock else ['',*sorted(expected)]):
+                if root==staged:
+                    for e in expected:
+                        (events/e).unlink(missing_ok=True)
+                trace=root/'trace.bin'
+                trace.unlink(missing_ok=True)
+                log = run(exe,'te_prepare_trace',cwd=root,env=dict(os.environ,TE_BYPASS=fault))
+                commands[-1]=commands[-1].replace('&& ',f'&& TE_BYPASS={fault} ')
+                assert 'test result: ok. 1 passed' in log
+                data=trace.read_bytes()
+                assert data
+                outputs[fault or root.name]=hashlib.sha256(data).hexdigest()
+                if root==staged:
+                    observed={p.name for p in events.iterdir()}
+                    if fault:
+                        assert fault not in observed
+                        try:
+                            verify({fault},observed)
+                        except RuntimeError:
+                            continue
+                        raise AssertionError('accepted bypass '+fault)
+                    verify(expected,observed)
+                    if (scratch/"control_calls").exists(): shutil.rmtree(scratch/"control_calls")
+                    shutil.copytree(events,scratch/"control_calls")
+        assert len(set(outputs.values()))==1,outputs
+        return dict(refused=sorted(expected),trace_sha256=outputs['stock'])
+    finally:
+        for path,data in originals.items():
+            path.write_bytes(data)
+        # Preserve the successful control witnesses for the lead's audit.
+        if (scratch/'control_calls').exists():
+            shutil.copytree(scratch/'control_calls',events,dirs_exist_ok=True)

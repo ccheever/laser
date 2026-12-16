@@ -1,8 +1,9 @@
 from pathlib import Path
+import runpy
 folder=Path(__file__).parent
 support=["shared.lsrk","shared/retirement.lsrk","shared/prepared_refs.lsrk","shared/shape_wait.lsrk","prepare/lifetime.lsrk"]
-probes={"jobs":"lines/prepare.rs","views":"lines/prepared.rs","prep":"lines/prepare.rs","filters":"lines/prepared.rs"}
-bypassed=["Outer poll budget, transitions and cancellation handoff","Checked break offset and read-only offer width changes","Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate","Layout and intrinsic break filters, inline trim and trailing place scan"]
+probes={"facts":"lines/prepare.rs","jobs":"lines/prepare.rs","views":"lines/prepared.rs","prep":"lines/prepare.rs","filters":"lines/prepared.rs"}
+bypassed=["Header and safety flags, tab stops, space ranges, optional tables, hanging and joining decisions, offer and base reads","Outer poll budget, transitions and cancellation handoff","Checked break offset and read-only offer width changes","Paragraph separator and cut discovery, space and edge prefix accumulation, trim recurrence and retained byte estimate","Layout and intrinsic break filters, inline trim and trailing place scan"]
 mutations=[]
 def observe(engine):
     path=engine/"lines/prepare.rs"
@@ -15,7 +16,8 @@ def observe(engine):
     block=block.replace("styles[c_style].letter_spacing.to_f64()","letter").replace("styles[c_style].word_spacing.to_f64()","word").replace("c.ch() == ' '","space")
     sep=s[s.index("            let mut offset = 0usize;"):s.index("        let style0 =")]
     sep=sep.replace("flow.text","text")
-    path.write_text(s+"""
+    facts=runpy.run_path(str(folder/"facts.py"))["lift"](s)
+    path.write_text(s+facts+"""
 #[cfg(test)]
 fn te_measure(input:[f64;8],text:bool,space:bool,removed:bool)->[f64;4]{
 let [base,l,r,letter,word,old,e,re]=input;
@@ -83,6 +85,8 @@ def stage(engine):
     replace("        let estimated_heap_bytes =", "        let core =", "        let estimated_heap_bytes=engine_k::te_retained(&[\n"+",\n".join("            ("+v+")as u64" for v in values)+"]).unwrap();\n")
     path.write_text(s)
 
+    runpy.run_path(str(folder/"projections.py"))["stage"](engine)
+
 mutations=[
 ("credit","if remaining==0:", "if remaining<=1:"),
 ("cancel","job.phase=5","job.phase=2"),
@@ -102,3 +106,20 @@ mutations=[
 ("removed","if removed: delta","if not removed: delta"),
 ("retained","costs[i]>0xffffffff-total","costs[i]>0xfffffffd-total"),
 ]
+mutations.extend([
+    ("inline_limit", "cells<=1024", "cells<1024"),
+    ("tab_stop", "space*0.5", "space*0.25"),
+    ("space_join", "prev_text and same_style", "prev_text and not same_style"),
+    ("rare_calc", "words or calc", "words and calc"),
+    ("uniform", "base>1 or", "base>0 or"),
+    ("cursive", "if joining: return 1", "if joining: return 3"),
+    ("emergency_check", "return (state&2)!=0", "return (state&1)!=0"),
+    ("emergency_exact", "if kind==2: return state&1", "if kind==2: return 0"),
+    ("offer_width", "TeLineOffer(width:, indent:, filter:)", "TeLineOffer(width: indent, indent:, filter:)"),
+    ("base_limit", "if i>=as_u64(bases.len)", "if i>as_u64(bases.len)"),
+    ("joining_run", "or cluster==byte", "or cluster!=byte"),
+    ("hang", "not separated or not rule", "not separated and not rule"),
+    ("ticket", "request.generation!=reply.generation", "request.generation==reply.generation"),
+    ("release", "slot: view.core, owner:", "slot: view.core, owner: false"),
+    ("queue", "if pages.len<=8", "if pages.len<8"),
+])

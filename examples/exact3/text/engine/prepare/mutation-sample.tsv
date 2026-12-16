@@ -1,11 +1,241 @@
-file	line	class	was	became	result	seconds
-prepare/prepare.lsrk	5	1	or	and	refused	1
-prepare/prepare.lsrk	5	1	and	or	refused	1
-prepare/prepare.lsrk	5	1	and	or	refused	1
-prepare/prepare.lsrk	16	1	space	true	refused	1
-prepare/prepare.lsrk	21	1	removed	false	refused	1
-prepare/prepared.lsrk	7	1	or	and	refused	1
-prepare/prepared.lsrk	7	1	==	!=	refused	1
-prepare/prepared.lsrk	29	1	not	(removed)	refused	1
-prepare/prepared.lsrk	31	1	cp==32 or cp==9	false	refused	1
-prepare/prepared.lsrk	31	1	==	!=	refused	1
+file	line	class	was	became	result	seconds	source
+lifetime.lsrk	12	1	>	>=	refused	2	while left>256:
+lifetime.lsrk	12	1	left>256	false	refused	2	while left>256:
+lifetime.lsrk	13	1	not	(removed)	refused	2	if not te_retire_page(edit rows: pages, id: pages.len, count: 256, last: false): break
+lifetime.lsrk	13	1	not te_retire_page(edit rows: pages, id: pages.len, count: 256, last: false)	false	refused	4	if not te_retire_page(edit rows: pages, id: pages.len, count: 256, last: false): break
+lifetime.lsrk	15	1	<=	<	refused	1	if left<=256:
+lifetime.lsrk	16	1	true	false	refused	1	if te_retire_page(edit rows: pages, id: pages.len, count: left, last: true): return true
+lifetime.lsrk	16	1	true	false	refused	1	if te_retire_page(edit rows: pages, id: pages.len, count: left, last: true): return true
+lifetime.lsrk	16	1	te_retire_page(edit rows: pages, id: pages.len, count: left, last: true)	true	refused	2	if te_retire_page(edit rows: pages, id: pages.len, count: left, last: true): return true
+lifetime.lsrk	16	1	te_retire_page(edit rows: pages, id: pages.len, count: left, last: true)	false	refused	1	if te_retire_page(edit rows: pages, id: pages.len, count: left, last: true): return true
+lifetime.lsrk	17	1	pages.len>first	false	SURVIVED	2	while pages.len>first:
+lifetime.lsrk	19	1	false	true	SURVIVED	5	return false
+lifetime.lsrk	24	1	not te_prepare_retire(edit pages:, count:)	true	refused	2	if not te_prepare_retire(edit pages:, count:): return 0xffffffff
+lifetime.lsrk	24	1	not	(removed)	refused	2	if not te_prepare_retire(edit pages:, count:): return 0xffffffff
+lifetime.lsrk	25	1	pages.len<=8	true	refused	2	if pages.len<=8: return 0
+lifetime.lsrk	25	1	pages.len<=8	false	refused	2	if pages.len<=8: return 0
+lifetime.lsrk	27	1	head.next<pages.len	false	refused	2	while head.next<pages.len:
+lifetime.lsrk	27	1	<	<=	refused	2	while head.next<pages.len:
+lifetime.lsrk	30	1	not	(removed)	refused	2	if not te_retire_commit(rows: pages, edit head:, slot:, id:): return 0xffffffff
+lifetime.lsrk	30	1	not te_retire_commit(rows: pages, edit head:, slot:, id:)	true	refused	2	if not te_retire_commit(rows: pages, edit head:, slot:, id:): return 0xffffffff
+lifetime.lsrk	32	1	>=	>	SURVIVED	1	if visits>=0xffffffff: return 0xffffffff
+lifetime.lsrk	32	1	visits>=0xffffffff	false	SURVIVED	2	if visits>=0xffffffff: return 0xffffffff
+lifetime.lsrk	32	1	visits>=0xffffffff	true	refused	1	if visits>=0xffffffff: return 0xffffffff
+lifetime.lsrk	37	1	!=	==	refused	2	if request.tag!=1 or reply.tag!=1 or request.generation!=reply.generation: return false
+lifetime.lsrk	37	1	false	true	refused	5	if request.tag!=1 or reply.tag!=1 or request.generation!=reply.generation: return false
+lifetime.lsrk	37	1	or	and	refused	2	if request.tag!=1 or reply.tag!=1 or request.generation!=reply.generation: return false
+lifetime.lsrk	37	1	or	and	SURVIVED	2	if request.tag!=1 or reply.tag!=1 or request.generation!=reply.generation: return false
+lifetime.lsrk	37	1	request.tag!=1 or reply.tag!=1 or request.generation!=reply.generation	true	refused	2	if request.tag!=1 or reply.tag!=1 or request.generation!=reply.generation: return false
+lifetime.lsrk	37	1	!=	==	refused	2	if request.tag!=1 or reply.tag!=1 or request.generation!=reply.generation: return false
+lifetime.lsrk	37	1	!=	==	refused	1	if request.tag!=1 or reply.tag!=1 or request.generation!=reply.generation: return false
+lifetime.lsrk	37	1	request.tag!=1 or reply.tag!=1 or request.generation!=reply.generation	false	refused	1	if request.tag!=1 or reply.tag!=1 or request.generation!=reply.generation: return false
+lifetime.lsrk	45	1	<	<=	SURVIVED	3	if core<0xffffffff:
+lifetime.lsrk	45	1	core<0xffffffff	true	SURVIVED	1	if core<0xffffffff:
+lifetime.lsrk	45	1	core<0xffffffff	false	refused	2	if core<0xffffffff:
+lifetime.lsrk	46	1	settings!=0xffffffff and te_core_publish(edit rows: leases, core:)	false	refused	1	if settings!=0xffffffff and te_core_publish(edit rows: leases, core:):
+lifetime.lsrk	46	1	!=	==	refused	1	if settings!=0xffffffff and te_core_publish(edit rows: leases, core:):
+lifetime.lsrk	46	1	and	or	refused	2	if settings!=0xffffffff and te_core_publish(edit rows: leases, core:):
+lifetime.lsrk	51	1	!=	==	refused	2	if filter<=2 and settings!=0xffffffff and te_core_acquire(edit rows: leases, slot:)!=0xffffffff:
+lifetime.lsrk	51	1	filter<=2 and settings!=0xffffffff and te_core_acquire(edit rows: leases, slot:)!=0xffffffff	false	refused	3	if filter<=2 and settings!=0xffffffff and te_core_acquire(edit rows: leases, slot:)!=0xffffffff:
+lifetime.lsrk	51	1	and	or	refused	2	if filter<=2 and settings!=0xffffffff and te_core_acquire(edit rows: leases, slot:)!=0xffffffff:
+lifetime.lsrk	51	1	filter<=2 and settings!=0xffffffff and te_core_acquire(edit rows: leases, slot:)!=0xffffffff	true	refused	1	if filter<=2 and settings!=0xffffffff and te_core_acquire(edit rows: leases, slot:)!=0xffffffff:
+prepared.lsrk	4	1	>	>=	refused	2	if kind>3 or filter>2: return 4
+prepared.lsrk	4	1	kind>3 or filter>2	true	refused	3	if kind>3 or filter>2: return 4
+prepared.lsrk	4	1	kind>3 or filter>2	false	refused	1	if kind>3 or filter>2: return 4
+prepared.lsrk	5	1	filter==0	false	refused	4	if filter==0: return kind
+prepared.lsrk	6	1	filter==1	true	refused	2	if filter==1:
+prepared.lsrk	7	1	==	!=	refused	1	if kind==1 or kind==3: return kind
+prepared.lsrk	7	1	==	!=	refused	1	if kind==1 or kind==3: return kind
+prepared.lsrk	7	1	kind==1 or kind==3	true	refused	2	if kind==1 or kind==3: return kind
+prepared.lsrk	9	1	kind!=2	true	refused	2	if kind!=2: return kind
+prepared.lsrk	10	1	or	and	refused	3	if anywhere or break_word: return 0
+prepared.lsrk	15	1	==	!=	refused	3	if not edges and ((cp==32 and collapses) or (place and leading)): return next
+prepared.lsrk	15	1	and	or	refused	2	if not edges and ((cp==32 and collapses) or (place and leading)): return next
+prepared.lsrk	15	1	and	or	refused	2	if not edges and ((cp==32 and collapses) or (place and leading)): return next
+prepared.lsrk	15	1	not	(removed)	refused	2	if not edges and ((cp==32 and collapses) or (place and leading)): return next
+prepared.lsrk	15	1	not edges and ((cp==32 and collapses) or (place and leading))	true	refused	2	if not edges and ((cp==32 and collapses) or (place and leading)): return next
+prepared.lsrk	15	1	or	and	refused	2	if not edges and ((cp==32 and collapses) or (place and leading)): return next
+prepared.lsrk	15	1	not edges and ((cp==32 and collapses) or (place and leading))	false	refused	2	if not edges and ((cp==32 and collapses) or (place and leading)): return next
+prepared.lsrk	20	1	and	or	SURVIVED	4	if empty and (bare or (source and undecorated)): return previous
+prepared.lsrk	20	1	and	or	refused	2	if empty and (bare or (source and undecorated)): return previous
+prepared.lsrk	20	1	empty and (bare or (source and undecorated))	false	refused	2	if empty and (bare or (source and undecorated)): return previous
+prepared.lsrk	21	1	and	or	refused	3	if (cp==32 or cp==9) and trailing!=2: return previous
+prepared.lsrk	21	1	==	!=	refused	2	if (cp==32 or cp==9) and trailing!=2: return previous
+prepared.lsrk	21	1	(cp==32 or cp==9) and trailing!=2	false	refused	2	if (cp==32 or cp==9) and trailing!=2: return previous
+prepared.lsrk	21	1	(cp==32 or cp==9) and trailing!=2	true	refused	2	if (cp==32 or cp==9) and trailing!=2: return previous
+prepared.lsrk	29	1	first and not place	true	refused	2	if first and not place: return 2
+prepared.lsrk	29	1	and	or	refused	2	if first and not place: return 2
+prepared.lsrk	30	1	and	or	refused	2	if place or bare or (cp==32 and trailing==0): return 0
+prepared.lsrk	30	1	or	and	refused	2	if place or bare or (cp==32 and trailing==0): return 0
+prepared.lsrk	30	1	==	!=	refused	2	if place or bare or (cp==32 and trailing==0): return 0
+prepared.lsrk	30	1	place or bare or (cp==32 and trailing==0)	true	refused	2	if place or bare or (cp==32 and trailing==0): return 0
+prepared.lsrk	30	1	place or bare or (cp==32 and trailing==0)	false	refused	2	if place or bare or (cp==32 and trailing==0): return 0
+prepared.lsrk	30	1	or	and	refused	2	if place or bare or (cp==32 and trailing==0): return 0
+prepared.lsrk	31	1	==	!=	refused	2	if cp==32 or cp==9: return 2
+prepared.lsrk	31	1	or	and	refused	2	if cp==32 or cp==9: return 2
+prepared.lsrk	31	1	==	!=	refused	3	if cp==32 or cp==9: return 2
+prepared.lsrk	42	1	filter==1	false	refused	2	if filter==1: return 2147483647
+prepared.lsrk	42	1	==	!=	refused	3	if filter==1: return 2147483647
+prepared.lsrk	42	1	filter==1	true	refused	2	if filter==1: return 2147483647
+prepared.lsrk	43	1	==	!=	refused	4	if filter==2: return 0
+prepared.lsrk	43	1	filter==2	true	refused	2	if filter==2: return 0
+prepare.lsrk	5	1	or	and	refused	6	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	1	and	or	refused	3	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	1	and	or	refused	2	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	1	==	!=	refused	2	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	1	>=	>	refused	2	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	1	or	and	refused	2	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	1	==	!=	refused	2	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	1	>=	>	refused	2	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	1	or	and	refused	2	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	1	or	and	refused	1	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	1	or	and	refused	1	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	1	<=	<	refused	1	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	1	==	!=	refused	2	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	1	<=	<	refused	2	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	5	3	28	29	refused	2	return last or (cp>=10 and cp<=13) or (cp>=28 and cp<=30) or cp==0x85 or cp==0x2028 or cp==0x2029
+prepare.lsrk	11	1	<	<=	refused	2	if row.len<8: return false
+prepare.lsrk	11	1	row.len<8	false	refused	2	if row.len<8: return false
+prepare.lsrk	11	1	row.len<8	true	refused	1	if row.len<8: return false
+prepare.lsrk	11	1	false	true	refused	2	if row.len<8: return false
+prepare.lsrk	12	2	+	-	refused	1	let edges=row[1]+row[2]
+prepare.lsrk	13	2	+	-	refused	2	var advance=row[0]+edges
+prepare.lsrk	14	1	text	false	refused	1	if text:
+prepare.lsrk	14	1	text	true	refused	1	if text:
+prepare.lsrk	15	2	+	-	refused	1	advance=advance+row[3]
+prepare.lsrk	16	1	space	true	refused	2	if space: advance=advance+row[4]
+prepare.lsrk	16	1	space	false	refused	2	if space: advance=advance+row[4]
+prepare.lsrk	16	2	+	-	refused	1	if space: advance=advance+row[4]
+prepare.lsrk	16	3	4	3	refused	2	if space: advance=advance+row[4]
+prepare.lsrk	18	2	+	-	refused	13	row[5]=row[5]+advance
+prepare.lsrk	19	2	+	-	refused	2	row[6]=row[6]+row[1]+row[2]
+prepare.lsrk	19	2	+	-	refused	13	row[6]=row[6]+row[1]+row[2]
+prepare.lsrk	21	1	removed	false	refused	6	if removed: delta=edges
+prepare.lsrk	21	1	removed	true	refused	3	if removed: delta=edges
+prepare.lsrk	22	2	+	-	refused	1	row[7]=row[7]+delta
+prepare.lsrk	23	1	true	false	refused	2	return true
+prepare.lsrk	29	1	<	<=	refused	0	for i in 0..<costs.len:
+prepare.lsrk	30	1	costs[i]>0xffffffff-total	false	refused	2	if costs[i]>0xffffffff-total: return 0xffffffff
+prepare.lsrk	30	1	>	>=	SURVIVED	2	if costs[i]>0xffffffff-total: return 0xffffffff
+prepare.lsrk	30	1	costs[i]>0xffffffff-total	true	refused	2	if costs[i]>0xffffffff-total: return 0xffffffff
+prepare.lsrk	30	2	-	+	refused	1	if costs[i]>0xffffffff-total: return 0xffffffff
+poll.lsrk	7	3	0xffffffff	0x100000000	refused	0	var status=TeStatus(tag: 3, detail: 0xffffffff, written: 0, remaining:)
+poll.lsrk	8	1	job.phase>=3	false	refused	1	if job.phase>=3: return status
+poll.lsrk	8	1	job.phase>=3	true	refused	1	if job.phase>=3: return status
+poll.lsrk	8	1	>=	>	SURVIVED	2	if job.phase>=3: return status
+poll.lsrk	9	1	event==4	false	refused	1	if event==4:
+poll.lsrk	9	1	==	!=	refused	2	if event==4:
+poll.lsrk	9	1	event==4	true	refused	2	if event==4:
+poll.lsrk	11	3	4	3	refused	2	status.tag=4
+poll.lsrk	11	3	4	5	refused	2	status.tag=4
+poll.lsrk	14	1	==	!=	refused	2	if event==0:
+poll.lsrk	14	1	event==0	true	refused	2	if event==0:
+poll.lsrk	14	1	event==0	false	refused	2	if event==0:
+poll.lsrk	15	1	job.phase==1	true	refused	2	if job.phase==1: return status
+poll.lsrk	15	1	job.phase==1	false	refused	2	if job.phase==1: return status
+poll.lsrk	15	1	==	!=	refused	1	if job.phase==1: return status
+poll.lsrk	17	1	remaining==0	false	refused	2	if remaining==0:
+poll.lsrk	17	1	==	!=	refused	2	if remaining==0:
+poll.lsrk	17	1	remaining==0	true	refused	2	if remaining==0:
+poll.lsrk	18	3	1	0	refused	2	status.tag=1
+poll.lsrk	20	3	1	2	refused	2	job.phase=1
+poll.lsrk	21	2	-	+	refused	4	status.remaining=remaining-1
+poll.lsrk	22	1	spent<0xffffffff	true	refused	2	if spent<0xffffffff: status.detail=spent+1
+poll.lsrk	22	1	<	<=	refused	2	if spent<0xffffffff: status.detail=spent+1
+poll.lsrk	22	1	spent<0xffffffff	false	refused	2	if spent<0xffffffff: status.detail=spent+1
+poll.lsrk	22	2	+	-	refused	4	if spent<0xffffffff: status.detail=spent+1
+poll.lsrk	22	3	1	2	refused	2	if spent<0xffffffff: status.detail=spent+1
+poll.lsrk	25	1	job.phase!=1	false	refused	2	if job.phase!=1: return status
+poll.lsrk	25	1	!=	==	refused	1	if job.phase!=1: return status
+poll.lsrk	25	1	job.phase!=1	true	refused	2	if job.phase!=1: return status
+poll.lsrk	26	1	event==1	true	refused	1	if event==1:
+poll.lsrk	26	1	event==1	false	refused	2	if event==1:
+poll.lsrk	26	1	==	!=	refused	2	if event==1:
+poll.lsrk	30	1	event==2	true	refused	2	else if event==2:
+poll.lsrk	30	1	==	!=	refused	1	else if event==2:
+poll.lsrk	30	1	event==2	false	refused	2	else if event==2:
+poll.lsrk	31	3	3	4	refused	6	job.phase=3
+poll.lsrk	31	3	3	2	refused	6	job.phase=3
+poll.lsrk	35	1	event==3	false	refused	1	else if event==3:
+poll.lsrk	35	1	event==3	true	SURVIVED	2	else if event==3:
+poll.lsrk	35	1	==	!=	refused	2	else if event==3:
+analysis.lsrk	5	1	and	or	refused	2	return cells<=1024 and not edges and not place and not paint
+analysis.lsrk	5	1	and	or	refused	4	return cells<=1024 and not edges and not place and not paint
+analysis.lsrk	5	1	not	(removed)	refused	3	return cells<=1024 and not edges and not place and not paint
+analysis.lsrk	5	1	not	(removed)	refused	2	return cells<=1024 and not edges and not place and not paint
+analysis.lsrk	18	1	text and preserve	false	refused	1	if text and preserve:
+analysis.lsrk	21	1	and	or	refused	2	if forced and adjacent and prev_space and same_item: return 2
+analysis.lsrk	27	1	or	and	refused	2	return bases or spaces or hyphens or tabs or edges or prefix or removed or fonts or words or calc
+analysis.lsrk	27	1	or	and	refused	2	return bases or spaces or hyphens or tabs or edges or prefix or removed or fonts or words or calc
+analysis.lsrk	31	1	empty	true	refused	5	if empty: return true
+analysis.lsrk	32	1	not	(removed)	refused	3	if not breaks or not concat or styles!=1 or not plain: return false
+analysis.lsrk	32	1	or	and	refused	5	if not breaks or not concat or styles!=1 or not plain: return false
+analysis.lsrk	32	1	not breaks or not concat or styles!=1 or not plain	true	refused	3	if not breaks or not concat or styles!=1 or not plain: return false
+analysis.lsrk	32	1	not	(removed)	refused	2	if not breaks or not concat or styles!=1 or not plain: return false
+analysis.lsrk	32	1	not	(removed)	refused	1	if not breaks or not concat or styles!=1 or not plain: return false
+analysis.lsrk	33	1	base>1 or (base!=0 and not rtl)	true	refused	3	if base>1 or (base!=0 and not rtl): return false
+analysis.lsrk	33	1	not	(removed)	refused	1	if base>1 or (base!=0 and not rtl): return false
+analysis.lsrk	33	1	or	and	refused	2	if base>1 or (base!=0 and not rtl): return false
+analysis.lsrk	34	1	or	and	refused	4	if bases or boxes or tabs or edges or hyphens or place or paint or failed: return false
+analysis.lsrk	34	1	or	and	refused	2	if bases or boxes or tabs or edges or hyphens or place or paint or failed: return false
+analysis.lsrk	34	1	or	and	refused	1	if bases or boxes or tabs or edges or hyphens or place or paint or failed: return false
+analysis.lsrk	34	1	bases or boxes or tabs or edges or hyphens or place or paint or failed	false	refused	1	if bases or boxes or tabs or edges or hyphens or place or paint or failed: return false
+analysis.lsrk	34	1	or	and	refused	2	if bases or boxes or tabs or edges or hyphens or place or paint or failed: return false
+analysis.lsrk	35	1	and	or	refused	4	return contiguous and baseline and not preserved and not hangs and not letter and not word and not justify
+analysis.lsrk	35	1	and	or	refused	1	return contiguous and baseline and not preserved and not hangs and not letter and not word and not justify
+analysis.lsrk	35	1	and	or	refused	2	return contiguous and baseline and not preserved and not hangs and not letter and not word and not justify
+analysis.lsrk	35	1	not	(removed)	refused	3	return contiguous and baseline and not preserved and not hangs and not letter and not word and not justify
+analysis.lsrk	35	1	and	or	refused	2	return contiguous and baseline and not preserved and not hangs and not letter and not word and not justify
+analysis.lsrk	35	1	and	or	refused	2	return contiguous and baseline and not preserved and not hangs and not letter and not word and not justify
+analysis.lsrk	41	1	not	(removed)	refused	2	if not header or not safe: return 0
+analysis.lsrk	41	1	or	and	refused	2	if not header or not safe: return 0
+analysis.lsrk	41	1	not header or not safe	true	refused	2	if not header or not safe: return 0
+analysis.lsrk	47	1	false	true	refused	2	if empty: return false
+analysis.lsrk	48	1	!=	==	refused	6	if kind==2: return (state&2)!=0
+analysis.lsrk	48	1	kind==2	true	refused	2	if kind==2: return (state&2)!=0
+analysis.lsrk	48	1	kind==2	false	refused	1	if kind==2: return (state&2)!=0
+analysis.lsrk	49	1	!=	==	refused	2	return (state&1)!=0
+analysis.lsrk	53	1	safe	false	refused	3	if safe: return state
+analysis.lsrk	53	1	safe	true	refused	3	if safe: return state
+analysis.lsrk	54	1	kind==2	false	refused	1	if kind==2: return state&1
+analysis.lsrk	54	1	kind==2	true	refused	1	if kind==2: return state&1
+query.lsrk	9	1	i>=as_u64(bases.len)	false	refused	3	if i>=as_u64(bases.len): return fallback
+query.lsrk	9	1	i>=as_u64(bases.len)	true	refused	2	if i>=as_u64(bases.len): return fallback
+query.lsrk	9	1	>=	>	refused	2	if i>=as_u64(bases.len): return fallback
+query.lsrk	14	1	not	(removed)	refused	2	return not whole or not joining or not cursive or byte==start or cluster==byte
+query.lsrk	14	1	==	!=	refused	2	return not whole or not joining or not cursive or byte==start or cluster==byte
+query.lsrk	14	1	or	and	refused	2	return not whole or not joining or not cursive or byte==start or cluster==byte
+query.lsrk	14	1	not	(removed)	refused	2	return not whole or not joining or not cursive or byte==start or cluster==byte
+query.lsrk	14	1	==	!=	refused	3	return not whole or not joining or not cursive or byte==start or cluster==byte
+query.lsrk	14	1	or	and	refused	2	return not whole or not joining or not cursive or byte==start or cluster==byte
+query.lsrk	14	1	not	(removed)	refused	2	return not whole or not joining or not cursive or byte==start or cluster==byte
+query.lsrk	14	1	or	and	refused	2	return not whole or not joining or not cursive or byte==start or cluster==byte
+query.lsrk	14	1	or	and	refused	2	return not whole or not joining or not cursive or byte==start or cluster==byte
+query.lsrk	18	1	not place or (before!=32 and before!=9) or trailing!=1	true	refused	3	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	18	1	or	and	refused	3	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	18	1	or	and	refused	3	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	18	1	!=	==	refused	2	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	18	1	not place or (before!=32 and before!=9) or trailing!=1	false	refused	5	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	18	1	not	(removed)	refused	2	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	18	1	!=	==	refused	2	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	18	1	false	true	refused	3	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	18	1	!=	==	refused	3	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	18	1	and	or	refused	3	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	18	3	1	0	refused	1	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	18	3	32	33	refused	1	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	18	3	9	10	refused	1	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	18	3	32	31	refused	1	if not place or (before!=32 and before!=9) or trailing!=1: return false
+query.lsrk	19	1	==	!=	refused	4	let space=following==32 or following==9
+query.lsrk	19	1	or	and	refused	2	let space=following==32 or following==9
+query.lsrk	19	1	==	!=	refused	3	let space=following==32 or following==9
+query.lsrk	19	3	32	33	refused	1	let space=following==32 or following==9
+query.lsrk	20	1	and	or	refused	3	let separated=(has_word and level_change) or (space and (across or (has_word and within)))
+query.lsrk	20	1	and	or	refused	2	let separated=(has_word and level_change) or (space and (across or (has_word and within)))
+query.lsrk	20	1	and	or	refused	1	let separated=(has_word and level_change) or (space and (across or (has_word and within)))
+query.lsrk	20	1	or	and	refused	2	let separated=(has_word and level_change) or (space and (across or (has_word and within)))
+query.lsrk	20	1	or	and	refused	3	let separated=(has_word and level_change) or (space and (across or (has_word and within)))
+query.lsrk	21	1	or	and	refused	3	return (forced or space) and (not separated or not rule)
+query.lsrk	21	1	not	(removed)	refused	3	return (forced or space) and (not separated or not rule)
+query.lsrk	21	1	or	and	refused	4	return (forced or space) and (not separated or not rule)
+query.lsrk	21	1	not	(removed)	refused	4	return (forced or space) and (not separated or not rule)
+query.lsrk	21	1	and	or	refused	4	return (forced or space) and (not separated or not rule)

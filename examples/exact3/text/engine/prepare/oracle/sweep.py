@@ -5,7 +5,6 @@ import hashlib
 import json
 import os
 import runpy
-import shutil
 import subprocess
 import sys
 
@@ -25,10 +24,11 @@ sed '/^from "/d' *.lsrk > cases.tmp && mv cases.tmp cases.lsrk &&
 pin = compiler_pin()
 target = scratch/'sweep'
 target.mkdir(exist_ok=True)
+for old in target.glob("*.lsrk"): old.unlink()
 files = {}
 for i,path in enumerate(paths):
     name = f'{i:02d}-{path.name}'
-    files[name] = path.read_bytes()
+    files[name] = fragment(path).encode() if path.parent!=root else path.read_bytes()
 files['zz-replay.lsrk'] = replay.encode()
 files['wasm.mjs'] = driver.encode()
 digest = hashlib.sha256((cmd+pin).encode())
