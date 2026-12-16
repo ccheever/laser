@@ -21,8 +21,8 @@ row_refusal_plan omits the colon after height=32. Neither source nor
 test was edited. Six ignored cases hit the same first assertion when
 selected separately. The seeded quadratic command deliberately trips a
 law. Positioned press also exceeded 1.25 on the unmodified engine.
-The reference failed at 1.280407 for the middle row. The adapter
-failed at 1.291050 for the first. Instruction ratios vary with the
+The reference failed at 1.280809 for the middle row. The adapter
+failed at 1.292904 for the first. Instruction ratios vary with the
 machine and instrument. Neither clears the law.
 
 ## Evidence and omissions
@@ -119,7 +119,7 @@ cases and the inputs for all three missed mutations. A pair of repeat
 counts near 2^63 showed that even the sticky bit can change a public
 calibration decision. The unsigned conversion was already correct.
 
-The comparison example runs a fixed-seed million iterations through
+The comparison example runs one million seeded iterations through
 plain and styled measurement, JSON reports, equality, names, raw UTF-8,
 row text and text-column witnesses, change projection and publication,
 law errors, calibration, work matching and phase parsing. The latter format is
@@ -132,9 +132,8 @@ non-NaN bits must agree as well. This is not a promise about future
 compiler choices for f32::min. The local run covers macOS arm64.
 
 The separate challenge hooks observe native returns and detect a Rust
-substitute even when it computes the correct output. The drive probes also check the scheduling or text search
-call before accepting the result. It cannot prove the absence of redundant Rust work
-elsewhere. The original release suites have no instrumentation.
+substitute even when it computes the correct output. Drive probes check the scheduling or text search call as well.
+These observations cannot rule out redundant Rust work elsewhere. The original release suites have no instrumentation.
 
 ## Ownership
 

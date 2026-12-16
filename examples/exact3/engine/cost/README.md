@@ -48,7 +48,7 @@ to this one input. See [research](research.md) for the open gaps.
 
 ## Reproduction
 
-The last run used Laser 91ed8193, the matching Lean checker and Rust
+The last run used Laser 3214567e, the matching Lean checker and Rust
 1.100.1. The tool environment supplies LASER, LASER_LEAN_CHECK, K_PIN,
 EXACT3_PIN and RUSTUP_TOOLCHAIN. The check uses Python 3, kmutate,
 Node, Clang, ar and Cargo from PATH.
