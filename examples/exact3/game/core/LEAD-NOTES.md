@@ -3237,3 +3237,27 @@ keeps duplicate presses in order. A folded interval emits only net
 releases. Each checkpoint needs its own row state and retained
 names for the lifetime of that input. Never store a row index
 across a register call.
+
+### Looks
+
+The combined run at 390cfb8a83 on 3214567e stopped in
+`looks/oracle/check.py` line 38. The assertion on unresolved calls
+failed before compilation. That revision lacked 15 functions from
+gc_args, gc_buffer and gc_payload. Against aa4e82d684 the same check
+finds 29 missing functions including calls, registration, rebuild and
+wire. Keep both assertions. Before computing declared, put
+`core / 'oracle'` on the Python import path and append the following
+to the existing library.
+
+```python
+from shared import joined
+from base.wire_provider import source as wire_source
+lib += joined() + wire_source(core, False)
+```
+
+This uses the current standalone projection with World's original
+GsPresentWork and Delivery's existing reader and codec. I checked the
+actual manifest at 8965a56519. Both the duplicate declaration set and
+the unresolved call set are empty with this change. Please also update
+the isolated mutation workspace inputs and run the complete Looks
+check. This diagnostic only checks names.
