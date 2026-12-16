@@ -8,11 +8,15 @@ fn emit(mode: u32, s: &[u8], t: &[u8], words: &[u64]) {
     let mut payload = [0u64; 8];
     payload[..words.len()].copy_from_slice(words);
     print!("calc ");
-    for b in [mode, s.len() as u32, t.len() as u32]
-        .into_iter()
-        .flat_map(u32::to_le_bytes)
-        .chain(payload.into_iter().flat_map(u64::to_le_bytes))
-        .chain(s.iter().chain(t).copied())
+    for b in [
+        mode,
+        u32::try_from(s.len()).unwrap(),
+        u32::try_from(t.len()).unwrap(),
+    ]
+    .into_iter()
+    .flat_map(u32::to_le_bytes)
+    .chain(payload.into_iter().flat_map(u64::to_le_bytes))
+    .chain(s.iter().chain(t).copied())
     {
         print!("{b:02x}")
     }
@@ -65,7 +69,13 @@ fn wire(s: &[u8], basis: Option<f64>) {
             basis.is_some() as u64,
             basis.unwrap_or_default().to_bits(),
             answer.is_some() as u64,
-            answer.unwrap_or_default().to_bits(),
+            answer.map_or(0, |v| {
+                if v.is_nan() {
+                    f64::NAN.to_bits()
+                } else {
+                    v.to_bits()
+                }
+            }),
         ],
     );
 }

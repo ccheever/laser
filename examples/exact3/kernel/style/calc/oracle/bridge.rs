@@ -83,6 +83,14 @@ impl Held {
     }
 }
 
+// Only rows addressable by the two u8 grid dimensions cross the ABI.
+// A public Env may carry surplus segments after the last grid cell.
+pub(super) fn segment_count(env: &Env) -> usize {
+    env.segments
+        .len()
+        .min(usize::from(env.cols) * usize::from(env.rows))
+}
+
 pub(super) fn fields(env: &Env, mask: u32, read_local: bool) -> Vec<u32> {
     if mask & 16 == 0 {
         return vec![];
@@ -106,7 +114,7 @@ pub(super) fn fields(env: &Env, mask: u32, read_local: bool) -> Vec<u32> {
         fields[7] = 1;
         fields[32..].copy_from_slice(&rect(&r));
     }
-    for r in &env.segments {
+    for r in &env.segments[..segment_count(env)] {
         fields.extend(rect(r));
     }
     fields
@@ -147,7 +155,13 @@ pub(super) fn convert(row: StyleId, text: String) -> Option<Dimension> {
         crate::RowValue::Dimension(_) => 28,
         _ => u32::MAX,
     };
-    if !k::ks_calc_response(row as u32, tag, props.relative.iter().count() as u32).unwrap() {
+    if !k::ks_calc_response(
+        row as u32,
+        tag,
+        u32::try_from(props.relative.iter().count()).ok()?,
+    )
+    .unwrap()
+    {
         return None;
     }
     if let crate::RowValue::Dimension(d) = result {

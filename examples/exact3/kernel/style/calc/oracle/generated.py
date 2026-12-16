@@ -25,6 +25,6 @@ def numbers(cargo,ex,stage,env):
     words=data.split()
     count,defined=int(words[0]),int(words[2])
     assert count>=1000000 and 0<defined<count
-    stage['float_bits']=dict(seed=58121077,expressions=count,defined=defined,
+    stage['float_bits']=dict(nan="class",other="bits",seed=58121077,expressions=count,defined=defined,
                              literals=count,narrowings=count,dimensions=count,dimension_seed="0x4398ac")
     print(data.strip(),flush=True)

@@ -49,7 +49,12 @@ impl<K: Clone + Eq + Hash, V> Table<K, V> {
         let last = t.next as u64;
         let slot = loop {
             let result = k::ks_calc_publish(&mut t.ids, hash, last, usize::BITS == 64).unwrap();
-            assert_ne!(result, 0, "calculation handle space");
+            if result == 0 {
+                // A failed checked_add leaves the old counter. An ID that
+                // exceeds the handle range is assigned before Rust panics.
+                t.next = t.next.saturating_add(1);
+                panic!("calculation handle space");
+            }
             let count = (result >> 32) as usize;
             if count == 0 {
                 break result as u32;

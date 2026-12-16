@@ -67,6 +67,15 @@ impl Gen {
         }
     }
 }
+// NaN payload and sign can differ by architecture. Keep both zeros distinct.
+fn comparable(x: f64) -> u64 {
+    if x.is_nan() {
+        f64::NAN.to_bits()
+    } else {
+        x.to_bits()
+    }
+}
+
 fn tie_rules() {
     // Probe the platform operation on variable inputs and check both
     // viewport and container units through the production evaluator.
@@ -138,8 +147,8 @@ fn main() {
         let expected = n.value(&env, basis);
         {
             assert_eq!(
-                actual.map(f64::to_bits),
-                expected.map(f64::to_bits),
+                actual.map(comparable),
+                expected.map(comparable),
                 "value {i} {n:?} {ctx:?}"
             );
         }
@@ -240,9 +249,9 @@ fn dimensions(trials: usize) {
         let mut bits = [0];
         let status = k::ks_calc_sub_dimension(&d, &[], &ctx, &fields, &mut [], &mut bits).unwrap();
         assert!(status <= 1);
-        let expected = q::sub(input.clone(), &env, basis).map(f64::to_bits);
+        let expected = q::sub(input.clone(), &env, basis).map(comparable);
         assert_eq!(
-            (status == 1).then_some(bits[0]),
+            (status == 1).then(|| comparable(f64::from_bits(bits[0]))),
             expected,
             "dimension {i}, {input:?} {ctx:?}, a={:x} b={:x}",
             a.to_bits(),
