@@ -7,10 +7,12 @@ for i,line in enumerate(Path("ids").read_text().splitlines()):
 ''')
 here=Path(__file__).parent
 tests.append((here/'replay.lsrk').read_text())
+tests.append((here/"private.lsrk").read_text())
 def literal(h):
     return 'b"'+''.join('\\x%02x'%b for b in bytes.fromhex(h))+'"'
 cases={'P':('parse','src mode ids lengths want kept', [1,4]),
        'A':('apply','src data text marks want',[]),
+       'W':('press','src owners attrs positions tokens text requests status span want',[7]),
        'R':('retired','src data text rows sorted',[])}
 for i,line in enumerate(Path('observed.txt').read_text().splitlines()):
     tag,*args=line.split(' ')
