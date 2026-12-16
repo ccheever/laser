@@ -1,6 +1,6 @@
 #![allow(unexpected_cfgs)]
 #![allow(dead_code)]
-use exact_session::edit::Edit;
+use exact_session::{api,edit::Edit};
 use exact_session_host::lease::{Holder, Registry};
 use serde_json::json;
 use std::{fs, os::unix::fs::PermissionsExt};
@@ -115,6 +115,8 @@ mod choice;
 mod component;
 mod compiler;
 mod ranges;
+mod proofs;
+mod publication;
 fn main() {
     #[cfg(adapted)]
     if std::env::args().nth(1).as_deref() == Some("generate") {
@@ -145,6 +147,8 @@ fn main() {
     choice::cases();
     compiler::cases();
     ranges::cases();
+    proofs::cases();
+    publication::cases();
     let tests = include_str!("../src/edit_tests.rs");
     assert!(tests.contains("stage_text(&path, \"before\", \"second candidate\")"));
     for case in [

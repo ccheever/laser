@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import resource
 import subprocess
-from adapter.install import writer
+from adapter.install import writer, publication
 
 
 def compare(run,tree,target,dest):
@@ -25,7 +25,11 @@ def compare(run,tree,target,dest):
     (examples/"failure_projection.rs").write_text(failure)
     choice=Path("oracle/adapter/target.rs").read_text()
     (examples/"choice_projection.rs").write_text(choice)
-    body+=calls+failure+choice
+    proof=Path("oracle/adapter/proof.rs").read_text()
+    (examples/"proof_projection.rs").write_text(proof)
+    publish=publication((tree/"session/src/edit.rs").read_text(),False)
+    (examples/"publication_projection.rs").write_text(publish)
+    body+=calls+failure+choice+proof+publish
     used=set(re.findall(r"k::(ses_\w+)",body))
     entries=[]
     def inject(match):

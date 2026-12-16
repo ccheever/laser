@@ -42,7 +42,7 @@ def replay_source(dest):
     imports=[line for line in rows if line.startswith("from ")]
     providers=[]
     staged=set()
-    for name in ("abandoned","calls","visit","targets","compiled","slots"):
+    for name in ("abandoned","calls","visit","targets","compiled","slots","candidate"):
         header=f'from "{name}.lsrk" import '
         if not any(line.startswith(header) for line in imports):
             continue
@@ -51,7 +51,7 @@ def replay_source(dest):
         for line in lines:
             if line.startswith("from "):
                 assert line.split('"')[1] in staged or line in imports or (
-                    line=='from "types.lsrk" import SesAbandoned\n' and any("SesAbandoned" in row for row in imports)
+                    line.startswith('from "types.lsrk" import ') and any(line.split()[-1] in row.split(" import ")[1].strip().split(", ") for row in imports if row.startswith('from "types.lsrk"'))
                 ),line
             else:
                 providers.append(line.removeprefix("pub ") if line.startswith("pub fn ses_") else line)

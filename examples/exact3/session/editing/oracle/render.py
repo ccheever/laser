@@ -17,6 +17,52 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="proof":
+            _,original,text,a,z,literal,parsed,span,prior,equal,same,valid=row
+            first,end=span or (0,0)
+            s+=f"""
+pub fn test_ses_edit_proof_{i}() -> bool:
+	return ses_edit_proof_case(original: {lit(original)},text: {lit(text)},literal: {lit(literal)},a: {a},b: {z},setting: {b(literal is not None)},parsed: {b(parsed)},present: {b(span is not None)},prior: {b(prior)},equal: {b(equal)},first: {first},end: {end},same: {b(same)},valid: {b(valid)})
+"""
+            continue
+        if row[0]=="relative":
+            _,entry,path,expected=row
+            s+=f"""
+pub fn test_ses_edit_relative_{i}() -> bool:
+	return ses_edit_relative_case(entry: {lit(entry)},path: {lit(path)},expected: {lit(expected)},found: {b(expected is not None)})
+"""
+            continue
+        if row[0]=="place":
+            _,entry,path,before,after,first,end,file,lo,hi,was,reason=row
+            assert (lo,hi)==(first,end)
+            s+=f"""
+pub fn test_ses_edit_place_{i}() -> bool:
+	return ses_edit_place_case(entry: {lit(entry)},path: {lit(path)},before: {lit(before)},after: {lit(after)},first: {first},end: {end},file: {lit(file)},was: {lit(was)},reason: {lit(reason)},self_file: {b(reason is None)})
+"""
+            continue
+        if row[0]=="overlay":
+            _,entry,path,after,held,mapped,(actual,reply)=row
+            assert actual==entry
+            names=bytearray()
+            spans=[]
+            for key,_ in held:
+                raw=key.encode()
+                spans.extend([len(names),len(raw)])
+                names.extend(raw)
+            pairs=[]
+            for site in reply:
+                if site==[path,after]:
+                    pairs.extend([2,1])
+                else:
+                    idx=held.index(site)
+                    pairs.extend([idx+3,idx+2])
+            def words(items):
+                return lit(b"".join(x.to_bytes(4,"little") for x in items))
+            s+=f"""
+pub fn test_ses_edit_overlay_{i}() -> bool:
+	return ses_edit_overlay_case(path: {lit(path)},names: {lit(names)},data: {words(spans)},expected: {words(pairs)},mapped: {b(mapped)})
+"""
+            continue
         if row[0]=="domain":
             _,label,variant,slots,writes,states,strings,derives,text,pool,domain,answers=row
             def words(items):

@@ -198,3 +198,30 @@ The fixture extracts all nine programs from
 tests. It adds late, persistent and missing source variants. Queries
 exercise both string and slot references, missing slots and an absent
 instruction. A captured slot table is discarded on any short output.
+
+## Candidate proof and publication
+
+The proof starts with an exact prefix and suffix check. K requests a
+parse of the candidate, removal of its property, removal of the old
+property and a coordinate-free equality check. Each request consumes
+only the previous result. A set must preserve the literal spelling.
+A deletion must remove an attribute that existed before. Rust still
+holds the syntax trees and supplies the attribute traversal, mutation
+and equality operations. The proof cases include changes outside the
+cut, a nested child change, a bad parse and insertion into an empty cut.
+
+The candidate loan uses the shared SesEdit metadata and stores both
+versions. K checks the cut boundaries, selects the entry or an imported
+file and returns the old spelling with its public path. A relative path
+keeps separators between the retained components. Rust lends Unix path
+bytes and copies the result to EditPlace.
+
+The compile request indexes a private path and text table. K drops
+every previous overlay of the edited file, keeps other overlays in
+order and appends the candidate. Plain and mapped compilation use the
+same ordered pairs. The adapter passes the original entry to the
+compiler and reports elapsed time through the existing Rust hook.
+
+For mutation runs copy ../types.lsrk along with the editing and shared
+directories and ../oracle/replay_result.py. The sample driver also
+accepts resolved, domain, proof, place and publication.

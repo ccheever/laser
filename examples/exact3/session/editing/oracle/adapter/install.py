@@ -10,11 +10,12 @@ def install(tree):
     path=tree/"session/src/edit_stage.rs"
     path.write_text(writer(path.read_text()))
     path=tree/"session/src/edit.rs"
-    edited=ranges(path.read_text())
+    edited=publication(ranges(path.read_text()),True)
     target=Path("oracle/adapter/expression.rs").read_text()+Path("oracle/adapter/target.rs").read_text()
     edited=edited[:edited.index("impl Targets {")]+target+edited[edited.index("type SourceFiles"):]
     edited=(edited[:edited.index("/// Keep the compiler's repair.")]+Path("oracle/adapter/failure.rs").read_text()
             +edited[edited.index('#[path = "edit_stage.rs"]'):])
+    edited=edited[:edited.index("fn proves_edit(")]+remove(edited)+Path("oracle/adapter/proof.rs").read_text()+edited[edited.index("/// Check an entry-file edit"):]
     path.write_text(edited[:edited.index("fn header_end(")]+Path("oracle/adapter/header.rs").read_text()+edited[edited.index("fn element_attrs("):])
     path=tree/"session/src/edit_component.rs"
     src=path.read_text()
@@ -37,6 +38,8 @@ def private(tree):
 def prepare(tree):
     prepare_calls(tree)
     prepare_choice(tree)
+    prepare_proof(tree)
+    prepare_publication(tree)
     examples=tree/"session/examples"
     (examples/"edit_private.rs").write_text(private(tree))
     (examples/"compiler.rs").write_text(Path("oracle/compiler.rs").read_text())
@@ -91,3 +94,43 @@ def prepare_choice(tree):
     (examples/"stock_choice.rs").write_text(source[source.index("impl Targets {"):source.index("type SourceFiles")])
     (examples/"expression.rs").write_text(Path("oracle/adapter/expression.rs").read_text())
     (examples/"choice.rs").write_text(Path("oracle/choice.rs").read_text())
+
+def remove(text):
+    return text[text.index("    fn remove(file:"):text.index("    let Ok(mut after) = contract_syntax::parse")]
+
+
+def prepare_proof(tree):
+    examples=tree/"session/examples"
+    source=(tree/"session/src/edit.rs").read_text()
+    elements=source[source.index("fn offset("):source.index("fn line_start(")]
+    elements+=source[source.index("fn element_attrs("):source.index("fn proves_edit(")]
+    (examples/"elements.rs").write_text(elements+remove(source))
+    (examples/"stock_proof.rs").write_text(source[source.index("fn proves_edit("):source.index("/// Check an entry-file edit")])
+    (examples/"proofs.rs").write_text(Path("oracle/proofs.rs").read_text())
+
+def publication(source,live):
+    start=source.index("impl Edit {")
+    other=source.index("    pub(crate) fn compile_range(",start)
+    place=source.index("    pub(crate) fn place(",other)
+    compile=source.index("fn compile<T>(",place)
+    end=source.index("/// Compile the candidate at the app's original entry",compile)
+    plan=(source[compile:source.index("    let mut texts = edit.overlays.clone()",compile)]
+          +Path("oracle/adapter/overlay.rs").read_text()
+          +source[source.index("    let compiled = compiler(&edit.entry, texts);",compile):end])
+    body=Path("oracle/adapter/place.rs").read_text()+plan
+    if live:
+        return source[:start]+"impl Edit {\n"+source[other:place]+"}\n"+body+source[end:]
+    helper=Path("oracle/adapter/failure.rs").read_text().split("fn edit_failure(")[0]
+    return helper+body
+
+
+def prepare_publication(tree):
+    examples=tree/"session/examples"
+    source=(tree/"session/src/edit.rs").read_text()
+    item=source[source.index("pub struct Edit {"):source.index("pub(crate) struct StyleTarget")]
+    start=source.index("impl Edit {")
+    relative=source[start:source.index("    pub(crate) fn compile_range(",start)]
+    methods=source[source.index("    pub(crate) fn place(",start):source.index("/// Compile the candidate at the app's original entry",start)]
+    (examples/"edit_item.rs").write_text(item)
+    (examples/"stock_publication.rs").write_text(relative+methods)
+    (examples/"publication.rs").write_text(Path("oracle/publication.rs").read_text())

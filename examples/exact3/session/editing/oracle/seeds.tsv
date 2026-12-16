@@ -73,3 +73,13 @@ late: slots[at]!=0	late: false
 and op[1]==2	and op[1]==3
 if op==2: return base_compare	if op==3: return base_compare
 if op!=6 or rows.len%4!=0	if op!=7 or rows.len%4!=0
+if not candidate.eq_at(0,original.take(first))	if candidate.eq_at(0,original.take(first))
+not candidate.eq_at(candidate.len-suffix,original.tail(end))	candidate.eq_at(candidate.len-suffix,original.tail(end))
+if setting!=present: return 0	if setting==present: return 0
+if not present and not setting: return 0	if not present or not setting: return 0
+if op==4 and present: return 5	if op==4 and not present: return 5
+if as_u32(common>>32)!=len	if as_u32(common>>32)==len
+if ses_index_same(left: entry,right: path): return 0	if ses_index_same(left: entry,right: path): return 1
+fields[0]=name	fields[0]=name+1
+held[i*2+1]=i+2	held[i*2+1]=i+3
+if mapped:	if not mapped:
