@@ -1981,3 +1981,11 @@ journal append, graph insertion and subscription. An owned alias
 fails before derivation. The adapter lends typed values and executes
 the selected graph operations. The page recognizer still uses plan
 bytecode and append lengths still use the rows provider.
+
+## Select launch setup and static names in K
+
+Op 246 requests borders, environment or raw insets, font math,
+driver selection and baked style operands. The static path tests
+the binding kinds of each node before publishing its name. Reuse
+the admission group's selection bridge with the session ABI path
+in the scratch overlay.

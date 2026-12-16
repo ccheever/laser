@@ -2811,3 +2811,11 @@ Keep the optional resource offset until cp_rows_alias and preserve slot
 zero as a valid destination. The replay compares the original derive
 closure with K requests, including the point where journal effects become
 visible even if graph source creation fails.
+
+### Launch setup
+
+The actual launch can supply a layout environment without an inset
+link. That path skips both inset callbacks. Keep the environment
+choice inside the inset gate and exercise all link combinations.
+Use the same admission K for session detection and driver selection
+as the admission writer. The adapter retains the typed layout engine.

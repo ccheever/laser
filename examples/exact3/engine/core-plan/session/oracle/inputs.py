@@ -452,6 +452,20 @@ impl Session {
     first=mount_pin.index("        let row = &p.derives[index];")
     code=mount_pin[first:mount_pin.index("\n    };",first)]
     (work/"original_rootderive.rs").write_text("{"+code.replace("crate::PAGINATED","PAGINATED")+"}")
+    first=selection_pin.index("pub fn needs_session(")
+    (work/"original_setup_selection.rs").write_text(selection_pin[first:selection_pin.index("\n}",first)+2].replace("crate::Counts","Counts"))
+    first=mount_pin.index("            if SELECT & crate::BORDERS != 0 {")
+    border=mount_pin[first:mount_pin.index(",\n            root_font::readers",first)]
+    first=mount_pin.index("    let core = &mut session.core;")
+    callbacks=mount_pin[first:mount_pin.index("    let driver = selection::build_layout_driver",first)]
+    first=mount_pin.index("    let stateful_flag = needs_session(")
+    operands=mount_pin[first:mount_pin.index("    let layout = translate::scene",first)]
+    first=mount_pin.index("                p.node(order[i])")
+    named=mount_pin[first:mount_pin.index("\n            })",first)]
+    code="{let borders="+border+";"+callbacks+"core.mark(5);"+operands+"let named="+named+";"+(
+        "[borders.is_some().into(),core.0,session.styles.map_or(0,|v|1+u64::from(v)),named.into()]}")
+    (work/"original_setup.rs").write_text(code.replace("crate::",""))
+    shutil.copy(Path(__file__).with_name("setup_step.rs"),work)
     shutil.copy(Path(__file__).with_name("rootderive_step.rs"),work)
     shutil.copy(Path(__file__).with_name("modal_step.rs"),work)
     shutil.copy(Path(__file__).with_name("seed_step.rs"),work)

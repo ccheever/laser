@@ -11,9 +11,9 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 6,516 production K lines. The index handoff preserves 1,770
+with 6,536 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
-group is ready. Shared modules contain 2,585 production lines.
+group is ready. Shared modules contain 2,659 production lines.
 Eighteen collaborator directories have landed through 6af607bf61. The
 lead answered their notes without changing the shared layout. All
 521 vendored K files and four bridge files match upstream. All
@@ -3063,3 +3063,12 @@ ledger check failed with AssertionError on clocks/vendor/engine/core-eval/traps.
 The shared vendor path now resolves with precedence for any private
 copy. The aggregate contains 115 unique paths and the same rung totals
 after retiring the index fallback. Compiler and compiler notes unchanged.
+
+### Launch setup
+
+Op 246 added 2,304 cases for 135,426 default and 90 AppKit rows.
+Focused parity passed 17/17 and killed 7/7 seeded faults. Native
+three-arm passed 1,624/1,624 in 198,186 ms. Wasm32 replay passed
+1,624/1,624 after a 93,991 ms build with LEAN 12,324/17,066.
+The adapter metadata check passed with 18 warnings on the original
+and refreshed providers. The refreshed replay runs separately.

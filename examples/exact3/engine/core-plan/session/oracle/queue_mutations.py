@@ -173,3 +173,13 @@ QUEUE_EDITS.update({
     "rootderive_step_install": ("if phase==5: return 13\n\tif phase==6", "if phase==5: return 12\n\tif phase==6"),
     "rootderive_step_abort": ("if reply!=0: return 14\n\tif phase==5:", "if reply!=0: return 13\n\tif phase==5:"),
 })
+
+QUEUE_EDITS.update({
+    "setup_step_borders": ("borders and (selection&CP_LINKS_BORDERS)!=0: return 1", "borders and (selection&CP_LINKS_BORDERS)==0: return 1"),
+    "setup_step_insets": ("if phase<2 and insets:", "if phase<2 and not insets:"),
+    "setup_step_env": ("if environment: return 2\n\t\treturn 3", "if not environment: return 2\n\t\treturn 3"),
+    "setup_step_math": ("if phase<4 and math: return 4", "if phase<4 and not math: return 4"),
+    "setup_step_driver": ("if phase<5: return 5\n\tif phase<6 and (selection", "if phase<4: return 5\n\tif phase<6 and (selection"),
+    "setup_step_baked": ("(selection&CP_LINKS_MOUNTED_STYLE)!=0: return 6", "(selection&CP_LINKS_MOUNTED_STYLE)==0: return 6"),
+    "setup_step_name": ("if kinds[i]==0: return true", "if kinds[i]!=0: return true"),
+})
