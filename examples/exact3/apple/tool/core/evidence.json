@@ -11,12 +11,12 @@
     "cargo test --offline --locked -p exact-apple-tool --lib core_harvest",
     "laser test cases.lsrk --json --pilot-fuel 50000000",
     "laser build portable.lsrk --release --lean --target=wasm32 -o cases.wasm",
-    "node ./oracle/wasm.js cases.wasm 411"
+    "node ./oracle/wasm.js cases.wasm 711"
   ],
-  "source_sha256": "f29ed993a1de8ecf4bd4b7f953a62d9e6c8eaf72f6da73ba0e509710cafaa0fc",
+  "source_sha256": "1b8cc4fde180709907dd523c35818a8da03401033fb8eb82520d4852ff0eae04",
   "rung1": {
-    "approved": 256,
-    "residual": 69
+    "approved": 851,
+    "residual": 417
   },
   "replay": {
     "arms": [
@@ -24,11 +24,11 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 411,
+    "passed": 711,
     "wasm": {
-      "approved": 874,
-      "residual": 69,
-      "passed": 411
+      "approved": 2235,
+      "residual": 417,
+      "passed": 711
     }
   }
 }

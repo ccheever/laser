@@ -1,0 +1,65 @@
+// 0 keeps the original registry, 1 requests ios_links, 2 requests the
+// development emitter, 3 publishes the dynamic registry without links.
+// Stage images and select_control before a possibly refused emitter.
+@export_abi
+pub fn at_core_register(state: u32, images, select_control, reusable: bool) -> u64:
+	let s=at_core_selected(state)
+	if s.own==3: return (3<<32)|as_u64(state)
+	if s.own!=0 and s.own!=2: return as_u64(state)
+	let imaged=at_core_assign(state:, mask: 64, yes: images)
+	let next=at_core_assign(state: imaged, mask: 16384, yes: select_control)
+	if s.development!=0 and reusable: return (2<<32)|as_u64(next)
+	return (1<<32)|as_u64(next)
+
+@export_abi
+pub fn at_core_register_error(refusal: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=at_core_writer()
+	at_core_put(edit w:, edit dst:, s: b"the incremental core does not admit this plan whole: ")
+	at_core_put(edit w:, edit dst:, s: refusal)
+	at_core_put(edit w:, edit dst:, s: b"; build it on the current engine")
+	return at_core_size(w:, cap: dst.len)
+
+@export_abi
+pub fn at_core_registry(state: u32, router, images: bool, text, stress: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let s=at_core_selected(state)
+	if s.own==1 or s.own==0xffffffff: return 0
+	var w=at_core_writer()
+	at_core_begin(edit w:)
+	if s.own==2:
+		at_core_put(edit w:, edit dst:, s: text)
+		if s.stress_lab!=0: at_core_put(edit w:, edit dst:, s: stress)
+	at_core_end(w:, edit dst:)
+	at_core_begin(edit w:)
+	at_core_put(edit w:, edit dst:, s: b"import UIKit\nfunc appLinks(_ openAtCreation: Bool = true) -> UnsafeMutableRawPointer? { openAtCreation ? nil : UnsafeMutableRawPointer(bitPattern: 1) }\n")
+	if not router: at_core_put(edit w:, edit dst:, s: b"extension SessionView { func presentEntries() throws {} }\n")
+	if images:
+		at_core_put(edit w:, edit dst:, s: b"func exact_images_snapshot_source(_ raw: UnsafeRawPointer?, _ id: UInt32, _ count: UnsafeMutablePointer<Int>?) -> UnsafePointer<UInt8>? {\n  exact_snapshot_side_text(raw, SceneTable.imagesource.rawValue, UInt64(id), count)\n}\n")
+	at_core_end(w:, edit dst:)
+	return at_core_size(w:, cap: dst.len)
+
+fn at_core_symbol(edit w: AtCoreWriter, edit dst: Slice[u8], captured, worker: bool) -> unit:
+	facets no_gc, fuel
+	if worker: at_core_put(edit w:, edit dst:, s: b"exact_worker_")
+	else if captured: at_core_put(edit w:, edit dst:, s: b"exact_clock_shown_")
+	else: at_core_put(edit w:, edit dst:, s: b"exact_session_")
+	at_core_put(edit w:, edit dst:, s: b"image_sizes")
+
+@export_abi
+pub fn at_core_image_sizes(state: u32, images, captured, worker: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let tag=state&7
+	if not images or tag==1 or tag>=4: return 0
+	var w=at_core_writer()
+	at_core_begin(edit w:)
+	at_core_put(edit w:, edit dst:, s: b"bool ")
+	at_core_symbol(edit w:, edit dst:, captured:, worker:)
+	at_core_put(edit w:, edit dst:, s: b"(void *, const ExactSceneNaturalImageSize *, size_t, const uint8_t *, size_t);\n")
+	at_core_end(w:, edit dst:)
+	at_core_begin(edit w:)
+	at_core_put(edit w:, edit dst:, s: b"let exact_images_sizes = ")
+	at_core_symbol(edit w:, edit dst:, captured:, worker:)
+	at_core_put(edit w:, edit dst:, s: b"\n")
+	at_core_end(w:, edit dst:)
+	return at_core_size(w:, cap: dst.len)

@@ -22,3 +22,14 @@ A debug-info option between two rustflags arguments prevents combining
 them, just as in Rust. The 411 answers include 128 admitted combinations,
 10 refusals, mixed flags, repeated dynamic cfgs and quoted Unicode.
 These comparisons cover the emitted bytes, not the Cargo side effects.
+
+The Cargo stream reader uses base_pull and base_unquote. Each valid
+message keeps a source offset to its first archive. Only a completed
+matching line replaces the previous answer. Inputs include malformed
+trailing text, nested arrays, repeated keys, escaped names, relative
+paths and later nonmatches. The scratch arena currently reserves as
+many bytes as the entire stream, even for short individual messages.
+The 711 comparisons also include the selected product, Swift registry,
+mark, plist and framework lists. The tier fixtures use shop, hello and
+notes. They borrow promotion facts from selection. Byte comparison of
+the actual emitted Swift still needs the linked tests.

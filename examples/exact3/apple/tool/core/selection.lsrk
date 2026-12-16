@@ -1,0 +1,100 @@
+from "types.lsrk" import AtSelected, AtOwn
+
+// The build owns four fieldless variants with slot == tag. Only the
+// scalar adapter uses 4 for None. Shared rows use the absent handle.
+fn at_core_own(tag: u32) -> AtOwn:
+	return AtOwn(tag:, payload: 0xffffffff)
+
+fn at_core_selected(state: u32) -> AtSelected:
+	var own=state&7
+	if own>=4: own=0xffffffff
+	var links: u32=0xffffffff
+	if (state&32768)!=0: links=0
+	return AtSelected(packages: 0, development: at_core_bit(bits: state, i: 5), own:, observed: at_core_bit(bits: state, i: 3), stress_lab: at_core_bit(bits: state, i: 4), images: at_core_bit(bits: state, i: 6), worlds: at_core_bit(bits: state, i: 7), gestures: at_core_bit(bits: state, i: 8), ibex_carrier: at_core_bit(bits: state, i: 9), worker_haptics: at_core_bit(bits: state, i: 10), clipboard_writer: at_core_bit(bits: state, i: 11), bar_menus: at_core_bit(bits: state, i: 12), date_picker: at_core_bit(bits: state, i: 13), select_control: at_core_bit(bits: state, i: 14), links:)
+
+fn at_core_assign(state, mask: u32, yes: bool) -> u32:
+	if yes: return state|mask
+	return state & (0xffffffff ^ mask)
+
+@export_abi
+pub fn at_core_initial(tag: u32, observed, development: bool) -> u32:
+	if tag>4: return 0xffffffff
+	var state=tag
+	if observed and tag!=4: state+=8
+	if tag==2: state+=16
+	if development: state+=32
+	return state
+
+@export_abi
+pub fn at_core_traits(state: u32) -> u32:
+	let s=at_core_selected(state)
+	var flags: u32=0
+	if s.own==0 or s.own==2: flags+=1
+	if s.own==2: flags+=2
+	if s.own==3: flags+=4
+	if s.observed!=0: flags+=8
+	if s.own!=0xffffffff: flags+=16
+	if s.own==2 and s.stress_lab!=0: flags+=32
+	return flags
+
+// Promote, set worlds, set gestures, set carrier. Return the updated
+// selection so a caller can distinguish promotion from a no-op.
+@export_abi
+pub fn at_core_change(state, op: u32, yes: bool) -> u32:
+	let tag=state&7
+	if op==0:
+		if tag==4 or tag==0: return (state&0xfffffff8)|2
+		return state
+	if op==1:
+		var result=at_core_assign(state:, mask: 128, yes:)
+		if yes and tag==4: result=result-4
+		return result
+	if op==2: return at_core_assign(state:, mask: 256, yes:)
+	if op==3: return at_core_assign(state:, mask: 512, yes:)
+	return 0xffffffff
+
+// 1 refuses before clipboard selection, 2 asks the clipboard owner,
+// 3 propagates that failure, 4 refuses after writing clipboard_writer.
+// Low 32 bits always preserve the selection at the point of return.
+@export_abi
+pub fn at_core_providers(state: u32, local, standalone: bool, clipboard: u32) -> u64:
+	if local and not standalone: return (1<<32)|as_u64(state)
+	if clipboard==2: return (2<<32)|as_u64(state)
+	if clipboard>2: return (3<<32)|as_u64(state)
+	let changed=at_core_assign(state:, mask: 2048, yes: clipboard!=0)
+	if local or clipboard!=0:
+		let tag=state&7
+		if tag==4: return as_u64(changed-4)
+		if tag==1 or tag==3: return (4<<32)|as_u64(changed)
+	return as_u64(changed)
+
+@export_abi
+pub fn at_core_haptics(state: u32, required, resident, delivered, worker: bool) -> u64:
+	let needed=required or (state&7)==3 or resident or delivered
+	let changed=at_core_assign(state:, mask: 1024, yes: worker and needed)
+	if needed: return (1<<32)|as_u64(changed)
+	return as_u64(changed)
+
+// The iOS caller supplies the development bit independently of the
+// selection. The package job lends calls and local_views separately.
+@export_abi
+pub fn at_core_ios_plan(state: u32, development, host_std, calls, views: bool) -> u32:
+	let s=at_core_selected(state)
+	var bits: u32=0
+	if development: bits=1
+	if s.images!=0: bits+=2
+	if s.worlds!=0: bits+=4
+	if s.own==2:
+		bits+=8
+		if s.stress_lab!=0: bits+=32
+	if s.gestures!=0: bits+=16
+	if host_std: bits+=1024
+	if s.ibex_carrier!=0: bits+=2048
+	if calls: bits+=4096
+	if views: bits+=8192
+	if s.worker_haptics!=0: bits+=16384
+	if s.clipboard_writer!=0: bits+=32768
+	if s.bar_menus!=0: bits+=65536
+	if s.date_picker!=0: bits+=131072
+	if s.select_control!=0: bits+=262144
+	return bits

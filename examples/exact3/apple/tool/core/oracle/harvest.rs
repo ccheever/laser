@@ -89,5 +89,90 @@ fn core_harvest() {
             rows.push(json!(["dynamic","out","aarch64-apple-ios",c,"inputs",extra,args]));
         }
     }
+    let path_list = |xs: Vec<PathBuf>| xs.into_iter().map(|x|
+        x.strip_prefix(root()).unwrap().display().to_string()).collect::<Vec<_>>();
+    let inputs=contract::compile_path(&root().join("apps/hello/app.contract")).unwrap();
+    for (tag, own) in [Some(Own::Core),Some(Own::Seed),Some(Own::Tier2),Some(Own::DynamicCore),None].into_iter().enumerate() {
+        for observed in [false,true] {
+            let action=match own {
+                None=>BuildAction::Link,
+                Some(x) if observed=>BuildAction::LinkObserved(x),
+                Some(x)=>BuildAction::LinkOwn(x),
+            };
+            let mut s=Selected::for_build(&action,observed);
+            let state=tag+8*s.observed() as usize+16*s.stress_lab as usize+32*s.development as usize;
+            let flags=s.is_core() as usize+2*s.is_tier2() as usize+4*s.is_dynamic_core() as usize+
+                8*s.observed() as usize+16*s.is_some() as usize+32*s.has_tier2_stress_lab() as usize;
+            let mut sources=vec![];
+            s.mark(&mut sources);
+            rows.push(json!(["selection",tag,observed,state,flags,s.suffix(),path_list(sources)]));
+            for list in [plist("id",false),String::new(),"</dict></plist></dict></plist>".into()] {
+                rows.push(json!(["plist",state,list,s.named(list.clone())]));
+            }
+            for images in [false,true] {
+                for captured in [false,true] {
+                    for worker in [false,true] {
+                        let (mut h,mut r)=(String::new(),String::new());
+                        s.emit_image_sizes(images,captured.then_some(captured_inputs::CapturedInputs{clock:true,shown:true}),worker,&mut h,&mut r);
+                        rows.push(json!(["image",state,images,captured,worker,h,r]));
+                    }
+                }
+                for router in [false,true] {
+                    let mut example=Selected::of(&action);
+                    let (mut h,mut r)=("header".to_owned(),"registry".to_owned());
+                    example.register(&inputs,router,images,false,false,&mut h,&mut r).unwrap();
+                    rows.push(json!(["registry",state,router,images,swift_hooks::TIER2_TEXT_C_HEADER,
+                        swift_hooks::TIER2_STRESS_LAB_C_HEADER,h,r,example.links.is_some()]));
+                }
+            }
+            let promoted=s.promote_tier2();
+            rows.push(json!(["promote",state,promoted,s.is_tier2(),s.has_tier2_stress_lab()]));
+            for worlds in [false,true] {
+                let mut other=Selected::for_build(&action,observed);
+                other.set_worlds(worlds);
+                for canvas in [false,true] {
+                    for engine in [false,true] {
+                        let mut args=vec![];
+                        other.link_frameworks(canvas,engine,&mut args);
+                        rows.push(json!(["frameworks",state,worlds,canvas,engine,args]));
+                    }
+                }
+            }
+        }
+    }
+    for app in ["shop","hello","notes"] {
+        let plan=contract::compile_path(&root().join(format!("apps/{app}/app.contract"))).unwrap();
+        let (tier,stress,used,_,paths)=super::core_product_tier2_plan_check(&plan);
+        use crate::selection as sel;
+        let observations=[!sel::tier2_text_promotions(&plan).is_empty(),sel::typography(&plan),
+            sel::native_hints(&plan),sel::native(&plan,"Head"),sel::landmarks(&plan),sel::colour_scopes(&plan)];
+        rows.push(json!(["tier",app,observations,tier,stress,used,path_list(paths)]));
+    }
+    let library="exact_apple_session";
+    let artifact=|name:&str, file:&str| json!({"reason":"compiler-artifact","target":{"name":name},"filenames":[file]}).to_string();
+    let mut streams=vec![
+        [artifact("exact_kernel","/t/libexact_kernel.rlib"),"not a message".to_owned(),
+         artifact(library,"/t/libexact_apple_session.rlib"),artifact(library,"/t/libexact_apple_session.a")].join("\n"),
+        artifact("exact_kernel","/t/libexact_kernel.a"),String::new(),artifact(library,".a"),
+        artifact(library,"/.a"),artifact(library,"x.a/./"),artifact(library,"x.a/.."),
+        artifact(library,"..a"), artifact(library,"β.a"),
+        r#"{"target":{"name":"exact_apple_session"},"reason":"compiler-artifact","filenames":[1,"a.a","b.a"]}"#.to_string(),
+        r#"{"target":{"name":"exact_apple_session"},"reason":"compiler-artifact","filenames":["a.a"],"filenames":null}"#.to_string(),
+        r#"{"target":{"name":"exact_apple_session"},"reason":"compiler-artifact","filenames":["a.a"],"target":{}}"#.to_string(),
+        r#"{"target":{"name":"exact_apple_session"},"reason":"compiler-artifact","filenames":["a.a"],"reason":"other"}"#.to_string(),
+        r#"{"target":{"name":"exact_apple_session"},"reason":"compiler-artifact","filenames":["a.a"]}junk"#.to_string(),
+        r#"{"target":{"name":"exact_apple_session"},"reason":"compiler-artifact","filenam\u0065s":[{},["a.a"],"x\u002ea"]}"#.to_string(),
+    ];
+    for i in 0..32 {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let row=json!({"reason":"compiler-artifact","target":{"name":library},"filenames":[null,["z.a"],format!("{seed}.a"),"x.a"]});
+        let mut stream=format!("{}\r\n{row}\n",artifact(library,"old.a"));
+        if i%2==0 {stream.push_str(&artifact(library,"last.a"));}
+        if i%3==0 {stream.push_str("invalid");}
+        streams.push(stream);
+    }
+    for s in streams {
+        rows.push(json!(["artifact",s,library,artifact_archive(&s,library)]));
+    }
     fs::write(std::env::var("CORE_OUTPUT").unwrap(), serde_json::to_vec_pretty(&rows).unwrap()).unwrap();
 }

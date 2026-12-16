@@ -46,7 +46,20 @@ def harvest():
 
 def production():
     shutil.copyfile("../types.lsrk",work/"types.lsrk")
-    return "\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())+"\n"
+    imports=set()
+    lines=[]
+    snapshot=max(Path("../../../base/snapshot").glob("[0-9]*"))
+    for path in Path("order").read_text().splitlines():
+        p=Path(path)
+        if path.startswith("vendor/base/"):
+            assert p.read_bytes()==(snapshot/p.name).read_bytes(), path
+        if path.startswith("vendor/modules/"):
+            assert p.read_bytes()==(Path("../../..")/path[7:]).read_bytes(),path
+        for line in p.read_text().splitlines():
+            if line.startswith('from "types.lsrk" import '): imports.update(line.split(" import ")[1].split(", "))
+            elif not line.startswith('from "'): lines.append(line)
+    print("base",snapshot.name,flush=True)
+    return 'from "types.lsrk" import '+', '.join(sorted(imports))+'\n'+'\n'.join(lines)+'\n'
 
 def build(name,*flags):
     s=run(laser,"build",name+".lsrk","--release","--lean",*flags,log=name+".build")
@@ -88,6 +101,34 @@ def case(row):
         init="var cuts: FixedArray[u32,4]=fixed_new()\n"
         for j in range(len(extra)): init+=f"cuts[{j}]={len(''.join(extra[:j+1]))}\n"
         return init+compare(f"at_core_dynamic_recipe({a}, names: {lit(''.join(extra))}, ends: cuts.as_slice().take({len(extra)})",framed(args))
+    def flag(b): return str(b).lower()
+    if kind=="selection":
+        tag,obs,state,flags,suffix,paths=v
+        init=f"let state=at_core_initial(tag: {tag}, observed: {flag(obs)}, development: {flag(obs)})\nif state!={state} or at_core_traits(state)!={flags}: return false\n"
+        return init+f"var name: FixedArray[u8,32]=fixed_new()\nif at_core_suffix(state:, edit dst: name.as_mut_slice())!={len(suffix)} or not name.as_slice().eq_at(0,{lit(suffix)}): return false\n"+compare("at_core_mark(state:",framed(paths))
+    if kind=="plist":
+        state,s,t=v
+        return compare(f"at_core_named(state: {state}, plist: {lit(s)}",t.encode())
+    if kind=="promote":
+        state,promoted,tier,stress=v
+        return f"let changed=at_core_change(state: {state}, op: 0, yes: true)\nlet flags=at_core_traits(changed)\nreturn (changed!={state})=={flag(promoted)} and ((flags&2)!=0)=={flag(tier)} and ((flags&32)!=0)=={flag(stress)}"
+    if kind=="frameworks":
+        state,worlds,canvas,engine,args=v
+        return f"let change=at_core_change(state: {state}, op: 1, yes: {flag(worlds)})\n"+compare(f"at_core_frameworks(state: change, canvas: {flag(canvas)}, engine: {flag(engine)}",framed(args))
+    if kind=="image":
+        state,images,captured,worker,h,r=v
+        return compare(f"at_core_image_sizes(state: {state}, images: {flag(images)}, captured: {flag(captured)}, worker: {flag(worker)}",framed([h,r]) if h else b"")
+    if kind=="registry":
+        state,router,images,text,stress,h,r,links=v
+        prefix=f"let stage=at_core_register(state: {state}, images: {flag(images)}, select_control: false, reusable: false)>>32\nif (stage==1)!={flag(links)}: return false\n"
+        return prefix+compare(f"at_core_registry(state: {state}, router: {flag(router)}, images: {flag(images)}, text: {lit(text)}, stress: {lit(stress)}",framed([h,r]) if h!="header" else b"")
+    if kind=="tier":
+        app,obs,tier,stress,used,paths=v
+        a=", ".join(x+": "+flag(y) for x,y in zip(["promotions","typography","native_hints","head","landmarks","scopes"],obs))
+        return f"let state=at_core_tier2_check({a})&255\nlet flags=at_core_traits(state)\nif ((flags&2)!=0)!={flag(tier)} or ((flags&32)!=0)!={flag(stress)}: return false\n"+compare("at_core_mark(state:",framed(paths))
+    if kind=="artifact":
+        s,lib,expected=v
+        return compare(f"at_core_artifact(messages: {lit(s)}, library: {lit(lib)}",(expected or "").encode())
     raise ValueError(kind)
 
 def tests():
