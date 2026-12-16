@@ -77,3 +77,27 @@ a typed Rust slice. The shared IDs index that batch. See NOTES.md and
 repro/event_loan.lsrk for the outstanding lifetime requirement.
 The native owner rejects any single slice above i32::MAX. The compact
 byte pool uses u32 offsets, so giant pending batches remain unverified.
+
+## Further mutation testing
+
+I used seed 43 and sampled 24 changes in each implementation file.
+The first pass exposed the following gaps beyond M1, M3, M8 and M9.
+
+* queues.lsrk line 60 had two survivors. Changing either queue capacity
+  comparison to reject equality escaped because the fixture left one
+  extra row. test_gesture_exact_queue_grants checks a one-row shortage
+  on either side, absence of writes and an exact retry. Both incoming
+  indices and both published counts must match.
+* snapshot.lsrk line 28 treated a successful zero status as a failure
+  without changing its numeric result. test_gesture_zero_status_publishes
+  checks the actual number published, consumption and remaining rows for
+  success and failure.
+* Two line 42 mutants accepted a failed query with valid coordinates or a
+  wrong-length viewport. test_gesture_viewport_query checks both answers
+  from the provider and eight, nine and ten geometry fields.
+* At line 73, ignoring the row stride allowed trailing words to disappear.
+  test_gesture_partial_row checks eight, nine and ten words and verifies
+  the output remains untouched on rejection.
+
+These fixtures cover K-internal grants and malformed inputs, alongside
+the stock rows. The sweep hashes the exact tests it places in each copy.

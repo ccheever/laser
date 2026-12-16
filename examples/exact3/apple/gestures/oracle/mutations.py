@@ -12,12 +12,24 @@ inputs=['imports','join',*Path('join').read_text().splitlines(),'oracle/fault.py
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
+def boundaries(name):
+    # The full replay uses the entire file. Seeded faults use the common
+    # tests and the extra cases for the implementation being mutated.
+    # Hash exactly the bytes staged for kmutate.
+    marker=b"\n// Additional coverage for "
+    common,*sections=Path("oracle/boundary.lsrk").read_bytes().split(marker)
+    for section in sections:
+        stem=section.splitlines()[0].decode().removesuffix(".lsrk")
+        assert stem in names,stem
+        if stem==name: common+=marker+section
+    return common
+
 def fingerprint(name):
     # A vector, driver, schema, import or test change invalidates all files.
     # A local implementation edit invalidates its own sweep. The joined
     # baseline still runs on all backends on every invocation of check.sh.
     shared=[p for p in inputs if p not in {n+'.lsrk' for n in names}]
-    hashes={p:digest(Path(p).read_bytes()) for p in shared+[name+'.lsrk','../types.lsrk','../shared/hooks.lsrk','../shared/reorder.lsrk','../shared/queues.lsrk']}
+    hashes={p:digest(boundaries(name) if p=="oracle/boundary.lsrk" else Path(p).read_bytes()) for p in shared+[name+'.lsrk','../types.lsrk','../shared/hooks.lsrk','../shared/reorder.lsrk','../shared/queues.lsrk']}
     return digest(json.dumps([hashes,seed,limit],sort_keys=True).encode())
 
 def audit(files=names,force=False):
@@ -40,6 +52,7 @@ def sweep(files,force):
     cache.mkdir(exist_ok=True)
     metadata={}
     for name in files:
+        (audit/"oracle/boundary.lsrk").write_bytes(boundaries(name))
         key=fingerprint(name)
         prior=cache/(key+'.json')
         output=d/(name+'.tsv')
