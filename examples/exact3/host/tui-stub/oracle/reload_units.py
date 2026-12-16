@@ -13,6 +13,9 @@ UNITS = {
     "retire": ["retire"],
     "boot": ["boot"],
     "dispatch": ["dispatch"],
+    "retain": ["retain"],
+    "failure": ["failure"],
+    "snapshot": ["snapshot"],
 }
 
 
@@ -38,7 +41,7 @@ def verify(tmp):
     stage(tmp)
     laser = os.environ["LASER"]
     joined = tmp / "joined.lsrk"
-    joined.write_text(combine([p.read_text() for p in sources()]))
+    joined.write_text(combine([p.read_text() for p in [Path("vendor/base/text.lsrk"), *sources()]]))
     suite = tmp / "units.lsrk"
     suite.write_text(joined.read_text() + "\n".join(tests(key) for key in UNITS))
     build = json.loads(subprocess.check_output([laser, "build", joined, "--release", "--lean",
@@ -66,7 +69,7 @@ def mutate(key):
     stage(tmp)
     file = f"{key}.lsrk"
     shutil.copyfile(Path("reload", file), tmp / file)
-    (tmp / "tests").write_text(tests(key))
+    (tmp / "tests").write_text(tests(key) + (Path("vendor/base/text.lsrk").read_text() if key in ("retain", "failure") else ""))
     out = tmp / "mutations.tsv"
     out.unlink(missing_ok=True)
     cmd = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '

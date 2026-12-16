@@ -536,3 +536,31 @@ native_errors and the retirement probes. The mutation sweep rejected 39
 of 40 edits. Changing the partition at action 10 sends that value to the
 other function. Both return zero there for all arguments. The ledger
 records that equivalence and the check rejects any additional survivor.
+
+### Diagnostic loans, snapshot reads and failure paths
+
+The adapter now starts from a list of ABI declarations. No function from
+the original reload.rs is copied. The diagnostic owner creates text spans
+in field order, builds a nested TuiReloadDiagnosticRow and only publishes
+the descriptor and bytes after every reservation succeeds. tui_pin owns
+the keys for later compaction and rejects duplicate promise tickets.
+The same K array loop constructs diagnostics and reset slots. A separate
+cursor orders metric reads under the registry lock and the VM text
+writer handles allocation diagnostics, name suffixes and thrown reports.
+
+The live package matched the original 148,930-byte harvest. Replacing the
+default crypto profile with zero originally yielded identical answers.
+The control now returns the sqlite tag and observes the difference.
+All 28 reload.rs exports rejected both skipping the call and replacing
+its returned value. The renderer for lib.rs runs on constant feature
+sets. The wake probe uses a private child for descriptor replacement.
+The new helpers and probes are excluded from the ownership totals.
+
+The first snapshot sweep accepted a redundant name read on every field.
+A new test clears the copied name and requires that later reads leave it
+cleared. All 40 snapshot mutations then failed. All 40 VM failure-text
+mutations failed. The initial loan sweep missed span allocation failure.
+Separating work credit from destination capacity exposed a second gap
+when the output length check was removed. The replay now checks each
+failure independently, including a zero-length destination.
+All 40 sampled diagnostic and root mutations then failed.

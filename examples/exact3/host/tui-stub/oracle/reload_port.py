@@ -1,25 +1,47 @@
 """Install the command drivers after projecting the public Rust ABI types."""
 from pathlib import Path
-from integrate import replace_between
+import re
 
 
 def install(path):
-    code = path.read_text()
-    code = replace_between(code, "pub fn cancel_staging_timers(", "/// Bounded 8-entry",
-                           Path("oracle/adapter/retire.rs").read_text())
-    code = replace_between(code, "pub fn install_hot_reload_api(", "type Log =",
-                           Path("oracle/adapter/boot.rs").read_text())
-    code = replace_between(code, "fn dispatch_hot_native(", "fn boot_action(",
-                           Path("oracle/adapter/dispatch.rs").read_text())
-    path.write_text(code)
+    # Retain only Rust ABI declarations and external VM imports. All
+    # bodies, including constructors, come from the checked-in adapter.
+    src = path.read_text()
+    parts = [src[src.index("use ibex_heap"):src.index("use std::cell::RefCell;")],
+             "use std::cell::RefCell;\nuse crate::tui_abi::ffi;",
+             src[src.index("use std::sync::atomic"):src.index("use std::sync::{Arc, Mutex};")],
+             "use std::sync::{Arc, Mutex};"]
+    for typ in ("FailureOrigin", "ReloadPhase", "ReloadDiagnostic", "OverlayMode",
+                "ReloadStatus", "ReloadResult", "KernelMetricsEntry",
+                "KernelOverrideSnapshot", "WorkerReloadEvent", "GenerationEntry"):
+        part, = re.findall(r'(?m)^#\[(?:derive|cfg)\(.*\)\]\npub (?:struct|enum) '
+                           + typ + r' \{[\s\S]*?^\}', src)
+        assert "fn " not in part
+        parts.append(part)
+    for constant in ("OP_HOT_UNSUB_STATUS", "OP_WRAP_SET_TIMEOUT", "OP_WRAP_SET_INTERVAL",
+                     "PROMISE_REJECTED_STATE"):
+        part, = re.findall(r"(?m)^const " + constant + r": u16 = [0-9]+;", src)
+        parts.append(part)
+    parts.append('#[cfg(all(unix, feature = "dev-reload"))]\npub use crate::ipc;')
+    for name in ("context", "hot", "labels", "metrics", "native", "shape", "status",
+                 "boot", "dispatch", "retire", "retain", "ring"):
+        parts.append(Path("oracle/adapter", name + ".rs").read_text())
+    path.write_text("\n".join(parts))
 
 
 def controls(tmp, target, answers):
     import audit
     import os
     import subprocess
-    calls = {"tui_retire", "tui_retire_message", "tui_boot","tui_dispatch"}
-    assert calls <= audit.observe(tmp)
+    import resource
+    from sources import MODULES, SURFACE, implementation
+    from reload_units import sources
+    files = [implementation(k) for k in MODULES if k not in SURFACE and k != "wake"]
+    files.extend(p for p in sources() if p.stem != "facade")
+    calls = {name for p in files for name in
+             re.findall(r"(?m)^@export_abi\npub fn (tui_\w+)\(", p.read_text())}
+    assert calls and calls <= audit.observe(tmp), calls - audit.observe(tmp)
+    resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
     exe = target / "debug/examples/harvest"
     refused = []
     for mode, marker in (("TUI_BYPASS","bypassed"), ("TUI_SUBSTITUTE","substituted")):

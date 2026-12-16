@@ -52,11 +52,10 @@ pub fn install_hot_reload_api(
                         16 => JsValue::from_f64(0.0),
                         native => JsValue::from_object(
                             alloc_external_native_fn(vm, &name, module, native as u16)
-                                .map_err(|_| format!("OOM allocating tui.hot.{name}"))?,
+                                .map_err(|_| vm_text(15, &name))?,
                         ),
                     };
-                    set_prop(vm, r_hot_obj, &name, v)
-                        .map_err(|_| format!("failed setting tui.hot.{name}"))?;
+                    set_prop(vm, r_hot_obj, &name, v).map_err(|_| vm_text(16, &name))?;
                 }
             }
             7 => {

@@ -94,13 +94,12 @@ fn dispatch_hot_native(
                 let r = vm.push_root(arg(0));
                 let ptr = vm.root_at(listeners).as_ptr().unwrap();
                 index = array_len(vm, ptr);
-                array_push(vm, ptr, vm.root_at(r))
-                    .map_err(|_| make_err(vm, "OOM pushing status listener"))?;
+                array_push(vm, ptr, vm.root_at(r)).map_err(|_| make_err(vm, &vm_text(11, "")))?;
                 vm.pop_roots(r);
                 session(|c| c.status_listener_gens.add(generation, index));
             }
             28 => {
-                let atom = vm.roots.atoms.intern("bind");
+                let atom = vm.roots.atoms.intern(&vm_text(18, ""));
                 let f = vm.root_at(unsub);
                 let bind = get_prop_by_atom(vm, f, atom);
                 value = vm.call_value(
@@ -149,7 +148,7 @@ fn dispatch_hot_native(
             48 | 60 => session(|c| (c.wake)()),
             50 => key = to_string_val(vm, arg(0)).unwrap_or_default(),
             51 => {
-                let p = alloc_promise(vm).map_err(|_| make_err(vm, "OOM allocating Promise"))?;
+                let p = alloc_promise(vm).map_err(|_| make_err(vm, &vm_text(12, "")))?;
                 root = vm.push_root(JsValue::from_object(p));
             }
             52..=54 => session(|c| {
@@ -209,7 +208,7 @@ fn dispatch_hot_native(
             81 => snapshots = session(|c| c.kernel_metrics.clone()).snapshot().into_iter(),
             82 => {
                 let p = alloc_array(vm, snapshots.len(), ElementsKind::PackedValues)
-                    .map_err(|_| make_err(vm, "OOM allocating kernels array"))?;
+                    .map_err(|_| make_err(vm, &vm_text(13, "")))?;
                 root = vm.push_root(JsValue::from_object(p));
             }
             83 => {
@@ -219,7 +218,7 @@ fn dispatch_hot_native(
             84 => {
                 let item = build_kernel_obj(vm, &snapshot.take().unwrap())?;
                 let ptr = vm.root_at(root).as_ptr().unwrap();
-                array_push(vm, ptr, item).map_err(|_| make_err(vm, "OOM pushing kernel status"))?;
+                array_push(vm, ptr, item).map_err(|_| make_err(vm, &vm_text(14, "")))?;
             }
             85 => {
                 value = Ok(vm.root_at(root));

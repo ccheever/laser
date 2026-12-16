@@ -67,7 +67,10 @@ fn retire(
                 root = HOT_CTX.with(|c| c.borrow_mut().as_mut()?.pending_promises.take(key).pop());
                 ready = root.is_some();
             }
-            16 => ready = set_prop(vm, object, "generation", JsValue::from_f64(key as f64)).is_ok(),
+            16 => {
+                ready =
+                    set_prop(vm, object, &vm_text(17, ""), JsValue::from_f64(key as f64)).is_ok()
+            }
             17 => match build_status_obj(vm, status.unwrap()) {
                 Ok(v) => arg = vm.push_root(v),
                 Err(_) => ready = false,
@@ -135,7 +138,7 @@ fn retire(
                 logs.unwrap()
                     .lock()
                     .unwrap()
-                    .push((true, format!("{label}{}\n", report.format_with_stack())));
+                    .push((true, vm_text(19, &(label + &report.format_with_stack()))));
             }
             30 => vm.pop_roots(r_cb),
             31 | 44 | 55 => {

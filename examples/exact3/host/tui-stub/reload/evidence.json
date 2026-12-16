@@ -81,17 +81,23 @@
   ],
   "units": {
     "sources": [
-      "reload/facade.lsrk"
+      "reload/facade.lsrk",
+      "reload/retire.lsrk",
+      "reload/boot.lsrk",
+      "reload/dispatch.lsrk",
+      "reload/retain.lsrk",
+      "reload/failure.lsrk",
+      "reload/snapshot.lsrk"
     ],
-    "per_arm": 8,
-    "wasm": 8,
+    "per_arm": 33,
+    "wasm": 33,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "approved": 10,
-    "residual": 3,
+    "approved": 182,
+    "residual": 78,
     "interface": {
       "feature_sets": 8,
       "declarations": [
