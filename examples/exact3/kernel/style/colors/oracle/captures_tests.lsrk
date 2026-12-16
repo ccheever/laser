@@ -1,0 +1,52 @@
+@export_abi
+fn test_ks_capture_order() -> bool:
+	facets fuel
+	var index=KsValues(first: 0,count: 0)
+	var keys: FixedArray[u32,3]=fixed_new()
+	var handles: FixedArray[u32,3]=fixed_new()
+	var slots: FixedArray[KsWideSlot,4]=fixed_new()
+	for i in 0..<4:
+		slots[i]=KsWideSlot(value: i+1,generation: 0,minted: 1)
+	let full=KsValues(first: 0,count: 3)
+	if ks_capture_get(id: 7,index: full,keys: keys.as_slice(),handles: handles.as_slice())!=0: return false
+	if ks_capture_get(id: 0,index:,keys: keys.as_slice(),handles: handles.as_slice())!=0: return false
+	if ks_capture_add(tag: 6,id: 2,live: slots.as_slice(),edit index:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=0: return false
+	if ks_capture_add(tag: 4,id: 4096,live: slots.as_slice(),edit index:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=0xffffffff: return false
+	if ks_capture_add(tag: 4,id: 3,live: slots.as_slice(),edit index:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=4: return false
+	if ks_capture_add(tag: 4,id: 0,live: slots.as_slice(),edit index:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=1: return false
+	if ks_capture_add(tag: 4,id: 1,live: slots.as_slice(),edit index:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=2: return false
+	if ks_capture_add(tag: 4,id: 2,live: slots.as_slice(),edit index:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=0xfffffffe: return false
+	slots[0]=KsWideSlot(value: 1,generation: 1,minted: 5)
+	if ks_capture_add(tag: 4,id: 0,live: slots.as_slice(),edit index:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=0: return false
+	if ks_capture_add(tag: 4,id: 4096,live: slots.as_slice(),edit index:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())!=0xfffffffe: return false
+	if index.count!=3 or keys[0]!=3 or keys[1]!=0 or keys[2]!=1: return false
+	if ks_capture_get(id: 2,index:,keys: keys.as_slice(),handles: handles.as_slice())!=0 or ks_capture_get(id: 4,index:,keys: keys.as_slice(),handles: handles.as_slice())!=0: return false
+	if ks_capture_get(id: 0,index:,keys: keys.as_slice(),handles: handles.as_slice())!=2 or ks_capture_get(id: 1,index:,keys: keys.as_slice(),handles: handles.as_slice())!=3: return false
+	if ks_capture_get(id: 3,index:,keys: keys.as_slice(),handles: handles.as_slice())!=1: return false
+	index.count=4
+	return ks_capture_get(id: 0,index:,keys: keys.as_slice(),handles: handles.as_slice())==0 and ks_capture_add(tag: 4,id: 2,live: slots.as_slice(),edit index:,edit keys: keys.as_mut_slice(),edit handles: handles.as_mut_slice())==0xfffffffe
+
+@export_abi
+fn test_ks_capture_half() -> bool:
+	var v: FixedArray[u64,11]=fixed_new()
+	if ks_wide_next(limited: false,answers: b"",v: v.as_slice())!=3: return false
+	if ks_wide_next(limited: true,answers: b"",v: v.as_slice())!=1: return false
+	if ks_wide_next(limited: true,answers: b"Y",v: v.as_slice())!=3: return false
+	if ks_wide_appearance(dark: true,pair: false) or ks_wide_appearance(dark: false,pair: true): return false
+	if not ks_wide_appearance(dark: true,pair: true): return false
+	v[0]=7
+	let view=ks_wide_view(v[0])
+	if view.lightModern!=1 or view.darkModern!=1 or view.text!=0: return false
+	if ks_wide_view(2).darkModern!=0 or ks_wide_view(4).lightModern!=0: return false
+	if ks_wide_next(limited: true,answers: b"Y\x00",v: v.as_slice())!=0: return false
+	if ks_wide_next(limited: true,answers: b"Y",v: v.as_slice())!=6: return false
+	if ks_wide_next(limited: true,answers: b"YY",v: v.as_slice())!=3: return false
+	if ks_wide_next(limited: true,answers: b"\x00",v: v.as_slice())!=0: return false
+	v[1]=0x3ff0000000000000
+	v[4]=v[1]
+	let pair=ks_wide_fallback(v.as_slice())
+	if pair.tag!=1 or pair.bits!=0xff0000ff: return false
+	v[0]=0
+	let fixed=ks_wide_fallback(v.as_slice())
+	let bad=ks_wide_fallback(v.as_slice().take(10))
+	return fixed.tag==0 and fixed.bits==0xff0000ff and bad.tag==7
