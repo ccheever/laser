@@ -266,6 +266,7 @@ if(k.laser_web_dataset_constant) {
     call("dataset_constant",[0,0,invalid,empty,Buffer.alloc(8)],0,-2)
     call("dataset_constant",[0,0,Buffer.from('{"a":"b"}'),empty,Buffer.alloc(8)],0,-1)
 }
+if(process.env.EXPR_FILE==="expr.lsrk")assert(k.laser_web_expressions_reader_probe)
 if(k.laser_web_expr_read) {
     for(const word of ["","A","é","𐐀","a🙂b"]){
         const facts=Buffer.alloc(4+Buffer.byteLength(word))
@@ -290,6 +291,21 @@ if(k.laser_web_expr_read) {
     read([9,0,0,33,32,40],0,"elementGeometry(p0,typeof k==='undefined'?null:k,true)",0)
     read([33,0,40],8,"$clockAt",0,1)
     read([9,0,0,33,57,40],0,"$range(p0)",32,0)
+    read([9,0,0,9,1,0,33,39,40],0,"p0.concat(p1)",undefined,0)
+    read([9,0,0,33,58,40],0,"p0.flat()",undefined,0)
+    read([1,1,1,0,21,40],0,"(true===false)",0,1)
+    read([9,0,0,9,1,0,21,40],0,"(equal(p0,p1))",1,1)
+    // The false arm binds one additional local, despite equal stack height.
+    read([1,1,30,13,0,0,0,4,29,16,0,0,0,4,37,3,40],0,-12)
+    call("expr_read",[Buffer.of(7,0,0,0,0,40),Buffer.of(3,0,0,0,0,112,48),empty,
+        0,0,Buffer.alloc(2),Buffer.alloc(12)],2,Buffer.from("p0"),0,0)
+    // Opening parenthesis fits, but the next operand copy cannot fit.
+    call("expr_read",[Buffer.of(1,1,27,40),empty,empty,0,0,Buffer.alloc(6),Buffer.alloc(12)],0,-1)
+    if(k.laser_web_expressions_reader_probe){
+        assert.equal(k.laser_web_expressions_reader_probe(heap),0)
+        assert.equal(Buffer.from(k.memory.buffer)[heap],1)
+        calls++
+    }
     read([0],0,-3)
     read([255],0,-3)
     read([36],0,-10)
