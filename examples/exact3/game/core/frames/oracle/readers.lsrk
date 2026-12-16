@@ -156,3 +156,40 @@ fn gc_frames_discovery(n: u32, excess: bool, hits, pages, rows: u64) -> bool:
 		if count!=1 or dst[0]!=0: return false
 		found+=as_u64(count)
 	return found==hits and visits.pages==pages and visits.rows==rows and visits.hits==found
+
+// An absent first row has no run. A hole inside the required suffix
+// invalidates it. A failure during collection must roll back a prefix.
+pub fn test_gc_frames_read_unwind() -> bool:
+	facets fuel
+	var pages: Arena[GsColumnPage]=arena_new(0)
+	var values: Arena[GsColumnValue]=arena_new(0)
+	var terms: Arena[GsFetchTerm]=arena_new(0)
+	var stack: Arena[GsFetchTerm]=arena_new(0)
+	var dst: Arena[GsColumnValue]=arena_new(0)
+	var seen: FixedArray[u64, 1]=fixed_new()
+	var mask: FixedArray[u64, 8]=fixed_new()
+	if gs_column_allocate(edit pages:, edit values:, column: 8, page: 1, rows: 512, kind: 17, version: 1, limit: 512)!=0: return false
+	var item=gs_column_zero()
+	item.present=1
+	item.low=17
+	if not dst.push(item): return false
+	for i in 63..<66:
+		if i==64: continue
+		if not gs_column_write(edit pages:, edit values:, id: 0, row: i, value: item): return false
+	if not terms.push(gs_fetch_term(page: pages.at(0), id: 0, write: 0, filter: 0)): return false
+	for mode in 0..<6:
+		mask[1]=2
+		if mode>=1: mask[0]=9223372036854775808
+		if mode>=2: mask[1]=3
+		if mode==3:
+			if not gs_column_write(edit pages:, edit values:, id: 0, row: 64, value: item): return false
+		if mode>=4: terms[0]=gs_fetch_term(page: pages.at(0), id: 0, write: as_u32(mode==4), filter: 0)
+		seen[0]=0
+		let count=gc_frames_span(edit pages:, edit values:, edit stack:, edit terms:, mask: mask.as_slice(), start: 575, end: 578, width: 512, edit observed: seen.as_mut_slice(), edit dst:)
+		if stack.len!=0 or dst.at(0).low!=17: return false
+		if mode!=1 and seen[0]!=17: return false
+		if mode==0 and count!=0: return false
+		if mode>0 and mode<5 and count!=4294967295: return false
+		if mode<5 and dst.len!=1: return false
+		if mode==5 and (count!=3 or dst.len!=4): return false
+	return true

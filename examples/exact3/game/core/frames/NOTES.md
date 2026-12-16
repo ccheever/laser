@@ -84,6 +84,14 @@ including an index that was created and later cleared. Directory peak,
 replay and arena length cannot recover those events. Please expose the
 retained allocations for each run and the checkpoint across all groups.
 
+For src/present/driver.rs the K read span bounds one 64 or 512 row
+table, observes the terms and rolls back a partially collected suffix.
+The snapshot retains hidden claims and separate break and dependency
+banks. Please expose the live World and Reads source for successive
+terms on the same captured revision, including resources, epochs and
+the dependency observer for scope execution. A detached value batch
+cannot by itself record queries made by a supplied callback.
+
 ### Shared Look follow-up
 
 

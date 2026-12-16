@@ -107,7 +107,7 @@ pub fn gc_frames_span(edit pages: Arena[GsColumnPage], edit values: Arena[GsColu
 	facets fuel
 	requires width==64 or width==512
 	var loan=gs_loan_open(start:, len: end, rows: width)
-	if not gs_loan_find(edit loan:, mask:): return loan.count
+	if not gs_loan_find(edit loan:, mask:) and loan.count!=0: return loan.count
 	var selected: FixedArray[u64, 8]=fixed_new()
 	for i in 0..<loan.count:
 		let pos=loan.first+i
