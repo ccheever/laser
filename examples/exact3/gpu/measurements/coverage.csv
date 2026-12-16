@@ -1,0 +1,12 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/measurements/admission.rs,765,src,untouched,0,,Pending
+gpu/measurements/canvas.rs,31,src,untouched,0,,Pending
+gpu/measurements/frame_bar.rs,853,src,untouched,0,,Pending
+gpu/measurements/frame_bar_tests.rs,734,test,untouched,0,,Pending
+gpu/measurements/frame_blocks.rs,103,src,untouched,0,,Pending
+gpu/measurements/painter/manifest.rs,127,src,untouched,0,,Pending
+gpu/measurements/pipelines.rs,54,src,untouched,0,,Pending
+gpu/measurements/quad_recording.rs,9,src,untouched,0,,Pending
+gpu/measurements/quads.rs,17,src,untouched,0,,Pending
+gpu/measurements/quads/manifest.rs,124,src,untouched,0,,Pending
+gpu/measurements/readback.rs,31,src,untouched,0,,Pending
