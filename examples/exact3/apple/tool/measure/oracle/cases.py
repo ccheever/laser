@@ -103,4 +103,10 @@ let k=at_measure_config({args},edit dst: dst.as_mut_slice())
         return f"""var dst: FixedArray[u8,{len(row)}]=fixed_new()
 let n=at_measure_row(app: {b(app)},ledger: {b(bytes(data))},executable: {exe},bundle: {bundle},edit dst: dst.as_mut_slice())
 return n=={len(row)} and dst.as_slice().eq_at(0,{b(row)})"""
+    if op=="text":
+        n=len(a[1].encode())
+        return f"""var dst: FixedArray[u8,{n}]=fixed_new()
+if at_measure_text(which: {a[0]},edit dst: dst.as_mut_slice().take_mut({n-1}))!= -{n}: return false
+let size=at_measure_text(which: {a[0]},edit dst: dst.as_mut_slice())
+return size=={n} and dst.as_slice().eq_at(0,{b(a[1])})"""
     raise ValueError(op)

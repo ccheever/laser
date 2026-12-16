@@ -131,3 +131,47 @@ def install(work,root):
     path.write_text(adapted(path))
     path=src/"ledger.rs"
     path.write_text(adapted(path))
+
+def integration_key(work,tree,identity):
+    import hashlib
+    digest=hashlib.sha256(json.dumps(identity,sort_keys=True).encode())
+    for path in [work/"measure.lsrk",work/"types.lsrk",Path("oracle/integrate.py"),
+                 *sorted(Path("oracle/adapter").glob("*.rs")),
+                 *[tree/r["rust_path"] for r in __import__("csv").DictReader(Path("coverage.csv").read_text().splitlines())]]:
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+def normalized(r):
+    return re.sub(r"finished in [0-9.]+s","finished",r.get("output",""))
+
+def integration(work,tree,identity,force):
+    key=integration_key(work,tree,identity)
+    cache=work/"comparison.json"
+    if force or not cache.exists() or json.loads(cache.read_text())["key"]!=key:
+        root=workspace(work,tree)
+        stock=suites(work,root,"stock")
+        install(work,root)
+        linked=suites(work,root,"overlay")
+        for row in __import__("csv").DictReader(Path("coverage.csv").read_text().splitlines()):
+            if row["kind"]=="test":
+                assert (tree/row["rust_path"]).read_bytes()==(root/row["rust_path"]).read_bytes()
+        matched=True
+        for group,a in stock.items():
+            b=linked[group]
+            for field in ("passed","failed","ignored","filtered","exit"):
+                if a[field]!=b[field]: matched=False
+            if normalized(a)!=normalized(b): matched=False
+            if not a["passed"] and not (group=="launch" and sys.platform!="darwin"): matched=False
+        names={}
+        for tag in ("stock","overlay"):
+            log=(work/(tag+"lib.log")).read_text(errors="replace")
+            names[tag]=re.findall(r"^test ((?:launch|ratchets)::\S+) \.\.\. (ok|FAILED)$",log,re.M)
+        if names["stock"]!=names["overlay"] or len(names["stock"])!=(22 if os.name=="posix" else 17):
+            matched=False
+        report=dict(**identity,key=key,stock=stock,overlay=linked,measurement_cases=names,
+                    matched=matched,claimed=False,skip="The termination test targets PID 1.")
+        cache.write_text(json.dumps(report,indent=2)+"\n")
+    report=json.loads(cache.read_text())
+    Path("integration.json").write_text(json.dumps(report,indent=2)+"\n")
+    if not report["matched"]: raise RuntimeError("stock and overlay differ or runs missing, see integration.json")
+    return report

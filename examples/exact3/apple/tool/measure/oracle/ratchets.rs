@@ -65,7 +65,7 @@ fn put_word(buf:&mut Vec<u8>,s:&str) {
 }
 pub fn documents() {
     let template="[hello]\nexecutable_bytes = 32768\nbundle_bytes = 36864\n";
-    for input in ["".into(),template.into(),format!("{template}empty = 0\nsmall = 15360\nboundary = 16384\nlarge = 20480\n"),
+    for input in ["x={executable_bytes=16384,bundle_bytes=4096}".into(),"".into(),template.into(),format!("{template}empty = 0\nsmall = 15360\nboundary = 16384\nlarge = 20480\n"),
         format!("{template}small = 15361\nlarge = 17408\n"),
         format!("[z]\nexecutable_bytes=0\nbundle_bytes=1\n{template}x=11\n"),
         format!("[z]\nexecutable_bytes=16384\nbundle_bytes=4096\n{template}\"rust:abc\"=1024\n"),

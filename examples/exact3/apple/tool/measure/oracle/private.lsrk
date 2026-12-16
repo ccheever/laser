@@ -72,3 +72,25 @@ pub fn test_measure_publish_refusal() -> bool:
 	if at_measure_row(app: b"x",ledger: b"x",executable: 0,bundle: 0,edit dst: dst.as_mut_slice())!= -4294967296: return false
 	if at_measure_write(valid: false,old: b"x",revised: b"y"): return false
 	return dst[0]==33
+
+@export_abi
+pub fn test_measure_limit_credit() -> bool:
+	facets fuel
+	var buf: Arena[u8]=arena_new(2)
+	var errors: Arena[u8]=arena_new(2)
+	if not errors.push(1) or not errors.push(2): return false
+	if at_measure_limit_put(edit buf:,edit errors:,app: b"a",key: b"b",field: 2,ceiling: 1): return false
+	if at_measure_limit_put(edit buf:,edit errors:,app: b"a",key: b"b",field: 2,ceiling: 1024): return false
+	var events: FixedArray[u32,16]=fixed_new()
+	var keys: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	if at_measure_limits(s: b"[a]",edit events: events.as_mut_slice(),edit text: keys.as_mut_slice(),edit dst: dst.as_mut_slice())!= -4294967297: return false
+	return at_measure_text(which: 10,edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_measure_invalid_after_engine() -> bool:
+	facets fuel
+	var events: FixedArray[u32,160]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	let s=b"[[piece]]\npath='engine'\ninterim=true\nwrong=true\nwrong.x=1\n"
+	return at_measure_interim(s:,edit e: events.as_mut_slice(),edit text: text.as_mut_slice())==2

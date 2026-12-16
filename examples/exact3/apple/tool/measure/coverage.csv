@@ -1,20 +1,20 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/launch.rs,603,src,partial,2,schedule.lsrk reading.lsrk phone.lsrk,schedule rung 2 and admission and distributions replayed pending mutation sweep
-apple/tool/src/launch_device_tests.rs,285,test,untouched,0,,pending
-apple/tool/src/launch_tests.rs,275,test,untouched,0,,pending
-apple/tool/src/ratchets.rs,298,src,partial,1,ratchets.lsrk,alignment totals debt lines and verdict
-apple/tool/src/ratchets/recording.rs,111,src,partial,1,recording.lsrk ratchets.lsrk,integer table comparison and splice decision
-apple/tool/src/ratchets_tests.rs,143,test,untouched,0,,pending
-apple/tool/tests/launch.rs,504,test,untouched,0,,pending
-apple/tool/tests/ratchet_inputs/catalogue.rs,236,test,untouched,0,,pending
-apple/tool/tests/ratchet_inputs/check.rs,300,test,untouched,0,,pending
-apple/tool/tests/ratchet_inputs/check_main.rs,10,test,untouched,0,,pending
-apple/tool/tests/ratchet_inputs/core.rs,2,test,untouched,0,,pending
-apple/tool/tests/ratchet_inputs/generic_core.rs,2,test,untouched,0,,pending
-apple/tool/tests/ratchet_inputs/generic_used.rs,2,test,untouched,0,,pending
-apple/tool/tests/ratchet_inputs/host.rs,84,test,untouched,0,,pending
-apple/tool/tests/ratchet_inputs/images.rs,54,test,untouched,0,,pending
-apple/tool/tests/ratchet_inputs/reachability.rs,105,test,untouched,0,,pending
-apple/tool/tests/ratchet_inputs/requests.rs,202,test,untouched,0,,pending
-apple/tool/tests/ratchet_inputs/used.rs,2,test,untouched,0,,pending
-apple/tool/tests/ratchets.rs,580,test,untouched,0,,pending
+apple/tool/src/launch.rs,603,src,partial,2,schedule.lsrk reading.lsrk phone.lsrk driver.lsrk text_values.lsrk,K orders and admits launches and parses console marks. Rust retains callback storage and OS operations plus Value results and diagnostics.
+apple/tool/src/launch_device_tests.rs,285,test,replayed,1,phone.lsrk driver.lsrk,Five linked launch cases including console and child fixtures. Rust owns process IO.
+apple/tool/src/launch_tests.rs,275,test,replayed,1,schedule.lsrk reading.lsrk driver.lsrk,Ten linked launch cases including staging and cold order. Rust owns filesystem IO.
+apple/tool/src/ratchets.rs,298,src,partial,2,ratchets.lsrk limits.lsrk,K decodes configuration and limits and checks totals and debt. Rust owns product iteration and evidence serde plus filesystem IO and messages.
+apple/tool/src/ratchets/recording.rs,111,src,partial,2,recording.lsrk publish.lsrk ratchets.lsrk limits.lsrk,K renders and splices integer ledger rows. Rust retains bundle attribution and file sequencing. General TOML equality is missing.
+apple/tool/src/ratchets_tests.rs,143,test,replayed,1,ratchets.lsrk limits.lsrk,Six cases including direct config input via vector. Swift ceiling failure matches control.
+apple/tool/tests/launch.rs,504,test,untouched,0,driver.lsrk phone.lsrk reading.lsrk,Five linked cases plus one independent Swift LaunchMark executable with no measure entry point.
+apple/tool/tests/ratchet_inputs/catalogue.rs,236,test,untouched,0,,Three scanner cases run only in Rust so far. Real catalogue needs release archives.
+apple/tool/tests/ratchet_inputs/check.rs,300,test,untouched,0,,Routine path case runs only in Rust so far. Real check needs release examples.
+apple/tool/tests/ratchet_inputs/check_main.rs,10,test,untouched,0,,Entry point requires compiled host examples and two optimized archives.
+apple/tool/tests/ratchet_inputs/core.rs,2,test,untouched,0,,Includes host.rs with the core link selection. Needs CoreEngine product.
+apple/tool/tests/ratchet_inputs/generic_core.rs,2,test,untouched,0,,Image runner requires the images-shown product and snapshot API.
+apple/tool/tests/ratchet_inputs/generic_used.rs,2,test,untouched,0,,Image runner requires the images-shown product and snapshot API.
+apple/tool/tests/ratchet_inputs/host.rs,84,test,untouched,0,,Direct CoreEngine product workload. K engine support incomplete.
+apple/tool/tests/ratchet_inputs/images.rs,54,test,untouched,0,,Direct image runner and snapshot API. Missing K images-shown.
+apple/tool/tests/ratchet_inputs/reachability.rs,105,test,replayed,1,vendor/symbols/live.lsrk,Both linked reachability cases call the symbols K live map reader.
+apple/tool/tests/ratchet_inputs/requests.rs,202,test,untouched,0,vendor/symbols/names.lsrk,Two active Rust probes with K crate-name parsing. Ignored device case needs a prepared catalogue.
+apple/tool/tests/ratchet_inputs/used.rs,2,test,untouched,0,,Includes host.rs with inputs enabled. Needs CoreEngine product.
+apple/tool/tests/ratchets.rs,580,test,untouched,0,,Five ignored product and prepared archive cases. Active modules listed separately.

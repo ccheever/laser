@@ -5,6 +5,7 @@ use exact_apple_tool::launch::*;
 use serde_json::json;
 
 fn main() {
+    texts();
     sizing::harvest();
     sizing::documents();
     readings();
@@ -48,6 +49,7 @@ fn readings() {
             all.push(Launch{round,arm,asked,mark});
         }
         let report=statistics(&all).unwrap();
+        if trial==0 { println!("{}",json!(["text",9,report.get("pairing").unwrap()])); }
         let mut expected=vec![];
         for key in ["core","current","difference"] {
             let d=&report[key];
@@ -77,5 +79,12 @@ fn readings() {
         for n in [0,1,20,21] {
             println!("{}",json!(["short",n,statistics(&all[..n]).is_ok()]));
         }
+    }
+}
+
+fn texts() {
+    for (i,text) in [Arm::Core.name(),Arm::Current.name(),Arm::Core.product(),Arm::Current.product(),
+            Command::Stage.verb(),Command::Launch.verb(),PHONE,REFUSED,BOUNDARY].into_iter().enumerate() {
+        println!("{}",json!(["text",i,text]));
     }
 }

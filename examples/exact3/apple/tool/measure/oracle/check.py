@@ -70,18 +70,32 @@ def harvest():
 from cases import case
 
 def joined():
+    releases=sorted(Path("../../../base/snapshot").glob("[0-9]*"))
     for item in Path("vendor/base").rglob("*.lsrk"):
-        snapshot=Path("../../../base/snapshot/007")/item.relative_to("vendor/base")
-        if snapshot.exists(): assert snapshot.read_bytes()==item.read_bytes()
+        if releases:
+            snapshot=releases[-1]/item.relative_to("vendor/base")
+            if snapshot.read_bytes()!=item.read_bytes(): raise RuntimeError(str(item)+" differs from "+str(snapshot))
+    if releases: print("base snapshot",releases[-1].name,flush=True)
+    for item in Path("vendor/symbols").glob("*.lsrk"):
+        sibling=Path("../symbols")/item.name
+        if sibling.exists() and sibling.read_bytes()!=item.read_bytes(): raise RuntimeError("stale "+str(item))
 
     shutil.copy(os.getenv("MEASURE_TYPES","../types.lsrk"),work/"types.lsrk")
     vendors=["vendor/symbols/"+f+".lsrk" for f in ("names","io","ledger","escape","live")]
     lines=[l for p in vendors+Path("order").read_text().splitlines() for l in Path(p).read_text().splitlines()]
     return "\n".join(sorted([l for l in lines if not l.startswith("from ") or l.startswith('from "types.lsrk"')],key=lambda l:not l.startswith("from ")))+"\n"
+def identity():
+    version=run([laser,"--version"]).strip()
+    return dict(host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
+                compiler_pin=re.search("git=([a-f0-9]+)",version)[1],exact3_pin=os.environ["EXACT3_PIN"])
+
 def main():
     global work
     if mode=="mutant":
         work = Path(tempfile.mkdtemp(dir=work))
+    if mode not in ("check","bench","harvest","integrate","replay","mutant","mutate","build"):
+        raise ValueError("unsupported check mode "+mode)
+    initial=run([laser,"--version"]).strip()
     source=joined()
     (work/"measure.lsrk").write_text(source)
     args=["build","measure.lsrk","--release","--lean","--static-lib","libmeasure.a","--emit-abi","abi"]
@@ -93,6 +107,10 @@ def main():
         if mode=="bench":
             from bench import bench
             return bench(run,work,rust(True))
+    if mode=="integrate":
+        from integrate import integration
+        integration(work,tree,identity(),True)
+        return
     if mode=="mutate":
         from mutations import sweep
         sweep(work,run([laser,"--version"]).strip())
@@ -118,7 +136,7 @@ def main():
     result=json.loads(run([laser,*cmd],env=native))
     assert result["ok"] and result["passed"]==count and len(result["entries"])==1
     assert result["entries"][0]["status"]=="complete"
-    print("three arms",len(rows),flush=True)
+    print("three arms",count,flush=True)
     wasm=["build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm"]
     run([laser,*wasm])
     print(run(["node",str(root/"oracle/wasm.js"),str(count)]))
@@ -126,12 +144,18 @@ def main():
     version=run([laser,"--version"]).strip()
     from mutations import sweep
     survey=sweep(work,version)
-    data=dict(host=platform.platform(),rustc=run(["rustc","--version"]).strip(),
-              compiler_pin=re.search("git=([a-f0-9]+)",version)[1],exact3_pin=os.environ["EXACT3_PIN"],
+    from integrate import integration
+    report=integration(work,tree,identity(),False)
+    if run([laser,"--version"]).strip()!=initial: raise RuntimeError("compiler changed during comparison")
+    faults=[r for job in survey.values() for r in job["rows"]]
+    data=dict(**identity(),source_sha256=hashlib.sha256(source.encode()).hexdigest(),
+              rung3=dict(claimed=False,matched=report["matched"],skip=report["skip"],suites=report["overlay"]),
               rung1=dict(command="laser "+" ".join(args),approved=approved,residual=total-approved),
               rung2=dict(commands=[" ".join(cargo),"rustc -O oracle/reference.rs","laser "+" ".join(cmd),
                                   "laser "+" ".join(wasm),"node oracle/wasm.js"],
-                         mutations={k:v["sample"] for k,v in survey.items()},vectors=len(rows),native=result["passed"],wasm=count,private=count-len(rows)))
+                         seeded=len(faults),refused=sum(r["result"]=="refused" for r in faults),
+                         equivalent=sum(r["result"]=="SURVIVED" for r in faults),
+                         mutation_command="./check.sh mutate",vectors=len(rows),native=result["passed"],wasm=count,private=count-len(rows)))
     Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
 
 if __name__=="__main__": main()

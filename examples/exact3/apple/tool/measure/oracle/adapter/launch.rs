@@ -1,3 +1,11 @@
+fn static_text(which:u32)->&'static str{
+    let mut buf=[0;192];
+    let n=k::at_measure_text(which,&mut buf).unwrap();
+    match &buf[..n as usize] {
+        b"core"=>"core",b"core-seed"=>"core-seed",b"current"=>"current",
+        b"launch"=>"launch",b"stage"=>"stage",_=>unreachable!()
+    }
+}
 use crate::measure_ffi as k;
 
 fn distribution_value(d: &[u64]) -> Value {
@@ -56,8 +64,11 @@ let mut d=[0;36];
 if !k::at_statistics(&values,&mut d).unwrap() {
     return Err(format!("a reading is {} launches, not {} launches",schedule().len(),values.len()).into());
 }
+let mut buf=[0;192];
+let n=k::at_measure_text(9,&mut buf).unwrap();
+let pairing=std::str::from_utf8(&buf[..n as usize]).unwrap();
 Ok(json!({"core":distribution_value(&d),"current":distribution_value(&d[12..]),"difference":distribution_value(&d[24..]),
-"boundary":BOUNDARY,"pairing":"one discarded pair, then ten process-cold pairs in alternating order; difference is core minus current; spread is max minus min"}))
+"boundary":BOUNDARY,"pairing":pairing}))
 // -- pub fn distribution(
 let mut d=[0;12];
 assert!(k::at_measure_distribution(&values.map(f64::to_bits),&mut d).unwrap());
@@ -121,3 +132,9 @@ loop {
         _=>unreachable!()
     }
 }
+// -- pub fn name(self)
+static_text(self as u32)
+// -- pub fn product(self)
+static_text(2+self as u32)
+// -- pub fn verb(self)
+static_text(4+self as u32)

@@ -61,3 +61,17 @@ the base writer, orders Swift totals via symbols and publishes a splice only
 after checking ranges and capacity. The 370 Rust vectors and five initial
 private checks matched on all arms. Malformed typed TOML error prose and
 arbitrary non-integer Table equality remain outside this comparison.
+
+The standalone group now imports all five required symbols files. The
+15-group combined build at 31a620780c with the local measure changes
+joined 510 sources and approved 16,905 of 26,568 sites. The joined SHA-256
+was 7e1fa3fb7b28ec6a9f8437b0c9b3821f68b543c9b644cb09ba6150c38121e700.
+That check ran the lead's oracle/combined.py build on the manifest groups
+with available sources. It demonstrates link compatibility only.
+
+381 Rust answers and eight private checks pass on all three native arms
+and Wasm. The component rows and revised ledger now compare exact text,
+including unchanged content. Across nine files, seed 19 with 12 trials
+per file refused 106 changes. See mutation-survivors.tsv for the two
+equivalent guards. This is a sample. It cannot establish exhaustive
+fault detection. The full overlay and control agree in integration.json.
