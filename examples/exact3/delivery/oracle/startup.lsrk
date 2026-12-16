@@ -144,3 +144,59 @@ pub fn test_del_recovery_guards() -> bool:
   if del_upgrade(edit j: floors.as_mut_slice(),done: 0,failed: false,owner: true,root: 4,embedded: 3,boot_root: 2,time: 9,embedded_time: 9,boot_time: 9,version: 0)!=4 or floors[1]!=9: return false
   floors[0]=3
   return del_upgrade(edit j: floors.as_mut_slice(),done: 3,failed: true,owner: true,root: 4,embedded: 3,boot_root: 2,time: 9,embedded_time: 9,boot_time: 9,version: 0)==8
+
+fn del_launch_path(mode: u32,relative: bool,assets: u64,has_min: bool,commands: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,4]=fixed_new()
+  var op: u32=0
+  for i in 0..<commands.len:
+    let failed=del_launch_input(edit state: j.as_mut_slice(),mode:,done: op,failed: true,relative:,assets:,schema: 12,minimum: 3,has_min:)
+    if failed!=9: return false
+    j[0]=op
+    op=del_launch_input(edit state: j.as_mut_slice(),mode:,done: op,failed: false,relative:,assets:,schema: 12,minimum: 3,has_min:)
+    if op!=as_u32(commands[i]): return false
+  if mode!=2: return op==8
+  var low: u32=12
+  if has_min: low=3
+  return op==8 and j[1]==low and j[2]==12 and j[3]==12
+
+@export_abi
+pub fn test_del_launch_paths() -> bool:
+  facets no_gc, fuel
+  if not del_launch_path(mode: 0,relative: true,assets: 0,has_min: false,commands: b"\x01\x07\x08"): return false
+  if not del_launch_path(mode: 1,relative: false,assets: 0,has_min: false,commands: b"\x01\x07\x08"): return false
+  if not del_launch_path(mode: 1,relative: true,assets: 0,has_min: false,commands: b"\x01\x02\x07\x08"): return false
+  if not del_launch_path(mode: 2,relative: false,assets: 1,has_min: true,commands: b"\x03\x05\x06\x07\x08"): return false
+  return del_launch_path(mode: 2,relative: false,assets: 0,has_min: false,commands: b"\x04\x05\x06\x07\x08")
+
+fn del_launch_fixture(mode: u32,relative: bool,assets: u64) -> bool:
+  facets no_gc, fuel
+  var j: FixedArray[u32,4]=fixed_new()
+  var op: u32=0
+  var joined=false
+  var empty=false
+  for i in 0..<6:
+    op=del_launch_input(edit state: j.as_mut_slice(),mode:,done: op,failed: false,relative:,assets:,schema: 1,minimum: 0,has_min: false)
+    if op==2: joined=true
+    if op==4: empty=true
+    if op>=8: break
+  return op==8 and joined==(mode==1 and relative) and empty==(mode==2 and assets==0)
+
+@export_abi
+pub fn test_del_startup_equalities() -> bool:
+  facets no_gc
+  var j: FixedArray[u64,3]=fixed_new()
+  j[0]=9
+  if del_open(edit j: j.as_mut_slice(),done: 9,failed: false,exists: true,low: 1,high: 1,writes: 1,floor: 1,root: 2,time: 3,x: 0,y: 0)!=11: return false
+  j[0]=10
+  if del_open(edit j: j.as_mut_slice(),done: 10,failed: false,exists: true,low: 1,high: 1,writes: 1,floor: 1,root: 2,time: 3,x: 4,y: 0)!=11 or j[1]!=4: return false
+  var b: FixedArray[u32,3]=fixed_new()
+  b[0]=2
+  if del_binary(edit j: b.as_mut_slice(),done: 2,failed: false,current: false,active: true,healthy: true,compatible: true,can_embed: true,abi: 1,binary_abi: 1)!=3 or b[1]!=0: return false
+  b[0]=10
+  if del_binary(edit j: b.as_mut_slice(),done: 10,failed: false,current: false,active: true,healthy: true,compatible: true,can_embed: true,abi: 1,binary_abi: 1)!=12: return false
+  var floors: FixedArray[u64,2]=fixed_new()
+  floors[0]=1
+  if del_upgrade(edit j: floors.as_mut_slice(),done: 1,failed: false,owner: true,root: 3,embedded: 4,boot_root: 2,time: 0,embedded_time: 0,boot_time: 0,version: 4)!=2: return false
+  floors[0]=1
+  return del_upgrade(edit j: floors.as_mut_slice(),done: 1,failed: false,owner: false,root: 3,embedded: 4,boot_root: 2,time: 0,embedded_time: 0,boot_time: 0,version: 4)==6

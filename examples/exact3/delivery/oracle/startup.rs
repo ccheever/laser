@@ -42,6 +42,32 @@ pub fn replay(){
             }
         }
     }
+    for mode in 0..3 {
+        for relative in [false,true] {
+            let f=Fixture::new();
+            let b=f.bootstrap();
+            let base=f.dir.path();
+            let root=base.join("launch-store");
+            let cfg:DeliveryBootstrap=serde_json::from_value(serde_json::json!({
+                "origin":"https://test.app","domain":b.domain,"channel":b.channel,
+                "root_version":b.root_version,"root_text":String::from_utf8(b.root_bytes).unwrap(),
+                "target":"x","runtime_abi":1,"plan_format":3,"schema_version":SCHEMA})).unwrap();
+            let mut c=cfg.into_host_config(root.clone(),f.embedded.directory.clone(),schema(),Default::default());
+            if mode==1 && relative {c.store_root="launch-store".into();}
+            let bytes=serde_json::to_vec(&c).unwrap();
+            use exact_delivery::{host::HostSession,PriorTermination::Unknown};
+            let assets=if relative {b"".as_slice()}else{b"{}"};
+            let result=match mode {
+                0=>HostSession::launch_json(&bytes,Unknown),
+                1=>HostSession::launch_json_in(&bytes,base,Unknown),
+                _=>HostSession::launch_bootstrap_assets_json(&serde_json::to_vec(&cfg).unwrap(),
+                    root.clone(),f.embedded.directory.clone(),assets,Unknown),
+            };
+            assert_eq!(result.unwrap().active_release(),exact_delivery::ActiveRelease::Embedded);
+            assert!(root.join("record.json").exists());
+            println!("del_launch_fixture(mode: {mode},relative: {},assets: {})",c.store_root.is_relative(),assets.len());
+        }
+    }
     for n in 0..5{
         let mut f=Fixture::new();
         if n==1{f.embedded.schema.min_read+=1;}

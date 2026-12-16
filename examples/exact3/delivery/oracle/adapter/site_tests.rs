@@ -110,6 +110,23 @@ fn audit_reply_termination() {
 }
 // module integration
 #[test]
+fn audit_reply_launch_input() {
+    let f=Fixture::new();
+    let b:DeliveryBootstrap=serde_json::from_value(bootstrap_value(&f)).unwrap();
+    let base=f.dir.path();
+    let root=base.join("from-bootstrap");
+    let cfg=b.into_host_config("from-config".into(),f.embedded.directory.clone(),common::schema(),BTreeMap::new());
+    let json=serde_json::to_vec(&cfg).unwrap();
+    let session=HostSession::launch_json_in(&json,base,PriorTermination::Unknown).unwrap();
+    assert_eq!(session.active_release(),ActiveRelease::Embedded);
+    assert!(base.join("from-config/record.json").exists());
+    drop(session);
+    let b=serde_json::to_vec(&b).unwrap();
+    let s=HostSession::launch_bootstrap_assets_json(&b,root.clone(),f.embedded.directory.clone(),b"",PriorTermination::Unknown).unwrap();
+    assert_eq!(s.active_release(),ActiveRelease::Embedded);
+    assert!(root.join("record.json").exists());
+}
+#[test]
 fn audit_reply_signed_bundle() {
     let fixture=Fixture::new();
     let mut session=launch(&fixture);

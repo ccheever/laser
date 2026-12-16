@@ -201,3 +201,34 @@ pub fn del_host_config(edit fields: Slice[u32],schema,minimum: u32,has_min,has_i
       fields[2]+=1
       fields[0]=3
   return fields[0]
+
+// Host launch requests. Modes 0/1 read HostConfig with an optional base
+// directory. Mode 2 reads assets first and verifies an offline bootstrap.
+// 1 decode config, 2 join paths, 3 decode assets, 4 decode empty object,
+// 5 parse bootstrap, 6 materialize config, 7 launch, 8 success, 9 failure.
+@export_abi
+pub fn del_launch_input(edit state: Slice[u32],mode,done: u32,failed,relative: bool,assets: u64,schema,minimum: u32,has_min: bool) -> u32:
+  facets no_gc
+  if state.len!=4 or mode>2 or done>7 or state[0]!=done: return 10
+  var op: u32=7
+  if failed:
+    op=9
+  else if done==0:
+    op=1
+    if mode==2:
+      op=3
+      if assets==0: op=4
+  else if done==1:
+    if mode==1 and relative: op=2
+  else if done==3 or done==4:
+    op=5
+  else if done==5:
+    state[1]=schema
+    if has_min: state[1]=minimum
+    state[2]=schema
+    state[3]=schema
+    op=6
+  else if done==7:
+    op=8
+  state[0]=op
+  return op

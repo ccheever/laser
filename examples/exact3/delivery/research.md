@@ -305,14 +305,14 @@ files, including the case of a successful rename followed by failed sync.
 
 | Component | Lines | What the count includes |
 | --- | ---: | --- |
-| Local K | 2,969 | Handwritten product files |
+| Local K | 3,000 | Handwritten product files |
 | Generated K data | 1 | Unicode Debug range constant |
 | Borrowed K | 1,790 | Trust, SHA-256, SHA-512 and base 007 text |
-| Driver Rust | 3,706 | Includes both delivery and trust fragments |
-| Driver Python | 701 | Installer plus inline Rust replacements |
-| Integration and timing helpers | 1,514 | 947 Rust, 567 Python under adapter |
-| Remaining oracle and runner | 4,225 | 1,330 Rust, 2,273 K, 602 Python, 11 JavaScript and 9 shell |
-| Matching original delivery lines | 2,038 | Of 4,404 physical source lines |
+| Driver Rust | 3,749 | Includes both delivery and trust fragments |
+| Driver Python | 706 | Installer plus inline Rust replacements |
+| Integration and timing helpers | 1,613 | 1,041 Rust, 572 Python under adapter |
+| Remaining oracle and runner | 4,307 | 1,356 Rust, 2,329 K, 602 Python, 11 JavaScript and 9 shell |
+| Matching original delivery lines | 2,016 | Of 4,404 physical source lines |
 | Matching original trust lines | 197 | Of 269 lines in the replaced trust lib.rs. Sibling modules are unlinked |
 
 The two matching-line estimates use exact ordered blocks from Python
@@ -840,4 +840,46 @@ passed and every changed reply failed. Rust replay lost all 159 markers
 Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
 matched, including 701 errors, 701 crashes, one success and one
 cancellation. There were 10 cases with multiple directory orders and
+1 matched closedir panic.
+
+## Launch inputs in host.rs
+
+[observed] del_launch_input handles the three HostSession JSON entry
+points. K chooses whether to join a relative path, decode the supplied
+assets or an empty object, check the bootstrap, build a schema and
+launch. A failed operation terminates before the next request.
+Rust still performs serde_json parsing and Path operations and converts
+the typed configuration. This change uses startup.lsrk again. Its
+earlier lib.rs sample is retained at the preceding commit.
+
+The native generator extracts all three original entry bodies and
+passes the same inputs to the actual adapter. It compares exact errors
+and serialized HostConfig values. In this generator both sides use
+a JSON-only bootstrap reader and return the configuration at launch.
+It isolates ordering, path resolution and schema fields. It supplies
+no evidence of signature or disk equivalence. The Rust vectors use the
+real signed root and check where each store was created. Two additional
+paths run through the supplemental launch test. The changed entry was
+also challenged in the unmodified host suite. Five mutations survived
+the first sample, involving missing trust and root, embedded schema selection,
+equal ABI and upgrade owner checks. Additional boundary tests refused
+all five. In the repeated sample 40/40 failed at the fast stage.
+The combined sample has 675 refusals, five equivalents and no timeout.
+The signed timing fixture goes directly through Delivery, so it
+does not measure the HostSession JSON entry points.
+
+[observed] The full host check at 3214567e49 built 17 modules.
+Lean approved 2,511 sites and left 1,286 runtime checks.
+Rust regenerated 581 vectors. Native O3, ASan/UBSan and Pilot
+passed 673 tests each. Wasm passed 670. All 174 fixed mutations failed.
+Both Cargo suites passed 126 and ignored 1. Of 124 delivery cases,
+123 passed and 120 completed K calls. All 3 dependent tests called K.
+The runner rejected the stock substitution, 130 single omissions and
+6 targeted reply changes. Across 133 consumers, all 160 live sites
+passed and every changed reply failed. Rust replay lost all 160 markers
+(153 tests passed, 7 failed). Generated comparisons matched
+33,000,000 inputs, 1,000,000 additional adapter seeks and both
+Unicode checks over 1,112,064 scalars each. All 1,404 Linux schedules
+matched, including 701 errors, 701 crashes, one success and one
+cancellation. There were 4 cases with multiple directory orders and
 1 matched closedir panic.

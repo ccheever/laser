@@ -67,10 +67,10 @@ remains visible and must be observed by reopening.
 | CrashMarker::mark, Delivery::crash_marker | stamp, marker, arm, mark_write. K selects the window, bytes and EINTR retry. The host holds the descriptor. |
 | Delivery::mark_first_pixel, mark_abnormal_exit, mark_clean_exit, mark_backgrounded, mark_healthy, report_unhealthy | boot_change, report, demote. K owns stage, abnormal streak, recovery and quarantine order. |
 | SuspendedLaunch, SuspendError, Delivery::suspend, abandon_launch, resume | suspend, abandon, resume. Failed suspension returns pinned generation. Resume rechecks owner, epoch, schema and lease. |
-| host::prior_from_boot_id, BootstrapTrust::into_trust_state, HostConfig | prior, bootstrap_state, host_config. Zero means unknown. Session owns configured floors. |
+| host::prior_from_boot_id, BootstrapTrust::into_trust_state, HostConfig | prior, host_config. Zero means unknown. Rust projects the configured trust floors and initializes timestamp and digest fields. |
 | host::METADATA_JSON_LIMIT, BUNDLE_JSON_LIMIT, SignedUpdateMetadata, SignedUpdateBundle | metadata_limit, bundle_limit, metadata and bundle views. K enforces size before decode. |
 | host::CrashMarkerSlot (Default, Clone), mark, is_armed | slot. K requests try-lock or lock, poison recovery, marking and replacement. The host holds the mutex guard. |
-| host::HostSession::launch, launch_json, launch_json_in, launch_bootstrap_assets_json | launch_host. Session owns launch, pin, marker slot and suspension token. |
+| host::HostSession::launch, launch_json, launch_json_in, launch_bootstrap_assets_json | launch_input, launch_host. K selects the JSON source, relative path request, embedded schema and launch order. Session owns launch, pin, marker slot and suspension token. |
 | HostSession::active_release, boot_id, crash_marker_slot, mark_crash_marker, open_asset | session queries, stamp, asset. Caller receives a copy or shared slot. |
 | HostSession::mark_first_pixel, mark_healthy, mark_abnormal_exit, mark_clean_exit, report_unhealthy, suspend, resume, abandon | session. K updates session after durable operations and unwinds a refused resume. |
 | HostSession::stage_metadata_json, stage_metadata_reply_json, stage_blob_reader, activate, stage_and_activate, stage_and_activate_json | host_input, missing_json, bundle. K owns declared and missing sets, embedded reuse and clock ordering. |
@@ -163,13 +163,13 @@ separates remaining stock source from the measured driver.
 
 | Component | Lines |
 | --- | ---: |
-| Local K | 2,969 |
+| Local K | 3,000 |
 | Generated K data | 1 constant containing 1,831 range boundaries |
 | Unchanged vendor K | 1,790 |
-| Driver Rust | 3,706 |
-| Driver Python | 701 |
-| Integration and timing helpers | 947 Rust and 567 Python |
-| Remaining oracle and runner | 1,330 Rust, 2,273 K, 602 Python, 11 JavaScript and 9 shell |
+| Driver Rust | 3,749 |
+| Driver Python | 706 |
+| Integration and timing helpers | 1,041 Rust and 572 Python |
+| Remaining oracle and runner | 1,356 Rust, 2,329 K, 602 Python, 11 JavaScript and 9 shell |
 
 ## Running
 
@@ -196,7 +196,7 @@ the Apple dependent, then compares signed journeys. A negative control
 substitutes the stock run for the adapter and must fail the call audit.
 The audit also drops each expected symbol from the observed set in turn
 and requires each omission to fail. The runner exercises six targeted
-reply inversions and eleven additional probes after the ordinary suites.
+reply inversions and twelve additional probes after the ordinary suites.
 It also challenges every compiled adapter call listed in
 [consumers.tsv](oracle/adapter/consumers.tsv). Each row names the caller,
 the K function, the test and the change to make after K returns. The test
@@ -208,7 +208,7 @@ Captured libtest output is checked against its summary counts.
 On macOS the Swift mutation subprocess driver runs and is recorded
 separately because it does not call K on its Rust test thread.
 The seeded native probe compares one million cases per operation with
-Rust across 30 operations, including windowed paths, prefix lookups and
+Rust across 33 operations, including windowed paths, prefix lookups and
 multi-batch unions. A separate million seeks go through Asset::seek itself. It prints the first mismatch. See oracle/adapter/generated.rs and oracle/adapter/audit.rs for
 the generators and research.md for their reference boundaries.
 The native check also compares both case mappings and the exact Format-7

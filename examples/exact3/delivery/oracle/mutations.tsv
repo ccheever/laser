@@ -169,3 +169,6 @@ boot	dst[27+i]=suffix[i]	dst[27+i]=prefix[i]
 startup	if has_min: fields[1]=minimum	if not has_min: fields[1]=minimum
 startup	if has_id: fields[0]=1	if not has_id: fields[0]=1
 startup	dst[src.len]=58	dst[src.len]=59
+startup	if mode==1 and relative: op=2	if mode==1 or relative: op=2
+startup	if assets==0: op=4	if assets!=0: op=4
+startup	if has_min: state[1]=minimum	if not has_min: state[1]=minimum
