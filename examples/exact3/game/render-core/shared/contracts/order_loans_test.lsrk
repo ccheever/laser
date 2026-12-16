@@ -1,0 +1,39 @@
+from "types.lsrk" import RcOrderEntry
+from "order_loans.lsrk" import RcChunks, RcListChunk, rc_chunk_base, rc_list_span, rc_list_prefix
+
+pub fn test_rc_order_lease() -> bool:
+	var chunks=RcChunks(high: 1,capacity: 2)
+	if rc_chunk_base(edit chunks:,taken: 0x200000000)!=0xffffffff or chunks.high!=1: return false
+	if rc_chunk_base(edit chunks:,taken: 0x200000001)!=512 or chunks.high!=2: return false
+	if rc_chunk_base(edit chunks:,taken: 0x200000000)!=0: return false
+	if rc_chunk_base(edit chunks:,taken: 0x200000002)!=0xffffffff: return false
+	if rc_chunk_base(edit chunks:,taken: 0x100000000)!=0xffffffff: return false
+	if rc_chunk_base(edit chunks:,taken: 0x300000002)!=0xffffffff: return false
+	chunks.capacity=5
+	if rc_chunk_base(edit chunks:,taken: 0x400000002)!=0xffffffff or chunks.high!=2: return false
+	chunks.capacity=0xffffffff
+	chunks.high=8388606
+	if rc_chunk_base(edit chunks:,taken: 0x7fffff007ffffe)!=0xfffffc00: return false
+	return rc_chunk_base(edit chunks:,taken: 0x800000007fffff)==0xffffffff
+
+pub fn test_rc_list_range() -> bool:
+	let chunks=RcChunks(high: 2,capacity: 5)
+	var row=RcListChunk(id: 1,count: 512)
+	if rc_list_span(chunks:,row:,start: 1,end: 512)!=0x20100000400: return false
+	if rc_list_span(chunks:,row:,start: 1,end: 1)!=0: return false
+	if rc_list_span(chunks:,row:,start: 5,end: 4)!=0: return false
+	if rc_list_span(chunks:,row:,start: 0,end: 513)!=0: return false
+	row.count=513
+	if rc_list_span(chunks:,row:,start: 0,end: 1)!=0: return false
+	row.id=2
+	row.count=1
+	return rc_list_span(chunks:,row:,start: 0,end: 1)==0
+
+pub fn test_rc_last_prefix() -> bool:
+	var entry=RcOrderEntry(sort: 0xffffffff,owner: 0,part: 3,slot: 5)
+	var lower: u64=0
+	if rc_list_prefix(entry:,edit lower:)!=0 or lower!=1: return false
+	if rc_list_prefix(entry:,edit lower:)!=0xffffffffffffffff or lower!=1: return false
+	entry.sort=0xffffffff00000000
+	if rc_list_prefix(entry:,edit lower:)!=0xffffffff: return false
+	return lower==0x100000000

@@ -638,3 +638,123 @@ target_loans.lsrk	48	==	!=	refused
 target_loans.lsrk	48	request==5	true	refused
 target_loans.lsrk	48	request==5	false	refused
 target_loans.lsrk	49	0	1	refused
+geometry_users.lsrk	13	not	(removed)	refused
+geometry_users.lsrk	13	not tracking	true	refused
+geometry_users.lsrk	16	>=	>	refused
+geometry_users.lsrk	16	>=	>	refused
+geometry_users.lsrk	16	a>=old.len and b>=current.len	true	refused
+geometry_users.lsrk	16	and	or	refused
+geometry_users.lsrk	18	and	or	refused
+geometry_users.lsrk	18	<	<=	refused
+geometry_users.lsrk	18	>=	>	refused
+geometry_users.lsrk	18	a<old.len and (b>=current.len or old[a]<current[b])	false	refused
+geometry_users.lsrk	18	or	and	refused
+geometry_users.lsrk	24	!=	==	refused
+geometry_users.lsrk	24	a>=old.len or old[a]!=cursor.key	false	refused
+geometry_users.lsrk	24	a>=old.len or old[a]!=cursor.key	true	refused
+geometry_users.lsrk	24	or	and	refused
+geometry_users.lsrk	26	rebuild	true	refused
+geometry_users.lsrk	38	users.state==0	false	refused
+geometry_users.lsrk	38	users.state==0	true	refused
+geometry_users.lsrk	38	==	!=	refused
+geometry_users.lsrk	41	users.state==2	true	refused
+geometry_users.lsrk	41	users.state==2	false	refused
+geometry_users.lsrk	42	==	!=	refused
+geometry_users.lsrk	42	users.one==view	false	refused
+geometry_users.lsrk	49	==	!=	refused
+geometry_users.lsrk	49	users.state==2	true	refused
+geometry_users.lsrk	49	users.state==2	false	refused
+geometry_users.lsrk	50	false	true	refused
+geometry_users.lsrk	50	or	and	refused
+geometry_users.lsrk	50	keep or remaining>=2	true	refused
+geometry_users.lsrk	50	keep or remaining>=2	false	refused
+geometry_users.lsrk	50	>=	>	refused
+geometry_users.lsrk	53	==	!=	refused
+geometry_users.lsrk	53	and	or	refused
+geometry_users.lsrk	53	users.state==1 and users.one==view	true	refused
+geometry_users.lsrk	55	false	true	refused
+geometry_users.lsrk	60	add	true	refused
+geometry_users.lsrk	60	add	false	refused
+geometry_users.lsrk	64	count==0	true	refused
+geometry_users.lsrk	66	count==0	false	refused
+geometry_users.lsrk	66	count==0	true	refused
+order_loans.lsrk	12	>>	<<	refused
+order_loans.lsrk	14	>=	>	refused
+order_loans.lsrk	14	>	>=	refused
+order_loans.lsrk	14	or	and	refused
+order_loans.lsrk	14	high>8388607 or high>chunks.capacity or id>=high	false	refused
+order_loans.lsrk	14	>	>=	refused
+order_loans.lsrk	14	or	and	refused
+order_loans.lsrk	14	high>8388607 or high>chunks.capacity or id>=high	true	refused
+order_loans.lsrk	15	high<chunks.high or high-chunks.high>1	true	refused
+order_loans.lsrk	15	high<chunks.high or high-chunks.high>1	false	refused
+order_loans.lsrk	15	or	and	refused
+order_loans.lsrk	15	>	>=	refused
+order_loans.lsrk	15	<	<=	refused
+order_loans.lsrk	15	-	+	refused
+order_loans.lsrk	15	0xffffffff	0xfffffffe	refused
+order_loans.lsrk	16	high>chunks.high and id!=chunks.high	false	refused
+order_loans.lsrk	16	>	>=	refused
+order_loans.lsrk	16	!=	==	refused
+order_loans.lsrk	16	high>chunks.high and id!=chunks.high	true	refused
+order_loans.lsrk	16	and	or	refused
+order_loans.lsrk	18	512	513	refused
+order_loans.lsrk	26	or	and	refused
+order_loans.lsrk	26	>	>=	refused
+order_loans.lsrk	26	>=	>	refused
+order_loans.lsrk	26	row.id>=chunks.high or row.count>512	true	refused
+order_loans.lsrk	26	row.id>=chunks.high or row.count>512	false	refused
+order_loans.lsrk	27	start>=end or end>row.count	true	refused
+order_loans.lsrk	27	>	>=	refused
+order_loans.lsrk	27	or	and	refused
+order_loans.lsrk	27	>=	>	refused
+order_loans.lsrk	27	start>=end or end>row.count	false	refused
+order_loans.lsrk	29	+	-	refused
+order_loans.lsrk	29	<<	>>	refused
+order_loans.lsrk	29	|	&	refused
+order_loans.lsrk	29	+	-	refused
+order_loans.lsrk	34	>>	<<	refused
+order_loans.lsrk	35	<	<=	refused
+order_loans.lsrk	35	prefix<lower	false	refused
+order_loans.lsrk	35	prefix<lower	true	refused
+order_loans.lsrk	36	+	-	refused
+sync_rows.lsrk	9	not mapped	false	refused
+sync_rows.lsrk	9	not mapped	true	refused
+sync_rows.lsrk	9	not	(removed)	refused
+sync_rows.lsrk	10	not place	false	refused
+sync_rows.lsrk	10	not	(removed)	refused
+sync_rows.lsrk	10	not place	true	refused
+sync_rows.lsrk	11	==	!=	refused
+sync_rows.lsrk	11	rows.placed==0xffffffff	true	refused
+sync_rows.lsrk	11	rows.placed==0xffffffff	false	refused
+sync_rows.lsrk	11	0xffffffff	0xfffffffe	refused
+sync_rows.lsrk	11	0xffffffff	0x100000000	refused
+sync_rows.lsrk	11	3	2	refused
+sync_rows.lsrk	14	==	!=	refused
+sync_rows.lsrk	14	producer==0xffffffff	false	refused
+sync_rows.lsrk	14	producer==0xffffffff	true	refused
+sync_rows.lsrk	14	3	4	refused
+sync_rows.lsrk	14	0xffffffff	0x100000000	refused
+sync_rows.lsrk	14	0xffffffff	0xfffffffe	refused
+sync_rows.lsrk	15	producer>=rows.producers	false	refused
+sync_rows.lsrk	15	producer>=rows.producers	true	refused
+sync_rows.lsrk	15	>=	>	refused
+sync_rows.lsrk	15	+	-	refused
+sync_rows.lsrk	16	2	3	refused
+sync_rows.lsrk	26	and	or	refused
+sync_rows.lsrk	26	replay and not pass.removed	false	refused
+sync_rows.lsrk	26	replay and not pass.removed	true	refused
+sync_rows.lsrk	26	not	(removed)	refused
+sync_rows.lsrk	27	kind==1	false	refused
+sync_rows.lsrk	27	kind==1	true	refused
+sync_rows.lsrk	27	==	!=	refused
+sync_rows.lsrk	27	1	0	refused
+sync_rows.lsrk	27	1	2	refused
+sync_rows.lsrk	28	!=	==	refused
+sync_rows.lsrk	28	kind!=2	true	refused
+sync_rows.lsrk	28	kind!=2	false	refused
+sync_rows.lsrk	28	2	3	refused
+sync_rows.lsrk	29	replay	true	refused
+sync_rows.lsrk	29	replay	false	refused
+sync_rows.lsrk	29	2	3	refused
+sync_rows.lsrk	30	true	false	refused

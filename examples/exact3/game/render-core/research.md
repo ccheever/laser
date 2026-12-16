@@ -1252,3 +1252,21 @@ a valid physical generation zero after reallocation but tested generation
 one only with invalid ids. A successful generation-one reallocation
 using a new directory makes the upper bound observable. All 40 failed
 on repeat. No new production coverage is claimed by this handoff.
+
+## Geometry membership and order loans
+
+A view can draw the same world geometry in multiple passes. The
+merge accepts one sorted distinct row per view so the view acquires
+one membership. The view set exists only while at least two views
+hold that geometry, except under the keep seed. The tests cover
+both merge directions, one empty side at termination, stable rows
+and forced rebuilds. A scoped pose or payload count refuses both
+underflow and overflow before publication.
+
+Order loan tests use a partially filled directory, a recycled id
+and the highest physical id accepted by the mirror. The next
+logical prefix must be one wider than a u32, even when all the
+stored prefix keys fit in a u32. Sync replay tests include a
+removed look that is added again. The producer sees the removed
+key before replay. Erasing every removed key unconditionally at
+the end would lose the later addition.

@@ -451,3 +451,12 @@ the names before comparing the recorded shader words. Renderer,
 storage and sync share pose_banks.lsrk. The instance bit selects the
 vector. Keep the fresh directory when swapping pending and unsettled.
 See [the loan conventions](EXPORTS.md#targets-tokens-and-pose-banks).
+
+## Geometry updates, ordered chunks and sync
+
+Give the geometry merge sorted, distinct pairs after filtering out
+non-emitting, procedural and view-local batches. Order owns the
+physical chunk ids. Consumers use a list's physical spans, even
+when the logical chunk order differs. Sync preserves removed keys
+through the callback, then replays changes in original order.
+See [the handoff](EXPORTS.md#geometry-users-order-and-change-delivery).

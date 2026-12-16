@@ -433,3 +433,36 @@ in one physical range. After finishing the prior tick, pass the
 rc_poses_turn result to rc_pose_rotate. Save the old pending id for
 release only after a successful reallocation. Zero rejects without
 changing the directories.
+
+### Geometry users, order and change delivery
+
+In shared/contracts/geometry_users.lsrk start RcGeometryViews at
+zero for each pair of sorted, distinct producer and geometry keys.
+Call rc_geometry_change until zero. Actions 1, 2, 3 and 4 remove,
+insert, keep or rebuild membership. Tracking off leaves both indices
+and the visit count unchanged. Publish the new row after consuming
+all actions. RcWorldUsers keeps the first view inline. rc_world_insert
+returns the number of set writes. Two means to move the saved inline
+view and the new view into a set. Give rc_world_remove the count and
+first view after a removal. A true result releases the set. A scoped
+payload or pose loan uses rc_scope_use on its own reference count.
+A zero status refuses the update, one stores the count and two drops
+this scope from the map.
+
+In order_loans.lsrk RcChunks belongs to the producer. Before calling
+storage/directory.lsrk rc_chunks_take reserve room for the full
+512-word chunk. rc_chunk_base consumes the result and returns a
+word offset. A bad grant returns the maximum u32. Each RcListChunk
+lends a count and id to rc_list_span. Read the start from the high
+word and the exclusive end from the low word. Zero is no span.
+Call rc_list_prefix on the next RcOrderEntry returned by lower
+bound. Keep the next prefix in u64 so the final u32 cannot wrap.
+
+In sync_rows.lsrk start RcRows empty for one read. rc_route_look
+returns 1 for a Place owner, 2 for a producer and 0 for an ignored
+change. A 3 refuses an exhausted count or invalid producer id.
+RcKnownPass belongs to a single normal sync attempt. Call
+rc_known_edit with kinds 1 added, 2 removed and 3 changed.
+Outputs 1 and 2 request insertion and removal. Deliver the rows
+before replaying the ordered edits when a removal occurred.
+On unwind discard the attempt and run the restart protocol.

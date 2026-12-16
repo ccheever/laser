@@ -1,0 +1,25 @@
+from "sync_rows.lsrk" import RcRows, RcKnownPass, rc_route_look, rc_known_edit
+
+pub fn test_rc_route_look() -> bool:
+	var rows=RcRows(producers: 0,placed: 0)
+	if rc_route_look(edit rows:,producer: 2,mapped: false,place: false)!=0: return false
+	if rc_route_look(edit rows:,producer: 2,mapped: false,place: true)!=1: return false
+	if rows.placed!=1 or rows.producers!=0: return false
+	if rc_route_look(edit rows:,producer: 2,mapped: true,place: true)!=2 or rows.producers!=3: return false
+	if rc_route_look(edit rows:,producer: 0,mapped: true,place: false)!=2 or rows.producers!=3: return false
+	if rc_route_look(edit rows:,producer: 3,mapped: true,place: false)!=2 or rows.producers!=4: return false
+	if rc_route_look(edit rows:,producer: 0xffffffff,mapped: true,place: false)!=3: return false
+	rows.placed=0xffffffff
+	return rc_route_look(edit rows:,producer: 2,mapped: false,place: true)==3 and rows.producers==4
+
+pub fn test_rc_known_replay() -> bool:
+	var seen=RcKnownPass(removed: false)
+	if rc_known_edit(edit pass: seen,kind: 1,replay: false)!=1: return false
+	if rc_known_edit(edit pass: seen,kind: 3,replay: false)!=0 or seen.removed: return false
+	if rc_known_edit(edit pass: seen,kind: 1,replay: true)!=0: return false
+	if rc_known_edit(edit pass: seen,kind: 2,replay: true)!=0: return false
+	if rc_known_edit(edit pass: seen,kind: 2,replay: false)!=0 or not seen.removed: return false
+	if rc_known_edit(edit pass: seen,kind: 1,replay: false)!=1: return false
+	if rc_known_edit(edit pass: seen,kind: 2,replay: true)!=2: return false
+	if rc_known_edit(edit pass: seen,kind: 3,replay: true)!=0: return false
+	return rc_known_edit(edit pass: seen,kind: 1,replay: true)==1
