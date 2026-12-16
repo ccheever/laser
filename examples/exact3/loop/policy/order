@@ -1,6 +1,6 @@
 bridge.lsrk
 lookup.lsrk
-vendor/piece_table/types.lsrk
+vendor/piece_table/piece_records.lsrk
 vendor/piece_table/text.lsrk
 vendor/piece_table/pool.lsrk
 vendor/piece_table/paths.lsrk

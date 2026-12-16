@@ -35,7 +35,19 @@ fn main() {
         })
     };
     let port = |s: &str| k::lo_policy_row(&paths, pool.as_bytes(), s.as_bytes()).unwrap();
-    if std::env::args().nth(1).as_deref() == Some("bench") {
+    if std::env::args().nth(1).as_deref() == Some("tree") {
+        let names = std::fs::read("index").unwrap();
+        let paths = std::str::from_utf8(&names)
+            .unwrap()
+            .split_terminator('\0')
+            .filter(|s| !s.is_empty());
+        assert!(table.coverage(paths.clone()).is_empty());
+        for s in paths {
+            let id = stock(s);
+            assert_eq!(id, port(s));
+            println!("{id}\t{s}");
+        }
+    } else if std::env::args().nth(1).as_deref() == Some("bench") {
         println!("sample,rust_ns,k_ns,queries,path_words,path_bytes");
         for i in 0..11 {
             let time = |f: &dyn Fn(&str) -> u32| {

@@ -178,16 +178,28 @@ pub(crate) fn check_transition_with_changed(
             .map(|(input, _)| input),
     )?;
     let list: Vec<_> = inputs.values().collect();
-    for &id in &selected {
-        if let Some(input) = list.get(id as usize) {
-            let j = id as usize * 4;
-            match input.bytes() {
-                Ok(bytes) => files[j + 2] = pack(&mut data, bytes),
-                Err(message) => {
-                    files[j + 2] = pack(&mut data, message.as_bytes());
-                    files[j + 3] = 1;
-                }
-            }
+    for (i, (&target, file)) in selected.iter().zip(inputs.keys()).enumerate() {
+        if target == u32::MAX {
+            continue;
+        }
+        let Some(input) = list.get(target as usize) else {
+            break;
+        };
+        let observation = &mut files[i * 4 + 2..i * 4 + 4];
+        let value = input.bytes();
+        if let Err(message) = &value {
+            observation[0] = pack(&mut data, message.as_bytes());
+        }
+        entered("observe");
+        if !k::lo_policy_observe(
+            file.as_bytes(),
+            value.as_ref().copied().unwrap_or_default(),
+            value.is_err(),
+            observation,
+        )
+        .unwrap()
+        {
+            break;
         }
     }
     run(false, &data, &files, &mut selected).map(drop)

@@ -107,3 +107,28 @@ fn syntax_examples() {
         let _ = transition("", &doc);
     }
 }
+
+// Use the same three Git inputs as union_apple_scalar_edits_duplicate_keys.
+// The unmodified case calls the external crate without going through policy.
+#[test]
+fn apple_union_input() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = "applier_lines=10\nswift_lines=20\n";
+    for (name, n) in [("base", 10), ("left", 12), ("right", 13)] {
+        std::fs::write(dir.path().join(name), base.replace("=10", &format!("={n}"))).unwrap();
+    }
+    let merge = std::process::Command::new("git")
+        .current_dir(dir.path())
+        .args(["merge-file", "-p", "--union", "left", "base", "right"])
+        .output()
+        .unwrap();
+    assert!(merge.status.success());
+    let text = String::from_utf8(merge.stdout)
+        .unwrap()
+        .trim_end()
+        .to_string();
+    let err = toml::from_str::<toml::Value>(&text)
+        .unwrap_err()
+        .to_string();
+    record_policy(serde_json::json!(["apple", text, err]));
+}

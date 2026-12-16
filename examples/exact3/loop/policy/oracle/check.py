@@ -1,5 +1,7 @@
 import replay as vectors
-import mutations, suite
+import mutations, suite, tree as indexed
+from collections import Counter
+import hashlib
 import os, json, shutil, subprocess, sys, tempfile, platform, re
 from pathlib import Path
 
@@ -43,23 +45,25 @@ def build():
                           residual=val['lean_total']-val['lean_approved'])
     return result
 
-def rows():
+def rows(generate=False):
     cmd=['cargo','build','--offline','--locked','--release','-p','exact-loop','--lib','--message-format=json']
     lines=run(cmd,tree)
     libs={}
+    deps=set()
     for row in map(json.loads,lines.splitlines()):
         for f in row.get('filenames',[]):
-            if f.endswith(('.rlib','.so','.dylib')): libs[row['target']['name']]=Path(f)
-    if mode=='generate':
+            if f.endswith(('.rlib','.so','.dylib')):
+                libs[row['target']['name']]=Path(f)
+                deps.add(Path(f).parent)
+    if generate:
         bounds=(tree/'loop/src/pieces.rs').read_text()
         (work/'bounds.rs').write_text(bounds[bounds.index('pub(crate) const REPLAY_SECTIONS'):bounds.index('#[cfg(test)]\nmod tests;')])
         run(['rustc','--edition=2021','-O','-Cpanic=abort',root/'oracle/generate.rs',
-            *['--extern='+name+'='+str(libs[name]) for name in ('exact_loop','toml','exact_piece_table')],
-            *['-Ldependency='+str(d) for d in set(p.parent for p in libs.values())],'-L.','-lstatic=policy'])
-        print(run(['./generate']))
-        return
+            *['--extern='+name+'='+str(libs[name]) for name in ('exact_loop','toml','exact_piece_table','serde_json')],
+            *['-Ldependency='+str(d) for d in sorted(deps)],'-L.','-lstatic=policy'])
+        return json.loads(run(['./generate']))
     run(['rustc','--edition=2021','-O','-Cpanic=abort',root/'oracle/rows.rs','--extern','exact_loop='+str(libs['exact_loop']),
-         *['-Ldependency='+str(d) for d in set(p.parent for p in libs.values())],'-L.','-lstatic=policy'])
+         *['-Ldependency='+str(d) for d in sorted(deps)],'-L.','-lstatic=policy'])
     data=run(['./rows',mode])
     if mode=='bench':
         print(data)
@@ -89,10 +93,10 @@ def replay():
 
 def test(source,fail=False):
     (work/'replay.lsrk').write_text(source+'\n'+replay())
-    result=json.loads(run([laser,'test','replay.lsrk','--json'],fail=fail))
+    result=json.loads(run([laser,'test','replay.lsrk','--json','--native-timeout-ms','3600000'],fail=fail))
     if fail: assert result['failed']>0
     else: assert result['ok'] and result['passed'] and len(result['arms'])==3
-    return result['passed']
+    return result
 
 def wasm(source,mutant=False):
     src=source+"\n"+replay().replace("pub fn test_", "@export_abi\npub fn test_")
@@ -105,29 +109,73 @@ def wasm(source,mutant=False):
         return
     return int(run(cmd))
 
-if mode=='generate':
-    rows()
-    sys.exit()
+def vendors():
+    digests={}
+    for path in sorted(Path('vendor').glob('*/*.lsrk')):
+        group=path.parent.name
+        name=path.name.replace('piece_records','types')
+        if group=='piece_table':
+            original=Path('../../piece-table')/name
+        elif group=='toml':
+            original=Path('../../base/toml')/name
+        else:
+            original=Path('../../base/snapshot/007')/name
+        digests[str(path)]=hashlib.sha256(path.read_bytes()).hexdigest()
+        if original.exists(): assert original.read_bytes()==path.read_bytes(),path
+    return digests
+
+def metadata():
+    cmd=['cargo','metadata','--offline','--locked','--no-deps','--format-version','1']
+    packages=json.loads(run(cmd,tree))['packages']
+    assert any(p['name']=='exact-loop' for p in packages)
+    deps=[p['name'] for p in packages if any(d['name']=='exact-loop' for d in p['dependencies'])]
+    return dict(command=' '.join(cmd),packages=len(packages),dependents=deps)
+
 source=stage()
 if mode=='fault':
     print(wasm(source))
     sys.exit()
 ev=dict(host=platform.platform(),laser=run([laser,'--version']).strip(),
         rustc=run(['rustc','--version']).strip(), exact3=os.environ.get('EXACT3_PIN') or run(['git','rev-parse','HEAD'],tree).strip())
-assert os.environ['K_PIN'] in ev['laser'] and ev['rustc'].startswith('rustc 1.100.1 ')
+assert os.getenv('K_PIN','') in ev['laser'] and ev['rustc'].startswith('rustc 1.100.1 ')
+assert ev['exact3']=='fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f'
+ev['vendor']=vendors()
+ev['workspace']=metadata()
 ev['lean']=build()
+print(ev['lean'],flush=True)
+if mode=='full':
+    result=suite.complete()
+    Path('oracle/full.json').write_text(json.dumps(result,indent=2)+'\n')
+    sys.exit(int(any(result[k]['exit'] for k in ('stock','adapter'))))
+if mode=='generate':
+    print(rows(True))
+    sys.exit()
 ev['oracle']=rows()
-ev['tests']=test(source)
-ev['command']='laser test replay.lsrk --json'
+if mode=='k':
+    assert (suite.dest/'.git').is_dir()
+else:
+    ev['selected']=suite.compare()
+ev['tree']=indexed.tree(work,laser,run,mode)
+print(ev['tree'],flush=True)
+checked=test(source)
+ev['tests']=checked['passed']
+ev['arms']=checked['arms']
+ev['command']='laser test replay.lsrk --json --native-timeout-ms 3600000'
 ev['queries']=len(Path('oracle/rows').read_text().splitlines())-2
-ev['vectors']=len(Path("oracle/pieces.jsonl").read_text().splitlines())
+ev['vectors']=Counter(json.loads(line)[0] for name in ['owners','pieces']
+                      for line in Path('oracle',name+'.jsonl').read_text().splitlines())
 ev['wasm']=wasm(source)
+ev['wasm_command']='laser build tests.lsrk --dev --lean --wasm-ld-arg -zstack-size=2097152 --target=wasm32 -o tests.wasm && node oracle/wasm.js'
 assert ev['tests']==ev['wasm']
+print(ev['tests'],ev['vectors'],flush=True)
+ev['generated']=rows(True)
+ev['generated']['command']='bash check.sh generate'
+print(ev['generated'],flush=True)
 ev['refused']=[]
 for key,(a,b) in mutations.faults.items():
     assert a in source,key
     wasm(source.replace(a,b),True)
     ev['refused'].append(key)
     print('refused',key,flush=True)
-Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
-print(ev)
+out=work/'k.json' if mode=='k' else Path('evidence.json')
+out.write_text(json.dumps(ev,indent=2)+'\n')

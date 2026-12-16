@@ -74,7 +74,7 @@ pub fn test_lo_policy_guards() -> bool:
 	let r=lo_policy_render(edit p:, edit b: b.as_mut_slice(), events: events.as_slice(), text: raw.as_slice(), node: 0)
 	if p.err!=1: return false
 	var issue=pt_state()
-	let bad=pt_problem(edit p: issue, s: b"[", code: -2)
+	let bad=pt_problem(edit p: issue, s: b"[,", code: -2)
 	return issue.err==7
 
 pub fn test_lo_policy_projection_guards() -> bool:
@@ -94,3 +94,73 @@ pub fn test_lo_policy_projection_guards() -> bool:
 	args[0]=0
 	args[8]=3
 	return lo_policy_test_call(main: table, merged: table, text: b"", file: b"x", args: args.as_slice(), data: b"", code: LO_POLICY_ERROR, expected: records.as_slice().take(0), value: b"")
+
+fn lo_policy_test_apple(s, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var events: FixedArray[u32,256]=fixed_new()
+	var raw: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=base_toml(s:, edit events: events.as_mut_slice(), edit text: raw.as_mut_slice())
+	if n>=0 or n==-4294967297: return false
+	let size=base_toml_diagnostic(s:, events: events.as_slice(), full: true, edit dst: dst.as_mut_slice())
+	return size==want.len and dst.as_slice().eq_at(0,want)
+
+pub fn test_lo_policy_units_short_buffer() -> bool:
+	facets no_gc, fuel
+	var events: FixedArray[u32,128]=fixed_new()
+	var raw: FixedArray[u8,32]=fixed_new()
+	var rows: FixedArray[u32,64]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	var t: FixedArray[u64,48]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	var args: FixedArray[u64,10]=fixed_new()
+	args[1]=1
+	var p=pt_state()
+	return not lo_policy_unit(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice(), index: 0, args: args.as_slice(), data: b"[", file: b"f")
+
+pub fn test_lo_policy_unequal_row() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,256]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var e: FixedArray[u32,256]=fixed_new()
+	var raw: FixedArray[u8,128]=fixed_new()
+	var p=pt_state()
+	let ok=pt_init(edit t: t.as_mut_slice())
+	let first=b"[[owner]]\npath='x'\nowner='a'\n"
+	let other=b"[[owner]]\npath='x'\nowner='b'\n"
+	let old=lo_policy_rows(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: e.as_mut_slice(), edit raw: raw.as_mut_slice(), s: first, array: b"owner", key: b"path")
+	let new=lo_policy_rows(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: e.as_mut_slice(), edit raw: raw.as_mut_slice(), s: other, array: b"owner", key: b"path")
+	if old==0 or new==0: return false
+	if not lo_policy_pair(edit t: t.as_mut_slice(), b: b.as_slice(), before: first, after: other, old:, new:): return false
+	let n=pt_first(t: t.as_slice(), n: old)
+	return t[n+9]==0
+
+pub fn test_lo_policy_observe() -> bool:
+	facets no_gc, fuel
+	var o: FixedArray[u64,2]=fixed_new()
+	if not lo_policy_observe(file: b"x.rs", value: b"// comment\nx", failed: false, edit observation: o.as_mut_slice()): return false
+	if o[0]!=1 or o[1]!=2: return false
+	if lo_policy_observe(file: b"x", value: b"\xff", failed: false, edit observation: o.as_mut_slice()): return false
+	if o[0]!=~as_u64(0) or o[1]!=2: return false
+	o[0]=91
+	if lo_policy_observe(file: b"x", value: b"", failed: true, edit observation: o.as_mut_slice()): return false
+	if o[0]!=91 or o[1]!=3: return false
+	var short: FixedArray[u64,1]=fixed_new()
+	return not lo_policy_observe(file: b"x", value: b"ok", failed: false, edit observation: short.as_mut_slice())
+
+fn lo_policy_test_stream(data: Slice[u8], files: Slice[u64], selected: Slice[u32], edit observed: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var o: FixedArray[u64,2]=fixed_new()
+	for i in 0..<files.len/4:
+		let src=selected[i]
+		if src==LO_POLICY_NONE: continue
+		if src==LO_POLICY_MISSING: break
+		if src>=files.len/4: return false
+		let file=lo_policy_span(files[i*4])
+		let v=lo_policy_span(files[src*4+2])
+		o[0]=files[src*4+2]
+		let ok=lo_policy_observe(file: data.tail(file.start).take(file.count), value: data.tail(v.start).take(v.count), failed: files[src*4+3]==1, edit observation: o.as_mut_slice())
+		observed[i*4+2]=o[0]
+		observed[i*4+3]=o[1]
+		if not ok: break
+	return true

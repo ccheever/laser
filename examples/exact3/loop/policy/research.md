@@ -16,13 +16,15 @@ strategy. All 33 queries agreed after linking.
 ## Revision and bounds
 
 The 34 originals passed in the Rust control and through the first pieces
-adapter. The capture added a boundary probe and recorded 59 distinct
+adapter. The capture added a boundary probe and initially recorded 59 distinct
 revision, public transition and bounds vectors. The pure planning pass
 recomputes the revision for consumption. K selects the prefetch set and
-link targets. Rust supplies storage, performs inventory reads, and can
-read later targets even after an earlier read error. The original stops
-reading at that error. Aggregating blobs in one u32 projection also bounds
-the request size. Neither limitation is exercised by the fixture suite.
+link targets. Rust supplies storage and performs inventory reads. The
+first adapter collected all blobs up front. That could read later files
+after an error. The current adapter lends one blob to lo_policy_observe
+and stops on K's first refusal. The final pass consumes counts or the
+first read failure. The common u32 projection now contains metadata and
+at most one error message. Each source loan is independently u32 sized.
 
 The current base TOML reader uses 16-word events. parse16.lsrk adapts
 the piece-table parse fragment to those offsets. All vendor copies are

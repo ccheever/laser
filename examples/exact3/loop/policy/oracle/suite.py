@@ -2,12 +2,12 @@ import os, shutil, subprocess, re, json, sys
 from pathlib import Path
 root=Path.cwd()
 tree=Path(os.environ['RUST_TREE'])
-base=Path(os.environ['CARGO_TARGET_DIR'])/'policy'
+base=Path(os.environ['CARGO_TARGET_DIR'])/'policy'/'selected'
 dest=base/'workspace'
 sources=dest/'loop/src'
 traces=base/'calls'
 args=['cargo','test','--offline','--locked','-p','exact-loop','--lib','--test','pieces','--',
-      'pieces::','policy_owner_vectors','syntax_examples','queue::tests::growth::','queue::owner_coverage::','the_public_table_transition','--test-threads=1']
+      'pieces::','policy_owner_vectors','syntax_examples','apple_union_input','queue::tests::growth::','queue::owner_coverage::','the_public_table_transition','--test-threads=1']
 
 def install(kind):
     if not (dest/'.git').is_dir():
@@ -31,7 +31,9 @@ def install(kind):
 def suite(kind):
     install(kind)
     env=dict(os.environ,CARGO_PROFILE_TEST_DEBUG='0',CARGO_TARGET_DIR=str(base/'tests'))
-    if kind=='capture': env.update(LO_POLICY_RECORD=str(traces),LO_OWNER_RECORD=str(base/'owners'))
+    if kind=='capture':
+        (base/'owners').write_text('')
+        env.update(LO_POLICY_RECORD=str(traces),LO_OWNER_RECORD=str(base/'owners'))
     if kind=='adapter':
         (base/'trace').write_text('')
         env['LO_POLICY_TRACE']=str(base/'trace')
@@ -41,12 +43,8 @@ def suite(kind):
     lines=log.read_text()
     results=dict(re.findall(r'^test (\S+) \.\.\. (ok|FAILED)',lines,re.M))
     print(kind,p.returncode,len(results),[n for n,s in results.items() if s!='ok'],flush=True)
-    if not results: raise RuntimeError(lines[-2500:])
+    if p.returncode or not results: raise RuntimeError(lines[-2500:])
     return results
-
-if __name__=='__main__':
-    suite('stock')
-    suite('capture')
 
 def adapt():
     path=sources/'owners.rs'
@@ -84,6 +82,7 @@ def bypass():
                 without_policy=sorted(growth-set(sum(hits.values(),[]))))
 
 def compare():
+    base.mkdir(exist_ok=True)
     tests=suite('stock')
     captured=suite('capture')
     assert all(v=='ok' and captured.get(k)==v for k,v in tests.items())
@@ -96,6 +95,7 @@ def compare():
                 trace=bypass(),cases=sorted(tests))
 
 def complete():
+    base.mkdir(exist_ok=True)
     cmd=['cargo','test','--offline','--locked','-p','exact-loop','--no-fail-fast','--','--test-threads=1']
     env=dict(os.environ,CARGO_PROFILE_TEST_DEBUG='0',CARGO_TARGET_DIR=str(base/'tests'))
     result={'command':' '.join(cmd)}

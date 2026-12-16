@@ -25,3 +25,23 @@ and retain previous answers across pure retries. Success returns a count
 of error/label-length/owner-length triples over adjacent dst strings.
 No authority is granted by a partial result. The host executes each
 callback once. No effects occur inside the policy entries.
+
+The vendored piece-table types.lsrk is named piece_records.lsrk here.
+Otherwise joined.group_source sees a local file called types.lsrk and
+drops the import from the shared types module.
+
+The current combined driver separately imports BaseJsonStep from
+fields.lsrk via process while importing the other fields from base.lsrk.
+The compiler reports a duplicate base_Decimal. In oracle/joined.py
+group_source, also rewrite BaseJsonStep to base.lsrk in the main graph.
+The policy group has no direct dependency on process.
+
+For a lazy inventory pass (name span, optional target span, 0, 0)
+per file to lo_policy_transition with plan set. Prefetch original
+indices whose selected word is not 0xffffffff. Read the indicated
+target for each in order. A target of 0xfffffffe ends the stream
+without a read. Otherwise lend the source file name and the target
+bytes to lo_policy_observe with the last two words of the original
+file row. On read error store its packed message in word 2 first.
+Stop on false. Call lo_policy_transition with plan clear and these
+updated rows. Only its final successful result publishes the check.

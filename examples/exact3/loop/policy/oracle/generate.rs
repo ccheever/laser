@@ -69,6 +69,13 @@ fn main() {
                     assert_eq!(string(&raw, t[i + 2 + v.owner.len()]), o.owner, "{s:?}");
                     assert_eq!(t[i + 2 + 2 * v.owner.len()], o.prose as u64, "{s:?}");
                 }
+                let shared = serde_json::to_value(&v.shared).unwrap();
+                for (i, row) in shared.as_array().unwrap().iter().enumerate() {
+                    let start = 2 + 3 * v.owner.len() + 3 * i;
+                    assert_eq!(string(&raw, t[start]), row["file"]);
+                    assert_eq!(string(&raw, t[start + 1]), row["array"]);
+                    assert_eq!(string(&raw, t[start + 2]), row["key"]);
+                }
             }
             Err(msg) => {
                 assert_eq!(r, (1 << 32) + msg.len() as u64, "{s:?} {msg}");
@@ -117,7 +124,11 @@ fn main() {
             }
         }
         total[1] += 1;
-        let old = "[[piece]]\npath='leaf'\nceiling=5\n";
+        let old = if x & 2 == 0 {
+            ""
+        } else {
+            "[[piece]]\npath='leaf'\nceiling=5\n"
+        };
         let s = format!("[[piece]]\npath='leaf'\n{row}");
         for mode in 1..=3 {
             let answer = match mode {

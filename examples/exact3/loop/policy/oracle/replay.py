@@ -37,6 +37,8 @@ def check(result):
 def piece(row):
     op,*xs,answer=row
     body=loans
+    if op=='apple':
+        return f'\treturn lo_policy_test_apple(s: {lit(xs[0])}, want: {lit(answer)})\n'
     if op=='bounds':
         file,text=map(lit,xs)
         body+=array('bounds',[541]*3)
@@ -56,6 +58,15 @@ def piece(row):
         body+=array('f',f)+array('c',c)+array('sel',[0]*len(files),'u32')
         args=f'before: {lit(a)}, after: {lit(z)}, message: {lit(msg)}, data: {lit(pool.data)}, files: f.as_slice().take({len(f)}), changed: c.as_slice().take({len(c)}), edit selected: sel.as_mut_slice(), {scratch}, {end}'
         body+=f'\tlet n=lo_policy_transition(plan: false, {args})\n'
+        body+=check(answer).replace('return ', 'if not (').rstrip()+'): return false\n'
+        body+=f'\tlet plan=lo_policy_transition(plan: true, {args})\n'
+        body+=check(answer).replace('return n==', 'if plan!=0: return plan==')
+        if files:
+            body+=array('obs',f)
+            body+=f'\tif not lo_policy_test_stream(data: {lit(pool.data)}, files: f.as_slice(), selected: sel.as_slice(), edit observed: obs.as_mut_slice()): return false\n'
+            args=args.replace('files: f.', 'files: obs.')
+        body+=f'\tlet final=lo_policy_transition(plan: false, {args})\n'
+        return body+check(answer).replace('return n==','return final==')
     return body+check(answer)
 
 def tests():
