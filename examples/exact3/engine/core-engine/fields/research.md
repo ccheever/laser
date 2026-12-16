@@ -89,17 +89,18 @@ pair and repeats the random sort with one-row or 137-row loans.
 
 The original video test round-trips its Boolean columns through a real
 Set. Other differential inputs include 15 keyboard records, 11 sources,
-4 native module payloads, 18 policy words, 8 progress fractions, 14 range
-cases, 20 material rows, 15 floating values, 26 Markdown inputs, five
-gap ordinals and 7 side table operations. These are 143 rows in addition to video, sites and
-publication. The oracle extracts the nine glass inputs from the two
-native tests in carried.rs. It uses the original gap closure and group
+4 native module payloads, 18 policy words, 10 progress fractions, 15 range
+cases, 20 material rows, 15 floating values, 26 Markdown inputs,
+five gap ordinals, three window keys and seven side table operations.
+These are 149 rows in addition to video, sites and publication.
+The oracle extracts the nine glass inputs from the two native tests
+in carried.rs. It uses the original gap closure and group
 match with a real layout style and column set. This checks their numeric
 policy. It does not exercise the native rendering pipeline.
 
 A second harvest uses an extra stock unit test on Linux with
-exact_native and exact_host_appkit. Its 42 rows include a site for
-publication and 41 more carried examples. The projection checks use
+exact_native and exact_host_appkit. Its 53 rows include a site for
+publication and 52 more carried examples. The projection checks use
 the real numbered slot and retained string order. The journal fixture
 has no entries. Positive journal order and section matches also have
 handwritten K tests. The stock side and keyed traces now drive both
@@ -205,14 +206,14 @@ and exposed a missing short bounds slice test. The additional case
 caught that fault.
 
 In the eight checked batches of 128,000 calls, median elapsed time was
-30.36 ms for Rust and 35.34 ms for K including packing and the FFI.
-The mean times were 31.78 and 35.55 ms. Each checksum was 2,614,000.
+39.96 ms for Rust and 38.83 ms for K including packing and the FFI.
+The mean times were 39.26 and 40.09 ms. Each checksum was 2,614,000.
 Both inner loops read the same 128 immutable inputs with zero per-call
 heap allocations by inspection. K uses one u32 input word, a bundled
 Boolean, a u32 result and scalar locals. No caller scratch buffer is
 required. This is a working-storage baseline. It excludes runtime,
-stack frames, process RSS and the shared column objects. K was slower
-on this run. The repeated column lookups use the same Cargo dev
+stack frames, process RSS and the shared column objects. K had a lower
+median and a higher mean on this run. The repeated column lookups use the same Cargo dev
 dependencies. The two compared bodies ran with rustc -O and Laser
 --release. Shared-machine timings varied substantially.
 
