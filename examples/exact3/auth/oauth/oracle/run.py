@@ -103,7 +103,7 @@ def workspace():
     (crate/"examples").mkdir(exist_ok=True)
 
 def vectors():
-    return (P("oracle/buffer_tests.lsrk").read_text()+P("oracle/sweep_cases.lsrk").read_text()+P("oracle/audit.lsrk").read_text()+P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
+    return (P("oracle/window_tests.lsrk").read_text()+P("oracle/buffer_tests.lsrk").read_text()+P("oracle/sweep_cases.lsrk").read_text()+P("oracle/audit.lsrk").read_text()+P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
 
 def verify_entry(report,path,expected):
     # A deadline invalidates the whole entry. Only completed assertions
@@ -139,6 +139,7 @@ def test():
     section["traces"]=traces.count("pub fn test_")
     section["trace_sha256"]=hashlib.sha256(traces.encode()).hexdigest()
     section["boundaries"]=P("oracle/boundaries.lsrk").read_text().count("pub fn test_")
+    section["windows"]=P("oracle/window_tests.lsrk").read_text().count("pub fn test_")
     section["buffers"]=P("oracle/buffer_tests.lsrk").read_text().count("pub fn test_")
     section["sweep_cases"]=P("oracle/sweep_cases.lsrk").read_text().count("pub fn test_")
     section["private"]=P("oracle/private.lsrk").read_text().count("pub fn test_")
@@ -164,8 +165,8 @@ def test():
     stage("grammar")
     run("cargo","rustc",*cargo,"--release","--example","grammar","--","-Lnative="+str(abi),"-lstatic=port",cwd=ws)
     amounts=json.loads(run(target/"release/examples/grammar"))
-    assert len(amounts)==6 and min(amounts)>=1000000
-    section["compared"]=dict(zip(["token","refusal","callback_scheme","endpoint","record","complete_callback"],amounts))
+    assert len(amounts)==7 and min(amounts)>=1000000
+    section["compared"]=dict(zip(["token","refusal","callback_scheme","endpoint","record","complete_callback","scopes"],amounts))
     stage("wasm32")
     version=run("clang","-dumpversion").strip().split(".")[0]
     host=re.search(r"(?m)^host: (.+)$",run("rustc","-vV"))[1]
@@ -218,6 +219,14 @@ def integrate():
         if f.stem!="tests" and "tests" not in f.parts:
             assert f.read_bytes()==(P("oracle/adapter")/f.name).read_bytes()
     assert suites("rung3")==original
+    rust=P(env["RUST_TREE"]).resolve()
+    tests=[rust/"auth/oauth/src/tests.rs"]
+    tests.extend((rust/"auth/oauth/src/tests").rglob("*.rs"))
+    tests.extend((rust/"auth/oauth/tests").rglob("*.rs"))
+    tests.extend((rust/"apple/auth").rglob("*.rs"))
+    paths=sorted(f.relative_to(rust) for f in tests)
+    assert paths and all((ws/name).read_bytes()==(rust/name).read_bytes() for name in paths)
+    section["unchanged_sources"]=[str(name) for name in paths]
     seen={case.split("::")[-1] for case in original["exact-auth-oauth"]["cases"]}
     for entry in report["file_store_tests"].values():
         entry["not_run"]=[name for name,_,_ in entry["cases"] if name not in seen]

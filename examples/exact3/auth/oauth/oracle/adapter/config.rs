@@ -10,14 +10,27 @@ pub struct AuthConfig {
     pub access_secret: String,
 }
 pub(crate) fn invalid(tag: u32) -> AuthError {
-    use std::sync::OnceLock;
-    static HELP: [OnceLock<String>; 10] = [const { OnceLock::new() }; 10];
-    AuthError::InvalidConfig(HELP[tag as usize].get_or_init(|| {
-        let mut bytes = vec![0; 128];
-        let len = ffi::oa_help(tag, &mut bytes).unwrap();
-        bytes.truncate(len as usize);
-        String::from_utf8(bytes).unwrap()
-    }))
+    // The public error borrows a static string. K selects the message
+    // each time. Map identical bytes to storage with that lifetime.
+    const TEXT: &[&str] = &[
+        "Use an HTTPS or loopback HTTP URL without credentials or fragments.",
+        "Use a valid authorization URL and omit OAuth parameters from its query.",
+        "Use a valid token URL and omit OAuth parameters from its query.",
+        "Use a custom callback scheme and omit OAuth parameters from its query.",
+        "Configure a valid OAuth client ID without control characters.",
+        "Configure OAuth scopes without whitespace or control characters.",
+        "Use an access secret name matching [a-z0-9._-]{1,64} without a leading period.",
+        "Use a loopback HTTP token URL for the fixture.",
+        "Use an HTTPS token URL.",
+    ];
+    let mut bytes = [0; 128];
+    let len = ffi::oa_help(tag, &mut bytes).unwrap() as usize;
+    let text = TEXT
+        .iter()
+        .copied()
+        .find(|s| s.as_bytes() == &bytes[..len])
+        .expect("unrecognized K configuration diagnostic");
+    AuthError::InvalidConfig(text)
 }
 
 fn buffer(size: u64) -> Result<Vec<u8>, AuthError> {
@@ -55,37 +68,21 @@ impl AuthConfig {
     }
 
     pub fn validate(&self) -> Result<(), AuthError> {
-        let mut sizes = [0; 2];
-        let mut used = 0;
-        let mut urls = self.urls();
-        for url in &mut urls {
-            let next = used + url.len() as u64;
-            if !ffi::oa_config_room(next, 0, 0, 0, &mut sizes).map_err(|_| AuthError::Storage)? {
-                // Marshal an unrepresentable URL as invalid in its own position.
-                *url = &[];
-            } else {
-                used = next;
+        for (index, raw) in self.urls().into_iter().enumerate() {
+            let role = index as u32;
+            let size = ffi::oa_validation_room(raw, role).map_err(|_| invalid(role + 1))?;
+            if size == 0
+                || !ffi::oa_validate_url(
+                    raw,
+                    role,
+                    &mut buffer(size)?,
+                    &mut buffer(size)?,
+                    &mut buffer(size)?,
+                )
+                .unwrap_or(false)
+            {
+                return Err(invalid(role + 1));
             }
-        }
-        if !ffi::oa_config_room(used, 0, 0, 0, &mut sizes).map_err(|_| AuthError::Storage)? {
-            return Err(AuthError::Storage);
-        }
-        let [issuer, auth, token, callback] = urls;
-        let size = sizes[0];
-        let tag = ffi::oa_endpoints(
-            issuer,
-            auth,
-            token,
-            callback,
-            &mut buffer(size)?,
-            &mut buffer(size)?,
-            &mut buffer(2 * size)?,
-            &mut buffer(2 * size)?,
-            &mut [0; 2],
-        )
-        .map_err(|_| AuthError::Storage)?;
-        if tag != 0 {
-            return Err(invalid(tag));
         }
         field(&self.client_id, 5)?;
         for scope in &self.scopes {
@@ -144,7 +141,7 @@ impl AuthConfig {
     }
 }
 pub fn callback_scheme(raw: &str) -> Result<String, AuthError> {
-    let size = ffi::oa_query_room(raw.len() as u64).map_err(|_| AuthError::Storage)?;
+    let size = ffi::oa_validation_room(raw.as_bytes(), 3).map_err(|_| invalid(4))?;
     if size == 0 {
         return Err(invalid(4));
     }

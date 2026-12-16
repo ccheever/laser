@@ -27,3 +27,5 @@ if pc<=83:	if pc<83:
 if bytes!=as_u64(oa_len(m[OA_SECRET])): n=0	if bytes==as_u64(oa_len(m[OA_SECRET])): n=0
 if stream.written==0:	if stream.written!=0:
 if base.len>dst.len: return 0	if base.len>=dst.len: return 0
+if rows>size: size=rows	if rows<size: size=rows
+if auth[0]==91: return true	if auth[0]==91: return false

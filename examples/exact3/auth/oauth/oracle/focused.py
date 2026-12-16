@@ -6,6 +6,7 @@ sys.argv[1:]=["replay"]
 from run import raw, vectors, work, laser, verify_entry
 import json
 suite={
+    'config_windows': 'window_',
     'session_buffers': 'loan_',
     'session': 'session_|install_previous',
     'flow': 'flow_|clock_resume|session_header',

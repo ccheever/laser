@@ -108,7 +108,7 @@ There is no claim of parity on multi-gigabyte inputs or allocator failure.
 ## Host work after the port
 
 K validates and stores configuration fields and materializes diagnostics.
-The adapter exposes native DTOs, interns static messages and constructs
+The adapter exposes native DTOs, maps K text to static references and constructs
 the Url required by the caller's trait. K owns the frame, publishes
 snapshot spans and requests clock reads, randomness, backend calls and
 exchange. The adapter holds borrowed leases and move-only flights and
@@ -184,3 +184,24 @@ requires a wide slice. The remaining frame needs a segmented span
 representation throughout the request, record and refresh operations.
 The boundary tests use synthetic counts, including a cursor crossing
 4 GiB, and the public probe runs actual multi-window sign-ins.
+
+### Configuration validation on update 7
+
+The missing capability for `src/config.rs` is a URL and query workspace
+addressable across u32 slice boundaries. The URL part of `endpoints`
+(lines 56–71), callback and query checks (99–115) and URL parsers
+(117–167) account for 84 of 167 lines, counting the intervening blanks
+inside each range. The file remains partial. The same minimal
+[slice_capacity.lsrk](repro/slice_capacity.lsrk) demonstrates the
+generated length conversion above.
+
+Validation no longer multiplies the combined size of four URLs or
+includes path bytes in the scratch estimate. The remaining limit can
+affect a single query even with a representable raw string. For example,
+`abc:/p?x=` followed by 2,147,483,642 ASCII letters needs a bound of
+8 + 2 × 2,147,483,644 bytes for one form row. K refuses this 2^32-byte
+workspace. Rust's clean_query inspects the one key and has no such
+row bound. This is an arithmetic example, not a measured allocation.
+`test_oa_window_callback` checks the exact upper bound and its successor
+without allocating gigabytes. A segmented reader and query-key store
+would also be needed for a raw string beyond the ABI limit.
