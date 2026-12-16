@@ -432,6 +432,14 @@ never call it. The file stays at rung 0.
 
 ## Reproduction
 
+For the fleet's joined build, run `./check.sh build` from this
+directory in a clean checkout. Set `LASER`, `LASER_LEAN_CHECK`,
+`LASER_CACHE_DIR` and `CARGO_TARGET_DIR` to the pinned tools and
+scratch locations. The build joins all landed groups in manifest
+order, runs the Lean check on native and wasm32 and exits on the
+first failed target. It runs no tests and requires no Rust tree.
+See [clean build measurements](research.md#clean-joined-builds).
+
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, K_PIN, EXACT3_PIN and RUST_TREE in the environment.
 Use the pinned Rust toolchain and a populated offline Cargo cache. The

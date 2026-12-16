@@ -2144,3 +2144,35 @@ the measurement bridge, scoped environment release, Android app
 registration, wake dispatch and the window open hook. Their actual
 callers still depend on the session, engine, VM and window lifetimes
 listed in [NEEDS.md](NEEDS.md).
+
+## Clean joined builds
+
+On 2026-12-16 two clean local clones took the following times for
+`./check.sh build`. Timing started after checkout and included both
+targets. Each clone used an empty target directory and a separate
+empty compiler cache. Both used compiler 3214567e49. The environment
+omitted the Rust tree, the Exact3 reference checkout and the lane
+root. Both worktrees stayed clean. The only two compiler commands
+built the same joined source with release optimization and Lean,
+first for the native archive and then for wasm32.
+
+| Revision | Elapsed | Native cache hits | Lean approved per target | Runtime checks per target | Native archive bytes | Wasm bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| Integration `31a620780c` | 51.03 s | 0 of 12 | 4,024 | 3,097 | 911,072 | 819,048 |
+| Lead `8863e06e08` | 54.61 s | 0 of 19 | 4,232 | 3,228 | 944,428 | 837,956 |
+
+Each of the fourteen groups contributed a public Android function
+on each branch. The integration checkout had the same hybrid and
+base snapshot trees as the coordinator's earlier `9103dc16d5` build.
+Its joined root exposed 265 Android functions and sibling modules
+added 41. The lead checkout had 317 plus 66. For each checkout the
+set of `laser_ah_` symbols from the native archive matched the Wasm
+function exports and the generated bindings across all modules.
+Counting only the root bindings misses the sibling exports.
+
+To check failure propagation, two additional runs each used a new
+scratch target. A directory occupying the archive path caused the
+archiver to fail and the command returned 1 before the Wasm build.
+A directory occupying the Wasm output path let native finish but
+caused the linker to fail. The command again returned 1. These
+checks changed no K source, test input or vector.

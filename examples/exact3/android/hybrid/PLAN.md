@@ -26,6 +26,23 @@ recorded engine replies and the shared declarations. Downstream tests
 use the real providers before claiming integration. Keep test fixtures
 out of the release graph.
 
+## Joined build and verification
+
+After merging, use `./check.sh build` at the hybrid root for the
+fleet build. Keep group release inputs in `join.txt`, with each
+imported module available beside its consumer. The parent composes
+one `hybrid.lsrk` in scratch and builds it twice with
+`--release --lean`. The native archive and generated bindings go to
+`libfields.a` and `abi/`. The Wasm module goes to `fields.wasm`.
+All three paths are under `$CARGO_TARGET_DIR/android_hybrid/`.
+Both targets must succeed within twenty minutes in a clean clone.
+Keep tests and Rust compilation in the separate combined check.
+
+For development sweeps, select only files with changed K or vectors. Use `kmutate --fast` for the cheapest fixed-vector replay
+and `--run` for the surviving edits, with `--max 40 --jobs 2`.
+Check recorded input hashes before reusing a result. The full audit
+mode requests fresh sweeps and is separate from build verification.
+
 ## Common contract
 
 [types.lsrk](types.lsrk) is frozen. It defines the original records and sums.
