@@ -1,6 +1,6 @@
 """Compare individual outcomes. A matching broken baseline is still broken."""
 from collections import Counter
-import os
+import json
 import re
 import subprocess
 import sys
@@ -8,7 +8,7 @@ from stage import root, work
 
 adapter=root/'oracle/adapter'
 sys.path.insert(0,str(adapter))
-from suite import command
+from suite import command, profile_command
 
 def counts(pairs):
     return dict(Counter(result for name,result in pairs))
@@ -44,16 +44,19 @@ def summary(mode, status):
                 exit=status,contract=counts(suite),dependent=counts(dependent),assigned=groups,
                 failed=failures,targets=targets,stack_abort='has overflowed its stack' in data,output=output)
 
-def integration(entries, run, reuse=False):
+def integration(entries, run):
     pair=[]
     for mode in ['stock','adapter']:
         print('Testing',mode,flush=True)
-        if reuse:
-            status=int((work/(mode+'.exit')).read_text())
-        else:
-            status=subprocess.call([sys.executable,adapter/'suite.py',mode],cwd=work)
-            (work/(mode+'.exit')).write_text(str(status))
+        status=subprocess.call([sys.executable,adapter/'suite.py',mode],cwd=work)
         result=summary(mode,status)
+        profile=work/(mode+'-profile.log')
+        if profile.exists():
+            log=profile.read_text()
+            result['profile']={'command':' '.join(profile_command),
+                               'exit':int((work/(mode+'-profile.exit')).read_text()),
+                               'passed':len(re.findall(r'^test profile_duo \.\.\. ok',log,re.M))}
+            if result['profile']['exit']: result['profile']['output']=log[-1200:].replace(str(work),'$WORK')
         entries.append(result)
         pair.append(result)
         print(mode,result['contract'],result['dependent'],result['targets'])
@@ -64,8 +67,12 @@ def integration(entries, run, reuse=False):
                         all_passed=not a['exit'] and not b['exit']))
     n=int(run(3,'compare',[sys.executable,adapter/'compare.py']).splitlines()[-1])
     entries[-1]['matched_vectors']=n
+    control=json.loads(run(3,'controls',[sys.executable,adapter/'controls.py']).splitlines()[-1])
+    entries[-1].update(control)
     assert not more and not removed, (more,removed)
     assert a['stack_abort']==b['stack_abort'] and a['targets']==b['targets']
     assert a['dependent']==b['dependent'] and b['dependent']=={'ok':19}
     assert a['assigned']==b['assigned']
     assert a['exit']==b['exit']
+    assert a['profile']['exit']==b['profile']['exit']
+    assert a['profile']['passed']==b['profile']['passed']

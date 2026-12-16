@@ -83,6 +83,7 @@ fn main() {
             [0, 1, usize::MAX, 10, 1, seed as usize, 1, 999][i],
         );
     }
+    trap();
 }
 
 fn snapshot(src: &str) {
@@ -381,4 +382,37 @@ fn display() {
             hex(&contract::format_compile_errors(&set))
         );
     }
+}
+
+// tests/it/lists.rs, callback_runs_are_bounded_per_evaluation_and_the_trap_is_named.
+fn trap() {
+    struct Xs;
+    impl contract::DataSource for Xs {
+        fn query(
+            &mut self,
+            _: &str,
+            _: &[exact_plan::Value],
+        ) -> Result<exact_plan::Value, exact_data_seam::DataError> {
+            Ok(exact_plan::Value::list(vec![
+                exact_plan::Value::Number(1.0);
+                256
+            ]))
+        }
+    }
+    let src = r#"component A
+  resource xs = xs() as shape number[]
+  view
+    text xs.map(x => xs.map(y => y).length).length.toString() testId="n"
+"#;
+    let error = contract::bake(contract::compile(src).unwrap(), Xs).unwrap_err();
+    let contract::BakeError::Lint { id, message, site } = error else {
+        panic!("{error:?}")
+    };
+    assert_eq!(id, "bake-binding-trap");
+    assert!(message.contains("IterationLimit"));
+    println!(
+        "T\t{}\t{}",
+        hex(&message),
+        site.map_or(1, |id| id.0 as u64 + 2)
+    );
 }

@@ -10,3 +10,11 @@ In shared/compile_call.lsrk add cli_compile_stopped(edit turn: CliCompileCall)
 returning bool. Reject unless turn.stage == 11, otherwise set stage to 1
 and errors to 0 and return true. This was observed in the Forma scrub
 budget test. The local synchronous log uses stage 20 for that completion.
+
+Build the driver through oracle/stage.py. Stage the shared compile
+protocol once. Keep cli_compile_warnings private in a Wasm join and
+expose the slice sorter. The bake plan, MIDI and activities readers
+also occur once. The analysis, graph and session producers must keep
+their handles valid through each reply. Full integration needs the
+loaded graph, diagnostic and plan publication APIs plus callable
+cli_boot and cli_compute_layout before the adapter can drop Rust objects.

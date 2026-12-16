@@ -13,6 +13,10 @@ command = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast',
            '-p', 'contract', '-p', 'exact-agent-mcp', '--', '--test-threads=2']
 
 
+profile_command=['cargo','test','--offline','--locked','-p','contract','--test','compile_cost',
+                 '--','--ignored','--exact','profile_duo']
+
+
 def install():
     import hashlib
     bindings=work/'abi/driver.rs'
@@ -50,7 +54,11 @@ def suite(mode):
     fixtures.mkdir(exist_ok=True)
     os.environ.update(TMPDIR=str(fixtures), CARGO_TARGET_DIR=str(tree/'target'), CARGO_PROFILE_TEST_DEBUG='0')
     with (work/(mode+'.log')).open('wb') as log:
-        return subprocess.call(command, cwd=tree, stdout=log, stderr=subprocess.STDOUT)
+        status=subprocess.call(command, cwd=tree, stdout=log, stderr=subprocess.STDOUT)
+    with (work/(mode+'-profile.log')).open('wb') as log:
+        profile=subprocess.call(profile_command,cwd=tree,stdout=log,stderr=subprocess.STDOUT)
+        (work/(mode+'-profile.exit')).write_text(str(profile))
+    return status
 
 
 if __name__ == '__main__':

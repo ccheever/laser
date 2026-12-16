@@ -5,7 +5,7 @@ records which parts execute today. Re-exports refer to the defining
 module in the [crate table](../README.md). Use the [group order](../PLAN.md).
 The driver borrows a session context and immutable source leases. The
 graph owns loaded files. Analysis holds its scratch until returning a
-plan and optional map together, or a nonempty diagnostic batch. The driver
+plan and optional map together, or a refusal that may contain no diagnostics. The driver
 selects the first error or the full list, retaining warnings independently.
 Only published roots outlive an attempt. The caller releases them.
 Bake owns the live session. The driver decides which initial values and
@@ -150,11 +150,65 @@ with alternating paired runs, checking output bytes. Report raw elapsed
 times and peak process memory. Include boundary and allocation costs.
 This is a baseline for the diagnostic operation only.
 
+## Implemented slices
+
+The interface table is a plan. Only the paths in coverage.csv have K
+implementations here. The driver owns the following decisions.
+
+* Compile dispatch covers text passes, path and supplied text, map and
+  verification mode, inline compilation, first or all refusals and stable
+  warning order. Profiles also cover tier, warned and terminal text.
+  A stopped result can be empty. The shared protocol extension is in
+  NOTES.md. The web account selector precedes module admission.
+* K writes display rows from raw path bytes, spans and UTF-8 messages.
+  It emits related locations and the import refusal, ranks warnings and
+  collapses repeated web-only warnings. Display rows and launch steps
+  use exclusive byte ends. Each call releases its own scratch. Short
+  writers return -1 and the unpublished prefix is discarded.
+* K checks the six resource fact families in first-frame order. MIDI and
+  activities use the bake group's nested checks. K parses journal trap
+  sites, selects eligible initial values and recognizes the unavailable
+  source exception. The three-round import repair rule and optional
+  consulted input classification are in profiles.lsrk.
+* The properties and testing entries use the five-word completion history
+  in sequence.lsrk. They select graph and expansion passes, standalone
+  diagnostics, inherited launches, historical reads and first failure.
+
+The adapter still owns conversion to foreign types and retention of
+foreign lists and objects. Session overlays, syntax parsing, analysis,
+lowering, maps, graph and file effects, manifest and edit producers,
+JSON diagnostics, runner boot, lint and plan publication remain Rust.
+See REPORT.md for the resulting gaps by source and test file.
+
 ## Running
 
 Set RUST_TREE to the pinned workspace and use the environment from
-PORTING.md. Run ./check.sh for the comparison or ./check.sh bench for
-paired samples. The harness writes scratch data under CARGO_TARGET_DIR.
-The lower foundation files are staged in bytes, error, warning_rank
-order with ClDiagnostic imported from types. Import the four base modules
-from snapshot 007, then join warnings.lsrk and append replay functions last.
+PORTING.md. Run ./check.sh to build, regenerate and compare vectors,
+replay all three test arms and Wasm, check mutation records, and run the
+unmodified contract and exact-agent-mcp tests twice. A passing comparison
+requires the same named failures and target failures in both runs. See
+the raw suite exits in evidence.json before interpreting that result.
+Run ./check.sh replay for the differential portion only or ./check.sh
+bench for the optimized paired workload.
+
+Build outputs stay under CARGO_TARGET_DIR. oracle/stage.py joins the
+shared compile protocol with the bake readers, selected plan definitions
+and the driver files in order. Shared records and diagnostics are imported
+unchanged. The joined arena sorter is private on the Wasm boundary.
+The lower foundation and syntax launch files use their own staged
+imports. Base files are checked against the latest published snapshot.
+The harness uses Cargo offline and locked. All edits to Rust for the
+comparison occur on an indexed scratch copy. The source tests stay intact.
+
+The default check runs the ignored Duo Lab profile as a separate
+invocation on each build. It also links a test copy of the generated
+bindings, changes each used K return in turn and checks the driver
+against the unmodified answers. Those controls include malformed return
+codes. A panic there detects consumption of a result. It does not prove
+a graceful failure for corrupted bindings.
+
+The 1,405 lines of harness under oracle include 515 lines of Rust.
+The 1,056 lines under oracle/adapter include 783 lines of Rust. Both
+totals include their respective test code. Neither total includes
+generated bindings, vendor code, borrowed bake packing helpers, the
+lead's integration harness or the 60 vector rows. None is port credit.

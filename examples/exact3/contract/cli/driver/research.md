@@ -128,3 +128,38 @@ the three-round retry limit and which missing inputs are optional.
 The filesystem traversal, import discovery, lockfile and metadata
 emission still require providers. The probe includes an actual
 transitive import repair and a missing nested SVG.
+
+## Final differential and control coverage
+
+The 60 fixed rows include the iteration-limit journal from the list test,
+the historical-read fixtures and recorded warning output. The generator
+checks one million seeded warning inputs in an optimized native binary,
+including invalid UTF-8 refusals. It does not generate a million graphs,
+plans or diagnostics. No host libm functions were needed. The local
+helpers implement byte-preserving path display, decimal trap-site parsing,
+launch selection, refusal composition, completion history and command
+policies. Base snapshot 007 supplies text, cursor, fields, number and
+radix. The contract lower and syntax directories supply warning predicates
+and launch matching. The plan and analysis readers use vendored definitions
+and the bake group supplies validation and nested shape checks.
+
+The native and Wasm libraries each recorded 759 approved and 478 residual
+Lean sites. Residual sites retain checks. The replay Wasm build has
+additional test code. The three test arms and Wasm evaluate the same
+replay functions. The sweeps change one source at a time, exercise the
+module's comparisons in release Wasm, and cache only a matching digest
+of staged inputs, vendor code, test bodies, command and compiler pin.
+The two nonzero kmutate exits are expected from the eight documented
+equivalences. An unexpected survivor fails the comparison.
+
+The first return-value control missed cli_driver_trap. The normal fixtures
+had an empty journal. The list fixture in tests/it/lists.rs draws 256
+items and exceeds the iteration bound in the nested map. It supplies
+a real trap at node zero. All 35 distinct imported returns now affect the
+probe result or cause it to fail when perturbed. The fault build is shared
+across probes, with one return changed per process. These are return-use
+controls. They do not compile 35 separate restores of individual Rust
+bodies. They also cannot demonstrate ownership of the foreign providers.
+The stack abort prevents a result for every it test. The evidence retains
+individual names reported before the abort, the raw target failures and
+bounded excerpts. Complete Cargo output stays in the scratch logs.

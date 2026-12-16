@@ -21,7 +21,7 @@ def warning(v):
     return f'\treturn cli_driver_warning_case(id: {lit(key)}, message: {lit(msg)}, said: {lit(said)}, count: {n}, rank: {rank}, web: {web}, info: {info}, parsed: {parsed}, expected: {lit(result)})'
 
 def tests(vectors):
-    methods={'D':('display',display),'B':('bake',frame),'F':('shape',fact_case),'U':('unresolved',use_case),'R':('properties',root_case),'P':('properties',prop),'L':('properties',launch),'W':('warnings', warning),'S':('testing',snapshot)}
+    methods={'T':('bake',trap),'D':('display',display),'B':('bake',frame),'F':('shape',fact_case),'U':('unresolved',use_case),'R':('properties',root_case),'P':('properties',prop),'L':('properties',launch),'W':('warnings', warning),'S':('testing',snapshot)}
     blocks={name:(oracle/(name+'.lsrk')).read_text() for name in (root/'order').read_text().split()}
     for i,row in enumerate(vectors.splitlines()):
         v=row.split('\t')
@@ -81,3 +81,7 @@ def display(v):
     if answer=="-": answer=""
     code,indices=array('rows',rows)
     return code+f'\treturn cli_driver_display_case(text: {lit(text)}, rows: {indices}, expected: {lit(answer)})'
+
+def trap(v):
+    _,line,site=v
+    return f'\treturn cli_driver_trap({lit(line)})=={site}'
