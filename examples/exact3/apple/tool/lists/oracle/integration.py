@@ -68,7 +68,7 @@ def test(work,tree,env,package,tests,label,bypass=None):
                 totals=dict(zip(['passed','failed','ignored'],[sum(int(r[i]) for r in counts) for i in range(3)])),
                 cases=names,calls={key:hits.count(key) for key in ENTRIES})
     if p.returncode:
-        record['output']=log[log.find('failures:') if 'failures:' in log else -3000:].replace(str(tree),'$REFERENCE').replace(str(work),'$WORK')
+        record['output']=log[log.find('failures:') if 'failures:' in log else -3000:].replace(str(tree.resolve()),'$REFERENCE').replace(str(tree),'$REFERENCE').replace(str(work),'$WORK')
         print(record['output'][-900:],flush=True)
     print(label,record['totals'],record['calls'],flush=True)
     return record

@@ -16,3 +16,8 @@ the trailing colon. The original assertions are preserved.
 The scratch adapter reuses selection/queries.lsrk and properties.lsrk.
 It adds no new shared entry. The simulator event runner uses the existing
 devices order and checks the base snapshot before joining.
+
+All 13 positive cases in list/row_recycle.rs reach the missing
+Reports.swift anchor in tests/list/row_recycle/xcrun.py. It expects
+`let (header, offset) = (snapshot.header, mainAxis(scroll).offset)`.
+The wrapper exits before Swift compilation. Keep the pinned failure.

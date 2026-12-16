@@ -1,5 +1,5 @@
 from pathlib import Path
-import json, os, platform, re, subprocess, sys
+import json, os, platform, re, shutil, subprocess, sys
 
 root = Path.cwd()
 work = Path(os.environ['CARGO_TARGET_DIR']).resolve() / 'lists'
@@ -7,10 +7,16 @@ laser = os.environ['LASER']
 mode = sys.argv[1:]
 rust = Path(os.environ.get('RUST_TREE', '.')).resolve()
 native = os.environ.copy()
-if sys.platform == 'darwin':
-    sdks = sorted((Path('/Library')/'Developer/CommandLineTools/SDKs').glob('MacOSX26*.sdk'))
-    if os.getenv('AT_SDKROOT') or sdks:
-        native['SDKROOT'] = os.getenv('AT_SDKROOT') or str(sdks[0])
+if os.getenv("AT_SDKROOT"):
+    native["SDKROOT"] = os.environ["AT_SDKROOT"]
+elif sys.platform == "darwin" and shutil.which("pkgutil"):
+    files = subprocess.run(["pkgutil","--files","com.apple.pkg.CLTools_Executables"],
+                           capture_output=True,text=True).stdout.splitlines()
+    for directory in files:
+        if directory.endswith("/CommandLineTools"):
+            sdks=sorted((Path(Path(sys.executable).anchor,directory,"SDKs")).glob("MacOSX26*.sdk"))
+            if sdks: native["SDKROOT"]=str(sdks[0])
+            break
 
 def run(args, cwd=work, env=None):
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True, env=env)
@@ -60,7 +66,7 @@ def replay(source,rows,extra=''):
 def main():
     import hashlib
     from collections import Counter
-    import integration,device,seeds,patches,generate
+    import integration,device,seeds,patches,generate,anchors
     from adapter import compile as compile_adapter
     action=mode[0] if mode else 'all'
     assert action in ('build','replay','bench','core','all','integration','harvest','device','survey','faults','reference')
@@ -111,6 +117,7 @@ def main():
         return
     result['generated']=generate.check(rust,work,run)
     result['patches']=patches.check(rust,work,run,laser,native)
+    result['anchors']=anchors.check(rust,work,run,laser,native)
     result['devices']=device.verify(work,run,laser,native)
     report=run([sys.executable,'-B','oracle/survey.py'],root)
     result['kmutate']=dict(command='./check.sh survey',refused=int(report.splitlines()[-1]))

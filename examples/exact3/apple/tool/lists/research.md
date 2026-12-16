@@ -99,3 +99,16 @@ with seed 1245 checked one million inputs each against six byte consumers.
 Rust constructed the UTF-8 inputs and recomputed the expected results.
 These checks do not establish JSON parsing, simulator ownership or
 complete build behavior.
+
+## Row wrapper
+
+[observed] The real xcrun.py wrapper rejects all 13 positive mode and
+seed pairs on Reports.swift. Its offset anchor is absent. The separate
+missing-anchor case rejects a dummy RowRecycle.swift as intended.
+A profile hook records the wrapper's edit calls up to compiler handoff,
+including the failing anchor. The first collection stopped with
+SystemExit on Reports.swift. The manifest now keeps the expected outcome
+and the actual refusal independently for every input. It records 89 edit
+attempts. K matched the 17 distinct byte comparisons on all three arms,
+including both missing anchors. The Python wrapper still chooses the edits
+and enforces anchor uniqueness. No run reached the hover or image edits.
