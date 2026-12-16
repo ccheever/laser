@@ -798,7 +798,9 @@ fn resolved_rows() {
     let mut src = r::Relative::default();
     dst.put(StyleId::Height, Some((Unit::Rem, 2.0)));
     src.put(StyleId::Width, Some((Unit::Em, 3.0)));
+    assert_ne!(dst, src);
     dst.copy(&src, StyleMask::of(StyleId::Width));
+    assert_eq!(dst, dst.clone());
     assert_eq!(dst.get(StyleId::Width), Some((Unit::Em, 3.0)));
     assert_eq!(dst.get(StyleId::Height), Some((Unit::Rem, 2.0)));
     let mut expected = StyleProps::default();

@@ -53,8 +53,15 @@ duplicates only the affected callers. See [research](research.md) for
 limits and [coverage](coverage.csv) for row claims.
 
 Rust scaffolding comprises the harvest in examples.rs, reference.inc,
-access.rs and grammar.rs, the timing example in bench.rs and the
+access.rs, patches.rs and grammar.rs, the timing example in bench.rs and the
 conversion fragments in bridge.inc, map.inc, metrics.inc, theme.inc,
 prepare.inc, query.inc and decode.inc. The overlay generator contains
 additional forwarding code. Compiler output and all of this scaffolding
 are excluded from ported lines.
+
+The Rust harvest and generator count 1,870 lines including access and
+reference code. The benchmark adds 38. The seven adapter fragments
+add 595 lines, plus 206 lines of Python overlay construction and the
+lead's 107-line relative adapter. The other Python helpers total 632 lines.
+The Node driver has 16 and the K test sources have 872. The source manifest lists
+only production K.

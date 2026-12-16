@@ -31,17 +31,22 @@ def workspace(key):
         import runpy
         runpy.run_path('calc/oracle/overlay.py')['apply'](w)
         overlay.apply(w)
-        # Match the lead's late binding while using stock row storage.
+        # The lead installs its own tuple adapter in writers.install.
+        # This integrated workspace uses the shared typed table directly.
         path=src/'src/style/k_relative.rs'
         text=path.read_text()
-        start=text.index("    /// Take `from`'s relative lengths")
-        end=text.index("    /// The bytes that tell two styles", start)
-        text=text[:start]+text[end:]
+        start=text.index("#[derive(Debug, Clone, Default, PartialEq)]\npub struct Relative(")
+        end=text.index("/// Whether CSS admits a length", start)
+        text=text[:start]+(here/'retained.inc').read_text()+"\n"+text[end:]
+        bridge=src/'src/ln.rs'
+        legacy=bridge.read_text()
+        bridge.write_text(legacy[:legacy.index("// The same handle map")]+legacy[legacy.index("pub fn register("):])
         start=text.index("fn pixels(id:")
         end=text.index("#[cfg(test)]", start)
         adapter=Path("oracle/adapter/relative.rs").read_text().replace(
             "self.k_copy_values(&patch, selected);",
             "let keep=self.relative.get(id); self.copy_rows(&patch,selected); self.relative.put(id,keep);")
+        adapter=adapter[adapter.index("fn pixels(id:"):]
         path.write_text(text[:start]+adapter+"\n"+text[end:])
     if c.bench:
         shutil.copy(here/'bench.rs',ex)
@@ -133,7 +138,7 @@ def skipped():
     import subprocess
     trace=work/'called'
     exe=c.target/'integrated/release/examples/lengths'
-    shared={'ks_relative_copy','ks_style_props_pixels','ks_style_props_set_resolved'}
+    shared={'ks_style_props_pixels','ks_style_props_set_resolved'}
     def invoke(skip):
         trace.write_text('')
         p=subprocess.run([exe],env=dict(os.environ,KS_TRACE_PATH=str(trace),KS_SKIP_K=skip),
@@ -141,7 +146,8 @@ def skipped():
         return p,{v for v in trace.read_text().splitlines() if v in shared or v.startswith(('ks_len_','ks_pt_'))}
     positive,seen=invoke('')
     assert positive.returncode==0 and positive.stdout==(here/'vectors.txt').read_bytes()
-    source=''.join(p.read_text() for p in [here/'overlay.py', *here.glob('*.inc')])
+    src=work/'integrated/kernel/style/src'
+    source=''.join((src/p).read_text() for p in ('ln.rs','style/k_relative.rs','style/relative/k_wire.rs','style/metrics.rs','style/scale.rs','style/theme.rs','style/theme/typeface.rs'))
     required=set(re.findall(r'(?:k|laser_style)::(ks_\w+)\(',source))
     required.update(shared)
     assert required<=seen,required-seen
@@ -157,7 +163,8 @@ def skipped():
 def validate(ex,env):
     c.stage=report['rung2']
     c.stage['vectors']=report['setup']['vectors']
-    fixture=group.tests()
+    import sample
+    fixture=group.tests()+sample.extra()
     body=group.code()
     path=work/'replay.lsrk'
     path.write_text(body+'\n'+fixture)
@@ -172,6 +179,7 @@ def validate(ex,env):
     report['wasm32']['tests']=tests
     if slice_only: return
     generated.generated(c.cargo,ex,c.stage,env)
+    generated.patches(c,env)
     c.stage=report['rung3']
     c.stage['stock']=suites('stock',None)
     c.stage['overlay']=suites('integrated',env)
@@ -181,7 +189,8 @@ def validate(ex,env):
     import faults
     c.stage.update(faults.verify(c,body,fixture))
     print(c.stage['passed'],len(c.stage['refused']),'faults refused',flush=True)
-    import sweep_state
+    import sweep_state, boundaries
+    c.stage['boundary_tests']=boundaries.verify(c)
     c.stage['sweeps']=sweep_state.verify()
     print('sampled',c.stage['sweeps']['cases'],'mutations',flush=True)
 

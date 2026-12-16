@@ -58,8 +58,10 @@ ks_len_scan returns the next requested range relative to the
 remaining suffix. Modes 0 and 1 request a base or a math word.
 Pass a bit set of already reported scale names for named_in,
 or zero to visit repetitions. Mode 2 returns only shadow items
-requiring substitution and folding. Submit replies through
-ks_len_insert. Its return is the full required byte count.
+requiring substitution and folding. For a callback loop use ks_len_step with six u64 state words.
+It returns 2 for a request, 3 to grow the output and resubmit the
+same reply, 1 for a published answer and 0 for refusal. The shared
+insert helper handles grouping.
 
 ks_len_parts writes five half-open byte spans for style, weight,
 size, leading and family. A missing part uses u32::MAX as both
@@ -78,25 +80,16 @@ with the host.
 
 ## For the lead
 
-The joined ledger check fails at shared.waiting() with
+The earlier joined ledger check failed at shared.waiting() with
 `KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
 Refresh the paths and totals in SEAMS.tsv from the partial rows of
 the group ledgers. In particular cells.rs now has status complete.
 Lengths uses the brief's physical line counts, 3,224 in total.
 The focused check reuses the lead's workspace and binding tools.
 
-The schema terminal column stores every radius as Cells(0). The
-shared expression lookup returns the pixel tag for these zeroes.
-Keep that normalization inside arithmetic. ks_len_scale restores
-Cells on the terminal column for authored values, including radius.full.
-Use ks_len_fold for CSS text after substitution. The calculation
-provider handles the full grammar and its refusal boundaries.
-
-At integration 2eb275736a the named module command fails before
-selection with `AssertionError: storage` in oracle/groups.py:25.
-Reconcile the storage paths in GROUPS.tsv with the root ledger.
-The focused recipe resolves the same shared declarations once from
-the listed files with the lead's flat import rule.
+The updated shared scale lookup preserves Cells(0) for terminal
+radii. The local workaround was removed. Use ks_len_fold for CSS
+text after substitution, including unitless and mixed refusals.
 
 For relative.rs the shared relative module now selects the copy plan,
 pixel form and resolved row transfer. The insets and calculation entries
@@ -109,14 +102,14 @@ live row blocks to KsPropertySnapshot. A projection of one borrowed
 row cannot replace the lifetime of those owners. The focused bridge
 continues to use the calc interner for live Comparison handles.
 
-For scale.rs the variables entry handles authored substitution
-except for terminal radius cells. Please let ks_scale_substitute
-preserve 0ch there. The scale evaluator rejects a bare 4px at
-depth zero, which scale::fold accepts. The overlay therefore uses
-ks_calc_parse_dimension for the complete grammar after substitution.
-Static references to caller-supplied ScaleRow and ScaleCell remain
-with the schema owner. Add a public indexed ScaleSource borrow to
-its published table to retire the two argument strings.
+For scale.rs the variables entry handles authored substitution.
+The evaluation and shadow paths now call the shared dimension
+parser inside ks_len_evaluate. Both scale::fold and the standalone
+scale evaluator reject bare 4px. The previous note about them
+disagreeing there was wrong. The scale cell source is passed as
+separate borrows. To retire those borrows for arbitrary ScaleCell
+arguments, add an indexed view for caller-authored ScaleSource data
+to the schema interface, including both strings of Stretch.
 
 For theme.rs, KsThemeEntry, KsThemeTable and the shared scope,
 measurement and recording calls now participate in live lookups.
@@ -149,13 +142,34 @@ For relative/wire.rs the decoder registers each validated font
 tree with its original key before acknowledging the pending row.
 KsReader and KsWriter own prefix counts. The caller still supplies
 the typed Reader and Writer, the shared font codec and the live
-style snapshot. Provide a persistent key-to-slot mapping shared by
-that snapshot and the comparison interner as requested above.
+style snapshot. Wire needs the mapping for only one prefix at a
+time. The cross-call lifetime belongs to relative.rs and the
+comparison interner as requested above.
 
-The aggregate storage ledger at 2eb275736a has a header only. Its
-twelve assigned paths are still present in the aggregate coverage.csv.
+At 6af607bf61 the command `./check.sh joined build` still reports
+`AssertionError: storage` at oracle/groups.py:25. Please reconcile
+storage/coverage.csv with GROUPS.tsv. Its twelve assigned paths
+are still present in the aggregate coverage.csv. The storage group
+ledger has only its header.
 The group check now runs the unchanged shared/vendor.py module builder
 on the production paths selected from GROUPS.tsv and the published
 manifests. It verifies every explicit import and checks both the API
 and the flat library with Laser. This checks linkage independently
 of the lead's aggregate ownership audit.
+
+The schema, family and callback parsers expose single-slice raw text.
+Please publish a segmented text view and a result with an independent
+presence bit for ranges ending at u32::MAX, including the final family
+or leading in KsTypeParts. This is a separate R12 limit for the five
+text-facing modules. Wire uses bounded prefix windows.
+
+Update 7 lets the focused adapter store KsRelativeEntry rows directly
+and retain just the strong Comparison loans selected by ks_len_transfer.
+The aggregate writer in oracle/writers.py still installs the tuple
+version of Relative::copy unconditionally. Please use the retained.inc
+implementation for the Relative struct and its methods in that join,
+and install only the adapter suffix from k_relative_same onward.
+Remove the old lookup and update conversions in map.inc when that
+change lands. The tuple paths remain available only for the existing
+aggregate writer. The K table uses declaration ordinals per EXPORTS.md.
+The storage group's wire-tag validator has a different order.

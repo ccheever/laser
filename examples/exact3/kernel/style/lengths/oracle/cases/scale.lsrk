@@ -1,0 +1,22 @@
+fn ks_len_eval_case(s: Slice[u8],col: u32,shadow: bool,cap: u32,edit css: Slice[u8]) -> u64:
+	facets fuel
+	var raw: FixedArray[u64,64]=fixed_new()
+	var work: FixedArray[u64,260]=fixed_new()
+	var tree: FixedArray[u64,64]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	return ks_len_evaluate(s:,column: col,shadow:,linked: false,edit bytes: text.as_mut_slice().take_mut(cap),edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit tree: tree.as_mut_slice(),edit css:)
+
+@export_abi
+fn test_ks_len_evaluate() -> bool:
+	facets fuel
+	var css: FixedArray[u8,16]=fixed_new()
+	if ks_len_render(name: b"bad",column: 0,edit dst: css.as_mut_slice())!=0: return false
+	if ks_len_render(name: b"radius.full",column: 0,edit dst: css.as_mut_slice())!=6: return false
+	if not css.as_slice().eq_at(0,b"9999px"): return false
+	if ks_len_eval_case(s: b"4px",col: 0,shadow: false,cap: 3,edit css: css.as_mut_slice())!=0: return false
+	if ks_len_eval_case(s: b"calc(4px)",col: 0,shadow: false,cap: 9,edit css: css.as_mut_slice())!=0x140800000: return false
+	if ks_len_eval_case(s: b"calc(4px)",col: 6,shadow: false,cap: 9,edit css: css.as_mut_slice())!=0: return false
+	if ks_len_eval_case(s: b"4px",col: 0,shadow: true,cap: 3,edit css: css.as_mut_slice())!=0x200000009: return false
+	if ks_len_eval_case(s: b"4px",col: 0,shadow: true,cap: 9,edit css: css.as_mut_slice())!=0x400000003: return false
+	if not css.as_slice().eq_at(0,b"4px"): return false
+	return ks_len_eval_case(s: b"1em",col: 0,shadow: false,cap: 3,edit css: css.as_mut_slice())==0

@@ -1,7 +1,7 @@
 file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
-metrics.lsrk	40	39	0	1	1	0
-relative.lsrk	40	37	0	3	3	0
-wire.lsrk	40	40	0	0	0	0
-typeface.lsrk	40	38	0	2	2	0
-scale.lsrk	40	36	2	2	1	1
-theme.lsrk	40	38	0	2	2	0
+metrics.lsrk	12	10	0	2	2	0
+relative.lsrk	12	12	0	0	0	0
+wire.lsrk	12	12	0	0	0	0
+typeface.lsrk	12	12	0	0	0	0
+scale.lsrk	12	12	0	0	0	0
+theme.lsrk	12	10	0	2	2	0

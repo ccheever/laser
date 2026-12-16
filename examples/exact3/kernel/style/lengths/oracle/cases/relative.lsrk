@@ -1,0 +1,74 @@
+@export_abi
+fn test_ks_len_transfer() -> bool:
+	facets fuel
+	var old: FixedArray[KsRelativeEntry,3]=fixed_new()
+	var src: FixedArray[KsRelativeEntry,2]=fixed_new()
+	var dst: FixedArray[KsRelativeEntry,4]=fixed_new()
+	var loans: FixedArray[u32,2]=fixed_new()
+	var mask: FixedArray[u64,4]=fixed_new()
+	old[0]=KsRelativeEntry(row: 1,unit: 7,argument: 0,valueBits: 0x80000000)
+	old[1]=KsRelativeEntry(row: 2,unit: 4,argument: 0,valueBits: 5)
+	old[2]=KsRelativeEntry(row: 64,unit: 7,argument: 1,valueBits: 0x3f800000)
+	src[0]=KsRelativeEntry(row: 2,unit: 7,argument: 0,valueBits: 0x3f800000)
+	src[1]=KsRelativeEntry(row: 255,unit: 1,argument: 9,valueBits: 0x7f800000)
+	mask[0]=6
+	mask[3]=0x8000000000000000
+	let n=ks_len_transfer(old: old.as_slice(),source: src.as_slice(),mask: mask.as_slice(),edit dst: dst.as_mut_slice(),edit loans: loans.as_mut_slice())
+	if n!=0x300000002 or loans[0]!=256 or loans[1]!=1: return false
+	if dst[0].row!=2 or dst[0].argument!=0 or dst[1].row!=64 or dst[1].argument!=1: return false
+	if dst[2].row!=255 or dst[2].unit!=1 or dst[2].argument!=9 or dst[2].valueBits!=0x7f800000: return false
+	var read: FixedArray[KsRelativeEntry,3]=fixed_new()
+	for j in 0..<3: read[j]=dst[j]
+	if ks_len_position(rows: read.as_slice(),id: 2)!=0: return false
+	if ks_len_position(rows: read.as_slice(),id: 255)!=2: return false
+	if ks_len_position(rows: read.as_slice(),id: 3)!=SC_NONE: return false
+	if ks_len_transfer(old: old.as_slice(),source: src.as_slice(),mask: mask.as_slice().take(3),edit dst: dst.as_mut_slice(),edit loans: loans.as_mut_slice())!= ~as_u64(0): return false
+	if ks_len_transfer(old: old.as_slice(),source: src.as_slice(),mask: mask.as_slice(),edit dst: dst.as_mut_slice(),edit loans: loans.as_mut_slice().take_mut(1))!= ~as_u64(0): return false
+	mask[0]=0
+	if ks_len_transfer(old: old.as_slice(),source: src.as_slice(),mask: mask.as_slice(),edit dst: dst.as_mut_slice(),edit loans: loans.as_mut_slice())!=0x400000002: return false
+	if loans[0]!=0 or dst[0].valueBits!=0x80000000 or dst[1].unit!=4: return false
+	src[0]=KsRelativeEntry(row: 2,unit: 7,argument: 1,valueBits: 0)
+	if ks_len_transfer(old: old.as_slice(),source: src.as_slice(),mask: mask.as_slice(),edit dst: dst.as_mut_slice(),edit loans: loans.as_mut_slice())!= ~as_u64(0): return false
+	src[0]=KsRelativeEntry(row: 2,unit: 8,argument: 0,valueBits: 0)
+	return ks_len_transfer(old: old.as_slice(),source: src.as_slice(),mask: mask.as_slice(),edit dst: dst.as_mut_slice(),edit loans: loans.as_mut_slice())== ~as_u64(0) and dst[0].row==1
+
+@export_abi
+fn test_ks_len_same() -> bool:
+	facets fuel
+	var x: FixedArray[KsRelativeEntry,2]=fixed_new()
+	var short: FixedArray[KsRelativeEntry,1]=fixed_new()
+	var y: FixedArray[KsRelativeEntry,2]=fixed_new()
+	var a: FixedArray[u64,1]=fixed_new()
+	var b: FixedArray[u64,1]=fixed_new()
+	x[0]=KsRelativeEntry(row: 0,unit: 2,argument: 0,valueBits: 0)
+	y[0]=KsRelativeEntry(row: 0,unit: 2,argument: 0,valueBits: 0x80000000)
+	x[1]=KsRelativeEntry(row: 1,unit: 7,argument: 0,valueBits: 1)
+	y[1]=x[1]
+	a[0]=0x100000001
+	b[0]=1
+	if ks_len_same(a: x.as_slice(),b: y.as_slice(),left: a.as_slice(),right: b.as_slice()): return false
+	b[0]=a[0]
+	if not ks_len_same(a: x.as_slice(),b: y.as_slice(),left: a.as_slice(),right: b.as_slice()): return false
+	if ks_len_same(a: x.as_slice(),b: short.as_slice(),left: a.as_slice(),right: b.as_slice()): return false
+	if ks_len_same(a: x.as_slice(),b: y.as_slice(),left: a.as_slice().take(0),right: b.as_slice()): return false
+	return not ks_len_same(a: x.as_slice(),b: y.as_slice(),left: a.as_slice(),right: b.as_slice().take(0))
+
+fn ks_len_test_full_copy(src: Slice[KsRelativeEntry]) -> bool:
+	facets fuel
+	var dst: FixedArray[KsRelativeEntry,256]=fixed_new()
+	var loans: FixedArray[u32,1]=fixed_new()
+	var mask: FixedArray[u64,4]=fixed_new()
+	for i in 0..<4: mask[i]= ~as_u64(0)
+	let n=ks_len_transfer(old: src,source: src,mask: mask.as_slice(),edit dst: dst.as_mut_slice(),edit loans: loans.as_mut_slice())
+	if n!=0x10000000000: return false
+	for i in 0..<256:
+		if dst[i].row!=i: return false
+	return true
+
+@export_abi
+fn test_ks_len_all_rows() -> bool:
+	facets fuel
+	var rows: FixedArray[KsRelativeEntry,256]=fixed_new()
+	for i in 0..<256:
+		rows[i]=KsRelativeEntry(row: i,unit: 0,argument: 0,valueBits: 1)
+	return ks_len_test_full_copy(rows.as_slice())

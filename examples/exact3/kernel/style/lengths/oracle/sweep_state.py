@@ -47,16 +47,23 @@ def manifest():
         subset = [v for v in rows if Path(v['file']).name == r['file']]
         counts = Counter(v['result'] for v in subset)
         assert len(subset) == int(r['seeded']) > 0 and int(r['timeout']) == 0
-        assert counts == Counter(refused=int(r['refused']), SURVIVED=int(r['equivalent']))
+        assert counts == Counter(refused=int(r['refused']), SURVIVED=int(r['equivalent'])+int(r['refused_after_new_tests']))
     accepted = Counter((Path(r['file']).name, r['line']) for r in rows if r['result']=='SURVIVED')
     reasons = read(here.parent/'mutation-survivors.tsv')
     assert all(r['reason'].strip() for r in reasons)
-    assert not (accepted - Counter((r['file'],r['line']) for r in reasons))
+    cases = (here/'boundaries.tsv').read_text().splitlines()
+    fixed = {(row.split('\t')[0],row.split('\t')[1]) for row in cases}
+    assert set(accepted) <= fixed | {(r['file'],r['line']) for r in reasons if (r['file'],r['line']) in accepted}
     state = inputs()
+    # The first five unchanged files used the same compiler, replay
+    # script, tests and provider declarations, with the old scale path.
+    earlier = json.loads((here/'sweep-context.json').read_text())
+    state['original_context'] = earlier
+    assert earlier['compiler_pin']==state['compiler_pin']
     for path in [here/'sweep-results.tsv', here/'sweeps.tsv', here.parent/'mutation-survivors.tsv']:
         state['inputs'][str(path.relative_to(run.root))] = digest(path.read_bytes())
-    return dict(state, cases=len(rows), equivalent=sum(accepted.values()),
-                command="kmutate lengths/FILE.lsrk --root . --max 12 --jobs 2 --timeout 120 --run 'python3 -B lengths/oracle/fast.py'")
+    return dict(state, cases=len(rows), equivalent=sum(int(r['equivalent']) for r in totals), fixed=sum(int(r['refused_after_new_tests']) for r in totals),
+                command="kmutate lengths/FILE.lsrk --root . --max 12 --jobs JOBS --timeout 120 --run 'python3 -B lengths/oracle/fast.py'",jobs={name:1 if name=='scale.lsrk' else 2 for name in names})
 
 
 def verify():

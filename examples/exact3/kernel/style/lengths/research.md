@@ -204,3 +204,164 @@ font path. A private test now supplies negative zero to require the
 positive-zero default. A K recording uses a pair of writable slices
 with explicit retry. The callback still runs in Rust, which also
 holds the boxed public return values and thread-local bindings.
+
+## Shared imports and retained state on 3214567e
+
+[observed] The lead's original aggregate stopped in shared.waiting
+with `KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
+At 2eb275736a the direct shared/vendor.py invocation instead stopped
+in groups.py line 25 with `AssertionError: storage`. The storage
+ledger held a header and no rows. The aggregate still had the twelve
+assigned paths. The focused runner loads the lead's source manifests
+and calls the same production and module functions. It checks the
+declared imports, the generated shared API and the joined production
+body. The group overlay uses the lead's copy and set_resolved adapter
+with stock row transport. The lead retains the aggregate judgment.
+
+[design] The shared immutable comparison pool stores preorder pairs.
+The calc provider retains a local slot in each interned object. The
+length preparation and wire transfer additionally register the external
+identity for the duration of a call. A selected result can own a
+comparison even after a resolved row has become plain pixels. The
+adapter keeps the calc interner's typed hold alive. The palette and
+schema providers are reused from the style tree. Numeric text, base
+UTF-8, scale ROM and the SVG and color prerequisites are the lead's
+unchanged vendored sources. There is no new external parser, copied
+declaration or locally maintained dependency snapshot.
+
+[observed] The first generated longhand comparison stopped with
+
+    assertion `left == right` failed: projection 1213 "italic infpx/NaN \0\r\n+2serif\u{a0}"
+      left: Some(Number(NaN))
+     right: Some(Number(NaN))
+
+The new comparison checks NaNs by class and all other numbers by
+bits. The generator also compares the stack reply, canonical family
+key, scale substitution, wire cursor and release numeric metric
+lookup against stock. Wire generation covers every tag byte. The
+scalar generator reserves valid font-expression rows for the public
+patch comparison. It checks truncation of representative prefixes
+in the fixed stream corpus as well.
+
+[observed] The shorthand `edit raw,work,tree: Slice[u64]` left work
+and tree immutable. LSR0105 reported `expected MutSlice[u64], found
+Slice[u64]`. Each writable argument now has its own edit modifier.
+The API returns spans for borrowed type components and distinguishes
+an absent leading from an authored empty leading. The shared stack
+table is exercised with stored canonical keys. A caller-supplied
+closure receives the actual family spelling once. The shared color
+parser likewise cannot replace a generic function that can return
+any type from the unmodified token text.
+
+[observed] A prior 40-fault wire sample missed four changes to state
+guards. The initial repair still failed with
+`AssertionError: ['wireState', 'wireOr']`. A downstream mask check
+had refused the same malformed buffer. New tests use an exhausted
+stream with a short mask or destination. The prior 40-fault relative
+sample missed the exact fourteen-byte Apple prefix. The original loop
+cannot match any schema alias on that input. See mutation-survivors.tsv.
+The initial preflight of the post-merge mutations stopped at
+`AssertionError: ('noteClear', ['ks_len_take', 'test_ks_len_step_admission'])`.
+The site matcher now requires a unique production occurrence and ignores
+identical text in a private test. The tests still run unchanged against
+each altered implementation.
+
+[design] Sampling uses lengths/oracle/fast.py to compile the joined
+implementation and Rust corpus to Wasm with Lean. The check verifies
+the sampled inputs by digest. Additional tests for survivors run
+separately as positive controls on the three native arms and Wasm,
+then as independently altered declarations on the three native arms.
+The check requires every altered entry to fail and every original
+entry to pass. Where two comparisons share the same source line,
+both replacements are tried. No timeout is a refusal.
+
+[observed] The first combined fault run reported
+`AssertionError: ['references', 'terminalUnit']`. The two reference
+IDs in untouched output differed from one another, so the first
+assertion missed a skipped exact-capacity publication. The boundary
+test now compares both with the requested rows. The new shared
+scale lookup changed `source==5 and id<5` to `source==5`, preserving
+terminal radii. Interchanging the shared and local column paths had
+become equivalent. The duplicate path was removed and the new
+faults substitute the wrong column. A second scale sweep covers the
+simpler path. The earlier hashes for unchanged files are recorded
+in oracle/sweep-context.json.
+
+[observed] The first run with the scale simplification still had the
+old sweep ledger. It stopped with
+`AssertionError: ('sampled mutation results need refreshing', ['lengths/scale.lsrk'])`.
+The fresh scale sample refused 12 of 12. The six-file sample now has
+68 initial refusals, four covered by new cases and zero timeouts.
+
+[observed] A separate million public patches from seed 390317 run through
+both Rust executables. They contain nested sums, min, max and clamp,
+every possible first node tag, flipped bytes, truncations, repeated rows
+and trailing bytes. The two runs matched error variants and fields,
+cursor positions and the full re-encoded relative state. Of these
+304,002 succeeded, 335,832 failed with no published row and 360,166
+failed after publication. This exercises the comparison codec at its
+actual boundary with retained lengths. The calculation group owns the
+tree grammar and interning. The wire reader bounds each prefix at ten
+bytes and the comparison decoder borrows at most MAX_NODES * 10.
+
+[observed] The shared-host timing run over nine pairs of 140,000
+typeface projections measured 64.778 ms stock and 178.990 ms integrated
+as separate medians. The median of paired changes was +150.13%.
+Median peak RSS grew from 1,572,864 to 2,359,296 bytes. The stock
+control median was 51.731 ms, so the shared host adds visible noise.
+
+[observed] At 6af607bf61 the lead's aggregate command
+`./check.sh joined build` still stopped before K compilation.
+
+    File "oracle/groups.py", line 25, in groups
+        assert sorted(assigned)==sorted(r["rust_path"] for r in csv.DictReader(table)), name
+    AssertionError: storage
+
+The standalone lengths build succeeded with LANE_ROOT, RUST_TREE
+and EXACT3_BASE unset after loading the environment. The SHA-256
+digests matched the build with the disposable Rust tree available.
+
+| Output | SHA-256 |
+|---|---|
+| style.lsrk | a9f4616ce21b4bd1489eaca46e53c7ecde853027dba68dda20534728bf6ac752 |
+| abi/libstyle.a | 6bfb60d98f7c5d8bf65f5150dd86f4ffc82050341d265f13b4f23f834f974aa8 |
+| style.wasm | 4f85dd94971421b07677ab959dde015e9aea37c0e65ced15967adbcb9592a761 |
+
+The repository check finished in 46.43 seconds with 22 of 22 cap
+tests, valid issues, 337 LLP documents, 2,549 references, zero
+errors and zero unchecked references.
+
+[observed] An additional check used the generated public patch
+executables and the same KS_SKIP_K switch as the vector controls.
+The stock command was `lengths_patches stock FILE` and the overlay
+command was `lengths_patches integrated FILE`. Both printed
+`[304002, 335832, 360166]` without a fault. Omitting ks_len_advance,
+ks_calc_wire_tree or ks_pt_update failed the state comparison on
+patch 0. Omitting ks_len_encode hit the nonempty prefix assertion.
+Omitting ks_len_register hit the successful registration assertion.
+All five negative processes returned -6. This separate experiment
+does not increase the count of distinct skip checks in evidence.json.
+
+## Final lengths check at integration 6af607bf61
+
+[observed] Stock and overlay matched all 6,092 records. The replay
+passed 279 tests and the additional boundary suite passed five on
+all three native arms and Wasm. Native and Wasm each had 2,004
+Lean approvals and 1,324 residual sites. All 166 targeted faults
+and six boundary variants were refused. The generated examples
+ran inside the same command, including the public patch stream.
+The stock and integrated suites both passed 153 style and 30 SVG
+tests. The style suite reached 72 distinct bindings and the SVG
+suite reached 13. In the vector executable, 61 of 61 individual
+skips were refused. The skip count is limited to the lengths and
+property calls and three selected shared entries. The calculation
+and dependent groups maintain their own controls.
+
+[design] The wire row is complete for its own borrowed-stream
+interface. Its encoder emits bytes from the K prefix writer and its
+decoder publishes only on K's instruction. A font comparison is
+carried between two cursor calls, with the original reader advanced
+by the calculation provider. The surrounding live property snapshot
+is owned outside wire.rs. Ownership of that snapshot and the four
+other partial paths remains open as described in NOTES.md. These
+group results do not set the crate-wide rung.

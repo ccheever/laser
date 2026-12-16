@@ -1,0 +1,6 @@
+theme.lsrk	93	start>rows.len/6	start>=rows.len/6
+theme.lsrk	93	mode>4 or not num_utf8(query)	mode>=4 or not num_utf8(query)
+theme.lsrk	229	saved.len<3 or state.len<3	saved.len<3 and state.len<3
+metrics.lsrk	19	if number: return sc_number_in	if false: return sc_number_in
+metrics.lsrk	131	if choice==1: return ks_role	if false: return ks_role
+scale.lsrk	248	if used<=dst.len:	if used<dst.len:

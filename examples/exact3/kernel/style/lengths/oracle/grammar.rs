@@ -251,6 +251,15 @@ fn main() {
             .map(|v| v.name);
         assert_eq!(m1, m2, "metric {i} {name:?}");
         counts[4] += m1.is_some() as usize;
+        let ix = i % METRICS.len();
+        let col = COLS[(i / METRICS.len()) % 6];
+        let mut numeric = [0.0];
+        let answer = k::ks_len_metric(ix as u32, col as u32, true, 1., 1., &mut numeric).unwrap();
+        assert_eq!(
+            m::number_in(ix, col).map(f32::to_bits),
+            answer.then_some(numeric[0].to_bits()),
+            "number {i} {ix} {col:?}"
+        );
         let v = match i % 6 {
             0 => format!("#{}", g.n(90000)),
             1 => format!("italic {}px/{} {}", g.number(), g.number(), g.text()),
@@ -345,6 +354,11 @@ fn main() {
             )),
             "substitution {i} {text:?} {column:?}"
         );
+        assert_eq!(
+            scale::evaluate(&text, column).map(f32::to_bits),
+            c::evaluate(&text, column, false, false).map(|v| v.0.to_bits()),
+            "scale evaluation {i} {text:?}"
+        );
         let ids = scale::named_in(&text);
         assert_eq!(ids, c::names(&text), "names {i} {text:?}");
         counts[10] += (!ids.is_empty()) as usize;
@@ -357,7 +371,7 @@ fn main() {
                 supply(w)
             };
             let got = if mode == 2 {
-                c::fold(&text, lookup)
+                c::fold(&text, false, lookup)
             } else {
                 c::rewrite(&text, mode == 1, lookup)
             };
