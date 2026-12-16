@@ -75,7 +75,11 @@ are still missing for items.rs.
   owner. A slot supplies a copy and has no write-back or invalidation
   operation on the public vectors.
 
-Keep the earlier source-endpoint relaxation for both source files.
+The independent endpoints now use the published mapped_sources helpers
+on both paths. The private source and style maps live in an independent
+K session after projection. A typed arena-to-arena transfer across owner
+sessions would remove the temporary seven-word page loan. Clones use a
+five-word loan. Keep the u32 byte-order checks for both forms.
 
 ### Whitespace after adopting the published types
 
@@ -109,11 +113,11 @@ the lead's probe in check.sh join. Both keep all original tests intact.
 
 ### Combined inventory and audit replay
 
-The lead inventory counts the terminal empty field. The bidi ledger
-uses physical lines for its three files. The flow join verifies those
-lengths against Rust and converts the three counts only in a scratch
-copy for the lead checker. A single convention in groups.inventory
-and all ledgers would remove that extra step.
+The updated lead inventory accepts physical lines for this group.
+It also requires every implementation in the combined build. Please
+include itemize/buffer.lsrk as a native owner in the group manifest or
+in the lead owner list. The flow join adds it to the native manifest
+in scratch only when missing.
 
 The linked flow challenge changes the dirty fill after the native
 status check. The supplemental test must then see the altered byte.
@@ -121,7 +125,11 @@ One successful return from the probe alone cannot demonstrate this
 dependency. The paired supplemental probe also exercises the thirteen
 audit inputs, including the two Items clones.
 
-The current combined suites also miss te_lb_unpack, te_break_push
+The previous combined suites also missed te_lb_unpack, te_break_push
 and te_break_allows. The new oracle/break_probe.rs drives the
 private token stream and break state on each side after the normal
 suites. The lead can use the same paired probe for the core audit.
+
+The lead now probes the break cursor. The combined adapter also needs
+Parts::last and Parts::get_mut around the page transition. The paired
+test in oracle/break_probe.rs exercises those methods on both builds.

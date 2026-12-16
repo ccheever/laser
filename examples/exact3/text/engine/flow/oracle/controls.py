@@ -61,6 +61,14 @@ fn selected(id: i32) -> bool {
             wrong=dict(bool="false",u32="u32::MAX",i64="-1",i32="-1",u8="255")[ty]
             before=f"        if crate::selected({i}) {{return Ok({wrong});}}\n"
             after=f"        if crate::selected(-{i}) {{return Ok({wrong});}}\n"
+            if method=="map_read":
+                after+="""
+        if arg_dst.len()>=5 {
+            if crate::selected(10003) {arg_dst[2]^=1;}
+            if crate::selected(10004) {arg_dst[3]^=1;}
+            if crate::selected(10005) {arg_dst[4]^=1;}
+        }
+"""
             types[names[-1]]=ty
             expr=m[5].splitlines()[0].strip()
             if expr.startswith("Ok("):
@@ -152,6 +160,10 @@ def controls(deps):
         attempt=q.run("./controls","0",i,probe=True)
         assert (attempt.returncode==86 and f"injected {i}\n" in attempt.stdout
                 and "dirty output" in attempt.stdout),attempt.stdout[-600:]
+    for i in [10003,10004,10005]:
+        attempt=q.run("./controls","0",i,probe=True)
+        assert (attempt.returncode==86 and f"injected {i}\n" in attempt.stdout
+                and "comparison refused:" in attempt.stdout),attempt.stdout[-600:]
     fallback=dirty.bypass(q,opts)
     restored=stock.build(names,types,opts)
-    return dict(dirty_output=["byte","length"],bypass_refused=fallback,entries=names,stock_refused=restored,skip=[i for i in refused if i>0],replace=[-i for i in refused if i<0])
+    return dict(mapped_output=["start","end","style"],dirty_output=["byte","length"],bypass_refused=fallback,entries=names,stock_refused=restored,skip=[i for i in refused if i>0],replace=[-i for i in refused if i<0])
