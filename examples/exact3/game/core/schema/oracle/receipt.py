@@ -7,6 +7,7 @@ from pathlib import Path
 from toolchain import binaries
 from providers import paired
 from gauge import gauge
+from registered import check_registered
 from adapter.data import check_data
 from camp import check_camp
 from camp_replay import check_history
@@ -16,6 +17,7 @@ receipt = json.loads(Path("differential.json").read_text())
 receipt["rung2"]["mutations"] = json.loads(Path("mutations.json").read_text())
 counts = json.loads(Path("integration.json").read_text())
 assert all(counts[crate]["passed"] > 0 for crate in ("exact-game-core", "exact-game-drift"))
+receipt['registered'] = check_registered(root)
 receipt["path_projection"] = paired(root)
 receipt["wire_projection"] = gauge(root)
 receipt["camp_native"] = {"command": "python3 oracle/camp.py", **check_camp()}
