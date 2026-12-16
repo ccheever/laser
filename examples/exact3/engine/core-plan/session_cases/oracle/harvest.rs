@@ -19,6 +19,11 @@ include!("clock_case.rs");
 fn main() {
     the_clock_limit_holds_with_and_without_state();
     let plan = contract::compile(include_str!("state.contract")).unwrap();
+    let mut signed = exact_core_link::boot_at(&plan, 1, Default::default(), "/", -0., StyleColumn::Web).unwrap();
+    println!("start\t{}", signed.now().to_bits());
+    for delta in [-0., 0., -f64::from_bits(1), f64::from_bits(1), f64::from_bits(0x7ff0_0000_0000_0001)] {
+        let _ = step(&mut signed, delta);
+    }
     let mut s = exact_core_link::boot(&plan, 1, Default::default(), StyleColumn::Web).unwrap();
     println!("start\t{}", s.now().to_bits());
     for delta in [-1., -0., 0., f64::from_bits(1), f64::INFINITY, f64::NEG_INFINITY, f64::NAN, f64::MAX] {

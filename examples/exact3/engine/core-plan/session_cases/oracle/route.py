@@ -35,22 +35,12 @@ def harvest(run, rust, work, flags):
 
 
 def provider():
-    # The upstream driver places the invariant ahead of the loop guard.
-    loops = {
-        'vendor/route/codec': ('h[5]==0','depth<=128','h[5]!=0'),
-        'vendor/route/index': ('rtLen(a: todo, h: h)>=2 and h[5]==0','best>=0','rtLen(a: todo, h: h)<2 or h[5]!=0'),
-        'vendor/route/table': ('h[5]==0','row>=0','h[5]!=0'),
-    }
     parts = []
     for name in (ROUTE/'order').read_text().split():
         src = (ROUTE/(name+'.lsrk')).read_text()
-        if name in loops:
-            guard, bound, stop = loops[name]
-            old = f'while {guard}:\n    invariant {bound}'
-            assert src.count(old)==1
-            src = src.replace(old, f'while true:\n    invariant {bound}\n    if {stop}: break')
         if name.startswith('vendor/'):
             src = re.sub('^(from .*|@export_abi)$','',src,flags=re.M)
+            src = re.sub(r'^\t+', lambda m: '  '*len(m[0]), src, flags=re.M)
         parts.append(src)
     return '\n'.join(parts)
 
@@ -90,8 +80,8 @@ EDITS = [
 ]
 
 
-def pending(run, rust, work, flags):
-    """Keep the four real font cases for the missing styles and admission providers."""
+def font(run, rust, work, flags):
+    """Keep the four original assertions and capture parser inputs to the K selectors."""
     tests = rust/'engine/core-plan/tests'
     text = (tests/'routes.rs').read_text()
     name = 'route_font_size_checks_closed_alternatives_for_named_text_styles'
@@ -102,9 +92,11 @@ def pending(run, rust, work, flags):
     mark = '        (missing, guard_calls(&plan), named)'
     assert case.count(mark) == 1
     case = case.replace(mark, r'''        let calls = guard_calls(&plan);
-        println!("{source:?}\t{missing:?}\t{calls:?}\t{named}");
+        let n = missing.get("style-binding.computed").copied().unwrap_or_default();
+        assert_eq!(missing.len(), usize::from(n != 0));
+        println!("{source:?}\t{n}\t{calls}\t{named}\t{}", facts(&plan, CLOSED));
         (missing, calls, named)''')
-    (work/'font.rs').write_text(case + f'\nfn main() {{ {name}(); }}\n')
+    (work/'font.rs').write_text((HERE/'font.rs').read_text() + case + f'\nfn main() {{ {name}(); }}\n')
     run(2, 'rustc', '--edition=2024', *flags, work/'font.rs', '-o', work/'font', cwd=rust)
     data = run(2, './font')
     assert len(data.splitlines()) == 4

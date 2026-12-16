@@ -92,9 +92,7 @@ def row_source(op, values):
     if op == 'sample':
         fields.extend(['mounted: true', 'finish: 17'])
     call = f'cp_session_{fn}(' + ', '.join(fields) + ')'
-    if op == 'region':
-        call = f'({call}!=0)'
-    if op in ('sample','region','effects','mount'):
+    if op in ('sample','effects','mount'):
         expected = ('false','true')[expected]
     return f'return {call}=={expected}'
 
@@ -184,12 +182,24 @@ def setting_tests(data):
 
 SETTINGS = ['cp_session_setting_step','cp_session_settings','cp_session_no_settings','cp_session_mount']
 STORE_EDITS = [
+    ('slot_limit', 'size>slots.len', 'size>=slots.len'),
     ('uncommitted', 'phase==2 and not committed', 'phase==2 and committed'),
     ('bad_type', 'present and conforms', 'present or conforms'),
     ('nonpersistent', 'return flags==1', 'return flags==0'),
 ]
 
 TURN_EDITS = [
+    ('mount_bit', '(selection&4)!=0', '(selection&2)!=0'),
+    ('timer_bit', '(selection&CP_LINKS_TIMERS)!=0', '(selection&CP_LINKS_WINDOWS)!=0'),
+    ('both_tasks', 'tasks+=2', 'tasks=2'),
+    ('paginated', 'pages and (selection&CP_LINKS_PAGINATED)!=0', 'pages'),
+    ('region_callbacks', 'if not data or not questions: return 1', 'if not data or not questions: return 5'),
+    ('parent_width', 'if node>255 or bindings.len', 'if node>256 or bindings.len'),
+    ('parent_end', 'size>pool.len-start', 'size>=pool.len-start'),
+    ('sample_max', 'now<=9007199254740991.0', 'now<9007199254740991.0'),
+    ('sample_tie', 'now>=f64_from_bits(s.clock)', 'now>f64_from_bits(s.clock)'),
+    ('spend_boundary', 'if verdict>2: return 8', 'if verdict>=2: return 8'),
+    ('render_either', 'if not hit and not outer:', 'if not hit or not outer:'),
     ('text_limit', 's.read_u32_le(1)>67108864', 's.read_u32_le(1)>=67108864'),
     ('write_kind', 'CP_SESSION_CASES_WRITE: u32=1', 'CP_SESSION_CASES_WRITE: u32=2'),
     ('mount', '(selection&4)!=0 and needs', '(selection&4)!=0 or needs'),
