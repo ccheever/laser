@@ -141,7 +141,7 @@
       "recovered": 516,
       "output": [
         "error: test failed, to rerun pass `-p contract --test compile_cost`",
-        "thread '<unknown>' (6528951) has overflowed its stack",
+        "thread '<unknown>' (6662154) has overflowed its stack",
         "fatal runtime error: stack overflow, aborting",
         "error: test failed, to rerun pass `-p contract --test it`",
         "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -149,7 +149,7 @@
         "error: test failed, to rerun pass `-p contract --test ported`",
         "error: test failed, to rerun pass `-p contract --test preflight`",
         "error: test failed, to rerun pass `-p contract --test vnext`",
-        "thread '<unknown>' (6532873) has overflowed its stack",
+        "thread '<unknown>' (6664124) has overflowed its stack",
         "fatal runtime error: stack overflow, aborting",
         "error: 7 targets failed:"
       ]
@@ -295,7 +295,7 @@
       "recovered": 516,
       "output": [
         "error: test failed, to rerun pass `-p contract --test compile_cost`",
-        "thread '<unknown>' (6556987) has overflowed its stack",
+        "thread '<unknown>' (6691455) has overflowed its stack",
         "fatal runtime error: stack overflow, aborting",
         "error: test failed, to rerun pass `-p contract --test it`",
         "error: test failed, to rerun pass `-p contract --test llp1248_wave1`",
@@ -303,7 +303,7 @@
         "error: test failed, to rerun pass `-p contract --test ported`",
         "error: test failed, to rerun pass `-p contract --test preflight`",
         "error: test failed, to rerun pass `-p contract --test vnext`",
-        "thread '<unknown>' (6560764) has overflowed its stack",
+        "thread '<unknown>' (6702109) has overflowed its stack",
         "fatal runtime error: stack overflow, aborting",
         "error: 7 targets failed:"
       ]

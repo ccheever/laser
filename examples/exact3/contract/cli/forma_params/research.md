@@ -262,3 +262,7 @@ and templates made of several text pieces. Rust supplies source paths
 and digests. The K table probes to the next free slot, overwrites earlier
 values for a repeated path and compares in the order the loader supplies.
 Probes are bounded even in a full table.
+
+The last native case contains seven separate refusals. Four loads yield
+a parameter row and three fail before publishing any. All seven compare
+the rendered diagnostic using the stock source coordinates.

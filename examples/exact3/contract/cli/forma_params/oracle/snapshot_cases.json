@@ -1,4 +1,48 @@
 {
+  "forma_native_params::a_native_components_params_are_refused_as_a_contract_ones": [
+    [
+      1,
+      1,
+      false,
+      0
+    ],
+    [
+      1,
+      1,
+      false,
+      0
+    ],
+    [
+      1,
+      1,
+      false,
+      0
+    ],
+    [
+      0,
+      1,
+      true,
+      0
+    ],
+    [
+      0,
+      1,
+      true,
+      0
+    ],
+    [
+      0,
+      1,
+      true,
+      0
+    ],
+    [
+      1,
+      1,
+      false,
+      0
+    ]
+  ],
   "forma_package_params::a_package_design_setting_a_param_is_refused": [
     [
       2,
