@@ -1,0 +1,42 @@
+from "previews.lsrk" import cli_preview_default, cli_preview_option, cli_preview_message
+
+pub record CliPreviewIssue:
+	attr: u32
+	key: u32
+	start: u32
+	size: u32
+
+// Attribute text is a concatenation of name/value pairs. Each triple
+// gives the two exclusive ends and expression tag. The payload keeps all
+// numeric bits, including signed zero. Keep bad attributes in source order.
+@export_abi
+pub fn cli_preview_parse(text: Slice[u8], attrs: Slice[u32], bits: Slice[u64], edit state: Slice[u64], edit issues: Slice[u32], edit scratch: Slice[u8], edit messages: Slice[u8]) -> i64:
+	if attrs.len%3!=0 or attrs.len/3!=bits.len: return -2
+	if not cli_preview_default(edit state:): return -1
+	var errors: Arena[CliPreviewIssue]=arena_new(0)
+	var start: u32=0
+	for i in 0..<bits.len:
+		let mid=attrs[3*i]
+		let end=attrs[3*i+1]
+		if mid<start or end<mid or end>text.len: return -2
+		let name=text.tail(start).take(mid-start)
+		let value=text.tail(mid).take(end-mid)
+		let key=cli_preview_option(name:,kind: attrs[3*i+2],bits: bits[i],text: value,edit state:)
+		if key>7: return -2
+		if key!=0:
+			if not errors.push(CliPreviewIssue(attr: i,key: key,start: start,size: mid-start)): return -3
+		start=end
+	if errors.len>issues.len/3: return -1
+	var pos: u32=0
+	for j in 0..<errors.len:
+		let item=errors.at(j)
+		let name=text.tail(item.start).take(item.size)
+		let n=cli_preview_message(key: item.key,name:,edit dst: scratch)
+		if n<0 or n>as_i64(messages.len-pos): return -1
+		for k in 0..<as_u32(n):
+			messages[pos+k]=scratch[k]
+		pos+=as_u32(n)
+		issues[3*j]=item.attr
+		issues[3*j+1]=as_u32(item.key==7)
+		issues[3*j+2]=pos
+	return as_i64(errors.len)
