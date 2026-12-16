@@ -85,3 +85,22 @@ interval of 0.984 to 1.033. Median peak process RSS was 2,113,536 bytes
 for each arm on macOS, including startup. Raw samples are in
 benchmark.json. The interval includes 1. This microbenchmark says
 little about parsing, linking, transient storage or end-to-end builds.
+
+## SDK and host isolation
+
+The 55 ignored product cases also ran explicitly on the installed SDKs.
+They exercise a different path from the recipe tests. The tool made
+54 calls to at_core_initial. The Caltrain development check enters
+the Canvas provider directly. The separate promotion test drove nine
+archive job calls, including command release, and K selected Cargo's
+archive. Its first link exposed an error in our experiment. A macOS
+loader static library had entered an iOS simulator build. The retry
+used the original loader for iOS while keeping the K tool adapter
+on the host. The resulting executable passed the original symbol checks.
+
+Two hardware-independent guardrails helped with this run. Keep a
+separate Cargo target for a concurrent fixture checkout. Otherwise a
+rustdoc test can lose a dependency during another build. Retain the
+original source files underneath the SDK test even when the host
+exercises a replacement library. The loader experiment is local to
+the host, so the driver restores that dependency for nested SDK builds.

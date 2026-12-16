@@ -60,3 +60,30 @@ rustdoc invocation failed with `error[E0463]: can't find crate for
 exact_apple_tool` at host/macos/src/admit.rs:7. Serializing the two
 builds produced exit 0 across all 14 suites including rustdoc. The
 default driver runs them sequentially.
+
+## SDK-only cases
+
+The explicit linked `cargo test --offline --locked -p exact-apple-tool
+--test compile_products -- --test-threads=1 --ignored` ran 55 cases.
+48 passed. The seven failures fall into two groups.
+
+* Caltrain development type-check and both Canvas clock cases stop
+  in exact-apple-inputs at apple/inputs/captured.rs:728. The diagnostic
+  is `error[E0308]: mismatched types`, expected
+  `CoreDrawing<true, true, true, u32::MAX>`, found
+  `CoreEngine<true, true, true, u32::MAX>`.
+* The four device/simulator and release/development reference builds
+  fail compiling Swift. App.swift:97 and :101 report that SessionView
+  has no member `exportWindowRestorationActivity` or
+  `syncWindowAuthFence`. App.swift:105 also rejects the contains call.
+
+## Resolved simulator linkage
+
+A first run of `auto_promoted_tier2_builds_without_stress_lab`
+failed with “ld: building for 'iOS-simulator', but linking in object
+file … built for 'macOS'”. The counted-loader adapter had pulled its
+host archive into the simulator's static library. The SDK checker now
+restores just the original loader for the SDK phase, retaining the
+K tool adapter. The test built and inspected the linked simulator
+executable successfully. The initial failure and retry are recorded
+in the evidence. The loader remains linked for its own native tests.

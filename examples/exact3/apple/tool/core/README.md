@@ -72,6 +72,6 @@ The equivalent edit is explained in mutation-survivors.tsv.
 ## Scaffolding
 
 The local Rust adapter has 774 lines. The launcher, oracle, test drivers,
-test-only K and benchmark have 1,507 lines. The borrowed loader adapter has
+test-only K and benchmark have 1,568 lines. The borrowed loader adapter has
 263 lines. These totals exclude vectors, evidence, generated bindings
 and the 823 local production K lines.

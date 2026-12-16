@@ -39,6 +39,8 @@ def summarize(label,cmd,opts,filters,status):
         excerpt=text[text.rfind("---- "):] if "---- " in text else text[-2000:]
         row["output"]=excerpt[-2400:].replace(str(work),"$WORK").replace(str(work.parent),"$TARGET")
     if "--ignored" in filters:
+        import sdk_control
+        if status: row["diagnostics"]=sdk_control.failures(text,work)
         row["cases"]=re.findall(r"^test (\S+) \.\.\. (ok|FAILED)$",text,re.M)
     trace=work/(label+".calls")
     if trace.exists(): row["calls"]=dict(sorted(Counter(trace.read_text().splitlines()).items()))
@@ -164,7 +166,9 @@ def joined_cases(rows):
 
 def collect():
     rows=standalone()
+    import sdk_control
     rows["sdk"]=sdk()
+    rows["sdk_controls"]=sdk_control.compare(sys.modules[__name__],rows["sdk"])
     joined_cases(rows)
     return rows
 
@@ -189,7 +193,15 @@ def validate(rows):
     if sys.platform=="darwin":
         sdk_compile,sdk_tier=rows["sdk"]
         assert sdk_compile["passed"]+sdk_compile["failed"]==external["ignored"]
-        assert sdk_tier["passed"]+sdk_tier["failed"]==1
+        assert sdk_tier["passed"]==1 and not sdk_tier["exit"]
+        assert sdk_tier["calls"]["at_core_artifact"] and sdk_tier["calls"]["at_core_product"]
+        assert sdk_compile["calls"]["at_core_initial"]>0
+        for row in (sdk_compile,*rows["sdk_controls"]):
+            for name in row["failures"]:
+                keys=("exportWindowRestorationActivity","syncWindowAuthFence") if name.startswith("reference_") else ("E0308","CoreDrawing","CoreEngine")
+                messages=" ".join(row["diagnostics"][name]["diagnostics"])
+                assert all(k in messages for k in keys),(name,messages)
+        assert sorted(n for r in rows["sdk_controls"] for n in r["failures"])==sorted(n for r in rows["sdk"] for n in r["failures"])
     joined=rows["joined"]
     assert not joined["exit"] and joined["passed"]==core["passed"]
     for key in ("at_core_tier2_check","at_core_tier2_headers","at_packages_local_views","at_packages_can_reuse",
@@ -199,7 +211,9 @@ def validate(rows):
 def sdk():
     if sys.platform!="darwin":
         return []
-    return [suite("linked-sdk",pkg,["--test","compile_products"],["--ignored"]),
+    import sdk_control
+    with sdk_control.original(sys.modules[__name__],sdk_control.loader_paths):
+        return [suite("linked-sdk",pkg,["--test","compile_products"],["--ignored"]),
             suite("linked-promotion",pkg,["--lib"],["--ignored","selection::tests::tier2::auto_promoted_tier2_builds_without_stress_lab"])]
 
 def per_case():
