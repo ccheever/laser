@@ -638,3 +638,15 @@ are part of the provider experiment. The K stack now owns the
 traversal and memo decisions. Rust still owns the pointer map and
 recursive materialization. The [measurements](oracle/bench-branches-update7.txt)
 show a regression for both the section and the integrated workloads.
+
+### Final status at compiler 3214567e
+
+All 12 independent group checks and the lead check passed. The
+later provider comparisons passed separately. The final open file
+is `contract/types/src/lib.rs`. The syntax owner still lists
+`types_expansion` as partial at aa4e82d684. See the reproduction
+above for the unpublished view. Rust still supplies full expansion,
+the checked syntax lifetime, scope and recursive type objects,
+parts of expression inference and the public ternary pointer map.
+Keep the Rust implementation. Integrated performance regressed
+and no independent reviews ran under this lane's brief.

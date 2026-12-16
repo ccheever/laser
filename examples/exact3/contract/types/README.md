@@ -264,7 +264,7 @@ lends a byte range and retains the source spans. The edit distance row
 is an independent u32 loan. Syntax supplies cs_is_method and
 cs_argument. A sizing pass renders the fixed method or the generic
 form without its arbitrary name, then adds the name byte count.
-A short output loan stays untouched. Base snapshot 006 provides
+A short output loan stays untouched. Base snapshot 007 provides
 fields, number and text.
 
 ### Shadow declarations
@@ -442,10 +442,19 @@ reuse caches or let check.sh make private temporary directories.
 Use Python 3, Node, Rust 1.100.1, the offline Cargo cache and system
 ar with the compiler selected by K_PIN. Run the script from any directory.
 
-Every check verifies the SHA-256 of each base copy against snapshot
-006, including copies nested under route, num and engine/stdlib. In a
-repository checkout the runner also compares the files byte for byte
-against the published snapshot. Archives use the pinned digests.
+In the repository, compare every base copy to the newest published
+snapshot by content. In an archive, compare the nine copies to
+SHA-256 digests from 007. The six modules in use are identical in
+006 and 007, including the files nested under route, num and
+engine/stdlib.
+
+Before running the supplemental gates, `check.sh` verifies
+[the mutation inputs](inputs/audit-inputs.json). The key includes
+the compiler revision and binary, full vendor sources, Rust answer
+vectors, test program, mutation runner and assembled K. A changed
+key runs the affected sweep from its staged copy. Run
+`python3 oracle/input_audit.py --verify` to check just this step.
+The older lead ledger records historical runs separately.
 
 The oracle reads library paths from Cargo's compiler-artifact messages.
 The URL check compares the base whitespace predicate against char
@@ -501,6 +510,6 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 | Rust adapter including 37 lines for constant extraction | 1863 |
 | Rust benchmarks and allocator meter | 967 |
 | Rust producer and live checker fixtures | 915 |
-| Python runners | 2726 |
+| Python runners | 2777 |
 | K replay helpers and private state tests | 1238 |
 | Shell entry and Node Wasm runners | 23 + 158 |

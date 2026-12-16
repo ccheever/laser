@@ -647,3 +647,9 @@ the upstream source-vendor.py output for source, grammar and
 document, plus the published calls, expanded, expand_views and
 occurrences modules. Its expansion is still partial. No group
 is waiting for a new interface from contract-types.
+
+At 20:03 Pacific the independent run passed all twelve groups.
+The local integration branch remains aa4e82d684. All thirteen
+groups are ready and only the driver retains a partial row.
+General expansion and hygiene remain blocked on types_expansion
+in the syntax owner's SEAMS.tsv. See NEEDS.md and BLOCKERS.md.

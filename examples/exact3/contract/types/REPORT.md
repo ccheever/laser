@@ -3,9 +3,12 @@
 **The driver is the remaining partial file.** All 67 rows have
 rung 3 results for the behavior claimed. Of those, 61 are complete,
 five are replayed tests and one is partial. The joined application
-passed the type, analyzer and lower suites. The full independent
-group rerun is separate. Keep shipping Rust pending the driver,
-ownership checks and performance parity.
+passed the type, analyzer and lower suites. All twelve independent
+groups passed on compiler 3214567e. The lead and groups together
+matched 52,285 comparison vectors and passed 8,814 tests, with
+1,444 directed mutations rejected. The driver needs general
+syntax expansion and hygiene. Keep shipping Rust pending the
+driver, ownership checks and performance parity.
 
 | Highest tested rung | Files | Rust lines |
 |---|---:|---:|
@@ -2180,3 +2183,48 @@ passes 68 tests per target, including private stack transitions,
 with 1,320 approved and 273 retained sites. The root check invokes
 these gates and expansion before the original full run. They were
 run separately here while the original group rerun was in flight.
+
+
+### Independent rerun completed at 20:03 Pacific
+
+The [full gate](evidence.json) on 782c1f8dc1 finished with exit
+zero. All 12 independent groups passed in order. Their 50,570
+vectors, 8,576 tests and 1,307 directed mutations combine with
+1,715 vectors, 238 tests and 137 mutations from the lead. The
+61 shared tests and supplemental provider tests are separate.
+The joined Wasm observations reuse the same group vectors. Each
+Cargo overlay matched 285 active tests with three ignored. No
+test count here sums repeated runs of those tests.
+
+The aggregate evidence and 12 group files matched the compiler
+binary, pin, Rust inputs, production K hashes, group scripts,
+coverage hashes and recorded inventory. The 20:03 local sync
+still reported aa4e82d684. The owner of contract-syntax marks
+`types_expansion` partial for the 1,497 lines of lib.rs. This
+is the only unfinished row. It remains with the driver. There
+are no unclaimed groups. The other 12 are done.
+
+The full and supplemental gates recorded snapshot 006. Snapshot
+007 changes only the TOML implementation among K modules. All
+nine vendored copies here also match 007. The new content check
+accepted all nine in a repository and an isolated archive, then
+rejected a one-byte change to the scratch text module. No K or
+Rust implementation changed in this refresh.
+
+### Audit input verification
+
+The [mutation manifest](inputs/audit-inputs.json) identifies the
+compiler pin and binary, full provider files, fixed comparison
+vectors, runner and exact assembled test programs. The default
+check verifies them and reruns a changed input. The older
+1,200-change audit is historical and is not reused by this cache.
+Two interrupted trials in the refreshed input sweep needed an
+individual replay. The route position comparison was invalidated
+after 398 seconds. The harness summary stopped on its missing
+survivor. Replaying the same `>=` to `>` change passed all 68
+tests, consistent with the provider's own bounds check. Forcing
+the stale-lease condition to true timed out at 600 seconds and
+the summary rejected that result. Replaying the exact change
+failed all 15 expansion tests. The manifest preserves both original
+statuses and both replay hashes. Its four entries matched the
+independent audit counts and rechecked without a fresh mutation.

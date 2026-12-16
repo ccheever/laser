@@ -1,0 +1,208 @@
+{
+  "roster": {
+    "key": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+      "seed": 1,
+      "maximum": 40,
+      "inputs": {
+        "algebra/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
+        "inputs/branches.lsrk": "1b8eff70a24a6a08b05d8add47b02468dba1aa63acc17dd0e93dc5cf6111591b",
+        "inputs/roster.lsrk": "28316de5a533ad417226243d3f864d353d6a4dd185d4cda633c376ca1b28d1d8",
+        "inputs/route_loan.lsrk": "0e2b03a4d095eddb8736e02e3d26b5cc86e87faeec52ba1539019cccaa861236",
+        "oracle/branch_tests.lsrk": "15eed2f25eddbd59e0b13c3c03896c52106b19c421150459a5c3b856f00a5f4f",
+        "oracle/provider-vectors.txt": "a5a2a0de65f1669af2ace91cffea0646de0bfcb6bbb4af28e69230089881f031",
+        "oracle/provider_tests.lsrk": "47b52e6159e498a3ffa6a5957f5bcdb59327501acf2b50f0bfa9b7ec58ffd8a5",
+        "routes/table.lsrk": "37c6d623e2de02cba50192f556d3b517d8b10dded70f935446a2a004497cbd26",
+        "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/plan/shared/records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+        "vendor/plan/shared/stdlib.lsrk": "42c3ca1bc701b91a1e78b140e86eb13cbf38f94e65a43a3d0bb588bb6e3ba09e",
+        "vendor/route/chain.lsrk": "a5493aad18f01ff5be27bf29fa234b8afa36e92ef7603552171c57a9d38d6787",
+        "vendor/route/codec.lsrk": "a9e3c9a1883374663772067539643fa43e239ae0cc288c8b0b6e398facb1415e",
+        "vendor/route/index.lsrk": "f2233fc308f5c62d18bb486fa9e2467600cdc8a4bb46add6eba8d43b2c122db8",
+        "vendor/route/location.lsrk": "c2d6c86a1e0aaaef00cda223adaca03e2cb7d5077a13bb658e82b0265f126da3",
+        "vendor/route/shared/route_table.lsrk": "b6c3169bcfd2ab71a8e45de4ca3edba53cf69cf278e5a155aaaf8d7bae73d72a",
+        "vendor/route/table.lsrk": "78b26807647dbb14f4efac051606ec9bd06e671fd6665799fb5451385f3e342b",
+        "vendor/route/values.lsrk": "b819739696ee13654a3394f93b465d20b18d6d5ff3e13be66d2a82a8e05d84ea",
+        "vendor/route/vendor/location/store.lsrk": "7dff1b79171cf1a5d4642cfdab012fd85cce99b17cb7fd82016b00dd71f675c0",
+        "vendor/route/vendor/location/url.lsrk": "3b99bf815aa0d5a56f7c28642e4a86cd995c2bcb4e66846d2b401925cc666af3"
+      },
+      "staged": {
+        "input_mutant.py": "eac26710e9ed5466233f20ba993a6b5a4c6542ac6fb6229fddec787c92a89837",
+        "roster.lsrk": "28316de5a533ad417226243d3f864d353d6a4dd185d4cda633c376ca1b28d1d8",
+        "template": "4641700da77117f89c45f3a78fa2312022367776406c31f920b6c187438698f1"
+      }
+    },
+    "result": [
+      "roster",
+      23,
+      19,
+      4,
+      0,
+      "28316de5a533ad417226243d3f864d353d6a4dd185d4cda633c376ca1b28d1d8"
+    ]
+  },
+  "route_loan": {
+    "key": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+      "seed": 1,
+      "maximum": 40,
+      "inputs": {
+        "algebra/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
+        "inputs/branches.lsrk": "1b8eff70a24a6a08b05d8add47b02468dba1aa63acc17dd0e93dc5cf6111591b",
+        "inputs/roster.lsrk": "28316de5a533ad417226243d3f864d353d6a4dd185d4cda633c376ca1b28d1d8",
+        "inputs/route_loan.lsrk": "0e2b03a4d095eddb8736e02e3d26b5cc86e87faeec52ba1539019cccaa861236",
+        "oracle/branch_tests.lsrk": "15eed2f25eddbd59e0b13c3c03896c52106b19c421150459a5c3b856f00a5f4f",
+        "oracle/provider-vectors.txt": "a5a2a0de65f1669af2ace91cffea0646de0bfcb6bbb4af28e69230089881f031",
+        "oracle/provider_tests.lsrk": "47b52e6159e498a3ffa6a5957f5bcdb59327501acf2b50f0bfa9b7ec58ffd8a5",
+        "routes/table.lsrk": "37c6d623e2de02cba50192f556d3b517d8b10dded70f935446a2a004497cbd26",
+        "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/plan/shared/records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+        "vendor/plan/shared/stdlib.lsrk": "42c3ca1bc701b91a1e78b140e86eb13cbf38f94e65a43a3d0bb588bb6e3ba09e",
+        "vendor/route/chain.lsrk": "a5493aad18f01ff5be27bf29fa234b8afa36e92ef7603552171c57a9d38d6787",
+        "vendor/route/codec.lsrk": "a9e3c9a1883374663772067539643fa43e239ae0cc288c8b0b6e398facb1415e",
+        "vendor/route/index.lsrk": "f2233fc308f5c62d18bb486fa9e2467600cdc8a4bb46add6eba8d43b2c122db8",
+        "vendor/route/location.lsrk": "c2d6c86a1e0aaaef00cda223adaca03e2cb7d5077a13bb658e82b0265f126da3",
+        "vendor/route/shared/route_table.lsrk": "b6c3169bcfd2ab71a8e45de4ca3edba53cf69cf278e5a155aaaf8d7bae73d72a",
+        "vendor/route/table.lsrk": "78b26807647dbb14f4efac051606ec9bd06e671fd6665799fb5451385f3e342b",
+        "vendor/route/values.lsrk": "b819739696ee13654a3394f93b465d20b18d6d5ff3e13be66d2a82a8e05d84ea",
+        "vendor/route/vendor/location/store.lsrk": "7dff1b79171cf1a5d4642cfdab012fd85cce99b17cb7fd82016b00dd71f675c0",
+        "vendor/route/vendor/location/url.lsrk": "3b99bf815aa0d5a56f7c28642e4a86cd995c2bcb4e66846d2b401925cc666af3"
+      },
+      "staged": {
+        "input_mutant.py": "eac26710e9ed5466233f20ba993a6b5a4c6542ac6fb6229fddec787c92a89837",
+        "route_loan.lsrk": "0e2b03a4d095eddb8736e02e3d26b5cc86e87faeec52ba1539019cccaa861236",
+        "template": "188258ad56f4c9e66091cf4556aa324eefeb29fce6065c87f7d94884707877e4"
+      }
+    },
+    "result": [
+      "route_loan",
+      40,
+      31,
+      5,
+      4,
+      "0e2b03a4d095eddb8736e02e3d26b5cc86e87faeec52ba1539019cccaa861236"
+    ],
+    "retry": {
+      "file": "route_loan.lsrk",
+      "line": 14,
+      "was": ">=",
+      "became": ">",
+      "result": "SURVIVED",
+      "source_sha256": "7ebb658ad281883988b151ddd4f3db7c88a81b92091a5d461b006d94e7208b80",
+      "probe_sha256": "85dd5889dbb52aa93ac600214cc9bd822b4c42310d4fe3984feac6b61f05156f",
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 68,
+      "failed": 0,
+      "original_seconds": 398,
+      "original_status": "refused"
+    }
+  },
+  "branches": {
+    "key": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+      "seed": 1,
+      "maximum": 40,
+      "inputs": {
+        "algebra/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
+        "inputs/branches.lsrk": "1b8eff70a24a6a08b05d8add47b02468dba1aa63acc17dd0e93dc5cf6111591b",
+        "inputs/roster.lsrk": "28316de5a533ad417226243d3f864d353d6a4dd185d4cda633c376ca1b28d1d8",
+        "inputs/route_loan.lsrk": "0e2b03a4d095eddb8736e02e3d26b5cc86e87faeec52ba1539019cccaa861236",
+        "oracle/branch_tests.lsrk": "15eed2f25eddbd59e0b13c3c03896c52106b19c421150459a5c3b856f00a5f4f",
+        "oracle/provider-vectors.txt": "a5a2a0de65f1669af2ace91cffea0646de0bfcb6bbb4af28e69230089881f031",
+        "oracle/provider_tests.lsrk": "47b52e6159e498a3ffa6a5957f5bcdb59327501acf2b50f0bfa9b7ec58ffd8a5",
+        "routes/table.lsrk": "37c6d623e2de02cba50192f556d3b517d8b10dded70f935446a2a004497cbd26",
+        "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/plan/shared/records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+        "vendor/plan/shared/stdlib.lsrk": "42c3ca1bc701b91a1e78b140e86eb13cbf38f94e65a43a3d0bb588bb6e3ba09e",
+        "vendor/route/chain.lsrk": "a5493aad18f01ff5be27bf29fa234b8afa36e92ef7603552171c57a9d38d6787",
+        "vendor/route/codec.lsrk": "a9e3c9a1883374663772067539643fa43e239ae0cc288c8b0b6e398facb1415e",
+        "vendor/route/index.lsrk": "f2233fc308f5c62d18bb486fa9e2467600cdc8a4bb46add6eba8d43b2c122db8",
+        "vendor/route/location.lsrk": "c2d6c86a1e0aaaef00cda223adaca03e2cb7d5077a13bb658e82b0265f126da3",
+        "vendor/route/shared/route_table.lsrk": "b6c3169bcfd2ab71a8e45de4ca3edba53cf69cf278e5a155aaaf8d7bae73d72a",
+        "vendor/route/table.lsrk": "78b26807647dbb14f4efac051606ec9bd06e671fd6665799fb5451385f3e342b",
+        "vendor/route/values.lsrk": "b819739696ee13654a3394f93b465d20b18d6d5ff3e13be66d2a82a8e05d84ea",
+        "vendor/route/vendor/location/store.lsrk": "7dff1b79171cf1a5d4642cfdab012fd85cce99b17cb7fd82016b00dd71f675c0",
+        "vendor/route/vendor/location/url.lsrk": "3b99bf815aa0d5a56f7c28642e4a86cd995c2bcb4e66846d2b401925cc666af3"
+      },
+      "staged": {
+        "branches.lsrk": "1b8eff70a24a6a08b05d8add47b02468dba1aa63acc17dd0e93dc5cf6111591b",
+        "input_mutant.py": "eac26710e9ed5466233f20ba993a6b5a4c6542ac6fb6229fddec787c92a89837",
+        "template": "5fc9280a2dcdf503db0d9c747b404e433585fc4a87ae30d66b2473d0eb43ab5c"
+      }
+    },
+    "result": [
+      "branches",
+      40,
+      40,
+      0,
+      0,
+      "1b8eff70a24a6a08b05d8add47b02468dba1aa63acc17dd0e93dc5cf6111591b"
+    ]
+  },
+  "expansion": {
+    "key": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+      "seed": 1,
+      "maximum": 40,
+      "inputs": {
+        "inputs/expansion.lsrk": "0ffd7fc8f7759fbaa5776d87dcbb6803d3dbb9ff62756c54621acbf0efcf5c05",
+        "oracle/expansion-vectors.txt": "ab7fed56392418138223416b4c72323223432205222c9ce740c0b1dceb35fd6b",
+        "oracle/test_expansion.lsrk": "d6c678b321da403a48181ef961dcda39950f06ae892ccc12b70678ade786a92d",
+        "vendor/contract/syntax/aa4e82d684/calls.lsrk": "4e8d73bba13abdd126664b7df0de8ea826897d9d6d6644382412f62bceb1097d",
+        "vendor/contract/syntax/aa4e82d684/document.lsrk": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1",
+        "vendor/contract/syntax/aa4e82d684/expand_views.lsrk": "7b0ca397f800e7e379b052899b8df6b549dab890fc83f80beeaa4ef152211311",
+        "vendor/contract/syntax/aa4e82d684/expanded.lsrk": "a83444fa1e6306ea4f648263e05b4e8a06898a5b2e8c5539406e2ca0c9328c5d",
+        "vendor/contract/syntax/aa4e82d684/grammar.lsrk": "641a298cdd792aa0a59f956814cee42bec4e27b8dd91d39fba60f76decbe60c1",
+        "vendor/contract/syntax/aa4e82d684/occurrences.lsrk": "4426ad5674a7ba420189eefbdf1a71317c5546f36573448fd3201625800fe4b8",
+        "vendor/contract/syntax/aa4e82d684/source.lsrk": "2339e0739c804705398fd21621b9f752db799814a1c490e5f06ad53a38249a3a"
+      },
+      "staged": {
+        "calls.lsrk": "4e8d73bba13abdd126664b7df0de8ea826897d9d6d6644382412f62bceb1097d",
+        "document.lsrk": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1",
+        "expand_views.lsrk": "7b0ca397f800e7e379b052899b8df6b549dab890fc83f80beeaa4ef152211311",
+        "expanded.lsrk": "a83444fa1e6306ea4f648263e05b4e8a06898a5b2e8c5539406e2ca0c9328c5d",
+        "expansion.lsrk": "0ffd7fc8f7759fbaa5776d87dcbb6803d3dbb9ff62756c54621acbf0efcf5c05",
+        "grammar.lsrk": "641a298cdd792aa0a59f956814cee42bec4e27b8dd91d39fba60f76decbe60c1",
+        "input_mutant.py": "eac26710e9ed5466233f20ba993a6b5a4c6542ac6fb6229fddec787c92a89837",
+        "occurrences.lsrk": "4426ad5674a7ba420189eefbdf1a71317c5546f36573448fd3201625800fe4b8",
+        "source.lsrk": "2339e0739c804705398fd21621b9f752db799814a1c490e5f06ad53a38249a3a",
+        "template": "86192642df852aecd535427b57388a2b120a5b87fb0f0f26823b45767aeae7ee",
+        "wasm_probe.lsrk": "9d705b352a6afcf06a9d08bd8e3b49a60591028f457626c765332c48d2057668"
+      }
+    },
+    "result": [
+      "expansion",
+      40,
+      37,
+      1,
+      2,
+      "0ffd7fc8f7759fbaa5776d87dcbb6803d3dbb9ff62756c54621acbf0efcf5c05"
+    ],
+    "retry": {
+      "file": "expansion.lsrk",
+      "line": 9,
+      "was": "lease.revision!=0 or lease.errors!=0",
+      "became": "true",
+      "result": "refused",
+      "source_sha256": "a9da0230b247bb495e88e68a05bd092fd5a8aee2e7329d5c1032f43f2584ef4b",
+      "probe_sha256": "86192642df852aecd535427b57388a2b120a5b87fb0f0f26823b45767aeae7ee",
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 0,
+      "failed": 15,
+      "original_seconds": 600,
+      "original_status": "timeout"
+    }
+  }
+}
