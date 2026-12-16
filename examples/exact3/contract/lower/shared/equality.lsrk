@@ -1,0 +1,75 @@
+from "equality_ops.lsrk" import cl_components_type_ids, cl_sharing_thunks
+
+// A document revision owns the thunk sequence and one contiguous array
+// per temporary column. left and right are original thunk ordinals.
+pub record ClEquality:
+  generation: u64
+  document: u32
+  revision: u32
+  count: u32
+  left: u32
+  right: u32
+  status: u32
+
+// Preorder type runs include arities, carriers and interned name IDs.
+// Class IDs are the first identical signature in this batch.
+pub fn cl_shape_classes(tokens, ends: Slice[u32], edit classes: Slice[u32]) -> u32:
+  facets fuel
+  return cl_components_type_ids(tokens:, ends:, edit ids: classes)
+
+// Follow only strictly decreasing one-based links. A row without an
+// earlier candidate starts its own equivalence class.
+fn cl_equality_seek(edit job: ClEquality, link: u32, prior: Slice[u32], edit classes: Slice[u32]) -> u32:
+  facets fuel
+  var next=link
+  while job.left<job.count:
+    if next!=0:
+      job.right=next-1
+      return 1
+    classes[job.left]=job.left
+    job.left+=1
+    if job.left<job.count: next=prior[job.left]
+  job.right=4294967295
+  return 0
+
+pub fn cl_equality_begin(generation: u64, document, revision: u32, triples: Slice[u32], edit slots: Slice[u64], edit prior, edit classes: Slice[u32]) -> ClEquality:
+  facets fuel
+  requires document<4294967295 and revision<4294967295
+  let n=triples.len/3
+  var job=ClEquality(generation:, document:, revision:, count: n, left: 0, right: 4294967295, status: 2)
+  if classes.len<n: return job
+  job.status=cl_sharing_thunks(generation:, triples:, classes: triples.take(0), edit slots:, edit prior:)
+  if job.status==0:
+    let action=cl_equality_seek(edit job:, link: 0, prior:, edit classes:)
+    job.status=action
+  return job
+
+// Only syntax determines expression equality. A positive response
+// reuses the first representative, including for nonadjacent repeats.
+pub fn cl_equality_reply(edit job: ClEquality, generation: u64, document, revision, left, right: u32, equal: bool, prior: Slice[u32], edit classes: Slice[u32]) -> bool:
+  facets fuel
+  if job.status!=1 or job.generation!=generation or job.document!=document or job.revision!=revision: return false
+  if left!=job.left or right!=job.right or right>=left: return false
+  if prior.len<job.count or classes.len<job.count: return false
+  var link=prior[right]
+  if equal:
+    if classes[right]>right: return false
+    classes[left]=classes[right]
+    job.left+=1
+    link=0
+    if job.left<job.count: link=prior[job.left]
+  else if link>right:
+    return false
+  let action=cl_equality_seek(edit job:, link:, prior:, edit classes:)
+  job.status=action
+  return true
+
+// The second component pass owns the instance/span buckets and first
+// insertion per owner and class. Discard its output on any failure.
+pub fn cl_equality_finish(edit job: ClEquality, generation: u64, document, revision: u32, triples, classes: Slice[u32], edit slots: Slice[u64], edit prior: Slice[u32]) -> u32:
+  facets fuel
+  if job.status!=0 or job.generation!=generation or job.document!=document or job.revision!=revision: return 5
+  if triples.len/3!=job.count or classes.len<job.count: return 5
+  let status=cl_sharing_thunks(generation:, triples:, classes: classes.take(job.count), edit slots:, edit prior:)
+  if status==0: job.status=3
+  return status

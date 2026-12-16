@@ -1,5 +1,5 @@
 """One independent fault per predicate or kind of repair."""
-import re,subprocess
+import re,report
 edits=[
 (1,'event','a handler is named','a handlex is named'),
 (2,'rename','renamed: flags>=4','renamed: flags>4'),
@@ -69,11 +69,6 @@ def refuse(work,laser,source,raw,suite):
         pieces.append('  return true\n')
         names.append(name)
     (work/'faults.lsrk').write_text('\n'.join(pieces))
-    p=subprocess.run([laser,'test','faults.lsrk','--pilot-fuel','200000000'],cwd=work,text=True,
-                     stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    (work/'faults.log').write_text(p.stdout)
-    failed=re.findall(r'FAIL test_cl_diagnostics_fault_(\w+): pilot=Ok\(0\).*? 0 0`.*? 0 0`',p.stdout)
-    if not p.returncode or sorted(failed)!=sorted(names):
-        raise RuntimeError(f'Seeds without a three-arm rejection: {set(names)-set(failed)}\n'+p.stdout[-2200:])
-    print('refused',len(failed),'independent seeds',flush=True)
+    report.verify(work,laser,'faults.lsrk','faults',['test_cl_diagnostics_fault_'+name for name in names])
+    print('refused',len(names),'independent seeds',flush=True)
     return names

@@ -9,6 +9,8 @@ directory_in_range	at_directory
 directory_in_range	at_footer
 elf	at_elf
 entry	at_entry
+entry	at_entry_local
+entry	at_entry_offset
 exports	at_export_list
 exports	at_export_names
 exports	at_exports
@@ -30,6 +32,8 @@ product_badge	at_badging
 shader_bundle	at_shader
 shader_marker	at_wgsl
 signature	at_signature
+signature	at_signature_footer
+signature	at_signature_head
 signed_scheme	at_scheme
 signer	at_signer
 std_name	at_std

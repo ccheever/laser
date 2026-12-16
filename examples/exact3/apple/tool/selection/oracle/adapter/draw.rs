@@ -7,8 +7,8 @@ fn at_draw_run(plan:&exact_plan::Plan,resident:bool,mut query:impl FnMut()->AtDr
     let v=super::at_views::project(plan);
     let surfaces:Vec<_>=plan.surfaces.iter().flat_map(|s|[s.name.0,s.args.len]).collect();
     let mut ids=vec![0;plan.nodes.len()];
-    let mut colour=vec![0;256+2*v.text.len()];
-    let mut rows=vec![0;5+3*(4*plan.nodes.len()+plan.bindings.len())];
+    let mut colour=vec![0;256];
+    let mut rows=vec![0;5];
     let mut dst=Vec::new();
     let mut names=Vec::new();
     let mut ends=Vec::new();
@@ -26,8 +26,8 @@ fn at_draw_run(plan:&exact_plan::Plan,resident:bool,mut query:impl FnMut()->AtDr
                 };
                 continue
             },
-            -2=>{colour.resize(2*colour.len()+1,0);continue},
-            -1=>{rows.resize(2*rows.len()+1,0);continue},
+            -2=>{colour.resize(super::at_views::larger(colour.len()),0);continue},
+            -1=>{rows.resize(super::at_views::larger(rows.len()),0);continue},
             size if size>dst.len() as i64=>{dst.resize(size as usize,0);continue},
             _=>{}
         }
@@ -68,7 +68,7 @@ fn at_draw_fetch(mut host: impl FnMut(i64,&[u8])->(u32,Vec<u8>))->AtDrawReply {
             1..=3=>{(event,reply)=host(op,value);}
             4=>{
                 names.resize(reply.len(),0);
-                words.resize(3*reply.len(),0);
+                words.resize(super::at_views::roster_words(reply.len()),0);
                 let n=crate::at_bridge::at_selection_drawer_roster(&reply,&mut names,&mut words).unwrap();
                 if n == -2 { event=2; }
                 else {
@@ -86,7 +86,7 @@ fn at_draw_fetch(mut host: impl FnMut(i64,&[u8])->(u32,Vec<u8>))->AtDrawReply {
                 let mut diagnostic=vec![0;value.len()+128];
                 loop {
                     let n=crate::at_bridge::at_selection_drawer_error(&reply,value,&mut names,&mut diagnostic).unwrap();
-                    if n<0 { diagnostic.resize(diagnostic.len().checked_mul(2).unwrap(),0);continue }
+                    if n<0 { diagnostic.resize(super::at_views::larger(diagnostic.len()),0);continue }
                     assert!(n>0);
                     diagnostic.truncate(n as usize);
                     return Err(String::from_utf8(diagnostic).unwrap())

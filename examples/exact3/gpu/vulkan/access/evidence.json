@@ -1,13 +1,13 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "host": "Darwin arm64",
+  "host": "Linux x86_64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 63,
-    "total": 70,
-    "residual": 7,
-    "sha256": "474e471681a7207c43c46018261b8146ed86fe2d24c36610876dc57fb9bcedfb"
+    "approved": 652,
+    "total": 1151,
+    "residual": 499,
+    "sha256": "412546f7db2863b2283510ec0bc0dfe9f937ce7a203fc061660f7d4cc7c48c7e"
   },
   "native": {
     "cases": [
@@ -31,23 +31,556 @@
     ],
     "sha256": "23bc338d60072db6530b975a3479ff6860a388fdff566ee8ecdeaf712dd2ee7a"
   },
+  "expanded": {
+    "cases": [
+      "batches::ordered_batches",
+      "belt::policy",
+      "belt::readbacks",
+      "belt::recycle",
+      "hazards::distinct_stages",
+      "hazards::publications",
+      "hazards::scopes",
+      "hazards::snapshots",
+      "hazards::tests::a_barrier_names_the_write_access_once",
+      "hazards::tests::a_stage_and_access_pair_is_covered_only_by_a_barrier_that_reached_it",
+      "hazards::tests::a_write_waits_for_the_last_write_and_both_readers",
+      "hazards::tests::compute_stage_hazards_cover_transfer_compute_render_indirect_and_read_buffer",
+      "hazards::tests::visibility_restarts_at_each_layout_transition",
+      "legacy_masks",
+      "mapping::windows",
+      "pool::allocation_result",
+      "pool::leases",
+      "pool::pass_lifecycle",
+      "pool::raw_queries",
+      "retiring::completion",
+      "retiring::errors",
+      "ticks::counter_edges",
+      "ticks::tests::vulkan_timestamp_conversion_handles_valid_bits_wrap_and_period",
+      "transfer::reserve_ranges"
+    ],
+    "rust_controls": [
+      "pool::tests::vulkan_timestamp_conversion_handles_valid_bits_wrap_and_period"
+    ],
+    "bypasses_refused": [
+      "gv_access_scope",
+      "gv_access_table",
+      "gv_access_flush",
+      "gv_access_enter",
+      "gv_access_lower",
+      "gv_access_ticks",
+      "gv_access_reserve",
+      "gv_timestamp_begin",
+      "gv_timestamp_pass",
+      "gv_timestamp_finish",
+      "gv_timestamp_clear",
+      "gv_timestamp_query",
+      "gv_access_batches",
+      "gv_transfer_reserve",
+      "gv_transfer_prepare",
+      "gv_transfer_accepted",
+      "gv_transfer_finish",
+      "gv_transfer_abort",
+      "gv_transfer_reads",
+      "gv_access_window",
+      "gv_transfer_replies",
+      "gv_access_effect",
+      "gv_transfer_error",
+      "gv_access_publish",
+      "gv_access_dispatch",
+      "gv_access_retire",
+      "gv_access_observe",
+      "gv_transfer_collect",
+      "gv_transfer_push",
+      "gv_timestamp_loan",
+      "gv_timestamp_edge",
+      "gv_access_legacy"
+    ],
+    "sha256": "6197ee62f0f589c69ffa3d3518024ef6d8be73a51f1bb5cdbb8f4ad231033a07",
+    "replacements_refused": [
+      "gv_access_scope",
+      "gv_access_table",
+      "gv_access_flush",
+      "gv_access_enter",
+      "gv_access_lower",
+      "gv_access_ticks",
+      "gv_access_reserve",
+      "gv_timestamp_begin",
+      "gv_timestamp_pass",
+      "gv_timestamp_finish",
+      "gv_timestamp_clear",
+      "gv_timestamp_query",
+      "gv_access_batches",
+      "gv_transfer_reserve",
+      "gv_transfer_prepare",
+      "gv_transfer_accepted",
+      "gv_transfer_finish",
+      "gv_transfer_abort",
+      "gv_transfer_reads",
+      "gv_access_window",
+      "gv_transfer_replies",
+      "gv_access_effect",
+      "gv_transfer_error",
+      "gv_access_publish",
+      "gv_access_dispatch",
+      "gv_access_retire",
+      "gv_access_observe",
+      "gv_transfer_collect",
+      "gv_transfer_push",
+      "gv_timestamp_loan",
+      "gv_timestamp_edge",
+      "gv_access_legacy"
+    ],
+    "rust_refused": [
+      "gv_access_scope",
+      "gv_access_table",
+      "gv_access_flush",
+      "gv_access_enter",
+      "gv_access_lower",
+      "gv_access_ticks",
+      "gv_access_reserve",
+      "gv_timestamp_begin",
+      "gv_timestamp_pass",
+      "gv_timestamp_finish",
+      "gv_timestamp_clear",
+      "gv_timestamp_query",
+      "gv_access_batches",
+      "gv_transfer_reserve",
+      "gv_transfer_prepare",
+      "gv_transfer_accepted",
+      "gv_transfer_finish",
+      "gv_transfer_abort",
+      "gv_transfer_reads",
+      "gv_access_window",
+      "gv_transfer_replies",
+      "gv_access_effect",
+      "gv_transfer_error",
+      "gv_access_publish",
+      "gv_access_dispatch",
+      "gv_access_retire",
+      "gv_access_observe",
+      "gv_transfer_collect",
+      "gv_transfer_push",
+      "gv_timestamp_loan",
+      "gv_timestamp_edge",
+      "gv_access_legacy"
+    ]
+  },
   "replay": {
-    "vectors": 494,
-    "tests": 44,
+    "vectors": 1254,
+    "tests": 150,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ]
   },
+  "wasm": {
+    "passed": 150,
+    "lean": "1610/2184"
+  },
+  "leases": {
+    "passed": 6,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "witnesses": [
+      "repro/indirect_readback.lsrk",
+      "repro/trace.lsrk"
+    ],
+    "wasm": 6,
+    "lean": "713/1220",
+    "dependencies": {
+      "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+      "flight.lsrk": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
+      "encoder.lsrk": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
+      "query_pool.lsrk": "efecdf0ab010f834d70e0e5b4a449548c29fcd7fd5b1676e7143a9e80cdf4ebd",
+      "staging_belt.lsrk": "2bf5385444fe2f2a422c8434fdfc439265a4efb8270885b606b706bddb58cdf5",
+      "hazards.lsrk": "692eb5d38d609a3c4ea4305bbff2b949b62bcdb8932701610f7a3f7f29c4a4d1",
+      "objects.lsrk": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
+      "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+      "native_result.lsrk": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a"
+    }
+  },
+  "support": {
+    "tests": 4,
+    "trace": {
+      "cases": 7168,
+      "batches": 29267,
+      "filtered": 4118
+    },
+    "periods": {
+      "per_entry": 1000000,
+      "none": 645442,
+      "some": 354558
+    },
+    "indirect": {
+      "pairs": 17,
+      "windows": 34,
+      "bytes": 526600
+    },
+    "bypasses_refused": [
+      "gv_access_legacy",
+      "gv_transfer_push",
+      "gv_transfer_replies",
+      "gv_access_window"
+    ],
+    "charges": [
+      {
+        "cases": 20,
+        "overflow": 0,
+        "debug": 1
+      },
+      {
+        "cases": 20,
+        "overflow": 1,
+        "debug": 0
+      }
+    ]
+  },
   "mutations": {
-    "total": 40,
-    "refused": 40,
-    "equivalent": [],
-    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-    "inputs_sha256": "d7a305993b0e8c89810240534ebc364b3b65c82fd96be4d91fbbb4d649053db8"
+    "inputs": "c4b3973d7aee548850f04e8cfa33e6ced872b63f2d96fde69b0f59b1b0d79472",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "commands": [
+      {
+        "command": "cc -std=c11 -I $S/abi -c $S/sweep.c -o $S/sweep.o",
+        "exit": 0
+      },
+      {
+        "command": "kmutate $S/seed_hazards/hazards.lsrk --root $S/seed_hazards --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/hazards.tsv",
+        "exit": 0
+      },
+      {
+        "command": "kmutate $S/seed_access/access.lsrk --root $S/seed_access --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/access.tsv",
+        "exit": 0
+      },
+      {
+        "command": "kmutate $S/seed_timestamps/timestamps.lsrk --root $S/seed_timestamps --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/timestamps.tsv",
+        "exit": 1
+      },
+      {
+        "command": "kmutate $S/seed_legacy/legacy.lsrk --root $S/seed_legacy --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/legacy.tsv",
+        "exit": 0
+      },
+      {
+        "command": "kmutate $S/seed_transfer/transfer.lsrk --root $S/seed_transfer --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/transfer.tsv",
+        "exit": 0
+      },
+      {
+        "command": "kmutate $S/seed_effects/effects.lsrk --root $S/seed_effects --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk \"$S/guards\" > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc \"$S/sweep.o\" libmut.a -lm -o compare && ./compare --out $S/effects.tsv",
+        "exit": 0
+      }
+    ],
+    "files": {
+      "hazards.lsrk": {
+        "total": 40,
+        "refused": 40,
+        "survivors": [],
+        "stamp": "b293b9c9f32218822e253a62632e89e38cab4e45fb437b290ea9e72d4f886439",
+        "cases": "d2d91f28a418b397cef591a2eafb5a50a3425c7420b630006734b841c28e610a"
+      },
+      "access.lsrk": {
+        "total": 40,
+        "refused": 40,
+        "survivors": [],
+        "stamp": "96bcaea1284fa1b8afd6b19192f95500f7c90b492cdcbd63930e97c537241a78",
+        "cases": "1ae6c002dc64eb499d4ff6144b5a0446951b2548076def55a616382a9b270ff9"
+      },
+      "timestamps.lsrk": {
+        "total": 40,
+        "refused": 36,
+        "survivors": [
+          {
+            "file": "timestamps.lsrk",
+            "line": "14",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if n>GV_ACCESS_PASS_LIMIT: n=GV_ACCESS_PASS_LIMIT"
+          },
+          {
+            "file": "timestamps.lsrk",
+            "line": "39",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "if q.len<7: return 3"
+          },
+          {
+            "file": "timestamps.lsrk",
+            "line": "110",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "if op>5: return 4"
+          },
+          {
+            "file": "timestamps.lsrk",
+            "line": "120",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if q[7]>q[2]: q[7]=q[2]"
+          }
+        ],
+        "stamp": "bceb9489807bb4241887033e9026b5c9841abf09668431a0078f547832a7040b",
+        "cases": "484bd40c5a15c5e0be16958bdbfb11b66d3fd9cadc0faf2497c0f204ae0983b4"
+      },
+      "legacy.lsrk": {
+        "total": 40,
+        "refused": 40,
+        "survivors": [],
+        "stamp": "ba604ca514bc8ab046218e03d3f09e8e503b492caff0b2c1ff22882c835a0a7e",
+        "cases": "fa08e8ba6f220093f9e8967279920cf041374069ba8c337a57e509d272d5d971"
+      },
+      "transfer.lsrk": {
+        "total": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "transfer.lsrk",
+            "line": "113",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "var discard=false"
+          }
+        ],
+        "command": {
+          "command": "kmutate $S/original/transfer.lsrk --root $S/original --jobs 2 --max 40 --timeout 120 --fast if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk guards > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc fast.o libmut.a -lm -o compare && ./compare --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat hazards.lsrk access.lsrk timestamps.lsrk legacy.lsrk transfer.lsrk effects.lsrk guards > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc sweep.o libmut.a -lm -o compare && ./compare --out $S/transfer.lsrk.tsv",
+          "exit": 1
+        },
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "stamp": "8b328e14dea6089c12f0b61f23ab8cfb156b07676ce883a3019af8e85c5902cc",
+        "cases": "3e8b3504f771cdb09e53843ed0b9182bd20275a05310205f454a64bd2c5e7837"
+      },
+      "effects.lsrk": {
+        "total": 40,
+        "refused": 40,
+        "survivors": [],
+        "stamp": "d788aeb3743ad38d6a8b7eafb80aa34fa1a95d057aa5c829b5b81f4765ed2e65",
+        "cases": "227bf82c2cb25caf7759356d1164ea92a5663196067302bc849646cc8b69e0cc"
+      },
+      "publication.lsrk": {
+        "inputs": "982512707320394a9cd8df774d7a0c5a8c7a9397cb021a05dfd353bee3716b0a",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "commands": [
+          {
+            "command": "cc -std=c11 -I $S/owner_publication/abi -c $S/owner_publication/sweep.c -o $S/owner_publication/sweep.o",
+            "exit": 0
+          },
+          {
+            "command": "kmutate $S/owner_publication/publication.lsrk --root $S/owner_publication --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; { cat prefix; sed '/^from /d' publication.lsrk; cat suffix guards; } > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc sweep.o libmut.a -lm -o compare && ./compare --out $S/publication.tsv",
+            "exit": 1
+          }
+        ],
+        "total": 40,
+        "refused": 37,
+        "survivors": [
+          {
+            "file": "publication.lsrk",
+            "line": "41",
+            "class": "1",
+            "was": "pos==owners.len or owners.at(pos).staged!=0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "7",
+            "source": "if pos==owners.len or owners.at(pos).staged!=0: return 4"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "41",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "if pos==owners.len or owners.at(pos).staged!=0: return 4"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "old==live.len",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "6",
+            "source": "if old==live.len:"
+          }
+        ],
+        "stamp": "007bc74c131532515300a056b1121ebbdafd55b5edce56cce95b854bfa57e36f"
+      },
+      "dispatch.lsrk": {
+        "inputs": "a40175ab42f339a529117848ccf61323744d333d29ad9e0bc937f44407659f63",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "commands": [
+          {
+            "command": "cc -std=c11 -I $S/owner_dispatch/abi -c $S/owner_dispatch/sweep.c -o $S/owner_dispatch/sweep.o",
+            "exit": 0
+          },
+          {
+            "command": "kmutate $S/owner_dispatch/dispatch.lsrk --root $S/owner_dispatch --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; { cat prefix; sed '/^from /d' dispatch.lsrk; cat suffix guards; } > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc sweep.o libmut.a -lm -o compare && ./compare --out $S/dispatch.tsv",
+            "exit": 1
+          }
+        ],
+        "total": 40,
+        "refused": 36,
+        "survivors": [
+          {
+            "file": "dispatch.lsrk",
+            "line": "22",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "if grow<8: grow=8"
+          },
+          {
+            "file": "dispatch.lsrk",
+            "line": "23",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "if grow<rows: grow=rows"
+          },
+          {
+            "file": "dispatch.lsrk",
+            "line": "24",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "if grow>max_rows: grow=max_rows"
+          },
+          {
+            "file": "dispatch.lsrk",
+            "line": "27",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "if length>4294967295: length=4294967295"
+          }
+        ],
+        "stamp": "acaeeed9c2a24fabb37ca0952b48ff83dd2b174580b00b56aaa59391b0bbd812"
+      },
+      "retire.lsrk": {
+        "inputs": "1bc968902bab85128b69640a1dccbc352c2aac348f16abbc0646270898160c41",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "commands": [
+          {
+            "command": "cc -std=c11 -I $S/owner_retire/abi -c $S/owner_retire/sweep.c -o $S/owner_retire/sweep.o",
+            "exit": 0
+          },
+          {
+            "command": "kmutate $S/owner_retire/retire.lsrk --root $S/owner_retire --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; { cat prefix; sed '/^from /d' retire.lsrk; cat suffix guards; } > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc sweep.o libmut.a -lm -o compare && ./compare --out $S/retire.tsv",
+            "exit": 0
+          }
+        ],
+        "total": 40,
+        "refused": 40,
+        "survivors": [],
+        "stamp": "3ab2b37a9673b7eed34f4b331e5a4ba1aa598a450a45ead7a77a93a6bfcdbda6"
+      },
+      "staging.lsrk": {
+        "inputs": "ee92b0703297477dbaf2cc6f9c0f24db670e730868a96bb336d99d2a403345e8",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "commands": [
+          {
+            "command": "cc -std=c11 -I $S/owner_staging/abi -c $S/owner_staging/sweep.c -o $S/owner_staging/sweep.o",
+            "exit": 0
+          },
+          {
+            "command": "kmutate $S/owner_staging/staging.lsrk --root $S/owner_staging --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; { cat prefix; sed '/^from /d' staging.lsrk; cat suffix guards; } > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc sweep.o libmut.a -lm -o compare && ./compare --out $S/staging.tsv",
+            "exit": 1
+          }
+        ],
+        "total": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "staging.lsrk",
+            "line": "59",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "if q.len<9 or q[8]>=as_u64((q.len-9)/8): return 3"
+          }
+        ],
+        "stamp": "e99749e53d0664acd6c5b6d65ffc56ba7ada4b18374efd56e285f05e6ab64a47"
+      },
+      "pools.lsrk": {
+        "inputs": "bf281bf4868c4609681a344a93394189cb47666b6a6af497c78a37510ffa9317",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "commands": [
+          {
+            "command": "cc -std=c11 -I $S/owner_pools/abi -c $S/owner_pools/sweep.c -o $S/owner_pools/sweep.o",
+            "exit": 0
+          },
+          {
+            "command": "kmutate $S/owner_pools/pools.lsrk --root $S/owner_pools --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; { cat prefix; sed '/^from /d' pools.lsrk; cat suffix guards; } > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc sweep.o libmut.a -lm -o compare && ./compare --out $S/pools.tsv",
+            "exit": 1
+          }
+        ],
+        "total": 40,
+        "refused": 39,
+        "survivors": [
+          {
+            "file": "pools.lsrk",
+            "line": "19",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "if n>2048: n=2048"
+          }
+        ],
+        "stamp": "5e69bd7f23f7a46e3b4548116864e536519a3750c50f6cb7c2631c306107f0ea"
+      },
+      "barriers.lsrk": {
+        "inputs": "29d901f6d0078e0b8445cfbcd15faee58aa6b18781c894f1b95b4adfc910b9d1",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "commands": [
+          {
+            "command": "cc -std=c11 -I $S/owner_barriers/abi -c $S/owner_barriers/sweep.c -o $S/owner_barriers/sweep.o",
+            "exit": 0
+          },
+          {
+            "command": "kmutate $S/owner_barriers/barriers.lsrk --root $S/owner_barriers --jobs 2 --timeout 120 --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; { cat prefix; sed '/^from /d' barriers.lsrk; cat suffix guards; } > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc sweep.o libmut.a -lm -o compare && ./compare --out $S/barriers.tsv",
+            "exit": 0
+          }
+        ],
+        "total": 40,
+        "refused": 40,
+        "survivors": [],
+        "stamp": "c3ce4f9506f7a15d6c58c874f59258b6e2cc75c31a178f3a013c9a42f526f939"
+      }
+    }
   },
   "commands": [
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    },
     {
       "command": "rustc --version",
       "exit": 0
@@ -65,28 +598,837 @@
       "exit": 0
     },
     {
-      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/1cdf3e5fb5d5a6e4/out/gv_access-1cdf3e5fb5d5a6e4 --test-threads=1",
+      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_access_enter $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/1cdf3e5fb5d5a6e4/out/gv_access-1cdf3e5fb5d5a6e4 --test-threads=1",
+      "command": "GV_BYPASS=gv_access_enter $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_access_lower $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/1cdf3e5fb5d5a6e4/out/gv_access-1cdf3e5fb5d5a6e4 --test-threads=1",
+      "command": "GV_BYPASS=gv_access_lower $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_access_ticks $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/1cdf3e5fb5d5a6e4/out/gv_access-1cdf3e5fb5d5a6e4 --test-threads=1",
+      "command": "GV_BYPASS=gv_access_ticks $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_access_reserve $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/1cdf3e5fb5d5a6e4/out/gv_access-1cdf3e5fb5d5a6e4 --test-threads=1",
+      "command": "GV_BYPASS=gv_access_reserve $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_access --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_access_scope $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_table $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_flush $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_enter $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_lower $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_ticks $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_reserve $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_timestamp_begin $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_timestamp_pass $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_timestamp_finish $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_timestamp_clear $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_timestamp_query $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_batches $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_reserve $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_prepare $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_accepted $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_finish $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_abort $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_reads $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_window $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_replies $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_effect $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_error $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_publish $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_dispatch $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_retire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_observe $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_collect $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_transfer_push $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_timestamp_loan $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_timestamp_edge $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_access_legacy $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_scope $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_table $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_flush $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_enter $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_lower $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_ticks $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_reserve $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_timestamp_begin $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_timestamp_pass $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_timestamp_finish $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_timestamp_clear $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_timestamp_query $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_batches $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_transfer_reserve $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_transfer_prepare $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_transfer_accepted $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_transfer_finish $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_transfer_abort $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_transfer_reads $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_window $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_transfer_replies $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_effect $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_transfer_error $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_publish $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_dispatch $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_retire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_observe $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_transfer_collect $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_transfer_push $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_timestamp_loan $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_timestamp_edge $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_access_legacy $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_scope $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_table $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_flush $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_enter $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_lower $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_ticks $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_reserve $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_timestamp_begin $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_timestamp_pass $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_timestamp_finish $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_timestamp_clear $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_timestamp_query $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_batches $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_transfer_reserve $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_transfer_prepare $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_transfer_accepted $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_transfer_finish $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_transfer_abort $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_transfer_reads $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_window $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_transfer_replies $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_effect $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_transfer_error $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_publish $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_dispatch $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_retire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_observe $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_transfer_collect $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_transfer_push $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_timestamp_loan $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_timestamp_edge $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_access_legacy $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
       "exit": 101
     },
     {
       "command": "$LASER test $S/replay.lsrk --json",
       "exit": 0
+    },
+    {
+      "command": "$LASER build $S/portable.lsrk --target=wasm32 --release --lean -o $S/portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ../oracle/wasm.cjs $S/portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/leases/test.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/leases/test.lsrk --target=wasm32 --release --lean -o $S/leases/test.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ../oracle/wasm.cjs $S/leases/test.wasm",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --release --manifest-path $S/support/gpu/Cargo.toml --offline --locked -p exact-gpu-vulkan --test access_support --message-format=json -- --extern bridge=$S/libbridge.rlib --cfg feature=\"surface-tests\" -C overflow-checks=no -C debug-assertions=yes",
+      "exit": 0
+    },
+    {
+      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/37d53b5f57f10395/out/access_support-37d53b5f57f10395 --nocapture --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_access_legacy $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/37d53b5f57f10395/out/access_support-37d53b5f57f10395 --exact recorded_barriers",
+      "exit": 101
+    },
+    {
+      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_transfer_push $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/37d53b5f57f10395/out/access_support-37d53b5f57f10395 --exact indirect_windows",
+      "exit": 101
+    },
+    {
+      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_transfer_replies $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/37d53b5f57f10395/out/access_support-37d53b5f57f10395 --exact indirect_windows",
+      "exit": 101
+    },
+    {
+      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_access_window $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/37d53b5f57f10395/out/access_support-37d53b5f57f10395 --exact indirect_windows",
+      "exit": 101
+    },
+    {
+      "command": "cargo rustc --release --manifest-path $S/support/gpu/Cargo.toml --offline --locked -p exact-gpu-vulkan --test access_support --message-format=json -- --extern bridge=$S/libbridge.rlib --cfg feature=\"surface-tests\" -C overflow-checks=yes -C debug-assertions=no",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/02175e2136507c91/out/access_support-02175e2136507c91 --exact checked_charge --nocapture",
+      "exit": 0
     }
-  ]
+  ],
+  "controls": {
+    "exports": 32,
+    "skipped": 32,
+    "replaced": 32,
+    "rust_answers": 32,
+    "adapter_entries": [
+      "gv_access_dispatch",
+      "gv_access_effect",
+      "gv_access_enter",
+      "gv_access_legacy",
+      "gv_access_observe",
+      "gv_access_publish",
+      "gv_access_retire",
+      "gv_access_scope",
+      "gv_access_table",
+      "gv_access_ticks",
+      "gv_access_window",
+      "gv_timestamp_clear",
+      "gv_timestamp_edge",
+      "gv_timestamp_finish",
+      "gv_timestamp_loan",
+      "gv_timestamp_pass",
+      "gv_timestamp_query",
+      "gv_transfer_accepted",
+      "gv_transfer_collect",
+      "gv_transfer_error",
+      "gv_transfer_prepare",
+      "gv_transfer_push",
+      "gv_transfer_reads",
+      "gv_transfer_replies",
+      "gv_transfer_reserve"
+    ]
+  },
+  "sources": {
+    "hazards.lsrk": "709c3f4d0ce4454a367d409fb3aeb24739fd02cc85973beb4faa34b6eb4c41d1",
+    "access.lsrk": "474e471681a7207c43c46018261b8146ed86fe2d24c36610876dc57fb9bcedfb",
+    "timestamps.lsrk": "929853a4b3f418a12919eb8599625eff53a2c9c176117afe502b367e27dd15f9",
+    "legacy.lsrk": "f66eb4f70622e0f6e81efe4e75ca33dd2bf8a3f9a73829d1e7767561fd38a920",
+    "transfer.lsrk": "bb890094341defb9b83eb3e2c103051ee5ad905398a6da54931b34465f431686",
+    "effects.lsrk": "44ea7a404bdc2d5cdf67142bd3a7259b7e73f74c6143ca602f3e4158b86116fe",
+    "owner/publication.lsrk": "13359ceaf849c2826bfd5593778de8aaa978dcd89741e8e85f94a9d12bf5c713",
+    "owner/dispatch.lsrk": "be3e61c7856982765e851ced54955b1b251d59ec13fd41e58a963d4163d977b8",
+    "owner/retire.lsrk": "ea6584562fd025994e6f20d16598bddee2811ce6082f367aeb98b8e6e61998de",
+    "owner/staging.lsrk": "fed81cf85967ce5607c3160a61c0c85816387fe9bd9124286b9e26d61000885e",
+    "owner/pools.lsrk": "19ba4f973963166d09d1a9320902d296b165139331341997e1832e3195d8d0a9",
+    "owner/barriers.lsrk": "1a1871895146ab4fb2f8366da5d93b2c27f9f53e7a5df162532bf318f31d7470"
+  },
+  "integration": {
+    "traces": {
+      "name": "traces",
+      "command": "cargo test --manifest-path $S/integration/gpu/Cargo.toml --offline --locked --no-fail-fast -p exact-gpu-vulkan --features surface-tests --lib -- --ignored --exact surfaces::validated_surface_barrier_traces",
+      "exit": 101,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "errors": [
+        "test surfaces::validated_surface_barrier_traces ... FAILED",
+        "called `Result::unwrap()` on an `Err` value: \"Vulkan loader lists no VK_KHR_surface, which SurfacePlatform::Headless requires; fix: open the device for a platform whose extensions the loader lists\"",
+        "error: test failed, to rerun pass `-p exact-gpu-vulkan --lib`",
+        "error: 1 target failed:"
+      ],
+      "access_tests": [],
+      "linked": null
+    },
+    "surface": {
+      "name": "surface",
+      "command": "cargo test --manifest-path $S/integration/gpu/Cargo.toml --offline --locked --no-fail-fast -p exact-gpu-vulkan --features surface-tests --lib",
+      "exit": 0,
+      "passed": 118,
+      "failed": 0,
+      "ignored": 153,
+      "errors": [],
+      "access_tests": [
+        "hazards::tests::a_barrier_names_the_write_access_once",
+        "hazards::tests::a_stage_and_access_pair_is_covered_only_by_a_barrier_that_reached_it",
+        "hazards::tests::a_write_waits_for_the_last_write_and_both_readers",
+        "hazards::tests::compute_stage_hazards_cover_transfer_compute_render_indirect_and_read_buffer",
+        "hazards::tests::visibility_restarts_at_each_layout_transition",
+        "timestamps::tests::vulkan_timestamp_conversion_handles_valid_bits_wrap_and_period"
+      ],
+      "linked": [
+        "gv_access_batches",
+        "gv_access_dispatch",
+        "gv_access_effect",
+        "gv_access_enter",
+        "gv_access_flush",
+        "gv_access_legacy",
+        "gv_access_lower",
+        "gv_access_observe",
+        "gv_access_publish",
+        "gv_access_reserve",
+        "gv_access_retire",
+        "gv_access_scope",
+        "gv_access_table",
+        "gv_access_ticks",
+        "gv_access_window",
+        "gv_context_can_release",
+        "gv_context_find",
+        "gv_context_observe",
+        "gv_context_store",
+        "gv_encoder_find",
+        "gv_encoder_release",
+        "gv_encoder_store",
+        "gv_flight_find",
+        "gv_flight_prefix",
+        "gv_flight_store",
+        "gv_hazards_changed",
+        "gv_hazards_find",
+        "gv_hazards_store",
+        "gv_native_error",
+        "gv_native_find",
+        "gv_native_lost",
+        "gv_native_outcome",
+        "gv_native_store",
+        "gv_objects_find",
+        "gv_objects_publish",
+        "gv_objects_store",
+        "gv_query_pool_find",
+        "gv_query_pool_needed",
+        "gv_query_pool_store",
+        "gv_query_pool_take",
+        "gv_staging_belt_find",
+        "gv_staging_belt_return",
+        "gv_staging_belt_store",
+        "gv_submit_error",
+        "gv_timestamp_begin",
+        "gv_timestamp_clear",
+        "gv_timestamp_edge",
+        "gv_timestamp_finish",
+        "gv_timestamp_loan",
+        "gv_timestamp_pass",
+        "gv_timestamp_query",
+        "gv_transfer_abort",
+        "gv_transfer_accepted",
+        "gv_transfer_collect",
+        "gv_transfer_error",
+        "gv_transfer_finish",
+        "gv_transfer_prepare",
+        "gv_transfer_push",
+        "gv_transfer_reads",
+        "gv_transfer_replies",
+        "gv_transfer_reserve"
+      ]
+    },
+    "test_sources": 85,
+    "sha256": "2947a68b8d08c44f3e42e7780fef48335883b5f8db8fbb2d707a78ae650a87f7",
+    "passed": false,
+    "commands": [
+      {
+        "name": "stock",
+        "command": "cargo test --manifest-path $RUST_TREE/gpu/Cargo.toml --offline --locked --no-fail-fast -p exact-gpu-vulkan",
+        "exit": 101,
+        "passed": 166,
+        "failed": 1,
+        "ignored": 11,
+        "errors": [
+          "test vulkan_astc_negotiation_and_compressed_zero_init_pass_validation ... FAILED",
+          "expected TextureCompressionAstc refusal, got: create Vulkan instance: ERROR_LAYER_NOT_PRESENT; fix: provide a Vulkan 1.1 loader and any requested layer",
+          "error: test failed, to rerun pass `-p exact-gpu-vulkan --test astc_zero_init`",
+          "error: 1 target failed:"
+        ],
+        "access_tests": [
+          "hazards::tests::a_barrier_names_the_write_access_once",
+          "hazards::tests::a_stage_and_access_pair_is_covered_only_by_a_barrier_that_reached_it",
+          "hazards::tests::a_write_waits_for_the_last_write_and_both_readers",
+          "hazards::tests::compute_stage_hazards_cover_transfer_compute_render_indirect_and_read_buffer",
+          "hazards::tests::visibility_restarts_at_each_layout_transition",
+          "timestamps::tests::vulkan_timestamp_conversion_handles_valid_bits_wrap_and_period"
+        ],
+        "linked": []
+      },
+      {
+        "name": "overlay",
+        "command": "cargo test --manifest-path $S/integration/gpu/Cargo.toml --offline --locked --no-fail-fast -p exact-gpu-vulkan",
+        "exit": 101,
+        "passed": 166,
+        "failed": 1,
+        "ignored": 11,
+        "errors": [
+          "test vulkan_astc_negotiation_and_compressed_zero_init_pass_validation ... FAILED",
+          "expected TextureCompressionAstc refusal, got: create Vulkan instance: ERROR_LAYER_NOT_PRESENT; fix: provide a Vulkan 1.1 loader and any requested layer",
+          "error: test failed, to rerun pass `-p exact-gpu-vulkan --test astc_zero_init`",
+          "error: 1 target failed:"
+        ],
+        "access_tests": [
+          "hazards::tests::a_barrier_names_the_write_access_once",
+          "hazards::tests::a_stage_and_access_pair_is_covered_only_by_a_barrier_that_reached_it",
+          "hazards::tests::a_write_waits_for_the_last_write_and_both_readers",
+          "hazards::tests::compute_stage_hazards_cover_transfer_compute_render_indirect_and_read_buffer",
+          "hazards::tests::visibility_restarts_at_each_layout_transition",
+          "timestamps::tests::vulkan_timestamp_conversion_handles_valid_bits_wrap_and_period"
+        ],
+        "linked": [
+          "gv_access_batches",
+          "gv_access_dispatch",
+          "gv_access_effect",
+          "gv_access_enter",
+          "gv_access_flush",
+          "gv_access_legacy",
+          "gv_access_lower",
+          "gv_access_observe",
+          "gv_access_publish",
+          "gv_access_reserve",
+          "gv_access_retire",
+          "gv_access_scope",
+          "gv_access_table",
+          "gv_access_ticks",
+          "gv_access_window",
+          "gv_context_can_release",
+          "gv_context_find",
+          "gv_context_observe",
+          "gv_context_store",
+          "gv_encoder_find",
+          "gv_encoder_release",
+          "gv_encoder_store",
+          "gv_flight_find",
+          "gv_flight_prefix",
+          "gv_flight_store",
+          "gv_hazards_changed",
+          "gv_hazards_find",
+          "gv_hazards_store",
+          "gv_native_error",
+          "gv_native_find",
+          "gv_native_lost",
+          "gv_native_outcome",
+          "gv_native_store",
+          "gv_objects_find",
+          "gv_objects_publish",
+          "gv_objects_store",
+          "gv_query_pool_find",
+          "gv_query_pool_needed",
+          "gv_query_pool_store",
+          "gv_query_pool_take",
+          "gv_staging_belt_find",
+          "gv_staging_belt_return",
+          "gv_staging_belt_store",
+          "gv_submit_error",
+          "gv_timestamp_begin",
+          "gv_timestamp_clear",
+          "gv_timestamp_edge",
+          "gv_timestamp_finish",
+          "gv_timestamp_loan",
+          "gv_timestamp_pass",
+          "gv_timestamp_query",
+          "gv_transfer_abort",
+          "gv_transfer_accepted",
+          "gv_transfer_collect",
+          "gv_transfer_error",
+          "gv_transfer_finish",
+          "gv_transfer_prepare",
+          "gv_transfer_push",
+          "gv_transfer_reads",
+          "gv_transfer_replies",
+          "gv_transfer_reserve"
+        ]
+      },
+      {
+        "name": "dependent",
+        "command": "cargo test --manifest-path $S/integration/game/Cargo.toml --offline --locked --no-fail-fast -p exact-gpu-census",
+        "exit": 0,
+        "passed": 34,
+        "failed": 0,
+        "ignored": 13,
+        "errors": [],
+        "access_tests": [],
+        "linked": null
+      },
+      {
+        "name": "frames",
+        "command": "cargo test --manifest-path $S/integration/game/Cargo.toml --offline --locked --no-fail-fast -p exact-gpu-census --test frames -- --ignored --exact game_frames_on_both_executors",
+        "exit": 101,
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "errors": [
+          "test game_frames_on_both_executors ... FAILED",
+          "no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop support not compiled in, vulkan drivers/libraries could not be loaded, metal support not compiled in, dx12 support not compiled in, gl support not compiled in, webgpu support not compiled in",
+          "error: test failed, to rerun pass `-p exact-gpu-census --test frames`",
+          "error: 1 target failed:"
+        ],
+        "access_tests": [],
+        "linked": [
+          "gv_access_batches",
+          "gv_access_dispatch",
+          "gv_access_effect",
+          "gv_access_enter",
+          "gv_access_flush",
+          "gv_access_legacy",
+          "gv_access_lower",
+          "gv_access_observe",
+          "gv_access_publish",
+          "gv_access_reserve",
+          "gv_access_retire",
+          "gv_access_scope",
+          "gv_access_table",
+          "gv_access_ticks",
+          "gv_access_window",
+          "gv_context_can_release",
+          "gv_context_find",
+          "gv_context_observe",
+          "gv_context_store",
+          "gv_encoder_find",
+          "gv_encoder_release",
+          "gv_encoder_store",
+          "gv_flight_find",
+          "gv_flight_prefix",
+          "gv_flight_store",
+          "gv_hazards_changed",
+          "gv_hazards_find",
+          "gv_hazards_store",
+          "gv_native_error",
+          "gv_native_find",
+          "gv_native_lost",
+          "gv_native_outcome",
+          "gv_native_store",
+          "gv_objects_find",
+          "gv_objects_publish",
+          "gv_objects_store",
+          "gv_query_pool_find",
+          "gv_query_pool_needed",
+          "gv_query_pool_store",
+          "gv_query_pool_take",
+          "gv_staging_belt_find",
+          "gv_staging_belt_return",
+          "gv_staging_belt_store",
+          "gv_submit_error",
+          "gv_timestamp_begin",
+          "gv_timestamp_clear",
+          "gv_timestamp_edge",
+          "gv_timestamp_finish",
+          "gv_timestamp_loan",
+          "gv_timestamp_pass",
+          "gv_timestamp_query",
+          "gv_transfer_abort",
+          "gv_transfer_accepted",
+          "gv_transfer_collect",
+          "gv_transfer_error",
+          "gv_transfer_finish",
+          "gv_transfer_prepare",
+          "gv_transfer_push",
+          "gv_transfer_reads",
+          "gv_transfer_replies",
+          "gv_transfer_reserve"
+        ]
+      },
+      {
+        "name": "indirect",
+        "command": "cargo test --manifest-path $S/integration/gpu/Cargo.toml --offline --locked --no-fail-fast -p exact-gpu-vulkan --features corpus --lib -- --ignored indirect_arguments_match_the_equivalent_direct_draw",
+        "exit": 101,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "errors": [
+          "error: failed to run custom build command for `exact-gpu-vulkan v0.1.0 ($S/integration/gpu/vulkan)`",
+          "  provide the pinned validator with EXACT_SPIRV_VAL"
+        ],
+        "access_tests": [],
+        "linked": null
+      }
+    ]
+  }
 }

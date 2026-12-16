@@ -1,0 +1,48 @@
+// Canonical root stream. Cache ownership stays with the store. A zero
+// column root means no rows. A zero resource hash is still a real entry.
+fn gc_saves_blob_hash(data: Slice[u8]) -> u64:
+	let v=gd_hash_bytes(v: gd_hasher(), data:, rounds: 1)
+	return gd_finish(v:, rounds: 1, final_rounds: 3)
+
+record GcSavesDigest:
+	code: u32
+	value: u64
+
+// Resources are ordered id/root pairs. Capability frames hold name and
+// payload as two consecutive length-prefixed byte ranges. Move frames
+// come from gc_events_hash_moves and already include Sip's u64 lengths.
+@export_abi
+pub fn gc_saves_digest(tick: u64, hz: u32, seed: u64, args: Slice[u8], allocator: u64, resources: Slice[u64], pending, moves: Slice[u8], covers: bool, messages, cues: Slice[u8], emitted: u64, columns: Slice[u64], caps: Slice[u8]) -> GcSavesDigest:
+	let invalid=GcSavesDigest(code: 1, value: 0)
+	if resources.len%2!=0: return invalid
+	var h=gd_word(v: gd_hasher(), word: tick, rounds: 1)
+	h=gd_word(v: h, word: as_u64(hz), rounds: 1)
+	h=gd_word(v: h, word: seed, rounds: 1)
+	h=gd_word(v: h, word: GC_CHANCE_ID, rounds: 1)
+	h=gd_hash_bytes(v: h, data: args, rounds: 1)
+	h=gd_word(v: h, word: allocator, rounds: 1)
+	for i in 0..<resources.len:
+		h=gd_word(v: h, word: resources[i], rounds: 1)
+	h=gd_word(v: h, word: gc_saves_blob_hash(pending), rounds: 1)
+	h=gd_hash_raw(v: h, data: moves, rounds: 1)
+	if covers:
+		h=gd_word(v: h, word: gc_saves_blob_hash(messages), rounds: 1)
+		h=gd_word(v: h, word: gc_saves_blob_hash(cues), rounds: 1)
+	h=gd_word(v: h, word: emitted, rounds: 1)
+	for i in 0..<columns.len:
+		if columns[i]!=0: h=gd_word(v: h, word: columns[i], rounds: 1)
+	var r=gd_reader()
+	for i in 0..<caps.len:
+		if r.pos==caps.len: break
+		let at=r.pos
+		let name=gd_blob(edit r:, src: caps, text: true)
+		if r.code!=0: return invalid
+		let pos=r.pos
+		let count=gd_blob(edit r:, src: caps, text: false)
+		if r.code!=0: return invalid
+		if count==0: continue
+		let key=caps.tail(at+4)
+		let data=caps.tail(pos+4)
+		h=gd_hash_str(v: h, data: key.take(name), rounds: 1)
+		h=gd_word(v: h, word: gc_saves_blob_hash(data.take(count)), rounds: 1)
+	return GcSavesDigest(code: 0, value: gd_finish(v: h, rounds: 1, final_rounds: 3))

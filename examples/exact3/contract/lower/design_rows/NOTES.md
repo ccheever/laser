@@ -9,11 +9,11 @@ It copies the test blocks verbatim and adds the private dr_view module.
 Call it before a replacement of either original theme file. The
 standalone library aliases dr_ffi instead.
 
-At 03cc742837 all twelve published interfaces have consumers here.
-The Rust-to-K overlay exercises ten of them. The checked job and
-retained scan owners are available only in the K tests. The four
-open seams in SEAMS.tsv still affect the same 1,211 lines. The row
-stays partial at rung 3.
+After aa4e82d684 the published Design and Folding records both have
+runtime consumers in the retained query. The checked job and scan
+owners are still available only to K tests. Two entries for this row
+remain open in SEAMS.tsv, the diagnostic and font checks and declared
+icon and font identities. The row stays partial at rung 3.
 
 * **File, Attr and Expr.** Fonts::of lends the complete styles
   namespace, including each style's span, parameters, reduced-motion
@@ -28,15 +28,18 @@ stays partial at rung 3.
   the capture until its last query. A repeated use needs its own visit.
 * **Ty, Scope and locals.** cl_rows_types interns all Ty forms in
   postorder for grouping. cl_rows_lexical uses the checked scope walk
-  and ClValueScope to push and resolve let slots, restore the parent
+  and ct_scope_resolve to push and resolve let bindings, restore the parent
   and return misses. Pass the root checked file, frame and member
   tables, inferred type IDs and shape store for each retained ClTyping.
   The scan's Typing::pushed takes an opaque Rust closure. Supply its
   ordered binding edits and their type IDs for each external push.
   Detached operands have no checked visit for cl_facts_coercion.
-  Expose Ty::unify for the two ternary operands, including Unknown
-  fallback. Directional coercion alone cannot implement that merge.
-  The local store accepts at most 65,535 active slots.
+  cl_rows_unify now calls ct_ag_unify from contract/types/algebra
+  on the two detached operands and returns Unknown on a mismatch.
+  The same three unchanged vendor files are in expressions and
+  attributes. The join can deduplicate them by vendor-relative path.
+  Typing a let needs no VM slot. The native stress test resolves
+  the innermost binding at depths up to 65,536.
 * **Checked job and retained scan.** Call cl_rows_lend after a
   publishing cl_scan_bind, with the live ClCheckedJob, active region,
   ClScanOwner, scans, capture, generation, ticket and bound context.
@@ -73,14 +76,51 @@ stays partial at rung 3.
   source coordinates through publication. The last word borrows the
   original syntax span. Supply the shown_errors substitution against
   the bound context and its persistent expression ID.
-* **Design and Folding.** Expose profiles, synthetic expression folding,
-  parameter binding, the quiet refusal sink and the bound LowerCx per
-  design. Keep the actual names and bases behind cl_design_cached in
-  fold order. The current query admits projected fold edges for each
-  request. The quiet sink uses the shared theme defaults and inherited
-  flags. Profile and fold results still come from the Rust siblings.
+* **Design and Folding.** cl_rows_preview uses the shared Forma
+  grammar, source book, materializer, checked candidate and refusal
+  tables. It owns the synthetic overlay, numbering and retries.
+  cl_rows_folded attaches the borrowed name and base ranges to the
+  checked design, admits the completed fold and reads the cached
+  dependency table. The two projections are invocation-local.
+  Provide a retained source book ID and the original merged design ID
+  for both snapshots. The query receives a typed Design and a
+  Folding, or a closure returning a Design. It has no application
+  bytes, package home, source IDs, alias table, line bands or prior
+  probe sequence. Those cannot be reconstructed from merged tokens.
+  It borrows the unchanged declarations and materializes additions
+  against the application's name. No package is reparsed.
+* **Checker and binding.** Please expose check_design over the source
+  and selected token and parameter handles plus the vocabulary and
+  return the checked token names, roles, kinds, values by tuple,
+  names and bases in order, fallbacks and dial IDs or full diagnostics.
+  forma_probe_fold accepts explicit replies. It cannot evaluate an
+  override. The published value rows have no dependency list for
+  Left::reaches. Forma's private fallbacks and dials are inaccessible
+  on a detached Rust Folding. The existing external check supplies
+  the admitted value object and the failed attempt's diagnostics.
+  Also expose profile replacements and bind on that same generation,
+  including the synthetic names, ordered parameter tokens, quiet
+  refusal sink and bound LowerCx. Keep the prior context independent
+  and lazy. See the Folding entry in ../NEEDS.md.
+
+For the combined runner at aa4e82d684, please stage
+assets/oracle/document.rs as src/asset_document.rs and declare
+`mod asset_document;` in the scratch lib.rs. The group runner
+does this until the parent assets installer includes the module.
+The original parent run failed with E0432 and E0433 in bundled,
+fonts, color_profile, images and sounds.
 
 ## Calling convention
+
+The control node has eight u32 words. Two tag bounds and two attribute
+bounds precede the line, positional start, parent and positional end.
+The positional range indexes shallow expression triples. K requires a
+bare identifier equal to `switch` for the input checkbox shorthand.
+cl_control_roles_needs_styles lets a classless Rows::of borrow just
+its own attributes. Class-bearing calls still project the style table
+once per call because style_hosts has no shared per-view projection.
+The full view path projects that table once and interns spans by their
+syntax equality in first-use order.
 
 All row and span IDs are generation-local u32. Use CL_NONE for absence.
 Text is validated UTF-8 from syntax. All edited buffers are disjoint.
@@ -106,9 +146,16 @@ Discard tentative outputs after any failed call.
   font context, type and expression ordinals before grouping.
 * cl_rows_folded takes touched names followed by groups containing one
   owner and its names and bases, then literal spellings. Pass exclusive
-  string ends for each group. K admits the table, builds the reverse
+  string ordinals for the ends of names and bases in each group. K admits the table, builds the reverse
   edges and visits all candidates in the same invocation. Supply two
   edge words per reference. The other work sizes match cl_rows_select.
+* cl_rows_preview takes the application name, expression bytes,
+  exclusive ends, strict flags and optional rejected checker diagnostics
+  (line, column, ID end, message end). It returns the retry length, or
+  CL_NONE-1 for an invalid base design. CL_NONE rejects a bad projection
+  or a short loan. Each plan row is a synthetic line and two byte ranges
+  into the materialized loan. keep holds original expression ordinals.
+  oracle/adapter/preview.rs gives all scratch bounds.
 * cl_rows_document consumes the shared syntax postorder rows, cells,
   ranges, range kinds, edges and bytes. Allocate three declaration
   words per style and two output words per raw attribute. Success
@@ -117,6 +164,10 @@ Discard tentative outputs after any failed call.
   one end per call. Reserve seven root words, four scope words and
   four binding words per push. Each local hit returns a type result
   slot. CL_NONE requests lookup in the caller's root scope.
+* cl_rows_unify accepts two closed type trees encoded by the
+  contract/types/algebra tape. Split counts u32 words in the first
+  tree. The destination must hold the full input length. A successful
+  call publishes one tree and its word count, including Unknown.
 * cl_rows_types takes tag, first, auxiliary word and exclusive item end
   per type. Reserve three header words plus four per type, an edge
   and scratch word per item and one output ID per type.
@@ -201,3 +252,8 @@ the Plan body interner and adapt the checked Functions value-return
 convention for collections, sources, states and values. The group
 driver demonstrates this in scratch. See BLOCKERS.md for the errors
 on the unadapted join.
+
+The staged join passed the parent gates with the adaptations above.
+The 205 lower tests reached 22 bindings here and 177 engine-origin
+tests reached three. The standalone supplemental query supplies
+additional row coverage. See joined.json and oracle/joined-suites.tsv.

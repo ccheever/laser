@@ -2,24 +2,26 @@
   "coverage_files": 30,
   "coverage_lines": 6920,
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
+    "request_graph": "(2 modules): OK (7431.45 ms, 0 diags, 481/998 checks deleted)",
     "base": [
-      "vendor/base/fields.lsrk matches 003,004,005,006",
-      "vendor/base/number.lsrk matches 006",
-      "vendor/base/radix.lsrk matches 006",
-      "vendor/base/table.lsrk matches 003,004,005,006",
-      "vendor/base/text.lsrk matches 005,006"
+      "vendor/base/fields.lsrk matches 003,004,005,006,007",
+      "vendor/base/number.lsrk matches 006,007",
+      "vendor/base/radix.lsrk matches 006,007",
+      "vendor/base/table.lsrk matches 003,004,005,006,007",
+      "vendor/base/text.lsrk matches 005,006,007"
     ],
     "commands": [
       "python3 oracle/vendor.py",
+      "bash oracle/graph.sh",
       "laser build library.lsrk --release --lean --emit-abi abi",
       "laser build library.lsrk --release --lean --target=wasm32 -o library.wasm"
     ],
-    "lean": "972/1426 CheckIr sites approved by Lean, 454 residual, output writes completed",
-    "wasm": "built library (wasm32 freestanding, -O3, 221743 bytes, 6515.20 ms, elided=422, emitted=437, LEAN 972/1426)"
+    "lean": "1206/1682 CheckIr sites approved by Lean, 476 residual, output writes completed",
+    "wasm": "built library (wasm32 freestanding, -O3, 242589 bytes, 11817.99 ms, elided=539, emitted=457, LEAN 1206/1682)"
   },
   "rung2": {
     "audit_mutants": [
@@ -39,10 +41,10 @@
       "bash oracle/generated.sh",
       "bash oracle/integrate.sh",
       "bash oracle/observe.sh reference",
-      "laser test replay.lsrk",
+      "laser test replay.lsrk --json",
       "laser build wtests.lsrk --target=wasm32 --release --lean",
       "node oracle/wasm.js tests.wasm",
-      "bash oracle/km.sh $(grep -v vendor modules)"
+      "python3 oracle/validate.py"
     ],
     "build_effects": 44,
     "launches": 12,
@@ -52,6 +54,7 @@
     "source": 46,
     "generated": [
       "generated Unicode counters 1000000",
+      "generated held label queues 1000000",
       "generated text 1000000",
       "generated row options 1000000",
       "mode 1 refusals 23438",
@@ -64,11 +67,12 @@
       "mode 8 refusals 39063",
       "generated 8000000",
       "single-node frames 8192 historical ids 4096 map rebuilds 14",
-      "floating result comparisons 98",
+      "floating result comparisons by bits 706524, f64 inputs 78, f32 inputs 78",
       "Unicode whitespace scalars 1112064",
       "bulk intervals 3 vs libm. Platform differences and max ULP for log10 and powf [0, 0] [0, 0]",
       "generated schedule names, phase labels and launch arguments 1000000 each. Schedule refusals 702596"
     ],
+    "portable_facts": 128,
     "vectors": {
       "row": 216,
       "result": 31,
@@ -90,112 +94,157 @@
           "7",
           "7",
           "11"
-        ]
+        ],
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "38039943356f6bfcd9a895513c9a4032a4edf2866fc1cd15b3aa2cdd4624bf4b"
       },
       "sources.lsrk": {
         "seeded": 40,
         "refused": 39,
         "survived": [
           "17"
-        ]
+        ],
+        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "sha256": "7c3694f4302fe6777b98e18caa059b586222c7520a8a6c5577f1178086012000"
       },
       "rows.lsrk": {
         "seeded": 40,
         "refused": 39,
         "survived": [
           "82"
-        ]
+        ],
+        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "sha256": "2f58bfb93c0fa889c88103b19bdc01c0e7edbcc96530e95e66f203e101283c4c"
       },
       "judge.lsrk": {
         "seeded": 40,
         "refused": 40,
-        "survived": []
+        "survived": [],
+        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "sha256": "e5fd9f1d986ecbbdec0273ea94f4648dd580159aae4bbde24bb6390fec47fbb3"
       },
       "phases.lsrk": {
         "seeded": 40,
         "refused": 40,
-        "survived": []
+        "survived": [],
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "de12667bd4bd95787ec3c0d777b2fe56b340d7215b0ce275b0325e5e58792251"
       },
       "calibrate.lsrk": {
         "seeded": 8,
         "refused": 8,
-        "survived": []
+        "survived": [],
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "b93cc9ce5255e64dfa27ea9b709e5fb497f2234e4e44ca10ac9d68641bad4e8d"
       },
       "notes.lsrk": {
         "seeded": 8,
         "refused": 8,
-        "survived": []
+        "survived": [],
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "c1da8a662c01d72c8a17694c1e79d992a6da3344219b681c7194b3472d99c109"
+      },
+      "requests.lsrk": {
+        "seeded": 8,
+        "refused": 8,
+        "survived": [],
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "31b9af4ac945d5490cb97fa1babc1a9c13ef17a9e69ee3193e9c72a56f7919dc"
       },
       "drive.lsrk": {
         "seeded": 8,
         "refused": 8,
-        "survived": []
+        "survived": [],
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "aebec39140ee161ab5b3f0061d0094f073ff84044b7fca028f67f81575c5e3db"
       },
       "classes.lsrk": {
         "seeded": 8,
         "refused": 8,
-        "survived": []
+        "survived": [],
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "3da25990682f9253e2529ae3344e07a3e67db4b2a7b19b8118c48669d219867c"
       },
       "lib.lsrk": {
         "seeded": 8,
         "refused": 8,
-        "survived": []
+        "survived": [],
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "781898699cbb6094867ff0d5fafd10ee2055b23b51d1ab0b583574dee0ba882f"
       },
       "examples.lsrk": {
         "seeded": 40,
         "refused": 40,
-        "survived": []
+        "survived": [],
+        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "sha256": "5d44848e483bf174168395824e7011469e66b50d26ec4280434a2eb31e81173a"
       },
       "compare.lsrk": {
         "seeded": 8,
         "refused": 7,
         "survived": [
           "32"
-        ]
+        ],
+        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "sha256": "0cd18a626396f70973e083810d41a0ef30d00f82320305209e0858d92e05dd6c"
       },
       "accounting.lsrk": {
         "seeded": 8,
         "refused": 8,
-        "survived": []
+        "survived": [],
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "440d610f5b128550ee10b1c1379cbb6081f28f2d4f4c00045cd306bbe12d2341"
       },
       "build.lsrk": {
         "seeded": 40,
         "refused": 39,
         "survived": [
           "35"
-        ]
+        ],
+        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "sha256": "00a0712a1ffe4ff88b6b645097fc270586b76c2acaa7b91f897a10e0d3c5f836"
       },
       "launch.lsrk": {
-        "seeded": 33,
-        "refused": 32,
+        "seeded": 40,
+        "refused": 39,
         "survived": [
-          "21"
-        ]
+          "22"
+        ],
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "7dd7762ce4d8e160435cafd0da07edda31fcdc02ded4051ced82e99bc687aa0f"
       },
       "option.lsrk": {
         "seeded": 24,
         "refused": 24,
-        "survived": []
+        "survived": [],
+        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "sha256": "485f411230792292e76226a7c471ad563fecabf3360a38104a9fd3a69f450b0f"
       },
       "verdict.lsrk": {
         "seeded": 40,
         "refused": 40,
-        "survived": []
+        "survived": [],
+        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "sha256": "2f4e1d557f451f4373d4584836abbd8afb7bebc1b6208072602ed1928926828e"
       },
       "actions.lsrk": {
         "seeded": 8,
         "refused": 8,
-        "survived": []
+        "survived": [],
+        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "sha256": "7fe2b41e5e04ab6fc64cd1256d67d63c937db3275d1491e392552b1c751942c4"
       },
       "frames.lsrk": {
         "seeded": 8,
         "refused": 8,
-        "survived": []
+        "survived": [],
+        "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "sha256": "cb028a09d935bcbe2d5e3ce7603950030a5ff50d6d80e1d352f110a385d17c66"
       }
     },
-    "grid_mutant": "FAIL test_cc_grid0: pilot=Ok(0) arm1=`test_cc_grid0 0 0` arm2=`test_cc_grid0 0 0`",
-    "tests": "193/193 passed (Native -O3 == ASan/UBSan == Pilot) in 10201.21 ms",
-    "wasm": "193 wasm replays"
+    "grid_mutant": "FAIL test_cc_grid0: pilot=Ok(0) arm1=`test_cc_grid0 0 0` arm2=`test_cc_grid0 0 0` (/home/ccheever/k-port/lanes/engine-core-cost/scratch/target/cc-audit/fault.lsrk)",
+    "tests": "226/226 passed (native-o3, native-asan-ubsan, pilot)",
+    "wasm": "226 wasm replays"
   },
   "rung3": {
     "commands": [
@@ -215,7 +264,7 @@
           "failed": 0,
           "ignored": 6,
           "supplemental": {
-            "passed": 9,
+            "passed": 10,
             "failed": 0,
             "ignored": 9
           }
@@ -231,11 +280,11 @@
           "launch_core passed"
         ],
         "profile": [
-          "HELD press-head 100815 times",
-          "HELD reply-one-head 305 times",
-          "HELD insert-tail 299 times",
-          "HELD move-head-to-tail 133 times",
-          "HELD notes-type 86254 times"
+          "HELD press-head 68021 times",
+          "HELD reply-one-head 244 times",
+          "HELD insert-tail 225 times",
+          "HELD move-head-to-tail 92 times",
+          "HELD notes-type 55454 times"
         ],
         "debug_edges": [
           "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
@@ -295,7 +344,7 @@
           "output": [
             "    notes_counted_work",
             "    rows_counted_work",
-            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.15s"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.79s"
           ]
         },
         "table": {
@@ -321,7 +370,7 @@
             " right: 1",
             "    table_work_obeys_its_laws",
             "    the_laws_refuse_a_region_rendered_whole",
-            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 24.19s",
+            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 36.12s",
             "error: test failed, to rerun pass `-p exact-core-cost --test table`",
             "error: 1 target failed:"
           ]
@@ -350,7 +399,7 @@
             "PHASE {\"core_live\":82540630,\"core_peak\":82546017,\"n\":10000,\"phase\":\"type\"}",
             "PHASE {\"core_live\":82531506,\"core_peak\":82567064,\"n\":10000,\"phase\":\"back\"}",
             "CORE a note after typing: 8232 bytes, list-reply peak: 9223 bytes/note",
-            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.52s"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.76s"
           ]
         }
       },
@@ -360,7 +409,7 @@
           "failed": 0,
           "ignored": 6,
           "supplemental": {
-            "passed": 9,
+            "passed": 10,
             "failed": 0,
             "ignored": 9
           }
@@ -376,11 +425,11 @@
           "launch_core passed"
         ],
         "profile": [
-          "HELD press-head 88140 times",
-          "HELD reply-one-head 614 times",
-          "HELD insert-tail 638 times",
-          "HELD move-head-to-tail 162 times",
-          "HELD notes-type 89118 times"
+          "HELD press-head 55932 times",
+          "HELD reply-one-head 517 times",
+          "HELD insert-tail 475 times",
+          "HELD move-head-to-tail 119 times",
+          "HELD notes-type 57334 times"
         ],
         "debug_edges": [
           "LAW core x input 0.25 judged [(10, 100, 0.25, 1.25), (10, 1000, 0.25, 1.25), (10, 10000, 0.25, 1.25)]",
@@ -440,7 +489,7 @@
           "output": [
             "    notes_counted_work",
             "    rows_counted_work",
-            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.42s"
+            "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.06s"
           ]
         },
         "table": {
@@ -466,7 +515,7 @@
             " right: 1",
             "    table_work_obeys_its_laws",
             "    the_laws_refuse_a_region_rendered_whole",
-            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 21.47s",
+            "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 31.58s",
             "error: test failed, to rerun pass `-p exact-core-cost --test table`",
             "error: 1 target failed:"
           ]
@@ -495,7 +544,7 @@
             "PHASE {\"core_live\":82540630,\"core_peak\":82546017,\"n\":10000,\"phase\":\"type\"}",
             "PHASE {\"core_live\":82531506,\"core_peak\":82567064,\"n\":10000,\"phase\":\"back\"}",
             "CORE a note after typing: 8232 bytes, list-reply peak: 9219 bytes/note",
-            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.55s"
+            "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.72s"
           ]
         }
       }
@@ -560,7 +609,7 @@
     "matched_counted_lines": 40,
     "matched_table_lines": 191,
     "negative_control": [
-      "119 generated runtime bindings replaced",
+      "135 generated runtime bindings replaced",
       "cc_vectors rejected bypass defaults",
       "suite rejected bypass Fail(9165)",
       "hello_core rejected bypass Fail(9165)",
@@ -572,7 +621,22 @@
       "rows_core rejected bypass Fail(9165)",
       "launch_core rejected bypass Fail(9165)",
       "build rejected bypass-build Fail(9166)",
-      "source rejected bypass-source Fail(9167)"
+      "source rejected bypass-source Fail(9167)",
+      "cc_enqueue rejected bypass Fail(9165)",
+      "cc_oldest rejected bypass Fail(9165)",
+      "cc_release rejected bypass Fail(9165)",
+      "cc_note rejected bypass Fail(9165)",
+      "cc_structure rejected bypass Fail(9165)",
+      "cc_side rejected bypass Fail(9165)",
+      "cc_probes rejected bypass Fail(9165)",
+      "cc_first_hit rejected bypass Fail(9165)",
+      "cc_plan rejected bypass Fail(9165)",
+      "cc_advance rejected bypass Fail(9165)",
+      "cc_capture_event rejected bypass Fail(9165)",
+      "cc_root rejected bypass Fail(9165)",
+      "cc_missing rejected bypass Fail(9165)",
+      "cc_counts rejected bypass Fail(9165)",
+      "cc_launch_core rejected bypass Fail(9165)"
     ],
     "dependents": 0,
     "consumer_manifests": [],

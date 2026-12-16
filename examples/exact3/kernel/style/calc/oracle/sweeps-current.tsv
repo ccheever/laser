@@ -1,0 +1,26 @@
+run	file	seeded	kmutate_refused	survived	reapplications_or_equivalence
+first	text.lsrk	40	37	3	ownerRegion oddTree badOperation
+first	simplify.lsrk	40	33	7	clampUnits clampMiddle wrapperCapacity coefficient collapse oddInput reduceRefusal
+first	index.lsrk	6	3	3	fullIndex invalidIndex indexOperation
+first	dimension.lsrk	6	4	2	containerSign firstCorner
+first	terms.lsrk	6	4	2	segmentDigit noneKeyword
+first	tokens.lsrk	6	2	4	escapeLine hexEnd quotedEnd stringScan
+first	parse.lsrk	6	3	3	fontTop fontAllow tokenKind
+first	substitute.lsrk	6	6	0	-
+first	admit.lsrk	6	4	2	invalidCss and one equivalent at line 58
+first	syntax.lsrk	6	6	0	-
+first	value.lsrk	6	6	0	-
+first	fold.lsrk	6	6	0	-
+first	codec.lsrk	6	6	0	-
+handoff	model.lsrk	6	6	0	-
+handoff	projection.lsrk	6	4	2	projectBottom projectMin
+handoff	parse.lsrk	6	5	1	parenthesisExit bracketExit
+handoff	dimension.lsrk	2	2	0	-
+handoff	syntax.lsrk	2	2	0	-
+handoff	codec.lsrk	2	2	0	-
+handoff	value.lsrk	2	2	0	-
+handoff	simplify.lsrk	2	2	0	-
+handoff	text.lsrk	2	2	0	-
+handoff	substitute.lsrk	2	1	1	closer0 closer1 closer2
+handoff	index.lsrk	2	1	1	repeatGrowth
+handoff	tokens.lsrk	2	2	0	-

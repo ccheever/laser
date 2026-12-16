@@ -1,0 +1,122 @@
+// Header and record scalars use fixed widths. Identity is the pair
+// (logic, content), tick rate is u32, and the other numeric fields are u64.
+@export_abi
+pub fn gr_scalar_read(src: Slice[u8], tag: u32) -> GrScalar:
+	var result=GrScalar(value: 0, content: 0, code: 0, at: 0)
+	var r=gd_reader()
+	var kind: u32=4
+	if tag==4: kind=3
+	result.value=gd_read(edit r:, src:, kind:)
+	if tag==1: result.content=gd_read(edit r:, src:, kind: 4)
+	if not gd_end(edit r:, limit: src.len):
+		result.code=r.code
+		result.at=r.at
+	return result
+
+@export_abi
+pub fn gr_scalar_write(edit dst: Slice[u8], tag: u32, value, content: u64) -> u32:
+	if tag==4: return gd_put(edit dst:, at: 0, kind: 3, bits: value)
+	let end=gd_put(edit dst:, at: 0, kind: 4, bits: value)
+	if tag==1: return gd_put(edit dst:, at: end, kind: 4, bits: content)
+	return end
+
+// Borrow the variable payloads separately. No pointer into the Rust
+// enum or String crosses the ABI. Only the written prefix is published.
+@export_abi
+pub fn gr_pack_event(edit dst: Slice[u8], e: GrEventRow, label, blob: Slice[u8]) -> u32:
+	var p=gd_put(edit dst:, at: 0, kind: 4, bits: e.tick)
+	p=gd_put(edit dst:, at: p, kind: 1, bits: as_u64(e.player))
+	p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.kind))
+	if e.kind<=2 or e.kind==5:
+		p=gd_bytes(edit dst:, at: p, src: label, text: true)
+	if e.kind==2:
+		p=gd_put(edit dst:, at: p, kind: 9, bits: e.a)
+		p=gd_put(edit dst:, at: p, kind: 9, bits: e.b)
+	if e.kind==4 or e.kind==5:
+		p=gd_bytes(edit dst:, at: p, src: blob, text: false)
+	if e.kind==6:
+		p=gd_put(edit dst:, at: p, kind: 4, bits: e.a)
+		p=gd_put(edit dst:, at: p, kind: 4, bits: e.b)
+	if e.kind==7:
+		p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.slot))
+	if e.kind==3 or e.kind==7:
+		p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.x))
+		p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.y))
+		p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.width))
+		p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.height))
+		p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.view))
+		p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.phase))
+		p=gd_put(edit dst:, at: p, kind: 0, bits: as_u64(e.ray))
+		if e.ray!=0:
+			p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.ox))
+			p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.oy))
+			p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.oz))
+			p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.dx))
+			p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.dy))
+			p=gd_put(edit dst:, at: p, kind: 3, bits: as_u64(e.dz))
+	if e.kind>7: return GD_NONE
+	return p
+// The core reader validates the full checkpoint before publishing
+// its tick or argument span. On a short workspace return the exact
+// next loan size instead of exposing partially populated offsets.
+@export_abi
+pub fn gr_saved(src: Slice[u8], capsule, delivery, contacts: bool, edit rows: Slice[u32], edit nodes: Slice[u64], edit scratch: Slice[u8], edit reason: Slice[u8]) -> GcSavesParsed:
+	var p=gc_saves_inspect(src:, capsule:, delivery:, slots: contacts, edit rows:, edit nodes:, edit scratch:)
+	if p.code==0:
+		p.detail=as_u64(src.read_u32_le(p.args))
+		p.args+=4
+	if p.code==12: p.detail=p.detail*3
+	if p.code==13: p.detail=as_u64(nodes.len)*2
+	if p.code==10:
+		if p.why==9:
+			p.code=14
+			p.detail=as_u64(src.read_u32_le(p.input))+8
+		if p.why==760 or p.why==761:
+			p.detail=as_u64(gc_development_reason(code: p.why, delivery:, edit dst: reason))
+	return p
+
+// A frame inside the archive carries a u16 tag. Archive records and
+// rendered strings carry only their byte count followed by their bytes.
+@export_abi
+pub fn gr_block(edit dst: Slice[u8], tagged: bool, tag: u32, data: Slice[u8]) -> u32:
+	var at: u32=0
+	if tagged: at=gd_put(edit dst:, at:, kind: 2, bits: as_u64(tag))
+	return gd_bytes(edit dst:, at:, src: data, text: false)
+
+// Only a required tick line establishes a tick. An optional payload
+// with tag 20 is opaque. Shape metadata follows the decoded tag.
+@export_abi
+pub fn gr_text_update(state: GrTextCursor, plan: GrLine) -> GrTextCursor:
+	var q=state
+	q.shape=0
+	if plan.tag==3: q.shape=1
+	if plan.format==4 and plan.tag==20:
+		q.tick=plan.value
+		q.active=1
+	return q
+
+@export_abi
+pub fn gr_finish_line(edit dst: Slice[u8], size: u32) -> u32:
+	if size>=dst.len: return GD_NONE
+	dst[size]=10
+	return size+1
+
+@export_abi
+pub fn gr_event_offset(used, written: u32) -> u64:
+	return as_u64(used)+19+as_u64(written)
+
+@export_abi
+pub fn gr_part_size(used, payload: u32) -> u64:
+	return as_u64(used)+7+as_u64(payload)
+
+@export_abi
+pub fn gr_hex_size(chars: u32) -> u32:
+	return chars/2
+
+@export_abi
+pub fn gr_text_frame_size(written: u32) -> u64:
+	return as_u64(written)+12
+
+@export_abi
+pub fn gr_after_event(end: u32) -> u64:
+	return as_u64(end)+3

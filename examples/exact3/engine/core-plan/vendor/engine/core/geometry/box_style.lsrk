@@ -1,0 +1,147 @@
+// The style admission reads of a box (layout_seam/eligibility.rs, BoxStyle):
+// a row in the crate's published computed-style layout (../shared/style.lsrk),
+// begun with core_computed_begin. Admission applies the box's declarations to
+// the row and reads every fact its passes need from it (eligibility.lsrk).
+//
+// Values arrive as the portable style wire's words: tag 1 length, 2 percent,
+// 3 auto, 5 display, 6 flex direction, 7 align, 12 keyword, 13 factor (f32
+// bits), 32 hairline.
+
+// Apply one declaration as BoxStyle::apply does: an inset side is stored,
+// then ComputedStyle::apply_box. Returns whether apply_box took it; a value
+// of the wrong kind for its property leaves the row unchanged.
+@export_abi
+pub fn core_box_style_apply(edit row: Slice[u32], p, tag, a, b, c: u32) -> bool:
+	facets no_gc, fuel
+	requires row.len>=232
+	let v=CoreStyleValue(tag:, a:, b:, c:)
+	if p>=19 and p<=22:
+		let inset=core_computed_set_box(edit row:, p:, v:)
+		return false
+	// Limits, padding and margin sides, sizes, basis and border take any value.
+	if p==1 or p==2 or p==11 or p==48 or (p>=24 and p<=25) or (p>=28 and p<=35) or (p>=49 and p<=52):
+		return core_computed_set_box(edit row:, p:, v:)
+	// A border width is a factor; without a pixel grid a hairline is one unit.
+	if p>=36 and p<=39:
+		if tag==13: return core_computed_set_box(edit row:, p:, v: CoreStyleValue(tag: 13, a:, b: 0, c: 0))
+		if tag==32: return core_computed_set_box(edit row:, p:, v: CoreStyleValue(tag: 13, a: 0x3f800000, b: 0, c: 0))
+		return false
+	if p==9:
+		for side in 28..<32:
+			let put=core_computed_set_box(edit row:, p: side, v:)
+		return true
+	if p==10:
+		let gap=core_computed_set_box(edit row:, p: 24, v:)
+		return core_computed_set_box(edit row:, p: 25, v:)
+	// Box sizing, position, wrap, justify, align content, border styles, align
+	// self and overflow are keywords; shrink and grow are factors.
+	var want: u32=0
+	if p==12 or p==14 or p==23 or p==26 or p==27 or (p>=40 and p<=46): want=12
+	if p==13 or p==47: want=13
+	if p==6: want=5
+	if p==7: want=6
+	if p==8: want=7
+	if want==0 or tag!=want: return false
+	return core_computed_set_box(edit row:, p:, v:)
+
+// Whether the box is a grid: its column count matters to the solver pass.
+@export_abi
+pub fn core_box_style_grid(row: Slice[u32]) -> bool:
+	requires row.len>=232
+	let display=core_computed_box(row:, p: 6)
+	return display.tag==5 and display.a==3
+
+// Whether a value is the given tag and first word with no payload beyond.
+fn core_box_style_is(v: CoreStyleValue, tag, a: u32) -> bool:
+	return v.tag==tag and v.a==a and v.b==0 and v.c==0
+
+// The box fills the viewport: 100% wide and high, no margin, padding or
+// painted border (BoxStyle::fills_viewport).
+@export_abi
+pub fn core_box_style_fills(row: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	requires row.len>=232
+	if not core_box_style_is(v: core_computed_box(row:, p: 1), tag: 2, a: 10000): return false
+	if not core_box_style_is(v: core_computed_box(row:, p: 2), tag: 2, a: 10000): return false
+	for side in 0..<4:
+		if not core_box_style_is(v: core_computed_box(row:, p: 49+side), tag: 1, a: 0): return false
+		if not core_box_style_is(v: core_computed_box(row:, p: 28+side), tag: 1, a: 0): return false
+		// Equal to zero as a float: negative zero is, a NaN is not.
+		if f32_from_bits(core_computed_painted(row:, side:))!=0.0: return false
+	return true
+
+// A zero minimum cannot enlarge a block that already fills the viewport
+// (BoxStyle::viewport_with_zero_minima). meta bit 1 is a computed limit and
+// bit 2 a computed root edge, as core_box_style_facts reads them.
+@export_abi
+pub fn core_box_style_viewport(row: Slice[u32], meta: u32) -> bool:
+	facets no_gc, fuel
+	requires row.len>=232
+	if (meta&3)!=0: return false
+	if not core_box_style_is(v: core_computed_box(row:, p: 6), tag: 5, a: 0): return false
+	// The maxima (34 width, 35 height) are auto; the minima auto or zero.
+	for axis in 0..<2:
+		if not core_box_style_is(v: core_computed_box(row:, p: 34+axis), tag: 3, a: 0): return false
+		let min=core_computed_box(row:, p: 32+axis)
+		if not core_box_style_is(v: min, tag: 3, a: 0) and not core_box_style_is(v: min, tag: 1, a: 0): return false
+	return core_box_style_fills(row:)
+
+// An image with a length for both sizes (BoxStyle::sized_image).
+@export_abi
+pub fn core_box_style_sized_image(row: Slice[u32]) -> bool:
+	requires row.len>=232
+	return core_computed_box(row:, p: 1).tag==1 and core_computed_box(row:, p: 2).tag==1
+
+// Close an inspected box: a metadata box displays nothing. Returns whether a
+// painted side cannot be rounded to the layout grid (layout_seam::point_units
+// refuses a negative, NaN or out-of-range width).
+@export_abi
+pub fn core_box_style_close(edit row: Slice[u32], metadata: bool) -> bool:
+	facets no_gc, fuel
+	requires row.len>=232
+	if metadata:
+		let hidden=core_computed_set_box(edit row:, p: 6, v: CoreStyleValue(tag: 5, a: 2, b: 0, c: 0))
+	for side in 0..<4:
+		let v=f32_to_f64(f32_from_bits(core_computed_painted(row:, side:)))
+		if not (v>=0.0 and v*64.0+0.5<2147483648.0): return true
+	return false
+
+// The 13 words the admission passes read of one box (eligibility.lsrk).
+// meta holds BoxStyle's own flags: 1 computed limit, 2 computed root edge,
+// 4 computed block offset, 8 captioned, 16 directed, 32 aligned, 64 text,
+// 128 leaf, 256 plain text. literal is 0 with no colour declared, 1 for a
+// colour that is not a literal, 2 for a literal; fixed holds the sides with a
+// colour of their own; columns the grid's tracks (read only for a grid).
+@export_abi
+pub fn core_box_style_facts(row: Slice[u32], parent, columns, meta, literal, fixed: u32, edit facts: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	requires row.len>=232 and facts.len>=13
+	let display=core_computed_box(row:, p: 6).a
+	let position=core_computed_box(row:, p: 14).a
+	var sides: u32=0
+	for side in 0..<4:
+		let style=core_computed_box(row:, p: 40+side).a&0xff
+		if f32_from_bits(core_computed_painted(row:, side:))>0.0 and style!=3: sides=sides|(1<<side)
+	var constrained: u32=0
+	if (meta&3)!=0: constrained=1
+	for p in 32..<36:
+		if not core_box_style_is(v: core_computed_box(row:, p:), tag: 3, a: 0): constrained=1
+	var fills: u32=0
+	if core_box_style_fills(row:): fills=2
+	facts[0]=parent
+	facts[1]=display
+	facts[2]=position&0xff
+	facts[3]=core_computed_box(row:, p: 44).a
+	facts[4]=0
+	if core_box_style_is(v: core_computed_box(row:, p: 2), tag: 3, a: 0): facts[4]=1
+	facts[5]=(meta>>2)&1
+	facts[6]=0
+	if core_box_style_grid(row:): facts[6]=columns
+	facts[7]=0
+	if position!=0: facts[7]=1
+	facts[8]=constrained+fills
+	facts[9]=(meta>>3)&15
+	facts[10]=(meta>>7)&3
+	facts[11]=literal
+	facts[12]=sides&~fixed
+	return true

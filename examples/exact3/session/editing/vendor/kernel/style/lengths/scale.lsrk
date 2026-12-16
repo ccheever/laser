@@ -1,0 +1,122 @@
+// Scale names are case sensitive. Do not confuse the neutral
+// column used by the web with the separate web metrics column.
+@export_abi
+fn ks_len_row(name: Slice[u8]) -> u32:
+	return sc_locate(rows: sc_group(b"scale"),key: name,col: 0)
+
+@export_abi
+fn ks_len_cell(column: u32) -> u32:
+	if column==0: return 3
+	return column
+
+@export_abi
+fn ks_len_target(s: Slice[u8]) -> u32:
+	if sc_word_index(list: b"ios tvos visionos watchos",s:)!=SC_NONE: return 1
+	if sc_word_index(list: b"macos mac",s:)!=SC_NONE: return 2
+	if sc_word_index(list: b"web linux windows",s:)!=SC_NONE: return 3
+	if sc_eq(a: s,b: b"android"): return 4
+	if sc_eq(a: s,b: b"terminal"): return 5
+	return 0
+
+@export_abi
+fn ks_len_css(tag: u32,value: f64,edit dst: Slice[u8]) -> u64:
+	if tag==2: return num_bytes(edit dst:,pos: 0,s: b"9999px")
+	var n: u64=0
+	if tag==3: n=num_float(edit dst:,pos: 0,bits: as_u64(f32_to_bits(f64_to_f32(value))),mode: 1,frac: 0)
+	else: n=num_float(edit dst:,pos: 0,bits: f64_to_bits(value),mode: 0,frac: 0)
+	if tag==1: return num_bytes(edit dst:,pos: n,s: b"ch")
+	return num_bytes(edit dst:,pos: n,s: b"px")
+
+fn ks_len_alpha(c: u8) -> bool:
+	let lower=sc_lower(c)
+	return (lower>=97 and lower<=122) or c==95
+
+fn ks_len_word(c: u8) -> bool:
+	return ks_len_alpha(c) or sc_digit(c) or c==46 or c==45
+
+fn ks_len_math(s: Slice[u8]) -> bool:
+	if sc_ci(a: s,b: b"min") or sc_ci(a: s,b: b"max"): return true
+	return sc_ci(a: s,b: b"calc") or sc_ci(a: s,b: b"clamp")
+
+@export_abi
+fn ks_len_item(s: Slice[u8],expression: bool) -> bool:
+	let left=sc_delim(s:,pos: 0,c: 40)
+	if left<s.len: return ks_len_math(s.take(left)) and (not expression or s[s.len-1]==41)
+	if expression: return false
+	if sc_eq(a: s,b: b"0") or ks_len_row(s)!=SC_NONE: return true
+	return s.len>=2 and s.eq_at(s.len-2,b"px") and num_parse_f64(s.take(s.len-2)).status==0
+
+// Modes 0 and 1 request scale and theme substitutions respectively.
+// A request returns offsets relative to the remaining suffix. Mode 2
+// locates the next shadow length that needs a fold, skipping unrelated
+// functions including color functions which happen to mention a name.
+fn ks_len_find(s: Slice[u8],math: bool,seen: u32,edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var at: u32=0
+	while at<s.len:
+		if (math and not ks_len_alpha(s[at])) or not ks_len_word(s[at]):
+			at+=1
+			continue
+		let start=at
+		at+=1
+		while at<s.len and ks_len_word(s[at]): at+=1
+		var id: u32=0
+		if math:
+			if at<s.len and s[at]==40: continue
+			if start>0 and (sc_digit(s[start-1]) or s[start-1]==46): continue
+		else:
+			id=ks_len_row(s.take(at).tail(start))
+			if id==SC_NONE or ((seen>>id)&1)!=0: continue
+		dst[0]=start
+		dst[1]=at
+		return id
+	return SC_NONE
+
+@export_abi
+fn ks_len_scan(s: Slice[u8],mode,seen: u32,edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if dst.len<2: return SC_NONE
+	if mode<2: return ks_len_find(s:,math: mode==1,seen:,edit dst:)
+	var start: u32=0
+	var depth: u32=0
+	var at: u32=0
+	while true:
+		var skip: u32=0
+		if at<s.len:
+			let c=s[at]
+			if c==40: depth+=1
+			else if c==41:
+				if depth!=0: depth-=1
+			else if depth==0:
+				if c==44: skip=1
+				else: skip=sc_ws_width(s:,i: at)
+			if skip==0:
+				at+=1
+				continue
+		let part=s.take(at).tail(start)
+		if ks_len_item(s: part,expression: false) and ks_len_find(s: part,math: false,seen: 0,edit dst:)!=SC_NONE:
+			dst[0]=start
+			dst[1]=at
+			return 0
+		if at==s.len: break
+		at+=skip
+		start=at
+	return SC_NONE
+
+fn ks_len_spaced(s: Slice[u8]) -> bool:
+	var depth: u32=0
+	for i in 0..<s.len:
+		if s[i]==40: depth+=1
+		else if s[i]==41:
+			if depth!=0: depth-=1
+		else if depth==0 and sc_ws_width(s:,i:)!=0: return true
+	return false
+
+@export_abi
+fn ks_len_insert(s: Slice[u8],math: bool,edit dst: Slice[u8]) -> u64:
+	let t=sc_trim(s)
+	let word=s.take(t.b).tail(t.a)
+	if not math and not ks_len_spaced(word): return num_bytes(edit dst:,pos: 0,s: word)
+	var p=num_byte(edit dst:,pos: 0,c: 40)
+	p=num_bytes(edit dst:,pos: p,s: word)
+	return num_byte(edit dst:,pos: p,c: 41)

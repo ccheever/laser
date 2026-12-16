@@ -8,6 +8,91 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### retained.rs on aa4e82d684
+
+The view loan now includes typed defaults. cl_theme_retained_inputs
+compares complete view packets including nested values. Rust encodes
+maps in key order and preserves integer and floating variants with equal
+signed zeros. scan.read.bind already selects against the current merged
+design. The design handle does not identify the previous checked expansion.
+We still need the durable ClScanOwner with its real Read, Typing, grouped
+rows and Left across invocations, equal declaration keys covering font
+files and fonts, and position-wise equality of carried syntax expressions
+including their parser occurrences. Fresh and retained designs may differ.
+
+### scheme.rs on aa4e82d684
+
+Mode 129 in cl_theme_keys trims the complete declared value in K before
+both role resolution and exact fallback. The adapter supplies raw strings,
+value discriminants, alpha bits and CSS. The scheme function emits no
+diagnostic and returns no spans. It silently drops parse and fold errors.
+The shared reply needs a connection to check_design over the merged app
+and packages with stand-in profiles and the real vocabulary. It must also
+supply fixed flags on checked tokens, matched declaration IDs, One versus
+light-dark and full wide alpha bits for each tuple. forma_folds_value
+stores explicit replies. It cannot derive these fields from source.
+
+### bind.rs on aa4e82d684
+
+The admitted entry ordinal lends the already remapped span. Each binding
+opens fresh ClRoleOverride and byte arenas and returns cl_roles_read rows
+in order, including duplicates. The adapter associates spans by ordinal
+and installs the result in cx.roles. overridden_roles can only clone this
+list because no K owner spans the later request.
+
+The separate provider suite imports the published Plan builder and passes
+two ordered CSS tuples from a sealed FormaFolding through plan_builder_axis
+and plan_builder_theme_token. This verifies deferred writes. The actual
+Lowerer still needs access to its existing PlanBuilder, table, cell and
+capacity arenas, string pool, pending offsets and saved bytes. The parent
+join currently selects code and bindings only. A separate empty builder
+cannot continue that plan. Also needed are the checked per-probe Forma
+callback, retention query, scale refusal, stack IDs and kernel scope.
+
+### packages.rs on aa4e82d684
+
+All kept name, value and conditional lines pass through cl_source_map_line.
+The separate provider test stages your Forma inputs, keeps one source
+book and design arena, checks app precedence, package aliases, parameter
+selection, failed short writes, motion refusal and the original package
+location of a sealed error. The assertion uses an explicit checker reply.
+
+The joined library still needs forma_inputs and its parser in the parent
+builder graph. The Rust merge receives an already parsed app (possibly
+inline) and raw packages. It cannot lend the matching source book, original
+table heads or a shared destination to later check_design calls. To remove
+the remaining translation we need those loans for inline and parsed apps,
+the checked reference names and dial reads per expression, component
+identities and the destination for typed merged rows and refusals.
+
+### theme.rs on aa4e82d684
+
+cl_theme_location opens ClSourceMap over package IDs and six-word loans.
+The returned handle indexes the original Span with its private parser
+occurrence. File and package coordinates come from the map. Restored
+the two-argument cl_package_band_line for source_map. cl_theme_banded
+retains the checked and wrapping ABI and both overflow outcomes.
+
+The remaining producers are the current checked generation's kernel
+scope, the complete Forma Vocabulary and profile hooks, checked folds,
+font resolution and the LowerCx refusal and lint sinks. cl_roles_words
+answers one checked StyleId, not the name, function and value queries
+of vocab_ref. No owner currently supplies those inputs across a theme
+declaration and the later overridden_roles call.
+
+### scan.rs on aa4e82d684
+
+cl_theme_role_rows uses the schema resolver without adding declarations
+for judged aliases and canonical Left.roles. The standalone sibling
+qualifies its private copy of the same resolver and cursor. cl_theme_scan_read
+already binds the merged names in a ClDesignState. Scan collects authored
+literal spans and emits no package-line diagnostic. Conversion belongs at
+the sink in theme.rs. To replace the remaining walk we need the checked
+component expansion with per-occurrence locals, conditional class and SVG
+judgments, constant keyframe templates and statement effects in source
+order. ClRoleOverride supplies no judged rows or full vocabulary reference
+classifier. Neither a Design handle nor an override row supplies them.
+
 ### Scan visits on 03cc742837
 
 The three Node::walk consumers use cl_view_next with lists off.
@@ -274,3 +359,15 @@ Keep the five-word offer or empty slice unchanged for cl_theme_commit_scan.
 Pass the action, bound result handle and three writable capture words.
 On success the result is the bound handle. Keep the original read and
 grouped payloads live across both calls. CL_NONE invalidates all output.
+
+## Package overflow mode
+
+The audit added a checked mode to cl_package_band_line. Its third
+argument is the Rust overflow setting. Values through u32::MAX remain
+valid lines, including u32::MAX itself. The u64 results 2^32 and
+2^32 + 1 report multiplication and addition overflow respectively.
+The adapter maps them to the corresponding Rust panic. Unchecked
+calls retain the wrapping operators. The package row writer passes
+false only after its own bounds establish a valid band and line.
+The combined 555-source library builds with this change. No shared
+record or lead import changed.

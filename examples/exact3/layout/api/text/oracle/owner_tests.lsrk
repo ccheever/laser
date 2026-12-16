@@ -1,4 +1,9 @@
 	// These methods are appended only to the private test owner.
+	fn bound_arena() -> u64:
+		return identity
+	fn stale() -> bool:
+		store[2]=LA_LINE_READING
+		return true
 	fn first_size() -> u32:
 		return store[1]
 	fn high() -> u32:
@@ -137,3 +142,35 @@ pub fn test_la_text_owned_finish() -> bool:
 		let slot=table.records(id:)
 		if last!=i+1 or slot!=0: return false
 	return false
+
+pub fn test_la_text_owned_cache() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var b: LaTextStorage=LaTextStorage()
+	let empty=a.cache(op: 0, actual: 0, wanted: 0)
+	let install=a.cache(op: 1, actual: 7, wanted: 0)
+	let present=a.cache(op: 0, actual: 0, wanted: 0)
+	let other=b.cache(op: 0, actual: 0, wanted: 0)
+	if empty or not install or not present or other: return false
+	let wrong=a.cache(op: 2, actual: 0x100000001, wanted: 1)
+	let ok=a.cache(op: 2, actual: 1, wanted: 1)
+	let close=a.cache(op: 3, actual: 0, wanted: 0)
+	let twice=a.cache(op: 3, actual: 0, wanted: 0)
+	return not wrong and ok and close and not twice
+
+pub fn test_la_text_owned_current() -> bool:
+	facets fuel
+	var table: LaTextStorage=LaTextStorage()
+	var data: FixedArray[u32, 19]=fixed_new()
+	var s: FixedArray[u32, 22]=fixed_new()
+	let ok=table.offer(data: data.as_slice(), count: 1, hash: 0, supplied: false, edit s: s.as_mut_slice())
+	let wait=table.poll(edit s: s.as_mut_slice(), arena: 19)
+	let unbound=table.bound_arena()
+	if not ok or wait!=0 or unbound!=0: return false
+	s[19]=1
+	let done=table.poll(edit s: s.as_mut_slice(), arena: 19)
+	let bound=table.bound_arena()
+	if done!=1 or bound!=19: return false
+	let slot=table.records(id: 0)
+	let changed=table.stale()
+	let invalid=table.records(id: 0)
+	return slot!=0 and changed and invalid==0

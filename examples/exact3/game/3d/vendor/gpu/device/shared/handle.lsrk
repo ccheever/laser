@@ -1,0 +1,320 @@
+// Typed GPU handles and the device's view of their lifetime.
+//
+// A GdHandle is the wire pair (index, generation) of Rust's Handle<K>
+// plus the kind K as a number (0 Buffer, 1 Texture, 2 TextureView,
+// 3 Sampler, 4 ShaderModule, 5 BindGroupLayout, 6 BindGroup,
+// 7 PipelineLayout, 8 RenderPipeline, 9 ComputePipeline: the wire tags
+// of Kind). Functions that take a handle require kind<10, and functions
+// that stand for a typed Rust parameter require the kind they name.
+//
+// A table is a GdHandles header with caller-lent GdHandleSlot rows. It
+// answers what the device validator answers for a handle, including
+// within an open frame: codes 38 (stale generation on use), 39 (unknown,
+// destroyed or never created), 40 (stale generation on create), 41
+// (duplicate or retired) and 112 (the rows are full; grow and retry).
+// gd_handle_text writes Rust's reason for each. Indices destroyed in a
+// generation stay retired until the device resets the generation.
+//
+// Slot states: 0 empty, 1 live, 2 retired, 3 created in the open frame,
+// 4 live and destroyed in the open frame, 5 created and destroyed in the
+// open frame. Commit makes the open frame's changes permanent, cancel
+// drops them; a frame the device refuses is cancelled.
+
+pub record GdHandle:
+	kind: u32
+	index: u32
+	generation: u32
+
+pub record GdHandleSlot:
+	state: u32
+	kind: u32
+	index: u32
+	value: u32
+
+pub record GdHandles:
+	generation: u32
+	next: u32
+	used: u32
+	staged: u32
+
+pub fn gd_handle_new(kind, index, generation: u32) -> GdHandle:
+	requires kind<10
+	return GdHandle(kind:,index:,generation:)
+
+// A table for one device generation. Fresh indices start at first.
+pub fn gd_handles_new(generation, first: u32) -> GdHandles:
+	return GdHandles(generation:,next: first,used: 0,staged: 0)
+
+// Rows a table needs for n handles, live and retired together.
+pub fn gd_handles_rows(n: u32) -> u64:
+	return as_u64(n)+as_u64(n)/3+1
+
+// Allocates the next fresh index of the table's generation, as the
+// renderer's Gpu::handle does. Indices are never reused: false when
+// the u32 range is spent.
+pub fn gd_handle_take(edit t: GdHandles, kind: u32, edit h: GdHandle) -> bool:
+	requires kind<10
+	if t.next==4294967295: return false
+	h=GdHandle(kind:,index: t.next,generation: t.generation)
+	t.next=t.next+1
+	return true
+
+pub fn gd_handle_same(a, b: GdHandle) -> bool:
+	return a.kind==b.kind and a.index==b.index and a.generation==b.generation
+
+// Rust's derived order of two handles of one kind: index, then
+// generation. Returns 0 for less, 1 for equal, 2 for greater.
+pub fn gd_handle_order(a, b: GdHandle) -> u32:
+	requires a.kind==b.kind
+	if a.index!=b.index:
+		if a.index<b.index: return 0
+		return 2
+	if a.generation<b.generation: return 0
+	if a.generation>b.generation: return 2
+	return 1
+
+fn gd_handle_home(kind, index, n: u32) -> u32:
+	let mix=as_u64(index)*2654435761+as_u64(kind)*40503
+	return as_u32(mix%as_u64(n))
+
+// The row holding this kind and index, plus one, or zero.
+fn gd_handle_slot(rows: Slice[GdHandleSlot], kind, index: u32) -> u32:
+	facets no_gc, fuel
+	if rows.len==0: return 0
+	let home=gd_handle_home(kind:,index:,n: rows.len)
+	var i=home
+	for step in 0..<rows.len:
+		let s=rows[i]
+		if s.state==0: return 0
+		if s.kind==kind and s.index==index: return i+1
+		i=i+1
+		if i==rows.len: i=0
+	return 0
+
+fn gd_handle_live(state: u32) -> bool:
+	return state==1 or state==3
+
+// 0 when the handle names a live resource of its kind, else 38 or 39.
+pub fn gd_handle_check(t: GdHandles, rows: Slice[GdHandleSlot], h: GdHandle) -> u32:
+	requires h.kind<10
+	if h.generation!=t.generation: return 38
+	let at=gd_handle_slot(rows:,kind: h.kind,index: h.index)
+	if at==0: return 39
+	if not gd_handle_live(state: rows[at-1].state): return 39
+	return 0
+
+// The value stored with a live handle, or zero.
+pub fn gd_handle_value(t: GdHandles, rows: Slice[GdHandleSlot], h: GdHandle) -> u32:
+	requires h.kind<10
+	if gd_handle_check(t:,rows:,h:)!=0: return 0
+	return rows[gd_handle_slot(rows:,kind: h.kind,index: h.index)-1].value
+
+// 0 when gd_handle_create would succeed, else 40, 41 or 112. A
+// creatable handle stays creatable until the table is edited.
+pub fn gd_handle_creatable(t: GdHandles, rows: Slice[GdHandleSlot], h: GdHandle) -> u32:
+	requires h.kind<10
+	if h.generation!=t.generation: return 40
+	if gd_handle_slot(rows:,kind: h.kind,index: h.index)!=0: return 41
+	if t.used>=rows.len-rows.len/4: return 112
+	return 0
+
+// The same answers over rows the caller lent for editing.
+fn gd_handle_slot_held(edit rows: Slice[GdHandleSlot], kind, index: u32) -> u32:
+	facets no_gc, fuel
+	if rows.len==0: return 0
+	var i=gd_handle_home(kind:,index:,n: rows.len)
+	for step in 0..<rows.len:
+		let s=rows[i]
+		if s.state==0: return 0
+		if s.kind==kind and s.index==index: return i+1
+		i=i+1
+		if i==rows.len: i=0
+	return 0
+
+fn gd_handle_check_held(t: GdHandles, edit rows: Slice[GdHandleSlot], h: GdHandle) -> u32:
+	if h.generation!=t.generation: return 38
+	let at=gd_handle_slot_held(edit rows:,kind: h.kind,index: h.index)
+	if at==0: return 39
+	if not gd_handle_live(state: rows[at-1].state): return 39
+	return 0
+
+fn gd_handle_creatable_held(t: GdHandles, edit rows: Slice[GdHandleSlot], h: GdHandle) -> u32:
+	if h.generation!=t.generation: return 40
+	if gd_handle_slot_held(edit rows:,kind: h.kind,index: h.index)!=0: return 41
+	if t.used>=rows.len-rows.len/4: return 112
+	return 0
+
+fn gd_handle_put(edit t: GdHandles, edit rows: Slice[GdHandleSlot], kind, index, state, value: u32) -> bool:
+	facets no_gc, fuel
+	if rows.len==0: return false
+	var i=gd_handle_home(kind:,index:,n: rows.len)
+	for step in 0..<rows.len:
+		if rows[i].state==0:
+			rows[i]=GdHandleSlot(state:,kind:,index:,value:)
+			t.used=t.used+1
+			return true
+		i=i+1
+		if i==rows.len: i=0
+	return false
+
+// Stages the creation of h in the open frame with a value of the
+// caller's (such as its own row). Nothing changes unless it returns 0.
+pub fn gd_handle_create(edit t: GdHandles, edit rows: Slice[GdHandleSlot], h: GdHandle, value: u32) -> u32:
+	requires h.kind<10
+	let code=gd_handle_creatable_held(t:,edit rows:,h:)
+	if code!=0: return code
+	if not gd_handle_put(edit t:,edit rows:,kind: h.kind,index: h.index,state: 3,value:): return 112
+	t.staged=t.staged+1
+	return 0
+
+// Stages Destroy: the handle must be live (else 38 or 39). Its index
+// is retired for the rest of the generation once the frame commits.
+pub fn gd_handle_release(edit t: GdHandles, edit rows: Slice[GdHandleSlot], h: GdHandle) -> u32:
+	requires h.kind<10
+	let code=gd_handle_check_held(t:,edit rows:,h:)
+	if code!=0: return code
+	let at=gd_handle_slot_held(edit rows:,kind: h.kind,index: h.index)-1
+	let s=rows[at]
+	if s.state==1:
+		rows[at]=GdHandleSlot(state: 4,kind: s.kind,index: s.index,value: s.value)
+		t.staged=t.staged+1
+	else:
+		rows[at]=GdHandleSlot(state: 5,kind: s.kind,index: s.index,value: s.value)
+	return 0
+
+// Destroy old then create new of the same kind, as two commands. The
+// code is the first refusal (38 or 39 for old, then 40, 41 or 112 for
+// new); nothing changes unless it returns 0.
+pub fn gd_handle_replace(edit t: GdHandles, edit rows: Slice[GdHandleSlot], old, new: GdHandle, value: u32) -> u32:
+	requires old.kind<10 and old.kind==new.kind
+	let code=gd_handle_check_held(t:,edit rows:,h: old)
+	if code!=0: return code
+	let room=gd_handle_creatable_held(t:,edit rows:,h: new)
+	if room!=0: return room
+	let made=gd_handle_create(edit t:,edit rows:,h: new,value:)
+	if made!=0: return made
+	return gd_handle_release(edit t:,edit rows:,h: old)
+
+// The frame was accepted: its creations become live, its destructions
+// retire their indices.
+pub fn gd_handles_commit(edit t: GdHandles, edit rows: Slice[GdHandleSlot]) -> bool:
+	facets no_gc, fuel
+	if t.staged==0: return true
+	for i in 0..<rows.len:
+		let s=rows[i]
+		if s.state>=3:
+			var state: u32=2
+			if s.state==3: state=1
+			rows[i]=GdHandleSlot(state:,kind: s.kind,index: s.index,value: s.value)
+	t.staged=0
+	return true
+
+// The frame was refused or abandoned: the table is as it was before
+// the frame. Rows created in the frame empty again; no committed row
+// sits after one of them in a probe chain, so lookups stay correct.
+pub fn gd_handles_cancel(edit t: GdHandles, edit rows: Slice[GdHandleSlot]) -> bool:
+	facets no_gc, fuel
+	if t.staged==0: return true
+	for i in 0..<rows.len:
+		let s=rows[i]
+		if s.state==4:
+			rows[i]=GdHandleSlot(state: 1,kind: s.kind,index: s.index,value: s.value)
+		else if s.state==3 or s.state==5:
+			rows[i]=GdHandleSlot(state: 0,kind: 0,index: 0,value: 0)
+			t.used=t.used-1
+	t.staged=0
+	return true
+
+// The device was replaced (DeviceLost, a new adapter): every handle of
+// the old generation is stale, every index is free again, and fresh
+// indices restart at first.
+pub fn gd_handles_reset(edit t: GdHandles, edit rows: Slice[GdHandleSlot], generation, first: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		rows[i]=GdHandleSlot(state: 0,kind: 0,index: 0,value: 0)
+	t=GdHandles(generation:,next: first,used: 0,staged: 0)
+	return true
+
+// Copies every row into larger rows, keeping states and values. On
+// false (into is not larger) nothing changes.
+pub fn gd_handles_grow(edit t: GdHandles, rows: Slice[GdHandleSlot], edit into: Slice[GdHandleSlot]) -> bool:
+	facets no_gc, fuel
+	if into.len<=rows.len: return false
+	for i in 0..<into.len:
+		into[i]=GdHandleSlot(state: 0,kind: 0,index: 0,value: 0)
+	var moved=GdHandles(generation: t.generation,next: t.next,used: 0,staged: t.staged)
+	for i in 0..<rows.len:
+		let s=rows[i]
+		if s.state!=0:
+			if not gd_handle_put(edit t: moved,edit rows: into,kind: s.kind,index: s.index,state: s.state,value: s.value): return false
+	t=moved
+	return true
+
+fn gd_handle_append(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<text.len:
+		if i<dst.len and pos<dst.len-i: dst[pos+i]=text[i]
+	return pos+text.len
+
+fn gd_handle_decimal(edit dst: Slice[u8], pos, x: u32) -> u32:
+	facets no_gc, fuel
+	var width: u32=1
+	var scale: u32=1
+	while scale<=x/10:
+		scale=scale*10
+		width=width+1
+	var rest=x
+	for i in 0..<width:
+		if i<dst.len and pos<dst.len-i: dst[pos+i]=as_u8(48+rest/scale)
+		rest=rest%scale
+		scale=scale/10
+	return pos+width
+
+fn gd_handle_kind(edit dst: Slice[u8], pos, kind: u32) -> u32:
+	if kind==0: return gd_handle_append(edit dst:,pos:,text: b"Buffer")
+	if kind==1: return gd_handle_append(edit dst:,pos:,text: b"Texture")
+	if kind==2: return gd_handle_append(edit dst:,pos:,text: b"TextureView")
+	if kind==3: return gd_handle_append(edit dst:,pos:,text: b"Sampler")
+	if kind==4: return gd_handle_append(edit dst:,pos:,text: b"ShaderModule")
+	if kind==5: return gd_handle_append(edit dst:,pos:,text: b"BindGroupLayout")
+	if kind==6: return gd_handle_append(edit dst:,pos:,text: b"BindGroup")
+	if kind==7: return gd_handle_append(edit dst:,pos:,text: b"PipelineLayout")
+	if kind==8: return gd_handle_append(edit dst:,pos:,text: b"RenderPipeline")
+	return gd_handle_append(edit dst:,pos:,text: b"ComputePipeline")
+
+// Rust's refusal reason for a code from this file, as the validator
+// words it for h in a table of the given generation. later says that a
+// later command of the same frame creates h's kind and index, which
+// Rust's validator reports as use before creation. Writes what fits
+// and returns the whole length; zero for a code this file never gives.
+pub fn gd_handle_text(edit dst: Slice[u8], code: u32, h: GdHandle, generation: u32, later: bool) -> u32:
+	requires h.kind<10
+	var p: u32=0
+	if code==38 or code==40:
+		p=gd_handle_append(edit dst:,pos: p,text: b"stale generation ")
+		p=gd_handle_decimal(edit dst:,pos: p,x: h.generation)
+		if code==38:
+			p=gd_handle_append(edit dst:,pos: p,text: b" for ")
+			p=gd_handle_kind(edit dst:,pos: p,kind: h.kind)
+		p=gd_handle_append(edit dst:,pos: p,text: b"; fix: rebuild in generation ")
+		return gd_handle_decimal(edit dst:,pos: p,x: generation)
+	if code==39:
+		if later: p=gd_handle_append(edit dst:,pos: p,text: b"use before creation: ")
+		p=gd_handle_append(edit dst:,pos: p,text: b"unknown ")
+		p=gd_handle_kind(edit dst:,pos: p,kind: h.kind)
+		p=gd_handle_append(edit dst:,pos: p,text: b" handle ")
+		p=gd_handle_decimal(edit dst:,pos: p,x: h.index)
+		return gd_handle_append(edit dst:,pos: p,text: b"; fix: create it before use")
+	if code==41: return gd_handle_append(edit dst:,pos: 0,text: b"duplicate or retired handle; fix: allocate a fresh index")
+	if code==112: return gd_handle_append(edit dst:,pos: 0,text: b"storage exhausted")
+	return 0
+
+// The 8-byte wire form (index then generation, little endian) at pos.
+// Returns the end, or zero when it does not fit.
+pub fn gd_handle_put_wire(edit dst: Slice[u8], pos: u32, h: GdHandle) -> u32:
+	facets no_gc, fuel
+	if pos>dst.len or dst.len-pos<8: return 0
+	for i in 0..<4:
+		dst[pos+i]=as_u8(h.index>>(i*8))
+		dst[pos+4+i]=as_u8(h.generation>>(i*8))
+	return pos+8

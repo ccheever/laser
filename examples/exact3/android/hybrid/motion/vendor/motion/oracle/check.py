@@ -3,6 +3,7 @@ import csv
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+from test_report import complete, TIMEOUT
 import os
 from pathlib import Path
 import platform
@@ -231,7 +232,8 @@ def build():
     files=list(inputs())
     from base import verify_base
     stage["base_snapshot"],stage["base_matches"]=verify_base()
-    assert files==["vendor/base/text"]+libm+num+color+["types","wasm_runtime","engine_index"]+entries
+    from schemas import siblings
+    assert files==["vendor/base/text"]+libm+num+color+["types","timeline_rows","clock_rows","wasm_runtime","engine_index"]+entries
     seen={}
     for name in files:
         for item in re.findall(r"^(?:pub )?(?:fn|sum|record|const) (\w+)",source([name]),re.M):
@@ -250,7 +252,7 @@ def build():
     stage["schema_imports"]=imports
     src.write_text(body)
     stage["module_sha256"]={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
-                            for p in (src,d/"schema.lsrk")}
+                            for p in (src,d/"schema.lsrk",*(d/path.name for path in siblings()))}
     if not bench:
         probe=json.loads(call("python3","-B",oracle/"schemas.py",d/"imports"))
         assert set(imports)<=set(probe["qualified"]) and probe["arms"]==arms
@@ -266,13 +268,17 @@ def build():
 def replay(body):
     global stage
     stage = report["rung2"]
+    stage["clock_contracts"]=json.loads(call("python3","-B",oracle/"contracts.py"))
     cases=harvest()
+    from schemas import storage_tests
+    for key in cases:
+        cases[key]+=storage_tests(key)
     tests=body+"\n".join(cases.values())+"\n"+(oracle/"boundary.lsrk").read_text()
     src = d/"replay.lsrk"
     src.write_text(tests)
     print(sum(stage["vectors"].values()),"oracle rows matched",flush=True)
     verify(src,"wasm32")
-    result = json.loads(call(laser,"test",src,"--json"))
+    result = complete(json.loads(call(laser,"test",src,*TIMEOUT,"--json")),src)
     assert result["ok"] and result["arms"]==arms and result["passed"]>0
     stage.update(arms=arms,passed=result["passed"],refused=[])
     print(result["passed"],"joined tests passed on",arms,flush=True)
@@ -296,7 +302,7 @@ def replay(body):
         parts,count=focused[key]
         src=d/("control_"+key+".lsrk")
         src.write_text(assemble(parts))
-        result=json.loads(call(laser,"test",src,"--json"))
+        result=complete(json.loads(call(laser,"test",src,*TIMEOUT,"--json")),src)
         assert result["ok"] and result["arms"]==arms and result["passed"]==count,(key,result)
         return key,count
 
@@ -306,13 +312,14 @@ def replay(body):
         mutant=d/("mutant_"+entry+"_"+label+".lsrk")
         mutant.write_text(assemble(focused[suite(row)][0],row))
         key=hashlib.sha256(json.dumps([context,digest(mutant),entry,label,
-                                         "test","--json"]).encode()).hexdigest()
+                                         "test",*TIMEOUT,"--json"]).encode()).hexdigest()
         receipt=receipts/(key+".json")
         if resume and receipt.exists():
             v=json.loads(receipt.read_text())
             stage["resumed"][entry+"/"+label]=key
         else:
-            v=json.loads(call(laser,"test",mutant,"--json",reject=True))
+            v=json.loads(call(laser,"test",mutant,*TIMEOUT,"--json",reject=True))
+        complete(v,mutant)
         assert v["failed"]>0 and v["arms"]==arms and not v["ok"], (label, v)
         assert pin.read_text().strip()==report["compiler_pin"], "compiler changed during mutation"
         receipt.write_text(json.dumps(v))
@@ -569,7 +576,11 @@ def integrate():
         sources={r["rust_path"] for g in inventory().values() for r in g["rows"] if r["kind"]=="src"}
         assert set(stage["bypassed"])==sources
     assert pin.read_text().strip()==report["compiler_pin"], "compiler changed, repeat the run"
-    if not bench: report["crate_rung3"]=True
+    if not bench:
+        stage=report["contract_exports"]={}
+        stage["results"]=json.loads(call("python3","-B",oracle/"public_parser.py",d/"contract"))
+        assert pin.read_text().strip()==report["compiler_pin"]
+        report["crate_rung3"]=True
 
 
 try:

@@ -5,7 +5,8 @@ This is the target interface. See [coverage.csv](coverage.csv) for implemented s
 A writer borrows input synchronously and owns its cursor through publication.
 The caller supplies disjoint initialized loans and releases them after consuming
 the successful prefix. A negative i64 publishes nothing (-1 short, -2 malformed,
--3 overflow). Paths are OS bytes. Token and JSON text is UTF-8. A command owns
+-3 overflow). The walk also uses -4 for a short state loan and -5
+for a short directory loan. Paths are OS bytes. Token and JSON text is UTF-8. A command owns
 argument and request order, cleanup, cancellation and final status. The host
 executes file requests, holds handles and returns completions. Forma owns the
 design, evaluator, vocabulary and import results for the duration of a call.
@@ -48,7 +49,7 @@ loan across an effect. Rust still runs the surrounding commands, prints diagnost
 | Checked names, export lines, host tags, fallback pairs, axes and outside values | Export visibility, colour choice, five file bodies and ordered binding errors | Checking, folded-value and vocabulary providers, non-colour conversion, app loader, path observations and writes |
 | Completed app parameter table, path observations | Generation design and read fallback | params_of, root discovery, compilation and I/O |
 | Design path, digest, regular entries with times, budget | Adjacent directory, validated filename, newest-first IDs, replacement requests, pinned eviction and next budget | DTCG, digest extraction, metadata and file calls, directory checks and read loop |
-| Request tags, kind, prefix and borrowed operation fields | Marks eligibility, header and prefix diagnostics, sorted sources, entry decisions, operation JSON | Value decoding, directory I/O, baseline recognition, plan execution, isolated dispatch and enclosing response |
+| Request tags, kind, prefix and borrowed operation fields | Marks eligibility, header and prefix diagnostics, directory stack, source rows and sorting, operation JSON | Value decoding, directory I/O, baseline recognition, plan execution, isolated dispatch and enclosing response |
 | Raw stylesheet, prior source and selected tokens | Parsing, ranked declarations, tokens, refusals, removed block and rendered block with line number | Marker path, compiler recheck and writes |
 | App parameters, candidate overlay and diagnostic fields | Shared session request 34, context entry and completion, producer selection, diagnostic publication, removal, unmarking and retry | Evaluation, compilation, compiler cache backing, file and line attribution, actual overlay text and command loop |
 
@@ -95,12 +96,17 @@ disposable emit-tree workspace and logs.
   file. It reports surviving changes even for equivalent programs listed
   in mutation-survivors.tsv.
 - `./check.sh bench` prints paired optimized timings, output capacities
-  and bootstrap intervals for names, CSS cascade and CSS retry. `python3 oracle/bench.py` summarizes samples.txt.
+  and bootstrap intervals for names, CSS cascade, CSS retry and a directory import. `python3 oracle/bench.py` summarizes samples.txt.
 
 The imports file precedes the fragments listed in order. The base 007
 snapshot, Forma core name and Lower source files are copied unchanged
 under vendor alongside the Forma export spelling and CSS parser. oracle/deps.py stages reachable definitions
 and the lead's shared K files from the sibling CLI directory in scratch.
+The source staging helper uses sources.lsrk for the entry selector.
+The walk takes a six-word header (operation, path ID, directory bit,
+pending depth, file count and byte count), two end offsets per file,
+a directory ID loan and a byte loan. Retry short loans with the same
+event. On completion send the indicated byte prefix to cli_fe_sources.
 The session staging helper loads the session and paths groups. Keep
 those siblings in a sparse checkout. The adapter applies only to the
 disposable workspace. Its library bridge passes the selected source
@@ -117,7 +123,7 @@ The last two use the sibling emitter under vendor/emit in a separate
 build. Run `./check.sh types` for those two fixtures and their bypass.
 Use `./check.sh stems` for the one-byte stem fault and
 `./check.sh replay seams` for path selection and CSS retries.
-Run `./check.sh guards` to test the private projection and table guards
+Run `./check.sh guards` to test the missing-name, projection and table guards
 and reproduce the individual mutations. Set FE_SAMPLE=2 to repeat the
 new two-fault samples with `./oracle/audit.sh projection` and so on.
 The complete check includes the targeted regressions. The rotating
@@ -136,7 +142,7 @@ workspace. None counts as ported source.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust capture, comparison and benchmark code in oracle/*.rs | 1,388 |
-| Rust fragments in oracle/adapter/*.rs, including capture-only views | 680 |
-| Group Python, shell, Wasm runner and K test helpers in oracle plus check.sh | 1,358 |
+| Rust capture, comparison and benchmark code in oracle/*.rs | 1,588 |
+| Rust fragments in oracle/adapter/*.rs, including capture-only views | 776 |
+| Group Python, shell, Wasm runner and K test helpers in oracle plus check.sh | 1,494 |
 | Additional vendored Plan view in vendor/emit/oracle/adapter/view.rs | 95 |

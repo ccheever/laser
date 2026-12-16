@@ -1,5 +1,6 @@
 """Build the separate transport module and replay the original example fragments."""
 from pathlib import Path
+import test_report
 import os,sys,subprocess,re,json,tempfile,hashlib
 base=Path(__file__).resolve().parent
 def support():
@@ -75,7 +76,7 @@ fn wire(diag: JsonlDiagnostic)->u32{
         args=list(map(str,args))
         evidence["commands"].append(' '.join(args).replace(str(work),'$HTTP').replace(laser,'$LASER').replace(os.environ["RUST_TREE"],"$RUST_TREE").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR"))
         result=subprocess.run(args,capture_output=True,text=True)
-        if bool(result.returncode)!=bad: raise RuntimeError(result.stdout[:500]+result.stderr[-1000:])
+        if result.returncode!=int(bad): raise RuntimeError(result.stdout[:500]+result.stderr[-1000:])
         return result.stdout
     deps=[]
     build=run("cargo","build","--manifest-path",root/"Cargo.toml","--offline","--locked","--release","-p","contract","-p","exact-sdui-server","--lib","--message-format=json")
@@ -90,6 +91,13 @@ fn wire(diag: JsonlDiagnostic)->u32{
                 deps+=["--extern",unit["target"]["name"]+"="+path]
     run("rustc","--edition=2021","-Cpanic=abort","oracle/http.rs",*deps,"-o",work/'http')
     data=run(work/'http')
+    action_source=work/"action.rs"
+    action_source.write_text(fixture[fixture.index("fn action("):fixture.index("fn route(")])
+    os.environ["ACTION_SOURCE"]=str(action_source)
+    for checks,debug in (("no","yes"),("yes","no")):
+        run("rustc","--edition=2021","-Coverflow-checks="+checks,"-Cdebug-assertions="+debug,
+            "oracle/overflow.rs","-o",work/"overflow")
+        data+=run(work/"overflow",checks)
     saved=Path("oracle/http.txt")
     if record:saved.write_text(data)
     assert saved.read_text()==data
@@ -107,7 +115,7 @@ fn wire(diag: JsonlDiagnostic)->u32{
         v=json.loads(run(laser,"verify",src,"--lean","--target="+target,"--json"))
         assert v['ok'] and v["lean_certify_ok"]
         evidence["lean"][target]={"approved":v["lean_approved_sites"],"residual":v["lean_total_sites"]-v["lean_approved_sites"]}
-    r=json.loads(run(laser,"test",f,"--json"))
+    r=test_report.report(f,run(laser,"test",f,*test_report.args),False)
     assert r["ok"] and r["passed"]==data.count("pub fn test_ss_")
     evidence["passed"]=r["passed"]
     evidence["arms"]=r["arms"]
@@ -118,7 +126,7 @@ fn wire(diag: JsonlDiagnostic)->u32{
     table=[s.split("\t") for s in Path("oracle/http.tsv").read_text().splitlines()]
     fault=work/"http_fault.lsrk"
     fault.write_text(program+mutations(program+data,table))
-    r=json.loads(run(laser,"test",fault,"--json",bad=True))
+    r=test_report.report(fault,run(laser,"test",fault,*test_report.args,bad=True),True)
     assert r["failed"]==len(table),r
     evidence["mutations"]=table
     run(laser,"build",src,"--release","--lean","--emit-abi",work,"--static-lib",work/"libtransport.a")

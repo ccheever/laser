@@ -1,0 +1,223 @@
+{
+  "crate": "gpu/painter/web",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    [
+      "$LASER --version",
+      0
+    ],
+    [
+      "rustc --version",
+      0
+    ],
+    [
+      "$LASER build $WORK/painter.lsrk --release --lean --emit-abi $WORK/abi",
+      0
+    ],
+    [
+      "llvm-ar rcs $WORK/libtinypainter.a $WORK/port.o",
+      0
+    ],
+    [
+      "$LASER build $WORK/painter.lsrk --release --lean --target=wasm32 -o $WORK/painter.wasm",
+      0
+    ],
+    [
+      "cargo build --locked --offline --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-painter-web -p exact-gpu-painter -p exact-gpu-device --lib --message-format=json",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $RUST_TREE/gpu/painter/web/src/lib.rs -o $WORK/libexact_gpu_painter_web.rlib --crate-type=rlib --crate-name exact_gpu_painter_web -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $RUST_TREE/gpu/painter/tests/support/steps.rs -o $WORK/libsteps.rlib --crate-type=rlib --crate-name steps -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern exact_gpu_painter_web=$WORK/libexact_gpu_painter_web.rlib",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/oracle -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern exact_gpu_painter_web=$WORK/libexact_gpu_painter_web.rlib --extern steps=$WORK/libsteps.rlib",
+      0
+    ],
+    [
+      "$WORK/oracle",
+      0
+    ],
+    [
+      "$LASER build $WORK/vectors.lsrk --release --lean --target=wasm32 -o $WORK/vectors.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/vectors.wasm",
+      0
+    ],
+    [
+      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000",
+      0
+    ],
+    [
+      "$LASER build $WORK/fault0.lsrk --release --lean --target=wasm32 -o $WORK/fault0.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault0.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault1.lsrk --release --lean --target=wasm32 -o $WORK/fault1.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault1.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault2.lsrk --release --lean --target=wasm32 -o $WORK/fault2.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault2.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault3.lsrk --release --lean --target=wasm32 -o $WORK/fault3.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault3.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault4.lsrk --release --lean --target=wasm32 -o $WORK/fault4.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault4.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault5.lsrk --release --lean --target=wasm32 -o $WORK/fault5.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault5.wasm",
+      1
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $RUST_TREE/gpu/painter/tests/steps.rs -o $WORK/control --test -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern exact_gpu_painter_web=$WORK/libexact_gpu_painter_web.rlib --extern steps=$WORK/libsteps.rlib",
+      0
+    ],
+    [
+      "$WORK/control",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/adapter/lib.rs -o $WORK/libexact_gpu_painter_web.rlib --crate-type=rlib --crate-name exact_gpu_painter_web -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern steps=$WORK/libsteps.rlib -L native=$WORK -l static=tinypainter",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/oracle -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern exact_gpu_painter_web=$WORK/libexact_gpu_painter_web.rlib --extern steps=$WORK/libsteps.rlib",
+      0
+    ],
+    [
+      "$WORK/oracle",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/skip.rs -o $WORK/bypass/libexact_gpu_painter_web.rlib --crate-type=rlib --crate-name exact_gpu_painter_web -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern steps=$WORK/libsteps.rlib -L native=$WORK -l static=tinypainter",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/oracle -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern exact_gpu_painter_web=$WORK/bypass/libexact_gpu_painter_web.rlib --extern steps=$WORK/libsteps.rlib",
+      0
+    ],
+    [
+      "$WORK/oracle",
+      0
+    ],
+    [
+      "cargo build --locked --offline --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-painter-web --target wasm32-unknown-unknown",
+      0
+    ],
+    [
+      "node oracle/browser.mjs $CARGO_TARGET_DIR/wasm32-unknown-unknown/debug/exact_gpu_painter_web.wasm $WORK/painter.wasm",
+      0
+    ],
+    [
+      "$LASER --version",
+      0
+    ],
+    [
+      "rustc --version",
+      0
+    ],
+    [
+      "cargo build --locked --offline --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-painter-web -p exact-gpu-painter -p exact-gpu-device --lib --message-format=json",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $RUST_TREE/gpu/painter/web/src/lib.rs -o $WORK/libexact_gpu_painter_web.rlib --crate-type=rlib --crate-name exact_gpu_painter_web -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $RUST_TREE/gpu/painter/tests/support/steps.rs -o $WORK/libsteps.rlib --crate-type=rlib --crate-name steps -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern exact_gpu_painter_web=$WORK/libexact_gpu_painter_web.rlib",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/controls/lib.rs -o $WORK/controls/libexact_gpu_painter_web.rlib --crate-type=rlib --crate-name exact_gpu_painter_web -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern steps=$WORK/libsteps.rlib -L native=$WORK -l static=tinypainter",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/controls/oracle0 -L dependency=$CARGO_TARGET_DIR/debug --extern exact_gpu_device=$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib --extern exact_gpu_painter=$CARGO_TARGET_DIR/debug/libexact_gpu_painter.rlib --extern exact_gpu_painter_web=$WORK/controls/libexact_gpu_painter_web.rlib --extern steps=$WORK/libsteps.rlib",
+      0
+    ],
+    [
+      "TINY_SITE= $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=painter_steps_0 $WORK/controls/oracle0",
+      0
+    ],
+    [
+      "TINY_SITE=painter_steps_0 TINY_RESTORE=1 $WORK/controls/oracle0",
+      0
+    ]
+  ],
+  "counts": {
+    "lean_approved": 143,
+    "sites": 208,
+    "residual": 65,
+    "vector_bytes": 4491,
+    "wasm": 24,
+    "laser_test": 24,
+    "refused_mutations": 6,
+    "adapter_replays": 1,
+    "adapter_bypass_refused": 1,
+    "matching_wasm_calls": 13,
+    "rust_waits": 1,
+    "rust_passed": 3,
+    "rust_ignored": 0,
+    "adapter_entries": 1,
+    "correct_answer_bypasses_refused": 1
+  },
+  "tests": {
+    "parent control": {
+      "passed": 3,
+      "ignored": 0
+    }
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "laser_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "vector_sha256": "2f0bedfd6c024d5c07fc63b9a1d93afd29d689269448e372a89555db0e0fbd76",
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "platform": "cdylib test=false, no dependent. Parent step suite is a reference control.",
+  "controlled_sites": [
+    "oracle0/painter_steps_0"
+  ]
+}

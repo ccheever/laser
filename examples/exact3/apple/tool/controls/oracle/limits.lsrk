@@ -1,0 +1,14 @@
+// The API accepts offsets that cannot fit even an empty publication.
+// Use nonzero sentinels so that a zero fill on refusal is visible.
+pub fn test_at_offset_refusal() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 3]=fixed_new()
+	dst[0]=71
+	dst[1]=72
+	dst[2]=73
+	if at_controls_write(a: b"ab", b: b"cd", c: b"ef", d: b"g", start: 4294967295, edit dst: dst.as_mut_slice())!=-4294967302: return false
+	if at_controls_write(a: b"", b: b"", c: b"", d: b"", start: 4294967295, edit dst: dst.as_mut_slice())!=-4294967295: return false
+	if at_controls_write(a: b"a", b: b"b", c: b"c", d: b"d", start: 0, edit dst: dst.as_mut_slice())!=-4: return false
+	if not dst.as_slice().eq_at(0, b"GHI"): return false
+	if at_controls_write(a: b"a", b: b"", c: b"b", d: b"c", start: 0, edit dst: dst.as_mut_slice())!=3: return false
+	return dst.as_slice().eq_at(0, b"abc")

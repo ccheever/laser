@@ -174,8 +174,9 @@ include!("at_catalogue.in");
         file = examples / "at_field_probe.rs"
         file.write_text(source)
         try:
-            cmd = ["cargo","build","--offline","--locked","-p","exact-apple-tool",
-                   "--example","at_field_probe","--message-format=json"]
+            cmd = ["cargo","rustc","--offline","--locked","-p","exact-apple-tool",
+                   "--example","at_field_probe","--message-format=json",
+                   "--", "-C", "opt-level=3"]
             result = subprocess.run(cmd,cwd=overlay.tree,text=True,capture_output=True)
             messages = [json.loads(line) for line in result.stdout.splitlines()]
             diagnostics = [line["message"]["rendered"] for line in messages if line["reason"]=="compiler-message"]

@@ -279,15 +279,20 @@ def main():
     stock_index=len(COMMANDS)
     integrated=integrate(run)
     after=len(COMMANDS)
-    stats['mutations']=challenge(suites)
-    # Compile a separate owner so a mutation never replaces the linked library.
-    mutant=OUT/'mutated'
-    mutant.mkdir(exist_ok=True)
-    (mutant/'measurements.lsrk').write_text(owner.replace('if status==1:', 'if status!=1:'))
-    build(mutant/'measurements.lsrk','--owner','LcMeasurements','--static-lib',mutant/'libmeasurements.a',
-          '--emit-abi',mutant)
-    owner_test(bad=True,root=mutant)
-    stats['mutations']['measurements/counters']=dict(was='status==1',became='status!=1',failed=1,total=1)
+    from seeded import previous, frame_program
+    cached=previous('frames',frame_program(suites,owner))
+    if cached:
+        stats['mutations']=cached['mutations']
+    else:
+        stats['mutations']=challenge(suites)
+        # Compile a separate owner so a mutation never replaces the linked library.
+        mutant=OUT/'mutated'
+        mutant.mkdir(exist_ok=True)
+        (mutant/'measurements.lsrk').write_text(owner.replace('if status==1:', 'if status!=1:'))
+        build(mutant/'measurements.lsrk','--owner','LcMeasurements','--static-lib',mutant/'libmeasurements.a',
+              '--emit-abi',mutant)
+        owner_test(bad=True,root=mutant)
+        stats['mutations']['measurements/counters']=dict(was='status==1',became='status!=1',failed=1,total=1)
     commands={'rung1':COMMANDS[:5],'rung2':COMMANDS[5:stock_index]+COMMANDS[after:],
               'rung3':COMMANDS[stock_index:after]}
     result={'exact3_pin':os.environ['EXACT3_PIN'],'compiler_pin':os.environ['K_PIN'],
@@ -296,6 +301,8 @@ def main():
             'commands':commands,'scope':audit_scope(),'rung1':results,'rung2':stats,'rung3':integrated}
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
     print('evidence written. Mutations refused:',len(stats['mutations']),flush=True)
+    if not integrated['matched']:
+        raise SystemExit('Stock and K disagree, see evidence.json')
     if not integrated['passed']:
         print('Rung 3 failed. See the stock and K suite results in evidence.json.',file=sys.stderr)
         raise SystemExit(3)

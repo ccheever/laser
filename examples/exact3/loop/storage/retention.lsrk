@@ -1,0 +1,96 @@
+const LO_STORAGE_MARKER: Slice[u8]=b".exact-hourly-logs"
+
+fn lo_storage_record(name: Slice[u8]) -> bool:
+	if name.len!=45 and name.len!=69: return false
+	return name.eq_at(name.len-5,b".json") and lo_storage_hex(name.take(name.len-5))
+
+// Rows hold record name and biased timestamp seconds plus nanos.
+// Order the current record first, then descending mtime and path.
+fn lo_storage_insert(edit s: Slice[u64], b, current: Slice[u8], seconds, nanos: u64) -> u32:
+	facets no_gc, fuel
+	let p=as_u32(s[7])
+	let n=as_u32(s[8])
+	let name=b.tail(p).take(n)
+	var i=as_u32(s[24])
+	while i>64:
+		let start=as_u32(s[i-4])
+		let size=as_u32(s[i-3])
+		let prev=b.tail(start).take(size)
+		if lo_storage_is(s: prev, key: current): break
+		if not lo_storage_is(s: name, key: current):
+			if s[i-2]>seconds: break
+			if s[i-2]==seconds:
+				if s[i-1]>nanos: break
+				if s[i-1]==nanos and base_compare(a: prev, b: name)>=0: break
+		s[i]=s[i-4]
+		s[i+1]=s[i-3]
+		s[i+2]=s[i-2]
+		s[i+3]=s[i-1]
+		i-=4
+	s[i]=as_u64(p)
+	s[i+1]=as_u64(n)
+	s[i+2]=seconds
+	s[i+3]=nanos
+	s[24]+=4
+	return i
+
+fn lo_storage_old(edit s: Slice[u64]) -> u32:
+	if s[25]>=s[24]: return lo_storage_finish(edit s:, error: 0)
+	let i=as_u32(s[25])
+	s[25]+=4
+	return lo_storage_item(edit s:, op: 20, flag: 130, handle: 0, at: as_u32(s[i]), count: as_u32(s[i+1])-5)
+
+fn lo_storage_entry(edit s: Slice[u64], b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	while s[21]<s[22]:
+		let p=as_u32(s[21])
+		let q=lo_storage_end(b:, p:)
+		if as_u64(q)>=s[22]: return lo_storage_finish(edit s:, error: 100)
+		s[21]=as_u64(q)+1
+		let name=b.tail(p).take(q-p)
+		// A final empty entry represents the first failed read_dir item.
+		if q==p:
+			if s[20]==1: return lo_storage_finish(edit s:, error: 127)
+			return lo_storage_finish(edit s:, error: 122)
+		if s[20]==1:
+			if lo_storage_record(name):
+				return lo_storage_item(edit s:, op: 6, flag: 128, handle: 0, at: p, count: name.len)
+			continue
+		if lo_storage_is(s: name, key: LO_STORAGE_MARKER): continue
+		if name.len>4 and name.eq_at(name.len-4,b".log"):
+			return lo_storage_item(edit s:, op: 6, flag: 123, handle: 0, at: p, count: name.len)
+		s[23]=1
+	if s[20]==1:
+		s[25]=64+8*4
+		return lo_storage_old(edit s:)
+	if s[23]==0: return lo_storage_request(edit s:, op: 9, flag: 125, handle: 0)
+	return lo_storage_finish(edit s:, error: 0)
+
+fn lo_storage_retention(edit s: Slice[u64], b, input: Slice[u8], r: Slice[u64]) -> u32:
+	let stage=s[4]
+	if stage==0:
+		if input.len<8 or input.read_u64_le(0)>1: return lo_storage_finish(edit s:, error: 100)
+		s[20]=input.read_u64_le(0)
+		s[24]=64
+		if s[20]==1: return lo_storage_buffer(edit s:, b:, op: 7, flag: 127, handle: 0, start: 0)
+		if input.len>8 and input[input.len-1]!=0: return lo_storage_finish(edit s:, error: 100)
+		return lo_storage_request(edit s:, op: 6, flag: 120, handle: 0)
+	if (stage==120 or stage==121) and (r[2]==1 or (r[2]==0 and r[1]==0)):
+		return lo_storage_finish(edit s:, error: 0)
+	if r[2]!=0: return lo_storage_finish(edit s:, error: stage)
+	if stage==120: return lo_storage_request(edit s:, op: 6, flag: 121, handle: 0)
+	if stage==121: return lo_storage_buffer(edit s:, b:, op: 7, flag: 122, handle: 0, start: 0)
+	if stage==122 or stage==127: s[22]=r[5]
+	if stage==123:
+		let name=b.tail(as_u32(s[7])).take(as_u32(s[8]))
+		if r[1]!=0 and not lo_storage_contains(input:, start: 8, end: input.len, name:):
+			return lo_storage_item(edit s:, op: 9, flag: 124, handle: 0, at: as_u32(s[7]), count: as_u32(s[8]))
+		s[23]=1
+	if stage==125: return lo_storage_request(edit s:, op: 9, flag: 126, handle: 0)
+	if stage==126: return lo_storage_finish(edit s:, error: 0)
+	if stage==128 and r[1]!=0:
+		return lo_storage_item(edit s:, op: 6, flag: 129, handle: 0, at: as_u32(s[7]), count: as_u32(s[8]))
+	if stage==129:
+		let index=lo_storage_insert(edit s:, b:, current: input.tail(8), seconds: r[1], nanos: r[5])
+	if stage==130: return lo_storage_old(edit s:)
+	return lo_storage_entry(edit s:, b:)

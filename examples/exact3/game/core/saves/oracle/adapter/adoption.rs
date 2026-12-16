@@ -80,7 +80,7 @@ impl Sim {
                             true
                         }
                         Err(e) => {
-                            reason = e.to_string();
+                            reason = adoption_reason(&e,action);
                             false
                         }
                     },
@@ -91,7 +91,7 @@ impl Sim {
                             true
                         }
                         Err(e) => {
-                            reason = e.to_string();
+                            reason = adoption_reason(&e,action);
                             false
                         }
                     },
@@ -144,4 +144,53 @@ impl Sim {
                 };
         }
     }
+}
+
+// AdoptRefusal exposes a sentence. Keep the notes backing both parts
+// alive through that projection. The Rust DecodeError has no scope path.
+fn adoption_reason(error:&LoadError,site:u32)->String {
+    use crate::data::refusal::Argument;
+    use crate::ks as k;
+    use DecodeError::*;
+    let mut args=Vec::new();
+    let mut data=Vec::new();
+    let mut code="";
+    let text;
+    let (kind,at,why,tag,ty,what)=match error {
+        LoadError::Decode(d)=>match d {
+            End{at}=>(1,*at,0,0,0,""),
+            Invalid{at,what}=>(2,*at,0,0,0,*what),
+            UnknownField{ty,tag}=>(3,0,0,*tag,*ty,""),
+            MissingField{ty,tag}=>(4,0,0,*tag,*ty,""),
+            UnknownVariant{ty,tag}=>(5,0,0,*tag,*ty,""),
+            TooLong{capacity,len}=>(6,*capacity,*len,0,0,""),
+            Reshaped{ty}=>(7,0,0,0,*ty,""),
+        },
+        LoadError::Content(f)=>{
+            code=f.data.code;
+            text=error.to_string();
+            for a in &f.data.arguments {
+                let (tag,bits,bytes):(u32,u64,&[u8])=match a {
+                    Argument::Unsigned(x)=>(1,*x,&[]),
+                    Argument::Float(x)=>(2,u64::from(*x),&[]),
+                    Argument::Float64(x)=>(7,*x,&[]),
+                    Argument::Text(s)=>(3,0,s.as_bytes()),
+                    Argument::Owned(s)=>(3,0,s.as_bytes()),
+                    Argument::Formats(b)=>(6,0,b),
+                    Argument::Signed(x)=>(4,*x as u64,&[]),
+                    Argument::Nested(_)=>return text,
+                };
+                args.push(k::GcSavesDetail{tag,bits,first:save_count(data.len()),size:save_count(bytes.len())});
+                data.extend_from_slice(bytes);
+            }
+            (0,0,0,0,0,text.as_str())
+        }
+        _=>return error.to_string(),
+    };
+    let (Ok(at),Ok(why))=(at.try_into(),why.try_into()) else {return error.to_string()};
+    let mut notes=vec![0;what.len()+data.len()+args.len()*9+160];
+    let f=k::gc_saves_fragment(site,kind,at,why,tag,ty,code.as_bytes(),what.as_bytes(),&[],&args,&data,&mut notes).unwrap();
+    assert_eq!((f.status,f.site),(0,site));
+    let start=f.text as usize;
+    std::str::from_utf8(&notes[start..start+f.size as usize]).unwrap().to_owned()
 }
